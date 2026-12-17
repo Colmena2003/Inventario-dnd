@@ -147,3 +147,64 @@ export function separarUsosRaza(p: Personaje): Personaje {
   }
   return cambia ? { ...p, habilidades: out } : p;
 }
+
+// ── Dados de raza que suben con el nivel ───────────────────────
+
+// «The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level» (dracónido 2014)
+const SUBE_A = /damage increases to ([^.]*?)\./i;
+const PAR_A = /(\d+d\d+) at (\d+)(?:st|nd|rd|th)? level/gi;
+// «This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10)» (2024 y Fizban)
+const SUBE_POR = /damage increases by \d+d\d+ when you reach ([^.]*?)\./i;
+const PAR_POR = /(\d+)(?:st|nd|rd|th)?(?: level)? \((\d+d\d+)\)/gi;
+// «roll a number of d4s equal to your proficiency bonus» (Manos sanadoras del aasimar, MPMM y 2024)
+const DADOS_COMPETENCIA = /roll a number of d(\d+)s equal to your proficiency bonus/i;
+// «regain hit points equal to your level» (Manos sanadoras del aasimar de Volo)
+const IGUAL_NIVEL = /hit points equal to your level/i;
+
+/**
+ * La fórmula que toca a ese nivel según el texto del rasgo (el aliento del dracónido sube de 2d6 a 5d6, o de 1d10 a
+ * 4d10; las Manos sanadoras tiran tantos d4 como la competencia). null si el texto no dice que cambie.
+ */
+export function formulaRazaAlNivel(texto: string | undefined, nivel: number, pb: number): string | null {
+  if (!texto) return null;
+  const pc = texto.match(DADOS_COMPETENCIA);
+  if (pc) return `${pb}d${pc[1]}`;
+  if (IGUAL_NIVEL.test(texto)) return String(nivel);
+  const pares: [number, string][] = [];
+  const a = texto.match(SUBE_A);
+  if (a) for (const m of a[1].matchAll(PAR_A)) pares.push([Number(m[2]), m[1]]);
+  const p = texto.match(SUBE_POR);
+  if (p) for (const m of p[1].matchAll(PAR_POR)) pares.push([Number(m[1]), m[2]]);
+  if (!pares.length) return null;
+  const toca = pares.sort((x, y) => x[0] - y[0]).filter(([n]) => n <= nivel).pop();
+  return toca?.[1] ?? null;
+}
+
+/** El texto de curar de un rasgo de raza que tira dados y aún no los lleva (las Manos sanadoras del aasimar de MPMM). */
+const CURA_SIN_DADOS = (h: HabilidadPj) => !h.tiradas?.length && (DADOS_COMPETENCIA.test(h.descripcion ?? '') || IGUAL_NIVEL.test(h.descripcion ?? ''));
+
+/**
+ * Pone al día los dados de los rasgos de raza según el nivel (se llama al crear, al subir de nivel y al descansar):
+ * cambia la fórmula de su primera tirada si el texto dice que sube y da sus dados a las Manos sanadoras que no los
+ * tenían. Sin cambios, devuelve el mismo personaje.
+ */
+export function escalarDadosRaza(p: Personaje): Personaje {
+  const nivel = nivelTotal(p);
+  const pb = bonoCompetencia(nivel);
+  let cambia = false;
+  const habilidades = (p.habilidades ?? []).map((h) => {
+    if (h.tipo !== 'raza') return h;
+    // Solo el rasgo separado (o el de raza sin separar si no tiene usos): nunca dos con los mismos dados
+    if (CURA_SIN_DADOS(h) && h.id.includes('~')) {
+      const f = formulaRazaAlNivel(h.descripcion, nivel, pb)!;
+      cambia = true;
+      return { ...h, mecanica: 'tirada' as const, tiradas: [{ tipo: 'curacion' as const, formula: f }] };
+    }
+    if (!h.tiradas?.length) return h;
+    const f = formulaRazaAlNivel(h.descripcion, nivel, pb);
+    if (!f || h.tiradas[0].formula === f) return h;
+    cambia = true;
+    return { ...h, tiradas: h.tiradas.map((t, i) => (i === 0 ? { ...t, formula: f } : t)) };
+  });
+  return cambia ? { ...p, habilidades } : p;
+}

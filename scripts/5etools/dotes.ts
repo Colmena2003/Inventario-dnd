@@ -7,7 +7,7 @@ import type { EntradaDote } from '../../src/domain/compendio';
 import { HABILIDAD_INGLES } from '../../src/domain/catalogo';
 export { HABILIDAD_INGLES } from '../../src/domain/catalogo';
 import { CAR_INGLES, type Automatizacion } from '../../src/domain/compendioEfectos';
-import type { Caracteristica, Modificador } from '../../src/domain/tipos';
+import type { Caracteristica, MecanicaRasgo, Modificador } from '../../src/domain/tipos';
 import type { ConjurosOtorgados } from '../../src/domain/conjurosOtorgados';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
@@ -245,6 +245,8 @@ export interface CuradaDote {
   recarga?: string;
   /** Lo que la app no puede hacer y queda para la mesa; sin él, la dote es completa. */
   parcial?: boolean;
+  /** Lo que hace sola en la mesa (solo opciones de clase: Explosión agonizante suma CAR al daño): mecanicasRasgo.ts. */
+  mecanicas?: MecanicaRasgo[];
   /** Una opción que se elige al cogerla (Strike of the Giants). */
   eligeOpcion?: EntradaDote['eligeOpcion'];
 }

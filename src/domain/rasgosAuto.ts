@@ -23,7 +23,7 @@ import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './r
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 import { norm } from './texto';
-import { separarUsosRaza, usosRazaDe } from './usosRaza';
+import { escalarDadosRaza, separarUsosRaza, usosRazaDe } from './usosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor } from './actor';
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
@@ -683,8 +683,8 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
 export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
   const antes = e.personajes.find((x) => x.id === personajeId);
   if (!antes?.habilidades?.length) return e;
-  // Los rasgos raciales de usos limitados van cada uno con su contador (usosRaza.ts)
-  const p = separarUsosRaza(antes);
+  // Los rasgos raciales de usos limitados van cada uno con su contador, y sus dados suben con el nivel (usosRaza.ts)
+  const p = escalarDadosRaza(separarUsosRaza(antes));
   let cambia = p !== antes;
   const habilidades = p.habilidades!.map((h) => {
     const u = recetaDe(e, p, h)?.usos ?? usosRazaDe(p, h);

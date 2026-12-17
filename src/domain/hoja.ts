@@ -27,6 +27,7 @@ import type {
   Caracteristica, DanoExtra, Estado, Habilidad, Movimiento5e, Objeto, ObjetivoMod, Personaje, Tamano,
 } from './tipos';
 import { sinAcentos } from './texto';
+import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -231,6 +232,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     if ((o.tipo === 'escudo' || (o.tipo === 'armadura' && o.bonoMagico)) && o !== armadura && magiaActiva(o)) ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico ?? 0);
   }
   ca = sumar(ca, 'Rasgos', p.caExtra ?? 0);
+  // Estilo de combate Defensa: +1 con armadura puesta (estilosCombate.ts)
+  if (datosArm && estilosDe(p).has('defensa')) ca = sumar(ca, NOMBRE_ESTILO.defensa, 1);
   ca = aplicar(ca, mods, ['ca']);
   if (datosArm?.fueMin && car.fue.total < datosArm.fueMin) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
 
@@ -533,9 +536,17 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   }
   bono = conEstado(h, bono, car);
 
-  // Versátil a dos manos si la otra mano está libre
+  // Estilos de combate que cambian el daño (estilosCombate.ts)
+  const estilos = estilosDe(h.p);
+  const conEscudo = h.activos.some((x) => x.tipo === 'escudo');
+  // Duelo: en una mano y sin otra arma (sin «a dos manos» y sin la versátil a dos manos, que con Duelo sale peor)
+  const duelo = estilos.has('duelo') && ranura === 'cuerpoACuerpo' && !secundaria && !otra?.dado && !props.has('dosManos');
+
+  // Versátil a dos manos si la otra mano está libre (con Duelo, a una mano: 1d8 + 2 sale mejor que 1d10)
   let dado = o.dado!;
-  if (props.has('versatil') && o.dadoVersatil && ranura === 'cuerpoACuerpo' && !secundaria && !otra) {
+  if (duelo && props.has('versatil') && o.dadoVersatil && !conEscudo) {
+    notas.push(`A una mano por el estilo Duelo (a dos manos sería ${o.dadoVersatil} sin el +2)`);
+  } else if (props.has('versatil') && o.dadoVersatil && ranura === 'cuerpoACuerpo' && !secundaria && !otra) {
     dado = o.dadoVersatil;
     notas.push(`A dos manos (versátil ${o.dadoVersatil})`);
   } else if (props.has('versatil') && o.dadoVersatil) {
@@ -544,7 +555,10 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (monje && mediaDado(monje.dado) > mediaDado(dado)) { dado = monje.dado; notas.push(`Dado de Artes marciales (${dado})`); }
   if (monje) notas.push(...monje.notas);
 
-  let danoMod = secundaria && m > 0 ? valor(0, '') : valor(m, ABREV_CAR[car]);
+  // Mano secundaria: sin su modificador si es positivo, salvo con el estilo Dos armas
+  let danoMod = secundaria && m > 0 && !estilos.has('dosArmas') ? valor(0, '') : valor(m, ABREV_CAR[car]);
+  if (duelo) danoMod = sumar(danoMod, NOMBRE_ESTILO.duelo, 2);
+  if (lanzada && estilos.has('arrojadizas')) danoMod = sumar(danoMod, NOMBRE_ESTILO.arrojadizas, 2);
   if (magia) {
     danoMod = sumar(danoMod, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     danoMod = sumar(danoMod, o.nombre, o.bonoDano ?? 0);

@@ -39,6 +39,7 @@ describe('opciones de clase de combate (A2.12)', () => {
   it('la infusión no le da nada al artífice: es un recordatorio para el objeto', () => {
     const r = rasgoDeEntrada(opcion('Enhanced Defense'), 'h');
     expect(r.modificadores).toEqual([expect.objectContaining({ objetivo: 'nota', texto: expect.stringMatching(/objeto infundido.*\+1 a la CA/) })]);
-    expect(hojaCon('Enhanced Defense').ca.total).toBe(hoja(e0, e0.personajes[0]).ca.total);
+    const sin = { ...e0.personajes[0], habilidades: [] };
+    expect(hojaCon('Enhanced Defense').ca.total).toBe(hoja({ ...e0, personajes: [sin] }, sin).ca.total);
   });
 });

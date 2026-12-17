@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { estadoInicial } from '../data/semilla';
+import { estilosDe } from './estilosCombate';
+import { hoja } from './hoja';
+import { crearObjeto } from './objetos';
+import { moverObjeto } from './reglas';
+import type { Estado, HabilidadPj, Objeto, Personaje } from './tipos';
+
+const e0 = estadoInicial();
+const base = e0.personajes[0];
+const de = (id: string) => ({ tipo: 'personaje' as const, id });
+
+/** Un personaje sin nada equipado, con FUE 16 / DES 14 y los rasgos dados. */
+function conRasgos(habilidades: HabilidadPj[]): Estado {
+  const p: Personaje = { ...base, fue: 16, des: 14, caExtra: 0, efectos: [], habilidades };
+  return { ...e0, objetos: e0.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === base.id)), personajes: [p] };
+}
+
+function equipar(e: Estado, datos: Partial<Objeto>, indice = 0): Estado {
+  const o = { id: '', nombre: 'Prueba', icono: 'sword', categoria: 'Armas', rareza: 'comun', cantidad: 1, pesoKg: 1, valorPo: 1, propietario: de(base.id), equipadoEn: null, ...datos } as Objeto;
+  const e1 = crearObjeto(e, o, 'Test');
+  const nuevo = e1.objetos[e1.objetos.length - 1];
+  return moverObjeto(e1, nuevo.id, { propietario: de(base.id), equipar: { ranura: nuevo.ranuraEquipo!, indice } }, 'Test');
+}
+
+const ESPADA: Partial<Objeto> = { nombre: 'Espada larga', tipo: 'arma', ranuraEquipo: 'cuerpoACuerpo', dado: '1d8', dadoVersatil: '1d10', tipoDano: 'cortante', propiedades: ['versatil'] };
+const CORTA: Partial<Objeto> = { nombre: 'Espada corta', tipo: 'arma', ranuraEquipo: 'cuerpoACuerpo', dado: '1d6', tipoDano: 'perforante', propiedades: ['ligera'] };
+const DAGA: Partial<Objeto> = { ...CORTA, nombre: 'Daga', dado: '1d4' };
+const MANDOBLE: Partial<Objeto> = { nombre: 'Mandoble', tipo: 'arma', ranuraEquipo: 'cuerpoACuerpo', dado: '2d6', tipoDano: 'cortante', propiedades: ['pesada', 'dosManos'] };
+const JABALINA: Partial<Objeto> = { nombre: 'Jabalina', tipo: 'arma', ranuraEquipo: 'distancia', dado: '1d6', tipoDano: 'perforante', propiedades: ['arrojadiza'], rango: '30/120' };
+const COTA: Partial<Objeto> = { nombre: 'Cota de mallas', tipo: 'armadura', ranuraEquipo: 'armadura', armadura: { tipo: 'pesada', caBase: 16 } };
+
+const rasgo = (nombre: string, compendioId?: string): HabilidadPj => ({ id: nombre, nombre, tipo: 'clase', ...(compendioId ? { compendioId } : {}) });
+const pj = (e: Estado) => e.personajes[0];
+const ataque = (e: Estado, nombre: string) => hoja(e, pj(e)).ataques.find((a) => a.objeto.nombre === nombre)!;
+
+describe('Estilos de combate automáticos (antes eran una nota)', () => {
+  it('se reconocen en 2014 (opción), 2024 (dote) y por el nombre en castellano', () => {
+    expect([...estilosDe({ habilidades: [rasgo('Dueling', 'opcion:dueling')] })]).toEqual(['duelo']);
+    expect([...estilosDe({ habilidades: [rasgo('Dueling', 'dote:dueling-2024')] })]).toEqual(['duelo']);
+    expect([...estilosDe({ habilidades: [rasgo('Estilo de combate: Defensa')] })]).toEqual(['defensa']);
+    expect([...estilosDe({ habilidades: [rasgo('Defensa sin armadura')] })]).toEqual([]);
+  });
+
+  it('Defensa: +1 a la CA solo con armadura', () => {
+    const sin = conRasgos([rasgo('Defense', 'opcion:defense')]);
+    expect(hoja(sin, pj(sin)).ca.total).toBe(12);
+    const con = equipar(sin, COTA);
+    expect(hoja(con, pj(con)).ca.total).toBe(17);
+  });
+
+  it('Duelo: +2 al daño con la espada a una mano (y no la usa a dos manos)', () => {
+    const e = equipar(conRasgos([rasgo('Dueling', 'dote:dueling-2024')]), ESPADA);
+    expect(ataque(e, 'Espada larga').dano).toBe('1d8+5');
+    const sinEstilo = equipar(conRasgos([]), ESPADA);
+    expect(ataque(sinEstilo, 'Espada larga').dano).toBe('1d10+3');
+  });
+
+  it('Duelo: no con un arma a dos manos ni con un arma en cada mano', () => {
+    const grande = equipar(conRasgos([rasgo('Dueling', 'opcion:dueling')]), MANDOBLE);
+    expect(ataque(grande, 'Mandoble').dano).toBe('2d6+3');
+    const dos = equipar(equipar(conRasgos([rasgo('Dueling', 'opcion:dueling')]), CORTA), DAGA, 1);
+    expect(ataque(dos, 'Espada corta').dano).toBe('1d6+3');
+  });
+
+  it('Dos armas: la mano secundaria suma el modificador', () => {
+    const sin = equipar(equipar(conRasgos([]), CORTA), DAGA, 1);
+    expect(ataque(sin, 'Daga').dano).toBe('1d4');
+    const con = equipar(equipar(conRasgos([rasgo('Two-Weapon Fighting', 'opcion:two-weapon-fighting')]), CORTA), DAGA, 1);
+    expect(ataque(con, 'Daga').dano).toBe('1d4+3');
+  });
+
+  it('Arrojadizas: +2 al daño al lanzarla', () => {
+    const e = equipar(conRasgos([rasgo('Thrown Weapon Fighting', 'opcion:thrown-weapon-fighting-tce')]), JABALINA);
+    expect(ataque(e, 'Jabalina').dano).toBe('1d6+5');
+  });
+});

@@ -110,3 +110,42 @@ describe('Rasgos raciales de usos limitados (bug de Discord: el Shifter no decí
     expect(p.habilidades!.length).toBe(3);
   });
 });
+
+describe('Dados de raza que suben con el nivel (aliento del dracónido, Manos sanadoras del aasimar)', () => {
+  const formula = (e: Estado, re: RegExp) => pj(e).habilidades!.find((h) => re.test(h.nombre) && h.tiradas?.length)?.tiradas![0].formula;
+  const subir = (id: string, nivel: number) => { const e = conRaza(id, nivel); return ajustarUsosPorNivel(e, otro.id); };
+
+  it('dracónido 2014: 2d6, 3d6 a nivel 6, 4d6 a 11 y 5d6 a 16', () => {
+    expect(formula(subir('raza:red-dragonborn', 1), /Breath/)).toBe('2d6');
+    expect(formula(subir('raza:red-dragonborn', 6), /Breath/)).toBe('3d6');
+    expect(formula(subir('raza:red-dragonborn', 11), /Breath/)).toBe('4d6');
+    expect(formula(subir('raza:red-dragonborn', 16), /Breath/)).toBe('5d6');
+  });
+
+  it('dracónido 2024 y de Fizban: 1d10, 2d10 a nivel 5, 3d10 a 11 y 4d10 a 17', () => {
+    for (const id of ['raza:dragonborn-red-2024', 'raza:dragonborn-chromatic-red-ftd', 'raza:dragonborn-gem-topaz-ftd']) {
+      expect(formula(subir(id, 4), /Breath/)).toBe('1d10');
+      expect(formula(subir(id, 5), /Breath/)).toBe('2d10');
+      expect(formula(subir(id, 17), /Breath/)).toBe('4d10');
+    }
+  });
+
+  it('todos los dracónidos con aliento suben (ninguno se queda en su dado de nivel 1)', () => {
+    const conAliento = LISTA.filter((x) => /dragonborn/.test(x.id) && x.tiradas?.length);
+    expect(conAliento.length).toBeGreaterThanOrEqual(30);
+    for (const x of conAliento) expect(formula(subir(x.id, 17), /Breath/), x.id).not.toBe(x.tiradas![0].formula);
+  });
+
+  it('aasimar 2024: tantos d4 como la competencia (2d4 a nivel 1, 4d4 a nivel 9)', () => {
+    expect(formula(subir('raza:aasimar-2024', 1), /Healing Hands/)).toBe('2d4');
+    expect(formula(subir('raza:aasimar-2024', 9), /Healing Hands/)).toBe('4d4');
+  });
+
+  it('aasimar de MPMM (las tres): las Manos sanadoras pasan a curar con sus dados', () => {
+    for (const id of ['raza:aasimar-radiant-soul-mpmm', 'raza:aasimar-necrotic-shroud-mpmm', 'raza:aasimar-radiant-consumption-mpmm']) {
+      const h = pj(subir(id, 5)).habilidades!.find((x) => /Healing Hands/.test(x.nombre))!;
+      expect(h.tiradas, id).toEqual([{ tipo: 'curacion', formula: '3d4' }]);
+      expect(h.usosMax).toBe(1);
+    }
+  });
+});

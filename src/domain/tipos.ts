@@ -391,6 +391,8 @@ export interface DisparadorRasgo {
     escuelas?: string[];
     /** Solo estos conjuros, por su nombre en inglés (la lista de la subclase: Guided Precision). */
     conjuros?: string[];
+    /** El truco elegido al coger el rasgo (`opcionElegida`, Explosión agonizante de 2024); sin elegir, estos. */
+    conjuroElegido?: string[];
     /** Solo si el daño es de uno de estos tipos («radiante», «fuego»). */
     tiposDano?: string[];
     /** Solo si cura a alguien que no es quien lo lanza (Sanador bendito). */

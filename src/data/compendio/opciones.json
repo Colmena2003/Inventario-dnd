@@ -8,7 +8,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#agonizing%20blast_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -20,7 +20,22 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Suma su modificador de CAR al daño del truco elegido"
+    "texto": "Suma su CAR al daño de cada rayo de Eldritch Blast (automático al lanzarlo)"
+   }
+  ],
+  "mecanicas": [
+   {
+    "tipo": "disparador",
+    "evento": "dano-conjuro",
+    "si": {
+     "conjuroElegido": [
+      "Eldritch Blast"
+     ]
+    },
+    "efecto": "sumar",
+    "cantidad": {
+     "mod": "car"
+    }
    }
   ]
  },
@@ -46,7 +61,22 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Suma su modificador de CAR al daño del truco elegido"
+    "texto": "Suma su CAR al daño del truco elegido (automático con Eldritch Blast)"
+   }
+  ],
+  "mecanicas": [
+   {
+    "tipo": "disparador",
+    "evento": "dano-conjuro",
+    "si": {
+     "conjuroElegido": [
+      "Eldritch Blast"
+     ]
+    },
+    "efecto": "sumar",
+    "cantidad": {
+     "mod": "car"
+    }
    }
   ]
  },
@@ -1018,7 +1048,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#defense_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "tipoOpcion": "Estilo de combate",
   "tipos": [
    "FS:F",
@@ -1033,7 +1063,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "+1 a la CA mientras lleve armadura"
+    "texto": "+1 a la CA mientras lleve armadura (la hoja lo suma sola)"
    }
   ]
  },
@@ -1317,7 +1347,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#dueling_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "tipoOpcion": "Estilo de combate",
   "tipos": [
    "FS:F",
@@ -1334,7 +1364,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma"
+    "texto": "+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma (la hoja lo suma sola)"
    }
   ]
  },
@@ -4879,7 +4909,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#thrown%20weapon%20fighting_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "tipoOpcion": "Estilo de combate",
   "tipos": [
    "FS:F",
@@ -4892,7 +4922,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "+2 al daño con armas arrojadizas; saca el arma al lanzarla"
+    "texto": "+2 al daño con armas arrojadizas; saca el arma al lanzarla (la hoja lo suma sola)"
    }
   ]
  },
@@ -5078,7 +5108,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#two-weapon%20fighting_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "tipoOpcion": "Estilo de combate",
   "tipos": [
    "FS:F",
@@ -5093,7 +5123,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Suma su modificador al daño del ataque extra con dos armas"
+    "texto": "Suma su modificador al daño del ataque extra con dos armas (la hoja lo suma sola)"
    }
   ]
  },
