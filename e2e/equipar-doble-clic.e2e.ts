@@ -1,6 +1,7 @@
 // Doble clic para equipar (encargo de la dueña, parte 2 de «Comparar con lo equipado», 2026-12-17), con un navegador
 // de verdad y el Supabase de mentira de este PC: Blancanieves, como jugadora, equipa con doble clic lo suyo y lo del
-// alijo; lo que ocupaba el hueco vuelve a su inventario, y un anillo que pide sintonía la pide al ponérselo.
+// alijo; lo que ocupaba el hueco vuelve a su inventario, un anillo que pide sintonía la pide al ponérselo y lo puesto
+// se quita con otro doble clic.
 //   npx playwright test e2e/equipar-doble-clic.e2e.ts
 
 import { expect, test } from '@playwright/test';
@@ -24,7 +25,7 @@ function copiaConEquipo() {
   return { texto: JSON.stringify(copia), blanca };
 }
 
-test('doble clic para equipar: lo suyo, lo del alijo y un anillo que pide sintonía', async ({ browser }) => {
+test('doble clic para equipar y quitar: lo suyo, lo del alijo y un anillo que pide sintonía', async ({ browser }) => {
   const { texto, blanca } = copiaConEquipo();
   const dm = await (await browser.newContext()).newPage();
   const jug = await (await browser.newContext()).newPage();
@@ -62,6 +63,16 @@ test('doble clic para equipar: lo suyo, lo del alijo y un anillo que pide sinton
     await expect(hueco('anillo', 1)).toHaveAttribute('aria-label', 'Anillo de saltos');
     await expect(hueco('anillo', 0)).toHaveAttribute('aria-label', 'Anillo de protección');
     await expect(jug.getByRole('dialog')).toContainText('Anillo de saltos');
+    await jug.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+    await expect(jug.getByRole('dialog')).toBeHidden();
+
+    // Doble clic en lo puesto: se quita y vuelve a la mochila (el hueco queda libre)
+    await hueco('cuerpoACuerpo', 0).dblclick();
+    await expect(hueco('cuerpoACuerpo', 0)).toHaveAttribute('aria-label', /vacío$/);
+    await expect(jug.getByLabel('Hacha de guerra', { exact: true }).first()).toBeVisible();
+    await expect(jug.getByText('Quitado: Hacha de guerra')).toBeVisible();
+    await jug.getByLabel('Hacha de guerra', { exact: true }).first().dblclick();
+    await expect(hueco('cuerpoACuerpo', 0)).toHaveAttribute('aria-label', 'Hacha de guerra');
 
     // Al Máster le llega todo
     await expect(dm.locator(`[data-drop="pj:${blanca}:cuerpoACuerpo:0"]`)).toHaveAttribute('aria-label', 'Hacha de guerra');

@@ -45,17 +45,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-17 · Doble clic para equipar** (rama `claude/busy-pascal-qjf5ox`, de main 6bd0393; **sin SQL**; sin publicar,
+**2026-12-17 · Doble clic para equipar y quitar** (rama `claude/busy-pascal-qjf5ox`, de main 6bd0393; **sin SQL**; sin publicar,
 espera el sí de la dueña). Parte 2 del encargo «Comparar con lo equipado». Doble clic en un objeto que se equipa y no se
 gasta: se pone en su hueco y lo que había vuelve a la mochila (`moverObjeto`, como al arrastrar). Hueco: el que se
 compara (armas a la mano principal, escudo a la otra, anillos al primer dedo libre o al primero); del alijo, al
 personaje del jugador que mira (el Máster sin personaje: lo de siempre). Si pide sintonía y es suyo, la pide también
 (con tres sintonizados sale el diálogo de cuál quitar); del alijo no, porque al cambiar de dueño se pierde. Lo que se
-gasta (pociones, comida, cargas) y lo ya equipado siguen como antes (usar / sintonizar); las bolsas no se equipan.
-Desequipar con doble clic no está hecho (se quita arrastrando). `domain/compararEquipo.ts` (`huecoAlEquipar`) + 4
-pruebas; `ui/Dialogos.tsx` (`doble`), la ayuda del tooltip (`Tooltip.tsx`, «Doble clic: equipar») y la ventana de
-atajos (`Atajos.tsx`); e2e nuevo `e2e/equipar-doble-clic.e2e.ts`. Novedad 2026-12-17-1035. 1612 unitarias, build y
-18 e2e en verde. Del alijo no sale «Equipado: …»: avisa el movimiento, como al arrastrar.
+gasta (pociones, comida, cargas) sigue como antes (usar / sintonizar); las bolsas no se equipan.
+Doble clic en lo puesto que no se gasta: se quita a la mochila (la sintonía se queda; maldito, avisa y no se
+mueve). El doble clic de las sintonías de la vista individual sigue desintonizando. `domain/compararEquipo.ts` (`huecoAlEquipar`) + 4
+pruebas; `ui/Dialogos.tsx` (`doble`), la ayuda del tooltip (`Tooltip.tsx`, «Doble clic: equipar» / «quitar») y la ventana de
+atajos (`Atajos.tsx`); e2e nuevo `e2e/equipar-doble-clic.e2e.ts`. Novedad 2026-12-17-1035. 1612 unitarias, build y los
+18 e2e en verde con equipar; con quitar, repetido solo el e2e nuevo (en verde). Del alijo no sale «Equipado: …»: avisa el movimiento, como al arrastrar.
 
 **2026-12-16 · Latencia en PC, 2ª vuelta** (rama `cofre/latencia-2`, de main 57a341a; **sin SQL**; sin publicar).
 Medido en PC (1600×900, 10 Mb/s, CPU ×2) con campaña local «Moana Latencia». El registro de novedades (216 kB) ya no se

@@ -149,8 +149,8 @@ const CtxDoble = createContext<(o: Objeto) => void>(() => {});
 export const useSintonia = () => useContext(CtxSintonia);
 
 /**
- * Doble clic en un objeto: lo usa si se puede (gasta una carga o una unidad); si no se gasta y se equipa, lo pone en
- * su hueco (`huecoAlEquipar`; del alijo, al personaje de quien maneja la app); si no, lo sintoniza.
+ * Doble clic en un objeto: lo usa si se puede (gasta una carga o una unidad); si no se gasta, lo quita si está puesto
+ * o lo pone en su hueco (`huecoAlEquipar`; del alijo, al personaje de quien maneja la app); si no, lo sintoniza.
  * Uno que se gasta y pide sintonía se sintoniza antes de usarlo; uno que se equipa, al equiparlo.
  */
 export const useDobleClic = () => useContext(CtxDoble);
@@ -170,6 +170,12 @@ export function SintoniaProvider({ onAviso, children }: { onAviso: (texto: strin
   const doble = useCallback((o: Objeto) => {
     const yo = personajeDelJugador(estado, actor);
     // Lo que se equipa y no se gasta se pone en su hueco; lo que pide sintonía y es suyo, se sintoniza también
+    // Lo puesto que no se gasta se quita (vuelve a la mochila; la sintonía se queda, como al arrastrarlo)
+    if (o.equipadoEn && !usable(o)) {
+      const v = mover(o.id, { propietario: o.propietario }, undefined, o.propietario);
+      onAviso(v.ok ? `Quitado: ${o.nombre}` : v.motivo, !v.ok);
+      return;
+    }
     const hueco = usable(o) ? null : huecoAlEquipar(estado, o, yo?.id ?? null);
     if (hueco) {
       const v = mover(o.id, { propietario: { tipo: 'personaje', id: hueco.personajeId }, equipar: hueco.equipar }, undefined, o.propietario);

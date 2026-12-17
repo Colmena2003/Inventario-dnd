@@ -66,7 +66,8 @@ function ayudaDe(o: Objeto, seEquipa: boolean): string {
   const sintonizarlo = o.requiereSintonizacion && !o.sintonizado && o.propietario.tipo === 'personaje';
   return [
     o.contenedor ? 'Clic: abrir' : 'Clic: ficha',
-    seEquipa && !usable(o) ? `Doble clic: equipar${sintonizarlo ? ' y sintonizar' : ''}`
+    o.equipadoEn && !usable(o) ? 'Doble clic: quitar'
+      : seEquipa && !usable(o) ? `Doble clic: equipar${sintonizarlo ? ' y sintonizar' : ''}`
       : o.requiereSintonizacion && (!o.sintonizado || !usable(o)) ? `Doble clic: ${o.sintonizado ? 'desintonizar' : 'sintonizar'}`
       : usable(o) ? `Doble clic: ${o.categoria === 'Comida' ? 'comer' : o.cargasMax ? 'usar (1 carga)' : 'usar'}` : '',
     'Clic derecho: opciones',
