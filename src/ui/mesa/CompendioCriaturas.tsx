@@ -6,8 +6,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { valorDesafio } from '../../domain/bestiario';
 import {
-  cargarCompendioCriaturas, filtrarCompendio, fichaParaBestiario, limiteForma, yaEnBestiario, type EntradaCriatura, type FiltroCompendio,
+  cargarCompendioCriaturas, fichaInvocada, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, yaEnBestiario,
+  type DatosLanzamiento, type EntradaCriatura, type FiltroCompendio,
 } from '../../domain/compendioCriaturas';
+import { hoja } from '../../domain/hoja';
+import { primerNombre } from '../../domain/reglas';
 import { edicionDe, type Edicion, type FiltroEdicion } from '../../domain/ediciones';
 import type { Criatura } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -24,7 +27,7 @@ const DESAFIOS = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, i)
 /** Cuántas se pintan de una vez (las demás, al pedir más): la lista es larga y cada una lleva su token. */
 const TANDA = 80;
 
-const comoCriatura = (e: EntradaCriatura): Criatura => ({ ...e.ficha, id: e.clave, creada: 0, actualizada: 0 });
+const comoCriatura = (f: EntradaCriatura['ficha'], id: string): Criatura => ({ ...f, id, creada: 0, actualizada: 0 });
 
 export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
   const { estado, guardarCriatura } = useCofre();
@@ -34,7 +37,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
   const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));
   const [tipo, setTipo] = useState('');
   const [crMax, setCrMax] = useState('');
-  const [familiar, setFamiliar] = useState(false);
+  const [etiqueta, setEtiqueta] = useState<'familiar' | 'invocación' | null>(null);
   const [forma, setForma] = useState<{ nivel: number; luna: boolean } | null>(null);
   const [ver, setVer] = useState<string | null>(null);
   const [cuantas, setCuantas] = useState(TANDA);
@@ -49,7 +52,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
   const edForma: Edicion = ed === 'todas' ? edicionDe(estado) : ed;
   const filtro: FiltroCompendio = {
     texto: busqueda, edicion: ed, ...(tipo ? { tipo } : {}), ...(crMax ? { crMax: valorDesafio(crMax) } : {}),
-    ...(familiar ? { etiqueta: 'familiar' } : {}), ...(forma ? { forma: { edicion: edForma, nivel: forma.nivel, luna: forma.luna } } : {}),
+    ...(etiqueta ? { etiqueta } : {}), ...(forma ? { forma: { edicion: edForma, nivel: forma.nivel, luna: forma.luna } } : {}),
   };
   const clave = JSON.stringify(filtro);
   const visibles = useMemo(() => (lista ? filtrarCompendio(lista, filtro) : []), [lista, clave]); // `clave` resume el filtro entero
@@ -58,12 +61,12 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
   const viendo = (lista ?? []).find((e) => e.clave === ver) ?? null;
   const limite = forma ? limiteForma({ edicion: edForma, nivel: forma.nivel, luna: forma.luna }) : null;
 
-  const anadir = (e: EntradaCriatura) => {
-    const ya = yaEnBestiario(estado.bestiario, e);
-    if (ya) { avisar(`${e.ficha.nombre} ya está en tu bestiario`); return; }
-    const r = guardarCriatura(fichaParaBestiario(e));
+  const anadir = (e: EntradaCriatura, l?: DatosLanzamiento) => {
+    const f = fichaParaBestiario(e, l);
+    if (yaEnBestiario(estado.bestiario, e, e.invocacion ? l : undefined)) { avisar(`${f.nombre} ya está en tu bestiario`); return; }
+    const r = guardarCriatura(f);
     if (!r.ok) { avisar(r.motivo, true); return; }
-    avisar(`${e.ficha.nombre} (${e.edicion}) añadida a tu bestiario: arrástrala al tablero desde la pestaña Criaturas`);
+    avisar(`${f.nombre} (${e.edicion}) añadida a tu bestiario: arrástrala al tablero desde la pestaña Criaturas`);
   };
 
   return (
@@ -93,7 +96,8 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
               {DESAFIOS.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </label>
-          <button type="button" className={`chip ${familiar ? 'on' : ''}`} aria-pressed={familiar} title="Las que valen como familiar (Find Familiar y el Pacto de la cadena)" onClick={() => setFamiliar(!familiar)}>Familiares</button>
+          <button type="button" className={`chip ${etiqueta === 'familiar' ? 'on' : ''}`} aria-pressed={etiqueta === 'familiar'} title="Las que valen como familiar (Find Familiar y el Pacto de la cadena)" onClick={() => setEtiqueta(etiqueta === 'familiar' ? null : 'familiar')}>Familiares</button>
+          <button type="button" className={`chip ${etiqueta === 'invocación' ? 'on' : ''}`} aria-pressed={etiqueta === 'invocación'} title="Las que salen de un conjuro (Summon Beast, Summon Dragon…) y cambian con su nivel y con quien lo lanza" onClick={() => setEtiqueta(etiqueta === 'invocación' ? null : 'invocación')}>Invocaciones</button>
           <button type="button" className={`chip ${forma ? 'on' : ''}`} aria-pressed={!!forma} title="Solo las formas que puede tomar un druida con Forma salvaje" onClick={() => setForma(forma ? null : { nivel: 2, luna: false })}>Formas del druida</button>
           {forma && (
             <span className="comp-cr-forma">
@@ -113,7 +117,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
                 <ul className="comp-cr-lista" aria-label="Criaturas del compendio">
                   {visibles.slice(0, cuantas).map((e) => (
                     <li key={e.clave}>
-                      <Fila e={e} activa={e.clave === ver} enBestiario={!!yaEnBestiario(estado.bestiario, e)} onVer={() => setVer(e.clave)} onAnadir={() => anadir(e)} />
+                      <Fila e={e} activa={e.clave === ver} enBestiario={!e.invocacion && !!yaEnBestiario(estado.bestiario, e)} onVer={() => setVer(e.clave)} onAnadir={() => (e.invocacion ? setVer(e.clave) : anadir(e))} />
                     </li>
                   ))}
                   {visibles.length > cuantas && (
@@ -122,22 +126,61 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
                 </ul>
               )}
         <aside className="comp-cr-ficha" aria-label="Ficha">
-          {viendo ? (
-            <>
-              <div className="comp-cr-acc">
-                <span className="comp-cr-libro">{viendo.libro} · {viendo.edicion}</span>
-                {yaEnBestiario(estado.bestiario, viendo)
-                  ? <span className="comp-cr-ya"><Icono d={UI.check} size={16} />Ya está en tu bestiario</span>
-                  : <button type="button" className="btn pri" onClick={() => anadir(viendo)}><Icono d={UI.mas} size={18} />Añadir a mi bestiario</button>}
-              </div>
-              <FichaVisual c={comoCriatura(viendo)} />
-            </>
-          ) : (
-            <div className="bib-vacia"><h2>Elige una criatura</h2><p>Verás su ficha con todo lo que hará sola en la mesa: ataques, salvaciones, defensas y pasivas.</p></div>
-          )}
+          {viendo ? <PanelFicha key={viendo.clave} e={viendo} onAnadir={anadir} />
+            : <div className="bib-vacia"><h2>Elige una criatura</h2><p>Verás su ficha con todo lo que hará sola en la mesa: ataques, salvaciones, defensas y pasivas.</p></div>}
         </aside>
       </div>
     </main>
+  );
+}
+
+/** La ficha a la derecha, con «Añadir». Una invocación pide antes el nivel del conjuro y quién lo lanza. */
+function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: EntradaCriatura, l?: DatosLanzamiento) => void }) {
+  const { estado } = useCofre();
+  // Quien puede lanzarla: los personajes con magia, con sus números de la hoja
+  const lanzadores = useMemo(() => estado.personajes.flatMap((p) => {
+    const h = hoja(estado, p);
+    return h.conjuros ? [{ id: p.id, nombre: primerNombre(p.nombre), ataque: h.conjuros.ataque.total, cd: h.conjuros.cd.total, competencia: h.competencia.total }] : [];
+  }), [estado]);
+  const [nivel, setNivel] = useState(e.invocacion?.nivelBase ?? 1);
+  const [quien, setQuien] = useState(lanzadores[0]?.id ?? '');
+  const [mano, setMano] = useState({ ataque: 5, cd: 13, competencia: 2 });
+  const elegido = lanzadores.find((x) => x.id === quien);
+  const lanz: DatosLanzamiento | undefined = e.invocacion
+    ? { nivel, ...(elegido ? { ataque: elegido.ataque, cd: elegido.cd, competencia: elegido.competencia, lanzador: elegido.nombre } : mano) }
+    : undefined;
+  const ficha = e.invocacion && lanz ? fichaInvocada(e, lanz) : e.ficha;
+  const ya = yaEnBestiario(estado.bestiario, e, lanz);
+  const numero = (k: keyof typeof mano, etiqueta: string, min: number, max: number) => (
+    <label>{etiqueta}<input type="number" min={min} max={max} value={mano[k]} onChange={(ev) => setMano({ ...mano, [k]: Math.max(min, Math.min(max, Number(ev.target.value) || min)) })} /></label>
+  );
+  return (
+    <>
+      <div className="comp-cr-acc">
+        <span className="comp-cr-libro">{e.libro} · {e.edicion}</span>
+        {ya
+          ? <span className="comp-cr-ya"><Icono d={UI.check} size={16} />Ya está en tu bestiario</span>
+          : <button type="button" className="btn pri" onClick={() => onAnadir(e, lanz)}><Icono d={UI.mas} size={18} />Añadir a mi bestiario</button>}
+      </div>
+      {e.invocacion && (
+        <div className="comp-cr-invoca" aria-label="Lanzamiento">
+          <span className="comp-cr-invoca-t">{e.invocacion.conjuro}: sus números dependen del conjuro</span>
+          <label>Nivel
+            <select value={nivel} onChange={(ev) => setNivel(Number(ev.target.value))}>
+              {nivelesInvocacion(e).map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label>Lo lanza
+            <select value={quien} onChange={(ev) => setQuien(ev.target.value)}>
+              {lanzadores.map((x) => <option key={x.id} value={x.id}>{x.nombre} (ataque +{x.ataque}, CD {x.cd})</option>)}
+              <option value="">Otro (números a mano)</option>
+            </select>
+          </label>
+          {!elegido && <span className="comp-cr-mano">{numero('ataque', 'Ataque de conjuros +', 0, 20)}{numero('cd', 'CD', 8, 30)}{numero('competencia', 'Competencia +', 2, 9)}</span>}
+        </div>
+      )}
+      <FichaVisual c={comoCriatura(ficha, e.clave)} />
+    </>
   );
 }
 
@@ -156,11 +199,11 @@ function Fila({ e, activa, enBestiario, onVer, onAnadir }: { e: EntradaCriatura;
         <span className="comp-cr-num" title="Desafío">VD <b>{f.desafio ?? '—'}</b></span>
         <span className="comp-cr-num" title="Clase de armadura">CA <b>{f.ca ?? '?'}</b></span>
         <span className="comp-cr-num" title="Puntos de vida">PV <b>{f.pv ?? '?'}</b></span>
-        <span className="comp-cr-auto" title="Acciones que la mesa resuelve sola">{auto ? `${auto} automática${auto === 1 ? '' : 's'}` : 'solo texto'}</span>
+        <span className="comp-cr-auto" title={e.invocacion ? `Sale de ${e.invocacion.conjuro}: elige el nivel y quién lo lanza` : 'Acciones que la mesa resuelve sola'}>{e.invocacion ? `${e.invocacion.conjuro} (${e.invocacion.nivelBase}+)` : auto ? `${auto} automática${auto === 1 ? '' : 's'}` : 'solo texto'}</span>
       </button>
       {enBestiario
         ? <span className="comp-cr-ya" title="Ya está en tu bestiario"><Icono d={UI.check} size={16} /></span>
-        : <button type="button" className="ibtn" aria-label={`Añadir ${f.nombre} a mi bestiario`} title="Añadir a mi bestiario" onClick={onAnadir}><Icono d={UI.mas} /></button>}
+        : <button type="button" className="ibtn" aria-label={`Añadir ${f.nombre} a mi bestiario`} title={e.invocacion ? 'Elegir nivel y lanzador para añadirla' : 'Añadir a mi bestiario'} onClick={onAnadir}><Icono d={UI.mas} /></button>}
     </div>
   );
 }

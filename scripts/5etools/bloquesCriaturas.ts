@@ -9,6 +9,11 @@ export interface BloqueCriaturas {
   titulo: string;
   /** ¿Entra esta criatura (ya con su copia resuelta)? */
   entra: (m: Crudo5e) => boolean;
+  /**
+   * Con versiones (`_versions`), ¿solo las versiones? En las invocaciones la base no es una criatura de verdad («(Air
+   * Only)»); en las demás (el caballo de guerra y sus bardas), la base también vale.
+   */
+  soloVersiones?: boolean;
   /** Etiquetas para buscar y filtrar: «familiar», «forma elemental»… */
   etiquetas?: (m: Crudo5e) => string[];
 }
@@ -17,6 +22,9 @@ const tipoBase = (m: Crudo5e) => {
   const t = m.type as string | { type: string | { choose: string[] } } | undefined;
   return typeof t === 'string' ? t : typeof t?.type === 'string' ? t.type : '';
 };
+/** El conjuro del que sale: «Summon Beast». */
+export const conjuroDe = (m: Crudo5e) => (typeof m.summonedBySpell === 'string' ? m.summonedBySpell.split('|')[0] : undefined);
+
 const esEnjambre = (m: Crudo5e) => typeof m.type === 'object' && !!(m.type as { swarmSize?: string }).swarmSize;
 
 /** [2014] Forma elemental del Círculo de la Luna (nivel 10): uno de los cuatro elementales del Monster Manual. */
@@ -34,5 +42,13 @@ export const BLOQUES: BloqueCriaturas[] = [
       ...(esEnjambre(m) ? ['enjambre'] : []),
       ...(ELEMENTALES_LUNA.has(claveDe(m)) ? ['forma elemental'] : []),
     ],
+  },
+  {
+    id: 'invocaciones',
+    titulo: 'Invocaciones de conjuros (Summon…, Giant Insect, Animate Objects): cambian con el nivel y el lanzador',
+    // Las monturas (Find Steed) van con los compañeros
+    entra: (m) => !!conjuroDe(m) && !/^Find (?:Greater )?Steed$/.test(conjuroDe(m)!),
+    soloVersiones: true,
+    etiquetas: (m) => ['invocación', conjuroDe(m)!],
   },
 ];

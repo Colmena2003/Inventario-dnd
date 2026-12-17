@@ -48,6 +48,14 @@ export function aplicarMod(valor: unknown, mod: Mod, campo: string, quien: strin
       const quitar = ([] as unknown[]).concat(mod.names ?? mod.items ?? []);
       return arr.filter((x) => !quitar.includes(nombreDe(x)) && !quitar.includes(x));
     }
+    case 'renameArr': {
+      // Las versiones de 5etools quitan el «(Air Only)» del nombre: { rename: 'Flyby (Air Only)', with: 'Flyby' }
+      const renombres = ([] as { rename: string; with: string }[]).concat((mod.renames as { rename: string; with: string }[] | undefined) ?? []);
+      return arr.map((x) => {
+        const r = renombres.find((y) => y.rename === nombreDe(x));
+        return r && x && typeof x === 'object' ? { ...(x as object), name: r.with } : x;
+      });
+    }
     case 'replaceTxt': {
       const re = new RegExp(String(mod.replace), (mod.flags as string | undefined) ?? 'g');
       return reemplazarTexto(valor, re, String(mod.with ?? ''));

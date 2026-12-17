@@ -40,3 +40,12 @@
 .comp-cr-ficha .tc-ficha { flex: 1; }
 .comp-cr-acc { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .comp-cr-libro { color: var(--t-a99d86); font: italic 14px var(--f-datos); }
+
+.comp-cr-invoca {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; color: var(--t-a99d86); font: 14px var(--f-datos);
+  border: 1px solid var(--t-4d3e25); background: linear-gradient(180deg, var(--t-16120e), var(--t-0d0b09));
+}
+.comp-cr-invoca-t { flex-basis: 100%; color: var(--oro-claro); font: 600 14px var(--f-titulo); letter-spacing: .04em; }
+.comp-cr-invoca label { display: inline-flex; align-items: center; gap: 6px; }
+.comp-cr-invoca input[type='number'] { width: 52px; padding: 3px 6px; font: 600 15px 'Alegreya', Georgia, serif; }
+.comp-cr-mano { display: inline-flex; flex-wrap: wrap; gap: 8px 12px; }

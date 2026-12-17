@@ -14,7 +14,8 @@ import { join } from 'node:path';
 import type { EntradaCriatura } from '../src/domain/compendioCriaturas';
 import { RAIZ_5ETOOLS, fuenteReimpresion } from './5etools/cargar';
 import { resolverCopias } from './5etools/copias';
-import { criaturaDe5e, URL_IMG, type Aviso, type Crudo5e } from './5etools/criaturas';
+import { criaturaDe5e, tokenDe, URL_IMG, type Aviso, type Crudo5e } from './5etools/criaturas';
+import { expandirVersiones } from './5etools/razas';
 import { edicionFuente, fuenteAdmitida, grupoFuente, leerMetaFuentes } from './5etools/fuentes';
 import { BLOQUES } from './5etools/bloquesCriaturas';
 
@@ -44,6 +45,27 @@ function resuelta(x: Crudo5e): { m: Crudo5e } | { error: string } {
   } catch (e) {
     return { error: (e as Error).message };
   }
+}
+
+/**
+ * Las versiones de una criatura (`_versions`): cada una con su nombre («Bestial Spirit (Air)»), y la base si vale por sí
+ * misma. Si la versión no trae token propio, usa el de la criatura base (5etools solo tiene imagen para algunas).
+ */
+function conVersiones(m: Crudo5e, soloVersiones: boolean): Crudo5e[] {
+  const vs = (m._versions as Record<string, unknown>[] | undefined) ?? [];
+  if (!vs.length) return [m];
+  const tokenBase = tokenDe(m);
+  const { _versions: _v, ...base } = m;
+  const out: Crudo5e[] = soloVersiones ? [] : [base as Crudo5e];
+  for (const [n, x] of expandirVersiones({ ...m, edicion: edicionFuente(meta, m.source) } as never).entries()) {
+    const crudaV = vs[Math.min(n, vs.length - 1)];
+    const propio = 'hasToken' in crudaV || ('_abstract' in crudaV && 'hasToken' in (crudaV._abstract as object));
+    const v = { ...(x as unknown as Crudo5e) };
+    delete (v as Record<string, unknown>).edicion;
+    if (!propio && tokenBase) v.tokenHref = { type: 'external', path: tokenBase.replace(URL_IMG, '') };
+    out.push(v);
+  }
+  return out;
 }
 
 /** El retrato de la criatura (su primera imagen de 5etools), siguiendo las copias del texto de ambientación. */
@@ -89,17 +111,19 @@ for (const bloque of BLOQUES) {
   for (const x of admitidas) {
     const r = resuelta(x);
     if ('error' in r) { if (bloque.entra(x)) errores.push(`${x.name} (${x.source}): ${r.error}`); continue; }
-    const m = r.m;
-    if (!bloque.entra(m)) continue;
-    const edicion = edicionFuente(meta, m.source);
-    const t = criaturaDe5e(m, edicion, imagenDe(m));
-    avisosTodos.push(...t.avisos);
-    if (t.sinAutomatizar.length) sinAuto.push(`${m.name} (${m.source}): ${t.sinAutomatizar.join(', ')}`);
-    entradas.push({
-      clave: clave(m), fuente: m.source, libro: meta.nombre[m.source] ?? m.source, edicion,
-      ...(bloque.etiquetas ? { etiquetas: bloque.etiquetas(m) } : {}),
-      ficha: t.ficha,
-    });
+    if (!bloque.entra(r.m)) continue;
+    // Con versiones (el espíritu bestial de aire, tierra o agua), cada versión es una criatura; la base no se usa
+    for (const m of conVersiones(r.m, !!bloque.soloVersiones)) {
+      const edicion = edicionFuente(meta, m.source);
+      const t = criaturaDe5e(m, edicion, imagenDe(m));
+      avisosTodos.push(...t.avisos);
+      if (t.sinAutomatizar.length) sinAuto.push(`${m.name} (${m.source}): ${t.sinAutomatizar.join(', ')}`);
+      entradas.push({
+        clave: clave(m), fuente: m.source, libro: meta.nombre[m.source] ?? m.source, edicion,
+        ...(bloque.etiquetas ? { etiquetas: bloque.etiquetas(m) } : {}),
+        ficha: t.ficha, ...(t.invocacion ? { invocacion: t.invocacion } : {}),
+      });
+    }
   }
   // La misma criatura en la misma edición en dos libros (la araña gigante del Monster Manual y la de una aventura): la del
   // manual de monstruos, o la primera

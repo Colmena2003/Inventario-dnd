@@ -5,12 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./salvacionesPendientes', async (original) => ({ ...(await original<typeof import('./salvacionesPendientes')>()), salvacionesPedidas: () => false }));
 import bestias from '../data/criaturas/bestias.json';
+import invocaciones from '../data/criaturas/invocaciones.json';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { actorDe } from './actor';
 import { motivoNoPuede, prepararAtaqueCriatura } from './ataqueCriatura';
 import {
-  type EntradaCriatura, filtrarCompendio, fichaParaBestiario, limiteForma, valeComoForma, yaEnBestiario,
+  type DatosLanzamiento, type EntradaCriatura, fichaInvocada, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, valeComoForma, yaEnBestiario,
 } from './compendioCriaturas';
 import { ataquesPorAccion, recursoDe } from './economia';
 import { anadirInstancias, prepararInstancias } from './encuentro';
@@ -20,7 +21,7 @@ import { crearEntrada } from './registro';
 import { validarCriatura } from './bestiario';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
 
-const lista = bestias as unknown as EntradaCriatura[];
+const lista = [...(bestias as unknown as EntradaCriatura[]), ...(invocaciones as unknown as EntradaCriatura[])];
 const de = (nombre: string, edicion: '2014' | '2024') => lista.find((e) => e.ficha.nombre === nombre && e.edicion === edicion)!;
 const fijo = (n: number) => () => n;
 const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
@@ -188,5 +189,84 @@ describe('en combate, con fichas del compendio', () => {
     expect(r.plan.estados).toEqual([{ actorId: pj, condicion: 'agarrado', fuente: 'Bite (escapar CD 12)', deImpacto: true }]);
     e = hacer(e, { tipo: 'ataque-criatura', plan: r.plan, entrada: entradaDe(r.plan) });
     expect(e.personajes[0].condiciones).toContain('agarrado');
+  });
+});
+
+describe('invocaciones: cambian con el nivel del conjuro y con quien lo lanza', () => {
+  const lanza: DatosLanzamiento = { nivel: 4, ataque: 7, cd: 15, competencia: 3, lanzador: 'Blancanieves' };
+  const comoC = (f: ReturnType<typeof fichaInvocada>) => ({ ...f, id: 'x', creada: 0, actualizada: 0 }) as Criatura;
+
+  it('el espíritu bestial de tierra (2024) a nivel 4: CA 15, 40 PV, dos zarpazos +7 de 1d8+8, competencia del lanzador', () => {
+    const e = de('Bestial Spirit (Land)', '2024');
+    expect(e.invocacion).toMatchObject({ conjuro: 'Summon Beast', nivelBase: 2 });
+    expect(nivelesInvocacion(e)).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+    const f = comoC(fichaInvocada(e, lanza));
+    expect(f).toMatchObject({ nombre: 'Bestial Spirit (Land) · nivel 4 · Blancanieves', ca: 15, pv: 40, ataquesPorAccion: 2, competencia: 3 });
+    const rend = f.habilidades.find((h) => h.nombre === 'Rend')!;
+    expect(bonoAtaque(f, rend.ataque!)).toBe(7);
+    expect(formulaParte(f, rend.ataque!.danos[0])).toBe('1d8+8');
+    expect(rend.descripcion).toMatch(/\+7, reach 5 ft\. Hit: 1d8 \+ 8 Piercing damage/);
+    // A nivel 2, un solo ataque (la mitad de 2) y 30 PV
+    expect(fichaInvocada(e, { ...lanza, nivel: 2 })).toMatchObject({ ca: 13, pv: 30 });
+    expect(fichaInvocada(e, { ...lanza, nivel: 2 }).ataquesPorAccion).toBeUndefined();
+  });
+
+  it('el espíritu dracónico de fuego (2024) a nivel 5: dos zarpazos y su aliento con la CD del lanzador', () => {
+    const e = de('Draconic Spirit (Fire)', '2024');
+    const f = comoC(fichaInvocada(e, { ...lanza, nivel: 5 }));
+    expect(f).toMatchObject({ ca: 19, pv: 50, ataquesPorAccion: 3, multiataque: ['breath weapon'] });
+    const aliento = f.habilidades.find((h) => h.nombre === 'Breath Weapon')!.ataque!;
+    expect(aliento.salvacion).toMatchObject({ car: 'des', cd: 15, alSuperar: 'mitad', danos: [{ cantidad: 2, caras: 6, tipo: 'fuego' }] });
+    expect(aliento).toMatchObject({ area: 'cono de 30 pies', objetivos: 0 });
+  });
+
+  it('el espíritu infernal diablo (2014) a nivel 7: llamas a distancia con el ataque del lanzador, 2d6+3+7', () => {
+    const e = de('Fiendish Spirit (Devil)', '2014');
+    const f = comoC(fichaInvocada(e, { ...lanza, nivel: 7 }));
+    expect(f).toMatchObject({ ca: 19, pv: 55, ataquesPorAccion: 3 });
+    const llama = f.habilidades.find((h) => h.nombre === 'Hurl Flame')!.ataque!;
+    expect(bonoAtaque(f, llama)).toBe(7);
+    expect(formulaParte(f, llama.danos[0])).toBe('2d6+10');
+    expect(llama.rango).toEqual({ normal: 150 });
+  });
+
+  it('todas: con un lanzamiento, ningún número marca queda en la ficha y cada ataque usa el bono del lanzador', () => {
+    const todas = lista.filter((x) => x.invocacion);
+    expect(todas.length).toBeGreaterThan(60);
+    for (const x of todas) {
+      for (const nivel of nivelesInvocacion(x)) {
+        const f = comoC(fichaInvocada(x, { ...lanza, nivel }));
+        expect(JSON.stringify(f), x.clave).not.toMatch(/⟦|summonSpellLevel|\b(777|888|10\d\d)\b/);
+        for (const a of x.invocacion!.acciones) {
+          const h = f.habilidades.find((y) => y.id === a.id)!;
+          if (a.ataque) expect(bonoAtaque(f, h.ataque!), `${x.clave} ${h.nombre}`).toBe(7);
+          if (a.salvacion) expect(h.ataque!.salvacion!.cd, `${x.clave} ${h.nombre}`).toBe(15);
+        }
+        expect(validarCriatura(fichaParaBestiario(x, { ...lanza, nivel })), x.clave).toBeNull();
+      }
+    }
+  });
+
+  it('en el bestiario, cada nivel y lanzador es una criatura aparte', () => {
+    const e = de('Bestial Spirit (Air)', '2014');
+    const f = fichaParaBestiario(e, lanza);
+    const c = { ...f, id: 'x', creada: 0, actualizada: 0 } as Criatura;
+    expect(yaEnBestiario([c], e, lanza)?.id).toBe('x');
+    expect(yaEnBestiario([c], e, { ...lanza, nivel: 5 })).toBeUndefined();
+    expect(yaEnBestiario([c], e)).toBeUndefined();
+  });
+
+  it('en combate: el espíritu bestial ataca dos veces con una acción a nivel 4', () => {
+    const e0 = de('Bestial Spirit (Land)', '2024');
+    const conLanzamiento: EntradaCriatura = { ...e0, ficha: fichaInvocada(e0, lanza), invocacion: undefined };
+    let { e, ids: [esp] } = mesa(conLanzamiento);
+    const pj = e.personajes[0].id;
+    const h = habilidad(e, esp, 'Rend');
+    for (let n = 0; n < 2; n++) {
+      const r = prepararAtaqueCriatura(e, { instanciaId: esp, habilidadId: h.id, objetivos: [pj] }, fijo(10));
+      if (!r.ok) throw new Error(r.motivo);
+      e = hacer(e, { tipo: 'ataque-criatura', plan: r.plan, entrada: entradaDe(r.plan) });
+    }
+    expect(motivoNoPuede(e, e.instancias!.find((i) => i.id === esp)!, h)).toMatch(/acción/);
   });
 });

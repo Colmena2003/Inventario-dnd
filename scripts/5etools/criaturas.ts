@@ -6,6 +6,7 @@
 // en castellano, en el formato que leen actor.ts, vision.ts y fichaCriatura.ts.
 
 import { pxPorDesafio } from '../../src/domain/bestiario';
+import type { InvocacionCompendio } from '../../src/domain/compendioCriaturas';
 import { HABILIDAD_INGLES } from '../../src/domain/catalogo';
 import type { Edicion } from '../../src/domain/ediciones';
 import {
@@ -248,7 +249,50 @@ export function leerNombre(nombreCrudo: string): NombreCoste {
 
 // ── Ataques ────────────────────────────────────────────────────────
 
-interface Contexto { m: Crudo5e; c: FichaCompendio; pb: number; avisos: Aviso[] }
+interface Contexto {
+  m: Crudo5e; c: FichaCompendio; pb: number; avisos: Aviso[];
+  /** Sale de un conjuro y cambia con él: sus números del lanzador van con marcas (ver `paraLeer`). */
+  invocacion?: { mitadNivel?: { mas: number } };
+}
+
+// ── Invocaciones: los números del lanzador y del nivel ─────────────
+// Para leerlas con el mismo traductor, lo que depende de quien lanza el conjuro se cambia por números marca que luego
+// se recogen (`marcasInvocacion`): el ataque de conjuros vale 777, la CD 888 y cada «+ summonSpellLevel» suma 1000.
+export const MARCA_ATAQUE = 777;
+export const MARCA_CD = 888;
+export const MARCA_NIVEL = 1000;
+
+/** Recorre unos bloques de 5etools cambiando cada texto. */
+const cadaTexto = (x: unknown, f: (s: string) => string): unknown =>
+  (typeof x === 'string' ? f(x) : Array.isArray(x) ? x.map((y) => cadaTexto(y, f))
+    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'type' ? v : cadaTexto(v, f)])) : x);
+
+/** El texto de una invocación con marcas en lugar de lo del lanzador, para leer sus números. */
+export function paraLeer(s: string): string {
+  return s
+    .replace(/\{@hitYourSpellAttack[^}]*\}(?: to hit)?/g, `{@hit ${MARCA_ATAQUE}} to hit`)
+    .replace(/your spell attack modifier to hit/gi, `{@hit ${MARCA_ATAQUE}} to hit`)
+    .replace(/\{@dcYourSpellSave[^}]*\}/g, `{@dc ${MARCA_CD}}`)
+    .replace(/(\{@actSave \w+\})\s*(?:DC equals your spell save DC|Your spell save DC|your spell save DC)/g, `$1 {@dc ${MARCA_CD}}`)
+    .replace(/(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw against your spell save DC/g, `{@dc ${MARCA_CD}} $1 saving throw`)
+    .replace(/\{@damage ([^}|]+?)\s*\+\s*summonSpellLevel\}/g, (_m, f: string) => {
+      // «1d8 + 4 + summonSpellLevel» → «1d8 + 1004»: la marca va sumada al número fijo
+      const x = f.match(/^(.*?)\s*\+\s*(\d+)$/);
+      return `0 ({@damage ${x ? `${x[1]} + ${Number(x[2]) + MARCA_NIVEL}` : `${f} + ${MARCA_NIVEL}`}})`;
+    })
+    // «piercing damage {@damage + 1d6} force damage» (el espíritu feérico): otra parte del daño
+    .replace(/\s*\{@damage \+\s*([^}|]+)\}/g, ' plus 0 ({@damage $1})')
+    .replace(/(?<!\()\{@damage ([^}|]+)\}/g, '0 ({@damage $1})');
+}
+
+/** El texto de una invocación para leerlo en la ficha: lo del lanzador queda marcado y se rellena al lanzarla. */
+export function paraVer(s: string): string {
+  return s
+    .replace(/\{@hitYourSpellAttack[^}]*\}/g, '{@hit ⟦ataque⟧}')
+    .replace(/your spell attack modifier to hit/gi, '{@hit ⟦ataque⟧} to hit')
+    .replace(/\{@dcYourSpellSave[^}]*\}/g, 'DC ⟦cd⟧')
+    .replace(/DC equals your spell save DC|Your spell save DC|your spell save DC/g, 'DC ⟦cd⟧');
+}
 
 /** Las partes de daño de un trozo de texto crudo: «7 ({@damage 2d4 + 2}) piercing damage plus 3 ({@damage 1d6}) fire damage». */
 function partesDe(crudo: string): { formula: string; tipo?: string; media: number }[] {
@@ -365,7 +409,7 @@ function salvacion2014(ctx: Contexto, crudo: string, tieneAtaque: boolean): { s:
   let tras = frase.slice((m.index ?? 0) + m[0].length);
   let siguiente = lista[k + 1] ?? '';
   // «…must make a DC 13 Strength saving throw. On a failure, a target takes 15 (3d8 + 2) bludgeoning damage…»
-  if (!/\{@damage|\{@condition/.test(tras) && /^On (?:a )?fail(?:ure|ed save)\b/i.test(limpiar(siguiente))) {
+  if (!/\{@damage|\{@condition/.test(tras) && /^(?:On (?:a )?fail(?:ure|ed save)|An? (?:target|creature) takes)\b/i.test(limpiar(siguiente))) {
     tras = `${tras} ${siguiente}`;
     siguiente = lista[k + 2] ?? '';
   }
@@ -572,8 +616,8 @@ function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?
   for (const x of lista) {
     if (!x.name) continue;
     const nc = leerNombre(x.name);
-    const entradas = x.entries ?? [];
-    const descripcion = aTexto(entradas as never);
+    const entradas = (ctx.invocacion ? cadaTexto(x.entries ?? [], paraLeer) : x.entries ?? []) as unknown[];
+    const descripcion = aTexto((ctx.invocacion ? cadaTexto(x.entries ?? [], paraVer) : x.entries ?? []) as never);
     const base: HabilidadCriatura = {
       id: idHab(String(++contador), tipo, nc.nombre), tipo, nombre: nc.nombre, descripcion,
       ...(nc.coste ? { coste: nc.coste } : {}), ...(nc.recarga ? { recarga: nc.recarga, coste: `Recarga ${nc.recarga}` } : {}),
@@ -582,6 +626,14 @@ function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?
     };
     if (tipo === 'rasgo') { out.push({ ...base, automatizacion: 'texto' }); continue; }
     if (/^multiattack$/i.test(nc.nombre)) {
+      // La de las invocaciones: «a number of attacks equal to half this spell's level (rounded down), and it uses Breath Weapon»
+      if (ctx.invocacion && /equal to half (?:this|the) (?:spell's level|level of the spell)/i.test(descripcion)) {
+        const usa = ataquesMultiples(`${descripcion} makes one attack`)?.usa ?? [];
+        ctx.invocacion.mitadNivel = { mas: usa.length };
+        if (usa.length) ctx.c.multiataque = usa;
+        out.push({ ...base, tipo: 'rasgo', automatizacion: 'texto', gasto: undefined });
+        continue;
+      }
       const r = ataquesMultiples(crudoDeEntradas(entradas));
       if (r && r.n > 1) {
         ctx.c.ataquesPorAccion = r.n;
@@ -604,7 +656,7 @@ function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?
       const a2 = alcance ? ataqueDe(ctx, [comoDist]) : null;
       if (a1 && a2) {
         out.push({ ...base, ataque: a1 });
-        out.push({ ...base, id: `${base.id}-d`, nombre: `${nc.nombre} (a distancia)`, ataque: { ...a2, tirada: { ...a2.tirada!, car: a2.tirada!.car } } });
+        out.push({ ...base, id: idHab(String(++contador), tipo, `${nc.nombre} a distancia`), nombre: `${nc.nombre} (a distancia)`, ataque: { ...a2, tirada: { ...a2.tirada!, car: a2.tirada!.car } } });
         continue;
       }
       ctx.avisos.push({ criatura: ctx.m.name, que: `${nc.nombre}: cuerpo a cuerpo o a distancia sin entender` });
@@ -639,6 +691,8 @@ export interface CriaturaTraducida {
   avisos: Aviso[];
   /** Acciones con números que se han quedado como texto. */
   sinAutomatizar: string[];
+  /** Si sale de un conjuro: lo que cambia con su nivel y su lanzador. */
+  invocacion?: InvocacionCompendio;
 }
 
 export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string): CriaturaTraducida {
@@ -699,7 +753,8 @@ export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string): Cri
   if (textoSalvaciones(cc)) c.salvaciones = textoSalvaciones(cc);
   if (textoPericias(cc)) c.pericias = textoPericias(cc);
 
-  const ctx: Contexto = { m, c, pb, avisos };
+  const conjuro = typeof m.summonedBySpell === 'string' ? m.summonedBySpell.split('|')[0] : undefined;
+  const ctx: Contexto = { m, c, pb, avisos, ...(conjuro ? { invocacion: {} } : {}) };
   const legendarias = habilidadesDe(ctx, 'legendary', 'legendaria', 'legendaria');
   c.habilidades = [
     ...habilidadesDe(ctx, 'trait', 'rasgo'),
@@ -711,6 +766,69 @@ export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string): Cri
   if (legendarias.length) c.recursos = { legendarias: num(m.legendaryActions as number) || 3 };
   // Ids que no cambien entre importaciones: su posición
   c.habilidades = c.habilidades.map((h, i) => ({ ...h, id: `h${i + 1}-${h.id.split('-').slice(1, -1).join('-')}`.slice(0, 48) }));
-  const sinAutomatizar = c.habilidades.filter((h) => h.tipo !== 'rasgo' && !h.ataque && /\d+\s*\(\d+d\d+|DC \d+|[+-]\d+ to hit|\+\d+, reach/i.test(h.descripcion ?? '')).map((h) => h.nombre ?? '');
-  return { ficha: c, avisos, sinAutomatizar };
+  const sinAutomatizar = c.habilidades.filter((h) => h.tipo !== 'rasgo' && !h.ataque && /\d+\s*\(\d+d\d+|DC \d+|[+-]\d+ to hit|\+\d+, reach|⟦/i.test(h.descripcion ?? '')).map((h) => h.nombre ?? '');
+  const invocacion = conjuro ? marcasInvocacion(ctx, conjuro, hp) : undefined;
+  return { ficha: c, avisos, sinAutomatizar, ...(invocacion ? { invocacion } : {}) };
+}
+
+/**
+ * Recoge las marcas de una invocación (`paraLeer`) y deja la ficha al nivel más bajo del conjuro: lo que depende del
+ * lanzador queda neutro hasta que se lance (compendioCriaturas.ts, `fichaInvocada`).
+ */
+function marcasInvocacion(ctx: Contexto, conjuro: string, hp: { average?: number; special?: string } | undefined): InvocacionCompendio {
+  const { m, c } = ctx;
+  const nivelBase = num(m.summonedBySpellLevel as number) || 1;
+  const inv: InvocacionCompendio = { conjuro, nivelBase, acciones: [] };
+  // CA: «11 + the level of the spell (natural armor)», «13 + the spell's level»
+  const ac = (m.ac as ({ special?: string } | number)[] | undefined)?.[0];
+  const caEsp = typeof ac === 'object' ? ac.special?.match(/^(\d+) \+ (?:the level of the spell|the spell's level)/) : null;
+  if (caEsp) {
+    inv.ca = { base: Number(caEsp[1]) };
+    c.ca = inv.ca.base + nivelBase;
+    if (/natural armor/.test((ac as { special: string }).special)) c.caNota = 'armadura natural';
+  }
+  // PV: «30 + 5 for each spell level above 2nd», «40» (el objeto animado grande)
+  const pvEsp = hp?.special?.match(/^(\d+)(?: \+ (\d+) for each spell level above \d+)?/);
+  if (pvEsp) {
+    inv.pv = { base: Number(pvEsp[1]), porNivel: Number(pvEsp[2] ?? 0) };
+    c.pv = inv.pv.base;
+  }
+  if (ctx.invocacion?.mitadNivel) {
+    inv.multiataque = ctx.invocacion.mitadNivel;
+    const n = Math.floor(nivelBase / 2) + inv.multiataque.mas;
+    if (n > 1) c.ataquesPorAccion = n;
+  }
+  if (m.pbNote && /your/i.test(String(m.pbNote))) inv.competenciaLanzador = true;
+  const cc = () => ({ ...c, id: '', creada: 0, actualizada: 0 }) as Criatura;
+  for (const h of c.habilidades) {
+    const a = h.ataque;
+    if (!a) continue;
+    const x: InvocacionCompendio['acciones'][number] = { id: h.id };
+    if (a.tirada && bonoAtaque(cc(), a) === MARCA_ATAQUE) {
+      x.ataque = true;
+      const { bono: _b, ...t } = a.tirada;
+      a.tirada = { ...t, competente: false };
+    }
+    const nivel = (ps: ParteDanoCriatura[] | undefined) => (ps ?? []).flatMap((p, i) => {
+      if ((p.bono ?? 0) < MARCA_NIVEL - 100) return [];
+      const resto = (p.bono ?? 0) - MARCA_NIVEL;
+      if (resto) p.bono = resto; else delete p.bono;
+      return [i];
+    });
+    const partes = nivel(a.danos);
+    if (partes.length) x.partes = partes;
+    if (a.salvacion) {
+      if (a.salvacion.cd === MARCA_CD) { x.salvacion = true; delete a.salvacion.cd; }
+      const ps = nivel(a.salvacion.danos);
+      if (ps.length) x.partesSalvacion = ps;
+    }
+    if (x.ataque || x.partes || x.salvacion || x.partesSalvacion) inv.acciones.push(x);
+    // Una marca que se haya quedado en otro sitio es un fallo del traductor: esa acción, mejor como texto
+    if (JSON.stringify(a).match(new RegExp(`\\b(${MARCA_ATAQUE}|${MARCA_CD}|10\\d\\d)\\b`))) {
+      ctx.avisos.push({ criatura: m.name, que: `${h.nombre}: marca de invocación sin recoger; se queda como texto` });
+      delete h.ataque;
+      inv.acciones = inv.acciones.filter((y) => y.id !== h.id);
+    }
+  }
+  return inv;
 }
