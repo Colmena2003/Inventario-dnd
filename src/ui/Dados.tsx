@@ -7,7 +7,7 @@ import {
   tintaPara, tirar, TIPOS_DADO, total, cambiarSeleccion, type Acabado, type EstiloDados, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
 import { personajeDelJugador, primerNombre } from '../domain/reglas';
-import { useCofre } from '../store/cofre';
+import { useCofre, useTiradas } from '../store/cofre';
 import { propias, tiradaParada } from '../dados/espera';
 import type { Mesa, Reposo } from '../dados/mesa';
 import { UI } from './iconos';
@@ -49,7 +49,8 @@ export function IconoDado({ tipo, size }: { tipo: TipoDado; size?: number }) {
 // ── Bandeja ────────────────────────────────────────────────────────
 
 export function BandejaDados() {
-  const { estado, actor, rol, tirarYAnotar, cambiarEstiloDados, tiradas } = useCofre();
+  const { estado, actor, rol, tirarYAnotar, cambiarEstiloDados } = useCofre();
+  const { tiradas } = useTiradas();
   // Cada jugador tira por su personaje; el DM, por cualquiera
   const tiradores = rol?.tipo === 'jugador' ? estado.personajes.filter((p) => p.id === rol.personajeId) : estado.personajes;
   const dmTira = rol?.tipo !== 'jugador';
@@ -303,7 +304,7 @@ function celebracionDe(t: Tirada): Celebracion | null {
 /** Capa encima del lienzo de la app (no recibe clics) donde ruedan los dados de cada tirada, una tras otra. */
 export function MesaDados() {
   const { escala, ancho: anchoLienzo, alto: altoLienzo } = useLienzo();
-  const { tiradas } = useCofre();
+  const { tiradas } = useTiradas();
   const caja = useRef<HTMLDivElement>(null);
   const mesa = useRef<Mesa | null>(null);
   const cola = useRef<Tirada[]>([]);

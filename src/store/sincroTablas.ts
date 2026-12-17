@@ -104,6 +104,12 @@ export class SalaTablas implements SalaAbierta {
   private comprobacion?: ReturnType<typeof setInterval>;
   alTirar?: (tirada: unknown) => void;
   alCambiarMiembros?: () => void;
+  /**
+   * Si este navegador limpia las imágenes sin usar (el del Máster). Cada limpieza lista la carpeta entera de la
+   * campaña y la compara con el estado: con que la haga uno, una vez por sesión, basta.
+   */
+  puedeLimpiar?: () => boolean;
+  private limpiada = false;
 
   private constructor(readonly codigo: string, lote: Lote, private emitir: Emitir, private migrar: (e: Estado) => Estado) {
     this.ponerTodo(lote);
@@ -112,7 +118,7 @@ export class SalaTablas implements SalaAbierta {
     document.addEventListener('visibilitychange', this.alVolver);
     window.addEventListener('online', this.alConectar);
     this.comprobacion = setInterval(this.alVolver, COMPROBAR_MS);
-    this.programarLimpieza(5000);
+    this.programarLimpieza();
     this.emitirActual();
     if (this.pendientes.length) void this.bombear();
   }
@@ -315,7 +321,8 @@ export class SalaTablas implements SalaAbierta {
         const v = (payload as { version?: unknown } | null)?.version;
         if (typeof v !== 'number' || !Number.isSafeInteger(v) || v <= this.version) return;
         this.ultimaVista = Math.max(this.ultimaVista, v);
-        if (!this.enviando) void this.recargar();
+        // Con la pestaña escondida no se baja nada: se apunta y se baja al volver a ella (alVolver)
+        if (!this.enviando && document.visibilityState !== 'hidden') void this.recargar();
       })
       .on('broadcast', { event: 'tirada' }, ({ payload }) => this.alTirar?.(payload))
       // Han cambiado roles o dueños: puede cambiar lo que este navegador puede ver
@@ -333,7 +340,8 @@ export class SalaTablas implements SalaAbierta {
    * otros, cosas del DM) y podrían llevar alguna de esas imágenes.
    */
   private async limpiarImagenes() {
-    if (this.cerrada) return;
+    if (this.cerrada || this.limpiada || !this.puedeLimpiar?.()) return;
+    this.limpiada = true;
     const almacen = sbDe(this.codigo).storage.from(BUCKET);
     const { data: archivos, error } = await almacen.list(this.codigo, { limit: 1000 });
     if (error || !archivos?.length) return;

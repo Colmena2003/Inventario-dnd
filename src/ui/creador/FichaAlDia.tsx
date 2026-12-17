@@ -17,18 +17,40 @@ import { nuevoId } from '../../domain/reglas';
 import type { Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 
+/**
+ * Lo que ya se comprobó en este navegador: el personaje tal cual (una huella de su ficha) con esta compilación de la
+ * web. Si no ha cambiado ni el personaje ni la web, ya está al día y no hace falta bajar el compendio entero (más de
+ * 600 kB, y varios MB que el navegador tiene que leer) cada vez que se abre su ficha.
+ */
+const claveAlDia = (id: string) => `cofre:al-dia:${id}`;
+function huella(p: Personaje): string {
+  const t = JSON.stringify(p);
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+  return `${__COMPILACION__}|${t.length}|${h >>> 0}`;
+}
+function yaAlDia(p: Personaje): boolean {
+  try { return localStorage.getItem(claveAlDia(p.id)) === huella(p); } catch { return false; }
+}
+function apuntarAlDia(p: Personaje) {
+  try { localStorage.setItem(claveAlDia(p.id), huella(p)); } catch { /* sin almacén se vuelve a mirar la próxima vez */ }
+}
+
 export function FichaAlDia({ p }: { p: Personaje }) {
   const { estado, rol, ponerFichaCalculada } = useCofre();
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
   // Lo ya intentado con esas clases: si no se pudo guardar (sin permiso, sin conexión), no se reintenta en cada render
   const hecho = useRef('');
+  const edicion = edicionPj(estado, p);
+  const puede = !motivoSinPermiso(estado, rol, { personajeId: p.id });
+  // Solo se baja el compendio si hay algo que mirar: quien no puede cambiar la ficha no la pone al día
+  const hayQueMirar = puede && !lista && !yaAlDia(p);
   useEffect(() => {
+    if (!hayQueMirar) return;
     let vivo = true;
     cargarCompendio().then((l) => { if (vivo) setLista(l); }).catch(() => { /* sin compendio no hay nada que poner */ });
     return () => { vivo = false; };
-  }, []);
-  const edicion = edicionPj(estado, p);
-  const puede = !motivoSinPermiso(estado, rol, { personajeId: p.id });
+  }, [hayQueMirar]);
   useEffect(() => {
     if (!lista || !puede) return;
     const firma = `${p.id}|${edicion}|${p.edicionConjuros ?? ''}|${JSON.stringify(p.clases)}`;
@@ -38,6 +60,8 @@ export function FichaAlDia({ p }: { p: Personaje }) {
     const ids = () => nuevoId('h');
     const nuevo = conConjurosDeSubclase(cat, conSubclasesAlDia(cat.clases, edicion, p, ids), ids);
     if (nuevo !== p) ponerFichaCalculada(p.id, nuevo);
+    // Nada que poner: se apunta para no volver a bajar el compendio hasta que cambie el personaje o la web
+    else apuntarAlDia(p);
   }, [lista, puede, p, edicion, ponerFichaCalculada]);
   return null;
 }

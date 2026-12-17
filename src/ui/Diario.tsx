@@ -10,7 +10,7 @@ import { leerTabla, textoDeTabla, tirarEnTabla } from '../domain/tablasAleatoria
 import { DADOS } from './iconosJuego';
 import { primerNombre } from '../domain/reglas';
 import type { Documento } from '../domain/tipos';
-import { useCofre } from '../store/cofre';
+import { useCofre, useTiradas } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { ICONOS } from './iconosJuego';
 import { UI } from './iconos';
@@ -108,7 +108,8 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
 
 /** La tabla aleatoria de un documento: sus filas y el botón para tirar (al registro; en privado si no es para todos). */
 function VerTabla({ d }: { d: Documento }) {
-  const { estado, rol, tirarYAnotar, registroLocal } = useCofre();
+  const { estado, rol, tirarYAnotar } = useCofre();
+  const { registroLocal } = useTiradas();
   const t = d.tabla!;
   // Lo último que ha salido en esta tabla, del registro (el de todos o, si fue en privado, el de este navegador)
   const motivo = `${d.titulo} · tabla`.slice(0, 120);

@@ -32,6 +32,8 @@ function idsNovedades(): Plugin {
 
 export default defineConfig({
   plugins: [react(), idsNovedades()],
+  // Cambia con cada compilación: lo que se apunta en el navegador «con esta versión» se vuelve a mirar en la siguiente
+  define: { __COMPILACION__: JSON.stringify(String(Date.now())) },
   build: {
     // Los iconos de BG3 son más de mil y el índice los pide todos: si los pequeños se metieran dentro del código, el
     // archivo principal crecería unos 380 kB y la web tardaría más en abrirse. Así cada uno se baja solo al pintarlo.
