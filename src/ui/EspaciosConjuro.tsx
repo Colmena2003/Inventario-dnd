@@ -19,6 +19,8 @@ interface Props {
   usados: number;
   /** Cuántos de los `max` son de objetos (los últimos). */
   extra?: number;
+  /** Cuántos se crearon con puntos de hechicería (los primeros que se gastan; se van con el descanso largo). */
+  creados?: number;
   tono?: TonoEspacio;
   /** Texto para el lector de pantalla y el título: «Nivel 2», «Magia del pacto, nivel 3». */
   nombre: string;
@@ -32,13 +34,15 @@ interface Props {
 /** Columnas de cuadraditos: 2 (en 2×2) hasta 4 espacios, 3 hasta 9, y 4 si hay más. */
 const columnas = (n: number) => (n <= 4 ? 2 : n <= 9 ? 3 : 4);
 
-export function CasillaEspacios({ nivel, max, usados, extra = 0, tono = 'clase', nombre, onPip, onElegir, elegida }: Props) {
+export function CasillaEspacios({ nivel, max, usados, extra = 0, creados = 0, tono = 'clase', nombre, onPip, onElegir, elegida }: Props) {
   const quedan = Math.max(0, max - usados);
   const pips = Array.from({ length: max }, (_, i) => {
     const lleno = i < quedan;
-    const deObjeto = i >= max - extra;
-    const cls = `esc-pip ${lleno ? 'lleno' : ''} ${deObjeto ? 'objeto' : ''}`;
-    const titulo = `${nombre}${deObjeto ? ' · de un objeto' : ''}`;
+    // Los creados van delante (son los que se gastan antes); los de objetos, al final
+    const creado = i < creados;
+    const deObjeto = !creado && i >= max - extra;
+    const cls = `esc-pip ${lleno ? 'lleno' : ''} ${deObjeto ? 'objeto' : ''} ${creado ? 'creado' : ''}`;
+    const titulo = `${nombre}${deObjeto ? ' · de un objeto' : creado ? ' · creado con puntos de hechicería (se va con el descanso largo)' : ''}`;
     return onPip
       ? <button key={i} type="button" className={cls} title={`${titulo} · ${lleno ? 'clic: gastar' : 'clic: recuperar'}`} aria-label={`${lleno ? 'Gastar' : 'Recuperar'} un espacio: ${titulo}`} onClick={() => onPip(lleno)} />
       : <span key={i} className={cls} aria-hidden="true" />;

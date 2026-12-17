@@ -45,6 +45,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Espacios de más con puntos de hechicería** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main
+el 2026-12-17 con el sí de la dueña**). El punto que quedaba de la auditoría: crear espacio ya no exige uno gastado. `espaciosCreados`
+(tipos.ts) se suma en `espaciosConExtra`, se gasta el primero en `gastarEspacio` y se borra con el descanso largo;
+`aplicarRasgo` recupera uno gastado si lo hay y si no crea uno. Opciones por nivel mínimo de hechicero (`NIVEL_CREAR`).
+Pips violeta (`.esc-pip.creado`). Pruebas en `rasgosAuto.test.ts`. Novedad 2026-12-17-1724. Queda de la auditoría solo
+la limpieza de reglas por texto.
+
 **2026-12-17 · Optimización, tanda 1** (rama `cofre/optimizacion-1`, de main 4fc82dd; **sin SQL**; sin publicar).
 Del análisis de optimización del 2026-12-17 (informe fuera del repo), lo rápido y seguro, un commit por paso:
 tiradas recientes y ocultas en su contexto (`useTiradas` en `store/cofre.tsx`) y presencia sin repintar si no cambia;
