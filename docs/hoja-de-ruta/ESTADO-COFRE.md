@@ -46,7 +46,7 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 ## Diario
 
 **2026-12-17/18 · Compendio de criaturas (4 bloques)** (rama `cofre/bestiario-5etools`, de main 8072490; **sin SQL**;
-sin publicar). `scripts/importar-criaturas.ts` traduce 5etools (oficial, 2014 y 2024 aparte; necesita `fuentes/5etools`
+**PUBLICADO en main** (fe8676f, PR #91, 2026-12-17 con su sí; aviso al PC 1 en INC-14)). `scripts/importar-criaturas.ts` traduce 5etools (oficial, 2014 y 2024 aparte; necesita `fuentes/5etools`
 con `data/bestiary`) a la ficha estructurada; cada bloque es un JSON en `src/data/criaturas/` que la herramienta nueva
 **Compendio** de la Mesa (`ui/mesa/CompendioCriaturas.tsx`, dentro de la herramienta `bestiario`) carga al abrirse:
 bestias, invocaciones (Summon…, con nivel y lanzador: `fichaInvocada`), compañeros (de clase, con nivel de clase,
