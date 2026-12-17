@@ -142,7 +142,10 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
     if (!rival || incapaz(e, rival)) { con({ cambios: ['Se suelta'] }); return listo(libre); }
     const mia = mejorPrueba(e, actorId);
     let cd: number;
-    if (ed === '2024') cd = cdForcejeo(e, rival);
+    // El agarre de una criatura con su «escape DC» del libro: esa CD, en las dos ediciones
+    const fija = actorDe(e, actorId)?.detalleCondiciones[presa!.condicion.trim().toLowerCase()]?.escapeCd;
+    if (fija) cd = fija;
+    else if (ed === '2024') cd = cdForcejeo(e, rival);
     else {
       const t = tirar(rival, 'atletismo', 'para no soltar');
       tarjeta.tiradas.push({ tipo: 'otra', etiqueta: `Atletismo de ${nombreCorto(e, rival)}`, tirada: t });

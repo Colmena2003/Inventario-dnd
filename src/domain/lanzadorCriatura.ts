@@ -45,7 +45,8 @@ function sombraBase(c: Criatura, i: Instancia): Personaje {
     espaciosUsados: i.espaciosGastados ?? [],
     efectos: i.efectos ?? [],
     ...(i.economia ? { economia: i.economia } : {}),
-    habilidades: l.conjuros,
+    // Los innatos con usos («3/día») llevan la cuenta en la instancia, como sus otras acciones con usos
+    habilidades: l.conjuros.map((h) => (h.conjuro?.innato && h.usosMax ? { ...h, usos: Math.max(0, h.usosMax - (i.usosGastados?.[h.id] ?? 0)) } : h)),
   };
 }
 
@@ -78,11 +79,19 @@ function volcarSombra(r: Estado, instanciaId: string): Estado {
   const personajes = r.personajes.filter((p) => p.id !== instanciaId);
   const efectos = (s.efectos ?? []).filter((x) => x.id !== AJUSTE);
   const usados = (s.espaciosUsados ?? []).some((n) => n > 0) ? s.espaciosUsados : undefined;
+  // Los usos de sus conjuros innatos vuelven a la instancia
+  const innatos = (s.habilidades ?? []).filter((h) => h.conjuro?.innato && h.usosMax);
   const instancias = (r.instancias ?? []).map((i) => {
     if (i.id !== instanciaId) return i;
-    const { efectos: _e, espaciosGastados: _g, pvTemporales: _t, detalleCondiciones: _d, economia: _ec, ...resto } = i;
+    const { efectos: _e, espaciosGastados: _g, pvTemporales: _t, detalleCondiciones: _d, economia: _ec, usosGastados: _ug, ...resto } = i;
+    const usosGastados = { ...i.usosGastados };
+    for (const h of innatos) {
+      const n = (h.usosMax ?? 0) - (h.usos ?? h.usosMax ?? 0);
+      if (n > 0) usosGastados[h.id] = n; else delete usosGastados[h.id];
+    }
     return {
       ...resto, pvActual: Math.min(s.pvActual, i.pvMax), condiciones: s.condiciones,
+      ...(Object.keys(usosGastados).length ? { usosGastados } : {}),
       ...(s.pvTemporales ? { pvTemporales: s.pvTemporales } : {}),
       ...(s.detalleCondiciones && Object.keys(s.detalleCondiciones).length ? { detalleCondiciones: s.detalleCondiciones } : {}),
       ...(efectos.length ? { efectos } : {}), ...(usados ? { espaciosGastados: usados } : {}),
@@ -98,8 +107,10 @@ export function prepararConjuroCriatura(e: Estado, el: EleccionLanzamiento, gene
   if (motivo) return { ok: false, motivo };
   const x = conSombra(e, el.lanzadorId);
   if (!x) return { ok: false, motivo: 'Esa criatura no lanza conjuros' };
-  // Los objetivos «personajes» de un conjuro incluyen a la sombra (un conjuro sobre sí misma): lo demás, criaturas
-  return prepararLanzamiento(x.e, el, generar);
+  // Los objetivos «personajes» de un conjuro incluyen a la sombra (un conjuro sobre sí misma): lo demás, criaturas.
+  // El conjuro, el de la sombra: lleva los usos que le quedan a esta criatura
+  const hechizo = x.sombra.habilidades?.find((h) => h.id === el.hechizo.id) ?? el.hechizo;
+  return prepararLanzamiento(x.e, { ...el, hechizo }, generar);
 }
 
 /** Lo que gasta del turno un conjuro según su tiempo de lanzamiento (en combate, si está en el orden). */

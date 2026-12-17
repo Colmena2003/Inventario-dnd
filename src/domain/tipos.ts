@@ -869,6 +869,11 @@ export interface HabilidadCriatura {
   efectosAtaque?: EfectoAtaque[];
   usosMax?: number;
   recarga?: string;
+  /**
+   * Comparte la recarga con las de su mismo grupo (los dos alientos de un dragón metálico de 2014): mientras una se
+   * recarga, las demás tampoco se pueden usar.
+   */
+  recargaGrupo?: string;
   // ── Ficha estructurada (fichaCriatura.ts): lo que la Mesa usa sola en combate ──
   /** Lo que gasta usarla en combate. Sin él, se deduce de su tipo (acción, reacción, legendaria) o de `coste`. */
   gasto?: GastoCriatura;
@@ -924,6 +929,8 @@ export interface SalvacionCriatura {
   condicion?: string;
   /** Lo que pasa si la falla, en texto: «queda apresado 1 minuto». */
   alFallar?: string;
+  /** Si la condición es un agarre, la CD fija para escapar («escape DC 12»). */
+  escapeCd?: number;
   /** Daño propio de la salvación; sin él, el de la acción. */
   danos?: ParteDanoCriatura[];
 }
@@ -956,6 +963,23 @@ export interface AtaqueCriatura {
   area?: string;
   danos: ParteDanoCriatura[];
   salvacion?: SalvacionCriatura;
+  /**
+   * Lo que le pasa a quien recibe el impacto, sin salvación: «queda agarrado (escapar CD 13)», «queda derribado si es
+   * Mediano o más pequeño» (el lobo de 2024). Solo si el ataque impacta.
+   */
+  impacto?: ImpactoCriatura[];
+}
+
+/** Una condición que pone un ataque de criatura al impactar, sin salvación. */
+export interface ImpactoCriatura {
+  /** La condición, en la clave de siempre: «agarrado». */
+  condicion: string;
+  /** Solo si el objetivo es de este tamaño o menor. */
+  tamanoMax?: Tamano;
+  /** Lo que recuerda en el registro: «escapar CD 13». */
+  nota?: string;
+  /** Si es un agarre, la CD fija para escapar («escape DC 13»). */
+  escapeCd?: number;
 }
 
 /** Cuándo salta lo que hace sola una pasiva. */
@@ -1055,6 +1079,18 @@ export interface Criatura {
   recursos?: { acciones?: number; adicionales?: number; reacciones?: number; legendarias?: number };
   /** Lanzadora de conjuros: sin ella, no lo es. */
   lanzador?: LanzadorCriatura;
+  /**
+   * [5e] Su Ataque múltiple (Multiattack): cuántos ataques hace con una acción. El primero gasta la acción y los
+   * demás van dentro de ella, como el Ataque extra de un personaje (economia.ts). Sin él, uno.
+   */
+  ataquesPorAccion?: number;
+  /**
+   * Las acciones que no son ataques pero entran en su Ataque múltiple («makes one Bite attack and uses Constrict», «can
+   * replace one attack with a use of Roar»): sus nombres en minúsculas.
+   */
+  multiataque?: string[];
+  /** De qué criatura del compendio sale («wolf|xmm»), para reconocerla y ponerla al día sin duplicarla. */
+  compendio?: string;
   habilidades: HabilidadCriatura[];
   /** Edición de D&D de su ficha (para filtrar en el bestiario); si falta, vale para las dos. */
   edicion?: Edicion;
@@ -1103,6 +1139,11 @@ export interface DetalleCondicion {
   salvadaEn?: number;
   /** El lanzamiento que la pone (Inmovilizar persona): se va con su concentración, y al superarla se va su marca. */
   lanzamientoId?: string;
+  /**
+   * [5e] Un agarre con su CD fija para escapar («escape DC 13» del bloque de la criatura que agarra): soltarse se mide
+   * contra ella en vez de contra la de la fórmula (forcejeo.ts).
+   */
+  escapeCd?: number;
 }
 
 /**
