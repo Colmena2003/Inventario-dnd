@@ -47,6 +47,8 @@ import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../doma
 import { DefensasBg3 } from '../danoBg3';
 import { condicionDe, DEF_CONDICIONES, type IdCondicion } from '../../domain/condiciones';
 import { llevarEnMano } from '../../store/enMano';
+import { dejarDeSenalar, senalar } from '../../store/senalado';
+import { AlcanceMovimiento, DistanciaSenalado, LuzSenalado } from './Senalado';
 import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
@@ -887,6 +889,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   const capa: ReactNode = (
     <>
+      {(!arrastre || miRuta) && !forma && !herramienta && (
+        <AlcanceMovimiento escenaId={escenaId} esDm={esDm} vistas={vistas} g={g} lim={lim} campo={campo} arrastrada={miRuta?.resto ? miRuta.v : undefined} />
+      )}
       <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} niebla={nieblaEsc} opaca={!esDm} />
       {niebla.vista}
       {muros.vista}
@@ -911,7 +916,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         return (
           <FichaMapa key={f.id} v={v} pos={mundo(f.x, f.y)} px={px} esDm={esDm} sel={sel.has(f.id)} turno={turno === f.actorId}
             arrastrando={mueve}
-            onPointerEnter={() => { sobre.current = f.actorId; }} onPointerLeave={() => { if (sobre.current === f.actorId) sobre.current = null; }}
+            onPointerEnter={(e) => { sobre.current = f.actorId; if (e.pointerType === 'mouse' && !e.buttons) senalar(f.actorId, 'mapa'); }}
+            onPointerLeave={() => { if (sobre.current === f.actorId) sobre.current = null; dejarDeSenalar(f.actorId); }}
             onPointerDown={bajar(v)} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={acabarArrastre}
             onDoubleClick={() => abrir(v)}
             onContextMenu={(e) => {
@@ -945,6 +951,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         return <FichaMapa key={`copia-${id}`} v={v} pos={mundo(c.x, c.y)} px={px} esDm={esDm} sel={false} turno={false} fantasma />;
       })}
       {trazos}
+      <LuzSenalado />
+      {!arrastre && !menu && !altura && !forma && !herramienta && <DistanciaSenalado escenaId={escenaId} esDm={esDm} vistas={vistas} g={g} />}
       {editando && bajoSel && !arrastre && !menu && !altura && !forma && (esDm || elegidas.some((v) => v.movible)) && (
         <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y)} role="toolbar" aria-label="Fichas elegidas"
           onPointerDown={(e) => e.stopPropagation()}>
@@ -1050,7 +1058,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   v: FichaVista; pos: { left: number; top: number }; px: number; esDm: boolean; sel: boolean; turno: boolean; arrastrando?: boolean; fantasma?: boolean;
   onPointerDown?: (e: PE<HTMLDivElement>) => void; onPointerMove?: (e: PE<HTMLDivElement>) => void; onPointerUp?: (e: PE<HTMLDivElement>) => void;
   onPointerCancel?: () => void; onDoubleClick?: () => void; onContextMenu?: (e: ME<HTMLDivElement>) => void;
-  onPointerEnter?: () => void; onPointerLeave?: () => void;
+  onPointerEnter?: (e: PE<HTMLDivElement>) => void; onPointerLeave?: () => void;
 }) {
   const f = v.ficha;
   const { estado, rol } = useCofre();
@@ -1086,6 +1094,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}${diana ? ', tu objetivo' : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
+      {!fantasma && <i className="mf-luz" aria-hidden="true" />}
       {diana && <i className="mf-diana" aria-hidden="true"><b /><b /><b /><b /></i>}
       <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px` } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>

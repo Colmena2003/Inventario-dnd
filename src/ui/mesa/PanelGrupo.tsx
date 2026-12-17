@@ -15,6 +15,7 @@ import type { Personaje } from '../../domain/tipos';
 import { modoVida } from '../../domain/vidaToken';
 import { muerteDeActor } from '../../domain/fichasVista';
 import { useCofre } from '../../store/cofre';
+import { propsSenalar } from '../../store/senalado';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
 import { propsArrastrar } from './CapaFichas';
@@ -59,7 +60,7 @@ export function PanelGrupo({ esDm, onVerFicha, arrastrable, abierto, onAlternar 
               const hay = insigniasDe(estado, a).length > 0;
               const otra = escena(estado, estado.mesa?.jugadores?.[p.id]);
               return (
-                <li key={p.id} className={`gm ${turno === p.id ? 'turno' : ''} ${a.caido ? 'caido' : ''}`}>
+                <li key={p.id} data-actor={p.id} {...propsSenalar(p.id)} className={`gm ${turno === p.id ? 'turno' : ''} ${a.caido ? 'caido' : ''}`}>
                   <button type="button" className="gm-token" onClick={() => onVerFicha(p.id)}
                     title={`${p.nombre} · abrir su ficha${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
                     {...(arrastrable ? propsArrastrar({ personaje: p.id }) : {})}>

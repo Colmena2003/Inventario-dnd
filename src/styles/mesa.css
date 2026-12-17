@@ -454,6 +454,11 @@
 /* Elegida: un aro de latón encendido alrededor de su hueco */
 .mf.sel::before { content: ""; position: absolute; inset: 2%; z-index: 1; border-radius: 50%; pointer-events: none;
   box-shadow: 0 0 0 calc(2px * var(--iz)) #f0d38a, 0 0 calc(14px * var(--iz)) rgb(240 211 138 / .65); }
+/* Con el ratón sobre su retrato (iniciativa, Grupo): un aro que late y la encuentra en el mapa (Senalado.tsx) */
+.mf-luz { display: none; position: absolute; inset: -8%; z-index: 3; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 calc(3px * var(--iz)) #fff3cf, 0 0 calc(26px * var(--iz)) calc(6px * var(--iz)) rgb(240 211 138 / .8); animation: mf-luz .9s ease-in-out infinite alternate; }
+@keyframes mf-luz { from { scale: 1.18; } to { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .mf-luz { animation: none; } }
 /* Escondida (capa del Máster): a media opacidad y rayada; solo le llega al Máster */
 .mf.escondida { opacity: .5; }
 .mf.escondida::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; pointer-events: none;
@@ -610,6 +615,9 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 @keyframes mt-latir { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
 .mt-alcance { fill: rgb(192 80 63 / .16); stroke: #c0503f; stroke-width: calc(2px * var(--iz)); animation: mt-latir 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mt-alcance { animation: none; opacity: .7; } }
+/* Hasta dónde llega con lo que le queda de movimiento (Senalado.tsx) */
+.mt-llega-fondo { fill: rgb(240 211 138 / .09); }
+.mt-llega-borde { fill: none; stroke: rgb(240 211 138 / .75); stroke-width: calc(2px * var(--iz)); stroke-linecap: round; filter: drop-shadow(0 0 calc(4px * var(--iz)) rgb(240 211 138 / .5)); }
 .mt-etq { position: absolute; z-index: 6; scale: var(--iz); transform-origin: 50% 100%; translate: -50% calc(-100% - 6px); pointer-events: none; white-space: nowrap; font-variant-numeric: lining-nums;
   padding: 2px 9px; font: 700 15px/20px var(--f-texto); color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border: 1px solid #f6e2a8; border-radius: 3px; box-shadow: 0 4px 10px rgb(0 0 0 / .6); }
 .mt-etq small { font: 600 11px var(--f-datos); color: #4a3410; margin-left: 3px; }
@@ -727,6 +735,10 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-tv-pend.sigue .apl-btn { height: 30px; }
 .mesa-tv-pend b { font: 600 15px var(--f-texto); color: var(--t-eedcb0); }
 .mesa-tv-pend > span { font: 13px var(--f-datos); color: var(--t-a99d86); }
+/* La letra del atajo en el botón que pulsa la D (solo con teclado de verdad) */
+@media (hover: hover) {
+  [data-tecla-d]::after { content: "D"; flex: none; margin-left: 8px; padding: 0 5px; font: 700 11px/16px var(--f-datos); border: 1px solid currentColor; border-radius: 3px; opacity: .65; }
+}
 .mesa-tv-pend.muerte { border-color: #7a2a20; }
 .mesa-tv-pend .btn { align-self: flex-start; }
 .mesa-tv-pend-botones { display: flex; gap: 6px; }

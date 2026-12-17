@@ -885,6 +885,11 @@ function DestinoRegistro({ etiqueta }: { etiqueta: string }) {
   );
 }
 
+/** Lo último que se ha escrito en esta sesión, lo más nuevo al final: ↑ y ↓ lo recuperan, como en una consola. */
+const escrito: string[] = [];
+/** El último «escribir» (tecla E) atendido: abrir el registro de otra manera no se lleva el cursor. */
+let focoAtendido = 0;
+
 function BarraEscribir({ soloChat }: { soloChat: boolean }) {
   const { estado, actor, rol, tirarYAnotar, escribir, sync } = useCofre();
   const avisar = useAvisar();
@@ -903,7 +908,23 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
     sync.efimero({ tipo: 'escribiendo', quien, nombre: firma });
   };
   const [oculta, setOculta] = useState(false);
-  const { para } = useChat();
+  const { para, foco } = useChat();
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (foco === focoAtendido) return;
+    focoAtendido = foco;
+    campo.current?.focus();
+  }, [foco]);
+  // Dónde se está al recuperar lo escrito (null: escribiendo algo nuevo, que se guarda en `borrador`)
+  const enHistoria = useRef<number | null>(null);
+  const borrador = useRef('');
+  const recuperar = (paso: -1 | 1) => {
+    const i = (enHistoria.current ?? escrito.length) + paso;
+    if (i < 0 || i > escrito.length || (paso > 0 && enHistoria.current === null)) return;
+    if (enHistoria.current === null) borrador.current = texto;
+    enHistoria.current = i === escrito.length ? null : i;
+    cambiarTexto(i === escrito.length ? borrador.current : escrito[i]);
+  };
   const pj = rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId) : undefined;
   const firma = pj ? primerNombre(pj.nombre) : actor === 'DM' || !actor ? 'DM' : actor;
   const yo = identidadDe(rol);
@@ -936,6 +957,8 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
       if (c.a && !destino) { avisar(`No hay nadie llamado ${c.a} en la party`, true); return; }
       escribir({ tipo: 'mensaje', texto: c.texto, ...(c.emote ? { emote: true } : {}), ...(destino ? { para: destino } : {}) });
     }
+    if (escrito[escrito.length - 1] !== texto.trim()) { escrito.push(texto.trim()); if (escrito.length > 50) escrito.shift(); }
+    enHistoria.current = null;
     cambiarTexto('');
   };
 
@@ -957,7 +980,12 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
       <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
         <input
-          value={texto} maxLength={MENSAJE_MAX} disabled={mirando} onChange={(e) => cambiarTexto(e.target.value)} aria-label={soloChat ? 'Mensaje' : 'Mensaje o tirada'}
+          ref={campo} value={texto} maxLength={MENSAJE_MAX} disabled={mirando} onChange={(e) => { enHistoria.current = null; cambiarTexto(e.target.value); }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); recuperar(e.key === 'ArrowUp' ? -1 : 1); }
+            // Esc devuelve el teclado a los atajos del mapa
+            if (e.key === 'Escape') { e.preventDefault(); e.currentTarget.blur(); }
+          }} aria-label={soloChat ? 'Mensaje' : 'Mensaje o tirada'}
           placeholder={mirando ? 'Modo espectador: solo puedes leer' : soloChat ? 'Escribe un mensaje…' : 'Un mensaje o 1d20+5 Percepción (vt1d20 = ventaja)'}
           title="Comandos: /r 1d20 tirar · /ro tirada oculta · /w Nombre texto privado · /me acción · vt1d20+5 con ventaja · dt1d20+5 con desventaja"
         />

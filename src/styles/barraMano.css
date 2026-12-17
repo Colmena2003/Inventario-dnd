@@ -268,3 +268,7 @@ button.bm-ic.comun { color: inherit; }
 .mesa-tv.compacta .bm-clase { right: auto; left: 50px; bottom: -2px; width: 26px; height: 26px; }
 .mesa-tv.compacta .bm-clase img { width: 22px; height: 22px; }
 .mesa-tv.compacta .bm-clase svg { width: 16px; height: 16px; }
+/* Sin acción ni movimiento: el reloj late para que se termine el turno */
+.bm-pasar.listo { animation: bm-listo 1.1s ease-in-out infinite alternate; }
+@keyframes bm-listo { from { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #f6e2a8, 0 0 0 5px #3a2f1d, 0 0 10px rgba(240, 211, 138, .4); } to { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #fff3cf, 0 0 0 5px #3a2f1d, 0 0 38px 8px rgba(240, 211, 138, .85); } }
+@media (prefers-reduced-motion: reduce) { .bm-pasar.listo { animation: none; } }

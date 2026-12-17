@@ -34,6 +34,7 @@ import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
 import { TarjetaPaso, TarjetaPropuesta, useSiguePaso } from './SiguePaso';
 import { enManoActual } from '../../store/enMano';
+import { propsSenalar } from '../../store/senalado';
 import type { ControlTablero } from './TableroLienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { pendientesPara as salvacionesQueEsperan, textoPendiente } from '../../domain/salvacionesPendientes';
@@ -311,7 +312,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
           return [
             marca ? <li key="ronda-sig" data-id="ronda-sig" className="ini-ronda" title={`Ronda ${enc.ronda + 1}`}><span><b>{enc.ronda + 1}</b></span></li> : null,
             guaridaAntes ? marcaGuarida('guarida-a') : null,
-            <li key={p.id} data-id={p.id} className={`ini-p af-${af} ${actua ? 'turno' : ''} ${vuelta ? 'hecho' : ''} ${oculta ? 'oculta' : ''}`}
+            <li key={p.id} data-id={p.id} {...propsSenalar(p.id)} className={`ini-p af-${af} ${actua ? 'turno' : ''} ${vuelta ? 'hecho' : ''} ${oculta ? 'oculta' : ''}`}
               aria-current={actua ? 'step' : undefined}
               aria-label={`${a.nombre} · iniciativa ${p.iniciativa}`}
               {...info(() => fichaPuesto(a.nombre, `Iniciativa ${p.iniciativa} · ${NOMBRE_AFILIACION[af]}${oculta ? ' · oculta' : ''}`, reorden ? 'Arrástralo a su puesto' : `Clic: ver su ficha en el mapa · Clic en el número: de dónde sale${esDm ? ' · Mayús + Z: enseñarlo · Clic derecho: más' : ''}`), 'abajo')}
@@ -339,7 +340,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
           const mio = !!propio && propio === id;
           const af = afiliacionDe(estado, id);
           return (
-            <li key={`esp-${id}`} data-id={`esp-${id}`} className={`ini-p af-${af} espera ${mio ? 'mia' : ''}`}
+            <li key={`esp-${id}`} data-id={`esp-${id}`} {...propsSenalar(id)} className={`ini-p af-${af} espera ${mio ? 'mia' : ''}`}
               aria-label={`${a.nombre} · sin iniciativa todavía`}
               {...info(() => fichaPuesto(a.nombre, 'Sin iniciativa todavía', mio ? 'Clic: tirarla · Clic derecho: con ventaja, a mano…' : esDm ? 'Clic derecho: tirarla, con opciones, a mano o sacarlo' : 'Espera a que su jugador la tire'), 'abajo')}
               onClick={() => { if (mio) void tirar([id]); else onCentrar(id); }}
@@ -368,6 +369,11 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
                     title="Tira la iniciativa de las criaturas que esperan (la mesa enseña los dados)">Tirar criaturas</button>
                   <label title="Las criaturas iguales («Lobos») con una sola tirada"><input type="checkbox" checked={agrupar} onChange={(ev) => setAgrupar(ev.target.checked)} /> agrupar</label>
                 </span>
+              )}
+              {/* Quien no está o no contesta: el Máster tira de una vez por los personajes que faltan */}
+              {criaturasEsperan.length === 0 && esperan.length > 0 && (
+                <button type="button" className="ini-btn texto" disabled={tirando} onClick={() => void tirar(esperan)}
+                  title={`Tirar tú por quien falta: ${esperan.map((id) => actorDe(estado, id)?.nombre).join(', ')}`}>Tirar por {esperan.length === 1 ? actorDe(estado, esperan[0])?.nombre : `los ${esperan.length} que faltan`}</button>
               )}
               {!enc.activo && orden.length > 0 && (
                 <button type="button" className="ini-btn texto pri" onClick={() => fallo(empezarCombate())}
@@ -493,6 +499,9 @@ function Reloj({ desde, segundos }: { desde: number | undefined; segundos: numbe
 
 // ── Encima de la barra de mano ───────────────────────────────────
 
+/** El botón principal de cada tarjeta de encima de la barra: ni la ×, ni las opciones, ni los que están tirando. */
+const BOTON_QUE_TOCA = 'button.btn-oro:enabled, button.btn:not(.sec):enabled, button.apl-btn:enabled';
+
 /** Lo pendiente del turno (tarjetas) y el «Tirar iniciativa» del jugador, pegados encima de la barra de mano. */
 export function EncimaBarra({ esDm }: { esDm: boolean }) {
   const { estado, rol, tirarIniciativa, tirarSalvacionMuerte, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno } = useCofre();
@@ -506,6 +515,25 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   const salvaciones = salvacionesQueEsperan(estado, { esDm, personajes });
   // Lo que sigue a lo que ha tirado quien mira (impacto, daño, aplicarlo) y lo que le proponen al Máster
   const sigue = useSiguePaso(esDm);
+  // D: el primer botón de lo que toca (tirar el daño, aplicarlo, la salvación, la iniciativa), sin ir a buscarlo
+  const raiz = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'd' || e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const b = raiz.current?.querySelector<HTMLButtonElement>(BOTON_QUE_TOCA);
+      if (b) { e.preventDefault(); b.click(); }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
+  // El botón que pulsa la D lleva su letra (se repasa en cada pintado: la tarjeta de delante va cambiando)
+  useEffect(() => {
+    const b = raiz.current?.querySelector(BOTON_QUE_TOCA);
+    raiz.current?.querySelectorAll('[data-tecla-d]').forEach((x) => { if (x !== b) x.removeAttribute('data-tecla-d'); });
+    b?.setAttribute('data-tecla-d', '');
+  });
   if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length) return null;
   const hacer = async (clave: string, f: () => Promise<string | null>) => {
     if (ocupado) return;
@@ -513,7 +541,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
     try { const error = await f(); if (error) avisar(error, true); } finally { setOcupado(null); }
   };
   return (
-    <div className="mesa-tv-encima" role="region" aria-label="Lo que toca en este turno">
+    <div ref={raiz} className="mesa-tv-encima" role="region" aria-label="Lo que toca en este turno">
       {mios.map((id) => (
         <span key={`ini-${id}`} className="mesa-tv-ini-mia">
           <button type="button" className="btn pri mesa-tv-tirar-ini" disabled={!!ocupado} aria-busy={ocupado === `ini-${id}` || undefined}

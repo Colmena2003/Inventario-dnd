@@ -19,9 +19,13 @@ export type ApiChat = {
   abrir: (pestana?: PestanaChat, personaje?: string) => void;
   cerrar: () => void;
   alternar: () => void;
+  /** Abre el registro con el cursor ya en el campo de escribir (tecla E). */
+  escribir: () => void;
+  /** Sube cada vez que se pide escribir: la barra se lleva el cursor (Chat.tsx). */
+  foco: number;
 };
 
 export const CtxChat = createContext<ApiChat>({
-  para: '', elegirDestino: () => {}, mapa: null, verMapa: () => {}, abierto: false, pestana: 'registro', personaje: null, abrir: () => {}, cerrar: () => {}, alternar: () => {},
+  para: '', elegirDestino: () => {}, mapa: null, verMapa: () => {}, abierto: false, pestana: 'registro', personaje: null, abrir: () => {}, cerrar: () => {}, alternar: () => {}, escribir: () => {}, foco: 0,
 });
 export const useChat = () => useContext(CtxChat);

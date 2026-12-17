@@ -125,6 +125,19 @@ export interface Apunte {
 }
 
 /**
+ * El único enemigo en pie al que llega un arma cuerpo a cuerpo: entonces no hay nada que elegir y el ataque va a él.
+ * null si hay varios, ninguno, o el arma también se lanza o se dispara (podría ir a cualquiera). `ve`: los que ve quien
+ * ataca; con uno escondido cerca no se decide por él.
+ */
+export function unicoEnemigoAlAlcance(e: Estado, escenaId: string, atacanteId: string, alcance: AlcanceArma | undefined, ve: (actorId: string) => boolean): string | null {
+  const alc = alcance ?? { cuerpo: 5 };
+  if (alc.normal !== undefined) return null;
+  const l = fichasVivas(e, escenaId).filter((f) => f.actorId !== atacanteId && ve(f.actorId) && hostiles(e, atacanteId, f.actorId)
+    && !actorDe(e, f.actorId)?.caido && !!apuntarArma(e, escenaId, atacanteId, f.actorId, alc) && !apuntarArma(e, escenaId, atacanteId, f.actorId, alc)?.motivoNo);
+  return l.length === 1 ? l[0].actorId : null;
+}
+
+/**
  * Lo que dice el mapa de atacar a `objetivoId` con un arma de este alcance. null si alguno de los dos no está en el
  * tablero de esa escena (entonces el ataque va como antes, sin mirar distancias).
  */

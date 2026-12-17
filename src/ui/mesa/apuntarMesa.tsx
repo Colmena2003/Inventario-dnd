@@ -6,7 +6,8 @@
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { actorDe } from '../../domain/actor';
-import { apuntarArma, bonoCobertura, modoConMapa, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, type Apunte } from '../../domain/apuntar';
+import { apuntarArma, bonoCobertura, modoConMapa, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, unicoEnemigoAlAlcance, type Apunte } from '../../domain/apuntar';
+import { mandoMesa } from './mandoMesa';
 import { modoDe } from '../../domain/ataques';
 import { criticoDe, total, type Modo } from '../../domain/dados';
 import { podriaAcertar } from '../../domain/mejorasAtaque';
@@ -102,7 +103,8 @@ const veCa = (e: Estado, esDm: boolean, id: string) => esDm || e.personajes.some
 
 /** El primer objetivo marcado que está en el mapa de quien ataca (y no es él). */
 function objetivoEnMapa(e: Estado, escenaId: string, atacanteId: string, marcados: readonly string[]): string | undefined {
-  return marcados.find((id) => id !== atacanteId && !!fichaDeActor(e, escenaId, id));
+  // Una criatura ya derrotada deja de ser el objetivo: el siguiente ataque pregunta (o va al único que queda cerca)
+  return marcados.find((id) => id !== atacanteId && !!fichaDeActor(e, escenaId, id) && (e.personajes.some((p) => p.id === id) || !actorDe(e, id)?.caido));
 }
 
 const textoMotivos = (a: Apunte) => (a.motivos.length ? `Desventaja: ${a.motivos.join(' y ')}` : '');
@@ -137,6 +139,8 @@ export function useAtaqueMesa(p: Personaje) {
     if (!escenaId || !fichaDeActor(e, escenaId, p.id)) { void arma.atacar(p, a, modo).then((x) => { if (x) aqui.add(x.id); }); return; }
     const objetivo = objetivoEnMapa(e, escenaId, p.id, objetivosActuales());
     if (objetivo) { lanzar(a, modo, escenaId, objetivo); return; }
+    const unico = unicoEnemigoAlAlcance(e, escenaId, p.id, a.alcancePies, (id) => mandoMesa()?.fichas().some((v) => v.ficha.actorId === id) ?? false);
+    if (unico) { marcarObjetivo(unico); lanzar(a, modo, escenaId, unico); return; }
     // Sin objetivo: se elige en el mapa (y queda marcado para los siguientes ataques)
     pedirObjetivo({
       atacanteId: p.id, escenaId, texto: `¿A quién atacas con ${a.objeto.nombre}?`,
@@ -151,7 +155,7 @@ export function useAtaqueMesa(p: Personaje) {
     if (!escenaId || !fichaDeActor(estado, escenaId, p.id)) return {};
     const id = objetivoEnMapa(estado, escenaId, p.id, marcados);
     const objetivo = id && actorDe(estado, id);
-    if (!id || !objetivo) return { lineas: ['Sin objetivo: al atacar, elige a quién en el mapa (o márcalo antes con T)'] };
+    if (!id || !objetivo) return { lineas: ['Sin objetivo: si solo hay un enemigo a tu alcance, va a él; si no, al atacar eliges a quién en el mapa (o márcalo antes con T)'] };
     const ap = apuntarArma(estado, escenaId, p.id, id, a.alcancePies, a.objeto.nombre);
     if (!ap) return {};
     const lineas = [`Contra ${objetivo.nombre}, a ${ap.pies} pies`];

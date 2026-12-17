@@ -22,6 +22,8 @@ import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { cancelarPeticion, usePeticionObjetivo } from './apuntarMesa';
 import { VentanaAtajos } from '../Atajos';
+import { ponerMando } from './mandoMesa';
+import { dejarDeSenalar, senalar } from '../../store/senalado';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 import { VentanaRespuesta } from './VentanaRespuesta';
 import { BarreraErrores } from '../BarreraErrores';
@@ -196,6 +198,16 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     const nombre = estadoMesa.personajes.find((p) => p.id === id)?.nombre ?? (estadoMesa.instancias ?? []).find((i) => i.id === id)?.nombre;
     if (nombre) avisarCinta(`${nombre} no tiene ficha en esta escena`);
   };
+
+  // Para el buscador rápido (Ctrl + K), que vive fuera del tablero
+  const mandoVivo = useRef({ fichas: fichas.vistas, centrar, ver: tablero.ver, delGrupo: tablero.delGrupo?.id });
+  mandoVivo.current = { fichas: fichas.vistas, centrar, ver: tablero.ver, delGrupo: tablero.delGrupo?.id };
+  useEffect(() => ponerMando({
+    fichas: () => mandoVivo.current.fichas,
+    // Centrada y encendida un momento, para dar con ella a la primera
+    centrar: (id) => { mandoVivo.current.centrar(id, true); senalar(id, 'lista'); setTimeout(() => dejarDeSenalar(id), 1800); },
+    verEscena: (id) => mandoVivo.current.ver(id === mandoVivo.current.delGrupo ? null : id),
+  }), []);
 
   // Escape cierra la pestaña abierta (si no hay un diálogo encima que lo use antes)
   useEffect(() => {

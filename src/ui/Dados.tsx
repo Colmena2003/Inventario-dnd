@@ -17,7 +17,7 @@ import { useCerrarFuera } from './Menu';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { AnimacionCritico, type Celebracion } from './Critico';
 import { COLOR_DADO_DANO, estiloTipoDano } from './iconosFicha';
-import { animacionesActivas } from './preferencias';
+import { animacionesActivas, cambiarRitmoDados, RITMOS_DADOS, ritmoDados, useRitmoDados } from './preferencias';
 
 const CLAVE_DM = 'cofre:dados-dm';
 const CLAVE_AJENAS = 'cofre:dados-ajenas';
@@ -60,6 +60,7 @@ export function BandejaDados() {
   const [editando, setEditando] = useState(false);
   const [estiloDm, setEstiloDm] = useState<EstiloDados>(() => leer(CLAVE_DM, esEstilo, ESTILO_DM));
   const [ajenas, setAjenas] = useState(() => leer(CLAVE_AJENAS, (x) => typeof x === 'boolean', true));
+  const ritmo = useRitmoDados();
   const [elegido, setElegido] = useState<string | null>(null);
   const ancla = useRef<HTMLDivElement>(null);
   const cerrar = useCallback(() => { setAbierta(false); setEditando(false); }, []);
@@ -195,6 +196,12 @@ export function BandejaDados() {
               </ol>
             </div>
           )}
+          <div className="dados-ritmo" role="radiogroup" aria-label="Cómo caen los dados">
+            <span>Los dados</span>
+            {RITMOS_DADOS.map((r) => (
+              <button key={r.id} type="button" role="radio" aria-checked={ritmo === r.id} className={ritmo === r.id ? 'on' : ''} title={r.ayuda} onClick={() => cambiarRitmoDados(r.id)}>{r.texto}</button>
+            ))}
+          </div>
           <label className="dados-check tenue">
             <input type="checkbox" checked={ajenas} onChange={(e) => { setAjenas(e.target.checked); guardar(CLAVE_AJENAS, e.target.checked); }} />
             Ver caer los dados del resto de la party
@@ -300,6 +307,9 @@ function celebracionDe(t: Tirada): Celebracion | null {
   return { id: t.id, tipo: crit, nombre: t.nombre, ...(que ? { motivo: que } : {}), natural: d?.valor ?? (crit === 'exito' ? 20 : 1) };
 }
 
+/** Lo que dura como poco un resultado en pantalla aunque se haga clic: da tiempo a leerlo. */
+const LEER_MS = 700;
+
 /** Capa encima del lienzo de la app (no recibe clics) donde ruedan los dados de cada tirada, una tras otra. */
 export function MesaDados() {
   const { escala, ancho: anchoLienzo, alto: altoLienzo } = useLienzo();
@@ -310,6 +320,8 @@ export function MesaDados() {
   const vistas = useRef(new Set(tiradas.map((t) => t.id)));
   const ocupada = useRef(false);
   const despertar = useRef<(() => void) | null>(null);
+  /** Cuándo se pararon los dados que se están enseñando (null: aún ruedan). */
+  const parada = useRef<number | null>(null);
   const [actual, setActual] = useState<{ t: Tirada; reposo: Reposo[] | null } | null>(null);
   const [saliendo, setSaliendo] = useState(false);
   const [celebracion, setCelebracion] = useState<Celebracion | null>(null);
@@ -329,35 +341,62 @@ export function MesaDados() {
     const t = cola.current.shift();
     if (!t) return;
     ocupada.current = true;
+    // Con varias esperando (la iniciativa de todos, las salvaciones de un área) van en ráfaga: si no, diez dados serían
+    // casi un minuto. Cada navegador puede pedir además que caigan deprisa, o que salga solo el resultado
+    const ritmo = ritmoDados();
+    const enRafaga = cola.current.length >= 1;
     try {
+      if (ritmo === 'sin') {
+        setSaliendo(false);
+        setActual({ t, reposo: [] });
+        tiradaParada(t.id);
+        celebrar(t);
+        parada.current = Date.now();
+        await pausa(cola.current.length ? 500 : 2200);
+        return;
+      }
       const { Mesa } = await import('../dados/mesa');
       await document.fonts?.load('700 64px Cinzel').catch(() => {});
       mesa.current ??= new Mesa(caja.current);
       setSaliendo(false);
       setActual({ t, reposo: null });
       const estilos = estilosDeDados(t);
-      const reposo = await mesa.current.lanzar(t.dados.map((d, i) => (estilos[i] === t.estilo ? d : { ...d, estilo: estilos[i] })), t.estilo);
+      const reposo = await mesa.current.lanzar(t.dados.map((d, i) => (estilos[i] === t.estilo ? d : { ...d, estilo: estilos[i] })), t.estilo, (ritmo === 'rapido' ? 2 : 1) * (enRafaga ? 2 : 1));
       setActual({ t, reposo });
       tiradaParada(t.id);
       // Con los dados ya quietos, el crítico o la pifia salen en grande para toda la mesa
       celebrar(t);
       // Se deja ver el resultado; si llega otra tirada, se acorta
-      await pausa(cola.current.length ? 1800 : 5000);
+      parada.current = Date.now();
+      await pausa(cola.current.length ? (cola.current.length > 1 || ritmo === 'rapido' ? 500 : 1200) : ritmo === 'rapido' ? 2500 : 5000);
       setSaliendo(true);
-      await pausa(450);
+      await pausa(cola.current.length ? 120 : 450);
     } catch {
       // Sin WebGL: el resultado sigue en el historial de la bandeja (y el crítico, en grande igualmente)
       celebrar(t);
     } finally {
       tiradaParada(t.id);
+      parada.current = null;
       mesa.current?.limpiar();
       setActual(null);
       setSaliendo(false);
       despertar.current = null;
       ocupada.current = false;
+      void siguiente();
     }
-    void siguiente();
   }, [celebrar]);
+
+  // Un clic en cualquier sitio apura los dados que aún ruedan y, con el resultado ya visto, lo quita de en medio. No se
+  // come el clic: hace también lo suyo
+  useEffect(() => {
+    const f = () => {
+      if (!ocupada.current) return;
+      if (parada.current === null) mesa.current?.apurar(3);
+      else if (Date.now() - parada.current > LEER_MS) despertar.current?.();
+    };
+    window.addEventListener('pointerdown', f, true);
+    return () => window.removeEventListener('pointerdown', f, true);
+  }, []);
 
   useEffect(() => {
     const ajenas = leer(CLAVE_AJENAS, (x) => typeof x === 'boolean', true);
@@ -372,6 +411,8 @@ export function MesaDados() {
     if (nuevas.length) {
       // Una tirada propia no espera: corta la que se está mirando
       if (nuevas.some((t) => propias.has(t.id))) despertar.current?.();
+      // Y si aún rueda la anterior, que acabe antes
+      if (ocupada.current && cola.current.length) mesa.current?.apurar(2);
       void siguiente();
     }
   }, [tiradas, siguiente, celebrar]);

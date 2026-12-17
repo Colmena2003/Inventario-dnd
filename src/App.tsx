@@ -10,6 +10,7 @@ import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
 import { VentanaBolsaMonedas } from './ui/BolsaMonedas';
 import { ChatProvider, PanelChat } from './ui/PanelChat';
 import { Atajos } from './ui/Atajos';
+import { BuscadorRapido } from './ui/BuscadorRapido';
 import { BandejaDados, MesaDados } from './ui/Dados';
 import { DetalleProvider } from './ui/detalleCtx';
 import { DescansoProvider } from './ui/descansoCtx';
@@ -352,6 +353,7 @@ export default function App() {
             {herramientas.registro && <PanelChat />}
             {/* Atajos de teclado (tecla ?): necesitan el registro, por eso van dentro de su proveedor */}
             <Atajos irAPestana={irAPestana} numeros={!enMesa} />
+            <BuscadorRapido enMesa={enMesa} irAPestana={irAPestana} onPersonaje={enMesa ? setFichaMesa : verPersonaje} />
             {/* Dentro del editor de personajes: quien llega sin personaje puede crear el suyo desde aquí */}
             {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             </DetalleProvider>
