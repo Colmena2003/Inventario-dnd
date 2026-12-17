@@ -1,0 +1,214 @@
+// Empujar, Derribar, Agarrar y soltarse, resueltos en el tablero. Antes solo tiraban un dado (o escribían la CD) y la mesa
+// hacía el resto a mano: ahora eligen a quién, se tira lo que toca y quien pierde queda derribado, agarrado o 5 pies más allá.
+//
+// [2014] Prueba enfrentada: Atletismo de quien lo intenta contra Atletismo o Acrobacias del otro (empatar lo deja como
+// estaba). Contra alguien incapacitado sale solo.
+// [2024] El otro salva Fuerza o Destreza contra CD 8 + FUE + competencia. La app le pone la que mejor se le da.
+// En las dos, como mucho contra alguien un tamaño mayor, y a 5 pies.
+//
+// Solo el Máster puede cambiar a una criatura en el acto (y con «Cada uno tira su salvación», ni él): si no, la tarjeta deja al
+// otro pendiente y quien lo lleva tira con su botón dorado (salvacionesPendientes.ts), que es quien aplica el resultado.
+//
+// Como los conjuros: aquí se tiran los dados una vez y el plan lleva el resultado; `aplicarForcejeo` es puro y repetible.
+
+import { actorDe, cambiarCondicionesActor, instancia, plantillaDe } from './actor';
+import { piesEntre } from './apuntar';
+import { condicionDe, efectosCondiciones } from './condiciones';
+import { azar, total, type Tirada } from './dados';
+import { edicionDe, edicionPj } from './ediciones';
+import { escena as escenaPorId } from './escenas';
+import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
+import { competenciaDe, modDe } from './fichaCriatura';
+import { hoja } from './hoja';
+import { corte, pasoDe } from './muros';
+import { esperado, incapaz, mejorPrueba, NOMBRE_PRUEBA, nombreCorto, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
+import { modificador } from './reglas';
+import { tirarSalvacion } from './salvaciones';
+import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
+import type { Caracteristica, Estado, ResultadoObjetivo, TarjetaLanzamiento, Tamano } from './tipos';
+
+export type IdForcejeo = 'empujar' | 'derribar' | 'agarrar' | 'soltarse';
+export const esForcejeo = (id: string): id is IdForcejeo => id === 'empujar' || id === 'derribar' || id === 'agarrar' || id === 'soltarse';
+
+export interface PlanForcejeo {
+  objetivoId: string;
+  dados: Tirada[];
+  tarjeta: TarjetaLanzamiento;
+  /** Lo que pasa ya (si el otro tira su salvación con su botón, va en la tarjeta y esto no está). */
+  consecuencia?: Consecuencia;
+}
+
+const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
+const NOMBRE: Record<IdForcejeo, string> = { empujar: 'Empujar', derribar: 'Derribar', agarrar: 'Agarrar', soltarse: 'Soltarse' };
+const edicionDeActor = (e: Estado, id: string) => { const p = e.personajes.find((x) => x.id === id); return p ? edicionPj(e, p) : edicionDe(e); };
+/** [2024] 8 + FUE + competencia de quien empuja o agarra. */
+export function cdForcejeo(e: Estado, id: string): number {
+  const p = e.personajes.find((x) => x.id === id);
+  if (p) { const h = hoja(e, p); return 8 + modificador(h.car.fue.total) + h.competencia.total; }
+  const i = instancia(e, id);
+  const c = i && plantillaDe(e, i);
+  return c ? 8 + modDe(c, 'fue') + competenciaDe(c) : 10;
+}
+
+/** La salvación que más le conviene: Fuerza o Destreza, con lo que le dé ventaja o desventaja. */
+function mejorSalvacion(e: Estado, id: string): Caracteristica {
+  const p = e.personajes.find((x) => x.id === id);
+  if (p) { const s = hoja(e, p).salvaciones; return esperado(s.des) > esperado(s.fue) ? 'des' : 'fue'; }
+  const a = actorDe(e, id)!;
+  const peor = efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones).desvSalvDes.length ? 5 : 0;
+  return (a.salvaciones.des ?? 0) - peor > (a.salvaciones.fue ?? 0) ? 'des' : 'fue';
+}
+
+/** Su condición de agarrado y quién le agarra (null si no lo está). */
+export function agarradoPor(e: Estado, id: string): { condicion: string; origen?: string } | null {
+  const a = actorDe(e, id);
+  const condicion = a?.condiciones.find((c) => condicionDe(c) === 'agarrado');
+  if (!a || !condicion) return null;
+  const origen = a.detalleCondiciones[condicion.trim().toLowerCase()]?.origen;
+  return { condicion, ...(origen && actorDe(e, origen) ? { origen } : {}) };
+}
+
+/** A quiénes tiene agarrados. */
+export const agarrados = (e: Estado, id: string): string[] =>
+  [...e.personajes, ...(e.instancias ?? [])].filter((x) => x.id !== id && agarradoPor(e, x.id)?.origen === id).map((x) => x.id);
+
+/** Dónde queda tras empujarle una casilla en línea recta (o por qué no se mueve). */
+function apartar(e: Estado, fa: Ficha, fb: Ficha): { x: number; y: number } | { motivo: string } {
+  const a = casillasDe(e, fa), b = casillasDe(e, fb);
+  const dx = fb.x >= fa.x + a.ancho ? 1 : fb.x + b.ancho <= fa.x ? -1 : 0;
+  const dy = fb.y >= fa.y + a.alto ? 1 : fb.y + b.alto <= fa.y ? -1 : 0;
+  if (!dx && !dy) return { motivo: 'Está encima: muévelo a mano' };
+  const x = fb.x + dx, y = fb.y + dy;
+  const esc = escenaPorId(e, fb.escenaId);
+  const cx = fb.x + b.ancho / 2, cy = fb.y + b.alto / 2;
+  if ((esc?.muros ?? []).some((m) => pasoDe(m, 'mueve', esc?.abiertas) === 'para' && corte(cx, cy, cx + dx, cy + dy, m.p) !== null)) return { motivo: 'Choca con la pared y no se mueve' };
+  const ocupa = fichasVivas(e, fb.escenaId).some((f) => {
+    if (f.id === fb.id) return false;
+    const t = casillasDe(e, f);
+    return f.x < x + b.ancho && f.x + t.ancho > x && f.y < y + b.alto && f.y + t.alto > y;
+  });
+  return ocupa ? { motivo: 'Hay alguien detrás y no se mueve' } : { x, y };
+}
+
+/** Por qué no puede intentarlo contra ese objetivo (null si puede). */
+export function motivoForcejeo(e: Estado, actorId: string, objetivoId: string, que: IdForcejeo): string | null {
+  const a = actorDe(e, actorId), b = actorDe(e, objetivoId);
+  if (!a || !b) return 'Ya no está en la mesa';
+  if (incapaz(e, actorId)) return `${a.nombre} no puede actuar ahora mismo`;
+  if (que === 'soltarse') return agarradoPor(e, actorId) ? null : `${a.nombre} no está agarrado`;
+  if (actorId === objetivoId) return 'Elige a otro';
+  if (a.tamano && b.tamano && TAMANOS.indexOf(b.tamano) > TAMANOS.indexOf(a.tamano) + 1) return `${b.nombre} es demasiado grande`;
+  const inmune = (x: string) => (b.inmuneCondiciones ?? []).some((y) => (condicionDe(y) ?? y) === x);
+  const tiene = (x: string) => b.condiciones.some((c) => condicionDe(c) === x);
+  if (que === 'derribar' && (inmune('derribado') || tiene('derribado'))) return inmune('derribado') ? `${b.nombre} no puede caer derribado` : `${b.nombre} ya está en el suelo`;
+  if (que === 'agarrar' && (inmune('agarrado') || agarradoPor(e, objetivoId)?.origen === actorId)) return inmune('agarrado') ? `${b.nombre} no se puede agarrar` : `Ya tienes agarrado a ${b.nombre}`;
+  const escenaId = e.mesa?.activa;
+  const fa = fichasDeAmbos(e, escenaId, actorId, objetivoId);
+  if (fa && piesEntre(e, fa[0], fa[1]) > 5) return `${b.nombre} está a ${piesEntre(e, fa[0], fa[1])} pies: tiene que estar a 5`;
+  return null;
+}
+
+/** Las fichas de los dos en la misma escena (la activa o, si no, cualquiera en la que estén juntos). */
+function fichasDeAmbos(e: Estado, activa: string | undefined, a: string, b: string): [Ficha, Ficha] | null {
+  for (const id of [activa, ...(e.fichas ?? []).filter((f) => f.actorId === a).map((f) => f.escenaId)]) {
+    const fa = id ? fichaDeActor(e, id, a) : undefined, fb = id ? fichaDeActor(e, id, b) : undefined;
+    if (fa && fb) return [fa, fb];
+  }
+  return null;
+}
+
+/**
+ * Tira lo que toca y decide qué pasa. No gasta nada: eso lo hace la acción (accionesComunes.ts). `esDm`: lo hace el Máster,
+ * que puede aplicarlo en el acto a cualquiera.
+ */
+export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, objetivo: string | undefined, esDm: boolean, generar: (caras: number) => number = azar):
+  { ok: true; plan: PlanForcejeo } | { ok: false; motivo: string } {
+  const suelta = que === 'soltarse';
+  const presa = suelta ? agarradoPor(e, actorId) : null;
+  const objetivoId = suelta ? actorId : objetivo ?? '';
+  const motivo = motivoForcejeo(e, actorId, objetivoId, que);
+  if (motivo) return { ok: false, motivo };
+  const rival = suelta ? presa?.origen : objetivoId;
+  const dados: Tirada[] = [];
+  const tirar = (id: string, h: PruebaForcejeo, texto: string): Tirada => {
+    const t = tirarPrueba(e, id, h, `${NOMBRE_PRUEBA[h]} ${texto}`, generar);
+    dados.push(t);
+    return t;
+  };
+  const nombre = suelta ? 'Soltarse' : `${NOMBRE[que]} a ${nombreCorto(e, objetivoId)}`;
+  const lanzamientoId = `fj-${crypto.randomUUID().slice(0, 12)}`;
+  const tarjeta: TarjetaLanzamiento = {
+    lanzamientoId,
+    rasgo: true, habilidadId: `comun:${que}`, nombre, tipo: 'utilidad', nivel: 0, nivelEspacio: 0, tiradas: [], objetivos: [],
+    ...(instancia(e, actorId) ? { criatura: actorId } : {}),
+  };
+  const con = (o: Omit<ResultadoObjetivo, 'personajeId' | 'nombre'>) => { tarjeta.objetivos = [{ personajeId: objetivoId, nombre: nombreCorto(e, objetivoId), ...o }]; };
+  const listo = (consecuencia?: Consecuencia) => ({ ok: true as const, plan: { objetivoId, dados, tarjeta, ...(consecuencia ? { consecuencia } : {}) } });
+  // Con quién se mide: la edición de quien lo intenta; para soltarse, la de quien agarra (es su presa)
+  const ed = edicionDeActor(e, suelta ? rival ?? actorId : actorId);
+
+  if (suelta) {
+    const libre: Consecuencia = { quitar: [presa!.condicion], cambios: ['Se suelta'] };
+    if (!rival || incapaz(e, rival)) { con({ cambios: ['Se suelta'] }); return listo(libre); }
+    const mia = mejorPrueba(e, actorId);
+    let cd: number;
+    if (ed === '2024') cd = cdForcejeo(e, rival);
+    else {
+      const t = tirar(rival, 'atletismo', 'para no soltar');
+      tarjeta.tiradas.push({ tipo: 'otra', etiqueta: `Atletismo de ${nombreCorto(e, rival)}`, tirada: t });
+      // [2014] Empatar deja las cosas como estaban: hay que pasarle
+      cd = total(t) + 1;
+    }
+    const t = tirar(actorId, mia, 'para soltarse');
+    const supera = total(t) >= cd;
+    con({ cambios: [supera ? 'Se suelta' : 'Sigue agarrado'], salvacion: salvacionDe(t, 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
+    return listo(supera ? libre : undefined);
+  }
+
+  const pide = !esDm || salvacionesPedidas(e);
+  const falla = consecuenciaDe(e, actorId, objetivoId, que, pide, lanzamientoId);
+  const aguanta: Consecuencia = { cambios: ['Aguanta'] };
+  if (ed === '2024') {
+    const car = mejorSalvacion(e, objetivoId), cd = cdForcejeo(e, actorId);
+    if (pide) { con({ cambios: [], pendiente: { tipo: 'salvacion', car, cd, falla, supera: aguanta } }); return listo(); }
+    const s = tirarSalvacion(e, objetivoId, car, cd, `Salvación contra ${NOMBRE[que]} (CD ${cd})`, generar)!;
+    dados.push(s.tirada);
+    con({ cambios: (s.supera ? aguanta : falla).cambios ?? [], salvacion: salvacionDe(s.tirada, car, cd, s.supera) });
+    return listo(s.supera ? undefined : falla);
+  }
+  // [2014] Enfrentada: quien lo intenta tira Atletismo y el otro tiene que igualarlo
+  const suya = mejorPrueba(e, objetivoId);
+  const t = tirar(actorId, 'atletismo', `para ${NOMBRE[que].toLowerCase()}`);
+  tarjeta.tiradas.push({ tipo: 'otra', etiqueta: `Atletismo de ${nombreCorto(e, actorId)}`, tirada: t });
+  if (pide) { con({ cambios: [], pendiente: { tipo: 'salvacion', car: 'fue', cd: total(t), prueba: suya, falla, supera: aguanta } }); return listo(); }
+  if (incapaz(e, objetivoId)) { con({ cambios: ['No puede resistirse', ...(falla.cambios ?? [])] }); return listo(falla); }
+  const r = tirar(objetivoId, suya, `contra ${NOMBRE[que].toLowerCase()}`);
+  const resiste = total(r) >= total(t);
+  con({ cambios: (resiste ? aguanta : falla).cambios ?? [], salvacion: salvacionDe(r, 'fue', total(t), resiste, NOMBRE_PRUEBA[suya]) });
+  return listo(resiste ? undefined : falla);
+}
+
+const salvacionDe = (t: Tirada, car: Caracteristica, cd: number, supera: boolean, nombrePrueba?: string) => ({
+  car, cd, total: total(t), supera, dados: t.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: t.modificador,
+  ...(t.modo ? { modo: t.modo } : {}), ...(/falla sola/.test(t.motivo ?? '') ? { falla: true as const } : {}), ...(nombrePrueba ? { prueba: nombrePrueba } : {}),
+});
+
+function consecuenciaDe(e: Estado, actorId: string, objetivoId: string, que: Exclude<IdForcejeo, 'soltarse'>, pide: boolean, lanzamientoId: string): Consecuencia {
+  if (que === 'empujar') {
+    const f = fichasDeAmbos(e, e.mesa?.activa, actorId, objetivoId);
+    // Las fichas solo las mueve otro si es el Máster: un jugador que cede se aparta él
+    if (!f || (pide && e.personajes.some((p) => p.id === objetivoId))) return { cambios: ['Retrocede 5 pies: mueve su ficha'] };
+    const a = apartar(e, f[0], f[1]);
+    return 'motivo' in a ? { cambios: [a.motivo] } : { cambios: ['Retrocede 5 pies'], mueve: { fichaId: f[1].id, de: { x: f[1].x, y: f[1].y }, a } };
+  }
+  const condicion = que === 'derribar' ? 'Derribado' : 'Agarrado';
+  return { condiciones: { anadir: [condicion], detalle: { origen: actorId, fuente: NOMBRE[que], desde: 0, lanzamientoId } }, cambios: [que === 'derribar' ? 'Cae al suelo' : 'Queda agarrado'] };
+}
+
+/** Lo que pasa en el acto. Puro: repetirlo sobre un estado más nuevo hace lo mismo. */
+export const aplicarForcejeo = (e: Estado, plan: PlanForcejeo): Estado => aplicarConsecuencia(e, plan.objetivoId, plan.consecuencia);
+
+/** Suelta a todos los que tiene agarrados (no cuesta nada). */
+export function soltarPresas(e: Estado, actorId: string): Estado {
+  return agarrados(e, actorId).reduce((r, id) => cambiarCondicionesActor(r, id, { quitar: [agarradoPor(r, id)!.condicion] }), e);
+}

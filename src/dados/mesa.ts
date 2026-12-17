@@ -417,9 +417,15 @@ export class Mesa {
     this.renderer.domElement.remove();
   }
 
+  /** A qué velocidad se ve la tirada que está rodando (1: la de siempre). */
+  private ritmo = 1;
+  /** Que la que está rodando acabe antes (alguien ha hecho clic, o hay más esperando). */
+  apurar(ritmo: number) { this.ritmo = Math.max(this.ritmo, ritmo); }
+
   /** Lanza los dados desde la esquina de abajo a la derecha; resuelve cuando todos han parado. */
-  lanzar(dados: DadoLanzado[], estilo: EstiloDados): Promise<Reposo[]> {
+  lanzar(dados: DadoLanzado[], estilo: EstiloDados, ritmo = 1): Promise<Reposo[]> {
     this.limpiar();
+    this.ritmo = ritmo;
     this.medir();
     const lista = piezas(dados);
     const { hx, hz } = this.limites();
@@ -489,9 +495,13 @@ export class Mesa {
     });
 
     return new Promise((resolver) => {
-      const inicio = performance.now();
+      // El tiempo se va sumando (no se mide desde el principio) para poder cambiar el ritmo con los dados en el aire
+      let antes = performance.now(), segundos = 0;
       const dibujar = () => {
-        const n = Math.min(grabacion.length - 1, Math.floor((performance.now() - inicio) / 1000 / PASO));
+        const ahora = performance.now();
+        segundos += ((ahora - antes) / 1000) * this.ritmo;
+        antes = ahora;
+        const n = Math.min(grabacion.length - 1, Math.floor(segundos / PASO));
         const f = grabacion[n];
         this.dados.forEach((m, i) => {
           m.position.set(f[i * 7], f[i * 7 + 1], f[i * 7 + 2]);

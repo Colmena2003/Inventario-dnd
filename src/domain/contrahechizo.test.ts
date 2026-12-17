@@ -1,5 +1,5 @@
 // A2.9: Contrahechizo por edición (texto oficial en hechizos.json: «Counterspell» 2014 y 2024), reacciones de las
-// criaturas leídas de su bloque y el ataque de oportunidad (dominio listo; falta el tablero).
+// criaturas leídas de su bloque y el ataque de oportunidad (quién puede; el tablero, en oportunidad.test.ts).
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type Quien } from './acciones';
@@ -137,7 +137,7 @@ describe('reacciones de las criaturas, de su bloque (A2.9)', () => {
   });
 });
 
-describe('ataque de oportunidad (falta: tablero)', () => {
+describe('ataque de oportunidad', () => {
   it('lo puede hacer quien está en pie, con su reacción y sin nada que le incapacite', () => {
     const e = escena();
     expect(puedeAtaqueOportunidad(e, maga.id)).toBe(true);

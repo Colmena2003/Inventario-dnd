@@ -13,6 +13,7 @@ import { Bestiario } from '../Bestiario';
 import { BotonConfiguracion } from '../Configuracion';
 import { Pnj } from '../Pnj';
 import { Cofres } from '../Cofres';
+import { abrirBuscador } from '../BuscadorRapido';
 import { Estadisticas } from '../Estadisticas';
 import { UI } from '../iconos';
 import { JUEGO } from '../iconosJuego';
@@ -67,6 +68,9 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
           </ItemIcono>
         ))}
         <BotonDiario esDm={esDm} />
+        <ItemIcono tip="Buscar o tirar (Ctrl + K)">
+          <button type="button" className="mesa-nav-ic" aria-label="Buscar o tirar" onClick={abrirBuscador}><Icono d={UI.lupa} size={22} /></button>
+        </ItemIcono>
         <ItemIcono tip="Ir al cofre" className="tras-raya">
           <button type="button" className="mesa-nav-ic cofre" aria-label="Ir al cofre" onClick={onCofre}>
             <Icono d={JUEGO.cofre} size={22} />

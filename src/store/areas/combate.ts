@@ -3,6 +3,7 @@
 // la acción con el plan ya tirado (repetirla da lo mismo). También la iniciativa y los turnos del combate.
 
 import { useMemo } from 'react';
+import { ataqueLanzado } from '../ataquesPropios';
 import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
 import { motivoAccion } from '../../domain/acciones';
 import { prepararInstancias, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
@@ -335,8 +336,9 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
       const tras = hecho.then(async () => {
         for (const a of plan.ataques) {
-          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) };
-          await tirarYAnotar(a.tirada, extra);
+          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) };
+          const tirado = await tirarYAnotar(a.tirada, extra);
+          if (tirado?.tipo === 'tirada') ataqueLanzado(tirado.id, !!tirado.objetivos?.length);
         }
         // Con ataque y salvación, la salvación sale después del ataque
         if (plan.tarjetaTras) {

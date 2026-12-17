@@ -16,10 +16,11 @@
 // (monstruo.ts, leerAccion), como hasta ahora; la ficha estructurada manda si la tiene.
 
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarAjustado, instancia, motivoActorNoPuedeActuar, modsCriatura, plantillaDe, tipoDano } from './actor';
+import { apuntarArma, bonoCobertura, contraObjetivo, textoContra } from './apuntar';
 import { tiradaDeValor } from './ataques';
 import { cdConcentracion } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
-import { condicionDe, defCondicion, efectosCondiciones } from './condiciones';
+import { condicionDe, efectosCondiciones } from './condiciones';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
 import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { gastar, recursoDe, type RecursoTurno } from './economia';
@@ -146,23 +147,6 @@ function gastarCoste(e: Estado, i: Instancia, h: HabilidadCriatura): Estado {
   return r;
 }
 
-// ── Ventaja y desventaja ───────────────────────────────────────────
-
-/** [5e] Lo que dan las condiciones del objetivo a quien le ataca. */
-function porObjetivo(e: Estado, objetivoId: string, cac: boolean, aCincoPies: boolean): { vent: string[]; desv: string[]; autoCrit: boolean } {
-  const a = actorDe(e, objetivoId);
-  const r = { vent: [] as string[], desv: [] as string[], autoCrit: false };
-  if (!a) return r;
-  const ids = new Set(efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones).activas);
-  const nombre = (id: Parameters<typeof defCondicion>[0]) => `${a.nombre} ${defCondicion(id).nombre.toLowerCase()}`;
-  for (const id of ['cegado', 'apresado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado'] as const) if (ids.has(id)) r.vent.push(nombre(id));
-  if (ids.has('derribado')) (cac ? r.vent : r.desv).push(nombre('derribado'));
-  if (ids.has('invisible')) r.desv.push(nombre('invisible'));
-  // A 5 pies, un impacto contra un paralizado o inconsciente es crítico
-  r.autoCrit = cac && aCincoPies && (ids.has('paralizado') || ids.has('inconsciente'));
-  return r;
-}
-
 // ── Preparar y aplicar ─────────────────────────────────────────────
 
 export interface EleccionAtaqueCriatura {
@@ -173,6 +157,8 @@ export interface EleccionAtaqueCriatura {
   objetivosA5?: string[];
   /** Ventaja o desventaja elegida a mano (se suma a las de las reglas). */
   modo?: 'ventaja' | 'desventaja' | null;
+  /** Es un ataque de oportunidad: gasta su reacción en vez de la acción. */
+  reaccion?: boolean;
 }
 
 export interface PlanAtaqueCriatura {
@@ -192,7 +178,15 @@ export interface PlanAtaqueCriatura {
   tarjeta: TarjetaLanzamiento;
   texto: string;
   privada: boolean;
+  /** Gasta la reacción (un ataque de oportunidad). */
+  reaccion?: boolean;
 }
+
+/** La acción de ese plan; como ataque de oportunidad, gasta la reacción en vez de lo suyo. */
+const habilidadDePlan = (c: Criatura | undefined | null, p: { habilidadId: string; reaccion?: boolean }): HabilidadCriatura | undefined => {
+  const h = c?.habilidades.find((x) => x.id === p.habilidadId);
+  return h && p.reaccion ? { ...h, gasto: 'reaccion' } : h;
+};
 
 /**
  * Los dados de una fórmula en un crítico y los de más: doblados [5e] o, con la regla de mesa «Máximo + tirada», una
@@ -233,7 +227,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const i = instancia(e, el.instanciaId);
   if (!i) return { ok: false, motivo: 'Esa criatura ya no está en la mesa' };
   const c = plantillaDe(e, i);
-  const h = c?.habilidades.find((x) => x.id === el.habilidadId);
+  const h = habilidadDePlan(c, el);
   if (!c || !h) return { ok: false, motivo: 'Esa acción ya no está en su ficha' };
   const motivo = motivoNoPuede(e, i, h);
   if (motivo) return { ok: false, motivo };
@@ -246,7 +240,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const nombre = h.nombre || 'Ataque';
   const plan: PlanAtaqueCriatura = {
     id: `ac-${crypto.randomUUID().slice(0, 12)}`, instanciaId: i.id, habilidadId: h.id, nombre,
-    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta,
+    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta, ...(el.reaccion ? { reaccion: true } : {}),
     tarjeta: {
       rasgo: true, criatura: i.id, habilidadId: h.id, nombre, tipo: 'dano', nivel: 0, nivelEspacio: 0, tiradas: [], objetivos: [],
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
@@ -294,7 +288,14 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     plan.detalle.push(det);
     // 2. El ataque
     if (d.ataque !== undefined) {
-      const contra = porObjetivo(e, id, d.cac, el.objetivosA5?.includes(id) ?? false);
+      // Con las fichas en el mapa, lo mismo que a un personaje: alcance largo, un enemigo pegado y la cobertura. En un ataque
+      // de oportunidad el objetivo ya se ha ido: cuenta como a su alcance
+      const alc = d.alcance && { ...(d.alcance.cuerpo !== undefined ? { cuerpo: d.alcance.cuerpo } : {}), ...(d.alcance.distancia !== undefined ? { normal: d.alcance.distancia } : {}), ...(d.alcance.largo !== undefined ? { largo: d.alcance.largo } : {}) };
+      const ap = el.reaccion || !alc ? null : apuntarArma(e, e.mesa?.activa, i.id, id, alc);
+      const contra = ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ayuda: ap.ayuda }
+        : contraObjetivo(e, id, { cac: d.cac, atacante: i.id, ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
+      if (contra.ayuda) plan.tarjeta.ayuda = contra.ayuda;
+      const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura);
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
       if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
@@ -311,11 +312,13 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const nat = natural(t);
       const n = total(t);
       critico = nat !== null && nat >= (d.critMin ?? 20);
-      impacta = critico || (nat !== 1 && objetivo.ca !== undefined ? n >= objetivo.ca : nat !== 1);
+      impacta = critico || (nat !== 1 && ca !== undefined ? n >= ca : nat !== 1);
       if (impacta && contra.autoCrit) critico = true;
-      det.ataque = { total: n, nat, ...(objetivo.ca !== undefined ? { ca: objetivo.ca } : {}), distancia: !d.cac };
+      det.ataque = { total: n, nat, ...(ca !== undefined ? { ca } : {}), distancia: !d.cac };
       det.impacta = impacta;
-      res(id).cambios.push(critico ? `¡Crítico! (${n}${objetivo.ca !== undefined ? ` contra CA ${objetivo.ca}` : ''})` : impacta ? `Impacta (${n}${objetivo.ca !== undefined ? ` contra CA ${objetivo.ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${objetivo.ca})`);
+      res(id).cambios.push(critico ? `¡Crítico! (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : impacta ? `Impacta (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${ca})`);
+      const porque = [textoContra({ vent: contra.vent, desv: contra.desv }), ap && bonoCobertura(ap.cobertura) ? `+${bonoCobertura(ap.cobertura)} a la CA por cobertura` : ''].filter(Boolean).join(' · ');
+      if (porque) res(id).cambios.push(porque);
     }
     // 3 y 4. El daño del ataque, con sus defensas (el de la salvación va aparte si la acción lo tiene propio)
     const danoPropio = !(s && !s.danos?.length && d.ataque === undefined);
@@ -445,7 +448,7 @@ function natural(t: Tirada): number | null {
 export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entrada: EntradaRegistro): Estado {
   if ((e.registro ?? []).some((x) => x.id === entrada.id)) return e;
   const i = instancia(e, plan.instanciaId);
-  const h = i && plantillaDe(e, i)?.habilidades.find((x) => x.id === plan.habilidadId);
+  const h = i && habilidadDePlan(plantillaDe(e, i), plan);
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
   const m = motivoNoPuede(e, i, h);
   if (m) throw new Error(m);
@@ -472,7 +475,7 @@ export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entr
   if ((e.registro ?? []).some((x) => x.id === entrada.id)) return e;
   if (entrada.tipo !== 'lanzamiento') throw new Error('La tarjeta del ataque no es válida');
   const i = instancia(e, plan.instanciaId);
-  const h = i && plantillaDe(e, i)?.habilidades.find((x) => x.id === plan.habilidadId);
+  const h = i && habilidadDePlan(plantillaDe(e, i), plan);
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
   const m = motivoNoPuede(e, i, h);
   if (m) throw new Error(m);

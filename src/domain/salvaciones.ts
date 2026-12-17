@@ -7,6 +7,7 @@ import { tiradaDeValor } from './ataques';
 import { ABREV_CAR } from './catalogo';
 import { efectosCondiciones } from './condiciones';
 import { azar, crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
+import { esquiva } from './economia';
 import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor } from './efectos';
 import { hoja } from './hoja';
@@ -48,6 +49,7 @@ export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, 
     // Sus pasivas automáticas y sus efectos: ventaja en una salvación, +1d4 de Bendecir, −2…
     let v = aplicar(valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), modsCriatura(plantillaDe(e, i), i), ['salv:todas', `salv:${car}`]);
     // [2024] «the roll is reduced by 2 times your Exhaustion level» (la edición de la campaña, como sus condiciones)
+    if (car === 'des' && esquiva(e, actorId)) v = { ...v, vent: [...(v.vent ?? []), 'Esquivar'] };
     if (cond.penD20) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20);
     const todas = [...desv, ...(desventaja ? [desventaja] : [])];
     prep = tiradaDeValor({ ...v, ...(todas.length ? { desv: [...(v.desv ?? []), ...todas] } : {}) }, motivo, { salvacion: true });

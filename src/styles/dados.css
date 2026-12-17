@@ -167,3 +167,10 @@
 .tiro:hover b, .tiro:hover i, .tiro:hover span { color: var(--oro-claro); }
 
 /* En el inventario grupal, dentro del pie del alijo */
+
+/* Cómo caen los dados en este navegador: normal, rápido o solo el resultado (ui/preferencias.ts) */
+.dados-ritmo { display: flex; align-items: center; gap: 6px; font: 13px var(--f-datos); color: var(--texto-3); }
+.dados-ritmo span { margin-right: auto; }
+.dados-ritmo button { height: 28px; padding: 0 10px; cursor: pointer; font: 600 13px var(--f-datos); color: var(--texto-2); background: transparent; border: 1px solid var(--t-3e321f); }
+.dados-ritmo button:hover { border-color: var(--t-6b5631); }
+.dados-ritmo button.on { color: var(--t-f1dfb0); border-color: var(--oro); background: var(--t-1a150e); }

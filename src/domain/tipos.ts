@@ -1241,6 +1241,8 @@ export interface Economia {
   retirado?: true;
   /** Esquiva (Dodge) hasta su próximo turno. */
   esquivando?: true;
+  /** Ayuda (Help) contra ese enemigo: el próximo ataque de un aliado contra él tiene ventaja. Gastada si un ataque lleva su `id`. */
+  ayuda?: { id: string; objetivo: string };
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
 }
@@ -1396,6 +1398,8 @@ export interface SalvacionTirada {
   mod?: number;
   modo?: Modo;
   falla?: true;
+  /** No es una salvación, sino una prueba enfrentada o contra una CD (forcejeo.ts): «Atletismo», «Acrobacias». */
+  prueba?: string;
 }
 
 /** El daño que le ha llegado a cada uno de un área o de un conjuro con objetivos: ya aplicado. */
@@ -1453,6 +1457,8 @@ export interface TarjetaLanzamiento {
   efectosAtaque?: EfectoAtaque[];
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
+  /** La ayuda de un aliado que ha aprovechado este ataque (Economia.ayuda). */
+  ayuda?: string;
   /** Dónde cayó un área instantánea (Bola de fuego): el tablero la enseña estallar un momento (mesa/EstallidosArea.tsx). */
   estallido?: { escenaId: string; plantilla: Plantilla; color: string };
   /** El id del lanzamiento: lo llevan los efectos que deja (EfectoTemporal.lanzamientoId), para quitarlos si se contrarresta. */
@@ -1484,6 +1490,8 @@ export type EntradaRegistro = {
 } & (
   | {
     tipo: 'mensaje'; texto: string; emote?: boolean;
+    /** Alguien ha salido del alcance de otro en el tablero: quién puede atacarle con su reacción (oportunidad.ts). */
+    oportunidad?: { atacante: string; objetivo: string };
     /** Un rasgo susurrado usa la misma fila privada y el mismo remitente que cualquier mensaje. */
     rasgo?: { personajeId: string; nombrePersonaje: string; habilidad: TarjetaHabilidad };
     /** Privado: solo lo ven quien lo escribe y este personaje (o «dm»). */
@@ -1507,6 +1515,10 @@ export type EntradaRegistro = {
     objetivos?: string[];
     /** Lo que suma a la CA de cada objetivo su cobertura en el tablero al atacar (2 o 5; apuntar.ts, M-6). */
     cobertura?: Record<string, number>;
+    /** En un ataque: si impacta es crítico, sea cual sea el dado (paralizado o inconsciente a 5 pies). */
+    criticoSiImpacta?: true;
+    /** En un ataque: la ayuda de un aliado que ha aprovechado (Economia.ayuda). */
+    ayuda?: string;
     /** En un ataque: hasta dónde llega el arma o el conjuro («5 pies», «80/320 pies»), en pequeño en el mensaje. */
     alcance?: string;
   }

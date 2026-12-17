@@ -42,9 +42,9 @@ export function FilasSalvacion({ objetivos, extra }: { objetivos: ResultadoObjet
   const s0 = con[0].salvacion!;
   const superan = con.filter((o) => o.salvacion!.supera).length;
   return (
-    <section className="tj-salvs" aria-label={`Salvaciones de ${NOMBRE_CAR[s0.car]}`}>
+    <section className="tj-salvs" aria-label={s0.prueba ?? `Salvaciones de ${NOMBRE_CAR[s0.car]}`}>
       <header>
-        <span className="tj-salvs-t">Salvación de {NOMBRE_CAR[s0.car]}</span>
+        <span className="tj-salvs-t">{s0.prueba ?? `Salvación de ${NOMBRE_CAR[s0.car]}`}</span>
         <span className="tj-salvs-cd">CD <b>{s0.cd}</b></span>
         <span className="tj-salvs-cuenta"><i className="ok">{superan}</i> superan · <i className="ko">{con.length - superan}</i> fallan</span>
       </header>

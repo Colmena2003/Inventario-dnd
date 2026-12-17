@@ -28,13 +28,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [mapa, verMapa] = useState<SeleccionMapa | null>(null);
   const [pestana, setPestana] = useState<PestanaChat>('registro');
   const [personaje, setPersonaje] = useState<string | null>(null);
+  const [foco, setFoco] = useState(0);
   useEffect(() => guardar(CLAVE_ABIERTO, abierto ? '1' : '0'), [abierto]);
   const api = useMemo<ApiChat>(() => ({
     abierto, pestana, personaje, mapa, verMapa, para, elegirDestino,
     abrir: (p, pj) => { setAbierto(true); if (p) setPestana(p); if (pj) setPersonaje(pj); },
     cerrar: () => setAbierto(false),
     alternar: () => setAbierto((x) => !x),
-  }), [abierto, pestana, personaje, mapa, para]);
+    foco, escribir: () => { setAbierto(true); setPestana((x) => (x === 'habilidades' ? 'registro' : x)); setFoco((n) => n + 1); },
+  }), [abierto, foco, pestana, personaje, mapa, para]);
   return <CtxChat.Provider value={api}>{children}</CtxChat.Provider>;
 }
 
@@ -69,7 +71,8 @@ export function PanelChat() {
     const m = ultimoMensaje;
     if (!m || m.tipo !== 'mensaje' || m.id === mensajeVisto.current) return;
     mensajeVisto.current = m.id;
-    if (fueraDeVista && m.quien !== yo) avisar(`${m.autor}${m.para ? ' (privado)' : ''}: ${m.texto.slice(0, 120)}`);
+    // Mi ataque de oportunidad ya sale encima de la barra, con su botón: el aviso solo estorbaría
+    if (fueraDeVista && m.quien !== yo && !(m.oportunidad && m.oportunidad.atacante === yo)) avisar(`${m.autor}${m.para ? ' (privado)' : ''}: ${m.texto.slice(0, 120)}`);
   }, [ultimoMensaje, fueraDeVista, yo, avisar]);
 
   const [pedir, setPedir] = useState(false);

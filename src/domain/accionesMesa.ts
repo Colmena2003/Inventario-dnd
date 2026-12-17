@@ -29,7 +29,7 @@ import { motivoReglasMesa, reglasMesaDe, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
 import type { EntradaRegistro, Estado, Instancia } from './tipos';
-import { accionComun, hacerAccionComun, type IdComun } from './accionesComunes';
+import { accionComun, hacerAccionComun, type ExtraComun, type IdComun } from './accionesComunes';
 import { reordenarConRegla, SIN_ENCUENTRO } from './iniciativa';
 import { anunciarAtaqueCriatura, aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, resolverAtaqueCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
 import { usarResistenciaLegendaria } from './resistenciaLegendaria';
@@ -82,7 +82,7 @@ export type CuerpoAccionMesa =
   | { tipo: 'pausar-mesa'; pausa: boolean }
   // ── Movimiento (B3, movimiento.ts y accionesComunes.ts) ──
   /** Correr, retirarse, esquivar…: gasta la acción (o la adicional) y queda en el registro. */
-  | { tipo: 'accion-comun'; actorId: string; comun: IdComun; adicional?: boolean; entrada: EntradaRegistro }
+  | { tipo: 'accion-comun'; actorId: string; comun: IdComun; adicional?: boolean; entrada: EntradaRegistro; extra?: ExtraComun }
   // ── Combate en el tablero (B4, combateMesa.ts) ──
   /** Mete esos actores en el combate, a la espera de su iniciativa (los que ya están se ignoran). */
   | { tipo: 'al-combate'; actorIds: string[] }
@@ -488,7 +488,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     }
     case 'accion-comun': {
       try {
-        return hacerAccionComun(e, a.actorId, a.comun, !!a.adicional, a.entrada);
+        return hacerAccionComun(e, a.actorId, a.comun, !!a.adicional, a.entrada, a.extra);
       } catch (err) {
         throw new ErrorAccion((err as Error).message);
       }

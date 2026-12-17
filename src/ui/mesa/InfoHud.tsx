@@ -441,7 +441,7 @@ export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
 }
 
 const GLIFO_COMUN: Record<string, IdGlifo> = {
-  correr: 'correr', retirarse: 'retirarse', esquivar: 'esquivar', esconderse: 'esconderse', ayudar: 'ayudar', empujar: 'empujar', agarrar: 'agarrar',
+  correr: 'correr', retirarse: 'retirarse', esquivar: 'esquivar', esconderse: 'esconderse', ayudar: 'ayudar', empujar: 'empujar', derribar: 'derribar', agarrar: 'agarrar', soltarse: 'agarrar', soltar: 'agarrar',
   buscar: 'buscar', preparar: 'preparar', objeto: 'objeto', estudiar: 'vision', influir: 'inspiracion',
 };
 const TIRADA_COMUN = { sigilo: 'Sigilo', atletismo: 'Atletismo', percepcion: 'Percepción' } as const;
@@ -459,9 +459,10 @@ export function fichaComun(c: AccionComun, o: { adicional?: boolean; edicion?: '
     icono: <Glifo id={g.glifo} color={g.color} tam={88} />, nombre: c.nombre, categoria: 'Acción común', tono: 'rasgo',
     descripcion: c.texto,
     props: prueba ? [{ glifo: salva ? 'salvacion' : 'tiradaAtaque', texto: prueba }] : [],
-    costes: c.ataque
+    costes: c.suelta === 'gratis' ? [] : c.ataque
       ? [{ tipo: 'accion' }, { tipo: 'texto' as const, texto: 'un ataque de la acción de Atacar' }]
       : [{ tipo: 'accion' }, ...(o.adicional ? [{ tipo: 'texto' as const, texto: 'o la adicional (por tu rasgo)' }] : [])],
+    ...(c.ataque || c.id === 'ayudar' ? { lineas: ['Va contra quien tengas marcado con T o el único enemigo a 5 pies; si hay varios, lo eliges en el mapa'] } : {}),
     ayuda: o.adicional ? 'Clic: con la acción · Clic derecho: con la adicional' : 'Clic: hacerla',
   };
 }

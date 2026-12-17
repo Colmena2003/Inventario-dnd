@@ -52,7 +52,8 @@ type ExtraSalvar = { absorber?: { entrada: EntradaRegistro; efectoId: string } }
 
 /** Lo que puede usar quien ha fallado esa salvación (solo lo suyo: Indomable, Alma de diamante, Suerte…). */
 const atajosFallo = (e: Parameters<typeof atajosPara>[0], f: Fallo): Atajo[] =>
-  atajosPara(e, f.actorId, { t: f.tirada, de: f.actorId, salvacion: { cd: f.salvacion.cd, car: f.salvacion.car } }).filter((a) => a.uso.personajeId === f.actorId);
+  // Una prueba enfrentada (Agarrar, 2014) no es una salvación: Indomable y compañía no valen
+  f.salvacion.prueba ? [] : atajosPara(e, f.actorId, { t: f.tirada, de: f.actorId, salvacion: { cd: f.salvacion.cd, car: f.salvacion.car } }).filter((a) => a.uso.personajeId === f.actorId);
 
 /** El botón (o los botones, ante un golpe) de un objetivo que espera. */
 export function BotonPendiente({ entradaId, actorId, pendiente, conNombre }: { entradaId: string; actorId: string; pendiente: PendienteObjetivo; conNombre?: string }) {

@@ -5,6 +5,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-17, `mesa/comodidad-3`)**: la Mesa ha tocado archivos comunes. `App.tsx` (monta `BuscadorRapido`),
+  `Atajos.tsx` (E y la lista), `chatCtx.ts`, `PanelChat.tsx` y `Chat.tsx` (`escribir` y `foco`; ↑ y ↓ en el campo),
+  `Dados.tsx`, `dados/mesa.ts` y `preferencias.ts` (el ritmo de los dados), `criatura/BarraCriatura.tsx` y
+  `sistema.css`. Si el Cofre añade una pantalla, sale sola en el buscador (`PESTANAS`). También `TirarArma.tsx`,
+  `store/historial.ts`, `domain/ataqueCriatura.ts` (`reaccion`) y `monedas.css` (los avisos, más arriba). Sin SQL.
 - **Aviso (2026-12-17, `mesa/comodidad`)**: la Mesa ha tocado archivos comunes o del Cofre. `Inicio` (`inicio.css` y
   `App.tsx`): la lista de campañas usa el lienzo compacto en pantallas pequeñas; el Cofre, no. `BarraCriatura.tsx`
   (apuntar en el mapa), `Atajos.tsx`, `store/historial.ts` (`aplicar-dano` sin `tiradaId` se deshace),
@@ -40,6 +45,54 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-17 · Comodidad, novena vuelta: las acciones comunes hacen lo que dicen** (rama `mesa/comodidad-3`, sin SQL).
+- `domain/forcejeo.ts` (Empujar, Derribar, Agarrar, Soltarse) y `domain/pruebasActor.ts`: 2014, prueba enfrentada; 2024, salvación
+  contra CD 8 + FUE + competencia. El otro queda `pendiente` en la tarjeta (`PendienteObjetivo.prueba`) y quien lo lleva lo resuelve
+  con su botón: **el servidor no deja que un jugador escriba en una criatura ni mueva fichas ajenas** con `accion-comun`, así que el
+  resultado lo aplica siempre el Máster. En el acto, solo si lo hace el Máster con «Cada uno tira su salvación» apagado.
+- Ayudar: `Economia.ayuda` {id, objetivo}; la lee `contraObjetivo` (que ahora recibe `atacante`) y se gasta cuando un ataque del
+  registro lleva ese `ayuda`. Nadie escribe en la fila de quien ayudó.
+- Límites: a una criatura agarrada por un personaje la suelta el Máster; el agarre no se acaba solo si quien agarra cae incapacitado
+  o se aleja, ni arrastra a la presa; un personaje empujado mueve él su ficha. Prueba: `e2e/mesa-forcejeo.e2e.ts`.
+
+**2026-12-17 · Comodidad, octava vuelta: cómo está el objetivo** (rama `mesa/comodidad-3`, sin SQL).
+- `contraObjetivo` (`domain/apuntar.ts`) dice qué da el objetivo a quien le ataca; lo usan armas, conjuros
+  (`contraConjuro`), oportunidad y criaturas. `modoConMapa` recibe las fuentes sueltas: una ventaja y dos desventajas, normal.
+- `esquiva` (`domain/economia.ts`): `economia.esquivando` no lo leía nadie. También da ventaja en DES (hoja y criaturas).
+- `criticoSiImpacta` en la entrada de la tirada. Las criaturas miran alcance largo, enemigo pegado y cobertura.
+- `siguePaso` y la confirmación sola valen también para los conjuros de ataque (`store/ataquesPropios.ts`, `useTirarSiguiente`).
+- `LanzarConjuro`: objetivo ya marcado, distancias y aviso de fuera de alcance. Ha tocado archivos comunes con el Cofre
+  (`Chat.tsx`, `TirarArma.tsx`, `LanzarConjuro.tsx`, `hoja.ts`).
+- Falta: con varios rayos a menos objetivos, no se sabe a quién va cada uno y se tiran como siempre.
+
+**2026-12-17 · Comodidad, séptima vuelta: el suelo y el panel del Grupo** (rama `mesa/comodidad-3`, sin SQL).
+- Derribado: `levantarse`, `derribado` y `costePie` (`domain/movimiento.ts`); `rutaPor` y `alcanzables` aceptan `arrastra`.
+  El botón está en `MovimientoBarra.tsx`.
+- `PanelGrupo`: alto según la party, debajo de las pestañas; se esconde con un cajón o un bloque abiertos y vuelve solo.
+- `Lienzo.montar`: al cambiar de tamaño se conserva el centro de la cámara.
+- Menú de la ficha: «Mitad». `alCombate` suelta la selección si eran varias.
+
+**2026-12-17 · Comodidad, sexta vuelta: oportunidad de un clic** (rama `mesa/comodidad-3`, sin SQL).
+- `domain/oportunidad.ts`: el aviso del registro lleva `oportunidad: { atacante, objetivo }` y de ahí sale la tarjeta
+  (`TarjetaOportunidad`, `SiguePaso.tsx`). Se va al gastar la reacción, en su turno, a los 90 s o si vuelve a su alcance.
+  Un ataque de criatura como reacción: `EleccionAtaqueCriatura.reaccion`; con arma, quinto parámetro de `atacar`.
+- Flechas y arrastre van por la misma función (`irA`, `CapaFichas.tsx`): muros, pies gastados y oportunidad.
+- `store/historial.ts`: `moverse` justo después de `mover-fichas` se une a ese paso (`gasto`); Ctrl + Z deshace los dos.
+- `domain/resumenTurno.ts` (dos fotos del estado) y `useResumenTurno`. `sinEnemigos` (`combateMesa.ts`).
+- Un botón que la tecla D no deba pulsar: clase `sin-tecla`.
+- Prueba de dos navegadores: `e2e/mesa-oportunidad.e2e.ts`.
+
+**2026-12-17 · Comodidad, quinta vuelta: alcance, buscador y ataques con menos clics** (rama `mesa/comodidad-3`, sin SQL).
+- Hasta dónde llega: `domain/alcanceMovimiento.ts` (`alcanzables`, `manchaDe`) y `AlcanceMovimiento` en
+  `ui/mesa/Senalado.tsx`. A un jugador no le descubre nada que no vea (niebla, oscuridad); el Máster atraviesa muros.
+- El ratón une listas y mapa: `store/senalado.ts`. `DistanciaSenalado` y `LuzSenalado` se repintan solos, sin la capa.
+- Buscador (Ctrl + K): `ui/BuscadorRapido.tsx`, `domain/buscador.ts` y `ui/mesa/mandoMesa.ts` (lo que el tablero deja
+  hacer desde fuera: fichas que ve quien mira, centrar, abrir escena).
+- `unicoEnemigoAlAlcance` (`domain/apuntar.ts`): solo armas que no se lanzan ni disparan y enemigos que se ven.
+- Tecla D (`EncimaBarra`): el botón se elige con `BOTON_QUE_TOCA`; si una tarjeta nueva usa otra clase, añadirla ahí.
+- Dados: `Mesa.apurar` cambia el ritmo con los dados en el aire; en ráfaga se acortan las pausas.
+- Pruebas de punta a punta de la Mesa (fichas, movimiento, objetivos, reacciones, tablero), en verde.
 
 **2026-12-17 · Comodidad, cuarta vuelta: esperar el turno y los refuerzos** (rama `mesa/comodidad-2`, sin SQL).
 - `turnosHasta` (`domain/combateMesa.ts`): turnos que faltan, sin contar las criaturas escondidas. Lo pinta el reloj de
