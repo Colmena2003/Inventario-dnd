@@ -14,9 +14,10 @@ import {
 } from '../../src/domain/fichaCriatura';
 import { modificador } from '../../src/domain/reglas';
 import type {
-  AtaqueCriatura, Caracteristica, Criatura, Habilidad, HabilidadCriatura, ImpactoCriatura, ParteDanoCriatura, SalvacionCriatura, Tamano,
-  TipoHabilidad,
+  AtaqueCriatura, Caracteristica, Criatura, Habilidad, HabilidadCriatura, HabilidadPj, ImpactoCriatura, LanzadorCriatura, ParteDanoCriatura,
+  SalvacionCriatura, Tamano, TipoHabilidad,
 } from '../../src/domain/tipos';
+import { DESCRIPCION_MAX } from '../../src/domain/registro';
 import { aTexto, limpiar } from './texto';
 
 export type Crudo5e = Record<string, unknown> & { name: string; source: string };
@@ -486,7 +487,8 @@ export function ataqueDe(ctx: Contexto, crudoEntradas: unknown[]): AtaqueCriatur
   }
   if (/hitYourSpellAttack|@summonSpellLevel|@dcYourSpellSave/.test(crudoDeEntradas(crudoEntradas))) return null;
 
-  const atk = crudo.match(/\{@atkr? ([a-z,]+)\}\s*\{@hit (-?\d+)\}(?: to hit)?,?\s*(?:reach (\d+) ft\.?)?(?:\s*or\s*)?(?:range (\d+)(?:\/(\d+))? ft\.?)?/i);
+  // «+5 (with Advantage if the target is Grappled), reach 10 ft.»: el paréntesis no corta el alcance
+  const atk = crudo.match(/\{@atkr? ([a-z,]+)\}\s*\{@hit (-?\d+)\}(?: to hit)?(?:\s*\([^)]*\))?,?\s*(?:reach (\d+) (?:ft\.?|feet))?(?:\s*or\s*)?(?:range (\d+)(?:\/(\d+))? (?:ft\.?|feet))?/i);
   if (atk) {
     const clases = atk[1].split(',');
     const cac = clases.some((x) => x.startsWith('m'));
@@ -590,6 +592,9 @@ export function ataquesMultiples(texto: string): { n: number; usa: string[] } | 
   for (const x of t.matchAll(/\b(?:replace (?:one|any|two) (?:of the )?attacks? with (?:a use of |one use of )?(?:its )?|uses (?:its )?|use (?:its )?|replaced by (?:its )?)([A-Z][\w'-]*(?: [A-Z][\w'-]*)*)/g)) {
     if (!usa.includes(x[1].toLowerCase())) usa.push(x[1].toLowerCase());
   }
+  // «The lampad attacks twice with its necrotic touch», «attacks three times»
+  const veces = t.match(/\battacks (twice|three times|four times)\b/i);
+  if (veces) return { n: ({ twice: 2, 'three times': 3, 'four times': 4 } as Record<string, number>)[veces[1].toLowerCase()], usa };
   const frase = t.split(/(?<=\.)\s/).find((f) => /\bmakes?\b[^.]*\battacks?\b/i.test(f));
   if (!frase) return null;
   const tras = frase.slice(frase.search(/\bmakes?\b/i));
@@ -649,9 +654,9 @@ function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?
     const doble = crudo.match(/\{@atkr? (mw,rw|m,r|ms,rs)\}/);
     if (doble) {
       const [m, r] = doble[1].split(',');
-      const alcance = crudo.match(/reach (\d+) ft\.?(?:\s*or\s*)?range (\d+)(?:\/(\d+))? ft/i);
-      const comoCac = crudo.replace(doble[0], `{@atk ${m}}`).replace(/\s*or\s*range \d+(?:\/\d+)? ft\.?/i, '');
-      const comoDist = crudo.replace(doble[0], `{@atk ${r}}`).replace(/reach \d+ ft\.?\s*or\s*/i, '');
+      const alcance = crudo.match(/reach (\d+) (?:ft\.?|feet)(?:\s*or\s*)?range (\d+)(?:\/(\d+))? (?:ft|feet)/i);
+      const comoCac = crudo.replace(doble[0], `{@atk ${m}}`).replace(/\s*or\s*range \d+(?:\/\d+)? (?:ft\.?|feet)/i, '');
+      const comoDist = crudo.replace(doble[0], `{@atk ${r}}`).replace(/reach \d+ (?:ft\.?|feet)\s*or\s*/i, '');
       const a1 = alcance ? ataqueDe(ctx, [comoCac]) : null;
       const a2 = alcance ? ataqueDe(ctx, [comoDist]) : null;
       if (a1 && a2) {
@@ -671,6 +676,67 @@ function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?
     }
   }
   return out;
+}
+
+// ── Magia ──────────────────────────────────────────────────────────
+
+/** Busca un conjuro del compendio por su nombre (y libro, si lo dice la etiqueta) y lo da como rasgo de la ficha. */
+export type BuscarConjuro = (nombre: string, fuente: string | undefined, edicion: Edicion, id: string) => HabilidadPj | null;
+
+/** «{@spell Fireball|XPHB} (level 4 version)» → nombre, libro y la nota. */
+function refConjuro(s: string): { nombre: string; fuente?: string; nota: string } | null {
+  const m = s.match(/\{@spell ([^}|]+)(?:\|([^}|]*))?[^}]*\}(.*)$/);
+  return m ? { nombre: m[1].trim(), ...(m[2] ? { fuente: m[2] } : {}), nota: limpiar(m[3] ?? '').trim() } : null;
+}
+
+/**
+ * Su magia (`spellcasting` de 5etools) como lanzadora (fichaCriatura.ts, `lanzador`): la característica, la CD y el ataque
+ * del libro, los espacios por nivel y cada conjuro copiado del compendio. Los innatos («at will», «3/day each») van sin
+ * espacio y con sus usos. Lo que no está en el compendio se avisa y se queda en el texto del rasgo.
+ */
+function lanzadorDe(ctx: Contexto, buscar: BuscarConjuro | undefined, edicion: Edicion): { lanzador?: LanzadorCriatura; rasgos: HabilidadCriatura[] } {
+  const bloques = (ctx.m.spellcasting as Record<string, unknown>[] | undefined) ?? [];
+  if (!bloques.length) return { rasgos: [] };
+  const rasgos: HabilidadCriatura[] = [];
+  const conjuros: HabilidadPj[] = [];
+  const espacios: number[] = [];
+  let car: Caracteristica | undefined;
+  let cd: number | undefined;
+  let ataque: number | undefined;
+  let nivel: number | undefined;
+  const meter = (ref: string, usos?: number) => {
+    const r = refConjuro(ref);
+    if (!r) return;
+    const h = buscar?.(r.nombre, r.fuente, edicion, `cj${conjuros.length + 1}-${r.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 40));
+    if (!h) { ctx.avisos.push({ criatura: ctx.m.name, que: `conjuro que no está en el compendio: ${r.nombre}` }); return; }
+    if (conjuros.some((x) => x.compendioId === h.compendioId && x.conjuro?.innato === (usos !== undefined ? true : x.conjuro?.innato))) return;
+    const innato = usos !== undefined;
+    const nota = r.nota ? `${r.nota.replace(/^\(|\)$/g, '')}` : '';
+    conjuros.push({
+      // La nota («self only», «level 4 version») va delante de su descripción: el nombre se queda corto para la barra
+      ...h, ...(nota ? { descripcion: `(${nota}.) ${h.descripcion ?? ''}`.slice(0, DESCRIPCION_MAX) } : {}),
+      ...(innato ? { conjuro: { ...h.conjuro!, innato: true }, ...(usos > 0 ? { usosMax: usos, usos, recarga: 'Descanso largo' } : {}) } : {}),
+    });
+  };
+  for (const b of bloques) {
+    const cabecera = ((b.headerEntries as unknown[] | undefined) ?? []).map((x) => (typeof x === 'string' ? x : '')).join(' ');
+    car ??= CAR_INGLES[String(b.ability ?? '').toLowerCase()];
+    cd ??= Number(cabecera.match(/\{@dc (\d+)\}/)?.[1]) || undefined;
+    ataque ??= Number(cabecera.match(/\{@hit (-?\d+)\}/)?.[1]) || undefined;
+    nivel ??= Number(cabecera.match(/(\d+)(?:st|nd|rd|th)-level spellcaster/)?.[1]) || undefined;
+    for (const ref of (b.will as string[] | undefined) ?? []) meter(ref, 0);
+    for (const [k, lista] of Object.entries((b.daily as Record<string, string[]> | undefined) ?? {})) for (const ref of lista) meter(ref, Number(k.replace(/e$/, '')) || 1);
+    for (const [k, nv] of Object.entries((b.spells as Record<string, { slots?: number; spells?: string[] }> | undefined) ?? {})) {
+      if (Number(k) > 0 && nv.slots) espacios[Number(k) - 1] = nv.slots;
+      for (const ref of nv.spells ?? []) meter(ref);
+    }
+    // El rasgo, para leerlo (la lista de conjuros ya va en la barra)
+    const nombre = limpiar(String(b.name ?? 'Spellcasting'));
+    rasgos.push({ id: idHab(String(++contador), 'rasgo', nombre), tipo: 'rasgo', nombre, descripcion: aTexto([cabecera, ...((b.footerEntries as never[] | undefined) ?? [])] as never), automatizacion: 'texto' });
+  }
+  if (!car) return { rasgos };
+  for (let k = 0; k < espacios.length; k++) espacios[k] ??= 0;
+  return { lanzador: { car, ...(nivel ? { nivel } : {}), ...(cd ? { cd } : {}), ...(ataque ? { ataque } : {}), espacios, conjuros }, rasgos };
 }
 
 // ── La ficha entera ────────────────────────────────────────────────
@@ -695,7 +761,7 @@ export interface CriaturaTraducida {
   invocacion?: InvocacionCompendio;
 }
 
-export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string): CriaturaTraducida {
+export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string, buscarConjuro?: BuscarConjuro): CriaturaTraducida {
   const avisos: Aviso[] = [];
   const crObj = m.cr as string | { cr: string } | undefined;
   const desafio = typeof crObj === 'string' ? crObj : crObj?.cr;
@@ -756,8 +822,11 @@ export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string): Cri
   const conjuro = typeof m.summonedBySpell === 'string' ? m.summonedBySpell.split('|')[0] : undefined;
   const ctx: Contexto = { m, c, pb, avisos, ...(conjuro ? { invocacion: {} } : {}) };
   const legendarias = habilidadesDe(ctx, 'legendary', 'legendaria', 'legendaria');
+  const magia = lanzadorDe(ctx, buscarConjuro, edicion);
+  if (magia.lanzador) c.lanzador = magia.lanzador;
   c.habilidades = [
     ...habilidadesDe(ctx, 'trait', 'rasgo'),
+    ...magia.rasgos,
     ...habilidadesDe(ctx, 'action', 'accion', 'accion'),
     ...habilidadesDe(ctx, 'bonus', 'accion', 'adicional'),
     ...habilidadesDe(ctx, 'reaction', 'reaccion', 'reaccion'),

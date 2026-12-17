@@ -23,6 +23,10 @@ import { Esquinas, Icono } from '../piezas';
 import '../../styles/criatura.css';
 import '../../styles/compendioCriaturas.css';
 
+/** Etiquetas que no son un conjuro o un rasgo de donde sale (se filtran de otra forma). */
+const OCULTAS = new Set(['conjurada', 'enjambre', 'forma elemental']);
+const NOMBRE_ORIGEN: Record<string, string> = { familiar: 'Find Familiar (familiares)', 'invocación': 'Cualquier invocación que cambia con el nivel' };
+
 const DESAFIOS = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
 /** Cuántas se pintan de una vez (las demás, al pedir más): la lista es larga y cada una lleva su token. */
 const TANDA = 80;
@@ -37,7 +41,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
   const [ed, setEd] = useState<FiltroEdicion>(() => edicionDe(estado));
   const [tipo, setTipo] = useState('');
   const [crMax, setCrMax] = useState('');
-  const [etiqueta, setEtiqueta] = useState<'familiar' | 'invocación' | null>(null);
+  const [etiqueta, setEtiqueta] = useState('');
   const [forma, setForma] = useState<{ nivel: number; luna: boolean } | null>(null);
   const [ver, setVer] = useState<string | null>(null);
   const [cuantas, setCuantas] = useState(TANDA);
@@ -57,6 +61,8 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
   const clave = JSON.stringify(filtro);
   const visibles = useMemo(() => (lista ? filtrarCompendio(lista, filtro) : []), [lista, clave]); // `clave` resume el filtro entero
   useEffect(() => setCuantas(TANDA), [clave]);
+  const origenes = useMemo(() => [...new Set((lista ?? []).flatMap((e) => e.etiquetas ?? []).filter((t) => !OCULTAS.has(t)))]
+    .sort((a, b) => (NOMBRE_ORIGEN[a] ?? a).localeCompare(NOMBRE_ORIGEN[b] ?? b, 'en')), [lista]);
   const tipos = useMemo(() => [...new Set((lista ?? []).map((e) => e.ficha.tipo).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'es')), [lista]);
   const viendo = (lista ?? []).find((e) => e.clave === ver) ?? null;
   const limite = forma ? limiteForma({ edicion: edForma, nivel: forma.nivel, luna: forma.luna }) : null;
@@ -96,8 +102,13 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
               {DESAFIOS.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </label>
-          <button type="button" className={`chip ${etiqueta === 'familiar' ? 'on' : ''}`} aria-pressed={etiqueta === 'familiar'} title="Las que valen como familiar (Find Familiar y el Pacto de la cadena)" onClick={() => setEtiqueta(etiqueta === 'familiar' ? null : 'familiar')}>Familiares</button>
-          <button type="button" className={`chip ${etiqueta === 'invocación' ? 'on' : ''}`} aria-pressed={etiqueta === 'invocación'} title="Las que salen de un conjuro (Summon Beast, Summon Dragon…) y cambian con su nivel y con quien lo lanza" onClick={() => setEtiqueta(etiqueta === 'invocación' ? null : 'invocación')}>Invocaciones</button>
+          <label className="orden" title="Las que trae un conjuro o un rasgo: Summon Beast, Conjure Fey, Find Familiar…">
+            Sale de
+            <select value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)}>
+              <option value="">Cualquiera</option>
+              {origenes.map((o) => <option key={o} value={o}>{NOMBRE_ORIGEN[o] ?? o}</option>)}
+            </select>
+          </label>
           <button type="button" className={`chip ${forma ? 'on' : ''}`} aria-pressed={!!forma} title="Solo las formas que puede tomar un druida con Forma salvaje" onClick={() => setForma(forma ? null : { nivel: 2, luna: false })}>Formas del druida</button>
           {forma && (
             <span className="comp-cr-forma">

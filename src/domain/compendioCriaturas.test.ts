@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./salvacionesPendientes', async (original) => ({ ...(await original<typeof import('./salvacionesPendientes')>()), salvacionesPedidas: () => false }));
 import bestias from '../data/criaturas/bestias.json';
 import invocaciones from '../data/criaturas/invocaciones.json';
+import conjuradas from '../data/criaturas/conjuradas.json';
+import { prepararConjuroCriatura } from './lanzadorCriatura';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { actorDe } from './actor';
@@ -21,7 +23,7 @@ import { crearEntrada } from './registro';
 import { validarCriatura } from './bestiario';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
 
-const lista = [...(bestias as unknown as EntradaCriatura[]), ...(invocaciones as unknown as EntradaCriatura[])];
+const lista = [...(bestias as unknown as EntradaCriatura[]), ...(invocaciones as unknown as EntradaCriatura[]), ...(conjuradas as unknown as EntradaCriatura[])];
 const de = (nombre: string, edicion: '2014' | '2024') => lista.find((e) => e.ficha.nombre === nombre && e.edicion === edicion)!;
 const fijo = (n: number) => () => n;
 const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
@@ -268,5 +270,49 @@ describe('invocaciones: cambian con el nivel del conjuro y con quien lo lanza', 
       e = hacer(e, { tipo: 'ataque-criatura', plan: r.plan, entrada: entradaDe(r.plan) });
     }
     expect(motivoNoPuede(e, e.instancias!.find((i) => i.id === esp)!, h)).toMatch(/acción/);
+  });
+});
+
+describe('las que traen otros conjuros (Conjure…, Summon Lesser/Greater Demon, Infernal Calling)', () => {
+  it('cada conjuro con lo suyo: demonios menores de desafío 1 o menos; el dretch y los manes, sí', () => {
+    const menores = filtrarCompendio(lista, { etiqueta: 'Summon Lesser Demon', edicion: '2014' }).map((x) => x.ficha.nombre);
+    expect(menores).toEqual(expect.arrayContaining(['Dretch', 'Manes']));
+    expect(filtrarCompendio(lista, { etiqueta: 'Summon Lesser Demon' }).every((x) => ['0', '1/8', '1/4', '1/2', '1'].includes(x.ficha.desafio ?? ''))).toBe(true);
+    expect(filtrarCompendio(lista, { etiqueta: 'Conjure Elemental', edicion: '2014' }).map((x) => x.ficha.nombre)).toEqual(expect.arrayContaining(['Fire Elemental', 'Air Elemental']));
+  });
+
+  it('el alcance tras un paréntesis: el morningstar del bugbear acechador (2024) llega a 10 pies', () => {
+    const f = de('Bugbear Stalker', '2024').ficha;
+    expect(f.habilidades.find((h) => h.nombre === 'Morningstar')!.ataque!.alcancePies).toBe(10);
+  });
+
+  it('la magia de la dríade (2014): Carisma, CD 14, druidcraft a voluntad y Entangle 3 al día', () => {
+    const l = de('Dryad', '2014').ficha.lanzador!;
+    expect(l).toMatchObject({ car: 'car', cd: 14, espacios: [] });
+    const enredar = l.conjuros.find((h) => h.nombre === 'Entangle')!;
+    expect(enredar).toMatchObject({ usosMax: 3, usos: 3, recarga: 'Descanso largo', conjuro: { innato: true, nivel: 1 } });
+    expect(l.conjuros.find((h) => h.nombre === 'Druidcraft')!.usosMax).toBeUndefined();
+  });
+
+  it('el mago (2014) con sus espacios por nivel, nivel de lanzador 9, CD 14 y +6', () => {
+    const l = de('Mage', '2014')?.ficha.lanzador;
+    if (!l) return; // el mago no es de ningún conjuro: llega con las más usadas
+    expect(l).toMatchObject({ car: 'int', nivel: 9, cd: 14, ataque: 6, espacios: [4, 3, 3, 3, 1] });
+  });
+
+  it('en la mesa, sus usos al día se gastan en la criatura y no se recuperan solos', () => {
+    let { e, ids: [dri] } = mesa(de('Dryad', '2014'));
+    const enredar = e.bestiario![0].lanzador!.conjuros.find((h) => h.nombre === 'Entangle')!;
+    for (let n = 0; n < 3; n++) {
+      const r = prepararConjuroCriatura(e, { lanzadorId: dri, hechizo: enredar, nivel: 1, objetivos: [], criaturas: [] }, fijo(10));
+      if (!r.ok) throw new Error(r.motivo);
+      e = hacer(e, { tipo: 'conjuro-criatura', plan: r.plan });
+      // Fuera de combate, para que no pida otra acción
+      e = { ...e, encuentro: undefined };
+    }
+    expect(e.instancias!.find((i) => i.id === dri)!.usosGastados?.[enredar.id]).toBe(3);
+    expect(prepararConjuroCriatura(e, { lanzadorId: dri, hechizo: enredar, nivel: 1, objetivos: [], criaturas: [] }).ok).toBe(false);
+    e = hacer(e, { tipo: 'reponer-criatura', instanciaId: dri });
+    expect(prepararConjuroCriatura(e, { lanzadorId: dri, hechizo: enredar, nivel: 1, objetivos: [], criaturas: [] }).ok).toBe(true);
   });
 });

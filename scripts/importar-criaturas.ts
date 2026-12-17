@@ -12,9 +12,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EntradaCriatura } from '../src/domain/compendioCriaturas';
+import { rasgoDeEntrada, type EntradaConjuro } from '../src/domain/compendio';
 import { RAIZ_5ETOOLS, fuenteReimpresion } from './5etools/cargar';
 import { resolverCopias } from './5etools/copias';
-import { criaturaDe5e, tokenDe, URL_IMG, type Aviso, type Crudo5e } from './5etools/criaturas';
+import { criaturaDe5e, tokenDe, URL_IMG, type Aviso, type BuscarConjuro, type Crudo5e } from './5etools/criaturas';
 import { expandirVersiones } from './5etools/razas';
 import { edicionFuente, fuenteAdmitida, grupoFuente, leerMetaFuentes } from './5etools/fuentes';
 import { BLOQUES } from './5etools/bloquesCriaturas';
@@ -41,7 +42,10 @@ function resuelta(x: Crudo5e): { m: Crudo5e } | { error: string } {
     cadena.push(y);
   }
   try {
-    return { m: resolverCopias(cadena, clave)[0] };
+    const m = resolverCopias(cadena, clave)[0];
+    // Una copia no hereda las versiones del original (el Ashen Warhorse no tiene las bardas del caballo de guerra)
+    if (x._copy && !x._versions) delete (m as Record<string, unknown>)._versions;
+    return { m };
   } catch (e) {
     return { error: (e as Error).message };
   }
@@ -100,6 +104,16 @@ for (const x of todos) {
   admitidas.push(x);
 }
 
+// Los conjuros de su magia, del compendio ya generado (src/data/compendio/hechizos.json): la versión de su edición
+const hechizos = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'data', 'compendio', 'hechizos.json'), 'utf8')) as EntradaConjuro[];
+const buscarConjuro: BuscarConjuro = (nombre, fuente, edicion, id) => {
+  const n = nombre.toLowerCase();
+  const mismos = hechizos.filter((x) => x.nombre.toLowerCase() === n);
+  const ed = fuente ? (edicionFuente(meta, fuente) ?? edicion) : edicion;
+  const x = mismos.find((y) => y.version === ed) ?? mismos.find((y) => !y.version) ?? mismos[0];
+  return x ? rasgoDeEntrada(x, id) : null;
+};
+
 const escribir = process.argv.includes('--escribir');
 const SALIDA = join(import.meta.dirname, '..', 'src', 'data', 'criaturas');
 const avisosTodos: Aviso[] = [];
@@ -115,7 +129,7 @@ for (const bloque of BLOQUES) {
     // Con versiones (el espíritu bestial de aire, tierra o agua), cada versión es una criatura; la base no se usa
     for (const m of conVersiones(r.m, !!bloque.soloVersiones)) {
       const edicion = edicionFuente(meta, m.source);
-      const t = criaturaDe5e(m, edicion, imagenDe(m));
+      const t = criaturaDe5e(m, edicion, imagenDe(m), buscarConjuro);
       avisosTodos.push(...t.avisos);
       if (t.sinAutomatizar.length) sinAuto.push(`${m.name} (${m.source}): ${t.sinAutomatizar.join(', ')}`);
       entradas.push({

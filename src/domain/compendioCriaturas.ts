@@ -64,7 +64,7 @@ export interface EntradaCriatura {
 }
 
 /** Los bloques de datos, por si se quiere cargar solo uno. */
-export const BLOQUES_COMPENDIO = ['bestias', 'invocaciones'] as const;
+export const BLOQUES_COMPENDIO = ['bestias', 'invocaciones', 'conjuradas'] as const;
 export type BloqueCompendio = (typeof BLOQUES_COMPENDIO)[number];
 
 /** Carga los bloques (cada uno es un archivo aparte: no pesa en la web hasta que se abre el compendio). */
@@ -72,6 +72,7 @@ export async function cargarCompendioCriaturas(): Promise<EntradaCriatura[]> {
   const partes = await Promise.all([
     import('../data/criaturas/bestias.json').then((m) => m.default as unknown as EntradaCriatura[]),
     import('../data/criaturas/invocaciones.json').then((m) => m.default as unknown as EntradaCriatura[]),
+    import('../data/criaturas/conjuradas.json').then((m) => m.default as unknown as EntradaCriatura[]),
   ]);
   return partes.flat();
 }

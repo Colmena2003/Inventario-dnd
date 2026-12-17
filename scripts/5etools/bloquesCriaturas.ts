@@ -31,6 +31,34 @@ const esEnjambre = (m: Crudo5e) => typeof m.type === 'object' && !!(m.type as { 
 export const ELEMENTALES_LUNA = new Set(['air elemental|mm', 'earth elemental|mm', 'fire elemental|mm', 'water elemental|mm']);
 const claveDe = (m: Crudo5e) => `${m.name.toLowerCase()}|${m.source.toLowerCase()}`;
 
+const cr = (m: Crudo5e) => {
+  const x = m.cr as string | { cr: string } | undefined;
+  const t = typeof x === 'string' ? x : x?.cr;
+  if (!t) return NaN;
+  const [a, b] = t.split('/').map(Number);
+  return b ? a / b : a;
+};
+const etiquetasTipo = (m: Crudo5e) => {
+  const t = m.type as { tags?: (string | { tag: string })[] } | string | undefined;
+  return typeof t === 'object' ? (t.tags ?? []).map((x) => (typeof x === 'string' ? x : x.tag).toLowerCase()) : [];
+};
+
+/**
+ * [2014] Los conjuros que traen criaturas normales del bestiario (no fichas propias): de qué tipo y hasta qué desafío
+ * (el máximo, lanzado al nivel más alto). Conjure Animals son bestias (bloque de las bestias).
+ */
+export const CONJURADAS: { conjuro: string; vale: (m: Crudo5e) => boolean }[] = [
+  { conjuro: 'Summon Lesser Demon', vale: (m) => tipoBase(m) === 'fiend' && etiquetasTipo(m).includes('demon') && cr(m) <= 1 },
+  { conjuro: 'Summon Greater Demon', vale: (m) => tipoBase(m) === 'fiend' && etiquetasTipo(m).includes('demon') && cr(m) <= 10 },
+  { conjuro: 'Infernal Calling', vale: (m) => tipoBase(m) === 'fiend' && etiquetasTipo(m).includes('devil') && cr(m) <= 10 },
+  { conjuro: 'Conjure Minor Elementals', vale: (m) => tipoBase(m) === 'elemental' && cr(m) <= 2 },
+  { conjuro: 'Conjure Elemental', vale: (m) => tipoBase(m) === 'elemental' && cr(m) <= 9 },
+  { conjuro: 'Conjure Woodland Beings', vale: (m) => tipoBase(m) === 'fey' && cr(m) <= 2 },
+  { conjuro: 'Conjure Fey', vale: (m) => tipoBase(m) === 'fey' && cr(m) <= 9 },
+  { conjuro: 'Conjure Celestial', vale: (m) => tipoBase(m) === 'celestial' && cr(m) <= 5 },
+];
+export const conjurosQueLaTraen = (m: Crudo5e) => CONJURADAS.filter((x) => x.vale(m)).map((x) => x.conjuro);
+
 export const BLOQUES: BloqueCriaturas[] = [
   {
     id: 'bestias',
@@ -40,7 +68,7 @@ export const BLOQUES: BloqueCriaturas[] = [
     etiquetas: (m) => [
       ...(m.familiar ? ['familiar'] : []),
       ...(esEnjambre(m) ? ['enjambre'] : []),
-      ...(ELEMENTALES_LUNA.has(claveDe(m)) ? ['forma elemental'] : []),
+      ...(ELEMENTALES_LUNA.has(claveDe(m)) ? ['forma elemental', ...conjurosQueLaTraen(m)] : []),
     ],
   },
   {
@@ -50,5 +78,12 @@ export const BLOQUES: BloqueCriaturas[] = [
     entra: (m) => !!conjuroDe(m) && !/^Find (?:Greater )?Steed$/.test(conjuroDe(m)!),
     soloVersiones: true,
     etiquetas: (m) => ['invocación', conjuroDe(m)!],
+  },
+  {
+    id: 'conjuradas',
+    titulo: 'Las que traen otros conjuros (Summon Lesser/Greater Demon, Infernal Calling, Conjure…): demonios, diablos, elementales, feéricos y celestiales',
+    // Las criaturas con nombre propio (un PNJ concreto) no se conjuran; los elementales de la Luna ya están con las bestias
+    entra: (m) => !conjuroDe(m) && !m.summonedByClass && !m.isNamedCreature && !ELEMENTALES_LUNA.has(claveDe(m)) && conjurosQueLaTraen(m).length > 0,
+    etiquetas: (m) => ['conjurada', ...conjurosQueLaTraen(m)],
   },
 ];
