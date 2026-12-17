@@ -177,15 +177,19 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
   const propioId = quien.propio?.id;
   const centrarVivo = useRef(centrar);
   centrarVivo.current = centrar;
-  // El Máster ve el mapa entero, menos en el móvil con un combate en marcha: allí serían puntos
+  // El Máster ve el mapa entero para preparar; con un combate en marcha (y la cámara siguiendo el turno), a quien actúa
   const enTurno = useRef<string | null | undefined>(null);
-  enTurno.current = compacto && estadoMesa.encuentro?.activo ? estadoMesa.encuentro.turno : null;
+  enTurno.current = (seguir || compacto) && estadoMesa.encuentro?.activo ? estadoMesa.encuentro.turno : null;
   useEffect(() => {
     const aQuien = esDm ? enTurno.current : propioId;
     if (!aQuien || !escenaId) return;
     let quedan = 25;
     const t = setInterval(() => { if (centrarVivo.current(aQuien, true) || --quedan <= 0) clearInterval(t); }, 200);
-    return () => clearInterval(t);
+    // Quien ya ha tocado el mapa manda: no se le mueve debajo de la ficha que acaba de agarrar
+    const parar = () => clearInterval(t);
+    window.addEventListener('pointerdown', parar, true);
+    window.addEventListener('wheel', parar, true);
+    return () => { parar(); window.removeEventListener('pointerdown', parar, true); window.removeEventListener('wheel', parar, true); };
   }, [esDm, propioId, escenaId, vista.ancho, vista.alto]);
   const avisarCinta = useAvisar();
   const avisarSinFicha = (id: string) => {

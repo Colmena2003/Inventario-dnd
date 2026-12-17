@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES } from './deshacer';
-import { actoresParaCombate, centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante } from './combateMesa';
+import { actoresParaCombate, centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante, turnosHasta } from './combateMesa';
 import { prepararInstancias } from './encuentro';
 import { migrar } from './objetos';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
@@ -107,6 +107,23 @@ describe('combate en el tablero (M-4)', () => {
     expect(motivoAccion(e, accion({ tipo: 'al-combate', actorIds: [pj1.id] }, jug, 1))).toMatch(/Máster/);
     expect(() => hacer(e, { tipo: 'al-combate', actorIds: ['nadie'] })).toThrow();
     expect(DESHACIBLES.has('al-combate')).toBe(true);
+  });
+
+  it('cuántos turnos faltan: salta a los derrotados, no delata a las escondidas y da la vuelta a la ronda', () => {
+    const base = preparada();
+    const con = (turno: string, orden: string[], inst: (i: NonNullable<Estado['instancias']>[number]) => object = () => ({})): Estado => ({
+      ...base, instancias: base.instancias!.map((i) => ({ ...i, ...inst(i) })),
+      encuentro: { activo: true, ronda: 2, turno, orden: orden.map((id, n) => puesto(id, 20 - n, id.startsWith('i:') ? 'criatura' : 'personaje')) },
+    });
+    const orden = [pj1.id, 'i:0', 'i:1', pj2.id];
+    expect(turnosHasta(con(pj1.id, orden), pj1.id)).toEqual({ faltan: 0 });
+    expect(turnosHasta(con(pj1.id, orden), pj2.id)).toEqual({ faltan: 3, tras: 'i:1' });
+    expect(turnosHasta(con('i:1', orden), pj2.id)).toEqual({ faltan: 1, tras: 'i:1' });
+    expect(turnosHasta(con(pj2.id, orden), pj1.id)).toEqual({ faltan: 1, tras: pj2.id });
+    expect(turnosHasta(con(pj1.id, orden, (i) => (i.id === 'i:0' ? { pvActual: 0 } : {})), pj2.id)).toEqual({ faltan: 2, tras: 'i:1' });
+    expect(turnosHasta(con(pj1.id, orden, (i) => (i.id === 'i:1' ? { oculta: true } : {})), pj2.id)).toEqual({ faltan: 2, tras: 'i:0' });
+    expect(turnosHasta(con(pj1.id, [pj1.id]), pj2.id)).toBeNull();
+    expect(turnosHasta(base, pj1.id)).toBeNull();
   });
 
   it('el reloj del turno: lo pone y lo quita el Máster, con límites', () => {

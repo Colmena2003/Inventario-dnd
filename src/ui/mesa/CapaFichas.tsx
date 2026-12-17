@@ -72,6 +72,13 @@ const INSIGNIAS_VISIBLES = 4;
 const UMBRAL = 0.2;
 const CRIATURAS_MAX = 20;
 
+/** Cuántas criaturas, tecleando la cifra (1 y 2 seguidos: 12); lo que se pasa del tope empieza de nuevo. */
+export const cuantasAlTeclear = (antes: string, tecla: string): string => {
+  const junto = Number(antes + tecla);
+  if (junto >= 1 && junto <= CRIATURAS_MAX) return String(junto);
+  return tecla === '0' ? antes : tecla;
+};
+
 const Ic24 = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="mf-ic" aria-hidden="true"><path d={d} /></svg>;
 const D = {
   candado: 'M6 10V7a6 6 0 0 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V7a4 4 0 0 0-8 0z',
@@ -100,7 +107,7 @@ const ASAS: Exclude<Asa, 'giro'>[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'
 /** Lo que se ve mientras se estira o gira una ficha (casillas y grados). */
 type Forma = { fichaId: string; x: number; y: number; ancho: number; alto: number; giro: number };
 const textoPies = (p: number) => String(p).replace('.', ',');
-type Pendiente = { criaturaId: string; x: number; y: number; cuantas: number; escondidas: boolean } | null;
+type Pendiente = { criaturaId: string; x: number; y: number; cuantas: number; escondidas: boolean; alCombate: boolean } | null;
 
 interface Opciones {
   esDm: boolean;
@@ -667,7 +674,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (!esDm || !escenaId) return;
     const c = aCasilla(mundo);
     if ('criatura' in d) {
-      setPendiente({ criaturaId: d.criatura, x: c.x, y: c.y, cuantas: 1, escondidas: false });
+      tecleado.current = '';
+      setPendiente({ criaturaId: d.criatura, x: c.x, y: c.y, cuantas: 1, escondidas: false, alCombate: true });
       return;
     }
     const tam = casillasDe(estado, { actorId: d.personaje });
@@ -677,6 +685,16 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     else hacerMesa({ tipo: 'poner-fichas', escenaId, fichas: [{ fichaId: nuevoId('ficha'), actorId: d.personaje, x, y }] });
   }, [esDm, escenaId, aCasilla, estado, mover, hacerMesa, meter]);
 
+  const hayCombate = !!estado.encuentro && (estado.encuentro.activo || estado.encuentro.orden.length > 0 || !!estado.encuentro.esperando?.length);
+  // Cuando ya están en la campaña: en el mismo instante de ponerlas, el combate aún no las conoce
+  const [refuerzos, setRefuerzos] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!refuerzos || !refuerzos.every((id) => estado.instancias?.some((i) => i.id === id))) return;
+    setRefuerzos(null);
+    const error = hacerMesa({ tipo: 'al-combate', actorIds: refuerzos });
+    avisar(error ?? `Al combate: tira ${refuerzos.length === 1 ? 'su iniciativa' : 'sus iniciativas'} en la cinta de arriba`, !!error);
+  }, [refuerzos, estado.instancias, hacerMesa, avisar]);
+  const tecleado = useRef('');
   const ponerCriaturas = () => {
     const p = pendiente;
     if (!p || !escenaId) return;
@@ -695,7 +713,10 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       ocupadas.push({ ...sitio, ...tam });
       return { fichaId: nuevoId('ficha'), actorId: i.id, x: sitio.x, y: sitio.y };
     });
-    if (!hacerMesa({ tipo: 'poner-fichas', escenaId, instancias: prep.instancias, fichas })) setPendiente(null);
+    if (hacerMesa({ tipo: 'poner-fichas', escenaId, instancias: prep.instancias, fichas })) return;
+    setPendiente(null);
+    // Los refuerzos, con la pelea ya montada: entran a la espera de su iniciativa
+    if (hayCombate && p.alCombate) setRefuerzos(prep.instancias.map((i) => i.id));
   };
 
   const soltar = {
@@ -984,13 +1005,30 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {altura && <ElegirAltura pos={mundo(altura.x, altura.y)} inicial={altura.valor} onCancelar={() => setAltura(null)} onPoner={ponerAltura} />}
       {pendiente && (
         <div ref={refPendiente} className="mf-flotante mf-pop" style={mundo(pendiente.x, pendiente.y)} role="dialog" aria-label={`${nombreCriatura} al mapa`}
-          onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setPendiente(null); } }}>
+          onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { 
+            if (e.key === 'Escape') { e.preventDefault(); setPendiente(null); return; }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const suma = e.key === '+' || e.key === 'ArrowUp' ? 1 : e.key === '-' || e.key === 'ArrowDown' ? -1 : 0;
+            if (!suma && !/^[0-9]$/.test(e.key)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            tecleado.current = suma ? '' : cuantasAlTeclear(tecleado.current, e.key);
+            const n = suma ? pendiente.cuantas + suma : Number(tecleado.current) || 1;
+            setPendiente({ ...pendiente, cuantas: Math.max(1, Math.min(CRIATURAS_MAX, n)) });
+          }}>
           <h4>{nombreCriatura} al mapa</h4>
           <div className="mf-contador">
             <button type="button" aria-label="Una menos" disabled={pendiente.cuantas <= 1} onClick={() => setPendiente({ ...pendiente, cuantas: pendiente.cuantas - 1 })}>−</button>
             <b aria-live="polite">{pendiente.cuantas}</b>
             <button type="button" aria-label="Una más" disabled={pendiente.cuantas >= CRIATURAS_MAX} onClick={() => setPendiente({ ...pendiente, cuantas: pendiente.cuantas + 1 })}>+</button>
+            <span>o teclea la cifra e Intro</span>
           </div>
+          {hayCombate && (
+            <label className="mf-check">
+              <input type="checkbox" checked={pendiente.alCombate} onChange={(e) => setPendiente({ ...pendiente, alCombate: e.target.checked })} />
+              Entran en el combate
+            </label>
+          )}
           <label className="mf-check">
             <input type="checkbox" checked={pendiente.escondidas} onChange={(e) => setPendiente({ ...pendiente, escondidas: e.target.checked })} />
             Entran escondidas (solo las ves tú)

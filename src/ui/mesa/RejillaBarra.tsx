@@ -194,10 +194,12 @@ export function RejillaBarra({ a, todas, d, onD, cresta, controles, children }: 
   return (
     <>
       <div className={`bm-centro ${editando ? 'editando' : ''}`}>
-        <div className="bm-cresta">
-          <EconomiaActor actorId={a?.id} tam={34} />
-          {cresta}
-        </div>
+        {a && (
+          <div className="bm-cresta">
+            <EconomiaActor actorId={a.id} tam={34} />
+            {cresta}
+          </div>
+        )}
         {a && <div className="bm-ins"><FilaInsignias actor={a} tam={32} lado="arriba" sinTono /></div>}
         {editando && (
           <div className="bm-apartados" onDragOver={(e) => { if (arrastrado.current) e.preventDefault(); }} onDrop={soltarEnBandeja} aria-label="Fuera de la barra">
