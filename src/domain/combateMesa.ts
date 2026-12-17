@@ -9,6 +9,7 @@
 
 import { actorDe, instancia } from './actor';
 import { casillasDe, fichaALaVista, fichaDeActor, fichasDe } from './fichas';
+import { afiliacionDe } from './hudMesa';
 import { siguienteTurno } from './iniciativa';
 import { pendientesTurno, type Pendiente } from './turnos';
 import type { Estado, PuestoIniciativa } from './tipos';
@@ -70,6 +71,18 @@ export function turnosHasta(e: Estado, id: string): { faltan: number; tras?: str
     aqui = s;
   }
   return null;
+}
+
+/**
+ * Un combate en marcha en el que ya no queda ningún enemigo en pie (y había alguno): hora de terminarlo. Las criaturas
+ * escondidas también cuentan: es cosa del Máster. Con alguien a la espera de entrar, aún no.
+ */
+export function sinEnemigos(e: Estado): boolean {
+  const enc = e.encuentro;
+  if (!enc?.activo || esperandoDe(e, true).length) return false;
+  // Todo lo que no es aliado: una criatura sin actitud apuntada también es a quien se pelea
+  const enemigos = enc.orden.filter((p) => p.tipo === 'criatura' && instancia(e, p.id) && afiliacionDe(e, p.id) !== 'aliado');
+  return enemigos.length > 0 && enemigos.every((p) => (actorDe(e, p.id)?.pvActual ?? 0) <= 0);
 }
 
 // ── La cámara ────────────────────────────────────────────────────

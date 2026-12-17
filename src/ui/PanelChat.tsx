@@ -70,7 +70,8 @@ export function PanelChat() {
     const m = ultimoMensaje;
     if (!m || m.tipo !== 'mensaje' || m.id === mensajeVisto.current) return;
     mensajeVisto.current = m.id;
-    if (fueraDeVista && m.quien !== yo) avisar(`${m.autor}${m.para ? ' (privado)' : ''}: ${m.texto.slice(0, 120)}`);
+    // Mi ataque de oportunidad ya sale encima de la barra, con su botón: el aviso solo estorbaría
+    if (fueraDeVista && m.quien !== yo && !(m.oportunidad && m.oportunidad.atacante === yo)) avisar(`${m.autor}${m.para ? ' (privado)' : ''}: ${m.texto.slice(0, 120)}`);
   }, [ultimoMensaje, fueraDeVista, yo, avisar]);
 
   const [pedir, setPedir] = useState(false);

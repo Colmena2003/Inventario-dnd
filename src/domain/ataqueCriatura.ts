@@ -173,6 +173,8 @@ export interface EleccionAtaqueCriatura {
   objetivosA5?: string[];
   /** Ventaja o desventaja elegida a mano (se suma a las de las reglas). */
   modo?: 'ventaja' | 'desventaja' | null;
+  /** Es un ataque de oportunidad: gasta su reacción en vez de la acción. */
+  reaccion?: boolean;
 }
 
 export interface PlanAtaqueCriatura {
@@ -192,7 +194,15 @@ export interface PlanAtaqueCriatura {
   tarjeta: TarjetaLanzamiento;
   texto: string;
   privada: boolean;
+  /** Gasta la reacción (un ataque de oportunidad). */
+  reaccion?: boolean;
 }
+
+/** La acción de ese plan; como ataque de oportunidad, gasta la reacción en vez de lo suyo. */
+const habilidadDePlan = (c: Criatura | undefined | null, p: { habilidadId: string; reaccion?: boolean }): HabilidadCriatura | undefined => {
+  const h = c?.habilidades.find((x) => x.id === p.habilidadId);
+  return h && p.reaccion ? { ...h, gasto: 'reaccion' } : h;
+};
 
 /**
  * Los dados de una fórmula en un crítico y los de más: doblados [5e] o, con la regla de mesa «Máximo + tirada», una
@@ -228,7 +238,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const i = instancia(e, el.instanciaId);
   if (!i) return { ok: false, motivo: 'Esa criatura ya no está en la mesa' };
   const c = plantillaDe(e, i);
-  const h = c?.habilidades.find((x) => x.id === el.habilidadId);
+  const h = habilidadDePlan(c, el);
   if (!c || !h) return { ok: false, motivo: 'Esa acción ya no está en su ficha' };
   const motivo = motivoNoPuede(e, i, h);
   if (motivo) return { ok: false, motivo };
@@ -241,7 +251,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const nombre = h.nombre || 'Ataque';
   const plan: PlanAtaqueCriatura = {
     id: `ac-${crypto.randomUUID().slice(0, 12)}`, instanciaId: i.id, habilidadId: h.id, nombre,
-    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta,
+    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta, ...(el.reaccion ? { reaccion: true } : {}),
     tarjeta: {
       rasgo: true, criatura: i.id, habilidadId: h.id, nombre, tipo: 'dano', nivel: 0, nivelEspacio: 0, tiradas: [], objetivos: [],
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
@@ -439,7 +449,7 @@ function natural(t: Tirada): number | null {
 export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entrada: EntradaRegistro): Estado {
   if ((e.registro ?? []).some((x) => x.id === entrada.id)) return e;
   const i = instancia(e, plan.instanciaId);
-  const h = i && plantillaDe(e, i)?.habilidades.find((x) => x.id === plan.habilidadId);
+  const h = i && habilidadDePlan(plantillaDe(e, i), plan);
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
   const m = motivoNoPuede(e, i, h);
   if (m) throw new Error(m);
@@ -466,7 +476,7 @@ export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entr
   if ((e.registro ?? []).some((x) => x.id === entrada.id)) return e;
   if (entrada.tipo !== 'lanzamiento') throw new Error('La tarjeta del ataque no es válida');
   const i = instancia(e, plan.instanciaId);
-  const h = i && plantillaDe(e, i)?.habilidades.find((x) => x.id === plan.habilidadId);
+  const h = i && habilidadDePlan(plantillaDe(e, i), plan);
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
   const m = motivoNoPuede(e, i, h);
   if (m) throw new Error(m);

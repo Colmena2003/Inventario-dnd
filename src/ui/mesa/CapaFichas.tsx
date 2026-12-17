@@ -18,6 +18,7 @@ import { prepararInstancias } from '../../domain/encuentro';
 import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas, type MovimientoFicha } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { GolpesPv, RotulosSalvacion } from './GolpesPv';
+import { textoOportunidad } from '../../domain/oportunidad';
 import { nuevoId } from '../../domain/reglas';
 import { enCombate } from '../../domain/accionesComunes';
 import { actoresParaCombate } from '../../domain/combateMesa';
@@ -352,9 +353,14 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     const copias = lista.filter(({ v }) => !v.esPersonaje).map(({ v, x, y }) => ({ fichaId: v.ficha.id, copiaId: nuevoId('ficha'), ...meter(x, y, v) }));
     if (copias.length) hacerMesa({ tipo: 'duplicar-fichas', copias });
   }, [hacerMesa, meter]);
-  const flechas = useCallback((dx: number, dy: number) => {
+  const flechas = (dx: number, dy: number) => {
+    // Una sola ficha: como al arrastrarla, con su ruta (en combate gasta movimiento y avisa del ataque de oportunidad)
+    const v = elegidas.length === 1 && elegidas[0].movible ? elegidas[0] : null;
+    if (v) { irA(v, [], { x: v.ficha.x + dx, y: v.ficha.y + dy }); return; }
     mover(elegidas.filter((v) => v.movible).map((v) => ({ fichaId: v.ficha.id, x: v.ficha.x + dx, y: v.ficha.y + dy })));
-  }, [elegidas, mover]);
+  };
+  const flechasVivas = useRef(flechas);
+  flechasVivas.current = flechas;
 
   // ---- Arrastrar fichas ----
   /** Dónde cae una ficha arrastrada: en su casilla (media casilla si es diminuta). */
@@ -482,8 +488,17 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (!enCombate(estado, id) || !r.pasos.length) return;
     moverseActor(id, (economiaDe(estado, id).pies ?? 0) + r.pies);
     for (const a of avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, id), esDm })) {
-      escribir({ tipo: 'mensaje', texto: `${v.nombre} sale del alcance de ${a.nombre}: puede hacerle un ataque de oportunidad.`, ...(a.oculta ? { para: QUIEN_DM } : {}) });
+      escribir({ tipo: 'mensaje', texto: textoOportunidad(v.nombre, a.nombre), oportunidad: { atacante: a.actorId, objetivo: id }, ...(a.oculta ? { para: QUIEN_DM } : {}) });
     }
+  };
+  /** Lleva una ficha a una casilla por sus puntos intermedios: muros, movimiento gastado y ataques de oportunidad. */
+  const irA = (v: FichaVista, intermedios: PuntoCasilla[], destino: PuntoCasilla) => {
+    const r = rutaDe(v, intermedios, destino);
+    if (!esDm && pasoContraMuro(escenaPorId(estado, escenaId), { x: v.ficha.x, y: v.ficha.y }, r.pasos, v) >= 0) { avisar('Hay un muro en medio'); return; }
+    // Contra el borde del lienzo la ficha se queda dentro: entonces no se cuenta la ruta (no es la que ha hecho)
+    const dentro = meter(destino.x, destino.y, v);
+    const hecho = mover([{ fichaId: v.ficha.id, ...destino, ruta: r.pasos.slice(0, -1).slice(0, 400).map((p) => ({ x: p.x, y: p.y })) }]) === null;
+    if (hecho && dentro.x === destino.x && dentro.y === destino.y) apuntarRuta(v, r);
   };
   const subir = (e: PE<HTMLDivElement>) => {
     if (!arrastre || e.pointerId !== arrastre.puntero) return;
@@ -497,12 +512,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (conRuta && w) {
       const destino = caeEn(w, dx, dy);
       if (destino.x === w.ficha.x && destino.y === w.ficha.y) return;
-      const r = rutaDe(w, conRuta.intermedios, destino);
-      if (!esDm && pasoContraMuro(escenaPorId(estado, escenaId), { x: w.ficha.x, y: w.ficha.y }, r.pasos, w) >= 0) { avisar('Hay un muro en medio'); return; }
-      // Contra el borde del lienzo la ficha se queda dentro: entonces no se cuenta la ruta (no es la que ha hecho)
-      const dentro = meter(destino.x, destino.y, w);
-      const hecho = mover([{ fichaId: w.ficha.id, ...destino, ruta: r.pasos.slice(0, -1).slice(0, 400).map((p) => ({ x: p.x, y: p.y })) }]) === null;
-      if (hecho && dentro.x === destino.x && dentro.y === destino.y) apuntarRuta(w, r);
+      irA(w, conRuta.intermedios, destino);
       return;
     }
     const lista = a.ids.map((id) => porId.get(id)).filter((v): v is FichaVista => !!v).map((v) => ({ v, ...caeEn(v, dx, dy) }));
@@ -569,7 +579,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (!elegidas.length) return;
       const paso = e.shiftKey ? 5 : 1;
       const dir: Record<string, [number, number]> = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] };
-      if (dir[e.key]) { e.preventDefault(); flechas(...dir[e.key]); return; }
+      if (dir[e.key]) { e.preventDefault(); flechasVivas.current(...dir[e.key]); return; }
       if (e.key === 'Escape') { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); return; }
       if (!esDm) return;
       if (e.key === 'Delete') { e.preventDefault(); quitar(elegidas.map((v) => v.ficha.id)); return; }
@@ -581,7 +591,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
-  }, [elegidas, vistas, esDm, flechas, quitar, alternarEscondidas, alCombate]);
+  }, [elegidas, vistas, esDm, quitar, alternarEscondidas, alCombate]);
 
   // ---- La regla y el pincel de terreno difícil ----
   useEffect(() => {

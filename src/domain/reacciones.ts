@@ -194,12 +194,11 @@ export function usarContrahechizo(e: Estado, personajeId: string, habilidadId: s
     : { ...base, quien: personajeId, tipo: 'mensaje', texto: nota } as EntradaRegistro);
 }
 
-// ── Ataque de oportunidad (falta: tablero) ─────────────────────────────
+// ── Ataque de oportunidad ─────────────────────────────
 
 /**
  * [5e, las dos ediciones] Cuando una criatura hostil que ves sale de tu alcance, puedes usar tu reacción para hacerle un
- * ataque cuerpo a cuerpo. El dominio está listo: quién puede (`puedeAtaqueOportunidad`) y su definición. **Falta:
- * tablero** (B3/B4): lo desencadena mover una ficha fuera del alcance de otra; entonces la tarjeta ofrecerá el ataque.
+ * ataque cuerpo a cuerpo. Quién puede, aquí; cuándo pasa y la tarjeta que lo ofrece, en oportunidad.ts.
  */
 export const ATAQUE_OPORTUNIDAD = {
   id: 'oportunidad', nombre: 'Ataque de oportunidad', disparo: 'sale-de-alcance' as const,

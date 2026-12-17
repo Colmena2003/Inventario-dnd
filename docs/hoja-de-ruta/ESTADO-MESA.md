@@ -8,7 +8,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Aviso (2026-12-17, `mesa/comodidad-3`)**: la Mesa ha tocado archivos comunes. `App.tsx` (monta `BuscadorRapido`),
   `Atajos.tsx` (E y la lista), `chatCtx.ts`, `PanelChat.tsx` y `Chat.tsx` (`escribir` y `foco`; ↑ y ↓ en el campo),
   `Dados.tsx`, `dados/mesa.ts` y `preferencias.ts` (el ritmo de los dados), `criatura/BarraCriatura.tsx` y
-  `sistema.css`. Si el Cofre añade una pantalla, sale sola en el buscador (`PESTANAS`). Sin SQL.
+  `sistema.css`. Si el Cofre añade una pantalla, sale sola en el buscador (`PESTANAS`). También `TirarArma.tsx`,
+  `store/historial.ts`, `domain/ataqueCriatura.ts` (`reaccion`) y `monedas.css` (los avisos, más arriba). Sin SQL.
 - **Aviso (2026-12-17, `mesa/comodidad`)**: la Mesa ha tocado archivos comunes o del Cofre. `Inicio` (`inicio.css` y
   `App.tsx`): la lista de campañas usa el lienzo compacto en pantallas pequeñas; el Cofre, no. `BarraCriatura.tsx`
   (apuntar en el mapa), `Atajos.tsx`, `store/historial.ts` (`aplicar-dano` sin `tiradaId` se deshace),
@@ -44,6 +45,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-17 · Comodidad, sexta vuelta: oportunidad de un clic** (rama `mesa/comodidad-3`, sin SQL).
+- `domain/oportunidad.ts`: el aviso del registro lleva `oportunidad: { atacante, objetivo }` y de ahí sale la tarjeta
+  (`TarjetaOportunidad`, `SiguePaso.tsx`). Se va al gastar la reacción, en su turno, a los 90 s o si vuelve a su alcance.
+  Un ataque de criatura como reacción: `EleccionAtaqueCriatura.reaccion`; con arma, quinto parámetro de `atacar`.
+- Flechas y arrastre van por la misma función (`irA`, `CapaFichas.tsx`): muros, pies gastados y oportunidad.
+- `store/historial.ts`: `moverse` justo después de `mover-fichas` se une a ese paso (`gasto`); Ctrl + Z deshace los dos.
+- `domain/resumenTurno.ts` (dos fotos del estado) y `useResumenTurno`. `sinEnemigos` (`combateMesa.ts`).
+- Un botón que la tecla D no deba pulsar: clase `sin-tecla`.
+- Prueba de dos navegadores: `e2e/mesa-oportunidad.e2e.ts`.
 
 **2026-12-17 · Comodidad, quinta vuelta: alcance, buscador y ataques con menos clics** (rama `mesa/comodidad-3`, sin SQL).
 - Hasta dónde llega: `domain/alcanceMovimiento.ts` (`alcanzables`, `manchaDe`) y `AlcanceMovimiento` en

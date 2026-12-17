@@ -1475,6 +1475,8 @@ export type EntradaRegistro = {
 } & (
   | {
     tipo: 'mensaje'; texto: string; emote?: boolean;
+    /** Alguien ha salido del alcance de otro en el tablero: quién puede atacarle con su reacción (oportunidad.ts). */
+    oportunidad?: { atacante: string; objetivo: string };
     /** Un rasgo susurrado usa la misma fila privada y el mismo remitente que cualquier mensaje. */
     rasgo?: { personajeId: string; nombrePersonaje: string; habilidad: TarjetaHabilidad };
     /** Privado: solo lo ven quien lo escribe y este personaje (o «dm»). */

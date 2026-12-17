@@ -265,3 +265,15 @@
 /* Tableta: la cresta no cabe en medio (allí va el movimiento); se apoya en el borde derecho, encima de la barra */
 .mesa-tv.compacta .bm-cresta { left: auto; right: 60px; transform: none; }
 .mesa-tv.estrecha .bm-cresta { right: 10px; }
+
+/* Lo que ha pasado mientras esperabas, con el letrero de «Tu turno»: por debajo del centro, donde la cámara acaba de poner tu ficha */
+.mesa-resumen {
+  position: absolute; left: 50%; top: 57%; transform: translateX(-50%); z-index: 60; pointer-events: none; margin: 0; max-width: min(760px, 86%);
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 18px; padding: 9px 22px;
+  background: linear-gradient(90deg, transparent, rgba(10, 7, 4, .86) 14%, rgba(10, 7, 4, .86) 86%, transparent); animation: mesa-resumen 7s ease-out forwards;
+}
+.mesa-resumen > span { font: 600 14px var(--f-texto); color: var(--t-a99d86); }
+.mesa-resumen > b { font: 700 18px var(--f-texto); color: #eedcb0; text-shadow: 0 1px 3px #000; }
+.mesa-resumen > b.mal { color: #f08d78; }
+.mesa-resumen > b.bien { color: #a6d67c; }
+@keyframes mesa-resumen { 0% { opacity: 0; } 6%, 90% { opacity: 1; } 100% { opacity: 0; } }

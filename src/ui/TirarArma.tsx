@@ -48,20 +48,21 @@ export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueA
 
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
-  const { estado, tirarYAnotar, atacarConArma } = useCofre();
+  const { estado, tirarYAnotar, atacarConArma, gastarRecurso } = useCofre();
   const avisar = useAvisar();
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
-    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura'> = {}) => {
+    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura'> = {}, reaccion = false) => {
       const t = tirada(p, tiradaAtaque(a, modo));
       const k = clave(p, a);
       criticos.delete(k);
       ultimoAtaque.delete(k);
       // Los efectos van copiados en el mensaje, con la CD de conjuros ya fijada
       const efectos = efectosParaTarjeta(a.efectos, bonosDeHoja(hoja(estado, p)));
-      // En combate, el primer ataque del turno gasta la acción de Atacar (los del Ataque extra van dentro)
-      atacarConArma(p.id, a.objeto.nombre);
+      // En combate, el primer ataque del turno gasta la acción de Atacar (los del Ataque extra van dentro); uno de oportunidad, la reacción
+      if (reaccion) gastarRecurso(p.id, 'reaccion', true);
+      else atacarConArma(p.id, a.objeto.nombre);
       return tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}), ...extra }).then((x) => {
         if (!x || x.tipo !== 'tirada') return x;
         ultimoAtaque.set(k, { id: x.id, fecha: Date.now() });

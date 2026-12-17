@@ -173,3 +173,15 @@ export function useAtaqueMesa(p: Personaje) {
 
   return { atacar, fichaContra };
 }
+
+/**
+ * Un ataque de oportunidad con un arma: gasta la reacción y va a quien se marcha, sin mirar la distancia (cuando sale la
+ * tarjeta su ficha ya está lejos: el golpe es de justo antes de irse).
+ */
+export function useAtaqueOportunidad() {
+  const arma = useTirarArma();
+  return (p: Personaje, a: AtaqueArma, objetivoId: string) => {
+    void arma.atacar(p, a, undefined, { objetivos: [objetivoId] }, true)
+      .then((x) => { if (x?.tipo === 'tirada') { aqui.add(x.id); resolverCuando(x.id); } });
+  };
+}

@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa as reordenarHuecos } from '../../domain/hudMesa';
 import { actorDe } from '../../domain/actor';
 import { estadoMuerte } from '../../domain/automatizacion';
-import { centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante } from '../../domain/combateMesa';
+import { centroDeActor, criaturasConGuarida, sinEnemigos, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante } from '../../domain/combateMesa';
 import { origenesRecurso, RECURSOS_TURNO, recursoDe } from '../../domain/economia';
 import { enCombate } from '../../domain/accionesComunes';
 import { actua, ordenVisible } from '../../domain/iniciativa';
@@ -32,7 +32,8 @@ import { FilaInsignias } from './Insignias';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
-import { TarjetaPaso, TarjetaPropuesta, useSiguePaso } from './SiguePaso';
+import { TarjetaOportunidad, TarjetaPaso, TarjetaPropuesta, useSiguePaso } from './SiguePaso';
+import { fotoTurno, resumenTurno, type Foto, type ParteResumen } from '../../domain/resumenTurno';
 import { enManoActual } from '../../store/enMano';
 import { propsSenalar } from '../../store/senalado';
 import type { ControlTablero } from './TableroLienzo';
@@ -457,12 +458,50 @@ export function AvisoTuTurno({ esDm }: { esDm: boolean }) {
     document.addEventListener('visibilitychange', poner);
     return () => { document.removeEventListener('visibilitychange', poner); document.title = normal; };
   }, [llama]);
-  if (!visible) return null;
+  const resumen = useResumenTurno(propio, clave);
   return (
-    <div key={visible.clave} className="mesa-tu-turno" role="status" aria-live="assertive">
-      <i aria-hidden="true" /><b>{visible.texto}</b><i aria-hidden="true" />
-    </div>
+    <>
+      {visible && (
+        <div key={visible.clave} className="mesa-tu-turno" role="status" aria-live="assertive">
+          <i aria-hidden="true" /><b>{visible.texto}</b><i aria-hidden="true" />
+        </div>
+      )}
+      {resumen && (
+        <p key={`r-${clave}`} className="mesa-resumen" role="status">
+          <span>Desde tu último turno</span>
+          {resumen.map((x, i) => <b key={i} className={x.tono}>{x.texto}</b>)}
+        </p>
+      )}
+    </>
   );
+}
+
+/** Cuánto se queda el resumen de lo que ha pasado mientras esperabas. */
+const RESUMEN_MS = 7000;
+
+/**
+ * Lo que le ha pasado a mi personaje desde que acabé mi turno (resumenTurno.ts): la foto se hace al dejar de ser mi
+ * turno (o al empezar el combate) y se compara cuando vuelve a tocarme.
+ */
+function useResumenTurno(propio: string | null, clave: string | null): ParteResumen[] | null {
+  const { estado } = useCofre();
+  const activo = !!estado.encuentro?.activo;
+  const vivo = useRef(estado);
+  vivo.current = estado;
+  const foto = useRef<Foto | null>(null);
+  const [partes, setPartes] = useState<ParteResumen[] | null>(null);
+  useEffect(() => {
+    setPartes(null);
+    if (!propio || !activo) { foto.current = null; return; }
+    const ahora = fotoTurno(vivo.current, propio);
+    if (!clave) { foto.current = ahora; return; }
+    const r = foto.current && ahora ? resumenTurno(foto.current, ahora, vivo.current) : [];
+    if (!r.length) return;
+    setPartes(r);
+    const t = setTimeout(() => setPartes(null), RESUMEN_MS);
+    return () => clearTimeout(t);
+  }, [propio, clave, activo]);
+  return partes;
 }
 
 /** El número a mano, dentro del menú de clic derecho. */
@@ -499,12 +538,12 @@ function Reloj({ desde, segundos }: { desde: number | undefined; segundos: numbe
 
 // ── Encima de la barra de mano ───────────────────────────────────
 
-/** El botón principal de cada tarjeta de encima de la barra: ni la ×, ni las opciones, ni los que están tirando. */
-const BOTON_QUE_TOCA = 'button.btn-oro:enabled, button.btn:not(.sec):enabled, button.apl-btn:enabled';
+/** El botón principal de cada tarjeta de encima de la barra: ni la ×, ni las opciones, ni los que están tirando (ni lo que no tiene vuelta atrás, .sin-tecla). */
+const BOTON_QUE_TOCA = 'button.btn-oro:enabled:not(.sin-tecla), button.btn:not(.sec):enabled, button.apl-btn:enabled';
 
 /** Lo pendiente del turno (tarjetas) y el «Tirar iniciativa» del jugador, pegados encima de la barra de mano. */
 export function EncimaBarra({ esDm }: { esDm: boolean }) {
-  const { estado, rol, tirarIniciativa, tirarSalvacionMuerte, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno } = useCofre();
+  const { estado, rol, tirarIniciativa, tirarSalvacionMuerte, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, terminarCombate } = useCofre();
   const avisar = useAvisar();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [ventana, setVentana] = useState<string | null>(null);
@@ -515,6 +554,10 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   const salvaciones = salvacionesQueEsperan(estado, { esDm, personajes });
   // Lo que sigue a lo que ha tirado quien mira (impacto, daño, aplicarlo) y lo que le proponen al Máster
   const sigue = useSiguePaso(esDm);
+  // No queda ningún enemigo en pie: al Máster le sale terminar el combate, sin buscarlo en la cinta
+  const claveGanado = esDm && sinEnemigos(estado) ? `${estado.encuentro?.orden.map((p) => p.id).join()}` : null;
+  const [seguimos, setSeguimos] = useState<string | null>(null);
+  const ganado = !!claveGanado && claveGanado !== seguimos && !sigue.pasos.length && !sigue.propuestas.length;
   // D: el primer botón de lo que toca (tirar el daño, aplicarlo, la salvación, la iniciativa), sin ir a buscarlo
   const raiz = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -534,7 +577,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
     raiz.current?.querySelectorAll('[data-tecla-d]').forEach((x) => { if (x !== b) x.removeAttribute('data-tecla-d'); });
     b?.setAttribute('data-tecla-d', '');
   });
-  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length) return null;
+  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length && !sigue.oportunidades.length && !ganado) return null;
   const hacer = async (clave: string, f: () => Promise<string | null>) => {
     if (ocupado) return;
     setOcupado(clave);
@@ -560,6 +603,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
           <BotonPendiente entradaId={x.entradaId} actorId={x.actorId} pendiente={x.pendiente} />
         </div>
       ))}
+      {sigue.oportunidades.map((x) => <TarjetaOportunidad key={x.id} x={x} onQuitar={sigue.quitar} />)}
       {sigue.propuestas.map((x) => <TarjetaPropuesta key={x.id} x={x} onQuitar={sigue.quitar} />)}
       {sigue.pasos.map((x) => <TarjetaPaso key={`${x.id}:${x.paso}`} x={x} onQuitar={sigue.quitar} />)}
       {pendientes.map((p) => (
@@ -571,6 +615,17 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
             return resolverPendiente(p, aplicar);
           })} />
       ))}
+      {ganado && (
+        <div className="mesa-tv-pend ganado">
+          <b>No quedan enemigos en pie</b>
+          <span>La vida, los efectos y las fichas se quedan como están</span>
+          <div className="sigue-btns">
+            {/* Sin la D: quien la pulsa dos veces al aplicar el último daño no puede acabar el combate sin querer */}
+            <button type="button" className="btn-oro sin-tecla" onClick={() => { const error = terminarCombate(); avisar(error ?? 'Combate terminado', !!error); }}>Terminar el combate</button>
+            <button type="button" className="btn sec peq" onClick={() => setSeguimos(claveGanado)}>Sigue</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

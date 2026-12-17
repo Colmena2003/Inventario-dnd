@@ -13,7 +13,10 @@ import { useCofre } from '../../store/cofre';
 import { BotonesAplicar } from '../Aplicar';
 import { useChat } from '../chatCtx';
 import { ataqueDeRef, useTirarArma } from '../TirarArma';
-import { lanzadoAqui } from './apuntarMesa';
+import { armasOportunidad, ataquesOportunidad, oportunidadesPendientes, type Oportunidad } from '../../domain/oportunidad';
+import { useAvisar } from '../avisos';
+import { useAccionesCriatura } from './accionesCriatura';
+import { lanzadoAqui, useAtaqueOportunidad } from './apuntarMesa';
 
 const nombres = (e: Estado, ids: readonly string[] | undefined) =>
   (ids ?? []).map((id) => { const n = actorDe(e, id)?.nombre; return n && e.personajes.some((p) => p.id === id) ? primerNombre(n) : n; }).filter(Boolean).join(', ');
@@ -27,13 +30,14 @@ export function useSiguePaso(esDm: boolean) {
   const mio = (x: EntradaRegistro) => (propio ? x.quien === propio : esDm && (lanzadoAqui(x.id) || (x.tipo === 'lanzamiento' && x.quien === QUIEN_DM)));
   const pasos = propio || esDm ? pasosPendientes(estado, mio, Date.now()).filter((x) => !quitados.includes(`${x.id}:${x.paso}`)) : [];
   const propuestas = esDm ? propuestasPendientes(estado).filter((x) => !quitados.includes(x.id)) : [];
-  const hay = pasos.length > 0;
+  const oportunidades = propio || esDm ? oportunidadesPendientes(estado, { esDm, personajes: propio ? [propio] : [] }, Date.now()).filter((x) => !quitados.includes(x.id)) : [];
+  const hay = pasos.length > 0 || oportunidades.length > 0;
   useEffect(() => {
     if (!hay) return;
     const t = setInterval(() => repasar((n) => n + 1), 15_000);
     return () => clearInterval(t);
   }, [hay]);
-  return { pasos, propuestas, quitar: (clave: string) => setQuitados((l) => [...l.slice(-40), clave]) };
+  return { pasos, propuestas, oportunidades, quitar: (clave: string) => setQuitados((l) => [...l.slice(-40), clave]) };
 }
 
 function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: ReactNode; onQuitar: () => void; children: ReactNode }) {
@@ -94,6 +98,35 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
   return (
     <Tarjeta titulo={`${total(x.dano.tirada)} de daño${quien ? ` a ${quien}` : ''}`} que={nombre} onQuitar={quitar}>
       <BotonesAplicar t={x.dano.tirada} respondeA={x.dano.id} objetivos={x.ataque.objetivos} />
+    </Tarjeta>
+  );
+}
+
+/** Alguien se marcha del alcance de otro: su ataque de oportunidad, con el arma ya puesta (hasta dos para elegir). */
+export function TarjetaOportunidad({ x, onQuitar }: { x: Oportunidad; onQuitar: (clave: string) => void }) {
+  const { estado } = useCofre();
+  const avisar = useAvisar();
+  const acc = useAccionesCriatura();
+  const atacar = useAtaqueOportunidad();
+  const objetivo = nombres(estado, [x.objetivo]), atacante = nombres(estado, [x.atacante]);
+  const p = estado.personajes.find((y) => y.id === x.atacante);
+  const golpes = p
+    ? armasOportunidad(estado, p).map((a) => ({ nombre: a.objeto.nombre, dar: () => atacar(p, a, x.objetivo) }))
+    : ataquesOportunidad(estado, x.atacante).map((h) => ({
+      nombre: h.nombre ?? 'Ataque',
+      dar: () => {
+        const r = acc.usar({ instanciaId: x.atacante, habilidadId: h.id, objetivos: [x.objetivo], reaccion: true });
+        if (!r.ok) { avisar(r.motivo, true); return; }
+        avisar(r.texto);
+        r.tras.catch((e: unknown) => avisar((e as Error).message, true));
+      },
+    }));
+  if (!golpes.length) return null;
+  return (
+    <Tarjeta titulo={`${objetivo} se te escapa`} que={p ? 'Ataque de oportunidad · gasta tu reacción' : `Ataque de oportunidad de ${atacante} · gasta su reacción`} onQuitar={() => onQuitar(x.id)}>
+      {golpes.slice(0, 2).map((g, i) => (
+        <button key={i} type="button" className={i ? 'btn sec peq' : 'btn-oro'} title={`Atacar a ${objetivo} con ${g.nombre}`} onClick={() => { onQuitar(x.id); g.dar(); }}>{g.nombre}</button>
+      ))}
     </Tarjeta>
   );
 }
