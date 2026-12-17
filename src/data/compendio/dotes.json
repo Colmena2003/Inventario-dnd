@@ -3428,8 +3428,15 @@
     "hasta": 20
    },
    {
+    "objetivo": "ventaja",
+    "texto": "salvaciones de muerte",
+    "aplicaA": [
+     "salv:muerte"
+    ]
+   },
+   {
     "objetivo": "nota",
-    "texto": "Ventaja en las salvaciones de muerte; como acción adicional, gasta un dado de golpe para curarse"
+    "texto": "Como acción adicional, gasta un dado de golpe para curarse"
    }
   ]
  },

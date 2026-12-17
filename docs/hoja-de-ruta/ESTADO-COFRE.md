@@ -45,6 +45,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Limpieza de reglas por texto** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; sin publicar, espera el sí
+de la dueña). El último punto de la auditoría (detalle en `docs/auditoria/INFORME.md`). `ClaveIcono` al dominio;
+`tiradaDeValor` sin deducir la salvación del motivo; ventaja en salvaciones de muerte con `aplicaA: ['salv:muerte']`
+(arregla Durable 2024, que nunca funcionaba; compendio y scripts al día); `norm` y la tabla nombre → característica en
+`texto.ts`. Quedan a propósito la curación por texto como reserva y los rasgos por nombre. Novedad 2026-12-17-2340.
+Con esto el bloque 1 de la auditoría queda cerrado.
+
 **2026-12-17 · Espacios de más con puntos de hechicería** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main
 el 2026-12-17 con el sí de la dueña**). El punto que quedaba de la auditoría: crear espacio ya no exige uno gastado. `espaciosCreados`
 (tipos.ts) se suma en `espaciosConExtra`, se gasta el primero en `gastarEspacio` y se borra con el descanso largo;

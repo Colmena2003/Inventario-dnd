@@ -5,6 +5,7 @@
 // «Superioridad en combate» (rasgosAuto.ts): gasta un dado, lo tira y, si el texto lo dice, pide la salvación.
 
 import { normalizar } from './actor';
+import { CARACTERISTICA_DE_NOMBRE } from './texto';
 import type { Caracteristica } from './tipos';
 import { esMetamagia, esOpcionDisparo } from './disparosArcanos';
 
@@ -18,10 +19,6 @@ export const esSuperioridad = (nombre: string) => /^(combat superiority|superior
 export const esManiobra = (h: { nombre: string; descripcion?: string }) =>
   !esSuperioridad(h.nombre) && /expend (?:one|a) superiority die|gasta(?:s|r)? un dado de superioridad/i.test(h.descripcion ?? '');
 
-const CAR: Record<string, Caracteristica> = {
-  strength: 'fue', dexterity: 'des', constitution: 'con', intelligence: 'int', wisdom: 'sab', charisma: 'car',
-  fuerza: 'fue', destreza: 'des', constitucion: 'con', inteligencia: 'int', sabiduria: 'sab', carisma: 'car',
-};
 
 export interface LecturaManiobra {
   /** Qué hace el dado: se suma al daño (o es el daño de otro, Ataque de barrido), u otra cosa (ataque, CA, una prueba). */
@@ -47,7 +44,7 @@ export function leerManiobra(descripcion: string): LecturaManiobra {
   return {
     dado: dano ? 'dano' : 'otra',
     objetivos: aliado ? 'aliado' : enemigo ? 'enemigo' : 'yo',
-    ...(s ? { salvacion: CAR[normalizar(s[1])] } : {}),
+    ...(s ? { salvacion: CARACTERISTICA_DE_NOMBRE[normalizar(s[1])] } : {}),
     ...(alFallar ? { alFallar: alFallar.slice(0, 120) } : {}),
   };
 }

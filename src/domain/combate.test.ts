@@ -107,7 +107,7 @@ describe('rango de crítico', () => {
   it('las salvaciones no tienen críticos ni pifias', () => {
     expect(criticoDe(d20([20], { sinCritico: true }))).toBeNull();
     expect(criticoDe(d20([1], { sinCritico: true }))).toBeNull();
-    const salv = tiradaDeValor(hoja(e0, aldric).salvaciones.des, 'Salvación de Destreza');
+    const salv = tiradaDeValor(hoja(e0, aldric).salvaciones.des, 'Salvación de Destreza', { salvacion: true });
     expect(salv.sinCritico).toBe(true);
     expect(tiradaDeValor(hoja(e0, aldric).salvaciones.des, 'Atletismo').sinCritico).toBeUndefined();
   });

@@ -13,7 +13,7 @@ import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
 import { espacioDe, espacioDeTexto, tamanoDe, type Espacio } from './distancias';
 import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e, Tamano } from './tipos';
-import { norm as normTexto } from './texto';
+import { CARACTERISTICA_DE_NOMBRE, norm as normTexto } from './texto';
 
 export type TipoActor = 'personaje' | 'criatura';
 
@@ -71,10 +71,6 @@ export const esActor = (e: Estado, id: string) => e.personajes.some((p) => p.id 
 
 const modCar = (v?: number) => (v === undefined ? 0 : Math.floor((v - 10) / 2));
 
-const NOMBRES_CAR: Record<string, Caracteristica> = {
-  fue: 'fue', fuerza: 'fue', str: 'fue', des: 'des', destreza: 'des', dex: 'des', con: 'con', constitucion: 'con',
-  int: 'int', inteligencia: 'int', sab: 'sab', sabiduria: 'sab', wis: 'sab', car: 'car', carisma: 'car', cha: 'car',
-};
 
 /** Salvaciones de una criatura: el modificador de cada característica y, encima, las de su línea «Des +5, Sab +3». */
 export function salvacionesCriatura(c?: Criatura): Partial<Record<Caracteristica, number>> {
@@ -84,7 +80,7 @@ export function salvacionesCriatura(c?: Criatura): Partial<Record<Caracteristica
   const r: Partial<Record<Caracteristica, number>> = {};
   for (const k of CARS) if (c?.caracteristicas?.[k] !== undefined) r[k] = modCar(c.caracteristicas[k]);
   for (const m of (c?.salvaciones ?? '').matchAll(/(\p{L}+)\.?\s*([+\-−])\s*(\d+)/gu)) {
-    const k = NOMBRES_CAR[norm(m[1])];
+    const k = CARACTERISTICA_DE_NOMBRE[norm(m[1])];
     if (k) r[k] = (m[2] === '+' ? 1 : -1) * Number(m[3]);
   }
   return r;

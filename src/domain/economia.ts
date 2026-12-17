@@ -15,6 +15,7 @@ import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
 import { rasgoDe } from './conjurosObjeto';
 import type { Economia, Estado, Objeto, ObjetivoMod } from './tipos';
+import { norm } from './texto';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
 
@@ -198,7 +199,7 @@ export function gastarPorObjeto(e: Estado, personajeId: string, o: Objeto | unde
   return gastar(e, personajeId, costeObjeto(o));
 }
 
-const normal = (t: string) => t.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+const normal = norm;
 
 /**
  * Cuántos ataques hace con cada acción de Atacar: 1, o lo que den sus rasgos. «Extra Attack» / «Ataque extra» (o
