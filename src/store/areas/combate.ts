@@ -20,7 +20,7 @@ import { hoja } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
 import { dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
 import { reglasMesaDe } from '../../domain/reglasMesa';
-import { cambiarPv } from '../../domain/personajes';
+import { cambiarPv, estaMuerto } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
@@ -225,9 +225,16 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       salvarConcentracion(p, conjuro, dano);
     };
 
+    /** [5e] Con tres fallos de muerte una curación normal no hace nada (cambiarPv): se dice, en vez de no hacer nada callado
+     *  (auditoría, «curar a un muerto»: desde el panel de vida o la Mesa no se avisaba). */
+    const curaAMuerto = (p: Personaje, delta: number) => (delta > 0 && estaMuerto(p)
+      ? `${primerNombre(p.nombre)} ha muerto: una curación normal no le hace efecto. Si fue un error, quítale los fallos de muerte en su ficha`
+      : null);
     const pv = (personajeId: string, delta: number) => {
       const p = estado.personajes.find((x) => x.id === personajeId);
       if (!p) return null;
+      const muerto = curaAMuerto(p, delta);
+      if (muerto) { avisarPermiso(muerto); return null; }
       // Sin esto, un espectador veía «recibe 5 de daño» de un golpe que no se había aplicado
       if (b.hacer({ tipo: 'cambiar-pv', personajeId, delta }, { avisar: true })) return null;
       const r = cambiarPv(estado, personajeId, delta);
@@ -379,8 +386,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const a = actorDe(estado, id);
       if (!a) return { ok: false as const, motivo: 'Ya no está en la campaña' };
       if (delta >= 0 || !tipoDano) {
-        if (a.tipo === 'personaje') { if (!pv(id, delta)) return { ok: false as const, motivo: 'No se ha podido' }; }
-        else { const m = b.hacer({ tipo: 'cambiar-pv', personajeId: id, delta }, { avisar: true }); if (m) return { ok: false as const, motivo: m }; }
+        if (a.tipo === 'personaje') {
+          const p = estado.personajes.find((x) => x.id === id);
+          const muerto = p && curaAMuerto(p, delta);
+          if (muerto) return { ok: false as const, motivo: muerto };
+          if (!pv(id, delta)) return { ok: false as const, motivo: 'No se ha podido' };
+        } else { const m = b.hacer({ tipo: 'cambiar-pv', personajeId: id, delta }, { avisar: true }); if (m) return { ok: false as const, motivo: m }; }
         return { ok: true as const, dano: Math.max(0, -delta), defensa: null };
       }
       const { dano, defensa } = ajustarDano(a, -delta, tipoDano);

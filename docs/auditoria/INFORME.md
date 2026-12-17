@@ -406,9 +406,9 @@ Lote de arreglos pequeños (tamaño S) del bloque 1, aplicado en `src/domain/` c
 10. `descansoDeRecarga` devuelve null para «nunca» / «no se recarga» / «sin recarga».
 11. Nueva `cambiarEdicionYUsos` en `rasgosAuto.ts` (con `ajustarUsosPorNivel` para todos los personajes); `ediciones.ts` no puede importarla sin ciclo, así que `store/cofre.tsx` la llama en lugar de `cambiarEdicion`.
 
-No se pudo / queda:
-- Arreglo 9 en `ataques.ts:95`: `tiradaDano` solo prepara dados; el total se calcula después en la interfaz (`Chat.tsx`, `TirarArma.tsx`), fuera de `src/domain/`. Pendiente allí.
-- Arreglo 5: una curación a mano desde Vida/Individual (`cofre.tsx`) sobre un muerto tampoco hace nada; para revivirlo hay que borrar sus salvaciones de muerte.
+No se pudo / queda (cerrado el 2026-12-17):
+- Arreglo 9 en `ataques.ts`: **hecho** (desde el 2026-12-02). `tiradaDano` lleva `minimo: 0` y `total()`/`partesDe()` (dados.ts) acotan cada parte a 0 en todas las pantallas; prueba en `ataques.test.ts` («1d4−3 con un 1 hace 0»).
+- Arreglo 5, curación a mano sobre un muerto: **hecho**. Sigue sin hacer efecto (regla), pero ahora se avisa desde todas partes (`curaAMuerto` en `store/areas/combate.ts`: el panel de vida de la columna, la ficha individual y la Mesa); antes solo lo decía la ficha individual. Para revivirlo por error se le quitan los fallos de muerte en su ficha. Prueba e2e `e2e/curar-muerto.e2e.ts`.
 
 ## Cierre de la base de datos
 

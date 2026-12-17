@@ -45,6 +45,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Lo que quedaba de la auditoría** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; sin publicar, espera el
+sí de la dueña). Los dos puntos de «No se pudo / queda» de `docs/auditoria/INFORME.md`: (1) el daño negativo de las
+armas ya estaba arreglado desde el 2026-12-02 (`minimo: 0` en `tiradaDano`), solo faltaba apuntarlo; (2) curar a mano a
+un muerto: `curaAMuerto` en `store/areas/combate.ts` avisa y no manda la acción desde el panel de vida, la ficha y la
+Mesa (`cambiarPvActor`); fuera el aviso propio de `Individual.tsx`. e2e nuevo `e2e/curar-muerto.e2e.ts`. Novedad
+2026-12-17-1619. Los demás hallazgos del informe que no están en «Arreglos aplicados» no los he revisado.
+
 **2026-12-17 · Flecos de las tiendas** (rama `claude/busy-pascal-qjf5ox`, de main 9b64528; **sin SQL**; **publicado en main
 el 2026-12-17 con el sí de la dueña**). (1) **La CD de la trastienda no llega al jugador**: el requisito entero va en la fila de la
 trastienda (`requisitoCompleto`) y en la tienda queda sin la CD (`requisitoPublico`, `repartirRequisito` en
