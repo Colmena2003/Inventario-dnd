@@ -79,28 +79,47 @@ export function pacto(p: Personaje): { espacios: number; nivel: number } | null 
   };
 }
 
-/** Los espacios de la clase más los que dan sus objetos (`extra`, de conjurosObjeto.ts: `espaciosDeObjetos`). */
+/**
+ * Los espacios de la clase más los que dan sus objetos (`extra`, de conjurosObjeto.ts: `espaciosDeObjetos`) y los
+ * creados con puntos de hechicería (`espaciosCreados`).
+ */
 export function espaciosConExtra(p: Personaje, extra: readonly number[] = [], ed?: Edicion): number[] {
   const base = espaciosMax(p, ed);
-  if (!extra.some((n) => n > 0)) return base;
-  return Array.from({ length: Math.max(base.length, extra.length) }, (_, i) => (base[i] ?? 0) + (extra[i] ?? 0));
+  const creados = p.espaciosCreados ?? [];
+  if (!extra.some((n) => n > 0) && !creados.some((n) => n > 0)) return base;
+  return Array.from({ length: Math.max(base.length, extra.length, creados.length) }, (_, i) => (base[i] ?? 0) + (extra[i] ?? 0) + (creados[i] ?? 0));
 }
 
-/** `extra`: cuántos de esos espacios son de objetos (se pintan aparte; se gastan igual, los últimos). */
-export type EspaciosNivel = { nivel: number; max: number; usados: number; extra?: number };
+/**
+ * `extra`: cuántos de esos espacios son de objetos; `creados`: cuántos se crearon con puntos de hechicería. Los dos se
+ * pintan aparte.
+ */
+export type EspaciosNivel = { nivel: number; max: number; usados: number; extra?: number; creados?: number };
 
 /** Lo que enseña la ficha: los niveles con espacios, con los gastados y los que dan sus objetos. */
 export function espaciosDe(p: Personaje, extra: readonly number[] = [], ed?: Edicion): { niveles: EspaciosNivel[]; pacto: (EspaciosNivel & { espacios: number }) | null } {
   const max = espaciosConExtra(p, extra, ed);
-  const niveles = max.map((m, i) => ({ nivel: i + 1, max: m, usados: Math.min(m, p.espaciosUsados?.[i] ?? 0), ...(extra[i] ? { extra: extra[i] } : {}) })).filter((x) => x.max > 0);
+  const niveles = max.map((m, i) => ({
+    nivel: i + 1, max: m, usados: Math.min(m, p.espaciosUsados?.[i] ?? 0),
+    ...(extra[i] ? { extra: extra[i] } : {}), ...(p.espaciosCreados?.[i] ? { creados: p.espaciosCreados[i] } : {}),
+  })).filter((x) => x.max > 0);
   const pc = pacto(p);
   return { niveles, pacto: pc ? { nivel: pc.nivel, max: pc.espacios, espacios: pc.espacios, usados: Math.min(pc.espacios, p.pactoUsados ?? 0) } : null };
 }
 
 
-/** Gasta (+1) o recupera (−1) un espacio de ese nivel (los de sus objetos cuentan). Lanza un error si no quedan. */
+/**
+ * Gasta (+1) o recupera (−1) un espacio de ese nivel (los de sus objetos cuentan). Lanza un error si no quedan. Un
+ * espacio creado con puntos de hechicería se gasta el primero y deja de existir.
+ */
 export function gastarEspacio(e: Estado, personajeId: string, nivel: number, delta: 1 | -1): Estado {
   return fijar(e, personajeId, (p) => {
+    const creados = p.espaciosCreados?.[nivel - 1] ?? 0;
+    if (delta > 0 && creados > 0) {
+      const resto = [...p.espaciosCreados!];
+      resto[nivel - 1] = creados - 1;
+      return { ...p, espaciosCreados: resto.some((n) => n > 0) ? resto : undefined };
+    }
     // La edición de la campaña, por si el personaje no trae la suya (un estado de prueba puede venir sin campaña)
     const max = espaciosConExtra(p, espaciosDeObjetos(e, p), e.party ? edicionPj(e, p) : undefined)[nivel - 1] ?? 0;
     const usados = [...(p.espaciosUsados ?? [])];
@@ -306,7 +325,8 @@ export function descansarEspacios(e: Estado, ids: string[], descanso: 'corto' | 
     personajes: e.personajes.map((p) => {
       if (!ids.includes(p.id)) return p;
       const r = { ...p, pactoUsados: 0 };
-      if (descanso === 'largo') r.espaciosUsados = [];
+      // [5e] Los espacios creados con puntos de hechicería desaparecen con el descanso largo
+      if (descanso === 'largo') { r.espaciosUsados = []; r.espaciosCreados = undefined; }
       return r;
     }),
   };

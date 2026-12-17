@@ -190,7 +190,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
     if (!e && !pc) return <span className="cj-sin-espacios" title={`Sin espacios de nivel ${nivel}`}>—</span>;
     return (
       <>
-        {e && <CasillaEspacios nivel={nivel} max={e.max} usados={e.usados} extra={e.extra} nombre={`Nivel ${nivel}`} onPip={(lleno) => gastar(nivel, lleno)} />}
+        {e && <CasillaEspacios nivel={nivel} max={e.max} usados={e.usados} extra={e.extra} creados={e.creados} nombre={`Nivel ${nivel}`} onPip={(lleno) => gastar(nivel, lleno)} />}
         {pc && <CasillaEspacios nivel={nivel} max={pc.max} usados={pc.usados} tono="pacto" nombre={`Magia del pacto, nivel ${nivel}`} onPip={(lleno) => gastar(0, lleno)} />}
       </>
     );

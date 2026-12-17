@@ -11,7 +11,7 @@ import { ABREV_CAR } from './catalogo';
 import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
 import { dadoSuperioridad, dadosSuperioridad, esManiobra, esSuperioridad, leerManiobra } from './maniobras';
 import { condicionDe } from './condiciones';
-import { espaciosMax, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
+import { gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { crearTirada, estiloDe, parsearFormula, CASEROS, textoCritico, total, type Tirada } from './dados';
 import { reglasMesaDe } from './reglasMesa';
@@ -252,11 +252,12 @@ function recetaDisparo(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
 
 /** [5e] Coste en puntos de crear un espacio de nivel 1 a 5; es igual en las dos ediciones. */
 const COSTE_ESPACIO = [2, 3, 5, 6, 7];
+/** [5e] Nivel de hechicero que hace falta para crear un espacio de nivel 1 a 5 (la misma tabla en las dos ediciones). */
+const NIVEL_CREAR = [2, 3, 5, 7, 9];
 
 /** [5e] Puntos de hechicería: crear espacios, convertirlos en puntos y la metamagia. */
 function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
   const n = nivelDe(p, HECHICERO);
-  const niveles = espaciosMax(p, ed);
   const opciones: OpcionRasgo[] = [
     // Cada metamagia que conoce, con lo que cuesta (disparosArcanos.ts, costeMetamagia); lo que hace al conjuro, la mesa
     ...(p.habilidades ?? []).filter(esMetamagia).map((m): OpcionRasgo => {
@@ -265,8 +266,9 @@ function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
         : { id: m.id, texto: m.nombre, lema: 'Gasta tantos puntos como el nivel del conjuro (1 un truco)', objetivos: 'yo', libre: true };
     }),
     { id: 'metamagia', texto: 'Metamagia u otro gasto', lema: 'Gasta los puntos que elijas', objetivos: 'yo', libre: true },
-    ...COSTE_ESPACIO.flatMap((coste, i) => ((niveles[i] ?? 0) > 0 ? [{
-      id: `crear-${i + 1}`, texto: `Crear espacio ${i + 1}`, lema: `Acción adicional: ${coste} puntos devuelven un espacio de nivel ${i + 1} gastado`,
+    // Si tiene uno de ese nivel gastado, lo recupera; si no, crea uno de más que se va con el descanso largo
+    ...COSTE_ESPACIO.flatMap((coste, i) => (n >= NIVEL_CREAR[i] ? [{
+      id: `crear-${i + 1}`, texto: `Crear espacio ${i + 1}`, lema: `Acción adicional: ${coste} puntos crean un espacio de nivel ${i + 1} (se va con el descanso largo)`,
       objetivos: 'yo' as const, coste, accion: 'crear' as const, nivelEspacio: i + 1,
     }] : [])),
     { id: 'convertir', texto: 'Espacio en puntos', lema: `${ed === '2014' ? 'Acción adicional' : 'Sin gastar acción'}: un espacio da tantos puntos como su nivel`, objetivos: 'yo', accion: 'convertir' },
@@ -477,7 +479,6 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     if (!o) return { ok: false, motivo: el.espacio ? `No quedan espacios de nivel ${el.espacio.nivel}` : 'No quedan espacios de conjuro' };
     espacio = { nivel: o.nivel, ...(o.pacto ? { pacto: true } : {}) };
   }
-  if (op?.accion === 'crear' && !p.espaciosUsados?.[op.nivelEspacio! - 1]) return { ok: false, motivo: `No hay ningún espacio de nivel ${op.nivelEspacio} gastado` };
   if (convierte) {
     const max = h.usosMax ?? r.usos?.max;
     if (max == null) return { ok: false, motivo: 'Este personaje no tiene esa reserva' };
@@ -588,7 +589,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     ...(gratis ? ['Sin gastar espacio'] : []),
     ...(gasta > 0 && r.unidad && quedan != null ? [`Gasta ${gasta} de ${quedan} ${r.unidad}`] : []),
     ...(gasta < 0 ? [`Gana ${-gasta} ${r.unidad ?? 'usos'}`] : []),
-    ...(recuperaEspacio ? [`Recupera un espacio de nivel ${recuperaEspacio}`] : []),
+    ...(recuperaEspacio ? [p.espaciosUsados?.[recuperaEspacio - 1] ? `Recupera un espacio de nivel ${recuperaEspacio}` : `Crea un espacio de nivel ${recuperaEspacio} hasta el descanso largo`] : []),
   ];
   const conEtiqueta = formula ? `${formula}${etiqueta ? ` ${etiqueta}` : ''}` : undefined;
   const resumen = despues ? `${quien} recupera ${despues.despues - despues.antes} PV`
@@ -650,8 +651,16 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
   };
   if (plan.espacio) r = plan.espacio.pacto ? gastarPacto(r, p.id, 1) : gastarEspacio(r, p.id, plan.espacio.nivel, 1);
   if (plan.recuperaEspacio) {
-    if (!p.espaciosUsados?.[plan.recuperaEspacio - 1]) throw new Error(`No hay ningún espacio de nivel ${plan.recuperaEspacio} gastado`);
-    r = gastarEspacio(r, p.id, plan.recuperaEspacio, -1);
+    const i = plan.recuperaEspacio - 1;
+    // Uno gastado vuelve; si no hay, se crea uno de más (dura hasta el descanso largo)
+    const ahora = r.personajes.find((x) => x.id === p.id)!;
+    if (ahora.espaciosUsados?.[i]) r = gastarEspacio(r, p.id, plan.recuperaEspacio, -1);
+    else {
+      const creados = [...(ahora.espaciosCreados ?? [])];
+      while (creados.length <= i) creados.push(0);
+      creados[i] += 1;
+      r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id ? { ...x, espaciosCreados: creados } : x)) };
+    }
   }
   if (plan.terminaConcentracion) r = terminarConcentracion(r, p.id);
   if (plan.efecto && r.personajes.some((x) => x.id === plan.objetivoId)) r = aplicarEfecto(r, [plan.objetivoId], plan.efecto);
