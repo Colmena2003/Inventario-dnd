@@ -45,6 +45,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Compendio de criaturas, bloque 1: bestias** (rama `cofre/bestiario-5etools`, de main 8072490; **sin SQL**;
+sin publicar). Encargo de la dueña en 4 bloques (bestias; Summon…; compañeros; más usadas). `scripts/importar-criaturas.ts`
+traduce 5etools (oficial, 2014 y 2024 aparte) a la ficha estructurada; los datos van en `src/data/criaturas/*.json` y se
+cargan al abrir la herramienta nueva **Compendio** de la Mesa (`ui/mesa/CompendioCriaturas.tsx`, dentro de la herramienta
+`bestiario`). Imágenes enlazadas a 5etools (no se copian). **Toca combate (zona PC 1, avisar):** `ataquesPorAccion` para
+criaturas (Ataque múltiple, `Criatura.ataquesPorAccion`/`multiataque`) en `economia.ts`/`ataqueCriatura.ts`, y
+`AtaqueCriatura.impacto` (condición al impactar sin salvación, con tamaño máximo), también editable en el taller.
+Novedad `2026-12-17-2059`.
+
 **2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; publicado en main con el sí de la dueña).
 Recorrido con robot (13 secciones × 3 tamaños × DM/jugadora + ~45 ventanas). Arreglado: el aviso de la Mesa sin
 escena (`.mesa-tv-aviso.chico`) pasa arriba porque la cresta de acciones lo tapaba (zona PC 1: avisar; entró en main por error dentro de d403806 de `cofre/optimizacion-1`, una sesión que trabajaba en la misma carpeta); el buscador de

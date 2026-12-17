@@ -1,0 +1,42 @@
+/* El compendio de criaturas del Máster (ui/mesa/CompendioCriaturas.tsx): la lista a la izquierda y la ficha a la
+   derecha, con la misma piel que el bestiario (biblioteca.css) y la ficha del taller (criatura.css). */
+
+.comp-cr .bib-filtros.comp-cr-filtros { flex-wrap: wrap; justify-content: flex-end; gap: 10px 16px; }
+.comp-cr-forma { display: inline-flex; align-items: center; gap: 12px; color: var(--t-a99d86); font: 14px var(--f-datos); }
+.comp-cr-forma label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.comp-cr-forma input[type='number'] { width: 56px; padding: 4px 6px; font: 600 15px 'Alegreya', Georgia, serif; }
+.comp-cr-forma small { color: var(--oro); }
+
+.comp-cr-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 16px; }
+.comp-cr-lista {
+  min-height: 0; margin: 0; padding: 2px 6px 12px 0; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+  scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent;
+}
+.comp-cr-fila { display: flex; align-items: center; gap: 8px; }
+.comp-cr-ver {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 54px 70px 62px 70px 120px; align-items: center; gap: 12px;
+  padding: 6px 12px 6px 6px; text-align: left; cursor: pointer; color: var(--texto); font: inherit;
+  background: linear-gradient(180deg, var(--t-16120e), var(--t-0d0b09)); border: 1px solid var(--t-2b241b);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.comp-cr-ver:hover { border-color: var(--t-6b5631); }
+.comp-cr-fila.on .comp-cr-ver { border-color: var(--oro); background: linear-gradient(180deg, var(--t-1d1812), var(--t-100d0a)); }
+.comp-cr-token {
+  width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; color: var(--t-8a7040);
+  border: 2px solid var(--t-8a6f3c); background: var(--t-0f0c09);
+}
+.comp-cr-token img { width: 100%; height: 100%; object-fit: cover; }
+.comp-cr-nombre { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.comp-cr-nombre b { font: 600 17px var(--f-titulo); letter-spacing: .03em; color: var(--t-f1dfb0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comp-cr-nombre small { color: var(--t-a99d86); font: 14px var(--f-datos); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comp-cr-ver .etq-edicion { justify-self: start; }
+.comp-cr-num { color: var(--t-a99d86); font: 13px var(--f-datos); white-space: nowrap; }
+.comp-cr-num b { font: 600 16px 'Alegreya', Georgia, serif; color: var(--t-f1dfb0); }
+.comp-cr-auto { color: var(--texto-3); font: 13px var(--f-datos); text-align: right; }
+.comp-cr-ya { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font: 14px var(--f-datos); padding: 0 8px; }
+.comp-cr-mas { width: 100%; justify-content: center; margin-top: 6px; }
+
+.comp-cr-ficha { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.comp-cr-ficha .tc-ficha { flex: 1; }
+.comp-cr-acc { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.comp-cr-libro { color: var(--t-a99d86); font: italic 14px var(--f-datos); }

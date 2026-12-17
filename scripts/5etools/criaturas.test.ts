@@ -62,7 +62,7 @@ describe('criaturas de 5etools', () => {
     expect(ficha).toMatchObject({
       nombre: 'Wolf', tipo: 'Bestia', tamano: 'Mediano', alineamiento: 'sin alineamiento', ca: 13, caNota: 'armadura natural', pv: 11,
       pvDados: '2d8+2', velocidad: '40 pies', desafio: '1/4', px: 50, edicion: '2014', compendio: 'wolf|mm',
-      habilidadesFicha: { percepcion: { nivel: 1 }, sigilo: { nivel: 1 } }, sentidos: 'percepción pasiva 13',
+      habilidadesFicha: { percepcion: { nivel: 1 }, sigilo: { nivel: 1 } }, pericias: 'Percepción +3, Sigilo +4',
     });
     const b = accion(ficha, 'Bite');
     expect(b.gasto).toBe('accion');
@@ -79,7 +79,7 @@ describe('criaturas de 5etools', () => {
     const b = accion(ficha, 'Bite');
     expect(b.ataque!.salvacion).toBeUndefined();
     expect(b.ataque!.impacto).toEqual([{ condicion: 'derribado', tamanoMax: 'mediano' }]);
-    expect(ficha.sentidos).toBe('visión en la oscuridad 60 pies, percepción pasiva 15');
+    expect(ficha.sentidos).toBe('visión en la oscuridad 60 pies');
     expect(ficha.habilidadesFicha?.percepcion).toEqual({ nivel: 2 }); // +5: SAB +1 y pericia (2 × 2)
   });
 
@@ -93,7 +93,7 @@ describe('criaturas de 5etools', () => {
     expect(w).toMatchObject({ recarga: '5-6', coste: 'Recarga 5-6' });
     expect(w.ataque).toMatchObject({ tirada: { alcance: 'distancia' }, rango: { normal: 30, largo: 60 }, danos: [] });
     expect(w.ataque!.impacto).toEqual([{ condicion: 'apresado', nota: 'se libra con una prueba de Fuerza CD 12' }]);
-    expect(ficha.sentidos).toBe('vista ciega 10 pies, visión en la oscuridad 60 pies, percepción pasiva 10');
+    expect(ficha.sentidos).toBe('vista ciega 10 pies, visión en la oscuridad 60 pies');
     expect(ficha.velocidad).toBe('30 pies, trepar 30 pies');
   });
 

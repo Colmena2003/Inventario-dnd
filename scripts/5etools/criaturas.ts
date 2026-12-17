@@ -8,7 +8,9 @@
 import { pxPorDesafio } from '../../src/domain/bestiario';
 import { HABILIDAD_INGLES } from '../../src/domain/catalogo';
 import type { Edicion } from '../../src/domain/ediciones';
-import { bonoAtaque, competenciaPorDesafio, escribirDefensas, formulaParte, type DefensaTipo } from '../../src/domain/fichaCriatura';
+import {
+  bonoAtaque, competenciaPorDesafio, escribirDefensas, formulaParte, textoPericias, textoSalvaciones, type DefensaTipo,
+} from '../../src/domain/fichaCriatura';
 import { modificador } from '../../src/domain/reglas';
 import type {
   AtaqueCriatura, Caracteristica, Criatura, Habilidad, HabilidadCriatura, ImpactoCriatura, ParteDanoCriatura, SalvacionCriatura, Tamano,
@@ -161,7 +163,7 @@ function sentidosDe(m: Crudo5e): string | undefined {
       .replace(/^\(blind beyond this radius\)$/i, '(ciega más allá)');
     return `${par[1]} ${n ?? ''} pies${resto ? ` ${resto}` : ''}`.replace(/\s+/g, ' ');
   });
-  if (m.passive != null) partes.push(`percepción pasiva ${m.passive}`);
+  // La percepción pasiva no se apunta: la ficha la calcula de su Percepción (fichaCriatura.ts)
   return partes.length ? partes.join(', ') : undefined;
 }
 
@@ -691,6 +693,11 @@ export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string): Cri
   if (condicionales.length) c.notasDm = condicionales.join('\n');
   const ic = inmuneCondicionesDe(m);
   if (ic.length) c.inmuneCondiciones = ic;
+
+  // El texto de siempre, a partir de lo estructurado (como el editor): lo leen la copia para la party y el bestiario
+  const cc = { ...c, id: '', creada: 0, actualizada: 0 } as Criatura;
+  if (textoSalvaciones(cc)) c.salvaciones = textoSalvaciones(cc);
+  if (textoPericias(cc)) c.pericias = textoPericias(cc);
 
   const ctx: Contexto = { m, c, pb, avisos };
   const legendarias = habilidadesDe(ctx, 'legendary', 'legendaria', 'legendaria');
