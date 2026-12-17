@@ -1,7 +1,7 @@
 import type { Novedad } from '../novedades';
 
 export default {
-  id: '2026-12-17-1030',
+  id: '2026-12-17-1058',
   titulo: 'Menos clics en la Mesa, y por fin cómoda en el móvil',
   cambios: [
     { tipo: 'nuevo', texto: 'Lo que toca después de una tirada sale encima de la barra de mano: tirar el daño, aplicarlo y, para el Máster, confirmar lo que proponen los jugadores. El botón está siempre en el mismo sitio, así que no hace falta abrir el Registro ni mover el ratón.' },
