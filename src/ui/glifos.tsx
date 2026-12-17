@@ -170,7 +170,7 @@ export const CATALOGO: readonly { glifo: IdGlifo; color: string; re: RegExp }[] 
   { glifo: 'retirarse', color: COLOR.movimiento, re: /^(retirarse|destrabarse|retirada|disengage)\b/i },
   { glifo: 'esquivar', color: COLOR.defensa, re: /^(esquivar|esquiva|dodge)$/i },
   { glifo: 'ayudar', color: COLOR.apoyo, re: /^(ayudar|ayuda|help)$/i },
-  { glifo: 'esconderse', color: COLOR.sombra, re: /^(esconderse|ocultarse|hide)$/i },
+  { glifo: 'esconderse', color: COLOR.sombra, re: /^(esconderse|escondido|ocultarse|hide)$/i },
   { glifo: 'empujar', color: COLOR.arma, re: /^(empujar|empuj[oó]n|shove)\b/i },
   { glifo: 'derribar', color: COLOR.arma, re: /^(derribar|topple)\b/i },
   { glifo: 'agarrar', color: COLOR.arma, re: /^(agarrar|presa|grapple)\b/i },

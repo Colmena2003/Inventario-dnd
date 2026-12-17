@@ -13,8 +13,8 @@ import { pruebasDelToken } from './monstruo';
 import { primerNombre } from './reglas';
 import type { Estado } from './tipos';
 
-export type PruebaForcejeo = 'atletismo' | 'acrobacias';
-export const NOMBRE_PRUEBA: Record<PruebaForcejeo, string> = { atletismo: 'Atletismo', acrobacias: 'Acrobacias' };
+export type PruebaForcejeo = 'atletismo' | 'acrobacias' | 'sigilo';
+export const NOMBRE_PRUEBA: Record<PruebaForcejeo, string> = { atletismo: 'Atletismo', acrobacias: 'Acrobacias', sigilo: 'Sigilo' };
 
 export const nombreCorto = (e: Estado, id: string) => { const a = actorDe(e, id); return a?.tipo === 'personaje' ? primerNombre(a.nombre) : a?.nombre ?? '?'; };
 

@@ -46,6 +46,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-17 · Comodidad, décima vuelta: lo que quedaba suelto** (rama `mesa/comodidad-4`, sin SQL).
+- **Traductor** (`ui/traductor.ts`, reporte de Discord del 12-12): React escribía en el texto original, que Google deja fuera de la
+  página; ahora se sigue qué `<font>` lo tapa y se pone un texto **nuevo** en su sitio (Google no vuelve a traducir un nodo por el que
+  ya pasó). Comprobado con el script de Google de verdad; `e2e/traductor.e2e.ts` usa uno de mentira que hace lo mismo.
+- **Agarres** (`domain/agarres.ts`, `presasTrasMover` en `forcejeo.ts`): la presa va detrás, moverse cuesta el doble (`Lastre`) y el
+  agarre se acaba si los separan o quien agarra cae. Lo hace la ventana del Máster en la Mesa (`ui/mesa/vigiaMesa.ts`): **con la del
+  Máster cerrada o en el Cofre no pasa**. El arrastre se deshace con el movimiento (`mover-fichas.arrastradas`).
+- **Esconderse** (`domain/esconderse.ts`): `Economia.escondido`; se acaba por lo que hay en el registro (`escondido`, economia.ts). La
+  Percepción pasiva de 2014 la mira la ventana del Máster, que es quien la sabe. **Preparar**: `Economia.preparada`.
+- Toca del Cofre: `tipos.ts`, `economia.ts`, `insignias.ts`, `store/historial.ts`, `glifos.tsx`, `traductor.ts`.
+- Límites: un personaje empujado mueve él su ficha; esconderse no mira muros ni luz (lo decide la mesa).
+
 **2026-12-17 · Comodidad, novena vuelta: las acciones comunes hacen lo que dicen** (rama `mesa/comodidad-3`, sin SQL).
 - `domain/forcejeo.ts` (Empujar, Derribar, Agarrar, Soltarse) y `domain/pruebasActor.ts`: 2014, prueba enfrentada; 2024, salvación
   contra CD 8 + FUE + competencia. El otro queda `pendiente` en la tarjeta (`PendienteObjetivo.prueba`) y quien lo lleva lo resuelve
