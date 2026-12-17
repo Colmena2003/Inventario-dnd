@@ -9,34 +9,52 @@ import { valorDesafio } from './bestiario';
 import type { Edicion } from './ediciones';
 import { velocidadesDeTexto } from './actor';
 import { norm } from './texto';
-import type { Criatura } from './tipos';
+import type { Caracteristica, Criatura } from './tipos';
 
 export type FichaCompendio = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 
 /**
- * Una criatura que sale de un conjuro y cambia con él (Summon Beast, Summon Dragon…): su CA, sus PV, sus ataques y sus
- * CD dependen del nivel del conjuro y de quien lo lanza. La ficha del compendio va al nivel más bajo; al añadirla se
- * calcula con `fichaInvocada`.
+ * Una criatura que sale de un conjuro o de un rasgo de clase y cambia con quien la trae (Summon Beast, la bestia del
+ * explorador, el defensor de acero…): su CA, sus PV, sus ataques y sus CD dependen del nivel del conjuro, del nivel de
+ * clase, de la competencia o de un modificador del personaje. La ficha del compendio va neutra; al añadirla se calcula
+ * con `fichaInvocada`.
  */
 export interface InvocacionCompendio {
-  /** «Summon Beast». */
-  conjuro: string;
-  /** El nivel más bajo al que se puede lanzar. */
+  /** El conjuro del que sale: «Summon Beast». */
+  conjuro?: string;
+  /** O la clase que la trae, como la llaman las fichas: «Explorador». */
+  clase?: string;
+  /** El nivel más bajo al que se puede lanzar el conjuro (0 si es de clase). */
   nivelBase: number;
-  /** CA = base + nivel del conjuro. */
-  ca?: { base: number };
-  /** PV = base + porNivel × (nivel − nivelBase). */
-  pv?: { base: number; porNivel: number };
+  /** La característica del personaje cuyo modificador suma («plus your Wisdom modifier»). */
+  car?: Caracteristica;
+  /** CA = base + (nivel del conjuro | competencia | modificador). */
+  ca?: { base: number; nivel?: boolean; pb?: boolean; mod?: boolean };
+  /** PV = base + porNivel × (nivel − nivelBase) + porNivelClase × nivel de clase (+ modificador). */
+  pv?: { base: number; porNivel: number; porNivelClase?: number; mod?: boolean };
   /** Ataque múltiple: la mitad del nivel (redondeando abajo), más las acciones que usa además (su aliento). */
   multiataque?: { mas: number };
   /** Su bonificación por competencia es la del lanzador. */
   competenciaLanzador?: boolean;
-  /** Lo que se rellena en cada acción: la tirada (= ataque de conjuros), las partes que suman el nivel y la CD. */
-  acciones: { id: string; ataque?: boolean; partes?: number[]; salvacion?: boolean; partesSalvacion?: number[] }[];
+  /** «Primal Bond»: el rasgo que suma la competencia del personaje a sus pruebas y salvaciones. */
+  vinculo?: string;
+  /** Lo que se rellena en cada acción. */
+  acciones: {
+    id: string;
+    /** Su tirada es el ataque de conjuros del lanzador. */
+    ataque?: boolean;
+    /** Su tirada es este número más la competencia («+3 plus PB»). */
+    ataquePb?: number;
+    /** Las partes del daño (del ataque o de su salvación) que suman el nivel, la competencia o el modificador. */
+    ajustes?: { en: 'danos' | 'salvacion'; i: number; nivel?: boolean; pb?: boolean; mod?: boolean }[];
+    /** Su salvación usa la CD del lanzador. */
+    salvacion?: boolean;
+  }[];
 }
 
-/** Lo que hace falta para calcular una invocación: el nivel del conjuro y los números de quien lo lanza. */
+/** Lo que hace falta para calcularla: el nivel del conjuro (o de clase) y los números de quien la trae. */
 export interface DatosLanzamiento {
+  /** Nivel del conjuro (en las de clase, no cuenta). */
   nivel: number;
   /** Su bono de ataque de conjuros. */
   ataque: number;
@@ -44,7 +62,11 @@ export interface DatosLanzamiento {
   cd: number;
   /** Su bonificación por competencia. */
   competencia: number;
-  /** Quién la lanza (para el nombre): «Blancanieves». */
+  /** Su nivel en la clase que la trae (la bestia del explorador). */
+  nivelClase?: number;
+  /** El modificador de la característica que suma (`InvocacionCompendio.car`). */
+  mod?: number;
+  /** Quién la trae (para el nombre): «Blancanieves». */
   lanzador?: string;
 }
 
@@ -64,7 +86,7 @@ export interface EntradaCriatura {
 }
 
 /** Los bloques de datos, por si se quiere cargar solo uno. */
-export const BLOQUES_COMPENDIO = ['bestias', 'invocaciones', 'conjuradas'] as const;
+export const BLOQUES_COMPENDIO = ['bestias', 'invocaciones', 'companeros', 'conjuradas'] as const;
 export type BloqueCompendio = (typeof BLOQUES_COMPENDIO)[number];
 
 /** Carga los bloques (cada uno es un archivo aparte: no pesa en la web hasta que se abre el compendio). */
@@ -72,6 +94,7 @@ export async function cargarCompendioCriaturas(): Promise<EntradaCriatura[]> {
   const partes = await Promise.all([
     import('../data/criaturas/bestias.json').then((m) => m.default as unknown as EntradaCriatura[]),
     import('../data/criaturas/invocaciones.json').then((m) => m.default as unknown as EntradaCriatura[]),
+    import('../data/criaturas/companeros.json').then((m) => m.default as unknown as EntradaCriatura[]),
     import('../data/criaturas/conjuradas.json').then((m) => m.default as unknown as EntradaCriatura[]),
   ]);
   return partes.flat();
@@ -157,7 +180,7 @@ export const yaEnBestiario = (bestiario: readonly Criatura[] | undefined, e: Pic
 
 /** La clave en el bestiario de lo que sale de esta entrada (una invocación, con su nivel y su lanzador). */
 export const claveEnBestiario = (e: Pick<EntradaCriatura, 'clave'>, l?: DatosLanzamiento) =>
-  (l ? `${e.clave}|n${l.nivel}|${norm(l.lanzador ?? '')}|${l.ataque}|${l.cd}` : e.clave);
+  (l ? `${e.clave}|n${l.nivel}|c${l.nivelClase ?? 0}|${norm(l.lanzador ?? '')}|${l.ataque}|${l.cd}|${l.competencia}|${l.mod ?? 0}` : e.clave);
 
 /** Los datos para crearla en el bestiario del Máster: su ficha tal cual, en el libro del Máster y sin que la vea la party. */
 export function fichaParaBestiario(e: EntradaCriatura, l?: DatosLanzamiento): FichaCompendio {
@@ -172,13 +195,17 @@ const modDe = (f: FichaCompendio, car: string) => Math.floor(((f.caracteristicas
 
 /** El texto con los números del lanzamiento: «+⟦ataque⟧» → «+7», «DC ⟦cd⟧» → «DC 15», «4 + summonSpellLevel» → «7». */
 export function textoInvocado(t: string, l: DatosLanzamiento): string {
+  const pb = l.competencia, mod = l.mod ?? 0;
   return t.replace(/\+⟦ataque⟧/g, signo(l.ataque)).replace(/⟦ataque⟧/g, String(l.ataque)).replace(/⟦cd⟧/g, String(l.cd))
-    .replace(/(\d+) \+ summonSpellLevel/g, (_m, n: string) => String(Number(n) + l.nivel)).replace(/summonSpellLevel/g, String(l.nivel));
+    .replace(/\+⟦(\d+)\+pb⟧/g, (_m, n: string) => signo(Number(n) + pb))
+    .replace(/(?<![\dd])(\d+) \+ summonSpellLevel/g, (_m, n: string) => String(Number(n) + l.nivel)).replace(/summonSpellLevel/g, String(l.nivel))
+    .replace(/(?<![\dd])(\d+) \+ ⟦pb⟧/g, (_m, n: string) => String(Number(n) + pb)).replace(/⟦pb⟧/g, String(pb))
+    .replace(/(?<![\dd])(\d+) \+ ⟦mod⟧/g, (_m, n: string) => String(Number(n) + mod)).replace(/⟦mod⟧/g, String(mod));
 }
 
 /** El nivel al que se puede lanzar: del de la entrada al 9. */
 export const nivelesInvocacion = (e: Pick<EntradaCriatura, 'invocacion'>) =>
-  (e.invocacion ? Array.from({ length: 10 - e.invocacion.nivelBase }, (_, i) => e.invocacion!.nivelBase + i) : []);
+  (e.invocacion?.conjuro ? Array.from({ length: 10 - e.invocacion.nivelBase }, (_, i) => e.invocacion!.nivelBase + i) : []);
 
 /**
  * La ficha de una invocación con el nivel del conjuro y los números de quien la lanza: CA y PV por nivel, su Ataque
@@ -189,32 +216,47 @@ export function fichaInvocada(e: EntradaCriatura, l: DatosLanzamiento): FichaCom
   const inv = e.invocacion;
   const f = structuredClone(e.ficha);
   if (!inv) return f;
-  const nivel = Math.max(inv.nivelBase, Math.min(9, Math.floor(l.nivel)));
+  const nivel = inv.conjuro ? Math.max(inv.nivelBase, Math.min(9, Math.floor(l.nivel))) : 0;
+  const nivelClase = Math.max(1, Math.min(20, Math.floor(l.nivelClase ?? 1)));
+  const pb = l.competencia;
+  const mod = l.mod ?? 0;
   const ll = { ...l, nivel };
-  f.nombre = `${f.nombre} · nivel ${nivel}${l.lanzador ? ` · ${l.lanzador}` : ''}`;
-  // Lucha del lado de quien la invoca: en el tablero, aliada
+  const quien = inv.conjuro ? `nivel ${nivel}` : `${inv.clase ?? 'clase'} ${nivelClase}`;
+  f.nombre = `${f.nombre} · ${quien}${l.lanzador ? ` · ${l.lanzador}` : ''}`;
+  // Lucha del lado de quien la trae: en el tablero, aliada
   f.actitud = 'no agresiva';
-  if (inv.ca) f.ca = inv.ca.base + nivel;
-  if (inv.pv) { f.pv = inv.pv.base + inv.pv.porNivel * (nivel - inv.nivelBase); delete f.pvDados; }
+  if (inv.ca) f.ca = inv.ca.base + (inv.ca.nivel ? nivel : 0) + (inv.ca.pb ? pb : 0) + (inv.ca.mod ? mod : 0);
+  if (inv.pv) {
+    f.pv = Math.max(1, inv.pv.base + inv.pv.porNivel * Math.max(0, nivel - inv.nivelBase) + (inv.pv.porNivelClase ?? 0) * (inv.clase ? nivelClase : 0) + (inv.pv.mod ? mod : 0));
+    delete f.pvDados;
+  }
   if (inv.multiataque) {
     const n = Math.floor(nivel / 2) + inv.multiataque.mas;
     if (n > 1) f.ataquesPorAccion = n; else delete f.ataquesPorAccion;
   }
-  if (inv.competenciaLanzador) f.competencia = l.competencia;
+  if (inv.competenciaLanzador) f.competencia = pb;
   f.habilidades = f.habilidades.map((h) => {
-    const x = inv.acciones.find((y) => y.id === h.id);
     const conTexto = { ...h, ...(h.descripcion ? { descripcion: textoInvocado(h.descripcion, ll) } : {}) };
+    // «Primal Bond»: su competencia en todas sus pruebas y salvaciones, sola
+    if (h.id === inv.vinculo) return { ...conTexto, automatizacion: 'auto' as const, modificadores: [{ objetivo: 'salv:todas' as const, valor: pb }, { objetivo: 'pruebas:todas' as const, valor: pb }] };
+    const x = inv.acciones.find((y) => y.id === h.id);
     if (!x || !h.ataque) return conTexto;
     const a = structuredClone(h.ataque);
-    if (x.ataque && a.tirada) a.tirada = { ...a.tirada, competente: false, bono: l.ataque - (a.tirada.car === 'magia' ? 0 : modDe(f, a.tirada.car)) };
-    for (const i of x.partes ?? []) if (a.danos[i]) a.danos[i] = { ...a.danos[i], bono: (a.danos[i].bono ?? 0) + nivel };
+    const modCar = (car: string) => (car === 'magia' ? 0 : modDe(f, car));
+    if (x.ataque && a.tirada) a.tirada = { ...a.tirada, competente: false, bono: l.ataque - modCar(a.tirada.car) };
+    if (x.ataquePb !== undefined && a.tirada) a.tirada = { ...a.tirada, competente: false, bono: x.ataquePb + pb - modCar(a.tirada.car) };
+    for (const y of x.ajustes ?? []) {
+      const lista = y.en === 'danos' ? a.danos : a.salvacion?.danos;
+      const p = lista?.[y.i];
+      if (p) lista![y.i] = { ...p, bono: (p.bono ?? 0) + (y.nivel ? nivel : 0) + (y.pb ? pb : 0) + (y.mod ? mod : 0) };
+    }
     if (a.salvacion) {
       if (x.salvacion) a.salvacion = { ...a.salvacion, cd: l.cd };
-      for (const i of x.partesSalvacion ?? []) if (a.salvacion.danos?.[i]) a.salvacion.danos[i] = { ...a.salvacion.danos[i], bono: (a.salvacion.danos[i].bono ?? 0) + nivel };
+      if (a.salvacion.alFallar) a.salvacion.alFallar = textoInvocado(a.salvacion.alFallar, ll);
     }
+    if (a.impacto) a.impacto = a.impacto.map((y) => (y.nota ? { ...y, nota: textoInvocado(y.nota, ll) } : y));
     return { ...conTexto, ataque: a };
   });
-  // Lo de la ficha que es texto (CA y PV del libro, «understands the languages you speak») se queda; las notas avisan
-  f.notasDm = [f.notasDm, `${inv.conjuro} a nivel ${nivel}${l.lanzador ? `, de ${l.lanzador}` : ''}: ataque de conjuros ${signo(l.ataque)}, CD ${l.cd}.`].filter(Boolean).join('\n');
+  f.notasDm = [f.notasDm, `${inv.conjuro ? `${inv.conjuro} a nivel ${nivel}` : `${inv.clase} de nivel ${nivelClase}`}${l.lanzador ? `, de ${l.lanzador}` : ''}: ataque de conjuros ${signo(l.ataque)}, CD ${l.cd}, competencia +${pb}${inv.car ? `, modificador ${signo(mod)}` : ''}.`].filter(Boolean).join('\n');
   return f;
 }

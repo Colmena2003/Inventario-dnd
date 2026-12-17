@@ -118,6 +118,8 @@ const escribir = process.argv.includes('--escribir');
 const SALIDA = join(import.meta.dirname, '..', 'src', 'data', 'criaturas');
 const avisosTodos: Aviso[] = [];
 
+const yaEn = new Map<string, EntradaCriatura>();
+const hechos: { id: string; entradas: EntradaCriatura[] }[] = [];
 for (const bloque of BLOQUES) {
   const entradas: EntradaCriatura[] = [];
   const sinAuto: string[] = [];
@@ -149,6 +151,15 @@ for (const bloque of BLOQUES) {
     if (!otra || (!CORE.includes(otra.fuente) && CORE.includes(e.fuente))) vistas.set(k, e);
   }
   entradas.splice(0, entradas.length, ...vistas.values());
+  // Una criatura en dos bloques (el duendecillo es familiar y también de Conjure Woodland Beings): en el primero, con las
+  // etiquetas de los dos
+  for (let k = entradas.length - 1; k >= 0; k--) {
+    const ya = yaEn.get(entradas[k].clave);
+    if (!ya) continue;
+    ya.etiquetas = [...new Set([...(ya.etiquetas ?? []), ...(entradas[k].etiquetas ?? []).filter((t) => t !== 'conjurada' && t !== 'compañero')])];
+    entradas.splice(k, 1);
+  }
+  for (const e of entradas) yaEn.set(e.clave, e);
   entradas.sort((a, b) => a.ficha.nombre.localeCompare(b.ficha.nombre, 'en') || a.edicion.localeCompare(b.edicion));
   const auto = entradas.filter((e) => e.ficha.habilidades.some((h) => h.ataque)).length;
   const acciones = entradas.flatMap((e) => e.ficha.habilidades.filter((h) => h.tipo !== 'rasgo'));
@@ -157,10 +168,13 @@ for (const bloque of BLOQUES) {
   console.log(`  con algún ataque automático: ${auto}; acciones automáticas ${conAtaque} de ${acciones.length}`);
   if (errores.length) console.log(`  copias sin resolver (${errores.length}):\n    ${errores.join('\n    ')}`);
   if (sinAuto.length) console.log(`  acciones con números que se quedan como texto (${sinAuto.length}):\n    ${sinAuto.join('\n    ')}`);
-  if (escribir) {
-    if (!existsSync(SALIDA)) mkdirSync(SALIDA, { recursive: true });
-    writeFileSync(join(SALIDA, `${bloque.id}.json`), `${JSON.stringify(entradas)}\n`);
-  }
+  hechos.push({ id: bloque.id, entradas });
+}
+
+// Se escriben al final: un bloque posterior puede haber sumado etiquetas a las de uno anterior
+if (escribir) {
+  if (!existsSync(SALIDA)) mkdirSync(SALIDA, { recursive: true });
+  for (const b of hechos) writeFileSync(join(SALIDA, `${b.id}.json`), `${JSON.stringify(b.entradas)}\n`);
 }
 
 if (avisosTodos.length) {

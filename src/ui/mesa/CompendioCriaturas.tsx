@@ -11,6 +11,7 @@ import {
 } from '../../domain/compendioCriaturas';
 import { hoja } from '../../domain/hoja';
 import { primerNombre } from '../../domain/reglas';
+import { norm } from '../../domain/texto';
 import { edicionDe, type Edicion, type FiltroEdicion } from '../../domain/ediciones';
 import type { Criatura } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -25,7 +26,9 @@ import '../../styles/compendioCriaturas.css';
 
 /** Etiquetas que no son un conjuro o un rasgo de donde sale (se filtran de otra forma). */
 const OCULTAS = new Set(['conjurada', 'enjambre', 'forma elemental']);
-const NOMBRE_ORIGEN: Record<string, string> = { familiar: 'Find Familiar (familiares)', 'invocación': 'Cualquier invocación que cambia con el nivel' };
+const NOMBRE_ORIGEN: Record<string, string> = {
+  'Find Familiar': 'Find Familiar (familiares)', 'invocación': 'Cualquier invocación de conjuro', 'compañero': 'Cualquier compañero',
+};
 
 const DESAFIOS = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
 /** Cuántas se pintan de una vez (las demás, al pedir más): la lista es larga y cada una lleva su token. */
@@ -145,26 +148,36 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
   );
 }
 
-/** La ficha a la derecha, con «Añadir». Una invocación pide antes el nivel del conjuro y quién lo lanza. */
+/**
+ * La ficha a la derecha, con «Añadir». Una invocación pide antes quién la trae (sus números salen de su hoja: ataque y
+ * CD de conjuros, competencia, el modificador que suma y su nivel de clase) y, si es de un conjuro, a qué nivel.
+ */
 function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: EntradaCriatura, l?: DatosLanzamiento) => void }) {
   const { estado } = useCofre();
-  // Quien puede lanzarla: los personajes con magia, con sus números de la hoja
-  const lanzadores = useMemo(() => estado.personajes.flatMap((p) => {
+  const inv = e.invocacion;
+  // Quien puede traerla: los personajes con magia (las de conjuro) o con esa clase (las de clase), con sus números
+  const candidatos = useMemo(() => estado.personajes.flatMap((p) => {
     const h = hoja(estado, p);
-    return h.conjuros ? [{ id: p.id, nombre: primerNombre(p.nombre), ataque: h.conjuros.ataque.total, cd: h.conjuros.cd.total, competencia: h.competencia.total }] : [];
-  }), [estado]);
-  const [nivel, setNivel] = useState(e.invocacion?.nivelBase ?? 1);
-  const [quien, setQuien] = useState(lanzadores[0]?.id ?? '');
-  const [mano, setMano] = useState({ ataque: 5, cd: 13, competencia: 2 });
-  const elegido = lanzadores.find((x) => x.id === quien);
-  const lanz: DatosLanzamiento | undefined = e.invocacion
-    ? { nivel, ...(elegido ? { ataque: elegido.ataque, cd: elegido.cd, competencia: elegido.competencia, lanzador: elegido.nombre } : mano) }
+    const nivelClase = inv?.clase ? p.clases.find((c) => norm(c.clase) === norm(inv.clase!))?.nivel : undefined;
+    if (inv?.clase ? !nivelClase : !h.conjuros) return [];
+    return [{
+      id: p.id, nombre: primerNombre(p.nombre), ataque: h.conjuros?.ataque.total ?? h.competencia.total, cd: h.conjuros?.cd.total ?? 8 + h.competencia.total,
+      competencia: h.competencia.total, ...(nivelClase ? { nivelClase } : {}), ...(inv?.car ? { mod: h.mod[inv.car] } : {}),
+    }];
+  }), [estado, inv]);
+  const [nivel, setNivel] = useState(inv?.nivelBase || 1);
+  const [quien, setQuien] = useState(candidatos[0]?.id ?? '');
+  const [mano, setMano] = useState({ ataque: 5, cd: 13, competencia: 2, nivelClase: 3, mod: 2 });
+  const elegido = candidatos.find((x) => x.id === quien);
+  const lanz: DatosLanzamiento | undefined = inv
+    ? { nivel, ...(elegido ? { ataque: elegido.ataque, cd: elegido.cd, competencia: elegido.competencia, lanzador: elegido.nombre, ...(elegido.nivelClase ? { nivelClase: elegido.nivelClase } : {}), ...(elegido.mod !== undefined ? { mod: elegido.mod } : {}) } : mano) }
     : undefined;
-  const ficha = e.invocacion && lanz ? fichaInvocada(e, lanz) : e.ficha;
+  const ficha = inv && lanz ? fichaInvocada(e, lanz) : e.ficha;
   const ya = yaEnBestiario(estado.bestiario, e, lanz);
   const numero = (k: keyof typeof mano, etiqueta: string, min: number, max: number) => (
     <label>{etiqueta}<input type="number" min={min} max={max} value={mano[k]} onChange={(ev) => setMano({ ...mano, [k]: Math.max(min, Math.min(max, Number(ev.target.value) || min)) })} /></label>
   );
+  const quienTrae = inv?.clase ? `${inv.clase} que la trae` : 'Lo lanza';
   return (
     <>
       <div className="comp-cr-acc">
@@ -173,27 +186,37 @@ function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: Entrada
           ? <span className="comp-cr-ya"><Icono d={UI.check} size={16} />Ya está en tu bestiario</span>
           : <button type="button" className="btn pri" onClick={() => onAnadir(e, lanz)}><Icono d={UI.mas} size={18} />Añadir a mi bestiario</button>}
       </div>
-      {e.invocacion && (
-        <div className="comp-cr-invoca" aria-label="Lanzamiento">
-          <span className="comp-cr-invoca-t">{e.invocacion.conjuro}: sus números dependen del conjuro</span>
-          <label>Nivel
-            <select value={nivel} onChange={(ev) => setNivel(Number(ev.target.value))}>
-              {nivelesInvocacion(e).map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <label>Lo lanza
+      {inv && (
+        <div className="comp-cr-invoca" aria-label="Quién la trae">
+          <span className="comp-cr-invoca-t">{inv.conjuro ? `${inv.conjuro}: sus números dependen del conjuro y de quien lo lanza` : `Compañero de ${inv.clase}: sus números dependen de su nivel y de su ficha`}</span>
+          {inv.conjuro && (
+            <label>Nivel del conjuro
+              <select value={nivel} onChange={(ev) => setNivel(Number(ev.target.value))}>
+                {nivelesInvocacion(e).map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          )}
+          <label>{quienTrae}
             <select value={quien} onChange={(ev) => setQuien(ev.target.value)}>
-              {lanzadores.map((x) => <option key={x.id} value={x.id}>{x.nombre} (ataque +{x.ataque}, CD {x.cd})</option>)}
+              {candidatos.map((x) => <option key={x.id} value={x.id}>{x.nombre}{x.nivelClase ? ` (nivel ${x.nivelClase})` : ''} · ataque +{x.ataque}, CD {x.cd}</option>)}
               <option value="">Otro (números a mano)</option>
             </select>
           </label>
-          {!elegido && <span className="comp-cr-mano">{numero('ataque', 'Ataque de conjuros +', 0, 20)}{numero('cd', 'CD', 8, 30)}{numero('competencia', 'Competencia +', 2, 9)}</span>}
+          {!elegido && (
+            <span className="comp-cr-mano">
+              {numero('ataque', 'Ataque de conjuros +', 0, 20)}{numero('cd', 'CD', 8, 30)}{numero('competencia', 'Competencia +', 2, 9)}
+              {inv.clase && numero('nivelClase', `Nivel de ${inv.clase.toLowerCase()}`, 1, 20)}
+              {inv.car && numero('mod', `Modificador de ${NOMBRE_CAR[inv.car]} +`, -5, 10)}
+            </span>
+          )}
         </div>
       )}
       <FichaVisual c={comoCriatura(ficha, e.clave)} />
     </>
   );
 }
+
+const NOMBRE_CAR: Record<string, string> = { fue: 'Fuerza', des: 'Destreza', con: 'Constitución', int: 'Inteligencia', sab: 'Sabiduría', car: 'Carisma' };
 
 function Fila({ e, activa, enBestiario, onVer, onAnadir }: { e: EntradaCriatura; activa: boolean; enBestiario: boolean; onVer: () => void; onAnadir: () => void }) {
   const f = e.ficha;
@@ -210,7 +233,7 @@ function Fila({ e, activa, enBestiario, onVer, onAnadir }: { e: EntradaCriatura;
         <span className="comp-cr-num" title="Desafío">VD <b>{f.desafio ?? '—'}</b></span>
         <span className="comp-cr-num" title="Clase de armadura">CA <b>{f.ca ?? '?'}</b></span>
         <span className="comp-cr-num" title="Puntos de vida">PV <b>{f.pv ?? '?'}</b></span>
-        <span className="comp-cr-auto" title={e.invocacion ? `Sale de ${e.invocacion.conjuro}: elige el nivel y quién lo lanza` : 'Acciones que la mesa resuelve sola'}>{e.invocacion ? `${e.invocacion.conjuro} (${e.invocacion.nivelBase}+)` : auto ? `${auto} automática${auto === 1 ? '' : 's'}` : 'solo texto'}</span>
+        <span className="comp-cr-auto" title={e.invocacion ? `Sale de ${e.invocacion.conjuro ?? e.invocacion.clase}: elige quién la trae` : 'Acciones que la mesa resuelve sola'}>{e.invocacion ? (e.invocacion.conjuro ? `${e.invocacion.conjuro} (${e.invocacion.nivelBase}+)` : `Compañero de ${e.invocacion.clase}`) : auto ? `${auto} automática${auto === 1 ? '' : 's'}` : 'solo texto'}</span>
       </button>
       {enBestiario
         ? <span className="comp-cr-ya" title="Ya está en tu bestiario"><Icono d={UI.check} size={16} /></span>

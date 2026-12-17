@@ -7,13 +7,14 @@ vi.mock('./salvacionesPendientes', async (original) => ({ ...(await original<typ
 import bestias from '../data/criaturas/bestias.json';
 import invocaciones from '../data/criaturas/invocaciones.json';
 import conjuradas from '../data/criaturas/conjuradas.json';
+import companeros from '../data/criaturas/companeros.json';
 import { prepararConjuroCriatura } from './lanzadorCriatura';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { actorDe } from './actor';
 import { motivoNoPuede, prepararAtaqueCriatura } from './ataqueCriatura';
 import {
-  type DatosLanzamiento, type EntradaCriatura, fichaInvocada, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, valeComoForma, yaEnBestiario,
+  type DatosLanzamiento, type EntradaCriatura, fichaInvocada, textoInvocado, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, valeComoForma, yaEnBestiario,
 } from './compendioCriaturas';
 import { ataquesPorAccion, recursoDe } from './economia';
 import { anadirInstancias, prepararInstancias } from './encuentro';
@@ -23,7 +24,7 @@ import { crearEntrada } from './registro';
 import { validarCriatura } from './bestiario';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
 
-const lista = [...(bestias as unknown as EntradaCriatura[]), ...(invocaciones as unknown as EntradaCriatura[]), ...(conjuradas as unknown as EntradaCriatura[])];
+const lista = [...(bestias as unknown as EntradaCriatura[]), ...(invocaciones as unknown as EntradaCriatura[]), ...(conjuradas as unknown as EntradaCriatura[]), ...(companeros as unknown as EntradaCriatura[])];
 const de = (nombre: string, edicion: '2014' | '2024') => lista.find((e) => e.ficha.nombre === nombre && e.edicion === edicion)!;
 const fijo = (n: number) => () => n;
 const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
@@ -236,15 +237,17 @@ describe('invocaciones: cambian con el nivel del conjuro y con quien lo lanza', 
     const todas = lista.filter((x) => x.invocacion);
     expect(todas.length).toBeGreaterThan(60);
     for (const x of todas) {
-      for (const nivel of nivelesInvocacion(x)) {
-        const f = comoC(fichaInvocada(x, { ...lanza, nivel }));
-        expect(JSON.stringify(f), x.clave).not.toMatch(/⟦|summonSpellLevel|\b(777|888|10\d\d)\b/);
+      const casos = x.invocacion!.conjuro ? nivelesInvocacion(x).map((nivel) => ({ ...lanza, nivel })) : [1, 5, 20].map((nivelClase) => ({ ...lanza, nivelClase, mod: 3 }));
+      for (const l of casos) {
+        const nivel = l.nivel;
+        const f = comoC(fichaInvocada(x, l));
+        expect(JSON.stringify(f), x.clave).not.toMatch(/⟦|summonSpellLevel|\bPB\b(?! equals)|\b(777|888|1\d{3,5})\b/);
         for (const a of x.invocacion!.acciones) {
           const h = f.habilidades.find((y) => y.id === a.id)!;
           if (a.ataque) expect(bonoAtaque(f, h.ataque!), `${x.clave} ${h.nombre}`).toBe(7);
           if (a.salvacion) expect(h.ataque!.salvacion!.cd, `${x.clave} ${h.nombre}`).toBe(15);
         }
-        expect(validarCriatura(fichaParaBestiario(x, { ...lanza, nivel })), x.clave).toBeNull();
+        expect(validarCriatura(fichaParaBestiario(x, l)), `${x.clave} ${nivel}`).toBeNull();
       }
     }
   });
@@ -314,5 +317,69 @@ describe('las que traen otros conjuros (Conjure…, Summon Lesser/Greater Demon,
     expect(prepararConjuroCriatura(e, { lanzadorId: dri, hechizo: enredar, nivel: 1, objetivos: [], criaturas: [] }).ok).toBe(false);
     e = hacer(e, { tipo: 'reponer-criatura', instanciaId: dri });
     expect(prepararConjuroCriatura(e, { lanzadorId: dri, hechizo: enredar, nivel: 1, objetivos: [], criaturas: [] }).ok).toBe(true);
+  });
+});
+
+describe('compañeros de clase y monturas: dependen del nivel de clase, la competencia y el modificador', () => {
+  const comoC = (f: ReturnType<typeof fichaInvocada>) => ({ ...f, id: 'x', creada: 0, actualizada: 0 }) as Criatura;
+  const exploradora: DatosLanzamiento = { nivel: 0, ataque: 6, cd: 14, competencia: 3, nivelClase: 5, mod: 3, lanzador: 'Mérida' };
+
+  it('la bestia de tierra del explorador (2024), nivel 5 y SAB +3: CA 16, 30 PV, golpe +6 de 1d8+5 y su vínculo suma +3', () => {
+    const e = de('Beast of the Land', '2024');
+    expect(e.invocacion).toMatchObject({ clase: 'Explorador', car: 'sab' });
+    const f = comoC(fichaInvocada(e, exploradora));
+    expect(f).toMatchObject({ nombre: 'Beast of the Land · Explorador 5 · Mérida', ca: 16, pv: 30, competencia: 3, actitud: 'no agresiva' });
+    const golpe = f.habilidades.find((h) => h.nombre === "Beast's Strike")!.ataque!;
+    expect(bonoAtaque(f, golpe)).toBe(6);
+    expect(formulaParte(f, golpe.danos[0])).toBe('1d8+5');
+    expect(f.habilidades.find((h) => h.nombre === 'Primal Bond')).toMatchObject({ automatizacion: 'auto', modificadores: [{ objetivo: 'salv:todas', valor: 3 }, { objetivo: 'pruebas:todas', valor: 3 }] });
+  });
+
+  it('la de 2014 (Tasha): CA 13 + competencia y daño 1d8 + 2 + competencia', () => {
+    const f = comoC(fichaInvocada(de('Beast of the Land', '2014'), exploradora));
+    expect(f).toMatchObject({ ca: 16, pv: 30 });
+    expect(formulaParte(f, f.habilidades.find((h) => h.nombre === 'Maul')!.ataque!.danos[0])).toBe('1d8+5');
+  });
+
+  it('el draco del Drakewarden: mordisco +3 más la competencia y 1d6 más la competencia', () => {
+    const f = comoC(fichaInvocada(de('Drake Companion', '2014'), exploradora));
+    const m = f.habilidades.find((h) => h.nombre === 'Bite')!.ataque!;
+    expect(bonoAtaque(f, m)).toBe(6);
+    expect(formulaParte(f, m.danos[0])).toBe('1d6+3');
+    expect(f.ca).toBe(17);
+  });
+
+  it('el defensor de acero (2014) de un artífice de nivel 3 con INT +3: 2 + 3 + 15 PV', () => {
+    const f = comoC(fichaInvocada(de('Steel Defender', '2014'), { ...exploradora, nivelClase: 3 }));
+    expect(f.pv).toBe(20);
+    expect(f.ca).toBe(15);
+  });
+
+  it('la montura infernal de Find Steed (2024) a nivel 4: CA 14, 45 PV, golpe necrótico 1d8+4 y solo su mirada', () => {
+    const f = comoC(fichaInvocada(de('Otherworldly Steed (Fiend)', '2024'), { ...exploradora, nivel: 4 }));
+    expect(f).toMatchObject({ ca: 14, pv: 45 });
+    const g = f.habilidades.find((h) => h.nombre === 'Otherworldly Slam')!.ataque!;
+    expect(formulaParte(f, g.danos[0])).toBe('1d8+4');
+    expect(g.danos[0].tipo).toBe('necrótico');
+    expect(f.habilidades.map((h) => h.nombre)).toContain('Fell Glare');
+    expect(f.habilidades.map((h) => h.nombre)).not.toContain('Healing Touch');
+  });
+
+  it('las etiquetas: familiares de las dos ediciones, monturas, muertos animados y la bestia del Beast Master de 2014', () => {
+    expect(filtrarCompendio(lista, { etiqueta: 'Find Familiar', edicion: '2014' }).map((x) => x.ficha.nombre)).toEqual(expect.arrayContaining(['Owl', 'Cat', 'Imp', 'Pseudodragon', 'Quasit', 'Sprite']));
+    expect(filtrarCompendio(lista, { etiqueta: 'Find Greater Steed' }).map((x) => x.ficha.nombre)).toEqual(expect.arrayContaining(['Griffon', 'Pegasus', 'Dire Wolf']));
+    expect(filtrarCompendio(lista, { etiqueta: 'Animate Dead' }).map((x) => `${x.ficha.nombre} ${x.edicion}`)).toEqual(expect.arrayContaining(['Skeleton 2014', 'Zombie 2024']));
+    expect(filtrarCompendio(lista, { etiqueta: 'Beast Master (2014)' }).map((x) => x.ficha.nombre)).toEqual(expect.arrayContaining(['Wolf', 'Panther']));
+  });
+});
+
+describe('el texto de una invocación con sus números', () => {
+  it('suma a los números sueltos, nunca a las caras de un dado', () => {
+    const l: DatosLanzamiento = { nivel: 6, ataque: 7, cd: 15, competencia: 3, mod: 2 };
+    expect(textoInvocado('takes 2d10 + summonSpellLevel fire damage', l)).toBe('takes 2d10 + 6 fire damage');
+    expect(textoInvocado('Hit: 1d8 + 4 + summonSpellLevel Piercing', l)).toBe('Hit: 1d8 + 10 Piercing');
+    expect(textoInvocado('restore 2d8 + ⟦pb⟧ hit points', l)).toBe('restore 2d8 + 3 hit points');
+    expect(textoInvocado('1d8 + 2 + ⟦mod⟧ Slashing', l)).toBe('1d8 + 4 Slashing');
+    expect(textoInvocado('+⟦ataque⟧ to hit, DC ⟦cd⟧; +⟦3+pb⟧ to hit', l)).toBe('+7 to hit, DC 15; +6 to hit');
   });
 });

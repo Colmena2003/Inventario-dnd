@@ -257,33 +257,60 @@ interface Contexto {
 }
 
 // ── Invocaciones: los números del lanzador y del nivel ─────────────
-// Para leerlas con el mismo traductor, lo que depende de quien lanza el conjuro se cambia por números marca que luego
-// se recogen (`marcasInvocacion`): el ataque de conjuros vale 777, la CD 888 y cada «+ summonSpellLevel» suma 1000.
+// Para leerlas con el mismo traductor, lo que depende de quien las trae se cambia por números marca que luego se recogen
+// (`marcasInvocacion`): el ataque de conjuros vale 777 y la CD 888; en un daño (o en un «+3 plus PB to hit»), cada
+// «+ nivel del conjuro» suma 1000, cada «+ PB» 10000 y cada «+ tu modificador» 100000. Así una misma cifra dice qué
+// lleva: 110004 = 4 + PB + modificador.
 export const MARCA_ATAQUE = 777;
 export const MARCA_CD = 888;
 export const MARCA_NIVEL = 1000;
+export const MARCA_PB = 10000;
+export const MARCA_MOD = 100000;
+
+/** Lo que dice una cifra con marcas: la parte fija y qué se le suma. */
+export function leerMarcas(n: number): { fijo: number; nivel: boolean; pb: boolean; mod: boolean } {
+  const mod = Math.floor(n / MARCA_MOD);
+  const pb = Math.floor((n % MARCA_MOD) / MARCA_PB);
+  const nivel = Math.floor((n % MARCA_PB) / MARCA_NIVEL);
+  return { fijo: n % MARCA_NIVEL, nivel: nivel === 1, pb: pb === 1, mod: mod === 1 };
+}
+const conMarcas = (n: number) => n >= MARCA_NIVEL - 100;
 
 /** Recorre unos bloques de 5etools cambiando cada texto. */
 const cadaTexto = (x: unknown, f: (s: string) => string): unknown =>
   (typeof x === 'string' ? f(x) : Array.isArray(x) ? x.map((y) => cadaTexto(y, f))
     : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'type' ? v : cadaTexto(v, f)])) : x);
 
+/** «1d8 + 4» + marca → «1d8 + 1004». */
+const sumarAFormula = (f: string, marca: number) => {
+  const x = f.trim().match(/^(.*?)\s*\+\s*(\d+)$/);
+  return x ? `${x[1]} + ${Number(x[2]) + marca}` : `${f.trim()} + ${marca}`;
+};
+
 /** El texto de una invocación con marcas en lugar de lo del lanzador, para leer sus números. */
 export function paraLeer(s: string): string {
   return s
     .replace(/\{@hitYourSpellAttack[^}]*\}(?: to hit)?/g, `{@hit ${MARCA_ATAQUE}} to hit`)
     .replace(/your spell attack modifier to hit/gi, `{@hit ${MARCA_ATAQUE}} to hit`)
+    .replace(/\{@hit (\d+)\} plus PB to hit/g, (_m, n: string) => `{@hit ${Number(n) + MARCA_PB}} to hit`)
     .replace(/\{@dcYourSpellSave[^}]*\}/g, `{@dc ${MARCA_CD}}`)
     .replace(/(\{@actSave \w+\})\s*(?:DC equals your spell save DC|Your spell save DC|your spell save DC)/g, `$1 {@dc ${MARCA_CD}}`)
     .replace(/(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw against your spell save DC/g, `{@dc ${MARCA_CD}} $1 saving throw`)
-    .replace(/\{@damage ([^}|]+?)\s*\+\s*summonSpellLevel\}/g, (_m, f: string) => {
-      // «1d8 + 4 + summonSpellLevel» → «1d8 + 1004»: la marca va sumada al número fijo
-      const x = f.match(/^(.*?)\s*\+\s*(\d+)$/);
-      return `0 ({@damage ${x ? `${x[1]} + ${Number(x[2]) + MARCA_NIVEL}` : `${f} + ${MARCA_NIVEL}`}})`;
+    .replace(/escape DC equals? (?:to )?your (?:spellcasting |spell )?save DC/g, `escape {@dc ${MARCA_CD}}`)
+    // Lo que suma al daño: el nivel del conjuro, la competencia y el modificador (en el tag o detrás, «plus PB»)
+    .replace(/\{@damage ([^}|]+?)\}(\s+plus (?:PB|your (?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) modifier))?/g, (_m, f: string, mas?: string) => {
+      let marca = 0;
+      let formula = f;
+      if (/\+\s*summonSpellLevel/.test(formula)) { marca += MARCA_NIVEL; formula = formula.replace(/\s*\+\s*summonSpellLevel/, ''); }
+      if (/\+\s*PB\b/.test(formula)) { marca += MARCA_PB; formula = formula.replace(/\s*\+\s*PB\b/, ''); }
+      if (mas) marca += /PB/.test(mas) ? MARCA_PB : MARCA_MOD;
+      return `{@damage ${marca ? sumarAFormula(formula, marca) : formula}}`;
     })
     // «piercing damage {@damage + 1d6} force damage» (el espíritu feérico): otra parte del daño
     .replace(/\s*\{@damage \+\s*([^}|]+)\}/g, ' plus 0 ({@damage $1})')
-    .replace(/(?<!\()\{@damage ([^}|]+)\}/g, '0 ({@damage $1})');
+    .replace(/(?<!\()\{@damage ([^}|]+)\}/g, '0 ({@damage $1})')
+    // «Bludgeoning, Piercing, or Slashing damage (your choice…)»: a elegir, sin tipo fijo
+    .replace(/\)\s+([A-Z]?[a-z]+(?:,\s*[A-Z]?[a-z]+)*,?\s+or\s+[A-Z]?[a-z]+)\s+damage/g, ') damage ($1)');
 }
 
 /** El texto de una invocación para leerlo en la ficha: lo del lanzador queda marcado y se rellena al lanzarla. */
@@ -292,7 +319,11 @@ export function paraVer(s: string): string {
     .replace(/\{@hitYourSpellAttack[^}]*\}/g, '{@hit ⟦ataque⟧}')
     .replace(/your spell attack modifier to hit/gi, '{@hit ⟦ataque⟧} to hit')
     .replace(/\{@dcYourSpellSave[^}]*\}/g, 'DC ⟦cd⟧')
-    .replace(/DC equals your spell save DC|Your spell save DC|your spell save DC/g, 'DC ⟦cd⟧');
+    .replace(/DC equals your spell save DC|Your spell save DC|your spell save DC|DC equals? (?:to )?your spellcasting save DC/g, 'DC ⟦cd⟧')
+    .replace(/\{@hit (\d+)\} plus PB to hit/g, '{@hit ⟦$1+pb⟧} to hit')
+    .replace(/(\{@(?:damage|dice) [^}]*?)\s*\+\s*PB\}/g, '$1 + ⟦pb⟧}')
+    .replace(/(\{@(?:damage|dice) [^}]*\})\s+plus PB\b/g, '$1 + ⟦pb⟧')
+    .replace(/(\{@(?:damage|dice) [^}]*\})\s+plus your (?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) modifier/g, '$1 + ⟦mod⟧');
 }
 
 /** Las partes de daño de un trozo de texto crudo: «7 ({@damage 2d4 + 2}) piercing damage plus 3 ({@damage 1d6}) fire damage». */
@@ -618,8 +649,21 @@ const idHab = (clave: string, tipo: string, nombre: string) => `h-${tipo}-${nomb
 function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?: HabilidadCriatura['gasto']): HabilidadCriatura[] {
   const lista = (ctx.m[campo] as { name?: string; entries?: unknown[] }[] | undefined) ?? [];
   const out: HabilidadCriatura[] = [];
-  for (const x of lista) {
-    if (!x.name) continue;
+  // La versión de la criatura («Otherworldly Steed (Fiend)»): lo «(Fiend Only)» es suyo; lo de otra versión, no
+  const version = ctx.m.name.match(/\(([^)]+)\)$/)?.[1];
+  for (const x0 of lista) {
+    if (!x0.name) continue;
+    let x = x0;
+    const solo = x.name.match(/\s*\(([^);]+?) Only(?:;\s*([^)]*))?\)/);
+    if (solo && version) {
+      if (solo[1].toLowerCase() !== version.toLowerCase()) continue;
+      x = { ...x, name: x.name.replace(solo[0], solo[2] ? ` (${solo[2]})` : '') };
+    }
+    // «of Radiant (Celestial), Psychic (Fey), or Necrotic (Fiend) damage»: el de su versión
+    if (version) x = { ...x, entries: cadaTexto(x.entries ?? [], (t) => t.replace(/\bof ((?:[A-Z]\w+ \([^)]+\),?\s*(?:or\s+)?)+)damage/g, (m0, l: string) => {
+      const elegido = [...l.matchAll(/([A-Z]\w+) \(([^)]+)\)/g)].find((y) => y[2].toLowerCase() === version.toLowerCase());
+      return elegido ? `${elegido[1]} damage` : m0;
+    })) as unknown[] };
     const nc = leerNombre(x.name);
     const entradas = (ctx.invocacion ? cadaTexto(x.entries ?? [], paraLeer) : x.entries ?? []) as unknown[];
     const descripcion = aTexto((ctx.invocacion ? cadaTexto(x.entries ?? [], paraVer) : x.entries ?? []) as never);
@@ -820,7 +864,8 @@ export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string, busc
   if (textoPericias(cc)) c.pericias = textoPericias(cc);
 
   const conjuro = typeof m.summonedBySpell === 'string' ? m.summonedBySpell.split('|')[0] : undefined;
-  const ctx: Contexto = { m, c, pb, avisos, ...(conjuro ? { invocacion: {} } : {}) };
+  const clase = typeof m.summonedByClass === 'string' ? m.summonedByClass.split('|')[0] : undefined;
+  const ctx: Contexto = { m, c, pb, avisos, ...(conjuro || clase ? { invocacion: {} } : {}) };
   const legendarias = habilidadesDe(ctx, 'legendary', 'legendaria', 'legendaria');
   const magia = lanzadorDe(ctx, buscarConjuro, edicion);
   if (magia.lanzador) c.lanzador = magia.lanzador;
@@ -836,29 +881,55 @@ export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string, busc
   // Ids que no cambien entre importaciones: su posición
   c.habilidades = c.habilidades.map((h, i) => ({ ...h, id: `h${i + 1}-${h.id.split('-').slice(1, -1).join('-')}`.slice(0, 48) }));
   const sinAutomatizar = c.habilidades.filter((h) => h.tipo !== 'rasgo' && !h.ataque && /\d+\s*\(\d+d\d+|DC \d+|[+-]\d+ to hit|\+\d+, reach|⟦/i.test(h.descripcion ?? '')).map((h) => h.nombre ?? '');
-  const invocacion = conjuro ? marcasInvocacion(ctx, conjuro, hp) : undefined;
+  const inv = conjuro || clase ? marcasInvocacion(ctx, { conjuro, clase }, hp) : undefined;
+  // Una de clase sin nada que dependa de quien la trae (el sabueso del hechicero) es una criatura normal
+  const invocacion = inv && (inv.ca || inv.pv || inv.acciones.length || inv.vinculo || inv.multiataque || inv.competenciaLanzador) ? inv : undefined;
   return { ficha: c, avisos, sinAutomatizar, ...(invocacion ? { invocacion } : {}) };
 }
 
+const CLASE_ES: Record<string, string> = {
+  Artificer: 'Artífice', Barbarian: 'Bárbaro', Bard: 'Bardo', Cleric: 'Clérigo', Druid: 'Druida', Fighter: 'Guerrero', Monk: 'Monje',
+  Paladin: 'Paladín', Ranger: 'Explorador', Rogue: 'Pícaro', Sorcerer: 'Hechicero', Warlock: 'Brujo', Wizard: 'Mago',
+};
+const CAR_TEXTO: Record<string, Caracteristica> = { Strength: 'fue', Dexterity: 'des', Constitution: 'con', Intelligence: 'int', Wisdom: 'sab', Charisma: 'car' };
+
 /**
- * Recoge las marcas de una invocación (`paraLeer`) y deja la ficha al nivel más bajo del conjuro: lo que depende del
- * lanzador queda neutro hasta que se lance (compendioCriaturas.ts, `fichaInvocada`).
+ * Recoge las marcas de una invocación (`paraLeer`) y deja la ficha neutra (al nivel más bajo del conjuro): lo que depende
+ * de quien la trae se rellena al añadirla (compendioCriaturas.ts, `fichaInvocada`).
  */
-function marcasInvocacion(ctx: Contexto, conjuro: string, hp: { average?: number; special?: string } | undefined): InvocacionCompendio {
+function marcasInvocacion(ctx: Contexto, origen: { conjuro?: string; clase?: string }, hp: { average?: number; special?: string } | undefined): InvocacionCompendio {
   const { m, c } = ctx;
-  const nivelBase = num(m.summonedBySpellLevel as number) || 1;
-  const inv: InvocacionCompendio = { conjuro, nivelBase, acciones: [] };
-  // CA: «11 + the level of the spell (natural armor)», «13 + the spell's level»
+  const nivelBase = origen.conjuro ? num(m.summonedBySpellLevel as number) || 1 : 0;
+  const inv: InvocacionCompendio = {
+    ...(origen.conjuro ? { conjuro: origen.conjuro } : {}), ...(origen.clase ? { clase: CLASE_ES[origen.clase] ?? origen.clase } : {}),
+    nivelBase, acciones: [],
+  };
+  // La característica cuyo modificador suma («plus your Wisdom modifier»)
+  const todo = JSON.stringify(m);
+  const carMod = todo.match(/your (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) modifier/)?.[1];
+  if (carMod) inv.car = CAR_TEXTO[carMod];
+  // CA: «11 + the level of the spell (natural armor)», «13 + PB», «13 plus your Wisdom modifier»
   const ac = (m.ac as ({ special?: string } | number)[] | undefined)?.[0];
-  const caEsp = typeof ac === 'object' ? ac.special?.match(/^(\d+) \+ (?:the level of the spell|the spell's level)/) : null;
+  const esp = typeof ac === 'object' ? ac.special ?? '' : '';
+  const caEsp = esp.match(/^(\d+) (?:\+|plus) (the level of the spell|the spell's level|1 per spell level|PB|your \w+ modifier)/);
   if (caEsp) {
-    inv.ca = { base: Number(caEsp[1]) };
-    c.ca = inv.ca.base + nivelBase;
-    if (/natural armor/.test((ac as { special: string }).special)) c.caNota = 'armadura natural';
+    inv.ca = { base: Number(caEsp[1]), ...(/spell/.test(caEsp[2]) ? { nivel: true } : /PB/.test(caEsp[2]) ? { pb: true } : { mod: true }) };
+    c.ca = inv.ca.base + (inv.ca.nivel ? nivelBase : 0) + (inv.ca.pb ? 2 : 0);
+    if (/natural armor/.test(esp)) c.caNota = 'armadura natural';
   }
-  // PV: «30 + 5 for each spell level above 2nd», «40» (el objeto animado grande)
+  // PV: «30 + 5 for each spell level above 2nd», «40», «5 + five times your ranger level», «2 + your Intelligence
+  // modifier + five times your artificer level», «1 + your Intelligence modifier + your artificer level»
+  const pvClase = hp?.special?.match(/^(\d+) (?:\+|plus) (your \w+ modifier (?:\+|plus) )?(?:(\w+) times )?your \w+ level/i);
   const pvEsp = hp?.special?.match(/^(\d+)(?: \+ (\d+) for each spell level above \d+)?/);
-  if (pvEsp) {
+  // «5 + 10 per spell level» (la montura de Find Steed de 2024): al nivel más bajo, base + 10 × nivel
+  const pvPorNivel = hp?.special?.match(/^(\d+) \+ (\d+) per spell level/);
+  if (pvPorNivel) {
+    inv.pv = { base: Number(pvPorNivel[1]) + Number(pvPorNivel[2]) * nivelBase, porNivel: Number(pvPorNivel[2]) };
+    c.pv = inv.pv.base;
+  } else if (pvClase) {
+    inv.pv = { base: Number(pvClase[1]), porNivel: 0, porNivelClase: pvClase[3] ? NUMERO[pvClase[3].toLowerCase()] ?? 1 : 1, ...(pvClase[2] ? { mod: true } : {}) };
+    c.pv = inv.pv.base + inv.pv.porNivelClase!;
+  } else if (pvEsp) {
     inv.pv = { base: Number(pvEsp[1]), porNivel: Number(pvEsp[2] ?? 0) };
     c.pv = inv.pv.base;
   }
@@ -868,32 +939,41 @@ function marcasInvocacion(ctx: Contexto, conjuro: string, hp: { average?: number
     if (n > 1) c.ataquesPorAccion = n;
   }
   if (m.pbNote && /your/i.test(String(m.pbNote))) inv.competenciaLanzador = true;
+  // «Primal Bond», «Steel Bond»: suma tu competencia a sus pruebas y salvaciones
+  const vinculo = c.habilidades.find((h) => h.tipo === 'rasgo' && /add your proficiency bonus to any ability check or saving throw/i.test(h.descripcion ?? ''));
+  if (vinculo) inv.vinculo = vinculo.id;
   const cc = () => ({ ...c, id: '', creada: 0, actualizada: 0 }) as Criatura;
   for (const h of c.habilidades) {
     const a = h.ataque;
     if (!a) continue;
     const x: InvocacionCompendio['acciones'][number] = { id: h.id };
-    if (a.tirada && bonoAtaque(cc(), a) === MARCA_ATAQUE) {
-      x.ataque = true;
-      const { bono: _b, ...t } = a.tirada;
-      a.tirada = { ...t, competente: false };
+    if (a.tirada) {
+      const b = bonoAtaque(cc(), a) ?? 0;
+      if (b === MARCA_ATAQUE) x.ataque = true;
+      else if (conMarcas(b)) { const r = leerMarcas(b); if (r.pb) x.ataquePb = r.fijo; }
+      if (x.ataque || x.ataquePb !== undefined) {
+        const { bono: _b, ...t } = a.tirada;
+        a.tirada = { ...t, competente: false };
+      }
     }
-    const nivel = (ps: ParteDanoCriatura[] | undefined) => (ps ?? []).flatMap((p, i) => {
-      if ((p.bono ?? 0) < MARCA_NIVEL - 100) return [];
-      const resto = (p.bono ?? 0) - MARCA_NIVEL;
-      if (resto) p.bono = resto; else delete p.bono;
-      return [i];
-    });
-    const partes = nivel(a.danos);
-    if (partes.length) x.partes = partes;
+    const recoger = (ps: ParteDanoCriatura[] | undefined, en: 'danos' | 'salvacion') => {
+      for (const [i, p] of (ps ?? []).entries()) {
+        if (!conMarcas(p.bono ?? 0)) continue;
+        const r = leerMarcas(p.bono!);
+        if (r.fijo) p.bono = r.fijo; else delete p.bono;
+        (x.ajustes ??= []).push({ en, i, ...(r.nivel ? { nivel: true } : {}), ...(r.pb ? { pb: true } : {}), ...(r.mod ? { mod: true } : {}) });
+      }
+    };
+    recoger(a.danos, 'danos');
     if (a.salvacion) {
       if (a.salvacion.cd === MARCA_CD) { x.salvacion = true; delete a.salvacion.cd; }
-      const ps = nivel(a.salvacion.danos);
-      if (ps.length) x.partesSalvacion = ps;
+      recoger(a.salvacion.danos, 'salvacion');
+      if (a.salvacion.alFallar) a.salvacion.alFallar = a.salvacion.alFallar.replace(String(MARCA_CD), '⟦cd⟧');
     }
-    if (x.ataque || x.partes || x.salvacion || x.partesSalvacion) inv.acciones.push(x);
+    for (const y of a.impacto ?? []) if (y.nota) y.nota = y.nota.replace(String(MARCA_CD), '⟦cd⟧');
+    if (x.ataque || x.ataquePb !== undefined || x.ajustes || x.salvacion) inv.acciones.push(x);
     // Una marca que se haya quedado en otro sitio es un fallo del traductor: esa acción, mejor como texto
-    if (JSON.stringify(a).match(new RegExp(`\\b(${MARCA_ATAQUE}|${MARCA_CD}|10\\d\\d)\\b`))) {
+    if (JSON.stringify(a).match(new RegExp(`\\b(${MARCA_ATAQUE}|${MARCA_CD}|1\\d{3,5})\\b`))) {
       ctx.avisos.push({ criatura: m.name, que: `${h.nombre}: marca de invocación sin recoger; se queda como texto` });
       delete h.ataque;
       inv.acciones = inv.acciones.filter((y) => y.id !== h.id);

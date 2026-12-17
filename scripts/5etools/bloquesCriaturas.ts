@@ -59,6 +59,37 @@ export const CONJURADAS: { conjuro: string; vale: (m: Crudo5e) => boolean }[] = 
 ];
 export const conjurosQueLaTraen = (m: Crudo5e) => CONJURADAS.filter((x) => x.vale(m)).map((x) => x.conjuro);
 
+const CLASE_ES: Record<string, string> = {
+  Artificer: 'Artífice', Bard: 'Bardo', Druid: 'Druida', Ranger: 'Explorador', Sorcerer: 'Hechicero', Warlock: 'Brujo', Wizard: 'Mago', Cleric: 'Clérigo',
+};
+const nombres = (...l: string[]) => new Set(l.map((x) => x.toLowerCase()));
+/** [2014] Find Steed: las monturas del PHB. */
+const MONTURAS_2014 = nombres('Warhorse', 'Pony', 'Camel', 'Elk', 'Mastiff');
+/** [2014] Find Greater Steed (XGE). */
+const MONTURAS_MAYORES = nombres('Griffon', 'Pegasus', 'Peryton', 'Dire Wolf', 'Rhinoceros', 'Saber-Toothed Tiger');
+const ANIMAR_MUERTOS = nombres('Skeleton', 'Zombie');
+const CREAR_MUERTOS = nombres('Ghoul', 'Ghast', 'Wight', 'Mummy');
+const LIBROS_BASICOS = new Set(['MM', 'XMM']);
+const base = (m: Crudo5e) => m.name.toLowerCase();
+const tamanos = (m: Crudo5e) => (m.size as string[] | undefined) ?? [];
+
+/** Para qué compañero vale: familiar, montura, compañero de clase, muerto animado… */
+export function usosCompanero(m: Crudo5e): string[] {
+  const out: string[] = [];
+  const clase = typeof m.summonedByClass === 'string' ? m.summonedByClass.split('|')[0] : undefined;
+  if (clase) out.push(`Compañero de ${CLASE_ES[clase] ?? clase}`);
+  if (m.familiar) out.push('Find Familiar');
+  const deLibroBasico = LIBROS_BASICOS.has(m.source);
+  if (deLibroBasico && m.source === 'MM' && MONTURAS_2014.has(base(m))) out.push('Find Steed (2014)');
+  if (deLibroBasico && m.source === 'MM' && MONTURAS_MAYORES.has(base(m))) out.push('Find Greater Steed');
+  if (conjuroDe(m) && /^Find (?:Greater )?Steed$/.test(conjuroDe(m)!)) out.push('Find Steed');
+  if (deLibroBasico && ANIMAR_MUERTOS.has(base(m))) out.push('Animate Dead');
+  if (deLibroBasico && CREAR_MUERTOS.has(base(m))) out.push('Create Undead');
+  // [2014] Beast Master: una bestia de desafío 1/4 o menos, Mediana o más pequeña
+  if (tipoBase(m) === 'beast' && !clase && m.source !== 'XMM' && cr(m) <= 0.25 && tamanos(m).every((t) => ['T', 'S', 'M'].includes(t)) && !esEnjambre(m)) out.push('Beast Master (2014)');
+  return out;
+}
+
 export const BLOQUES: BloqueCriaturas[] = [
   {
     id: 'bestias',
@@ -66,7 +97,7 @@ export const BLOQUES: BloqueCriaturas[] = [
     // Las bestias que salen de un conjuro o una clase (el espíritu bestial, la bestia del explorador) van en su bloque
     entra: (m) => (tipoBase(m) === 'beast' && !m.summonedBySpell && !m.summonedByClass) || ELEMENTALES_LUNA.has(claveDe(m)),
     etiquetas: (m) => [
-      ...(m.familiar ? ['familiar'] : []),
+      ...usosCompanero(m),
       ...(esEnjambre(m) ? ['enjambre'] : []),
       ...(ELEMENTALES_LUNA.has(claveDe(m)) ? ['forma elemental', ...conjurosQueLaTraen(m)] : []),
     ],
@@ -78,6 +109,15 @@ export const BLOQUES: BloqueCriaturas[] = [
     entra: (m) => !!conjuroDe(m) && !/^Find (?:Greater )?Steed$/.test(conjuroDe(m)!),
     soloVersiones: true,
     etiquetas: (m) => ['invocación', conjuroDe(m)!],
+  },
+  {
+    id: 'companeros',
+    titulo: 'Compañeros: de clase (bestia del explorador, defensor de acero, espíritu de fuego…), familiares, monturas y muertos animados',
+    // Las bestias van con las bestias (con las mismas etiquetas); aquí, lo demás
+    entra: (m) => !!m.summonedByClass || (!!conjuroDe(m) && /^Find (?:Greater )?Steed$/.test(conjuroDe(m)!))
+      || (tipoBase(m) !== 'beast' && !conjuroDe(m) && !m.isNamedCreature && usosCompanero(m).length > 0),
+    soloVersiones: true,
+    etiquetas: (m) => ['compañero', ...usosCompanero(m)],
   },
   {
     id: 'conjuradas',
