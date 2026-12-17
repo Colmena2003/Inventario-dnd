@@ -9,7 +9,9 @@ import { valorDesafio } from './bestiario';
 import type { Edicion } from './ediciones';
 import { velocidadesDeTexto } from './actor';
 import { norm } from './texto';
-import type { Caracteristica, Criatura } from './tipos';
+import type { Caracteristica, Criatura, HabilidadPj } from './tipos';
+import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
+import { DESCRIPCION_MAX } from './registro';
 
 export type FichaCompendio = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 
@@ -70,6 +72,23 @@ export interface DatosLanzamiento {
   lanzador?: string;
 }
 
+/**
+ * Un conjuro de su magia, guardado por referencia al compendio (los datos pesan la mitad): al cargar, `resolverConjuros`
+ * lo copia entero con `rasgoDeEntrada`, como lo haría el taller.
+ */
+export interface ConjuroDeCriatura {
+  /** Su id en la ficha. */
+  id: string;
+  /** El id del conjuro en el compendio: «conjuro:fireball». */
+  ref: string;
+  /** «self only», «level 4 version». */
+  nota?: string;
+  /** Innato: sin espacio. */
+  innato?: boolean;
+  /** Innato «X al día» (sin él, a voluntad). */
+  usosMax?: number;
+}
+
 export interface EntradaCriatura {
   /** «wolf|xmm»: nombre y libro de 5etools, en minúsculas. */
   clave: string;
@@ -83,21 +102,42 @@ export interface EntradaCriatura {
   ficha: FichaCompendio;
   /** Si sale de un conjuro y cambia con su nivel y su lanzador. */
   invocacion?: InvocacionCompendio;
+  /** Los conjuros de su magia, por referencia (se copian en `ficha.lanzador.conjuros` al cargar). */
+  conjuros?: ConjuroDeCriatura[];
+}
+
+/** El conjuro entero de una referencia: el del compendio, con lo innato, sus usos y su nota. */
+export function conjuroDeRef(x: ConjuroDeCriatura, entrada: EntradaConjuro): HabilidadPj {
+  const h = rasgoDeEntrada(entrada, x.id);
+  return {
+    ...h, ...(x.nota ? { descripcion: `(${x.nota}.) ${h.descripcion ?? ''}`.slice(0, DESCRIPCION_MAX) } : {}),
+    ...(x.innato ? { conjuro: { ...h.conjuro!, innato: true }, ...(x.usosMax ? { usosMax: x.usosMax, usos: x.usosMax, recarga: 'Descanso largo' } : {}) } : {}),
+  };
+}
+
+/** Copia en su ficha los conjuros que trae por referencia (los que no estén en el compendio se quedan fuera). */
+export function resolverConjuros(e: EntradaCriatura, porId: ReadonlyMap<string, EntradaConjuro>): EntradaCriatura {
+  if (!e.conjuros?.length || !e.ficha.lanzador) return e;
+  const conjuros = e.conjuros.flatMap((x) => { const c = porId.get(x.ref); return c ? [conjuroDeRef(x, c)] : []; });
+  return { ...e, ficha: { ...e.ficha, lanzador: { ...e.ficha.lanzador, conjuros } } };
 }
 
 /** Los bloques de datos, por si se quiere cargar solo uno. */
-export const BLOQUES_COMPENDIO = ['bestias', 'invocaciones', 'companeros', 'conjuradas'] as const;
+export const BLOQUES_COMPENDIO = ['bestias', 'invocaciones', 'companeros', 'conjuradas', 'manual'] as const;
 export type BloqueCompendio = (typeof BLOQUES_COMPENDIO)[number];
 
 /** Carga los bloques (cada uno es un archivo aparte: no pesa en la web hasta que se abre el compendio). */
 export async function cargarCompendioCriaturas(): Promise<EntradaCriatura[]> {
-  const partes = await Promise.all([
+  const [hechizos, ...partes] = await Promise.all([
+    import('../data/compendio/hechizos.json').then((m) => m.default as unknown as EntradaConjuro[]),
     import('../data/criaturas/bestias.json').then((m) => m.default as unknown as EntradaCriatura[]),
     import('../data/criaturas/invocaciones.json').then((m) => m.default as unknown as EntradaCriatura[]),
     import('../data/criaturas/companeros.json').then((m) => m.default as unknown as EntradaCriatura[]),
     import('../data/criaturas/conjuradas.json').then((m) => m.default as unknown as EntradaCriatura[]),
+    import('../data/criaturas/manual.json').then((m) => m.default as unknown as EntradaCriatura[]),
   ]);
-  return partes.flat();
+  const porId = new Map(hechizos.map((x) => [x.id, x]));
+  return partes.flat().map((e) => resolverConjuros(e, porId));
 }
 
 // ── Forma salvaje ───────────────────────────────────────────────────

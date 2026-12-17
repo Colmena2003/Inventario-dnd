@@ -76,7 +76,8 @@ const SENTIDO: [RegExp, string][] = [
 // ── Utilidades ─────────────────────────────────────────────────────
 
 const mayus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const num = (s: string | number | undefined) => (typeof s === 'number' ? s : Number(String(s ?? '').replace(/[^\d-]/g, '')));
+/** El primer número de un valor: «+4 (+6 while in snake form)» → 4 (la nota no cuenta). */
+const num = (s: string | number | undefined) => (typeof s === 'number' ? s : Number(String(s ?? '').match(/[+-]?\d+/)?.[0] ?? NaN));
 const crudoDeEntradas = (x: unknown) => JSON.stringify(x ?? '');
 
 /** «2d6 + 3» → { cantidad: 2, caras: 6, fijo: 3 }; «1» → { 0, 0, 1 }. null si no es una fórmula sencilla. */
@@ -109,7 +110,8 @@ function tipoDe(m: Crudo5e): { tipo?: string; subtipo?: string } {
 }
 
 function tamanoDe(m: Crudo5e): string | undefined {
-  const s = (m.size as string[] | undefined) ?? [];
+  // Casi siempre una lista de letras; alguna criatura lo trae suelto
+  const s = ([] as unknown[]).concat(m.size ?? []).filter((x): x is string => typeof x === 'string');
   return s.length ? s.map((x) => TAMANO_TEXTO[TAMANO_LETRA[x]] ?? x).join(' o ') : undefined;
 }
 
@@ -450,7 +452,7 @@ function salvacion2014(ctx: Contexto, crudo: string, tieneAtaque: boolean): { s:
     || /(?:On a successful save|If the saving throw is successful|On a success),? (?:the target|a target|it) takes half/i.test(despues);
   const partes = partesDe(tras);
   const cond = tras.match(/\{@condition ([^}|]+)/)?.[1]?.toLowerCase();
-  const pone = !!cond && !!CONDICION[cond] && (/or (?:be(?:come)?|be knocked|have the|has the|is)\b[^.]*?\{@condition/i.test(tras)
+  const pone = !!cond && !!CONDICION[cond] && (/or (?:be(?:come)?|be knocked|have the|has the|is|fall)\b[^.]*?\{@condition/i.test(tras)
     || /On (?:a )?fail(?:ure|ed save)\b[^.]*\band (?:is|be)\b[^.]*\{@condition/i.test(tras));
   const s: SalvacionCriatura = {
     car: CAR_INGLES[m[2].toLowerCase()], cd: Number(m[1]), alSuperar: mitad ? 'mitad' : 'nada',
@@ -491,10 +493,11 @@ function impactosDe(trozo: string): ImpactoCriatura[] {
 /** Área y objetivos de un texto: «each creature in a 15-foot Cone» → «cono de 15 pies», todos. */
 function areaDe(texto: string): { area?: string; objetivos?: number } {
   const t = limpiar(texto);
-  const forma = t.match(/(\d+)-foot(?:-long,? (\d+)-foot-wide)?(?:-radius)?\s+(cone|cube|line|sphere|emanation|cylinder)/i);
+  const forma = t.match(/(\d+)-foot(?:-long,? (\d+)-foot-wide)?(?:-radius)?\s+(cone|cube|line|sphere|emanation|cylinder)(?: that is (\d+) feet wide)?/i);
   const radio = t.match(/within (\d+) (?:feet|ft\.?) of/i);
   const cada = /\beach creature\b|\beach other creature\b|\bany number of\b/i.test(t);
-  const area = forma ? `${({ cone: 'cono', cube: 'cubo', line: 'línea', sphere: 'esfera', emanation: 'emanación', cylinder: 'cilindro' } as Record<string, string>)[forma[3].toLowerCase()]} de ${forma[1]} pies${forma[2] ? ` (${forma[2]} de ancho)` : ''}`
+  const ancho = forma?.[2] ?? forma?.[4];
+  const area = forma ? `${({ cone: 'cono', cube: 'cubo', line: 'línea', sphere: 'esfera', emanation: 'emanación', cylinder: 'cilindro' } as Record<string, string>)[forma[3].toLowerCase()]} de ${forma[1]} pies${ancho ? ` (${ancho} de ancho)` : ''}`
     : cada && radio ? `a ${radio[1]} pies o menos` : undefined;
   const dos = t.match(/\b(two|three|four|up to (?:two|three|four)) (?:creatures|targets)\b/i);
   const objetivos = cada ? 0 : dos ? NUMERO[dos[1].replace(/^up to /i, '').toLowerCase()] : undefined;
@@ -629,8 +632,10 @@ export function ataquesMultiples(texto: string): { n: number; usa: string[] } | 
   const frase = t.split(/(?<=\.)\s/).find((f) => /\bmakes?\b[^.]*\battacks?\b/i.test(f));
   if (!frase) return null;
   const tras = frase.slice(frase.search(/\bmakes?\b/i));
-  // Las que usa en la misma frase cuentan una cada una («and uses Constrict»)
-  const usosEnFrase = [...tras.matchAll(/\buses (?:its )?[A-Z]/g)].length;
+  // Las que usa en la misma frase cuentan una cada una («and uses Constrict»); y la que usa antes en otra frase («The
+  // dragon can use its Frightful Presence. It then makes three attacks»), una más
+  const usosEnFrase = [...tras.matchAll(/\buses (?:its )?[A-Z]/g)].length
+    + (/\bcan use (?:its )?[A-Z][\w' ]+?\.\s*(?:It|The [\w ]+?) then makes\b/i.test(t) ? 1 : 0);
   const total = tras.match(/makes? (\w+) (?:\w+ )?attacks?\s*(?::|,|\.|$|with|using|in any combination)/i);
   if (total && NUMERO[total[1].toLowerCase()] && !/\band (?:one|two|three|four)\b[^:]*attack/i.test(tras.slice(total.index! + total[0].length - 1).split(':')[0])) {
     return { n: NUMERO[total[1].toLowerCase()] + usosEnFrase, usa };
@@ -691,6 +696,20 @@ function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?
       else ctx.avisos.push({ criatura: ctx.m.name, que: `Multiattack sin número claro: ${descripcion.slice(0, 120)}` });
       // Se queda en sus rasgos: dice qué ataques combina, y la barra ya deja hacer esos ataques con una acción
       out.push({ ...base, tipo: 'rasgo', automatizacion: 'texto', gasto: undefined });
+      continue;
+    }
+    // «The dragon uses one of the following breath weapons.» + lista: una acción por cada una, con la recarga compartida
+    const lista = entradas.find((e): e is { type: string; items: { name?: string; entry?: string; entries?: unknown[] }[] } => !!e && typeof e === 'object' && (e as { type?: string }).type === 'list');
+    const opciones = lista?.items.filter((y) => y.name && (y.entry || y.entries)) ?? [];
+    if (lista && opciones.length > 1 && /one of the following/i.test(String(entradas[0]))) {
+      const grupo = `recarga-${nc.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      for (const y of opciones) {
+        const crudoY = (y.entry ? [y.entry] : y.entries) as unknown[];
+        const nombreY = `${nc.nombre}: ${limpiar(y.name!).replace(/\.$/, '')}`;
+        const hY: HabilidadCriatura = { ...base, id: idHab(String(++contador), tipo, nombreY), nombre: nombreY, descripcion: aTexto(crudoY as never), recargaGrupo: grupo };
+        const a = ataqueDe(ctx, crudoY);
+        out.push(a ? { ...hY, ataque: a } : hY);
+      }
       continue;
     }
     const crudo = (entradas.find((e) => typeof e === 'string') as string | undefined) ?? '';
@@ -878,6 +897,13 @@ export function criaturaDe5e(m: Crudo5e, edicion: Edicion, imagen?: string, busc
     ...legendarias,
   ];
   if (legendarias.length) c.recursos = { legendarias: num(m.legendaryActions as number) || 3 };
+  // «Tail Attack: The dragon makes a tail attack», «Pounce: … it makes one Rend attack»: la legendaria usa ese ataque
+  for (const h of c.habilidades.filter((x) => x.tipo === 'legendaria' && !x.ataque)) {
+    const t = limpiar(h.descripcion ?? '');
+    const q = (t.match(/\bmakes? (?:a|an|one) ([\w' ]+?) attack\b/i)?.[1] ?? t.match(/^The [\w ]+? uses (?:its )?([A-Z][\w' ]+?)\.?$/)?.[1])?.toLowerCase();
+    const base = q && c.habilidades.find((x) => x.tipo === 'accion' && x.ataque && (x.nombre ?? '').toLowerCase() === q);
+    if (base) h.ataque = structuredClone(base.ataque);
+  }
   // Ids que no cambien entre importaciones: su posición
   c.habilidades = c.habilidades.map((h, i) => ({ ...h, id: `h${i + 1}-${h.id.split('-').slice(1, -1).join('-')}`.slice(0, 48) }));
   const sinAutomatizar = c.habilidades.filter((h) => h.tipo !== 'rasgo' && !h.ataque && /\d+\s*\(\d+d\d+|DC \d+|[+-]\d+ to hit|\+\d+, reach|⟦/i.test(h.descripcion ?? '')).map((h) => h.nombre ?? '');

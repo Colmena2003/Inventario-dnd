@@ -5,16 +5,19 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./salvacionesPendientes', async (original) => ({ ...(await original<typeof import('./salvacionesPendientes')>()), salvacionesPedidas: () => false }));
 import bestias from '../data/criaturas/bestias.json';
+import hechizos from '../data/compendio/hechizos.json';
+import type { EntradaConjuro } from './compendio';
 import invocaciones from '../data/criaturas/invocaciones.json';
 import conjuradas from '../data/criaturas/conjuradas.json';
 import companeros from '../data/criaturas/companeros.json';
+import manual from '../data/criaturas/manual.json';
 import { prepararConjuroCriatura } from './lanzadorCriatura';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { actorDe } from './actor';
 import { motivoNoPuede, prepararAtaqueCriatura } from './ataqueCriatura';
 import {
-  type DatosLanzamiento, type EntradaCriatura, fichaInvocada, textoInvocado, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, valeComoForma, yaEnBestiario,
+  type DatosLanzamiento, type EntradaCriatura, fichaInvocada, resolverConjuros, textoInvocado, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, valeComoForma, yaEnBestiario,
 } from './compendioCriaturas';
 import { ataquesPorAccion, recursoDe } from './economia';
 import { anadirInstancias, prepararInstancias } from './encuentro';
@@ -24,7 +27,10 @@ import { crearEntrada } from './registro';
 import { validarCriatura } from './bestiario';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
 
-const lista = [...(bestias as unknown as EntradaCriatura[]), ...(invocaciones as unknown as EntradaCriatura[]), ...(conjuradas as unknown as EntradaCriatura[]), ...(companeros as unknown as EntradaCriatura[])];
+// Como la web al cargar: los conjuros por referencia, copiados del compendio
+const porId = new Map((hechizos as unknown as EntradaConjuro[]).map((x) => [x.id, x]));
+const lista = [...(bestias as unknown as EntradaCriatura[]), ...(invocaciones as unknown as EntradaCriatura[]), ...(conjuradas as unknown as EntradaCriatura[]), ...(companeros as unknown as EntradaCriatura[]), ...(manual as unknown as EntradaCriatura[])]
+  .map((e) => resolverConjuros(e, porId));
 const de = (nombre: string, edicion: '2014' | '2024') => lista.find((e) => e.ficha.nombre === nombre && e.edicion === edicion)!;
 const fijo = (n: number) => () => n;
 const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
@@ -381,5 +387,50 @@ describe('el texto de una invocación con sus números', () => {
     expect(textoInvocado('restore 2d8 + ⟦pb⟧ hit points', l)).toBe('restore 2d8 + 3 hit points');
     expect(textoInvocado('1d8 + 2 + ⟦mod⟧ Slashing', l)).toBe('1d8 + 4 Slashing');
     expect(textoInvocado('+⟦ataque⟧ to hit, DC ⟦cd⟧; +⟦3+pb⟧ to hit', l)).toBe('+7 to hit, DC 15; +6 to hit');
+  });
+});
+
+describe('conjuros por referencia', () => {
+  it('cada referencia está en el compendio y llega entera a la ficha', () => {
+    for (const e of lista.filter((x) => x.conjuros?.length)) {
+      expect(e.ficha.lanzador!.conjuros.length, e.clave).toBe(e.conjuros!.length);
+      for (const h of e.ficha.lanzador!.conjuros) expect(h.conjuro?.nivel, `${e.clave} ${h.nombre}`).toBeTypeOf('number');
+    }
+  });
+});
+
+describe('las más usadas: el Monster Manual de 2014 y el de 2025', () => {
+  it('el dragón rojo adulto (2014): aliento en cono con su CD, Ataque múltiple con Frightful Presence y la cola legendaria', () => {
+    const f = de('Adult Red Dragon', '2014').ficha;
+    const aliento = f.habilidades.find((h) => h.nombre === 'Fire Breath')!;
+    expect(aliento.recarga).toBe('5-6');
+    expect(aliento.ataque).toMatchObject({ area: 'cono de 60 pies', objetivos: 0, salvacion: { car: 'des', cd: 21, alSuperar: 'mitad', danos: [{ cantidad: 18, caras: 6, tipo: 'fuego' }] } });
+    expect(f).toMatchObject({ ataquesPorAccion: 4, multiataque: ['frightful presence'], recursos: { legendarias: 3 } });
+    const cola = f.habilidades.find((h) => h.nombre === 'Tail Attack')!;
+    expect(cola.tipo).toBe('legendaria');
+    expect(cola.ataque).toEqual(f.habilidades.find((h) => h.nombre === 'Tail')!.ataque);
+  });
+
+  it('los dos alientos del dragón de latón comparten la recarga: usar uno bloquea el otro', () => {
+    const { e, ids: [dr] } = mesa(de('Adult Brass Dragon', '2014'));
+    const c = e.bestiario![0];
+    const fuego = c.habilidades.find((h) => h.nombre === 'Breath Weapons: Fire Breath')!;
+    const sueno = c.habilidades.find((h) => h.nombre === 'Breath Weapons: Sleep Breath')!;
+    expect(fuego.recargaGrupo).toBe(sueno.recargaGrupo);
+    const i = { ...e.instancias!.find((x) => x.id === dr)!, recargando: [fuego.id] };
+    expect(motivoNoPuede(e, i, sueno)).toMatch(/comparte la recarga/);
+  });
+
+  it('el goblin de 2014 y el de 2025 son fichas distintas, cada una con lo suyo', () => {
+    const g14 = de('Goblin', '2014').ficha, g24 = de('Goblin Warrior', '2024').ficha;
+    expect(g14.habilidades.map((h) => h.nombre)).toEqual(expect.arrayContaining(['Nimble Escape', 'Scimitar', 'Shortbow']));
+    expect(g24.habilidades.some((h) => h.ataque)).toBe(true);
+  });
+
+  it('el mago (2014): espacios por nivel, nivel 9, CD 14 y +6 con sus conjuros enteros', () => {
+    const l = de('Mage', '2014').ficha.lanzador!;
+    expect(l).toMatchObject({ car: 'int', nivel: 9, cd: 14, ataque: 6, espacios: [4, 3, 3, 3, 1] });
+    expect(l.conjuros.map((h) => h.nombre)).toEqual(expect.arrayContaining(['Fire Bolt', 'Fireball', 'Cone of Cold']));
+    expect(l.conjuros.find((h) => h.nombre === 'Fireball')!.conjuro?.innato).toBeFalsy();
   });
 });

@@ -136,6 +136,7 @@ describe('criaturas de 5etools', () => {
     expect(ataquesMultiples('The deinonychus makes one Bite attack and two Claw attacks.')?.n).toBe(3);
     expect(ataquesMultiples('The snake makes one Bite attack and uses Constrict.')).toEqual({ n: 2, usa: ['constrict'] });
     expect(ataquesMultiples('The lion makes two Rend attacks. It can replace one attack with a use of Roar.')).toEqual({ n: 2, usa: ['roar'] });
+    expect(ataquesMultiples('The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.')).toEqual({ n: 4, usa: ['frightful presence'] });
   });
 
   it('el nombre con su coste', () => {

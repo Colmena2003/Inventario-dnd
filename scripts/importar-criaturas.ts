@@ -11,7 +11,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { EntradaCriatura } from '../src/domain/compendioCriaturas';
+import { resolverConjuros, type ConjuroDeCriatura, type EntradaCriatura } from '../src/domain/compendioCriaturas';
 import { rasgoDeEntrada, type EntradaConjuro } from '../src/domain/compendio';
 import { RAIZ_5ETOOLS, fuenteReimpresion } from './5etools/cargar';
 import { resolverCopias } from './5etools/copias';
@@ -61,7 +61,15 @@ function conVersiones(m: Crudo5e, soloVersiones: boolean): Crudo5e[] {
   const tokenBase = tokenDe(m);
   const { _versions: _v, ...base } = m;
   const out: Crudo5e[] = soloVersiones ? [] : [base as Crudo5e];
-  for (const [n, x] of expandirVersiones({ ...m, edicion: edicionFuente(meta, m.source) } as never).entries()) {
+  let versiones: ReturnType<typeof expandirVersiones>;
+  try {
+    versiones = expandirVersiones({ ...m, edicion: edicionFuente(meta, m.source) } as never);
+  } catch (e) {
+    // Un modo de copia que no sabemos (el archimago con familiar añade conjuros): solo la base
+    avisosTodos.push({ criatura: m.name, que: `versiones sin desplegar (${(e as Error).message.split(': ').pop()})` });
+    return soloVersiones ? [] : [base as Crudo5e];
+  }
+  for (const [n, x] of versiones.entries()) {
     const crudaV = vs[Math.min(n, vs.length - 1)];
     const propio = 'hasToken' in crudaV || ('_abstract' in crudaV && 'hasToken' in (crudaV._abstract as object));
     const v = { ...(x as unknown as Crudo5e) };
@@ -171,10 +179,28 @@ for (const bloque of BLOQUES) {
   hechos.push({ id: bloque.id, entradas });
 }
 
+/**
+ * Los conjuros se guardan por referencia (la web los copia del compendio al cargar: `resolverConjuros`). Se comprueba
+ * aquí que al copiarlos sale exactamente lo mismo que se ha traducido.
+ */
+const porId = new Map(hechizos.map((x) => [x.id, x]));
+function compacta(e: EntradaCriatura): EntradaCriatura {
+  const l = e.ficha.lanzador;
+  if (!l?.conjuros.length) return e;
+  const conjuros: ConjuroDeCriatura[] = l.conjuros.map((h) => {
+    const nota = h.descripcion?.match(/^\((.+?)\.\) /)?.[1];
+    return { id: h.id, ref: h.compendioId!, ...(nota ? { nota } : {}), ...(h.conjuro?.innato ? { innato: true } : {}), ...(h.conjuro?.innato && h.usosMax ? { usosMax: h.usosMax } : {}) };
+  });
+  const c: EntradaCriatura = { ...e, conjuros, ficha: { ...e.ficha, lanzador: { ...l, conjuros: [] } } };
+  const vuelta = resolverConjuros(c, porId);
+  if (JSON.stringify(vuelta.ficha) !== JSON.stringify(e.ficha)) throw new Error(`${e.clave}: los conjuros por referencia no dan lo mismo`);
+  return c;
+}
+
 // Se escriben al final: un bloque posterior puede haber sumado etiquetas a las de uno anterior
 if (escribir) {
   if (!existsSync(SALIDA)) mkdirSync(SALIDA, { recursive: true });
-  for (const b of hechos) writeFileSync(join(SALIDA, `${b.id}.json`), `${JSON.stringify(b.entradas)}\n`);
+  for (const b of hechos) writeFileSync(join(SALIDA, `${b.id}.json`), `${JSON.stringify(b.entradas.map(compacta))}\n`);
 }
 
 if (avisosTodos.length) {

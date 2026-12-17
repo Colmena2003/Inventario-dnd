@@ -71,7 +71,7 @@ const ANIMAR_MUERTOS = nombres('Skeleton', 'Zombie');
 const CREAR_MUERTOS = nombres('Ghoul', 'Ghast', 'Wight', 'Mummy');
 const LIBROS_BASICOS = new Set(['MM', 'XMM']);
 const base = (m: Crudo5e) => m.name.toLowerCase();
-const tamanos = (m: Crudo5e) => (m.size as string[] | undefined) ?? [];
+const tamanos = (m: Crudo5e) => ([] as unknown[]).concat(m.size ?? []).filter((x): x is string => typeof x === 'string');
 
 /** Para qué compañero vale: familiar, montura, compañero de clase, muerto animado… */
 export function usosCompanero(m: Crudo5e): string[] {
@@ -125,5 +125,12 @@ export const BLOQUES: BloqueCriaturas[] = [
     // Las criaturas con nombre propio (un PNJ concreto) no se conjuran; los elementales de la Luna ya están con las bestias
     entra: (m) => !conjuroDe(m) && !m.summonedByClass && !m.isNamedCreature && !ELEMENTALES_LUNA.has(claveDe(m)) && conjurosQueLaTraen(m).length > 0,
     etiquetas: (m) => ['conjurada', ...conjurosQueLaTraen(m)],
+  },
+  {
+    id: 'manual',
+    titulo: 'Las más usadas: todo el Monster Manual de 2014 y el de 2025 (humanoides, dragones, no muertos, gigantes…)',
+    // Las que ya están en otro bloque se quedan allí (con las etiquetas de los dos)
+    entra: (m) => (m.source === 'MM' || m.source === 'XMM') && !conjuroDe(m) && !m.summonedByClass,
+    etiquetas: (m) => ['manual de monstruos', ...usosCompanero(m), ...conjurosQueLaTraen(m)],
   },
 ];

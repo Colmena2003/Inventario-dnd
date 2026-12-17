@@ -144,6 +144,11 @@ export function motivoNoPuede(e: Estado, i: Instancia, h: HabilidadCriatura): st
     if (!dentroDeAtaque && recursoDe(e, i.id, RECURSO[g]!).quedan <= 0) return `Ya ha gastado su ${NOMBRE_GASTO[g].toLowerCase()} de este turno`;
   }
   if ((i.recargando ?? []).includes(h.id)) return `${h.nombre ?? 'Esa acción'} se está recargando`;
+  // La que comparte recarga con otra que se está recargando (el otro aliento del dragón)
+  if (h.recargaGrupo) {
+    const otra = plantillaDe(e, i)?.habilidades.find((x) => x.id !== h.id && x.recargaGrupo === h.recargaGrupo && (i.recargando ?? []).includes(x.id));
+    if (otra) return `${h.nombre ?? 'Esa acción'} comparte la recarga con ${otra.nombre ?? 'otra'}, que se está recargando`;
+  }
   if (h.usosMax && (i.usosGastados?.[h.id] ?? 0) >= h.usosMax) return `${h.nombre ?? 'Esa acción'}: sin usos (${h.usosMax})`;
   return null;
 }

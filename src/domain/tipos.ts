@@ -869,6 +869,11 @@ export interface HabilidadCriatura {
   efectosAtaque?: EfectoAtaque[];
   usosMax?: number;
   recarga?: string;
+  /**
+   * Comparte la recarga con las de su mismo grupo (los dos alientos de un dragón metálico de 2014): mientras una se
+   * recarga, las demás tampoco se pueden usar.
+   */
+  recargaGrupo?: string;
   // ── Ficha estructurada (fichaCriatura.ts): lo que la Mesa usa sola en combate ──
   /** Lo que gasta usarla en combate. Sin él, se deduce de su tipo (acción, reacción, legendaria) o de `coste`. */
   gasto?: GastoCriatura;
