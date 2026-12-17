@@ -5,6 +5,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-17, `mesa/comodidad-3`)**: la Mesa ha tocado archivos comunes. `App.tsx` (monta `BuscadorRapido`),
+  `Atajos.tsx` (E y la lista), `chatCtx.ts`, `PanelChat.tsx` y `Chat.tsx` (`escribir` y `foco`; ↑ y ↓ en el campo),
+  `Dados.tsx`, `dados/mesa.ts` y `preferencias.ts` (el ritmo de los dados), `criatura/BarraCriatura.tsx` y
+  `sistema.css`. Si el Cofre añade una pantalla, sale sola en el buscador (`PESTANAS`). Sin SQL.
 - **Aviso (2026-12-17, `mesa/comodidad`)**: la Mesa ha tocado archivos comunes o del Cofre. `Inicio` (`inicio.css` y
   `App.tsx`): la lista de campañas usa el lienzo compacto en pantallas pequeñas; el Cofre, no. `BarraCriatura.tsx`
   (apuntar en el mapa), `Atajos.tsx`, `store/historial.ts` (`aplicar-dano` sin `tiradaId` se deshace),
@@ -40,6 +44,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-17 · Comodidad, quinta vuelta: alcance, buscador y ataques con menos clics** (rama `mesa/comodidad-3`, sin SQL).
+- Hasta dónde llega: `domain/alcanceMovimiento.ts` (`alcanzables`, `manchaDe`) y `AlcanceMovimiento` en
+  `ui/mesa/Senalado.tsx`. A un jugador no le descubre nada que no vea (niebla, oscuridad); el Máster atraviesa muros.
+- El ratón une listas y mapa: `store/senalado.ts`. `DistanciaSenalado` y `LuzSenalado` se repintan solos, sin la capa.
+- Buscador (Ctrl + K): `ui/BuscadorRapido.tsx`, `domain/buscador.ts` y `ui/mesa/mandoMesa.ts` (lo que el tablero deja
+  hacer desde fuera: fichas que ve quien mira, centrar, abrir escena).
+- `unicoEnemigoAlAlcance` (`domain/apuntar.ts`): solo armas que no se lanzan ni disparan y enemigos que se ven.
+- Tecla D (`EncimaBarra`): el botón se elige con `BOTON_QUE_TOCA`; si una tarjeta nueva usa otra clase, añadirla ahí.
+- Dados: `Mesa.apurar` cambia el ritmo con los dados en el aire; en ráfaga se acortan las pausas.
+- Pruebas de punta a punta de la Mesa (fichas, movimiento, objetivos, reacciones, tablero), en verde.
 
 **2026-12-17 · Comodidad, cuarta vuelta: esperar el turno y los refuerzos** (rama `mesa/comodidad-2`, sin SQL).
 - `turnosHasta` (`domain/combateMesa.ts`): turnos que faltan, sin contar las criaturas escondidas. Lo pinta el reloj de

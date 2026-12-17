@@ -27,7 +27,7 @@ export function LuzSenalado() {
   return (
     <style>{s.en === 'lista'
       ? `.mf[data-actor="${id}"]:not(.fantasma) .mf-luz { display: block; }`
-      : `.ini-p[data-id="${id}"] .ini-retrato, .ini-p[data-id="esp-${id}"] .ini-retrato, .gm[data-actor="${id}"] .gm-token { filter: brightness(1.25) drop-shadow(0 0 7px #f0d38a); }`}
+      : `.ini-p[data-id="${id}"] .ini-retrato, .ini-p[data-id="esp-${id}"] .ini-retrato, .gm[data-actor="${id}"] .gm-token { filter: brightness(1.35); }`}
     </style>
   );
 }

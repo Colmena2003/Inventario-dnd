@@ -148,3 +148,4 @@ kbd {
 .br-nada { margin: 0; padding: 26px 22px; text-align: center; font: italic 17px var(--f-datos); color: var(--texto-2); }
 .br-pie { margin: 0; padding: 10px 22px; border-top: 1px solid var(--t-2c2419); font: 13px var(--f-datos); color: var(--texto-3); }
 .lienzo.compacto .br-pie { display: none; }
+.lienzo.compacto .buscador-rapido ul { padding-bottom: 22px; }
