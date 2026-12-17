@@ -54,10 +54,14 @@ export interface ReglasTiendas {
   ciudades?: Record<string, NivelReputacion>;
 }
 
-/** Qué hace falta para entrar en la trastienda: una reputación mínima o superar una tirada. */
+/**
+ * Qué hace falta para entrar en la trastienda: una reputación mínima o superar una tirada. La CD solo va en la fila de la
+ * trastienda, que no llega a los jugadores mientras está cerrada: en la tienda queda el requisito sin ella (lo que ve el
+ * jugador en la puerta). Las tiendas guardadas antes del 2026-12-17 la llevan aún en la tienda hasta que se guarden.
+ */
 export type RequisitoTrastienda =
   | { tipo: 'reputacion'; nivel: NivelReputacion }
-  | { tipo: 'tirada'; habilidad: string; cd: number };
+  | { tipo: 'tirada'; habilidad: string; cd?: number };
 
 export interface Tienda {
   id: string;
@@ -108,7 +112,8 @@ export interface Trato {
   ofertaPc: number;
   /** No es un trato: es llamar a la puerta de la trastienda (fase 3). Va como trato porque es lo que el jugador puede
    *  escribir en el servidor sin SQL nuevo. `pide`: espera al Máster; `tirada`: el Máster pide una tirada; `tirado`:
-   *  el jugador ya tiró (`total`). Abierta, el trato queda «cerrado»; negada, «rechazado». */
+   *  el jugador ya tiró (`total`). Abierta, el trato queda «cerrado»; negada, «rechazado». La CD no va aquí (el jugador
+   *  ve su trato): la sabe el Máster por el requisito (`cdDeLlamada`); solo la llevan las llamadas de antes del 2026-12-17. */
   puerta?: { paso: 'pide' | 'tirada' | 'tirado'; habilidad?: string; cd?: number; total?: number };
   /** Trueque (fase 4): la oferta del Máster son `compra` (de las existencias) y `pcDm`; la del jugador, `vende` (de su
    *  inventario) y `pcJug`. Se cierra cuando aceptan los dos; cualquier cambio de oferta quita las dos aceptaciones. */
@@ -237,6 +242,23 @@ export const tiendasDeLista = (l: Tienda[]) => l.filter((t) => !t.de);
 
 /** La trastienda de una tienda, si tiene (el jugador solo la recibe cuando está abierta). */
 export const trastiendaDe = (l: Tienda[], t: Pick<Tienda, 'id'>) => l.find((x) => x.de === t.id);
+
+/** La CD de la trastienda cuando no hay una puesta (y la de pedir tirada con un requisito de reputación). */
+export const CD_TRASTIENDA = 15;
+
+/** El requisito entero (con la CD): el de la trastienda o, en las tiendas de antes, el de la tienda. */
+export const requisitoCompleto = (l: Tienda[], t: Tienda): RequisitoTrastienda | undefined => trastiendaDe(l, t)?.requisito ?? t.requisito;
+
+/** El requisito tal como lo ve el jugador en la tienda: sin la CD. */
+export const requisitoPublico = (r: RequisitoTrastienda | undefined): RequisitoTrastienda | undefined =>
+  r?.tipo === 'tirada' ? { tipo: 'tirada', habilidad: r.habilidad } : r;
+
+/** La CD de la tirada de una llamada a la puerta: la que se pidió (llamadas de antes) o la del requisito (solo el Máster). */
+export function cdDeLlamada(l: Tienda[], t: Tienda, x: Pick<Trato, 'puerta'>): number {
+  if (x.puerta?.cd != null) return x.puerta.cd;
+  const r = requisitoCompleto(l, t);
+  return r?.tipo === 'tirada' && r.cd != null ? r.cd : CD_TRASTIENDA;
+}
 
 /** Id de la fila de la trastienda de una tienda. */
 export const idTrastienda = (tiendaId: string) => `${tiendaId}~trastienda`;

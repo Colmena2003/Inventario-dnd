@@ -45,6 +45,21 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Flecos de las tiendas** (rama `claude/busy-pascal-qjf5ox`, de main 9b64528; **sin SQL**; sin publicar,
+espera el sí de la dueña). (1) **La CD de la trastienda no llega al jugador**: el requisito entero va en la fila de la
+trastienda (`requisitoCompleto`) y en la tienda queda sin la CD (`requisitoPublico`, `repartirRequisito` en
+`guardar-tienda`; al reenviar la tienda sin CD desde el escaparate, la CD se queda). La tirada pedida ya no la lleva
+(`puerta` sin `cd`): el Máster la saca con `cdDeLlamada` (las llamadas de antes la llevan aún). Puerta y escaparate: el
+jugador ve «tirada de Persuasión»; el Máster, la CD. Las tiendas guardadas antes la llevan en la tienda hasta que el
+Máster las vuelva a guardar. (2) **Lo vendido pasa a los estantes** (`reponer` en `cerrarTrato` y `cerrarTrueque`, con
+lo de los compañeros): se junta con lo mismo (ficha o nombre y rareza) o sale nuevo con `precioSugeridoPo` y `quedan`;
+lo oculto o sin identificar (`acceso`) se va como antes. El servidor ya dejaba al jugador cambiar `articulos` al
+responder un trato. (3) **El cierre con objetos de compañeros sigue pidiendo la web del Máster abierta**: sin SQL no
+hay arreglo (el jugador no puede tocar objetos ni monedas de otro personaje en el servidor), y la ayuda ya depende de
+esa web para copiarse al trueque. Pruebas: `tiendasEscaparate.test.ts` (+2), 1614 unitarias, build y
+`probar:tablas --local` (2 comprobaciones nuevas: la CD y los estantes). Novedad 2026-12-17-1352. Sin probar a mano en
+el navegador.
+
 **2026-12-17 · Doble clic para equipar y quitar** (rama `claude/busy-pascal-qjf5ox`, de main 6bd0393; **sin SQL**; **publicado en main
 el 2026-12-17 con el sí de la dueña**). Parte 2 del encargo «Comparar con lo equipado». Doble clic en un objeto que se equipa y no se
 gasta: se pone en su hueco y lo que había vuelve a la mochila (`moverObjeto`, como al arrastrar). Hueco: el que se

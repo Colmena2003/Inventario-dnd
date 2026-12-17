@@ -6,8 +6,8 @@ import { useEffect, useRef } from 'react';
 import { NOMBRE_HAB } from '../../domain/catalogo';
 import { estiloDe, tirar, type Tirada } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
-import { cumpleReputacion, NOMBRE_REPUTACION, vendedorDe, type Tienda, type Trato } from '../../domain/tiendas';
-import type { Habilidad } from '../../domain/tipos';
+import { CD_TRASTIENDA, cdDeLlamada, cumpleReputacion, NOMBRE_REPUTACION, requisitoCompleto, vendedorDe, type Tienda, type Trato } from '../../domain/tiendas';
+import type { Estado, Habilidad } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
@@ -19,12 +19,13 @@ const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
 const nombreHab = (h?: string) => NOMBRE_HAB[h as Habilidad] ?? h ?? 'la tirada';
 
 /** El requisito de la trastienda en palabras, y si se cumple (lo que se sabe). */
-function textoRequisito(e: Parameters<typeof cumpleReputacion>[0], t: Tienda, x: Trato): string {
-  const r = t.requisito;
-  if (x.puerta?.paso === 'tirado') return `Ha sacado ${x.puerta.total} en ${nombreHab(x.puerta.habilidad)} (CD ${x.puerta.cd}): ${(x.puerta.total ?? 0) >= (x.puerta.cd ?? 0) ? 'supera' : 'no llega'}`;
-  if (x.puerta?.paso === 'tirada') return `Esperando su tirada de ${nombreHab(x.puerta.habilidad)} (CD ${x.puerta.cd})`;
+function textoRequisito(e: Parameters<typeof cumpleReputacion>[0] & Pick<Estado, 'tiendas'>, t: Tienda, x: Trato): string {
+  const r = requisitoCompleto(e.tiendas ?? [], t);
+  const cd = cdDeLlamada(e.tiendas ?? [], t, x);
+  if (x.puerta?.paso === 'tirado') return `Ha sacado ${x.puerta.total} en ${nombreHab(x.puerta.habilidad)} (CD ${cd}): ${(x.puerta.total ?? 0) >= cd ? 'supera' : 'no llega'}`;
+  if (x.puerta?.paso === 'tirada') return `Esperando su tirada de ${nombreHab(x.puerta.habilidad)} (CD ${cd})`;
   if (!r) return 'Sin requisito: lo decides tú';
-  if (r.tipo === 'tirada') return `Requisito: ${nombreHab(r.habilidad)} CD ${r.cd}`;
+  if (r.tipo === 'tirada') return `Requisito: ${nombreHab(r.habilidad)} CD ${cd}`;
   return `Requisito: reputación ${NOMBRE_REPUTACION[r.nivel]} o más · ${cumpleReputacion(e, t) ? 'la cumple' : 'no la cumple'}`;
 }
 
@@ -89,11 +90,11 @@ export function PuertaTrastienda() {
               {x.puerta?.paso !== 'tirada' && <button type="button" className="btn sec" onClick={() => responder('tirada')}>{x.puerta?.paso === 'tirado' ? 'Otra tirada' : 'Pedir tirada'}</button>}
               <button type="button" className="btn sec" onClick={() => responder('negar')}>Negarse</button>
             </div>
-            {!t.requisito || t.requisito.tipo !== 'tirada' ? <small>Si pides tirada sin requisito de tirada, es de Persuasión CD 15.</small> : null}
+            {requisitoCompleto(estado.tiendas ?? [], t)?.tipo !== 'tirada' ? <small>Si pides tirada sin requisito de tirada, es de Persuasión CD {CD_TRASTIENDA}.</small> : null}
           </>
         ) : (
           <>
-            <p className="ti-puerta-req">Tira {nombreHab(x.puerta?.habilidad)} (CD {x.puerta?.cd}) para entrar.</p>
+            <p className="ti-puerta-req">Tira {nombreHab(x.puerta?.habilidad)} para entrar.</p>
             <div className="ti-botones"><button type="button" className="btn pri" onClick={() => void tirarYa()}>Tirar {nombreHab(x.puerta?.habilidad)}</button></div>
           </>
         )}

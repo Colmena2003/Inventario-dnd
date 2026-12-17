@@ -13,7 +13,7 @@ import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
 import type { Rol } from './roles';
 import {
-  ARTICULOS_MAX, ayudadosDe, ayudasA, bolsaDe, idAyuda, mismasAyudas, pagosAyuda, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, pctTienda, precioJusto, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
+  ARTICULOS_MAX, ayudadosDe, ayudasA, bolsaDe, idAyuda, mismasAyudas, pagosAyuda, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, pctTienda, precioJusto, precioSugeridoPo, requisitoCompleto, requisitoPublico, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
   type LineaAyuda, type NivelReputacion, type RequisitoTrastienda, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
@@ -167,7 +167,7 @@ const texto = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? 
 function limpiarRequisito(r: RequisitoTrastienda | undefined): RequisitoTrastienda | undefined {
   if (!r) return undefined;
   if (r.tipo === 'reputacion') return NIVELES_REPUTACION.includes(r.nivel) ? { tipo: 'reputacion', nivel: r.nivel } : undefined;
-  if (r.tipo === 'tirada' && texto(r.habilidad, 40) && Number.isFinite(r.cd)) return { tipo: 'tirada', habilidad: texto(r.habilidad, 40)!, cd: Math.max(1, Math.min(40, Math.round(r.cd))) };
+  if (r.tipo === 'tirada' && texto(r.habilidad, 40)) return { tipo: 'tirada', habilidad: texto(r.habilidad, 40)!, ...(Number.isFinite(r.cd) ? { cd: Math.max(1, Math.min(40, Math.round(r.cd!))) } : {}) };
   return undefined;
 }
 
@@ -224,11 +224,57 @@ function abrirTrastienda(e: Estado, t: Tienda, abierta: boolean, fecha: number):
   return conTiendas(e, (e.tiendas ?? []).map((x) => (x.id !== tr.id ? x : abierta ? { ...x, abierta: true, actualizada: fecha } : (({ abierta: _a, ...y }) => ({ ...y, actualizada: fecha }))(x))));
 }
 
+/**
+ * El requisito de la trastienda, repartido (2026-12-17): entero (con la CD) en la fila de la trastienda, que el jugador no
+ * recibe mientras esté cerrada, y sin la CD en la tienda, que es lo que ve en la puerta. Si llega sin CD (al abrir o
+ * cerrar la tienda desde el escaparate se reenvía la tienda tal cual), se queda la CD que ya había (`ya`).
+ */
+function repartirRequisito(e: Estado, tiendaId: string, ya: RequisitoTrastienda | undefined): Estado {
+  const l = e.tiendas ?? [];
+  const t = l.find((x) => x.id === tiendaId);
+  if (!t) return e;
+  const tr = trastiendaDe(l, t);
+  const r = t.requisito;
+  const completo = r?.tipo === 'tirada' && r.cd == null
+    ? { ...r, ...(ya?.tipo === 'tirada' && ya.cd != null ? { cd: ya.cd } : {}) }
+    : r;
+  const sinReq = <T extends Tienda>({ requisito: _r, ...x }: T) => x;
+  const publico = requisitoPublico(r);
+  return conTiendas(e, l.map((x) => {
+    if (x.id === t.id) return publico && tr ? { ...x, requisito: publico } : sinReq(x);
+    if (tr && x.id === tr.id) return completo ? { ...x, requisito: completo } : sinReq(x);
+    return x;
+  }));
+}
+
 /** Una línea en el registro de partida, como un «/me»: «Ana compró… en La Jarra Mellada». */
 function nota(e: Estado, a: { id: string; fecha: number; quien: { actor: string; rol: Rol | null } }, texto: string): Estado {
   const rol = a.quien.rol;
   const quien = rol?.tipo === 'jugador' ? rol.personajeId : rol?.tipo === 'dm' ? 'dm' : undefined;
   return anotar(e, { id: `${a.id}:tienda`, fecha: a.fecha, autor: a.quien.actor, ...(quien ? { quien } : {}), tipo: 'mensaje', emote: true, texto } as EntradaRegistro);
+}
+
+/**
+ * Lo vendido a una tienda pasa a sus estantes (2026-12-17; antes se iba de la party): se junta con el artículo que ya es
+ * lo mismo (su ficha o su nombre y rareza) y si no, sale uno nuevo con su precio sugerido. Lo que la party no ve entero
+ * (oculto o sin identificar) no se pone a la vista: se va como antes. Va en la misma tienda del trato, que es la fila que
+ * el servidor deja escribir al jugador al cerrarlo.
+ */
+function reponer(t: Tienda, vendido: { o: Objeto; n: number }[], idBase: string): Tienda {
+  const clave = (d: { nombre?: string; rareza?: string }) => `${(d.nombre ?? '').trim().toLocaleLowerCase('es')}|${d.rareza ?? ''}`;
+  let articulos = t.articulos;
+  vendido.forEach(({ o, n }, i) => {
+    if (o.acceso || n < 1) return;
+    const datos = datosFicha({ ...o, cantidad: 1 });
+    const ya = articulos.find((a) => (o.fichaId && a.fichaId === o.fichaId) || clave(a.datos) === clave(datos));
+    if (ya) {
+      if (ya.quedan != null) articulos = articulos.map((a) => (a === ya ? { ...a, quedan: a.quedan! + n } : a));
+      return;
+    }
+    if (articulos.length >= ARTICULOS_MAX) return;
+    articulos = [...articulos, { id: `${idBase}-v${i}`, datos, precioPo: precioSugeridoPo(datos), quedan: n, ...(o.fichaId ? { fichaId: o.fichaId } : {}) }];
+  });
+  return articulos === t.articulos ? t : { ...t, articulos };
 }
 
 /** Cierra el trato a ese precio: monedas, objetos y existencias en el mismo paso. Lanza ErrorAccion si ya no se puede. */
@@ -276,11 +322,12 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
     const id = `${x.id}-o${i}`;
     r = registrarEnBiblioteca(crearObjeto(r, datos, actor, id), id, fecha);
   });
-  // Las existencias
-  r = conTiendas(r, (r.tiendas ?? []).map((y) => (y.id !== t.id ? y : {
+  // Las existencias: baja lo comprado y lo vendido sube a los estantes
+  const aEstantes = x.vende.map((v) => ({ o: e.objetos.find((y) => y.id === v.objetoId)!, n: v.cantidad }));
+  r = conTiendas(r, (r.tiendas ?? []).map((y) => (y.id !== t.id ? y : reponer({
     ...y, actualizada: fecha,
     articulos: y.articulos.map((art) => { const c = x.compra.filter((z) => z.articuloId === art.id).reduce((s, z) => s + z.cantidad, 0); return c && art.quedan != null ? { ...art, quedan: art.quedan - c } : art; }),
-  })));
+  }, aEstantes, x.id))));
   const resumen = [comprado.length ? `compró ${comprado.join(', ')}` : '', vendido.length ? `vendió ${vendido.join(', ')}` : ''].filter(Boolean).join(' y ');
   r = ponerTrato(r, { ...x, estado: 'cerrado', precioPc, ...(vendido.length ? { vendido } : {}), actualizada: fecha });
   return { estado: r, resumen: `${resumen} en ${t.nombre} por ${precioPc < 0 ? `${textoPc(-precioPc)} a su favor` : textoPc(precioPc)}` };
@@ -312,10 +359,13 @@ export function cerrarTrueque(e: Estado, x: Trato, fecha: number, actor: string)
     if (atrapado(o)) throw new ErrorAccion(motivoMaldito(o));
     if (o.contenedor && r.objetos.some((z) => z.dentroDe === o.id)) throw new ErrorAccion(`Vacía ${o.nombre} antes de pasarla`);
   }
+  // Lo de los compañeros (para el trato o vendido por ellos) también va a los estantes
+  const aEstantes = ayudas.map((y) => ({ o: r.objetos.find((z) => z.id === y.objetoId)!, n: y.cantidad }));
   for (const y of ayudas) {
     const o = r.objetos.find((z) => z.id === y.objetoId)!;
     r = y.cantidad >= o.cantidad ? eliminarObjeto(r, o.id) : cambiarCantidad(r, o.id, o.cantidad - y.cantidad);
   }
+  r = conTiendas(r, (r.tiendas ?? []).map((z) => (z.id === t.id ? reponer(z, aEstantes, `${x.id}~ay`) : z)));
   for (const [pjId, pc] of pagos) {
     const pj = r.personajes.find((p) => p.id === pjId);
     const delta = pj && deltaPago(pj.monedas, -pc, monedasActivas(r));
@@ -414,6 +464,7 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         const hay = !!trastiendaDe(r.tiendas ?? [], t);
         if (hay !== !!t.conTrastienda) r = conTiendas(r, (r.tiendas ?? []).map((x) => (x.id !== t.id ? x : hay ? { ...x, conTrastienda: true } : (({ conTrastienda: _c, ...y }) => y)(x))));
       }
+      if (!t.de) r = repartirRequisito(r, t.id, antes ? requisitoCompleto(e.tiendas ?? [], antes) : undefined);
       if (a.reputacion || a.pct) r = conReputacion(r, a.reputacion && t.ciudad ? t.ciudad : undefined, a.reputacion, a.pct);
       return r;
     }
@@ -551,8 +602,9 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
       const pj = e.personajes.find((p) => p.id === x.personajeId)?.nombre.split(' ')[0] ?? 'Alguien';
       const quien = vendedorDe(e, t)?.nombre.split(' ')[0] ?? t.nombre;
       if (a.respuesta === 'tirada') {
-        const r = t.requisito?.tipo === 'tirada' ? t.requisito : { habilidad: 'persuasion', cd: 15 };
-        return ponerTrato(e, { ...x, puerta: { paso: 'tirada', habilidad: r.habilidad, cd: r.cd }, actualizada: a.fecha });
+        // Sin la CD: el jugador ve su llamada; el Máster la saca del requisito (cdDeLlamada)
+        const r = requisitoCompleto(e.tiendas ?? [], t);
+        return ponerTrato(e, { ...x, puerta: { paso: 'tirada', habilidad: r?.tipo === 'tirada' ? r.habilidad : 'persuasion' }, actualizada: a.fecha });
       }
       if (a.respuesta === 'negar') {
         const r = ponerTrato(e, { ...x, estado: 'rechazado', actualizada: a.fecha });
