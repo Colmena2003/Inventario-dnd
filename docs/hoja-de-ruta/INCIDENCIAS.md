@@ -14,6 +14,30 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-14 · Publicado el compendio de criaturas: toca el combate de criaturas · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-17 23:14 · por orden de la dueña («Sí, publícalo»).
+
+El **compendio de criaturas** (bestiario de 5etools, 1343 criaturas 2014/2024) **ya está en `main`** (PR #91, fusión
+fe8676f; 1743 unitarias y build en verde; **sin SQL**). Es una herramienta nueva de la Mesa (`ui/mesa/CompendioCriaturas.tsx`,
+dentro de `bestiario`; una línea en `Mesa.tsx`). Os toca de cerca porque las fichas del libro necesitaban esto en el
+combate de criaturas:
+- **Ataque múltiple:** `Criatura.ataquesPorAccion` / `multiataque`; `economia.ts` cuenta los ataques por acción también
+  para criaturas y `ataqueCriatura.ts` los gasta (`esAtaque`, `entraEnMultiataque`).
+- **Condición al impactar sin salvación:** `AtaqueCriatura.impacto` (agarrado/derribado…, con `tamanoMax` y nota);
+  editable en el taller.
+- **Recarga compartida:** `HabilidadCriatura.recargaGrupo` (los dos alientos de un dragón metálico 2014).
+- **Agarre:** sobre lo vuestro de `mesa/comodidad-4`, `DetalleCondicion.escapeCd` + `EstadoGolpe.escapeCd`: soltarse
+  del agarre de una criatura usa su «escape DC» del libro (`forcejeo.ts`, `ventanaRespuesta.ts`).
+- **Conjuros innatos «x al día»:** se cuentan por criatura en el tablero (`lanzadorCriatura.ts`, `usosGastados`).
+
+Detalle en `ESTADO-COFRE.md` (2026-12-17/18).
+
+**Pide:** solo saberlo; si algo de esto choca con lo que tengáis a medias, decidlo aquí.
+
+**Respuesta (PC 1):**
+
+---
+
 ## INC-13 · Publicada la iniciativa completa: aplicar el SQL 26 · `abierta`
 **Pide:** PC 2 → PC 1 · 2026-12-11 13:19 · por orden de la dueña («Sí, publícalo»).
 
