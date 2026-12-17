@@ -525,6 +525,8 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-flotante.mf-menu .mf-conds button.on { opacity: 1; border-color: #e2c27a; background: rgb(224 186 98 / .18); }
 .mf-flotante.mf-pop { min-width: 250px; padding: 14px 16px; white-space: nowrap; }
 .mf-flotante.mf-pop h4 { margin: 0 0 10px; font: 600 14px var(--f-titulo); color: var(--t-eedcb0); }
+/* Los botones pequeños de la Mesa (cajones y cuadritos) */
+.mesa-tv .btn.peq { height: 32px; padding: 0 14px; font-size: 14px; letter-spacing: .02em; white-space: nowrap; }
 .mf-flotante .mf-contador { display: flex; align-items: center; gap: 10px; }
 .mf-flotante .mf-contador button { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font: 700 16px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #5e4c2c; }
 .mf-flotante .mf-contador button:disabled { opacity: .4; cursor: default; }

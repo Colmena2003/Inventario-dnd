@@ -41,6 +41,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-17 · Comodidad, cuarta vuelta: esperar el turno y los refuerzos** (rama `mesa/comodidad-2`, sin SQL).
+- `turnosHasta` (`domain/combateMesa.ts`): turnos que faltan, sin contar las criaturas escondidas. Lo pinta el reloj de
+  `BarraMano.tsx` (`.bm-espera`). `AvisoTuTurno` cambia el título de la pestaña si no se está mirando.
+- `CapaFichas.tsx`: `cuantasAlTeclear` y `refuerzos` (entran al combate cuando ya están en el estado, no antes).
+- Al empezar el combate la cámara se acerca; el Máster que entra con uno en marcha, también (si sigue el turno).
+- `.btn.peq` no tenía estilo en ningún sitio; ahora sí, solo en la Mesa.
+- La tanda anterior (`mesa/comodidad`) está publicada: PR 85.
+
 **2026-12-17 · Comodidad de la Mesa, en tres vueltas** (rama `mesa/comodidad`, sin SQL).
 - El paso siguiente, encima de la barra: `domain/siguePaso.ts` (impacto, daño, aplicar, conjuro; caduca a los 3 min) y
   `ui/mesa/SiguePaso.tsx`. Al Máster, además, lo que proponen los jugadores. El botón principal no cambia de sitio.

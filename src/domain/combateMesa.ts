@@ -9,6 +9,7 @@
 
 import { actorDe, instancia } from './actor';
 import { casillasDe, fichaALaVista, fichaDeActor, fichasDe } from './fichas';
+import { siguienteTurno } from './iniciativa';
 import { pendientesTurno, type Pendiente } from './turnos';
 import type { Estado, PuestoIniciativa } from './tipos';
 
@@ -44,6 +45,31 @@ export function esperandoDe(e: Estado, esDm: boolean): string[] {
     const i = instancia(e, id);
     return !!i && (esDm || !i.oculta);
   });
+}
+
+/**
+ * Cuántos turnos faltan para que le toque (1: es el siguiente) y tras quién va; 0 si ya es el suyo. Se salta a quien no
+ * actúa (derrotados, sorprendidos). Las criaturas escondidas no cuentan (tampoco las que, con tablas, el jugador ni
+ * siquiera recibe): contarlas las delataría.
+ * null sin combate o si no está en el orden.
+ */
+export function turnosHasta(e: Estado, id: string): { faltan: number; tras?: string } | null {
+  const enc = e.encuentro;
+  if (!enc?.activo || !enc.turno || !enc.orden.some((p) => p.id === id)) return null;
+  if (enc.turno === id) return { faltan: 0 };
+  const seVe = (x: string) => !!actorDe(e, x) && !instancia(e, x)?.oculta;
+  let aqui = { turno: enc.turno, ronda: enc.ronda };
+  let faltan = 1;
+  let tras = seVe(aqui.turno) ? aqui.turno : undefined;
+  // Dos vueltas como mucho: en la primera ronda puede estar sorprendido
+  for (let i = 0; i < enc.orden.length * 2; i += 1) {
+    const s = siguienteTurno(e, { ...enc, ...aqui }, 1);
+    if (!s) return null;
+    if (s.turno === id) return { faltan, ...(tras ? { tras } : {}) };
+    if (seVe(s.turno)) { faltan += 1; tras = s.turno; }
+    aqui = s;
+  }
+  return null;
 }
 
 // ── La cámara ────────────────────────────────────────────────────

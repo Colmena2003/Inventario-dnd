@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { actorDeBarra } from '../../store/enMano';
-import { leerVida } from './CapaFichas';
+import { cuantasAlTeclear, leerVida } from './CapaFichas';
 import { teclaDeColumna, teclaPedida } from './teclasBarra';
 
 const tecla = (code: string, mas: Partial<KeyboardEvent> = {}) => teclaPedida({ code, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false, ...mas });
@@ -34,5 +34,12 @@ describe('la vida escrita en el menú', () => {
   it('una cifra es daño y con + es curación', () => {
     expect([leerVida('7'), leerVida('-7'), leerVida(' + 5 ')]).toEqual([-7, -7, 5]);
     expect([leerVida(''), leerVida('0'), leerVida('2d6'), leerVida('12345')]).toEqual([null, null, null, null]);
+  });
+});
+
+describe('cuántas criaturas, tecleando', () => {
+  it('junta cifras hasta veinte y, si se pasa, empieza de nuevo', () => {
+    expect([cuantasAlTeclear('', '5'), cuantasAlTeclear('1', '2'), cuantasAlTeclear('2', '0'), cuantasAlTeclear('2', '5'), cuantasAlTeclear('', '0'), cuantasAlTeclear('5', '0')])
+      .toEqual(['5', '12', '20', '5', '', '5']);
   });
 });

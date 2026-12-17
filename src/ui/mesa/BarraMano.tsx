@@ -19,6 +19,7 @@ import { agotado, recetaDe } from '../../domain/rasgosAuto';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { objetoCura } from '../../domain/uso';
 import { nivelTotal, primerNombre } from '../../domain/reglas';
+import { turnosHasta } from '../../domain/combateMesa';
 import { modoVida } from '../../domain/vidaToken';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { muerteDeActor } from '../../domain/fichasVista';
@@ -121,16 +122,22 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
   // barra puede enseñar a otro (la ficha que ha elegido), así que el nombre sale siempre de quien actúa
   const actua = turno ? actorDe(estado, turno) : undefined;
   const fueraDeTurno = esDm && !propio && !!actua && id !== turno;
+  // Mientras espera, el reloj del jugador cuenta los turnos que le faltan
+  const espera = propio && !teToca ? turnosHasta(estado, propio.id) : null;
   const tituloPasar = !enc?.activo ? 'Pasar turno (sin combate)'
     : esDm ? (actua ? `Pasar el turno de ${actua.nombre}${estado.personajes.some((p) => p.id === turno) ? ' (aunque sea de un jugador)' : ''}` : 'Pasar al siguiente turno')
-    : puedePasar ? 'Terminar mi turno' : 'Pasar turno (aún no es tu turno)';
+    : puedePasar ? 'Terminar mi turno'
+    : espera ? `${espera.faltan === 1 ? 'Eres el siguiente' : `Te toca dentro de ${espera.faltan} turnos`}${espera.tras ? `, después de ${actorDe(estado, espera.tras)?.nombre}` : ''}`
+    : 'Pasar turno (aún no es tu turno)';
 
   const mando = (
     <div className="bm-mando">
-      <button type="button" className={`bm-pasar ${teToca ? 'brilla' : ''}`} disabled={!puedePasar} onClick={pasar} aria-label={esDm ? 'Pasar turno' : 'Terminar mi turno'}
-        {...info(() => fichaBoton(esDm ? 'Pasar turno' : 'Terminar mi turno', tituloPasar), 'izquierda')}>
+      <button type="button" className={`bm-pasar ${teToca ? 'brilla' : ''} ${espera ? 'espera' : ''} ${espera?.faltan === 1 ? 'pronto' : ''}`} disabled={!puedePasar} onClick={pasar} aria-label={espera ? tituloPasar : esDm ? 'Pasar turno' : 'Terminar mi turno'}
+        {...info(() => fichaBoton(espera ? 'Esperando tu turno' : esDm ? 'Pasar turno' : 'Terminar mi turno', tituloPasar), 'izquierda')}>
         <span className="bm-pasar-esfera">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" /></svg>
+          {espera
+            ? <span className="bm-espera" aria-hidden="true"><b>{espera.faltan}</b><small>{espera.faltan === 1 ? 'turno' : 'turnos'}</small></span>
+            : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" /></svg>}
         </span>
       </button>
     </div>

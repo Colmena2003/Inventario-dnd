@@ -139,6 +139,9 @@ test('las fichas: lo escondido no llega, cada jugadora mueve la suya y el Máste
   await test.step('la jugadora mueve la suya y el Máster lo ve', async () => {
     const antes = await izquierda(dm.locator('[data-ficha="ficha-blanca"]'));
     const suya = jug.locator('[data-ficha="ficha-blanca"]');
+    // Al entrar, el mapa se centra en su ficha: se espera a que esté quieto
+    let ultima = '';
+    await expect.poll(async () => { const c = JSON.stringify(await suya.boundingBox()); const quieta = c === ultima; ultima = c; return quieta; }, { intervals: [400] }).toBe(true);
     const caja = (await suya.boundingBox())!;
     await arrastrar(jug, suya, caja.width * 2, 0);
     await expect.poll(() => izquierda(dm.locator('[data-ficha="ficha-blanca"]'))).not.toBe(antes);

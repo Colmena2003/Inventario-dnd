@@ -91,7 +91,8 @@ export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: str
     antes.current = turno;
     if (!turno || previo === turno) return;
     const { estado: e, centrar: c, seguir: s } = vivo.current;
-    if (s) c(turno);
+    // Al empezar el combate, además se acerca: con el mapa entero a la vista, las fichas son puntos
+    if (s) c(turno, !previo);
     // El turno cae en alguien que no puede actuar (una criatura derrotada y oculta que el jugador no veía al terminar su
     // turno, INC-12 n.º 1): el navegador del Máster lo pasa solo
     const pt = e.encuentro?.orden.find((p) => p.id === turno);
@@ -439,6 +440,17 @@ export function AvisoTuTurno({ esDm }: { esDm: boolean }) {
     const t = setTimeout(() => setVisible(null), 1900);
     return () => clearTimeout(t);
   }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  // En otra pestaña (la ficha, un manual), el título de la web avisa: se quita al volver o al acabar el turno
+  const tira = !!propio && esperandoDe(estado, false).includes(propio);
+  const llama = clave ? '⚔ ¡Tu turno!' : tira ? '🎲 Tira iniciativa' : null;
+  useEffect(() => {
+    if (!llama) return;
+    const normal = document.title;
+    const poner = () => { document.title = document.hidden ? `${llama} · ${normal}` : normal; };
+    poner();
+    document.addEventListener('visibilitychange', poner);
+    return () => { document.removeEventListener('visibilitychange', poner); document.title = normal; };
+  }, [llama]);
   if (!visible) return null;
   return (
     <div key={visible.clave} className="mesa-tu-turno" role="status" aria-live="assertive">
@@ -504,7 +516,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
     <div className="mesa-tv-encima" role="region" aria-label="Lo que toca en este turno">
       {mios.map((id) => (
         <span key={`ini-${id}`} className="mesa-tv-ini-mia">
-          <button type="button" className="btn mesa-tv-tirar-ini" disabled={!!ocupado} aria-busy={ocupado === `ini-${id}` || undefined}
+          <button type="button" className="btn pri mesa-tv-tirar-ini" disabled={!!ocupado} aria-busy={ocupado === `ini-${id}` || undefined}
             onClick={() => void hacer(`ini-${id}`, () => tirarIniciativa([id], { siFalta: true, alHecho: (ps) => avisar(`Tu iniciativa: ${ps[0]?.iniciativa}`) }))}>
             {ocupado === `ini-${id}` ? '🎲 Tirando…' : `🎲 Tirar iniciativa · ${actorDe(estado, id)?.nombre}`}
           </button>
