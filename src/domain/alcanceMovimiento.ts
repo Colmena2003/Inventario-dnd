@@ -2,7 +2,7 @@
 // camino más barato a cada casilla con las mismas cuentas que la ruta (movimiento.ts): la regla de diagonales de la
 // mesa, el doble en terreno difícil y los muros y puertas cerradas, que paran. Puro.
 
-import { pisaDificil, type Punto } from './movimiento';
+import { costePie, pisaDificil, type Punto } from './movimiento';
 import { piesEntreCasillas, type ReglaDiagonal } from './reglasMesa';
 import type { ZonaDificil } from './escenas';
 
@@ -10,6 +10,8 @@ export interface OpcionesAlcance {
   regla: ReglaDiagonal;
   tam: { ancho: number; alto: number };
   dificil?: readonly ZonaDificil[];
+  /** Derribada: va arrastrándose. */
+  arrastra?: boolean;
   /** ¿Corta algo el paso de una casilla a la de al lado? (muros, puertas cerradas, el borde del mapa). */
   para?: (desde: Punto, hasta: Punto) => boolean;
 }
@@ -41,7 +43,7 @@ export function alcanzables(desde: Punto, pies: number, o: OpcionesAlcance): Pun
       const aqui = en(i, j);
       for (const [di, dj] of LADOS) {
         const i2 = i + di, j2 = j + dj, alli = en(i2, j2), diagonal = di !== 0 && dj !== 0;
-        const coste = (diagonal ? piesEntreCasillas(1, 1, o.regla, par) : 5) * (o.dificil?.length && pisaDificil(alli.x, alli.y, o.tam, o.dificil) ? 2 : 1);
+        const coste = (diagonal ? piesEntreCasillas(1, 1, o.regla, par) : 5) * costePie(!!o.dificil?.length && pisaDificil(alli.x, alli.y, o.tam, o.dificil), o.arrastra);
         const total = c + coste / 5;
         if (total >= colas.length) continue;
         const par2: 0 | 1 = dos && diagonal ? (par ? 0 : 1) : par;

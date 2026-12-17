@@ -46,6 +46,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-17 · Comodidad, séptima vuelta: el suelo y el panel del Grupo** (rama `mesa/comodidad-3`, sin SQL).
+- Derribado: `levantarse`, `derribado` y `costePie` (`domain/movimiento.ts`); `rutaPor` y `alcanzables` aceptan `arrastra`.
+  El botón está en `MovimientoBarra.tsx`.
+- `PanelGrupo`: alto según la party, debajo de las pestañas; se esconde con un cajón o un bloque abiertos y vuelve solo.
+- `Lienzo.montar`: al cambiar de tamaño se conserva el centro de la cámara.
+- Menú de la ficha: «Mitad». `alCombate` suelta la selección si eran varias.
+
 **2026-12-17 · Comodidad, sexta vuelta: oportunidad de un clic** (rama `mesa/comodidad-3`, sin SQL).
 - `domain/oportunidad.ts`: el aviso del registro lleva `oportunidad: { atacante, objetivo }` y de ahí sale la tarjeta
   (`TarjetaOportunidad`, `SiguePaso.tsx`). Se va al gastar la reacción, en su turno, a los 90 s o si vuelve a su alcance.

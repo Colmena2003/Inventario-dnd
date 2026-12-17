@@ -442,6 +442,9 @@
 .mf-velo-dentro { position: absolute; width: 0; height: 0; }
 .mf { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; user-select: none; }
 .mf.movible { cursor: grab; }
+/* La que tiene el ratón o está elegida, por encima de las de al lado: se lee su nombre aunque estén pegadas */
+.mf.sel { z-index: 1; }
+.mf:hover { z-index: 2; }
 .mf.arrastrando { cursor: grabbing; z-index: 3; }
 .mf.arrastrando .mf-token { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .7)); }
 .mf.fantasma { opacity: .45; pointer-events: none; }
@@ -505,7 +508,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-flotante.mf-barrita button[aria-pressed="true"] { color: #f6e2a8; background: rgb(224 186 98 / .16); }
 .mf-flotante.mf-barrita button.mf-peligro { color: #e08a7a; margin-left: 4px; }
 /* El menú, a su tamaño por muy lejos que esté el mapa (--iz tiene tope, para las placas) */
-.mf-flotante.mf-menu { scale: calc(1 / var(--z, 1)); width: 240px; padding: 6px; display: flex; flex-direction: column; }
+.mf-flotante.mf-menu { scale: calc(1 / var(--z, 1)); width: 268px; padding: 6px; display: flex; flex-direction: column; }
 .mf-flotante.mf-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; font: 14px var(--f-datos); color: #d8ccb3; text-align: left; background: none; border: 0; cursor: pointer; }
 .mf-flotante.mf-menu button small { font-size: 11px; color: #8f846f; }
 .mf-flotante.mf-menu button:hover:not(:disabled), .mf-flotante.mf-menu button:focus-visible { background: rgb(224 186 98 / .12); color: #f6e2a8; outline: none; }
@@ -514,13 +517,13 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-flotante.mf-menu button:disabled { color: #6d6458; cursor: default; }
 .mf-flotante.mf-menu hr { border: 0; height: 1px; margin: 4px 6px; background: #33291a; }
 /* La vida y las condiciones, en el mismo menú */
-.mf-vida { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; padding: 6px 10px 8px; }
+.mf-vida { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; padding: 6px 10px 8px; }
 .mf-vida-t { grid-column: 1 / -1; font: 13px var(--f-datos); color: #a99d86; }
 .mf-vida-t b { font: 700 16px var(--f-texto); color: #f6e2a8; }
 .mf-vida input { min-width: 0; width: 100%; height: 30px; box-sizing: border-box; padding: 0 8px; font: 700 17px var(--f-texto); color: #f6e2a8; background: #0b0907; border: 1px solid #5e4c2c; }
 .mf-vida input::placeholder { font: italic 14px var(--f-texto); color: #7a6f5c; }
 .mf-vida input:focus-visible { outline: none; border-color: #e2c27a; }
-.mf-flotante.mf-menu .mf-vida button { justify-content: center; padding: 0 10px; height: 30px; font: 600 13px var(--f-datos); border: 1px solid; }
+.mf-flotante.mf-menu .mf-vida button { justify-content: center; padding: 0 8px; height: 30px; font: 600 13px var(--f-datos); border: 1px solid; }
 .mf-flotante.mf-menu .mf-vida button.dano { color: #f0b3a6; border-color: #7a3328; background: #2a100c; }
 .mf-flotante.mf-menu .mf-vida button.cura { color: #cfe6b4; border-color: #4c6b30; background: #14200c; }
 .mf-flotante.mf-menu .mf-vida button:disabled { opacity: .45; }

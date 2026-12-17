@@ -269,7 +269,10 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       <CintaIniciativa esDm={esDm} seguir={seguir} onSeguir={alternarSeguir}
         onCentrar={(id) => { if (!centrar(id)) avisarSinFicha(id); }} />
       <EncimaBarra esDm={esDm} />
-      <PanelGrupo esDm={esDm} onVerFicha={onVerFicha} arrastrable={esDm && !!tablero.escena} abierto={grupoAbierto} onAlternar={alternarGrupo} />
+      <PanelGrupo esDm={esDm} onVerFicha={onVerFicha} arrastrable={esDm && !!tablero.escena}
+        onCentrar={(id) => { if (!centrar(id, true)) avisarSinFicha(id); }}
+        // Los cajones y el bloque de una criatura salen en el mismo sitio: mientras están, el grupo se recoge (y vuelve solo)
+        abierto={grupoAbierto && !cajon && !bloque} onAlternar={() => { if (cajon || bloque) { setCajon(null); setBloque(null); if (grupoAbierto) return; } alternarGrupo(); }} />
       <AvisoTuTurno esDm={esDm && !tablero.comoJugador} />
 
       {/* Las dos pestañas retráctiles del borde izquierdo: la navegación y las herramientas del mapa */}

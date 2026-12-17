@@ -25,7 +25,7 @@ import { actoresParaCombate } from '../../domain/combateMesa';
 import { QUIEN_DM } from '../../domain/dados';
 import { economiaDe } from '../../domain/economia';
 import {
-  avisosOportunidad, dificilDe, pintarDificil, restanteDe, retirado, rutaPor, ultimoPasoAlcanzable, type Punto as PuntoCasilla, type Ruta, type ZonaDificil,
+  avisosOportunidad, derribado, dificilDe, pintarDificil, restanteDe, retirado, rutaPor, ultimoPasoAlcanzable, type Punto as PuntoCasilla, type Ruta, type ZonaDificil,
 } from '../../domain/movimiento';
 import { COLOR_MASTER, colorValido, type Efimero } from '../../domain/presencia';
 import { reglasMesaDe } from '../../domain/reglasMesa';
@@ -270,7 +270,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   /** La ruta calculada de una ficha por unos puntos. */
   const rutaDe = useCallback((v: FichaVista, intermedios: PuntoCasilla[], destino: PuntoCasilla): Ruta =>
-    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil }), [regla, dificil]);
+    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil, arrastra: derribado(estado, v.ficha.actorId) }), [regla, dificil, estado]);
   /** Lo de mi arrastre que se dibuja: la ruta, hasta dónde llega, los avisos de ataque de oportunidad. */
   const miRuta = useMemo(() => {
     const v = ruta && porId.get(ruta.fichaId);
@@ -340,6 +340,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (nuevos.length) {
       const error = hacerMesa({ tipo: 'al-combate', actorIds: nuevos });
       if (error) { avisar(error, true); return; }
+      // Con todos aún elegidos, la siguiente flecha o el daño del menú irían a toda la mesa
+      if (ids.length > 1) setSel(new Set());
     }
     if (yaEstan.length) avisar(`${nombres(yaEstan)} ya ${yaEstan.length === 1 ? 'estaba' : 'estaban'} en el combate`);
     else if (nuevos.length) avisar(`Al combate: ${nombres(nuevos)}. Tirad la iniciativa en la cinta de arriba.`);
@@ -823,12 +825,14 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (!miRuta || !miRuta.r.pasos.length) return null;
     const { v, r, resto } = miRuta;
     const c = centroEn(g, r.pasos[r.pasos.length - 1], v);
-    const extra = r.pasos.filter((p) => p.dificil).reduce((s, p) => s + p.pies / 2, 0);
+    const arrastra = derribado(estado, v.ficha.actorId);
+    const extra = r.pasos.filter((p) => p.dificil).reduce((s, p) => s + p.pies / (arrastra ? 3 : 2), 0);
     const pasa = resto ? r.pies - resto.queda : 0;
     return (
       <Etiqueta x={c.x} y={c.y - (v.alto * px) / 2} tono={pasa > 0 || miRuta.muro ? 'rojo' : undefined}>
         {r.pies}{resto ? <small> de {resto.queda} pies{pasa > 0 ? ` · te pasas ${pasa}` : ''}</small> : <small> pies</small>}
         {extra > 0 && <small> · {extra} de terreno difícil</small>}
+        {arrastra && <small> · arrastrándose, cuesta el doble</small>}
         {miRuta.muro && <small> · hay un muro en medio</small>}
       </Etiqueta>
     );
@@ -1170,6 +1174,7 @@ function VidaFichas({ elegidas, esDm, onHecho }: { elegidas: FichaVista[]; esDm:
       <input type="text" inputMode="numeric" autoComplete="off" value={texto} placeholder="Cuánto" aria-label={`Puntos de vida${esDm ? '' : ' de tu personaje'}: 7 hace daño, +7 cura`}
         title="Intro: daño. Con un + delante, cura" autoFocus onChange={(e) => setTexto(e.target.value)} />
       <button type="submit" className="dano" disabled={!n}>Daño</button>
+      <button type="button" className="dano" disabled={!n || Math.abs(n) < 2} title="La mitad, hacia abajo: quien ha superado la salvación o tiene resistencia" onClick={() => n && aplicar(-Math.floor(Math.abs(n) / 2))}>Mitad</button>
       <button type="button" className="cura" disabled={!n} onClick={() => n && aplicar(Math.abs(n))}>Curar</button>
     </form>
   );

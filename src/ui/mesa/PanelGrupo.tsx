@@ -30,8 +30,8 @@ export function useGrupoAbierto() {
   return [abierto, () => setAbierto((v) => !v)] as const;
 }
 
-export function PanelGrupo({ esDm, onVerFicha, arrastrable, abierto, onAlternar }: {
-  esDm: boolean; onVerFicha: (id: string) => void; arrastrable?: boolean; abierto: boolean; onAlternar: () => void;
+export function PanelGrupo({ esDm, onVerFicha, onCentrar, arrastrable, abierto, onAlternar }: {
+  esDm: boolean; onVerFicha: (id: string) => void; onCentrar: (id: string) => void; arrastrable?: boolean; abierto: boolean; onAlternar: () => void;
 }) {
   const { estado } = useCofre();
   const { compacto } = useLienzo();
@@ -69,7 +69,7 @@ export function PanelGrupo({ esDm, onVerFicha, arrastrable, abierto, onAlternar 
                   </button>
                   <div className="gm-datos">
                     <div className="gm-nombre">
-                      <b>{p.nombre}</b>
+                      <button type="button" className="gm-ir" title={`Ver a ${p.nombre} en el mapa`} onClick={() => onCentrar(p.id)}>{p.nombre}</button>
                       {otra && <span className="gm-otra" title={`${p.nombre} está en «${otra.nombre}»`}>{otra.nombre}</span>}
                     </div>
                     {a.caido && <Muerte p={p} />}

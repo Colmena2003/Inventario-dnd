@@ -241,6 +241,9 @@
 .bm-velos { display: flex; gap: 4px; flex-wrap: wrap; }
 .bm-velos button { padding: 0 8px; height: 20px; font: 600 11px var(--f-texto); color: #a7987c; background: none; border: 1px solid #4a3c26; border-radius: 10px; cursor: pointer; }
 .bm-velos button.on { color: #1a1206; background: #c49a45; border-color: #f0d38a; }
+.bm-levanta { align-self: flex-start; height: 24px; padding: 0 10px; font: 600 13px var(--f-texto); color: #1a1206; background: linear-gradient(180deg, #f0d38a, #b98a38); border: 1px solid #f6e2a8; border-radius: 3px; cursor: pointer; }
+.bm-levanta:hover:enabled { filter: brightness(1.12); }
+.bm-levanta:disabled { color: #8f846f; background: none; border-color: #4a3c26; cursor: default; }
 .bm-mov-estado { font: italic 12px var(--f-texto); color: #cfe0f5; }
 .mesa-tv.compacta .bm-mov { position: static; align-self: center; width: 200px; clip-path: none; }
 

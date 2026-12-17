@@ -10,10 +10,11 @@ import type { Actor } from '../../domain/actor';
 import { crearTirada, CASEROS, estiloDe, parsearFormula, QUIEN_DM } from '../../domain/dados';
 import { economiaDe } from '../../domain/economia';
 import { hoja } from '../../domain/hoja';
-import { NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
+import { levantarse, NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
 import { primerNombre } from '../../domain/reglas';
 import { crearEntrada } from '../../domain/registro';
 import { useCofre } from '../../store/cofre';
+import { useAvisar } from '../avisos';
 import { Glifo } from '../glifos';
 import { fichaComun, glifoComun, useInfoHud, type FichaInfo } from './InfoHud';
 import { elegirModo, useModoMovimiento } from './Trazos';
@@ -74,7 +75,8 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
 export const IconoComun = ({ c, tam }: { c: AccionComun; tam: number }) => <Glifo id={glifoComun(c.id).glifo} color={glifoComun(c.id).color} tam={tam} />;
 
 export function MovimientoBarra({ a }: { a: Actor }) {
-  const { estado } = useCofre();
+  const { estado, moverseActor, condicionesActor } = useCofre();
+  const avisar = useAvisar();
   const modo = useModoMovimiento(a.id);
   const info = useInfoHud();
   if (!enCombate(estado, a.id)) return null;
@@ -83,6 +85,13 @@ export function MovimientoBarra({ a }: { a: Actor }) {
   const eco = economiaDe(estado, a.id);
   const base = vels.find((v) => v.modo === modo)?.pies ?? 0;
   const pct = (n: number) => `${r.velocidad ? Math.max(0, Math.min(100, (n / r.velocidad) * 100)) : 0}%`;
+
+  const suelo = levantarse(estado, a.id, modo);
+  const enPie = () => {
+    if (!suelo || suelo.motivo) return;
+    const error = moverseActor(a.id, r.gastado + suelo.pies) ?? condicionesActor(a.id, { quitar: suelo.quitar });
+    if (error) avisar(error, true);
+  };
 
   return (
     <div className="bm-mov">
@@ -106,6 +115,10 @@ export function MovimientoBarra({ a }: { a: Actor }) {
             </button>
           ))}
         </div>
+      )}
+      {suelo && (
+        <button type="button" className="bm-levanta" disabled={!!suelo.motivo} onClick={enPie}
+          title={suelo.motivo ?? 'Dejar de estar derribado. Sin levantarse, moverse cuesta el doble'}>Levantarse · {suelo.pies} pies</button>
       )}
       {(eco.retirado || eco.esquivando) && (
         <div className="bm-mov-estado">{[eco.retirado && 'Retirado', eco.esquivando && 'Esquivando'].filter(Boolean).join(' · ')}</div>
