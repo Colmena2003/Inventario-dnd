@@ -16,7 +16,7 @@ const LISTA: { grupo: string; teclas: [string, string][] }[] = [
   { grupo: 'En cualquier sitio', teclas: [['1 … 9', 'En el cofre: ir a la sección de ese número (el que sale en el menú)'], ['R', 'Abrir o cerrar el registro de partida'], ['?', 'Esta ventana'], ['Esc', 'Cerrar el diálogo o el menú abierto'], ['Ctrl + Z', 'Deshacer lo último que has hecho'], ['Ctrl + Y', 'Rehacer lo deshecho (también Ctrl + Mayús + Z)']] },
   {
     grupo: 'Con los objetos',
-    teclas: [['+ / −', 'Con el ratón sobre un objeto: una unidad más o menos (Mayús: 10)'], ['Mayús al soltar', 'Dividir la pila al arrastrarla'], ['Ctrl + clic', 'Sacar de la bolsa, o meter en la última bolsa abierta'], ['Doble clic', 'Usar el objeto (o sintonizarlo)']],
+    teclas: [['+ / −', 'Con el ratón sobre un objeto: una unidad más o menos (Mayús: 10)'], ['Mayús al soltar', 'Dividir la pila al arrastrarla'], ['Ctrl + clic', 'Sacar de la bolsa, o meter en la última bolsa abierta'], ['Doble clic', 'Usar el objeto; si no se gasta, equiparlo (o sintonizarlo)']],
   },
   { grupo: 'En la ficha', teclas: [['← / →', 'Cambiar de apartado de la ficha'], ['↑ / ↓', 'Mover el rasgo elegido en la lista']] },
   { grupo: 'En la Mesa: mover y medir', teclas: [['Mayús + clic en una ficha', 'Editarla: tamaño, giro y su barra (combate, altura…); con más Mayús + clic, se añaden otras'], ['Clic derecho / P', 'Al arrastrar una ficha o medir: dejar un punto intermedio'], ['Retroceso', 'Al arrastrar: quitar el último punto intermedio'], ['Esc', 'Al arrastrar: dejar la ficha donde estaba; con la regla o el pincel, apagarlos'], ['M', 'Encender o apagar la regla'], ['Mayús', 'Con el pincel de terreno difícil (Máster): borrar']] },

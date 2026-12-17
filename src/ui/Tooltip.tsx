@@ -5,7 +5,7 @@
 // ese hueco, con el rótulo «Equipado» (compararEquipo.ts), como en Baldur's Gate 3.
 
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { equipadosAComparar } from '../domain/compararEquipo';
+import { equipadosAComparar, huecoAlEquipar } from '../domain/compararEquipo';
 import { nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import { contenidoDe, fmtKg, pesoContenidoCargaKg, pesoContenidoKg } from '../domain/reglas';
 import type { Objeto } from '../domain/tipos';
@@ -62,10 +62,12 @@ export function TooltipProvider({ lienzo, escala, children }: { lienzo: RefObjec
 }
 
 /** Lo que se puede hacer con el ratón, en una línea corta y apartada de los datos. */
-function ayudaDe(o: Objeto): string {
+function ayudaDe(o: Objeto, seEquipa: boolean): string {
+  const sintonizarlo = o.requiereSintonizacion && !o.sintonizado && o.propietario.tipo === 'personaje';
   return [
     o.contenedor ? 'Clic: abrir' : 'Clic: ficha',
-    o.requiereSintonizacion && (!o.sintonizado || !usable(o)) ? `Doble clic: ${o.sintonizado ? 'desintonizar' : 'sintonizar'}`
+    seEquipa && !usable(o) ? `Doble clic: equipar${sintonizarlo ? ' y sintonizar' : ''}`
+      : o.requiereSintonizacion && (!o.sintonizado || !usable(o)) ? `Doble clic: ${o.sintonizado ? 'desintonizar' : 'sintonizar'}`
       : usable(o) ? `Doble clic: ${o.categoria === 'Comida' ? 'comer' : o.cargasMax ? 'usar (1 carga)' : 'usar'}` : '',
     'Clic derecho: opciones',
     o.dentroDe ? 'Ctrl+clic: sacar' : !o.contenedor ? 'Ctrl+clic: a la bolsa abierta' : '',
@@ -98,7 +100,7 @@ function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => voi
       style={puestos.length ? { maxHeight: maxHeight - ROTULO, marginTop: ROTULO } : { maxHeight }}
       pesoKg={o.pesoKg * o.cantidad + (o.contenedor ? pesoContenidoCargaKg(estado, o) : 0)}
       extra={pos.extra ?? (o.contenedor ? <ContenidoBolsa bolsa={o} ve={puedeVerContenido(estado, actor, o)} /> : undefined)}
-      ayuda={pos.ayuda ?? ayudaDe(o)}
+      ayuda={pos.ayuda ?? ayudaDe(o, !!huecoAlEquipar(estado, o, rol?.tipo === 'jugador' ? rol.personajeId : null))}
     />
   );
   if (!puestos.length) {

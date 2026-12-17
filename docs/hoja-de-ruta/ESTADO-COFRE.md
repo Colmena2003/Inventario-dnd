@@ -45,6 +45,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Doble clic para equipar** (rama `claude/busy-pascal-qjf5ox`, de main 6bd0393; **sin SQL**; sin publicar,
+espera el sí de la dueña). Parte 2 del encargo «Comparar con lo equipado». Doble clic en un objeto que se equipa y no se
+gasta: se pone en su hueco y lo que había vuelve a la mochila (`moverObjeto`, como al arrastrar). Hueco: el que se
+compara (armas a la mano principal, escudo a la otra, anillos al primer dedo libre o al primero); del alijo, al
+personaje del jugador que mira (el Máster sin personaje: lo de siempre). Si pide sintonía y es suyo, la pide también
+(con tres sintonizados sale el diálogo de cuál quitar); del alijo no, porque al cambiar de dueño se pierde. Lo que se
+gasta (pociones, comida, cargas) y lo ya equipado siguen como antes (usar / sintonizar); las bolsas no se equipan.
+Desequipar con doble clic no está hecho (se quita arrastrando). `domain/compararEquipo.ts` (`huecoAlEquipar`) + 4
+pruebas; `ui/Dialogos.tsx` (`doble`), la ayuda del tooltip (`Tooltip.tsx`, «Doble clic: equipar») y la ventana de
+atajos (`Atajos.tsx`); e2e nuevo `e2e/equipar-doble-clic.e2e.ts`. Novedad 2026-12-17-1035. 1612 unitarias, build y
+18 e2e en verde. Del alijo no sale «Equipado: …»: avisa el movimiento, como al arrastrar.
+
 **2026-12-16 · Latencia en PC, 2ª vuelta** (rama `cofre/latencia-2`, de main 57a341a; **sin SQL**; sin publicar).
 Medido en PC (1600×900, 10 Mb/s, CPU ×2) con campaña local «Moana Latencia». El registro de novedades (216 kB) ya no se
 baja al entrar en la campaña: el punto de Ajustes sale de los nombres de archivo (`virtual:ids-novedades` en
@@ -96,8 +108,8 @@ crear, comprar, trastienda, trueque (120 po 5 pp → 116 po 5 pp) y ayuda (Mulá
 Novedad 2026-12-14-1619. Sabido: lo vendido en un trueque se va de la party (no pasa a los estantes); la CD de la
 trastienda la ve el jugador; con objetos de compañeros, el Máster tiene que tener la web abierta para que se cierre.
 
-**2026-12-11 · Adiós a Tesoro: bolsa de monedas** (rama local `cofre/bolsa-monedas`, de main 06fb7ea + 680d0bc; sin
-publicar; **sin SQL** ni migración: el dinero sigue en `personaje.monedas` y `party.tesoro`, la bolsa es cómo se ve).
+**2026-12-11 · Adiós a Tesoro: bolsa de monedas** (rama local `cofre/bolsa-monedas`, de main 06fb7ea + 680d0bc;
+publicada después en main, 00bf4f4; **sin SQL** ni migración: el dinero sigue en `personaje.monedas` y `party.tesoro`, la bolsa es cómo se ve).
 Encargo de la dueña con hoja de diseño aprobada (`diseno/Bolsa-monedas.html`). Fuera la pestaña Tesoro (`ui/Monedas.tsx`
 borrado, `Pestana` sin 'monedas') y la herramienta 'tesoro' (`IdHerramienta`; plantilla «Solo inventario» sin nada).
 Nuevo `ui/BolsaMonedas.tsx` (+ `styles/bolsaMonedas.css`): ventana flotante única (`abrirBolsaMonedas`) con monedas,
@@ -119,7 +131,7 @@ local «Prueba Rapunzel» como DM y como jugadora (Mulán): pasar arrastrando, c
 reparto, peso, permisos; el total de la party (97 385 pc) no cambia. Novedad 2026-12-11-1902. Aviso: en main falla
 `sqlCadena.test.ts` (dos SQL con el número 26: `26-iniciativa` y `26-cofres-llaves`), no es de esta rama.
 
-**2026-12-11 · Iniciativa completa en el tablero** (rama local `cofre/iniciativa`, de main d1925ec; sin publicar).
+**2026-12-11 · Iniciativa completa en el tablero** (rama local `cofre/iniciativa`, de main d1925ec; publicada después en main, e73c112).
 **SQL nuevo `26-iniciativa.sql` (renumerado a `27-iniciativa.sql` el 2026-12-13: chocaba con `26-cofres-llaves`) sin aplicar** (redefine `turnos_permitidos`; lo aplica el PC 1 con el sí de la dueña).
 Toca zona de la Mesa (`ui/mesa/CombateMesa.tsx`, `TokenAmpliado.tsx`) por encargo directo de la dueña: cierra INC-12
 n.º 2 (jugador cambia su iniciativa en combate: ahora regla de mesa + servidor), n.º 3 (Mayús + Z en retrato oculto) y
