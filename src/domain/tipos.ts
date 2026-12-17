@@ -1273,6 +1273,10 @@ export interface Economia {
   retirado?: true;
   /** Esquiva (Dodge) hasta su próximo turno. */
   esquivando?: true;
+  /** Tiene una acción preparada, a la espera de que pase algo: al hacerla gasta la reacción. */
+  preparada?: true;
+  /** Escondido, con ese Sigilo, desde esa hora: se acaba al atacar o lanzar (economia.ts, `escondido`). No se va al empezar su turno. */
+  escondido?: { total: number; desde: number };
   /** Ayuda (Help) contra ese enemigo: el próximo ataque de un aliado contra él tiene ventaja. Gastada si un ataque lleva su `id`. */
   ayuda?: { id: string; objetivo: string };
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */

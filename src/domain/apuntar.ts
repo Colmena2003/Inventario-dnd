@@ -12,7 +12,7 @@ import { actorDe, claveCondicion } from './actor';
 import type { AlcanceArma } from './alcances';
 import { condicionDe, defCondicion, efectosCondiciones, reglaDe, type IdCondicion } from './condiciones';
 import { combinarModos, type Modo } from './dados';
-import { economiaDe, esquiva } from './economia';
+import { economiaDe, escondido, esquiva } from './economia';
 import { edicionDe } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
@@ -141,8 +141,10 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   if (ids.has('derribado')) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
   if (ids.has('invisible')) r.desv.push(nombre('invisible'));
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
+  if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
   const yo = o.atacante ? actorDe(e, o.atacante) : null;
   if (yo) {
+    if (escondido(e, yo.id)) r.vent.push('no le ven');
     const ayuda = ayudaContra(e, yo.id, objetivoId);
     if (ayuda) { r.vent.push(`ayuda de ${ayuda.de}`); r.ayuda = ayuda.id; }
     // [2024] Agarrado: desventaja contra cualquiera que no sea quien le agarra (si se sabe quién es)

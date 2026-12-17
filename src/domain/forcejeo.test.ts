@@ -6,8 +6,8 @@ import { apuntarArma, contraObjetivo } from './apuntar';
 import { hacerAccionComun, comunesDe } from './accionesComunes';
 import { economiaDe, recuperar } from './economia';
 import { prepararInstancias } from './encuentro';
-import { agarradoPor, agarrados, aplicarForcejeo, cdForcejeo, motivoForcejeo, prepararForcejeo } from './forcejeo';
-import { velocidadesDe } from './movimiento';
+import { agarradoPor, agarrados, aplicarForcejeo, cdForcejeo, motivoForcejeo, prepararForcejeo, presasTrasMover } from './forcejeo';
+import { rutaDeFicha, velocidadesDe } from './movimiento';
 import { migrar } from './objetos';
 import { crearEntrada } from './registro';
 import { prepararSalvacionPendiente, resolverPendiente } from './salvacionesPendientes';
@@ -161,5 +161,41 @@ describe('ayudar', () => {
     const gastada = { ...e, registro: [{ id: 'x', fecha: 1, autor: 'b', quien: b.id, tipo: 'tirada', tirada: {} as never, ayuda: 'ay1' } as never, ...(e.registro ?? [])] };
     expect(contraObjetivo(gastada, 'l:0', { cac: true, atacante: b.id }).vent).toEqual([]);
     expect(contraObjetivo(recuperar(e, a.id), 'l:0', { cac: true, atacante: b.id }).vent).toEqual([]);
+  });
+});
+
+describe('lo que pasa con un agarre al moverse', () => {
+  const presa = (quien: string, de: string) => cambiarCondicionesActor(mesa('2014'), quien, { anadir: ['Agarrado'], detalle: { origen: de, fuente: 'Agarrar', desde: 0 } });
+  const mover = (e: Estado, ...movs: { fichaId: string; x: number; y: number }[]) => hacer(e, { tipo: 'mover-fichas', movs });
+  const tras = (e: Estado, ...movs: { fichaId: string; x: number; y: number }[]) => presasTrasMover(e.fichas ?? [], mover(e, ...movs));
+
+  it('quien agarra se la lleva por el mismo lado, y cada pie le cuesta el doble', () => {
+    const e = presa('l:0', a.id);
+    expect(rutaDeFicha(e, 'fa', [], { x: 2, y: 0 })?.pies).toBe(20);
+    expect(rutaDeFicha(mesa('2014'), 'fa', [], { x: 2, y: 0 })?.pies).toBe(10);
+    expect(tras(e, { fichaId: 'fa', x: 2, y: 0 })).toEqual({ movs: [{ fichaId: 'fl', x: 3, y: 0 }], sueltas: [] });
+  });
+
+  it('si ese lado está ocupado va al hueco más cercano; si sigue a su alcance, no se mueve', () => {
+    const e = presa('l:0', a.id);
+    const r = tras(e, { fichaId: 'fa', x: 8, y: 9 });
+    expect(r.sueltas).toEqual([]);
+    expect(r.movs).toHaveLength(1);
+    expect(r.movs[0]).not.toMatchObject({ x: 9, y: 9 });
+    expect(tras(e, { fichaId: 'fa', x: 2, y: 1 })).toEqual({ movs: [], sueltas: [] });
+  });
+
+  it('queda suelta si es ella la que se aleja o si quien la agarra cae', () => {
+    const e = presa('l:0', a.id);
+    expect(tras(e, { fichaId: 'fl', x: 8, y: 2 }).sueltas).toMatchObject([{ id: 'l:0', condicion: 'Agarrado' }]);
+    const cae = { ...e, personajes: e.personajes.map((p) => (p.id === a.id ? { ...p, pvActual: 0 } : p)) };
+    expect(presasTrasMover(cae.fichas ?? [], cae)).toMatchObject({ movs: [], sueltas: [{ id: 'l:0' }] });
+  });
+
+  it('sin que se mueva nadie, estar lejos no la suelta; los dos juntos tampoco', () => {
+    const e = presa('l:0', a.id);
+    const lejos = mover(e, { fichaId: 'fl', x: 8, y: 2 });
+    expect(presasTrasMover(lejos.fichas ?? [], lejos)).toEqual({ movs: [], sueltas: [] });
+    expect(tras(e, { fichaId: 'fa', x: 5, y: 5 }, { fichaId: 'fl', x: 6, y: 5 })).toEqual({ movs: [], sueltas: [] });
   });
 });

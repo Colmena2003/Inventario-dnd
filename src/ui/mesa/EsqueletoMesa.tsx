@@ -45,6 +45,7 @@ import { AvisoTuTurno, CintaIniciativa, EncimaBarra, useCentrarActor, useSeguirT
 import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
+import { useVigiaMesa } from './vigiaMesa';
 
 const CLAVE = 'cofre:mesa-paneles';
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -131,6 +132,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     PRINCIPAL_INTENTADA.add(campanaId);
     hacerMesa({ tipo: 'asegurar-principal' });
   }, [esDm, cargada, sinPrincipal, campanaId, hacerMesa]);
+  useVigiaMesa(esDm && cargada);
   // Los mapas que se escondieron antes de quitar esa opción: el Máster los enseña al abrir la Mesa (una vez por sesión)
   const mapasEscondidos = (estadoCampana.documentos ?? []).some((d) => esMapa(d) && d.compartido !== 'todos');
   useEffect(() => {

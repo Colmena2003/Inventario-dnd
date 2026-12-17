@@ -12,6 +12,8 @@ export interface OpcionesAlcance {
   dificil?: readonly ZonaDificil[];
   /** Derribada: va arrastrándose. */
   arrastra?: boolean;
+  /** Lleva a alguien agarrado. */
+  carga?: boolean;
   /** ¿Corta algo el paso de una casilla a la de al lado? (muros, puertas cerradas, el borde del mapa). */
   para?: (desde: Punto, hasta: Punto) => boolean;
 }
@@ -43,7 +45,7 @@ export function alcanzables(desde: Punto, pies: number, o: OpcionesAlcance): Pun
       const aqui = en(i, j);
       for (const [di, dj] of LADOS) {
         const i2 = i + di, j2 = j + dj, alli = en(i2, j2), diagonal = di !== 0 && dj !== 0;
-        const coste = (diagonal ? piesEntreCasillas(1, 1, o.regla, par) : 5) * costePie(!!o.dificil?.length && pisaDificil(alli.x, alli.y, o.tam, o.dificil), o.arrastra);
+        const coste = (diagonal ? piesEntreCasillas(1, 1, o.regla, par) : 5) * costePie(!!o.dificil?.length && pisaDificil(alli.x, alli.y, o.tam, o.dificil), o);
         const total = c + coste / 5;
         if (total >= colas.length) continue;
         const par2: 0 | 1 = dos && diagonal ? (par ? 0 : 1) : par;

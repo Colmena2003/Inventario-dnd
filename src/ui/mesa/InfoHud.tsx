@@ -441,7 +441,7 @@ export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
 }
 
 const GLIFO_COMUN: Record<string, IdGlifo> = {
-  correr: 'correr', retirarse: 'retirarse', esquivar: 'esquivar', esconderse: 'esconderse', ayudar: 'ayudar', empujar: 'empujar', derribar: 'derribar', agarrar: 'agarrar', soltarse: 'agarrar', soltar: 'agarrar',
+  correr: 'correr', retirarse: 'retirarse', esquivar: 'esquivar', esconderse: 'esconderse', ayudar: 'ayudar', empujar: 'empujar', derribar: 'derribar', agarrar: 'agarrar', soltarse: 'agarrar', soltar: 'agarrar', 'dejarse-ver': 'esconderse', 'hacer-preparada': 'preparar',
   buscar: 'buscar', preparar: 'preparar', objeto: 'objeto', estudiar: 'vision', influir: 'inspiracion',
 };
 const TIRADA_COMUN = { sigilo: 'Sigilo', atletismo: 'Atletismo', percepcion: 'Percepción' } as const;

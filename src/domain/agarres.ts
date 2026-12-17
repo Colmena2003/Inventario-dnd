@@ -1,0 +1,28 @@
+// Quién agarra a quién, y lo que pesa llevarlo. Aparte de forcejeo.ts porque el movimiento lo necesita para contar pies.
+
+import { actorDe } from './actor';
+import { condicionDe } from './condiciones';
+import type { Estado, Tamano } from './tipos';
+
+export const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
+
+/** Su condición de agarrado y quién le agarra (null si no lo está). */
+export function agarradoPor(e: Estado, id: string): { condicion: string; origen?: string } | null {
+  const a = actorDe(e, id);
+  const condicion = a?.condiciones.find((c) => condicionDe(c) === 'agarrado');
+  if (!a || !condicion) return null;
+  const origen = a.detalleCondiciones[condicion.trim().toLowerCase()]?.origen;
+  return { condicion, ...(origen && actorDe(e, origen) ? { origen } : {}) };
+}
+
+/** A quiénes tiene agarrados. */
+export const agarrados = (e: Estado, id: string): string[] =>
+  [...e.personajes, ...(e.instancias ?? [])].filter((x) => x.id !== id && agarradoPor(e, x.id)?.origen === id).map((x) => x.id);
+
+/** [5e, las dos ediciones] Moverse con alguien agarrado cuesta el doble, salvo que sea diminuto o dos tamaños menor. */
+export function llevaPresa(e: Estado, id: string): boolean {
+  const presas = agarrados(e, id);
+  if (!presas.length) return false;
+  const mio = TAMANOS.indexOf(actorDe(e, id)?.tamano ?? 'mediano');
+  return presas.some((x) => { const t = TAMANOS.indexOf(actorDe(e, x)?.tamano ?? 'mediano'); return t > 0 && t > mio - 2; });
+}
