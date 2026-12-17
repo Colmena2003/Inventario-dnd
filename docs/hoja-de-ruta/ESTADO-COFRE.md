@@ -45,11 +45,24 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; sin publicar).
+**2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; publicado en main con el sí de la dueña).
 Recorrido con robot (13 secciones × 3 tamaños × DM/jugadora + ~45 ventanas). Arreglado: el aviso de la Mesa sin
-escena (`.mesa-tv-aviso.chico`) pasa arriba porque la cresta de acciones lo tapaba (zona PC 1: avisar); el buscador de
+escena (`.mesa-tv-aviso.chico`) pasa arriba porque la cresta de acciones lo tapaba (zona PC 1: avisar; entró en main por error dentro de d403806 de `cofre/optimizacion-1`, una sesión que trabajaba en la misma carpeta); el buscador de
 la barra mide 160 px y no encoge (se lee «Buscar objetos…»); la ayuda del chat se acorta a «Mensaje o tirada: 1d20+5».
 El dado flotante que pisa la esquina de los paneles se queda como está (decisión de la dueña). Novedad `2026-12-17-1835`.
+
+**2026-12-17 · Optimización, tanda 1** (rama `cofre/optimizacion-1`, de main 4fc82dd; **sin SQL**; sin publicar).
+Del análisis de optimización del 2026-12-17 (informe fuera del repo), lo rápido y seguro, un commit por paso:
+tiradas recientes y ocultas en su contexto (`useTiradas` en `store/cofre.tsx`) y presencia sin repintar si no cambia;
+en una fila, pestaña escondida no baja versiones y los clics esperan 300 ms para subir juntos (también en tablas, lo de
+la pestaña); `FichaAlDia` apunta en el navegador la huella del personaje con `__COMPILACION__` (define en
+`vite.config.ts`) y no baja el compendio si ya está al día (Individual tras recargar: 637→6 kB); niebla y visión
+difuminadas una vez en la textura (`Lienzo.difuminar`, captura igual: diferencia 0,13/255); `area-respira`,
+`ins-conc` y `latido-critico` con opacidad/escala (`AreaMesa.tsx` lleva una capa `area-fija-respira`); limpieza de
+imágenes solo del Máster y una vez por sesión (`puedeLimpiar`); `sincronizarBiblioteca` con un Set. **Para el PC 1:**
+se tocaron `tablero/Lienzo.ts`, `ui/mesa/AreaMesa.tsx`, `styles/mesa.css` y `hudInfo.css`. No hecho: `token.cayendo`
+(el brillo sigue la silueta) y bajar el tope de caras de los dados (un juego completo ya usa ~70). Novedad
+2026-12-17-1848. 1637 unitarias, build y 19 e2e en verde.
 
 **2026-12-17 · Resto de la auditoría** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main el 2026-12-17
 con el sí de la dueña**). Repaso de los hallazgos del bloque 1 que no estaban en «Arreglos aplicados» (estado de cada uno en

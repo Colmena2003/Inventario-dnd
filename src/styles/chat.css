@@ -130,8 +130,11 @@
 .tj-boton svg { fill: currentColor; }
 .tj-boton:hover:not(:disabled) { background: rgb(from var(--c) r g b / .32); box-shadow: 0 0 12px rgb(from var(--c) r g b / .45); }
 .tj-boton:disabled { opacity: .55; cursor: wait; }
-.tj-boton.critico { border-color: #9cc95e; background: rgba(156, 201, 94, .22); color: #e8f9d2; box-shadow: 0 0 12px rgba(156, 201, 94, .45); animation: latido-critico 1.4s ease-in-out infinite; }
-@keyframes latido-critico { 50% { box-shadow: 0 0 20px rgba(156, 201, 94, .75); } }
+.tj-boton.critico { position: relative; border-color: #9cc95e; background: rgba(156, 201, 94, .22); color: #e8f9d2; box-shadow: 0 0 12px rgba(156, 201, 94, .45); }
+/* El latido: un resplandor de más que aparece y se va con la transparencia (animar la sombra la redibujaba siempre) */
+.tj-boton.critico::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 20px rgba(156, 201, 94, .6); opacity: 0; animation: latido-critico 1.4s ease-in-out infinite; }
+@keyframes latido-critico { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tj-boton.critico::after { animation: none; } }
 .tj-boton.sec { border-color: var(--t-3e321f); background: none; color: var(--texto-2); font-weight: 500; }
 .tj-boton.curacion { border-color: #9cc95e; background: rgba(156, 201, 94, .16); }
 /* El botón de daño lleva el nombre del arma, del conjuro o del rasgo; la fórmula sale al pasar el ratón */

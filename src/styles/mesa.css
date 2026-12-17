@@ -758,11 +758,14 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .area-fija > * {
   fill: rgb(from var(--ac) r g b / .13); stroke: rgb(from var(--ac) r g b / .85); stroke-width: calc(2px * var(--iz, 1));
   stroke-dasharray: calc(10px * var(--iz, 1)) calc(5px * var(--iz, 1)); stroke-linejoin: round;
-  animation: area-respira 3.2s ease-in-out infinite;
 }
-.area-fija.moviendo > * { fill: rgb(from var(--ac) r g b / .24); stroke-dasharray: none; animation: none; }
-@keyframes area-respira { 50% { fill: rgb(from var(--ac) r g b / .2); } }
-@media (prefers-reduced-motion: reduce) { .area-fija > * { animation: none; } }
+.area-fija.moviendo > * { fill: rgb(from var(--ac) r g b / .24); stroke-dasharray: none; }
+/* Lo que respira: un relleno de más (de .13 a .2) que aparece y se va animando solo la transparencia, que no obliga
+   a redibujar. Antes se animaba el color del relleno y el área se redibujaba en cada fotograma toda la partida. */
+.mt-svg.area-fija-respira { z-index: 1; pointer-events: none; opacity: 0; animation: area-respira 3.2s ease-in-out infinite; }
+.area-fija-respira > * { fill: rgb(from var(--ac) r g b / .08); stroke: none; }
+@keyframes area-respira { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mt-svg.area-fija-respira { animation: none; } }
 .area-asa {
   position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none;
   scale: var(--iz, 1); transform-origin: 0 0;
