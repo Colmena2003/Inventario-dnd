@@ -87,20 +87,25 @@ test('derribar, agarrar, soltar, empujar y ayudar desde la barra', async ({ brow
     await foto(jug, 'derribado');
   });
 
-  await test.step('Agarrar: ella ve a quién tiene y el Máster lo suelta', async () => {
+  await test.step('Agarrar: se lo lleva al moverse, cuesta el doble y lo suelta ella', async () => {
     await intentar('Agarrar');
-    await expect(jug.locator('.bm-mov')).toContainText('Agarra a Lobo 1');
-    await foto(jug, 'agarrado');
-    await ficha(dm, 'ficha-blanca').click();
-    const soltar = dm.locator('.bm-mov').getByRole('button', { name: 'Soltar a Lobo 1' });
+    const soltar = jug.locator('.bm-mov').getByRole('button', { name: 'Soltar a Lobo 1' });
+    await expect(soltar).toBeVisible();
+    const queda = () => jug.locator('.bm-mov-num b').innerText().then(Number);
+    const antes = await queda();
+    await ficha(jug, 'ficha-blanca').click();
+    await jug.keyboard.press('ArrowLeft');
+    await expect.poll(() => columna(jug, 'ficha-lobo')).toBe(14);
+    await expect.poll(queda).toBe(antes - 10);
+    await foto(jug, 'arrastrado');
     await soltar.click();
     await expect(soltar).toHaveCount(0);
-    await expect(jug.locator('.bm-mov')).not.toContainText('Agarra a');
+    await expect(ficha(dm, 'ficha-lobo').locator('[aria-label*="garrado"], [title*="garrado"]')).toHaveCount(0);
   });
 
   await test.step('Empujar: su ficha retrocede una casilla', async () => {
     await intentar('Empujar');
-    await expect.poll(() => columna(dm, 'ficha-lobo')).toBe(16);
+    await expect.poll(() => columna(dm, 'ficha-lobo')).toBe(15);
     // Ya no hay nadie pegado: lo dice y no tira
     await barra.getByRole('button', { name: /^Empujar/ }).first().click();
     await expect(jug.getByText('No hay ningún enemigo a 5 pies').first()).toBeVisible();
@@ -109,7 +114,7 @@ test('derribar, agarrar, soltar, empujar y ayudar desde la barra', async ({ brow
   await test.step('Ayudar contra el lobo: la compañera ve su ventaja en el arma', async () => {
     await ficha(jug, 'ficha-blanca').click();
     await jug.keyboard.press('ArrowRight');
-    await expect.poll(() => columna(dm, 'ficha-blanca')).toBe(15);
+    await expect.poll(() => columna(dm, 'ficha-blanca')).toBe(14);
     await barra.getByRole('button', { name: /^Ayudar/ }).first().click();
     await expect(jug.locator('.bm-mov')).toContainText('Ayuda contra Lobo 1');
     await foto(jug, 'ayuda');

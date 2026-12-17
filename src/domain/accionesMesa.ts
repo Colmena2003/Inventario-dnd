@@ -72,7 +72,7 @@ export type CuerpoAccionMesa =
    * prepararInstancias: numeradas y con sus PV), que entran en la campaña con la misma acción.
    */
   | { tipo: 'poner-fichas'; escenaId: string; fichas: NuevaFicha[]; instancias?: Instancia[] }
-  | { tipo: 'mover-fichas'; movs: MovimientoFicha[] }
+  | { tipo: 'mover-fichas'; movs: MovimientoFicha[]; /** Van detrás de quien las agarra: se deshace con ese movimiento, no aparte. */ arrastradas?: true }
   | { tipo: 'editar-fichas'; fichaIds: string[]; cambios: CambiosFichas }
   /** Quita las fichas del mapa; las criaturas siguen en la campaña (se retiran desde el combate). */
   | { tipo: 'quitar-fichas'; fichaIds: string[] }

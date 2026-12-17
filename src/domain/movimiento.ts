@@ -4,6 +4,7 @@
 // de aquí impide jugar: el coste se pasa en rojo y el aviso es un aviso.
 
 import { actorDe, instancia } from './actor';
+import { llevaPresa } from './agarres';
 import { condicionDe, reglaDe } from './condiciones';
 import { economiaDe } from './economia';
 import { edicionDe } from './ediciones';
@@ -45,8 +46,11 @@ export function pisaDificil(x: number, y: number, tam: { ancho: number; alto: nu
   return zonas.some((z) => x < z.x + z.ancho - eps && x + tam.ancho > z.x + eps && y < z.y + z.alto - eps && y + tam.alto > z.y + eps);
 }
 
-/** [5e] Lo que cuesta cada pie: 1, y uno más en terreno difícil y otro si va arrastrándose (las dos cosas suman). */
-export const costePie = (dificil: boolean, arrastra = false) => 1 + (dificil ? 1 : 0) + (arrastra ? 1 : 0);
+/** Lo que le frena a cada paso: va derribado (se arrastra) o lleva a alguien agarrado. */
+export interface Lastre { arrastra?: boolean; carga?: boolean }
+
+/** [5e] Lo que cuesta cada pie: 1, y uno más en terreno difícil, otro si va arrastrándose y otro si lleva a alguien (todo suma). */
+export const costePie = (dificil: boolean, l: Lastre = {}) => 1 + (dificil ? 1 : 0) + (l.arrastra ? 1 : 0) + (l.carga ? 1 : 0);
 
 /**
  * La ruta de una ficha que pasa por `puntos` (el primero, donde está). Entre dos puntos va por la cuadrícula como lo
@@ -54,7 +58,7 @@ export const costePie = (dificil: boolean, arrastra = false) => 1 + (dificil ? 1
  * doble ([5e] 1 pie más por cada pie). Con '5-10-5', la cuenta de diagonales sigue entre tramos. Las fichas en media
  * casilla (las diminutas) dan pasos de media casilla, que cuestan lo mismo que uno entero.
  */
-export function rutaPor(puntos: readonly Punto[], o: { regla: ReglaDiagonal; tam?: { ancho: number; alto: number }; dificil?: readonly ZonaDificil[]; /** Derribada: se arrastra, y cada pie cuesta uno más. */ arrastra?: boolean }): Ruta {
+export function rutaPor(puntos: readonly Punto[], o: { regla: ReglaDiagonal; tam?: { ancho: number; alto: number }; dificil?: readonly ZonaDificil[] } & Lastre): Ruta {
   const tam = o.tam ?? { ancho: 1, alto: 1 }, zonas = o.dificil ?? [];
   const pasos: Paso[] = [];
   let total = 0, diagonales = 0;
@@ -71,7 +75,7 @@ export function rutaPor(puntos: readonly Punto[], o: { regla: ReglaDiagonal; tam
       let pies = diagonal ? piesEntreCasillas(1, 1, o.regla, diagonales) : 5;
       if (diagonal) diagonales++;
       const dificil = pisaDificil(x, y, tam, zonas);
-      pies *= costePie(dificil, o.arrastra);
+      pies *= costePie(dificil, o);
       total += pies;
       pasos.push({ x, y, pies, total, diagonal, dificil });
     }
@@ -88,7 +92,7 @@ export function rutaDeFicha(e: Estado, fichaId: string, intermedios: readonly Pu
   const f = ficha(e, fichaId);
   if (!f) return null;
   return rutaPor([{ x: f.x, y: f.y }, ...intermedios, destino], {
-    regla: reglasMesaDe(e).diagonales, tam: casillasDe(e, f), dificil: dificilDe(e, f.escenaId), arrastra: derribado(e, f.actorId),
+    regla: reglasMesaDe(e).diagonales, tam: casillasDe(e, f), dificil: dificilDe(e, f.escenaId), ...lastreDe(e, f.actorId),
   });
 }
 
@@ -139,6 +143,9 @@ export function ultimoPasoAlcanzable(r: Ruta, queda: number): number {
 
 const esDerribado = (c: string) => condicionDe(c) === 'derribado';
 export const derribado = (e: Estado, actorId: string) => !!actorDe(e, actorId)?.condiciones.some(esDerribado);
+
+/** Lo que frena a un actor ahora mismo. */
+export const lastreDe = (e: Estado, actorId: string): Lastre => ({ arrastra: derribado(e, actorId), carga: llevaPresa(e, actorId) });
 
 export interface Levantarse {
   /** Lo que cuesta, en pies. */

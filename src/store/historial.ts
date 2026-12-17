@@ -51,6 +51,11 @@ export function useHistorial(b: Base, clave: string): { area: AreaHistorial; reg
     setPilas((p) => {
       const de = p.clave === clave ? p : vacias(clave);
       const ult = de.deshacer.at(-1);
+      // La presa que va detrás vuelve con quien la lleva; si a este lo movió otro, no es un paso propio
+      if (a.tipo === 'mover-fichas' && a.arrastradas) {
+        return ult?.tipo === 'mover-fichas' && Date.now() - (ult.fecha ?? 0) < MISMA_JUGADA_MS
+          ? { clave, deshacer: [...de.deshacer.slice(0, -1), { ...ult, cambios: [...ult.cambios, ...cambios] }], rehacer: [] } : p;
+      }
       if (a.tipo === 'moverse' && ult?.tipo === 'mover-fichas' && !ult.gasto && Date.now() - (ult.fecha ?? 0) < MISMA_JUGADA_MS) {
         return { clave, deshacer: [...de.deshacer.slice(0, -1), { ...ult, gasto: cambios }], rehacer: [] };
       }

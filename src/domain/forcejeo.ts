@@ -11,6 +11,7 @@
 //
 // Como los conjuros: aquí se tiran los dados una vez y el plan lleva el resultado; `aplicarForcejeo` es puro y repetible.
 
+import { agarradoPor, agarrados, TAMANOS } from './agarres';
 import { actorDe, cambiarCondicionesActor, instancia, plantillaDe } from './actor';
 import { piesEntre } from './apuntar';
 import { condicionDe, efectosCondiciones } from './condiciones';
@@ -20,12 +21,15 @@ import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { competenciaDe, modDe } from './fichaCriatura';
 import { hoja } from './hoja';
+import { alcanceCuerpo } from './movimiento';
 import { corte, pasoDe } from './muros';
 import { esperado, incapaz, mejorPrueba, NOMBRE_PRUEBA, nombreCorto, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
 import { modificador } from './reglas';
 import { tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, Estado, ResultadoObjetivo, TarjetaLanzamiento, Tamano } from './tipos';
+import type { Caracteristica, Estado, ResultadoObjetivo, TarjetaLanzamiento } from './tipos';
+
+export { agarradoPor, agarrados } from './agarres';
 
 export type IdForcejeo = 'empujar' | 'derribar' | 'agarrar' | 'soltarse';
 export const esForcejeo = (id: string): id is IdForcejeo => id === 'empujar' || id === 'derribar' || id === 'agarrar' || id === 'soltarse';
@@ -38,7 +42,6 @@ export interface PlanForcejeo {
   consecuencia?: Consecuencia;
 }
 
-const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
 const NOMBRE: Record<IdForcejeo, string> = { empujar: 'Empujar', derribar: 'Derribar', agarrar: 'Agarrar', soltarse: 'Soltarse' };
 const edicionDeActor = (e: Estado, id: string) => { const p = e.personajes.find((x) => x.id === id); return p ? edicionPj(e, p) : edicionDe(e); };
 /** [2024] 8 + FUE + competencia de quien empuja o agarra. */
@@ -58,19 +61,6 @@ function mejorSalvacion(e: Estado, id: string): Caracteristica {
   const peor = efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones).desvSalvDes.length ? 5 : 0;
   return (a.salvaciones.des ?? 0) - peor > (a.salvaciones.fue ?? 0) ? 'des' : 'fue';
 }
-
-/** Su condición de agarrado y quién le agarra (null si no lo está). */
-export function agarradoPor(e: Estado, id: string): { condicion: string; origen?: string } | null {
-  const a = actorDe(e, id);
-  const condicion = a?.condiciones.find((c) => condicionDe(c) === 'agarrado');
-  if (!a || !condicion) return null;
-  const origen = a.detalleCondiciones[condicion.trim().toLowerCase()]?.origen;
-  return { condicion, ...(origen && actorDe(e, origen) ? { origen } : {}) };
-}
-
-/** A quiénes tiene agarrados. */
-export const agarrados = (e: Estado, id: string): string[] =>
-  [...e.personajes, ...(e.instancias ?? [])].filter((x) => x.id !== id && agarradoPor(e, x.id)?.origen === id).map((x) => x.id);
 
 /** Dónde queda tras empujarle una casilla en línea recta (o por qué no se mueve). */
 function apartar(e: Estado, fa: Ficha, fb: Ficha): { x: number; y: number } | { motivo: string } {
@@ -211,4 +201,62 @@ export const aplicarForcejeo = (e: Estado, plan: PlanForcejeo): Estado => aplica
 /** Suelta a todos los que tiene agarrados (no cuesta nada). */
 export function soltarPresas(e: Estado, actorId: string): Estado {
   return agarrados(e, actorId).reduce((r, id) => cambiarCondicionesActor(r, id, { quitar: [agarradoPor(r, id)!.condicion] }), e);
+}
+
+export interface PresasTrasMover {
+  /** Las fichas que van detrás de quien las agarra. */
+  movs: { fichaId: string; x: number; y: number }[];
+  sueltas: { id: string; condicion: string; motivo: string }[];
+}
+
+/** El hueco libre pegado a quien agarra al que llega la presa: si cabe, por el mismo lado; si no, el más cercano a donde estaba. */
+function sitioDePresa(e: Estado, quien: Ficha, antes: Ficha, presa: Ficha, ocupadas: readonly { x: number; y: number; ancho: number; alto: number }[]): { x: number; y: number } | null {
+  const q = casillasDe(e, quien), p = casillasDe(e, presa);
+  const esc = escenaPorId(e, quien.escenaId);
+  const libres: { x: number; y: number }[] = [];
+  for (let x = quien.x - p.ancho; x <= quien.x + q.ancho; x++) for (let y = quien.y - p.alto; y <= quien.y + q.alto; y++) {
+    if (x < 0 || y < 0) continue;
+    if (x < quien.x + q.ancho && x + p.ancho > quien.x && y < quien.y + q.alto && y + p.alto > quien.y) continue;
+    if (ocupadas.some((o) => o.x < x + p.ancho && o.x + o.ancho > x && o.y < y + p.alto && o.y + o.alto > y)) continue;
+    const ax = quien.x + q.ancho / 2, ay = quien.y + q.alto / 2, bx = x + p.ancho / 2, by = y + p.alto / 2;
+    if ((esc?.muros ?? []).some((m) => pasoDe(m, 'mueve', esc?.abiertas) === 'para' && corte(ax, ay, bx, by, m.p) !== null)) continue;
+    libres.push({ x, y });
+  }
+  const mismo = { x: presa.x + quien.x - antes.x, y: presa.y + quien.y - antes.y };
+  const lejos = (s: { x: number; y: number }) => (s.x === mismo.x && s.y === mismo.y ? -1 : Math.hypot(s.x - presa.x, s.y - presa.y));
+  return libres.sort((a, b) => lejos(a) - lejos(b))[0] ?? null;
+}
+
+/**
+ * [5e, las dos ediciones] Quien agarra se lleva a su presa al moverse; el agarre se acaba si quien agarra no puede actuar o si
+ * algo los separa. Lo mira la ventana del Máster cada vez que cambia el mapa, que es la única que puede tocar a todos
+ * (`antes`: las fichas de antes del cambio; sin moverse nadie, la distancia no se mira).
+ */
+export function presasTrasMover(antes: readonly Ficha[], e: Estado): PresasTrasMover {
+  const r: PresasTrasMover = { movs: [], sueltas: [] };
+  const previa = new Map(antes.map((f) => [f.id, f]));
+  const seMovio = (f: Ficha) => { const a = previa.get(f.id); return !!a && (a.x !== f.x || a.y !== f.y || (a.altura ?? 0) !== (f.altura ?? 0)); };
+  for (const { id } of [...e.personajes, ...(e.instancias ?? [])]) {
+    const presa = agarradoPor(e, id);
+    if (!presa?.origen) continue;
+    const quien = presa.origen, nombre = nombreCorto(e, quien);
+    const suelta = (motivo: string) => r.sueltas.push({ id, condicion: presa.condicion, motivo });
+    if (incapaz(e, quien)) { suelta(`${nombre} no puede seguir agarrando`); continue; }
+    for (const fq of (e.fichas ?? []).filter((f) => f.actorId === quien)) {
+      const fp = fichaDeActor(e, fq.escenaId, id);
+      const anduvo = seMovio(fq);
+      if (!fp || (!anduvo && !seMovio(fp)) || piesEntre(e, fq, fp) <= alcanceCuerpo(e, quien)) continue;
+      if (anduvo && !seMovio(fp) && !fp.bloqueada) {
+        const ocupadas = fichasVivas(e, fq.escenaId).filter((f) => f.id !== fp.id && f.id !== fq.id).map((f) => {
+          const m = r.movs.find((x) => x.fichaId === f.id);
+          return { x: m?.x ?? f.x, y: m?.y ?? f.y, ...casillasDe(e, f) };
+        });
+        const sitio = sitioDePresa(e, fq, previa.get(fq.id)!, fp, ocupadas);
+        if (sitio) { r.movs.push({ fichaId: fp.id, ...sitio }); continue; }
+      }
+      suelta(`${nombre} está demasiado lejos`);
+      break;
+    }
+  }
+  return r;
 }
