@@ -45,8 +45,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-17 · Doble clic para equipar y quitar** (rama `claude/busy-pascal-qjf5ox`, de main 6bd0393; **sin SQL**; sin publicar,
-espera el sí de la dueña). Parte 2 del encargo «Comparar con lo equipado». Doble clic en un objeto que se equipa y no se
+**2026-12-17 · Doble clic para equipar y quitar** (rama `claude/busy-pascal-qjf5ox`, de main 6bd0393; **sin SQL**; **publicado en main
+el 2026-12-17 con el sí de la dueña**). Parte 2 del encargo «Comparar con lo equipado». Doble clic en un objeto que se equipa y no se
 gasta: se pone en su hueco y lo que había vuelve a la mochila (`moverObjeto`, como al arrastrar). Hueco: el que se
 compara (armas a la mano principal, escudo a la otra, anillos al primer dedo libre o al primero); del alijo, al
 personaje del jugador que mira (el Máster sin personaje: lo de siempre). Si pide sintonía y es suyo, la pide también
