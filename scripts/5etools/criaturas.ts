@@ -101,6 +101,9 @@ function tipoDe(m: Crudo5e): { tipo?: string; subtipo?: string } {
   const ETIQUETA: Record<string, string> = {
     dinosaur: 'dinosaurio', cattle: 'ganado', demon: 'demonio', devil: 'diablo', shapechanger: 'cambiaformas', titan: 'titán',
     goblinoid: 'goblinoide', elf: 'elfo', human: 'humano', 'any race': 'cualquier raza', yugoloth: 'yugoloth', angel: 'ángel',
+    chromatic: 'cromático', metallic: 'metálico', gem: 'gema', lycanthrope: 'licántropo', wizard: 'mago', cleric: 'clérigo',
+    genie: 'genio', lizardfolk: 'hombre lagarto', orc: 'orco', dwarf: 'enano', gnome: 'gnomo', merfolk: 'tritón',
+    beholder: 'contemplador', troglodyte: 'troglodita',
   };
   const tags = (t.tags ?? []).map((x) => (typeof x === 'string' ? x : x.tag)).map((x) => ETIQUETA[x.toLowerCase()] ?? x);
   const PLURAL: Record<string, string> = { T: 'diminutas', S: 'pequeñas', M: 'medianas', L: 'grandes', H: 'enormes', G: 'gargantuescas' };

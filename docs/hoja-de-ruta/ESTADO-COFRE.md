@@ -45,13 +45,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-17 · Compendio de criaturas, bloque 1: bestias** (rama `cofre/bestiario-5etools`, de main 8072490; **sin SQL**;
-sin publicar). Encargo de la dueña en 4 bloques (bestias; Summon…; compañeros; más usadas). `scripts/importar-criaturas.ts`
-traduce 5etools (oficial, 2014 y 2024 aparte) a la ficha estructurada; los datos van en `src/data/criaturas/*.json` y se
-cargan al abrir la herramienta nueva **Compendio** de la Mesa (`ui/mesa/CompendioCriaturas.tsx`, dentro de la herramienta
-`bestiario`). Imágenes enlazadas a 5etools (no se copian). **Toca combate (zona PC 1, avisar):** `ataquesPorAccion` para
-criaturas (Ataque múltiple, `Criatura.ataquesPorAccion`/`multiataque`) en `economia.ts`/`ataqueCriatura.ts`, y
-`AtaqueCriatura.impacto` (condición al impactar sin salvación, con tamaño máximo), también editable en el taller.
+**2026-12-17/18 · Compendio de criaturas (4 bloques)** (rama `cofre/bestiario-5etools`, de main 8072490; **sin SQL**;
+sin publicar). `scripts/importar-criaturas.ts` traduce 5etools (oficial, 2014 y 2024 aparte; necesita `fuentes/5etools`
+con `data/bestiary`) a la ficha estructurada; cada bloque es un JSON en `src/data/criaturas/` que la herramienta nueva
+**Compendio** de la Mesa (`ui/mesa/CompendioCriaturas.tsx`, dentro de la herramienta `bestiario`) carga al abrirse:
+bestias, invocaciones (Summon…, con nivel y lanzador: `fichaInvocada`), compañeros (de clase, con nivel de clase,
+competencia y modificador; familiares, monturas, no muertos), conjuradas (Conjure…/Summon Demon/Infernal Calling) y
+los dos Monster Manual. 1343 criaturas. Los conjuros de su magia van por referencia (`resolverConjuros`). Imágenes
+enlazadas a 5etools. **Toca combate (zona PC 1, avisar):** Ataque múltiple de criaturas (`ataquesPorAccion`,
+`multiataque`; `economia.ts`/`ataqueCriatura.ts`), `AtaqueCriatura.impacto` (condición al impactar, editable en el
+taller), `recargaGrupo` (recarga compartida) y usos de conjuros innatos por instancia (`lanzadorCriatura.ts`).
 Novedad `2026-12-17-2059`.
 
 **2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; publicado en main con el sí de la dueña).

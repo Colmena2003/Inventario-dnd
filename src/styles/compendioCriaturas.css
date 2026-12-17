@@ -49,3 +49,16 @@
 .comp-cr-invoca label { display: inline-flex; align-items: center; gap: 6px; }
 .comp-cr-invoca input[type='number'] { width: 52px; padding: 3px 6px; font: 600 15px 'Alegreya', Georgia, serif; }
 .comp-cr-mano { display: inline-flex; flex-wrap: wrap; gap: 8px 12px; }
+
+/* En esta columna (más estrecha que la del taller) las seis casillas tienen que repartirse igual, aunque una lleve
+   más texto («27 · S +8») que otra */
+.comp-cr-ficha .tc-f-cars { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.comp-cr-ficha .tc-f-cars small { white-space: nowrap; }
+.comp-cr-invoca input[type='number'], .comp-cr-forma input[type='number'] {
+  height: 30px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0e0b09); color: var(--texto);
+}
+
+/* La cabecera: el título no se parte aunque los filtros ocupen dos filas (con «Formas del druida» abierto) */
+.comp-cr .bib-cab { grid-template-columns: minmax(330px, auto) 1fr; }
+.comp-cr .bib-titulo h1 { white-space: nowrap; }
+.comp-cr .bib-titulo span { display: block; max-width: 420px; }

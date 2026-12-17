@@ -86,7 +86,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
           <Icono d={ICONOS.book} />
           <div>
             <h1>Compendio de criaturas</h1>
-            <span>{lista ? `${visibles.length} de ${lista.length} criaturas` : 'Cargando…'} · fichas oficiales listas para jugar con la barra · busca arriba por nombre</span>
+            <span>{lista ? `${visibles.length} de ${lista.length} criaturas` : 'Cargando…'} · listas para jugar con la barra · busca arriba por su nombre en inglés</span>
           </div>
         </div>
         <div className="bib-filtros comp-cr-filtros">
@@ -190,13 +190,13 @@ function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: Entrada
         <div className="comp-cr-invoca" aria-label="Quién la trae">
           <span className="comp-cr-invoca-t">{inv.conjuro ? `${inv.conjuro}: sus números dependen del conjuro y de quien lo lanza` : `Compañero de ${inv.clase}: sus números dependen de su nivel y de su ficha`}</span>
           {inv.conjuro && (
-            <label>Nivel del conjuro
+            <label className="orden">Nivel del conjuro
               <select value={nivel} onChange={(ev) => setNivel(Number(ev.target.value))}>
                 {nivelesInvocacion(e).map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
           )}
-          <label>{quienTrae}
+          <label className="orden">{quienTrae}
             <select value={quien} onChange={(ev) => setQuien(ev.target.value)}>
               {candidatos.map((x) => <option key={x.id} value={x.id}>{x.nombre}{x.nivelClase ? ` (nivel ${x.nivelClase})` : ''} · ataque +{x.ataque}, CD {x.cd}</option>)}
               <option value="">Otro (números a mano)</option>
