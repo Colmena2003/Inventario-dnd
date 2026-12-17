@@ -13,8 +13,8 @@ import { edicionDe, type Edicion } from '../../domain/ediciones';
 import { datosDeCompendio, entradasPlantilla, PLANTILLAS_TIENDA } from '../../domain/plantillasTienda';
 import { RAREZAS } from '../../domain/reglas';
 import {
-  categoriaTienda, claveCiudad, DISENOS, NIVELES_REPUTACION, NOMBRE_CATEGORIA, NOMBRE_DISENO, NOMBRE_REPUTACION, precioSugeridoPo,
-  reglasTiendas, reputacionEn, tiendasDeLista, trastiendaDe, vendedorDe, VENTA_PCT,
+  categoriaTienda, CD_TRASTIENDA, claveCiudad, DISENOS, NIVELES_REPUTACION, NOMBRE_CATEGORIA, NOMBRE_DISENO, NOMBRE_REPUTACION, precioSugeridoPo,
+  reglasTiendas, reputacionEn, requisitoCompleto, tiendasDeLista, trastiendaDe, vendedorDe, VENTA_PCT,
   type Articulo, type CategoriaTienda, type DisenoTienda, type NivelReputacion, type RequisitoTrastienda, type Tienda,
 } from '../../domain/tiendas';
 import type { DatosFicha, Rareza } from '../../domain/tipos';
@@ -57,7 +57,8 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   const [frase, setFrase] = useState(t?.frase ?? '');
   const [diseno, setDiseno] = useState<DisenoTienda>(t?.diseno ?? 'taller');
   const [ventaPct, setVentaPct] = useState(t?.ventaPct ?? VENTA_PCT);
-  const [req, setReq] = useState<RequisitoTrastienda | null>(t?.requisito ?? null);
+  // Con la CD: va en la trastienda (la tienda lleva el requisito sin ella)
+  const [req, setReq] = useState<RequisitoTrastienda | null>((t ? requisitoCompleto(tiendas, t) : undefined) ?? null);
   const [pct, setPct] = useState(reglas.pct);
   const [verPct, setVerPct] = useState(false);
   const secretas = useMemo(() => new Set((estado.biblioteca ?? []).filter((f) => f.soloDm).map((f) => f.id)), [estado.biblioteca]);
@@ -308,7 +309,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 {req?.tipo === 'tirada' && (
                   <span className="tn-pct">
                     <select aria-label="Habilidad" value={req.habilidad} onChange={(e) => setReq({ ...req, habilidad: e.target.value })}>{HABILIDADES.map(([k]) => <option key={k} value={k}>{NOMBRE_HAB[k]}</option>)}</select>
-                    CD <input type="number" min={1} max={40} aria-label="CD" value={req.cd} onChange={(e) => setReq({ ...req, cd: Number(e.target.value) || 10 })} />
+                    CD <input type="number" min={1} max={40} aria-label="CD" value={req.cd ?? CD_TRASTIENDA} onChange={(e) => setReq({ ...req, cd: Number(e.target.value) || 10 })} />
                   </span>
                 )}
                 {!nDentro && <small className="tn-nota">Sin nada en la trastienda, no hay puerta.</small>}

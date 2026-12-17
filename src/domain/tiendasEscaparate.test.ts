@@ -9,7 +9,7 @@ import type { EntradaCompendio, EntradaObjeto } from './compendio';
 import { migrar } from './objetos';
 import { datosDeCompendio, entradasPlantilla, PLANTILLAS_TIENDA } from './plantillasTienda';
 import { repartir } from './tablas';
-import { categoriaTienda, cumpleReputacion, esperaA, idTrastienda, pctTienda, precioJusto, precioSugeridoPo, reputacionEn, tiendasDeLista, trastiendaDe, vendedorDe } from './tiendas';
+import { categoriaTienda, cdDeLlamada, cumpleReputacion, esperaA, idTrastienda, pctTienda, precioJusto, precioSugeridoPo, reputacionEn, requisitoCompleto, tiendasDeLista, trastiendaDe, vendedorDe } from './tiendas';
 import type { DatosFicha, Estado } from './tipos';
 
 let reloj = 1000;
@@ -175,7 +175,8 @@ describe('Escaparate de tiendas: la puerta de la trastienda (fase 3)', () => {
     expect(() => hacer(e, { tipo: 'pedir-trastienda', tratoId: 'p2', tiendaId: 't1', personajeId: aldric.id }, ald)).toThrow(/espera/);
     expect(motivoAccion(e, { tipo: 'responder-trastienda', tratoId: 'p1', respuesta: 'abrir', quien: ald })).toMatch(/Máster/);
     e = hacer(e, { tipo: 'responder-trastienda', tratoId: 'p1', respuesta: 'tirada' });
-    expect(e.tratos![0].puerta).toMatchObject({ paso: 'tirada', habilidad: 'persuasion', cd: 15 });
+    expect(e.tratos![0].puerta).toEqual({ paso: 'tirada', habilidad: 'persuasion' });
+    expect(cdDeLlamada(e.tiendas!, e.tiendas![0], e.tratos![0])).toBe(15);
     e = hacer(e, { tipo: 'tirar-trastienda', tratoId: 'p1', total: 17 }, ald);
     expect(e.tratos![0].puerta).toMatchObject({ paso: 'tirado', total: 17 });
     expect(recibe(e)).toEqual(['t1']);
@@ -199,6 +200,38 @@ describe('Escaparate de tiendas: la puerta de la trastienda (fase 3)', () => {
     expect(JSON.stringify(e.registro?.at(-1))).toMatch(/no deja pasar/);
     expect(motivoAccion(e, { tipo: 'pedir-trastienda', tratoId: 'p2', tiendaId: 't1', personajeId: aldric.id, quien: ald })).toBeNull();
     expect(motivoAccion(e, { tipo: 'tirar-trastienda', tratoId: 'p1', total: 20, quien: ald })).toMatch(/pedido/);
+  });
+
+  it('la CD no llega al jugador: va en la trastienda, y se queda al abrir y cerrar la tienda o al pedir la tirada', () => {
+    const conCd = (cd: number) => hacer(e0, {
+      tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: 'Forja', abierta: true, vendedor: { nombre: 'Brunilda' }, requisito: { tipo: 'tirada', habilidad: 'engano', cd }, articulos: [] },
+      trastienda: { nombre: 'Trastienda', articulos: [{ id: 'r1', datos: espada, precioPo: 100 }] },
+    });
+    let e = conCd(23);
+    const t = () => e.tiendas!.find((x) => x.id === 't1')!;
+    expect(t().requisito).toEqual({ tipo: 'tirada', habilidad: 'engano' });
+    expect(requisitoCompleto(e.tiendas!, t())).toEqual({ tipo: 'tirada', habilidad: 'engano', cd: 23 });
+    const alJugador = () => JSON.stringify(filasPara(repartir(e), lector));
+    expect(alJugador()).not.toMatch(/"cd"/);
+    // El escaparate reenvía la tienda tal cual (sin la CD) para abrirla o cerrarla: la CD se queda
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { ...t(), abierta: false } });
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { ...t(), abierta: true } });
+    expect(requisitoCompleto(e.tiendas!, t())).toEqual({ tipo: 'tirada', habilidad: 'engano', cd: 23 });
+    // La llamada: la tirada pedida no lleva la CD; el Máster la saca del requisito
+    e = hacer(e, { tipo: 'pedir-trastienda', tratoId: 'p1', tiendaId: 't1', personajeId: aldric.id }, ald);
+    e = hacer(e, { tipo: 'responder-trastienda', tratoId: 'p1', respuesta: 'tirada' });
+    expect(e.tratos![0].puerta).toEqual({ paso: 'tirada', habilidad: 'engano' });
+    expect(cdDeLlamada(e.tiendas!, t(), e.tratos![0])).toBe(23);
+    expect(alJugador()).not.toMatch(/"cd"/);
+    // Una tienda de antes (la CD en la tienda): al guardarla, la CD pasa a la trastienda
+    const vieja = { ...e, tiendas: e.tiendas!.map((x) => (x.id === 't1' ? { ...x, requisito: { tipo: 'tirada' as const, habilidad: 'engano', cd: 12 } } : (({ requisito: _r, ...y }) => y)(x))) };
+    expect(requisitoCompleto(vieja.tiendas, vieja.tiendas.find((x) => x.id === 't1')!)).toMatchObject({ cd: 12 });
+    e = hacer(vieja, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { ...vieja.tiendas.find((x) => x.id === 't1')! } });
+    expect(t().requisito).toEqual({ tipo: 'tirada', habilidad: 'engano' });
+    expect(requisitoCompleto(e.tiendas!, t())).toMatchObject({ cd: 12 });
+    // Sin requisito, ninguna de las dos lo lleva
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: 'Forja', abierta: true, vendedor: { nombre: 'Brunilda' }, articulos: [] }, trastienda: { nombre: 'Trastienda', articulos: [] } });
+    expect(e.tiendas!.some((x) => x.requisito)).toBe(false);
   });
 
   it('el requisito de reputación se cumple desde ese nivel', () => {
@@ -239,6 +272,36 @@ describe('Escaparate de tiendas: trueque (fase 4)', () => {
     expect(e.objetos.some((o) => o.id === mio.id)).toBe(false);
     expect(e.objetos.at(-1)).toMatchObject({ nombre: 'Espada larga', propietario: { tipo: 'personaje', id: aldric.id } });
     expect(e.tiendas![0].articulos[0].quedan).toBe(2);
+  });
+
+  it('lo vendido pasa a los estantes: se puede volver a comprar, se junta con lo igual y lo sin identificar no sale', () => {
+    let e = { ...forja(), personajes: e0.personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: { ppt: 0, po: 100000, pe: 0, pp: 0, pc: 0 } } : p)) };
+    const mio = suyo(e);
+    const vender = (e1: Estado, id: string, objetoId: string, n = 1) => {
+      let r = hacer(e1, { tipo: 'abrir-trueque', tratoId: id, tiendaId: 't1', personajeId: aldric.id }, ald);
+      r = hacer(r, { tipo: 'cambiar-trueque', tratoId: id, vende: [{ objetoId, cantidad: n }] }, ald);
+      r = hacer(r, { tipo: 'responder-trato', tratoId: id, respuesta: 'aceptar' });
+      return hacer(r, { tipo: 'responder-trato', tratoId: id, respuesta: 'aceptar' }, ald);
+    };
+    e = vender(e, 'q1', mio.id);
+    const art = e.tiendas![0].articulos.find((a) => a.datos.nombre === mio.nombre)!;
+    expect(art).toMatchObject({ id: 'q1-v0', quedan: 1, precioPo: precioSugeridoPo(art.datos) });
+    expect(art.datos).not.toHaveProperty('propietario');
+    // El jugador lo vuelve a comprar
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'c1', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: art.id, cantidad: 1 }] } }, ald);
+    const otra = e.objetos.at(-1)!;
+    expect(otra).toMatchObject({ nombre: mio.nombre, propietario: { tipo: 'personaje', id: aldric.id } });
+    expect(e.tiendas![0].articulos.find((a) => a.id === art.id)!.quedan).toBe(0);
+    // Venderlo otra vez lo junta con el que ya había (no sale otro artículo)
+    e = vender(e, 'q2', otra.id);
+    expect(e.tiendas![0].articulos.filter((a) => a.datos.nombre === mio.nombre).map((a) => a.quedan)).toEqual([1]);
+    // Lo que la party no sabe qué es no se pone a la vista
+    const secreto = { ...suyo(e), acceso: 'limitado' as const };
+    e = { ...e, objetos: e.objetos.map((o) => (o.id === secreto.id ? secreto : o)) };
+    const n = e.tiendas![0].articulos.length;
+    e = vender(e, 'q3', secreto.id);
+    expect(e.objetos.some((o) => o.id === secreto.id)).toBe(false);
+    expect(e.tiendas![0].articulos.length).toBe(n);
   });
 
   it('el trueque no sale como trato de regateo y se puede cancelar', () => {
@@ -313,6 +376,8 @@ describe('Escaparate de tiendas: ayuda de los compañeros (fase 5)', () => {
     const venta = Math.floor(((yelmo.valorPo ?? 0) * 100) / 2);
     expect(pc(e, bryn.id) - b0).toBe(venta);
     expect(e.objetos.some((o) => o.id === daga.id || o.id === yelmo.id)).toBe(false);
+    // Lo cedido y lo vendido por el compañero quedan en los estantes
+    expect(e.tiendas![0].articulos.map((a) => a.datos.nombre)).toEqual(expect.arrayContaining([daga.nombre, yelmo.nombre]));
     expect(e.tiendas![0].truecan).toBeUndefined();
     expect((e.registro?.at(-1) as { texto?: string } | undefined)?.texto).toMatch(/; \S+ puso .* y vendió .* por /);
   });

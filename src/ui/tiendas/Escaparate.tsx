@@ -6,10 +6,11 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { norm } from '../../domain/texto';
 import {
-  categoriaTienda, CATEGORIAS_TIENDA, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctTienda, precioConPct, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
+  categoriaTienda, CATEGORIAS_TIENDA, cdDeLlamada, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctTienda, precioConPct, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
   type Articulo, type CategoriaTienda, type Tienda, type Trato,
 } from '../../domain/tiendas';
-import type { Monedas, Objeto } from '../../domain/tipos';
+import { NOMBRE_HAB } from '../../domain/catalogo';
+import type { Habilidad, Monedas, Objeto } from '../../domain/tipos';
 import { valorPc } from '../../domain/monedas';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
@@ -113,7 +114,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
     ),
   });
   const llamando = pj ? llamadaDe(estado.tratos ?? [], t.id, pj.id) : undefined;
-  const textoPuerta = tras?.abierta ? 'abierta' : llamando ? 'has llamado' : t.requisito?.tipo === 'reputacion' ? `cerrada · desde ${NOMBRE_REPUTACION[t.requisito.nivel]}` : t.requisito?.tipo === 'tirada' ? `cerrada · tirada CD ${t.requisito.cd}` : 'cerrada';
+  const textoPuerta = tras?.abierta ? 'abierta' : llamando ? 'has llamado' : t.requisito?.tipo === 'reputacion' ? `cerrada · desde ${NOMBRE_REPUTACION[t.requisito.nivel]}` : t.requisito?.tipo === 'tirada' ? `cerrada · tirada de ${NOMBRE_HAB[t.requisito.habilidad as Habilidad] ?? t.requisito.habilidad}${esDm ? ` CD ${cdDeLlamada(estado.tiendas ?? [], t, {})}` : ''}` : 'cerrada';
   const mios = pj ? estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj.id && !o.dentroDe) : [];
 
   return (

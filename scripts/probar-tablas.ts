@@ -540,7 +540,7 @@ async function main() {
     comprobar('ni pasa su trato a otro', cambia.error?.code === '42501', err(cambia));
     // Escaparate (2026-12-12): la trastienda no sale del servidor mientras está cerrada; comprar al precio marcado
     await dm.bajar(codigo);
-    const tT = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { ...dm.estado.tiendas!.find((t) => t.id === 'ti-a')! }, trastienda: { nombre: 'Trastienda', articulos: [{ id: 'ar-s', datos: { ...fichaT!, nombre: 'OBJETO-DE-TRASTIENDA' }, precioPo: 1 }] } });
+    const tT = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { ...dm.estado.tiendas!.find((t) => t.id === 'ti-a')!, requisito: { tipo: 'tirada', habilidad: 'persuasion', cd: 31 } }, trastienda: { nombre: 'Trastienda', articulos: [{ id: 'ar-s', datos: { ...fichaT!, nombre: 'OBJETO-DE-TRASTIENDA' }, precioPo: 1 }] } });
     await jug.leer(codigo);
     comprobar('la trastienda cerrada no llega al jugador', tT.ok && !jug.ultimoJson.includes('OBJETO-DE-TRASTIENDA'), JSON.stringify(tT));
     const compraJ = await jug.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-c', respuesta: 'comprar', comprar: { tiendaId: 'ti-a', personajeId: pj2.id, pagaCon: 'personaje', compra: [{ articuloId: 'ar1', cantidad: 1 }] } });
@@ -551,6 +551,8 @@ async function main() {
     await dm.bajar(codigo);
     const pideT = await dm.hacer(codigo, { tipo: 'responder-trastienda', tratoId: 'tr-p', respuesta: 'tirada' });
     await jug.leer(codigo);
+    // La CD (2026-12-17) va en la trastienda: ni la tienda ni la tirada pedida se la llevan al jugador
+    comprobar('la CD de la trastienda no llega al jugador', pideT.ok && !jug.ultimoJson.includes('"cd":31') && jug.estado.tratos?.find((t) => t.id === 'tr-p')?.puerta?.paso === 'tirada', JSON.stringify(pideT));
     const tiraT = await jug.hacer(codigo, { tipo: 'tirar-trastienda', tratoId: 'tr-p', total: 18 });
     await dm.bajar(codigo);
     const abreT = await dm.hacer(codigo, { tipo: 'responder-trastienda', tratoId: 'tr-p', respuesta: 'abrir' });
@@ -565,7 +567,9 @@ async function main() {
     const reponer = await dm.hacer(codigo, { tipo: 'guardar-tienda', tiendaId: 'ti-a', datos: { ...dm.estado.tiendas!.find((t) => t.id === 'ti-a')!, articulos: arts.map((x) => ({ ...x, quedan: 5 })) } });
     await jug.leer(codigo);
     const qA = await jug.hacer(codigo, { tipo: 'abrir-trueque', tratoId: 'tr-q', tiendaId: 'ti-a', personajeId: pj2.id });
-    const qC = await jug.hacer(codigo, { tipo: 'cambiar-trueque', tratoId: 'tr-q', compra: [{ articuloId: 'ar1', cantidad: 1 }], pcJug: 1 });
+    // Vende además algo suyo (2026-12-17): al cerrar, pasa a los estantes en el mismo paso que escribe el jugador
+    const vendeJ = jug.estado.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj2.id && !o.dentroDe && !o.contenedor && !o.equipadoEn && !o.acceso)!;
+    const qC = await jug.hacer(codigo, { tipo: 'cambiar-trueque', tratoId: 'tr-q', compra: [{ articuloId: 'ar1', cantidad: 1 }], vende: [{ objetoId: vendeJ.id, cantidad: 1 }], pcJug: 1 });
     await dm.bajar(codigo);
     const qD = await dm.hacer(codigo, { tipo: 'cambiar-trueque', tratoId: 'tr-q', pcDm: 0 });
     const qDa = await dm.hacer(codigo, { tipo: 'responder-trato', tratoId: 'tr-q', respuesta: 'aceptar' });
@@ -574,6 +578,8 @@ async function main() {
     await dm.bajar(codigo);
     comprobar('trueque: los dos ofrecen y, al aceptar el jugador el último, se cierra de una vez', reponer.ok && qA.ok && qC.ok && qD.ok && qDa.ok && qJa.ok
       && dm.estado.tratos?.find((t) => t.id === 'tr-q')?.estado === 'cerrado' && dm.estado.tiendas?.find((t) => t.id === 'ti-a')?.articulos[0].quedan === 4, JSON.stringify({ reponer, qA, qC, qD, qDa, qJa }));
+    comprobar('lo que vende el jugador queda en los estantes de la tienda', !dm.estado.objetos.some((o) => o.id === vendeJ.id)
+      && !!dm.estado.tiendas?.find((t) => t.id === 'ti-a')?.articulos.some((a) => a.datos.nombre === vendeJ.nombre && a.quedan === 1));
     // Ayuda de los compañeros (fase 5): la compañera pasa objetos en su propia fila y la app del Máster los junta y cierra
     await jug.leer(codigo);
     const aA = await jug.hacer(codigo, { tipo: 'abrir-trueque', tratoId: 'tr-q2', tiendaId: 'ti-a', personajeId: pj2.id });
