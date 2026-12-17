@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { capital, cargaMaxDe, CLASE_RAREZA, type Destino, MAX_SINTONIZADOS, personajeDelJugador, pesoPersonajeKg, primerNombre } from '../domain/reglas';
+import { huecoAlEquipar } from '../domain/compararEquipo';
 import { estadoPersonaje, miSolicitud, quienLleva } from '../domain/propiedad';
 import type { Rol } from '../domain/roles';
 import type { Objeto } from '../domain/tipos';
@@ -148,13 +149,14 @@ const CtxDoble = createContext<(o: Objeto) => void>(() => {});
 export const useSintonia = () => useContext(CtxSintonia);
 
 /**
- * Doble clic en un objeto: lo usa si se puede (gasta una carga o una unidad) y, si no, lo sintoniza.
- * Un objeto que pide sintonía y aún no la tiene se sintoniza primero. Lo del alijo lo usa quien maneja la app.
+ * Doble clic en un objeto: lo usa si se puede (gasta una carga o una unidad); si no se gasta, lo quita si está puesto
+ * o lo pone en su hueco (`huecoAlEquipar`; del alijo, al personaje de quien maneja la app); si no, lo sintoniza.
+ * Uno que se gasta y pide sintonía se sintoniza antes de usarlo; uno que se equipa, al equiparlo.
  */
 export const useDobleClic = () => useContext(CtxDoble);
 
 export function SintoniaProvider({ onAviso, children }: { onAviso: (texto: string, error?: boolean) => void; children: ReactNode }) {
-  const { estado, actor, sintonizar, usar } = useCofre();
+  const { estado, actor, sintonizar, usar, mover } = useCofre();
   const [lleno, setLleno] = useState<{ objeto: Objeto; actuales: Objeto[] } | null>(null);
 
   const pedir = useCallback((o: Objeto) => {
@@ -166,10 +168,27 @@ export function SintoniaProvider({ onAviso, children }: { onAviso: (texto: strin
   }, [sintonizar, onAviso]);
 
   const doble = useCallback((o: Objeto) => {
-    if (!usable(o) || (o.requiereSintonizacion && !o.sintonizado)) { pedir(o); return; }
     const yo = personajeDelJugador(estado, actor);
+    // Lo que se equipa y no se gasta se pone en su hueco; lo que pide sintonía y es suyo, se sintoniza también
+    // Lo puesto que no se gasta se quita (vuelve a la mochila; la sintonía se queda, como al arrastrarlo)
+    if (o.equipadoEn && !usable(o)) {
+      const v = mover(o.id, { propietario: o.propietario }, undefined, o.propietario);
+      onAviso(v.ok ? `Quitado: ${o.nombre}` : v.motivo, !v.ok);
+      return;
+    }
+    const hueco = usable(o) ? null : huecoAlEquipar(estado, o, yo?.id ?? null);
+    if (hueco) {
+      const v = mover(o.id, { propietario: { tipo: 'personaje', id: hueco.personajeId }, equipar: hueco.equipar }, undefined, o.propietario);
+      if (!v.ok) { onAviso(v.motivo, true); return; }
+      // Del alijo ya avisa el movimiento (App), y al cambiar de dueño pierde la sintonía: esa se pide aparte
+      if (o.propietario.tipo !== 'personaje') return;
+      onAviso(`Equipado: ${o.nombre}`);
+      if (o.requiereSintonizacion && !o.sintonizado) pedir(o);
+      return;
+    }
+    if (!usable(o) || (o.requiereSintonizacion && !o.sintonizado)) { pedir(o); return; }
     avisarUso(onAviso, usar(o.id, yo?.id));
-  }, [pedir, usar, estado.personajes, actor, onAviso]);
+  }, [pedir, usar, mover, estado, actor, onAviso]);
 
   return (
     <CtxSintonia.Provider value={pedir}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equipadosAComparar } from './compararEquipo';
+import { equipadosAComparar, huecoAlEquipar } from './compararEquipo';
 import type { Objeto } from './tipos';
 
 const pj = (id: string) => ({ tipo: 'personaje' as const, id });
@@ -31,5 +31,33 @@ describe('comparar con lo equipado', () => {
   it('nada si ya está puesto o no se equipa', () => {
     expect(equipadosAComparar(e, espada, null)).toEqual([]);
     expect(equipadosAComparar(e, o('pocion', { tipo: 'pocion' }), null)).toEqual([]);
+  });
+});
+
+describe('doble clic para equipar', () => {
+  it('armas a la mano principal; un escudo, a la otra', () => {
+    expect(huecoAlEquipar(e, o('hacha', { ranuraEquipo: 'cuerpoACuerpo', dado: '1d8' }), null)).toEqual({ personajeId: 'mulan', equipar: { ranura: 'cuerpoACuerpo', indice: 0 } });
+    expect(huecoAlEquipar(e, o('arco', { ranuraEquipo: 'distancia', dado: '1d8' }), null)?.equipar).toEqual({ ranura: 'distancia', indice: 0 });
+    expect(huecoAlEquipar(e, o('escudo2', { ranuraEquipo: 'cuerpoACuerpo', bonoCa: 2, icono: 'shield' }), null)?.equipar).toEqual({ ranura: 'cuerpoACuerpo', indice: 1 });
+  });
+  it('anillos: el primer dedo libre; con los dos puestos, el primero', () => {
+    const solo1 = { objetos: [anillo1] };
+    expect(huecoAlEquipar(solo1, o('anillo2', { ranuraEquipo: 'anillo' }), null)?.equipar).toEqual({ ranura: 'anillo', indice: 0 });
+    expect(huecoAlEquipar({ objetos: [anillo0] }, o('anillo2', { ranuraEquipo: 'anillo' }), null)?.equipar).toEqual({ ranura: 'anillo', indice: 1 });
+    expect(huecoAlEquipar(e, o('anillo2', { ranuraEquipo: 'anillo' }), null)?.equipar).toEqual({ ranura: 'anillo', indice: 0 });
+    // Los anillos de otro personaje no ocupan los dedos de Mulán
+    expect(huecoAlEquipar({ objetos: [{ ...anillo0, propietario: pj('ariel') }] }, o('anillo2', { ranuraEquipo: 'anillo' }), null)?.equipar.indice).toBe(0);
+  });
+  it('del alijo, al personaje del jugador que mira; sin personaje, nada', () => {
+    const capa = o('capa', { nombre: 'Capa élfica', propietario: { tipo: 'alijo' } });
+    expect(huecoAlEquipar(e, capa, 'ariel')).toEqual({ personajeId: 'ariel', equipar: { ranura: 'capa', indice: 0 } });
+    expect(huecoAlEquipar(e, capa, null)).toBeNull();
+    // De Mulán se equipa a Mulán aunque mire Ariel
+    expect(huecoAlEquipar(e, o('capa2', { ranuraEquipo: 'capa' }), 'ariel')?.personajeId).toBe('mulan');
+  });
+  it('nada si ya está puesto o no se equipa (el doble clic sigue usando o sintonizando)', () => {
+    expect(huecoAlEquipar(e, espada, null)).toBeNull();
+    expect(huecoAlEquipar(e, o('pocion', { tipo: 'pocion' }), null)).toBeNull();
+    expect(huecoAlEquipar(e, o('mochila', { ranuraEquipo: 'capa', contenedor: {} }), null)).toBeNull();
   });
 });
