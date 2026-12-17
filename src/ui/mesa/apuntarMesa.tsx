@@ -57,6 +57,9 @@ export const usePeticionObjetivo = () => useSyncExternalStore(suscribir, () => p
 const porResolver = new Set<string>();
 let resolver: ((id: string) => void) | null = null;
 const resolverCuando = (id: string) => { porResolver.add(id); resolver?.(id); };
+/** Los ataques lanzados desde este navegador: al Máster, que ataca por cualquiera, le dicen cuáles le toca seguir. */
+const aqui = new Set<string>();
+export const lanzadoAqui = (id: string) => aqui.has(id);
 
 /** ¿Puede el objetivo reaccionar a que le ataquen (Escudo, Esquiva asombrosa, la reacción de una criatura)? */
 const puedeReaccionar = (e: Estado, id: string) =>
@@ -125,13 +128,13 @@ export function useAtaqueMesa(p: Personaje) {
     if (motivos) avisar(motivos);
     const cob = bonoCobertura(ap?.cobertura);
     void arma.atacar(p, a, modoConMapa(modo, modoDe(a), ap?.modo), { objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}) })
-      .then((x) => { if (x?.tipo === 'tirada') resolverCuando(x.id); });
+      .then((x) => { if (x?.tipo === 'tirada') { aqui.add(x.id); resolverCuando(x.id); } });
   };
 
   const atacar = (a: AtaqueArma, modo?: Modo | null) => {
     const e = vivo.current;
     const escenaId = escenaDe(e, p.id)?.id;
-    if (!escenaId || !fichaDeActor(e, escenaId, p.id)) { void arma.atacar(p, a, modo); return; }
+    if (!escenaId || !fichaDeActor(e, escenaId, p.id)) { void arma.atacar(p, a, modo).then((x) => { if (x) aqui.add(x.id); }); return; }
     const objetivo = objetivoEnMapa(e, escenaId, p.id, objetivosActuales());
     if (objetivo) { lanzar(a, modo, escenaId, objetivo); return; }
     // Sin objetivo: se elige en el mapa (y queda marcado para los siguientes ataques)

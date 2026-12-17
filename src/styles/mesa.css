@@ -478,6 +478,10 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   font: 600 12px/18px var(--f-texto); color: var(--t-eedcb0); background: linear-gradient(180deg, rgb(26 20 14 / .92), rgb(12 10 8 / .92)); border: 1px solid var(--t-5e4c2c); border-radius: 2px;
   /* Como mucho vez y media su ficha en pantalla: al alejar el mapa los nombres no se montan unos sobre otros (el resto, «…») */
   max-width: calc(150% / var(--iz)); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+/* Con número, la placa no pasa del ancho de la ficha: la de al lado no le tapa el número */
+.mf-placa.con-n { display: flex; justify-content: center; gap: 3px; max-width: max(22px, calc(100% / var(--iz))); padding: 0 4px; }
+.mf-placa.con-n span { min-width: 0; overflow: hidden; text-overflow: clip; }
+.mf-placa.con-n b { flex: none; color: #f6e2a8; }
 .mf-alto { position: absolute; right: 0; bottom: 0; transform-origin: 100% 100%; translate: 30% 20%; padding: 0 5px; white-space: nowrap; pointer-events: none;
   font: 700 11px/16px var(--f-texto); color: #cfe0f5; background: #10202e; border: 1px solid #4d7499; border-radius: 8px; }
 .mf-candado { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; translate: -30% 20%; width: 16px; height: 16px; color: #e2c27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }
@@ -495,7 +499,8 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-flotante.mf-barrita button:hover, .mf-flotante.mf-barrita button:focus-visible { border-color: #8f774e; background: rgb(224 186 98 / .12); color: #f6e2a8; }
 .mf-flotante.mf-barrita button[aria-pressed="true"] { color: #f6e2a8; background: rgb(224 186 98 / .16); }
 .mf-flotante.mf-barrita button.mf-peligro { color: #e08a7a; margin-left: 4px; }
-.mf-flotante.mf-menu { width: 240px; padding: 6px; display: flex; flex-direction: column; }
+/* El menú, a su tamaño por muy lejos que esté el mapa (--iz tiene tope, para las placas) */
+.mf-flotante.mf-menu { scale: calc(1 / var(--z, 1)); width: 240px; padding: 6px; display: flex; flex-direction: column; }
 .mf-flotante.mf-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; font: 14px var(--f-datos); color: #d8ccb3; text-align: left; background: none; border: 0; cursor: pointer; }
 .mf-flotante.mf-menu button small { font-size: 11px; color: #8f846f; }
 .mf-flotante.mf-menu button:hover:not(:disabled), .mf-flotante.mf-menu button:focus-visible { background: rgb(224 186 98 / .12); color: #f6e2a8; outline: none; }
@@ -503,6 +508,21 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-flotante.mf-menu button.mf-peligro { color: #e08a7a; }
 .mf-flotante.mf-menu button:disabled { color: #6d6458; cursor: default; }
 .mf-flotante.mf-menu hr { border: 0; height: 1px; margin: 4px 6px; background: #33291a; }
+/* La vida y las condiciones, en el mismo menú */
+.mf-vida { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; padding: 6px 10px 8px; }
+.mf-vida-t { grid-column: 1 / -1; font: 13px var(--f-datos); color: #a99d86; }
+.mf-vida-t b { font: 700 16px var(--f-texto); color: #f6e2a8; }
+.mf-vida input { min-width: 0; width: 100%; height: 30px; box-sizing: border-box; padding: 0 8px; font: 700 17px var(--f-texto); color: #f6e2a8; background: #0b0907; border: 1px solid #5e4c2c; }
+.mf-vida input::placeholder { font: italic 14px var(--f-texto); color: #7a6f5c; }
+.mf-vida input:focus-visible { outline: none; border-color: #e2c27a; }
+.mf-flotante.mf-menu .mf-vida button { justify-content: center; padding: 0 10px; height: 30px; font: 600 13px var(--f-datos); border: 1px solid; }
+.mf-flotante.mf-menu .mf-vida button.dano { color: #f0b3a6; border-color: #7a3328; background: #2a100c; }
+.mf-flotante.mf-menu .mf-vida button.cura { color: #cfe6b4; border-color: #4c6b30; background: #14200c; }
+.mf-flotante.mf-menu .mf-vida button:disabled { opacity: .45; }
+.mf-conds { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 2px 8px 8px; }
+.mf-flotante.mf-menu .mf-conds button { justify-content: center; gap: 0; padding: 2px 0; border: 1px solid transparent; opacity: .62; }
+.mf-flotante.mf-menu .mf-conds button:hover, .mf-flotante.mf-menu .mf-conds button:focus-visible { opacity: 1; border-color: #8f774e; }
+.mf-flotante.mf-menu .mf-conds button.on { opacity: 1; border-color: #e2c27a; background: rgb(224 186 98 / .18); }
 .mf-flotante.mf-pop { min-width: 250px; padding: 14px 16px; white-space: nowrap; }
 .mf-flotante.mf-pop h4 { margin: 0 0 10px; font: 600 14px var(--f-titulo); color: var(--t-eedcb0); }
 .mf-flotante .mf-contador { display: flex; align-items: center; gap: 10px; }
@@ -534,6 +554,15 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   font: 700 12px/18px var(--f-datos); color: #0b0907; background: #6fa8e8; border-radius: 3px; pointer-events: none; }
 
 /* «Parar el movimiento»: una cinta arriba para todos */
+/* Eligiendo a quién va un ataque: la pregunta, arriba en el centro, mientras el puntero es una diana */
+.mesa-tv-apunta { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); z-index: 6; margin: 0; padding: 8px 24px; pointer-events: none; white-space: nowrap;
+  font: 600 18px var(--f-texto); color: var(--t-eedcb0); background: rgb(12 10 8 / .92); border: 1px solid #b8954f; animation: mesa-aparece .2s ease-out; }
+.mesa-tv-apunta button { margin: -4px -14px -4px 12px; width: 30px; height: 30px; padding: 0; font: 22px/1 var(--f-texto); color: #c9b88f; background: none; border: 0; cursor: pointer; pointer-events: auto; }
+.mesa-tv-apunta button:hover, .mesa-tv-apunta button:focus-visible { color: #f6e2a8; }
+/* Con el dedo no hay Esc ni clic derecho: basta la × */
+.mesa-tv.compacta .mesa-tv-apunta { display: flex; align-items: center; width: max-content; max-width: calc(100% - 110px); box-sizing: border-box; padding: 8px 20px; white-space: normal; font-size: 16px; }
+.mesa-tv.compacta .mesa-tv-apunta small { display: none; }
+.mesa-tv-apunta small { margin-left: 12px; font: italic 14px var(--f-texto); color: #a99d86; }
 .mesa-tv-pausa { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 6; margin: 0; padding: 7px 24px; pointer-events: none; white-space: nowrap;
   font: italic 16px var(--f-texto); color: var(--t-eedcb0); background: rgb(12 10 8 / .9); border: 1px solid #8f774e; }
 
@@ -677,11 +706,23 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-tv-amano.conjuro input { width: 150px; }
 .mesa-tv-amano select { padding: 4px; color: var(--t-eedcb0); background: #0b0907; border: 1px solid #5e4c2c; }
 /* Encima de la barra de mano: lo que toca en el turno */
-.mesa-tv-encima { position: absolute; left: 50%; bottom: calc(var(--barra) + 10px); transform: translateX(-50%); z-index: 6; max-width: calc(100% - 300px);
+/* Por encima de la cresta (acción, adicional, reacción y espacios), que tiene que verse al decidir */
+.mesa-tv-encima { position: absolute; left: 50%; bottom: calc(var(--barra) + 58px); transform: translateX(-50%); z-index: 6; max-width: calc(100% - 300px);
   display: flex; align-items: stretch; gap: 8px; padding: 8px; overflow-x: auto;
   background: linear-gradient(180deg, rgb(29 22 16 / .96), rgb(14 10 6 / .96)); border: 1px solid #8f774e;
   box-shadow: inset 0 0 0 2px #0b0907, inset 0 0 0 3px #33291a, 0 10px 24px rgb(0 0 0 / .7); animation: mesa-aparece .25s ease-out; }
 .mesa-tv-pend { flex: none; display: flex; flex-direction: column; gap: 5px; min-width: 200px; padding: 8px 10px; background: #0f0c0a; border: 1px solid #5e4c2c; }
+/* Ancho fijo y el botón principal siempre en el mismo sitio: tirar, tirar el daño y aplicarlo, sin mover el ratón */
+.mesa-tv-pend.sigue { position: relative; width: 340px; box-sizing: border-box; padding-right: 30px; }
+.sigue-x { position: absolute; right: 2px; top: 2px; width: 24px; height: 24px; padding: 0; font: 18px/1 var(--f-texto); color: #8f846f; background: none; border: 0; cursor: pointer; }
+.sigue-x:hover, .sigue-x:focus-visible { color: #f6e2a8; }
+.sigue-btns { display: flex; align-items: center; gap: 6px; margin-top: auto; }
+.sigue-btns .btn-oro { height: 30px; white-space: nowrap; }
+.sigue-btns .btn.sec.peq { height: 30px; padding: 0 12px; font: 600 14px var(--f-texto); letter-spacing: 0; text-transform: none; }
+.sigue-btns > .btn-oro:first-child, .sigue-btns .apl-fila .apl-btn:first-of-type { min-width: 132px; justify-content: center; }
+.mesa-tv-pend.sigue .apl-fila { flex-wrap: nowrap; }
+.mesa-tv-pend.sigue .apl-k { display: none; }
+.mesa-tv-pend.sigue .apl-btn { height: 30px; }
 .mesa-tv-pend b { font: 600 15px var(--f-texto); color: var(--t-eedcb0); }
 .mesa-tv-pend > span { font: 13px var(--f-datos); color: var(--t-a99d86); }
 .mesa-tv-pend.muerte { border-color: #7a2a20; }
@@ -865,3 +906,9 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .tj-espera { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 @media (prefers-reduced-motion: reduce) { .mv-caja { animation: none; } .mv-tiempo { transition: none; } }
 .tj-rl { margin-left: 6px; font-size: 12px; white-space: nowrap; }
+
+/* Los diálogos caben siempre en el lienzo compacto (móvil y tableta): los hay de 560 a 1240 px y el móvil mide 480 */
+.lienzo.compacto .dialogo { max-width: calc(100% - 20px); max-height: calc(100% - 20px); box-sizing: border-box; padding-inline: clamp(18px, 4%, 36px); }
+.lienzo.compacto .quien-otros { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.lienzo.compacto .camp-pasos { flex-wrap: wrap; gap: 6px; }
+.lienzo.compacto .camp-paso { padding: 6px 10px; white-space: nowrap; }

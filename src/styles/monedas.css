@@ -18,4 +18,5 @@
 .mon-error { padding: 8px 12px; border: 1px solid var(--no); background: #2b0e0d; color: #ffd6d3; font: 15px var(--f-datos); }
 .mon-convertir { display: flex; align-items: center; gap: 10px; cursor: pointer; font: 16px var(--f-datos); color: var(--t-d8ccb3); }
 .mon-convertir input { width: 18px; height: 18px; accent-color: var(--t-d9b05a); }
-.avisos-flot.abajo { left: 124px; width: calc(1180px + var(--extra) * .68); bottom: 30px; }
+/* En la Mesa (--barra-mesa, EsqueletoMesa.tsx), por encima de la barra de mano y su cresta: no tapa las casillas */
+.avisos-flot.abajo { left: 124px; width: calc(1180px + var(--extra) * .68); bottom: max(30px, calc(var(--barra-mesa, -100px) + 58px)); }

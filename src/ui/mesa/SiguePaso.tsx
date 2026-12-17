@@ -1,0 +1,112 @@
+// Lo que sigue a lo que acabas de tirar, encima de la barra de mano (domain/siguePaso.ts): ¿impacta?, tirar el daño,
+// aplicarlo, y al Máster lo que le proponen los jugadores. Cada paso es un clic, sin abrir el registro; hace lo mismo
+// que los botones de su tarjeta allí (Chat.tsx), así que da igual dónde se pulse. La × solo lo quita de aquí.
+
+import { useEffect, useState, type ReactNode } from 'react';
+import { actorDe } from '../../domain/actor';
+import type { Aplicacion } from '../../domain/aplicar';
+import { QUIEN_DM, total } from '../../domain/dados';
+import { primerNombre } from '../../domain/reglas';
+import { pasosPendientes, propuestasPendientes, type Paso } from '../../domain/siguePaso';
+import type { EntradaRegistro, Estado } from '../../domain/tipos';
+import { useCofre } from '../../store/cofre';
+import { BotonesAplicar } from '../Aplicar';
+import { useChat } from '../chatCtx';
+import { ataqueDeRef, useTirarArma } from '../TirarArma';
+import { lanzadoAqui } from './apuntarMesa';
+
+const nombres = (e: Estado, ids: readonly string[] | undefined) =>
+  (ids ?? []).map((id) => { const n = actorDe(e, id)?.nombre; return n && e.personajes.some((p) => p.id === id) ? primerNombre(n) : n; }).filter(Boolean).join(', ');
+
+/** Los pasos de quien mira, sin los que ha quitado con la ×. Se repasan cada poco para que caduquen solos. */
+export function useSiguePaso(esDm: boolean) {
+  const { estado, rol } = useCofre();
+  const [quitados, setQuitados] = useState<readonly string[]>([]);
+  const [, repasar] = useState(0);
+  const propio = rol?.tipo === 'jugador' ? rol.personajeId : null;
+  const mio = (x: EntradaRegistro) => (propio ? x.quien === propio : esDm && (lanzadoAqui(x.id) || (x.tipo === 'lanzamiento' && x.quien === QUIEN_DM)));
+  const pasos = propio || esDm ? pasosPendientes(estado, mio, Date.now()).filter((x) => !quitados.includes(`${x.id}:${x.paso}`)) : [];
+  const propuestas = esDm ? propuestasPendientes(estado).filter((x) => !quitados.includes(x.id)) : [];
+  const hay = pasos.length > 0;
+  useEffect(() => {
+    if (!hay) return;
+    const t = setInterval(() => repasar((n) => n + 1), 15_000);
+    return () => clearInterval(t);
+  }, [hay]);
+  return { pasos, propuestas, quitar: (clave: string) => setQuitados((l) => [...l.slice(-40), clave]) };
+}
+
+function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: ReactNode; onQuitar: () => void; children: ReactNode }) {
+  return (
+    <div className="mesa-tv-pend sigue">
+      <button type="button" className="sigue-x" aria-label="Quitar de aquí (sigue en el registro)" title="Quitar de aquí (sigue en el registro)" onClick={onQuitar}>×</button>
+      <b>{titulo}</b>
+      <span>{que}</span>
+      <div className="sigue-btns">{children}</div>
+    </div>
+  );
+}
+
+export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string) => void }) {
+  const { estado, confirmarImpacto, tirarDanoConjuro } = useCofre();
+  const arma = useTirarArma();
+  const chat = useChat();
+  const [tirando, setTirando] = useState(false);
+  // Si los dados no llegan al registro (sin red), el botón vuelve
+  useEffect(() => { if (!tirando) return; const t = setTimeout(() => setTirando(false), 16_000); return () => clearTimeout(t); }, [tirando]);
+  const quitar = () => onQuitar(`${x.id}:${x.paso}`);
+
+  if (x.paso === 'conjuro') {
+    const d = x.lanzamiento.lanzamiento.danoPendiente!;
+    return (
+      <Tarjeta titulo={x.lanzamiento.lanzamiento.nombre} que="Falta tirar su daño" onQuitar={quitar}>
+        <button type="button" className="btn-oro" disabled={tirando} onClick={() => { setTirando(true); void tirarDanoConjuro(x.id, x.lanzamiento.quien, d).finally(() => setTirando(false)); }}>
+          {tirando ? 'Tirando…' : 'Tirar el daño'}
+        </button>
+      </Tarjeta>
+    );
+  }
+
+  const quien = nombres(estado, x.ataque.objetivos);
+  const nombre = (x.ataque.tirada.motivo ?? 'Ataque').split(' · ')[0];
+  if (x.paso === 'impacto') {
+    return (
+      <Tarjeta titulo={<>¿Impacta un {total(x.ataque.tirada)}?</>} que={`${nombre}${quien ? ` · contra ${quien}` : ''}`} onQuitar={quitar}>
+        <button type="button" className="btn-oro" onClick={() => confirmarImpacto(x.id, true)}>Impacta</button>
+        <button type="button" className="btn sec peq" onClick={() => confirmarImpacto(x.id, false)}>Falla</button>
+        {/* Lo que puede cambiar la tirada (reacciones, Ataque preciso, Inspiración…) está en su tarjeta */}
+        <button type="button" className="btn sec peq" title="Ver su tarjeta en el registro, con lo que puede cambiar la tirada" onClick={() => chat.abrir('registro')}>Más…</button>
+      </Tarjeta>
+    );
+  }
+  if (x.paso === 'dano') {
+    const ref = x.ataque.ataque && ataqueDeRef(estado, x.ataque.ataque);
+    if (!ref) return null;
+    const tirar = () => { if (arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id })) setTirando(true); };
+    return (
+      <Tarjeta titulo={x.critico ? '¡Crítico!' : quien ? `Das a ${quien}` : 'Impacta'} que={nombre} onQuitar={quitar}>
+        <button type="button" className="btn-oro" disabled={tirando} onClick={tirar}>
+          {tirando ? 'Tirando…' : x.critico ? 'Tirar daño crítico' : `Tirar daño · ${ref.a.dano}`}
+        </button>
+      </Tarjeta>
+    );
+  }
+  return (
+    <Tarjeta titulo={`${total(x.dano.tirada)} de daño${quien ? ` a ${quien}` : ''}`} que={nombre} onQuitar={quitar}>
+      <BotonesAplicar t={x.dano.tirada} respondeA={x.dano.id} objetivos={x.ataque.objetivos} />
+    </Tarjeta>
+  );
+}
+
+/** Lo que propone un jugador, para que el Máster lo confirme sin abrir el registro. */
+export function TarjetaPropuesta({ x, onQuitar }: { x: Aplicacion; onQuitar: (clave: string) => void }) {
+  const { estado, confirmarAplicacion, descartarAplicacion } = useCofre();
+  const cuanto = [...new Set(x.objetivos.map((o) => o.cantidad))];
+  return (
+    <Tarjeta titulo={`${x.autor}: ${cuanto.join(' / ')} de ${x.cura ? 'curación' : 'daño'}`} onQuitar={() => onQuitar(x.id)}
+      que={`A ${nombres(estado, x.objetivos.map((o) => o.id)) || x.objetivos.map((o) => o.nombre).join(', ')}`}>
+      <button type="button" className="btn-oro" onClick={() => confirmarAplicacion(x.id)}>Aplicar</button>
+      <button type="button" className="btn sec peq" onClick={() => descartarAplicacion(x.id)}>Descartar</button>
+    </Tarjeta>
+  );
+}
