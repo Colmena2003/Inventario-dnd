@@ -45,7 +45,7 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; publicado en main con el sí de la dueña).
+**2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; **publicado en main (e83a87a, PR #88) el 2026-12-17 con el sí de la dueña**).
 Recorrido con robot (13 secciones × 3 tamaños × DM/jugadora + ~45 ventanas). Arreglado: el aviso de la Mesa sin
 escena (`.mesa-tv-aviso.chico`) pasa arriba porque la cresta de acciones lo tapaba (zona PC 1: avisar; entró en main por error dentro de d403806 de `cofre/optimizacion-1`, una sesión que trabajaba en la misma carpeta); el buscador de
 la barra mide 160 px y no encoge (se lee «Buscar objetos…»); la ayuda del chat se acorta a «Mensaje o tirada: 1d20+5».
