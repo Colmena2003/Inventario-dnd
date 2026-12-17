@@ -192,6 +192,7 @@ export interface SalaAbierta {
   refrescar(): void;
   alTirar?: (tirada: unknown) => void;
   alCambiarMiembros?: () => void;
+  puedeLimpiar?: () => boolean;
 }
 
 export class Sala implements SalaAbierta {
@@ -213,6 +214,12 @@ export class Sala implements SalaAbierta {
   alTirar?: (tirada: unknown) => void;
   /** Alguien ha cambiado quién es quién (roles, dueños o solicitudes): hay que volver a leerlo del servidor. */
   alCambiarMiembros?: () => void;
+  /**
+   * Si este navegador limpia las imágenes sin usar (el del Máster). Cada limpieza lista la carpeta entera de la
+   * campaña y la compara con el estado: con que la haga uno, una vez por sesión, basta.
+   */
+  puedeLimpiar?: () => boolean;
+  private limpiada = false;
 
   private constructor(
     readonly codigo: string,
@@ -228,7 +235,7 @@ export class Sala implements SalaAbierta {
     document.addEventListener('visibilitychange', this.alVolver);
     window.addEventListener('online', this.alConectar);
     this.comprobacion = setInterval(this.alVolver, COMPROBAR_MS);
-    this.programarLimpieza(5000);
+    this.programarLimpieza();
     this.emitirActual();
     if (this.pendientes.length) void this.bombear();
   }
@@ -486,7 +493,8 @@ export class Sala implements SalaAbierta {
    * hora: puede tenerlas un editor abierto.
    */
   private async limpiarImagenes() {
-    if (this.cerrada) return;
+    if (this.cerrada || this.limpiada || !this.puedeLimpiar?.()) return;
+    this.limpiada = true;
     const almacen = sbDe(this.codigo).storage.from(BUCKET);
     const { data: archivos, error } = await almacen.list(this.codigo, { limit: 1000 });
     if (error || !archivos?.length) return;

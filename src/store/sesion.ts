@@ -284,6 +284,7 @@ export function useSesion(): Sesion {
       s.alTirar = apuntarTirada;
       // Otro ha cambiado roles, dueños o solicitudes (o ha aceptado la mía): se vuelve a leer
       s.alCambiarMiembros = () => void traerRol(c.id);
+      s.puedeLimpiar = () => rolVivo.current?.tipo === 'dm';
     }
     sala.current = s;
     if (e) setEstado(e);
@@ -441,6 +442,8 @@ export function useSesion(): Sesion {
 
   // El rol elegido en esta campaña; si su personaje ya no está, hay que volver a elegir
   const rol: Rol | null = rolValido(estado, rolGuardado) ? rolGuardado : null;
+  const rolVivo = useRef(rol);
+  rolVivo.current = rol;
   const actor = actorDe(estado, rol);
   const setRol = useCallback((r: Rol) => {
     turnoRol.current++;

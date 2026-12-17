@@ -453,9 +453,11 @@ describe('Sala', () => {
   describe('limpieza de imágenes', () => {
     type ConLimpieza = { limpiarImagenes(): Promise<void> };
     const vieja = new Date(Date.now() - 2 * 3600_000).toISOString();
+    // Limpia el navegador del Máster (sesion.ts le pone puedeLimpiar)
+    const abrirDm = async () => { const s = await abrir(); s.puedeLimpiar = () => true; return s; };
 
     it('si todas siguen en uso no baja el estado', async () => {
-      const s = await abrir();
+      const s = await abrirDm();
       s.aplicar(op((e) => ({ ...e, retrato: 'en-uso.webp' }) as unknown as Estado));
       await esperarQue(() => t.guardados.length === 1);
       const antes = t.lecturas['estado, version'];
@@ -467,7 +469,7 @@ describe('Sala', () => {
     });
 
     it('antes de borrar mira lo guardado: respeta la que otro acaba de volver a poner', async () => {
-      const s = await abrir();
+      const s = await abrirDm();
       t.archivos.push({ id: '1', name: 'de-otro.webp', created_at: vieja }, { id: '2', name: 'sobra.webp', created_at: vieja });
       t.fila.estado = { ...t.fila.estado, retrato: 'de-otro.webp' } as unknown as Estado;
       const antes = t.lecturas['estado, version'];
@@ -478,13 +480,29 @@ describe('Sala', () => {
     });
 
     it('no toca las de menos de una hora', async () => {
-      const s = await abrir();
+      const s = await abrirDm();
       const antes = t.lecturas['estado, version'];
       t.archivos.push({ id: '1', name: 'reciente.webp', created_at: new Date().toISOString() });
       await (s as unknown as ConLimpieza).limpiarImagenes();
       expect(t.lecturas['estado, version']).toBe(antes);
       expect(t.borrados).toEqual([]);
       s.cerrar();
+    });
+
+    it('la hace solo el Máster y una vez por sesión', async () => {
+      t.archivos.push({ id: '2', name: 'sobra.webp', created_at: vieja });
+      const jug = await abrir();
+      jug.puedeLimpiar = () => false;
+      await (jug as unknown as ConLimpieza).limpiarImagenes();
+      expect(t.borrados).toEqual([]);
+      jug.cerrar();
+      const dm = await abrirDm();
+      await (dm as unknown as ConLimpieza).limpiarImagenes();
+      expect(t.borrados).toEqual(['ABC/sobra.webp']);
+      t.archivos.push({ id: '3', name: 'otra.webp', created_at: vieja });
+      await (dm as unknown as ConLimpieza).limpiarImagenes();
+      expect(t.borrados).toEqual(['ABC/sobra.webp']);
+      dm.cerrar();
     });
   });
 });
