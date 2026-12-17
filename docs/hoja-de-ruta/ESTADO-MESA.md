@@ -5,6 +5,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-17, `mesa/comodidad`)**: la Mesa ha tocado archivos comunes o del Cofre. `Inicio` (`inicio.css` y
+  `App.tsx`): la lista de campañas usa el lienzo compacto en pantallas pequeñas; el Cofre, no. `BarraCriatura.tsx`
+  (apuntar en el mapa), `Atajos.tsx`, `store/historial.ts` (`aplicar-dano` sin `tiradaId` se deshace),
+  `domain/deshacer.ts`, `dados.css`, `monedas.css`, `chat.css` (el botón de los dados y los avisos en la Mesa) y
+  `vite.config.ts` (la web de desarrollo no abría: vigilaba la carpeta de novedades como si fuera un módulo). Sin SQL.
 - **Aviso (2026-12-10, `mesa/salvaciones-pendientes`)**: la Mesa ha tocado archivos del Cofre. Automatismo nuevo
   `cadaUnoSuSalvacion` (encendido por defecto): `prepararLanzamiento`/`prepararRepeticion` (lanzamiento.ts),
   `rasgosAuto.ts` y `ataqueCriatura.ts` ya no tiran las salvaciones de los objetivos: dejan
@@ -35,6 +40,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-17 · Comodidad de la Mesa, en tres vueltas** (rama `mesa/comodidad`, sin SQL).
+- El paso siguiente, encima de la barra: `domain/siguePaso.ts` (impacto, daño, aplicar, conjuro; caduca a los 3 min) y
+  `ui/mesa/SiguePaso.tsx`. Al Máster, además, lo que proponen los jugadores. El botón principal no cambia de sitio.
+- Teclas de la barra: `ui/mesa/teclasBarra.ts` (1…0, Mayús + n armas, objetos dos veces).
+- La barra del Máster sigue a la ficha elegida: `store/enMano.ts`, válido para el turno en que se eligió.
+- Menú de la ficha: vida escrita (`leerVida`) y condiciones, también para varias; su tamaño ya no depende del zoom.
+- Las criaturas apuntan en el mapa (`pedirObjetivo`); la pregunta se ve arriba (`PreguntaObjetivo`) y lleva una ×.
+- Un jugador entra centrado en su ficha; el Máster, en móvil o tableta y con combate, en quien actúa.
+- Móvil en vertical: clase `estrecha` (lienzo de menos de 620 px) y todos los diálogos caben en el lienzo compacto.
+- Sin probar con un móvil de verdad (solo con el tamaño y el táctil simulados).
 
 **2026-12-11 · Una sola barra de mano para personajes y criaturas** (rama `mesa/barra-criaturas`, sin SQL; bug de
 raul.07 en #bugs-y-errores: la parte de abajo salía rara con un lobo elemental).

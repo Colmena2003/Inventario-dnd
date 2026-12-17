@@ -5,7 +5,7 @@
 // ficha, anunciar un conjuro y reponer, en la cápsula de controles. Pulsar una acción la resuelve entera
 // (ataqueCriatura.ts): ataque, daño con resistencias, salvaciones, estados, PV y recursos.
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Actor } from '../../domain/actor';
 import { actorDe } from '../../domain/actor';
 import { accionResoluble, datosAccionCriatura, motivoNoPuede } from '../../domain/ataqueCriatura';
@@ -34,6 +34,8 @@ import { DialogoLeerConjuro } from '../LeerConjuro';
 import { useMenuContextual } from '../Menu';
 import { Esquinas } from '../piezas';
 import { useAccionesCriatura } from '../mesa/accionesCriatura';
+import { apuntarArma } from '../../domain/apuntar';
+import { pedirObjetivo } from '../mesa/apuntarMesa';
 import { AnunciarConjuro } from '../mesa/CombateMesa';
 import { CostesIcono, textoCostes } from '../mesa/CostesIcono';
 import { fichaHabilidad, iconoHabilidad, useInfoHud } from '../mesa/InfoHud';
@@ -65,6 +67,7 @@ function useUsoCriatura(a: Actor) {
   const { estado } = useCofre();
   const avisar = useAvisar();
   const acc = useAccionesCriatura();
+  const menu = useMenuContextual();
   const objetivo = useObjetivo();
   const [eligiendo, setEligiendo] = useState<HabilidadCriatura | null>(null);
   const i = (estado.instancias ?? []).find((x) => x.id === a.id);
@@ -79,20 +82,47 @@ function useUsoCriatura(a: Actor) {
     if (!i) return;
     resultado(acc.usar({ instanciaId: i.id, habilidadId: h.id, objetivos, objetivosA5: objetivosA5EnTablero(estado, i.id, objetivos), ...(modo ? { modo } : {}) }));
   };
-  const pulsar = (h: HabilidadCriatura) => {
+  const pulsar = (h: HabilidadCriatura, modo?: 'ventaja' | 'desventaja' | null) => {
     if (!i || !c) return;
     const motivo = motivoNoPuede(estado, i, h);
     if (motivo) { avisar(motivo, true); return; }
     const d = datosAccionCriatura(c, h);
     if (!accionResoluble(d)) { usar(h, []); return; }
     // Con un objetivo marcado en el tablero y una acción de un solo objetivo, va directa
-    if (d.objetivos === 1 && objetivo && objetivo !== i.id && actorDe(estado, objetivo)) { usar(h, [objetivo]); return; }
+    if (d.objetivos === 1 && objetivo && objetivo !== i.id && actorDe(estado, objetivo)) { usar(h, [objetivo], modo); return; }
+    // Sin objetivo marcado: se elige en el mapa, como con las armas de un personaje. No queda marcado: la criatura
+    // siguiente puede ir a por otro. Con varios objetivos (o sin ficha en el mapa), la lista de siempre
+    const escenaId = estado.mesa?.activa;
+    if (d.objetivos === 1 && escenaId && fichaDeActor(estado, escenaId, i.id)) {
+      const alc = d.alcance && { ...(d.alcance.cuerpo !== undefined ? { cuerpo: d.alcance.cuerpo } : {}), ...(d.alcance.distancia !== undefined ? { normal: d.alcance.distancia } : {}), ...(d.alcance.largo !== undefined ? { largo: d.alcance.largo } : {}) };
+      pedirObjetivo({
+        atacanteId: i.id, escenaId, texto: `${a.nombre} · ${h.nombre}: ¿a quién?`, elegir: (id) => usarVivo.current(h, [id], modo),
+        // Solo colorea a quién llega: el Máster puede elegir a cualquiera
+        ...(alc ? { llega: (id: string) => !apuntarArma(estado, escenaId, i.id, id, alc)?.motivoNo } : {}),
+      });
+      return;
+    }
     setEligiendo(h);
   };
+  // Al elegir en el mapa puede haber pasado un rato: se usa con el estado de ese momento
+  const usarVivo = useRef(usar);
+  usarVivo.current = usar;
   const dialogo: ReactNode = eligiendo && i && c
     ? <DialogoObjetivos c={c} i={i} h={eligiendo} onCerrar={() => setEligiendo(null)} onUsar={(ids, modo) => { setEligiendo(null); usar(eligiendo, ids, modo); }} />
     : null;
-  return { i, c, pulsar, dialogo, acc, avisar };
+  // Clic derecho en un ataque: con ventaja o con desventaja, como en las armas de un personaje
+  const opciones = (e: MouseEvent, h: HabilidadCriatura) => {
+    e.preventDefault();
+    if (!c || datosAccionCriatura(c, h).ataque === undefined) { pulsar(h); return; }
+    menu(e, [
+      { titulo: h.nombre ?? '' },
+      { texto: 'Tirada normal', onClick: () => pulsar(h) },
+      { texto: 'Con ventaja', onClick: () => pulsar(h, 'ventaja') },
+      { texto: 'Con desventaja', onClick: () => pulsar(h, 'desventaja') },
+      { texto: 'Elegir de la lista…', onClick: () => setEligiendo(h) },
+    ]);
+  };
+  return { i, c, pulsar, opciones, dialogo, acc, avisar };
 }
 
 /** La casilla de una acción de su ficha: si no puede, por qué; sus usos y, en una legendaria, lo que cuesta. */
@@ -109,7 +139,7 @@ function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCria
     ...(leg > 1 ? { numeral: String(leg) } : {}),
     ...(usos !== undefined ? { cuenta: String(usos) } : {}),
     accion: () => pulsar(h),
-    ficha: () => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: 'Clic: usar' }),
+    ficha: () => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: s === 'ataque' ? 'Clic: elige a quién en el mapa · Clic derecho: ventaja o desventaja' : 'Clic: usar' }),
   };
 }
 
@@ -117,7 +147,7 @@ function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCria
 export function ArmasCriatura({ a }: { a: Actor }) {
   const { estado } = useCofre();
   const info = useInfoHud();
-  const { i, c, pulsar, dialogo } = useUsoCriatura(a);
+  const { i, c, pulsar, opciones, dialogo } = useUsoCriatura(a);
   const comunes = useAccionesComunes(a);
   if (!i || !c) return null;
   const { ataques, huecos, enArmas } = repartoCriatura(c, comunes);
@@ -126,7 +156,7 @@ export function ArmasCriatura({ a }: { a: Actor }) {
       {ataques.map((h) => {
         const x = celdaAccion(estado, c, i, h, pulsar);
         return (
-          <button key={h.id} type="button" className={`bm-casilla bm-ic arma ${x.agotado ? 'agotado' : ''}`} aria-label={x.pista} onClick={() => pulsar(h)} {...info(x.ficha, 'arriba')}>
+          <button key={h.id} type="button" className={`bm-casilla bm-ic arma ${x.agotado ? 'agotado' : ''}`} aria-label={x.pista} onClick={() => pulsar(h)} onContextMenu={(e) => opciones(e, h)} {...info(x.ficha, 'arriba')}>
             {x.icono}
             {x.cuenta && <b className="bm-cuenta">{x.cuenta}</b>}
             <CostesIcono costes={x.costes} />

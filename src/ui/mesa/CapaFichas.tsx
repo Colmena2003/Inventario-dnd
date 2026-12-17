@@ -45,6 +45,9 @@ import { campoMesa, pasoContraMuro } from '../../domain/visionMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
 import { DefensasBg3 } from '../danoBg3';
+import { condicionDe, DEF_CONDICIONES, type IdCondicion } from '../../domain/condiciones';
+import { llevarEnMano } from '../../store/enMano';
+import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
 
@@ -117,14 +120,19 @@ interface Opciones {
 function useDentroDelMapa(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current;
-    const marco = el?.closest('.mesa-tv-mapa')?.getBoundingClientRect();
-    if (!el || !marco) return;
+    const mapa = el?.closest('.mesa-tv-mapa');
+    const marco = mapa?.getBoundingClientRect();
+    if (!el || !mapa || !marco) return;
+    // El mapa sigue por debajo de la barra de mano y de su cresta: el final del hueco libre es donde empiezan ellas
+    const suelo = Math.min(marco.bottom, ...[...mapa.parentElement!.querySelectorAll('.mesa-tv-barra, .bm-cresta')].map((x) => x.getBoundingClientRect().top));
     el.style.translate = '';
     const r = el.getBoundingClientRect();
     if (!r.width || !el.offsetWidth) return;
     const MARGEN = 8;
-    const dx = r.right > marco.right - MARGEN ? marco.right - MARGEN - r.right : r.left < marco.left + MARGEN ? marco.left + MARGEN - r.left : 0;
-    const dy = r.bottom > marco.bottom - MARGEN ? marco.bottom - MARGEN - r.bottom : r.top < marco.top + MARGEN ? marco.top + MARGEN - r.top : 0;
+    // Tampoco debajo de la pestaña del Registro, pegada al borde derecho (con él abierto, la pestaña va a su izquierda)
+    const derecha = Math.min(marco.right, document.querySelector('.chat-pestana')?.getBoundingClientRect().left ?? Infinity);
+    const dx = r.right > derecha - MARGEN ? Math.max(derecha - MARGEN - r.right, marco.left + MARGEN - r.left) : r.left < marco.left + MARGEN ? marco.left + MARGEN - r.left : 0;
+    const dy = r.bottom > suelo - MARGEN ? Math.max(suelo - MARGEN - r.bottom, marco.top + MARGEN - r.top) : r.top < marco.top + MARGEN ? marco.top + MARGEN - r.top : 0;
     if (!dx && !dy) return;
     const propia = Number.parseFloat(getComputedStyle(el).scale) || 1;
     const k = (el.offsetWidth * propia) / r.width;
@@ -278,6 +286,13 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   useEffect(() => { setSel(new Set()); setMenu(null); setAltura(null); setPendiente(null); }, [escenaId]);
 
   const elegidas = useMemo(() => [...sel].map((id) => porId.get(id)).filter((v): v is FichaVista => !!v), [sel, porId]);
+  // La barra de mano del Máster lleva a la única ficha elegida (store/enMano.ts); soltarla la devuelve a quien actúa.
+  // Al pasar el turno no se vuelve a llevar sola: hace falta otro clic (bajar)
+  const unica = esDm && elegidas.length === 1 ? elegidas[0].ficha.actorId : null;
+  const turnoVivo = useRef(turno);
+  turnoVivo.current = turno;
+  useEffect(() => { llevarEnMano(unica ? { actorId: unica, turno: turnoVivo.current } : null); }, [unica]);
+  useEffect(() => () => llevarEnMano(null), []);
 
   // ---- Hacer ----
   const mover = useCallback((movs: MovimientoFicha[]) => {
@@ -361,6 +376,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     setEditando(false);
     const ids = sel.has(id) ? [...sel] : [id];
     if (!sel.has(id)) setSel(new Set([id]));
+    if (esDm && ids.length === 1) llevarEnMano({ actorId: v.ficha.actorId, turno });
     const copiar = esDm && e.altKey;
     const validas = ids.filter((x) => { const w = porId.get(x); return w && (copiar ? !w.esPersonaje : w.movible); });
     if (!validas.length) {
@@ -1050,7 +1066,80 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       {defensas && <span className="mf-def" aria-label="Defensas"><DefensasBg3 {...defensas} tam={20} /></span>}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
       {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
-      {!fantasma && <span className="mf-placa">{v.nombre}</span>}
+      {!fantasma && <Placa nombre={v.nombre} />}
+    </div>
+  );
+}
+
+/**
+ * La placa con el nombre. El número de las criaturas repetidas («Lobo 2») va aparte: si el nombre no cabe (mapa alejado),
+ * se recorta el nombre y el número se sigue leyendo, que es lo que las distingue.
+ */
+function Placa({ nombre }: { nombre: string }) {
+  const m = /^(.*\S)\s+(\d{1,3})$/.exec(nombre);
+  return <span className={`mf-placa ${m ? 'con-n' : ''}`}>{m ? <><span>{m[1]}</span> <b>{m[2]}</b></> : nombre}</span>;
+}
+
+/** Lo que se escribe en el campo de la vida: «7» o «-7», daño; «+7», curar. null: aún no es un número. */
+export function leerVida(texto: string): number | null {
+  const m = /^\s*([+\-−]?)\s*(\d{1,4})\s*$/.exec(texto);
+  const n = m ? Number(m[2]) : 0;
+  return m && n > 0 ? (m[1] === '+' ? n : -n) : null;
+}
+
+/**
+ * La vida desde el menú de la ficha: el campo sale ya listo para escribir, así que el daño son un clic derecho, la
+ * cifra e Intro. Con varias elegidas, va a todas de una vez (una sola línea en el registro y un solo Ctrl + Z).
+ */
+function VidaFichas({ elegidas, esDm, onHecho }: { elegidas: FichaVista[]; esDm: boolean; onHecho: () => void }) {
+  const { estado, cambiarPvActor, aplicarTirada } = useCofre();
+  const avisar = useAvisar();
+  const [texto, setTexto] = useState('');
+  const actores = [...new Set(elegidas.map((v) => v.ficha.actorId))].map((id) => actorDe(estado, id)).filter((a): a is NonNullable<typeof a> => !!a);
+  if (!actores.length) return null;
+  const n = leerVida(texto);
+  const aplicar = (delta: number) => {
+    let motivo: string | null = null;
+    if (actores.length === 1) { const r = cambiarPvActor(actores[0].id, delta); if (!r.ok) motivo = r.motivo; }
+    else motivo = aplicarTirada({ ...(delta > 0 ? { cura: true } : {}), objetivos: actores.map((a) => ({ id: a.id, cantidad: Math.abs(delta) })) }) ?? null;
+    if (motivo) { avisar(motivo, true); return; }
+    avisar(`${actores.length === 1 ? actores[0].nombre : `${actores.length} fichas`}: ${delta < 0 ? `${-delta} de daño` : `cura ${delta}`}`);
+    onHecho();
+  };
+  const uno = actores.length === 1 ? actores[0] : null;
+  return (
+    <form className="mf-vida" onSubmit={(e) => { e.preventDefault(); if (n) aplicar(n); }}>
+      <span className="mf-vida-t">{uno ? <>Vida <b>{Math.max(0, uno.pvActual)}</b> / {uno.pvMax}{uno.pvTemporales ? ` (+${uno.pvTemporales})` : ''}</> : `Vida de ${actores.length} fichas`}</span>
+      <input type="text" inputMode="numeric" autoComplete="off" value={texto} placeholder="Cuánto" aria-label={`Puntos de vida${esDm ? '' : ' de tu personaje'}: 7 hace daño, +7 cura`}
+        title="Intro: daño. Con un + delante, cura" autoFocus onChange={(e) => setTexto(e.target.value)} />
+      <button type="submit" className="dano" disabled={!n}>Daño</button>
+      <button type="button" className="cura" disabled={!n} onClick={() => n && aplicar(Math.abs(n))}>Curar</button>
+    </form>
+  );
+}
+
+/** Las condiciones de lo elegido, con un clic cada una: encendida si la tienen todas. El menú sigue abierto. */
+function CondicionesFichas({ elegidas }: { elegidas: FichaVista[] }) {
+  const { estado, condicionesActor } = useCofre();
+  const actores = [...new Set(elegidas.map((v) => v.ficha.actorId))].map((id) => actorDe(estado, id)).filter((a): a is NonNullable<typeof a> => !!a);
+  const tiene = (a: (typeof actores)[number], id: IdCondicion) => a.condiciones.some((x) => condicionDe(x) === id);
+  return (
+    <div className="mf-conds" role="group" aria-label="Condiciones">
+      {DEF_CONDICIONES.map((d) => {
+        const todas = actores.every((a) => tiene(a, d.id));
+        return (
+          <button key={d.id} type="button" className={todas ? 'on' : ''} aria-pressed={todas} title={todas ? `Quitar ${d.nombre}` : d.nombre} aria-label={d.nombre}
+            onClick={() => {
+              for (const a of actores) {
+                const suyas = a.condiciones.filter((x) => condicionDe(x) === d.id);
+                if (todas) condicionesActor(a.id, { quitar: suyas });
+                else if (!suyas.length) condicionesActor(a.id, { anadir: [d.id] });
+              }
+            }}>
+            <IconoCondicion id={d.id} tam={28} />
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -1060,10 +1149,12 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
   onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onQuitar: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [conds, setConds] = useState(false);
   const cerrar = useRef(onCerrar);
   cerrar.current = onCerrar;
   useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    // El campo de la vida, listo para escribir (es lo que más se hace); si no lo hay, la primera opción
+    ref.current?.querySelector<HTMLElement>('.mf-vida input, button:not(:disabled)')?.focus();
     const fuera = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) cerrar.current(); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); cerrar.current(); } };
     window.addEventListener('pointerdown', fuera);
@@ -1075,6 +1166,10 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
   const abrir = una ? (una.esPersonaje ? 'Abrir su hoja' : esDm ? 'Abrir su bloque' : null) : null;
   return (
     <div ref={ref} className="mf-flotante mf-menu" style={pos} role="menu" aria-label={una ? una.nombre : `${elegidas.length} fichas`} onPointerDown={(e) => e.stopPropagation()}>
+      <VidaFichas elegidas={elegidas} esDm={esDm} onHecho={onCerrar} />
+      <button type="button" role="menuitem" aria-expanded={conds} onClick={() => setConds((v) => !v)}>Condiciones<small>{conds ? 'cerrar' : 'poner o quitar'}</small></button>
+      {conds && <CondicionesFichas elegidas={elegidas} />}
+      <hr />
       {abrir && <button type="button" role="menuitem" className="mf-pri" onClick={onAbrir}>{abrir}<small>doble clic</small></button>}
       {abrir && <hr />}
       {esDm && <button type="button" role="menuitem" onClick={onEsconder}>{todasOcultas ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'}<small>H</small></button>}

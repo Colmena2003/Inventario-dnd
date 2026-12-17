@@ -20,6 +20,7 @@ import { CostesIcono, textoCostes } from './CostesIcono';
 import { IconoComun, type ComunBarra } from './MovimientoBarra';
 import { useInfoHud, type FichaInfo } from './InfoHud';
 import { FilaInsignias } from './Insignias';
+import { teclaDeColumna } from './teclasBarra';
 
 /** La ficha de un botón del HUD (sin daño ni costes): su nombre y lo que hace. */
 export const fichaBoton = (nombre: string, descripcion?: string, ayuda?: string): FichaInfo => ({ nombre, tono: 'neutro', ...(descripcion ? { descripcion } : {}), ...(ayuda ? { ayuda } : {}) });
@@ -229,8 +230,8 @@ export function RejillaBarra({ a, todas, d, onD, cresta, controles, children }: 
             const x = porId.get(idE)!;
             return (
               <span key={k} className={`bm-casilla bm-ic ${x.agotado ? 'agotado' : ''} ${x.on ? 'comun-on' : ''} ${sobre === k ? 'sobre' : ''}`} style={{ ...estilo, ...(x.tinte ? { '--t': x.tinte } : {}) } as CSSProperties}
-                draggable={editando} onDragStart={(e) => empezar(e, idE)} onDragEnd={() => { arrastrado.current = null; setSobre(null); }} {...destino}>
-                <button type="button" className="bm-ic-btn" aria-label={editando ? `${x.nombre} · arrástralo a otra casilla` : x.pista} aria-pressed={x.on === undefined ? undefined : x.on} tabIndex={editando ? -1 : undefined}
+                data-tecla={editando ? undefined : teclaDeColumna(f, col)} draggable={editando} onDragStart={(e) => empezar(e, idE)} onDragEnd={() => { arrastrado.current = null; setSobre(null); }} {...destino}>
+                <button type="button" className="bm-ic-btn" data-nombre={x.nombre} data-doble={x.doble ? '' : undefined} aria-keyshortcuts={editando ? undefined : teclaDeColumna(f, col)} aria-label={editando ? `${x.nombre} · arrástralo a otra casilla` : x.pista} aria-pressed={x.on === undefined ? undefined : x.on} tabIndex={editando ? -1 : undefined}
                   {...(editando ? {} : info(x.ficha, 'arriba'))}
                   onClick={(e) => { if (!editando && (!x.doble || e.detail === 0)) x.accion(e); }}
                   onDoubleClick={(e) => { if (!editando && x.doble) x.accion(e); }}

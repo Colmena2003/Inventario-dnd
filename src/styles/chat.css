@@ -21,7 +21,9 @@
 }
 @keyframes entrar-chat { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 /* Con el registro abierto, el botón de los dados se aparta */
-.lienzo:has(.chat) .dados-ancla { right: 418px; }
+.lienzo:has(.chat):not(:has(.mesa-tv)) .dados-ancla { right: 418px; }
+/* En la Mesa el registro acaba encima de la barra: el botón no se mueve (tapaba casillas) y solo se aparta su bandeja */
+.lienzo:has(.mesa-tv):has(.chat) .bandeja { right: 398px; }
 
 .chat-cab { display: flex; align-items: center; gap: 6px; }
 .chat-pestanas { flex: 1; display: flex; gap: 4px; }

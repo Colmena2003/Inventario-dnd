@@ -38,7 +38,10 @@ export function useHistorial(b: Base, clave: string): { area: AreaHistorial; reg
   const pilas = guardadas.clave === clave ? guardadas : vacias(clave);
 
   const registrar = useCallback((a: Accion, antes: Estado, despues: Estado) => {
-    if (a.tipo === 'deshacer' || !DESHACIBLES.has(a.tipo)) return;
+    // El daño a varias fichas a mano (menú del clic derecho) es un cambio de vida más; el que sale de una tirada se
+    // deshace desde su tarjeta del registro
+    const aMano = a.tipo === 'aplicar-dano' && !!a.peticion && !a.peticion.tiradaId;
+    if (a.tipo === 'deshacer' || (!aMano && !DESHACIBLES.has(a.tipo))) return;
     const cambios = huella(antes, despues);
     if (!cambios.length) return;
     const paso: PasoHistorial = { id: a.id, nombre: nombreDeshacer(antes, a), cambios };

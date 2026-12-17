@@ -264,3 +264,4 @@
 
 /* Tableta: la cresta no cabe en medio (allí va el movimiento); se apoya en el borde derecho, encima de la barra */
 .mesa-tv.compacta .bm-cresta { left: auto; right: 60px; transform: none; }
+.mesa-tv.estrecha .bm-cresta { right: 10px; }

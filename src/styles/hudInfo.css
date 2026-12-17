@@ -137,6 +137,7 @@
 .bm-ins { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 2; }
 .bm-ins .ins-fila { flex-wrap: nowrap; gap: 4px; }
 .mesa-tv.compacta .bm-ins { right: auto; left: 70px; }
+.mesa-tv.estrecha .bm-ins { left: 12px; }
 
 /* ── Acción, adicional y reacción con su cantidad (referencia 2) ── */
 .racc { display: flex; align-items: center; gap: 5px; }

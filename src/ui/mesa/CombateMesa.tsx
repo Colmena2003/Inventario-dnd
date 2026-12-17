@@ -32,6 +32,8 @@ import { FilaInsignias } from './Insignias';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
+import { TarjetaPaso, TarjetaPropuesta, useSiguePaso } from './SiguePaso';
+import { enManoActual } from '../../store/enMano';
 import type { ControlTablero } from './TableroLienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { pendientesPara as salvacionesQueEsperan, textoPendiente } from '../../domain/salvacionesPendientes';
@@ -39,6 +41,8 @@ import { BotonPendiente } from '../SalvarPendiente';
 
 const CLAVE_SEGUIR = 'cofre:mesa:seguir-turno';
 const RELOJES = [30, 60, 120, 180, 300];
+/** Lo que mide en pantalla, como poco, una casilla al centrar una ficha con F. */
+const CASILLA_LEGIBLE = 64;
 const textoReloj = (s: number) => (s < 60 ? `${s} s` : `${s / 60} min`);
 
 /** «Seguir el turno»: la cámara va sola a quien actúa. Se guarda en este navegador. */
@@ -57,11 +61,12 @@ export function useSeguirTurno() {
  */
 export function useCentrarActor(esDm: boolean, escenaId: string | undefined, vista: Pick<VistaEscena, 'pxCasilla' | 'rejilla'>, control: MutableRefObject<ControlTablero | null>) {
   const { estado } = useCofre();
-  return (actorId: string | null | undefined): boolean => {
+  return (actorId: string | null | undefined, acercar = false): boolean => {
     const c = centroDeActor(estado, escenaId, actorId, esDm);
     if (!c || !control.current) return false;
     const px = vista.pxCasilla, ox = vista.rejilla?.dx ?? 0, oy = vista.rejilla?.dy ?? 0;
-    control.current.mirar(ox + c.x * px, oy + c.y * px);
+    // «Acercar» (la tecla F): con el mapa muy alejado, hasta que la ficha se lea; nunca aleja
+    control.current.mirar(ox + c.x * px, oy + c.y * px, undefined, acercar ? CASILLA_LEGIBLE / px : 0);
     return true;
   };
 }
@@ -71,7 +76,7 @@ export function useCentrarActor(esDm: boolean, escenaId: string | undefined, vis
  * aviso de la guarida si el turno ha cruzado la iniciativa 20. Y los atajos: Intro pasa o termina el turno (Mayús +
  * Intro: el anterior, el Máster) y F centra en quien actúa.
  */
-export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: string | null | undefined) => boolean) {
+export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: string | null | undefined, acercar?: boolean) => boolean) {
   const { estado, rol, pasarTurno, terminarTurno } = useCofre();
   const avisar = useAvisar();
   const enc = estado.encuentro;
@@ -110,7 +115,12 @@ export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: str
       if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)))) return;
       const e = vivo.current.estado;
       const tu = e.encuentro?.activo ? e.encuentro.turno : null;
-      if (ev.key.toLowerCase() === 'f' && !ev.shiftKey && tu) { ev.preventDefault(); vivo.current.centrar(tu); return; }
+      if (ev.key.toLowerCase() === 'f' && !ev.shiftKey) {
+        // Quien actúa; sin combate, la ficha que lleva el Máster o el personaje de cada jugador
+        const a = tu ?? (esDm ? enManoActual()?.actorId : propio);
+        if (a) { ev.preventDefault(); vivo.current.centrar(a, true); }
+        return;
+      }
       if (ev.key !== 'Enter' || !tu) return;
       let error: string | null = null;
       if (esDm) error = pasarTurno(ev.shiftKey ? -1 : 1);
@@ -482,7 +492,9 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   const mios = esperandoDe(estado, false).filter((id) => personajes.includes(id));
   // Las salvaciones (y golpes) que esperan a este jugador o, al Máster, a sus criaturas: dentro y fuera de combate
   const salvaciones = salvacionesQueEsperan(estado, { esDm, personajes });
-  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length) return null;
+  // Lo que sigue a lo que ha tirado quien mira (impacto, daño, aplicarlo) y lo que le proponen al Máster
+  const sigue = useSiguePaso(esDm);
+  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length) return null;
   const hacer = async (clave: string, f: () => Promise<string | null>) => {
     if (ocupado) return;
     setOcupado(clave);
@@ -508,6 +520,8 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
           <BotonPendiente entradaId={x.entradaId} actorId={x.actorId} pendiente={x.pendiente} />
         </div>
       ))}
+      {sigue.propuestas.map((x) => <TarjetaPropuesta key={x.id} x={x} onQuitar={sigue.quitar} />)}
+      {sigue.pasos.map((x) => <TarjetaPaso key={`${x.id}:${x.paso}`} x={x} onQuitar={sigue.quitar} />)}
       {pendientes.map((p) => (
         <TarjetaPendiente key={claveDe(p)} p={p} ocupado={!!ocupado}
           onTirar={(aplicar) => void hacer(claveDe(p), () => {
