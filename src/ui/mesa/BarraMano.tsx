@@ -15,6 +15,7 @@ import { tiradasDe } from '../../domain/habilidades';
 import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
+import { esRasgoForma } from '../../domain/formaSalvaje';
 import { agotado, recetaDe } from '../../domain/rasgosAuto';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { objetoCura } from '../../domain/uso';
@@ -191,6 +192,8 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
  * le dan sus rasgos (el mordisco, las garras y la cola de la Bestia, la Cuchilla psíquica…): mecanicasRasgo.ts.
  */
 function casillasArmas(h: ReturnType<typeof hojaDe>) {
+  // En forma salvaje no lleva sus armas: solo los ataques de la bestia (formaSalvaje.ts)
+  if (h.p.forma) return h.naturales.map((a) => ({ a, vacia: '' }));
   const de = (r: AtaqueArma['ranura'], i: number) => h.ataques.find((x) => x.ranura === r && x.indice === i);
   const casillas: { a?: AtaqueArma; vacia: string }[] = [
     { a: de('cuerpoACuerpo', 0), vacia: 'Mano principal: sin arma' },
@@ -358,14 +361,16 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const est = estiloTipo(x.tipo);
     const nivel = conjuro ? nivelDeConjuro(x) : 0;
     const usos = x.usosMax != null ? x.usos ?? x.usosMax : undefined;
-    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0;
+    // Transformado, Forma salvaje es volver a su forma: no se apaga aunque no le queden usos, y lleva la cara de la bestia
+    const formaActiva = !conjuro && !!p.forma && esRasgoForma(x.nombre);
+    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0 && !formaActiva;
     // Como en BG3: también se oscurece si este turno ya no le queda la acción (o la adicional, o la reacción) que cuesta
     const costes = costesHabilidad(estado, p.id, x);
     const agotado = sinRecurso || sinPagar(costes);
     return {
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado, costes,
-      icono: iconoHabilidad(x, 30),
-      pista: [x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? `${usos}/${x.usosMax} usos` : '', sinRecurso ? (conjuro ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
+      icono: formaActiva && p.forma?.ficha.tokenUrl ? <img src={p.forma.ficha.tokenUrl} alt="" draggable={false} className="bm-forma" /> : iconoHabilidad(x, 30),
+      pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? `${usos}/${x.usosMax} usos` : '', sinRecurso ? (conjuro ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
       numeral: conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),

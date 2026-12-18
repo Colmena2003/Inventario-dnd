@@ -8,6 +8,8 @@
 // `aplicarAccion` es el reductor: comprueba el permiso (`motivoAccion`) sobre el estado al que se aplica y llama a
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
+import { gastoForma, nivelDruida, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
+import { cambiarConocidas, motivoConocidas, motivoNoForma, permitirCambioForma, usosQuedan, usosQueGasta } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
 import { acabarFuriaConPesada, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
@@ -16,7 +18,8 @@ import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararCo
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
 import { aplicarDescanso, gastarDadoGolpe, type PlanDescanso } from './descanso';
-import type { Edicion } from './ediciones';
+import { edicionPj, type Edicion } from './ediciones';
+import { condicionDe, reglaDe } from './condiciones';
 import { cambiarHerramientas, usa, type SeleccionHerramientas } from './herramientas';
 import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, repararContenedores, vaciarBolsa, type QueHacerContenido,
@@ -30,7 +33,7 @@ import { anotar, vaciarRegistro } from './registro';
 import { cambiarCantidad, conCambiosObjeto, crearObjeto, editarObjeto, eliminarObjeto, validarObjeto } from './objetos';
 import { eliminarPersonaje, guardarPersonaje, validarPersonaje } from './personajes';
 import {
-  alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
+  alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, nuevoId, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } from './monedas';
 import { aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
@@ -70,7 +73,7 @@ import {
 } from './iniciativa';
 import type {
   AspectoObjeto,
-  Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
+  Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, FormaSalvaje, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
 import { igualDatos } from './igual';
 
@@ -152,6 +155,13 @@ export type CuerpoAccion =
   | { tipo: 'descansar'; plan: PlanDescanso; tiradas?: { tirada: Tirada; entrada: EntradaRegistro }[] }
   // `sinGasto`: con «pedir confirmación» (A5.7), quien lo usa ha dicho que no gasta su acción
   | { tipo: 'usar-rasgo'; plan: PlanRasgo; entrada: EntradaRegistro; sinGasto?: true }
+  /**
+   * Forma salvaje (formaSalvaje.ts): se transforma en la bestia de `forma` (copiada del compendio al pulsar) o, con
+   * `forma: null`, vuelve a su forma. Gasta un uso del rasgo y, en combate, su acción o su adicional.
+   */
+  | { tipo: 'forma-salvaje'; personajeId: string; habilidadId: string; forma: Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> | null; entrada?: EntradaRegistro; sinGasto?: true }
+  /** [2024] Sus formas conocidas de Forma salvaje: las claves del compendio de criaturas (formasDruida.ts). */
+  | { tipo: 'formas-conocidas'; personajeId: string; claves: string[] }
   | { tipo: 'lanzar-hechizo'; plan: PlanLanzamiento; entrada?: EntradaRegistro; sinGasto?: true }
   | { tipo: 'dano-conjuro'; entradaId: string; personajeId?: string; entradas: EntradaRegistro[]; plan: PlanDano }
   | { tipo: 'salvacion-muerte'; plan: PlanMuerte }
@@ -385,6 +395,17 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return pj(a.plan.personajeId);
     case 'usar-rasgo':
       return pj(a.plan.personajeId);
+    case 'forma-salvaje': {
+      const m = pj(a.personajeId);
+      if (m || !a.forma) return m;
+      const p = e.personajes.find((x) => x.id === a.personajeId);
+      return p ? motivoNoForma(e, p, a.habilidadId, a.forma) : 'Ese personaje ya no está';
+    }
+    case 'formas-conocidas': {
+      const m = pj(a.personajeId);
+      const p = e.personajes.find((x) => x.id === a.personajeId);
+      return m ?? (p ? motivoConocidas(p, a.claves, null) : 'Ese personaje ya no está');
+    }
     case 'mover-area':
       // La de un personaje, su jugador (o el DM); la de una criatura, el DM
       return instancia(e, a.actorId) ? (esDm(rol) ? null : 'Las criaturas las lleva el DM') : pj(a.actorId);
@@ -691,13 +712,38 @@ function reducir(e: Estado, a: Accion): Estado {
           // Al descansar se ponen al día los usos: los rasgos raciales de usos limitados de los personajes de antes
           // pasan a tener su contador (usosRaza.ts)
           // y las condiciones con duración de tiempo también bajan (pasar-tiempo hace lo mismo)
-          a.plan.hechos.reduce((x, id) => ajustarUsosPorNivel(x, id), descansarCondiciones(
-            pasarTiempoCondiciones(aplicarDescanso(e, a.plan), segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo)).estado,
+          // [2024] Tras un descanso largo, el druida puede cambiar una de sus formas conocidas (formasDruida.ts)
+          (a.plan.tipo === 'largo' ? (x: Estado) => permitirCambioForma(x, a.plan.hechos) : (x: Estado) => x)(a.plan.hechos.reduce((x, id) => ajustarUsosPorNivel(x, id), descansarCondiciones(
+            // Quien descansa largo en forma salvaje vuelve antes a la suya: el descanso le cura a él, no a la bestia
+            pasarTiempoCondiciones(aplicarDescanso(a.plan.tipo === 'largo' ? a.plan.hechos.reduce((x, id) => volverDeForma(x, id), e) : e, a.plan), segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo)).estado,
             a.plan.hechos, a.plan.tipo,
-          )),
+          ))),
           segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo),
         ),
       );
+    case 'forma-salvaje': {
+      const p = e.personajes.find((x) => x.id === a.personajeId);
+      if (!p) throw new Error('Ese personaje ya no está');
+      const ed = edicionPj(e, p);
+      // [5e] Volver a su forma: una acción adicional en las dos ediciones
+      if (!a.forma) {
+        if (!p.forma) return e;
+        const x = volverDeForma(e, p.id);
+        const g = cuentaGasto(x, p.id, !a.sinGasto) ? gastar(x, p.id, 'adicional') : x;
+        return a.entrada ? anotar(g, a.entrada) : g;
+      }
+      const h = (p.habilidades ?? []).find((x) => x.id === a.habilidadId)!;
+      const gasta = usosQueGasta(a.forma.clave);
+      const max = h.usosMax ?? usosForma(nivelDruida(p), ed);
+      const conUso: Estado = { ...e, personajes: e.personajes.map((x) => (x.id !== p.id ? x : {
+        ...x, habilidades: (x.habilidades ?? []).map((y) => (y.id !== h.id ? y : { ...y, usosMax: max, usos: Math.max(0, usosQuedan(p, h, ed) - gasta), recarga: y.recarga ?? recargaForma(ed) })),
+      })) };
+      const x = transformar(conUso, p.id, a.forma, nuevoId('ef'));
+      const g = cuentaGasto(x, p.id, !a.sinGasto) ? gastar(x, p.id, gastoForma(p, ed)) : x;
+      const conTarjeta = a.entrada ? anotar(g, a.entrada) : g;
+      return { ...conTarjeta, records: sumarUso(conTarjeta.records, p.id, 'rasgo', h.nombre) };
+    }
+    case 'formas-conocidas': return cambiarConocidas(e, a.personajeId, a.claves);
     case 'usar-rasgo': {
       const { plan } = a;
       const x = anotar(gastarPorHabilidad(aplicarRasgo(e, plan), plan.personajeId, plan.habilidadId, !a.sinGasto), a.entrada);
@@ -883,6 +929,12 @@ function conHoraDe<T>(fecha: number, f: () => T): T {
  * la biblioteca apunta los objetos nuevos, ninguna bolsa queda dentro de otra y caer a 0 PV o levantarse tiene sus
  * consecuencias, venga de donde venga. Lanza ErrorAccion si ya no vale (el estado no se toca).
  */
+/** [2014] Vuelve de la forma al quedar inconsciente; [2024], al quedar incapacitado (también inconsciente). */
+const incapacitaForma: Incapacita = (p, ed) => p.condiciones.some((c) => {
+  const id = condicionDe(c);
+  return !!id && (ed === '2014' ? id === 'inconsciente' : !!reglaDe(id, ed).mecanica?.incapacitado);
+});
+
 const CON_DEFENSAS: ReadonlySet<string> = new Set(['crear-instancias', 'editar-criatura', 'poner-fichas', 'duplicar-fichas', 'reglas-mesa']);
 
 export function aplicarAccion(e: Estado, a: Accion): Estado {
@@ -896,7 +948,9 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
       // Lo que mete, cambia o enseña criaturas pone al día lo que los jugadores ven de sus defensas (fichaCriatura.ts)
       const despues = hecho !== e && CON_DEFENSAS.has(a.tipo) ? sincronizarDefensas(hecho) : hecho;
       if (despues === e) return e;
-      return sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, despues))));
+      // Quien está en forma salvaje y cae a 0, queda incapacitado o se le acaba la forma, vuelve a la suya antes de
+      // que el 0 tenga consecuencias (en 2014 recupera sus PV: formaSalvaje.ts)
+      return sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, sincronizarFormas(e, despues, incapacitaForma)))));
     }));
   } catch (err) {
     if (err instanceof ErrorAccion) throw err;

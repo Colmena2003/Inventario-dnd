@@ -1,0 +1,224 @@
+import { describe, expect, it } from 'vitest';
+import { estadoInicial } from '../data/semilla';
+import bestias from '../data/criaturas/bestias.json';
+import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
+import { actorDe } from './actor';
+import type { EntradaCriatura } from './compendioCriaturas';
+import { ataquesPorAccion, economiaDe } from './economia';
+import { EFECTO_FORMA, usosForma } from './formaSalvaje';
+import { formaDeEntrada, formasDisponibles, motivoConocidas } from './formasDruida';
+import { hoja } from './hoja';
+import { motivoNoLanzar } from './lanzamiento';
+import { migrar } from './objetos';
+import { recetaDe } from './rasgosAuto';
+import { prepararDescanso } from './descanso';
+import { esAccionDeBarra } from './barraMano';
+import type { Edicion } from './ediciones';
+import type { Estado, HabilidadPj, Personaje, PuestoIniciativa } from './tipos';
+
+const BESTIAS = bestias as unknown as EntradaCriatura[];
+const bestia = (clave: string) => BESTIAS.find((x) => x.clave === clave)!;
+
+const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
+const e0: Estado = migrar(estadoInicial());
+const [pj1, pj2] = e0.personajes;
+const jug: Quien = { rol: { tipo: 'jugador', personajeId: pj1.id }, actor: 'Mérida' };
+const otro: Quien = { rol: { tipo: 'jugador', personajeId: pj2.id }, actor: 'Rapunzel' };
+const hacer = (e: Estado, c: CuerpoAccion, q: Quien = jug) => aplicarAccion(e, accion(c, q));
+
+const WS: HabilidadPj = { id: 'ws', nombre: 'Wild Shape', descripcion: 'Forma salvaje' };
+
+/** Mérida, druida de ese nivel y esa edición (20 PV, SAB 16, FUE 8), con Forma salvaje en su ficha. */
+function druida(ed: Edicion, nivel: number, extra: Partial<Personaje> = {}): Estado {
+  return {
+    ...e0,
+    personajes: e0.personajes.map((p) => (p.id !== pj1.id ? p : {
+      ...p, nombre: 'Mérida', edicion: ed, clases: [{ clase: 'Druida', nivel }], pvActual: 20, pvMax: 20, pvTemporales: undefined,
+      fue: 8, des: 12, con: 12, int: 10, sab: 16, car: 10, tamano: 'mediano' as const, velocidad: 30, espacio: undefined, efectos: [], condiciones: [], agotamiento: 0, saciedad: 7,
+      habilidades: [WS], ...extra,
+    })),
+    objetos: e0.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === pj1.id)),
+  };
+}
+const yo = (e: Estado) => e.personajes.find((p) => p.id === pj1.id)!;
+const transformarse = (e: Estado, clave: string, q: Quien = jug) =>
+  hacer(e, { tipo: 'forma-salvaje', personajeId: pj1.id, habilidadId: 'ws', forma: formaDeEntrada(bestia(clave), yo(e).edicion!, 'ws') }, q);
+const puesto = (id: string, n: number): PuestoIniciativa => ({ id, tipo: 'personaje', iniciativa: n, desempate: 0 });
+const enCombate = (e: Estado) => hacer(hacer(e, { tipo: 'iniciativa', puestos: [puesto(pj1.id, 20), puesto(pj2.id, 10)] }, dm), { tipo: 'empezar-combate' }, dm);
+
+describe('Forma salvaje: usos y barra', () => {
+  it('usos por edición y nivel', () => {
+    expect(usosForma(2, '2014')).toBe(2);
+    expect(usosForma(20, '2014')).toBe(99);
+    expect([2, 6, 17].map((n) => usosForma(n, '2024'))).toEqual([2, 3, 4]);
+  });
+
+  it('la receta le pone sus usos y su recarga, y va en la barra aunque la ficha no traiga contador', () => {
+    const e = druida('2024', 6);
+    expect(recetaDe(e, yo(e), WS)?.usos).toEqual({ max: 3, recarga: 'Descanso corto (recupera 1)' });
+    expect(recetaDe(druida('2014', 4), yo(druida('2014', 4)), WS)?.usos).toEqual({ max: 2, recarga: 'Descanso corto' });
+    expect(esAccionDeBarra(WS)).toBe(true);
+    expect(esAccionDeBarra({ id: 'x', nombre: 'Wild Shape Improvement' })).toBe(false);
+  });
+});
+
+describe('Forma salvaje 2014', () => {
+  it('lobo: sus FUE, DES y CON, su CA, su velocidad, sus PV y su mordisco con derribo', () => {
+    const e = transformarse(druida('2014', 2), 'wolf|mm');
+    const p = yo(e);
+    expect(p.forma?.clave).toBe('wolf|mm');
+    expect(p.forma?.pvPropio).toBe(20);
+    expect(p.pvActual).toBe(11);
+    expect(p.habilidades![0].usos).toBe(1);
+    const h = hoja(e, p);
+    expect([h.car.fue.total, h.car.des.total, h.car.con.total, h.car.sab.total]).toEqual([12, 15, 12, 16]);
+    expect(h.ca.total).toBe(13);
+    expect(h.pvMax.total).toBe(11);
+    expect(h.velocidad.caminar.total).toBe(40);
+    // Sin sus armas; el mordisco: +4 (DES 15 y la competencia del lobo), 2d4+2, y derriba con salvación de FUE CD 11
+    expect(h.ataques).toEqual([]);
+    expect(h.naturales).toHaveLength(1);
+    const mordisco = h.naturales[0];
+    expect([mordisco.bono.total, mordisco.dano, mordisco.tipo]).toEqual([4, '2d4+2', 'perforante']);
+    expect(mordisco.efectos?.[0]).toMatchObject({ disparo: 'impacto', tipo: 'salvacion', condicion: 'derribado', salvacion: { car: 'fue', cd: 11 } });
+    // Percepción: la del lobo (+3) es mejor que la suya con SAB 16 sin competencia (+3): se queda igual; Sigilo +4 del lobo
+    expect(h.habilidades.sigilo.total).toBe(4);
+    // El token del tablero es el del lobo
+    expect(actorDe(e, pj1.id)?.tokenUrl).toBe(bestia('wolf|mm').ficha.tokenUrl);
+    expect(p.efectos?.find((x) => x.nombre === EFECTO_FORMA)?.duracion).toEqual({ tipo: 'tiempo', segundos: 3600 });
+  });
+
+  it('a nivel 2 no puede tomar bestias que nadan o vuelan, ni de VD mayor de 1/4', () => {
+    const e = druida('2014', 2);
+    const claves = formasDisponibles(BESTIAS, yo(e), '2014').map((x) => x.clave);
+    expect(claves).toContain('wolf|mm');
+    expect(claves).not.toContain('brown bear|mm');
+    expect(claves).not.toContain('giant eagle|mm');
+    expect(claves.every((c) => BESTIAS.find((x) => x.clave === c)!.edicion === '2014')).toBe(true);
+    expect(() => transformarse(e, 'brown bear|mm')).toThrow(/no es una forma/);
+  });
+
+  it('el daño que sobra al llegar a 0 pasa a su forma normal, sin caer inconsciente', () => {
+    let e = transformarse(druida('2014', 2), 'wolf|mm');
+    e = hacer(e, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -15 }, dm);
+    const p = yo(e);
+    expect(p.forma).toBeUndefined();
+    expect(p.pvActual).toBe(16);
+    expect(p.condiciones).not.toContain('Inconsciente');
+    expect((p.efectos ?? []).some((x) => x.nombre === EFECTO_FORMA)).toBe(false);
+  });
+
+  it('si el daño que sobra le deja a 0, cae como siempre', () => {
+    let e = transformarse(druida('2014', 2), 'wolf|mm');
+    e = hacer(e, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -31 }, dm);
+    expect(yo(e).pvActual).toBe(0);
+    expect(yo(e).forma).toBeUndefined();
+  });
+
+  it('el daño que no lo tumba se queda en la bestia; al volver con su adicional recupera sus PV', () => {
+    let e = enCombate(transformarse(druida('2014', 2), 'wolf|mm'));
+    e = hacer(e, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -5 }, dm);
+    expect(yo(e).pvActual).toBe(6);
+    e = hacer(e, { tipo: 'forma-salvaje', personajeId: pj1.id, habilidadId: 'ws', forma: null });
+    expect(yo(e).pvActual).toBe(20);
+    expect(economiaDe(e, pj1.id).adicional).toBe(true);
+  });
+
+  it('transformarse en combate gasta su acción (Círculo de la Luna: su adicional)', () => {
+    expect(economiaDe(transformarse(enCombate(druida('2014', 2)), 'wolf|mm'), pj1.id).accion).toBe(true);
+    const luna = druida('2014', 2, { clases: [{ clase: 'Druida', nivel: 2, subclase: 'Circle of the Moon' }] });
+    const e = transformarse(enCombate(luna), 'brown bear|mm');
+    expect(economiaDe(e, pj1.id)).toMatchObject({ adicional: true });
+    expect(economiaDe(e, pj1.id).accion).toBeUndefined();
+    // El oso: su Ataque múltiple da dos ataques con la acción de Atacar
+    expect(ataquesPorAccion(e, pj1.id)).toBe(2);
+  });
+
+  it('el elemental de la Luna (nivel 10) gasta dos usos', () => {
+    const e = transformarse(druida('2014', 10, { clases: [{ clase: 'Druida', nivel: 10, subclase: 'Circle of the Moon' }] }), 'air elemental|mm');
+    expect(yo(e).habilidades![0].usos).toBe(0);
+    expect(hoja(e, yo(e)).velocidad.volar.total).toBe(90);
+  });
+
+  it('se acaba sola al pasar sus horas (vuelve con sus PV)', () => {
+    let e = transformarse(druida('2014', 2), 'wolf|mm');
+    e = hacer(e, { tipo: 'pasar-tiempo', segundos: 3600 }, dm);
+    expect(yo(e).forma).toBeUndefined();
+    expect(yo(e).pvActual).toBe(20);
+  });
+
+  it('un descanso largo transformado le devuelve a su forma con toda su vida', () => {
+    let e = transformarse(druida('2014', 2, { pvActual: 9 }), 'wolf|mm');
+    e = hacer(e, { tipo: 'descansar', plan: prepararDescanso(e, [pj1.id], 'largo') }, dm);
+    expect(yo(e).forma).toBeUndefined();
+    expect(yo(e).pvActual).toBe(20);
+    expect(yo(e).habilidades![0].usos).toBe(2);
+  });
+
+  it('no puede lanzar conjuros transformado', () => {
+    const conjuro: HabilidadPj = { id: 'c1', nombre: 'Curar heridas', conjuro: { nivel: 1, escuela: 'evocación' } as HabilidadPj['conjuro'] };
+    const e = transformarse(druida('2014', 2, { habilidades: [WS, conjuro] }), 'wolf|mm');
+    expect(motivoNoLanzar(e, { lanzadorId: pj1.id, hechizo: conjuro, nivel: 1, objetivos: [pj1.id] } as Parameters<typeof motivoNoLanzar>[1])).toMatch(/forma salvaje/);
+  });
+
+  it('sin usos no se transforma; quedar inconsciente le devuelve a su forma', () => {
+    const sinUsos = druida('2014', 2, { habilidades: [{ ...WS, usos: 0, usosMax: 2 }] });
+    expect(() => transformarse(sinUsos, 'wolf|mm')).toThrow(/usos/);
+    let e = transformarse(druida('2014', 2), 'wolf|mm');
+    e = hacer(e, { tipo: 'condiciones', personajeId: pj1.id, anadir: ['Inconsciente'] }, dm);
+    expect(yo(e).forma).toBeUndefined();
+  });
+
+  it('solo su jugador (o el Máster) lo transforma', () => {
+    const e = druida('2014', 2);
+    const c: CuerpoAccion = { tipo: 'forma-salvaje', personajeId: pj1.id, habilidadId: 'ws', forma: formaDeEntrada(bestia('wolf|mm'), '2014', 'ws') };
+    expect(motivoAccion(e, { ...c, quien: otro })).not.toBeNull();
+    expect(motivoAccion(e, { ...c, quien: dm })).toBeNull();
+  });
+});
+
+describe('Forma salvaje 2024', () => {
+  const conocidas = ['wolf|xmm', 'rat|xmm'];
+
+  it('solo sus formas conocidas; conserva sus PV y gana PV temporales igual a su nivel', () => {
+    const e0 = druida('2024', 3, { formasConocidas: conocidas });
+    expect(formasDisponibles(BESTIAS, yo(e0), '2024').map((x) => x.clave).sort()).toEqual([...conocidas].sort());
+    expect(() => transformarse(druida('2024', 3), 'wolf|xmm')).toThrow(/formas conocidas/);
+    const e = transformarse(e0, 'wolf|xmm');
+    const p = yo(e);
+    expect([p.pvActual, p.pvTemporales]).toEqual([20, 3]);
+    const h = hoja(e, p);
+    expect(h.pvMax.total).toBe(20);
+    expect(h.ca.total).toBe(12);
+    // Mordisco del lobo de 2024: FUE 14, +4, 1d6+2; derriba al impactar (sin salvación) si es Mediano o menor
+    expect([h.naturales[0].bono.total, h.naturales[0].dano]).toEqual([4, '1d6+2']);
+    expect(h.naturales[0].efectos?.[0]).toMatchObject({ tipo: 'condicion', condicion: 'derribado' });
+  });
+
+  it('Círculo de la Luna: triple de PV temporales y CA 13 + SAB si es mayor', () => {
+    const e = transformarse(druida('2024', 3, { formasConocidas: conocidas, clases: [{ clase: 'Druida', nivel: 3, subclase: 'Circle of the Moon' }] }), 'wolf|xmm');
+    expect(yo(e).pvTemporales).toBe(9);
+    expect(hoja(e, yo(e)).ca.total).toBe(16);
+  });
+
+  it('a 0 PV vuelve a su forma y cae', () => {
+    let e = transformarse(druida('2024', 3, { formasConocidas: conocidas }), 'wolf|xmm');
+    e = hacer(e, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -23 }, dm);
+    expect(yo(e).forma).toBeUndefined();
+    expect(yo(e).pvActual).toBe(0);
+  });
+
+  it('formas conocidas: huecos libres cuando quiera; cambiar una solo tras un descanso largo', () => {
+    const p = yo(druida('2024', 2, { formasConocidas: ['wolf|xmm'] }));
+    expect(motivoConocidas(p, ['wolf|xmm', 'rat|xmm'], null)).toBeNull();
+    expect(motivoConocidas(p, ['rat|xmm'], null)).toMatch(/descanso largo/);
+    expect(motivoConocidas({ ...p, formaCambiable: true }, ['rat|xmm'], null)).toBeNull();
+    expect(motivoConocidas(p, ['a', 'b', 'c', 'd', 'e'], null)).toMatch(/4 formas/);
+    let e = hacer(druida('2024', 2, { formasConocidas: ['wolf|xmm'], formaCambiable: true }), { tipo: 'formas-conocidas', personajeId: pj1.id, claves: ['rat|xmm'] });
+    expect(yo(e).formasConocidas).toEqual(['rat|xmm']);
+    expect(yo(e).formaCambiable).toBeUndefined();
+    expect(() => hacer(e, { tipo: 'formas-conocidas', personajeId: pj1.id, claves: ['wolf|xmm'] })).toThrow(/descanso largo/);
+    e = hacer(e, { tipo: 'formas-conocidas', personajeId: pj1.id, claves: ['rat|xmm', 'wolf|xmm'] });
+    expect(yo(e).formasConocidas).toEqual(['rat|xmm', 'wolf|xmm']);
+  });
+});

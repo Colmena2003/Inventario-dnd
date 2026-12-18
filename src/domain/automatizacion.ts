@@ -3,6 +3,7 @@
 // y recibir daño mientras se mantiene un conjuro pide una salvación de concentración. Son funciones puras:
 // `reaccionarPv` se repite igual cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
 
+import { sobraDeForma, volverDeForma } from './formaSalvaje';
 import { normalizar } from './actor';
 import { automatico } from './automatismos';
 import { condicionDe, reglaDe } from './condiciones';
@@ -121,6 +122,13 @@ export function estadoMuerte(p: Pick<Personaje, 'pvActual' | 'muerte'>): EstadoM
  */
 export function recibirDano(e: Estado, id: string, n: number): Estado {
   const p = e.personajes.find((x) => x.id === id);
+  // [2014] Forma salvaje: si el golpe deja a la bestia a 0, vuelve a su forma y le llega lo que sobra («any excess
+  // damage carries over to your normal form»). Lo que sigue (caer, salvaciones de muerte) ya es con sus PV de siempre
+  const sobra = p ? sobraDeForma(p, n) : null;
+  if (p && sobra != null) {
+    const vuelto = volverDeForma(cambiarPv(e, id, -n).estado, id);
+    return sobra > 0 ? recibirDano(vuelto, id, sobra) : vuelto;
+  }
   const r = cambiarPv(e, id, -n);
   if (!p || r.despues > 0 || !automatico(e, 'ceroPv')) return r.estado;
   const pasa = n - (r.tempAntes - r.temp);

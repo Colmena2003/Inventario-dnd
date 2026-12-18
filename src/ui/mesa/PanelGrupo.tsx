@@ -64,7 +64,7 @@ export function PanelGrupo({ esDm, onVerFicha, onCentrar, arrastrable, abierto, 
                   <button type="button" className="gm-token" onClick={() => onVerFicha(p.id)}
                     title={`${p.nombre} · abrir su ficha${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
                     {...(arrastrable ? propsArrastrar({ personaje: p.id }) : {})}>
-                    <Token nombre={p.nombre} token={p.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 56 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
+                    <Token nombre={p.nombre} token={a.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 56 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                       modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: true })} ca={a.ca} bando="party" turno={turno === p.id} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
                   </button>
                   <div className="gm-datos">

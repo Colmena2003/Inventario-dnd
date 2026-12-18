@@ -142,6 +142,11 @@ export async function cargarCompendioCriaturas(): Promise<EntradaCriatura[]> {
   return partes.flat().map((e) => resolverConjuros(e, porId));
 }
 
+/** Solo las bestias (y los elementales de la Luna): lo que necesita la Forma salvaje, sin cargar lo demás. */
+export async function cargarBestias(): Promise<EntradaCriatura[]> {
+  return (await import('../data/criaturas/bestias.json')).default as unknown as EntradaCriatura[];
+}
+
 // ── Forma salvaje ───────────────────────────────────────────────────
 
 export interface OpcionesForma {

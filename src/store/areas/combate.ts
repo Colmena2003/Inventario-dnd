@@ -25,7 +25,7 @@ import { cambiarPv, estaMuerto } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
-import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
+import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { tirarPorTurno, type PendientePorTurno } from '../../domain/porTurno';
 import { previa, type PeticionAplicacion } from '../../domain/aplicar';
@@ -96,6 +96,10 @@ export interface AreaCombate {
   repetirArea: (actorId: string, efectoId: string) => Promise<string | null>;
   /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
   usarRasgo: (eleccion: EleccionRasgo, opciones?: { sinGasto?: boolean }) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
+  /** Forma salvaje: se transforma en esa forma (copiada del compendio) o, con null, vuelve a la suya. El motivo si no puede. */
+  formaSalvaje: (personajeId: string, habilidadId: string, forma: Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> | null, opciones?: { sinGasto?: boolean }) => string | null;
+  /** [2024] Guarda sus formas conocidas de Forma salvaje. El motivo si no puede. */
+  formasConocidas: (personajeId: string, claves: string[]) => string | null;
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
   tirarSalvacionMuerte: (personajeId: string) => Promise<string | null>;
   marcarSalvacionesMuerte: (personajeId: string, cambio: { exitos?: number; fallos?: number }) => void;
@@ -304,6 +308,22 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       dados.forEach(lanzarDados);
       const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => exigir(b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true })));
       return { ok: true as const, texto: plan.texto, tras };
+    };
+
+    const formaSalvaje = (personajeId: string, habilidadId: string, forma: Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> | null, op: { sinGasto?: boolean } = {}) => {
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
+      if (sin) return sin;
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      if (!p) return 'Ese personaje ya no está';
+      const quien = primerNombre(p.nombre);
+      const texto = forma ? `${quien} se transforma en ${forma.ficha.nombre}` : `${quien} vuelve a su forma${p.forma ? ` (deja de ser ${p.forma.ficha.nombre})` : ''}`;
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
+      return b.hacer({ tipo: 'forma-salvaje', personajeId, habilidadId, forma, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) }) || null;
+    };
+    const formasConocidas = (personajeId: string, claves: string[]) => {
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
+      if (sin) return sin;
+      return b.hacer({ tipo: 'formas-conocidas', personajeId, claves }) || null;
     };
 
     const tirarSalvacionMuerte = async (personajeId: string) => {
@@ -645,7 +665,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, formaSalvaje, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }
