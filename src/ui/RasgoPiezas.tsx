@@ -6,7 +6,8 @@ import { alcanceDe, textoArea } from '../domain/alcances';
 import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
 import { formulaLanzada, opcionesDe } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
-import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
+import { cdDe, mecanicaDe, nombreCar, nombreTipo, textoRecarga, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
+import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -63,7 +64,11 @@ export function BotonesTirada({ p, h, bonos, acciones, nivelPj, grande }: {
   );
 }
 
-const puedeUsarse = (h: HabilidadPj, conReceta: boolean) => !!h.conjuro || conReceta || h.usosMax != null;
+/** Es un poder de un objeto que lleva (no está en su ficha: se va con el objeto). */
+export const esDeObjeto = (h: HabilidadPj) => !!deIdHabilidadObjeto(h.id);
+const puedeUsarse = (h: HabilidadPj, conReceta: boolean) => !!h.conjuro || conReceta || h.usosMax != null || esDeObjeto(h);
+/** De dónde sale: el objeto que lo da o su tipo (raza, clase…). */
+export const origenDe = (h: HabilidadPj) => (h.fuente?.tipo !== 'objeto' ? nombreTipo(h.tipo) : h.nombre.startsWith(h.fuente.nombre) ? 'Objeto' : h.fuente.nombre);
 
 /** Usar o lanzar: abre el diálogo si la app lo resuelve; si no, gasta su uso o su espacio y lo enseña en el registro. */
 export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: HabilidadPj; acciones: AccionesRasgo; grande?: boolean }) {
@@ -108,10 +113,17 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
       </>
     );
   }
+  if (esDeObjeto(h)) {
+    return (
+      <button type="button" className={clase} disabled={(h.usos ?? h.usosMax) === 0} title={`Lo usa y lo enseña en el registro${h.usosMax != null ? ` · gasta un uso, que ${textoRecarga(h.recarga)}` : ''}`} aria-label={`Usar ${h.nombre}`} onClick={() => acciones.usarPoder(h)}>
+        {dentro('Usar')}
+      </button>
+    );
+  }
   if (h.usosMax == null) return null;
   return (
     <button
-      type="button" className={clase} disabled={(h.usos ?? h.usosMax) === 0} title={`Gasta un uso y lo enseña en el registro${h.recarga ? ` · vuelve con un ${h.recarga.toLowerCase()}` : ''}`} aria-label={`Usar ${h.nombre}`}
+      type="button" className={clase} disabled={(h.usos ?? h.usosMax) === 0} title={`Gasta un uso y lo enseña en el registro${h.recarga ? ` · ${textoRecarga(h.recarga)}` : ''}`} aria-label={`Usar ${h.nombre}`}
       onClick={() => { if (acciones.gastar(h, -1)) acciones.enviar(h); }}
     >
       {dentro('Usar')}
@@ -125,23 +137,23 @@ export function BotonOjo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRa
 
 /** Una fila de la lista: se arrastra entera para ordenarla y sus tiradas salen a un clic sin abrirla. */
 export function FilaRasgo({ p, h, bonos, acciones, nivelPj, orden, activa, abierta, onActivar, ojo, children }: {
-  p: Personaje; h: HabilidadPj; bonos: BonosConjuro; acciones: AccionesRasgo; nivelPj: number; orden: ReturnType<typeof useOrdenRasgos>;
+  p: Personaje; h: HabilidadPj; bonos: BonosConjuro; acciones: AccionesRasgo; nivelPj: number; /** Sin él, la fila no se arrastra (los poderes de objetos). */ orden?: ReturnType<typeof useOrdenRasgos>;
   activa?: boolean; abierta?: boolean; onActivar: () => void; ojo?: boolean; children?: ReactNode;
 }) {
   const est = estiloTipo(h.tipo);
   const quedan = h.usos ?? h.usosMax;
   const hayTiros = tiradasDe(h).length > 0 || tieneSalvacion(h);
   return (
-    <li className={`rs-fila ${activa || abierta ? 'on' : ''}`} style={{ '--t': est.c } as CSSProperties} {...orden.fila(h.id)}>
+    <li className={`rs-fila ${activa || abierta ? 'on' : ''} ${orden ? '' : 'fija'}`} style={{ '--t': est.c } as CSSProperties} {...orden?.fila(h.id)}>
       <div className="rs-cab">
         <button
-          type="button" className="rs-sel" onClick={onActivar} onKeyDown={(e) => orden.conTeclado(e, h.id)}
+          type="button" className="rs-sel" onClick={onActivar} onKeyDown={(e) => orden?.conTeclado(e, h.id)}
           {...(abierta === undefined ? { 'aria-current': activa } : { 'aria-expanded': abierta })}
         >
           <span className="rs-tile" aria-hidden="true"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 20} /></span>
           <span className="rs-txt">
             <b>{h.nombre}</b>
-            <small><span className="rs-tag">{nombreTipo(h.tipo)}</span>{h.coste && <span className="rs-coste"><CosteConIcono coste={h.coste} tam={14} /></span>}</small>
+            <small><span className="rs-tag">{origenDe(h)}</span>{h.coste && <span className="rs-coste"><CosteConIcono coste={h.coste} tam={14} /></span>}</small>
           </span>
         </button>
         {h.usosMax != null && <span className={`rs-cuenta ${quedan === 0 ? 'cero' : ''}`} aria-label={`${quedan} de ${h.usosMax} usos`}>{quedan}<small>/{h.usosMax}</small></span>}
@@ -191,7 +203,7 @@ function UsosRasgo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo })
     <div className="rs-usos">
       <div>
         <b>{quedan}<small>/{h.usosMax}</small></b>
-        <span>{h.recarga ? `Vuelve con un ${h.recarga.toLowerCase()}` : 'No vuelve solo'}</span>
+        <span>{capital(textoRecarga(h.recarga))}</span>
       </div>
       <span className="rs-rombos" role="group" aria-label={`Usos de ${h.nombre}: quedan ${quedan} de ${h.usosMax}`}>
         {h.usosMax > MAX_ROMBOS ? (
@@ -304,7 +316,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
     <>
       <div className="rs-cajas">
         <div className="rs-caja"><small>Tipo de acción</small><b>{h.coste ? <CosteConIcono coste={h.coste} tam={19} /> : h.usosMax != null ? 'Cuando quieras' : 'Pasivo'}</b></div>
-        <div className="rs-caja origen"><small>Origen</small><b><Icono d={est.d} size={15} />{nombreTipo(h.tipo)}</b></div>
+        <div className="rs-caja origen"><small>Origen</small><b><Icono d={est.d} size={15} />{origenDe(h)}</b></div>
         {c && <div className="rs-caja"><small>{c.nivel ? `Nivel ${c.nivel}` : 'Truco'}</small><b>{c.escuela ?? 'Conjuro'}</b></div>}
         {c?.alcance && <div className="rs-caja"><small>Alcance</small><b>{textoEnPies(c.alcance)}</b></div>}
         {area && <div className="rs-caja"><small>Área</small><b>{textoArea(area)}</b></div>}

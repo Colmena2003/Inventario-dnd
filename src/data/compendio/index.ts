@@ -9,7 +9,7 @@ let cache: Promise<EntradaCompendio[]> | null = null;
 /** Todas las entradas, ordenadas por nombre una sola vez por sesión (filtrar conserva el orden). */
 export function cargarCompendio(): Promise<EntradaCompendio[]> {
   cache ??= Promise.all([
-    import('./hechizos.json'), import('./objetos.json'), import('./trasfondos.json'), import('./condiciones.json'), import('./dotes.json'), import('./razas.json'), import('./clases.json'),
+    import('./hechizos.json'), import('./objetos.json'), import('./magicos.json'), import('./trasfondos.json'), import('./condiciones.json'), import('./dotes.json'), import('./razas.json'), import('./clases.json'),
     import('./opciones.json'),
   ])
     .then((partes) => {

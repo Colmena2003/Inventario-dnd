@@ -9,17 +9,22 @@ import { CASEROS, parsearFormula } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
 import { validarObjeto } from '../../domain/objetos';
+import { conBase } from '../../domain/objetosMagicos';
 import clases from './clases.json';
 import dotes from './dotes.json';
 import hechizos from './hechizos.json';
 import objetosJson from './objetos.json';
+import magicosJson from './magicos.json';
 import condiciones from './condiciones.json';
 import trasfondos from './trasfondos.json';
 import razas from './razas.json';
 import opciones from './opciones.json';
 
 const objetos = objetosJson as unknown as EntradaObjeto[];
-const todas = [...hechizos, ...dotes, ...razas, ...clases, ...objetos, ...trasfondos, ...condiciones, ...opciones] as unknown as EntradaCompendio[];
+// Los que van sobre otro objeto («+1 Weapon») se prueban hechos sobre su primera base; todas, en objetosMagicos.test.ts
+const porId = new Map(objetos.map((x) => [x.id, x]));
+const magicos = (magicosJson as unknown as EntradaObjeto[]).map((x) => (x.bases ? conBase(x, porId.get(x.bases[0])!) : x));
+const todas = [...hechizos, ...dotes, ...razas, ...clases, ...objetos, ...magicos, ...trasfondos, ...condiciones, ...opciones] as unknown as EntradaCompendio[];
 
 /** Lo que pide cada ficha al añadirla: se elige lo primero que valga. */
 function eleccionPara(x: EntradaCompendio) {
@@ -203,6 +208,8 @@ describe('datos del compendio', () => {
       if (tieneEntrada(e0, pj.id, x) || soloConsulta(x)) continue;
       // Un carro o un barco no caben en la mochila: la app avisa del sobrepeso, y es lo correcto
       if (esObjeto(x) && x.objeto.pesoKg > 60) continue;
+      // Los mágicos, puestos y sintonizados, en domain/objetosMagicos.test.ts
+      if (x.categoria === 'magico') continue;
       const e = anadirEntrada(e0, pj.id, x, { id: 'h-prueba', actor: 'DM', ...eleccionPara(x) });
       const p = e.personajes.find((q) => q.id === pj.id)!;
       const rasgo = p.habilidades?.find((h) => h.id === 'h-prueba');

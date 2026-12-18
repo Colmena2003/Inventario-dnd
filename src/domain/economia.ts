@@ -199,9 +199,10 @@ export function cuentaGasto(e: Estado, id: string, quiere: boolean): boolean {
  * En combate, usar una habilidad gasta lo que cuesta (fuera de combate no se lleva la cuenta). Con «pedir
  * confirmación» (A5.7), solo si quien la usa ha dicho que sí (`quiere`).
  */
-export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: string, quiere = true): Estado {
+export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: string, quiere = true, antes = e): Estado {
   if (!cuentaGasto(e, personajeId, quiere)) return e;
-  const r = costeHabilidad(e, personajeId, habilidadId);
+  // `antes`: el estado de antes de usarla (un pergamino ya se ha deshecho, pero su acción se gasta igual)
+  const r = costeHabilidad(antes, personajeId, habilidadId);
   return r ? gastar(e, personajeId, r) : e;
 }
 

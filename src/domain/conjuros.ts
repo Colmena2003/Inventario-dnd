@@ -3,6 +3,7 @@
 
 import { espaciosDeObjetos, gastarGratisObjeto, rasgoDe } from './conjurosObjeto';
 import { EDICION_DEFECTO, edicionPj, type Edicion } from './ediciones';
+import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './tipos';
 import { conPersonaje as fijar } from './conPersonaje';
 
@@ -231,9 +232,9 @@ export function aprenderConjuros(e: Estado, personajeId: string, anadir: Habilid
 
 /**
  * Con qué se puede lanzar: `pacto` gasta magia del pacto (que siempre va a su único nivel), `ritual` no gasta
- * nada y `innato` gasta los usos del rasgo.
+ * nada y `innato` gasta los usos del rasgo (`usos`: cuántos, si con más sube de nivel).
  */
-export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number; ritual?: boolean; innato?: boolean; gratis?: boolean };
+export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number; ritual?: boolean; innato?: boolean; gratis?: boolean; usos?: number };
 
 /**
  * [5e] Los espacios libres de su nivel o superior (con los que dan sus objetos, `extra`), y el pacto si llega a ese
@@ -258,7 +259,10 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
   if (!c) return [];
   if (c.innato) {
     const libres = h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
-    return libres > 0 ? [{ nivel: c.nivel, pacto: false, libres, innato: true }] : [];
+    if (libres <= 0) return [];
+    // Una varita: cada carga de más, un nivel más (hasta el 9)
+    const max = c.subeConUsos && c.nivel > 0 ? Math.min(c.subeConUsos, libres, 10 - c.nivel) : 1;
+    return Array.from({ length: max }, (_, i) => ({ nivel: c.nivel + i, pacto: false, libres, innato: true, ...(max > 1 ? { usos: i + 1 } : {}) }));
   }
   const gratis = h.usosGratis && h.usosMax != null ? h.usos ?? h.usosMax : 0;
   return [
@@ -283,9 +287,13 @@ export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: strin
   }
   if (h.conjuro.innato) {
     if (h.usosMax == null) return e;
+    const gasta = h.conjuro.subeConUsos ? Math.max(1, con.nivel - h.conjuro.nivel + 1) : 1;
+    if (gasta > (h.conjuro.subeConUsos ?? 1)) throw new Error(`${h.nombre} no puede subir tanto de nivel`);
+    // El de un objeto gasta sus cargas o sus usos, que se guardan en el propio objeto
+    if (deIdHabilidadObjeto(h.id)) return usarHabilidadObjeto(e, personajeId, h.id, -gasta);
     const quedan = h.usos ?? h.usosMax;
-    if (quedan <= 0) throw new Error(`${h.nombre}: sin usos`);
-    return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === h.id ? { ...x, usos: quedan - 1 } : x)) }));
+    if (quedan < gasta) throw new Error(`${h.nombre}: sin usos`);
+    return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === h.id ? { ...x, usos: quedan - gasta } : x)) }));
   }
   if (con.ritual) {
     if (!h.conjuro.ritual) throw new Error(`${h.nombre} no se puede lanzar como ritual`);

@@ -4,6 +4,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { esConjuro } from '../domain/conjuros';
+import { habilidadesDeObjetos } from '../domain/habilidadesObjeto';
 import { nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -50,6 +51,7 @@ export function ListaRasgos({ p }: { p: Personaje }) {
   const lista = p.habilidades ?? [];
   const visibles = lista.filter((h) => !tipo || (h.tipo ?? 'otro') === tipo);
   const orden = useOrdenRasgos(visibles.map((h) => h.id), (id, destino, lado) => colocarHabilidad(p.id, id, destino, lado));
+  const deObjetos = useMemo(() => (tipo ? [] : habilidadesDeObjetos(estado, p)), [estado, p, tipo]);
   const enEdicion = lista.find((h) => h.id === editando);
 
   return (
@@ -81,7 +83,13 @@ export function ListaRasgos({ p }: { p: Personaje }) {
               )}
             </FilaRasgo>
           )))}
-        {!lista.length && editando !== 'nueva' && <li className="rs-vacio">Sin rasgos ni habilidades. Añade con el «+» los de raza, clase, dotes o conjuros con su texto completo.</li>}
+        {deObjetos.length > 0 && <li className="rs-sep">De tus objetos</li>}
+        {deObjetos.map((h) => (
+          <FilaRasgo key={h.id} p={p} h={h} bonos={bonos} acciones={acciones} nivelPj={nivelPj} abierta={abiertas.has(h.id)} ojo onActivar={() => fijar(h.id, !abiertas.has(h.id))}>
+            {abiertas.has(h.id) && <div className="rs-cuerpo"><CuerpoRasgo p={p} h={h} bonos={bonos} acciones={acciones} nivelPj={nivelPj} /></div>}
+          </FilaRasgo>
+        ))}
+        {!lista.length && !deObjetos.length && editando !== 'nueva' && <li className="rs-vacio">Sin rasgos ni habilidades. Añade con el «+» los de raza, clase, dotes o conjuros con su texto completo.</li>}
       </ul>
     </div>
   );

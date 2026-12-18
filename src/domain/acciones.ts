@@ -25,7 +25,8 @@ import {
   cambiarOcultaFicha, cambiarPrivada, nombreReservado, puedeVerContenido, puedeVerOculto, repararContenedores, vaciarBolsa, type QueHacerContenido,
 } from './contenedores';
 import { borrarHabilidad, colocarHabilidad, guardarHabilidad, usarHabilidad } from './habilidades';
-import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
+import { deIdHabilidadObjeto } from './habilidadesObjeto';
+import { usarPoderObjeto } from './poderesObjeto';
 import { cancelarPeticion, pedirObjeto, resolverPeticion } from './peticiones';
 import { sumarCombate, sumarTirada, sumarUso } from './records';
 import { motivoSinPermiso, type Rol } from './roles';
@@ -689,15 +690,15 @@ function reducir(e: Estado, a: Accion): Estado {
       // La de un objeto gasta sus usos (o sus cargas) en el propio objeto
       // Lo que se paga con Forma salvaje (Forma estelar, Compañero salvaje…) gasta (o devuelve) un uso de ella
       const paga = (personaje(e, a.personajeId)?.habilidades ?? []).find((h) => h.id === a.habilidadId);
-      const x = deIdHabilidadObjeto(a.habilidadId) ? usarHabilidadObjeto(e, a.personajeId, a.habilidadId, a.delta)
+      const x = deIdHabilidadObjeto(a.habilidadId) ? usarPoderObjeto(e, a.personajeId, a.habilidadId, a.delta)
         : paga && pagaConForma(paga) ? cambiarUsosForma(e, a.personajeId, Math.sign(a.delta))
         : usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
-      return a.delta < 0 ? gastarPorHabilidad(x, a.personajeId, a.habilidadId) : x;
+      return a.delta < 0 ? gastarPorHabilidad(x, a.personajeId, a.habilidadId, true, e) : x;
     }
     case 'gastar-conjuro': {
       // Lanzarlo a mano (sin el lanzamiento automático) también gasta su acción; como ritual no (tarda 10 minutos más)
       const x = lanzarConjuro(e, a.personajeId, a.habilidadId, a.con);
-      return a.con.ritual ? x : gastarPorHabilidad(x, a.personajeId, a.habilidadId);
+      return a.con.ritual ? x : gastarPorHabilidad(x, a.personajeId, a.habilidadId, true, e);
     }
     case 'atacar-arma': {
       if (!personaje(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no está en la party');
@@ -790,7 +791,7 @@ function reducir(e: Estado, a: Accion): Estado {
       const lanzado = plan.metamagia ? gastarAtajo(aplicarLanzamiento(e, plan), plan.metamagia.uso) : aplicarLanzamiento(e, plan);
       const x = plan.metamagia?.acelerado
         ? (cuentaGasto(lanzado, plan.lanzadorId, !a.sinGasto) ? gastar(lanzado, plan.lanzadorId, 'adicional') : lanzado)
-        : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto);
+        : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto, e);
       const conTarjeta = a.entrada ? anotar(x, a.entrada) : x;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };

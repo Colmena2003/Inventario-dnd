@@ -19,6 +19,8 @@
 .rs-vacio { padding: 20px 8px; font: italic 15px/1.45 var(--fx-letra); text-align: center; color: var(--texto-3); }
 
 .rs-fila { position: relative; border: 1px solid rgb(from var(--t) r g b / .24); border-left: 3px solid var(--t); background: linear-gradient(90deg, rgb(from var(--t) r g b / .1), transparent 60%), linear-gradient(180deg, var(--fx-cuero-alto), var(--fx-foso)); cursor: grab; user-select: none; transition: border-color .12s, background-color .12s; }
+.rs-fila.fija { cursor: default; }
+.rs-sep { padding: 10px 2px 2px; font: 600 14px/1.2 var(--fx-letra); color: var(--texto-2); border-bottom: 1px solid rgb(from var(--fx-oro-claro) r g b / .25); }
 .rs-fila:hover { border-color: rgb(from var(--t) r g b / .55); border-left-color: var(--t); }
 .rs-fila.on { border-color: rgb(from var(--t) r g b / .7); border-left-color: var(--t); background: linear-gradient(90deg, rgb(from var(--t) r g b / .24), rgb(from var(--t) r g b / .05) 75%), linear-gradient(180deg, var(--fx-cuero-alto), var(--fx-foso)); }
 .rs-fila img { -webkit-user-drag: none; }
