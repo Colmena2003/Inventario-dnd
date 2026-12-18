@@ -8,6 +8,7 @@
 // convienen). Una o dos tapadas: media (+2 a la CA); tres: tres cuartos (+5); las cuatro: total (no se le puede
 // apuntar). Solo tapan los muros que paran el paso (también las ventanas: son troneras); las criaturas en medio, no.
 
+import { ATAQUE_TEMERARIO } from './reglas';
 import { actorDe, claveCondicion } from './actor';
 import type { AlcanceArma } from './alcances';
 import { condicionDe, defCondicion, efectosCondiciones, reglaDe, type IdCondicion } from './condiciones';
@@ -142,6 +143,8 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   if (ids.has('invisible')) r.desv.push(nombre('invisible'));
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
   if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
+  // Ataque temerario: quien lo usó recibe los ataques con ventaja hasta su próximo turno
+  if ((e.personajes.find((p) => p.id === objetivoId)?.efectos ?? []).some((ef) => ef.nombre === ATAQUE_TEMERARIO)) r.vent.push(`${a.nombre}: ataque temerario`);
   const yo = o.atacante ? actorDe(e, o.atacante) : null;
   if (yo) {
     if (escondido(e, yo.id)) r.vent.push('no le ven');

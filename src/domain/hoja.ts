@@ -465,7 +465,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo });
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
-  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac']), car);
+  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac', ...(car === 'fue' ? ['ataque:cac:fue' as const] : [])]), car);
   const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(false, car));
   const n = danoMod.total;
   const fijo = /^\d+$/.test(r.dado);
@@ -489,7 +489,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     const cars = arma.cars?.length ? arma.cars : (['fue'] as Caracteristica[]);
     const car = cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
     const dist = !!arma.distancia;
-    const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac']), car);
+    const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !dist ? ['ataque:cac:fue' as const] : [])]), car);
     const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
     const n = danoMod.total;
     const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
@@ -551,7 +551,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     bono = sumar(bono, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     bono = sumar(bono, o.nombre, o.bonoAtaque ?? 0);
   }
-  bono = aplicar(bono, h.mods, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac']);
+  bono = aplicar(bono, h.mods, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !distancia ? ['ataque:cac:fue' as const] : [])]);
   if (props.has('pesada')) {
     // [5e] 2014: desventaja a las criaturas Pequeñas; 2024: FUE < 13 (cuerpo a cuerpo) o DES < 13 (a distancia)
     if (h.edicion === '2024') {

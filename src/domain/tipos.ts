@@ -658,6 +658,8 @@ export type ObjetivoMod =
   | `car:${Caracteristica}`
   | 'ca' | 'caBase' | 'iniciativa' | 'competencia' | 'pvMax' | 'pvNivel' | 'carga'
   | 'ataque' | 'ataque:cac' | 'ataque:dist' | 'ataque:conjuro'
+  // Solo cuerpo a cuerpo con Fuerza (Ataque temerario)
+  | 'ataque:cac:fue'
   | 'dano' | 'dano:cac' | 'dano:dist' | 'danoExtra' | 'critico'
   // Solo con Fuerza (la Furia [5e]): en cualquier ataque, o solo cuerpo a cuerpo
   | 'dano:fue' | 'dano:cac:fue'

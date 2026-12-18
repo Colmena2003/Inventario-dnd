@@ -252,6 +252,8 @@ export const equipadoEn = (e: Estado, personajeId: string, ranura: TipoRanura, i
 
 /** El efecto que pone la Furia del bárbaro (rasgosAuto.ts). */
 export const FURIA = 'Furia';
+/** El nombre del efecto de Ataque temerario: quien ataca a quien lo lleva, lo hace con ventaja (apuntar.ts). */
+export const ATAQUE_TEMERARIO = 'Ataque temerario';
 
 /** [5e] Lleva puesta una armadura pesada: la Furia no funciona con ella (2014) o no se puede usar ni mantener (2024). */
 export const conArmaduraPesada = (e: Estado, personajeId: string) => equipadoEn(e, personajeId, 'armadura', 0)?.armadura?.tipo === 'pesada';

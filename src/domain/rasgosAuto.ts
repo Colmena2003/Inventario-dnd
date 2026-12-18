@@ -19,7 +19,7 @@ import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { cambiarPv, estaMuerto } from './personajes';
-import { bonoCompetencia, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
+import { ATAQUE_TEMERARIO, bonoCompetencia, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 import { norm } from './texto';
@@ -30,7 +30,7 @@ import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { motivoTipo } from './tiposCriatura';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
-export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion';
+export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion' | 'temerario';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -316,6 +316,21 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
           { objetivo: 'ventaja', texto: 'salvaciones de Fuerza y Constitución' },
           { objetivo: 'desventaja', texto: 'salvaciones de Destreza' },
           { objetivo: 'nota', texto: 'Derribado, velocidad 0, sin reacciones; solo puede usar una acción adicional para salir (quita este efecto)' },
+        ],
+      },
+    };
+  }
+  // [5e] Ataque temerario (igual en 2014 y 2024): ventaja en sus ataques cuerpo a cuerpo con Fuerza este turno, y los
+  // ataques contra él tienen ventaja hasta su próximo turno (apuntar.ts lo mira por el nombre del efecto)
+  if (nombre.startsWith('ataque temerario') || nombre.startsWith('reckless attack')) {
+    return {
+      id: 'temerario', objetivos: 'yo', sinUso: true, usos: null,
+      lema: 'Ventaja en tus ataques cuerpo a cuerpo con Fuerza este turno; los ataques contra ti la tienen hasta tu próximo turno',
+      efecto: {
+        nombre: ATAQUE_TEMERARIO, duracion: { tipo: 'turno', momento: 'inicio' },
+        modificadores: [
+          { objetivo: 'ventaja', texto: 'ataques cuerpo a cuerpo con Fuerza', aplicaA: ['ataque:cac:fue'] },
+          { objetivo: 'nota', texto: 'Los ataques contra ti tienen ventaja hasta el inicio de tu próximo turno' },
         ],
       },
     };
