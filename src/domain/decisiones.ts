@@ -88,7 +88,7 @@ const ARMORER_2014: OpcionFija[] = [
   { nombre: 'Infiltrator', modificadores: SIGILOSO, mecanicas: lanzador() },
 ];
 const ARMORER_2024: OpcionFija[] = [
-  { nombre: 'Dreadnaught', mecanicas: [{ tipo: 'arma', id: 'demoledor', nombre: 'Demoledor de fuerza', dado: '1d10', dadoDesde: [{ nivel: 15, dado: '2d6' }], dano: 'fuerza', cars: ['fue', 'int'], alcance: 10, requisito: EN_ARMADURA, efectos: [{ id: 'empuje', nombre: 'Empujar o atraer 10 pies', disparo: 'impacto', tipo: 'otro', descripcion: 'Si el objetivo es al menos un tamaño menor que tú, puedes empujarlo o atraerlo hasta 10 pies' }] }] },
+  { nombre: 'Dreadnaught', mecanicas: [{ tipo: 'arma', id: 'demoledor', nombre: 'Demoledor de fuerza', dado: '1d10', dadoDesde: [{ nivel: 15, dado: '2d6' }], dano: 'fuerza', cars: ['fue', 'int'], alcance: 10, requisito: EN_ARMADURA, efectos: [{ id: 'empuje', nombre: 'Empujar 10 pies', disparo: 'impacto', tipo: 'otro', descripcion: 'Si el objetivo es al menos un tamaño menor que tú, puedes empujarlo hasta 10 pies (o atraerlo: muévelo a mano)', empuje: { pies: 10 } }] }] },
   { nombre: 'Guardian', mecanicas: [{ tipo: 'arma', id: 'pulso', nombre: 'Pulso de trueno', dado: '1d8', dadoDesde: [{ nivel: 15, dado: '1d10' }], dano: 'trueno', cars: ['fue', 'int'], requisito: EN_ARMADURA, efectos: [PULSO] }] },
   { nombre: 'Infiltrator', modificadores: SIGILOSO, mecanicas: lanzador([{ nivel: 15, dado: '2d6' }]) },
 ];

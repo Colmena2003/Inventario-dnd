@@ -621,6 +621,11 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 /* Hasta dónde llega con lo que le queda de movimiento (Senalado.tsx) */
 .mt-llega-fondo { fill: rgb(240 211 138 / .09); }
 .mt-llega-borde { fill: none; stroke: rgb(240 211 138 / .75); stroke-width: calc(2px * var(--iz)); stroke-linecap: round; filter: drop-shadow(0 0 calc(4px * var(--iz)) rgb(240 211 138 / .5)); }
+/* La vista previa de un empuje (VistaEmpuje.tsx): por dónde pasa y dónde acaba */
+.mt-empuje-paso { fill: rgb(156 198 240 / .12); stroke: rgb(156 198 240 / .7); stroke-width: calc(1.5px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
+.mt-empuje-llega { fill: rgb(156 198 240 / .28); stroke: #9cc6f0; stroke-width: calc(2.5px * var(--iz)); filter: drop-shadow(0 0 calc(5px * var(--iz)) rgb(156 198 240 / .7)); }
+.mt-empuje-flecha { stroke: #eaf3ff; stroke-width: calc(3px * var(--iz)); stroke-linecap: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .8)); }
+.mt-empuje-punta { fill: #eaf3ff; }
 .mt-etq { position: absolute; z-index: 6; scale: var(--iz); transform-origin: 50% 100%; translate: -50% calc(-100% - 6px); pointer-events: none; white-space: nowrap; font-variant-numeric: lining-nums;
   padding: 2px 9px; font: 700 15px/20px var(--f-texto); color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); border: 1px solid #f6e2a8; border-radius: 3px; box-shadow: 0 4px 10px rgb(0 0 0 / .6); }
 .mt-etq small { font: 600 11px var(--f-datos); color: #4a3410; margin-left: 3px; }

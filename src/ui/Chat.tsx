@@ -4,13 +4,18 @@
 // la misma tarjeta. La pestaña Registro lo tiene todo, la de Chat solo la conversación y la de Rasgos, los rasgos de
 // cada personaje a mano. Se escribe en la misma barra: lo que empieza por dados se tira y lo demás es un mensaje.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { recetaDe } from '../domain/rasgosAuto';
+
+const DialogoRasgo = lazy(() => import('./UsarRasgo').then((m) => ({ default: m.DialogoRasgo })));
 import { createPortal } from 'react-dom';
 import {
   carasDe, CASEROS, crearTirada, critico, criticoDe, descartados, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, parsearFormula, partesDe, QUIEN_DM, textoRango, total,
   type DadoEstandar, type ParteResuelta, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
-import { tiradaDano, tiradaDeValor } from '../domain/ataques';
+import { extrasCondicionales, tiradaDano, tiradaDeValor } from '../domain/ataques';
+import { motivoFurtivo } from '../domain/furtivo';
+import { CONDICION_FURTIVO } from '../domain/pasivasClase';
 import { HABILIDADES, NOMBRE_HAB } from '../domain/catalogo';
 import { hoja } from '../domain/hoja';
 import {
@@ -27,7 +32,7 @@ import { useCofre } from '../store/cofre';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
 import { useAvisar } from './avisos';
-import { formulaSiguiente, useTirarSiguiente } from './TirarArma';
+import { conMarcas, formulaSiguiente, siguienteConMarcas, useTirarSiguiente } from './TirarArma';
 import { useChat } from './chatCtx';
 import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
 import { TiradasCriaturaPublicada } from './HabilidadCriatura';
@@ -47,6 +52,7 @@ import { faltanParaDano } from '../domain/salvacionesPendientes';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
+import { BotonEmpuje } from './BotonEmpuje';
 import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
 import { AjustarTirada } from './mesa/AjustarTirada';
@@ -457,6 +463,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
             </summary>
             <div className="tj-ef-cuerpo">
               {ef.descripcion && <p className="tj-ef-texto">{ef.descripcion}</p>}
+              {ef.empuje && est.listo && <BotonEmpuje emp={ef.empuje} actorId={l.quien ?? undefined} objetivoId={l.tipo === 'tirada' ? l.objetivos?.[0] : undefined} />}
               {ef.condicion && <p className="tj-ef-cond">Causa <b>{ef.condicion}</b>{s ? ' si falla la salvación' : ''}</p>}
               {s && <BloqueSalvacion s={{ ...s, exito: s.exito ?? (s.mitad ? 'mitad de daño' : undefined) }} />}
               {s && (salv ? (
@@ -524,6 +531,14 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   // Un daño fijo (golpe desarmado sin dado) no tiene dados que doblar
   const atq = l.ataque ? ataqueDeRef(estado, l.ataque)?.a : undefined;
   const sinDados = !!atq && /^\d+$/.test(atq.dado) && !atq.extras.length;
+  // Ataque furtivo (furtivo.ts): si el arma lo admite y se cumple la condición, un botón más con sus dados
+  const condicionales = atq ? extrasCondicionales(atq) : [];
+  const iFurtivo = condicionales.findIndex((x) => x.condicion === CONDICION_FURTIVO);
+  const porQueFurtivo = iFurtivo >= 0 ? motivoFurtivo(estado, l.quien, l.objetivos?.[0], t.modo) : null;
+  // Castigo divino: tras un golpe cuerpo a cuerpo, su ventana (gasta el espacio) sale desde la tarjeta, con el crítico ya puesto
+  const pjAtaque = l.ataque ? ataqueDeRef(estado, l.ataque)?.p : undefined;
+  const castigo = atq?.ranura === 'cuerpoACuerpo' && pjAtaque ? (pjAtaque.habilidades ?? []).find((h) => recetaDe(estado, pjAtaque, h)?.id === 'castigo') : undefined;
+  const [castigando, setCastigando] = useState(false);
   // El motivo es «Arma · ataque»: se separa en título y tipo de tirada
   const [titulo, tipo] = (t.motivo ?? (esD20 && t.dados.length <= 2 ? 'Tirada de d20' : 'Tirada')).split(' · ');
   // Con varios tipos, cada uno va en su fila: el título dice solo «daño»
@@ -532,23 +547,24 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const objeto = (l.objetoId ?? l.ataque?.objetoId) ? estado.objetos.find((o) => o.id === (l.objetoId ?? l.ataque?.objetoId)) : undefined;
 
   /** «1d8+3», o «2d8+3» en un crítico: lo que pone el botón (con el crítico propio del arma o del rasgo). */
-  const formulaBoton = (critico: boolean) => {
+  const formulaBoton = (critico: boolean, conds?: number[]) => {
     if (atq) {
-      const d = tiradaDano(atq, { critico, mesa: reglasMesaDe(estado).critico });
+      const x = l.ataque ? ataqueDeRef(estado, l.ataque) : null;
+      const d = tiradaDano(x ? conMarcas(estado, x.p, atq, l.objetivos?.[0]) : atq, { critico, mesa: reglasMesaDe(estado).critico, ...(conds ? { condicionales: conds } : {}) });
       if (!d) return atq.dano;
       // Con varios tipos, cada uno con lo suyo: «1d8+5 perforante + 2d6 relámpago»
       if (d.partes) return d.partes.map((x) => `${formula(x.seleccion, x.modificador).replace(/\s+/g, '')}${x.tipo ? ` ${x.tipo}` : ''}`).join(' + ');
       return formula(d.seleccion, d.modificador).replace(/\s+/g, '');
     }
     if (!l.siguiente) return '';
-    return formulaSiguiente(estado, l.siguiente, critico);
+    return formulaSiguiente(estado, siguienteConMarcas(estado, l.quien, l.objetivos?.[0], l.siguiente), critico);
   };
 
-  const tirarDano = (critico: boolean) => {
+  const tirarDano = (critico: boolean, conds?: number[]) => {
     if (l.ataque) {
       const x = ataqueDeRef(estado, l.ataque);
       if (!x) { avisar('Esa arma ya no está en la party', true); return; }
-      if (arma.danar(x.p, x.a, { critico, respondeA: l.id })) setTirando(true);
+      if (arma.danar(x.p, x.a, { critico, respondeA: l.id, ...(conds ? { condicionales: conds } : {}) })) setTirando(true);
       return;
     }
     if (tirarSiguiente(l, critico)) setTirando(true);
@@ -585,8 +601,20 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <div className="tj-botones">
           <BotonDano nombre={titulo} formulaTxt={formulaBoton(esCrit && !sinDados)} critico={esCrit && !sinDados} tirando={tirando} onClick={() => tirarDano(esCrit)} />
           {!esCrit && !tirando && !sinDados && <button type="button" className="tj-boton sec" title={`Daño de crítico: ${formulaBoton(true)}`} onClick={() => tirarDano(true)}>Crítico</button>}
+          {castigo && puedo && !tirando && (
+            <button type="button" className="tj-boton sec castigo" title="Gasta un espacio de conjuro: daño radiante de más" onClick={() => setCastigando(true)}>+ {castigo.nombre}</button>
+          )}
+          {porQueFurtivo && !tirando && (
+            <BotonDano
+              nombre="+ Ataque furtivo" que={`Daño (${porQueFurtivo})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, [iFurtivo])}
+              onClick={() => tirarDano(esCrit, [iFurtivo])}
+            />
+          )}
         </div>
       ))}
+      {castigando && castigo && pjAtaque && recetaDe(estado, pjAtaque, castigo) && (
+        <Suspense fallback={null}><DialogoRasgo p={pjAtaque} h={castigo} receta={recetaDe(estado, pjAtaque, castigo)!} inicial={{ critico: esCrit }} onCerrar={() => setCastigando(false)} /></Suspense>
+      )}
       {efectos.length > 0 && !l.local && (
         <BloqueEfectos
           l={l} efectos={efectos} colgadas={danos} puedo={puedo}
@@ -725,7 +753,10 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       <Contrahechizos l={l} />
       {z.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{z.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
-      <FilasSalvacion objetivos={z.objetivos} extra={(o) => <BotonResistencia id={l.id} z={z} actorId={o.personajeId} />} />
+      <FilasSalvacion objetivos={z.objetivos} extra={(o) => <>
+        <BotonResistencia id={l.id} z={z} actorId={o.personajeId} />
+        {z.empujeAlFallar && o.salvacion && !o.salvacion.supera && <BotonEmpuje emp={z.empujeAlFallar} actorId={l.quien ?? undefined} objetivoId={o.personajeId} />}
+      </>} />
       <FilasPendientes objetivos={z.objetivos} entradaId={l.id} />
       {z.objetivos.some((o) => !o.salvacion && !o.pendiente) && (
         <ul className="tj-objetivos">

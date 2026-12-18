@@ -6,7 +6,7 @@ import { actorDe, instancia } from './actor';
 import { tiradaDeValor } from './ataques';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, type Tirada } from './dados';
-import { edicionDe } from './ediciones';
+import { edicionDeActor } from './ediciones';
 import { valor, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { pruebasDelToken } from './monstruo';
@@ -45,5 +45,5 @@ const INCAPACES = ['incapacitado', 'paralizado', 'aturdido', 'inconsciente', 'pe
 /** A 0 PV o con algo que le impide actuar: ni forcejea ni se resiste. */
 export function incapaz(e: Estado, id: string): boolean {
   const a = actorDe(e, id);
-  return !a || a.pvActual <= 0 || efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones).activas.some((x) => INCAPACES.includes(x));
+  return !a || a.pvActual <= 0 || efectosCondiciones(a, edicionDeActor(e, id), a.inmuneCondiciones).activas.some((x) => INCAPACES.includes(x));
 }

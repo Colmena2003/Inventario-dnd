@@ -6,13 +6,21 @@ import type { Edicion } from './ediciones';
 import type { IdHerramienta } from './herramientas';
 import type { Peticion } from './peticiones';
 import type { Records } from './records';
-import type { ClaveIcono } from '../ui/iconos';
 import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
 import type { Plantilla } from './areasMesa';
 import type { PendienteObjetivo } from './salvacionesPendientes';
 import type { Area } from './alcances';
 import type { EsperaRespuesta } from './ventanaRespuesta';
+
+/**
+ * Los iconos de objeto que se pueden elegir. El dibujo de cada uno está en la interfaz (`ui/iconosObjeto.ts`, que
+ * tiene que tener exactamente estas claves); aquí solo el nombre, para que el dominio no dependa de la interfaz.
+ */
+export type ClaveIcono =
+  | 'sword' | 'axe' | 'bow' | 'staff' | 'dagger' | 'shield' | 'helm' | 'armor' | 'cloak' | 'gloves'
+  | 'boots' | 'amulet' | 'ring' | 'potion' | 'scroll' | 'book' | 'key' | 'gem' | 'herb' | 'ore'
+  | 'fang' | 'bread' | 'meat' | 'apple' | 'flask' | 'hammer' | 'bag' | 'torch' | 'drop' | 'mushroom';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
 
@@ -216,6 +224,8 @@ export interface EfectoAtaque {
   };
   /** Condición que causa: «Derribado», «Envenenado». */
   condicion?: string;
+  /** Empuja (o atrae) al objetivo en línea recta: la Mesa enseña adónde llega y el Máster lo aplica (empuje.ts). */
+  empuje?: { pies: number; atraer?: boolean; /** Solo si es de este tamaño o menor. */ tamanoMax?: Tamano };
 }
 
 /** Lo que sube con el espacio: «+5 por nivel», «+1 objetivo», «+1 cada 2 niveles». */
@@ -307,7 +317,19 @@ export interface SalvacionHab {
  * salen como ataques en la hoja (hoja.ts, `naturales`) y los disparadores se aplican al lanzar conjuros
  * (lanzamiento.ts). Un tipo nuevo es una variante más de esta unión y su motor; los datos viven en el rasgo.
  */
-export type MecanicaRasgo = ArmaRasgo | DisparadorRasgo | RespuestaRasgo;
+/**
+ * Un efecto que el rasgo pone en los ataques de unos conjuros (Explosión repulsiva: empuja 10 pies a quien impacta
+ * Eldritch Blast). Sale en el mensaje de cada ataque como los de un arma (efectosAtaque.ts).
+ */
+export interface EfectoConjuroRasgo {
+  tipo: 'efecto-conjuro';
+  /** Los conjuros, por su nombre en inglés; o el truco elegido (`opcionElegida`) y, sin elegir, estos. */
+  conjuros?: string[];
+  conjuroElegido?: string[];
+  efecto: EfectoAtaque;
+}
+
+export type MecanicaRasgo = ArmaRasgo | DisparadorRasgo | RespuestaRasgo | EfectoConjuroRasgo;
 
 /**
  * P4: lo que un rasgo (casero o no) hace a una tirada ya hecha, con las piezas de P2 (ajustesTirada.ts). Sale como botón
@@ -391,6 +413,8 @@ export interface DisparadorRasgo {
     escuelas?: string[];
     /** Solo estos conjuros, por su nombre en inglés (la lista de la subclase: Guided Precision). */
     conjuros?: string[];
+    /** El truco elegido al coger el rasgo (`opcionElegida`, Explosión agonizante de 2024); sin elegir, estos. */
+    conjuroElegido?: string[];
     /** Solo si el daño es de uno de estos tipos («radiante», «fuego»). */
     tiposDano?: string[];
     /** Solo si cura a alguien que no es quien lo lanza (Sanador bendito). */
@@ -642,11 +666,15 @@ export type ObjetivoMod =
   | `car:${Caracteristica}`
   | 'ca' | 'caBase' | 'iniciativa' | 'competencia' | 'pvMax' | 'pvNivel' | 'carga'
   | 'ataque' | 'ataque:cac' | 'ataque:dist' | 'ataque:conjuro'
+  // Solo cuerpo a cuerpo con Fuerza (Ataque temerario)
+  | 'ataque:cac:fue'
   | 'dano' | 'dano:cac' | 'dano:dist' | 'danoExtra' | 'critico'
   // Solo con Fuerza (la Furia [5e]): en cualquier ataque, o solo cuerpo a cuerpo
   | 'dano:fue' | 'dano:cac:fue'
   | 'cdConjuros'
   | 'salv:todas' | `salv:${Caracteristica}`
+  // [5e] Las salvaciones de muerte (la ventaja de Durable o Faro de esperanza va con `aplicaA: ['salv:muerte']`)
+  | 'salv:muerte'
   | 'pruebas:todas' | `prueba:${Caracteristica}` | `hab:${Habilidad}`
   | 'pasiva:percepcion' | 'pasiva:investigacion' | 'pasiva:perspicacia'
   | `vel:${Movimiento5e}`
@@ -678,6 +706,8 @@ export interface Modificador {
   sumaCars?: Caracteristica[];
   /** Solo en `caBase`: no vale con escudo (Dazzling Footwork). */
   sinEscudo?: boolean;
+  /** Solo en `danoExtra`: no va siempre, se elige al tirar el daño («una vez por turno»: Revelación celestial). */
+  condicion?: string;
 }
 
 /** Qué hace la tirada de un objeto al usarlo: curar a quien lo usa, daño que se anuncia o solo el número. */
@@ -1500,6 +1530,8 @@ export interface TarjetaLanzamiento {
   terminaConcentracion?: string;
   /** Efectos del conjuro sin tirada de ataque (con ataque, van en el mensaje de cada ataque). CD ya calculada. */
   efectosAtaque?: EfectoAtaque[];
+  /** Empuja o atrae a quien falla la salvación (Onda atronadora): la tarjeta lo enseña junto a cada uno (empuje.ts). */
+  empujeAlFallar?: { pies: number; atraer?: boolean; tamanoMax?: Tamano };
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
   /** La ayuda de un aliado que ha aprovechado este ataque (Economia.ayuda). */

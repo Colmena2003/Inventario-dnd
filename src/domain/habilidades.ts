@@ -5,7 +5,7 @@
 
 import type { ReglaCritico } from './reglasMesa';
 import { conDadosDe, modoDeValor } from './ataques';
-import { CASEROS, combinarModos, conModo, critLimpio, dadosCriticos, parsearFormula, type Modo, type Seleccion } from './dados';
+import { type AjusteDados, CASEROS, combinarModos, conModo, critLimpio, dadosCriticos, parsearFormula, type Modo, type Seleccion } from './dados';
 import { efectosParaTarjeta, limpiarEfectos, validarEfectos } from './efectosAtaque';
 import type { Valor } from './efectos';
 import { DESCRIPCION_MAX } from './registro';
@@ -236,7 +236,7 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
  */
 export function prepararTiradaHab(
   h: Pick<HabilidadPj, 'nombre'>, t: TiradaHab, bonos: BonosConjuro = {}, opciones: { critico?: boolean; mesa?: ReglaCritico } = {},
-): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean; modo?: Modo; critMin?: number } | null {
+): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean; modo?: Modo; critMin?: number; ajusteDados?: AjusteDados } | null {
   const f = parsearFormula(t.formula, CASEROS);
   if (!f) return null;
   const bono = (t.tipo === 'ataque' && t.bonoConjuros ? bonos.ataque ?? 0 : 0) + (t.modConjuros ? bonos.mod ?? 0 : 0);
@@ -256,6 +256,7 @@ export function prepararTiradaHab(
     ...(critico ? { danoCritico: true } : {}),
     ...(modo ? { modo } : {}),
     ...(critMin ? { critMin } : {}),
+    ...(hojaAtaque?.ajusteD20 ? { ajusteDados: hojaAtaque.ajusteD20 } : {}),
   };
 }
 

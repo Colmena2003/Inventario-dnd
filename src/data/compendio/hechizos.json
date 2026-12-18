@@ -3492,14 +3492,15 @@
     "modificadores": [
      {
       "objetivo": "ventaja",
-      "texto": "salvaciones de Sabiduría",
+      "texto": "salvaciones de Sabiduría y de muerte",
       "aplicaA": [
-       "salv:sab"
+       "salv:sab",
+       "salv:muerte"
       ]
      },
      {
       "objetivo": "nota",
-      "texto": "Ventaja en salvaciones de muerte; la curación que recibe es la máxima"
+      "texto": "La curación que recibe es la máxima"
      }
     ]
    }
@@ -3554,14 +3555,15 @@
     "modificadores": [
      {
       "objetivo": "ventaja",
-      "texto": "salvaciones de Sabiduría",
+      "texto": "salvaciones de Sabiduría y de muerte",
       "aplicaA": [
-       "salv:sab"
+       "salv:sab",
+       "salv:muerte"
       ]
      },
      {
       "objetivo": "nota",
-      "texto": "Ventaja en salvaciones de muerte; la curación que recibe es la máxima"
+      "texto": "La curación que recibe es la máxima"
      }
     ]
    }
@@ -23830,7 +23832,7 @@
     "modificadores": [
      {
       "objetivo": "nota",
-      "texto": "Cada impacto al objetivo maldito: +1d6 necrótico"
+      "texto": "Cada impacto al objetivo maldito: +1d6 necrótico (se suma solo al tirar el daño contra él)"
      }
     ]
    }
@@ -23888,7 +23890,7 @@
     "modificadores": [
      {
       "objetivo": "nota",
-      "texto": "Cada impacto al objetivo maldito: +1d6 necrótico"
+      "texto": "Cada impacto al objetivo maldito: +1d6 necrótico (se suma solo al tirar el daño contra él)"
      }
     ]
    }
@@ -24621,7 +24623,7 @@
     "modificadores": [
      {
       "objetivo": "nota",
-      "texto": "Cada impacto con arma al objetivo marcado: +1d6"
+      "texto": "Cada impacto con arma al objetivo marcado: +1d6 (se suma solo al tirar el daño contra él)"
      }
     ]
    }
@@ -24675,7 +24677,7 @@
     "modificadores": [
      {
       "objetivo": "nota",
-      "texto": "Cada impacto con arma al objetivo marcado: +1d6"
+      "texto": "Cada impacto con arma al objetivo marcado: +1d6 (se suma solo al tirar el daño contra él)"
      }
     ]
    }

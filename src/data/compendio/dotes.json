@@ -2895,13 +2895,13 @@
   "wiki": "https://5e.tools/feats.html#defense_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "prerrequisito": "Rasgo Estilo de combate",
   "tipoDote": "Estilo de combate",
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "+1 a la CA mientras lleve armadura"
+    "texto": "+1 a la CA mientras lleve armadura (la hoja lo suma sola)"
    }
   ]
  },
@@ -3360,13 +3360,13 @@
   "wiki": "https://5e.tools/feats.html#dueling_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "prerrequisito": "Rasgo Estilo de combate",
   "tipoDote": "Estilo de combate",
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma"
+    "texto": "+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma (la hoja lo suma sola)"
    }
   ]
  },
@@ -3428,8 +3428,15 @@
     "hasta": 20
    },
    {
+    "objetivo": "ventaja",
+    "texto": "salvaciones de muerte",
+    "aplicaA": [
+     "salv:muerte"
+    ]
+   },
+   {
     "objetivo": "nota",
-    "texto": "Ventaja en las salvaciones de muerte; como acción adicional, gasta un dado de golpe para curarse"
+    "texto": "Como acción adicional, gasta un dado de golpe para curarse"
    }
   ]
  },
@@ -4218,13 +4225,13 @@
   "wiki": "https://5e.tools/feats.html#great%20weapon%20fighting_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "prerrequisito": "Rasgo Estilo de combate",
   "tipoDote": "Estilo de combate",
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3"
+    "texto": "Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3 (la hoja lo hace sola)"
    }
   ]
  },
@@ -9562,13 +9569,13 @@
   "wiki": "https://5e.tools/feats.html#thrown%20weapon%20fighting_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "prerrequisito": "Rasgo Estilo de combate",
   "tipoDote": "Estilo de combate",
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "+2 al daño con armas arrojadizas; saca el arma al lanzarla"
+    "texto": "+2 al daño con armas arrojadizas; saca el arma al lanzarla (la hoja lo suma sola)"
    }
   ]
  },
@@ -9771,13 +9778,13 @@
   "wiki": "https://5e.tools/feats.html#two-weapon%20fighting_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "prerrequisito": "Rasgo Estilo de combate",
   "tipoDote": "Estilo de combate",
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Suma su modificador al daño del ataque extra con dos armas ligeras"
+    "texto": "Suma su modificador al daño del ataque extra con dos armas ligeras (la hoja lo suma sola)"
    }
   ]
  },

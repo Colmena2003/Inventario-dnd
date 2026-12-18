@@ -4,10 +4,13 @@
 
 import type { Modificador } from '../../src/domain/tipos';
 import type { CuradaDote } from './dotes';
+import { EXPLOSION_AGONIZANTE, EXPLOSION_REPULSIVA, EXPLOSION_REPULSIVA_2024, GARRA_HADAR, LANZA_LETARGO } from '../../src/domain/mecanicasRasgo';
 
 const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
 const vent = (texto: string): Modificador => ({ objetivo: 'ventaja', texto });
 const recuerda = (texto: string): CuradaDote => ({ modificadores: [nota(texto)], parcial: true });
+/** Lo que la hoja ya aplica sola (estilosCombate.ts): la nota solo lo explica. */
+const solo = (texto: string): CuradaDote => ({ modificadores: [nota(`${texto} (la hoja lo suma sola)`)] });
 const ventEn = (texto: string, aplicaA: Modificador['aplicaA']): Modificador => ({ objetivo: 'ventaja', texto, aplicaA });
 /** Una runa del Caballero rúnico: su pasiva y una invocación por descanso corto o largo (TCE). */
 const runa = (pasiva: Modificador[], invocar: string): CuradaDote => ({ usosMax: 1, recarga: 'Descanso corto', modificadores: [...pasiva, nota(`Al invocarla: ${invocar}`)], parcial: true });
@@ -17,22 +20,26 @@ const infusion = (texto: string): CuradaDote => recuerda(`En el objeto infundido
 export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   // ── Estilos de combate de 2014 ──
   Archery: { modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] },
-  Defense: recuerda('+1 a la CA mientras lleve armadura'),
-  Dueling: recuerda('+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma'),
-  'Great Weapon Fighting': recuerda('Con un arma a dos manos o versátil, repite los 1 y 2 de los dados de daño'),
+  Defense: solo('+1 a la CA mientras lleve armadura'),
+  Dueling: solo('+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma'),
+  'Great Weapon Fighting': solo('Con un arma a dos manos o versátil, repite los 1 y 2 de los dados de daño'),
   Protection: recuerda('Con escudo, como reacción da desventaja a un ataque contra un aliado a 5 pies'),
-  'Two-Weapon Fighting': recuerda('Suma su modificador al daño del ataque extra con dos armas'),
+  'Two-Weapon Fighting': solo('Suma su modificador al daño del ataque extra con dos armas'),
   'Blind Fighting': { modificadores: [{ objetivo: 'sentido:ciega', valor: 10, fijar: true }] },
   Interception: recuerda('Como reacción, reduce 1d10 + competencia el daño que recibe un aliado a 5 pies'),
-  'Thrown Weapon Fighting': recuerda('+2 al daño con armas arrojadizas; saca el arma al lanzarla'),
+  'Thrown Weapon Fighting': solo('+2 al daño con armas arrojadizas; saca el arma al lanzarla'),
   'Unarmed Fighting': recuerda('Golpe sin armas de 1d6 (1d8 sin armas ni escudo) + FUE; 1d4 a quien tenga agarrado al empezar su turno'),
   'Superior Technique': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Dado de superioridad d6; aprende una maniobra de Maestro de batalla')], parcial: true },
 
   // ── Invocaciones sobrenaturales ──
   "Devil's Sight": { modificadores: [{ objetivo: 'sentido:oscuridad', valor: 120, fijar: true }, nota('Ve con normalidad en la oscuridad mágica')] },
   'Eldritch Mind': { modificadores: [vent('salvaciones de CON para mantener la concentración')] },
-  'Agonizing Blast': recuerda('Suma su modificador de CAR al daño del truco elegido'),
-  'Repelling Blast': recuerda('Al impactar con el truco elegido, empuja al objetivo 10 pies'),
+  'Agonizing Blast@2014': { modificadores: [nota('Suma su CAR al daño de cada rayo de Eldritch Blast (automático al lanzarlo)')], mecanicas: [EXPLOSION_AGONIZANTE] },
+  'Agonizing Blast@2024': { modificadores: [nota('Suma su CAR al daño del truco elegido (automático con Eldritch Blast)')], mecanicas: [EXPLOSION_AGONIZANTE], parcial: true },
+  'Repelling Blast@2014': { modificadores: [nota('Al impactar con Eldritch Blast, la tarjeta del ataque enseña adónde lo empujaría (10 pies) y el Máster lo aplica')], mecanicas: [EXPLOSION_REPULSIVA] },
+  'Repelling Blast@2024': { modificadores: [nota('Al impactar con el truco elegido (Eldritch Blast si no eliges otro), la tarjeta enseña adónde lo empujaría (10 pies)')], mecanicas: [EXPLOSION_REPULSIVA_2024], parcial: true },
+  'Grasp of Hadar': { modificadores: [nota('Una vez por turno, al impactar con Eldritch Blast, la tarjeta enseña adónde lo acercaría (10 pies)')], mecanicas: [GARRA_HADAR] },
+  'Lance of Lethargy': { modificadores: [nota('Una vez por turno, al impactar con Eldritch Blast: −10 pies de velocidad hasta el final de tu siguiente turno')], mecanicas: [LANZA_LETARGO], parcial: true },
   'Eldritch Spear': recuerda('El alcance del truco elegido aumenta'),
   'Eyes of the Rune Keeper': recuerda('Lee todos los escritos'),
   'Gift of the Depths': recuerda('Respira bajo el agua y tiene velocidad de nado igual a la de caminar'),

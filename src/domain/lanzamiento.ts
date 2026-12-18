@@ -16,13 +16,15 @@ import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
-import { edicionDe, edicionPj } from './ediciones';
+import { edicionDeActor, edicionPj } from './ediciones';
 import { escenaDe } from './escenas';
-import { sumar, valor } from './efectos';
+import { conAjusteD20, sumar, valor } from './efectos';
+import { suerteMediano } from './pasivasClase';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
-import { pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
+import { efectosDeConjuro, pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
+import { EFECTO_EMPUJE_CONJURO, EMPUJE_AL_FALLAR } from './empuje';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
@@ -138,6 +140,13 @@ const pvMaxDe = (ef: Pick<EfectoTemporal, 'modificadores'> | undefined) => (ef?.
  * de dote: el yuan-ti lanza con INT, SAB o CAR aunque sea guerrero), se calculan con ella.
  */
 export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>): BonosConjuro {
+  const r = bonosSinSuerte(h, conjuro);
+  // Suerte del mediano: también repite los 1 de sus ataques de conjuro
+  const suerte = h ? suerteMediano(h.p) : null;
+  return suerte && r.valorAtaque ? { ...r, valorAtaque: conAjusteD20(r.valorAtaque, suerte) } : r;
+}
+
+function bonosSinSuerte(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>): BonosConjuro {
   const c = h?.conjuros;
   const propia = conjuro?.conjuro?.caracteristica;
   if (h && propia && propia !== c?.car) {
@@ -322,7 +331,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
   const h = el.hechizo;
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
-  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionDe(e)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
+  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionPj(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
     if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }
@@ -533,7 +542,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
         const falla = (salv.car === 'fue' || salv.car === 'des') && hq.condiciones.fallaFueDes.length > 0;
         if (falla) salvs.set(id, { car: salv.car, cd, total: 0, supera: false, falla: true });
         else {
-          const tirada = crearTirada({ quien: q.id, nombre: primerNombre(q.nombre), estilo: estiloDe(q), ...tiradaDeValor(hq.salvaciones[salv.car], `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre}`) }, generar);
+          const tirada = crearTirada({ quien: q.id, nombre: primerNombre(q.nombre), estilo: estiloDe(q), ...tiradaDeValor(hq.salvaciones[salv.car], `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre}`, { salvacion: true }) }, generar);
           plan.dados.push(tirada);
           const sacado = total(tirada);
           supera = sacado >= cd;
@@ -646,7 +655,9 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     const atq = tiradas.find((t) => t.tipo === 'ataque')!;
     const prepAtq = prepararTiradaHab(h, atq, bonos);
     const siguiente = siguienteAtaque(h, tiradas, bonos);
-    const efectos = efectosParaTarjeta(h.efectosAtaque, bonos);
+    // Los del conjuro y los que le ponen los rasgos de quien lo lanza (Explosión repulsiva): mecanicasRasgo.ts
+    const propio = EFECTO_EMPUJE_CONJURO[h.nombre];
+    const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre)], bonos);
     const n = ataquesDe(c, nivel, nivelPj);
     for (let i = 0; prepAtq && i < n; i++) {
       // Todos al mismo si solo hay uno, o uno a cada uno si cuadran; si no, no se sabe a quién va cada rayo
@@ -703,7 +714,9 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     // todos la enseñe estallar un momento
     ...(el.area && !c.duracion && !c.concentracion ? { estallido: { escenaId: el.area.escenaId, plantilla: el.area.plantilla, color: el.area.color } } : {}),
   };
-  const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente'> = {
+  const empujeAlFallar = salv ? EMPUJE_AL_FALLAR[h.nombre] : undefined;
+  const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente' | 'empujeAlFallar'> = {
+    ...(empujeAlFallar ? { empujeAlFallar } : {}),
     ...(salv ? { salvacion: {
       car: salv.car, ...(cd != null ? { cd } : {}), ...(salv.exito ? { exito: salv.exito } : {}), ...(salv.alFallar ? { alFallar: salv.alFallar } : {}), ...(salv.soloSiImpacta ? { soloSiImpacta: true } : {}),
     } } : {}),
@@ -820,7 +833,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     const n = tiradas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i]), 0);
     const quienEs = primerNombre(q.nombre);
     const despues = Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)));
-    const cdConc = n > 0 && concentracionDe(e, personajeId) ? cdConcentracion(n, edicionDe(e)) : undefined;
+    const cdConc = n > 0 && concentracionDe(e, personajeId) ? cdConcentracion(n, edicionDeActor(e, personajeId)) : undefined;
     golpes.push({ personajeId, nombre: quienEs, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: q.pvActual, pvDespues: despues, pvMax: hq.pvMax.total, ...(cdConc ? { concentracion: cdConc } : {}) });
     const conEvasion = evade && d.car === 'des' && d.alSuperar === 'mitad' ? ' (Evasión)' : '';
     if (n <= 0) { notas.push(`${quienEs}: sin daño${conEvasion}`); continue; }

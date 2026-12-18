@@ -12,7 +12,7 @@
 
 import { dadoMonje } from './desarmado';
 import type { Edicion } from './ediciones';
-import type { ArmaRasgo, CantidadRasgo, Caracteristica, DisparadorRasgo, EventoRasgo, HabilidadPj, MecanicaRasgo, Personaje, RespuestaRasgo, TiradaHab } from './tipos';
+import type { ArmaRasgo, CantidadRasgo, Caracteristica, DisparadorRasgo, EfectoAtaque, EfectoConjuroRasgo, EventoRasgo, HabilidadPj, MecanicaRasgo, Personaje, RespuestaRasgo, TiradaHab } from './tipos';
 import { norm } from './texto';
 import { ABREV_CAR as ABREV } from './catalogo';
 
@@ -47,9 +47,58 @@ export function dadoDeArma(p: Pick<Personaje, 'clases'>, rasgo: Pick<HabilidadPj
   return [...(arma.dadoDesde ?? [])].sort((a, b) => a.nivel - b.nivel).filter((x) => x.nivel <= nivel).pop()?.dado ?? arma.dado;
 }
 
+// ── Mecánicas de opciones de clase (invocaciones) ──────────────────
+// Aquí y no solo en el compendio para que valgan también en los personajes que ya las tenían antes de existir:
+// el importador (scripts/5etools/curadoOpciones.ts) las copia de aquí a opciones.json.
+
+/** Explosión agonizante: CAR al daño de Eldritch Blast (2014) o del truco elegido (2024, por defecto el mismo). */
+export const EXPLOSION_AGONIZANTE: DisparadorRasgo = { tipo: 'disparador', evento: 'dano-conjuro', si: { conjuroElegido: ['Eldritch Blast'] }, efecto: 'sumar', cantidad: { mod: 'car' } };
+
+const EB = ['Eldritch Blast'];
+/** Explosión repulsiva: empuja 10 pies a quien impacta (2024: solo Grande o menor, con el truco elegido). */
+export const EXPLOSION_REPULSIVA: EfectoConjuroRasgo = { tipo: 'efecto-conjuro', conjuros: EB, efecto: { id: 'repelling-blast', nombre: 'Explosión repulsiva', disparo: 'impacto', tipo: 'otro', descripcion: 'Si quieres, lo empujas hasta 10 pies en línea recta, alejándolo de ti.', empuje: { pies: 10 } } };
+export const EXPLOSION_REPULSIVA_2024: EfectoConjuroRasgo = { tipo: 'efecto-conjuro', conjuroElegido: EB, efecto: { ...EXPLOSION_REPULSIVA.efecto, descripcion: 'Si es Grande o más pequeño, puedes empujarlo hasta 10 pies en línea recta, alejándolo de ti.', empuje: { pies: 10, tamanoMax: 'grande' } } };
+/** Garra de Hadar (XGE): una vez por turno, acerca 10 pies en línea recta a quien impacta. */
+export const GARRA_HADAR: EfectoConjuroRasgo = { tipo: 'efecto-conjuro', conjuros: EB, efecto: { id: 'grasp-of-hadar', nombre: 'Garra de Hadar', disparo: 'impacto', tipo: 'otro', descripcion: 'Una vez en cada uno de tus turnos: puedes acercarlo 10 pies en línea recta hacia ti.', empuje: { pies: 10, atraer: true } } };
+/** Lanza de letargo (XGE): una vez por turno, −10 pies de velocidad hasta el final de tu siguiente turno. */
+export const LANZA_LETARGO: EfectoConjuroRasgo = { tipo: 'efecto-conjuro', conjuros: EB, efecto: { id: 'lance-of-lethargy', nombre: 'Lanza de letargo', disparo: 'impacto', tipo: 'otro', descripcion: 'Una vez en cada uno de tus turnos: su velocidad baja 10 pies hasta el final de tu siguiente turno.' } };
+
+/** Las mecánicas que lleva cada opción del compendio, por su id. */
+export const MECANICAS_OPCIONES: Record<string, MecanicaRasgo[]> = {
+  'opcion:agonizing-blast': [EXPLOSION_AGONIZANTE],
+  'opcion:agonizing-blast-2024': [EXPLOSION_AGONIZANTE],
+  'opcion:repelling-blast': [EXPLOSION_REPULSIVA],
+  'opcion:repelling-blast-2024': [EXPLOSION_REPULSIVA_2024],
+  'opcion:grasp-of-hadar-xge': [GARRA_HADAR],
+  'opcion:lance-of-lethargy-xge': [LANZA_LETARGO],
+};
+
+/** Lo que hace solo un rasgo: lo suyo o, si es una opción que ya tenía antes de automatizarse, lo de su id. */
+export const mecanicasDe = (h: Pick<HabilidadPj, 'mecanicas' | 'compendioId'>): MecanicaRasgo[] =>
+  h.mecanicas ?? (h.compendioId ? MECANICAS_OPCIONES[h.compendioId] ?? [] : []);
+
+/**
+ * Los efectos que los rasgos ponen en los ataques de un conjuro (Explosión repulsiva en Eldritch Blast), con el id
+ * del rasgo para que no se repitan aunque el rasgo se tenga dos veces.
+ */
+export function efectosDeConjuro(p: Pick<Personaje, 'habilidades'>, conjuro: string | undefined): EfectoAtaque[] {
+  if (!conjuro) return [];
+  const r: EfectoAtaque[] = [];
+  for (const rasgo of p.habilidades ?? []) {
+    for (const m of mecanicasDe(rasgo)) {
+      if (m.tipo !== 'efecto-conjuro') continue;
+      const lista = m.conjuroElegido ? (rasgo.opcionElegida ? [rasgo.opcionElegida] : m.conjuroElegido) : m.conjuros ?? [];
+      if (lista.some((x) => normal(x) === normal(conjuro)) && !r.some((x) => x.id === m.efecto.id)) r.push(m.efecto);
+    }
+  }
+  return r;
+}
+
 /** Los disparadores de un evento en la ficha. */
 export function disparadoresDe(p: Pick<Personaje, 'habilidades'>, evento: EventoRasgo): { rasgo: HabilidadPj; d: DisparadorRasgo }[] {
-  return (p.habilidades ?? []).flatMap((rasgo) => (rasgo.mecanicas ?? []).filter((m): m is DisparadorRasgo => m.tipo === 'disparador' && m.evento === evento).map((d) => ({ rasgo, d })));
+  return (p.habilidades ?? []).flatMap((rasgo) => mecanicasDe(rasgo).filter((m): m is DisparadorRasgo => m.tipo === 'disparador' && m.evento === evento)
+    // El truco elegido (Explosión agonizante de 2024) pasa a ser la lista de conjuros del disparador
+    .map((d) => ({ rasgo, d: d.si?.conjuroElegido ? { ...d, si: { ...d.si, conjuros: rasgo.opcionElegida ? [rasgo.opcionElegida] : d.si.conjuroElegido } } : d })));
 }
 
 /** Cuánto vale una cantidad para quien lanza con ese espacio. */
@@ -167,6 +216,10 @@ export function describirMecanica(m: MecanicaRasgo): string {
     return `Ataque en tu hoja: ${m.nombre}, ${dado}${sube} ${m.dano} + ${cars}${m.alcance && m.alcance > 5 ? `, alcance ${m.alcance} pies` : ''}${m.rango ? `, ${m.rango}` : ''}`;
   }
   if (m.tipo === 'respuesta') return describirRespuesta(m);
+  if (m.tipo === 'efecto-conjuro') {
+    const cuales = m.conjuros?.length ? m.conjuros.join(', ') : `el truco elegido (${(m.conjuroElegido ?? []).join(', ')} si no eliges otro)`;
+    return `Al impactar con ${cuales}: ${m.efecto.nombre}${m.efecto.empuje ? ` (${m.efecto.empuje.atraer ? 'atrae' : 'empuja'} ${m.efecto.empuje.pies} pies; la Mesa enseña adónde)` : ''}. Automático`;
+  }
   const si = m.si ?? {};
   const cuando = m.evento === 'curacion-conjuro' ? 'Al curar con un conjuro' : 'Al dañar con un conjuro';
   const filtro = [
@@ -174,6 +227,7 @@ export function describirMecanica(m: MecanicaRasgo): string {
     si.escuela ? `de ${si.escuela.toLowerCase()}` : '',
     si.escuelas?.length ? `de ${si.escuelas.map((x) => x.toLowerCase()).join(' o ')}` : '',
     si.conjuros?.length ? `de tu lista (${si.conjuros.join(', ')})` : '',
+    si.conjuroElegido?.length ? `con el truco elegido (${si.conjuroElegido.join(', ')} si no eliges otro)` : '',
     si.tiposDano?.length ? `de ${si.tiposDano.join(' o ')}` : '',
     si.otroObjetivo ? 'a otra criatura' : '',
     si.objetivoA0 ? 'a quien está a 0 PV' : '',

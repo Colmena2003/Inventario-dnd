@@ -279,6 +279,7 @@ const OBJETIVOS_INTERNOS: DefObjetivo[] = [
   { id: 'dano:fue', nombre: 'Daño con Fuerza', clase: 'numero' },
   { id: 'dano:cac:fue', nombre: 'Daño cuerpo a cuerpo con Fuerza', clase: 'numero' },
   { id: 'velocidadDoble', nombre: 'Velocidad doble', clase: 'numero' },
+  { id: 'salv:muerte', nombre: 'Salvaciones de muerte', clase: 'numero' },
 ];
 
 export const DEF_OBJETIVO = Object.fromEntries([...OBJETIVOS.flatMap((g) => g.items), ...OBJETIVOS_INTERNOS].map((d) => [d.id, d])) as Record<ObjetivoMod, DefObjetivo>;

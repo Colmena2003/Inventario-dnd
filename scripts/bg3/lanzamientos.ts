@@ -122,8 +122,8 @@ export const LANZAMIENTOS: Record<string, FichaLanzamiento> = {
   'Healing Word': { tipo: 'curacion', objetivos: aliado(), porNivel: '1d4', tiradas: [cura('1d4')] },
   'Hellish Rebuke': { tipo: 'dano', objetivos: enemigo(), salvacion: salva('des', MITAD), coste: 'Reacción' },
   Heroism: { tipo: 'mejora', objetivos: aliado(1, sube1), pendiente: 'Al empezar cada turno vuelve a ganar estos PV temporales', efecto: { ...ef(min(1), { objetivo: 'inmuneCondicion', texto: 'asustado' }), pvTemporales: { modConjuros: true } } },
-  Hex: { tipo: 'dano', objetivos: enemigo(), tiradas: [], efecto: ef(horas(1), nota('Cada impacto al objetivo maldito: +1d6 necrótico')), pendiente: 'Desventaja del objetivo en las pruebas de una característica' },
-  "Hunter's Mark": { tipo: 'dano', objetivos: enemigo(), tiradas: [], efecto: ef(horas(1), nota('Cada impacto con arma al objetivo marcado: +1d6')) },
+  Hex: { tipo: 'dano', objetivos: enemigo(), tiradas: [], efecto: ef(horas(1), nota('Cada impacto al objetivo maldito: +1d6 necrótico (se suma solo al tirar el daño contra él)')), pendiente: 'Desventaja del objetivo en las pruebas de una característica' },
+  "Hunter's Mark": { tipo: 'dano', objetivos: enemigo(), tiradas: [], efecto: ef(horas(1), nota('Cada impacto con arma al objetivo marcado: +1d6 (se suma solo al tirar el daño contra él)')) },
   'Ice Knife': { tipo: 'dano', objetivos: enemigo(), tiradas: [ataque, dano('1d10', 'perforante', { sinEscala: true }), dano('2d6', 'frío')], porNivel: '1d6', salvacion: null, pendiente: 'Impacte o no, explota: frío a todos a 5 pies (DES, CD de conjuros, niega)' },
   'Inflict Wounds': { tipo: 'dano', objetivos: enemigo() },
   Longstrider: { tipo: 'mejora', objetivos: aliado(1, sube1), efecto: ef(horas(1), { objetivo: 'vel:caminar', valor: 10 }) },
@@ -189,7 +189,7 @@ export const LANZAMIENTOS: Record<string, FichaLanzamiento> = {
 
   // ── Nivel 3 ──
   'Animate Dead': util('Levanta un muerto viviente a tus órdenes', ZONA),
-  'Beacon of Hope': { tipo: 'mejora', objetivos: aliado(TODOS), efecto: ef(min(1), vent('salvaciones de Sabiduría', ['salv:sab']), nota('Ventaja en salvaciones de muerte; la curación que recibe es la máxima')) },
+  'Beacon of Hope': { tipo: 'mejora', objetivos: aliado(TODOS), efecto: ef(min(1), vent('salvaciones de Sabiduría y de muerte', ['salv:sab', 'salv:muerte']), nota('La curación que recibe es la máxima')) },
   'Bestow Curse': control('sab', 1, undefined, min(1), 'Elige la maldición: desventaja, daño extra…'),
   'Blinding Smite': golpe('3d8', 'radiante', 'En tu siguiente impacto; si falla, cegado hasta salvar', salva('con', 'no queda cegado')),
   Blink: { tipo: 'mejora', objetivos: YO, efecto: ef(min(1), nota('Al acabar cada turno tira 1d20: con 11 o más pasa al plano etéreo')) },

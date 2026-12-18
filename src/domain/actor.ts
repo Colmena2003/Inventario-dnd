@@ -8,12 +8,12 @@ import { recibirDano } from './automatizacion';
 import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
-import { edicionDe } from './ediciones';
+import { edicionDe, edicionPj } from './ediciones';
 import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
 import { espacioDe, espacioDeTexto, tamanoDe, type Espacio } from './distancias';
 import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e, Tamano } from './tipos';
-import { norm as normTexto } from './texto';
+import { CARACTERISTICA_DE_NOMBRE, norm as normTexto } from './texto';
 
 export type TipoActor = 'personaje' | 'criatura';
 
@@ -71,10 +71,6 @@ export const esActor = (e: Estado, id: string) => e.personajes.some((p) => p.id 
 
 const modCar = (v?: number) => (v === undefined ? 0 : Math.floor((v - 10) / 2));
 
-const NOMBRES_CAR: Record<string, Caracteristica> = {
-  fue: 'fue', fuerza: 'fue', str: 'fue', des: 'des', destreza: 'des', dex: 'des', con: 'con', constitucion: 'con',
-  int: 'int', inteligencia: 'int', sab: 'sab', sabiduria: 'sab', wis: 'sab', car: 'car', carisma: 'car', cha: 'car',
-};
 
 /** Salvaciones de una criatura: el modificador de cada característica y, encima, las de su línea «Des +5, Sab +3». */
 export function salvacionesCriatura(c?: Criatura): Partial<Record<Caracteristica, number>> {
@@ -84,7 +80,7 @@ export function salvacionesCriatura(c?: Criatura): Partial<Record<Caracteristica
   const r: Partial<Record<Caracteristica, number>> = {};
   for (const k of CARS) if (c?.caracteristicas?.[k] !== undefined) r[k] = modCar(c.caracteristicas[k]);
   for (const m of (c?.salvaciones ?? '').matchAll(/(\p{L}+)\.?\s*([+\-−])\s*(\d+)/gu)) {
-    const k = NOMBRES_CAR[norm(m[1])];
+    const k = CARACTERISTICA_DE_NOMBRE[norm(m[1])];
     if (k) r[k] = (m[2] === '+' ? 1 : -1) * Number(m[3]);
   }
   return r;
@@ -176,7 +172,8 @@ export function motivoActorNoPuedeActuar(e: Estado, id: string): string | null {
   const a = actorDe(e, id);
   if (!a) return 'Ese actor ya no está en la mesa';
   if (a.pvActual <= 0) return `${a.nombre} está a 0 PV y no puede actuar`;
-  const ed = edicionDe(e);
+  // Un personaje, con la suya; una criatura, con la de la campaña
+  const ed = edicionPj(e, e.personajes.find((p) => p.id === id));
   const activas = efectosCondiciones(a, ed, a.inmuneCondiciones).activas;
   if (activas.some((c) => reglaDe(c, ed).mecanica.incapacitado)) return `${a.nombre} está incapacitado y no puede actuar`;
   return null;

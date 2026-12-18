@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import clasesJson from '../data/compendio/clases.json';
 import hechizos from '../data/compendio/hechizos.json';
+import opcionesJson from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import { rasgoDeEntrada, type EntradaClase, type EntradaConjuro } from './compendio';
 import { rasgoDeOpcionTexto, reglasDe } from './decisiones';
@@ -11,7 +12,7 @@ import { hoja } from './hoja';
 import { crearObjeto } from './objetos';
 import { moverObjeto } from './reglas';
 import { gananciaDeNivel } from './progresion';
-import { prepararLanzamiento } from './lanzamiento';
+import { prepararLanzamiento, vistaLanzamiento } from './lanzamiento';
 import { armasDeRasgos, pasivasCuracion } from './mecanicasRasgo';
 import { claseDelCompendio, conSubclase, conSubclasesAlDia, idRasgoSubclase } from './subclases';
 import type { Estado, HabilidadPj, Objeto, Personaje } from './tipos';
@@ -263,5 +264,69 @@ describe('CA sin armadura y golpe desarmado de subclase', () => {
       // Por nivel de hechicero (4), no por el total (6)
       expect(h.pvMax.fuentes.find((f) => f.origen.startsWith('Draconic Resilience'))?.valor).toBe(4);
     }
+  });
+});
+
+describe('Explosión agonizante (invocación): CAR al daño de Eldritch Blast', () => {
+  const opciones = opcionesJson as unknown as { id: string }[];
+  const inv = (id: string) => rasgoDeEntrada(opciones.find((x) => x.id === id) as never, 'inv');
+
+  for (const [ed, id] of [['2014', 'opcion:agonizing-blast'], ['2024', 'opcion:agonizing-blast-2024']] as const) {
+    it(`${ed}: cada rayo suma CAR (+3) y Fire Bolt no`, () => {
+      const { e, p: p0 } = mesa('Brujo', 5);
+      const eb = conjuro('Eldritch Blast', ed);
+      const p = { ...p0, habilidades: [inv(id), eb, conjuro('Fire Bolt', ed)] };
+      const e1 = conFicha(e, p);
+      const v = vistaLanzamiento(e1, p, eb, 0);
+      expect(v.lineas.some((l) => /^Daño 1d10\+3/.test(l)), v.lineas.join(' | ')).toBe(true);
+      expect(v.pasivas).toEqual(['Agonizing Blast: +3 al daño fuerza']);
+      expect(vistaLanzamiento(e1, p, conjuro('Fire Bolt', ed), 0).pasivas).toBeUndefined();
+    });
+  }
+
+  it('un personaje que ya tenía la invocación sin mecánicas (de antes) también la aplica', () => {
+    const { e, p: p0 } = mesa('Brujo', 5);
+    const eb = conjuro('Eldritch Blast');
+    const viejo: HabilidadPj = { id: 'v', nombre: 'Agonizing Blast', tipo: 'clase', compendioId: 'opcion:agonizing-blast' };
+    const p = { ...p0, habilidades: [viejo, eb] };
+    expect(vistaLanzamiento(conFicha(e, p), p, eb, 0).pasivas).toEqual(['Agonizing Blast: +3 al daño fuerza']);
+  });
+});
+
+describe('Invocaciones que ponen un efecto en cada rayo de Eldritch Blast', () => {
+  const opciones = opcionesJson as unknown as { id: string }[];
+  const inv = (id: string) => rasgoDeEntrada(opciones.find((x) => x.id === id) as never, id);
+
+  it('Explosión repulsiva: cada ataque lleva «empuja 10 pies» (2024, solo Grande o menor)', () => {
+    const { e, p: p0 } = mesa('Brujo', 5);
+    const p = { ...p0, habilidades: [inv('opcion:repelling-blast')] };
+    const plan = lanzar(e, p, conjuro('Eldritch Blast'), 0, []);
+    expect(plan.ataques).toHaveLength(2);
+    for (const a of plan.ataques) expect(a.efectos?.map((x) => x.empuje)).toEqual([{ pies: 10 }]);
+    const p24 = { ...p0, habilidades: [inv('opcion:repelling-blast-2024')] };
+    expect(lanzar(e, p24, conjuro('Eldritch Blast', '2024'), 0, []).ataques[0].efectos?.[0].empuje).toEqual({ pies: 10, tamanoMax: 'grande' });
+  });
+
+  it('Garra de Hadar atrae; Fire Bolt no lleva ninguno', () => {
+    const { e, p: p0 } = mesa('Brujo', 5);
+    const p = { ...p0, habilidades: [inv('opcion:grasp-of-hadar-xge'), inv('opcion:repelling-blast')] };
+    const eb = lanzar(e, p, conjuro('Eldritch Blast'), 0, []);
+    expect(eb.ataques[0].efectos?.map((x) => x.id)).toEqual(['grasp-of-hadar', 'repelling-blast']);
+    expect(lanzar(e, p, conjuro('Fire Bolt'), 0, []).ataques[0].efectos).toBeUndefined();
+  });
+});
+
+describe('Conjuros que empujan o atraen', () => {
+  it('Onda atronadora: la tarjeta lleva el empuje de 10 pies para quien falla (2014 y 2024)', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const { e, p } = mesa('Mago', 5);
+      expect(lanzar(e, p, conjuro('Thunderwave', ed), 1, []).tarjeta?.empujeAlFallar, ed).toEqual({ pies: 10 });
+    }
+  });
+
+  it('Látigo de espinas: cada ataque lleva «acerca 10 pies» (Grande o menor)', () => {
+    const { e, p } = mesa('Druida', 5);
+    const plan = lanzar(e, p, conjuro('Thorn Whip'), 0, []);
+    expect(plan.ataques[0].efectos?.[0]).toMatchObject({ id: 'thorn-whip', empuje: { pies: 10, atraer: true, tamanoMax: 'grande' } });
   });
 });

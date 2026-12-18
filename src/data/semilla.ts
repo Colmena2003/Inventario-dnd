@@ -223,7 +223,7 @@ const EXTRA: Record<string, Partial<Personaje>> = {
   aldric: {
     condiciones: ['Bendecido · 8 turnos'], agotamiento: 1,
     resistencias: [],
-    caExtra: 1,
+    caExtra: 0,
     competencias: { habilidades: ['atletismo', 'intimidacion', 'perspicacia', 'persuasion'] },
     rasgos: [
       { nombre: 'Imposición de manos', usos: 25, usosMax: 25, recarga: 'Descanso largo', icono: 'corazon' },

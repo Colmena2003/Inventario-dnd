@@ -24,6 +24,12 @@ export const edicionDe = (e: Pick<Estado, 'party'>): Edicion => e.party.reglas?.
 /** La edición con la que juega un personaje: la suya si la trae del creador, y si no la de la party. */
 export const edicionPj = (e: Pick<Estado, 'party'>, p?: { edicion?: Edicion }): Edicion => p?.edicion ?? edicionDe(e);
 
+/**
+ * La edición de las reglas que se aplican a un actor: la del personaje (la misma que usa su hoja) o, en una criatura,
+ * la de la party. Así la hoja, el mapa, las salvaciones y la concentración de un personaje nunca mezclan ediciones.
+ */
+export const edicionDeActor = (e: Pick<Estado, 'party' | 'personajes'>, id: string): Edicion => edicionPj(e, e.personajes.find((p) => p.id === id));
+
 /** La edición de su catálogo de conjuros: se elige aparte de la de las reglas. */
 export const edicionConjurosPj = (e: Pick<Estado, 'party'>, p?: { edicion?: Edicion; edicionConjuros?: Edicion }): Edicion => p?.edicionConjuros ?? edicionPj(e, p);
 
