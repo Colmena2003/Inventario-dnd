@@ -12,6 +12,7 @@ import type { FichaObjeto, HabilidadObjeto, Objeto, Propietario } from '../domai
 import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEscape, useSintonia } from './Dialogos';
+import { AlDiaObjeto } from './AlDiaObjeto';
 import { useBolsas } from './bolsasCtx';
 import { Contador } from './Contador';
 import { useEditor } from './editorCtx';
@@ -157,9 +158,11 @@ function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
       <div ref={cuerpo} className="to-cuerpo vo-cuerpo" role={pestanas.length ? 'tabpanel' : undefined}>
         <CuerpoObjeto
           datos={datos} objeto={objeto} ctx={ctx} solo={activa === 'todo' ? undefined : [activa]}
-          habilidades={editable || datos.habilidades?.length || datos.efectos?.trim() ? (
+          habilidades={editable || datos.habilidades?.length || datos.efectos?.trim() ? (<>
+            {/* Solo los que llevan un dibujo del compendio: los caseros no tienen con qué compararse */}
+            {editable && objeto?.imagenUrl?.includes('/compendio/') && <AlDiaObjeto objeto={objeto} />}
             <EditorHabilidadesObjeto o={objeto ?? datos} lista={datos.habilidades ?? []} onLista={guardarHabs} p={ctx.dueno} soloVer={!editable} textoLibre={datos.efectos} />
-          ) : undefined}
+          </>) : undefined}
         />
       </div>
     </>

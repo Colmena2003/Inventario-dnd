@@ -16,7 +16,7 @@ import { opcionesLanzamiento } from '../domain/conjuros';
 import { edicionPj, type Edicion } from '../domain/ediciones';
 import { describirMod } from '../domain/describir';
 import { tipoAccion } from '../domain/habilidades';
-import { basesDeMagico, conBase, hallarConBase } from '../domain/objetosMagicos';
+import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto, hallarConBase } from '../domain/objetosMagicos';
 import { conSigno, primerNombre } from '../domain/reglas';
 import { motivoSinPermiso } from '../domain/roles';
 import type { Caracteristica, Habilidad, Modificador, Personaje } from '../domain/tipos';
@@ -26,7 +26,7 @@ import { BarraRapida, PanelFiltros, type GrupoFiltro } from './CompendioFiltros'
 import { PortadaCompendio } from './CompendioPortada';
 import { BotonFijar, Dibujo, fmtKg, ICONO_CATEGORIA, UNO } from './compendioPiezas';
 import { ValorPo } from './Dinero';
-import { ElegirBase, tituloBases } from './ElegirBase';
+import { ElegirBase, ElegirConjuro, tituloBases } from './ElegirBase';
 import { ElegirEdicion, ListaClases, VistaClase } from './CompendioClases';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
@@ -427,7 +427,15 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
   const bases = useMemo(() => (esObjeto(entrada) ? basesDeMagico(entrada, lista) : []), [entrada, lista]);
   const [baseId, setBaseId] = useState(baseInicial ?? (bases.length === 1 ? bases[0].id : undefined));
   const sobre = bases.find((b) => b.id === baseId);
-  const x = useMemo(() => (sobre && esObjeto(entrada) ? conBase(entrada, sobre) : entrada), [entrada, sobre]);
+  // Un pergamino o un arma encantada llevan dentro el conjuro que se elija
+  const conjuros = useMemo(() => (esObjeto(entrada) ? conjurosParaObjeto(entrada, lista) : []), [entrada, lista]);
+  const [conjuroId, setConjuroId] = useState<string>();
+  const dentro = conjuros.find((c) => c.id === conjuroId);
+  const x = useMemo(() => {
+    if (!esObjeto(entrada)) return entrada;
+    const hecho = sobre ? conBase(entrada, sobre) : entrada;
+    return dentro ? conConjuro(hecho, dentro) : hecho;
+  }, [entrada, sobre, dentro]);
   const [reparto, setReparto] = useState<Partial<Record<Caracteristica, number>>>({});
   const p = estado.personajes.find((q) => q.id === pjId);
   const mods = modsDe(x);
@@ -443,7 +451,8 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
   const pideOp = pideOpcion(x);
   const [opcion, setOpcion] = useState<string>();
   const faltaBase = bases.length > 0 && !sobre;
-  const faltaElegir = faltaBase || (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas) || (!!pideOp && !opcion);
+  const faltaConjuro = conjuros.length > 0 && !dentro;
+  const faltaElegir = faltaBase || faltaConjuro || (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas) || (!!pideOp && !opcion);
   // Avisa (sin impedirlo) si aún no podría lanzarlo: los espacios los decide la clase y pueden llegar más tarde
   const sinEspacios = x.categoria === 'conjuro' && !!p && x.conjuro.nivel > 0 && !opcionesLanzamiento({ ...p, espaciosUsados: [], pactoUsados: 0 }, x.conjuro.nivel, [], edicionPj(estado, p)).length;
   const sinPermiso = motivoSinPermiso(estado, rol);
@@ -476,6 +485,13 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
         <section>
           <h3 className="k">{sobre ? `Sobre: ${sobre.nombre}` : tituloBases(bases)}</h3>
           <ElegirBase bases={bases} valor={baseId} onElegir={(b) => setBaseId(b.id)} />
+        </section>
+      )}
+
+      {conjuros.length > 0 && (
+        <section>
+          <h3 className="k">{dentro ? `Conjuro: ${dentro.nombre}` : 'Elige el conjuro que lleva'}</h3>
+          <ElegirConjuro conjuros={conjuros} valor={conjuroId} onElegir={(c) => setConjuroId(c.id)} />
         </section>
       )}
 
@@ -589,7 +605,7 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
           )}
           <button type="button" className="comp-cta" disabled={!p || ya || faltaElegir} onClick={anadir}>
             {esJugador && p && <Retratito p={p} />}
-            {faltaBase ? tituloBases(bases) : ya ? <><Icono d={UI.check} size={18} />{esJugador ? 'Ya lo tienes' : 'Ya lo tiene'}</>
+            {faltaBase ? tituloBases(bases) : faltaConjuro ? 'Elige el conjuro' : ya ? <><Icono d={UI.check} size={18} />{esJugador ? 'Ya lo tienes' : 'Ya lo tiene'}</>
               : esJugador ? `Añadir a mi ${destino}`
                 : `Añadir ${destino === 'ficha' ? 'a la ficha' : 'al inventario'} de ${p ? primerNombre(p.nombre) : '…'}`}
           </button>
@@ -609,7 +625,7 @@ function Poderes({ x }: { x: EntradaObjeto }) {
           <li key={h.id}>
             <span className="comp-ic">{h.iconoUrl ? <img src={h.iconoUrl} alt="" loading="lazy" /> : <IconoObjeto icono="scroll" />}</span>
             <b>{h.nombre}</b>
-            <small>{h.cargas ? `${h.cargas} ${h.cargas === 1 ? 'carga' : 'cargas'}` : h.usosMax ? `${h.usosMax} ${h.usosMax === 1 ? 'uso' : 'usos'}${h.recarga && h.recarga !== 'Nunca' ? ` · ${h.recarga.toLowerCase()}` : ''}` : 'A voluntad'}</small>
+            <small>{h.consume ? 'Se gasta al usarlo' : h.cargas ? `${h.cargas} ${h.cargas === 1 ? 'carga' : 'cargas'}` : h.usosMax ? `${h.usosMax} ${h.usosMax === 1 ? 'uso' : 'usos'}${h.recarga && h.recarga !== 'Nunca' ? ` · ${h.recarga.toLowerCase()}` : ''}` : h.coste ?? 'A voluntad'}</small>
           </li>
         ))}
       </ul>

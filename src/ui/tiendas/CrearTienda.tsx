@@ -10,7 +10,7 @@ import { conCategoria, datosFichaNueva } from '../../domain/bibliotecaMaster';
 import { HABILIDADES, NOMBRE_HAB } from '../../domain/catalogo';
 import { esObjeto, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
 import { edicionDe, type Edicion } from '../../domain/ediciones';
-import { basesDeMagico, entradaHallada, hallarObjetos } from '../../domain/objetosMagicos';
+import { entradaHallada, hallarObjetos, porElegir } from '../../domain/objetosMagicos';
 import { datosDeCompendio, entradasPlantilla, PLANTILLAS_TIENDA } from '../../domain/plantillasTienda';
 import { RAREZAS } from '../../domain/reglas';
 import {
@@ -178,7 +178,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
 
   return (
     <Capa>
-      {sinBase && <VentanaBase x={sinBase} bases={basesDeMagico(sinBase, compendio ?? [])} onCerrar={() => setSinBase(null)} onElegir={(entrada) => { desdeCompendio([{ entrada }]); setSinBase(null); }} />}
+      {sinBase && <VentanaBase x={sinBase} compendio={compendio ?? []} onCerrar={() => setSinBase(null)} onElegir={(entrada) => { desdeCompendio([{ entrada }]); setSinBase(null); }} />}
       <div className="velo" onClick={onCerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="tn-t" className="panel dialogo tn">
         <Esquinas />
@@ -258,7 +258,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                     <span className="tn-n">{n}</span>
                     <small>{x.libro ?? `Compendio ${x.version}`}</small>
                     <span />
-                    <button type="button" className="btn sec" onClick={() => (x.bases?.length && !base ? setSinBase(x) : desdeCompendio([{ entrada: entradaHallada({ x, base }) }]))}>＋ Añadir</button>
+                    <button type="button" className="btn sec" onClick={() => { const entrada = entradaHallada({ x, base }); if (porElegir(entrada)) setSinBase(entrada); else desdeCompendio([{ entrada }]); }}>＋ Añadir</button>
                   </div>
                 ))}
                 {!nuevo ? (

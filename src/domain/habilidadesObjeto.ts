@@ -4,6 +4,7 @@
 // tablero, con sus tiradas, su salvación y sus usos) y al darlo o desequiparlo se va sola. Sus usos se guardan en el
 // propio objeto; si gasta cargas, las del objeto. Lo que vuelve con un descanso lo planea uso.ts. Puro.
 
+import { describirMod } from './describir';
 import { activosDe } from './efectos';
 import { limpiarHabilidad, mecanicaDe, tiradasDe, validarHabilidad } from './habilidades';
 import type { Estado, HabilidadObjeto, HabilidadPj, Objeto, Personaje } from './tipos';
@@ -25,7 +26,9 @@ export function deIdHabilidadObjeto(id: string): { objetoId: string; habId: stri
 }
 
 /** Cuántas veces se puede usar ahora y como mucho: sus usos propios, o las cargas del objeto que gasta cada vez. */
-export function usosHabilidad(o: Pick<Objeto, 'cargas' | 'cargasMax'>, h: HabilidadObjeto): { usos: number; usosMax: number } | null {
+export function usosHabilidad(o: Pick<Objeto, 'cargas' | 'cargasMax'> & { cantidad?: number }, h: HabilidadObjeto): { usos: number; usosMax: number } | null {
+  // Un pergamino: tantas veces como unidades queden
+  if (h.consume) return { usos: o.cantidad ?? 1, usosMax: o.cantidad ?? 1 };
   if (h.cargas && h.cargas > 0 && o.cargasMax) {
     return { usos: Math.floor((o.cargas ?? 0) / h.cargas), usosMax: Math.floor(o.cargasMax / h.cargas) };
   }
@@ -42,6 +45,10 @@ export function lineasUso(h: HabilidadObjeto, o?: Pick<Objeto, 'nombre'>): strin
     h.area ? `Área: ${h.area}` : '',
     h.duracion ? `Duración: ${h.duracion}` : '',
     h.conjuroAsociado ? `Lanza ${h.conjuroAsociado}` : '',
+    h.recuperaEspacio ? `Recupera un espacio de conjuro${h.recuperaEspacio < 9 ? ` de nivel ${h.recuperaEspacio} o menos` : ''}` : '',
+    h.alUsar?.modificadores.length ? `Mientras dura: ${h.alUsar.modificadores.map(describirMod).join(', ')}` : '',
+    h.paraSiempre?.length ? `Para siempre: ${h.paraSiempre.map(describirMod).join(', ')}` : '',
+    h.consume ? 'Se gasta al usarlo' : '',
     h.cargas ? `Gasta ${h.cargas} ${h.cargas === 1 ? 'carga' : 'cargas'}${o ? ` de ${o.nombre}` : ''}` : '',
   ].filter(Boolean);
 }
@@ -53,14 +60,15 @@ export function lineasUso(h: HabilidadObjeto, o?: Pick<Objeto, 'nombre'>): strin
 export function rasgoDeHabilidadObjeto(o: Objeto, h: HabilidadObjeto): HabilidadPj {
   const {
     modificadores: _m, cargas: _c, alcance: _a, objetivo: _o, area: _ar, duracion: _d, requisito: _r, conjuroAsociado: _ca,
-    usos: _u, usosMax: _um, recarga: _re, ...base
+    usos: _u, usosMax: _um, recarga: _re, alUsar: _al, recuperaEspacio: _rec, paraSiempre: _ps, consume: _con, ...base
   } = h;
   const u = usosHabilidad(o, h);
   const porCargas = !!(h.cargas && o.cargasMax);
   const recarga = porCargas ? o.recarga : h.recarga;
   const descripcion = [h.descripcion, ...lineasUso(h, o)].filter(Boolean).join('\n');
   return {
-    ...base, id: idHabilidadObjeto(o.id, h.id), tipo: h.tipo ?? 'otro', origen: `objeto:${o.id}`, fuente: { tipo: 'objeto', nombre: o.nombre },
+    // Sin dibujo propio, el del objeto: se reconoce de un vistazo en la barra y en la ficha
+    ...(o.imagenUrl ? { iconoUrl: o.imagenUrl } : {}), ...base, id: idHabilidadObjeto(o.id, h.id), tipo: h.conjuro ? 'conjuro' : h.tipo ?? 'otro', ...(h.conjuro?.nivel ? { preparado: true } : {}), origen: `objeto:${o.id}`, fuente: { tipo: 'objeto', nombre: o.nombre },
     ...(u ? { usos: u.usos, usosMax: u.usosMax } : {}),
     ...(recarga ? { recarga } : {}),
     // Lo que solo tiene un objeto va al final de su texto: así se lee igual en la barra y en el registro
@@ -93,6 +101,11 @@ export function usarHabilidadObjeto(e: Estado, pjId: string, id: string, delta: 
   if (!ref || !o || !h) throw new Error('Ese objeto ya no tiene esa habilidad');
   // Solo quien lo lleva (y el permiso de la acción es el de ese personaje)
   if (o.propietario.tipo !== 'personaje' || o.propietario.id !== pjId) throw new Error(`${o.nombre} ya no lo lleva ese personaje`);
+  if (h.consume) {
+    const quedan = o.cantidad + delta;
+    if (quedan < 0) throw new Error(`No queda ${o.nombre}`);
+    return { ...e, objetos: quedan ? e.objetos.map((x) => (x.id === o.id ? { ...x, cantidad: quedan } : x)) : e.objetos.filter((x) => x.id !== o.id) };
+  }
   if (h.cargas && h.cargas > 0 && o.cargasMax) {
     const nuevo = (o.cargas ?? 0) + delta * h.cargas;
     if (delta < 0 && nuevo < 0) throw new Error(`${h.nombre}: a ${o.nombre} no le quedan cargas (gasta ${h.cargas})`);
@@ -138,16 +151,23 @@ export function validarHabilidadesObjeto(l: HabilidadObjeto[] | undefined): stri
   return null;
 }
 
-/** Sin espacios de sobra ni campos vacíos; nunca conjuro ni modificadores (eso va en el objeto). */
+/**
+ * Sin espacios de sobra ni campos vacíos; nunca modificadores (van en el objeto) ni más conjuro que el que lanza el
+ * propio objeto, que siempre es innato.
+ */
 export function limpiarHabilidadObjeto(h: HabilidadObjeto): HabilidadObjeto {
   const r = limpiarHabilidad(h) as HabilidadObjeto;
-  delete r.conjuro;
+  if (!r.conjuro?.innato || !r.conjuroAsociado?.trim()) { delete r.conjuro; delete r.compendioId; }
   delete r.preparado;
   delete r.modificadores;
   for (const k of ['alcance', 'objetivo', 'area', 'duracion', 'requisito', 'conjuroAsociado'] as const) {
     const v = r[k]?.trim();
     if (v) r[k] = v; else delete r[k];
   }
+  if (!r.consume) delete r.consume;
+  if (!r.paraSiempre?.length) delete r.paraSiempre;
+  if (!r.alUsar?.modificadores?.length) delete r.alUsar;
+  if (!(r.recuperaEspacio && r.recuperaEspacio >= 1 && r.recuperaEspacio <= 9)) delete r.recuperaEspacio;
   if (r.cargas) { delete r.usos; delete r.usosMax; delete r.recarga; } else delete r.cargas;
   if (r.usosMax == null) { delete r.usos; delete r.recarga; } else if (r.usos != null && r.usos > r.usosMax) r.usos = r.usosMax;
   return r;
@@ -176,4 +196,4 @@ export function habilidadDeTexto(texto: string, nombreObjeto: string): Habilidad
 }
 
 /** Si la habilidad hace algo al usarla (tira, pide una salvación o tiene usos), o solo se lee. */
-export const habilidadActiva = (h: HabilidadObjeto) => mecanicaDe(h) !== 'texto' || tiradasDe(h).length > 0 || h.usosMax != null || !!h.cargas;
+export const habilidadActiva = (h: HabilidadObjeto) => mecanicaDe(h) !== 'texto' || tiradasDe(h).length > 0 || h.usosMax != null || !!h.cargas || !!h.alUsar || !!h.recuperaEspacio || !!h.paraSiempre?.length || !!h.consume;

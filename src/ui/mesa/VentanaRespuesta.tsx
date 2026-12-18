@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { actorDe } from '../../domain/actor';
 import { azar } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
+import { rasgoDe } from '../../domain/conjurosObjeto';
 import { espacioPara, REACCIONES } from '../../domain/reacciones';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
@@ -93,7 +94,7 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
       error = hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: 'nada' });
     } else {
       const habilidadId = habilidadDeReaccion(estado, actorId, r);
-      const h = p.habilidades?.find((y) => y.id === habilidadId);
+      const h = habilidadId ? rasgoDe(estado, p, habilidadId) : undefined;
       const def = REACCIONES.find((d) => d.id === r);
       if (!h || !def) { avisar('Esa reacción ya no se puede usar'); return; }
       const valor = RESTAN.has(r) ? tirarResta(estado, actorId, r) : undefined;

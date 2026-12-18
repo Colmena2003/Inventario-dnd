@@ -294,6 +294,11 @@ export interface DatosConjuro {
   ritual?: boolean;
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
+  /**
+   * Solo en los innatos: cada uso de más lo lanza un nivel más alto, hasta estos usos de una vez (las cargas de una
+   * Wand of Fireballs: 1 carga, nivel 3; 2 cargas, nivel 4…).
+   */
+  subeConUsos?: number;
   /** Característica propia con la que se lanza (los conjuros de raza o de dote); sin ella, la del personaje. */
   caracteristica?: Caracteristica;
 }
@@ -536,10 +541,21 @@ export interface HabilidadObjeto extends HabilidadPj {
   duracion?: string;
   /** Cuándo se puede usar: «Solo con la espada desenvainada», «Al quedarte a 0 PV». */
   requisito?: string;
-  /** Un conjuro que lanza, por su nombre («Misty Step»). Los que enseña de verdad van en `Objeto.conjuros`. */
+  /**
+   * Un conjuro que lanza, por su nombre («Misty Step»). Con sus datos en `conjuro` (innato: gasta las cargas o los usos
+   * del objeto) se lanza entero, con objetivos y plantilla. Los que enseña de verdad van en `Objeto.conjuros`.
+   */
   conjuroAsociado?: string;
   /** Gasta esas cargas del objeto en vez de tener usos propios. */
   cargas?: number;
+  /** Lo que le pone a quien lo usa mientras dura (volar 10 minutos, resistencia al fuego 1 hora). */
+  alUsar?: PlantillaEfecto;
+  /** Devuelve un espacio de conjuro gastado, el más alto hasta ese nivel (Pearl of Power: 3). */
+  recuperaEspacio?: number;
+  /** Lo que sube para siempre a quien la usa (un manual que se lee: +2 CON, hasta 30): queda como un rasgo en su ficha. */
+  paraSiempre?: Modificador[];
+  /** Gasta el propio objeto: al usarla se va una unidad (un pergamino se deshace al leerlo). */
+  consume?: boolean;
 }
 
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */
@@ -674,6 +690,8 @@ export type ObjetivoMod =
   | 'ataque' | 'ataque:cac' | 'ataque:dist' | 'ataque:conjuro'
   // Solo cuerpo a cuerpo con Fuerza (Ataque temerario)
   | 'ataque:cac:fue'
+  // Solo el golpe desarmado (Wraps of Unarmed Power)
+  | 'ataque:desarmado' | 'dano:desarmado'
   | 'dano' | 'dano:cac' | 'dano:dist' | 'danoExtra' | 'critico'
   // Solo con Fuerza (la Furia [5e]): en cualquier ataque, o solo cuerpo a cuerpo
   | 'dano:fue' | 'dano:cac:fue'

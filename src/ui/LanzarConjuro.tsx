@@ -38,6 +38,7 @@ import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
 import { edicionPj } from '../domain/ediciones';
+import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
 
 const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
 /** Con tantos, es que vale para toda la party. */
@@ -59,14 +60,16 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const chat = useChat();
   useEscape(onCerrar);
 
+  // El que lanza un objeto no guarda el texto del conjuro (solo lo que gasta): se lee del compendio
+  const deObjeto = !!deIdHabilidadObjeto(h.id);
   const [entrada, setEntrada] = useState<EntradaConjuro | undefined>();
   useEffect(() => {
-    if (h.conjuro?.tipo || !h.compendioId) return;
+    if ((h.conjuro?.tipo && !deObjeto) || !h.compendioId) return;
     let vivo = true;
     void cargarCompendio().then((l) => { if (vivo) setEntrada(l.find((x) => x.id === h.compendioId) as EntradaConjuro | undefined); }).catch(() => { /* se lanza con lo que hay en la ficha */ });
     return () => { vivo = false; };
-  }, [h.conjuro?.tipo, h.compendioId]);
-  const hechizo = useMemo(() => hechizoResuelto(h, entrada), [h, entrada]);
+  }, [h.conjuro?.tipo, h.compendioId, deObjeto]);
+  const hechizo = useMemo(() => (deObjeto && entrada ? { ...h, descripcion: entrada.descripcion } : hechizoResuelto(h, entrada)), [h, entrada, deObjeto]);
   const c = hechizo.conjuro!;
 
   const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
@@ -256,12 +259,12 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
 
         {(c.nivel > 0 || c.innato) && opcion && (
           <div className="lz-bloque">
-            <h3>{c.innato ? 'Innato' : 'Espacio'}</h3>
+            <h3>{c.innato ? (hechizo.fuente?.tipo === 'objeto' ? hechizo.fuente.nombre : 'Innato') : 'Espacio'}</h3>
             <div className="lz-espacios" role="radiogroup" aria-label="Espacio de conjuro">
               {opciones.filter((o) => o.ritual || o.innato || o.gratis).map((o) => (
                 <button key={clave(o)} type="button" role="radio" aria-checked={clave(o) === clave(opcion)} className={`lz-sin ${o.gratis ? 'gratis' : ''} ${clave(o) === clave(opcion) ? 'on' : ''}`} onClick={() => setEspacio(clave(o))}>
-                  <b>{o.ritual ? 'Ritual' : o.gratis ? 'Gratis' : '✦'}</b>
-                  <small>{o.ritual ? 'Sin espacio · +10 min' : Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}${o.gratis ? ' sin espacio' : ''}` : 'A voluntad'}</small>
+                  <b>{o.ritual ? 'Ritual' : o.gratis ? 'Gratis' : o.usos ? `Nivel ${o.nivel}` : '✦'}</b>
+                  <small>{o.ritual ? 'Sin espacio · +10 min' : o.usos ? `Gasta ${o.usos} de ${o.libres}` : Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}${o.gratis ? ' sin espacio' : ''}` : 'A voluntad'}</small>
                 </button>
               ))}
               {/* Los espacios, como en la ficha: cada nivel que alcanza es una casilla; las agotadas no se eligen */}

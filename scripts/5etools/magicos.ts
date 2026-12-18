@@ -6,14 +6,15 @@
 // conjuros que lanza). Lo que el texto condiciona («durante 1 minuto», «si gastas una carga») NO se pone como fijo: se
 // queda en la descripción y la ficha se marca «parcial».
 
-import { textoArea } from '../../src/domain/alcances';
 import { HABILIDAD_INGLES, NOMBRE_HAB } from '../../src/domain/catalogo';
-import type { EntradaConjuro, EntradaObjeto } from '../../src/domain/compendio';
+import type { EligeConjuroMagico, EntradaConjuro, EntradaObjeto } from '../../src/domain/compendio';
+import { habilidadDeConjuro } from '../../src/domain/objetosMagicos';
 import { ranuraPorNombre } from '../../src/domain/reglas';
 import type { Caracteristica, DanoExtra, HabilidadObjeto, Modificador, Movimiento5e, ObjetivoMod, Rareza, TipoRanura } from '../../src/domain/tipos';
 import type { Con } from './cargar';
 import { slug } from './conjuros';
 import { objetoDe5e, tipoDe, type MaestriaCruda } from './objetos';
+import { poderesDeTexto } from './poderesTexto';
 import { aTexto, limpiar } from './texto';
 
 const RAREZA: Record<string, Rareza> = { common: 'común', uncommon: 'poco común', rare: 'raro', 'very rare': 'muy raro', legendary: 'legendario', artifact: 'artefacto' };
@@ -122,6 +123,16 @@ function modificadoresDe(x: Con, entero: string, esArma: boolean, esProteccion: 
     }
   }
 
+  // «Your Constitution increases by 2, to a maximum of 20», «your Strength is 20 unless…»: 5etools no siempre lo trae
+  else if (!seLee) {
+    for (const f of frases(texto)) {
+      const m = f.match(/^(?:[A-Z][\w ]+\. )?(?:• )?(?:while you are attuned to this magic weapon, )?your (strength|dexterity|constitution|intelligence|wisdom|charisma)(?: score)? (?:increases by (\d+), to a maximum of (\d+)|is (\d+) unless)/i);
+      if (!m) continue;
+      const car = CAR_LARGA[m[1].toLowerCase()][0];
+      mods.push(m[4] ? { objetivo: `car:${car}`, valor: Number(m[4]), fijar: true } : { objetivo: `car:${car}`, valor: Number(m[2]), hasta: Number(m[3]) });
+    }
+  }
+
   if (x.bonusAc && !esProteccion && /wearing no armor and using no shield/i.test(texto)) mods.push({ objetivo: 'ca', valor: num(x.bonusAc), sinArmadura: true, sinEscudo: true });
   else if (x.bonusAc && !esProteccion) si(fijo(texto, /\bAC\b|armor class/i), () => mas('ca', x.bonusAc));
   const otraCa = sinArmaduraDe(texto);
@@ -133,7 +144,9 @@ function modificadoresDe(x: Con, entero: string, esArma: boolean, esProteccion: 
   if (x.bonusProficiencyBonus) si(fijo(texto, /proficiency bonus/i), () => mas('competencia', x.bonusProficiencyBonus));
   if (x.bonusSpellDamage || x.bonusSavingThrowConcentration) falta = true;
   if (!esArma) {
-    if (x.bonusWeapon || x.bonusWeaponAttack) falta = true;
+    // Wraps of Unarmed Power, Insignia of Claws, Demon Armor: solo el golpe desarmado
+    const puno = x.bonusWeapon && frases(texto).some((f) => /\+\d bonus to (?:the |your )?attack (?:rolls )?(?:and|rolls).*unarmed strikes?/i.test(f.replace(/made with your /i, '')) && !CONDICIONAL.test(f));
+    if (puno) { mas('ataque:desarmado', x.bonusWeapon); mas('dano:desarmado', x.bonusWeapon); if (/natural weapons|damage die|instead of the usual/i.test(texto)) falta = true; } else if (x.bonusWeapon || x.bonusWeaponAttack) falta = true;
     // Bracers of Archery (solo con arcos)
     if (x.bonusWeaponDamage) si(fijo(texto, /(?:longbow|ranged).*damage rolls|damage rolls.*(?:longbow|ranged)/i), () => mas('dano:dist', x.bonusWeaponDamage));
   }
@@ -235,7 +248,14 @@ function habilidadesDe(x: Con, texto: string, ctx: CtxMagico, cargasMax?: number
   const a = x.attachedSpells as Record<string, unknown> | unknown[] | undefined;
   if (!a) return { habilidades: [], falta: false };
   if (Array.isArray(a)) return { habilidades: [], falta: true };
-  const cd = Number(texto.match(/save DC (?:of )?(\d+)|\bDC (\d+)/i)?.slice(1).find(Boolean)) || undefined;
+  // La CD de sus conjuros, no la de otra cosa que haga el objeto (la explosión del Staff of the Magi, el empujón de una
+  // piedra): la que el texto llama «save DC» o la de la frase en la que se lanzan. Sin ella, la de quien lo lleva
+  const cd = Number(texto.match(/save DC (?:of |is )?(\d+)/i)?.[1] ?? frases(texto).find((f) => /\bcast/i.test(f) && /\bDC \d+(?! \w+ (?:\(|check|saving))/.test(f))?.match(/\bDC (\d+)/)?.[1]) || undefined;
+  // «You can increase the spell slot level by one for each additional charge you expend», con su tope si lo dice
+  const topeCargas = Number(texto.match(/no more than (\d+) charges/i)?.[1]) || cargasMax;
+  const subeTodo = /each additional charge you expend/i.test(texto) ? topeCargas : undefined;
+  // «Cure Wounds | 1 charge per spell level (maximum 4…)», «cure wounds (1 charge per spell level, up to 4th)»
+  const porNivelDe = (n: string) => Number(texto.match(new RegExp(`${n}[ |(]+1 charge per spell level[^\\d]*(\\d+)`, 'i'))?.[1]) || undefined;
   const golpe = texto.match(/(\+\d+) (?:bonus )?to hit|attack bonus of (\+\d+)|(\+\d+) (?:to|bonus to) (?:the |your )?(?:spell )?attack/i)?.slice(1).find(Boolean);
   const r: HabilidadObjeto[] = [];
   let falta = false;
@@ -244,25 +264,13 @@ function habilidadesDe(x: Con, texto: string, ctx: CtxMagico, cargasMax?: number
     const nombre = conFuente.split('|')[0];
     const c = ctx.conjuro(nombre, x.edicion);
     if (!c) { falta = true; return; }
-    const nivel = Math.max(c.conjuro.nivel, Number(nivelRef) || 0);
-    const sube = Math.floor((nivel - c.conjuro.nivel) / (c.conjuro.porNivelCada ?? 1));
-    const mas = c.conjuro.porNivel && sube > 0 ? `+${Array(sube).fill(c.conjuro.porNivel).join('+')}` : '';
+    // «the Evard's black tentacles spell (DC 18)», «finger of death (save 18)»: pegada a su nombre, manda
+    const suya = Number(texto.match(new RegExp(`${c.nombre.replace(/[^\w ]/g, '.')}(?: spell)? \\((?:save (?:DC )?|DC )(\\d+)`, 'i'))?.[1]) || (Number(texto.match(/\(save (\d+)\)/i)?.[1]) || cd);
+    const alcanza = porNivelDe(c.nombre);
+    const subeHasta = alcanza ?? (uso.cargas === 1 ? subeTodo : undefined);
     const id = `ho-${slug(nombre)}${nivelRef ? `-${nivelRef}` : ''}`;
     if (r.some((h) => h.id === id)) return;
-    const { cdConjuros: _c, ...salvacion } = c.salvacion ?? { car: 'des' as const };
-    r.push({
-      id, nombre: c.nombre + (nivel > c.conjuro.nivel ? ` (nivel ${nivel})` : ''), tipo: 'otro', coste: c.coste.split(' · ')[0], mecanica: c.mecanica, conjuroAsociado: c.nombre,
-      ...(c.iconoUrl ? { iconoUrl: c.iconoUrl } : {}), ...(c.alcance ? { alcance: c.alcance } : {}), ...(c.duracionTexto ? { duracion: c.duracionTexto } : {}),
-      ...(c.alcancePies?.area ? { area: textoArea(c.alcancePies.area) } : {}),
-      ...(c.tiradas?.length ? {
-        tiradas: c.tiradas.map((t) => {
-          if (t.tipo === 'ataque') { const { bonoConjuros: _b, ...sin } = t; return golpe ? { ...sin, formula: `1d20${golpe}` } : t; }
-          return mas && !t.sinEscala ? { ...t, formula: `${t.formula}${mas}` } : t;
-        }),
-      } : {}),
-      ...(c.salvacion ? { salvacion: cd ? { ...salvacion, cd } : c.salvacion } : {}),
-      ...uso,
-    });
+    r.push(habilidadDeConjuro(c, id, { nivel: Number(nivelRef) || undefined, cd: suya, ataque: golpe, subeHasta, uso: { ...uso, ...(alcanza ? { cargas: 1 } : {}) } }));
   };
   const cada = (grupo: unknown, uso: (n: number) => Partial<HabilidadObjeto> | null) => {
     for (const [k, l] of Object.entries((grupo ?? {}) as Record<string, string[]>)) {
@@ -279,6 +287,31 @@ function habilidadesDe(x: Con, texto: string, ctx: CtxMagico, cargasMax?: number
     else falta = true;
   }
   return { habilidades: r.slice(0, MAX_HABILIDADES), falta: falta || r.length > MAX_HABILIDADES };
+}
+
+/** La CD y el ataque de un pergamino o un objeto que guarda un conjuro, por su nivel (DMG). */
+const CD_NIVEL = [13, 13, 13, 15, 15, 17, 17, 18, 18, 19];
+
+/** «Spell Scroll (3rd Level)», «Enspelled Armor (Level 2)», «Spellwrought Tattoo (Cantrip)»: el conjuro se elige al añadirlo. */
+export function eligeConjuroDe(nombre: string): EligeConjuroMagico | undefined {
+  const m = nombre.match(/^(Spell Scroll|Enspelled (?:Armor|Staff|Weapon)|Spellwrought Tattoo) \((?:(Cantrip)|Level (\d)|(\d)\w\w Level)\)$/);
+  if (!m) return undefined;
+  const nivel = m[2] ? 0 : Number(m[3] ?? m[4]);
+  const cd = CD_NIVEL[nivel];
+  const escuelas = m[1] === 'Enspelled Armor' ? ['Abjuración', 'Ilusión'] : m[1] === 'Enspelled Weapon' ? ['Conjuración', 'Adivinación', 'Evocación', 'Nigromancia', 'Transmutación'] : undefined;
+  return { nivel, ...(escuelas ? { escuelas } : {}), cd, ataque: cd - 8, gasta: m[1].startsWith('Enspelled') ? 'carga' : 'objeto' };
+}
+
+/** Los manuales y tomos que suben una característica al leerlos: la subida se queda en la ficha, aunque el libro se vaya. */
+function lecturaDe(nombre: string, texto: string): HabilidadObjeto[] {
+  const m = /^(?:Manual|Tome) of\b/.test(nombre) && texto.match(/spend (\d+) hours over[^.]*your (strength|dexterity|constitution|intelligence|wisdom|charisma)(?: score)? increases by (\d+)/i);
+  if (!m) return [];
+  const [car, larga] = CAR_LARGA[m[2].toLowerCase()];
+  return [{
+    id: 'ho-leer', nombre, tipo: 'otro', coste: `${m[1]} horas de estudio`, mecanica: 'texto', usosMax: 1, recarga: 'Nunca sola (un siglo)',
+    descripcion: `Al terminar de estudiarlo, tu ${larga} sube ${m[3]} para siempre (hasta un máximo de 30). Después el libro pierde su magia durante un siglo.`,
+    paraSiempre: [{ objetivo: `car:${car}`, valor: Number(m[3]), hasta: 30 }],
+  }];
 }
 
 // ── La entrada ────────────────────────────────────────────────────
@@ -343,12 +376,18 @@ export function magicoDe5e(x0: Con, ctx: CtxMagico, variante?: Variante): Entrad
 
   const { mods, falta: faltaMods } = t === 'P' ? { mods: [], falta: true } : modificadoresDe(x, cuerpo, clase === 'arma' || municion, clase === 'armadura');
   const cargas = consumible ? {} : cargasDe(x);
-  const { habilidades, falta: faltaHab } = consumible ? { habilidades: [], falta: !!x.attachedSpells } : habilidadesDe(x, cuerpo, ctx, cargas.cargasMax);
+  const { habilidades: conjuros, falta: faltaHab } = consumible ? { habilidades: [], falta: !!x.attachedSpells } : habilidadesDe(x, cuerpo, ctx, cargas.cargasMax);
   const extras = clase === 'arma' ? danosExtraDe(cuerpo) : [];
+  // Lo que el texto cuenta que se activa y 5etools no trae como dato. Una baraja lo hace carta a carta: se lee
+  const eligeConjuro = eligeConjuroDe(nombre);
+  const lectura = lecturaDe(nombre, cuerpo);
+  const poderes = lectura.length ? lectura : consumible || eligeConjuro || /\bDeck\b/.test(nombre) ? [] : poderesDeTexto(cuerpo, { nombre: nombre.slice(0, 60), cargasMax: cargas.cargasMax, conConjuros: conjuros.length > 0, extras, dano: DANO });
+  const habilidades = [...conjuros, ...poderes.filter((h) => !conjuros.some((c) => c.id === h.id || c.nombre === h.nombre))].slice(0, MAX_HABILIDADES);
 
   const ranura: TipoRanura | null = clase !== 'equipo' || municion ? null
     : t === 'RG' ? 'anillo' : !x.wondrous || NO_SE_PONE.test(nombre) ? null : PRENDAS.find(([re]) => re.test(nombre))?.[1] ?? ranuraPorNombre(nombre);
-  const bono = num(x.bonusWeapon ?? (clase === 'armadura' ? x.bonusAc : undefined) ?? 0);
+  // En una armadura, el bono mágico es a la CA: el de ataque que traiga (Demon Armor) no va ahí
+  const bono = num((clase === 'armadura' ? x.bonusAc : x.bonusWeapon) ?? 0);
   const sintoniza = !!x.reqAttune && x.reqAttune !== 'optional';
   const nombreBase = typeof x.baseItem === 'string' ? tituloBase(x.baseItem) : undefined;
   const base = nombreBase ? ctx.fichasBase.get(`objeto:${slug(nombreBase)}${x.edicion === '2024' ? '-2024' : ''}`) ?? ctx.fichasBase.get(`objeto:${slug(nombreBase)}`) : undefined;
@@ -384,7 +423,7 @@ export function magicoDe5e(x0: Con, ctx: CtxMagico, variante?: Variante): Entrad
   if (cura) objeto.tiradaUso = { formula: cura[1].replace(/\s+/g, ''), efecto: 'curacion' };
 
   const imagen = ctx.imagen(String(x.name), x.source);
-  const algo = !!(bono || mods.length || habilidades.length || extras.length || cargas.cargasMax || objeto.tiradaUso || objeto.critico || contiene);
+  const algo = !!(bono || mods.length || habilidades.length || extras.length || cargas.cargasMax || objeto.tiradaUso || objeto.critico || contiene || eligeConjuro);
   const sinRareza = RAREZA[String(x.rarity)] ? '' : x.rarity === 'varies' ? 'Rarity: varies.' : 'Rarity: unknown.';
   return {
     id: `${t === 'P' ? 'objeto' : 'magico'}:${slug(nombre.replace('+', 'mas '))}${x.edicion === '2024' ? '-2024' : ''}`,
@@ -396,6 +435,7 @@ export function magicoDe5e(x0: Con, ctx: CtxMagico, variante?: Variante): Entrad
     ...(propio?.maestria ? { maestria: propio.maestria } : {}),
     ...(imagen ?? base?.iconoUrl ? { iconoUrl: imagen ?? base?.iconoUrl } : {}),
     ...(variante ? { bases: variante.bases, forma: variante.forma } : {}),
+    ...(eligeConjuro ? { eligeConjuro } : {}),
     objeto,
   };
 }

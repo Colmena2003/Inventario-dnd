@@ -5,6 +5,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-18, `mesa/repaso-magicos`)**: los conjuros de los objetos se lanzan enteros. Toca `conjuros.ts` (`opcionesDe`, `lanzarConjuro`),
+  `habilidadesObjeto.ts`, `hoja.ts` (golpe desarmado), `tipos.ts`, `catalogo.ts`, `FichaConjuros.tsx`, `Individual.tsx`, `LanzarConjuro.tsx` y `Habilidades.tsx`. Sin SQL.
+  Segunda parte: poderes de objetos en la ficha y el registro (`FichaRasgos.tsx`, `ListaRasgos.tsx`, `RasgoPiezas.tsx`), conjuro a elegir (`ElegirBase.tsx`,
+  `Compendio.tsx`, `Cofres.tsx`, `CrearTienda.tsx`), `acciones.ts` (`usar-habilidad`), `reacciones.ts`, `economia.ts`, `uso.ts` y el nuevo `poderesObjeto.ts`. Sin SQL.
 - **Aviso (2026-12-18, `mesa/objetos-magicos`)**: objetos mágicos de 5etools en el compendio (encargo directo de la dueña). Toca archivos del
   Cofre: `domain/compendio.ts` (categoría `magico`; `esObjeto` vale para las dos), `hoja.ts` (CA sin armadura o sin escudo), `habilidadesObjeto.ts`
   (hasta 20 por objeto), `plantillasTienda.ts`, `Compendio.tsx`, `CompendioPortada.tsx`, `compendioPiezas.tsx`, `tiendas/CrearTienda.tsx`,

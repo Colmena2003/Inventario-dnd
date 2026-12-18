@@ -1,5 +1,7 @@
 // Pantalla 4 del diseño: vista individual con ficha, equipo e inventario filtrable.
 
+import { conjurosDeObjetos } from '../domain/conjurosObjeto';
+import { habilidadesDeObjetos } from '../domain/habilidadesObjeto';
 import { automatico } from '../domain/automatismos';
 import { lazy, Suspense, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
@@ -85,13 +87,14 @@ function leerPestana(): PestanaFicha {
 
 /** El panel izquierdo: se alterna entre los datos, los conjuros y los rasgos; cada navegador recuerda el último. */
 function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: Avisar; onCompendio: () => void }) {
+  const { estado } = useCofre();
   const [pestana, setPestana] = useState(leerPestana);
   const elegir = (t: PestanaFicha) => {
     setPestana(t);
     try { localStorage.setItem(CLAVE_PESTANA, t); } catch { /* solo se pierde al recargar */ }
   };
   const lista = p.habilidades ?? [];
-  const cuenta: Record<PestanaFicha, number | null> = { datos: null, conjuros: lista.filter(esConjuro).length, rasgos: lista.filter((x) => !esConjuro(x)).length };
+  const cuenta: Record<PestanaFicha, number | null> = { datos: null, conjuros: lista.filter(esConjuro).length + conjurosDeObjetos(estado, p).length + habilidadesDeObjetos(estado, p).filter((x) => x.conjuro).length, rasgos: lista.filter((x) => !esConjuro(x)).length + habilidadesDeObjetos(estado, p).filter((x) => !x.conjuro).length };
   const moverCon = (e: KeyboardEvent<HTMLDivElement>) => {
     const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!paso) return;

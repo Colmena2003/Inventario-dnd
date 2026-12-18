@@ -516,6 +516,9 @@
 .eb-op .comp-ic { width: 36px; height: 36px; }
 .eb-op:hover, .eb-op:focus-visible { color: var(--oro-claro); border-color: var(--oro); outline: none; }
 .eb-op.on { color: var(--t-f2e6c8); border-color: var(--oro-claro); background: rgb(from var(--oro-claro) r g b / .12); box-shadow: 0 0 10px rgb(from var(--oro-claro) r g b / .2); }
+.eb-conjuros { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.eb-conjuros input { padding: 8px 12px; font: 16px var(--f-datos); color: var(--t-f2e6c8); background: #0000004d; border: 1px solid var(--t-3a2f1d); }
+.eb-conjuros input:focus-visible { border-color: var(--oro); outline: none; }
 .eb-dialogo { width: 760px; max-width: calc(100% - 32px); padding: 26px 28px; display: flex; flex-direction: column; gap: 16px; }
 .eb-dialogo .eb { max-height: 520px; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
 .eb-dialogo h2 { margin: 0; padding-right: 40px; font: 700 24px/1.15 var(--f-titulo); color: var(--t-eedcb0); }

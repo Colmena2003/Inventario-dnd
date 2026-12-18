@@ -278,6 +278,7 @@ export const OBJETIVOS: { grupo: string; items: DefObjetivo[] }[] = [
 const OBJETIVOS_INTERNOS: DefObjetivo[] = [
   { id: 'dano:fue', nombre: 'Daño con Fuerza', clase: 'numero' },
   { id: 'dano:cac:fue', nombre: 'Daño cuerpo a cuerpo con Fuerza', clase: 'numero' },
+  { id: 'ataque:desarmado', nombre: 'Ataque del golpe desarmado', clase: 'numero' }, { id: 'dano:desarmado', nombre: 'Daño del golpe desarmado', clase: 'numero' },
   { id: 'velocidadDoble', nombre: 'Velocidad doble', clase: 'numero' },
   { id: 'salv:muerte', nombre: 'Salvaciones de muerte', clase: 'numero' },
 ];

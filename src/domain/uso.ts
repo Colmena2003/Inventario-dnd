@@ -47,6 +47,8 @@ const RE_CURA = /recupera\w*\s+(?:\w+\s+){0,2}?(\d*d\d+(?:\s*[+\-−]\s*\d+)?|\d
 
 /** Se puede usar si tiene cargas, se gasta al usarlo (poción, pergamino, comida) o aplica un efecto. */
 export function usable(o: Objeto): boolean {
+  // Un pergamino con su conjuro se usa lanzándolo (habilidadesObjeto.ts, `consume`)
+  if (o.habilidades?.some((h) => h.consume)) return false;
   if (o.cargasMax) return true;
   if (o.alUsar || o.tiradaUso) return true;
   if (o.categoria === 'Comida') return !!o.saciedad;

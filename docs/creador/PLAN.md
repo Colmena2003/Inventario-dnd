@@ -9,8 +9,13 @@ hechizos.json ya generados); dibujos con `scripts/iconos/magicos.ts` (5etools-im
 Solo se aplica lo que el texto dice sin condiciones (`CONDICIONAL`); lo demás se queda en la descripción y la ficha va «parcial» o «texto».
 Variantes («+1 Weapon», Flame Tongue): `bases` + `forma`; `domain/objetosMagicos.ts` (`conBase`, `hallarConBase`, `hallarObjetos`) y `ui/ElegirBase.tsx`.
 `Modificador.sinArmadura`/`sinEscudo` valen en `ca`; `hasta`, también en `caBase`. Los poderes van en `Objeto.habilidades` (máximo 20).
-Pendiente: lanzar los conjuros de un objeto con la puntería y la plantilla del mapa (hoy tiran su daño y gastan cargas desde la barra), bono de los Wraps of
-Unarmed Power a los golpes desarmados, y lo condicionado de las 791 fichas de solo texto y 823 parciales.
+Conjuros de objeto (repaso, rama mesa/repaso-magicos): `HabilidadObjeto.conjuro` innato → `rasgoDeHabilidadObjeto` da un conjuro entero, `opcionesDe` ofrece un nivel por carga
+(`DatosConjuro.subeConUsos`) y `lanzarConjuro` gasta en el objeto (`usarHabilidadObjeto`). Su texto se lee del compendio al lanzar. Golpe desarmado: `ataque:desarmado`, `dano:desarmado`.
+Poderes del texto (`scripts/5etools/poderesTexto.ts`): cada párrafo que se activa (acción, adicional, reacción, cargas o «can't be used again until…») → `HabilidadObjeto` con coste,
+usos, dados, salvación, área y lo que pone (`alUsar`), devuelve (`recuperaEspacio`), sube (`paraSiempre`: manuales) o gasta (`consume`: pergaminos). Los hace `domain/poderesObjeto.ts`.
+Conjuro a elegir (`eligeConjuro`: Spell Scroll, Enspelled, Spellwrought Tattoo): `conConjuro`, `ElegirConjuro` y `VentanaBase`. Las reacciones de objetos salen de `rasgosConObjetos`.
+Pendiente: unas 400 fichas de solo texto, los Spell Gem y Ring of Spell Storing (guardan conjuros), subir la característica que elijas (Book of Vile Darkness).
+Los objetos añadidos antes se completan con «Poner al día con el compendio» en «Ver ficha» (`alDiaConCompendio`, `ui/AlDiaObjeto.tsx`).
 
 ## 000000. AUTOMATIZACIONES BG3 (2026-12-18, rama mesa/automatizar-bg3)
 Rasgos pasivos de clase en `domain/pasivasClase.ts` (reconocidos por nombre o final del compendioId, valen para fichas viejas): crítico mejorado/superior,
