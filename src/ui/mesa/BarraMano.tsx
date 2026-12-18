@@ -16,6 +16,7 @@ import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { esRasgoForma, habilidadesDeForma } from '../../domain/formaSalvaje';
+import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
 import { agotado, recetaDe } from '../../domain/rasgosAuto';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { objetoCura } from '../../domain/uso';
@@ -341,6 +342,8 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       { titulo: x.nombre },
       ...tiradasDe(x).map((t) => ({ texto: `Tirar ${textoBoton(t, bonos)}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
       ...(x.usosMax != null ? [{ texto: `Gastar un uso (quedan ${x.usos ?? x.usosMax})`, icono: UI.menos, onClick: () => { if (acciones.gastar(x, -1)) acciones.enviar(x); } }] : []),
+      // Forma estelar, Compañero salvaje…: se pagan con un uso de Forma salvaje
+      ...(pagaConForma(x) ? [{ texto: `Gastar un uso de Forma salvaje (quedan ${usosFormaDe(estado, p)})`, icono: UI.menos, onClick: () => { if (acciones.gastar(x, -1)) acciones.enviar(x); } }] : []),
       { texto: 'Enseñar en el registro', icono: UI.ojo, onClick: () => acciones.enviar(x) },
     ]);
   };
@@ -362,17 +365,21 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const celdaHab = (x: HabilidadPj, conjuro: boolean): Celda => {
     const est = estiloTipo(x.tipo);
     const nivel = conjuro ? nivelDeConjuro(x) : 0;
-    const usos = x.usosMax != null ? x.usos ?? x.usosMax : undefined;
+    // Lo que se paga con Forma salvaje (Forma estelar, Compañero salvaje…) cuenta los usos de ella
+    const pagaForma = !conjuro && pagaConForma(x);
+    const usos = x.usosMax != null ? x.usos ?? x.usosMax : pagaForma ? usosFormaDe(estado, p) : undefined;
     // Transformado, Forma salvaje es volver a su forma: no se apaga aunque no le queden usos, y lleva la cara de la bestia
     const formaActiva = !conjuro && !!p.forma && esRasgoForma(x.nombre);
-    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0 && !formaActiva;
+    // [2024] Sin usos pero con Resurgimiento salvaje, su ventana deja recuperar uno con un espacio
+    const resurge = !conjuro && !formaActiva && esRasgoForma(x.nombre) && !!recetaDe(estado, p, x)?.sinUso;
+    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0 && !formaActiva && !resurge;
     // Como en BG3: también se oscurece si este turno ya no le queda la acción (o la adicional, o la reacción) que cuesta
     const costes = costesHabilidad(estado, p.id, x);
     const agotado = sinRecurso || sinPagar(costes);
     return {
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado, costes,
       icono: formaActiva && p.forma?.ficha.tokenUrl ? <img src={p.forma.ficha.tokenUrl} alt="" draggable={false} className="bm-forma" /> : iconoHabilidad(x, 30),
-      pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? `${usos}/${x.usosMax} usos` : '', sinRecurso ? (conjuro ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
+      pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, x.coste, conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? (pagaForma ? `gasta Forma salvaje (quedan ${usos})` : `${usos}/${x.usosMax} usos`) : '', sinRecurso ? (conjuro ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
       numeral: conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),

@@ -9,7 +9,7 @@
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
-import { cambiarConocidas, motivoConocidas, motivoNoForma, permitirCambioForma, usosQuedan, usosQueGasta } from './formasDruida';
+import { aplicarCanje, cambiarConocidas, cambiarUsosForma, motivoCanje, motivoConocidas, motivoNoForma, pagaConForma, permitirCambioForma, usosQuedan, usosQueGasta, type CanjeForma } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
 import { acabarFuriaConPesada, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
@@ -161,6 +161,7 @@ export type CuerpoAccion =
    */
   | { tipo: 'forma-salvaje'; personajeId: string; habilidadId: string; forma: Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> | null; entrada?: EntradaRegistro; sinGasto?: true }
   /** [2014] Combat Wild Shape (Luna): transformado, gasta un espacio y recupera `tirada` (1d8 por nivel). Su adicional. */
+  | { tipo: 'forma-canje'; personajeId: string; canje: CanjeForma; entrada?: EntradaRegistro }
   | { tipo: 'forma-curar'; personajeId: string; nivel: number; pacto?: true; tirada: Tirada; entrada?: EntradaRegistro; sinGasto?: true }
   /** [2024] Sus formas conocidas de Forma salvaje: las claves del compendio de criaturas (formasDruida.ts). */
   | { tipo: 'formas-conocidas'; personajeId: string; claves: string[] }
@@ -402,6 +403,12 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       if (m || !a.forma) return m;
       const p = e.personajes.find((x) => x.id === a.personajeId);
       return p ? motivoNoForma(e, p, a.habilidadId, a.forma) : 'Ese personaje ya no está';
+    }
+    case 'forma-canje': {
+      const m = pj(a.personajeId);
+      if (m) return m;
+      const p = e.personajes.find((x) => x.id === a.personajeId);
+      return p ? motivoCanje(e, p, a.canje) : 'Ese personaje ya no está';
     }
     case 'forma-curar': {
       const m = pj(a.personajeId);
@@ -680,7 +687,11 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'usar-habilidad': {
       // Gastar un uso a mano en combate también gasta lo que cuesta el rasgo; devolverlo no toca la acción (se deshace)
       // La de un objeto gasta sus usos (o sus cargas) en el propio objeto
-      const x = deIdHabilidadObjeto(a.habilidadId) ? usarHabilidadObjeto(e, a.personajeId, a.habilidadId, a.delta) : usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
+      // Lo que se paga con Forma salvaje (Forma estelar, Compañero salvaje…) gasta (o devuelve) un uso de ella
+      const paga = (personaje(e, a.personajeId)?.habilidades ?? []).find((h) => h.id === a.habilidadId);
+      const x = deIdHabilidadObjeto(a.habilidadId) ? usarHabilidadObjeto(e, a.personajeId, a.habilidadId, a.delta)
+        : paga && pagaConForma(paga) ? cambiarUsosForma(e, a.personajeId, Math.sign(a.delta))
+        : usarHabilidad(e, a.personajeId, a.habilidadId, a.delta);
       return a.delta < 0 ? gastarPorHabilidad(x, a.personajeId, a.habilidadId) : x;
     }
     case 'gastar-conjuro': {
@@ -756,6 +767,10 @@ function reducir(e: Estado, a: Accion): Estado {
       return { ...conTarjeta, records: sumarUso(conTarjeta.records, p.id, 'rasgo', h.nombre) };
     }
     case 'formas-conocidas': return cambiarConocidas(e, a.personajeId, a.claves);
+    case 'forma-canje': {
+      const x = aplicarCanje(e, a.personajeId, a.canje);
+      return a.entrada ? anotar(x, a.entrada) : x;
+    }
     case 'forma-curar': {
       const conEspacio = a.pacto ? gastarPacto(e, a.personajeId, 1) : gastarEspacio(e, a.personajeId, a.nivel, 1);
       const curado = cambiarPv(conEspacio, a.personajeId, total(a.tirada)).estado;

@@ -12,7 +12,7 @@ import { ABREV_CAR } from './catalogo';
 import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
 import { dadoSuperioridad, dadosSuperioridad, esManiobra, esSuperioridad, leerManiobra } from './maniobras';
 import { condicionDe } from './condiciones';
-import { gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
+import { darEspacio, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { crearTirada, estiloDe, parsearFormula, CASEROS, textoCritico, total, type Tirada } from './dados';
 import { reglasMesaDe } from './reglasMesa';
@@ -363,9 +363,11 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   // [5e] Forma salvaje: se elige la bestia en su ventana (formaSalvaje.ts, la acción `forma-salvaje`); aquí, sus usos
   if (esRasgoForma(h.nombre)) {
     const n = nivelDruida(p);
+    // [2024] Sin usos, con Resurgimiento salvaje (nivel 5) y algún espacio, su ventana deja recuperar uno
+    const resurge = ed === '2024' && n >= 5 && opcionesLanzamiento(p, 1, [], ed).length > 0;
     return {
       // Transformado, pulsarlo es volver a su forma: no hace falta que le queden usos
-      id: 'forma-salvaje', objetivos: 'yo', ...(p.forma ? { sinUso: true } : {}),
+      id: 'forma-salvaje', objetivos: 'yo', ...(p.forma || resurge ? { sinUso: true } : {}),
       lema: p.forma ? `Transformado en ${p.forma.ficha.nombre}: pulsa para volver a tu forma (acción adicional)`
         : `Te transformas en una bestia durante ${horasForma(n)} ${horasForma(n) === 1 ? 'hora' : 'horas'}`,
       usos: n >= 2 ? { max: usosForma(n, ed), recarga: recargaForma(ed) } : null,
@@ -701,18 +703,8 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
     })),
   };
   if (plan.espacio) r = plan.espacio.pacto ? gastarPacto(r, p.id, 1) : gastarEspacio(r, p.id, plan.espacio.nivel, 1);
-  if (plan.recuperaEspacio) {
-    const i = plan.recuperaEspacio - 1;
-    // Uno gastado vuelve; si no hay, se crea uno de más (dura hasta el descanso largo)
-    const ahora = r.personajes.find((x) => x.id === p.id)!;
-    if (ahora.espaciosUsados?.[i]) r = gastarEspacio(r, p.id, plan.recuperaEspacio, -1);
-    else {
-      const creados = [...(ahora.espaciosCreados ?? [])];
-      while (creados.length <= i) creados.push(0);
-      creados[i] += 1;
-      r = { ...r, personajes: r.personajes.map((x) => (x.id === p.id ? { ...x, espaciosCreados: creados } : x)) };
-    }
-  }
+  // Uno gastado vuelve; si no hay, se crea uno de más (dura hasta el descanso largo)
+  if (plan.recuperaEspacio) r = darEspacio(r, p.id, plan.recuperaEspacio);
   if (plan.terminaConcentracion) r = terminarConcentracion(r, p.id);
   if (plan.efecto && r.personajes.some((x) => x.id === plan.objetivoId)) r = aplicarEfecto(r, [plan.objetivoId], plan.efecto);
   if (plan.quitaVeneno) r = { ...r, personajes: r.personajes.map((x) => (x.id === plan.objetivoId ? { ...x, condiciones: x.condiciones.filter((c) => condicionDe(c) !== 'envenenado') } : x)) };

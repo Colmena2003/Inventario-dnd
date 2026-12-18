@@ -7,7 +7,7 @@ import type { EntradaCriatura } from './compendioCriaturas';
 import { ataquesPorAccion, economiaDe } from './economia';
 import { ataqueFormaMagico, EFECTO_FORMA, habilidadesDeForma, usosForma } from './formaSalvaje';
 import { crearTirada } from './dados';
-import { formaDeEntrada, formasDisponibles, motivoConocidas } from './formasDruida';
+import { formaDeEntrada, formasDisponibles, motivoConocidas, pagaConForma, usosFormaDe } from './formasDruida';
 import { hoja } from './hoja';
 import { motivoNoLanzar } from './lanzamiento';
 import { migrar } from './objetos';
@@ -280,5 +280,68 @@ describe('Forma salvaje: Círculo de la Luna y niveles altos', () => {
     expect(esAccionDeBarra(remolino)).toBe(true);
     // Ni el Ataque múltiple ni los ataques con tirada (esos van junto al retrato)
     expect(hs.some((h) => /multiattack|slam/i.test(h.nombre))).toBe(false);
+  });
+});
+
+describe('Forma salvaje: lo que se paga con sus usos', () => {
+  const ESTELAR: HabilidadPj = { id: 'est', nombre: 'Starry Form', descripcion: 'Forma estelar' };
+  const COMPANERO: HabilidadPj = { id: 'comp', nombre: 'Compañero salvaje', descripcion: 'Encontrar familiar' };
+  const usos = (e: Estado) => usosFormaDe(e, yo(e));
+
+  it('Forma estelar y Compañero salvaje gastan un uso de Forma salvaje (y se puede devolver)', () => {
+    expect(pagaConForma(ESTELAR)).toBe(true);
+    expect(pagaConForma(COMPANERO)).toBe(true);
+    // Con su propio contador en la ficha, manda el suyo; Forma salvaje y los conjuros no cuentan
+    expect(pagaConForma({ ...ESTELAR, usosMax: 3 })).toBe(false);
+    expect(pagaConForma(WS)).toBe(false);
+    let e = druida('2014', 2, { habilidades: [WS, ESTELAR, COMPANERO] });
+    expect(usos(e)).toBe(2);
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'est', delta: -1 });
+    expect(usos(e)).toBe(1);
+    expect(yo(e).habilidades!.find((h) => h.id === 'est')!.usos).toBeUndefined();
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'comp', delta: -1 });
+    expect(usos(e)).toBe(0);
+    expect(() => hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'est', delta: -1 })).toThrow(/No quedan usos/);
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'est', delta: 1 });
+    expect(usos(e)).toBe(1);
+    // Vuelven con el descanso, como los de transformarse
+    e = hacer(e, { tipo: 'descansar', plan: prepararDescanso(e, [pj1.id], 'corto') }, dm);
+    expect(usos(e)).toBe(2);
+  });
+
+  it('[2024] Resurgimiento salvaje: sin usos, un espacio da uno; un uso da un espacio de nivel 1, una vez por descanso largo', () => {
+    let e = druida('2024', 5, { habilidades: [WS, ESTELAR] });
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'est', delta: -1 });
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'uso', nivel: 1 } })).toThrow(/no te quedan usos/);
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'ws', delta: -1 });
+    expect(usos(e)).toBe(0);
+    // Sin usos, la ventana se puede abrir igual (para recuperar uno)
+    expect(recetaDe(e, yo(e), WS)?.sinUso).toBe(true);
+    e = hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'uso', nivel: 3 } });
+    expect(usos(e)).toBe(1);
+    expect(yo(e).espaciosUsados?.[2]).toBe(1);
+    // Un uso por un espacio de nivel 1: como no tiene ninguno gastado, se crea uno de más
+    e = hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } });
+    expect(usos(e)).toBe(0);
+    expect(yo(e).espaciosCreados?.[0]).toBe(1);
+    e = hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'uso', nivel: 1 } });
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } })).toThrow(/descanso largo/);
+    e = hacer(e, { tipo: 'descansar', plan: prepararDescanso(e, [pj1.id], 'largo') }, dm);
+    expect(yo(e).formaCanjes).toBeUndefined();
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } })).not.toThrow();
+    // Es de 2024 y del nivel 5
+    expect(() => hacer(druida('2014', 5), { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } })).toThrow(/2024/);
+    expect(() => hacer(druida('2024', 4), { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } })).toThrow(/nivel 5/);
+  });
+
+  it('[2024] Archidruida, Mago de la naturaleza: varios usos por un espacio de 2 niveles cada uno; solo su jugador', () => {
+    let e = druida('2024', 20);
+    expect(usos(e)).toBe(4);
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 2 } }, otro)).toThrow();
+    e = hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 2 } });
+    expect(usos(e)).toBe(2);
+    expect(yo(e).espaciosCreados?.[3]).toBe(1);
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 1 } })).toThrow(/descanso largo/);
+    expect(() => hacer(druida('2024', 19), { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 1 } })).toThrow(/nivel 20/);
   });
 });

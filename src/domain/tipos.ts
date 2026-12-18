@@ -640,6 +640,11 @@ export interface Personaje {
   formasConocidas?: string[];
   /** [2024] Tras un descanso largo puede cambiar una de sus formas conocidas: true mientras no la haya cambiado. */
   formaCambiable?: boolean;
+  /**
+   * [2024] Los canjes de Forma salvaje por espacios que ya ha hecho y no puede repetir hasta el descanso largo:
+   * «resurgimiento» (Resurgimiento salvaje, un uso por un espacio de nivel 1) y «mago» (Archidruida, Mago de la naturaleza).
+   */
+  formaCanjes?: ('resurgimiento' | 'mago')[];
 }
 
 // ── Objetos ────────────────────────────────────────────────────────

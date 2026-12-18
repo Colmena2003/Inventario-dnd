@@ -45,6 +45,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-18 · Forma salvaje, paso 3 (lo que se paga con sus usos)** (misma rama `cofre/forma-salvaje-2`; **sin SQL**;
+sin publicar). `formasDruida.ts`: `pagaConForma` (Compañero salvaje, Forma estelar, Espíritu de fuego salvaje, Entidad
+simbiótica, Ira del mar: `usar-habilidad` gasta el uso de Forma salvaje), `cambiarUsosForma`, `usosFormaDe` y los canjes
+2024 (`CanjeForma`, `motivoCanje`, `aplicarCanje`; acción `forma-canje`): Resurgimiento salvaje (espacio → uso sin usos;
+uso → espacio de nivel 1 una vez por descanso largo) y Mago de la naturaleza (Archidruida 20). `Personaje.formaCanjes`
+(se borra en el descanso largo, `permitirCambioForma`). `conjuros.ts`: `darEspacio` (lo usa también `rasgosAuto.ts`).
+**Toca zona PC 1:** `BarraMano.tsx` (contador y menú de esos rasgos). Probado en local «Prueba Mérida» (nivel 5 2024 con
+Forma estelar de prueba). Novedad `2026-12-18-1830`.
+
 **2026-12-18 · Forma salvaje, paso 2 (Luna y acciones de bestia)** (rama `cofre/forma-salvaje-2`, de main 1010932; **sin
 SQL**; sin publicar). `formaSalvaje.ts`: `habilidadesDeForma` (acciones de la bestia sin tirada de ataque como rasgos
 `forma:<id>` para la barra, con salvación y daño), `lunaDesde`, `lanzaEnForma` (Beast Spells 18: `motivoNoLanzar`),

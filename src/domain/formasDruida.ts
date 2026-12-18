@@ -3,8 +3,10 @@
 // Va aparte de formaSalvaje.ts porque el compendio lee velocidades de actor.ts, que lee la hoja, que lee la forma.
 
 import { valeComoForma, type EntradaCriatura, type OpcionesForma } from './compendioCriaturas';
+import { darEspacio, gastarEspacio, gastarPacto } from './conjuros';
 import { edicionPj, type Edicion } from './ediciones';
-import { esLuna, esRasgoForma, fichaDeForma, formasConocidasMax, nivelDruida, usosForma } from './formaSalvaje';
+import { esLuna, esRasgoForma, fichaDeForma, formasConocidasMax, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
+import { norm } from './texto';
 import type { Estado, FormaSalvaje, HabilidadPj, Personaje } from './tipos';
 
 /** Lo que el compendio necesita saber del druida para filtrar sus formas. */
@@ -98,11 +100,102 @@ export function cambiarConocidas(e: Estado, pjId: string, nuevas: string[]): Est
   };
 }
 
-/** [2024] Al terminar un descanso largo, cada druida con formas conocidas puede cambiar una. */
+/**
+ * [2024] Al terminar un descanso largo, cada druida con formas conocidas puede cambiar una, y vuelve a poder hacer sus
+ * canjes de Forma salvaje por espacios (Resurgimiento salvaje, Mago de la naturaleza).
+ */
 export function permitirCambioForma(e: Estado, ids: string[]): Estado {
-  if (!ids.some((id) => e.personajes.some((p) => p.id === id && nivelDruida(p) >= 2))) return e;
+  const toca = (p: Personaje) => ids.includes(p.id) && nivelDruida(p) >= 2;
+  if (!e.personajes.some(toca)) return e;
   return {
     ...e,
-    personajes: e.personajes.map((p) => (ids.includes(p.id) && nivelDruida(p) >= 2 && edicionPj(e, p) === '2024' && !p.formaCambiable ? { ...p, formaCambiable: true } : p)),
+    personajes: e.personajes.map((p) => {
+      if (!toca(p)) return p;
+      const { formaCanjes: _c, ...sin } = p;
+      void _c;
+      const x = p.formaCanjes ? sin : p;
+      return edicionPj(e, p) === '2024' && !x.formaCambiable ? { ...x, formaCambiable: true } : x;
+    }),
   };
+}
+
+// ── Lo que se paga con un uso de Forma salvaje ─────────────────────────────
+
+/**
+ * [5e] Los rasgos que se pagan con un uso de Forma salvaje en vez de transformarse: Compañero salvaje (druida 2014 de
+ * Tasha y 2024), Forma estelar (Estrellas), Invocar espíritu de fuego salvaje (Fuego salvaje), Entidad simbiótica
+ * (Esporas) e Ira del mar (Mar). Solo si el rasgo no lleva su propio contador en la ficha.
+ */
+const PAGAN_CON_FORMA = /^(wild companion|companero salvaje|starry form|forma estelar|summon wildfire spirit|invocar (al )?espiritu (del |de )?fuego salvaje|symbiotic entity|entidad simbiotica|wrath of the sea|ira del mar)$/;
+export const pagaConForma = (h: Pick<HabilidadPj, 'nombre' | 'conjuro' | 'usosMax'>) =>
+  !h.conjuro && h.usosMax == null && PAGAN_CON_FORMA.test(norm(h.nombre).replace(/\s*\(.*\)$/, ''));
+
+/** Los usos de Forma salvaje que le quedan (0 si no tiene el rasgo). */
+export function usosFormaDe(e: Estado, p: Personaje): number {
+  const h = rasgoForma(p);
+  return h ? usosQuedan(p, h, edicionPj(e, p)) : 0;
+}
+
+/** Suma (o resta, con `delta` negativo) usos a su Forma salvaje, y le pone el contador si aún no lo tenía. */
+export function cambiarUsosForma(e: Estado, pjId: string, delta: number): Estado {
+  const p = e.personajes.find((x) => x.id === pjId);
+  const h = p && rasgoForma(p);
+  if (!p || !h) throw new Error('Ese personaje no tiene Forma salvaje');
+  const ed = edicionPj(e, p);
+  const max = h.usosMax ?? usosForma(nivelDruida(p), ed);
+  const quedan = usosQuedan(p, h, ed);
+  if (quedan + delta < 0) throw new Error('No quedan usos de Forma salvaje');
+  const usos = Math.max(0, Math.min(max, quedan + delta));
+  return {
+    ...e,
+    personajes: e.personajes.map((x) => (x.id !== p.id ? x : {
+      ...x, habilidades: (x.habilidades ?? []).map((y) => (y.id !== h.id ? y : { ...y, usosMax: max, usos, recarga: y.recarga ?? recargaForma(ed) })),
+    })),
+  };
+}
+
+/**
+ * [2024] Los canjes entre Forma salvaje y espacios de conjuro:
+ * - «uso»: Resurgimiento salvaje (nivel 5), sin usos, gasta un espacio y recupera uno (una vez por turno);
+ * - «espacio»: Resurgimiento salvaje, gasta un uso y gana un espacio de nivel 1 (una vez por descanso largo);
+ * - «mago»: Archidruida (nivel 20), Mago de la naturaleza: gasta varios usos y gana un espacio de 2 niveles por uso
+ *   (una vez por descanso largo).
+ */
+export type CanjeForma = { tipo: 'uso'; nivel: number; pacto?: boolean } | { tipo: 'espacio' } | { tipo: 'mago'; usos: number };
+
+/** Por qué no puede hacer ese canje (o null). Que le quede el espacio lo mira el propio gasto. */
+export function motivoCanje(e: Estado, p: Personaje, c: CanjeForma): string | null {
+  const h = rasgoForma(p);
+  if (!h) return 'Ese personaje no tiene Forma salvaje';
+  const ed = edicionPj(e, p);
+  if (ed !== '2024') return 'Es una regla del druida de 2024';
+  const n = nivelDruida(p);
+  const quedan = usosQuedan(p, h, ed);
+  const hechos = p.formaCanjes ?? [];
+  if (c.tipo === 'mago') {
+    if (n < 20) return 'Mago de la naturaleza pide nivel 20 de druida';
+    if (hechos.includes('mago')) return 'Mago de la naturaleza: ya lo has usado (vuelve con un descanso largo)';
+    if (!Number.isInteger(c.usos) || c.usos < 1 || c.usos > 4) return 'Elige de 1 a 4 usos (un espacio de nivel 2 a 8)';
+    if (c.usos > quedan) return `Solo te quedan ${quedan} usos de Forma salvaje`;
+    return null;
+  }
+  if (n < 5) return 'Resurgimiento salvaje pide nivel 5 de druida';
+  if (c.tipo === 'uso') {
+    if (quedan > 0) return 'Solo se puede cuando no te quedan usos de Forma salvaje';
+    if (!Number.isInteger(c.nivel) || c.nivel < 1 || c.nivel > 9) return 'Ese espacio no existe';
+    return null;
+  }
+  if (hechos.includes('resurgimiento')) return 'Resurgimiento salvaje: ya has sacado un espacio (vuelve con un descanso largo)';
+  if (quedan < 1) return 'No quedan usos de Forma salvaje';
+  return null;
+}
+
+/** Hace el canje (ya comprobado con `motivoCanje`). */
+export function aplicarCanje(e: Estado, pjId: string, c: CanjeForma): Estado {
+  const marcar = (x: Estado, cual: 'resurgimiento' | 'mago'): Estado => ({
+    ...x, personajes: x.personajes.map((q) => (q.id === pjId ? { ...q, formaCanjes: [...(q.formaCanjes ?? []).filter((y) => y !== cual), cual] } : q)),
+  });
+  if (c.tipo === 'uso') return cambiarUsosForma(c.pacto ? gastarPacto(e, pjId, 1) : gastarEspacio(e, pjId, c.nivel, 1), pjId, 1);
+  if (c.tipo === 'espacio') return marcar(darEspacio(cambiarUsosForma(e, pjId, -1), pjId, 1), 'resurgimiento');
+  return marcar(darEspacio(cambiarUsosForma(e, pjId, -c.usos), pjId, 2 * c.usos), 'mago');
 }
