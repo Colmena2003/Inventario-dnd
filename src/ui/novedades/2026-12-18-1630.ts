@@ -9,6 +9,6 @@ export default {
     { tipo: 'nuevo', texto: 'La Pearl of Power, la Rod of the Pact Keeper y parecidos te devuelven el espacio de conjuro más alto que puedan.' },
     { tipo: 'nuevo', texto: 'Los manuales y tomos suben tu característica para siempre al leerlos: queda como un rasgo en tu ficha. Y unas Winged Boots te dan vuelo mientras duran.' },
     { tipo: 'nuevo', texto: 'Si un objeto te da Shield, Counterspell u otra reacción, también te la ofrece cuando toca.' },
-    { tipo: 'cambio', texto: 'Los objetos que ya tenías siguen como estaban: quítalos y vuelve a añadirlos desde el compendio para que tengan sus poderes.' },
+    { tipo: 'cambio', texto: 'A los objetos que ya tenías no se les añaden solos: abre «Ver ficha» y pulsa «Poner al día con el compendio». No pierdes las cargas gastadas ni lo que les hayas puesto tú.' },
   ],
 } satisfies Novedad;

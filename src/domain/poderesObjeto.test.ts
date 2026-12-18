@@ -12,7 +12,7 @@ import { textoRecarga } from './habilidades';
 import { habilidadesDeObjetos, limpiarHabilidadObjeto, validarHabilidadObjeto } from './habilidadesObjeto';
 import { hoja } from './hoja';
 import { aplicarLanzamiento, prepararLanzamiento } from './lanzamiento';
-import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto } from './objetosMagicos';
+import { alDiaConCompendio, basesDeMagico, conBase, conConjuro, conjurosParaObjeto } from './objetosMagicos';
 import { textoPoder } from './poderesObjeto';
 import { reaccionesDe, usarReaccion } from './reacciones';
 import type { Estado } from './tipos';
@@ -113,6 +113,27 @@ describe('usar un poder', () => {
   it('Thunderous Greatclub pone la Fuerza a 20', () => {
     expect(de('Thunderous Greatclub').objeto.modificadores).toContainEqual({ objetivo: 'car:fue', valor: 20, fijar: true });
     expect(de('Axe of the Dwarvish Lords').objeto.modificadores).toContainEqual({ objetivo: 'car:con', valor: 2, hasta: 20 });
+  });
+});
+
+describe('poner al día un objeto que ya se tenía', () => {
+  it('le pone sus poderes sin perder lo gastado ni lo añadido a mano, y solo una vez', () => {
+    const { e } = con(de('Winged Boots'));
+    const mia = { id: 'ho-mia', nombre: 'Mía', tipo: 'otro' as const, mecanica: 'texto' as const };
+    const viejo = { ...e.objetos[0], cargas: 1, habilidades: [mia] };
+    const r = alDiaConCompendio(viejo, todo)!;
+    expect(r.cargas).toBe(1);
+    expect(r.habilidades!.map((h) => h.nombre)).toEqual(['Winged Boots', 'Mía']);
+    expect(alDiaConCompendio(r, todo)).toBeNull();
+    expect(alDiaConCompendio({ ...viejo, nombre: 'Botas de mi abuela' }, todo)).toBeNull();
+  });
+
+  it('vale para los hechos sobre un arma, y ninguno recién añadido lo pide', () => {
+    const arma = de('Flame Tongue');
+    const { e } = con(conBase(arma, basesDeMagico(arma, todo).find((b) => b.nombre === 'Longsword')!));
+    expect(alDiaConCompendio(e.objetos[0], todo)).toBeNull();
+    expect(alDiaConCompendio({ ...e.objetos[0], habilidades: undefined }, todo)?.habilidades).toHaveLength(1);
+    for (const x of magicos.filter((y) => !y.bases && !y.eligeConjuro && y.objeto.pesoKg < 40).slice(0, 200)) expect(alDiaConCompendio(con(x).e.objetos[0], todo), x.nombre).toBeNull();
   });
 });
 

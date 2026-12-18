@@ -14,7 +14,8 @@ Conjuros de objeto (repaso, rama mesa/repaso-magicos): `HabilidadObjeto.conjuro`
 Poderes del texto (`scripts/5etools/poderesTexto.ts`): cada párrafo que se activa (acción, adicional, reacción, cargas o «can't be used again until…») → `HabilidadObjeto` con coste,
 usos, dados, salvación, área y lo que pone (`alUsar`), devuelve (`recuperaEspacio`), sube (`paraSiempre`: manuales) o gasta (`consume`: pergaminos). Los hace `domain/poderesObjeto.ts`.
 Conjuro a elegir (`eligeConjuro`: Spell Scroll, Enspelled, Spellwrought Tattoo): `conConjuro`, `ElegirConjuro` y `VentanaBase`. Las reacciones de objetos salen de `rasgosConObjetos`.
-Pendiente: unas 400 fichas de solo texto, los Spell Gem y Ring of Spell Storing (guardan conjuros), subir la característica que elijas (Book of Vile Darkness) y poner al día los objetos ya añadidos.
+Pendiente: unas 400 fichas de solo texto, los Spell Gem y Ring of Spell Storing (guardan conjuros), subir la característica que elijas (Book of Vile Darkness).
+Los objetos añadidos antes se completan con «Poner al día con el compendio» en «Ver ficha» (`alDiaConCompendio`, `ui/AlDiaObjeto.tsx`).
 
 ## 000000. AUTOMATIZACIONES BG3 (2026-12-18, rama mesa/automatizar-bg3)
 Rasgos pasivos de clase en `domain/pasivasClase.ts` (reconocidos por nombre o final del compendioId, valen para fichas viejas): crítico mejorado/superior,

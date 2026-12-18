@@ -6,7 +6,9 @@ import { textoArea } from './alcances';
 import type { EntradaCompendio, EntradaConjuro, EntradaObjeto } from './compendio';
 import type { Edicion } from './ediciones';
 import { sinAcentos } from './texto';
-import type { HabilidadObjeto } from './tipos';
+import { limpiarHabilidadesObjeto } from './habilidadesObjeto';
+import { igualDatos } from './igual';
+import type { HabilidadObjeto, Objeto } from './tipos';
 
 /** Las fichas base de una variante, en el orden del compendio. Vacío si el objeto ya está completo. */
 export function basesDeMagico(x: EntradaObjeto, compendio: readonly EntradaCompendio[]): EntradaObjeto[] {
@@ -174,3 +176,30 @@ export function hallarObjetos(compendio: readonly EntradaCompendio[], texto: str
 
 /** La entrada lista para añadir: con su base puesta si la lleva. */
 export const entradaHallada = (h: Pick<ObjetoHallado, 'x' | 'base'>): EntradaObjeto => (h.base ? conBase(h.x, h.base) : h.x);
+
+/**
+ * Un objeto que ya tiene alguien, con lo que su ficha del compendio trae ahora y a él le falta (se añadió antes de que
+ * la app supiera hacerlo): sus poderes, sus cargas y lo que cambia en la hoja. Conserva los usos gastados y lo que se le
+ * haya añadido a mano. Null si ya está al día o no es del compendio.
+ */
+export function alDiaConCompendio(o: Objeto, compendio: readonly EntradaCompendio[]): Objeto | null {
+  const version = o.edicion ?? '2014';
+  const x = compendio.find((y): y is EntradaObjeto => y.categoria === 'magico' && y.version === version && y.nombre === o.nombre && !y.bases?.length)
+    ?? hallarConBase(compendio, o.nombre, Infinity).filter((h) => h.nombre === o.nombre && h.x.version === version).map(entradaHallada)[0];
+  if (!x || porElegir(x)) return null;
+  const tiene = o.habilidades ?? [];
+  const suyas = x.objeto.habilidades ?? [];
+  const habilidades = [
+    ...suyas.map((h) => { const ya = tiene.find((y) => y.id === h.id); return ya?.usos != null && h.usosMax != null ? { ...h, usos: Math.min(h.usosMax, ya.usos) } : h; }),
+    ...tiene.filter((h) => !suyas.some((y) => y.id === h.id)),
+  ];
+  const nuevo: Objeto = {
+    ...o, ...(habilidades.length ? { habilidades } : {}),
+    ...(!o.modificadores?.length && x.objeto.modificadores?.length ? { modificadores: x.objeto.modificadores } : {}),
+    ...(!o.cargasMax && x.objeto.cargasMax ? { cargasMax: x.objeto.cargasMax, cargas: x.objeto.cargasMax, recarga: x.objeto.recarga } : {}),
+    ...(!o.ranuraEquipo && x.objeto.funcionaSinEquipar ? { funcionaSinEquipar: true } : {}),
+  };
+  const limpio = (l?: HabilidadObjeto[]) => limpiarHabilidadesObjeto(l)?.map(({ usos: _u, ...h }) => h) ?? [];
+  const igual = igualDatos(limpio(o.habilidades), limpio(nuevo.habilidades)) && nuevo.modificadores === o.modificadores && nuevo.cargasMax === o.cargasMax && nuevo.funcionaSinEquipar === o.funcionaSinEquipar;
+  return igual ? null : nuevo;
+}

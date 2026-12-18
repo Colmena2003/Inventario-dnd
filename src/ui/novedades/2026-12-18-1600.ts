@@ -8,6 +8,6 @@ export default {
     { tipo: 'nuevo', texto: 'Las varitas que suben de nivel con más cargas (Wand of Fireballs, Magic Missiles, Lightning Bolts…) te dejan elegir cuántas gastas al lanzar. El Staff of Healing, también.' },
     { tipo: 'nuevo', texto: 'Los Wraps of Unarmed Power y parecidos ya suman a tu golpe desarmado.' },
     { tipo: 'arreglo', texto: 'Unos 40 objetos (Staff of the Magi, Staff of Power, los instrumentos de bardo…) lanzaban sus conjuros con una CD que no era la suya. Y el Staff of Healing de 2024 curaba sin gastar cargas.' },
-    { tipo: 'cambio', texto: 'Si ya habías añadido un objeto mágico que lanza conjuros, quítalo y vuelve a añadirlo desde el compendio para que tenga todo esto.' },
+    { tipo: 'cambio', texto: 'Si ya habías añadido un objeto mágico que lanza conjuros, abre su «Ver ficha» y pulsa «Poner al día con el compendio» para que tenga todo esto.' },
   ],
 } satisfies Novedad;
