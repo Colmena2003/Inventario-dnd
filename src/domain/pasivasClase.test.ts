@@ -98,6 +98,9 @@ describe('Pasivos de clase que la hoja aplica sola', () => {
     expect(tiradaDano(so, { critico: true })!.seleccion.d12).toBe(4);
     // En 2024 no existe (el bárbaro tiene Golpe brutal)
     expect(conHacha({ clases: [{ clase: 'Bárbaro', nivel: 13 }], habilidades: [rasgo('Brutal Critical (2 dice)')] }, '2024').critExtra).toBeUndefined();
+    // Castigo divino mejorado en un arma cuerpo a cuerpo: 1d8 radiante aparte
+    const ids = tiradaDano(conHacha({ clases: [{ clase: 'Paladín', nivel: 11 }], habilidades: [rasgo('Improved Divine Smite')] }, '2014'))!;
+    expect(ids.partes?.find((x) => x.tipo === 'radiante')?.seleccion.d8).toBe(1);
   });
 
   it('Talento fiable: con competencia, el d20 de una prueba de habilidad no baja de 10', () => {
@@ -121,5 +124,14 @@ describe('Pasivos de clase que la hoja aplica sola', () => {
     expect(t.dados[0].valor).toBe(7);
     const dote = h(estado([{ habilidades: [{ id: 'l', nombre: 'Lucky', tipo: 'dote', compendioId: 'dote:lucky' }] }]));
     expect(dote.salvaciones.sab.ajusteD20).toBeUndefined();
+  });
+
+  it('Castigo divino mejorado: +1d8 radiante cuerpo a cuerpo; Pureza corporal; Aura de devoción', () => {
+    const pal = h(estado([{ clases: [{ clase: 'Paladín', nivel: 11 }], habilidades: [rasgo('Improved Divine Smite')] }]));
+    expect(pal.desarmado.extras.some((x) => x.origen === 'Improved Divine Smite')).toBe(false);
+    const monje = h(estado([{ habilidades: [rasgo('Purity of Body')] }]));
+    expect(monje.mods.some((m) => m.objetivo === 'inmuneCondicion' && m.texto === 'envenenado')).toBe(true);
+    const dev = estado([{ clases: [{ clase: 'Paladín', nivel: 7 }], habilidades: [rasgo('Aura of Devotion')] }, {}], undefined, [{ actorId: 'p0', x: 0, y: 0 }, { actorId: 'p1', x: 1, y: 0 }]);
+    expect(h(dev, 1).mods.some((m) => m.objetivo === 'inmuneCondicion' && m.texto === 'hechizado')).toBe(true);
   });
 });

@@ -52,6 +52,9 @@ export const NOMBRES = {
   auraProteccion: ['Aura of Protection', 'Aura de protección'],
   auraValor: ['Aura of Courage', 'Aura de valor', 'Aura de coraje'],
   criticoBrutal: ['Brutal Critical', 'Crítico brutal'],
+  castigoMejorado: ['Improved Divine Smite', 'Castigo divino mejorado', 'Radiant Strikes', 'Golpes radiantes'],
+  purezaCorporal: ['Purity of Body', 'Pureza corporal', 'Pureza de cuerpo'],
+  auraDevocion: ['Aura of Devotion', 'Aura de devoción'],
   talentoFiable: ['Reliable Talent', 'Talento fiable', 'Talento confiable'],
   ataquesSalvajes: ['Savage Attacks', 'Ataques salvajes'],
 };
@@ -73,6 +76,8 @@ export function modsPasivasClase(p: Pick<Personaje, 'habilidades' | 'clases'>, e
   const tope = ed === '2024' ? 25 : 24;
   con(NOMBRES.campeonPrimigenio, [{ objetivo: 'car:fue', valor: 4, hasta: tope }, { objetivo: 'car:con', valor: 4, hasta: tope }]);
   con(NOMBRES.cuerpoMente, [{ objetivo: 'car:des', valor: 4, hasta: 25 }, { objetivo: 'car:sab', valor: 4, hasta: 25 }]);
+  // Pureza corporal del monje (2014): inmune al veneno y a quedar envenenado
+  con(NOMBRES.purezaCorporal, [{ objetivo: 'inmunidad', texto: 'veneno' }, { objetivo: 'inmuneCondicion', texto: 'envenenado' }]);
   // Atleta excepcional de 2024: ventaja en Atletismo (y en la iniciativa, que ya cuenta iniciativaRasgos.ts)
   const atleta = tiene(p, NOMBRES.atleta);
   if (atleta && ed === '2024') r.push({ objetivo: 'ventaja', texto: 'pruebas de Fuerza (Atletismo)', aplicaA: ['hab:atletismo'], origen: atleta.nombre, objetoId: `clase:${atleta.id}` });
@@ -139,9 +144,10 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
   const mias = todas.filter((f) => f.actorId === p.id);
   let proteccion: { origen: string; valor: number } | null = null;
   let valor: string | null = null;
+  let devocion: string | null = null;
   for (const q of e.personajes) {
-    const prot = tiene(q, NOMBRES.auraProteccion), val = tiene(q, NOMBRES.auraValor);
-    if ((!prot && !val) || !enPie(e, q)) continue;
+    const prot = tiene(q, NOMBRES.auraProteccion), val = tiene(q, NOMBRES.auraValor), dev = tiene(q, NOMBRES.auraDevocion);
+    if ((!prot && !val && !dev) || !enPie(e, q)) continue;
     const alcance = nivelDe(q, PALADIN) >= 18 ? 30 : 10;
     // El paladín mismo siempre; los demás, si alguna de sus fichas está a su alcance en la misma escena
     const cerca = q.id === p.id || mias.some((f) => todas.some((g) => g.actorId === q.id && g.escenaId === f.escenaId && piesEntre(e, f, g) <= alcance));
@@ -152,13 +158,21 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
       if (!proteccion || car > proteccion.valor) proteccion = { origen: `${prot.nombre}${quien}`, valor: car };
     }
     if (val && !valor) valor = `${val.nombre}${quien}`;
+    if (dev && !devocion) devocion = `${dev.nombre}${quien}`;
   }
   if (proteccion) r.push({ objetivo: 'salv:todas', valor: proteccion.valor, origen: proteccion.origen, objetoId: 'aura:proteccion' });
   if (valor) r.push({ objetivo: 'inmuneCondicion', texto: 'asustado', origen: valor, objetoId: 'aura:valor' });
+  if (devocion) r.push({ objetivo: 'inmuneCondicion', texto: 'hechizado', origen: devocion, objetoId: 'aura:devocion' });
   return r;
 }
 
 const BARBARO = /^(barbar)/;
+
+/** Castigo divino mejorado (2014) o Golpes radiantes (2024) del paladín: +1d8 radiante en cada golpe cuerpo a cuerpo. */
+export function danoExtraCac(p: Pick<Personaje, 'habilidades'>): { dado: string; tipo: string; origen: string }[] {
+  const h = tiene(p, NOMBRES.castigoMejorado);
+  return h ? [{ dado: '1d8', tipo: 'radiante', origen: h.nombre }] : [];
+}
 
 /** Suerte del mediano (rasgo de raza, no la dote): repite los 1 naturales del d20 de ataques, pruebas y salvaciones. */
 export function suerteMediano(p: Pick<Personaje, 'habilidades'>): { repetir: number; origen: string } | null {
