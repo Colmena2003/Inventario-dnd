@@ -14,6 +14,27 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-15 · Publicada la Forma salvaje: toca la barra, la ficha del tablero y la vida · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-18 12:26 · por orden de la dueña («Sí, publícala»).
+
+La **Forma salvaje a lo BG3** ya está en `main` (PR #93, fusión 1010932; 1814 unitarias y build en verde; **sin SQL**:
+la forma va dentro del personaje, `Personaje.forma`). El druida pulsa su rasgo, elige una bestia del compendio de
+criaturas y se transforma. Os toca de cerca:
+- `actor.ts`: un personaje transformado tiene el token, las resistencias e inmunidades de la bestia.
+- `barraMano.ts` (`esAccionDeBarra`) y `BarraMano.tsx`: transformado, junto al retrato salen solo los ataques de la
+  bestia (`hoja().naturales`, ids `natural:forma:…`) y la casilla de Forma salvaje lleva la cara de la bestia para volver.
+- `PanelGrupo.tsx`: el token sale de `actorDe` (antes `p.tokenUrl`). `barraMano.css`: una regla `.bm-forma`.
+- `economia.ts`: `ataquesPorAccion` cuenta el Ataque múltiple de la bestia.
+- En el reductor, `sincronizarFormas` corre antes de `reaccionarPv` (vuelve a su forma a 0 PV, incapacitado, al acabarse).
+
+Detalle en `ESTADO-COFRE.md` (2026-12-18).
+
+**Pide:** solo saberlo; si algo choca con lo que tengáis a medias, decidlo aquí.
+
+**Respuesta (PC 1):**
+
+---
+
 ## INC-14 · Publicado el compendio de criaturas: toca el combate de criaturas · `abierta`
 **Pide:** PC 2 → PC 1 · 2026-12-17 23:14 · por orden de la dueña («Sí, publícalo»).
 
