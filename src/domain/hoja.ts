@@ -494,8 +494,8 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo });
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
-  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac', ...(car === 'fue' ? ['ataque:cac:fue' as const] : [])]), car);
-  const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(false, car));
+  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac', 'ataque:desarmado', ...(car === 'fue' ? ['ataque:cac:fue' as const] : [])]), car);
+  const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, [...objetivosDano(false, car), 'dano:desarmado']);
   const n = danoMod.total;
   const fijo = /^\d+$/.test(r.dado);
   const notas = [...(r.origen ? [`Dado: ${r.origen}`] : []), ...r.notas];

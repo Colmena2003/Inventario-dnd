@@ -8,6 +8,7 @@ import { lazy, Suspense, useMemo, useState, type CSSProperties, type MouseEvent 
 import { createPortal } from 'react-dom';
 import { esConjuro, espaciosDe, formulaLanzada, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
 import { conjurosDeObjetos, deIdConjuroObjeto, espaciosDeObjetos } from '../domain/conjurosObjeto';
+import { deIdHabilidadObjeto, habilidadesDeObjetos } from '../domain/habilidadesObjeto';
 import { CasillaEspacios, ROMANO } from './EspaciosConjuro';
 import { cdDe, nombreCar, tiradasDe, type BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
@@ -119,7 +120,8 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const [eligiendo, setEligiendo] = useState(false);
 
   const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
-  const deObjetos = useMemo(() => conjurosDeObjetos(estado, p), [estado, p]);
+  // Los que enseñan sus objetos y los que lanzan ellos con sus cargas (una varita, un bastón)
+  const deObjetos = useMemo(() => [...conjurosDeObjetos(estado, p), ...habilidadesDeObjetos(estado, p).filter((x) => x.conjuro)], [estado, p]);
   const lista = [...(p.habilidades ?? []), ...deObjetos];
   const nivelPj = nivelTotal(p);
   const conjuros = lista.filter(esConjuro);
@@ -156,7 +158,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
       ...(x.conjuro?.efecto && !acciones.automatico ? [{ texto: 'Ponerme el efecto', icono: UI.estrella, onClick: () => acciones.ponerEfecto(x) }] : []),
       'separador',
       { texto: 'Enseñar en el registro', icono: UI.ojo, onClick: () => acciones.enviar(x) },
-      ...(deIdConjuroObjeto(x.id) ? [] : [{ texto: x.origen ? 'Editar' : 'Editar o borrar', icono: UI.lapiz, onClick: () => setEditando(x) }]),
+      ...(deIdConjuroObjeto(x.id) || deIdHabilidadObjeto(x.id) ? [] : [{ texto: x.origen ? 'Editar' : 'Editar o borrar', icono: UI.lapiz, onClick: () => setEditando(x) }]),
     ];
   };
 
@@ -180,7 +182,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
   const sinEspacio = (x: HabilidadPj) => !!x.conjuro && !opcionesDe(p, x, extra, hoja.edicion).length;
   /** Los lanzamientos gratis que le quedan (Hunter's Mark, el conjuro de un objeto…), para el número del icono. */
-  const gratis = (x: HabilidadPj) => (x.usosGratis && x.usosMax != null ? String(x.usos ?? x.usosMax) : undefined);
+  const gratis = (x: HabilidadPj) => ((x.usosGratis || x.conjuro?.innato) && x.usosMax != null ? String(x.usos ?? x.usosMax) : undefined);
   const gastar = (nivelGasto: number, lleno: boolean) => { const m = gastarEspacio(p.id, nivelGasto, lleno ? 1 : -1); if (m) avisar(m, true); };
 
   /** Los espacios de un nivel, a la derecha de su fila del libro: clic en un cuadradito para gastarlo o recuperarlo. */
@@ -231,7 +233,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
         <div>
           <h4>Trucos</h4>
           <div className="cj-iconos">
-            {trucos.map((x) => icono(x, { pista: PISTA_LANZAR, accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) }))}
+            {trucos.map((x) => icono(x, { cuenta: gratis(x), pista: pistaDe(x), accion: 'lanzar', onClick: (e) => lanzarDesde(e, x) }))}
             {!trucos.length && <span className="cj-nada">Sin trucos</span>}
           </div>
         </div>

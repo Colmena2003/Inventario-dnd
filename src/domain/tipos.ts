@@ -294,6 +294,11 @@ export interface DatosConjuro {
   ritual?: boolean;
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
+  /**
+   * Solo en los innatos: cada uso de más lo lanza un nivel más alto, hasta estos usos de una vez (las cargas de una
+   * Wand of Fireballs: 1 carga, nivel 3; 2 cargas, nivel 4…).
+   */
+  subeConUsos?: number;
   /** Característica propia con la que se lanza (los conjuros de raza o de dote); sin ella, la del personaje. */
   caracteristica?: Caracteristica;
 }
@@ -536,7 +541,10 @@ export interface HabilidadObjeto extends HabilidadPj {
   duracion?: string;
   /** Cuándo se puede usar: «Solo con la espada desenvainada», «Al quedarte a 0 PV». */
   requisito?: string;
-  /** Un conjuro que lanza, por su nombre («Misty Step»). Los que enseña de verdad van en `Objeto.conjuros`. */
+  /**
+   * Un conjuro que lanza, por su nombre («Misty Step»). Con sus datos en `conjuro` (innato: gasta las cargas o los usos
+   * del objeto) se lanza entero, con objetivos y plantilla. Los que enseña de verdad van en `Objeto.conjuros`.
+   */
   conjuroAsociado?: string;
   /** Gasta esas cargas del objeto en vez de tener usos propios. */
   cargas?: number;
@@ -674,6 +682,8 @@ export type ObjetivoMod =
   | 'ataque' | 'ataque:cac' | 'ataque:dist' | 'ataque:conjuro'
   // Solo cuerpo a cuerpo con Fuerza (Ataque temerario)
   | 'ataque:cac:fue'
+  // Solo el golpe desarmado (Wraps of Unarmed Power)
+  | 'ataque:desarmado' | 'dano:desarmado'
   | 'dano' | 'dano:cac' | 'dano:dist' | 'danoExtra' | 'critico'
   // Solo con Fuerza (la Furia [5e]): en cualquier ataque, o solo cuerpo a cuerpo
   | 'dano:fue' | 'dano:cac:fue'

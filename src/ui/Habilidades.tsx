@@ -72,7 +72,7 @@ export function useTirarRasgo() {
 }
 
 /** Una forma de lanzar un conjuro, para los menús. */
-export const textoOpcion = (o: OpcionLanzamiento) => (o.ritual ? 'Como ritual, sin espacio (+10 min)' : o.gratis ? `Gratis, sin espacio (quedan ${o.libres})` : o.innato ? `Innato${Number.isFinite(o.libres) ? ` (${o.libres})` : ', a voluntad'}`
+export const textoOpcion = (o: OpcionLanzamiento) => (o.ritual ? 'Como ritual, sin espacio (+10 min)' : o.gratis ? `Gratis, sin espacio (quedan ${o.libres})` : o.innato ? o.usos ? `Nivel ${o.nivel}: gasta ${o.usos} de ${o.libres}` : `Innato${Number.isFinite(o.libres) ? ` (${o.libres})` : ', a voluntad'}`
   : o.pacto ? `Magia del pacto, nivel ${o.nivel} (${o.libres})` : `Espacio de nivel ${o.nivel} (${o.libres})`);
 
 /** «Ataque 1d20+7», «Daño 8d6 fuego»: lo que pone el botón de una tirada. `corto` deja el tipo de daño para la ayuda. */

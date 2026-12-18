@@ -60,7 +60,7 @@ export function rasgoDeHabilidadObjeto(o: Objeto, h: HabilidadObjeto): Habilidad
   const recarga = porCargas ? o.recarga : h.recarga;
   const descripcion = [h.descripcion, ...lineasUso(h, o)].filter(Boolean).join('\n');
   return {
-    ...base, id: idHabilidadObjeto(o.id, h.id), tipo: h.tipo ?? 'otro', origen: `objeto:${o.id}`, fuente: { tipo: 'objeto', nombre: o.nombre },
+    ...base, id: idHabilidadObjeto(o.id, h.id), tipo: h.conjuro ? 'conjuro' : h.tipo ?? 'otro', ...(h.conjuro?.nivel ? { preparado: true } : {}), origen: `objeto:${o.id}`, fuente: { tipo: 'objeto', nombre: o.nombre },
     ...(u ? { usos: u.usos, usosMax: u.usosMax } : {}),
     ...(recarga ? { recarga } : {}),
     // Lo que solo tiene un objeto va al final de su texto: así se lee igual en la barra y en el registro
@@ -138,10 +138,13 @@ export function validarHabilidadesObjeto(l: HabilidadObjeto[] | undefined): stri
   return null;
 }
 
-/** Sin espacios de sobra ni campos vacíos; nunca conjuro ni modificadores (eso va en el objeto). */
+/**
+ * Sin espacios de sobra ni campos vacíos; nunca modificadores (van en el objeto) ni más conjuro que el que lanza el
+ * propio objeto, que siempre es innato.
+ */
 export function limpiarHabilidadObjeto(h: HabilidadObjeto): HabilidadObjeto {
   const r = limpiarHabilidad(h) as HabilidadObjeto;
-  delete r.conjuro;
+  if (!r.conjuro?.innato || !r.conjuroAsociado?.trim()) { delete r.conjuro; delete r.compendioId; }
   delete r.preparado;
   delete r.modificadores;
   for (const k of ['alcance', 'objetivo', 'area', 'duracion', 'requisito', 'conjuroAsociado'] as const) {

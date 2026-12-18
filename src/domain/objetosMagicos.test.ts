@@ -7,8 +7,10 @@ import { accion as crear, aplicarAccion, type CuerpoAccion, type Quien } from '.
 import { anadirEntrada, buscarEnTodo, esObjeto, filtrarCompendio, opcionesColumna, type EntradaCompendio, type EntradaObjeto } from './compendio';
 import { describirMod } from './describir';
 import { objetoActivo } from './efectos';
-import { habilidadesDeObjetos } from './habilidadesObjeto';
+import { opcionesDe } from './conjuros';
+import { habilidadesDeObjetos, limpiarHabilidadObjeto } from './habilidadesObjeto';
 import { hoja } from './hoja';
+import { aplicarLanzamiento, prepararLanzamiento } from './lanzamiento';
 import { validarObjeto } from './objetos';
 import { basesDeMagico, conBase, entradaHallada, hallarConBase, hallarObjetos, nombreConBase } from './objetosMagicos';
 import { datosDeCompendio } from './plantillasTienda';
@@ -138,6 +140,67 @@ describe('objetos mágicos del compendio', () => {
     const r = habilidadesDeObjetos(e, { id });
     expect(r.some((h) => /Fireball/.test(h.nombre))).toBe(true);
     expect(de('Staff of the Magi').objeto.habilidades!.length).toBeGreaterThan(10);
+  });
+
+  it('la CD de sus conjuros es la de los conjuros, no la de otra cosa que haga el objeto', () => {
+    const cds = (n: string, v: string) => [...new Set(de(n, v).objeto.habilidades!.filter((h) => h.salvacion).map((h) => h.salvacion!.cd ?? 'propia'))];
+    for (const v of ['2014', '2024']) {
+      // Los dos dicen una CD 17: la de su explosión. Sus conjuros van con la de quien lo empuña
+      expect(cds('Staff of the Magi', v), v).toEqual(['propia']);
+      expect(cds('Staff of Power', v), v).toEqual(['propia']);
+      expect(cds('Wand of Fireballs', v), v).toEqual([15]);
+      expect(cds('Helm of Brilliance', v), v).toEqual([18]);
+    }
+  });
+
+  it('una varita lanza su conjuro entero: con su área, gastando cargas y subiendo de nivel con más', () => {
+    const { e, id, objetos } = puesto(de('Wand of Fireballs'));
+    const p = e.personajes.find((x) => x.id === id)!;
+    const h = habilidadesDeObjetos(e, { id })[0];
+    expect(h).toMatchObject({ tipo: 'conjuro', preparado: true, conjuro: { nivel: 3, innato: true, alcancePies: { pies: 150, area: { forma: 'esfera', pies: 20 } } } });
+    // 2024: «no more than 3 charges»
+    expect(opcionesDe(p, h).map((o) => [o.nivel, o.usos])).toEqual([[3, 1], [4, 2], [5, 3]]);
+    const enemigo = e.personajes.find((x) => x.id !== id)!.id;
+    const r = prepararLanzamiento(e, { lanzadorId: id, hechizo: h, nivel: 5, objetivos: [enemigo] }, () => 3);
+    if (!r.ok) throw new Error(r.motivo);
+    expect(JSON.stringify(r.plan.tarjeta)).toMatch(/10d6|8d6\+1d6\+1d6|8d6\+2d6/);
+    expect(JSON.stringify(r.plan.tarjeta)).toContain('"cd":15');
+    const tras = aplicarLanzamiento(e, r.plan);
+    expect(tras.objetos.find((o) => o.id === objetos[0].id)!.cargas).toBe(4);
+    expect(tras.personajes.find((x) => x.id === id)!.espaciosUsados).toEqual(p.espaciosUsados);
+    // Sin cargas, no se lanza
+    const vacia: Estado = { ...e, objetos: e.objetos.map((o) => (o.id === objetos[0].id ? { ...o, cargas: 0 } : o)) };
+    expect(prepararLanzamiento(vacia, { lanzadorId: id, hechizo: habilidadesDeObjetos(vacia, { id })[0], nivel: 3, objetivos: [enemigo] }).ok).toBe(false);
+    expect(() => aplicarLanzamiento(vacia, r.plan)).toThrow();
+  });
+
+  it('curar con el Staff of Healing cuesta una carga por nivel, hasta cuatro', () => {
+    for (const v of ['2014', '2024']) {
+      const h = de('Staff of Healing', v).objeto.habilidades!.find((x) => x.nombre === 'Cure Wounds')!;
+      expect(h, v).toMatchObject({ cargas: 1, conjuro: { subeConUsos: 4 } });
+    }
+  });
+
+  it('todos los conjuros de los objetos se pueden lanzar: traen sus datos y siguen al guardar el objeto', () => {
+    let n = 0;
+    for (const x of magicos) {
+      for (const h of x.objeto.habilidades ?? []) {
+        expect(h.conjuro, `${x.nombre}: ${h.nombre}`).toMatchObject({ innato: true });
+        expect(h.conjuro!.tipo, `${x.nombre}: ${h.nombre}`).toBeTruthy();
+        expect(limpiarHabilidadObjeto(h).conjuro, h.nombre).toEqual(h.conjuro);
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(800);
+  });
+
+  it('los Wraps of Unarmed Power suman solo al golpe desarmado', () => {
+    const nada = hojaCon();
+    const con = hojaCon(de('+2 Wraps of Unarmed Power'));
+    expect(con.desarmado.bono.total).toBe(nada.desarmado.bono.total + 2);
+    expect(con.desarmado.danoMod.total).toBe(nada.desarmado.danoMod.total + 2);
+    const armado = (x: EntradaObjeto[]) => hojaCon(base('Longsword'), ...x).ataques[0]?.bono.total;
+    expect(armado([de('+2 Wraps of Unarmed Power')])).toBe(armado([]));
   });
 
   it('se buscan por su nombre ya hecho: «+1 longsword» es «+1 Weapon» sobre esa espada', () => {
