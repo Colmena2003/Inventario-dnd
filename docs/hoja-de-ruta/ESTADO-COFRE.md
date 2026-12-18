@@ -45,6 +45,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Limpieza de reglas por texto** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main el
+2026-12-18 con el sí de la dueña**). El último punto de la auditoría (detalle en `docs/auditoria/INFORME.md`). `ClaveIcono` al dominio;
+`tiradaDeValor` sin deducir la salvación del motivo; ventaja en salvaciones de muerte con `aplicaA: ['salv:muerte']`
+(arregla Durable 2024, que nunca funcionaba; compendio y scripts al día); `norm` y la tabla nombre → característica en
+`texto.ts`. Quedan a propósito la curación por texto como reserva y los rasgos por nombre. Novedad 2026-12-17-2340.
+Con esto el bloque 1 de la auditoría queda cerrado.
+
 **2026-12-17/18 · Compendio de criaturas (4 bloques)** (rama `cofre/bestiario-5etools`, de main 8072490; **sin SQL**;
 sin publicar). `scripts/importar-criaturas.ts` traduce 5etools (oficial, 2014 y 2024 aparte; necesita `fuentes/5etools`
 con `data/bestiary`) a la ficha estructurada; cada bloque es un JSON en `src/data/criaturas/` que la herramienta nueva

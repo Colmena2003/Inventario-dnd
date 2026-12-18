@@ -6,7 +6,8 @@
 // `cargarIconos` los trae justo después de abrir la web y la app se vuelve a pintar (App.tsx). Hasta entonces, los
 // objetos salen con los básicos de abajo (los que usan el menú y las herramientas al cargar) o sin dibujo.
 
-export type ClaveIcono = keyof typeof import('./iconosObjeto').ICONOS;
+import type { ClaveIcono } from '../domain/tipos';
+export type { ClaveIcono };
 
 /** Iconos de objeto: se eligen en el editor y llevan el color de la rareza. Al abrir solo están los básicos. */
 export const ICONOS = {

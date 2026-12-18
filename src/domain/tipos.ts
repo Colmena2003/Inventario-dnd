@@ -6,13 +6,21 @@ import type { Edicion } from './ediciones';
 import type { IdHerramienta } from './herramientas';
 import type { Peticion } from './peticiones';
 import type { Records } from './records';
-import type { ClaveIcono } from '../ui/iconos';
 import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
 import type { Plantilla } from './areasMesa';
 import type { PendienteObjetivo } from './salvacionesPendientes';
 import type { Area } from './alcances';
 import type { EsperaRespuesta } from './ventanaRespuesta';
+
+/**
+ * Los iconos de objeto que se pueden elegir. El dibujo de cada uno está en la interfaz (`ui/iconosObjeto.ts`, que
+ * tiene que tener exactamente estas claves); aquí solo el nombre, para que el dominio no dependa de la interfaz.
+ */
+export type ClaveIcono =
+  | 'sword' | 'axe' | 'bow' | 'staff' | 'dagger' | 'shield' | 'helm' | 'armor' | 'cloak' | 'gloves'
+  | 'boots' | 'amulet' | 'ring' | 'potion' | 'scroll' | 'book' | 'key' | 'gem' | 'herb' | 'ore'
+  | 'fang' | 'bread' | 'meat' | 'apple' | 'flask' | 'hammer' | 'bag' | 'torch' | 'drop' | 'mushroom';
 
 export type Monedas = { ppt: number; po: number; pe: number; pp: number; pc: number };
 
@@ -647,6 +655,8 @@ export type ObjetivoMod =
   | 'dano:fue' | 'dano:cac:fue'
   | 'cdConjuros'
   | 'salv:todas' | `salv:${Caracteristica}`
+  // [5e] Las salvaciones de muerte (la ventaja de Durable o Faro de esperanza va con `aplicaA: ['salv:muerte']`)
+  | 'salv:muerte'
   | 'pruebas:todas' | `prueba:${Caracteristica}` | `hab:${Habilidad}`
   | 'pasiva:percepcion' | 'pasiva:investigacion' | 'pasiva:perspicacia'
   | `vel:${Movimiento5e}`
