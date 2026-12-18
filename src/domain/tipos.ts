@@ -879,6 +879,11 @@ export interface HabilidadCriatura {
   efectosAtaque?: EfectoAtaque[];
   usosMax?: number;
   recarga?: string;
+  /**
+   * Comparte la recarga con las de su mismo grupo (los dos alientos de un dragón metálico de 2014): mientras una se
+   * recarga, las demás tampoco se pueden usar.
+   */
+  recargaGrupo?: string;
   // ── Ficha estructurada (fichaCriatura.ts): lo que la Mesa usa sola en combate ──
   /** Lo que gasta usarla en combate. Sin él, se deduce de su tipo (acción, reacción, legendaria) o de `coste`. */
   gasto?: GastoCriatura;
@@ -934,6 +939,8 @@ export interface SalvacionCriatura {
   condicion?: string;
   /** Lo que pasa si la falla, en texto: «queda apresado 1 minuto». */
   alFallar?: string;
+  /** Si la condición es un agarre, la CD fija para escapar («escape DC 12»). */
+  escapeCd?: number;
   /** Daño propio de la salvación; sin él, el de la acción. */
   danos?: ParteDanoCriatura[];
 }
@@ -966,6 +973,23 @@ export interface AtaqueCriatura {
   area?: string;
   danos: ParteDanoCriatura[];
   salvacion?: SalvacionCriatura;
+  /**
+   * Lo que le pasa a quien recibe el impacto, sin salvación: «queda agarrado (escapar CD 13)», «queda derribado si es
+   * Mediano o más pequeño» (el lobo de 2024). Solo si el ataque impacta.
+   */
+  impacto?: ImpactoCriatura[];
+}
+
+/** Una condición que pone un ataque de criatura al impactar, sin salvación. */
+export interface ImpactoCriatura {
+  /** La condición, en la clave de siempre: «agarrado». */
+  condicion: string;
+  /** Solo si el objetivo es de este tamaño o menor. */
+  tamanoMax?: Tamano;
+  /** Lo que recuerda en el registro: «escapar CD 13». */
+  nota?: string;
+  /** Si es un agarre, la CD fija para escapar («escape DC 13»). */
+  escapeCd?: number;
 }
 
 /** Cuándo salta lo que hace sola una pasiva. */
@@ -1065,6 +1089,18 @@ export interface Criatura {
   recursos?: { acciones?: number; adicionales?: number; reacciones?: number; legendarias?: number };
   /** Lanzadora de conjuros: sin ella, no lo es. */
   lanzador?: LanzadorCriatura;
+  /**
+   * [5e] Su Ataque múltiple (Multiattack): cuántos ataques hace con una acción. El primero gasta la acción y los
+   * demás van dentro de ella, como el Ataque extra de un personaje (economia.ts). Sin él, uno.
+   */
+  ataquesPorAccion?: number;
+  /**
+   * Las acciones que no son ataques pero entran en su Ataque múltiple («makes one Bite attack and uses Constrict», «can
+   * replace one attack with a use of Roar»): sus nombres en minúsculas.
+   */
+  multiataque?: string[];
+  /** De qué criatura del compendio sale («wolf|xmm»), para reconocerla y ponerla al día sin duplicarla. */
+  compendio?: string;
   habilidades: HabilidadCriatura[];
   /** Edición de D&D de su ficha (para filtrar en el bestiario); si falta, vale para las dos. */
   edicion?: Edicion;
@@ -1113,6 +1149,11 @@ export interface DetalleCondicion {
   salvadaEn?: number;
   /** El lanzamiento que la pone (Inmovilizar persona): se va con su concentración, y al superarla se va su marca. */
   lanzamientoId?: string;
+  /**
+   * [5e] Un agarre con su CD fija para escapar («escape DC 13» del bloque de la criatura que agarra): soltarse se mide
+   * contra ella en vez de contra la de la fórmula (forcejeo.ts).
+   */
+  escapeCd?: number;
 }
 
 /**
@@ -1251,6 +1292,12 @@ export interface Economia {
   retirado?: true;
   /** Esquiva (Dodge) hasta su próximo turno. */
   esquivando?: true;
+  /** Tiene una acción preparada, a la espera de que pase algo: al hacerla gasta la reacción. */
+  preparada?: true;
+  /** Escondido, con ese Sigilo, desde esa hora: se acaba al atacar o lanzar (economia.ts, `escondido`). No se va al empezar su turno. */
+  escondido?: { total: number; desde: number };
+  /** Ayuda (Help) contra ese enemigo: el próximo ataque de un aliado contra él tiene ventaja. Gastada si un ataque lleva su `id`. */
+  ayuda?: { id: string; objetivo: string };
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
 }
@@ -1406,6 +1453,8 @@ export interface SalvacionTirada {
   mod?: number;
   modo?: Modo;
   falla?: true;
+  /** No es una salvación, sino una prueba enfrentada o contra una CD (forcejeo.ts): «Atletismo», «Acrobacias». */
+  prueba?: string;
 }
 
 /** El daño que le ha llegado a cada uno de un área o de un conjuro con objetivos: ya aplicado. */
@@ -1463,6 +1512,8 @@ export interface TarjetaLanzamiento {
   efectosAtaque?: EfectoAtaque[];
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
+  /** La ayuda de un aliado que ha aprovechado este ataque (Economia.ayuda). */
+  ayuda?: string;
   /** Dónde cayó un área instantánea (Bola de fuego): el tablero la enseña estallar un momento (mesa/EstallidosArea.tsx). */
   estallido?: { escenaId: string; plantilla: Plantilla; color: string };
   /** El id del lanzamiento: lo llevan los efectos que deja (EfectoTemporal.lanzamientoId), para quitarlos si se contrarresta. */
@@ -1494,6 +1545,8 @@ export type EntradaRegistro = {
 } & (
   | {
     tipo: 'mensaje'; texto: string; emote?: boolean;
+    /** Alguien ha salido del alcance de otro en el tablero: quién puede atacarle con su reacción (oportunidad.ts). */
+    oportunidad?: { atacante: string; objetivo: string };
     /** Un rasgo susurrado usa la misma fila privada y el mismo remitente que cualquier mensaje. */
     rasgo?: { personajeId: string; nombrePersonaje: string; habilidad: TarjetaHabilidad };
     /** Privado: solo lo ven quien lo escribe y este personaje (o «dm»). */
@@ -1517,6 +1570,10 @@ export type EntradaRegistro = {
     objetivos?: string[];
     /** Lo que suma a la CA de cada objetivo su cobertura en el tablero al atacar (2 o 5; apuntar.ts, M-6). */
     cobertura?: Record<string, number>;
+    /** En un ataque: si impacta es crítico, sea cual sea el dado (paralizado o inconsciente a 5 pies). */
+    criticoSiImpacta?: true;
+    /** En un ataque: la ayuda de un aliado que ha aprovechado (Economia.ayuda). */
+    ayuda?: string;
     /** En un ataque: hasta dónde llega el arma o el conjuro («5 pies», «80/320 pies»), en pequeño en el mensaje. */
     alcance?: string;
   }

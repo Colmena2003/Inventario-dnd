@@ -22,6 +22,8 @@ import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { cancelarPeticion, usePeticionObjetivo } from './apuntarMesa';
 import { VentanaAtajos } from '../Atajos';
+import { ponerMando } from './mandoMesa';
+import { dejarDeSenalar, senalar } from '../../store/senalado';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 import { VentanaRespuesta } from './VentanaRespuesta';
 import { BarreraErrores } from '../BarreraErrores';
@@ -43,6 +45,7 @@ import { AvisoTuTurno, CintaIniciativa, EncimaBarra, useCentrarActor, useSeguirT
 import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
+import { useVigiaMesa } from './vigiaMesa';
 
 const CLAVE = 'cofre:mesa-paneles';
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -129,6 +132,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     PRINCIPAL_INTENTADA.add(campanaId);
     hacerMesa({ tipo: 'asegurar-principal' });
   }, [esDm, cargada, sinPrincipal, campanaId, hacerMesa]);
+  useVigiaMesa(esDm && cargada);
   // Los mapas que se escondieron antes de quitar esa opción: el Máster los enseña al abrir la Mesa (una vez por sesión)
   const mapasEscondidos = (estadoCampana.documentos ?? []).some((d) => esMapa(d) && d.compartido !== 'todos');
   useEffect(() => {
@@ -197,6 +201,16 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
     if (nombre) avisarCinta(`${nombre} no tiene ficha en esta escena`);
   };
 
+  // Para el buscador rápido (Ctrl + K), que vive fuera del tablero
+  const mandoVivo = useRef({ fichas: fichas.vistas, centrar, ver: tablero.ver, delGrupo: tablero.delGrupo?.id });
+  mandoVivo.current = { fichas: fichas.vistas, centrar, ver: tablero.ver, delGrupo: tablero.delGrupo?.id };
+  useEffect(() => ponerMando({
+    fichas: () => mandoVivo.current.fichas,
+    // Centrada y encendida un momento, para dar con ella a la primera
+    centrar: (id) => { mandoVivo.current.centrar(id, true); senalar(id, 'lista'); setTimeout(() => dejarDeSenalar(id), 1800); },
+    verEscena: (id) => mandoVivo.current.ver(id === mandoVivo.current.delGrupo ? null : id),
+  }), []);
+
   // Escape cierra la pestaña abierta (si no hay un diálogo encima que lo use antes)
   useEffect(() => {
     if (!cajon) return;
@@ -257,7 +271,10 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
       <CintaIniciativa esDm={esDm} seguir={seguir} onSeguir={alternarSeguir}
         onCentrar={(id) => { if (!centrar(id)) avisarSinFicha(id); }} />
       <EncimaBarra esDm={esDm} />
-      <PanelGrupo esDm={esDm} onVerFicha={onVerFicha} arrastrable={esDm && !!tablero.escena} abierto={grupoAbierto} onAlternar={alternarGrupo} />
+      <PanelGrupo esDm={esDm} onVerFicha={onVerFicha} arrastrable={esDm && !!tablero.escena}
+        onCentrar={(id) => { if (!centrar(id, true)) avisarSinFicha(id); }}
+        // Los cajones y el bloque de una criatura salen en el mismo sitio: mientras están, el grupo se recoge (y vuelve solo)
+        abierto={grupoAbierto && !cajon && !bloque} onAlternar={() => { if (cajon || bloque) { setCajon(null); setBloque(null); if (grupoAbierto) return; } alternarGrupo(); }} />
       <AvisoTuTurno esDm={esDm && !tablero.comoJugador} />
 
       {/* Las dos pestañas retráctiles del borde izquierdo: la navegación y las herramientas del mapa */}

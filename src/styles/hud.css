@@ -151,7 +151,8 @@
 
 /* ── Panel GRUPO: un resumen de combate, del mismo cuero que el Registro ── */
 .grupo-panel {
-  position: absolute; left: 0; top: 80px; bottom: calc(var(--barra) + 12px); width: 392px; z-index: 9; display: flex; flex-direction: column;
+  /* Debajo de las pestañas del borde y solo lo que mide la party: no tapa ni sus botones ni el movimiento */
+  position: absolute; left: 0; top: 262px; max-height: calc(100% - 262px - var(--barra) - 70px); width: 392px; z-index: 9; display: flex; flex-direction: column;
   background:
     radial-gradient(ellipse at 0% 0%, rgba(226, 194, 122, .06), transparent 55%),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 5px),
@@ -180,10 +181,11 @@
 .gm-token[draggable="true"] { cursor: grab; }
 .gm-datos { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .gm-nombre { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.gm-nombre b { font: 600 15px var(--f-titulo); letter-spacing: .03em; color: #eedcb0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm-ir { min-width: 0; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; font: 600 15px var(--f-titulo); letter-spacing: .03em; color: #eedcb0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gm-otra { flex: none; max-width: 110px; padding: 0 5px; font: 600 10px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #d8ccb3; border: 1px solid #5e4c2c; }
 .gm-nada { font: italic 13px var(--f-texto); color: #6f6553; }
-.mesa-tv.compacta .grupo-panel { width: min(360px, calc(100% - 50px)); top: 70px; }
+.gm-ir:hover, .gm-ir:focus-visible { color: #fff1c8; text-decoration: underline; text-underline-offset: 3px; outline: none; }
+.mesa-tv.compacta .grupo-panel { width: min(360px, calc(100% - 50px)); top: 70px; max-height: calc(100% - var(--barra) - 82px); }
 .mesa-tv.compacta .hud-pestana { top: 300px; width: 40px; }
 .mesa-tv.compacta .hud-pestana.on { left: min(360px, calc(100% - 50px)); }
 
@@ -265,3 +267,15 @@
 /* Tableta: la cresta no cabe en medio (allí va el movimiento); se apoya en el borde derecho, encima de la barra */
 .mesa-tv.compacta .bm-cresta { left: auto; right: 60px; transform: none; }
 .mesa-tv.estrecha .bm-cresta { right: 10px; }
+
+/* Lo que ha pasado mientras esperabas, con el letrero de «Tu turno»: por debajo del centro, donde la cámara acaba de poner tu ficha */
+.mesa-resumen {
+  position: absolute; left: 50%; top: 57%; transform: translateX(-50%); z-index: 60; pointer-events: none; margin: 0; max-width: min(760px, 86%);
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 18px; padding: 9px 22px;
+  background: linear-gradient(90deg, transparent, rgba(10, 7, 4, .86) 14%, rgba(10, 7, 4, .86) 86%, transparent); animation: mesa-resumen 7s ease-out forwards;
+}
+.mesa-resumen > span { font: 600 14px var(--f-texto); color: var(--t-a99d86); }
+.mesa-resumen > b { font: 700 18px var(--f-texto); color: #eedcb0; text-shadow: 0 1px 3px #000; }
+.mesa-resumen > b.mal { color: #f08d78; }
+.mesa-resumen > b.bien { color: #a6d67c; }
+@keyframes mesa-resumen { 0% { opacity: 0; } 6%, 90% { opacity: 1; } 100% { opacity: 0; } }

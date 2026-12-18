@@ -13,15 +13,15 @@ import { Esquinas } from './piezas';
 
 /** Lo que enseña la ventana: los atajos nuevos y los que ya había repartidos por la app. */
 const LISTA: { grupo: string; teclas: [string, string][] }[] = [
-  { grupo: 'En cualquier sitio', teclas: [['1 … 9', 'En el cofre: ir a la sección de ese número (el que sale en el menú)'], ['R', 'Abrir o cerrar el registro de partida'], ['?', 'Esta ventana'], ['Esc', 'Cerrar el diálogo o el menú abierto'], ['Ctrl + Z', 'Deshacer lo último que has hecho'], ['Ctrl + Y', 'Rehacer lo deshecho (también Ctrl + Mayús + Z)']] },
+  { grupo: 'En cualquier sitio', teclas: [['1 … 9', 'En el cofre: ir a la sección de ese número (el que sale en el menú)'], ['Ctrl + K', 'Buscar o tirar lo que sea: «sigilo», «2d6+3», una ficha, un objeto, un conjuro… (Mayús + Intro: con ventaja; Alt + Intro: con desventaja)'], ['E', 'Escribir en el registro: un mensaje o una tirada (↑ recupera lo último que escribiste; Esc, volver)'], ['R', 'Abrir o cerrar el registro de partida'], ['?', 'Esta ventana'], ['Esc', 'Cerrar el diálogo o el menú abierto'], ['Ctrl + Z', 'Deshacer lo último que has hecho'], ['Ctrl + Y', 'Rehacer lo deshecho (también Ctrl + Mayús + Z)']] },
   {
     grupo: 'Con los objetos',
     teclas: [['+ / −', 'Con el ratón sobre un objeto: una unidad más o menos (Mayús: 10)'], ['Mayús al soltar', 'Dividir la pila al arrastrarla'], ['Ctrl + clic', 'Sacar de la bolsa, o meter en la última bolsa abierta'], ['Doble clic', 'Usar el objeto; si no se gasta, equiparlo o quitárselo (o sintonizarlo)']],
   },
   { grupo: 'En la ficha', teclas: [['← / →', 'Cambiar de apartado de la ficha'], ['↑ / ↓', 'Mover el rasgo elegido en la lista']] },
   { grupo: 'En la Mesa: mover y medir', teclas: [['Mayús + clic en una ficha', 'Editarla: tamaño, giro y su barra (combate, altura…); con más Mayús + clic, se añaden otras'], ['Clic derecho / P', 'Al arrastrar una ficha o medir: dejar un punto intermedio'], ['Retroceso', 'Al arrastrar: quitar el último punto intermedio'], ['Esc', 'Al arrastrar: dejar la ficha donde estaba; con la regla o el pincel, apagarlos'], ['M', 'Encender o apagar la regla'], ['Mayús', 'Con el pincel de terreno difícil (Máster): borrar']] },
-  { grupo: 'En la Mesa: la barra de mano', teclas: [['1 … 0', 'Usar esa casilla de la fila de arriba (los objetos, dos veces)'], ['Mayús + 1', 'Atacar con la primera arma; con 2, 3… las siguientes']] },
-  { grupo: 'En la Mesa: las fichas', teclas: [['Clic derecho', 'Vida, condiciones, altura…: escribe 7 e Intro para hacer daño, +7 para curar'], ['Alt + clic', 'Señalar un punto del mapa a todos (Máster, con Mayús: llevarlos ahí)'], ['← ↑ → ↓', 'Mover lo elegido una casilla (Mayús: cinco)'], ['Espacio', 'Mantenido, arrastrar el mapa (también con el botón de en medio)'], ['Ctrl + A', 'Elegir todas las fichas (la tuya, si juegas)'], ['Alt + arrastrar', 'Duplicar una criatura (Máster)'], ['H', 'Esconder o enseñar a los jugadores lo elegido (Máster)'], ['Supr', 'Quitar del mapa lo elegido (Máster)'], ['N / W', 'Niebla, o muros y luces (Máster)']] },
+  { grupo: 'En la Mesa: la barra de mano', teclas: [['1 … 0', 'Usar esa casilla de la fila de arriba (los objetos, dos veces)'], ['Mayús + 1', 'Atacar con la primera arma; con 2, 3… las siguientes (si solo tienes un enemigo al alcance, va a él)'], ['D', 'Hacer lo que sale encima de la barra: tirar el daño, aplicarlo, la salvación…']] },
+  { grupo: 'En la Mesa: las fichas', teclas: [['Clic derecho', 'Vida, condiciones, altura…: escribe 7 e Intro para hacer daño, +7 para curar'], ['Alt + clic', 'Señalar un punto del mapa a todos (Máster, con Mayús: llevarlos ahí)'], ['← ↑ → ↓', 'Mover lo elegido una casilla (Mayús: cinco); en combate gasta movimiento, como al arrastrar'], ['Espacio', 'Mantenido, arrastrar el mapa (también con el botón de en medio)'], ['Ctrl + A', 'Elegir todas las fichas (la tuya, si juegas)'], ['Alt + arrastrar', 'Duplicar una criatura (Máster)'], ['H', 'Esconder o enseñar a los jugadores lo elegido (Máster)'], ['Supr', 'Quitar del mapa lo elegido (Máster)'], ['N / W', 'Niebla, o muros y luces (Máster)']] },
   { grupo: 'En la Mesa: combate', teclas: [['T', 'Con el ratón sobre una ficha: marcarla como tu objetivo (o quitarla); fuera de las fichas, quitar los objetivos'], ['Mayús + T', 'Añadir otra ficha a tus objetivos'], ['Esc / clic derecho', 'Al elegir a quién atacas: dejarlo'], ['C', 'Con fichas elegidas (Máster): meterlas en el combate'],['Intro', 'Terminar tu turno; el Máster pasa al siguiente'], ['Mayús + Intro', 'Volver al turno anterior (Máster)'], ['F', 'Centrar la vista en quien actúa; sin combate, en tu personaje (Máster: en la ficha elegida)']] },
 ];
 
@@ -48,6 +48,7 @@ export function Atajos({ irAPestana, numeros = true }: { irAPestana: (p: Pestana
         return;
       }
       if (e.key === 'r' || e.key === 'R') { if (sel.registro) { e.preventDefault(); chat.alternar(); } return; }
+      if (e.key === 'e' || e.key === 'E') { if (sel.registro) { e.preventDefault(); chat.escribir(); } return; }
       if (e.key === '?') { e.preventDefault(); setAyuda(true); return; }
     };
     window.addEventListener('keydown', tecla);

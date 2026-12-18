@@ -90,4 +90,19 @@ test('mover con la ruta y medir: el coste, el punto intermedio, el fantasma y la
     await jug.mouse.up();
     await expect(dm.locator('.mt-etq.azul')).toHaveCount(0, { timeout: 5000 });
   });
+
+  await test.step('al girar el móvil, lo del centro del mapa sigue en el centro', async () => {
+    const desvio = async () => {
+      const m = (await jug.locator('.mesa-tv-lienzo').boundingBox())!, b = (await suya.boundingBox())!;
+      return { x: b.x + b.width / 2 - (m.x + m.width / 2), y: b.y + b.height / 2 - (m.y + m.height / 2) };
+    };
+    await jug.keyboard.press('m');
+    await jug.setViewportSize({ width: 844, height: 390 });
+    await jug.waitForTimeout(800);
+    await jug.keyboard.press('f');
+    await jug.waitForTimeout(300);
+    const antes = await desvio();
+    await jug.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => { const d = await desvio(); return Math.hypot(d.x - antes.x, d.y - antes.y); }).toBeLessThan(40);
+  });
 });

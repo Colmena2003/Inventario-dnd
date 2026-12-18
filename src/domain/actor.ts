@@ -118,13 +118,21 @@ export function espacioCriatura(c?: Pick<Criatura, 'espacio' | 'habilidades'>): 
   return null;
 }
 
+/** Las velocidades de una criatura con lo que le hacen sus condiciones y su agotamiento (a un personaje se lo cuenta su hoja). */
+function velocidadCon(v: Partial<Record<Movimiento5e, number>>, cond: ReturnType<typeof efectosCondiciones>): Partial<Record<Movimiento5e, number>> {
+  if (cond.velocidadCero.length) return { caminar: 0 };
+  if (!cond.velocidadMitad.length && !cond.penVelocidad) return v;
+  return Object.fromEntries(Object.entries({ caminar: 30, ...v }).map(([k, n]) => [k, Math.max(0, (cond.velocidadMitad.length ? Math.floor(n / 2) : n) - Math.abs(cond.penVelocidad))]));
+}
+
 /** El actor de un personaje o de una instancia, o undefined si ese id no es ninguno. */
 export function actorDe(e: Estado, id: string): Actor | undefined {
   const p = e.personajes.find((x) => x.id === id);
   if (p) {
     const h = hoja(e, p);
     const velocidad: Partial<Record<Movimiento5e, number>> = {};
-    for (const [k, v] of Object.entries(h.velocidad) as [Movimiento5e, { total: number }][]) if (v.total > 0) velocidad[k] = v.total;
+    // Andar, también a 0 (agarrado, apresado…): sin el dato, quien lo lee pone los 30 pies de siempre
+    for (const [k, v] of Object.entries(h.velocidad) as [Movimiento5e, { total: number }][]) if (v.total > 0 || k === 'caminar') velocidad[k] = v.total;
     return {
       tipo: 'personaje', id, nombre: p.nombre, imagenUrl: p.imagenUrl, tokenUrl: p.tokenUrl,
       pvActual: p.pvActual, pvMax: h.pvMax.total, pvTemporales: p.pvTemporales ?? 0, ca: h.ca.total,
@@ -146,7 +154,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl, tokenUrl: c?.tokenUrl,
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: caBase === undefined ? undefined : caBase + sumaMods(mods, 'ca'),
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
-    salvaciones: salvacionesCriatura(c), velocidad: velocidadesDeTexto(c?.velocidad),
+    salvaciones: salvacionesCriatura(c), velocidad: velocidadCon(velocidadesDeTexto(c?.velocidad), cond),
     tamano: tamanoDe(c?.tamano), espacio: espacioDe(tamanoDe(c?.tamano), espacioDeTexto(i.espacio) ?? espacioCriatura(c)),
     // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
     // con la edición de la campaña

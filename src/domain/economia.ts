@@ -9,6 +9,8 @@
 // una acción más solo ese turno (`economia.extra`). Cuántas tiene, `maximoRecurso`; cuántas lleva, la economía.
 
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
+import { efectosCondiciones, esquivaCon } from './condiciones';
+import { edicionDe } from './ediciones';
 import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
@@ -141,16 +143,35 @@ export function concederRecurso(e: Estado, id: string, r: RecursoTurno, n: numbe
   });
 }
 
+/**
+ * [5e] ¿Le vale ahora haber Esquivado? Hasta su próximo turno, quien le ataca lo hace con desventaja y él tiene ventaja en
+ * las salvaciones de DES; se pierde si queda incapacitado o con velocidad 0.
+ */
+export function esquiva(e: Estado, id: string): boolean {
+  if (!economiaDe(e, id).esquivando || !e.encuentro?.activo || !e.encuentro.orden.some((x) => x.id === id)) return false;
+  const a = actorDe(e, id);
+  if (!a || a.pvActual <= 0) return false;
+  return esquivaCon(efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones), edicionDe(e));
+}
+
+/** ¿Sigue escondido? Hasta que ataca o lanza un conjuro (lo que haya en el registro desde entonces), cae o se deja ver. */
+export function escondido(e: Estado, id: string): boolean {
+  const x = economiaDe(e, id).escondido;
+  if (!x || !e.encuentro?.activo || !e.encuentro.orden.some((o) => o.id === id) || (actorDe(e, id)?.pvActual ?? 0) <= 0) return false;
+  return !(e.registro ?? []).some((r) => r.fecha > x.desde && (r.tipo === 'tirada' ? r.quien === id && !!r.ataque
+    : r.tipo === 'lanzamiento' && (r.lanzamiento.criatura ?? r.quien) === id && (!r.lanzamiento.rasgo || r.lanzamiento.tiradas.some((t) => t.tipo === 'ataque'))));
+}
+
 /** Los pies que lleva movidos en este turno (no baja de 0). */
 export function moverse(e: Estado, id: string, pies: number): Estado {
   const n = Math.max(0, Math.min(9999, Math.round(pies / 5) * 5));
   return fijar(e, id, (x) => { const { pies: _p, ...resto } = x; return n ? { ...resto, pies: n } : resto; });
 }
 
-/** [5e] Al empezar su turno lo recupera todo (también la reacción). */
+/** [5e] Al empezar su turno lo recupera todo (también la reacción). Escondido, sigue escondido. */
 export function recuperar(e: Estado, id: string): Estado {
   if (!Object.keys(economiaDe(e, id)).length) return e;
-  return fijar(e, id, () => ({}));
+  return fijar(e, id, (x) => (x.escondido && escondido(e, id) ? { escondido: x.escondido } : {}));
 }
 
 /** Al acabar el combate, nadie lleva nada gastado. */
@@ -208,6 +229,12 @@ const normal = norm;
  */
 export function ataquesPorAccion(e: Estado, id: string): number {
   const p = e.personajes.find((x) => x.id === id);
+  if (!p) {
+    // Una criatura: su Ataque múltiple (fichaCriatura, `ataquesPorAccion`)
+    const i = instancia(e, id);
+    const n = i ? plantillaDe(e, i)?.ataquesPorAccion : undefined;
+    return n && n > 1 ? Math.min(RECURSO_MAX, Math.floor(n)) : 1;
+  }
   let n = 1;
   for (const h of p?.habilidades ?? []) {
     const t = normal(h.nombre).replace(/^(rasgo|invocacion|eldritch invocation)\s*:\s*/, '');

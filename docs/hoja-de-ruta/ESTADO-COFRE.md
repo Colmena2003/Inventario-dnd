@@ -52,6 +52,26 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 `texto.ts`. Quedan a propósito la curación por texto como reserva y los rasgos por nombre. Novedad 2026-12-17-2340.
 Con esto el bloque 1 de la auditoría queda cerrado.
 
+**2026-12-17/18 · Compendio de criaturas (4 bloques)** (rama `cofre/bestiario-5etools`, de main 8072490; **sin SQL**;
+sin publicar). `scripts/importar-criaturas.ts` traduce 5etools (oficial, 2014 y 2024 aparte; necesita `fuentes/5etools`
+con `data/bestiary`) a la ficha estructurada; cada bloque es un JSON en `src/data/criaturas/` que la herramienta nueva
+**Compendio** de la Mesa (`ui/mesa/CompendioCriaturas.tsx`, dentro de la herramienta `bestiario`) carga al abrirse:
+bestias, invocaciones (Summon…, con nivel y lanzador: `fichaInvocada`), compañeros (de clase, con nivel de clase,
+competencia y modificador; familiares, monturas, no muertos), conjuradas (Conjure…/Summon Demon/Infernal Calling) y
+los dos Monster Manual. 1343 criaturas. Los conjuros de su magia van por referencia (`resolverConjuros`). Imágenes
+enlazadas a 5etools. **Toca combate (zona PC 1, avisar):** Ataque múltiple de criaturas (`ataquesPorAccion`,
+`multiataque`; `economia.ts`/`ataqueCriatura.ts`), `AtaqueCriatura.impacto` (condición al impactar, editable en el
+taller), `recargaGrupo` (recarga compartida), usos de conjuros innatos por instancia (`lanzadorCriatura.ts`) y, sobre el agarre
+nuevo de `mesa/comodidad-4`, `DetalleCondicion.escapeCd`: soltarse de un agarre de criatura usa su «escape DC» del libro
+(`forcejeo.ts`).
+Novedad `2026-12-17-2059`.
+
+**2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; publicado en main con el sí de la dueña).
+Recorrido con robot (13 secciones × 3 tamaños × DM/jugadora + ~45 ventanas). Arreglado: el aviso de la Mesa sin
+escena (`.mesa-tv-aviso.chico`) pasa arriba porque la cresta de acciones lo tapaba (zona PC 1: avisar; entró en main por error dentro de d403806 de `cofre/optimizacion-1`, una sesión que trabajaba en la misma carpeta); el buscador de
+la barra mide 160 px y no encoge (se lee «Buscar objetos…»); la ayuda del chat se acorta a «Mensaje o tirada: 1d20+5».
+El dado flotante que pisa la esquina de los paneles se queda como está (decisión de la dueña). Novedad `2026-12-17-1835`.
+
 **2026-12-17 · Espacios de más con puntos de hechicería** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main
 el 2026-12-17 con el sí de la dueña**). El punto que quedaba de la auditoría: crear espacio ya no exige uno gastado. `espaciosCreados`
 (tipos.ts) se suma en `espaciosConExtra`, se gasta el primero en `gastarEspacio` y se borra con el descanso largo;

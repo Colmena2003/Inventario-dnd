@@ -43,8 +43,8 @@ export function costesArma(e: Estado, actorId: string): CosteBarra[] {
 }
 
 /** Una acción común (Correr, Esquivar…): la acción; las que van dentro de Atacar, como un arma. */
-export const costesComun = (e: Estado, actorId: string, c?: { ataque?: boolean }): CosteBarra[] =>
-  (c?.ataque ? costesArma(e, actorId) : con(e, actorId, ['accion']));
+export const costesComun = (e: Estado, actorId: string, c?: { ataque?: boolean; suelta?: 'accion' | 'gratis' }): CosteBarra[] =>
+  (c?.suelta === 'gratis' ? [] : c?.ataque ? costesArma(e, actorId) : con(e, actorId, ['accion']));
 
 /** Una acción de criatura: la que diga su ficha (las legendarias van aparte, con sus marcas propias). */
 export function costesCriatura(e: Estado, actorId: string, h: Pick<HabilidadCriatura, 'gasto' | 'tipo' | 'coste'>): CosteBarra[] {

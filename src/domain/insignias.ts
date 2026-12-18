@@ -11,6 +11,7 @@
 import type { Actor } from './actor';
 import { condicionDe, reglaDe, textoAgotamiento } from './condiciones';
 import { describirMod } from './describir';
+import { economiaDe, escondido, esquiva } from './economia';
 import { edicionDe } from './ediciones';
 import { tonoEfecto, type TonoEfecto } from './hudMesa';
 import { primerNombre } from './reglas';
@@ -123,6 +124,12 @@ export function insigniasDe(e: Estado, a: Pick<Actor, 'id' | 'condiciones' | 'ag
       ...(lanzador ? { deConcentracion: primerNombre(lanzador) } : propio ? { deConcentracion: 'sí' } : {}),
     });
   }
+
+  // Lo del turno que cambia los ataques contra él: que se vea en su ficha por qué van con desventaja
+  if (escondido(e, a.id)) r.push({ clave: 't:escondido', tipo: 'efecto', nombre: 'Escondido', tono: 'bueno', lineas: ['Ataca con ventaja y le atacan con desventaja.', 'Hasta que ataque, lance un conjuro o le vean.'] });
+  if (esquiva(e, a.id)) r.push({ clave: 't:esquiva', tipo: 'efecto', nombre: 'Esquivar', tono: 'bueno', lineas: ['Le atacan con desventaja y tiene ventaja en las salvaciones de Destreza.'], duracion: 'Hasta su próximo turno' });
+
+  if (e.encuentro?.activo && economiaDe(e, a.id).preparada) r.push({ clave: 't:preparada', tipo: 'efecto', nombre: 'Preparar', tono: 'neutro', lineas: ['Tiene una acción preparada: al hacerla gasta su reacción.'], duracion: 'Hasta su próximo turno' });
 
   for (const c of a.condiciones) {
     const id = condicionDe(c);

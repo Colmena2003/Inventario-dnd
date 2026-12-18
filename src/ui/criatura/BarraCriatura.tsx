@@ -34,7 +34,7 @@ import { DialogoLeerConjuro } from '../LeerConjuro';
 import { useMenuContextual } from '../Menu';
 import { Esquinas } from '../piezas';
 import { useAccionesCriatura } from '../mesa/accionesCriatura';
-import { apuntarArma } from '../../domain/apuntar';
+import { apuntarArma, unicoEnemigoAlAlcance } from '../../domain/apuntar';
 import { pedirObjetivo } from '../mesa/apuntarMesa';
 import { AnunciarConjuro } from '../mesa/CombateMesa';
 import { CostesIcono, textoCostes } from '../mesa/CostesIcono';
@@ -95,6 +95,9 @@ function useUsoCriatura(a: Actor) {
     const escenaId = estado.mesa?.activa;
     if (d.objetivos === 1 && escenaId && fichaDeActor(estado, escenaId, i.id)) {
       const alc = d.alcance && { ...(d.alcance.cuerpo !== undefined ? { cuerpo: d.alcance.cuerpo } : {}), ...(d.alcance.distancia !== undefined ? { normal: d.alcance.distancia } : {}), ...(d.alcance.largo !== undefined ? { largo: d.alcance.largo } : {}) };
+      // Un ataque cuerpo a cuerpo con un solo enemigo al alcance: no hay nada que elegir
+      const unico = d.ataque !== undefined && alc ? unicoEnemigoAlAlcance(estado, escenaId, i.id, alc, () => true) : null;
+      if (unico) { usar(h, [unico], modo); return; }
       pedirObjetivo({
         atacanteId: i.id, escenaId, texto: `${a.nombre} · ${h.nombre}: ¿a quién?`, elegir: (id) => usarVivo.current(h, [id], modo),
         // Solo colorea a quién llega: el Máster puede elegir a cualquiera
@@ -139,7 +142,7 @@ function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCria
     ...(leg > 1 ? { numeral: String(leg) } : {}),
     ...(usos !== undefined ? { cuenta: String(usos) } : {}),
     accion: () => pulsar(h),
-    ficha: () => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: s === 'ataque' ? 'Clic: elige a quién en el mapa · Clic derecho: ventaja o desventaja' : 'Clic: usar' }),
+    ficha: () => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: s === 'ataque' ? 'Clic: al único enemigo a su alcance o, si hay varios, al que elijas en el mapa · Clic derecho: ventaja, desventaja o elegir de la lista' : 'Clic: usar' }),
   };
 }
 

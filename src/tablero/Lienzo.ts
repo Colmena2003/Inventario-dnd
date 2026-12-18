@@ -189,6 +189,15 @@ export class LienzoTablero {
 
   private montar(host: HTMLElement) {
     const { app } = this;
+    // Al girar el móvil o cambiar el tamaño de la ventana, se sigue viendo lo mismo en el centro (no en la esquina)
+    let antes = this.tamano();
+    app.renderer.on('resize', () => {
+      const ahora = this.tamano();
+      const dx = (ahora.ancho - antes.ancho) / 2, dy = (ahora.alto - antes.alto) / 2;
+      const habia = antes.ancho > 0 && antes.alto > 0;
+      antes = ahora;
+      if (habia && (dx || dy)) this.ponerCamara(desplazar(this.camara, dx, dy), false);
+    });
     app.canvas.classList.add('mesa-tv-canvas');
     host.appendChild(app.canvas);
     app.stage.addChild(this.mundo);

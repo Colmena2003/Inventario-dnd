@@ -18,11 +18,15 @@ import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { CasillaEspacios } from './EspaciosConjuro';
 import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
-import { areaApunta, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
+import { areaApunta, contraConjuro, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { primerNombre } from '../domain/reglas';
 import { metamagiasPara, puntosHechiceria, TIPOS_TRANSMUTABLES, type IdMetamagia } from '../domain/metamagia';
 import type { Estado, HabilidadPj, Personaje } from '../domain/tipos';
+import { piesEntre, textoContra } from '../domain/apuntar';
+import { escenaDe } from '../domain/escenas';
+import { fichaDeActor } from '../domain/fichas';
 import { useCofre } from '../store/cofre';
+import { objetivosActuales } from '../store/objetivo';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useChat } from './chatCtx';
@@ -93,8 +97,6 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [gastaSi, setGastaSi] = useState(true);
   // El área, si el alcance no la dice ya entre paréntesis («Personal (cono de 15 pies)»)
   const area = hechizo.conjuro?.alcance?.includes('(') ? undefined : alcanceDe(hechizo.conjuro, hechizo.descripcion).area;
-  // Lo normal es lanzarlo sobre uno mismo: sale marcado si se puede
-  useEffect(() => { if (tipoObjetivo === 'aliado' && !excluyeLanzador) setMarcados((m) => (m.length ? m : [p.id])); }, [tipoObjetivo, excluyeLanzador, p.id]);
 
   const enZona = tipoObjetivo === 'punto';
   // Un conjuro de área en el tablero: la plantilla se pone en el mapa y marca sola a quien pilla (mesa/AreaMesa.tsx)
@@ -114,14 +116,43 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const elegibles = tipoObjetivo === 'aliado' || (enZona && (!!hechizo.tiradas?.some((t) => t.tipo === 'dano') || !!hechizo.salvacion));
   const contraEnemigos = tipoObjetivo === 'enemigo';
   const limite = enZona || (conPlantilla && !areaAliados) ? Infinity : vista.maximo;
+  // En el tablero: a cuántos pies está cada uno y hasta dónde llega el conjuro (se avisa, no se impide)
+  const escenaId = pedirArea ? escenaDe(estado, p.id)?.id : undefined;
+  const miFicha = escenaId ? fichaDeActor(estado, escenaId, p.id) : undefined;
+  const piesDe = (id: string): number | undefined => {
+    const f = miFicha && id !== p.id ? fichaDeActor(estado, escenaId!, id) : undefined;
+    return miFicha && f ? piesEntre(estado, miFicha, f) : undefined;
+  };
+  const distante = meta.includes('distante');
+  const llega = alc.tipo === 'toque' ? (distante ? 30 : 5) : alc.tipo === 'distancia' && alc.pies ? alc.pies * (distante ? 2 : 1) : undefined;
   // Quién puede ser objetivo: la party y las criaturas del combate o de su escena (en una zona, solo la party)
   const candidatos = useMemo(() => {
     // La criatura que lanza sale una vez (como sombra), no también como criatura
     const todos = candidatosObjetivo(estado, p.id, esDm).filter((c) => (!enZona || c.esPersonaje || conPlantilla) && !(criatura && !c.esPersonaje && c.id === p.id));
     // Contra enemigos, primero los enemigos
-    return contraEnemigos ? [...todos].reverse() : todos;
-  }, [estado, p.id, esDm, enZona, contraEnemigos, conPlantilla]);
+    // Con las fichas en el mapa, en cada grupo primero los que están en pie y más cerca
+    const orden = (c: Candidato) => (actorDe(estado, c.id)?.caido ? 1e6 : 0) + (piesDe(c.id) ?? 1e5);
+    return (contraEnemigos ? [...todos].reverse() : todos).map((c, i) => ({ c, i, o: orden(c) })).sort((a, b) => (a.c.afiliacion === b.c.afiliacion ? a.o - b.o : 0) || a.i - b.i).map((x) => x.c);
+  }, [estado, p.id, esDm, enZona, contraEnemigos, conPlantilla]); // eslint-disable-line react-hooks/exhaustive-deps
   const elegidos = [...marcados, ...criaturas];
+  // Sale ya marcado a quien se apunta: los objetivos marcados en el mapa (T); si no, el único enemigo que hay o, en un
+  // conjuro que ayuda, uno mismo. Una vez por tipo de objetivo: luego manda lo que se elija
+  useEffect(() => {
+    if (conPlantilla || (tipoObjetivo !== 'enemigo' && tipoObjetivo !== 'aliado')) return;
+    const apuntados = objetivosActuales().flatMap((id) => candidatos.find((c) => c.id === id) ?? []);
+    if (tipoObjetivo === 'enemigo') {
+      const enPie = candidatos.filter((c) => c.afiliacion === 'enemigo' && !actorDe(estado, c.id)?.caido);
+      const a = apuntados.filter((c) => c.id !== p.id && c.afiliacion !== 'party' && c.afiliacion !== 'aliado').map((c) => c.id);
+      const ids = a.length ? a.slice(0, vista.maximo) : enPie.length === 1 ? [enPie[0].id] : [];
+      setCriaturas((x) => (x.length ? x : ids));
+      return;
+    }
+    const a = apuntados.filter((c) => (c.afiliacion === 'party' || c.afiliacion === 'aliado') && !(excluyeLanzador && c.id === p.id)).slice(0, vista.maximo);
+    if (a.length) {
+      setMarcados((x) => (x.length ? x : a.filter((c) => c.esPersonaje).map((c) => c.id)));
+      setCriaturas((x) => (x.length ? x : a.filter((c) => !c.esPersonaje).map((c) => c.id)));
+    } else if (!excluyeLanzador) setMarcados((x) => (x.length ? x : [p.id]));
+  }, [tipoObjetivo, excluyeLanzador, conPlantilla, p.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Un personaje en un conjuro que ayuda (o en una zona) va a `objetivos`; lo demás, a `criaturas`
   const vaAObjetivos = (c: Candidato) => c.esPersonaje && !contraEnemigos;
   const alternar = (c: Candidato) => {
@@ -179,12 +210,18 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     void ponerArea(true);
   }, [conPlantilla]); // eslint-disable-line react-hooks/exhaustive-deps
   const motivo = motivoNoLanzar(estado, eleccion);
+  const esAtaque = !!hechizo.tiradas?.some((t) => t.tipo === 'ataque');
+  // Lo que cambia la tirada según a quién va, antes de lanzar (como en la ficha de un arma)
+  const contra = esAtaque && contraEnemigos && elegidos.length === 1 ? contraConjuro(estado, p.id, elegidos[0], hechizo) : null;
+  const textoDeContra = contra ? [textoContra(contra), contra.cobertura ? `+${contra.cobertura} a su CA por cobertura` : ''].filter(Boolean).join(' · ') : '';
+  const lejos = llega === undefined ? [] : elegidos.filter((id) => (piesDe(id) ?? 0) > llega);
 
   const gasto = gastoAPreguntar(estado, p.id, hechizo.id);
   const lanzar = () => {
     const r = criatura ? criatura.lanzar(eleccion) : lanzarHechizo(eleccion, gasto && !gastaSi ? { sinGasto: true } : {});
     if (!r.ok) { avisar(r.motivo, true); return; }
-    if (!chat.abierto) chat.abrir('registro');
+    // En el tablero, los pasos de un ataque (¿impacta?, el daño, aplicarlo) salen encima de la barra: no hace falta el registro
+    if (!chat.abierto && !(pedirArea && esAtaque)) chat.abrir('registro');
     avisar(r.texto);
     onCerrar();
   };
@@ -310,6 +347,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
                       const q = c.esPersonaje ? estado.personajes.find((x) => x.id === c.id) : undefined;
                       const on = elegidos.includes(c.id);
                       const prohibido = tipoObjetivo === 'aliado' && !!excluyeLanzador && c.id === p.id;
+                      const pies = piesDe(c.id);
                       const lleno = !on && elegidos.length >= limite && limite !== 1;
                       return (
                         <button key={c.id} type="button" role="checkbox" aria-checked={on} disabled={prohibido || lleno}
@@ -321,7 +359,8 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
                             <i className="lz-obj-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
                           </span>
                           <b>{c.id === p.id ? `${primerNombre(a.nombre)} (tú)` : c.esPersonaje ? primerNombre(a.nombre) : a.nombre}</b>
-                          {q ? <small>{estadoPv(q)}</small> : <small>{NOMBRE_AFILIACION[c.afiliacion]}</small>}
+                          {q ? <small>{estadoPv(q)}</small> : pies === undefined && <small>{NOMBRE_AFILIACION[c.afiliacion]}</small>}
+                          {pies !== undefined && <small className={llega !== undefined && pies > llega ? 'lejos' : ''}>a {pies} pies</small>}
                         </button>
                       );
                     })}
@@ -337,6 +376,8 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
           )}
         </div>
 
+        {lejos.length > 0 && <p className="lz-aviso">{lejos.map((id) => actorDe(estado, id)?.nombre).join(', ')}: fuera de alcance (llega a {llega} pies).</p>}
+        {textoDeContra && <p className="lz-contra">{textoDeContra}</p>}
         {vista.termina && <p className="lz-aviso">Dejará de concentrarse en {vista.termina}.</p>}
         {c.pendiente && <p className="lz-pendiente"><b>Para la mesa:</b> {c.pendiente}</p>}
 

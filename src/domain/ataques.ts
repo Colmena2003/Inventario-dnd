@@ -57,6 +57,10 @@ export interface PreparadaArma {
 /** Ventaja o desventaja que ya trae el ataque (hambre, sobrecarga… y la que lleva siempre el arma); si chocan, se anulan [5e]. */
 export const modoDe = (a: AtaqueArma): Modo | undefined => modoDeValor(a.bono, a.modoBase);
 
+/** Las mismas, sueltas, para juntarlas con las del tablero (apuntar.ts, modoConMapa). */
+export const fuentesDeValor = (v: Pick<Valor, 'vent' | 'desv'> | undefined, ...extra: (Modo | undefined)[]): (Modo | undefined)[] =>
+  [v?.vent?.length ? 'ventaja' : undefined, v?.desv?.length ? 'desventaja' : undefined, ...extra];
+
 /** 1d20 + bono; con ventaja o desventaja, 2d20 y cuenta uno. `modo` null fuerza una tirada normal. */
 export function tiradaAtaque(a: AtaqueArma, modo?: Modo | null): PreparadaArma {
   const m = modo === undefined ? modoDe(a) : modo ?? undefined;

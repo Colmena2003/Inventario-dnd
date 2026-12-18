@@ -10,7 +10,10 @@ import type { EntradaRegistro, Estado } from '../domain/tipos';
 import type { Base } from './base';
 
 /** Una acción que se puede deshacer (o lo deshecho, que se puede rehacer). */
-export interface PasoHistorial { id: string; nombre: string; cambios: CambioDeshacer[] }
+export interface PasoHistorial { id: string; nombre: string; cambios: CambioDeshacer[]; /** Al mover una ficha en combate, los pies que gastó: se deshacen con ella si nadie los ha tocado. */ gasto?: CambioDeshacer[]; tipo?: Accion['tipo']; fecha?: number }
+
+/** Mover y apuntar los pies son dos acciones seguidas: más tarde que esto, ya no son la misma jugada. */
+const MISMA_JUGADA_MS = 1500;
 
 export interface AreaHistorial {
   /** Lo siguiente que se desharía y lo que se reharía (null si no hay). */
@@ -44,9 +47,18 @@ export function useHistorial(b: Base, clave: string): { area: AreaHistorial; reg
     if (a.tipo === 'deshacer' || (!aMano && !DESHACIBLES.has(a.tipo))) return;
     const cambios = huella(antes, despues);
     if (!cambios.length) return;
-    const paso: PasoHistorial = { id: a.id, nombre: nombreDeshacer(antes, a), cambios };
+    const paso: PasoHistorial = { id: a.id, nombre: nombreDeshacer(antes, a), cambios, tipo: a.tipo, fecha: Date.now() };
     setPilas((p) => {
       const de = p.clave === clave ? p : vacias(clave);
+      const ult = de.deshacer.at(-1);
+      // La presa que va detrás vuelve con quien la lleva; si a este lo movió otro, no es un paso propio
+      if (a.tipo === 'mover-fichas' && a.arrastradas) {
+        return ult?.tipo === 'mover-fichas' && Date.now() - (ult.fecha ?? 0) < MISMA_JUGADA_MS
+          ? { clave, deshacer: [...de.deshacer.slice(0, -1), { ...ult, cambios: [...ult.cambios, ...cambios] }], rehacer: [] } : p;
+      }
+      if (a.tipo === 'moverse' && ult?.tipo === 'mover-fichas' && !ult.gasto && Date.now() - (ult.fecha ?? 0) < MISMA_JUGADA_MS) {
+        return { clave, deshacer: [...de.deshacer.slice(0, -1), { ...ult, gasto: cambios }], rehacer: [] };
+      }
       // Algo nuevo: lo deshecho ya no se puede rehacer
       return { clave, deshacer: [...de.deshacer, paso].slice(-DESHACER_MAX), rehacer: [] };
     });
@@ -71,14 +83,16 @@ export function useHistorial(b: Base, clave: string): { area: AreaHistorial; reg
       const resto = p[de].slice(0, -1);
       if (!hecho) return { ...p, [de]: resto };
       const otra: Pila = de === 'deshacer' ? 'rehacer' : 'deshacer';
-      return { ...p, [de]: resto, [otra]: [...p[otra], { ...paso, cambios: invertir(paso.cambios) }].slice(-DESHACER_MAX) };
+      return { ...p, [de]: resto, [otra]: [...p[otra], { ...paso, cambios: invertir(paso.cambios), ...(paso.gasto ? { gasto: invertir(paso.gasto) } : {}) }].slice(-DESHACER_MAX) };
     });
 
     const hacerPaso = (de: Pila) => {
       const paso = de === 'deshacer' ? porDeshacer : porRehacer;
       if (!paso) return `No hay nada que ${de}`;
+      // Si alguien ha tocado el combate después (otro turno, otro gasto), la ficha vuelve igual, sin los pies
+      const todos = paso.gasto && !motivoCambiado(b.estado, paso.gasto) ? [...paso.cambios, ...paso.gasto] : paso.cambios;
       const texto = `${de === 'deshacer' ? 'deshace' : 'rehace'} «${paso.nombre}»`;
-      const m = b.hacer({ tipo: 'deshacer', cambios: paso.cambios, entrada: nota(texto, paso.cambios) }, { avisar: true });
+      const m = b.hacer({ tipo: 'deshacer', cambios: todos, entrada: nota(texto, todos) }, { avisar: true });
       // Si no se ha podido (alguien lo cambió después, o alcanzó a otros), no se podrá nunca: se quita para llegar a lo de antes
       mover(de, !m);
       return m;

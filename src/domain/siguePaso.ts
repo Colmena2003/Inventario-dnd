@@ -42,14 +42,15 @@ export function pasosPendientes(e: Estado, mio: (x: EntradaRegistro) => boolean,
       if (x.lanzamiento.danoPendiente && !tirado && faltanParaDano(x.lanzamiento) === 0) r.push({ paso: 'conjuro', id: x.id, lanzamiento: x });
       continue;
     }
-    if (x.tipo !== 'tirada' || !x.ataque) continue;
+    // Un ataque con arma o de conjuro (su daño va en `siguiente`); una prueba suelta no tiene pasos
+    if (x.tipo !== 'tirada' || x.respondeA || !(x.ataque || (x.siguiente && x.tirada.dados.some((d) => d.tipo === 'd20')))) continue;
     const crit = criticoDe(x.tirada);
     const resol = resolucionDe(lista, x.id, crit);
     if (resol && !resol.impacta) continue;
     const dano = lista.find((y): y is Tirada => y.tipo === 'tirada' && y.respondeA === x.id && !y.efectoId);
     if (dano) {
       if (!aplicacionesDe(e, dano.tirada.id).length) r.push({ paso: 'aplicar', id: x.id, ataque: x, dano });
-    } else if (resol) r.push({ paso: 'dano', id: x.id, ataque: x, critico: crit === 'exito' });
+    } else if (resol) r.push({ paso: 'dano', id: x.id, ataque: x, critico: crit === 'exito' || !!x.criticoSiImpacta });
     else r.push({ paso: 'impacto', id: x.id, ataque: x });
   }
   return r;

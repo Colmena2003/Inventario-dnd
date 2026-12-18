@@ -2,6 +2,7 @@
 // lanzar uno de sus conjuros, encender una pasiva manual o tocar sus espacios. El patrón de siempre: se prepara (los
 // dados se tiran aquí), la mesa 3D enseña los dados y, cuando se paran, va la acción con todo ya tirado.
 
+import { ataqueLanzado } from '../../store/ataquesPropios';
 import { prepararAtaqueCriatura, type EleccionAtaqueCriatura } from '../../domain/ataqueCriatura';
 import { ESPERA_MS, quienesPueden } from '../../domain/ventanaRespuesta';
 import { modoAutomatismo } from '../../domain/automatismos';
@@ -55,7 +56,8 @@ export function useAccionesCriatura() {
     // Los ataques de conjuro salen después, como los de un personaje: cada uno con su botón de daño en el registro
     const tras = hecho.then(async () => {
       for (const a of plan.ataques) {
-        await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) });
+        const tirado = await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) });
+        if (tirado?.tipo === 'tirada') ataqueLanzado(tirado.id, !!tirado.objetivos?.length);
       }
       if (plan.tarjetaTras) escribir({ tipo: 'lanzamiento', lanzamiento: { ...plan.tarjetaTras, criatura: el.lanzadorId } });
     });

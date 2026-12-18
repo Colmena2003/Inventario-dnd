@@ -335,3 +335,7 @@ export function separarAgotamiento(p: Personaje): Personaje {
   if (condiciones.length === p.condiciones.length) return p;
   return { ...p, condiciones, ...(nivel ? { agotamiento: Math.min(AGOTAMIENTO_MAX, nivel) } : {}) };
 }
+
+/** [5e] Con esas condiciones, ¿aún le vale haber Esquivado? Se pierde incapacitado o con velocidad 0. */
+export const esquivaCon = (c: Pick<EfectosCondiciones, 'activas' | 'velocidadCero'>, ed: Edicion) =>
+  !c.velocidadCero.length && !c.activas.some((x) => reglaDe(x, ed).mecanica.incapacitado);

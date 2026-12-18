@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
-import { apuntarArma, bonoCobertura, coberturaEntre, modoConMapa, probabilidadAcierto, textoProbabilidad } from './apuntar';
+import { apuntarArma, bonoCobertura, coberturaEntre, modoConMapa, probabilidadAcierto, textoProbabilidad, unicoEnemigoAlAlcance } from './apuntar';
 import { prepararInstancias } from './encuentro';
 import type { Muro } from './muros';
 import { migrar } from './objetos';
@@ -29,6 +29,23 @@ function escena(muros: Muro[] = []): Estado {
     ],
   });
 }
+
+describe('el único enemigo al alcance', () => {
+  const todos = () => true;
+  const poner = (e: Estado, id: string, x: number, y: number) => hacer(e, { tipo: 'mover-fichas', movs: [{ fichaId: id, x, y }] });
+  it('con uno solo pegado, es él; con ninguno o con dos, hay que elegir', () => {
+    const e = escena();
+    expect(unicoEnemigoAlAlcance(e, 'esc', pj1.id, { cuerpo: 5 }, todos)).toBeNull();
+    const uno = poner(e, 'l1', 2, 3);
+    expect(unicoEnemigoAlAlcance(uno, 'esc', pj1.id, { cuerpo: 5 }, todos)).toBe('i:0');
+    expect(unicoEnemigoAlAlcance(poner(uno, 'l2', 1, 3), 'esc', pj1.id, { cuerpo: 5 }, todos)).toBeNull();
+  });
+  it('no decide por un arma que también se lanza, ni cuenta a quien no se ve', () => {
+    const uno = poner(escena(), 'l1', 2, 3);
+    expect(unicoEnemigoAlAlcance(uno, 'esc', pj1.id, { cuerpo: 5, normal: 30, largo: 120 }, todos)).toBeNull();
+    expect(unicoEnemigoAlAlcance(uno, 'esc', pj1.id, { cuerpo: 5 }, () => false)).toBeNull();
+  });
+});
 
 const una = { x: 0, y: 0, ancho: 1, alto: 1 };
 const en = (x: number, y: number) => ({ ...una, x, y });

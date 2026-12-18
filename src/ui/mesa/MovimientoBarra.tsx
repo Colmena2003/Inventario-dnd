@@ -3,20 +3,25 @@
 // combate, solo la velocidad, como siempre. Las acciones comunes (correr, retirarse, esquivar…) van como iconos en la
 // rejilla de la barra, como en BG3 (Empujar y Agarrar, en los huecos de las armas): useAccionesComunes.
 
-import type { CSSProperties } from 'react';
-import { adicionalDe, comunesDe, edicionActor, enCombate, type AccionComun } from '../../domain/accionesComunes';
-import { modificador } from '../../domain/reglas';
-import type { Actor } from '../../domain/actor';
-import { crearTirada, CASEROS, estiloDe, parsearFormula, QUIEN_DM } from '../../domain/dados';
-import { economiaDe } from '../../domain/economia';
+import { useRef, type CSSProperties } from 'react';
+import { accionComun, adicionalDe, comunesDe, edicionActor, enCombate, type AccionComun, type ExtraComun } from '../../domain/accionesComunes';
+import { agarradoPor, agarrados, cdForcejeo, esForcejeo, motivoForcejeo, prepararForcejeo } from '../../domain/forcejeo';
+import { esperarTirada } from '../../dados/espera';
+import { actorDe, type Actor } from '../../domain/actor';
+import { azar, crearTirada, CASEROS, estiloDe, parsearFormula, QUIEN_DM, total } from '../../domain/dados';
+import { economiaDe, escondido } from '../../domain/economia';
+import { valeSigilo } from '../../domain/esconderse';
+import { tirarPrueba } from '../../domain/pruebasActor';
 import { hoja } from '../../domain/hoja';
-import { NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
+import { levantarse, NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
 import { primerNombre } from '../../domain/reglas';
 import { crearEntrada } from '../../domain/registro';
 import { useCofre } from '../../store/cofre';
+import { useAvisar } from '../avisos';
 import { Glifo } from '../glifos';
 import { fichaComun, glifoComun, useInfoHud, type FichaInfo } from './InfoHud';
 import { elegirModo, useModoMovimiento } from './Trazos';
+import { useElegirCerca } from './apuntarMesa';
 import { costesComun, type CosteBarra } from '../../domain/costesBarra';
 
 /** Una acción común lista para la barra: su icono, sus costes y hacerla (con la adicional si un rasgo lo deja). */
@@ -32,25 +37,82 @@ export interface ComunBarra {
 
 /** Las acciones comunes de un actor (por su edición), con lo que cuestan y cómo se hacen: gastan la acción y van al registro. */
 export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
-  const { estado, hacerMesa, tirarYAnotar } = useCofre();
+  const { estado, hacerMesa, condicionesActor, tirarYAnotar, lanzarDados, rol } = useCofre();
+  const esDm = rol?.tipo === 'dm';
+  const avisar = useAvisar();
+  const elegirCerca = useElegirCerca();
+  const vivo = useRef(estado);
+  vivo.current = estado;
+  // Mientras ruedan sus dados, otro clic no empuja dos veces
+  const rodando = useRef(false);
   if (!a) return [];
   const pj = estado.personajes.find((p) => p.id === a.id);
   const eco = economiaDe(estado, a.id);
   const ed = edicionActor(estado, a.id);
   const hj = pj ? hoja(estado, pj) : null;
   // [2024] Empujar y Agarrar: no tira quien lo hace; el otro salva Fuerza o Destreza con CD 8 + FUE + competencia
-  const cdAgarre = hj ? 8 + modificador(hj.car.fue.total) + hj.competencia.total : null;
+  const cdAgarre = hj ? cdForcejeo(estado, a.id) : null;
+  const oculta = !pj && !!estado.instancias?.find((i) => i.id === a.id)?.oculta;
+  /** Empujar, Derribar, Agarrar y Soltarse: sus dados, y quien pierde queda como toca (forcejeo.ts). */
+  const forcejear = async (c: AccionComun, objetivoId?: string) => {
+    if (!esForcejeo(c.id) || rodando.current) return;
+    const r = prepararForcejeo(vivo.current, a.id, c.id, objetivoId, esDm);
+    if (!r.ok) { avisar(r.motivo, true); return; }
+    const entrada = crearEntrada({ autor: pj ? primerNombre(a.nombre) : 'DM', quien: pj ? pj.id : QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.plan.tarjeta } as Parameters<typeof crearEntrada>[0]);
+    rodando.current = true;
+    try {
+      r.plan.dados.forEach(lanzarDados);
+      await Promise.all(r.plan.dados.map((t) => esperarTirada(t.id)));
+      const error = hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, entrada, extra: { forcejeo: r.plan } });
+      const o = r.plan.tarjeta.objetivos[0];
+      avisar(error ?? (o?.pendiente ? `${r.plan.tarjeta.nombre}: le toca resistirse` : `${r.plan.tarjeta.nombre}: ${o?.cambios.join(' · ').toLowerCase()}`), !!error);
+    } finally { rodando.current = false; }
+  };
+  /** Soltar no cuesta nada. Un jugador no puede escribir en la criatura con la acción, pero sí quitarle la condición. */
+  const soltar = () => {
+    const error = agarrados(vivo.current, a.id).map((id) => condicionesActor(id, { quitar: [agarradoPor(vivo.current, id)!.condicion] })).find(Boolean);
+    if (error) avisar(error, true);
+  };
+  /** Esconderse en combate: su Sigilo y, si vale, escondido (esconderse.ts). */
+  const esconder = async (c: AccionComun, adicional: boolean) => {
+    if (rodando.current) return;
+    rodando.current = true;
+    try {
+      const t = tirarPrueba(vivo.current, a.id, 'sigilo', c.nombre, azar);
+      if (pj) { if (!(await tirarYAnotar(t))) return; } else { lanzarDados(t); await esperarTirada(t.id); }
+      const n = total(t), vale = valeSigilo(vivo.current, a.id, n);
+      const entrada = crearEntrada({ autor: pj ? primerNombre(a.nombre) : a.nombre, quien: pj ? pj.id : QUIEN_DM, tipo: 'mensaje', emote: true,
+        texto: `${vale ? 'se esconde' : 'intenta esconderse y le ven'}${adicional ? ' (acción adicional)' : ''}`, ...(oculta ? { para: QUIEN_DM } : {}) });
+      const error = hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, ...(adicional ? { adicional: true } : {}), entrada, ...(vale ? { extra: { escondido: { total: n, desde: Date.now() } } } : {}) });
+      avisar(error ?? (vale ? `${primerNombre(a.nombre)} se esconde (Sigilo ${n})` : `${primerNombre(a.nombre)} no lo consigue (Sigilo ${n}, hacía falta 15)`), !!error);
+    } finally { rodando.current = false; }
+  };
+  /** Contra quién va; las de una criatura escondida se quedan en el texto para el Máster, como siempre. */
   const hacer = (c: AccionComun, adicional: boolean) => {
+    if (c.id === 'soltarse') { void forcejear(c); return; }
+    if (c.id === 'esconderse' && enCombate(estado, a.id)) { void esconder(c, adicional); return; }
+    if (c.id === 'soltar' && !esDm) { soltar(); return; }
+    if (!oculta && (c.ataque || (c.id === 'ayudar' && enCombate(estado, a.id)))) {
+      const r = elegirCerca(a.id, c.ataque ? `${c.nombre}: ¿a quién?` : '¿Contra quién ayudas?', (id) => {
+        if (c.ataque) void forcejear(c, id);
+        else anunciar(c, adicional, { ayuda: { id: crypto.randomUUID().slice(0, 8), objetivo: id } });
+      }, (id) => c.id === 'ayudar' || !esForcejeo(c.id) || !motivoForcejeo(vivo.current, a.id, id, c.id));
+      if (r === 'elegido') return;
+      if (r === 'nadie' && c.ataque) { avisar('No hay ningún enemigo a 5 pies', true); return; }
+    }
+    anunciar(c, adicional);
+  };
+  const anunciar = (c: AccionComun, adicional: boolean, extra?: ExtraComun) => {
     const base = c.texto.charAt(0).toLowerCase() + c.texto.slice(1);
-    const verbo = c.ataque && ed === '2024'
+    const contra = extra?.ayuda && actorDe(vivo.current, extra.ayuda.objetivo)?.nombre;
+    const verbo = contra ? `ayuda contra ${contra}: el próximo ataque de un aliado contra él tiene ventaja.` : c.ataque && ed === '2024'
       ? `${base.replace(/\.? *Sustituye.*$/, '')}: salvación de Fuerza o Destreza${cdAgarre !== null ? ` CD ${cdAgarre}` : ''} (elige quien la recibe).`
       : base;
-    const oculta = !pj && !!estado.instancias?.find((i) => i.id === a.id)?.oculta;
     const entrada = crearEntrada({
       autor: primerNombre(a.nombre), quien: pj ? pj.id : QUIEN_DM, tipo: 'mensaje', emote: true,
       texto: `${verbo}${adicional ? ' (acción adicional)' : ''}`, ...(oculta ? { para: QUIEN_DM } : {}),
     });
-    if (hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, ...(adicional ? { adicional: true } : {}), entrada })) return;
+    if (hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, ...(adicional ? { adicional: true } : {}), entrada, ...(extra ? { extra } : {}) })) return;
     // La prueba que toca (Sigilo, Atletismo), con el bono de su hoja
     if (c.tirada && pj && hj && !(c.ataque && ed === '2024')) {
       const bono = hj.habilidades[c.tirada].total;
@@ -58,12 +120,14 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
       if (f) void tirarYAnotar(crearTirada({ quien: pj.id, nombre: primerNombre(pj.nombre), estilo: estiloDe(pj), seleccion: f.seleccion, modificador: f.modificador, motivo: c.nombre }));
     }
   };
-  return comunesDe(estado, a.id).map((c) => {
+  const presa = agarradoPor(estado, a.id), tiene = agarrados(estado, a.id);
+  const sueltas = [...(presa ? ['soltarse'] : []), ...(tiene.length ? ['soltar'] : []), ...(escondido(estado, a.id) ? ['dejarse-ver'] : []), ...(eco.preparada ? ['hacer-preparada'] : [])].map((id) => accionComun(id)!);
+  return [...comunesDe(estado, a.id), ...sueltas].map((c) => {
     const conAdicional = adicionalDe(estado, a.id, c.id);
     return {
       c, conAdicional,
       costes: costesComun(estado, a.id, c),
-      on: (c.id === 'retirarse' && !!eco.retirado) || (c.id === 'esquivar' && !!eco.esquivando),
+      on: (c.id === 'retirarse' && !!eco.retirado) || (c.id === 'esquivar' && !!eco.esquivando) || (c.id === 'ayudar' && !!eco.ayuda) || (c.id === 'esconderse' && escondido(estado, a.id)) || (c.id === 'preparar' && !!eco.preparada),
       hacer: (adicional) => hacer(c, adicional),
       ficha: () => fichaComun(c, { adicional: conAdicional, edicion: ed }),
     };
@@ -74,15 +138,26 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
 export const IconoComun = ({ c, tam }: { c: AccionComun; tam: number }) => <Glifo id={glifoComun(c.id).glifo} color={glifoComun(c.id).color} tam={tam} />;
 
 export function MovimientoBarra({ a }: { a: Actor }) {
-  const { estado } = useCofre();
+  const { estado, moverseActor, condicionesActor } = useCofre();
+  const avisar = useAvisar();
   const modo = useModoMovimiento(a.id);
   const info = useInfoHud();
+  const comunes = useAccionesComunes(a);
   if (!enCombate(estado, a.id)) return null;
   const vels = velocidadesDe(estado, a.id);
   const r = restanteDe(estado, a.id, modo);
   const eco = economiaDe(estado, a.id);
   const base = vels.find((v) => v.modo === modo)?.pies ?? 0;
   const pct = (n: number) => `${r.velocidad ? Math.max(0, Math.min(100, (n / r.velocidad) * 100)) : 0}%`;
+
+  const presa = agarradoPor(estado, a.id), tiene = agarrados(estado, a.id);
+  const pulsar = (id: string) => comunes.find((x) => x.c.id === id)?.hacer(false);
+  const suelo = levantarse(estado, a.id, modo);
+  const enPie = () => {
+    if (!suelo || suelo.motivo) return;
+    const error = moverseActor(a.id, r.gastado + suelo.pies) ?? condicionesActor(a.id, { quitar: suelo.quitar });
+    if (error) avisar(error, true);
+  };
 
   return (
     <div className="bm-mov">
@@ -107,8 +182,25 @@ export function MovimientoBarra({ a }: { a: Actor }) {
           ))}
         </div>
       )}
-      {(eco.retirado || eco.esquivando) && (
-        <div className="bm-mov-estado">{[eco.retirado && 'Retirado', eco.esquivando && 'Esquivando'].filter(Boolean).join(' · ')}</div>
+      {suelo && (
+        <button type="button" className="bm-levanta" disabled={!!suelo.motivo} onClick={enPie}
+          title={suelo.motivo ?? 'Dejar de estar derribado. Sin levantarse, moverse cuesta el doble'}>Levantarse · {suelo.pies} pies</button>
+      )}
+      {presa && (
+        <button type="button" className="bm-levanta" onClick={() => pulsar('soltarse')}
+          title={`Gasta la acción y tira contra ${presa.origen ? actorDe(estado, presa.origen)?.nombre : 'quien le agarra'}`}>Soltarse · acción</button>
+      )}
+      {tiene.length > 0 && (
+        <button type="button" className="bm-levanta" onClick={() => pulsar('soltar')} title="No cuesta nada">Soltar a {tiene.map((id) => actorDe(estado, id)?.nombre).join(' y ')}</button>
+      )}
+      {eco.preparada && (
+        <button type="button" className="bm-levanta" onClick={() => pulsar('hacer-preparada')} title="Ha pasado lo que esperaba: gasta su reacción">Hacer lo preparado · reacción</button>
+      )}
+      {escondido(estado, a.id) && (
+        <button type="button" className="bm-levanta" onClick={() => pulsar('dejarse-ver')} title="Ataca con ventaja y le atacan con desventaja, hasta que ataque o lance un conjuro. Si le ven, púlsalo">Escondido · dejarse ver</button>
+      )}
+      {(eco.retirado || eco.esquivando || eco.ayuda) && (
+        <div className="bm-mov-estado">{[eco.retirado && 'Retirado', eco.esquivando && 'Esquivando', eco.ayuda && `Ayuda contra ${actorDe(estado, eco.ayuda.objetivo)?.nombre ?? '…'}`].filter(Boolean).join(' · ')}</div>
       )}
     </div>
   );
