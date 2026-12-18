@@ -4,7 +4,10 @@
 // la misma tarjeta. La pestaña Registro lo tiene todo, la de Chat solo la conversación y la de Rasgos, los rasgos de
 // cada personaje a mano. Se escribe en la misma barra: lo que empieza por dados se tira y lo demás es un mensaje.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { recetaDe } from '../domain/rasgosAuto';
+
+const DialogoRasgo = lazy(() => import('./UsarRasgo').then((m) => ({ default: m.DialogoRasgo })));
 import { createPortal } from 'react-dom';
 import {
   carasDe, CASEROS, crearTirada, critico, criticoDe, descartados, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, parsearFormula, partesDe, QUIEN_DM, textoRango, total,
@@ -532,6 +535,10 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const condicionales = atq ? extrasCondicionales(atq) : [];
   const iFurtivo = condicionales.findIndex((x) => x.condicion === CONDICION_FURTIVO);
   const porQueFurtivo = iFurtivo >= 0 ? motivoFurtivo(estado, l.quien, l.objetivos?.[0], t.modo) : null;
+  // Castigo divino: tras un golpe cuerpo a cuerpo, su ventana (gasta el espacio) sale desde la tarjeta, con el crítico ya puesto
+  const pjAtaque = l.ataque ? ataqueDeRef(estado, l.ataque)?.p : undefined;
+  const castigo = atq?.ranura === 'cuerpoACuerpo' && pjAtaque ? (pjAtaque.habilidades ?? []).find((h) => recetaDe(estado, pjAtaque, h)?.id === 'castigo') : undefined;
+  const [castigando, setCastigando] = useState(false);
   // El motivo es «Arma · ataque»: se separa en título y tipo de tirada
   const [titulo, tipo] = (t.motivo ?? (esD20 && t.dados.length <= 2 ? 'Tirada de d20' : 'Tirada')).split(' · ');
   // Con varios tipos, cada uno va en su fila: el título dice solo «daño»
@@ -594,6 +601,9 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <div className="tj-botones">
           <BotonDano nombre={titulo} formulaTxt={formulaBoton(esCrit && !sinDados)} critico={esCrit && !sinDados} tirando={tirando} onClick={() => tirarDano(esCrit)} />
           {!esCrit && !tirando && !sinDados && <button type="button" className="tj-boton sec" title={`Daño de crítico: ${formulaBoton(true)}`} onClick={() => tirarDano(true)}>Crítico</button>}
+          {castigo && puedo && !tirando && (
+            <button type="button" className="tj-boton sec castigo" title="Gasta un espacio de conjuro: daño radiante de más" onClick={() => setCastigando(true)}>+ {castigo.nombre}</button>
+          )}
           {porQueFurtivo && !tirando && (
             <BotonDano
               nombre="+ Ataque furtivo" que={`Daño (${porQueFurtivo})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, [iFurtivo])}
@@ -602,6 +612,9 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
           )}
         </div>
       ))}
+      {castigando && castigo && pjAtaque && recetaDe(estado, pjAtaque, castigo) && (
+        <Suspense fallback={null}><DialogoRasgo p={pjAtaque} h={castigo} receta={recetaDe(estado, pjAtaque, castigo)!} inicial={{ critico: esCrit }} onCerrar={() => setCastigando(false)} /></Suspense>
+      )}
       {efectos.length > 0 && !l.local && (
         <BloqueEfectos
           l={l} efectos={efectos} colgadas={danos} puedo={puedo}

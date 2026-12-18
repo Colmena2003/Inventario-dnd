@@ -41,7 +41,8 @@ function masHerido(e: Estado, p: Personaje): string {
 
 const claveEspacio = (o: OpcionLanzamiento) => `${o.nivel}${o.pacto ? 'p' : ''}`;
 
-export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void }) {
+/** `inicial`: lo que ya se sabe al abrirlo desde la tarjeta de un ataque (Castigo divino tras un crítico). */
+export function DialogoRasgo({ p, h, receta, onCerrar, inicial }: { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void; inicial?: { critico?: boolean } }) {
   const { estado, usarRasgo, rol } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
@@ -58,7 +59,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar }: { p: Personaje; h: Habi
   const [puntos, setPuntos] = useState(0);
   const [veneno, setVeneno] = useState(false);
   const [gratis, setGratis] = useState(false);
-  const [critico, setCritico] = useState(false);
+  const [critico, setCritico] = useState(!!inicial?.critico);
   const [extra, setExtra] = useState(false);
   const [menos, setMenos] = useState(0);
   const [gastaSi, setGastaSi] = useState(true);
