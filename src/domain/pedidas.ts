@@ -5,11 +5,12 @@
 //   · en grupo (`grupo`) [5e]: el grupo la supera si al menos la mitad la supera.
 // Las tiradas van dentro de la propia entrada (`respuestas`), no sueltas en el registro.
 
+import { talentoFiable } from './pasivasClase';
 import { tiradaDeValor } from './ataques';
 import { ABREV_CAR, NOMBRE_HAB } from './catalogo';
 import { crearTirada, estiloDe, total, azar, type Tirada } from './dados';
 import type { QuePrueba } from './cofres';
-import { sumar } from './efectos';
+import { conAjusteD20, sumar, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
@@ -63,7 +64,7 @@ export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, gen
   const prep = tiradaDeValor(v, `${textoQue(q)}${x.motivo ? ` · ${x.motivo}` : ''}`, { salvacion: q.tipo === 'salvacion' });
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,
-    motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(x.oculta ? { privada: true } : {}),
+    motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(x.oculta ? { privada: true } : {}), ...(prep.ajusteDados ? { ajusteDados: prep.ajusteDados } : {}),
   }, generar);
 }
 
@@ -76,13 +77,16 @@ export function prepararForzar(e: Estado, personajeId: string, prueba: QuePrueba
   if (!p) return null;
   const h = hoja(e, p);
   const conHerr = prueba === 'herramientas';
+  const fiable = talentoFiable(p);
+  const conFiable = (x: Valor) => (fiable ? conAjusteD20(x, { minimo: fiable.valor, origen: fiable.origen }) : x);
   const v = conHerr
-    ? (h.compEquipo.herramientas.includes('herramientas de ladrón') ? sumar(h.pruebas.des, 'Competencia (herramientas de ladrón)', h.competencia.total) : h.pruebas.des)
+    // Talento fiable vale también con las herramientas en las que es competente
+    ? (h.compEquipo.herramientas.includes('herramientas de ladrón') ? conFiable(sumar(h.pruebas.des, 'Competencia (herramientas de ladrón)', h.competencia.total)) : h.pruebas.des)
     : h.habilidades[prueba];
   const prep = tiradaDeValor(v, `${conHerr ? 'Herramientas de ladrón' : NOMBRE_HAB[prueba]} · forzar ${cofre}`);
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,
-    motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true,
+    motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(prep.ajusteDados ? { ajusteDados: prep.ajusteDados } : {}),
   }, generar);
 }
 

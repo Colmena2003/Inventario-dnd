@@ -3,6 +3,15 @@
 > Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
 > Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
 
+## 000000. AUTOMATIZACIONES BG3 (2026-12-18, rama mesa/automatizar-bg3)
+Rasgos pasivos de clase en `domain/pasivasClase.ts` (reconocidos por nombre o final del compendioId, valen para fichas viejas): crítico mejorado/superior,
+Sentido del peligro, Alma de diamante, Mente escurridiza, Campeón primigenio, Cuerpo y mente, velocidades (Movimiento rápido/sin armadura/Deambular),
+media competencia (Aprendiz de mucho, Atleta excepcional), auras de paladín según el mapa (`auras`, `piesEntre` sin pasar por la hoja), Crítico brutal y
+Ataques salvajes (`critExtra`), Castigo divino mejorado, Pureza corporal, Talento fiable y Suerte del mediano (`Valor.ajusteD20`, aplicado por
+`crearTirada` vía `ajusteDados`/`generadorCon`), Armas a dos manos (`AtaqueArma.ajusteDados`), Ataque furtivo como extra condicional + botón en la
+tarjeta (`furtivo.ts`), Castigo divino desde la tarjeta, recetas `revelacion` y `temerario`. `Modificador.condicion` = danoExtra a elegir al tirar.
+Pendiente: Adepto elemental (falta menú para elegir el tipo de daño), Atacante salvaje, Cruce de ediciones revisado otra vez (actor, descanso, concentración).
+
 ## 00000. CUARTA ITERACIÓN (2026-11-17) — LEER PRIMERO
 Antes de tocar nada del creador/compendio: skill `automatizar-reglas` + `npx tsx scripts/auditoria.ts`. Backlog legible en
 `docs/creador/PENDIENTE-AUTOMATIZAR.md` (492 huecos al cerrar: 98 notas «a elegir» —tamaño 41, idiomas 25—, 247 rasgos

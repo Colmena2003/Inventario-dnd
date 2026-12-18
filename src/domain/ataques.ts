@@ -2,7 +2,7 @@
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
 import type { ReglaCritico } from './reglasMesa';
-import { ajustarAMesa, CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
+import { type AjusteDados, ajustarAMesa, CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
 import type { Valor } from './efectos';
 import type { AtaqueArma, Hoja } from './hoja';
 
@@ -29,6 +29,9 @@ export function modoDeValor(v: Pick<Valor, 'vent' | 'desv'>, ...extra: (Modo | u
   return combinarModos(v.vent?.length ? 'ventaja' : undefined, v.desv?.length ? 'desventaja' : undefined, ...extra);
 }
 
+/** «d20 mín. 10 · repite los 1 (Talento fiable, Suerte)». */
+export const notaAjusteD20 = (aj: AjusteDados) => `${[aj.minimo ? `d20 mín. ${aj.minimo}` : '', aj.repetir ? 'repite los 1' : ''].filter(Boolean).join(' · ')} (${aj.origen})`;
+
 /**
  * Una tirada de d20 de la hoja (salvación, prueba, habilidad) con su bono, sus dados y su ventaja. Las salvaciones no
  * tienen crítico: quien la pide dice si lo es (`salvacion`), no se deduce del motivo (auditoría: reglas por texto).
@@ -37,7 +40,9 @@ export function tiradaDeValor(v: Valor, motivo: string, opciones: { salvacion?: 
   const modo = modoDeValor(v);
   const { seleccion, modificador } = conDadosDe({ d20: modo ? 2 : 1 }, v);
   const salvacion = !!opciones.salvacion;
-  return { seleccion, modificador: v.total + modificador, motivo: motivo.slice(0, 120), ...(modo ? { modo } : {}), ...(salvacion ? { sinCritico: true } : {}) };
+  const aj = v.ajusteD20;
+  const conNota = aj ? `${motivo} · ${notaAjusteD20(aj)}` : motivo;
+  return { seleccion, modificador: v.total + modificador, motivo: conNota.slice(0, 120), ...(modo ? { modo } : {}), ...(salvacion ? { sinCritico: true } : {}), ...(aj ? { ajusteDados: aj } : {}) };
 }
 
 export interface PreparadaArma {
@@ -49,6 +54,8 @@ export interface PreparadaArma {
   danoCritico?: boolean;
   /** El total no baja de aquí (0 en el daño). */
   minimo?: number;
+  /** Lo que un rasgo hace con cada dado al tirarlo (no va en el mensaje: se aplica al sacar los números). */
+  ajusteDados?: AjusteDados;
   sinCritico?: boolean;
   /** Un daño con varios tipos: sus componentes (dados.ts, ParteTirada). */
   partes?: ParteTirada[];
@@ -71,6 +78,8 @@ export function tiradaAtaque(a: AtaqueArma, modo?: Modo | null): PreparadaArma {
     motivo: `${a.objeto.nombre} · ataque`,
     ...(m ? { modo: m } : {}),
     ...(a.critico < 20 ? { critMin: a.critico } : {}),
+    // Suerte del mediano: los 1 del d20 se repiten
+    ...(a.bono.ajusteD20 ? { ajusteDados: a.bono.ajusteD20 } : {}),
   };
 }
 
@@ -102,7 +111,8 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
   const comps: Comp[] = [{ ...(a.tipo ? { tipo: a.tipo } : {}), seleccion: { ...base.seleccion }, modificador: base.modificador + a.danoMod.total, principal: true }];
   let enMesa: Seleccion = { ...base.seleccion };
   for (const x of extras) {
-    const f = parsearFormula(x.dado, CASEROS);
+    // Un número suelto («3» de la Revelación celestial) es un daño fijo, sin dados
+    const f = /^\d+$/.test(x.dado) ? { seleccion: {}, modificador: Number(x.dado) } : parsearFormula(x.dado, CASEROS);
     if (!f) continue;
     enMesa = sumarSeleccion(enMesa, f.seleccion);
     const mismo = !x.tipo ? comps[0] : comps.find((c) => claveTipo(c.tipo) === claveTipo(x.tipo));
@@ -120,7 +130,10 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
     if (crit === null) return c;
     const { fuera: f = 0, ...d } = dadosCriticos(c, crit, opciones.mesa);
     fueraCrit += f;
-    return { ...c, ...d, seleccion: d.seleccion };
+    // [2014] Crítico brutal y Ataques salvajes: dados del arma de más, sin doblar
+    let seleccion = d.seleccion;
+    if (c.principal) for (const x of a.critExtra ?? []) { const e = parsearFormula(x.dado, CASEROS); if (e) seleccion = sumarSeleccion(seleccion, e.seleccion); }
+    return { ...c, ...d, seleccion };
   });
   // Lo que no cabe en la mesa (20 dados) pasa al modificador de su componente como media: no se pierde nada
   const ajuste = ajustarAMesa(doblados);
@@ -136,6 +149,7 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
     motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}${fuera ? ` · ${fuera} ${fuera === 1 ? 'dado' : 'dados'} como media` : ''}`,
     ...(critico ? { danoCritico: true } : {}),
     ...(partes.length > 1 && conDados ? { partes } : {}),
+    ...(a.ajusteDados && conDados ? { ajusteDados: a.ajusteDados } : {}),
   };
 }
 

@@ -2,6 +2,7 @@
 // (reglas.ts) y la hoja derivada (hoja.ts).
 
 import type { Caracteristica, Estado, Modificador, Objeto, ObjetivoMod, Personaje } from './tipos';
+import type { AjusteDados } from './dados';
 import { modsVariables } from './resistenciaVariable';
 import { modsCaDeRaza } from './usosRaza';
 
@@ -54,6 +55,14 @@ export interface Valor {
   desv?: string[];
   /** Bonos con dados que acompañan a la tirada (Bless: +1d4). No cuentan en `total`. */
   dados?: { dado: string; origen: string }[];
+  /** Lo que un rasgo hace con su d20 al tirarlo: no bajar de 10 (Talento fiable) o repetir los 1 (Suerte del mediano). */
+  ajusteD20?: AjusteDados;
+}
+
+/** El Valor con otro ajuste de su d20, junto al que ya tenga (repetir los 1 y no bajar de 10 a la vez). */
+export function conAjusteD20(v: Valor, aj: Omit<AjusteDados, 'caras'>): Valor {
+  const ya = v.ajusteD20;
+  return { ...v, ajusteD20: { ...ya, ...aj, caras: 20, origen: ya ? `${ya.origen}, ${aj.origen}` : aj.origen } };
 }
 
 export const valor = (base: number, origen: string): Valor => ({ base, total: base, fuentes: base ? [{ origen, valor: base }] : [] });

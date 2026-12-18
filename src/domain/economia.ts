@@ -10,7 +10,7 @@
 
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { efectosCondiciones, esquivaCon } from './condiciones';
-import { edicionDe } from './ediciones';
+import { edicionDeActor } from './ediciones';
 import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
@@ -151,7 +151,8 @@ export function esquiva(e: Estado, id: string): boolean {
   if (!economiaDe(e, id).esquivando || !e.encuentro?.activo || !e.encuentro.orden.some((x) => x.id === id)) return false;
   const a = actorDe(e, id);
   if (!a || a.pvActual <= 0) return false;
-  return esquivaCon(efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones), edicionDe(e));
+  const ed = edicionDeActor(e, id);
+  return esquivaCon(efectosCondiciones(a, ed, a.inmuneCondiciones), ed);
 }
 
 /** ¿Sigue escondido? Hasta que ataca o lanza un conjuro (lo que haya en el registro desde entonces), cae o se deja ver. */

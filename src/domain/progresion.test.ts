@@ -199,10 +199,10 @@ describe('creador guiado', () => {
     expect(p.monedas.po).toBe(95);
     // Equipo inicial de clase y trasfondo (la cota de mallas) y lo comprado: todo en el inventario del personaje
     expect(r.objetos.some((o) => o.propietario.tipo === 'personaje' && o.propietario.id === 'pj-nuevo' && o.nombre === 'Chain Mail')).toBe(true);
-    // ... y la armadura y el escudo quedan puestos en sus ranuras: la CA es la de la cota de mallas (16) más el escudo (+2)
+    // ... y la armadura y el escudo quedan puestos en sus ranuras: cota de mallas (16), escudo (+2) y el estilo Defensa (+1)
     expect(r.objetos.find((o) => o.nombre === 'Chain Mail')?.equipadoEn?.ranura).toBe('armadura');
     expect(r.objetos.find((o) => o.nombre === 'Shield')?.equipadoEn).toBeTruthy();
-    expect(hoja(r, p).ca.total).toBe(18);
+    expect(hoja(r, p).ca.total).toBe(19);
     expect(p.competencias?.salvaciones).toEqual(['fue', 'con']);
     const h = hoja(r, p);
     // Matriz estándar: CON 13 + 1 humano = 14 → 10 + 2

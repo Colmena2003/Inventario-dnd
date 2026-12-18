@@ -16,7 +16,7 @@ import { tirarSalvacion } from '../../domain/salvaciones';
 import type { Accion } from '../../domain/acciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
-import { edicionDe } from '../../domain/ediciones';
+import { edicionPj } from '../../domain/ediciones';
 import { hoja } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
 import { dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
@@ -197,7 +197,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      * acción de quien pulsa, sino una regla. Si la falla, el conjuro acaba en todos sus objetivos.
      */
     const salvarConcentracion = (p: Personaje, conjuro: string, dano: number) => {
-      const cd = cdConcentracion(dano, edicionDe(estado));
+      const cd = cdConcentracion(dano, edicionPj(estado, p));
       const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(hoja(estado, p).salvaciones.con, `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
       const falla = total(t) < cd;
       void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
@@ -205,7 +205,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     };
     /** La de una criatura: con su salvación de CON (y sus ventajas, efectos y condiciones); oculta si ella lo está. */
     const salvarConcentracionCriatura = (e: Estado, id: string, conjuro: string, dano: number) => {
-      const cd = cdConcentracion(dano, edicionDe(e));
+      const cd = cdConcentracion(dano, edicionPj(e, e.personajes.find((q) => q.id === id)));
       const s = tirarSalvacion(e, id, 'con', cd, `Concentración en ${conjuro} · salvación de CON`);
       if (!s) return;
       void anotarTirada(s.tirada, { nota: s.supera ? `Supera la CD ${cd}: mantiene ${conjuro}.` : `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` }, { regla: true })
@@ -219,7 +219,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const modo = modoAutomatismo(estado, 'concentracion');
       if (modo === 'apagado') return;
       if (modo === 'confirmar') {
-        const datos: DatosPedida = { que: { tipo: 'salvacion', car: 'con' }, cd: cdConcentracion(dano, edicionDe(estado)), a: [p.id], motivo: `Concentración en ${conjuro}`, concentracion: conjuro };
+        const datos: DatosPedida = { que: { tipo: 'salvacion', car: 'con' }, cd: cdConcentracion(dano, edicionPj(estado, p)), a: [p.id], motivo: `Concentración en ${conjuro}`, concentracion: conjuro };
         const cuerpo = { tipo: 'pedir-tirada' as const, entradaId: crypto.randomUUID(), datos };
         if (!motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien }) && !b.hacer(cuerpo)) return;
       }

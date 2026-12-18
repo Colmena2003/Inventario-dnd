@@ -4,7 +4,7 @@
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
 import { alcanceArma, type AlcanceArma } from './alcances';
-import { CRITICO_MIN, type CritDano, type Modo } from './dados';
+import { CRITICO_MIN, type AjusteDados, type CritDano, type Modo } from './dados';
 import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, esquivaCon, reglaDe, type EfectosCondiciones } from './condiciones';
@@ -18,6 +18,7 @@ import { competenciasEquipo, competenteConArma, competenteConArmadura, type Comp
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
+import { conAjusteD20 } from './efectos';
 import {
   conArmaduraPesada, FURIA,
   bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
@@ -27,6 +28,8 @@ import type {
   Caracteristica, DanoExtra, Estado, Habilidad, Movimiento5e, Objeto, ObjetivoMod, Personaje, Tamano,
 } from './tipos';
 import { sinAcentos } from './texto';
+import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
+import { auras, CONDICION_FURTIVO, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -53,6 +56,10 @@ export interface AtaqueArma {
   critico: number;
   /** Cómo es el daño de su crítico (sin él, doble de dados). */
   critDano?: CritDano;
+  /** [2014] Dados del arma de más en un crítico (Crítico brutal, Ataques salvajes): se suman a los doblados. */
+  critExtra?: { dado: string; origen: string }[];
+  /** Lo que se hace con sus dados de daño al tirarlos (estilo Armas a dos manos: repetir los 1 y 2, o contarlos como 3). */
+  ajusteDados?: AjusteDados;
   /** Ventaja o desventaja que el arma lleva siempre (se combina con la de la hoja). */
   modoBase?: Modo;
   /** Efectos que acompañan a sus ataques (efectosAtaque.ts). */
@@ -157,7 +164,9 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   // [5e] La Furia no da nada con armadura pesada (2014: sin sus beneficios; en 2024 ni siquiera se mantiene)
   const furiaSinEfecto = conArmaduraPesada(e, p.id) && (p.efectos ?? []).some((ef) => ef.nombre === FURIA);
   const conEfectos = furiaSinEfecto ? { ...p, efectos: (p.efectos ?? []).filter((ef) => ef.nombre !== FURIA) } : p;
-  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p)];
+  const edicion = edicionPj(e, p);
+  // Los pasivos de clase (Crítico mejorado, Alma de diamante…) y las auras de paladín cercanas (pasivasClase.ts)
+  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...auras(e, p)];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
@@ -167,7 +176,6 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const sac = estadoSaciedad(usa(e, 'hambre') ? p.saciedad : SACIEDAD_MAX);
   const avisos: string[] = [];
   // Condiciones y agotamiento con las reglas de la edición de la party; las inmunidades de objetos las anulan
-  const edicion = edicionPj(e, p);
   const cond = efectosCondiciones(p, edicion, textos(mods, 'inmuneCondicion').map((x) => x.texto));
   if (cond.muerto) avisos.push(`Agotamiento ${cond.agotamiento}: muere`);
   if (furiaSinEfecto) avisos.push('Furia sin efecto: armadura pesada');
@@ -231,15 +239,20 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     if ((o.tipo === 'escudo' || (o.tipo === 'armadura' && o.bonoMagico)) && o !== armadura && magiaActiva(o)) ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico ?? 0);
   }
   ca = sumar(ca, 'Rasgos', p.caExtra ?? 0);
+  // Estilo de combate Defensa: +1 con armadura puesta (estilosCombate.ts)
+  if (datosArm && estilosDe(p).has('defensa')) ca = sumar(ca, NOMBRE_ESTILO.defensa, 1);
   ca = aplicar(ca, mods, ['ca']);
   if (datosArm?.fueMin && car.fue.total < datosArm.fueMin) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
 
+  // Suerte del mediano: repite los 1 del d20 (pruebas, salvaciones y ataques)
+  const suerte = suerteMediano(p);
   // Pruebas: desventajas comunes
   const desvPrueba = (k: Caracteristica, v: Valor) => {
     let r = v;
     if (sac.desvPruebas) r = marcar(r, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) r = marcar(r, 'desv', 'Sobrecargado');
     if (causaArm && (k === 'fue' || k === 'des')) r = marcar(r, 'desv', causaArm);
+    if (suerte) r = conAjusteD20(r, suerte);
     return penD20(marcarTodas(r, 'desv', cond.desvPruebas));
   };
 
@@ -258,6 +271,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) && edicion === '2014' ? 25 : 30);
   const velocidad = Object.fromEntries(MOVS.map((m) => {
     let v = aplicar(m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
+    // Movimiento rápido, Movimiento sin armadura y Deambular, según lo que lleve puesto
+    if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') })) v = sumar(v, x.origen, x.valor);
     if (v.total > 0) {
       if (m === 'caminar' && datosArm?.fueMin && car.fue.total < datosArm.fueMin) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
       if (tramo.id === 'cargado') v = sumar(v, 'Cargado', -10);
@@ -299,23 +314,34 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     if (k === 'des' && p.economia?.esquivando && p.pvActual > 0 && e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === p.id) && esquivaCon(cond, edicion)) v = marcar(v, 'vent', 'Esquivar');
     v = marcarTodas(v, 'desv', [...cond.desvSalv, ...(k === 'des' ? cond.desvSalvDes : [])]);
     v = penD20(v);
+    if (suerte) v = conAjusteD20(v, suerte);
     return [k, { ...v, competente }];
   })) as Hoja['salvaciones'];
 
   // Habilidades
   const compHab = new Set<string>([...(p.competencias?.habilidades ?? []), ...mods.filter((m) => m.objetivo === 'compHab').map((m) => m.texto ?? '')]);
   const pericia = new Set<string>([...(p.competencias?.pericia ?? []), ...mods.filter((m) => m.objetivo === 'pericia').map((m) => m.texto ?? '')]);
+  const fiable = talentoFiable(p);
   const habilidades = Object.fromEntries(HABILIDADES.map(([k, , c]) => {
     let v = valor(mod[c], ABREV_CAR[c]);
     const esPericia = pericia.has(k);
     const competente = esPericia || compHab.has(k);
     if (competente) v = sumar(v, esPericia ? 'Pericia' : 'Competencia', esPericia ? prof * 2 : prof);
+    // Aprendiz de mucho y Atleta excepcional: media competencia en lo que no domina
+    const media = competente ? null : mitadCompetencia(p, edicion, prof, { car: c, habilidad: true });
+    if (media) v = sumar(v, media.origen, media.valor);
     v = desvPrueba(c, aplicar(v, mods, ['pruebas:todas', `prueba:${c}`, `hab:${k}`]));
     if (k === 'sigilo' && datosArm?.sigiloDesventaja) v = marcar(v, 'desv', armadura!.nombre);
+    // Talento fiable: con competencia, el d20 no baja de 10
+    if (competente && fiable) v = conAjusteD20(v, { minimo: fiable.valor, origen: fiable.origen });
     return [k, { ...v, competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 
-  const pruebas = Object.fromEntries(CARS.map((k) => [k, desvPrueba(k, aplicar(valor(mod[k], ABREV_CAR[k]), mods, ['pruebas:todas', `prueba:${k}`]))])) as Hoja['pruebas'];
+  const pruebas = Object.fromEntries(CARS.map((k) => {
+    const media = mitadCompetencia(p, edicion, prof, { car: k, habilidad: false });
+    const v = valor(mod[k], ABREV_CAR[k]);
+    return [k, desvPrueba(k, aplicar(media ? sumar(v, media.origen, media.valor) : v, mods, ['pruebas:todas', `prueba:${k}`]))];
+  })) as Hoja['pruebas'];
 
   // [5e] Pasiva = 10 + la habilidad; ventaja +5 y desventaja −5
   const pasiva = (k: 'percepcion' | 'investigacion' | 'perspicacia') => {
@@ -409,13 +435,15 @@ function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
   for (const c of h.condiciones.desvAtaques) bono = marcar(bono, 'desv', c);
   for (const c of h.condiciones.ventAtaques) bono = marcar(bono, 'vent', c);
   if (h.condiciones.penD20) bono = sumar(bono, `Agotamiento ${h.condiciones.agotamiento}`, -h.condiciones.penD20);
+  const suerte = suerteMediano(h.p);
+  if (suerte) bono = conAjusteD20(bono, suerte);
   return bono;
 }
 
 /** Daños extra de los objetos y efectos activos, salvo los del propio objeto. */
 const extrasActivos = (h: BaseAtaque, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId).map((x) => {
   const [dadoX, ...tipo] = x.texto!.trim().split(/\s+/);
-  return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen };
+  return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen, ...(x.condicion ? { condicion: x.condicion } : {}) };
 });
 
 /**
@@ -437,7 +465,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo });
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
-  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac']), car);
+  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac', ...(car === 'fue' ? ['ataque:cac:fue' as const] : [])]), car);
   const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(false, car));
   const n = danoMod.total;
   const fijo = /^\d+$/.test(r.dado);
@@ -461,7 +489,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     const cars = arma.cars?.length ? arma.cars : (['fue'] as Caracteristica[]);
     const car = cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
     const dist = !!arma.distancia;
-    const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac']), car);
+    const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !dist ? ['ataque:cac:fue' as const] : [])]), car);
     const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
     const n = danoMod.total;
     const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
@@ -523,7 +551,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     bono = sumar(bono, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     bono = sumar(bono, o.nombre, o.bonoAtaque ?? 0);
   }
-  bono = aplicar(bono, h.mods, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac']);
+  bono = aplicar(bono, h.mods, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !distancia ? ['ataque:cac:fue' as const] : [])]);
   if (props.has('pesada')) {
     // [5e] 2014: desventaja a las criaturas Pequeñas; 2024: FUE < 13 (cuerpo a cuerpo) o DES < 13 (a distancia)
     if (h.edicion === '2024') {
@@ -533,9 +561,17 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   }
   bono = conEstado(h, bono, car);
 
-  // Versátil a dos manos si la otra mano está libre
+  // Estilos de combate que cambian el daño (estilosCombate.ts)
+  const estilos = estilosDe(h.p);
+  const conEscudo = h.activos.some((x) => x.tipo === 'escudo');
+  // Duelo: en una mano y sin otra arma (sin «a dos manos» y sin la versátil a dos manos, que con Duelo sale peor)
+  const duelo = estilos.has('duelo') && ranura === 'cuerpoACuerpo' && !secundaria && !otra?.dado && !props.has('dosManos');
+
+  // Versátil a dos manos si la otra mano está libre (con Duelo, a una mano: 1d8 + 2 sale mejor que 1d10)
   let dado = o.dado!;
-  if (props.has('versatil') && o.dadoVersatil && ranura === 'cuerpoACuerpo' && !secundaria && !otra) {
+  if (duelo && props.has('versatil') && o.dadoVersatil && !conEscudo) {
+    notas.push(`A una mano por el estilo Duelo (a dos manos sería ${o.dadoVersatil} sin el +2)`);
+  } else if (props.has('versatil') && o.dadoVersatil && ranura === 'cuerpoACuerpo' && !secundaria && !otra) {
     dado = o.dadoVersatil;
     notas.push(`A dos manos (versátil ${o.dadoVersatil})`);
   } else if (props.has('versatil') && o.dadoVersatil) {
@@ -544,16 +580,24 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (monje && mediaDado(monje.dado) > mediaDado(dado)) { dado = monje.dado; notas.push(`Dado de Artes marciales (${dado})`); }
   if (monje) notas.push(...monje.notas);
 
-  let danoMod = secundaria && m > 0 ? valor(0, '') : valor(m, ABREV_CAR[car]);
+  // Mano secundaria: sin su modificador si es positivo, salvo con el estilo Dos armas
+  let danoMod = secundaria && m > 0 && !estilos.has('dosArmas') ? valor(0, '') : valor(m, ABREV_CAR[car]);
+  if (duelo) danoMod = sumar(danoMod, NOMBRE_ESTILO.duelo, 2);
+  if (lanzada && estilos.has('arrojadizas')) danoMod = sumar(danoMod, NOMBRE_ESTILO.arrojadizas, 2);
   if (magia) {
     danoMod = sumar(danoMod, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     danoMod = sumar(danoMod, o.nombre, o.bonoDano ?? 0);
   }
   danoMod = aplicar(danoMod, h.mods, objetivosDano(distancia, car));
+  const furtivo = furtivoDe(h.p);
 
   const extras = [
     ...(magia ? (o.danosExtra ?? []).map((x) => ({ ...x, origen: o.nombre })) : []),
     ...extrasActivos(h, o.id),
+    // Castigo divino mejorado / Golpes radiantes: +1d8 radiante cuerpo a cuerpo (pasivasClase.ts)
+    ...(distancia ? [] : danoExtraCac(h.p)),
+    // Ataque furtivo: con un arma sutil o a distancia, a elegir al tirar (la tarjeta lo ofrece si se cumple)
+    ...(furtivo && (distancia || props.has('sutil')) ? [{ dado: furtivo.dado, ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_FURTIVO, origen: furtivo.origen }] : []),
   ];
 
   const critico = Math.max(CRITICO_MIN, (magia ? o.critico ?? 20 : 20) - rebajaCritico(h));
@@ -573,8 +617,16 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (prop) notas.push(`Maestría: ${prop}`);
 
   const n = danoMod.total;
+  // [2014] Crítico brutal y Ataques salvajes: solo en los ataques cuerpo a cuerpo
+  const critExtra = distancia ? [] : critExtraArma(h.p, h.edicion, dado);
+  for (const x of critExtra) notas.push(`${x.origen}: +${x.dado} en crítico`);
+  // Armas a dos manos: a dos manos de verdad (o la versátil a dos manos), cuerpo a cuerpo
+  const aDosManos = ranura === 'cuerpoACuerpo' && !secundaria && !lanzada && (props.has('dosManos') || (!!o.dadoVersatil && dado === o.dadoVersatil));
+  const ajusteDados: AjusteDados | undefined = aDosManos && estilos.has('granArma')
+    ? (h.edicion === '2024' ? { minimo: 3, origen: NOMBRE_ESTILO.granArma } : { repetir: 2, origen: NOMBRE_ESTILO.granArma }) : undefined;
+  if (ajusteDados) notas.push(h.edicion === '2024' ? 'Los 1 y 2 del daño cuentan como 3' : 'Repite los 1 y 2 del daño');
   return {
-    objeto: o, ranura, indice, car, bono, dado, danoMod,
+    objeto: o, ranura, indice, car, bono, dado, danoMod, ...(critExtra.length ? { critExtra } : {}), ...(ajusteDados ? { ajusteDados } : {}),
     dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
     tipo: o.tipoDano, extras, critico, notas, valido,
     ...(distancia ? (o.rango ? { alcance: textoEnPies(o.rango) } : {}) : { alcance: props.has('alcance') ? '10 pies' : '5 pies' }),

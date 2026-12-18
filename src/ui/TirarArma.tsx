@@ -5,8 +5,8 @@
 // tire poco después con esa arma se cuelga de ese mismo mensaje.
 
 import type { DOMAttributes, MouseEvent, ReactNode } from 'react';
-import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
-import { CASEROS, crearTirada, criticoDe, dadosCriticos, dadosEnMesa, estiloDe, formulaCritica, MAX_DADOS, parsearFormula, QUIEN_DM, textoCritico, totalDados, type Modo, type Seleccion } from '../domain/dados';
+import { extrasCondicionales, notaAjusteD20, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
+import { CASEROS, crearTirada, criticoDe, dadosCriticos, dadosEnMesa, estiloDe, formulaCritica, MAX_DADOS, parsearFormula, QUIEN_DM, textoCritico, totalDados, type AjusteDados, type Modo, type Seleccion } from '../domain/dados';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { ID_DESARMADO } from '../domain/desarmado';
 import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
@@ -14,6 +14,7 @@ import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
+import { danoDeMarcas } from '../domain/marcas';
 import type { Estado, Personaje, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { useCofre, type ExtraTirada } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -46,6 +47,24 @@ export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueA
   return a ? { p, a } : null;
 }
 
+/** El arma con el daño de las marcas que su dueño puso al objetivo (Marca del cazador, Maleficio): marcas.ts. */
+export function conMarcas(e: Estado, p: Personaje, a: AtaqueArma, objetivoId: string | undefined): AtaqueArma {
+  const m = danoDeMarcas(e, p.id, objetivoId, true);
+  return m.length ? { ...a, extras: [...a.extras, ...m] } : a;
+}
+
+/** El daño de un ataque de conjuro o de rasgo con el de las marcas que no piden arma (Maleficio). */
+export function siguienteConMarcas(e: Estado, quien: string | undefined, objetivoId: string | undefined, s: SiguienteDano): SiguienteDano {
+  const m = danoDeMarcas(e, quien, objetivoId, false);
+  return m.length ? { ...s, mas: [...(s.mas ?? []), ...m.map((x) => ({ formula: x.dado, motivo: `${x.origen} · daño${x.tipo ? ` ${x.tipo}` : ''}` }))] } : s;
+}
+
+/** El objetivo del mensaje de un ataque, si se marcó. */
+export function objetivoDeEntrada(e: Estado, id: string | undefined): string | undefined {
+  const x = id ? (e.registro ?? []).find((r) => r.id === id) : undefined;
+  return x?.tipo === 'tirada' ? x.objetivos?.[0] : undefined;
+}
+
 /** El tipo de daño del motivo de una parte («Rayo de escarcha · daño frío» → «frío»), sin «(crítico)». */
 const tipoDeMotivo = (motivo: string) => motivo.match(/·\s*da[ñn]o\s+([^·(]+)/i)?.[1].trim() || undefined;
 
@@ -56,12 +75,13 @@ export const formulaSiguiente = (e: Estado, s: SiguienteDano, critico: boolean) 
 /** Tirar el daño que sigue a un ataque de conjuro o de rasgo (el de la entrada `l` del registro). False si no hay dados. */
 export function useTirarSiguiente() {
   const { estado, tirarYAnotar } = useCofre();
-  return (l: { id: string; quien?: string; autor: string; siguiente?: SiguienteDano }, critico: boolean): boolean => {
+  return (l: { id: string; quien?: string; autor: string; siguiente?: SiguienteDano; objetivos?: string[] }, critico: boolean): boolean => {
     if (!l.siguiente) return false;
+    const siguiente = siguienteConMarcas(estado, l.quien, l.objetivos?.[0], l.siguiente);
     const pj = estado.personajes.find((x) => x.id === l.quien);
     const quien = { quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj) };
     // Todos sus tipos a la vez: 1d10 perforante y 1d6 frío, cada uno con su forma de crítico
-    const partes = [l.siguiente, ...(l.siguiente.mas ?? [])].flatMap((parte) => {
+    const partes = [siguiente, ...(siguiente.mas ?? [])].flatMap((parte) => {
       const f = parsearFormula(parte.formula, CASEROS);
       return f ? [{ parte, dados: critico ? dadosCriticos(f, parte.crit, reglasMesaDe(estado).critico) : f }] : [];
     });
@@ -94,11 +114,18 @@ export function useTirarSiguiente() {
   };
 }
 
+/** «repite los 1 (Lucky)» en el d20; «1-2 → 3» o «repite 1-2» en los dados de daño (Armas a dos manos). */
+const notaAjuste = (aj: AjusteDados) => (aj.caras === 20 ? notaAjusteD20(aj) : aj.minimo ? `1-${aj.minimo - 1} → ${aj.minimo}` : `repite 1-${aj.repetir}`);
+
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
   const { estado, tirarYAnotar, atacarConArma, gastarRecurso } = useCofre();
   const avisar = useAvisar();
-  const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep });
+  // El ajuste de dados (Armas a dos manos) lo aplica crearTirada al sacar los números; en el motivo queda dicho
+  const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({
+    quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep,
+    ...(prep.ajusteDados ? { motivo: `${prep.motivo} · ${notaAjuste(prep.ajusteDados)}`.slice(0, 120) } : {}),
+  });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
     atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda'> = {}, reaccion = false) => {
@@ -121,11 +148,12 @@ export function useTirarArma() {
     },
     /** Sin `respondeA`, se cuelga del último ataque de esa arma si es reciente. Devuelve false si no hay dados. */
     danar: (p: Personaje, a: AtaqueArma, opciones: { critico?: boolean; condicionales?: number[]; respondeA?: string } = {}) => {
-      const prep = tiradaDano(a, { ...opciones, mesa: reglasMesaDe(estado).critico });
-      if (!prep) { avisar(`${a.objeto.nombre} hace un daño fijo de ${a.dano}`); return false; }
       const k = clave(p, a);
       const previo = ultimoAtaque.get(k);
       const respondeA = opciones.respondeA ?? (previo && Date.now() - previo.fecha < VIGENCIA_CRITICO ? previo.id : undefined);
+      // Lo que suman las marcas que puso al objetivo de ese ataque (Marca del cazador, Maleficio)
+      const prep = tiradaDano(conMarcas(estado, p, a, objetivoDeEntrada(estado, respondeA)), { ...opciones, mesa: reglasMesaDe(estado).critico });
+      if (!prep) { avisar(`${a.objeto.nombre} hace un daño fijo de ${a.dano}`); return false; }
       criticos.delete(k);
       ultimoAtaque.delete(k);
       // El dibujo del arma sale en el mensaje (el golpe desarmado no tiene)

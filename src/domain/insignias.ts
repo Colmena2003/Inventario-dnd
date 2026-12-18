@@ -12,7 +12,7 @@ import type { Actor } from './actor';
 import { condicionDe, reglaDe, textoAgotamiento } from './condiciones';
 import { describirMod } from './describir';
 import { economiaDe, escondido, esquiva } from './economia';
-import { edicionDe } from './ediciones';
+import { edicionDeActor } from './ediciones';
 import { tonoEfecto, type TonoEfecto } from './hudMesa';
 import { primerNombre } from './reglas';
 import type { EfectoTemporal, Estado } from './tipos';
@@ -86,7 +86,7 @@ function efectoConcentrado(e: Estado, lanzadorId: string): EfectoTemporal | unde
 
 /** Todo lo que afecta a un actor, en el orden en que se enseña: concentración, efectos, condiciones y agotamiento. */
 export function insigniasDe(e: Estado, a: Pick<Actor, 'id' | 'condiciones' | 'agotamiento' | 'efectos'>): Insignia[] {
-  const ed = edicionDe(e);
+  const ed = edicionDeActor(e, a.id);
   const nombreDe = (id: string) => nombreActor(e, id);
   const r: Insignia[] = [];
 

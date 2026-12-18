@@ -63,5 +63,6 @@ export function opcionDe5e(x: Con, ctx: ContextoOpcion): EntradaOpcion {
     modificadores,
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
     ...(e.conjuros ? { conjuros: e.conjuros } : {}),
+    ...(c?.mecanicas?.length ? { mecanicas: c.mecanicas } : {}),
   };
 }

@@ -23,7 +23,7 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'War Caster': { modificadores: [vent('salvaciones de CON para mantener la concentración'), nota('Lanza con las manos ocupadas; como reacción, lanza un conjuro en vez de un ataque de oportunidad')], parcial: true },
   Archery: { modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] },
   'Blind Fighting': { modificadores: [{ objetivo: 'sentido:ciega', valor: 10, fijar: true }] },
-  Defense: { modificadores: [nota('+1 a la CA mientras lleve armadura')], parcial: true },
+  Defense: { modificadores: [nota('+1 a la CA mientras lleve armadura (la hoja lo suma sola)')] },
   'Boon of Fortitude': { modificadores: [{ objetivo: 'pvMax', valor: 40 }, nota('Una vez por turno, al curarse, suma su modificador de CON')], parcial: true },
   'Boon of Speed': { modificadores: [{ objetivo: 'vel:caminar', valor: 30 }, nota('Como acción adicional, Destrabarse y terminar la condición de agarrado')], parcial: true },
 
@@ -32,11 +32,11 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Crossbow Expert@2014': { modificadores: [nota('Ignora la recarga de las ballestas; sin desventaja a distancia con enemigos cerca; con arma de una mano, ataque con ballesta de mano como acción adicional')], parcial: true },
   'Defensive Duelist@2014': { modificadores: [nota('Con un arma sutil, como reacción suma su competencia a la CA contra un ataque cuerpo a cuerpo')], parcial: true },
   'Dual Wielder@2014': { modificadores: [nota('+1 a la CA con un arma cuerpo a cuerpo en cada mano; dos armas aunque no sean ligeras; saca o guarda dos a la vez')], parcial: true },
-  'Dueling@2024': { modificadores: [nota('+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma')], parcial: true },
+  'Dueling@2024': { modificadores: [nota('+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma (la hoja lo suma sola)')] },
   'Dungeon Delver@2014': { modificadores: [vent('Percepción e Investigación para encontrar puertas secretas y salvaciones contra trampas'), nota('Resistencia al daño de trampas; busca trampas a ritmo normal')], parcial: true },
   'Elemental Adept@2014': { modificadores: [nota('Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2')], parcial: true },
   'Grappler@2014': { modificadores: [nota('Ventaja al atacar a quien tiene agarrado; puede intentar apresarlo')], parcial: true },
-  'Great Weapon Fighting@2024': { modificadores: [nota('Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3')], parcial: true },
+  'Great Weapon Fighting@2024': { modificadores: [nota('Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3 (la hoja lo hace sola)')] },
   'Great Weapon Master@2014': { modificadores: [nota('Con un crítico o al dejar a alguien a 0 PV, ataque cuerpo a cuerpo como acción adicional; con arma pesada, −5 al ataque y +10 al daño')], parcial: true },
   'Healer@2014': { modificadores: [nota('Estabilizar con un botiquín deja a 1 PV; como acción, un uso cura 1d6 + 4 + niveles (una vez por descanso corto o largo por criatura)')], parcial: true },
   'Healer@2024': { modificadores: [nota('Como acción adicional y con un botiquín, gasta un dado de golpe de un aliado: recupera el dado + su competencia; repite los 1 al curar')], parcial: true },
@@ -53,8 +53,8 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Sharpshooter@2014': { modificadores: [nota('Sin desventaja a larga distancia; ignora la cobertura media y tres cuartos; −5 al ataque y +10 al daño a distancia')], parcial: true },
   'Shield Master@2014': { modificadores: [nota('Empuja con el escudo como acción adicional tras atacar; suma el escudo a las salvaciones de DES; sin daño si supera una de DES de mitad')], parcial: true },
   'Skulker@2014': { modificadores: [nota('Se esconde con poca cobertura; fallar un ataque a distancia no le delata; la luz tenue no le da desventaja en Percepción')], parcial: true },
-  'Thrown Weapon Fighting@2024': { modificadores: [nota('+2 al daño con armas arrojadizas; saca el arma al lanzarla')], parcial: true },
-  'Two-Weapon Fighting@2024': { modificadores: [nota('Suma su modificador al daño del ataque extra con dos armas ligeras')], parcial: true },
+  'Thrown Weapon Fighting@2024': { modificadores: [nota('+2 al daño con armas arrojadizas; saca el arma al lanzarla (la hoja lo suma sola)')] },
+  'Two-Weapon Fighting@2024': { modificadores: [nota('Suma su modificador al daño del ataque extra con dos armas ligeras (la hoja lo suma sola)')] },
   'Unarmed Fighting@2024': { modificadores: [nota('Golpe sin armas de 1d6 (1d8 sin armas ni escudo) + FUE; 1d4 a quien tenga agarrado al empezar su turno')], parcial: true },
 
   // ── Huecos de combate (A2.12, 2026-11-30): lo que la hoja sabe aplicar y, lo demás, como recordatorio ──

@@ -142,6 +142,9 @@
 .tj-boton-nombre { min-width: 0; font: 700 15px var(--f-datos); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tj-boton-dano small { flex: none; font: 600 10px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
 .tj-boton-dano.critico small { color: #c9ef9c; }
+/* Ataque furtivo (furtivo.ts): el botón de más, en el violeta de la sombra */
+.tj-boton-dano.furtivo { border-color: #8f6bbf; background: rgba(143, 107, 191, .2); }
+.tj-boton-dano.furtivo small { color: #cdb6ee; }
 
 /* Tirada de d20 a lo Roll20 (Chat.tsx, ResultadoD20): cada d20 con su total en grande; con ventaja o desventaja, los
    dos, el que no cuenta apagado. Un 20 natural brilla en verde y un 1 en rojo aunque sea el que no cuenta. */
@@ -563,6 +566,9 @@
   background: linear-gradient(90deg, rgb(from var(--sc) r g b / .2), rgb(from var(--sc) r g b / .04) 65%), rgba(0, 0, 0, .3);
 }
 .tj-salv.supera { --sc: #7fb24a; }
+/* El empuje de quien falla (Onda atronadora, BotonEmpuje.tsx), en su propia línea debajo */
+.tj-salv:has(.tj-empuje, .tj-ef-motivo) { flex-wrap: wrap; }
+.tj-salv .tj-empuje, .tj-salv .tj-ef-motivo { flex-basis: 100%; margin: 0; padding-left: 40px; }
 .tj-fila-token { flex: none; display: inline-flex; }
 .tj-salv-nombre, .tj-golpe-nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .tj-salv-nombre b, .tj-golpe-nombre b { font: 600 14px var(--f-datos); color: var(--t-f6eedd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -5,7 +5,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import type { EntradaClase } from '../domain/compendio';
-import { edicionDe, edicionPj } from '../domain/ediciones';
+import { edicionPj } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
 import { ARMAS, CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
 import { idiomasDe } from '../domain/idiomas';
@@ -258,7 +258,7 @@ function Clases({ p, cambiar }: Sec) {
 function Espacios({ p, cambiar }: Sec) {
   const { estado } = useCofre();
   const aMano = !!p.espaciosMax?.some((n) => n > 0);
-  const auto = espaciosMax({ ...p, espaciosMax: undefined }, edicionDe(estado));
+  const auto = espaciosMax({ ...p, espaciosMax: undefined }, edicionPj(estado, p));
   const pc = pacto(p);
   const lista = aMano ? p.espaciosMax! : auto;
   const resumen = auto.length ? auto.map((n, i) => `${n} de nivel ${i + 1}`).join(', ') : 'ninguno';

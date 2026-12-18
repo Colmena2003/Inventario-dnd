@@ -298,6 +298,8 @@ export interface EntradaOpcion extends BaseEntrada {
   recarga?: string;
   /** Conjuros que da (Armor of Shadows, Blessed Warrior…): conjurosOtorgados.ts. */
   conjuros?: ConjurosOtorgados[];
+  /** Lo que hace sola (Explosión agonizante: CAR al daño de Eldritch Blast): mecanicasRasgo.ts. */
+  mecanicas?: MecanicaRasgo[];
 }
 
 /** Una condición (Cegado, Derribado…) o un estado (Concentración, Sorprendido…). */
@@ -608,7 +610,7 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
     return { ...h, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...elegidas] };
   }
   const conUsos = x.usosMax ? { usosMax: x.usosMax, usos: x.usosMax, ...(x.recarga ? { recarga: x.recarga } : {}) } : {};
-  if (x.categoria === 'opcion') return { ...h, ...conUsos, modificadores: x.modificadores };
+  if (x.categoria === 'opcion') return { ...h, ...conUsos, modificadores: x.modificadores, ...(x.mecanicas?.length ? { mecanicas: x.mecanicas } : {}) };
   const habilidades = [
     ...(x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades) : []),
     ...(x.eligeResistencia ? modsDeResistencia(x.eligeResistencia, el) : []),

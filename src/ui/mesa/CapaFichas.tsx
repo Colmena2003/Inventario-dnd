@@ -51,6 +51,7 @@ import { condicionDe, DEF_CONDICIONES, type IdCondicion } from '../../domain/con
 import { llevarEnMano } from '../../store/enMano';
 import { dejarDeSenalar, senalar } from '../../store/senalado';
 import { AlcanceMovimiento, DistanciaSenalado, LuzSenalado } from './Senalado';
+import { VistaEmpuje } from './VistaEmpuje';
 import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
@@ -968,6 +969,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       })}
       {trazos}
       <LuzSenalado />
+      <VistaEmpuje escenaId={escenaId} g={g} />
       {!arrastre && !menu && !altura && !forma && !herramienta && <DistanciaSenalado escenaId={escenaId} esDm={esDm} vistas={vistas} g={g} />}
       {editando && bajoSel && !arrastre && !menu && !altura && !forma && (esDm || elegidas.some((v) => v.movible)) && (
         <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y)} role="toolbar" aria-label="Fichas elegidas"
