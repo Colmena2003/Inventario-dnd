@@ -13,7 +13,7 @@ import { reglaDe, condicionDe } from './condiciones';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
 import { ESPACIO_PIES } from './distancias';
-import { fichasDe, type Ficha } from './fichas';
+import { casillasDe, fichasDe, type Ficha } from './fichas';
 import { modificador } from './reglas';
 import type { Caracteristica, Estado, HabilidadPj, Modificador, Personaje } from './tipos';
 
@@ -120,7 +120,13 @@ export function mitadCompetencia(p: Pick<Personaje, 'habilidades'>, ed: Edicion,
 /** Pies entre dos fichas, como el alcance: 5 si se tocan, y 5 más por cada casilla de hueco entre ellas. */
 export function piesEntre(e: Estado, a: Ficha, b: Ficha): number {
   // Sin pedir la hoja (que es quien llama a esto): lo que ha puesto el Máster o el espacio de su tamaño
-  const lado = (f: Ficha) => { const t = e.personajes.find((q) => q.id === f.actorId)?.tamano ?? 'mediano'; const c = Math.max(1, ESPACIO_PIES[t] / 5); return f.tam ?? { ancho: c, alto: c }; };
+  // (una criatura sí puede preguntar su espacio: no pasa por la hoja)
+  const lado = (f: Ficha) => {
+    const q = e.personajes.find((x) => x.id === f.actorId);
+    if (!q) return casillasDe(e, f);
+    const c = Math.max(1, ESPACIO_PIES[q.tamano ?? 'mediano'] / 5);
+    return f.tam ?? { ancho: c, alto: c };
+  };
   const ta = lado(a), tb = lado(b);
   const dx = Math.max(0, b.x - (a.x + ta.ancho), a.x - (b.x + tb.ancho));
   const dy = Math.max(0, b.y - (a.y + ta.alto), a.y - (b.y + tb.alto));
@@ -128,7 +134,7 @@ export function piesEntre(e: Estado, a: Ficha, b: Ficha): number {
 }
 
 /** Puede dar su aura: con PV y sin nada que le incapacite (2014: consciente; 2024: no incapacitado). */
-function enPie(e: Estado, q: Personaje): boolean {
+export function enPie(e: Estado, q: Personaje): boolean {
   if (q.pvActual <= 0) return false;
   const ed = edicionPj(e, q);
   return !q.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
@@ -167,6 +173,16 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
 }
 
 const BARBARO = /^(barbar)/;
+const PICARO = /^(picar|rogue)/;
+
+/** Ataque furtivo: sus dados (la mitad de su nivel de pícaro, hacia arriba, en d6), para las armas sutiles o a distancia. */
+export function furtivoDe(p: Pick<Personaje, 'habilidades' | 'clases'>): { dado: string; origen: string } | null {
+  const h = tiene(p, ['Sneak Attack', 'Ataque furtivo']);
+  const n = nivelDe(p, PICARO);
+  return h && n ? { dado: `${Math.ceil(n / 2)}d6`, origen: h.nombre.replace(/\s*\(.*\)$/, '') } : null;
+}
+
+export const CONDICION_FURTIVO = 'Ataque furtivo (una vez por turno)';
 
 /** Castigo divino mejorado (2014) o Golpes radiantes (2024) del paladín: +1d8 radiante en cada golpe cuerpo a cuerpo. */
 export function danoExtraCac(p: Pick<Personaje, 'habilidades'>): { dado: string; tipo: string; origen: string }[] {

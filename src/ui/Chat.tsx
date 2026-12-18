@@ -10,7 +10,9 @@ import {
   carasDe, CASEROS, crearTirada, critico, criticoDe, descartados, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, parsearFormula, partesDe, QUIEN_DM, textoRango, total,
   type DadoEstandar, type ParteResuelta, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
-import { tiradaDano, tiradaDeValor } from '../domain/ataques';
+import { extrasCondicionales, tiradaDano, tiradaDeValor } from '../domain/ataques';
+import { motivoFurtivo } from '../domain/furtivo';
+import { CONDICION_FURTIVO } from '../domain/pasivasClase';
 import { HABILIDADES, NOMBRE_HAB } from '../domain/catalogo';
 import { hoja } from '../domain/hoja';
 import {
@@ -526,6 +528,10 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   // Un daño fijo (golpe desarmado sin dado) no tiene dados que doblar
   const atq = l.ataque ? ataqueDeRef(estado, l.ataque)?.a : undefined;
   const sinDados = !!atq && /^\d+$/.test(atq.dado) && !atq.extras.length;
+  // Ataque furtivo (furtivo.ts): si el arma lo admite y se cumple la condición, un botón más con sus dados
+  const condicionales = atq ? extrasCondicionales(atq) : [];
+  const iFurtivo = condicionales.findIndex((x) => x.condicion === CONDICION_FURTIVO);
+  const porQueFurtivo = iFurtivo >= 0 ? motivoFurtivo(estado, l.quien, l.objetivos?.[0], t.modo) : null;
   // El motivo es «Arma · ataque»: se separa en título y tipo de tirada
   const [titulo, tipo] = (t.motivo ?? (esD20 && t.dados.length <= 2 ? 'Tirada de d20' : 'Tirada')).split(' · ');
   // Con varios tipos, cada uno va en su fila: el título dice solo «daño»
@@ -534,10 +540,10 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const objeto = (l.objetoId ?? l.ataque?.objetoId) ? estado.objetos.find((o) => o.id === (l.objetoId ?? l.ataque?.objetoId)) : undefined;
 
   /** «1d8+3», o «2d8+3» en un crítico: lo que pone el botón (con el crítico propio del arma o del rasgo). */
-  const formulaBoton = (critico: boolean) => {
+  const formulaBoton = (critico: boolean, conds?: number[]) => {
     if (atq) {
       const x = l.ataque ? ataqueDeRef(estado, l.ataque) : null;
-      const d = tiradaDano(x ? conMarcas(estado, x.p, atq, l.objetivos?.[0]) : atq, { critico, mesa: reglasMesaDe(estado).critico });
+      const d = tiradaDano(x ? conMarcas(estado, x.p, atq, l.objetivos?.[0]) : atq, { critico, mesa: reglasMesaDe(estado).critico, ...(conds ? { condicionales: conds } : {}) });
       if (!d) return atq.dano;
       // Con varios tipos, cada uno con lo suyo: «1d8+5 perforante + 2d6 relámpago»
       if (d.partes) return d.partes.map((x) => `${formula(x.seleccion, x.modificador).replace(/\s+/g, '')}${x.tipo ? ` ${x.tipo}` : ''}`).join(' + ');
@@ -547,11 +553,11 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
     return formulaSiguiente(estado, siguienteConMarcas(estado, l.quien, l.objetivos?.[0], l.siguiente), critico);
   };
 
-  const tirarDano = (critico: boolean) => {
+  const tirarDano = (critico: boolean, conds?: number[]) => {
     if (l.ataque) {
       const x = ataqueDeRef(estado, l.ataque);
       if (!x) { avisar('Esa arma ya no está en la party', true); return; }
-      if (arma.danar(x.p, x.a, { critico, respondeA: l.id })) setTirando(true);
+      if (arma.danar(x.p, x.a, { critico, respondeA: l.id, ...(conds ? { condicionales: conds } : {}) })) setTirando(true);
       return;
     }
     if (tirarSiguiente(l, critico)) setTirando(true);
@@ -588,6 +594,12 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <div className="tj-botones">
           <BotonDano nombre={titulo} formulaTxt={formulaBoton(esCrit && !sinDados)} critico={esCrit && !sinDados} tirando={tirando} onClick={() => tirarDano(esCrit)} />
           {!esCrit && !tirando && !sinDados && <button type="button" className="tj-boton sec" title={`Daño de crítico: ${formulaBoton(true)}`} onClick={() => tirarDano(true)}>Crítico</button>}
+          {porQueFurtivo && !tirando && (
+            <BotonDano
+              nombre="+ Ataque furtivo" que={`Daño (${porQueFurtivo})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, [iFurtivo])}
+              onClick={() => tirarDano(esCrit, [iFurtivo])}
+            />
+          )}
         </div>
       ))}
       {efectos.length > 0 && !l.local && (

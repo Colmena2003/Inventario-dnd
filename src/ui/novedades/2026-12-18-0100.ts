@@ -15,6 +15,7 @@ export default {
     { tipo: 'nuevo', texto: 'Revelación celestial del aasimar: al usarla queda el efecto de 1 minuto y, al tirar el daño de un arma con clic derecho, puedes sumar tu competencia como daño radiante o necrótico (una vez por turno). Con Alma radiante, además vuelas.' },
     { tipo: 'nuevo', texto: 'Talento fiable del pícaro: en las pruebas de habilidad (y con herramientas de ladrón) en las que es competente, el d20 sale como mínimo un 10.' },
     { tipo: 'nuevo', texto: 'Suerte del mediano: un 1 natural en el d20 de un ataque, una prueba o una salvación se repite solo (el mensaje lo dice).' },
+    { tipo: 'nuevo', texto: 'Ataque furtivo como en BG3: al atacar con un arma sutil o a distancia con ventaja, o con un aliado junto al objetivo en el mapa, la tarjeta del ataque enseña «+ Ataque furtivo» y tira el daño con sus d6 (doblados en un crítico).' },
     { tipo: 'arreglo', texto: 'El aliento del dracónido sube con el nivel (de 2d6 a 5d6, o de 1d10 a 4d10) y las Manos sanadoras del aasimar tiran tantos d4 como tu competencia. Se pone al día al subir de nivel o al descansar.' },
     { tipo: 'arreglo', texto: 'Si un personaje se hizo con otra edición que la de la campaña, el mapa, sus salvaciones, su concentración y sus descansos usan ya la misma edición que su hoja: antes se mezclaban reglas de 2014 y 2024.' },
   ],

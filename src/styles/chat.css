@@ -142,6 +142,9 @@
 .tj-boton-nombre { min-width: 0; font: 700 15px var(--f-datos); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tj-boton-dano small { flex: none; font: 600 10px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
 .tj-boton-dano.critico small { color: #c9ef9c; }
+/* Ataque furtivo (furtivo.ts): el botón de más, en el violeta de la sombra */
+.tj-boton-dano.furtivo { border-color: #8f6bbf; background: rgba(143, 107, 191, .2); }
+.tj-boton-dano.furtivo small { color: #cdb6ee; }
 
 /* Tirada de d20 a lo Roll20 (Chat.tsx, ResultadoD20): cada d20 con su total en grande; con ventaja o desventaja, los
    dos, el que no cuenta apagado. Un 20 natural brilla en verde y un 1 en rojo aunque sea el que no cuenta. */
