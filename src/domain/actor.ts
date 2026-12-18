@@ -8,7 +8,7 @@ import { recibirDano } from './automatizacion';
 import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
-import { edicionDe } from './ediciones';
+import { edicionDe, edicionPj } from './ediciones';
 import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales } from './personajes';
 import { espacioDe, espacioDeTexto, tamanoDe, type Espacio } from './distancias';
@@ -176,7 +176,8 @@ export function motivoActorNoPuedeActuar(e: Estado, id: string): string | null {
   const a = actorDe(e, id);
   if (!a) return 'Ese actor ya no está en la mesa';
   if (a.pvActual <= 0) return `${a.nombre} está a 0 PV y no puede actuar`;
-  const ed = edicionDe(e);
+  // Un personaje, con la suya; una criatura, con la de la campaña
+  const ed = edicionPj(e, e.personajes.find((p) => p.id === id));
   const activas = efectosCondiciones(a, ed, a.inmuneCondiciones).activas;
   if (activas.some((c) => reglaDe(c, ed).mecanica.incapacitado)) return `${a.nombre} está incapacitado y no puede actuar`;
   return null;

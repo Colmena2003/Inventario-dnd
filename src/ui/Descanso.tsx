@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react';
 import { dadosGolpeDe, MIN_POR_DADO, prepararDescanso, type Caras, type Descanso, type GastoDados } from '../domain/descanso';
-import { edicionDe, nombreEdicion } from '../domain/ediciones';
+import { edicionDe, edicionPj, nombreEdicion } from '../domain/ediciones';
 import { usa } from '../domain/herramientas';
 import { hoja } from '../domain/hoja';
 import { primerNombre, SACIEDAD_DESCANSO_LARGO } from '../domain/reglas';
@@ -94,7 +94,8 @@ export function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descan
             const lineas = vista.textos.filter((t) => t.startsWith(`${primerNombre(p.nombre)}:`)).map((t) => t.slice(t.indexOf(':') + 2));
             const propio = !sinPermiso({ personajeId: p.id });
             const gasto = gastos[p.id] ?? {};
-            const min = MIN_POR_DADO[edicion];
+            // Cada personaje con su edición (el mínimo por dado cambia)
+            const min = MIN_POR_DADO[edicionPj(estado, p)];
             const media = dadosGolpeDe(p).reduce((s, g) => s + (gasto[g.caras] ?? 0) * Math.max(min, (g.caras + 1) / 2 + h.mod.con), 0);
             return (
               <li key={p.id} className={`desc-fila ${dentro ? '' : 'fuera'} ${bloqueo ? 'bloqueada' : ''}`}>

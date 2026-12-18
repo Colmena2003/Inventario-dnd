@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { condicionDe, defCondicion, nivelAgotamiento, type IdCondicion } from '../domain/condiciones';
 import { monedasActivas } from '../domain/monedas';
-import { edicionDe } from '../domain/ediciones';
+import { edicionPj } from '../domain/ediciones';
 import { herramientasDe, type IdHerramienta, type SeleccionHerramientas } from '../domain/herramientas';
 import { cuantosFiltros, RASGOS, SIN_FILTROS, type Filtros } from '../domain/filtros';
 import type { Personaje } from '../domain/tipos';
@@ -274,7 +274,7 @@ function MarcaCondiciones({ p }: { p: Personaje }) {
   return (
     <span className="retrato-cond" title={texto} aria-label={texto}>
       {nivel > 0 && (
-        <AyudaAgotamiento nivel={nivel} edicion={edicionDe(estado)} sinFoco>
+        <AyudaAgotamiento nivel={nivel} edicion={edicionPj(estado, p)} sinFoco>
           <span className="rc-ic"><IconoCondicion id="agotamiento" tam={18} /><b>{nivel}</b></span>
         </AyudaAgotamiento>
       )}
