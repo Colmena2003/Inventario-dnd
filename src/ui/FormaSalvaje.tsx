@@ -8,8 +8,9 @@ import { valorDesafio } from '../domain/bestiario';
 import { cargarBestias, type EntradaCriatura } from '../domain/compendioCriaturas';
 import { edicionPj } from '../domain/ediciones';
 import { modoAutomatismo } from '../domain/automatismos';
-import { formasConocidasMax, gastoForma, horasForma, nivelDruida, temporalesForma } from '../domain/formaSalvaje';
-import { formaDeEntrada, formasDisponibles, motivoConocidas, motivoNoForma, usosQuedan, usosQueGasta, valeParaDruida } from '../domain/formasDruida';
+import { formasConocidasMax, gastoForma, horasForma, nivelDruida, puedeCurarseEnForma, temporalesForma } from '../domain/formaSalvaje';
+import { opcionesLanzamiento } from '../domain/conjuros';
+import { formaDeEntrada, formasDisponibles, motivoConocidas, motivoNoForma, usosQuedan, usosQueGasta, valeParaDruida, type CanjeForma } from '../domain/formasDruida';
 import { hoja } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
 import { norm } from '../domain/texto';
@@ -33,8 +34,11 @@ const conSigno = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 const datosBestia = (en: EntradaCriatura) =>
   [`VD ${en.ficha.desafio ?? '—'}`, en.ficha.ca != null ? `CA ${en.ficha.ca}` : '', en.ficha.pv != null ? `${en.ficha.pv} PV` : '', en.ficha.velocidad ?? ''].filter(Boolean).join(' · ');
 
-export function DialogoForma({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj; onCerrar: () => void }) {
-  const { estado, formaSalvaje, formasConocidas } = useCofre();
+export function DialogoForma({ p: p0, h: h0, onCerrar }: { p: Personaje; h: HabilidadPj; onCerrar: () => void }) {
+  const { estado, formaSalvaje, formaCurar, formaCanje, formasConocidas } = useCofre();
+  // El personaje y el rasgo de ahora (la ventana sigue abierta tras un canje, que cambia sus usos)
+  const p = estado.personajes.find((x) => x.id === p0.id) ?? p0;
+  const h = (p.habilidades ?? []).find((x) => x.id === h0.id) ?? h0;
   const avisar = useAvisar();
   const chat = useChat();
   useEscape(onCerrar);
@@ -97,6 +101,29 @@ export function DialogoForma({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj;
     onCerrar();
   };
 
+  // [2014] Círculo de la Luna: transformado, se cura con un espacio (1d8 por nivel), con su acción adicional
+  const espaciosCura = puedeCurarseEnForma(p) ? opcionesLanzamiento(p, 1, [], ed) : [];
+  const curarse = (nivelEsp: number, pacto: boolean) => {
+    const m = formaCurar(p.id, nivelEsp, pacto, preguntar && !gastaSi ? { sinGasto: true } : {});
+    if (m) { avisar(m, true); return; }
+    if (!chat.abierto) chat.abrir('registro');
+    onCerrar();
+  };
+
+  // [2024] Resurgimiento salvaje (nivel 5) y Mago de la naturaleza (Archidruida, 20): usos por espacios y al revés
+  const usosAhora = usosQuedan(p, h, ed);
+  const canjesHechos = p.formaCanjes ?? [];
+  const resurge = ed === '2024' && nivel >= 5;
+  const espaciosResurgir = resurge && usosAhora === 0 ? opcionesLanzamiento(p, 1, [], ed).filter((o) => !o.gratis && !o.innato && !o.ritual) : [];
+  const puedeEspacio = resurge && usosAhora > 0 && !canjesHechos.includes('resurgimiento');
+  const usosMago = ed === '2024' && nivel >= 20 && !canjesHechos.includes('mago') ? Array.from({ length: Math.min(4, usosAhora) }, (_, i) => i + 1) : [];
+  const canjear = (c: CanjeForma) => {
+    const m = formaCanje(p.id, c);
+    if (m) { avisar(m, true); return; }
+    if (!chat.abierto) chat.abrir('registro');
+    avisar(c.tipo === 'uso' ? 'Recuperas un uso de Forma salvaje' : `Ganas un espacio de nivel ${c.tipo === 'mago' ? 2 * c.usos : 1}`);
+  };
+
   const maxConocidas = formasConocidasMax(nivel);
   const motivoMarcadas = lista ? motivoConocidas(p, marcadas, clavesValidas) : null;
   const cambiadas = JSON.stringify([...marcadas].sort()) !== JSON.stringify([...(p.formasConocidas ?? [])].sort());
@@ -147,6 +174,59 @@ export function DialogoForma({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj;
               <small>{actual.edicion === '2014' ? `Con sus PV (${p.pvActual} de ${actual.pvMax}); al volver recuperas los tuyos (${actual.pvPropio})` : 'Con tus PV y tus PV temporales'}</small>
             </div>
             <button type="button" className="btn pri" onClick={volver}><Icono d={UI.garra} size={15} />Volver a tu forma</button>
+          </div>
+        )}
+
+        {actual && puedeCurarseEnForma(p) && (
+          <div className="lz-bloque fs-cura">
+            <h3>Curarte con un espacio <small>(acción adicional · 1d8 por nivel)</small></h3>
+            {espaciosCura.length ? (
+              <div className="lz-espacios" role="group" aria-label="Espacio que gastas para curarte">
+                {espaciosCura.map((o) => (
+                  <button key={`${o.nivel}${o.pacto ? 'p' : ''}`} type="button" className="lz-sin" onClick={() => curarse(o.nivel, o.pacto)} aria-label={`Gastar un espacio de nivel ${o.nivel}${o.pacto ? ' de pacto' : ''}: recupera ${o.nivel}d8 PV`}>
+                    <b>{o.nivel}d8</b>
+                    <small>{o.pacto ? 'Pacto · ' : ''}nivel {o.nivel} · {o.libres} {o.libres === 1 ? 'libre' : 'libres'}</small>
+                  </button>
+                ))}
+              </div>
+            ) : <p>No te quedan espacios de conjuro.</p>}
+          </div>
+        )}
+
+        {(espaciosResurgir.length > 0 || puedeEspacio || usosMago.length > 0 || (resurge && usosAhora === 0)) && (
+          <div className="lz-bloque fs-canje">
+            <h3>Usos y espacios <small>(sin gastar acción)</small></h3>
+            {resurge && usosAhora === 0 && (espaciosResurgir.length ? (
+              <>
+                <p>Resurgimiento salvaje: no te quedan usos. Gasta un espacio de conjuro para recuperar uno (una vez por turno).</p>
+                <div className="lz-espacios" role="group" aria-label="Espacio que gastas para recuperar un uso de Forma salvaje">
+                  {espaciosResurgir.map((o) => (
+                    <button key={`${o.nivel}${o.pacto ? 'p' : ''}`} type="button" className="lz-sin" onClick={() => canjear({ tipo: 'uso', nivel: o.nivel, ...(o.pacto ? { pacto: true } : {}) })} aria-label={`Gastar un espacio de nivel ${o.nivel}${o.pacto ? ' de pacto' : ''} para recuperar un uso de Forma salvaje`}>
+                      <b>+1 uso</b>
+                      <small>{o.pacto ? 'Pacto · ' : ''}nivel {o.nivel} · {o.libres} {o.libres === 1 ? 'libre' : 'libres'}</small>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : <p>Resurgimiento salvaje: no te quedan usos ni espacios de conjuro para recuperarlos.</p>)}
+            {puedeEspacio && (
+              <div className="lz-espacios" role="group" aria-label="Resurgimiento salvaje">
+                <button type="button" className="lz-sin" onClick={() => canjear({ tipo: 'espacio' })} aria-label="Gastar un uso de Forma salvaje para ganar un espacio de nivel 1">
+                  <b>Espacio de nivel 1</b>
+                  <small>Resurgimiento salvaje · gasta 1 uso · una vez por descanso largo</small>
+                </button>
+              </div>
+            )}
+            {usosMago.length > 0 && (
+              <div className="lz-espacios" role="group" aria-label="Mago de la naturaleza">
+                {usosMago.map((n) => (
+                  <button key={n} type="button" className="lz-sin" onClick={() => canjear({ tipo: 'mago', usos: n })} aria-label={`Gastar ${n} usos de Forma salvaje para ganar un espacio de nivel ${2 * n}`}>
+                    <b>Espacio de nivel {2 * n}</b>
+                    <small>Mago de la naturaleza · gasta {n} {n === 1 ? 'uso' : 'usos'}</small>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

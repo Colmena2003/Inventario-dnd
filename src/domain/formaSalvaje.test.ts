@@ -5,8 +5,9 @@ import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } fr
 import { actorDe } from './actor';
 import type { EntradaCriatura } from './compendioCriaturas';
 import { ataquesPorAccion, economiaDe } from './economia';
-import { EFECTO_FORMA, usosForma } from './formaSalvaje';
-import { formaDeEntrada, formasDisponibles, motivoConocidas } from './formasDruida';
+import { ataqueFormaMagico, EFECTO_FORMA, habilidadesDeForma, usosForma } from './formaSalvaje';
+import { crearTirada } from './dados';
+import { formaDeEntrada, formasDisponibles, motivoConocidas, pagaConForma, usosFormaDe } from './formasDruida';
 import { hoja } from './hoja';
 import { motivoNoLanzar } from './lanzamiento';
 import { migrar } from './objetos';
@@ -220,5 +221,127 @@ describe('Forma salvaje 2024', () => {
     expect(() => hacer(e, { tipo: 'formas-conocidas', personajeId: pj1.id, claves: ['wolf|xmm'] })).toThrow(/descanso largo/);
     e = hacer(e, { tipo: 'formas-conocidas', personajeId: pj1.id, claves: ['rat|xmm', 'wolf|xmm'] });
     expect(yo(e).formasConocidas).toEqual(['rat|xmm', 'wolf|xmm']);
+  });
+});
+
+describe('Forma salvaje: Círculo de la Luna y niveles altos', () => {
+  const luna = (ed: Edicion, nivel: number, extra: Partial<Personaje> = {}) =>
+    druida(ed, nivel, { clases: [{ clase: 'Druida', nivel, subclase: 'Circle of the Moon' }], ...extra });
+  const curacion = (n: number, valor: number) => ({ ...crearTirada({ quien: pj1.id, nombre: 'Mérida', estilo: { color: '#fff' } as never, seleccion: { d8: n }, modificador: 0 }), dados: Array.from({ length: n }, () => ({ tipo: 'd8' as const, valor })) });
+
+  it('[2014] se cura con un espacio transformado: 1d8 por nivel, gasta el espacio y su adicional', () => {
+    let e = enCombate(transformarse(luna('2014', 4), 'brown bear|mm'));
+    e = hacer(e, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -20 }, dm);
+    expect(yo(e).pvActual).toBe(14);
+    e = hacer(e, { tipo: 'forma-curar', personajeId: pj1.id, nivel: 2, tirada: curacion(2, 5) });
+    expect(yo(e).pvActual).toBe(24);
+    expect(yo(e).espaciosUsados?.[1]).toBe(1);
+    expect(economiaDe(e, pj1.id).adicional).toBe(true);
+    // Una tirada que no es la del espacio, o un druida que no es de la Luna, no vale
+    expect(() => hacer(e, { tipo: 'forma-curar', personajeId: pj1.id, nivel: 1, tirada: curacion(2, 8) })).toThrow(/tirada/);
+    expect(() => hacer(transformarse(druida('2014', 4), 'wolf|mm'), { tipo: 'forma-curar', personajeId: pj1.id, nivel: 1, tirada: curacion(1, 8) })).toThrow(/Luna/);
+  });
+
+  it('[2014] Primal Strike: desde el nivel 6 sus ataques de bestia son mágicos', () => {
+    const p6 = yo(transformarse(luna('2014', 6), 'brown bear|mm'));
+    const p4 = yo(transformarse(luna('2014', 4), 'brown bear|mm'));
+    const id = hoja(e0, p6).naturales[0]?.objeto.id ?? '';
+    expect(ataqueFormaMagico(p6, hoja(transformarse(luna('2014', 6), 'brown bear|mm'), p6).naturales[0].objeto.id)).toBe(true);
+    expect(ataqueFormaMagico(p4, hoja(transformarse(luna('2014', 4), 'brown bear|mm'), p4).naturales[0].objeto.id)).toBe(false);
+    expect(ataqueFormaMagico(p6, 'espada')).toBe(false);
+    expect(id).toMatch(/^natural:forma:/);
+  });
+
+  it('[2024] Luna 6: cada ataque también radiante y +SAB a las salvaciones de CON; Luna 14: 2d10 radiante una vez por turno', () => {
+    const conocidas = { formasConocidas: ['black bear|xmm'] };
+    const e6 = transformarse(luna('2024', 6, conocidas), 'black bear|xmm');
+    const h6 = hoja(e6, yo(e6));
+    const nombres = h6.naturales.map((a) => a.objeto.nombre);
+    expect(nombres).toEqual(['Rend', 'Rend (radiante)']);
+    expect(h6.naturales.find((a) => a.objeto.nombre === 'Rend (radiante)')?.tipo).toBe('radiante');
+    const sinLuna = transformarse(druida('2024', 6, conocidas), 'black bear|xmm');
+    expect(h6.salvaciones.con.total - hoja(sinLuna, yo(sinLuna)).salvaciones.con.total).toBe(3);
+    const e14 = transformarse(luna('2024', 14, conocidas), 'black bear|xmm');
+    expect(hoja(e14, yo(e14)).naturales[0].extras).toEqual(expect.arrayContaining([expect.objectContaining({ dado: '2d10', tipo: 'radiante', condicion: 'una vez por turno' })]));
+    expect(hoja(e6, yo(e6)).naturales[0].extras.some((x) => x.origen === 'Forma lunar')).toBe(false);
+  });
+
+  it('Beast Spells (nivel 18): transformado sí puede lanzar conjuros', () => {
+    const conjuro: HabilidadPj = { id: 'c1', nombre: 'Curar heridas', conjuro: { nivel: 1, escuela: 'evocación' } as HabilidadPj['conjuro'] };
+    const e = transformarse(druida('2014', 18, { habilidades: [WS, conjuro] }), 'wolf|mm');
+    expect(motivoNoLanzar(e, { lanzadorId: pj1.id, hechizo: conjuro, nivel: 1, objetivos: [pj1.id] } as Parameters<typeof motivoNoLanzar>[1]) ?? '').not.toMatch(/forma salvaje/);
+  });
+
+  it('las acciones de la bestia sin tirada de ataque van a su barra con su salvación y su daño', () => {
+    const hs = habilidadesDeForma(bestia('air elemental|mm').ficha);
+    const remolino = hs.find((h) => h.nombre === 'Whirlwind')!;
+    expect(remolino).toMatchObject({ id: expect.stringMatching(/^forma:/), mecanica: 'salvacion', coste: '1 acción', salvacion: { car: 'fue', cd: 13, exito: 'mitad de daño' } });
+    expect(remolino.tiradas?.[0]).toMatchObject({ tipo: 'dano', formula: '3d8+2', etiqueta: 'contundente' });
+    expect(esAccionDeBarra(remolino)).toBe(true);
+    // Ni el Ataque múltiple ni los ataques con tirada (esos van junto al retrato)
+    expect(hs.some((h) => /multiattack|slam/i.test(h.nombre))).toBe(false);
+  });
+});
+
+describe('Forma salvaje: lo que se paga con sus usos', () => {
+  const ESTELAR: HabilidadPj = { id: 'est', nombre: 'Starry Form', descripcion: 'Forma estelar' };
+  const COMPANERO: HabilidadPj = { id: 'comp', nombre: 'Compañero salvaje', descripcion: 'Encontrar familiar' };
+  const usos = (e: Estado) => usosFormaDe(e, yo(e));
+
+  it('Forma estelar y Compañero salvaje gastan un uso de Forma salvaje (y se puede devolver)', () => {
+    expect(pagaConForma(ESTELAR)).toBe(true);
+    expect(pagaConForma(COMPANERO)).toBe(true);
+    // Con su propio contador en la ficha, manda el suyo; Forma salvaje y los conjuros no cuentan
+    expect(pagaConForma({ ...ESTELAR, usosMax: 3 })).toBe(false);
+    expect(pagaConForma(WS)).toBe(false);
+    let e = druida('2014', 2, { habilidades: [WS, ESTELAR, COMPANERO] });
+    expect(usos(e)).toBe(2);
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'est', delta: -1 });
+    expect(usos(e)).toBe(1);
+    expect(yo(e).habilidades!.find((h) => h.id === 'est')!.usos).toBeUndefined();
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'comp', delta: -1 });
+    expect(usos(e)).toBe(0);
+    expect(() => hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'est', delta: -1 })).toThrow(/No quedan usos/);
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'est', delta: 1 });
+    expect(usos(e)).toBe(1);
+    // Vuelven con el descanso, como los de transformarse
+    e = hacer(e, { tipo: 'descansar', plan: prepararDescanso(e, [pj1.id], 'corto') }, dm);
+    expect(usos(e)).toBe(2);
+  });
+
+  it('[2024] Resurgimiento salvaje: sin usos, un espacio da uno; un uso da un espacio de nivel 1, una vez por descanso largo', () => {
+    let e = druida('2024', 5, { habilidades: [WS, ESTELAR] });
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'est', delta: -1 });
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'uso', nivel: 1 } })).toThrow(/no te quedan usos/);
+    e = hacer(e, { tipo: 'usar-habilidad', personajeId: pj1.id, habilidadId: 'ws', delta: -1 });
+    expect(usos(e)).toBe(0);
+    // Sin usos, la ventana se puede abrir igual (para recuperar uno)
+    expect(recetaDe(e, yo(e), WS)?.sinUso).toBe(true);
+    e = hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'uso', nivel: 3 } });
+    expect(usos(e)).toBe(1);
+    expect(yo(e).espaciosUsados?.[2]).toBe(1);
+    // Un uso por un espacio de nivel 1: como no tiene ninguno gastado, se crea uno de más
+    e = hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } });
+    expect(usos(e)).toBe(0);
+    expect(yo(e).espaciosCreados?.[0]).toBe(1);
+    e = hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'uso', nivel: 1 } });
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } })).toThrow(/descanso largo/);
+    e = hacer(e, { tipo: 'descansar', plan: prepararDescanso(e, [pj1.id], 'largo') }, dm);
+    expect(yo(e).formaCanjes).toBeUndefined();
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } })).not.toThrow();
+    // Es de 2024 y del nivel 5
+    expect(() => hacer(druida('2014', 5), { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } })).toThrow(/2024/);
+    expect(() => hacer(druida('2024', 4), { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'espacio' } })).toThrow(/nivel 5/);
+  });
+
+  it('[2024] Archidruida, Mago de la naturaleza: varios usos por un espacio de 2 niveles cada uno; solo su jugador', () => {
+    let e = druida('2024', 20);
+    expect(usos(e)).toBe(4);
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 2 } }, otro)).toThrow();
+    e = hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 2 } });
+    expect(usos(e)).toBe(2);
+    expect(yo(e).espaciosCreados?.[3]).toBe(1);
+    expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 1 } })).toThrow(/descanso largo/);
+    expect(() => hacer(druida('2024', 19), { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 1 } })).toThrow(/nivel 20/);
   });
 });

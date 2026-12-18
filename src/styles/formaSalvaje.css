@@ -57,3 +57,4 @@
   .fs-lista { grid-template-columns: 1fr; }
   .fs-actual { flex-wrap: wrap; }
 }
+.fs-cura h3 small { text-transform: none; letter-spacing: 0; font: 13px var(--f-datos); color: var(--t-a99d86); }

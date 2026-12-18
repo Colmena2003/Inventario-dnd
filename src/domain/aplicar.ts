@@ -4,6 +4,7 @@
 // Cada aplicación queda en el registro con lo que le ha pasado a cada uno (PV antes y después), y la última se puede
 // deshacer mientras nadie haya vuelto a tocar a esos objetivos.
 
+import { ataqueFormaMagico } from './formaSalvaje';
 import type { SalvacionObjetivo } from './salvaciones';
 import { actorDe, ajustarDano, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
 import { MAX_PARTES } from './dados';
@@ -71,7 +72,9 @@ export function danoMagico(e: Estado, entradaId?: string, vueltas = 0): boolean 
   if (x.tipo !== 'tirada') return false;
   const id = x.ataque?.objetoId ?? x.objetoId;
   const o = id ? e.objetos.find((y) => y.id === id) : undefined;
-  return (!!o && armaMagica(o)) || danoMagico(e, x.respondeA, vueltas + 1);
+  // Los ataques de la forma salvaje: mágicos con Primal Strike (Luna 2014, nivel 6) o si el de la bestia lo es
+  const pj = x.ataque ? e.personajes.find((p) => p.id === x.ataque!.personajeId) : undefined;
+  return (!!o && armaMagica(o)) || ataqueFormaMagico(pj, id) || danoMagico(e, x.respondeA, vueltas + 1);
 }
 
 /** [5e] Un arma plateada también atraviesa las resistencias que excluyen ataques no plateados. */

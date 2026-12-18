@@ -132,6 +132,17 @@ export function gastarEspacio(e: Estado, personajeId: string, nivel: number, del
   });
 }
 
+/** Le da un espacio de ese nivel: vuelve uno gastado o, si no tiene ninguno gastado, se crea uno de más (dura hasta el descanso largo). */
+export function darEspacio(e: Estado, personajeId: string, nivel: number): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  if (!p) return e;
+  if (p.espaciosUsados?.[nivel - 1]) return gastarEspacio(e, personajeId, nivel, -1);
+  const creados = [...(p.espaciosCreados ?? [])];
+  while (creados.length < nivel) creados.push(0);
+  creados[nivel - 1] += 1;
+  return { ...e, personajes: e.personajes.map((x) => (x.id === personajeId ? { ...x, espaciosCreados: creados } : x)) };
+}
+
 export function gastarPacto(e: Estado, personajeId: string, delta: 1 | -1): Estado {
   return fijar(e, personajeId, (p) => {
     const pc = pacto(p);

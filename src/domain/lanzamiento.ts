@@ -4,6 +4,7 @@
 // nuevo sin que cambien los números. Los enemigos no tienen PV en la app: su resultado queda en la tarjeta del
 // registro, con el total y la CD, y lo aplica la mesa.
 
+import { lanzaEnForma } from './formaSalvaje';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
@@ -332,7 +333,8 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   const h = el.hechizo;
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
   // [5e] Forma salvaje (2014 y 2024): «You can't cast spells»
-  if (p.forma) return `En forma salvaje (${p.forma.ficha.nombre}) no se pueden lanzar conjuros`;
+  // salvo desde el nivel 18 de druida (Beast Spells)
+  if (p.forma && !lanzaEnForma(p)) return `En forma salvaje (${p.forma.ficha.nombre}) no se pueden lanzar conjuros`;
   if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionPj(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
     if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
