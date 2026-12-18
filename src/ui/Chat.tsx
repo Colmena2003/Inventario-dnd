@@ -728,7 +728,10 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       <Contrahechizos l={l} />
       {z.descripcion && <p className={`tj-texto ${largo && !entera ? 'cortado' : ''}`}>{z.descripcion}</p>}
       {largo && <button type="button" className="tj-leer" onClick={() => setEntera((x) => !x)}>{entera ? 'Leer menos' : 'Leer todo'}</button>}
-      <FilasSalvacion objetivos={z.objetivos} extra={(o) => <BotonResistencia id={l.id} z={z} actorId={o.personajeId} />} />
+      <FilasSalvacion objetivos={z.objetivos} extra={(o) => <>
+        <BotonResistencia id={l.id} z={z} actorId={o.personajeId} />
+        {z.empujeAlFallar && o.salvacion && !o.salvacion.supera && <BotonEmpuje emp={z.empujeAlFallar} actorId={l.quien ?? undefined} objetivoId={o.personajeId} />}
+      </>} />
       <FilasPendientes objetivos={z.objetivos} entradaId={l.id} />
       {z.objetivos.some((o) => !o.salvacion && !o.pendiente) && (
         <ul className="tj-objetivos">

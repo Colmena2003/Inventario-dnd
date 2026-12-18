@@ -92,3 +92,19 @@ export function escenaDeAmbos(e: Estado, a: string, b: string): string | undefin
   if (juntos(e.mesa?.activa)) return e.mesa!.activa!;
   return (e.fichas ?? []).filter((f) => f.actorId === a).map((f) => f.escenaId).find(juntos);
 }
+
+type Empuje = NonNullable<EfectoAtaque['empuje']>;
+
+/**
+ * Conjuros que empujan o atraen a quien falla su salvación (los mismos en 2014 y 2024), por su nombre en inglés. La
+ * tarjeta del lanzamiento pone «Empujar 10 pies» junto a cada uno que falla.
+ */
+export const EMPUJE_AL_FALLAR: Record<string, Empuje> = {
+  Thunderwave: { pies: 10 },
+  'Lightning Lure': { pies: 10, atraer: true },
+};
+
+/** Conjuros con ataque que empujan o atraen al impactar: un efecto más en el mensaje de cada ataque. */
+export const EFECTO_EMPUJE_CONJURO: Record<string, EfectoAtaque> = {
+  'Thorn Whip': { id: 'thorn-whip', nombre: 'Látigo de espinas', disparo: 'impacto', tipo: 'otro', descripcion: 'Si es Grande o más pequeño, lo acercas hasta 10 pies hacia ti.', empuje: { pies: 10, atraer: true, tamanoMax: 'grande' } },
+};

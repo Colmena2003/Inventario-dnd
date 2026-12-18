@@ -23,6 +23,7 @@ import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { efectosDeConjuro, pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
+import { EFECTO_EMPUJE_CONJURO, EMPUJE_AL_FALLAR } from './empuje';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
@@ -647,7 +648,8 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     const prepAtq = prepararTiradaHab(h, atq, bonos);
     const siguiente = siguienteAtaque(h, tiradas, bonos);
     // Los del conjuro y los que le ponen los rasgos de quien lo lanza (Explosión repulsiva): mecanicasRasgo.ts
-    const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...efectosDeConjuro(p, h.nombre)], bonos);
+    const propio = EFECTO_EMPUJE_CONJURO[h.nombre];
+    const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre)], bonos);
     const n = ataquesDe(c, nivel, nivelPj);
     for (let i = 0; prepAtq && i < n; i++) {
       // Todos al mismo si solo hay uno, o uno a cada uno si cuadran; si no, no se sabe a quién va cada rayo
@@ -704,7 +706,9 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     // todos la enseñe estallar un momento
     ...(el.area && !c.duracion && !c.concentracion ? { estallido: { escenaId: el.area.escenaId, plantilla: el.area.plantilla, color: el.area.color } } : {}),
   };
-  const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente'> = {
+  const empujeAlFallar = salv ? EMPUJE_AL_FALLAR[h.nombre] : undefined;
+  const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente' | 'empujeAlFallar'> = {
+    ...(empujeAlFallar ? { empujeAlFallar } : {}),
     ...(salv ? { salvacion: {
       car: salv.car, ...(cd != null ? { cd } : {}), ...(salv.exito ? { exito: salv.exito } : {}), ...(salv.alFallar ? { alFallar: salv.alFallar } : {}), ...(salv.soloSiImpacta ? { soloSiImpacta: true } : {}),
     } } : {}),

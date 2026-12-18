@@ -1475,6 +1475,8 @@ export interface TarjetaLanzamiento {
   terminaConcentracion?: string;
   /** Efectos del conjuro sin tirada de ataque (con ataque, van en el mensaje de cada ataque). CD ya calculada. */
   efectosAtaque?: EfectoAtaque[];
+  /** Empuja o atrae a quien falla la salvación (Onda atronadora): la tarjeta lo enseña junto a cada uno (empuje.ts). */
+  empujeAlFallar?: { pies: number; atraer?: boolean; tamanoMax?: Tamano };
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
   /** La ayuda de un aliado que ha aprovechado este ataque (Economia.ayuda). */

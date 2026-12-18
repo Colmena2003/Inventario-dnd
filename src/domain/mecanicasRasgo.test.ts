@@ -315,3 +315,18 @@ describe('Invocaciones que ponen un efecto en cada rayo de Eldritch Blast', () =
     expect(lanzar(e, p, conjuro('Fire Bolt'), 0, []).ataques[0].efectos).toBeUndefined();
   });
 });
+
+describe('Conjuros que empujan o atraen', () => {
+  it('Onda atronadora: la tarjeta lleva el empuje de 10 pies para quien falla (2014 y 2024)', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const { e, p } = mesa('Mago', 5);
+      expect(lanzar(e, p, conjuro('Thunderwave', ed), 1, []).tarjeta?.empujeAlFallar, ed).toEqual({ pies: 10 });
+    }
+  });
+
+  it('Látigo de espinas: cada ataque lleva «acerca 10 pies» (Grande o menor)', () => {
+    const { e, p } = mesa('Druida', 5);
+    const plan = lanzar(e, p, conjuro('Thorn Whip'), 0, []);
+    expect(plan.ataques[0].efectos?.[0]).toMatchObject({ id: 'thorn-whip', empuje: { pies: 10, atraer: true, tamanoMax: 'grande' } });
+  });
+});
