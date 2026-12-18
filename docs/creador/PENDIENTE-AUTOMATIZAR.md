@@ -12,7 +12,7 @@
 - [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
 - [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
 
-## Después: lo demás (47)
+## Después: lo demás (45)
 
 ### Rasgos de clase o subclase que piden elegir sin menú (19)
 
@@ -36,7 +36,7 @@
 - [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster)** [2014] — You learn three cantrips: mage hand and two other cantrips of your choice from the wizard spell list. You learn another wizard cantrip of your choice at 10th level. Spell Slots. The Arcane Trickster
 - [ ] **Vestige Spells 3 (subclase:warlock-vestige-2024-au)** [2024] — Select one of the following Cleric domains: Life, Light, Trickery, or War. The Domain Spells of your chosen domain are Warlock spells for you. When
 
-### Razas, dotes y opciones que la app no aplica (22)
+### Razas, dotes y opciones que la app no aplica (20)
 
 - [ ] **Gaze of Two Minds (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Eldritch Adept (dote)** [2014] — La app no aplica nada de esto
@@ -49,9 +49,7 @@
 - [ ] **Boots of the Winding Path (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Elemental Attunement (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Ghostly Gaze (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Grasp of Hadar (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Helm of Awareness (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Lance of Lethargy (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Lessons of the First Ones (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Pact of the Talisman (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Relentless Hex (opcion)** [2014] — La app no aplica nada de esto
