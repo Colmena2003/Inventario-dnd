@@ -8,6 +8,7 @@
 // (modificadores `acciones`, `adicionales` y `reacciones` de sus rasgos, objetos y efectos) y la Oleada de acción da
 // una acción más solo ese turno (`economia.extra`). Cuántas tiene, `maximoRecurso`; cuántas lleva, la economía.
 
+import { ataquesMultiplesForma } from './formaSalvaje';
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { efectosCondiciones, esquivaCon } from './condiciones';
 import { edicionDeActor } from './ediciones';
@@ -245,7 +246,9 @@ export function ataquesPorAccion(e: Estado, id: string): number {
     else if (/^(three extra attacks|tres ataques (extra|adicionales))$/.test(t)) n = Math.max(n, 4);
     else if (/^(thirsting blade|hoja sedienta)$/.test(t)) n = Math.max(n, 2);
   }
-  return n;
+  // En forma salvaje, el Ataque múltiple de la bestia (no se suma a su Ataque extra: el mejor de los dos)
+  if (p.forma) n = Math.max(n, ataquesMultiplesForma(p));
+  return Math.min(RECURSO_MAX, n);
 }
 
 /** ¿Está a mitad de una acción de Atacar (le quedan ataques de ella)? */

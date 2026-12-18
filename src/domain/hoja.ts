@@ -10,7 +10,9 @@ import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMAD
 import { efectosCondiciones, esquivaCon, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
 import { armaDeMonje, mediaDado } from './armasMonje';
-import { armasDeRasgos, dadoDeArma, idArmaRasgo } from './mecanicasRasgo';
+import { armasDeRasgos, dadoDeArma, idArmaRasgo, PREFIJO_NATURAL } from './mecanicasRasgo';
+import { automatizacionDe, modsPasivas } from './fichaCriatura';
+import { ataquesDeForma, conCuerpoDeForma, esLuna, habilidadBestia, salvacionBestia, sentidosForma, velocidadesForma } from './formaSalvaje';
 import { edicionPj, type Edicion } from './ediciones';
 import { rasgosIniciativa, type RasgoIniciativa } from './iniciativaRasgos';
 import { usa } from './herramientas';
@@ -25,7 +27,7 @@ import {
   type EstadoSaciedad, type TramoCarga,
 } from './reglas';
 import type {
-  Caracteristica, DanoExtra, Estado, Habilidad, Movimiento5e, Objeto, ObjetivoMod, Personaje, Tamano,
+  Caracteristica, DanoExtra, Estado, Habilidad, HabilidadCriatura, Movimiento5e, Objeto, ObjetivoMod, Personaje, Tamano,
 } from './tipos';
 import { sinAcentos } from './texto';
 import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
@@ -158,7 +160,11 @@ export function hoja(e: Estado, p: Personaje): Hoja {
   return h;
 }
 
-function calcularHoja(e: Estado, p: Personaje): Hoja {
+function calcularHoja(e: Estado, p0: Personaje): Hoja {
+  // En forma salvaje (formaSalvaje.ts), con el cuerpo de la bestia: su FUE, DES y CON, su velocidad y su tamaño
+  const p = conCuerpoDeForma(p0);
+  const forma = p0.forma;
+  const bestia = forma?.ficha.nombre ?? '';
   const nivel = nivelTotal(p);
   const activos = activosDe(e, p.id);
   // [5e] La Furia no da nada con armadura pesada (2014: sin sus beneficios; en 2024 ni siquiera se mantiene)
@@ -166,7 +172,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const conEfectos = furiaSinEfecto ? { ...p, efectos: (p.efectos ?? []).filter((ef) => ef.nombre !== FURIA) } : p;
   const edicion = edicionPj(e, p);
   // Los pasivos de clase (Crítico mejorado, Alma de diamante…) y las auras de paladín cercanas (pasivasClase.ts)
-  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...auras(e, p)];
+  // En forma salvaje, también las pasivas de la bestia que la ficha sabe aplicar (Olfato agudo, Tácticas de manada…)
+  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...auras(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
@@ -197,9 +204,10 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const sobrecargado = tramo.id === 'sobrecargado';
 
   // CA
-  const armadura = equipadoEn(e, p.id, 'armadura', 0);
+  // [5e] En forma salvaje no lleva puesto lo suyo: la CA es la de la bestia
+  const armadura = forma ? undefined : equipadoEn(e, p.id, 'armadura', 0);
   const datosArm = armadura?.armadura && armadura.armadura.tipo !== 'ropa' ? armadura.armadura : undefined;
-  const escudos = activos.filter((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
+  const escudos = forma ? [] : activos.filter((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
   // [5e] Armadura sin competencia (2014 y 2024: desventaja en lo de FUE y DES y sin conjuros). El escudo sin competencia:
   // en 2014 es una armadura más; en 2024 solo pierde su bonificador a la CA
   const compEquipo = competenciasEquipo(p, edicion);
@@ -224,8 +232,14 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     const extra = posibles
       .filter((c): c is NonNullable<typeof c> => c != null && !(c === 'sab' && escudos.length > 0))
       .sort((a, b) => mod[b] - mod[a])[0] ?? null;
-    ca = sumar(valor(10, 'Sin armadura'), 'DES', mod.des);
-    if (extra) ca = sumar(ca, `Defensa sin armadura (${ABREV_CAR[extra]})`, mod[extra]);
+    if (forma) {
+      ca = valor(forma.ficha.ca ?? 10 + mod.des, forma.ficha.caNota ? `${bestia} (${forma.ficha.caNota})` : bestia);
+      // [2024] Círculo de la Luna: «your AC equals 13 plus your Wisdom modifier if that total is higher»
+      if (forma.edicion === '2024' && esLuna(p) && 13 + mod.sab > ca.total) ca = sumar(valor(13, 'Círculo de la Luna'), 'SAB', mod.sab);
+    } else {
+      ca = sumar(valor(10, 'Sin armadura'), 'DES', mod.des);
+      if (extra) ca = sumar(ca, `Defensa sin armadura (${ABREV_CAR[extra]})`, mod[extra]);
+    }
     // [5e] Otra forma de calcular la CA (Mage Armour): cuenta si sale mejor; las fórmulas de CA no se suman entre sí
     for (const m of mods.filter((x) => x.objetivo === 'caBase' && x.valor != null && !(x.sinEscudo && escudos.length))) {
       const otra = [...(m.sumaCar ? [m.sumaCar] : []), ...(m.sumaCars ?? [])].reduce((v, c) => sumar(v, ABREV_CAR[c], mod[c]), valor(m.valor!, m.origen));
@@ -233,7 +247,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     }
   }
   if (armadura && magiaActiva(armadura)) ca = sumar(ca, `${armadura.nombre} (mágica)`, armadura.bonoMagico ?? 0);
-  for (const o of activos) {
+  for (const o of forma ? [] : activos) {
     if (o === escudoAjeno && edicion === '2024') continue;
     if (o.bonoCa) ca = sumar(ca, o.nombre, o.bonoCa);
     if ((o.tipo === 'escudo' || (o.tipo === 'armadura' && o.bonoMagico)) && o !== armadura && magiaActiva(o)) ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico ?? 0);
@@ -241,6 +255,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   ca = sumar(ca, 'Rasgos', p.caExtra ?? 0);
   // Estilo de combate Defensa: +1 con armadura puesta (estilosCombate.ts)
   if (datosArm && estilosDe(p).has('defensa')) ca = sumar(ca, NOMBRE_ESTILO.defensa, 1);
+  if (forma) avisos.push(`En forma salvaje (${bestia}): no puede lanzar conjuros`);
   ca = aplicar(ca, mods, ['ca']);
   if (datosArm?.fueMin && car.fue.total < datosArm.fueMin) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
 
@@ -269,8 +284,9 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   // Velocidad
   // [5e] Enanos, medianos y gnomos: 25 pies en 2014 y 30 en 2024 (si la ficha no trae la suya)
   const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) && edicion === '2014' ? 25 : 30);
+  const velForma = forma ? velocidadesForma(forma.ficha.velocidad) : null;
   const velocidad = Object.fromEntries(MOVS.map((m) => {
-    let v = aplicar(m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
+    let v = aplicar(velForma ? valor(velForma[m] ?? 0, bestia) : m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
     // Movimiento rápido, Movimiento sin armadura y Deambular, según lo que lleve puesto
     if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') })) v = sumar(v, x.origen, x.valor);
     if (v.total > 0) {
@@ -299,6 +315,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   for (const m of mods.filter((x) => x.objetivo === 'pvNivel' && !x.fijar)) pvMax = sumar(pvMax, `${m.origen} (× nivel${m.nivelClase ? ' de clase' : ''})`, (m.valor ?? 0) * (m.nivelClase ?? nivel));
   if (sac.pvMitad) pvMax = sumar(pvMax, 'Hambre (mitad)', -Math.ceil(pvMax.total / 2));
   if (cond.pvMitad) pvMax = sumar(pvMax, `Agotamiento ${cond.agotamiento} (mitad)`, -Math.ceil(pvMax.total / 2));
+  // [2014] En forma salvaje usa los PV de la bestia
+  if (forma?.edicion === '2014' && forma.pvMax) pvMax = valor(forma.pvMax, bestia);
   pvMax = { ...pvMax, total: Math.max(1, pvMax.total) };
 
   // Salvaciones
@@ -307,6 +325,9 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     let v = valor(mod[k], ABREV_CAR[k]);
     const competente = compSalv.has(k);
     if (competente) v = sumar(v, 'Competencia', prof);
+    // [5e] En forma salvaje, si la bestia tiene más en esa salvación, se usa la suya
+    const deBestia = forma ? salvacionBestia(forma.ficha, k) : null;
+    if (deBestia != null && deBestia > v.total) v = sumar(v, bestia, deBestia - v.total);
     v = aplicar(v, mods, ['salv:todas', `salv:${k}`]);
     if (sac.desvAtaquesSalv) v = marcar(v, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) v = marcar(v, 'desv', 'Sobrecargado');
@@ -330,6 +351,9 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     // Aprendiz de mucho y Atleta excepcional: media competencia en lo que no domina
     const media = competente ? null : mitadCompetencia(p, edicion, prof, { car: c, habilidad: true });
     if (media) v = sumar(v, media.origen, media.valor);
+    // [5e] En forma salvaje, si la bestia tiene más en esa habilidad, se usa la suya
+    const deBestia = forma ? habilidadBestia(forma.ficha, k, c) : null;
+    if (deBestia != null && deBestia > v.total) v = sumar(v, bestia, deBestia - v.total);
     v = desvPrueba(c, aplicar(v, mods, ['pruebas:todas', `prueba:${c}`, `hab:${k}`]));
     if (k === 'sigilo' && datosArm?.sigiloDesventaja) v = marcar(v, 'desv', armadura!.nombre);
     // Talento fiable: con competencia, el d20 no baja de 10
@@ -372,8 +396,9 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   }
 
   // Sentidos
+  const sentForma = forma ? sentidosForma(forma.ficha) : {};
   const sentido = (k: 'oscuridad' | 'ciega' | 'temblor' | 'verdadera', nombre: string, base = 0) => {
-    const v = aplicar(valor(base, p.raza), mods, [`sentido:${k}`]);
+    const v = aplicar((sentForma[k] ?? 0) > base ? valor(sentForma[k]!, bestia) : valor(base, p.raza), mods, [`sentido:${k}`]);
     const origen = v.fuentes.filter((f) => f.valor).map((f) => f.origen).join(', ');
     return v.total > 0 ? [{ nombre, pies: v.total, origen }] : [];
   };
@@ -402,7 +427,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   ];
 
   const h: Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'> = {
-    p, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
+    p: p0, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
     resistencias,
     inmunidades: unicos([...textos(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => ({ texto: x.tipo, origen: x.origen }))]),
@@ -410,7 +435,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     inmuneCondiciones: unicos(textos(mods, 'inmuneCondicion')),
     ventajas: textos(mods, 'ventaja'),
     desventajas,
-    notas: [...textos(mods, 'nota'), ...notasCond],
+    // En forma salvaje, los rasgos de la bestia que no hacen nada solos se leen como nota
+    notas: [...textos(mods, 'nota'), ...notasCond, ...(forma ? rasgosDeTexto(forma.ficha.habilidades) : [])],
     saciedad: sac,
     edicion,
     condiciones: cond,
@@ -418,6 +444,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     armaduraSinComp,
     avisos,
   };
+  // En forma salvaje, sin sus armas: las de la bestia (su mordisco, sus garras)
+  if (forma) return { ...h, ataques: [], desarmado: ataqueDesarmado(e, h), naturales: ataquesDeBestia(h) };
   return { ...h, ataques: ataquesDe(e, h), desarmado: ataqueDesarmado(e, h), naturales: ataquesNaturales(h) };
 }
 
@@ -506,6 +534,42 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
       critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
       ...(arma.rango ? { alcance: textoEnPies(arma.rango) } : dist ? {} : { alcance: `${Math.max(5, arma.alcance ?? 5)} pies` }),
       alcancePies: alcanceArma({ rango: arma.rango, distancia: dist, alcance: arma.alcance }),
+    } satisfies AtaqueArma;
+  });
+}
+
+/** Los rasgos de la bestia que son solo texto (o se encienden a mano), para leerlos en su hoja. */
+const rasgosDeTexto = (hs: readonly HabilidadCriatura[]): Efecto[] => hs
+  .filter((x) => x.tipo === 'rasgo' && x.nombre && automatizacionDe(x) !== 'auto')
+  .map((x) => ({ texto: `${x.nombre}: ${(x.descripcion ?? x.detalle ?? '').slice(0, 300)}`, origen: 'Forma salvaje' }));
+
+/**
+ * [5e] Los ataques de la bestia en forma salvaje (formaSalvaje.ts): su bono de ataque es el de su ficha (su competencia
+ * y la FUE o DES de la bestia, que ya son las de la hoja) y suman lo que sumen los ataques del personaje (Bendecir,
+ * Furia…). Lo que hacen al impactar (derribar, agarrar, el veneno con salvación) va como efecto del ataque.
+ */
+function ataquesDeBestia(h: BaseAtaque): AtaqueArma[] {
+  const f = h.p.forma;
+  if (!f) return [];
+  const nombre = f.ficha.nombre;
+  return ataquesDeForma(f.ficha).map((x, i) => {
+    const { car, distancia: dist } = x;
+    const base = sumar(valor(h.mod[car], ABREV_CAR[car]), `${nombre} (competencia)`, x.bonoAtaque);
+    const bono = conEstado(h, aplicar(base, h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !dist ? ['ataque:cac:fue' as const] : [])]), car);
+    let danoMod = aplicar(valor(x.sumaCar ? h.mod[car] : 0, ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
+    if (x.bonoDano) danoMod = sumar(danoMod, nombre, x.bonoDano);
+    const n = danoMod.total;
+    const rango = x.rango ? `${x.rango.normal}${x.rango.largo ? `/${x.rango.largo}` : ''} pies` : undefined;
+    return {
+      objeto: { id: `${PREFIJO_NATURAL}forma:${x.habilidad.id}`, nombre: x.habilidad.nombre ?? 'Ataque' }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono,
+      dado: x.dado, danoMod, dano: x.dado === '0' ? String(Math.max(0, n)) : x.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), ...(x.tipo ? { tipo: x.tipo } : {}),
+      extras: [...x.extras.map((d) => ({ ...d, origen: nombre })), ...extrasActivos(h)],
+      critico: Math.max(CRITICO_MIN, x.critMin - rebajaCritico(h)),
+      ...(x.critExtra.length ? { critExtra: x.critExtra.map((dado) => ({ dado, origen: nombre })) } : {}),
+      ...(x.efectos.length ? { efectos: x.efectos } : {}),
+      notas: [...x.notas, `De ${nombre}`], valido: true,
+      alcance: rango ?? `${Math.max(5, x.alcancePies)} pies`,
+      alcancePies: alcanceArma({ ...(rango ? { rango } : {}), distancia: dist, alcance: x.alcancePies }),
     } satisfies AtaqueArma;
   });
 }

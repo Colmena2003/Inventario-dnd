@@ -6,6 +6,7 @@
 // sobre el estado que haya al guardar. Lo que cae sobre enemigos (Castigo divino, Ataque furtivo) deja los dados y la
 // CD en la tarjeta y lo aplica la mesa.
 
+import { esRasgoForma, horasForma, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
 import { automatico } from './automatismos';
 import { ABREV_CAR } from './catalogo';
 import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
@@ -30,7 +31,7 @@ import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { motivoTipo } from './tiposCriatura';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
-export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion' | 'temerario';
+export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion' | 'temerario' | 'forma-salvaje';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -357,6 +358,17 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
           ...(/radiant consumption|consuncion|inner radiance|resplandor/.test(forma) ? [{ objetivo: 'nota' as const, texto: `Al final de tu turno, ${pb} de daño radiante a cada criatura a 10 pies (y a ti en 2014)` }] : []),
         ],
       },
+    };
+  }
+  // [5e] Forma salvaje: se elige la bestia en su ventana (formaSalvaje.ts, la acción `forma-salvaje`); aquí, sus usos
+  if (esRasgoForma(h.nombre)) {
+    const n = nivelDruida(p);
+    return {
+      // Transformado, pulsarlo es volver a su forma: no hace falta que le queden usos
+      id: 'forma-salvaje', objetivos: 'yo', ...(p.forma ? { sinUso: true } : {}),
+      lema: p.forma ? `Transformado en ${p.forma.ficha.nombre}: pulsa para volver a tu forma (acción adicional)`
+        : `Te transformas en una bestia durante ${horasForma(n)} ${horasForma(n) === 1 ? 'hora' : 'horas'}`,
+      usos: n >= 2 ? { max: usosForma(n, ed), recarga: recargaForma(ed) } : null,
     };
   }
   if (nombre.startsWith('oleada de accion') || nombre.startsWith('action surge')) {

@@ -45,6 +45,21 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-18 · Forma salvaje a lo BG3 (paso 1)** (rama `cofre/forma-salvaje`, sale de `cofre/bestiario-5etools` con main
+1554152; **sin SQL**: la forma va dentro del personaje, `e_personajes.datos`; sin publicar). `domain/formaSalvaje.ts`
+(reglas: usos, gasto, transformar/volver, PV de la bestia en 2014 con el daño que sobra en `recibirDano`, temporales en
+2024, `sincronizarFormas` antes de `reaccionarPv` en `aplicarAccion`) y `domain/formasDruida.ts` (qué formas valen, formas
+conocidas de 2024 con un cambio tras cada descanso largo). La hoja (`hoja.ts`) calcula con `conCuerpoDeForma`: FUE/DES/CON,
+CA, velocidades, sentidos, salvaciones y habilidades de la bestia si son mejores, sus pasivas y sus ataques como
+`naturales` (`ataquesDeBestia`); sin armas ni conjuros (`motivoNoLanzar`). Acciones nuevas `forma-salvaje` y
+`formas-conocidas` (permiso: su jugador). Receta `forma-salvaje` en `rasgosAuto.ts` (usos por edición). Ventana
+`ui/FormaSalvaje.tsx` (desde `DialogoRasgo`). **Toca zona PC 1 (avisar al publicar):** `actor.ts` (token y defensas de la
+bestia), `barraMano.ts` (`esAccionDeBarra`), `BarraMano.tsx` (ataques de la bestia y casilla para volver),
+`PanelGrupo.tsx`, `economia.ts` (Ataque múltiple de la bestia), `barraMano.css`. Arreglo del compendio en pantallas
+estrechas (`compendioCriaturas.css`). Probado en local «Prueba Mérida» (druida 4 de la Luna, 2014 y 2024). Paso 2
+pendiente: curarse con espacios (Combat Wild Shape 2014) y acciones de bestia sin tirada de ataque (Whirlwind).
+Novedad `2026-12-18-1207`.
+
 **2026-12-17 · Limpieza de reglas por texto** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main el
 2026-12-18 con el sí de la dueña**). El último punto de la auditoría (detalle en `docs/auditoria/INFORME.md`). `ClaveIcono` al dominio;
 `tiradaDeValor` sin deducir la salvación del motivo; ventaja en salvaciones de muerte con `aplicaA: ['salv:muerte']`

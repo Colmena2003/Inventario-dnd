@@ -3,7 +3,9 @@
 // el más herido de la party y lo que le falta. Al confirmar, se gasta, se cura o se aplica el efecto y queda la
 // tarjeta en el registro.
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+const DialogoForma = lazy(() => import('./FormaSalvaje').then((m) => ({ default: m.DialogoForma })));
 import { actorDe } from '../domain/actor';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { modoVida } from '../domain/vidaToken';
@@ -42,7 +44,15 @@ function masHerido(e: Estado, p: Personaje): string {
 const claveEspacio = (o: OpcionLanzamiento) => `${o.nivel}${o.pacto ? 'p' : ''}`;
 
 /** `inicial`: lo que ya se sabe al abrirlo desde la tarjeta de un ataque (Castigo divino tras un crítico). */
-export function DialogoRasgo({ p, h, receta, onCerrar, inicial }: { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void; inicial?: { critico?: boolean } }) {
+type PropsRasgo = { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void; inicial?: { critico?: boolean } };
+
+/** Forma salvaje tiene su propia ventana (elegir la bestia: FormaSalvaje.tsx); los demás rasgos con receta, esta. */
+export function DialogoRasgo(props: PropsRasgo) {
+  if (props.receta.id === 'forma-salvaje') return <Suspense fallback={null}><DialogoForma p={props.p} h={props.h} onCerrar={props.onCerrar} /></Suspense>;
+  return <DialogoReceta {...props} />;
+}
+
+function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const { estado, usarRasgo, rol } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
@@ -244,7 +254,7 @@ export function DialogoRasgo({ p, h, receta, onCerrar, inicial }: { p: Personaje
                       <button key={q.id} type="button" role="radio" aria-checked={on} className={`lz-obj party ${on ? 'on' : ''}`}
                         onClick={() => setObjetivoId(q.id)} aria-label={`${q.nombre} · ${estadoPv(q)}`}>
                         <span className="lz-obj-token">
-                          <Token nombre={q.nombre} token={q.tokenUrl} color={q.color} tam={56} pv={a?.pvActual ?? q.pvActual} max={a?.pvMax ?? q.pvMax} temp={a?.pvTemporales}
+                          <Token nombre={q.nombre} token={a?.tokenUrl ?? q.tokenUrl} color={q.color} tam={56} pv={a?.pvActual ?? q.pvActual} max={a?.pvMax ?? q.pvMax} temp={a?.pvTemporales}
                             modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: true, esPersonaje: true })} bando="party" caido={a?.caido} />
                           <i className="lz-obj-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
                         </span>
