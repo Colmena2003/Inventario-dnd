@@ -29,14 +29,17 @@ export function modoDeValor(v: Pick<Valor, 'vent' | 'desv'>, ...extra: (Modo | u
   return combinarModos(v.vent?.length ? 'ventaja' : undefined, v.desv?.length ? 'desventaja' : undefined, ...extra);
 }
 
-/** Una tirada de d20 de la hoja (salvación, prueba, habilidad) con su bono, sus dados y su ventaja. Las salvaciones no tienen crítico. */
 /** «d20 mín. 10 · repite los 1 (Talento fiable, Suerte)». */
 export const notaAjusteD20 = (aj: AjusteDados) => `${[aj.minimo ? `d20 mín. ${aj.minimo}` : '', aj.repetir ? 'repite los 1' : ''].filter(Boolean).join(' · ')} (${aj.origen})`;
 
+/**
+ * Una tirada de d20 de la hoja (salvación, prueba, habilidad) con su bono, sus dados y su ventaja. Las salvaciones no
+ * tienen crítico: quien la pide dice si lo es (`salvacion`), no se deduce del motivo (auditoría: reglas por texto).
+ */
 export function tiradaDeValor(v: Valor, motivo: string, opciones: { salvacion?: boolean } = {}): PreparadaArma {
   const modo = modoDeValor(v);
   const { seleccion, modificador } = conDadosDe({ d20: modo ? 2 : 1 }, v);
-  const salvacion = opciones.salvacion ?? /^salvaci[oó]n\b|· salvaci[oó]n\b/i.test(motivo);
+  const salvacion = !!opciones.salvacion;
   const aj = v.ajusteD20;
   const conNota = aj ? `${motivo} · ${notaAjusteD20(aj)}` : motivo;
   return { seleccion, modificador: v.total + modificador, motivo: conNota.slice(0, 120), ...(modo ? { modo } : {}), ...(salvacion ? { sinCritico: true } : {}), ...(aj ? { ajusteDados: aj } : {}) };

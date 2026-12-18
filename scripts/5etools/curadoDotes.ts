@@ -19,7 +19,7 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Lucky@2014': { usosMax: 3, recarga: 'Descanso largo', modificadores: [nota('Gasta un punto de suerte: tira otro d20 en un ataque, una prueba o una salvación, o en un ataque contra él')], parcial: true },
   'Lucky@2024': { modificadores: [nota('Tantos puntos de suerte como su bonificador por competencia por descanso largo: ventaja en una tirada d20 o desventaja a un ataque contra él')], parcial: true },
   'Martial Adept@2014': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Dado de superioridad d6; aprende 2 maniobras de Maestro de batalla')], parcial: true },
-  'Durable@2024': { modificadores: [nota('Ventaja en las salvaciones de muerte; como acción adicional, gasta un dado de golpe para curarse')], parcial: true },
+  'Durable@2024': { modificadores: [vent('salvaciones de muerte', ['salv:muerte']), nota('Como acción adicional, gasta un dado de golpe para curarse')], parcial: true },
   'War Caster': { modificadores: [vent('salvaciones de CON para mantener la concentración'), nota('Lanza con las manos ocupadas; como reacción, lanza un conjuro en vez de un ataque de oportunidad')], parcial: true },
   Archery: { modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] },
   'Blind Fighting': { modificadores: [{ objetivo: 'sentido:ciega', valor: 10, fijar: true }] },

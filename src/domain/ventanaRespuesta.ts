@@ -58,7 +58,7 @@ export interface DetalleGolpe {
 }
 
 /** Un estado que pone el ataque; `deImpacto`, si solo es porque impacta. */
-export interface EstadoGolpe { actorId: string; condicion: string; fuente: string; deImpacto?: boolean }
+export interface EstadoGolpe { actorId: string; condicion: string; fuente: string; deImpacto?: boolean; /** CD fija para escapar si es un agarre. */ escapeCd?: number }
 
 /** El golpe a la espera: lo ya tirado, quién puede responder y lo que ha respondido cada uno. */
 export interface EsperaRespuesta {

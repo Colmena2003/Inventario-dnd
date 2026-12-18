@@ -169,11 +169,11 @@ export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras:
 
   const h = hoja(e, p);
   const cond = h.condiciones;
-  // Es una salvación: cuentan los bonos a todas las salvaciones (Bendecir, Capa de protección, Aura de protección)
-  const bonos = aplicar(valor(0, ''), h.mods, ['salv:todas']);
+  // Es una salvación: cuentan los bonos a todas las salvaciones (Bendecir, Capa de protección, Aura de protección) y
+  // los de las de muerte; la ventaja de Durable o Faro de esperanza llega marcada (`aplicaA: ['salv:muerte']`)
+  const bonos = aplicar(valor(0, ''), h.mods, ['salv:todas', 'salv:muerte']);
   const desv = cond.desvSalv.length > 0;
-  const vent = !!p.efectos?.some((ef) => ef.modificadores.some((m) => /ventaja en salvaciones de muerte/i.test(m.texto ?? '')));
-  const modo = combinarModos(vent ? 'ventaja' : undefined, desv ? 'desventaja' : undefined, modoDeValor(bonos));
+  const modo = combinarModos(desv ? 'desventaja' : undefined, modoDeValor(bonos));
   const { seleccion, modificador } = conDadosDe({ d20: modo ? 2 : 1 }, bonos);
   const tirada = crearTirada({
     quien: p.id, nombre: quien, estilo: estiloDe(p), seleccion, modificador: bonos.total + modificador - (cond.penD20 ?? 0),

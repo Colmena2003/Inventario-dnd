@@ -587,11 +587,18 @@ describe('salvaciones de muerte', () => {
     expect(r20).toMatchObject({ ok: true, plan: { resultado: 'levanta' } });
   });
 
+  // La ventaja va marcada con `aplicaA` (como la de cualquier tirada), no se lee del texto (auditoría)
   it('Faro de esperanza da ventaja', () => {
-    const faro = { id: 'f', nombre: 'Faro de esperanza', duracion: { tipo: 'indefinida' as const }, modificadores: [{ objetivo: 'nota' as const, texto: 'Ventaja en salvaciones de muerte; la curación que recibe es la máxima' }] };
+    const faro = { id: 'f', nombre: 'Faro de esperanza', duracion: { tipo: 'indefinida' as const }, modificadores: [{ objetivo: 'ventaja' as const, texto: 'salvaciones de Sabiduría y de muerte', aplicaA: ['salv:sab' as const, 'salv:muerte' as const] }] };
     const e = conPj(caido(), otro.id, (p) => ({ ...p, efectos: [faro] }));
     const r = prepararSalvacionMuerte(e, otro.id, () => 12);
     expect(r).toMatchObject({ ok: true, plan: { tirada: { modo: 'ventaja' } } });
+  });
+
+  it('Durable (2024), una dote, también: antes ni se miraba (solo los efectos) ni encajaba su texto', () => {
+    const durable = { id: 'd', nombre: 'Durable', tipo: 'dote' as const, modificadores: [{ objetivo: 'ventaja' as const, texto: 'salvaciones de muerte', aplicaA: ['salv:muerte' as const] }] };
+    const e = conPj(caido(), otro.id, (p) => ({ ...p, habilidades: [...(p.habilidades ?? []), durable] }));
+    expect(prepararSalvacionMuerte(e, otro.id, () => 12)).toMatchObject({ ok: true, plan: { tirada: { modo: 'ventaja' } } });
   });
 
   it('se pueden marcar a mano y acotan entre 0 y 3', () => {

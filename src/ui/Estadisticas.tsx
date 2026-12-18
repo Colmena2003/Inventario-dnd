@@ -337,10 +337,10 @@ function Comparativa({ hojas }: { hojas: Hoja[] }) {
 
 // ── ¿Quién tira? ───────────────────────────────────────────────────
 
-function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: ReactNode; v: (h: Hoja) => Valor; comp?: (h: Hoja) => 0 | 1 | 2; motivo?: string }[] }) {
+function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: ReactNode; v: (h: Hoja) => Valor; comp?: (h: Hoja) => 0 | 1 | 2; motivo?: string; salvacion?: boolean }[] }) {
   const { tirarYAnotar } = useCofre();
   // Lo que se tira de verdad lleva sus dados (Bless, Guidance) y su ventaja
-  const tirar = (h: Hoja, v: Valor, motivo: string) => void tirarYAnotar(crearTirada({ quien: h.p.id, nombre: primerNombre(h.p.nombre), estilo: estiloDe(h.p), ...tiradaDeValor(v, motivo) }));
+  const tirar = (h: Hoja, v: Valor, motivo: string, salvacion?: boolean) => void tirarYAnotar(crearTirada({ quien: h.p.id, nombre: primerNombre(h.p.nombre), estilo: estiloDe(h.p), ...tiradaDeValor(v, motivo, { salvacion: !!salvacion }) }));
   return (
     <table className="est-tabla">
       <thead>
@@ -359,7 +359,7 @@ function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: Re
                   <td key={h.p.id} className={v.total === mejor ? 'mejor' : ''} title={desglose(v)}>
                     {c > 0 && <i className={`comp ${c === 2 ? 'doble' : 'on'}`} />}
                     {f.motivo ? (
-                      <button type="button" className={`est-tirar ${claseCambio(v)} ${v.desv?.length ? 'desv' : ''}`} aria-label={`Tirar ${f.motivo} de ${primerNombre(h.p.nombre)}`} onClick={() => tirar(h, v, f.motivo!)}>{conSigno(v.total)}</button>
+                      <button type="button" className={`est-tirar ${claseCambio(v)} ${v.desv?.length ? 'desv' : ''}`} aria-label={`Tirar ${f.motivo} de ${primerNombre(h.p.nombre)}`} onClick={() => tirar(h, v, f.motivo!, f.salvacion)}>{conSigno(v.total)}</button>
                     ) : <b className={`${claseCambio(v)} ${v.desv?.length ? 'desv' : ''}`}>{conSigno(v.total)}</b>}
                     {v.dados?.length ? <small className="dado-extra">+{v.dados.map((x) => x.dado).join('+')}</small> : null}
                     {v.vent?.length ? <small className="vent" title={v.vent.join(', ')}>V</small> : null}
@@ -379,7 +379,7 @@ function QuienTira({ hojas }: { hojas: Hoja[] }) {
     k, t: <>{n} <small>{ABREV_CAR[c]}</small></>, v: (h: Hoja) => h.habilidades[k], motivo: n,
     comp: (h: Hoja) => (h.habilidades[k].pericia ? 2 : h.habilidades[k].competente ? 1 : 0) as 0 | 1 | 2,
   }));
-  const salvaciones = CARACTERISTICAS.map(([k, , n]) => ({ k, t: n, v: (h: Hoja) => h.salvaciones[k], comp: (h: Hoja) => (h.salvaciones[k].competente ? 1 : 0) as 0 | 1, motivo: `Salvación de ${n}` }));
+  const salvaciones = CARACTERISTICAS.map(([k, , n]) => ({ k, t: n, v: (h: Hoja) => h.salvaciones[k], comp: (h: Hoja) => (h.salvaciones[k].competente ? 1 : 0) as 0 | 1, motivo: `Salvación de ${n}`, salvacion: true }));
   const pasivas = (['percepcion', 'investigacion', 'perspicacia'] as const).map((k) => ({ k, t: `${capital(k === 'percepcion' ? 'percepción' : k === 'investigacion' ? 'investigación' : k)} pasiva`, v: (h: Hoja) => h.pasivas[k] }));
   return (
     <div className="est-quien-tira">

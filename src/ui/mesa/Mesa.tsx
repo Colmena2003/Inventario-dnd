@@ -6,7 +6,7 @@
 // Las pantallas de las herramientas son las de siempre (Recursos, Estadisticas, Bestiario): miden lo mismo que en el
 // cofre (empiezan a 124 px del borde, tras la columna de 104), así que caben tal cual junto a la columna de la Mesa.
 
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { herramientasDe, type IdHerramienta } from '../../domain/herramientas';
 import { useCofre } from '../../store/cofre';
 import { Bestiario } from '../Bestiario';
@@ -16,7 +16,7 @@ import { Cofres } from '../Cofres';
 import { abrirBuscador } from '../BuscadorRapido';
 import { Estadisticas } from '../Estadisticas';
 import { UI } from '../iconos';
-import { JUEGO } from '../iconosJuego';
+import { ICONOS, JUEGO } from '../iconosJuego';
 import { BotonSync } from '../Marco';
 import { ChipIdentidad } from '../Peticiones';
 import { Icono } from '../piezas';
@@ -28,7 +28,10 @@ import { segundosDe } from '../../domain/reloj';
 import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
 import { BarreraErrores } from '../BarreraErrores';
 
-export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'pnj' | 'cofres';
+// El compendio de criaturas (y sus datos) solo se carga al abrirlo
+const CompendioCriaturas = lazy(() => import('./CompendioCriaturas').then((m) => ({ default: m.CompendioCriaturas })));
+
+export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bestiario' | 'compendio' | 'pnj' | 'cofres';
 
 /** La columna de la izquierda. `soloDm`: herramienta del Máster; `herramienta`: solo si la campaña la usa. */
 export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: string; d: string; soloDm?: boolean; herramienta?: IdHerramienta }[] = [
@@ -37,6 +40,7 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
   { id: 'recursos', label: 'Recursos', titulo: 'Biblioteca de recursos', d: UI.camara, soloDm: true, herramienta: 'recursos' },
   { id: 'fichas', label: 'Fichas', titulo: 'Fichas de los personajes', d: UI.estadisticas, soloDm: true, herramienta: 'estadisticas' },
   { id: 'bestiario', label: 'Bestiario', titulo: 'Bestiario del Máster', d: UI.calavera, soloDm: true, herramienta: 'bestiario' },
+  { id: 'compendio', label: 'Compendio', titulo: 'Compendio de criaturas', d: ICONOS.book, soloDm: true, herramienta: 'bestiario' },
   { id: 'pnj', label: 'PNJ', titulo: 'Personajes no jugadores', d: UI.persona, soloDm: true, herramienta: 'pnj' },
   { id: 'cofres', label: 'Cofres', titulo: 'Cofres de botín', d: JUEGO.cofre, soloDm: true, herramienta: 'cofres' },
 ];
@@ -147,6 +151,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
         : actual.id === 'fichas' ? <Estadisticas />
         : actual.id === 'pnj' ? <Pnj busqueda={busqueda} />
         : actual.id === 'cofres' ? <Cofres busqueda={busqueda} />
+        : actual.id === 'compendio' ? <Suspense fallback={null}><CompendioCriaturas busqueda={busqueda} /></Suspense>
         : <Bestiario busqueda={busqueda} libro="dm" />}
     </>
   );

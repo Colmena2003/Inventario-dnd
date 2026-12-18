@@ -98,7 +98,7 @@ export const EFECTOS_CONJURO: Record<string, Modificador[]> = {
   'Invisibility (spell)': [nota('Invisible: ataca con ventaja y le atacan con desventaja; se rompe al atacar o lanzar')],
   'Warding Bond': [{ objetivo: 'ca', valor: 1 }, { objetivo: 'salv:todas', valor: 1 }, nota('Resistencia a todo el daño; quien lanza recibe lo mismo')],
   'Protection from Poison': [res('veneno'), vent('salvaciones contra envenenado')],
-  'Beacon of Hope': [vent('salvaciones de Sabiduría', ['salv:sab']), nota('Ventaja en salvaciones de muerte; la curación recibida es la máxima')],
+  'Beacon of Hope': [vent('salvaciones de Sabiduría y de muerte', ['salv:sab', 'salv:muerte']), nota('La curación recibida es la máxima')],
   "Crusader's Mantle": [{ objetivo: 'danoExtra', texto: '1d4 radiante' }],
   'Gaseous Form': [vent('salvaciones de FUE, DES y CON', ['salv:fue', 'salv:des', 'salv:con']), nota('Resistencia al daño no mágico; no puede atacar ni lanzar')],
   Haste: [{ objetivo: 'ca', valor: 2 }, vent('salvaciones de Destreza', ['salv:des']), { objetivo: 'velocidadDoble', valor: 1 }, { objetivo: 'acciones', valor: 1 }, nota('La acción de más solo sirve para un ataque, correr, retirarse, esconderse o usar un objeto; al acabar, un turno aturdido')],

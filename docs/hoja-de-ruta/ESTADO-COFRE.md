@@ -45,6 +45,27 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-17 · Limpieza de reglas por texto** (rama `claude/busy-pascal-qjf5ox`; **sin SQL**; **publicado en main el
+2026-12-18 con el sí de la dueña**). El último punto de la auditoría (detalle en `docs/auditoria/INFORME.md`). `ClaveIcono` al dominio;
+`tiradaDeValor` sin deducir la salvación del motivo; ventaja en salvaciones de muerte con `aplicaA: ['salv:muerte']`
+(arregla Durable 2024, que nunca funcionaba; compendio y scripts al día); `norm` y la tabla nombre → característica en
+`texto.ts`. Quedan a propósito la curación por texto como reserva y los rasgos por nombre. Novedad 2026-12-17-2340.
+Con esto el bloque 1 de la auditoría queda cerrado.
+
+**2026-12-17/18 · Compendio de criaturas (4 bloques)** (rama `cofre/bestiario-5etools`, de main 8072490; **sin SQL**;
+sin publicar). `scripts/importar-criaturas.ts` traduce 5etools (oficial, 2014 y 2024 aparte; necesita `fuentes/5etools`
+con `data/bestiary`) a la ficha estructurada; cada bloque es un JSON en `src/data/criaturas/` que la herramienta nueva
+**Compendio** de la Mesa (`ui/mesa/CompendioCriaturas.tsx`, dentro de la herramienta `bestiario`) carga al abrirse:
+bestias, invocaciones (Summon…, con nivel y lanzador: `fichaInvocada`), compañeros (de clase, con nivel de clase,
+competencia y modificador; familiares, monturas, no muertos), conjuradas (Conjure…/Summon Demon/Infernal Calling) y
+los dos Monster Manual. 1343 criaturas. Los conjuros de su magia van por referencia (`resolverConjuros`). Imágenes
+enlazadas a 5etools. **Toca combate (zona PC 1, avisar):** Ataque múltiple de criaturas (`ataquesPorAccion`,
+`multiataque`; `economia.ts`/`ataqueCriatura.ts`), `AtaqueCriatura.impacto` (condición al impactar, editable en el
+taller), `recargaGrupo` (recarga compartida), usos de conjuros innatos por instancia (`lanzadorCriatura.ts`) y, sobre el agarre
+nuevo de `mesa/comodidad-4`, `DetalleCondicion.escapeCd`: soltarse de un agarre de criatura usa su «escape DC» del libro
+(`forcejeo.ts`).
+Novedad `2026-12-17-2059`.
+
 **2026-12-17 · Fallos visuales en PC** (rama `cofre/bugs-visuales`, de main 69747b7; **sin SQL**; publicado en main con el sí de la dueña).
 Recorrido con robot (13 secciones × 3 tamaños × DM/jugadora + ~45 ventanas). Arreglado: el aviso de la Mesa sin
 escena (`.mesa-tv-aviso.chico`) pasa arriba porque la cresta de acciones lo tapaba (zona PC 1: avisar; entró en main por error dentro de d403806 de `cofre/optimizacion-1`, una sesión que trabajaba en la misma carpeta); el buscador de

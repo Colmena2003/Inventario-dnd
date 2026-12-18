@@ -3492,14 +3492,15 @@
     "modificadores": [
      {
       "objetivo": "ventaja",
-      "texto": "salvaciones de Sabiduría",
+      "texto": "salvaciones de Sabiduría y de muerte",
       "aplicaA": [
-       "salv:sab"
+       "salv:sab",
+       "salv:muerte"
       ]
      },
      {
       "objetivo": "nota",
-      "texto": "Ventaja en salvaciones de muerte; la curación que recibe es la máxima"
+      "texto": "La curación que recibe es la máxima"
      }
     ]
    }
@@ -3554,14 +3555,15 @@
     "modificadores": [
      {
       "objetivo": "ventaja",
-      "texto": "salvaciones de Sabiduría",
+      "texto": "salvaciones de Sabiduría y de muerte",
       "aplicaA": [
-       "salv:sab"
+       "salv:sab",
+       "salv:muerte"
       ]
      },
      {
       "objetivo": "nota",
-      "texto": "Ventaja en salvaciones de muerte; la curación que recibe es la máxima"
+      "texto": "La curación que recibe es la máxima"
      }
     ]
    }

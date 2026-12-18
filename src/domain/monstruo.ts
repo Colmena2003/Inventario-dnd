@@ -6,6 +6,7 @@
 // También las salvaciones y pruebas de la criatura, y sus acciones legendarias (se recuperan al empezar su turno).
 
 import { instancia, modsCriatura, normalizar, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
+import { CARACTERISTICA_DE_NOMBRE } from './texto';
 import { bonoHabilidadFicha, recursosDe } from './fichaCriatura';
 import { modificador } from './reglas';
 import { tiradaDeValor } from './ataques';
@@ -25,11 +26,7 @@ export interface DatosAccion {
   alcance?: { cuerpo?: number; distancia?: number; largo?: number };
 }
 
-const CAR_DE: Record<string, Caracteristica> = {
-  fue: 'fue', fuerza: 'fue', str: 'fue', strength: 'fue', des: 'des', destreza: 'des', dex: 'des', dexterity: 'des',
-  con: 'con', constitucion: 'con', constitution: 'con', int: 'int', inteligencia: 'int', intelligence: 'int',
-  sab: 'sab', sabiduria: 'sab', wis: 'sab', wisdom: 'sab', car: 'car', carisma: 'car', cha: 'car', charisma: 'car',
-};
+const CAR_DE = CARACTERISTICA_DE_NOMBRE;
 const norm = normalizar;
 
 /** Lo que se puede tirar de una acción, leído de su detalle y de su descripción. */

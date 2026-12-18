@@ -17,8 +17,8 @@ import { puedeVerOculto } from '../../domain/contenedores';
 import { CLASE_RAREZA, conSigno, modificador } from '../../domain/reglas';
 import { rasgoDeEntrada, type EntradaCompendio, type EntradaConjuro } from '../../domain/compendio';
 import type {
-  AtaqueCriatura, BotinCriatura, Caracteristica, Criatura, DisparoPasiva, GastoCriatura, HabilidadCriatura, HabilidadPj, Instancia,
-  ParteDanoCriatura, SalvacionCriatura,
+  AtaqueCriatura, BotinCriatura, Caracteristica, Criatura, DisparoPasiva, GastoCriatura, HabilidadCriatura, HabilidadPj, ImpactoCriatura, Instancia,
+  ParteDanoCriatura, SalvacionCriatura, Tamano,
 } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
@@ -381,9 +381,18 @@ function PestanaAcciones({ c, foco, setFoco, fijar, quitar, anadir }: PropsHabs)
   );
 }
 
+const TAMANOS_IMPACTO: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme'];
+/** «queda derribado si es mediano o menor (escapar CD 13)». */
+const textoImpacto = (x: ImpactoCriatura) => `queda ${x.condicion}${x.tamanoMax ? ` si es ${x.tamanoMax} o menor` : ''}${x.nota ? ` (${x.nota})` : ''}`;
+
 function resumenAccion(c: Criatura, h: HabilidadCriatura): string {
   if (h.ataque) {
-    const partes = [h.ataque.tirada ? lineaAtaque(c, h.ataque).split(',')[0] : '', h.ataque.danos.length ? lineaDanos(c, h.ataque.danos) : '', h.ataque.salvacion ? `CD ${cdSalvacion(c, h.ataque.salvacion)} ${nombreCar(h.ataque.salvacion.car)}` : ''];
+    const s = h.ataque.salvacion;
+    const partes = [
+      h.ataque.tirada ? lineaAtaque(c, h.ataque).split(',')[0] : '', h.ataque.danos.length ? lineaDanos(c, h.ataque.danos) : '',
+      s ? `CD ${cdSalvacion(c, s)} ${nombreCar(s.car)}${s.danos?.length ? `: ${lineaDanos(c, s.danos)}${s.alSuperar === 'mitad' ? ' (mitad si salva)' : ''}` : ''}${s.condicion ? ` o queda ${s.condicion}` : ''}` : '',
+      ...(h.ataque.impacto ?? []).map(textoImpacto),
+    ];
     return partes.filter(Boolean).join(' · ');
   }
   return h.detalle || 'Solo texto (la mesa lee sus números del texto si puede)';
@@ -516,6 +525,32 @@ function EditorAccion({ c, h, fijar }: { c: Criatura; h: HabilidadCriatura; fija
               </div>
             )}
           </fieldset>
+          {a.tirada && (
+            <fieldset className="tc-sub" style={{ gridColumn: 'span 8' }}>
+              <legend>Al impactar, sin salvación</legend>
+              {(a.impacto ?? []).map((x, n) => {
+                const fijarI = (y: Partial<ImpactoCriatura>) => fijarA({ impacto: (a.impacto ?? []).map((z, k) => (k === n ? { ...z, ...y } : z)) });
+                return (
+                  <div key={n} className="ed-rejilla">
+                    <Campo label="Queda" ancho={2}>
+                      <select value={x.condicion} onChange={(e) => fijarI({ condicion: e.target.value })}>
+                        {CONDICIONES.map((y) => <option key={y} value={y}>{y}</option>)}
+                      </select>
+                    </Campo>
+                    <Campo label="Si es como mucho" ancho={2}>
+                      <select value={x.tamanoMax ?? ''} onChange={(e) => fijarI({ tamanoMax: (e.target.value || undefined) as Tamano | undefined })}>
+                        <option value="">De cualquier tamaño</option>
+                        {TAMANOS_IMPACTO.map((y) => <option key={y} value={y}>{y}</option>)}
+                      </select>
+                    </Campo>
+                    <Campo label="Nota" ancho={3}><input value={x.nota ?? ''} placeholder="escapar CD 13" onChange={(e) => fijarI({ nota: e.target.value || undefined })} /></Campo>
+                    <button type="button" className="enlace" onClick={() => { const r = (a.impacto ?? []).filter((_, k) => k !== n); fijarA({ impacto: r.length ? r : undefined }); }}>Quitar</button>
+                  </div>
+                );
+              })}
+              <button type="button" className="enlace" onClick={() => fijarA({ impacto: [...(a.impacto ?? []), { condicion: 'agarrado' }] })}>Añadir una condición al impactar (agarrado, derribado…)</button>
+            </fieldset>
+          )}
           <p className="tc-linea" style={{ gridColumn: 'span 8' }}>
             {lineaAtaque(c, a)}{a.danos.length ? `. Impacto: ${lineaDanos(c, a.danos)}` : ''}{a.salvacion ? `. Salvación de ${nombreCar(a.salvacion.car)} CD ${cdSalvacion(c, a.salvacion)}` : ''}.
           </p>

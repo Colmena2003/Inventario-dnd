@@ -84,7 +84,7 @@ export const HERRAMIENTAS: DefHerramienta[] = [
   {
     id: 'bestiario', grupo: 'mundo', porDefecto: true, nombre: 'Bestiario',
     lema: 'Criaturas y encuentros del DM',
-    incluye: ['Fichas de criaturas', 'Montar encuentros', 'Filtrar por edición y desafío'],
+    incluye: ['Fichas de criaturas', 'Montar encuentros', 'Filtrar por edición y desafío', 'Compendio de criaturas oficiales listas para jugar (Mesa)'],
     sinElla: 'Desaparece la pestaña Bestiario.',
   },
   {

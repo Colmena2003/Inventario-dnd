@@ -189,7 +189,7 @@ export const LANZAMIENTOS: Record<string, FichaLanzamiento> = {
 
   // ── Nivel 3 ──
   'Animate Dead': util('Levanta un muerto viviente a tus órdenes', ZONA),
-  'Beacon of Hope': { tipo: 'mejora', objetivos: aliado(TODOS), efecto: ef(min(1), vent('salvaciones de Sabiduría', ['salv:sab']), nota('Ventaja en salvaciones de muerte; la curación que recibe es la máxima')) },
+  'Beacon of Hope': { tipo: 'mejora', objetivos: aliado(TODOS), efecto: ef(min(1), vent('salvaciones de Sabiduría y de muerte', ['salv:sab', 'salv:muerte']), nota('La curación que recibe es la máxima')) },
   'Bestow Curse': control('sab', 1, undefined, min(1), 'Elige la maldición: desventaja, daño extra…'),
   'Blinding Smite': golpe('3d8', 'radiante', 'En tu siguiente impacto; si falla, cegado hasta salvar', salva('con', 'no queda cegado')),
   Blink: { tipo: 'mejora', objetivos: YO, efecto: ef(min(1), nota('Al acabar cada turno tira 1d20: con 11 o más pasa al plano etéreo')) },

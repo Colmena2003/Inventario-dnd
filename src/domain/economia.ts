@@ -17,6 +17,7 @@ import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
 import { rasgoDe } from './conjurosObjeto';
 import type { Economia, Estado, Objeto, ObjetivoMod } from './tipos';
+import { norm } from './texto';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
 
@@ -220,7 +221,7 @@ export function gastarPorObjeto(e: Estado, personajeId: string, o: Objeto | unde
   return gastar(e, personajeId, costeObjeto(o));
 }
 
-const normal = (t: string) => t.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+const normal = norm;
 
 /**
  * Cuántos ataques hace con cada acción de Atacar: 1, o lo que den sus rasgos. «Extra Attack» / «Ataque extra» (o
@@ -229,6 +230,12 @@ const normal = (t: string) => t.toLocaleLowerCase('es').normalize('NFD').replace
  */
 export function ataquesPorAccion(e: Estado, id: string): number {
   const p = e.personajes.find((x) => x.id === id);
+  if (!p) {
+    // Una criatura: su Ataque múltiple (fichaCriatura, `ataquesPorAccion`)
+    const i = instancia(e, id);
+    const n = i ? plantillaDe(e, i)?.ataquesPorAccion : undefined;
+    return n && n > 1 ? Math.min(RECURSO_MAX, Math.floor(n)) : 1;
+  }
   let n = 1;
   for (const h of p?.habilidades ?? []) {
     const t = normal(h.nombre).replace(/^(rasgo|invocacion|eldritch invocation)\s*:\s*/, '');

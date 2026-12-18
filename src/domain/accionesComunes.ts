@@ -12,6 +12,7 @@ import { edicionDe, edicionPj, type Edicion } from './ediciones';
 import { aplicarForcejeo, soltarPresas, type PlanForcejeo } from './forcejeo';
 import { anotar } from './registro';
 import type { Economia, EntradaRegistro, Estado } from './tipos';
+import { norm } from './texto';
 
 export type IdComun =
   | 'correr' | 'retirarse' | 'esquivar' | 'esconderse' | 'ayudar' | 'empujar' | 'derribar' | 'agarrar' | 'soltarse' | 'soltar' | 'dejarse-ver' | 'hacer-preparada'
@@ -69,7 +70,7 @@ export const comunesDe = (e: Estado, actorId: string): AccionComun[] => {
   return ACCIONES_COMUNES.filter((c) => !c.suelta && (!c.ediciones || c.ediciones.includes(ed)));
 };
 
-const normal = (t: string) => t.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+const normal = norm;
 /** Qué rasgos dejan hacer cuáles como acción adicional. Acción astuta (pícaro): correr, retirarse, esconderse. */
 const ADICIONAL: { re: RegExp; ids: IdComun[] }[] = [
   { re: /^(cunning action|accion astuta)\b/, ids: ['correr', 'retirarse', 'esconderse'] },
