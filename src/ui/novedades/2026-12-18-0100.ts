@@ -8,6 +8,8 @@ export default {
     { tipo: 'nuevo', texto: 'Marca del cazador y Maleficio: al tirar el daño contra la criatura que marcaste, el 1d6 extra se suma solo (con su tipo: necrótico el Maleficio; de fuerza la Marca de 2024). El botón de daño ya lo enseña.' },
     { tipo: 'nuevo', texto: 'Explosión agonizante suma tu Carisma a cada rayo de Eldritch Blast sin que tengas que acordarte.' },
     { tipo: 'nuevo', texto: 'Los estilos de combate se aplican solos: Defensa (+1 a la CA con armadura), Duelo (+2 al daño con un arma en una mano), Dos armas y Armas arrojadizas. Si habías sumado a mano el +1 de Defensa en «CA extra», quítalo.' },
+    { tipo: 'nuevo', texto: 'Los rasgos pasivos de clase ya cuentan en la hoja: Crítico mejorado y superior, Sentido del peligro (ventaja en salvaciones de DES), Alma de diamante, Mente escurridiza, Campeón primigenio, Movimiento rápido, Movimiento sin armadura del monje, Aprendiz de mucho y Atleta excepcional (cada uno con su regla de 2014 o 2024).' },
+    { tipo: 'nuevo', texto: 'Aura de protección y Aura de valor del paladín: quien esté a 10 pies de él en el mapa (30 a nivel 18) suma su Carisma a las salvaciones y no puede asustarse. Si el paladín cae inconsciente, el aura se apaga.' },
     { tipo: 'arreglo', texto: 'El aliento del dracónido sube con el nivel (de 2d6 a 5d6, o de 1d10 a 4d10) y las Manos sanadoras del aasimar tiran tantos d4 como tu competencia. Se pone al día al subir de nivel o al descansar.' },
     { tipo: 'arreglo', texto: 'Si un personaje se hizo con otra edición que la de la campaña, el mapa, sus salvaciones, su concentración y sus descansos usan ya la misma edición que su hoja: antes se mezclaban reglas de 2014 y 2024.' },
   ],

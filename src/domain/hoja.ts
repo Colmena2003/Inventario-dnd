@@ -28,6 +28,7 @@ import type {
 } from './tipos';
 import { sinAcentos } from './texto';
 import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
+import { auras, mitadCompetencia, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -158,7 +159,9 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   // [5e] La Furia no da nada con armadura pesada (2014: sin sus beneficios; en 2024 ni siquiera se mantiene)
   const furiaSinEfecto = conArmaduraPesada(e, p.id) && (p.efectos ?? []).some((ef) => ef.nombre === FURIA);
   const conEfectos = furiaSinEfecto ? { ...p, efectos: (p.efectos ?? []).filter((ef) => ef.nombre !== FURIA) } : p;
-  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p)];
+  const edicion = edicionPj(e, p);
+  // Los pasivos de clase (Crítico mejorado, Alma de diamante…) y las auras de paladín cercanas (pasivasClase.ts)
+  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...auras(e, p)];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
@@ -168,7 +171,6 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const sac = estadoSaciedad(usa(e, 'hambre') ? p.saciedad : SACIEDAD_MAX);
   const avisos: string[] = [];
   // Condiciones y agotamiento con las reglas de la edición de la party; las inmunidades de objetos las anulan
-  const edicion = edicionPj(e, p);
   const cond = efectosCondiciones(p, edicion, textos(mods, 'inmuneCondicion').map((x) => x.texto));
   if (cond.muerto) avisos.push(`Agotamiento ${cond.agotamiento}: muere`);
   if (furiaSinEfecto) avisos.push('Furia sin efecto: armadura pesada');
@@ -261,6 +263,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) && edicion === '2014' ? 25 : 30);
   const velocidad = Object.fromEntries(MOVS.map((m) => {
     let v = aplicar(m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
+    // Movimiento rápido, Movimiento sin armadura y Deambular, según lo que lleve puesto
+    if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') })) v = sumar(v, x.origen, x.valor);
     if (v.total > 0) {
       if (m === 'caminar' && datosArm?.fueMin && car.fue.total < datosArm.fueMin) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
       if (tramo.id === 'cargado') v = sumar(v, 'Cargado', -10);
@@ -313,12 +317,19 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     const esPericia = pericia.has(k);
     const competente = esPericia || compHab.has(k);
     if (competente) v = sumar(v, esPericia ? 'Pericia' : 'Competencia', esPericia ? prof * 2 : prof);
+    // Aprendiz de mucho y Atleta excepcional: media competencia en lo que no domina
+    const media = competente ? null : mitadCompetencia(p, edicion, prof, { car: c, habilidad: true });
+    if (media) v = sumar(v, media.origen, media.valor);
     v = desvPrueba(c, aplicar(v, mods, ['pruebas:todas', `prueba:${c}`, `hab:${k}`]));
     if (k === 'sigilo' && datosArm?.sigiloDesventaja) v = marcar(v, 'desv', armadura!.nombre);
     return [k, { ...v, competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 
-  const pruebas = Object.fromEntries(CARS.map((k) => [k, desvPrueba(k, aplicar(valor(mod[k], ABREV_CAR[k]), mods, ['pruebas:todas', `prueba:${k}`]))])) as Hoja['pruebas'];
+  const pruebas = Object.fromEntries(CARS.map((k) => {
+    const media = mitadCompetencia(p, edicion, prof, { car: k, habilidad: false });
+    const v = valor(mod[k], ABREV_CAR[k]);
+    return [k, desvPrueba(k, aplicar(media ? sumar(v, media.origen, media.valor) : v, mods, ['pruebas:todas', `prueba:${k}`]))];
+  })) as Hoja['pruebas'];
 
   // [5e] Pasiva = 10 + la habilidad; ventaja +5 y desventaja −5
   const pasiva = (k: 'percepcion' | 'investigacion' | 'perspicacia') => {
