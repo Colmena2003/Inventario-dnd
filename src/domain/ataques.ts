@@ -101,7 +101,8 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
   const comps: Comp[] = [{ ...(a.tipo ? { tipo: a.tipo } : {}), seleccion: { ...base.seleccion }, modificador: base.modificador + a.danoMod.total, principal: true }];
   let enMesa: Seleccion = { ...base.seleccion };
   for (const x of extras) {
-    const f = parsearFormula(x.dado, CASEROS);
+    // Un número suelto («3» de la Revelación celestial) es un daño fijo, sin dados
+    const f = /^\d+$/.test(x.dado) ? { seleccion: {}, modificador: Number(x.dado) } : parsearFormula(x.dado, CASEROS);
     if (!f) continue;
     enMesa = sumarSeleccion(enMesa, f.seleccion);
     const mismo = !x.tipo ? comps[0] : comps.find((c) => claveTipo(c.tipo) === claveTipo(x.tipo));

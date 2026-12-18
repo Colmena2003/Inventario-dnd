@@ -694,6 +694,8 @@ export interface Modificador {
   sumaCars?: Caracteristica[];
   /** Solo en `caBase`: no vale con escudo (Dazzling Footwork). */
   sinEscudo?: boolean;
+  /** Solo en `danoExtra`: no va siempre, se elige al tirar el daño («una vez por turno»: Revelación celestial). */
+  condicion?: string;
 }
 
 /** Qué hace la tirada de un objeto al usarlo: curar a quien lo usa, daño que se anuncia o solo el número. */

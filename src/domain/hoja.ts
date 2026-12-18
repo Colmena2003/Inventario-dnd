@@ -433,7 +433,7 @@ function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
 /** Daños extra de los objetos y efectos activos, salvo los del propio objeto. */
 const extrasActivos = (h: BaseAtaque, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId).map((x) => {
   const [dadoX, ...tipo] = x.texto!.trim().split(/\s+/);
-  return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen };
+  return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen, ...(x.condicion ? { condicion: x.condicion } : {}) };
 });
 
 /**

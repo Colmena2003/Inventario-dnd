@@ -19,7 +19,7 @@ import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { cambiarPv, estaMuerto } from './personajes';
-import { conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
+import { bonoCompetencia, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 import { norm } from './texto';
@@ -30,7 +30,7 @@ import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { motivoTipo } from './tiposCriatura';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
-export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano';
+export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -316,6 +316,30 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
           { objetivo: 'ventaja', texto: 'salvaciones de Fuerza y Constitución' },
           { objetivo: 'desventaja', texto: 'salvaciones de Destreza' },
           { objetivo: 'nota', texto: 'Derribado, velocidad 0, sin reacciones; solo puede usar una acción adicional para salir (quita este efecto)' },
+        ],
+      },
+    };
+  }
+  // Aasimar: Revelación celestial. Una vez en cada turno, daño extra igual a la competencia (radiante o necrótico,
+  // según la forma) mientras dura: queda como daño a elegir al tirar (clic derecho en el daño del arma)
+  if (nombre.startsWith('celestial revelation') || nombre.startsWith('revelacion celestial')) {
+    const pb = bonoCompetencia(nivelTotal(p));
+    const forma = nombre.match(/\((.+)\)/)?.[1] ?? '';
+    const necro = /necrotic|necrotica|sudario|shroud/.test(forma);
+    const alas = /radiant soul|alma radiante|heavenly wings|alas/.test(forma);
+    const tipos = forma ? [necro ? 'necrótico' : 'radiante'] : ['radiante', 'necrótico'];
+    const vuelo = alas || !forma;
+    return {
+      id: 'revelacion', objetivos: 'yo', usos: null,
+      lema: `Te transformas 1 minuto: una vez en cada turno, +${pb} de daño ${tipos.join(' o ')} a un objetivo${alas ? ' y vuelas' : ''}`,
+      efecto: {
+        nombre: forma ? `Revelación celestial (${h.nombre.match(/\((.+)\)/)?.[1]})` : 'Revelación celestial', duracion: { tipo: 'tiempo', segundos: 60 },
+        modificadores: [
+          ...tipos.map((t) => ({ objetivo: 'danoExtra' as const, texto: `${pb} ${t}`, condicion: 'una vez por turno' })),
+          ...(alas ? [{ objetivo: 'vel:volar' as const, valor: p.velocidad ?? 30 }] : []),
+          ...(vuelo && !alas ? [{ objetivo: 'nota' as const, texto: 'Alas celestiales: velocidad de vuelo igual a la tuya (si eliges esa forma)' }] : []),
+          ...(necro ? [{ objetivo: 'nota' as const, texto: `Sudario necrótico: las criaturas a 10 pies salvan CAR (CD ${8 + pb} + tu CAR) o quedan asustadas hasta tu próximo turno` }] : []),
+          ...(/radiant consumption|consuncion|inner radiance|resplandor/.test(forma) ? [{ objetivo: 'nota' as const, texto: `Al final de tu turno, ${pb} de daño radiante a cada criatura a 10 pies (y a ti en 2014)` }] : []),
         ],
       },
     };
