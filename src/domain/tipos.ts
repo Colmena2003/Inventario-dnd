@@ -216,6 +216,8 @@ export interface EfectoAtaque {
   };
   /** Condición que causa: «Derribado», «Envenenado». */
   condicion?: string;
+  /** Empuja (o atrae) al objetivo en línea recta: la Mesa enseña adónde llega y el Máster lo aplica (empuje.ts). */
+  empuje?: { pies: number; atraer?: boolean; /** Solo si es de este tamaño o menor. */ tamanoMax?: Tamano };
 }
 
 /** Lo que sube con el espacio: «+5 por nivel», «+1 objetivo», «+1 cada 2 niveles». */
@@ -307,7 +309,19 @@ export interface SalvacionHab {
  * salen como ataques en la hoja (hoja.ts, `naturales`) y los disparadores se aplican al lanzar conjuros
  * (lanzamiento.ts). Un tipo nuevo es una variante más de esta unión y su motor; los datos viven en el rasgo.
  */
-export type MecanicaRasgo = ArmaRasgo | DisparadorRasgo | RespuestaRasgo;
+/**
+ * Un efecto que el rasgo pone en los ataques de unos conjuros (Explosión repulsiva: empuja 10 pies a quien impacta
+ * Eldritch Blast). Sale en el mensaje de cada ataque como los de un arma (efectosAtaque.ts).
+ */
+export interface EfectoConjuroRasgo {
+  tipo: 'efecto-conjuro';
+  /** Los conjuros, por su nombre en inglés; o el truco elegido (`opcionElegida`) y, sin elegir, estos. */
+  conjuros?: string[];
+  conjuroElegido?: string[];
+  efecto: EfectoAtaque;
+}
+
+export type MecanicaRasgo = ArmaRasgo | DisparadorRasgo | RespuestaRasgo | EfectoConjuroRasgo;
 
 /**
  * P4: lo que un rasgo (casero o no) hace a una tirada ya hecha, con las piezas de P2 (ajustesTirada.ts). Sale como botón

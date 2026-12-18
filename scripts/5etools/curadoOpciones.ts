@@ -4,7 +4,7 @@
 
 import type { Modificador } from '../../src/domain/tipos';
 import type { CuradaDote } from './dotes';
-import { EXPLOSION_AGONIZANTE } from '../../src/domain/mecanicasRasgo';
+import { EXPLOSION_AGONIZANTE, EXPLOSION_REPULSIVA, EXPLOSION_REPULSIVA_2024, GARRA_HADAR, LANZA_LETARGO } from '../../src/domain/mecanicasRasgo';
 
 const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
 const vent = (texto: string): Modificador => ({ objetivo: 'ventaja', texto });
@@ -36,7 +36,10 @@ export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   'Eldritch Mind': { modificadores: [vent('salvaciones de CON para mantener la concentración')] },
   'Agonizing Blast@2014': { modificadores: [nota('Suma su CAR al daño de cada rayo de Eldritch Blast (automático al lanzarlo)')], mecanicas: [EXPLOSION_AGONIZANTE] },
   'Agonizing Blast@2024': { modificadores: [nota('Suma su CAR al daño del truco elegido (automático con Eldritch Blast)')], mecanicas: [EXPLOSION_AGONIZANTE], parcial: true },
-  'Repelling Blast': recuerda('Al impactar con el truco elegido, empuja al objetivo 10 pies'),
+  'Repelling Blast@2014': { modificadores: [nota('Al impactar con Eldritch Blast, la tarjeta del ataque enseña adónde lo empujaría (10 pies) y el Máster lo aplica')], mecanicas: [EXPLOSION_REPULSIVA] },
+  'Repelling Blast@2024': { modificadores: [nota('Al impactar con el truco elegido (Eldritch Blast si no eliges otro), la tarjeta enseña adónde lo empujaría (10 pies)')], mecanicas: [EXPLOSION_REPULSIVA_2024], parcial: true },
+  'Grasp of Hadar': { modificadores: [nota('Una vez por turno, al impactar con Eldritch Blast, la tarjeta enseña adónde lo acercaría (10 pies)')], mecanicas: [GARRA_HADAR] },
+  'Lance of Lethargy': { modificadores: [nota('Una vez por turno, al impactar con Eldritch Blast: −10 pies de velocidad hasta el final de tu siguiente turno')], mecanicas: [LANZA_LETARGO], parcial: true },
   'Eldritch Spear': recuerda('El alcance del truco elegido aumenta'),
   'Eyes of the Rune Keeper': recuerda('Lee todos los escritos'),
   'Gift of the Depths': recuerda('Respira bajo el agua y tiene velocidad de nado igual a la de caminar'),

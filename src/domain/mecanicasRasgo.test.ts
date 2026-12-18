@@ -292,3 +292,26 @@ describe('Explosión agonizante (invocación): CAR al daño de Eldritch Blast', 
     expect(vistaLanzamiento(conFicha(e, p), p, eb, 0).pasivas).toEqual(['Agonizing Blast: +3 al daño fuerza']);
   });
 });
+
+describe('Invocaciones que ponen un efecto en cada rayo de Eldritch Blast', () => {
+  const opciones = opcionesJson as unknown as { id: string }[];
+  const inv = (id: string) => rasgoDeEntrada(opciones.find((x) => x.id === id) as never, id);
+
+  it('Explosión repulsiva: cada ataque lleva «empuja 10 pies» (2024, solo Grande o menor)', () => {
+    const { e, p: p0 } = mesa('Brujo', 5);
+    const p = { ...p0, habilidades: [inv('opcion:repelling-blast')] };
+    const plan = lanzar(e, p, conjuro('Eldritch Blast'), 0, []);
+    expect(plan.ataques).toHaveLength(2);
+    for (const a of plan.ataques) expect(a.efectos?.map((x) => x.empuje)).toEqual([{ pies: 10 }]);
+    const p24 = { ...p0, habilidades: [inv('opcion:repelling-blast-2024')] };
+    expect(lanzar(e, p24, conjuro('Eldritch Blast', '2024'), 0, []).ataques[0].efectos?.[0].empuje).toEqual({ pies: 10, tamanoMax: 'grande' });
+  });
+
+  it('Garra de Hadar atrae; Fire Bolt no lleva ninguno', () => {
+    const { e, p: p0 } = mesa('Brujo', 5);
+    const p = { ...p0, habilidades: [inv('opcion:grasp-of-hadar-xge'), inv('opcion:repelling-blast')] };
+    const eb = lanzar(e, p, conjuro('Eldritch Blast'), 0, []);
+    expect(eb.ataques[0].efectos?.map((x) => x.id)).toEqual(['grasp-of-hadar', 'repelling-blast']);
+    expect(lanzar(e, p, conjuro('Fire Bolt'), 0, []).ataques[0].efectos).toBeUndefined();
+  });
+});

@@ -2464,7 +2464,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#grasp%20of%20hadar_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2473,7 +2473,31 @@
    "Brujo"
   ],
   "prerrequisito": "Truco Eldritch Blast",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Una vez por turno, al impactar con Eldritch Blast, la tarjeta enseña adónde lo acercaría (10 pies)"
+   }
+  ],
+  "mecanicas": [
+   {
+    "tipo": "efecto-conjuro",
+    "conjuros": [
+     "Eldritch Blast"
+    ],
+    "efecto": {
+     "id": "grasp-of-hadar",
+     "nombre": "Garra de Hadar",
+     "disparo": "impacto",
+     "tipo": "otro",
+     "descripcion": "Una vez en cada uno de tus turnos: puedes acercarlo 10 pies en línea recta hacia ti.",
+     "empuje": {
+      "pies": 10,
+      "atraer": true
+     }
+    }
+   }
+  ]
  },
  {
   "id": "opcion:grasping-arrow-xge",
@@ -2767,7 +2791,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#lance%20of%20lethargy_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2776,7 +2800,27 @@
    "Brujo"
   ],
   "prerrequisito": "Truco Eldritch Blast",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Una vez por turno, al impactar con Eldritch Blast: −10 pies de velocidad hasta el final de tu siguiente turno"
+   }
+  ],
+  "mecanicas": [
+   {
+    "tipo": "efecto-conjuro",
+    "conjuros": [
+     "Eldritch Blast"
+    ],
+    "efecto": {
+     "id": "lance-of-lethargy",
+     "nombre": "Lanza de letargo",
+     "disparo": "impacto",
+     "tipo": "otro",
+     "descripcion": "Una vez en cada uno de tus turnos: su velocidad baja 10 pies hasta el final de tu siguiente turno."
+    }
+   }
+  ]
  },
  {
   "id": "opcion:lessons-of-the-first-ones-2024",
@@ -4044,7 +4088,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#repelling%20blast_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -4056,7 +4100,25 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Al impactar con el truco elegido, empuja al objetivo 10 pies"
+    "texto": "Al impactar con Eldritch Blast, la tarjeta del ataque enseña adónde lo empujaría (10 pies) y el Máster lo aplica"
+   }
+  ],
+  "mecanicas": [
+   {
+    "tipo": "efecto-conjuro",
+    "conjuros": [
+     "Eldritch Blast"
+    ],
+    "efecto": {
+     "id": "repelling-blast",
+     "nombre": "Explosión repulsiva",
+     "disparo": "impacto",
+     "tipo": "otro",
+     "descripcion": "Si quieres, lo empujas hasta 10 pies en línea recta, alejándolo de ti.",
+     "empuje": {
+      "pies": 10
+     }
+    }
    }
   ]
  },
@@ -4082,7 +4144,26 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Al impactar con el truco elegido, empuja al objetivo 10 pies"
+    "texto": "Al impactar con el truco elegido (Eldritch Blast si no eliges otro), la tarjeta enseña adónde lo empujaría (10 pies)"
+   }
+  ],
+  "mecanicas": [
+   {
+    "tipo": "efecto-conjuro",
+    "conjuroElegido": [
+     "Eldritch Blast"
+    ],
+    "efecto": {
+     "id": "repelling-blast",
+     "nombre": "Explosión repulsiva",
+     "disparo": "impacto",
+     "tipo": "otro",
+     "descripcion": "Si es Grande o más pequeño, puedes empujarlo hasta 10 pies en línea recta, alejándolo de ti.",
+     "empuje": {
+      "pies": 10,
+      "tamanoMax": "grande"
+     }
+    }
    }
   ]
  },

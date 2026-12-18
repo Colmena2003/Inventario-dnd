@@ -22,7 +22,7 @@ import { sumar, valor } from './efectos';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
-import { pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
+import { efectosDeConjuro, pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
@@ -646,7 +646,8 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
     const atq = tiradas.find((t) => t.tipo === 'ataque')!;
     const prepAtq = prepararTiradaHab(h, atq, bonos);
     const siguiente = siguienteAtaque(h, tiradas, bonos);
-    const efectos = efectosParaTarjeta(h.efectosAtaque, bonos);
+    // Los del conjuro y los que le ponen los rasgos de quien lo lanza (Explosión repulsiva): mecanicasRasgo.ts
+    const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...efectosDeConjuro(p, h.nombre)], bonos);
     const n = ataquesDe(c, nivel, nivelPj);
     for (let i = 0; prepAtq && i < n; i++) {
       // Todos al mismo si solo hay uno, o uno a cada uno si cuadran; si no, no se sabe a quién va cada rayo

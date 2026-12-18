@@ -47,6 +47,7 @@ import { faltanParaDano } from '../domain/salvacionesPendientes';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
+import { BotonEmpuje } from './BotonEmpuje';
 import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
 import { AjustarTirada } from './mesa/AjustarTirada';
@@ -457,6 +458,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
             </summary>
             <div className="tj-ef-cuerpo">
               {ef.descripcion && <p className="tj-ef-texto">{ef.descripcion}</p>}
+              {ef.empuje && est.listo && <BotonEmpuje emp={ef.empuje} actorId={l.quien ?? undefined} objetivoId={l.tipo === 'tirada' ? l.objetivos?.[0] : undefined} />}
               {ef.condicion && <p className="tj-ef-cond">Causa <b>{ef.condicion}</b>{s ? ' si falla la salvación' : ''}</p>}
               {s && <BloqueSalvacion s={{ ...s, exito: s.exito ?? (s.mitad ? 'mitad de daño' : undefined) }} />}
               {s && (salv ? (

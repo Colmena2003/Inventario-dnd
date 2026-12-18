@@ -1,0 +1,94 @@
+// Empujar o atraer a alguien en línea recta unos pies (Explosión repulsiva, la maestría Push, Garra de Hadar…), casilla
+// a casilla, como lo enseña BG3 antes de soltar el golpe: adónde llegaría y dónde se para si choca con una pared, con
+// otra ficha o con quien empuja. Lo usan la vista previa del tablero (ui/mesa/VistaEmpuje.tsx) y el botón del Máster en
+// la tarjeta del ataque, que lo aplica moviendo la ficha. Puro.
+
+import { actorDe } from './actor';
+import { TAMANOS } from './agarres';
+import { escena as escenaPorId } from './escenas';
+import { casillasDe, fichaDeActor, fichasVivas, PIES_CASILLA } from './fichas';
+import { corte, pasoDe } from './muros';
+import type { EfectoAtaque, Estado } from './tipos';
+
+export interface Punto { x: number; y: number }
+
+export interface PlanEmpuje {
+  fichaId: string;
+  /** Dónde está y dónde acaba (la esquina de arriba a la izquierda, en casillas). */
+  de: Punto;
+  a: Punto;
+  /** Las casillas por las que pasa, la última es `a` (vacío si no se mueve). */
+  camino: Punto[];
+  /** Cuánto se mueve de verdad, en pies. */
+  pies: number;
+  /** Por qué se para antes (o no se mueve). */
+  motivo?: string;
+}
+
+/** Por qué no se le puede empujar (o null): no hay fichas de los dos en la escena, o es demasiado grande. */
+export function motivoEmpuje(e: Estado, escenaId: string | undefined, actorId: string, objetivoId: string, emp: NonNullable<EfectoAtaque['empuje']>): string | null {
+  if (!escenaId) return 'No hay mapa';
+  const b = actorDe(e, objetivoId);
+  if (!b) return 'Ya no está en la mesa';
+  if (actorId === objetivoId) return 'No te puedes empujar a ti mismo';
+  if (!fichaDeActor(e, escenaId, actorId) || !fichaDeActor(e, escenaId, objetivoId)) return 'Los dos tienen que estar en el mapa';
+  if (emp.tamanoMax && b.tamano && TAMANOS.indexOf(b.tamano) > TAMANOS.indexOf(emp.tamanoMax)) return `${b.nombre} es demasiado grande`;
+  return null;
+}
+
+/**
+ * Adónde llega `objetivoId` si `actorId` lo empuja (o lo atrae) tantos pies en línea recta. La dirección va del centro
+ * de quien empuja al centro del otro; cada paso es una casilla (5 pies, también en diagonal) y se para antes de una
+ * pared que no se cruza, de otra ficha o, al atraerlo, al llegar a quien atrae.
+ */
+export function planEmpuje(e: Estado, escenaId: string, actorId: string, objetivoId: string, emp: NonNullable<EfectoAtaque['empuje']>): PlanEmpuje | { motivo: string } {
+  const motivo = motivoEmpuje(e, escenaId, actorId, objetivoId, emp);
+  if (motivo) return { motivo };
+  const fa = fichaDeActor(e, escenaId, actorId)!, fb = fichaDeActor(e, escenaId, objetivoId)!;
+  const ta = casillasDe(e, fa), tb = casillasDe(e, fb);
+  const ca = { x: fa.x + ta.ancho / 2, y: fa.y + ta.alto / 2 }, cb = { x: fb.x + tb.ancho / 2, y: fb.y + tb.alto / 2 };
+  let dx = cb.x - ca.x, dy = cb.y - ca.y;
+  if (!dx && !dy) return { motivo: 'Están en el mismo sitio' };
+  if (emp.atraer) { dx = -dx; dy = -dy; }
+  // Un paso por casilla: el eje largo avanza 1 y el otro lo que toque, redondeado (una línea recta en la rejilla)
+  const largo = Math.max(Math.abs(dx), Math.abs(dy));
+  const ux = dx / largo, uy = dy / largo;
+  const pasos = Math.floor(emp.pies / PIES_CASILLA);
+  const esc = escenaPorId(e, escenaId);
+  const otras = fichasVivas(e, escenaId).filter((f) => f.id !== fb.id);
+  const choca = (p: Punto) => otras.find((f) => {
+    const t = casillasDe(e, f);
+    return f.x < p.x + tb.ancho && f.x + t.ancho > p.x && f.y < p.y + tb.alto && f.y + t.alto > p.y;
+  });
+  const camino: Punto[] = [];
+  let actual: Punto = { x: fb.x, y: fb.y };
+  let para: string | undefined;
+  for (let k = 1; k <= pasos; k++) {
+    const sig = { x: fb.x + Math.round(ux * k), y: fb.y + Math.round(uy * k) };
+    if (sig.x === actual.x && sig.y === actual.y) continue;
+    const c0 = { x: actual.x + tb.ancho / 2, y: actual.y + tb.alto / 2 }, c1 = { x: sig.x + tb.ancho / 2, y: sig.y + tb.alto / 2 };
+    if ((esc?.muros ?? []).some((m) => pasoDe(m, 'mueve', esc?.abiertas) === 'para' && corte(c0.x, c0.y, c1.x, c1.y, m.p) !== null)) { para = 'Choca con una pared'; break; }
+    const otra = choca(sig);
+    if (otra) { para = otra.id === fa.id ? 'Llega hasta ti' : 'Choca con otra criatura'; break; }
+    camino.push(sig);
+    actual = sig;
+  }
+  const movido = camino.length * PIES_CASILLA;
+  return {
+    fichaId: fb.id, de: { x: fb.x, y: fb.y }, a: actual, camino, pies: movido,
+    ...(para ? { motivo: movido ? `${para}: se mueve ${movido} pies` : `${para}: no se mueve` } : {}),
+  };
+}
+
+export const esPlanEmpuje = (x: PlanEmpuje | { motivo: string }): x is PlanEmpuje => 'fichaId' in x;
+
+/** «Empuja 10 pies» / «Atrae 10 pies», para el botón. */
+export const textoEmpuje = (emp: NonNullable<EfectoAtaque['empuje']>) => `${emp.atraer ? 'Atraer' : 'Empujar'} ${emp.pies} pies`;
+
+
+/** La escena en la que están los dos: la del grupo si están en ella; si no, cualquiera en la que coincidan. */
+export function escenaDeAmbos(e: Estado, a: string, b: string): string | undefined {
+  const juntos = (id: string | undefined) => !!id && !!fichaDeActor(e, id, a) && !!fichaDeActor(e, id, b);
+  if (juntos(e.mesa?.activa)) return e.mesa!.activa!;
+  return (e.fichas ?? []).filter((f) => f.actorId === a).map((f) => f.escenaId).find(juntos);
+}

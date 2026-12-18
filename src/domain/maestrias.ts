@@ -79,7 +79,7 @@ export function efectoMaestria(prop: PropiedadMaestria, c: { mod: number; compet
     case 'Slow':
       return { ...base, disparo: 'dano', tipo: 'otro', descripcion: 'Si le haces daño, puedes bajar su velocidad 10 pies hasta el principio de tu próximo turno (aunque la golpeen más armas con Slow, no baja más de 10).' };
     case 'Push':
-      return { ...base, disparo: 'impacto', tipo: 'otro', descripcion: 'Si es Grande o más pequeña, puedes empujarla hasta 10 pies en línea recta, alejándola de ti. Muévela tú en el mapa.' };
+      return { ...base, disparo: 'impacto', tipo: 'otro', descripcion: 'Si es Grande o más pequeña, puedes empujarla hasta 10 pies en línea recta, alejándola de ti.', empuje: { pies: 10, tamanoMax: 'grande' } };
     case 'Cleave':
       return { ...base, disparo: 'impacto', tipo: 'otro', descripcion: 'Una vez por turno: puedes hacer otro ataque cuerpo a cuerpo con esta arma a una segunda criatura a 5 pies de la primera y a tu alcance. Si impacta, le haces el daño del arma sin sumar tu modificador (salvo que sea negativo).' };
     case 'Nick':
