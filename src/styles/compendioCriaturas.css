@@ -62,3 +62,18 @@
 .comp-cr .bib-cab { grid-template-columns: minmax(330px, auto) 1fr; }
 .comp-cr .bib-titulo h1 { white-space: nowrap; }
 .comp-cr .bib-titulo span { display: block; max-width: 420px; }
+
+/* Pantallas estrechas (un portátil de 1024 px): la ficha cede sitio y cada fila enseña lo justo (token, nombre,
+   edición y desafío) para que el nombre se lea siempre; la CA, los PV y lo automático siguen en la ficha */
+@media (max-width: 1280px) {
+  .comp-cr-cuerpo { grid-template-columns: minmax(0, 1fr) 460px; }
+}
+.comp-cr-lista { container-type: inline-size; }
+@container (max-width: 640px) {
+  .comp-cr-ver { grid-template-columns: 48px minmax(0, 1fr) 54px 62px; }
+  .comp-cr-ver .comp-cr-num ~ .comp-cr-num, .comp-cr-ver .comp-cr-auto { display: none; }
+}
+@container (max-width: 460px) {
+  .comp-cr-ver { grid-template-columns: 44px minmax(0, 1fr) 58px; gap: 8px; padding-right: 8px; }
+  .comp-cr-ver .etq-edicion { display: none; }
+}

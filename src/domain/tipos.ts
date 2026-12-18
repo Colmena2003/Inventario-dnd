@@ -634,6 +634,12 @@ export interface Personaje {
   turnoHecho?: Record<string, number>;
   /** Rasgos y habilidades, en el orden en que se enseñan (desde la versión 7 incluyen los antiguos `rasgos`). */
   habilidades?: HabilidadPj[];
+  /** La bestia en la que está transformado con Forma salvaje (formaSalvaje.ts); sin ella, en su forma de siempre. */
+  forma?: FormaSalvaje;
+  /** [2024] Sus formas conocidas para Forma salvaje: las claves del compendio de criaturas («wolf|xmm»). */
+  formasConocidas?: string[];
+  /** [2024] Tras un descanso largo puede cambiar una de sus formas conocidas: true mientras no la haya cambiado. */
+  formaCambiable?: boolean;
 }
 
 // ── Objetos ────────────────────────────────────────────────────────
@@ -1708,4 +1714,22 @@ export interface Estado {
   investigacion?: import('./investigacion').ElementoInv[];
   /** Los cofres de botín que prepara el Máster (cofres.ts, herramienta cofres). */
   cofres?: import('./cofres').Cofre[];
+}
+
+/**
+ * Una forma salvaje (formaSalvaje.ts): la ficha de la bestia copiada del compendio al transformarse, para que todos
+ * los navegadores la vean igual aunque no hayan cargado el compendio y aunque el Máster no la tenga en su bestiario.
+ */
+export interface FormaSalvaje {
+  /** De qué criatura del compendio sale: «wolf|xmm». */
+  clave: string;
+  ficha: Omit<Criatura, 'id' | 'creada' | 'actualizada' | 'botin'>;
+  /** Con las reglas de qué edición se transformó (la del personaje). */
+  edicion: Edicion;
+  /** [2014] Los PV que tenía antes de transformarse: vuelven al volver a su forma. Mientras, usa los de la bestia. */
+  pvPropio?: number;
+  /** [2014] Los PV máximos de la bestia. */
+  pvMax?: number;
+  /** El rasgo con el que se transformó (su id en `habilidades`). */
+  habilidadId?: string;
 }
