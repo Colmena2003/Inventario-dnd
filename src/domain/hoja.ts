@@ -243,7 +243,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // [5e] Otra forma de calcular la CA (Mage Armour): cuenta si sale mejor; las fórmulas de CA no se suman entre sí
     for (const m of mods.filter((x) => x.objetivo === 'caBase' && x.valor != null && !(x.sinEscudo && escudos.length))) {
       const otra = [...(m.sumaCar ? [m.sumaCar] : []), ...(m.sumaCars ?? [])].reduce((v, c) => sumar(v, ABREV_CAR[c], mod[c]), valor(m.valor!, m.origen));
-      if (otra.total > ca.total) ca = otra;
+      const conTope = m.hasta != null && otra.total > m.hasta ? sumar(otra, 'Máximo', m.hasta - otra.total) : otra;
+      if (conTope.total > ca.total) ca = conTope;
     }
   }
   if (armadura && magiaActiva(armadura)) ca = sumar(ca, `${armadura.nombre} (mágica)`, armadura.bonoMagico ?? 0);
@@ -256,7 +257,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // Estilo de combate Defensa: +1 con armadura puesta (estilosCombate.ts)
   if (datosArm && estilosDe(p).has('defensa')) ca = sumar(ca, NOMBRE_ESTILO.defensa, 1);
   if (forma) avisos.push(`En forma salvaje (${bestia}): no puede lanzar conjuros`);
-  ca = aplicar(ca, mods, ['ca']);
+  ca = aplicar(ca, mods.filter((m) => !(m.sinArmadura && datosArm) && !(m.sinEscudo && escudos.length)), ['ca']);
   if (datosArm?.fueMin && car.fue.total < datosArm.fueMin) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
 
   // Suerte del mediano: repite los 1 del d20 (pruebas, salvaciones y ataques)

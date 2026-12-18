@@ -5,7 +5,8 @@
 // ya tenga la party», mejora sorpresa de tier y lo que se puede esperar (valor medio y probabilidad de algo raro).
 // Todo se guarda solo al cambiarlo y se deshace con Ctrl+Z (sin confirmaciones: menos clics).
 // La apertura y el aviso de la party están en CofresEnJuego.tsx. Dominio: domain/cofres.ts y accionesCofres.ts.
-import { Fragment, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { cargarCompendio } from '../data/compendio';
 import type { DatosCofre } from '../domain/accionesCofres';
 import { arbolCarpetas, coincideBusqueda, datosFichaNueva, etiquetasUsadas } from '../domain/bibliotecaMaster';
 import {
@@ -14,18 +15,25 @@ import {
   type Cofre, type ContextoSorteo, type FuenteAzar, type LineaCofre, type QuePrueba, type SacadoLinea, type TierCofre,
 } from '../domain/cofres';
 import { CLAVES, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
+import type { EntradaCompendio, EntradaObjeto } from '../domain/compendio';
+import { edicionDe } from '../domain/ediciones';
+import { basesDeMagico, entradaHallada, hallarObjetos } from '../domain/objetosMagicos';
+import { datosDeCompendio } from '../domain/plantillasTienda';
 import { CATEGORIAS, COLOR_RAREZA, fmtNum, RAREZAS } from '../domain/reglas';
 import type { Categoria, FichaObjeto, Rareza } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { DibujoCofre } from './DibujoCofre';
 import { Dinero } from './Dinero';
 import { GemaRareza } from './GemaRareza';
+import { EtiquetaEdicion } from './Edicion';
+import { VentanaBase } from './ElegirBase';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { Esquinas, Icono, ImagenObjeto, Moneda } from './piezas';
 import '../styles/cofres.css';
 
 const CARPETA_NUEVOS = 'Creados en cofres';
+const CARPETA_COMPENDIO = 'Del compendio';
 const nuevoIdLinea = () => `l${crypto.randomUUID().slice(0, 8)}`;
 
 const ESTADO_TEXTO = { plantilla: 'Plantilla', oculto: 'Escondido', cerrado: 'Con llave', listo: 'A la vista', abriendo: 'Abriéndose', abierto: 'Abierto' } as const;
@@ -156,9 +164,16 @@ function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar }: {
   const fijar = (id: string) => guardar({ preparado: preparado.map((s) => (s.lineaId === id ? { ...s, fijada: !s.fijada } : s)) });
 
   const anadirFicha = (fichaId: string) => conLineas([...lineas, { id: nuevoIdLinea(), tipo: 'fija', fichaId, cantidad: 1 }]);
-  const crearYAnadir = (nombre: string) => {
+  const crearYAnadir = (nombre: string) => crearFicha(datosFichaNueva(nombre, { carpeta: CARPETA_NUEVOS }));
+  /** Del compendio: la ficha que ya hubiera con su nombre y edición o, si no, una nueva (secreta, en «Del compendio»). */
+  const anadirDeCompendio = (x: EntradaObjeto) => {
+    const datos = datosDeCompendio(x);
+    const ya = bib.find((f) => f.nombre === datos.nombre && (f.edicion ?? x.version) === x.version);
+    if (ya) anadirFicha(ya.id); else crearFicha({ ...datos, carpeta: CARPETA_COMPENDIO });
+  };
+  const crearFicha = (datos: ReturnType<typeof datosFichaNueva>) => {
     const fichaId = `f${crypto.randomUUID().slice(0, 10)}`;
-    if (hacerBiblioteca({ tipo: 'bib-crear', fichas: [{ id: fichaId, datos: datosFichaNueva(nombre, { carpeta: CARPETA_NUEVOS }) }] })) return;
+    if (hacerBiblioteca({ tipo: 'bib-crear', fichas: [{ id: fichaId, datos }] })) return;
     // La ficha aún no está en `bib` de este render: la línea se tira con ella a mano
     const l: LineaCofre = { id: nuevoIdLinea(), tipo: 'fija', fichaId, cantidad: 1 };
     guardar({ lineas: [...lineas, l], preparado: [...alDia(c, lineas, preparado, bib, ctx), { lineaId: l.id, objetos: [{ fichaId, cantidad: 1 }] }] });
@@ -269,7 +284,7 @@ function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar }: {
             {!lineas.length && <li className="co-nada">Vacío: añade objetos, algo al azar o monedas.</li>}
           </ul>
           <div className="co-anadir">
-            <BuscarFicha bib={bib} onElegir={anadirFicha} onCrear={crearYAnadir} />
+            <BuscarFicha bib={bib} onElegir={anadirFicha} onCrear={crearYAnadir} onCompendio={anadirDeCompendio} />
             <button type="button" className="btn sec" onClick={() => conLineas([...lineas, { id: nuevoIdLinea(), tipo: 'azar', fuente: {}, cuantos: '1' }])}><Icono d={UI.dado} size={15} />Al azar</button>
             <button type="button" className="btn sec" onClick={() => conLineas([...lineas, { id: nuevoIdLinea(), tipo: 'monedas', moneda: 'po', formula: '2d6 × 10' }])}>Monedas</button>
           </div>
@@ -481,18 +496,44 @@ function LineaAzar({ l, bib, tier, onCambiar }: { l: Extract<LineaCofre, { tipo:
   );
 }
 
-/** Añadir un objeto fijo: buscar en la biblioteca o crearlo ahí mismo (queda en «Creados en cofres», secreto). */
-function BuscarFicha({ bib, onElegir, onCrear, texto = 'Añadir objeto: escribe su nombre…' }: { bib: FichaObjeto[]; onElegir: (id: string) => void; onCrear: (nombre: string) => void; texto?: string }) {
+/**
+ * Añadir un objeto fijo: buscar en la biblioteca, en el compendio (con `onCompendio`: normales y mágicos, de la edición
+ * de la campaña) o crearlo ahí mismo (queda en «Creados en cofres», secreto).
+ */
+function BuscarFicha({ bib, onElegir, onCrear, onCompendio, texto = onCompendio ? 'Añadir objeto: de tu biblioteca o del compendio…' : 'Añadir objeto: escribe su nombre…' }: { bib: FichaObjeto[]; onElegir: (id: string) => void; onCrear: (nombre: string) => void; onCompendio?: (x: EntradaObjeto) => void; texto?: string }) {
+  const { estado } = useCofre();
+  const edicion = edicionDe(estado);
+  const [compendio, setCompendio] = useState<EntradaCompendio[]>();
+  // Un «+1 Weapon» suelto: hay que decir sobre qué arma
+  const [sinBase, setSinBase] = useState<EntradaObjeto | null>(null);
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
   const listaId = useId();
   const encontradas = q.trim() ? bib.filter((f) => coincideBusqueda(f, q)).slice(0, 8) : [];
   const exacta = bib.some((f) => f.nombre.trim().toLowerCase() === q.trim().toLowerCase());
-  const opciones = [...encontradas.map((f) => ({ id: f.id, f })), ...(q.trim() && !exacta ? [{ id: '', f: undefined }] : [])];
+  // El compendio pesa: se trae al empezar a escribir
+  const conCompendio = !!onCompendio && q.trim().length >= 2;
+  useEffect(() => {
+    if (!conCompendio) return;
+    let vivo = true;
+    cargarCompendio().then((l) => { if (vivo) setCompendio(l); }).catch(() => { /* sin compendio, queda la biblioteca */ });
+    return () => { vivo = false; };
+  }, [conCompendio]);
+  // Lo que ya está en la biblioteca no se repite
+  const enBib = useMemo(() => new Set(bib.map((f) => `${f.nombre}|${f.edicion ?? edicion}`)), [bib, edicion]);
+  const delCompendio = useMemo(() => (conCompendio && compendio ? hallarObjetos(compendio, q, edicion, 40, true).filter((h) => !enBib.has(`${h.nombre}|${h.x.version}`)).slice(0, 20) : []), [conCompendio, compendio, q, edicion, enBib]);
+  const lista = useRef<HTMLUListElement>(null);
+  useEffect(() => { lista.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); }, [i]);
+  type Opcion = { id: string; f?: FichaObjeto; h?: (typeof delCompendio)[number] };
+  const opciones: Opcion[] = [
+    ...encontradas.map((f) => ({ id: f.id, f })), ...delCompendio.map((h) => ({ id: h.x.id + (h.base?.id ?? ''), h })), ...(q.trim() && !exacta ? [{ id: '' }] : []),
+  ];
   const elegir = (k: number) => {
     const o = opciones[k];
     if (!o) return;
-    if (o.f) onElegir(o.f.id); else onCrear(q.trim());
+    if (o.f) onElegir(o.f.id);
+    else if (o.h) { if (o.h.x.bases?.length && !o.h.base) setSinBase(o.h.x); else onCompendio?.(entradaHallada(o.h)); }
+    else onCrear(q.trim());
     setQ(''); setI(0);
   };
   const tecla = (e: KeyboardEvent) => {
@@ -503,6 +544,7 @@ function BuscarFicha({ bib, onElegir, onCrear, texto = 'Añadir objeto: escribe 
   };
   return (
     <div className="co-buscar">
+      {sinBase && <VentanaBase x={sinBase} bases={basesDeMagico(sinBase, compendio ?? [])} onCerrar={() => setSinBase(null)} onElegir={(x) => { onCompendio?.(x); setSinBase(null); }} />}
       <label className="buscar">
         <span className="sr-only">Añadir un objeto</span>
         <Icono d={UI.lupa} />
@@ -510,11 +552,12 @@ function BuscarFicha({ bib, onElegir, onCrear, texto = 'Añadir objeto: escribe 
           role="combobox" aria-expanded={opciones.length > 0} aria-controls={listaId} aria-autocomplete="list" />
       </label>
       {opciones.length > 0 && (
-        <ul id={listaId} className="co-sugerencias" role="listbox">
+        <ul ref={lista} id={listaId} className="co-sugerencias" role="listbox">
           {opciones.map((o, k) => (
             <li key={o.id || 'crear'} role="option" aria-selected={k === i} className={k === i ? 'on' : ''} onMouseDown={(e) => { e.preventDefault(); elegir(k); }} onMouseEnter={() => setI(k)}>
               {o.f ? <><span className="co-l-ic"><ImagenObjeto o={o.f} /></span><GemaRareza rareza={o.f.rareza} size={13} />{o.f.nombre}{o.f.carpeta && <small>{o.f.carpeta}</small>}</>
-                : <><Icono d={UI.mas} size={14} />Crear «{q.trim()}» <small>en {CARPETA_NUEVOS}, secreto</small></>}
+                : o.h ? <><span className="co-l-ic"><ImagenObjeto o={{ imagenUrl: o.h.x.iconoUrl ?? o.h.base?.iconoUrl, icono: o.h.x.objeto.icono }} /></span><GemaRareza rareza={o.h.x.objeto.rareza} size={13} />{o.h.nombre}<small>Compendio</small><EtiquetaEdicion edicion={o.h.x.version} /></>
+                : <><Icono d={UI.mas} size={14} />Crear «{q.trim()}»<small>en {CARPETA_NUEVOS}, secreto</small></>}
             </li>
           ))}
         </ul>

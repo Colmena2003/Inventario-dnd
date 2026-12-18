@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EntradaConjuro, EntradaObjeto } from '../src/domain/compendio';
-import { cargar5etools, type Con } from './5etools/cargar';
+import { cargar5etools, RAIZ_5ETOOLS, type Con } from './5etools/cargar';
 import { conjuroDe5e, firma, NOMBRE_BG3 } from './5etools/conjuros';
 import { LANZAMIENTOS_2024 } from './5etools/curado2024';
 import { TANDAS } from './5etools/tandas';
@@ -25,6 +25,7 @@ import { conColorDraconido, sinResistenciaHeredada, curadaDraconido2024, curadaD
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
 import { objetoDe5e } from './5etools/objetos';
+import { basesDe, magicoDe5e, type CtxMagico } from './5etools/magicos';
 import { conMaestrias } from './5etools/maestrias';
 import { condicionDe5e, trasfondoDe5e } from './5etools/trasfondos';
 import { esOpcionDeClase, opcionDe5e } from './5etools/opciones';
@@ -47,7 +48,7 @@ const porEdicion = (l: Con[]) => {
 const categorias: [string, Con[]][] = [
   ['Conjuros', d.conjuros], ['Clases', d.clases], ['Subclases', d.subclases], ['Rasgos de clase', d.rasgosClase],
   ['Rasgos de subclase', d.rasgosSubclase], ['Razas', d.razas], ['Subrazas', d.subrazas], ['Dotes', d.dotes],
-  ['Trasfondos', d.trasfondos], ['Opciones de clase', d.opcionales], ['Objetos', d.objetos],
+  ['Trasfondos', d.trasfondos], ['Opciones de clase', d.opcionales], ['Objetos', d.objetos], ['Objetos mágicos', d.magicos], ['Variantes mágicas', d.variantesMagicas],
 ];
 
 console.log('\nEntradas admitidas');
@@ -252,6 +253,63 @@ if (escribir.has('objetos')) {
   console.log(`\nObjetos escritos: ${objetos.length} (${por((x) => x.version)}; ${por((x) => x.clase)})`);
   console.log(`  Grupos: ${por((x) => x.grupo)}`);
   console.log(`  Con icono de bg3.wiki: ${objetos.filter((x) => x.iconoUrl).length}. Sin pareja: ${[...bg3.keys()].filter((n) => !objetos.some((x) => x.nombre.toLowerCase() === n)).join(', ') || 'ninguno'}`);
+}
+
+/** El dibujo de cada objeto mágico: el suyo o, si no tiene, el del mismo objeto en otro libro (la otra edición). */
+function imagenesMagicas(): CtxMagico['imagen'] {
+  type Fluff = { name: string; source: string; images?: { href?: { path?: string } }[]; _copy?: { name: string; source: string } };
+  const urls = JSON.parse(readFileSync(join(import.meta.dirname, 'iconos', 'magicos.json'), 'utf8')) as Record<string, string>;
+  const fluff = (JSON.parse(readFileSync(join(RAIZ_5ETOOLS, 'data', 'fluff-items.json'), 'utf8')) as { itemFluff: Fluff[] }).itemFluff;
+  const clave = (n: string, s: string) => `${n.toLowerCase()}|${s}`;
+  const porClave = new Map(fluff.map((x) => [clave(x.name, x.source), x]));
+  const de = (x: Fluff | undefined, vueltas = 0): string | undefined => {
+    if (!x || vueltas > 5) return undefined;
+    return urls[x.images?.[0]?.href?.path ?? ''] ?? (x._copy ? de(porClave.get(clave(x._copy.name, x._copy.source)), vueltas + 1) : undefined);
+  };
+  const porNombre = new Map<string, string>();
+  for (const x of fluff) { const u = de(x); if (u && !porNombre.has(x.name.toLowerCase())) porNombre.set(x.name.toLowerCase(), u); }
+  // Las variantes de una familia comparten dibujo: «Armor of Acid Resistance», «Crystal Ball of Telepathy», «Spell Scroll (1st Level)»
+  const familia = (n: string) => [
+    n.replace(/ \([^)]*\)$/, ''), n.replace(/\b(armor|ring) of \w+ resistance$/, '$1 of resistance'), n.replace(/^crystal ball of .*/, 'crystal ball'),
+    n.replace(/^belt of \w+ giant strength$/, 'belt of giant strength'), n.replace(/^\+[123] armor$/, '+2 armor'), n.replace(/^(?:drow|mithral) (\+[123] (?:armor|weapon))$/, '$1').replace('+3 armor', '+2 armor'),
+    n.replace(/^enspelled (armor|staff|weapon).*/, 'enspelled $1'), n.replace(/^ascendant (dragon's wrath weapon|scaled ornament)$/, '$1 (ascendant)'),
+  ];
+  return (n, s) => de(porClave.get(clave(n, s))) ?? porNombre.get(n.toLowerCase()) ?? familia(n.toLowerCase()).map((y) => porNombre.get(y)).find(Boolean);
+}
+
+// ── Objetos mágicos ───────────────────────────────────────────────
+
+if (escribir.has('magicos')) {
+  // Necesita objetos.json (las bases de «+1 Weapon») y hechizos.json (los conjuros que lanzan), ya generados
+  const fichas = JSON.parse(readFileSync(join(SALIDA, 'objetos.json'), 'utf8')) as EntradaObjeto[];
+  const hechizos = JSON.parse(readFileSync(join(SALIDA, 'hechizos.json'), 'utf8')) as EntradaConjuro[];
+  const porNombre = new Map(hechizos.map((x) => [`${x.nombre.toLowerCase()}|${x.version}`, x]));
+  const ctx: CtxMagico = {
+    nombreFuente: (s) => d.meta.nombre[s] ?? s, maestrias: d.maestrias, plantillas: d.plantillasObjeto, bases: d.objetosBase,
+    fichasBase: new Map(fichas.map((x) => [x.id, x])),
+    conjuro: (n, ed) => porNombre.get(`${n}|${ed}`) ?? porNombre.get(`${n}|${ed === '2024' ? '2014' : '2024'}`),
+    imagen: imagenesMagicas(),
+  };
+  const sinBase: string[] = [];
+  const variantes = d.variantesMagicas.flatMap((x) => {
+    const bases = basesDe(x, x.edicion, ctx);
+    if (!bases.length) { sinBase.push(`${x.name} (${x.source})`); return []; }
+    const forma = { ...(x.namePrefix ? { antes: String(x.namePrefix) } : {}), ...(x.nameSuffix ? { despues: String(x.nameSuffix) } : {}), ...(x.nameRemove ? { quita: String(x.nameRemove) } : {}) };
+    return [magicoDe5e(x, ctx, { bases, forma })];
+  });
+  const usados = new Set(fichas.map((x) => x.id));
+  const magicos = [...d.magicos.map((x) => magicoDe5e(x, ctx)), ...variantes].map((x) => {
+    // Dos objetos distintos con el mismo nombre en dos libros de la misma edición: el segundo lleva su libro en el id
+    let id = x.id;
+    for (let i = 1; usados.has(id); i++) id = `${x.id}-${x.fuente!.toLowerCase()}${i > 1 ? i : ''}`;
+    usados.add(id);
+    return { ...x, id };
+  }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
+  writeFileSync(join(SALIDA, 'magicos.json'), `${JSON.stringify(magicos)}\n`);
+  const por = (f: (x: EntradaObjeto) => string) => [...magicos.reduce((m, x) => m.set(f(x), (m.get(f(x)) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => `${k} ${n}`).join(', ');
+  console.log(`\nObjetos mágicos escritos: ${magicos.length} (${por((x) => x.version)}; ${por((x) => x.objeto.rareza)}; ${por((x) => x.automatizacion)})`);
+  console.log(`  Grupos: ${por((x) => x.grupo)}`);
+  console.log(`  Variantes sin objeto base en el compendio: ${sinBase.join(', ') || 'ninguna'}`);
 }
 
 // ── Opciones de clase ─────────────────────────────────────────────

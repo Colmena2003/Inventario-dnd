@@ -138,9 +138,9 @@ Salen de peticiones explícitas de la dueña. Un prompt que las contradiga está
    con la skill `automatizar-reglas` y la auditoría (`npx tsx scripts/auditoria.ts`).
 5. **Compendio**: solo libros **oficiales** de 5etools (fuera UA/playtest, «Partnered», «Other» y Universes Beyond).
    **Ningún objeto mágico ni único de BG3**: solo armas, armaduras y escudos base.
-   **Excepción, el SRD 5.2** (decidido por la dueña el 2026-12-07): sus monstruos entran como fichas de criatura con
-   estadísticas y sus objetos mágicos como plantillas de la Biblioteca, no en la búsqueda del compendio. Solo el SRD 5.2
-   (CC BY 4.0), ningún otro libro. Antes de añadir otra categoría de objetos, preguntar.
+   **Los objetos mágicos de 5etools sí** (decidido por la dueña el 2026-12-18, cambia lo del 2026-12-07): los de los libros
+   oficiales de 2014 y 2024, con sus dibujos, en su propio apartado. Los monstruos del SRD 5.2 entran como fichas de
+   criatura con estadísticas, ningún otro libro. Antes de añadir otra categoría de objetos, preguntar.
 6. **Herramientas por campaña**: una pantalla o sistema nuevo es una herramienta opcional (entrada en `HERRAMIENTAS`,
    icono en `ui/Herramientas.tsx`, comprobada con `usa(estado, id)`; si está a medias, `pronto: true`).
 7. **Estética de fantasía medieval de D&D, no de videojuego**: cuero, pergamino y oro grabado; esquinas cortadas en vez
@@ -174,7 +174,7 @@ Salen de peticiones explícitas de la dueña. Un prompt que las contradiga está
 - Notas del Máster en pantalla, enlaces del diario, días de la semana, lunas y recordatorios, montones de botín (resto
   de A.4).
 - Volver a montar una ventana de Combate.
-- Objetos mágicos de BG3 o de cualquier otra fuente en el compendio (los del SRD 5.2 van como plantillas de la Biblioteca, regla 5).
+- Objetos mágicos de BG3 en el compendio (los de 5etools, de libros oficiales, sí: regla 5).
 - Voz y vídeo dentro de la app (para eso está Discord).
 
 ## 5. Cómo se trabaja: dos ordenadores, ramas y publicación
@@ -260,7 +260,7 @@ El estado exacto, día a día, está en `docs/hoja-de-ruta/ESTADO-MESA.md` y `ES
 - Dar distancias en metros, o reglas que solo valgan para una edición.
 - Arreglar solo el ejemplo que se ha visto («al yuan-ti le falta Poison Spray») en vez de toda la categoría.
 - Pedir que se traduzcan al español los textos de reglas de 5etools.
-- Pedir objetos mágicos en el compendio (solo los del SRD 5.2, en la Biblioteca) o iconos de BG3 para las condiciones.
+- Pedir objetos mágicos de BG3 en el compendio o iconos de BG3 para las condiciones.
 - Pedir que se pruebe en la campaña real, o que se publique en `main` sin preguntar.
 - Pedir que se aplique SQL o se migren campañas sin dejar claro que necesita el permiso de la dueña.
 - Inventar nombres de archivos o componentes: el prompt describe el resultado y deja que Claude Code busque en el

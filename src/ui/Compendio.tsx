@@ -16,7 +16,8 @@ import { opcionesLanzamiento } from '../domain/conjuros';
 import { edicionPj, type Edicion } from '../domain/ediciones';
 import { describirMod } from '../domain/describir';
 import { tipoAccion } from '../domain/habilidades';
-import { primerNombre } from '../domain/reglas';
+import { basesDeMagico, conBase, hallarConBase } from '../domain/objetosMagicos';
+import { conSigno, primerNombre } from '../domain/reglas';
 import { motivoSinPermiso } from '../domain/roles';
 import type { Caracteristica, Habilidad, Modificador, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -25,6 +26,7 @@ import { BarraRapida, PanelFiltros, type GrupoFiltro } from './CompendioFiltros'
 import { PortadaCompendio } from './CompendioPortada';
 import { BotonFijar, Dibujo, fmtKg, ICONO_CATEGORIA, UNO } from './compendioPiezas';
 import { ValorPo } from './Dinero';
+import { ElegirBase, tituloBases } from './ElegirBase';
 import { ElegirEdicion, ListaClases, VistaClase } from './CompendioClases';
 import { EtiquetaEdicion } from './Edicion';
 import { ACCIONES, CosteConIcono, IconoAccion } from './IconoAccion';
@@ -68,6 +70,7 @@ const COLUMNAS: Record<ConLista, Columna[]> = {
   trasfondo: [{ id: 'habilidades', t: 'Habilidades', ancho: '240px' }, { id: 'dote', t: 'Dote', ancho: '170px' }, { id: 'caracteristicas', t: 'Mejora', ancho: '130px', titulo: 'Características que mejora' }],
   condicion: [{ id: 'tipo', t: 'Tipo', ancho: '130px' }],
   opcion: [{ id: 'tipo', t: 'Tipo', ancho: '190px' }, { id: 'clases', t: 'Clase', ancho: '110px' }, { id: 'prerrequisito', t: 'Prerrequisito', ancho: '240px' }],
+  magico: [{ id: 'grupo', t: 'Tipo', ancho: '160px' }, { id: 'rareza', t: 'Rareza', ancho: '110px' }, { id: 'sintonia', t: 'Sint.', ancho: '64px', titulo: 'Necesita sintonización' }, { id: 'valor', t: 'Valor', ancho: '100px', titulo: 'Valor orientativo, según su rareza' }],
   objeto: [{ id: 'grupo', t: 'Tipo', ancho: '200px' }, { id: 'dano', t: 'Daño / CA', ancho: '150px' }, { id: 'peso', t: 'Peso', ancho: '80px' }, { id: 'valor', t: 'Valor', ancho: '90px' }],
 };
 
@@ -79,6 +82,8 @@ const ICONO_GRUPO: Record<string, ClaveIcono> = {
   'Arma cuerpo a cuerpo': 'sword', 'Arma a distancia': 'bow', 'Armadura ligera': 'armor', 'Armadura media': 'armor', 'Armadura pesada': 'armor', Escudo: 'shield',
   Munición: 'bow', 'Equipo de aventurero': 'bag', Herramientas: 'key', 'Kit de oficio': 'hammer', Juegos: 'gem', 'Instrumentos musicales': 'gem',
   'Canalizadores mágicos': 'staff', Explosivos: 'flask', Poción: 'potion', Otros: 'bag',
+  'Arma mágica': 'sword', 'Armadura mágica': 'armor', 'Escudo mágico': 'shield', 'Munición mágica': 'bow', Anillo: 'ring', Varita: 'staff', Vara: 'staff', Bastón: 'staff',
+  Canalizador: 'gem', 'Objeto maravilloso': 'amulet', Pergamino: 'scroll', Instrumento: 'gem', Tatuaje: 'drop',
 };
 const FILTROS: Record<ConLista, GrupoFiltro[]> = {
   trasfondo: [
@@ -93,6 +98,10 @@ const FILTROS: Record<ConLista, GrupoFiltro[]> = {
   ],
   dote: [ED, { id: 'tipo', titulo: 'Tipo de dote' }, { id: 'mejora', titulo: 'Mejora de característica', estilo: 'medallas' }],
   raza: [ED, { id: 'tamano', titulo: 'Tamaño' }, { id: 'velocidad', titulo: 'Velocidad', estilo: 'medallas' }, { id: 'vision', titulo: 'Visión en la oscuridad', estilo: 'medallas' }],
+  magico: [
+    ED, { id: 'rareza', titulo: 'Rareza' }, { id: 'grupo', titulo: 'Tipo', estilo: 'losetas', iconos: ICONO_GRUPO },
+    { id: 'sintonia', titulo: 'Necesita sintonización', estilo: 'medallas' }, { id: 'maldito', titulo: 'Maldito', estilo: 'medallas' }, { id: 'libro', titulo: 'Libro' },
+  ],
   objeto: [
     ED, { id: 'clase', titulo: 'Categoría', estilo: 'losetas', iconos: ICONO_CLASE_OBJETO }, { id: 'grupo', titulo: 'Tipo', estilo: 'losetas', iconos: ICONO_GRUPO },
     { id: 'rareza', titulo: 'Rareza' }, { id: 'arma', titulo: 'Arma', ayuda: 'sencilla o marcial' }, { id: 'dano', titulo: 'Tipo de daño' },
@@ -101,7 +110,7 @@ const FILTROS: Record<ConLista, GrupoFiltro[]> = {
 };
 
 /** El grupo de la barra rápida de cada apartado, además de la edición. */
-const RAPIDO: Partial<Record<ConLista, string>> = { objeto: 'clase', conjuro: 'nivel', dote: 'tipo', condicion: 'tipo', opcion: 'clases' };
+const RAPIDO: Partial<Record<ConLista, string>> = { objeto: 'clase', magico: 'rareza', conjuro: 'nivel', dote: 'tipo', condicion: 'tipo', opcion: 'clases' };
 
 const nada = <span className="comp-nulo">—</span>;
 const salvacionesDe = (cs: Caracteristica[]) => cs.map((c) => ABREV_CAR[c]).join(' · ');
@@ -113,6 +122,8 @@ function danoOCa(o: EntradaObjeto['objeto']): ReactNode {
   if (o.bonoCa) return <>CA <b className="comp-nv">+{o.bonoCa}</b></>;
   return nada;
 }
+
+const Rareza = ({ r }: { r: EntradaObjeto['objeto']['rareza'] }) => <span className={`comp-rareza ${CLASE_RAREZA[r]}`}>{cap(r)}</span>;
 
 /** Las celdas de una fila, en el orden de COLUMNAS. */
 function celdas(x: EntradaCompendio): ReactNode[] {
@@ -136,6 +147,10 @@ function celdas(x: EntradaCompendio): ReactNode[] {
     ];
     case 'condicion': return [x.tipoCondicion];
     case 'opcion': return [x.tipoOpcion, x.clases.join(', ') || nada, x.prerrequisito ?? nada];
+    case 'magico': return [
+      x.grupo, <Rareza key="r" r={x.objeto.rareza} />, x.objeto.requiereSintonizacion ? <span key="s" className="comp-conc" title="Necesita sintonización">S</span> : nada,
+      x.objeto.valorPo ? <ValorPo key="v" po={x.objeto.valorPo} /> : nada,
+    ];
     case 'objeto': return [x.clase === 'pocion' ? <span key="r" className={`comp-rareza ${CLASE_RAREZA[x.objeto.rareza]}`}>{cap(x.objeto.rareza)}</span> : x.grupo, danoOCa(x.objeto), x.objeto.pesoKg ? fmtKg(x.objeto.pesoKg) : nada, x.objeto.valorPo ? <ValorPo key="v" po={x.objeto.valorPo} /> : nada];
   }
 }
@@ -150,6 +165,7 @@ const modsDe = (x: EntradaCompendio): Modificador[] => {
 function subtitulo(x: EntradaCompendio): string {
   switch (x.categoria) {
     case 'conjuro': return [x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Truco', x.conjuro.escuela, x.conjuro.concentracion ? 'concentración' : ''].filter(Boolean).join(' · ');
+    case 'magico': return [x.grupo, x.objeto.rareza, x.objeto.requiereSintonizacion ? 'con sintonización' : '', x.objeto.maldito ? 'maldito' : ''].filter(Boolean).join(' · ');
     case 'objeto': return [x.grupo, x.objeto.tipoArma].filter(Boolean).join(' · ');
     case 'dote': return [x.tipoDote ? `Dote de ${x.tipoDote.toLowerCase()}` : 'Dote', x.repetible ? 'repetible' : ''].filter(Boolean).join(' · ');
     case 'raza': return [x.padre, `${x.velocidad} pies`].filter(Boolean).join(' · ');
@@ -194,6 +210,8 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   const [soloFijadas, setSoloFijadas] = useState(false);
   const [orden, setOrden] = useState<OrdenCompendio>(ORDEN_INICIAL);
   const [elegida, setElegida] = useState<EntradaCompendio | null>(null);
+  // Sobre qué va un «+1 Weapon», si lo que se buscó ya lo dice («+1 longsword»)
+  const [baseInicial, setBaseInicial] = useState<string>();
   const [fijados, setFijados] = useState<string[]>(leerFijados);
   // Solo lo usa el DM: un jugador añade siempre a su personaje
   const [pjDm, setPjDm] = useState<string | null>(null);
@@ -210,14 +228,22 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   const categoria = vista.tipo === 'seccion' ? vista.categoria : null;
   const deCategoria = useMemo(() => (lista ?? []).filter((x) => x.categoria === categoria), [lista, categoria]);
   // Lo del apartado que cumple el nombre buscado y «solo fijadas»: sobre esto cuentan los filtros
-  const base = useMemo(() => filtrarCompendio(soloFijadas ? deCategoria.filter((x) => fijados.includes(x.id)) : deCategoria, { texto }), [deCategoria, soloFijadas, fijados, texto]);
+  const hechas = useMemo(() => (categoria === 'magico' && lista ? new Map(hallarConBase(lista, texto, Infinity).reverse().map((h) => [h.x.id, h.base!.id])) : new Map<string, string>()), [categoria, lista, texto]);
+  const base = useMemo(() => {
+    const l = soloFijadas ? deCategoria.filter((x) => fijados.includes(x.id)) : deCategoria;
+    const porNombre = filtrarCompendio(l, { texto });
+    if (!hechas.size) return porNombre;
+    const vistas = new Set(porNombre);
+    return [...porNombre, ...l.filter((x) => hechas.has(x.id) && !vistas.has(x))];
+  }, [deCategoria, soloFijadas, fijados, texto, hechas]);
   const visibles = useMemo(() => ordenarCompendio(filtrarCompendio(base, { columnas: filtros }), orden), [base, filtros, orden]);
   const cuantosFiltros = Object.values(filtros).reduce((n, v) => n + v.length, 0);
   const porId = useMemo(() => new Map((lista ?? []).map((x) => [x.id, x])), [lista]);
   const entradasFijadas = fijados.flatMap((id) => porId.get(id) ?? []);
 
   /** Entra en un apartado; los filtros son de cada uno, salvo la edición, que se conserva. */
-  const abrir = (c: CategoriaCompendio, x?: EntradaCompendio) => {
+  const abrir = (c: CategoriaCompendio, x?: EntradaCompendio, baseId?: string) => {
+    setBaseInicial(baseId);
     if (c === 'clase') {
       setPila((p) => [...p, x ? { tipo: 'clase', id: x.id } : { tipo: 'edicionClases' }]);
       return;
@@ -276,7 +302,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   if (!categoria) {
     return (
       <main className="biblioteca compendio portada">
-        <PortadaCompendio lista={lista} error={error} fijadas={entradasFijadas} onAbrir={(c) => abrir(c)} onElegir={(x) => abrir(x.categoria, x)} />
+        <PortadaCompendio lista={lista} error={error} fijadas={entradasFijadas} onAbrir={(c) => abrir(c)} onElegir={(x, baseId) => abrir(x.categoria, x, baseId)} />
       </main>
     );
   }
@@ -357,7 +383,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
             <ul className="comp-filas">
               {visibles.map((x) => (
                 <li key={x.id} className={elegida?.id === x.id ? 'on' : ''}>
-                  <button type="button" className="comp-rejilla comp-fila" aria-pressed={elegida?.id === x.id} onClick={() => setElegida(x)}>
+                  <button type="button" className="comp-rejilla comp-fila" aria-pressed={elegida?.id === x.id} onClick={() => { setElegida(x); setBaseInicial(hechas.get(x.id)); }}>
                     <span className="comp-ic"><Dibujo x={x} /></span>
                     <b className="comp-nombre">{x.nombre}</b>
                     <span><EtiquetaEdicion edicion={x.version} /></span>
@@ -374,7 +400,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
       <aside className="panel comp-detalle" aria-label="Ficha elegida">
         <Esquinas />
         {elegida
-          ? <Detalle key={elegida.id} x={elegida} pjId={pjId} onPj={setPjDm} fijada={fijados.includes(elegida.id)} onFijar={fijar} />
+          ? <Detalle key={`${elegida.id}${baseInicial ?? ''}`} x={elegida} lista={lista ?? []} baseInicial={baseInicial} pjId={pjId} onPj={setPjDm} fijada={fijados.includes(elegida.id)} onFijar={fijar} />
           : (
             <div className="comp-vacio">
               <img src={ICONO_CATEGORIA[categoria]} alt="" />
@@ -383,7 +409,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
           )}
         <p className="comp-credito">
           Datos de <a href="https://5e.tools/" target="_blank" rel="noreferrer noopener">5etools</a>, de los libros oficiales de D&D (© Wizards of the Coast).
-          Iconos de armas, armaduras, conjuros y clases © Larian Studios (vía <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a>).
+          Dibujos de los objetos mágicos © Wizards of the Coast (vía 5etools). Iconos de armas, armaduras, conjuros y clases © Larian Studios (vía <a href="https://bg3.wiki/" target="_blank" rel="noreferrer noopener">bg3.wiki</a>).
         </p>
       </aside>
     </main>
@@ -394,9 +420,14 @@ function Retratito({ p }: { p: Personaje }) {
   return <span className="comp-retrato" style={{ '--pj': p.color } as CSSProperties}>{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>;
 }
 
-function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId: string; onPj: (id: string) => void; fijada: boolean; onFijar: (id: string) => void }) {
+function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; lista: EntradaCompendio[]; baseInicial?: string; pjId: string; onPj: (id: string) => void; fijada: boolean; onFijar: (id: string) => void }) {
   const { estado, rol, anadirCompendio } = useCofre();
   const avisar = useAvisar();
+  // Un «+1 Weapon» se hace sobre un arma: al elegirla, la ficha enseña ya sus números
+  const bases = useMemo(() => (esObjeto(entrada) ? basesDeMagico(entrada, lista) : []), [entrada, lista]);
+  const [baseId, setBaseId] = useState(baseInicial ?? (bases.length === 1 ? bases[0].id : undefined));
+  const sobre = bases.find((b) => b.id === baseId);
+  const x = useMemo(() => (sobre && esObjeto(entrada) ? conBase(entrada, sobre) : entrada), [entrada, sobre]);
   const [reparto, setReparto] = useState<Partial<Record<Caracteristica, number>>>({});
   const p = estado.personajes.find((q) => q.id === pjId);
   const mods = modsDe(x);
@@ -411,7 +442,8 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
   const [resistencias, setResistencias] = useState<string[]>([]);
   const pideOp = pideOpcion(x);
   const [opcion, setOpcion] = useState<string>();
-  const faltaElegir = (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas) || (!!pideOp && !opcion);
+  const faltaBase = bases.length > 0 && !sobre;
+  const faltaElegir = faltaBase || (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas) || (!!pideOp && !opcion);
   // Avisa (sin impedirlo) si aún no podría lanzarlo: los espacios los decide la clase y pueden llegar más tarde
   const sinEspacios = x.categoria === 'conjuro' && !!p && x.conjuro.nivel > 0 && !opcionesLanzamiento({ ...p, espaciosUsados: [], pactoUsados: 0 }, x.conjuro.nivel, [], edicionPj(estado, p)).length;
   const sinPermiso = motivoSinPermiso(estado, rol);
@@ -437,8 +469,15 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
           <h2>{x.nombre}</h2>
           <span className="comp-sub">{subtitulo(x)} <EtiquetaEdicion edicion={x.version} /></span>
         </div>
-        <BotonFijar x={x} fijada={fijada} onFijar={onFijar} conTexto />
+        <BotonFijar x={entrada} fijada={fijada} onFijar={onFijar} conTexto />
       </header>
+
+      {bases.length > 1 && (
+        <section>
+          <h3 className="k">{sobre ? `Sobre: ${sobre.nombre}` : tituloBases(bases)}</h3>
+          <ElegirBase bases={bases} valor={baseId} onElegir={(b) => setBaseId(b.id)} />
+        </section>
+      )}
 
       {x.categoria === 'conjuro' && <BloqueConjuro x={x} />}
       {x.categoria === 'conjuro' && (x.tiradas?.length || x.salvacion || x.conjuro.porNivel || x.clases.length > 0) && (
@@ -456,6 +495,7 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
         </dl>
       )}
       {esObjeto(x) && <DatosObjeto x={x} />}
+      {esObjeto(x) && !!x.objeto.habilidades?.length && <Poderes x={x} />}
       {x.categoria === 'opcion' && (
         <dl className="comp-datos">
           <div><dt>Tipo</dt><dd>{x.tipoOpcion}</dd></div>
@@ -549,13 +589,31 @@ function Detalle({ x, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; pjId
           )}
           <button type="button" className="comp-cta" disabled={!p || ya || faltaElegir} onClick={anadir}>
             {esJugador && p && <Retratito p={p} />}
-            {ya ? <><Icono d={UI.check} size={18} />{esJugador ? 'Ya lo tienes' : 'Ya lo tiene'}</>
+            {faltaBase ? tituloBases(bases) : ya ? <><Icono d={UI.check} size={18} />{esJugador ? 'Ya lo tienes' : 'Ya lo tiene'}</>
               : esJugador ? `Añadir a mi ${destino}`
                 : `Añadir ${destino === 'ficha' ? 'a la ficha' : 'al inventario'} de ${p ? primerNombre(p.nombre) : '…'}`}
           </button>
         </footer>
       )}
     </div>
+  );
+}
+
+/** Los conjuros y poderes que da un objeto mágico a quien lo lleva, con lo que gasta cada uno. */
+function Poderes({ x }: { x: EntradaObjeto }) {
+  return (
+    <section>
+      <h3 className="k">Poderes que da a quien lo lleva</h3>
+      <ul className="comp-poderes">
+        {x.objeto.habilidades!.map((h) => (
+          <li key={h.id}>
+            <span className="comp-ic">{h.iconoUrl ? <img src={h.iconoUrl} alt="" loading="lazy" /> : <IconoObjeto icono="scroll" />}</span>
+            <b>{h.nombre}</b>
+            <small>{h.cargas ? `${h.cargas} ${h.cargas === 1 ? 'carga' : 'cargas'}` : h.usosMax ? `${h.usosMax} ${h.usosMax === 1 ? 'uso' : 'usos'}${h.recarga && h.recarga !== 'Nunca' ? ` · ${h.recarga.toLowerCase()}` : ''}` : 'A voluntad'}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -573,10 +631,19 @@ function DatosObjeto({ x }: { x: EntradaObjeto }) {
         {o.bonoCa != null && <div><dt>CA</dt><dd>+{o.bonoCa}</dd></div>}
         {o.armadura?.fueMin && <div><dt>Fuerza mínima</dt><dd>{o.armadura.fueMin}</dd></div>}
         {o.armadura?.sigiloDesventaja && <div><dt>Sigilo</dt><dd>Desventaja</dd></div>}
+        {x.categoria === 'magico' && <div><dt>Rareza</dt><dd><Rareza r={o.rareza} /></dd></div>}
+        {x.categoria === 'magico' && <div><dt>Sintonización</dt><dd>{o.requiereSintonizacion ? 'Necesita' : 'No hace falta'}</dd></div>}
+        {!!o.bonoMagico && <div><dt>{o.armadura || x.grupo === 'Escudo mágico' ? 'CA mágica' : 'Ataque y daño'}</dt><dd>{conSigno(o.bonoMagico)}</dd></div>}
+        {!!o.bonoAtaque && <div><dt>Ataque</dt><dd>{conSigno(o.bonoAtaque)}</dd></div>}
+        {!!o.bonoDano && <div><dt>Daño mágico</dt><dd>{conSigno(o.bonoDano)}</dd></div>}
+        {o.danosExtra?.map((d, i) => <div key={i}><dt>Daño extra</dt><dd>{d.dado} {d.tipo && <TipoDanoBg3 tipo={d.tipo} />} {d.condicion && <small>{d.condicion}</small>}</dd></div>)}
+        {!!o.critico && o.critico < 20 && <div><dt>Crítico</dt><dd>{o.critico}–20</dd></div>}
+        {!!o.cargasMax && <div><dt>Cargas</dt><dd>{o.cargasMax} {o.recarga && <small>{o.recarga === 'Nunca' ? 'no se recuperan' : o.recarga}</small>}</dd></div>}
+        {o.maldito && <div><dt>Maldito</dt><dd>Sí</dd></div>}
         {x.clase === 'pocion' && <div><dt>Rareza</dt><dd className={`comp-rareza ${CLASE_RAREZA[o.rareza]}`}>{cap(o.rareza)}</dd></div>}
         {o.tiradaUso && <div><dt>Al beberla</dt><dd>{o.tiradaUso.formula} {o.tiradaUso.efecto === 'curacion' ? 'PV' : ''}</dd></div>}
         <div><dt>Peso</dt><dd>{fmtKg(o.pesoKg)}</dd></div>
-        <div><dt>Valor</dt><dd><ValorPo po={o.valorPo} /></dd></div>
+        <div title={x.categoria === 'magico' ? 'Orientativo, según su rareza' : undefined}><dt>Valor</dt><dd>{x.categoria === 'magico' && !o.valorPo ? 'Sin precio' : <ValorPo po={o.valorPo} />}</dd></div>
       </dl>
       {(o.propiedades?.length || o.otrasPropiedades?.length) ? (
         <section>

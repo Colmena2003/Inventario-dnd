@@ -32,6 +32,7 @@ export function aplicarMod(valor: unknown, mod: Mod, campo: string, quien: strin
   const arr = Array.isArray(valor) ? [...valor] : valor == null ? [] : [valor];
   switch (mod.mode) {
     case 'appendArr': return [...arr, ...items];
+    case 'appendIfNotExistsArr': return [...arr, ...items.filter((y) => !arr.some((z) => JSON.stringify(z) === JSON.stringify(y)))];
     case 'prependArr': return [...items, ...arr];
     case 'insertArr': {
       const i = typeof mod.index === 'number' ? mod.index : arr.length;
@@ -60,6 +61,8 @@ export function aplicarMod(valor: unknown, mod: Mod, campo: string, quien: strin
       const re = new RegExp(String(mod.replace), (mod.flags as string | undefined) ?? 'g');
       return reemplazarTexto(valor, re, String(mod.with ?? ''));
     }
+    case 'setProp': return mod.value;
+    case 'remove': return undefined;
     default: throw new Error(`${quien}: modo de copia sin soportar «${mod.mode}» en ${campo}`);
   }
 }

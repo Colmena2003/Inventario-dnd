@@ -710,8 +710,10 @@ export interface Modificador {
   sumaCar?: Caracteristica;
   /** Solo en `caBase`: más características que se suman (Bardo de la Danza: 10 + DES + CAR). */
   sumaCars?: Caracteristica[];
-  /** Solo en `caBase`: no vale con escudo (Dazzling Footwork). */
+  /** Solo en `caBase` y `ca`: no vale con escudo (Dazzling Footwork, Bracers of Defense). */
   sinEscudo?: boolean;
+  /** Solo en `ca`: no vale con armadura puesta (Bracers of Defense). */
+  sinArmadura?: boolean;
   /** Solo en `danoExtra`: no va siempre, se elige al tirar el daño («una vez por turno»: Revelación celestial). */
   condicion?: string;
 }

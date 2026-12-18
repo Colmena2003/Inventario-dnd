@@ -52,7 +52,7 @@ describe('habilidades de objeto', () => {
   it('se valida y se limpia como cualquier rasgo, más sus cargas', () => {
     expect(validarHabilidadObjeto({ ...grito, nombre: ' ' })).toBeTruthy();
     expect(validarHabilidadObjeto({ ...aliento, cargas: 0 })).toMatch(/cargas/);
-    expect(validarHabilidadesObjeto(Array.from({ length: 13 }, (_, i) => ({ ...grito, id: `h${i}` })))).toMatch(/12/);
+    expect(validarHabilidadesObjeto(Array.from({ length: 21 }, (_, i) => ({ ...grito, id: `h${i}` })))).toMatch(/20/);
     const l = limpiarHabilidadObjeto({ ...aliento, usosMax: 3, alcance: '  ', modificadores: [] } as HabilidadObjeto);
     expect(l.usosMax).toBeUndefined();
     expect('alcance' in l).toBe(false);

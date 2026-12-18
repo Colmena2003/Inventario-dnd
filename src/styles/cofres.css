@@ -97,8 +97,8 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .co-anadir .btn { display: inline-flex; align-items: center; gap: 6px; }
 .co-anadir .btn svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
 .co-buscar { position: relative; flex: 1; }
-.co-buscar .buscar { width: 100%; }
-.co-sugerencias { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--t-0d0b09); border: 1px solid var(--t-5e4c2c); border-radius: 4px; box-shadow: 0 12px 30px #000c; }
+.co-buscar .buscar, .co-buscar .buscar input { width: 100%; }
+.co-sugerencias { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--t-0d0b09); border: 1px solid var(--t-5e4c2c); border-radius: 4px; box-shadow: 0 12px 30px #000c; max-height: 360px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
 .co-sugerencias li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 3px; cursor: pointer; font-size: 15px; }
 .co-sugerencias li.on { background: #e2c27a1f; }
 .co-sugerencias small { margin-left: auto; color: var(--t-8f846f); }

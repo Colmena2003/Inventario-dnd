@@ -11,7 +11,7 @@ export function describirMod(m: Modificador): string {
   if (!def) return m.objetivo;
   const t = m.texto?.trim() ?? '';
   if (m.dado) return `+${m.dado} ${def.nombre.replace(/ \(todas\)$/, '')}`;
-  if (m.objetivo === 'caBase') return `CA base ${m.valor ?? 0}${m.sumaCar ? ` + ${ABREV_CAR[m.sumaCar]}` : ''}`;
+  if (m.objetivo === 'caBase') return `CA base ${m.valor ?? 0}${[...(m.sumaCar ? [m.sumaCar] : []), ...(m.sumaCars ?? [])].map((c) => ` + ${ABREV_CAR[c]}`).join('')}${m.hasta != null ? ` (máx. ${m.hasta})` : ''}`;
   switch (def.clase) {
     case 'dano': return `${def.nombre.replace(' a daño', '')}: ${t || '—'}`;
     case 'condicion': return `Inmune a: ${t || '—'}`;
@@ -32,7 +32,8 @@ export function describirMod(m: Modificador): string {
     return `${n === 1 ? 'Una' : n} ${n === 1 ? que[0] : que[1]} ${v >= 0 ? 'más' : 'menos'} por turno`;
   }
   if (m.fijar) return `${nombre} ${v}${u}`;
-  return `${conSigno(v)}${u} ${nombre}`;
+  const sin = [m.sinArmadura ? 'armadura' : '', m.sinEscudo ? 'escudo' : ''].filter(Boolean).join(' ni ');
+  return `${conSigno(v)}${u} ${nombre}${sin ? ` (sin ${sin})` : ''}`;
 }
 
 /** Nombre de una propiedad con su parámetro: «Versátil (1d10)», «Arrojadiza (6/18 m)». */
