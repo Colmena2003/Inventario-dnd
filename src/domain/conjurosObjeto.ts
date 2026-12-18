@@ -4,7 +4,7 @@
 // gastados, en el propio objeto (`usosConjuros`), que vuelven con su descanso. Puro.
 
 import { activosDe } from './efectos';
-import { rasgoHabilidadObjeto } from './habilidadesObjeto';
+import { habilidadesDeObjetos, rasgoHabilidadObjeto } from './habilidadesObjeto';
 import type { ConjuroDeObjeto, Estado, HabilidadPj, Objeto, Personaje } from './tipos';
 
 const PREFIJO = 'obj:';
@@ -59,6 +59,9 @@ export function espaciosDeObjetos(e: Pick<Estado, 'objetos'>, p: Pick<Personaje,
 
 /** Los rasgos de conjuro del personaje: los suyos y los que le enseñan sus objetos. */
 export const conjurosConObjetos = (e: Pick<Estado, 'objetos'>, p: Personaje): HabilidadPj[] => [...(p.habilidades ?? []), ...conjurosDeObjetos(e, p)];
+
+/** Todo lo que puede usar: los rasgos de su ficha, los conjuros que le enseñan sus objetos y lo que hacen. */
+export const rasgosConObjetos = (e: Pick<Estado, 'objetos'>, p: Personaje): HabilidadPj[] => [...conjurosConObjetos(e, p), ...habilidadesDeObjetos(e, p)];
 
 /** Un rasgo del personaje por su id, también si es el conjuro o una habilidad de un objeto. */
 export function rasgoDe(e: Pick<Estado, 'objetos'>, p: Personaje, id: string): HabilidadPj | undefined {

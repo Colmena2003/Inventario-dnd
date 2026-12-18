@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { formulaLanzada, type OpcionLanzamiento } from '../domain/conjuros';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import {
-  CARACTERISTICAS_SALV, COSTES, MECANICAS, mecanicaDe, nombreTirada, prepararTiradaHab, siguienteAtaque,
+  CARACTERISTICAS_SALV, COSTES, MECANICAS, mecanicaDe, nombreTirada, prepararTiradaHab, siguienteAtaque, textoRecarga,
   tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
 } from '../domain/habilidades';
 import { efectosParaTarjeta } from '../domain/efectosAtaque';
@@ -13,6 +13,7 @@ import { usa } from '../domain/herramientas';
 import { hoja } from '../domain/hoja';
 import { bonosDeHoja, efectoLanzado } from '../domain/lanzamiento';
 import { DESCRIPCION_MAX } from '../domain/registro';
+import { textoPoder } from '../domain/poderesObjeto';
 import { nivelTotal, primerNombre } from '../domain/reglas';
 import type { Caracteristica, Estado, HabilidadPj, Instancia, MecanicaHabilidad, Personaje, TarjetaHabilidad, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -112,8 +113,16 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
   };
   const gastar = (h: HabilidadPj, delta: number) => {
     const m = usarHabilidad(p.id, h.id, delta);
-    if (m) avisar(`${m}${h.recarga ? ` (vuelve con un ${h.recarga.toLowerCase()})` : ''}`, true);
+    if (m) avisar(`${m}${h.recarga && h.usosMax != null ? ` (${textoRecarga(h.recarga)})` : ''}`, true);
     return !m;
+  };
+  /** El poder de un objeto: gasta lo suyo, hace lo que hace (un espacio que vuelve, un efecto…) y lo enseña con sus dados. */
+  const usarPoder = (h: HabilidadPj) => {
+    const hecho = textoPoder(estado, p.id, h.id);
+    const m = usarHabilidad(p.id, h.id, -1);
+    if (m) { avisar(m, true); return; }
+    enviar(h);
+    avisar(`${h.nombre}${hecho ? `: ${hecho}` : ' usado: en el registro'}`);
   };
   /** Gasta el espacio y deja la tarjeta en el registro, con los dados del nivel al que se ha lanzado. */
   const lanzar = (h: HabilidadPj, o: OpcionLanzamiento) => {
@@ -141,7 +150,7 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
     avisar(tipo ? `${h.nombre}: ${h.resistenciaVariable?.de.includes(tipo) ? `resistencia a ${tipo}` : tipo}` : `${h.nombre}: nada elegido`);
   };
   /** Con la herramienta, lanzar abre el diálogo y la app aplica lo que hace; sin ella, solo gasta el espacio y deja la tarjeta. */
-  return { enviar, gastar, lanzar, ponerEfecto, cambiarResistencia, automatico: usa(estado, 'lanzamientos') };
+  return { enviar, gastar, usarPoder, lanzar, ponerEfecto, cambiarResistencia, automatico: usa(estado, 'lanzamientos') };
 }
 
 export type AccionesRasgo = ReturnType<typeof useAccionesRasgo>;

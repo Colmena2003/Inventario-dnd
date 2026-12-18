@@ -2,9 +2,11 @@
 // Tongue): la ficha trae sus `bases` y aquí se junta con la elegida. Sale una entrada normal, con los números de la
 // base y la magia encima, que ya sirve para el inventario, la biblioteca, los cofres y las tiendas. Puro.
 
-import type { EntradaCompendio, EntradaObjeto } from './compendio';
+import { textoArea } from './alcances';
+import type { EntradaCompendio, EntradaConjuro, EntradaObjeto } from './compendio';
 import type { Edicion } from './ediciones';
 import { sinAcentos } from './texto';
+import type { HabilidadObjeto } from './tipos';
 
 /** Las fichas base de una variante, en el orden del compendio. Vacío si el objeto ya está completo. */
 export function basesDeMagico(x: EntradaObjeto, compendio: readonly EntradaCompendio[]): EntradaObjeto[] {
@@ -34,8 +36,8 @@ export function conBase(x: EntradaObjeto, base: EntradaObjeto): EntradaObjeto {
   // Lo que la magia no toca lo pone la base; el precio se suma
   const { pesoKg: _p, valorPo, icono: _i, tipo: _t, categoria: _c, ...magia } = x.objeto;
   const b = base.objeto;
-  // Un «+1» se ve como su arma o su armadura (su dibujo es el de un martillo cualquiera); Flame Tongue, con el suyo
-  const icono = /\+\d/.test(x.nombre) ? base.iconoUrl ?? x.iconoUrl : x.iconoUrl ?? base.iconoUrl;
+  // Un «+1» o un Enspelled se ven como su arma o su armadura (su dibujo es el de una cualquiera); Flame Tongue, con el suyo
+  const icono = /\+\d|^Enspelled/.test(x.nombre) ? base.iconoUrl ?? x.iconoUrl : x.iconoUrl ?? base.iconoUrl;
   return {
     ...resto, id: `${x.id}:${base.id}`, nombre, clase: base.clase,
     ...(icono ? { iconoUrl: icono } : {}),
@@ -46,6 +48,72 @@ export function conBase(x: EntradaObjeto, base: EntradaObjeto): EntradaObjeto {
       valorPo: Math.round((valorPo + b.valorPo / n) * 100) / 100,
       ...(base.clase === 'arma' ? { armaBase: base.nombre } : {}),
     },
+  };
+}
+
+// ── El conjuro que lleva dentro ───────────────────────────────────
+
+export interface OpcionesConjuroObjeto {
+  /** El nivel al que sale, si es más alto que el suyo. */
+  nivel?: number;
+  /** La CD y el ataque del objeto; sin ellos, los de quien lo usa. */
+  cd?: number;
+  ataque?: string;
+  /** Cada carga de más, un nivel más, hasta estas. */
+  subeHasta?: number;
+  /** Lo que gasta: cargas, usos o el propio objeto. */
+  uso?: Partial<HabilidadObjeto>;
+}
+
+/** Un conjuro del compendio como habilidad de un objeto: se lanza entero (plantilla, salvaciones) sin gastar espacios. */
+export function habilidadDeConjuro(c: EntradaConjuro, id: string, op: OpcionesConjuroObjeto = {}): HabilidadObjeto {
+  const nivel = Math.max(c.conjuro.nivel, op.nivel ?? 0);
+  const sube = Math.floor((nivel - c.conjuro.nivel) / (c.conjuro.porNivelCada ?? 1));
+  const mas = c.conjuro.porNivel && sube > 0 ? `+${Array(sube).fill(c.conjuro.porNivel).join('+')}` : '';
+  const escala = c.conjuro.objetivos?.escala;
+  const { cdConjuros: _c, ...salvacion } = c.salvacion ?? { car: 'des' as const };
+  return {
+    id, nombre: c.nombre + (nivel > c.conjuro.nivel ? ` (nivel ${nivel})` : ''), tipo: 'otro', coste: c.coste.split(' · ')[0], mecanica: c.mecanica, conjuroAsociado: c.nombre,
+    ...(c.iconoUrl ? { iconoUrl: c.iconoUrl } : {}), ...(c.alcance ? { alcance: c.alcance } : {}), ...(c.duracionTexto ? { duracion: c.duracionTexto } : {}),
+    ...(c.alcancePies?.area ? { area: textoArea(c.alcancePies.area) } : {}),
+    ...(c.tiradas?.length ? {
+      tiradas: c.tiradas.map((t) => {
+        if (t.tipo === 'ataque') { const { bonoConjuros: _b, ...sin } = t; return op.ataque ? { ...sin, formula: `1d20${op.ataque}` } : t; }
+        return mas && !t.sinEscala ? { ...t, formula: `${t.formula}${mas}` } : t;
+      }),
+    } : {}),
+    ...(c.salvacion ? { salvacion: op.cd ? { ...salvacion, cd: op.cd } : c.salvacion } : {}),
+    ...op.uso,
+    compendioId: c.id,
+    conjuro: {
+      ...c.conjuro, nivel, innato: true, ...(c.alcance ? { alcance: c.alcance } : {}), ...(c.alcancePies ? { alcancePies: c.alcancePies } : {}),
+      // Ya viene a su nivel: los objetivos de más, también (Magic Missile a nivel 5: 7 dardos)
+      ...(sube > 0 && escala ? { objetivos: { ...c.conjuro.objetivos!, base: c.conjuro.objetivos!.base + escala.suma * Math.floor((nivel - c.conjuro.nivel) / (escala.cadaNiveles ?? 1)) } } : {}),
+      ...(op.subeHasta && op.subeHasta > 1 ? { subeConUsos: op.subeHasta } : {}),
+    },
+  };
+}
+
+/** Los conjuros que puede llevar dentro: los de su nivel, su edición y sus escuelas, por nombre. */
+export function conjurosParaObjeto(x: EntradaObjeto, compendio: readonly EntradaCompendio[]): EntradaConjuro[] {
+  const e = x.eligeConjuro;
+  if (!e) return [];
+  return compendio.filter((c): c is EntradaConjuro => c.categoria === 'conjuro' && c.version === x.version && c.conjuro.nivel === e.nivel
+    && (!e.escuelas || e.escuelas.includes(c.conjuro.escuela ?? ''))).sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+
+/** Le falta algo por elegir antes de poder añadirlo: sobre qué objeto va o qué conjuro lleva. */
+export const porElegir = (x: EntradaObjeto) => !!x.bases?.length || !!x.eligeConjuro;
+
+/** El objeto con ese conjuro dentro: «Spell Scroll: Fireball», «Longsword of Fireball». */
+export function conConjuro(x: EntradaObjeto, c: EntradaConjuro): EntradaObjeto {
+  const { eligeConjuro: e, ...resto } = x;
+  if (!e) return x;
+  const nombre = `${x.nombre.replace(/\s*\((?:Cantrip|Level \d|\d\w\w Level)\)/i, '')}: ${c.nombre}`.slice(0, 80);
+  const h = habilidadDeConjuro(c, 'ho-conjuro', { cd: e.cd, ataque: `+${e.ataque}`, uso: e.gasta === 'objeto' ? { consume: true } : { cargas: 1 } });
+  return {
+    ...resto, id: `${x.id}:${c.id}`, nombre, automatizacion: c.automatizacion === 'completa' ? 'completa' : 'parcial',
+    objeto: { ...x.objeto, nombre, habilidades: [h, ...(x.objeto.habilidades ?? [])], ...(e.gasta === 'objeto' ? { funcionaSinEquipar: true } : {}) },
   };
 }
 

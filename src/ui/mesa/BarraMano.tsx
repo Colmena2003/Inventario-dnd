@@ -11,7 +11,7 @@ import { afiliacionDe } from '../../domain/hudMesa';
 import { contenidoBarra, idHab, idObj, leerDisposicion, type DisposicionBarra } from '../../domain/barraMano';
 import { espaciosDe, nivelDeConjuro, opcionesDe } from '../../domain/conjuros';
 import { conjurosDeObjetos, espaciosDeObjetos } from '../../domain/conjurosObjeto';
-import { tiradasDe } from '../../domain/habilidades';
+import { textoRecarga, tiradasDe } from '../../domain/habilidades';
 import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
@@ -50,7 +50,7 @@ import { ArmasCriatura, CentroCriatura } from '../criatura/BarraCriatura';
 import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, type FichaInfo } from './InfoHud';
 import { MedallonClase } from './MedallonClase';
 import { useVistaObjeto } from './VistaObjetoMesa';
-import { habilidadesDeObjetos } from '../../domain/habilidadesObjeto';
+import { deIdHabilidadObjeto, habilidadesDeObjetos } from '../../domain/habilidadesObjeto';
 import { costesArma, costesHabilidad, costesObjeto, sinPagar } from '../../domain/costesBarra';
 import { CostesIcono, textoCostes } from './CostesIcono';
 import { CasillaComun, fichaBoton, RejillaBarra, type Celda, type CeldaEnGrupo } from './RejillaBarra';
@@ -331,10 +331,12 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     // cofre, que gasta el uso y pone su efecto
     const receta = recetaDe(estado, p, x);
     if (receta) {
-      if (agotado(x, receta)) { avisar(`${x.nombre}: sin usos${x.recarga ? ` (vuelve con un ${x.recarga.toLowerCase()})` : ''}`, true); return; }
+      if (agotado(x, receta)) { avisar(`${x.nombre}: sin usos${x.recarga ? ` (${textoRecarga(x.recarga)})` : ''}`, true); return; }
       setUsando(x);
       return;
     }
+    // El poder de un objeto: un clic lo usa (gasta lo suyo y hace su efecto) y deja su tarjeta con los dados y la salvación
+    if (deIdHabilidadObjeto(x.id)) { acciones.usarPoder(x); return; }
     menu(e, [
       { titulo: x.nombre },
       ...tiradasDe(x).map((t) => ({ texto: `Tirar ${textoBoton(t, bonos)}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),

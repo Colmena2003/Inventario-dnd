@@ -94,7 +94,7 @@ function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: A
     try { localStorage.setItem(CLAVE_PESTANA, t); } catch { /* solo se pierde al recargar */ }
   };
   const lista = p.habilidades ?? [];
-  const cuenta: Record<PestanaFicha, number | null> = { datos: null, conjuros: lista.filter(esConjuro).length + conjurosDeObjetos(estado, p).length + habilidadesDeObjetos(estado, p).filter((x) => x.conjuro).length, rasgos: lista.filter((x) => !esConjuro(x)).length };
+  const cuenta: Record<PestanaFicha, number | null> = { datos: null, conjuros: lista.filter(esConjuro).length + conjurosDeObjetos(estado, p).length + habilidadesDeObjetos(estado, p).filter((x) => x.conjuro).length, rasgos: lista.filter((x) => !esConjuro(x)).length + habilidadesDeObjetos(estado, p).filter((x) => !x.conjuro).length };
   const moverCon = (e: KeyboardEvent<HTMLDivElement>) => {
     const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!paso) return;

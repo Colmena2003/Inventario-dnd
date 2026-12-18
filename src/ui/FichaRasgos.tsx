@@ -4,7 +4,8 @@
 import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
 import { PREFIJO_MAESTRIA } from '../domain/maestrias';
 import { esConjuro } from '../domain/conjuros';
-import { nombreTipo, type BonosConjuro } from '../domain/habilidades';
+import { habilidadesDeObjetos } from '../domain/habilidadesObjeto';
+import type { BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { describirMecanica } from '../domain/mecanicasRasgo';
@@ -17,13 +18,13 @@ import { vecinosDe } from './ListaRasgos';
 import { useOrdenRasgos } from './ordenRasgos';
 import { Icono } from './piezas';
 import { IconoRasgo, sinIlustracion } from './glifos';
-import { BarraRasgos, BotonOjo, CuerpoRasgo, FilaRasgo } from './RasgoPiezas';
+import { BarraRasgos, BotonOjo, CuerpoRasgo, esDeObjeto, FilaRasgo, origenDe } from './RasgoPiezas';
 
 // Cambiar de arma una maestría (2024): se carga solo en esos rasgos (A5.2: fuera del paquete principal)
 const CambiarMaestria = lazy(() => import('./CambiarMaestria').then((m) => ({ default: m.CambiarMaestria })));
 
 export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
-  const { colocarHabilidad } = useCofre();
+  const { estado, colocarHabilidad } = useCofre();
   const [elegido, setElegido] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const [tipo, setTipo] = useState<TipoHabilidadPj | null>(null);
@@ -35,7 +36,10 @@ export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
   const lista = todas.filter((x) => !esConjuro(x));
   const visibles = lista.filter((x) => !tipo || (x.tipo ?? 'otro') === tipo);
   const orden = useOrdenRasgos(visibles.map((x) => x.id), (id, destino, lado) => colocarHabilidad(p.id, id, destino, lado));
-  const actual = visibles.find((x) => x.id === elegido) ?? visibles[0];
+  // Los poderes de lo que lleva puesto, debajo: se usan igual, pero se van con el objeto
+  const poderes = useMemo(() => habilidadesDeObjetos(estado, p).filter((x) => !esConjuro(x)), [estado, p]);
+  const deObjetos = tipo ? [] : poderes;
+  const actual = [...visibles, ...deObjetos].find((x) => x.id === elegido) ?? visibles[0] ?? deObjetos[0];
   const enEdicion = todas.find((x) => x.id === editando);
 
   return (
@@ -49,7 +53,14 @@ export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
               onActivar={() => { setElegido(x.id); setEditando(null); }}
             />
           ))}
-          {!lista.length && <li className="rs-vacio">Aún no hay rasgos. Añade con el «+» los de raza, clase o dotes con su texto completo.</li>}
+          {deObjetos.length > 0 && <li className="rs-sep">De tus objetos</li>}
+          {deObjetos.map((x) => (
+            <FilaRasgo
+              key={x.id} p={p} h={x} bonos={bonos} acciones={acciones} nivelPj={nivelPj} activa={actual?.id === x.id}
+              onActivar={() => { setElegido(x.id); setEditando(null); }}
+            />
+          ))}
+          {!lista.length && !deObjetos.length && <li className="rs-vacio">Aún no hay rasgos. Añade con el «+» los de raza, clase o dotes con su texto completo.</li>}
         </ul>
       </div>
 
@@ -79,11 +90,12 @@ function Detalle({ p, x, bonos, acciones, nivelPj, onEditar }: { p: Personaje; x
         <span className="rs-tile grande"><IconoRasgo h={sinIlustracion(x)} tam={sinIlustracion(x).iconoUrl ? undefined : 36} /></span>
         <div>
           <h3>{x.nombre}</h3>
-          <span className="rs-tag">{nombreTipo(x.tipo)}</span>
+          <span className="rs-tag">{origenDe(x)}</span>
         </div>
         <span className="rg-ficha-acc">
           <BotonOjo h={x} acciones={acciones} />
-          <button type="button" className="rs-icono" aria-label={`Editar ${x.nombre}`} title="Editar" onClick={onEditar}><Icono d={UI.lapiz} size={14} /></button>
+          {/* El de un objeto se edita en el objeto */}
+          {!esDeObjeto(x) && <button type="button" className="rs-icono" aria-label={`Editar ${x.nombre}`} title="Editar" onClick={onEditar}><Icono d={UI.lapiz} size={14} /></button>}
         </span>
       </header>
       {/* Lo que hace solo: sus ataques ya están en la hoja y sus pasivas saltan al lanzar conjuros */}

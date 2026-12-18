@@ -548,6 +548,14 @@ export interface HabilidadObjeto extends HabilidadPj {
   conjuroAsociado?: string;
   /** Gasta esas cargas del objeto en vez de tener usos propios. */
   cargas?: number;
+  /** Lo que le pone a quien lo usa mientras dura (volar 10 minutos, resistencia al fuego 1 hora). */
+  alUsar?: PlantillaEfecto;
+  /** Devuelve un espacio de conjuro gastado, el más alto hasta ese nivel (Pearl of Power: 3). */
+  recuperaEspacio?: number;
+  /** Lo que sube para siempre a quien la usa (un manual que se lee: +2 CON, hasta 30): queda como un rasgo en su ficha. */
+  paraSiempre?: Modificador[];
+  /** Gasta el propio objeto: al usarla se va una unidad (un pergamino se deshace al leerlo). */
+  consume?: boolean;
 }
 
 /** Lo que un objeto aplica a quien lo usa (sin id: se crea al usarlo). */

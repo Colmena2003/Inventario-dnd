@@ -17,7 +17,7 @@ import {
 import { CLAVES, NOMBRE_MONEDA, type ClaveMoneda } from '../domain/monedas';
 import type { EntradaCompendio, EntradaObjeto } from '../domain/compendio';
 import { edicionDe } from '../domain/ediciones';
-import { basesDeMagico, entradaHallada, hallarObjetos } from '../domain/objetosMagicos';
+import { entradaHallada, hallarObjetos, porElegir } from '../domain/objetosMagicos';
 import { datosDeCompendio } from '../domain/plantillasTienda';
 import { CATEGORIAS, COLOR_RAREZA, fmtNum, RAREZAS } from '../domain/reglas';
 import type { Categoria, FichaObjeto, Rareza } from '../domain/tipos';
@@ -532,7 +532,7 @@ function BuscarFicha({ bib, onElegir, onCrear, onCompendio, texto = onCompendio 
     const o = opciones[k];
     if (!o) return;
     if (o.f) onElegir(o.f.id);
-    else if (o.h) { if (o.h.x.bases?.length && !o.h.base) setSinBase(o.h.x); else onCompendio?.(entradaHallada(o.h)); }
+    else if (o.h) { const x = entradaHallada(o.h); if (porElegir(x)) setSinBase(x); else onCompendio?.(x); }
     else onCrear(q.trim());
     setQ(''); setI(0);
   };
@@ -544,7 +544,7 @@ function BuscarFicha({ bib, onElegir, onCrear, onCompendio, texto = onCompendio 
   };
   return (
     <div className="co-buscar">
-      {sinBase && <VentanaBase x={sinBase} bases={basesDeMagico(sinBase, compendio ?? [])} onCerrar={() => setSinBase(null)} onElegir={(x) => { onCompendio?.(x); setSinBase(null); }} />}
+      {sinBase && <VentanaBase x={sinBase} compendio={compendio ?? []} onCerrar={() => setSinBase(null)} onElegir={(x) => { onCompendio?.(x); setSinBase(null); }} />}
       <label className="buscar">
         <span className="sr-only">Añadir un objeto</span>
         <Icono d={UI.lupa} />

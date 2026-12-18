@@ -12,7 +12,7 @@ import { habilidadesDeObjetos, limpiarHabilidadObjeto } from './habilidadesObjet
 import { hoja } from './hoja';
 import { aplicarLanzamiento, prepararLanzamiento } from './lanzamiento';
 import { validarObjeto } from './objetos';
-import { basesDeMagico, conBase, entradaHallada, hallarConBase, hallarObjetos, nombreConBase } from './objetosMagicos';
+import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto, entradaHallada, hallarConBase, hallarObjetos, nombreConBase } from './objetosMagicos';
 import { datosDeCompendio } from './plantillasTienda';
 import type { Estado, Objeto } from './tipos';
 
@@ -85,7 +85,8 @@ describe('objetos mágicos del compendio', () => {
 
   it('todos se pueden añadir, equipar y sintonizar, y la hoja sale con números', () => {
     for (const y of magicos) {
-      const x = y.bases ? conBase(y, basesDeMagico(y, todo)[0]) : y;
+      const sobre = y.bases ? conBase(y, basesDeMagico(y, todo)[0]) : y;
+      const x = sobre.eligeConjuro ? conConjuro(sobre, conjurosParaObjeto(sobre, todo)[0]) : sobre;
       // Un barco o un carro no caben en la mochila: la app avisa del sobrepeso, y es lo correcto
       if (x.objeto.pesoKg > 60) continue;
       const { e, id, objetos } = puesto(x);
@@ -143,7 +144,7 @@ describe('objetos mágicos del compendio', () => {
   });
 
   it('la CD de sus conjuros es la de los conjuros, no la de otra cosa que haga el objeto', () => {
-    const cds = (n: string, v: string) => [...new Set(de(n, v).objeto.habilidades!.filter((h) => h.salvacion).map((h) => h.salvacion!.cd ?? 'propia'))];
+    const cds = (n: string, v: string) => [...new Set(de(n, v).objeto.habilidades!.filter((h) => h.conjuro && h.salvacion).map((h) => h.salvacion!.cd ?? 'propia'))];
     for (const v of ['2014', '2024']) {
       // Los dos dicen una CD 17: la de su explosión. Sus conjuros van con la de quien lo empuña
       expect(cds('Staff of the Magi', v), v).toEqual(['propia']);
@@ -184,7 +185,7 @@ describe('objetos mágicos del compendio', () => {
   it('todos los conjuros de los objetos se pueden lanzar: traen sus datos y siguen al guardar el objeto', () => {
     let n = 0;
     for (const x of magicos) {
-      for (const h of x.objeto.habilidades ?? []) {
+      for (const h of (x.objeto.habilidades ?? []).filter((y) => y.conjuroAsociado)) {
         expect(h.conjuro, `${x.nombre}: ${h.nombre}`).toMatchObject({ innato: true });
         expect(h.conjuro!.tipo, `${x.nombre}: ${h.nombre}`).toBeTruthy();
         expect(limpiarHabilidadObjeto(h).conjuro, h.nombre).toEqual(h.conjuro);

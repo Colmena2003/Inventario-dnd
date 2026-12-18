@@ -8,7 +8,8 @@ import { modoAutomatismo } from './automatismos';
 import { agotadoRecurso, gastar } from './economia';
 import { conTurno } from './turnos';
 import { espaciosConExtra, gastarEspacio, gastarPacto, lanzarConjuro, pacto } from './conjuros';
-import { espaciosDeObjetos } from './conjurosObjeto';
+import { espaciosDeObjetos, rasgoDe, rasgosConObjetos } from './conjurosObjeto';
+import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import { actorDe, instancia, normalizar } from './actor';
 import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
@@ -54,6 +55,9 @@ export const REACCIONES: DefReaccion[] = [
   { id: 'contragolpe', nombre: 'Contragolpe', nombres: /^(backlash|contragolpe|rebote)$/, disparo: 'te-danan', texto: 'Reduce el daño 4d6 + su característica de conjuros; si viene de una criatura a 60 pies, esta salva CON o recibe 4d6 de fuerza (la mitad si supera).' },
 ];
 
+/** «Counterspell (nivel 9)», el de un objeto que lo lanza más alto, es Counterspell. */
+const sinNivel = (nombre: string) => normalizar(nombre.replace(/ \(nivel \d\)$/, ''));
+
 export interface ReaccionDisponible { def: DefReaccion; habilidad: HabilidadPj }
 
 /** El espacio más bajo con el que puede lanzar un conjuro de ese nivel (o la magia del pacto), o null si no le queda. */
@@ -70,8 +74,9 @@ export function espacioPara(p: Personaje, nivel: number, extra: readonly number[
 export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): ReaccionDisponible[] {
   const p = e.personajes.find((x) => x.id === personajeId);
   if (!p || agotadoRecurso(e, personajeId, 'reaccion') || p.pvActual <= 0 || modoAutomatismo(e, 'reacciones') === 'apagado') return [];
-  return (p.habilidades ?? []).flatMap((h) => {
-    const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(normalizar(h.nombre)));
+  // También las que le da un objeto (el Shield de un Staff of Defense), con sus cargas
+  return rasgosConObjetos(e, p).flatMap((h) => {
+    const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(sinNivel(h.nombre)));
     if (!def) return [];
     if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p))) return [];
     if (h.conjuro?.innato && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
@@ -84,20 +89,21 @@ export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): 
 /** Usa la reacción: la gasta, gasta el espacio si es un conjuro, aplica su efecto y lo anota en el registro. */
 export function usarReaccion(e: Estado, personajeId: string, habilidadId: string, entrada: EntradaRegistro, efectoId: string): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
-  const h = p?.habilidades?.find((x) => x.id === habilidadId);
-  const def = h && REACCIONES.find((r) => r.nombres.test(normalizar(h.nombre)));
+  const h = p && rasgoDe(e, p, habilidadId);
+  const def = h && REACCIONES.find((r) => r.nombres.test(sinNivel(h.nombre)));
   if (!p || !h || !def) throw new Error('Esa reacción ya no está en la ficha');
   if (agotadoRecurso(e, personajeId, 'reaccion')) throw new Error(`${p.nombre} ya ha gastado su reacción`);
   let r = e;
   if (h.conjuro) {
-    const espacio = espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p));
-    if (!espacio && !h.conjuro.innato) throw new Error(`${p.nombre} no tiene espacio para ${h.nombre}`);
-    r = lanzarConjuro(r, personajeId, habilidadId, espacio ?? { nivel: 0 });
+    const espacio = h.conjuro.innato ? { nivel: h.conjuro.nivel } : espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p));
+    if (!espacio) throw new Error(`${p.nombre} no tiene espacio para ${h.nombre}`);
+    r = lanzarConjuro(r, personajeId, habilidadId, espacio);
   }
   // La reacción se gasta aunque el rasgo no diga su coste
   r = gastar(r, personajeId, 'reaccion');
   // Y un uso, si el rasgo los cuenta
-  if (!h.conjuro && h.usosMax != null) {
+  if (!h.conjuro && deIdHabilidadObjeto(h.id)) r = usarHabilidadObjeto(r, personajeId, h.id, -1);
+  else if (!h.conjuro && h.usosMax != null) {
     const q = h.usos ?? h.usosMax;
     if (q <= 0) throw new Error(`No le quedan usos de ${h.nombre}`);
     r = { ...r, personajes: r.personajes.map((x) => (x.id !== personajeId ? x : { ...x, habilidades: (x.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usos: q - 1 } : y)) })) };
@@ -128,12 +134,12 @@ export interface PlanContrahechizo {
   texto: string;
 }
 
-export const esContrahechizo = (h: Pick<HabilidadPj, 'nombre'>) => /^(contrahechizo|counterspell)$/.test(normalizar(h.nombre));
+export const esContrahechizo = (h: Pick<HabilidadPj, 'nombre'>) => /^(contrahechizo|counterspell)$/.test(sinNivel(h.nombre));
 
 export function prepararContrahechizo(e: Estado, personajeId: string, habilidadId: string, entradaId: string,
   o: { nivelEspacio?: number; generar?: (caras: number) => number } = {}): { ok: true; plan: PlanContrahechizo } | { ok: false; motivo: string } {
   const p = e.personajes.find((x) => x.id === personajeId);
-  const h = p?.habilidades?.find((x) => x.id === habilidadId);
+  const h = p && rasgoDe(e, p, habilidadId);
   const x = (e.registro ?? []).find((y) => y.id === entradaId);
   if (!p || !h?.conjuro || !esContrahechizo(h)) return { ok: false, motivo: 'No tiene Contrahechizo' };
   if (x?.tipo !== 'lanzamiento' || x.lanzamiento.rasgo) return { ok: false, motivo: 'Eso no es un conjuro' };
@@ -142,7 +148,8 @@ export function prepararContrahechizo(e: Estado, personajeId: string, habilidadI
   if (agotadoRecurso(e, personajeId, 'reaccion')) return { ok: false, motivo: `${p.nombre} ya ha gastado su reacción` };
   const extra = espaciosDeObjetos(e, p);
   const ed = edicionPj(e, p);
-  const espacio = espacioPara(p, Math.max(h.conjuro.nivel, o.nivelEspacio ?? 0), extra, ed);
+  // El de un objeto sale a su nivel y gasta lo suyo
+  const espacio = h.conjuro.innato ? { nivel: h.conjuro.nivel } : espacioPara(p, Math.max(h.conjuro.nivel, o.nivelEspacio ?? 0), extra, ed);
   if (!espacio) return { ok: false, motivo: `${p.nombre} no tiene espacio para Contrahechizo` };
   const nivel = x.lanzamiento.nivel;
   const nombre = `${x.lanzamiento.nombre} (nivel ${nivel})`;
@@ -159,7 +166,7 @@ export function prepararContrahechizo(e: Estado, personajeId: string, habilidadI
     return { ok: true, plan: { espacio, edicion: ed, exito, tirada, texto: `${nombre} ${exito ? 'falla' : 'sigue: no supera la prueba'}` } };
   }
   // 2024: salva quien lo lanza (personaje o criatura) contra la CD de conjuros de quien contrarresta
-  const cd = bonos.cd ?? 10;
+  const cd = h.salvacion?.cd ?? bonos.cd ?? 10;
   const lanzador = x.lanzamiento.criatura ?? x.quien;
   const s = lanzador ? tirarSalvacion(e, lanzador, 'con', cd, `Salvación de CON · Contrahechizo (CD ${cd})`, generar) : null;
   if (!s) return { ok: false, motivo: 'Quien lanzó el conjuro ya no está' };
@@ -169,7 +176,7 @@ export function prepararContrahechizo(e: Estado, personajeId: string, habilidadI
 /** Usa Contrahechizo: gasta su reacción y su espacio, marca el conjuro y, en 2024, devuelve el espacio a quien lo lanzó. */
 export function usarContrahechizo(e: Estado, personajeId: string, habilidadId: string, entradaId: string, plan: PlanContrahechizo, base: Pick<EntradaRegistro, 'id' | 'fecha' | 'autor'>): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
-  const h = p?.habilidades?.find((x) => x.id === habilidadId);
+  const h = p && rasgoDe(e, p, habilidadId);
   const x = (e.registro ?? []).find((y) => y.id === entradaId);
   if (!p || !h || !esContrahechizo(h)) throw new Error('Esa reacción ya no está en la ficha');
   if (x?.tipo !== 'lanzamiento') throw new Error('Ese conjuro ya no está en el registro');

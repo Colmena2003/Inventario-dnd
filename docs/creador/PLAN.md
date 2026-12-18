@@ -11,7 +11,10 @@ Variantes («+1 Weapon», Flame Tongue): `bases` + `forma`; `domain/objetosMagic
 `Modificador.sinArmadura`/`sinEscudo` valen en `ca`; `hasta`, también en `caBase`. Los poderes van en `Objeto.habilidades` (máximo 20).
 Conjuros de objeto (repaso, rama mesa/repaso-magicos): `HabilidadObjeto.conjuro` innato → `rasgoDeHabilidadObjeto` da un conjuro entero, `opcionesDe` ofrece un nivel por carga
 (`DatosConjuro.subeConUsos`) y `lanzarConjuro` gasta en el objeto (`usarHabilidadObjeto`). Su texto se lee del compendio al lanzar. Golpe desarmado: `ataque:desarmado`, `dano:desarmado`.
-Pendiente: las reacciones de un objeto (Shield, Counterspell) no saltan en la ventana de respuesta, y lo condicionado de las 791 fichas de solo texto y 823 parciales.
+Poderes del texto (`scripts/5etools/poderesTexto.ts`): cada párrafo que se activa (acción, adicional, reacción, cargas o «can't be used again until…») → `HabilidadObjeto` con coste,
+usos, dados, salvación, área y lo que pone (`alUsar`), devuelve (`recuperaEspacio`), sube (`paraSiempre`: manuales) o gasta (`consume`: pergaminos). Los hace `domain/poderesObjeto.ts`.
+Conjuro a elegir (`eligeConjuro`: Spell Scroll, Enspelled, Spellwrought Tattoo): `conConjuro`, `ElegirConjuro` y `VentanaBase`. Las reacciones de objetos salen de `rasgosConObjetos`.
+Pendiente: unas 400 fichas de solo texto, los Spell Gem y Ring of Spell Storing (guardan conjuros), subir la característica que elijas (Book of Vile Darkness) y poner al día los objetos ya añadidos.
 
 ## 000000. AUTOMATIZACIONES BG3 (2026-12-18, rama mesa/automatizar-bg3)
 Rasgos pasivos de clase en `domain/pasivasClase.ts` (reconocidos por nombre o final del compendioId, valen para fichas viejas): crítico mejorado/superior,

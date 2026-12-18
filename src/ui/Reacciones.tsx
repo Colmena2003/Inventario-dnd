@@ -79,12 +79,12 @@ export function Contrahechizos({ l }: { l: Extract<EntradaRegistro, { tipo: 'lan
             const extra = espaciosDeObjetos(estado, p);
             const minimo = espacioPara(p, 3, extra, ed);
             // 2014: con un espacio igual o mayor que el nivel del conjuro, lo anula sin prueba
-            const anula = ed === '2014' && minimo && minimo.nivel < z.nivel ? espacioPara(p, z.nivel, extra, ed) : null;
+            const anula = !r.habilidad.conjuro?.innato && ed === '2014' && minimo && minimo.nivel < z.nivel ? espacioPara(p, z.nivel, extra, ed) : null;
             const usar = (nivel?: number) => { if (!contrahechizo(p.id, r.habilidad.id, l.id, nivel)) avisar(`${primerNombre(p.nombre)} usa Contrahechizo`); };
             return (
               <span key={`${p.id}:${r.habilidad.id}`} className="tj-contra-btns">
                 <button type="button" className="apl-btn tj-reaccion" title={r.def.texto} onClick={() => usar()}>
-                  <IconoAccion tipo="reaccion" tam={15} />{filas.length > 1 || rol.tipo === 'dm' ? `${primerNombre(p.nombre)}: ` : ''}Contrahechizo
+                  <IconoAccion tipo="reaccion" tam={15} />{filas.length > 1 || rol.tipo === 'dm' ? `${primerNombre(p.nombre)}: ` : ''}Contrahechizo{r.habilidad.fuente?.tipo === 'objeto' ? ` (${r.habilidad.fuente.nombre})` : ''}
                 </button>
                 {anula && <button type="button" className="apl-btn" title={`Con un espacio de nivel ${anula.nivel}: lo anula sin prueba`} onClick={() => usar(anula.nivel)}>nivel {anula.nivel}</button>}
               </span>

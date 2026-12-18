@@ -60,6 +60,9 @@ interface BaseEntrada {
   automatizacion: Automatizacion;
 }
 
+/** El conjuro que guarda un objeto mágico: su nivel, de qué escuelas puede ser y si se gasta con él o con sus cargas. */
+export interface EligeConjuroMagico { nivel: number; escuelas?: string[]; cd: number; ataque: number; gasta: 'objeto' | 'carga' }
+
 export interface EntradaObjeto extends BaseEntrada {
   /** Los mágicos van en su propio apartado (magicos.json); por lo demás son objetos como los otros. */
   categoria: 'objeto' | 'magico';
@@ -74,6 +77,8 @@ export interface EntradaObjeto extends BaseEntrada {
   bases?: string[];
   /** Cómo se llama ya con su base: «+1 » + «Longsword», «Plate Armor» + « of Fire Resistance». */
   forma?: { antes?: string; despues?: string; quita?: string };
+  /** Lleva dentro un conjuro que se elige al añadirlo (Spell Scroll, Enspelled Weapon): de qué nivel y con qué CD. */
+  eligeConjuro?: EligeConjuroMagico;
   objeto: Partial<DatosFicha> & Pick<DatosFicha, 'nombre' | 'icono' | 'categoria' | 'rareza' | 'pesoKg' | 'valorPo'>;
 }
 
@@ -674,6 +679,7 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
   if (!p) throw new Error('El personaje ya no existe');
   if (esObjeto(x)) {
     if (x.bases?.length) throw new Error(`Elige sobre qué objeto va ${x.nombre}`);
+    if (x.eligeConjuro) throw new Error(`Elige qué conjuro lleva ${x.nombre}`);
     const propietario: Propietario = { tipo: 'personaje', id: pjId };
     const datos: Objeto = {
       ...(x.objeto as Objeto), ...(x.categoria === 'magico' && x.descripcion ? { descripcion: x.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(x.objeto.cargasMax ? { cargas: x.objeto.cargasMax } : {}),

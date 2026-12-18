@@ -40,6 +40,15 @@ export const nombreCar = (c: Caracteristica) => CARACTERISTICAS_SALV.find((x) =>
 
 export const COSTES = ['Acción', 'Acción adicional', 'Reacción', 'Gratuita', 'Pasivo', '1 minuto', 'Ritual'];
 
+/** Cuándo vuelven sus usos, para leerlo: «vuelve con un descanso largo», «vuelve al amanecer», «no vuelve solo (7 días)». */
+export function textoRecarga(recarga: string | undefined): string {
+  const r = recarga?.trim() ?? '';
+  const nunca = r.match(/^nunca(?: sola)?(?: (\(.+\)))?$/i);
+  if (!r || nunca) return `no vuelve solo${nunca?.[1] ? ` ${nunca[1]}` : ''}`;
+  const t = r.charAt(0).toLocaleLowerCase('es') + r.slice(1);
+  return /^descanso/.test(t) ? `vuelve con un ${t}` : `vuelve ${t}`;
+}
+
 export type TipoAccion = 'accion' | 'adicional' | 'reaccion';
 
 /** Qué gasta un coste escrito a mano o de la wiki: «Acción adicional · Nivel 2». Una acción legendaria es otra cosa. */
