@@ -24,7 +24,7 @@ import { condicionDe, efectosCondiciones } from './condiciones';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
 import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { gastar, recursoDe, type RecursoTurno } from './economia';
-import { edicionDe } from './ediciones';
+import { edicionDe, edicionDeActor } from './ediciones';
 import { aplicar, sumar, valor } from './efectos';
 import {
   bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO,
@@ -424,7 +424,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   for (const [id, n] of danoA) {
     const a = actorDe(e, id)!;
     const despues = Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales));
-    const conc = n > 0 && concentracionDe(e, id) ? cdConcentracion(n, edicionDe(e)) : undefined;
+    const conc = n > 0 && concentracionDe(e, id) ? cdConcentracion(n, edicionDeActor(e, id)) : undefined;
     golpes.push({ personajeId: id, nombre: nombreDe(e, id), n, pvAntes: a.pvActual, pvDespues: despues, pvMax: a.pvMax, ...(conc ? { concentracion: conc } : {}) });
     if (n > 0) plan.danos.push({ actorId: id, n });
   }

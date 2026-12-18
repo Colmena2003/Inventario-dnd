@@ -13,7 +13,7 @@ import type { AlcanceArma } from './alcances';
 import { condicionDe, defCondicion, efectosCondiciones, reglaDe, type IdCondicion } from './condiciones';
 import { combinarModos, type Modo } from './dados';
 import { economiaDe, escondido, esquiva } from './economia';
-import { edicionDe } from './ediciones';
+import { edicionDeActor } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { distanciaEntre, hostiles } from './movimiento';
@@ -108,7 +108,7 @@ export function piesEntre(e: Estado, a: Ficha, b: Ficha): number {
 function enPie(e: Estado, actorId: string): boolean {
   const x = actorDe(e, actorId);
   if (!x || x.pvActual <= 0) return false;
-  const ed = edicionDe(e);
+  const ed = edicionDeActor(e, actorId);
   return !x.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }
 
@@ -135,7 +135,7 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   const r: Contra = { vent: [], desv: [], autoCrit: false };
   const a = actorDe(e, objetivoId);
   if (!a) return r;
-  const ids = new Set(efectosCondiciones(a, edicionDe(e), a.inmuneCondiciones).activas);
+  const ids = new Set(efectosCondiciones(a, edicionDeActor(e, objetivoId), a.inmuneCondiciones).activas);
   const nombre = (id: IdCondicion) => `${a.nombre}: ${defCondicion(id).nombre.toLowerCase()}`;
   for (const id of ['cegado', 'apresado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado'] as const) if (ids.has(id)) r.vent.push(nombre(id));
   if (ids.has('derribado')) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
@@ -148,7 +148,7 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     const ayuda = ayudaContra(e, yo.id, objetivoId);
     if (ayuda) { r.vent.push(`ayuda de ${ayuda.de}`); r.ayuda = ayuda.id; }
     // [2024] Agarrado: desventaja contra cualquiera que no sea quien le agarra (si se sabe quién es)
-    const presa = edicionDe(e) === '2024' ? yo.condiciones.find((c) => condicionDe(c) === 'agarrado') : undefined;
+    const presa = edicionDeActor(e, yo.id) === '2024' ? yo.condiciones.find((c) => condicionDe(c) === 'agarrado') : undefined;
     const origen = presa && yo.detalleCondiciones[claveCondicion(presa)]?.origen;
     if (origen && origen !== objetivoId) r.desv.push('agarrado por otro');
   }

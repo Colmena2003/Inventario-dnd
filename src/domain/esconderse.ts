@@ -8,7 +8,7 @@
 
 import { actorDe, instancia, plantillaDe } from './actor';
 import { economiaDe } from './economia';
-import { edicionDe, edicionPj } from './ediciones';
+import { edicionDeActor } from './ediciones';
 import { percepcionPasiva } from './fichaCriatura';
 import { fichasVivas } from './fichas';
 import { hoja } from './hoja';
@@ -18,7 +18,6 @@ import type { Estado } from './tipos';
 
 export const CD_ESCONDERSE = 15;
 
-const edicionDeActor = (e: Estado, id: string) => { const p = e.personajes.find((x) => x.id === id); return p ? edicionPj(e, p) : edicionDe(e); };
 
 /** ¿Vale ese Sigilo? En 2014 de momento sí: falta que lo mire el Máster. */
 export const valeSigilo = (e: Estado, id: string, total: number): boolean => edicionDeActor(e, id) === '2014' || total >= CD_ESCONDERSE;

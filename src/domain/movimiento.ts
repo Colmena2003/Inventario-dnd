@@ -7,7 +7,7 @@ import { actorDe, instancia } from './actor';
 import { llevaPresa } from './agarres';
 import { condicionDe, reglaDe } from './condiciones';
 import { economiaDe } from './economia';
-import { edicionDe } from './ediciones';
+import { edicionDeActor } from './ediciones';
 import type { ZonaDificil } from './escenas';
 import { casillasDe, ficha, fichaALaVista, fichasDeEscena } from './fichas';
 import { hoja } from './hoja';
@@ -167,7 +167,7 @@ export function levantarse(e: Estado, actorId: string, modo: Movimiento5e = 'cam
   const base = velocidadesDe(e, actorId).find((v) => v.modo === modo)?.pies ?? 0;
   const atleta = e.personajes.find((p) => p.id === actorId)?.habilidades?.some((h) => /^(atleta|athlete)$/i.test(h.nombre.trim()));
   const pies = atleta ? Math.min(5, base) : Math.floor(base / 10) * 5;
-  const ed = edicionDe(e);
+  const ed = edicionDeActor(e, actorId);
   const incapaz = a.pvActual <= 0 || a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
   const motivo = incapaz ? 'Ahora mismo no puede moverse' : base <= 0 ? 'Con velocidad 0 no puede levantarse'
     : restanteDe(e, actorId, modo).queda < pies ? `Levantarse cuesta ${pies} pies y no le quedan` : null;

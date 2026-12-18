@@ -19,7 +19,7 @@ import { lanzarConjuro } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { total, type Seleccion, type Tirada } from './dados';
 import { agotadoRecurso, gastar } from './economia';
-import { edicionDe, edicionPj, type Edicion } from './ediciones';
+import { edicionPj, type Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { espacioPara } from './reacciones';
 import { costeDe, puntosHechiceria } from './metamagia';
@@ -174,7 +174,7 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
   // Púas plateadas (conjuro de nivel 1, reacción): una criatura acierta o supera; repite y se queda el peor
   const puas = habs.find((h) => h.conjuro && es(/^(silvery barbs|puas plateadas|puas de plata)$/)(h));
   if (puas && reaccion && deCriatura && d20) {
-    const espacio = puas.conjuro!.innato ? (puas.usosMax == null || (puas.usos ?? puas.usosMax) > 0) : !!espacioPara(p, 1, espaciosDeObjetos(e, p), edicionDe(e));
+    const espacio = puas.conjuro!.innato ? (puas.usosMax == null || (puas.usos ?? puas.usosMax) > 0) : !!espacioPara(p, 1, espaciosDeObjetos(e, p), edicionPj(e, p));
     if (espacio) {
       r.push({
         id: 'puas', nombre: 'Púas plateadas', etiqueta: 'Púas plateadas', titulo: 'Reacción y un espacio de nivel 1: repite el d20 y se queda el peor',
@@ -240,7 +240,7 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
   // Momento de presciencia (conjuro de nivel 8, reacción): tu d20 fallado pasa a 20, o el ataque contra ti a 1
   const presciencia = habs.find((h) => h.conjuro && es(/^(moment of prescience|momento de presciencia)$/)(h));
   if (presciencia && reaccion && d20 && ((mia && (falla || !c.salvacion)) || contraMi)) {
-    const hay = presciencia.conjuro!.innato || !!espacioPara(p, 8, espaciosDeObjetos(e, p), edicionDe(e));
+    const hay = presciencia.conjuro!.innato || !!espacioPara(p, 8, espaciosDeObjetos(e, p), edicionPj(e, p));
     if (hay) {
       r.push({
         id: 'presciencia', nombre: 'Momento de presciencia', etiqueta: mia ? 'Presciencia: 20' : 'Presciencia: 1', titulo: `Reacción y un espacio de nivel 8: ${mia ? 'tu d20 pasa a 20' : 'el d20 del ataque pasa a 1'}`,
@@ -387,7 +387,7 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
     gastos.push({ tipo: 'usos', habilidadId: h.id, max: h.usosMax });
   }
   if (h.conjuro?.nivel && !h.conjuro.innato) {
-    if (!espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionDe(e))) return null;
+    if (!espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p))) return null;
     gastos.push({ tipo: 'conjuro', habilidadId: h.id, nivel: h.conjuro.nivel });
   }
   const q = leerCantidad(e, p, m.cantidad);
@@ -465,7 +465,7 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
       continue;
     }
     if (g.tipo === 'conjuro') {
-      const espacio = espacioPara(p, g.nivel, espaciosDeObjetos(r, p), edicionDe(r));
+      const espacio = espacioPara(p, g.nivel, espaciosDeObjetos(r, p), edicionPj(r, p));
       if (!espacio && !h.conjuro?.innato) throw new Error(`No te quedan espacios para ${h.nombre}`);
       r = lanzarConjuro(r, id, h.id, espacio ?? { nivel: 0 });
       continue;

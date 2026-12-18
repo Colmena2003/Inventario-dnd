@@ -7,7 +7,7 @@ import { datosClase } from './catalogo';
 import { descansarAgotamiento } from './condiciones';
 import { descansarEspacios, recuperaEspacios } from './conjuros';
 import { azar, type TipoDado } from './dados';
-import { edicionDe, type Edicion } from './ediciones';
+import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import { hoja } from './hoja';
 import { cambiarPv } from './personajes';
@@ -84,7 +84,7 @@ export interface CuraDados {
 /** Tira los dados de golpe que gasta (recortados a los que le quedan); null si no gasta ninguno. */
 export function tirarDadosGolpe(e: Estado, p: Personaje, gasto: GastoDados, generar: (caras: number) => number = azar): CuraDados | null {
   const con = hoja(e, p).mod.con;
-  const min = MIN_POR_DADO[edicionDe(e)];
+  const min = MIN_POR_DADO[edicionPj(e, p)];
   const dados: CuraDados['dados'] = [];
   let cura = 0;
   for (const g of dadosGolpeDe(p)) {
@@ -143,13 +143,12 @@ export const motivoSinDescanso = (p: Pick<Personaje, 'pvActual'>, tipo: Descanso
  * Va después del agotamiento: en 2014 el nivel 4 divide los PV máximos y bajarlo los devuelve.
  */
 function descansoLargoPv(e: Estado, ids: string[]): Estado {
-  const edicion = edicionDe(e);
   return {
     ...e,
     personajes: e.personajes.map((p) => {
       if (!ids.includes(p.id)) return p;
       const max = hoja(e, p).pvMax.total;
-      return { ...p, pvActual: Math.max(p.pvActual, max), pvTemporales: undefined, dadosGolpeUsados: recuperarDados(p, edicion).dadosGolpeUsados };
+      return { ...p, pvActual: Math.max(p.pvActual, max), pvTemporales: undefined, dadosGolpeUsados: recuperarDados(p, edicionPj(e, p)).dadosGolpeUsados };
     }),
   };
 }
@@ -188,7 +187,7 @@ export function prepararDescanso(
   for (const id of ids) {
     const p = e.personajes.find((x) => x.id === id);
     if (!p) continue;
-    const motivo = porHambre.includes(id) ? 'no tiene saciedad suficiente' : motivoSinDescanso(p, tipo, edicionDe(e));
+    const motivo = porHambre.includes(id) ? 'no tiene saciedad suficiente' : motivoSinDescanso(p, tipo, edicionPj(e, p));
     if (motivo) bloqueados.push({ id, motivo });
     else hechos.push(id);
   }
@@ -201,13 +200,12 @@ export function prepararDescanso(
     : [];
 
   const textos: string[] = [];
-  const edicion = edicionDe(e);
   for (const p of pjs) {
     const n = primerNombre(p.nombre);
     if (tipo === 'largo') {
       const max = hoja(e, p).pvMax.total;
       if (p.pvActual < max) textos.push(`${n}: PV ${p.pvActual} → ${max}`);
-      const dados = recuperarDados(p, edicion).recuperados;
+      const dados = recuperarDados(p, edicionPj(e, p)).recuperados;
       if (dados) textos.push(`${n}: ${dados} ${dados === 1 ? 'dado' : 'dados'} de golpe`);
       if (p.agotamiento) textos.push(`${n}: agotamiento ${p.agotamiento} → ${p.agotamiento - 1}`);
     }

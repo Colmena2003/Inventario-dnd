@@ -13,7 +13,7 @@ import { actorDe, instancia, normalizar } from './actor';
 import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
 import { aplicarEfecto, quitarEfectosSi } from './uso';
-import { edicionDe, edicionPj, type Edicion } from './ediciones';
+import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
 import { azar, crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
 import { bonosDeHoja } from './lanzamiento';
 import { hoja } from './hoja';
@@ -73,7 +73,7 @@ export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): 
   return (p.habilidades ?? []).flatMap((h) => {
     const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(normalizar(h.nombre)));
     if (!def) return [];
-    if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionDe(e))) return [];
+    if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p))) return [];
     if (h.conjuro?.innato && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
     // Un rasgo con usos contados (Aguante de piedra: una vez por descanso) sin usos no se ofrece
     if (!h.conjuro && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
@@ -90,7 +90,7 @@ export function usarReaccion(e: Estado, personajeId: string, habilidadId: string
   if (agotadoRecurso(e, personajeId, 'reaccion')) throw new Error(`${p.nombre} ya ha gastado su reacción`);
   let r = e;
   if (h.conjuro) {
-    const espacio = espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionDe(e));
+    const espacio = espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p));
     if (!espacio && !h.conjuro.innato) throw new Error(`${p.nombre} no tiene espacio para ${h.nombre}`);
     r = lanzarConjuro(r, personajeId, habilidadId, espacio ?? { nivel: 0 });
   }
@@ -209,7 +209,7 @@ export const ATAQUE_OPORTUNIDAD = {
 export function puedeAtaqueOportunidad(e: Estado, actorId: string): boolean {
   const a = actorDe(e, actorId);
   if (!a || a.pvActual <= 0 || agotadoRecurso(e, actorId, 'reaccion')) return false;
-  const ed = edicionDe(e);
+  const ed = edicionDeActor(e, actorId);
   return !a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }
 

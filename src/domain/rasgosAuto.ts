@@ -15,7 +15,7 @@ import { gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { crearTirada, estiloDe, parsearFormula, CASEROS, textoCritico, total, type Tirada } from './dados';
 import { reglasMesaDe } from './reglasMesa';
-import { cambiarEdicion, edicionDe, edicionPj, type Edicion } from './ediciones';
+import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { cambiarPv, estaMuerto } from './personajes';
@@ -474,7 +474,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const convierte = op?.accion === 'convertir';
   let espacio: PlanRasgo['espacio'];
   if ((r.castigo && !gratis) || convierte) {
-    const libres = opcionesLanzamiento(p, 1, espaciosDeObjetos(e, p), edicionDe(e));
+    const libres = opcionesLanzamiento(p, 1, espaciosDeObjetos(e, p), edicionPj(e, p));
     const o = el.espacio ? libres.find((x) => x.nivel === el.espacio!.nivel && !!x.pacto === !!el.espacio!.pacto) : libres[0];
     if (!o) return { ok: false, motivo: el.espacio ? `No quedan espacios de nivel ${el.espacio.nivel}` : 'No quedan espacios de conjuro' };
     espacio = { nivel: o.nivel, ...(o.pacto ? { pacto: true } : {}) };

@@ -16,7 +16,7 @@ import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
-import { edicionDe, edicionPj } from './ediciones';
+import { edicionDeActor, edicionPj } from './ediciones';
 import { escenaDe } from './escenas';
 import { sumar, valor } from './efectos';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
@@ -322,7 +322,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
   const h = el.hechizo;
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
-  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionDe(e)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
+  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionPj(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
     if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }
@@ -821,7 +821,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     const n = tiradas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i]), 0);
     const quienEs = primerNombre(q.nombre);
     const despues = Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)));
-    const cdConc = n > 0 && concentracionDe(e, personajeId) ? cdConcentracion(n, edicionDe(e)) : undefined;
+    const cdConc = n > 0 && concentracionDe(e, personajeId) ? cdConcentracion(n, edicionDeActor(e, personajeId)) : undefined;
     golpes.push({ personajeId, nombre: quienEs, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: q.pvActual, pvDespues: despues, pvMax: hq.pvMax.total, ...(cdConc ? { concentracion: cdConc } : {}) });
     const conEvasion = evade && d.car === 'des' && d.alSuperar === 'mitad' ? ' (Evasión)' : '';
     if (n <= 0) { notas.push(`${quienEs}: sin daño${conEvasion}`); continue; }

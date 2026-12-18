@@ -16,7 +16,7 @@ import { atajosPara, type Atajo } from './atajosTirada';
 import { criticoDe, QUIEN_DM, total, type Tirada } from './dados';
 import { cdConcentracion } from './automatizacion';
 import { TIPOS_DANO } from './catalogo';
-import { edicionDe, edicionPj } from './ediciones';
+import { edicionDe, edicionDeActor, edicionPj } from './ediciones';
 import { reaccionesDe, usarReaccion } from './reacciones';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
@@ -238,7 +238,7 @@ export function golpesDe(e: Estado, atacanteId: string, detalle: readonly Detall
     if (!a) return [];
     const despues = Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales));
     const nombre = a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre;
-    const conc = concentracionDe(e, actorId) ? cdConcentracion(n, edicionDe(e)) : undefined;
+    const conc = concentracionDe(e, actorId) ? cdConcentracion(n, edicionDeActor(e, actorId)) : undefined;
     return [{ personajeId: actorId, nombre, n, pvAntes: a.pvActual, pvDespues: despues, pvMax: a.pvMax, ...(conc ? { concentracion: conc } : {}) }];
   });
 }

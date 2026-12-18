@@ -16,7 +16,7 @@ import { actorDe, cambiarCondicionesActor, instancia, plantillaDe } from './acto
 import { piesEntre } from './apuntar';
 import { condicionDe, efectosCondiciones } from './condiciones';
 import { azar, total, type Tirada } from './dados';
-import { edicionDe, edicionPj } from './ediciones';
+import { edicionDe, edicionDeActor } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { competenciaDe, modDe } from './fichaCriatura';
@@ -43,7 +43,6 @@ export interface PlanForcejeo {
 }
 
 const NOMBRE: Record<IdForcejeo, string> = { empujar: 'Empujar', derribar: 'Derribar', agarrar: 'Agarrar', soltarse: 'Soltarse' };
-const edicionDeActor = (e: Estado, id: string) => { const p = e.personajes.find((x) => x.id === id); return p ? edicionPj(e, p) : edicionDe(e); };
 /** [2024] 8 + FUE + competencia de quien empuja o agarra. */
 export function cdForcejeo(e: Estado, id: string): number {
   const p = e.personajes.find((x) => x.id === id);
