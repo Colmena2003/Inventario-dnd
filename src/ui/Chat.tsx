@@ -27,7 +27,7 @@ import { useCofre } from '../store/cofre';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
 import { useAvisar } from './avisos';
-import { formulaSiguiente, useTirarSiguiente } from './TirarArma';
+import { conMarcas, formulaSiguiente, siguienteConMarcas, useTirarSiguiente } from './TirarArma';
 import { useChat } from './chatCtx';
 import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
 import { TiradasCriaturaPublicada } from './HabilidadCriatura';
@@ -536,14 +536,15 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   /** «1d8+3», o «2d8+3» en un crítico: lo que pone el botón (con el crítico propio del arma o del rasgo). */
   const formulaBoton = (critico: boolean) => {
     if (atq) {
-      const d = tiradaDano(atq, { critico, mesa: reglasMesaDe(estado).critico });
+      const x = l.ataque ? ataqueDeRef(estado, l.ataque) : null;
+      const d = tiradaDano(x ? conMarcas(estado, x.p, atq, l.objetivos?.[0]) : atq, { critico, mesa: reglasMesaDe(estado).critico });
       if (!d) return atq.dano;
       // Con varios tipos, cada uno con lo suyo: «1d8+5 perforante + 2d6 relámpago»
       if (d.partes) return d.partes.map((x) => `${formula(x.seleccion, x.modificador).replace(/\s+/g, '')}${x.tipo ? ` ${x.tipo}` : ''}`).join(' + ');
       return formula(d.seleccion, d.modificador).replace(/\s+/g, '');
     }
     if (!l.siguiente) return '';
-    return formulaSiguiente(estado, l.siguiente, critico);
+    return formulaSiguiente(estado, siguienteConMarcas(estado, l.quien, l.objetivos?.[0], l.siguiente), critico);
   };
 
   const tirarDano = (critico: boolean) => {
