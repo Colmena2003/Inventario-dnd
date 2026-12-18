@@ -51,6 +51,8 @@ export const NOMBRES = {
   atleta: ['Remarkable Athlete', 'Atleta excepcional', 'Atleta notable'],
   auraProteccion: ['Aura of Protection', 'Aura de protección'],
   auraValor: ['Aura of Courage', 'Aura de valor', 'Aura de coraje'],
+  criticoBrutal: ['Brutal Critical', 'Crítico brutal'],
+  ataquesSalvajes: ['Savage Attacks', 'Ataques salvajes'],
 };
 
 const CARS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car'];
@@ -152,5 +154,24 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
   }
   if (proteccion) r.push({ objetivo: 'salv:todas', valor: proteccion.valor, origen: proteccion.origen, objetoId: 'aura:proteccion' });
   if (valor) r.push({ objetivo: 'inmuneCondicion', texto: 'asustado', origen: valor, objetoId: 'aura:valor' });
+  return r;
+}
+
+const BARBARO = /^(barbar)/;
+
+/**
+ * [2014] Los dados de arma de más en un crítico cuerpo a cuerpo: Crítico brutal del bárbaro (1 dado en el nivel 9, 2
+ * en el 13 y 3 en el 17) y Ataques salvajes del semiorco (1). Se suman; el dado es uno de los del arma («2d6» → d6).
+ */
+export function critExtraArma(p: Pick<Personaje, 'habilidades' | 'clases'>, ed: Edicion, dadoArma: string): { dado: string; origen: string }[] {
+  const cara = dadoArma.match(/d(\d+)/)?.[1];
+  if (!cara || ed !== '2014') return [];
+  const r: { dado: string; origen: string }[] = [];
+  const brutal = tiene(p, NOMBRES.criticoBrutal);
+  const nb = nivelDe(p, BARBARO);
+  const dados = nb >= 17 ? 3 : nb >= 13 ? 2 : nb >= 9 || (brutal && !nb) ? 1 : 0;
+  if (brutal && dados) r.push({ dado: `${dados}d${cara}`, origen: brutal.nombre.replace(/\s*\(.*\)$/, '') });
+  const salvaje = tiene(p, NOMBRES.ataquesSalvajes);
+  if (salvaje) r.push({ dado: `1d${cara}`, origen: salvaje.nombre });
   return r;
 }

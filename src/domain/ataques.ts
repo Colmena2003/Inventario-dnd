@@ -2,7 +2,7 @@
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
 import type { ReglaCritico } from './reglasMesa';
-import { ajustarAMesa, CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
+import { type AjusteDados, ajustarAMesa, CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
 import type { Valor } from './efectos';
 import type { AtaqueArma, Hoja } from './hoja';
 
@@ -46,6 +46,8 @@ export interface PreparadaArma {
   danoCritico?: boolean;
   /** El total no baja de aquí (0 en el daño). */
   minimo?: number;
+  /** Lo que un rasgo hace con cada dado al tirarlo (no va en el mensaje: se aplica al sacar los números). */
+  ajusteDados?: AjusteDados;
   sinCritico?: boolean;
   /** Un daño con varios tipos: sus componentes (dados.ts, ParteTirada). */
   partes?: ParteTirada[];
@@ -117,7 +119,10 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
     if (crit === null) return c;
     const { fuera: f = 0, ...d } = dadosCriticos(c, crit, opciones.mesa);
     fueraCrit += f;
-    return { ...c, ...d, seleccion: d.seleccion };
+    // [2014] Crítico brutal y Ataques salvajes: dados del arma de más, sin doblar
+    let seleccion = d.seleccion;
+    if (c.principal) for (const x of a.critExtra ?? []) { const e = parsearFormula(x.dado, CASEROS); if (e) seleccion = sumarSeleccion(seleccion, e.seleccion); }
+    return { ...c, ...d, seleccion };
   });
   // Lo que no cabe en la mesa (20 dados) pasa al modificador de su componente como media: no se pierde nada
   const ajuste = ajustarAMesa(doblados);
@@ -133,6 +138,7 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
     motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}${fuera ? ` · ${fuera} ${fuera === 1 ? 'dado' : 'dados'} como media` : ''}`,
     ...(critico ? { danoCritico: true } : {}),
     ...(partes.length > 1 && conDados ? { partes } : {}),
+    ...(a.ajusteDados && conDados ? { ajusteDados: a.ajusteDados } : {}),
   };
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { estilosDe } from './estilosCombate';
+import { generadorCon } from './dados';
 import { hoja } from './hoja';
 import { crearObjeto } from './objetos';
 import { moverObjeto } from './reglas';
@@ -73,5 +74,24 @@ describe('Estilos de combate automáticos (antes eran una nota)', () => {
   it('Arrojadizas: +2 al daño al lanzarla', () => {
     const e = equipar(conRasgos([rasgo('Thrown Weapon Fighting', 'opcion:thrown-weapon-fighting-tce')]), JABALINA);
     expect(ataque(e, 'Jabalina').dano).toBe('1d6+5');
+  });
+
+  it('Armas a dos manos: repite los 1 y 2 (2014) o cuentan como 3 (2024), solo a dos manos', () => {
+    const gwf = rasgo('Great Weapon Fighting', 'opcion:great-weapon-fighting');
+    expect(ataque(equipar(conRasgos([gwf]), MANDOBLE), 'Mandoble').ajusteDados).toEqual({ repetir: 2, origen: 'Estilo de combate: Armas a dos manos' });
+    // Versátil a dos manos también; a una mano (con escudo) no
+    expect(ataque(equipar(conRasgos([gwf]), ESPADA), 'Espada larga').ajusteDados?.repetir).toBe(2);
+    expect(ataque(equipar(conRasgos([gwf]), CORTA), 'Espada corta').ajusteDados).toBeUndefined();
+    const e24 = conRasgos([rasgo('Great Weapon Fighting', 'dote:great-weapon-fighting-2024')]);
+    const e24b = { ...e24, personajes: [{ ...e24.personajes[0], edicion: '2024' as const }] };
+    expect(ataque(equipar(e24b, MANDOBLE), 'Mandoble').ajusteDados?.minimo).toBe(3);
+  });
+
+  it('el generador ajustado: repite una vez o sube al mínimo', () => {
+    const serie = (xs: number[]) => () => xs.shift()!;
+    expect(generadorCon({ repetir: 2, origen: '' }, serie([1, 1]))(6)).toBe(1);
+    expect(generadorCon({ repetir: 2, origen: '' }, serie([2, 5]))(6)).toBe(5);
+    expect(generadorCon({ minimo: 3, origen: '' }, serie([1]))(6)).toBe(3);
+    expect(generadorCon({ minimo: 3, origen: '' }, serie([4]))(6)).toBe(4);
   });
 });

@@ -4218,13 +4218,13 @@
   "wiki": "https://5e.tools/feats.html#great%20weapon%20fighting_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "prerrequisito": "Rasgo Estilo de combate",
   "tipoDote": "Estilo de combate",
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3"
+    "texto": "Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3 (la hoja lo hace sola)"
    }
   ]
  },

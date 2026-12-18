@@ -36,7 +36,7 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Dungeon Delver@2014': { modificadores: [vent('Percepción e Investigación para encontrar puertas secretas y salvaciones contra trampas'), nota('Resistencia al daño de trampas; busca trampas a ritmo normal')], parcial: true },
   'Elemental Adept@2014': { modificadores: [nota('Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2')], parcial: true },
   'Grappler@2014': { modificadores: [nota('Ventaja al atacar a quien tiene agarrado; puede intentar apresarlo')], parcial: true },
-  'Great Weapon Fighting@2024': { modificadores: [nota('Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3')], parcial: true },
+  'Great Weapon Fighting@2024': { modificadores: [nota('Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3 (la hoja lo hace sola)')] },
   'Great Weapon Master@2014': { modificadores: [nota('Con un crítico o al dejar a alguien a 0 PV, ataque cuerpo a cuerpo como acción adicional; con arma pesada, −5 al ataque y +10 al daño')], parcial: true },
   'Healer@2014': { modificadores: [nota('Estabilizar con un botiquín deja a 1 PV; como acción, un uso cura 1d6 + 4 + niveles (una vez por descanso corto o largo por criatura)')], parcial: true },
   'Healer@2024': { modificadores: [nota('Como acción adicional y con un botiquín, gasta un dado de golpe de un aliado: recupera el dado + su competencia; repite los 1 al curar')], parcial: true },

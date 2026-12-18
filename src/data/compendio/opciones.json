@@ -2546,7 +2546,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#great%20weapon%20fighting_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "tipoOpcion": "Estilo de combate",
   "tipos": [
    "FS:F",
@@ -2559,7 +2559,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Con un arma a dos manos o versátil, repite los 1 y 2 de los dados de daño"
+    "texto": "Con un arma a dos manos o versátil, repite los 1 y 2 de los dados de daño (la hoja lo suma sola)"
    }
   ]
  },

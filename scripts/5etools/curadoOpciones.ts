@@ -22,7 +22,7 @@ export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   Archery: { modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] },
   Defense: solo('+1 a la CA mientras lleve armadura'),
   Dueling: solo('+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma'),
-  'Great Weapon Fighting': recuerda('Con un arma a dos manos o versátil, repite los 1 y 2 de los dados de daño'),
+  'Great Weapon Fighting': solo('Con un arma a dos manos o versátil, repite los 1 y 2 de los dados de daño'),
   Protection: recuerda('Con escudo, como reacción da desventaja a un ataque contra un aliado a 5 pies'),
   'Two-Weapon Fighting': solo('Suma su modificador al daño del ataque extra con dos armas'),
   'Blind Fighting': { modificadores: [{ objetivo: 'sentido:ciega', valor: 10, fijar: true }] },

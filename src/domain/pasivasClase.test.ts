@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { hoja } from './hoja';
+import { tiradaDano } from './ataques';
+import { crearObjeto } from './objetos';
+import { moverObjeto } from './reglas';
 import type { Ficha } from './fichas';
 import type { Edicion } from './ediciones';
-import type { Estado, HabilidadPj, Personaje } from './tipos';
+import type { Estado, HabilidadPj, Objeto, Personaje } from './tipos';
 
 const e0 = estadoInicial();
 const base = e0.personajes[0];
@@ -76,5 +79,23 @@ describe('Pasivos de clase que la hoja aplica sola', () => {
     // Inconsciente, no da aura (ni a sí mismo)
     const caido = estado([{ ...paladin, pvActual: 0 }, {}], undefined, [{ actorId: 'p0', x: 0, y: 0 }, { actorId: 'p1', x: 1, y: 0 }]);
     expect(h(caido, 1).salvaciones.int.total).toBe(0);
+  });
+
+  it('Crítico brutal (2014): dados del arma de más en el crítico cuerpo a cuerpo, según el nivel de bárbaro', () => {
+    const de = { tipo: 'personaje' as const, id: 'p0' };
+    const conHacha = (x: Partial<Personaje>, ed: Edicion) => {
+      const e = crearObjeto(estado([x], ed), { id: '', nombre: 'Gran hacha', icono: 'axe', categoria: 'Armas', rareza: 'común', cantidad: 1, pesoKg: 3, valorPo: 30, propietario: de, equipadoEn: null, tipo: 'arma', ranuraEquipo: 'cuerpoACuerpo', dado: '1d12', tipoDano: 'cortante', propiedades: ['pesada', 'dosManos'] } as Objeto, 'Test');
+      const o = e.objetos[e.objetos.length - 1];
+      const e2 = moverObjeto(e, o.id, { propietario: de, equipar: { ranura: 'cuerpoACuerpo', indice: 0 } }, 'Test');
+      return hoja(e2, e2.personajes[0]).ataques.find((a) => a.objeto.nombre === 'Gran hacha')!;
+    };
+    const b13 = conHacha({ clases: [{ clase: 'Bárbaro', nivel: 13 }], habilidades: [rasgo('Brutal Critical (2 dice)')] }, '2014');
+    expect(tiradaDano(b13, { critico: true })!.seleccion.d12).toBe(4);
+    expect(tiradaDano(b13)!.seleccion.d12).toBe(1);
+    // Semiorco bárbaro de nivel 9: 1 + 1 de más
+    const so = conHacha({ clases: [{ clase: 'Bárbaro', nivel: 9 }], habilidades: [rasgo('Brutal Critical (1 die)'), { id: 'sa', nombre: 'Savage Attacks', tipo: 'raza' }] }, '2014');
+    expect(tiradaDano(so, { critico: true })!.seleccion.d12).toBe(4);
+    // En 2024 no existe (el bárbaro tiene Golpe brutal)
+    expect(conHacha({ clases: [{ clase: 'Bárbaro', nivel: 13 }], habilidades: [rasgo('Brutal Critical (2 dice)')] }, '2024').critExtra).toBeUndefined();
   });
 });

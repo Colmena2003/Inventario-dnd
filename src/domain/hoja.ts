@@ -4,7 +4,7 @@
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
 import { alcanceArma, type AlcanceArma } from './alcances';
-import { CRITICO_MIN, type CritDano, type Modo } from './dados';
+import { CRITICO_MIN, type AjusteDados, type CritDano, type Modo } from './dados';
 import type { EfectoAtaque } from './tipos';
 import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, esquivaCon, reglaDe, type EfectosCondiciones } from './condiciones';
@@ -28,7 +28,7 @@ import type {
 } from './tipos';
 import { sinAcentos } from './texto';
 import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
-import { auras, mitadCompetencia, modsPasivasClase, velocidadClase } from './pasivasClase';
+import { auras, critExtraArma, mitadCompetencia, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -55,6 +55,10 @@ export interface AtaqueArma {
   critico: number;
   /** Cómo es el daño de su crítico (sin él, doble de dados). */
   critDano?: CritDano;
+  /** [2014] Dados del arma de más en un crítico (Crítico brutal, Ataques salvajes): se suman a los doblados. */
+  critExtra?: { dado: string; origen: string }[];
+  /** Lo que se hace con sus dados de daño al tirarlos (estilo Armas a dos manos: repetir los 1 y 2, o contarlos como 3). */
+  ajusteDados?: AjusteDados;
   /** Ventaja o desventaja que el arma lleva siempre (se combina con la de la hoja). */
   modoBase?: Modo;
   /** Efectos que acompañan a sus ataques (efectosAtaque.ts). */
@@ -598,8 +602,16 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (prop) notas.push(`Maestría: ${prop}`);
 
   const n = danoMod.total;
+  // [2014] Crítico brutal y Ataques salvajes: solo en los ataques cuerpo a cuerpo
+  const critExtra = distancia ? [] : critExtraArma(h.p, h.edicion, dado);
+  for (const x of critExtra) notas.push(`${x.origen}: +${x.dado} en crítico`);
+  // Armas a dos manos: a dos manos de verdad (o la versátil a dos manos), cuerpo a cuerpo
+  const aDosManos = ranura === 'cuerpoACuerpo' && !secundaria && !lanzada && (props.has('dosManos') || (!!o.dadoVersatil && dado === o.dadoVersatil));
+  const ajusteDados: AjusteDados | undefined = aDosManos && estilos.has('granArma')
+    ? (h.edicion === '2024' ? { minimo: 3, origen: NOMBRE_ESTILO.granArma } : { repetir: 2, origen: NOMBRE_ESTILO.granArma }) : undefined;
+  if (ajusteDados) notas.push(h.edicion === '2024' ? 'Los 1 y 2 del daño cuentan como 3' : 'Repite los 1 y 2 del daño');
   return {
-    objeto: o, ranura, indice, car, bono, dado, danoMod,
+    objeto: o, ranura, indice, car, bono, dado, danoMod, ...(critExtra.length ? { critExtra } : {}), ...(ajusteDados ? { ajusteDados } : {}),
     dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
     tipo: o.tipoDano, extras, critico, notas, valido,
     ...(distancia ? (o.rango ? { alcance: textoEnPies(o.rango) } : {}) : { alcance: props.has('alcance') ? '10 pies' : '5 pies' }),
