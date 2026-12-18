@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { hoja } from './hoja';
-import { tiradaDano } from './ataques';
+import { tiradaDano, tiradaDeValor } from './ataques';
+import { crearTirada } from './dados';
 import { crearObjeto } from './objetos';
 import { moverObjeto } from './reglas';
 import type { Ficha } from './fichas';
@@ -97,5 +98,16 @@ describe('Pasivos de clase que la hoja aplica sola', () => {
     expect(tiradaDano(so, { critico: true })!.seleccion.d12).toBe(4);
     // En 2024 no existe (el bárbaro tiene Golpe brutal)
     expect(conHacha({ clases: [{ clase: 'Bárbaro', nivel: 13 }], habilidades: [rasgo('Brutal Critical (2 dice)')] }, '2024').critExtra).toBeUndefined();
+  });
+
+  it('Talento fiable: con competencia, el d20 de una prueba de habilidad no baja de 10', () => {
+    const e = estado([{ competencias: { habilidades: ['sigilo'], salvaciones: [] }, habilidades: [rasgo('Reliable Talent')] }]);
+    const hs = h(e).habilidades;
+    expect(hs.sigilo.minimoD20?.valor).toBe(10);
+    expect(hs.arcanos.minimoD20).toBeUndefined();
+    const prep = tiradaDeValor(hs.sigilo, 'Sigilo');
+    const t = crearTirada({ quien: 'p0', nombre: 'x', estilo: base.dados!, ...prep }, () => 3);
+    expect(t.dados[0].valor).toBe(10);
+    expect('ajusteDados' in t).toBe(false);
   });
 });

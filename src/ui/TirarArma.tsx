@@ -6,7 +6,7 @@
 
 import type { DOMAttributes, MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
-import { CASEROS, crearTirada, generadorCon, criticoDe, dadosCriticos, dadosEnMesa, estiloDe, formulaCritica, MAX_DADOS, parsearFormula, QUIEN_DM, textoCritico, totalDados, type Modo, type Seleccion } from '../domain/dados';
+import { CASEROS, crearTirada, criticoDe, dadosCriticos, dadosEnMesa, estiloDe, formulaCritica, MAX_DADOS, parsearFormula, QUIEN_DM, textoCritico, totalDados, type Modo, type Seleccion } from '../domain/dados';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { ID_DESARMADO } from '../domain/desarmado';
 import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
@@ -118,11 +118,11 @@ export function useTirarSiguiente() {
 export function useTirarArma() {
   const { estado, tirarYAnotar, atacarConArma, gastarRecurso } = useCofre();
   const avisar = useAvisar();
-  // El ajuste de dados (Armas a dos manos) se aplica al sacar los números; en el motivo queda dicho
-  const tirada = (p: Personaje, { ajusteDados, ...prep }: PreparadaArma) => crearTirada({
+  // El ajuste de dados (Armas a dos manos) lo aplica crearTirada al sacar los números; en el motivo queda dicho
+  const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep,
-    ...(ajusteDados ? { motivo: `${prep.motivo} · ${ajusteDados.minimo ? `1-${ajusteDados.minimo - 1} → ${ajusteDados.minimo}` : `repite 1-${ajusteDados.repetir}`}`.slice(0, 120) } : {}),
-  }, generadorCon(ajusteDados));
+    ...(prep.ajusteDados ? { motivo: `${prep.motivo} · ${prep.ajusteDados.minimo ? `1-${prep.ajusteDados.minimo - 1} → ${prep.ajusteDados.minimo}` : `repite 1-${prep.ajusteDados.repetir}`}`.slice(0, 120) } : {}),
+  });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
     atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda'> = {}, reaccion = false) => {

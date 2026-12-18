@@ -28,7 +28,7 @@ import type {
 } from './tipos';
 import { sinAcentos } from './texto';
 import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
-import { auras, critExtraArma, mitadCompetencia, modsPasivasClase, velocidadClase } from './pasivasClase';
+import { auras, critExtraArma, mitadCompetencia, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -316,6 +316,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   // Habilidades
   const compHab = new Set<string>([...(p.competencias?.habilidades ?? []), ...mods.filter((m) => m.objetivo === 'compHab').map((m) => m.texto ?? '')]);
   const pericia = new Set<string>([...(p.competencias?.pericia ?? []), ...mods.filter((m) => m.objetivo === 'pericia').map((m) => m.texto ?? '')]);
+  const fiable = talentoFiable(p);
   const habilidades = Object.fromEntries(HABILIDADES.map(([k, , c]) => {
     let v = valor(mod[c], ABREV_CAR[c]);
     const esPericia = pericia.has(k);
@@ -326,6 +327,8 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     if (media) v = sumar(v, media.origen, media.valor);
     v = desvPrueba(c, aplicar(v, mods, ['pruebas:todas', `prueba:${c}`, `hab:${k}`]));
     if (k === 'sigilo' && datosArm?.sigiloDesventaja) v = marcar(v, 'desv', armadura!.nombre);
+    // Talento fiable: con competencia, el d20 no baja de 10
+    if (competente && fiable) v = { ...v, minimoD20: fiable };
     return [k, { ...v, competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 

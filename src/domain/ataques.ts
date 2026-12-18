@@ -34,7 +34,9 @@ export function tiradaDeValor(v: Valor, motivo: string, opciones: { salvacion?: 
   const modo = modoDeValor(v);
   const { seleccion, modificador } = conDadosDe({ d20: modo ? 2 : 1 }, v);
   const salvacion = opciones.salvacion ?? /^salvaci[oó]n\b|· salvaci[oó]n\b/i.test(motivo);
-  return { seleccion, modificador: v.total + modificador, motivo: motivo.slice(0, 120), ...(modo ? { modo } : {}), ...(salvacion ? { sinCritico: true } : {}) };
+  const aj: AjusteDados | undefined = v.minimoD20 ? { minimo: v.minimoD20.valor, caras: 20, origen: v.minimoD20.origen } : undefined;
+  const conNota = aj ? `${motivo} · d20 mín. ${aj.minimo} (${aj.origen})` : motivo;
+  return { seleccion, modificador: v.total + modificador, motivo: conNota.slice(0, 120), ...(modo ? { modo } : {}), ...(salvacion ? { sinCritico: true } : {}), ...(aj ? { ajusteDados: aj } : {}) };
 }
 
 export interface PreparadaArma {

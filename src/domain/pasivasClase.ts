@@ -52,6 +52,7 @@ export const NOMBRES = {
   auraProteccion: ['Aura of Protection', 'Aura de protección'],
   auraValor: ['Aura of Courage', 'Aura de valor', 'Aura de coraje'],
   criticoBrutal: ['Brutal Critical', 'Crítico brutal'],
+  talentoFiable: ['Reliable Talent', 'Talento fiable', 'Talento confiable'],
   ataquesSalvajes: ['Savage Attacks', 'Ataques salvajes'],
 };
 
@@ -158,6 +159,12 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
 }
 
 const BARBARO = /^(barbar)/;
+
+/** Talento fiable del pícaro: en las pruebas de habilidad con competencia, un d20 de 9 o menos cuenta como 10. */
+export function talentoFiable(p: Pick<Personaje, 'habilidades'>): { valor: number; origen: string } | null {
+  const h = tiene(p, NOMBRES.talentoFiable);
+  return h ? { valor: 10, origen: h.nombre } : null;
+}
 
 /**
  * [2014] Los dados de arma de más en un crítico cuerpo a cuerpo: Crítico brutal del bárbaro (1 dado en el nivel 9, 2

@@ -54,6 +54,8 @@ export interface Valor {
   desv?: string[];
   /** Bonos con dados que acompañan a la tirada (Bless: +1d4). No cuentan en `total`. */
   dados?: { dado: string; origen: string }[];
+  /** El d20 no cuenta menos de esto (Talento fiable: 10). */
+  minimoD20?: { valor: number; origen: string };
 }
 
 export const valor = (base: number, origen: string): Valor => ({ base, total: base, fuentes: base ? [{ origen, valor: base }] : [] });

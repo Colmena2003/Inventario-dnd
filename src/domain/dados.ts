@@ -160,11 +160,12 @@ export function azar(caras: number) {
  * nuevo (Combate con armas a dos manos de 2014); `minimo`: los que saquen menos cuentan como eso (el de 2024: 3;
  * Adepto elemental: 2). El dado sale ya con su valor final.
  */
-export interface AjusteDados { repetir?: number; minimo?: number; origen: string }
+export interface AjusteDados { repetir?: number; minimo?: number; origen: string; /** Solo los dados de tantas caras (20: el d20 de Talento fiable). */ caras?: number }
 
 /** El generador de dados con el ajuste de un rasgo (sin ajuste, el azar de siempre). */
 export const generadorCon = (aj?: AjusteDados, generar: (caras: number) => number = azar) => (aj ? (caras: number) => {
   let v = generar(caras);
+  if (aj.caras && caras !== aj.caras) return v;
   if (aj.repetir && v <= aj.repetir) v = generar(caras);
   return aj.minimo ? Math.max(Math.min(aj.minimo, caras), v) : v;
 } : generar);
@@ -436,11 +437,12 @@ export const doblar = (s: Seleccion): Seleccion =>
 
 /** Una tirada nueva, ya con los números sacados. */
 export function crearTirada(
-  datos: Omit<Tirada, 'id' | 'fecha' | 'dados'> & { seleccion: Seleccion },
+  datos: Omit<Tirada, 'id' | 'fecha' | 'dados'> & { seleccion: Seleccion; ajusteDados?: AjusteDados },
   generar: (caras: number) => number = azar,
 ): Tirada {
-  const { seleccion, ...resto } = datos;
-  return { id: crypto.randomUUID(), fecha: Date.now(), ...resto, dados: tirar(seleccion, generar) };
+  // El ajuste de un rasgo (Armas a dos manos, Talento fiable) se aplica al sacar los números y no se guarda
+  const { seleccion, ajusteDados, ...resto } = datos;
+  return { id: crypto.randomUUID(), fecha: Date.now(), ...resto, dados: tirar(seleccion, generadorCon(ajusteDados, generar)) };
 }
 
 export function esEstilo(x: unknown): x is EstiloDados {
