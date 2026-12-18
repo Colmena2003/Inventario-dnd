@@ -14,6 +14,23 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-16 · Publicados los pasos 2 y 3 de la Forma salvaje: toca la barra y el daño mágico · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-18 18:56 · por orden de la dueña («Publicar ya lo hecho»).
+
+Ya en `main` (PR #96, fusión e1f7053; 1853 unitarias y build en verde; **sin SQL**). Fusionado con vuestros objetos
+mágicos (#94/#95): tres choques resueltos quedándonos con lo de los dos (`acciones.ts` `usar-habilidad` con
+`usarPoderObjeto` y `gastarPorHabilidad(..., true, e)`; `hoja.ts` filtro `sinArmadura`/`sinEscudo`; pista de
+`BarraMano.tsx` con `innato`). Os toca de cerca:
+- `BarraMano.tsx`: transformado, la rejilla lleva también las acciones de la bestia sin tirada (`habilidadesDeForma`, ids
+  `forma:…`); los rasgos que se pagan con Forma salvaje (`pagaConForma`: Forma estelar, Compañero salvaje…) cuentan y
+  gastan los usos de ella; Forma salvaje no se apaga sin usos si hay Resurgimiento salvaje (receta `sinUso`).
+- `aplicar.ts`: `danoMagico` también es true con `ataqueFormaMagico` (Primal Strike 2014).
+- `acciones.ts`: `usar-habilidad` desvía el gasto a Forma salvaje (`cambiarUsosForma`); acciones nuevas `forma-curar` y
+  `forma-canje`. `conjuros.ts`: `darEspacio` (también lo usa `rasgosAuto.ts`). `Personaje.formaCanjes` (se borra en el
+  descanso largo).
+
+Detalle en `ESTADO-COFRE.md` (2026-12-18).
+
 ## INC-15 · Publicada la Forma salvaje: toca la barra, la ficha del tablero y la vida · `abierta`
 **Pide:** PC 2 → PC 1 · 2026-12-18 12:26 · por orden de la dueña («Sí, publícala»).
 
