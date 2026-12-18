@@ -98,6 +98,8 @@ export interface AreaCombate {
   usarRasgo: (eleccion: EleccionRasgo, opciones?: { sinGasto?: boolean }) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
   /** Forma salvaje: se transforma en esa forma (copiada del compendio) o, con null, vuelve a la suya. El motivo si no puede. */
   formaSalvaje: (personajeId: string, habilidadId: string, forma: Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> | null, opciones?: { sinGasto?: boolean }) => string | null;
+  /** [2014] Combat Wild Shape: se cura con un espacio (1d8 por nivel) estando transformado. El motivo si no puede. */
+  formaCurar: (personajeId: string, nivel: number, pacto: boolean, opciones?: { sinGasto?: boolean }) => string | null;
   /** [2024] Guarda sus formas conocidas de Forma salvaje. El motivo si no puede. */
   formasConocidas: (personajeId: string, claves: string[]) => string | null;
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
@@ -319,6 +321,21 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const texto = forma ? `${quien} se transforma en ${forma.ficha.nombre}` : `${quien} vuelve a su forma${p.forma ? ` (deja de ser ${p.forma.ficha.nombre})` : ''}`;
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'forma-salvaje', personajeId, habilidadId, forma, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) }) || null;
+    };
+    const formaCurar = (personajeId: string, nivel: number, pacto: boolean, op: { sinGasto?: boolean } = {}) => {
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
+      if (sin) return sin;
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      if (!p) return 'Ese personaje ya no está';
+      const quien = primerNombre(p.nombre);
+      const tirada = crearTirada({ quien: p.id, nombre: quien, estilo: estiloDe(p), seleccion: { d8: nivel }, modificador: 0, motivo: 'Forma salvaje de combate · curación', minimo: 0 });
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'tirada', tirada, nota: `Gasta un espacio de nivel ${nivel}${pacto ? ' (pacto)' : ''} y recupera ${total(tirada)} PV` });
+      const cuerpo = { tipo: 'forma-curar' as const, personajeId, nivel, ...(pacto ? { pacto: true as const } : {}), tirada, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) };
+      const m = motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien });
+      if (m) return m;
+      lanzarDados(tirada);
+      void esperarTirada(tirada.id).then(() => exigir(b.hacer(cuerpo, { avisar: true }))).catch(() => undefined);
+      return null;
     };
     const formasConocidas = (personajeId: string, claves: string[]) => {
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
@@ -665,7 +682,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, formaSalvaje, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, formaSalvaje, formaCurar, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }

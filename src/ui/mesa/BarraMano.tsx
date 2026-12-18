@@ -15,7 +15,7 @@ import { tiradasDe } from '../../domain/habilidades';
 import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
-import { esRasgoForma } from '../../domain/formaSalvaje';
+import { esRasgoForma, habilidadesDeForma } from '../../domain/formaSalvaje';
 import { agotado, recetaDe } from '../../domain/rasgosAuto';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { objetoCura } from '../../domain/uso';
@@ -311,7 +311,9 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const deObjetos = useMemo(() => conjurosDeObjetos(estado, p), [estado, p]);
   // Las habilidades de los objetos que lleva (un poder con cargas, un ataque especial…) van con sus acciones
   const habsObjetos = useMemo(() => habilidadesDeObjetos(estado, p), [estado, p]);
-  const cont = useMemo(() => contenidoBarra([...(p.habilidades ?? []), ...habsObjetos], deObjetos, estado.objetos, p.id), [p.habilidades, habsObjetos, deObjetos, estado.objetos, p.id]);
+  // En forma salvaje, también las acciones de la bestia que no son un ataque (el Remolino, el Pisotón): formaSalvaje.ts
+  const deForma = useMemo(() => (p.forma ? habilidadesDeForma(p.forma.ficha) : []), [p.forma]);
+  const cont = useMemo(() => contenidoBarra([...(p.habilidades ?? []), ...habsObjetos, ...deForma], deObjetos, estado.objetos, p.id), [p.habilidades, habsObjetos, deForma, deObjetos, estado.objetos, p.id]);
   const vista = useVistaObjeto();
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);

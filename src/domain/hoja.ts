@@ -12,7 +12,7 @@ import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
 import { armaDeMonje, mediaDado } from './armasMonje';
 import { armasDeRasgos, dadoDeArma, idArmaRasgo, PREFIJO_NATURAL } from './mecanicasRasgo';
 import { automatizacionDe, modsPasivas } from './fichaCriatura';
-import { ataquesDeForma, conCuerpoDeForma, esLuna, habilidadBestia, salvacionBestia, sentidosForma, velocidadesForma } from './formaSalvaje';
+import { ataquesDeForma, conCuerpoDeForma, esLuna, lanzaEnForma, lunaDesde, habilidadBestia, salvacionBestia, sentidosForma, velocidadesForma } from './formaSalvaje';
 import { edicionPj, type Edicion } from './ediciones';
 import { rasgosIniciativa, type RasgoIniciativa } from './iniciativaRasgos';
 import { usa } from './herramientas';
@@ -255,7 +255,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   ca = sumar(ca, 'Rasgos', p.caExtra ?? 0);
   // Estilo de combate Defensa: +1 con armadura puesta (estilosCombate.ts)
   if (datosArm && estilosDe(p).has('defensa')) ca = sumar(ca, NOMBRE_ESTILO.defensa, 1);
-  if (forma) avisos.push(`En forma salvaje (${bestia}): no puede lanzar conjuros`);
+  if (forma && nivelTotal(p) && !lanzaEnForma(p)) avisos.push(`En forma salvaje (${bestia}): no puede lanzar conjuros`);
   ca = aplicar(ca, mods, ['ca']);
   if (datosArm?.fueMin && car.fue.total < datosArm.fueMin) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
 
@@ -328,6 +328,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // [5e] En forma salvaje, si la bestia tiene más en esa salvación, se usa la suya
     const deBestia = forma ? salvacionBestia(forma.ficha, k) : null;
     if (deBestia != null && deBestia > v.total) v = sumar(v, bestia, deBestia - v.total);
+    // [2024] Círculo de la Luna 6 (Improved Circle Forms): «add your Wisdom modifier to your Constitution saving throws»
+    if (k === 'con' && lunaDesde(p0, '2024', 6)) v = sumar(v, 'Formas del círculo mejoradas (SAB)', mod.sab);
     v = aplicar(v, mods, ['salv:todas', `salv:${k}`]);
     if (sac.desvAtaquesSalv) v = marcar(v, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) v = marcar(v, 'desv', 'Sobrecargado');
@@ -552,7 +554,9 @@ function ataquesDeBestia(h: BaseAtaque): AtaqueArma[] {
   const f = h.p.forma;
   if (!f) return [];
   const nombre = f.ficha.nombre;
-  return ataquesDeForma(f.ficha).map((x, i) => {
+  // [2024] Círculo de la Luna 14 (Lunar Form): una vez por turno, 2d10 radiante de más al impactar con la forma
+  const lunar = lunaDesde(h.p, '2024', 14) ? [{ dado: '2d10', tipo: 'radiante', condicion: 'una vez por turno', origen: 'Forma lunar' }] : [];
+  const armas = ataquesDeForma(f.ficha).map((x, i) => {
     const { car, distancia: dist } = x;
     const base = sumar(valor(h.mod[car], ABREV_CAR[car]), `${nombre} (competencia)`, x.bonoAtaque);
     const bono = conEstado(h, aplicar(base, h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !dist ? ['ataque:cac:fue' as const] : [])]), car);
@@ -563,7 +567,7 @@ function ataquesDeBestia(h: BaseAtaque): AtaqueArma[] {
     return {
       objeto: { id: `${PREFIJO_NATURAL}forma:${x.habilidad.id}`, nombre: x.habilidad.nombre ?? 'Ataque' }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono,
       dado: x.dado, danoMod, dano: x.dado === '0' ? String(Math.max(0, n)) : x.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), ...(x.tipo ? { tipo: x.tipo } : {}),
-      extras: [...x.extras.map((d) => ({ ...d, origen: nombre })), ...extrasActivos(h)],
+      extras: [...x.extras.map((d) => ({ ...d, origen: nombre })), ...lunar, ...extrasActivos(h)],
       critico: Math.max(CRITICO_MIN, x.critMin - rebajaCritico(h)),
       ...(x.critExtra.length ? { critExtra: x.critExtra.map((dado) => ({ dado, origen: nombre })) } : {}),
       ...(x.efectos.length ? { efectos: x.efectos } : {}),
@@ -572,6 +576,10 @@ function ataquesDeBestia(h: BaseAtaque): AtaqueArma[] {
       alcancePies: alcanceArma({ ...(rango ? { rango } : {}), distancia: dist, alcance: x.alcancePies }),
     } satisfies AtaqueArma;
   });
+  // [2024] Círculo de la Luna 6 (Lunar Radiance): cada ataque puede hacer su daño normal o radiante. Va como otra casilla
+  // del mismo ataque, «(radiante)», que no cuenta aparte para el Ataque múltiple
+  if (!lunaDesde(h.p, '2024', 6)) return armas;
+  return armas.flatMap((a) => (a.tipo ? [a, { ...a, objeto: { id: `${a.objeto.id}:rad`, nombre: `${a.objeto.nombre} (radiante)` }, tipo: 'radiante', notas: ['Luz lunar: el daño del ataque, radiante', ...a.notas] }] : [a]));
 }
 
 /** Bono y daño de cada arma equipada, aplicando sus propiedades [5e] y los modificadores activos. */

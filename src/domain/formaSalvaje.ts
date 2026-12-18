@@ -18,7 +18,7 @@
 import { modificador } from './reglas';
 import { norm } from './texto';
 import type { Edicion } from './ediciones';
-import type { AtaqueCriatura, Caracteristica, Criatura, EfectoAtaque, Estado, FormaSalvaje, Habilidad, HabilidadCriatura, Movimiento5e, ParteDanoCriatura, Personaje, Tamano } from './tipos';
+import type { AtaqueCriatura, Caracteristica, Criatura, EfectoAtaque, Estado, FormaSalvaje, Habilidad, HabilidadCriatura, HabilidadPj, Movimiento5e, ParteDanoCriatura, Personaje, Tamano } from './tipos';
 
 /** El efecto que marca la forma (y su duración) en la ficha y sobre el token. */
 export const EFECTO_FORMA = 'Forma salvaje';
@@ -247,7 +247,7 @@ export function transformar(e: Estado, pjId: string, forma: Omit<FormaSalvaje, '
     efectos.push({
       id: efectoId, nombre: EFECTO_FORMA, origen: forma.ficha.nombre,
       duracion: { tipo: 'tiempo', segundos: horasForma(nivel) * 3600 },
-      modificadores: [{ objetivo: 'nota', texto: `Transformado en ${forma.ficha.nombre}: no puede lanzar conjuros` }],
+      modificadores: [{ objetivo: 'nota', texto: `Transformado en ${forma.ficha.nombre}${lanzaEnForma(p) ? '' : ': no puede lanzar conjuros'}` }],
       ...(forma.ficha.tokenUrl ? { iconoUrl: forma.ficha.tokenUrl } : {}),
     });
     if (forma.edicion === '2014') {
@@ -300,4 +300,59 @@ export function sobraDeForma(p: Personaje, dano: number): number | null {
   if (p.forma?.edicion !== '2014' || p.forma.pvPropio == null) return null;
   const tras = Math.max(0, dano - (p.pvTemporales ?? 0));
   return tras >= p.pvActual ? tras - p.pvActual : null;
+}
+
+// ── Círculo de la Luna y niveles altos ────────────────────────────────
+
+/** Druida del Círculo de la Luna de esa edición y desde ese nivel de druida (sus rasgos en forma salvaje). */
+export const lunaDesde = (p: Pick<Personaje, 'clases' | 'forma'>, ed: Edicion, nivel: number) =>
+  !!p.forma && p.forma.edicion === ed && esLuna(p) && nivelDruida(p) >= nivel;
+
+/**
+ * [5e] Beast Spells (nivel 18, 2014 y 2024): puede lanzar sus conjuros transformado (en 2014, los de druida sin
+ * componentes materiales; en 2024, salvo los que piden un material con coste o lo gastan).
+ */
+export const lanzaEnForma = (p: Pick<Personaje, 'clases'>) => nivelDruida(p) >= 18;
+
+/** Si el id de un arma es un ataque de la forma salvaje (hoja.ts, `ataquesDeBestia`). */
+export const esAtaqueDeForma = (objetoId: string | undefined) => !!objetoId && /^natural:forma:/.test(objetoId);
+
+/**
+ * Si el daño de ese ataque de la forma cuenta como mágico: [2014] Primal Strike (Luna, nivel 6), o si el ataque de la
+ * bestia ya lo es.
+ */
+export function ataqueFormaMagico(p: Personaje | undefined, objetoId: string | undefined): boolean {
+  if (!p?.forma || !esAtaqueDeForma(objetoId)) return false;
+  if (lunaDesde(p, '2014', 6)) return true;
+  const id = objetoId!.replace(/^natural:forma:/, '').replace(/:rad$/, '');
+  return !!p.forma.ficha.habilidades?.find((h) => h.id === id)?.ataque?.magico;
+}
+
+/** [2014] Combat Wild Shape (Luna): transformado, gasta un espacio con su adicional y recupera 1d8 por nivel del espacio. */
+export const puedeCurarseEnForma = (p: Pick<Personaje, 'clases' | 'forma'>) => lunaDesde(p, '2014', 2);
+
+/**
+ * Las acciones de la bestia que no son una tirada de ataque, como rasgos del personaje para su barra: las de salvación
+ * (el Remolino del elemental de aire, el Pisotón del elefante) con su CD y su daño, y las de solo texto (la Nube de
+ * tinta del pulpo) para enseñarlas. Ids `forma:<id>`: no se guardan en la ficha.
+ */
+export function habilidadesDeForma(f: FormaSalvaje['ficha']): HabilidadPj[] {
+  const pb = competenciaBestia(f);
+  const r: HabilidadPj[] = [];
+  for (const h of f.habilidades ?? []) {
+    if (h.tipo === 'rasgo' || !h.nombre || /^(multiattack|ataque m[uú]ltiple)$/i.test(h.nombre) || h.ataque?.tirada) continue;
+    const coste = h.tipo === 'reaccion' ? '1 reacción' : h.gasto === 'adicional' ? '1 acción adicional' : '1 acción';
+    const base: HabilidadPj = { id: `forma:${h.id}`, nombre: h.nombre, tipo: 'otro', coste, descripcion: h.descripcion ?? h.detalle ?? '', origen: f.nombre, ...(h.coste ? { recarga: h.coste } : {}) };
+    const s = h.ataque?.salvacion;
+    if (!s) { r.push({ ...base, mecanica: 'texto' }); continue; }
+    const cd = s.cd ?? 8 + pb + (s.cdDe && s.cdDe !== 'magia' ? modBestia(f, s.cdDe) : 0);
+    const danos = s.danos ?? h.ataque?.danos ?? [];
+    const alFallar = [s.condicion ? `queda ${s.condicion}` : '', s.alFallar ?? ''].filter(Boolean).join(' ');
+    r.push({
+      ...base, mecanica: 'salvacion',
+      salvacion: { car: s.car, cd, exito: s.alSuperar === 'mitad' ? 'mitad de daño' : 'no le afecta', ...(alFallar ? { alFallar } : {}) },
+      ...(danos.length ? { tiradas: danos.map((d) => ({ tipo: 'dano' as const, formula: formula(d, d.car && d.car !== 'magia' ? modBestia(f, d.car) : 0), ...(d.tipo ? { etiqueta: d.tipo } : {}) })) } : {}),
+    });
+  }
+  return r;
 }

@@ -8,12 +8,12 @@
 // `aplicarAccion` es el reductor: comprueba el permiso (`motivoAccion`) sobre el estado al que se aplica y llama a
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
-import { gastoForma, nivelDruida, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
+import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { cambiarConocidas, motivoConocidas, motivoNoForma, permitirCambioForma, usosQuedan, usosQueGasta } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
 import { acabarFuriaConPesada, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
-import { cambiarEstiloDados, QUIEN_DM, type EstiloDados, type Tirada } from './dados';
+import { cambiarEstiloDados, QUIEN_DM, total, type EstiloDados, type Tirada } from './dados';
 import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
@@ -31,7 +31,7 @@ import { sumarCombate, sumarTirada, sumarUso } from './records';
 import { motivoSinPermiso, type Rol } from './roles';
 import { anotar, vaciarRegistro } from './registro';
 import { cambiarCantidad, conCambiosObjeto, crearObjeto, editarObjeto, eliminarObjeto, validarObjeto } from './objetos';
-import { eliminarPersonaje, guardarPersonaje, validarPersonaje } from './personajes';
+import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from './personajes';
 import {
   alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, nuevoId, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
 } from './reglas';
@@ -160,6 +160,8 @@ export type CuerpoAccion =
    * `forma: null`, vuelve a su forma. Gasta un uso del rasgo y, en combate, su acción o su adicional.
    */
   | { tipo: 'forma-salvaje'; personajeId: string; habilidadId: string; forma: Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> | null; entrada?: EntradaRegistro; sinGasto?: true }
+  /** [2014] Combat Wild Shape (Luna): transformado, gasta un espacio y recupera `tirada` (1d8 por nivel). Su adicional. */
+  | { tipo: 'forma-curar'; personajeId: string; nivel: number; pacto?: true; tirada: Tirada; entrada?: EntradaRegistro; sinGasto?: true }
   /** [2024] Sus formas conocidas de Forma salvaje: las claves del compendio de criaturas (formasDruida.ts). */
   | { tipo: 'formas-conocidas'; personajeId: string; claves: string[] }
   | { tipo: 'lanzar-hechizo'; plan: PlanLanzamiento; entrada?: EntradaRegistro; sinGasto?: true }
@@ -400,6 +402,16 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       if (m || !a.forma) return m;
       const p = e.personajes.find((x) => x.id === a.personajeId);
       return p ? motivoNoForma(e, p, a.habilidadId, a.forma) : 'Ese personaje ya no está';
+    }
+    case 'forma-curar': {
+      const m = pj(a.personajeId);
+      const p = e.personajes.find((x) => x.id === a.personajeId);
+      if (m) return m;
+      if (!p || !puedeCurarseEnForma(p)) return 'Solo un druida del Círculo de la Luna (2014) transformado se cura así';
+      // [5e] 1d8 por nivel del espacio, sin modificador
+      const d = a.tirada.dados;
+      if (a.tirada.quien !== p.id || d.length !== a.nivel || d.some((x) => x.tipo !== 'd8') || a.tirada.modificador) return 'La tirada no es la de ese espacio';
+      return null;
     }
     case 'formas-conocidas': {
       const m = pj(a.personajeId);
@@ -744,6 +756,13 @@ function reducir(e: Estado, a: Accion): Estado {
       return { ...conTarjeta, records: sumarUso(conTarjeta.records, p.id, 'rasgo', h.nombre) };
     }
     case 'formas-conocidas': return cambiarConocidas(e, a.personajeId, a.claves);
+    case 'forma-curar': {
+      const conEspacio = a.pacto ? gastarPacto(e, a.personajeId, 1) : gastarEspacio(e, a.personajeId, a.nivel, 1);
+      const curado = cambiarPv(conEspacio, a.personajeId, total(a.tirada)).estado;
+      const g = cuentaGasto(curado, a.personajeId, !a.sinGasto) ? gastar(curado, a.personajeId, 'adicional') : curado;
+      const x = a.entrada ? anotar(g, a.entrada) : g;
+      return { ...x, records: sumarTirada(x.records, a.tirada, { rasgo: 'Combat Wild Shape' }) };
+    }
     case 'usar-rasgo': {
       const { plan } = a;
       const x = anotar(gastarPorHabilidad(aplicarRasgo(e, plan), plan.personajeId, plan.habilidadId, !a.sinGasto), a.entrada);

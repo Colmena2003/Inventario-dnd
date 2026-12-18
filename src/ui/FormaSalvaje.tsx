@@ -8,7 +8,8 @@ import { valorDesafio } from '../domain/bestiario';
 import { cargarBestias, type EntradaCriatura } from '../domain/compendioCriaturas';
 import { edicionPj } from '../domain/ediciones';
 import { modoAutomatismo } from '../domain/automatismos';
-import { formasConocidasMax, gastoForma, horasForma, nivelDruida, temporalesForma } from '../domain/formaSalvaje';
+import { formasConocidasMax, gastoForma, horasForma, nivelDruida, puedeCurarseEnForma, temporalesForma } from '../domain/formaSalvaje';
+import { opcionesLanzamiento } from '../domain/conjuros';
 import { formaDeEntrada, formasDisponibles, motivoConocidas, motivoNoForma, usosQuedan, usosQueGasta, valeParaDruida } from '../domain/formasDruida';
 import { hoja } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
@@ -34,7 +35,7 @@ const datosBestia = (en: EntradaCriatura) =>
   [`VD ${en.ficha.desafio ?? '—'}`, en.ficha.ca != null ? `CA ${en.ficha.ca}` : '', en.ficha.pv != null ? `${en.ficha.pv} PV` : '', en.ficha.velocidad ?? ''].filter(Boolean).join(' · ');
 
 export function DialogoForma({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj; onCerrar: () => void }) {
-  const { estado, formaSalvaje, formasConocidas } = useCofre();
+  const { estado, formaSalvaje, formaCurar, formasConocidas } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
   useEscape(onCerrar);
@@ -97,6 +98,15 @@ export function DialogoForma({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj;
     onCerrar();
   };
 
+  // [2014] Círculo de la Luna: transformado, se cura con un espacio (1d8 por nivel), con su acción adicional
+  const espaciosCura = puedeCurarseEnForma(p) ? opcionesLanzamiento(p, 1, [], ed) : [];
+  const curarse = (nivelEsp: number, pacto: boolean) => {
+    const m = formaCurar(p.id, nivelEsp, pacto, preguntar && !gastaSi ? { sinGasto: true } : {});
+    if (m) { avisar(m, true); return; }
+    if (!chat.abierto) chat.abrir('registro');
+    onCerrar();
+  };
+
   const maxConocidas = formasConocidasMax(nivel);
   const motivoMarcadas = lista ? motivoConocidas(p, marcadas, clavesValidas) : null;
   const cambiadas = JSON.stringify([...marcadas].sort()) !== JSON.stringify([...(p.formasConocidas ?? [])].sort());
@@ -147,6 +157,22 @@ export function DialogoForma({ p, h, onCerrar }: { p: Personaje; h: HabilidadPj;
               <small>{actual.edicion === '2014' ? `Con sus PV (${p.pvActual} de ${actual.pvMax}); al volver recuperas los tuyos (${actual.pvPropio})` : 'Con tus PV y tus PV temporales'}</small>
             </div>
             <button type="button" className="btn pri" onClick={volver}><Icono d={UI.garra} size={15} />Volver a tu forma</button>
+          </div>
+        )}
+
+        {actual && puedeCurarseEnForma(p) && (
+          <div className="lz-bloque fs-cura">
+            <h3>Curarte con un espacio <small>(acción adicional · 1d8 por nivel)</small></h3>
+            {espaciosCura.length ? (
+              <div className="lz-espacios" role="group" aria-label="Espacio que gastas para curarte">
+                {espaciosCura.map((o) => (
+                  <button key={`${o.nivel}${o.pacto ? 'p' : ''}`} type="button" className="lz-sin" onClick={() => curarse(o.nivel, o.pacto)} aria-label={`Gastar un espacio de nivel ${o.nivel}${o.pacto ? ' de pacto' : ''}: recupera ${o.nivel}d8 PV`}>
+                    <b>{o.nivel}d8</b>
+                    <small>{o.pacto ? 'Pacto · ' : ''}nivel {o.nivel} · {o.libres} {o.libres === 1 ? 'libre' : 'libres'}</small>
+                  </button>
+                ))}
+              </div>
+            ) : <p>No te quedan espacios de conjuro.</p>}
           </div>
         )}
 

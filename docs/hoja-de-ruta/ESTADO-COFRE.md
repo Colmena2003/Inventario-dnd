@@ -45,6 +45,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-18 · Forma salvaje, paso 2 (Luna y acciones de bestia)** (rama `cofre/forma-salvaje-2`, de main 1010932; **sin
+SQL**; sin publicar). `formaSalvaje.ts`: `habilidadesDeForma` (acciones de la bestia sin tirada de ataque como rasgos
+`forma:<id>` para la barra, con salvación y daño), `lunaDesde`, `lanzaEnForma` (Beast Spells 18: `motivoNoLanzar`),
+`ataqueFormaMagico` (Primal Strike 2014; `aplicar.ts`, `danoMagico`), `puedeCurarseEnForma`. Acción nueva `forma-curar`
+(Combat Wild Shape 2014: espacio, 1d8/nivel validado, adicional) y su botón en `ui/FormaSalvaje.tsx`. `hoja.ts`: Luna 2024
+6 (casilla «(radiante)» de cada ataque y +SAB a salvaciones de CON) y 14 (2d10 radiante una vez por turno). **Toca zona
+PC 1:** `BarraMano.tsx` (acciones de la bestia en la rejilla) y `aplicar.ts`. Probado en local «Prueba Mérida» (2024: león
+con Rugido en la barra y su tarjeta); la curación con espacios solo con pruebas automáticas. Novedad `2026-12-18-1256`.
+
 **2026-12-18 · Forma salvaje a lo BG3 (paso 1)** (rama `cofre/forma-salvaje`, sale de `cofre/bestiario-5etools` con main
 1554152; **sin SQL**: la forma va dentro del personaje, `e_personajes.datos`; **PUBLICADO en main** 1010932, PR #93, 2026-12-18 con su sí; aviso al PC 1 en INC-15). `domain/formaSalvaje.ts`
 (reglas: usos, gasto, transformar/volver, PV de la bestia en 2014 con el daño que sobra en `recibirDano`, temporales en
