@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Edicion } from '../../src/domain/ediciones';
 import { resolverCopias, type Crudo } from './copias';
+import { esMagico } from './magicos';
 import { FUENTES_OBJETOS, MUNICION_BASICA, tipoDe } from './objetos';
 import { edicionFuente, fuenteAdmitida, grupoFuente, leerMetaFuentes, type GrupoFuente, type MetaFuentes } from './fuentes';
 
@@ -29,6 +30,13 @@ export interface Datos5e {
   opcionales: Con[];
   /** Objetos no mágicos (armas, armaduras y equipo) de los libros de reglas básicos. */
   objetos: Con[];
+  /** Objetos mágicos de todos los libros oficiales (menos las pociones que ya van en `objetos`). */
+  magicos: Con[];
+  /** Los que se aplican a un arma, armadura o munición cualquiera («+1 Weapon»), con lo suyo ya en la raíz. */
+  variantesMagicas: Con[];
+  /** Las armas, armaduras y equipo base de 5etools, con sus marcas (`sword`, `bow`…). */
+  objetosBase: Con[];
+  plantillasObjeto: { name: string; source: string; entriesTemplate: unknown[] }[];
   /** Condiciones y estados (Concentration, Surprised…), con su tipo en `_tipo`. */
   condiciones: Con[];
   /** Cualquier objeto de los libros básicos por «nombre|fuente» en minúsculas, entre o no en el compendio. */
@@ -144,7 +152,7 @@ export function cargar5etools(): Datos5e {
   const trasfondos = filtrar(meta, 'trasfondo', resolverCopias(leer<{ background: Crudo[] }>('data', 'backgrounds.json').background, claveSimple), descartes);
   const opcionales = filtrar(meta, 'opción de clase', resolverCopias(leer<{ optionalfeature: Crudo[] }>('data', 'optionalfeatures.json').optionalfeature, claveSimple), descartes);
 
-  const base = leer<{ baseitem: Crudo[]; itemMastery: Datos5e['maestrias'] }>('data', 'items-base.json');
+  const base = leer<{ baseitem: Crudo[]; itemMastery: Datos5e['maestrias']; itemEntry: Datos5e['plantillasObjeto'] }>('data', 'items-base.json');
   // Lo no mágico y, de lo mágico, las pociones
   const items = leer<{ item: Crudo[] }>('data', 'items.json').item.filter((x) => x.rarity === 'none' || x.rarity === undefined || String(x.type ?? '').split('|')[0] === 'P');
   const todosObjetos = resolverCopias([...base.baseitem, ...items].filter((x) => FUENTES_OBJETOS.has(x.source)), claveSimple);
@@ -158,11 +166,23 @@ export function cargar5etools(): Datos5e {
     return tipoDe(x) && x.name !== 'Psychic Blade' ? null : 'objeto-sin-tipo';
   });
 
+  const enObjetos = new Set(objetos.map(claveSimple));
+  const magicos = filtrar(meta, 'objeto mágico', resolverCopias([...base.baseitem, ...leer<{ item: Crudo[] }>('data', 'items.json').item], claveSimple).filter(esMagico), descartes)
+    .filter((x) => !enObjetos.has(claveSimple(x)));
+  // Lo heredable (`inherits`) pasa a la raíz, también en lo que cambian las copias
+  const variantes = leer<{ magicvariant: Crudo[] }>('data', 'magicvariants.json').magicvariant.map((v) => {
+    const { inherits, _copy, type: _t, ...x } = v as Crudo & { inherits?: Record<string, unknown>; _copy?: Record<string, unknown> & { _mod?: Record<string, unknown> } };
+    const copia = _copy && { ..._copy, _mod: Object.fromEntries(Object.entries(_copy._mod ?? {}).map(([c, m]) => [c.replace('inherits.', ''), m])) };
+    return { ...x, ...inherits, ...(copia ? { _copy: copia } : {}) } as Crudo;
+  });
+  const variantesMagicas = filtrar(meta, 'variante mágica', resolverCopias(variantes, claveSimple).filter(esMagico), descartes);
+  const objetosBase = base.baseitem.filter((x) => fuenteAdmitida(meta, x.source)).map((x) => ({ ...x, edicion: edicionFuente(meta, x.source) }) as Con);
+
   const cd = leer<{ condition: Crudo[]; status: Crudo[] }>('data', 'conditionsdiseases.json');
   const condiciones = filtrar(meta, 'condición', [...cd.condition.map((x) => ({ ...x, _tipo: 'Condición' })), ...cd.status.map((x) => ({ ...x, _tipo: 'Estado' }))], descartes);
 
   return {
-    meta, conjuros, condiciones, clases, subclases, rasgosClase, rasgosSubclase, razas, subrazas, dotes, trasfondos, opcionales, objetos, objetosPorRef, maestrias: base.itemMastery,
+    meta, conjuros, condiciones, clases, subclases, rasgosClase, rasgosSubclase, razas, subrazas, dotes, trasfondos, opcionales, objetos, magicos, variantesMagicas, objetosBase, plantillasObjeto: base.itemEntry, objetosPorRef, maestrias: base.itemMastery,
     listasConjuros: leer('data', 'generated', 'gendata-spell-source-lookup.json'), descartes,
   };
 }

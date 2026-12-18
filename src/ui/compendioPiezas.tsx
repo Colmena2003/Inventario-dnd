@@ -5,6 +5,7 @@ import icoConjuro from '../assets/compendio/conjuro.webp';
 import icoDote from '../assets/compendio/dote.webp';
 import icoRaza from '../assets/compendio/raza.webp';
 import icoCondicion from '../assets/compendio/condicion.webp';
+import icoMagico from '../assets/compendio/magico.webp';
 import icoObjeto from '../assets/compendio/objeto.webp';
 import icoTrasfondo from '../assets/compendio/trasfondo.webp';
 import { EMBLEMA_LOCAL } from './emblemasLocales';
@@ -14,9 +15,9 @@ import { Icono, IconoObjeto } from './piezas';
 import { imagenCondicion } from './IconoCondicion';
 
 export const ICONO_CATEGORIA: Record<CategoriaCompendio, string> = {
-  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoObjeto, trasfondo: icoTrasfondo, condicion: icoCondicion, opcion: icoClase,
+  conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoObjeto, magico: icoMagico, trasfondo: icoTrasfondo, condicion: icoCondicion, opcion: icoClase,
 };
-export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', objeto: 'Objeto', trasfondo: 'Trasfondo', condicion: 'Condición', opcion: 'Opción de clase' };
+export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dote: 'Dote', raza: 'Raza', clase: 'Clase', objeto: 'Objeto', magico: 'Objeto mágico', trasfondo: 'Trasfondo', condicion: 'Condición', opcion: 'Opción de clase' };
 
 /** El dibujo de la entrada: su icono o, si aún no está, el de la app. */
 export function Dibujo({ x }: { x: EntradaCompendio }) {

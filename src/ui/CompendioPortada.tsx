@@ -3,6 +3,7 @@
 
 import { useDeferredValue, useMemo, useState } from 'react';
 import { buscarEnTodo, CATEGORIAS_PORTADA, enPortada, type CategoriaCompendio, type EntradaCompendio } from '../domain/compendio';
+import { hallarConBase } from '../domain/objetosMagicos';
 import { EtiquetaEdicion } from './Edicion';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
@@ -15,6 +16,7 @@ const LEMA: Record<CategoriaCompendio, string> = {
   dote: 'Dotes de origen, generales, estilos de combate y dones épicos',
   conjuro: 'Hechizos y trucos de todas las clases',
   objeto: 'Armas, armaduras, equipo, kits de oficio y pociones',
+  magico: 'Armas, anillos, varitas, capas, artefactos… con su dibujo, sus cargas y sus poderes',
   opcion: 'Invocaciones, metamagia, maniobras, runas y otras opciones de clase para añadir a la ficha',
   trasfondo: 'Orígenes del personaje, con sus competencias y, en 2024, su dote',
   condicion: 'Cegado, Derribado, Invisible… y estados como Concentración',
@@ -27,12 +29,16 @@ export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
   fijadas: EntradaCompendio[];
   onAbrir: (c: CategoriaCompendio) => void;
   /** Abre el apartado de la entrada con ella elegida. */
-  onElegir: (x: EntradaCompendio) => void;
+  onElegir: (x: EntradaCompendio, baseId?: string) => void;
 }) {
   const [texto, setTexto] = useState('');
   const q = useDeferredValue(texto);
   // Sin las opciones de clase: se buscan dentro de su clase
-  const resultados = useMemo(() => buscarEnTodo((lista ?? []).filter(enPortada), q), [lista, q]);
+  // «+1 longsword» es «+1 Weapon» sobre esa espada: sale con su nombre y ya elegida
+  const resultados = useMemo(() => [
+    ...buscarEnTodo((lista ?? []).filter(enPortada), q).map((x) => ({ x, nombre: x.nombre, baseId: undefined as string | undefined })),
+    ...hallarConBase(lista ?? [], q).map((h) => ({ x: h.x as EntradaCompendio, nombre: h.nombre, baseId: h.base?.id })),
+  ].slice(0, 40), [lista, q]);
   const fijadasVisibles = fijadas.filter(enPortada);
   const cuentas = useMemo(() => {
     const r = new Map<CategoriaCompendio, { total: number; '2014': number; '2024': number }>();
@@ -61,10 +67,10 @@ export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
           </label>
           {q.trim() && (
             <div className="cp-resultados" role="listbox" aria-label="Resultados">
-              {resultados.length ? resultados.map((x) => (
-                <button key={x.id} type="button" role="option" aria-selected={false} className="cp-resultado" onClick={() => onElegir(x)}>
+              {resultados.length ? resultados.map(({ x, nombre, baseId }) => (
+                <button key={x.id + (baseId ?? '')} type="button" role="option" aria-selected={false} className="cp-resultado" onClick={() => onElegir(x, baseId)}>
                   <span className="comp-ic"><Dibujo x={x} /></span>
-                  <b>{x.nombre}</b>
+                  <b>{nombre}</b>
                   <small>{UNO[x.categoria]}</small>
                   <EtiquetaEdicion edicion={x.version} />
                 </button>

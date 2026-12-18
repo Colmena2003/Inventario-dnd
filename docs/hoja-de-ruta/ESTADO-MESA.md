@@ -5,6 +5,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-18, `mesa/objetos-magicos`)**: objetos mágicos de 5etools en el compendio (encargo directo de la dueña). Toca archivos del
+  Cofre: `domain/compendio.ts` (categoría `magico`; `esObjeto` vale para las dos), `hoja.ts` (CA sin armadura o sin escudo), `habilidadesObjeto.ts`
+  (hasta 20 por objeto), `plantillasTienda.ts`, `Compendio.tsx`, `CompendioPortada.tsx`, `compendioPiezas.tsx`, `tiendas/CrearTienda.tsx`,
+  `compendio.css` y `sistema.css`. Nuevos: `domain/objetosMagicos.ts` y `ui/ElegirBase.tsx`. Sin SQL.
 - **Aviso (2026-12-17, `mesa/comodidad-3`)**: la Mesa ha tocado archivos comunes. `App.tsx` (monta `BuscadorRapido`),
   `Atajos.tsx` (E y la lista), `chatCtx.ts`, `PanelChat.tsx` y `Chat.tsx` (`escribir` y `foco`; ↑ y ↓ en el campo),
   `Dados.tsx`, `dados/mesa.ts` y `preferencias.ts` (el ritmo de los dados), `criatura/BarraCriatura.tsx` y

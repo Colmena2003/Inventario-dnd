@@ -17,13 +17,14 @@ import type {
   Caracteristica, DatosConjuro, DatosFicha, Estado, Habilidad, HabilidadPj, MecanicaHabilidad, Modificador, Objeto, Personaje, Propietario, SalvacionHab, Tamano,
   TiradaHab, TipoHabilidadPj,
 } from './tipos';
+import { RAREZAS } from './reglas';
 import { sinAcentos as normal } from './texto';
 
-export type CategoriaCompendio = 'objeto' | 'clase' | 'opcion' | 'conjuro' | 'dote' | 'raza' | 'trasfondo' | 'condicion';
+export type CategoriaCompendio = 'objeto' | 'magico' | 'clase' | 'opcion' | 'conjuro' | 'dote' | 'raza' | 'trasfondo' | 'condicion';
 
 export const CATEGORIAS_COMPENDIO: { id: CategoriaCompendio; texto: string }[] = [
   { id: 'clase', texto: 'Clases' }, { id: 'raza', texto: 'Razas' }, { id: 'dote', texto: 'Dotes' }, { id: 'conjuro', texto: 'Conjuros' },
-  { id: 'objeto', texto: 'Objetos' }, { id: 'trasfondo', texto: 'Trasfondos' }, { id: 'opcion', texto: 'Opciones de clase' }, { id: 'condicion', texto: 'Condiciones' },
+  { id: 'objeto', texto: 'Objetos' }, { id: 'magico', texto: 'Objetos mágicos' }, { id: 'trasfondo', texto: 'Trasfondos' }, { id: 'opcion', texto: 'Opciones de clase' }, { id: 'condicion', texto: 'Condiciones' },
 ];
 
 /**
@@ -60,7 +61,8 @@ interface BaseEntrada {
 }
 
 export interface EntradaObjeto extends BaseEntrada {
-  categoria: 'objeto';
+  /** Los mágicos van en su propio apartado (magicos.json); por lo demás son objetos como los otros. */
+  categoria: 'objeto' | 'magico';
   clase: ClaseObjeto;
   /** «Arma cuerpo a cuerpo», «Armadura media», «Herramientas de artesano», «Equipo de aventurero»… */
   grupo: string;
@@ -68,6 +70,10 @@ export interface EntradaObjeto extends BaseEntrada {
   contenido?: ContenidoObjeto[];
   /** Maestría del arma (2024) con su regla. */
   maestria?: { nombre: string; descripcion: string };
+  /** Solo los mágicos que se hacen sobre un arma o armadura cualquiera: las fichas entre las que se elige (objetosMagicos.ts). */
+  bases?: string[];
+  /** Cómo se llama ya con su base: «+1 » + «Longsword», «Plate Armor» + « of Fire Resistance». */
+  forma?: { antes?: string; despues?: string; quita?: string };
   objeto: Partial<DatosFicha> & Pick<DatosFicha, 'nombre' | 'icono' | 'categoria' | 'rareza' | 'pesoKg' | 'valorPo'>;
 }
 
@@ -311,7 +317,7 @@ export interface EntradaCondicion extends BaseEntrada {
 
 export type EntradaCompendio = EntradaObjeto | EntradaConjuro | EntradaDote | EntradaRaza | EntradaClase | EntradaOpcion | EntradaTrasfondo | EntradaCondicion;
 
-export const esObjeto = (x: EntradaCompendio): x is EntradaObjeto => x.categoria === 'objeto';
+export const esObjeto = (x: EntradaCompendio): x is EntradaObjeto => x.categoria === 'objeto' || x.categoria === 'magico';
 
 /** Lo marcado en el filtro de cada columna de la lista, por el id de la columna. */
 export type FiltrosColumna = Record<string, string[]>;
@@ -364,6 +370,10 @@ function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefi
     };
     case 'condicion': return { tipo: [x.tipoCondicion] };
     case 'opcion': return { tipo: [x.tipoOpcion], clases: x.clases, prerrequisito: [x.prerrequisito] };
+    case 'magico': return {
+      rareza: [cap(x.objeto.rareza)], grupo: [x.grupo], sintonia: [x.objeto.requiereSintonizacion ? 'Sí' : 'No'], maldito: [x.objeto.maldito ? 'Sí' : 'No'], libro: [x.libro],
+      valor: [x.objeto.valorPo ? `${x.objeto.valorPo} PO` : undefined],
+    };
     case 'objeto': {
       const o = x.objeto;
       return {
@@ -390,6 +400,9 @@ const cumpleColumnas = (x: EntradaCompendio, columnas: FiltrosColumna) => Object
 
 /** Primero lo que no es número («Truco», «Personal») y luego los números de menor a mayor, leyendo solo el que abre («1,5 m»). */
 function compararValores(a: string, b: string): number {
+  // Las rarezas, de común a artefacto
+  const [ra, rb] = [a, b].map((s) => RAREZAS.indexOf(s.toLowerCase() as (typeof RAREZAS)[number]));
+  if (ra >= 0 && rb >= 0) return ra - rb;
   const [na, nb] = [a, b].map((s) => Number.parseFloat(s.replace(',', '.')));
   if (Number.isNaN(na) !== Number.isNaN(nb)) return Number.isNaN(na) ? -1 : 1;
   return (na - nb) || a.localeCompare(b, 'es', { numeric: true });
@@ -660,11 +673,13 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
   const p = e.personajes.find((q) => q.id === pjId);
   if (!p) throw new Error('El personaje ya no existe');
   if (esObjeto(x)) {
+    if (x.bases?.length) throw new Error(`Elige sobre qué objeto va ${x.nombre}`);
     const propietario: Propietario = { tipo: 'personaje', id: pjId };
     const datos: Objeto = {
-      ...(x.objeto as Objeto), edicion: x.version, imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl, id: '', cantidad: 1, propietario, equipadoEn: null,
+      ...(x.objeto as Objeto), ...(x.categoria === 'magico' && x.descripcion ? { descripcion: x.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(x.objeto.cargasMax ? { cargas: x.objeto.cargasMax } : {}),
+      edicion: x.version, imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl, id: '', cantidad: 1, propietario, equipadoEn: null,
       // El tipo de arma, para la maestría (2024): aunque luego le cambien el nombre
-      ...(x.maestria && x.objeto.tipoArma ? { armaBase: x.nombre } : {}),
+      ...(x.maestria && x.objeto.tipoArma ? { armaBase: x.objeto.armaBase ?? x.nombre } : {}),
     };
     const motivo = validarObjeto(e, datos);
     if (motivo) throw new Error(motivo);

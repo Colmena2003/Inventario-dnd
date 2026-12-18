@@ -10,8 +10,8 @@ import type { Estado, HabilidadObjeto, HabilidadPj, Objeto, Personaje } from './
 
 const PREFIJO = 'objh:';
 
-/** Las que caben en un objeto: de sobra para cualquier arma legendaria. */
-export const HABILIDADES_OBJETO_MAX = 12;
+/** Las que caben en un objeto: de sobra para cualquier arma legendaria (el Staff of the Magi lanza 16 conjuros). */
+export const HABILIDADES_OBJETO_MAX = 20;
 
 /** El id del rasgo que pinta en la barra la habilidad `habId` de un objeto. */
 export const idHabilidadObjeto = (objetoId: string, habId: string) => `${PREFIJO}${objetoId}:${habId}`;

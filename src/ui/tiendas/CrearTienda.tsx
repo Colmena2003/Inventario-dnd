@@ -8,8 +8,9 @@ import { cargarCompendio } from '../../data/compendio';
 import { datosFicha } from '../../domain/biblioteca';
 import { conCategoria, datosFichaNueva } from '../../domain/bibliotecaMaster';
 import { HABILIDADES, NOMBRE_HAB } from '../../domain/catalogo';
-import type { EntradaCompendio, EntradaObjeto } from '../../domain/compendio';
+import { esObjeto, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
 import { edicionDe, type Edicion } from '../../domain/ediciones';
+import { basesDeMagico, entradaHallada, hallarObjetos } from '../../domain/objetosMagicos';
 import { datosDeCompendio, entradasPlantilla, PLANTILLAS_TIENDA } from '../../domain/plantillasTienda';
 import { RAREZAS } from '../../domain/reglas';
 import {
@@ -22,6 +23,7 @@ import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
+import { VentanaBase } from '../ElegirBase';
 import { UI } from '../iconos';
 import { Esquinas, Icono, ImagenObjeto } from '../piezas';
 
@@ -75,12 +77,14 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   const [nuevo, setNuevo] = useState<{ zona: CategoriaTienda; rareza: Rareza; precio: number; secreto: boolean } | null>(null);
   useEffect(() => {
     let vivo = true;
-    cargarCompendio().then((l: EntradaCompendio[]) => { if (vivo) setCompendio(l.filter((x): x is EntradaObjeto => x.categoria === 'objeto')); }).catch(() => { if (vivo) setCompendio([]); });
+    cargarCompendio().then((l: EntradaCompendio[]) => { if (vivo) setCompendio(l.filter((x): x is EntradaObjeto => esObjeto(x))); }).catch(() => { if (vivo) setCompendio([]); });
     return () => { vivo = false; };
   }, []);
   const q = buscar.trim().toLocaleLowerCase('es');
   const deBiblioteca = useMemo(() => (q.length < 2 ? [] : (estado.biblioteca ?? []).filter((f) => f.nombre.toLocaleLowerCase('es').includes(q)).slice(0, 12)), [q, estado.biblioteca]);
-  const deCompendio = useMemo(() => (q.length < 2 ? [] : (compendio ?? []).filter((x) => x.version === ed && x.nombre.toLocaleLowerCase('es').includes(q)).slice(0, 12)), [q, compendio, ed]);
+  const deCompendio = useMemo(() => hallarObjetos(compendio ?? [], q, ed), [q, compendio, ed]);
+  // Un «+1 Weapon» suelto: hay que decir sobre qué arma
+  const [sinBase, setSinBase] = useState<EntradaObjeto | null>(null);
   const carpetas = useMemo(() => [...new Set((estado.biblioteca ?? []).flatMap((f) => (f.carpeta ? [f.carpeta] : [])))].sort((a, b) => a.localeCompare(b, 'es')), [estado.biblioteca]);
   const etiquetas = useMemo(() => [...new Set((estado.biblioteca ?? []).flatMap((f) => f.etiquetas ?? []))].sort((a, b) => a.localeCompare(b, 'es')), [estado.biblioteca]);
   const ciudades = useMemo(() => [...new Set(tiendasDeLista(tiendas).flatMap((x) => (x.ciudad ? [x.ciudad] : [])))], [tiendas]);
@@ -174,6 +178,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
 
   return (
     <Capa>
+      {sinBase && <VentanaBase x={sinBase} bases={basesDeMagico(sinBase, compendio ?? [])} onCerrar={() => setSinBase(null)} onElegir={(entrada) => { desdeCompendio([{ entrada }]); setSinBase(null); }} />}
       <div className="velo" onClick={onCerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="tn-t" className="panel dialogo tn">
         <Esquinas />
@@ -247,13 +252,13 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 </div>
                 {!compendio && <p className="tn-vacio">Cargando el compendio…</p>}
                 {compendio && deCompendio.length === 0 && <p className="tn-vacio">Nada con ese nombre en {ed}.</p>}
-                {deCompendio.map((x) => (
-                  <div key={x.id} className="tn-fila">
+                {deCompendio.map(({ x, base, nombre: n }) => (
+                  <div key={x.id + (base?.id ?? '')} className="tn-fila">
                     <span className="tn-ic"><ImagenObjeto o={{ imagenUrl: x.iconoUrl, icono: x.objeto.icono }} /></span>
-                    <span className="tn-n">{x.nombre}</span>
+                    <span className="tn-n">{n}</span>
                     <small>{x.libro ?? `Compendio ${x.version}`}</small>
                     <span />
-                    <button type="button" className="btn sec" onClick={() => desdeCompendio([{ entrada: x }])}>＋ Añadir</button>
+                    <button type="button" className="btn sec" onClick={() => (x.bases?.length && !base ? setSinBase(x) : desdeCompendio([{ entrada: entradaHallada({ x, base }) }]))}>＋ Añadir</button>
                   </div>
                 ))}
                 {!nuevo ? (

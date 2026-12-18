@@ -3,6 +3,15 @@
 > Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
 > Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
 
+## 0000000. OBJETOS MÁGICOS DE 5ETOOLS (2026-12-18, rama mesa/objetos-magicos)
+Apartado `magico` del compendio (`magicos.json`, 1783 fichas). Importador `scripts/5etools/magicos.ts` (`--escribir magicos`; necesita objetos.json y
+hechizos.json ya generados); dibujos con `scripts/iconos/magicos.ts` (5etools-img → 384 px webp → bucket `compendio/magicos/`, URLs en `scripts/iconos/magicos.json`).
+Solo se aplica lo que el texto dice sin condiciones (`CONDICIONAL`); lo demás se queda en la descripción y la ficha va «parcial» o «texto».
+Variantes («+1 Weapon», Flame Tongue): `bases` + `forma`; `domain/objetosMagicos.ts` (`conBase`, `hallarConBase`, `hallarObjetos`) y `ui/ElegirBase.tsx`.
+`Modificador.sinArmadura`/`sinEscudo` valen en `ca`; `hasta`, también en `caBase`. Los poderes van en `Objeto.habilidades` (máximo 20).
+Pendiente: lanzar los conjuros de un objeto con la puntería y la plantilla del mapa (hoy tiran su daño y gastan cargas desde la barra), bono de los Wraps of
+Unarmed Power a los golpes desarmados, y lo condicionado de las 791 fichas de solo texto y 823 parciales.
+
 ## 000000. AUTOMATIZACIONES BG3 (2026-12-18, rama mesa/automatizar-bg3)
 Rasgos pasivos de clase en `domain/pasivasClase.ts` (reconocidos por nombre o final del compendioId, valen para fichas viejas): crítico mejorado/superior,
 Sentido del peligro, Alma de diamante, Mente escurridiza, Campeón primigenio, Cuerpo y mente, velocidades (Movimiento rápido/sin armadura/Deambular),

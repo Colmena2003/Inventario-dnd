@@ -6,12 +6,13 @@
 import { datosFicha } from './biblioteca';
 import type { EntradaObjeto } from './compendio';
 import type { Edicion } from './ediciones';
+import { DESCRIPCION_MAX } from './registro';
 import type { DatosFicha } from './tipos';
 
 /** Un objeto del compendio como ficha de la biblioteca, con su edición, su imagen y su arma base (como anadirEntrada). */
 export function datosDeCompendio(x: EntradaObjeto): DatosFicha {
-  const d = datosFicha({ ...x.objeto, edicion: x.version, ...((x.iconoUrl ?? x.objeto.imagenUrl) ? { imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl } : {}), ...(x.maestria && x.objeto.tipoArma ? { armaBase: x.nombre } : {}) }) as DatosFicha;
-  return d.descripcion || !x.descripcion ? d : { ...d, descripcion: x.descripcion };
+  const d = datosFicha({ ...x.objeto, edicion: x.version, ...((x.iconoUrl ?? x.objeto.imagenUrl) ? { imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl } : {}), ...(x.maestria && x.objeto.tipoArma ? { armaBase: x.objeto.armaBase ?? x.nombre } : {}) }) as DatosFicha;
+  return d.descripcion || !x.descripcion ? d : { ...d, descripcion: x.descripcion.slice(0, DESCRIPCION_MAX) };
 }
 
 export interface LineaPlantilla { nombres: string[]; quedan?: number }
