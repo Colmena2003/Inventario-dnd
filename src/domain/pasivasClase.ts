@@ -160,6 +160,12 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
 
 const BARBARO = /^(barbar)/;
 
+/** Suerte del mediano (rasgo de raza, no la dote): repite los 1 naturales del d20 de ataques, pruebas y salvaciones. */
+export function suerteMediano(p: Pick<Personaje, 'habilidades'>): { repetir: number; origen: string } | null {
+  const h = (p.habilidades ?? []).find((x) => es(x, ['Lucky', 'Suerte', 'Afortunado', 'Suerte del mediano']) && (x.tipo === 'raza' || !!x.compendioId?.startsWith('raza:')));
+  return h ? { repetir: 1, origen: h.nombre } : null;
+}
+
 /** Talento fiable del pícaro: en las pruebas de habilidad con competencia, un d20 de 9 o menos cuenta como 10. */
 export function talentoFiable(p: Pick<Personaje, 'habilidades'>): { valor: number; origen: string } | null {
   const h = tiene(p, NOMBRES.talentoFiable);

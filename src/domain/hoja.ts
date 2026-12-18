@@ -18,6 +18,7 @@ import { competenciasEquipo, competenteConArma, competenteConArmadura, type Comp
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
+import { conAjusteD20 } from './efectos';
 import {
   conArmaduraPesada, FURIA,
   bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
@@ -28,7 +29,7 @@ import type {
 } from './tipos';
 import { sinAcentos } from './texto';
 import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
-import { auras, critExtraArma, mitadCompetencia, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
+import { auras, critExtraArma, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -243,12 +244,15 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
   ca = aplicar(ca, mods, ['ca']);
   if (datosArm?.fueMin && car.fue.total < datosArm.fueMin) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
 
+  // Suerte del mediano: repite los 1 del d20 (pruebas, salvaciones y ataques)
+  const suerte = suerteMediano(p);
   // Pruebas: desventajas comunes
   const desvPrueba = (k: Caracteristica, v: Valor) => {
     let r = v;
     if (sac.desvPruebas) r = marcar(r, 'desv', 'Hambre');
     if (sobrecargado && FISICAS.includes(k)) r = marcar(r, 'desv', 'Sobrecargado');
     if (causaArm && (k === 'fue' || k === 'des')) r = marcar(r, 'desv', causaArm);
+    if (suerte) r = conAjusteD20(r, suerte);
     return penD20(marcarTodas(r, 'desv', cond.desvPruebas));
   };
 
@@ -310,6 +314,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     if (k === 'des' && p.economia?.esquivando && p.pvActual > 0 && e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === p.id) && esquivaCon(cond, edicion)) v = marcar(v, 'vent', 'Esquivar');
     v = marcarTodas(v, 'desv', [...cond.desvSalv, ...(k === 'des' ? cond.desvSalvDes : [])]);
     v = penD20(v);
+    if (suerte) v = conAjusteD20(v, suerte);
     return [k, { ...v, competente }];
   })) as Hoja['salvaciones'];
 
@@ -328,7 +333,7 @@ function calcularHoja(e: Estado, p: Personaje): Hoja {
     v = desvPrueba(c, aplicar(v, mods, ['pruebas:todas', `prueba:${c}`, `hab:${k}`]));
     if (k === 'sigilo' && datosArm?.sigiloDesventaja) v = marcar(v, 'desv', armadura!.nombre);
     // Talento fiable: con competencia, el d20 no baja de 10
-    if (competente && fiable) v = { ...v, minimoD20: fiable };
+    if (competente && fiable) v = conAjusteD20(v, { minimo: fiable.valor, origen: fiable.origen });
     return [k, { ...v, competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 
@@ -430,6 +435,8 @@ function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
   for (const c of h.condiciones.desvAtaques) bono = marcar(bono, 'desv', c);
   for (const c of h.condiciones.ventAtaques) bono = marcar(bono, 'vent', c);
   if (h.condiciones.penD20) bono = sumar(bono, `Agotamiento ${h.condiciones.agotamiento}`, -h.condiciones.penD20);
+  const suerte = suerteMediano(h.p);
+  if (suerte) bono = conAjusteD20(bono, suerte);
   return bono;
 }
 

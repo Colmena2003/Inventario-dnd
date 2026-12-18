@@ -10,7 +10,7 @@ import { tiradaDeValor } from './ataques';
 import { ABREV_CAR, NOMBRE_HAB } from './catalogo';
 import { crearTirada, estiloDe, total, azar, type Tirada } from './dados';
 import type { QuePrueba } from './cofres';
-import { sumar } from './efectos';
+import { conAjusteD20, sumar, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
@@ -77,9 +77,11 @@ export function prepararForzar(e: Estado, personajeId: string, prueba: QuePrueba
   if (!p) return null;
   const h = hoja(e, p);
   const conHerr = prueba === 'herramientas';
+  const fiable = talentoFiable(p);
+  const conFiable = (x: Valor) => (fiable ? conAjusteD20(x, { minimo: fiable.valor, origen: fiable.origen }) : x);
   const v = conHerr
     // Talento fiable vale también con las herramientas en las que es competente
-    ? (h.compEquipo.herramientas.includes('herramientas de ladrón') ? { ...sumar(h.pruebas.des, 'Competencia (herramientas de ladrón)', h.competencia.total), ...(talentoFiable(p) ? { minimoD20: talentoFiable(p)! } : {}) } : h.pruebas.des)
+    ? (h.compEquipo.herramientas.includes('herramientas de ladrón') ? conFiable(sumar(h.pruebas.des, 'Competencia (herramientas de ladrón)', h.competencia.total)) : h.pruebas.des)
     : h.habilidades[prueba];
   const prep = tiradaDeValor(v, `${conHerr ? 'Herramientas de ladrón' : NOMBRE_HAB[prueba]} · forzar ${cofre}`);
   return crearTirada({

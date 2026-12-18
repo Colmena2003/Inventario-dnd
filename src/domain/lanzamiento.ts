@@ -18,7 +18,8 @@ import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, typ
 import { describirMod } from './describir';
 import { edicionDeActor, edicionPj } from './ediciones';
 import { escenaDe } from './escenas';
-import { sumar, valor } from './efectos';
+import { conAjusteD20, sumar, valor } from './efectos';
+import { suerteMediano } from './pasivasClase';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
@@ -139,6 +140,13 @@ const pvMaxDe = (ef: Pick<EfectoTemporal, 'modificadores'> | undefined) => (ef?.
  * de dote: el yuan-ti lanza con INT, SAB o CAR aunque sea guerrero), se calculan con ella.
  */
 export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>): BonosConjuro {
+  const r = bonosSinSuerte(h, conjuro);
+  // Suerte del mediano: también repite los 1 de sus ataques de conjuro
+  const suerte = h ? suerteMediano(h.p) : null;
+  return suerte && r.valorAtaque ? { ...r, valorAtaque: conAjusteD20(r.valorAtaque, suerte) } : r;
+}
+
+function bonosSinSuerte(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>): BonosConjuro {
   const c = h?.conjuros;
   const propia = conjuro?.conjuro?.caracteristica;
   if (h && propia && propia !== c?.car) {

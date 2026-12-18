@@ -13,6 +13,7 @@ export default {
     { tipo: 'nuevo', texto: 'Estilo Armas a dos manos: con un arma a dos manos (o versátil a dos manos) los 1 y 2 del daño se repiten solos (2014) o cuentan como 3 (2024). Crítico brutal del bárbaro y Ataques salvajes del semiorco (2014) añaden sus dados de arma a cada crítico cuerpo a cuerpo.' },
     { tipo: 'nuevo', texto: 'Revelación celestial del aasimar: al usarla queda el efecto de 1 minuto y, al tirar el daño de un arma con clic derecho, puedes sumar tu competencia como daño radiante o necrótico (una vez por turno). Con Alma radiante, además vuelas.' },
     { tipo: 'nuevo', texto: 'Talento fiable del pícaro: en las pruebas de habilidad (y con herramientas de ladrón) en las que es competente, el d20 sale como mínimo un 10.' },
+    { tipo: 'nuevo', texto: 'Suerte del mediano: un 1 natural en el d20 de un ataque, una prueba o una salvación se repite solo (el mensaje lo dice).' },
     { tipo: 'arreglo', texto: 'El aliento del dracónido sube con el nivel (de 2d6 a 5d6, o de 1d10 a 4d10) y las Manos sanadoras del aasimar tiran tantos d4 como tu competencia. Se pone al día al subir de nivel o al descansar.' },
     { tipo: 'arreglo', texto: 'Si un personaje se hizo con otra edición que la de la campaña, el mapa, sus salvaciones, su concentración y sus descansos usan ya la misma edición que su hoja: antes se mezclaban reglas de 2014 y 2024.' },
   ],

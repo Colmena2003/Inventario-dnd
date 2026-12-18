@@ -103,11 +103,23 @@ describe('Pasivos de clase que la hoja aplica sola', () => {
   it('Talento fiable: con competencia, el d20 de una prueba de habilidad no baja de 10', () => {
     const e = estado([{ competencias: { habilidades: ['sigilo'], salvaciones: [] }, habilidades: [rasgo('Reliable Talent')] }]);
     const hs = h(e).habilidades;
-    expect(hs.sigilo.minimoD20?.valor).toBe(10);
-    expect(hs.arcanos.minimoD20).toBeUndefined();
+    expect(hs.sigilo.ajusteD20?.minimo).toBe(10);
+    expect(hs.arcanos.ajusteD20).toBeUndefined();
     const prep = tiradaDeValor(hs.sigilo, 'Sigilo');
     const t = crearTirada({ quien: 'p0', nombre: 'x', estilo: base.dados!, ...prep }, () => 3);
     expect(t.dados[0].valor).toBe(10);
     expect('ajusteDados' in t).toBe(false);
+  });
+
+  it('Suerte del mediano: repite los 1 del d20 en salvaciones, pruebas y ataques (la dote Afortunado no)', () => {
+    const e = estado([{ habilidades: [{ id: 'l', nombre: 'Lucky', tipo: 'raza' }] }]);
+    const hm = h(e);
+    expect(hm.salvaciones.sab.ajusteD20?.repetir).toBe(1);
+    expect(hm.habilidades.arcanos.ajusteD20?.repetir).toBe(1);
+    expect(hm.desarmado.bono.ajusteD20?.repetir).toBe(1);
+    const t = crearTirada({ quien: 'p0', nombre: 'x', estilo: base.dados!, ...tiradaDeValor(hm.salvaciones.sab, 'Salvación') }, ((xs: number[]) => () => xs.shift()!)([1, 7]));
+    expect(t.dados[0].valor).toBe(7);
+    const dote = h(estado([{ habilidades: [{ id: 'l', nombre: 'Lucky', tipo: 'dote', compendioId: 'dote:lucky' }] }]));
+    expect(dote.salvaciones.sab.ajusteD20).toBeUndefined();
   });
 });
