@@ -5,8 +5,8 @@
 // tire poco después con esa arma se cuelga de ese mismo mensaje.
 
 import type { DOMAttributes, MouseEvent, ReactNode } from 'react';
-import { extrasCondicionales, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
-import { CASEROS, crearTirada, criticoDe, dadosCriticos, dadosEnMesa, estiloDe, formulaCritica, MAX_DADOS, parsearFormula, QUIEN_DM, textoCritico, totalDados, type Modo, type Seleccion } from '../domain/dados';
+import { extrasCondicionales, notaAjusteD20, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
+import { CASEROS, crearTirada, criticoDe, dadosCriticos, dadosEnMesa, estiloDe, formulaCritica, MAX_DADOS, parsearFormula, QUIEN_DM, textoCritico, totalDados, type AjusteDados, type Modo, type Seleccion } from '../domain/dados';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { ID_DESARMADO } from '../domain/desarmado';
 import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
@@ -114,6 +114,9 @@ export function useTirarSiguiente() {
   };
 }
 
+/** «repite los 1 (Lucky)» en el d20; «1-2 → 3» o «repite 1-2» en los dados de daño (Armas a dos manos). */
+const notaAjuste = (aj: AjusteDados) => (aj.caras === 20 ? notaAjusteD20(aj) : aj.minimo ? `1-${aj.minimo - 1} → ${aj.minimo}` : `repite 1-${aj.repetir}`);
+
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
   const { estado, tirarYAnotar, atacarConArma, gastarRecurso } = useCofre();
@@ -121,7 +124,7 @@ export function useTirarArma() {
   // El ajuste de dados (Armas a dos manos) lo aplica crearTirada al sacar los números; en el motivo queda dicho
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep,
-    ...(prep.ajusteDados ? { motivo: `${prep.motivo} · ${prep.ajusteDados.minimo ? `1-${prep.ajusteDados.minimo - 1} → ${prep.ajusteDados.minimo}` : `repite 1-${prep.ajusteDados.repetir}`}`.slice(0, 120) } : {}),
+    ...(prep.ajusteDados ? { motivo: `${prep.motivo} · ${notaAjuste(prep.ajusteDados)}`.slice(0, 120) } : {}),
   });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
