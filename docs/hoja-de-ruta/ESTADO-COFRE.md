@@ -45,6 +45,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-20 · La antorcha en el token** (rama `cofre/antorcha-token`, de main e1f7053; **sin SQL**: `Objeto.apagada` va
+dentro del objeto; sin publicar). Encargo de la dueña: hueco en el token del tablero para ponerse la luz y encenderla y
+apagarla sin quitarla. `domain/luzMano.ts` (`esLuzDeMano`, `lucesEnMano`, `lucesEnMochila`, `motivoLuz`, `aplicarLuz`,
+`gastoEncender`) y la acción `luz-mano` (poner en la mano libre `cuerpoACuerpo` 1 encendida, encender, apagar, guardar;
+encender gasta acción 2014 / adicional 2024). `reglas.ts` `ranuraPorNombre`: antorcha, lámpara, linternas y vela van a
+`cuerpoACuerpo` (prueba de `ranuraPrendas` ajustada: la linterna ya no es «nada»); `compararEquipo.ts`: van a la otra
+mano, como el escudo. `vision.ts` `lucesDeActor`: no alumbra si `apagada`. UI `ui/mesa/HuecoLuz.tsx` en
+`CapaFichas.tsx` (**zona PC 1**) y `.mf-luzbtn` en `mesa.css`. Probado en local «Prueba Moana» (2024). Novedad
+`2026-12-20-1823`.
+
 **2026-12-18 · Forma salvaje, paso 3 (lo que se paga con sus usos)** (misma rama `cofre/forma-salvaje-2`; **sin SQL**;
 sin publicar). `formasDruida.ts`: `pagaConForma` (Compañero salvaje, Forma estelar, Espíritu de fuego salvaje, Entidad
 simbiótica, Ira del mar: `usar-habilidad` gasta el uso de Forma salvaje), `cambiarUsosForma`, `usosFormaDe` y los canjes

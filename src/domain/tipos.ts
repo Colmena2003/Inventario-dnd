@@ -784,6 +784,8 @@ export interface Objeto {
   /** Maldito: una vez equipado no se puede desequipar (ni moverlo, darlo, borrarlo o romper su sintonía) hasta que el DM levante la maldición. */
   maldito?: boolean;
   sintonizado?: boolean;
+  /** Una luz de mano (antorcha, lámpara, linterna) equipada pero apagada: no alumbra (luzMano.ts). */
+  apagada?: boolean;
   ranuraEquipo?: TipoRanura | null;
   /** Objetos sin ranura (piedras, varitas…) que hacen efecto con solo llevarlos encima. */
   funcionaSinEquipar?: boolean;

@@ -27,6 +27,7 @@ import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
 import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
 import type { CanjeForma } from '../../domain/formasDruida';
+import type { ModoLuz } from '../../domain/luzMano';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { tirarPorTurno, type PendientePorTurno } from '../../domain/porTurno';
 import { previa, type PeticionAplicacion } from '../../domain/aplicar';
@@ -103,6 +104,8 @@ export interface AreaCombate {
   formaCurar: (personajeId: string, nivel: number, pacto: boolean, opciones?: { sinGasto?: boolean }) => string | null;
   /** [2024] Canjea usos de Forma salvaje por espacios o al revés (Resurgimiento salvaje, Mago de la naturaleza). El motivo si no puede. */
   formaCanje: (personajeId: string, canje: CanjeForma) => string | null;
+  /** La luz de la mano desde el token: ponerla (encendida), encenderla, apagarla o guardarla. El motivo si no puede. */
+  luzMano: (personajeId: string, objetoId: string, modo: ModoLuz) => string | null;
   /** [2024] Guarda sus formas conocidas de Forma salvaje. El motivo si no puede. */
   formasConocidas: (personajeId: string, claves: string[]) => string | null;
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
@@ -351,6 +354,19 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
         : `${quien} gasta ${canje.usos} ${canje.usos === 1 ? 'uso' : 'usos'} de Forma salvaje y gana un espacio de nivel ${2 * canje.usos} (Mago de la naturaleza)`;
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'forma-canje', personajeId, canje, entrada }) || null;
+    };
+    const luzMano = (personajeId: string, objetoId: string, modo: ModoLuz) => {
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
+      if (sin) return sin;
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      const o = estado.objetos.find((x) => x.id === objetoId);
+      if (!p || !o) return 'Ya no está';
+      const quien = primerNombre(p.nombre);
+      const cosa = o.nombre;
+      const texto = modo === 'poner' ? `${quien} coge ${cosa} en la mano y la enciende`
+        : modo === 'encender' ? `${quien} enciende ${cosa}` : modo === 'apagar' ? `${quien} apaga ${cosa}` : `${quien} guarda ${cosa} en la mochila`;
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
+      return b.hacer({ tipo: 'luz-mano', personajeId, objetoId, modo, entrada }) || null;
     };
     const formasConocidas = (personajeId: string, claves: string[]) => {
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
@@ -697,7 +713,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, formaSalvaje, formaCurar, formaCanje, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, formaSalvaje, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }

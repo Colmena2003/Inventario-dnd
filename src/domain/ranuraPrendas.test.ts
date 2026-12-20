@@ -18,7 +18,9 @@ describe('Prendas y joyas sencillas: su ranura', () => {
     expect(ranuraPorNombre('Amulet')).toBe('amuleto');
     expect(ranuraPorNombre('Signet Ring')).toBe('anillo');
     // Nada que no se lleve puesto
-    for (const n of ['Ball Bearing', 'Hooded Lantern', 'String', 'Bedroll', 'Rope']) expect(ranuraPorNombre(n)).toBeNull();
+    for (const n of ['Ball Bearing', 'Tinderbox', 'String', 'Bedroll', 'Rope']) expect(ranuraPorNombre(n)).toBeNull();
+    // Las luces van en la mano (luzMano.ts): la linterna «Hooded» no va a la cabeza
+    expect(ranuraPorNombre('Hooded Lantern')).toBe('cuerpoACuerpo');
   });
 
   it('en el compendio, toda la ropa de 2014 y 2024 sale ya con su ranura', () => {

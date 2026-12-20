@@ -50,6 +50,7 @@ import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionA
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
+import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
 import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
@@ -98,6 +99,8 @@ export type CuerpoAccion =
   // ── Inventario ──
   | { tipo: 'mover-objeto'; objetoId: string; destino: Destino; cantidad?: number; desde?: Propietario }
   | { tipo: 'sintonizar'; objetoId: string; sustituir?: string }
+  /** La luz de la mano desde el token (luzMano.ts): ponerla en la mano libre (encendida), encenderla, apagarla o guardarla. */
+  | { tipo: 'luz-mano'; personajeId: string; objetoId: string; modo: ModoLuz; entrada?: EntradaRegistro; sinGasto?: true }
   | { tipo: 'crear-objeto'; objeto: Objeto }
   /** `campos` y `quitar`: solo lo que se ha tocado (objetos.ts, cambiosObjeto); sin ellos, `objeto` entero (las de antes). */
   | { tipo: 'editar-objeto'; objeto: Objeto; campos?: Partial<Objeto>; quitar?: (keyof Objeto)[] }
@@ -357,6 +360,10 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
   switch (a.tipo) {
     case 'mover-objeto': case 'sintonizar': case 'cantidad': case 'eliminar-objeto':
       return obj(a.objetoId);
+    case 'luz-mano': {
+      const m = pj(a.personajeId) ?? obj(a.objetoId);
+      return m ?? motivoLuz(e, a.personajeId, a.objetoId, a.modo);
+    }
     case 'vaciar-bolsa': case 'bolsa-privada':
       return obj(a.bolsaId);
     case 'editar-objeto':
@@ -562,6 +569,13 @@ function reducir(e: Estado, a: Accion): Estado {
       return moverObjeto(e, a.objetoId, a.destino, actor, a.cantidad);
     }
     case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));
+    case 'luz-mano': {
+      const x = aplicarLuz(e, a.personajeId, a.objetoId, a.modo, actor);
+      // [5e] Encenderla (también al ponerla) gasta la acción (2014) o la adicional (2024) en combate; apagarla, nada
+      const enciende = a.modo === 'poner' || a.modo === 'encender';
+      const g = enciende && cuentaGasto(x, a.personajeId, !a.sinGasto) ? gastar(x, a.personajeId, gastoEncender(edicionLuz(e, a.personajeId))) : x;
+      return a.entrada ? anotar(g, a.entrada) : g;
+    }
     case 'crear-objeto': case 'editar-objeto': {
       const antes = objeto(e, a.objeto.id);
       // Una edición con `campos` cambia solo eso, sobre el objeto como esté ahora: no pisa lo que otro haya hecho mientras
