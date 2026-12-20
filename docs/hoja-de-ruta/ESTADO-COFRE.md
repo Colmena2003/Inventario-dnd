@@ -45,8 +45,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
-**2026-12-20 · La antorcha en el token** (rama `cofre/antorcha-token`, de main e1f7053; **sin SQL**: `Objeto.apagada` va
-dentro del objeto; sin publicar). Encargo de la dueña: hueco en el token del tablero para ponerse la luz y encenderla y
+**2026-12-20 · La antorcha en el token** (rama `cofre/antorcha-token`, de main e1f7053; **PUBLICADO** 50fd5db, PR #97, aviso INC-17; **sin SQL**: `Objeto.apagada` va
+dentro del objeto). Encargo de la dueña: hueco en el token del tablero para ponerse la luz y encenderla y
 apagarla sin quitarla. `domain/luzMano.ts` (`esLuzDeMano`, `lucesEnMano`, `lucesEnMochila`, `motivoLuz`, `aplicarLuz`,
 `gastoEncender`) y la acción `luz-mano` (poner en la mano libre `cuerpoACuerpo` 1 encendida, encender, apagar, guardar;
 encender gasta acción 2014 / adicional 2024). `reglas.ts` `ranuraPorNombre`: antorcha, lámpara, linternas y vela van a
