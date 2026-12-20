@@ -225,6 +225,8 @@ export const NOMBRE_RANURA: Record<TipoRanura, string> = {
  */
 export function ranuraPorNombre(nombre: string): TipoRanura | null {
   const n = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // [5e] La antorcha, la lámpara, las linternas y la vela se llevan en la mano (la libre: compararEquipo.ts, luzMano.ts)
+  if (/\b(torch|antorcha|lamp|lampara|lantern|linterna|candle|vela)\b/.test(n)) return 'cuerpoACuerpo';
   if (/\b(clothes|robes?|costume|vestments|cloak|cape|ropas?|tunica|vestimenta|disfraz|capa|manto)\b/.test(n)) return 'capa';
   if (/\b(amulet|amuleto|collar)\b/.test(n)) return 'amuleto';
   if (/\b(signet ring|ring|anillo)\b/.test(n)) return 'anillo';

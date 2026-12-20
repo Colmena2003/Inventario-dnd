@@ -30,6 +30,7 @@ import {
 } from '../../domain/movimiento';
 import { COLOR_MASTER, colorValido, type Efimero } from '../../domain/presencia';
 import { reglasMesaDe } from '../../domain/reglasMesa';
+import { HuecoLuz } from './HuecoLuz';
 import { useCofre } from '../../store/cofre';
 import { centroEn, DibujoDificil, DibujoRegla, DibujoRuta, Etiqueta, modoDe, type Rejilla } from './Trazos';
 import type { VistaEscena } from '../../tablero/vista';
@@ -1130,6 +1131,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       </span>
       {defensas && <span className="mf-def" aria-label="Defensas"><DefensasBg3 {...defensas} tam={20} /></span>}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
+      {!fantasma && v.esPersonaje && <HuecoLuz pjId={f.actorId} sel={sel} esDm={esDm} />}
       {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
       {!fantasma && <Placa nombre={v.nombre} />}
     </div>

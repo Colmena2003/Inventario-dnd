@@ -166,7 +166,8 @@ export function lucesDeActor(e: Estado, actorId: string): LuzDeActor[] {
   const out: LuzDeActor[] = [];
   if (a.tipo === 'personaje') {
     for (const o of objetosDe(e, { tipo: 'personaje', id: actorId })) {
-      if (!o.equipadoEn) continue;
+      // Equipada y encendida: una antorcha apagada en la mano no alumbra (luzMano.ts)
+      if (!o.equipadoEn || o.apagada) continue;
       const l = luzDeObjeto(o);
       if (l) out.push({ ...l, origen: o.nombre });
     }

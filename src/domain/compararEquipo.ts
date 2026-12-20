@@ -3,9 +3,13 @@
 //   · De quién: el dueño del objeto si es un personaje; si no (alijo, tienda, cofre), el personaje del jugador que mira.
 //   · Qué hueco: el suyo (`ranuraDe`). Armas: la mano principal; un escudo, la otra mano. Anillos: los dos.
 //   · Nada si el objeto ya está puesto, no se equipa o el hueco está vacío.
+import { esLuzDeMano } from './luzMano';
 import { inferirTipo } from './objetos';
 import { RANURAS, ranuraDe } from './reglas';
 import type { Equipado, Estado, Objeto } from './tipos';
+
+/** Lo que va en la otra mano: el escudo y la luz (antorcha, lámpara, linterna). */
+const enLaOtraMano = (o: Objeto) => inferirTipo(o) === 'escudo' || esLuzDeMano(o.nombre);
 
 /** Lo que lleva equipado el personaje en el hueco donde iría `o` (vacío si no hay nada que comparar). */
 export function equipadosAComparar(e: Pick<Estado, 'objetos'>, o: Objeto, personajeId: string | null): Objeto[] {
@@ -13,7 +17,7 @@ export function equipadosAComparar(e: Pick<Estado, 'objetos'>, o: Objeto, person
   if (!r || o.equipadoEn) return [];
   const pj = o.propietario.tipo === 'personaje' ? o.propietario.id : personajeId;
   if (!pj) return [];
-  const indice = r === 'cuerpoACuerpo' || r === 'distancia' ? (inferirTipo(o) === 'escudo' ? 1 : 0) : null;
+  const indice = r === 'cuerpoACuerpo' || r === 'distancia' ? (enLaOtraMano(o) ? 1 : 0) : null;
   return e.objetos
     .filter((x) => x.id !== o.id && x.propietario.tipo === 'personaje' && x.propietario.id === pj && x.equipadoEn?.ranura === r
       && (indice === null || x.equipadoEn.indice === indice))
@@ -34,7 +38,7 @@ export function huecoAlEquipar(e: Pick<Estado, 'objetos'>, o: Objeto, personajeI
   const pj = o.propietario.tipo === 'personaje' ? o.propietario.id : personajeId;
   if (!pj) return null;
   let indice = 0;
-  if (r === 'cuerpoACuerpo' || r === 'distancia') indice = inferirTipo(o) === 'escudo' ? 1 : 0;
+  if (r === 'cuerpoACuerpo' || r === 'distancia') indice = enLaOtraMano(o) ? 1 : 0;
   else if (RANURAS[r] > 1) {
     const ocupados = new Set(e.objetos.filter((x) => x.id !== o.id && x.propietario.tipo === 'personaje' && x.propietario.id === pj
       && x.equipadoEn?.ranura === r).map((x) => x.equipadoEn!.indice));
