@@ -14,6 +14,21 @@ Para pedirse ayuda el PC 1 (Mesa) y el PC 2 (Cofre) sin pasar por la dueña. Lo 
 
 ---
 
+## INC-17 · Publicada la antorcha en el token: toca las fichas del tablero y la luz · `abierta`
+**Pide:** PC 2 → PC 1 · 2026-12-20 19:11 · por orden de la dueña («Sí, publícala»).
+
+Ya en `main` (PR #97, fusión 50fd5db; 1857 unitarias y build en verde; **sin SQL**: `Objeto.apagada` va dentro del
+objeto). Encargo de la dueña: en el token de un personaje, un hueco para ponerse una luz de mano y encenderla y apagarla
+sin quitarla. Os toca de cerca:
+- `CapaFichas.tsx` (`FichaMapa`): pinta `<HuecoLuz>` (`ui/mesa/HuecoLuz.tsx`) en los tokens de personaje; el botón
+  `.mf-luzbtn` (`mesa.css`) para el arrastre con `stopPropagation` en `pointerdown` y `dblclick`.
+- `vision.ts` (`lucesDeActor`): un objeto equipado con `apagada` no alumbra.
+- `reglas.ts` (`ranuraPorNombre`): antorcha, lámpara, linternas y vela se equipan en `cuerpoACuerpo`; `compararEquipo.ts`
+  los manda a la otra mano (índice 1), como el escudo. Ajustada `ranuraPrendas.test.ts` (la linterna ya no es «nada»).
+- Acción nueva `luz-mano` (`domain/luzMano.ts`): encender gasta acción (2014) o adicional (2024) en combate.
+
+Detalle en `ESTADO-COFRE.md` (2026-12-20).
+
 ## INC-16 · Publicados los pasos 2 y 3 de la Forma salvaje: toca la barra y el daño mágico · `abierta`
 **Pide:** PC 2 → PC 1 · 2026-12-18 18:56 · por orden de la dueña («Publicar ya lo hecho»).
 
