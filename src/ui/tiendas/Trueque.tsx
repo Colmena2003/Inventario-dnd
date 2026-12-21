@@ -21,7 +21,7 @@ import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { Esquinas, Icono, Ranura } from '../piezas';
 import { useTooltip } from '../Tooltip';
-import { Precio } from './Escaparate';
+import { PestanasTienda, Precio } from './Escaparate';
 
 const comoObjeto = (a: Articulo, cantidad = 1): Objeto => ({ ...(a.datos as Objeto), id: `art:${a.id}`, cantidad, propietario: { tipo: 'alijo' }, equipadoEn: null });
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
@@ -167,6 +167,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
           <h2 id="tq-t">Trueque con {vendedor?.nombre ?? t.nombre}</h2>
           <span className="esc-ciudad">{t.nombre}{t.ciudad ? ` · ${t.ciudad}` : ''}</span>
           {t.ciudad && <span className={`esc-rep r-${nivel}`}>{NOMBRE_REPUTACION[nivel]} <b>{pct > 0 ? '+' : ''}{pct} %</b></span>}
+          <PestanasTienda en="trueque" onEscaparate={onVolver} onTrueque={() => undefined} />
           <span style={{ flex: 1 }} />
           {esDm && abiertos.length > 1 && (
             <span className="tq-quien" role="radiogroup" aria-label="Con quién">
@@ -179,7 +180,6 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
               {otros.map((y) => <button key={y.truequeId} type="button" role="radio" aria-checked={ayudado?.truequeId === y.truequeId} className={`tn-chip ${ayudado?.truequeId === y.truequeId ? 'on' : ''}`} onClick={() => setAyudado(y)}>Ayudar a {primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)}</button>)}
             </span>
           )}
-          <button type="button" className="btn sec" onClick={onVolver}>Volver al escaparate</button>
           <button type="button" className="ibtn" aria-label="Salir de la tienda" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 

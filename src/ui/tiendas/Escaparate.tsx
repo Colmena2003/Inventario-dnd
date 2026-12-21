@@ -1,15 +1,18 @@
-// El escaparate de una tienda (fase 2; hoja diseno/Tiendas.dc.html, tableros 1-3). Entrar en la tienda como de verdad:
-// el vendedor tras la barra, las zonas de la escena que enseñan cada categoría, el género con su precio ya con la
-// reputación de la ciudad y la bolsa de quien juega. Clic elige un objeto, Ctrl+clic elige varios y «Comprar» los
-// compra al precio marcado, sin esperar al Máster (accionesTiendas: responder-trato «comprar»). Para regatear o vender,
-// la pestaña del trueque. El Máster ve lo mismo, con sus botones para editarla o abrirla y cerrarla.
-import { useMemo, useState, type MouseEvent } from 'react';
+// El escaparate de una tienda (fase 2; hoja diseno/Tiendas.dc.html, tableros 1-3; rediseño 2026-12-21). Arriba, la escena
+// de la tienda en pequeño (sus zonas siguen llevando a cada categoría); debajo, pestañas de categoría con cuántos hay,
+// búsqueda y orden, y el género en tarjetas con nombre, rareza, existencias y precio ya con la reputación de la ciudad.
+// Un clic mete el objeto en la cesta (a la derecha, con el vendedor); allí se cambian las cantidades, se ve el total y lo
+// que queda en la bolsa, y «Comprar» lo compra al precio marcado sin esperar al Máster (accionesTiendas: responder-trato
+// «comprar»). Para regatear o vender, la pestaña «Trueque» de la cabecera. El Máster ve lo mismo, con sus botones.
+import { useMemo, useState } from 'react';
 import { norm } from '../../domain/texto';
 import {
   categoriaTienda, CATEGORIAS_TIENDA, cdDeLlamada, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctTienda, precioConPct, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
   type Articulo, type CategoriaTienda, type Tienda, type Trato,
 } from '../../domain/tiendas';
 import { NOMBRE_HAB } from '../../domain/catalogo';
+import { lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from '../../domain/cestaTienda';
+import { CLASE_RAREZA } from '../../domain/reglas';
 import type { Habilidad, Monedas, Objeto } from '../../domain/tipos';
 import { valorPc } from '../../domain/monedas';
 import { useCofre } from '../../store/cofre';
@@ -17,7 +20,7 @@ import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
-import { Esquinas, Icono, Moneda, Ranura } from '../piezas';
+import { CANDADO, Esquinas, Icono, Moneda, Ranura } from '../piezas';
 import { useTooltip } from '../Tooltip';
 import { Escena, nombreZona, type Zona } from './Escena';
 
@@ -35,6 +38,28 @@ export function Precio({ pc, tam = 14, className = '' }: { pc: number; tam?: num
 /** Un artículo como si fuera un objeto, para su ranura y su ficha flotante. */
 const comoObjeto = (a: Articulo): Objeto => ({ ...(a.datos as Objeto), id: `art:${a.id}`, cantidad: 1, propietario: { tipo: 'alijo' }, equipadoEn: null });
 
+/** Las dos caras de una tienda, en la cabecera del escaparate y del trueque: comprar a precio marcado o tratar. */
+export function PestanasTienda({ en, onEscaparate, onTrueque }: { en: 'escaparate' | 'trueque'; onEscaparate: () => void; onTrueque: () => void }) {
+  return (
+    <nav className="esc-caras-tienda" aria-label="Qué hacer en la tienda">
+      <button type="button" aria-current={en === 'escaparate' ? 'page' : undefined} className={en === 'escaparate' ? 'on' : ''} onClick={onEscaparate}>
+        <Icono d={UI.cofre} size={16} /><span>Escaparate<small>Comprar a precio marcado</small></span>
+      </button>
+      <button type="button" aria-current={en === 'trueque' ? 'page' : undefined} className={en === 'trueque' ? 'on' : ''} onClick={onTrueque}>
+        <Icono d={UI.mano} size={16} /><span>Trueque<small>Regatear y vender</small></span>
+      </button>
+    </nav>
+  );
+}
+
+type Pestana = CategoriaTienda | 'todo' | 'trastienda';
+type Orden = 'categoria' | 'barato' | 'caro' | 'nombre';
+
+const tipoDe = (a: Articulo) => {
+  const d = a.datos as Partial<Objeto>;
+  return [d.subtipo || d.categoria, d.rareza].filter(Boolean).join(' · ');
+};
+
 export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; onCerrar: () => void; onEditar: () => void; onTrueque: () => void }) {
   const { estado, rol, hacerTiendas, hacerConocidos } = useCofre();
   const avisar = useAvisar();
@@ -50,6 +75,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   // La trastienda solo llega al jugador cuando está abierta; el Máster la tiene siempre
   const tras = trastiendaDe(estado.tiendas ?? [], t);
   const trasVisible = !!tras && (esDm || !!tras.abierta);
+  const conPuerta = !!tras || !!t.conTrastienda;
 
   const porZona = useMemo(() => {
     const m = Object.fromEntries(CATEGORIAS_TIENDA.map((c) => [c, [] as Articulo[]])) as Record<CategoriaTienda, Articulo[]>;
@@ -57,21 +83,62 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
     return m;
   }, [t.articulos]);
   const cuantos = Object.fromEntries(CATEGORIAS_TIENDA.map((c) => [c, porZona[c].filter((a) => a.quedan !== 0).length])) as Record<CategoriaTienda, number>;
-  const primera = CATEGORIAS_TIENDA.find((c) => cuantos[c] > 0) ?? null;
-  const [zona, setZona] = useState<Zona | null>(primera);
-  const activa = zona === 'trastienda' && !trasVisible ? primera : zona && zona !== 'trastienda' && !porZona[zona].length ? primera : zona;
-  const lista: Articulo[] = activa === 'trastienda' ? tras?.articulos ?? [] : activa ? porZona[activa] : [];
-  const deTienda = activa === 'trastienda' && tras ? tras : t;
 
-  const [sel, setSel] = useState<string[]>([]);
-  const [cant, setCant] = useState(1);
+  const [pestana, setPestana] = useState<Pestana>('todo');
+  const activa: Pestana = pestana === 'trastienda' && !trasVisible ? 'todo' : pestana;
+  const [busca, setBusca] = useState('');
+  const [orden, setOrden] = useState<Orden>('categoria');
+  const enTras = activa === 'trastienda';
+  const base: Articulo[] = enTras ? tras?.articulos ?? [] : activa === 'todo' ? t.articulos : porZona[activa];
+  const lista = useMemo(() => {
+    const q = norm(busca.trim());
+    const r = q ? base.filter((a) => norm(a.datos.nombre).includes(q)) : [...base];
+    const idx = (a: Articulo) => CATEGORIAS_TIENDA.indexOf(categoriaTienda(a.datos));
+    const porNombre = (x: Articulo, y: Articulo) => x.datos.nombre.localeCompare(y.datos.nombre, 'es');
+    r.sort(orden === 'barato' ? (x, y) => x.precioPo - y.precioPo || porNombre(x, y)
+      : orden === 'caro' ? (x, y) => y.precioPo - x.precioPo || porNombre(x, y)
+      : orden === 'nombre' ? porNombre
+      : (x, y) => idx(x) - idx(y) || porNombre(x, y));
+    // Lo agotado, al final
+    return r.sort((x, y) => Number(x.quedan === 0) - Number(y.quedan === 0));
+  }, [base, busca, orden]);
+
+  // ── La cesta (domain/cestaTienda.ts) ──
+  const [cesta, setCesta] = useState<LineaCesta[]>([]);
   const [pagaCon, setPagaCon] = useState<Trato['pagaCon']>('personaje');
-  const elegidos = lista.filter((a) => sel.includes(a.id));
-  const unidades = () => (elegidos.length === 1 ? cant : 1);
-  const total = elegidos.reduce((s, a) => s + precioConPct(a.precioPo, pct) * unidades(), 0);
+  const lineas = lineasVivas(cesta, t.articulos, tras?.articulos);
+  const enCesta = (a: Articulo, deTras: boolean) => cesta.find((l) => l.id === a.id && l.tras === deTras)?.n ?? 0;
+  const maxDe = maxDeArticulo;
+  const poner = (a: Articulo, deTras: boolean, n: number) => setCesta((c) => ponerEnCesta(c, a, deTras, n));
+  const total = totalCesta(lineas, pct);
+  const unidades = lineas.reduce((s, l) => s + l.n, 0);
   const dinero = pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
-  const alcanza = !dinero || valorPc(dinero) >= total;
-  const maxCant = elegidos.length === 1 && elegidos[0].quedan != null ? elegidos[0].quedan : 99;
+  const tiene = dinero ? valorPc(dinero) : 0;
+  const alcanza = !dinero || tiene >= total;
+
+  const anadir = (a: Articulo) => {
+    if (a.quedan === 0) return;
+    if (esDm) { avisar('Así lo ven los jugadores: ellos lo meten en la cesta y lo compran'); return; }
+    if (!pj) { avisar('Elige tu personaje para comprar'); return; }
+    const ya = enCesta(a, enTras);
+    if (ya >= maxDe(a)) { avisar(`No quedan más ${a.datos.nombre}`); return; }
+    poner(a, enTras, ya + 1);
+  };
+
+  const comprar = () => {
+    if (!pj || !lineas.length) return;
+    // La tienda y la trastienda son filas distintas: una compra por cada una
+    const grupos = ([false, true] as const).map((deTras) => ({ deTras, ls: lineas.filter((l) => l.tras === deTras) })).filter((g) => g.ls.length);
+    const hechas: string[] = [];
+    for (const g of grupos) {
+      const de = g.deTras && tras ? tras : t;
+      const motivo = hacerTiendas({ tipo: 'responder-trato', tratoId: crypto.randomUUID(), respuesta: 'comprar', comprar: { tiendaId: de.id, personajeId: pj.id, pagaCon, compra: g.ls.map((l) => ({ articuloId: l.id, cantidad: l.n })) } });
+      if (motivo) break;
+      hechas.push(...g.ls.map((l) => (l.n > 1 ? `${l.a.datos.nombre} ×${l.n}` : l.a.datos.nombre)));
+      setCesta((c) => c.filter((l) => l.tras !== g.deTras));
+    }
+    if (hechas.length) avisar(`Comprado: ${hechas.join(', ')}`);
+  };
 
   const cambiarZona = (z: Zona) => {
     if (z === 'trastienda' && !trasVisible) {
@@ -81,18 +148,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
       if (!hacerTiendas({ tipo: 'pedir-trastienda', tratoId: crypto.randomUUID(), tiendaId: t.id, personajeId: pj.id })) avisar(`Llamas a la puerta: ${vendedor?.nombre.split(' ')[0] ?? 'el vendedor'} lo pensará`);
       return;
     }
-    setZona(z); setSel([]); setCant(1);
-  };
-  const elegir = (a: Articulo, ev: MouseEvent) => {
-    if (a.quedan === 0) return;
-    setCant(1);
-    if (ev.ctrlKey || ev.metaKey) setSel((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]));
-    else setSel((s) => (s.length === 1 && s[0] === a.id ? [] : [a.id]));
-  };
-  const comprar = () => {
-    if (!pj || !elegidos.length) return;
-    const motivo = hacerTiendas({ tipo: 'responder-trato', tratoId: crypto.randomUUID(), respuesta: 'comprar', comprar: { tiendaId: deTienda.id, personajeId: pj.id, pagaCon, compra: elegidos.map((a) => ({ articuloId: a.id, cantidad: unidades() })) } });
-    if (!motivo) { avisar(`Comprado: ${elegidos.map((a) => a.datos.nombre).join(', ')}`); setSel([]); setCant(1); }
+    setPestana(z === activa && z !== 'trastienda' ? 'todo' : z);
   };
 
   // «Añadir a personajes conocidos», sin duplicar (mismo nombre o el PNJ del registro de las tiendas de antes)
@@ -104,7 +160,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   };
 
   const tip = (a: Articulo, el: Element) => tooltip.mostrar(comoObjeto(a), el, {
-    ayuda: esDm ? 'Así lo ven los jugadores' : 'Clic: elegir · Ctrl+clic: elegir varios',
+    ayuda: esDm ? 'Así lo ven los jugadores' : 'Clic: a la cesta',
     extra: (
       <div className="esc-tip-precio">
         <span>{a.quedan == null ? 'Sin límite' : a.quedan ? `Quedan ${a.quedan}` : 'Agotado'}</span>
@@ -115,7 +171,14 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   });
   const llamando = pj ? llamadaDe(estado.tratos ?? [], t.id, pj.id) : undefined;
   const textoPuerta = tras?.abierta ? 'abierta' : llamando ? 'has llamado' : t.requisito?.tipo === 'reputacion' ? `cerrada · desde ${NOMBRE_REPUTACION[t.requisito.nivel]}` : t.requisito?.tipo === 'tirada' ? `cerrada · tirada de ${NOMBRE_HAB[t.requisito.habilidad as Habilidad] ?? t.requisito.habilidad}${esDm ? ` CD ${cdDeLlamada(estado.tiendas ?? [], t, {})}` : ''}` : 'cerrada';
-  const mios = pj ? estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj.id && !o.dentroDe) : [];
+
+  const disponibles = t.articulos.filter((a) => a.quedan !== 0).length;
+  const pestanas: { id: Pestana; nombre: string; n: number; titulo?: string }[] = [
+    { id: 'todo', nombre: 'Todo', n: disponibles },
+    ...CATEGORIAS_TIENDA.filter((c) => porZona[c].length).map((c) => ({ id: c as Pestana, nombre: NOMBRE_CATEGORIA[c], n: cuantos[c], titulo: nombreZona(diseno, c) })),
+  ];
+  const tituloLista = enTras ? 'Trastienda' : activa === 'todo' ? 'Todo el género' : NOMBRE_CATEGORIA[activa];
+  const tachar = pct !== 0;
 
   return (
     <Capa>
@@ -123,96 +186,176 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
       <section role="dialog" aria-modal="true" aria-labelledby="esc-t" className={`panel dialogo esc esc-${diseno}`}>
         <Esquinas />
         <header className="esc-cab">
-          <h2 id="esc-t">{t.nombre}</h2>
-          {t.ciudad && <span className="esc-ciudad">{t.ciudad}</span>}
-          <span style={{ flex: 1 }} />
-          {t.ciudad && <span className={`esc-rep r-${nivel}`} title="La reputación es de la ciudad: todas sus tiendas la comparten">Reputación en {t.ciudad}: {NOMBRE_REPUTACION[nivel]} <b>{pct > 0 ? '+' : ''}{pct} %</b></span>}
-          {esDm && tras && <button type="button" className="btn sec" onClick={() => hacerTiendas({ tipo: 'abrir-trastienda', tiendaId: t.id, abierta: !tras.abierta })}>{tras.abierta ? 'Cerrar la trastienda' : 'Abrir la trastienda'}</button>}
-          {esDm && <button type="button" className="btn sec" onClick={() => hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t.id, datos: { ...t, abierta: !t.abierta } })}>{t.abierta ? 'Cerrar la tienda' : 'Abrir la tienda'}</button>}
-          {esDm && <button type="button" className="btn sec" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>}
-          <button type="button" className="ibtn" aria-label="Salir de la tienda" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+          <div className="esc-titulo">
+            <h2 id="esc-t">{t.nombre}</h2>
+            <span className="esc-ciudad">
+              {t.ciudad ?? 'Sin ciudad'}
+              {esDm && <em className={`ti-sello ${t.abierta ? 'on' : ''}`}>{t.abierta ? 'Abierta' : 'Cerrada'}</em>}
+            </span>
+          </div>
+          {t.ciudad && <span className={`esc-rep r-${nivel}`} title="La reputación es de la ciudad: todas sus tiendas la comparten">Reputación: {NOMBRE_REPUTACION[nivel]} <b>{pct > 0 ? '+' : ''}{pct} %</b></span>}
+          <PestanasTienda en="escaparate" onEscaparate={() => undefined} onTrueque={onTrueque} />
+          <span className="esc-espacio" />
+          {esDm && (
+            <span className="esc-dm">
+              {tras && <button type="button" className="btn sec" onClick={() => hacerTiendas({ tipo: 'abrir-trastienda', tiendaId: t.id, abierta: !tras.abierta })}>{tras.abierta ? 'Cerrar trastienda' : 'Abrir trastienda'}</button>}
+              <button type="button" className="btn sec" onClick={() => hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t.id, datos: { ...t, abierta: !t.abierta } })}>{t.abierta ? 'Cerrar la tienda' : 'Abrir la tienda'}</button>
+              <button type="button" className="btn sec" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>
+            </span>
+          )}
+          <button type="button" className="ibtn" aria-label="Salir de la tienda" title="Salir (Esc)" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
-        <div className="esc-zona-escena">
-          <Escena diseno={diseno} vendedor={vendedor} cuantos={cuantos} activa={activa} trastienda={tras || t.conTrastienda ? { texto: textoPuerta } : undefined} onZona={cambiarZona} />
+        <div className="esc-cuerpo">
+          <div className="esc-principal">
+            <div className="esc-zona-escena">
+              <Escena diseno={diseno} vendedor={vendedor} cuantos={cuantos} activa={activa === 'todo' ? null : activa} trastienda={conPuerta ? { texto: textoPuerta } : undefined} onZona={cambiarZona} />
+              <section className="esc-vendedor" aria-label="El vendedor">
+                <span className="esc-cara">{vendedor?.imagenUrl ? <img src={vendedor.imagenUrl} alt="" /> : <b>{(vendedor?.nombre ?? '?').split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</b>}</span>
+                <div className="esc-dice">
+                  <h3>{vendedor?.nombre ?? 'Sin vendedor'}{vendedor?.oficio && <small>{vendedor.oficio}</small>}</h3>
+                  {t.frase && <p className="esc-bocadillo">{t.frase}</p>}
+                  {vendedor && <button type="button" className={`esc-conocer ${yaConocido ? 'on' : ''}`} disabled={yaConocido} onClick={conocer}>{yaConocido ? '✓ Ya lo conocéis' : '＋ Añadir a personajes conocidos'}</button>}
+                </div>
+              </section>
+            </div>
+
+            <div className="esc-barra">
+              <div className="esc-cats" role="tablist" aria-label="Categorías">
+                {pestanas.map((p) => (
+                  <button key={p.id} type="button" role="tab" aria-selected={activa === p.id} className={`esc-cat ${activa === p.id ? 'on' : ''} ${p.n ? '' : 'vacia'}`} title={p.titulo} onClick={() => setPestana(p.id)}>
+                    {p.nombre}<b>{p.n}</b>
+                  </button>
+                ))}
+                {conPuerta && (
+                  <button type="button" role="tab" aria-selected={enTras} className={`esc-cat tras ${enTras ? 'on' : ''} ${trasVisible ? '' : 'cerrada'}`} title={`Trastienda · ${textoPuerta}`} onClick={() => cambiarZona('trastienda')}>
+                    <Icono d={CANDADO} size={13} />Trastienda{trasVisible ? <b>{tras!.articulos.filter((a) => a.quedan !== 0).length}</b> : <i>{llamando ? 'has llamado' : 'llamar'}</i>}
+                  </button>
+                )}
+              </div>
+              <div className="esc-herr">
+                <label className="esc-busca"><Icono d={UI.lupa} size={15} /><input type="search" placeholder="Buscar en la tienda…" aria-label="Buscar en la tienda" value={busca} onChange={(e) => setBusca(e.target.value)} /></label>
+                <label className="esc-orden"><Icono d={UI.ordenar} size={15} />
+                  <select aria-label="Ordenar" value={orden} onChange={(e) => setOrden(e.target.value as Orden)}>
+                    <option value="categoria">Por categoría</option>
+                    <option value="barato">Más baratos</option>
+                    <option value="caro">Más caros</option>
+                    <option value="nombre">Por nombre</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <section className="esc-genero" aria-label={tituloLista}>
+              {enTras && <p className="esc-nota esc-nota-tras">{tras?.abierta ? 'La trastienda está abierta para la party.' : 'Cerrada: solo la ves tú.'}</p>}
+              {lista.length === 0 ? (
+                <p className="esc-vacio">{busca ? `Nada con «${busca.trim()}» aquí.` : base.length ? 'No queda nada aquí.' : 'Esta tienda aún no vende nada.'}</p>
+              ) : (
+                <ul className="esc-tarjetas">
+                  {lista.map((a) => {
+                    const n = enCesta(a, enTras);
+                    const agotado = a.quedan === 0;
+                    const obj = comoObjeto(a);
+                    const caro = !esDm && !!dinero && precioConPct(a.precioPo, pct) > tiene;
+                    return (
+                      <li key={a.id}>
+                        <button type="button" className={`esc-art ${CLASE_RAREZA[obj.rareza] ?? 'r-c'} ${agotado ? 'agotado' : ''} ${n ? 'en-cesta' : ''}`} disabled={agotado}
+                          aria-label={`${a.datos.nombre}${agotado ? ', agotado' : ''}${n ? `, ${n} en la cesta` : ''}`}
+                          onClick={() => anadir(a)} onPointerEnter={(ev) => tip(a, ev.currentTarget)} onPointerLeave={tooltip.salir} onFocus={(ev) => tip(a, ev.currentTarget)} onBlur={tooltip.salir}>
+                          <Ranura objeto={obj} aria-hidden="true" />
+                          <span className="esc-art-txt">
+                            <b>{a.datos.nombre}</b>
+                            <small>{tipoDe(a)}</small>
+                          </span>
+                          <span className="esc-art-pie">
+                            <span className={`esc-quedan ${agotado ? 'no' : ''}`}>{agotado ? 'Agotado' : a.quedan == null ? 'Sin límite' : `Quedan ${a.quedan}`}</span>
+                            <span className="esc-art-precio">
+                              {tachar && !agotado && <s><Precio pc={pcDePo(a.precioPo)} tam={11} /></s>}
+                              <Precio pc={precioConPct(a.precioPo, pct)} tam={13} className={caro ? 'mal' : pct < 0 ? 'bien' : pct > 0 ? 'mal' : ''} />
+                            </span>
+                          </span>
+                          {n > 0 && <span className="esc-art-n" aria-hidden="true">×{n}</span>}
+                          {!esDm && !agotado && <span className="esc-art-mas" aria-hidden="true"><Icono d={UI.mas} size={14} /></span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <aside className="esc-lado">
+            <section className="esc-cesta" aria-label="La cesta">
+              {esDm ? (
+                <>
+                  <header><h3>Vista del Máster</h3></header>
+                  <ul className="esc-resumen">
+                    <li><span>En los estantes</span><b>{t.articulos.length}</b></li>
+                    <li><span>Agotados</span><b>{t.articulos.filter((a) => a.quedan === 0).length}</b></li>
+                    {tras && <li><span>En la trastienda</span><b>{tras.articulos.length} · {tras.abierta ? 'abierta' : 'cerrada'}</b></li>}
+                    {pct !== 0 && <li><span>Precios en {t.ciudad}</span><b className={pct < 0 ? 'bien' : 'mal'}>{pct > 0 ? '+' : ''}{pct} %</b></li>}
+                  </ul>
+                  {!t.abierta && <p className="esc-aviso">Cerrada: los jugadores no la ven hasta que la abras.</p>}
+                  <p className="esc-nota">Los jugadores meten lo que quieren en su cesta y lo compran al precio marcado. Los tratos y el regateo, en el trueque.</p>
+                </>
+              ) : !pj ? (
+                <>
+                  <header><h3>Cesta</h3></header>
+                  <p className="esc-nota">Elige tu personaje para comprar.</p>
+                </>
+              ) : (
+                <>
+                  <header>
+                    <h3>Cesta</h3>
+                    {lineas.length > 0 && <button type="button" className="esc-vaciar" onClick={() => setCesta([])}>Vaciar</button>}
+                  </header>
+                  {lineas.length === 0 ? (
+                    <div className="esc-cesta-vacia">
+                      <Icono d={UI.cofre} size={34} />
+                      <p>Pulsa un objeto para meterlo en la cesta.</p>
+                    </div>
+                  ) : (
+                    <ul className="esc-lineas">
+                      {lineas.map((l) => (
+                        <li key={`${l.tras ? 't' : 's'}:${l.id}`} className="esc-linea">
+                          <Ranura objeto={comoObjeto(l.a)} aria-hidden="true" />
+                          <span className="esc-linea-txt"><b>{l.a.datos.nombre}</b><small>{l.tras ? 'Trastienda · ' : ''}<Precio pc={precioConPct(l.a.precioPo, pct)} tam={11} /> c/u</small></span>
+                          <span className="esc-cant">
+                            <button type="button" className="ibtn" aria-label={`Un ${l.a.datos.nombre} menos`} onClick={() => poner(l.a, l.tras, l.n - 1)}><Icono d={l.n > 1 ? UI.menos : UI.papelera} size={13} /></button>
+                            <b aria-live="polite">{l.n}</b>
+                            <button type="button" className="ibtn" aria-label={`Un ${l.a.datos.nombre} más`} disabled={l.n >= maxDe(l.a)} onClick={() => poner(l.a, l.tras, l.n + 1)}><Icono d={UI.mas} size={13} /></button>
+                          </span>
+                          <Precio pc={precioConPct(l.a.precioPo, pct) * l.n} tam={12} className="esc-linea-total" />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="esc-cuenta-cesta">
+                    <label className="esc-paga">
+                      <span>Paga</span>
+                      <select aria-label="Con qué pagas" value={pagaCon} onChange={(e) => setPagaCon(e.target.value as Trato['pagaCon'])}>
+                        <option value="personaje">Monedas de {pj.nombre.split(' ')[0]}</option>
+                        <option value="tesoro">Bolsa común</option>
+                      </select>
+                    </label>
+                    <div className="esc-fila-cesta"><span>Tienes</span><Precio pc={tiene} tam={13} /></div>
+                    <div className="esc-fila-cesta"><span>Total{unidades > 1 ? ` · ${unidades} objetos` : ''}</span><Precio pc={total} tam={14} /></div>
+                    <div className={`esc-fila-cesta esc-queda ${alcanza ? '' : 'falta'}`}>
+                      <span>{alcanza ? 'Te quedará' : 'Te falta'}</span>
+                      <Precio pc={Math.abs(tiene - total)} tam={14} className={alcanza ? '' : 'mal'} />
+                    </div>
+                    <button type="button" className="btn pri esc-comprar" disabled={!lineas.length || !alcanza} title={alcanza ? undefined : 'No llega el dinero'} onClick={comprar}>
+                      {lineas.length ? 'Comprar' : 'La cesta está vacía'}
+                    </button>
+                    <button type="button" className="esc-ir-trueque" onClick={onTrueque}>¿Quieres vender o regatear? <u>Ve al trueque</u></button>
+                  </div>
+                </>
+              )}
+            </section>
+          </aside>
         </div>
 
-        <section className="esc-vendedor" aria-label="El vendedor">
-          <div className="esc-retrato">
-            <span className="esc-cara">{vendedor?.imagenUrl ? <img src={vendedor.imagenUrl} alt="" /> : <b>{(vendedor?.nombre ?? '?').split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</b>}</span>
-            {vendedor && <button type="button" className={`esc-conocer ${yaConocido ? 'on' : ''}`} disabled={yaConocido} onClick={conocer}>{yaConocido ? '✓ Ya lo conocéis' : '＋ Añadir a personajes conocidos'}</button>}
-          </div>
-          <div className="esc-dice">
-            <h3>{vendedor?.nombre ?? 'Sin vendedor'}{vendedor?.oficio && <small>{vendedor.oficio}</small>}</h3>
-            {t.frase ? <p className="esc-bocadillo">{t.frase}</p> : <p className="esc-bocadillo vacio">«…»</p>}
-            {!t.abierta && esDm && <small className="esc-aviso">Cerrada: los jugadores no la ven hasta que la abras.</small>}
-          </div>
-        </section>
-
-        <section className="esc-genero" aria-label="Lo que se vende aquí">
-          <header>
-            <h3>{activa === 'trastienda' ? 'Trastienda' : activa ? nombreZona(diseno, activa) : 'Nada a la venta'}</h3>
-            <small>{activa === 'trastienda' ? (tras?.abierta ? 'abierta para la party' : 'cerrada: solo la ves tú') : activa ? NOMBRE_CATEGORIA[activa].toLocaleLowerCase('es') : ''}</small>
-          </header>
-          {lista.length === 0 ? <p className="esc-vacio">{activa ? 'No queda nada aquí.' : 'Esta tienda aún no vende nada.'}</p> : (
-            <div className="esc-rejilla" role="listbox" aria-label="Género" aria-multiselectable="true">
-              {lista.map((a) => {
-                const on = sel.includes(a.id);
-                return (
-                  <div key={a.id} className={`esc-art ${a.quedan === 0 ? 'agotado' : ''}`}>
-                    <Ranura objeto={comoObjeto(a)} extra={on ? 'on' : ''} role="option" aria-selected={on} etiqueta={`${a.datos.nombre}${a.quedan === 0 ? ', agotado' : ''}`}
-                      onClick={(ev: MouseEvent) => elegir(a, ev)} onPointerEnter={(ev: MouseEvent) => tip(a, ev.currentTarget)} onPointerLeave={tooltip.salir}>
-                      {a.quedan != null && <span className="qty">{a.quedan}</span>}
-                    </Ranura>
-                    <Precio pc={precioConPct(a.precioPo, pct)} tam={12} className={pct < 0 ? 'bien' : pct > 0 ? 'mal' : ''} />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          <div className="esc-compra">
-            {esDm ? <span className="esc-nota">Así lo ven los jugadores: eligen y compran al precio marcado.</span> : !pj ? <span className="esc-nota">Elige tu personaje para comprar.</span> : (
-              <>
-                <span className="esc-elegido">{elegidos.length > 1 ? `${elegidos.length} objetos elegidos` : elegidos[0]?.datos.nombre ?? 'Elige algo (Ctrl+clic: varios)'}</span>
-                {elegidos.length === 1 && (
-                  <span className="esc-cant">
-                    <button type="button" className="ibtn" aria-label="Uno menos" disabled={cant <= 1} onClick={() => setCant((c) => c - 1)}><Icono d={UI.menos} size={14} /></button>
-                    <b>{cant}</b>
-                    <button type="button" className="ibtn" aria-label="Uno más" disabled={cant >= maxCant} onClick={() => setCant((c) => c + 1)}><Icono d={UI.mas} size={14} /></button>
-                  </span>
-                )}
-                {elegidos.length > 0 && <Precio pc={total} />}
-                <span style={{ flex: 1 }} />
-                <select aria-label="Con qué pagas" value={pagaCon} onChange={(e) => setPagaCon(e.target.value as Trato['pagaCon'])}>
-                  <option value="personaje">Monedas de {pj.nombre.split(' ')[0]}</option>
-                  <option value="tesoro">Bolsa común</option>
-                </select>
-                <button type="button" className="btn pri" disabled={!elegidos.length || !alcanza} title={alcanza ? undefined : 'No llega el dinero'} onClick={comprar}>Comprar</button>
-              </>
-            )}
-          </div>
-        </section>
-
-        <section className="esc-bolsa" aria-label={pj ? `La bolsa de ${pj.nombre}` : 'Tratos'}>
-          {pj ? (
-            <>
-              <header><h3>Tu bolsa · {pj.nombre.split(' ')[0]}</h3><Precio pc={valorPc(pj.monedas)} /></header>
-              <div className="esc-mios">
-                {mios.map((o) => <Ranura key={o.id} objeto={o} onPointerEnter={(ev: MouseEvent) => tooltip.mostrar(o, ev.currentTarget, { ayuda: 'Para vender, ábrelo en el trueque' })} onPointerLeave={tooltip.salir} />)}
-                {mios.length === 0 && <p className="esc-vacio">No llevas nada.</p>}
-              </div>
-            </>
-          ) : (
-            <>
-              <header><h3>Vista del Máster</h3></header>
-              <p className="esc-nota">{t.articulos.length} objetos en los estantes{tras ? ` · ${tras.articulos.length} en la trastienda (${tras.abierta ? 'abierta' : 'cerrada'})` : ''}. Los tratos y el regateo, en el trueque.</p>
-            </>
-          )}
-        </section>
-
-        <button type="button" className="esc-pestana" onClick={onTrueque} aria-label="Abrir el trueque">
-          <Icono d={UI.cofre} size={18} /><span>Trueque</span>
-        </button>
       </section>
     </Capa>
   );
