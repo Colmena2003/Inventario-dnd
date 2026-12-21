@@ -41,16 +41,19 @@ export function TarjetaTrato({ t }: { t: Trato }) {
   const nombre = (id: string) => tienda?.articulos.find((a) => a.id === id)?.datos.nombre ?? '¿?';
   const compra = t.compra.map((c) => `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${nombre(c.articuloId)}`).join(', ');
   const vende = t.vendido?.join(', ') ?? t.vende.map((v) => { const o = estado.objetos.find((y) => y.id === v.objetoId); return `${v.cantidad > 1 ? `${v.cantidad} × ` : ''}${o?.nombre ?? 'un objeto que ya no está'}`; }).join(', ');
+  // Un servicio: su nombre y, para identificar, qué objeto (lo que el jugador ve de él)
+  const objetoServicio = t.servicio?.objetoId ? estado.objetos.find((y) => y.id === t.servicio!.objetoId) : undefined;
+  const servicio = t.servicio ? `${t.servicio.nombre}${objetoServicio ? ` (${esDm ? objetoServicio.nombre : objetoServicio.aspecto?.nombre ?? objetoServicio.nombre})` : ''}` : '';
   const responder = (respuesta: 'aceptar' | 'rechazar' | 'contraofertar' | 'cancelar', precioPc?: number) => hacerTiendas({ tipo: 'responder-trato', tratoId: t.id, respuesta, ...(precioPc != null ? { precioPc } : {}) });
   // El precio que se escribe va en po; si el trato es de vender, «me das 30» se guarda como lo que paga la tienda
-  const vendiendo = !t.compra.length;
+  const vendiendo = !t.compra.length && !t.servicio;
   const pcEscrito = () => { const n = pcDePo(Number(precio.replace(',', '.'))); return vendiendo ? -Math.abs(n) : n; };
   const ofrecerOtro = () => hacerTiendas({ tipo: 'proponer-trato', tratoId: t.id, tiendaId: t.tiendaId, personajeId: t.personajeId, pagaCon: t.pagaCon, compra: t.compra, vende: t.vende, ofertaPc: pcEscrito() });
   const enMesa = t.estado === 'contraoferta' ? t.contraofertaPc ?? t.ofertaPc : t.ofertaPc;
   return (
     <article className={`ti-trato estado-${t.estado}`}>
       <p className="ti-trato-cab"><b>{primero(pj?.nombre)}</b> con {vendedor} en {tienda?.nombre ?? 'una tienda que ya no está'} · <span>{textoEstado(t, vendedor)}</span></p>
-      <p className="ti-trato-que">{[compra && `Compra ${compra}`, vende && `${compra ? 'vende' : 'Vende'} ${vende}`].filter(Boolean).join(' y ')}</p>
+      <p className="ti-trato-que">{[compra && `Compra ${compra}`, vende && `${compra ? 'vende' : 'Vende'} ${vende}`, servicio && `Contrata ${servicio}`].filter(Boolean).join(' y ')}</p>
       <p className="ti-trato-que">
         {[
           t.sinPrecio ? (t.estado === 'propuesto' ? `Sin precio: lo pone ${vendedor}` : '') : `Oferta: ${cifra(t.ofertaPc)}${t.persuasion != null ? ` (Persuasión ${t.persuasion})` : ''}`,
@@ -62,10 +65,10 @@ export function TarjetaTrato({ t }: { t: Trato }) {
       </p>
       {mio && (
         <div className="ti-botones">
-          <input type="number" min={0} step="0.1" value={precio} placeholder="po" aria-label={esDm ? 'Tu precio en po' : 'Otra oferta en po'} onChange={(e) => setPrecio(e.target.value)} />
+          {(esDm || !t.servicio) && <input type="number" min={0} step="0.1" value={precio} placeholder="po" aria-label={esDm ? 'Tu precio en po' : 'Otra oferta en po'} onChange={(e) => setPrecio(e.target.value)} />}
           {esDm
             ? <button type="button" className="btn sec" disabled={!precio.trim()} onClick={() => responder('contraofertar', pcEscrito())}>{vendiendo ? 'Ofrecer' : 'Pedir'} este precio</button>
-            : <button type="button" className="btn sec" disabled={!precio.trim()} onClick={ofrecerOtro}>Ofrecer otro precio</button>}
+            : !t.servicio && <button type="button" className="btn sec" disabled={!precio.trim()} onClick={ofrecerOtro}>Ofrecer otro precio</button>}
           <button type="button" className="btn sec" onClick={() => responder('rechazar')}>No hay trato</button>
           {!(esDm && t.sinPrecio && t.estado === 'propuesto') && <button type="button" className="btn pri" onClick={() => responder('aceptar')}>De acuerdo: {cifra(enMesa)}</button>}
         </div>

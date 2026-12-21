@@ -3,6 +3,21 @@
 > Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
 > Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
 
+## 00000000. HUECOS DE COMBATE DE LA AUDITORÍA (2026-12-21, rama claude/project-thread-2rscnl)
+La auditoría pasa de 48 a 45 huecos y de 3 a 0 de combate. Reanimador (artífice 2024): las modificaciones elegidas en el creador
+(`OpcionFija.enCompanero` en decisiones.ts) cambian la ficha del compañero en `fichaInvocada` (`domain/companeroReanimado.ts`;
+`DatosLanzamiento.opciones`, que también entra en `claveEnBestiario`); Improved Reanimation (9) sube el Death Burst. Circle Forms (Luna 2024)
+ya lo aplicaba formaSalvaje.ts: la auditoría lo excusa en `APLICADO_EN_SU_MODULO`. Arreglado `MECANICA` (ponía `w+` en vez de `\w+`).
+Siempre preparados (0 en la auditoría): Spell Mastery y Magical Mastery en `CONJUROS_RASGO`; la auditoría ya no cuenta los que tienen menú ahí; Vestige Spells
+elige dominio (`REGLAS_TEXTO`) y `conConjurosDeSubclase` pone su tabla (`DOMINIO_VESTIGIO`). Huecos: 38.
+Lanzadores de un tercio en `lanzadoresTercio.ts` (tablas a mano) → `CONJUROS_RASGO` con `porNivel`. Explorador 2014: enemigo y terreno en `REGLAS_TEXTO`.
+Usos por competencia de dotes y opciones: `usosPorCompetenciaDe` (usosRaza.ts) en `ajustarUsosPorNivel`, marca `HabilidadPj.usosPb`; dotesYRazasCuradas.ts también aplica OPCIONES_CURADAS. Huecos: 21.
+Magical Tinkering pasa a ELIGE_AL_USAR. Huecos: 27 (7 rasgos: las «Versatility» y Primal Knowledge/Deft Explorer opcionales de Tasha, y Replicate Magic Item).
+Superior Modifications (15): tercera modificación con su menú (regla de Refined Reanimation). Pendiente: elegir la modificación al crear el compañero (RAW) y no en la ficha.
+Dotes que dan opciones de clase (Fighting Initiate, Metamagic Adept, Eldritch Adept): `EleccionOpcionDote.deClase` (+ `cuantas`, `car`) en curadoDotes.ts; `rasgosDeOpcionesDote` pone cada opción como rasgo (`origen` = la dote) y sus conjuros fijos con `conCaracteristica`, en `base` (creador), `conDote` (progresión) y `anadirEntrada` (compendio: `opcionesClase` y `conjurosDeOpcion`). Huecos: 18.
+Recordatorios (curadoOpciones.ts) para 9 opciones solo texto: 3 infusiones, 2 disciplinas elementales, Gaze of Two Minds (2014 y 2024), Relentless Hex y Voice of the Chain Master. Huecos: 9.
+Lessons of the First Ones (2024): `EntradaOpcion.eligeOpcion` con `deDote`; `doteDeOpcion` da la dote de origen elegida y `Eleccion.doteOpcion` lo que pide ella (`DoteDeLaOpcion` en piezasCreador.tsx); desde el compendio solo las dotes sin elecciones. Huecos: 8.
+
 ## 0000000. OBJETOS MÁGICOS DE 5ETOOLS (2026-12-18, rama mesa/objetos-magicos)
 Apartado `magico` del compendio (`magicos.json`, 1783 fichas). Importador `scripts/5etools/magicos.ts` (`--escribir magicos`; necesita objetos.json y
 hechizos.json ya generados); dibujos con `scripts/iconos/magicos.ts` (5etools-img → 384 px webp → bucket `compendio/magicos/`, URLs en `scripts/iconos/magicos.json`).

@@ -32,7 +32,9 @@ const CLASES: [RegExp, Lanzador][] = [
 ];
 
 const lanzador = (clase: string, subclase?: string, subclaseId?: string): Lanzador | undefined =>
-  CLASES.find(([re]) => re.test(clase.trim()))?.[1] ?? (/^(guerrero|fighter|p[ií]caro|rogue)/i.test(clase.trim()) && SUBCLASE_TERCIO.test(`${subclase ?? ''} ${subclaseId ?? ''}`) ? 'tercio' : undefined);
+  CLASES.find(([re]) => re.test(clase.trim()))?.[1] ?? (/^(guerrero|fighter|p[ií]caro|rogue)/i.test(clase.trim()) && SUBCLASE_TERCIO.test(`${subclase ?? ''} ${subclaseId ?? ''}`) ? 'tercio'
+    // [AU] El Guerrero de las artes místicas (monje) también lanza como un tercio
+    : /^(monje|monk)/i.test(clase.trim()) && /mystic[- ]arts|artes m[ií]sticas/i.test(`${subclase ?? ''} ${subclaseId ?? ''}`) ? 'tercio' : undefined);
 
 /** La edición con la que cuenta sus espacios: la suya; si no la trae, la que se pase (la de la campaña). */
 const edDe = (p: Personaje, ed?: Edicion): Edicion => p.edicion ?? ed ?? EDICION_DEFECTO;

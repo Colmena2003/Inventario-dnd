@@ -50,6 +50,11 @@ export interface OpcionFija {
   color?: string;
   /** Lo que hace sola la opción elegida (la Afinidad elemental suma CAR al daño de su tipo): mecanicasRasgo.ts. */
   mecanicas?: MecanicaRasgo[];
+  /**
+   * Lo que hace la opción no va en la ficha del personaje sino en la de su compañero, al añadirlo al bestiario (las
+   * modificaciones del compañero reanimado: companeroReanimado.ts).
+   */
+  enCompanero?: boolean;
 }
 
 /** Afinidad elemental: CAR a una tirada de daño de ese tipo al lanzar un conjuro. */
@@ -148,16 +153,34 @@ const PINCEL: OpcionFija[] = [["Calligrapher's Supplies", 'Útiles de calígrafo
   .map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con ${es.toLowerCase()} (${en}).`, modificadores: [compCon(es)] }));
 
 // Reanimador (2024): las modificaciones del compañero reanimado se eligen al crearlo (una a nivel 5, dos a nivel 9 con
-// tres opciones más). Arcane Conduit da INT al daño de los conjuros de evocación o nigromancia; lo demás es del
-// compañero, que la app aún no modela: va en su texto
+// tres opciones más). Arcane Conduit da INT al daño de los conjuros de evocación o nigromancia; lo demás cambia la
+// ficha del compañero al añadirlo al bestiario (companeroReanimado.ts)
 const CONDUCTO: OpcionFija = {
   nombre: 'Arcane Conduit',
   descripcion: 'Puedes lanzar conjuros como si estuvieras en el espacio del compañero, con tus propios sentidos. Una vez por turno, al lanzar un conjuro de artífice de evocación o nigromancia que haga daño con el compañero a 120 pies, sumas tu INT a una tirada de daño.',
   mecanicas: [{ tipo: 'disparador', evento: 'dano-conjuro', si: { escuelas: ['Evocación', 'Nigromancia'] }, efecto: 'sumar', cantidad: { mod: 'int' } }],
 };
-const FEROCIDAD: OpcionFija = { nombre: 'Ferocity', descripcion: 'El dado de daño del Dreadful Swipe del compañero pasa a 1d6.' };
+const FEROCIDAD: OpcionFija = { nombre: 'Ferocity', descripcion: 'El dado de daño del Dreadful Swipe del compañero pasa a 1d6.', enCompanero: true };
 const REANIMADOR = 'subclase:artificer-reanimator-2024-rhw';
+// Las tres de Macabre Modifications, con su texto: en Refined Reanimation (15) no vienen en párrafos
+const HINCHADO: OpcionFija = { nombre: 'Bloated', enCompanero: true, descripcion: 'El compañero pasa a ser Grande. Cuando impacta a una criatura Grande o menor con su Dreadful Swipe, la empuja hasta 10 pies. Además, sumas tu INT al daño de su Death Burst.' };
+const DESCARNADO: OpcionFija = { nombre: 'Gaunt', enCompanero: true, descripcion: 'Su velocidad pasa a 45 pies y gana velocidad de trepar igual, incluso por techos sin pruebas. Quien elijas que empiece su turno a 10 pies de él hace una salvación de SAB contra tu CD de conjuros o queda Asustado hasta el inicio de su siguiente turno.' };
+const HUMEDO: OpcionFija = { nombre: 'Moist', enCompanero: true, descripcion: 'Gana velocidad de nadar igual a su velocidad y pasa por huecos de 1 pulgada sin gastar movimiento de más. Quien lo impacte con una tirada de ataque a 10 pies recibe daño de ácido igual a tu INT.' };
 
+
+// Explorador de 2014: enemigo predilecto (y un idioma suyo) y terreno predilecto; se repiten en el 6, el 10 y el 14
+const ENEMIGOS: [string, string][] = [['Aberrations', 'aberraciones'], ['Beasts', 'bestias'], ['Celestials', 'celestiales'], ['Constructs', 'constructos'], ['Dragons', 'dragones'],
+  ['Elementals', 'elementales'], ['Fey', 'feéricos'], ['Fiends', 'infernales'], ['Giants', 'gigantes'], ['Monstrosities', 'monstruosidades'], ['Oozes', 'cienos'], ['Plants', 'plantas'],
+  ['Undead', 'muertos vivientes'], ['Two humanoid races', 'dos razas de humanoides']];
+const ENEMIGO: OpcionFija[] = ENEMIGOS.map(([en, es]) => ({
+  nombre: en, descripcion: `Tu enemigo predilecto: ${es}. Ventaja en las pruebas de Sabiduría (Supervivencia) para rastrearlos y en las de Inteligencia para recordar información sobre ellos. Aprendes un idioma que hablen, si hablan alguno.`,
+  modificadores: [{ objetivo: 'nota', texto: `Enemigo predilecto: ${es} (ventaja en Supervivencia para rastrearlos y en INT para recordar sobre ellos)` }, { objetivo: 'nota', texto: 'Aprende 1 idioma a elegir' }],
+}));
+const TERRENOS: [string, string][] = [['Arctic', 'ártico'], ['Coast', 'costa'], ['Desert', 'desierto'], ['Forest', 'bosque'], ['Grassland', 'pradera'], ['Mountain', 'montaña'], ['Swamp', 'pantano'], ['Underdark', 'Infraoscuridad']];
+const TERRENO: OpcionFija[] = TERRENOS.map(([en, es]) => ({
+  nombre: en, descripcion: `Tu terreno predilecto: ${es}. En las pruebas de INT o SAB relacionadas con él, con una habilidad en la que eres competente, duplicas tu bonificador por competencia; y viajando por él tu grupo no se pierde ni le frena el terreno difícil.`,
+  modificadores: [{ objetivo: 'nota', texto: `Terreno predilecto: ${es} (competencia doble en sus pruebas de INT y SAB; viajando por él, ni terreno difícil ni perderse)` }],
+}));
 
 // ── C-6: habilidades, pericias, herramientas y trucos de clase y subclase que se eligen sin menú ──
 /** Una competencia en una habilidad (y, con `pericia`, también Experto en ella). */
@@ -228,7 +251,21 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   conFijas({ version: '2024', sub: 'subclase:artificer-cartographer-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('útiles de calígrafo y herramientas de cartógrafo')),
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Strange Modifications', nivel: 5, titulo: 'Modificación del compañero' }, [CONDUCTO, FEROCIDAD]),
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Macabre Modifications', nivel: 9, titulo: 'Segunda modificación del compañero' },
-    [CONDUCTO, FEROCIDAD, { nombre: 'Bloated' }, { nombre: 'Gaunt' }, { nombre: 'Moist' }]),
+    [CONDUCTO, FEROCIDAD, { nombre: 'Bloated', enCompanero: true }, { nombre: 'Gaunt', enCompanero: true }, { nombre: 'Moist', enCompanero: true }]),
+  // Conjuros del vestigio (brujo 2024): un dominio de clérigo; sus conjuros llegan siempre preparados por nivel de brujo
+  // (conjurosSubclase.ts, DOMINIO_VESTIGIO)
+  conFijas({ version: '2024', sub: 'subclase:warlock-vestige-2024-au', rasgo: 'Vestige Spells', nivel: 3, titulo: 'Dominio del vestigio' },
+    [['Life', 'la Vida'], ['Light', 'la Luz'], ['Trickery', 'el Engaño'], ['War', 'la Guerra']].map(([en, es]) => ({
+      nombre: en, descripcion: `Los conjuros del Dominio de ${es} (${en} Domain) son de brujo para ti: los tienes siempre preparados al llegar al nivel de brujo que marca su tabla.`,
+    }))),
+  // Superior Modifications (15): una tercera, de las mismas cinco
+  conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Refined Reanimation', nivel: 15, titulo: 'Tercera modificación del compañero' }, [CONDUCTO, FEROCIDAD, HINCHADO, DESCARNADO, HUMEDO]),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy', nivel: 1, titulo: 'Enemigo predilecto' }, ENEMIGO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Natural Explorer', nivel: 1, titulo: 'Terreno predilecto' }, TERRENO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy and Natural Explorer improvements', nivel: 6, titulo: 'Segundo enemigo predilecto' }, ENEMIGO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy and Natural Explorer improvements', nivel: 6, titulo: 'Segundo terreno predilecto' }, TERRENO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Natural Explorer improvement', nivel: 10, titulo: 'Tercer terreno predilecto' }, TERRENO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy improvement', nivel: 14, titulo: 'Tercer enemigo predilecto' }, ENEMIGO),
   // ── C-6: lo que se elige sin menú en clases y subclases (habilidades, pericias, herramientas, juegos, trucos) ──
   conFijas({ version: '2024', sub: 'clase:barbarian-2024', rasgo: 'Primal Knowledge', nivel: 3, titulo: 'Conocimiento primigenio' }, HAB_BARBARO.map(habOpc())),
   // Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha): no se imponen; quedan en el grupo E de C-6

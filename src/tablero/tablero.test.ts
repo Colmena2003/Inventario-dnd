@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aMundo, aPantalla, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, ZOOM_MAX, ZOOM_MIN } from './camara';
 import { CAPAS, visibilidadCapa } from './capas';
 import { LADO_MOSAICO, mosaicos } from './mosaicos';
-import { lineasCuadricula, PX_CASILLA, VISTA_VACIA, vistaDeEscena, vistaDeMapa } from './vista';
+import { lineasCuadricula, mismaVista, PX_CASILLA, VISTA_VACIA, vistaDeEscena, vistaDeMapa, type VistaEscena } from './vista';
 
 describe('cámara del tablero', () => {
   it('pasa de la pantalla al mundo y vuelve', () => {
@@ -134,5 +134,19 @@ describe('vista de la escena', () => {
     expect(vacia.mapa).toBeUndefined();
     expect(vacia).toMatchObject({ ancho: 40 * 50, alto: 30 * 50, pxCasilla: 50 });
     expect(vistaDeEscena(undefined, undefined).pxCasilla).toBe(PX_CASILLA);
+  });
+});
+
+describe('mismaVista: el lienzo no repinta si la escena cambia en algo que no se pinta', () => {
+  const base: VistaEscena = { ancho: 1400, alto: 1000, pxCasilla: 70, mapa: { url: 'a.png', ancho: 1400, alto: 1000 }, rejilla: { dx: 0, dy: 0, color: 1, grosor: 1, opacidad: 0.4 } };
+  it('igual por dentro, aunque sea otro objeto', () => {
+    expect(mismaVista(base, JSON.parse(JSON.stringify(base)) as VistaEscena)).toBe(true);
+  });
+  it('cualquier cosa que se pinte la cambia', () => {
+    expect(mismaVista(base, { ...base, pxCasilla: 71 })).toBe(false);
+    expect(mismaVista(base, { ...base, mapa: { ...base.mapa!, url: 'b.png' } })).toBe(false);
+    expect(mismaVista(base, { ...base, rejilla: { ...base.rejilla!, dx: 3 } })).toBe(false);
+    expect(mismaVista(base, { ...base, fondo: 0x101010 })).toBe(false);
+    expect(mismaVista(base, { ...base, mapa: undefined })).toBe(false);
   });
 });

@@ -5,7 +5,9 @@ import { fichasParaVer } from './fichasVista';
 import type { Muro } from './muros';
 import { migrar } from './objetos';
 import type { Estado } from './tipos';
-import { campoMesa, casillasVistas, cruzaMuro, juntarExploradas, recortarCono, recortarRadio, visionDe } from './visionMesa';
+import { campoMesa, casillasVistas, cruzaMuro, juntarExploradas, mismoCampo, recortarCono, recortarRadio, veA, visionDe } from './visionMesa';
+import { contraObjetivo } from './apuntar';
+import { aLaVistaDe } from './esconderse';
 import { fichasVivas } from './fichas';
 import { escena } from './escenas';
 
@@ -111,5 +113,82 @@ describe('formas de la luz', () => {
   it('y a un cono: el foco y las esquinas de dentro', () => {
     // Hacia la derecha (de −45° a 45°): las dos esquinas de la derecha
     expect(recortarCono(cuadrado, o, [-Math.PI / 4 - 0.01, Math.PI / 4 + 0.01])).toEqual([0, 0, 10, -10, 10, 10]);
+  });
+});
+
+describe('visión en la mesa: el campo no cambia si no cambia nada que se vea', () => {
+  const e0: Estado = migrar(estadoInicial());
+  const [pj1] = e0.personajes;
+  const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
+  const hacer = (e: Estado, c: CuerpoAccion) => aplicarAccion(e, accion(c, dm, 1000));
+  let base = hacer(e0, { tipo: 'crear-escena', escenaId: 'a', nombre: 'Cripta', visible: true });
+  base = hacer(base, { tipo: 'poner-muros', escenaId: 'a', muros: [pared, puerta, cierre] });
+  base = hacer(base, { tipo: 'activar-escena', escenaId: 'a' });
+  base = hacer(base, { tipo: 'poner-fichas', escenaId: 'a', fichas: [{ fichaId: 'f1', actorId: pj1.id, x: 2, y: 2 }] });
+  base = hacer(base, { tipo: 'editar-escena', escenaId: 'a', cambios: { vision: {} } });
+  const quien = { esDm: false, personajes: [pj1.id] };
+  const antes = campoMesa(base, 'a', quien, caja);
+
+  it('con otra cosa cambiada, o el estado copiado entero (como llega del servidor), es el mismo campo', () => {
+    const otra = hacer(base, { tipo: 'crear-escena', escenaId: 'b', nombre: 'Otra', visible: true });
+    expect(mismoCampo(antes, campoMesa(otra, 'a', quien, caja))).toBe(true);
+    expect(mismoCampo(antes, campoMesa(JSON.parse(JSON.stringify(base)) as Estado, 'a', quien, caja))).toBe(true);
+  });
+
+  it('al mover la ficha o abrir la puerta, ya es otro', () => {
+    const movida = hacer(base, { tipo: 'mover-fichas', movs: [{ fichaId: 'f1', x: 3, y: 2 }] });
+    expect(mismoCampo(antes, campoMesa(movida, 'a', quien, caja))).toBe(false);
+    const abierta = hacer(base, { tipo: 'puerta', escenaId: 'a', muroId: 'p1', abierta: true });
+    expect(mismoCampo(antes, campoMesa(abierta, 'a', quien, caja))).toBe(false);
+    expect(mismoCampo(antes, null)).toBe(false);
+    expect(mismoCampo(null, null)).toBe(true);
+  });
+});
+
+describe('visión en la mesa: quién ve a quién, para las reglas', () => {
+  const e0: Estado = migrar(estadoInicial());
+  const aldric = e0.personajes.find((p) => /Aldric/.test(p.nombre))!; // sin visión en la oscuridad
+  const nerys = e0.personajes.find((p) => /Nerys/.test(p.nombre))!; // visión en la oscuridad 60 pies
+  const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
+  const hacer = (e: Estado, c: CuerpoAccion) => aplicarAccion(e, accion(c, dm, 1000));
+  let base = hacer(e0, { tipo: 'crear-escena', escenaId: 'a', nombre: 'Cripta', visible: true });
+  base = hacer(base, { tipo: 'activar-escena', escenaId: 'a' });
+  // A cuatro casillas (20 pies), sin muros en medio
+  base = hacer(base, { tipo: 'poner-fichas', escenaId: 'a', fichas: [{ fichaId: 'fa', actorId: aldric.id, x: 2, y: 2 }, { fichaId: 'fn', actorId: nerys.id, x: 6, y: 2 }] });
+  const noche = hacer(base, { tipo: 'editar-escena', escenaId: 'a', cambios: { vision: { ambiente: 'oscuridad' } } });
+
+  it('sin la visión encendida no se sabe y no cambia nada al atacar', () => {
+    expect(veA(base, aldric.id, nerys.id)).toBeNull();
+    const c = contraObjetivo(base, nerys.id, { cac: false, atacante: aldric.id });
+    expect([...c.vent, ...c.desv].filter((t) => /ve/.test(t))).toEqual([]);
+  });
+
+  it('de noche, quien tiene visión en la oscuridad ve al otro y el otro no', () => {
+    expect(veA(noche, nerys.id, aldric.id)).toBe(true);
+    expect(veA(noche, aldric.id, nerys.id)).toBe(false);
+    // Aldric ataca sin ver: desventaja. Nerys ataca a quien no la ve: ventaja
+    const deAldric = contraObjetivo(noche, nerys.id, { cac: false, atacante: aldric.id });
+    expect(deAldric.desv).toContain(`no ve a ${nerys.nombre}`);
+    expect(deAldric.vent.some((t) => /no le ve/.test(t))).toBe(false);
+    const deNerys = contraObjetivo(noche, aldric.id, { cac: false, atacante: nerys.id });
+    expect(deNerys.vent).toContain(`${aldric.nombre} no le ve`);
+    expect(deNerys.desv.some((t) => /no ve a/.test(t))).toBe(false);
+  });
+
+  it('con una luz encima de Nerys, Aldric ya la ve; un muro en medio, de día, los tapa a los dos', () => {
+    const luz = hacer(noche, { tipo: 'poner-luces', escenaId: 'a', luces: [{ id: 'l', x: 6.5, y: 2.5, brillante: 10, tenue: 20 }] });
+    expect(veA(luz, aldric.id, nerys.id)).toBe(true);
+    let muro = hacer(base, { tipo: 'editar-escena', escenaId: 'a', cambios: { vision: {} } });
+    muro = hacer(muro, { tipo: 'poner-muros', escenaId: 'a', muros: [{ id: 'm', p: [5, 0, 5, 10] }] });
+    expect(veA(muro, aldric.id, nerys.id)).toBe(false);
+    expect(veA(muro, nerys.id, aldric.id)).toBe(false);
+    // Al estar los dos sin verse, la ventaja y la desventaja se anulan
+    const c = contraObjetivo(muro, nerys.id, { cac: false, atacante: aldric.id });
+    expect(c.desv).toContain(`no ve a ${nerys.nombre}`);
+    expect(c.vent).toContain(`${nerys.nombre} no le ve`);
+  });
+
+  it('esconderse: sin la visión encendida no se avisa de nadie', () => {
+    expect(aLaVistaDe(base, aldric.id)).toEqual([]);
   });
 });

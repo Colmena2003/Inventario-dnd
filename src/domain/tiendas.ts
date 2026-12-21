@@ -26,6 +26,8 @@ export interface Articulo {
   quedan?: number;
   /** La ficha de la biblioteca de la que sale (escaparate, 2026-12-12): si es secreta, solo va a la trastienda. */
   fichaId?: string;
+  /** Reposición (2026-12-21): cada día nuevo del reloj de la campaña vuelve a haber al menos tantos. */
+  repone?: number;
 }
 
 /** El vendedor escrito en la propia tienda (escaparate, 2026-12-12): nombre, oficio, imagen. La party lo apunta en
@@ -63,6 +65,33 @@ export type RequisitoTrastienda =
   | { tipo: 'reputacion'; nivel: NivelReputacion }
   | { tipo: 'tirada'; habilidad: string; cd?: number };
 
+/** Lo que se contrata en una tienda además de comprar (2026-12-21). Curación e identificar se hacen solos al aceptarlos
+ *  el Máster; los demás («un mensajero», «una noche en la posada») los resuelve el Máster a mano. */
+export const TIPOS_SERVICIO = ['curacion', 'identificar', 'otro'] as const;
+export type TipoServicio = (typeof TIPOS_SERVICIO)[number];
+export const NOMBRE_TIPO_SERVICIO: Record<TipoServicio, string> = { curacion: 'Curación', identificar: 'Identificar un objeto', otro: 'Otro' };
+export const SERVICIOS_MAX = 30;
+
+export interface Servicio {
+  id: string;
+  nombre: string;
+  tipo: TipoServicio;
+  /** Precio, en piezas de oro (puede llevar decimales). */
+  precioPo: number;
+  descripcion?: string;
+}
+
+/** Una rebaja de la tienda (2026-12-21): un descuento en % que se suma al de la reputación. Sin categoría vale para
+ *  todo (servicios incluidos); sin personaje, para toda la party. */
+export interface Rebaja {
+  id: string;
+  /** Descuento, de 1 a 90. */
+  pct: number;
+  categoria?: CategoriaTienda;
+  personajeId?: string;
+}
+export const REBAJAS_MAX = 20;
+
 export interface Tienda {
   id: string;
   nombre: string;
@@ -74,6 +103,12 @@ export interface Tienda {
   /** Lo que paga por lo que le venden, en % de su valor (50 por defecto). */
   ventaPct?: number;
   articulos: Articulo[];
+  /** Lo que se contrata aquí (curación, identificar…). */
+  servicios?: Servicio[];
+  /** Rebajas (por categoría, por personaje o de todo). En la trastienda valen las de su tienda. */
+  rebajas?: Rebaja[];
+  /** El último día del reloj en que se repusieron los artículos con `repone`. */
+  repuestaDia?: number;
   notas?: string;
   // ── Escaparate (2026-12-12) ──
   /** Ciudad: la reputación de la party es la de su ciudad. */
@@ -121,6 +156,9 @@ export interface Trato {
   /** Ayuda de un compañero a un trueque (fase 5): fila propia del compañero (`personajeId`), que el servidor le deja
    *  escribir. La app del Máster copia sus líneas al trueque (`trueque.ayudas`) y las cierra con él. */
   ayuda?: { truequeId: string; lineas: LineaAyuda[] };
+  /** Un servicio contratado (no se compra ni se vende nada): `objetoId`, el objeto que se identifica. El nombre y el
+   *  tipo se copian al contratarlo, por si el Máster lo cambia o lo quita de la tienda. */
+  servicio?: { servicioId: string; nombre: string; tipo: TipoServicio; objetoId?: string };
   /** Compra al precio marcado desde el escaparate (sin regatear): se cierra en el acto. */
   alPrecio?: boolean;
   /** El jugador no pone precio: espera a que el vendedor (el Máster) diga cuánto da o cuánto pide. */
@@ -131,6 +169,9 @@ export interface Trato {
   estado: EstadoTrato;
   /** Lo vendido, tal como se llamaba al cerrar (los objetos ya no están para leer su nombre). */
   vendido?: string[];
+  /** Lo comprado, tal como se llamaba al cerrar (el artículo puede salir de la tienda después). Los de antes del
+   *  2026-12-21 no lo llevan: el historial lo busca en la tienda. */
+  comprado?: string[];
   /** Precio final, cuando se cierra. */
   precioPc?: number;
   creada: number;
@@ -156,9 +197,14 @@ export const precioVentaPc = (t: Pick<Tienda, 'ventaPct'>, o: Pick<Objeto, 'valo
 /** Lo que cuesta un artículo (por unidad, en pc) con el recargo o descuento de la reputación (`pct`). */
 export const precioConPct = (precioPo: number, pct = 0) => Math.round((pcDePo(precioPo) * (100 + pct)) / 100);
 
-/** El precio justo de un trato, en pc: lo que se compra (con la reputación, `pct`) menos lo que se vende. */
-export function precioJusto(t: Tienda, objetos: Objeto[], compra: Trato['compra'], vende: Trato['vende'], pct = 0): number {
-  const c = compra.reduce((s, x) => s + precioConPct(t.articulos.find((a) => a.id === x.articuloId)?.precioPo ?? 0, pct) * x.cantidad, 0);
+/** El recargo o descuento: el mismo para todo, o el de cada artículo (con las rebajas: `pctPara`). */
+export type Pct = number | ((a: Articulo | undefined) => number);
+export const pctDe = (pct: Pct, a: Articulo | undefined) => (typeof pct === 'function' ? pct(a) : pct);
+const precioLinea = (t: Tienda, id: string, pct: Pct) => { const a = t.articulos.find((y) => y.id === id); return precioConPct(a?.precioPo ?? 0, pctDe(pct, a)); };
+
+/** El precio justo de un trato, en pc: lo que se compra (con la reputación y las rebajas, `pct`) menos lo que se vende. */
+export function precioJusto(t: Tienda, objetos: Objeto[], compra: Trato['compra'], vende: Trato['vende'], pct: Pct = 0): number {
+  const c = compra.reduce((s, x) => s + precioLinea(t, x.articuloId, pct) * x.cantidad, 0);
   const v = vende.reduce((s, x) => { const o = objetos.find((y) => y.id === x.objetoId); return s + (o ? precioVentaPc(t, o) * x.cantidad : 0); }, 0);
   return c - v;
 }
@@ -237,6 +283,32 @@ export function reputacionEn(e: Pick<Estado, 'party'>, ciudad: string | undefine
 /** El recargo (+) o descuento (−) en % de una tienda por la reputación en su ciudad. */
 export const pctTienda = (e: Pick<Estado, 'party'>, t: Pick<Tienda, 'ciudad'>) => reglasTiendas(e).pct[reputacionEn(e, t.ciudad)];
 
+/** Las rebajas que tocan a un artículo (o, sin artículo, a un servicio) para un personaje: las de su tienda. */
+export function rebajasDe(t: Pick<Tienda, 'rebajas'>, a: Pick<Articulo, 'datos'> | undefined, personajeId?: string): Rebaja[] {
+  const cat = a ? categoriaTienda(a.datos) : undefined;
+  return (t.rebajas ?? []).filter((r) => (!r.categoria || r.categoria === cat) && (!r.personajeId || r.personajeId === personajeId));
+}
+
+/** El % de cada artículo de una tienda para un personaje: la reputación de la ciudad menos sus rebajas (como mucho,
+ *  un 90 % de descuento). Las rebajas de una trastienda son las de su tienda. */
+export function pctPara(e: Pick<Estado, 'party' | 'tiendas'>, t: Tienda, personajeId?: string): (a: Articulo | undefined) => number {
+  const madre = (t.de && (e.tiendas ?? []).find((y) => y.id === t.de)) || t;
+  const base = pctTienda(e, madre);
+  return (a) => Math.max(-90, base - rebajasDe(madre, a, personajeId).reduce((s, r) => s + r.pct, 0));
+}
+
+/** Repone las tiendas al empezar un día nuevo del reloj: cada artículo con `repone` vuelve a tener al menos tantos.
+ *  Devuelve la misma lista si no cambia nada. */
+export function reponerTiendas(l: Tienda[], dia: number): Tienda[] {
+  let cambia = false;
+  const nueva = l.map((t) => {
+    if (!t.articulos.some((a) => a.repone != null) || (t.repuestaDia ?? 0) >= dia) return t;
+    cambia = true;
+    return { ...t, repuestaDia: dia, articulos: t.articulos.map((a) => (a.repone != null && (a.quedan ?? Infinity) < a.repone ? { ...a, quedan: a.repone } : a)) };
+  });
+  return cambia ? nueva : l;
+}
+
 /** Las tiendas que salen en la lista: todas menos las trastiendas (van con su tienda). */
 export const tiendasDeLista = (l: Tienda[]) => l.filter((t) => !t.de);
 
@@ -313,8 +385,8 @@ export const truequeDe = (tratos: Trato[], tiendaId: string, personajeId: string
   tratos.find((t) => t.trueque && t.tiendaId === tiendaId && t.personajeId === personajeId && t.estado === 'propuesto');
 
 /** Lo que vale cada oferta de un trueque, en pc: la del Máster, con la reputación; la del jugador, lo que paga la tienda. */
-export function valorTrueque(t: Tienda, objetos: Objeto[], x: Trato, pct = 0): { dm: number; jugador: number } {
-  const dm = x.compra.reduce((s, c) => s + precioConPct(t.articulos.find((a) => a.id === c.articuloId)?.precioPo ?? 0, pct) * c.cantidad, 0) + (x.trueque?.pcDm ?? 0);
+export function valorTrueque(t: Tienda, objetos: Objeto[], x: Trato, pct: Pct = 0): { dm: number; jugador: number } {
+  const dm = x.compra.reduce((s, c) => s + precioLinea(t, c.articuloId, pct) * c.cantidad, 0) + (x.trueque?.pcDm ?? 0);
   const vale = (id: string, n: number) => { const o = objetos.find((y) => y.id === id); return o ? precioVentaPc(t, o) * n : 0; };
   const jugador = x.vende.reduce((s, v) => s + vale(v.objetoId, v.cantidad), 0) + (x.trueque?.pcJug ?? 0)
     + (x.trueque?.ayudas ?? []).filter((y) => y.modo === 'trato').reduce((s, y) => s + vale(y.objetoId, y.cantidad), 0);
@@ -356,4 +428,47 @@ export function pagosAyuda(t: Tienda, objetos: Objeto[], ayudas: Ayudado[] = [])
     if (o) m.set(y.personajeId, (m.get(y.personajeId) ?? 0) + precioVentaPc(t, o) * y.cantidad);
   }
   return m;
+}
+
+/** Una línea del historial de compras y ventas: un trato cerrado. */
+export interface LineaHistorial {
+  id: string;
+  fecha: number;
+  tiendaId: string;
+  tienda: string;
+  personajeId: string;
+  personaje: string;
+  comprado: string[];
+  vendido: string[];
+  /** El servicio contratado, si lo era. */
+  servicio?: string;
+  /** Lo que pagó (positivo) o cobró (negativo), en pc. */
+  precioPc: number;
+}
+
+/**
+ * El historial de compras y ventas: los tratos cerrados, del más nuevo al más viejo. Con `personajeId`, solo los suyos
+ * (lo que ve un jugador; el Máster los ve todos). No salen las llamadas a la trastienda ni las ayudas sueltas sin nada
+ * que contar. Puro.
+ */
+export function historialTratos(e: Estado, personajeId?: string): LineaHistorial[] {
+  const tiendas = new Map((e.tiendas ?? []).map((t) => [t.id, t]));
+  const lineas: LineaHistorial[] = [];
+  for (const x of e.tratos ?? []) {
+    if (x.estado !== 'cerrado' || x.puerta) continue;
+    if (personajeId && x.personajeId !== personajeId) continue;
+    const t = tiendas.get(x.tiendaId);
+    const comprado = x.comprado ?? x.compra.map((c) => {
+      const nombre = t?.articulos.find((y) => y.id === c.articuloId)?.datos.nombre ?? 'un artículo que ya no está';
+      return `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${nombre}`;
+    });
+    const vendido = x.vendido ?? [];
+    if (!comprado.length && !vendido.length && !x.servicio && !x.precioPc) continue;
+    const pj = e.personajes.find((p) => p.id === x.personajeId);
+    lineas.push({
+      id: x.id, fecha: x.actualizada, tiendaId: x.tiendaId, tienda: t?.nombre ?? 'Una tienda que ya no está',
+      personajeId: x.personajeId, personaje: pj?.nombre.split(' ')[0] ?? 'Alguien', comprado, vendido, ...(x.servicio ? { servicio: x.servicio.nombre } : {}), precioPc: x.precioPc ?? 0,
+    });
+  }
+  return lineas.sort((a, b) => b.fecha - a.fecha);
 }

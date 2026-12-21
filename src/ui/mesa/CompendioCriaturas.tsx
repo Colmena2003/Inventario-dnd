@@ -9,6 +9,7 @@ import {
   cargarCompendioCriaturas, fichaInvocada, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, yaEnBestiario,
   type DatosLanzamiento, type EntradaCriatura, type FiltroCompendio,
 } from '../../domain/compendioCriaturas';
+import { CLAVE_COMPANERO_REANIMADO, modificacionesDe } from '../../domain/companeroReanimado';
 import { hoja } from '../../domain/hoja';
 import { primerNombre } from '../../domain/reglas';
 import { norm } from '../../domain/texto';
@@ -163,14 +164,16 @@ function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: Entrada
     return [{
       id: p.id, nombre: primerNombre(p.nombre), ataque: h.conjuros?.ataque.total ?? h.competencia.total, cd: h.conjuros?.cd.total ?? 8 + h.competencia.total,
       competencia: h.competencia.total, ...(nivelClase ? { nivelClase } : {}), ...(inv?.car ? { mod: h.mod[inv.car] } : {}),
+      // El compañero reanimado sale con las modificaciones que eligió el artífice
+      ...(e.clave === CLAVE_COMPANERO_REANIMADO ? { opciones: modificacionesDe(p) } : {}),
     }];
-  }), [estado, inv]);
+  }), [estado, inv, e.clave]);
   const [nivel, setNivel] = useState(inv?.nivelBase || 1);
   const [quien, setQuien] = useState(candidatos[0]?.id ?? '');
   const [mano, setMano] = useState({ ataque: 5, cd: 13, competencia: 2, nivelClase: 3, mod: 2 });
   const elegido = candidatos.find((x) => x.id === quien);
   const lanz: DatosLanzamiento | undefined = inv
-    ? { nivel, ...(elegido ? { ataque: elegido.ataque, cd: elegido.cd, competencia: elegido.competencia, lanzador: elegido.nombre, ...(elegido.nivelClase ? { nivelClase: elegido.nivelClase } : {}), ...(elegido.mod !== undefined ? { mod: elegido.mod } : {}) } : mano) }
+    ? { nivel, ...(elegido ? { ataque: elegido.ataque, cd: elegido.cd, competencia: elegido.competencia, lanzador: elegido.nombre, ...(elegido.nivelClase ? { nivelClase: elegido.nivelClase } : {}), ...(elegido.mod !== undefined ? { mod: elegido.mod } : {}), ...(elegido.opciones?.length ? { opciones: elegido.opciones } : {}) } : mano) }
     : undefined;
   const ficha = inv && lanz ? fichaInvocada(e, lanz) : e.ficha;
   const ya = yaEnBestiario(estado.bestiario, e, lanz);

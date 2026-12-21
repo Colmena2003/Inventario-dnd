@@ -117,6 +117,19 @@ export function conjurosDeFrase(conjuros: EntradaConjuro[], texto: string): { fi
   return { fichas, ...(gratis ? { gratis } : {}) };
 }
 
+/**
+ * [2024] Conjuros del vestigio (brujo): el dominio de clérigo que eligió (decisiones.ts, «Dominio del vestigio») da su
+ * tabla de conjuros por nivel de brujo. Clave: «subclase del brujo|rasgo|nivel».
+ */
+export const DOMINIO_VESTIGIO = { sub: 'subclase:warlock-vestige-2024-au', rasgo: 'Vestige Spells', nivel: 3 } as const;
+
+/** El dominio de clérigo de 2024 que eligió para su vestigio, o undefined. */
+function dominioDelVestigio(clases: EntradaClase[], p: Personaje): SubclaseCompendio | undefined {
+  const eleccion = (p.habilidades ?? []).find((h) => h.compendioId?.startsWith(`${DOMINIO_VESTIGIO.sub}:vestige-spells:`));
+  const dominio = eleccion?.compendioId?.split(':').pop();
+  return dominio ? clases.flatMap((c) => c.subclases ?? []).find((s) => s.id === `subclase:cleric-${dominio}-2024`) : undefined;
+}
+
 type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo };
 
 /** Lo que dan siempre preparado la clase y la subclase de cada clase del personaje, hasta su nivel. */
@@ -140,6 +153,7 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
     vigentes.add(sub.id);
     const deSub: FuenteConjuro = { tipo: 'subclase', nombre: sub.nombre };
     siemprePreparados(cat.conjuros, sub, c.nivel).forEach((x) => poner(sub.id, deSub, x));
+    if (sub.id === DOMINIO_VESTIGIO.sub && c.nivel >= DOMINIO_VESTIGIO.nivel) siemprePreparados(cat.conjuros, dominioDelVestigio(cat.clases, p), c.nivel).forEach((x) => poner(sub.id, deSub, x));
     for (const r of sub.rasgos.filter((x) => x.nivel <= c.nivel)) {
       const { fichas, gratis } = conjurosDeFrase(cat.conjuros, r.descripcion);
       fichas.forEach((x) => poner(sub.id, deSub, x, gratis));

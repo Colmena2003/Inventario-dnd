@@ -1,10 +1,11 @@
-// A2.12: pone en dotes.json y razas.json lo curado (curadoDotes.ts, curadoRazas.ts) para las fichas que aún se
+// A2.12: pone en dotes.json, razas.json y opciones.json lo curado (curadoDotes.ts, curadoRazas.ts) para las fichas que aún se
 // quedaban en texto, como lo hace el importador, sin tener a mano fuentes/5etools. Solo toca las que estaban en «texto».
 //   npx tsx scripts/5etools/dotesYRazasCuradas.ts
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Modificador } from '../../src/domain/tipos';
 import { DOTES_CURADAS } from './curadoDotes';
 import { curadaRaza } from './curadoRazas';
+import { OPCIONES_CURADAS } from './curadoOpciones';
 
 type Ficha = { nombre: string; version: string; padre?: string; automatizacion: string; modificadores: Modificador[] } & Record<string, unknown>;
 type Curada = { modificadores?: Modificador[]; usosMax?: number; recarga?: string; parcial?: boolean; resistenciaVariable?: unknown; eligeOpcion?: unknown };
@@ -32,3 +33,4 @@ function aplicar(archivo: string, curadaDe: (x: Ficha) => Curada | undefined) {
 
 aplicar('dotes', (x) => DOTES_CURADAS[`${x.nombre}@${x.version}`] ?? DOTES_CURADAS[x.nombre]);
 aplicar('razas', (x) => curadaRaza(x.nombre, x.padre, x.version));
+aplicar('opciones', (x) => OPCIONES_CURADAS[`${x.nombre}@${x.version}`] ?? OPCIONES_CURADAS[x.nombre]);

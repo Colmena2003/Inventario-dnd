@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import razas from '../data/compendio/razas.json';
+import listaDotes from '../data/compendio/dotes.json';
+import listaOpciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import { rasgoDeEntrada } from './compendio';
 import { hoja } from './hoja';
 import { ajustarUsosPorNivel, prepararRasgo, aplicarRasgo, recetaDe } from './rasgosAuto';
-import type { EntradaRaza } from './compendio';
+import type { EntradaDote, EntradaOpcion, EntradaRaza } from './compendio';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 import { modsCaDeTexto, separarUsosRaza, usosDeRaza } from './usosRaza';
 
@@ -147,5 +149,37 @@ describe('Dados de raza que suben con el nivel (aliento del dracónido, Manos sa
       expect(h.tiradas, id).toEqual([{ tipo: 'curacion', formula: '3d4' }]);
       expect(h.usosMax).toBe(1);
     }
+  });
+});
+
+describe('usos por competencia de dotes y opciones de clase', () => {
+  const dotes = listaDotes as unknown as EntradaDote[];
+  const opciones = listaOpciones as unknown as EntradaOpcion[];
+  const dote = (nombre: string, version = '2024') => dotes.find((x) => x.nombre === nombre && x.version === version)!;
+  const conRasgo = (h: HabilidadPj, nivel: number): Estado => {
+    const p: Personaje = { ...otro, clases: [{ clase: 'Guerrero', nivel }], habilidades: [h] };
+    return { ...base, personajes: base.personajes.map((x) => (x.id === otro.id ? p : x)) };
+  };
+  const tras = (e: Estado) => ajustarUsosPorNivel(e, otro.id).personajes.find((x) => x.id === otro.id)!.habilidades![0];
+
+  it('Sharp Eye: tantos usos como la competencia, que suben con el nivel; vuelven con un descanso largo', () => {
+    const h = rasgoDeEntrada(dote('Sharp Eye'), 'se');
+    expect(h.usosMax).toBeUndefined();
+    const n1 = tras(conRasgo(h, 1));
+    expect(n1).toMatchObject({ usosMax: 2, usos: 2, recarga: 'Descanso largo', usosPb: true });
+    expect(tras(conRasgo({ ...n1, usos: 1 }, 5))).toMatchObject({ usosMax: 3, usos: 2 });
+  });
+
+  it('Tireless Reveler vuelve con un descanso corto; el Pact of the Talisman también cuenta', () => {
+    expect(tras(conRasgo(rasgoDeEntrada(dote('Tireless Reveler'), 'tr'), 9))).toMatchObject({ usosMax: 4, recarga: 'Descanso corto' });
+    const talisman = opciones.find((x) => x.nombre === 'Pact of the Talisman')!;
+    expect(tras(conRasgo(rasgoDeEntrada(talisman, 'pt'), 1))).toMatchObject({ usosMax: 2, recarga: 'Descanso largo' });
+  });
+
+  it('no toca lo que ya cuenta otros usos ni los usos de lanzar un conjuro', () => {
+    const cromatico = dotes.find((x) => x.nombre === 'Gift of the Chromatic Dragon')!;
+    expect(tras(conRasgo(rasgoDeEntrada(cromatico, 'gc'), 5))).toMatchObject({ usosMax: 1 });
+    expect(tras(conRasgo({ id: 'x', nombre: 'X', tipo: 'dote', descripcion: 'You can cast Misty Step a number of times equal to your Proficiency Bonus.' }, 5)).usosMax).toBeUndefined();
+    expect(tras(conRasgo({ id: 'x', nombre: 'X', tipo: 'raza', descripcion: 'You can use this a number of times equal to your proficiency bonus.' }, 5)).usosMax).toBeUndefined();
   });
 });

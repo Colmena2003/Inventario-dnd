@@ -10,7 +10,7 @@ import { esperarTirada } from '../../dados/espera';
 import { actorDe, type Actor } from '../../domain/actor';
 import { azar, crearTirada, CASEROS, estiloDe, parsearFormula, QUIEN_DM, total } from '../../domain/dados';
 import { economiaDe, escondido } from '../../domain/economia';
-import { valeSigilo } from '../../domain/esconderse';
+import { aLaVistaDe, valeSigilo } from '../../domain/esconderse';
 import { tirarPrueba } from '../../domain/pruebasActor';
 import { hoja } from '../../domain/hoja';
 import { levantarse, NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
@@ -84,7 +84,10 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
       const entrada = crearEntrada({ autor: pj ? primerNombre(a.nombre) : a.nombre, quien: pj ? pj.id : QUIEN_DM, tipo: 'mensaje', emote: true,
         texto: `${vale ? 'se esconde' : 'intenta esconderse y le ven'}${adicional ? ' (acción adicional)' : ''}`, ...(oculta ? { para: QUIEN_DM } : {}) });
       const error = hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, ...(adicional ? { adicional: true } : {}), entrada, ...(vale ? { extra: { escondido: { total: n, desde: Date.now() } } } : {}) });
-      avisar(error ?? (vale ? `${primerNombre(a.nombre)} se esconde (Sigilo ${n})` : `${primerNombre(a.nombre)} no lo consigue (Sigilo ${n}, hacía falta 15)`), !!error);
+      // Con la visión encendida, quién le tiene a la vista: la mesa decide si de verdad puede esconderse
+      const vistos = vale && !error ? aLaVistaDe(vivo.current, a.id, { esDm }).map((id) => actorDe(vivo.current, id)?.nombre ?? '').filter(Boolean) : [];
+      const aviso = vistos.length ? ` · ${vistos.length === 1 ? 'le ve' : 'le ven'} ${vistos.join(', ')}: lo decide la mesa` : '';
+      avisar(error ?? (vale ? `${primerNombre(a.nombre)} se esconde (Sigilo ${n})${aviso}` : `${primerNombre(a.nombre)} no lo consigue (Sigilo ${n}, hacía falta 15)`), !!error);
     } finally { rodando.current = false; }
   };
   /** Contra quién va; las de una criatura escondida se quedan en el texto para el Máster, como siempre. */

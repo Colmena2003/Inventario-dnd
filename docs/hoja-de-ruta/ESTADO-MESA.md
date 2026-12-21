@@ -54,6 +54,53 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-21 · M-7, lo explorado guardado en la campaña** (rama `claude/project-thread-8gfhfy-fase4`, **sin SQL**). Fase 4.
+- `domain/explorado.ts`: `Personaje.explorado` (por escena: vuelta `v` = `vision.reinicio`, casillas en filas y tramos
+  «y:x0-x1,x2;…», fecha). Un mapa entero de 200 × 200 ocupa menos de 2 KB. Se quedan las 24 escenas más recientes.
+- Acción `explorar` (`accionesMesa.ts`): el jugador guarda lo de su personaje; se **suma** a lo que había (dos dispositivos
+  no se pisan). No se deshace ni sale en el registro. No hace falta SQL: la fila del personaje ya la escribe su jugador
+  (`aplicar_accion`, regla de `personajes`); comprobado en `probar-tablas.ts`.
+- `useExploradas` (`VisionMesa.tsx`): sigue con el localStorage, suma lo del personaje (de otro dispositivo) y guarda lo
+  nuevo a los 4 s de pararse la ficha. El Máster mirando como jugador sigue solo en su navegador.
+- Pruebas: `explorado.test.ts` (6); 1876 unitarias y los e2e de visión, tablero y movimiento en verde. `probar:tablas`:
+  falla «un navegador viejo aún puede leerla», igual sin este cambio (viene de main).
+
+**2026-12-21 · M-7, las reglas que dependen de ver** (rama `claude/project-thread-8gfhfy-fase3`, sin SQL). Fase 3.
+- `veA` (`visionMesa.ts`): si una ficha ve a otra con los ojos, la luz y los sentidos de la escena (muros, luces, visión en
+  la oscuridad, vista ciega, vibración); null sin la visión encendida o si no están en la misma escena. No mira condiciones.
+- `contraObjetivo` (`apuntar.ts`), y con él armas, conjuros, criaturas y oportunidad: atacar a quien no ves, desventaja
+  («no ve a X»); a quien no te ve, ventaja («X no le ve»). No se repite lo que ya dicen cegado, invisible o escondido.
+- Esconderse (`esconderse.ts`): `quienLeVe` (2014) ya no descubre a alguien con un enemigo tras un muro o a oscuras.
+  `aLaVistaDe`: al esconderse en combate, el aviso dice quién le ve («lo decide la mesa»); a un jugador solo le nombra a
+  los que él también ve. No impide esconderse.
+- Coste: `veA` ~0,4 ms por llamada en un mapa de 500 tramos (la primera, ~30 ms, hace los polígonos de las luces).
+- Pruebas: `visionMesa.test.ts` (+4); 1868 unitarias y los e2e de objetivos, reacciones, forcejeo, oportunidad y visión en verde.
+
+**2026-12-21 · M-7, la luz con su color y la visión en la oscuridad en gris** (rama `claude/project-thread-8gfhfy`, sin SQL). Fase 2.
+- `tablero/Lienzo.ts`: dos texturas más en la visión. **Tinte**: la zona de cada luz (y más su parte brillante) con su color,
+  difuminada y sumada (`add`) encima de la oscuridad; de noche entera, en penumbra a la mitad, de día nada (`ALFA_TINTE`). Una
+  luz sin color es cálida, como ya decía `Luz.color` (`COLOR_LUZ_DEFECTO` en `vision.ts`): antorchas y *Luz* incluidas.
+  **Gris**: de noche, lo que solo alcanza la visión en la oscuridad (sin luz que llegue ni vista ciega) enseña una copia del
+  mapa sin color (`imagenGris`, los mismos trozos con `ColorMatrixFilter.desaturate`) con esa zona de máscara. Solo con mapa;
+  el tablero vacío no tiene color que quitar. Las fichas son HTML y siguen a color.
+- Probado: e2e de visión, tablero y fichas en verde; a mano, una escena de noche con un mapa de colores, visión en la
+  oscuridad y dos luces (cálida y fría). La antorcha del token (PR #97) ya enciende su luz por `lucesDeActor` (`luzMano.test.ts`).
+
+**2026-12-21 · M-7, rendimiento de la visión** (rama `claude/project-thread-8gfhfy`, sin SQL). Encargo de la dueña (fase 1 del remate de M-7).
+- `domain/muros.ts`: `poligonoVisible` y `bloqueado` miraban todos los muros en cada rayo (cuadrático: 500 tramos, ~23 ms por
+  ojo; 1000, ~75 ms). Con 24 muros o más usan un índice por celdas (se hace una vez por lista de muros, sentido y puertas
+  abiertas) y cada rayo deja de mirar en cuanto sabe dónde se para: 500 tramos, ~3,5 ms; 1000, ~4 ms. El resultado es
+  **idéntico** al de antes: `poligonoVisibleLineal` y `bloqueadoLineal` se quedan como referencia y las pruebas comparan los
+  dos con mapas al azar (tipos, puertas, diagonales, medias casillas, esquinas).
+- Los polígonos se guardan (512, los últimos) por una huella del contenido de los muros: el mismo punto da **el mismo array**,
+  aunque el estado llegue copiado del servidor. `mismoCampo` (`visionMesa.ts`) lo aprovecha: `CapaFichas` sigue con el campo
+  de antes si sale igual, así que una tirada, la vida o una ficha ajena sin luz ya no repintan la visión ni recalculan lo
+  explorado.
+- `tablero/vista.ts`, `mismaVista`, en `usoTablero.ts`: abrir una puerta o tocar la niebla cambian la escena pero no la vista;
+  antes `ponerEscena` repintaba cuadrícula, fondo, niebla y visión enteras. `Lienzo.pintarVision` repinta solo el velo cuando
+  solo cambia lo explorado (justo después de cada movimiento). Medido en el e2e de visión: abrir la puerta, de 3 repintados a 1.
+- Pruebas: `muros.test.ts` (+3), `visionMesa.test.ts` (+2), `tablero.test.ts` (+2); 1864 unitarias y los e2e en verde.
+
 **2026-12-21 · SQL 27 aplicado** (sin rama de código). `27-iniciativa` aplicado con el sí de la dueña (migración
 `27-iniciativa`): el servidor ya aplica la regla de mesa `iniciativaJugadores` (INC-12 n.º 2). `25` y `26` ya lo estaban
 (2026-12-10 y 2026-12-13). Detalle en `ESTADO-COFRE.md` (Servidor).

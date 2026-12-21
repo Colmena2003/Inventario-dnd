@@ -71,7 +71,7 @@ describe('Experto del pícaro [2014]', () => {
     expect(p1.habilidades!.some((h) => h.nombre.startsWith('Experto') && h.descripcion!.includes('herramientas de ladrón'))).toBe(true);
     // Nivel 6: ya no se puede repetir lo que ya es Experto, ni volver a elegir las herramientas
     let p = p1;
-    for (let lv = 2; lv <= 5; lv++) p = aplicarNivel(p, c14, rogue, lv, lv === 3 ? { subclaseId: rogue.subclases![0].id } : lv === 4 ? { mejora: { doteId: 'dote:ability-improvement', reparto: { des: 2 } } } : {}, ids);
+    for (let lv = 2; lv <= 5; lv++) p = aplicarNivel(p, c14, rogue, lv, lv === 3 ? { subclaseId: rogue.subclases!.find((s) => s.id === 'subclase:rogue-thief')!.id } : lv === 4 ? { mejora: { doteId: 'dote:ability-improvement', reparto: { des: 2 } } } : {}, ids);
     const g6 = gananciaDeNivel(rogue, 6, p);
     expect(g6.experto?.cuantas).toBe(2);
     expect(faltaEnNivel(c14, g6, { experto: ['sigilo', 'percepcion'] }, p).join()).toMatch(/sigilo/i);
