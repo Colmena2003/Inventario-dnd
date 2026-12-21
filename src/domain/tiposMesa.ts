@@ -10,7 +10,7 @@ export const TIPOS_ACCION_MESA = [
   'accion-comun', 'al-combate', 'fuera-del-combate', 'reloj-turno',
   'niebla-trazo', 'niebla-entera',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
-  'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces',
+  'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces', 'explorar',
   'responder-ventana', 'resolver-ventana', 'resistencia-legendaria', 'ajustar-tirada',
   'salvar-pendiente', 'mejorar-ataque',
 ] as const;

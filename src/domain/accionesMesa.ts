@@ -17,6 +17,7 @@ import {
 import { conMuros, limpiarAbiertas, motivoMuro, motivoMuros, motivoPuertaJugador, MUROS_DE_GOLPE, sinMuros, type Muro } from './muros';
 import { LUCES_MAX, motivoLuces, motivoLuz, type LuzEscena } from './vision';
 import { cruzaMuro } from './visionMesa';
+import { decodificar, juntarExplorado, motivoExplorado } from './explorado';
 import { actorDe } from './actor';
 import { esMapa } from './diario';
 import { anadirInstancias, prepararInstancias } from './encuentro';
@@ -105,6 +106,11 @@ export type CuerpoAccionMesa =
   /** Pone luces en la escena (o cambia las que ya tengan ese id). */
   | { tipo: 'poner-luces'; escenaId: string; luces: LuzEscena[] }
   | { tipo: 'quitar-luces'; escenaId: string; luzIds: string[] }
+  /**
+   * Guarda lo que ha explorado un personaje en una escena (explorado.ts), en su fila: se suma a lo que ya tenía. Lo manda
+   * el navegador de su jugador cada pocos segundos mientras se mueve. No se deshace ni sale en el registro.
+   */
+  | { tipo: 'explorar'; personajeId: string; escenaId: string; reinicio: number; celdas: string }
   // ── Fichas de criatura (fichaCriatura.ts, ataqueCriatura.ts, lanzadorCriatura.ts) ──
   /** Una criatura usa una acción de su ficha: el ataque, el daño, las salvaciones y lo que gasta, ya tirados. */
   | { tipo: 'ataque-criatura'; plan: PlanAtaqueCriatura; entrada: EntradaRegistro; espera?: { hasta: number; quienes: EsperaRespuesta['quienes']; alMaster?: boolean } }
@@ -209,6 +215,10 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
   }
   if (a.tipo === 'salvar-pendiente') return motivoResolver(e, a.actorId, rol) ?? (a.atajo && a.atajo.personajeId !== a.actorId ? 'Solo gastas los recursos de tu personaje' : null);
   if (a.tipo === 'mejorar-ataque') return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? null : 'Solo gastas los recursos de tu personaje';
+  if (a.tipo === 'explorar') {
+    if (rol.tipo !== 'dm' && !(rol.tipo === 'jugador' && rol.personajeId === a.personajeId)) return 'Solo guardas lo que explora tu personaje';
+    return motivoExplorado(a.celdas, a.reinicio);
+  }
   if (a.tipo === 'puerta' && rol.tipo !== 'dm') {
     const x = escena(e, a.escenaId);
     const motivo = motivoPuertaJugador(x?.muros?.find((m) => m.id === a.muroId));
@@ -556,6 +566,13 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const abiertas = limpiarAbiertas(x.abiertas, muros);
       const { muros: _m, abiertas: _a, ...resto } = x;
       return conEscena(e, { ...resto, ...(muros.length ? { muros } : {}), ...(abiertas.length ? { abiertas } : {}), actualizada: a.fecha });
+    }
+    case 'explorar': {
+      const pj = e.personajes.find((p) => p.id === a.personajeId);
+      if (!pj) throw new ErrorAccion('Ese personaje no existe');
+      const explorado = juntarExplorado(pj.explorado, a.escenaId, a.reinicio, decodificar(a.celdas), a.fecha);
+      if (!explorado) return e;
+      return { ...e, personajes: e.personajes.map((p) => (p.id === pj.id ? { ...p, explorado } : p)) };
     }
     case 'puerta': {
       const x = existe(e, a.escenaId);

@@ -315,6 +315,11 @@ async function main() {
     await jug.bajar(codigo);
     comprobar('el DM termina el combate y se borra para todos', acaba.ok && !jug.estado.encuentro, JSON.stringify(acaba));
 
+    // ── Lo explorado (M-7, explorado.ts): va en la fila del personaje, que su jugador ya escribe; sin SQL nuevo ──
+    const exp = await jug.hacer(codigo, { tipo: 'explorar', personajeId: pj2.id, escenaId: 'esc-explorada', reinicio: 0, celdas: '0:0-3;1:2' });
+    await jug1.bajar(codigo);
+    comprobar('el jugador guarda lo que explora y la compañera lo recibe', exp.ok && jug1.estado.personajes.find((p) => p.id === pj2.id)?.explorado?.['esc-explorada']?.c === '0:0-3;1:2', JSON.stringify(exp));
+
     // ── El diario (11-documentos.sql) ──
     const docA = await dm.hacer(codigo, { tipo: 'guardar-documento', documento: { id: 'doc-a', titulo: 'Para pj2', texto: 'DOC-PARA-PJ2', compartido: [pj2.id], creado: 0, actualizado: 0 } });
     const docB = await dm.hacer(codigo, { tipo: 'guardar-documento', documento: { id: 'doc-b', titulo: 'Del DM', texto: 'DOC-SOLO-DM', compartido: 'nadie', creado: 0, actualizado: 0 } });

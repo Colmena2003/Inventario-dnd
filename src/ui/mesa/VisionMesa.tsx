@@ -2,12 +2,13 @@
 // domain/visionMesa.ts): el panel «Visión y luz» de los ajustes del mapa (solo el Máster) y lo explorado que recuerda
 // cada navegador (lo ya visto se queda velado, no negro, hasta que el Máster lo borra).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CambiosEscena, Escena } from '../../domain/escenas';
 import { leerReloj, segundosDe } from '../../domain/reloj';
 import { AMBIENTES, nivelAmbiente, type Ambiente, type Campo } from '../../domain/vision';
 import { casillasVistas, EXPLORADAS_MAX, juntarExploradas, visionDe } from '../../domain/visionMesa';
 import type { Caja } from '../../domain/muros';
+import { codificar, decodificar } from '../../domain/explorado';
 import { useCofre } from '../../store/cofre';
 
 const CLAVE = 'mesa-explorado:';
@@ -23,14 +24,19 @@ function guardar(clave: string, s: ReadonlySet<string>) {
   try { localStorage.setItem(clave, [...s].join(';')); } catch { /* lleno o sin localStorage: solo esta sesión */ }
 }
 
+/** Lo que tarda en guardarse en la campaña lo explorado nuevo desde que la ficha se para (no a cada paso). */
+const GUARDAR_TRAS_MS = 4000;
+
 /**
  * Lo explorado de esta escena para quien mira (un jugador, o el Máster mirando como jugador): las casillas que han visto
- * sus fichas. Se guarda en este navegador, por campaña, escena y vuelta (el Máster lo borra subiendo `reinicio`).
+ * sus fichas. Se recuerda en este navegador, por campaña, escena y vuelta (el Máster lo borra subiendo `reinicio`). Un
+ * jugador lo guarda además en su personaje (explorado.ts), y lo de otros dispositivos se suma a lo de este.
  */
 export function useExploradas(escena: Escena | undefined, campo: Campo | null, caja: Caja, quien: string, activo: boolean): ReadonlySet<string> | null {
-  const { sync } = useCofre();
+  const { sync, estado, rol, hacerMesa } = useCofre();
   const campana = sync.activa?.id ?? 'local';
-  const clave = escena?.vision ? `${CLAVE}${campana}:${escena.id}:${escena.vision.reinicio ?? 0}:${quien}` : null;
+  const reinicio = escena?.vision?.reinicio ?? 0;
+  const clave = escena?.vision ? `${CLAVE}${campana}:${escena.id}:${reinicio}:${quien}` : null;
   const [vistas, setVistas] = useState<{ clave: string | null; s: Set<string> }>(() => ({ clave, s: clave ? leer(clave) : new Set() }));
   // Otra escena (u otra vuelta): se lee lo suyo
   useEffect(() => { setVistas({ clave, s: clave && activo ? leer(clave) : new Set() }); }, [clave, activo]);
@@ -42,6 +48,34 @@ export function useExploradas(escena: Escena | undefined, campo: Campo | null, c
     setVistas({ clave, s: nuevas });
     guardar(clave, nuevas);
   }, [activo, clave, campo, ev, caja, vistas]);
+
+  // Lo guardado en su personaje (solo un jugador, y solo el suyo)
+  const pjId = rol?.tipo === 'jugador' && rol.personajeId === quien ? quien : null;
+  const guardadoTexto = pjId && escena ? estado.personajes.find((p) => p.id === pjId)?.explorado?.[escena.id] : undefined;
+  const enCampana = useMemo(
+    () => (guardadoTexto && guardadoTexto.v === reinicio ? decodificar(guardadoTexto.c) : null),
+    [guardadoTexto, reinicio],
+  );
+  // Lo que viene de otro dispositivo se suma a lo de aquí
+  useEffect(() => {
+    if (!activo || !clave || !enCampana || vistas.clave !== clave) return;
+    const nuevas = juntarExploradas(vistas.s, [...enCampana]);
+    if (!nuevas) return;
+    setVistas({ clave, s: nuevas });
+    guardar(clave, nuevas);
+  }, [activo, clave, enCampana, vistas]);
+  // Y lo de aquí que la campaña aún no tiene se guarda cuando la ficha lleva un rato quieta
+  const hacer = useRef(hacerMesa);
+  hacer.current = hacerMesa;
+  useEffect(() => {
+    if (!activo || !pjId || !escena?.vision || vistas.clave !== clave || !vistas.s.size) return;
+    const falta = !enCampana || [...vistas.s].some((k) => !enCampana.has(k));
+    if (!falta) return;
+    const t = setTimeout(() => {
+      hacer.current({ tipo: 'explorar', personajeId: pjId, escenaId: escena.id, reinicio, celdas: codificar(vistas.s) });
+    }, GUARDAR_TRAS_MS);
+    return () => clearTimeout(t);
+  }, [activo, pjId, escena?.id, escena?.vision, clave, reinicio, vistas, enCampana]);
   return activo && clave ? vistas.s : null;
 }
 

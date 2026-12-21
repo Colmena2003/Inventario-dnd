@@ -54,6 +54,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-21 · M-7, lo explorado guardado en la campaña** (rama `claude/project-thread-8gfhfy-fase4`, **sin SQL**). Fase 4.
+- `domain/explorado.ts`: `Personaje.explorado` (por escena: vuelta `v` = `vision.reinicio`, casillas en filas y tramos
+  «y:x0-x1,x2;…», fecha). Un mapa entero de 200 × 200 ocupa menos de 2 KB. Se quedan las 24 escenas más recientes.
+- Acción `explorar` (`accionesMesa.ts`): el jugador guarda lo de su personaje; se **suma** a lo que había (dos dispositivos
+  no se pisan). No se deshace ni sale en el registro. No hace falta SQL: la fila del personaje ya la escribe su jugador
+  (`aplicar_accion`, regla de `personajes`); comprobado en `probar-tablas.ts`.
+- `useExploradas` (`VisionMesa.tsx`): sigue con el localStorage, suma lo del personaje (de otro dispositivo) y guarda lo
+  nuevo a los 4 s de pararse la ficha. El Máster mirando como jugador sigue solo en su navegador.
+- Pruebas: `explorado.test.ts` (6); 1876 unitarias y los e2e de visión, tablero y movimiento en verde. `probar:tablas`:
+  falla «un navegador viejo aún puede leerla», igual sin este cambio (viene de main).
+
 **2026-12-21 · M-7, las reglas que dependen de ver** (rama `claude/project-thread-8gfhfy-fase3`, sin SQL). Fase 3.
 - `veA` (`visionMesa.ts`): si una ficha ve a otra con los ojos, la luz y los sentidos de la escena (muros, luces, visión en
   la oscuridad, vista ciega, vibración); null sin la visión encendida o si no están en la misma escena. No mira condiciones.
@@ -89,7 +100,6 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   antes `ponerEscena` repintaba cuadrícula, fondo, niebla y visión enteras. `Lienzo.pintarVision` repinta solo el velo cuando
   solo cambia lo explorado (justo después de cada movimiento). Medido en el e2e de visión: abrir la puerta, de 3 repintados a 1.
 - Pruebas: `muros.test.ts` (+3), `visionMesa.test.ts` (+2), `tablero.test.ts` (+2); 1864 unitarias y los e2e en verde.
-- Sigue en M-7 (fase 4, sin empezar): lo explorado guardado en la campaña.
 
 **2026-12-21 · SQL 27 aplicado** (sin rama de código). `27-iniciativa` aplicado con el sí de la dueña (migración
 `27-iniciativa`): el servidor ya aplica la regla de mesa `iniciativaJugadores` (INC-12 n.º 2). `25` y `26` ya lo estaban
