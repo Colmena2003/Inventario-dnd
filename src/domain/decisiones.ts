@@ -168,6 +168,20 @@ const DESCARNADO: OpcionFija = { nombre: 'Gaunt', enCompanero: true, descripcion
 const HUMEDO: OpcionFija = { nombre: 'Moist', enCompanero: true, descripcion: 'Gana velocidad de nadar igual a su velocidad y pasa por huecos de 1 pulgada sin gastar movimiento de más. Quien lo impacte con una tirada de ataque a 10 pies recibe daño de ácido igual a tu INT.' };
 
 
+// Explorador de 2014: enemigo predilecto (y un idioma suyo) y terreno predilecto; se repiten en el 6, el 10 y el 14
+const ENEMIGOS: [string, string][] = [['Aberrations', 'aberraciones'], ['Beasts', 'bestias'], ['Celestials', 'celestiales'], ['Constructs', 'constructos'], ['Dragons', 'dragones'],
+  ['Elementals', 'elementales'], ['Fey', 'feéricos'], ['Fiends', 'infernales'], ['Giants', 'gigantes'], ['Monstrosities', 'monstruosidades'], ['Oozes', 'cienos'], ['Plants', 'plantas'],
+  ['Undead', 'muertos vivientes'], ['Two humanoid races', 'dos razas de humanoides']];
+const ENEMIGO: OpcionFija[] = ENEMIGOS.map(([en, es]) => ({
+  nombre: en, descripcion: `Tu enemigo predilecto: ${es}. Ventaja en las pruebas de Sabiduría (Supervivencia) para rastrearlos y en las de Inteligencia para recordar información sobre ellos. Aprendes un idioma que hablen, si hablan alguno.`,
+  modificadores: [{ objetivo: 'nota', texto: `Enemigo predilecto: ${es} (ventaja en Supervivencia para rastrearlos y en INT para recordar sobre ellos)` }, { objetivo: 'nota', texto: 'Aprende 1 idioma a elegir' }],
+}));
+const TERRENOS: [string, string][] = [['Arctic', 'ártico'], ['Coast', 'costa'], ['Desert', 'desierto'], ['Forest', 'bosque'], ['Grassland', 'pradera'], ['Mountain', 'montaña'], ['Swamp', 'pantano'], ['Underdark', 'Infraoscuridad']];
+const TERRENO: OpcionFija[] = TERRENOS.map(([en, es]) => ({
+  nombre: en, descripcion: `Tu terreno predilecto: ${es}. En las pruebas de INT o SAB relacionadas con él, con una habilidad en la que eres competente, duplicas tu bonificador por competencia; y viajando por él tu grupo no se pierde ni le frena el terreno difícil.`,
+  modificadores: [{ objetivo: 'nota', texto: `Terreno predilecto: ${es} (competencia doble en sus pruebas de INT y SAB; viajando por él, ni terreno difícil ni perderse)` }],
+}));
+
 // ── C-6: habilidades, pericias, herramientas y trucos de clase y subclase que se eligen sin menú ──
 /** Una competencia en una habilidad (y, con `pericia`, también Experto en ella). */
 const habOpc = (pericia = false, extra = '') => (h: Habilidad): OpcionFija => ({
@@ -246,6 +260,12 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
     }))),
   // Superior Modifications (15): una tercera, de las mismas cinco
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Refined Reanimation', nivel: 15, titulo: 'Tercera modificación del compañero' }, [CONDUCTO, FEROCIDAD, HINCHADO, DESCARNADO, HUMEDO]),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy', nivel: 1, titulo: 'Enemigo predilecto' }, ENEMIGO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Natural Explorer', nivel: 1, titulo: 'Terreno predilecto' }, TERRENO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy and Natural Explorer improvements', nivel: 6, titulo: 'Segundo enemigo predilecto' }, ENEMIGO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy and Natural Explorer improvements', nivel: 6, titulo: 'Segundo terreno predilecto' }, TERRENO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Natural Explorer improvement', nivel: 10, titulo: 'Tercer terreno predilecto' }, TERRENO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy improvement', nivel: 14, titulo: 'Tercer enemigo predilecto' }, ENEMIGO),
   // ── C-6: lo que se elige sin menú en clases y subclases (habilidades, pericias, herramientas, juegos, trucos) ──
   conFijas({ version: '2024', sub: 'clase:barbarian-2024', rasgo: 'Primal Knowledge', nivel: 3, titulo: 'Conocimiento primigenio' }, HAB_BARBARO.map(habOpc())),
   // Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha): no se imponen; quedan en el grupo E de C-6

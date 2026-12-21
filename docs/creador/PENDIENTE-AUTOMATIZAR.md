@@ -6,23 +6,17 @@
 
 ## Primero: lo que afecta al combate (0)
 
-## Después: lo demás (33)
+## Después: lo demás (27)
 
-### Rasgos de clase o subclase que piden elegir sin menú (13)
+### Rasgos de clase o subclase que piden elegir sin menú (7)
 
 - [ ] **Replicate Magic Item 2 (Artífice)** [2024] — You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose
-- [ ] **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2014] — 3rd-level barbarian optional feature When you reach 3rd level and again at 10th level, you gain proficiency in one skill of your choice from the list of skills available to barbarians at 1st level.
 - [ ] **Bardic Versatility 4 (Bardo)** [2014] — 4th-level bard optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change in focus as you use your skills and magic: • Replace one of the skills you chose for the Experti
 - [ ] **Martial Versatility 4 (Guerrero)** [2014] — 4th-level fighter optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, as you shift the focus of your martial practice: • Replace a fighting style you know with another fighting style avail
 - [ ] **Deft Explorer 1 (Explorador)** [2014] — Choose one of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses the chosen skill. You can
-- [ ] **Favored Enemy 1 (Explorador)** [2014] — Choose a type of favored enemy: aberrations, beasts, celestials, constructs, dragons, elementals, fey, fiends, giants, monstrosities, oozes,
-- [ ] **Natural Explorer 1 (Explorador)** [2014] — Choose one type of favored terrain: arctic, coast, desert, forest, grassland, mountain, swamp, or the Underdark. When you make an Intelligen
-- [ ] **Favored Enemy improvement 14 (Explorador)** [2014] — At 14th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountere
-- [ ] **Favored Enemy and Natural Explorer improvements 6 (Explorador)** [2014] — At 6th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountere
 - [ ] **Sorcerous Versatility 4 (Hechicero)** [2014] — 4th-level sorcerer optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing the magic within you flowing in new ways: • Replace one of the options you chose for the Metamagic featur
 - [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
-- [ ] **Draconic Gift 3 (subclase:ranger-drakewarden-ftd)** [2014] — You learn to speak, read, and write Draconic or one other language of your choice.
 
 ### Razas, dotes y opciones que la app no aplica (20)
 
@@ -46,10 +40,11 @@
 - [ ] **Spell-Refueling Ring (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Voice of the Chain Master (opcion)** [2014] — La app no aplica nada de esto
 
-## Aparte: se eligen en la mesa al usarlos (113)
+## Aparte: se eligen en la mesa al usarlos (114)
 
 > No cuentan como huecos (decidido el 2026-11-30 y el 2026-12-02): el rasgo pide elegir a quién afecta o qué opción usar en el momento (o al descansar), y eso se decide en la mesa (A2.8; ELIGE_AL_USAR en auditoriaCompendio.ts).
 
+- **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
 - **Bardic Inspiration 1 (Bardo)** [2014] — To do so, you use a bonus action on your turn to choose one creature other than yourself within 60 feet of you who can hear you. That creature gains one Bardic Inspiration die, a d6. Once w
 - **Channel Divinity 2 (Clérigo)** [2024] — Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitate
 - **Self-Restoration 10 (Monje)** [2024] — Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food

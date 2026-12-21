@@ -124,6 +124,8 @@ export const ELIGE_AL_USAR: ReadonlySet<string> = new Set([
   'subclase:wizard-scribes-tce|6|manifest mind',
   'subclase:wizard-transmutation|14|master transmuter',
   'subclase:wizard-transmuter-2024-au|14|master transmuter',
+  // Artesanía mágica (artífice 2014): la propiedad se elige cada vez que toca un objeto
+  'clase:artificer|1|magical tinkering',
 ]);
 
 

@@ -10,6 +10,8 @@ La auditoría pasa de 48 a 45 huecos y de 3 a 0 de combate. Reanimador (artífic
 ya lo aplicaba formaSalvaje.ts: la auditoría lo excusa en `APLICADO_EN_SU_MODULO`. Arreglado `MECANICA` (ponía `w+` en vez de `\w+`).
 Siempre preparados (0 en la auditoría): Spell Mastery y Magical Mastery en `CONJUROS_RASGO`; la auditoría ya no cuenta los que tienen menú ahí; Vestige Spells
 elige dominio (`REGLAS_TEXTO`) y `conConjurosDeSubclase` pone su tabla (`DOMINIO_VESTIGIO`). Huecos: 38.
+Lanzadores de un tercio en `lanzadoresTercio.ts` (tablas a mano) → `CONJUROS_RASGO` con `porNivel`. Explorador 2014: enemigo y terreno en `REGLAS_TEXTO`.
+Magical Tinkering pasa a ELIGE_AL_USAR. Huecos: 27 (7 rasgos: las «Versatility» y Primal Knowledge/Deft Explorer opcionales de Tasha, y Replicate Magic Item).
 Superior Modifications (15): tercera modificación con su menú (regla de Refined Reanimation). Pendiente: elegir la modificación al crear el compañero (RAW) y no en la ficha.
 
 ## 0000000. OBJETOS MÁGICOS DE 5ETOOLS (2026-12-18, rama mesa/objetos-magicos)

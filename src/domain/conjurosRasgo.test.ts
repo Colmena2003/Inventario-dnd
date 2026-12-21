@@ -84,6 +84,19 @@ describe('C-6, grupo C: conjuros a elegir de rasgos de clase y subclase', () => 
     expect(gananciaDeNivel(clase('clase:rogue-2024'), 3, undefined, 'subclase:rogue-arcane-trickster-2024').conjurosRasgo.map((x) => x.nombre)).toEqual(['Embaucador arcano: trucos y conjuros']);
   });
 
+  it('explorador de 2014: enemigo y terreno predilectos en el 1, el 6, el 10 y el 14; el Guardián dracónico, Thaumaturgy', () => {
+    const elige = (n: number) => gananciaDeNivel(clase('clase:ranger'), n).elecciones.filter((x) => /predilecto/.test(x.eleccion.nombre)).map((x) => x.eleccion.nombre);
+    expect(elige(1)).toEqual(['Enemigo predilecto', 'Terreno predilecto']);
+    expect(elige(6)).toEqual(['Segundo enemigo predilecto', 'Segundo terreno predilecto']);
+    expect(elige(10)).toEqual(['Tercer terreno predilecto']);
+    expect(elige(14)).toEqual(['Tercer enemigo predilecto']);
+    expect(elige(2)).toEqual([]);
+    const enemigo = gananciaDeNivel(clase('clase:ranger'), 1).elecciones.find((x) => x.eleccion.nombre === 'Enemigo predilecto')!.eleccion;
+    expect(enemigo.opciones).toHaveLength(14);
+    const g = gananciaDeNivel(clase('clase:ranger'), 3, undefined, 'subclase:ranger-drakewarden-ftd');
+    expect(g.conjurosRasgo.map((x) => x.nombre)).toContain('Don dracónico: truco');
+  });
+
   it('los Secretos mágicos del bardo de 2014 son desde el nivel 10', () => {
     expect(SECRETOS_MAGICOS).toMatchObject({ claseId: 'clase:bard', desde: 10 });
   });

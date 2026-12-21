@@ -63,6 +63,8 @@ export const CONJUROS_RASGO: ConjurosDeRasgo[] = [
   ...LANZADORES_TERCIO.flatMap((l) => NIVELES_TERCIO.map((nivel) => ({
     sub: l.sub, rasgo: 'Spellcasting', nivel, titulo: `${l.titulo}: ${nivel === 3 ? 'trucos y conjuros' : `conjuros del nivel ${nivel}`}`, car: l.car, conjuros: huecosTercio(l, nivel), porNivel: true,
   }))),
+  // Don dracónico (Guardián dracónico): el truco Thaumaturgy (el idioma lo cuenta idiomas.ts)
+  { sub: 'subclase:ranger-drakewarden-ftd', rasgo: 'Draconic Gift', nivel: 3, titulo: 'Don dracónico: truco', car: 'sab', conjuros: [{ nombre: 'Thaumaturgy', desde: 1, uso: 'conocido' }] },
   // Ilusión mejorada: Ilusión menor (si ya la sabía, otro truco de mago: se cambia en la ficha)
   { sub: 'subclase:wizard-illusion', rasgo: 'Improved Minor Illusion', nivel: 2, titulo: 'Ilusión menor mejorada', car: 'int', conjuros: [{ nombre: 'Minor Illusion', desde: 1, uso: 'conocido' }] },
   { sub: 'subclase:wizard-illusionist-2024', rasgo: 'Improved Illusions', nivel: 3, titulo: 'Ilusiones mejoradas', car: 'int', conjuros: [{ nombre: 'Minor Illusion', desde: 1, uso: 'conocido' }] },
