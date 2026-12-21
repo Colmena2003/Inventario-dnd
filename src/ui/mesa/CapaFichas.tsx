@@ -46,6 +46,7 @@ import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
 import { useExploradas } from './VisionMesa';
 import { campoMesa, mismoCampo, pasoContraMuro } from '../../domain/visionMesa';
 import type { Campo } from '../../domain/vision';
+import { useDibujoFiguras } from './FigurasMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
 import { DefensasBg3 } from '../danoBg3';
@@ -59,7 +60,7 @@ import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/obje
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
-export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | 'muros' | null;
+export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | 'muros' | 'figuras' | null;
 
 /** Lo que se arrastra desde la columna del grupo o la pestaña de criaturas hasta el mapa. */
 export const MIME_FICHA = 'application/x-mesa-ficha';
@@ -614,6 +615,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (e.key.toLowerCase() === 'm' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'regla' ? null : 'regla')); return; }
       if (e.key.toLowerCase() === 'n' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'niebla' ? null : 'niebla')); return; }
       if (e.key.toLowerCase() === 'w' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'muros' ? null : 'muros')); return; }
+      if (e.key.toLowerCase() === 'g' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'figuras' ? null : 'figuras')); return; }
       if (e.key.toLowerCase() === 'p' && medidaViva.current) { e.preventDefault(); tramoRegla(); }
     };
     window.addEventListener('keydown', f);
@@ -673,11 +675,17 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     escena: escenaAbierta, g, activa: herramienta === 'muros',
     aCasilla: (e) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null),
   });
+  // Las figuras de color (FigurasMesa.tsx): el mismo dibujo, con su color
+  const figuras = useDibujoFiguras({
+    escenaId, g, activa: herramienta === 'figuras',
+    aCasilla: (e) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null),
+  });
   const bajarHerramienta = (e: PE<HTMLDivElement>) => {
     // Con una herramienta encendida, el botón de en medio (o Espacio) sigue moviendo el mapa
     if (control.current?.arrastrar(e.nativeEvent)) return;
     if (herramienta === 'niebla') { niebla.bajar(e); return; }
     if (herramienta === 'muros') { muros.bajar(e); return; }
+    if (herramienta === 'figuras') { figuras.bajar(e); return; }
     const c = casillaEn(e);
     if (!c) return;
     e.stopPropagation();
@@ -696,6 +704,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const moverHerramienta = (e: PE<HTMLDivElement>) => {
     if (herramienta === 'niebla') { niebla.mover(e); return; }
     if (herramienta === 'muros') { muros.mover(e); return; }
+    if (herramienta === 'figuras') { figuras.mover(e); return; }
     const c = casillaEn(e);
     if (!c) return;
     if (medida && e.pointerId === medida.puntero) {
@@ -712,6 +721,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const subirHerramienta = (e: PE<HTMLDivElement>) => {
     if (herramienta === 'niebla') { niebla.subir(e); return; }
     if (herramienta === 'muros') { muros.subir(e); return; }
+    if (herramienta === 'figuras') { figuras.subir(e); return; }
     if (medida && e.pointerId === medida.puntero) { setMedida(null); avisarRegla(null); return; }
     if (pintando && e.pointerId === pintando.puntero) {
       setPintando(null);
@@ -948,6 +958,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} niebla={nieblaEsc} opaca={!esDm} />
       {niebla.vista}
       {muros.vista}
+      {figuras.vista}
       <PuertasMesa escena={escenaAbierta} g={g} esDm={esDm} campo={campo} />
       {muros.luz && (
         <PanelLuz luz={muros.luz} pos={mundo(muros.luz.x + 0.6, muros.luz.y - 0.5)} onCambiar={muros.cambiarLuz} onQuitar={muros.quitarLuz} onCerrar={muros.cerrarLuz} />
@@ -955,7 +966,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {herramienta && (
         <div className={`mt-captura ${herramienta}`} style={{ ...mundo(lim.x0, lim.y0), width: (lim.x1 - lim.x0) * px, height: (lim.y1 - lim.y0) * px }}
           onPointerDown={bajarHerramienta} onPointerMove={moverHerramienta} onPointerUp={subirHerramienta}
-          onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); niebla.cancelar(); muros.cancelar(); }}
+          onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); niebla.cancelar(); muros.cancelar(); figuras.cancelar(); }}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} />
       )}
       {(() => {

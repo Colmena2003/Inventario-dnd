@@ -37,6 +37,7 @@ import { PaletaNiebla } from './NieblaMesa';
 import { PaletaMuros } from './MurosMesa';
 import { PanelVision } from './VisionMesa';
 import type { Escena } from '../../domain/escenas';
+import { PaletaFiguras } from './FigurasMesa';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
 import { PanelGrupo, useGrupoAbierto } from './PanelGrupo';
 import { InfoHudProvider } from './InfoHud';
@@ -227,7 +228,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
             oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
-            niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador} vision={vision}
+            niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador} vision={vision} figuras={tablero.escena?.figuras}
             capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{fichas.capa}</BarreraErrores>} />
         )}
         {fallo ? (
@@ -502,6 +503,15 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6" /></svg>
           </button>
           {herramienta === 'muros' && <PaletaMuros escena={escena} />}
+        </ItemIcono>
+      )}
+      {hayEscena && esDm && escenaId && (
+        <ItemIcono tip="Figuras (G): formas de color para teñir el mapa" className={herramienta === 'figuras' ? 'con-flotante' : ''}>
+          <button type="button" className={`mesa-boton ${herramienta === 'figuras' ? 'on' : ''}`} aria-label="Figuras" aria-pressed={herramienta === 'figuras'}
+            onClick={() => onHerramienta(herramienta === 'figuras' ? null : 'figuras')}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor" fillOpacity=".35" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><rect x="3" y="9" width="11" height="11" rx="1" /><circle cx="15" cy="9" r="6" /></svg>
+          </button>
+          {herramienta === 'figuras' && <PaletaFiguras escenaId={escenaId} />}
         </ItemIcono>
       )}
       {usaRegistro && (

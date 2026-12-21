@@ -18,6 +18,7 @@ import { conMuros, limpiarAbiertas, motivoMuro, motivoMuros, motivoPuertaJugador
 import { LUCES_MAX, motivoLuces, motivoLuz, type LuzEscena } from './vision';
 import { cruzaMuro } from './visionMesa';
 import { decodificar, juntarExplorado, motivoExplorado } from './explorado';
+import { conFigura, editarFigura, quitarFiguras, type CambiosFigura, type FiguraMesa } from './figuras';
 import { actorDe } from './actor';
 import { esMapa } from './diario';
 import { anadirInstancias, prepararInstancias } from './encuentro';
@@ -96,6 +97,13 @@ export type CuerpoAccionMesa =
   | { tipo: 'niebla-trazo'; escenaId: string; trazo: TrazoNiebla }
   /** «Tapar todo» o «Destapar todo». */
   | { tipo: 'niebla-entera'; escenaId: string; tapada: boolean }
+  // ── Figuras de color (B7, figuras.ts) ──
+  /** Una figura nueva, encima de las demás. */
+  | { tipo: 'figura-poner'; escenaId: string; figura: FiguraMesa }
+  /** Cambia el color, la opacidad o el borde de una figura. */
+  | { tipo: 'figura-editar'; escenaId: string; figuraId: string; cambios: CambiosFigura }
+  /** Borra esas figuras o, sin ids, todas las de la escena. */
+  | { tipo: 'figura-quitar'; escenaId: string; figuraIds?: string[] }
   // ── Muros, puertas y luces (M-7, muros.ts y vision.ts) ──
   /** Pone muros (o cambia los que ya tengan ese id: tipo, puerta, sitio). */
   | { tipo: 'poner-muros'; escenaId: string; muros: Muro[] }
@@ -172,6 +180,9 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'reloj-turno': 'Solo el Máster pone el reloj del turno',
   'niebla-trazo': 'Solo el Máster pinta la niebla',
   'niebla-entera': 'Solo el Máster pinta la niebla',
+  'figura-poner': 'Solo el Máster dibuja en el mapa',
+  'figura-editar': 'Solo el Máster dibuja en el mapa',
+  'figura-quitar': 'Solo el Máster dibuja en el mapa',
   'poner-muros': 'Solo el Máster pone los muros',
   'quitar-muros': 'Solo el Máster pone los muros',
   'poner-luces': 'Solo el Máster pone las luces de la escena',
@@ -549,6 +560,16 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const nueva: Escena = { ...resto, ...(hayNiebla(niebla) ? { niebla } : {}), actualizada: a.fecha };
       return { ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? nueva : y)) };
     }
+    case 'figura-poner':
+    case 'figura-editar':
+    case 'figura-quitar': {
+      const x = existe(e, a.escenaId);
+      const figuras = conError(() => (a.tipo === 'figura-poner' ? conFigura(x.figuras, a.figura)
+        : a.tipo === 'figura-editar' ? editarFigura(x.figuras, a.figuraId, a.cambios)
+        : quitarFiguras(x.figuras, a.figuraIds)));
+      const { figuras: _fuera, ...resto } = x;
+      return conEscena(e, { ...resto, ...(figuras.length ? { figuras } : {}), actualizada: a.fecha });
+    }
     case 'poner-muros':
     case 'quitar-muros': {
       const x = existe(e, a.escenaId);
@@ -649,6 +670,6 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
 const conEscena = (e: Estado, x: Escena): Estado => ({ ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? x : y)) });
 
 /** Los errores del dominio («ya no le quedan espacios») salen como ErrorAccion. */
-function conError(f: () => Estado): Estado {
+function conError<T = Estado>(f: () => T): T {
   try { return f(); } catch (err) { throw err instanceof ErrorAccion ? err : new ErrorAccion((err as Error).message); }
 }

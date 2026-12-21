@@ -119,6 +119,8 @@ async function main() {
     ...base,
     objetos: base.objetos.map((o) => (o.id === o1.id ? { ...o, nombre: 'Zurrón', contenedor: {}, equipadoEn: null, privadaPara: pj2.id }
       : o.id === o2.id ? { ...o, nombre: 'Carta secreta de Ysolde', dentroDe: o1.id, equipadoEn: null } : o)),
+    // Notas del DM en un personaje (columna `dm` de e_personajes): el resumen de campañas no las da
+    personajes: base.personajes.map((p, i) => (i === 0 ? { ...p, notasDm: 'NOTA-DM-PJ' } as typeof p : p)),
     registro: [{ id: 'msg-dm', fecha: Date.now(), autor: pj1.nombre, quien: pj1.id, tipo: 'mensaje', texto: 'MENSAJE-SECRETO-DM', para: 'dm' }],
     bestiario: [
       { id: 'c-lich', nombre: 'Lich oculto', actitud: 'agresiva', habilidades: [], botin: [], acceso: 'ninguno', creada: 1, actualizada: 1 },
@@ -736,11 +738,17 @@ async function main() {
       prepCh.ok && prepLanza.ok && !anota.error && ch.ok && (dm.estado.personajes.find((p) => p.id === pj1.id)!.espaciosUsados?.[0] ?? 0) === 0,
       JSON.stringify({ prepCh, prepLanza, anota: anota.error?.message, ch }));
 
-    // Una campaña en tablas no se guarda entera por el camino viejo, pero un navegador viejo aún la puede abrir
+    // Una campaña en tablas no se abre ni se guarda por el camino viejo (28-cerrar-una-fila.sql): leer_party la daba
+    // entera, con lo del DM y lo privado, a quien supiera el código
     const vieja = await dm.sb.rpc('guardar_party', { p_id: codigo, p_version: dm.version, p_estado: estado });
     comprobar('guardar la campaña entera en tablas pide recargar', vieja.error?.code === 'P0001', vieja.error?.message ?? 'lo dejó');
     const leida = await jug.sb.rpc('leer_party', { p_id: codigo });
-    comprobar('un navegador viejo aún puede leerla (montada desde las tablas)', !leida.error && (leida.data as unknown[])?.length === 1, leida.error?.message);
+    comprobar('leerla entera por el camino viejo pide recargar (no da lo secreto)', leida.error?.code === 'P0001' && !leida.data,
+      leida.error?.message ?? 'la dio');
+    const resumen = await fuera.sb.rpc('resumen_parties', { p_ids: [codigo] });
+    const pjsResumen = ((resumen.data as { personajes?: Record<string, unknown>[] }[] | null)?.[0]?.personajes ?? []);
+    comprobar('el resumen de campañas no da las notas del DM', !resumen.error && pjsResumen.length > 0 && pjsResumen.every((p) => !('notasDm' in p)),
+      resumen.error?.message ?? JSON.stringify(pjsResumen.map((p) => Object.keys(p).includes('notasDm'))));
   } finally {
     const b = await dm.sb.rpc('borrar_party', { p_id: codigo });
     comprobar('el DM borra la campaña de prueba (y sus filas con ella)', !b.error && b.data === true, b.error?.message);
