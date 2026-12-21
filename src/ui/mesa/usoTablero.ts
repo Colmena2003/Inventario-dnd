@@ -8,7 +8,7 @@ import { conCambios, escena as escenaPorId, escenaDe, escenaDelEspectador, mapaD
 import { COLOR_MASTER, colorValido, type Efimero } from '../../domain/presencia';
 import { useCofre } from '../../store/cofre';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
-import { vistaDeEscena } from '../../tablero/vista';
+import { mismaVista, vistaDeEscena } from '../../tablero/vista';
 import type { ControlTablero } from './TableroLienzo';
 
 /** Tras dejar de mover la cámara, se manda su posición final (el canal se salta los avisos demasiado seguidos). */
@@ -75,7 +75,12 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
     const c = borrador || prueba ? { ...(borrador ?? {}), ...(prueba ?? {}) } : null;
     return escena && c ? conCambios(escena, { cuadricula: c }, escena.actualizada) : escena;
   }, [escena, borrador, prueba]);
-  const vista = useMemo(() => vistaDeEscena(conBorrador, mapa), [conBorrador, mapa]);
+  const vistaNueva = useMemo(() => vistaDeEscena(conBorrador, mapa), [conBorrador, mapa]);
+  // Si sale la misma de antes (abrir una puerta o tocar la niebla cambian la escena, no lo que se pinta de ella), se
+  // sigue con la de antes: así el lienzo no lo repinta todo
+  const vistaAntes = useRef(vistaNueva);
+  const vista = useMemo(() => (mismaVista(vistaAntes.current, vistaNueva) ? vistaAntes.current : vistaNueva), [vistaNueva]);
+  useEffect(() => { vistaAntes.current = vista; }, [vista]);
   const escenaId = escena?.id ?? null;
   const color = colorValido(estado.personajes.find((p) => p.id === pjId)?.color ?? COLOR_MASTER);
   const nombre = actor || (esDm ? 'Máster' : 'Alguien');

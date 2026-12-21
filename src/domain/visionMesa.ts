@@ -43,6 +43,26 @@ export function campoMesa(e: Estado, escenaId: string | undefined, quien: QuienV
 }
 
 /**
+ * ¿Son el mismo campo? El estado cambia con cada tirada o cada punto de vida, y el campo se vuelve a armar, pero casi
+ * siempre sale igual: los polígonos vienen de `poligonoVisible`, que devuelve el mismo array para lo mismo, así que
+ * basta mirar si son el mismo. Con el mismo campo, el lienzo no repinta la visión ni se recalcula lo explorado.
+ */
+export function mismoCampo(a: Campo | null, b: Campo | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.ambiente !== b.ambiente || a.ojos.length !== b.ojos.length || a.luces.length !== b.luces.length) return false;
+  const ojos = a.ojos.every((o, i) => {
+    const p = b.ojos[i];
+    return o.actorId === p.actorId && o.o.x === p.o.x && o.o.y === p.o.y && o.temblor === p.temblor
+      && o.vista === p.vista && o.oscuridad === p.oscuridad && o.sinLuz === p.sinLuz;
+  });
+  return ojos && a.luces.every((l, i) => {
+    const m = b.luces[i];
+    return l.id === m.id && l.o.x === m.o.x && l.o.y === m.o.y && l.brillante === m.brillante && l.tenue === m.tenue
+      && l.color === m.color && l.zona === m.zona && l.cono?.[0] === m.cono?.[0] && l.cono?.[1] === m.cono?.[1];
+  });
+}
+
+/**
  * ¿Cruza un muro el camino de esta ficha hasta (x, y)? Por su ruta si la trae (las casillas que pisa) o en línea
  * recta. Se mira desde el centro de la ficha; las puertas abiertas dejan pasar.
  */
