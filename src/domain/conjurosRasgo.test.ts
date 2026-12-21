@@ -47,6 +47,20 @@ describe('C-6, grupo C: conjuros a elegir de rasgos de clase y subclase', () => 
     expect(g.conjurosRasgo.map((x) => x.nombre)).toEqual(['Erudito de abjuración']);
   });
 
+  it('Dominio de conjuros (mago 18, las dos ediciones): uno de nivel 1 y otro de nivel 2, a voluntad', () => {
+    for (const id of ['clase:wizard', 'clase:wizard-2024']) {
+      const g = gananciaDeNivel(clase(id), 18);
+      expect(g.conjurosRasgo.map((x) => x.nombre)).toEqual(['Dominio de conjuros (nivel 1)', 'Dominio de conjuros (nivel 2)']);
+    }
+    expect(CONJUROS_RASGO.filter((r) => r.rasgo === 'Spell Mastery').every((r) => r.conjuros[0].uso === 'voluntad')).toBe(true);
+  });
+
+  it('Maestría mágica (dominio arcano 2024, 17): un conjuro de mago de cada nivel del 6 al 9, siempre preparados', () => {
+    const g = gananciaDeNivel(clase('clase:cleric-2024'), 17, undefined, 'subclase:cleric-arcana-2024-au');
+    expect(g.conjurosRasgo.map((x) => x.nombre).filter((n) => n.startsWith('Maestría'))).toEqual([6, 7, 8, 9].map((n) => `Maestría mágica (nivel ${n})`));
+    expect(faltaEnNivel(c24, { ...g, conjuros: null }, {}).join()).toMatch(/Maestría mágica/);
+  });
+
   it('los Secretos mágicos del bardo de 2014 son desde el nivel 10', () => {
     expect(SECRETOS_MAGICOS).toMatchObject({ claseId: 'clase:bard', desde: 10 });
   });

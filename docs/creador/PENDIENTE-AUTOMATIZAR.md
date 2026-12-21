@@ -6,9 +6,9 @@
 
 ## Primero: lo que afecta al combate (0)
 
-## Después: lo demás (45)
+## Después: lo demás (38)
 
-### Rasgos de clase o subclase que piden elegir sin menú (19)
+### Rasgos de clase o subclase que piden elegir sin menú (18)
 
 - [ ] **Replicate Magic Item 2 (Artífice)** [2024] — You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose
 - [ ] **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
@@ -28,7 +28,6 @@
 - [ ] **Draconic Gift 3 (subclase:ranger-drakewarden-ftd)** [2014] — You learn to speak, read, and write Draconic or one other language of your choice.
 - [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster-2024)** [2024] — You know three cantrips: Mage Hand and two other cantrips of your choice from the Wizard spell list (see that class's section for its list). Mind Sliver and Minor Illusion are recommended. Whenever
 - [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster)** [2014] — You learn three cantrips: mage hand and two other cantrips of your choice from the wizard spell list. You learn another wizard cantrip of your choice at 10th level. Spell Slots. The Arcane Trickster
-- [ ] **Vestige Spells 3 (subclase:warlock-vestige-2024-au)** [2024] — Select one of the following Cleric domains: Life, Light, Trickery, or War. The Domain Spells of your chosen domain are Warlock spells for you. When
 
 ### Razas, dotes y opciones que la app no aplica (20)
 
@@ -51,15 +50,6 @@
 - [ ] **Shape the Flowing River (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Spell-Refueling Ring (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Voice of the Chain Master (opcion)** [2014] — La app no aplica nada de esto
-
-### Rasgos con conjuros siempre preparados que no llegan a la ficha (6)
-
-- [ ] **You always have those spells prepared, and you can cast them at their lowest level without expending a spell slot. To cast either spell at a hig** (1): Spell Mastery 18
-- [ ] **You always have these spells prepared, and you can cast each of them once at level N without expending a spell slot. When you do so, you can't c** (1): Signature Spells 20
-- [ ] **You always have these spells prepared, they don't count against the number of spells you have prepared, and you can cast each of them once at Nr** (1): Signature Spells 20
-- [ ] **You always have the chosen spells prepared, and whenever you gain a Bard level, you can replace one of the spells with another spell that meets** (1): Magical Discoveries 6 (subclase:bard-lore-2024)
-- [ ] **You thereafter always have those spells prepared. Whenever you gain a Cleric level, you can replace one of these spells with another Wizard spell of the sa** (1): Magical Mastery 17 (subclase:cleric-arcana-2024-au)
-- [ ] **When you reach a Warlock level equal to a Cleric level listed on the Domain Spells table for the domain you have chosen, you thereafter always have the listed spells prepared. For example, if you chose the War Domain for this feature, when you reach Warlock level N, you would** (1): Vestige Spells 3 (subclase:warlock-vestige-2024-au)
 
 ## Aparte: se eligen en la mesa al usarlos (113)
 

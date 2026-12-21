@@ -3,6 +3,7 @@ import clases from '../data/compendio/clases.json';
 import hechizos from '../data/compendio/hechizos.json';
 import type { EntradaClase, EntradaConjuro } from './compendio';
 import { conConjurosDeSubclase, conjuroPorNombre, conjurosDeFrase, listaAmpliada, siemprePreparados, tablasDeConjuros } from './conjurosSubclase';
+import { REGLAS_TEXTO, rasgoDeOpcionTexto } from './decisiones';
 import type { HabilidadPj, Personaje } from './tipos';
 
 const lista = clases as unknown as EntradaClase[];
@@ -80,5 +81,18 @@ describe('conConjurosDeSubclase: los siempre preparados llegan a la ficha', () =
     const paladin = conConjurosDeSubclase(cat24, pj([{ clase: 'Paladín', nivel: 5 }]), ids());
     expect(paladin.habilidades!.map((h) => h.nombre)).toEqual(expect.arrayContaining(['Divine Smite', 'Find Steed']));
     expect(conjurosDeFrase(conjuros24, 'You have mastered it. You always have certain spells prepared.').fichas).toEqual([]);
+  });
+
+  it('[2024] Conjuros del vestigio: los del dominio elegido, por nivel de brujo; sin elegir, ninguno', () => {
+    const vestigio = sub('clase:warlock-2024', /Vestige/);
+    const regla = REGLAS_TEXTO.find((r) => r.sub === vestigio.id && r.rasgo === 'Vestige Spells')!;
+    expect(regla.opciones).toEqual(['Life', 'Light', 'Trickery', 'War']);
+    const brujo = (nivel: number, h: HabilidadPj[]) => conConjurosDeSubclase(cat24, pj([{ clase: 'Brujo', nivel, subclase: vestigio.nombre, subclaseId: vestigio.id }], h), ids());
+    const guerra = rasgoDeOpcionTexto(vestigio, regla, 'War', 'v')!;
+    const nombres = (p: Personaje) => p.habilidades!.filter((h) => h.origen === vestigio.id).map((h) => h.nombre).sort();
+    expect(nombres(brujo(3, [guerra]))).toEqual(['Guiding Bolt', 'Magic Weapon', 'Shield of Faith', 'Spiritual Weapon']);
+    expect(nombres(brujo(5, [guerra]))).toHaveLength(6);
+    expect(nombres(brujo(3, [rasgoDeOpcionTexto(vestigio, regla, 'Life', 'v')!]))).toContain('Bless');
+    expect(nombres(brujo(3, []))).toEqual([]);
   });
 });

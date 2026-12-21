@@ -39,12 +39,17 @@ export const CONJUROS_RASGO: ConjurosDeRasgo[] = [
   // Conjuros insignia: dos de nivel 3 del libro, siempre preparados (y uno gratis por descanso: en su texto)
   { sub: 'clase:wizard', rasgo: 'Signature Spells', nivel: 20, titulo: 'Conjuros insignia', car: 'int', conjuros: [elige(2, [3], { clases: ['Mago'] }, 'preparado')] },
   { sub: 'clase:wizard-2024', rasgo: 'Signature Spells', nivel: 20, titulo: 'Conjuros insignia', car: 'int', conjuros: [elige(2, [3], { clases: ['Mago'] }, 'preparado')] },
+  // Dominio de conjuros (18): uno de nivel 1 y otro de nivel 2 del libro, a voluntad a su nivel más bajo. En 2024, además,
+  // siempre preparados; en 2014 hace falta tenerlos preparados (en su texto)
+  ...['clase:wizard', 'clase:wizard-2024'].flatMap((sub) => [1, 2].map((n) => ({ sub, rasgo: 'Spell Mastery', nivel: 18, titulo: `Dominio de conjuros (nivel ${n})`, car: 'int' as const, conjuros: [elige(1, [n], { clases: ['Mago'] }, 'voluntad')] }))),
   ...SAVANT.map(([sub, rasgo, escuela]) => ({ sub, rasgo, nivel: 3, titulo: `Erudito de ${escuela.toLowerCase()}`, car: 'int' as const, conjuros: [elige(2, [1, 2], { clases: ['Mago'], escuelas: [escuela] })] })),
   // Colegio del Saber: a nivel 6 el bardo alcanza el nivel 3 de conjuro
   { sub: 'subclase:bard-lore', rasgo: 'Additional Magical Secrets', nivel: 6, titulo: 'Secretos mágicos adicionales', car: 'car', conjuros: [elige(2, [0, 1, 2, 3])] },
   { sub: 'subclase:bard-lore-2024', rasgo: 'Magical Discoveries', nivel: 6, titulo: 'Descubrimientos mágicos', car: 'car', conjuros: [elige(2, [0, 1, 2, 3], { clases: ['Clérigo', 'Druida', 'Mago'] }, 'preparado')] },
   { sub: 'subclase:bard-moon-2024-frhof', rasgo: 'Primal Lore', nivel: 3, titulo: 'Saber primigenio: truco', car: 'car', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
   { sub: 'subclase:cleric-arcana-2024-au', rasgo: 'Student of Arcana', nivel: 3, titulo: 'Estudiante de lo arcano: trucos', car: 'sab', conjuros: [elige(2, [0], { clases: ['Mago'] })] },
+  // Maestría mágica (17): un conjuro de mago de cada nivel del 6 al 9, siempre preparados
+  ...[6, 7, 8, 9].map((n) => ({ sub: 'subclase:cleric-arcana-2024-au', rasgo: 'Magical Mastery', nivel: 17, titulo: `Maestría mágica (nivel ${n})`, car: 'sab' as const, conjuros: [elige(1, [n], { clases: ['Mago'] }, 'preparado')] })),
   { sub: 'subclase:cleric-arcana-scag', rasgo: 'Arcane Initiate', nivel: 1, titulo: 'Iniciado arcano: trucos', car: 'sab', conjuros: [elige(2, [0], { clases: ['Mago'] })] },
   { sub: 'subclase:cleric-nature', rasgo: 'Acolyte of Nature', nivel: 1, titulo: 'Acólito de la naturaleza: truco', car: 'sab', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
   { sub: 'subclase:druid-land', rasgo: 'Bonus Cantrip', nivel: 2, titulo: 'Truco extra', car: 'sab', conjuros: [elige(1, [0], { clases: ['Druida'] })] },

@@ -238,6 +238,12 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Strange Modifications', nivel: 5, titulo: 'Modificación del compañero' }, [CONDUCTO, FEROCIDAD]),
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Macabre Modifications', nivel: 9, titulo: 'Segunda modificación del compañero' },
     [CONDUCTO, FEROCIDAD, { nombre: 'Bloated', enCompanero: true }, { nombre: 'Gaunt', enCompanero: true }, { nombre: 'Moist', enCompanero: true }]),
+  // Conjuros del vestigio (brujo 2024): un dominio de clérigo; sus conjuros llegan siempre preparados por nivel de brujo
+  // (conjurosSubclase.ts, DOMINIO_VESTIGIO)
+  conFijas({ version: '2024', sub: 'subclase:warlock-vestige-2024-au', rasgo: 'Vestige Spells', nivel: 3, titulo: 'Dominio del vestigio' },
+    [['Life', 'la Vida'], ['Light', 'la Luz'], ['Trickery', 'el Engaño'], ['War', 'la Guerra']].map(([en, es]) => ({
+      nombre: en, descripcion: `Los conjuros del Dominio de ${es} (${en} Domain) son de brujo para ti: los tienes siempre preparados al llegar al nivel de brujo que marca su tabla.`,
+    }))),
   // Superior Modifications (15): una tercera, de las mismas cinco
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Refined Reanimation', nivel: 15, titulo: 'Tercera modificación del compañero' }, [CONDUCTO, FEROCIDAD, HINCHADO, DESCARNADO, HUMEDO]),
   // ── C-6: lo que se elige sin menú en clases y subclases (habilidades, pericias, herramientas, juegos, trucos) ──

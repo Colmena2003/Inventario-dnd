@@ -8,7 +8,7 @@ import { IDIOMAS_SUBCLASE, idiomasDeNota } from './idiomas';
 import { tieneConjurosRasgo } from './conjurosRasgo';
 import { SECRETOS_MAGICOS } from './seleccionConjuros';
 import { eleccionesDeNotas, NOTA_TAMANO, tamanosAElegir, type EleccionClase, type EntradaCompendio, type EntradaConjuro, type RasgoClase } from './compendio';
-import { conjurosDeFrase, tablasDeConjuros } from './conjurosSubclase';
+import { conjurosDeFrase, DOMINIO_VESTIGIO, tablasDeConjuros } from './conjurosSubclase';
 import { REGLAS_TEXTO } from './decisiones';
 import { REGLAS_USO } from './opcionesUso';
 import { pasivasDelTexto } from './pasivasTexto';
@@ -197,6 +197,10 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
     return porVersion.get(v)!;
   };
   const siempre = (f: RasgoClase, version: string, id: string, donde: string, tablas = false) => {
+    // Los que se eligen con su menú de conjuros (conjurosRasgo.ts: Conjuros insignia, Descubrimientos mágicos…)
+    if (tieneConjurosRasgo(id, f.nombre, f.nivel)) return;
+    // Los que dependen de lo que se elige en el creador (el dominio del vestigio del brujo de 2024)
+    if (id === DOMINIO_VESTIGIO.sub && f.nombre === DOMINIO_VESTIGIO.rasgo && f.nivel === DOMINIO_VESTIGIO.nivel) return;
     if (siempreSinAplicar(f, conjurosDe(version), tablas)) r.push({ clave: `${id}|${f.nivel}|${normal(f.nombre)}|siempre`, tipo: 'siempre-preparado', version, donde, detalle: frase(f.descripcion, SIEMPRE) });
   };
   for (const x of lista) {
