@@ -71,6 +71,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - Siguen en M-7 (fases 2 a 4, sin empezar): pintar el color de las luces, el gris de verdad de la visión en la oscuridad,
   ventaja y desventaja por no ver o no ser visto, esconderse con luz y muros, y lo explorado guardado en la campaña.
 
+**2026-12-21 · SQL 27 aplicado** (sin rama de código). `27-iniciativa` aplicado con el sí de la dueña (migración
+`27-iniciativa`): el servidor ya aplica la regla de mesa `iniciativaJugadores` (INC-12 n.º 2). `25` y `26` ya lo estaban
+(2026-12-10 y 2026-12-13). Detalle en `ESTADO-COFRE.md` (Servidor).
+
 **2026-12-17 · Comodidad, décima vuelta: lo que quedaba suelto** (rama `mesa/comodidad-4`, sin SQL).
 - **Traductor** (`ui/traductor.ts`, reporte de Discord del 12-12): React escribía en el texto original, que Google deja fuera de la
   página; ahora se sigue qué `<font>` lo tapa y se pone un texto **nuevo** en su sitio (Google no vuelve a traducir un nodo por el que
