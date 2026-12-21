@@ -4,6 +4,7 @@
 // inicio de su próximo turno). Lo demás (la mitad del daño de Esquiva asombrosa, el fuego de Represión infernal) queda
 // dicho en el registro para aplicarlo con lo de siempre (A3.5). Se reconocen por el nombre, en español o en inglés.
 
+import { plantillaDe } from './plantilla';
 import { modoAutomatismo } from './automatismos';
 import { agotadoRecurso, gastar } from './economia';
 import { conTurno } from './turnos';
@@ -238,7 +239,7 @@ export interface ReaccionCriatura { habilidad: HabilidadCriatura; disparo: Retur
 export function reaccionesCriatura(e: Estado, instanciaId: string, disparo?: string): ReaccionCriatura[] {
   const i = instancia(e, instanciaId);
   if (!i || i.pvActual <= 0 || agotadoRecurso(e, instanciaId, 'reaccion') || modoAutomatismo(e, 'reacciones') === 'apagado') return [];
-  const c = (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
+  const c = plantillaDe(e, i);
   return (c?.habilidades ?? []).filter((h) => h.tipo === 'reaccion' && h.nombre)
     .map((h) => { const texto = `${h.detalle ?? ''} ${h.descripcion ?? ''}`.trim(); return { habilidad: h, disparo: disparoDeTexto(`${h.nombre} ${texto}`), texto }; })
     .filter((r) => !disparo || r.disparo === disparo);

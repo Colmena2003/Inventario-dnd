@@ -11,7 +11,7 @@ import { ABREV_CAR, NOMBRE_HAB } from './catalogo';
 import { crearTirada, estiloDe, total, azar, type Tirada } from './dados';
 import type { QuePrueba } from './cofres';
 import { conAjusteD20, sumar, type Valor } from './efectos';
-import { hoja } from './hoja';
+import { hoja, salvacionConcentracion } from './hoja';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, QueTirada } from './tipos';
@@ -60,7 +60,7 @@ export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, gen
   if (!p) return null;
   const h = hoja(e, p);
   const q = x.que;
-  const v = q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : h.habilidades[q.habilidad];
+  const v = x.concentracion ? salvacionConcentracion(p, h) : q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : h.habilidades[q.habilidad];
   const prep = tiradaDeValor(v, `${textoQue(q)}${x.motivo ? ` · ${x.motivo}` : ''}`, { salvacion: q.tipo === 'salvacion' });
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,

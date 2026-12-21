@@ -1,8 +1,18 @@
 /* La ventana de Forma salvaje (ui/FormaSalvaje.tsx): la misma piel que la de usar un rasgo (chat.css, .panel.lz), con
    la lista de bestias en tarjetas con su token, como el compendio de criaturas. */
 
-.panel.lz.fs { width: 820px; }
-.fs-pestanas { margin-top: -4px; }
+.panel.lz.fs { width: min(1080px, calc(100% - 48px)); gap: 12px; }
+
+.fs-limite { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font: 15px var(--f-datos); color: var(--texto); }
+.fs-limite b { font: 600 15px var(--f-titulo); letter-spacing: .04em; color: var(--oro-claro); }
+.fs-limite small { font: 14px var(--f-datos); color: var(--t-a99d86); }
+
+.fs-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.fs-barra .chips { display: flex; gap: 6px; }
+.fs-barra .chip { height: 30px; padding: 0 11px; font-size: 14px; }
+.fs-barra .fs-buscar { flex: 1 1 200px; min-width: 0; }
+.fs-editar { display: inline-flex; align-items: center; gap: 6px; }
+.fs-edicion label { display: inline-flex; align-items: center; gap: 8px; font: 15px var(--f-datos); color: var(--texto); cursor: pointer; }
 
 .fs-buscar {
   height: 38px; padding: 0 12px; border: 1px solid var(--borde-suave); border-radius: 4px; background: var(--t-0e0b09);
@@ -10,9 +20,14 @@
 }
 .fs-buscar:focus { outline: none; border-color: var(--oro); }
 
+.fs-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; height: clamp(260px, 46vh, 460px); }
 .fs-lista {
-  margin: 0; padding: 2px 6px 2px 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px;
-  max-height: 320px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent;
+  margin: 0; padding: 0 6px 2px 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; align-content: start;
+  overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent;
+}
+.fs-grupo {
+  grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; padding: 4px 0; background: var(--t-100d0a);
+  font: 600 14px var(--f-titulo); letter-spacing: .06em; color: var(--t-d8c38f); border-bottom: 1px solid var(--t-2b241b);
 }
 .fs-bestia {
   position: relative; width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; text-align: left; cursor: pointer;
@@ -30,6 +45,7 @@
 .fs-datos { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fs-datos b { font: 600 16px var(--f-titulo); letter-spacing: .03em; color: var(--t-f1dfb0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fs-datos small { color: var(--t-a99d86); font: 13px var(--f-datos); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-datos small.fs-fuera { color: #f0a84a; }
 .fs-sello {
   position: absolute; right: 8px; top: 8px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%;
   border: 1px solid var(--t-4d3e25); background: var(--t-0e0b09); opacity: .5;
@@ -38,23 +54,46 @@
 .fs-bestia.on .fs-sello { opacity: 1; border-color: var(--oro); background: var(--oro); }
 .fs-bestia.on .fs-sello svg { stroke: var(--t-0e0b09); }
 
-.fs-actual, .fs-vista {
-  display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--t-4d3e25);
+.fs-actual {
+  display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--oro);
   background: linear-gradient(180deg, var(--t-16120e), var(--t-0d0b09));
 }
-.fs-actual { border-color: var(--oro); }
-.fs-actual > div, .fs-vista > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.fs-actual b, .fs-vista > div > b { font: 600 18px var(--f-titulo); letter-spacing: .03em; color: var(--t-f1dfb0); }
-.fs-actual small, .fs-vista small { color: var(--t-a99d86); font: 14px var(--f-datos); }
+.fs-actual > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fs-actual b, .fs-vista-cab b { font: 600 18px var(--f-titulo); letter-spacing: .03em; color: var(--t-f1dfb0); }
+.fs-actual small, .fs-vista-cab small { color: var(--t-a99d86); font: 14px var(--f-datos); }
+
+.fs-vista {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow-y: auto; border: 1px solid var(--t-4d3e25); scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent;
+  background: linear-gradient(180deg, var(--t-16120e), var(--t-0d0b09));
+}
+.fs-vista p { margin: 0; font: 14px/1.4 var(--f-datos); color: var(--texto-2); }
+.fs-vista-cab { display: flex; align-items: center; gap: 12px; }
+.fs-vista-cab > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fs-cifras { margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.fs-cifras > div { display: flex; flex-direction: column; align-items: center; padding: 4px 0; border: 1px solid var(--t-2b241b); background: var(--t-0e0b09); }
+.fs-cifras dt { font: 12px var(--f-datos); color: var(--t-a99d86); white-space: nowrap; }
+.fs-cifras dd { margin: 0; font: 700 18px/1.1 var(--f-titulo); color: var(--t-f1dfb0); }
+.fs-vista .fs-rasgo b { color: var(--oro-claro); font-weight: 600; }
+.fs-vista .fs-nada { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--texto-3); }
 .fs-ataques { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font: 14px var(--f-datos); color: var(--texto-2); }
 .fs-ataques b { color: var(--oro-claro); font-weight: 600; }
 
 .fs-cargando, .fs-vacio { margin: 0; padding: 18px 0; text-align: center; color: var(--texto-2); font: italic 15px var(--f-datos); }
+.fs-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.fs-vacio p { margin: 0; }
 .fs-cuenta { color: var(--t-a99d86); font: 14px var(--f-datos); }
 
 @media (max-width: 860px) {
   .panel.lz.fs { width: calc(100% - 24px); padding: 18px 16px; }
-  .fs-lista { grid-template-columns: 1fr; }
+  .fs-cuerpo { grid-template-columns: 1fr; height: auto; }
+  .fs-lista { grid-template-columns: 1fr; max-height: 320px; }
   .fs-actual { flex-wrap: wrap; }
 }
 .fs-cura h3 small { text-transform: none; letter-spacing: 0; font: 13px var(--f-datos); color: var(--t-a99d86); }
+
+/* Los conjuros que transforman (ui/ElegirForma.tsx), dentro de la ventana de lanzar */
+.ef-quien { display: flex; flex-wrap: wrap; gap: 6px; }
+.ef-quien .chip.falta { border-style: dashed; }
+.ef-deja { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.ef-activa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--oro); background: linear-gradient(180deg, var(--t-16120e), var(--t-0d0b09)); }
+.ef-activa p { flex: 1; min-width: 220px; margin: 0; font: 15px var(--f-datos); color: var(--texto); }

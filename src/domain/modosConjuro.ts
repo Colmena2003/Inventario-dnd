@@ -3,16 +3,19 @@
 // conjuro: el diálogo de lanzar enseña una carta por forma y, al elegirla, todo lo demás (lo que hace, a quién va, la
 // salvación, el efecto) ya es el de esa forma. Lo que no cambia se queda como en el conjuro.
 
+import { conTransformacion } from './transformaciones';
 import type { HabilidadPj, ModoConjuro } from './tipos';
 
 /** Las formas de lanzarlo, si tiene. */
-export const modosDe = (h: HabilidadPj): ModoConjuro[] => h.conjuro?.modos ?? [];
+export const modosDe = (h: HabilidadPj): ModoConjuro[] => conTransformacion(h).conjuro?.modos ?? [];
 
 /**
  * El conjuro tal como se lanza con esa forma: sin `modos` (ya está elegido) y con lo suyo encima. Si la forma no es una
  * de las suyas, el conjuro tal cual (y `motivoNoLanzar` pedirá elegir).
  */
-export function conModo(h: HabilidadPj, nombre: string | undefined): HabilidadPj {
+export function conModo(h0: HabilidadPj, nombre: string | undefined): HabilidadPj {
+  // Polimorfar y los suyos: con lo que la app sabe hacer por ellos (transformaciones.ts)
+  const h = conTransformacion(h0);
   const m = nombre ? modosDe(h).find((x) => x.nombre === nombre) : undefined;
   if (!m || !h.conjuro) return h;
   const { modos: _, ...base } = h.conjuro;

@@ -8,6 +8,9 @@ import { formulaLanzada, opcionesDe } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, textoRecarga, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
+import { costeDeRasgo } from '../domain/circulosDruida';
+import { mantieneForma } from '../domain/polimorfar';
+import { gastoForma } from '../domain/formaSalvaje';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -24,6 +27,7 @@ import { esIlustracion, IconoRasgo } from './glifos';
 import { edicionPj } from '../domain/ediciones';
 import { beneficioActivo, CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
 import { OpcionesAlUsar } from './OpcionesRasgo';
+import { BestiasDelRasgo } from './BestiasDelRasgo';
 
 // Los diálogos de lanzar y de usar se cargan al abrirlos (A5.2, peso de la web)
 const DialogoLanzar = lazy(() => import('./LanzarConjuro').then((m) => ({ default: m.DialogoLanzar })));
@@ -83,7 +87,8 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
     const opciones = opcionesDe(p, h, [], edicionPj(estado, p));
     const lanzar = (o: (typeof opciones)[number]) => acciones.lanzar(h, o);
     let boton: ReactNode;
-    if (!opciones.length) {
+    const mantiene = acciones.automatico && mantieneForma(estado, p.id, h);
+    if (!opciones.length && !mantiene) {
       boton = (
         <button type="button" className={`${clase} apagado`} aria-disabled="true" title={h.conjuro.innato ? 'Sin usos' : `Sin espacios libres de nivel ${h.conjuro.nivel} o superior`} aria-label={`Lanzar ${h.nombre}: sin espacios`} onClick={() => avisar(h.conjuro!.innato ? `${h.nombre}: sin usos` : `${h.nombre}: no quedan espacios de nivel ${h.conjuro!.nivel} o superior`, true)}>
           {dentro('Lanzar')}
@@ -284,6 +289,8 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   const tiradas = tiradasListas(h, nivelPj);
   const salv = tieneSalvacion(h) ? h.salvacion : undefined;
   const cd = cdDe(h, bonos);
+  // El compendio no trae la acción de Forma salvaje ni la de los rasgos de círculo: sale de su regla
+  const coste = costeDeRasgo(h) ?? (receta?.id === 'forma-salvaje' ? (gastoForma(p, edicionPj(estado, p)) === 'accion' ? 'Acción' : 'Acción adicional') : undefined);
   const c = h.conjuro;
   const conZona = zona && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
   // El área (A2.7), de lo que dice la descripción, si el alcance no la dice ya («Personal (cono de 15 pies)»)
@@ -291,7 +298,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   return (
     <>
       <div className="rs-cajas">
-        <div className="rs-caja"><small>Tipo de acción</small><b>{h.coste ? <CosteConIcono coste={h.coste} tam={19} /> : h.usosMax != null ? 'Cuando quieras' : 'Pasivo'}</b></div>
+        <div className="rs-caja"><small>Tipo de acción</small><b>{coste ? <CosteConIcono coste={coste} tam={19} /> : h.usosMax != null ? 'Cuando quieras' : 'Pasivo'}</b></div>
         <div className="rs-caja origen"><small>Origen</small><b><Icono d={est.d} size={15} />{origenDe(h)}</b></div>
         {c && <div className="rs-caja"><small>{c.nivel ? `Nivel ${c.nivel}` : 'Truco'}</small><b>{c.escuela ?? 'Conjuro'}</b></div>}
         {c?.alcance && <div className="rs-caja"><small>Alcance</small><b>{textoEnPies(c.alcance)}</b></div>}
@@ -326,6 +333,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 
       <SelectorResistencia h={h} acciones={acciones} />
       <OpcionesAlUsar p={p} h={h} acciones={acciones} />
+      {receta?.id === 'forma-salvaje' && <BestiasDelRasgo p={p} h={h} puedeEditar={!!acciones} />}
 
       {!!h.modificadores?.length && (
         <div className="rs-mods">

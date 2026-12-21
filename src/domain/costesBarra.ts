@@ -4,6 +4,7 @@
 // los mira la barra aparte (sin usos, sin espacios): esto añade la economía del turno. Fuera de combate no se lleva la
 // cuenta del turno, así que la economía nunca falta.
 
+import { costeDeRasgo } from './circulosDruida';
 import { enCombate } from './accionesComunes';
 import { atacando, costeObjeto, recursoDe, type RecursoTurno } from './economia';
 import { gastoDe } from './fichaCriatura';
@@ -25,8 +26,8 @@ const con = (e: Estado, actorId: string, tipos: (RecursoTurno | null | undefined
   tipos.filter((t): t is RecursoTurno => !!t).map((tipo) => ({ tipo, falta: faltaRecurso(e, actorId, tipo) }));
 
 /** Un rasgo o un conjuro: lo que diga su coste («Acción adicional», «1 reacción»). */
-export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj, 'coste'>): CosteBarra[] =>
-  con(e, actorId, [tipoAccion(h.coste)]);
+export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>>): CosteBarra[] =>
+  con(e, actorId, [tipoAccion(costeDeRasgo(h))]);
 
 /** Un objeto: una acción, o lo que diga su texto (las pociones de 2024, adicional). */
 export function costesObjeto(e: Estado, actorId: string, o: Pick<Objeto, 'descripcion' | 'notas'>): CosteBarra[] {

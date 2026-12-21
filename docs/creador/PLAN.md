@@ -18,6 +18,10 @@ Dotes que dan opciones de clase (Fighting Initiate, Metamagic Adept, Eldritch Ad
 Recordatorios (curadoOpciones.ts) para 9 opciones solo texto: 3 infusiones, 2 disciplinas elementales, Gaze of Two Minds (2014 y 2024), Relentless Hex y Voice of the Chain Master. Huecos: 9.
 Lessons of the First Ones (2024): `EntradaOpcion.eligeOpcion` con `deDote`; `doteDeOpcion` da la dote de origen elegida y `Eleccion.doteOpcion` lo que pide ella (`DoteDeLaOpcion` en piezasCreador.tsx); desde el compendio solo las dotes sin elecciones. Huecos: 8.
 
+## 00000001. CONJUROS QUE TRANSFORMAN (2026-12-21, rama claude/project-thread-xuesrw)
+Las 9 fichas (Polymorph, Mass Polymorph, Animal Shapes, Shapechange, True Polymorph) dejan de ser nota «para la mesa»: `domain/transformaciones.ts` les pone objetivos,
+salvación y `transforma` al lanzarlas (`conModo`), sin tocar hechizos.json. Rasgos que gastan Forma salvaje: `recetasCirculo.ts`. La auditoría sigue en 8 huecos.
+
 ## 0000000. OBJETOS MÁGICOS DE 5ETOOLS (2026-12-18, rama mesa/objetos-magicos)
 Apartado `magico` del compendio (`magicos.json`, 1783 fichas). Importador `scripts/5etools/magicos.ts` (`--escribir magicos`; necesita objetos.json y
 hechizos.json ya generados); dibujos con `scripts/iconos/magicos.ts` (5etools-img → 384 px webp → bucket `compendio/magicos/`, URLs en `scripts/iconos/magicos.json`).

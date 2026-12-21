@@ -8,7 +8,7 @@
 
 import { pxPorDesafio } from './bestiario';
 import type { Edicion } from './ediciones';
-import { plantillaDe } from './actor';
+import { plantillaPropia } from './plantilla';
 import { nivelTotal } from './reglas';
 import type { Estado, Personaje } from './tipos';
 
@@ -91,7 +91,7 @@ export function calcularEncuentro(niveles: number[], desafios: (string | undefin
 /** El encuentro que hay ahora en el Combate: la party contra las criaturas que siguen en pie (o todas, con `todas`). */
 export function encuentroActual(e: Estado, o: { edicion: Edicion; todas?: boolean }): ResultadoEncuentro {
   const criaturas = (e.instancias ?? []).filter((i) => o.todas || i.pvActual > 0);
-  return calcularEncuentro(e.personajes.map((p) => nivelTotal(p)), criaturas.map((i) => plantillaDe(e, i)?.desafio), o.edicion);
+  return calcularEncuentro(e.personajes.map((p) => nivelTotal(p)), criaturas.map((i) => plantillaPropia(e, i)?.desafio), o.edicion);
 }
 
 /** PX a partes iguales (hacia abajo) entre esos personajes. */

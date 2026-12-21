@@ -137,6 +137,13 @@ export interface EfectoTemporal {
    * y se va con él (al perder la concentración o acabarse su duración). Quien lo lanza y el Máster la mueven.
    */
   area?: AreaEnMapa;
+  /** La criatura en la que convierte a quien lo lleva (Polimorfar…): se transforma mientras dure (polimorfar.ts). */
+  forma?: FormaDeConjuro;
+}
+
+/** En qué convierte un conjuro a su objetivo: la ficha copiada del compendio y las reglas con las que se lanzó. */
+export interface FormaDeConjuro extends Pick<FormaSalvaje, 'clave' | 'ficha' | 'edicion'> {
+  id: IdTransformacion;
 }
 
 /** Un área que se queda en el mapa mientras dura su conjuro (areasMesa.ts). En casillas de su escena. */
@@ -301,6 +308,8 @@ export interface DatosConjuro {
    * Imponer maldición): se elige al lanzarlo y sus datos sustituyen a los del conjuro (modosConjuro.ts).
    */
   modos?: ModoConjuro[];
+  /** Convierte a sus objetivos en otra criatura: se elige al lanzarlo (transformaciones.ts lo pone; no se guarda). */
+  transforma?: { id: IdTransformacion; edicion: import('./ediciones').Edicion };
   /** Las condiciones que deja a quien falla la salvación, si no son las de su nombre (condicionesConjuro.ts). */
   condiciones?: { condiciones: string[]; repiteAlFinal?: boolean };
   /** Lo que la app no puede resolver sola y queda en manos de la mesa: sale en la tarjeta. */
@@ -676,6 +685,12 @@ export interface Personaje {
   forma?: FormaSalvaje;
   /** [2024] Sus formas conocidas para Forma salvaje: las claves del compendio de criaturas («wolf|xmm»). */
   formasConocidas?: string[];
+  /**
+   * Bestias añadidas a mano a su Forma salvaje, aunque se pasen de su nivel o no vuelen aún (lo que le deje el Máster),
+   * y las que ha quitado de su lista porque no le interesan o no las ha visto (formasDruida.ts).
+   */
+  formasExtra?: string[];
+  formasOcultas?: string[];
   /** [2024] Tras un descanso largo puede cambiar una de sus formas conocidas: true mientras no la haya cambiado. */
   formaCambiable?: boolean;
   /**
@@ -1274,6 +1289,8 @@ export interface Instancia {
   espaciosGastados?: number[];
   /** Usos gastados de sus acciones con usos («3/día»), por id de la habilidad. */
   usosGastados?: Record<string, number>;
+  /** Convertida en otra criatura por un conjuro (polimorfar.ts): mientras dure, su plantilla es la de esa. */
+  forma?: FormaSalvaje;
   /**
    * Las resistencias e inmunidades que ven los jugadores sobre su token (con la regla de mesa «a la vista»). Las pone la
    * mesa al crearla y al cambiar la ficha; nunca las vulnerabilidades, que son solo del Máster.
@@ -1781,4 +1798,11 @@ export interface FormaSalvaje {
   pvMax?: number;
   /** El rasgo con el que se transformó (su id en `habilidades`). */
   habilidadId?: string;
+  /** Si no es Forma salvaje, el conjuro que lo ha transformado y el efecto que lo mantiene (polimorfar.ts). */
+  conjuro?: { id: IdTransformacion; nombre: string; efectoId: string };
+  /** [2014] En una criatura: sus PV máximos de siempre (en un personaje los calcula su hoja). */
+  pvMaxPropio?: number;
 }
+
+/** Los conjuros que transforman (transformaciones.ts). `objeto`: Polimorfar verdadero con un objeto; lo lleva la mesa. */
+export type IdTransformacion = 'polimorfar' | 'masa' | 'animales' | 'cambio' | 'verdadero' | 'objeto';

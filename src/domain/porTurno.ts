@@ -10,9 +10,10 @@
 
 import { actorDe, curarActor, danarActor, instancia, normalizar, tipoDano } from './actor';
 import { azar, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, total, type Tirada } from './dados';
+import { plantillaDe } from './plantilla';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
-import type { Criatura, EntradaRegistro, Estado, HabilidadCriatura, Instancia, Personaje } from './tipos';
+import type { EntradaRegistro, Estado, HabilidadCriatura, Instancia, Personaje } from './tipos';
 
 export type MomentoTurno = 'inicio' | 'fin';
 
@@ -78,8 +79,6 @@ export function recargaDe(h: Pick<HabilidadCriatura, 'nombre' | 'coste' | 'recar
 export type PendientePorTurno =
   | { tipo: 'por-turno'; actorId: string; clave: string; nombre: string; efecto: PorTurno }
   | { tipo: 'recarga'; actorId: string; clave: string; nombre: string; habilidadId: string; minimo: number };
-
-const plantillaDe = (e: Estado, i: Instancia): Criatura | undefined => (e.bestiario ?? []).find((c) => c.id === i.criaturaId);
 
 /**
  * Lo que le toca a ese actor en su turno: el daño o la curación de sus efectos, lo que el DM le ha marcado, su

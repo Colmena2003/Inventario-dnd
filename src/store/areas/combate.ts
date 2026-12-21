@@ -17,7 +17,7 @@ import type { Accion } from '../../domain/acciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionPj } from '../../domain/ediciones';
-import { hoja } from '../../domain/hoja';
+import { hoja, salvacionConcentracion } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
 import { dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
 import { reglasMesaDe } from '../../domain/reglasMesa';
@@ -25,8 +25,8 @@ import { cambiarPv, estaMuerto } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
-import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
-import type { CanjeForma } from '../../domain/formasDruida';
+import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaDeConjuro, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
+import type { CanjeForma, ListaFormas } from '../../domain/formasDruida';
 import type { ModoLuz } from '../../domain/luzMano';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { tirarPorTurno, type PendientePorTurno } from '../../domain/porTurno';
@@ -102,6 +102,8 @@ export interface AreaCombate {
   usarRasgo: (eleccion: EleccionRasgo, opciones?: { sinGasto?: boolean }) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
   /** Forma salvaje: se transforma en esa forma (copiada del compendio) o, con null, vuelve a la suya. El motivo si no puede. */
   formaSalvaje: (personajeId: string, habilidadId: string, forma: Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> | null, opciones?: { sinGasto?: boolean }) => string | null;
+  /** Otra forma con el conjuro que ya mantiene (Cambio de forma, Formas animales): polimorfar.ts. El motivo si no puede. */
+  cambiarForma: (lanzadorId: string, formas: Record<string, FormaDeConjuro>, opciones?: { sinGasto?: boolean }) => string | null;
   /** [2014] Combat Wild Shape: se cura con un espacio (1d8 por nivel) estando transformado. El motivo si no puede. */
   formaCurar: (personajeId: string, nivel: number, pacto: boolean, opciones?: { sinGasto?: boolean }) => string | null;
   /** [2024] Canjea usos de Forma salvaje por espacios o al revés (Resurgimiento salvaje, Mago de la naturaleza). El motivo si no puede. */
@@ -109,7 +111,8 @@ export interface AreaCombate {
   /** La luz de la mano desde el token: ponerla (encendida), encenderla, apagarla o guardarla. El motivo si no puede. */
   luzMano: (personajeId: string, objetoId: string, modo: ModoLuz) => string | null;
   /** [2024] Guarda sus formas conocidas de Forma salvaje. El motivo si no puede. */
-  formasConocidas: (personajeId: string, claves: string[]) => string | null;
+  /** Guarda su lista de bestias. `libre`: sin cupo ni límite de nivel; `nuevas`: los nombres de las de fuera de su nivel, para el registro. */
+  formasConocidas: (personajeId: string, lista: ListaFormas, opciones?: { libre?: boolean; nuevas?: string[] }) => string | null;
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
   tirarSalvacionMuerte: (personajeId: string) => Promise<string | null>;
   marcarSalvacionesMuerte: (personajeId: string, cambio: { exitos?: number; fallos?: number }) => void;
@@ -212,7 +215,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      */
     const salvarConcentracion = (p: Personaje, conjuro: string, dano: number) => {
       const cd = cdConcentracion(dano, edicionPj(estado, p));
-      const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(hoja(estado, p).salvaciones.con, `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
+      const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(salvacionConcentracion(p, hoja(estado, p)), `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
       const falla = total(t) < cd;
       void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
         .then(() => { if (falla) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });
@@ -330,6 +333,17 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'forma-salvaje', personajeId, habilidadId, forma, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) }) || null;
     };
+    /** Otra forma con el conjuro que ya mantiene (Cambio de forma, Formas animales), sin gastar otro espacio. */
+    const cambiarForma = (lanzadorId: string, formas: Record<string, FormaDeConjuro>, op: { sinGasto?: boolean } = {}) => {
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: lanzadorId });
+      if (sin) return sin;
+      const p = estado.personajes.find((x) => x.id === lanzadorId);
+      if (!p) return 'Ese personaje ya no está';
+      const quien = primerNombre(p.nombre);
+      const cuales = Object.entries(formas).map(([id, f]) => `${id === p.id ? quien : primerNombre(actorDe(estado, id)?.nombre ?? '')}, ${f.ficha.nombre}`).join('; ');
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto: `Cambia de forma: ${cuales}`, icono: 'efecto' });
+      return b.hacer({ tipo: 'cambiar-forma', lanzadorId, formas, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) }) || null;
+    };
     const formaCurar = (personajeId: string, nivel: number, pacto: boolean, op: { sinGasto?: boolean } = {}) => {
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
       if (sin) return sin;
@@ -370,10 +384,15 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'luz-mano', personajeId, objetoId, modo, entrada }) || null;
     };
-    const formasConocidas = (personajeId: string, claves: string[]) => {
+    const formasConocidas = (personajeId: string, l: ListaFormas, op: { libre?: boolean; nuevas?: string[] } = {}) => {
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
       if (sin) return sin;
-      return b.hacer({ tipo: 'formas-conocidas', personajeId, claves }) || null;
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      if (!p) return 'Ese personaje ya no está';
+      // Lo que se salta su nivel queda en el registro, para que el Máster lo vea
+      const quien = primerNombre(p.nombre);
+      const entrada = op.nuevas?.length ? crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto: `${quien} añade a su Forma salvaje, fuera de su nivel: ${op.nuevas.join(', ')}`.slice(0, 400), icono: 'efecto' }) : undefined;
+      return b.hacer({ tipo: 'formas-conocidas', personajeId, ...l, ...(op.libre ? { libre: true as const } : {}), ...(entrada ? { entrada } : {}) }) || null;
     };
 
     const tirarSalvacionMuerte = async (personajeId: string) => {
@@ -719,7 +738,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, cambiarForma, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }

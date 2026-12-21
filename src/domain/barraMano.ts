@@ -8,6 +8,7 @@
 // columnas y marcan las tres zonas (acciones | conjuros | objetos) donde caen solos los iconos que aún no se han colocado.
 // Lo quitado se aparta a una bandeja y se puede devolver. Todo eso es de cada navegador y de cada personaje.
 
+import { rasgoCirculo } from './circulosDruida';
 import { esRasgoForma } from './formaSalvaje';
 import { esConjuro, nivelDeConjuro } from './conjuros';
 import { tiradasDe } from './habilidades';
@@ -88,7 +89,7 @@ export function leerDisposicion(texto: string | null | undefined): DisposicionBa
 export function esAccionDeBarra(h: HabilidadPj): boolean {
   if (esConjuro(h)) return false;
   // Forma salvaje va siempre: aunque la ficha aún no le haya puesto contador (formaSalvaje.ts)
-  return tiradasDe(h).length > 0 || !!h.salvacion || h.usosMax != null || /acci[oó]n|reacci[oó]n/i.test(h.coste ?? '') || esRasgoForma(h.nombre);
+  return tiradasDe(h).length > 0 || !!h.salvacion || h.usosMax != null || /acci[oó]n|reacci[oó]n/i.test(h.coste ?? '') || esRasgoForma(h.nombre) || !!rasgoCirculo(h);
 }
 
 /** Un conjuro de la barra: los trucos, los preparados y los que siempre tiene (de un rasgo o de un objeto). */

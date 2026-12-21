@@ -11,6 +11,7 @@
 
 import { ABREV_CAR, HABILIDADES, TIPOS_DANO } from './catalogo';
 import type { ModActivo } from './efectos';
+import { plantillaDe, plantillaPropia } from './plantilla';
 import { modificador } from './reglas';
 import { norm } from './texto';
 import { reglasMesaDe } from './reglasMesa';
@@ -319,7 +320,7 @@ export function sincronizarDefensas(e: Estado, soloCriatura?: string): Estado {
   let cambia = false;
   const instancias = e.instancias.map((i) => {
     if (soloCriatura && i.criaturaId !== soloCriatura) return i;
-    const c = (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
+    const c = plantillaPropia(e, i) && plantillaDe(e, i);
     // Sin su plantilla (un jugador no la recibe) se queda como está: solo el Máster la pone al día
     if (visibles && !c) return i;
     const nuevas = visibles && c ? defensasPublicas(c) : {};

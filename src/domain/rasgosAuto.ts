@@ -7,6 +7,9 @@
 // CD en la tarjeta y lo aplica la mesa.
 
 import { esRasgoForma, horasForma, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
+import { cambiarUsosForma } from './formasDruida';
+import { recetaCirculo } from './recetasCirculo';
+import { conPersonaje } from './conPersonaje';
 import { automatico } from './automatismos';
 import { ABREV_CAR } from './catalogo';
 import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
@@ -29,9 +32,10 @@ import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor } fr
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { motivoTipo } from './tiposCriatura';
+import { sinRasgosPropios } from './transformaciones';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
-export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion' | 'temerario' | 'forma-salvaje';
+export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion' | 'temerario' | 'forma-salvaje' | 'circulo';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -55,6 +59,21 @@ export interface OpcionRasgo {
   /** Crear: los puntos vuelven a dar un espacio gastado. Convertir: un espacio se vuelve puntos. */
   accion?: 'crear' | 'convertir';
   nivelEspacio?: number;
+  /** El efecto que deja en el objetivo (la constelación de la Forma estelar) y cómo lo cuenta la tarjeta. */
+  efecto?: PlantillaEfecto;
+  cambio?: string;
+  /** Efectos suyos que acaban al ponerlo (la constelación anterior). */
+  sustituye?: string[];
+  /** Con otro objetivo, el efecto también se lo pone a sí mismo. */
+  tambienYo?: boolean;
+  /** Nombre (como en la wiki de BG3) del que sale su icono: con él, las opciones se eligen en cartas. */
+  icono?: string;
+  /** No gasta la acción del rasgo (cambiar de constelación, curar con el Cáliz). */
+  sinAccion?: boolean;
+  /** Se paga con un espacio de conjuro (Compañero salvaje de 2024). */
+  conEspacio?: boolean;
+  /** Contra enemigos con salvación: a todos los que quiera, no a uno. */
+  varias?: boolean;
 }
 
 export interface RecetaRasgo {
@@ -89,6 +108,16 @@ export interface RecetaRasgo {
   /** Dados que se pueden dejar de tirar para pagar otra cosa (Golpe astuto). */
   menosDados?: { max: number; texto: string };
   opciones?: OpcionRasgo[];
+  /** Se paga con usos de Forma salvaje: los que le quedan (recetasCirculo.ts). */
+  pagaForma?: number;
+  /** PV temporales que da a quien lo usa. */
+  temporales?: number;
+  /** Además del daño, estos dados curan a quien se elija (Ayuda de la tierra). */
+  cura?: string;
+  /** El efecto que tiene activo, para poder terminarlo. */
+  activo?: { id: string; nombre: string };
+  /** Por qué no se puede usar ahora. */
+  bloqueo?: string;
 }
 
 const nivelDe = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
@@ -431,6 +460,8 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   // «Concentración» o «Foco» a secas pueden ser otra cosa: solo se reconocen como «Puntos de…»
   if (/^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?)$/.test(nombre)) return recetaKi(e, p, ed);
   if (/^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/.test(nombre)) return recetaHechiceria(p, ed);
+  const circulo = recetaCirculo(e, p, h);
+  if (circulo) return circulo;
   if (esSuperioridad(h.nombre)) return recetaSuperioridad(e, p);
   if (esDisparoArcanoRasgo(h.nombre)) return recetaDisparo(e, p, ed);
   const tiradas = tiradasDe(h);
@@ -442,12 +473,12 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
 
 /** Lo que le queda: lo apuntado en la ficha o, en un rasgo sin contador, lo que le da su nivel. */
 export function quedanDe(h: HabilidadPj, r: RecetaRasgo): number | null {
-  return h.usos ?? h.usosMax ?? r.usos?.max ?? null;
+  return r.pagaForma ?? h.usos ?? h.usosMax ?? r.usos?.max ?? null;
 }
 
 /** Si ya no se puede usar por falta de usos. Lo que gasta espacios o no gasta nada no depende del contador. */
 export const agotado = (h: HabilidadPj, r: RecetaRasgo) =>
-  !r.sinUso && !r.castigo && !r.opciones?.some((o) => o.accion === 'convertir') && quedanDe(h, r) === 0;
+  !r.sinUso && !r.castigo && !r.opciones?.some((o) => o.accion === 'convertir' || o.coste === 0) && quedanDe(h, r) === 0;
 
 export interface EleccionRasgo {
   personajeId: string;
@@ -484,6 +515,15 @@ export interface PlanRasgo {
   recarga?: string;
   objetivoId: string;
   cura: number;
+  /** Lo que cura a otro, aparte del daño (Ayuda de la tierra). */
+  curaA?: { id: string; n: number };
+  /** `gasta` sale de sus usos de Forma salvaje, no de un contador del rasgo. */
+  pagaForma?: true;
+  temporales?: number;
+  sustituye?: string[];
+  efectoYo?: EfectoTemporal;
+  /** No gasta la acción del rasgo. */
+  sinAccion?: true;
   quitaVeneno: boolean;
   efecto?: EfectoTemporal;
   terminaConcentracion: boolean;
@@ -515,6 +555,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (!r) return { ok: false, motivo: `${h.nombre} se usa a mano` };
   const op = r.opciones ? r.opciones.find((o) => o.id === el.opcion) ?? (el.opcion ? null : r.opciones[0]) : undefined;
   if (op === null) return { ok: false, motivo: `${h.nombre} no tiene esa opción` };
+  if (r.bloqueo) return { ok: false, motivo: r.bloqueo };
+  if (sinRasgosPropios(p)) return { ok: false, motivo: `Convertido en ${p.forma!.ficha.nombre} no tiene sus rasgos` };
   // [5.5e] Con armadura pesada no se puede entrar en Furia (en 2014 sí, pero no da nada: hoja.ts)
   if (r.id === 'furia' && edicionPj(e, p) === '2024' && conArmaduraPesada(e, p.id)) return { ok: false, motivo: 'No puedes entrar en Furia con armadura pesada' };
   const alcance = op?.objetivos ?? r.objetivos;
@@ -526,7 +568,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const gratis = !!el.gratis && !!r.castigo?.gratis;
   const convierte = op?.accion === 'convertir';
   let espacio: PlanRasgo['espacio'];
-  if ((r.castigo && !gratis) || convierte) {
+  if ((r.castigo && !gratis) || convierte || op?.conEspacio) {
     const libres = opcionesLanzamiento(p, 1, espaciosDeObjetos(e, p), edicionPj(e, p));
     const o = el.espacio ? libres.find((x) => x.nivel === el.espacio!.nivel && !!x.pacto === !!el.espacio!.pacto) : libres[0];
     if (!o) return { ok: false, motivo: el.espacio ? `No quedan espacios de nivel ${el.espacio.nivel}` : 'No quedan espacios de conjuro' };
@@ -563,7 +605,9 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const cura = (!!r.reserva && puntos > 0) || curaDados;
   if (cura && estaMuerto(objetivo)) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ha muerto: una curación normal no le hace efecto` };
   if (cura && !falta && !quiereVeneno) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ya tiene todos sus PV` };
-  if (r.efecto && objetivo.efectos?.some((x) => x.nombre === r.efecto!.nombre)) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ya tiene ${r.efecto.nombre}` };
+  const plantilla = op?.efecto ?? r.efecto;
+  const cambio = op?.cambio ?? r.cambio;
+  if (plantilla && !op?.sustituye?.includes(plantilla.nombre) && objetivo.efectos?.some((x) => x.nombre === plantilla.nombre)) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ya tiene ${plantilla.nombre}` };
 
   let tirada: Tirada | undefined;
   if (formula) {
@@ -627,15 +671,23 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     }
   }
 
+  // Ayuda de la tierra: además del daño, cura a uno
+  const curado = r.cura && el.objetivoId ? e.personajes.find((x) => x.id === el.objetivoId) : undefined;
+  if (curado && estaMuerto(curado)) return { ok: false, motivo: `${primerNombre(curado.nombre)} ha muerto: una curación normal no le hace efecto` };
+  const prepCura = curado && prepararTiradaHab(h, { tipo: 'curacion', formula: r.cura! }, bonos);
+  const tiradaCura = prepCura ? crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prepCura }, generar) : undefined;
+  const curaA = curado && tiradaCura ? { id: curado.id, n: Math.max(0, total(tiradaCura)) } : undefined;
+  const trasCura = curaA && cambiarPv(e, curaA.id, curaA.n);
   const curados = curaDados ? Math.max(0, total(tirada!)) : r.reserva ? puntos : 0;
   const despues = curados ? cambiarPv(e, objetivo.id, curados) : null;
   const quien = primerNombre(objetivo.nombre);
   const cambios = [
     ...(despues ? [`Recupera ${despues.despues - despues.antes} PV (${despues.antes} → ${despues.despues})`] : []),
     ...(quiereVeneno ? ['Deja de estar envenenado'] : []),
-    ...(r.efecto ? [r.cambio ?? r.lema] : []),
+    ...(plantilla ? [cambio ?? r.lema] : []),
   ];
-  const efecto: EfectoTemporal | undefined = r.efecto ? { ...r.efecto, id: nuevoId('ef'), origen: primerNombre(p.nombre) } : undefined;
+  const efecto: EfectoTemporal | undefined = plantilla ? { ...plantilla, id: nuevoId('ef'), origen: primerNombre(p.nombre) } : undefined;
+  const temporales = r.temporales && r.temporales > (p.pvTemporales ?? 0) ? r.temporales : undefined;
   const recuperaEspacio = op?.accion === 'crear' ? op.nivelEspacio : undefined;
   const gastos = [
     ...(espacio ? [`Gasta un espacio de nivel ${espacio.nivel}${espacio.pacto ? ' del pacto' : ''}`] : []),
@@ -648,7 +700,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const resumen = despues ? `${quien} recupera ${despues.despues - despues.antes} PV`
     : quiereVeneno ? `${quien} deja de estar envenenado`
     : r.id === 'furia' ? `${quien} entra en furia`
-    : r.efecto ? `${quien}: ${(r.cambio ?? r.lema).toLowerCase()}`
+    : plantilla ? `${quien}: ${(cambio ?? r.lema).toLowerCase()}`
     : conEtiqueta ?? op?.texto ?? 'usado';
   return {
     ok: true,
@@ -656,6 +708,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       personajeId: p.id, habilidadId: h.id, nombre: h.nombre, gasta,
       ...(h.usosMax == null && r.usos ? { usosMax: r.usos.max, recarga: r.usos.recarga } : {}),
       objetivoId: objetivo.id, cura: curados, quitaVeneno: quiereVeneno, efecto, terminaConcentracion: r.id === 'furia', tirada,
+      ...(r.pagaForma != null ? { pagaForma: true as const } : {}), ...(temporales ? { temporales } : {}), ...(op?.sustituye ? { sustituye: op.sustituye } : {}),
+      ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(curaA ? { curaA } : {}),
       ...(espacio ? { espacio } : {}), ...(recuperaEspacio ? { recuperaEspacio } : {}),
       ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ` (crítico: ${textoCritico(undefined, reglasMesaDe(e).critico)})` : ''}` } : {}),
       tarjeta: {
@@ -665,15 +719,15 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         tipo: efecto ? 'mejora' : cura ? 'curacion' : formula ? 'dano' : 'utilidad', nivel: 0, nivelEspacio: espacio?.nivel ?? 0,
         ...(espacio?.pacto ? { pacto: true } : {}),
         ...(h.coste ? { coste: h.coste } : {}), ...(gastos.length ? { gasto: gastos.join(' · ') } : {}),
-        tiradas: tirada ? [{ tipo: tipoDados, ...(etiqueta ? { etiqueta } : {}), tirada }] : [],
-        objetivos: [...(cambios.length ? [{ personajeId: objetivo.id, nombre: quien, cambios }] : []), ...objetivosSalv],
+        tiradas: [...(tirada ? [{ tipo: tipoDados, ...(etiqueta ? { etiqueta } : {}), tirada }] : []), ...(tiradaCura ? [{ tipo: 'curacion' as const, tirada: tiradaCura }] : [])],
+        objetivos: [...(cambios.length ? [{ personajeId: objetivo.id, nombre: quien, cambios }] : []), ...(curado && trasCura ? [{ personajeId: curado.id, nombre: primerNombre(curado.nombre), cambios: [`Recupera ${trasCura.despues - trasCura.antes} PV (${trasCura.antes} → ${trasCura.despues})`] }] : []), ...objetivosSalv],
         ...(op?.salvacion ? { salvacion: op.salvacion } : {}),
         ...(golpes.length ? { golpes } : {}),
         ...(op && !cambios.length && !objetivosSalv.length ? { efecto: op.lema } : {}),
         ...(op?.pendiente && !objetivosSalv.some((o) => o.salvacion) ? { pendiente: op.pendiente } : {}),
       },
       texto: `${h.nombre}: ${resumen}`,
-      ...(dadosSalv.length ? { dados: dadosSalv } : {}),
+      ...(dadosSalv.length || tiradaCura ? { dados: [...(tiradaCura ? [tiradaCura] : []), ...dadosSalv] } : {}),
       ...(criaturas.length ? { criaturas } : {}),
     },
   };
@@ -690,7 +744,8 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
   const p = e.personajes.find((x) => x.id === plan.personajeId);
   const h = p?.habilidades?.find((x) => x.id === plan.habilidadId);
   if (!p || !h) throw new Error('Ese rasgo ya no está en la ficha');
-  const max = h.usosMax ?? plan.usosMax;
+  // Lo que se paga con Forma salvaje no toca el contador del rasgo
+  const max = plan.pagaForma ? undefined : h.usosMax ?? plan.usosMax;
   const quedan = h.usos ?? max;
   if (plan.gasta > 0 && quedan != null && quedan < plan.gasta) throw new Error(`${h.nombre}: no quedan usos`);
   let r: Estado = {
@@ -702,11 +757,16 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
       })),
     })),
   };
+  if (plan.pagaForma && plan.gasta > 0) r = cambiarUsosForma(r, p.id, -plan.gasta);
+  if (plan.sustituye) r = conPersonaje(r, p.id, (x) => (x.efectos ? { ...x, efectos: x.efectos.filter((y) => !plan.sustituye!.includes(y.nombre)) } : x));
+  if (plan.temporales) r = conPersonaje(r, p.id, (x) => ({ ...x, pvTemporales: Math.max(x.pvTemporales ?? 0, plan.temporales!) }));
   if (plan.espacio) r = plan.espacio.pacto ? gastarPacto(r, p.id, 1) : gastarEspacio(r, p.id, plan.espacio.nivel, 1);
   // Uno gastado vuelve; si no hay, se crea uno de más (dura hasta el descanso largo)
   if (plan.recuperaEspacio) r = darEspacio(r, p.id, plan.recuperaEspacio);
   if (plan.terminaConcentracion) r = terminarConcentracion(r, p.id);
   if (plan.efecto && r.personajes.some((x) => x.id === plan.objetivoId)) r = aplicarEfecto(r, [plan.objetivoId], plan.efecto);
+  if (plan.efectoYo) r = aplicarEfecto(r, [p.id], plan.efectoYo);
+  if (plan.curaA && r.personajes.some((x) => x.id === plan.curaA!.id)) r = cambiarPv(r, plan.curaA.id, plan.curaA.n).estado;
   if (plan.quitaVeneno) r = { ...r, personajes: r.personajes.map((x) => (x.id === plan.objetivoId ? { ...x, condiciones: x.condiciones.filter((c) => condicionDe(c) !== 'envenenado') } : x)) };
   if (plan.cura && r.personajes.some((x) => x.id === plan.objetivoId)) r = cambiarPv(r, plan.objetivoId, plan.cura).estado;
   // Las criaturas que han tirado su salvación: su daño, su condición o su marca

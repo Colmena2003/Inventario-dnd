@@ -5,6 +5,8 @@
 // cualquiera de los dos por su id: dañar con resistencias, curar, PV temporales y condiciones (A2.4).
 
 import { recibirDano } from './automatizacion';
+import { plantillaDe } from './plantilla';
+import { conDanoCriatura } from './formaSalvaje';
 import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
@@ -66,7 +68,7 @@ export const claveCondicion = (c: string) => norm(c);
 export const lista = (texto?: string): string[] => (texto ?? '').split(/[,;]/).map((x) => x.trim()).filter(Boolean);
 
 export const instancia = (e: Estado, id: string) => (e.instancias ?? []).find((x) => x.id === id);
-export const plantillaDe = (e: Estado, i: Instancia) => (i.criaturaId ? (e.bestiario ?? []).find((c) => c.id === i.criaturaId) : undefined);
+export { plantillaDe };
 export const esActor = (e: Estado, id: string) => e.personajes.some((p) => p.id === id) || !!instancia(e, id);
 
 const modCar = (v?: number) => (v === undefined ? 0 : Math.floor((v - 10) / 2));
@@ -155,13 +157,13 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
   const mods = modsCriatura(c, i);
   const inmuneCondiciones = inmunesCriatura(c, mods);
   const cond = efectosCondiciones(i, edicionDe(e), inmuneCondiciones);
-  const caBase = i.ca ?? c?.ca;
+  const caBase = i.forma ? c?.ca : i.ca ?? c?.ca;
   return {
     tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl, tokenUrl: c?.tokenUrl,
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: caBase === undefined ? undefined : caBase + sumaMods(mods, 'ca'),
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
     salvaciones: salvacionesCriatura(c), velocidad: velocidadCon(velocidadesDeTexto(c?.velocidad), cond),
-    tamano: tamanoDe(c?.tamano), espacio: espacioDe(tamanoDe(c?.tamano), espacioDeTexto(i.espacio) ?? espacioCriatura(c)),
+    tamano: tamanoDe(c?.tamano), espacio: espacioDe(tamanoDe(c?.tamano), (i.forma ? null : espacioDeTexto(i.espacio)) ?? espacioCriatura(c)),
     // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
     // con la edición de la campaña
     // Las de su ficha, las de sus pasivas y las de los efectos que lleva (un conjuro que le da resistencia), una vez
@@ -292,11 +294,7 @@ export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string;
   const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico, o.plateado);
   if (dano <= 0) return { estado: e, dano: 0, defensa };
   if (a.tipo === 'personaje') return { estado: recibirDano(e, id, dano), dano, defensa };
-  const estado = fijarInstancia(e, id, (i) => {
-    const temp = i.pvTemporales ?? 0, absorbe = Math.min(temp, dano);
-    const { pvTemporales: _t, ...resto } = i;
-    return { ...resto, ...(temp - absorbe ? { pvTemporales: temp - absorbe } : {}), pvActual: Math.max(0, i.pvActual - (dano - absorbe)) };
-  });
+  const estado = fijarInstancia(e, id, (i) => conDanoCriatura(i, dano));
   return { estado, dano, defensa };
 }
 
@@ -309,11 +307,7 @@ export function danarAjustado(e: Estado, id: string, n: number): Estado {
   if (!dano) return e;
   if (e.personajes.some((p) => p.id === id)) return recibirDano(e, id, dano);
   if (!instancia(e, id)) throw sinActor();
-  return fijarInstancia(e, id, (i) => {
-    const temp = i.pvTemporales ?? 0, absorbe = Math.min(temp, dano);
-    const { pvTemporales: _t, ...resto } = i;
-    return { ...resto, ...(temp - absorbe ? { pvTemporales: temp - absorbe } : {}), pvActual: Math.max(0, i.pvActual - (dano - absorbe)) };
-  });
+  return fijarInstancia(e, id, (i) => conDanoCriatura(i, dano));
 }
 
 /** Curación a cualquier actor (sin pasar de sus PV máximos). */

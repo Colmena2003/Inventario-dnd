@@ -46,6 +46,19 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-21 · Forma salvaje pulida, círculos y Polimorfar** (rama `claude/project-thread-xuesrw`; **sin SQL**). Encargo de la
+dueña, por partes. (1) **Forma salvaje**: la ventana sale con lo que puede tomar por edición, nivel y círculo, filtro
+2014/2024 y «Editar» (`formasExtra`, `formasOcultas`; «Sin límites» si el Máster deja). (2) **Otros círculos**
+(`circulosDruida.ts`, `recetasCirculo.ts`): Forma estelar, Entidad simbiótica, Halo, Esporas extendidas, Ira del mar, Ayuda
+de la tierra, Santuario, Espíritu de fuego salvaje y Compañero salvaje, con iconos de BG3 (`iconosBg3.ts`). (3) **Conjuros
+que transforman** (Polimorfar, en masa, Formas animales, Cambio de forma, Polimorfar verdadero; 9 fichas): reglas en
+`transformaciones.ts` (se reconocen por el nombre, valen los ya copiados en una ficha); el efecto lleva la ficha
+(`EfectoTemporal.forma`) y `sincronizarPolimorfos` (`polimorfar.ts`, en el reductor) transforma y devuelve, también a las
+criaturas (`Instancia.forma`). Para leer la ficha de una criatura, siempre `plantillaDe` de `plantilla.ts`, que da la de la
+forma; `plantillaPropia` es la suya. Ventana: `ui/ElegirForma.tsx`. Capturas: `scripts/captura-formas.ts`. Falta: convertir
+en objeto y objeto en criatura (los lleva la mesa), y poner solos en el mapa el espíritu de fuego salvaje y el familiar.
+Novedad 2026-12-21-2345.
+
 **2026-12-21 · Razas ordenadas por libro y variantes en bloques** (rama `claude/project-thread-r6bbre-raza`, encima de la
 parte 2; **sin SQL**). Parte 3 del encargo de ventanas, solo presentación en `ui/creador/PasoOrigen.tsx`: la galería de
 razas usa `Carta.grupo` por libro (`LIBROS`, básico PHB/XPHB primero; un grupo de variantes va al libro básico si alguna

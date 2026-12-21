@@ -2,6 +2,7 @@
 // quién puede atacar y a quién (`EntradaRegistro.oportunidad`). De ahí sale la tarjeta de encima de la barra de mano, con
 // el ataque ya listo. No guarda nada más: al gastar la reacción, al llegar su turno o al rato, deja de ofrecerse. Puro.
 
+import { plantillaDe } from './plantilla';
 import { actorDe, instancia } from './actor';
 
 import { accionResoluble, datosAccionCriatura, motivoNoPuede } from './ataqueCriatura';
@@ -67,7 +68,7 @@ export function armasOportunidad(e: Estado, p: Personaje): AtaqueArma[] {
 /** Los ataques cuerpo a cuerpo de una criatura que valen como reacción (ni legendarios ni los que recarga). */
 export function ataquesOportunidad(e: Estado, instanciaId: string): HabilidadCriatura[] {
   const i = instancia(e, instanciaId);
-  const c = i && (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
+  const c = i && plantillaDe(e, i);
   if (!i || !c) return [];
   return c.habilidades.filter((h) => {
     if (!h.nombre || gastoDe(h) !== 'accion') return false;

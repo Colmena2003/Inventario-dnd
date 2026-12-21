@@ -7,6 +7,7 @@
 //     acciones de guarida en su bloque), y el temporizador opcional del turno.
 // Puro.
 
+import { plantillaDe } from './plantilla';
 import { actorDe, instancia } from './actor';
 import { casillasDe, fichaALaVista, fichaDeActor, fichasDe } from './fichas';
 import { afiliacionDe } from './hudMesa';
@@ -119,7 +120,7 @@ export function criaturasConGuarida(e: Estado): string[] {
   for (const p of e.encuentro?.orden ?? []) {
     if (p.tipo !== 'criatura') continue;
     const i = instancia(e, p.id);
-    const c = i && (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
+    const c = i && plantillaDe(e, i);
     if (c?.habilidades.some((h) => DE_GUARIDA.test(h.nombre ?? ''))) r.push(p.id);
   }
   return r;

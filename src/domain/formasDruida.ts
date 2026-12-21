@@ -2,11 +2,11 @@
 // las bestias del compendio de criaturas (compendioCriaturas.ts, `valeComoForma`), y sus formas conocidas de 2024.
 // Va aparte de formaSalvaje.ts porque el compendio lee velocidades de actor.ts, que lee la hoja, que lee la forma.
 
-import { valeComoForma, type EntradaCriatura, type OpcionesForma } from './compendioCriaturas';
+import { limiteForma, valeComoForma, type EntradaCriatura, type OpcionesForma } from './compendioCriaturas';
+import { pagaUsoForma, rasgoCirculo } from './circulosDruida';
 import { darEspacio, gastarEspacio, gastarPacto } from './conjuros';
 import { edicionPj, type Edicion } from './ediciones';
 import { esLuna, esRasgoForma, fichaDeForma, formasConocidasMax, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
-import { norm } from './texto';
 import type { Estado, FormaSalvaje, HabilidadPj, Personaje } from './tipos';
 
 /** Lo que el compendio necesita saber del druida para filtrar sus formas. */
@@ -27,20 +27,63 @@ export function usosQuedan(p: Personaje, h: HabilidadPj, ed: Edicion): number {
   return h.usos ?? h.usosMax ?? usosForma(nivelDruida(p), ed);
 }
 
-/** Si esa entrada del compendio vale como forma suya (sin mirar sus formas conocidas). */
+/**
+ * Si esa entrada del compendio vale como forma suya por su nivel y su círculo (sin mirar sus formas conocidas). `ed` son
+ * sus reglas; la bestia puede ser del manual de cualquiera de las dos ediciones.
+ */
 export const valeParaDruida = (en: Pick<EntradaCriatura, 'ficha' | 'etiquetas' | 'edicion'>, p: Pick<Personaje, 'clases'>, ed: Edicion) =>
-  valeComoForma(en, opcionesFormaDe(p, ed));
+  valeComoForma(en, { ...opcionesFormaDe(p, ed), bestias: en.edicion });
+
+/** [2024] «The Rat, Riding Horse, Spider, and Wolf are recommended»: las que conoce quien aún no ha elegido las suyas. */
+export const FORMAS_RECOMENDADAS = ['rat|xmm', 'riding horse|xmm', 'spider|xmm', 'wolf|xmm'];
+
+/** [2024] Las formas que conoce: las suyas o, mientras no elija, las que recomienda el manual. */
+export const formasConocidasDe = (p: Pick<Personaje, 'formasConocidas'>): string[] => (p.formasConocidas?.length ? p.formasConocidas : FORMAS_RECOMENDADAS);
 
 /**
- * Las formas que puede tomar ahora: en 2014, todas las bestias de su límite; en 2024, solo sus formas conocidas (que
- * sigan valiendo a su nivel).
+ * Las formas que puede tomar ahora: en 2014, todas las bestias de su límite menos las que ha quitado de su lista; en
+ * 2024, sus formas conocidas (que sigan valiendo a su nivel). En las dos, además, las que se ha añadido a mano. Con
+ * `bestias`, solo las del manual de esa edición.
  */
-export function formasDisponibles(lista: readonly EntradaCriatura[], p: Personaje, ed: Edicion): EntradaCriatura[] {
-  const validas = lista.filter((en) => valeParaDruida(en, p, ed));
-  if (ed === '2014') return validas;
-  const conocidas = new Set(p.formasConocidas ?? []);
-  return validas.filter((en) => conocidas.has(en.clave));
+export function formasDisponibles(lista: readonly EntradaCriatura[], p: Personaje, ed: Edicion, bestias?: Edicion): EntradaCriatura[] {
+  const extra = new Set(p.formasExtra ?? []);
+  const ocultas = new Set(p.formasOcultas ?? []);
+  const conocidas = new Set(formasConocidasDe(p));
+  return lista.filter((en) => {
+    if (bestias && en.edicion !== bestias) return false;
+    if (extra.has(en.clave)) return true;
+    if (!valeParaDruida(en, p, ed)) return false;
+    return ed === '2014' ? !ocultas.has(en.clave) : conocidas.has(en.clave);
+  });
 }
+
+/** Su límite de ahora y el siguiente nivel de druida en el que mejora, para enseñarlos en la ventana. */
+export interface LimiteDruida {
+  cr: number;
+  sinVolar: boolean;
+  sinNadar: boolean;
+  /** Los cuatro elementales (Luna de 2014, nivel 10). */
+  elementales: boolean;
+}
+const limiteA = (nivel: number, luna: boolean, edicion: Edicion): LimiteDruida | null => {
+  const l = limiteForma({ nivel, luna, edicion });
+  return l && { ...l, elementales: edicion === '2014' && luna && nivel >= 10 };
+};
+export const limiteDruida = (p: Pick<Personaje, 'clases'>, ed: Edicion) => limiteA(nivelDruida(p), esLuna(p), ed);
+export function siguienteLimite(p: Pick<Personaje, 'clases'>, ed: Edicion): { nivel: number; limite: LimiteDruida } | null {
+  const luna = esLuna(p);
+  const ahora = JSON.stringify(limiteA(nivelDruida(p), luna, ed));
+  for (let nivel = nivelDruida(p) + 1; nivel <= 20; nivel++) {
+    const limite = limiteA(nivel, luna, ed);
+    if (limite && JSON.stringify(limite) !== ahora) return { nivel, limite };
+  }
+  return null;
+}
+
+const CR: Record<string, string> = { '0.125': '1/8', '0.25': '1/4', '0.5': '1/2' };
+/** «VD 1/2 o menos · sin volar»: lo que le deja su nivel. */
+export const textoLimite = (l: LimiteDruida) =>
+  [`VD ${CR[String(l.cr)] ?? l.cr} o menos`, l.sinVolar && l.sinNadar ? 'sin volar ni nadar' : l.sinVolar ? 'sin volar' : 'también voladoras', l.elementales ? 'y los cuatro elementales' : ''].filter(Boolean).join(' · ');
 
 /** La forma que se guarda al transformarse con esa entrada del compendio. */
 export const formaDeEntrada = (en: EntradaCriatura, ed: Edicion, habilidadId?: string): Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> =>
@@ -58,10 +101,12 @@ export function motivoNoForma(e: Estado, p: Personaje, habilidadId: string, form
   if (forma.edicion !== ed) return `La forma es de las reglas de ${forma.edicion} y el personaje juega con las de ${ed}`;
   if (nivelDruida(p) < 2) return 'Forma salvaje pide nivel 2 de druida';
   if (p.pvActual <= 0) return 'A 0 PV no se puede transformar';
+  if (p.forma?.conjuro) return `${p.forma.conjuro.nombre} ya lo ha convertido en ${p.forma.ficha.nombre}`;
   if (usosQuedan(p, h, ed) < usosQueGasta(forma.clave)) return 'No quedan usos de Forma salvaje';
   const etiquetas = esFormaElemental(forma.clave) ? ['forma elemental'] : [];
-  if (!valeParaDruida({ ficha: { ...forma.ficha, botin: [] }, etiquetas, edicion: forma.ficha.edicion ?? ed }, p, ed)) return `${forma.ficha.nombre} no es una forma que pueda tomar a su nivel`;
-  if (ed === '2024' && !(p.formasConocidas ?? []).includes(forma.clave)) return `${forma.ficha.nombre} no está entre sus formas conocidas`;
+  const extra = (p.formasExtra ?? []).includes(forma.clave);
+  if (!extra && !valeParaDruida({ ficha: { ...forma.ficha, botin: [] }, etiquetas, edicion: forma.ficha.edicion ?? ed }, p, ed)) return `${forma.ficha.nombre} no es una forma que pueda tomar a su nivel`;
+  if (ed === '2024' && !extra && !formasConocidasDe(p).includes(forma.clave)) return `${forma.ficha.nombre} no está entre sus formas conocidas`;
   return null;
 }
 
@@ -84,8 +129,11 @@ export function motivoConocidas(p: Personaje, nuevas: string[], validas: Readonl
   return null;
 }
 
-/** Guarda sus formas conocidas; si ha cambiado una por otra, gasta el cambio del descanso largo. */
-export function cambiarConocidas(e: Estado, pjId: string, nuevas: string[]): Estado {
+/** Lo que se guarda al editar su lista: sus formas conocidas (2024), las añadidas a mano y las que ha quitado (2014). */
+export interface ListaFormas { claves: string[]; extra?: string[]; ocultas?: string[] }
+
+/** Guarda su lista de formas; si ha cambiado una conocida por otra, gasta el cambio del descanso largo. */
+export function cambiarConocidas(e: Estado, pjId: string, { claves: nuevas, extra, ocultas }: ListaFormas): Estado {
   return {
     ...e,
     personajes: e.personajes.map((p) => {
@@ -94,8 +142,11 @@ export function cambiarConocidas(e: Estado, pjId: string, nuevas: string[]): Est
       const cambia = antes.some((c) => !nuevas.includes(c)) && nuevas.some((c) => !antes.includes(c));
       const { formaCambiable: _x, ...sin } = p;
       void _x;
-      const r = { ...(cambia ? sin : p), formasConocidas: [...nuevas] };
-      return nuevas.length ? r : (({ formasConocidas: _y, ...z }) => (void _y, z))(r);
+      const r: Personaje = { ...(cambia ? sin : p), formasConocidas: [...nuevas] };
+      if (extra) r.formasExtra = [...new Set(extra)];
+      if (ocultas) r.formasOcultas = [...new Set(ocultas)];
+      for (const k of ['formasConocidas', 'formasExtra', 'formasOcultas'] as const) if (!r[k]?.length) delete r[k];
+      return r;
     }),
   };
 }
@@ -122,13 +173,11 @@ export function permitirCambioForma(e: Estado, ids: string[]): Estado {
 // ── Lo que se paga con un uso de Forma salvaje ─────────────────────────────
 
 /**
- * [5e] Los rasgos que se pagan con un uso de Forma salvaje en vez de transformarse: Compañero salvaje (druida 2014 de
- * Tasha y 2024), Forma estelar (Estrellas), Invocar espíritu de fuego salvaje (Fuego salvaje), Entidad simbiótica
- * (Esporas) e Ira del mar (Mar). Solo si el rasgo no lleva su propio contador en la ficha.
+ * [5e] Los rasgos que se pagan con un uso de Forma salvaje en vez de transformarse (circulosDruida.ts): Compañero
+ * salvaje, Forma estelar, Entidad simbiótica, Ira del mar, Ayuda de la tierra… Solo si el rasgo no lleva su propio
+ * contador en la ficha.
  */
-const PAGAN_CON_FORMA = /^(wild companion|companero salvaje|starry form|forma estelar|summon wildfire spirit|invocar (al )?espiritu (del |de )?fuego salvaje|symbiotic entity|entidad simbiotica|wrath of the sea|ira del mar)$/;
-export const pagaConForma = (h: Pick<HabilidadPj, 'nombre' | 'conjuro' | 'usosMax'>) =>
-  !h.conjuro && h.usosMax == null && PAGAN_CON_FORMA.test(norm(h.nombre).replace(/\s*\(.*\)$/, ''));
+export const pagaConForma = (h: Pick<HabilidadPj, 'nombre' | 'conjuro' | 'usosMax' | 'descripcion'>) => h.usosMax == null && pagaUsoForma(rasgoCirculo(h));
 
 /** Los usos de Forma salvaje que le quedan (0 si no tiene el rasgo). */
 export function usosFormaDe(e: Estado, p: Personaje): number {

@@ -158,6 +158,8 @@ export interface OpcionesForma {
   nivel: number;
   /** Círculo de la Luna. */
   luna?: boolean;
+  /** De qué edición son las bestias, si no es la de sus reglas (un druida de 2024 con el Manual de 2014). */
+  bestias?: Edicion;
 }
 
 /**
@@ -180,7 +182,7 @@ const esBestia = (c: Pick<FichaCompendio, 'tipo'>) => norm(c.tipo ?? '').startsW
 
 /** ¿Vale esta criatura como forma salvaje? (las bestias; y los elementales del Círculo de la Luna de 2014 desde el 10). */
 export function valeComoForma(e: Pick<EntradaCriatura, 'ficha' | 'etiquetas' | 'edicion'>, o: OpcionesForma): boolean {
-  if (e.edicion !== o.edicion) return false;
+  if (e.edicion !== (o.bestias ?? o.edicion)) return false;
   if (e.etiquetas?.includes('forma elemental')) return o.edicion === '2014' && !!o.luna && o.nivel >= 10;
   if (!esBestia(e.ficha) || e.etiquetas?.includes('enjambre')) return false;
   const l = limiteForma(o);
