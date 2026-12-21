@@ -406,7 +406,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
                           aria-label={`${a.nombre} · ${NOMBRE_AFILIACION[c.afiliacion]}${q ? ` · ${estadoPv(q)}` : ''}`}>
                           <span className="lz-obj-token">
                             <Token nombre={a.nombre} token={a.tokenUrl} color={q?.color} tam={56} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                              modoVida={vidaDe(c.esPersonaje)} bando={c.afiliacion} caido={a.caido} />
+                              modoVida={vidaDe(c.esPersonaje)} bando={c.afiliacion} caido={a.caido} seleccionado={on} />
                             <i className="lz-obj-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
                           </span>
                           <b>{c.id === p.id ? `${primerNombre(a.nombre)} (tú)` : c.esPersonaje ? primerNombre(a.nombre) : a.nombre}</b>

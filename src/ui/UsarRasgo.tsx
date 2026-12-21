@@ -256,7 +256,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
                         onClick={() => alternarCriatura(c.id)} aria-label={a.nombre}>
                         <span className="lz-obj-token">
                           <Token nombre={a.nombre} token={a.tokenUrl} tam={56} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
-                            modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: rol?.tipo === 'dm', esPersonaje: false })} bando={c.afiliacion} caido={a.caido} />
+                            modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: rol?.tipo === 'dm', esPersonaje: false })} bando={c.afiliacion} caido={a.caido} seleccionado={on} />
                           <i className="lz-obj-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
                         </span>
                         <b>{a.nombre}</b>
@@ -277,7 +277,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
                         onClick={() => setObjetivoId(q.id)} aria-label={`${q.nombre} · ${estadoPv(q)}`}>
                         <span className="lz-obj-token">
                           <Token nombre={q.nombre} token={a?.tokenUrl ?? q.tokenUrl} color={q.color} tam={56} pv={a?.pvActual ?? q.pvActual} max={a?.pvMax ?? q.pvMax} temp={a?.pvTemporales}
-                            modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: true, esPersonaje: true })} bando="party" caido={a?.caido} />
+                            modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: true, esPersonaje: true })} bando="party" caido={a?.caido} seleccionado={on} />
                           <i className="lz-obj-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
                         </span>
                         <b>{q.id === p.id ? `${primerNombre(q.nombre)} (tú)` : primerNombre(q.nombre)}</b>

@@ -41,7 +41,7 @@ export interface PropsToken {
   caido?: boolean;
   /** A 0 PV: tirando salvaciones de muerte (late), estable o muerto (calavera). */
   muerte?: 'cayendo' | 'estable' | 'muerto';
-  /** Elegido (el Máster, para enseñarlo con Mayús + Z). */
+  /** Elegido: un contorno que sigue la forma de su imagen, sea la que sea (token.css, `.sel`). */
   seleccionado?: boolean;
   /** Para encontrarlo (Mayús + Z enseña el que está debajo del ratón). */
   actorId?: string;

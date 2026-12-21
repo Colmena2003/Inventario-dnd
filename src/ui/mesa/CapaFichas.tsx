@@ -1159,12 +1159,12 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}${diana ? ', tu objetivo' : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
-      {!fantasma && <i className="mf-luz" aria-hidden="true" />}
+      {!fantasma && !v.token && <i className="mf-luz" aria-hidden="true" />}
       {diana && <i className="mf-diana" aria-hidden="true"><b /><b /><b /><b /></i>}
-      <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px` } as CSSProperties}>
+      <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px`, '--k': k } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
-            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} muerte={v.muerte} actorId={fantasma ? undefined : f.actorId} />
+            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} muerte={v.muerte} seleccionado={sel} actorId={fantasma ? undefined : f.actorId} />
         </span>
         {!fantasma && <GolpesPv actorId={f.actorId} pv={v.pv} temp={v.temp} modoVida={v.modoVida} concentra={v.concentra} />}
         {/* Lo que le afecta (concentración, efectos con su icono, condiciones), fuera del escalado: mide lo mismo en

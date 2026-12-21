@@ -14,8 +14,12 @@
 .token.neutral { --af: #e0b84a; --aro: #7a6326; --aro-claro: #d9b75a; }
 .token-cuerpo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; rotate: var(--giro, 0deg); }
 
-/* Con imagen: la del jugador, tal cual, encajada en el cuadrado sin recortar */
-.token-img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .6)); }
+/* Con imagen: la del jugador, tal cual, encajada en el cuadrado sin recortar. Su filtro va por partes, para que se sumen
+   en vez de pisarse: el tono (caído, muerto), el contorno (elegido, señalado) y la luz (su sombra o la del turno) */
+.token-img {
+  width: 100%; height: 100%; object-fit: contain; display: block;
+  filter: var(--img-tono,) var(--img-contorno,) var(--img-luz, drop-shadow(0 3px 6px rgba(0, 0, 0, .6)));
+}
 
 /* Sin imagen: el disco de latón con las iniciales */
 .token.disco .token-cuerpo {
@@ -47,11 +51,23 @@
 
 /* Le toca: se ilumina (el disco, su aro; la imagen, un halo dorado alrededor de su forma) */
 .token.disco.turno .token-cuerpo { box-shadow: 0 0 0 calc(var(--t) * .03 + 1px) #0b0907, 0 0 0 calc(var(--t) * .06 + 2px) #f0d38a, 0 0 0 calc(var(--t) * .06 + 3px) #fff1c8, 0 0 calc(var(--t) * .3) rgba(240, 211, 138, .55); }
-.token.con-imagen.turno .token-img { filter: drop-shadow(0 0 calc(var(--t) * .06) rgba(240, 211, 138, .95)) drop-shadow(0 0 calc(var(--t) * .12) rgba(240, 211, 138, .5)); }
-.token.caido .token-img, .token.caido .token-ini { filter: grayscale(1) brightness(.6); }
-/* Elegido por el Máster (para enseñarlo con Mayús + Z) */
-.token.sel::after { content: ""; position: absolute; inset: calc(var(--t) * -.08); border-radius: 50%; border: 2px dashed #9cc6f0; pointer-events: none; animation: token-sel 6s linear infinite; }
-@keyframes token-sel { to { transform: rotate(360deg); } }
+.token.con-imagen.turno { --img-luz: drop-shadow(0 0 calc(var(--t) * .06) rgba(240, 211, 138, .95)) drop-shadow(0 0 calc(var(--t) * .12) rgba(240, 211, 138, .5)); }
+.token.caido { --img-tono: grayscale(1) brightness(.6); }
+.token.caido .token-ini { filter: grayscale(1) brightness(.6); }
+/* Elegido (en la iniciativa, en las ventanas de objetivos y en el mapa). Cada jugador trae su token con la forma, el marco
+   y los márgenes que quiera, así que la marca nunca es un círculo del tamaño del hueco: con imagen, un contorno que
+   sigue lo que de verdad se ve de ella (su transparencia); sin imagen, un aro pegado al de latón del disco.
+   --sel: el color. --sel-g: el grosor. --sel-luz: lo que se difumina alrededor. */
+.token.sel { --sel: #9cc6f0; --sel-g: max(1.5px, calc(var(--t) * .025)); --sel-luz: calc(var(--t) * .08); }
+.token.con-imagen {
+  --contorno: drop-shadow(var(--sel-g) 0 0 var(--sel)) drop-shadow(calc(var(--sel-g) * -1) 0 0 var(--sel))
+    drop-shadow(0 var(--sel-g) 0 var(--sel)) drop-shadow(0 calc(var(--sel-g) * -1) 0 var(--sel)) drop-shadow(0 0 var(--sel-luz) var(--sel));
+}
+.token.con-imagen.sel { --img-contorno: var(--contorno); }
+.token.disco.sel::after {
+  content: ""; position: absolute; inset: calc(var(--t) * -.06 - 2px - var(--sel-g)); box-sizing: border-box; border-radius: 50%; pointer-events: none;
+  border: var(--sel-g) solid var(--sel); box-shadow: 0 0 var(--sel-luz) var(--sel);
+}
 
 /* La CA: un escudo de acero con ribete de latón, engarzado en el borde derecho; la cifra con la letra de la CA del
    grupo (Cinzel), grande y legible también en los tokens pequeños */
@@ -94,7 +110,8 @@
 .token-muerte.estable { color: #8fc8ff; }
 .token-muerte.muerto { color: #e8dcc4; }
 .token-muerte.muerto svg { width: 50%; height: 50%; filter: drop-shadow(0 0 calc(var(--t) * .05) #000); }
-.token.muerto .token-img, .token.muerto .token-ini { filter: grayscale(1) brightness(.35); }
+.token.muerto { --img-tono: grayscale(1) brightness(.35); }
+.token.muerto .token-ini { filter: grayscale(1) brightness(.35); }
 .token.cayendo { animation: token-aro-rojo 1.1s ease-in-out infinite; }
 @keyframes token-late { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
 @keyframes token-aro-rojo { 50% { filter: drop-shadow(0 0 calc(var(--t) * .1) rgb(255 60 40 / .8)); } }

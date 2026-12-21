@@ -26,7 +26,9 @@ export function LuzSenalado() {
   const id = CSS.escape(s.actorId);
   return (
     <style>{s.en === 'lista'
-      ? `.mf[data-actor="${id}"]:not(.fantasma) .mf-luz { display: block; }`
+      ? `.mf[data-actor="${id}"]:not(.fantasma) .mf-luz { display: block; }
+         .mf[data-actor="${id}"]:not(.fantasma) .token.con-imagen { --sel: #fff3cf; --sel-g: var(--senal-g); --sel-luz: var(--senal-luz); --img-contorno: var(--contorno); }
+         .mf[data-actor="${id}"]:not(.fantasma) .token.con-imagen .token-cuerpo { animation: mf-senal .9s ease-in-out infinite alternate; }`
       : `.ini-p[data-id="${id}"] .ini-retrato, .ini-p[data-id="esp-${id}"] .ini-retrato, .gm[data-actor="${id}"] .gm-token { filter: brightness(1.35); }`}
     </style>
   );

@@ -183,18 +183,10 @@
 .lz-obj:hover:not(:disabled) { background: rgb(from var(--af) r g b / .08); }
 .lz-obj:focus-visible { outline: 1px solid rgb(from var(--af) r g b / .8); outline-offset: 1px; }
 .lz-obj:disabled { cursor: not-allowed; opacity: .38; filter: grayscale(.8); }
-.lz-obj-token { position: relative; display: block; }
-/* El halo de elegido va DETRÁS del token y el aro alrededor, sin tocar la imagen del jugador */
-.lz-obj-token::before {
-  content: ""; position: absolute; inset: -9px; border-radius: 50%; opacity: 0; transform: scale(.85); transition: opacity .18s ease, transform .18s ease; pointer-events: none;
-  background: radial-gradient(circle, rgb(from var(--af) r g b / .5) 0%, rgb(from var(--af) r g b / .2) 45%, transparent 70%);
-}
-.lz-obj-token::after {
-  content: ""; position: absolute; inset: -5px; border-radius: 50%; opacity: 0; transition: opacity .18s ease; pointer-events: none;
-  border: 2px solid var(--af); box-shadow: 0 0 10px rgb(from var(--af) r g b / .8), inset 0 0 6px rgb(from var(--af) r g b / .5);
-}
-.lz-obj.on .lz-obj-token::before { opacity: 1; transform: none; }
-.lz-obj.on .lz-obj-token::after { opacity: 1; }
+/* En flex: el hueco mide lo mismo que el token (en bloque, el renglón le sumaba unos píxeles por debajo). La marca de
+   elegido la pinta el propio token (token.css, `.sel`), del color de su bando */
+.lz-obj-token { position: relative; display: flex; }
+.lz-obj .token.sel { --sel: var(--af); }
 .lz-obj-sello {
   position: absolute; right: -6px; bottom: -4px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; display: none; align-items: center; justify-content: center;
   background: radial-gradient(circle at 40% 35%, #f3e3ba, #cbb279 60%, #8f774e); box-shadow: 0 0 0 1px #0b0907, 0 1px 3px rgba(0, 0, 0, .8);
