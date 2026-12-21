@@ -186,9 +186,21 @@ export function cdOpcion(op: OpcionUso, competencia: number, mod: Partial<Record
   return 8 + competencia + Math.max(...op.cdDe.map((k) => mod[k] ?? 0));
 }
 
+/** El texto de una opción: el suyo o su párrafo «Nombre. …» en el rasgo. */
+export const textoDeUso = (h: Pick<HabilidadPj, 'descripcion'>, op: OpcionUso): string =>
+  op.texto ?? (h.descripcion ? textoDeOpcion(h.descripcion, op.nombre) : null) ?? '';
+
+/** Una línea para la carta de la opción: sus dados delante y la primera frase de su texto, sin pasar de `max`. */
+export function resumenDeUso(h: Pick<HabilidadPj, 'descripcion'>, op: OpcionUso, max = 110): string {
+  const dados = (op.tiradas ?? []).filter((t) => t.tipo !== 'otra' || t.etiqueta).map((t) => `${t.formula}${t.etiqueta ? ` ${t.etiqueta}` : ''}`).join(' + ');
+  const frase = textoDeUso(h, op).split(/(?<=\.)\s/)[0] ?? '';
+  const corta = frase.length > max ? `${frase.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : frase;
+  return [dados, corta].filter(Boolean).join(' · ');
+}
+
 /** El rasgo con la opción elegida, para la tarjeta del registro: su nombre, su texto, sus dados y su salvación. */
 export function conOpcion(h: HabilidadPj, op: OpcionUso, cd?: number): HabilidadPj {
-  const texto = op.texto ?? (h.descripcion ? textoDeOpcion(h.descripcion, op.nombre) : null) ?? '';
+  const texto = textoDeUso(h, op);
   const tiradas = [...(op.tiradas ?? [])];
   const salvacion: SalvacionHab | undefined = op.salvacion ? { ...op.salvacion, ...(cd !== undefined && !op.salvacion.cdConjuros ? { cd } : {}) } : undefined;
   // Con salvación, la tarjeta enseña su CD y además los dados del daño

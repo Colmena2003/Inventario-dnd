@@ -111,3 +111,14 @@ describe('opciones al usar un rasgo', () => {
     expect(taimados.map((o) => o.salvacion?.car)).toEqual(['con', 'con', 'des']);
   });
 });
+
+describe('la línea de la carta de cada opción', () => {
+  it('lleva sus dados delante y la primera frase, sin pasarse', async () => {
+    const { resumenDeUso, REGLAS_USO } = await import('./opcionesUso');
+    const brutal = REGLAS_USO.find((r) => r.rasgo === 'Wild Surge')!;
+    const r = resumenDeUso({ descripcion: '' }, brutal.opciones[1]);
+    expect(r).toMatch(/^1d12 necrótico \+ 1d12 PV temporales · Cada criatura/);
+    expect(r.length).toBeLessThanOrEqual(140);
+    expect(resumenDeUso({ descripcion: 'Uno.\n\nBear. Te vuelves duro. Y más.' }, { nombre: 'Bear' })).toBe('Te vuelves duro.');
+  });
+});

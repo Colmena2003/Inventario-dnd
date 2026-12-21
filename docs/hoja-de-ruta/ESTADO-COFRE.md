@@ -45,6 +45,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-21 · Las opciones de los rasgos, también en la mesa** (rama `claude/project-thread-r6bbre-rasgos`, encima de la
+parte 1; **sin SQL**). Parte 2 del encargo de ventanas: `ui/OpcionesRasgo.tsx` con `OpcionesAlUsar` (sale de
+`RasgoPiezas.tsx`, ahora con `CartasEleccion`) y `DialogoOpcionRasgo`, que abre la barra de la mesa (**zona PC 1**:
+`BarraMano.tsx`, `usarRasgo`) al pulsar un rasgo de `REGLAS_USO` sin receta; antes, desde la barra no se podía elegir
+opción. Gasta un uso si el rasgo los tiene (casilla). `opcionesUso.ts`: `textoDeUso` y `resumenDeUso` (dados + primera
+frase). Novedad `2026-12-21-1810`.
+
 **2026-12-21 · Elegir al lanzar: formas y tipos de daño** (rama `claude/project-thread-r6bbre`; **sin SQL**). Encargo de la
 dueña: ventanas de habilidades, opciones de hechizo y raza, con elecciones donde falten y menos clics. Parte 1, conjuros:
 `DatosConjuro.modos` (formas de lanzarlo; `domain/modosConjuro.ts`, `conModo`) y `DatosConjuro.condiciones` (las de la
