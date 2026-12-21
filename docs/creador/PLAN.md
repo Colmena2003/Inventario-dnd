@@ -8,7 +8,7 @@ La auditoría pasa de 48 a 45 huecos y de 3 a 0 de combate. Reanimador (artífic
 (`OpcionFija.enCompanero` en decisiones.ts) cambian la ficha del compañero en `fichaInvocada` (`domain/companeroReanimado.ts`;
 `DatosLanzamiento.opciones`, que también entra en `claveEnBestiario`); Improved Reanimation (9) sube el Death Burst. Circle Forms (Luna 2024)
 ya lo aplicaba formaSalvaje.ts: la auditoría lo excusa en `APLICADO_EN_SU_MODULO`. Arreglado `MECANICA` (ponía `w+` en vez de `\w+`).
-Pendiente: Superior Modifications (15, tercera modificación) no tiene menú; elegir la modificación al crear el compañero (RAW) y no en la ficha.
+Superior Modifications (15): tercera modificación con su menú (regla de Refined Reanimation). Pendiente: elegir la modificación al crear el compañero (RAW) y no en la ficha.
 
 ## 0000000. OBJETOS MÁGICOS DE 5ETOOLS (2026-12-18, rama mesa/objetos-magicos)
 Apartado `magico` del compendio (`magicos.json`, 1783 fichas). Importador `scripts/5etools/magicos.ts` (`--escribir magicos`; necesita objetos.json y

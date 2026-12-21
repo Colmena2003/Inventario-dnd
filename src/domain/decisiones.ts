@@ -162,6 +162,10 @@ const CONDUCTO: OpcionFija = {
 };
 const FEROCIDAD: OpcionFija = { nombre: 'Ferocity', descripcion: 'El dado de daño del Dreadful Swipe del compañero pasa a 1d6.', enCompanero: true };
 const REANIMADOR = 'subclase:artificer-reanimator-2024-rhw';
+// Las tres de Macabre Modifications, con su texto: en Refined Reanimation (15) no vienen en párrafos
+const HINCHADO: OpcionFija = { nombre: 'Bloated', enCompanero: true, descripcion: 'El compañero pasa a ser Grande. Cuando impacta a una criatura Grande o menor con su Dreadful Swipe, la empuja hasta 10 pies. Además, sumas tu INT al daño de su Death Burst.' };
+const DESCARNADO: OpcionFija = { nombre: 'Gaunt', enCompanero: true, descripcion: 'Su velocidad pasa a 45 pies y gana velocidad de trepar igual, incluso por techos sin pruebas. Quien elijas que empiece su turno a 10 pies de él hace una salvación de SAB contra tu CD de conjuros o queda Asustado hasta el inicio de su siguiente turno.' };
+const HUMEDO: OpcionFija = { nombre: 'Moist', enCompanero: true, descripcion: 'Gana velocidad de nadar igual a su velocidad y pasa por huecos de 1 pulgada sin gastar movimiento de más. Quien lo impacte con una tirada de ataque a 10 pies recibe daño de ácido igual a tu INT.' };
 
 
 // ── C-6: habilidades, pericias, herramientas y trucos de clase y subclase que se eligen sin menú ──
@@ -234,6 +238,8 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Strange Modifications', nivel: 5, titulo: 'Modificación del compañero' }, [CONDUCTO, FEROCIDAD]),
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Macabre Modifications', nivel: 9, titulo: 'Segunda modificación del compañero' },
     [CONDUCTO, FEROCIDAD, { nombre: 'Bloated', enCompanero: true }, { nombre: 'Gaunt', enCompanero: true }, { nombre: 'Moist', enCompanero: true }]),
+  // Superior Modifications (15): una tercera, de las mismas cinco
+  conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Refined Reanimation', nivel: 15, titulo: 'Tercera modificación del compañero' }, [CONDUCTO, FEROCIDAD, HINCHADO, DESCARNADO, HUMEDO]),
   // ── C-6: lo que se elige sin menú en clases y subclases (habilidades, pericias, herramientas, juegos, trucos) ──
   conFijas({ version: '2024', sub: 'clase:barbarian-2024', rasgo: 'Primal Knowledge', nivel: 3, titulo: 'Conocimiento primigenio' }, HAB_BARBARO.map(habOpc())),
   // Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha): no se imponen; quedan en el grupo E de C-6

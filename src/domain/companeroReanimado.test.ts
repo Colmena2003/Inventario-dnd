@@ -5,7 +5,7 @@ import { APLICADO_EN_SU_MODULO } from './auditoriaCompendio';
 import type { EntradaClase, SubclaseCompendio } from './compendio';
 import { claveEnBestiario, fichaInvocada, limiteForma, type DatosLanzamiento, type EntradaCriatura } from './compendioCriaturas';
 import { CLAVE_COMPANERO_REANIMADO, MODIFICACIONES_COMPANERO, MODIFICACIONES_DEL_ARTIFICE, modificacionesDe } from './companeroReanimado';
-import { REGLAS_TEXTO, rasgoDeOpcionTexto } from './decisiones';
+import { eleccionesTexto, REGLAS_TEXTO, rasgoDeOpcionTexto, sinMenus } from './decisiones';
 import type { HabilidadPj } from './tipos';
 
 // Los tres huecos de combate de la auditoría (2026-12-21): las modificaciones del compañero reanimado (Strange y
@@ -26,8 +26,8 @@ describe('modificaciones del compañero reanimado', () => {
   });
 
   it('cada opción del creador que dice ir en el compañero lo cambia de verdad', () => {
-    const reglas = REGLAS_TEXTO.filter((r) => r.sub === reanimador.id && /Modifications$/.test(r.rasgo));
-    expect(reglas.map((r) => r.rasgo)).toEqual(['Strange Modifications', 'Macabre Modifications']);
+    const reglas = REGLAS_TEXTO.filter((r) => r.sub === reanimador.id && /compañero/.test(r.titulo));
+    expect(reglas.map((r) => r.rasgo)).toEqual(['Strange Modifications', 'Macabre Modifications', 'Refined Reanimation']);
     for (const f of reglas.flatMap((r) => r.fijas ?? [])) {
       if (f.enCompanero) expect(MODIFICACIONES_COMPANERO).toContain(f.nombre);
       else expect([...MODIFICACIONES_DEL_ARTIFICE]).toContain(f.nombre);
@@ -35,6 +35,20 @@ describe('modificaciones del compañero reanimado', () => {
     }
     const base = fichaInvocada(companero, lanz(5));
     for (const o of MODIFICACIONES_COMPANERO) expect(fichaInvocada(companero, lanz(5, [o]))).not.toEqual({ ...base, nombre: expect.anything() });
+  });
+
+  it('Superior Modifications (15): una tercera, al subir al 15 y no antes, sin tocar el resto de Refined Reanimation', () => {
+    const titulos = (n: number) => eleccionesTexto(reanimador, n).map((e) => e.nombre);
+    expect(titulos(14)).not.toContain('Tercera modificación del compañero');
+    expect(titulos(15)).toContain('Tercera modificación del compañero');
+    expect(eleccionesTexto(reanimador, 15).find((e) => e.nombre === 'Tercera modificación del compañero')!.opciones!.map((o) => o.nombre))
+      .toEqual(['Arcane Conduit', 'Ferocity', 'Bloated', 'Gaunt', 'Moist']);
+    const tercera = elegida('Tercera modificación del compañero', 'Moist');
+    expect(tercera.descripcion).toMatch(/nadar/);
+    expect(modificacionesDe({ habilidades: [elegida('Modificación del compañero', 'Ferocity'), elegida('Segunda modificación del compañero', 'Bloated'), tercera] })).toEqual(['Bloated', 'Ferocity', 'Moist']);
+    const refinada = reanimador.rasgos.find((f) => f.nombre === 'Refined Reanimation')!;
+    const p = sinMenus({ habilidades: [{ id: 'r', nombre: 'Refined Reanimation', descripcion: refinada.descripcion, compendioId: `${reanimador.id}:refined-reanimation` }] } as never, reanimador);
+    expect(p.habilidades![0].descripcion).toMatch(/Life Transfer/);
   });
 
   it('Ferocity: Dreadful Swipe de 1d6 (con INT y el ataque del artífice)', () => {
