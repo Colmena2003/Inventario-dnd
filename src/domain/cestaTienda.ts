@@ -1,7 +1,7 @@
 // La cesta del escaparate (rediseño de las tiendas, 2026-12-21): lo que el jugador va eligiendo antes de comprar.
 // Cada línea es un artículo y de qué fila sale (la tienda o su trastienda, que se compran por separado porque son filas
 // distintas). Nunca pasa de lo que queda; lo agotado o lo que ya no está en la tienda no cuenta.
-import { precioConPct, type Articulo } from './tiendas';
+import { pctDe, precioConPct, type Articulo, type Pct } from './tiendas';
 
 export interface LineaCesta { id: string; tras: boolean; n: number }
 
@@ -25,4 +25,4 @@ export function lineasVivas(cesta: LineaCesta[], deTienda: Articulo[], deTrastie
 }
 
 /** El total en piezas de cobre, ya con el descuento o recargo de la reputación. */
-export const totalCesta = (lineas: { a: Articulo; n: number }[], pct: number) => lineas.reduce((s, l) => s + precioConPct(l.a.precioPo, pct) * l.n, 0);
+export const totalCesta = (lineas: { a: Articulo; n: number }[], pct: Pct) => lineas.reduce((s, l) => s + precioConPct(l.a.precioPo, pctDe(pct, l.a)) * l.n, 0);

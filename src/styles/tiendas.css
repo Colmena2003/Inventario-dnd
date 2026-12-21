@@ -143,7 +143,7 @@
 .tn-grupo { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--t-14100c, #14100c); font: 600 12px var(--f-titulo); letter-spacing: .07em; color: var(--t-c9b27a, #c9b27a); }
 .tn-grupo small { font: 12px var(--f-datos); letter-spacing: 0; color: var(--t-8f846f); }
 .tn-fila { display: grid; grid-template-columns: 30px minmax(0, 1fr) 170px 150px 104px; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--t-241d14, #241d14); font-size: 15px; color: var(--texto); }
-.tn-lista .tn-fila { grid-template-columns: 30px minmax(0, 1fr) 100px 96px 136px 30px; }
+.tn-lista .tn-fila { grid-template-columns: 30px minmax(0, 1fr) 100px 96px 80px 136px 30px; }
 .tn-lista .tn-fila input, .tn-lista .tn-fila select { padding: 4px 8px; font-size: 14px; }
 .tn-cab { font: 600 11px var(--f-titulo); letter-spacing: .07em; color: var(--t-9d917b); background: var(--t-14100c, #14100c); }
 .tn-fila small { font-size: 13px; color: var(--t-8f846f); }
@@ -422,6 +422,8 @@
 .tn-lista.tn-servicios { flex: none; min-height: 0; }
 .tn-lista.tn-servicios .tn-fila { grid-template-columns: minmax(0, 1fr) 170px 100px 30px; }
 .tn-servicios input[type='text'] { min-width: 0; }
+.tn-lista.tn-rebajas { flex: none; min-height: 0; }
+.tn-lista.tn-rebajas .tn-fila { grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr) 30px; }
 .esc-servicios { margin: 0 0 14px; padding: 12px 16px; border: 1px solid var(--t-2b241b); border-radius: 6px; background: rgba(0,0,0,.22); }
 .esc-servicios h3 { margin: 0 0 6px; font: 600 16px var(--f-titulo); color: var(--t-eedcb0); }
 .esc-servicios ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
