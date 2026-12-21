@@ -38,6 +38,7 @@ import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } 
 import { UI } from '../iconos';
 import { DADOS } from '../iconosJuego';
 import { DialogoLanzar } from '../LanzarConjuro';
+import { DialogoOpcionRasgo, tieneOpcionesDeUso } from '../OpcionesRasgo';
 import { DialogoLeerConjuro } from '../LeerConjuro';
 import { useMenuContextual } from '../Menu';
 import { Icono, IconoObjeto } from '../piezas';
@@ -324,6 +325,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
   const [usando, setUsando] = useState<HabilidadPj | null>(null);
+  const [eligiendo, setEligiendo] = useState<HabilidadPj | null>(null);
   const [leyendo, setLeyendo] = useState<HabilidadPj | null>(null);
 
   const lanzar = (e: MouseEvent, x: HabilidadPj) => {
@@ -343,6 +345,8 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       setUsando(x);
       return;
     }
+    // Lo que se elige cada vez que se usa (Golpe astuto, el aliento dracónico…): su ventana con una carta por opción
+    if (tieneOpcionesDeUso(x)) { setEligiendo(x); return; }
     // El poder de un objeto: un clic lo usa (gasta lo suyo y hace su efecto) y deja su tarjeta con los dados y la salvación
     if (deIdHabilidadObjeto(x.id)) { acciones.usarPoder(x); return; }
     menu(e, [
@@ -437,6 +441,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     )}>
       {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
       {leyendo && <DialogoLeerConjuro h={leyendo} bonos={bonosDeHoja(h, leyendo)} nivelPj={nivelTotal(p)} onCerrar={() => setLeyendo(null)} />}
+      {eligiendo && <DialogoOpcionRasgo p={p} h={eligiendo} acciones={acciones} onCerrar={() => setEligiendo(null)} />}
       {usando && recetaDe(estado, p, usando) && <DialogoRasgo p={p} h={usando} receta={recetaDe(estado, p, usando)!} onCerrar={() => setUsando(null)} />}
       {vista.nodo}
     </RejillaBarra>
