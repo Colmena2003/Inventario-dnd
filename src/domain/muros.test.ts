@@ -4,7 +4,7 @@ import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } fr
 import { DESHACIBLES } from './deshacer';
 import {
   bloqueado, corte, dentroDePoligono, imantar, limpiarAbiertas, motivoMuro, motivoMuros, motivoPuertaJugador, muroCerca, murosDeCadena,
-  pasoDe, poligonoVisible, tramoBloqueado, type Muro,
+  pasoDe, poligonoVisible, poligonoVisibleLineal, bloqueadoLineal, tramoBloqueado, type Muro,
 } from './muros';
 import { migrar } from './objetos';
 import type { Estado } from './tipos';
@@ -198,5 +198,64 @@ describe('muros y puertas: acciones', () => {
 
   it('todo se puede deshacer', () => {
     for (const t of ['poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces']) expect(DESHACIBLES.has(t as never)).toBe(true);
+  });
+});
+
+describe('muros: con muchos muros, el índice da lo mismo que mirarlos uno a uno', () => {
+  // Generador fijo: siempre los mismos mapas
+  const azar = (semilla: number) => () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const TIPOS = [undefined, undefined, undefined, 'terreno', 'ventana', 'etereo', 'invisible'] as const;
+  const mapa = (semilla: number, n: number) => {
+    const r = azar(semilla);
+    const muros: Muro[] = [];
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(r() * 30), y = Math.floor(r() * 30), k = r();
+      // Tramos de una casilla (lo normal al dibujar en cadena), alguno largo y alguno en diagonal o a media casilla
+      const p: Muro['p'] = k < 0.4 ? [x, y, x + 1, y] : k < 0.8 ? [x, y, x, y + 1] : k < 0.9 ? [x, y, x + Math.floor(r() * 12) - 6, y + Math.floor(r() * 12) - 6] : [x + 0.5, y, x + 0.5, y + 2];
+      if (p[0] === p[2] && p[1] === p[3]) p[2] += 1;
+      const tipo = TIPOS[Math.floor(r() * TIPOS.length)];
+      muros.push({ id: `m${i}`, p, ...(tipo ? { tipo } : {}), ...(r() < 0.1 ? { puerta: 'puerta' as const } : {}) });
+    }
+    const abiertas = muros.filter((m, i) => m.puerta && i % 2).map((m) => m.id);
+    return { muros, abiertas, r };
+  };
+  const cajaGrande = { x0: 0, y0: 0, x1: 30, y1: 30 };
+
+  it('el polígono de visión sale idéntico, con y sin radio', () => {
+    for (const semilla of [1, 7, 42]) {
+      const { muros, abiertas, r } = mapa(semilla, 300);
+      for (let i = 0; i < 9; i++) {
+        // Centros de casilla, esquinas de la rejilla (donde se juntan muros) y puntos cualquiera
+        const o = i % 3 === 0 ? { x: Math.floor(r() * 30) + 0.5, y: Math.floor(r() * 30) + 0.5 } : i % 3 === 1 ? { x: Math.floor(r() * 30), y: Math.floor(r() * 30) } : { x: r() * 30, y: r() * 30 };
+        for (const s of ['vista', 'luz'] as const) {
+          for (const radio of [undefined, 4, 12]) {
+            expect(poligonoVisible(o, muros, s, cajaGrande, radio, abiertas)).toEqual(poligonoVisibleLineal(o, muros, s, cajaGrande, radio, abiertas));
+          }
+        }
+      }
+    }
+  });
+
+  it('bloqueado sale idéntico', () => {
+    for (const semilla of [3, 11]) {
+      const { muros, abiertas, r } = mapa(semilla, 400);
+      for (let i = 0; i < 400; i++) {
+        const a = i % 2 ? { x: Math.floor(r() * 30) + 0.5, y: Math.floor(r() * 30) + 0.5 } : { x: r() * 32 - 1, y: r() * 32 - 1 };
+        const b = i % 4 < 2 ? { x: a.x + Math.floor(r() * 7) - 3, y: a.y + Math.floor(r() * 7) - 3 } : { x: r() * 30, y: r() * 30 };
+        for (const s of ['mueve', 'vista', 'luz'] as const) expect(bloqueado(a, b, muros, s, abiertas)).toBe(bloqueadoLineal(a, b, muros, s, abiertas));
+      }
+    }
+  });
+
+  it('el mismo punto con los mismos muros devuelve el mismo polígono, también si la lista es otra copia', () => {
+    const { muros } = mapa(5, 100);
+    const o = { x: 10.5, y: 10.5 };
+    const a = poligonoVisible(o, muros, 'vista', cajaGrande);
+    expect(poligonoVisible(o, muros.map((m) => ({ ...m })), 'vista', cajaGrande)).toBe(a);
+    // Con una puerta abierta ya es otro
+    const puerta = muros.find((m) => m.puerta);
+    if (puerta) expect(poligonoVisible(o, muros, 'vista', cajaGrande, undefined, [puerta.id])).not.toBe(a);
+    // Y al mover un muro, también
+    expect(poligonoVisible(o, [{ ...muros[0], p: [0, 0, 0, 1] }, ...muros.slice(1)], 'vista', cajaGrande)).not.toBe(a);
   });
 });

@@ -4,73 +4,29 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (3)
+## Primero: lo que afecta al combate (0)
 
-### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (3)
+## Después: lo demás (8)
 
-- [ ] **Once per turn, when you cast an Artificer spell from the Evocation or Necromancy school and deal damage while your companion is within N feet of you, you can add your Intelligence modifier to one damage roll of that spell. Ferocity. The damage die of the companion's Dreadful Swipe increases to NdN** (1): Strange Modifications 5 (subclase:artificer-reanimator-2024-rhw)
-- [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
-- [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
-
-## Después: lo demás (45)
-
-### Rasgos de clase o subclase que piden elegir sin menú (19)
+### Rasgos de clase o subclase que piden elegir sin menú (7)
 
 - [ ] **Replicate Magic Item 2 (Artífice)** [2024] — You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose
-- [ ] **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2014] — 3rd-level barbarian optional feature When you reach 3rd level and again at 10th level, you gain proficiency in one skill of your choice from the list of skills available to barbarians at 1st level.
 - [ ] **Bardic Versatility 4 (Bardo)** [2014] — 4th-level bard optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change in focus as you use your skills and magic: • Replace one of the skills you chose for the Experti
 - [ ] **Martial Versatility 4 (Guerrero)** [2014] — 4th-level fighter optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, as you shift the focus of your martial practice: • Replace a fighting style you know with another fighting style avail
 - [ ] **Deft Explorer 1 (Explorador)** [2014] — Choose one of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses the chosen skill. You can
-- [ ] **Favored Enemy 1 (Explorador)** [2014] — Choose a type of favored enemy: aberrations, beasts, celestials, constructs, dragons, elementals, fey, fiends, giants, monstrosities, oozes,
-- [ ] **Natural Explorer 1 (Explorador)** [2014] — Choose one type of favored terrain: arctic, coast, desert, forest, grassland, mountain, swamp, or the Underdark. When you make an Intelligen
-- [ ] **Favored Enemy improvement 14 (Explorador)** [2014] — At 14th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountere
-- [ ] **Favored Enemy and Natural Explorer improvements 6 (Explorador)** [2014] — At 6th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountere
 - [ ] **Sorcerous Versatility 4 (Hechicero)** [2014] — 4th-level sorcerer optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing the magic within you flowing in new ways: • Replace one of the options you chose for the Metamagic featur
 - [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
-- [ ] **Spellcasting 3 (subclase:fighter-eldritch-knight-2024)** [2024] — You know two cantrips of your choice from the Wizard spell list (see that class's section for its list). Ray of Frost and Shocking Grasp are recommended. Whenever
-- [ ] **Spellcasting 3 (subclase:fighter-eldritch-knight)** [2014] — You learn two cantrips of your choice from the wizard spell list. You learn an additional wizard cantrip of your choice at 10th level. Spell Slots. The Eldritch Kn
-- [ ] **Spellcasting 3 (subclase:monk-mystic-arts-2024-au)** [2024] — You know two cantrips of your choice from the Sorcerer spell list. Blade Ward and Thunderclap are recommended. Whenever you gain a Monk level, you can replace one
-- [ ] **Draconic Gift 3 (subclase:ranger-drakewarden-ftd)** [2014] — You learn to speak, read, and write Draconic or one other language of your choice.
-- [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster-2024)** [2024] — You know three cantrips: Mage Hand and two other cantrips of your choice from the Wizard spell list (see that class's section for its list). Mind Sliver and Minor Illusion are recommended. Whenever
-- [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster)** [2014] — You learn three cantrips: mage hand and two other cantrips of your choice from the wizard spell list. You learn another wizard cantrip of your choice at 10th level. Spell Slots. The Arcane Trickster
-- [ ] **Vestige Spells 3 (subclase:warlock-vestige-2024-au)** [2024] — Select one of the following Cleric domains: Life, Light, Trickery, or War. The Domain Spells of your chosen domain are Warlock spells for you. When
 
-### Razas, dotes y opciones que la app no aplica (20)
+### Razas, dotes y opciones que la app no aplica (1)
 
-- [ ] **Gaze of Two Minds (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Eldritch Adept (dote)** [2014] — La app no aplica nada de esto
-- [ ] **Fighting Initiate (dote)** [2014] — La app no aplica nada de esto
-- [ ] **Metamagic Adept (dote)** [2014] — La app no aplica nada de esto
-- [ ] **Sharp Eye (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Tireless Reveler (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Vampire's Plaything (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Bond of the Talisman (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Boots of the Winding Path (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Elemental Attunement (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Ghostly Gaze (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Helm of Awareness (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Lessons of the First Ones (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Pact of the Talisman (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Relentless Hex (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Replicate Magic Item (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Shape the Flowing River (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Spell-Refueling Ring (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Voice of the Chain Master (opcion)** [2014] — La app no aplica nada de esto
 
-### Rasgos con conjuros siempre preparados que no llegan a la ficha (6)
-
-- [ ] **You always have those spells prepared, and you can cast them at their lowest level without expending a spell slot. To cast either spell at a hig** (1): Spell Mastery 18
-- [ ] **You always have these spells prepared, and you can cast each of them once at level N without expending a spell slot. When you do so, you can't c** (1): Signature Spells 20
-- [ ] **You always have these spells prepared, they don't count against the number of spells you have prepared, and you can cast each of them once at Nr** (1): Signature Spells 20
-- [ ] **You always have the chosen spells prepared, and whenever you gain a Bard level, you can replace one of the spells with another spell that meets** (1): Magical Discoveries 6 (subclase:bard-lore-2024)
-- [ ] **You thereafter always have those spells prepared. Whenever you gain a Cleric level, you can replace one of these spells with another Wizard spell of the sa** (1): Magical Mastery 17 (subclase:cleric-arcana-2024-au)
-- [ ] **When you reach a Warlock level equal to a Cleric level listed on the Domain Spells table for the domain you have chosen, you thereafter always have the listed spells prepared. For example, if you chose the War Domain for this feature, when you reach Warlock level N, you would** (1): Vestige Spells 3 (subclase:warlock-vestige-2024-au)
-
-## Aparte: se eligen en la mesa al usarlos (113)
+## Aparte: se eligen en la mesa al usarlos (114)
 
 > No cuentan como huecos (decidido el 2026-11-30 y el 2026-12-02): el rasgo pide elegir a quién afecta o qué opción usar en el momento (o al descansar), y eso se decide en la mesa (A2.8; ELIGE_AL_USAR en auditoriaCompendio.ts).
 
+- **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
 - **Bardic Inspiration 1 (Bardo)** [2014] — To do so, you use a bonus action on your turn to choose one creature other than yourself within 60 feet of you who can hear you. That creature gains one Bardic Inspiration die, a d6. Once w
 - **Channel Divinity 2 (Clérigo)** [2024] — Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitate
 - **Self-Restoration 10 (Monje)** [2024] — Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food

@@ -24,10 +24,10 @@ describe('auditoría de automatización del compendio', () => {
       'subclase:fighter-arcane-archer-xge|3|arcane shot', 'subclase:fighter-rune-knight-tce|3|rune carver',
       'subclase:monk-four-elements|3|disciple of the elements', 'clase:artificer|2|infuse item']) expect(claves.has(c)).toBe(false);
     // Lo que ya tiene menú desde C-6 deja de contar (herramientas del Maestro de batalla, trucos del Iniciado arcano); lo
-    // que no, sigue: el dominio a elegir de los Conjuros del vestigio
+    // que no, sigue. El dominio a elegir de los Conjuros del vestigio tiene menú desde el 2026-12-21
     expect(claves.has('subclase:fighter-battle-master|3|student of war')).toBe(false);
     expect(claves.has('subclase:cleric-arcana-scag|1|arcane initiate')).toBe(false);
-    expect(claves.has('subclase:warlock-vestige-2024-au|3|vestige spells')).toBe(true);
+    expect(claves.has('subclase:warlock-vestige-2024-au|3|vestige spells')).toBe(false);
   });
 
   it('lo que solo pide elegir a quién afecta al usarlo va aparte y no cuenta como hueco (decidido el 2026-11-30)', () => {

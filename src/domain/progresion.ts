@@ -3,8 +3,8 @@
 // Es el motor común del creador de personajes (creador.ts: crear es aplicar el nivel 1) y de la subida de nivel.
 // Todo son funciones puras; los ids de los rasgos nuevos se dan desde fuera para que repetir el cambio no los duplique.
 
-import { rasgoDeEntrada, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type RasgoClase, type SubclaseCompendio } from './compendio';
-import { conjurosAlDia, faltaConjuros, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
+import { doteDeOpcion, rasgoDeEntrada, rasgosDeOpcionesDote, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type RasgoClase, type SubclaseCompendio } from './compendio';
+import { conCaracteristica, conjurosAlDia, faltaConjuros, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
 import { conjurosDeRasgos } from './conjurosRasgo';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
@@ -175,7 +175,8 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     elecciones,
     conjuros: conjurosDe(clase, nivel, nivelMaxForzado),
     experto: expertoDe(clase, nivel),
-    conjurosRasgo: conjurosDeRasgos(clase.id, subclase?.id, delNivel, (subclase?.rasgos ?? []).filter((r) => (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel))),
+    conjurosRasgo: conjurosDeRasgos(clase.id, subclase?.id, delNivel, (subclase?.rasgos ?? []).filter((r) => (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)),
+      (n) => (eligeSubclase ? n <= nivel : n === nivel)),
   };
 }
 
@@ -234,7 +235,11 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
       if (pacto) { falta.push(`${o.nombre}: ${pacto.charAt(0).toLowerCase()}${pacto.slice(1)}`); continue; }
       const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
       if (yaTiene.has(o.nombre) && !ficha?.repetible) { falta.push(`${eleccion.nombre}: ya tiene ${o.nombre}`); continue; }
-      if (ficha) try { rasgoDeEntrada(ficha, 'x', o); falta.push(...faltaConjuros(ficha, o, nivelPj, cat.conjuros)); } catch (err) { falta.push(`${o.nombre}: ${(err as Error).message}`); }
+      if (ficha) try { rasgoDeEntrada(ficha, 'x', o); falta.push(...faltaConjuros(ficha, o, nivelPj, cat.conjuros)); } catch (err) { falta.push(`${o.nombre}: ${(err as Error).message}`); continue; }
+      // La dote que da la opción (Lessons of the First Ones): una que no tenga ya, con lo que pida ella
+      const sub = ficha && doteDeOpcion(cat.dotes, ficha, o);
+      if (sub && yaTiene.has(sub.nombre) && !sub.repetible) { falta.push(`${o.nombre}: ya tiene ${sub.nombre}`); continue; }
+      if (sub) try { rasgoDeEntrada(sub, 'x', o.doteOpcion ?? {}); falta.push(...faltaConjuros(sub, o.doteOpcion, nivelPj, cat.conjuros)); } catch (err) { falta.push(`${sub.nombre}: ${(err as Error).message}`); }
     }
   }
   if (g.conjuros) {
@@ -290,7 +295,9 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   // Una dote u opción de clase con conjuros (Iniciado en la magia, Armor of Shadows, Blessed Warrior…) los pone en la ficha con lo elegido
   const conDote = (dote: EntradaDote | EntradaOpcion, el: Eleccion | undefined): HabilidadPj[] => {
     const rasgo = rasgoDeEntrada(dote, ids(), el);
-    return [rasgo, ...rasgosDeConjuros(dote, el, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos])];
+    const sub = doteDeOpcion(cat.dotes, dote, el);
+    const deSub = sub ? [{ ...rasgoDeEntrada(sub, ids(), el?.doteOpcion ?? {}), origen: dote.id }, ...rasgosDeConjuros(sub, el?.doteOpcion, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos])] : [];
+    return [rasgo, ...rasgosDeOpcionesDote(cat.opciones, dote, el, ids, (o, i, car) => rasgosDeConjuros(conCaracteristica(o, car), {}, nivelTotal(p), cat.conjuros, i)), ...rasgosDeConjuros(dote, el, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos]), ...deSub];
   };
   if (g.mejora && d.rasgoPropio) nuevos.push(rasgoPersonalizado(d.rasgoPropio, ids()));
   else if (g.mejora) nuevos.push(...conDote(cat.dotes.find((x) => x.id === d.mejora!.doteId)!, d.mejora));

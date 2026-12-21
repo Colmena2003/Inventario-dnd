@@ -519,6 +519,8 @@ export interface HabilidadPj {
   fuente?: FuenteConjuro;
   /** Sus usos (`usos`/`usosMax`) son lanzamientos gratis, sin espacio, además de poder lanzarlo con espacios. */
   usosGratis?: boolean;
+  /** Tiene tantos usos como su bonificador por competencia: suben solos con el nivel (usosRaza.ts, `usosPorCompetenciaDe`). */
+  usosPb?: boolean;
   /** Lo que hace solo: armas que añade a la hoja y pasivas que se aplican al lanzar conjuros (mecanicasRasgo.ts). */
   mecanicas?: MecanicaRasgo[];
   /** Una resistencia que se elige y se puede cambiar (Fiendish Resilience, A2.12): de qué tipos y cuándo se cambia. */
@@ -681,6 +683,8 @@ export interface Personaje {
    * «resurgimiento» (Resurgimiento salvaje, un uso por un espacio de nivel 1) y «mago» (Archidruida, Mago de la naturaleza).
    */
   formaCanjes?: ('resurgimiento' | 'mago')[];
+  /** Lo que ha explorado en cada escena con la visión encendida, para verlo igual desde cualquier dispositivo (explorado.ts). */
+  explorado?: import('./explorado').Explorado;
 }
 
 // ── Objetos ────────────────────────────────────────────────────────

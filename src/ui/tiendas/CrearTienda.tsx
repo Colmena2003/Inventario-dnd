@@ -17,7 +17,9 @@ import {
   categoriaTienda, CD_TRASTIENDA, claveCiudad, DISENOS, NIVELES_REPUTACION, NOMBRE_CATEGORIA, NOMBRE_DISENO, NOMBRE_REPUTACION, precioSugeridoPo,
   reglasTiendas, reputacionEn, requisitoCompleto, tiendasDeLista, trastiendaDe, vendedorDe, VENTA_PCT,
   type Articulo, type CategoriaTienda, type DisenoTienda, type NivelReputacion, type RequisitoTrastienda, type Tienda,
+  NOMBRE_TIPO_SERVICIO, SERVICIOS_MAX, TIPOS_SERVICIO, type Servicio, type TipoServicio, CATEGORIAS_TIENDA, REBAJAS_MAX, type Rebaja,
 } from '../../domain/tiendas';
+import { leerReloj, segundosDe } from '../../domain/reloj';
 import type { DatosFicha, Rareza } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
@@ -69,6 +71,17 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     ...(trasAntes?.articulos ?? []).map((a) => ({ ...a, dentro: true, ...(a.fichaId && secretas.has(a.fichaId) ? { secreto: true } : {}) })),
   ]);
   const [pendientes, setPendientes] = useState<Record<string, Pendiente>>({});
+  /** Lo que se contrata aquí (curación, identificar…). */
+  const [servicios, setServicios] = useState<Servicio[]>(t?.servicios ?? []);
+  const cambiarServicio = (id: string, c: Partial<Servicio>) => setServicios((l) => l.map((s) => (s.id === id ? { ...s, ...c } : s)));
+  const nuevoServicio = (tipo: TipoServicio) => setServicios((l) => [...l, {
+    id: crypto.randomUUID(), tipo, nombre: tipo === 'curacion' ? 'Curación completa' : tipo === 'identificar' ? 'Identificar un objeto' : 'Servicio',
+    precioPo: tipo === 'curacion' ? 10 : tipo === 'identificar' ? 20 : 1,
+  }]);
+
+  const [rebajas, setRebajas] = useState<Rebaja[]>(t?.rebajas ?? []);
+  const cambiarRebaja = (id: string, c: Partial<Rebaja>) => setRebajas((l) => l.map((r) => (r.id === id ? { ...r, ...c } : r)));
+  const sinVacios = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as T;
 
   // Buscador
   const [compendio, setCompendio] = useState<EntradaObjeto[]>();
@@ -155,10 +168,13 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     const fuera = lineas.filter((l) => !l.dentro && !l.secreto).map(limpia);
     const dentro = lineas.filter((l) => l.dentro || l.secreto).map(limpia);
     const datos = {
-      nombre, articulos: fuera, ventaPct, ...(t?.vendedorId ? { vendedorId: t.vendedorId } : {}),
+      nombre, articulos: fuera, ...(servicios.some((s) => s.nombre.trim()) ? { servicios: servicios.filter((s) => s.nombre.trim()) } : {}), ventaPct, ...(t?.vendedorId ? { vendedorId: t.vendedorId } : {}),
       vendedor: { nombre: vNombre, ...(vOficio.trim() ? { oficio: vOficio } : {}), ...(vImagen ? { imagenUrl: vImagen } : {}) },
       ...(t?.abierta ? { abierta: true } : {}), ...(t?.notas ? { notas: t.notas } : {}), ...(ciudad.trim() ? { ciudad } : {}), diseno,
       ...(frase.trim() ? { frase } : {}), ...(req && dentro.length ? { requisito: req } : {}),
+      ...(rebajas.length ? { rebajas: rebajas.map(sinVacios) } : {}),
+      // La reposición empieza mañana: hoy quedan las existencias que se pongan aquí
+      ...(lineas.some((l) => l.repone != null) ? { repuestaDia: t?.repuestaDia ?? leerReloj(segundosDe(estado)).dia } : {}),
     };
     const trastienda = dentro.length ? { nombre: `${nombre.trim()} · trastienda`, articulos: dentro, ...(trasAntes?.abierta ? { abierta: true } : {}) } : trasAntes ? null : undefined;
     const cambiaRep = ciudad.trim() && nivel !== reputacionEn(estado, ciudad);
@@ -282,7 +298,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
 
             <h3 className="tn-sec">En la tienda · {nFuera} en los estantes{nDentro ? ` · ${nDentro} en la trastienda` : ''}</h3>
             <div className="tn-lista" role="table" aria-label="Lo que vende la tienda">
-              <div className="tn-fila tn-cab" role="row"><span /><span>Objeto</span><span>Precio (po)</span><span>Existencias</span><span>Dónde</span><span /></div>
+              <div className="tn-fila tn-cab" role="row"><span /><span>Objeto</span><span>Precio (po)</span><span>Existencias</span><span title="Cada día nuevo del reloj vuelve a haber al menos tantos">Repone</span><span>Dónde</span><span /></div>
               {lineas.length === 0 && <p className="tn-vacio">Aún no vende nada: usa el buscador, una plantilla o vuelca una carpeta.</p>}
               {lineas.map((a) => (
                 <div key={a.id} className="tn-fila" role="row">
@@ -290,6 +306,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                   <span className="tn-n">{a.datos.nombre} <small>{NOMBRE_CATEGORIA[categoriaTienda(a.datos)].toLocaleLowerCase('es')}</small></span>
                   <input type="number" min={0} step="0.1" aria-label={`Precio de ${a.datos.nombre}`} value={a.precioPo} onChange={(e) => cambiar(a.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
                   <input type="number" min={0} placeholder="sin límite" aria-label={`Existencias de ${a.datos.nombre}`} value={a.quedan ?? ''} onChange={(e) => cambiar(a.id, { quedan: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} />
+                  <input type="number" min={0} placeholder="—" title="Cada día nuevo del reloj vuelve a haber al menos tantos" aria-label={`Reposición diaria de ${a.datos.nombre}`} value={a.repone ?? ''} onChange={(e) => cambiar(a.id, { repone: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} />
                   {a.secreto ? <span className="tn-secreto">🔒 Trastienda</span> : (
                     <select aria-label={`Dónde va ${a.datos.nombre}`} value={a.dentro ? 'dentro' : 'fuera'} onChange={(e) => cambiar(a.id, { dentro: e.target.value === 'dentro' })}>
                       <option value="fuera">Estantería</option><option value="dentro">Trastienda</option>
@@ -299,6 +316,49 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 </div>
               ))}
             </div>
+
+            <h3 className="tn-sec">Servicios · {servicios.length}</h3>
+            <div className="tn-lista tn-servicios" role="table" aria-label="Servicios de la tienda">
+              <div className="tn-fila tn-cab" role="row"><span>Servicio</span><span>Tipo</span><span>Precio (po)</span><span /></div>
+              {servicios.length === 0 && <p className="tn-vacio">Sin servicios. Curación e identificar se hacen solos cuando aceptas el trato; los demás los resuelves tú.</p>}
+              {servicios.map((s) => (
+                <div key={s.id} className="tn-fila" role="row">
+                  <input type="text" maxLength={80} aria-label="Nombre del servicio" value={s.nombre} onChange={(e) => cambiarServicio(s.id, { nombre: e.target.value })} />
+                  <select aria-label={`Tipo de ${s.nombre}`} value={s.tipo} onChange={(e) => cambiarServicio(s.id, { tipo: e.target.value as TipoServicio })}>
+                    {TIPOS_SERVICIO.map((k) => <option key={k} value={k}>{NOMBRE_TIPO_SERVICIO[k]}</option>)}
+                  </select>
+                  <input type="number" min={0} step="0.1" aria-label={`Precio de ${s.nombre}`} value={s.precioPo} onChange={(e) => cambiarServicio(s.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
+                  <button type="button" className="ibtn" aria-label={`Quitar ${s.nombre}`} onClick={() => setServicios((l) => l.filter((x) => x.id !== s.id))}><Icono d={UI.cruz} size={14} /></button>
+                </div>
+              ))}
+            </div>
+            {servicios.length < SERVICIOS_MAX && (
+              <span className="tn-eds" role="group" aria-label="Añadir un servicio">
+                {TIPOS_SERVICIO.map((k) => <button key={k} type="button" className="tn-chip" onClick={() => nuevoServicio(k)}>+ {NOMBRE_TIPO_SERVICIO[k]}</button>)}
+              </span>
+            )}
+            <small className="tn-nota">Curación deja al personaje con todos sus PV; identificar destapa un objeto sin identificar que el jugador elige.</small>
+
+            <h3 className="tn-sec">Rebajas · {rebajas.length}</h3>
+            <div className="tn-lista tn-rebajas" role="table" aria-label="Rebajas de la tienda">
+              <div className="tn-fila tn-cab" role="row"><span>Descuento (%)</span><span>En qué</span><span>Para quién</span><span /></div>
+              {rebajas.length === 0 && <p className="tn-vacio">Sin rebajas. Se suman al descuento o recargo de la reputación de la ciudad.</p>}
+              {rebajas.map((r) => (
+                <div key={r.id} className="tn-fila" role="row">
+                  <input type="number" min={1} max={90} aria-label="Descuento en %" value={r.pct} onChange={(e) => cambiarRebaja(r.id, { pct: Math.max(1, Math.min(90, Number(e.target.value) || 1)) })} />
+                  <select aria-label="En qué se aplica" value={r.categoria ?? ''} onChange={(e) => cambiarRebaja(r.id, { categoria: (e.target.value || undefined) as CategoriaTienda | undefined })}>
+                    <option value="">Todo (y los servicios)</option>
+                    {CATEGORIAS_TIENDA.map((c) => <option key={c} value={c}>{NOMBRE_CATEGORIA[c]}</option>)}
+                  </select>
+                  <select aria-label="Para quién" value={r.personajeId ?? ''} onChange={(e) => cambiarRebaja(r.id, { personajeId: e.target.value || undefined })}>
+                    <option value="">Toda la party</option>
+                    {estado.personajes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                  </select>
+                  <button type="button" className="ibtn" aria-label="Quitar la rebaja" onClick={() => setRebajas((l) => l.filter((x) => x.id !== r.id))}><Icono d={UI.cruz} size={14} /></button>
+                </div>
+              ))}
+            </div>
+            {rebajas.length < REBAJAS_MAX && <span className="tn-eds"><button type="button" className="tn-chip" onClick={() => setRebajas((l) => [...l, { id: crypto.randomUUID(), pct: 10 }])}>+ Rebaja</button></span>}
 
             <div className="tn-dos tn-pie-reglas">
               <div className="tn-caja">
