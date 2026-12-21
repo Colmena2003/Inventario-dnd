@@ -693,7 +693,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#boots%20of%20the%20winding%20path_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -702,7 +702,12 @@
    "Artífice"
   ],
   "prerrequisito": "Nivel 6 de artífice, Objeto: A pair of boots (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): acción adicional: se teletransporta hasta 15 pies a un espacio que haya ocupado este turno y pueda ver"
+   }
+  ]
  },
  {
   "id": "opcion:brace-tce",
@@ -1561,7 +1566,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#elemental%20attunement_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disciplina elemental",
   "tipos": [
    "ED"
@@ -1569,7 +1574,12 @@
   "clases": [
    "Monje"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Acción: efecto elemental menor a 30 pies (chispas, soplo de aire, niebla o temblor; encender o apagar una antorcha; enfriar o calentar 1 libra 1 hora; moldear un cubo de 1 pie durante 1 minuto)"
+   }
+  ]
  },
  {
   "id": "opcion:empowered-spell",
@@ -2162,7 +2172,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#gaze%20of%20two%20minds_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2170,7 +2180,12 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Acción: toca a un humanoide voluntario y percibe con sus sentidos hasta el final de su siguiente turno (mantenerlo cuesta su acción); mientras, está cegado y ensordecido para lo suyo"
+   }
+  ]
  },
  {
   "id": "opcion:gaze-of-two-minds-2024",
@@ -2181,7 +2196,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#gaze%20of%20two%20minds_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2190,7 +2205,12 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 5 de brujo",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Acción adicional: toca a una criatura voluntaria y percibe con sus sentidos hasta el final de su siguiente turno (mantenerlo cuesta su acción adicional); a 60 pies, lanza conjuros desde su espacio"
+   }
+  ]
  },
  {
   "id": "opcion:ghostly-gaze-xge",
@@ -2622,7 +2642,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#helm%20of%20awareness_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -2631,7 +2651,12 @@
    "Artífice"
   ],
   "prerrequisito": "Nivel 10 de artífice, Objeto: A helmet (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): ventaja en la iniciativa; no puede ser sorprendido salvo incapacitado"
+   }
+  ]
  },
  {
   "id": "opcion:hill-rune-tce",
@@ -4060,7 +4085,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#relentless%20hex_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -4069,7 +4094,12 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 7 de brujo, Conjuro Hex o un rasgo que maldiga",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Acción adicional: se teletransporta 30 pies a un espacio a 5 pies del objetivo que tenga maldito (Hex, Hexblade's Curse, Sign of Ill Omen) y pueda ver"
+   }
+  ]
  },
  {
   "id": "opcion:repeating-shot-tce",
@@ -4584,7 +4614,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#shape%20the%20flowing%20river_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Disciplina elemental",
   "tipos": [
    "ED"
@@ -4592,7 +4622,12 @@
   "clases": [
    "Monje"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "1 ki (acción): a 120 pies, convierte agua en hielo o al revés en un área de hasta 30 pies de lado y la moldea (zanjas, muros, pilares de hasta la mitad del lado); no puede atrapar ni herir"
+   }
+  ]
  },
  {
   "id": "opcion:shroud-of-shadow-xge",
@@ -4666,7 +4701,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#spell-refueling%20ring_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Infusión",
   "tipos": [
    "AI"
@@ -4675,7 +4710,12 @@
    "Artífice"
   ],
   "prerrequisito": "Nivel 6 de artífice, Objeto: A ring (requires attunement)",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "En el objeto infundido (ponlo en el editor del objeto): una vez al día, como acción, recupera un espacio de conjuro de nivel 3 o menos"
+   }
+  ]
  },
  {
   "id": "opcion:stone-rune-tce",
@@ -5376,7 +5416,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#voice%20of%20the%20chain%20master_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -5385,7 +5425,12 @@
    "Brujo"
   ],
   "prerrequisito": "Pact of the Chain",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Habla por telepatía con su familiar, percibe con sus sentidos en el mismo plano y puede hablar con su voz a través de él"
+   }
+  ]
  },
  {
   "id": "opcion:water-whip",

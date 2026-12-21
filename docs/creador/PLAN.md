@@ -15,6 +15,7 @@ Usos por competencia de dotes y opciones: `usosPorCompetenciaDe` (usosRaza.ts) e
 Magical Tinkering pasa a ELIGE_AL_USAR. Huecos: 27 (7 rasgos: las «Versatility» y Primal Knowledge/Deft Explorer opcionales de Tasha, y Replicate Magic Item).
 Superior Modifications (15): tercera modificación con su menú (regla de Refined Reanimation). Pendiente: elegir la modificación al crear el compañero (RAW) y no en la ficha.
 Dotes que dan opciones de clase (Fighting Initiate, Metamagic Adept, Eldritch Adept): `EleccionOpcionDote.deClase` (+ `cuantas`, `car`) en curadoDotes.ts; `rasgosDeOpcionesDote` pone cada opción como rasgo (`origen` = la dote) y sus conjuros fijos con `conCaracteristica`, en `base` (creador), `conDote` (progresión) y `anadirEntrada` (compendio: `opcionesClase` y `conjurosDeOpcion`). Huecos: 18.
+Recordatorios (curadoOpciones.ts) para 9 opciones solo texto: 3 infusiones, 2 disciplinas elementales, Gaze of Two Minds (2014 y 2024), Relentless Hex y Voice of the Chain Master. Huecos: 9.
 
 ## 0000000. OBJETOS MÁGICOS DE 5ETOOLS (2026-12-18, rama mesa/objetos-magicos)
 Apartado `magico` del compendio (`magicos.json`, 1783 fichas). Importador `scripts/5etools/magicos.ts` (`--escribir magicos`; necesita objetos.json y
