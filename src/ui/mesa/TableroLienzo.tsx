@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { DibujoVision, LienzoTablero, MarcaAlinear, OyentesLienzo } from '../../tablero/Lienzo';
 import type { Niebla } from '../../domain/niebla';
+import type { FiguraMesa } from '../../domain/figuras';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
 
@@ -50,11 +51,13 @@ interface Props {
   nieblaOpaca?: boolean;
   /** La visión y la luz (M-7): el campo de quien mira; null o sin ella, se ve todo el mapa. */
   vision?: DibujoVision | null;
+  /** Las figuras de color de la escena (B7, figuras.ts). */
+  figuras?: readonly FiguraMesa[];
 }
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
 
-export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, capa, niebla, nieblaOpaca = false, vision = null }: Props) {
+export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, capa, niebla, nieblaOpaca = false, vision = null, figuras }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const capaRef = useRef<HTMLDivElement>(null);
   const [lienzo, setLienzo] = useState<LienzoTablero | null>(null);
@@ -92,6 +95,7 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
   useEffect(() => { lienzo?.ponerOpciones({ esDm, cuadricula }); }, [lienzo, esDm, cuadricula]);
   useEffect(() => { lienzo?.ponerNiebla(niebla, nieblaOpaca); }, [lienzo, niebla, nieblaOpaca]);
   useEffect(() => { lienzo?.ponerVision(vision); }, [lienzo, vision]);
+  useEffect(() => { lienzo?.ponerFiguras(figuras); }, [lienzo, figuras]);
   useEffect(() => { lienzo?.ponerOpciones({ resolucion: resolucion(escala) }); }, [lienzo, escala]);
   useEffect(() => { lienzo?.ponerOyentes(oyentes ?? {}); }, [lienzo, oyentes]);
 

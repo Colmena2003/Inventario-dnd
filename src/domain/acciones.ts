@@ -38,7 +38,7 @@ import {
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } from './monedas';
 import { aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
-import { moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
+import { colorAreaEfecto, moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
 import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, esActor, fijarPvTemporalesActor, instancia, pasarTiempoCondiciones } from './actor';
@@ -152,6 +152,8 @@ export type CuerpoAccion =
   | { tipo: 'quitar-efecto'; personajeId: string; efectoId: string }
   /** Mueve el área que un conjuro ha dejado en el mapa (areasMesa.ts): la de quien lo lanza. */
   | { tipo: 'mover-area'; actorId: string; efectoId: string; plantilla: Plantilla }
+  /** Cambia el color de un área que se queda en el mapa (areasMesa.ts). */
+  | { tipo: 'color-area'; actorId: string; efectoId: string; color: string }
   | { tipo: 'terminar-concentracion'; personajeId: string }
   | { tipo: 'pasar-tiempo'; segundos: number }
   // El DM pone el reloj de la campaña en un día y una hora (reloj.ts)
@@ -433,7 +435,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       const p = e.personajes.find((x) => x.id === a.personajeId);
       return m ?? (p ? motivoConocidas(p, a.claves, null) : 'Ese personaje ya no está');
     }
-    case 'mover-area':
+    case 'mover-area': case 'color-area':
       // La de un personaje, su jugador (o el DM); la de una criatura, el DM
       return instancia(e, a.actorId) ? (esDm(rol) ? null : 'Las criaturas las lleva el DM') : pj(a.actorId);
     case 'lanzar-hechizo':
@@ -740,6 +742,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, enTurnoDe(a.cambios, e));
     case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
     case 'mover-area': return moverAreaEfecto(e, a.actorId, a.efectoId, a.plantilla);
+    case 'color-area': return colorAreaEfecto(e, a.actorId, a.efectoId, a.color);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
     case 'pasar-tiempo': return avanzarReloj(pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado, a.segundos);
     case 'fijar-reloj': return fijarReloj(e, a.dia, a.hora, a.minuto ?? 0);
