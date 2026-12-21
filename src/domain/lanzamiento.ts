@@ -4,6 +4,7 @@
 // nuevo sin que cambien los números. Los enemigos no tienen PV en la app: su resultado queda en la tarjeta del
 // registro, con el total y la CD, y lo aplica la mesa.
 
+import { conModo } from './modosConjuro';
 import { lanzaEnForma } from './formaSalvaje';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
@@ -273,6 +274,8 @@ export interface EleccionLanzamiento {
    */
   criaturas?: string[];
   elegido?: string;
+  /** La forma de lanzarlo, si tiene varias (modosConjuro.ts): sus datos sustituyen a los del conjuro. */
+  modo?: string;
   /** Dónde se ha puesto su área en el mapa (mesa/AreaMesa.tsx): si dura, se queda ahí con el efecto de quien lo lanza. */
   area?: { escenaId: string; plantilla: Plantilla; color: string; sigue?: boolean };
   /** Metamagia elegida (metamagia.ts) y, con Transmutado, el tipo de daño nuevo. */
@@ -330,7 +333,7 @@ export const areaApunta = (area: { forma: string } | undefined | null): boolean 
 /** Por qué no se puede lanzar así (o null). */
 export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | null {
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
-  const h = el.hechizo;
+  const h = conModo(el.hechizo, el.modo);
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
   // [5e] Forma salvaje (2014 y 2024): «You can't cast spells»
   // salvo desde el nivel 18 de druida (Beast Spells)
@@ -354,6 +357,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   if (el.objetivos.some((id) => !e.personajes.some((x) => x.id === id))) return 'Uno de los objetivos ya no está en la party';
   if (otros.some((id) => !esActor(e, id))) return 'Uno de los objetivos ya no está en la mesa';
   if (new Set([...el.objetivos, ...otros]).size !== el.objetivos.length + otros.length) return 'Un objetivo está repetido';
+  if (h.conjuro.modos?.length) return h.conjuro.modos.length === 2 ? `Elige cómo lanzarlo: ${h.conjuro.modos.map((m) => m.nombre).join(' o ')}` : 'Elige cómo lanzarlo';
   if (h.conjuro.elige && !el.elegido) return `Elige: ${h.conjuro.elige.titulo}`;
   return null;
 }
@@ -367,9 +371,11 @@ export function salvacionDeTirada(t: Tirada, car: Caracteristica, cd: number): S
 const describirEfecto = (ef: EfectoTemporal) => `${ef.modificadores.map(describirMod).join(' · ') || ef.nombre} (${textoDuracion(ef.duracion)})`;
 
 /** Prepara el lanzamiento: comprueba que se pueda, tira todos los dados y decide qué le pasa a cada uno. */
-export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar: (caras: number) => number = azar): ResultadoLanzamiento {
-  const motivo = motivoNoLanzar(e, el);
+export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar: (caras: number) => number = azar): ResultadoLanzamiento {
+  const motivo = motivoNoLanzar(e, el0);
   if (motivo) return { ok: false, motivo };
+  // Con la forma elegida, el conjuro ya es el de esa forma
+  const el = { ...el0, hechizo: conModo(el0.hechizo, el0.modo) };
   const p = e.personajes.find((x) => x.id === el.lanzadorId)!;
   // La metamagia puede cambiar el conjuro (tipo de daño, duración) y cómo se tiran las salvaciones
   const meta = aplicarMetamagia(e, p, el.hechizo, el.nivel, el.metamagia, el.transmutarA);
@@ -582,7 +588,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   } else if (c.concentracion && (afectados.length || partyFalla.length)) {
     // Sin modificadores que poner (Hold Person, Dominate, Faerie Fire…): quien falla la salvación lleva su marca mientras
     // dure, con su icono, y se acaba con la concentración de quien lo lanzó.
-    const cond = condicionesDeConjuro(h.nombre);
+    const cond = c.condiciones ?? condicionesDeConjuro(h.nombre);
     for (const id of [...afectados, ...partyFalla]) {
       if (cond && salv) {
         const repite = salvacionRepetida(cond, salv.car, cd);
@@ -732,7 +738,8 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   // Con ataque y salvación van por orden: primero el ataque y, en otra tarjeta, la salvación con su daño
   const dosPasos = conAtaque && !!salv;
   if (!sinMasQueContar) {
-    const detalles = detallesConjuro(c);
+    // Lo elegido al lanzarlo, delante: «Reducir», «Tipo de daño: fuego»
+    const detalles = [...(el.modo ? [el.modo] : []), ...(c.elige && el.elegido ? [`${c.elige.titulo}: ${el.elegido}`] : []), ...detallesConjuro(c)];
     const efectosTarjeta = efectosDeTarjeta(efectosParaTarjeta(h.efectosAtaque, bonos), conAtaque);
     plan.tarjeta = {
       ...comun,
@@ -750,7 +757,7 @@ export function prepararLanzamiento(e: Estado, el: EleccionLanzamiento, generar:
   }
   if (dosPasos) plan.tarjetaTras = { ...comun, tiradas: [], objetivos: [], paso: 'salvacion', ...pasoSalvacion };
   const nombres = objetivosTarjeta.map((x) => x.nombre);
-  plan.texto = `${h.nombre}${nivel ? ` a nivel ${nivel}` : ''}${el.ritual ? ' como ritual' : ''}${nombres.length ? `: ${nombres.join(', ')}` : ''}`;
+  plan.texto = `${h.nombre}${el.modo ? ` (${el.modo}${el.elegido ? `, ${el.elegido}` : ''})` : el.elegido ? ` (${el.elegido})` : ''}${nivel ? ` a nivel ${nivel}` : ''}${el.ritual ? ' como ritual' : ''}${nombres.length ? `: ${nombres.join(', ')}` : ''}`;
   return { ok: true, plan };
 }
 

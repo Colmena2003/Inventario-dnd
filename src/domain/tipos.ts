@@ -254,6 +254,19 @@ export interface EfectoConjuro extends Omit<PlantillaEfecto, 'modificadores'> {
   subePvActual?: boolean;
 }
 
+/**
+ * Una forma de lanzar un conjuro (DatosConjuro.modos). Lo que trae sustituye a lo del conjuro; `tiradas: []` y
+ * `salvacion: null` quitan las suyas.
+ */
+export interface ModoConjuro {
+  nombre: string;
+  /** Una línea con lo que hace esta forma, para la carta. */
+  texto?: string;
+  conjuro?: Partial<Omit<DatosConjuro, 'nivel' | 'escuela' | 'modos'>>;
+  tiradas?: TiradaHab[];
+  salvacion?: SalvacionHab | null;
+}
+
 /** Lo que hace de un rasgo un conjuro: se lanza gastando un espacio (conjuros.ts) y escala con su nivel. */
 export interface DatosConjuro {
   /** 0 = truco, sin espacio. */
@@ -283,6 +296,13 @@ export interface DatosConjuro {
   ataques?: { base: number; escala?: Escala; porTramo?: boolean };
   /** Algo a elegir al lanzarlo: «{elegido}» se sustituye en sus efectos y etiquetas de daño. */
   elige?: { titulo: string; opciones: string[] };
+  /**
+   * Formas distintas de lanzarlo, cada una con lo suyo (Agrandar o Reducir, Ceguera o Sordera, las maldiciones de
+   * Imponer maldición): se elige al lanzarlo y sus datos sustituyen a los del conjuro (modosConjuro.ts).
+   */
+  modos?: ModoConjuro[];
+  /** Las condiciones que deja a quien falla la salvación, si no son las de su nombre (condicionesConjuro.ts). */
+  condiciones?: { condiciones: string[]; repiteAlFinal?: boolean };
   /** Lo que la app no puede resolver sola y queda en manos de la mesa: sale en la tarjeta. */
   pendiente?: string;
   /** «60 pies», «Toque», «Personal». */
