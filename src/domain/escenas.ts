@@ -7,6 +7,7 @@
 // que las cambian, en accionesMesa.ts. Puro.
 
 import type { Documento, Estado } from './tipos';
+import type { FiguraMesa } from './figuras';
 import type { Niebla } from './niebla';
 import type { Muro } from './muros';
 import type { Ambiente, LuzEscena } from './vision';
@@ -44,6 +45,8 @@ export interface Escena {
   dificil?: ZonaDificil[];
   /** La niebla que pinta el Máster (M-5, niebla.ts): tapa en pantalla a los jugadores. Sin ella, nada tapado. */
   niebla?: Niebla;
+  /** Las figuras de color que dibuja el Máster (B7, figuras.ts), en orden: la última, encima. */
+  figuras?: FiguraMesa[];
   /** Muros y puertas (M-7, muros.ts): paran el paso de los jugadores y, con la visión encendida, la vista y la luz. */
   muros?: Muro[];
   /** Las puertas abiertas (sus ids). Aparte de los muros para que un jugador abra una sin tocarlos. */
