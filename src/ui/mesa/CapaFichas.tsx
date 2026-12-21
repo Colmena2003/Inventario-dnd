@@ -44,7 +44,8 @@ import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
 import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
 import { useExploradas } from './VisionMesa';
-import { campoMesa, pasoContraMuro } from '../../domain/visionMesa';
+import { campoMesa, mismoCampo, pasoContraMuro } from '../../domain/visionMesa';
+import type { Campo } from '../../domain/vision';
 import { escena as escenaPorId } from '../../domain/escenas';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
 import { DefensasBg3 } from '../danoBg3';
@@ -164,7 +165,12 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const limVision = useMemo(() => limitesLienzo({ ancho: vista.ancho, alto: vista.alto, pxCasilla: vista.pxCasilla, dx: rdx, dy: rdy }),
     [vista.ancho, vista.alto, vista.pxCasilla, rdx, rdy]);
   const escenaAbierta = escenaPorId(estado, escenaId);
-  const campo = useMemo(() => campoMesa(estado, escenaId, { esDm, personajes }, limVision), [estado, escenaId, esDm, personajes, limVision]);
+  const campoNuevo = useMemo(() => campoMesa(estado, escenaId, { esDm, personajes }, limVision), [estado, escenaId, esDm, personajes, limVision]);
+  // Si sale el mismo de antes (lo normal tras una tirada o un cambio de vida), se sigue con el de antes: así no se
+  // repinta la visión ni se recalcula lo explorado ni lo que depende del campo
+  const campoAntes = useRef<Campo | null>(null);
+  const campo = useMemo(() => (mismoCampo(campoAntes.current, campoNuevo) ? campoAntes.current : campoNuevo), [campoNuevo]);
+  useEffect(() => { campoAntes.current = campo; }, [campo]);
   const exploradas = useExploradas(escenaAbierta, campo, limVision, personajes[0] ?? 'grupo', !esDm);
   const vistas = useMemo(() => fichasParaVer(estado, escenaId, { esDm, personajes }, campo), [estado, escenaId, esDm, personajes, campo]);
   const porId = useMemo(() => new Map(vistas.map((v) => [v.ficha.id, v])), [vistas]);

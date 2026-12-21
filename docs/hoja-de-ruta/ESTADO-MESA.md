@@ -54,6 +54,23 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-21 · M-7, rendimiento de la visión** (rama `claude/project-thread-8gfhfy`, sin SQL). Encargo de la dueña (fase 1 del remate de M-7).
+- `domain/muros.ts`: `poligonoVisible` y `bloqueado` miraban todos los muros en cada rayo (cuadrático: 500 tramos, ~23 ms por
+  ojo; 1000, ~75 ms). Con 24 muros o más usan un índice por celdas (se hace una vez por lista de muros, sentido y puertas
+  abiertas) y cada rayo deja de mirar en cuanto sabe dónde se para: 500 tramos, ~3,5 ms; 1000, ~4 ms. El resultado es
+  **idéntico** al de antes: `poligonoVisibleLineal` y `bloqueadoLineal` se quedan como referencia y las pruebas comparan los
+  dos con mapas al azar (tipos, puertas, diagonales, medias casillas, esquinas).
+- Los polígonos se guardan (512, los últimos) por una huella del contenido de los muros: el mismo punto da **el mismo array**,
+  aunque el estado llegue copiado del servidor. `mismoCampo` (`visionMesa.ts`) lo aprovecha: `CapaFichas` sigue con el campo
+  de antes si sale igual, así que una tirada, la vida o una ficha ajena sin luz ya no repintan la visión ni recalculan lo
+  explorado.
+- `tablero/vista.ts`, `mismaVista`, en `usoTablero.ts`: abrir una puerta o tocar la niebla cambian la escena pero no la vista;
+  antes `ponerEscena` repintaba cuadrícula, fondo, niebla y visión enteras. `Lienzo.pintarVision` repinta solo el velo cuando
+  solo cambia lo explorado (justo después de cada movimiento). Medido en el e2e de visión: abrir la puerta, de 3 repintados a 1.
+- Pruebas: `muros.test.ts` (+3), `visionMesa.test.ts` (+2), `tablero.test.ts` (+2); 1864 unitarias y los e2e en verde.
+- Siguen en M-7 (fases 2 a 4, sin empezar): pintar el color de las luces, el gris de verdad de la visión en la oscuridad,
+  ventaja y desventaja por no ver o no ser visto, esconderse con luz y muros, y lo explorado guardado en la campaña.
+
 **2026-12-17 · Comodidad, décima vuelta: lo que quedaba suelto** (rama `mesa/comodidad-4`, sin SQL).
 - **Traductor** (`ui/traductor.ts`, reporte de Discord del 12-12): React escribía en el texto original, que Google deja fuera de la
   página; ahora se sigue qué `<font>` lo tapa y se pone un texto **nuevo** en su sitio (Google no vuelve a traducir un nodo por el que

@@ -154,7 +154,7 @@ cobertura; **ventana de reacción** (Escudo, Contrahechizo, ataque de oportunida
 nunca; números flotantes desactivables; invocaciones y formas ligadas a quien las invoca. Cada paso respeta los
 automatismos de A5.7 y se puede deshacer.
 
-### M-7. B6.2–7 · Muros, visión y luz
+### M-7. B6.2–7 · Muros, visión y luz ✅ (en main desde el 2026-12-09; rendimiento el 2026-12-21; faltan el color de las luces, el gris de la visión en la oscuridad y las reglas que dependen de ver)
 Rama `mesa/b6-vision`. Muros con sus tipos y puertas (abiertas, cerradas, con llave, secretas); **visión sacada de la
 hoja** (visión en la oscuridad en gris, vista ciega, sentido sísmico); **luces enlazadas al inventario** (equipar una
 antorcha o lanzar *Luz* enciende la luz de la ficha: solo se lee el inventario, no se cambia); oscuridad de la escena
