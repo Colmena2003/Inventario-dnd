@@ -54,7 +54,8 @@ import { useVistaObjeto } from './VistaObjetoMesa';
 import { deIdHabilidadObjeto, habilidadesDeObjetos } from '../../domain/habilidadesObjeto';
 import { costesArma, costesHabilidad, costesObjeto, sinPagar } from '../../domain/costesBarra';
 import { CostesIcono, textoCostes } from './CostesIcono';
-import { CasillaComun, fichaBoton, RejillaBarra, type Celda, type CeldaEnGrupo } from './RejillaBarra';
+import { useLienzo } from '../lienzo';
+import { CasillaComun, CtxColumnas, fichaBoton, RejillaBarra, useMedirColumnas, type Celda, type CeldaEnGrupo } from './RejillaBarra';
 
 export { useColumnasBarra } from './RejillaBarra';
 
@@ -131,6 +132,8 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
   const espera = propio && !teToca ? turnosHasta(estado, propio.id) : null;
   // Ya ha gastado la acción (y sus ataques) y el movimiento: el reloj lo dice, para que nadie se quede esperando
   const listo = !!turno && id === turno && puedePasar && agotadoRecurso(estado, turno, 'accion') && !atacando(estado, turno) && restanteDe(estado, turno, modoDe(turno)).queda < 5;
+  const { compacto: lienzoCompacto } = useLienzo();
+  const [cuerpo, columnasMedidas] = useMedirColumnas(abierta && !lienzoCompacto);
   const tituloPasar = !enc?.activo ? 'Pasar turno (sin combate)'
     : esDm ? (actua ? `Pasar el turno de ${actua.nombre}${estado.personajes.some((p) => p.id === turno) ? ' (aunque sea de un jugador)' : ''}` : 'Pasar al siguiente turno')
     : puedePasar ? (listo ? 'Ya has gastado la acción y el movimiento: termina tu turno (Intro)' : 'Terminar mi turno (Intro)')
@@ -156,7 +159,8 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
         <svg viewBox="0 0 24 24" aria-hidden="true" className="mesa-flecha"><path d="M6 15l6-6 6 6" /></svg>
       </button>
       {!abierta ? <div className="bm-cuerpo plegada">{mando}</div> : (
-        <div className="bm-cuerpo" style={{ '--filas': disposicion.filas } as CSSProperties}>
+        <CtxColumnas.Provider value={columnasMedidas}>
+        <div ref={cuerpo} className="bm-cuerpo" style={{ '--filas': disposicion.filas } as CSSProperties}>
           <div className="bm-izq">
             {a ? (
               <div className="bm-quien" aria-label={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !!turno && turno === id ? ' · le toca' : ''}`}>
@@ -183,6 +187,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
             : <RejillaBarra a={a} todas={[]} d={disposicion} onD={onDisposicion} />}
           {mando}
         </div>
+        </CtxColumnas.Provider>
       )}
     </div>
   );

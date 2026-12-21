@@ -7,7 +7,7 @@
 // otro, se cambian), los separadores se arrastran entre columnas, la × aparta el icono a la bandeja de quitados y desde
 // ella se devuelve arrastrándolo a una casilla (o con su +).
 
-import { useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Actor } from '../../domain/actor';
 import {
   cambiarFilas, colocarBarra, columnasValidas, devolverEntrada, FILAS_MAX, FILAS_MIN, GRUPOS_BARRA, moverACasilla, moverDivisor, quitarEntrada, zonaDe,
@@ -29,10 +29,54 @@ export const fichaBoton = (nombre: string, descripcion?: string, ayuda?: string)
 const RESTO_ANCHO = 860;
 const PASO = 48;
 
+/** Las columnas que caben de verdad en la barra, medidas en pantalla (null hasta medirlas): el tope de las previstas. */
+export const CtxColumnas = createContext<number | null>(null);
+/** Lo que la rejilla ocupa además de sus columnas: el marco (5 + 1 por lado) y los dos separadores (12 + 4 cada uno), menos el último hueco. */
+const MARCO_REJILLA = 12 + 2 * 16 - 4;
+
 /** Las columnas de la rejilla que caben en este lienzo (en tableta, las mínimas, y se desplaza). */
 export function useColumnasBarra() {
   const { ancho, compacto } = useLienzo();
-  return columnasValidas(compacto ? 0 : (ancho - RESTO_ANCHO) / PASO);
+  const medidas = useContext(CtxColumnas);
+  if (compacto) return columnasValidas(0);
+  const previstas = (ancho - RESTO_ANCHO) / PASO;
+  // Las previstas para el diseño, salvo que no quepan: entonces las que caben
+  return columnasValidas(medidas === null ? previstas : Math.min(previstas, medidas));
+}
+
+/**
+ * Mide cuántas columnas caben en la barra: su ancho menos lo que ocupa todo lo demás (token, armas, movimiento,
+ * controles, Pasar turno, márgenes). Con la constante de 1920 la rejilla se salía por debajo del aro de Pasar turno en
+ * cuanto lo de alrededor era más ancho de lo previsto (más armas, el movimiento en combate…).
+ */
+export function useMedirColumnas(activo: boolean) {
+  const cuerpo = useRef<HTMLDivElement>(null);
+  const [columnas, setColumnas] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = cuerpo.current;
+    if (!activo || !el) { setColumnas(null); return; }
+    const medir = () => {
+      const cs = getComputedStyle(el);
+      const hijos = [...el.children].filter((h): h is HTMLElement => h instanceof HTMLElement && getComputedStyle(h).position !== 'absolute');
+      if (!hijos.some((h) => h.classList.contains('bm-centro'))) return;
+      const otros = hijos.filter((h) => !h.classList.contains('bm-centro')).reduce((s, h) => s + h.offsetWidth, 0);
+      const hueco = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (parseFloat(cs.columnGap) || 0) * (hijos.length - 1) - otros;
+      const n = Math.floor((hueco - MARCO_REJILLA) / PASO);
+      setColumnas((c) => (c === n ? c : n));
+    };
+    const ro = new ResizeObserver(medir);
+    const observar = () => {
+      ro.disconnect();
+      ro.observe(el);
+      for (const h of el.children) if (!h.classList.contains('bm-centro')) ro.observe(h);
+    };
+    observar();
+    const mo = new MutationObserver(() => { observar(); medir(); });
+    mo.observe(el, { childList: true });
+    medir();
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [activo]);
+  return [cuerpo, columnas] as const;
 }
 
 /**
