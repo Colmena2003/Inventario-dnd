@@ -58,7 +58,10 @@ pruebas en `cestaTienda.test.ts`). Fuera la bolsa del jugador del escaparate (pa
 Trueque** como pestañas de la cabecera (`PestanasTienda`), en lugar de la lengüeta del borde y de «Volver al escaparate».
 El cofre se pinta en un lienzo de 1920 px escalado: nada de medidas para móvil (las media queries de pantalla no sirven
 ahí). Ojo, choque de nombres: la Mesa también usa el prefijo `esc-` (`esc-lista`, `esc-caras`, `esc-hueco`…); las clases
-nuevas de la tienda van con otros nombres. Novedad 2026-12-21-1900.
+nuevas de la tienda van con otros nombres. (4) **Ficha flotante** (`ui/Tooltip.tsx`, a petición de la dueña: tardaba en
+quitarse): `.tt-grupo` ya no atrapa el ratón (`pointer-events: none`) y la espera al salir baja de 200 a 60 ms; antes, al
+apartar el ratón hacia la tarjeta se quedaba abierta y tapaba las ranuras vecinas. Si la tarjeta no cabe, la rueda sobre
+la ranura desplaza su `.to-cuerpo`. Novedad 2026-12-21-1900.
 
 **2026-12-21 · Cierre del bloque 2 de la auditoría** (rama `claude/project-thread-obg92w`; **SQL `28` aplicado con el sí de
 la dueña**). Repaso de las cinco preguntas del bloque 2 de `docs/auditoria/INFORME.md` contra el código y el servidor: casi
