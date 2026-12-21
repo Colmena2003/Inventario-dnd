@@ -63,6 +63,22 @@ export type RequisitoTrastienda =
   | { tipo: 'reputacion'; nivel: NivelReputacion }
   | { tipo: 'tirada'; habilidad: string; cd?: number };
 
+/** Lo que se contrata en una tienda además de comprar (2026-12-21). Curación e identificar se hacen solos al aceptarlos
+ *  el Máster; los demás («un mensajero», «una noche en la posada») los resuelve el Máster a mano. */
+export const TIPOS_SERVICIO = ['curacion', 'identificar', 'otro'] as const;
+export type TipoServicio = (typeof TIPOS_SERVICIO)[number];
+export const NOMBRE_TIPO_SERVICIO: Record<TipoServicio, string> = { curacion: 'Curación', identificar: 'Identificar un objeto', otro: 'Otro' };
+export const SERVICIOS_MAX = 30;
+
+export interface Servicio {
+  id: string;
+  nombre: string;
+  tipo: TipoServicio;
+  /** Precio, en piezas de oro (puede llevar decimales). */
+  precioPo: number;
+  descripcion?: string;
+}
+
 export interface Tienda {
   id: string;
   nombre: string;
@@ -74,6 +90,8 @@ export interface Tienda {
   /** Lo que paga por lo que le venden, en % de su valor (50 por defecto). */
   ventaPct?: number;
   articulos: Articulo[];
+  /** Lo que se contrata aquí (curación, identificar…). */
+  servicios?: Servicio[];
   notas?: string;
   // ── Escaparate (2026-12-12) ──
   /** Ciudad: la reputación de la party es la de su ciudad. */
@@ -121,6 +139,9 @@ export interface Trato {
   /** Ayuda de un compañero a un trueque (fase 5): fila propia del compañero (`personajeId`), que el servidor le deja
    *  escribir. La app del Máster copia sus líneas al trueque (`trueque.ayudas`) y las cierra con él. */
   ayuda?: { truequeId: string; lineas: LineaAyuda[] };
+  /** Un servicio contratado (no se compra ni se vende nada): `objetoId`, el objeto que se identifica. El nombre y el
+   *  tipo se copian al contratarlo, por si el Máster lo cambia o lo quita de la tienda. */
+  servicio?: { servicioId: string; nombre: string; tipo: TipoServicio; objetoId?: string };
   /** Compra al precio marcado desde el escaparate (sin regatear): se cierra en el acto. */
   alPrecio?: boolean;
   /** El jugador no pone precio: espera a que el vendedor (el Máster) diga cuánto da o cuánto pide. */
@@ -131,6 +152,9 @@ export interface Trato {
   estado: EstadoTrato;
   /** Lo vendido, tal como se llamaba al cerrar (los objetos ya no están para leer su nombre). */
   vendido?: string[];
+  /** Lo comprado, tal como se llamaba al cerrar (el artículo puede salir de la tienda después). Los de antes del
+   *  2026-12-21 no lo llevan: el historial lo busca en la tienda. */
+  comprado?: string[];
   /** Precio final, cuando se cierra. */
   precioPc?: number;
   creada: number;
@@ -356,4 +380,47 @@ export function pagosAyuda(t: Tienda, objetos: Objeto[], ayudas: Ayudado[] = [])
     if (o) m.set(y.personajeId, (m.get(y.personajeId) ?? 0) + precioVentaPc(t, o) * y.cantidad);
   }
   return m;
+}
+
+/** Una línea del historial de compras y ventas: un trato cerrado. */
+export interface LineaHistorial {
+  id: string;
+  fecha: number;
+  tiendaId: string;
+  tienda: string;
+  personajeId: string;
+  personaje: string;
+  comprado: string[];
+  vendido: string[];
+  /** El servicio contratado, si lo era. */
+  servicio?: string;
+  /** Lo que pagó (positivo) o cobró (negativo), en pc. */
+  precioPc: number;
+}
+
+/**
+ * El historial de compras y ventas: los tratos cerrados, del más nuevo al más viejo. Con `personajeId`, solo los suyos
+ * (lo que ve un jugador; el Máster los ve todos). No salen las llamadas a la trastienda ni las ayudas sueltas sin nada
+ * que contar. Puro.
+ */
+export function historialTratos(e: Estado, personajeId?: string): LineaHistorial[] {
+  const tiendas = new Map((e.tiendas ?? []).map((t) => [t.id, t]));
+  const lineas: LineaHistorial[] = [];
+  for (const x of e.tratos ?? []) {
+    if (x.estado !== 'cerrado' || x.puerta) continue;
+    if (personajeId && x.personajeId !== personajeId) continue;
+    const t = tiendas.get(x.tiendaId);
+    const comprado = x.comprado ?? x.compra.map((c) => {
+      const nombre = t?.articulos.find((y) => y.id === c.articuloId)?.datos.nombre ?? 'un artículo que ya no está';
+      return `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${nombre}`;
+    });
+    const vendido = x.vendido ?? [];
+    if (!comprado.length && !vendido.length && !x.servicio && !x.precioPc) continue;
+    const pj = e.personajes.find((p) => p.id === x.personajeId);
+    lineas.push({
+      id: x.id, fecha: x.actualizada, tiendaId: x.tiendaId, tienda: t?.nombre ?? 'Una tienda que ya no está',
+      personajeId: x.personajeId, personaje: pj?.nombre.split(' ')[0] ?? 'Alguien', comprado, vendido, ...(x.servicio ? { servicio: x.servicio.nombre } : {}), precioPc: x.precioPc ?? 0,
+    });
+  }
+  return lineas.sort((a, b) => b.fecha - a.fecha);
 }

@@ -11,6 +11,7 @@ import { Esquinas, Icono } from './piezas';
 import { CrearTienda } from './tiendas/CrearTienda';
 import { MiniEscena } from './tiendas/Escena';
 import { Escaparate } from './tiendas/Escaparate';
+import { HistorialTiendas } from './tiendas/Historial';
 import { Trueque } from './tiendas/Trueque';
 import { TarjetaTrato } from './TratoEnDirecto';
 import '../styles/tiendas.css';
@@ -87,6 +88,8 @@ export function Tiendas({ abrir }: { abrir?: string } = {}) {
         })
       )}
 
+      <HistorialTiendas />
+
       {abierta && !editar && !trueque && <Escaparate t={abierta} onEditar={() => setEditar(abierta.id)} onCerrar={() => setVer(null)} onTrueque={() => setTrueque(true)} />}
       {abierta && !editar && trueque && <Trueque t={abierta} onVolver={() => setTrueque(false)} onCerrar={() => { setTrueque(false); setVer(null); }} />}
       {editar && <CrearTienda t={editar === 'nueva' ? undefined : tiendas.find((x) => x.id === editar)} onCerrar={() => setEditar(null)} />}
@@ -120,7 +123,9 @@ function TarjetaTienda({ t, esDm, onEntrar }: { t: Tienda; esDm: boolean; onEntr
       </span>
       {t.frase && <span className="ti-frase">{t.frase}</span>}
       <span className="ti-cats">
-        {cuantos.length ? cuantos.map(([c, n]) => <span key={c}>{CORTO[c]} <b>{n}</b></span>) : <i>Aún no vende nada</i>}
+        {cuantos.map(([c, n]) => <span key={c}>{CORTO[c]} <b>{n}</b></span>)}
+        {!!t.servicios?.length && <span>Servicios <b>{t.servicios.length}</b></span>}
+        {!cuantos.length && !t.servicios?.length && <i>Aún no vende nada</i>}
         {conPuerta && <span className="ti-tras">Trastienda{esDm && tras ? ` · ${tras.abierta ? 'abierta' : 'cerrada'}` : ''}</span>}
       </span>
       <span className="ti-pie-t">

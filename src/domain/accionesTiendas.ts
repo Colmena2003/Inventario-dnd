@@ -11,10 +11,11 @@ import { aplicarMonedas, monedasActivas } from './monedas';
 import { cambiarCantidad, crearObjeto, eliminarObjeto, validarObjeto } from './objetos';
 import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
+import { cambiarVisibilidad } from './visibilidad';
 import type { Rol } from './roles';
 import {
-  ARTICULOS_MAX, ayudadosDe, ayudasA, bolsaDe, idAyuda, mismasAyudas, pagosAyuda, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, pctTienda, precioJusto, precioSugeridoPo, requisitoCompleto, requisitoPublico, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
-  type LineaAyuda, type NivelReputacion, type RequisitoTrastienda, type Tienda, type Trato,
+  ARTICULOS_MAX, precioConPct, SERVICIOS_MAX, TIPOS_SERVICIO, ayudadosDe, ayudasA, bolsaDe, idAyuda, mismasAyudas, pagosAyuda, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, pctTienda, precioJusto, precioSugeridoPo, requisitoCompleto, requisitoPublico, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
+  type LineaAyuda, type NivelReputacion, type RequisitoTrastienda, type Servicio, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
 import type { EntradaRegistro, Estado, Objeto } from './tipos';
@@ -57,7 +58,10 @@ export type CuerpoAccionTiendas =
   | { tipo: 'ayudar-trueque'; tiendaId: string; truequeId: string; personajeId: string; lineas: LineaAyuda[] }
   /** La app del Máster pone al día los trueques: quién trata en cada tienda, las ayudas copiadas al trueque y el cierre
    *  de los que ya aceptaron los dos con ayudas (los objetos de los compañeros solo los mueve el Máster). */
-  | { tipo: 'sincronizar-trueques' };
+  | { tipo: 'sincronizar-trueques' }
+  /** Un jugador contrata un servicio de la tienda (curación, identificar…): queda como un trato que el Máster acepta,
+   *  rechaza o contraoferta; al aceptarlo se paga y, si es curación o identificar, se hace solo. */
+  | { tipo: 'contratar-servicio'; tratoId: string; tiendaId: string; personajeId: string; servicioId: string; pagaCon: Trato['pagaCon']; objetoId?: string };
 
 export type TipoAccionTiendas = CuerpoAccionTiendas['tipo'];
 const mismosTipos: [TipoAccionTiendas] extends [NombreAccionTiendas] ? ([NombreAccionTiendas] extends [TipoAccionTiendas] ? true : never) : never = true;
@@ -87,6 +91,12 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       const x = trato(e, a.tratoId);
       if (x && x.estado !== 'propuesto' && x.estado !== 'contraoferta') return 'Ese trato ya terminó';
       return null;
+    }
+    case 'contratar-servicio': {
+      if (!suyo(rol, a.personajeId)) return 'Solo contratas para tu personaje';
+      const t = tienda(e, a.tiendaId);
+      if (t && !t.abierta && !dm) return 'Esa tienda está cerrada';
+      return trato(e, a.tratoId) ? 'Ese trato ya existe' : null;
     }
     case 'responder-trato': {
       if (a.respuesta === 'comprar') {
@@ -182,15 +192,30 @@ function limpiarTienda(d: DatosTienda, trastienda: boolean): DatosTienda {
     vistos.add(x.id);
     return Number.isFinite(x.precioPo) && x.precioPo >= 0;
   }).slice(0, ARTICULOS_MAX).map((x) => ({ id: x.id, datos: datosFicha(x.datos), precioPo: Math.round(x.precioPo * 100) / 100, ...(x.quedan != null && x.quedan >= 0 ? { quedan: Math.floor(x.quedan) } : {}), ...(x.fichaId ? { fichaId: x.fichaId } : {}) }));
+  const servicios = limpiarServicios(d.servicios);
   const ventaPct = Math.max(0, Math.min(200, Math.round(d.ventaPct ?? VENTA_PCT)));
   const requisito = limpiarRequisito(d.requisito);
   const vendedor = vNombre ? { nombre: vNombre, ...(texto(d.vendedor?.oficio, 60) ? { oficio: texto(d.vendedor?.oficio, 60) } : {}), ...(texto(d.vendedor?.imagenUrl, 2000) ? { imagenUrl: texto(d.vendedor?.imagenUrl, 2000) } : {}) } : undefined;
   return {
-    nombre, articulos, ...(d.vendedorId ? { vendedorId: d.vendedorId } : {}), ...(vendedor ? { vendedor } : {}), ...(d.abierta ? { abierta: true } : {}),
+    nombre, articulos, ...(servicios.length ? { servicios } : {}), ...(d.vendedorId ? { vendedorId: d.vendedorId } : {}), ...(vendedor ? { vendedor } : {}), ...(d.abierta ? { abierta: true } : {}),
     ...(ventaPct !== VENTA_PCT ? { ventaPct } : {}), ...(d.notas?.trim() ? { notas: d.notas.trim().slice(0, 2000) } : {}),
     ...(texto(d.ciudad, 80) ? { ciudad: texto(d.ciudad, 80) } : {}), ...(d.diseno && DISENOS.includes(d.diseno) && d.diseno !== 'taller' ? { diseno: d.diseno } : {}),
     ...(texto(d.frase, 400) ? { frase: texto(d.frase, 400) } : {}), ...(requisito ? { requisito } : {}), ...(d.de ? { de: d.de } : {}),
   };
+}
+
+/** Los servicios tal como se guardan: con nombre, tipo conocido y precio válido, sin repetir id. */
+function limpiarServicios(lista: Servicio[] | undefined): Servicio[] {
+  const vistos = new Set<string>();
+  return (lista ?? []).filter((s) => {
+    if (!s || typeof s.id !== 'string' || !s.id || vistos.has(s.id) || !texto(s.nombre, 80)) return false;
+    if (!TIPOS_SERVICIO.includes(s.tipo) || !Number.isFinite(s.precioPo) || s.precioPo < 0) return false;
+    vistos.add(s.id);
+    return true;
+  }).slice(0, SERVICIOS_MAX).map((s) => ({
+    id: s.id, nombre: texto(s.nombre, 80)!, tipo: s.tipo, precioPo: Math.round(s.precioPo * 100) / 100,
+    ...(texto(s.descripcion, 400) ? { descripcion: texto(s.descripcion, 400) } : {}),
+  }));
 }
 
 /** La reputación de la party en una ciudad y/o los porcentajes de la regla de mesa (party.reglas.tiendas). */
@@ -278,6 +303,20 @@ function reponer(t: Tienda, vendido: { o: Objeto; n: number }[], idBase: string)
 }
 
 /** Cierra el trato a ese precio: monedas, objetos y existencias en el mismo paso. Lanza ErrorAccion si ya no se puede. */
+/** Lo que hace un servicio al cerrarse: la curación deja al personaje con todos sus PV; identificar destapa el objeto. */
+function hacerServicio(e: Estado, x: Trato): Estado {
+  const s = x.servicio!;
+  if (s.tipo === 'curacion') {
+    return { ...e, personajes: e.personajes.map((p) => (p.id === x.personajeId ? { ...p, pvActual: p.pvMax } : p)) };
+  }
+  if (s.tipo === 'identificar') {
+    const o = s.objetoId ? e.objetos.find((y) => y.id === s.objetoId) : undefined;
+    if (!o || o.acceso !== 'limitado') return e;
+    return cambiarVisibilidad(e, o.id, { acceso: null, loVen: o.loVen ?? null });
+  }
+  return e;
+}
+
 export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number, actor: string): { estado: Estado; resumen: string } {
   const t = tienda(e, x.tiendaId);
   if (!t) throw new ErrorAccion('Esa tienda ya no existe');
@@ -328,8 +367,9 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
     ...y, actualizada: fecha,
     articulos: y.articulos.map((art) => { const c = x.compra.filter((z) => z.articuloId === art.id).reduce((s, z) => s + z.cantidad, 0); return c && art.quedan != null ? { ...art, quedan: art.quedan - c } : art; }),
   }, aEstantes, x.id))));
-  const resumen = [comprado.length ? `compró ${comprado.join(', ')}` : '', vendido.length ? `vendió ${vendido.join(', ')}` : ''].filter(Boolean).join(' y ');
-  r = ponerTrato(r, { ...x, estado: 'cerrado', precioPc, ...(vendido.length ? { vendido } : {}), actualizada: fecha });
+  if (x.servicio) r = hacerServicio(r, x);
+  const resumen = [comprado.length ? `compró ${comprado.join(', ')}` : '', vendido.length ? `vendió ${vendido.join(', ')}` : '', x.servicio ? `contrató ${x.servicio.nombre}` : ''].filter(Boolean).join(' y ');
+  r = ponerTrato(r, { ...x, estado: 'cerrado', precioPc, ...(comprado.length ? { comprado } : {}), ...(vendido.length ? { vendido } : {}), actualizada: fecha });
   return { estado: r, resumen: `${resumen} en ${t.nombre} por ${precioPc < 0 ? `${textoPc(-precioPc)} a su favor` : textoPc(precioPc)}` };
 }
 
@@ -475,6 +515,27 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
     }
     case 'reputacion-tiendas':
       return conReputacion(e, a.ciudad, a.nivel, a.pct);
+    case 'contratar-servicio': {
+      const t = tienda(e, a.tiendaId);
+      if (!t) throw new ErrorAccion('Esa tienda ya no existe');
+      const s = t.servicios?.find((y) => y.id === a.servicioId);
+      if (!s) throw new ErrorAccion('Ese servicio ya no se ofrece');
+      if (!e.personajes.some((p) => p.id === a.personajeId)) throw new ErrorAccion('Ese personaje ya no está en la party');
+      if (s.tipo === 'identificar') {
+        const o = a.objetoId ? e.objetos.find((y) => y.id === a.objetoId) : undefined;
+        if (!o) throw new ErrorAccion('Elige qué objeto quieres identificar');
+        if (o.acceso !== 'limitado') throw new ErrorAccion('Ese objeto ya está identificado');
+      }
+      // El precio, con el recargo o el descuento de la reputación, como los artículos
+      const pct = pctTienda(e, tienda(e, t.de ?? t.id) ?? t);
+      const precio = precioConPct(s.precioPo, pct);
+      return ponerTrato(e, {
+        id: a.tratoId, tiendaId: t.id, personajeId: a.personajeId, pagaCon: a.pagaCon, compra: [], vende: [],
+        justoPc: precio, ofertaPc: precio,
+        servicio: { servicioId: s.id, nombre: s.nombre, tipo: s.tipo, ...(s.tipo === 'identificar' && a.objetoId ? { objetoId: a.objetoId } : {}) },
+        estado: 'propuesto', creada: a.fecha, actualizada: a.fecha,
+      });
+    }
     case 'proponer-trato': {
       const t = tienda(e, a.tiendaId);
       if (!t) throw new ErrorAccion('Esa tienda ya no existe');

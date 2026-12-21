@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { norm } from '../../domain/texto';
 import {
   categoriaTienda, CATEGORIAS_TIENDA, cdDeLlamada, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctTienda, precioConPct, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
-  type Articulo, type CategoriaTienda, type Tienda, type Trato,
+  type Articulo, type CategoriaTienda, type Servicio, type Tienda, type Trato,
 } from '../../domain/tiendas';
 import { NOMBRE_HAB } from '../../domain/catalogo';
 import { lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from '../../domain/cestaTienda';
@@ -247,8 +247,9 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
             </div>
 
             <section className="esc-genero" aria-label={tituloLista}>
+              {!enTras && !!t.servicios?.length && <ServiciosTienda t={t} pct={pct} pagaCon={pagaCon} />}
               {enTras && <p className="esc-nota esc-nota-tras">{tras?.abierta ? 'La trastienda está abierta para la party.' : 'Cerrada: solo la ves tú.'}</p>}
-              {lista.length === 0 ? (
+              {lista.length === 0 ? (enTras || !t.servicios?.length) && (
                 <p className="esc-vacio">{busca ? `Nada con «${busca.trim()}» aquí.` : base.length ? 'No queda nada aquí.' : 'Esta tienda aún no vende nada.'}</p>
               ) : (
                 <ul className="esc-tarjetas">
@@ -358,5 +359,48 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
 
       </section>
     </Capa>
+  );
+}
+
+/**
+ * Los servicios de la tienda (curación, identificar…): el jugador los contrata y queda un trato que el Máster acepta,
+ * rechaza o contraoferta (domain/accionesTiendas.ts, contratar-servicio). Para identificar, elige qué objeto suyo.
+ */
+function ServiciosTienda({ t, pct, pagaCon }: { t: Tienda; pct: number; pagaCon: Trato['pagaCon'] }) {
+  const { estado, rol, hacerTiendas } = useCofre();
+  const avisar = useAvisar();
+  const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
+  const pj = estado.personajes.find((p) => p.id === pjId);
+  const sinIdentificar = pj ? estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj.id && o.acceso === 'limitado') : [];
+  const [objeto, setObjeto] = useState('');
+  const pendiente = (servicioId: string) => !!pj && (estado.tratos ?? []).some((x) => x.personajeId === pj.id && x.servicio?.servicioId === servicioId && (x.estado === 'propuesto' || x.estado === 'contraoferta'));
+  const contratar = (s: Servicio) => {
+    if (!pj) return;
+    const objetoId = s.tipo === 'identificar' ? objeto || sinIdentificar[0]?.id : undefined;
+    const motivo = hacerTiendas({ tipo: 'contratar-servicio', tratoId: crypto.randomUUID(), tiendaId: t.id, personajeId: pj.id, servicioId: s.id, pagaCon, ...(objetoId ? { objetoId } : {}) });
+    if (!motivo) avisar(`${s.nombre}: espera a que te responda el vendedor`);
+  };
+  return (
+    <section className="esc-servicios" role="group" aria-label="Servicios">
+      <h3>Servicios</h3>
+      <ul>
+        {t.servicios!.map((s) => (
+          <li key={s.id}>
+            <span className="esc-serv-n">{s.nombre}{s.descripcion && <small>{s.descripcion}</small>}</span>
+            <Precio pc={precioConPct(s.precioPo, pct)} tam={12} />
+            {pj && s.tipo === 'identificar' && sinIdentificar.length > 1 && (
+              <select aria-label="Qué objeto identificar" value={objeto || sinIdentificar[0].id} onChange={(e) => setObjeto(e.target.value)}>
+                {sinIdentificar.map((o) => <option key={o.id} value={o.id}>{o.aspecto?.nombre ?? o.nombre}</option>)}
+              </select>
+            )}
+            {pj && (
+              <button type="button" className="btn sec" disabled={pendiente(s.id) || (s.tipo === 'identificar' && !sinIdentificar.length)}
+                title={pendiente(s.id) ? 'Ya lo has pedido: espera al vendedor' : s.tipo === 'identificar' && !sinIdentificar.length ? 'No llevas nada sin identificar' : undefined}
+                onClick={() => contratar(s)}>{pendiente(s.id) ? 'Pedido' : 'Contratar'}</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
