@@ -6,9 +6,9 @@
 
 ## Primero: lo que afecta al combate (0)
 
-## Después: lo demás (38)
+## Después: lo demás (33)
 
-### Rasgos de clase o subclase que piden elegir sin menú (18)
+### Rasgos de clase o subclase que piden elegir sin menú (13)
 
 - [ ] **Replicate Magic Item 2 (Artífice)** [2024] — You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose
 - [ ] **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
@@ -22,12 +22,7 @@
 - [ ] **Favored Enemy and Natural Explorer improvements 6 (Explorador)** [2014] — At 6th level, you choose one additional favored enemy, as well as an associated language. Your choice should reflect the types of monsters you have encountere
 - [ ] **Sorcerous Versatility 4 (Hechicero)** [2014] — 4th-level sorcerer optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing the magic within you flowing in new ways: • Replace one of the options you chose for the Metamagic featur
 - [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
-- [ ] **Spellcasting 3 (subclase:fighter-eldritch-knight-2024)** [2024] — You know two cantrips of your choice from the Wizard spell list (see that class's section for its list). Ray of Frost and Shocking Grasp are recommended. Whenever
-- [ ] **Spellcasting 3 (subclase:fighter-eldritch-knight)** [2014] — You learn two cantrips of your choice from the wizard spell list. You learn an additional wizard cantrip of your choice at 10th level. Spell Slots. The Eldritch Kn
-- [ ] **Spellcasting 3 (subclase:monk-mystic-arts-2024-au)** [2024] — You know two cantrips of your choice from the Sorcerer spell list. Blade Ward and Thunderclap are recommended. Whenever you gain a Monk level, you can replace one
 - [ ] **Draconic Gift 3 (subclase:ranger-drakewarden-ftd)** [2014] — You learn to speak, read, and write Draconic or one other language of your choice.
-- [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster-2024)** [2024] — You know three cantrips: Mage Hand and two other cantrips of your choice from the Wizard spell list (see that class's section for its list). Mind Sliver and Minor Illusion are recommended. Whenever
-- [ ] **Spellcasting 3 (subclase:rogue-arcane-trickster)** [2014] — You learn three cantrips: mage hand and two other cantrips of your choice from the wizard spell list. You learn another wizard cantrip of your choice at 10th level. Spell Slots. The Arcane Trickster
 
 ### Razas, dotes y opciones que la app no aplica (20)
 

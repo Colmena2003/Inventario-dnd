@@ -175,7 +175,8 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     elecciones,
     conjuros: conjurosDe(clase, nivel, nivelMaxForzado),
     experto: expertoDe(clase, nivel),
-    conjurosRasgo: conjurosDeRasgos(clase.id, subclase?.id, delNivel, (subclase?.rasgos ?? []).filter((r) => (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel))),
+    conjurosRasgo: conjurosDeRasgos(clase.id, subclase?.id, delNivel, (subclase?.rasgos ?? []).filter((r) => (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)),
+      (n) => (eligeSubclase ? n <= nivel : n === nivel)),
   };
 }
 

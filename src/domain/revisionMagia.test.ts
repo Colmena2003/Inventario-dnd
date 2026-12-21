@@ -8,6 +8,7 @@ import { rasgoDeEntrada, type EntradaCompendio, type EntradaConjuro } from './co
 import { cambiarEdicion, edicionConjurosPj, edicionPj } from './ediciones';
 import { hoja } from './hoja';
 import { bonosDeHoja } from './lanzamiento';
+import { espaciosMax } from './conjuros';
 import { clasesParaSubir } from './progresion';
 import type { Estado, Personaje } from './tipos';
 
@@ -34,6 +35,13 @@ describe('magia: característica de conjuros y edición al subir de nivel', () =
       expect(bonosDeHoja(h, fb)).toMatchObject({ ataque: 2 + 3, cd: 8 + 2 + 3 });
     });
   }
+
+  it('el Guerrero de las artes místicas (monje) lanza con SAB y tiene los espacios de un tercio', () => {
+    const { e, p } = mesa({ clases: [{ clase: 'Monje', nivel: 7, subclase: 'Warrior of the Mystic Arts', subclaseId: 'subclase:monk-mystic-arts-2024-au' }], sab: 16 });
+    const h = hoja(e, p);
+    expect(h.conjuros?.car).toBe('sab');
+    expect(espaciosMax(p)).toEqual([4, 2]);
+  });
 
   it('un Guerrero sin subclase lanzadora sigue sin característica de conjuros', () => {
     const { e, p } = mesa({ clases: [{ clase: 'Guerrero', nivel: 3, subclase: 'Champion', subclaseId: 'subclase:fighter-champion' }] });

@@ -386,7 +386,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // La primera clase lanzadora (Guerrero 2 / Mago 3 lanza con INT). Cada conjuro puede llevar la suya (DatosConjuro.caracteristica)
   const carConj = p.caracteristicaConjuros !== undefined
     ? p.caracteristicaConjuros
-    : todasClases.find((c) => c.conjuros)?.conjuros ?? (p.clases.some(lanzaConInt) ? 'int' : null);
+    : todasClases.find((c) => c.conjuros)?.conjuros ?? (p.clases.some(lanzaConInt) ? 'int' : p.clases.some(lanzaConSab) ? 'sab' : null);
   let conjuros: Hoja['conjuros'] = null;
   if (carConj) {
     const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[carConj], mod[carConj]), mods, ['cdConjuros']);
@@ -723,3 +723,5 @@ export { describirMod } from './describir';
 /** Subclases de Guerrero y Pícaro que lanzan conjuros de mago con INT (por id del compendio o por nombre). */
 const SUBCLASE_INT = /eldritch[- ]knight|arcane[- ]trickster|caballero (arcano|sobrenatural|m[ií]stico)|embaucador arcano|bribón arcano/i;
 const lanzaConInt = (c: { subclase?: string; subclaseId?: string }) => SUBCLASE_INT.test(`${c.subclaseId ?? ''} ${c.subclase ?? ''}`);
+/** [AU] El Guerrero de las artes místicas lanza conjuros de hechicero con SAB. */
+const lanzaConSab = (c: { subclase?: string; subclaseId?: string }) => /mystic[- ]arts|artes m[ií]sticas/i.test(`${c.subclaseId ?? ''} ${c.subclase ?? ''}`);
