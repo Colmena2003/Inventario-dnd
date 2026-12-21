@@ -16,6 +16,17 @@ const FIJOS: Record<string, string> = indice.fijos;
 
 const url = (archivo: string | undefined) => (archivo ? URL[archivo] ?? null : null);
 
+/** Lo de los círculos de druida con otro nombre que en BG3, o que no está en el juego: el icono que mejor lo cuenta. */
+const ALIAS: Record<string, string> = {
+  'forma estelar': 'starry-form', 'forma estelar arquero': 'starry-form-archer', 'forma estelar caliz': 'starry-form-chalice', 'forma estelar dragon': 'starry-form-dragon',
+  'flecha luminosa': 'starry-form-archer', 'entidad simbiotica': 'symbiotic-entity', 'esporas extendidas': 'spreading-spores', 'halo de esporas': 'halo-of-spores',
+  'wrath of the sea': 'wild-shape-water-myrmidon', 'ira del mar': 'wild-shape-water-myrmidon',
+  'summon wildfire spirit': 'wild-shape-fire-myrmidon', 'espiritu de fuego salvaje': 'wild-shape-fire-myrmidon',
+  'land s aid': 'wild-magic-vine-growth', 'ayuda de la tierra': 'wild-magic-vine-growth',
+  'nature s sanctuary': 'spike-growth', 'santuario de la naturaleza': 'spike-growth',
+  'wild companion': 'find-familiar-cat', 'companero salvaje': 'find-familiar-cat',
+};
+
 /** Un icono fijo: «dano:fuego», «recurso:ki», «condicion:cegado», «glifo:atacar», «arma:longsword», «car:strength»… */
 export const iconoBg3 = (clave: string): string | null => url(FIJOS[clave]);
 
@@ -30,6 +41,8 @@ export function iconoBg3DeNombre(nombre: string | undefined): string | null {
   if (!nombre) return null;
   const n = normalizarBg3(nombre);
   if (!n) return null;
+  const propio = url(ALIAS[n]);
+  if (propio) return propio;
   const tras = nombre.includes(':') ? normalizarBg3(nombre.slice(nombre.indexOf(':') + 1)) : '';
   for (const v of [n, tras, n.replace(PREFIJO, ''), tras.replace(PREFIJO, ''), n.replace(/ \d+$/, ''), n.replace(/^(improved|greater|superior) /, '')]) {
     const u = v ? url(NOMBRES[v]) : null;

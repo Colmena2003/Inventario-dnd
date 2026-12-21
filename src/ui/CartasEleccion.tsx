@@ -15,6 +15,8 @@ export interface OpcionCarta {
   /** Una línea con lo que hace. */
   texto?: string;
   desactivada?: boolean;
+  /** Su imagen (un icono de BG3); sin ella, la de su nombre. */
+  imagen?: string;
 }
 
 const CARACTERISTICA: Record<string, string> = {
@@ -55,11 +57,11 @@ export function CartasEleccion({ titulo, opciones, valor, onElegir, onPulsar, co
       <div className={`ce-cartas ${conTexto ? 'anchas' : ''}`} role={radio ? 'radiogroup' : 'group'} aria-label={titulo ?? etiqueta}>
         {opciones.map((o) => {
           const nombre = o.nombre ?? capital(o.valor);
-          const { icono, color } = aspectoDe(o.nombre ?? o.valor, de);
+          const { icono, color } = o.imagen ? { icono: <img src={o.imagen} alt="" />, color: undefined } : aspectoDe(o.nombre ?? o.valor, de);
           const on = radio && valor === o.valor;
           return (
             <button
-              key={o.valor} type="button" className={`ce-carta ${on ? 'on' : ''}`} disabled={o.desactivada}
+              key={o.valor} type="button" className={`ce-carta ${on ? 'on' : ''} ${o.imagen ? 'con-imagen' : ''}`} disabled={o.desactivada}
               style={color ? ({ '--ce': color } as CSSProperties) : undefined}
               {...(radio ? { role: 'radio', 'aria-checked': on } : {})}
               title={conTexto ? undefined : o.texto}

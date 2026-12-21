@@ -27,7 +27,7 @@ const CONDICION = /\b(while|whenever|when|if|until|unless|during|instead|each ti
 const AJENO = /\b(aura|ally|allies|bearer|your spirit|the drake|companion)\b/i;
 
 /** Una condición que anuncia una lista de beneficios: vale para todo lo que queda del rasgo. */
-const ANUNCIA = /\b(following benefits|benefits below|the following)\b/i;
+const ANUNCIA = /\b(following benefits|benefits below|detailed below|the following)\b/i;
 
 /** El rasgo pide elegir: sus opciones con nombre («Desert. …») y sus viñetas no son pasivas fijas. */
 const ELIGE = /\b(choose|chose|chosen|one of the following|of your choice|your choice)\b/i;

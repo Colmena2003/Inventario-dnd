@@ -3,6 +3,7 @@
 // tiene que escribir en la ficha de otro al pasarle un objeto. Lo único que se guarda son los lanzamientos gratis
 // gastados, en el propio objeto (`usosConjuros`), que vuelven con su descanso. Puro.
 
+import { conjurosDeCirculo } from './circulosDruida';
 import { activosDe } from './efectos';
 import { habilidadesDeObjetos, rasgoHabilidadObjeto } from './habilidadesObjeto';
 import type { ConjuroDeObjeto, Estado, HabilidadPj, Objeto, Personaje } from './tipos';
@@ -38,9 +39,9 @@ export function rasgoDeConjuroObjeto(o: Objeto, i: number): HabilidadPj | null {
   };
 }
 
-/** Los conjuros que le enseñan sus objetos activos, como rasgos de ficha (no están en `p.habilidades`). */
-export function conjurosDeObjetos(e: Pick<Estado, 'objetos'>, p: Pick<Personaje, 'id'>): HabilidadPj[] {
-  return activosDe(e as Estado, p.id).flatMap((o) => (o.conjuros ?? []).map((_, i) => rasgoDeConjuroObjeto(o, i)).filter((h): h is HabilidadPj => !!h));
+/** Los conjuros que le enseñan sus objetos activos, como rasgos de ficha (no están en `p.habilidades`), y los de la forma que lleva (la Flecha luminosa). */
+export function conjurosDeObjetos(e: Pick<Estado, 'objetos'>, p: Pick<Personaje, 'id'> & Partial<Pick<Personaje, 'efectos' | 'clases'>>): HabilidadPj[] {
+  return [...conjurosDeCirculo(p), ...activosDe(e as Estado, p.id).flatMap((o) => (o.conjuros ?? []).map((_, i) => rasgoDeConjuroObjeto(o, i)).filter((h): h is HabilidadPj => !!h))];
 }
 
 /** Los conjuros que sus objetos activos suman a la lista que puede elegir, con el objeto que lo da. */
@@ -67,6 +68,8 @@ export const rasgosConObjetos = (e: Pick<Estado, 'objetos'>, p: Personaje): Habi
 export function rasgoDe(e: Pick<Estado, 'objetos'>, p: Personaje, id: string): HabilidadPj | undefined {
   const propio = p.habilidades?.find((h) => h.id === id);
   if (propio) return propio;
+  const deCirculo = conjurosDeCirculo(p).find((h) => h.id === id);
+  if (deCirculo) return deCirculo;
   const deObjeto = rasgoHabilidadObjeto(e, p.id, id);
   if (deObjeto) return deObjeto;
   const ref = deIdConjuroObjeto(id);

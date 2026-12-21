@@ -3,10 +3,10 @@
 // Va aparte de formaSalvaje.ts porque el compendio lee velocidades de actor.ts, que lee la hoja, que lee la forma.
 
 import { limiteForma, valeComoForma, type EntradaCriatura, type OpcionesForma } from './compendioCriaturas';
+import { pagaUsoForma, rasgoCirculo } from './circulosDruida';
 import { darEspacio, gastarEspacio, gastarPacto } from './conjuros';
 import { edicionPj, type Edicion } from './ediciones';
 import { esLuna, esRasgoForma, fichaDeForma, formasConocidasMax, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
-import { norm } from './texto';
 import type { Estado, FormaSalvaje, HabilidadPj, Personaje } from './tipos';
 
 /** Lo que el compendio necesita saber del druida para filtrar sus formas. */
@@ -172,13 +172,11 @@ export function permitirCambioForma(e: Estado, ids: string[]): Estado {
 // ── Lo que se paga con un uso de Forma salvaje ─────────────────────────────
 
 /**
- * [5e] Los rasgos que se pagan con un uso de Forma salvaje en vez de transformarse: Compañero salvaje (druida 2014 de
- * Tasha y 2024), Forma estelar (Estrellas), Invocar espíritu de fuego salvaje (Fuego salvaje), Entidad simbiótica
- * (Esporas) e Ira del mar (Mar). Solo si el rasgo no lleva su propio contador en la ficha.
+ * [5e] Los rasgos que se pagan con un uso de Forma salvaje en vez de transformarse (circulosDruida.ts): Compañero
+ * salvaje, Forma estelar, Entidad simbiótica, Ira del mar, Ayuda de la tierra… Solo si el rasgo no lleva su propio
+ * contador en la ficha.
  */
-const PAGAN_CON_FORMA = /^(wild companion|companero salvaje|starry form|forma estelar|summon wildfire spirit|invocar (al )?espiritu (del |de )?fuego salvaje|symbiotic entity|entidad simbiotica|wrath of the sea|ira del mar)$/;
-export const pagaConForma = (h: Pick<HabilidadPj, 'nombre' | 'conjuro' | 'usosMax'>) =>
-  !h.conjuro && h.usosMax == null && PAGAN_CON_FORMA.test(norm(h.nombre).replace(/\s*\(.*\)$/, ''));
+export const pagaConForma = (h: Pick<HabilidadPj, 'nombre' | 'conjuro' | 'usosMax' | 'descripcion'>) => h.usosMax == null && pagaUsoForma(rasgoCirculo(h));
 
 /** Los usos de Forma salvaje que le quedan (0 si no tiene el rasgo). */
 export function usosFormaDe(e: Estado, p: Personaje): number {

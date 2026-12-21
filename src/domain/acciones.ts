@@ -9,6 +9,7 @@
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
+import { sincronizarCirculos } from './circulosDruida';
 import { aplicarCanje, cambiarConocidas, cambiarUsosForma, motivoCanje, motivoConocidas, motivoNoForma, pagaConForma, permitirCambioForma, usosQuedan, usosQueGasta, type CanjeForma } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
@@ -803,7 +804,7 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'usar-rasgo': {
       const { plan } = a;
-      const x = anotar(gastarPorHabilidad(aplicarRasgo(e, plan), plan.personajeId, plan.habilidadId, !a.sinGasto), a.entrada);
+      const x = anotar(gastarPorHabilidad(aplicarRasgo(e, plan), plan.personajeId, plan.habilidadId, !a.sinGasto && !plan.sinAccion), a.entrada);
       const usos = sumarUso(x.records, plan.personajeId, 'rasgo', plan.nombre);
       return { ...x, records: plan.tirada ? sumarTirada(usos, plan.tirada, { rasgo: plan.nombre }) : usos };
     }
@@ -1007,7 +1008,7 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
       if (despues === e) return e;
       // Quien está en forma salvaje y cae a 0, queda incapacitado o se le acaba la forma, vuelve a la suya antes de
       // que el 0 tenga consecuencias (en 2014 recupera sus PV: formaSalvaje.ts)
-      return sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, sincronizarFormas(e, despues, incapacitaForma)))));
+      return sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarFormas(e, despues, incapacitaForma), (p) => incapacitaForma(p, '2024'))))));
     }));
   } catch (err) {
     if (err instanceof ErrorAccion) throw err;

@@ -17,7 +17,7 @@ import type { Accion } from '../../domain/acciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionPj } from '../../domain/ediciones';
-import { hoja } from '../../domain/hoja';
+import { hoja, salvacionConcentracion } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
 import { dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
 import { reglasMesaDe } from '../../domain/reglasMesa';
@@ -213,7 +213,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      */
     const salvarConcentracion = (p: Personaje, conjuro: string, dano: number) => {
       const cd = cdConcentracion(dano, edicionPj(estado, p));
-      const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(hoja(estado, p).salvaciones.con, `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
+      const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(salvacionConcentracion(p, hoja(estado, p)), `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
       const falla = total(t) < cd;
       void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
         .then(() => { if (falla) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });

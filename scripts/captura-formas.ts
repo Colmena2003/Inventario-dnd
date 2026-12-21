@@ -12,6 +12,8 @@ const URL_APP = `http://localhost:${opcion('puerto') ?? 5174}/`;
 const edicion = opcion('edicion') === '2024' ? '2024' : '2014';
 const druida = { edicion, nivel: Number(opcion('nivel') ?? 6), subclase: opcion('circulo') ?? (args.includes('--luna') ? 'Circle of the Moon' : 'Circle of the Land') };
 
+/** Un rasgo de círculo (Starry Form, Symbiotic Entity…): en vez de la Forma salvaje, captura su ventana antes y después de usarlo. */
+const rasgo = opcion('rasgo');
 const navegador = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 try {
   const ctx = await navegador.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: Number(opcion('escala') ?? 1) });
@@ -30,10 +32,10 @@ try {
     e.personajes = e.personajes.map((q, i) => ({ ...q, nombre: princesas[i] ?? q.nombre }));
     e.personajes[0] = {
       ...e.personajes[0], edicion: d.edicion, clases: [{ clase: 'Druida', nivel: d.nivel, subclase: d.subclase }], pvMax: 45, pvActual: 45,
-      habilidades: [{ id: 'ws', nombre: 'Wild Shape', origen: 'Druid', detalle: 'Te transformas en una bestia.' }],
+      habilidades: [{ id: 'ws', nombre: 'Wild Shape', origen: 'Druid', detalle: 'Te transformas en una bestia.' }, ...(d.rasgo ? [{ id: 'rc', nombre: d.rasgo, tipo: 'subclase', descripcion: 'expend a use of your Wild Shape' }] : [])],
     } as never;
     guardarRol(crearLocal(e), { tipo: 'dm' });
-  }, druida);
+  }, { ...druida, rasgo });
   await p.goto(URL_APP, { waitUntil: 'domcontentloaded' });
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.locator('button', { hasText: 'Prueba Mérida' }).first().click().catch(() => {});
@@ -44,6 +46,16 @@ try {
   await p.waitForTimeout(500);
   await p.getByRole('button', { name: /^Rasgos/ }).or(p.getByRole('tab', { name: /^Rasgos/ })).first().click();
   await foto('0-ficha');
+  if (rasgo) {
+    const usar = new RegExp(`^Usar ${rasgo}`);
+    await pulsar(usar);
+    await p.waitForSelector('.panel.lz');
+    await foto('1-circulo');
+    await p.locator('.panel.lz .btn.pri').click();
+    await p.waitForTimeout(1500);
+    await pulsar(usar);
+    await foto('2-circulo-activo');
+  } else {
   await pulsar(/Usar Wild Shape/);
   await p.waitForSelector('.fs-bestia');
   await p.locator('.fs-bestia').nth(2).click();
@@ -60,6 +72,7 @@ try {
   if (await guardar.isEnabled()) await guardar.click();
   await foto('4-guardada');
   console.log(edicion, 'en su lista:', await p.locator('.fs-bestia').count(), '·', await p.locator('.fs-datos b').allInnerTexts());
+  }
 } finally {
   await navegador.close();
 }

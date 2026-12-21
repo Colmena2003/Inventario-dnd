@@ -8,6 +8,8 @@ import { formulaLanzada, opcionesDe } from '../domain/conjuros';
 import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, textoRecarga, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
+import { costeDeRasgo } from '../domain/circulosDruida';
+import { gastoForma } from '../domain/formaSalvaje';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -285,6 +287,8 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   const tiradas = tiradasListas(h, nivelPj);
   const salv = tieneSalvacion(h) ? h.salvacion : undefined;
   const cd = cdDe(h, bonos);
+  // El compendio no trae la acción de Forma salvaje ni la de los rasgos de círculo: sale de su regla
+  const coste = costeDeRasgo(h) ?? (receta?.id === 'forma-salvaje' ? (gastoForma(p, edicionPj(estado, p)) === 'accion' ? 'Acción' : 'Acción adicional') : undefined);
   const c = h.conjuro;
   const conZona = zona && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
   // El área (A2.7), de lo que dice la descripción, si el alcance no la dice ya («Personal (cono de 15 pies)»)
@@ -292,7 +296,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   return (
     <>
       <div className="rs-cajas">
-        <div className="rs-caja"><small>Tipo de acción</small><b>{h.coste ? <CosteConIcono coste={h.coste} tam={19} /> : h.usosMax != null ? 'Cuando quieras' : 'Pasivo'}</b></div>
+        <div className="rs-caja"><small>Tipo de acción</small><b>{coste ? <CosteConIcono coste={coste} tam={19} /> : h.usosMax != null ? 'Cuando quieras' : 'Pasivo'}</b></div>
         <div className="rs-caja origen"><small>Origen</small><b><Icono d={est.d} size={15} />{origenDe(h)}</b></div>
         {c && <div className="rs-caja"><small>{c.nivel ? `Nivel ${c.nivel}` : 'Truco'}</small><b>{c.escuela ?? 'Conjuro'}</b></div>}
         {c?.alcance && <div className="rs-caja"><small>Alcance</small><b>{textoEnPies(c.alcance)}</b></div>}

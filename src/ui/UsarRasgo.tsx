@@ -28,6 +28,10 @@ import { CosteConIcono, PreguntaGasto } from './IconoAccion';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
 import { IconoRasgo } from './glifos';
+import { CartasEleccion } from './CartasEleccion';
+import { iconoBg3DeNombre } from './iconosBg3';
+import { costeDeRasgo } from '../domain/circulosDruida';
+import '../styles/formaSalvaje.css';
 import { edicionPj } from '../domain/ediciones';
 import { candidatosObjetivo } from '../domain/hudMesa';
 
@@ -53,7 +57,7 @@ export function DialogoRasgo(props: PropsRasgo) {
 }
 
 function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
-  const { estado, usarRasgo, rol } = useCofre();
+  const { estado, usarRasgo, quitarEfecto, rol } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
   useEscape(onCerrar);
@@ -73,6 +77,9 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const [extra, setExtra] = useState(false);
   const [menos, setMenos] = useState(0);
   const [gastaSi, setGastaSi] = useState(true);
+  // Ayuda de la tierra: además del daño, a quién cura (nadie, si no hay heridos)
+  const [curadoId, setCuradoId] = useState(() => { const id = masHerido(estado, p); return faltaDe(estado, estado.personajes.find((q) => q.id === id) ?? p) > 0 ? id : ''; });
+  const conCartas = !!receta.opciones?.every((o) => o.icono);
   const [claveEsp, setClaveEsp] = useState<string | null>(null);
   // Contra enemigos con salvación: a qué criaturas (tiran solas la suya). Expulsar, a todas las que quiera; lo demás, a una
   const [criaturas, setCriaturas] = useState<string[]>([]);
@@ -95,12 +102,12 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opcionId]);
 
-  const gastaEspacio = (!!receta.castigo && !gratis) || opcion?.accion === 'convertir';
+  const gastaEspacio = (!!receta.castigo && !gratis) || !!opcion?.conEspacio || opcion?.accion === 'convertir';
   const espacios = gastaEspacio ? opcionesLanzamiento(p, 1, [], edicionPj(estado, p)) : [];
   const espacio = espacios.find((o) => claveEspacio(o) === claveEsp) ?? espacios[0];
 
   const eleccion = {
-    personajeId: p.id, habilidadId: h.id, objetivoId: objetivo.id,
+    personajeId: p.id, habilidadId: h.id, ...(receta.cura ? (curadoId ? { objetivoId: curadoId } : {}) : { objetivoId: objetivo.id }),
     ...(opcion ? { opcion: opcion.id } : {}),
     ...(eligePuntos ? { puntos } : {}),
     ...(quitaVeneno ? { quitarVeneno: true } : {}),
@@ -114,7 +121,8 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const prueba = prepararRasgo(estado, eleccion);
   const motivo = prueba.ok ? null : prueba.motivo;
 
-  const gasto = gastoAPreguntar(estado, p.id, h.id);
+  const gasto = opcion?.sinAccion ? null : gastoAPreguntar(estado, p.id, h.id);
+  const terminar = () => { quitarEfecto(p.id, receta.activo!.id); avisar(`Termina ${receta.activo!.nombre}`); onCerrar(); };
   const usar = () => {
     const r = usarRasgo(eleccion, gasto && !gastaSi ? { sinGasto: true } : {});
     if (!r.ok) { avisar(r.motivo, true); return; }
@@ -125,10 +133,11 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
 
   const estadoPv = (q: Personaje) => { const hq = hoja(estado, q); return `${hq.pvActual}/${hq.pvMax.total} PV`; };
   const paso = (d: number) => setPuntos((n) => Math.max(0, Math.min(libres, n + d)));
+  const coste = costeDeRasgo(h);
   const maximo = h.usosMax ?? receta.usos?.max;
   const salvacion = opcion?.salvacion;
   const conCriaturas = alcance === 'enemigo' && salvacion?.cd != null;
-  const variasCriaturas = opcion?.id === 'expulsar';
+  const variasCriaturas = opcion?.id === 'expulsar' || !!opcion?.varias;
   const enemigos = conCriaturas ? candidatosObjetivo(estado, p.id, rol?.tipo === 'dm').filter((c) => c.id !== p.id && !c.esPersonaje).reverse() : [];
   const alternarCriatura = (id: string) => setCriaturas((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : variasCriaturas ? [...xs, id] : [id]));
 
@@ -141,13 +150,25 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           <span className="lz-ic" aria-hidden="true"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 30} /></span>
           <div>
             <h2 id="rz-t">{h.nombre}</h2>
-            <small>{h.coste ? <CosteConIcono coste={h.coste} /> : 'Rasgo'}{quedan != null && !receta.sinUso && !receta.castigo && ` · quedan ${quedan}${maximo ? ` de ${maximo}` : ''}`}</small>
+            <small>{coste ? <CosteConIcono coste={coste} /> : 'Rasgo'}{quedan != null && !receta.sinUso && !receta.castigo && ` · quedan ${quedan}${receta.pagaForma != null ? ' usos de Forma salvaje' : maximo ? ` de ${maximo}` : ''}`}</small>
           </div>
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
-        {receta.opciones && (
+        {receta.activo && (
+          <div className="fs-actual">
+            <span className="fs-token"><IconoRasgo h={{ nombre: receta.activo.nombre }} tam={40} /></span>
+            <div><b>{receta.activo.nombre}</b><small>Activa ahora</small></div>
+            <button type="button" className="btn sec" onClick={terminar}>Terminar</button>
+          </div>
+        )}
+
+        {receta.opciones && ((receta.opciones.length > 1 || !conCartas)) && (
           <div className="lz-bloque">
+            {conCartas ? (
+              <CartasEleccion titulo="Qué hace" conTexto valor={opcion?.id} onElegir={setOpcionId}
+                opciones={receta.opciones.map((o) => ({ valor: o.id, nombre: `${o.texto}${o.coste === 0 && !o.conEspacio ? ' (sin gastar uso)' : ''}`, texto: o.lema, imagen: iconoBg3DeNombre(o.icono) ?? undefined }))} />
+            ) : <>
             <h3>Qué hace</h3>
             <div className="chips" role="radiogroup" aria-label="Opciones del rasgo">
               {receta.opciones.map((o) => (
@@ -156,11 +177,12 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
                 </button>
               ))}
             </div>
+            </>}
           </div>
         )}
 
         <ul className="lz-hace">
-          <li>{opcion?.lema ?? receta.lema}</li>
+          <li>{conCartas ? receta.lema : opcion?.lema ?? receta.lema}</li>
           {prueba.ok && prueba.plan.formula && <li className="efecto">Tira {prueba.plan.formula}</li>}
           {salvacion && <li className="efecto">Salvación de {nombreCar(salvacion.car)}, CD {salvacion.cd ?? '?'}{salvacion.exito ? `; si la supera: ${salvacion.exito}` : ''}</li>}
         </ul>
@@ -268,6 +290,16 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
             )}
           </div>
         ) : null}
+
+        {receta.cura && (
+          <div className="lz-bloque">
+            <h3>A quién cura ({receta.cura})</h3>
+            <div className="chips" role="radiogroup" aria-label="A quién cura">
+              {estado.personajes.map((q) => <button key={q.id} type="button" role="radio" aria-checked={curadoId === q.id} className={`chip ${curadoId === q.id ? 'on' : ''}`} onClick={() => setCuradoId(q.id)}>{primerNombre(q.nombre)} · {estadoPv(q)}</button>)}
+              <button type="button" role="radio" aria-checked={!curadoId} className={`chip ${curadoId ? '' : 'on'}`} onClick={() => setCuradoId('')}>A nadie</button>
+            </div>
+          </div>
+        )}
 
         {eligePuntos && (
           <div className="lz-bloque">

@@ -21,6 +21,7 @@ import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
 import { conAjusteD20 } from './efectos';
+import { conDragon } from './circulosDruida';
 import {
   conArmaduraPesada, FURIA,
   bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
@@ -346,6 +347,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const compHab = new Set<string>([...(p.competencias?.habilidades ?? []), ...mods.filter((m) => m.objetivo === 'compHab').map((m) => m.texto ?? '')]);
   const pericia = new Set<string>([...(p.competencias?.pericia ?? []), ...mods.filter((m) => m.objetivo === 'pericia').map((m) => m.texto ?? '')]);
   const fiable = talentoFiable(p);
+  const dragon = conDragon(p);
   const habilidades = Object.fromEntries(HABILIDADES.map(([k, , c]) => {
     let v = valor(mod[c], ABREV_CAR[c]);
     const esPericia = pericia.has(k);
@@ -361,13 +363,15 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     if (k === 'sigilo' && datosArm?.sigiloDesventaja) v = marcar(v, 'desv', armadura!.nombre);
     // Talento fiable: con competencia, el d20 no baja de 10
     if (competente && fiable) v = conAjusteD20(v, { minimo: fiable.valor, origen: fiable.origen });
+    else if (dragon && (c === 'int' || c === 'sab')) v = conAjusteD20(v, DRAGON);
     return [k, { ...v, competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 
   const pruebas = Object.fromEntries(CARS.map((k) => {
     const media = mitadCompetencia(p, edicion, prof, { car: k, habilidad: false });
     const v = valor(mod[k], ABREV_CAR[k]);
-    return [k, desvPrueba(k, aplicar(media ? sumar(v, media.origen, media.valor) : v, mods, ['pruebas:todas', `prueba:${k}`]))];
+    const r = desvPrueba(k, aplicar(media ? sumar(v, media.origen, media.valor) : v, mods, ['pruebas:todas', `prueba:${k}`]));
+    return [k, dragon && (k === 'int' || k === 'sab') ? conAjusteD20(r, DRAGON) : r];
   })) as Hoja['pruebas'];
 
   // [5e] Pasiva = 10 + la habilidad; ventaja +5 y desventaja −5
@@ -471,8 +475,13 @@ function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
   return bono;
 }
 
-/** Daños extra de los objetos y efectos activos, salvo los del propio objeto. */
-const extrasActivos = (h: BaseAtaque, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId).map((x) => {
+/** Forma estelar, Dragón (circulosDruida.ts): en sus pruebas de INT y SAB, un d20 de 9 o menos cuenta como 10. */
+const DRAGON = { minimo: 10, origen: 'Dragón' };
+/** Su salvación de CON para mantener la concentración: la de siempre, con el Dragón si brilla. */
+export const salvacionConcentracion = (p: Personaje, h: Hoja): Valor => (conDragon(p) ? conAjusteD20(h.salvaciones.con, DRAGON) : h.salvaciones.con);
+
+/** Daños extra de los objetos y efectos activos, salvo los del propio objeto y, a distancia, los que son solo cuerpo a cuerpo. */
+const extrasActivos = (h: BaseAtaque, distancia: boolean, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId && !(distancia && x.aplicaA?.includes('dano:cac'))).map((x) => {
   const [dadoX, ...tipo] = x.texto!.trim().split(/\s+/);
   return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen, ...(x.condicion ? { condicion: x.condicion } : {}) };
 });
@@ -506,7 +515,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   return {
     objeto: { id: ID_DESARMADO, nombre: NOMBRE_DESARMADO }, ranura: 'cuerpoACuerpo', indice: 0, car, bono, dado: r.dado, danoMod,
     dano: fijo ? String(Math.max(0, Number(r.dado) + n)) : r.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
-    tipo: r.tipo, extras: extrasActivos(h), critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, alcance: '5 pies',
+    tipo: r.tipo, extras: extrasActivos(h, false), critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, alcance: '5 pies',
   };
 }
 
@@ -533,7 +542,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     ];
     return {
       objeto: { id: idArmaRasgo(rasgo, arma), nombre: arma.nombre }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono, dado, danoMod,
-      dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h),
+      dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h, dist),
       critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
       ...(arma.rango ? { alcance: textoEnPies(arma.rango) } : dist ? {} : { alcance: `${Math.max(5, arma.alcance ?? 5)} pies` }),
       alcancePies: alcanceArma({ rango: arma.rango, distancia: dist, alcance: arma.alcance }),
@@ -568,7 +577,7 @@ function ataquesDeBestia(h: BaseAtaque): AtaqueArma[] {
     return {
       objeto: { id: `${PREFIJO_NATURAL}forma:${x.habilidad.id}`, nombre: x.habilidad.nombre ?? 'Ataque' }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono,
       dado: x.dado, danoMod, dano: x.dado === '0' ? String(Math.max(0, n)) : x.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), ...(x.tipo ? { tipo: x.tipo } : {}),
-      extras: [...x.extras.map((d) => ({ ...d, origen: nombre })), ...lunar, ...extrasActivos(h)],
+      extras: [...x.extras.map((d) => ({ ...d, origen: nombre })), ...lunar, ...extrasActivos(h, dist)],
       critico: Math.max(CRITICO_MIN, x.critMin - rebajaCritico(h)),
       ...(x.critExtra.length ? { critExtra: x.critExtra.map((dado) => ({ dado, origen: nombre })) } : {}),
       ...(x.efectos.length ? { efectos: x.efectos } : {}),
@@ -666,7 +675,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
 
   const extras = [
     ...(magia ? (o.danosExtra ?? []).map((x) => ({ ...x, origen: o.nombre })) : []),
-    ...extrasActivos(h, o.id),
+    ...extrasActivos(h, distancia, o.id),
     // Castigo divino mejorado / Golpes radiantes: +1d8 radiante cuerpo a cuerpo (pasivasClase.ts)
     ...(distancia ? [] : danoExtraCac(h.p)),
     // Ataque furtivo: con un arma sutil o a distancia, a elegir al tirar (la tarjeta lo ofrece si se cumple)

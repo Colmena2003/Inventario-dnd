@@ -16,6 +16,7 @@ import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
+import { costeDeRasgo } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
 import type { Economia, Estado, Objeto, ObjetivoMod } from './tipos';
 import { norm } from './texto';
@@ -185,7 +186,7 @@ export function limpiarEconomia(e: Estado): Estado {
 /** Lo que gasta una habilidad del personaje, según su coste (también los conjuros que le da un objeto). */
 export function costeHabilidad(e: Estado, personajeId: string, habilidadId: string): Recurso | null {
   const p = e.personajes.find((x) => x.id === personajeId);
-  return tipoAccion(p ? rasgoDe(e, p, habilidadId)?.coste : undefined);
+  return tipoAccion(p ? costeDeRasgo(rasgoDe(e, p, habilidadId)) : undefined);
 }
 
 /** ¿Lleva la cuenta de lo que gasta? Solo en combate, si está en el orden, y según la regla automática (A5.7). */
