@@ -45,6 +45,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-21 · Razas ordenadas por libro y variantes en bloques** (rama `claude/project-thread-r6bbre-raza`, encima de la
+parte 2; **sin SQL**). Parte 3 del encargo de ventanas, solo presentación en `ui/creador/PasoOrigen.tsx`: la galería de
+razas usa `Carta.grupo` por libro (`LIBROS`, básico PHB/XPHB primero; un grupo de variantes va al libro básico si alguna
+sale en él), y `Variantes` agrupa por familia del nombre («Chromatic (Black)» → bloque Chromatic, carta «Black») o por
+libro, con la resistencia pintada con `DANO`/`Glifo`. Los nombres de libro en `LIBROS` son abreviados; RHW, LFL y EFA son
+2025 y conviene revisarlos.
+
 **2026-12-21 · Las opciones de los rasgos, también en la mesa** (rama `claude/project-thread-r6bbre-rasgos`, encima de la
 parte 1; **sin SQL**). Parte 2 del encargo de ventanas: `ui/OpcionesRasgo.tsx` con `OpcionesAlUsar` (sale de
 `RasgoPiezas.tsx`, ahora con `CartasEleccion`) y `DialogoOpcionRasgo`, que abre la barra de la mesa (**zona PC 1**:
