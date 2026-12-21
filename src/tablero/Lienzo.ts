@@ -9,9 +9,9 @@
 // diseño y su resolución es `escala × devicePixelRatio`, así cada píxel de la textura cae en uno de la pantalla.
 // PixiJS ya pasa las coordenadas del ratón a píxeles de diseño (divide por el tamaño en pantalla del canvas).
 
-import { Application, BlurFilter, Container, Graphics, RenderTexture, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
+import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, RenderTexture, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { hayNiebla, type FormaNiebla, type Niebla } from '../domain/niebla';
-import type { Campo, Nivel } from '../domain/vision';
+import { COLOR_LUZ_DEFECTO, type Campo, type Nivel } from '../domain/vision';
 import { recortarCono, recortarRadio } from '../domain/visionMesa';
 import type { FiguraMesa } from '../domain/figuras';
 import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
@@ -67,6 +67,11 @@ const OSCURO_GRIS = 0.6;
 const OSCURO_EXPLORADO = 0.72;
 /** El Máster ve la oscuridad de sus jugadores velada: sabe qué no ven sin dejar de ver el mapa. */
 const ALFA_VISION_MASTER = 0.4;
+/** Lo que tiñe el color de una luz, de noche (en penumbra, la mitad; de día, nada): se suma a lo que alumbra. */
+const ALFA_TINTE = 0.2;
+
+type CapaVision = 'luz' | 'tinte' | 'gris' | 'velo';
+const ORDEN_VISION: readonly CapaVision[] = ['luz', 'tinte', 'velo'];
 
 /** Lo que pinta la capa de visión: el campo de quien mira, si lo ve como jugador y lo que ya ha explorado. */
 export interface DibujoVision {
@@ -120,10 +125,17 @@ export class LienzoTablero {
   private texturaNiebla: RenderTexture | null = null;
   /** La visión y la luz (M-7) y sus texturas. */
   private vision: DibujoVision | null = null;
-  /** Las dos texturas de la visión: la luz (debajo) y lo que no se ve (encima), cada una con su sprite. */
-  private texturasVision: { luz?: { t: RenderTexture; s: Sprite }; velo?: { t: RenderTexture; s: Sprite } } = {};
+  /**
+   * Las texturas de la visión, cada una con su sprite. En la capa de visión, de abajo arriba: la luz (la oscuridad con
+   * las luces borradas), el tinte del color de cada luz y lo que no se ve. La de «gris» es la máscara de la copia sin
+   * color del mapa (`imagenGris`): lo que solo se ve con visión en la oscuridad.
+   */
+  private texturasVision: Partial<Record<CapaVision, { t: RenderTexture; s: Sprite }>> = {};
   /** Las veces que se ha pintado cada textura de la visión (para las pruebas: lo explorado no repinta la luz). */
-  private pintadasVision = { luz: 0, velo: 0 };
+  private pintadasVision: Record<CapaVision, number> = { luz: 0, tinte: 0, gris: 0, velo: 0 };
+  /** Encima del mapa: el mismo mapa sin color, que solo asoma donde se ve en gris (visión en la oscuridad, de noche). */
+  private imagenGris = new Container({ label: 'imagen-gris' });
+  private mosaicosGris = new Container({ label: 'mosaicos-gris' });
   /** Para descartar un mapa que termina de cargar cuando ya se ha pedido otro. */
   private carga = 0;
   private opciones: OpcionesLienzo;
@@ -213,7 +225,12 @@ export class LienzoTablero {
       this.capas.set(c.id, capa);
       this.mundo.addChild(capa);
     }
-    this.capas.get('mapa')!.addChild(this.pano, this.imagen, this.recorte, this.marco);
+    this.capas.get('mapa')!.addChild(this.pano, this.imagen, this.imagenGris, this.recorte, this.marco);
+    const sinColor = new ColorMatrixFilter();
+    sinColor.desaturate();
+    this.mosaicosGris.filters = [sinColor];
+    this.imagenGris.addChild(this.mosaicosGris);
+    this.imagenGris.visible = false;
     this.imagen.mask = this.recorte;
     this.aplicarCapas();
 
@@ -476,6 +493,7 @@ export class LienzoTablero {
     const capa = this.imagen;
     const viejas = this.texturas;
     const limpiar = () => {
+      for (const h of this.mosaicosGris.removeChildren()) h.destroy();
       for (const h of capa.removeChildren()) h.destroy();
       for (const t of viejas) t.destroy(true);
       this.pintar();
@@ -507,6 +525,7 @@ export class LienzoTablero {
       capa.addChild(s);
       return t;
     });
+    this.copiarMapaGris();
     this.pintar();
   }
 
@@ -638,24 +657,26 @@ export class LienzoTablero {
    */
   private pintarVision(soloVelo = false) {
     const capa = this.capas.get('vision')!;
-    const quitar = (cual: 'luz' | 'velo') => {
+    const quitar = (cual: CapaVision) => {
       const h = this.texturasVision[cual];
       if (!h) return;
-      capa.removeChild(h.s);
+      h.s.parent?.removeChild(h.s);
+      if (cual === 'gris') this.mosaicosGris.mask = null;
       h.s.destroy();
       h.t.destroy(true);
       delete this.texturasVision[cual];
     };
-    if (!soloVelo) quitar('luz');
-    quitar('velo');
+    const todas: CapaVision[] = ['luz', 'tinte', 'gris', 'velo'];
+    for (const c of todas) if (!soloVelo || c === 'velo') quitar(c);
     const v = this.vista, d = this.vision;
-    if (!v || !d) { quitar('luz'); this.pintar(); return; }
+    if (!v || !d) { for (const c of todas) quitar(c); this.imagenGris.visible = false; this.pintar(); return; }
     const px = v.pxCasilla, ox = v.rejilla?.dx ?? 0, oy = v.rejilla?.dy ?? 0;
     const enPx = (p: readonly number[]) => p.map((n, i) => (i % 2 ? oy + n * px : ox + n * px));
     const m = px * 2;
     const k = Math.min(0.35, 2048 / (v.ancho + 2 * m), 2048 / (v.alto + 2 * m));
     const ancho = Math.max(1, Math.ceil((v.ancho + 2 * m) * k)), alto = Math.max(1, Math.ceil((v.alto + 2 * m) * k));
-    const textura = (cual: 'luz' | 'velo', dibujar: (c: Container) => void) => {
+    const alfaVista = d.opaca ? 1 : ALFA_VISION_MASTER;
+    const textura = (cual: CapaVision, dibujar: (c: Container) => void, o: { difuminar?: number; alfa?: number; suma?: boolean } = {}) => {
       const dentro = new Container();
       dentro.scale.set(k);
       dentro.position.set(m * k, m * k);
@@ -663,41 +684,79 @@ export class LienzoTablero {
       const rt = RenderTexture.create({ width: ancho, height: alto, antialias: true });
       this.app.renderer.render({ container: dentro, target: rt, clear: true });
       dentro.destroy({ children: true });
-      const final = d.opaca ? this.difuminar(rt, 3) : rt;
+      const fuerza = o.difuminar ?? (d.opaca ? 3 : 0);
+      const final = fuerza ? this.difuminar(rt, fuerza) : rt;
       const s = new Sprite(final);
       s.position.set(-m, -m);
       s.width = v.ancho + 2 * m;
       s.height = v.alto + 2 * m;
-      if (!d.opaca) s.alpha = ALFA_VISION_MASTER;
-      // La luz, siempre debajo del velo
-      if (cual === 'luz') capa.addChildAt(s, 0); else capa.addChild(s);
+      s.alpha = o.alfa ?? alfaVista;
+      if (o.suma) s.blendMode = 'add';
+      if (cual === 'gris') {
+        // La máscara de la copia sin color del mapa
+        this.imagenGris.addChild(s);
+        this.mosaicosGris.mask = s;
+      } else {
+        // En su sitio: la luz debajo, el tinte en medio y el velo encima
+        const antes = ORDEN_VISION.slice(0, ORDEN_VISION.indexOf(cual)).filter((c) => this.texturasVision[c]).length;
+        capa.addChildAt(s, antes);
+      }
       this.texturasVision[cual] = { t: final, s };
       this.pintadasVision[cual]++;
     };
     const fondo = (c: Container, alpha: number) => c.addChild(new Graphics().rect(-m, -m, v.ancho + 2 * m, v.alto + 2 * m).fill({ color: COLOR_OSCURO, alpha }));
-    const borrar = (c: Container, poli: readonly number[], alpha: number) => {
+    const forma = (c: Container, poli: readonly number[], color: number, alpha: number, borra = false) => {
       if (poli.length < 6 || alpha <= 0) return;
-      const g = new Graphics().poly(enPx(poli)).fill({ color: 0xffffff, alpha: Math.min(1, alpha) });
-      g.blendMode = 'erase';
+      const g = new Graphics().poly(enPx(poli)).fill({ color, alpha: Math.min(1, alpha) });
+      if (borra) g.blendMode = 'erase';
       c.addChild(g);
     };
+    const borrar = (c: Container, poli: readonly number[], alpha: number) => forma(c, poli, 0xffffff, alpha, true);
     const { campo } = d;
     const oscuro = OSCURO_AMBIENTE[campo.ambiente];
     // Borrar con alfa a deja a × (1 − a): para quedar en «objetivo» desde lo oscuro de la escena
     const hasta = (objetivo: number) => (oscuro > objetivo ? 1 - objetivo / oscuro : 0);
-    if (oscuro > 0 && !soloVelo) textura('luz', (c) => {
-      fondo(c, oscuro);
-      for (const l of campo.luces) {
-        const zona = l.cono ? recortarCono(l.zona, l.o, l.cono) : l.zona;
-        borrar(c, zona, hasta(OSCURO_TENUE));
-        if (l.brillante > 0) borrar(c, recortarRadio(zona, l.o, l.brillante), 1);
-      }
-      for (const o of campo.ojos) {
-        // En penumbra, la visión en la oscuridad ve como con luz; de noche, en gris
-        if (o.oscuridad) borrar(c, o.oscuridad, campo.ambiente === 'tenue' ? 1 : hasta(OSCURO_GRIS));
-        if (o.sinLuz) borrar(c, o.sinLuz, hasta(OSCURO_TENUE));
-      }
+    const zonas = campo.luces.map((l) => {
+      const tenue = l.cono ? recortarCono(l.zona, l.o, l.cono) : l.zona;
+      return { l, tenue, brillante: l.brillante > 0 ? recortarRadio(tenue, l.o, l.brillante) : null };
     });
+    if (!soloVelo && oscuro > 0) {
+      textura('luz', (c) => {
+        fondo(c, oscuro);
+        for (const z of zonas) {
+          borrar(c, z.tenue, hasta(OSCURO_TENUE));
+          if (z.brillante) borrar(c, z.brillante, 1);
+        }
+        for (const o of campo.ojos) {
+          // En penumbra, la visión en la oscuridad ve como con luz; de noche, en gris
+          if (o.oscuridad) borrar(c, o.oscuridad, campo.ambiente === 'tenue' ? 1 : hasta(OSCURO_GRIS));
+          if (o.sinLuz) borrar(c, o.sinLuz, hasta(OSCURO_TENUE));
+        }
+      });
+      // El color de cada luz, más fuerte en su luz brillante y con el borde suave. De día no se nota
+      if (zonas.length) {
+        textura('tinte', (c) => {
+          for (const z of zonas) {
+            const color = colorNum(z.l.color ?? COLOR_LUZ_DEFECTO);
+            forma(c, z.tenue, color, 0.5);
+            if (z.brillante) forma(c, z.brillante, color, 0.5);
+          }
+        }, { difuminar: 4, alfa: alfaVista * ALFA_TINTE * (oscuro / OSCURO_AMBIENTE.oscuridad), suma: true });
+      }
+      // De noche, lo que solo alcanza la visión en la oscuridad (sin luz que llegue) se ve sin color
+      const conOscuridad = campo.ojos.filter((o) => o.oscuridad);
+      if (campo.ambiente === 'oscuridad' && conOscuridad.length && this.mosaicosGris.children.length) {
+        textura('gris', (c) => {
+          for (const o of conOscuridad) forma(c, o.oscuridad!, 0xffffff, 1);
+          for (const z of zonas) borrar(c, z.tenue, 1);
+          for (const o of campo.ojos) if (o.sinLuz) borrar(c, o.sinLuz, 1);
+        }, { alfa: 1 });
+      }
+    }
+    if (!soloVelo) {
+      this.imagenGris.visible = !!this.texturasVision.gris && this.capas.get('vision')!.visible;
+      this.imagenGris.alpha = alfaVista;
+    }
     textura('velo', (c) => {
       fondo(c, 1);
       if (d.exploradas?.size) {
@@ -713,6 +772,20 @@ export class LienzoTablero {
       for (const o of campo.ojos) borrar(c, o.vista, 1);
     });
     this.pintar();
+  }
+
+  /** La copia sin color del mapa: los mismos trozos (las mismas texturas), con el filtro de quitar el color. */
+  private copiarMapaGris() {
+    for (const h of this.mosaicosGris.removeChildren()) h.destroy();
+    for (const h of this.imagen.children) {
+      if (!(h instanceof Sprite)) continue;
+      const s = new Sprite(h.texture);
+      s.position.copyFrom(h.position);
+      s.width = h.width; s.height = h.height;
+      this.mosaicosGris.addChild(s);
+    }
+    // Con el mapa ya cargado, la máscara del gris puede hacer falta (la visión se pintó antes de que llegara)
+    if (this.vision) this.pintarVision();
   }
 
   // ---- Alinear la cuadrícula con el mapa (M-1c) ----
@@ -828,6 +901,7 @@ export class LienzoTablero {
       capa.visible = v.visible;
       capa.alpha = v.alfa;
     }
+    this.imagenGris.visible = !!this.texturasVision.gris && this.capas.get('vision')!.visible;
     this.pintar();
   }
 

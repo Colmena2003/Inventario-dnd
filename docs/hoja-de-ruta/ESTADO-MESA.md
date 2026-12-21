@@ -54,6 +54,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-21 · M-7, la luz con su color y la visión en la oscuridad en gris** (rama `claude/project-thread-8gfhfy`, sin SQL). Fase 2.
+- `tablero/Lienzo.ts`: dos texturas más en la visión. **Tinte**: la zona de cada luz (y más su parte brillante) con su color,
+  difuminada y sumada (`add`) encima de la oscuridad; de noche entera, en penumbra a la mitad, de día nada (`ALFA_TINTE`). Una
+  luz sin color es cálida, como ya decía `Luz.color` (`COLOR_LUZ_DEFECTO` en `vision.ts`): antorchas y *Luz* incluidas.
+  **Gris**: de noche, lo que solo alcanza la visión en la oscuridad (sin luz que llegue ni vista ciega) enseña una copia del
+  mapa sin color (`imagenGris`, los mismos trozos con `ColorMatrixFilter.desaturate`) con esa zona de máscara. Solo con mapa;
+  el tablero vacío no tiene color que quitar. Las fichas son HTML y siguen a color.
+- Probado: e2e de visión, tablero y fichas en verde; a mano, una escena de noche con un mapa de colores, visión en la
+  oscuridad y dos luces (cálida y fría). La antorcha del token (PR #97) ya enciende su luz por `lucesDeActor` (`luzMano.test.ts`).
+
 **2026-12-21 · M-7, rendimiento de la visión** (rama `claude/project-thread-8gfhfy`, sin SQL). Encargo de la dueña (fase 1 del remate de M-7).
 - `domain/muros.ts`: `poligonoVisible` y `bloqueado` miraban todos los muros en cada rayo (cuadrático: 500 tramos, ~23 ms por
   ojo; 1000, ~75 ms). Con 24 muros o más usan un índice por celdas (se hace una vez por lista de muros, sentido y puertas
@@ -68,8 +78,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   antes `ponerEscena` repintaba cuadrícula, fondo, niebla y visión enteras. `Lienzo.pintarVision` repinta solo el velo cuando
   solo cambia lo explorado (justo después de cada movimiento). Medido en el e2e de visión: abrir la puerta, de 3 repintados a 1.
 - Pruebas: `muros.test.ts` (+3), `visionMesa.test.ts` (+2), `tablero.test.ts` (+2); 1864 unitarias y los e2e en verde.
-- Siguen en M-7 (fases 2 a 4, sin empezar): pintar el color de las luces, el gris de verdad de la visión en la oscuridad,
-  ventaja y desventaja por no ver o no ser visto, esconderse con luz y muros, y lo explorado guardado en la campaña.
+- Siguen en M-7 (fases 3 y 4, sin empezar): ventaja y desventaja por no ver o no ser visto, esconderse con luz y muros, y lo explorado guardado en la campaña.
 
 **2026-12-21 · SQL 27 aplicado** (sin rama de código). `27-iniciativa` aplicado con el sí de la dueña (migración
 `27-iniciativa`): el servidor ya aplica la regla de mesa `iniciativaJugadores` (INC-12 n.º 2). `25` y `26` ya lo estaban

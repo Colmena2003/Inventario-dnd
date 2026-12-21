@@ -52,12 +52,15 @@ export function nivelAmbiente(a: Ambiente | undefined, segundos: number): Nivel 
 // ── Luces ─────────────────────────────────────────────────────
 
 /** Una luz: radios en pies (luz brillante hasta `brillante`; tenue desde ahí hasta `tenue`). */
+/** El color de una luz que no dice otro: cálido, como el de una llama (el «Cálida» de las luces del Máster). */
+export const COLOR_LUZ_DEFECTO = '#ffb45a';
+
 export interface Luz {
   brillante: number;
   tenue: number;
   /** Un cono (la linterna de ojo de buey): su abertura en grados. Sin él, alrededor. */
   angulo?: number;
-  /** «#rrggbb»; sin él, cálida. */
+  /** «#rrggbb»; sin él, cálida (`COLOR_LUZ_DEFECTO`). */
   color?: string;
 }
 
