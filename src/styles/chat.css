@@ -643,3 +643,4 @@
   color: var(--oro-claro); border: 1px solid #b8954f; background: linear-gradient(180deg, #3a2a16, #21180e); box-shadow: 0 0 6px rgb(from #f0d38a r g b / .2);
 }
 .ajt-atajo:hover, .ajt-atajo:focus-visible { border-color: #f0d38a; box-shadow: 0 0 10px rgb(from #f0d38a r g b / .45); }
+.panel.lz p.lz-sinforma { margin: 0; padding: 14px; border: 1px dashed var(--t-3e321f); border-radius: 8px; text-align: center; font: italic 15px var(--f-datos); color: var(--texto-3); }

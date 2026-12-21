@@ -85,23 +85,44 @@
    "nivel": 1,
    "escuela": "Abjuración",
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d6"
+   "pendiente": "El daño extra va solo en tu primer impacto cuerpo a cuerpo del siguiente turno; +1d6 por nivel de espacio por encima del 1",
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "ácido",
+     "frío",
+     "fuego",
+     "relámpago",
+     "trueno"
+    ]
+   },
+   "efecto": {
+    "nombre": "Absorb Elements",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 6
+    },
+    "modificadores": [
+     {
+      "objetivo": "resistencia",
+      "texto": "{elegido}"
+     },
+     {
+      "objetivo": "danoExtra",
+      "texto": "1d6 {elegido}"
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:acid-splash",
@@ -584,19 +605,82 @@
     "v": true,
     "s": true
    },
-   "efecto": {
-    "nombre": "Alter Self",
-    "duracion": {
-     "tipo": "tiempo",
-     "segundos": 3600
+   "modos": [
+    {
+     "nombre": "Adaptación acuática",
+     "texto": "Respiras bajo el agua y nadas a tu velocidad",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Adaptación acuática",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 3600
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Respiras bajo el agua y tienes velocidad de nado igual a tu velocidad"
+        }
+       ]
+      }
+     },
+     "tiradas": []
     },
-    "modificadores": [
-     {
-      "objetivo": "nota",
-      "texto": "Cambias de forma: adaptación acuática (nadar y respirar bajo el agua), otro aspecto o armas naturales mágicas de 1d6"
-     }
-    ]
-   }
+    {
+     "nombre": "Cambiar de aspecto",
+     "texto": "Otro aspecto de tu mismo tamaño y forma básica",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Otro aspecto",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 3600
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Aspecto cambiado (mismo tamaño y forma básica); puedes volver a cambiarlo con una acción"
+        }
+       ]
+      }
+     },
+     "tiradas": []
+    },
+    {
+     "nombre": "Armas naturales",
+     "texto": "Garras, colmillos o cuernos mágicos: golpe desarmado de 1d6 con +1",
+     "conjuro": {
+      "elige": {
+       "titulo": "Tipo de daño",
+       "opciones": [
+        "cortante",
+        "perforante",
+        "contundente"
+       ]
+      },
+      "efecto": {
+       "nombre": "Armas naturales",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 3600
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Golpe desarmado mágico de 1d6 de {elegido}, con competencia y +1 al ataque y al daño"
+        }
+       ]
+      }
+     },
+     "tiradas": [
+      {
+       "tipo": "dano",
+       "formula": "1d6+1",
+       "etiqueta": "{elegido}"
+      }
+     ]
+    }
+   ]
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -647,19 +731,82 @@
     "v": true,
     "s": true
    },
-   "efecto": {
-    "nombre": "Alter Self",
-    "duracion": {
-     "tipo": "tiempo",
-     "segundos": 3600
+   "modos": [
+    {
+     "nombre": "Adaptación acuática",
+     "texto": "Respiras bajo el agua y nadas a tu velocidad",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Adaptación acuática",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 3600
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Respiras bajo el agua y tienes velocidad de nado igual a tu velocidad"
+        }
+       ]
+      }
+     },
+     "tiradas": []
     },
-    "modificadores": [
-     {
-      "objetivo": "nota",
-      "texto": "Cambias de forma: adaptación acuática (nadar y respirar bajo el agua), otro aspecto o armas naturales mágicas de 1d6"
-     }
-    ]
-   }
+    {
+     "nombre": "Cambiar de aspecto",
+     "texto": "Otro aspecto de tu mismo tamaño y forma básica",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Otro aspecto",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 3600
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Aspecto cambiado (mismo tamaño y forma básica); puedes volver a cambiarlo con una acción"
+        }
+       ]
+      }
+     },
+     "tiradas": []
+    },
+    {
+     "nombre": "Armas naturales",
+     "texto": "Garras, colmillos, cuernos o pezuñas: golpe desarmado de 1d6 con tu característica de lanzamiento",
+     "conjuro": {
+      "elige": {
+       "titulo": "Tipo de daño",
+       "opciones": [
+        "cortante",
+        "perforante",
+        "contundente"
+       ]
+      },
+      "efecto": {
+       "nombre": "Armas naturales",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 3600
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Golpe desarmado de 1d6 de {elegido} con tu característica de lanzamiento"
+        }
+       ]
+      }
+     },
+     "tiradas": [
+      {
+       "tipo": "dano",
+       "formula": "1d6",
+       "etiqueta": "{elegido}"
+      }
+     ]
+    }
+   ]
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -3820,16 +3967,98 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Elige la maldición: desventaja, daño extra…"
+   "pendiente": "Con espacio de nivel 4, concentración hasta 10 minutos; de nivel 5 o más, sin concentración y más tiempo",
+   "modos": [
+    {
+     "nombre": "Una característica",
+     "texto": "Desventaja en las pruebas y salvaciones de la característica que elijas",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Maldición: una característica",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "desventaja",
+         "texto": "pruebas y salvaciones de {elegido}"
+        }
+       ]
+      },
+      "elige": {
+       "titulo": "Característica",
+       "opciones": [
+        "Fuerza",
+        "Destreza",
+        "Constitución",
+        "Inteligencia",
+        "Sabiduría",
+        "Carisma"
+       ]
+      }
+     }
+    },
+    {
+     "nombre": "Contra ti",
+     "texto": "Desventaja en sus tiradas de ataque contra ti",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Maldición: contra ti",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "desventaja",
+         "texto": "tiradas de ataque contra quien le maldijo"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "nombre": "Pierde el turno",
+     "texto": "Al empezar cada turno salva SAB o pierde su acción",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Maldición: pierde el turno",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Al empezar cada uno de sus turnos salva SAB o pierde la acción"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "nombre": "Daño necrótico",
+     "texto": "+1d8 necrótico cada vez que le dañas con un ataque o un conjuro",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Maldición: daño necrótico",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Recibe 1d8 necrótico más de los ataques y conjuros de quien le maldijo"
+        }
+       ]
+      }
+     }
+    }
+   ]
   },
   "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d8",
-    "etiqueta": "necrótico"
-   }
-  ],
   "salvacion": {
    "car": "sab",
    "cdConjuros": true,
@@ -3876,16 +4105,98 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Elige la maldición: desventaja, daño extra…"
+   "pendiente": "Con espacio de nivel 4, concentración hasta 10 minutos; de nivel 5 o más, sin concentración y más tiempo",
+   "modos": [
+    {
+     "nombre": "Una característica",
+     "texto": "Desventaja en las pruebas y salvaciones de la característica que elijas",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Maldición: una característica",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "desventaja",
+         "texto": "pruebas y salvaciones de {elegido}"
+        }
+       ]
+      },
+      "elige": {
+       "titulo": "Característica",
+       "opciones": [
+        "Fuerza",
+        "Destreza",
+        "Constitución",
+        "Inteligencia",
+        "Sabiduría",
+        "Carisma"
+       ]
+      }
+     }
+    },
+    {
+     "nombre": "Contra ti",
+     "texto": "Desventaja en sus tiradas de ataque contra ti",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Maldición: contra ti",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "desventaja",
+         "texto": "tiradas de ataque contra quien le maldijo"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "nombre": "Esquivar",
+     "texto": "En combate, al empezar cada turno salva SAB o tiene que esquivar",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Maldición: esquivar",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "En combate, al empezar cada turno salva SAB o usa la acción de esquivar"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "nombre": "Daño necrótico",
+     "texto": "+1d8 necrótico cada vez que le dañas con un ataque o un conjuro",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Maldición: daño necrótico",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "nota",
+         "texto": "Recibe 1d8 necrótico más de los ataques y conjuros de quien le maldijo"
+        }
+       ]
+      }
+     }
+    }
+   ]
   },
   "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d8",
-    "etiqueta": "necrótico"
-   }
-  ],
   "salvacion": {
    "car": "sab",
    "cdConjuros": true,
@@ -4741,7 +5052,23 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Cegado o ensordecido; repite la salvación cada turno"
+   "pendiente": "Cegado o ensordecido; repite la salvación cada turno",
+   "modos": [
+    {
+     "nombre": "Cegado",
+     "texto": "Si falla, queda cegado; repite la salvación al final de cada uno de sus turnos",
+     "conjuro": {
+      "pendiente": "Cegado; repite la salvación de CON al final de cada uno de sus turnos"
+     }
+    },
+    {
+     "nombre": "Ensordecido",
+     "texto": "Si falla, queda ensordecido; repite la salvación al final de cada uno de sus turnos",
+     "conjuro": {
+      "pendiente": "Ensordecido; repite la salvación de CON al final de cada uno de sus turnos"
+     }
+    }
+   ]
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -4793,7 +5120,23 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Cegado o ensordecido; repite la salvación cada turno"
+   "pendiente": "Cegado o ensordecido; repite la salvación cada turno",
+   "modos": [
+    {
+     "nombre": "Cegado",
+     "texto": "Si falla, queda cegado; repite la salvación al final de cada uno de sus turnos",
+     "conjuro": {
+      "pendiente": "Cegado; repite la salvación de CON al final de cada uno de sus turnos"
+     }
+    },
+    {
+     "nombre": "Ensordecido",
+     "texto": "Si falla, queda ensordecido; repite la salvación al final de cada uno de sus turnos",
+     "conjuro": {
+      "pendiente": "Ensordecido; repite la salvación de CON al final de cada uno de sus turnos"
+     }
+    }
+   ]
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -9102,7 +9445,18 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Envenenado y desventaja en salvaciones de la característica elegida; repite hasta 3 éxitos o 3 fallos"
+   "pendiente": "Envenenado y desventaja en salvaciones de la característica elegida; repite hasta 3 éxitos o 3 fallos",
+   "elige": {
+    "titulo": "Característica",
+    "opciones": [
+     "Fuerza",
+     "Destreza",
+     "Constitución",
+     "Inteligencia",
+     "Sabiduría",
+     "Carisma"
+    ]
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -14045,13 +14399,24 @@
     "s": true,
     "m": true,
     "material": "a hot pepper"
+   },
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "ácido",
+     "frío",
+     "fuego",
+     "relámpago",
+     "veneno"
+    ]
    }
   },
   "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
-    "formula": "3d6"
+    "formula": "3d6",
+    "etiqueta": "{elegido}"
    }
   ],
   "salvacion": {
@@ -14106,13 +14471,24 @@
     "s": true,
     "m": true,
     "material": "a hot pepper"
+   },
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "ácido",
+     "frío",
+     "fuego",
+     "relámpago",
+     "veneno"
+    ]
    }
   },
   "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
-    "formula": "3d6"
+    "formula": "3d6",
+    "etiqueta": "{elegido}"
    }
   ],
   "salvacion": {
@@ -14920,7 +15296,7 @@
   "wiki": "https://5e.tools/spells.html#elemental%20bane_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/elemental-bane-d3251e42.webp",
   "iconoArchivo": "conjuros/propios/elemental-bane-d3251e42.webp",
   "coste": "Acción · Nivel 4",
@@ -14955,13 +15331,25 @@
    "componentes": {
     "v": true,
     "s": true
-   }
+   },
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "ácido",
+     "frío",
+     "fuego",
+     "relámpago",
+     "trueno"
+    ]
+   },
+   "pendiente": "La primera vez en cada turno que recibe daño del tipo elegido, 2d6 más; y pierde su resistencia a ese tipo"
   },
   "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
-    "formula": "2d6"
+    "formula": "2d6",
+    "etiqueta": "{elegido}"
    }
   ],
   "salvacion": {
@@ -15652,7 +16040,7 @@
   "wiki": "https://5e.tools/spells.html#enlarge%2Freduce_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enlarge-reduce.webp",
   "iconoArchivo": "conjuros/enlarge-reduce.webp",
   "coste": "Acción · Nivel 2",
@@ -15688,41 +16076,80 @@
     "m": true,
     "material": "a pinch of powdered iron"
    },
-   "pendiente": "Son los datos de Agrandar; para Reducir, quita el efecto y aplica −1d4 y desventaja a mano",
-   "efecto": {
-    "nombre": "Enlarge/Reduce",
-    "duracion": {
-     "tipo": "tiempo",
-     "segundos": 60
-    },
-    "modificadores": [
-     {
-      "objetivo": "ventaja",
-      "texto": "pruebas y salvaciones de Fuerza",
-      "aplicaA": [
-       "salv:fue",
-       "prueba:fue"
-      ]
+   "modos": [
+    {
+     "nombre": "Agrandar",
+     "texto": "Una categoría más grande: ventaja en Fuerza y +1d4 al daño de sus armas",
+     "conjuro": {
+      "tipo": "mejora",
+      "objetivos": {
+       "tipo": "aliado",
+       "base": 1
+      },
+      "efecto": {
+       "nombre": "Agrandar",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "ventaja",
+         "texto": "pruebas y salvaciones de Fuerza",
+         "aplicaA": [
+          "salv:fue",
+          "prueba:fue"
+         ]
+        },
+        {
+         "objetivo": "danoExtra",
+         "texto": "1d4"
+        }
+       ]
+      }
      },
-     {
-      "objetivo": "danoExtra",
-      "texto": "1d4"
+     "salvacion": null
+    },
+    {
+     "nombre": "Reducir",
+     "texto": "Una categoría más pequeño: desventaja en Fuerza y −1d4 al daño de sus armas; si no quiere, salva CON",
+     "conjuro": {
+      "tipo": "control",
+      "objetivos": {
+       "tipo": "enemigo",
+       "base": 1
+      },
+      "efecto": {
+       "nombre": "Reducir",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "desventaja",
+         "texto": "pruebas y salvaciones de Fuerza",
+         "aplicaA": [
+          "salv:fue",
+          "prueba:fue"
+         ]
+        },
+        {
+         "objetivo": "nota",
+         "texto": "Sus armas hacen 1d4 menos de daño (mínimo 1)"
+        }
+       ]
+      }
+     },
+     "salvacion": {
+      "car": "con",
+      "cdConjuros": true,
+      "exito": "no le afecta"
      }
-    ]
-   }
+    }
+   ]
   },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d4"
-   }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:enlarge-reduce-2024",
@@ -15733,7 +16160,7 @@
   "wiki": "https://5e.tools/spells.html#enlarge%2Freduce_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enlarge-reduce.webp",
   "iconoArchivo": "conjuros/enlarge-reduce.webp",
   "coste": "Acción · Nivel 2",
@@ -15769,41 +16196,80 @@
     "m": true,
     "material": "a pinch of powdered iron"
    },
-   "pendiente": "Son los datos de Agrandar; para Reducir, quita el efecto y aplica −1d4 y desventaja a mano",
-   "efecto": {
-    "nombre": "Enlarge/Reduce",
-    "duracion": {
-     "tipo": "tiempo",
-     "segundos": 60
-    },
-    "modificadores": [
-     {
-      "objetivo": "ventaja",
-      "texto": "pruebas y salvaciones de Fuerza",
-      "aplicaA": [
-       "salv:fue",
-       "prueba:fue"
-      ]
+   "modos": [
+    {
+     "nombre": "Agrandar",
+     "texto": "Una categoría más grande: ventaja en Fuerza y +1d4 al daño de sus armas",
+     "conjuro": {
+      "tipo": "mejora",
+      "objetivos": {
+       "tipo": "aliado",
+       "base": 1
+      },
+      "efecto": {
+       "nombre": "Agrandar",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "ventaja",
+         "texto": "pruebas y salvaciones de Fuerza",
+         "aplicaA": [
+          "salv:fue",
+          "prueba:fue"
+         ]
+        },
+        {
+         "objetivo": "danoExtra",
+         "texto": "1d4"
+        }
+       ]
+      }
      },
-     {
-      "objetivo": "danoExtra",
-      "texto": "1d4"
+     "salvacion": null
+    },
+    {
+     "nombre": "Reducir",
+     "texto": "Una categoría más pequeño: desventaja en Fuerza y −1d4 al daño de sus armas; si no quiere, salva CON",
+     "conjuro": {
+      "tipo": "control",
+      "objetivos": {
+       "tipo": "enemigo",
+       "base": 1
+      },
+      "efecto": {
+       "nombre": "Reducir",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "desventaja",
+         "texto": "pruebas y salvaciones de Fuerza",
+         "aplicaA": [
+          "salv:fue",
+          "prueba:fue"
+         ]
+        },
+        {
+         "objetivo": "nota",
+         "texto": "Sus armas y golpes desarmados hacen 1d4 menos de daño (mínimo 1)"
+        }
+       ]
+      }
+     },
+     "salvacion": {
+      "car": "con",
+      "cdConjuros": true,
+      "exito": "no le afecta"
      }
-    ]
-   }
+    }
+   ]
   },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d4"
-   }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:ensnaring-strike",
@@ -16618,7 +17084,53 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Dormido, asustado o enfermo; puedes repetirlo cada turno"
+   "pendiente": "Con tu acción, en cada turno, puedes elegir otro objetivo",
+   "modos": [
+    {
+     "nombre": "Dormido",
+     "texto": "Inconsciente; despierta si recibe daño o le zarandean",
+     "conjuro": {
+      "condiciones": {
+       "condiciones": [
+        "Inconsciente"
+       ]
+      },
+      "pendiente": "Despierta si recibe daño o alguien usa su acción para despertarle"
+     }
+    },
+    {
+     "nombre": "Aterrado",
+     "texto": "Asustado: huye de ti con la acción de correr",
+     "conjuro": {
+      "condiciones": {
+       "condiciones": [
+        "Asustado"
+       ]
+      },
+      "pendiente": "En cada turno corre para alejarse de ti; acaba si llega a 60 pies sin verte"
+     }
+    },
+    {
+     "nombre": "Enfermo",
+     "texto": "Desventaja en ataques y pruebas; repite la salvación al final de sus turnos",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Enfermo",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "desventaja",
+         "texto": "tiradas de ataque y pruebas de característica"
+        }
+       ]
+      },
+      "pendiente": "Repite la salvación de SAB al final de cada uno de sus turnos"
+     }
+    }
+   ]
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -16668,7 +17180,44 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Dormido, asustado o enfermo; puedes repetirlo cada turno"
+   "pendiente": "Con una acción mágica, en cada turno, puedes elegir otro objetivo",
+   "modos": [
+    {
+     "nombre": "Dormido",
+     "texto": "Inconsciente; despierta si recibe daño o le zarandean",
+     "conjuro": {
+      "condiciones": {
+       "condiciones": [
+        "Inconsciente"
+       ]
+      },
+      "pendiente": "Despierta si recibe daño o alguien usa su acción para despertarle"
+     }
+    },
+    {
+     "nombre": "Aterrado",
+     "texto": "Asustado: huye de ti con la acción de correr",
+     "conjuro": {
+      "condiciones": {
+       "condiciones": [
+        "Asustado"
+       ]
+      },
+      "pendiente": "En cada turno corre para alejarse de ti; acaba si llega a 60 pies sin verte"
+     }
+    },
+    {
+     "nombre": "Enfermo",
+     "texto": "Envenenado mientras dure",
+     "conjuro": {
+      "condiciones": {
+       "condiciones": [
+        "Envenenado"
+       ]
+      }
+     }
+    }
+   ]
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -19391,6 +19940,13 @@
    "duracion": {
     "tipo": "tiempo",
     "segundos": 86400
+   },
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "radiante",
+     "necrótico"
+    ]
    }
   },
   "mecanica": "tirada",
@@ -19398,7 +19954,7 @@
    {
     "tipo": "dano",
     "formula": "5d10",
-    "etiqueta": "radiante"
+    "etiqueta": "{elegido}"
    }
   ]
  },
@@ -19442,6 +19998,13 @@
    "duracion": {
     "tipo": "tiempo",
     "segundos": 86400
+   },
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "radiante",
+     "necrótico"
+    ]
    }
   },
   "mecanica": "tirada",
@@ -19449,7 +20012,7 @@
    {
     "tipo": "dano",
     "formula": "5d10",
-    "etiqueta": "radiante"
+    "etiqueta": "{elegido}"
    }
   ]
  },
@@ -21989,7 +22552,7 @@
   "wiki": "https://5e.tools/spells.html#guardian%20of%20nature_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/guardian-of-nature-24a0e4b3.webp",
   "iconoArchivo": "conjuros/propios/guardian-of-nature-24a0e4b3.webp",
   "coste": "Acción adicional · Nivel 4",
@@ -22006,9 +22569,9 @@
    "nivel": 4,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -22018,16 +22581,78 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Da PV temporales. Crea terreno difícil. Da ventaja o desventaja: los detalles, en el texto"
+   "modos": [
+    {
+     "nombre": "Bestia primigenia",
+     "texto": "+10 pies de velocidad, visión en la oscuridad, ventaja en ataques de Fuerza y +1d6 de fuerza cuerpo a cuerpo",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Bestia primigenia",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "vel:caminar",
+         "valor": 10
+        },
+        {
+         "objetivo": "sentido:oscuridad",
+         "valor": 120,
+         "fijar": true
+        },
+        {
+         "objetivo": "ventaja",
+         "texto": "tiradas de ataque con Fuerza",
+         "aplicaA": [
+          "ataque:cac:fue"
+         ]
+        },
+        {
+         "objetivo": "danoExtra",
+         "texto": "1d6 fuerza"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "nombre": "Gran árbol",
+     "texto": "10 PV temporales, ventaja en salvaciones de CON y en ataques de DES y SAB; terreno difícil alrededor",
+     "conjuro": {
+      "efecto": {
+       "nombre": "Gran árbol",
+       "duracion": {
+        "tipo": "tiempo",
+        "segundos": 60
+       },
+       "modificadores": [
+        {
+         "objetivo": "ventaja",
+         "texto": "salvaciones de Constitución",
+         "aplicaA": [
+          "salv:con"
+         ]
+        },
+        {
+         "objetivo": "ventaja",
+         "texto": "tiradas de ataque con Destreza o Sabiduría"
+        },
+        {
+         "objetivo": "nota",
+         "texto": "El suelo a 15 pies es terreno difícil para tus enemigos"
+        }
+       ],
+       "pvTemporales": {
+        "fijo": 10
+       }
+      }
+     }
+    }
+   ]
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d6",
-    "etiqueta": "fuerza"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:guards-and-wards",
@@ -23790,7 +24415,7 @@
   "wiki": "https://5e.tools/spells.html#hex_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hex.webp",
   "iconoArchivo": "conjuros/hex.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -23822,7 +24447,6 @@
     "m": true,
     "material": "the petrified eye of a newt"
    },
-   "pendiente": "Desventaja del objetivo en las pruebas de una característica",
    "efecto": {
     "nombre": "Hex",
     "duracion": {
@@ -23833,7 +24457,22 @@
      {
       "objetivo": "nota",
       "texto": "Cada impacto al objetivo maldito: +1d6 necrótico (se suma solo al tirar el daño contra él)"
+     },
+     {
+      "objetivo": "desventaja",
+      "texto": "pruebas de {elegido} del objetivo maldito"
      }
+    ]
+   },
+   "elige": {
+    "titulo": "Característica",
+    "opciones": [
+     "Fuerza",
+     "Destreza",
+     "Constitución",
+     "Inteligencia",
+     "Sabiduría",
+     "Carisma"
     ]
    }
   },
@@ -23848,7 +24487,7 @@
   "wiki": "https://5e.tools/spells.html#hex_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hex.webp",
   "iconoArchivo": "conjuros/hex.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -23880,7 +24519,6 @@
     "m": true,
     "material": "the petrified eye of a newt"
    },
-   "pendiente": "Desventaja del objetivo en las pruebas de una característica",
    "efecto": {
     "nombre": "Hex",
     "duracion": {
@@ -23891,7 +24529,22 @@
      {
       "objetivo": "nota",
       "texto": "Cada impacto al objetivo maldito: +1d6 necrótico (se suma solo al tirar el daño contra él)"
+     },
+     {
+      "objetivo": "desventaja",
+      "texto": "pruebas de {elegido} del objetivo maldito"
      }
+    ]
+   },
+   "elige": {
+    "titulo": "Característica",
+    "opciones": [
+     "Fuerza",
+     "Destreza",
+     "Constitución",
+     "Inteligencia",
+     "Sabiduría",
+     "Carisma"
     ]
    }
   },
@@ -24334,9 +24987,9 @@
    "nivel": 8,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "dano",
    "objetivos": {
-    "tipo": "yo",
+    "tipo": "enemigo",
     "base": 1
    },
    "duracion": {
@@ -24347,7 +25000,14 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Mientras dure, cobertura de tres cuartos; otro rayo con una acción adicional, y puede devolver un conjuro de nivel 7 o menos",
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "fuerza",
+     "radiante"
+    ]
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -24355,6 +25015,12 @@
     "tipo": "ataque",
     "formula": "1d20",
     "bonoConjuros": true
+   },
+   {
+    "tipo": "dano",
+    "formula": "4d10",
+    "etiqueta": "{elegido}",
+    "modConjuros": true
    }
   ]
  },
@@ -25174,17 +25840,29 @@
    "componentes": {
     "s": true
    },
-   "pendiente": "Puede dejar asustado: los detalles, en el texto"
+   "pendiente": "Al aparecer, los enemigos que lo ven salvan SAB o quedan asustados; lo mueves 60 pies y exhala con una acción adicional",
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "ácido",
+     "frío",
+     "fuego",
+     "relámpago",
+     "necrótico",
+     "veneno"
+    ]
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
-    "formula": "7d6"
+    "formula": "7d6",
+    "etiqueta": "{elegido}"
    }
   ],
   "salvacion": {
-   "car": "sab",
+   "car": "int",
    "cdConjuros": true,
    "exito": "mitad de daño"
   }
@@ -25231,14 +25909,25 @@
    "componentes": {
     "s": true
    },
-   "pendiente": "Puede dejar asustado. Da ventaja o desventaja: los detalles, en el texto"
+   "pendiente": "Al aparecer, los enemigos que lo ven salvan SAB o sueltan lo que llevan y quedan asustados; lo mueves 60 pies y exhala con una acción adicional",
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "ácido",
+     "frío",
+     "fuego",
+     "relámpago",
+     "necrótico",
+     "veneno"
+    ]
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
     "formula": "6d6",
-    "etiqueta": "ácido"
+    "etiqueta": "{elegido}"
    }
   ],
   "salvacion": {
@@ -40821,7 +41510,7 @@
    "concentracion": true,
    "tipo": "dano",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "punto",
     "base": 1
    },
    "duracion": {
@@ -40834,14 +41523,41 @@
     "m": true,
     "material": "a pearl worth 100+ GP"
    },
-   "pendiente": "Puede dejar derribado: los detalles, en el texto"
+   "pendiente": "El pulso sale al lanzarlo y al empezar cada uno de tus turnos (15 pies, a quien elijas); quien falla cae derribado",
+   "elige": {
+    "titulo": "Elemento",
+    "opciones": [
+     "ácido",
+     "frío",
+     "fuego",
+     "relámpago",
+     "trueno"
+    ]
+   },
+   "efecto": {
+    "nombre": "Songal's Elemental Suffusion",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "resistencia",
+      "texto": "{elegido}"
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Velocidad de vuelo de 30 pies; puedes flotar"
+     }
+    ]
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
     "formula": "2d6",
-    "etiqueta": "ácido"
+    "etiqueta": "{elegido}"
    }
   ],
   "salvacion": {
@@ -41952,9 +42668,9 @@
    "escuela": "Nigromancia",
    "concentracion": true,
    "porNivel": "1d8",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -41965,15 +42681,30 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d8"
+   "pendiente": "Solo contra criaturas a 10 pies; quien recibe ese daño no recupera PV hasta tu siguiente turno. Los enemigos que empiezan a 10 pies, −10 pies de velocidad. +1d8 cada 2 niveles de espacio",
+   "elige": {
+    "titulo": "Tipo de daño",
+    "opciones": [
+     "radiante",
+     "necrótico",
+     "frío"
+    ]
+   },
+   "efecto": {
+    "nombre": "Spirit Shroud",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "1d8 {elegido}"
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:spiritual-weapon",
@@ -43055,7 +43786,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20aberration_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-aberration-cfdb7da3.webp",
   "iconoArchivo": "conjuros/propios/summon-aberration-cfdb7da3.webp",
   "coste": "Acción · Nivel 4",
@@ -43088,7 +43819,15 @@
     "m": true,
     "material": "a pickled tentacle and an eyeball in a platinum-inlaid vial worth at least 400 gp"
    },
-   "pendiente": "Un espíritu aberrante (contemplador, babeante o estelar) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu aberrante (contemplador, babeante o estelar) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Espíritu",
+    "opciones": [
+     "Contemplador menor",
+     "Slaad",
+     "Engendro estelar"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43101,7 +43840,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20aberration_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-aberration-cfdb7da3.webp",
   "iconoArchivo": "conjuros/propios/summon-aberration-cfdb7da3.webp",
   "coste": "Acción · Nivel 4",
@@ -43134,7 +43873,15 @@
     "m": true,
     "material": "a pickled tentacle and an eyeball in a platinum-inlaid vial worth 400+ GP"
    },
-   "pendiente": "Un espíritu aberrante (contemplador, babeante o estelar) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu aberrante (contemplador, babeante o estelar) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Espíritu",
+    "opciones": [
+     "Contemplador menor",
+     "Azotamentes",
+     "Slaad"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43147,7 +43894,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20beast_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-beast-2d303a24.webp",
   "iconoArchivo": "conjuros/propios/summon-beast-2d303a24.webp",
   "coste": "Acción · Nivel 2",
@@ -43180,7 +43927,15 @@
     "m": true,
     "material": "a feather, tuft of fur, and fish tail inside a gilded acorn worth at least 200 gp"
    },
-   "pendiente": "Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Entorno",
+    "opciones": [
+     "Aire",
+     "Tierra",
+     "Agua"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43193,7 +43948,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20beast_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-beast-2d303a24.webp",
   "iconoArchivo": "conjuros/propios/summon-beast-2d303a24.webp",
   "coste": "Acción · Nivel 2",
@@ -43226,7 +43981,15 @@
     "m": true,
     "material": "a feather, tuft of fur, and fish tail inside a gilded acorn worth 200+ GP"
    },
-   "pendiente": "Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Entorno",
+    "opciones": [
+     "Aire",
+     "Tierra",
+     "Agua"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43239,7 +44002,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20celestial_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-celestial-1b0cf9cb.webp",
   "iconoArchivo": "conjuros/propios/summon-celestial-1b0cf9cb.webp",
   "coste": "Acción · Nivel 5",
@@ -43272,7 +44035,14 @@
     "m": true,
     "material": "a golden reliquary worth at least 500 gp"
    },
-   "pendiente": "Un espíritu celestial (vengador o defensor) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu celestial (vengador o defensor) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Espíritu",
+    "opciones": [
+     "Vengador",
+     "Defensor"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43285,7 +44055,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20celestial_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-celestial-1b0cf9cb.webp",
   "iconoArchivo": "conjuros/propios/summon-celestial-1b0cf9cb.webp",
   "coste": "Acción · Nivel 5",
@@ -43318,7 +44088,14 @@
     "m": true,
     "material": "a reliquary worth 500+ GP"
    },
-   "pendiente": "Un espíritu celestial (vengador o defensor) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu celestial (vengador o defensor) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Espíritu",
+    "opciones": [
+     "Vengador",
+     "Defensor"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43331,7 +44108,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20construct_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-construct-68a53be4.webp",
   "iconoArchivo": "conjuros/propios/summon-construct-68a53be4.webp",
   "coste": "Acción · Nivel 4",
@@ -43364,7 +44141,15 @@
     "m": true,
     "material": "an ornate stone and metal lockbox worth at least 400 gp"
    },
-   "pendiente": "Un espíritu constructo (arcilla, metal o piedra) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu constructo (arcilla, metal o piedra) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Material",
+    "opciones": [
+     "Arcilla",
+     "Metal",
+     "Piedra"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43377,7 +44162,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20construct_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-construct-68a53be4.webp",
   "iconoArchivo": "conjuros/propios/summon-construct-68a53be4.webp",
   "coste": "Acción · Nivel 4",
@@ -43410,7 +44195,15 @@
     "m": true,
     "material": "a lockbox worth 400+ GP"
    },
-   "pendiente": "Un espíritu constructo (arcilla, metal o piedra) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu constructo (arcilla, metal o piedra) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Material",
+    "opciones": [
+     "Arcilla",
+     "Metal",
+     "Piedra"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43455,7 +44248,15 @@
     "m": true,
     "material": "polished scale worth 600+ GP"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Convoca criaturas: los detalles, en el texto",
+   "elige": {
+    "titulo": "Dinosaurio",
+    "opciones": [
+     "Anquilosaurio",
+     "Tricerátops",
+     "Tiranosaurio"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43502,7 +44303,15 @@
     "m": true,
     "material": "an object with the image of a dragon engraved on it, worth at least 500 gp"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Convoca criaturas: los detalles, en el texto",
+   "elige": {
+    "titulo": "Familia",
+    "opciones": [
+     "Cromático",
+     "Gema",
+     "Metálico"
+    ]
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -43565,7 +44374,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20elemental_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-elemental-717f18a5.webp",
   "iconoArchivo": "conjuros/propios/summon-elemental-717f18a5.webp",
   "coste": "Acción · Nivel 4",
@@ -43599,7 +44408,16 @@
     "m": true,
     "material": "air, a pebble, ash, and water inside a gold-inlaid vial worth at least 400 gp"
    },
-   "pendiente": "Un espíritu elemental (aire, tierra, fuego o agua) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu elemental (aire, tierra, fuego o agua) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Elemento",
+    "opciones": [
+     "Aire",
+     "Tierra",
+     "Fuego",
+     "Agua"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43612,7 +44430,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20elemental_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-elemental-717f18a5.webp",
   "iconoArchivo": "conjuros/propios/summon-elemental-717f18a5.webp",
   "coste": "Acción · Nivel 4",
@@ -43646,7 +44464,16 @@
     "m": true,
     "material": "air, a pebble, ash, and water inside a gold-inlaid vial worth 400+ GP"
    },
-   "pendiente": "Un espíritu elemental (aire, tierra, fuego o agua) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu elemental (aire, tierra, fuego o agua) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Elemento",
+    "opciones": [
+     "Aire",
+     "Tierra",
+     "Fuego",
+     "Agua"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43659,7 +44486,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fey_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-fey-cb90c12a.webp",
   "iconoArchivo": "conjuros/propios/summon-fey-cb90c12a.webp",
   "coste": "Acción · Nivel 3",
@@ -43694,7 +44521,15 @@
     "m": true,
     "material": "a gilded flower worth at least 300 gp"
    },
-   "pendiente": "Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Humor",
+    "opciones": [
+     "Furioso",
+     "Alegre",
+     "Travieso"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43707,7 +44542,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fey_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-fey-cb90c12a.webp",
   "iconoArchivo": "conjuros/propios/summon-fey-cb90c12a.webp",
   "coste": "Acción · Nivel 3",
@@ -43742,7 +44577,15 @@
     "m": true,
     "material": "a gilded flower worth 300+ GP"
    },
-   "pendiente": "Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Humor",
+    "opciones": [
+     "Furioso",
+     "Alegre",
+     "Travieso"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43755,7 +44598,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fiend_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-fiend-5f73d41a.webp",
   "iconoArchivo": "conjuros/propios/summon-fiend-5f73d41a.webp",
   "coste": "Acción · Nivel 6",
@@ -43788,7 +44631,15 @@
     "m": true,
     "material": "humanoid blood inside a ruby vial worth at least 600 gp"
    },
-   "pendiente": "Un espíritu infernal (demonio, diablo o yugoloth) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu infernal (demonio, diablo o yugoloth) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Espíritu",
+    "opciones": [
+     "Demonio",
+     "Diablo",
+     "Yugoloth"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43801,7 +44652,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fiend_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-fiend-5f73d41a.webp",
   "iconoArchivo": "conjuros/propios/summon-fiend-5f73d41a.webp",
   "coste": "Acción · Nivel 6",
@@ -43834,7 +44685,15 @@
     "m": true,
     "material": "a bloody vial worth 600+ GP"
    },
-   "pendiente": "Un espíritu infernal (demonio, diablo o yugoloth) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu infernal (demonio, diablo o yugoloth) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Espíritu",
+    "opciones": [
+     "Demonio",
+     "Diablo",
+     "Yugoloth"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -43977,7 +44836,15 @@
     "m": true,
     "material": "herbs worth 500+ GP"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Convoca criaturas: los detalles, en el texto",
+   "elige": {
+    "titulo": "Planta",
+    "opciones": [
+     "Hongo",
+     "Árbol",
+     "Enredadera"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -44023,7 +44890,15 @@
     "m": true,
     "material": "tears inside a gem worth at least 300 gp"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Convoca criaturas: los detalles, en el texto",
+   "elige": {
+    "titulo": "Emoción",
+    "opciones": [
+     "Furia",
+     "Desesperación",
+     "Miedo"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -44036,7 +44911,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20undead_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-undead-4003127b.webp",
   "iconoArchivo": "conjuros/propios/summon-undead-4003127b.webp",
   "coste": "Acción · Nivel 3",
@@ -44069,7 +44944,15 @@
     "m": true,
     "material": "a gilded skull worth at least 300 gp"
    },
-   "pendiente": "Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Forma",
+    "opciones": [
+     "Fantasmal",
+     "Pútrido",
+     "Esquelético"
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -44082,7 +44965,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20undead_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-undead-4003127b.webp",
   "iconoArchivo": "conjuros/propios/summon-undead-4003127b.webp",
   "coste": "Acción · Nivel 3",
@@ -44115,7 +44998,15 @@
     "m": true,
     "material": "a gilded skull worth 300+ GP"
    },
-   "pendiente": "Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto"
+   "pendiente": "Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto",
+   "elige": {
+    "titulo": "Forma",
+    "opciones": [
+     "Fantasmal",
+     "Pútrido",
+     "Esquelético"
+    ]
+   }
   },
   "mecanica": "texto"
  },

@@ -39,6 +39,8 @@ import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
 import { edicionPj } from '../domain/ediciones';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
+import { conModo, modosDe } from '../domain/modosConjuro';
+import { CartasEleccion, useUltimaEleccion } from './CartasEleccion';
 
 const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
 /** Con tantos, es que vale para toda la party. */
@@ -69,7 +71,16 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     void cargarCompendio().then((l) => { if (vivo) setEntrada(l.find((x) => x.id === h.compendioId) as EntradaConjuro | undefined); }).catch(() => { /* se lanza con lo que hay en la ficha */ });
     return () => { vivo = false; };
   }, [h.conjuro?.tipo, h.compendioId, deObjeto]);
-  const hechizo = useMemo(() => (deObjeto && entrada ? { ...h, descripcion: entrada.descripcion } : hechizoResuelto(h, entrada)), [h, entrada, deObjeto]);
+  const base = useMemo(() => (deObjeto && entrada ? { ...h, descripcion: entrada.descripcion } : hechizoResuelto(h, entrada)), [h, entrada, deObjeto]);
+  // La forma de lanzarlo, si tiene varias (Agrandar o Reducir…): todo lo demás ya es el de esa forma (modosConjuro.ts).
+  // Lo elegido la última vez sale ya marcado
+  const claveEl = base.compendioId ?? base.nombre;
+  const modos = modosDe(base);
+  const [modo, setModo] = useUltimaEleccion(modos.length ? `${claveEl}:forma` : undefined, modos.map((m) => m.nombre));
+  const hechizo = useMemo(() => conModo(base, modo), [base, modo]);
+  const sinForma = modos.length > 0 && !modo;
+  // Otra forma puede ir a otra gente (Agrandar a un aliado, Reducir a un enemigo): los objetivos vuelven a empezar
+  const elegirModo = (m: string) => { if (m === modo) return; setModo(m); setMarcados([]); setCriaturas([]); };
   const c = hechizo.conjuro!;
 
   const extra = useMemo(() => espaciosDeObjetos(estado, p), [estado, p]);
@@ -79,7 +90,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const opcion = opciones.find((o) => clave(o) === espacio) ?? opciones[0];
   const nivel = opcion?.nivel ?? c.nivel;
 
-  const [elegido, setElegido] = useState<string | undefined>();
+  const [elegido, setElegido] = useUltimaEleccion(c.elige ? `${claveEl}:${modo ?? ''}:${c.elige.titulo}` : undefined, c.elige?.opciones ?? []);
   // Metamagia (metamagia.ts): chips discretos, solo los que valen aquí; Gemelo admite un objetivo más
   const [meta, setMeta] = useState<IdMetamagia[]>([]);
   const [transmutarA, setTransmutarA] = useState<string | undefined>();
@@ -155,7 +166,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
       setMarcados((x) => (x.length ? x : a.filter((c) => c.esPersonaje).map((c) => c.id)));
       setCriaturas((x) => (x.length ? x : a.filter((c) => !c.esPersonaje).map((c) => c.id)));
     } else if (!excluyeLanzador) setMarcados((x) => (x.length ? x : [p.id]));
-  }, [tipoObjetivo, excluyeLanzador, conPlantilla, p.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tipoObjetivo, excluyeLanzador, conPlantilla, p.id, modo]); // eslint-disable-line react-hooks/exhaustive-deps
   // Un personaje en un conjuro que ayuda (o en una zona) va a `objetivos`; lo demás, a `criaturas`
   const vaAObjetivos = (c: Candidato) => c.esPersonaje && !contraEnemigos;
   const alternar = (c: Candidato) => {
@@ -176,7 +187,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     return (t && DANO[tipoDano(t) ?? '']?.color) || '#e9a64a';
   })();
   const eleccion = {
-    lanzadorId: p.id, hechizo, nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
+    lanzadorId: p.id, hechizo: base, ...(modo && modos.length ? { modo } : {}), nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
     objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
     ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
     ...(meta.length ? { metamagia: meta } : {}), ...(meta.includes('transmutado') && transmutarA ? { transmutarA } : {}),
@@ -257,6 +268,10 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
+        {modos.length > 0 && (
+          <CartasEleccion titulo="Cómo lanzarlo" conTexto opciones={modos.map((m) => ({ valor: m.nombre, texto: m.texto }))} valor={modo} onElegir={elegirModo} />
+        )}
+
         {(c.nivel > 0 || c.innato) && opcion && (
           <div className="lz-bloque">
             <h3>{c.innato ? (hechizo.fuente?.tipo === 'objeto' ? hechizo.fuente.nombre : 'Innato') : 'Espacio'}</h3>
@@ -308,15 +323,13 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         )}
 
         {c.elige && (
-          <div className="lz-bloque">
-            <h3>{c.elige.titulo}</h3>
-            <div className="chips">
-              {c.elige.opciones.map((o) => <button key={o} type="button" className={`chip ${elegido === o ? 'on' : ''}`} aria-pressed={elegido === o} onClick={() => setElegido(o)}>{o}</button>)}
-            </div>
-          </div>
+          <CartasEleccion titulo={c.elige.titulo} opciones={c.elige.opciones.map((o) => ({ valor: o }))} valor={elegido} onElegir={setElegido} />
         )}
 
-        {(vista.lineas.length > 0 || vista.efecto) && (
+        {/* Hasta elegir la forma, lo que hace y a quién va no se saben (Agrandar va a un aliado; Reducir, a un enemigo) */}
+        {sinForma && <p className="lz-sinforma">Elige cómo lanzarlo para ver lo que hace y a quién puede ir.</p>}
+
+        {!sinForma && (vista.lineas.length > 0 || vista.efecto) && (
           <ul className="lz-hace" aria-label="Lo que hace a este nivel">
             {vista.lineas.map((l) => <li key={l}>{l}</li>)}
             {vista.efecto && <li className="efecto">{vista.efecto}</li>}
@@ -324,7 +337,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
           </ul>
         )}
 
-        <div className="lz-bloque">
+        {!sinForma && <div className="lz-bloque">
           <h3>
             {tipoObjetivo === 'aliado' || contraEnemigos ? `Objetivos${vista.maximo >= SIN_LIMITE ? '' : ` (${elegidos.length}/${vista.maximo})`}`
               : enZona ? 'Zona' : tipoObjetivo === 'yo' ? 'Objetivo' : 'Objetivos'}
@@ -377,7 +390,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
               )}
             </div>
           )}
-        </div>
+        </div>}
 
         {lejos.length > 0 && <p className="lz-aviso">{lejos.map((id) => actorDe(estado, id)?.nombre).join(', ')}: fuera de alcance (llega a {llega} pies).</p>}
         {textoDeContra && <p className="lz-contra">{textoDeContra}</p>}

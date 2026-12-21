@@ -12,6 +12,7 @@ import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { total } from './dados';
 import { cambiarEdicion } from './ediciones';
 import { opcionesDe } from './conjuros';
+import { conModo } from './modosConjuro';
 import { guardarHabilidad, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
 import {
@@ -354,7 +355,10 @@ describe('repetible (sincronización)', () => {
 
 describe('todo el compendio se puede lanzar', () => {
   it('cada conjuro está clasificado y dice lo que queda para la mesa si no lo hace todo', () => {
-    for (const x of fichas) {
+    // Un conjuro con formas (Agrandar o Reducir…) se mira en cada una
+    type Mirar = Pick<HabilidadPj, 'nombre' | 'tiradas' | 'salvacion'> & { conjuro: NonNullable<HabilidadPj['conjuro']> };
+    const aMirar = fichas.flatMap((f): Mirar[] => (f.conjuro.modos?.length ? f.conjuro.modos.map((m) => conModo(rasgoDeEntrada(f, 'h'), m.nombre) as Mirar) : [f]));
+    for (const x of aMirar) {
       expect(x.conjuro.tipo, x.nombre).toBeTruthy();
       expect(x.conjuro.objetivos, x.nombre).toBeTruthy();
       const hace = x.tiradas?.length || x.salvacion || x.conjuro.efecto?.modificadores.length || x.conjuro.efecto?.pvTemporales || x.conjuro.curaFija || x.conjuro.quita || x.conjuro.estabiliza;
@@ -368,11 +372,13 @@ describe('todo el compendio se puede lanzar', () => {
       expect(validarHabilidad(h), x.nombre).toBeNull();
       const c = x.conjuro;
       const conEspacios = { ...e, personajes: e.personajes.map((p) => (p.id === mago.id ? { ...p, habilidades: [h], clases: [{ clase: 'Mago', nivel: 20 }], espaciosUsados: [] } : p)) };
-      for (const nivel of c.nivel ? [c.nivel, 9] : [0]) {
-        const tipo = c.objetivos!.tipo;
-        const objetivos = tipo === 'aliado' ? [c.objetivos!.excluyeLanzador ? otros[0].id : mago.id] : tipo === 'punto' ? [otros[0].id] : [];
-        const r = prepararLanzamiento(conEspacios, { lanzadorId: mago.id, hechizo: h, nivel, objetivos, elegido: c.elige?.opciones[0] }, fijo(1));
-        if (!r.ok) throw new Error(`${x.nombre} a nivel ${nivel}: ${r.motivo}`);
+      // Con formas, cada una (modosConjuro.ts)
+      for (const modo of c.modos?.length ? c.modos.map((m) => m.nombre) : [undefined]) for (const nivel of c.nivel ? [c.nivel, 9] : [0]) {
+        const cm = conModo(h, modo).conjuro!;
+        const tipo = cm.objetivos!.tipo;
+        const objetivos = tipo === 'aliado' ? [cm.objetivos!.excluyeLanzador ? otros[0].id : mago.id] : tipo === 'punto' ? [otros[0].id] : [];
+        const r = prepararLanzamiento(conEspacios, { lanzadorId: mago.id, hechizo: h, nivel, objetivos, elegido: cm.elige?.opciones[0], ...(modo ? { modo } : {}) }, fijo(1));
+        if (!r.ok) throw new Error(`${x.nombre}${modo ? ` (${modo})` : ''} a nivel ${nivel}: ${r.motivo}`);
         expect(r.plan.tarjeta || r.plan.ataques.length, x.nombre).toBeTruthy();
         // Todos los dados caben en la mesa; solo pasan de 20 estos dos a nivel 9, y la tarjeta dice que se tiren a mano
         if (!(nivel === 9 && ['Color Spray', 'Sleep'].includes(x.nombre) && x.version === '2014')) expect(r.plan.tarjeta?.pendiente ?? '', x.nombre).not.toMatch(/no cabe en la mesa/);

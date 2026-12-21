@@ -46,6 +46,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-21 · Elegir al lanzar: formas y tipos de daño** (rama `claude/project-thread-r6bbre`; **sin SQL**). Encargo de la
+dueña: ventanas de habilidades, opciones de hechizo y raza, con elecciones donde falten y menos clics. Parte 1, conjuros:
+`DatosConjuro.modos` (formas de lanzarlo; `domain/modosConjuro.ts`, `conModo`) y `DatosConjuro.condiciones` (las de la
+forma elegida); `EleccionLanzamiento.modo` y la forma/lo elegido en la tarjeta (`detalles`) y en el texto. Datos en
+`scripts/5etools/eleccionesConjuro.ts` (parches encima de la conversión; el importador los aplica al final y
+`npx tsx scripts/aplicar-elecciones.ts` los aplica al JSON que hay): 45 conjuros (6 con formas, tipo de daño en 9,
+característica en Hex y Contagion 2024, criatura de los Summon). UI: `ui/CartasEleccion.tsx` (cartas comunes con icono de
+daño, abreviatura de característica o glifo; `useUltimaEleccion` recuerda lo elegido por conjuro en el navegador) en
+`LanzarConjuro.tsx`. Pruebas en `modosConjuro.test.ts` y el repaso de todo el compendio de `lanzamiento.test.ts` mira cada
+forma. Novedad `2026-12-21-1800`.
+
 **2026-12-21 · Tiendas: servicios, historial, rebajas y reposición** (rama `claude/project-thread-m8t7hy`; **sin SQL**).
 Servicios (`Servicio` en `domain/tiendas.ts`, acción `contratar-servicio`: queda un trato; al aceptarlo, curación deja los
 PV al máximo e identificar quita el `acceso: 'limitado'`), historial (`historialTratos`, `tiendas/Historial.tsx`), rebajas

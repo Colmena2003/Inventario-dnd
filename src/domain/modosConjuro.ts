@@ -1,0 +1,33 @@
+// Conjuros que se lanzan de una forma u otra a elección de quien lanza (Agrandar o Reducir, Ceguera o Sordera, las
+// maldiciones de Imponer maldición…). Cada forma (ModoConjuro) trae sus propios datos, que sustituyen a los del
+// conjuro: el diálogo de lanzar enseña una carta por forma y, al elegirla, todo lo demás (lo que hace, a quién va, la
+// salvación, el efecto) ya es el de esa forma. Lo que no cambia se queda como en el conjuro.
+
+import type { HabilidadPj, ModoConjuro } from './tipos';
+
+/** Las formas de lanzarlo, si tiene. */
+export const modosDe = (h: HabilidadPj): ModoConjuro[] => h.conjuro?.modos ?? [];
+
+/**
+ * El conjuro tal como se lanza con esa forma: sin `modos` (ya está elegido) y con lo suyo encima. Si la forma no es una
+ * de las suyas, el conjuro tal cual (y `motivoNoLanzar` pedirá elegir).
+ */
+export function conModo(h: HabilidadPj, nombre: string | undefined): HabilidadPj {
+  const m = nombre ? modosDe(h).find((x) => x.nombre === nombre) : undefined;
+  if (!m || !h.conjuro) return h;
+  const { modos: _, ...base } = h.conjuro;
+  const conjuro = { ...base, ...m.conjuro };
+  // Lo que la forma quita a propósito (un efecto que solo tiene la otra)
+  for (const k of Object.keys(m.conjuro ?? {}) as (keyof typeof conjuro)[]) if (conjuro[k] === undefined) delete conjuro[k];
+  const r: HabilidadPj = { ...h, conjuro };
+  if (m.tiradas) { if (m.tiradas.length) r.tiradas = m.tiradas; else delete r.tiradas; }
+  if (m.salvacion === null) delete r.salvacion; else if (m.salvacion) r.salvacion = m.salvacion;
+  if (m.tiradas || m.salvacion !== undefined) {
+    // Una salvación no lleva tirada de ataque (validarHabilidad)
+    if (r.salvacion && r.tiradas) { r.tiradas = r.tiradas.filter((t) => t.tipo !== 'ataque'); if (!r.tiradas.length) delete r.tiradas; }
+    r.mecanica = r.salvacion ? 'salvacion' : r.tiradas?.length ? 'tirada' : 'texto';
+  }
+  // El efecto de la forma lleva su nombre para que se vea cuál es («Enlarge/Reduce: Reducir»)
+  if (m.conjuro?.efecto) conjuro.efecto = { ...m.conjuro.efecto, nombre: m.conjuro.efecto.nombre || `${h.nombre}: ${m.nombre}` };
+  return r;
+}

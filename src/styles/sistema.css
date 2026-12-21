@@ -151,3 +151,24 @@ kbd {
 .br-pie { margin: 0; padding: 10px 22px; border-top: 1px solid var(--t-2c2419); font: 13px var(--f-datos); color: var(--texto-3); }
 .lienzo.compacto .br-pie { display: none; }
 .lienzo.compacto .buscador-rapido ul { padding-bottom: 22px; }
+
+/* Cartas de una elección (CartasEleccion.tsx): tipo de daño, característica, forma de un conjuro, opción de un rasgo.
+   Iguales en toda la app; --ce es el color de la opción (el del tipo de daño), si lo tiene */
+.ce { display: flex; flex-direction: column; gap: 8px; }
+.ce-titulo { margin: 0; font: 600 15px var(--f-titulo); letter-spacing: .08em; text-transform: uppercase; color: var(--t-d8c38f); }
+.ce-cartas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ce-cartas.anchas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.ce-carta { --ce: var(--oro); position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px 6px 8px; border: 1px solid var(--t-3e321f); border-radius: 8px; background: var(--t-0e0b09); color: var(--t-c9b88f); font: 15px var(--f-datos); text-align: left; cursor: pointer; transition: border-color .12s, background .12s, box-shadow .12s; }
+.ce-cartas.anchas .ce-carta { align-items: flex-start; padding: 10px 14px 10px 10px; }
+.ce-carta:hover:not(:disabled) { border-color: rgb(from var(--ce) r g b / .7); color: var(--t-f1dfb0); }
+.ce-carta:focus-visible { outline: 2px solid var(--ce); outline-offset: 2px; }
+.ce-carta.on { border-color: var(--ce); background: rgb(from var(--ce) r g b / .16); color: var(--t-f6eedd); box-shadow: 0 0 12px rgb(from var(--ce) r g b / .35); }
+.ce-carta.on::after { content: ''; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--ce); box-shadow: 0 0 6px var(--ce); }
+.ce-carta:disabled { opacity: .35; cursor: default; }
+.ce-ic { flex: none; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+.ce-abrev { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--t-5e4c2c); border-radius: 50%; font: 700 11px var(--f-datos); letter-spacing: .04em; color: var(--oro-claro); }
+.ce-abrev.ce-letra { font: 600 15px var(--f-titulo); }
+.ce-carta.on .ce-abrev { border-color: var(--ce); }
+.ce-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ce-txt b { font-weight: 600; }
+.ce-txt small { font: 13px/1.3 var(--f-datos); color: var(--texto-2); }
