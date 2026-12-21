@@ -170,7 +170,8 @@ export type CuerpoAccion =
   | { tipo: 'forma-canje'; personajeId: string; canje: CanjeForma; entrada?: EntradaRegistro }
   | { tipo: 'forma-curar'; personajeId: string; nivel: number; pacto?: true; tirada: Tirada; entrada?: EntradaRegistro; sinGasto?: true }
   /** [2024] Sus formas conocidas de Forma salvaje: las claves del compendio de criaturas (formasDruida.ts). */
-  | { tipo: 'formas-conocidas'; personajeId: string; claves: string[] }
+  // `extra` y `ocultas`: las que se añade o se quita a mano. `libre`: sin el cupo ni el cambio por descanso largo (el Máster lo permite)
+  | { tipo: 'formas-conocidas'; personajeId: string; claves: string[]; extra?: string[]; ocultas?: string[]; libre?: true; entrada?: EntradaRegistro }
   | { tipo: 'lanzar-hechizo'; plan: PlanLanzamiento; entrada?: EntradaRegistro; sinGasto?: true }
   | { tipo: 'dano-conjuro'; entradaId: string; personajeId?: string; entradas: EntradaRegistro[]; plan: PlanDano }
   | { tipo: 'salvacion-muerte'; plan: PlanMuerte }
@@ -433,7 +434,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
     case 'formas-conocidas': {
       const m = pj(a.personajeId);
       const p = e.personajes.find((x) => x.id === a.personajeId);
-      return m ?? (p ? motivoConocidas(p, a.claves, null) : 'Ese personaje ya no está');
+      return m ?? (!p ? 'Ese personaje ya no está' : a.libre ? null : motivoConocidas(p, a.claves, null));
     }
     case 'mover-area': case 'color-area':
       // La de un personaje, su jugador (o el DM); la de una criatura, el DM
@@ -785,7 +786,10 @@ function reducir(e: Estado, a: Accion): Estado {
       const conTarjeta = a.entrada ? anotar(g, a.entrada) : g;
       return { ...conTarjeta, records: sumarUso(conTarjeta.records, p.id, 'rasgo', h.nombre) };
     }
-    case 'formas-conocidas': return cambiarConocidas(e, a.personajeId, a.claves);
+    case 'formas-conocidas': {
+      const x = cambiarConocidas(e, a.personajeId, a);
+      return a.entrada ? anotar(x, a.entrada) : x;
+    }
     case 'forma-canje': {
       const x = aplicarCanje(e, a.personajeId, a.canje);
       return a.entrada ? anotar(x, a.entrada) : x;

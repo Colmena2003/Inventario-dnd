@@ -676,6 +676,12 @@ export interface Personaje {
   forma?: FormaSalvaje;
   /** [2024] Sus formas conocidas para Forma salvaje: las claves del compendio de criaturas («wolf|xmm»). */
   formasConocidas?: string[];
+  /**
+   * Bestias añadidas a mano a su Forma salvaje, aunque se pasen de su nivel o no vuelen aún (lo que le deje el Máster),
+   * y las que ha quitado de su lista porque no le interesan o no las ha visto (formasDruida.ts).
+   */
+  formasExtra?: string[];
+  formasOcultas?: string[];
   /** [2024] Tras un descanso largo puede cambiar una de sus formas conocidas: true mientras no la haya cambiado. */
   formaCambiable?: boolean;
   /**

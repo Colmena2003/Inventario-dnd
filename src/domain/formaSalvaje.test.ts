@@ -7,7 +7,7 @@ import type { EntradaCriatura } from './compendioCriaturas';
 import { ataquesPorAccion, economiaDe } from './economia';
 import { ataqueFormaMagico, EFECTO_FORMA, habilidadesDeForma, usosForma } from './formaSalvaje';
 import { crearTirada } from './dados';
-import { formaDeEntrada, formasDisponibles, motivoConocidas, pagaConForma, usosFormaDe } from './formasDruida';
+import { FORMAS_RECOMENDADAS, formaDeEntrada, formasDisponibles, limiteDruida, motivoConocidas, pagaConForma, siguienteLimite, usosFormaDe } from './formasDruida';
 import { hoja } from './hoja';
 import { motivoNoLanzar } from './lanzamiento';
 import { migrar } from './objetos';
@@ -91,7 +91,7 @@ describe('Forma salvaje 2014', () => {
 
   it('a nivel 2 no puede tomar bestias que nadan o vuelan, ni de VD mayor de 1/4', () => {
     const e = druida('2014', 2);
-    const claves = formasDisponibles(BESTIAS, yo(e), '2014').map((x) => x.clave);
+    const claves = formasDisponibles(BESTIAS, yo(e), '2014', '2014').map((x) => x.clave);
     expect(claves).toContain('wolf|mm');
     expect(claves).not.toContain('brown bear|mm');
     expect(claves).not.toContain('giant eagle|mm');
@@ -184,7 +184,7 @@ describe('Forma salvaje 2024', () => {
   it('solo sus formas conocidas; conserva sus PV y gana PV temporales igual a su nivel', () => {
     const e0 = druida('2024', 3, { formasConocidas: conocidas });
     expect(formasDisponibles(BESTIAS, yo(e0), '2024').map((x) => x.clave).sort()).toEqual([...conocidas].sort());
-    expect(() => transformarse(druida('2024', 3), 'wolf|xmm')).toThrow(/formas conocidas/);
+    expect(() => transformarse(e0, 'cat|xmm')).toThrow(/formas conocidas/);
     const e = transformarse(e0, 'wolf|xmm');
     const p = yo(e);
     expect([p.pvActual, p.pvTemporales]).toEqual([20, 3]);
@@ -194,6 +194,12 @@ describe('Forma salvaje 2024', () => {
     // Mordisco del lobo de 2024: FUE 14, +4, 1d6+2; derriba al impactar (sin salvación) si es Mediano o menor
     expect([h.naturales[0].bono.total, h.naturales[0].dano]).toEqual([4, '1d6+2']);
     expect(h.naturales[0].efectos?.[0]).toMatchObject({ tipo: 'condicion', condicion: 'derribado' });
+  });
+
+  it('sin elegir formas, tiene las recomendadas del manual', () => {
+    const e = druida('2024', 2);
+    expect(formasDisponibles(BESTIAS, yo(e), '2024').map((x) => x.clave).sort()).toEqual([...FORMAS_RECOMENDADAS].sort());
+    expect(yo(transformarse(e, 'wolf|xmm')).forma?.clave).toBe('wolf|xmm');
   });
 
   it('Círculo de la Luna: triple de PV temporales y CA 13 + SAB si es mayor', () => {
@@ -343,5 +349,35 @@ describe('Forma salvaje: lo que se paga con sus usos', () => {
     expect(yo(e).espaciosCreados?.[3]).toBe(1);
     expect(() => hacer(e, { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 1 } })).toThrow(/descanso largo/);
     expect(() => hacer(druida('2024', 19), { tipo: 'forma-canje', personajeId: pj1.id, canje: { tipo: 'mago', usos: 1 } })).toThrow(/nivel 20/);
+  });
+});
+
+describe('Forma salvaje: su lista de bestias', () => {
+  const luna = [{ clase: 'Druida', nivel: 6, subclase: 'Circle of the Moon' }];
+
+  it('el límite sube con el nivel y con el Círculo de la Luna, y avisa de la próxima mejora', () => {
+    const cr = (ed: Edicion, nivel: number, subclase?: string) => limiteDruida({ clases: [{ clase: 'Druida', nivel, subclase }] }, ed)?.cr;
+    expect([2, 4, 8, 20].map((n) => cr('2014', n))).toEqual([0.25, 0.5, 1, 1]);
+    expect([2, 6, 9, 18].map((n) => cr('2014', n, 'Circle of the Moon'))).toEqual([1, 2, 3, 6]);
+    expect([3, 6, 12].map((n) => cr('2024', n, 'Circle of the Moon'))).toEqual([1, 2, 4]);
+    expect(cr('2014', 1)).toBeUndefined();
+    expect(siguienteLimite({ clases: [{ clase: 'Druida', nivel: 2 }] }, '2014')).toMatchObject({ nivel: 4, limite: { cr: 0.5 } });
+    expect(siguienteLimite({ clases: luna }, '2014')).toMatchObject({ nivel: 8 });
+  });
+
+  it('[2014] quitar una bestia la esconde y añadir una de más nivel deja transformarse en ella', () => {
+    const e = hacer(druida('2014', 2), { tipo: 'formas-conocidas', personajeId: pj1.id, claves: [], ocultas: ['wolf|mm'], extra: ['brown bear|mm'], libre: true });
+    const claves = formasDisponibles(BESTIAS, yo(e), '2014', '2014').map((x) => x.clave);
+    expect(claves).not.toContain('wolf|mm');
+    expect(claves).toContain('brown bear|mm');
+    expect(yo(transformarse(e, 'brown bear|mm')).forma?.clave).toBe('brown bear|mm');
+  });
+
+  it('se pueden usar las bestias del otro manual, con el límite de su edición', () => {
+    const e = druida('2014', 2);
+    const del24 = formasDisponibles(BESTIAS, yo(e), '2014', '2024').map((x) => x.clave);
+    expect(del24).toContain('wolf|xmm');
+    expect(del24).not.toContain('brown bear|xmm');
+    expect(yo(transformarse(e, 'wolf|xmm')).forma?.clave).toBe('wolf|xmm');
   });
 });

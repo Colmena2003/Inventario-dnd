@@ -26,7 +26,7 @@ import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
 import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
-import type { CanjeForma } from '../../domain/formasDruida';
+import type { CanjeForma, ListaFormas } from '../../domain/formasDruida';
 import type { ModoLuz } from '../../domain/luzMano';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
 import { tirarPorTurno, type PendientePorTurno } from '../../domain/porTurno';
@@ -109,7 +109,8 @@ export interface AreaCombate {
   /** La luz de la mano desde el token: ponerla (encendida), encenderla, apagarla o guardarla. El motivo si no puede. */
   luzMano: (personajeId: string, objetoId: string, modo: ModoLuz) => string | null;
   /** [2024] Guarda sus formas conocidas de Forma salvaje. El motivo si no puede. */
-  formasConocidas: (personajeId: string, claves: string[]) => string | null;
+  /** Guarda su lista de bestias. `libre`: sin cupo ni límite de nivel; `nuevas`: los nombres de las de fuera de su nivel, para el registro. */
+  formasConocidas: (personajeId: string, lista: ListaFormas, opciones?: { libre?: boolean; nuevas?: string[] }) => string | null;
   /** Tira la salvación de muerte y la cuenta cuando se para el dado; devuelve el motivo si no se puede. */
   tirarSalvacionMuerte: (personajeId: string) => Promise<string | null>;
   marcarSalvacionesMuerte: (personajeId: string, cambio: { exitos?: number; fallos?: number }) => void;
@@ -370,10 +371,15 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'luz-mano', personajeId, objetoId, modo, entrada }) || null;
     };
-    const formasConocidas = (personajeId: string, claves: string[]) => {
+    const formasConocidas = (personajeId: string, l: ListaFormas, op: { libre?: boolean; nuevas?: string[] } = {}) => {
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
       if (sin) return sin;
-      return b.hacer({ tipo: 'formas-conocidas', personajeId, claves }) || null;
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      if (!p) return 'Ese personaje ya no está';
+      // Lo que se salta su nivel queda en el registro, para que el Máster lo vea
+      const quien = primerNombre(p.nombre);
+      const entrada = op.nuevas?.length ? crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto: `${quien} añade a su Forma salvaje, fuera de su nivel: ${op.nuevas.join(', ')}`.slice(0, 400), icono: 'efecto' }) : undefined;
+      return b.hacer({ tipo: 'formas-conocidas', personajeId, ...l, ...(op.libre ? { libre: true as const } : {}), ...(entrada ? { entrada } : {}) }) || null;
     };
 
     const tirarSalvacionMuerte = async (personajeId: string) => {

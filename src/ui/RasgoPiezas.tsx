@@ -24,6 +24,7 @@ import { esIlustracion, IconoRasgo } from './glifos';
 import { edicionPj } from '../domain/ediciones';
 import { beneficioActivo, CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
 import { OpcionesAlUsar } from './OpcionesRasgo';
+import { BestiasDelRasgo } from './BestiasDelRasgo';
 
 // Los diálogos de lanzar y de usar se cargan al abrirlos (A5.2, peso de la web)
 const DialogoLanzar = lazy(() => import('./LanzarConjuro').then((m) => ({ default: m.DialogoLanzar })));
@@ -326,6 +327,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 
       <SelectorResistencia h={h} acciones={acciones} />
       <OpcionesAlUsar p={p} h={h} acciones={acciones} />
+      {receta?.id === 'forma-salvaje' && <BestiasDelRasgo p={p} h={h} puedeEditar={!!acciones} />}
 
       {!!h.modificadores?.length && (
         <div className="rs-mods">
