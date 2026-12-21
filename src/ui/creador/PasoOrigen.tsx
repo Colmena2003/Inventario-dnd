@@ -9,6 +9,8 @@ import { dotesDeRaza, elegidoDe, listaDelTrasfondo, nivelTotalBorrador, origenDe
 import { idiomasDe } from '../../domain/idiomas';
 import { useCofre } from '../../store/cofre';
 import { ElegirIdiomas } from '../ElegirIdiomas';
+import { tipoDano } from '../../domain/actor';
+import { DANO, Glifo } from '../glifos';
 import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/origenCaracteristicas';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { EleccionDeEntrada, FichaEntrada, pideOpcion, pideResistencia, Galeria, Lista, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
@@ -20,6 +22,20 @@ const grupoDe = (r: EntradaRaza) => r.padre ?? r.nombre.replace(/ \(.*\)$/, '');
 const cartaRaza = (r: EntradaRaza): Carta => ({ id: r.id, nombre: r.nombre, icono: r.iconoUrl, sub: `${r.velocidad} pies · ${r.tamano}`, etiqueta: r.fuente });
 const ID_GRUPO = 'grupo:';
 
+/** Los libros, para ordenar la galería: el Manual del Jugador primero y el resto detrás, con su nombre y su sigla. */
+const LIBROS: Record<string, string> = {
+  PHB: 'Manual del Jugador', XPHB: 'Manual del Jugador', MPMM: 'Monstruos del Multiverso', FTD: 'Tesoro de los dragones de Fizban',
+  ERLW: 'Eberron', EFA: 'Eberron: Forja del Artífice', SCAG: 'Costa de la Espada', MTF: 'Tomo de enemigos de Mordenkainen',
+  AAG: 'Spelljammer', EGW: 'Wildemount', VRGR: 'Ravenloft', RHW: 'Ravenloft', TCE: 'Caldero de Tasha', GGR: 'Rávnica',
+  DMG: 'Guía del Dungeon Master', DSotDQ: 'Dragonlance', MOT: 'Theros', SCC: 'Strixhaven', AI: 'Acquisitions Incorporated', LFL: 'Lorwyn',
+};
+const BASICOS = new Set(['PHB', 'XPHB']);
+const libroDe = (fuente = '') => (LIBROS[fuente] ? `${LIBROS[fuente]} · ${fuente}` : fuente);
+/** Orden de los libros: el básico primero; los demás por su nombre. */
+const ordenLibro = (a = '', c = '') => Number(BASICOS.has(c)) - Number(BASICOS.has(a)) || libroDe(a).localeCompare(libroDe(c), 'es');
+/** El libro de un grupo de variantes: el básico si alguna sale en él (el dracónido del Manual con los de Fizban), si no el primero. */
+const libroGrupo = (l: EntradaRaza[]) => [...new Set(l.map((r) => r.fuente ?? ''))].sort(ordenLibro)[0];
+
 /** El color de cada dragón, para la escama de su variante. */
 const COLOR_DRAGON: Record<string, string> = {
   Black: '#2b2b2b', Blue: '#3c64b4', Brass: '#c9a34a', Bronze: '#a8743a', Copper: '#b8673c', Gold: '#e2b53b', Green: '#3f8a4a', Red: '#b8322a',
@@ -28,31 +44,48 @@ const COLOR_DRAGON: Record<string, string> = {
 
 /** «Dragonborn (Chromatic (Black))» → «Chromatic (Black)»: lo que distingue a la variante. */
 const nombreVariante = (r: EntradaRaza) => { const m = /^[^(]+\((.*)\)$/.exec(r.nombre); return m ? m[1] : r.nombre; };
+/** «Chromatic (Black)» → familia «Chromatic» y nombre corto «Black»; sin familia, la variante va con las de su libro. */
+const familiaDe = (r: EntradaRaza) => { const m = /^(.+?) \((.+)\)$/.exec(nombreVariante(r)); return m ? { familia: m[1], corto: m[2] } : { corto: nombreVariante(r) }; };
 
 /**
  * El mini menú de variantes de una raza (los colores del dracónido, las subrazas del elfo…): una carta por variante con
- * su escama de color o su icono y lo que la distingue (el daño de su aliento y resistencia).
+ * su escama de color o su icono, su nombre corto y el tipo de daño de su resistencia con su color. Si hay familias
+ * (cromáticos, gemas, metálicos) o variantes de varios libros, van en bloques con su título.
  */
 function Variantes({ razas, elegida, onElegir }: { razas: EntradaRaza[]; elegida?: string; onElegir: (id: string) => void }) {
+  const bloques = useMemo(() => {
+    const m = new Map<string, { r: EntradaRaza; corto: string }[]>();
+    const orden = [...razas].sort((a, c) => ordenLibro(a.fuente, c.fuente) || (familiaDe(a).familia ?? '').localeCompare(familiaDe(c).familia ?? '', 'en') || a.nombre.localeCompare(c.nombre, 'en'));
+    for (const r of orden) { const f = familiaDe(r); const t = f.familia ?? libroDe(r.fuente); m.set(t, [...(m.get(t) ?? []), { r, corto: f.corto }]); }
+    return [...m.entries()];
+  }, [razas]);
   return (
     <div className="cw-variantes">
       <h5>Elige la variante</h5>
       <div className="cw-en-cartas-rejilla" role="listbox" aria-label="Variantes">
-        {razas.map((r) => {
-          const on = r.id === elegida;
-          const nombre = nombreVariante(r);
-          const color = COLOR_DRAGON[/(\w+)\)*$/.exec(nombre)?.[1] ?? ''];
-          const resist = r.modificadores.filter((m) => m.objetivo === 'resistencia').map((m) => m.texto).join(', ');
-          return (
-            <button key={r.id} type="button" role="option" aria-selected={on} className={`cw-en-carta ${on ? 'on' : ''}`} onClick={() => onElegir(r.id)}>
-              {color ? <span className="cw-en-escama" style={{ '--escama': color } as CSSProperties} aria-hidden />
-                : r.iconoUrl ? <img src={r.iconoUrl} alt="" /> : <span className="cw-en-escama" aria-hidden>{nombre.charAt(0)}</span>}
-              <b>{nombre}</b>
-              <small>{[resist, r.fuente].filter(Boolean).join(' · ')}</small>
-              {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
-            </button>
-          );
-        })}
+        {bloques.map(([titulo, l]) => (
+          <div key={titulo} role="group" aria-label={bloques.length > 1 ? titulo : undefined} className="cw-variantes-bloque">
+            {bloques.length > 1 && <h6 className="cw-variantes-titulo">{titulo}</h6>}
+            {l.map(({ r, corto }) => {
+              const on = r.id === elegida;
+              const color = COLOR_DRAGON[/(\w+)\)*$/.exec(corto)?.[1] ?? ''];
+              const resist = r.modificadores.filter((m) => m.objetivo === 'resistencia').map((m) => m.texto);
+              return (
+                <button key={r.id} type="button" role="option" aria-selected={on} className={`cw-en-carta ${on ? 'on' : ''}`} onClick={() => onElegir(r.id)} title={r.nombre}>
+                  {color ? <span className="cw-en-escama" style={{ '--escama': color } as CSSProperties} aria-hidden />
+                    : r.iconoUrl ? <img src={r.iconoUrl} alt="" /> : <span className="cw-en-escama" aria-hidden>{corto.charAt(0)}</span>}
+                  <b>{corto}</b>
+                  {resist.length > 0 && (
+                    <small className="cw-en-resist">
+                      {resist.map((t) => { const d = DANO[tipoDano(t) ?? '']; return <span key={t} style={d ? { color: d.color } : undefined}>{d && <Glifo id={d.glifo} color={d.color} tam={14} />}{t}</span>; })}
+                    </small>
+                  )}
+                  {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -93,9 +126,18 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
     for (const r of [...cat.razas].sort((a, c) => a.nombre.localeCompare(c.nombre, 'en'))) m.set(grupoDe(r), [...(m.get(grupoDe(r)) ?? []), r]);
     return m;
   }, [cat]);
-  const razas = useMemo<Carta[]>(() => [...grupos.entries()].sort(([a], [c]) => a.localeCompare(c, 'en')).map(([g, l]) => (l.length === 1 ? cartaRaza(l[0]) : {
-    id: `${ID_GRUPO}${g}`, nombre: g, icono: l[0].iconoUrl, sub: `${l.length} variantes · ${l[0].velocidad} pies`, etiqueta: [...new Set(l.map((r) => r.fuente))].length === 1 ? l[0].fuente : undefined,
-  })), [grupos]);
+  // Por libro: el Manual del Jugador primero, después cada libro con su título; dentro, por nombre
+  const razas = useMemo<Carta[]>(() => [...grupos.entries()]
+    .map(([g, l]) => ({ g, l, libro: libroGrupo(l) }))
+    .sort((a, c) => ordenLibro(a.libro, c.libro) || a.g.localeCompare(c.g, 'en'))
+    .map(({ g, l, libro }) => ({
+      ...(l.length === 1 ? cartaRaza(l[0]) : {
+        id: `${ID_GRUPO}${g}`, nombre: g, icono: l[0].iconoUrl, sub: `${l.length} variantes · ${l[0].velocidad} pies`, etiqueta: [...new Set(l.map((r) => r.fuente))].length === 1 ? l[0].fuente : undefined,
+      }),
+      // El libro ya va en el título del bloque; la sigla solo si alguna variante viene de otro
+      etiqueta: l.some((r) => r.fuente !== libro) ? 'varios libros' : undefined,
+      grupo: libroDe(libro),
+    })), [grupos]);
   // La carta que va marcada: la de la raza o la de su grupo
   const cartaElegida = el.raza && (grupos.get(grupoDe(el.raza))?.length ?? 0) > 1 ? `${ID_GRUPO}${grupoDe(el.raza)}` : b.razaId;
   const nivelPj = nivelTotalBorrador(b);
