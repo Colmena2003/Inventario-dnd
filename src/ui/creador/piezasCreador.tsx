@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
 import { ARMAS, ABREV_CAR, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
-import { eleccionesDeNotas, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
+import { doteDeOpcion, eleccionesDeNotas, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
 import { HERRAMIENTAS_CONOCIDAS } from '../../domain/competenciasEquipo';
 import type { Eleccion, EleccionCaracteristica, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
 import { catalogoDeBorrador, type Borrador, type Paso } from '../../domain/creador';
@@ -654,12 +654,26 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
                 <Fragment key={o.nombre}>
                   <EleccionDeEntrada x={ficha} valor={o} onCambio={cambiar} />
                   <ConjurosDeEntrada x={ficha} cat={cat} nivelPj={nivelPj} valor={o} onCambio={cambiar} />
+                  <DoteDeLaOpcion cat={cat} ficha={ficha} o={o} nivelPj={nivelPj} onCambio={cambiar} />
                 </Fragment>
               ) : null;
             })}
           </Bloque>
         );
       })}
+    </>
+  );
+}
+
+/** Lo que pide la dote que da una opción (Lessons of the First Ones con Skilled o Magic Initiate), debajo de la opción. */
+function DoteDeLaOpcion({ cat, ficha, o, nivelPj, onCambio }: { cat: Catalogo; ficha: EntradaDote | EntradaOpcion; o: Eleccion; nivelPj: number; onCambio: (v: Eleccion) => void }) {
+  const dote = doteDeOpcion(cat.dotes, ficha, o);
+  if (!dote) return null;
+  const cambiar = (doteOpcion: Eleccion) => onCambio({ ...o, doteOpcion });
+  return (
+    <>
+      <EleccionDeEntrada x={dote} valor={o.doteOpcion} onCambio={cambiar} />
+      <ConjurosDeEntrada x={dote} cat={cat} nivelPj={nivelPj} valor={o.doteOpcion ?? {}} onCambio={cambiar} />
     </>
   );
 }

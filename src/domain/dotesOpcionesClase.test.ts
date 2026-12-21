@@ -86,3 +86,42 @@ describe('dotes que dan opciones de clase', () => {
     expect(silent[0].conjuro?.caracteristica).toBe('sab');
   });
 });
+
+describe('opciones que dan una dote (Lessons of the First Ones)', () => {
+  const c24 = catalogoDe(todo, '2024');
+  const brujo = c24.clases.find((c) => c.id === 'clase:warlock-2024')!;
+  const lecciones = c24.opciones.find((o) => o.nombre === 'Lessons of the First Ones')!;
+  const base = (): Personaje => ({ ...pj, id: 'pj-b', clases: [], habilidades: [], fue: 8, des: 14, con: 14, int: 10, sab: 12, car: 16 });
+
+  it('todas sus opciones son dotes de origen de 2024 del compendio', () => {
+    expect(lecciones.eligeOpcion).toMatchObject({ deDote: true });
+    for (const n of lecciones.eligeOpcion!.opciones) expect(c24.dotes.find((d) => d.nombre === n)?.tipoDote, n).toBe('Origen');
+  });
+
+  it('al subir a nivel 2 de brujo: pide la dote y lo que pide ella (Skilled: 3 habilidades) y las pone en la ficha', () => {
+    const g1 = gananciaDeNivel(brujo, 1, base());
+    const el1 = Object.fromEntries(g1.elecciones.map(({ eleccion, nuevas }) => [eleccion.nombre, eleccion.opciones!.filter((o) => !o.prerrequisito && o.nombre !== 'Lessons of the First Ones').slice(0, nuevas).map((o) => ({ nombre: o.nombre }))]));
+    let p = aplicarNivel(base(), c24, brujo, 1, { habilidades: ['arcanos', 'engano'], elecciones: el1 }, ids, undefined, true);
+    const yaElegidas = new Set(Object.values(el1).flat().map((o) => o.nombre));
+    const g = { ...gananciaDeNivel(brujo, 2, p), conjuros: null };
+    const inv = g.elecciones.find((x) => x.eleccion.opciones?.some((o) => o.nombre === 'Lessons of the First Ones'))!;
+    expect(inv).toBeTruthy();
+    const otras = inv.eleccion.opciones!.filter((o) => !o.prerrequisito && o.nombre !== 'Lessons of the First Ones' && !yaElegidas.has(o.nombre)).slice(0, inv.nuevas - 1).map((o) => ({ nombre: o.nombre }));
+    const d = (o: object) => ({ elecciones: { [inv.eleccion.nombre]: [...otras, { nombre: 'Lessons of the First Ones', ...o }] } });
+    expect(faltaEnNivel(c24, g, d({}), p)).toContain('Lessons of the First Ones: Elige tu dote de origen');
+    expect(faltaEnNivel(c24, g, d({ opcion: 'Skilled' }), p).some((m) => m.startsWith('Skilled:'))).toBe(true);
+    const ok = d({ opcion: 'Skilled', doteOpcion: { habilidades: ['sigilo', 'historia', 'medicina'] } });
+    expect(faltaEnNivel(c24, g, ok, p)).toEqual([]);
+    p = aplicarNivel(p, c24, brujo, 2, ok, ids, undefined, true);
+    const skilled = p.habilidades!.find((h) => h.nombre === 'Skilled')!;
+    expect(skilled.origen).toBe(lecciones.id);
+    expect(p.habilidades!.find((h) => h.nombre === 'Lessons of the First Ones')!.opcionElegida).toBe('Skilled');
+  });
+
+  it('desde el compendio: una dote sin elecciones (Alert) sí; una con elecciones, al subir de nivel', () => {
+    const op = { id: 'h-l', actor: 'DM', dotes: c24.dotes };
+    const e1 = anadirEntrada(e0, pj.id, lecciones, { ...op, opcion: 'Alert' });
+    expect(e1.personajes.find((p) => p.id === pj.id)!.habilidades!.find((h) => h.id === 'h-l-d')).toMatchObject({ nombre: 'Alert', origen: lecciones.id });
+    expect(() => anadirEntrada(e0, pj.id, lecciones, { ...op, opcion: 'Magic Initiate' })).toThrow(/al subir de nivel/);
+  });
+});

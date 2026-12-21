@@ -68,6 +68,20 @@ export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   'Improved Pact Weapon': recuerda('Su arma del pacto: +1 al ataque y al daño (si no es mágica con bonificador), sirve de canalizador y puede ser un arco o una ballesta'),
   'Investment of the Chain Master@2024': recuerda('Su familiar: vuela o nada 40 pies, ataca con su acción adicional, hace daño necrótico o radiante y usa su CD'),
   'Maddening Hex': recuerda('Acción adicional: su CAR de daño psíquico (mín. 1) al objetivo maldito y a quien elija a 5 pies de él'),
+  // Una dote de origen de 2024, con lo que pida ella (doteDeOpcion); repetible con otra dote
+  'Lessons of the First Ones@2024': {
+    eligeOpcion: {
+      titulo: 'Tu dote de origen', deDote: true,
+      opciones: [
+        'Alert', 'Crafter', 'Healer', 'Lucky', 'Magic Initiate', 'Musician', 'Savage Attacker', 'Skilled', 'Tavern Brawler', 'Tough',
+        'Arcane Artist', 'Arcane Eloquence', 'Arcane Infiltrator', 'Arcane Omens', 'Arcane Overload', 'Arcane Safeguard', 'Arcane Undertaker',
+        'Child of the Sun', 'Cult of the Dragon Initiate', 'Emerald Enclave Fledgling', 'Familiar Friend', 'Harper Agent', "Lords' Alliance Agent",
+        'Portal Jumper', 'Purple Dragon Rook', 'Shadowmoor Hexer', 'Sharp Eye', 'Spellfire Spark', 'Survivor', 'Tireless Reveler',
+        'Transmuted Anatomy', 'Tyro of the Gauntlet', 'Vampire Hunter', "Vampire's Plaything", 'Zhentarim Ruffian',
+      ],
+    },
+    modificadores: [],
+  },
   'Relentless Hex': recuerda('Acción adicional: se teletransporta 30 pies a un espacio a 5 pies del objetivo que tenga maldito (Hex, Hexblade\'s Curse, Sign of Ill Omen) y pueda ver'),
   'Gaze of Two Minds@2014': recuerda('Acción: toca a un humanoide voluntario y percibe con sus sentidos hasta el final de su siguiente turno (mantenerlo cuesta su acción); mientras, está cegado y ensordecido para lo suyo'),
   'Gaze of Two Minds@2024': recuerda('Acción adicional: toca a una criatura voluntaria y percibe con sus sentidos hasta el final de su siguiente turno (mantenerlo cuesta su acción adicional); a 60 pies, lanza conjuros desde su espacio'),

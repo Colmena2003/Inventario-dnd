@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../semilla';
 import { datosClase, DEF_OBJETIVO } from '../../domain/catalogo';
-import { anadirEntrada, esObjeto, soloConsulta, tieneEntrada, type EntradaCompendio, type EntradaObjeto, type EntradaOpcion } from '../../domain/compendio';
+import { anadirEntrada, esObjeto, soloConsulta, tieneEntrada, type EntradaCompendio, type EntradaObjeto, type EntradaOpcion, type EntradaDote } from '../../domain/compendio';
 import { CASEROS, parsearFormula } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
@@ -39,11 +39,12 @@ function eleccionPara(x: EntradaCompendio) {
   const resistencias = r ? (r.segunLista ? { conjuros: { lista: 0 } } : { resistencias: r.de.slice(0, r.cuantas) }) : {};
   // La opción que se elige al coger la dote (Strike of the Giants): la primera
   // (las primeras si pide varias; las de clase, con las opciones del compendio)
-  const o = x.categoria === 'dote' ? x.eligeOpcion : undefined;
+  const o = x.categoria === 'dote' || x.categoria === 'opcion' ? x.eligeOpcion : undefined;
   const opcion = !o ? {} : {
     ...((o.cuantas ?? 1) > 1 ? { opcionesDote: o.opciones.slice(0, o.cuantas) } : { opcion: o.opciones[0] }),
     ...(o.deClase ? { opcionesClase: opciones as unknown as EntradaOpcion[] } : {}),
     ...(o.car ? { carOpcion: o.car[0] } : {}),
+    ...(o.deDote ? { dotes: dotes as unknown as EntradaDote[] } : {}),
   };
   return { ...reparto, ...habilidades, ...resistencias, ...opcion };
 }

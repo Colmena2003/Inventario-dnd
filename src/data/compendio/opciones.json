@@ -2868,7 +2868,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#lessons%20of%20the%20first%20ones_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2878,7 +2878,48 @@
   ],
   "prerrequisito": "Nivel 2 de brujo",
   "repetible": true,
-  "modificadores": []
+  "modificadores": [],
+  "eligeOpcion": {
+   "titulo": "Tu dote de origen",
+   "deDote": true,
+   "opciones": [
+    "Alert",
+    "Crafter",
+    "Healer",
+    "Lucky",
+    "Magic Initiate",
+    "Musician",
+    "Savage Attacker",
+    "Skilled",
+    "Tavern Brawler",
+    "Tough",
+    "Arcane Artist",
+    "Arcane Eloquence",
+    "Arcane Infiltrator",
+    "Arcane Omens",
+    "Arcane Overload",
+    "Arcane Safeguard",
+    "Arcane Undertaker",
+    "Child of the Sun",
+    "Cult of the Dragon Initiate",
+    "Emerald Enclave Fledgling",
+    "Familiar Friend",
+    "Harper Agent",
+    "Lords' Alliance Agent",
+    "Portal Jumper",
+    "Purple Dragon Rook",
+    "Shadowmoor Hexer",
+    "Sharp Eye",
+    "Spellfire Spark",
+    "Survivor",
+    "Tireless Reveler",
+    "Transmuted Anatomy",
+    "Tyro of the Gauntlet",
+    "Vampire Hunter",
+    "Vampire's Plaything",
+    "Zhentarim Ruffian"
+   ]
+  }
  },
  {
   "id": "opcion:lifedrinker",

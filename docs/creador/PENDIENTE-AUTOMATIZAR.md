@@ -6,7 +6,7 @@
 
 ## Primero: lo que afecta al combate (0)
 
-## Después: lo demás (9)
+## Después: lo demás (8)
 
 ### Rasgos de clase o subclase que piden elegir sin menú (7)
 
@@ -18,9 +18,8 @@
 - [ ] **Sorcerous Versatility 4 (Hechicero)** [2014] — 4th-level sorcerer optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing the magic within you flowing in new ways: • Replace one of the options you chose for the Metamagic featur
 - [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
 
-### Razas, dotes y opciones que la app no aplica (2)
+### Razas, dotes y opciones que la app no aplica (1)
 
-- [ ] **Lessons of the First Ones (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Replicate Magic Item (opcion)** [2014] — La app no aplica nada de esto
 
 ## Aparte: se eligen en la mesa al usarlos (114)
