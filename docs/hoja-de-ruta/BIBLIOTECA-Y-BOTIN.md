@@ -485,7 +485,7 @@ mini-ficha → Preparar → (relanzar una línea) → Listo. **≈ 7 clics**, si
 > cerradura con tirada automática (`prepararForzar` en `pedidas.ts`; la app del Máster decide con `resolverPeticion`;
 > la CD va en los campos del DM), plantillas, «Lo quiero» (como «Me lo quedo» en el resumen: mueve el objeto del alijo al
 > personaje; el Máster tiene «Dárselo a…») y la mejora sorpresa de tier. Más el sonido de la apertura (`ui/sonidoCofre.ts`,
-> WebAudio, sin archivos). El servidor necesita `supabase/26-cofres-llaves.sql` (sin aplicar: hasta entonces el servidor no
+> WebAudio, sin archivos). El servidor necesita `supabase/26-cofres-llaves.sql` (aplicado el 2026-12-13; antes de eso el servidor no
 > deja pedir abrir un cofre cerrado, y la CD y la mejora irían en la parte pública de la fila: no se ven, pero llegan). Quedan: colecciones inteligentes, peso por
 > objeto, cola de la sesión, cofre en el tablero, mímico, tabla d100, exportar/importar y fusionar fichas.
 - Pesos por rareza con preajustes por nivel, valor esperado y garantía.
