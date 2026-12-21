@@ -1,7 +1,7 @@
 // La escena del escaparate (fase 2; hoja diseno/Tiendas.dc.html, tableros 1-3): el fondo de cada diseño, el hueco del
 // vendedor con su imagen (o sus iniciales: no se dibujan personas, decidido por la dueña) y las zonas que se pulsan para
 // ver cada categoría. Dibujos provisionales en SVG hasta que haya ilustraciones (las medidas están en la hoja).
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { type CategoriaTienda, type DisenoTienda, type Vendedor } from '../../domain/tiendas';
 
 export type Zona = CategoriaTienda | 'trastienda';
@@ -214,7 +214,7 @@ export function Escena({ diseno, vendedor, cuantos, activa, trastienda, onZona, 
   const L = LIENZO[diseno];
   const pc = (v: number, t: number) => `${(v / t) * 100}%`;
   return (
-    <div className={`esc-escena d-${diseno}`} style={{ aspectRatio: `${L.w} / ${L.h}` }}>
+    <div className={`esc-escena d-${diseno}`} style={{ aspectRatio: `${L.w} / ${L.h}`, '--esc-ratio': `${L.w / L.h}` } as CSSProperties}>
       <svg viewBox={`0 0 ${L.w} ${L.h}`} aria-hidden="true">
         <Fondo diseno={diseno} />
         <Hueco diseno={diseno} vendedor={vendedor} />
@@ -232,5 +232,16 @@ export function Escena({ diseno, vendedor, cuantos, activa, trastienda, onZona, 
       })}
       {children}
     </div>
+  );
+}
+
+/** La escena en miniatura, sin zonas: la portada de cada tienda en la lista (Tiendas.tsx). */
+export function MiniEscena({ diseno, vendedor }: { diseno: DisenoTienda; vendedor?: Vendedor }) {
+  const L = LIENZO[diseno];
+  return (
+    <svg className="esc-mini" viewBox={`0 0 ${L.w} ${L.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <Fondo diseno={diseno} />
+      <Hueco diseno={diseno} vendedor={vendedor} />
+    </svg>
   );
 }

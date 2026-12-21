@@ -45,6 +45,21 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-21 · Rediseño de la pantalla de las tiendas** (rama `claude/project-thread-67shee`, de main 5377aa9; **sin SQL**;
+**sin publicar en main**: falta el sí de la dueña). Encargo de la dueña: tienda más cómoda, ordenada e intuitiva con la
+estética de la página. (1) **Lista** (`ui/Tiendas.tsx`): por ciudad, con la reputación de cada una; tarjeta con la escena en
+miniatura (`MiniEscena` de `tiendas/Escena.tsx`), el vendedor, la frase y cuántos artículos hay de cada categoría.
+(2) **Escaparate** (`tiendas/Escaparate.tsx`): la escena en pequeño (320 px de alto) con el vendedor al lado; pestañas de
+categoría con cuántos quedan (y la trastienda: si está cerrada, la pestaña llama a la puerta como la zona), buscador y
+orden; el género en tarjetas con nombre en el color de su rareza, existencias y precio con la reputación (tachado el de
+antes, en rojo si no te llega); lo agotado al final. **Cesta** en vez de Ctrl+clic: un clic añade, cantidades por línea,
+total, «te quedará / te falta» y «Comprar» (una compra por fila: tienda y trastienda; lógica en `domain/cestaTienda.ts`,
+pruebas en `cestaTienda.test.ts`). Fuera la bolsa del jugador del escaparate (para vender, el trueque). (3) **Escaparate |
+Trueque** como pestañas de la cabecera (`PestanasTienda`), en lugar de la lengüeta del borde y de «Volver al escaparate».
+El cofre se pinta en un lienzo de 1920 px escalado: nada de medidas para móvil (las media queries de pantalla no sirven
+ahí). Ojo, choque de nombres: la Mesa también usa el prefijo `esc-` (`esc-lista`, `esc-caras`, `esc-hueco`…); las clases
+nuevas de la tienda van con otros nombres. Novedad 2026-12-21-1900.
+
 **2026-12-21 · Cierre del bloque 2 de la auditoría** (rama `claude/project-thread-obg92w`; **SQL `28` aplicado con el sí de
 la dueña**). Repaso de las cinco preguntas del bloque 2 de `docs/auditoria/INFORME.md` contra el código y el servidor: casi
 todo ya estaba hecho por la hoja de ruta del VTT (detalle en el informe, «Cierre del bloque 2»). Lo que quedaba: (1)
