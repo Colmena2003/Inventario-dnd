@@ -8,7 +8,7 @@ export const TIPOS_ACCION_MESA = [
   'asegurar-principal', 'ensenar-mapas', 'retirar-de-escena', 'reglas-mesa',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
   'accion-comun', 'al-combate', 'fuera-del-combate', 'reloj-turno',
-  'niebla-trazo', 'niebla-entera',
+  'niebla-trazo', 'niebla-entera', 'figura-poner', 'figura-editar', 'figura-quitar',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
   'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces',
   'responder-ventana', 'resolver-ventana', 'resistencia-legendaria', 'ajustar-tirada',
@@ -26,7 +26,7 @@ export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
   'retirar-de-escena', 'reglas-mesa',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
   'al-combate', 'fuera-del-combate', 'reloj-turno',
-  'niebla-trazo', 'niebla-entera',
+  'niebla-trazo', 'niebla-entera', 'figura-poner', 'figura-editar', 'figura-quitar',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
   'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces',
   // Correr, Esquivar, Retirarse…: un clic equivocado gasta la acción, así que se puede deshacer
