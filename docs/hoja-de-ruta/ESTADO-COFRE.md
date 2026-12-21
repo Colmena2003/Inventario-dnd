@@ -5,8 +5,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Servidor (Supabase)
 (Lo pone al día la tarea C-1. El PC 1 lo mira antes de probar el tablero con la campaña real.)
-- SQL aplicado (lo hace el PC 1): hasta el `24` (`22-investigacion` el 2026-12-05; `23-turnos-cumbre` y `24-puertas` el 2026-12-09; `17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02; `20-pnj-registro` y `21-tiendas` el 2026-12-02, INC-8 en `cofre/incidencias`; todo con el sí de la dueña).
-- Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
+- SQL aplicado: hasta el `26` (`25-cofres` el 2026-12-10, `26-cofres-llaves` el 2026-12-13) y el `28-cerrar-una-fila` (2026-12-21, migración `cerrar_una_fila`); **`27-iniciativa` sigue sin aplicar** (pide permiso; no choca con el 28: solo redefine `turnos_permitidos`). Antes: `22-investigacion` el 2026-12-05; `23-turnos-cumbre` y `24-puertas` el 2026-12-09; `17` el 2026-12-01; `18`–`21` el 2026-12-02; todo con el sí de la dueña.
+- Campañas en tablas: **todas** (11 de 11) desde el 2026-12-21. WUDZH9 y 52GC2C pasaron ese día con `pasar_a_tablas` (respaldo en `respaldos`, motivo «antes de pasar a tablas»; personajes, objetos, registro, biblioteca y tesoro comprobados iguales). Las nuevas se crean en una fila y pasan a tablas al momento.
 
 ## Pide a la Mesa
 (Lo que el Cofre necesita que cambie el PC 1.)
@@ -44,6 +44,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+
+**2026-12-21 · Cierre del bloque 2 de la auditoría** (rama `claude/project-thread-obg92w`; **SQL `28` aplicado con el sí de
+la dueña**). Repaso de las cinco preguntas del bloque 2 de `docs/auditoria/INFORME.md` contra el código y el servidor: casi
+todo ya estaba hecho por la hoja de ruta del VTT (detalle en el informe, «Cierre del bloque 2»). Lo que quedaba: (1)
+`leer_party` devolvía el estado entero de una campaña en tablas (notas del DM, mensajes y bolsas privadas) a quien supiera
+el código: ahora falla y pide recargar; `resumen_parties` ya no da las notas del DM. (2) WUDZH9 y 52GC2C pasadas a tablas.
+(3) `eliminar-personaje` acaba lo que mantenía con concentración en otros y cancela sus peticiones pendientes (por eso
+entra en `tablas_tocan_otros`). Pruebas en `acciones.test.ts`. Decidido no hacer: tiradas en el servidor (entre amigos no
+hace falta; se retoma si se pide).
 
 **2026-12-20 · La antorcha en el token** (rama `cofre/antorcha-token`, de main e1f7053; **sin SQL**: `Objeto.apagada` va
 dentro del objeto; sin publicar). Encargo de la dueña: hueco en el token del tablero para ponerse la luz y encenderla y

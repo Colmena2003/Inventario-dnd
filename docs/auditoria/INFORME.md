@@ -1,6 +1,6 @@
 # Informe de auditoría (Fable 5.2)
 
-Estado: bloque 1 hecho · bloque 2 hecho
+Estado: bloque 1 hecho · bloque 2 hecho · arreglos de los dos bloques cerrados (2026-12-21)
 
 ## Resumen
 
@@ -450,3 +450,43 @@ Si se ejecuta `05` antes de tiempo, los navegadores con la versión vieja dejan 
 Riesgos sin probar:
 - Las políticas de imágenes leen `current_setting('request.headers', true)::json ->> 'x-party'`. Se da por hecho que la API de almacenamiento de Supabase expone ahí las cabeceras de la petición; si no lo hace, subir, listar y borrar imágenes fallará tras `05` (las ya subidas se siguen viendo, el bucket es público). Pruébalo justo después de `05` y, si falla, restaura las tres políticas de imágenes del bloque de deshacer.
 - Quien conoce el código sigue pudiendo todo: no hay roles en el servidor. Y quien conozca un código puede listar las imágenes de esa carpeta, no las de otras.
+
+## Cierre del bloque 2 (2026-12-21)
+
+Repaso de los hallazgos del bloque 2 contra el código de `main` (50fd5db) y el servidor. La hoja de ruta del VTT
+(`docs/vtt/ANALISIS.md`, A.1 y A.2) ya había resuelto casi todo:
+
+- Base de datos abierta: **hecho** (04, 05; la tabla no se lee directamente).
+- Toda la campaña en una fila y cambios que se pierden al recargar: **hecho**. Estado en tablas con versión por fila
+  (08 y siguientes) y acciones con nombre guardadas en `localStorage` (`store/sincro.ts`, `store/sincroTablas.ts`).
+- Lo secreto viaja a todos: **hecho** en las tablas (`fila_para` filtra por miembro y rol) y, desde hoy, también fuera de
+  ellas (ver abajo).
+- Roles en el navegador y comprobación solo en la interfaz: **hecho**. Miembros con rol en el servidor (06, 07) y
+  `aplicar_accion` comprueba dueño, DM y versión; `motivoAccion` vive en el dominio (`domain/acciones.ts`).
+- Guardar la ficha pisa lo de otro y condiciones con la lista entera: **hecho** (`cambiar-ficha` con `campos`;
+  `condiciones` con `anadir` / `quitar`; el servidor guarda `set` / `unset` por campo).
+- Ids repetibles: **hecho** (`nuevoId` con `crypto.randomUUID`). Error permanente reintentado sin fin: **hecho**
+  (`esErrorPermanente` en `sincro.ts`).
+- Condiciones como texto sin duración: **hecho** (`DetalleCondicion`: origen, fuente, duración y salvación). Actor común,
+  instancias, iniciativa y turnos: hechos (A2.1, A2.2, A3).
+
+Arreglado hoy:
+
+1. **[Grave] `leer_party` daba lo secreto de las campañas en tablas.** Con el código bastaba para recibir
+   `estado_de_tablas` entero: notas del DM, mensajes privados, bolsas privadas y criaturas ocultas. `resumen_parties`
+   daba además los personajes con sus notas del DM. `supabase/28-cerrar-una-fila.sql`: `leer_party` falla con una
+   campaña en tablas y pide recargar; `resumen_parties` quita `notasDm`. Antes se miraron los registros de la API: en
+   24 h, ninguna llamada a `leer_party` ni a `guardar_party`. Comprobado como `anon`: `leer_party('WUDZH9')` falla y
+   el resumen sale sin notas.
+2. **WUDZH9 y 52GC2C pasadas a tablas** con `pasar_a_tablas` (respaldo en `respaldos`). Ya no queda ninguna campaña en
+   una fila. `leer_party`, `guardar_party` y `crear_party` siguen para las campañas que se crean en una fila y pasan a
+   tablas al momento (o se quedan si el navegador no tiene sesión).
+3. **[Leve] Dar de baja un personaje dejaba cabos sueltos.** `eliminar-personaje` acaba lo que mantenía con
+   concentración en otros (`terminarConcentracion`) y cancela sus peticiones pendientes, las que hizo y las que le
+   hicieron (`eliminarPersonaje` en `personajes.ts`). Como toca filas de otros, `eliminar-personaje` entra en
+   `tablas_tocan_otros` (en el mismo SQL 28). Pruebas en `acciones.test.ts`.
+
+Decidido no hacer: **tiradas en el servidor** (pregunta 2, paso 11 de la hoja de ruta). Entre amigos no hace falta; se
+retoma si se pide.
+
+Con esto el bloque 2 queda cerrado.
