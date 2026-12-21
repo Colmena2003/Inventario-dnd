@@ -3,6 +3,7 @@
 // monedas; encima de cada oferta se suma lo que vale. Clic en las existencias pide un objeto (va a la oferta del Máster)
 // y clic en el inventario lo ofrece; clic en una oferta lo quita. El trato se cierra cuando aceptan los dos y, si cambia
 // una oferta, se anulan las aceptaciones (accionesTiendas.ts: abrir-trueque, cambiar-trueque, responder-trato).
+import { leerReloj, segundosDe } from '../../domain/reloj';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { estiloDe, tirar, type Tirada } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
@@ -10,7 +11,7 @@ import { valorPc } from '../../domain/monedas';
 import { atrapado } from '../../domain/reglas';
 import { sincronizarTrueques, truequesPorCerrar } from '../../domain/accionesTiendas';
 import {
-  categoriaTienda, CATEGORIAS_TIENDA, idAyuda, pagosAyuda, type Ayudado, type LineaAyuda, type ModoAyuda, NOMBRE_REPUTACION, pctTienda, precioConPct, precioVentaPc, reputacionEn, valorTrueque, vendedorDe,
+  categoriaTienda, CATEGORIAS_TIENDA, idAyuda, pagosAyuda, type Ayudado, type LineaAyuda, type ModoAyuda, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, reponerTiendas, precioVentaPc, reputacionEn, valorTrueque, vendedorDe,
   textoPc, type Articulo, type CategoriaTienda, type Tienda, type Trato,
 } from '../../domain/tiendas';
 import type { Estado, Objeto, Personaje } from '../../domain/tipos';
@@ -143,7 +144,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   };
 
   const mios = pj ? estado.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === pj.id && !o.dentroDe && !atrapado(o) && !(o.contenedor && estado.objetos.some((y) => y.dentroDe === o.id))) : [];
-  const valor = x ? valorTrueque(t, estado.objetos, x, pct) : { dm: 0, jugador: 0 };
+  const valor = x ? valorTrueque(t, estado.objetos, x, pctPara(estado, t, pj?.id)) : { dm: 0, jugador: 0 };
   const yoAcepto = x ? (esDm ? x.trueque?.aceptaDm : x.trueque?.aceptaJug) : false;
   const dinero = x?.pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
   const tip = (o: Objeto, el: Element, ayuda: string, precio?: number) => tooltip.mostrar(o, el, { ayuda, ...(precio != null ? { extra: <div className="esc-tip-precio"><span>{ayuda.startsWith('Clic: ofrecer') || ayuda.startsWith('Clic: quitar de tu') ? 'La tienda paga' : 'Precio'}</span><Precio pc={precio} /></div> } : {}) });
@@ -201,7 +202,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
                   const quedan = a.quedan == null ? null : a.quedan - enOferta(a.id);
                   return (
                     <Ranura key={a.id} objeto={comoObjeto(a, quedan ?? 1)} extra={quedan === 0 ? 'tq-agotado' : ''} etiqueta={a.datos.nombre}
-                      onClick={() => pedir(a, 1)} onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: pedirlo (va a la oferta del Máster)', precioConPct(a.precioPo, pct))} onPointerLeave={tooltip.salir} />
+                      onClick={() => pedir(a, 1)} onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: pedirlo (va a la oferta del Máster)', precioConPct(a.precioPo, pctPara(estado, t, pj?.id)(a)))} onPointerLeave={tooltip.salir} />
                   );
                 })}
               </div>
@@ -214,7 +215,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
                 {x.compra.map((c) => {
                   const a = t.articulos.find((y) => y.id === c.articuloId);
                   return a ? <Ranura key={c.articuloId} objeto={comoObjeto(a, c.cantidad)} etiqueta={`${a.datos.nombre} ×${c.cantidad}`} onClick={() => { tooltip.ocultar(); pedir(a, -1); }}
-                    onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: quitar uno de la oferta', precioConPct(a.precioPo, pct))} onPointerLeave={tooltip.salir} /> : null;
+                    onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: quitar uno de la oferta', precioConPct(a.precioPo, pctPara(estado, t, pj?.id)(a)))} onPointerLeave={tooltip.salir} /> : null;
                 })}
               </div>
               <Monedas pc={x.trueque?.pcDm ?? 0} editable={esDm} etiqueta="Monedas que da la tienda" onCambiar={(n) => cambiar({ pcDm: n })} />
@@ -457,7 +458,8 @@ export function AvisoTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
 /**
  * La web del Máster pone al día los trueques (sincronizar-trueques): quién trata en cada tienda, las ayudas de los
  * compañeros y el cierre de los que llevan ayudas. Montado en App en las dos webs (cofre y Mesa), como los cofres: el
- * Máster puede estar en cualquiera. Una vez por estado, para no repetir mientras llega.
+ * Máster puede estar en cualquiera. Una vez por estado, para no repetir mientras llega. También repone las tiendas al
+ * empezar un día nuevo del reloj (reponer-tiendas).
  */
 export function SincronizarTrueques() {
   const { estado, rol, hacerTiendas } = useCofre();
@@ -467,6 +469,9 @@ export function SincronizarTrueques() {
     if (!esDm || sincronizado.current === estado) return;
     sincronizado.current = estado;
     if (sincronizarTrueques(estado, 0) !== estado || truequesPorCerrar(estado).length) hacerTiendas({ tipo: 'sincronizar-trueques' });
+    // Día nuevo en el reloj: se reponen los artículos con reposición diaria
+    const dia = leerReloj(segundosDe(estado)).dia;
+    if (reponerTiendas(estado.tiendas ?? [], dia) !== (estado.tiendas ?? [])) hacerTiendas({ tipo: 'reponer-tiendas', dia });
   }, [esDm, estado, hacerTiendas]);
   return <></>;
 }

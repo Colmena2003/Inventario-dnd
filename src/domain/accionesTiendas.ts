@@ -14,7 +14,7 @@ import { anotar } from './registro';
 import { cambiarVisibilidad } from './visibilidad';
 import type { Rol } from './roles';
 import {
-  ARTICULOS_MAX, precioConPct, SERVICIOS_MAX, TIPOS_SERVICIO, ayudadosDe, ayudasA, bolsaDe, idAyuda, mismasAyudas, pagosAyuda, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, pctTienda, precioJusto, precioSugeridoPo, requisitoCompleto, requisitoPublico, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
+  ARTICULOS_MAX, CATEGORIAS_TIENDA, pctPara, precioConPct, REBAJAS_MAX, reponerTiendas, type Rebaja, SERVICIOS_MAX, TIPOS_SERVICIO, ayudadosDe, ayudasA, bolsaDe, idAyuda, mismasAyudas, pagosAyuda, claveCiudad, deltaPago, DISENOS, idTrastienda, LINEAS_MAX, llamadaDe, truequeDe, NIVELES_REPUTACION, precioJusto, precioSugeridoPo, requisitoCompleto, requisitoPublico, textoPc, TIENDAS_MAX, trastiendaDe, vendedorDe, VENTA_PCT,
   type LineaAyuda, type NivelReputacion, type RequisitoTrastienda, type Servicio, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
@@ -61,7 +61,9 @@ export type CuerpoAccionTiendas =
   | { tipo: 'sincronizar-trueques' }
   /** Un jugador contrata un servicio de la tienda (curación, identificar…): queda como un trato que el Máster acepta,
    *  rechaza o contraoferta; al aceptarlo se paga y, si es curación o identificar, se hace solo. */
-  | { tipo: 'contratar-servicio'; tratoId: string; tiendaId: string; personajeId: string; servicioId: string; pagaCon: Trato['pagaCon']; objetoId?: string };
+  | { tipo: 'contratar-servicio'; tratoId: string; tiendaId: string; personajeId: string; servicioId: string; pagaCon: Trato['pagaCon']; objetoId?: string }
+  /** La app del Máster repone las tiendas al empezar un día nuevo del reloj (artículos con `repone`). */
+  | { tipo: 'reponer-tiendas'; dia: number };
 
 export type TipoAccionTiendas = CuerpoAccionTiendas['tipo'];
 const mismosTipos: [TipoAccionTiendas] extends [NombreAccionTiendas] ? ([NombreAccionTiendas] extends [TipoAccionTiendas] ? true : never) : never = true;
@@ -157,7 +159,7 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       const x = trato(e, idAyuda(a.truequeId, a.personajeId));
       return x && x.estado !== 'propuesto' ? 'Ese trueque ya terminó' : null;
     }
-    case 'sincronizar-trueques':
+    case 'sincronizar-trueques': case 'reponer-tiendas':
       return dm ? null : 'Eso lo hace la app del Máster';
     case 'borrar-trato': {
       const x = trato(e, a.tratoId);
@@ -191,17 +193,32 @@ function limpiarTienda(d: DatosTienda, trastienda: boolean): DatosTienda {
     if (!x.datos?.nombre?.trim() || vistos.has(x.id)) return false;
     vistos.add(x.id);
     return Number.isFinite(x.precioPo) && x.precioPo >= 0;
-  }).slice(0, ARTICULOS_MAX).map((x) => ({ id: x.id, datos: datosFicha(x.datos), precioPo: Math.round(x.precioPo * 100) / 100, ...(x.quedan != null && x.quedan >= 0 ? { quedan: Math.floor(x.quedan) } : {}), ...(x.fichaId ? { fichaId: x.fichaId } : {}) }));
+  }).slice(0, ARTICULOS_MAX).map((x) => ({ id: x.id, datos: datosFicha(x.datos), precioPo: Math.round(x.precioPo * 100) / 100, ...(x.quedan != null && x.quedan >= 0 ? { quedan: Math.floor(x.quedan) } : {}), ...(x.fichaId ? { fichaId: x.fichaId } : {}), ...(Number.isFinite(x.repone) && x.repone! >= 0 ? { repone: Math.min(9999, Math.floor(x.repone!)) } : {}) }));
   const servicios = limpiarServicios(d.servicios);
+  const rebajas = limpiarRebajas(d.rebajas);
   const ventaPct = Math.max(0, Math.min(200, Math.round(d.ventaPct ?? VENTA_PCT)));
   const requisito = limpiarRequisito(d.requisito);
   const vendedor = vNombre ? { nombre: vNombre, ...(texto(d.vendedor?.oficio, 60) ? { oficio: texto(d.vendedor?.oficio, 60) } : {}), ...(texto(d.vendedor?.imagenUrl, 2000) ? { imagenUrl: texto(d.vendedor?.imagenUrl, 2000) } : {}) } : undefined;
   return {
-    nombre, articulos, ...(servicios.length ? { servicios } : {}), ...(d.vendedorId ? { vendedorId: d.vendedorId } : {}), ...(vendedor ? { vendedor } : {}), ...(d.abierta ? { abierta: true } : {}),
+    nombre, articulos, ...(servicios.length ? { servicios } : {}), ...(rebajas.length ? { rebajas } : {}), ...(Number.isFinite(d.repuestaDia) ? { repuestaDia: Math.floor(d.repuestaDia!) } : {}), ...(d.vendedorId ? { vendedorId: d.vendedorId } : {}), ...(vendedor ? { vendedor } : {}), ...(d.abierta ? { abierta: true } : {}),
     ...(ventaPct !== VENTA_PCT ? { ventaPct } : {}), ...(d.notas?.trim() ? { notas: d.notas.trim().slice(0, 2000) } : {}),
     ...(texto(d.ciudad, 80) ? { ciudad: texto(d.ciudad, 80) } : {}), ...(d.diseno && DISENOS.includes(d.diseno) && d.diseno !== 'taller' ? { diseno: d.diseno } : {}),
     ...(texto(d.frase, 400) ? { frase: texto(d.frase, 400) } : {}), ...(requisito ? { requisito } : {}), ...(d.de ? { de: d.de } : {}),
   };
+}
+
+/** Las rebajas tal como se guardan: de 1 a 90 %, con categoría conocida, sin repetir id. */
+function limpiarRebajas(lista: Rebaja[] | undefined): Rebaja[] {
+  const vistos = new Set<string>();
+  return (lista ?? []).filter((r) => {
+    if (!r || typeof r.id !== 'string' || !r.id || vistos.has(r.id) || !Number.isFinite(r.pct)) return false;
+    if (r.categoria && !CATEGORIAS_TIENDA.includes(r.categoria)) return false;
+    vistos.add(r.id);
+    return true;
+  }).slice(0, REBAJAS_MAX).map((r) => ({
+    id: r.id, pct: Math.max(1, Math.min(90, Math.round(r.pct))),
+    ...(r.categoria ? { categoria: r.categoria } : {}), ...(typeof r.personajeId === 'string' && r.personajeId ? { personajeId: r.personajeId } : {}),
+  }));
 }
 
 /** Los servicios tal como se guardan: con nombre, tipo conocido y precio válido, sin repetir id. */
@@ -527,8 +544,7 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         if (o.acceso !== 'limitado') throw new ErrorAccion('Ese objeto ya está identificado');
       }
       // El precio, con el recargo o el descuento de la reputación, como los artículos
-      const pct = pctTienda(e, tienda(e, t.de ?? t.id) ?? t);
-      const precio = precioConPct(s.precioPo, pct);
+      const precio = precioConPct(s.precioPo, pctPara(e, t, a.personajeId)(undefined));
       return ponerTrato(e, {
         id: a.tratoId, tiendaId: t.id, personajeId: a.personajeId, pagaCon: a.pagaCon, compra: [], vende: [],
         justoPc: precio, ofertaPc: precio,
@@ -546,7 +562,7 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
       const antes = trato(e, a.tratoId);
       const x: Trato = {
         id: a.tratoId, tiendaId: a.tiendaId, personajeId: a.personajeId, pagaCon: a.pagaCon, compra, vende,
-        justoPc: precioJusto(t, e.objetos, compra, vende, pctTienda(e, tienda(e, t.de ?? t.id) ?? t)), ofertaPc: Math.round(a.ofertaPc), ...(a.sinPrecio ? { sinPrecio: true } : {}),
+        justoPc: precioJusto(t, e.objetos, compra, vende, pctPara(e, t, a.personajeId)), ofertaPc: Math.round(a.ofertaPc), ...(a.sinPrecio ? { sinPrecio: true } : {}),
         ...(a.persuasion != null ? { persuasion: Math.round(a.persuasion) } : {}),
         estado: 'propuesto', creada: antes?.creada ?? a.fecha, actualizada: a.fecha,
       };
@@ -560,7 +576,7 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         if (!t) throw new ErrorAccion('Esa tienda ya no existe');
         const compra = c.compra.filter((z) => z.cantidad >= 1).slice(0, LINEAS_MAX).map((z) => ({ articuloId: z.articuloId, cantidad: Math.floor(z.cantidad) }));
         if (!compra.length) throw new ErrorAccion('Elige qué comprar');
-        const precio = precioJusto(t, e.objetos, compra, [], pctTienda(e, tienda(e, t.de ?? t.id) ?? t));
+        const precio = precioJusto(t, e.objetos, compra, [], pctPara(e, t, c.personajeId));
         const x: Trato = { id: a.tratoId, tiendaId: t.id, personajeId: c.personajeId, pagaCon: c.pagaCon, compra, vende: [], justoPc: precio, ofertaPc: precio, alPrecio: true, estado: 'propuesto', creada: a.fecha, actualizada: a.fecha };
         return cerrar(x, precio);
       }
@@ -624,6 +640,11 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
       const fila: Trato = x ? { ...x, ayuda: { truequeId: a.truequeId, lineas }, actualizada: a.fecha }
         : { id, tiendaId: t.id, personajeId: a.personajeId, pagaCon: 'personaje', compra: [], vende: [], justoPc: 0, ofertaPc: 0, ayuda: { truequeId: a.truequeId, lineas }, estado: 'propuesto', creada: a.fecha, actualizada: a.fecha };
       return x ? cambiarTrato(e, fila) : ponerTrato(e, fila);
+    }
+    case 'reponer-tiendas': {
+      if (!Number.isInteger(a.dia) || a.dia < 1) throw new ErrorAccion('Ese día no vale');
+      const l = reponerTiendas(e.tiendas ?? [], a.dia);
+      return l === e.tiendas ? e : conTiendas(e, l);
     }
     case 'sincronizar-trueques': {
       let r = sincronizarTrueques(e, a.fecha);

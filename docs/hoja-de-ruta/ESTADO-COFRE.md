@@ -38,12 +38,21 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1). Con el
   escaparate (2026-12-14) el regateo pasa al trueque, cuyos avisos solo están en la web del cofre: si la Mesa los quiere,
   `AvisoTrueque` y `PuertaTrastienda` de `ui/tiendas/` se montan igual que en `App.tsx`.
-- **Ramas sin fusionar en `main`** (revisado el 2026-12-07 con la historia entera): solo `claude/keen-curie-to6tya`
-  (comercio completo, PR #43; renumerar su SQL `22`) y `cofre/incidencias` (`INCIDENCIAS.md`). Ya dentro y para
+- **Ramas sin fusionar en `main`** (revisado el 2026-12-21): `claude/keen-curie-to6tya` (PR #43) está cerrada y superada:
+  sus servicios, historial, rebajas y reposición se rehicieron sobre el rediseño (PR #111 y el de rebajas), sin SQL; su
+  `22-tienda-completa.sql` NO se aplica. Queda `cofre/incidencias` (`INCIDENCIAS.md`). Ya dentro y para
   borrar con permiso: `cofre/tablero-investigacion`, `cofre/restos-auditoria`, `cofre/fichas-mayus`,
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+
+**2026-12-21 · Tiendas: servicios, historial, rebajas y reposición** (rama `claude/project-thread-m8t7hy`; **sin SQL**).
+Servicios (`Servicio` en `domain/tiendas.ts`, acción `contratar-servicio`: queda un trato; al aceptarlo, curación deja los
+PV al máximo e identificar quita el `acceso: 'limitado'`), historial (`historialTratos`, `tiendas/Historial.tsx`), rebajas
+(`Tienda.rebajas`: % por categoría, por personaje o de todo, sumado a la reputación con `pctPara`; en la trastienda valen
+las de su tienda) y reposición diaria (`Articulo.repone` y `Tienda.repuestaDia`; la app del Máster manda
+`reponer-tiendas` desde `SincronizarTrueques` cuando el reloj pasa de día). Pruebas en `tiendas.test.ts` y
+`e2e/tiendas-servicios.e2e.ts`.
 
 **2026-12-21 · Rediseño de la pantalla de las tiendas** (rama `claude/project-thread-67shee`, de main 5377aa9; **sin SQL**;
 **sin publicar en main**: falta el sí de la dueña). Encargo de la dueña: tienda más cómoda, ordenada e intuitiva con la

@@ -8,7 +8,7 @@ import { DESHACIBLES } from './deshacer';
 import { valorPc } from './monedas';
 import { migrar } from './objetos';
 import { juntar, repartir } from './tablas';
-import { deltaPago, historialTratos, precioVentaPc, textoPc } from './tiendas';
+import { categoriaTienda, CATEGORIAS_TIENDA, deltaPago, historialTratos, pctPara, precioVentaPc, reponerTiendas, textoPc } from './tiendas';
 import type { Estado } from './tipos';
 
 let reloj = 1000;
@@ -165,6 +165,36 @@ describe('Tiendas y trueque (C-7)', () => {
     expect(e.objetos.find((o) => o.id === misterio.id)!.acceso).toBeUndefined();
     expect(monedas()).toBe(antes - 2500);
     expect(() => hacer(e, { tipo: 'contratar-servicio', tratoId: 'sv3', tiendaId: 't2', personajeId: aldric.id, servicioId: 's-id', pagaCon: 'personaje', objetoId: misterio.id }, ald)).toThrow(/ya está identificado/);
+  });
+
+  it('rebajas: por categoría, por personaje o de todo, sumadas a la reputación', () => {
+    const cat = categoriaTienda(ficha);
+    const otra = CATEGORIAS_TIENDA.find((c) => c !== cat)!;
+    let e = hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: 'Jarra', vendedorId: 'v1', abierta: true, articulos: [{ id: 'a1', datos: ficha, precioPo: 2.5, quedan: 9 }], rebajas: [
+      { id: 'r1', pct: 10 }, { id: 'r2', pct: 20, personajeId: aldric.id, categoria: cat }, { id: 'r3', pct: 50, categoria: otra }, { id: 'r4', pct: 500 },
+    ] } });
+    expect(e.tiendas![0].rebajas!.map((r) => r.pct)).toEqual([10, 20, 50, 90]);
+    e = { ...e, tiendas: e.tiendas!.map((t) => ({ ...t, rebajas: t.rebajas!.slice(0, 3) })) };
+    const a1 = e.tiendas![0].articulos[0];
+    expect(pctPara(e, e.tiendas![0], aldric.id)(a1)).toBe(-30);
+    expect(pctPara(e, e.tiendas![0], nerys.id)(a1)).toBe(-10);
+    expect(pctPara(e, e.tiendas![0], nerys.id)(undefined)).toBe(-10);
+    const comprar = (q: Quien, pj: string, id: string) => hacer(e, { tipo: 'responder-trato', tratoId: id, respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: pj, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }] } }, q);
+    expect(comprar(ald, aldric.id, 'c1').tratos![0].justoPc).toBe(175);
+    expect(comprar(ner, nerys.id, 'c2').tratos![0].justoPc).toBe(225);
+  });
+
+  it('reposición diaria: cada día nuevo vuelve a haber al menos lo marcado, y lo hace la app del Máster', () => {
+    let e = hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { nombre: 'Jarra', vendedorId: 'v1', abierta: true, repuestaDia: 1, articulos: [
+      { id: 'a1', datos: ficha, precioPo: 1, quedan: 3, repone: 3 }, { id: 'a2', datos: ficha, precioPo: 1, quedan: 5, repone: 2 }, { id: 'a3', datos: ficha, precioPo: 1, quedan: 0 },
+    ] } });
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'c1', respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 2 }] } }, ald);
+    expect(e.tiendas![0].articulos[0].quedan).toBe(1);
+    expect(reponerTiendas(e.tiendas!, 1)).toBe(e.tiendas);
+    expect(motivoAccion(e, accion({ tipo: 'reponer-tiendas', dia: 2 }, ald, 1))).toMatch(/Máster/);
+    e = hacer(e, { tipo: 'reponer-tiendas', dia: 2 });
+    expect(e.tiendas![0].articulos.map((a) => a.quedan)).toEqual([3, 5, 0]);
+    expect(e.tiendas![0].repuestaDia).toBe(2);
   });
 
   it('toda tienda tiene su vendedor', () => {

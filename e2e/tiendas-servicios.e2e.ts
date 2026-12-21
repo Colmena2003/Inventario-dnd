@@ -1,4 +1,4 @@
-// Servicios de las tiendas (2026-12-21, domain/accionesTiendas.ts: contratar-servicio) con dos navegadores, el Máster
+// Servicios y rebajas de las tiendas (2026-12-21, domain/accionesTiendas.ts: contratar-servicio) con dos navegadores, el Máster
 // y una jugadora, contra el Supabase de mentira de este PC (sin nube): la jugadora, herida, contrata una curación; al
 // Máster le llega el trato, lo acepta, y la jugadora queda con todos sus PV, pagados de su bolsa, y lo ve en el
 // historial de compras y ventas.
@@ -24,7 +24,7 @@ function copiaConTemplo(): string {
   e.personajes = e.personajes.map((p) => (/Blancanieves/.test(p.nombre) ? { ...p, pvActual: 1, monedas: { ...p.monedas, po: 50 } } : p));
   e.tiendas = [{
     id: 't-templo', nombre: 'Templo de la Aurora', vendedor: { nombre: 'Hermana Alba' }, abierta: true, articulos: [],
-    servicios: [{ id: 's-cur', nombre: 'Curación completa', tipo: 'curacion', precioPo: 10 }], creada: 1, actualizada: 1,
+    servicios: [{ id: 's-cur', nombre: 'Curación completa', tipo: 'curacion', precioPo: 10 }], rebajas: [{ id: 'r-todo', pct: 50 }], creada: 1, actualizada: 1,
   }];
   return JSON.stringify(copia);
 }
@@ -55,6 +55,8 @@ test('servicios: la jugadora contrata una curación, el Máster la acepta y sale
     const servicios = jug.getByRole('group', { name: 'Servicios' });
     await expect(servicios).toBeInViewport();
     await expect(servicios).toContainText('Curación completa');
+    // La rebaja del 50 % de la tienda también vale para los servicios
+    await expect(servicios.getByLabel('5 po')).toBeVisible();
     await servicios.getByRole('button', { name: 'Contratar' }).click();
     await expect(servicios.getByRole('button', { name: 'Pedido' })).toBeDisabled();
     await jug.screenshot({ path: 'test-results/servicios-jugadora.png' });
@@ -67,6 +69,15 @@ test('servicios: la jugadora contrata una curación, el Máster la acepta y sale
     await expect(pendientes).toContainText('Contrata Curación completa');
     await pendientes.getByRole('button', { name: /De acuerdo/ }).click();
     await expect(pendientes).toBeHidden();
+  });
+
+  await test.step('el Máster ve las rebajas y la reposición en el editor', async () => {
+    await dm.getByRole('button', { name: /Entrar en Templo de la Aurora/ }).click();
+    await dm.getByRole('button', { name: 'Editar' }).click();
+    const rebajas = dm.getByRole('table', { name: 'Rebajas de la tienda' });
+    await expect(rebajas.getByLabel('Descuento en %')).toHaveValue('50');
+    await rebajas.scrollIntoViewIfNeeded();
+    await dm.screenshot({ path: 'test-results/rebajas-editor.png' });
   });
 
   await test.step('la jugadora lo ve en el historial', async () => {

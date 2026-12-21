@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { norm } from '../../domain/texto';
 import {
-  categoriaTienda, CATEGORIAS_TIENDA, cdDeLlamada, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctTienda, precioConPct, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
+  categoriaTienda, CATEGORIAS_TIENDA, cdDeLlamada, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, rebajasDe, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
   type Articulo, type CategoriaTienda, type Servicio, type Tienda, type Trato,
 } from '../../domain/tiendas';
 import { NOMBRE_HAB } from '../../domain/catalogo';
@@ -71,6 +71,8 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   const diseno = t.diseno ?? 'taller';
   const vendedor = vendedorDe(estado, t);
   const pct = pctTienda(estado, t);
+  /** El % de cada artículo para este personaje: la reputación y las rebajas. */
+  const pa = pctPara(estado, t, pjId);
   const nivel = reputacionEn(estado, t.ciudad);
   // La trastienda solo llega al jugador cuando está abierta; el Máster la tiene siempre
   const tras = trastiendaDe(estado.tiendas ?? [], t);
@@ -110,7 +112,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   const enCesta = (a: Articulo, deTras: boolean) => cesta.find((l) => l.id === a.id && l.tras === deTras)?.n ?? 0;
   const maxDe = maxDeArticulo;
   const poner = (a: Articulo, deTras: boolean, n: number) => setCesta((c) => ponerEnCesta(c, a, deTras, n));
-  const total = totalCesta(lineas, pct);
+  const total = totalCesta(lineas, pa);
   const unidades = lineas.reduce((s, l) => s + l.n, 0);
   const dinero = pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
   const tiene = dinero ? valorPc(dinero) : 0;
@@ -164,7 +166,8 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
     extra: (
       <div className="esc-tip-precio">
         <span>{a.quedan == null ? 'Sin límite' : a.quedan ? `Quedan ${a.quedan}` : 'Agotado'}</span>
-        <span>{pct !== 0 && <s><Precio pc={pcDePo(a.precioPo)} tam={12} /></s>}<Precio pc={precioConPct(a.precioPo, pct)} /></span>
+        <span>{pa(a) !== 0 && <s><Precio pc={pcDePo(a.precioPo)} tam={12} /></s>}<Precio pc={precioConPct(a.precioPo, pa(a))} /></span>
+        {rebajasDe(t, a, pjId).length > 0 && <small className="bien">Rebaja: −{rebajasDe(t, a, pjId).reduce((x, r) => x + r.pct, 0)} %</small>}
         {pct !== 0 && <small className={pct < 0 ? 'bien' : 'mal'}>{pct < 0 ? `Descuento: ${NOMBRE_REPUTACION[nivel].toLocaleLowerCase('es')} ${pct} %` : `Recargo: ${NOMBRE_REPUTACION[nivel].toLocaleLowerCase('es')} +${pct} %`}</small>}
       </div>
     ),
@@ -178,7 +181,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
     ...CATEGORIAS_TIENDA.filter((c) => porZona[c].length).map((c) => ({ id: c as Pestana, nombre: NOMBRE_CATEGORIA[c], n: cuantos[c], titulo: nombreZona(diseno, c) })),
   ];
   const tituloLista = enTras ? 'Trastienda' : activa === 'todo' ? 'Todo el género' : NOMBRE_CATEGORIA[activa];
-  const tachar = pct !== 0;
+  const tachar = (a: Articulo) => pa(a) !== 0;
 
   return (
     <Capa>
@@ -247,7 +250,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
             </div>
 
             <section className="esc-genero" aria-label={tituloLista}>
-              {!enTras && !!t.servicios?.length && <ServiciosTienda t={t} pct={pct} pagaCon={pagaCon} />}
+              {!enTras && !!t.servicios?.length && <ServiciosTienda t={t} pct={pa(undefined)} pagaCon={pagaCon} />}
               {enTras && <p className="esc-nota esc-nota-tras">{tras?.abierta ? 'La trastienda está abierta para la party.' : 'Cerrada: solo la ves tú.'}</p>}
               {lista.length === 0 ? (enTras || !t.servicios?.length) && (
                 <p className="esc-vacio">{busca ? `Nada con «${busca.trim()}» aquí.` : base.length ? 'No queda nada aquí.' : 'Esta tienda aún no vende nada.'}</p>
@@ -257,7 +260,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
                     const n = enCesta(a, enTras);
                     const agotado = a.quedan === 0;
                     const obj = comoObjeto(a);
-                    const caro = !esDm && !!dinero && precioConPct(a.precioPo, pct) > tiene;
+                    const caro = !esDm && !!dinero && precioConPct(a.precioPo, pa(a)) > tiene;
                     return (
                       <li key={a.id}>
                         <button type="button" className={`esc-art ${CLASE_RAREZA[obj.rareza] ?? 'r-c'} ${agotado ? 'agotado' : ''} ${n ? 'en-cesta' : ''}`} disabled={agotado}
@@ -271,8 +274,8 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
                           <span className="esc-art-pie">
                             <span className={`esc-quedan ${agotado ? 'no' : ''}`}>{agotado ? 'Agotado' : a.quedan == null ? 'Sin límite' : `Quedan ${a.quedan}`}</span>
                             <span className="esc-art-precio">
-                              {tachar && !agotado && <s><Precio pc={pcDePo(a.precioPo)} tam={11} /></s>}
-                              <Precio pc={precioConPct(a.precioPo, pct)} tam={13} className={caro ? 'mal' : pct < 0 ? 'bien' : pct > 0 ? 'mal' : ''} />
+                              {tachar(a) && !agotado && <s><Precio pc={pcDePo(a.precioPo)} tam={11} /></s>}
+                              <Precio pc={precioConPct(a.precioPo, pa(a))} tam={13} className={caro ? 'mal' : pa(a) < 0 ? 'bien' : pa(a) > 0 ? 'mal' : ''} />
                             </span>
                           </span>
                           {n > 0 && <span className="esc-art-n" aria-hidden="true">×{n}</span>}
@@ -295,6 +298,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
                     <li><span>En los estantes</span><b>{t.articulos.length}</b></li>
                     <li><span>Agotados</span><b>{t.articulos.filter((a) => a.quedan === 0).length}</b></li>
                     {tras && <li><span>En la trastienda</span><b>{tras.articulos.length} · {tras.abierta ? 'abierta' : 'cerrada'}</b></li>}
+                    {!!t.rebajas?.length && <li><span>Rebajas</span><b className="bien">{t.rebajas.length}</b></li>}
                     {pct !== 0 && <li><span>Precios en {t.ciudad}</span><b className={pct < 0 ? 'bien' : 'mal'}>{pct > 0 ? '+' : ''}{pct} %</b></li>}
                   </ul>
                   {!t.abierta && <p className="esc-aviso">Cerrada: los jugadores no la ven hasta que la abras.</p>}
@@ -321,13 +325,13 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
                       {lineas.map((l) => (
                         <li key={`${l.tras ? 't' : 's'}:${l.id}`} className="esc-linea">
                           <Ranura objeto={comoObjeto(l.a)} aria-hidden="true" />
-                          <span className="esc-linea-txt"><b>{l.a.datos.nombre}</b><small>{l.tras ? 'Trastienda · ' : ''}<Precio pc={precioConPct(l.a.precioPo, pct)} tam={11} /> c/u</small></span>
+                          <span className="esc-linea-txt"><b>{l.a.datos.nombre}</b><small>{l.tras ? 'Trastienda · ' : ''}<Precio pc={precioConPct(l.a.precioPo, pa(l.a))} tam={11} /> c/u</small></span>
                           <span className="esc-cant">
                             <button type="button" className="ibtn" aria-label={`Un ${l.a.datos.nombre} menos`} onClick={() => poner(l.a, l.tras, l.n - 1)}><Icono d={l.n > 1 ? UI.menos : UI.papelera} size={13} /></button>
                             <b aria-live="polite">{l.n}</b>
                             <button type="button" className="ibtn" aria-label={`Un ${l.a.datos.nombre} más`} disabled={l.n >= maxDe(l.a)} onClick={() => poner(l.a, l.tras, l.n + 1)}><Icono d={UI.mas} size={13} /></button>
                           </span>
-                          <Precio pc={precioConPct(l.a.precioPo, pct) * l.n} tam={12} className="esc-linea-total" />
+                          <Precio pc={precioConPct(l.a.precioPo, pa(l.a)) * l.n} tam={12} className="esc-linea-total" />
                         </li>
                       ))}
                     </ul>
