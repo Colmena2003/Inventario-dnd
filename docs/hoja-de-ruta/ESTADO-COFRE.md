@@ -5,8 +5,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Servidor (Supabase)
 (Lo pone al día la tarea C-1. El PC 1 lo mira antes de probar el tablero con la campaña real.)
-- SQL aplicado (lo hace el PC 1): hasta el `24` (`22-investigacion` el 2026-12-05; `23-turnos-cumbre` y `24-puertas` el 2026-12-09; `17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02; `20-pnj-registro` y `21-tiendas` el 2026-12-02, INC-8 en `cofre/incidencias`; todo con el sí de la dueña).
-- Campañas en tablas: JZSWK8 y 253UKZ desde el 2026-12-01 (INC-4); WUDZH9 y 52GC2C siguen en su fila.
+- SQL aplicado (lo hace el PC 1): hasta el `28` (`28-cerrar-una-fila` el 2026-12-21, migración `cerrar_una_fila`; `27-iniciativa` el 2026-12-21, migración `27-iniciativa`; `26-cofres-llaves` el 2026-12-13; `25-cofres` el 2026-12-10; `22-investigacion` el 2026-12-05; `23-turnos-cumbre` y `24-puertas` el 2026-12-09; `17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02; `20-pnj-registro` y `21-tiendas` el 2026-12-02, INC-8 en `cofre/incidencias`; todo con el sí de la dueña).
+- Campañas en tablas: **todas** (11 de 11) desde el 2026-12-21. WUDZH9 y 52GC2C pasaron ese día con `pasar_a_tablas` (respaldo en `respaldos`, motivo «antes de pasar a tablas»; personajes, objetos, registro, biblioteca y tesoro comprobados iguales). Las nuevas se crean en una fila y pasan a tablas al momento.
 
 ## Pide a la Mesa
 (Lo que el Cofre necesita que cambie el PC 1.)
@@ -62,6 +62,21 @@ característica en Hex y Contagion 2024, criatura de los Summon). UI: `ui/Cartas
 daño, abreviatura de característica o glifo; `useUltimaEleccion` recuerda lo elegido por conjuro en el navegador) en
 `LanzarConjuro.tsx`. Pruebas en `modosConjuro.test.ts` y el repaso de todo el compendio de `lanzamiento.test.ts` mira cada
 forma. Novedad `2026-12-21-1800`.
+
+**2026-12-21 · Cierre del bloque 2 de la auditoría** (rama `claude/project-thread-obg92w`; **SQL `28` aplicado con el sí de
+la dueña**). Repaso de las cinco preguntas del bloque 2 de `docs/auditoria/INFORME.md` contra el código y el servidor: casi
+todo ya estaba hecho por la hoja de ruta del VTT (detalle en el informe, «Cierre del bloque 2»). Lo que quedaba: (1)
+`leer_party` devolvía el estado entero de una campaña en tablas (notas del DM, mensajes y bolsas privadas) a quien supiera
+el código: ahora falla y pide recargar; `resumen_parties` ya no da las notas del DM. (2) WUDZH9 y 52GC2C pasadas a tablas.
+(3) `eliminar-personaje` acaba lo que mantenía con concentración en otros y cancela sus peticiones pendientes (por eso
+entra en `tablas_tocan_otros`). Pruebas en `acciones.test.ts`. Decidido no hacer: tiradas en el servidor (entre amigos no
+hace falta; se retoma si se pide).
+
+**2026-12-21 · SQL 27 aplicado** (sin rama de código). Comprobado en Supabase: `25-cofres` (2026-12-10) y
+`26-cofres-llaves` (2026-12-13) ya estaban aplicados aunque aquí no constaba. `27-iniciativa` aplicado hoy con el sí de la
+dueña (migración `27-iniciativa`); comprobado que `turnos_permitidos` es la nueva (con el combate empezado y la regla
+`antes`, el jugador no mueve su puesto; sin empezar sí; la primera tirada tarde sí). Numeración 02–27 sin repetidos; el PR #43
+trae `22-tienda-completa.sql`, que choca con `22-investigacion`: renumerar a `29` antes de fusionarlo (el `28` es `28-cerrar-una-fila`).
 
 **2026-12-20 · La antorcha en el token** (rama `cofre/antorcha-token`, de main e1f7053; **sin SQL**: `Objeto.apagada` va
 dentro del objeto; sin publicar). Encargo de la dueña: hueco en el token del tablero para ponerse la luz y encenderla y
@@ -272,7 +287,7 @@ reparto, peso, permisos; el total de la party (97 385 pc) no cambia. Novedad 202
 `sqlCadena.test.ts` (dos SQL con el número 26: `26-iniciativa` y `26-cofres-llaves`), no es de esta rama.
 
 **2026-12-11 · Iniciativa completa en el tablero** (rama local `cofre/iniciativa`, de main d1925ec; publicada después en main, e73c112).
-**SQL nuevo `26-iniciativa.sql` (renumerado a `27-iniciativa.sql` el 2026-12-13: chocaba con `26-cofres-llaves`) sin aplicar** (redefine `turnos_permitidos`; lo aplica el PC 1 con el sí de la dueña).
+**SQL nuevo `26-iniciativa.sql` (renumerado a `27-iniciativa.sql` el 2026-12-13: chocaba con `26-cofres-llaves`); aplicado el 2026-12-21 con el sí de la dueña** (redefine `turnos_permitidos`).
 Toca zona de la Mesa (`ui/mesa/CombateMesa.tsx`, `TokenAmpliado.tsx`) por encargo directo de la dueña: cierra INC-12
 n.º 2 (jugador cambia su iniciativa en combate: ahora regla de mesa + servidor), n.º 3 (Mayús + Z en retrato oculto) y
 la parte a) del n.º 1 (el navegador del Máster pasa solo el turno que cae en quien no puede actuar). Hecho: desglose de

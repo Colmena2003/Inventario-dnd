@@ -251,9 +251,14 @@ Hoy la herramienta `crafteo` está con `pronto: true` y hay una hoja de diseño 
 consulta: no la cambies). Recetas con ingredientes, prueba de herramientas, tiempo y coste, reglas por edición (XGE y
 DMG 2024), skill `automatizar-reglas`. Puede usar PNJ artesanos (C-5). Rama `cofre/crafteo`.
 
-### C-9. (Solo si la dueña lo pide) El paquete principal por debajo de 500 kB
-Hoy 1074 kB (medido el 2026-12-07; eran 709 kB el 2026-11-30). Lo que queda es el motor de reglas (`acciones.ts` y lo que arrastra). Cambia importaciones
-en muchos archivos, también del PC 1: **antes de empezar, pregunta si el PC 1 tiene PR abiertos** y hazlo cuando no.
+### C-9. El paquete principal por debajo de 500 kB ✅ (2026-12-21, de otra forma)
+Hecho repartiendo el código de arranque en trozos según lo que cambia junto (`vite.config.ts`), medido el 2026-12-21:
+entrada 246 kB (antes 1377), `reglas` 708, `iconos` 260, `store` 124, además de `react` y `supabase`. Al abrir la web se
+baja casi lo mismo (554 kB comprimidos frente a 565), pero tras una publicación cada jugador solo vuelve a bajar los
+trozos que cambian. **No se partió el reductor** (`acciones.ts` arrastra todo el motor): hace falta para abrir cualquier
+campaña. Lo nuevo que vaya en `src/domain/`, `src/store/` o las tablas de iconos cae solo en su trozo. El ayudante de
+Vite para los `import()` va con `react`: si cae en otro trozo, Rollup avisa «Circular chunk» y la web puede romper al
+abrir con «Cannot access … before initialization».
 
 ---
 
