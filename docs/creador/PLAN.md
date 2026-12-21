@@ -3,6 +3,13 @@
 > Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
 > Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
 
+## 00000000. HUECOS DE COMBATE DE LA AUDITORÍA (2026-12-21, rama claude/project-thread-2rscnl)
+La auditoría pasa de 48 a 45 huecos y de 3 a 0 de combate. Reanimador (artífice 2024): las modificaciones elegidas en el creador
+(`OpcionFija.enCompanero` en decisiones.ts) cambian la ficha del compañero en `fichaInvocada` (`domain/companeroReanimado.ts`;
+`DatosLanzamiento.opciones`, que también entra en `claveEnBestiario`); Improved Reanimation (9) sube el Death Burst. Circle Forms (Luna 2024)
+ya lo aplicaba formaSalvaje.ts: la auditoría lo excusa en `APLICADO_EN_SU_MODULO`. Arreglado `MECANICA` (ponía `w+` en vez de `\w+`).
+Pendiente: Superior Modifications (15, tercera modificación) no tiene menú; elegir la modificación al crear el compañero (RAW) y no en la ficha.
+
 ## 0000000. OBJETOS MÁGICOS DE 5ETOOLS (2026-12-18, rama mesa/objetos-magicos)
 Apartado `magico` del compendio (`magicos.json`, 1783 fichas). Importador `scripts/5etools/magicos.ts` (`--escribir magicos`; necesita objetos.json y
 hechizos.json ya generados); dibujos con `scripts/iconos/magicos.ts` (5etools-img → 384 px webp → bucket `compendio/magicos/`, URLs en `scripts/iconos/magicos.json`).

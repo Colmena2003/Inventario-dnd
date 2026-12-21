@@ -4,13 +4,7 @@
 > Cada bloque es trabajo para el creador: convertir la nota o el texto en una elección con su menú y su efecto en la ficha.
 > Primero va lo que afecta al combate (A2.12 de docs/vtt/ANALISIS.md: salvaciones, daño, ataques, reacciones, CA, PV, resistencias); después, lo demás (idiomas, tamaño, herramientas…).
 
-## Primero: lo que afecta al combate (3)
-
-### Rasgos de subclase con un arma o una pasiva que la app aún no aplica (3)
-
-- [ ] **Once per turn, when you cast an Artificer spell from the Evocation or Necromancy school and deal damage while your companion is within N feet of you, you can add your Intelligence modifier to one damage roll of that spell. Ferocity. The damage die of the companion's Dreadful Swipe increases to NdN** (1): Strange Modifications 5 (subclase:artificer-reanimator-2024-rhw)
-- [ ] **Additionally, you can add your Intelligence modifier to the damage dealt by the companion's Death Burst. Gaunt. The companion's Speed increases to N feet, and it** (1): Macabre Modifications 9 (subclase:artificer-reanimator-2024-rhw)
-- [ ] **Until you leave the form, your AC equals N plus your Wisdom modifier if that total is higher than the Beast's AC. Temporary Hit Points. You gain a number of Temporar** (1): Circle Forms 3 (subclase:druid-moon-2024)
+## Primero: lo que afecta al combate (0)
 
 ## Después: lo demás (45)
 

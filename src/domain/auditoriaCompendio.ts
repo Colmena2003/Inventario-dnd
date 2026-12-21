@@ -167,7 +167,17 @@ const SIEMPRE = /always (?:have|has) [^.]*prepared/i;
 /** Frases de un rasgo que cambian tu hoja mientras lo tienes: tu CA sin armadura o tus PV máximos. */
 const MODIFICA = /your (?:base )?(?:Armor Class|AC) equals|your hit point maximum increases by/i;
 
-const MECANICA = /counts as a simple (?:melee|ranged) weapon|manifest a natural weapon|unarmed strikes[^.]*damage type is w+|psychic blade[^.]*traits|regains? additional hit points|regain hit points equal to 2 +|highest number possible for each die|add your (?:intelligence|wisdom|charisma) modifier to (?:the damage|one (?:w+ or w+ )?damage roll|that spell's damage)/i;
+const MECANICA = /counts as a simple (?:melee|ranged) weapon|manifest a natural weapon|unarmed strikes[^.]*damage type is \w+|psychic blade[^.]*traits|regains? additional hit points|regain hit points equal to 2 +|highest number possible for each die|add your (?:intelligence|wisdom|charisma) modifier to (?:the damage|one (?:\w+ or \w+ )?damage roll|that spell's damage)/i;
+/**
+ * Rasgos de subclase que cambian la hoja pero no con `modificadores`, porque los aplica su propio módulo (con test).
+ * Clave: «<subclase>|<nivel>|<nombre en minúsculas>».
+ */
+export const APLICADO_EN_SU_MODULO: ReadonlyMap<string, string> = new Map([
+  // Circle Forms (Luna 2024): VD máximo nivel/3 (compendioCriaturas.ts, limiteForma), CA 13 + SAB si es mayor que la de
+  // la bestia (hoja.ts) y PV temporales del triple de su nivel de druida (formaSalvaje.ts, temporalesForma)
+  ['subclase:druid-moon-2024|3|circle forms', 'formaSalvaje.ts'],
+]);
+
 /** La regla general («If another Cleric feature gives you spells that you always have prepared…»), no un conjuro concreto. */
 const REGLA_GENERAL = /if another \w+ feature gives you spells|once you gain (?:a domain spell|access to)/i;
 
@@ -227,7 +237,10 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
           const falta = (MECANICA.test(f.descripcion) && !f.mecanicas?.length) || ((MODIFICA.test(f.descripcion) || pasivasDelTexto(f.descripcion).length > 0) && !f.modificadores?.length);
           if (!falta) continue;
           // Las mecánicas que dependen de lo que se elige van en cada opción del menú (decisiones.ts)
-          if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel && g.fijas?.every((o) => o.mecanicas?.length))) continue;
+          // (o en la ficha de su compañero, al añadirlo al bestiario: las modificaciones del Reanimador)
+          if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.rasgo === f.nombre && g.nivel === f.nivel && g.fijas?.every((o) => o.mecanicas?.length || o.enCompanero))) continue;
+          // Lo que aplica su propio módulo, no los modificadores del rasgo
+          if (APLICADO_EN_SU_MODULO.has(`${s.id}|${f.nivel}|${normal(f.nombre)}`)) continue;
           // Un rasgo que es una opción de un menú (Dreadnaught del Armorer de 2024): su mecánica va en esa opción
           if (REGLAS_TEXTO.some((g) => g.sub === s.id && g.nivel === f.nivel && g.fijas?.some((o) => o.nombre === f.nombre && o.mecanicas?.length))) continue;
           r.push({ clave: `${s.id}|${f.nivel}|${normal(f.nombre)}|mecanica`, tipo: 'sin-mecanica', version: s.version, donde: `${f.nombre} ${f.nivel} (${s.id})`, detalle: frase(f.descripcion, MECANICA.test(f.descripcion) ? MECANICA : MODIFICA) });

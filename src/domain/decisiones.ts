@@ -50,6 +50,11 @@ export interface OpcionFija {
   color?: string;
   /** Lo que hace sola la opción elegida (la Afinidad elemental suma CAR al daño de su tipo): mecanicasRasgo.ts. */
   mecanicas?: MecanicaRasgo[];
+  /**
+   * Lo que hace la opción no va en la ficha del personaje sino en la de su compañero, al añadirlo al bestiario (las
+   * modificaciones del compañero reanimado: companeroReanimado.ts).
+   */
+  enCompanero?: boolean;
 }
 
 /** Afinidad elemental: CAR a una tirada de daño de ese tipo al lanzar un conjuro. */
@@ -148,14 +153,14 @@ const PINCEL: OpcionFija[] = [["Calligrapher's Supplies", 'Útiles de calígrafo
   .map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con ${es.toLowerCase()} (${en}).`, modificadores: [compCon(es)] }));
 
 // Reanimador (2024): las modificaciones del compañero reanimado se eligen al crearlo (una a nivel 5, dos a nivel 9 con
-// tres opciones más). Arcane Conduit da INT al daño de los conjuros de evocación o nigromancia; lo demás es del
-// compañero, que la app aún no modela: va en su texto
+// tres opciones más). Arcane Conduit da INT al daño de los conjuros de evocación o nigromancia; lo demás cambia la
+// ficha del compañero al añadirlo al bestiario (companeroReanimado.ts)
 const CONDUCTO: OpcionFija = {
   nombre: 'Arcane Conduit',
   descripcion: 'Puedes lanzar conjuros como si estuvieras en el espacio del compañero, con tus propios sentidos. Una vez por turno, al lanzar un conjuro de artífice de evocación o nigromancia que haga daño con el compañero a 120 pies, sumas tu INT a una tirada de daño.',
   mecanicas: [{ tipo: 'disparador', evento: 'dano-conjuro', si: { escuelas: ['Evocación', 'Nigromancia'] }, efecto: 'sumar', cantidad: { mod: 'int' } }],
 };
-const FEROCIDAD: OpcionFija = { nombre: 'Ferocity', descripcion: 'El dado de daño del Dreadful Swipe del compañero pasa a 1d6.' };
+const FEROCIDAD: OpcionFija = { nombre: 'Ferocity', descripcion: 'El dado de daño del Dreadful Swipe del compañero pasa a 1d6.', enCompanero: true };
 const REANIMADOR = 'subclase:artificer-reanimator-2024-rhw';
 
 
@@ -228,7 +233,7 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   conFijas({ version: '2024', sub: 'subclase:artificer-cartographer-2024-efa', rasgo: 'Tools of the Trade', nivel: 3, titulo: TITULO_ARTESANO }, artesano('útiles de calígrafo y herramientas de cartógrafo')),
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Strange Modifications', nivel: 5, titulo: 'Modificación del compañero' }, [CONDUCTO, FEROCIDAD]),
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Macabre Modifications', nivel: 9, titulo: 'Segunda modificación del compañero' },
-    [CONDUCTO, FEROCIDAD, { nombre: 'Bloated' }, { nombre: 'Gaunt' }, { nombre: 'Moist' }]),
+    [CONDUCTO, FEROCIDAD, { nombre: 'Bloated', enCompanero: true }, { nombre: 'Gaunt', enCompanero: true }, { nombre: 'Moist', enCompanero: true }]),
   // ── C-6: lo que se elige sin menú en clases y subclases (habilidades, pericias, herramientas, juegos, trucos) ──
   conFijas({ version: '2024', sub: 'clase:barbarian-2024', rasgo: 'Primal Knowledge', nivel: 3, titulo: 'Conocimiento primigenio' }, HAB_BARBARO.map(habOpc())),
   // Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha): no se imponen; quedan en el grupo E de C-6
