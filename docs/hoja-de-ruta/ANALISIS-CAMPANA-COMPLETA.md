@@ -259,6 +259,7 @@ se puede usar. Entre paréntesis, quién lo hace: **PC 1** (Mesa) o **PC 2** (Co
 | 2. C-1 · pasar WUDZH9 y 52GC2C a tablas y cerrar `leer_party` | 🔒 **Sin hacer**: hace falta el MCP de Supabase (en esta sesión no conecta), las copias que descarga la dueña y su permiso para cada paso. Según INC-4 lo hace el PC 1 |
 | 3. C-4 | ✅ Ya estaba hecho |
 | 4. Peso | 🟡 CSS principal de 595 a 557 kB (Atlas e investigación, a demanda) y arreglada la ventana de atajos, que el CSS del Atlas ensanchaba. El JS principal sigue en 1074 kB: lo que pesa es el motor de reglas, repartido en muchos archivos (C-9), y toca archivos del PC 1. Hoy no hay PR abiertos del PC 1, pero desde aquí no se ve si tiene trabajo sin subir: **hay que confirmarlo antes de empezar C-9**. Las hojas del asistente, el compendio y el editor de conjuros redefinen clases compartidas: moverlas pide revisarlas a ojo, una a una |
+| 4 bis. C-9 (hecho el 2026-12-07, publicado el 2026-12-21) | ✅ Trozo de entrada de 1377 a 246 kB (461 → 80 kB comprimidos), partido por lo que cambia junto (`reglas`, `iconos`, `store`). Al arrancar se baja lo mismo (565 → 554 kB comprimidos); tras una publicación cada jugador solo vuelve a bajar los trozos que cambian. 1857 pruebas y 22 e2e en verde |
 | 5. README y documentos | ✅ Decisión del SRD 5.2 apuntada en `DECISIONES.md`, README (regla 5 y descartados), `PC2-COFRE.md` y `TRASPASO.md` |
 
 ## 6. Comparativa con lo que usa la gente
