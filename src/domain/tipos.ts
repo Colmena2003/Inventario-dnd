@@ -663,6 +663,8 @@ export interface Personaje {
    * «resurgimiento» (Resurgimiento salvaje, un uso por un espacio de nivel 1) y «mago» (Archidruida, Mago de la naturaleza).
    */
   formaCanjes?: ('resurgimiento' | 'mago')[];
+  /** Lo que ha explorado en cada escena con la visión encendida, para verlo igual desde cualquier dispositivo (explorado.ts). */
+  explorado?: import('./explorado').Explorado;
 }
 
 // ── Objetos ────────────────────────────────────────────────────────
