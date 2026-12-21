@@ -15,13 +15,13 @@ import { Token } from '../Token';
 
 /**
  * El token que tiene debajo el ratón (en la iniciativa, la barra o una ficha del mapa) o, si no, el elegido: el de la
- * iniciativa (`.token.sel`) o la única ficha elegida en el mapa (`.mf.sel`). `escondida`: es una ficha que los
+ * iniciativa (`.ini-p .token.sel`) o la única ficha elegida en el mapa (`.mf.sel`). `escondida`: es una ficha que los
  * jugadores no ven (no se enseña). Antes solo miraba `.token[data-actor]` y las fichas del mapa no lo llevaban.
  */
 function tokenApuntado(): { id: string; escondida: boolean } | null {
   const encima = [...document.querySelectorAll<HTMLElement>('.token[data-actor], .mf[data-actor]')].filter((x) => x.matches(':hover'));
   const fichasSel = document.querySelectorAll<HTMLElement>('.mf.sel[data-actor]');
-  const t = encima[encima.length - 1] ?? document.querySelector<HTMLElement>('.token.sel[data-actor]') ?? (fichasSel.length === 1 ? fichasSel[0] : null);
+  const t = encima[encima.length - 1] ?? document.querySelector<HTMLElement>('.ini-p .token.sel[data-actor]') ?? (fichasSel.length === 1 ? fichasSel[0] : null);
   const id = t?.dataset.actor;
   return id ? { id, escondida: !!t?.closest('.mf.escondida') } : null;
 }
