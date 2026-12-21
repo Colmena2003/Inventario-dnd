@@ -629,7 +629,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#bond%20of%20the%20talisman_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -638,7 +638,12 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 12 de brujo, Pact of the Talisman",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Con su acción, se teletransporta junto a quien lleve su talismán (o al revés); los usos se comparten"
+   }
+  ]
  },
  {
   "id": "opcion:book-of-ancient-secrets",
@@ -2196,7 +2201,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#ghostly%20gaze_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Invocación sobrenatural",
   "tipos": [
    "EI"
@@ -2205,7 +2210,14 @@
    "Brujo"
   ],
   "prerrequisito": "Nivel 7 de brujo",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Con su acción y concentración (1 minuto): ve a través de objetos sólidos a 30 pies y tiene visión en la oscuridad en ese alcance"
+   }
+  ],
+  "usosMax": 1,
+  "recarga": "Descanso corto"
  },
  {
   "id": "opcion:gift-of-the-depths-xge",
@@ -3589,7 +3601,7 @@
   "wiki": "https://5e.tools/optionalfeatures.html#pact%20of%20the%20talisman_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoOpcion": "Don del pacto",
   "tipos": [
    "PB"
@@ -3597,7 +3609,12 @@
   "clases": [
    "Brujo"
   ],
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Quien lleva su talismán suma 1d4 a una prueba de característica fallida; los usos son los del talismán"
+   }
+  ]
  },
  {
   "id": "opcion:pact-of-the-tome",

@@ -8037,9 +8037,14 @@
   "wiki": "https://5e.tools/feats.html#sharp%20eye_rhw",
   "fuente": "RHW",
   "libro": "Ravenloft: The Horrors Within",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Al Buscar o Estudiar, gasta un uso para tener ventaja en la prueba; si falla, no lo gasta"
+   }
+  ]
  },
  {
   "id": "dote:sharpshooter",
@@ -9588,9 +9593,14 @@
   "wiki": "https://5e.tools/feats.html#tireless%20reveler_abh",
   "fuente": "ABH",
   "libro": "Astarion's Book of Hungers",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Cuando un aliado a 60 pies gasta su Inspiración heroica, gasta un uso para ganarla si no la tiene"
+   }
+  ]
  },
  {
   "id": "dote:touch-of-death-2024-rhw",
@@ -9909,9 +9919,18 @@
   "wiki": "https://5e.tools/feats.html#vampire's%20plaything_abh",
   "fuente": "ABH",
   "libro": "Astarion's Book of Hungers",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "tipoDote": "Origen",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Retirada a tiempo: gasta un uso para Correr o Retirarse con su acción adicional"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al acabar un descanso largo, crea una poción de curación o un antitoxina (se evapora al siguiente)"
+   }
+  ]
  },
  {
   "id": "dote:vigor-of-the-hill-giant-bgg",

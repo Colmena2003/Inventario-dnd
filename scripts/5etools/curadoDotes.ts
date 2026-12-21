@@ -73,5 +73,9 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Transmuted Anatomy@2024': { modificadores: [{ objetivo: 'vel:caminar', valor: 5 }, vent('salvaciones contra cambiar de forma a la fuerza'), nota('Reacción al fallar una salvación de CON: suma 1d4; tantas veces como su competencia por descanso largo')], parcial: true },
   'Tyro of the Gauntlet@2024': { modificadores: [nota('Reacción: impide que empujen o arrastren a un aliado a 5 pies que no esté incapacitado'), nota('Al Preparar una acción, el siguiente ataque contra él tiene desventaja')], parcial: true },
   'Vampire Hunter@2024': { usosMax: 1, recarga: 'Descanso corto', modificadores: [vent('pruebas para escapar de ataduras no mágicas o de un agarre'), nota('Reacción al recibir daño necrótico: tira tantos d6 como su competencia y resta el total')], parcial: true },
+  // Usos por competencia: el contador lo pone la ficha sola y sube con el nivel (usosRaza.ts, usosPorCompetenciaDe)
+  'Sharp Eye@2024': { modificadores: [nota('Al Buscar o Estudiar, gasta un uso para tener ventaja en la prueba; si falla, no lo gasta')], parcial: true },
+  'Tireless Reveler@2024': { modificadores: [nota('Cuando un aliado a 60 pies gasta su Inspiración heroica, gasta un uso para ganarla si no la tiene')], parcial: true },
+  "Vampire's Plaything@2024": { modificadores: [nota('Retirada a tiempo: gasta un uso para Correr o Retirarse con su acción adicional'), nota('Al acabar un descanso largo, crea una poción de curación o un antitoxina (se evapora al siguiente)')], parcial: true },
   'Zhentarim Ruffian@2024': { modificadores: [nota('En un ataque de oportunidad, tira dos veces los dados de daño y se queda con la tirada que quiera'), nota('Con Inspiración heroica al tirar iniciativa, la gasta para darse ventaja a sí y a sus aliados')], parcial: true },
 };

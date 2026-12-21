@@ -6,7 +6,7 @@
 
 ## Primero: lo que afecta al combate (0)
 
-## Después: lo demás (27)
+## Después: lo demás (21)
 
 ### Rasgos de clase o subclase que piden elegir sin menú (7)
 
@@ -18,22 +18,16 @@
 - [ ] **Sorcerous Versatility 4 (Hechicero)** [2014] — 4th-level sorcerer optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing the magic within you flowing in new ways: • Replace one of the options you chose for the Metamagic featur
 - [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
 
-### Razas, dotes y opciones que la app no aplica (20)
+### Razas, dotes y opciones que la app no aplica (14)
 
 - [ ] **Gaze of Two Minds (opcion)** [2024] — La app no aplica nada de esto
 - [ ] **Eldritch Adept (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Fighting Initiate (dote)** [2014] — La app no aplica nada de esto
 - [ ] **Metamagic Adept (dote)** [2014] — La app no aplica nada de esto
-- [ ] **Sharp Eye (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Tireless Reveler (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Vampire's Plaything (dote)** [2024] — La app no aplica nada de esto
-- [ ] **Bond of the Talisman (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Boots of the Winding Path (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Elemental Attunement (opcion)** [2014] — La app no aplica nada de esto
-- [ ] **Ghostly Gaze (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Helm of Awareness (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Lessons of the First Ones (opcion)** [2024] — La app no aplica nada de esto
-- [ ] **Pact of the Talisman (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Relentless Hex (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Replicate Magic Item (opcion)** [2014] — La app no aplica nada de esto
 - [ ] **Shape the Flowing River (opcion)** [2014] — La app no aplica nada de esto

@@ -69,6 +69,10 @@ export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   'Investment of the Chain Master@2024': recuerda('Su familiar: vuela o nada 40 pies, ataca con su acción adicional, hace daño necrótico o radiante y usa su CD'),
   'Maddening Hex': recuerda('Acción adicional: su CAR de daño psíquico (mín. 1) al objetivo maldito y a quien elija a 5 pies de él'),
   'Pact of the Blade@2024': recuerda('Acción adicional: invoca su arma del pacto; tiene competencia con ella y usa CAR para atacar y dañar'),
+  // Usos por competencia (los cuenta la ficha sola: usosRaza.ts, usosPorCompetenciaDe)
+  'Pact of the Talisman@2014': recuerda('Quien lleva su talismán suma 1d4 a una prueba de característica fallida; los usos son los del talismán'),
+  'Bond of the Talisman@2014': recuerda('Con su acción, se teletransporta junto a quien lleve su talismán (o al revés); los usos se comparten'),
+  'Ghostly Gaze@2014': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Con su acción y concentración (1 minuto): ve a través de objetos sólidos a 30 pies y tiene visión en la oscuridad en ese alcance')], parcial: true },
   'Protection of the Talisman': recuerda('Quien lleva su talismán suma 1d4 a una salvación fallida; tantas veces como su competencia por descanso largo'),
   'Rebuke of the Talisman': recuerda('Reacción cuando impactan a quien lleva su talismán (a 30 pies): su competencia de daño psíquico al atacante, que se aleja 10 pies'),
   // Disciplinas elementales del monje de los Cuatro Elementos (2014)
