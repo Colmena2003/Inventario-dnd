@@ -81,8 +81,8 @@ export function fijarPvTemporales(e: Estado, id: string, n: number): Estado {
   return { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, pvTemporales: temp || undefined } : x)) };
 }
 
-/** Da de baja a un personaje: lo que llevaba pasa al alijo y sus monedas a la bolsa común. */
-export function eliminarPersonaje(e: Estado, id: string): Estado {
+/** Da de baja a un personaje: su equipo va al alijo, sus monedas al tesoro y sus peticiones pendientes se cancelan. */
+export function eliminarPersonaje(e: Estado, id: string, ahora = Date.now()): Estado {
   const p = e.personajes.find((x) => x.id === id);
   if (!p) return e;
   const t = e.party.tesoro, m = p.monedas;
@@ -93,5 +93,11 @@ export function eliminarPersonaje(e: Estado, id: string): Estado {
     objetos: e.objetos.map((o) => (o.propietario.tipo === 'personaje' && o.propietario.id === id
       ? { ...o, propietario: { tipo: 'alijo' as const }, equipadoEn: null, sintonizado: false }
       : o)),
+    // Sus peticiones pendientes, las que hizo y las que le hicieron, se cancelan: ya no hay quién las conteste
+    ...(e.peticiones?.some((x) => x.estado === 'pendiente' && (x.solicitante === id || x.dueno === id))
+      ? { peticiones: e.peticiones.map((x) => (x.estado === 'pendiente' && (x.solicitante === id || x.dueno === id)
+        ? { ...x, estado: 'cancelada' as const, resuelta: ahora, motivo: `${p.nombre} ha dejado la party` }
+        : x)) }
+      : {}),
   };
 }
