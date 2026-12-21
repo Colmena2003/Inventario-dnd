@@ -683,7 +683,8 @@ function reducir(e: Estado, a: Accion): Estado {
       }
       return r;
     }
-    case 'eliminar-personaje': return eliminarPersonaje(e, a.personajeId);
+    // Lo que mantenía con concentración en otros acaba con él (la acción toca a otros: tablas_tocan_otros, SQL 28)
+    case 'eliminar-personaje': return eliminarPersonaje(terminarConcentracion(e, a.personajeId), a.personajeId);
     case 'imagen-personaje': return { ...e, personajes: e.personajes.map((p) => (p.id === a.personajeId ? { ...p, imagenUrl: a.url } : p)) };
     case 'condiciones':
       // Añadir y quitar (no la lista entera): dos que marcan a la vez condiciones distintas conservan las dos
