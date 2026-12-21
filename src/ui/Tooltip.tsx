@@ -4,7 +4,7 @@
 // que se cierre, para leerla entera con la rueda. Si el objeto se equipa, al lado sale la tarjeta de lo que ya llevas en
 // ese hueco, con el rótulo «Equipado» (compararEquipo.ts), como en Baldur's Gate 3.
 
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, forwardRef, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { equipadosAComparar, huecoAlEquipar } from '../domain/compararEquipo';
 import { nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import { contenidoDe, fmtKg, pesoContenidoCargaKg, pesoContenidoKg } from '../domain/reglas';
@@ -20,16 +20,21 @@ import { TarjetaObjeto } from './TarjetaObjeto';
 type Extra = { ayuda?: string; extra?: ReactNode };
 type Pos = { objeto: Objeto; x: number; y: number; w: number } & Extra;
 
-/** `salir`: el ratón deja la ranura; se cierra un momento después, salvo que entre en la tarjeta. */
-const C = createContext<{ mostrar: (o: Objeto, el: Element, x?: Extra) => void; ocultar: () => void; salir: () => void }>({ mostrar: () => {}, ocultar: () => {}, salir: () => {} });
+/** Lo que hace falta del evento al salir de la ranura: dónde estaba el ratón y la ranura. */
+type Salida = { clientX: number; clientY: number; currentTarget: EventTarget | null };
+/**
+ * `salir`: el ratón deja la ranura. Si sale hacia la tarjeta, espera un momento para dejarle cruzar; si sale hacia
+ * cualquier otro lado (o al salir de la tarjeta), se cierra al instante.
+ */
+const C = createContext<{ mostrar: (o: Objeto, el: Element, x?: Extra) => void; ocultar: () => void; salir: (e?: Salida) => void }>({ mostrar: () => {}, ocultar: () => {}, salir: () => {} });
 export const useTooltip = () => useContext(C);
 
 const ANCHO = 392;
 /** Lo que ocupa arriba la barra de pestañas: la tarjeta no la tapa. */
 const ARRIBA = 84;
 const MARGEN = 14;
-/** Tiempo para cruzar de la ranura a la tarjeta. */
-const GRACIA = 200;
+/** Tiempo para cruzar de la ranura a la tarjeta (solo si el ratón sale hacia ella). */
+const GRACIA = 160;
 /** Separación entre la tarjeta del objeto y la de lo equipado. */
 const HUECO = 10;
 /** Lo que ocupa el rótulo «Equipado» encima de su tarjeta. */
@@ -39,6 +44,7 @@ export function TooltipProvider({ lienzo, escala, children }: { lienzo: RefObjec
   const [pos, setPos] = useState<Pos | null>(null);
   const { arrastre } = useArrastre();
   const espera = useRef<number | undefined>(undefined);
+  const tarjeta = useRef<HTMLDivElement>(null);
 
   const mostrar = useCallback((objeto: Objeto, el: Element, x?: Extra) => {
     const base = lienzo.current?.getBoundingClientRect();
@@ -49,14 +55,19 @@ export function TooltipProvider({ lienzo, escala, children }: { lienzo: RefObjec
   }, [lienzo, escala]);
 
   const ocultar = useCallback(() => { window.clearTimeout(espera.current); setPos(null); }, []);
-  const salir = useCallback(() => { window.clearTimeout(espera.current); espera.current = window.setTimeout(() => setPos(null), GRACIA); }, []);
+  const salir = useCallback((e?: Salida) => {
+    window.clearTimeout(espera.current);
+    if (!e || haciaLaTarjeta(e, tarjeta.current)) espera.current = window.setTimeout(() => setPos(null), GRACIA);
+    else setPos(null);
+  }, []);
+  const salirDeTarjeta = useCallback(() => { window.clearTimeout(espera.current); setPos(null); }, []);
   const quedarse = useCallback(() => window.clearTimeout(espera.current), []);
   const api = useMemo(() => ({ mostrar, ocultar, salir }), [mostrar, ocultar, salir]);
 
   return (
     <C.Provider value={api}>
       {children}
-      {pos && !arrastre && <VistaPrevia pos={pos} onEntrar={quedarse} onSalir={salir} />}
+      {pos && !arrastre && <VistaPrevia ref={tarjeta} pos={pos} onEntrar={quedarse} onSalir={salirDeTarjeta} />}
     </C.Provider>
   );
 }
@@ -76,10 +87,22 @@ function ayudaDe(o: Objeto, seEquipa: boolean): string {
   ].filter(Boolean).join(' · ');
 }
 
-function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => void; onSalir: () => void }) {
+/**
+ * Si el ratón ha salido de la ranura por el lado de la tarjeta y a su altura: va a leerla, así que hay que dejarle
+ * cruzar el hueco. Si sale por otro lado, la tarjeta sobra ya.
+ */
+function haciaLaTarjeta(e: Salida, t: HTMLElement | null): boolean {
+  const el = e.currentTarget instanceof Element ? e.currentTarget : null;
+  if (!t || !el) return false;
+  const r = el.getBoundingClientRect();
+  const c = t.getBoundingClientRect();
+  if (e.clientY < c.top || e.clientY > c.bottom) return false;
+  return c.left >= r.right - 1 ? e.clientX >= r.right - 2 : c.right <= r.left + 1 ? e.clientX <= r.left + 2 : true;
+}
+
+const VistaPrevia = forwardRef<HTMLDivElement, { pos: Pos; onEntrar: () => void; onSalir: () => void }>(function VistaPrevia({ pos, onEntrar, onSalir }, ref) {
   const { ancho, alto } = useLienzo();
   const { estado, actor, rol } = useCofre();
-  const ref = useRef<HTMLDivElement>(null);
   const o = estado.objetos.find((x) => x.id === pos.objeto.id) ?? pos.objeto;
   const puestos = equipadosAComparar(estado, o, rol?.tipo === 'jugador' ? rol.personajeId : null);
   // Todas juntas a la derecha de la ranura (la del objeto, la más cerca); si no caben, a la izquierda
@@ -90,7 +113,7 @@ function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => voi
   const [top, setTop] = useState(() => Math.max(ARRIBA, pos.y - 20));
   // Ya pintada se sabe su alto: sube lo justo para caber entera hasta abajo
   useLayoutEffect(() => {
-    const h = ref.current?.offsetHeight ?? 0;
+    const h = ref && typeof ref === 'object' ? ref.current?.offsetHeight ?? 0 : 0;
     setTop(Math.max(ARRIBA, Math.min(pos.y - 20, alto - MARGEN - h)));
   }, [pos.y, alto, o, puestos.length]);
 
@@ -118,7 +141,7 @@ function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => voi
       {aDerecha ? <>{tarjeta}{equipados}</> : <>{equipados.reverse()}{tarjeta}</>}
     </div>
   );
-}
+});
 
 /** Vista previa de lo que lleva una bolsa: sus casillas en pequeño, cuántos objetos y cuánto pesan. */
 function ContenidoBolsa({ bolsa, ve }: { bolsa: Objeto; ve: boolean }) {
