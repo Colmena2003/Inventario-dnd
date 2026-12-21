@@ -94,6 +94,8 @@ export interface AreaCombate {
   tirarDanoConjuro: (entradaId: string, personajeId: string | undefined, d: DanoPendiente) => Promise<void>;
   /** Mueve el área que ha dejado un conjuro en el mapa (la lleva el efecto `efectoId` de quien lo lanzó). */
   moverArea: (actorId: string, efectoId: string, plantilla: Plantilla) => string | null;
+  /** Cambia el color de un área que se queda en el mapa. */
+  colorArea: (actorId: string, efectoId: string, color: string) => string | null;
   /** Repite el área sobre quien esté dentro ahora: tiran su salvación y sale su tarjeta con el botón del daño. */
   repetirArea: (actorId: string, efectoId: string) => Promise<string | null>;
   /** Usa un rasgo con receta (rasgosAuto.ts): gasta, tira los dados y aplica lo que hace. */
@@ -435,6 +437,10 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (b.mirar) return mirando();
       return b.hacer({ tipo: 'mover-area', actorId, efectoId, plantilla }, { avisar: true }) ?? null;
     };
+    const colorArea = (actorId: string, efectoId: string, color: string) => {
+      if (b.mirar) return mirando();
+      return b.hacer({ tipo: 'color-area', actorId, efectoId, color }, { avisar: true }) ?? null;
+    };
     const repetirArea = async (actorId: string, efectoId: string) => {
       const p = estado.personajes.find((x) => x.id === actorId);
       const m = b.mirar ? mirando() : p ? b.sinPermiso({ personajeId: p.id }) : b.rol?.tipo === 'dm' ? null : 'Las criaturas las lleva el DM';
@@ -713,7 +719,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, repetirArea, usarRasgo, formaSalvaje, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }
