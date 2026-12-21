@@ -24,7 +24,7 @@ import { ATAQUE_TEMERARIO, bonoCompetencia, conArmaduraPesada, FURIA, nivelTotal
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, terminarConcentracion } from './uso';
 import { norm } from './texto';
-import { escalarDadosRaza, separarUsosRaza, usosRazaDe } from './usosRaza';
+import { escalarDadosRaza, separarUsosRaza, usosPorCompetenciaDe, usosRazaDe } from './usosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor } from './actor';
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
@@ -730,11 +730,14 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
   const p = escalarDadosRaza(separarUsosRaza(antes));
   let cambia = p !== antes;
   const habilidades = p.habilidades!.map((h) => {
-    const u = recetaDe(e, p, h)?.usos ?? usosRazaDe(p, h);
-    if (!u || (h.usosMax === u.max && h.recarga === u.recarga)) return h;
+    const receta = recetaDe(e, p, h)?.usos ?? usosRazaDe(p, h);
+    // Las dotes y opciones con usos por competencia (usosRaza.ts): sin receta, cuentan su bonificador
+    const pb = receta ? null : usosPorCompetenciaDe(p, h);
+    const u = receta ?? pb;
+    if (!u || (h.usosMax === u.max && h.recarga === u.recarga && (!pb || h.usosPb))) return h;
     cambia = true;
     const antes = h.usosMax ?? 0;
-    return { ...h, usosMax: u.max, usos: Math.max(0, Math.min(u.max, (h.usos ?? antes) + u.max - antes)), recarga: u.recarga };
+    return { ...h, usosMax: u.max, usos: Math.max(0, Math.min(u.max, (h.usos ?? antes) + u.max - antes)), recarga: u.recarga, ...(pb ? { usosPb: true } : {}) };
   });
   return cambia ? { ...e, personajes: e.personajes.map((x) => (x.id === p.id ? { ...x, habilidades } : x)) } : e;
 }

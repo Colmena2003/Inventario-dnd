@@ -6,12 +6,12 @@
 
 import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
-import { anadirEntrada, rasgoDeEntrada, tamanoDeRaza, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
+import { anadirEntrada, rasgoDeEntrada, rasgosDeOpcionesDote, tamanoDeRaza, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
 import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type EleccionDote, type Ganancia } from './progresion';
-import { faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOtorgados';
+import { conCaracteristica, faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOtorgados';
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
 import { ajustarUsosPorNivel } from './rasgosAuto';
@@ -522,7 +522,7 @@ function rasgoParcial(x: EntradaRaza | EntradaTrasfondo | EntradaDote, id: strin
 function base(e: Estado, b: Borrador, cat: Catalogo, el: Elegido, ids: () => string, estricto: boolean): Personaje {
   const rasgo = (x: EntradaRaza | EntradaTrasfondo | EntradaDote | undefined, eleccion?: Eleccion): HabilidadPj[] => {
     if (!x) return [];
-    try { return [rasgoDeEntrada(x, ids(), eleccion)]; } catch (err) { if (estricto) throw err; return [rasgoParcial(x, ids(), eleccion)]; }
+    try { return [rasgoDeEntrada(x, ids(), eleccion), ...rasgosDeOpcionesDote(cat.opciones, x, eleccion, ids, (o, ids2, car) => rasgosDeConjuros(conCaracteristica(o, car), {}, nivelTotalBorrador(b), cat.conjuros, ids2))]; } catch (err) { if (estricto) throw err; return [rasgoParcial(x, ids(), eleccion)]; }
   };
   return {
     ...personajeVacio(e), nombre: b.nombre.trim(), color: b.color, ...(b.imagenUrl ? { imagenUrl: b.imagenUrl } : {}), ...(b.tokenUrl ? { tokenUrl: b.tokenUrl } : {}), clases: [], ...puntuaciones(b),
