@@ -21,6 +21,7 @@ import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
 import { reglasMesaDe } from './reglasMesa';
+import { veA } from './visionMesa';
 import type { Estado } from './tipos';
 
 /** Media (+2), tres cuartos (+5) o total (no hay por dónde). */
@@ -130,9 +131,9 @@ function ayudaContra(e: Estado, atacanteId: string, objetivoId: string): { id: s
 
 /**
  * [5e] Lo que da el objetivo a quien le ataca, sea quien sea y con lo que sea: sus condiciones y si está esquivando.
- * `atacante`: quién ataca, por si un aliado le ayuda o está agarrado por otro. `pies`: a cuántos está; sin saberlo, derribado se mira por si el ataque es cuerpo a cuerpo, y nada es crítico solo.
+ * `atacante`: quién ataca, por si un aliado le ayuda, está agarrado por otro o no se ven (con la visión de la escena). `pies`: a cuántos está; sin saberlo, derribado se mira por si el ataque es cuerpo a cuerpo, y nada es crítico solo.
  */
-export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean; pies?: number; atacante?: string }): Contra {
+export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean; pies?: number; atacante?: string; escenaId?: string }): Contra {
   const r: Contra = { vent: [], desv: [], autoCrit: false };
   const a = actorDe(e, objetivoId);
   if (!a) return r;
@@ -148,6 +149,11 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   const yo = o.atacante ? actorDe(e, o.atacante) : null;
   if (yo) {
     if (escondido(e, yo.id)) r.vent.push('no le ven');
+    // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
+    // repite lo que ya dicen cegado, invisible o escondido)
+    const mias = new Set(efectosCondiciones(yo, edicionDeActor(e, yo.id), yo.inmuneCondiciones).activas);
+    if (!ids.has('invisible') && !mias.has('cegado') && veA(e, yo.id, objetivoId, o.escenaId) === false) r.desv.push(`no ve a ${a.nombre}`);
+    if (!escondido(e, yo.id) && !mias.has('invisible') && !ids.has('cegado') && veA(e, objetivoId, yo.id, o.escenaId) === false) r.vent.push(`${a.nombre} no le ve`);
     const ayuda = ayudaContra(e, yo.id, objetivoId);
     if (ayuda) { r.vent.push(`ayuda de ${ayuda.de}`); r.ayuda = ayuda.id; }
     // [2024] Agarrado: desventaja contra cualquiera que no sea quien le agarra (si se sabe quién es)
@@ -231,7 +237,7 @@ export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId:
     motivoNo = `Está a ${pies} pies y ${arma} llega a ${alc.cuerpo ?? 5}`;
   }
   if (!motivoNo && cobertura === 'total') motivoNo = 'Tiene cobertura total: no hay línea hasta él';
-  const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies, atacante: atacanteId });
+  const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies, atacante: atacanteId, escenaId });
   motivos.push(...contra.desv);
   const modo = combinarModos(contra.vent.length ? 'ventaja' : undefined, motivos.length ? 'desventaja' : undefined);
   return { pies, forma, ...(modo ? { modo } : {}), motivos, vent: contra.vent, ...(contra.autoCrit ? { autoCrit: true as const } : {}), ...(contra.ayuda ? { ayuda: contra.ayuda } : {}), cobertura, ...(motivoNo ? { motivoNo } : {}) };

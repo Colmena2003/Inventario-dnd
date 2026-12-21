@@ -34,6 +34,22 @@ export function useDibujoNiebla({ escenaId, g, aCasilla, activa }: {
 }) {
   const { hacerMesa } = useCofre();
   const o = useOpcionesNiebla();
+  const alTerminar = useCallback((trazo: TrazoNiebla) => { if (escenaId) hacerMesa({ tipo: 'niebla-trazo', escenaId, trazo }); }, [escenaId, hacerMesa]);
+  return useDibujoForma({ escenaId, g, aCasilla, activa, o, alTerminar, cambiarR: (r) => cambiarNiebla({ r }) });
+}
+
+/** El color de lo que se está dibujando: el de la figura o, en la niebla, oro (tapar) y azul (destapar). */
+export interface ColorDibujo { color: string; opacidad: number }
+
+/**
+ * Dibujar una forma (rectángulo, polígono, círculo o pincel) sobre el mapa: la niebla y las figuras de color
+ * (FigurasMesa.tsx). Al soltar, `alTerminar` recibe la forma en casillas. Con `color`, la vista previa sale de ese
+ * color y Mayús no hace nada (en la niebla, Mayús hace lo contrario de lo elegido).
+ */
+export function useDibujoForma({ escenaId, g, aCasilla, activa, o, alTerminar, cambiarR, color: colorFigura }: {
+  escenaId: string | undefined; g: Rejilla; aCasilla: (e: { clientX: number; clientY: number }) => P | null; activa: boolean;
+  o: { quita: boolean; forma: FormaPincel; r: number }; alTerminar: (t: TrazoNiebla) => void; cambiarR: (r: number) => void; color?: ColorDibujo;
+}) {
   const [dibujo, setDibujo] = useState<Dibujo | null>(null);
   const vivo = useRef(dibujo);
   vivo.current = dibujo;
@@ -50,9 +66,9 @@ export function useDibujoNiebla({ escenaId, g, aCasilla, activa }: {
     if (d.forma === 'rect' && Math.abs(b.x - a.x) > 0.05 && Math.abs(b.y - a.y) > 0.05) trazo = { f: 'rect', x: a.x, y: a.y, ancho: b.x - a.x, alto: b.y - a.y, ...q };
     else if (d.forma === 'circulo' && Math.hypot(b.x - a.x, b.y - a.y) > 0.05) trazo = { f: 'circulo', x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y), ...q };
     else if (d.forma === 'poligono' && d.puntos.length >= 3) trazo = { f: 'poligono', p: d.puntos.flatMap((p) => [p.x, p.y]), ...q };
-    else if (d.forma === 'pincel') trazo = { f: 'pincel', p: d.puntos.slice(0, 2000).flatMap((p) => [p.x, p.y]), r: opciones.r, ...q };
-    if (trazo) hacerMesa({ tipo: 'niebla-trazo', escenaId, trazo });
-  }, [escenaId, hacerMesa]);
+    else if (d.forma === 'pincel') trazo = { f: 'pincel', p: d.puntos.slice(0, 2000).flatMap((p) => [p.x, p.y]), r: o.r, ...q };
+    if (trazo) alTerminar(trazo);
+  }, [escenaId, alTerminar, o.r]);
 
   // Teclas: Intro cierra el polígono, Retroceso quita su último punto, Esc lo deja; [ y ] cambian el pincel
   useEffect(() => {
@@ -67,11 +83,11 @@ export function useDibujoNiebla({ escenaId, g, aCasilla, activa }: {
         // Esc deja el polígono antes de apagar la herramienta
         if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); setDibujo(null); return; }
       }
-      if (e.key === '[' || e.key === ']') { e.preventDefault(); cambiarNiebla({ r: opciones.r + (e.key === ']' ? 0.5 : -0.5) }); }
+      if (e.key === '[' || e.key === ']') { e.preventDefault(); cambiarR(o.r + (e.key === ']' ? 0.5 : -0.5)); }
     };
     window.addEventListener('keydown', f, true);
     return () => window.removeEventListener('keydown', f, true);
-  }, [activa, terminar]);
+  }, [activa, terminar, cambiarR, o.r]);
 
   const punto = (e: PE<HTMLElement>): P | null => {
     const c = aCasilla(e);
@@ -85,7 +101,7 @@ export function useDibujoNiebla({ escenaId, g, aCasilla, activa }: {
     if (!c) return;
     e.stopPropagation();
     // Mayús hace lo contrario de lo elegido
-    const quita = o.quita !== e.shiftKey;
+    const quita = colorFigura ? false : o.quita !== e.shiftKey;
     if (o.forma === 'poligono') {
       const d = vivo.current;
       if (!d) { setDibujo({ forma: 'poligono', quita, puntos: [c], puntero: null, cursor: c }); return; }
@@ -108,7 +124,7 @@ export function useDibujoNiebla({ escenaId, g, aCasilla, activa }: {
     if (e.pointerId !== d.puntero) return;
     if (d.forma === 'pincel') {
       const u = d.puntos[d.puntos.length - 1];
-      if (Math.hypot(c.x - u.x, c.y - u.y) < opciones.r / 4) return;
+      if (Math.hypot(c.x - u.x, c.y - u.y) < o.r / 4) return;
       setDibujo({ ...d, puntos: [...d.puntos, c] });
     } else setDibujo({ ...d, puntos: [d.puntos[0], c] });
   };
@@ -122,8 +138,9 @@ export function useDibujoNiebla({ escenaId, g, aCasilla, activa }: {
   if (activa) {
     const X = (x: number) => g.ox + x * g.px, Y = (y: number) => g.oy + y * g.px;
     const d = dibujo;
-    const color = d?.quita ? AZUL : ORO;
-    const estilo = { fill: d?.quita ? 'rgb(143 179 201 / .14)' : 'rgb(224 186 98 / .12)', stroke: color, strokeWidth: 'calc(1.6px * var(--iz, 1))', strokeDasharray: '6 5' };
+    const color = colorFigura?.color ?? (d?.quita ? AZUL : ORO);
+    const relleno = colorFigura ? colorFigura.color : d?.quita ? 'rgb(143 179 201 / .14)' : 'rgb(224 186 98 / .12)';
+    const estilo = { fill: relleno, fillOpacity: colorFigura?.opacidad, stroke: color, strokeWidth: 'calc(1.6px * var(--iz, 1))', strokeDasharray: '6 5' };
     const formas: ReactNode[] = [];
     if (d && (d.forma === 'rect' || d.forma === 'circulo')) {
       const [a, b] = d.puntos;
@@ -138,10 +155,10 @@ export function useDibujoNiebla({ escenaId, g, aCasilla, activa }: {
     }
     if (d?.forma === 'pincel') {
       formas.push(<polyline key="b" points={d.puntos.map((p) => `${X(p.x)},${Y(p.y)}`).join(' ')} fill="none"
-        stroke={d.quita ? 'rgb(143 179 201 / .3)' : 'rgb(224 186 98 / .25)'} strokeWidth={2 * o.r * g.px} strokeLinecap="round" strokeLinejoin="round" />);
+        stroke={colorFigura?.color ?? (d.quita ? 'rgb(143 179 201 / .3)' : 'rgb(224 186 98 / .25)')} strokeOpacity={colorFigura?.opacidad} strokeWidth={2 * o.r * g.px} strokeLinecap="round" strokeLinejoin="round" />);
     }
     if (o.forma === 'pincel' && cursor) {
-      formas.push(<circle key="aro" cx={X(cursor.x)} cy={Y(cursor.y)} r={o.r * g.px} fill="none" stroke={o.quita ? AZUL : ORO} style={{ strokeWidth: 'calc(1.5px * var(--iz, 1))' }} />);
+      formas.push(<circle key="aro" cx={X(cursor.x)} cy={Y(cursor.y)} r={o.r * g.px} fill="none" stroke={colorFigura?.color ?? (o.quita ? AZUL : ORO)} style={{ strokeWidth: 'calc(1.5px * var(--iz, 1))' }} />);
     }
     vista = <svg className="mt-svg mn-niebla" aria-hidden="true">{formas}</svg>;
   }

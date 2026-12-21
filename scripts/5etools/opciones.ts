@@ -41,7 +41,7 @@ export function opcionDe5e(x: Con, ctx: ContextoOpcion): EntradaOpcion {
   const c = ctx.curada;
   const modificadores = [...e.modificadores, ...(c?.modificadores ?? [])];
   const entradas = (x.entries as unknown[] | undefined) ?? [];
-  const hay = modificadores.length > 0 || !!c?.usosMax || !!e.conjuros;
+  const hay = modificadores.length > 0 || !!c?.usosMax || !!e.conjuros || !!c?.eligeOpcion;
   let automatizacion: Automatizacion = !hay ? 'texto' : textoSinCubrir(entradas).length ? 'parcial' : 'completa';
   if (c) automatizacion = c.parcial ? 'parcial' : 'completa';
   // Las maniobras y los Disparos arcanos los aplica su receta (rasgosAuto.ts): dado, daño y salvación; lo demás
@@ -64,5 +64,6 @@ export function opcionDe5e(x: Con, ctx: ContextoOpcion): EntradaOpcion {
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
     ...(e.conjuros ? { conjuros: e.conjuros } : {}),
     ...(c?.mecanicas?.length ? { mecanicas: c.mecanicas } : {}),
+    ...(c?.eligeOpcion ? { eligeOpcion: c.eligeOpcion } : {}),
   };
 }

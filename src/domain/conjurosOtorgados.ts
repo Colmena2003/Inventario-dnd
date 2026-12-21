@@ -187,6 +187,10 @@ function rasgoDeConjuro(s: EntradaConjuro, c: ConjuroOtorgado, origen: ConConjur
  * Los conjuros que esa raza o dote da a un personaje de ese nivel y que aún no tiene (por su origen). Los huecos sin
  * elegir se saltan: `faltaConjuros` ya avisa de ellos.
  */
+/** La misma entrada con la característica de sus conjuros fijada (la que pide la dote que la da: Eldritch Adept). */
+export const conCaracteristica = <T extends ConConjuros>(x: T, car?: Caracteristica): T =>
+  (car && x.conjuros ? { ...x, conjuros: x.conjuros.map((l) => ({ ...l, car: [car] })) } : x);
+
 export function rasgosDeConjuros(x: ConConjuros, el: ConEleccion, nivelPj: number, conjuros: EntradaConjuro[], ids: () => string, ya: HabilidadPj[] = []): HabilidadPj[] {
   const l = listaDe(x, el?.conjuros);
   if (!l) return [];

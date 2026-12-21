@@ -2,10 +2,10 @@
 // escena. Qué ojos cuentan para quien mira, si un movimiento cruza un muro, las formas que pinta el lienzo y lo que va
 // quedando explorado. Puro.
 
-import { casillasDe, fichaALaVista, fichasVivas, type Ficha } from './fichas';
+import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { escena as escenaPorId, type Escena } from './escenas';
 import { dentroDePoligono, tramoBloqueado, type Caja, type Punto } from './muros';
-import { campoDeVision, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
+import { campoDeVision, fichaVista, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
 import type { Estado } from './tipos';
 
 /** Lo que el motor necesita de la escena, si tiene la visión encendida (null: apagada, se ve todo el mapa). */
@@ -40,6 +40,52 @@ export function campoMesa(e: Estado, escenaId: string | undefined, quien: QuienV
   const pjs = fichas.filter((f) => esPersonaje(e, f.actorId));
   const mias = quien.esDm || x.vision?.compartida || !quien.personajes.length ? pjs : pjs.filter((f) => quien.personajes.includes(f.actorId));
   return campoDeVision(e, ev, caja, mias.map((f) => queVe(e, f)), fichas.map((f) => queVe(e, f)));
+}
+
+/**
+ * ¿Ve `observador` a `objetivo`, por sus ojos y la luz que hay (muros, luces, visión en la oscuridad, vista ciega y
+ * sentido de la vibración)? null si no se puede saber: no están en la misma escena o la escena no tiene la visión
+ * encendida. Sirve a las reglas (atacar sin ver o sin ser visto, esconderse); no mira condiciones (cegado, invisible),
+ * que ya tienen las suyas. Con `escenaId`, en esa escena; sin ella, en la primera donde estén los dos.
+ */
+export function veA(e: Estado, observadorId: string, objetivoId: string, escenaId?: string): boolean | null {
+  if (observadorId === objetivoId) return true;
+  const escenas = escenaId ? [escenaId] : (e.fichas ?? []).filter((f) => f.actorId === observadorId).map((f) => f.escenaId);
+  for (const id of escenas) {
+    const yo = fichaDeActor(e, id, observadorId), el = fichaDeActor(e, id, objetivoId);
+    if (!yo || !el) continue;
+    const x = escenaPorId(e, id);
+    const ev = visionDe(x);
+    if (!ev) return null;
+    const todas = fichasVivas(e, id);
+    // La caja: lo que abarcan los muros y las fichas, con margen (la vista no necesita el borde del mapa para esto)
+    let x0 = Math.min(yo.x, el.x), y0 = Math.min(yo.y, el.y), x1 = Math.max(yo.x, el.x), y1 = Math.max(yo.y, el.y);
+    for (const m of ev.muros ?? []) { x0 = Math.min(x0, m.p[0], m.p[2]); x1 = Math.max(x1, m.p[0], m.p[2]); y0 = Math.min(y0, m.p[1], m.p[3]); y1 = Math.max(y1, m.p[1], m.p[3]); }
+    const caja = { x0: Math.floor(x0) - 40, y0: Math.floor(y0) - 40, x1: Math.ceil(x1) + 40, y1: Math.ceil(y1) + 40 };
+    const campo = campoDeVision(e, ev, caja, [queVe(e, yo)], todas.map((f) => queVe(e, f)));
+    return fichaVista(campo, ev, el, casillasDe(e, el), !el.altura);
+  }
+  return null;
+}
+
+/**
+ * ¿Son el mismo campo? El estado cambia con cada tirada o cada punto de vida, y el campo se vuelve a armar, pero casi
+ * siempre sale igual: los polígonos vienen de `poligonoVisible`, que devuelve el mismo array para lo mismo, así que
+ * basta mirar si son el mismo. Con el mismo campo, el lienzo no repinta la visión ni se recalcula lo explorado.
+ */
+export function mismoCampo(a: Campo | null, b: Campo | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.ambiente !== b.ambiente || a.ojos.length !== b.ojos.length || a.luces.length !== b.luces.length) return false;
+  const ojos = a.ojos.every((o, i) => {
+    const p = b.ojos[i];
+    return o.actorId === p.actorId && o.o.x === p.o.x && o.o.y === p.o.y && o.temblor === p.temblor
+      && o.vista === p.vista && o.oscuridad === p.oscuridad && o.sinLuz === p.sinLuz;
+  });
+  return ojos && a.luces.every((l, i) => {
+    const m = b.luces[i];
+    return l.id === m.id && l.o.x === m.o.x && l.o.y === m.o.y && l.brillante === m.brillante && l.tenue === m.tenue
+      && l.color === m.color && l.zona === m.zona && l.cono?.[0] === m.cono?.[0] && l.cono?.[1] === m.cono?.[1];
+  });
 }
 
 /**

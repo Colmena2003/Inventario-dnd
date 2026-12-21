@@ -12,6 +12,7 @@ import { norm } from './texto';
 import type { Caracteristica, Criatura, HabilidadPj } from './tipos';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { DESCRIPCION_MAX } from './registro';
+import { aplicarModificaciones, CLAVE_COMPANERO_REANIMADO } from './companeroReanimado';
 
 export type FichaCompendio = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 
@@ -72,6 +73,8 @@ export interface DatosLanzamiento {
   mod?: number;
   /** Quién la trae (para el nombre): «Blancanieves». */
   lanzador?: string;
+  /** Lo que eligió quien la trae y la cambia: las modificaciones del compañero reanimado (companeroReanimado.ts). */
+  opciones?: string[];
 }
 
 /**
@@ -227,7 +230,7 @@ export const yaEnBestiario = (bestiario: readonly Criatura[] | undefined, e: Pic
 
 /** La clave en el bestiario de lo que sale de esta entrada (una invocación, con su nivel y su lanzador). */
 export const claveEnBestiario = (e: Pick<EntradaCriatura, 'clave'>, l?: DatosLanzamiento) =>
-  (l ? `${e.clave}|n${l.nivel}|c${l.nivelClase ?? 0}|${norm(l.lanzador ?? '')}|${l.ataque}|${l.cd}|${l.competencia}|${l.mod ?? 0}` : e.clave);
+  (l ? `${e.clave}|n${l.nivel}|c${l.nivelClase ?? 0}|${norm(l.lanzador ?? '')}|${l.ataque}|${l.cd}|${l.competencia}|${l.mod ?? 0}${l.opciones?.length ? `|${l.opciones.map(norm).join('+')}` : ''}` : e.clave);
 
 /** Los datos para crearla en el bestiario del Máster: su ficha tal cual, en el libro del Máster y sin que la vea la party. */
 export function fichaParaBestiario(e: EntradaCriatura, l?: DatosLanzamiento): FichaCompendio {
@@ -305,6 +308,8 @@ export function fichaInvocada(e: EntradaCriatura, l: DatosLanzamiento): FichaCom
     if (x.escapeLanzador && a.salvacion?.condicion === 'agarrado') a.salvacion = { ...a.salvacion, escapeCd: l.cd };
     return { ...conTexto, ataque: a };
   });
+  // Las modificaciones del compañero reanimado y lo que da el nivel de artífice
+  if (e.clave === CLAVE_COMPANERO_REANIMADO) aplicarModificaciones(f, l.opciones ?? [], nivelClase, mod);
   f.notasDm = [f.notasDm, `${inv.conjuro ? `${inv.conjuro} a nivel ${nivel}` : `${inv.clase} de nivel ${nivelClase}`}${l.lanzador ? `, de ${l.lanzador}` : ''}: ataque de conjuros ${signo(l.ataque)}, CD ${l.cd}, competencia +${pb}${inv.car ? `, modificador ${signo(mod)}` : ''}.`].filter(Boolean).join('\n');
   return f;
 }

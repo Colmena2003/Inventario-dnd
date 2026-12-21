@@ -105,6 +105,30 @@ export function explicarUsos(u: Pick<UsoRaza, 'porCompetencia' | 'max' | 'recarg
     : `Usos: 1. Vuelve al acabar ${vuelve}.`;
 }
 
+// ── Usos por competencia de dotes y opciones de clase ──────────────
+
+/** La frase de los usos por competencia que no es de lanzar un conjuro (esos los cuenta conjurosOtorgados.ts). */
+export function fraseUsosPb(texto: string | undefined): string | null {
+  for (const frase of (texto ?? '').split(/(?<=\.)\s+/)) if (POR_COMPETENCIA.test(frase) && !CONJURO.test(frase)) return frase;
+  return null;
+}
+
+/**
+ * [5e] Los usos de una dote o una opción de clase que dice «a number of times equal to your Proficiency Bonus» (Sharp
+ * Eye, Tireless Reveler, los talismanes del brujo… unas 40): tantos como su bonificador, y suben con el nivel. Solo si
+ * el rasgo aún no cuenta otros usos (los que ya tienen su contador curado, como el Gift of the Chromatic Dragon, se
+ * quedan) o si ya los cuenta así (`usosPb`).
+ */
+export function usosPorCompetenciaDe(p: Pick<Personaje, 'clases'>, h: Pick<HabilidadPj, 'tipo' | 'compendioId' | 'descripcion' | 'usosMax' | 'usosPb'>): { max: number; recarga: string } | null {
+  const deDoteUOpcion = h.tipo === 'dote' || (h.tipo === 'clase' && !!h.compendioId?.startsWith('opcion:'));
+  if (!deDoteUOpcion || (!h.usosPb && h.usosMax != null)) return null;
+  const texto = h.usosPb ? h.descripcion : fraseUsosPb(h.descripcion) && h.descripcion;
+  if (!texto || !POR_COMPETENCIA.test(texto)) return null;
+  // La recarga, de la frase de los usos (y la siguiente, que a veces la dice: «…and you regain all expended uses when…»)
+  const i = texto.search(POR_COMPETENCIA);
+  return { max: bonoCompetencia(nivelTotal(p as Personaje)), recarga: recargaDe(texto.slice(i, i + 300)) };
+}
+
 /** Los usos que le tocan ahora a un rasgo separado de la raza (los de competencia suben con el nivel). */
 export function usosRazaDe(p: Pick<Personaje, 'clases'>, h: Pick<HabilidadPj, 'tipo' | 'id' | 'descripcion'>): { max: number; recarga: string } | null {
   if (h.tipo !== 'raza' || !h.id.includes('~')) return null;

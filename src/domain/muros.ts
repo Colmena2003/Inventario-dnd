@@ -11,7 +11,9 @@
 // `Escena.abiertas`, para que un jugador pueda abrir una puerta sin tocar los muros (supabase/24-puertas.sql).
 //
 // Todo es puro. Lo que se ve desde un punto (`poligonoVisible`) es el polígono de visión de siempre: rayos hacia cada
-// extremo de muro, un poco a cada lado, y donde choca cada uno.
+// extremo de muro, un poco a cada lado, y donde choca cada uno. Con muchos muros, cada rayo mira solo los muros de las
+// celdas por las que pasa (un índice por celdas que se hace una vez por lista de muros) y los polígonos ya hechos se
+// guardan: lo mismo vale para `bloqueado`. El resultado es idéntico al de mirar muro a muro (`…Lineal`).
 
 export type TipoMuro = 'normal' | 'terreno' | 'invisible' | 'etereo' | 'ventana';
 export type Puerta = 'puerta' | 'llave';
@@ -144,6 +146,20 @@ export function corte(ax: number, ay: number, bx: number, by: number, m: Muro['p
 
 /** ¿Para algo un muro (o dos de terreno) entre a y b? Para el movimiento, la vista o la luz. */
 export function bloqueado(a: Punto, b: Punto, muros: readonly Muro[], s: Sentido, abiertas?: Abiertas): boolean {
+  if (muros.length < UMBRAL_INDICE) return bloqueadoLineal(a, b, muros, s, abiertas);
+  const ix = indiceDe(muros, s, abiertas);
+  let limitados = 0, sale = false;
+  recorrer(ix, a.x, a.y, b.x, b.y, (g) => {
+    const t = corte(a.x, a.y, b.x, b.y, ix.segs[g].p);
+    if (t === null || t < 1e-6) return false;
+    if (ix.segs[g].paso === 'para' || ++limitados >= 2) { sale = true; return true; }
+    return false;
+  });
+  return sale;
+}
+
+/** `bloqueado` mirando muro a muro: lo que hace con pocos muros, y la referencia de las pruebas. */
+export function bloqueadoLineal(a: Punto, b: Punto, muros: readonly Muro[], s: Sentido, abiertas?: Abiertas): boolean {
   let limitados = 0;
   for (const m of muros) {
     const paso = pasoDe(m, s, abiertas);
@@ -176,6 +192,27 @@ export interface Caja { x0: number; y0: number; x1: number; y1: number }
  * polígono lleva además puntos cada pocos grados para que el borde salga redondo.
  */
 export function poligonoVisible(o: Punto, muros: readonly Muro[], s: 'vista' | 'luz', caja: Caja, radio?: number, abiertas?: Abiertas): number[] {
+  // El mismo punto con los mismos muros da el mismo polígono: se guarda, y se devuelve el mismo array (así quien lo
+  // usa puede ver que no ha cambiado sin compararlo entero). No hay que tocarlo.
+  const clave = `${huellaMuros(muros)}|${s}|${claveAbiertas(abiertas)}|${caja.x0},${caja.y0},${caja.x1},${caja.y1}|${radio ?? ''}|${o.x},${o.y}`;
+  const guardado = POLIGONOS.get(clave);
+  if (guardado) {
+    POLIGONOS.delete(clave);
+    POLIGONOS.set(clave, guardado);
+    return guardado;
+  }
+  const p = calcularPoligono(o, muros, s, caja, radio, abiertas, muros.length >= UMBRAL_INDICE);
+  POLIGONOS.set(clave, p);
+  if (POLIGONOS.size > POLIGONOS_MAX) POLIGONOS.delete(POLIGONOS.keys().next().value!);
+  return p;
+}
+
+/** `poligonoVisible` sin guardar nada y mirando muro a muro en cada rayo: la referencia de las pruebas. */
+export function poligonoVisibleLineal(o: Punto, muros: readonly Muro[], s: 'vista' | 'luz', caja: Caja, radio?: number, abiertas?: Abiertas): number[] {
+  return calcularPoligono(o, muros, s, caja, radio, abiertas, false);
+}
+
+function calcularPoligono(o: Punto, muros: readonly Muro[], s: 'vista' | 'luz', caja: Caja, radio: number | undefined, abiertas: Abiertas, conIndice: boolean): number[] {
   type Seg = { p: Muro['p']; paso: Paso };
   const r = radio != null && radio > 0 ? radio : Infinity;
   const segs: Seg[] = [];
@@ -201,6 +238,17 @@ export function poligonoVisible(o: Punto, muros: readonly Muro[], s: 'vista' | '
   }
   angulos.sort((a, b) => a - b);
 
+  // Dónde se para un rayo, dados sus cortes: en el primer muro que para o en el segundo de terreno
+  const hasta = (cortes: { t: number; paso: Paso }[], t: number) => {
+    cortes.sort((x, y) => x.t - y.t);
+    let limitados = 0;
+    for (const c of cortes) if (c.paso === 'para' || ++limitados >= 2) return c.t;
+    return t;
+  };
+  // Con muchos muros, cada rayo solo mira los de las celdas por las que pasa, y deja de mirar cuando ya sabe dónde
+  // se para. Un muro lejos del radio no lo corta un rayo de ese largo: da igual que el índice lo tenga.
+  const ix = conIndice ? indiceDe(muros, s, abiertas) : null;
+
   // Un rayo largo: lo bastante para salir de la caja desde cualquier punto de dentro
   const largo = r !== Infinity ? r : Math.hypot(caja.x1 - caja.x0, caja.y1 - caja.y0) * 2 + Math.hypot(o.x - caja.x0, o.y - caja.y0) + 1;
   const out: number[] = [];
@@ -212,18 +260,161 @@ export function poligonoVisible(o: Punto, muros: readonly Muro[], s: 'vista' | '
     let t = 1;
     for (const b of bordes) { const c = corte(o.x, o.y, bx, by, b); if (c !== null && c > 1e-9) t = Math.min(t, c); }
     const cortes: { t: number; paso: Paso }[] = [];
-    for (const g of segs) {
-      const c = corte(o.x, o.y, bx, by, g.p);
-      if (c !== null && c > 1e-9 && c < t) cortes.push({ t: c, paso: g.paso });
-    }
-    cortes.sort((x, y) => x.t - y.t);
-    let limitados = 0;
-    for (const c of cortes) {
-      if (c.paso === 'para' || ++limitados >= 2) { t = c.t; break; }
+    if (ix) {
+      const tope = t;
+      recorrer(ix, o.x, o.y, bx, by, (g) => {
+        const c = corte(o.x, o.y, bx, by, ix.segs[g].p);
+        if (c !== null && c > 1e-9 && c < tope) cortes.push({ t: c, paso: ix.segs[g].paso });
+        return false;
+      }, (salida) => cortes.length > 0 && hasta(cortes, tope) < salida - 1e-9, tope);
+      // Ya se han visto todos los cortes antes de la salida de la última celda: si el rayo se para antes, da igual
+      // lo que haya más allá
+      t = hasta(cortes, tope);
+    } else {
+      for (const g of segs) {
+        const c = corte(o.x, o.y, bx, by, g.p);
+        if (c !== null && c > 1e-9 && c < t) cortes.push({ t: c, paso: g.paso });
+      }
+      t = hasta(cortes, t);
     }
     out.push(r2m(o.x + Math.cos(a) * largo * t), r2m(o.y + Math.sin(a) * largo * t));
   }
   return out;
+}
+
+// ── Índice de muros por celdas ────────────────────────────────
+
+/** Con menos muros que estos, mirar uno a uno sale igual de rápido. */
+const UMBRAL_INDICE = 24;
+/** Polígonos de visión guardados (los más recientes). */
+const POLIGONOS_MAX = 512;
+const POLIGONOS = new Map<string, number[]>();
+
+/**
+ * Los muros que paran un sentido, repartidos en una rejilla: cada celda sabe qué muros la tocan (con un pelo de margen,
+ * para que un muro justo en el borde de dos celdas esté en las dos). Una celda es una casilla, o más si los muros
+ * ocupan mucho.
+ */
+interface Indice {
+  segs: { p: Muro['p']; paso: Exclude<Paso, 'libre'> }[];
+  x0: number; y0: number; tam: number; ancho: number; alto: number;
+  celdas: (number[] | undefined)[];
+  /** Marca de qué muros se han mirado ya en el recorrido de ahora (para no mirar dos veces uno largo). */
+  visto: Uint32Array;
+  vuelta: number;
+}
+
+const CELDAS_MAX = 1 << 18;
+const INDICES = new WeakMap<readonly Muro[], Map<string, Indice>>();
+
+const claveAbiertas = (abiertas: Abiertas) => (abiertas?.length ? abiertas.join(',') : '');
+
+function indiceDe(muros: readonly Muro[], s: Sentido, abiertas: Abiertas): Indice {
+  let porSentido = INDICES.get(muros);
+  if (!porSentido) INDICES.set(muros, (porSentido = new Map()));
+  const clave = `${s}|${claveAbiertas(abiertas)}`;
+  const hecho = porSentido.get(clave);
+  if (hecho) return hecho;
+  if (porSentido.size > 16) porSentido.clear();
+
+  const segs: Indice['segs'] = [];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const m of muros) {
+    const paso = pasoDe(m, s, abiertas);
+    if (paso === 'libre') continue;
+    segs.push({ p: m.p, paso });
+    x0 = Math.min(x0, m.p[0], m.p[2]); x1 = Math.max(x1, m.p[0], m.p[2]);
+    y0 = Math.min(y0, m.p[1], m.p[3]); y1 = Math.max(y1, m.p[1], m.p[3]);
+  }
+  const e = 1e-6;
+  if (!segs.length) { x0 = y0 = 0; x1 = y1 = 1; }
+  x0 = Math.floor(x0 - e) - 1; y0 = Math.floor(y0 - e) - 1;
+  let tam = 1;
+  while (Math.ceil((x1 + e + 1 - x0) / tam) * Math.ceil((y1 + e + 1 - y0) / tam) > CELDAS_MAX) tam *= 2;
+  const ancho = Math.ceil((x1 + e + 1 - x0) / tam), alto = Math.ceil((y1 + e + 1 - y0) / tam);
+  const celdas: Indice['celdas'] = new Array(ancho * alto);
+  segs.forEach((g, i) => {
+    const [ax, ay, bx, by] = g.p;
+    const cx0 = Math.floor((Math.min(ax, bx) - e - x0) / tam), cx1 = Math.floor((Math.max(ax, bx) + e - x0) / tam);
+    const cy0 = Math.floor((Math.min(ay, by) - e - y0) / tam), cy1 = Math.floor((Math.max(ay, by) + e - y0) / tam);
+    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy);
+    for (let cy = cy0; cy <= cy1; cy++) {
+      for (let cx = cx0; cx <= cx1; cx++) {
+        // Un muro en diagonal no toca todas las celdas de su caja: solo las que pasan a menos de media diagonal
+        if (cx1 > cx0 && cy1 > cy0 && l > 0) {
+          const mx = x0 + (cx + 0.5) * tam, my = y0 + (cy + 0.5) * tam;
+          if (Math.abs((mx - ax) * dy - (my - ay) * dx) / l > tam * Math.SQRT1_2 + e) continue;
+        }
+        (celdas[cy * ancho + cx] ??= []).push(i);
+      }
+    }
+  });
+  const ix: Indice = { segs, x0, y0, tam, ancho, alto, celdas, visto: new Uint32Array(segs.length), vuelta: 0 };
+  porSentido.set(clave, ix);
+  return ix;
+}
+
+/**
+ * Recorre, en orden, las celdas que pisa el segmento a→b (hasta la fracción `tope`) y llama a `muro` con cada muro de
+ * ellas, una vez cada uno. Se para si `muro` devuelve true, o si `alSalir` (con la fracción a la que el segmento sale
+ * de cada celda) devuelve true.
+ */
+function recorrer(ix: Indice, ax: number, ay: number, bx: number, by: number, muro: (g: number) => boolean, alSalir?: (salida: number) => boolean, tope = 1) {
+  if (!ix.segs.length) return;
+  if (++ix.vuelta >= 0xffffffff) { ix.visto.fill(0); ix.vuelta = 1; }
+  const vuelta = ix.vuelta;
+  const dx = bx - ax, dy = by - ay;
+  // Recortar el segmento a la rejilla (fuera de ella no hay muros)
+  let t0 = 0, t1 = tope;
+  const X0 = ix.x0, Y0 = ix.y0, X1 = ix.x0 + ix.ancho * ix.tam, Y1 = ix.y0 + ix.alto * ix.tam;
+  for (const [p, q] of [[-dx, ax - X0], [dx, X1 - ax], [-dy, ay - Y0], [dy, Y1 - ay]] as const) {
+    if (p === 0) { if (q < 0) return; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > t1) return; if (r > t0) t0 = r; } else { if (r < t0) return; if (r < t1) t1 = r; }
+  }
+  const tam = ix.tam;
+  const sx = ax + dx * t0, sy = ay + dy * t0;
+  let cx = Math.min(ix.ancho - 1, Math.max(0, Math.floor((sx - X0) / tam)));
+  let cy = Math.min(ix.alto - 1, Math.max(0, Math.floor((sy - Y0) / tam)));
+  const pasoX = dx > 0 ? 1 : dx < 0 ? -1 : 0, pasoY = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+  const dtX = pasoX ? (tam / Math.abs(dx)) : Infinity, dtY = pasoY ? (tam / Math.abs(dy)) : Infinity;
+  let tX = pasoX ? (X0 + (cx + (pasoX > 0 ? 1 : 0)) * tam - ax) / dx : Infinity;
+  let tY = pasoY ? (Y0 + (cy + (pasoY > 0 ? 1 : 0)) * tam - ay) / dy : Infinity;
+  for (;;) {
+    const lista = ix.celdas[cy * ix.ancho + cx];
+    if (lista) {
+      for (const g of lista) {
+        if (ix.visto[g] === vuelta) continue;
+        ix.visto[g] = vuelta;
+        if (muro(g)) return;
+      }
+    }
+    const salida = Math.min(tX, tY);
+    if (alSalir?.(Math.min(salida, t1))) return;
+    if (salida >= t1) return;
+    if (tX < tY) { cx += pasoX; tX += dtX; } else { cy += pasoY; tY += dtY; }
+    if (cx < 0 || cy < 0 || cx >= ix.ancho || cy >= ix.alto) return;
+  }
+}
+
+/** Una huella corta de los muros (ids, puntos, tipo y puerta), para guardar polígonos aunque el array sea otro. */
+const HUELLAS = new WeakMap<readonly Muro[], string>();
+function huellaMuros(muros: readonly Muro[]): string {
+  const hecha = HUELLAS.get(muros);
+  if (hecha !== undefined) return hecha;
+  // Dos hashes de 32 bits (FNV-1a y djb2) sobre el texto de cada muro
+  let h1 = 0x811c9dc5, h2 = 5381;
+  const mezclar = (t: string) => {
+    for (let i = 0; i < t.length; i++) {
+      const c = t.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193);
+      h2 = (Math.imul(h2, 33) + c) | 0;
+    }
+  };
+  for (const m of muros) mezclar(`${m.id};${m.p[0]},${m.p[1]},${m.p[2]},${m.p[3]};${m.tipo ?? ''};${m.puerta ?? ''};`);
+  const h = `${muros.length}:${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
+  HUELLAS.set(muros, h);
+  return h;
 }
 
 /** A la milésima: el polígono no necesita más y pesa menos. */

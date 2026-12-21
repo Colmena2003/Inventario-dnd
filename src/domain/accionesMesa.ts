@@ -17,6 +17,8 @@ import {
 import { conMuros, limpiarAbiertas, motivoMuro, motivoMuros, motivoPuertaJugador, MUROS_DE_GOLPE, sinMuros, type Muro } from './muros';
 import { LUCES_MAX, motivoLuces, motivoLuz, type LuzEscena } from './vision';
 import { cruzaMuro } from './visionMesa';
+import { decodificar, juntarExplorado, motivoExplorado } from './explorado';
+import { conFigura, editarFigura, quitarFiguras, type CambiosFigura, type FiguraMesa } from './figuras';
 import { actorDe } from './actor';
 import { esMapa } from './diario';
 import { anadirInstancias, prepararInstancias } from './encuentro';
@@ -95,6 +97,13 @@ export type CuerpoAccionMesa =
   | { tipo: 'niebla-trazo'; escenaId: string; trazo: TrazoNiebla }
   /** «Tapar todo» o «Destapar todo». */
   | { tipo: 'niebla-entera'; escenaId: string; tapada: boolean }
+  // ── Figuras de color (B7, figuras.ts) ──
+  /** Una figura nueva, encima de las demás. */
+  | { tipo: 'figura-poner'; escenaId: string; figura: FiguraMesa }
+  /** Cambia el color, la opacidad o el borde de una figura. */
+  | { tipo: 'figura-editar'; escenaId: string; figuraId: string; cambios: CambiosFigura }
+  /** Borra esas figuras o, sin ids, todas las de la escena. */
+  | { tipo: 'figura-quitar'; escenaId: string; figuraIds?: string[] }
   // ── Muros, puertas y luces (M-7, muros.ts y vision.ts) ──
   /** Pone muros (o cambia los que ya tengan ese id: tipo, puerta, sitio). */
   | { tipo: 'poner-muros'; escenaId: string; muros: Muro[] }
@@ -105,6 +114,11 @@ export type CuerpoAccionMesa =
   /** Pone luces en la escena (o cambia las que ya tengan ese id). */
   | { tipo: 'poner-luces'; escenaId: string; luces: LuzEscena[] }
   | { tipo: 'quitar-luces'; escenaId: string; luzIds: string[] }
+  /**
+   * Guarda lo que ha explorado un personaje en una escena (explorado.ts), en su fila: se suma a lo que ya tenía. Lo manda
+   * el navegador de su jugador cada pocos segundos mientras se mueve. No se deshace ni sale en el registro.
+   */
+  | { tipo: 'explorar'; personajeId: string; escenaId: string; reinicio: number; celdas: string }
   // ── Fichas de criatura (fichaCriatura.ts, ataqueCriatura.ts, lanzadorCriatura.ts) ──
   /** Una criatura usa una acción de su ficha: el ataque, el daño, las salvaciones y lo que gasta, ya tirados. */
   | { tipo: 'ataque-criatura'; plan: PlanAtaqueCriatura; entrada: EntradaRegistro; espera?: { hasta: number; quienes: EsperaRespuesta['quienes']; alMaster?: boolean } }
@@ -166,6 +180,9 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'reloj-turno': 'Solo el Máster pone el reloj del turno',
   'niebla-trazo': 'Solo el Máster pinta la niebla',
   'niebla-entera': 'Solo el Máster pinta la niebla',
+  'figura-poner': 'Solo el Máster dibuja en el mapa',
+  'figura-editar': 'Solo el Máster dibuja en el mapa',
+  'figura-quitar': 'Solo el Máster dibuja en el mapa',
   'poner-muros': 'Solo el Máster pone los muros',
   'quitar-muros': 'Solo el Máster pone los muros',
   'poner-luces': 'Solo el Máster pone las luces de la escena',
@@ -209,6 +226,10 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
   }
   if (a.tipo === 'salvar-pendiente') return motivoResolver(e, a.actorId, rol) ?? (a.atajo && a.atajo.personajeId !== a.actorId ? 'Solo gastas los recursos de tu personaje' : null);
   if (a.tipo === 'mejorar-ataque') return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? null : 'Solo gastas los recursos de tu personaje';
+  if (a.tipo === 'explorar') {
+    if (rol.tipo !== 'dm' && !(rol.tipo === 'jugador' && rol.personajeId === a.personajeId)) return 'Solo guardas lo que explora tu personaje';
+    return motivoExplorado(a.celdas, a.reinicio);
+  }
   if (a.tipo === 'puerta' && rol.tipo !== 'dm') {
     const x = escena(e, a.escenaId);
     const motivo = motivoPuertaJugador(x?.muros?.find((m) => m.id === a.muroId));
@@ -539,6 +560,16 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const nueva: Escena = { ...resto, ...(hayNiebla(niebla) ? { niebla } : {}), actualizada: a.fecha };
       return { ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? nueva : y)) };
     }
+    case 'figura-poner':
+    case 'figura-editar':
+    case 'figura-quitar': {
+      const x = existe(e, a.escenaId);
+      const figuras = conError(() => (a.tipo === 'figura-poner' ? conFigura(x.figuras, a.figura)
+        : a.tipo === 'figura-editar' ? editarFigura(x.figuras, a.figuraId, a.cambios)
+        : quitarFiguras(x.figuras, a.figuraIds)));
+      const { figuras: _fuera, ...resto } = x;
+      return conEscena(e, { ...resto, ...(figuras.length ? { figuras } : {}), actualizada: a.fecha });
+    }
     case 'poner-muros':
     case 'quitar-muros': {
       const x = existe(e, a.escenaId);
@@ -556,6 +587,13 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const abiertas = limpiarAbiertas(x.abiertas, muros);
       const { muros: _m, abiertas: _a, ...resto } = x;
       return conEscena(e, { ...resto, ...(muros.length ? { muros } : {}), ...(abiertas.length ? { abiertas } : {}), actualizada: a.fecha });
+    }
+    case 'explorar': {
+      const pj = e.personajes.find((p) => p.id === a.personajeId);
+      if (!pj) throw new ErrorAccion('Ese personaje no existe');
+      const explorado = juntarExplorado(pj.explorado, a.escenaId, a.reinicio, decodificar(a.celdas), a.fecha);
+      if (!explorado) return e;
+      return { ...e, personajes: e.personajes.map((p) => (p.id === pj.id ? { ...p, explorado } : p)) };
     }
     case 'puerta': {
       const x = existe(e, a.escenaId);
@@ -632,6 +670,6 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
 const conEscena = (e: Estado, x: Escena): Estado => ({ ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? x : y)) });
 
 /** Los errores del dominio («ya no le quedan espacios») salen como ErrorAccion. */
-function conError(f: () => Estado): Estado {
+function conError<T = Estado>(f: () => T): T {
   try { return f(); } catch (err) { throw err instanceof ErrorAccion ? err : new ErrorAccion((err as Error).message); }
 }

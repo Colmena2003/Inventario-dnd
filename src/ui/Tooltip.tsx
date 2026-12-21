@@ -4,7 +4,7 @@
 // que se cierre, para leerla entera con la rueda. Si el objeto se equipa, al lado sale la tarjeta de lo que ya llevas en
 // ese hueco, con el rótulo «Equipado» (compararEquipo.ts), como en Baldur's Gate 3.
 
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { equipadosAComparar, huecoAlEquipar } from '../domain/compararEquipo';
 import { nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import { contenidoDe, fmtKg, pesoContenidoCargaKg, pesoContenidoKg } from '../domain/reglas';
@@ -20,7 +20,7 @@ import { TarjetaObjeto } from './TarjetaObjeto';
 type Extra = { ayuda?: string; extra?: ReactNode };
 type Pos = { objeto: Objeto; x: number; y: number; w: number } & Extra;
 
-/** `salir`: el ratón deja la ranura; se cierra un momento después, salvo que entre en la tarjeta. */
+/** `salir`: el ratón deja la ranura; se cierra casi al momento (la tarjeta no atrapa el ratón: 2026-12-21). */
 const C = createContext<{ mostrar: (o: Objeto, el: Element, x?: Extra) => void; ocultar: () => void; salir: () => void }>({ mostrar: () => {}, ocultar: () => {}, salir: () => {} });
 export const useTooltip = () => useContext(C);
 
@@ -28,8 +28,10 @@ const ANCHO = 392;
 /** Lo que ocupa arriba la barra de pestañas: la tarjeta no la tapa. */
 const ARRIBA = 84;
 const MARGEN = 14;
-/** Tiempo para cruzar de la ranura a la tarjeta. */
-const GRACIA = 200;
+/** Lo que espera a cerrarse al dejar la ranura: lo justo para no parpadear al pasar a la ranura de al lado (que la
+ *  vuelve a abrir). Antes eran 200 ms y la tarjeta atrapaba el ratón: al apartarlo hacia ella se quedaba abierta y
+ *  tapaba las ranuras vecinas. Ahora no atrapa el ratón y lo largo se lee con la rueda (ver VistaPrevia). */
+const GRACIA = 60;
 /** Separación entre la tarjeta del objeto y la de lo equipado. */
 const HUECO = 10;
 /** Lo que ocupa el rótulo «Equipado» encima de su tarjeta. */
@@ -50,13 +52,12 @@ export function TooltipProvider({ lienzo, escala, children }: { lienzo: RefObjec
 
   const ocultar = useCallback(() => { window.clearTimeout(espera.current); setPos(null); }, []);
   const salir = useCallback(() => { window.clearTimeout(espera.current); espera.current = window.setTimeout(() => setPos(null), GRACIA); }, []);
-  const quedarse = useCallback(() => window.clearTimeout(espera.current), []);
   const api = useMemo(() => ({ mostrar, ocultar, salir }), [mostrar, ocultar, salir]);
 
   return (
     <C.Provider value={api}>
       {children}
-      {pos && !arrastre && <VistaPrevia pos={pos} onEntrar={quedarse} onSalir={salir} />}
+      {pos && !arrastre && <VistaPrevia pos={pos} />}
     </C.Provider>
   );
 }
@@ -76,7 +77,7 @@ function ayudaDe(o: Objeto, seEquipa: boolean): string {
   ].filter(Boolean).join(' · ');
 }
 
-function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => void; onSalir: () => void }) {
+function VistaPrevia({ pos }: { pos: Pos }) {
   const { ancho, alto } = useLienzo();
   const { estado, actor, rol } = useCofre();
   const ref = useRef<HTMLDivElement>(null);
@@ -94,6 +95,20 @@ function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => voi
     setTop(Math.max(ARRIBA, Math.min(pos.y - 20, alto - MARGEN - h)));
   }, [pos.y, alto, o, puestos.length]);
 
+  // La tarjeta no atrapa el ratón: si no cabe entera, la rueda sobre la ranura la desplaza a ella y no a la lista
+  useEffect(() => {
+    const rueda = (e: WheelEvent) => {
+      const cuerpo = [...(ref.current?.querySelectorAll<HTMLElement>('.to-cuerpo') ?? [])].find((c) => c.scrollHeight > c.clientHeight + 1);
+      if (!cuerpo) return;
+      const fin = e.deltaY > 0 ? cuerpo.scrollTop + cuerpo.clientHeight >= cuerpo.scrollHeight - 1 : cuerpo.scrollTop <= 0;
+      if (fin) return;
+      e.preventDefault();
+      cuerpo.scrollTop += e.deltaY;
+    };
+    window.addEventListener('wheel', rueda, { passive: false });
+    return () => window.removeEventListener('wheel', rueda);
+  }, []);
+
   const maxHeight = alto - ARRIBA - MARGEN;
   const tarjeta = (
     <TarjetaObjeto
@@ -105,7 +120,7 @@ function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => voi
     />
   );
   if (!puestos.length) {
-    return <div ref={ref} className="tt-grupo" style={{ left, top }} onPointerEnter={onEntrar} onPointerLeave={onSalir}>{tarjeta}</div>;
+    return <div ref={ref} className="tt-grupo" style={{ left, top }}>{tarjeta}</div>;
   }
   const equipados = puestos.map((x) => (
     <div key={x.id} className="tt-equipado" aria-label={`Equipado ahora: ${x.nombre}`}>
@@ -114,7 +129,7 @@ function VistaPrevia({ pos, onEntrar, onSalir }: { pos: Pos; onEntrar: () => voi
     </div>
   ));
   return (
-    <div ref={ref} className="tt-grupo" style={{ left, top, gap: HUECO }} onPointerEnter={onEntrar} onPointerLeave={onSalir}>
+    <div ref={ref} className="tt-grupo" style={{ left, top, gap: HUECO }}>
       {aDerecha ? <>{tarjeta}{equipados}</> : <>{equipados.reverse()}{tarjeta}</>}
     </div>
   );

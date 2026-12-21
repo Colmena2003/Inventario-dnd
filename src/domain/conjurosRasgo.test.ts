@@ -22,7 +22,8 @@ describe('C-6, grupo C: conjuros a elegir de rasgos de clase y subclase', () => 
     for (const r of CONJUROS_RASGO) {
       const c = (clases as unknown as EntradaClase[]).find((x) => x.id === r.sub || x.subclases?.some((s) => s.id === r.sub))!;
       const rasgos = c.id === r.sub ? c.rasgos ?? [] : c.subclases!.find((s) => s.id === r.sub)!.rasgos;
-      expect(rasgos.some((x) => x.nombre === r.rasgo && x.nivel === r.nivel), `${r.sub} ${r.rasgo} ${r.nivel}`).toBe(true);
+      // Los que van por nivel de clase (lanzadores de un tercio): el rasgo existe, en su primer nivel
+      expect(rasgos.some((x) => x.nombre === r.rasgo && (r.porNivel ? x.nivel <= r.nivel : x.nivel === r.nivel)), `${r.sub} ${r.rasgo} ${r.nivel}`).toBe(true);
     }
   });
 
@@ -45,6 +46,55 @@ describe('C-6, grupo C: conjuros a elegir de rasgos de clase y subclase', () => 
   it('el abjurador de 2024 pide dos conjuros de abjuración de nivel 1 o 2 al elegir la subclase', () => {
     const g = gananciaDeNivel(clase('clase:wizard-2024'), 3, undefined, 'subclase:wizard-abjurer-2024');
     expect(g.conjurosRasgo.map((x) => x.nombre)).toEqual(['Erudito de abjuración']);
+  });
+
+  it('Dominio de conjuros (mago 18, las dos ediciones): uno de nivel 1 y otro de nivel 2, a voluntad', () => {
+    for (const id of ['clase:wizard', 'clase:wizard-2024']) {
+      const g = gananciaDeNivel(clase(id), 18);
+      expect(g.conjurosRasgo.map((x) => x.nombre)).toEqual(['Dominio de conjuros (nivel 1)', 'Dominio de conjuros (nivel 2)']);
+    }
+    expect(CONJUROS_RASGO.filter((r) => r.rasgo === 'Spell Mastery').every((r) => r.conjuros[0].uso === 'voluntad')).toBe(true);
+  });
+
+  it('Maestría mágica (dominio arcano 2024, 17): un conjuro de mago de cada nivel del 6 al 9, siempre preparados', () => {
+    const g = gananciaDeNivel(clase('clase:cleric-2024'), 17, undefined, 'subclase:cleric-arcana-2024-au');
+    expect(g.conjurosRasgo.map((x) => x.nombre).filter((n) => n.startsWith('Maestría'))).toEqual([6, 7, 8, 9].map((n) => `Maestría mágica (nivel ${n})`));
+    expect(faltaEnNivel(c24, { ...g, conjuros: null }, {}).join()).toMatch(/Maestría mágica/);
+  });
+
+  it('lanzadores de un tercio: el Caballero sobrenatural de 2014 elige al ganar la subclase y al subir, con sus escuelas', () => {
+    const g3 = gananciaDeNivel(clase('clase:fighter'), 3, undefined, 'subclase:fighter-eldritch-knight');
+    expect(g3.conjurosRasgo.map((x) => x.nombre)).toEqual(['Caballero sobrenatural: trucos y conjuros']);
+    const huecos = CONJUROS_RASGO.find((r) => r.sub === 'subclase:fighter-eldritch-knight' && r.nivel === 3)!.conjuros;
+    expect(huecos.map((c) => [c.elige!.cuantos, c.elige!.niveles, c.elige!.escuelas])).toEqual([[2, [0], undefined], [2, [1], ['Abjuración', 'Evocación']], [1, [1], undefined]]);
+    expect(faltaEnNivel(c14, { ...g3, conjuros: null }, {}).join()).toMatch(/Caballero sobrenatural/);
+    // Al subir: uno más en el 4, nada en el 5, trucos en el 10, y el nivel 2 de conjuro desde el 7
+    const p = { clases: [{ clase: 'Guerrero', nivel: 3, subclase: 'Eldritch Knight', subclaseId: 'subclase:fighter-eldritch-knight' }], habilidades: [] } as never;
+    const en = (n: number) => gananciaDeNivel(clase('clase:fighter'), n, p).conjurosRasgo;
+    expect(en(4)).toHaveLength(1);
+    expect(en(5)).toHaveLength(0);
+    expect(CONJUROS_RASGO.find((r) => r.sub === 'subclase:fighter-eldritch-knight' && r.nivel === 10)!.conjuros.map((c) => c.elige!.niveles)).toEqual([[0], [1, 2]]);
+  });
+
+  it('el Embaucador arcano tiene Mano de mago fija; en 2024 elige sin escuelas', () => {
+    const at = (sub: string) => CONJUROS_RASGO.find((r) => r.sub === sub && r.nivel === 3)!.conjuros;
+    expect(at('subclase:rogue-arcane-trickster')[0]).toMatchObject({ nombre: 'Mage Hand' });
+    expect(at('subclase:rogue-arcane-trickster').some((c) => c.elige?.escuelas?.includes('Ilusión'))).toBe(true);
+    expect(at('subclase:rogue-arcane-trickster-2024').every((c) => !c.elige?.escuelas)).toBe(true);
+    expect(gananciaDeNivel(clase('clase:rogue-2024'), 3, undefined, 'subclase:rogue-arcane-trickster-2024').conjurosRasgo.map((x) => x.nombre)).toEqual(['Embaucador arcano: trucos y conjuros']);
+  });
+
+  it('explorador de 2014: enemigo y terreno predilectos en el 1, el 6, el 10 y el 14; el Guardián dracónico, Thaumaturgy', () => {
+    const elige = (n: number) => gananciaDeNivel(clase('clase:ranger'), n).elecciones.filter((x) => /predilecto/.test(x.eleccion.nombre)).map((x) => x.eleccion.nombre);
+    expect(elige(1)).toEqual(['Enemigo predilecto', 'Terreno predilecto']);
+    expect(elige(6)).toEqual(['Segundo enemigo predilecto', 'Segundo terreno predilecto']);
+    expect(elige(10)).toEqual(['Tercer terreno predilecto']);
+    expect(elige(14)).toEqual(['Tercer enemigo predilecto']);
+    expect(elige(2)).toEqual([]);
+    const enemigo = gananciaDeNivel(clase('clase:ranger'), 1).elecciones.find((x) => x.eleccion.nombre === 'Enemigo predilecto')!.eleccion;
+    expect(enemigo.opciones).toHaveLength(14);
+    const g = gananciaDeNivel(clase('clase:ranger'), 3, undefined, 'subclase:ranger-drakewarden-ftd');
+    expect(g.conjurosRasgo.map((x) => x.nombre)).toContain('Don dracónico: truco');
   });
 
   it('los Secretos mágicos del bardo de 2014 son desde el nivel 10', () => {

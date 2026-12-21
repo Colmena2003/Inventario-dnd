@@ -38,8 +38,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **Tiendas:** aviso al Máster cuando llega una oferta; la ventanita del regateo en la Mesa (la pone el PC 1). Con el
   escaparate (2026-12-14) el regateo pasa al trueque, cuyos avisos solo están en la web del cofre: si la Mesa los quiere,
   `AvisoTrueque` y `PuertaTrastienda` de `ui/tiendas/` se montan igual que en `App.tsx`.
-- **Ramas sin fusionar en `main`** (revisado el 2026-12-07 con la historia entera): solo `claude/keen-curie-to6tya`
-  (comercio completo, PR #43; renumerar su SQL `22`) y `cofre/incidencias` (`INCIDENCIAS.md`). Ya dentro y para
+- **Ramas sin fusionar en `main`** (revisado el 2026-12-21): `claude/keen-curie-to6tya` (PR #43) está cerrada y superada:
+  sus servicios, historial, rebajas y reposición se rehicieron sobre el rediseño (PR #111 y el de rebajas), sin SQL; su
+  `22-tienda-completa.sql` NO se aplica. Queda `cofre/incidencias` (`INCIDENCIAS.md`). Ya dentro y para
   borrar con permiso: `cofre/tablero-investigacion`, `cofre/restos-auditoria`, `cofre/fichas-mayus`,
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
@@ -55,6 +56,32 @@ característica en Hex y Contagion 2024, criatura de los Summon). UI: `ui/Cartas
 daño, abreviatura de característica o glifo; `useUltimaEleccion` recuerda lo elegido por conjuro en el navegador) en
 `LanzarConjuro.tsx`. Pruebas en `modosConjuro.test.ts` y el repaso de todo el compendio de `lanzamiento.test.ts` mira cada
 forma. Novedad `2026-12-21-1800`.
+
+**2026-12-21 · Tiendas: servicios, historial, rebajas y reposición** (rama `claude/project-thread-m8t7hy`; **sin SQL**).
+Servicios (`Servicio` en `domain/tiendas.ts`, acción `contratar-servicio`: queda un trato; al aceptarlo, curación deja los
+PV al máximo e identificar quita el `acceso: 'limitado'`), historial (`historialTratos`, `tiendas/Historial.tsx`), rebajas
+(`Tienda.rebajas`: % por categoría, por personaje o de todo, sumado a la reputación con `pctPara`; en la trastienda valen
+las de su tienda) y reposición diaria (`Articulo.repone` y `Tienda.repuestaDia`; la app del Máster manda
+`reponer-tiendas` desde `SincronizarTrueques` cuando el reloj pasa de día). Pruebas en `tiendas.test.ts` y
+`e2e/tiendas-servicios.e2e.ts`.
+
+**2026-12-21 · Rediseño de la pantalla de las tiendas** (rama `claude/project-thread-67shee`, de main 5377aa9; **sin SQL**;
+**sin publicar en main**: falta el sí de la dueña). Encargo de la dueña: tienda más cómoda, ordenada e intuitiva con la
+estética de la página. (1) **Lista** (`ui/Tiendas.tsx`): por ciudad, con la reputación de cada una; tarjeta con la escena en
+miniatura (`MiniEscena` de `tiendas/Escena.tsx`), el vendedor, la frase y cuántos artículos hay de cada categoría.
+(2) **Escaparate** (`tiendas/Escaparate.tsx`): la escena en pequeño (320 px de alto) con el vendedor al lado; pestañas de
+categoría con cuántos quedan (y la trastienda: si está cerrada, la pestaña llama a la puerta como la zona), buscador y
+orden; el género en tarjetas con nombre en el color de su rareza, existencias y precio con la reputación (tachado el de
+antes, en rojo si no te llega); lo agotado al final. **Cesta** en vez de Ctrl+clic: un clic añade, cantidades por línea,
+total, «te quedará / te falta» y «Comprar» (una compra por fila: tienda y trastienda; lógica en `domain/cestaTienda.ts`,
+pruebas en `cestaTienda.test.ts`). Fuera la bolsa del jugador del escaparate (para vender, el trueque). (3) **Escaparate |
+Trueque** como pestañas de la cabecera (`PestanasTienda`), en lugar de la lengüeta del borde y de «Volver al escaparate».
+El cofre se pinta en un lienzo de 1920 px escalado: nada de medidas para móvil (las media queries de pantalla no sirven
+ahí). Ojo, choque de nombres: la Mesa también usa el prefijo `esc-` (`esc-lista`, `esc-caras`, `esc-hueco`…); las clases
+nuevas de la tienda van con otros nombres. (4) **Ficha flotante** (`ui/Tooltip.tsx`, a petición de la dueña: tardaba en
+quitarse): `.tt-grupo` ya no atrapa el ratón (`pointer-events: none`) y la espera al salir baja de 200 a 60 ms; antes, al
+apartar el ratón hacia la tarjeta se quedaba abierta y tapaba las ranuras vecinas. Si la tarjeta no cabe, la rueda sobre
+la ranura desplaza su `.to-cuerpo`. Novedad 2026-12-21-1900.
 
 **2026-12-21 · Cierre del bloque 2 de la auditoría** (rama `claude/project-thread-obg92w`; **SQL `28` aplicado con el sí de
 la dueña**). Repaso de las cinco preguntas del bloque 2 de `docs/auditoria/INFORME.md` contra el código y el servidor: casi
