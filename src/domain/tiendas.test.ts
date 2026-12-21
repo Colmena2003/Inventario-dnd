@@ -8,7 +8,7 @@ import { DESHACIBLES } from './deshacer';
 import { valorPc } from './monedas';
 import { migrar } from './objetos';
 import { juntar, repartir } from './tablas';
-import { deltaPago, precioVentaPc, textoPc } from './tiendas';
+import { deltaPago, historialTratos, precioVentaPc, textoPc } from './tiendas';
 import type { Estado } from './tipos';
 
 let reloj = 1000;
@@ -114,6 +114,57 @@ describe('Tiendas y trueque (C-7)', () => {
     expect(e.tratos![0]).toMatchObject({ estado: 'cerrado', precioPc: -300, vendido: [e0.objetos.find((o) => o.id === 's4')!.nombre] });
     expect(valorPc(e.personajes.find((p) => p.id === aldric.id)!.monedas)).toBe(antes + 300);
     expect(e.objetos.some((o) => o.id === 's4')).toBe(false);
+  });
+
+  it('historial: los tratos cerrados con lo comprado y lo vendido; cada jugador ve los suyos', () => {
+    let e = tiendaBase();
+    e = hacer(e, { tipo: 'proponer-trato', tratoId: 'h1', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 2 }], vende: [], ofertaPc: 500 }, ald);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'h1', respuesta: 'aceptar' });
+    e = hacer(e, { tipo: 'proponer-trato', tratoId: 'h2', tiendaId: 't1', personajeId: nerys.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }], vende: [], ofertaPc: 100 }, ner);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'h2', respuesta: 'rechazar' });
+    expect(e.tratos!.find((x) => x.id === 'h1')!.comprado).toEqual([`2 × ${ficha.nombre}`]);
+    const todo = historialTratos(e);
+    expect(todo).toHaveLength(1);
+    expect(todo[0]).toMatchObject({ id: 'h1', tienda: 'La Jarra Mellada', personaje: aldric.nombre.split(' ')[0], comprado: [`2 × ${ficha.nombre}`], vendido: [], precioPc: 500 });
+    expect(historialTratos(e, nerys.id)).toEqual([]);
+    expect(historialTratos(e, aldric.id)).toHaveLength(1);
+    // Un trato de antes, sin `comprado`: el nombre sale de la tienda; si el artículo ya no está, se dice
+    const viejo = { ...e, tratos: e.tratos!.map((x) => (x.id === 'h1' ? { ...x, comprado: undefined } : x)) };
+    expect(historialTratos(viejo)[0].comprado).toEqual([`2 × ${ficha.nombre}`]);
+    const sinArticulo = { ...viejo, tiendas: viejo.tiendas!.map((t) => ({ ...t, articulos: [] })) };
+    expect(historialTratos(sinArticulo)[0].comprado).toEqual(['2 × un artículo que ya no está']);
+  });
+
+  it('servicios: el jugador contrata, el Máster acepta y se paga; curación e identificar se hacen solos', () => {
+    let e = hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't2', datos: { nombre: 'Templo', vendedorId: 'v1', abierta: true, articulos: [], servicios: [
+      { id: 's-cur', nombre: 'Curación', tipo: 'curacion', precioPo: 10 },
+      { id: 's-id', nombre: 'Identificar', tipo: 'identificar', precioPo: 20 },
+      { id: 'mal', nombre: '  ', tipo: 'otro', precioPo: 1 },
+    ] } });
+    expect(e.tiendas![0].servicios!.map((x) => x.id)).toEqual(['s-cur', 's-id']);
+    // Herido y con un objeto sin identificar
+    const misterio = e.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === aldric.id)!;
+    e = { ...e, personajes: e.personajes.map((p) => (p.id === aldric.id ? { ...p, pvActual: 1 } : p)), objetos: e.objetos.map((o) => (o.id === misterio.id ? { ...o, acceso: 'limitado' as const, aspecto: { nombre: 'Cosa rara' } } : o)) };
+    const monedas = () => valorPc(e.personajes.find((p) => p.id === aldric.id)!.monedas);
+    const antes = monedas();
+    expect(motivoAccion(e, accion({ tipo: 'contratar-servicio', tratoId: 'sv1', tiendaId: 't2', personajeId: aldric.id, servicioId: 's-cur', pagaCon: 'personaje' }, ner, 1))).toMatch(/tu personaje/);
+    e = hacer(e, { tipo: 'contratar-servicio', tratoId: 'sv1', tiendaId: 't2', personajeId: aldric.id, servicioId: 's-cur', pagaCon: 'personaje' }, ald);
+    expect(e.tratos![0]).toMatchObject({ estado: 'propuesto', justoPc: 1000, servicio: { nombre: 'Curación', tipo: 'curacion' } });
+    // Solo el Máster lo acepta
+    expect(motivoAccion(e, accion({ tipo: 'responder-trato', tratoId: 'sv1', respuesta: 'aceptar' }, ald, 1))).toMatch(/Máster/);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'sv1', respuesta: 'aceptar' });
+    const al = e.personajes.find((p) => p.id === aldric.id)!;
+    expect(al.pvActual).toBe(al.pvMax);
+    expect(monedas()).toBe(antes - 1000);
+    expect(historialTratos(e)[0]).toMatchObject({ comprado: [], servicio: 'Curación' });
+    // Identificar: hay que decir qué; uno ya identificado no vale
+    expect(() => hacer(e, { tipo: 'contratar-servicio', tratoId: 'sv2', tiendaId: 't2', personajeId: aldric.id, servicioId: 's-id', pagaCon: 'personaje' }, ald)).toThrow(/qué objeto/);
+    e = hacer(e, { tipo: 'contratar-servicio', tratoId: 'sv2', tiendaId: 't2', personajeId: aldric.id, servicioId: 's-id', pagaCon: 'personaje', objetoId: misterio.id }, ald);
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'sv2', respuesta: 'contraofertar', precioPc: 1500 });
+    e = hacer(e, { tipo: 'responder-trato', tratoId: 'sv2', respuesta: 'aceptar' }, ald);
+    expect(e.objetos.find((o) => o.id === misterio.id)!.acceso).toBeUndefined();
+    expect(monedas()).toBe(antes - 2500);
+    expect(() => hacer(e, { tipo: 'contratar-servicio', tratoId: 'sv3', tiendaId: 't2', personajeId: aldric.id, servicioId: 's-id', pagaCon: 'personaje', objetoId: misterio.id }, ald)).toThrow(/ya está identificado/);
   });
 
   it('toda tienda tiene su vendedor', () => {

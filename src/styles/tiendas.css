@@ -407,3 +407,25 @@
 .tq-zonas.tq-ayudar { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 .tq-modo { font: italic 13px var(--f-datos); color: var(--t-8f846f); align-self: center; margin-left: 6px; }
 
+/* Historial de compras y ventas (tiendas/Historial.tsx) */
+.ti-historial { margin: 0 0 16px; padding: 12px 18px; }
+.ti-historial summary { cursor: pointer; font: 600 18px var(--f-titulo); color: var(--t-eedcb0); }
+.ti-historial summary small { font: 500 14px var(--f-datos); color: var(--t-8f846f); }
+.ti-historial ul { list-style: none; margin: 10px 0 8px; padding: 0; display: flex; flex-direction: column; }
+.ti-historial li { display: grid; grid-template-columns: 9.5em 1fr auto; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--t-2b241b); font-size: 15px; color: var(--texto); }
+.ti-h-cuando { font: 500 13px var(--f-datos); color: var(--t-8f846f); }
+.ti-h-que b { font-weight: 600; }
+.ti-h-precio { display: inline-flex; align-items: center; gap: 4px; color: var(--t-e2c27a); white-space: nowrap; }
+.ti-h-precio.cobra { color: #a9d39e; }
+
+/* Servicios de la tienda (CrearTienda.tsx y Escaparate.tsx) */
+.tn-lista.tn-servicios { flex: none; min-height: 0; }
+.tn-lista.tn-servicios .tn-fila { grid-template-columns: minmax(0, 1fr) 170px 100px 30px; }
+.tn-servicios input[type='text'] { min-width: 0; }
+.esc-servicios { margin: 0 0 14px; padding: 12px 16px; border: 1px solid var(--t-2b241b); border-radius: 6px; background: rgba(0,0,0,.22); }
+.esc-servicios h3 { margin: 0 0 6px; font: 600 16px var(--f-titulo); color: var(--t-eedcb0); }
+.esc-servicios ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.esc-servicios li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--texto); }
+.esc-serv-n { flex: 1; min-width: 8em; }
+.esc-serv-n small { display: block; color: var(--t-8f846f); }
+.esc-servicios select { max-width: 12em; }

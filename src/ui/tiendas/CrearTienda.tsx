@@ -17,6 +17,7 @@ import {
   categoriaTienda, CD_TRASTIENDA, claveCiudad, DISENOS, NIVELES_REPUTACION, NOMBRE_CATEGORIA, NOMBRE_DISENO, NOMBRE_REPUTACION, precioSugeridoPo,
   reglasTiendas, reputacionEn, requisitoCompleto, tiendasDeLista, trastiendaDe, vendedorDe, VENTA_PCT,
   type Articulo, type CategoriaTienda, type DisenoTienda, type NivelReputacion, type RequisitoTrastienda, type Tienda,
+  NOMBRE_TIPO_SERVICIO, SERVICIOS_MAX, TIPOS_SERVICIO, type Servicio, type TipoServicio,
 } from '../../domain/tiendas';
 import type { DatosFicha, Rareza } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -69,6 +70,13 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     ...(trasAntes?.articulos ?? []).map((a) => ({ ...a, dentro: true, ...(a.fichaId && secretas.has(a.fichaId) ? { secreto: true } : {}) })),
   ]);
   const [pendientes, setPendientes] = useState<Record<string, Pendiente>>({});
+  /** Lo que se contrata aquí (curación, identificar…). */
+  const [servicios, setServicios] = useState<Servicio[]>(t?.servicios ?? []);
+  const cambiarServicio = (id: string, c: Partial<Servicio>) => setServicios((l) => l.map((s) => (s.id === id ? { ...s, ...c } : s)));
+  const nuevoServicio = (tipo: TipoServicio) => setServicios((l) => [...l, {
+    id: crypto.randomUUID(), tipo, nombre: tipo === 'curacion' ? 'Curación completa' : tipo === 'identificar' ? 'Identificar un objeto' : 'Servicio',
+    precioPo: tipo === 'curacion' ? 10 : tipo === 'identificar' ? 20 : 1,
+  }]);
 
   // Buscador
   const [compendio, setCompendio] = useState<EntradaObjeto[]>();
@@ -155,7 +163,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     const fuera = lineas.filter((l) => !l.dentro && !l.secreto).map(limpia);
     const dentro = lineas.filter((l) => l.dentro || l.secreto).map(limpia);
     const datos = {
-      nombre, articulos: fuera, ventaPct, ...(t?.vendedorId ? { vendedorId: t.vendedorId } : {}),
+      nombre, articulos: fuera, ...(servicios.some((s) => s.nombre.trim()) ? { servicios: servicios.filter((s) => s.nombre.trim()) } : {}), ventaPct, ...(t?.vendedorId ? { vendedorId: t.vendedorId } : {}),
       vendedor: { nombre: vNombre, ...(vOficio.trim() ? { oficio: vOficio } : {}), ...(vImagen ? { imagenUrl: vImagen } : {}) },
       ...(t?.abierta ? { abierta: true } : {}), ...(t?.notas ? { notas: t.notas } : {}), ...(ciudad.trim() ? { ciudad } : {}), diseno,
       ...(frase.trim() ? { frase } : {}), ...(req && dentro.length ? { requisito: req } : {}),
@@ -299,6 +307,28 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 </div>
               ))}
             </div>
+
+            <h3 className="tn-sec">Servicios · {servicios.length}</h3>
+            <div className="tn-lista tn-servicios" role="table" aria-label="Servicios de la tienda">
+              <div className="tn-fila tn-cab" role="row"><span>Servicio</span><span>Tipo</span><span>Precio (po)</span><span /></div>
+              {servicios.length === 0 && <p className="tn-vacio">Sin servicios. Curación e identificar se hacen solos cuando aceptas el trato; los demás los resuelves tú.</p>}
+              {servicios.map((s) => (
+                <div key={s.id} className="tn-fila" role="row">
+                  <input type="text" maxLength={80} aria-label="Nombre del servicio" value={s.nombre} onChange={(e) => cambiarServicio(s.id, { nombre: e.target.value })} />
+                  <select aria-label={`Tipo de ${s.nombre}`} value={s.tipo} onChange={(e) => cambiarServicio(s.id, { tipo: e.target.value as TipoServicio })}>
+                    {TIPOS_SERVICIO.map((k) => <option key={k} value={k}>{NOMBRE_TIPO_SERVICIO[k]}</option>)}
+                  </select>
+                  <input type="number" min={0} step="0.1" aria-label={`Precio de ${s.nombre}`} value={s.precioPo} onChange={(e) => cambiarServicio(s.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
+                  <button type="button" className="ibtn" aria-label={`Quitar ${s.nombre}`} onClick={() => setServicios((l) => l.filter((x) => x.id !== s.id))}><Icono d={UI.cruz} size={14} /></button>
+                </div>
+              ))}
+            </div>
+            {servicios.length < SERVICIOS_MAX && (
+              <span className="tn-eds" role="group" aria-label="Añadir un servicio">
+                {TIPOS_SERVICIO.map((k) => <button key={k} type="button" className="tn-chip" onClick={() => nuevoServicio(k)}>+ {NOMBRE_TIPO_SERVICIO[k]}</button>)}
+              </span>
+            )}
+            <small className="tn-nota">Curación deja al personaje con todos sus PV; identificar destapa un objeto sin identificar que el jugador elige.</small>
 
             <div className="tn-dos tn-pie-reglas">
               <div className="tn-caja">
