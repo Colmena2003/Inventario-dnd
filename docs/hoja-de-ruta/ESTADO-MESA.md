@@ -54,6 +54,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-21 · M-7, las reglas que dependen de ver** (rama `claude/project-thread-8gfhfy-fase3`, sin SQL). Fase 3.
+- `veA` (`visionMesa.ts`): si una ficha ve a otra con los ojos, la luz y los sentidos de la escena (muros, luces, visión en
+  la oscuridad, vista ciega, vibración); null sin la visión encendida o si no están en la misma escena. No mira condiciones.
+- `contraObjetivo` (`apuntar.ts`), y con él armas, conjuros, criaturas y oportunidad: atacar a quien no ves, desventaja
+  («no ve a X»); a quien no te ve, ventaja («X no le ve»). No se repite lo que ya dicen cegado, invisible o escondido.
+- Esconderse (`esconderse.ts`): `quienLeVe` (2014) ya no descubre a alguien con un enemigo tras un muro o a oscuras.
+  `aLaVistaDe`: al esconderse en combate, el aviso dice quién le ve («lo decide la mesa»); a un jugador solo le nombra a
+  los que él también ve. No impide esconderse.
+- Coste: `veA` ~0,4 ms por llamada en un mapa de 500 tramos (la primera, ~30 ms, hace los polígonos de las luces).
+- Pruebas: `visionMesa.test.ts` (+4); 1868 unitarias y los e2e de objetivos, reacciones, forcejeo, oportunidad y visión en verde.
+
 **2026-12-21 · M-7, la luz con su color y la visión en la oscuridad en gris** (rama `claude/project-thread-8gfhfy`, sin SQL). Fase 2.
 - `tablero/Lienzo.ts`: dos texturas más en la visión. **Tinte**: la zona de cada luz (y más su parte brillante) con su color,
   difuminada y sumada (`add`) encima de la oscuridad; de noche entera, en penumbra a la mitad, de día nada (`ALFA_TINTE`). Una
@@ -78,7 +89,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   antes `ponerEscena` repintaba cuadrícula, fondo, niebla y visión enteras. `Lienzo.pintarVision` repinta solo el velo cuando
   solo cambia lo explorado (justo después de cada movimiento). Medido en el e2e de visión: abrir la puerta, de 3 repintados a 1.
 - Pruebas: `muros.test.ts` (+3), `visionMesa.test.ts` (+2), `tablero.test.ts` (+2); 1864 unitarias y los e2e en verde.
-- Siguen en M-7 (fases 3 y 4, sin empezar): ventaja y desventaja por no ver o no ser visto, esconderse con luz y muros, y lo explorado guardado en la campaña.
+- Sigue en M-7 (fase 4, sin empezar): lo explorado guardado en la campaña.
 
 **2026-12-21 · SQL 27 aplicado** (sin rama de código). `27-iniciativa` aplicado con el sí de la dueña (migración
 `27-iniciativa`): el servidor ya aplica la regla de mesa `iniciativaJugadores` (INC-12 n.º 2). `25` y `26` ya lo estaban
