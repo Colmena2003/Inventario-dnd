@@ -78,4 +78,29 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Tireless Reveler@2024': { modificadores: [nota('Cuando un aliado a 60 pies gasta su Inspiración heroica, gasta un uso para ganarla si no la tiene')], parcial: true },
   "Vampire's Plaything@2024": { modificadores: [nota('Retirada a tiempo: gasta un uso para Correr o Retirarse con su acción adicional'), nota('Al acabar un descanso largo, crea una poción de curación o un antitoxina (se evapora al siguiente)')], parcial: true },
   'Zhentarim Ruffian@2024': { modificadores: [nota('En un ataque de oportunidad, tira dos veces los dados de daño y se queda con la tirada que quiera'), nota('Con Inspiración heroica al tirar iniciativa, la gasta para darse ventaja a sí y a sus aliados')], parcial: true },
+  // Dotes que dan opciones de clase (Tasha): se eligen en un menú y cada una llega a la ficha como su propio rasgo
+  'Fighting Initiate@2014': {
+    eligeOpcion: {
+      titulo: 'Tu estilo de combate', deClase: true,
+      opciones: ['Archery', 'Blind Fighting', 'Defense', 'Dueling', 'Great Weapon Fighting', 'Interception', 'Protection', 'Superior Technique', 'Thrown Weapon Fighting', 'Two-Weapon Fighting', 'Unarmed Fighting'],
+    },
+    modificadores: [nota('Al llegar a un nivel con mejora de característica, puede cambiar el estilo por otro del guerrero que no tenga')],
+  },
+  'Metamagic Adept@2014': {
+    eligeOpcion: {
+      titulo: 'Tus opciones de metamagia', deClase: true, cuantas: 2,
+      opciones: ['Careful Spell', 'Distant Spell', 'Empowered Spell', 'Extended Spell', 'Heightened Spell', 'Quickened Spell', 'Seeking Spell', 'Subtle Spell', 'Transmuted Spell', 'Twinned Spell'],
+    },
+    usosMax: 2, recarga: 'Descanso largo',
+    modificadores: [nota('2 puntos de hechicería que solo sirven para metamagia (los usos de esta dote); solo una metamagia por conjuro')],
+    parcial: true,
+  },
+  'Eldritch Adept@2014': {
+    eligeOpcion: {
+      titulo: 'Tu invocación sobrenatural', deClase: true, car: ['int', 'sab', 'car'],
+      opciones: ['Armor of Shadows', 'Beast Speech', 'Beguiling Influence', "Devil's Sight", 'Eldritch Mind', 'Eldritch Sight', 'Eyes of the Rune Keeper', 'Fiendish Vigor', 'Gaze of Two Minds', 'Mask of Many Faces', 'Misty Visions', 'Thief of Five Fates'],
+    },
+    modificadores: [nota('Las invocaciones con requisito solo las puede coger un brujo que lo cumpla'), nota('Al subir de nivel, puede cambiar la invocación por otra del brujo')],
+    parcial: true,
+  },
 };

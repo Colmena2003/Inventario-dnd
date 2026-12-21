@@ -3492,9 +3492,41 @@
   "wiki": "https://5e.tools/feats.html#eldritch%20adept_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "prerrequisito": "Poder lanzar conjuros",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Las invocaciones con requisito solo las puede coger un brujo que lo cumpla"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Al subir de nivel, puede cambiar la invocación por otra del brujo"
+   }
+  ],
+  "eligeOpcion": {
+   "titulo": "Tu invocación sobrenatural",
+   "deClase": true,
+   "opciones": [
+    "Armor of Shadows",
+    "Beast Speech",
+    "Beguiling Influence",
+    "Devil's Sight",
+    "Eldritch Mind",
+    "Eldritch Sight",
+    "Eyes of the Rune Keeper",
+    "Fiendish Vigor",
+    "Gaze of Two Minds",
+    "Mask of Many Faces",
+    "Misty Visions",
+    "Thief of Five Fates"
+   ],
+   "car": [
+    "int",
+    "sab",
+    "car"
+   ]
+  }
  },
  {
   "id": "dote:elemental-adept",
@@ -3997,9 +4029,31 @@
   "wiki": "https://5e.tools/feats.html#fighting%20initiate_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "prerrequisito": "Competencia con armas marciales",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Al llegar a un nivel con mejora de característica, puede cambiar el estilo por otro del guerrero que no tenga"
+   }
+  ],
+  "eligeOpcion": {
+   "titulo": "Tu estilo de combate",
+   "deClase": true,
+   "opciones": [
+    "Archery",
+    "Blind Fighting",
+    "Defense",
+    "Dueling",
+    "Great Weapon Fighting",
+    "Interception",
+    "Protection",
+    "Superior Technique",
+    "Thrown Weapon Fighting",
+    "Two-Weapon Fighting",
+    "Unarmed Fighting"
+   ]
+  }
  },
  {
   "id": "dote:flames-of-phlegethos-xge",
@@ -6512,9 +6566,33 @@
   "wiki": "https://5e.tools/feats.html#metamagic%20adept_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "prerrequisito": "Poder lanzar conjuros",
-  "modificadores": []
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "2 puntos de hechicería que solo sirven para metamagia (los usos de esta dote); solo una metamagia por conjuro"
+   }
+  ],
+  "usosMax": 2,
+  "recarga": "Descanso largo",
+  "eligeOpcion": {
+   "titulo": "Tus opciones de metamagia",
+   "deClase": true,
+   "cuantas": 2,
+   "opciones": [
+    "Careful Spell",
+    "Distant Spell",
+    "Empowered Spell",
+    "Extended Spell",
+    "Heightened Spell",
+    "Quickened Spell",
+    "Seeking Spell",
+    "Subtle Spell",
+    "Transmuted Spell",
+    "Twinned Spell"
+   ]
+  }
  },
  {
   "id": "dote:mist-walker-2024-rhw",

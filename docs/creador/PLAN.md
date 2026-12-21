@@ -14,6 +14,7 @@ Lanzadores de un tercio en `lanzadoresTercio.ts` (tablas a mano) → `CONJUROS_R
 Usos por competencia de dotes y opciones: `usosPorCompetenciaDe` (usosRaza.ts) en `ajustarUsosPorNivel`, marca `HabilidadPj.usosPb`; dotesYRazasCuradas.ts también aplica OPCIONES_CURADAS. Huecos: 21.
 Magical Tinkering pasa a ELIGE_AL_USAR. Huecos: 27 (7 rasgos: las «Versatility» y Primal Knowledge/Deft Explorer opcionales de Tasha, y Replicate Magic Item).
 Superior Modifications (15): tercera modificación con su menú (regla de Refined Reanimation). Pendiente: elegir la modificación al crear el compañero (RAW) y no en la ficha.
+Dotes que dan opciones de clase (Fighting Initiate, Metamagic Adept, Eldritch Adept): `EleccionOpcionDote.deClase` (+ `cuantas`, `car`) en curadoDotes.ts; `rasgosDeOpcionesDote` pone cada opción como rasgo (`origen` = la dote) y sus conjuros fijos con `conCaracteristica`, en `base` (creador), `conDote` (progresión) y `anadirEntrada` (compendio: `opcionesClase` y `conjurosDeOpcion`). Huecos: 18.
 
 ## 0000000. OBJETOS MÁGICOS DE 5ETOOLS (2026-12-18, rama mesa/objetos-magicos)
 Apartado `magico` del compendio (`magicos.json`, 1783 fichas). Importador `scripts/5etools/magicos.ts` (`--escribir magicos`; necesita objetos.json y

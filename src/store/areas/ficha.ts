@@ -5,7 +5,7 @@
 
 import { useMemo } from 'react';
 import { camposCambiados, fichaCambiada, type CamposPersonaje } from '../../domain/acciones';
-import { anadirEntrada, type Eleccion, type EntradaCompendio } from '../../domain/compendio';
+import { anadirEntrada, type Eleccion, type EntradaCompendio, type OpcionesAnadir } from '../../domain/compendio';
 import type { Borrador } from '../../domain/creador';
 import type { EstiloDados } from '../../domain/dados';
 import type { Catalogo, DecisionesNivel } from '../../domain/progresion';
@@ -59,7 +59,7 @@ export interface AreaFicha {
   colocarHabilidad: (personajeId: string, id: string, destinoId: string, lado: 'antes' | 'despues') => void;
   usarHabilidad: (personajeId: string, id: string, delta: number) => string | null;
   /** Añade una ficha del compendio a un personaje. Devuelve el motivo si no se puede. */
-  anadirCompendio: (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => string | null;
+  anadirCompendio: (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion & Pick<OpcionesAnadir, 'opcionesClase' | 'conjurosDeOpcion'>) => string | null;
   /** Crea un personaje con el asistente guiado (creador.ts). Devuelve su id, o el motivo si no se puede. */
   crearPersonajeGuiado: (b: Borrador, cat: Catalogo, o?: { propio?: boolean }) => { ok: true; id: string } | { ok: false; motivo: string };
   /** Sube un nivel en esa clase del compendio con lo elegido (progresion.ts). Devuelve el motivo si no se puede. */
@@ -189,7 +189,7 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
     };
     const usarHabilidad = (personajeId: string, id: string, delta: number) => b.hacer({ tipo: 'usar-habilidad', personajeId, habilidadId: id, delta });
 
-    const anadirCompendio = (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion) => {
+    const anadirCompendio = (personajeId: string, entrada: EntradaCompendio, eleccion?: Eleccion & Pick<OpcionesAnadir, 'opcionesClase' | 'conjurosDeOpcion'>) => {
       const sin = b.sinPermiso({ personajeId });
       if (sin) return sin;
       const op = { ...eleccion, id: nuevoId('h'), actor: b.quien };

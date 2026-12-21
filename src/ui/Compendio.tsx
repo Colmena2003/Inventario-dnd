@@ -10,14 +10,15 @@ import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, HABILIDADES, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
 import {
   cap, CATEGORIAS_COMPENDIO, esObjeto, soloConsulta, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
-  type EntradaClase, type EntradaObjeto, type FiltrosColumna, type OrdenCompendio,
+  type EntradaClase, type EntradaObjeto, type EntradaOpcion, type EntradaConjuro, type Eleccion, motivoOpcionDote, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
 import { edicionPj, type Edicion } from '../domain/ediciones';
 import { describirMod } from '../domain/describir';
 import { tipoAccion } from '../domain/habilidades';
 import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto, hallarConBase } from '../domain/objetosMagicos';
-import { conSigno, primerNombre } from '../domain/reglas';
+import { conSigno, nivelTotal, primerNombre } from '../domain/reglas';
+import { conCaracteristica, rasgosDeConjuros } from '../domain/conjurosOtorgados';
 import { motivoSinPermiso } from '../domain/roles';
 import type { Caracteristica, Habilidad, Modificador, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -449,10 +450,10 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
   const pideRes = pideResistencia(x);
   const [resistencias, setResistencias] = useState<string[]>([]);
   const pideOp = pideOpcion(x);
-  const [opcion, setOpcion] = useState<string>();
+  const [opcion, setOpcion] = useState<Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>>({});
   const faltaBase = bases.length > 0 && !sobre;
   const faltaConjuro = conjuros.length > 0 && !dentro;
-  const faltaElegir = faltaBase || faltaConjuro || (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas) || (!!pideOp && !opcion);
+  const faltaElegir = faltaBase || faltaConjuro || (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas) || (!!pideOp && !!motivoOpcionDote(pideOp, opcion));
   // Avisa (sin impedirlo) si aún no podría lanzarlo: los espacios los decide la clase y pueden llegar más tarde
   const sinEspacios = x.categoria === 'conjuro' && !!p && x.conjuro.nivel > 0 && !opcionesLanzamiento({ ...p, espaciosUsados: [], pactoUsados: 0 }, x.conjuro.nivel, [], edicionPj(estado, p)).length;
   const sinPermiso = motivoSinPermiso(estado, rol);
@@ -461,13 +462,13 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
 
   const anadir = () => {
     if (!p) return;
-    const m = anadirCompendio(p.id, x, { ...(eleccion ? { reparto } : {}), ...(cuantasHab ? { habilidades } : {}), ...(pideRes ? { resistencias } : {}), ...(pideOp ? { opcion } : {}) });
+    const m = anadirCompendio(p.id, x, { ...(eleccion ? { reparto } : {}), ...(cuantasHab ? { habilidades } : {}), ...(pideRes ? { resistencias } : {}), ...(pideOp ? { ...opcion, ...(pideOp.deClase ? { opcionesClase: lista.filter((y): y is EntradaOpcion => y.categoria === 'opcion'), conjurosDeOpcion: (o: EntradaOpcion, ids: () => string, car?: Caracteristica) => rasgosDeConjuros(conCaracteristica(o, car), {}, nivelTotal(p), lista.filter((y): y is EntradaConjuro => y.categoria === 'conjuro'), ids) } : {}) } : {}) });
     if (m) { avisar(m, true); return; }
     avisar(`${x.nombre} añadido a ${primerNombre(p.nombre)}`);
     setReparto({});
     setHabilidades([]);
     setResistencias([]);
-    setOpcion(undefined);
+    setOpcion({});
   };
 
   return (

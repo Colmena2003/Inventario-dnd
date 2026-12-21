@@ -3,8 +3,8 @@
 // Es el motor común del creador de personajes (creador.ts: crear es aplicar el nivel 1) y de la subida de nivel.
 // Todo son funciones puras; los ids de los rasgos nuevos se dan desde fuera para que repetir el cambio no los duplique.
 
-import { rasgoDeEntrada, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type RasgoClase, type SubclaseCompendio } from './compendio';
-import { conjurosAlDia, faltaConjuros, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
+import { rasgoDeEntrada, rasgosDeOpcionesDote, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type RasgoClase, type SubclaseCompendio } from './compendio';
+import { conCaracteristica, conjurosAlDia, faltaConjuros, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
 import { conjurosDeRasgos } from './conjurosRasgo';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
@@ -291,7 +291,7 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   // Una dote u opción de clase con conjuros (Iniciado en la magia, Armor of Shadows, Blessed Warrior…) los pone en la ficha con lo elegido
   const conDote = (dote: EntradaDote | EntradaOpcion, el: Eleccion | undefined): HabilidadPj[] => {
     const rasgo = rasgoDeEntrada(dote, ids(), el);
-    return [rasgo, ...rasgosDeConjuros(dote, el, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos])];
+    return [rasgo, ...rasgosDeOpcionesDote(cat.opciones, dote, el, ids, (o, i, car) => rasgosDeConjuros(conCaracteristica(o, car), {}, nivelTotal(p), cat.conjuros, i)), ...rasgosDeConjuros(dote, el, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos])];
   };
   if (g.mejora && d.rasgoPropio) nuevos.push(rasgoPersonalizado(d.rasgoPropio, ids()));
   else if (g.mejora) nuevos.push(...conDote(cat.dotes.find((x) => x.id === d.mejora!.doteId)!, d.mejora));

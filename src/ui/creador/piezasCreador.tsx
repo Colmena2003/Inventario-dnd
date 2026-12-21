@@ -201,7 +201,7 @@ export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto
       {/* Si una nota dice de cuáles («Perspicacia, Percepción o Supervivencia»), solo esas */}
       {!!habs && <ElegirHabilidades cuantas={habs} de={notas.habilidad?.de ?? (Object.keys(NOMBRE_HAB) as Habilidad[])} valor={valor.habilidades} yaTiene={yaTiene} onCambio={(habilidades) => onCambio({ ...valor, habilidades })} />}
       {res && <ElegirResistencias r={res} valor={valor.resistencias} onCambio={(resistencias) => onCambio({ ...valor, resistencias })} />}
-      {op && <ElegirOpcionDote o={op} valor={valor.opcion} onCambio={(opcion) => onCambio({ ...valor, opcion })} />}
+      {op && <ElegirOpcionDote o={op} valor={valor} onCambio={(v) => onCambio({ ...valor, ...v })} />}
       {notas.habilidad && !habs && (
         <ElegirHabilidades cuantas={notas.habilidad.cuantas} de={notas.habilidad.de} valor={valor.habilidadesNota} yaTiene={yaTiene} onCambio={(habilidadesNota) => onCambio({ ...valor, habilidadesNota })} />
       )}

@@ -149,6 +149,43 @@ export interface EleccionOpcionDote {
   /** Lo que se elige, para el jugador: «Tu golpe de gigante». */
   titulo: string;
   opciones: string[];
+  /** Cuántas (1 si falta): Metamagic Adept elige dos. */
+  cuantas?: number;
+  /**
+   * Las opciones son opciones de clase del compendio (estilos de combate, metamagia, invocaciones: Fighting Initiate,
+   * Metamagic Adept, Eldritch Adept): cada elegida llega a la ficha como su propio rasgo (`rasgosDeOpcionesDote`).
+   */
+  deClase?: boolean;
+  /** La característica con la que lanza los conjuros de la opción, a elegir entre estas (Eldritch Adept: INT, SAB o CAR). */
+  car?: Caracteristica[];
+}
+
+/** Las opciones elegidas de una dote: una (`opcion`) o varias (`opcionesDote`). */
+type ElegidoDote = Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>;
+export const elegidasDote = (o: EleccionOpcionDote, el: ElegidoDote): string[] =>
+  ((o.cuantas ?? 1) > 1 ? el.opcionesDote ?? [] : el.opcion ? [el.opcion] : []);
+
+/** Por qué no vale lo elegido de la dote, o null. */
+export function motivoOpcionDote(o: EleccionOpcionDote, el: ElegidoDote): string | null {
+  const l = elegidasDote(o, el);
+  const n = o.cuantas ?? 1;
+  const ok = l.length === n && new Set(l).size === n && l.every((x) => o.opciones.includes(x));
+  if (!ok) return `Elige ${n > 1 ? `${n}: ` : ''}${o.titulo.charAt(0).toLowerCase()}${o.titulo.slice(1)}`;
+  if (o.car && !(el.carOpcion && o.car.includes(el.carOpcion))) return 'Elige con qué característica lanza sus conjuros';
+  return null;
+}
+
+/** Los rasgos de las opciones de clase que da la dote (Fighting Initiate…): los de su edición, con su propio id. */
+export function rasgosDeOpcionesDote(
+  opciones: readonly EntradaOpcion[], x: EntradaCompendio, el: ElegidoDote | undefined, ids: () => string,
+  /** Los conjuros fijos de la opción (Armor of Shadows da Mage Armor a voluntad), con la característica elegida: `rasgosDeConjuros`, que aquí no se importa. */
+  conjurosDe?: (o: EntradaOpcion, ids: () => string, car?: Caracteristica) => HabilidadPj[],
+): HabilidadPj[] {
+  if (x.categoria !== 'dote' || !x.eligeOpcion?.deClase || !el) return [];
+  return elegidasDote(x.eligeOpcion, el).flatMap((n) => {
+    const o = opciones.find((y) => y.nombre === n && y.version === x.version);
+    return o ? [{ ...rasgoDeEntrada(o, ids()), origen: x.id }, ...(conjurosDe?.(o, ids, el.carOpcion) ?? [])] : [];
+  });
 }
 
 export interface EntradaRaza extends BaseEntrada {
@@ -529,6 +566,10 @@ export interface Eleccion {
   conjuros?: EleccionConjuros;
   /** La opción elegida de las que da la dote (EleccionOpcionDote). */
   opcion?: string;
+  /** Las elegidas, cuando la dote da varias (Metamagic Adept). */
+  opcionesDote?: string[];
+  /** La característica de los conjuros de esas opciones, si la dote deja elegirla (`EleccionOpcionDote.car`). */
+  carOpcion?: Caracteristica;
   /** El tamaño elegido, en las razas que dejan elegirlo («Tamaño a elegir: pequeño o mediano»: `tamanosAElegir`). */
   tamano?: Tamano;
   /** Lo que piden elegir las notas de razas y dotes (`eleccionesDeNotas`): herramientas y armas (en español), pericias y una habilidad de una lista. */
@@ -636,8 +677,9 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
   ];
   if (x.categoria === 'dote') {
     if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir los puntos de la dote');
-    if (x.eligeOpcion && (!el.opcion || !x.eligeOpcion.opciones.includes(el.opcion))) throw new Error(`Elige ${x.eligeOpcion.titulo.charAt(0).toLowerCase()}${x.eligeOpcion.titulo.slice(1)}`);
-    return { ...h, ...conUsos, ...(x.eligeOpcion ? { opcionElegida: el.opcion } : {}), modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
+    const motivo = x.eligeOpcion && motivoOpcionDote(x.eligeOpcion, el);
+    if (motivo) throw new Error(motivo);
+    return { ...h, ...conUsos, ...(x.eligeOpcion ? { opcionElegida: elegidasDote(x.eligeOpcion, el).join(', ') } : {}), modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
   }
   if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir la mejora de característica');
   return {
@@ -667,6 +709,10 @@ export interface OpcionesAnadir extends Eleccion {
   /** Id del rasgo nuevo: se decide fuera una vez para que repetir el cambio no lo duplique. */
   id: string;
   actor: string;
+  /** Las opciones de clase del compendio, para la dote que las da (Fighting Initiate…: `rasgosDeOpcionesDote`). */
+  opcionesClase?: readonly EntradaOpcion[];
+  /** Los conjuros fijos de esas opciones (`rasgosDeConjuros` con el catálogo de conjuros). */
+  conjurosDeOpcion?: (o: EntradaOpcion, ids: () => string, car?: Caracteristica) => HabilidadPj[];
 }
 
 /**
@@ -712,6 +758,7 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     return { ...e, personajes: e.personajes.map((q) => (q.id === pjId ? { ...q, clases: [...q.clases, { clase: x.nombre, nivel: 1 }] } : q)) };
   }
   const rasgo = rasgoDeEntrada(x, op.id, op);
+  if (x.categoria === 'dote' && x.eligeOpcion?.deClase && !op.opcionesClase?.length) throw new Error('Aún se están cargando las opciones de clase: prueba otra vez');
   return {
     ...e,
     personajes: e.personajes.map((q) => {
@@ -721,7 +768,12 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
         const sinOtro = (q.habilidades ?? []).filter((h) => !h.compendioId?.startsWith('trasfondo:'));
         return { ...q, trasfondo: x.nombre, habilidades: [rasgo, ...sinOtro] };
       }
-      if (x.categoria !== 'raza') return { ...q, habilidades: [...(q.habilidades ?? []), rasgo] };
+      if (x.categoria !== 'raza') {
+        // La dote que da opciones de clase: cada elegida, con su propio id (derivado del de la dote: repetible)
+        let n = 0;
+        const deClase = rasgosDeOpcionesDote(op.opcionesClase ?? [], x, op, () => `${op.id}-o${++n}`, op.conjurosDeOpcion);
+        return { ...q, habilidades: [...(q.habilidades ?? []), rasgo, ...deClase] };
+      }
       // Por su origen y no por su tipo: el tipo se puede cambiar en el editor del rasgo
       const sinOtra = (q.habilidades ?? []).filter((h) => !h.compendioId?.startsWith('raza:'));
       return { ...q, raza: x.nombre, velocidad: x.velocidad, tamano: x.tamano, habilidades: [rasgo, ...sinOtra] };
