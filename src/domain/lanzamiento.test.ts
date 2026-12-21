@@ -12,7 +12,7 @@ import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { total } from './dados';
 import { cambiarEdicion } from './ediciones';
 import { opcionesDe } from './conjuros';
-import { conModo } from './modosConjuro';
+import { conModo, modosDe } from './modosConjuro';
 import { guardarHabilidad, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
 import {
@@ -373,11 +373,13 @@ describe('todo el compendio se puede lanzar', () => {
       const c = x.conjuro;
       const conEspacios = { ...e, personajes: e.personajes.map((p) => (p.id === mago.id ? { ...p, habilidades: [h], clases: [{ clase: 'Mago', nivel: 20 }], espaciosUsados: [] } : p)) };
       // Con formas, cada una (modosConjuro.ts)
-      for (const modo of c.modos?.length ? c.modos.map((m) => m.nombre) : [undefined]) for (const nivel of c.nivel ? [c.nivel, 9] : [0]) {
+      for (const modo of modosDe(h).length ? modosDe(h).map((m) => m.nombre) : [undefined]) for (const nivel of c.nivel ? [c.nivel, 9] : [0]) {
         const cm = conModo(h, modo).conjuro!;
         const tipo = cm.objetivos!.tipo;
         const objetivos = tipo === 'aliado' ? [cm.objetivos!.excluyeLanzador ? otros[0].id : mago.id] : tipo === 'punto' ? [otros[0].id] : [];
-        const r = prepararLanzamiento(conEspacios, { lanzadorId: mago.id, hechizo: h, nivel, objetivos, elegido: cm.elige?.opciones[0], ...(modo ? { modo } : {}) }, fijo(1));
+        // Los que transforman, en un lobo (polimorfar.ts)
+        const lobo = cm.transforma && { id: cm.transforma.id, clave: 'wolf|mm', edicion: cm.transforma.edicion, ficha: { nombre: 'Wolf', tipo: 'Bestia', tamano: 'Mediano', desafio: '1/4', ca: 13, pv: 11, actitud: 'agresiva' as const, habilidades: [] } };
+        const r = prepararLanzamiento(conEspacios, { lanzadorId: mago.id, hechizo: h, nivel, objetivos, elegido: cm.elige?.opciones[0], ...(modo ? { modo } : {}), ...(lobo ? { formas: { [mago.id]: lobo } } : {}) }, fijo(1));
         if (!r.ok) throw new Error(`${x.nombre}${modo ? ` (${modo})` : ''} a nivel ${nivel}: ${r.motivo}`);
         expect(r.plan.tarjeta || r.plan.ataques.length, x.nombre).toBeTruthy();
         // Todos los dados caben en la mesa; solo pasan de 20 estos dos a nivel 9, y la tarjeta dice que se tiren a mano

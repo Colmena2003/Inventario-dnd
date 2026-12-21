@@ -6,6 +6,8 @@
 
 import { conModo } from './modosConjuro';
 import { lanzaEnForma } from './formaSalvaje';
+import { motivoFormas, motivoNoAfecta, notaForma, textoForma } from './polimorfar';
+import { transformacionDe } from './transformaciones';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
@@ -35,7 +37,7 @@ import { nivelTotal, primerNombre } from './reglas';
 import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
 import type {
   DanoPendiente, DatosConjuro, EfectoAtaque, EfectoTemporal, EntradaRegistro, Escala, Estado, HabilidadPj, Modificador, ObjetivosConjuro, ParteDano, Personaje, ResultadoObjetivo,
-  SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro, AreaEnMapa, SalvacionTirada, GolpeObjetivo, Caracteristica,
+  FormaDeConjuro, SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro, AreaEnMapa, SalvacionTirada, GolpeObjetivo, Caracteristica,
 } from './tipos';
 import { alcanceDe } from './alcances';
 import { condicionesDeConjuro, salvacionRepetida } from './condicionesConjuro';
@@ -278,6 +280,10 @@ export interface EleccionLanzamiento {
   modo?: string;
   /** Dónde se ha puesto su área en el mapa (mesa/AreaMesa.tsx): si dura, se queda ahí con el efecto de quien lo lanza. */
   area?: { escenaId: string; plantilla: Plantilla; color: string; sigue?: boolean };
+  /** En qué se convierte cada objetivo (Polimorfar…: polimorfar.ts), por su id. */
+  formas?: Record<string, FormaDeConjuro>;
+  /** Quienes se dejan transformar: no tiran la salvación. Quien lo lanza sobre sí mismo, siempre. */
+  voluntarios?: string[];
   /** Metamagia elegida (metamagia.ts) y, con Transmutado, el tipo de daño nuevo. */
   metamagia?: IdMetamagia[];
   transmutarA?: string;
@@ -337,7 +343,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
   // [5e] Forma salvaje (2014 y 2024): «You can't cast spells»
   // salvo desde el nivel 18 de druida (Beast Spells)
-  if (p.forma && !lanzaEnForma(p)) return `En forma salvaje (${p.forma.ficha.nombre}) no se pueden lanzar conjuros`;
+  if (p.forma && !lanzaEnForma(p)) return `${p.forma.conjuro ? 'Convertido en' : 'En forma salvaje:'} ${p.forma.ficha.nombre} no se pueden lanzar conjuros`;
   if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionPj(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
     if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
@@ -358,6 +364,13 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   if (otros.some((id) => !esActor(e, id))) return 'Uno de los objetivos ya no está en la mesa';
   if (new Set([...el.objetivos, ...otros]).size !== el.objetivos.length + otros.length) return 'Un objetivo está repetido';
   if (h.conjuro.modos?.length) return h.conjuro.modos.length === 2 ? `Elige cómo lanzarlo: ${h.conjuro.modos.map((m) => m.nombre).join(' o ')}` : 'Elige cómo lanzarlo';
+  const tr = transformacionDe(h);
+  if (tr) {
+    const ids = o.tipo === 'yo' ? [p.id] : [...el.objetivos, ...otros];
+    // Contra un enemigo que no está en la mesa se puede lanzar igual: la tarjeta lleva la CD y lo aplica el Máster
+    const falta = motivoFormas(e, tr, ids, el.formas);
+    if (falta) return falta;
+  }
   if (h.conjuro.elige && !el.elegido) return `Elige: ${h.conjuro.elige.titulo}`;
   return null;
 }
@@ -399,7 +412,8 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   // Las criaturas (o, contra enemigos, también personajes) que reciben su efecto además de los personajes elegidos
   const requisito = requisitoTipo(h.descripcion);
   const candidatos = (el.criaturas ?? []).filter((id) => esActor(e, id));
-  const sinEfecto = candidatos.map((id) => [id, motivoTipo(e, id, requisito)] as const).filter(([, m]) => !!m);
+  const tr = transformacionDe(h);
+  const sinEfecto = candidatos.map((id) => [id, motivoTipo(e, id, requisito) ?? (tr ? motivoNoAfecta(e, tr, id) : null)] as const).filter(([, m]) => !!m);
   const otros = candidatos.filter((id) => !sinEfecto.some(([x]) => x === id));
   // De un personaje, su nombre de pila; de una criatura, el entero («Lobo 2»), que si no se confunden
   const nombreDe = (id: string) => { const a = actorDe(e, id); return a?.tipo === 'personaje' ? primerNombre(a.nombre) : a?.nombre ?? '?'; };
@@ -517,6 +531,8 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   let intensificado: string | undefined;
   if (salv && cd != null && !salv.soloSiImpacta && !conAtaque) {
     for (const id of otros) {
+      // Polimorfar a quien se deja («an unwilling creature must make…»): no hay salvación que tirar
+      if (tr && (id === p.id || el.voluntarios?.includes(id))) { salvaron.set(id, false); anotarCambio(id, 'Se deja transformar'); continue; }
       if (cuida(id)) {
         cuidados.add(id); salvaron.set(id, true);
         salvs.set(id, { car: salv.car, cd, total: cd, supera: true, dados: [], mod: 0 });
@@ -573,7 +589,21 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   // elegido a nadie, en quien lo lanza
   const tieneMods = !!c.efecto?.modificadores.length;
   const vistaEfecto = tieneMods ? efectoLanzado(c, { id: 'vista', nombre: h.nombre, nivelEspacio: nivel, elegido: el.elegido, generar: null }) : null;
-  if (c.efecto && tieneMods) {
+  if (tr) {
+    // Polimorfar y los suyos: el efecto lleva dentro la criatura en la que se convierte (polimorfar.ts)
+    for (const id of new Set(obj.tipo === 'enemigo' ? afectados : [...elegidos, ...otros])) {
+      const forma = el.formas?.[id];
+      if (!forma || motivoNoAfecta(e, tr, id)) { anotarCambio(id, 'No le afecta'); continue; }
+      plan.efectos.push({
+        personajeId: id,
+        efecto: {
+          id: `ef-${lanzamientoId}-${id}`, nombre: h.nombre, modificadores: [{ objetivo: 'nota', texto: notaForma(forma) }], forma,
+          duracion: c.duracion ?? { tipo: 'tiempo', segundos: MINUTO }, ...(c.concentracion ? { concentracion: true } : {}), lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono,
+        },
+      });
+      anotarCambio(id, textoForma(forma));
+    }
+  } else if (c.efecto && tieneMods) {
     for (const id of obj.tipo === 'enemigo' ? (otros.length ? afectados : [p.id]) : fueraDeParty ? [p.id] : [...elegidos, ...afectados]) {
       const efecto = efectoLanzado(c, {
         id: `ef-${lanzamientoId}-${id}`, nombre: h.nombre, nivelEspacio: nivel, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), elegido: el.elegido, generar, ...icono,

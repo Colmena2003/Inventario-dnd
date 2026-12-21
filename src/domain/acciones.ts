@@ -10,6 +10,7 @@
 
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { sincronizarCirculos } from './circulosDruida';
+import { cambiarForma, motivoCambio, sincronizarPolimorfos } from './polimorfar';
 import { aplicarCanje, cambiarConocidas, cambiarUsosForma, motivoCanje, motivoConocidas, motivoNoForma, pagaConForma, permitirCambioForma, usosQuedan, usosQueGasta, type CanjeForma } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
@@ -76,7 +77,7 @@ import {
 } from './iniciativa';
 import type {
   AspectoObjeto,
-  Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, FormaSalvaje, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
+  Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, FormaDeConjuro, FormaSalvaje, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
 import { igualDatos } from './igual';
 
@@ -173,6 +174,8 @@ export type CuerpoAccion =
   /** [2024] Sus formas conocidas de Forma salvaje: las claves del compendio de criaturas (formasDruida.ts). */
   // `extra` y `ocultas`: las que se añade o se quita a mano. `libre`: sin el cupo ni el cambio por descanso largo (el Máster lo permite)
   | { tipo: 'formas-conocidas'; personajeId: string; claves: string[]; extra?: string[]; ocultas?: string[]; libre?: true; entrada?: EntradaRegistro }
+  /** Otra forma con el conjuro que ya mantiene (Cambio de forma, Formas animales): una acción (polimorfar.ts). */
+  | { tipo: 'cambiar-forma'; lanzadorId: string; formas: Record<string, FormaDeConjuro>; entrada?: EntradaRegistro; sinGasto?: true }
   | { tipo: 'lanzar-hechizo'; plan: PlanLanzamiento; entrada?: EntradaRegistro; sinGasto?: true }
   | { tipo: 'dano-conjuro'; entradaId: string; personajeId?: string; entradas: EntradaRegistro[]; plan: PlanDano }
   | { tipo: 'salvacion-muerte'; plan: PlanMuerte }
@@ -412,8 +415,11 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return pj(a.plan.personajeId);
     case 'forma-salvaje': {
       const m = pj(a.personajeId);
-      if (m || !a.forma) return m;
       const p = e.personajes.find((x) => x.id === a.personajeId);
+      if (m) return m;
+      // La de un conjuro (Polimorfar) no se deja con Forma salvaje: se acaba con el conjuro
+      if (p?.forma?.conjuro) return `${p.forma.conjuro.nombre} lo ha convertido en ${p.forma.ficha.nombre}: vuelve al acabarse el conjuro`;
+      if (!a.forma) return null;
       return p ? motivoNoForma(e, p, a.habilidadId, a.forma) : 'Ese personaje ya no está';
     }
     case 'forma-canje': {
@@ -440,6 +446,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
     case 'mover-area': case 'color-area':
       // La de un personaje, su jugador (o el DM); la de una criatura, el DM
       return instancia(e, a.actorId) ? (esDm(rol) ? null : 'Las criaturas las lleva el DM') : pj(a.actorId);
+    case 'cambiar-forma': return pj(a.lanzadorId) ?? motivoCambio(e, a.lanzadorId, a.formas);
     case 'lanzar-hechizo':
       // Basta con poder manejar a quien lanza: el conjuro sí cambia a sus objetivos, aunque sean de otro jugador
       return pj(a.plan.lanzadorId);
@@ -808,6 +815,11 @@ function reducir(e: Estado, a: Accion): Estado {
       const usos = sumarUso(x.records, plan.personajeId, 'rasgo', plan.nombre);
       return { ...x, records: plan.tirada ? sumarTirada(usos, plan.tirada, { rasgo: plan.nombre }) : usos };
     }
+    case 'cambiar-forma': {
+      const x = cambiarForma(e, a.formas);
+      const g = cuentaGasto(x, a.lanzadorId, !a.sinGasto) ? gastar(x, a.lanzadorId, 'accion') : x;
+      return a.entrada ? anotar(g, a.entrada) : g;
+    }
     case 'lanzar-hechizo': {
       const { plan } = a;
       // La metamagia gasta sus puntos; con Acelerado, la acción adicional en vez de la del conjuro
@@ -1008,7 +1020,7 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
       if (despues === e) return e;
       // Quien está en forma salvaje y cae a 0, queda incapacitado o se le acaba la forma, vuelve a la suya antes de
       // que el 0 tenga consecuencias (en 2014 recupera sus PV: formaSalvaje.ts)
-      return sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarFormas(e, despues, incapacitaForma), (p) => incapacitaForma(p, '2024'))))));
+      return sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024'))))));
     }));
   } catch (err) {
     if (err instanceof ErrorAccion) throw err;

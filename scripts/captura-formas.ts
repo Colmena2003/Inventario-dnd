@@ -14,12 +14,14 @@ const druida = { edicion, nivel: Number(opcion('nivel') ?? 6), subclase: opcion(
 
 /** Un rasgo de círculo (Starry Form, Symbiotic Entity…): en vez de la Forma salvaje, captura su ventana antes y después de usarlo. */
 const rasgo = opcion('rasgo');
+/** Un conjuro que transforma (polymorph, polymorph-2024, shapechange…): lo lanza Mérida sobre Mulán. */
+const conjuro = opcion('conjuro');
 const navegador = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 try {
   const ctx = await navegador.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: Number(opcion('escala') ?? 1) });
   await ctx.addInitScript('globalThis.__name = (f) => f');
   const p = await ctx.newPage();
-  p.setDefaultTimeout(15000);
+  p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await p.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await p.evaluate(async (d) => {
@@ -34,8 +36,17 @@ try {
       ...e.personajes[0], edicion: d.edicion, clases: [{ clase: 'Druida', nivel: d.nivel, subclase: d.subclase }], pvMax: 45, pvActual: 45,
       habilidades: [{ id: 'ws', nombre: 'Wild Shape', origen: 'Druid', detalle: 'Te transformas en una bestia.' }, ...(d.rasgo ? [{ id: 'rc', nombre: d.rasgo, tipo: 'subclase', descripcion: 'expend a use of your Wild Shape' }] : [])],
     } as never;
+    if (d.conjuro) {
+      const { cargarCompendio } = await import('/src/data/compendio/index.ts');
+      const { rasgoDeEntrada } = await import('/src/domain/compendio.ts');
+      const x = (await cargarCompendio()).find((y: { id: string }) => y.id === `conjuro:${d.conjuro}`);
+      e.personajes[0] = { ...e.personajes[0], espaciosMax: [4, 3, 3, 3, 3, 1, 1, 1, 1], habilidades: [{ ...rasgoDeEntrada(x as never, 'cj'), preparado: true }] } as never;
+    }
+    e.escenas = [{ id: 'prado', nombre: 'Prado de la torre', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }] as never;
+    e.mesa = { activa: 'prado' } as never;
+    e.fichas = e.personajes.map((q, i) => ({ id: `f-${q.id}`, escenaId: 'prado', actorId: q.id, x: 6 + 4 * i, y: 5, creada: 1, actualizada: 1 })) as never;
     guardarRol(crearLocal(e), { tipo: 'dm' });
-  }, { ...druida, rasgo });
+  }, { ...druida, rasgo, conjuro });
   await p.goto(URL_APP, { waitUntil: 'domcontentloaded' });
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.locator('button', { hasText: 'Prueba Mérida' }).first().click().catch(() => {});
@@ -44,9 +55,39 @@ try {
   const pulsar = (nombre: string | RegExp) => p.getByRole('button', { name: nombre }).first().click();
   await p.locator('[aria-label^="Mérida, "]').first().click();
   await p.waitForTimeout(500);
-  await p.getByRole('button', { name: /^Rasgos/ }).or(p.getByRole('tab', { name: /^Rasgos/ })).first().click();
+  if (conjuro) await p.getByRole('button', { name: /^Conjuros/ }).or(p.getByRole('tab', { name: /^Conjuros/ })).first().click();
+  else await p.getByRole('button', { name: /^Rasgos/ }).or(p.getByRole('tab', { name: /^Rasgos/ })).first().click();
   await foto('0-ficha');
-  if (rasgo) {
+  if (conjuro) {
+    const lanzar = async () => {
+      await p.locator('.cj-ic').and(p.getByRole('button', { name: /polymorph|shapechange|animal shapes/i })).first().click({ button: 'right' });
+      await p.getByRole('menuitem', { name: 'Lanzar' }).or(p.getByRole('button', { name: 'Lanzar', exact: true })).first().click();
+      await p.waitForSelector('.panel.lz');
+    };
+    await lanzar();
+    const mulan = p.locator('.lz-obj', { hasText: 'Mulán' });
+    if (await mulan.count()) await mulan.click();
+    await p.waitForSelector('.fs-bestia');
+    await p.locator('.ef .fs-bestia').nth(1).click();
+    await p.locator('.ef .fs-cuerpo').scrollIntoViewIfNeeded();
+    await foto('1-elegir-forma');
+    await p.locator('.panel.lz .btn.pri').last().click();
+    await p.waitForTimeout(1500);
+    await foto('2-lanzado');
+    await p.locator('[aria-label^="Mulán, "]').first().click();
+    await foto('3-transformada');
+    if (/shapechange|animal/.test(conjuro)) {
+      await p.locator('[aria-label^="Mérida, "]').first().click();
+      await lanzar();
+      await foto('4-cambiar');
+      await p.keyboard.press('Escape');
+    }
+    // En la Mesa: su token y su barra
+    await p.goto(`${URL_APP}#mesa`);
+    await p.waitForTimeout(3000);
+    await p.locator('.mf[data-actor]').nth(/shapechange/.test(conjuro) ? 0 : 1).click();
+    await foto('5-mesa');
+  } else if (rasgo) {
     const usar = new RegExp(`^Usar ${rasgo}`);
     await pulsar(usar);
     await p.waitForSelector('.panel.lz');

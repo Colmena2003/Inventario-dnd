@@ -8,6 +8,7 @@
 // (modificadores `acciones`, `adicionales` y `reacciones` de sus rasgos, objetos y efectos) y la Oleada de acción da
 // una acción más solo ese turno (`economia.extra`). Cuántas tiene, `maximoRecurso`; cuántas lleva, la economía.
 
+import { sinRasgosPropios } from './transformaciones';
 import { ataquesMultiplesForma } from './formaSalvaje';
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { efectosCondiciones, esquivaCon } from './condiciones';
@@ -240,7 +241,8 @@ export function ataquesPorAccion(e: Estado, id: string): number {
     return n && n > 1 ? Math.min(RECURSO_MAX, Math.floor(n)) : 1;
   }
   let n = 1;
-  for (const h of p?.habilidades ?? []) {
+  // Polimorfado no tiene sus rasgos: solo el Ataque múltiple de la bestia
+  for (const h of sinRasgosPropios(p) ? [] : p.habilidades ?? []) {
     const t = normal(h.nombre).replace(/^(rasgo|invocacion|eldritch invocation)\s*:\s*/, '');
     const m = t.match(/^(?:extra attack|ataque (?:extra|adicional))(?:\s*\((\d)\))?$/);
     if (m) n = Math.max(n, 1 + Number(m[1] ?? 1));

@@ -110,3 +110,13 @@
 .atq-naturales { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .atq-natural { display: flex; flex-direction: column; gap: 1px; }
 .atq-natural .lbl { font-size: 13px; }
+/* En qué está convertido (Forma salvaje, Polimorfar): bajo la sintonización, sin tapar la figura */
+.equipo-forma {
+  position: absolute; left: 50%; top: 100px; transform: translateX(-50%); z-index: 1; max-width: 320px; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px;
+  border: 1px solid var(--oro); border-radius: 30px; background: var(--t-0e0b09);
+}
+.equipo-forma > span { width: 40px; height: 40px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; border: 2px solid var(--t-8a6f3c); color: var(--t-8a7040); }
+.equipo-forma img { width: 100%; height: 100%; object-fit: cover; }
+.equipo-forma div { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.equipo-forma b { font: 600 16px var(--f-titulo); letter-spacing: .03em; color: var(--t-f1dfb0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.equipo-forma small { font: 14px var(--f-datos); color: var(--t-a99d86); }

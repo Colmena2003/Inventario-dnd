@@ -467,6 +467,16 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
         </div>
       </div>
 
+      {p.forma && (
+        <div className="equipo-forma" role="status">
+          <span>{p.forma.ficha.tokenUrl ? <img src={p.forma.ficha.tokenUrl} alt="" draggable={false} /> : <Icono d={UI.garra} />}</span>
+          <div>
+            <b>{p.forma.ficha.nombre}</b>
+            <small>{p.forma.conjuro?.nombre ?? 'Forma salvaje'}{p.pvTemporales ? ` · ${p.pvTemporales} PV temporales` : ''}{p.forma.pvPropio != null ? ` · al volver, ${p.forma.pvPropio} PV` : ''}</small>
+          </div>
+        </div>
+      )}
+
       <button type="button" className="pbtn equipo-cam" onClick={() => fichero.current?.click()}>
         <Icono d={UI.camara} />Cambiar imagen del personaje
       </button>

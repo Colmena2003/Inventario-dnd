@@ -3,6 +3,7 @@
 // movimiento y a quién deja atrás con la reacción libre (aviso de ataque de oportunidad). La pantalla dibuja esto; nada
 // de aquí impide jugar: el coste se pasa en rojo y el aviso es un aviso.
 
+import { plantillaDe } from './plantilla';
 import { actorDe, instancia } from './actor';
 import { llevaPresa } from './agarres';
 import { condicionDe, reglaDe } from './condiciones';
@@ -194,7 +195,7 @@ export function alcanceCuerpo(e: Estado, actorId: string): number {
     return Math.max(5, ...[...h.ataques, h.desarmado].map((a) => a.alcancePies?.cuerpo ?? 0));
   }
   const i = instancia(e, actorId);
-  const c = i && (e.bestiario ?? []).find((x) => x.id === i.criaturaId);
+  const c = i && plantillaDe(e, i);
   const alcances = (c?.habilidades ?? []).filter((h) => h.tipo === 'accion' || h.tipo === 'legendaria')
     .map((h) => alcanceDeTexto(`${h.detalle ?? ''} ${h.descripcion ?? ''}`) ?? 0);
   return Math.max(5, ...alcances);

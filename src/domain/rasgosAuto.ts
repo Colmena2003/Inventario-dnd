@@ -32,6 +32,7 @@ import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor } fr
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { motivoTipo } from './tiposCriatura';
+import { sinRasgosPropios } from './transformaciones';
 import type { GolpeObjetivo, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
 export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion' | 'temerario' | 'forma-salvaje' | 'circulo';
@@ -555,6 +556,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const op = r.opciones ? r.opciones.find((o) => o.id === el.opcion) ?? (el.opcion ? null : r.opciones[0]) : undefined;
   if (op === null) return { ok: false, motivo: `${h.nombre} no tiene esa opción` };
   if (r.bloqueo) return { ok: false, motivo: r.bloqueo };
+  if (sinRasgosPropios(p)) return { ok: false, motivo: `Convertido en ${p.forma!.ficha.nombre} no tiene sus rasgos` };
   // [5.5e] Con armadura pesada no se puede entrar en Furia (en 2014 sí, pero no da nada: hoja.ts)
   if (r.id === 'furia' && edicionPj(e, p) === '2024' && conArmaduraPesada(e, p.id)) return { ok: false, motivo: 'No puedes entrar en Furia con armadura pesada' };
   const alcance = op?.objetivos ?? r.objetivos;

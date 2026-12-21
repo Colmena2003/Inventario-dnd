@@ -9,6 +9,7 @@
 //     quien esté a 10 pies (30 desde el nivel 18) de un paladín consciente, él incluido: `auras`.
 // Puro.
 
+import { sinRasgosPropios } from './transformaciones';
 import { reglaDe, condicionDe } from './condiciones';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
@@ -152,6 +153,8 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
   let valor: string | null = null;
   let devocion: string | null = null;
   for (const q of e.personajes) {
+    // Polimorfado, un paladín no tiene sus auras
+    if (sinRasgosPropios(q)) continue;
     const prot = tiene(q, NOMBRES.auraProteccion), val = tiene(q, NOMBRES.auraValor), dev = tiene(q, NOMBRES.auraDevocion);
     if ((!prot && !val && !dev) || !enPie(e, q)) continue;
     const alcance = nivelDe(q, PALADIN) >= 18 ? 30 : 10;

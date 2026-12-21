@@ -5,8 +5,7 @@
 // una tras cada descanso largo). «Sin límites» deja añadir cualquier otra, si el Máster lo permite.
 // Las bestias se cargan al abrirla (cargarBestias: un archivo aparte) y sus imágenes se enlazan a 5etools.
 
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { valorDesafio } from '../domain/bestiario';
+import { useEffect, useMemo, useState } from 'react';
 import { cargarBestias, type EntradaCriatura } from '../domain/compendioCriaturas';
 import { edicionPj, type Edicion } from '../domain/ediciones';
 import { modoAutomatismo } from '../domain/automatismos';
@@ -29,14 +28,9 @@ import { CosteConIcono, PreguntaGasto } from './IconoAccion';
 import { UI } from './iconos';
 import { IconoRasgo } from './glifos';
 import { SelectorEdicion } from './Edicion';
+import { datosBestia, enGrupos, FiltroMovimiento, porDesafio, rasgosDe, TokenBestia } from './piezasBestia';
 import { Esquinas, Icono } from './piezas';
 import '../styles/formaSalvaje.css';
-
-const porDesafio = (a: EntradaCriatura, b: EntradaCriatura) => valorDesafio(b.ficha.desafio) - valorDesafio(a.ficha.desafio) || a.ficha.nombre.localeCompare(b.ficha.nombre);
-
-const MOVIMIENTOS: { id: Movimiento5e; texto: string }[] = [
-  { id: 'volar', texto: 'Vuela' }, { id: 'nadar', texto: 'Nada' }, { id: 'trepar', texto: 'Trepa' }, { id: 'excavar', texto: 'Excava' },
-];
 
 /** La edición de las bestias que miró la última vez ese personaje (en este navegador); de entrada, la suya. */
 const claveManual = (id: string) => `cofre:forma-manual:${id}`;
@@ -45,13 +39,6 @@ function manualGuardado(id: string, ed: Edicion): Edicion {
 }
 
 const conSigno = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
-
-/** Lo que dice la tarjeta de una bestia en la lista: CA, PV y velocidades (el desafío va en el título del grupo). */
-const datosBestia = (en: EntradaCriatura) =>
-  [en.ficha.ca != null ? `CA ${en.ficha.ca}` : '', en.ficha.pv != null ? `${en.ficha.pv} PV` : '', en.ficha.velocidad ?? ''].filter(Boolean).join(' · ');
-
-/** Los rasgos de la bestia (Olfato agudo, Tácticas de manada…), para leerlos antes de elegirla. */
-const rasgosDe = (en: EntradaCriatura) => (en.ficha.habilidades ?? []).filter((x) => x.tipo === 'rasgo' && x.nombre && (x.descripcion || x.detalle));
 
 /** Con `editar`, se abre ya en la lista de sus bestias (el botón del rasgo en la ficha). */
 export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje; h: HabilidadPj; onCerrar: () => void; editar?: boolean }) {
@@ -187,7 +174,7 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
       <li key={en.clave}>
         <button type="button" role={editando ? 'checkbox' : 'radio'} aria-checked={on} className={`fs-bestia ${on ? 'on' : ''}`} onDoubleClick={editando ? undefined : transformarse}
           onClick={() => { setElegida(en.clave); if (editando) alternarMarcada(en.clave); }}>
-          <span className="fs-token">{en.ficha.tokenUrl ? <img src={en.ficha.tokenUrl} alt="" loading="lazy" draggable={false} /> : <Icono d={UI.garra} size={26} />}</span>
+          <TokenBestia ficha={en.ficha} />
           <span className="fs-datos">
             <b>{en.ficha.nombre}</b>
             <small>{datosBestia(en)}</small>
@@ -198,13 +185,6 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
       </li>
     );
   };
-  /** Las tarjetas, con un título cada vez que cambia el desafío. */
-  const enGrupos = (xs: EntradaCriatura[]): ReactNode => xs.map((en, i) => (
-    <Fragment key={en.clave}>
-      {(i === 0 || xs[i - 1].ficha.desafio !== en.ficha.desafio) && <li className="fs-grupo" role="presentation">{en.ficha.desafio ? `Desafío ${en.ficha.desafio}` : 'Sin desafío'}</li>}
-      {tarjeta(en)}
-    </Fragment>
-  ));
   const vistas = (editando ? editables : disponibles).filter(busca);
   const otroManual: Edicion = manual === '2014' ? '2024' : '2014';
 
@@ -228,12 +208,12 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
 
         {actual && (
           <div className="fs-actual">
-            <span className="fs-token grande">{actual.ficha.tokenUrl ? <img src={actual.ficha.tokenUrl} alt="" draggable={false} /> : <Icono d={UI.garra} size={34} />}</span>
+            <TokenBestia ficha={actual.ficha} grande />
             <div>
               <b>Eres {actual.ficha.nombre}</b>
-              <small>{actual.edicion === '2014' ? `Con sus PV (${p.pvActual} de ${actual.pvMax}); al volver recuperas los tuyos (${actual.pvPropio})` : 'Con tus PV y tus PV temporales'}</small>
+              <small>{actual.conjuro ? `Por ${actual.conjuro.nombre}: vuelves a tu forma al acabarse el conjuro (quita su efecto)` : actual.edicion === '2014' ? `Con sus PV (${p.pvActual} de ${actual.pvMax}); al volver recuperas los tuyos (${actual.pvPropio})` : 'Con tus PV y tus PV temporales'}</small>
             </div>
-            <button type="button" className="btn pri" onClick={volver}><Icono d={UI.garra} size={15} />Volver a tu forma</button>
+            {!actual.conjuro && <button type="button" className="btn pri" onClick={volver}><Icono d={UI.garra} size={15} />Volver a tu forma</button>}
           </div>
         )}
 
@@ -318,9 +298,7 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
 
         <div className="fs-barra">
           <input type="search" className="fs-buscar" placeholder="Buscar bestia (en inglés)…" aria-label="Buscar bestia" value={texto} onChange={(e) => setTexto(e.target.value)} />
-          <div className="chips" role="group" aria-label="Cómo se mueve">
-            {MOVIMIENTOS.map((m) => <button key={m.id} type="button" aria-pressed={mueve === m.id} className={`chip ${mueve === m.id ? 'on' : ''}`} onClick={() => setMueve(mueve === m.id ? null : m.id)}>{m.texto}</button>)}
-          </div>
+          <FiltroMovimiento valor={mueve} onCambio={setMueve} />
           <SelectorEdicion valor={manual} onCambio={elegirManual} etiqueta="Manual" />
           {!editando && (
             <button type="button" className="chip fs-editar" onClick={abrirEditor} disabled={!lista || !limite} title="Quitar o añadir bestias a tu lista">
@@ -345,7 +323,7 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
           : (
             <div className="fs-cuerpo">
               {vistas.length ? (
-                <ul className="fs-lista" role={editando ? 'group' : 'radiogroup'} aria-label={editando ? 'Bestias de tu lista' : 'Bestias'}>{enGrupos(vistas)}</ul>
+                <ul className="fs-lista" role={editando ? 'group' : 'radiogroup'} aria-label={editando ? 'Bestias de tu lista' : 'Bestias'}>{enGrupos(vistas, tarjeta)}</ul>
               ) : (
                 <div className="fs-vacio">
                   <p>{!limite ? 'Forma salvaje pide nivel 2 de druida.' : q || mueve ? 'Ninguna bestia encaja con la búsqueda.' : `No tienes ninguna bestia del manual de ${manual} en tu lista.`}</p>
@@ -361,7 +339,7 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
                 {entrada && vista ? (
                   <>
                     <div className="fs-vista-cab">
-                      <span className="fs-token grande">{entrada.ficha.tokenUrl ? <img src={entrada.ficha.tokenUrl} alt="" draggable={false} /> : <Icono d={UI.garra} size={34} />}</span>
+                      <TokenBestia ficha={entrada.ficha} grande />
                       <div>
                         <b>{entrada.ficha.nombre}</b>
                         <small>{[entrada.ficha.tamano, `VD ${entrada.ficha.desafio ?? '—'}`, entrada.fuente].filter(Boolean).join(' · ')}</small>

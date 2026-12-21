@@ -3,6 +3,7 @@
 // a su derecha. Al pasar por un icono sale una ventana con lo esencial; el clic derecho, el resto de opciones.
 // Quien no prepara (preparadosMax) tiene todo lo aprendido listo: el clic en el libro lanza.
 
+import { mantieneForma } from '../domain/polimorfar';
 import { textoEnPies } from '../domain/distancias';
 import { lazy, Suspense, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -139,6 +140,8 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
   const lanzarDesde = (e: { clientX: number; clientY: number }, x: HabilidadPj) => {
     if (!x.conjuro) { acciones.enviar(x); avisar(`${x.nombre} no tiene nivel guardado: edítalo para que gaste espacios`); return; }
+    // Cambio de forma, ya lanzado: se abre para cambiar de forma aunque no queden espacios
+    if (acciones.automatico && mantieneForma(estado, p.id, x)) { setLanzando(x); return; }
     const opciones = opcionesDe(p, x, extra, hoja.edicion);
     if (!opciones.length) { avisar(x.conjuro.innato ? `${x.nombre}: sin usos` : `${x.nombre}: no quedan espacios de nivel ${x.conjuro.nivel} o superior`, true); return; }
     if (acciones.automatico) { setLanzando(x); return; }

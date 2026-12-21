@@ -25,7 +25,7 @@ import { cambiarPv, estaMuerto } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
-import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
+import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaDeConjuro, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
 import type { CanjeForma, ListaFormas } from '../../domain/formasDruida';
 import type { ModoLuz } from '../../domain/luzMano';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
@@ -102,6 +102,8 @@ export interface AreaCombate {
   usarRasgo: (eleccion: EleccionRasgo, opciones?: { sinGasto?: boolean }) => { ok: true; texto: string; tras?: Promise<void> } | Fallo;
   /** Forma salvaje: se transforma en esa forma (copiada del compendio) o, con null, vuelve a la suya. El motivo si no puede. */
   formaSalvaje: (personajeId: string, habilidadId: string, forma: Omit<FormaSalvaje, 'pvPropio' | 'pvMax'> | null, opciones?: { sinGasto?: boolean }) => string | null;
+  /** Otra forma con el conjuro que ya mantiene (Cambio de forma, Formas animales): polimorfar.ts. El motivo si no puede. */
+  cambiarForma: (lanzadorId: string, formas: Record<string, FormaDeConjuro>, opciones?: { sinGasto?: boolean }) => string | null;
   /** [2014] Combat Wild Shape: se cura con un espacio (1d8 por nivel) estando transformado. El motivo si no puede. */
   formaCurar: (personajeId: string, nivel: number, pacto: boolean, opciones?: { sinGasto?: boolean }) => string | null;
   /** [2024] Canjea usos de Forma salvaje por espacios o al revés (Resurgimiento salvaje, Mago de la naturaleza). El motivo si no puede. */
@@ -330,6 +332,17 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const texto = forma ? `${quien} se transforma en ${forma.ficha.nombre}` : `${quien} vuelve a su forma${p.forma ? ` (deja de ser ${p.forma.ficha.nombre})` : ''}`;
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'forma-salvaje', personajeId, habilidadId, forma, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) }) || null;
+    };
+    /** Otra forma con el conjuro que ya mantiene (Cambio de forma, Formas animales), sin gastar otro espacio. */
+    const cambiarForma = (lanzadorId: string, formas: Record<string, FormaDeConjuro>, op: { sinGasto?: boolean } = {}) => {
+      const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: lanzadorId });
+      if (sin) return sin;
+      const p = estado.personajes.find((x) => x.id === lanzadorId);
+      if (!p) return 'Ese personaje ya no está';
+      const quien = primerNombre(p.nombre);
+      const cuales = Object.entries(formas).map(([id, f]) => `${id === p.id ? quien : primerNombre(actorDe(estado, id)?.nombre ?? '')}, ${f.ficha.nombre}`).join('; ');
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto: `Cambia de forma: ${cuales}`, icono: 'efecto' });
+      return b.hacer({ tipo: 'cambiar-forma', lanzadorId, formas, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) }) || null;
     };
     const formaCurar = (personajeId: string, nivel: number, pacto: boolean, op: { sinGasto?: boolean } = {}) => {
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
@@ -725,7 +738,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, cambiarForma, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }

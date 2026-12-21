@@ -21,7 +21,7 @@ import { hoja } from '../domain/hoja';
 import { areaApunta, contraConjuro, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { primerNombre } from '../domain/reglas';
 import { metamagiasPara, puntosHechiceria, TIPOS_TRANSMUTABLES, type IdMetamagia } from '../domain/metamagia';
-import type { Estado, HabilidadPj, Personaje } from '../domain/tipos';
+import type { Estado, FormaDeConjuro, HabilidadPj, Personaje } from '../domain/tipos';
 import { piesEntre, textoContra } from '../domain/apuntar';
 import { escenaDe } from '../domain/escenas';
 import { fichaDeActor } from '../domain/fichas';
@@ -40,6 +40,9 @@ import { Esquinas, Icono } from './piezas';
 import { edicionPj } from '../domain/ediciones';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
 import { conModo, modosDe } from '../domain/modosConjuro';
+import { puedeCambiar, transformadosPor } from '../domain/polimorfar';
+import { transformacionDe } from '../domain/transformaciones';
+import { ElegirForma } from './ElegirForma';
 import { CartasEleccion, useUltimaEleccion } from './CartasEleccion';
 
 const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
@@ -55,7 +58,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   criatura?: { estado: Estado; lanzar: (el: EleccionLanzamiento) => { ok: true; texto: string } | { ok: false; motivo: string } };
 }) {
   const cofre = useCofre();
-  const { rol, lanzarHechizo } = cofre;
+  const { rol, lanzarHechizo, cambiarForma } = cofre;
   const estado = criatura?.estado ?? cofre.estado;
   const esDm = rol?.tipo === 'dm';
   const avisar = useAvisar();
@@ -178,6 +181,18 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     if (limite === 1) { quitarOtro([]); poner([c.id]); }
   };
 
+  // Polimorfar y los suyos: en qué se convierte cada uno (polimorfar.ts). Uno mismo y los suyos se dejan, salvo que se diga
+  const tr = transformacionDe(hechizo);
+  const [formas, setFormas] = useState<Record<string, FormaDeConjuro>>({});
+  const [voluntad, setVoluntad] = useState<Record<string, boolean>>({});
+  const transformados = tipoObjetivo === 'yo' ? [p.id] : elegidos;
+  const seDeja = (id: string) => id === p.id || (voluntad[id] ?? candidatos.some((x) => x.id === id && (x.afiliacion === 'party' || x.afiliacion === 'aliado')));
+  const voluntarios = tr && hechizo.salvacion ? transformados.filter(seDeja) : [];
+  // Si ya lo mantiene (Cambio de forma, Formas animales), con una acción se cambia de forma sin gastar otro espacio
+  const mantiene = tr && puedeCambiar(tr) && !criatura ? transformadosPor(estado, p.id, tr) : [];
+  const [cambiando, setCambiando] = useState(mantiene.length > 0 && !opciones.length);
+  const suForma = Object.fromEntries(transformados.flatMap((id) => (formas[id] ? [[id, formas[id]]] : [])));
+
   const colorArea = (() => {
     const propio = colorPropioConjuro(hechizo.nombre);
     if (propio) return propio;
@@ -190,6 +205,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     lanzadorId: p.id, hechizo: base, ...(modo && modos.length ? { modo } : {}), nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
     objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
     ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
+    ...(tr ? { formas: suForma, ...(voluntarios.length ? { voluntarios } : {}) } : {}),
     ...(meta.length ? { metamagia: meta } : {}), ...(meta.includes('transmutado') && transmutarA ? { transmutarA } : {}),
   };
 
@@ -240,6 +256,14 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     onCerrar();
   };
 
+  const cambiar = () => {
+    const ids = mantiene.map((x) => x.id);
+    const m = cambiarForma(p.id, Object.fromEntries(ids.flatMap((id) => (formas[id] ? [[id, formas[id]]] : []))), gasto && !gastaSi ? { sinGasto: true } : {});
+    if (m) { avisar(m, true); return; }
+    if (!chat.abierto) chat.abrir('registro');
+    onCerrar();
+  };
+
   const estadoPv = (q: Personaje) => { const hq = hoja(estado, q); return `${hq.pvActual}/${hq.pvMax.total} PV · CA ${hq.ca.total}`; };
   const vidaDe = (esPersonaje: boolean) => modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje });
   const grupos = (['party', 'aliado', 'neutral', 'enemigo'] as Afiliacion[])
@@ -254,7 +278,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   return (
     <Capa>
       <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="lz-t" className="panel lz">
+      <section role="dialog" aria-modal="true" aria-labelledby="lz-t" className={`panel lz ${tr ? 'fs' : ''}`}>
         <Esquinas />
         <header className="lz-cab">
           <span className="lz-ic" aria-hidden="true">{hechizo.iconoUrl ? <img src={hechizo.iconoUrl} alt="" /> : <Icono d={UI.rayo} size={26} />}</span>
@@ -268,6 +292,17 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
 
+        {mantiene.length > 0 && tr && (
+          <div className="ef-activa">
+            <p>Lo mantienes: {mantiene.map((x) => `${primerNombre(actorDe(estado, x.id)?.nombre ?? '')} es ${x.efecto.forma!.ficha.nombre}`).join(', ')}.</p>
+            {opciones.length > 0 && <button type="button" className={`btn ${cambiando ? 'sec' : 'pri'} peq`} aria-pressed={cambiando} onClick={() => { setCambiando(!cambiando); setFormas({}); }}>
+              {cambiando ? 'Lanzarlo de nuevo' : 'Cambiar de forma (sin gastar espacio)'}
+            </button>}
+          </div>
+        )}
+        {cambiando && tr && <ElegirForma cambia estado={estado} t={tr} objetivos={mantiene.map((x) => x.id)} formas={formas} onFormas={setFormas} />}
+
+        {!cambiando && <>
         {modos.length > 0 && (
           <CartasEleccion titulo="Cómo lanzarlo" conTexto opciones={modos.map((m) => ({ valor: m.nombre, texto: m.texto }))} valor={modo} onElegir={elegirModo} />
         )}
@@ -392,17 +427,25 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
           )}
         </div>}
 
+        {!sinForma && tr && (
+          <ElegirForma estado={estado} t={tr} objetivos={transformados} formas={formas} onFormas={setFormas}
+            {...(hechizo.salvacion ? { voluntarios: new Set(voluntarios), onVoluntario: (id: string, si: boolean) => setVoluntad((v) => ({ ...v, [id]: si })) } : {})} />
+        )}
+
         {lejos.length > 0 && <p className="lz-aviso">{lejos.map((id) => actorDe(estado, id)?.nombre).join(', ')}: fuera de alcance (llega a {llega} pies).</p>}
         {textoDeContra && <p className="lz-contra">{textoDeContra}</p>}
         {vista.termina && <p className="lz-aviso">Dejará de concentrarse en {vista.termina}.</p>}
         {c.pendiente && <p className="lz-pendiente"><b>Para la mesa:</b> {c.pendiente}</p>}
+        </>}
 
         <footer className="ed-pie">
-          {motivo && <span className="lz-falta" role="status">{motivo}</span>}
+          {motivo && !cambiando && <span className="lz-falta" role="status">{motivo}</span>}
           <span style={{ flex: 1 }} />
           {gasto && <PreguntaGasto recurso={gasto} si={gastaSi} onCambiar={setGastaSi} />}
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" disabled={!!motivo} onClick={lanzar}><Icono d={UI.rayo} size={15} />Lanzar</button>
+          {cambiando
+            ? <button type="button" className="btn pri" disabled={!mantiene.some((x) => formas[x.id])} onClick={cambiar}><Icono d={UI.garra} size={15} />Cambiar de forma</button>
+            : <button type="button" className="btn pri" disabled={!!motivo} onClick={lanzar}><Icono d={UI.rayo} size={15} />Lanzar</button>}
         </footer>
       </section>
     </Capa>

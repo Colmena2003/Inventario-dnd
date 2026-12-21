@@ -16,6 +16,8 @@ import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { esRasgoForma, habilidadesDeForma } from '../../domain/formaSalvaje';
+import { mantieneForma } from '../../domain/polimorfar';
+import { sinRasgosPropios } from '../../domain/transformaciones';
 import { costeDeRasgo } from '../../domain/circulosDruida';
 import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
 import { agotado, recetaDe } from '../../domain/rasgosAuto';
@@ -321,7 +323,9 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const habsObjetos = useMemo(() => habilidadesDeObjetos(estado, p), [estado, p]);
   // En forma salvaje, también las acciones de la bestia que no son un ataque (el Remolino, el Pisotón): formaSalvaje.ts
   const deForma = useMemo(() => (p.forma ? habilidadesDeForma(p.forma.ficha) : []), [p.forma]);
-  const cont = useMemo(() => contenidoBarra([...(p.habilidades ?? []), ...habsObjetos, ...deForma], deObjetos, estado.objetos, p.id), [p.habilidades, habsObjetos, deForma, deObjetos, estado.objetos, p.id]);
+  // Polimorfado no tiene ni sus rasgos ni sus objetos (transformaciones.ts)
+  const ajeno = sinRasgosPropios(p);
+  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? [] : deObjetos, ajeno ? [] : estado.objetos, p.id), [p.habilidades, ajeno, habsObjetos, deForma, deObjetos, estado.objetos, p.id]);
   const vista = useVistaObjeto();
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
@@ -331,6 +335,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
 
   const lanzar = (e: MouseEvent, x: HabilidadPj) => {
     if (!x.conjuro) { acciones.enviar(x); return; }
+    if (acciones.automatico && mantieneForma(estado, p.id, x)) { setLanzando(x); return; }
     const opciones = opcionesDe(p, x, extra, h.edicion);
     if (!opciones.length) { avisar(x.conjuro.innato ? `${x.nombre}: sin usos` : `${x.nombre}: no quedan espacios de nivel ${x.conjuro.nivel} o superior`, true); return; }
     if (acciones.automatico) { setLanzando(x); return; }
@@ -381,12 +386,12 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const pagaForma = !conjuro && pagaConForma(x);
     const usos = x.usosMax != null ? x.usos ?? x.usosMax : pagaForma ? usosFormaDe(estado, p) : undefined;
     // Transformado, Forma salvaje es volver a su forma: no se apaga aunque no le queden usos, y lleva la cara de la bestia
-    const formaActiva = !conjuro && !!p.forma && esRasgoForma(x.nombre);
+    const formaActiva = !conjuro && !!p.forma && !p.forma.conjuro && esRasgoForma(x.nombre);
     // [2024] Sin usos pero con Resurgimiento salvaje, su ventana deja recuperar uno con un espacio
     // La Forma estelar puesta, sin usos, aún deja curar con el Cáliz o cambiar de constelación
     const rc = pagaForma ? recetaDe(estado, p, x) : null;
     const resurge = !conjuro && !formaActiva && esRasgoForma(x.nombre) && !!recetaDe(estado, p, x)?.sinUso;
-    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length : usos === 0 && !formaActiva && !resurge && !(rc && !agotado(x, rc));
+    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length && !mantieneForma(estado, p.id, x) : usos === 0 && !formaActiva && !resurge && !(rc && !agotado(x, rc));
     // Como en BG3: también se oscurece si este turno ya no le queda la acción (o la adicional, o la reacción) que cuesta
     const costes = costesHabilidad(estado, p.id, x);
     const apagado = sinRecurso || sinPagar(costes);

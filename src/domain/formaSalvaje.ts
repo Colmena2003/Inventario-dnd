@@ -17,8 +17,9 @@
 
 import { modificador } from './reglas';
 import { norm } from './texto';
+import { reglaForma } from './transformaciones';
 import type { Edicion } from './ediciones';
-import type { AtaqueCriatura, Caracteristica, Criatura, EfectoAtaque, Estado, FormaSalvaje, Habilidad, HabilidadCriatura, HabilidadPj, Movimiento5e, ParteDanoCriatura, Personaje, Tamano } from './tipos';
+import type { AtaqueCriatura, Caracteristica, Criatura, EfectoAtaque, Estado, FormaSalvaje, Habilidad, HabilidadCriatura, HabilidadPj, Instancia, Movimiento5e, ParteDanoCriatura, Personaje, Tamano } from './tipos';
 
 /** El efecto que marca la forma (y su duración) en la ficha y sobre el token. */
 export const EFECTO_FORMA = 'Forma salvaje';
@@ -91,7 +92,7 @@ export function fichaDeForma(c: Omit<Criatura, 'id' | 'creada' | 'actualizada'>)
 }
 
 /** Bonificación por competencia de la bestia (la suya o la de su desafío). */
-function competenciaBestia(f: FormaSalvaje['ficha']): number {
+export function competenciaBestia(f: FormaSalvaje['ficha']): number {
   if (f.competencia != null) return f.competencia;
   const vd = f.desafio ?? '0';
   const n = vd.includes('/') ? Number(vd.split('/')[0]) / Number(vd.split('/')[1]) : Number(vd);
@@ -117,14 +118,19 @@ export function habilidadBestia(f: FormaSalvaje['ficha'], hab: Habilidad, car: C
 /**
  * El personaje con el cuerpo de la bestia, para su hoja: FUE, DES y CON, velocidad a pie, tamaño y espacio. Lo demás
  * (CA, otras velocidades, PV de 2014, sentidos, ataques) lo pone la hoja leyendo `p.forma`.
+ * Con Polimorfar y los suyos, además, sin sus rasgos ni sus competencias y, si el conjuro lo dice, con la mente de la
+ * bestia (transformaciones.ts).
  */
 export function conCuerpoDeForma(p: Personaje): Personaje {
   const f = p.forma?.ficha;
   if (!f) return p;
   const c = f.caracteristicas ?? {};
   const v = velocidadesForma(f.velocidad);
+  const regla = reglaForma(p.forma);
   return {
     ...p,
+    ...(regla?.sinRasgos ? { clases: [], raza: '', habilidades: [], competencias: undefined, resistencias: [], caExtra: 0, caSinArmadura: null, caracteristicaConjuros: null } : {}),
+    ...(regla?.mente ? { int: c.int ?? p.int, sab: c.sab ?? p.sab, car: c.car ?? p.car } : {}),
     fue: c.fue ?? p.fue, des: c.des ?? p.des, con: c.con ?? p.con,
     velocidad: v.caminar ?? 0,
     tamano: tamanoForma(f.tamano) ?? p.tamano,
@@ -267,9 +273,11 @@ export function volverDeForma(e: Estado, pjId: string, sobra = 0): Estado {
   return conPersonaje(e, pjId, (p) => {
     if (!p.forma) return p;
     const { forma, ...resto } = p;
-    const efectos = (p.efectos ?? []).filter((x) => x.nombre !== EFECTO_FORMA);
+    const efectos = (p.efectos ?? []).filter((x) => (forma.conjuro ? x.id !== forma.conjuro.efectoId : x.nombre !== EFECTO_FORMA));
     const sinEfecto = efectos.length ? { ...resto, efectos } : (({ efectos: _x, ...y }) => (void _x, y))(resto);
     if (forma.edicion === '2014' && forma.pvPropio != null) return { ...sinEfecto, pvActual: Math.max(0, forma.pvPropio - Math.max(0, sobra)) };
+    // [2024] «These Temporary Hit Points vanish if any remain when the spell ends»
+    if (forma.conjuro) { const { pvTemporales: _t, ...sin } = sinEfecto; void _t; return sin; }
     return sinEfecto;
   });
 }
@@ -286,13 +294,33 @@ export function sincronizarFormas(antes: Estado, despues: Estado, incapacita: In
   if (antes.personajes === despues.personajes) return despues;
   let r = despues;
   for (const p of despues.personajes) {
-    if (!p.forma) continue;
+    // La de un conjuro se acaba por lo suyo (polimorfar.ts)
+    if (!p.forma || p.forma.conjuro) continue;
     const sinEfecto = !(p.efectos ?? []).some((x) => x.nombre === EFECTO_FORMA);
     const aCero = p.pvActual <= 0;
     const muerto = (p.muerte?.fallos ?? 0) >= 3;
     if (sinEfecto || aCero || muerto || incapacita(p, p.forma.edicion)) r = volverDeForma(r, p.id);
   }
   return r;
+}
+
+/** Una criatura vuelve a la suya (Polimorfar); `sobra`, el daño que le pasa [2014]. */
+export function criaturaVuelve(i: Instancia, sobra = 0): Instancia {
+  const { forma, pvTemporales, ...resto } = i;
+  if (!forma) return i;
+  const efectos = (i.efectos ?? []).filter((x) => x.id !== forma.conjuro?.efectoId);
+  const r: Instancia = { ...resto, ...(i.efectos ? { efectos } : {}) };
+  if (forma.edicion !== '2014' || forma.pvPropio == null) return r;
+  return { ...r, ...(pvTemporales ? { pvTemporales } : {}), pvMax: forma.pvMaxPropio ?? i.pvMax, pvActual: Math.max(0, forma.pvPropio - Math.max(0, sobra)) };
+}
+
+/** Daño ya ajustado a una criatura: primero sus PV temporales; polimorfada en 2014, lo que sobra le llega a ella. */
+export function conDanoCriatura(i: Instancia, dano: number): Instancia {
+  const temp = i.pvTemporales ?? 0, absorbe = Math.min(temp, dano), pasa = dano - absorbe;
+  const { pvTemporales: _t, ...resto } = i;
+  void _t;
+  const r: Instancia = { ...resto, ...(temp - absorbe ? { pvTemporales: temp - absorbe } : {}), pvActual: Math.max(0, i.pvActual - pasa) };
+  return i.forma?.edicion === '2014' && i.forma.pvPropio != null && pasa >= i.pvActual ? criaturaVuelve(r, pasa - i.pvActual) : r;
 }
 
 /** El daño que le pasa a su forma normal si un golpe deja a la bestia (2014) a 0: el que sobra tras gastar sus PV. */
@@ -306,13 +334,14 @@ export function sobraDeForma(p: Personaje, dano: number): number | null {
 
 /** Druida del Círculo de la Luna de esa edición y desde ese nivel de druida (sus rasgos en forma salvaje). */
 export const lunaDesde = (p: Pick<Personaje, 'clases' | 'forma'>, ed: Edicion, nivel: number) =>
-  !!p.forma && p.forma.edicion === ed && esLuna(p) && nivelDruida(p) >= nivel;
+  !!p.forma && !p.forma.conjuro && p.forma.edicion === ed && esLuna(p) && nivelDruida(p) >= nivel;
 
 /**
  * [5e] Beast Spells (nivel 18, 2014 y 2024): puede lanzar sus conjuros transformado (en 2014, los de druida sin
  * componentes materiales; en 2024, salvo los que piden un material con coste o lo gastan).
+ * Con un conjuro (Polimorfar…), lo que diga el suyo: solo Cambio de forma deja.
  */
-export const lanzaEnForma = (p: Pick<Personaje, 'clases'>) => nivelDruida(p) >= 18;
+export const lanzaEnForma = (p: Pick<Personaje, 'clases' | 'forma'>) => (p.forma?.conjuro ? !!reglaForma(p.forma)?.lanza : nivelDruida(p) >= 18);
 
 /** Si el id de un arma es un ataque de la forma salvaje (hoja.ts, `ataquesDeBestia`). */
 export const esAtaqueDeForma = (objetoId: string | undefined) => !!objetoId && /^natural:forma:/.test(objetoId);
@@ -340,7 +369,8 @@ export function habilidadesDeForma(f: FormaSalvaje['ficha']): HabilidadPj[] {
   const pb = competenciaBestia(f);
   const r: HabilidadPj[] = [];
   for (const h of f.habilidades ?? []) {
-    if (h.tipo === 'rasgo' || !h.nombre || /^(multiattack|ataque m[uú]ltiple)$/i.test(h.nombre) || h.ataque?.tirada) continue;
+    // [5e] Transformado no hay acciones legendarias
+    if (h.tipo === 'rasgo' || h.tipo === 'legendaria' || !h.nombre || /^(multiattack|ataque m[uú]ltiple)$/i.test(h.nombre) || h.ataque?.tirada) continue;
     const coste = h.tipo === 'reaccion' ? '1 reacción' : h.gasto === 'adicional' ? '1 acción adicional' : '1 acción';
     const base: HabilidadPj = { id: `forma:${h.id}`, nombre: h.nombre, tipo: 'otro', coste, descripcion: h.descripcion ?? h.detalle ?? '', origen: f.nombre, ...(h.coste ? { recarga: h.coste } : {}) };
     const s = h.ataque?.salvacion;

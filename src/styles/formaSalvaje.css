@@ -90,3 +90,10 @@
   .fs-actual { flex-wrap: wrap; }
 }
 .fs-cura h3 small { text-transform: none; letter-spacing: 0; font: 13px var(--f-datos); color: var(--t-a99d86); }
+
+/* Los conjuros que transforman (ui/ElegirForma.tsx), dentro de la ventana de lanzar */
+.ef-quien { display: flex; flex-wrap: wrap; gap: 6px; }
+.ef-quien .chip.falta { border-style: dashed; }
+.ef-deja { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.ef-activa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--oro); background: linear-gradient(180deg, var(--t-16120e), var(--t-0d0b09)); }
+.ef-activa p { flex: 1; min-width: 220px; margin: 0; font: 15px var(--f-datos); color: var(--texto); }

@@ -9,6 +9,7 @@ import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, textoRecarga, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
 import { costeDeRasgo } from '../domain/circulosDruida';
+import { mantieneForma } from '../domain/polimorfar';
 import { gastoForma } from '../domain/formaSalvaje';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -86,7 +87,8 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
     const opciones = opcionesDe(p, h, [], edicionPj(estado, p));
     const lanzar = (o: (typeof opciones)[number]) => acciones.lanzar(h, o);
     let boton: ReactNode;
-    if (!opciones.length) {
+    const mantiene = acciones.automatico && mantieneForma(estado, p.id, h);
+    if (!opciones.length && !mantiene) {
       boton = (
         <button type="button" className={`${clase} apagado`} aria-disabled="true" title={h.conjuro.innato ? 'Sin usos' : `Sin espacios libres de nivel ${h.conjuro.nivel} o superior`} aria-label={`Lanzar ${h.nombre}: sin espacios`} onClick={() => avisar(h.conjuro!.innato ? `${h.nombre}: sin usos` : `${h.nombre}: no quedan espacios de nivel ${h.conjuro!.nivel} o superior`, true)}>
           {dentro('Lanzar')}

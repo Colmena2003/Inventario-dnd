@@ -101,6 +101,7 @@ export function motivoNoForma(e: Estado, p: Personaje, habilidadId: string, form
   if (forma.edicion !== ed) return `La forma es de las reglas de ${forma.edicion} y el personaje juega con las de ${ed}`;
   if (nivelDruida(p) < 2) return 'Forma salvaje pide nivel 2 de druida';
   if (p.pvActual <= 0) return 'A 0 PV no se puede transformar';
+  if (p.forma?.conjuro) return `${p.forma.conjuro.nombre} ya lo ha convertido en ${p.forma.ficha.nombre}`;
   if (usosQuedan(p, h, ed) < usosQueGasta(forma.clave)) return 'No quedan usos de Forma salvaje';
   const etiquetas = esFormaElemental(forma.clave) ? ['forma elemental'] : [];
   const extra = (p.formasExtra ?? []).includes(forma.clave);
