@@ -136,3 +136,28 @@ describe('A1.9: la ficha por campos y las condiciones por añadir y quitar', () 
     expect(pj(quitada, pj1.id).condiciones).toEqual(['Cegado']);
   });
 });
+
+describe('eliminar-personaje: no deja cabos sueltos', () => {
+  const bendecir = (id: string, lanzadorId: string) =>
+    ({ id, nombre: 'Bendecir', concentracion: true, modificadores: [], duracion: { tipo: 'indefinida' }, lanzadorId, lanzamientoId: 'l-bendecir' });
+
+  it('acaba lo que mantenía con concentración en otros y deja lo demás', () => {
+    const otro = { id: 'otro', nombre: 'Escudo de fe', concentracion: true, modificadores: [], duracion: { tipo: 'indefinida' }, lanzadorId: 'dm' };
+    const e1: Estado = { ...e0, personajes: e0.personajes.map((p) => (p.id === pj2.id ? { ...p, efectos: [bendecir('b2', pj1.id), otro] } : p.id === pj1.id ? { ...p, efectos: [bendecir('b1', pj1.id)] } : p)) } as Estado;
+    const r = hacer(e1, { tipo: 'eliminar-personaje', personajeId: pj1.id });
+    expect(r.personajes.some((p) => p.id === pj1.id)).toBe(false);
+    expect(pj(r, pj2.id).efectos?.map((ef) => ef.id)).toEqual(['otro']);
+  });
+
+  it('cancela sus peticiones pendientes, las suyas y las que le hicieron, y deja las resueltas', () => {
+    const base = { fecha: 1, objetoNombre: 'Daga', icono: 'bag', rareza: 'común' as const, cantidad: 1, destino: { propietario: { tipo: 'alijo' as const } }, autor: 'x' };
+    const e1: Estado = { ...e0, peticiones: [
+      { ...base, id: 'p1', objetoId: 'o1', dueno: pj2.id, solicitante: pj1.id, estado: 'pendiente' },
+      { ...base, id: 'p2', objetoId: 'o2', dueno: pj1.id, solicitante: pj2.id, estado: 'pendiente' },
+      { ...base, id: 'p3', objetoId: 'o3', dueno: pj1.id, solicitante: pj2.id, estado: 'aceptada' },
+    ] };
+    const r = hacer(e1, { tipo: 'eliminar-personaje', personajeId: pj1.id });
+    expect(r.peticiones?.map((p) => [p.id, p.estado])).toEqual([['p1', 'cancelada'], ['p2', 'cancelada'], ['p3', 'aceptada']]);
+    expect(r.peticiones?.[0].motivo).toMatch(/ha dejado la party/);
+  });
+});
