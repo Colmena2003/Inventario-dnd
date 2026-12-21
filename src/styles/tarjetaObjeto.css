@@ -175,7 +175,6 @@
 .vo .vo-pie .btn { white-space: nowrap; padding: 0 18px; }
 
 /* Tarjeta al pasar el ratón y, si se equipa, la de lo que llevas en ese hueco al lado (Tooltip.tsx) */
-/* No atrapa el ratón: tapa las ranuras vecinas, que tienen que poder abrir la suya. Se lee con la rueda desde la ranura. */
 .tt-grupo { position: absolute; z-index: 36; display: flex; align-items: flex-start; pointer-events: none; }
 .tt-grupo > .to-flotante, .tt-grupo .to-grupo { position: relative; }
 .tt-equipado { display: flex; flex-direction: column; }

@@ -1,10 +1,10 @@
 // La vista previa de un objeto al pasar el ratón por su ranura (Individual, Grupo, bolsas): la tarjeta común de los
 // objetos (TarjetaObjeto.tsx), con lo que lleva dentro si es una bolsa y las indicaciones de ratón aparte, al final.
-// Nunca es más alta que el lienzo: el cuerpo se desplaza con la rueda sin salir de la ranura. La tarjeta no atrapa el
-// ratón (tapa las ranuras vecinas): al salir de la ranura se cierra al instante y la de al lado abre la suya. Si el objeto se equipa, al lado sale la tarjeta de lo que ya llevas en
+// Nunca es más alta que el lienzo: el cuerpo se desplaza dentro. Se puede pasar el ratón de la ranura a la tarjeta sin
+// que se cierre, para leerla entera con la rueda. Si el objeto se equipa, al lado sale la tarjeta de lo que ya llevas en
 // ese hueco, con el rótulo «Equipado» (compararEquipo.ts), como en Baldur's Gate 3.
 
-import { createContext, forwardRef, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { equipadosAComparar, huecoAlEquipar } from '../domain/compararEquipo';
 import { nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import { contenidoDe, fmtKg, pesoContenidoCargaKg, pesoContenidoKg } from '../domain/reglas';
@@ -20,7 +20,7 @@ import { TarjetaObjeto } from './TarjetaObjeto';
 type Extra = { ayuda?: string; extra?: ReactNode };
 type Pos = { objeto: Objeto; x: number; y: number; w: number } & Extra;
 
-/** `salir`: el ratón deja la ranura y la tarjeta se cierra al instante. */
+/** `salir`: el ratón deja la ranura; se cierra casi al momento (la tarjeta no atrapa el ratón: 2026-12-21). */
 const C = createContext<{ mostrar: (o: Objeto, el: Element, x?: Extra) => void; ocultar: () => void; salir: () => void }>({ mostrar: () => {}, ocultar: () => {}, salir: () => {} });
 export const useTooltip = () => useContext(C);
 
@@ -28,6 +28,10 @@ const ANCHO = 392;
 /** Lo que ocupa arriba la barra de pestañas: la tarjeta no la tapa. */
 const ARRIBA = 84;
 const MARGEN = 14;
+/** Lo que espera a cerrarse al dejar la ranura: lo justo para no parpadear al pasar a la ranura de al lado (que la
+ *  vuelve a abrir). Antes eran 200 ms y la tarjeta atrapaba el ratón: al apartarlo hacia ella se quedaba abierta y
+ *  tapaba las ranuras vecinas. Ahora no atrapa el ratón y lo largo se lee con la rueda (ver VistaPrevia). */
+const GRACIA = 60;
 /** Separación entre la tarjeta del objeto y la de lo equipado. */
 const HUECO = 10;
 /** Lo que ocupa el rótulo «Equipado» encima de su tarjeta. */
@@ -36,38 +40,24 @@ const ROTULO = 26;
 export function TooltipProvider({ lienzo, escala, children }: { lienzo: RefObject<HTMLDivElement>; escala: number; children: ReactNode }) {
   const [pos, setPos] = useState<Pos | null>(null);
   const { arrastre } = useArrastre();
-  const tarjeta = useRef<HTMLDivElement>(null);
+  const espera = useRef<number | undefined>(undefined);
 
   const mostrar = useCallback((objeto: Objeto, el: Element, x?: Extra) => {
     const base = lienzo.current?.getBoundingClientRect();
     if (!base) return;
+    window.clearTimeout(espera.current);
     const r = el.getBoundingClientRect();
     setPos({ objeto, x: (r.left - base.left) / escala, y: (r.top - base.top) / escala, w: r.width / escala, ...x });
   }, [lienzo, escala]);
 
-  const ocultar = useCallback(() => setPos(null), []);
-  const api = useMemo(() => ({ mostrar, ocultar, salir: ocultar }), [mostrar, ocultar]);
-  const abierta = !!pos;
-
-  // Con la tarjeta abierta (el ratón está en la ranura), la rueda desplaza su cuerpo si no cabe entera; si ya está
-  // en el tope, la rueda sigue moviendo la página como siempre
-  useEffect(() => {
-    if (!abierta) return;
-    const rueda = (e: WheelEvent) => {
-      const cuerpos = [...(tarjeta.current?.querySelectorAll<HTMLElement>('.to-cuerpo') ?? [])];
-      const c = cuerpos.find((x) => (e.deltaY > 0 ? x.scrollTop + x.clientHeight < x.scrollHeight - 1 : x.scrollTop > 0));
-      if (!c) return;
-      e.preventDefault();
-      c.scrollTop += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-    };
-    window.addEventListener('wheel', rueda, { passive: false });
-    return () => window.removeEventListener('wheel', rueda);
-  }, [abierta]);
+  const ocultar = useCallback(() => { window.clearTimeout(espera.current); setPos(null); }, []);
+  const salir = useCallback(() => { window.clearTimeout(espera.current); espera.current = window.setTimeout(() => setPos(null), GRACIA); }, []);
+  const api = useMemo(() => ({ mostrar, ocultar, salir }), [mostrar, ocultar, salir]);
 
   return (
     <C.Provider value={api}>
       {children}
-      {pos && !arrastre && <VistaPrevia ref={tarjeta} pos={pos} />}
+      {pos && !arrastre && <VistaPrevia pos={pos} />}
     </C.Provider>
   );
 }
@@ -87,9 +77,10 @@ function ayudaDe(o: Objeto, seEquipa: boolean): string {
   ].filter(Boolean).join(' · ');
 }
 
-const VistaPrevia = forwardRef<HTMLDivElement, { pos: Pos }>(function VistaPrevia({ pos }, ref) {
+function VistaPrevia({ pos }: { pos: Pos }) {
   const { ancho, alto } = useLienzo();
   const { estado, actor, rol } = useCofre();
+  const ref = useRef<HTMLDivElement>(null);
   const o = estado.objetos.find((x) => x.id === pos.objeto.id) ?? pos.objeto;
   const puestos = equipadosAComparar(estado, o, rol?.tipo === 'jugador' ? rol.personajeId : null);
   // Todas juntas a la derecha de la ranura (la del objeto, la más cerca); si no caben, a la izquierda
@@ -100,9 +91,23 @@ const VistaPrevia = forwardRef<HTMLDivElement, { pos: Pos }>(function VistaPrevi
   const [top, setTop] = useState(() => Math.max(ARRIBA, pos.y - 20));
   // Ya pintada se sabe su alto: sube lo justo para caber entera hasta abajo
   useLayoutEffect(() => {
-    const h = ref && typeof ref === 'object' ? ref.current?.offsetHeight ?? 0 : 0;
+    const h = ref.current?.offsetHeight ?? 0;
     setTop(Math.max(ARRIBA, Math.min(pos.y - 20, alto - MARGEN - h)));
   }, [pos.y, alto, o, puestos.length]);
+
+  // La tarjeta no atrapa el ratón: si no cabe entera, la rueda sobre la ranura la desplaza a ella y no a la lista
+  useEffect(() => {
+    const rueda = (e: WheelEvent) => {
+      const cuerpo = [...(ref.current?.querySelectorAll<HTMLElement>('.to-cuerpo') ?? [])].find((c) => c.scrollHeight > c.clientHeight + 1);
+      if (!cuerpo) return;
+      const fin = e.deltaY > 0 ? cuerpo.scrollTop + cuerpo.clientHeight >= cuerpo.scrollHeight - 1 : cuerpo.scrollTop <= 0;
+      if (fin) return;
+      e.preventDefault();
+      cuerpo.scrollTop += e.deltaY;
+    };
+    window.addEventListener('wheel', rueda, { passive: false });
+    return () => window.removeEventListener('wheel', rueda);
+  }, []);
 
   const maxHeight = alto - ARRIBA - MARGEN;
   const tarjeta = (
@@ -128,7 +133,7 @@ const VistaPrevia = forwardRef<HTMLDivElement, { pos: Pos }>(function VistaPrevi
       {aDerecha ? <>{tarjeta}{equipados}</> : <>{equipados.reverse()}{tarjeta}</>}
     </div>
   );
-});
+}
 
 /** Vista previa de lo que lleva una bolsa: sus casillas en pequeño, cuántos objetos y cuánto pesan. */
 function ContenidoBolsa({ bolsa, ve }: { bolsa: Objeto; ve: boolean }) {

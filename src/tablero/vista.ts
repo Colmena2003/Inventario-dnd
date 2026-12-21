@@ -59,6 +59,18 @@ export function vistaDeEscena(x: Escena | undefined, mapa: Documento | undefined
 }
 
 /**
+ * ¿Pintan lo mismo? La vista se vuelve a sacar con cualquier cambio de la escena (abrir una puerta, la niebla, los
+ * muros), y casi siempre sale igual; con la misma vista, el lienzo no repinta la cuadrícula, el fondo ni la visión.
+ */
+export function mismaVista(a: VistaEscena, b: VistaEscena): boolean {
+  if (a === b) return true;
+  const ra = a.rejilla, rb = b.rejilla;
+  return a.ancho === b.ancho && a.alto === b.alto && a.pxCasilla === b.pxCasilla && a.fondo === b.fondo
+    && a.mapa?.url === b.mapa?.url && a.mapa?.ancho === b.mapa?.ancho && a.mapa?.alto === b.mapa?.alto
+    && ra?.dx === rb?.dx && ra?.dy === rb?.dy && ra?.color === rb?.color && ra?.grosor === rb?.grosor && ra?.opacidad === rb?.opacidad;
+}
+
+/**
  * Las posiciones de las líneas de la cuadrícula en un eje de `largo` píxeles, con las líneas movidas `desde` píxeles
  * (el desplazamiento de la cuadrícula). Los bordes del mapa no cuentan: los pinta el marco del lienzo.
  */

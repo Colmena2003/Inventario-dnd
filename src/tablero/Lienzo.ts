@@ -120,7 +120,10 @@ export class LienzoTablero {
   private texturaNiebla: RenderTexture | null = null;
   /** La visión y la luz (M-7) y sus texturas. */
   private vision: DibujoVision | null = null;
-  private texturasVision: RenderTexture[] = [];
+  /** Las dos texturas de la visión: la luz (debajo) y lo que no se ve (encima), cada una con su sprite. */
+  private texturasVision: { luz?: { t: RenderTexture; s: Sprite }; velo?: { t: RenderTexture; s: Sprite } } = {};
+  /** Las veces que se ha pintado cada textura de la visión (para las pruebas: lo explorado no repinta la luz). */
+  private pintadasVision = { luz: 0, velo: 0 };
   /** Para descartar un mapa que termina de cargar cuando ya se ha pedido otro. */
   private carga = 0;
   private opciones: OpcionesLienzo;
@@ -621,8 +624,11 @@ export class LienzoTablero {
 
   /** El campo de visión de quien mira (null: la escena no tiene la visión encendida, se ve todo). */
   ponerVision(v: DibujoVision | null) {
+    const antes = this.vision;
     this.vision = v;
-    this.pintarVision();
+    // Si solo cambia lo explorado (pasa justo después de cada movimiento), la luz sigue igual: solo se repinta el velo
+    const soloVelo = !!antes && !!v && antes.campo === v.campo && antes.opaca === v.opaca;
+    this.pintarVision(soloVelo);
   }
 
   /**
@@ -630,19 +636,26 @@ export class LienzoTablero {
    * tenue a medias, la brillante entera) y lo que alcanza la visión en la oscuridad. Encima, lo que no se ve: negro
    * entero, con lo que ven los ojos borrado y lo ya explorado velado.
    */
-  private pintarVision() {
+  private pintarVision(soloVelo = false) {
     const capa = this.capas.get('vision')!;
-    for (const h of capa.removeChildren()) h.destroy();
-    for (const t of this.texturasVision) t.destroy(true);
-    this.texturasVision = [];
+    const quitar = (cual: 'luz' | 'velo') => {
+      const h = this.texturasVision[cual];
+      if (!h) return;
+      capa.removeChild(h.s);
+      h.s.destroy();
+      h.t.destroy(true);
+      delete this.texturasVision[cual];
+    };
+    if (!soloVelo) quitar('luz');
+    quitar('velo');
     const v = this.vista, d = this.vision;
-    if (!v || !d) { this.pintar(); return; }
+    if (!v || !d) { quitar('luz'); this.pintar(); return; }
     const px = v.pxCasilla, ox = v.rejilla?.dx ?? 0, oy = v.rejilla?.dy ?? 0;
     const enPx = (p: readonly number[]) => p.map((n, i) => (i % 2 ? oy + n * px : ox + n * px));
     const m = px * 2;
     const k = Math.min(0.35, 2048 / (v.ancho + 2 * m), 2048 / (v.alto + 2 * m));
     const ancho = Math.max(1, Math.ceil((v.ancho + 2 * m) * k)), alto = Math.max(1, Math.ceil((v.alto + 2 * m) * k));
-    const textura = (dibujar: (c: Container) => void) => {
+    const textura = (cual: 'luz' | 'velo', dibujar: (c: Container) => void) => {
       const dentro = new Container();
       dentro.scale.set(k);
       dentro.position.set(m * k, m * k);
@@ -651,13 +664,15 @@ export class LienzoTablero {
       this.app.renderer.render({ container: dentro, target: rt, clear: true });
       dentro.destroy({ children: true });
       const final = d.opaca ? this.difuminar(rt, 3) : rt;
-      this.texturasVision.push(final);
       const s = new Sprite(final);
       s.position.set(-m, -m);
       s.width = v.ancho + 2 * m;
       s.height = v.alto + 2 * m;
       if (!d.opaca) s.alpha = ALFA_VISION_MASTER;
-      capa.addChild(s);
+      // La luz, siempre debajo del velo
+      if (cual === 'luz') capa.addChildAt(s, 0); else capa.addChild(s);
+      this.texturasVision[cual] = { t: final, s };
+      this.pintadasVision[cual]++;
     };
     const fondo = (c: Container, alpha: number) => c.addChild(new Graphics().rect(-m, -m, v.ancho + 2 * m, v.alto + 2 * m).fill({ color: COLOR_OSCURO, alpha }));
     const borrar = (c: Container, poli: readonly number[], alpha: number) => {
@@ -670,7 +685,7 @@ export class LienzoTablero {
     const oscuro = OSCURO_AMBIENTE[campo.ambiente];
     // Borrar con alfa a deja a × (1 − a): para quedar en «objetivo» desde lo oscuro de la escena
     const hasta = (objetivo: number) => (oscuro > objetivo ? 1 - objetivo / oscuro : 0);
-    if (oscuro > 0) textura((c) => {
+    if (oscuro > 0 && !soloVelo) textura('luz', (c) => {
       fondo(c, oscuro);
       for (const l of campo.luces) {
         const zona = l.cono ? recortarCono(l.zona, l.o, l.cono) : l.zona;
@@ -683,7 +698,7 @@ export class LienzoTablero {
         if (o.sinLuz) borrar(c, o.sinLuz, hasta(OSCURO_TENUE));
       }
     });
-    textura((c) => {
+    textura('velo', (c) => {
       fondo(c, 1);
       if (d.exploradas?.size) {
         const g = new Graphics();
@@ -829,7 +844,7 @@ export class LienzoTablero {
       camara: { ...this.camara }, vista: this.vista, mosaicos: this.texturas.length,
       resolucion: this.app.renderer.resolution, pantalla: this.tamano(),
       capas: CAPAS.map((c) => ({ id: c.id, visible: this.capas.get(c.id)!.visible, alfa: this.capas.get(c.id)!.alpha })),
-      vision: this.vision ? { ojos: this.vision.campo.ojos.length, luces: this.vision.campo.luces.length, ambiente: this.vision.campo.ambiente, opaca: this.vision.opaca, exploradas: this.vision.exploradas?.size ?? 0, texturas: this.texturasVision.length } : null,
+      vision: this.vision ? { ojos: this.vision.campo.ojos.length, luces: this.vision.campo.luces.length, ambiente: this.vision.campo.ambiente, opaca: this.vision.opaca, exploradas: this.vision.exploradas?.size ?? 0, texturas: Object.keys(this.texturasVision).length, pintadas: { ...this.pintadasVision } } : null,
       niebla: { pintada: !!this.texturaNiebla, opaca: this.niebla.opaca, trazos: this.niebla.niebla?.trazos.length ?? 0, tapada: !!this.niebla.niebla?.tapada },
     };
   }
@@ -846,7 +861,8 @@ export class LienzoTablero {
     this.cancelarPulsacion();
     for (const t of this.texturas) t.destroy(true);
     this.texturaNiebla?.destroy(true);
-    for (const t of this.texturasVision) t.destroy(true);
+    for (const h of Object.values(this.texturasVision)) { h.s.destroy(); h.t.destroy(true); }
+    this.texturasVision = {};
     this.app.destroy({ removeView: true }, { children: true });
   }
 }
