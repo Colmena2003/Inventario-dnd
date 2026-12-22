@@ -461,7 +461,8 @@
    contorno (.mf-luz solo va en los discos): */
 .mf .token.con-imagen { --senal-g: calc(3px * var(--iz) / var(--k, 1)); --senal-luz: calc(16px * var(--iz) / var(--k, 1)); }
 @keyframes mf-senal { from { filter: brightness(1); } to { filter: brightness(1.35); } }
-.mf-luz { display: none; position: absolute; inset: -8%; z-index: 3; border-radius: 50%; pointer-events: none;
+/* Sin z-index: queda debajo del token, para no tapar el escudo de la CA */
+.mf-luz { display: none; position: absolute; inset: -8%; border-radius: 50%; pointer-events: none;
   box-shadow: 0 0 0 calc(3px * var(--iz)) #fff3cf, 0 0 calc(26px * var(--iz)) calc(6px * var(--iz)) rgb(240 211 138 / .8); animation: mf-luz .9s ease-in-out infinite alternate; }
 @keyframes mf-luz { from { scale: 1.18; } to { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .mf-luz, .mf .token-cuerpo { animation: none !important; } }
