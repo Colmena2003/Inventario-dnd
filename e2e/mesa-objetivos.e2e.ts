@@ -151,8 +151,8 @@ test('apuntar con armas: diana, alcance, elegir en el mapa e impacto solo', asyn
     await jug.waitForTimeout(3000);
     await jug.getByRole('button', { name: /Rayo de prueba/ }).first().click();
     const d = jug.getByRole('dialog', { name: 'Rayo de prueba' });
-    await expect(d.getByRole('checkbox', { name: /Lobo 2/ })).toBeChecked();
-    await expect(d.getByRole('checkbox', { name: /Lobo 1/ })).toContainText('a 30 pies');
+    // La tira encima de la barra, no una ventana: el elegido se ve en su ficha
+    await expect(lobo2).toHaveClass(/\belegida\b/);
     await expect(d.locator('.lz-contra')).toContainText('Si impacta, es crítico');
     await foto('conjuro');
     await d.getByRole('button', { name: 'Lanzar', exact: true }).click();

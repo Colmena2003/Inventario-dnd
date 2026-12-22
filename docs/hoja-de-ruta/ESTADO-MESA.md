@@ -56,6 +56,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fase 2, lanzar sin ventana** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- `LanzarConjuro.tsx` sale como tira (`.lz-tira`) encima de la barra si quien lanza tiene ficha a la vista y el conjuro no pide
+  elegir nada más (forma, tipo, transformación). «Más» la pasa al diálogo de siempre, que es el mismo componente.
+- `apuntarMesa.tsx`: la petición de objetivo admite varios (`varios`), a uno mismo (`conmigo`), un rótulo por ficha (`rotulo`) y
+  saber que se ha dejado (`alDejar`). `dueno` permite renovarla sin que cuente como dejarla.
+- `domain/probabilidadConjuro.ts`: acertar el ataque o fallar la salvación, con la misma preparación que la tirada
+  (`prepararSalvacion`, separada de `tirarSalvacion`). La de salvación contra criaturas, solo el Máster (sin decidir con la dueña).
+- También sale la probabilidad de cada ficha al apuntar un arma.
+- Falta: las criaturas y los conjuros con `elige` o formas siguen con ventana cuando piden algo más.
+
 **2026-12-22 · Fase 1, todo lo que se usa, en la barra** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - `domain/usoTexto.ts` lee del texto en inglés de cada rasgo su acción, usos, recarga, reserva de la que se paga, dados y
   salvación (`CURADO` corrige por su nombre los que se leerían mal). `domain/recetaTexto.ts` lo convierte en receta con los

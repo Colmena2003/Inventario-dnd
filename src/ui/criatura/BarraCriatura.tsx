@@ -289,7 +289,7 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
     )}>
       {dialogo}
       {lanzando && sombra && (
-        <DialogoLanzar p={sombra.sombra} h={lanzando} onCerrar={() => setLanzando(null)} criatura={{ estado: sombra.e, lanzar: (el) => { const r = acc.lanzar(el); if (r.ok) r.tras.catch((e: unknown) => avisar((e as Error).message, true)); return r; } }} />
+        <DialogoLanzar key={lanzando.id} p={sombra.sombra} h={lanzando} onCerrar={() => setLanzando(null)} criatura={{ estado: sombra.e, lanzar: (el) => { const r = acc.lanzar(el); if (r.ok) r.tras.catch((e: unknown) => avisar((e as Error).message, true)); return r; } }} />
       )}
       {leyendo && hojaSombra && sombra && <DialogoLeerConjuro h={leyendo} bonos={bonosDeHoja(hojaSombra, leyendo)} nivelPj={nivelTotal(sombra.sombra)} onCerrar={() => setLeyendo(null)} />}
       {taller && i.criaturaId && <TallerCriatura criaturaId={i.criaturaId} instanciaId={i.id} onCerrar={() => setTaller(false)} />}

@@ -21,7 +21,7 @@ Encargo de la dueña del 2026-12-22: todas las fases, una detrás de otra, sin p
 - [x] **1. Todo lo que se usa, en la barra.** Leer del texto de cada rasgo su coste, usos, recarga, dados y salvación, también en
   los personajes ya creados y sin pisar lo editado a mano. Aunque el efecto no esté automatizado, el botón gasta, tira y deja
   la tarjeta. La medida entra en la auditoría como trinquete.
-- [ ] **2. Lanzar sin ventana.** Nivel de espacio encima de la barra y clic en el objetivo; varios objetivos con contador;
+- [x] **2. Lanzar sin ventana.** Nivel de espacio encima de la barra y clic en el objetivo; varios objetivos con contador;
   metamagia en la misma tira; probabilidad en los conjuros; aviso si se va a perder la concentración. La ventana queda para lo
   que pide elegir y para jugar sin mapa.
 - [ ] **3. Rasgos de nivel 1 a 6 con efecto real**, por piezas comunes: marcar a un enemigo · reservas de dados y curación · vida

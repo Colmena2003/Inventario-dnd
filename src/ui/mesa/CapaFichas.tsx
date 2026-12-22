@@ -387,7 +387,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     e.stopPropagation();
     // Eligiendo a quién atacar (M-6): el clic en una ficha la elige, no la mueve
     if (peticion) {
-      if (peticion.atacanteId !== v.ficha.actorId) responderPeticion(v.ficha.actorId);
+      if (peticion.atacanteId !== v.ficha.actorId || peticion.conmigo) responderPeticion(v.ficha.actorId);
       return;
     }
     setMenu(null);
@@ -1133,8 +1133,10 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const peticion = usePeticionObjetivo();
   const diana = !fantasma && objetivos.includes(f.actorId);
   const colorDiana = colorValido(rol?.tipo === 'jugador' ? estado.personajes.find((p) => p.id === rol.personajeId)?.color ?? COLOR_MASTER : COLOR_MASTER);
-  const eligiendo = !fantasma && peticion && peticion.escenaId === f.escenaId && peticion.atacanteId !== f.actorId
+  const eligiendo = !fantasma && peticion && peticion.escenaId === f.escenaId && (peticion.atacanteId !== f.actorId || peticion.conmigo)
     ? (peticion.llega?.(f.actorId) === false ? 'no-llega' : 'apuntable') : '';
+  const elegida = !!eligiendo && !!peticion?.varios?.elegidos.includes(f.actorId);
+  const rotulo = eligiendo === 'apuntable' ? peticion?.rotulo?.(f.actorId) : undefined;
   const ancho = v.ancho * px, alto = v.alto * px;
   // Lo que ocupa el token: todo su hueco con imagen (como el aro del disco, que sobresale), algo menos sin ella. Ancho y
   // alto pueden ser distintos (el Máster cambia el tamaño): el token se pinta a LADO_TOKEN en el lado corto y se escala
@@ -1152,7 +1154,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
   const area = useAreaViva();
   const enArea = area && !fantasma ? (area.dentro.has(f.actorId) ? 'en-area' : 'fuera-area') : '';
   const clases = ['mf', sel ? 'sel' : '', v.escondida ? 'escondida' : '', v.movible ? 'movible' : '', arrastrando ? 'arrastrando' : '',
-    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : '', enArea, diana ? 'objetivo' : '', eligiendo].filter(Boolean).join(' ');
+    fantasma ? 'fantasma' : '', f.altura ? 'vuela' : '', enArea, diana ? 'objetivo' : '', eligiendo, elegida ? 'elegida' : ''].filter(Boolean).join(' ');
   return (
     <div className={clases} data-ficha={f.id} data-actor={f.actorId}
       style={{ ...pos, width: ancho, height: alto, ...(area ? { '--ac': area.color } : {}), ...(diana ? { '--dc': colorDiana } : {}) } as CSSProperties}
@@ -1175,6 +1177,8 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
           </span>
         )}
       </span>
+      {rotulo && <b className="mf-prob">{rotulo}</b>}
+      {elegida && <i className="mf-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>}
       {defensas && <span className="mf-def" aria-label="Defensas"><DefensasBg3 {...defensas} tam={20} /></span>}
       {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
       {!fantasma && v.esPersonaje && <HuecoLuz pjId={f.actorId} sel={sel} esDm={esDm} />}

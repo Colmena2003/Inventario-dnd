@@ -452,7 +452,8 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
 /** Mientras se elige en el mapa a quién va un ataque, qué se está eligiendo y cómo dejarlo. */
 function PreguntaObjetivo() {
   const peticion = usePeticionObjetivo();
-  return peticion && (
+  // Un conjuro lo dice en su tira, encima de la barra (LanzarConjuro.tsx)
+  return peticion?.texto && (
     <div className="mesa-tv-apunta" role="status">
       {peticion.texto}<small>Esc o clic derecho: dejarlo</small>
       <button type="button" aria-label="Dejarlo" title="Dejarlo (Esc)" onClick={cancelarPeticion}>×</button>

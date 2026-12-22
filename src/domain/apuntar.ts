@@ -292,6 +292,18 @@ export function probabilidadAcierto(bono: number, ca: number, o: { modo?: Modo |
   return p;
 }
 
+/** [5e] La probabilidad de llegar a la CD (0 a 1) en una salvación o una prueba: aquí el 1 y el 20 naturales no hacen nada especial. */
+export function probabilidadLlegar(bono: number, cd: number, o: { modo?: Modo | null; dados?: readonly string[] } = {}): number {
+  const reparto = repartoDados(o.dados ?? []);
+  // Los dados sueltos se suman una vez a la tirada que cuenta: la ventaja repite solo el d20
+  let r = 0;
+  for (const [v, q] of reparto) {
+    const p = Math.max(0, Math.min(1, (21 - (cd - bono - v)) / 20));
+    r += q * (o.modo === 'ventaja' ? 1 - (1 - p) ** 2 : o.modo === 'desventaja' ? p ** 2 : p);
+  }
+  return r;
+}
+
 /** «65 %», sin decimales; nunca «0 %» ni «100 %» si hay alguna posibilidad. */
 export function textoProbabilidad(p: number): string {
   const n = Math.round(p * 100);

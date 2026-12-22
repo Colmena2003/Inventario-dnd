@@ -458,7 +458,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
         <RecursosClase p={p} />
       </>
     )}>
-      {lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
+      {lanzando && <DialogoLanzar key={lanzando.id} p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}
       {leyendo && <DialogoLeerConjuro h={leyendo} bonos={bonosDeHoja(h, leyendo)} nivelPj={nivelTotal(p)} onCerrar={() => setLeyendo(null)} />}
       {eligiendo && <DialogoOpcionRasgo p={p} h={eligiendo} acciones={acciones} onCerrar={() => setEligiendo(null)} />}
       {usando && recetaDe(estado, p, usando) && <DialogoRasgo p={p} h={usando} receta={recetaDe(estado, p, usando)!} onCerrar={() => setUsando(null)} />}
