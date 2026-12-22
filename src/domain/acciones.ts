@@ -50,13 +50,14 @@ import {
   anadirInstancias, editarInstancia, quitarInstancias, retirarDerrotadas, validarCamposInstancia, type CamposInstancia,
 } from './encuentro';
 import { aplicarSalvacionCondicion, conTurno } from './turnos';
+import { trasFallar } from './golpesDeClase';
 import { aplicarAlImpactar, conGolpeEspera, golpeTirado, trasAtacar, trasDanoArma } from './trasGolpe';
 import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionAplicacion } from './aplicar';
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
 import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
-import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
+import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
@@ -830,7 +831,8 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'lanzar-hechizo': {
       const { plan } = a;
       // La metamagia gasta sus puntos; con Acelerado, la acción adicional en vez de la del conjuro
-      const lanzado = plan.metamagia ? gastarAtajo(aplicarLanzamiento(e, plan), plan.metamagia.uso) : aplicarLanzamiento(e, plan);
+      const conMeta = plan.metamagia ? gastarAtajo(aplicarLanzamiento(e, plan), plan.metamagia.uso) : aplicarLanzamiento(e, plan);
+      const lanzado = plan.metamagia?.gratis ? gastarMetaGratis(conMeta, plan.lanzadorId) : conMeta;
       const x = plan.metamagia?.acelerado
         ? (cuentaGasto(lanzado, plan.lanzadorId, !a.sinGasto) ? gastar(lanzado, plan.lanzadorId, 'adicional') : lanzado)
         : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto, e);
@@ -860,11 +862,11 @@ function reducir(e: Estado, a: Accion): Estado {
       const r = { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
       // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar
       return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente)
-        ? golpeTirado(aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha), a.entrada.id)
+        ? trasFallar(golpeTirado(aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha), a.entrada.id), a.entrada.id)
         // El daño también dice que el ataque dio: lo que deja al impactar llega ya
         : a.entrada.tipo === 'tirada' ? trasDanoArma(aplicarAlImpactar(r, a.entrada.respondeA, a.fecha), a.entrada) : r;
     }
-    case 'confirmar-impacto': return a.entrada.tipo === 'impacto' ? golpeTirado(aplicarAlImpactar(confirmarImpacto(e, a.entrada), a.entrada.respondeA, a.fecha), a.entrada.respondeA) : e;
+    case 'confirmar-impacto': return a.entrada.tipo === 'impacto' ? trasFallar(golpeTirado(aplicarAlImpactar(confirmarImpacto(e, a.entrada), a.entrada.respondeA, a.fecha), a.entrada.respondeA), a.entrada.respondeA) : e;
     case 'vaciar-registro': return vaciarRegistro(e);
     case 'reiniciar-records': {
       if (!a.de) return { ...e, records: {} };

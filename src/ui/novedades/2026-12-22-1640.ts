@@ -1,7 +1,7 @@
 import type { Novedad } from '../novedades';
 
 export default {
-  id: '2026-12-22-1445',
+  id: '2026-12-22-1640',
   titulo: 'Fuera el «±» y los iconos del token, siempre a su tamaño',
   cambios: [
     { tipo: 'cambio', texto: 'Las tiradas del registro ya no llevan el botón «±». Los botones de tus rasgos (Inspiración bárdica, Suerte, Palabras cortantes…) siguen saliendo cuando se pueden usar, ahora en su propia fila y sin tapar el resultado.' },

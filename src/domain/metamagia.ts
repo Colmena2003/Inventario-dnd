@@ -13,6 +13,7 @@ import { conPuntos, HECHICERO, nivelClase, PUNTOS_HECHICERIA, type UsoAtajo } fr
 import { normalizar } from './actor';
 import { costeMetamagia, esMetamagia } from './disparosArcanos';
 import { edicionPj } from './ediciones';
+import { enTurnoDeCombate } from './economia';
 import { hoja } from './hoja';
 import type { Duracion, Estado, HabilidadPj, Personaje } from './tipos';
 
@@ -99,6 +100,16 @@ export function metamagiasPara(e: Estado, p: Personaje, hechizo: HabilidadPj, ni
   });
 }
 
+const innataActiva = (e: Estado, p: Personaje) => edicionPj(e, p) === '2024' && !!p.efectos?.some((x) => x.nombre === 'Hechicería innata');
+const conRasgo = (p: Personaje, nombre: string) => !!p.habilidades?.some((h) => !h.conjuro && normalizar(h.nombre) === nombre);
+/** [2024] Sorcery Incarnate: con Hechicería innata activa, hasta dos opciones en cada conjuro (además de Potenciado, que ya se suma). */
+export const cuantasMetamagias = (e: Estado, p: Personaje) => (innataActiva(e, p) && conRasgo(p, 'sorcery incarnate') ? 2 : 1);
+/** [2024] Arcane Apotheosis: con Hechicería innata activa, una opción en cada uno de sus turnos no cuesta puntos. */
+export const metamagiaGratis = (e: Estado, p: Personaje) =>
+  innataActiva(e, p) && conRasgo(p, 'arcane apotheosis') && enTurnoDeCombate(e, p.id) && e.encuentro?.turno === p.id && !p.economia?.metaGratis;
+/** Lo que cuestan esas opciones juntas: la gratis es la más cara. */
+export const costeMetamagias = (costes: readonly number[], gratis: boolean) => costes.reduce((s, x) => s + x, 0) - (gratis ? Math.max(0, ...costes) : 0);
+
 /** Lo que la metamagia elegida hace al lanzamiento. */
 export interface EfectoMetamagia {
   hechizo: HabilidadPj;
@@ -112,6 +123,8 @@ export interface EfectoMetamagia {
   acelerado: boolean;
   notas: string[];
   uso?: UsoAtajo;
+  /** Una de sus opciones no ha costado puntos: ya no hay otra gratis este turno. */
+  gratis?: true;
 }
 
 const SIN: Omit<EfectoMetamagia, 'hechizo'> = { intensificado: false, cuidados: 0, cuidadoSinDano: false, potenciado: 0, gemelo: false, acelerado: false, notas: [] };
@@ -130,8 +143,10 @@ export function aplicarMetamagia(e: Estado, p: Personaje, hechizo: HabilidadPj, 
   const unicas = [...new Set(ids)];
   const elegidas = unicas.map((id) => opciones.find((o) => o.id === id));
   if (elegidas.some((o) => !o)) return { ok: false, motivo: 'Esa metamagia no vale para este conjuro' };
-  if (unicas.filter((id) => id !== 'potenciado').length > 1) return { ok: false, motivo: 'Solo una metamagia por conjuro (Potenciado se puede sumar)' };
-  const total = elegidas.reduce((s, o) => s + o!.coste, 0);
+  const caben = cuantasMetamagias(e, p);
+  if (unicas.filter((id) => id !== 'potenciado').length > caben) return { ok: false, motivo: `Solo ${caben === 1 ? 'una metamagia' : 'dos metamagias'} por conjuro (Potenciado se puede sumar)` };
+  const gratis = metamagiaGratis(e, p);
+  const total = costeMetamagias(elegidas.map((o) => o!.coste), gratis);
   const puntos = puntosHechiceria(p, total);
   if (!puntos) return { ok: false, motivo: `No te quedan ${total} puntos de hechicería` };
   const car = Math.max(1, hoja(e, p).mod.car);
@@ -147,7 +162,7 @@ export function aplicarMetamagia(e: Estado, p: Personaje, hechizo: HabilidadPj, 
     const c = h.conjuro;
     h = { ...h, conjuro: { ...c, ...(c.duracion ? { duracion: doble(c.duracion) } : {}), ...(c.efecto ? { efecto: { ...c.efecto, duracion: doble(c.efecto.duracion)! } } : {}) } };
   }
-  const notas = [`Metamagia: ${elegidas.map((o) => o!.nombre).join(' y ')} (${total} ${total === 1 ? 'punto' : 'puntos'} de hechicería)`];
+  const notas = [`Metamagia: ${elegidas.map((o) => o!.nombre).join(' y ')} (${total} ${total === 1 ? 'punto' : 'puntos'} de hechicería${gratis ? ', una gratis por Arcane Apotheosis' : ''})`];
   if (tiene('distante')) notas.push('Distante: alcance doble');
   if (tiene('sutil')) notas.push('Sutil: sin componentes verbales ni somáticos');
   if (tiene('extendido')) notas.push('Extendido: dura el doble');
@@ -159,7 +174,7 @@ export function aplicarMetamagia(e: Estado, p: Personaje, hechizo: HabilidadPj, 
     r: {
       hechizo: h, intensificado: tiene('intensificado'), cuidados: tiene('cuidadoso') ? car : 0, cuidadoSinDano: tiene('cuidadoso') && ed === '2024',
       potenciado: tiene('potenciado') ? car : 0, gemelo: tiene('gemelo'), acelerado: tiene('acelerado'), notas,
-      uso: { personajeId: p.id, gastos: [puntos.gasto] },
+      uso: { personajeId: p.id, gastos: total ? [puntos.gasto] : [] }, ...(gratis ? { gratis: true as const } : {}),
     },
   };
 }

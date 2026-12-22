@@ -36,19 +36,22 @@ Cada archivo empieza explicando qué hace: `head -5` antes de abrirlo. Aquí est
 | Rasgos: lo que se usa | `rasgosAuto` (`recetaDe`, `prepararRasgo`, `aplicarRasgo`) · `usoTexto` → `recetaTexto` (coste, usos y dados leídos del texto) · `efectosRasgo` (niveles 1 a 6), `efectosNivel` (7 a 20), `efectosOrigen` (razas, dotes y opciones), escritos con `piezasRasgo` · `opcionesUso` (elegir al usar) · `usosRaza` · `maniobras`, `disparosArcanos`, `metamagia`, `furtivo`, `marcas` · `circulosDruida`, `recetasCirculo`, `formaSalvaje`, `formasDruida` · `teletransporte` |
 | Rasgos: lo que va solo | `pasivasClase`, `pasivasNivel`, `pasivasTexto` · `mecanicasRasgo` · `pasivas` (interruptores junto a la barra) y `preferencias` (lo que cada uno deja decidido) · `iniciativaRasgos` |
 | Conjuros | `conjuros` (espacios) · `lanzamiento` (preparar y aplicar) · `efectosConjuro` (qué deja cada uno) · `accionesActivas` (lo que permite cada turno) · `modosConjuro` · `alcances`, `areasMesa` · `probabilidadConjuro` · `condicionesConjuro` · `trasDanoConjuro` · `invocaciones` · `companeros` (los de clase: qué ficha trae cada rasgo y qué cuesta mandarla) · `transformaciones`, `polimorfar` · `conjurosFicha`, `conjurosOtorgados`, `conjurosRasgo`, `conjurosSubclase`, `conjurosObjeto`, `lanzadoresTercio` · `creadorConjuro` |
-| Crear y subir de nivel | `creador` · `progresion`, `rehacerNivel` (bajar y cambiar) · `decisiones` (elecciones escondidas en el texto) · `subclases`, `multiclase` · `origenCaracteristicas`, `tiradasCaracteristicas`, `tasha` · `seleccionConjuros`, `equipoInicial` |
+| Crear y subir de nivel | `creador` · `progresion`, `rehacerNivel` (bajar y cambiar), `cambiosNivel` (la invocación, metamagia, truco o conjuro que se deja al subir), `planesArtifice` (los planos del artífice de 2024, leídos de las tablas de su rasgo), `avanceNivel` (pasos de cada clase y cómo queda la ficha) · `decisiones` (elecciones escondidas en el texto) · `subclases`, `multiclase` · `origenCaracteristicas`, `tiradasCaracteristicas`, `tasha` · `seleccionConjuros`, `equipoInicial` |
 | Combate | `actor` (personaje o criatura, por igual) · `encuentro` (instancias), `combateMesa`, `dificultad` · `iniciativa*`, `turnos`, `porTurno`, `duracionTurno`, `resumenTurno` · `economia`, `accionesComunes` · `aplicar`, `guardas` (lo que para el daño antes que los PV) · `salvaciones`, `salvacionesPendientes`, `pedidas` · `oportunidad`, `forcejeo`, `agarres`, `pruebasActor`, `empuje`, `esconderse` · `siguePaso` |
-| Responder a una tirada | `ventanaRespuesta` (el golpe que espera) · `reacciones`, `misReacciones` · `proteger` (restar daño) · `contraataque` · `respuestasRasgo`, `atajosTirada`, `ajustesTirada`, `mejorasAtaque` (cambiar una tirada hecha) · `efectosAtaque`, `trasGolpe` (lo que pasa al impactar) |
+| Responder a una tirada | `ventanaRespuesta` (el golpe que espera) · `reacciones`, `misReacciones` · `proteger` (restar daño) · `contraataque` · `respuestasRasgo`, `atajosTirada`, `ajustesTirada`, `mejorasAtaque` (cambiar una tirada hecha) · `efectosAtaque`, `trasGolpe`, `golpesDeClase` (lo que pasa al impactar o fallar) |
 | Criaturas | `fichaCriatura`, `ataqueCriatura`, `lanzadorCriatura`, `plantilla`, `monstruo` · `bestiario`, `compendioCriaturas` · `resistenciaLegendaria` · `companeroReanimado` |
 | Tablero | `escenas`, `fichas`, `fichasVista`, `figuras`, `mesaPaneles` · `movimiento`, `alcanceMovimiento` · `apuntar`, `objetivos` · `niebla`, `muros`, `vision`, `visionMesa`, `explorado`, `luzMano` · `barraMano`, `costesBarra` · `hudMesa`, `insignias`, `vidaToken` · `presencia` |
 | Objetos | `reglas` (mover, carga, sintonía) · `objetos` (y `VERSION_MODELO`) · `uso` · `habilidadesObjeto`, `poderesObjeto`, `objetosMagicos` · `resumenObjeto`, `compararEquipo` · `contenedores`, `peticiones` · `monedas` · `biblioteca*`, `cofres` · `tiendas*`, `plantillasTienda`, `cestaTienda` |
 | Mundo y registro | `diario`, `recursos`, `pnj`, `conocidos`, `atlas`, `investigacion`, `tablasAleatorias` · `registro` (el chat y las tiradas), `records` |
 | Compendio | `compendio` (fichas y añadirlas), `compendioEfectos` · `auditoriaCompendio` |
-| Solo pruebas | `heroePrueba` (`heroe()`: un personaje de esa clase, nivel y subclase con sus rasgos reales) |
+| Solo pruebas | `subirPrueba` (`subirHasta()`: sube nivel a nivel por el motor real) · `heroePrueba` (`heroe()`: un personaje de esa clase, nivel y subclase con sus rasgos reales) |
 
 Pantallas grandes de la Mesa: `TableroLienzo` (mapa), `CapaFichas`, `BarraMano` (barra), `apuntarMesa` (apuntar), `CombateMesa`
 (cinta y turnos), `VentanaRespuesta` (reaccionar a un golpe), `AlGusto` (interruptores y reacciones), `vigiaMesa` (lo que hace solo
 el navegador del Máster), `InfoHud` (fichas informativas), `criatura/` (barra y taller de criaturas).
+
+Subir de nivel, en el Cofre: `SubirNivel` (la ventana) y `creador/subida/` (la cinta de niveles, los pasos, la vista de la ficha, el final y el
+color y la frase de cada clase). Lo que se elige se pinta con `piezasCreador`, las mismas piezas del creador.
 
 ## 3. Recetas
 

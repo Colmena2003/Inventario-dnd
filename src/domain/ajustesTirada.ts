@@ -55,9 +55,10 @@ export function ajustarTirada(t: Tirada, a: AjusteTirada): Tirada {
   // Ventaja o desventaja
   if (t.modo === a.modo) throw new Error(`Ya tiene ${a.modo}`);
   if (t.modo) {
-    // [5e] Ventaja y desventaja se anulan: se queda el d20 que contaba y fuera el resto
+    // [5e] Ventaja y desventaja se anulan: la tirada es la de un solo d20, el primero que salió, y fuera el resto
     const { modo: _m, ...sin } = t;
-    return { ...sin, dados: t.dados.filter((d, j) => d.tipo !== 'd20' || j === i) };
+    const primero = t.dados.findIndex((d) => d.tipo === 'd20');
+    return { ...sin, dados: t.dados.filter((d, j) => d.tipo !== 'd20' || j === primero) };
   }
   return { ...t, modo: a.modo, dados: [...t.dados, { tipo: 'd20', valor: v }] };
 }
@@ -65,7 +66,7 @@ export function ajustarTirada(t: Tirada, a: AjusteTirada): Tirada {
 /** «+4 (1d6)», «repite el d20 (sale 15)», «ventaja (17)»… lo que se ha hecho, para la nota. */
 function queHizo(a: AjusteTirada, antes: Tirada): string {
   if (a.tipo === 'sumar') return `${a.n > 0 ? '+' : '−'}${Math.abs(a.n)}${a.dados ? ` (${a.dados})` : ''}`;
-  if (a.tipo === 'modo') return `${a.modo} (${a.valor})${antes.modo ? ', se anulan' : ''}`;
+  if (a.tipo === 'modo') return antes.modo ? `${a.modo}: se anula con la ${antes.modo} y cuenta el primer d20` : `${a.modo} (${a.valor})`;
   if (a.tipo === 'repetir') return `repite el d20 (sale ${a.valor}${a.quedar === 'nuevo' ? '' : `, se queda el ${a.quedar}`})${a.mas ? ` +${a.mas}` : ''}`;
   return `cambia el d20 a ${a.valor}`;
 }
