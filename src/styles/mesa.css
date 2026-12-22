@@ -1079,7 +1079,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   .lienzo.compacto .cw-cuerpo.solo { overflow: hidden auto; }
   /* Las vistas de las fichas, apiladas */
   .lienzo.compacto :is(.est-quien-tira, .est-equipo, .est-detalle, .est-hex) { flex: none; display: flex; flex-direction: column; align-items: stretch; }
-  .lienzo.compacto :is(.est-quien-tira, .est-equipo) > * { flex: none; }
+  .lienzo.compacto :is(.est-quien-tira, .est-equipo) > * { flex: none; min-width: 0; overflow-x: auto; }
   .lienzo.compacto .est-comparativa { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
   .lienzo.compacto .est-detalle { padding: 16px; gap: 20px; }
   .lienzo.compacto .eq-fila { grid-template-columns: minmax(0, 1fr) auto; }

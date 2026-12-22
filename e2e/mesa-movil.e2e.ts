@@ -5,6 +5,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 
+// Un botón tapado falla en segundos y diciendo cuál es, en vez de agotar el tiempo de la prueba
+test.use({ actionTimeout: 10_000 });
+
 const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
 function copia(): string {
@@ -66,6 +69,7 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
     await page.locator('.dados-fab').click();
     await seVeEntera(page.locator('.bandeja'));
     await page.reload();
+    await page.getByRole('button', { name: 'Ocultar el registro', exact: true }).click(); // se recuerda abierto y tapa la ficha
 
     // La ficha: se lee (una letra de 16 px no baja de 7) y su botón de volver está a mano
     await page.locator('[data-ficha="ficha-1"]').dblclick();
