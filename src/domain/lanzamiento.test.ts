@@ -390,8 +390,9 @@ describe('todo el compendio se puede lanzar', () => {
         const fin = aplicarLanzamiento(conEspacios, r.plan);
         const hj = hoja(fin, pj(fin, mago.id));
         expect(Number.isFinite(hj.ca.total) && Number.isFinite(hj.pvMax.total), x.nombre).toBe(true);
-        // Lo elegido siempre se sustituye
-        expect(JSON.stringify(pj(fin, mago.id).efectos ?? []), x.nombre).not.toMatch(/\{elegido\}/);
+        // Lo elegido siempre se sustituye (menos en los botones que lo preguntan cada vez que se usan)
+        const efectos = (pj(fin, mago.id).efectos ?? []).map((y) => ({ ...y, acciones: y.acciones?.filter((z) => !z.conjuro?.elige) }));
+        expect(JSON.stringify(efectos), x.nombre).not.toMatch(/\{elegido\}/);
       }
     }
   });

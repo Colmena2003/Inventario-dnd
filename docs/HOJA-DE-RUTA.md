@@ -31,8 +31,8 @@ Encargo de la dueña del 2026-12-22: todas las fases, una detrás de otra, sin p
 - [x] **4. Pasivas y reacciones al gusto.** Interruptores junto a la barra (Great Weapon Master y Sharpshooter de 2014, golpe no
   letal) y cada reacción en «preguntar», «sola» o «nunca» por personaje. Reacciones que protegen a un aliado o contraatacan.
   *Flecos, en ESTADO-MESA.*
-- [ ] **5. Conjuros a medias**, por tipo de efecto: se repite cada turno (86) · deja una condición (80) · mueve (56) · convoca (24) ·
-  próximo golpe (18) · ventaja o vida temporal (17) · resto, uno a uno (213).
+- [x] **5. Conjuros a medias**, por tipo de efecto: se repite cada turno (86) · deja una condición (80) · mueve (56) · convoca (24) ·
+  próximo golpe (18) · ventaja o vida temporal (17) · resto, uno a uno (213). *Lo que queda a mano, en ESTADO-MESA.*
 - [ ] **6. Dotes, razas y opciones** que faltan, en la barra y con efecto.
 - [ ] **7. Subir de nivel y rehacer el personaje.** Dos columnas (lo que ganas, lo que eliges), los PV con los dados 3D, bajar de
   nivel y cambiar decisiones con permiso del Máster.

@@ -56,6 +56,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fase 5, conjuros a medias** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- La regla de cada conjuro, por nombre y edición, en `domain/efectosConjuro.ts` (qué deja al fallar, al superar y al impactar, su suelo y su
+  área). Se aplica al lanzar (`conReglaConjuro`), así que vale para los conjuros aprendidos antes. Lo que se puede repetir cada turno,
+  en `domain/accionesActivas.ts`. Las formas que no trae el compendio, en `domain/modosConjuro.ts`.
+- Invocaciones (`domain/invocaciones.ts`): las pone y las quita la ventana del Máster (`useVigiaMesa`), porque un jugador no puede crear
+  criaturas en el servidor. Cuentan como de la party, con sus ataques en la barra de quien las trae.
+- Teletransporte de 24 rasgos y razas más los conjuros (`domain/teletransporte.ts`). Muros dibujados con dos clics (`AreaMesa.tsx`).
+  Áreas al acabar el turno (`AreaEnMapa.cuando` y `fin`). Librarse de lo que apresa (`DetalleCondicion.zafar`, `forcejeo.ts`).
+- Conjuros que miran los PV (Sleep y Color Spray 2014, Power Word Kill, Divine Word), robo de vida, Harm y Warding Bond
+  (`domain/trasDanoConjuro.ts`).
+- Queda a mano, y la tarjeta lo dice: lo narrativo; Prismatic Spray, Phantasmal Force y Nathair's Mischief (tablas); que Banishment esconda la
+  ficha; la segunda salvación de Whirlwind y Bones of the Earth; la mitad al fallar de Melf's Acid Arrow; los 10 pies junto a Wall of Fire.
+
 **2026-12-22 · Fase 4, pasivas y reacciones al gusto** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - Interruptores (`domain/pasivas.ts`): Great Weapon Master y Sharpshooter de 2014 (−5/+10), Great Weapon Master de 2024 (competencia
   al daño, encendido de serie; no cuenta en los ataques de reacción) y golpe no letal para todos (`aplicar.ts`, `noquear`).

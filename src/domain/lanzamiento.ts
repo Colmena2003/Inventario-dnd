@@ -376,7 +376,8 @@ export const areaApunta = (area: { forma: string } | undefined | null): boolean 
 /** Por qué no se puede lanzar así (o null). */
 export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | null {
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
-  const h = conModo(el.hechizo, el.modo);
+  const h0 = conModo(el.hechizo, el.modo);
+  const h = p ? conReglaConjuro(h0, reglaDeConjuro(h0.nombre, edicionPj(e, p))) : h0;
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
   // [5e] Forma salvaje (2014 y 2024): «You can't cast spells»
   // salvo desde el nivel 18 de druida (Beast Spells)
@@ -990,14 +991,16 @@ export interface PlanDano {
  */
 export function evasionDe(e: Estado, actorId: string): boolean {
   const es = (n: string) => /^evasi[oó]n$/i.test(n.trim());
+  // La que da un conjuro (Aura of Evasion, Fizban's Platinum Shield)
+  const deConjuro = (l?: { nombre: string }[]) => !!l?.some((x) => /^(aura of evasion|fizban's platinum shield)$/i.test(x.nombre));
   const p = e.personajes.find((x) => x.id === actorId);
   if (p) {
-    if (!(p.habilidades ?? []).some((h) => es(h.nombre))) return false;
+    if (!(p.habilidades ?? []).some((h) => es(h.nombre)) && !deConjuro(p.efectos)) return false;
     const ed = edicionPj(e, p);
     return !(ed === '2024' && hoja(e, p).condiciones.activas.some((c) => !!reglaDe(c, ed).mecanica?.incapacitado));
   }
   const a = actorDe(e, actorId);
-  return !!a?.plantilla?.habilidades?.some((h) => es(h.nombre ?? ''));
+  return deConjuro(a?.efectos) || !!a?.plantilla?.habilidades?.some((h) => es(h.nombre ?? ''));
 }
 
 /**

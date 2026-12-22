@@ -40,7 +40,7 @@
     "m": true,
     "material": "a bit of sponge"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Constructos y muertos vivientes, inmunes; plantas y elementales de agua salvan con desventaja"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -843,10 +843,10 @@
    "nivel": 5,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "curacion",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
-    "base": 1
+    "base": 10
    },
    "duracion": {
     "tipo": "tiempo",
@@ -858,16 +858,38 @@
     "m": true,
     "material": "a moonstone worth 50+ GP"
    },
-   "pendiente": "Puede dejar asustado, agarrado, apresado: los detalles, en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "curacion",
-    "formula": "4d10",
-    "modConjuros": true
+   "pendiente": "Vale a 20 pies de ti: elige a quién cubre. Liberation: con tu reacción superas una salvación contra asustado, agarrado o apresado, y el conjuro acaba",
+   "efecto": {
+    "nombre": "Alustriel's Mooncloak",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "ca",
+      "valor": 2
+     },
+     {
+      "objetivo": "salv:des",
+      "valor": 2
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "frío"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "relámpago"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "radiante"
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:animal-friendship",
@@ -1380,7 +1402,7 @@
     "m": true,
     "material": "a playing card depicting a rogue"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Si no puede atacar, tiene desventaja en su siguiente ataque"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -2294,7 +2316,7 @@
   "wiki": "https://5e.tools/spells.html#ashardalon's%20stride_ftd",
   "fuente": "FTD",
   "libro": "Fizban's Treasury of Dragons",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/ashardalon-s-stride-7c71ca8e.webp",
   "iconoArchivo": "conjuros/propios/ashardalon-s-stride-7c71ca8e.webp",
   "coste": "Acción adicional · Nivel 3",
@@ -2314,9 +2336,9 @@
    "escuela": "Transmutación",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -2327,16 +2349,28 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d6",
-    "etiqueta": "fuego"
+   "efecto": {
+    "nombre": "Ashardalon's Stride",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "velocidad",
+      "valor": 20,
+      "escala": {
+       "suma": 5
+      }
+     },
+     {
+      "objetivo": "noProvoca",
+      "valor": 1
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:astral-projection",
@@ -2538,10 +2572,10 @@
    "nivel": 7,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 10
    },
    "duracion": {
     "tipo": "tiempo",
@@ -2551,14 +2585,25 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar incapacitado. Da ventaja o desventaja: los detalles, en el texto"
+   "pendiente": "Vale a 30 pies de ti: elige a quién cubre",
+   "efecto": {
+    "nombre": "Aura of Evasion",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "ventaja",
+      "texto": "salvaciones de Destreza",
+      "aplicaA": [
+       "salv:des"
+      ]
+     }
+    ]
+   }
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:aura-of-life",
@@ -3653,7 +3698,7 @@
   "wiki": "https://5e.tools/spells.html#beast%20bond_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/beast-bond-0f62adb9.webp",
   "iconoArchivo": "conjuros/propios/beast-bond-0f62adb9.webp",
   "coste": "Acción · Nivel 1",
@@ -3670,7 +3715,7 @@
    "nivel": 1,
    "escuela": "Adivinación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -3685,7 +3730,19 @@
     "m": true,
     "material": "a bit of fur wrapped in a cloth"
    },
-   "pendiente": "Puede dejar hechizado. Da ventaja o desventaja: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Beast Bond",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "ventaja",
+      "texto": "ataques contra quien esté a 5 pies de quien lanzó el conjuro"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -5336,16 +5393,9 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar apresado. Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Si lo aplasta contra un techo: 6d6 contundente y queda apresado"
   },
   "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "6d6",
-    "etiqueta": "contundente"
-   }
-  ],
   "salvacion": {
    "car": "des",
    "cdConjuros": true,
@@ -5419,7 +5469,7 @@
   "wiki": "https://5e.tools/spells.html#borrowed%20knowledge_scc",
   "fuente": "SCC",
   "libro": "Strixhaven: A Curriculum of Chaos",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/borrowed-knowledge-324a720f.webp",
   "iconoArchivo": "conjuros/propios/borrowed-knowledge-324a720f.webp",
   "coste": "Acción · Nivel 2",
@@ -5437,7 +5487,7 @@
   "conjuro": {
    "nivel": 2,
    "escuela": "Adivinación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "yo",
     "base": 1
@@ -5447,8 +5497,7 @@
     "s": true,
     "m": true,
     "material": "a book worth at least 25 gp"
-   },
-   "pendiente": "Lo que hace está en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -5983,7 +6032,7 @@
   "wiki": "https://5e.tools/spells.html#catnap_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/catnap-580c8cd0.webp",
   "iconoArchivo": "conjuros/propios/catnap-580c8cd0.webp",
   "coste": "Acción · Nivel 3",
@@ -6002,17 +6051,32 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Encantamiento",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 3,
+    "escala": {
+     "suma": 1
+    }
    },
    "componentes": {
     "s": true,
     "m": true,
     "material": "a pinch of sand"
    },
-   "pendiente": "Puede dejar inconsciente: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Catnap",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Inconsciente: despierta si recibe daño o alguien gasta su acción. Si aguanta los 10 minutos, descanso corto"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -6025,7 +6089,7 @@
   "wiki": "https://5e.tools/spells.html#catnap_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/catnap-580c8cd0.webp",
   "iconoArchivo": "conjuros/propios/catnap-580c8cd0.webp",
   "coste": "Acción · Nivel 3",
@@ -6044,17 +6108,32 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Encantamiento",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 3,
+    "escala": {
+     "suma": 1
+    }
    },
    "componentes": {
     "s": true,
     "m": true,
     "material": "a pinch of sand"
    },
-   "pendiente": "Puede dejar inconsciente: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Catnap",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Inconsciente: despierta si recibe daño o alguien gasta su acción. Si aguanta los 10 minutos, descanso corto"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -8403,21 +8482,17 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Da ventaja o desventaja: los detalles, en el texto"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "3d10",
-    "etiqueta": "cortante"
+   "pendiente": "A 5 pies de la manada tienes ventaja en salvaciones de Fuerza. Al moverte, muévela hasta 30 pies",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 60,
+    "area": {
+     "forma": "esfera",
+     "pies": 10
+    }
    }
-  ],
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:conjure-barrage",
@@ -9932,7 +10007,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar derribado: los detalles, en el texto"
+   "pendiente": "Ráfagas: desventaja a distancia · Hacia abajo: igual, y quien vuele salva FUE o cae · Hacia arriba: caen más despacio y saltan 10 pies más"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -11651,7 +11726,7 @@
   "wiki": "https://5e.tools/spells.html#death%20armor_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/death-armor-e4b33cd8.webp",
   "iconoArchivo": "conjuros/propios/death-armor-e4b33cd8.webp",
   "coste": "Acción · Nivel 2",
@@ -11667,9 +11742,9 @@
   "conjuro": {
    "nivel": 2,
    "escuela": "Nigromancia",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "aliado",
     "base": 1
    },
    "componentes": {
@@ -11678,16 +11753,24 @@
     "m": true,
     "material": "an onyx worth 50+ GP, which the spell consumes"
    },
-   "pendiente": "Da ventaja o desventaja: los detalles, en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d4",
-    "etiqueta": "necrótico"
+   "efecto": {
+    "nombre": "Death Armor",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "ventaja",
+      "texto": "salvaciones de muerte",
+      "aplicaA": [
+       "salv:muerte"
+      ]
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:death-ward",
@@ -12695,7 +12778,7 @@
     "m": true,
     "material": "a piece of tinder"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Luego estalla: quien esté a 60 pies de él salva DES (con desventaja si ha caído a 0 PV) o recibe 10d10 de fuego; la mitad si la supera"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15545,7 +15628,7 @@
   "wiki": "https://5e.tools/spells.html#elminster's%20effulgent%20spheres_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/elminster-s-effulgent-spheres-c6af64c3.webp",
   "iconoArchivo": "conjuros/propios/elminster-s-effulgent-spheres-c6af64c3.webp",
   "coste": "Acción · Nivel 6",
@@ -15562,9 +15645,9 @@
   "conjuro": {
    "nivel": 6,
    "escuela": "Evocación",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -15573,21 +15656,21 @@
     "m": true,
     "material": "an opal worth 1,000 GP+"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
-   },
-   {
-    "tipo": "dano",
-    "formula": "3d6",
-    "etiqueta": "ácido"
+   "efecto": {
+    "nombre": "Elminster's Effulgent Spheres",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Seis esferas (una más por nivel de espacio): lanzarlas y absorber gastan de las mismas"
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:elminster-s-elusion-2024",
@@ -15598,7 +15681,7 @@
   "wiki": "https://5e.tools/spells.html#elminster's%20elusion_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/elminster-s-elusion-ed87624b.webp",
   "iconoArchivo": "conjuros/propios/elminster-s-elusion-ed87624b.webp",
   "coste": "Acción adicional · Nivel 2",
@@ -15614,7 +15697,7 @@
    "nivel": 2,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "yo",
     "base": 1
@@ -15627,7 +15710,23 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Da ventaja o desventaja: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Elminster's Elusion",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "ventaja",
+      "texto": "salvaciones contra conjuros y efectos mágicos"
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Si supera una salvación mágica que deja en la mitad, no recibe daño"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -18955,7 +19054,7 @@
   "wiki": "https://5e.tools/spells.html#fizban's%20platinum%20shield_ftd",
   "fuente": "FTD",
   "libro": "Fizban's Treasury of Dragons",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/fizban-s-platinum-shield-11d8d493.webp",
   "iconoArchivo": "conjuros/propios/fizban-s-platinum-shield-11d8d493.webp",
   "coste": "Acción adicional · Nivel 6",
@@ -18973,9 +19072,9 @@
    "nivel": 6,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "aliado",
     "base": 1
    },
    "duracion": {
@@ -18988,7 +19087,44 @@
     "m": true,
     "material": "a platinum-plated dragon scale, worth at least 500 gp"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "pendiente": "Con tu acción adicional lo pasas a otro a 60 pies",
+   "efecto": {
+    "nombre": "Fizban's Platinum Shield",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "ca",
+      "valor": 2
+     },
+     {
+      "objetivo": "salv:des",
+      "valor": 2
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "ácido"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "frío"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "fuego"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "relámpago"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "veneno"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -20135,7 +20271,7 @@
   "wiki": "https://5e.tools/spells.html#fortune's%20favor_egw",
   "fuente": "EGW",
   "libro": "Explorer's Guide to Wildemount",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/fortune-s-favor-316414f2.webp",
   "iconoArchivo": "conjuros/propios/fortune-s-favor-316414f2.webp",
   "coste": "1 minuto · Nivel 2",
@@ -20149,10 +20285,13 @@
   "conjuro": {
    "nivel": 2,
    "escuela": "Adivinación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 1,
+    "escala": {
+     "suma": 1
+    }
    },
    "componentes": {
     "v": true,
@@ -20160,7 +20299,19 @@
     "m": true,
     "material": "a white pearl worth at least 100 gp, which the spell consumes"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Fortune's Favor",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Una vez: tira otro d20 en un ataque, prueba o salvación suya, o en un ataque contra él, y elige"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -21172,7 +21323,7 @@
   "wiki": "https://5e.tools/spells.html#gift%20of%20alacrity_egw",
   "fuente": "EGW",
   "libro": "Explorer's Guide to Wildemount",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/gift-of-alacrity-06881723.webp",
   "iconoArchivo": "conjuros/propios/gift-of-alacrity-06881723.webp",
   "coste": "1 minuto · Nivel 1",
@@ -21185,7 +21336,7 @@
   "conjuro": {
    "nivel": 1,
    "escuela": "Adivinación",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -21194,7 +21345,19 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Gift of Alacrity",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 28800
+    },
+    "modificadores": [
+     {
+      "objetivo": "iniciativa",
+      "dado": "1d8"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -21875,7 +22038,7 @@
     "m": true,
     "material": "a fistful of iron filings"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Quien esté a 10 pies de la línea, sin estar en ella, salva CON o recibe el mismo daño y es arrastrado hasta ella"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -21930,7 +22093,7 @@
     "m": true,
     "material": "a black marble"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Arrastra al centro a quien falle"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -23658,7 +23821,7 @@
   "wiki": "https://5e.tools/spells.html#healing%20spirit_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/healing-spirit-d58a67dd.webp",
   "iconoArchivo": "conjuros/propios/healing-spirit-d58a67dd.webp",
   "coste": "Acción adicional · Nivel 2",
@@ -23681,9 +23844,9 @@
    "escuela": "Conjuración",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "curacion",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -23694,7 +23857,19 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Healing Spirit",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "El espíritu cura a quien entre o empiece su turno en su casilla: 1 + tu modificador veces, mínimo 2"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -26324,7 +26499,7 @@
     "m": true,
     "material": "a living flea"
    },
-   "pendiente": "Mueve a la fuerza: los detalles, en el texto"
+   "pendiente": "Quien falle se mueve 5 pies al azar (1d4: norte, sur, este, oeste)"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -26623,7 +26798,7 @@
   "wiki": "https://5e.tools/spells.html#intellect%20fortress_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/intellect-fortress-ab395abd.webp",
   "iconoArchivo": "conjuros/propios/intellect-fortress-ab395abd.webp",
   "coste": "Acción · Nivel 3",
@@ -26644,10 +26819,13 @@
    "nivel": 3,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 1,
+    "escala": {
+     "suma": 1
+    }
    },
    "duracion": {
     "tipo": "tiempo",
@@ -26656,7 +26834,28 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Da ventaja o desventaja: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Intellect Fortress",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "resistencia",
+      "texto": "psíquico"
+     },
+     {
+      "objetivo": "ventaja",
+      "texto": "salvaciones de INT, SAB y CAR",
+      "aplicaA": [
+       "salv:int",
+       "salv:sab",
+       "salv:car"
+      ]
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -27064,7 +27263,7 @@
   "wiki": "https://5e.tools/spells.html#invulnerability_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/invulnerability-aa93b9e8.webp",
   "iconoArchivo": "conjuros/propios/invulnerability-aa93b9e8.webp",
   "coste": "Acción · Nivel 9",
@@ -27080,7 +27279,7 @@
    "nivel": 9,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "yo",
     "base": 1
@@ -27095,7 +27294,67 @@
     "m": true,
     "material": "a small piece of adamantine worth at least 500 gp, which the spell consumes"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Invulnerability",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "inmunidad",
+      "texto": "ácido"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "contundente"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "cortante"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "frío"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "fuego"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "fuerza"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "necrótico"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "perforante"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "psíquico"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "radiante"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "relámpago"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "trueno"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "veneno"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -27108,7 +27367,7 @@
   "wiki": "https://5e.tools/spells.html#invulnerability_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/invulnerability-aa93b9e8.webp",
   "iconoArchivo": "conjuros/propios/invulnerability-aa93b9e8.webp",
   "coste": "Acción · Nivel 9",
@@ -27124,7 +27383,7 @@
    "nivel": 9,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "yo",
     "base": 1
@@ -27139,7 +27398,67 @@
     "m": true,
     "material": "a piece of adamantine worth 500+ GP, which the spell consumes"
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Invulnerability",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "inmunidad",
+      "texto": "ácido"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "contundente"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "cortante"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "frío"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "fuego"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "fuerza"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "necrótico"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "perforante"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "psíquico"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "radiante"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "relámpago"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "trueno"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "veneno"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -27152,7 +27471,7 @@
   "wiki": "https://5e.tools/spells.html#iron%20body_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/iron-body-96d82620.webp",
   "iconoArchivo": "conjuros/propios/iron-body-96d82620.webp",
   "coste": "Acción · Nivel 8",
@@ -27170,7 +27489,7 @@
    "nivel": 8,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -27185,7 +27504,47 @@
     "m": true,
     "material": "diamond dust worth 250+ GP, which the spell consumes"
    },
-   "pendiente": "Puede dejar agotamiento, paralizado, petrificado, envenenado: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Iron Body",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "resistencia",
+      "texto": "contundente"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "fuego"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "perforante"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "cortante"
+     },
+     {
+      "objetivo": "inmunidad",
+      "texto": "veneno"
+     },
+     {
+      "objetivo": "inmuneCondicion",
+      "texto": "paralizado"
+     },
+     {
+      "objetivo": "inmuneCondicion",
+      "texto": "petrificado"
+     },
+     {
+      "objetivo": "inmuneCondicion",
+      "texto": "envenenado"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -27237,7 +27596,7 @@
     "m": true,
     "material": "a pinch of phosphorus"
    },
-   "pendiente": "Puede dejar cegado, ensordecido: los detalles, en el texto"
+   "pendiente": "Dentro, todos están cegados y ensordecidos y no lanzan conjuros con componente verbal"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -27480,7 +27839,7 @@
   "wiki": "https://5e.tools/spells.html#kinetic%20jaunt_scc",
   "fuente": "SCC",
   "libro": "Strixhaven: A Curriculum of Chaos",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/kinetic-jaunt-f1903b21.webp",
   "iconoArchivo": "conjuros/propios/kinetic-jaunt-f1903b21.webp",
   "coste": "Acción adicional · Nivel 2",
@@ -27499,9 +27858,9 @@
    "nivel": 2,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -27511,16 +27870,29 @@
    "componentes": {
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d8",
-    "etiqueta": "fuerza"
+   "efecto": {
+    "nombre": "Kinetic Jaunt",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "velocidad",
+      "valor": 10
+     },
+     {
+      "objetivo": "noProvoca",
+      "valor": 1
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Atraviesa casillas ocupadas; si acaba el turno en una, vuelve atrás y recibe 1d8 de fuerza"
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:knock",
@@ -28559,7 +28931,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Mueve a la fuerza: los detalles, en el texto"
+   "pendiente": "El daño, solo si acaba a 5 pies de ti"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -29131,21 +29503,9 @@
     "m": true,
     "material": "a drop of pitch mixed with a drop of mercury"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Dentro no se ve ni con visión en la oscuridad"
   },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "8d8",
-    "etiqueta": "psíquico"
-   }
-  ],
-  "salvacion": {
-   "car": "sab",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:maelstrom",
@@ -31065,7 +31425,7 @@
     "m": true,
     "material": "niter, sulfur, and pine tar formed into a bead"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Cada vez puedes lanzar uno o dos meteoros"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -33100,7 +33460,7 @@
   "wiki": "https://5e.tools/spells.html#motivational%20speech_ai",
   "fuente": "AI",
   "libro": "Acquisitions Incorporated",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/motivational-speech-cc970e56.webp",
   "iconoArchivo": "conjuros/propios/motivational-speech-cc970e56.webp",
   "coste": "1 minuto · Nivel 3",
@@ -33117,15 +33477,40 @@
   "conjuro": {
    "nivel": 3,
    "escuela": "Encantamiento",
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
-    "base": 1
+    "tipo": "aliado",
+    "base": 5
    },
    "componentes": {
     "v": true
    },
-   "pendiente": "Da PV temporales. Da ventaja o desventaja: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Motivational Speech",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "ventaja",
+      "texto": "salvaciones de Sabiduría",
+      "aplicaA": [
+       "salv:sab"
+      ]
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Si le dan, ventaja en su siguiente ataque. Acaba al quedarse sin los PV temporales"
+     }
+    ],
+    "pvTemporales": {
+     "fijo": 5,
+     "escala": {
+      "suma": 5
+     }
+    }
+   }
   },
   "mecanica": "texto"
  },
@@ -33301,14 +33686,9 @@
     "m": true,
     "material": "a piece of crust from an apple pie"
    },
-   "pendiente": "Puede dejar hechizado, cegado, incapacitado: los detalles, en el texto"
+   "pendiente": "1d4 al lanzarlo y al empezar cada turno tuyo: 1 SAB o hechizado · 2 DES o cegado · 3 SAB o incapacitado · 4 terreno difícil"
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:negative-energy-flood",
@@ -33346,7 +33726,7 @@
     "m": true,
     "material": "a broken bone and a square of black silk"
    },
-   "pendiente": "Convoca criaturas. Da PV temporales: los detalles, en el texto"
+   "pendiente": "Si muere, se alza como zombi. A un muerto viviente no le hace daño: gana la mitad en PV temporales"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -33398,7 +33778,7 @@
     "m": true,
     "material": "a broken bone and a square of black silk"
    },
-   "pendiente": "Convoca criaturas. Da PV temporales: los detalles, en el texto"
+   "pendiente": "Un humanoide que muera se alza como zombi a tus órdenes. A un muerto viviente no le hace daño: gana 3d10 PV temporales"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -35659,7 +36039,7 @@
   "wiki": "https://5e.tools/spells.html#primordial%20ward_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/primordial-ward-9e7a3df6.webp",
   "iconoArchivo": "conjuros/propios/primordial-ward-9e7a3df6.webp",
   "coste": "Acción · Nivel 6",
@@ -35675,7 +36055,7 @@
    "nivel": 6,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "yo",
     "base": 1
@@ -35688,7 +36068,35 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Primordial Ward",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "resistencia",
+      "texto": "ácido"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "frío"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "fuego"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "relámpago"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "trueno"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -40713,7 +41121,7 @@
   "wiki": "https://5e.tools/spells.html#simbul's%20synostodweomer_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/simbul-s-synostodweomer-6e8f09de.webp",
   "iconoArchivo": "conjuros/propios/simbul-s-synostodweomer-6e8f09de.webp",
   "coste": "Acción · Nivel 7",
@@ -40729,7 +41137,7 @@
   "conjuro": {
    "nivel": 7,
    "escuela": "Transmutación",
-   "tipo": "curacion",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -40738,7 +41146,19 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo que hace está en el texto"
+   "efecto": {
+    "nombre": "Simbul's Synostodweomer",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Al lanzar un conjuro con espacio puede gastar tantos dados de golpe como el nivel para curarse"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -40829,7 +41249,7 @@
   "wiki": "https://5e.tools/spells.html#skill%20empowerment_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/skill-empowerment-372a7be0.webp",
   "iconoArchivo": "conjuros/propios/skill-empowerment-372a7be0.webp",
   "coste": "Acción · Nivel 5",
@@ -40848,7 +41268,7 @@
    "nivel": 5,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "aliado",
     "base": 1
@@ -40860,8 +41280,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Lo que hace está en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -41495,7 +41914,7 @@
   "wiki": "https://5e.tools/spells.html#soul%20cage_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/soul-cage-72ae1ffa.webp",
   "iconoArchivo": "conjuros/propios/soul-cage-72ae1ffa.webp",
   "coste": "Reacción · Nivel 6",
@@ -41512,9 +41931,9 @@
   "conjuro": {
    "nivel": 6,
    "escuela": "Nigromancia",
-   "tipo": "curacion",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "aliado",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -41523,7 +41942,19 @@
     "m": true,
     "material": "a tiny silver cage worth 100 gp"
    },
-   "pendiente": "Da ventaja o desventaja: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Soul Cage",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 28800
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Un alma, hasta seis usos: robar vida, una pregunta, ventaja en tu próxima tirada o ver por ella"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -42412,7 +42843,7 @@
   "wiki": "https://5e.tools/spells.html#spirit%20lantern_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/spirit-lantern-4d0f2333.webp",
   "iconoArchivo": "conjuros/propios/spirit-lantern-4d0f2333.webp",
   "coste": "Acción · Nivel 5",
@@ -42434,9 +42865,9 @@
   "conjuro": {
    "nivel": 5,
    "escuela": "Nigromancia",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -42445,20 +42876,21 @@
     "m": true,
     "material": "a black lantern"
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "4d8"
+   "efecto": {
+    "nombre": "Spirit Lantern",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Cuando muere un enemigo a 60 pies, la linterna guarda un fragmento de su alma"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:spirit-of-death",
@@ -45093,7 +45525,7 @@
   "wiki": "https://5e.tools/spells.html#sylun%C3%A9's%20viper_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/sylune-s-viper-651593cb.webp",
   "iconoArchivo": "conjuros/propios/sylune-s-viper-651593cb.webp",
   "coste": "Acción adicional · Nivel 3",
@@ -45110,9 +45542,9 @@
    "nivel": 3,
    "escuela": "Conjuración",
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -45121,21 +45553,27 @@
     "m": true,
     "material": "a snake fang"
    },
-   "pendiente": "Puede dejar envenenado, incapacitado. Da PV temporales: los detalles, en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d6",
-    "etiqueta": "fuerza"
+   "efecto": {
+    "nombre": "Syluné's Viper",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Trepa a su velocidad. Acaba al quedarse sin los PV temporales"
+     }
+    ],
+    "pvTemporales": {
+     "fijo": 15,
+     "escala": {
+      "suma": 5
+     }
+    }
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:symbol",
@@ -45639,7 +46077,7 @@
   "wiki": "https://5e.tools/spells.html#tasha's%20otherworldly%20guise_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/tasha-s-otherworldly-guise-d79b8fe2.webp",
   "iconoArchivo": "conjuros/propios/tasha-s-otherworldly-guise-d79b8fe2.webp",
   "coste": "Acción adicional · Nivel 6",
@@ -45657,7 +46095,7 @@
    "nivel": 6,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "yo",
     "base": 1
@@ -45672,7 +46110,7 @@
     "m": true,
     "material": "an object engraved with a symbol of the Outer Planes, worth at least 500 gp"
    },
-   "pendiente": "Puede dejar envenenado, hechizado. Cambia la CA: los detalles, en el texto"
+   "pendiente": "Puedes atacar con armas con tu característica de conjuros, y dos veces con la acción de Atacar"
   },
   "mecanica": "texto"
  },
@@ -46279,9 +46717,9 @@
    "nivel": 6,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -46294,21 +46732,41 @@
     "m": true,
     "material": "a few hairs from a bull"
    },
-   "pendiente": "Puede dejar agotamiento. Da PV temporales. Da ventaja o desventaja: los detalles, en el texto"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d12",
-    "etiqueta": "fuerza"
+   "pendiente": "No puedes lanzar conjuros y atacas dos veces con la acción de Atacar. Al acabar, CON CD 15 o un nivel de agotamiento",
+   "efecto": {
+    "nombre": "Tenser's Transformation",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "pvTemporales": {
+     "fijo": 50
+    },
+    "modificadores": [
+     {
+      "objetivo": "ventaja",
+      "texto": "ataques con armas",
+      "aplicaA": [
+       "ataque:cac",
+       "ataque:dist"
+      ]
+     },
+     {
+      "objetivo": "danoExtra",
+      "texto": "2d12 fuerza"
+     },
+     {
+      "objetivo": "compSalv",
+      "texto": "fue"
+     },
+     {
+      "objetivo": "compSalv",
+      "texto": "con"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:tether-essence",
@@ -46337,7 +46795,7 @@
    "tipo": "control",
    "objetivos": {
     "tipo": "enemigo",
-    "base": 1
+    "base": 2
    },
    "duracion": {
     "tipo": "tiempo",
@@ -46349,7 +46807,7 @@
     "m": true,
     "material": "a spool of platinum cord worth at least 250 gp, which the spell consumes"
    },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "pendiente": "Si uno de los dos la supera, no pasa nada. A 30 pies uno de otro, salvan con desventaja"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -49840,7 +50298,7 @@
   "wiki": "https://5e.tools/spells.html#warding%20wind_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/warding-wind-b5d4a0f9.webp",
   "iconoArchivo": "conjuros/propios/warding-wind-b5d4a0f9.webp",
   "coste": "Acción · Nivel 2",
@@ -49863,7 +50321,7 @@
    "nivel": 2,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "utilidad",
+   "tipo": "mejora",
    "objetivos": {
     "tipo": "yo",
     "base": 1
@@ -49875,7 +50333,19 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar ensordecido. Crea terreno difícil: los detalles, en el texto"
+   "efecto": {
+    "nombre": "Warding Wind",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "A 10 pies: ensordece, terreno difícil para los demás y desventaja a los ataques a distancia que lo crucen"
+     }
+    ]
+   }
   },
   "mecanica": "texto"
  },
@@ -50200,7 +50670,7 @@
     "m": true,
     "material": "a droplet of water"
    },
-   "pendiente": "Puede dejar apresado, derribado: los detalles, en el texto"
+   "pendiente": "Con tu acción mueves la esfera 30 pies, y a quien lleve dentro"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -50552,7 +51022,7 @@
     "m": true,
     "material": "a piece of straw"
    },
-   "pendiente": "Puede dejar apresado. Mueve a la fuerza: los detalles, en el texto"
+   "pendiente": "Quien falle, si es Grande o menor, salva FUE o queda apresado dentro. Con tu acción lo mueves 30 pies"
   },
   "mecanica": "salvacion",
   "tiradas": [

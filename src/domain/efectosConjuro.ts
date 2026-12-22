@@ -160,7 +160,68 @@ const alGolpear = (nombre: string, mas: string | null, golpe: NonNullable<ReglaC
 
 type Entrada = ReglaConjuro | { 2014?: ReglaConjuro; 2024?: ReglaConjuro };
 
+/** Cobertura media. */
+const MEDIA: Modificador[] = [n('ca', 2), n('salv:des', 2)];
+const VENT_SALV_DES: Modificador = { objetivo: 'ventaja', texto: 'salvaciones de Destreza', aplicaA: ['salv:des'] };
+const VENT_SALV_SAB: Modificador = { objetivo: 'ventaja', texto: 'salvaciones de Sabiduría', aplicaA: ['salv:sab'] };
+const TIPOS = ['ácido', 'contundente', 'cortante', 'frío', 'fuego', 'fuerza', 'necrótico', 'perforante', 'psíquico', 'radiante', 'relámpago', 'trueno', 'veneno'];
+/** Una mejora sobre aliados: cuántos (y cuántos más por nivel) y qué les da. */
+const aliados = (nombre: string, segundos: number, base: number, modificadores: Modificador[], suma = 0): Partial<DatosConjuro> => ({
+  tipo: 'mejora', objetivos: { tipo: 'aliado', base, ...(suma ? { escala: { suma } } : {}) }, efecto: { nombre, duracion: { tipo: 'tiempo', segundos }, modificadores },
+});
 const TABLA: Record<string, Entrada> = {
+  // ── Los que la app dejaba en «está en el texto» ──
+  "abi-dalzim's horrid wilting": { queda: 'Constructos y muertos vivientes, inmunes; plantas y elementales de agua salvan con desventaja' },
+  "alustriel's mooncloak": solo("Alustriel's Mooncloak", 60, MEDIA, { conjuro: aliados("Alustriel's Mooncloak", 60, 10, [...MEDIA, ...['frío', 'relámpago', 'radiante'].map((t) => defensa('resistencia', t))]), queda: 'Vale a 20 pies de ti: elige a quién cubre. Liberation: con tu reacción superas una salvación contra asustado, agarrado o apresado, y el conjuro acaba' }),
+  antagonize: { falla: { mods: [SIN_REACCION], dura: 'inicio-suyo', nota: 'Ataca con su reacción a quien elija el lanzador' }, queda: 'Si no puede atacar, tiene desventaja en su siguiente ataque' },
+  "ashardalon's stride": solo("Ashardalon's Stride", 60, [{ objetivo: 'velocidad', valor: 20, escala: { suma: 5 } } as Modificador, uno('noProvoca')]),
+  'aura of evasion': solo('Aura of Evasion', 60, [], { conjuro: aliados('Aura of Evasion', 60, 10, [VENT_SALV_DES]), queda: 'Vale a 30 pies de ti: elige a quién cubre' }),
+  'beast bond': { conjuro: aliados('Beast Bond', 600, 1, [{ objetivo: 'ventaja', texto: 'ataques contra quien esté a 5 pies de quien lanzó el conjuro' }]), queda: null },
+  'bones of the earth': { tiradas: [], falla: { dura: 'siempre', nota: 'Sube 30 pies en el pilar' }, queda: 'Si lo aplasta contra un techo: 6d6 contundente y queda apresado' },
+  'borrowed knowledge': { conjuro: { tipo: 'mejora' }, queda: null },
+  'skill empowerment': { conjuro: { tipo: 'mejora' }, queda: null },
+  catnap: { conjuro: aliados('Catnap', 600, 3, [nota('Inconsciente: despierta si recibe daño o alguien gasta su acción. Si aguanta los 10 minutos, descanso corto')], 1), queda: null },
+  'conjure animals': { 2024: { tiradas: [], salva: null, conjuro: { tipo: 'dano', objetivos: { tipo: 'punto', base: 1 }, porNivel: '1d10', alcancePies: { tipo: 'distancia', pies: 60, area: { forma: 'esfera', pies: 10 } } }, area: { acaba: { dano: (nv) => `${Math.max(3, nv)}d10`, tipo: 'cortante', car: 'des' } }, queda: 'A 5 pies de la manada tienes ventaja en salvaciones de Fuerza. Al moverte, muévela hasta 30 pies' } },
+  'control winds': { queda: 'Ráfagas: desventaja a distancia · Hacia abajo: igual, y quien vuele salva FUE o cae · Hacia arriba: caen más despacio y saltan 10 pies más' },
+  'death armor': solo('Death Armor', 3600, [], { conjuro: aliados('Death Armor', 3600, 1, [{ objetivo: 'ventaja', texto: 'salvaciones de muerte', aplicaA: ['salv:muerte'] }]) }),
+  detonate: { queda: 'Luego estalla: quien esté a 60 pies de él salva DES (con desventaja si ha caído a 0 PV) o recibe 10d10 de fuego; la mitad si la supera' },
+  "elminster's effulgent spheres": solo("Elminster's Effulgent Spheres", 3600, [nota('Seis esferas (una más por nivel de espacio): lanzarlas y absorber gastan de las mismas')]),
+  "elminster's elusion": solo("Elminster's Elusion", 600, [{ objetivo: 'ventaja', texto: 'salvaciones contra conjuros y efectos mágicos' }, nota('Si supera una salvación mágica que deja en la mitad, no recibe daño')]),
+  "fizban's platinum shield": solo("Fizban's Platinum Shield", 60, [], { conjuro: aliados("Fizban's Platinum Shield", 60, 1, [...MEDIA, ...['ácido', 'frío', 'fuego', 'relámpago', 'veneno'].map((t) => defensa('resistencia', t))]), queda: 'Con tu acción adicional lo pasas a otro a 60 pies' }),
+  "fortune's favor": { conjuro: aliados("Fortune's Favor", 3600, 1, [nota('Una vez: tira otro d20 en un ataque, prueba o salvación suya, o en un ataque contra él, y elige')], 1), queda: null },
+  'gift of alacrity': { conjuro: aliados('Gift of Alacrity', 28800, 1, [{ objetivo: 'iniciativa', dado: '1d8' }]), queda: null },
+  'gravity fissure': { queda: 'Quien esté a 10 pies de la línea, sin estar en ella, salva CON o recibe el mismo daño y es arrastrado hasta ella' },
+  'gravity sinkhole': { queda: 'Arrastra al centro a quien falle' },
+  'healing spirit': solo('Healing Spirit', 60, [nota('El espíritu cura a quien entre o empiece su turno en su casilla: 1 + tu modificador veces, mínimo 2')]),
+  infestation: { 2014: { queda: 'Quien falle se mueve 5 pies al azar (1d4: norte, sur, este, oeste)' } },
+  'intellect fortress': { conjuro: aliados('Intellect Fortress', 3600, 1, [defensa('resistencia', 'psíquico'), { objetivo: 'ventaja', texto: 'salvaciones de INT, SAB y CAR', aplicaA: ['salv:int', 'salv:sab', 'salv:car'] }], 1), queda: null },
+  invulnerability: solo('Invulnerability', 600, TIPOS.map((t) => defensa('inmunidad', t))),
+  'iron body': { conjuro: aliados('Iron Body', 3600, 1, [...['contundente', 'fuego', 'perforante', 'cortante'].map((t) => defensa('resistencia', t)), defensa('inmunidad', 'veneno'), ...['paralizado', 'petrificado', 'envenenado'].map((texto): Modificador => ({ objetivo: 'inmuneCondicion', texto }))]), queda: null },
+  "jallarzi's storm of radiance": { queda: 'Dentro, todos están cegados y ensordecidos y no lanzan conjuros con componente verbal' },
+  'kinetic jaunt': solo('Kinetic Jaunt', 60, [n('velocidad', 10), uno('noProvoca'), nota('Atraviesa casillas ocupadas; si acaba el turno en una, vuelve atrás y recibe 1d8 de fuerza')]),
+  'lightning lure': { empuje: { pies: 10, atraer: true }, queda: 'El daño, solo si acaba a 5 pies de ti' },
+  'maddening darkness': { tiradas: [], salva: null, conjuro: { tipo: 'dano', objetivos: { tipo: 'punto', base: 1 } }, area: { empieza: { dano: () => '8d8', tipo: 'psíquico', car: 'sab', mitad: true } }, queda: 'Dentro no se ve ni con visión en la oscuridad' },
+  "melf's minute meteors": { queda: 'Cada vez puedes lanzar uno o dos meteoros' },
+  'motivational speech': { conjuro: { ...aliados('Motivational Speech', 3600, 5, [VENT_SALV_SAB, nota('Si le dan, ventaja en su siguiente ataque. Acaba al quedarse sin los PV temporales')]), efecto: { nombre: 'Motivational Speech', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [VENT_SALV_SAB, nota('Si le dan, ventaja en su siguiente ataque. Acaba al quedarse sin los PV temporales')], pvTemporales: { fijo: 5, escala: { suma: 5 } } } }, queda: null },
+  "nathair's mischief": { tiradas: [], salva: null, queda: '1d4 al lanzarlo y al empezar cada turno tuyo: 1 SAB o hechizado · 2 DES o cegado · 3 SAB o incapacitado · 4 terreno difícil' },
+  'negative energy flood': {
+    2014: { queda: 'Si muere, se alza como zombi. A un muerto viviente no le hace daño: gana la mitad en PV temporales' },
+    2024: { queda: 'Un humanoide que muera se alza como zombi a tus órdenes. A un muerto viviente no le hace daño: gana 3d10 PV temporales' },
+  },
+  'primordial ward': solo('Primordial Ward', 60, ['ácido', 'frío', 'fuego', 'relámpago', 'trueno'].map((t) => defensa('resistencia', t))),
+  "simbul's synostodweomer": { conjuro: aliados("Simbul's Synostodweomer", 3600, 1, [nota('Al lanzar un conjuro con espacio puede gastar tantos dados de golpe como el nivel para curarse')]), queda: null },
+  'spirit lantern': solo('Spirit Lantern', 600, [nota('Cuando muere un enemigo a 60 pies, la linterna guarda un fragmento de su alma')]),
+  'soul cage': solo('Soul Cage', 28800, [nota('Un alma, hasta seis usos: robar vida, una pregunta, ventaja en tu próxima tirada o ver por ella')]),
+  "syluné's viper": solo("Syluné's Viper", 3600, [nota('Trepa a su velocidad. Acaba al quedarse sin los PV temporales')], { conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: "Syluné's Viper", duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [nota('Trepa a su velocidad. Acaba al quedarse sin los PV temporales')], pvTemporales: { fijo: 15, escala: { suma: 5 } } } } }),
+  "tasha's otherworldly guise": { conjuro: { tipo: 'mejora' }, queda: 'Puedes atacar con armas con tu característica de conjuros, y dos veces con la acción de Atacar' },
+  "tenser's transformation": solo("Tenser's Transformation", 600, [], { queda: 'No puedes lanzar conjuros y atacas dos veces con la acción de Atacar. Al acabar, CON CD 15 o un nivel de agotamiento', conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: {
+    nombre: "Tenser's Transformation", duracion: { tipo: 'tiempo', segundos: 600 }, pvTemporales: { fijo: 50 },
+    modificadores: [{ objetivo: 'ventaja', texto: 'ataques con armas', aplicaA: ['ataque:cac', 'ataque:dist'] }, { objetivo: 'danoExtra', texto: '2d12 fuerza' }, { objetivo: 'compSalv', texto: 'fue' }, { objetivo: 'compSalv', texto: 'con' }],
+  } } }),
+  'tether essence': { falla: { nota: 'Unidos: el daño y la curación de uno los recibe también el otro' }, conjuro: { objetivos: { tipo: 'enemigo', base: 2 } }, queda: 'Si uno de los dos la supera, no pasa nada. A 30 pies uno de otro, salvan con desventaja' },
+  'warding wind': solo('Warding Wind', 600, [nota('A 10 pies: ensordece, terreno difícil para los demás y desventaja a los ataques a distancia que lo crucen')]),
+  'watery sphere': { falla: { condiciones: ['Apresado'], repite: FIN }, queda: 'Con tu acción mueves la esfera 30 pies, y a quien lleve dentro' },
+  whirlwind: { queda: 'Quien falle, si es Grande o menor, salva FUE o queda apresado dentro. Con tu acción lo mueves 30 pies' },
   'animal friendship': { falla: hechizado({ alDano: 'acaba' }), queda: null },
   'arms of hadar': { falla: { mods: [SIN_REACCION], dura: 'inicio-suyo' }, queda: null },
   'absorb elements': {
@@ -515,6 +576,7 @@ TABLA['infernal calling'] = trae('Si no quiere cumplir una orden: tu Carisma (En
 
 /** Las de lo que deja hacer un conjuro ya lanzado, cuando no es lo del propio conjuro (accionesActivas.ts, `regla`). */
 const DE_ACCIONES: Record<string, ReglaConjuro> = {
+  'mordisco de la víbora': { impacta: [{ condiciones: ['Envenenado', 'Incapacitado'], dura: 'inicio-tuyo' }] },
   'destierro del castigo': { falla: { condiciones: ['Incapacitado'], nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' }, queda: 'Esconde su ficha mientras dure' },
   'agarre de bigby': { falla: { ...cond('Agarrado'), escape: true } },
   'empujon de bigby': { empuje: { pies: 25 } },

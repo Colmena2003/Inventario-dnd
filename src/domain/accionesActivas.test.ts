@@ -8,6 +8,7 @@ import { contenidoBarra } from './barraMano';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { costeHabilidad } from './economia';
 import type { Edicion } from './ediciones';
+import { conReglaConjuro, reglaDeConjuro } from './efectosConjuro';
 import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento } from './lanzamiento';
 import type { Estado, HabilidadPj, Instancia, Personaje } from './tipos';
 import { terminarConcentracion } from './uso';
@@ -24,7 +25,7 @@ function mesa(ed: Edicion, h: HabilidadPj): Estado {
 }
 
 function lanzar(e: Estado, h: HabilidadPj, op: Partial<EleccionLanzamiento> = {}) {
-  const tipo = h.conjuro?.objetivos?.tipo;
+  const tipo = conReglaConjuro(h, reglaDeConjuro(h.nombre, e.personajes[0].edicion as Edicion)).conjuro?.objetivos?.tipo;
   const r = prepararLanzamiento(e, {
     lanzadorId: 'mago', hechizo: h, nivel: h.conjuro!.nivel, objetivos: tipo === 'aliado' ? ['mago'] : [], ...(tipo === 'enemigo' || tipo === 'punto' ? { criaturas: ['orco'] } : {}),
     ...(h.conjuro?.elige ? { elegido: h.conjuro.elige.opciones[0] } : {}), ...(h.conjuro?.modos ? { modo: h.conjuro.modos[0].nombre } : {}), ...op,

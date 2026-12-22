@@ -19,6 +19,7 @@ const ZONA: ObjetivosConjuro = { tipo: 'punto', base: 1 };
 const a = (pies: number): Alcance => ({ tipo: 'distancia', pies });
 const TOQUE: Alcance = { tipo: 'toque' };
 const desde = (forma: 'cono' | 'cubo' | 'radio', pies: number): Alcance => ({ tipo: 'personal', area: { forma, pies } });
+const ENERGIAS = ['ácido', 'frío', 'fuego', 'relámpago', 'trueno'];
 const linea = (pies: number, ancho: number): Alcance => ({ tipo: 'personal', area: { forma: 'linea', pies, ancho } });
 
 interface Accion {
@@ -82,6 +83,31 @@ const TABLA: Record<string, Entrada> = {
       modificadores: [{ objetivo: 'ventaja', texto: 'su siguiente ataque con arma', aplicaA: ['ataque:cac', 'ataque:dist'] }, { objetivo: 'danoExtra', texto: '1d8 fuerza' }, { objetivo: 'velocidad', valor: 30 }],
     } },
   }),
+  "alustriel's mooncloak": igual('Respiro', A, 'Tú o un aliado de la zona recupera 4d10 más tu modificador, y el conjuro acaba', { salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: a(20), usos: () => 1 }),
+  "ashardalon's stride": igual('Rastro de fuego', '', 'A quien pases a 5 pies: una vez por turno cada uno', { tiradas: [dano('1d6', 'fuego')], porNivel: '1d6', salvacion: null, objetivos: ENEMIGO, alcance: a(60) }),
+  'conjure animals': { 2024: igual('Embestir', '', 'La manada se mueve a 10 pies de alguien: salva (una vez por turno cada uno)', { tiradas: [dano('3d10', 'cortante')], porNivel: '1d10', salvacion: salva('des', 'no le afecta'), objetivos: ENEMIGO, alcance: a(90) }) },
+  'death armor': { enObjetivo: true, acciones: [{ nombre: 'Represalia', coste: '', texto: 'Una vez por turno, a quien te dé cuerpo a cuerpo estando a 5 pies', tiradas: [dano('2d4', 'necrótico')], salvacion: null, objetivos: ENEMIGO, alcance: a(5) }] },
+  "elminster's effulgent spheres": {
+    acciones: [
+      { nombre: 'Lanzar una esfera', coste: BA, texto: 'Ataque de conjuro a 120 pies; elige el tipo de daño', tiradas: [ATAQUE, dano('3d6', '{elegido}')], porNivel: null, salvacion: null, objetivos: ENEMIGO, alcance: a(120), usos: (n) => 6 + Math.max(0, n - 6), conjuro: { elige: { titulo: 'Tipo de daño', opciones: ENERGIAS } } },
+      { nombre: 'Absorber', coste: 'Reacción', texto: 'Gasta una esfera: resistencia al tipo de daño que recibes hasta tu siguiente turno', tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 }, regla: '', usos: (n) => 6 + Math.max(0, n - 6), conjuro: {
+        tipo: 'mejora', elige: { titulo: 'Tipo de daño', opciones: ENERGIAS }, efecto: { nombre: 'Absorb Energy', duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [{ objetivo: 'resistencia', texto: '{elegido}' }] },
+      } },
+    ],
+  },
+  'healing spirit': igual('Curar', '', 'A quien entre o empiece su turno en la casilla del espíritu', { tiradas: [{ tipo: 'curacion', formula: '1d6' }], porNivel: '1d6', salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: a(120) }),
+  'primordial ward': igual('Inmunidad', 'Reacción', 'Inmune a ese tipo de daño hasta el final de tu siguiente turno; las resistencias acaban', {
+    tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 }, regla: '', usos: () => 1,
+    conjuro: { tipo: 'mejora', elige: { titulo: 'Tipo de daño', opciones: ENERGIAS }, efecto: { nombre: 'Primordial Ward', duracion: { tipo: 'turno', momento: 'fin' }, modificadores: [{ objetivo: 'inmunidad', texto: '{elegido}' }] } },
+  }),
+  'soul cage': igual('Robar vida', BA, 'Gasta el alma: recuperas 2d8 PV', { tiradas: [{ tipo: 'curacion', formula: '2d8' }], porNivel: null, salvacion: null, objetivos: { tipo: 'yo', base: 1 }, usos: () => 6 }),
+  'spirit lantern': {
+    acciones: [
+      { nombre: 'Drenar vida', coste: BA, texto: 'Gasta un fragmento: a una criatura a 60 pies', tiradas: [dano('4d8', 'necrótico', { modConjuros: true })], salvacion: salva('con'), objetivos: ENEMIGO, alcance: a(60) },
+      { nombre: 'Reparar muerto viviente', coste: BA, texto: 'Gasta un fragmento: un muerto viviente a 60 pies recupera 4d8 más tu modificador', tiradas: [{ tipo: 'curacion', formula: '4d8', modConjuros: true }], salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: a(60) },
+    ],
+  },
+  "syluné's viper": igual('Mordisco', A, 'Ataque de conjuro a 50 pies: envenenado e incapacitado hasta tu siguiente turno', { tiradas: [ATAQUE, dano('1d6', 'fuerza')], porNivel: '1d6', salvacion: null, objetivos: ENEMIGO, alcance: a(50), regla: 'mordisco de la víbora' }),
   'far step': igual('Saltar', BA, 'You teleport up to 60 feet to an unoccupied space you can see.', { tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 } }),
   'aura of vitality': igual('Curar', BA, 'Una criatura del aura recupera 2d6 PV'),
   "bigby's hand": { 2014: bigby('4d8', '2d6', '2014'), 2024: bigby('5d8', '4d6', '2024') },
