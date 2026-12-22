@@ -277,7 +277,7 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
     }))),
   // Los conjuros que dependen de una elección: se piden en Conjuros
   conFijas({ version: '2014', sub: 'subclase:sorcerer-divine-soul-xge', rasgo: 'Divine Magic', nivel: 1, titulo: 'Afinidad divina', enConjuros: true },
-    deConjuros(AFINIDADES, (es) => `Tu poder divino viene de ${es}. Sabes el conjuro de esta afinidad: es de hechicero para ti y no cuenta entre tus conjuros conocidos.`)),
+    deConjuros(AFINIDADES, (es) => `Tu poder divino viene ${`de ${es}`.replace('de el ', 'del ')}. Sabes el conjuro de esta afinidad: es de hechicero para ti y no cuenta entre tus conjuros conocidos.`)),
   conFijas({ version: '2014', sub: 'subclase:warlock-genie-tce', rasgo: 'The Genie', nivel: 1, titulo: 'Tipo de genio', enConjuros: true }, GENIOS.map(([nombre, elemento, dano, color]) => ({
     nombre, color, descripcion: `Tu patrón es un ${nombre.toLowerCase()}, genio noble del elemento ${elemento}. Sus conjuros se suman a los que puedes elegir como brujo, y el daño de tu Genie's Wrath es de ${dano}.`,
   }))),
