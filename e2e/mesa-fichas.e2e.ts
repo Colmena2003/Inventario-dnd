@@ -392,14 +392,14 @@ test('el máster elige un token para sus pruebas y salvaciones desde el registro
     const recibido = red.join(' ');
     for (const secreto of ['Lobo 2', 'Cueva vacía', 'Atletismo +6, Percepción +0', 'NOTA-PRIVADA-DEL-LOBO', 'Salvación de Destreza']) expect(recibido).not.toContain(secreto);
 
-    await dm.getByTitle('Escenas', { exact: true }).click();
+    await dm.getByRole('button', { name: 'Escenas', exact: true }).click();
     const escenas = dm.getByRole('dialog', { name: 'Escenas' });
     await escenas.getByRole('button', { name: /^Cueva vacía/ }).click();
     await expect(token).toBeDisabled();
     await expect(token.getByRole('option')).toHaveCount(1);
     await escenas.getByRole('button', { name: /^Prado del castillo/ }).click();
     await expect(token.getByRole('option')).toHaveCount(3);
-    await dm.getByTitle('Cerrar las escenas').click();
+    await dm.getByRole('button', { name: 'Escenas', exact: true }).click();
     // La barrita de la ficha (con «Quitar del mapa») solo sale con Mayús + clic (d5db042)
     await dm.locator('[data-ficha="ficha-lobo"]').click({ modifiers: ['Shift'] });
     await expect(token).toHaveValue('ficha-lobo');
