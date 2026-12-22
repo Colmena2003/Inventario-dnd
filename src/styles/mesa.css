@@ -129,8 +129,8 @@
 }
 .mesa-riel-pie { margin-top: auto; }
 .mesa-riel .mesa-boton { width: 42px; height: 42px; border-radius: 2px; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
-.mesa-riel .mesa-boton.on { color: #fff1c8; border-color: #e2c27a; background: radial-gradient(circle at 50% 40%, #4a3720, #1c150e 80%); box-shadow: inset 0 0 10px rgba(240, 211, 138, .25); }
-.mesa-riel .mesa-boton.on.alerta { color: #ffd9cf; border-color: #d0614c; background: radial-gradient(circle at 50% 40%, #5a2219, #1c0e0a 80%); box-shadow: inset 0 0 10px rgba(224, 106, 82, .35); }
+.mesa-riel .mesa-boton.on { color: #fff1c8; border-color: #e2c27a; background: radial-gradient(circle at 50% 40%, #4a3720, #1c150e 80%); box-shadow: inset 3px 0 0 #e2c27a, inset 0 0 12px rgba(240, 211, 138, .3); }
+.mesa-riel .mesa-boton.on.alerta { color: #ffd9cf; border-color: #d0614c; background: radial-gradient(circle at 50% 40%, #5a2219, #1c0e0a 80%); box-shadow: inset 3px 0 0 #e06a52, inset 0 0 12px rgba(224, 106, 82, .4); }
 /* El menú «Preparar la partida», a la derecha de su botón */
 .mesa-riel-menu {
   position: absolute; left: calc(100% + 14px); top: -8px; z-index: 30; width: 290px; padding: 12px; display: flex; flex-direction: column; gap: 2px;
@@ -236,6 +236,11 @@
 /* En tableta y móvil la tira no cabe entera: se desplaza con el dedo, y lo que abre (paletas, diario, menús, ajustes) sale
    fijo a su lado, arriba, para que el desplazamiento no lo recorte. Sin letreros: con el dedo no hay «pasar por encima». */
 .mesa-tv.compacta .mesa-riel { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* Una sombra al pie avisa de que hay más debajo (se queda pegada abajo mientras se desplaza) */
+.mesa-tv.compacta .mesa-riel::after {
+  content: ""; position: sticky; bottom: -10px; flex: none; width: 100%; height: 22px; margin-top: -22px; pointer-events: none;
+  background: linear-gradient(180deg, transparent, #0c0a08);
+}
 .mesa-tv.compacta .mesa-riel::-webkit-scrollbar { display: none; }
 .mesa-tv.compacta .mesa-riel-pie { margin-top: 0; }
 .mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .filtros-panel) {
