@@ -576,6 +576,8 @@ TABLA['infernal calling'] = trae('Si no quiere cumplir una orden: tu Carisma (En
 
 /** Las de lo que deja hacer un conjuro ya lanzado, cuando no es lo del propio conjuro (accionesActivas.ts, `regla`). */
 const DE_ACCIONES: Record<string, ReglaConjuro> = {
+  // El golpe del tentáculo (companeros.ts), no un conjuro
+  'Tentacle of the Deeps': { impacta: [{ mods: [n('velocidad', -10)], dura: 'inicio-tuyo' }], queda: null },
   'mordisco de la víbora': { impacta: [{ condiciones: ['Envenenado', 'Incapacitado'], dura: 'inicio-tuyo' }] },
   'destierro del castigo': { falla: { condiciones: ['Incapacitado'], nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' }, queda: 'Esconde su ficha mientras dure' },
   'agarre de bigby': { falla: { ...cond('Agarrado'), escape: true } },

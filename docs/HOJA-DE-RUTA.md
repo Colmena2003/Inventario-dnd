@@ -13,16 +13,15 @@ El 2026-12-22 se cerró el [plan de ocho fases](https://claude.ai/artifact/7SM1N
 la barra, lanzar sin ventana, efectos de los rasgos de nivel 1 a 20, razas, dotes, opciones y conjuros, reacciones al gusto y subir
 o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo.
 
-**Lo más flojo ahora.** Las criaturas que acompañan a un personaje, y preparar una sesión: los encuentros se montan a mano y lo que
+**Lo más flojo ahora.** Preparar una sesión: los encuentros se montan a mano y lo que
 pasa entre sesiones no tiene sitio.
 
 ## Ahora: rematar las reglas
 
 Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas del 2026-12-22.
 
-- [ ] **1. Compañeros de clase en el mapa**: Beast Master, Drakewarden, Battle Smith, Wildfire, Echo Knight, familiar de la cadena… con
-  sus acciones en la barra de su dueño, como ya hacen las invocaciones de los conjuros (`invocaciones.ts`), y los rasgos altos que
-  los mueven.
+- [x] **1. Compañeros de clase en el mapa** (2026-12-22, `companeros.ts`): 18 rasgos que traen una criatura, con sus acciones en la barra de su
+  dueño y lo que cuesta mandarla. Lo que queda a mano, en `ESTADO-MESA.md`.
 - [ ] **2. Rasgos de nivel 7 a 20 que solo dejan su texto** (39 de 114, medida aproximada). Primero los de combate: Studied Attacks,
   Eldritch Strike, Master Duelist, Strength before Death, Flurry of Healing and Harm.
 - [ ] **3. Razas, dotes y opciones que solo se gastan**: la lista exacta es la de `src/domain/origenUsable.test.ts`. Una parte se resuelve

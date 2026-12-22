@@ -15,6 +15,7 @@ import { conjurosDeObjetos, espaciosDeObjetos } from '../../domain/conjurosObjet
 import { textoRecarga, tiradasDe } from '../../domain/habilidades';
 import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
+import { paraCambiar } from '../../domain/invocaciones';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { esRasgoForma, habilidadesDeForma } from '../../domain/formaSalvaje';
 import { mantieneForma } from '../../domain/polimorfar';
@@ -314,7 +315,7 @@ function RecursosClase({ p }: { p: Personaje }) {
 
 /** La rejilla libre de un personaje, con la cresta y los efectos encima y la cápsula de controles a su derecha. */
 function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void }) {
-  const { estado, usar, usarRasgo: usarReceta } = useCofre();
+  const { estado, usar, usarRasgo: usarReceta, hacerMesa } = useCofre();
   const avisar = useAvisar();
   const menu = useMenuContextual();
   const tirar = useTirarRasgo();
@@ -340,6 +341,14 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
 
   const lanzar = (e: MouseEvent, x: HabilidadPj) => {
     if (!x.conjuro) { acciones.enviar(x); return; }
+    // Cambiarse de sitio con su eco (o su vestigio): un clic, o con cuál si tiene dos
+    if (x.cambia) {
+      const con = paraCambiar(estado, p.id, x);
+      const hacer = (actorId: string) => { const motivo = hacerMesa({ tipo: 'cambiar-con-invocada', personajeId: p.id, habilidadId: x.id, actorId }); if (motivo) avisar(motivo, true); else acciones.enviar(x); };
+      if (con.length < 2) { if (con[0]) hacer(con[0].id); else avisar('No está en el mapa contigo', true); return; }
+      menu(e, [{ titulo: 'Cambiarte de sitio con' }, ...con.map((c) => ({ texto: `${c.nombre} (a ${c.pies} pies)`, icono: UI.rayo, onClick: () => hacer(c.id) }))]);
+      return;
+    }
     if (acciones.automatico && mantieneForma(estado, p.id, x)) { setLanzando(x); return; }
     const opciones = opcionesDe(p, x, extra, h.edicion);
     if (!opciones.length) { avisar(x.conjuro.innato ? `${x.nombre}: sin usos` : `${x.nombre}: no quedan espacios de nivel ${x.conjuro.nivel} o superior`, true); return; }

@@ -65,7 +65,25 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Choques de clases:** `.br` del Compendio pintaba una caja opaca en la esquina de todos los marcos; `.co-lista`, `.co-barra` y `.esc-nota`
   también chocaban. Renombradas, y `src/estilos.test.ts` falla si dos zonas definen la misma clase.
 - **Alturas:** `--alto` (App.tsx) en vez de `vh`. En compacto, `FichaEnMesa` se encoge entera y las herramientas acaban donde el lienzo.
+- Barra de mano: `.bm-vel` y `.bm-clase` se apartan de la cifra de vida (en compacto, la velocidad va a la derecha del token). Prueba en `e2e/mesa-iconos-token.e2e.ts`.
 - Menú de descansos por encima de Investigación y el Atlas (`.retratos:has(.menu)`); los estados de la barra se apartan del registro.
+
+**2026-12-22 · Compañeros de clase en el mapa** (rama `claude/project-thread-uznvu0`, sin SQL).
+- `domain/companeros.ts`: qué ficha trae cada rasgo, con qué números, cuánto dura, qué cuesta mandarla y qué le cambian los rasgos altos. Artífice (Eldritch
+  Cannon y Steel Defender en las dos ediciones, Homunculus Servant 2014, Reanimated Companion 2024), Animating Performance 2014, Tentacle of the Deeps 2014,
+  Vestige Companion y Semblance of Life 2024, Wild Companion en las dos, Summon Wildfire Spirit y Fungal Infestation 2014, Ranger's Companion 2014, Primal
+  Companion en las dos, Drake Companion 2014, Manifest Echo 2014, Hound of Ill Omen 2014, Beasts of Ill Omen y Dragon Companion 2024. Y sobre los conjuros: Pact of
+  the Chain, Investment of the Chain Master y Undead Thralls (`rasgosDeInvocador`).
+- El cañón, el tentáculo y el eco no tienen ficha en ningún libro: están en `FICHAS_DE_RASGO`, con los números de su rasgo. Los del cañón de 2024 no los
+  trae el compendio: salen de dnd2024.wikidot.com.
+- Dar la orden gasta la acción, la adicional o un ataque (`pagoOrden`, economia.ts). El compañero entra en combate detrás de su dueño, le sigue a la escena activa, si
+  cae se lleva su efecto y con un descanso largo recupera PV y usos (acción `descansar-invocadas`, de la ventana del Máster). Acción `cambiar-con-invocada`:
+  cambiarse de sitio con el eco o el vestigio. `apuntarArma` mide desde el eco si su dueño no llega.
+- Arreglado de paso: el daño de las bestias invocadas no sumaba su característica (el lobo hacía 2d4 en vez de 2d4 + 2), y los rasgos marcados «sin acción»
+  (`sinAccion`) la gastaban igual en combate.
+- A mano: Invoke Duplicity (la ilusión), lanzar conjuros desde el sitio del compañero, media cobertura junto al cañón, Guardian Coil, Shadow Martyr, Blazing
+  Revival, deshacer el eco si acaba el turno a más de 30 pies, ataques de oportunidad desde el eco. Al subir de nivel hay que volver a traerlo para que
+  tome los números nuevos.
 
 **2026-12-22 · Luz tras los muros, la mano y las herramientas del mapa** (rama `claude/project-thread-oyi8on`, sin SQL).
 - **Luz al otro lado de un muro**: la capa de luz se pintaba entera y solo la tapaba el velo, así que asomaba por el borde difuminado del muro y por lo ya

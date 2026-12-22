@@ -19,7 +19,7 @@ import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
 import { costeDeRasgo } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
-import type { Economia, Estado, Objeto, ObjetivoMod } from './tipos';
+import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod } from './tipos';
 import { norm } from './texto';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
@@ -199,9 +199,40 @@ export function limpiarEconomia(e: Estado): Estado {
   return { ...e, personajes: e.personajes.map(sin), ...(e.instancias ? { instancias: e.instancias.map(sin) } : {}) };
 }
 
+// ── Mandar a un compañero (companeros.ts) ────────────────────────────
+
+/** Deja pagada una orden a esos compañeros (por el id de su efecto), para este turno. */
+export const pagarOrdenes = (e: Estado, id: string, efectos: readonly string[]): Estado =>
+  (efectos.length ? fijar(e, id, (x) => ({ ...x, ordenes: [...new Set([...(x.ordenes ?? []), ...efectos])] })) : e);
+
+/**
+ * Lo que gasta ahora esa orden: nada si ya estaba pagada, uno de sus ataques, o su acción o adicional. Al que también
+ * obedece en vez de un ataque (Primal Companion, Vestige Companion), si ya no le queda la adicional. undefined: no es una orden.
+ */
+export function pagoOrden(e: Estado, id: string, h: Partial<Pick<HabilidadPj, 'conjuro'>> | undefined): 'nada' | 'accion' | 'adicional' | 'ataque' | undefined {
+  const r = h?.conjuro?.repite;
+  if (!r?.orden) return undefined;
+  if (economiaDe(e, id).ordenes?.includes(r.efectoId)) return 'nada';
+  return r.orden.oAtaque && r.orden.que === 'adicional' && agotadoRecurso(e, id, 'adicional') && (atacando(e, id) || !agotadoRecurso(e, id, 'accion')) ? 'ataque' : r.orden.que;
+}
+
+function gastarOrden(e: Estado, id: string, h: HabilidadPj): Estado {
+  const { orden, efectoId } = h.conjuro!.repite!;
+  const pago = pagoOrden(e, id, h);
+  if (pago === 'nada') return fijar(e, id, ({ ordenes = [], ...x }) => { const quedan = ordenes.filter((o) => o !== efectoId); return quedan.length ? { ...x, ordenes: quedan } : x; });
+  if (pago === 'ataque') return gastarAtaque(e, id);
+  const x = gastar(e, id, pago!);
+  // Con la misma acción él también ataca una vez, o manda a los demás de ese rasgo (los dos cañones)
+  if (orden!.masAtaque) return darAtaques(x, id, 1);
+  const juntos = orden!.juntos ? e.personajes.find((p) => p.id === id)?.efectos?.filter((ef) => ef.id !== efectoId && ef.invoca?.orden?.juntos === orden!.juntos).map((ef) => ef.id) ?? [] : [];
+  return pagarOrdenes(x, id, juntos);
+}
+
 /** Lo que gasta una habilidad del personaje, según su coste (también los conjuros que le da un objeto). */
 export function costeHabilidad(e: Estado, personajeId: string, habilidadId: string): Recurso | null {
   const p = e.personajes.find((x) => x.id === personajeId);
+  const pago = p && pagoOrden(e, p.id, rasgoDe(e, p, habilidadId));
+  if (pago) return pago === 'nada' ? null : pago === 'ataque' ? (atacando(e, personajeId) ? null : 'accion') : pago;
   return tipoAccion(p ? costeDeRasgo(rasgoDe(e, p, habilidadId)) : undefined);
 }
 
@@ -219,6 +250,8 @@ export function cuentaGasto(e: Estado, id: string, quiere: boolean): boolean {
 export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: string, quiere = true, antes = e): Estado {
   if (!cuentaGasto(e, personajeId, quiere)) return e;
   // `antes`: el estado de antes de usarla (un pergamino ya se ha deshecho, pero su acción se gasta igual)
+  const p = antes.personajes.find((x) => x.id === personajeId), h = p && rasgoDe(antes, p, habilidadId);
+  if (h?.conjuro?.repite?.orden) return gastarOrden(e, personajeId, h);
   const r = costeHabilidad(antes, personajeId, habilidadId);
   return r ? gastar(e, personajeId, r) : e;
 }

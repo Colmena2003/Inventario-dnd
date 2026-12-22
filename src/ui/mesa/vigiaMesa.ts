@@ -25,6 +25,7 @@ export function useVigiaMesa(activo: boolean) {
     for (const t of tareasInvocacion(estado)) {
       if (t.que === 'traer') hacerMesa({ tipo: 'traer-invocadas', personajeId: t.personajeId, efectoId: t.efectoId });
       else if (t.que === 'quitar') hacerMesa({ tipo: 'quitar-invocadas', ids: t.ids });
+      else if (t.que === 'descansar') hacerMesa({ tipo: 'descansar-invocadas', personajeId: t.personajeId, efectoId: t.efectoId });
       else movs.push({ fichaId: t.fichaId, x: t.x, y: t.y });
     }
     if (movs.length) hacerMesa({ tipo: 'mover-fichas', movs });

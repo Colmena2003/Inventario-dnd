@@ -4,6 +4,7 @@
 // (recetaTexto.ts); esto le añade lo que un texto no dice con números. Cada regla está leída del compendio de su edición.
 // Lo que la app no puede hacer cumplir (que acabe al ponerse una armadura) va como nota en el efecto.
 
+import { reglaCompanero } from './companeros';
 import { pacto } from './conjuros';
 import { guardaDe } from './guardas';
 import type { Edicion } from './ediciones';
@@ -396,7 +397,7 @@ const ABREV = { fue: 'FUE', des: 'DES' } as const;
 const limpio = (nombre: string) => norm(nombre).replace(/^(?:channel divinity|canalizar divinidad): /, '');
 export const reglaEfecto = (nombre: string, ed: Edicion) => {
   const n = limpio(nombre), vale = (r: Regla) => r.nombre.test(n) && (!r.ed || r.ed === ed);
-  return REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_ORIGEN.find(vale);
+  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_ORIGEN.find(vale);
 };
 
 /** La receta leída del texto con lo que hace de verdad. Sin regla para ese rasgo, la misma. */

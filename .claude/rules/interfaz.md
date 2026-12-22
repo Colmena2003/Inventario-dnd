@@ -21,7 +21,7 @@ paths:
 | Iconos de interfaz | `ui/iconos.ts`, `ui/iconosJuego.ts` (game-icons.net, CC BY 3.0) |
 
 - **Letra:** `--f-titulo` (Cinzel) para títulos y rótulos; `--f-datos` (Alegreya Sans) para textos; cifras en Alegreya
-  (`--f-texto`, o `--fx-cifras` en la ficha).
+  (`--f-texto`, o `--fx-cifras` en la ficha). Los dígitos salen siempre en Eczar, sea cual sea la letra: `styles/cifras.css`.
 - **Color y materiales:** variables de `styles/tema.css`, `sistema.css` y `--fx-*` de `ficha.css`. Un CSS por zona, importado por su
   pantalla si esta se carga aparte. Las clases son globales: usa el prefijo de la zona y busca que no exista ya
   (`src/estilos.test.ts` falla si dos zonas definen la misma).

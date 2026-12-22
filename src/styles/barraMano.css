@@ -101,8 +101,9 @@
 .bm-izq { position: relative; align-self: stretch; display: flex; align-items: flex-end; gap: 28px; }
 .bm-quien { position: relative; z-index: 1; align-self: flex-end; margin-bottom: 1px; }
 .bm-quien .token { margin-top: -30px; }
+/* Asoma por la izquierda: ni esta placa ni el medallón de la clase pueden tapar la vida («104/128») */
 .bm-vel {
-  position: absolute; left: -10px; bottom: -2px; padding: 1px 7px; white-space: nowrap; font: 11px var(--f-datos); color: var(--t-a99d86);
+  position: absolute; left: -31px; bottom: -2px; padding: 1px 7px; white-space: nowrap; font: 11px var(--f-datos); color: var(--t-a99d86);
   background: linear-gradient(180deg, #241b12, #120d09); border: 1px solid var(--laton-osc); box-shadow: 0 1px 3px rgba(0, 0, 0, .7);
 }
 .bm-vel b { font: 700 13px var(--f-texto); color: #f6e7c0; }
@@ -232,6 +233,10 @@
 .mesa-tv.compacta .bm-izq { display: contents; }
 .mesa-tv.compacta .bm-quien { flex: 1 1 auto; align-self: center; margin: 0; }
 .mesa-tv.compacta .bm-quien .token { margin-top: 0; }
+/* El token es pequeño y su mitad de abajo es la vida: la velocidad va a su derecha, pasado el escudo de la CA */
+.mesa-tv.compacta .bm-vel { left: 100px; bottom: 50%; transform: translateY(50%); }
+/* En el móvil ahí está el botón de pasar turno: arriba a la izquierda del token */
+@media (max-width: 620px) { .mesa-tv.compacta .bm-vel { left: -12px; top: -4px; bottom: auto; transform: none; } }
 .mesa-tv.compacta .bm-armas { order: 2; grid-template-rows: repeat(2, 44px); align-self: flex-start; margin-top: 6px; }
 .mesa-tv.compacta .bm-controles { flex-direction: row; border-radius: 16px; align-self: center; }
 .mesa-tv.compacta .bm-mando { align-self: center; }
@@ -298,7 +303,7 @@ button.bm-ic.comun { color: inherit; }
 .bm-clase img { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 1px 1px #000); }
 .bm-clase svg { filter: drop-shadow(0 1px 1px #000); }
 .bm-clase:hover, .bm-clase:focus-visible { box-shadow: 0 0 0 1.5px #f0d38a, 0 0 0 3px #0b0907, 0 0 10px rgb(240 211 138 / .5); }
-.mesa-tv.compacta .bm-clase { right: auto; left: 50px; bottom: -2px; width: 26px; height: 26px; }
+.mesa-tv.compacta .bm-clase { right: auto; left: 59px; bottom: -2px; width: 26px; height: 26px; }
 .mesa-tv.compacta .bm-clase img { width: 22px; height: 22px; }
 .mesa-tv.compacta .bm-clase svg { width: 16px; height: 16px; }
 /* Sin acción ni movimiento: el reloj late para que se termine el turno */

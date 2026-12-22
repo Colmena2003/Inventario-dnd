@@ -7,6 +7,7 @@ import { ABREV_CAR } from './catalogo';
 import { CLASE_INGLES } from './compendioEfectos';
 import { dadoMonje } from './desarmado';
 import { edicionPj, type Edicion } from './ediciones';
+import { reglaCompanero } from './companeros';
 import { conEfectoDeRasgo, reglaEfecto, type ContextoRasgo } from './efectosRasgo';
 import { nivelDruida } from './formaSalvaje';
 import { usosFormaDe } from './formasDruida';
@@ -210,7 +211,8 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
   if (deDados) return deDados;
   const cr = contextoRasgo(e, x);
   const u = usoDe(h);
-  if (!u) {
+  // Los que traen un compañero dicen ellos sus usos: el texto mezcla los de traerlo con los de mandarle
+  if (!u || reglaCompanero(h.nombre, x.ed)?.usos) {
     // «Once per day when you finish a short rest»: el texto no dice sus usos de forma que se lean, pero su regla sí
     const regla = reglaEfecto(h.nombre, x.ed);
     if (!regla?.usos) return null;
@@ -270,10 +272,10 @@ export function objetivoUnico(r: RecetaRasgo): 'enemigo' | 'aliado' | 'otro' | n
   if (mas.length || r.activo || r.reserva || r.cura || r.castigo || r.costeVeneno != null) return null;
   // Inspiración bárdica: la receta entera va a un compañero, sin opciones
   if (!o) return r.objetivos === 'aliado' || r.objetivos === 'otro' ? r.objetivos : null;
-  if (o.libre || o.conEspacio || o.varios || o.varias || o.accion) return null;
+  if (o.trae || o.libre || o.conEspacio || o.varios || o.varias || o.accion) return null;
   if (o.objetivos === 'enemigo') return o.marca || o.salvacion?.cd != null ? 'enemigo' : null;
   return o.objetivos === 'aliado' || o.objetivos === 'otro' ? o.objetivos : null;
 }
 
 /** Se usa con un clic: no hay a quién ni cuánto elegir. */
-export const usoDirecto = (r: RecetaRasgo) => r.id === 'texto' && r.objetivos === 'yo' && !r.activo && !r.opciones?.some((o) => o.libre || o.conEspacio) && r.opciones?.length === 1;
+export const usoDirecto = (r: RecetaRasgo) => r.id === 'texto' && r.objetivos === 'yo' && !r.activo && !r.opciones?.some((o) => o.trae || o.libre || o.conEspacio) && r.opciones?.length === 1;

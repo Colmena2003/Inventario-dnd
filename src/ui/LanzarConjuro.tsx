@@ -50,6 +50,7 @@ import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
 import { conModo, modosDe } from '../domain/modosConjuro';
 import { puedeCambiar, transformadosPor } from '../domain/polimorfar';
 import { transformacionDe } from '../domain/transformaciones';
+import { rasgosDeInvocador } from '../domain/companeros';
 import { invocadaDe, traeCriaturas } from '../domain/invocaciones';
 import { ElegirInvocacion } from './ElegirInvocacion';
 import { ElegirForma } from './ElegirForma';
@@ -548,7 +549,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         )}
 
         {!sinForma && invoca && (
-          <ElegirInvocacion conjuro={hechizo.nombre} edicion={edicionPj(estado, p)} valor={traida} onValor={setTraida}
+          <ElegirInvocacion conjuro={hechizo.nombre} edicion={edicionPj(estado, p)} valor={traida} onValor={setTraida} rasgos={rasgosDeInvocador(p, edicionPj(estado, p), hechizo.nombre, hoja(estado, p))}
             datos={{ nivel: nivel || c.nivel, ataque: (bonosInv.ataque ?? 0) + (hoja(estado, p).condiciones.penD20 ?? 0), cd: bonosInv.cd ?? 10, competencia: hoja(estado, p).competencia.total, mod: bonosInv.mod ?? 0 }} />
         )}
 

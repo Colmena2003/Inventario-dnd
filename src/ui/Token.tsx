@@ -80,7 +80,7 @@ export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro
         </span>
       )}
       {/* Fuera del cuerpo, que es lo que gira: la cifra se queda siempre derecha */}
-      {v.cifra && <span className="token-cifra">{v.cifra}{v.extra > 0 && <small>({v.extra})</small>}</span>}
+      {v.cifra && <span className={`token-cifra${String(v.cifra).length > 5 ? ' larga' : ''}`}>{v.cifra}{v.extra > 0 && <small>({v.extra})</small>}</span>}
       {ca !== undefined && !sinEscudo && <EscudoCa ca={ca} />}
       {marca !== undefined && <span className="token-marca" aria-hidden="true">{marca}</span>}
     </span>

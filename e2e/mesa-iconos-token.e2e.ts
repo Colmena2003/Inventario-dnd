@@ -58,3 +58,38 @@ test('los iconos del token miden siempre lo mismo respecto a él, de lejos y de 
     }
   });
 });
+
+test('en la barra nada tapa la vida del token, ni en escritorio, ni en tableta, ni en móvil', async ({ page }) => {
+  await page.goto('/');
+  const elegir = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
+  const c = JSON.parse(copia()) as { estado: { personajes: Record<string, unknown>[] } };
+  Object.assign(c.estado.personajes[0], { pvActual: 104, pvMax: 128 }); // la cifra más ancha
+  await (await elegir).setFiles({ name: 'vida.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(c)) });
+  await expect(page).toHaveURL(/party=/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
+  const u = new URL(page.url());
+  await page.goto(`${u.pathname}${u.search}#mesa`);
+  await page.reload();
+  await page.locator('[data-ficha="ficha-1"]').click();
+  for (const width of [1600, 1180, 820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator('.bm-quien .bm-vel')).toBeVisible();
+    await page.waitForTimeout(500);
+    const tapan = await page.locator('.bm-quien').evaluate((q) => {
+      const texto = document.createRange();
+      texto.selectNodeContents(q.querySelector('.token-cifra')!);
+      const v = texto.getBoundingClientRect();
+      return ['.bm-vel', '.bm-clase', '.token-ca'].filter((s) => {
+        const r = q.querySelector(s)?.getBoundingClientRect();
+        return !r || (r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom > v.top);
+      });
+    });
+    expect(tapan, `a ${width} px`).toEqual([]);
+    const pisa = await page.locator('.bm').evaluate((b) => {
+      const v = b.querySelector('.bm-vel')!.getBoundingClientRect(), p = b.querySelector('.bm-pasar')!.getBoundingClientRect();
+      return v.left < p.right && v.right > p.left && v.top < p.bottom && v.bottom > p.top;
+    });
+    expect(pisa, `la velocidad sobre el botón de pasar turno a ${width} px`).toBe(false);
+  }
+});
