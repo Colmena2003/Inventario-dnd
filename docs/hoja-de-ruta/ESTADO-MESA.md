@@ -56,6 +56,20 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Reacciones sueltas** (rama `claude/project-thread-51vbrg`, sin SQL). Las seis salen en el aviso del golpe, con botón. Pruebas: `reaccionesSueltas.test.ts`.
+- **Instinctive Charm** (`domain/desviar.ts`, nuevo). El navegador del Máster deja tirada la salvación de Sabiduría y calculado el golpe contra cada destino
+  posible. 2014: se decide antes de saber si acierta y va a la criatura más cercana; si supera la salvación, no se repite con ella. 2024: tras acertar, el mago elige a
+  quién, y lanzar un encantamiento con un espacio devuelve el uso (`conjuros.ts`).
+- **`proteger.ts`:** Armor of Hexes (con la maldición puesta, 1d6: con 4 o más falla), Cutting Words sobre el daño, y Sentinel at Death's Door de 2014, que deja el
+  crítico en golpe normal. La de 2024 sigue partiendo el daño.
+- **`contraataque.ts`:** Soul of Vengeance (2014 al atacar, 2024 acierte o falle, con el Voto de enemistad puesto) y Mage Slayer de 2014 cuando alguien a 5 pies lanza un conjuro.
+  Mage Slayer da además ventaja contra los conjuros de quien está a 5 pies (2014, `resistenciaMagica.ts`) y desventaja al mantener la concentración (2014 y 2024, `golpesDeClase.ts`).
+- **Arreglado de paso:** si una reacción hacía fallar el golpe (también Escudo), la salvación «solo si impacta» seguía pendiente. Y «can't use this feature on it again» se leía como un
+  uso por descanso en Hypnotic Gaze, Read Thoughts y Planar Wanderer (`usoTexto.ts`).
+- **A mano:** los ataques de conjuro de las criaturas, que no esperan reacciones. De Instinctive Charm: sin mapa o con dos a la misma distancia (2014) decide el Máster, igual que lo que el golpe hace
+  además de daño al nuevo blanco y la Resistencia legendaria contra esa salvación. En 2014 el aviso no dice si acierta, pero el registro ya enseña la tirada. La ventaja de
+  Mage Slayer necesita mapa. Cutting Words no baja el daño de un conjuro con salvación desde el aviso.
+
 **2026-12-22 · Razas, dotes y opciones que solo se gastaban** (rama `claude/project-thread-uznvu0`, sin SQL). De 61 a 8, contadas en `origenUsable.test.ts`.
 - **Inspiración heroica** (`domain/inspiracionHeroica.ts`), que la app no llevaba: es un efecto. La dan Musician, el humano de 2024 al descansar, el Campeón de 2024 al
   empezar su turno y el Máster. Se gasta en la tarjeta de la tirada (`atajosTirada.ts`) o al fallar un ataque (`mejorasAtaque.ts`): 2024 repite el d20; 2014, ventaja.

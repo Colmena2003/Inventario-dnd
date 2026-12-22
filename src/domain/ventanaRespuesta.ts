@@ -407,7 +407,7 @@ function responderDesviando(e: Estado, a: RespuestaVentana, entradaId: string, t
     let detalle = w.detalle.map((d) => (d === antes ? conProteccion(e, d, pr) : d));
     if (nuevo) {
       detalle = [...detalle, nuevo];
-      dice(nuevo.actorId, `${pr.nombre} de ${nombreCorto(e, a.actorId)}: el ataque va contra él y ${nuevo.impacta ? `impacta (${recibe(nuevo)} de daño)` : 'falla'}`, ...(nuevo.impacta && x.mas ? ['Lo demás que hace al impactar, a mano'] : []));
+      dice(nuevo.actorId, `${pr.nombre} de ${nombreCorto(e, a.actorId)}: recibe el ataque y ${nuevo.impacta ? `impacta (${recibe(nuevo)} de daño)` : 'falla'}`, ...(nuevo.impacta && x.mas ? ['Lo demás que hace al impactar, a mano'] : []));
       const otros = quienesPueden(r, [nuevo]).filter((q) => !respuestas[q.actorId]);
       const quienes = [...w.quienes.map((q) => { const o = otros.find((y) => y.actorId === q.actorId); return o ? { ...q, reacciones: [...new Set([...q.reacciones, ...o.reacciones])], ...(q.protege || o.protege ? { protege: [...(q.protege ?? []), ...(o.protege ?? [])] } : {}) } : q; }),
         ...otros.filter((o) => !w.quienes.some((q) => q.actorId === o.actorId))];

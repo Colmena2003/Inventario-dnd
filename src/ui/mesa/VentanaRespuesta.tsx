@@ -114,7 +114,7 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
       if (!salva) return;
       lanzarDados(salva);
       void esperarTirada(salva.id).then(() => {
-        const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'tirada', tirada: salva, nota: `${pr.nombre} de ${primerNombre(p.nombre)}: ${total(salva) >= pr.cd! ? 'supera la salvación y sigue contra él' : 'falla la salvación y el golpe se desvía'}` });
+        const entrada = crearEntrada({ autor: salva.nombre, quien: p.id, tipo: 'tirada', tirada: salva, nota: `${pr.nombre} de ${primerNombre(p.nombre)}: ${total(salva) >= pr.cd! ? 'supera la salvación y el golpe no se desvía' : 'falla la salvación y el golpe se desvía'}` });
         const m = hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: 'protege', protege: { id: pr.id, sobre: pr.sobre, ...(pr.destino ? { destino: pr.destino } : {}) }, entrada });
         if (m) avisar(m, true);
       });
