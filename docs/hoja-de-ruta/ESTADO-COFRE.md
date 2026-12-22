@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-22 · Repaso de las instrucciones tras las ocho fases** (sin SQL, nada cambia para los jugadores).
+- `docs/ARQUITECTURA.md`: el índice nombra ya todos los módulos de `src/domain/` (faltaban 66). La skill `automatizar-reglas` dice en qué tabla va
+  cada tipo de rasgo o conjuro y las trampas encontradas. Hoja de ruta: lo hecho, resumido; lo que queda, por orden.
+- `src/instrucciones.test.ts`: falla si estos documentos nombran un archivo, función u orden que no existe, o si falta un módulo en el índice.
+- `playwright.config.ts` usa solo el navegador de la nube si está: `npm run test:e2e` funciona allí sin configuración aparte.
+
 **2026-12-22 · Fase 7, niveles** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - Cada nivel subido con el compendio guarda qué se eligió y qué dejó en la ficha (`Personaje.niveles`, opcional; lo escribe `aplicarNivel`). Con
   eso, `domain/rehacerNivel.ts` baja un nivel, o cambia lo elegido en uno anterior y vuelve a subir los de después: lo que sale igual conserva

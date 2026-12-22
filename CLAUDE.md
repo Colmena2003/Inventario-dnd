@@ -5,13 +5,14 @@
 - **Reglas por zona.** `.claude/rules/*.md` se carga solo al abrir archivos de su zona. Si vas a planear sin abrirlos, léelas tú.
 - **Skills del repositorio:** `automatizar-reglas` (obligatoria para el creador, la subida de nivel, el compendio y los rasgos
   de la ficha), `entregar` (al cerrar cualquier parte) e `integrar-iconos` (hojas de iconos de la dueña).
-- **Los `ESTADO-*.md` pasan de 70 kB.** No los leas enteros: `grep -n` por el archivo o el rasgo que toques.
+- **Los `ESTADO-*.md` rondan los 90 kB.** No los leas enteros: `grep -n` por el archivo o el rasgo que toques.
 - **En la nube no hay:** `.env.local` (webhook de Discord), `fuentes/5etools/` ni las imágenes del almacén de Supabase, que en
   las capturas salen rotas. No es un fallo de la app.
-- **Playwright** pide su propio navegador. Si falta, usa el del sistema con
-  `chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })`; no lo instales.
+- **Playwright:** no instales navegadores. `npm run test:e2e` y `scripts/captura*.ts` usan solos el de la nube
+  (`/opt/pw-browsers/chromium`); en un script tuyo, pásalo en `executablePath`. Añade `--trace off`.
 - **GitHub:** si `gh pr` falla, `gh api` (REST) hace lo mismo.
-- **Pruebas:** mientras arreglas, lanza solo los archivos que fallan; la suite entera, una vez al cerrar.
+- **Pruebas:** mientras arreglas, lanza solo los archivos que fallan; la suite entera, una vez al cerrar. Los tipos, más
+  rápido la segunda vez: `npx tsc --noEmit -p . --incremental --tsBuildInfoFile /tmp/tsb`.
 - **Varias sesiones a la vez.** Puede haber otra trabajando en otra rama. Antes de fusionar, trae `main` y comprueba que no
   choquen el id de la novedad ni el número del SQL.
 - **Memoria.** Guarda lo que no se deduzca del repositorio (preferencias y decisiones aún sin escribir aquí). Lo que ya esté

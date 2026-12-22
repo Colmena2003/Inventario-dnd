@@ -16,7 +16,8 @@ paths:
 - **Ficha.** Los números salen de `hoja()`; nada los calcula aparte. Para leer a un personaje o a una criatura por igual,
   `actorDe`. Para la ficha de una criatura, siempre `plantillaDe` (`plantilla.ts`): tiene en cuenta las transformaciones.
 - **Rasgos.** Se reconocen por nombre o por `compendioId`, también en fichas de hace meses. Una automatización nueva vale para
-  esas sin que nadie toque nada, y respeta lo que se haya editado a mano. Los usos los pone `ajustarUsosPorNivel`.
+  esas sin que nadie toque nada, y respeta lo que se haya editado a mano. Los usos los pone `ajustarUsosPorNivel`. Dónde va la
+  regla de cada uno: skill `automatizar-reglas`, §3.
 - **Edición.** `edicionPj` para lo del personaje; `edicionDe` solo para lo de la campaña.
 - Comparar textos, con `texto.ts` (sin tildes ni mayúsculas); comparar datos, con `igual.ts`.
 - **Tipos.** `tipos.ts` es grande y lo toca todo el mundo: lo nuevo, al final y opcional; un sistema nuevo, en su propio

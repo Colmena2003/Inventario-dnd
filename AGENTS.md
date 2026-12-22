@@ -44,7 +44,8 @@ Una pantalla nueva va en **una** de las dos. **No hay ventana de combate aparte*
    se cierra hasta que haya tenido su momento (`ventanaRespuesta.ts`). Todo lo automático deja rastro en el registro y se
    corrige con un clic. Lo que la app no sabe hacer se queda a un botón con los dados listos, o como nota: nunca se inventa.
 5. **Automatizar la categoría entera.** Si falta algo en un rasgo, falta en todos los de su tipo: se arreglan todos, en
-   clases, subclases, razas, dotes, opciones, conjuros y objetos. Skill `automatizar-reglas`.
+   clases, subclases, razas, dotes, opciones, conjuros y objetos. Skill `automatizar-reglas`: dice dónde va cada caso y qué trampas hay.
+   Un rasgo puede **salir en la barra** (gasta y tira), **hacer su efecto** o quedarse en **nota**: di siempre cuál de las tres.
 6. **Todo en pies.** Única excepción: los viajes del Atlas, en kilómetros.
 7. **Lo que depende del gusto del Máster** y los manuales permiten es una regla de mesa (`domain/reglasMesa.ts`) con su valor
    por defecto, el del manual, y un ejemplo visual. No se fija en el código.
@@ -90,11 +91,11 @@ rasgo nuevos) están en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md). Lo que no 
 ## 6. Órdenes
 
 ```bash
-npm ci                       # Node 24
+npm ci                       # Node 22 o 24
 npm test                     # Vitest, un minuto; npx vitest run <archivo> para una
 npx tsc --noEmit -p .        # tipos (casi dos minutos en la nube)
 npm run build                # tsc -b && vite build
-npm run test:e2e             # Playwright, dos navegadores contra un Supabase local
+npm run test:e2e -- <nombre> # Playwright con dos navegadores y un Supabase local; sin nombre, todas (lentas)
 npm run probar:tablas        # permisos del servidor, en local
 npx tsx scripts/auditoria.ts # huecos de automatización
 VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run dev -- --port 5174   # la app SIN nube
@@ -109,6 +110,7 @@ pública de Supabase. Para mirar y hacer clic, siempre sin nube (la línea de ar
 
 - Un encargo autoriza a editar, probar, hacer commits en una rama y abrir el PR. No preguntes lo que puedas deducir ni pares
   entre partes: si son varias, termina una y sigue con la siguiente. Pregunta solo si la respuesta cambia el objetivo.
+- «Sigue» o «continúa», sin más: lo primero sin marcar de `docs/HOJA-DE-RUTA.md`, mirando antes en el código si ya está hecho.
 - **Nunca en `main`.** `main` se publica sola y los jugadores lo ven al momento. **Fusionar necesita el sí de la dueña**;
   uno puede cubrir un encargo entero si lo dice así.
 - **También necesitan su sí, para ese paso concreto:** aplicar SQL en Supabase, tocar una campaña real, borrar datos o ramas,
@@ -125,7 +127,8 @@ pública de Supabase. Para mirar y hacer clic, siempre sin nube (la línea de ar
 - [ ] Visto en el navegador sin nube, como DM **y** como jugador, sin errores en la consola.
 - [ ] Novedad para los jugadores en `src/ui/novedades/AAAA-MM-DD-HHMM.ts` (su `LEEME.md`; nunca en `novedades.ts`).
 - [ ] Diario al día: `docs/hoja-de-ruta/ESTADO-MESA.md` o `ESTADO-COFRE.md`, y la fase en `docs/HOJA-DE-RUTA.md`.
-- [ ] Texto corto y captura para el canal #updates de Discord.
+- [ ] Texto corto y captura para el canal #updates de Discord: se publica al fusionar, no antes.
+- [ ] Si has movido o creado un módulo, o cambiado una costumbre: `docs/ARQUITECTURA.md`, la regla de su zona o la skill.
 
 El paso a paso está en la skill `entregar`.
 
@@ -154,4 +157,5 @@ pida · días de la semana, lunas y recordatorios en el calendario.
 | Historia, sin valor de instrucción | `docs/archivo/` |
 
 **Mantén esto vivo.** Cuando la dueña decida algo que valga para siempre, cámbialo aquí o en la regla de su zona, en el mismo
-PR: una regla, un solo sitio. Lo que caduque se borra. Este archivo no pasa de 200 líneas.
+PR: una regla, un solo sitio. Lo que caduque se borra. Este archivo no pasa de 200 líneas. `src/instrucciones.test.ts` avisa si estos
+documentos nombran algo que ya no existe o si falta un módulo en el índice; lo que dicen, lo compruebas tú.

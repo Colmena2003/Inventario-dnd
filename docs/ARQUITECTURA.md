@@ -24,25 +24,31 @@ pantalla (src/ui) → useCofre() → área del store (src/store/areas) → b.hac
 
 ## 2. Módulos por tema (`src/domain/`)
 
-Cada archivo empieza explicando qué hace. Para encontrar uno: `head -3 src/domain/*.ts | grep -i <tema>`.
+Cada archivo empieza explicando qué hace: `head -5` antes de abrirlo. Aquí están todos; uno nuevo se apunta en su tema
+(lo comprueba `src/instrucciones.test.ts`).
 
 | Tema | Módulos |
 |---|---|
-| Modelo y acciones | `tipos`, `tipos*` · `acciones`, `accionesMesa`, `accionesTiendas`, `accionesCofres`, `accionesAtlas`, `accionesConocidos`, `accionesBiblioteca`, `accionesInvestigacion` · `deshacer` · `tablas`, `acceso`, `visibilidad` · `copia` |
-| Campaña | `herramientas` (qué sistemas hay) · `reglasMesa` (gusto del Máster) · `automatismos` (qué hace la app sola) · `ediciones` · `reloj`, `calendario` |
-| Ficha | `hoja` (todos los números) · `efectos` · `habilidades` (rasgo o conjuro de una ficha) · `ataques`, `desarmado`, `maestrias`, `estilosCombate` · `condiciones` · `competenciasEquipo`, `idiomas` |
-| Rasgos | `rasgosAuto` (recetas: qué hace un rasgo al usarlo) · `opcionesUso` (elegir al usar) · `mecanicasRasgo`, `mecanicasRasgos` del importador · `pasivasClase`, `pasivasTexto` · `usosRaza` · `maniobras`, `disparosArcanos`, `metamagia`, `furtivo`, `marcas` · `circulosDruida`, `recetasCirculo`, `formaSalvaje`, `formasDruida` |
-| Conjuros | `conjuros` (espacios) · `lanzamiento` (preparar y aplicar) · `modosConjuro` · `alcances`, `areasMesa` · `condicionesConjuro` · `transformaciones`, `polimorfar` · `conjurosOtorgados`, `conjurosRasgo`, `conjurosSubclase`, `conjurosObjeto`, `lanzadoresTercio` · `creadorConjuro` |
-| Crear y subir de nivel | `creador` · `progresion` · `decisiones` (elecciones escondidas en el texto) · `subclases`, `multiclase` · `origenCaracteristicas`, `tasha` · `seleccionConjuros`, `equipoInicial` |
-| Combate | `actor` (personaje o criatura, por igual) · `encuentro` (instancias) · `iniciativa*`, `turnos`, `porTurno` · `economia` · `aplicar` · `salvaciones`, `salvacionesPendientes` · `ventanaRespuesta`, `reacciones`, `atajosTirada`, `ajustesTirada`, `mejorasAtaque` · `oportunidad`, `forcejeo`, `empuje`, `esconderse` · `siguePaso` |
-| Criaturas | `fichaCriatura`, `ataqueCriatura`, `lanzadorCriatura`, `plantilla` · `bestiario`, `compendioCriaturas` · `resistenciaLegendaria` |
-| Tablero | `escenas`, `fichas`, `fichasVista`, `figuras` · `movimiento`, `alcanceMovimiento` · `apuntar`, `objetivos` · `niebla`, `muros`, `vision`, `visionMesa`, `explorado`, `luzMano` · `barraMano`, `costesBarra` · `hudMesa`, `insignias`, `vidaToken` |
-| Objetos | `reglas` (mover, carga, sintonía) · `objetos` (y `VERSION_MODELO`) · `uso` · `habilidadesObjeto`, `poderesObjeto`, `objetosMagicos` · `contenedores` · `monedas` · `biblioteca*`, `cofres` · `tiendas*` |
-| Mundo | `diario`, `recursos`, `pnj`, `conocidos`, `atlas`, `investigacion`, `tablasAleatorias` |
-| Compendio | `compendio` (fichas y añadirlas) · `auditoriaCompendio` |
+| Modelo y acciones | `tipos`, `tipos*` · `acciones`, `accionesMesa`, `accionesTiendas`, `accionesCofres`, `accionesAtlas`, `accionesConocidos`, `accionesBiblioteca`, `accionesInvestigacion` · `deshacer` · `tablas`, `acceso`, `visibilidad`, `roles`, `propiedad` · `copia` · `conPersonaje` (cambiar uno sin tocar los demás) |
+| Campaña | `campanas` · `herramientas` (qué sistemas hay) · `reglasMesa` (gusto del Máster) · `automatismos` (qué se deja hacer a la app) · `automatizacion` (0 PV, concentración, muerte) · `ediciones` · `reloj`, `calendario`, `descanso` |
+| Piezas comunes | `dados` (el único motor) · `texto`, `igual` (comparar) · `describir` (modificadores en palabras) · `distancias` · `catalogo` (tablas de 5e) · `filtros`, `buscador` · `imagenes`, `nombresBg3` |
+| Ficha | `hoja` (todos los números) · `efectos` · `habilidades` (rasgo o conjuro de una ficha) · `ataques`, `desarmado`, `armasMonje`, `maestrias`, `estilosCombate` · `condiciones` · `resistenciaVariable`, `resistenciaMagica` · `competenciasEquipo`, `idiomas`, `idiomasOrigen` (generado) · `personajes` (perfil y dinero), `alineacion` |
+| Rasgos: lo que se usa | `rasgosAuto` (`recetaDe`, `prepararRasgo`, `aplicarRasgo`) · `usoTexto` → `recetaTexto` (coste, usos y dados leídos del texto) · `efectosRasgo` (niveles 1 a 6), `efectosNivel` (7 a 20), `efectosOrigen` (razas, dotes y opciones), escritos con `piezasRasgo` · `opcionesUso` (elegir al usar) · `usosRaza` · `maniobras`, `disparosArcanos`, `metamagia`, `furtivo`, `marcas` · `circulosDruida`, `recetasCirculo`, `formaSalvaje`, `formasDruida` · `teletransporte` |
+| Rasgos: lo que va solo | `pasivasClase`, `pasivasNivel`, `pasivasTexto` · `mecanicasRasgo` · `pasivas` (interruptores junto a la barra) y `preferencias` (lo que cada uno deja decidido) · `iniciativaRasgos` |
+| Conjuros | `conjuros` (espacios) · `lanzamiento` (preparar y aplicar) · `efectosConjuro` (qué deja cada uno) · `accionesActivas` (lo que permite cada turno) · `modosConjuro` · `alcances`, `areasMesa` · `probabilidadConjuro` · `condicionesConjuro` · `trasDanoConjuro` · `invocaciones` · `transformaciones`, `polimorfar` · `conjurosFicha`, `conjurosOtorgados`, `conjurosRasgo`, `conjurosSubclase`, `conjurosObjeto`, `lanzadoresTercio` · `creadorConjuro` |
+| Crear y subir de nivel | `creador` · `progresion`, `rehacerNivel` (bajar y cambiar) · `decisiones` (elecciones escondidas en el texto) · `subclases`, `multiclase` · `origenCaracteristicas`, `tiradasCaracteristicas`, `tasha` · `seleccionConjuros`, `equipoInicial` |
+| Combate | `actor` (personaje o criatura, por igual) · `encuentro` (instancias), `combateMesa`, `dificultad` · `iniciativa*`, `turnos`, `porTurno`, `duracionTurno`, `resumenTurno` · `economia`, `accionesComunes` · `aplicar`, `guardas` (lo que para el daño antes que los PV) · `salvaciones`, `salvacionesPendientes`, `pedidas` · `oportunidad`, `forcejeo`, `agarres`, `pruebasActor`, `empuje`, `esconderse` · `siguePaso` |
+| Responder a una tirada | `ventanaRespuesta` (el golpe que espera) · `reacciones`, `misReacciones` · `proteger` (restar daño) · `contraataque` · `respuestasRasgo`, `atajosTirada`, `ajustesTirada`, `mejorasAtaque` (cambiar una tirada hecha) · `efectosAtaque`, `trasGolpe` (lo que pasa al impactar) |
+| Criaturas | `fichaCriatura`, `ataqueCriatura`, `lanzadorCriatura`, `plantilla`, `monstruo` · `bestiario`, `compendioCriaturas` · `resistenciaLegendaria` · `companeroReanimado` |
+| Tablero | `escenas`, `fichas`, `fichasVista`, `figuras`, `mesaPaneles` · `movimiento`, `alcanceMovimiento` · `apuntar`, `objetivos` · `niebla`, `muros`, `vision`, `visionMesa`, `explorado`, `luzMano` · `barraMano`, `costesBarra` · `hudMesa`, `insignias`, `vidaToken` · `presencia` |
+| Objetos | `reglas` (mover, carga, sintonía) · `objetos` (y `VERSION_MODELO`) · `uso` · `habilidadesObjeto`, `poderesObjeto`, `objetosMagicos` · `resumenObjeto`, `compararEquipo` · `contenedores`, `peticiones` · `monedas` · `biblioteca*`, `cofres` · `tiendas*`, `plantillasTienda`, `cestaTienda` |
+| Mundo y registro | `diario`, `recursos`, `pnj`, `conocidos`, `atlas`, `investigacion`, `tablasAleatorias` · `registro` (el chat y las tiradas), `records` |
+| Compendio | `compendio` (fichas y añadirlas), `compendioEfectos` · `auditoriaCompendio` |
+| Solo pruebas | `heroePrueba` (`heroe()`: un personaje de esa clase, nivel y subclase con sus rasgos reales) |
 
 Pantallas grandes de la Mesa: `TableroLienzo` (mapa), `CapaFichas`, `BarraMano` (barra), `apuntarMesa` (apuntar), `CombateMesa`
-(cinta y turnos), `VentanaRespuesta`, `InfoHud` (fichas informativas), `criatura/` (barra y taller de criaturas).
+(cinta y turnos), `VentanaRespuesta` (reaccionar a un golpe), `AlGusto` (interruptores y reacciones), `vigiaMesa` (lo que hace solo
+el navegador del Máster), `InfoHud` (fichas informativas), `criatura/` (barra y taller de criaturas).
 
 ## 3. Recetas
 
@@ -55,12 +61,8 @@ Pantallas grandes de la Mesa: `TableroLienzo` (mapa), `CapaFichas`, `BarraMano` 
 6. ¿Puede un jugador cambiar con ella algo de otro? `tablas_tocan_otros`, con SQL.
 7. Prueba: lo hace, no lo hace quien no puede, y repetirla da lo mismo.
 
-**Un rasgo que se puede usar**
-1. Lee su texto en las dos ediciones (`src/data/compendio/clases.json`, `razas.json`, `dotes.json`, `opciones.json`).
-2. ¿Hay una pieza que ya lo haga? `recetaDe` y sus recetas, `REGLAS_USO`, `pasivasClase`, `atajosTirada`, `reacciones`.
-3. Coste, usos, recarga, dados y salvación: con esos datos sale en la barra (`esAccionDeBarra`).
-4. El efecto: `prepararRasgo` tira y decide, `aplicarRasgo` lo aplica.
-5. Personajes ya creados: `ajustarUsosPorNivel` los pone al día.
+**Un rasgo, una dote, una raza o un conjuro que haga algo**: skill `automatizar-reglas`
+(`.claude/skills/automatizar-reglas/SKILL.md`, §3). Dice en qué tabla va cada caso.
 
 **Una tabla nueva `e_x`**: `NombreTabla`, `TABLAS`, `CON_ORDEN`, `repartir` y `juntar` en `tablas.ts`; `nivelFila` en `acceso.ts`; y en el
 SQL la tabla, `tablas_nombres`, `nivel_fila`, `estado_de_tablas`, `pasar_a_tablas` y las reglas de `aplicar_accion`.
@@ -80,7 +82,8 @@ asistente de campaña y en Ajustes.
 | Reglas | Vitest junto al módulo, con los JSON reales y `generar` para fijar los dados |
 | Permisos del servidor | `npm run probar:tablas`: PGlite con los SQL de `supabase/` y tres usuarios |
 | Dos navegadores | `npm run test:e2e -- e2e/<archivo>`: Máster y jugadora contra el servidor local |
-| A ojo | la app sin nube, `scripts/captura*.ts`, o una campaña local hecha desde la consola: |
+| Estas instrucciones | `src/instrucciones.test.ts`: que exista lo que nombran y que el índice de §2 esté completo |
+| A ojo | la app sin nube, `scripts/captura.ts` (una pantalla), `scripts/captura-barra.ts` (la Mesa con cualquier clase, subclase, nivel y conjuro), o una campaña local hecha desde la consola: |
 
 ```js
 const { estadoInicial } = await import('/src/data/semilla.ts');

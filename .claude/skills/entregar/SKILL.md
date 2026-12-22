@@ -13,9 +13,11 @@ npm test && npm run build          # el build incluye los tipos
 ```
 
 - Un fallo: arréglalo y repite **solo** ese archivo (`npx vitest run <archivo>`). La suite entera, una vez al final.
-- Si toca permisos o SQL: `npm run probar:tablas`. Si toca el tablero o la sincronía: el `e2e/` de esa zona.
+- Si toca permisos o SQL: `npm run probar:tablas`. Si toca el tablero o la sincronía: el `e2e/` de esa zona
+  (`npm run test:e2e -- mesa-reacciones`).
 - **Míralo en el navegador sin nube**, como DM y como jugador, sin errores en la consola. Con un personaje guardado antes del
-  cambio y, si toca reglas, uno de cada edición. Guarda una captura del cambio.
+  cambio y, si toca reglas, uno de cada edición. Guarda una captura del cambio
+  (`scripts/captura.ts`, o `scripts/captura-barra.ts` para la Mesa; escala 2 si la va a ver alguien).
 
 ## 2. Escribir
 
@@ -48,7 +50,7 @@ Texto muy corto, para jugadores y desarrolladores, con una captura:
 ```
 
 Se publica cuando la mejora **entera** está en `main`, en un solo mensaje; las partes sueltas esperan. Desde el ordenador de la
-dueña, que tiene el webhook en `.env.local`:
+dueña, que tiene el webhook en `.env.local`, leyendo antes el canal para no repetir y con una imagen por mensaje como mucho:
 `npx tsx scripts/publicar-discord.ts --texto-archivo <md> --imagen <png>` (antes, con `--ensayo`). Desde la nube, deja el texto
 y la captura preparados y dilo. Si cierra un bug de #bugs-y-errores: `npx tsx scripts/leer-bugs-discord.ts --arreglado <id>`.
 

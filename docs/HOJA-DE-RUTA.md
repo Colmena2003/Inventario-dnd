@@ -5,38 +5,34 @@ El objetivo final está en [`AGENTS.md`](../AGENTS.md) §1. Puesta al día el 20
 
 ## Dónde estamos
 
-**Hecho.** Cofre completo (inventario, ficha, creador, compendio, diario, PNJ, tiendas, cofres de botín, Atlas, investigación).
-Mesa con escenas, fichas, movimiento, combate, áreas, reacciones, niebla, muros, visión y luz. Bestiario y objetos mágicos de
-los libros oficiales. Todas las campañas en tablas.
+**Hecho y publicado.** Cofre completo (inventario, ficha, creador, subida y bajada de nivel, compendio, diario, PNJ, tiendas, cofres
+de botín, Atlas, investigación). Mesa con escenas, fichas, movimiento, combate, áreas, reacciones, niebla, muros, visión y luz.
+Bestiario y objetos mágicos de los libros oficiales. Todas las campañas en tablas.
 
-**Lo que más falla.** Los rasgos de clase. Medido el 2026-12-22 con personajes de nivel 20 de cada subclase (aproximado, por el
-texto): de 483 que gastan acción, reacción o usos, **44 salen en la barra** y para 357 la app no hace nada. De 965 fichas de
-conjuro, 471 completas, 420 a medias y 74 solo texto.
+El 2026-12-22 se cerró el [plan de ocho fases](https://claude.ai/artifact/7SM1NNWvyVMw9MAuBqBpEk) para jugar con botones (PR #117): rasgos en
+la barra, lanzar sin ventana, efectos de los rasgos de nivel 1 a 20, razas, dotes, opciones y conjuros, reacciones al gusto y subir
+o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo.
 
-## Ahora: que todo se juegue con botones
+**Lo más flojo ahora.** Las criaturas que acompañan a un personaje, y preparar una sesión: los encuentros se montan a mano y lo que
+pasa entre sesiones no tiene sitio.
 
-Encargo de la dueña del 2026-12-22: todas las fases, una detrás de otra, sin parar entre ellas. El detalle para leer, en el
-[plan](https://claude.ai/artifact/7SM1NNWvyVMw9MAuBqBpEk). Solo reglas de D&D 2014 y 2024.
+## Ahora: rematar las reglas
 
-- [x] **1. Todo lo que se usa, en la barra.** Leer del texto de cada rasgo su coste, usos, recarga, dados y salvación, también en
-  los personajes ya creados y sin pisar lo editado a mano. Aunque el efecto no esté automatizado, el botón gasta, tira y deja
-  la tarjeta. La medida entra en la auditoría como trinquete.
-- [x] **2. Lanzar sin ventana.** Nivel de espacio encima de la barra y clic en el objetivo; varios objetivos con contador;
-  metamagia en la misma tira; probabilidad en los conjuros; aviso si se va a perder la concentración. La ventana queda para lo
-  que pide elegir y para jugar sin mapa.
-- [ ] **3. Rasgos de nivel 1 a 6 con efecto real**, por piezas comunes: marcar a un enemigo · reservas de dados y curación · vida
-  temporal y escudos · activar un estado · cambiar una tirada · recuperar recursos · Canalizar divinidad de cada subclase ·
-  compañeros en el mapa. *Hechos 84 el 2026-12-22; los escudos que absorben daño, con la 4; faltan los compañeros en el
-  mapa y cuatro sueltos (ESTADO-MESA).*
-- [x] **4. Pasivas y reacciones al gusto.** Interruptores junto a la barra (Great Weapon Master y Sharpshooter de 2014, golpe no
-  letal) y cada reacción en «preguntar», «sola» o «nunca» por personaje. Reacciones que protegen a un aliado o contraatacan.
-  *Flecos, en ESTADO-MESA.*
-- [x] **5. Conjuros a medias**, por tipo de efecto: se repite cada turno (86) · deja una condición (80) · mueve (56) · convoca (24) ·
-  próximo golpe (18) · ventaja o vida temporal (17) · resto, uno a uno (213). *Lo que queda a mano, en ESTADO-MESA.*
-- [x] **6. Dotes, razas y opciones** que faltan, en la barra y con efecto.
-- [x] **7. Subir de nivel y rehacer el personaje.** Dos columnas (lo que ganas, lo que eliges), los PV con los dados 3D, bajar de
-  nivel y cambiar decisiones con permiso del Máster.
-- [x] **8. Rasgos de nivel 7 a 20**, con las piezas de la 3. *Quedan 39 que solo dejan su texto; los que importan, en ESTADO-MESA.*
+Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas del 2026-12-22.
+
+- [ ] **1. Compañeros de clase en el mapa**: Beast Master, Drakewarden, Battle Smith, Wildfire, Echo Knight, familiar de la cadena… con
+  sus acciones en la barra de su dueño, como ya hacen las invocaciones de los conjuros (`invocaciones.ts`), y los rasgos altos que
+  los mueven.
+- [ ] **2. Rasgos de nivel 7 a 20 que solo dejan su texto** (39 de 114, medida aproximada). Primero los de combate: Studied Attacks,
+  Eldritch Strike, Master Duelist, Strength before Death, Flurry of Healing and Harm.
+- [ ] **3. Razas, dotes y opciones que solo se gastan**: la lista exacta es la de `src/domain/origenUsable.test.ts`. Una parte se resuelve
+  ya por otro lado o es narrativa: se mira una a una.
+- [ ] **4. Reacciones sueltas**: Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes (hoy solo tira el dado), Instinctive Charm y el
+  crítico que quita Sentinel at Death's Door de 2014.
+- [ ] **5. Conjuros con tabla o segunda salvación**: Prismatic Spray, Phantasmal Force, Nathair's Mischief, Whirlwind, Bones of the Earth;
+  y que Banishment esconda la ficha.
+- [ ] **6. Multiataque de las criaturas como una sola acción**, con sus ataques contados.
+- [ ] **7. Los huecos del creador** que lista `creador/PENDIENTE-AUTOMATIZAR.md`. Las Versatility de Tasha se decidió no imponerlas.
 
 Por decidir con la dueña, sin parar por ello: si los jugadores ven la probabilidad de que el enemigo falle su salvación. Mientras,
 solo la ve el Máster.
@@ -47,12 +43,12 @@ Sin orden cerrado; se pregunta al llegar. Antes de empezar una, mira en el códi
 
 | Zona | Qué falta |
 |---|---|
-| Tablero | Dibujo, texto y notas enlazadas al Diario · botín en el suelo · clic en el vendedor del mapa abre su tienda · multiataque como una sola acción · cofre de botín puesto en el mapa · medir en una tableta de verdad |
+| Tablero | Dibujo, texto y notas enlazadas al Diario · botín en el suelo · clic en el vendedor del mapa abre su tienda · cofre de botín puesto en el mapa · medir en una tableta de verdad |
 | Máster | Encuentros preparados (criaturas, escena, posiciones, dificultad) · generador de tesoro por desafío |
 | Entre sesiones | Sesiones con resumen sacado del registro · misiones · PX o hitos · tiempo libre y **crafteo** (la herramienta está con `pronto: true`; hoja en `diseno/Crafteo.dc.html`) |
 | Atlas | Fases 2 a 5 de `hoja-de-ruta/ATLAS.md` |
 | Botín | Colecciones guardadas, cola de la sesión y lo demás de la fase 3 de `hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md` §10 |
-| Automatización | Rasgo casero con disparador y «automático / botón / nota» por rasgo (`hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md`, P4 y P5) · 8 huecos del creador (`creador/PENDIENTE-AUTOMATIZAR.md`) |
+| Automatización | Rasgo casero con disparador y «automático / botón / nota» por rasgo (`hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md`, P4 y P5) |
 | Jugar desde el móvil | Cofre compacto (cambia la decisión 6 de `DECISIONES.md`: se pregunta) · web instalable |
 | Calidad | Pruebas de punta a punta del Cofre · partir los archivos de más de 1000 líneas al tocarlos |
 

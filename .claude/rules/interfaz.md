@@ -31,4 +31,5 @@ paths:
   elección. Nada de `alert` ni `confirm` del navegador.
 - Animación corta, que se pueda saltar, y respetando `prefers-reduced-motion`.
 - **Una pantalla nueva entera** pide antes su hoja en `diseno/` y el visto bueno de la dueña. Mejorar una que ya existe, no.
-- Míralo de verdad: `npx tsx scripts/captura.ts` (opciones en su cabecera) da una captura con la party de ejemplo.
+- Míralo de verdad: `npx tsx scripts/captura.ts` (Cofre) y `npx tsx scripts/captura-barra.ts` (Mesa) dan una captura con la party de
+  ejemplo; las opciones, en su cabecera.

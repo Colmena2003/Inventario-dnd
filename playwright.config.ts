@@ -1,11 +1,14 @@
 // Pruebas de punta a punta con navegadores de verdad (A5.6), sin nube: un Supabase de mentira en este PC
 // (scripts/supabase-local, PGlite con los SQL de supabase/) y la web apuntando a él.
 //   npx playwright test
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 import { CLAVE_LOCAL } from './scripts/supabase-local/servidor';
 
 const PUERTO_SB = 54329;
 const PUERTO_WEB = 5179;
+/** El navegador que trae la nube, si está: la versión de Playwright del proyecto no encontraría el suyo. */
+const CHROMIUM_NUBE = '/opt/pw-browsers/chromium';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -14,7 +17,8 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${PUERTO_WEB}`, viewport: { width: 1600, height: 1000 }, locale: 'es-ES' },
+  use: { baseURL: `http://localhost:${PUERTO_WEB}`, viewport: { width: 1600, height: 1000 }, locale: 'es-ES',
+    ...(existsSync(CHROMIUM_NUBE) ? { launchOptions: { executablePath: CHROMIUM_NUBE } } : {}) },
   webServer: [
     {
       command: `npx tsx scripts/supabase-local/servidor.ts ${PUERTO_SB}`,
