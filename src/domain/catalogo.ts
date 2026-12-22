@@ -284,6 +284,7 @@ const OBJETIVOS_INTERNOS: DefObjetivo[] = [
   { id: 'velocidadCero', nombre: 'Velocidad 0', clase: 'numero' }, { id: 'velocidadMax', nombre: 'Velocidad máxima', clase: 'numero', unidad: 'pies' },
   { id: 'sinCuracion', nombre: 'No recupera PV', clase: 'numero' }, { id: 'sinOportunidad', nombre: 'Sin ataques de oportunidad', clase: 'numero' }, { id: 'noProvoca', nombre: 'No provoca ataques de oportunidad', clase: 'numero' },
   { id: 'minimoD20', nombre: 'Mínimo en el d20', clase: 'numero' }, { id: 'sinVentajaContra', nombre: 'Nadie le ataca con ventaja', clase: 'numero' },
+  { id: 'noCae', nombre: 'Al caer a 0 PV se queda en', clase: 'numero' }, { id: 'ca:cac', nombre: 'CA cuerpo a cuerpo', clase: 'numero' }, { id: 'armaPacto', nombre: 'Tu arma principal es la del pacto', clase: 'numero' },
   { id: 'salv:muerte', nombre: 'Salvaciones de muerte', clase: 'numero' },
 ];
 

@@ -80,6 +80,8 @@ export interface OpcionRasgo {
   icono?: string;
   /** No gasta la acción del rasgo (cambiar de constelación, curar con el Cáliz). */
   sinAccion?: boolean;
+  /** No cuesta lo del rasgo, sino esto: mirar por la prenda es una acción, y crearla, una adicional (Eerie Token). */
+  recurso?: 'accion' | 'adicional' | 'reaccion';
   /** Se paga con un espacio de conjuro (Compañero salvaje de 2024). */
   conEspacio?: boolean;
   /** Contra enemigos con salvación: a todos los que quiera, no a uno. */
@@ -633,6 +635,7 @@ export interface PlanRasgo {
   usosTexto?: true;
   /** No gasta la acción del rasgo. */
   sinAccion?: true;
+  recurso?: OpcionRasgo['recurso'];
   quitaVeneno: boolean;
   efecto?: EfectoTemporal;
   terminaConcentracion: boolean;
@@ -909,7 +912,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       ...(op?.gastaSuelto ? { gastaSuelto: true as const } : {}), ...(op?.turnoDeMas ? { turnoDeMas: true as const } : {}), ...(op?.acaba ? { acaba: op.acaba } : {}),
       ...(op?.comunes ? { comunes: op.comunes } : {}), ...(dadoGolpe ? { dadoGolpe } : {}), ...(op?.quita ? { quita: op.quita } : {}), ...(op?.resucita ? { resucita: true as const } : {}),
       ...(r.pagaForma != null ? { pagaForma: true as const } : {}), ...(temporales ? { temporales } : {}), ...(op?.sustituye ? { sustituye: op.sustituye } : {}),
-      ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(curaA ? { curaA } : {}),
+      ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(op?.recurso ? { recurso: op.recurso } : {}), ...(curaA ? { curaA } : {}),
       ...(espacio ? { espacio } : {}), ...(recuperaEspacio ? { recuperaEspacio } : {}),
       ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ` (crítico: ${textoCritico(undefined, reglasMesaDe(e).critico)})` : ''}` } : {}),
       tarjeta: {

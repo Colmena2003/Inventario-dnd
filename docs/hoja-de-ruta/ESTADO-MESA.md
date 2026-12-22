@@ -56,6 +56,20 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Razas, dotes y opciones que solo se gastaban** (rama `claude/project-thread-uznvu0`, sin SQL). De 61 a 8, contadas en `origenUsable.test.ts`.
+- **Inspiración heroica** (`domain/inspiracionHeroica.ts`), que la app no llevaba: es un efecto. La dan Musician, el humano de 2024 al descansar, el Campeón de 2024 al
+  empezar su turno y el Máster. Se gasta en la tarjeta de la tirada (`atajosTirada.ts`) o al fallar un ataque (`mejorasAtaque.ts`): 2024 repite el d20; 2014, ventaja.
+- **Solos, sin botón.** `pasivasNivel.ts` (`evitaCaer`): Death Ward, Gift of the Protectors y Boon of Misty Escape. `hoja.ts`: el arma del pacto y Hex Warrior.
+  `apuntar.ts`: Grappler y la CA solo cuerpo a cuerpo (`ca:cac`). `accionesComunes.ts`: Keen Mind y Observant 2024. `economia.ts`: el aliento y Commander's
+  Strike cuestan un ataque. `atajosTirada.ts`: Warlike Familiar; Protection y Defensive Duelist 2024 duran hasta el siguiente turno.
+- **Con botón** (`efectosOrigen.ts`): los alientos, Vampiric Bite, Shapechanger, Shape Self, Eerie Token, Mind Link 2024, Musician, Pact of the Blade, Gaze of Two
+  Minds, las maniobras que faltaban y las dotes de Forgotten Realms. Una opción de un rasgo puede tener su propio gasto (`OpcionRasgo.recurso`).
+- **Siguen como nota (8):** Dexterous Feet, Mind Link, Cartomancer, Planar Wanderer (los portales), Elemental Attunement, Far Scribe y Shape the Flowing River de
+  2014, y Boon of Fluid Forms de 2024.
+- **A mano:** la tirada del rival al inmovilizarlo con Grappler 2014, el nuevo blanco de Cloud Rune y la ventaja de la mordida del dhampir 2014 a media vida.
+  Battle Ready y Shillelagh aún no cambian la característica del arma.
+- `scripts/captura-barra.ts`: `--heroica` y `--pulsa "texto"`.
+
 **2026-12-22 · Rasgos de nivel 7 a 20 que solo dejaban su texto** (rama `claude/project-thread-uznvu0`, sin SQL). De 39 a 22, medida aproximada.
 - **Solos, sin botón.** `domain/golpesDeClase.ts`: Eldritch Strike en las dos ediciones y las maestrías Vex, Sap y Slow al impactar con un arma en combate;
   Studied Attacks 2024 al fallar; Magical Ambush, escondido (en 2024 también Invisible). La desventaja al salvar contra tus conjuros es `contra.salvaPeor`. `descanso.ts`: Celestial
@@ -71,7 +85,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Siguen en texto:** Spell-Storing Item (las dos), Visions of the Past, Master of Nature, Improved Duplicity, Shadow Martyr, Exceptional Training, Perfected
   Bond, Spell Thief, Unerring Eye, Misdirection, Lunar Empowerment, Fathomless Plunge, Sanctuary Vessel, Limited Wish, Arcane Abeyance, Eventide's Splendor y
   Vestige Recovery. Hidden Paths, Arcane Charge y Shadow Walk (las dos) ya eligen casilla en el mapa. Fuera de esa cuenta: la resistencia de Durable Summons 2024, Focused
-  Strike 2024, Eye for Weakness (Insightful Fighting no hace nada aún) y los rasgos que dan Inspiración heroica, que la app no lleva.
+  Strike 2024 y Eye for Weakness (Insightful Fighting no hace nada aún).
 
 **2026-12-22 · Compañeros de clase en el mapa** (rama `claude/project-thread-uznvu0`, sin SQL).
 - `domain/companeros.ts`: qué ficha trae cada rasgo, con qué números, cuánto dura, qué cuesta mandarla y qué le cambian los rasgos altos. Artífice (Eldritch

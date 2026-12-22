@@ -8,6 +8,7 @@
 //   · Favorecido por los dioses (Favored by the Gods) del Alma divina: 2d4, una vez por descanso corto.
 //   · Golpes certeros (Homing Strikes) del Soulknife: su dado psiónico. Pericia sin par (Peerless Skill) de 2024: un dado de
 //     Inspiración bárdica. Golpe de suerte (Stroke of Luck): el fallo se vuelve acierto (2014) o un 20 (2024). Leyenda viva: igual.
+//   · Inspiración heroica (2024): repite el d20 y cuenta el nuevo; la de 2014, con ventaja.
 //   · Duelista maestro (Master Duelist) del espadachín: repite el ataque fallado con ventaja, una vez por descanso.
 //   · Puntería centrada (Focused Aim, Tasha) del monje de 2014: +2 por cada punto de ki, hasta 3.
 
@@ -20,9 +21,10 @@ import { dadoPsi, dadoSuperioridad, dadosSuperioridad, esSuperioridad } from './
 import { azar, CASEROS, crearTirada, criticoDe, estiloDe, parsearFormula, rango, total, type Tirada } from './dados';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
+import { heroicaDe, textoHeroica } from './inspiracionHeroica';
 import { quitarEfecto } from './uso';
 
-export type IdMejora = 'inspiracion' | 'preciso' | 'guiado' | 'favorecido' | 'punteria1' | 'punteria2' | 'punteria3' | 'certero' | 'pericia' | 'suerte' | 'leyenda' | 'duelista';
+export type IdMejora = 'inspiracion' | 'preciso' | 'guiado' | 'favorecido' | 'punteria1' | 'punteria2' | 'punteria3' | 'certero' | 'pericia' | 'suerte' | 'leyenda' | 'duelista' | 'heroica';
 
 export interface MejoraAtaque {
   id: IdMejora;
@@ -34,8 +36,8 @@ export interface MejoraAtaque {
   texto: string;
   /** Lo que dice su botón; sin él, «nombre +fórmula». */
   rotulo?: string;
-  /** No suma: el d20 se tira otra vez, con ventaja, y cuenta el nuevo. */
-  repite?: true;
+  /** No suma: el d20 se tira otra vez, con ventaja, y cuenta el nuevo; `uno`: un solo d20 más. */
+  repite?: true | 'uno';
 }
 
 const nivelGuerrero = (p: Personaje) => p.clases.reduce((n, c) => (/^(guerrero|fighter)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
@@ -43,6 +45,8 @@ const quedan = (h: HabilidadPj, max: number) => h.usos ?? h.usosMax ?? max;
 const maxDe = (formula: string) => { const f = parsearFormula(formula, CASEROS); return f ? rango(f.seleccion).max + f.modificador : Number(formula) || 0; };
 
 const esPreciso = (h: HabilidadPj) => /^(precision attack|ataque preciso|ataque de precision)$/.test(normalizar(h.nombre));
+/** ¿Se usa desde el ataque que falla, y no desde su botón? */
+export const esMejoraAtaque = (h: HabilidadPj) => esPreciso(h);
 const esGuiado = (h: HabilidadPj) => /^(?:channel divinity: |canalizar divinidad: )?(guided strike|golpe guiado)/.test(normalizar(h.nombre));
 const esCanalizar = (h: HabilidadPj) => /^(canalizar divinidad|channel divinity)(?!:)/.test(normalizar(h.nombre));
 const esFavorecido = (h: HabilidadPj) => /^(favored by the gods|favorecido por los dioses)$/.test(normalizar(h.nombre));
@@ -104,11 +108,12 @@ export function mejorasAtaque(e: Estado, personajeId: string): MejoraAtaque[] {
   // [XGE] «If you miss with an attack roll, you can roll it again with advantage»: lo más que puede mejorar es de un 1 a un 20
   const duelo = tiene(/^master duelist$/);
   if (duelo && quedan(duelo, 1) > 0) r.push({ id: 'duelista', nombre: 'Duelista maestro', rotulo: 'Duelista maestro: repetir con ventaja', formula: '2d20', max: 19, repite: true, texto: 'Una vez por descanso: repite el ataque con ventaja y cuenta el nuevo' });
+  if (heroicaDe(p)) r.push({ id: 'heroica', nombre: 'Inspiración heroica', rotulo: 'Inspiración heroica: otro d20', formula: '1d20', max: 19, repite: 'uno', texto: `Gasta tu inspiración: ${textoHeroica(edicionPj(e, p))}` });
   return r;
 }
 
 /** «Regardless of the roll» o repetir el dado: lo único que arregla un 1 natural. */
-const TRAS_PIFIA: readonly IdMejora[] = ['suerte', 'leyenda', 'duelista'];
+const TRAS_PIFIA: readonly IdMejora[] = ['suerte', 'leyenda', 'duelista', 'heroica'];
 export const mejorasTrasPifia = (e: Estado, personajeId: string) => mejorasAtaque(e, personajeId).filter((m) => TRAS_PIFIA.includes(m.id));
 
 /** ¿Podría alguna de sus mejoras convertir en acierto ese fallo (total contra CA)? */
@@ -122,7 +127,7 @@ export function prepararMejora(e: Estado, personajeId: string, id: IdMejora, gen
   if (!p || !m) return { ok: false, motivo: 'Ya no puedes usar eso' };
   const f = parsearFormula(m.formula, CASEROS);
   const tirada = crearTirada({
-    quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: f?.seleccion ?? {}, modificador: f ? f.modificador : Number(m.formula) || 0, ...(m.repite ? { modo: 'ventaja' as const } : {}),
+    quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: f?.seleccion ?? {}, modificador: f ? f.modificador : Number(m.formula) || 0, ...(m.repite === true ? { modo: 'ventaja' as const } : {}),
     motivo: `${m.nombre} · ${m.repite ? 'repite el ataque' : 'suma al ataque'}`, sinCritico: true,
   }, generar);
   return { ok: true, tirada };
@@ -143,6 +148,8 @@ export function aplicarMejora(e: Estado, entradaId: string, personajeId: string,
   let r = e;
   if (id === 'inspiracion') {
     r = quitarEfecto(r, personajeId, (p.efectos ?? []).find((y) => esInspiracion(y.nombre))!.id);
+  } else if (id === 'heroica') {
+    r = quitarEfecto(r, personajeId, heroicaDe(p)!.id);
   } else if (id !== 'leyenda') {
     const h = id === 'preciso' ? superioridad(p)!.h : (p.habilidades ?? []).find(id === 'guiado' ? esCanalizar : id === 'favorecido' ? esFavorecido : id === 'certero' ? esPsi : id === 'pericia' ? esInspiracionSuya : id === 'suerte' ? (y) => normalizar(y.nombre) === 'stroke of luck' : id === 'duelista' ? (y) => normalizar(y.nombre) === 'master duelist' : esKi)!;
     const max = id === 'preciso' ? superioridad(p)!.max : h.usosMax ?? 1;
@@ -157,12 +164,16 @@ export function aplicarMejora(e: Estado, entradaId: string, personajeId: string,
   r = yaNoFalla(r, entradaId);
   if (m.repite) {
     // Los d20 del ataque se cambian por los nuevos, con ventaja; los demás dados (Bendición) se quedan
-    const repetir = (t: Tirada): Tirada => ({ ...t, modo: 'ventaja', dados: [...tirada.dados, ...t.dados.filter((d) => d.tipo !== 'd20')] });
+    const nuevo = tirada.dados[0].valor;
+    const repetir = (t: Tirada): Tirada => (m.repite === 'uno'
+      // Con ventaja se repite el dado bajo; en 2014, un d20 más con ventaja (o fuera la desventaja)
+      ? ajustarTirada(t, edicionPj(e, p) === '2024' || t.modo === 'ventaja' ? { tipo: 'repetir', valor: nuevo, quedar: t.modo === 'ventaja' ? 'mayor' : 'nuevo' } : { tipo: 'modo', modo: 'ventaja', valor: nuevo })
+      : { ...t, modo: 'ventaja', dados: [...tirada.dados, ...t.dados.filter((d) => d.tipo !== 'd20')] });
     return {
       ...r,
       registro: (r.registro ?? []).map((y) => {
         if (y.id !== entradaId || y.tipo !== 'tirada') return y;
-        const t = repetir(y.tirada), nota = `${m.nombre}: repite con ventaja · ${total(y.tirada)} → ${total(t)}`;
+        const t = repetir(y.tirada), nota = `${m.nombre}: repite${m.repite === 'uno' ? ' el d20' : ' con ventaja'} · ${total(y.tirada)} → ${total(t)}`;
         return { ...y, tirada: t, nota: y.nota ? `${y.nota} · ${nota}` : nota } as EntradaRegistro;
       }),
     };

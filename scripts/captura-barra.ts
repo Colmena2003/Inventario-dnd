@@ -4,7 +4,7 @@
 //   npx tsx scripts/captura-barra.ts --pj 0 --salida /tmp/barra.png
 //   npx tsx scripts/captura-barra.ts --pj 0 --vacio --ancho 1280       (un guerrero de nivel 1 sin nada, como uno recién hecho)
 //
-// Opciones: --pj N (personaje, como jugador), --vacio (le quita armas, rasgos y conjuros y lo deja Guerrero 1),
+// Opciones: --heroica (lleva Inspiración heroica), --pulsa "texto" (con --registro, un botón de la última tarjeta), --pj N (personaje, como jugador), --vacio (le quita armas, rasgos y conjuros y lo deja Guerrero 1),
 // --combate (empieza un encuentro y le toca), --ancho/--alto (ventana), --escala N, --salida RUTA.
 // --tablero (una escena con las fichas de la party y un lobo; la captura es entera), --golpe N (tras cargar le cambia la
 // vida al personaje: -7 hace 7 de daño, 5 cura 5; la captura sale a mitad de la animación), --dom (lista los iconos).
@@ -34,7 +34,7 @@ try {
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -67,6 +67,10 @@ try {
       const listas = (await Promise.all(['dotes', 'opciones', 'razas'].map(async (n) => (await fetch(`/src/data/compendio/${n}.json`)).json()))).flat() as { nombre: string; version?: string; descripcion: string }[];
       p.habilidades = [...(p.habilidades ?? []), ...rasgos.map((n: string, i: number) => ({ ...(listas.find((x) => x.nombre === n && x.version === (p.edicion ?? '2024')) ?? listas.find((x) => x.nombre === n) ?? { descripcion: '' }), id: `x${i}`, nombre: n, tipo: listas.some((x) => x.nombre === n && (x as { categoria?: string }).categoria === 'raza') ? 'raza' : 'dote' }))] as never;
     }
+    if (heroica) {
+      const { efectoHeroica } = await import('/src/domain/inspiracionHeroica.ts');
+      p.efectos = [...(p.efectos ?? []), { ...efectoHeroica(), id: 'ef-heroica' }] as never;
+    }
     if (tablero) {
       e.escenas = [{ id: 'esc-prado', nombre: 'Prado de la torre', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }] as never;
       e.mesa = { activa: 'esc-prado' } as never;
@@ -94,7 +98,7 @@ try {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
     }
     guardarRol(crearLocal(e), dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque') });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -147,7 +151,9 @@ try {
       if (opcion('sobre')) await pagina.locator('.mf').nth(Number(opcion('sobre')!.split(',')[0])).click();
       await pagina.waitForTimeout(1500);
     }
-    if (hay('registro')) { await pagina.locator('.chat-pestana').first().click(); await pagina.waitForTimeout(700); }
+    if (hay('registro')) { await pagina.waitForTimeout(Number(opcion('espera') ?? 0)); await pagina.locator('.chat-pestana').first().click(); await pagina.waitForTimeout(700); }
+    // Un botón de la última tarjeta del registro: --pulsa "Inspiración heroica"
+    if (opcion('pulsa')) { await pagina.getByRole('button', { name: opcion('pulsa')! }).last().click({ timeout: 8000 }); await pagina.waitForTimeout(4500); }
   }
   if (opcion('golpe')) {
     // Solo para mirar: busca el almacén de la app en el árbol de React y le cambia la vida al personaje

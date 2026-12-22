@@ -12,7 +12,7 @@ import { nivelDeRasgo } from './mecanicasRasgo';
 import { nota, ventaja } from './piezasRasgo';
 import { equipadoEn, FURIA, MAX_SINTONIZADOS, modificador } from './reglas';
 import { norm } from './texto';
-import type { Caracteristica, Estado, HabilidadPj, Modificador, Personaje } from './tipos';
+import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Modificador, Personaje, PlantillaEfecto } from './tipos';
 
 interface Contexto {
   mod: (k: Caracteristica) => number;
@@ -154,17 +154,54 @@ export interface NoCae {
   pv: number;
   /** De qué rasgo sale el uso (el suyo o el que paga: el ki) y cuántos tiene a tope. */
   pagaDe: { habilidadId: string; max: number; recarga: string };
+  /** El efecto que le queda (la forma gaseosa). */
+  deja?: PlantillaEfecto;
 }
+
+/** Gaseous Form con lo que cambia la dote: vuela a 20 pies y recupera 10 PV al empezar cada turno. */
+const FORMA_NIEBLA: PlantillaEfecto = {
+  nombre: 'Forma gaseosa', duracion: { tipo: 'tiempo', segundos: 3600 }, porTurno: { momento: 'inicio', formula: '10', cura: true },
+  modificadores: [
+    { objetivo: 'vel:volar', valor: 20, fijar: true }, { objetivo: 'velocidadMax', valor: 20 },
+    ...(['contundente', 'perforante', 'cortante'] as const).map((texto) => ({ objetivo: 'resistencia' as const, texto })), { objetivo: 'inmuneCondicion', texto: 'derribado' },
+    { objetivo: 'ventaja', texto: 'salvaciones de Fuerza, Destreza y Constitución', aplicaA: ['salv:fue', 'salv:des', 'salv:con'] },
+    { objetivo: 'nota', texto: 'No ataca, no lanza conjuros, no habla ni usa objetos; pasa por rendijas de 1 pulgada' },
+  ],
+};
 
 /**
  * [5e] «When you are reduced to 0 hit points and are not killed outright, you can drop to 1 hit point instead»: el primero
  * que pueda usar. Los que no gastan nada más ni piden decidir se aplican solos, como Relentless Endurance.
  */
+const NO_CAE = /^(relentless endurance|aguante incansable|resistencia implacable|resistencia incansable|boon of misty escape)$/;
+/** ¿Lo resuelve solo la app al caer a 0 PV? (para la lista de lo que falta por hacer). */
+export const evitaCaer = (h: Pick<HabilidadPj, 'nombre'>) => NO_CAE.test(norm(h.nombre));
+
+export const PROTECTORES = 'Don de los protectores';
+export const PROTECTORES_USADO = 'Don de los protectores usado';
+
+/**
+ * El efecto que lleva encima y no le deja caer: Death Ward («the target instead drops to 1 Hit Point, and the spell ends»)
+ * o su nombre en el Libro de las sombras de un brujo (Gift of the Protectors), si nadie lo ha gastado desde su descanso largo.
+ */
+export function noCaeDeEfecto(e: Estado, p: Pick<Personaje, 'efectos'>): { efecto: EfectoTemporal; pv: number } | null {
+  for (const efecto of p.efectos ?? []) {
+    const pv = efecto.modificadores.find((m) => m.objetivo === 'noCae')?.valor ?? (norm(efecto.nombre) === 'death ward' ? 1 : null);
+    if (pv == null) continue;
+    if (efecto.nombre === PROTECTORES && e.personajes.find((q) => q.id === efecto.lanzadorId)?.efectos?.some((x) => x.nombre === PROTECTORES_USADO)) continue;
+    return { efecto, pv };
+  }
+  return null;
+}
+
 export function noCaeCon(p: Personaje, pvMax: number): NoCae | null {
   const queda = (h: HabilidadPj, max = 1) => (h.usos ?? h.usosMax ?? max) > 0;
   const suyo = (h: HabilidadPj, pv: number): NoCae => ({ habilidadId: h.id, nombre: h.nombre, pv, pagaDe: { habilidadId: h.id, max: h.usosMax ?? 1, recarga: h.recarga ?? 'Descanso largo' } });
-  const raza = p.habilidades?.find((h) => /^(relentless endurance|aguante incansable|resistencia implacable|resistencia incansable)$/.test(norm(h.nombre)));
+  const raza = p.habilidades?.find((h) => evitaCaer(h) && !/^boon/.test(norm(h.nombre)));
   if (raza && queda(raza)) return suyo(raza, 1);
+  // [2024] «you can instead drop to 1 Hit Point and cast Gaseous Form without expending a spell slot»
+  const niebla = p.habilidades?.find((h) => !h.conjuro && norm(h.nombre) === 'boon of misty escape');
+  if (niebla && queda(niebla)) return { ...suyo(niebla, 1), deja: FORMA_NIEBLA };
   const centinela = rasgoDe(p, /^undying sentinel$/);
   // [2024] «your Hit Points instead change to 1, and you regain a number of Hit Points equal to three times your Paladin level»
   if (centinela && queda(centinela)) return suyo(centinela, /three times your paladin level/i.test(centinela.descripcion ?? '') ? Math.min(pvMax, 1 + 3 * nivelDeRasgo(p, centinela)) : 1);
