@@ -19,6 +19,7 @@ import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
 import { costeDeRasgo, sustituyeAtaque } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
+import { ATAQUE_COMUN, ataquesDeFicha, cabeEnMultiataque, quedaPorHacer, recetaMultiataque, type RecetaMultiataque } from './multiataque';
 import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod } from './tipos';
 import { norm } from './texto';
 
@@ -296,8 +297,7 @@ export function ataquesPorAccion(e: Estado, id: string): number {
   if (!p) {
     // Una criatura: su Ataque múltiple (fichaCriatura, `ataquesPorAccion`)
     const i = instancia(e, id);
-    const n = i ? plantillaDe(e, i)?.ataquesPorAccion : undefined;
-    return n && n > 1 ? Math.min(RECURSO_MAX, Math.floor(n)) : 1;
+    return i ? Math.min(RECURSO_MAX, ataquesDeFicha(plantillaDe(e, i))) : 1;
   }
   let n = 1;
   // Polimorfado no tiene sus rasgos: solo el Ataque múltiple de la bestia
@@ -318,9 +318,23 @@ export function ataquesPorAccion(e: Estado, id: string): number {
 export const darAtaques = (e: Estado, id: string, n: number): Estado =>
   (n && enTurnoDeCombate(e, id) ? fijar(e, id, ({ sueltos = 0, ...x }) => { const q = Math.max(0, Math.min(9, sueltos + n)); return q ? { ...x, sueltos: q } : x; }) : e);
 
+/** El Ataque múltiple de una criatura, leído de su ficha (multiataque.ts). null en un personaje o si no se entiende. */
+export function recetaDeCriatura(e: Estado, id: string): RecetaMultiataque | null {
+  const i = e.personajes.some((x) => x.id === id) ? undefined : instancia(e, id);
+  return i ? recetaMultiataque(plantillaDe(e, i)) : null;
+}
+
+/** ¿Va esa acción dentro del Ataque múltiple que ya ha empezado (no gasta otra acción)? */
+export function sigueMultiataque(e: Estado, id: string, que: string): boolean {
+  const receta = recetaDeCriatura(e, id), multi = economiaDe(e, id).multi;
+  return !!receta && !!multi?.length && cabeEnMultiataque(receta, multi, que);
+}
+
 /** ¿Está a mitad de una acción de Atacar, o con un ataque que ya ha pagado (le quedan ataques sin gastar otra acción)? */
 export function atacando(e: Estado, id: string): boolean {
   if ((economiaDe(e, id).sueltos ?? 0) > 0) return true;
+  const receta = recetaDeCriatura(e, id), multi = economiaDe(e, id).multi;
+  if (receta) return !!multi?.length && quedaPorHacer(receta, multi).faltan > 0;
   const hechos = economiaDe(e, id).ataques ?? 0;
   return hechos > 0 && hechos % ataquesPorAccion(e, id) !== 0;
 }
@@ -328,12 +342,18 @@ export function atacando(e: Estado, id: string): boolean {
 /**
  * Un ataque dentro de la acción de Atacar (con un arma, o Empujar y Agarrar, que sustituyen a uno de sus ataques): el
  * primero gasta la acción y los siguientes van dentro de ella hasta los que dé su Ataque extra; al pasarse, otra acción
- * de Atacar. Se lleva la cuenta en `economia.ataques`. Sin mirar si está en combate (lo mira quien la llama).
+ * de Atacar. Se lleva la cuenta en `economia.ataques`. Sin mirar si está en combate (lo mira quien la llama). Una criatura
+ * dice con `que` cuál de sus acciones es: solo sigue dentro si le queda en su Ataque múltiple.
  */
-export function gastarAtaque(e: Estado, id: string): Estado {
+export function gastarAtaque(e: Estado, id: string, que: string = ATAQUE_COMUN): Estado {
   const sueltos = economiaDe(e, id).sueltos ?? 0;
   if (sueltos > 0) return fijar(e, id, ({ sueltos: _s, ...eco }) => (sueltos > 1 ? { ...eco, sueltos: sueltos - 1 } : eco));
   const previos = economiaDe(e, id).ataques ?? 0;
+  const receta = recetaDeCriatura(e, id);
+  if (receta) {
+    const sigue = sigueMultiataque(e, id, que), multi = sigue ? [...economiaDe(e, id).multi!, que] : cabeEnMultiataque(receta, [], que) ? [que] : [];
+    return fijar(sigue ? e : gastar(e, id, 'accion'), id, ({ multi: _m, ...eco }) => ({ ...eco, ...(multi.length ? { multi } : {}), ataques: Math.min(99, previos + 1) }));
+  }
   const x = previos % ataquesPorAccion(e, id) === 0 ? gastar(e, id, 'accion') : e;
   return fijar(x, id, (eco) => ({ ...eco, ataques: Math.min(99, previos + 1) }));
 }

@@ -25,7 +25,8 @@ import { condicionDe, efectosCondiciones } from './condiciones';
 import { colchon, pvGuarda } from './guardas';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
 import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
-import { atacando, gastar, gastarAtaque, recursoDe, type RecursoTurno } from './economia';
+import { atacando, gastar, gastarAtaque, recursoDe, sigueMultiataque, type RecursoTurno } from './economia';
+import { cabeEnMultiataque, recetaMultiataque } from './multiataque';
 import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor } from './efectos';
 import {
@@ -123,12 +124,22 @@ const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme'
 /** ¿Es un ataque con tirada (de los que entran en su Ataque múltiple)? Los de texto, si su texto trae el bono. */
 export const esAtaque = (h: HabilidadCriatura): boolean => (h.ataque ? !!h.ataque.tirada : leerAccion(h).ataque !== undefined);
 
-/** ¿Entra en su Ataque múltiple? Sus ataques y las acciones que nombra («uses Constrict», «a use of Roar»). */
-export const entraEnMultiataque = (c: Pick<Criatura, 'multiataque' | 'ataquesPorAccion'> | undefined | null, h: HabilidadCriatura): boolean =>
-  esAtaque(h) || (!!c?.ataquesPorAccion && c.ataquesPorAccion > 1 && !!c.multiataque?.includes(normalizarNombre(h.nombre ?? '')));
+/** ¿Entra en su Ataque múltiple? Lo que dice su texto (multiataque.ts); si no se entiende, sus ataques y las acciones que nombra. */
+export function entraEnMultiataque(c: Criatura | undefined | null, h: HabilidadCriatura): boolean {
+  const receta = recetaMultiataque(c);
+  if (receta) return cabeEnMultiataque(receta, [], h.id);
+  return esAtaque(h) || (!!c?.ataquesPorAccion && c.ataquesPorAccion > 1 && !!c.multiataque?.includes(normalizarNombre(h.nombre ?? '')));
+}
 const normalizarNombre = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 const RECURSO: Partial<Record<GastoCriatura, RecursoTurno>> = { accion: 'accion', adicional: 'adicional', reaccion: 'reaccion' };
+
+/** ¿Va dentro de la acción que ya está gastando: le queda en su Ataque múltiple, o tiene un ataque ya pagado? */
+export function dentroDeSuAtaque(e: Estado, i: Instancia, h: HabilidadCriatura): boolean {
+  const c = plantillaDe(e, i);
+  if (!recetaMultiataque(c) || (i.economia?.sueltos ?? 0) > 0) return entraEnMultiataque(c, h) && atacando(e, i.id);
+  return sigueMultiataque(e, i.id, h.id);
+}
 
 /** Lo que le falta para usarla ahora (null si puede): recurso del turno, legendarias, usos o recarga. */
 export function motivoNoPuede(e: Estado, i: Instancia, h: HabilidadCriatura): string | null {
@@ -143,8 +154,7 @@ export function motivoNoPuede(e: Estado, i: Instancia, h: HabilidadCriatura): st
     if (quedan < cuesta) return `Le quedan ${Math.max(0, quedan)} de ${max} acciones legendarias y ${h.nombre ?? 'esta'} cuesta ${cuesta}`;
   } else if (g && RECURSO[g] && enCombate) {
     // A mitad de su Ataque múltiple, el siguiente ataque va dentro de la misma acción
-    const dentroDeAtaque = g === 'accion' && entraEnMultiataque(plantillaDe(e, i), h) && atacando(e, i.id);
-    if (!dentroDeAtaque && recursoDe(e, i.id, RECURSO[g]!).quedan <= 0) return `Ya ha gastado su ${NOMBRE_GASTO[g].toLowerCase()} de este turno`;
+    if (!(g === 'accion' && dentroDeSuAtaque(e, i, h)) && recursoDe(e, i.id, RECURSO[g]!).quedan <= 0) return g === 'accion' && atacando(e, i.id) ? `${h.nombre ?? 'Eso'} ya no le queda en este Ataque múltiple` : `Ya ha gastado su ${NOMBRE_GASTO[g].toLowerCase()} de este turno`;
   }
   if ((i.recargando ?? []).includes(h.id)) return `${h.nombre ?? 'Esa acción'} se está recargando`;
   // La que comparte recarga con otra que se está recargando (el otro aliento del dragón)
@@ -163,7 +173,7 @@ function gastarCoste(e: Estado, i: Instancia, h: HabilidadCriatura): Estado {
   const enCombate = !!e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === i.id);
   if (g === 'legendaria') r = gastarLegendarias(r, i.id, costeLegendario(h));
   // [5e] Un ataque con su acción cuenta dentro de su Ataque múltiple: el primero gasta la acción y los demás no
-  else if (g === 'accion' && enCombate && entraEnMultiataque(plantillaDe(e, i), h)) r = gastarAtaque(r, i.id);
+  else if (g === 'accion' && enCombate && entraEnMultiataque(plantillaDe(e, i), h)) r = gastarAtaque(r, i.id, h.id);
   else if (g && RECURSO[g] && enCombate) r = gastar(r, i.id, RECURSO[g]!);
   if (recargaDe(h)) r = usarRecarga(r, i.id, h.id);
   if (h.usosMax) r = { ...r, instancias: (r.instancias ?? []).map((x) => (x.id === i.id ? { ...x, usosGastados: { ...x.usosGastados, [h.id]: (x.usosGastados?.[h.id] ?? 0) + 1 } } : x)) };

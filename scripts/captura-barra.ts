@@ -12,8 +12,9 @@
 // compendio y como los deja el creador), --dm (entra como Máster), --usar "Warding Flare" (pulsa ese botón de la barra) y
 // --rasgos "Sentinel,Interception" (dotes, opciones o rasgos sueltos del compendio que se le ponen), --ataque da|falla|aliado|espera (el
 // lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
+// --bicho "Adult Black Dragon@2014" (con --tablero y --dm, el lobo pasa a ser esa criatura del compendio y es la que se maneja),
 // --golpea 19 (con --tablero, el lobo le ataca de verdad con ese d20), --marca "Maldición del filo" (se la pone al lobo), --responde "Armor of Hexes" (pulsa ese botón del aviso),
-// --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa), --quieto (no la pulsa: solo
+// --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa; varias, 0,1,1, con --pausa ms entre ellas), --quieto (no la pulsa: solo
 // se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --forma "Contra un techo" (cómo lanzarlo, si pregunta), --bajo (todos los dados sacan un 1), --y-jugador RUTA (al final, otra captura con lo que ve el jugador), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
 
 import { existsSync } from 'node:fs';
@@ -36,7 +37,7 @@ try {
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -84,6 +85,12 @@ try {
       p.efectos = [...(p.efectos ?? []), { id: 'ef-luna', nombre: 'Moonbeam', modificadores: [], duracion: { tipo: 'tiempo', segundos: 60 }, concentracion: true, lanzadorId: p.id,
         area: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8.5, y: 5.5 }, r: 1.5 }, forma: { forma: 'cilindro', pies: 5, alto: 40 }, color: '#cfe8ff', alcancePies: 120 } }] as never;
     }
+    if (bicho) {
+      const [n, ed] = bicho.split('@');
+      const x = (await Promise.all(['manual', 'bestias', 'conjuradas', 'companeros'].map(async (b) => (await fetch(`/src/data/criaturas/${b}.json`)).json()))).flat().find((q: { ficha: { nombre: string }; edicion: string }) => q.ficha.nombre === n && q.edicion === ed);
+      e.bestiario = [{ ...x.ficha, id: 'c-lobo', edicion: ed, creada: 1, actualizada: 1 }] as never;
+      e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: n, numero: 1, pvActual: x.ficha.pv, pvMax: x.ficha.pv, condiciones: [], creada: 1 }] as never;
+    }
     if (ataque) {
       const { quienesPueden } = await import('/src/domain/ventanaRespuesta.ts');
       const aQuien = ataque === 'aliado' || ataque === 'espera' ? e.personajes.find((q) => q.id !== p.id)! : p;
@@ -115,12 +122,13 @@ try {
       e.registro = [{ ...x, fecha: Date.now() + 5000, lanzamiento: { ...x.lanzamiento, ...(quienes.length ? { espera: { hasta: Date.now() + 60_000, quienes, respuestas: {}, atacanteId: 'lobo-1', detalle: r.plan.detalle, estados: [], curas: [] } } : {}) } }, ...(e.registro ?? [])] as never;
     }
     if (combate) {
-      e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
+      e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: [...(bicho ? [{ id: 'lobo-1', iniciativa: 25 }] : []), ...e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i }))] } as never;
+      if (bicho) e.encuentro!.turno = 'lobo-1';
     }
     const cid = crearLocal(e);
     localStorage.setItem('captura-cid', JSON.stringify(cid));
     guardarRol(cid, dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca') });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -129,13 +137,13 @@ try {
   await pagina.locator('.bm').first().waitFor({ timeout: 15000 });
   await pagina.waitForTimeout(1200);
   // El Máster lleva en la barra la ficha que elige en el mapa
-  if (hay('dm') && hay('tablero')) { await pagina.locator('.mf').nth(pj).click({ timeout: 5000 }); await pagina.waitForTimeout(500); }
+  if (hay('dm') && hay('tablero')) { await pagina.locator('.mf').nth(opcion('bicho') ? 4 : pj).click({ timeout: 5000 }); await pagina.waitForTimeout(500); }
   if (opcion('usar')) {
     await pagina.locator(`.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000 });
     await pagina.waitForTimeout(900);
     if (opcion('forma')) { await pagina.locator('.lz button, .lz label', { hasText: opcion('forma')! }).first().click({ timeout: 5000 }); await pagina.waitForTimeout(400); }
     if (opcion('sobre') && !opcion('elige')) {
-      for (const n of opcion('sobre')!.split(',')) { const f = pagina.locator('.mf').nth(Number(n)); await (hay('quieto') ? f.hover() : f.click()); await pagina.waitForTimeout(500); }
+      for (const n of opcion('sobre')!.split(',')) { const f = pagina.locator('.mf').nth(Number(n)); await (hay('quieto') ? f.hover() : f.click()); await pagina.waitForTimeout(Number(opcion('pausa') ?? 500)); }
       await pagina.waitForTimeout(700);
     }
     // Los que van a uno mismo piden confirmar (Searing Smite)

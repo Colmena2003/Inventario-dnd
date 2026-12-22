@@ -8,7 +8,8 @@
 // gastados, concentración, efectos sobre sí misma, PV) vuelve a la instancia y la sombra desaparece. Todo puro.
 
 import { instancia, motivoActorNoPuedeActuar, plantillaDe } from './actor';
-import { gastar } from './economia';
+import { gastar, gastarAtaque, recetaDeCriatura } from './economia';
+import { cabeEnMultiataque, idConjuro } from './multiataque';
 import { ataqueConjurosCriatura, cdConjurosCriatura, CARS, nivelLanzador } from './fichaCriatura';
 import { hoja } from './hoja';
 import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento, type PlanLanzamiento, type ResultadoLanzamiento } from './lanzamiento';
@@ -117,7 +118,11 @@ export function prepararConjuroCriatura(e: Estado, el: EleccionLanzamiento, gene
 function gastarTurno(e: Estado, instanciaId: string, h: HabilidadPj | undefined): Estado {
   if (!e.encuentro?.activo || !e.encuentro.orden.some((x) => x.id === instanciaId)) return e;
   const r = tipoAccion(h?.coste);
-  return r ? gastar(e, instanciaId, r) : e;
+  if (!r) return e;
+  // «It can replace one attack with a use of Spellcasting to cast Shatter»: va dentro de su Ataque múltiple. Si es lo primero que hace, solo
+  // cuando el texto lo nombra: lanzar otro conjuro es su acción entera
+  const receta = r === 'accion' ? recetaDeCriatura(e, instanciaId) : null;
+  return receta && cabeEnMultiataque(receta, [], idConjuro(h!.nombre)) ? gastarAtaque(e, instanciaId, idConjuro(h!.nombre)) : gastar(e, instanciaId, r);
 }
 
 /** Aplica el conjuro preparado de una criatura: espacios, efectos, daño… y lo que gasta del turno. */
