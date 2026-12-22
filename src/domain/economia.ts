@@ -146,6 +146,12 @@ export function concederRecurso(e: Estado, id: string, r: RecursoTurno, n: numbe
   });
 }
 
+/** Ya ha usado este turno la metamagia sin puntos (Arcane Apotheosis). */
+export const gastarMetaGratis = (e: Estado, id: string): Estado => fijar(e, id, (x) => ({ ...x, metaGratis: true }));
+
+/** Un turno de más, en mitad del de otro (Strength before Death): acción, adicional y movimiento enteros; la reacción sigue como estaba. */
+export const turnoDeMas = (e: Estado, id: string): Estado => (enTurnoDeCombate(e, id) ? fijar(e, id, (x) => ({ ...(x.reaccion ? { reaccion: x.reaccion } : {}), ...(x.escondido ? { escondido: x.escondido } : {}) })) : e);
+
 /** ¿Está en el orden de un combate en marcha? Fuera no se lleva la cuenta del turno. */
 export const enTurnoDeCombate = (e: Estado, id: string) => !!e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === id);
 
@@ -305,7 +311,7 @@ export function ataquesPorAccion(e: Estado, id: string): number {
 
 /** Le da ataques que no gastan la acción de Atacar (ya los ha pagado con la adicional o la reacción). Solo en combate. */
 export const darAtaques = (e: Estado, id: string, n: number): Estado =>
-  (n > 0 && enTurnoDeCombate(e, id) ? fijar(e, id, (x) => ({ ...x, sueltos: Math.min(9, (x.sueltos ?? 0) + n) })) : e);
+  (n && enTurnoDeCombate(e, id) ? fijar(e, id, ({ sueltos = 0, ...x }) => { const q = Math.max(0, Math.min(9, sueltos + n)); return q ? { ...x, sueltos: q } : x; }) : e);
 
 /** ¿Está a mitad de una acción de Atacar, o con un ataque que ya ha pagado (le quedan ataques sin gastar otra acción)? */
 export function atacando(e: Estado, id: string): boolean {

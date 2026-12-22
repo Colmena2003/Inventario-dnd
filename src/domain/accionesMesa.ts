@@ -48,7 +48,9 @@ import { anotar } from './registro';
 import { motivoResolver, resolverPendiente } from './salvacionesPendientes';
 import type { SalvacionTirada } from './tipos';
 import { aplicarMejora, type IdMejora } from './mejorasAtaque';
-import type { Tirada } from './dados';
+import { criticoDe, type Tirada } from './dados';
+import { trasFallar } from './golpesDeClase';
+import { aplicarAlImpactar, golpeTirado } from './trasGolpe';
 
 /** Lo que lleva cada acción del tablero. */
 export type CuerpoAccionMesa =
@@ -693,7 +695,12 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'reponer-criatura':
       return conError(() => reponerCriatura(e, a.instanciaId));
     case 'mejorar-ataque':
-      return conError(() => aplicarMejora(e, a.entradaId, a.personajeId, a.mejora, a.tirada));
+      return conError(() => {
+        const r = aplicarMejora(e, a.entradaId, a.personajeId, a.mejora, a.tirada);
+        const x = (r.registro ?? []).find((y) => y.id === a.entradaId);
+        // Si ahora es un 20, impacta sin preguntar: lo que dejaba al impactar llega ya
+        return x?.tipo === 'tirada' && criticoDe(x.tirada) === 'exito' ? golpeTirado(aplicarAlImpactar(r, x.id, x.fecha), x.id) : trasFallar(r, a.entradaId);
+      });
     case 'salvar-pendiente':
       return conError(() => {
         let r0 = a.absorber ? absorberEnSalvacion(e, a.entradaId, a.actorId, a.absorber.entrada, a.absorber.efectoId) : e;

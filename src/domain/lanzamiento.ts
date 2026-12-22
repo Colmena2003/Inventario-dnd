@@ -10,6 +10,7 @@ import { motivoFormas, motivoNoAfecta, notaForma, textoForma } from './polimorfa
 import { transformacionDe } from './transformaciones';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
+import { desventajaContraConjurosDe, gastarSalvaPeor } from './golpesDeClase';
 import type { AlImpactar } from './trasGolpe';
 import { fichaDeActor, fichasDeEscena } from './fichas';
 import { incapaz } from './pruebasActor';
@@ -362,7 +363,7 @@ export interface PlanLanzamiento {
   iconoUrl?: string;
   texto: string;
   /** Los puntos de hechicería que gasta su metamagia y si va con la acción adicional (Acelerado). */
-  metamagia?: { uso: UsoAtajo; acelerado?: true };
+  metamagia?: { uso: UsoAtajo; acelerado?: true; gratis?: true };
 }
 
 export type ResultadoLanzamiento = { ok: true; plan: PlanLanzamiento } | { ok: false; motivo: string };
@@ -465,7 +466,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   const plan: PlanLanzamiento = {
     id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel, ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), ...(el.gratis ? { gratis: true } : {}), concentracion: !!c.concentracion,
     curas: [], temporales: [], efectos: [], quitar: [], dados: [], ataques: [], tarjeta: null, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), texto: '',
-    ...(mm.uso ? { metamagia: { uso: mm.uso, ...(mm.acelerado ? { acelerado: true as const } : {}) } } : {}),
+    ...(mm.uso ? { metamagia: { uso: mm.uso, ...(mm.acelerado ? { acelerado: true as const } : {}), ...(mm.gratis ? { gratis: true as const } : {}) } } : {}),
   };
   const tiradasTarjeta: TarjetaLanzamiento['tiradas'] = [];
   const cambios = new Map<string, string[]>(elegidos.map((id) => [id, []]));
@@ -583,7 +584,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   const cuidados = new Set<string>();
   let intensificar = mm.intensificado;
   /** Con las salvaciones pendientes, a quién le toca tirarla con desventaja. */
-  let intensificado: string | undefined;
+  const peor = new Map<string, string>();
   if (salv && cd != null && !salv.soloSiImpacta && !conAtaque) {
     for (const id of otros) {
       // Polimorfar a quien se deja («an unwilling creature must make…»): no hay salvación que tirar
@@ -594,11 +595,11 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
         anotarCambio(id, 'Hechizo cuidadoso: la supera sola');
         continue;
       }
-      const desv = intensificar ? 'Hechizo intensificado' : undefined;
+      const desv = intensificar ? 'Hechizo intensificado' : activa ? undefined : desventajaContraConjurosDe(e, p.id, id);
       // [5e] «It does so with advantage if you or your companions are fighting it»
       const vent = regla?.ventajaEnCombate && e.encuentro?.activo ? 'Está en combate contra quien lo lanza' : ventajaContraConjuros(e, id, salv.car);
       intensificar = false;
-      if (pedir) { if (actorDe(e, id)) { pend.add(id); if (desv) intensificado = id; } continue; }
+      if (pedir) { if (actorDe(e, id)) { pend.add(id); if (desv) peor.set(id, desv); } continue; }
       const s = tirarSalvacion(e, id, salv.car, cd, `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre} (CD ${cd})`, generar, desv, vent);
       if (!s) continue;
       plan.dados.push(s.tirada);
@@ -924,7 +925,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     .filter((id) => (cambios.get(id)?.length ?? 0) > 0 || salvs.has(id) || pend.has(id))
     .map((id) => ({
       personajeId: id, nombre: nombreDe(id), cambios: cambios.get(id) ?? [], ...(salvs.has(id) ? { salvacion: salvs.get(id)! } : {}),
-      ...(pend.has(id) && salv && cd != null ? { pendiente: { tipo: 'salvacion' as const, car: salv.car, cd, ...(alFallar.get(id) ? { falla: alFallar.get(id) } : {}), ...(reglaSupera.get(id) ? { supera: reglaSupera.get(id) } : {}), ...(regla?.ventajaEnCombate && e.encuentro?.activo ? { ventaja: 'Está en combate contra quien lo lanza' } : {}), ...(intensificado === id ? { desventaja: 'Hechizo intensificado' } : {}) } } : {}),
+      ...(pend.has(id) && salv && cd != null ? { pendiente: { tipo: 'salvacion' as const, car: salv.car, cd, ...(alFallar.get(id) ? { falla: alFallar.get(id) } : {}), ...(reglaSupera.get(id) ? { supera: reglaSupera.get(id) } : {}), ...(regla?.ventajaEnCombate && e.encuentro?.activo ? { ventaja: 'Está en combate contra quien lo lanza' } : {}), ...(peor.has(id) ? { desventaja: peor.get(id) } : {}) } } : {}),
     }));
   const sinMasQueContar = conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
   const comun = {
@@ -1084,6 +1085,8 @@ export function aplicarDanoConjuro(e: Estado, entradaId: string, respuestas: Ent
 /** Aplica un lanzamiento preparado. Puro y repetible; falla si ya no queda el espacio (otro cambio lo gastó antes). */
 export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual, gratis: plan.gratis });
+  // La desventaja que era para su siguiente salvación contra un conjuro suyo (Eldritch Strike) se gasta con esta
+  r = gastarSalvaPeor(r, plan.lanzadorId, [plan.tarjeta, plan.tarjetaTras].flatMap((t) => (t && !t.repeticion ? t.objetivos.filter((x) => x.salvacion || x.pendiente).map((x) => x.personajeId) : [])));
   // [5e] Una concentración nueva acaba con la anterior, en todos sus objetivos
   if (plan.concentracion) r = terminarConcentracion(r, plan.lanzadorId);
 
