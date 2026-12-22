@@ -331,9 +331,9 @@ export function DialogoEscena({ escena, carpetas, mapaInicial, onCerrar }: {
               );
             })}
           </div>
-          {mapas.length === 0 && <p className="esc-nota">Aún no hay mapas en Recursos. Puedes soltar uno sobre el tablero.</p>}
+          {mapas.length === 0 && <p className="esc-apunte">Aún no hay mapas en Recursos. Puedes soltar uno sobre el tablero.</p>}
         </div>
-        {escena?.principal ? <p className="esc-nota">La escena principal está siempre a la vista: es adonde vuelven los jugadores.</p> : <div className="esc-campo">
+        {escena?.principal ? <p className="esc-apunte">La escena principal está siempre a la vista: es adonde vuelven los jugadores.</p> : <div className="esc-campo">
           <span>Quién la ve</span>
           <div className="esc-opc" role="radiogroup" aria-label="Quién ve la escena">
             <button type="button" role="radio" aria-checked={!visible} className={!visible ? 'on' : ''} onClick={() => setVisible(false)}>Preparada · solo yo</button>

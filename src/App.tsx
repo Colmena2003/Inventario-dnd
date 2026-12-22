@@ -218,7 +218,7 @@ export default function App() {
 
   const titulo = PESTANAS.find((t) => t.id === pestana)?.label ?? '';
   const flotante = (clase = 'abajo') => <div className={`avisos-flot ${clase}`}><AvisoActual aviso={aviso} /></div>;
-  const estiloLienzo = { transform: `scale(${escala})`, left: Math.max(0, (window.innerWidth - ancho * escala) / 2), top: Math.max(0, (window.innerHeight - alto * escala) / 2), width: ancho, height: alto, '--extra': `${compacto ? 0 : ancho - ANCHO_MIN}px` } as CSSProperties;
+  const estiloLienzo = { transform: `scale(${escala})`, left: Math.max(0, (window.innerWidth - ancho * escala) / 2), top: Math.max(0, (window.innerHeight - alto * escala) / 2), width: ancho, height: alto, '--alto': `${alto}px`, '--extra': `${compacto ? 0 : ancho - ANCHO_MIN}px` } as CSSProperties;
 
   // Sin campaña abierta: la presentación y la lista de campañas
   if (!sync.activa) {

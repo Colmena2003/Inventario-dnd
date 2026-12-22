@@ -13,7 +13,7 @@ import { nuevoId } from '../domain/reglas';
 import { puedeAbsorberSalvacion, tipoAbsorbibleSalvacion } from '../domain/ventanaRespuesta';
 import type { EntradaRegistro } from '../domain/tipos';
 import type { SalvacionTirada } from '../domain/tipos';
-import { useTirarAtajo } from './mesa/AjustarTirada';
+import { useTirarAtajo } from './mesa/AtajosTirada';
 import { mejorasAtaque, mejorasTrasPifia, prepararMejora, type IdMejora } from '../domain/mejorasAtaque';
 import { primerNombre } from '../domain/reglas';
 import { motivoResolver, prepararSalvacionPendiente, textoBoton, type PendienteObjetivo } from '../domain/salvacionesPendientes';

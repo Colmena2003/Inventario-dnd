@@ -34,6 +34,8 @@ export interface PropsToken {
   modoVida: ModoVida;
   /** Sin dato o sin permiso para verla, no se pasa y no sale el escudo. */
   ca?: number;
+  /** El escudo lo pinta otro (el mapa, en su capa de encima): aquí solo va en la etiqueta. */
+  sinEscudo?: boolean;
   /** De qué lado está (domain/hudMesa.ts): tiñe el aro del disco; con imagen, nada la tapa (el color va fuera). */
   bando?: Afiliacion;
   /** Le toca: se ilumina. */
@@ -52,9 +54,8 @@ export interface PropsToken {
 
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
-export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro, pv, max, temp = 0, modoVida, ca, bando = 'aliado', turno, caido, muerte, seleccionado, actorId, marca, className = '' }: PropsToken) {
+export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro, pv, max, temp = 0, modoVida, ca, sinEscudo, bando = 'aliado', turno, caido, muerte, seleccionado, actorId, marca, className = '' }: PropsToken) {
   const v = vidaDelToken(modoVida, pv, max, temp);
-  const id = useId();
   const vida = modoVida === 'cifras' ? `${Math.max(0, pv)} de ${max} PV${v.extra ? `, ${v.extra} temporales` : ''}` : modoVida === 'barra' ? estadoVida(pv, max).texto : '';
   const etiqueta = [nombre, vida, ca !== undefined ? `CA ${ca}` : ''].filter(Boolean).join(' · ');
   const estilo = {
@@ -80,25 +81,31 @@ export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro
       )}
       {/* Fuera del cuerpo, que es lo que gira: la cifra se queda siempre derecha */}
       {v.cifra && <span className={`token-cifra${String(v.cifra).length > 5 ? ' larga' : ''}`}>{v.cifra}{v.extra > 0 && <small>({v.extra})</small>}</span>}
-      {ca !== undefined && (
-        <span className="token-ca" aria-hidden="true">
-          <svg viewBox="0 0 40 46">
-            <defs>
-              <linearGradient id={`${id}-acero`} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#6d6a64" /><stop offset=".45" stopColor="#3b3935" /><stop offset="1" stopColor="#1b1a18" />
-              </linearGradient>
-              <linearGradient id={`${id}-laton`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#f3dc9a" /><stop offset=".5" stopColor="#b8954f" /><stop offset="1" stopColor="#6f5527" />
-              </linearGradient>
-            </defs>
-            <path d="M20 2 L37 7 V20 C37 32 29.5 40 20 44 C10.5 40 3 32 3 20 V7 Z" fill={`url(#${id}-acero)`} stroke={`url(#${id}-laton)`} strokeWidth="2.6" strokeLinejoin="round" />
-            <path d="M20 6.5 L33 10.3 V20 C33 29.6 27.4 36 20 39.4 C12.6 36 7 29.6 7 20 V10.3 Z" fill="none" stroke="#0b0907" strokeOpacity=".7" strokeWidth="1" />
-            <path d="M8 9.5 L20 6 L32 9.5" fill="none" stroke="#f6e2a8" strokeOpacity=".35" strokeWidth="1" />
-          </svg>
-          <b>{ca}</b>
-        </span>
-      )}
+      {ca !== undefined && !sinEscudo && <EscudoCa ca={ca} />}
       {marca !== undefined && <span className="token-marca" aria-hidden="true">{marca}</span>}
+    </span>
+  );
+}
+
+/** El escudo de la CA. Se mide con --t: dentro del token o, en el mapa, en la capa que va encima de las fichas vecinas. */
+export function EscudoCa({ ca }: { ca: number }) {
+  const id = useId();
+  return (
+    <span className="token-ca" aria-hidden="true">
+      <svg viewBox="0 0 40 46">
+        <defs>
+          <linearGradient id={`${id}-acero`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#6d6a64" /><stop offset=".45" stopColor="#3b3935" /><stop offset="1" stopColor="#1b1a18" />
+          </linearGradient>
+          <linearGradient id={`${id}-laton`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#f3dc9a" /><stop offset=".5" stopColor="#b8954f" /><stop offset="1" stopColor="#6f5527" />
+          </linearGradient>
+        </defs>
+        <path d="M20 2 L37 7 V20 C37 32 29.5 40 20 44 C10.5 40 3 32 3 20 V7 Z" fill={`url(#${id}-acero)`} stroke={`url(#${id}-laton)`} strokeWidth="2.6" strokeLinejoin="round" />
+        <path d="M20 6.5 L33 10.3 V20 C33 29.6 27.4 36 20 39.4 C12.6 36 7 29.6 7 20 V10.3 Z" fill="none" stroke="#0b0907" strokeOpacity=".7" strokeWidth="1" />
+        <path d="M8 9.5 L20 6 L32 9.5" fill="none" stroke="#f6e2a8" strokeOpacity=".35" strokeWidth="1" />
+      </svg>
+      <b>{ca}</b>
     </span>
   );
 }

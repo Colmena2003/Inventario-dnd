@@ -56,6 +56,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fuera el «±» y repaso de fallos visuales** (rama `claude/project-thread-bdfyt0`, sin SQL). Encargo de la dueña.
+- **«±»:** quitado de las tarjetas (`AjustarTirada.tsx` pasa a `AtajosTirada.tsx`, solo los atajos de rasgos, en su fila). La acción
+  `ajustar-tirada` se queda: la usan los atajos, `VentanaRespuesta` y `SalvarPendiente`. Sin botón a mano, el Máster no puede cambiar una tirada
+  ya hecha, y lo que ningún atajo cubre se suma de cabeza.
+- **Iconos del token:** todos (también la CA) dentro de `.mf-encima` (`CapaFichas.tsx`), en px de un token de 120 y escalados con él. Antes unos
+  iban con `--iz` (1 / zoom) y al alejar se comían el token. Prueba `e2e/mesa-iconos-token.e2e.ts` a siete zooms y `src/estilos.test.ts`.
+- **Choques de clases:** `.br` del Compendio pintaba una caja opaca en la esquina de todos los marcos; `.co-lista`, `.co-barra` y `.esc-nota`
+  también chocaban. Renombradas, y `src/estilos.test.ts` falla si dos zonas definen la misma clase.
+- **Alturas:** `--alto` (App.tsx) en vez de `vh`. En compacto, `FichaEnMesa` se encoge entera y las herramientas acaban donde el lienzo.
+- Barra de mano: `.bm-vel` y `.bm-clase` se apartan de la cifra de vida (en compacto, la velocidad va a la derecha del token). Prueba en `e2e/mesa-iconos-token.e2e.ts`.
+- Menú de descansos por encima de Investigación y el Atlas (`.retratos:has(.menu)`); los estados de la barra se apartan del registro.
+
 **2026-12-22 · Reacciones sueltas** (rama `claude/project-thread-51vbrg`, sin SQL). Las seis salen en el aviso del golpe, con botón. Pruebas: `reaccionesSueltas.test.ts`.
 - **Instinctive Charm** (`domain/desviar.ts`, nuevo). El navegador del Máster deja tirada la salvación de Sabiduría y calculado el golpe contra cada destino
   posible. 2014: se decide antes de saber si acierta y va a la criatura más cercana; si supera la salvación, no se repite con ella. 2024: tras acertar, el mago elige a
