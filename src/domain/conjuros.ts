@@ -351,7 +351,15 @@ export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: strin
   const p = e.personajes.find((x) => x.id === personajeId);
   const h = p && rasgoDe(e, p, habilidadId);
   const r = gastarLanzamiento(e, personajeId, habilidadId, con);
-  return h ? guardaAlLanzar(r, personajeId, h, con) : r;
+  return h ? encantoAlLanzar(guardaAlLanzar(r, personajeId, h, con), personajeId, h, con) : r;
+}
+
+/** [2024] Instinctive Charm: «You can also restore your use of it by casting an Enchantment spell with a spell slot». */
+function encantoAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { ritual?: boolean; gratis?: boolean }): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  if (!p || !h.conjuro?.nivel || h.conjuro.innato || con.ritual || con.gratis || !/encantamiento|enchant/i.test(h.conjuro.escuela ?? '') || edicionPj(e, p) !== '2024') return e;
+  const x = p.habilidades?.find((y) => /^(?:instinctive charm|encanto instintivo)$/.test(norm(y.nombre)) && y.usosMax && (y.usos ?? y.usosMax) < y.usosMax);
+  return x ? fijar(e, personajeId, (q) => ({ ...q, habilidades: q.habilidades!.map((y) => (y.id === x.id ? { ...y, usos: y.usosMax } : y)) })) : e;
 }
 
 const DADOS_FORMULA = /^(\d+)d(\d+)([+-]\d+)?$/;

@@ -183,7 +183,8 @@ function dadosDe(parrafo: string, entero: string): UsoTexto['dados'] {
 // ── Usos ──────────────────────────────────────────────────────────────
 
 const descanso = (s: string) => (/short/i.test(s) ? 'Descanso corto' : 'Descanso largo');
-const UNA_VEZ = /(?:can't|cannot|can not) (?:(?:use|take|do|enter|create|benefit|make|manifest|summon|activate|roll|invoke|assume|call|unleash)\b)[^.]*?until you (?:finish|complete) an? (short or long|short|long) rest|you must (?:then )?(?:finish|complete) an? (short or long|short|long) rest (?:before you can (?:use|do|take)|to use)|\bonce per (short or long|short|long) rest/i;
+// «can't use this feature on that creature again until…» no gasta el rasgo: solo lo cierra contra esa (Hypnotic Gaze, Instinctive Charm de 2014)
+const UNA_VEZ = /(?:can't|cannot|can not) (?!use this \w+ on (?:it|that \w+|the attacker) again\b)(?:(?:use|take|do|enter|create|benefit|make|manifest|summon|activate|roll|invoke|assume|call|unleash)\b)[^.]*?until you (?:finish|complete) an? (short or long|short|long) rest|you must (?:then )?(?:finish|complete) an? (short or long|short|long) rest (?:before you can (?:use|do|take)|to use)|\bonce per (short or long|short|long) rest/i;
 
 function usosDe(texto: string): UsoTexto['usos'] {
   const fs = frases(texto).filter((f) => !/\b(?:cast (?:it|the|this|a|[A-Z])|the spell)\b/.test(f));

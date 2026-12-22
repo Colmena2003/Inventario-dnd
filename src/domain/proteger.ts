@@ -2,12 +2,13 @@
 // Shield, Protective Field, Projected Ward, Aura of the Guardian… Es una tabla leída del compendio en las dos ediciones: a
 // quién alcanza, a cuántos pies, qué hace y qué pide. Lo que gasta (sus usos, un dado de superioridad o psiónico) sale de la
 // receta del rasgo (rasgosAuto.ts); los dados los tira quien responde, en su navegador.
+// Aquí también lo que hace fallar el golpe, le quita el crítico o lo desvía a otro (desviar.ts).
 // Las que cambian la tirada en vez del daño (Protección, Destello protector, Defensa gloriosa) son atajos: atajosTirada.ts.
 
 import { sinRazaSeparada } from './usosRaza';
 import { actorDe, ajustarDano, tipoDano } from './actor';
 import { piesEntre } from './apuntar';
-import type { GastoAtajo, UsoAtajo } from './atajosTirada';
+import { dadoBardo, type GastoAtajo, type UsoAtajo } from './atajosTirada';
 import { agotadoRecurso } from './economia';
 import { edicionPj, type Edicion } from './ediciones';
 import { espaciosDeObjetos } from './conjurosObjeto';
@@ -25,10 +26,10 @@ import type { DetalleGolpe, ParteGolpe } from './ventanaRespuesta';
 
 export type IdProteccion =
   | 'espiritus' | 'intercepcion' | 'tentaculo' | 'campo-psi' | 'parada' | 'amortiguar' | 'umbral' | 'aura-guardian' | 'lealtad' | 'enganosas' | 'reprension'
-  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube';
+  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo';
 
-/** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. */
-type Hace = 'resta' | 'mitad' | 'resistencia' | 'asume' | 'guarda' | 'falla';
+/** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. `normal`: le quita el crítico. `desvia`: va a otro. */
+type Hace = 'resta' | 'mitad' | 'resistencia' | 'asume' | 'guarda' | 'falla' | 'normal' | 'desvia';
 
 interface Ctx { e: Estado; p: Personaje; h: HabilidadPj; ed: Edicion; hj: Hoja; nivel: (clase: RegExp) => number }
 interface Def {
@@ -38,7 +39,13 @@ interface Def {
   /** A quién puede proteger y a cuántos pies (solo se mira si los dos están en el mapa). */
   a: 'mi' | 'aliado' | 'todos';
   pies?: number;
+  /** Los pies se miden hasta quien ataca, no hasta el atacado. */
+  alAtacante?: true;
   hace: Hace;
+  /** Hay que sacar esto o más en el dado de `resta` para que haga lo suyo. */
+  umbral?: number;
+  /** No gasta usos, diga lo que diga su receta. */
+  sinUso?: true;
   /** Lo que resta: los dados que se tiran y lo fijo. */
   resta?: (x: Ctx) => { dados: string; fijo: number; minimo?: number } | null;
   /** Solo contra un ataque que impacta; `cac`, solo cuerpo a cuerpo. */
@@ -61,6 +68,13 @@ const deReceta = (x: Ctx) => {
 };
 const enMano = ({ e, p }: Ctx) => e.objetos.some((o) => o.propietario.tipo === 'personaje' && o.propietario.id === p.id && !!o.equipadoEn && (!!o.dado || o.tipo === 'escudo'));
 
+/** ¿Lleva esa marca, puesta por ese personaje? (la maldición del Hexblade, el Voto de enemistad). */
+export const tieneMarca = (e: Estado, actorId: string | undefined, nombre: string, de: string) =>
+  !!actorId && !!actorDe(e, actorId)?.efectos.some((x) => x.nombre === nombre && x.lanzadorId === de);
+
+/** Instinctive Charm: a quién va el golpe y la salvación de quien ataca vienen preparadas con él (desviar.ts). */
+export const ENCANTO = /^(?:instinctive charm|encanto instintivo)$/;
+
 const TABLA: Def[] = [
   { id: 'espiritus', nombre: /^spirit shield$/, a: 'aliado', pies: 30, hace: 'resta', resta: deReceta, si: ({ p }) => p.efectos?.some((x) => x.nombre === FURIA) ?? false },
   { id: 'intercepcion', nombre: /^(?:interception|intercepcion)$/, a: 'aliado', pies: 5, hace: 'resta', ataque: true, resta: ({ hj }) => ({ dados: '1d10', fijo: hj.competencia.total }), si: enMano },
@@ -71,6 +85,14 @@ const TABLA: Def[] = [
   { id: 'parada', nombre: /^(?:parry|parada)$/, a: 'mi', hace: 'resta', ataque: 'cac', resta: ({ hj, ed, nivel }) => ({ dados: `1d${dadoSuperioridad(nivel(/^(?:guerrero|fighter)$/))}`, fijo: ed === '2024' ? Math.max(hj.mod.fue, hj.mod.des) : hj.mod.des }) },
   { id: 'amortiguar', nombre: /^dampen elements$/, a: 'todos', pies: 30, hace: 'resistencia', tipos: ELEMENTOS },
   { id: 'umbral', nombre: /^sentinel at death's door$/, ed: '2024', a: 'todos', pies: 60, hace: 'mitad', ataque: true, si: ({ e, p }, d) => d.actorId === p.id || ensangrentado(e, d.actorId) },
+  // [XGE] «turn that hit into a normal hit»: sin los dados del crítico, sea de quien sea el golpe
+  { id: 'umbral', nombre: /^sentinel at death's door$/, ed: '2014', a: 'todos', pies: 30, hace: 'normal', ataque: true, si: (_, d) => !!d.normal },
+  // [XGE] «If the target cursed by your Hexblade's Curse hits you… roll a d6. On a 4 or higher, the attack instead misses you»
+  { id: 'maleficios', nombre: /^armor of hexes$/, a: 'mi', hace: 'falla', ataque: true, umbral: 4, resta: () => ({ dados: '1d6', fijo: 0 }), si: ({ e, p }, d) => tieneMarca(e, d.atacanteId, 'Maldición del filo', p.id) },
+  // Su mitad sobre la tirada de ataque es un atajo con el mismo id (atajosTirada.ts): una sola preferencia para las dos
+  { id: 'cortantes', nombre: /^(?:cutting words|palabras cortantes|palabras hirientes)$/, a: 'todos', pies: 60, alAtacante: true, hace: 'resta', resta: ({ nivel }) => ({ dados: `1d${dadoBardo(nivel(/^(?:bardo|bard)$/))}`, fijo: 0 }), si: ({ ed }, d) => ed === '2024' || !d.sinEncanto },
+  { id: 'instintivo', nombre: ENCANTO, ed: '2014', a: 'mi', hace: 'desvia', sinUso: true },
+  { id: 'instintivo', nombre: ENCANTO, ed: '2024', a: 'mi', hace: 'desvia' },
   { id: 'aura-guardian', nombre: /^aura of the guardian$/, a: 'aliado', pies: 10, hace: 'asume' },
   { id: 'lealtad', nombre: /^divine allegiance$/, a: 'aliado', pies: 5, hace: 'asume' },
   // Mark of Sentinel (la raza de 2014 y la dote de 2024): cambia de sitio con él y el ataque le da a quien protege
@@ -117,17 +139,31 @@ export interface Proteccion {
   soloImpacto?: true;
   /** Los dados del Bastion of Law que gasta. */
   bastion?: number;
+  /** Lo mínimo en el dado para que haga lo suyo. */
+  umbral?: number;
+  /** A quién desvía el golpe (sin él: falla, o lo decide el Máster). */
+  destino?: string;
+  /** La CD que tiene que superar quien ataca. */
+  cd?: number;
+  /** Se decide antes de saber si el ataque impacta. */
+  ciega?: true;
 }
 
 /** El rasgo de la tabla que es esa habilidad, en esa edición (para la lista de preferencias). */
 export const proteccionDeRasgo = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): IdProteccion | undefined =>
-  (h.conjuro ? undefined : TABLA.find((d) => (!d.ed || d.ed === ed) && d.nombre.test(norm(h.nombre)))?.id);
+  definicion(h, ed)?.id;
+
+const definicion = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): Def | undefined =>
+  (h.conjuro ? undefined : TABLA.find((d) => (!d.ed || d.ed === ed) && d.nombre.test(norm(h.nombre))));
 
 /** Qué hace, en una línea: «Resta daño a un aliado a 5 pies». */
 export function textoProteccion(id: IdProteccion, ed: Edicion): string {
   const d = TABLA.find((x) => x.id === id && (!x.ed || x.ed === ed));
   if (!d) return '';
-  const que = { resta: 'Resta daño', mitad: 'La mitad del daño', resistencia: 'Resistencia al daño', asume: 'Recibes tú su daño', guarda: 'Tu escudo para el daño', falla: 'El ataque falla' }[d.hace];
+  if (id === 'cortantes') return `Resta tu dado de Inspiración bárdica al ataque o al daño de una criatura a ${d.pies} pies`;
+  if (id === 'maleficios') return `Tu maldito te golpea: con ${d.umbral} o más en 1d6, falla`;
+  if (id === 'instintivo') return `${ed === '2014' ? 'Te atacan' : 'Te golpean'} a 30 pies: si falla su salvación de SAB, el ataque va contra otro. ${ed === '2014' ? 'Se decide antes de saber si acierta' : 'Una vez por descanso largo o tras lanzar un encantamiento'}`;
+  const que = { resta: 'Resta daño', mitad: 'La mitad del daño', resistencia: 'Resistencia al daño', asume: 'Recibes tú su daño', guarda: 'Tu escudo para el daño', falla: 'El ataque falla', normal: 'El crítico pasa a golpe normal', desvia: 'El ataque va contra otro' }[d.hace];
   const quien = d.a === 'mi' ? 'cuando te golpean' : `${d.a === 'todos' ? 'a ti o a otro' : d.hace === 'asume' ? 'en lugar de un aliado' : 'a un aliado'}${d.pies ? ` a ${d.pies} pies` : ''}`;
   return `${que} ${quien}${d.espacio ? '. Gasta tu espacio más bajo' : ''}`;
 }
@@ -157,25 +193,28 @@ const recibe = (d: DetalleGolpe) => (d.impacta ? d.impacto.reduce((s, p) => s + 
 /** Las protecciones que ese personaje puede usar ahora mismo contra este golpe, propio o de un aliado. */
 export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe): Proteccion[] {
   const p = e.personajes.find((x) => x.id === personajeId);
-  if (!p || p.pvActual <= 0 || !e.personajes.some((x) => x.id === d.actorId) || recibe(d) <= 0) return [];
+  if (!p || p.pvActual <= 0 || !e.personajes.some((x) => x.id === d.actorId)) return [];
+  const duele = recibe(d) > 0;
+  if (!duele && !d.desvio) return [];
   const mia = d.actorId === p.id;
   const r: Proteccion[] = [];
   // [5e] Bastion of Law: lo gasta quien lo lleva y no cuesta reacción
-  const b = mia ? guardaDados(p) : undefined;
+  const b = mia && duele ? guardaDados(p) : undefined;
   if (b) for (let n = 1; n <= b.guarda.dados; n++) r.push({ id: 'bastion', nombre: 'Bastion of Law', sobre: p.id, hace: 'resta', dados: `${n}d${b.guarda.caras}`, fijo: 0, uso: { personajeId: p.id, gastos: [] }, bastion: n });
   if (agotadoRecurso(e, p.id, 'reaccion')) return r;
   const ed = edicionPj(e, p);
   let hj: Hoja | undefined;
   const golpe = d.impacta && !!d.ataque && d.impacto.some((x) => x.n > 0);
   for (const h of sinRazaSeparada(p.habilidades ?? [])) {
-    const id = proteccionDeRasgo(h, ed);
-    const def = id && TABLA.find((x) => x.id === id)!;
+    const def = definicion(h, ed);
     if (!def || (def.a === 'mi' && !mia) || (def.a === 'aliado' && mia) || r.some((x) => x.id === def.id)) continue;
+    if (def.hace === 'desvia') { r.push(...desvios(e, p, h, def, ed, d)); continue; }
+    if (!duele) continue;
     if (def.ataque && (!golpe || (def.ataque === 'cac' && d.ataque!.distancia))) continue;
     const x: Ctx = { e, p, h, ed, get hj() { return (hj ??= hoja(e, p)); }, nivel: (re) => p.clases.reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0) };
     // El cuerpo astral desvía desde el nivel 11, que es cuando da el rasgo; en 2014 el poder psiónico trae el campo dentro
     if (def.si && !def.si(x, d)) continue;
-    const pies = !mia && def.pies ? piesActores(e, p.id, d.actorId) : undefined;
+    const pies = !def.pies ? undefined : def.alAtacante ? (d.atacanteId ? piesActores(e, p.id, d.atacanteId) : undefined) : mia ? undefined : piesActores(e, p.id, d.actorId);
     if (pies !== undefined && pies > def.pies!) continue;
     const gastos = gastoDeRasgo(e, p, h);
     if (!gastos) continue;
@@ -190,13 +229,24 @@ export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe):
     const pr: Proteccion = {
       id: def.id, nombre: h.nombre, sobre: d.actorId, hace: def.hace, uso: { personajeId: p.id, gastos, reaccion: true },
       ...(q ? { ...(q.dados ? { dados: def.id === 'tunica' ? `${espacio!.nivel}d6` : q.dados } : {}), fijo: q.fijo, ...('minimo' in q && q.minimo ? { minimo: q.minimo } : {}) } : {}),
-      ...(espacio ? { espacio } : {}), ...(def.tipos ? { tipos: def.tipos } : {}), ...(def.ataque ? { soloImpacto: true as const } : {}),
+      ...(espacio ? { espacio } : {}), ...(def.tipos ? { tipos: def.tipos } : {}), ...(def.ataque ? { soloImpacto: true as const } : {}), ...(def.umbral ? { umbral: def.umbral } : {}),
     };
     // Solo si cambia algo: no se ofrece la resistencia a lo que ya resiste
-    if (recibe(conProteccion(e, d, pr, 1)) >= recibe(d)) continue;
+    if (recibe(conProteccion(e, d, pr, pr.umbral ?? 1)) >= recibe(d)) continue;
     r.push(pr);
   }
   return r;
+}
+
+/** Instinctive Charm: en 2024 elige a quién va, uno por criatura a su alcance; en 2014, a la más cercana a quien ataca. */
+function desvios(e: Estado, p: Personaje, h: HabilidadPj, def: Def, ed: Edicion, d: DetalleGolpe): Proteccion[] {
+  const x = d.desvio;
+  const gastos = def.sinUso ? [] : gastoDeRasgo(e, p, h);
+  if (!x || d.actorId !== p.id || !gastos || (ed === '2024' && !d.impacta)) return [];
+  const base: Proteccion = { id: def.id, nombre: h.nombre, sobre: p.id, hace: 'desvia', cd: x.cd, uso: { personajeId: p.id, gastos, reaccion: true }, ...(ed === '2014' ? { ciega: true as const } : {}) };
+  // Empatadas en 2014, elige quien ataca: el Máster
+  if (!x.destinos?.length || (ed === '2014' && x.destinos.length > 1)) return [base];
+  return x.destinos.map((y) => ({ ...base, destino: y.actorId }));
 }
 
 const suma = (l: readonly ParteGolpe[]) => l.reduce((s, p) => s + p.n, 0);
@@ -216,9 +266,18 @@ function quitar(l: ParteGolpe[], n: number, pr: Proteccion): { partes: ParteGolp
 
 /** El golpe con esa protección; `valor`, lo que resta (los dados ya tirados, o lo que para el escudo). Puro. */
 export function conProteccion(e: Estado, d: DetalleGolpe, pr: Proteccion, valor = 0): DetalleGolpe {
+  const r = protegido(e, d, pr, valor);
+  // Un crítico lleva al lado lo que habría sido sin serlo: se le hace lo mismo, por si luego se le quita
+  return r.normal && r.impacta ? { ...r, normal: protegido(e, { ...d, impacto: d.normal! }, pr, valor).impacto } : r;
+}
+
+function protegido(e: Estado, d: DetalleGolpe, pr: Proteccion, valor: number): DetalleGolpe {
   const { impacta } = d;
   switch (pr.hace) {
-    case 'falla': return { ...d, impacta: false };
+    case 'falla': return pr.umbral && valor < pr.umbral ? d : { ...d, impacta: false, fallado: true };
+    // Lo hace la ventana, que además pone el golpe en el otro (desviar.ts)
+    case 'desvia': return { ...d, impacta: false, fallado: true };
+    case 'normal': { const { normal, ...sin } = d; return normal ? { ...sin, impacto: normal } : d; }
     case 'asume': return { ...d, impacto: d.impacto.map((p) => ({ ...p, n: 0 })), otro: d.otro.map((p) => ({ ...p, n: 0 })) };
     // [5e] La mitad del daño del ataque, redondeando hacia abajo sobre el total
     case 'mitad': return { ...d, impacto: quitar(d.impacto, Math.ceil(suma(d.impacto) / 2), pr).partes };
@@ -242,9 +301,11 @@ export const valorProteccion = (pr: Proteccion, tirado: number) => Math.max(pr.m
 export function vistaProteccion(e: Estado, d: DetalleGolpe, pr: Proteccion): string {
   const de = d.actorId === pr.uso.personajeId ? '' : ` a ${primerNombre(actorDe(e, d.actorId)?.nombre ?? '')}`;
   const coste = pr.espacio ? ` · espacio ${pr.espacio.nivel}` : '';
+  if (pr.umbral) return `${pr.dados}: con ${pr.umbral} o más, falla`;
   if (pr.hace === 'falla') return 'el golpe falla';
+  if (pr.hace === 'desvia') return `salva SAB (CD ${pr.cd}) o ${pr.destino ? `ataca a ${primerNombre(actorDe(e, pr.destino)?.nombre ?? 'otro')}` : pr.ciega ? 'ataca al más cercano' : 'falla'}`;
   if (pr.hace === 'asume') return `recibes tú sus ${recibe(d)}`;
   if (pr.hace === 'guarda') { const n = Math.min(recibe(d), pvGuarda(e.personajes.find((p) => p.id === pr.uso.personajeId))); return `tu escudo para ${n}${de}`; }
-  if (pr.hace === 'resta') return `resta ${[pr.dados, pr.fijo ? String(pr.fijo) : ''].filter(Boolean).join(' + ')}${de}${coste}`;
+  if (pr.hace === 'resta') return `resta ${[pr.dados, pr.fijo ? String(pr.fijo) : ''].filter(Boolean).join(' + ')}${pr.id === 'cortantes' ? ' al daño' : ''}${de}${coste}`;
   return `${recibe(conProteccion(e, d, pr))} en vez de ${recibe(d)}${de}`;
 }

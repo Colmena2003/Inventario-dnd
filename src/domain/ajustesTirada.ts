@@ -147,14 +147,17 @@ function ajustarEnTarjeta(e: Estado, x: Extract<EntradaRegistro, { tipo: 'lanzam
       const nuevo = total(t);
       const crit = criticoDe(t);
       const ca = d.ataque.ca;
-      const impacta = crit === 'exito' || (crit !== 'pifia' && (ca === undefined || nuevo >= ca));
+      const impacta = !d.fallado && (crit === 'exito' || (crit !== 'pifia' && (ca === undefined || nuevo >= ca)));
       const nat = t.dados[indiceD20(t)]?.valor ?? d.ataque.nat;
-      espera = { ...w, detalle: w.detalle.map((y) => (y === d ? { ...y, impacta, ataque: { ...d.ataque!, total: nuevo, nat } } : y)) };
+      // Era crítico por el dado y ya no lo es: su daño, el de un golpe normal
+      const baja = !!d.normal && !d.critSiempre && crit !== 'exito';
+      const { normal, ...sinCritico } = d;
+      espera = { ...w, detalle: w.detalle.map((y) => (y === d ? { ...(baja ? { ...sinCritico, impacto: normal! } : y), impacta, ataque: { ...d.ataque!, total: nuevo, nat } } : y)) };
       if (impacta !== d.impacta && actorDe(e, d.actorId)) {
         const contra = `${nuevo}${ca !== undefined ? ` contra CA ${ca}` : ''}`;
         const linea = impacta ? `Ahora impacta (${contra})` : `Ahora falla (${contra})`;
         objetivos = z.objetivos.map((o) => (o.personajeId === d.actorId ? { ...o, cambios: [...o.cambios, linea] } : o));
-      }
+      } else if (baja && impacta) objetivos = z.objetivos.map((o) => (o.personajeId === d.actorId ? { ...o, cambios: [...o.cambios, 'Ya no es crítico'] } : o));
     }
   }
   const tarjeta: TarjetaLanzamiento = { ...z, objetivos, tiradas, espera, gasto: conNota(z.gasto, nota) };

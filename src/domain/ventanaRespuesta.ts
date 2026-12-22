@@ -16,6 +16,7 @@ import { atajosPara, gastarAtajo, type Atajo } from './atajosTirada';
 import { modoAutomatismo } from './automatismos';
 import { gastarEspacio, gastarPacto } from './conjuros';
 import { modoReaccion, nuncaReacciona } from './preferencias';
+import { efectoResiste } from './desviar';
 import { conProteccion, proteccionesDe, type IdProteccion, type Proteccion } from './proteger';
 import { anotar } from './registro';
 import { colchon, fijarGuarda, gastarDadosGuarda, pvGuarda } from './guardas';
@@ -50,11 +51,33 @@ export interface ParteGolpe {
   plateada?: boolean;
 }
 
+/** Lo que hace falta para desviar un golpe (Instinctive Charm), ya tirado por quien ataca: desviar.ts. */
+export interface Desvio {
+  cd: number;
+  /** La salvación de Sabiduría de quien ataca. */
+  salva: Tirada;
+  /** Cómo le iría a cada criatura a la que puede ir, de la más cercana a la más lejana; null si no hay mapa. En 2014, solo las más cercanas. */
+  destinos: DetalleGolpe[] | null;
+  /** El ataque hace algo más al impactar (derribar, otra salvación): en el otro se pone a mano. */
+  mas?: true;
+}
+
 /** Lo que le pasa a un objetivo del ataque, con sus números, para poder rehacerlo. */
 export interface DetalleGolpe {
   actorId: string;
   /** La tirada de ataque contra él (sin ella, la acción no ataca: un aliento). */
   ataque?: { total: number; nat: number | null; ca?: number; distancia: boolean };
+  /** Quién ataca. */
+  atacanteId?: string;
+  /** Quien ataca no puede quedar hechizado o no oye: en 2014, Cutting Words no le afecta. */
+  sinEncanto?: true;
+  /** En un crítico, lo que habría hecho `impacto` sin serlo. */
+  normal?: ParteGolpe[];
+  /** Es crítico por el estado del objetivo (paralizado a 5 pies), no por el dado. */
+  critSiempre?: true;
+  /** Una reacción lo ha hecho fallar: cambiar la tirada ya no lo convierte en impacto. */
+  fallado?: true;
+  desvio?: Desvio;
   impacta: boolean;
   /** Lo que solo pasa si impacta: el daño del golpe (y una salvación «solo si impacta»). */
   impacto: ParteGolpe[];
@@ -180,7 +203,7 @@ export function atajosContraGolpe(e: Estado, personajeId: string, d: DetalleGolp
   if (!d.ataque || !d.impacta || suma(d.impacto) <= 0 || !e.personajes.some((p) => p.id === d.actorId)) return [];
   const tirada = t ?? tiradaDeGolpe(d);
   const ca = d.ataque.ca;
-  return atajosPara(e, personajeId, { t: tirada, de: QUIEN_DM, contra: [d.actorId], cac: !d.ataque.distancia }).filter((a) => {
+  return atajosPara(e, personajeId, { t: tirada, de: QUIEN_DM, contra: [d.actorId], cac: !d.ataque.distancia, ...(d.atacanteId ? { atacanteId: d.atacanteId } : {}), ...(d.sinEncanto ? { sinEncanto: true as const } : {}) }).filter((a) => {
     if (nuncaReacciona(e, personajeId, a.id)) return false;
     const caras = Object.keys(a.seleccion ?? {}).map((k) => Number(k.slice(1)))[0];
     try {
@@ -199,8 +222,14 @@ export function habilidadDeReaccion(e: Estado, actorId: string, r: ReaccionVenta
 
 /** El golpe a ese objetivo tras su reacción (`valor`: lo que reduce Desviar). Puro. */
 export function rehacer(e: Estado, d: DetalleGolpe, r: ReaccionVentana, valor = 0): DetalleGolpe {
+  const x = rehecho(e, d, r, valor);
+  return x.normal && x.impacta ? { ...x, normal: rehecho(e, { ...d, impacto: d.normal! }, r, valor).impacto } : x;
+}
+
+function rehecho(e: Estado, d: DetalleGolpe, r: ReaccionVentana, valor: number): DetalleGolpe {
   switch (r) {
-    case 'escudo': return { ...d, impacta: false };
+    // La CA sube de verdad: si después cambia la tirada, se compara con la nueva
+    case 'escudo': return { ...d, impacta: false, ...(d.ataque?.ca !== undefined ? { ataque: { ...d.ataque, ca: d.ataque.ca + 5 } } : {}) };
     // [5e] La mitad del daño del ataque (redondeando hacia abajo, sobre el total)
     case 'esquiva': return { ...d, impacto: repartir(d.impacto, Math.floor(suma(d.impacto) / 2)) };
     case 'desviar': return { ...d, impacto: repartir(d.impacto, Math.max(0, suma(d.impacto) - Math.max(0, valor))) };
@@ -285,7 +314,7 @@ export type RespuestaVentana = {
   /** Lo que reduce Desviar (1d10 + DES + nivel de monje), ya tirado. */
   valor?: number;
   /** Con `reaccion: 'protege'`: cuál, a quién y, si tira, cuántos dados del Bastion of Law. */
-  protege?: { id: IdProteccion; sobre: string; bastion?: number };
+  protege?: { id: IdProteccion; sobre: string; bastion?: number; destino?: string };
   /** La línea del registro «usa Escudo como reacción…» (sin ella, con «nada», no se anota nada). */
   entrada?: EntradaRegistro;
   efectoId?: string;
@@ -322,8 +351,9 @@ export function responderVentana(e: Estado, a: RespuestaVentana): Estado {
 function responderProtegiendo(e: Estado, a: RespuestaVentana, entradaId: string, t: TarjetaLanzamiento): Estado {
   const w = t.espera!, b = a.protege;
   const antes = w.detalle.find((d) => d.actorId === b?.sobre);
-  const pr = b && antes && proteccionesDe(e, a.actorId, antes).find((y) => y.id === b.id && y.bastion === b.bastion);
+  const pr = b && antes && proteccionesDe(e, a.actorId, antes).find((y) => y.id === b.id && y.bastion === b.bastion && y.destino === b.destino);
   if (!pr || !antes) throw new Error('Esa reacción ya no se puede usar');
+  if (pr.hace === 'desvia') return responderDesviando(e, a, entradaId, t, antes, pr);
   let r = pr.bastion ? gastarDadosGuarda(e, a.actorId, pr.bastion) : gastarAtajo(e, pr.uso);
   if (pr.espacio) r = pr.espacio.pacto ? gastarPacto(r, a.actorId, 1) : gastarEspacio(r, a.actorId, pr.espacio.nivel, 1);
   // El escudo arcano para lo que le quede (no se tira nada)
@@ -339,7 +369,7 @@ function responderProtegiendo(e: Estado, a: RespuestaVentana, entradaId: string,
     detalle = suyo ? detalle.map((d) => (d === suyo ? { ...d, otro: [...d.otro, parte] } : d)) : [...detalle, { actorId: a.actorId, impacta: false, impacto: [], otro: [parte] }];
   }
   const quien = primerNombre(e.personajes.find((p) => p.id === a.actorId)?.nombre ?? '');
-  const linea = pr.hace === 'falla' ? `${pr.nombre}: falla` : `${pr.nombre}${a.actorId === pr.sobre ? '' : ` de ${quien}`}${valor ? ` (−${valor})` : ''}: ${recibe(despues)} de daño en vez de ${recibe(antes)}`;
+  const linea = pr.umbral ? `${pr.nombre} (${valor} en 1d6): ${despues.impacta ? 'el golpe sigue' : 'falla'}` : pr.hace === 'falla' ? `${pr.nombre}: falla` : pr.hace === 'normal' ? `${pr.nombre}${a.actorId === pr.sobre ? '' : ` de ${quien}`}: deja de ser crítico, ${recibe(despues)} de daño en vez de ${recibe(antes)}` : `${pr.nombre}${a.actorId === pr.sobre ? '' : ` de ${quien}`}${valor ? ` (−${valor})` : ''}: ${recibe(despues)} de daño en vez de ${recibe(antes)}`;
   // [XGE] Vengeful Ancestors: «the attacker takes an amount of force damage equal to the damage that your Spirit Shield prevents»
   const atacante = pr.id === 'espiritus' && rasgoDe(e.personajes.find((p) => p.id === a.actorId)!, /^vengeful ancestors$/) ? actorDe(e, w.atacanteId) : null;
   const devuelve = atacante ? ajustarDano(atacante, recibe(antes) - recibe(despues), 'fuerza', true).dano : 0;
@@ -350,6 +380,45 @@ function responderProtegiendo(e: Estado, a: RespuestaVentana, entradaId: string,
   if (devuelve) r = danarActor(r, atacante!.id, devuelve).estado;
   return { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'lanzamiento' ? { ...y, lanzamiento: tarjeta } : y)) };
 }
+
+/**
+ * Instinctive Charm: gasta lo suyo y, si quien ataca falla su salvación, el golpe deja de ir contra él y va contra el otro con la
+ * misma tirada. Si al otro le toca reaccionar (es un personaje con Escudo), la tarjeta le espera a él también. Puro.
+ */
+function responderDesviando(e: Estado, a: RespuestaVentana, entradaId: string, t: TarjetaLanzamiento, antes: DetalleGolpe, pr: Proteccion): Estado {
+  const w = t.espera!, x = antes.desvio!, malo = actorDe(e, w.atacanteId)?.nombre ?? 'Quien ataca';
+  const respuestas = { ...w.respuestas, [a.actorId]: 'protege' as const };
+  let r = gastarAtajo(e, pr.uso);
+  if (a.entrada) r = anotar(r, a.entrada);
+  const supera = total(x.salva) >= (pr.cd ?? x.cd);
+  let objetivos = t.objetivos, espera: EsperaRespuesta = { ...w, respuestas };
+  const dice = (id: string, ...l: string[]) => {
+    objetivos = objetivos.some((o) => o.personajeId === id) ? objetivos.map((o) => (o.personajeId === id ? { ...o, cambios: [...o.cambios, ...l] } : o))
+      : [...objetivos, { personajeId: id, nombre: nombreCorto(e, id), cambios: l }];
+  };
+  if (supera) {
+    dice(pr.sobre, `${pr.nombre}: ${malo} supera la salvación`);
+    if (pr.ciega) r = aplicarEfecto(r, [a.actorId], efectoResiste(w.atacanteId, malo));
+  } else {
+    const nuevo = x.destinos?.find((y) => y.actorId === pr.destino);
+    // Sin mapa, o con varias a la misma distancia (2014, elige quien ataca), no se sabe a quién: se dice
+    const mano = nuevo ? '' : x.destinos?.length ? `; elige el Máster entre ${x.destinos.map((y) => nombreCorto(e, y.actorId)).join(' y ')}` : x.destinos ? '' : '; si hay otra criatura a su alcance, va contra ella: a mano';
+    dice(pr.sobre, `${pr.nombre}: ${malo} falla la salvación y ${nuevo ? `ataca a ${nombreCorto(e, nuevo.actorId)}` : `no te da${mano}${mano ? `, con un ${antes.ataque?.total}` : ''}`}`);
+    let detalle = w.detalle.map((d) => (d === antes ? conProteccion(e, d, pr) : d));
+    if (nuevo) {
+      detalle = [...detalle, nuevo];
+      dice(nuevo.actorId, `${pr.nombre} de ${nombreCorto(e, a.actorId)}: el ataque va contra él y ${nuevo.impacta ? `impacta (${recibe(nuevo)} de daño)` : 'falla'}`, ...(nuevo.impacta && x.mas ? ['Lo demás que hace al impactar, a mano'] : []));
+      const otros = quienesPueden(r, [nuevo]).filter((q) => !respuestas[q.actorId]);
+      const quienes = [...w.quienes.map((q) => { const o = otros.find((y) => y.actorId === q.actorId); return o ? { ...q, reacciones: [...new Set([...q.reacciones, ...o.reacciones])], ...(q.protege || o.protege ? { protege: [...(q.protege ?? []), ...(o.protege ?? [])] } : {}) } : q; }),
+        ...otros.filter((o) => !w.quienes.some((q) => q.actorId === o.actorId))];
+      espera = { ...espera, quienes, ...(otros.length && a.entrada ? { hasta: Math.max(w.hasta, a.entrada.fecha + ESPERA_MS) } : {}) };
+    }
+    espera = { ...espera, detalle };
+  }
+  return { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'lanzamiento' ? { ...y, lanzamiento: { ...t, objetivos, espera } } : y)) };
+}
+
+const nombreCorto = (e: Estado, id: string) => { const x = actorDe(e, id); return x?.tipo === 'personaje' ? primerNombre(x.nombre) : x?.nombre ?? 'otro'; };
 
 export type Automatica = { con: 'reaccion'; r: ReaccionVentana } | { con: 'protege'; pr: Proteccion } | { con: 'atajo'; a: Atajo; d: DetalleGolpe; t: Tirada };
 
@@ -367,7 +436,7 @@ export function automaticaDe(e: Estado, t: TarjetaLanzamiento, actorId: string):
     l.push({ nota: RESTAN.has(r) ? recibe(mio) : recibe(rehacer(e, mio, r)), x: { con: 'reaccion', r } });
   }
   for (const d of w.detalle) {
-    for (const pr of proteccionesDe(e, actorId, d)) if (sola(pr.id)) l.push({ nota: pr.hace === 'asume' || pr.dados ? recibe(d) - (pr.bastion ?? 0) / 10 : recibe(conProteccion(e, d, pr, pr.fijo ?? pvGuarda(p))), x: { con: 'protege', pr } });
+    for (const pr of proteccionesDe(e, actorId, d)) if (sola(pr.id) && pr.hace !== 'desvia') l.push({ nota: pr.hace === 'asume' || pr.dados ? recibe(d) - (pr.bastion ?? 0) / 10 : recibe(conProteccion(e, d, pr, pr.fijo ?? pvGuarda(p))), x: { con: 'protege', pr } });
     const tirada = tiradaDeAtaque(t, d.actorId);
     if (tirada) for (const a of atajosContraGolpe(e, actorId, d, tirada)) if (sola(a.id)) l.push({ nota: recibe(d) + (a.seleccion ? 1 : -recibe(d)), x: { con: 'atajo', a, d, t: tirada } });
   }
