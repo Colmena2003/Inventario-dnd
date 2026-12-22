@@ -56,6 +56,9 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · El escudo de la CA, entero en la barra** (`barraMano.css`, sin SQL). Más hueco entre el token y las armas (`.bm-izq`) y el token por encima
+(`.bm-quien`): el escudo y el medallón sobresalen por la derecha.
+
 **2026-12-22 · Fase 8, rasgos de nivel 7 a 20** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - Los que se usan: `domain/efectosNivel.ts`, con las piezas de `piezasRasgo.ts`. Los que están siempre puestos: `domain/pasivasNivel.ts` (tabla `PASIVAS`,
   objetos sintonizados, no caer a 0 PV, regeneración, devolver el golpe). De los que tenían botón y solo dejaban texto, quedan 39 de 114 (medida
