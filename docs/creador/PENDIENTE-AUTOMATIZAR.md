@@ -22,7 +22,7 @@
 
 - [ ] **Replicate Magic Item (opcion)** [2014] — La app no aplica nada de esto
 
-## Aparte: se eligen en la mesa al usarlos (114)
+## Aparte: se eligen en la mesa al usarlos (113)
 
 > No cuentan como huecos (decidido el 2026-11-30 y el 2026-12-02): el rasgo pide elegir a quién afecta o qué opción usar en el momento (o al descansar), y eso se decide en la mesa (A2.8; ELIGE_AL_USAR en auditoriaCompendio.ts).
 
@@ -67,7 +67,6 @@
 - **Improved Duplicity 17 (subclase:cleric-trickery-2024)** [2024] — When the illusion ends, you or a creature of your choice within 5 feet of it regains a number of Hit Points equal to your Cleric level.
 - **Walker in Dreams 14 (subclase:druid-dreams-xge)** [2014] — When you finish a short rest, you can cast one of the following spells, without expending a spell slot or requiring material components: dream (with you as the messenger), scrying, or
 - **Balm of the Summer Court 2 (subclase:druid-dreams-xge)** [2014] — As a bonus action, you can choose one creature you can see within 120 feet of you and spend a number of those dice equal to half your druid level or less. Roll the spe
-- **Circle of the Land Spells 3 (subclase:druid-land-2024)** [2024] — Whenever you finish a Long Rest, choose one type of land: arid, polar, temperate, or tropical. Consult the table below that corresponds to the chosen type; you have the spel
 - **Land's Aid 3 (subclase:druid-land-2024)** [2024] — Each creature of your choice in the Sphere must make a Constitution saving throw against your spell save DC, taking 2d6 Necrotic damage on a failed save o
 - **Faithful Summons 14 (subclase:druid-shepherd-xge)** [2014] — It summons four beasts of your choice that are challenge rating 2 or lower. The conjured beasts appear within 20 feet of you. If they receive no commands from you,
 - **Spirit Totem 2 (subclase:druid-shepherd-xge)** [2014] — Each creature of your choice in the aura when the spirit appears gains temporary hit points equal to 5 + your druid level. In addition, you and your allie

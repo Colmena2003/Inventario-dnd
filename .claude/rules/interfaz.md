@@ -17,6 +17,7 @@ paths:
 | Monedas | `Moneda` y `Dinero` / `Precio` / `ValorPo`; nunca «PO» escrito ni emojis |
 | Espacios de conjuro | `CasillaEspacios` (`ui/EspaciosConjuro.tsx`) |
 | Token de alguien | `ui/Token.tsx`, el único |
+| Texto de un rasgo, dote o raza | `TextoRasgo` (`ui/TablasRasgo.tsx`): pinta sus tablas y los conjuros con icono; nunca `split('\n')` |
 | Elegir entre opciones | `ui/CartasEleccion.tsx`; en el creador, las piezas de `creador/piezasCreador.tsx` |
 | Iconos de interfaz | `ui/iconos.ts`, `ui/iconosJuego.ts` (game-icons.net, CC BY 3.0) |
 

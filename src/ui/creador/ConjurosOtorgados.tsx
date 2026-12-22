@@ -11,6 +11,7 @@ import type { Catalogo } from '../../domain/progresion';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
+import { TextoRasgo } from '../TablasRasgo';
 import { Esquinas, Icono } from '../piezas';
 import { sinAcentos as normal } from '../../domain/texto';
 
@@ -90,7 +91,7 @@ function VentanaConjuros({ titulo, origen, opciones, elegidos, max, onCambio, on
                   {visto.iconoUrl && <img src={visto.iconoUrl} alt="" />}
                   <div><h3>{visto.nombre}</h3><small>{nivelTxt(visto.conjuro.nivel)} · {visto.conjuro.escuela ?? '—'}{visto.alcance ? ` · ${visto.alcance}` : ''}</small></div>
                 </header>
-                {visto.descripcion.split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+                <TextoRasgo texto={visto.descripcion} />
               </>
             ) : <p className="cr-texto-sub">Pulsa un conjuro para elegirlo y leerlo.</p>}
           </aside>

@@ -20,6 +20,7 @@ import { Numero } from '../camposEditor';
 import { IconoRasgo } from '../glifos';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
+import { EdicionDelTexto } from '../TablasRasgo';
 import { Bloque, DecisionesDeNivel, ElegirConjuros, ElegirHabilidades, Rasgo, useCatalogo } from './piezasCreador';
 import { crearPersonajeGuiado as crearGuiado } from '../../domain/creador';
 import { subirNivel as subirNivelMotor } from '../../domain/progresion';
@@ -134,7 +135,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
           : modo === 'subir' && total >= 20 ? <p className="cr-cargando">{p.nombre} ya es nivel 20.</p>
           : modo === 'bajar' && !bajada ? <p className="cr-cargando">{total <= 1 ? 'Ya es nivel 1: para empezar de cero, crea el personaje otra vez.' : 'Su clase no está en el compendio de esta edición: se baja a mano en la ficha.'}</p>
           : modo === 'rehacer' && !guardados.length ? <p className="cr-cargando">Este personaje subió antes de que se guardara lo elegido. Baja de nivel hasta donde quieras cambiar y vuelve a subir.</p> : (
-          <div className="sn-dos">
+          <EdicionDelTexto.Provider value={cat.edicion}><div className="sn-dos">
             <aside className="sn-gana" aria-label={modo === 'bajar' ? 'Lo que pierde' : 'Lo que gana'}>
               {modo === 'bajar' && bajada ? <LoQueCambia clase={bajada.clase} nivel={bajada.nivel} total={total} pv={-bajada.pv} rasgos={[...bajada.quita, ...(p.habilidades ?? []).filter((h) => marcados.includes(h.id))]} baja />
                 : g && elegida ? <LoQueCambia clase={elegida.clase} nivel={elegida.nivel} total={nuevoTotal} pv={conMod(d.pv ?? g.pvFijo)} rasgos={rasgosDe(g)} />
@@ -220,7 +221,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                 </>
               )}
             </div>
-          </div>
+          </div></EdicionDelTexto.Provider>
         )}
         <footer className="ed-pie">
           {(error || (modo !== 'bajar' && !cerrado && falta[0])) && <span className="ed-error" role="alert">{error ?? falta[0]}</span>}

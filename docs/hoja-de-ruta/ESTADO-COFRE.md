@@ -48,6 +48,19 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-22 · Las tablas de conjuros que se eligen, con iconos y en la etapa Conjuros** (sin SQL). La dueña vio la tabla del Alma divina como texto
+con barras. La causa: solo se leían las tablas «nivel | conjuros», y muchas pantallas no pasaban el catálogo.
+- `domain/tablasTexto.ts` separa cualquier tabla de un texto y `ui/TablasRasgo.tsx` la pinta (creador, subida, ficha, compendio). Una prueba recorre
+  todo el compendio y falla si una tabla de conjuros se queda en texto o nombra un conjuro que no existe.
+- `domain/eleccionConjuros.ts` y `ui/creador/EleccionConjuros.tsx`: Divine Soul, Genie, Lunar Sorcery, Circle of the Land (2014 y 2024) y Vestige. La
+  regla lleva `enConjuros` en `decisiones.ts`: el creador la pide en Conjuros; la subida, en su sitio; un personaje de antes, en «Elegir conjuros».
+- Llegan a la ficha los de Lunar Sorcery y Circle of the Land 2014, el truco de Scion of the Three y las resistencias de Elemental Gift y Nature's Ward.
+  Las listas de marcas, gremios y Strixhaven se suman a los elegibles (`listasDeOrigen`).
+- Arreglado: `faltaConjuros` contaba los conjuros de rasgo, que se eligen en Clase, y la etapa Conjuros no se podía terminar con ellos.
+- Falta: el daño extra de Genie's Wrath sigue como texto; cambiar el conjuro de la afinidad por otro de clérigo se hace a mano; la
+  ventana de subir de nivel de ahora solo enseña la lista de la clase: las ampliadas llegan con la nueva (PR 125) y, al juntarlas, hay que pasarle
+  lo elegido (`subConEleccion`) y las de origen. Rama `claude/project-thread-o08p4h`.
+
 **2026-12-22 · Las cifras, con una sola letra y a la misma altura** (`src/styles/cifras.css`, `src/styles/fuentes/`, sin SQL). A la dueña le molestaba que en
 «52» cada cifra saliera a un nivel: Alegreya las trae de estilo antiguo. Ahora los dígitos son de Eczar en toda la web, los tokens y los dados
 3D, sin tocar las pantallas: son caras de las letras de siempre que solo valen para 0-9. Vigilado en `cifras.test.ts`.

@@ -5,7 +5,8 @@
 // Las categorías no son equivalentes: conocidos, preparados y libro ocupan cupo; el modo «lista» no tiene tope. Puro.
 
 import type { EntradaClase, EntradaConjuro, SubclaseCompendio } from './compendio';
-import { listaAmpliada, siemprePreparados } from './conjurosSubclase';
+import { listaAmpliada, listasDeOrigen, siempreConEleccion } from './conjurosSubclase';
+import { subConEleccion } from './eleccionConjuros';
 import type { RecorridoClase } from './creador';
 import type { Catalogo, DecisionesNivel, ModoConjuros } from './progresion';
 
@@ -38,6 +39,8 @@ export interface PlanConjuros {
   subclase?: SubclaseCompendio;
   ampliada: EntradaConjuro[];
   siempre: EntradaConjuro[];
+  /** De `ampliada`, los que suma cada origen que no es la subclase: la raza, el trasfondo o una dote. */
+  deOrigen: { nombre: string; conjuros: EntradaConjuro[] }[];
   /** Cómo se llama la lista ampliada, si no es la de la subclase (los Secretos mágicos del bardo de 2014). */
   tituloAmpliada?: string;
 }
@@ -71,15 +74,21 @@ export function planDeConjuros(cat: Catalogo, rec: RecorridoClase, decide: (nive
     const estado: 'completo' | 'pendiente' | 'bloqueado' = !disponible ? 'bloqueado' : n === 0 ? (nTrucos === capT ? 'completo' : 'pendiente') : capC === null ? 'completo' : nConj === capC ? 'completo' : 'pendiente';
     return { nivel: n, disponible, hay, estado };
   });
-  const subclase = [...rec.pasos].reverse().find((p) => p.g.subclase)?.g.subclase ?? undefined;
+  const decididas = rec.pasos.map((p) => decide(p.nivel));
+  const antes = rec.pasos[rec.pasos.length - 1].antes;
+  const suya = [...rec.pasos].reverse().find((p) => p.g.subclase)?.g.subclase ?? undefined;
+  // Con la afinidad, el genio o la tierra que haya elegido: de ella salen sus conjuros
+  const subclase = suya && subConEleccion(suya, antes, decididas);
   const secretos = rec.clase.id === SECRETOS_MAGICOS.claseId && rec.nivel >= SECRETOS_MAGICOS.desde;
   const ampliada = (secretos
     ? cat.conjuros.filter((x) => !x.clases.includes(rec.clase!.nombre) && x.conjuro.nivel <= nivelMax)
     : listaAmpliada(cat.conjuros, subclase, rec.nivel, nivelMax)).filter((x) => x.conjuro.nivel > 0 || capT > 0);
-  const siempre = siemprePreparados(cat.conjuros, subclase, rec.nivel);
+  // Las listas que suman la raza, el trasfondo y las dotes (las marcas de Eberron, los gremios de Ravnica…)
+  const deOrigen = listasDeOrigen(cat, new Set([...(antes.habilidades ?? []).map((h) => h.compendioId ?? ''), ...decididas.map((d) => d.mejora?.doteId ?? '')]), nivelMax);
+  const siempre = siempreConEleccion(cat, subclase, rec.nivel);
   return {
     indice: rec.indice, clase: rec.clase, modo, huecos, trucos: { cap: capT, hay: nTrucos }, conjuros: { cap: capC, hay: nConj }, nivelMax, ids, niveles, completo,
-    ...(subclase ? { subclase } : {}), ampliada, siempre, ...(secretos ? { tituloAmpliada: SECRETOS_MAGICOS.titulo } : {}),
+    ...(subclase ? { subclase } : {}), ampliada: unicos([...ampliada, ...deOrigen.flatMap((x) => x.conjuros)]), deOrigen, siempre, ...(secretos ? { tituloAmpliada: SECRETOS_MAGICOS.titulo } : {}),
   };
 }
 
