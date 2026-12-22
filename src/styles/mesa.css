@@ -657,6 +657,13 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mt-etq.azul small { color: #cfe0f5; }
 .mt-etq.ao { font: 600 12px/18px var(--f-texto); padding: 1px 8px; color: #fff1e8; background: rgb(122 42 32 / .95); border-color: #e08a7a; border-radius: 2px; box-shadow: none; }
 .mt-etq.abajo { transform-origin: 50% 0; translate: -50% 6px; }
+/* La mano: el izquierdo arrastra el mapa, también desde encima de una ficha */
+.mesa-tv-mapa.con-mano .mesa-tv-canvas, .mesa-tv-mapa.con-mano .mf { cursor: grab; }
+/* La herramienta que sigue encendida con su cajón cerrado: un clic la suelta */
+.mesa-tv-encendida { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px; padding: 5px 6px 5px 16px; cursor: pointer; white-space: nowrap;
+  font: 600 15px var(--f-datos); color: var(--t-eedcb0); background: rgb(12 10 8 / .92); border: 1px solid #8f774e; }
+.mesa-tv-encendida span { padding: 2px 10px; color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); }
+.mesa-tv-encendida:hover, .mesa-tv-encendida:focus-visible { border-color: #f6e2a8; }
 /* La capa que recoge el ratón con la regla o el pincel encendidos (encima de las fichas) */
 .mt-captura { position: absolute; z-index: 4; pointer-events: auto; touch-action: none; }
 .mt-captura.regla { cursor: crosshair; }
@@ -681,6 +688,8 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mn-vertice { r: calc(4.5px * var(--iz, 1)); fill: #f0d38a; stroke: #0b0907; stroke-width: calc(1px * var(--iz, 1)); }
 /* Muros, puertas y luces (M-7, diseno/Vision.dc.html): lo que dibuja el Máster, la paleta y los medallones */
 .mt-captura.muros { cursor: crosshair; }
+.mt-captura.muros.agarra { cursor: grab; }
+.mt-captura.muros.lleva { cursor: grabbing; }
 .mt-svg.mm-muros { z-index: 3; }
 .mm-esquina { r: calc(3.5px * var(--iz, 1)); fill: #f0d38a; stroke: #0b0907; stroke-width: calc(1px * var(--iz, 1)); }
 .mm-cursor { r: calc(5px * var(--iz, 1)); fill: none; stroke: #f0d38a; stroke-width: calc(1.5px * var(--iz, 1)); }
@@ -691,7 +700,25 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mm-luz.apagada { opacity: .5; }
 .mm-luz-tachada { stroke: #c0503f; stroke-width: calc(2.5px * var(--iz, 1)); }
 .mm-rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.mm-celda { display: contents; }
+.mm-paleta { width: 290px; }
+.mm-pestanas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-bottom: 8px; border-bottom: 1px solid #33291a; }
+.mm-pestanas .mn-o { flex-direction: column; gap: 2px; min-height: 50px; padding: 4px 0; font-size: 12px; }
+.mm-pestanas .mn-o svg { width: 22px; height: 22px; }
+.mm-lista { display: flex; flex-direction: column; gap: 4px; }
+.mm-lista .mn-o { justify-content: flex-start; gap: 10px; padding: 4px 10px; text-align: left; }
+.mm-lista .mn-o svg { flex: none; }
+.mm-lista .mn-o .mm-muestra { width: 30px; height: 8px; stroke-width: 3; }
+.mm-lista .mn-o.on .mm-muestra { background: #1a1206; outline: 3px solid #1a1206; }
+.mm-lista span, .mm-encender span { display: flex; flex-direction: column; }
+.mm-lista small, .mm-encender small { font-weight: 400; font-size: 12px; line-height: 1.25; opacity: .8; }
+.mm-encender { padding: 6px 10px; text-align: left; border-color: #b8954f; }
+.mm-luces .mn-o { flex-direction: column; gap: 0; min-height: 42px; }
+.mm-luces small { font: 400 13px/1.1 var(--f-texto); font-variant-numeric: lining-nums; opacity: .8; }
+.mm-tono i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #0b0907; }
+.mm-raton { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; line-height: 1.3; color: #9d917b; }
+.mm-raton div { display: flex; gap: 6px; }
+.mm-raton dt { flex: none; font-weight: 700; color: #d8ccb3; }
+.mm-raton dd { margin: 0; }
 .mm-color { position: relative; }
 .mm-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .mm-rango { font-size: 12px; }

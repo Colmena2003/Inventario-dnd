@@ -288,14 +288,14 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
 }
 
 /** Un uso de lo que deja hacer un conjuro (una de las estrellas de Corona de estrellas); con el último, el conjuro se acaba. */
-function gastarAccionActiva(e: Estado, personajeId: string, h: HabilidadPj): Estado {
+export function gastarAccionActiva(e: Estado, personajeId: string, h: HabilidadPj): Estado {
   const quedan = (h.usos ?? h.usosMax ?? 0) - 1;
   if (quedan < 0) throw new Error(`${h.nombre}: no quedan`);
-  const id = h.conjuro!.repite!.efectoId;
+  const { efectoId: id, fijo } = h.conjuro!.repite!;
   // Gastado el último de sus botones, el conjuro se acaba (la Corona de estrellas, sin estrellas)
   const otros = e.personajes.find((q) => q.id === personajeId)?.efectos?.find((ef) => ef.id === id)?.acciones?.filter((x) => x.id !== h.id) ?? [];
-  if (quedan === 0 && !otros.length && !h.conjuro!.repite!.sigue) return quitarEfecto(e, personajeId, id);
-  if (quedan === 0) return fijar(e, personajeId, (q) => ({ ...q, efectos: q.efectos?.map((ef) => (ef.id === id ? { ...ef, acciones: otros } : ef)) }));
+  if (!fijo && quedan === 0 && !otros.length && !h.conjuro!.repite!.sigue) return quitarEfecto(e, personajeId, id);
+  if (!fijo && quedan === 0) return fijar(e, personajeId, (q) => ({ ...q, efectos: q.efectos?.map((ef) => (ef.id === id ? { ...ef, acciones: otros } : ef)) }));
   return fijar(e, personajeId, (q) => ({
     ...q, efectos: q.efectos?.map((ef) => (ef.id === id ? { ...ef, acciones: ef.acciones?.map((x) => (x.id === h.id ? { ...x, usos: quedan } : x)) } : ef)),
   }));

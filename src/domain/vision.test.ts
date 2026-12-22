@@ -6,7 +6,7 @@ import { fijarReloj } from './reloj';
 import type { Estado, Objeto } from './tipos';
 import {
   campoDeVision, fichaVista, lucesDeActor, luzDeEfecto, luzDeObjeto, luzDeTexto, luzEn, motivoLuz, nivelAmbiente, sentidosDe, sentidosDeTexto,
-  vistoEn, type Campo, type EscenaVision,
+  conLuzHecha, LUCES_HECHAS, luzHecha, vistoEn, type Campo, type EscenaVision,
 } from './vision';
 
 const caja = { x0: 0, y0: 0, x1: 30, y1: 30 };
@@ -144,5 +144,26 @@ describe('visión con la campaña de verdad', () => {
     expect(vistoEn(c, {}, { x: 7.5, y: 5.5 })).toBe('brillante');
     const lejos = vistoEn(c, {}, { x: 15.5, y: 5.5 });
     expect(lejos).toBe(sentidosDe(e, pj.id).oscuridad >= 50 ? 'gris' : 'no');
+  });
+});
+
+describe('las luces hechas de la paleta', () => {
+  it('tienen los radios de los objetos del manual (los mismos en 2014 y en 2024)', () => {
+    const de = (id: string) => LUCES_HECHAS.find((h) => h.id === id)!.luz;
+    expect(de('antorcha')).toEqual(luzDeObjeto({ nombre: 'Torch' }));
+    expect(de('vela')).toEqual(luzDeObjeto({ nombre: 'Candle' }));
+    expect(de('lampara')).toEqual(luzDeObjeto({ nombre: 'Lamp' }));
+    expect(de('linterna')).toEqual(luzDeObjeto({ nombre: 'Hooded Lantern' }));
+    expect(de('ojo-de-buey')).toEqual(luzDeObjeto({ nombre: 'Bullseye Lantern' }));
+    expect(de('luz-del-dia')).toEqual(luzDeEfecto('Daylight'));
+  });
+  it('cambiar una luz a otra hecha le deja el sitio y el color; el cono, solo si lo tiene', () => {
+    const l = { id: 'l', x: 3, y: 4, brillante: 20, tenue: 40, color: '#9fc4ff' };
+    const cono = conLuzHecha(l, LUCES_HECHAS.find((h) => h.id === 'ojo-de-buey')!.luz);
+    expect(cono).toEqual({ ...l, brillante: 60, tenue: 120, angulo: 60, giro: 0 });
+    expect(motivoLuz(cono)).toBeNull();
+    expect(luzHecha(cono)?.id).toBe('ojo-de-buey');
+    expect(conLuzHecha(cono, { brillante: 20, tenue: 40 })).toEqual(l);
+    expect(luzHecha({ brillante: 25, tenue: 40 })).toBeUndefined();
   });
 });

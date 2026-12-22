@@ -24,6 +24,8 @@ const ALIAS: Record<string, string> = {
   'summon wildfire spirit': 'wild-shape-fire-myrmidon', 'espiritu de fuego salvaje': 'wild-shape-fire-myrmidon',
   'land s aid': 'wild-magic-vine-growth', 'ayuda de la tierra': 'wild-magic-vine-growth',
   'nature s sanctuary': 'spike-growth', 'santuario de la naturaleza': 'spike-growth',
+  // Las acciones de los compañeros de clase (companeros.ts), por lo que va tras los dos puntos
+  flamethrower: 'burning-hands', 'force ballista': 'eldritch-blast', protector: 'false-life', 'cambiar de sitio': 'wild-magic-swap', 'fiendish swap': 'wild-magic-swap', 'cursed invocation': 'bane-spell',
   'wild companion': 'find-familiar-cat', 'companero salvaje': 'find-familiar-cat',
 };
 
@@ -41,9 +43,9 @@ export function iconoBg3DeNombre(nombre: string | undefined): string | null {
   if (!nombre) return null;
   const n = normalizarBg3(nombre);
   if (!n) return null;
-  const propio = url(ALIAS[n]);
-  if (propio) return propio;
   const tras = nombre.includes(':') ? normalizarBg3(nombre.slice(nombre.indexOf(':') + 1)) : '';
+  const propio = url(ALIAS[n] ?? ALIAS[tras]);
+  if (propio) return propio;
   for (const v of [n, tras, n.replace(PREFIJO, ''), tras.replace(PREFIJO, ''), n.replace(/ \d+$/, ''), n.replace(/^(improved|greater|superior) /, '')]) {
     const u = v ? url(NOMBRES[v]) : null;
     if (u) return u;

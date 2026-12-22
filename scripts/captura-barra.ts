@@ -113,11 +113,11 @@ try {
     }
     // Los que van a uno mismo piden confirmar (Searing Smite)
     if (hay('lanzar')) { await pagina.getByRole('button', { name: /^Lanzar$/ }).last().click(); await pagina.waitForTimeout(500); }
-    // La criatura que trae un conjuro (Summon Beast), elegida en su diálogo; con --quieto, sin llegar a lanzarlo
+    // La criatura que trae un conjuro (Summon Beast) o un rasgo (Primal Companion), elegida en su diálogo; con --quieto, sin llegar a lanzarlo
     if (opcion('elige')) {
       await pagina.locator('.fs-bestia', { hasText: opcion('elige')! }).first().click({ timeout: 15000 });
       await pagina.waitForTimeout(300);
-      if (!hay('quieto')) { await pagina.getByRole('button', { name: /^Lanzar$/ }).last().click(); await pagina.waitForTimeout(1500); }
+      if (!hay('quieto')) { await pagina.getByRole('button', { name: /^(Lanzar|Usar)$/ }).last().click(); await pagina.waitForTimeout(1500); }
     }
     // Un muro, de una casilla a otra: --muro 1,3:6,3
     if (opcion('muro')) {
