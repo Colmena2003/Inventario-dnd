@@ -228,7 +228,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
               {espacios.map((o) => {
                 const on = claveEspacio(o) === claveEspacio(espacio);
                 return (
-                  <button key={claveEspacio(o)} type="button" role="radio" aria-checked={on} className={on ? 'on' : ''} onClick={() => setClaveEsp(claveEspacio(o))}>
+                  <button key={claveEspacio(o)} type="button" role="radio" aria-checked={on} className={`lz-sin ${on ? 'on' : ''}`} onClick={() => setClaveEsp(claveEspacio(o))}>
                     <b>{o.nivel}</b>
                     <small>{o.pacto ? 'Pacto · ' : ''}{o.libres} {o.libres === 1 ? 'libre' : 'libres'}</small>
                   </button>

@@ -1,0 +1,77 @@
+// La Mesa en tableta y móvil: lo que se abre cabe en la pantalla y se ve. Cada caso es una ventana que se salía, se
+// quedaba recortada o no llegaba a verse.
+//   npx playwright test e2e/mesa-movil.e2e.ts
+
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+
+const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
+function copia(): string {
+  const c = JSON.parse(execFileSync(NPX, ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20, shell: process.platform === 'win32' })) as { estado: Record<string, unknown> & { personajes: Record<string, unknown>[] } };
+  const e = c.estado, pj = e.personajes[0];
+  e.escenas = [{ id: 'esc-prado', nombre: 'Prado del castillo', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }];
+  e.mesa = { activa: 'esc-prado' };
+  e.fichas = [{ id: 'ficha-1', escenaId: 'esc-prado', actorId: pj.id, x: 6, y: 4, creada: 1, actualizada: 1 }];
+  return JSON.stringify(c);
+}
+
+async function entrar(page: Page) {
+  await page.goto('/');
+  const elegir = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
+  await (await elegir).setFiles({ name: 'movil.json', mimeType: 'application/json', buffer: Buffer.from(copia()) });
+  await expect(page).toHaveURL(/party=/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
+  const u = new URL(page.url());
+  await page.goto(`${u.pathname}${u.search}#mesa`);
+  await page.reload();
+  await expect(page.locator('[data-ficha="ficha-1"]')).toBeVisible();
+}
+
+/** Entera dentro de la pantalla y sin nada por encima (tampoco recortada por el cajón que la abre). */
+async function seVeEntera(l: Locator) {
+  await expect(l).toBeVisible();
+  await expect.poll(() => l.evaluate((el) => {
+    const r = el.getBoundingClientRect(), M = 1;
+    if (r.left < -M || r.top < -M || r.right > innerWidth + M || r.bottom > innerHeight + M) return `se sale: ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`;
+    const tapada = [.1, .5, .8].some((k) => !el.contains(document.elementFromPoint(r.left + r.width * k, r.top + Math.min(24, r.height / 2))));
+    return tapada ? 'tapada o recortada' : 'entera';
+  })).toBe('entera');
+}
+
+for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 820]] as const) {
+  test(`en ${nombre}, lo que se abre en la Mesa cabe y se ve`, async ({ page }) => {
+    await entrar(page);
+    await page.setViewportSize({ width, height });
+
+    // Ajustes y Diario, desde el cajón de navegación
+    await page.getByRole('button', { name: 'Navegación', exact: true }).click();
+    await page.locator('.mesa-tv-cajon.nav').getByRole('button', { name: 'Diario', exact: true }).click();
+    await seVeEntera(page.locator('.mesa-nav-flotante'));
+    await page.locator('.mesa-tv-cajon.nav').getByRole('button', { name: 'Diario', exact: true }).click();
+    await page.locator('.mesa-tv-cajon.nav .ajustes button').first().click();
+    await seVeEntera(page.locator('.config-panel'));
+    await page.keyboard.press('Escape');
+    await page.reload();
+
+    // El menú de una escena
+    await page.getByRole('button', { name: 'Escenas', exact: true }).click();
+    await page.getByRole('button', { name: 'Opciones de Prado del castillo' }).click();
+    await seVeEntera(page.locator('.esc-menu'));
+    await page.reload();
+
+    // La bandeja de dados con el registro abierto
+    await page.locator('.chat-pestana').click();
+    await page.locator('.dados-fab').click();
+    await seVeEntera(page.locator('.bandeja'));
+    await page.reload();
+
+    // La ficha: se lee (una letra de 16 px no baja de 7) y su botón de volver está a mano
+    await page.locator('[data-ficha="ficha-1"]').dblclick();
+    await expect(page.locator('.mesa-ficha')).toBeVisible();
+    const escala = await page.locator('.mesa-ficha-hoja').evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth);
+    expect(escala * 16, 'la letra de la ficha').toBeGreaterThan(7);
+    await seVeEntera(page.locator('.mesa-ficha-cab button'));
+  });
+}

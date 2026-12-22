@@ -898,6 +898,10 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-ficha-cab h2 { margin: 0; font: 600 20px var(--f-titulo); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
 .mesa-ficha-cab h2 b { color: var(--oro-claro); font-weight: 600; }
 .mesa-ficha-cab .btn { display: inline-flex; align-items: center; gap: 8px; }
+.mesa-ficha.movil { display: flex; flex-direction: column; }
+.mesa-ficha.movil .mesa-ficha-cab { position: static; flex: none; padding: 0 14px; }
+.mesa-ficha.movil .mesa-ficha-cab h2 { min-width: 0; font-size: 16px; }
+.mesa-ficha-rueda { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 
 /* Cuando le cambia la vida a una ficha (GolpesPv.tsx): la cifra sube flotando y el token destella. Las cifras miden lo
    mismo en pantalla a cualquier zoom (--iz), como la placa. */
@@ -1020,9 +1024,68 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .lienzo.compacto .bib-filtros { flex-wrap: wrap; gap: 10px 14px; }
 .lienzo.compacto .bib-filtros .filtros, .lienzo.compacto .est-quien { flex-wrap: wrap; }
 /* Fichas: las tarjetas de dos en dos (una en un móvil) y los gráficos debajo, con todo desplazándose junto */
-.lienzo.compacto .estadisticas { overflow: hidden auto; padding-right: 40px; }
+.lienzo.compacto .estadisticas { overflow: hidden auto; }
 .lienzo.compacto .est-vistas { flex-wrap: wrap; }
 .lienzo.compacto .est-quien { margin-left: 0; }
 .lienzo.compacto .est-resumen { flex: none; }
 .lienzo.compacto .est-tarjetas { height: auto; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)) !important; }
 .lienzo.compacto .est-graficos { flex: none; grid-template-columns: minmax(0, 1fr); }
+
+/* Móvil y tableta: las ventanas que no son .dialogo también caben en el lienzo compacto. */
+.lienzo.compacto :is(.panel.lz, .bmo-ventana) { max-width: calc(100% - 16px); box-sizing: border-box; }
+.lienzo.compacto .editor:not(.tc) { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; height: auto; padding: 16px 14px 12px; }
+/* La bandeja de dados, encima del registro si los dos no caben uno al lado del otro */
+@media (max-width: 620px) { .lienzo.compacto:has(.mesa-tv):has(.chat) .bandeja { right: 4px; } }
+/* El cajón de navegación se desplaza por dentro y recortaba el diario y los ajustes que se abren a su lado: se pulsaba
+   y no salía nada. Fijos (respecto al lienzo, que es quien lleva el transform), se salen del recorte. */
+.mesa-tv.compacta .mesa-tv-cajon.nav :is(.filtros-panel, .mesa-nav-flotante) {
+  position: fixed; left: 118px; right: auto; top: 12px; bottom: auto; width: min(460px, calc(100% - 130px)); max-height: calc(var(--alto) - 24px) !important; box-sizing: border-box; }
+/* La navegación de las herramientas del Máster mide 64 px en compacto: el contenido empieza justo después y acaba antes de la
+   pestaña del registro, que tapaba los botones del borde */
+.lienzo.compacto :is(.recursos, .bestiario, .biblioteca, .estadisticas) { left: 78px; right: 46px; }
+.lienzo.compacto .mesa-top .top-dcha { min-width: 0; }
+@media (max-width: 860px) {
+  .lienzo.compacto .mesa-top .marca, .lienzo.compacto .mesa-top .identidad-t { display: none; }
+  .lienzo.compacto .mesa-top { grid-template-columns: minmax(0, 1fr); }
+  .lienzo.compacto .mesa-top .top-dcha { justify-content: space-between; }
+  .lienzo.compacto .mesa-top .buscar { flex: 0 1 130px; min-width: 0; }
+  .lienzo.compacto .bib-cab, .lienzo.compacto .comp-cr .bib-cab { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
+  .lienzo.compacto .bib-titulo h1 { white-space: normal; font-size: 21px; }
+  .lienzo.compacto .bib-filtros, .lienzo.compacto .comp-cr .bib-filtros.comp-cr-filtros { justify-content: flex-start; }
+  .lienzo.compacto .cr-rejilla { grid-template-columns: minmax(0, 1fr); }
+  /* Lista arriba y ficha debajo, en vez de lado a lado */
+  .lienzo.compacto :is(.comp-cr-cuerpo, .cofres .co-cuerpo, .rc-cuerpo.con-detalle) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+}
+/* Crear y editar en un móvil: una sola columna que se desplaza, con el pie (Guardar, Siguiente…) siempre a la vista */
+@media (max-width: 860px) {
+  .lienzo.compacto .editor :is(.ed-cuerpo, .cw-mano-cuerpo) { display: flex; flex-direction: column; gap: 16px; overflow: hidden auto; }
+  .lienzo.compacto .editor :is(.ed-cuerpo, .cw-mano-cuerpo) > * { flex: none; min-height: 0; overflow: visible; padding: 0; border: 0; }
+  .lienzo.compacto .ed-rejilla { display: flex; flex-wrap: wrap; }
+  .lienzo.compacto .ed-rejilla > * { flex: 1 1 130px; min-width: 0; }
+  .lienzo.compacto .habs-pj { grid-template-columns: minmax(0, 1fr); }
+  .lienzo.compacto .est-tabla-scroll { overflow-x: auto; }
+  .lienzo.compacto .ed-cab { flex-wrap: wrap; gap: 4px 14px; padding-right: 48px; }
+  .lienzo.compacto .ed-cab .ibtn { position: absolute; right: 14px; top: 14px; }
+  .lienzo.compacto .ed-cab h2 { font-size: 22px; }
+  .lienzo.compacto :is(.ed-pie, .cw-pie) { flex-wrap: wrap; gap: 8px; }
+  .lienzo.compacto :is(.ed-pie, .cw-pie) .btn { padding-inline: 14px; white-space: nowrap; }
+  .lienzo.compacto .cw { inset: 8px; padding: 14px 14px 12px; }
+  .lienzo.compacto .cw-cab { flex-wrap: wrap; gap: 8px 12px; padding-right: 48px; }
+  .lienzo.compacto .cw-cab h2 { font-size: 22px; }
+  .lienzo.compacto .cw-cab > .ibtn { position: absolute; right: 12px; top: 12px; }
+  .lienzo.compacto .cw-progreso-caja { flex: 1 1 100%; }
+  .lienzo.compacto .cw-progreso li:not(.actual) .cw-prog-nombre, .lienzo.compacto .cw-lateral { display: none; }
+  .lienzo.compacto .cw-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .lienzo.compacto .cw-cuerpo.solo { overflow: hidden auto; }
+  /* Las vistas de las fichas, apiladas */
+  .lienzo.compacto :is(.est-quien-tira, .est-equipo, .est-detalle, .est-hex) { flex: none; display: flex; flex-direction: column; align-items: stretch; }
+  .lienzo.compacto :is(.est-quien-tira, .est-equipo) > * { flex: none; }
+  .lienzo.compacto .est-comparativa { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .lienzo.compacto .est-detalle { padding: 16px; gap: 20px; }
+  .lienzo.compacto .eq-fila { grid-template-columns: minmax(0, 1fr) auto; }
+  /* El cofre de botín: dibujo arriba y datos debajo */
+  .lienzo.compacto .co-cab { flex-direction: column; align-items: stretch; gap: 12px; }
+  .lienzo.compacto .co-dibujo { width: 100%; height: 110px; }
+  .lienzo.compacto :is(.co-tiers, .co-tintes) { flex-wrap: wrap; }
+  .lienzo.compacto .co-scroll { padding: 16px 14px 84px; }
+}
