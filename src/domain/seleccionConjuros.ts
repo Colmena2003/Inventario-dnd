@@ -9,6 +9,7 @@ import { listaAmpliada, listasDeOrigen, siempreConEleccion } from './conjurosSub
 import { subConEleccion } from './eleccionConjuros';
 import type { RecorridoClase } from './creador';
 import type { Catalogo, DecisionesNivel, ModoConjuros } from './progresion';
+import type { Personaje } from './tipos';
 
 /** Un nivel de la clase que da conjuros nuevos. */
 export interface HuecoConjuros {
@@ -51,6 +52,44 @@ export interface PlanConjuros {
  */
 export const SECRETOS_MAGICOS = { claseId: 'clase:bard', desde: 10, titulo: 'Secretos mágicos (de cualquier clase)' };
 
+/** [5.5e] Secretos mágicos del bardo de 2024 (nivel 10): los preparados nuevos y los que cambie pueden ser de estas listas. */
+const SECRETOS_2024 = { claseId: 'clase:bard-2024', desde: 10, clases: ['Clérigo', 'Druida', 'Mago'], titulo: 'Secretos mágicos (clérigo, druida y mago)' };
+
+/** [5e] Alma divina (hechicero de 2014): aprende también de la lista del clérigo, trucos incluidos («Divine Magic»). */
+const ALMA_DIVINA = { sub: 'subclase:sorcerer-divine-soul-xge', clases: ['Clérigo'], titulo: 'Magia divina (lista del clérigo)' };
+
+/** Los niveles de clase en que el bardo de 2014 aprende conjuros de cualquier clase. */
+const NIVELES_SECRETOS = [10, 14, 18];
+
+/**
+ * Lo que se suma a la lista de la clase: la lista ampliada de la subclase, los Secretos mágicos del bardo y la del
+ * clérigo para el Alma divina. `para`: el creador reparte de una vez todos los niveles (`total`); al subir, los conjuros
+ * nuevos de ese nivel (`nuevos`) o el que entra a cambio de otro (`cambio`), que el bardo de 2014 solo coge de su lista.
+ */
+export function ampliadaDeClase(cat: Pick<Catalogo, 'conjuros'>, clase: EntradaClase, nivel: number, sub: SubclaseCompendio | undefined, nivelMax: number, para: 'total' | 'nuevos' | 'cambio' = 'total'): { lista: EntradaConjuro[]; titulo?: string } {
+  const de = (clases: string[] | null, trucos: boolean) => cat.conjuros.filter((x) => !x.clases.includes(clase.nombre) && x.conjuro.nivel <= nivelMax
+    && (trucos || x.conjuro.nivel > 0) && (!clases || clases.some((c) => x.clases.includes(c))));
+  if (clase.id === SECRETOS_MAGICOS.claseId && (para === 'total' ? nivel >= SECRETOS_MAGICOS.desde : para === 'nuevos' && NIVELES_SECRETOS.includes(nivel))) return { lista: de(null, true), titulo: SECRETOS_MAGICOS.titulo };
+  if (clase.id === SECRETOS_2024.claseId && nivel >= SECRETOS_2024.desde) return { lista: de(SECRETOS_2024.clases, false), titulo: SECRETOS_2024.titulo };
+  if (sub?.id === ALMA_DIVINA.sub) return { lista: de(ALMA_DIVINA.clases, true), titulo: ALMA_DIVINA.titulo };
+  return { lista: listaAmpliada(cat.conjuros, sub, nivel, nivelMax) };
+}
+
+type CatalogoOrigen = Pick<Catalogo, 'conjuros' | 'razas' | 'trasfondos' | 'dotes'>;
+
+/** Las listas que suman la raza, el trasfondo y las dotes (las marcas de Eberron, los gremios de Ravnica…), también la dote que elige ahora. */
+const deOrigenDe = (cat: CatalogoOrigen, p: Pick<Personaje, 'habilidades'> | undefined, decididas: DecisionesNivel[], nivelMax: number) =>
+  listasDeOrigen(cat, new Set([...(p?.habilidades ?? []).map((h) => h.compendioId ?? ''), ...decididas.map((d) => d.mejora?.doteId ?? '')]), nivelMax);
+
+/** Los conjuros entre los que elige al subir a ese nivel de clase, con los de fuera de su lista aparte: cuentan lo elegido en su subclase y su origen. */
+export function elegiblesAlSubir(cat: CatalogoOrigen, clase: EntradaClase, nivel: number, sub: SubclaseCompendio | null | undefined, nivelMax: number, para: 'nuevos' | 'cambio' = 'nuevos', p?: Pick<Personaje, 'habilidades'>, d: DecisionesNivel = {}): { lista: EntradaConjuro[]; ampliada: Set<string>; titulo?: string } {
+  const { lista: suma, titulo } = ampliadaDeClase(cat, clase, nivel, sub ? subConEleccion(sub, p, [d]) : undefined, nivelMax, para);
+  const extra = unicos([...suma, ...deOrigenDe(cat, p, [d], nivelMax).flatMap((x) => x.conjuros)]);
+  const suya = cat.conjuros.filter((x) => x.clases.includes(clase.nombre) && x.conjuro.nivel <= nivelMax);
+  const ampliada = new Set(extra.filter((x) => !suya.includes(x)).map((x) => x.id));
+  return { lista: [...suya, ...extra.filter((x) => ampliada.has(x.id))], ampliada, ...(titulo ? { titulo } : {}) };
+}
+
 const unicos = <T,>(l: T[]) => [...new Set(l)];
 
 /** El plan de una clase del personaje, o null si no lanza conjuros en ninguno de sus niveles. */
@@ -79,16 +118,13 @@ export function planDeConjuros(cat: Catalogo, rec: RecorridoClase, decide: (nive
   const suya = [...rec.pasos].reverse().find((p) => p.g.subclase)?.g.subclase ?? undefined;
   // Con la afinidad, el genio o la tierra que haya elegido: de ella salen sus conjuros
   const subclase = suya && subConEleccion(suya, antes, decididas);
-  const secretos = rec.clase.id === SECRETOS_MAGICOS.claseId && rec.nivel >= SECRETOS_MAGICOS.desde;
-  const ampliada = (secretos
-    ? cat.conjuros.filter((x) => !x.clases.includes(rec.clase!.nombre) && x.conjuro.nivel <= nivelMax)
-    : listaAmpliada(cat.conjuros, subclase, rec.nivel, nivelMax)).filter((x) => x.conjuro.nivel > 0 || capT > 0);
-  // Las listas que suman la raza, el trasfondo y las dotes (las marcas de Eberron, los gremios de Ravnica…)
-  const deOrigen = listasDeOrigen(cat, new Set([...(antes.habilidades ?? []).map((h) => h.compendioId ?? ''), ...decididas.map((d) => d.mejora?.doteId ?? '')]), nivelMax);
+  const extra = ampliadaDeClase(cat, rec.clase, rec.nivel, subclase, nivelMax);
+  const deOrigen = deOrigenDe(cat, antes, decididas, nivelMax);
+  const ampliada = unicos([...extra.lista.filter((x) => x.conjuro.nivel > 0 || capT > 0), ...deOrigen.flatMap((x) => x.conjuros)]);
   const siempre = siempreConEleccion(cat, subclase, rec.nivel);
   return {
     indice: rec.indice, clase: rec.clase, modo, huecos, trucos: { cap: capT, hay: nTrucos }, conjuros: { cap: capC, hay: nConj }, nivelMax, ids, niveles, completo,
-    ...(subclase ? { subclase } : {}), ampliada: unicos([...ampliada, ...deOrigen.flatMap((x) => x.conjuros)]), deOrigen, siempre, ...(secretos ? { tituloAmpliada: SECRETOS_MAGICOS.titulo } : {}),
+    ...(subclase ? { subclase } : {}), ampliada, deOrigen, siempre, ...(extra.titulo ? { tituloAmpliada: extra.titulo } : {}),
   };
 }
 

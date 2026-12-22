@@ -13,6 +13,8 @@ import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { TextoRasgo } from '../TablasRasgo';
 import { Esquinas, Icono } from '../piezas';
+import { IconoRasgo } from '../glifos';
+import { Selector } from './Selector';
 import { sinAcentos as normal } from '../../domain/texto';
 
 const nivelTxt = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
@@ -105,8 +107,10 @@ function VentanaConjuros({ titulo, origen, opciones, elegidos, max, onCambio, on
  * Los conjuros que da una raza o una dote y lo que piden elegir. `nivelPj` decide qué fijos llegan ya y qué huecos se
  * eligen ahora; `listaFija` es la lista que ya decide otra cosa (el trasfondo de 2024 fija la del Iniciado en la magia).
  */
-export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija }: {
+export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija, enLinea }: {
   x: ConConjuros; cat: Catalogo; valor?: Eleccion; onCambio: (v: Eleccion) => void; nivelPj: number; listaFija?: number;
+  /** Los conjuros a la vista en vez de tras un botón: la subida de nivel, que dedica un paso a cada cosa. */
+  enLinea?: boolean;
 }) {
   const [abierto, setAbierto] = useState<number | null>(null);
   const el: EleccionConjuros = { ...valor?.conjuros, ...(listaFija != null ? { lista: listaFija } : {}) };
@@ -158,6 +162,20 @@ export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija 
               const opciones = candidatos(cat.conjuros, f).filter((s) => ids.includes(s.id) || !usados.has(s.id));
               const elegidas = ids.map((id) => cat.conjuros.find((s) => s.id === id)).filter((s): s is EntradaConjuro => !!s);
               const quitar = (id: string) => poner({ ...el, elegidos: { ...el.elegidos, [i]: ids.filter((y) => y !== id) } });
+              if (enLinea && !tarde) {
+                return (
+                  <li key={i} className="cw-ot-hueco enlinea">
+                    <h6>{textoHueco(f)}<small>{uso}</small></h6>
+                    <Selector
+                      max={f.cuantos} cosa={['conjuro', 'conjuros']} elegidos={ids} onCambio={(nuevos) => poner({ ...el, elegidos: { ...el.elegidos, [i]: nuevos } })}
+                      piezas={opciones.map((s) => ({
+                        id: s.id, nombre: s.nombre, icono: s.iconoUrl ? <img src={s.iconoUrl} alt="" /> : <IconoRasgo h={{ nombre: s.nombre, tipo: 'conjuro' }} />, sub: s.conjuro.escuela, grupo: nivelTxt(s.conjuro.nivel),
+                        texto: s.descripcion, etiquetas: [nivelTxt(s.conjuro.nivel), s.coste, s.alcance, s.duracionTexto].filter((t): t is string => !!t),
+                      }))}
+                    />
+                  </li>
+                );
+              }
               return (
                 <li key={i} className={`cw-ot-hueco ${tarde ? 'apagada' : ''}`}>
                   <div className="cw-eleccion-acc">

@@ -42,10 +42,10 @@ Mecanismos que ya existen (reutilízalos antes de inventar otro):
 - **Elección escondida en el texto de un rasgo de subclase**: `REGLAS_TEXTO` en `src/domain/decisiones.ts`. Con
   párrafos «Opción. texto» basta con los nombres; si el texto es una tabla o una frase, usa `conFijas(…)` con su texto,
   sus `modificadores` (resistencia, etc.) y `color`. `sigue` encadena rasgos posteriores. Se pintan como cartas
-  (`EleccionEnCartas` en `piezasCreador.tsx`) si son 12 o menos.
+  con `Selector` (`DecisionEleccion` en `piezasCreador.tsx`).
 - **Elección que decide los conjuros de la subclase** (afinidad, genio, tierra): la misma regla con `enConjuros`, y de qué parte de la tabla
   sale cada opción en `DE_DONDE` de `eleccionConjuros.ts`. Se elige en la etapa Conjuros.
-- **Opciones de clase y dotes como opciones** (estilos, invocaciones, metamagia): `EleccionClase` + `VentanaOpciones`.
+- **Opciones de clase y dotes como opciones** (estilos, invocaciones, metamagia): `EleccionClase` + `DecisionEleccion`; lo que se puede cambiar al subir, en `cambiosNivel.ts`.
 - **Variantes de raza** (colores del dracónido, subrazas, linajes): agrupadas por `padre` en `PasoOrigen.tsx`
   (`Variantes`); lo que cambia por variante va en el importador (`curadoRazas.ts`).
 - **Dote que da la raza**: `EntradaRaza.dote` + `Borrador.doteRaza`.

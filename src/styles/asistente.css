@@ -226,13 +226,6 @@
 .cw-decide { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .cw-decide .cr-bloque { margin: 0; }
 .cw-decide .cr-lista { height: 300px; }
-.cw-mejora { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cw-mejora-carta { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; text-align: center; cursor: pointer; border: 1px solid var(--fx-borde-fuerte); background: var(--fx-cuero); color: var(--fx-marfil); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px); transition: border-color .15s, transform .15s; }
-.cw-mejora-carta:hover { transform: translateY(-2px); border-color: var(--fx-oro-tenue); }
-.cw-mejora-carta.on { border-color: var(--fx-oro); background: linear-gradient(180deg, rgb(from var(--fx-a400) r g b / .24), var(--fx-cuero)); }
-.cw-mejora-ic { font: 700 38px/1 var(--fx-cifras); color: var(--fx-oro); }
-.cw-mejora-carta b { font: 600 18px var(--f-titulo); color: var(--fx-titulo); }
-.cw-mejora-carta small { font: 14px/1.4 var(--f-datos); color: var(--fx-apagado); }
 /* «Rasgo personalizado»: una barra fina bajo las dos cartas que, elegida, ocupa su sitio con el editor de rasgos */
 .cw-mejora-otro { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 5px 12px; cursor: pointer; text-align: left; border: 1px dashed var(--fx-borde); background: transparent; color: var(--fx-apagado); font: 13px var(--f-datos); transition: border-color .15s, color .15s; }
 .cw-mejora-otro:hover, .cw-mejora-otro:focus-visible { border-color: var(--fx-oro-tenue); color: var(--fx-marfil); }

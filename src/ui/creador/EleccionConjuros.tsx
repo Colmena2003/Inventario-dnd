@@ -3,14 +3,15 @@
 // los conjuros que da, y debajo su tabla con el resumen de cada uno. Lo usan la etapa Conjuros del creador, la subida de
 // nivel y «Elegir conjuros» de la ficha. Ya elegido, se recoge en una línea.
 
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import type { EntradaClase, EntradaConjuro, OpcionClase, SubclaseCompendio } from '../../domain/compendio';
 import { conjuroDeTabla, tablaDeEleccion } from '../../domain/conjurosSubclase';
+import { IconoOpcion } from '../iconosEleccion';
 import { TablaConjurosVisual } from '../TablasRasgo';
 
 export function EleccionConjuros({ cat, sub, titulo, opciones, elegida, onElegir, nota, plegable }: {
   cat: { clases: EntradaClase[]; conjuros: EntradaConjuro[] }; sub: SubclaseCompendio; titulo: string;
-  opciones: Pick<OpcionClase, 'nombre' | 'descripcion' | 'color'>[]; elegida?: string; onElegir: (nombre: string) => void;
+  opciones: Pick<OpcionClase, 'nombre' | 'descripcion'>[]; elegida?: string; onElegir: (nombre: string) => void;
   nota?: string;
   /** Con algo elegido se queda en una línea, con «Cambiar». */
   plegable?: boolean;
@@ -37,7 +38,7 @@ export function EleccionConjuros({ cat, sub, titulo, opciones, elegida, onElegir
               const suyos = iconos(o.nombre);
               return (
                 <button key={o.nombre} type="button" role="option" aria-selected={on} className={`cw-en-carta ${on ? 'on' : ''}`} title={`${o.nombre}: ${suyos.map((x) => x.nombre).join(', ')}`} onClick={() => onElegir(o.nombre)}>
-                  <span className="cw-en-escama" style={o.color ? { '--escama': o.color } as CSSProperties : undefined} aria-hidden>{o.color ? '' : o.nombre.charAt(0)}</span>
+                  <IconoOpcion o={o} />
                   <b>{o.nombre}</b>
                   {suyos.length === 1 && <small>{suyos[0].nombre}</small>}
                   <span className="cw-elec-iconos" aria-hidden>{suyos.slice(0, 5).map((x) => (x.iconoUrl ? <img key={x.id} src={x.iconoUrl} alt="" /> : null))}{suyos.length > 5 && <i>+{suyos.length - 5}</i>}</span>

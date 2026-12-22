@@ -1,27 +1,34 @@
-// Subir y bajar de nivel con el compendio, y cambiar lo que se eligió en un nivel anterior. A la izquierda, lo que da (o
-// quita) ese nivel; a la derecha, lo que hay que elegir. Usa el mismo motor que el creador (progresion.ts, rehacerNivel.ts).
+// Subir de nivel, cambiar lo que se eligió en uno anterior y bajar: una pantalla casi completa con la cinta de los veinte
+// niveles, los pasos de ESE nivel para ESA clase a la izquierda, una sola decisión grande en el centro y, a la derecha, la
+// ficha que va quedando. Al terminar enseña lo que ha cambiado en la ficha guardada. La regla es de progresion.ts,
+// cambiosNivel.ts y rehacerNivel.ts; los pasos y las comparaciones, de avanceNivel.ts.
 
-import { useMemo, useState } from 'react';
-import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, type DecisionesNivel, type Ganancia } from '../../domain/progresion';
-import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, numerosDeNivel, rehacerNivel as rehacerNivelMotor, rehacibles } from '../../domain/rehacerNivel';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { fotoDe, hitosDeClase, pasosDeNivel, rasgosNuevos, vistaPrevia, type PasoNivel } from '../../domain/avanceNivel';
+import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, type DecisionesNivel } from '../../domain/progresion';
+import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, rehacerNivel as rehacerNivelMotor, rehacibles } from '../../domain/rehacerNivel';
 import { motivoRehacer } from '../../domain/reglasMesa';
 import { claseDelCompendio } from '../../domain/subclases';
-import { competenciasMulticlase, habilidadesMulti, requisitoDe } from '../../domain/multiclase';
-import { NOMBRE_HAB } from '../../domain/catalogo';
 import { crearTirada, estiloDe, total as totalTirada } from '../../domain/dados';
-import type { EntradaClase } from '../../domain/compendio';
 import { hoja } from '../../domain/hoja';
-import { conSigno, nivelTotal, primerNombre } from '../../domain/reglas';
-import type { Habilidad, HabilidadPj, Personaje } from '../../domain/tipos';
+import { nivelTotal, primerNombre } from '../../domain/reglas';
+import type { Estado, HabilidadPj, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { Emblema } from '../CompendioClases';
 import { useEscape } from '../Dialogos';
-import { Numero } from '../camposEditor';
 import { IconoRasgo } from '../glifos';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
+import { ConjurosDeEntrada } from './ConjurosOtorgados';
+import { DecisionEleccion, DecisionExperto, DecisionMejora, DecisionSubclase, ElegirConjuros, useCatalogo } from './piezasCreador';
+import { Selector } from './Selector';
 import { EdicionDelTexto } from '../TablasRasgo';
-import { Bloque, DecisionesDeNivel, ElegirConjuros, ElegirHabilidades, Rasgo, useCatalogo } from './piezasCreador';
+import { Cinta, type NodoCinta } from './subida/Cinta';
+import { elegidoEn, IconoPaso, type Elegido } from './subida/elegido';
+import { Final, Grupo } from './subida/Final';
+import { PasoCambios, PasoGanas, PasoResumen, PasoVida, type ModoPv } from './subida/Pasos';
+import { notaEleccion, temaDe } from './subida/temas';
+import { Vista } from './subida/Vista';
 import { crearPersonajeGuiado as crearGuiado } from '../../domain/creador';
 import { subirNivel as subirNivelMotor } from '../../domain/progresion';
 import { registrarMotorCreador } from '../../store/motorCreador';
@@ -29,21 +36,40 @@ import { registrarMotorCreador } from '../../store/motorCreador';
 // El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
 registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor, bajarNivel: bajarNivelMotor, rehacerNivel: rehacerNivelMotor });
 
-type ModoPv = 'fijo' | 'tirar' | 'mano';
 type Modo = 'subir' | 'bajar' | 'rehacer';
 const MODOS: [Modo, string][] = [['subir', 'Subir'], ['rehacer', 'Cambiar lo elegido'], ['bajar', 'Bajar']];
-const HABILIDADES = Object.keys(NOMBRE_HAB) as Habilidad[];
+
+const deFicha = (h: HabilidadPj): Elegido => ({ id: h.id, nombre: h.nombre, icono: <IconoRasgo h={h} /> });
+
+/** Una cuenta que no se guarda: con lo que falte por elegir, la ficha se queda como estaba. */
+const probar = (f: (ids: () => string) => Estado, p: Personaje): Personaje => {
+  let n = 0;
+  try { return f(() => `previa-${n++}`).personajes.find((x) => x.id === p.id) ?? p; } catch { return p; }
+};
+
+/** Una línea de ayuda en la cabecera de cada paso. */
+const nota = (x: PasoNivel): string | undefined => ({
+  clase: undefined, resumen: undefined,
+  vida: 'Lo que aguantas. Tu Constitución se suma a cada nivel.',
+  subclase: 'El camino que marca lo que serás hasta el nivel 20.',
+  conjuros: 'Los nuevos quedan en tu pestaña de conjuros.',
+  'rasgo-conjuros': 'Los da este rasgo, aparte de los de tu clase.',
+  eleccion: x.eleccion && notaEleccion(x.eleccion.eleccion),
+  experto: 'Tu competencia cuenta doble en lo que elijas.',
+  mejora: 'Más de lo que ya eres, o algo que no sabías hacer.',
+  cambios: 'Es opcional: suelta algo que ya no usas y coge otra cosa en su lugar.',
+}[x.tipo]);
 
 export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, rol, subirNivel, bajarNivel, rehacerNivel, tirarYAnotar } = useCofre();
   const p = estado.personajes.find((x) => x.id === abierto.id) ?? abierto;
   const cat = useCatalogo(p);
-  useEscape(onCerrar);
   const total = nivelTotal(p);
-  const [modo, setModo] = useState<Modo>(total >= 20 ? 'rehacer' : 'subir');
+  const [modo, setModo] = useState<Modo>(total >= 20 && !motivoRehacer(estado, rol?.tipo === 'dm') ? 'rehacer' : 'subir');
   const [claseId, setClaseId] = useState<string | null>(null);
-  const [multi, setMulti] = useState(false);
   const [d, setD] = useState<DecisionesNivel>({});
+  const [pasoId, setPasoId] = useState('clase');
+  const [vistos, setVistos] = useState<ReadonlySet<string>>(new Set(['clase']));
   const [modoPv, setModoPv] = useState<ModoPv>('fijo');
   /** Lo que salió en el dado: no se vuelve a tirar en la misma subida. */
   const [tirado, setTirado] = useState<number | null>(null);
@@ -51,6 +77,15 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const [cual, setCual] = useState<number | null>(null);
   const [marcados, setMarcados] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [tocado, setTocado] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  /** El personaje de antes de confirmar: mientras lo haya, se enseña el resultado. */
+  const [fin, setFin] = useState<{ estado: Estado; p: Personaje; titulo: string; claseId: string; subio: boolean } | null>(null);
+  const centro = useRef<HTMLDivElement>(null);
+
+  // Con algo ya elegido, cerrar pregunta antes: Escape o un clic fuera no tiran el trabajo
+  const cerrar = () => { if (tocado && !fin) setSaliendo(true); else onCerrar(); };
+  useEscape(() => (saliendo ? setSaliendo(false) : cerrar()));
 
   // ── Qué nivel se está decidiendo: el siguiente, o uno de los de antes tal y como estaba entonces ──
   const guardados = useMemo(() => (cat ? rehacibles(p, cat) : []), [cat, p]);
@@ -59,212 +94,191 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const opciones = useMemo(() => (cat ? clasesParaSubir(cat, antes) : []), [cat, antes]);
   const propias = opciones.filter((x) => !x.nueva);
   const elegida = modo === 'rehacer' ? opciones.find((x) => x.clase.id === rehecho?.n.claseId) : opciones.find((x) => x.clase.id === claseId) ?? propias[0];
-  const g = elegida && gananciaDeNivel(elegida.clase, elegida.nivel, antes, d.subclaseId, rehecho?.n.nivelMax);
-  const falta = cat && g ? [...faltaMulticlase(antes, elegida.clase, d), ...faltaEnNivel(cat, g, d, antes)] : [];
-  // El modificador de CON de la hoja, con la raza, los objetos y las dotes
-  const modCon = hoja(estado, antes).mod.con;
-  const conMod = (n: number) => Math.max(1, n + modCon);
-  const nuevoTotal = nivelTotal(antes) + 1;
+  const g = useMemo(() => (elegida && modo !== 'bajar' ? gananciaDeNivel(elegida.clase, elegida.nivel, antes, d.subclaseId, rehecho?.n.nivelMax) : null), [elegida, modo, antes, d.subclaseId, rehecho]);
+  const falta = useMemo(() => (cat && g ? [...faltaMulticlase(antes, g.clase, d), ...faltaEnNivel(cat, g, d, antes)] : []), [cat, g, d, antes]);
+  const pasos = useMemo(() => (cat && g ? pasosDeNivel(cat, g, d, antes) : []), [cat, g, d, antes]);
+  const iPaso = Math.max(0, pasos.findIndex((x) => x.id === pasoId)), paso = pasos[iPaso] as PasoNivel | undefined;
   // Clases escritas a mano que no están en el compendio: no se pueden subir desde aquí
   const sinCompendio = cat ? p.clases.filter((c) => !claseDelCompendio(cat.clases, c.clase, cat.edicion)) : [];
   const sinPermiso = motivoRehacer(estado, rol?.tipo === 'dm');
   const bajada = useMemo(() => (cat && modo === 'bajar' ? bajadaDe(p, cat, claseId ?? undefined) : null), [cat, modo, p, claseId]);
 
-  const limpiar = () => { setD({}); setModoPv('fijo'); setTirado(null); setMarcados([]); setError(null); };
-  const cambiarModo = (m: Modo) => { setModo(m); setClaseId(null); setMulti(false); setCual(null); limpiar(); };
-  const elegir = (id: string) => { setClaseId(id); limpiar(); };
+  // ── La ficha que va quedando ──
+  const previa = useMemo(() => {
+    if (!cat) return p;
+    if (modo === 'bajar') return bajada ? probar(() => bajarNivelMotor(estado, p.id, cat, bajada.clase.id, marcados), p) : p;
+    if (!g) return p;
+    return rehecho ? probar((ids) => rehacerNivelMotor(estado, p.id, cat, rehecho.i, d, ids), p) : vistaPrevia(estado, p, cat, g, d);
+  }, [cat, modo, bajada, marcados, estado, p, g, rehecho, d]);
+  const fotoA = useMemo(() => fotoDe(estado, p), [estado, p]), fotoB = useMemo(() => fotoDe(estado, previa), [estado, previa]);
+  // En los puntos de golpe manda ese nivel suelto, también al rehacer uno de antes
+  const pvs = useMemo(() => (cat && g ? { antes: fotoDe(estado, antes).pv, ahora: fotoDe(estado, vistaPrevia(estado, antes, cat, g, d)).pv } : null), [cat, g, estado, antes, d]);
+
+  const limpiar = () => { setD({}); setModoPv('fijo'); setTirado(null); setMarcados([]); setError(null); setPasoId('clase'); setVistos(new Set(['clase'])); setTocado(false); setSaliendo(false); };
   const elegirNivel = (i: number) => {
     const n = guardados.find((x) => x.i === i)!.n;
     limpiar(); setCual(i); setD(n.d); setModoPv(n.d.pv != null ? 'mano' : 'fijo');
   };
+  const cambiarModo = (m: Modo) => { setModo(m); setClaseId(null); setCual(null); limpiar(); };
+  // «Cambiar lo elegido» se abre por el último nivel, que es el que se suele querer tocar
+  const ultimo = guardados.at(-1)?.i;
+  useEffect(() => { if (modo === 'rehacer' && cual == null && ultimo != null && !fin) elegirNivel(ultimo); }, [modo, cual, ultimo, fin]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cambiar = (x: DecisionesNivel) => { setError(null); setTocado(true); setD(x); };
+  const ir = (id: string) => { setPasoId(id); setVistos((v) => new Set([...v, id])); setSaliendo(false); centro.current?.scrollTo({ top: 0 }); };
+
   const tirarPv = async () => {
     if (!g || tirando) return;
     setModoPv('tirar');
-    if (tirado != null) { setD((x) => ({ ...x, pv: tirado })); return; }
-    const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), modificador: 0, motivo: `Puntos de golpe · nivel ${nuevoTotal}`, seleccion: { [`d${g.pvDado}`]: 1 } });
+    if (tirado != null) { cambiar({ ...d, pv: tirado }); return; }
+    const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), modificador: 0, motivo: `Puntos de golpe · nivel ${nivelTotal(antes) + 1}`, seleccion: { [`d${g.pvDado}`]: 1 } });
     setTirando(true);
     const r = await tirarYAnotar(t).finally(() => setTirando(false));
     if (!r) { setModoPv('fijo'); return; }
     setTirado(totalTirada(t));
+    setTocado(true);
     setD((x) => ({ ...x, pv: totalTirada(t) }));
   };
-  const hacer = (m: string | null, texto: string) => { if (m) { setError(m); return; } onAviso(texto); onCerrar(); };
   const aceptar = () => {
     if (!cat) return;
-    if (modo === 'bajar') hacer(bajarNivel(p.id, cat, bajada?.clase.id, marcados), `${p.nombre} baja a nivel ${total - 1}`);
-    else if (!elegida) return;
-    else if (modo === 'rehacer') hacer(rehacerNivel(p.id, cat, rehecho!.i, d), `${p.nombre}: cambiado lo elegido en el nivel ${rehecho!.total}`);
-    else hacer(subirNivel(p.id, cat, elegida.clase.id, d), `${p.nombre} sube a nivel ${total + 1} (${elegida.clase.nombre} ${elegida.nivel})`);
+    const era = { estado, p };
+    const hecho = (m: string | null, titulo: string, id: string, subio = false) => { if (m) setError(m); else setFin({ ...era, titulo, claseId: id, subio }); };
+    if (modo === 'bajar') {
+      const m = bajarNivel(p.id, cat, bajada?.clase.id, marcados);
+      if (m) setError(m); else { onAviso(`${p.nombre} baja a nivel ${total - 1}`); onCerrar(); }
+    } else if (!elegida) return;
+    else if (modo === 'rehacer') hecho(rehacerNivel(p.id, cat, rehecho!.i, d), `Nivel ${rehecho!.total} rehecho`, elegida.clase.id);
+    else hecho(subirNivel(p.id, cat, elegida.clase.id, d), `${p.nombre} alcanza el nivel ${total + 1}`, elegida.clase.id, true);
   };
   const cerrado = modo !== 'subir' && !!sinPermiso;
-  const listo = !cerrado && !tirando && (modo === 'bajar' ? !!bajada : modo === 'rehacer' ? !!rehecho && !falta.length : total < 20 && !!g && !falta.length);
+  const listo = !cerrado && !tirando && (modo === 'bajar' ? !!bajada : modo === 'rehacer' ? !!rehecho && tocado && !falta.length : total < 20 && !!g && !falta.length);
 
-  const pvs = g && elegida && (
-    <Bloque titulo="Puntos de golpe" ok={!tirando && (d.pv == null || (d.pv >= 1 && d.pv <= g.pvDado))}>
-      <div className="cr-metodos">
-        <button type="button" aria-pressed={modoPv === 'fijo'} className={`cr-metodo ${modoPv === 'fijo' ? 'on' : ''}`} onClick={() => { setModoPv('fijo'); setD({ ...d, pv: undefined }); }}>
-          <b>Valor fijo</b><small>{g.pvFijo} {conSigno(modCon)} CON = {conMod(g.pvFijo)} PV</small>
-        </button>
-        <button type="button" aria-pressed={modoPv === 'tirar'} disabled={tirando} className={`cr-metodo ${modoPv === 'tirar' ? 'on' : ''}`} onClick={() => void tirarPv()}>
-          <b>Tirar d{g.pvDado}</b><small>{tirando ? 'Rodando…' : tirado != null ? `Ha salido ${tirado}: ${conMod(tirado)} PV` : 'Lo ve toda la mesa'}</small>
-        </button>
-        <button type="button" aria-pressed={modoPv === 'mano'} className={`cr-metodo ${modoPv === 'mano' ? 'on' : ''}`} onClick={() => setModoPv('mano')}>
-          <b>A mano</b><small>Lo que salió en tus dados</small>
-        </button>
-      </div>
-      {modoPv === 'mano' && <label className="cr-oro">Resultado del d{g.pvDado} <Numero valor={d.pv} min={1} max={g.pvDado} onCambio={(pv) => setD({ ...d, pv })} /></label>}
-    </Bloque>
-  );
-  const multiNueva = elegida?.nueva && nivelTotal(antes) > 0 ? competenciasMulticlase(elegida.clase, elegida.clase.version) : null;
+  const clase = fin ? cat?.clases.find((c) => c.id === fin.claseId) : modo === 'bajar' ? bajada?.clase : elegida?.clase;
+  const nodos = useMemo<NodoCinta[]>(() => {
+    if (!cat || !clase) return [];
+    if (modo === 'rehacer') {
+      return Array.from({ length: 20 }, (_, i) => {
+        const x = guardados.find((y) => y.total === i + 1), c = x && cat.clases.find((y) => y.id === x.n.claseId);
+        return { n: i + 1, estado: x && x.i === cual ? 'destino' : i < total ? 'hecho' : 'luego', ...(x && c ? { hito: hitosDeClase(c, p.clases.find((y) => y.clase === c.nombre)?.subclaseId)[x.n.nivel - 1], alPulsar: () => elegirNivel(x.i), titulo: `Nivel ${i + 1} · ${c.nombre} ${x.n.nivel}` } : i < total ? { titulo: i ? 'No se guardó lo elegido' : 'Lo decide el creador' } : {}) };
+      });
+    }
+    const nivel = modo === 'bajar' ? bajada!.nivel : elegida!.nivel, sub = g?.subclase?.id ?? p.clases.find((c) => c.clase === clase.nombre)?.subclaseId;
+    return hitosDeClase(clase, sub).map((h) => ({ n: h.nivel, estado: h.nivel === nivel ? 'destino' : h.nivel < nivel ? 'hecho' : 'luego', hito: h, titulo: `${clase.nombre} ${h.nivel}` }));
+  }, [cat, clase, modo, guardados, cual, total, p.clases, bajada, elegida, g?.subclase?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const elegidos = (x: PasoNivel) => (cat && g ? elegidoEn(x, cat, g, d) : []);
+  const cambia = rasgosNuevos(p, previa), seVan = cambia.fuera;
+  // Con todo decidido, lo que de verdad entra en la ficha; mientras falte algo, lo que se lleva elegido
+  const tenia = new Set((antes.habilidades ?? []).map((h) => h.nombre));
+  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? cambia.nuevos.map(deFicha) : g ? [...[...g.rasgos, ...g.rasgosSubclase].filter((r) => !tenia.has(r.nombre)).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
+  const nivelPj = nivelTotal(antes) + 1;
+
+  const vacio = !cat ? 'Abriendo el compendio…' : cerrado ? sinPermiso
+    : modo === 'subir' && total >= 20 ? `${p.nombre} ya es nivel 20.`
+    : modo === 'subir' && !g ? 'Su clase no está en el compendio de esta edición: se sube a mano en la ficha.'
+    : modo === 'bajar' && !bajada ? (total <= 1 ? 'Ya es nivel 1: para empezar de cero, crea el personaje otra vez.' : 'Su clase no está en el compendio de esta edición: se baja a mano en la ficha.')
+    : modo === 'rehacer' && !guardados.length ? 'Este personaje subió antes de que se guardara lo elegido. Baja de nivel hasta donde quieras cambiar y vuelve a subir.' : null;
+
+  const contenido = paso && cat && g && elegida && (() => {
+    switch (paso.tipo) {
+      case 'clase': return <PasoGanas cat={cat} g={g} elegida={elegida} opciones={opciones} antes={antes} d={d} onCambio={cambiar} onClase={(id) => { limpiar(); setClaseId(id); }} pasos={pasos} onPaso={ir} fija={modo === 'rehacer'} />;
+      case 'vida': return <PasoVida g={g} d={d} modCon={hoja(estado, antes).mod.con} pvAntes={pvs!.antes} pvAhora={pvs!.ahora} modo={modoPv} tirado={tirado} tirando={tirando} onFijo={() => { setModoPv('fijo'); cambiar({ ...d, pv: undefined }); }} onTirar={() => void tirarPv()} onMano={(pv) => { setModoPv('mano'); cambiar({ ...d, pv }); }} />;
+      case 'subclase': return <DecisionSubclase cat={cat} g={g} d={d} onCambio={cambiar} />;
+      case 'conjuros': return <ElegirConjuros cat={cat} g={g} antes={antes} d={d} valor={d.conjuros} yaTiene={new Set((antes.habilidades ?? []).map((h) => h.compendioId))} onCambio={(conjuros) => cambiar({ ...d, conjuros })} />;
+      case 'rasgo-conjuros': { const x = paso.conjurosRasgo!; return <ConjurosDeEntrada x={x} cat={cat} nivelPj={nivelPj} enLinea valor={{ conjuros: d.conjurosRasgo?.[x.id] }} onCambio={(v) => cambiar({ ...d, conjurosRasgo: { ...d.conjurosRasgo, [x.id]: v.conjuros ?? {} } })} />; }
+      case 'eleccion': return <DecisionEleccion cat={cat} g={g} x={paso.eleccion!} d={d} onCambio={cambiar} antes={antes} nivelPj={nivelPj} amplia />;
+      case 'experto': return <DecisionExperto g={g} antes={antes} d={d} onCambio={cambiar} />;
+      case 'mejora': return <DecisionMejora cat={cat} d={d} onCambio={cambiar} nivelPj={nivelPj} antes={antes} />;
+      case 'cambios': return <PasoCambios cat={cat} g={g} d={d} antes={antes} onCambio={cambiar} />;
+      case 'resumen': return <PasoResumen g={g} pasos={pasos} elegidos={elegidos} pv={pvs!.ahora - pvs!.antes} onPaso={ir} />;
+    }
+  })();
 
   return (
     <>
-      <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="sn-t" className="panel editor creador subir-nivel">
+      <div className="velo" onClick={cerrar} />
+      <section role="dialog" aria-modal="true" aria-labelledby="sn-t" className={`panel cw sn ${fin ? 'fin' : ''}`} style={{ '--sn-clase': temaDe(clase).color } as CSSProperties}>
         <Esquinas />
-        <header className="ed-cab">
-          <h2 id="sn-t">{modo === 'subir' ? 'Subir de nivel' : modo === 'bajar' ? 'Bajar de nivel' : 'Cambiar lo elegido'}</h2>
-          <span className="ed-paso">{p.nombre} · nivel {total}{modo === 'subir' && total < 20 ? ` → ${total + 1}` : modo === 'bajar' && total > 1 ? ` → ${total - 1}` : ''}</span>
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
-        </header>
-        <div className="sn-modos" role="tablist" aria-label="Qué hacer con el nivel">
-          {MODOS.map(([id, texto]) => <button key={id} type="button" role="tab" aria-selected={modo === id} className={modo === id ? 'on' : ''} onClick={() => cambiarModo(id)}>{texto}</button>)}
-        </div>
-        {!cat ? <p className="cr-cargando">Abriendo el compendio…</p>
-          : cerrado ? <p className="cr-cargando">{sinPermiso}</p>
-          : modo === 'subir' && total >= 20 ? <p className="cr-cargando">{p.nombre} ya es nivel 20.</p>
-          : modo === 'bajar' && !bajada ? <p className="cr-cargando">{total <= 1 ? 'Ya es nivel 1: para empezar de cero, crea el personaje otra vez.' : 'Su clase no está en el compendio de esta edición: se baja a mano en la ficha.'}</p>
-          : modo === 'rehacer' && !guardados.length ? <p className="cr-cargando">Este personaje subió antes de que se guardara lo elegido. Baja de nivel hasta donde quieras cambiar y vuelve a subir.</p> : (
-          <EdicionDelTexto.Provider value={cat.edicion}><div className="sn-dos">
-            <aside className="sn-gana" aria-label={modo === 'bajar' ? 'Lo que pierde' : 'Lo que gana'}>
-              {modo === 'bajar' && bajada ? <LoQueCambia clase={bajada.clase} nivel={bajada.nivel} total={total} pv={-bajada.pv} rasgos={[...bajada.quita, ...(p.habilidades ?? []).filter((h) => marcados.includes(h.id))]} baja />
-                : g && elegida ? <LoQueCambia clase={elegida.clase} nivel={elegida.nivel} total={nuevoTotal} pv={conMod(d.pv ?? g.pvFijo)} rasgos={rasgosDe(g)} />
-                : <p className="cr-nota">Elige qué nivel quieres cambiar.</p>}
-            </aside>
-            <div className="cr-paso sn-cuerpo">
-              {!!sinCompendio.length && <p className="cr-aviso">{sinCompendio.map((c) => c.clase).join(', ')} no está en el compendio de esta edición: esa clase se sube a mano en la ficha.</p>}
-              {modo === 'rehacer' && (
-                <Bloque titulo="Nivel" nota="Lo que elegiste en los niveles de después se conserva.">
-                  <div className="sn-niveles">
-                    {guardados.map((x) => {
-                      const c = cat.clases.find((y) => y.id === x.n.claseId)!;
-                      return (
-                        <button key={x.i} type="button" aria-pressed={cual === x.i} className={cual === x.i ? 'on' : ''} title={`${c.nombre} ${x.n.nivel}`} onClick={() => elegirNivel(x.i)}>
-                          <Emblema x={c} tam={22} /><b>{x.total}</b>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Bloque>
-              )}
-              {modo === 'subir' && (
-                <Bloque titulo="Clase">
-                  <div className="cr-clases">
-                    {(multi ? opciones : propias).map((x) => (
-                      <button key={x.clase.id} type="button" aria-pressed={x === elegida} className={`cr-clase ${x === elegida ? 'on' : ''}`} onClick={() => elegir(x.clase.id)}>
-                        <Emblema x={x.clase} tam={40} />
-                        <b>{x.clase.nombre} {x.nivel}</b>
-                        <small>{x.nueva ? 'Multiclase' : `d${x.clase.dadoGolpe}`}</small>
-                      </button>
-                    ))}
-                  </div>
-                  <label className="check"><input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} />Multiclase: subir en otra clase</label>
-                </Bloque>
-              )}
-              {modo === 'bajar' && bajada && (
-                <>
-                  {!bajada.registro && p.clases.length > 1 && (
-                    <Bloque titulo="Clase">
-                      <div className="cr-clases">
-                        {propias.map((x) => (
-                          <button key={x.clase.id} type="button" aria-pressed={x.clase.id === bajada.clase.id} className={`cr-clase ${x.clase.id === bajada.clase.id ? 'on' : ''}`} onClick={() => elegir(x.clase.id)}>
-                            <Emblema x={x.clase} tam={40} /><b>{x.clase.nombre} {x.nivel - 1}</b>
-                          </button>
-                        ))}
-                      </div>
-                    </Bloque>
-                  )}
-                  {bajada.dudosos.length > 0 ? (
-                    <Bloque titulo="Lo que eligió en ese nivel" nota={`Este nivel daba ${bajada.cuantos === 1 ? 'una cosa' : `${bajada.cuantos} cosas`} a elegir y la ficha no sabe cuál fue. Marca lo que se va con él.`}>
-                      <span className={`cr-cuenta ${marcados.length === bajada.cuantos ? 'ok' : ''}`}>{marcados.length} / {bajada.cuantos}</span>
-                      <div className="sn-marcar">
-                        {bajada.dudosos.map((h) => {
-                          const on = marcados.includes(h.id);
-                          return (
-                            <button key={h.id} type="button" role="checkbox" aria-checked={on} className={on ? 'on' : ''} onClick={() => setMarcados(on ? marcados.filter((x) => x !== h.id) : [...marcados, h.id])}>
-                              <IconoRasgo h={h} tam={26} /><span>{h.nombre}</span>
+        {fin ? <Final antes={fin} estado={estado} p={p} clase={clase} titulo={fin.titulo} onCerrar={onCerrar} onOtro={fin.subio && total < 20 ? () => { setFin(null); setClaseId(fin.claseId); limpiar(); } : undefined} /> : (
+          <>
+            <header className="sn-cab">
+              <h2 id="sn-t">{modo === 'subir' ? 'Subir de nivel' : modo === 'bajar' ? 'Bajar de nivel' : 'Cambiar lo elegido'}</h2>
+              {!sinPermiso && <div className="sn-modos" role="tablist" aria-label="Qué hacer con el nivel">
+                {MODOS.map(([id, texto]) => <button key={id} type="button" role="tab" aria-selected={modo === id} className={modo === id ? 'on' : ''} onClick={() => cambiarModo(id)}>{texto}</button>)}
+              </div>}
+              <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
+            </header>
+            {!vacio && nodos.length > 0 && <Cinta nodos={nodos} rotulo={modo === 'rehacer' ? 'Niveles del personaje' : `Niveles de ${clase?.nombre}`} />}
+            {vacio ? <p className="cr-cargando">{vacio}</p> : (
+              <div className={`sn-tres ${modo === 'bajar' ? 'bajar' : ''}`}>
+                {modo !== 'bajar' && (
+                  <nav className="sn-pasos" aria-label="Pasos de este nivel">
+                    <ol>
+                      {pasos.map((x) => {
+                        const van = elegidos(x), hecho = !x.falta.length && vistos.has(x.id) && x.tipo !== 'resumen';
+                        return (
+                          <li key={x.id} className={`${x.id === paso?.id ? 'actual' : ''} ${x.falta.length ? 'pend' : hecho ? 'hecho' : ''}`}>
+                            <button type="button" aria-current={x.id === paso?.id ? 'step' : undefined} onClick={() => ir(x.id)}>
+                              <span className="sn-paso-ic"><IconoPaso paso={x} g={g!} />{hecho && <i aria-label="Hecho"><Icono d={UI.check} size={10} /></i>}</span>
+                              <span><b>{x.titulo}</b><small>{x.tipo === 'vida' ? `+${pvs!.ahora - pvs!.antes} PV` : van.length ? van.map((y) => y.nombre).join(', ') : x.falta.length ? 'Por elegir' : x.opcional ? 'Opcional' : x.tipo === 'clase' ? `${g!.clase.nombre} ${g!.nivel}` : ''}</small></span>
                             </button>
-                          );
-                        })}
-                      </div>
-                    </Bloque>
-                  ) : <p className="cr-nota sn-nada">No hay nada que elegir: a la izquierda está lo que se va.</p>}
-                </>
-              )}
-              {modo !== 'bajar' && g && elegida && (
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </nav>
+                )}
+                <div className="sn-centro" ref={centro}>
+                  {!!sinCompendio.length && <p className="cr-aviso">{sinCompendio.map((c) => c.clase).join(', ')} no está en el compendio de esta edición: esa clase se sube a mano en la ficha.</p>}
+                  {modo === 'bajar' && bajada ? (
+                    <div className="sn-paso">
+                      <header><h3>{bajada.clase.nombre} {bajada.nivel} a {bajada.nivel - 1}</h3><p>Se va lo que dio ese nivel. Si lo vuelves a subir, eliges de nuevo.</p></header>
+                      {!bajada.registro && p.clases.length > 1 && (
+                        <div className="sn-clases-rejilla">
+                          {propias.map((x) => <button key={x.clase.id} type="button" aria-pressed={x.clase.id === bajada.clase.id} className={x.clase.id === bajada.clase.id ? 'on' : ''} onClick={() => { limpiar(); setClaseId(x.clase.id); }}><Emblema x={x.clase} tam={46} /><b>{x.clase.nombre} {x.nivel - 1}</b></button>)}
+                        </div>
+                      )}
+                      {bajada.dudosos.length > 0 ? (
+                        <section className="se-parte">
+                          <h4>Lo que eligió en ese nivel<small>Daba {bajada.cuantos === 1 ? 'una cosa' : `${bajada.cuantos} cosas`} a elegir y la ficha no sabe cuál fue: marca lo que se va con él.</small></h4>
+                          <Selector simple max={bajada.cuantos} cosa={['rasgo', 'rasgos']} elegidos={marcados} onCambio={(x) => { setMarcados(x); setTocado(true); }} piezas={bajada.dudosos.map((h) => ({ id: h.id, nombre: h.nombre, icono: <IconoRasgo h={h} /> }))} />
+                        </section>
+                      ) : null}
+                      <div className="sn-seva">{seVan.length ? <Grupo titulo="Se va de la ficha" l={seVan} fuera /> : <p className="cr-nota">Ningún rasgo: solo bajan los números de la derecha.</p>}</div>
+                    </div>
+                  ) : paso && (
+                    <div className={`sn-paso t-${paso.tipo}`} key={paso.id}>
+                      {paso.tipo !== 'clase' && <header><h3>{paso.tipo === 'resumen' ? (falta.length ? 'Falta algo por decidir' : modo === 'rehacer' && !tocado ? 'Sin cambios' : 'Todo listo') : paso.titulo}</h3><p>{paso.tipo === 'resumen' ? 'Pulsa una carta para cambiarla.' : nota(paso)}</p></header>}
+                      <EdicionDelTexto.Provider value={cat?.edicion}>{contenido}</EdicionDelTexto.Provider>
+                    </div>
+                  )}
+                </div>
+                {modo === 'bajar'
+                  ? <Vista p={p} a={fotoA} b={fotoB} anade={[]} />
+                  : <Vista p={p} a={fotoA} b={fotoB} anade={anade} quita={seVan.map(deFicha)} />}
+              </div>
+            )}
+            <footer className="cw-pie">
+              {saliendo ? (
                 <>
-                  {multiNueva && <RequisitoMulti clase={elegida.clase} p={p} />}
-                  {!!multiNueva?.elige && (
-                    <Bloque titulo="Habilidad de multiclase" ok={!faltaMulticlase(antes, elegida.clase, d).length}>
-                      <ElegirHabilidades cuantas={multiNueva.elige} de={habilidadesMulti(elegida.clase, HABILIDADES).filter((h) => !antes.competencias?.habilidades?.includes(h))} valor={d.habilidades} onCambio={(habilidades) => setD({ ...d, habilidades })} />
-                    </Bloque>
-                  )}
-                  {pvs}
-                  <DecisionesDeNivel cat={cat} g={g} d={d} antes={antes} onCambio={(x) => { setError(null); setD(x); }} />
-                  {g.conjuros && (
-                    <ElegirConjuros
-                      cat={cat} clase={elegida.clase.nombre} gc={g.conjuros} valor={d.conjuros}
-                      yaTiene={(antes.habilidades ?? []).map((h) => h.compendioId).filter((x): x is string => !!x)}
-                      onCambio={(conjuros) => setD({ ...d, conjuros })}
-                    />
-                  )}
+                  <span className="cw-pie-cuenta" role="alert">Si sales ahora se pierde lo que has elegido.</span><span style={{ flex: 1 }} />
+                  <button type="button" className="btn sec" onClick={onCerrar}>Salir sin guardar</button>
+                  <button type="button" className="btn pri" autoFocus onClick={() => setSaliendo(false)}>Seguir eligiendo</button>
+                </>
+              ) : (
+                <>
+                  {modo !== 'bajar' && !vacio && <button type="button" className="btn sec" disabled={iPaso === 0} onClick={() => ir(pasos[iPaso - 1].id)}>Atrás</button>}
+                  <span style={{ flex: 1 }} />
+                  {error ? <span className="ed-error" role="alert">{error}</span> : !vacio && modo !== 'bajar' && paso && (paso.tipo === 'resumen' ? falta[0] : paso.falta[0]) && <span className="cw-pie-cuenta">{paso.tipo === 'resumen' ? falta[0] : paso.falta[0]}</span>}
+                  {!vacio && modo !== 'bajar' && paso && paso.tipo !== 'resumen' && listo && iPaso < pasos.length - 2 && <button type="button" className="btn sec" onClick={() => ir('resumen')}>Ir al resumen</button>}
+                  {vacio ? <button type="button" className="btn pri" onClick={onCerrar}>Cerrar</button>
+                    : modo !== 'bajar' && paso && paso.tipo !== 'resumen' ? <button type="button" className="btn pri" disabled={tirando} onClick={() => ir(pasos[iPaso + 1].id)}>Siguiente: {pasos[iPaso + 1]?.titulo}</button>
+                    : <button type="button" className="btn pri sn-subir" disabled={!listo} onClick={aceptar}>{modo === 'subir' ? `Subir a nivel ${Math.min(20, total + 1)}` : modo === 'bajar' ? `Bajar a nivel ${Math.max(1, total - 1)}` : 'Guardar el cambio'}</button>}
                 </>
               )}
-            </div>
-          </div></EdicionDelTexto.Provider>
+            </footer>
+          </>
         )}
-        <footer className="ed-pie">
-          {(error || (modo !== 'bajar' && !cerrado && falta[0])) && <span className="ed-error" role="alert">{error ?? falta[0]}</span>}
-          <span style={{ flex: 1 }} />
-          <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" disabled={!listo} onClick={aceptar}>
-            {modo === 'subir' ? `Subir a nivel ${Math.min(20, total + 1)}` : modo === 'bajar' ? `Bajar a nivel ${Math.max(1, total - 1)}` : 'Guardar el cambio'}
-          </button>
-        </footer>
       </section>
     </>
   );
-}
-
-type RasgoVisto = Pick<HabilidadPj, 'nombre' | 'descripcion'> & Partial<HabilidadPj>;
-const rasgosDe = (g: Ganancia): RasgoVisto[] => [...g.rasgos, ...g.rasgosSubclase].map((r) => ({ nombre: r.nombre, descripcion: r.descripcion }));
-
-/** La columna de lo que da (o quita) el nivel: PV, los números que cambian y los rasgos, cada uno con su texto al abrirlo. */
-function LoQueCambia({ clase, nivel, total, pv, rasgos, baja }: { clase: EntradaClase; nivel: number; total: number; pv: number; rasgos: RasgoVisto[]; baja?: boolean }) {
-  const numeros = numerosDeNivel(clase, nivel, total);
-  return (
-    <>
-      <div className="sn-clase"><Emblema x={clase} tam={54} /><div><b>{clase.nombre} {baja ? `${nivel} → ${nivel - 1}` : nivel}</b><small>{baja ? 'Lo que pierde' : 'Lo que gana'}</small></div></div>
-      <p className={`sn-pv ${baja ? 'baja' : ''}`}><b>{conSigno(pv)}</b> PV máximos</p>
-      {numeros.length > 0 && (
-        <ul className="sn-numeros">
-          {numeros.map((x) => <li key={x.que}><span>{x.que}</span><b>{baja ? x.ahora : x.antes}<i>→</i>{baja ? x.antes : x.ahora}</b></li>)}
-        </ul>
-      )}
-      {rasgos.length > 0 ? rasgos.map((r, i) => (
-        <details key={r.id ?? `${r.nombre}${i}`} className="sn-rasgo">
-          <summary><IconoRasgo h={r as HabilidadPj} tam={30} /><b>{r.nombre}</b></summary>
-          <Rasgo texto={r.descripcion ?? ''} />
-        </details>
-      )) : <p className="cr-nota">{baja ? 'Ningún rasgo.' : 'Ningún rasgo nuevo en este nivel.'}</p>}
-    </>
-  );
-}
-
-/** [5e] Entrar en otra clase pide 13 en sus características; la app lo avisa, y decide la mesa. */
-function RequisitoMulti({ clase, p }: { clase: EntradaClase; p: Personaje }) {
-  const { estado } = useCofre();
-  const h = hoja(estado, p);
-  const r = requisitoDe(clase, { fue: h.car.fue.total, des: h.car.des.total, con: h.car.con.total, int: h.car.int.total, sab: h.car.sab.total, car: h.car.car.total });
-  return r.cumple ? <p className="cr-nota">Multiclase en {clase.nombre}: pide {r.texto}, y lo cumple.</p> : <p className="cr-aviso">El manual pide {r.texto} para entrar en {clase.nombre}, y no llega.</p>;
 }

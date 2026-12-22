@@ -57,9 +57,23 @@ con barras. La causa: solo se leían las tablas «nivel | conjuros», y muchas p
 - Llegan a la ficha los de Lunar Sorcery y Circle of the Land 2014, el truco de Scion of the Three y las resistencias de Elemental Gift y Nature's Ward.
   Las listas de marcas, gremios y Strixhaven se suman a los elegibles (`listasDeOrigen`).
 - Arreglado: `faltaConjuros` contaba los conjuros de rasgo, que se eligen en Clase, y la etapa Conjuros no se podía terminar con ellos.
-- Falta: el daño extra de Genie's Wrath sigue como texto; cambiar el conjuro de la afinidad por otro de clérigo se hace a mano; la
-  ventana de subir de nivel de ahora solo enseña la lista de la clase: las ampliadas llegan con la nueva (PR 125) y, al juntarlas, hay que pasarle
-  lo elegido (`subConEleccion`) y las de origen. Rama `claude/project-thread-o08p4h`.
+- Falta: el daño extra de Genie's Wrath sigue como texto; cambiar el conjuro de la afinidad por otro de clérigo se hace a mano. Al subir de nivel
+  también (`elegiblesAlSubir` cuenta lo elegido y las listas de origen). Rama `claude/project-thread-o08p4h`.
+
+**2026-12-22 · La subida de nivel, rehecha** (rama `claude/project-thread-1nfbvr`, sin SQL).
+- **Pantalla** (`ui/creador/SubirNivel.tsx`, `ui/creador/subida/`, `styles/subirNivel.css`): cinta de 20 niveles con lo que trae cada uno, un paso por decisión, la ficha
+  a la derecha cambiando mientras se elige, resumen y pantalla final con lo que ha cambiado. Color y frase propios de cada clase. Elegir es siempre
+  `Selector` (cartas con icono, buscador y detalle); los puntos, `EscudosMejora` (seis escudos). El creador usa las mismas piezas. Botón de
+  subir bajo la cabecera de la ventana individual, que se enciende al llegar a los PX.
+- **Reglas** (`domain/cambiosNivel.ts`): al subir se puede dejar una cosa y coger otra donde el manual lo permite: invocaciones, metamagia, maniobras, estilos, trucos y
+  conjuros conocidos, según la clase y la edición. `domain/avanceNivel.ts` saca los pasos y compara la ficha de antes y la de después.
+- **Iconos** (`ui/iconosAlias.ts`): cada opción de clase, dote y subclase tiene el suyo.
+- **Medido:** las 26 clases (2014 y 2024) subidas en el navegador a los niveles 3, 4, 10 y 19, mitad como Máster y mitad como jugador: 104 subidas; lo elegido
+  sale en la ficha.
+- **Ampliado el mismo día:** se cambia también lo aprendido con Eldritch Adept, Fighting Initiate y Metamagic Adept, una pericia del bardo de 2014 y los conjuros
+  propios de Aberrant Mind y Clockwork Soul (`HabilidadPj.enLugarDe` evita que vuelva el que salió). El artífice de 2024 elige sus planos al crear y al subir
+  (`domain/planesArtifice.ts`): a la ficha va el plano, en nota; el objeto creado se añade a mano a la mochila. La auditoría baja de 8 huecos a 3.
+- **Falta:** un artífice de 2024 creado antes de este cambio no recibe los planos de los niveles que ya tenía (solo los nuevos).
 
 **2026-12-22 · Las cifras, con una sola letra y a la misma altura** (`src/styles/cifras.css`, `src/styles/fuentes/`, sin SQL). A la dueña le molestaba que en
 «52» cada cifra saliera a un nivel: Alegreya las trae de estilo antiguo. Ahora los dígitos son de Eczar en toda la web, los tokens y los dados

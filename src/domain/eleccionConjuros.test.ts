@@ -15,7 +15,7 @@ import type { Edicion } from './ediciones';
 import { opcionElegida } from './eleccionConjuros';
 import { heroe } from './heroePrueba';
 import { catalogoDe, type DecisionesNivel } from './progresion';
-import { conjurosElegibles, planDeConjuros, repartirConjuros } from './seleccionConjuros';
+import { conjurosElegibles, elegiblesAlSubir, planDeConjuros, repartirConjuros } from './seleccionConjuros';
 
 const todo = [clasesJson, dotes, hechizos, objetos, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
 const cat = { '2014': catalogoDe(todo, '2014'), '2024': catalogoDe(todo, '2024') };
@@ -165,5 +165,16 @@ describe('la etapa Conjuros se puede terminar', () => {
     b = { ...b, niveles: b.niveles.map((d, i) => ({ ...d, conjuros: rep[i + 1] })) };
     expect(pendientes(e0, b, cat['2024']).conjuros).toEqual([]);
     expect(pendientes(e0, b, cat['2024']).clase.join(' ')).toMatch(/Erudito de evocación/);
+  });
+});
+
+describe('al subir de nivel', () => {
+  const brujo = clases.find((c) => c.id === 'clase:warlock')!;
+  const genio = brujo.subclases!.find((s) => s.id === 'subclase:warlock-genie-tce')!;
+  const lista = (p?: Parameters<typeof elegiblesAlSubir>[6], d?: DecisionesNivel) => elegiblesAlSubir(cat['2014'], brujo, 5, genio, 3, 'nuevos', p, d).lista.map((x) => x.nombre);
+  it('cuenta el genio que ya tiene y el que está eligiendo', () => {
+    expect(lista()).not.toContain('Fireball');
+    expect(lista(hecho('2014', 'clase:warlock', genio.id, 4, 'Efreeti'))).toContain('Fireball');
+    expect(lista(undefined, { elecciones: { 'Tipo de genio': [{ nombre: 'Efreeti' }] } })).toContain('Fireball');
   });
 });
