@@ -214,6 +214,7 @@
 .sn-salto small { align-self: flex-end; padding-bottom: 4px; font: 15px var(--f-datos); color: var(--fx-apagado); }
 .sn-cars { display: grid; grid-template-columns: repeat(6, 1fr); border-block: 1px solid var(--fx-borde); padding: 8px 0; }
 .sn-cars div { display: flex; flex-direction: column; align-items: center; }
+.sn-cars img { width: 38px; height: 38px; object-fit: contain; }
 .sn-cars small { font: 600 13px var(--f-datos); color: var(--fx-apagado); }
 .sn-cars b { font: 700 23px/1.1 var(--fx-cifras); color: var(--fx-marfil); }
 .sn-cars span { font: 15px var(--fx-cifras); color: var(--fx-apagado); }
@@ -362,7 +363,7 @@
 .em-gemas span { margin-left: 8px; }
 .em-escudos { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .em-escudo { width: 158px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.em-subir { position: relative; width: 158px; height: 200px; padding: 0; border: 0; background: none; color: var(--fx-marfil); cursor: pointer; transition: transform .15s; }
+.em-subir { position: relative; width: 158px; height: 232px; padding: 0; border: 0; background: none; color: var(--fx-marfil); cursor: pointer; transition: transform .15s; }
 .em-subir svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .6)); }
 .em-subir svg path { stroke: var(--fx-oro-tenue); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .em-subir .em-filo { fill: none; stroke: var(--fx-borde-fuerte); stroke-width: 1; }
@@ -370,10 +371,10 @@
 .em-subir:hover:enabled svg path:first-of-type { stroke: var(--fx-a200); }
 .em-subir:focus-visible { outline: 2px solid var(--fx-a200); outline-offset: 4px; }
 .em-subir:disabled { cursor: default; }
-.em-subir > img { position: absolute; top: 14px; left: 50%; width: 58px; height: 58px; margin-left: -29px; object-fit: contain; }
-.em-nombre { position: absolute; top: 74px; left: 0; right: 0; text-align: center; font: 600 15px var(--f-datos); letter-spacing: .05em; color: var(--fx-apagado); }
-.em-valor { position: absolute; top: 90px; left: 0; right: 0; text-align: center; font: 700 52px/1 var(--fx-cifras); color: var(--fx-marfil); animation: sn-salta .25s ease-out; }
-.em-mod { position: absolute; top: 146px; left: 0; right: 0; text-align: center; font: 600 21px/1 var(--fx-cifras); color: var(--fx-apagado); }
+.em-subir > img { position: absolute; top: 8px; left: 50%; width: 104px; height: 104px; margin-left: -52px; object-fit: contain; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .6)); }
+.em-nombre { position: absolute; top: 109px; left: 0; right: 0; text-align: center; font: 600 15px var(--f-datos); letter-spacing: .05em; color: var(--fx-apagado); }
+.em-valor { position: absolute; top: 125px; left: 0; right: 0; text-align: center; font: 700 52px/1 var(--fx-cifras); color: var(--fx-marfil); animation: sn-salta .25s ease-out; }
+.em-mod { position: absolute; top: 180px; left: 0; right: 0; text-align: center; font: 600 21px/1 var(--fx-cifras); color: var(--fx-apagado); }
 .em-mod s { margin-right: 7px; font-size: 17px; opacity: .7; }
 .em-mod.sube { color: #9cc47a; }
 .em-escudo.on { --em-1: #8a6426; --em-2: #2b1b0a; }
@@ -394,11 +395,11 @@
 .cr-eleccion .em, .cr-bloque .em { gap: 10px; }
 .cr-eleccion .em-escudos, .cr-bloque .em-escudos { gap: 8px 6px; }
 .cr-eleccion .em-escudo, .cr-eleccion .em-subir, .cr-bloque .em-escudo, .cr-bloque .em-subir { width: 98px; }
-.cr-eleccion .em-subir, .cr-bloque .em-subir { height: 126px; }
-.cr-eleccion .em-subir > img, .cr-bloque .em-subir > img { top: 8px; width: 34px; height: 34px; margin-left: -17px; }
-.cr-eleccion .em-nombre, .cr-bloque .em-nombre { top: 43px; font-size: 14px; }
-.cr-eleccion .em-valor, .cr-bloque .em-valor { top: 57px; font-size: 32px; }
-.cr-eleccion .em-mod, .cr-bloque .em-mod { top: 91px; font-size: 16px; }
+.cr-eleccion .em-subir, .cr-bloque .em-subir { height: 154px; }
+.cr-eleccion .em-subir > img, .cr-bloque .em-subir > img { top: 5px; width: 66px; height: 66px; margin-left: -33px; }
+.cr-eleccion .em-nombre, .cr-bloque .em-nombre { top: 71px; font-size: 14px; }
+.cr-eleccion .em-valor, .cr-bloque .em-valor { top: 85px; font-size: 32px; }
+.cr-eleccion .em-mod, .cr-bloque .em-mod { top: 118px; font-size: 16px; }
 .cr-eleccion .em-max, .cr-bloque .em-max { bottom: 4px; font-size: 12px; }
 .cr-bloque .cw-mejora { margin-bottom: 14px; }
 .cr-bloque .se-cuerpo, .cr-bloque .se.grande .se-cuerpo { grid-template-columns: minmax(0, 1fr) 290px; }

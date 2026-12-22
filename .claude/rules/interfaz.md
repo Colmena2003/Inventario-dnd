@@ -19,6 +19,7 @@ paths:
 | Token de alguien | `ui/Token.tsx`, el único |
 | Texto de un rasgo, dote o raza | `TextoRasgo` (`ui/TablasRasgo.tsx`): pinta sus tablas y los conjuros con icono; nunca `split('\n')` |
 | Elegir entre opciones | `ui/CartasEleccion.tsx`; al crear o subir de nivel, `creador/Selector.tsx` con el icono de `iconosEleccion.tsx` |
+| Las seis características, si llevan icono | `iconoCar` (`ui/iconosEleccion.tsx`): los oficiales, con su marco |
 | Repartir puntos de característica | `creador/EscudosMejora.tsx` |
 | Iconos de interfaz | `ui/iconos.ts`, `ui/iconosJuego.ts` (game-icons.net, CC BY 3.0) |
 
