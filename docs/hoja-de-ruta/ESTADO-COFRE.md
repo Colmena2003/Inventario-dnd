@@ -48,6 +48,19 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-22 · La subida de nivel, rehecha** (rama `claude/project-thread-1nfbvr`, sin SQL).
+- **Pantalla** (`ui/creador/SubirNivel.tsx`, `ui/creador/subida/`, `styles/subirNivel.css`): cinta de 20 niveles con lo que trae cada uno, un paso por decisión, la ficha
+  a la derecha cambiando mientras se elige, resumen y pantalla final con lo que ha cambiado. Color y frase propios de cada clase. Elegir es siempre
+  `Selector` (cartas con icono, buscador y detalle); los puntos, `EscudosMejora` (seis escudos). El creador usa las mismas piezas. Botón de
+  subir bajo la cabecera de la ventana individual, que se enciende al llegar a los PX.
+- **Reglas** (`domain/cambiosNivel.ts`): al subir se puede dejar una cosa y coger otra donde el manual lo permite: invocaciones, metamagia, maniobras, estilos, trucos y
+  conjuros conocidos, según la clase y la edición. `domain/avanceNivel.ts` saca los pasos y compara la ficha de antes y la de después.
+- **Iconos** (`ui/iconosAlias.ts`): cada opción de clase, dote y subclase tiene el suyo.
+- **Medido:** las 26 clases (2014 y 2024) subidas en el navegador a los niveles 3, 4, 10 y 19, mitad como Máster y mitad como jugador: 104 subidas; lo elegido
+  sale en la ficha.
+- **Falta:** cambiar en una mejora de característica lo aprendido con las dotes Eldritch Adept, Fighting Initiate o Metamagic Adept; la habilidad de Expertise del
+  bardo de 2014; los planes del artífice de 2024, y los conjuros psiónicos y mecánicos de Aberrant Mind y Clockwork Soul. Se cambian a mano en la ficha.
+
 **2026-12-22 · Las cifras, con una sola letra y a la misma altura** (`src/styles/cifras.css`, `src/styles/fuentes/`, sin SQL). A la dueña le molestaba que en
 «52» cada cifra saliera a un nivel: Alegreya las trae de estilo antiguo. Ahora los dígitos son de Eczar en toda la web, los tokens y los dados
 3D, sin tocar las pantallas: son caras de las letras de siempre que solo valen para 0-9. Vigilado en `cifras.test.ts`.
