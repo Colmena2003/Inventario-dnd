@@ -21,6 +21,7 @@ import { Esquinas, Icono } from '../piezas';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { DecisionEleccion, DecisionExperto, DecisionMejora, DecisionSubclase, ElegirConjuros, useCatalogo } from './piezasCreador';
 import { Selector } from './Selector';
+import { EdicionDelTexto } from '../TablasRasgo';
 import { Cinta, type NodoCinta } from './subida/Cinta';
 import { elegidoEn, IconoPaso, type Elegido } from './subida/elegido';
 import { Final, Grupo } from './subida/Final';
@@ -185,7 +186,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
       case 'clase': return <PasoGanas cat={cat} g={g} elegida={elegida} opciones={opciones} antes={antes} d={d} onCambio={cambiar} onClase={(id) => { limpiar(); setClaseId(id); }} pasos={pasos} onPaso={ir} fija={modo === 'rehacer'} />;
       case 'vida': return <PasoVida g={g} d={d} modCon={fotoDe(estado, antes).mod.con} porCon={pvs!.porCon} pvAntes={pvs!.antes} pvAhora={pvs!.ahora} modo={modoPv} tirado={tirado} tirando={tirando} onFijo={() => { setModoPv('fijo'); cambiar({ ...d, pv: undefined }); }} onTirar={() => void tirarPv()} onMano={(pv) => { setModoPv('mano'); cambiar({ ...d, pv }); }} />;
       case 'subclase': return <DecisionSubclase cat={cat} g={g} d={d} onCambio={cambiar} />;
-      case 'conjuros': return <ElegirConjuros cat={cat} g={g} valor={d.conjuros} yaTiene={new Set((antes.habilidades ?? []).map((h) => h.compendioId))} onCambio={(conjuros) => cambiar({ ...d, conjuros })} />;
+      case 'conjuros': return <ElegirConjuros cat={cat} g={g} antes={antes} d={d} valor={d.conjuros} yaTiene={new Set((antes.habilidades ?? []).map((h) => h.compendioId))} onCambio={(conjuros) => cambiar({ ...d, conjuros })} />;
       case 'rasgo-conjuros': { const x = paso.conjurosRasgo!; return <ConjurosDeEntrada x={x} cat={cat} nivelPj={nivelPj} enLinea valor={{ conjuros: d.conjurosRasgo?.[x.id] }} onCambio={(v) => cambiar({ ...d, conjurosRasgo: { ...d.conjurosRasgo, [x.id]: v.conjuros ?? {} } })} />; }
       case 'eleccion': return <DecisionEleccion cat={cat} g={g} x={paso.eleccion!} d={d} onCambio={cambiar} antes={antes} nivelPj={nivelPj} amplia />;
       case 'experto': return <DecisionExperto g={g} antes={antes} d={d} onCambio={cambiar} />;
@@ -250,7 +251,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                   ) : paso && (
                     <div className={`sn-paso t-${paso.tipo}`} key={paso.id}>
                       {paso.tipo !== 'clase' && <header><h3>{paso.tipo === 'resumen' ? (falta.length ? 'Falta algo por decidir' : modo === 'rehacer' && !tocado ? 'Sin cambios' : 'Todo listo') : paso.titulo}</h3><p>{paso.tipo === 'resumen' ? 'Pulsa una carta para cambiarla.' : nota(paso)}</p></header>}
-                      {contenido}
+                      <EdicionDelTexto.Provider value={cat?.edicion}>{contenido}</EdicionDelTexto.Provider>
                     </div>
                   )}
                 </div>

@@ -5,9 +5,11 @@
 // Las categorías no son equivalentes: conocidos, preparados y libro ocupan cupo; el modo «lista» no tiene tope. Puro.
 
 import type { EntradaClase, EntradaConjuro, SubclaseCompendio } from './compendio';
-import { listaAmpliada, siemprePreparados } from './conjurosSubclase';
+import { listaAmpliada, listasDeOrigen, siempreConEleccion } from './conjurosSubclase';
+import { subConEleccion } from './eleccionConjuros';
 import type { RecorridoClase } from './creador';
 import type { Catalogo, DecisionesNivel, ModoConjuros } from './progresion';
+import type { Personaje } from './tipos';
 
 /** Un nivel de la clase que da conjuros nuevos. */
 export interface HuecoConjuros {
@@ -38,6 +40,8 @@ export interface PlanConjuros {
   subclase?: SubclaseCompendio;
   ampliada: EntradaConjuro[];
   siempre: EntradaConjuro[];
+  /** De `ampliada`, los que suma cada origen que no es la subclase: la raza, el trasfondo o una dote. */
+  deOrigen: { nombre: string; conjuros: EntradaConjuro[] }[];
   /** Cómo se llama la lista ampliada, si no es la de la subclase (los Secretos mágicos del bardo de 2014). */
   tituloAmpliada?: string;
 }
@@ -71,9 +75,16 @@ export function ampliadaDeClase(cat: Pick<Catalogo, 'conjuros'>, clase: EntradaC
   return { lista: listaAmpliada(cat.conjuros, sub, nivel, nivelMax) };
 }
 
-/** Los conjuros entre los que elige al subir a ese nivel de clase, con los de fuera de su lista aparte. */
-export function elegiblesAlSubir(cat: Pick<Catalogo, 'conjuros'>, clase: EntradaClase, nivel: number, sub: SubclaseCompendio | null | undefined, nivelMax: number, para: 'nuevos' | 'cambio' = 'nuevos'): { lista: EntradaConjuro[]; ampliada: Set<string>; titulo?: string } {
-  const { lista: extra, titulo } = ampliadaDeClase(cat, clase, nivel, sub ?? undefined, nivelMax, para);
+type CatalogoOrigen = Pick<Catalogo, 'conjuros' | 'razas' | 'trasfondos' | 'dotes'>;
+
+/** Las listas que suman la raza, el trasfondo y las dotes (las marcas de Eberron, los gremios de Ravnica…), también la dote que elige ahora. */
+const deOrigenDe = (cat: CatalogoOrigen, p: Pick<Personaje, 'habilidades'> | undefined, decididas: DecisionesNivel[], nivelMax: number) =>
+  listasDeOrigen(cat, new Set([...(p?.habilidades ?? []).map((h) => h.compendioId ?? ''), ...decididas.map((d) => d.mejora?.doteId ?? '')]), nivelMax);
+
+/** Los conjuros entre los que elige al subir a ese nivel de clase, con los de fuera de su lista aparte: cuentan lo elegido en su subclase y su origen. */
+export function elegiblesAlSubir(cat: CatalogoOrigen, clase: EntradaClase, nivel: number, sub: SubclaseCompendio | null | undefined, nivelMax: number, para: 'nuevos' | 'cambio' = 'nuevos', p?: Pick<Personaje, 'habilidades'>, d: DecisionesNivel = {}): { lista: EntradaConjuro[]; ampliada: Set<string>; titulo?: string } {
+  const { lista: suma, titulo } = ampliadaDeClase(cat, clase, nivel, sub ? subConEleccion(sub, p, [d]) : undefined, nivelMax, para);
+  const extra = unicos([...suma, ...deOrigenDe(cat, p, [d], nivelMax).flatMap((x) => x.conjuros)]);
   const suya = cat.conjuros.filter((x) => x.clases.includes(clase.nombre) && x.conjuro.nivel <= nivelMax);
   const ampliada = new Set(extra.filter((x) => !suya.includes(x)).map((x) => x.id));
   return { lista: [...suya, ...extra.filter((x) => ampliada.has(x.id))], ampliada, ...(titulo ? { titulo } : {}) };
@@ -102,13 +113,18 @@ export function planDeConjuros(cat: Catalogo, rec: RecorridoClase, decide: (nive
     const estado: 'completo' | 'pendiente' | 'bloqueado' = !disponible ? 'bloqueado' : n === 0 ? (nTrucos === capT ? 'completo' : 'pendiente') : capC === null ? 'completo' : nConj === capC ? 'completo' : 'pendiente';
     return { nivel: n, disponible, hay, estado };
   });
-  const subclase = [...rec.pasos].reverse().find((p) => p.g.subclase)?.g.subclase ?? undefined;
+  const decididas = rec.pasos.map((p) => decide(p.nivel));
+  const antes = rec.pasos[rec.pasos.length - 1].antes;
+  const suya = [...rec.pasos].reverse().find((p) => p.g.subclase)?.g.subclase ?? undefined;
+  // Con la afinidad, el genio o la tierra que haya elegido: de ella salen sus conjuros
+  const subclase = suya && subConEleccion(suya, antes, decididas);
   const extra = ampliadaDeClase(cat, rec.clase, rec.nivel, subclase, nivelMax);
-  const ampliada = extra.lista.filter((x) => x.conjuro.nivel > 0 || capT > 0);
-  const siempre = siemprePreparados(cat.conjuros, subclase, rec.nivel);
+  const deOrigen = deOrigenDe(cat, antes, decididas, nivelMax);
+  const ampliada = unicos([...extra.lista.filter((x) => x.conjuro.nivel > 0 || capT > 0), ...deOrigen.flatMap((x) => x.conjuros)]);
+  const siempre = siempreConEleccion(cat, subclase, rec.nivel);
   return {
     indice: rec.indice, clase: rec.clase, modo, huecos, trucos: { cap: capT, hay: nTrucos }, conjuros: { cap: capC, hay: nConj }, nivelMax, ids, niveles, completo,
-    ...(subclase ? { subclase } : {}), ampliada, siempre, ...(extra.titulo ? { tituloAmpliada: extra.titulo } : {}),
+    ...(subclase ? { subclase } : {}), ampliada, deOrigen, siempre, ...(extra.titulo ? { tituloAmpliada: extra.titulo } : {}),
   };
 }
 

@@ -3,12 +3,16 @@
 //     lista de la clase y se eligen como cualquier otro (la fila es el nivel de conjuro);
 //   «Life Domain Spells / Cleric Level | Spells / 1st | bless, cure wounds»          → siempre preparados al llegar a
 //     ese nivel de clase (dominios, juramentos, círculos, subclases de 2024…).
+// Lo que depende de una elección (la afinidad del Alma divina, el genio, la tierra del círculo) lo dice eleccionConjuros.ts.
 // Puro: el texto entra y salen las filas con los nombres, y aparte se buscan sus fichas en el catálogo.
 
+import { origenDeRegla, origenesDeRegla, rasgoDeOpcionTexto, rasgoQueSigue, reglasDe } from './decisiones';
+import { deDonde, opcionElegida, rasgoElegido, reglaDeConjuros, subConEleccion, type SubclaseElegida } from './eleccionConjuros';
+import { conjurosDeCelda, tablasDeTexto, tituloDeTabla } from './tablasTexto';
 import { rasgoDeEntrada, type EntradaClase, type EntradaConjuro, type SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { claseDelCompendio } from './subclases';
-import type { FuenteConjuro, HabilidadPj, Personaje } from './tipos';
+import type { Caracteristica, FuenteConjuro, HabilidadPj, Personaje } from './tipos';
 
 export interface TablaConjuros {
   /** «Fiend Expanded Spells», «Arctic»: la línea que la encabeza, si la hay. */
@@ -17,15 +21,21 @@ export interface TablaConjuros {
   ampliada: boolean;
   /** «Spell», «Cleric», «Warlock»…: de qué es el nivel de cada fila. */
   columna: string;
-  /** Cada fila: su nivel (de conjuro en la ampliada, de clase en la otra) y los nombres en inglés. */
-  filas: { nivel: number; nombres: string[] }[];
+  /**
+   * Cada fila: su nivel (de conjuro en la ampliada, de clase en la otra; 0, los trucos) y los nombres en inglés. Si la tabla
+   * tiene varias columnas de conjuros («Genie Spells | Dao Spells…»), `porColumna` los lleva separados, en el orden de `columnas`.
+   */
+  filas: { nivel: number; nombres: string[]; porColumna?: string[][] }[];
+  /** Los nombres de las columnas de conjuros, si hay más de una. */
+  columnas?: string[];
   /** Primera y última línea del texto que ocupa (con el título), para pintarla en su sitio. */
   desde: number;
   hasta: number;
 }
 
 const CABECERA = /^\s*(.+?) Level\s*\|\s*(.*Spells?.*)$/i;
-const FILA = /^\s*(\d+)(?:st|nd|rd|th)?\s*\|\s*(.+)$/i;
+const FILA = /^\s*(?:(\d+)(?:st|nd|rd|th)?|Cantrips?)\s*\|\s*(.+)$/i;
+const nombresDe = (celda: string) => celda.split(',').map((s) => s.trim()).filter((s) => s && !/^[—–-]$/.test(s));
 
 /** Las tablas de conjuros de un texto, con las líneas que ocupan. */
 export function tablasDeConjuros(texto: string): TablaConjuros[] {
@@ -35,21 +45,23 @@ export function tablasDeConjuros(texto: string): TablaConjuros[] {
     const cab = CABECERA.exec(lineas[i]);
     if (!cab) continue;
     const filas: TablaConjuros['filas'] = [];
+    const columnas = cab[2].split('|').map((c) => c.trim());
+    const varias = columnas.length > 1;
     let j = i + 1;
     for (; j < lineas.length; j++) {
       const f = FILA.exec(lineas[j]);
       if (!f) break;
-      filas.push({ nivel: Number(f[1]), nombres: f[2].split(',').map((s) => s.trim()).filter(Boolean) });
+      const porColumna = f[2].split('|').map(nombresDe);
+      filas.push({ nivel: Number(f[1] ?? 0), nombres: porColumna.flat(), ...(varias ? { porColumna } : {}) });
     }
     if (!filas.length) continue;
     // El título es la línea de antes si es corta y no es un párrafo («Fiend Expanded Spells», «Arctic»)
-    const previa = lineas[i - 1]?.trim();
-    const conTitulo = !!previa && previa.length <= 60 && !previa.includes('|') && !/[.:]$/.test(previa);
+    const previa = tituloDeTabla(lineas[i - 1]);
     const columna = cab[1].trim();
     r.push({
-      ...(conTitulo ? { titulo: previa } : {}),
-      ampliada: /^spell$/i.test(columna) || (conTitulo && /expanded/i.test(previa)),
-      columna, filas, desde: conTitulo ? i - 1 : i, hasta: j - 1,
+      ...(previa ? { titulo: previa } : {}),
+      ampliada: /^spell$/i.test(columna) || (!!previa && /expanded/i.test(previa)),
+      columna, filas, ...(varias ? { columnas } : {}), desde: previa ? i - 1 : i, hasta: j - 1,
     });
     i = j - 1;
   }
@@ -64,27 +76,76 @@ export function conjuroPorNombre(conjuros: EntradaConjuro[], nombre: string): En
   return conjuros.find((x) => clave(x.nombre) === k);
 }
 
-/** Las tablas de los rasgos de la subclase que ya tiene a ese nivel de clase. */
+/** La nota entre paréntesis de un conjuro en una tabla: «summon elemental (water only)», «Fireball (level 5 version)». */
+export const notaDeConjuro = (nombre: string): string | undefined => / \(([^()]+)\)$/.exec(nombre.trim())?.[1];
+/** Un conjuro tal y como lo nombra una tabla, con nota o sin ella. */
+export const conjuroDeTabla = (conjuros: EntradaConjuro[], nombre: string): EntradaConjuro | undefined =>
+  conjuroPorNombre(conjuros, nombre) ?? (notaDeConjuro(nombre) ? conjuroPorNombre(conjuros, nombre.trim().replace(/ \([^()]+\)$/, '')) : undefined);
+
+/** Una tabla con solo una de sus columnas de conjuros. */
+const soloColumna = (t: TablaConjuros, i: number): TablaConjuros => {
+  const { columnas, ...resto } = t;
+  return { ...resto, titulo: columnas?.[i] ?? t.titulo, filas: t.filas.map((f) => ({ nivel: f.nivel, nombres: f.porColumna?.[i] ?? [] })).filter((f) => f.nombres.length) };
+};
+
+/** Lo que da una de las opciones de la subclase (Good, Dao, Arctic, Full Moon), como tabla: para enseñarla y para aplicarla. */
+export function tablaDeOpcion(sub: SubclaseCompendio, opcion: string): TablaConjuros | undefined {
+  const regla = reglaDeConjuros(sub), modo = deDonde(sub);
+  const empieza = (s: string | undefined) => !!s && s.toLowerCase().startsWith(opcion.toLowerCase());
+  const texto = sub.rasgos.find((r) => r.nombre === regla?.rasgo && r.nivel === regla.nivel)?.descripcion;
+  if (!regla || !modo || !texto) return undefined;
+  if (modo === 'fila') {
+    const t = tablasDeTexto(texto)[0];
+    const fila = t?.filas.find((f) => empieza(f[0]));
+    return fila && { titulo: opcion, ampliada: false, columna: 'Class', filas: [{ nivel: regla.nivel, nombres: conjurosDeCelda(fila[1], () => true)?.nombres ?? [] }], desde: t.desde, hasta: t.hasta };
+  }
+  const tablas = tablasDeConjuros(texto);
+  if (modo === 'titulo') return tablas.find((t) => empieza(t.titulo));
+  const t = tablas.find((x) => x.columnas?.some(empieza));
+  return t && soloColumna(t, t.columnas!.findIndex(empieza));
+}
+
+/** Las tablas de los rasgos de la subclase que ya tiene a ese nivel de clase, sin contar lo que depende de una elección. */
 function tablasDeSubclase(sub: SubclaseCompendio | undefined, nivelClase: number): TablaConjuros[] {
   // Si un rasgo trae varias tablas sin título de «Spells» (las tierras del círculo del druida), son alternativas: no se suman
   return (sub?.rasgos ?? []).filter((r) => r.nivel <= nivelClase).flatMap((r) => {
     const t = tablasDeConjuros(r.descripcion);
     return t.length > 1 ? t.filter((x) => /spells/i.test(x.titulo ?? '')) : t;
-  });
+    // De una lista ampliada con varias columnas (el genio) solo la primera es para todos; las demás, según lo elegido
+  }).map((t) => (t.ampliada && t.columnas ? soloColumna(t, 0) : t));
 }
+
+/** Lo que suma la opción elegida (`subConEleccion`). La fase lunar no suma conjuros: ya los tiene todos. */
+const tablaElegida = (sub: SubclaseElegida | undefined): TablaConjuros[] => {
+  const t = sub?.opcionConjuros && deDonde(sub) !== 'fase' ? tablaDeOpcion(sub, sub.opcionConjuros) : undefined;
+  return t ? [t] : [];
+};
 
 const fichas = (conjuros: EntradaConjuro[], nombres: string[]) =>
-  [...new Set(nombres.map((n) => conjuroPorNombre(conjuros, n)).filter((x): x is EntradaConjuro => !!x))];
+  [...new Set(nombres.map((n) => conjuroDeTabla(conjuros, n)).filter((x): x is EntradaConjuro => !!x))];
+const deTablas = (conjuros: EntradaConjuro[], tablas: TablaConjuros[], ampliada: boolean, tope: number) =>
+  fichas(conjuros, tablas.filter((t) => t.ampliada === ampliada).flatMap((t) => t.filas.filter((f) => f.nivel <= tope).flatMap((f) => f.nombres)));
 
 /** Los conjuros de la lista ampliada de la subclase hasta ese nivel de conjuro, para añadirlos a los elegibles. */
-export function listaAmpliada(conjuros: EntradaConjuro[], sub: SubclaseCompendio | undefined, nivelClase: number, nivelMax: number): EntradaConjuro[] {
-  return fichas(conjuros, tablasDeSubclase(sub, nivelClase).filter((t) => t.ampliada).flatMap((t) => t.filas.filter((f) => f.nivel <= nivelMax).flatMap((f) => f.nombres)));
+export function listaAmpliada(conjuros: EntradaConjuro[], sub: SubclaseElegida | undefined, nivelClase: number, nivelMax: number): EntradaConjuro[] {
+  return deTablas(conjuros, [...tablasDeSubclase(sub, nivelClase), ...tablaElegida(sub)], true, nivelMax);
 }
 
-/** Los que la subclase da siempre preparados hasta ese nivel de clase. */
-export function siemprePreparados(conjuros: EntradaConjuro[], sub: SubclaseCompendio | undefined, nivelClase: number): EntradaConjuro[] {
-  return fichas(conjuros, tablasDeSubclase(sub, nivelClase).filter((t) => !t.ampliada).flatMap((t) => t.filas.filter((f) => f.nivel <= nivelClase).flatMap((f) => f.nombres)));
+/** Los que la subclase da siempre preparados (o sabidos de siempre) hasta ese nivel de clase. */
+export function siemprePreparados(conjuros: EntradaConjuro[], sub: SubclaseElegida | undefined, nivelClase: number): EntradaConjuro[] {
+  return deTablas(conjuros, [...tablasDeSubclase(sub, nivelClase), ...tablaElegida(sub)], false, nivelClase);
 }
+
+/**
+ * Las listas que suman a la clase la raza, el trasfondo y las dotes del personaje: «If you have the Spellcasting or Pact
+ * Magic class feature, the spells on the … Spells table are added to the spell list» (las marcas de Eberron de las dos
+ * ediciones, los gremios de Ravnica, los estudiantes de Strixhaven). Van por el id del compendio de sus rasgos.
+ */
+export function listasDeOrigen(cat: { razas: Origen[]; trasfondos: Origen[]; dotes: Origen[]; conjuros: EntradaConjuro[] }, ids: ReadonlySet<string>, nivelMax: number): { nombre: string; conjuros: EntradaConjuro[] }[] {
+  return [...cat.razas, ...cat.trasfondos, ...cat.dotes].filter((x) => ids.has(x.id))
+    .map((x) => ({ nombre: x.nombre, conjuros: deTablas(cat.conjuros, tablasDeConjuros(x.descripcion), true, nivelMax) })).filter((x) => x.conjuros.length);
+}
+type Origen = { id: string; nombre: string; descripcion: string };
 
 const esDeConjuro = (h: HabilidadPj) => !!h.conjuro || h.tipo === 'conjuro';
 
@@ -130,14 +191,34 @@ function dominioDelVestigio(clases: EntradaClase[], p: Personaje): SubclaseCompe
   return dominio ? clases.flatMap((c) => c.subclases ?? []).find((s) => s.id === `subclase:cleric-${dominio}-2024`) : undefined;
 }
 
-type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo };
+/** La tabla de una opción, también la del dominio del vestigio, que está en la subclase del clérigo. */
+export function tablaDeEleccion(clases: EntradaClase[], sub: SubclaseCompendio, opcion: string): TablaConjuros | undefined {
+  if (sub.id !== DOMINIO_VESTIGIO.sub) return tablaDeOpcion(sub, opcion);
+  return tablasDeSubclase(clases.flatMap((c) => c.subclases ?? []).find((s) => s.id === `subclase:cleric-${opcion.toLowerCase()}-2024`), 20)[0];
+}
+
+/** Los siempre preparados de la subclase con lo elegido, contando el dominio del vestigio (su tabla es la del clérigo). */
+export function siempreConEleccion(cat: { clases: EntradaClase[]; conjuros: EntradaConjuro[] }, sub: SubclaseElegida | undefined, nivelClase: number): EntradaConjuro[] {
+  const dominio = sub?.id === DOMINIO_VESTIGIO.sub && sub.opcionConjuros ? tablaDeEleccion(cat.clases, sub, sub.opcionConjuros) : undefined;
+  return [...new Set([...siemprePreparados(cat.conjuros, sub, nivelClase), ...(dominio ? deTablas(cat.conjuros, [dominio], false, nivelClase) : [])])];
+}
+
+type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo; car?: Caracteristica };
+
+/** El origen de los conjuros que dependen de lo elegido en la subclase. */
+const origenElegidos = (subId: string) => `${subId}:conjuros-elegidos`;
+
+/** [5.5e] Vástago de los Tres (Dread Allegiance): resistencia y truco del dios. La tabla no se lee porque el tipo va en inglés. */
+const TRUCO_DE_RESISTENCIA: Record<string, string> = { 'psíquico': 'Minor Illusion', veneno: 'Blade Ward', 'necrótico': 'Chill Touch' };
+const trucoDeResistencia = (sub: SubclaseCompendio, p: Personaje) => (sub.id === 'subclase:rogue-scion-of-the-three-2024-frhof'
+  ? TRUCO_DE_RESISTENCIA[(p.habilidades ?? []).find((h) => h.compendioId === `${sub.id}:dread-allegiance`)?.resistenciaElegida ?? ''] : undefined);
 
 /** Lo que dan siempre preparado la clase y la subclase de cada clase del personaje, hasta su nivel. */
 function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje): { lista: Concesion[]; vigentes: Set<string> } {
   const lista: Concesion[] = [];
   const vigentes = new Set<string>();
-  const poner = (origen: string, fuente: FuenteConjuro, ficha: EntradaConjuro, gratis?: GratisRasgo) => {
-    if (!lista.some((x) => x.ficha.id === ficha.id)) lista.push({ origen, fuente, ficha, ...(gratis ? { gratis } : {}) });
+  const poner = (origen: string, fuente: FuenteConjuro, ficha: EntradaConjuro, gratis?: GratisRasgo, car?: Caracteristica) => {
+    if (!lista.some((x) => x.ficha.id === ficha.id)) lista.push({ origen, fuente, ficha, ...(gratis ? { gratis } : {}), ...(car ? { car } : {}) });
   };
   for (const c of p.clases) {
     const clase = claseDelCompendio(cat.clases, c.clase, cat.edicion);
@@ -152,7 +233,17 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
     if (!sub) continue;
     vigentes.add(sub.id);
     const deSub: FuenteConjuro = { tipo: 'subclase', nombre: sub.nombre };
-    siemprePreparados(cat.conjuros, sub, c.nivel).forEach((x) => poner(sub.id, deSub, x));
+    // [5e] Hechicería lunar: el conjuro de nivel 1 de la fase elegida, una vez sin espacio por descanso largo
+    const opcion = opcionElegida(p, sub);
+    const deFase = opcion && deDonde(sub) === 'fase' ? tablaDeOpcion(sub, opcion)?.filas[0]?.nombres.map((n) => conjuroPorNombre(cat.conjuros, n)?.id) ?? [] : [];
+    siemprePreparados(cat.conjuros, sub, c.nivel).forEach((x) => poner(sub.id, deSub, x, deFase.includes(x.id) ? { usos: 1, descanso: 'largo' } : undefined));
+    // Los de la opción elegida llevan su propio origen: al cambiarla, los de la anterior se van
+    siemprePreparados(cat.conjuros, subConEleccion(sub, p), c.nivel).forEach((x) => poner(origenElegidos(sub.id), deSub, x));
+    // [5.5e] Vástago de los Tres: el truco del dios elegido va con su resistencia (el selector de Dread Allegiance)
+    const truco = trucoDeResistencia(sub, p);
+    const ficha = truco && conjuroPorNombre(cat.conjuros, truco);
+    if (ficha) poner(origenElegidos(sub.id), deSub, ficha, undefined, 'int');
+    vigentes.add(origenElegidos(sub.id));
     if (sub.id === DOMINIO_VESTIGIO.sub && c.nivel >= DOMINIO_VESTIGIO.nivel) siemprePreparados(cat.conjuros, dominioDelVestigio(cat.clases, p), c.nivel).forEach((x) => poner(sub.id, deSub, x));
     for (const r of sub.rasgos.filter((x) => x.nivel <= c.nivel)) {
       const { fichas, gratis } = conjurosDeFrase(cat.conjuros, r.descripcion);
@@ -176,13 +267,15 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
   let cambia = false;
   // Lo de una clase o subclase que ya no tiene se va
   let habilidades = (p.habilidades ?? []).filter((h) => {
-    const fuera = esDeClase(h) && !!h.origen && !vigentes.has(h.origen);
+    const fuera = esDeClase(h) && !!h.origen && (!vigentes.has(h.origen)
+      // Lo de la opción de antes (otra tierra, otra afinidad)
+      || (h.origen.endsWith(':conjuros-elegidos') && !lista.some((x) => x.origen === h.origen && x.ficha.id === entradaDe(cat.conjuros, h)?.id)));
     if (fuera) cambia = true;
     return !fuera;
   });
   // Los que cambió por otros al subir de nivel (Psionic Spells, Clockwork Magic) no vuelven
   const cambiados = new Set(habilidades.map((h) => h.enLugarDe));
-  for (const { origen, fuente, ficha: x, gratis } of lista) {
+  for (const { origen, fuente, ficha: x, gratis, car } of lista) {
     if (cambiados.has(x.id)) continue;
     const i = habilidades.findIndex((h) => esDeConjuro(h) && entradaDe(cat.conjuros, h)?.id === x.id);
     const h = i >= 0 ? habilidades[i] : undefined;
@@ -193,14 +286,41 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
       : {};
     const marca = { origen, fuente, ...(x.conjuro.nivel > 0 ? { preparado: true } : {}), ...usos };
     if (!h) {
-      habilidades = [...habilidades, { ...rasgoDeEntrada(x, ids()), ...marca }];
+      const nueva = rasgoDeEntrada(x, ids());
+      habilidades = [...habilidades, { ...nueva, ...(car && nueva.conjuro ? { conjuro: { ...nueva.conjuro, caracteristica: car } } : {}), ...marca }];
       cambia = true;
       continue;
     }
-    const nuevo = { ...h, ...marca };
+    const nuevo: HabilidadPj = { ...h, ...marca };
+    // Ya no se lanza gratis (otra fase lunar): sin sus usos
+    if (!gratis && h.usosGratis) { delete nuevo.usosGratis; delete nuevo.usosMax; delete nuevo.usos; delete nuevo.recarga; }
     if (JSON.stringify(nuevo) === JSON.stringify(h)) continue;
     habilidades = habilidades.map((y, j) => (j === i ? nuevo : y));
     cambia = true;
   }
   return cambia ? { ...p, habilidades } : p;
+}
+
+/**
+ * Elige (o cambia) desde la ficha la opción que decide los conjuros de la subclase de la clase `i`: su rasgo, lo que la
+ * continúa (la resistencia del Elemental Gift o del Nature's Ward) y sus conjuros. Vale para personajes hechos antes de
+ * que la app lo pidiera y para lo que se cambia tras un descanso largo. Devuelve el mismo personaje si no se puede. Puro.
+ */
+export function elegirOpcionConjuros(cat: Parameters<typeof conConjurosDeSubclase>[0], p: Personaje, i: number, opcion: string, ids: () => string): Personaje {
+  const c = p.clases[i];
+  const sub = c && claseDelCompendio(cat.clases, c.clase, cat.edicion)?.subclases?.find((s) => s.id === c.subclaseId);
+  const regla = reglaDeConjuros(sub);
+  if (!sub || !regla || c.nivel < regla.nivel) return p;
+  const antes = rasgoElegido(p, sub, regla);
+  const rasgo = rasgoDeOpcionTexto(sub, regla, opcion, antes?.id ?? ids());
+  if (!rasgo) return p;
+  const siguen = reglasDe(sub).filter((r) => r.sigue?.rasgo === regla.rasgo && r.sigue.nivel === regla.nivel && r.nivel <= c.nivel);
+  const deAntes = siguen.flatMap((r) => origenesDeRegla(sub, r));
+  const suelta = (h: HabilidadPj) => h !== antes && !deAntes.some((o) => h.compendioId?.startsWith(`${o}:`));
+  let r: Personaje = { ...p, habilidades: antes ? (p.habilidades ?? []).filter((h) => h === antes || suelta(h)).map((h) => (h === antes ? rasgo : h)) : [...(p.habilidades ?? []).filter(suelta), rasgo] };
+  for (const g of siguen) {
+    const x = rasgoQueSigue(r, sub, g, (p.habilidades ?? []).find((h) => h.compendioId?.startsWith(`${origenDeRegla(sub, g)}:`))?.id ?? ids());
+    if (x) r = { ...r, habilidades: [...(r.habilidades ?? []), x] };
+  }
+  return conConjurosDeSubclase(cat, r, ids);
 }

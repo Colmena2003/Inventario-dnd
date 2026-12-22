@@ -288,6 +288,8 @@ export interface EleccionClase {
   tipo: string[];
   /** Cuántas tiene en total en cada nivel en que cambia: { 1: 1 } o { 2: 2, 5: 3, … }. */
   porNivel: Record<number, number>;
+  /** Decide qué conjuros da la subclase (eleccionConjuros.ts): en el creador se elige en Conjuros. */
+  enConjuros?: true;
 }
 
 export interface FilaClase {

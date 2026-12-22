@@ -24,6 +24,11 @@ import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
 import { MODOS, Tarjeta, componentes, nivelTexto, normal, tiempo } from './PasoConjuros';
 import { Rasgo, partirRasgos } from './piezasCreador';
+import { EleccionConjuros } from './EleccionConjuros';
+import { elegirOpcionConjuros } from '../../domain/conjurosSubclase';
+import { opcionElegida, reglaDeConjuros } from '../../domain/eleccionConjuros';
+import { eleccionesTexto } from '../../domain/decisiones';
+import { nuevoId } from '../../domain/reglas';
 
 type Ambito = 'todos' | 'libres' | 'tiene' | 'marcados';
 
@@ -39,7 +44,7 @@ function conMarcas(cat: { conjuros: EntradaConjuro[] }, plan: PlanConjuros, anad
 const alDia = (pl: PlanConjuros) => pl.trucos.hay >= pl.trucos.cap && (pl.conjuros.cap === null || pl.conjuros.hay >= pl.conjuros.cap);
 
 export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje; h: Hoja; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
-  const { estado, aprenderConjuros } = useCofre();
+  const { estado, aprenderConjuros, ponerFichaCalculada } = useCofre();
   const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
   const [fallo, setFallo] = useState(false);
   useEffect(() => {
@@ -182,6 +187,17 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
     onCerrar();
   };
 
+  // Lo que decide los conjuros de la subclase (la afinidad divina, el genio, la tierra del druida…): se elige aquí si se
+  // creó sin ello, y se cambia si su regla lo deja tras un descanso largo
+  const sub = plan?.subclase;
+  const regla = reglaDeConjuros(sub);
+  const eleccion = sub && regla && eleccionesTexto(sub, regla.nivel).find((x) => x.nombre === regla.titulo);
+  const elegirOpcion = (nombre: string) => {
+    if (!plan || nombre === (sub && opcionElegida(p, sub))) return;
+    const m = ponerFichaCalculada(p.id, elegirOpcionConjuros(cat, p, plan.indice, nombre, () => nuevoId('h')));
+    onAviso(m ?? `${eleccion?.nombre}: ${nombre}`, !!m);
+  };
+
   const visto = cat.conjuros.find((x) => x.id === mirando);
   const fichasDe = (ids: Iterable<string>) => [...ids].map((id) => cat.conjuros.find((x) => x.id === id)).filter((x): x is EntradaConjuro => !!x).sort((a, c) => a.conjuro.nivel - c.conjuro.nivel || a.nombre.localeCompare(c.nombre, 'es'));
   const nivelDe = (id: string) => cat.conjuros.find((x) => x.id === id)?.conjuro.nivel;
@@ -253,11 +269,17 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
                     <div><dt>Duración</dt><dd>{visto.conjuro.concentracion ? 'Concentración, ' : ''}{visto.duracionTexto ?? '—'}</dd></div>
                     <div><dt>Clases</dt><dd>{visto.clases.join(', ') || '—'}</dd></div>
                   </dl>
-                  <div className="cw-rasgos">{partirRasgos(visto.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}</div>
+                  <div className="cw-rasgos">{partirRasgos(visto.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} conjuros={cat.conjuros} />)}</div>
                   <button type="button" className={`btn ${tieneAhora(visto.id) ? 'sec' : 'pri'}`} disabled={!!bloqueoDe(visto)} title={bloqueoDe(visto) ?? undefined} onClick={() => alternar(visto)}>{accionDe(visto)}</button>
                 </article>
               ) : (
                 <>
+                  {!sinFiltro && sub && eleccion && (
+                    <EleccionConjuros
+                      key={sub.id} cat={cat} sub={sub} titulo={eleccion.nombre} opciones={eleccion.opciones ?? []} plegable elegida={opcionElegida(p, sub)} onElegir={elegirOpcion}
+                      nota={regla?.cambia ? 'Se cambia al acabar un descanso largo. Se guarda al pulsar la carta.' : 'Es una elección para siempre: cámbiala solo si te equivocaste. Se guarda al pulsar la carta.'}
+                    />
+                  )}
                   <div className="cw-conj2-filtros">
                     <input type="search" value={texto} placeholder={`Buscar entre los ${nivelTexto(nivelSel).toLowerCase()}s…`} aria-label="Buscar un conjuro" onChange={(e) => setTexto(e.target.value)} />
                     <select value={escuela} aria-label="Escuela de magia" onChange={(e) => setEscuela(e.target.value)}>
@@ -278,8 +300,8 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
                   {listaAmpliada.length > 0 && plan && (
                     <section className="cw-conj2-ampliada" aria-label="Lista ampliada de la subclase">
                       <header>
-                        <h5>{plan.tituloAmpliada ?? `Lista ampliada · ${plan.subclase?.nombre ?? ''}`}</h5>
-                        <small>Su subclase suma estos conjuros a la lista de {plan.clase.nombre}: se eligen como los demás y ocupan el mismo cupo.</small>
+                        <h5>{plan.tituloAmpliada ?? `Lista ampliada · ${[plan.subclase?.nombre, ...plan.deOrigen.map((o) => o.nombre)].filter(Boolean).join(', ')}`}</h5>
+                        <small>Su subclase o su origen suman estos conjuros a la lista de {plan.clase.nombre}: se eligen como los demás y ocupan el mismo cupo.</small>
                       </header>
                       <div className="cw-conj2-rejilla">{listaAmpliada.map(tarjeta)}</div>
                     </section>

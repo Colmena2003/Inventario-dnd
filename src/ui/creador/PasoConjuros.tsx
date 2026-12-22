@@ -18,6 +18,7 @@ import { useCofre } from '../../store/cofre';
 import { CasillaEspacios } from '../EspaciosConjuro';
 import type { PropsPaso } from './piezasCreador';
 import { Rasgo, partirRasgos } from './piezasCreador';
+import { EleccionConjuros } from './EleccionConjuros';
 import { sinAcentos } from '../../domain/texto';
 
 export const normal = sinAcentos;
@@ -109,11 +110,18 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
     .filter((x) => (ambito === 'todos' || (ambito === 'elegidos' ? plan.ids.includes(x.id) : !plan.ids.includes(x.id))) && (!q || normal(`${x.nombre} ${x.conjuro.escuela ?? ''}`).includes(q)))
     .sort((a, c) => a.nombre.localeCompare(c.nombre, 'es'));
   // Los de la lista ampliada de la subclase (que no son ya de la clase) van aparte, en su banda destacada
+  const idsOrigen = new Set(plan.deOrigen.flatMap((o) => o.conjuros.map((x) => x.id)));
   const idsAmpliada = new Set(plan.ampliada.filter((x) => !x.clases.includes(plan.clase.nombre)).map((x) => x.id));
-  const listaAmpliada = lista.filter((x) => idsAmpliada.has(x.id));
+  const listaAmpliada = lista.filter((x) => idsAmpliada.has(x.id) && !idsOrigen.has(x.id));
+  const listaOrigen = lista.filter((x) => idsAmpliada.has(x.id) && idsOrigen.has(x.id));
   const listaClase = lista.filter((x) => !idsAmpliada.has(x.id));
 
-  const escribir = (ids: string[]) => {
+  // Lo que decide los conjuros de la subclase (la afinidad divina, el genio, la tierra…), en el nivel en que se elige
+  const pasoElec = todo.find((r) => r.indice === plan.indice)?.pasos.find((x) => x.g.elecciones.some((y) => y.eleccion.enConjuros));
+  const elec = pasoElec?.g.elecciones.find((y) => y.eleccion.enConjuros)?.eleccion;
+  const decididasEn = (n: number) => (plan.indice === 0 ? decisionesDe(b, n) : decisionesDeExtra(extras[plan.indice - 1], n));
+
+  const escribir = (ids: string[], opcion?: string) => {
     const rep = repartirConjuros(cat, plan.huecos, ids, plan.modo);
     const conMod = (niveles: typeof b.niveles) => {
       const l = [...niveles];
@@ -122,14 +130,27 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
         while (l.length < n) l.push({});
         l[n - 1] = { ...l[n - 1], conjuros: cs };
       }
+      if (opcion && elec && pasoElec) {
+        while (l.length < pasoElec.nivel) l.push({});
+        l[pasoElec.nivel - 1] = { ...l[pasoElec.nivel - 1], elecciones: { ...l[pasoElec.nivel - 1].elecciones, [elec.nombre]: [{ nombre: opcion }] } };
+      }
       return l;
     };
     if (plan.indice === 0) cambiar({ niveles: conMod(b.niveles) });
     else cambiar({ extras: extras.map((x, i) => (i === plan.indice - 1 ? { ...x, niveles: conMod(x.niveles) } : x)) });
   };
+  /** Elige la opción y suelta los conjuros que había elegido y ahora le da ella (o que solo salían en la lista de la de antes). */
+  const elegirOpcion = (nombre: string) => {
+    if (!elec || !pasoElec) return;
+    const nuevo = planDeConjuros(cat, todo.find((r) => r.indice === plan.indice)!, (n) => (n === pasoElec.nivel ? { ...decididasEn(n), elecciones: { ...decididasEn(n).elecciones, [elec.nombre]: [{ nombre }] } } : decididasEn(n)));
+    const puede = new Set(nuevo && conjurosElegibles(cat, nuevo).map((x) => x.id));
+    const antes = new Set(elegibles.map((x) => x.id));
+    const dados = new Set(nuevo?.siempre.map((x) => x.id));
+    escribir(plan.ids.filter((id) => !dados.has(id) && (puede.has(id) || !antes.has(id))), nombre);
+  };
   const alternar = (x: EntradaConjuro) => {
     if (plan.ids.includes(x.id)) escribir(plan.ids.filter((id) => id !== x.id));
-    else if (!motivoNoAnadir(plan, x) && !otros.has(x.id)) escribir([...plan.ids, x.id]);
+    else if (!bloqueoDe(x)) escribir([...plan.ids, x.id]);
   };
   const cambiarEdicion = (ed: typeof edicionConjuros) => {
     if (ed === edicionConjuros) return;
@@ -176,7 +197,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
               onClick={() => { setNivelSel(n.nivel); setMirando(null); }}
             >
               <b>{n.nivel === 0 ? 'Trucos' : `Nivel ${n.nivel}`}</b>
-              {n.disponible && plan.ampliada.some((x) => idsAmpliada.has(x.id) && x.conjuro.nivel === n.nivel) && <i className="cw-nv-amp" title={`Lista ampliada de ${plan.subclase?.nombre ?? 'tu subclase'}`} aria-label="Con lista ampliada" />}
+              {n.disponible && plan.ampliada.some((x) => idsAmpliada.has(x.id) && x.conjuro.nivel === n.nivel) && <i className="cw-nv-amp" title="Con conjuros de tu lista ampliada" aria-label="Con lista ampliada" />}
               <span className="cw-nv-estado">{!n.disponible ? '🔒' : n.estado === 'completo' ? '✓' : '!'}</span>
               {n.disponible && <small>{n.hay} elegido{n.hay === 1 ? '' : 's'}</small>}
             </button>
@@ -202,6 +223,12 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
             </article>
           ) : (
             <>
+              {elec && plan.subclase && (
+                <EleccionConjuros
+                  key={plan.clase.id} cat={cat} sub={plan.subclase} titulo={elec.nombre} opciones={elec.opciones ?? []} plegable
+                  elegida={decididasEn(pasoElec!.nivel).elecciones?.[elec.nombre]?.[0]?.nombre} onElegir={elegirOpcion} nota={`Lo que elijas decide qué conjuros te da ${plan.subclase.nombre}.`}
+                />
+              )}
               <div className="cw-conj2-filtros">
                 <input type="search" value={texto} placeholder={`Buscar entre los ${nivelTexto(nivelSel).toLowerCase()}s…`} aria-label="Buscar un conjuro" onChange={(e) => setTexto(e.target.value)} />
                 <select value={escuela} aria-label="Escuela de magia" onChange={(e) => setEscuela(e.target.value)}>
@@ -223,6 +250,17 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
                   </header>
                   <div className="cw-conj2-rejilla">
                     {listaAmpliada.map((x) => <Tarjeta key={x.id} x={x} on={plan.ids.includes(x.id)} bloqueo={bloqueoDe(x)} abierta={mirando === x.id} onAbrir={() => setMirando(x.id)} onAlternar={() => alternar(x)} />)}
+                  </div>
+                </section>
+              )}
+              {listaOrigen.length > 0 && (
+                <section className="cw-conj2-ampliada" aria-label="Lista ampliada de tu origen">
+                  <header>
+                    <h5>Lista ampliada · {plan.deOrigen.map((o) => o.nombre).join(', ')}</h5>
+                    <small>Tu origen suma estos conjuros a la lista de {plan.clase.nombre}: se eligen como los demás y ocupan el mismo cupo.</small>
+                  </header>
+                  <div className="cw-conj2-rejilla">
+                    {listaOrigen.map((x) => <Tarjeta key={x.id} x={x} on={plan.ids.includes(x.id)} bloqueo={bloqueoDe(x)} abierta={mirando === x.id} onAbrir={() => setMirando(x.id)} onAlternar={() => alternar(x)} />)}
                   </div>
                 </section>
               )}
