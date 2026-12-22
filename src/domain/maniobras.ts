@@ -9,6 +9,8 @@ import { CARACTERISTICA_DE_NOMBRE } from './texto';
 import type { Caracteristica } from './tipos';
 import { esMetamagia, esOpcionDisparo } from './disparosArcanos';
 
+/** El dado psiónico según el nivel en la clase (Psi Warrior, Soulknife): d6, d8, d10 y d12. */
+export const dadoPsi = (n: number) => `d${n >= 17 ? 12 : n >= 11 ? 10 : n >= 5 ? 8 : 6}`;
 export const dadoSuperioridad = (nivelGuerrero: number) => `1d${nivelGuerrero >= 18 ? 12 : nivelGuerrero >= 10 ? 10 : 8}`;
 export const dadosSuperioridad = (nivelGuerrero: number) => (nivelGuerrero >= 15 ? 6 : nivelGuerrero >= 7 ? 5 : 4);
 

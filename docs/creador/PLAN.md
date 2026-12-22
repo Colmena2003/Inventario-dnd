@@ -1,7 +1,8 @@
-# Creador de personajes por pestañas + subida de nivel — PLAN DE TRABAJO (para el agente)
+# Creador de personajes y subida de nivel: notas de construcción
 
-> Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
-> Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
+> Referencia de cómo está hecho el creador y por qué. Lo pendiente está en `docs/HOJA-DE-RUTA.md` y lo nuevo se apunta en
+> `ESTADO-COFRE.md`, no aquí. Los «LEER PRIMERO» de abajo son de su día.
+
 
 ## 00000000. HUECOS DE COMBATE DE LA AUDITORÍA (2026-12-21, rama claude/project-thread-2rscnl)
 La auditoría pasa de 48 a 45 huecos y de 3 a 0 de combate. Reanimador (artífice 2024): las modificaciones elegidas en el creador
@@ -94,7 +95,7 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
   desbloqueo (el pendiente queda en ese nivel); las tiradas 4d6 también salen en la bandeja 3D como tirada privada con el dado menor como modificador
   negativo; el equipo inicial «txt» (sin ficha, p. ej. insignia de rango) va a la descripción del personaje.
 - Pendiente / mejoras posibles: SubirNivel aún usa el catálogo de la party (no `p.edicion`); Esc dentro de la tienda cierra todo el creador (el borrador
-  se conserva); multiclase al crear y «bajar de nivel» siguen sin hacerse (F8); la tirada de PV al subir usa Math.random local.
+  se conserva); «bajar de nivel», cambiar lo elegido y las competencias de multiclase al subir, hechos el 2026-12-22 (`rehacerNivel.ts`).
 - Hooks: el entorno exige «hechos» antes de la primera edición/creación de cada archivo (GateGuard); no es un fallo.
 
 ## 0. ESTADO (actualizar siempre)
@@ -345,7 +346,7 @@ Habilidades duplicadas entre clase/raza/trasfondo: `pendientes` avisa (no bloque
 - **F7** importador: `scripts/5etools/clases.ts` exportar `equipoInicial` estructurado (5etools `startingEquipment.defaultData`,
   también 2024) → `PasoEquipo` con opciones A/B que crean objetos de verdad. Datos crudos en `fuentes/5etools/` (gitignored; comprobar que existe).
 - **F8** crear a nivel N (encadenar `aplicarNivel` dentro del asistente), requisitos de multiclase (parsear `multiclase`),
-  competencias reducidas al multiclasear, «bajar de nivel» (quitar por compendioId), conjuros de raza/subclase siempre preparados,
+  competencias reducidas al multiclasear y «bajar de nivel» (hechos, `rehacerNivel.ts`), conjuros de raza/subclase siempre preparados,
   sustituir rasgos que escalan («Extra Attack (2)» reemplaza a «Extra Attack»), idiomas y herramientas como datos (hoy son notas).
 
 ## 5. Huecos de datos conocidos (decidir al llegar, no bloquear)

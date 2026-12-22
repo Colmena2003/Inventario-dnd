@@ -53,6 +53,7 @@ import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 import { BotonEmpuje } from './BotonEmpuje';
+import { BotonTeletransporte } from './BotonTeletransporte';
 import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
 import { AjustarTirada } from './mesa/AjustarTirada';
@@ -196,16 +197,18 @@ function ConAyuda({ ayuda, className, style, children }: { ayuda: ReactNode; cla
  * el 1 en rojo; los d20 que no cuentan por ventaja o desventaja, tachados.
  */
 function Cuenta({ dados, modificador, fuera }: { dados: { tipo: TipoDado; valor: number }[]; modificador: number; fuera?: Set<number> }) {
-  const grupos: { tipo: TipoDado; xs: { valor: number; i: number }[] }[] = [];
+  const grupos: { tipo: TipoDado; menos: boolean; xs: { valor: number; i: number }[] }[] = [];
   dados.forEach((d, i) => {
-    const g = grupos.find((x) => x.tipo === d.tipo);
-    if (g) g.xs.push({ valor: d.valor, i }); else grupos.push({ tipo: d.tipo, xs: [{ valor: d.valor, i }] });
+    // Los que restan (Perdición), aparte y con su signo
+    const menos = d.valor < 0, valor = Math.abs(d.valor);
+    const g = grupos.find((x) => x.tipo === d.tipo && x.menos === menos);
+    if (g) g.xs.push({ valor, i }); else grupos.push({ tipo: d.tipo, menos, xs: [{ valor, i }] });
   });
   return (
     <span className="tj-cuenta">
       {grupos.map((g, k) => (
-        <span key={g.tipo}>
-          {k > 0 && <i> + </i>}
+        <span key={`${g.tipo}${g.menos}`}>
+          {(k > 0 || g.menos) && <i> {g.menos ? '−' : '+'} </i>}
           {g.xs.length > 1 && <i>(</i>}
           {g.xs.map((x, j) => (
             <span key={x.i}>
@@ -722,7 +725,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
   const colgadas = danos;
   // Su daño, sin las tiradas de sus efectos
   danos = danos.filter((x) => x.tipo === 'tirada' && !x.efectoId);
-  const nivel = z.repeticion ? 'Se repite en su área' : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const nivel = z.repeticion ? (z.habilidadId.startsWith('activa:') ? 'Sigue activo' : 'Se repite en su área') : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   const [entera, setEntera] = useState(false);
   const [tirando, setTirando] = useState(false);
   const largo = (z.descripcion?.length ?? 0) > LARGO;
@@ -756,7 +759,9 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       <FilasSalvacion objetivos={z.objetivos} extra={(o) => <>
         <BotonResistencia id={l.id} z={z} actorId={o.personajeId} />
         {z.empujeAlFallar && o.salvacion && !o.salvacion.supera && <BotonEmpuje emp={z.empujeAlFallar} actorId={l.quien ?? undefined} objetivoId={o.personajeId} />}
+        {o.salvacion && !o.salvacion.supera && <BotonTeletransporte nombre={z.nombre} descripcion={z.descripcion} objetivoId={o.personajeId} fecha={l.fecha} />}
       </>} />
+      <BotonTeletransporte nombre={z.nombre} descripcion={z.descripcion} quien={l.quien} fecha={l.fecha} />
       <FilasPendientes objetivos={z.objetivos} entradaId={l.id} />
       {z.objetivos.some((o) => !o.salvacion && !o.pendiente) && (
         <ul className="tj-objetivos">

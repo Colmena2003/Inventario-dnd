@@ -1,8 +1,11 @@
 # Análisis previo al tablero virtual (VTT)
 
+> Referencia, no lista de tareas: lo que falta está en `docs/HOJA-DE-RUTA.md`. Donde propone reglas de BG3, no se siguen
+> (`AGENTS.md` §3). El código cita sus apartados (A1.4, B5…).
+
 Fecha: 2026-11-21. Base: `main` en `930a386`.
 
-> **2026-11-22, cambio de rumbo** (detalle en `docs/TRASPASO.md`, §0): el cofre y la Mesa son dos webs aparte
+> **2026-11-22, cambio de rumbo** (detalle en `docs/archivo/TRASPASO.md`, §0): el cofre y la Mesa son dos webs aparte
 > (`#mesa`), las herramientas del Máster van en la columna izquierda de la Mesa y el tablero es de momento un boceto.
 > Se quitó la ventana de Combate (A3.1): el motor de A3 se queda para usarlo sobre el tablero. Hay bestiario del Máster
 > y bestiario de la party, y los jugadores escriben en el diario.
@@ -254,7 +257,7 @@ espacial, el combate por turnos y la infraestructura de red y permisos que un ta
 
 ## 3. LISTADO A — Antes del tablero
 
-> **Desde el 2026-11-30 se trabaja desde dos ordenadores a la vez** (`docs/hoja-de-ruta/`: `PC1-MESA.md` para el
+> **Desde el 2026-11-30 se trabaja desde dos ordenadores a la vez** (`docs/archivo/`: `PC1-MESA.md` para el
 > tablero y `PC2-COFRE.md` para reglas, compendio, servidor y Listado C). Este párrafo Estado queda **congelado** a esa
 > fecha: lo nuevo se apunta en `docs/hoja-de-ruta/ESTADO-MESA.md` y `ESTADO-COFRE.md`. En las tablas de abajo solo se
 > marca ✅.
@@ -295,9 +298,9 @@ versión de cada fila; las acciones de combate pueden tocar a otros), `pasar_a_t
 Dominio: `domain/tablas.ts` (repartir, juntar, diferencias campo a campo) y `domain/acceso.ts` (ninguno, limitado,
 observador, dueño; criaturas con «A la vista / Solo de vista / Oculta» y notas del DM). Cliente: `store/sincroTablas.ts`
 (`SalaTablas`); las campañas nuevas se crean ya en tablas y las de antes siguen en su fila. Probado: ensayo de la
-migración con una copia de JZSWK8 (nada perdido; 4 entradas del registro con la misma hora cambian de orden),
+migración con una copia de <campaña-principal> (nada perdido; 4 entradas del registro con la misma hora cambian de orden),
 `scripts/probar-tablas.ts` (30 comprobaciones con tres usuarios anónimos) y `sincroTablas.red.test.ts` (la clase real
-con dos navegadores). Falta (fase 3, pide permiso): pasar JZSWK8 y las otras campañas, y más adelante cerrar
+con dos navegadores). Falta (fase 3, pide permiso): pasar <campaña-principal> y las otras campañas, y más adelante cerrar
 `leer_party`/`guardar_party` para las campañas en tablas mirando antes los registros de la API.
 A1.6 hecho (2026-11-21): tres canales. Persistente = las tablas (y el aviso de versión por `party:<código>`); presencia y
 efímero por un canal aparte, `mesa:<código>` (`store/mesa.ts`, `domain/presencia.ts`): cada navegador anuncia usuario,
@@ -574,7 +577,7 @@ liso) a 5,3 MB (mucho detalle), y su miniatura de 3 a 30 kB. Una sesión con el 
 nuevos baja unos 5 × 3 × 3,5 ≈ 50 MB (el navegador y la CDN guardan lo ya visto); cuatro sesiones al mes, ~200 MB: el
 2 % de la salida. Lo que aprieta es el almacenamiento: 1 GB para todas las campañas, así que con 200 MB por campaña
 caben unas cinco llenas. Antes, abrir Recursos bajaba cada mapa entero (hasta 4096 px) para la lista; ahora, 30 kB cada uno.
-SQL pendiente y A1.5 fase 3, preparados (2026-11-29), **esperan permiso**: `docs/vtt/FASE3-TABLAS.md` con la lista de
+SQL pendiente y A1.5 fase 3, preparados (2026-11-29), **esperan permiso**: `docs/archivo/FASE3-TABLAS.md` con la lista de
 pasos. Desde aquí no se puede ver qué hay aplicado en Supabase (lo mira la dueña en *Migrations*): según este documento
 faltan el 10 y el 11, de los 12–14 no hay dato y el 15 es nuevo; los quince cargan en orden y pasan las 67
 comprobaciones en local. Nuevo `scripts/ensayo-tablas.ts`: el ensayo de la fase 3 con las copias descargadas, entero en

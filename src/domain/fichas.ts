@@ -1,4 +1,4 @@
-// Las fichas del tablero (B2, docs/vtt/ANALISIS.md; docs/hoja-de-ruta/PC1-MESA.md, M-2). Una ficha es un actor puesto
+// Las fichas del tablero (B2, docs/vtt/ANALISIS.md; docs/archivo/PC1-MESA.md, M-2). Una ficha es un actor puesto
 // en una escena: un personaje o una criatura en combate (una instancia, encuentro.ts). La ficha solo guarda DÓNDE está y
 // cómo se pone en el mapa; lo demás (nombre, vida, condiciones, tamaño, token) sale del actor (actor.ts), así que herir a
 // «Lobo 2» en la pantalla de combate cambia su ficha del mapa sin tocar nada aquí.

@@ -2,7 +2,7 @@
 // y daños extra. Lo que sale de aquí se lanza en la mesa 3D (crearTirada en dados.ts).
 
 import type { ReglaCritico } from './reglasMesa';
-import { type AjusteDados, ajustarAMesa, CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
+import { type AjusteDados, ajustarAMesa, CASEROS, combinarModos, dadosCriticos, MAX_DADOS, dadosEnMesa, parsearFormula, queResta, rango, totalDados, type Modo, type ParteTirada, type Seleccion } from './dados';
 import type { Valor } from './efectos';
 import type { AtaqueArma, Hoja } from './hoja';
 
@@ -10,13 +10,15 @@ import type { AtaqueArma, Hoja } from './hoja';
 export function conDadosDe(seleccion: Seleccion, v: Pick<Valor, 'dados'>): { seleccion: Seleccion; modificador: number } {
   let junta = seleccion, modificador = 0;
   for (const x of v.dados ?? []) {
-    const f = parsearFormula(x.dado, CASEROS);
+    // «-1d4» (Perdición): el dado se tira igual, pero resta
+    const menos = /^\s*[-−]/.test(x.dado);
+    const f = parsearFormula(menos ? x.dado.replace(/[-−]/, '') : x.dado, CASEROS);
     if (!f) continue;
     const prueba: Seleccion = { ...junta };
-    for (const [t, n] of Object.entries(f.seleccion) as [keyof Seleccion, number][]) prueba[t] = (prueba[t] ?? 0) + n;
+    for (const [t0, n] of Object.entries(f.seleccion) as [keyof Seleccion, number][]) { const t = menos ? queResta(t0) : t0; prueba[t] = (prueba[t] ?? 0) + n; }
     if (dadosEnMesa(prueba) > MAX_DADOS) break;
     junta = prueba;
-    modificador += f.modificador;
+    modificador += menos ? -f.modificador : f.modificador;
   }
   return { seleccion: junta, modificador };
 }

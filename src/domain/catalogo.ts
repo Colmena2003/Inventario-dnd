@@ -280,6 +280,10 @@ const OBJETIVOS_INTERNOS: DefObjetivo[] = [
   { id: 'dano:cac:fue', nombre: 'Daño cuerpo a cuerpo con Fuerza', clase: 'numero' },
   { id: 'ataque:desarmado', nombre: 'Ataque del golpe desarmado', clase: 'numero' }, { id: 'dano:desarmado', nombre: 'Daño del golpe desarmado', clase: 'numero' },
   { id: 'velocidadDoble', nombre: 'Velocidad doble', clase: 'numero' },
+  { id: 'velocidad', nombre: 'Velocidad', clase: 'numero', unidad: 'pies' }, { id: 'velocidadMitad', nombre: 'Velocidad a la mitad', clase: 'numero' },
+  { id: 'velocidadCero', nombre: 'Velocidad 0', clase: 'numero' }, { id: 'velocidadMax', nombre: 'Velocidad máxima', clase: 'numero', unidad: 'pies' },
+  { id: 'sinCuracion', nombre: 'No recupera PV', clase: 'numero' }, { id: 'sinOportunidad', nombre: 'Sin ataques de oportunidad', clase: 'numero' }, { id: 'noProvoca', nombre: 'No provoca ataques de oportunidad', clase: 'numero' },
+  { id: 'minimoD20', nombre: 'Mínimo en el d20', clase: 'numero' }, { id: 'sinVentajaContra', nombre: 'Nadie le ataca con ventaja', clase: 'numero' },
   { id: 'salv:muerte', nombre: 'Salvaciones de muerte', clase: 'numero' },
 ];
 

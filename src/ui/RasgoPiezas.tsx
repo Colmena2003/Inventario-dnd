@@ -12,6 +12,8 @@ import { costeDeRasgo } from '../domain/circulosDruida';
 import { mantieneForma } from '../domain/polimorfar';
 import { gastoForma } from '../domain/formaSalvaje';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
+import { usoDirecto } from '../domain/recetaTexto';
+import { gastoAPreguntar } from '../domain/economia';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -75,7 +77,7 @@ export const origenDe = (h: HabilidadPj) => (h.fuente?.tipo !== 'objeto' ? nombr
 
 /** Usar o lanzar: abre el diálogo si la app lo resuelve; si no, gasta su uso o su espacio y lo enseña en el registro. */
 export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: HabilidadPj; acciones: AccionesRasgo; grande?: boolean }) {
-  const { estado } = useCofre();
+  const { estado, usarRasgo } = useCofre();
   const avisar = useAvisar();
   const [lanzando, setLanzando] = useState(false);
   const [usando, setUsando] = useState(false);
@@ -110,9 +112,14 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
     return <>{boton}<Suspense fallback={null}>{lanzando && <DialogoLanzar p={p} h={h} onCerrar={() => setLanzando(false)} />}</Suspense></>;
   }
   if (receta) {
+    const pulsar = () => {
+      if (!usoDirecto(receta) || gastoAPreguntar(estado, p.id, h.id)) { setUsando(true); return; }
+      const r = usarRasgo({ personajeId: p.id, habilidadId: h.id });
+      avisar(r.ok ? r.texto : r.motivo, !r.ok);
+    };
     return (
       <>
-        <button type="button" className={clase} disabled={agotado(h, receta)} title={`Usar: ${receta.lema}`} aria-label={`Usar ${h.nombre}`} onClick={() => setUsando(true)}>{dentro('Usar')}</button>
+        <button type="button" className={clase} disabled={agotado(h, receta)} title={`Usar: ${receta.lema}`} aria-label={`Usar ${h.nombre}`} onClick={pulsar}>{dentro('Usar')}</button>
         <Suspense fallback={null}>{usando && <DialogoRasgo p={p} h={h} receta={receta} onCerrar={() => setUsando(false)} />}</Suspense>
       </>
     );
@@ -342,7 +349,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
         </div>
       )}
 
-      {receta && <p className="rg-auto"><Icono d={UI.rayo} size={13} />La app lo resuelve sola: {receta.lema.charAt(0).toLowerCase()}{receta.lema.slice(1)}</p>}
+      {receta && <p className="rg-auto"><Icono d={UI.rayo} size={13} />{receta.id === 'texto' ? 'Al usarlo: ' : 'La app lo resuelve sola: '}{receta.lema.charAt(0).toLowerCase()}{receta.lema.slice(1)}</p>}
       {pie}
     </>
   );

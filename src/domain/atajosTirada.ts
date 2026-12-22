@@ -22,14 +22,16 @@ import { agotadoRecurso, gastar } from './economia';
 import { edicionPj, type Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { espacioPara } from './reacciones';
+import { FURIA } from './reglas';
 import { costeDe, puntosHechiceria } from './metamagia';
-import { esPresagio } from './descanso';
+import { esPresagio, gastarDadoGolpe } from './descanso';
+import { respuestaDeRasgo, type RespuestaAutomatica } from './respuestasRasgo';
 import type { Caracteristica, Estado, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
 import { quitarEfecto } from './uso';
 
 export type IdAtajo =
   | 'inspiracion' | 'cortantes' | 'suerte' | 'puas' | 'doblar' | 'augurio' | 'indomable' | 'diamante' | 'pies' | 'presciencia'
-  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio';
+  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio';
 
 /** Lo que gasta: la marca (un efecto), usos o puntos de un rasgo, o un espacio para un conjuro. */
 export type GastoAtajo =
@@ -37,7 +39,9 @@ export type GastoAtajo =
   | { tipo: 'usos'; habilidadId: string; max: number; n?: number }
   | { tipo: 'conjuro'; habilidadId: string; nivel: number }
   /** Un dado guardado (Presagio): se quita uno con ese valor. */
-  | { tipo: 'dado'; habilidadId: string; valor: number };
+  | { tipo: 'dado'; habilidadId: string; valor: number }
+  /** Un dado de golpe suyo de esas caras. */
+  | { tipo: 'golpe'; caras: number };
 
 /** Lo que va en la acción: quién lo usa, qué gasta y si gasta su reacción. */
 export type UsoAtajo = { personajeId: string; gastos: GastoAtajo[]; reaccion?: true };
@@ -266,6 +270,13 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
       r.push({ id: 'buscador', nombre: 'Hechizo buscador', etiqueta: `Buscador (${coste} pt)`, titulo: `Gasta ${coste} ${coste === 1 ? 'punto' : 'puntos'} de hechicería (te quedan ${pts.q}): repite el ataque y cuenta el nuevo`, seleccion: { d20: 1 }, ajuste: (n) => ({ tipo: 'repetir', valor: n, quedar: 'nuevo' }), uso: uso([pts.gasto]) });
     }
   }
+  // Las razas, dotes y opciones que cambian una tirada (respuestasRasgo.ts)
+  for (const h of habs) {
+    if (h.mecanicas?.some((m) => m.tipo === 'respuesta')) continue;
+    const x = respuestaDeRasgo(e, p, h, c);
+    const a = x && atajoCasero(e, p, h, { tipo: 'respuesta', ...x.m }, c, { mia, contraMi, deCriatura, d20, salv, falla, reaccion }, x);
+    if (a) r.push(a);
+  }
   // P4: los rasgos caseros (o cualquiera) con su respuesta escrita en la ficha
   for (const h of habs) {
     for (const m of h.mecanicas ?? []) {
@@ -310,6 +321,20 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
     const b = Math.max(1, mod(e, p, 'car'));
     r.push({ id: 'gloriosa', nombre: 'Defensa gloriosa', etiqueta: `Defensa gloriosa +${b} CA`, titulo: `Reacción (te quedan ${gloriosa.q}): +${b} a la CA ${aQuien} contra este ataque`, ajuste: () => sumar(-b), uso: uso([gloriosa.gasto], true) });
   }
+  // Gift of the Metallic Dragon (competencia veces): +competencia a la CA, a ti o a un aliado a 5 pies
+  const pb = () => hoja(e, p).competencia.total;
+  const alas = conUsos(p, /^gift of the metallic dragon$/, pb());
+  if (alas) r.push({ id: 'alas', nombre: 'Alas protectoras', etiqueta: `Alas +${pb()} CA`, titulo: `Reacción (te quedan ${alas.q}): +${pb()} a la CA ${aQuien} contra este ataque`, ajuste: () => sumar(-pb()), uso: uso([alas.gasto], true) });
+  // [2024] Gathered Whispers, Unearthly Scream (competencia veces): +competencia a tu CA contra este ataque
+  const grito = contraMi ? conUsos(p, /^gathered whispers$/, pb()) : null;
+  if (grito) r.push({ id: 'grito', nombre: 'Grito sobrenatural', etiqueta: `Grito +${pb()} CA`, titulo: `Reacción (te quedan ${grito.q}): +${pb()} a tu CA contra este ataque`, ajuste: () => sumar(-pb()), uso: uso([grito.gasto], true) });
+  // Form of the Beast, la cola: +1d8 a la CA mientras dure la Furia
+  if (contraMi && (p.efectos ?? []).some((x) => x.nombre === FURIA) && habs.some(es(/^form of the beast$/))) {
+    r.push({ id: 'cola', nombre: 'Cola', etiqueta: 'Cola +1d8 CA', titulo: 'Reacción (si has elegido la cola, a 10 pies): +1d8 a tu CA contra este ataque', seleccion: sel(8), ajuste: (n) => sumar(-n, '1d8'), uso: uso([], true) });
+  }
+  // Second Chance (mediano, una por descanso): el atacante repite la tirada
+  const segunda = contraMi ? conUsos(p, /^second chance$/, 1) : null;
+  if (segunda) r.push({ id: 'segunda', nombre: 'Segunda oportunidad', etiqueta: 'Segunda oportunidad', titulo: 'Reacción (una por descanso): el atacante repite el d20', seleccion: { d20: 1 }, ajuste: (n) => ({ tipo: 'repetir', valor: n, quedar: 'nuevo' }), uso: uso([segunda.gasto], true) });
   // Desvío arcano (Magia de guerra): +2 a la CA
   if (contraMi && habs.some(es(/^(arcane deflection|desvio arcano)$/))) {
     r.push({ id: 'desvio', nombre: 'Desvío arcano', etiqueta: 'Desvío arcano +2 CA', titulo: 'Reacción: +2 a la CA contra este ataque (hasta tu próximo turno, solo trucos)', ajuste: () => sumar(-2), uso: uso([], true) });
@@ -360,7 +385,7 @@ export function leerCantidad(e: Estado, p: Personaje, texto: string | undefined)
 
 interface Situacion { mia: boolean; contraMi: boolean; deCriatura: boolean; d20: boolean; salv: boolean; falla: boolean; reaccion: boolean }
 
-function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo, c: ContextoTirada, s: Situacion): Atajo | null {
+function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo, c: ContextoTirada, s: Situacion, auto?: RespuestaAutomatica): Atajo | null {
   if (!s.d20) return null;
   if (m.reaccion && !s.reaccion) return null;
   // De quién es la tirada
@@ -381,8 +406,9 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
   // Solo si cambia algo: una salvación propia o de un aliado que falla (lo del enemigo lo filtra la ventana del golpe)
   if (m.soloSiCambia && !s.deCriatura && c.salvacion && !s.falla) return null;
   // Lo que gasta
-  const gastos: GastoAtajo[] = [];
-  if (h.usosMax != null) {
+  const gastos: GastoAtajo[] = [...(auto?.gastos ?? [])];
+  const cuentaUsos = h.usosMax != null && !auto?.sinUso && !auto?.gastos;
+  if (h.usosMax != null && cuentaUsos) {
     if (quedan(h, h.usosMax) <= 0) return null;
     gastos.push({ tipo: 'usos', habilidadId: h.id, max: h.usosMax });
   }
@@ -429,10 +455,10 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
       break;
     }
   }
-  const gasta = [m.reaccion ? 'reacción' : '', h.usosMax != null ? `un uso (te quedan ${quedan(h, h.usosMax)})` : '', h.conjuro?.nivel ? `un espacio de nivel ${h.conjuro.nivel}` : ''].filter(Boolean);
+  const gasta = [m.reaccion ? 'reacción' : '', cuentaUsos ? `un uso (te quedan ${quedan(h, h.usosMax!)})` : '', auto?.gastos?.[0]?.tipo === 'golpe' ? 'un dado de golpe' : auto?.gastos?.length ? auto.deQue ?? 'un dado de superioridad' : '', h.conjuro?.nivel ? `un espacio de nivel ${h.conjuro.nivel}` : ''].filter(Boolean);
   return {
     id: `casero-${h.id}`, nombre: h.nombre, etiqueta, seleccion, ajuste,
-    titulo: `${h.nombre}${gasta.length ? ` · gasta ${gasta.join(', ')}` : ''}`,
+    titulo: `${h.nombre}${gasta.length ? ` · gasta ${gasta.join(', ')}` : ''}${auto?.aviso ? ` (${auto.aviso})` : ''}`,
     uso: { personajeId: p.id, gastos, ...(m.reaccion ? { reaccion: true as const } : {}) },
   };
 }
@@ -456,6 +482,7 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
       r = quitarEfecto(r, id, g.efectoId);
       continue;
     }
+    if (g.tipo === 'golpe') { r = gastarDadoGolpe(r, id, g.caras, 1); continue; }
     const h = (p.habilidades ?? []).find((x) => x.id === g.habilidadId);
     if (!h) throw new Error('Ese rasgo ya no está');
     if (g.tipo === 'dado') {

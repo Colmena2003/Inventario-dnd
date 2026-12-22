@@ -5,11 +5,13 @@ import type { CritDano, EstiloDados, Modo, Tirada } from './dados';
 import type { Edicion } from './ediciones';
 import type { IdHerramienta } from './herramientas';
 import type { Peticion } from './peticiones';
+import type { NivelGanado } from './progresion';
 import type { Records } from './records';
 import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
 import type { Plantilla } from './areasMesa';
 import type { PendienteObjetivo } from './salvacionesPendientes';
+import type { AlImpactar } from './trasGolpe';
 import type { Area } from './alcances';
 import type { EsperaRespuesta } from './ventanaRespuesta';
 
@@ -130,6 +132,12 @@ export interface EfectoTemporal {
   subePvActual?: boolean;
   /** Lo que hace en cada turno de quien lo lleva (porTurno.ts): «2d6 de fuego al comienzo de sus turnos». */
   porTurno?: PorTurno;
+  /** Lo que deja hacer mientras dura, cada cosa con su botón (accionesActivas.ts): otro rayo de Llamar al relámpago. */
+  acciones?: HabilidadPj[];
+  /** Las criaturas que trae (invocaciones.ts): la ventana del Máster las pone en el mapa y se van con él. */
+  invoca?: InvocaDe;
+  /** Espera al siguiente impacto con un arma de quien lo lleva (los castigos de 2014, Absorber elementos): trasGolpe.ts. */
+  golpe?: GolpeEspera;
   /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
   iconoUrl?: string;
   /**
@@ -139,6 +147,87 @@ export interface EfectoTemporal {
   area?: AreaEnMapa;
   /** La criatura en la que convierte a quien lo lleva (Polimorfar…): se transforma mientras dure (polimorfar.ts). */
   forma?: FormaDeConjuro;
+  /** Lo que cambia los ataques de `lanzadorId` contra quien la lleva: la Maldición del filo, el Voto de enemistad (marcas.ts, apuntar.ts). */
+  contra?: ContraMarcado;
+  /** Un escudo que recibe el daño antes que sus PV: con sus propios PV (Arcane Ward) o con dados que se gastan (Bastion of Law). guardas.ts */
+  guarda?: Guarda;
+  /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
+  acabaAl?: 'atacar' | 'atacar-o-lanzar';
+  /** La salvación que repite quien lo lleva para librarse (turnos.ts); al superarla se va con las condiciones de su lanzamiento. */
+  salvacion?: SalvacionRepetida;
+  /** El turno (su `turnoDesde`) en el que ya la repitió y falló. */
+  salvadaEn?: number;
+  /** Al recibir daño se acaba (Patrón hipnótico) o le toca repetir la salvación (Dominar persona). */
+  alDano?: 'acaba' | 'salva';
+  /** Ha recibido daño y le debe esa salvación. */
+  debeSalvar?: true;
+}
+
+/** Las criaturas que trae un conjuro, con su ficha ya calculada para ese lanzamiento. */
+export interface InvocaDe {
+  /** La entrada del compendio de criaturas: «bestial spirit (land)|xphb». */
+  clave: string;
+  ficha: Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
+  cuantas: number;
+  /** Al acabarse el conjuro no se van: se vuelven contra ellos (Conjurar elemental 2014). */
+  hostil?: true;
+  /** Ataca a todos desde que llega (Summon Lesser Demons): la lleva el Máster. */
+  enemiga?: true;
+  /** Ya han salido al mapa: no vuelven a salir aunque caigan. */
+  puesta?: true;
+  /** Adónde pide moverlas quien las trajo, por instancia. */
+  pedidos?: Record<string, { x: number; y: number; en: number }>;
+}
+
+/** Lo que espera a su siguiente impacto con un arma. El daño de más va en los `danoExtra` del efecto y se gasta con él. */
+export interface GolpeEspera {
+  /** Solo cuerpo a cuerpo o solo a distancia. */
+  con?: 'cac' | 'dist';
+  /** Lo que deja en el objetivo, o la salvación que tiene que hacer. */
+  deja?: AlImpactar;
+  /** El conjuro sigue tras el golpe (mantiene cegado al objetivo): lo que dice entonces su efecto. Sin él, se acaba. */
+  sigue?: string;
+  /** Es de un solo ataque: si falla, se pierde (Golpe del céfiro). Su ventaja se va al tirarlo. */
+  unAtaque?: true;
+  /** El ataque que ya ha impactado con él: solo falta su daño. */
+  en?: string;
+}
+
+/** La salvación que se repite para acabar con un efecto, y lo que le pasa cada vez que la falla. */
+export interface SalvacionRepetida {
+  car: Caracteristica;
+  cd: number;
+  /** `dano`: solo cuando recibe daño. */
+  cuando: 'inicio' | 'fin' | 'dano';
+  /** Al fallar recibe este daño (Asesino fantasmal). */
+  dano?: { formula: string; tipo?: string };
+  /** Al fallar gana un nivel de agotamiento (Visión de eones). */
+  agotamiento?: true;
+  /** Cuántas tiene que superar o fallar para que se decida (Carne a piedra: 3 y 3); sin él, una superada basta y no deja de repetirse. */
+  hacen?: { exitos: number; fallos: number; /** Lo que le queda al llegar a los fallos. */ alFallar?: string[]; exitosVan?: number; fallosVan?: number };
+}
+
+/** `pv`: absorbe solo, hasta 0, y se repone. `dados`: los d8 que le quedan, que se gastan al recibir daño. */
+export type Guarda = { pv: number; max: number } | { dados: number; caras: number };
+
+/** Lo que gana quien puso una marca al atacar a quien la lleva. */
+export interface ContraMarcado {
+  ventaja?: true;
+  /** Crítico desde este número del d20. */
+  critico?: number;
+  /** Daño de más: «5», «1d6». Con `condicion`, se elige al tirarlo («una vez por turno»). */
+  dano?: string;
+  condicion?: string;
+  /** El marcado tiene desventaja contra quien lo marcó. */
+  desventajaSuya?: true;
+  /** El marcado tiene desventaja contra todos menos quien lo marcó (Duelo obligado). */
+  desventajaOtros?: true;
+  /** La ventaja es de cualquiera que le ataque, no solo de quien lo marcó (Fuego feérico). */
+  deTodos?: true;
+  /** Se gasta con el siguiente ataque contra él (Saeta guía). */
+  unaVez?: true;
+  /** No le vale ser invisible (Fuego feérico, Luz estelar). */
+  sinInvisible?: true;
 }
 
 /** En qué convierte un conjuro a su objetivo: la ficha copiada del compendio y las reglas con las que se lanzó. */
@@ -162,7 +251,15 @@ export interface AreaEnMapa {
   color: string;
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };
-  dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' };
+  dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' };
+  /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024). */
+  cuando?: 'fin';
+  /** Y además, lo de quien acaba su turno dentro, si es otra cosa (Hambre de Hadar: el ácido). */
+  fin?: { salvacion?: { car: Caracteristica; cd: number }; dano: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' } };
+  /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */
+  nivel?: number;
+  /** Su suelo es terreno difícil: para todos o solo para los enemigos de quien lo lanza. */
+  dificil?: 'todos' | 'enemigos';
 }
 
 /** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
@@ -235,8 +332,10 @@ export interface EfectoAtaque {
   empuje?: { pies: number; atraer?: boolean; /** Solo si es de este tamaño o menor. */ tamanoMax?: Tamano };
 }
 
+export type ModificadorEscalado = Modificador & { escala?: Escala };
+
 /** Lo que sube con el espacio: «+5 por nivel», «+1 objetivo», «+1 cada 2 niveles». */
-export type Escala = { suma: number; cadaNiveles?: number };
+export type Escala = { suma: number; cadaNiveles?: number; /** Los niveles de espacio en los que sube, si no es cada tantos (Arma mágica 2024: 3 y 6). */ tramos?: number[] };
 
 export type TipoConjuro = 'curacion' | 'mejora' | 'dano' | 'control' | 'utilidad';
 
@@ -254,9 +353,9 @@ export interface ObjetivosConjuro {
 
 /** Plantilla de un efecto de conjuro: al lanzarlo se convierte en un EfectoTemporal con los números del espacio usado. */
 export interface EfectoConjuro extends Omit<PlantillaEfecto, 'modificadores'> {
-  modificadores: (Modificador & { escala?: Escala })[];
+  modificadores: ModificadorEscalado[];
   /** PV temporales que da al lanzarlo (False Life). `fijo` y `formula` se suman. */
-  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala };
+  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala; /** Los vuelve a ganar al empezar cada turno (Heroísmo). */ cadaTurno?: true };
   /** Aid: los PV actuales suben lo mismo que el máximo. */
   subePvActual?: boolean;
 }
@@ -323,6 +422,8 @@ export interface DatosConjuro {
   ritual?: boolean;
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
+  /** Es algo que deja hacer un conjuro ya lanzado (accionesActivas.ts): el efecto del que sale, su regla y su nivel. */
+  repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true };
   /**
    * Solo en los innatos: cada uso de más lo lanza un nivel más alto, hasta estos usos de una vez (las cargas de una
    * Wand of Fireballs: 1 carga, nivel 3; 2 cargas, nivel 4…).
@@ -530,6 +631,8 @@ export interface HabilidadPj {
   usosGratis?: boolean;
   /** Tiene tantos usos como su bonificador por competencia: suben solos con el nivel (usosRaza.ts, `usosPorCompetenciaDe`). */
   usosPb?: boolean;
+  /** Sus usos se han leído de su texto (recetaTexto.ts) y suben con el nivel; sin ella, los ha puesto alguien a mano. */
+  usosTexto?: boolean;
   /** Lo que hace solo: armas que añade a la hoja y pasivas que se aplican al lanzar conjuros (mecanicasRasgo.ts). */
   mecanicas?: MecanicaRasgo[];
   /** Una resistencia que se elige y se puede cambiar (Fiendish Resilience, A2.12): de qué tipos y cuándo se cambia. */
@@ -607,6 +710,8 @@ export interface Personaje {
   descripcion?: string;
   /** Cada clase con su nivel y, si ya la eligió, su subclase (nombre del manual e id del compendio). */
   clases: { clase: string; nivel: number; subclase?: string; subclaseId?: string }[];
+  /** Los niveles subidos con el compendio, en orden: qué se eligió y qué dio cada uno (rehacerNivel.ts). Los de antes de guardarlo no están. */
+  niveles?: NivelGanado[];
   px?: number;
   pvActual: number;
   /** PV temporales: el daño los gasta antes que los normales y no se suman entre sí. */
@@ -698,6 +803,10 @@ export interface Personaje {
    * «resurgimiento» (Resurgimiento salvaje, un uso por un espacio de nivel 1) y «mago» (Archidruida, Mago de la naturaleza).
    */
   formaCanjes?: ('resurgimiento' | 'mago')[];
+  /** Los interruptores de la barra que ha tocado (pasivas.ts). */
+  pasivas?: Record<string, boolean>;
+  /** Qué hace la app con cada una de sus reacciones; la que no está, se pregunta (preferencias.ts). */
+  reacciones?: Record<string, 'sola' | 'nunca'>;
   /** Lo que ha explorado en cada escena con la visión encendida, para verlo igual desde cualquier dispositivo (explorado.ts). */
   explorado?: import('./explorado').Explorado;
 }
@@ -753,7 +862,12 @@ export type ObjetivoMod =
   // Economía de acción (economia.ts): acciones, adicionales y reacciones de más (Acelerar, un rasgo, un objeto)
   | 'acciones' | 'adicionales' | 'reacciones'
   // [5e] Acelerar (Haste): dobla todas sus velocidades
-  | 'velocidadDoble';
+  | 'velocidadDoble'
+  // Lo que dejan los conjuros en quien falla (efectosConjuro.ts): suma o resta a todas sus velocidades, a la mitad, a 0, un
+  // tope, y sin recuperar PV o sin ataques de oportunidad
+  | 'velocidad' | 'velocidadMitad' | 'velocidadCero' | 'velocidadMax' | 'sinCuracion' | 'sinOportunidad' | 'noProvoca'
+  // [5e] Trance of Order: su d20 no baja de `valor` en ataques, pruebas y salvaciones, y nadie le ataca con ventaja
+  | 'minimoD20' | 'sinVentajaContra';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
@@ -1246,6 +1360,8 @@ export interface DetalleCondicion {
    * contra ella en vez de contra la de la fórmula (forcejeo.ts).
    */
   escapeCd?: number;
+  /** [5e] Lo que se tira, con una acción, para librarse de lo que puso un conjuro (Telaraña: Fuerza contra su CD). Vacío: sale solo. */
+  zafar?: { cd: number; pruebas: ('atletismo' | 'arcanos' | 'fue' | 'des')[] };
 }
 
 /**
@@ -1291,6 +1407,8 @@ export interface Instancia {
   usosGastados?: Record<string, number>;
   /** Convertida en otra criatura por un conjuro (polimorfar.ts): mientras dure, su plantilla es la de esa. */
   forma?: FormaSalvaje;
+  /** Quién la ha traído y con qué efecto (invocaciones.ts): se va con él. */
+  invocada?: { personajeId: string; efectoId: string; hostil?: true; enemiga?: true };
   /**
    * Las resistencias e inmunidades que ven los jugadores sobre su token (con la regla de mesa «a la vista»). Las pone la
    * mesa al crearla y al cambiar la ficha; nunca las vulnerabilidades, que son solo del Máster.
@@ -1392,6 +1510,8 @@ export interface Economia {
   escondido?: { total: number; desde: number };
   /** Ayuda (Help) contra ese enemigo: el próximo ataque de un aliado contra él tiene ventaja. Gastada si un ataque lleva su `id`. */
   ayuda?: { id: string; objetivo: string };
+  /** Ataques que le ha dado un rasgo con su acción adicional o su reacción (Polearm Master, Ráfaga de golpes): los siguientes no gastan nada. */
+  sueltos?: number;
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
 }
@@ -1517,7 +1637,7 @@ export interface ParteDano {
 export interface DanoPendiente {
   partes: ParteDano[];
   /** Lo que hace al que supera la salvación. */
-  alSuperar?: 'mitad' | 'nada';
+  alSuperar?: 'mitad' | 'nada' | 'todo';
   /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
   car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
@@ -1620,6 +1740,8 @@ export interface TarjetaLanzamiento {
   golpes?: GolpeObjetivo[];
   /** Se repite sobre quien está dentro de su área (no se gasta nada). */
   repeticion?: true;
+  /** El ataque de una criatura: a quién ha atacado, si impacta y si es cuerpo a cuerpo (para contraatacar: contraataque.ts). */
+  ataques?: { actorId: string; impacta: boolean; cac: boolean }[];
   /** El golpe de una criatura aún sin aplicar: espera las reacciones de sus objetivos (ventanaRespuesta.ts, P1). */
   espera?: EsperaRespuesta;
 }
@@ -1672,6 +1794,10 @@ export type EntradaRegistro = {
     ayuda?: string;
     /** En un ataque: hasta dónde llega el arma o el conjuro («5 pies», «80/320 pies»), en pequeño en el mensaje. */
     alcance?: string;
+    /** En un ataque cuerpo a cuerpo: va sin intención de matar (pasivas.ts); a 0 PV, la criatura queda inconsciente. */
+    noLetal?: true;
+    /** En un ataque: lo que deja en su objetivo si impacta (Rayo de escarcha, los castigos): trasGolpe.ts. */
+    alImpactar?: AlImpactar[];
   }
   /** Quien ataca (o el DM) confirma si el ataque `respondeA` impacta. No sale suelta: la enseña su ataque. */
   | { tipo: 'impacto'; respondeA: string; impacta: boolean }
@@ -1732,6 +1858,10 @@ export interface ObjetivoAplicado {
   /** Su salvación, si la tiró (A2.8, salvaciones.ts): lo que sacó y si la superó (entonces la cantidad ya es la mitad o 0). */
   salvacion?: { car: Caracteristica; cd: number; total: number; supera: boolean };
   temp?: [number, number];
+  /** Los PV de su escudo (Arcane Ward) antes y después, si se llevó parte del golpe. */
+  guarda?: [number, number];
+  /** El golpe no era letal: ha quedado inconsciente en vez de morir. */
+  noqueado?: true;
   /** Un personaje: sus salvaciones de muerte antes y después (un golpe a 0 PV suma fallos). */
   muerte?: [Personaje['muerte'] | null, Personaje['muerte'] | null];
 }

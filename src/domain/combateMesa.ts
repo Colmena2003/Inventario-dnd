@@ -1,4 +1,4 @@
-// El combate en el tablero (B4, docs/hoja-de-ruta/PC1-MESA.md, M-4). El motor ya existe (iniciativa.ts, turnos.ts,
+// El combate en el tablero (B4, docs/archivo/PC1-MESA.md, M-4). El motor ya existe (iniciativa.ts, turnos.ts,
 // porTurno.ts, economia.ts): esto solo junta lo que la Mesa necesita para enseñarlo sobre el mapa.
 //   · «Añadir al combate» lo que hay seleccionado: de fichas a actores, sin repetir y sin los que ya están en el orden;
 //   · dónde está la ficha de quien actúa, para que la cámara la siga o se centre al hacer clic en su retrato;

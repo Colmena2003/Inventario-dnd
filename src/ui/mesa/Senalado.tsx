@@ -76,7 +76,7 @@ export function AlcanceMovimiento({ escenaId, esDm, vistas, g, lim, arrastrada, 
     const ev = visionDe(esc);
     const visto = (p: Punto) => esDm || (asomaDeLaNiebla(esc?.niebla, p.x, p.y, tam) && (!campo || !ev || fichaVista(campo, ev, p, tam)));
     const l = alcanzables(v.ficha, restanteDe(estado, actorId, modo).queda, {
-      regla: reglasMesaDe(estado).diagonales, tam, dificil: dificilDe(estado, escenaId), ...lastreDe(estado, actorId),
+      regla: reglasMesaDe(estado).diagonales, tam, dificil: dificilDe(estado, escenaId, actorId), ...lastreDe(estado, actorId),
       // Por lo que no se ve tampoco se pasa: si no, un hueco en la mancha delataría un muro a oscuras
       para: (a, b) => fuera(b) || !visto(b) || (!esDm && pasoContraMuro(esc, a, [b], tam) >= 0),
     });

@@ -13,6 +13,7 @@ import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeR
 import { idMaestria } from './maestrias';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
+import { competenciasMulticlase } from './multiclase';
 import { modificador, nivelTotal } from './reglas';
 import { conConjurosDeSubclase } from './conjurosSubclase';
 import { claseDelCompendio, conSubclase, slug } from './subclases';
@@ -80,6 +81,23 @@ export interface Ganancia {
   conjurosRasgo: ConConjuros[];
 }
 
+/** Un nivel ya subido: lo que se eligió y lo que dejó en la ficha. */
+export interface NivelGanado {
+  claseId: string;
+  nivel: number;
+  d: DecisionesNivel;
+  /** PV máximos que dio, sin objetos. */
+  pv: number;
+  /** Ids de los rasgos y conjuros que añadió. */
+  nuevos: string[];
+  /** En este nivel se eligió la subclase. */
+  subclase?: true;
+  /** Al crear por encima de nivel 1, los conjuros podían ser de cualquiera de los que ya lanza. */
+  nivelMax?: number;
+  /** Las habilidades que dio entrar en esta clase como multiclase. */
+  habilidades?: Habilidad[];
+}
+
 export interface DecisionesNivel {
   /** Lo que salió en el dado de golpe; sin él, el valor fijo. */
   pv?: number;
@@ -134,7 +152,7 @@ function conjurosDe(clase: EntradaClase, nivel: number, nivelMaxForzado?: number
   return { trucos, conjuros, nivelMax, modo };
 }
 
-const entradaDe = (p: Personaje | undefined, clase: EntradaClase) => p?.clases.find((c) => claseDelCompendio([clase], c.clase, clase.version));
+export const entradaDe = (p: Personaje | undefined, clase: EntradaClase) => p?.clases.find((c) => claseDelCompendio([clase], c.clase, clase.version));
 
 /** Qué da el nivel `nivel` de esa clase a ese personaje; `subclaseId` es la que está eligiendo ahora, si elige. */
 /** Al crear a nivel N, `nivelMaxForzado` es el nivel de conjuro que alcanza al final: el total de conocidos es libre hasta ese nivel (se pueden haber cambiado al subir). */
@@ -272,6 +290,22 @@ const rasgoDeClase = (clase: EntradaClase, r: RasgoClase, id: string): Habilidad
  * Con `sinConjuros` no exige los trucos y conjuros de ese nivel ni los añade (la vista previa del creador, que los elige después).
  */
 export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d0: DecisionesNivel, ids: () => string, nivelMaxForzado?: number, sinConjuros = false): Personaje {
+  const p = sumarNivel(p0, cat, clase, nivel, d0, ids, nivelMaxForzado, sinConjuros);
+  if (sinConjuros) return p;
+  const antes = new Set((p0.habilidades ?? []).map((h) => h.id));
+  const teniaSub = !!entradaDe(p0, clase)?.subclaseId;
+  // Lo que ha dado este nivel, para poder quitarlo o rehacerlo después (rehacerNivel.ts)
+  const registro: NivelGanado = {
+    claseId: clase.id, nivel, d: sinVacios(d0), pv: p.pvMax - (nivelTotal(p0) ? p0.pvMax : 0), nuevos: (p.habilidades ?? []).filter((h) => !antes.has(h.id)).map((h) => h.id),
+    ...(!teniaSub && entradaDe(p, clase)?.subclaseId ? { subclase: true as const } : {}), ...(nivelMaxForzado ? { nivelMax: nivelMaxForzado } : {}),
+  };
+  return { ...p, niveles: [...(p0.niveles ?? []), registro] };
+}
+
+/** Lo elegido, sin las claves sin valor (la ficha viaja al servidor como JSON). */
+const sinVacios = (d: DecisionesNivel): DecisionesNivel => JSON.parse(JSON.stringify(d)) as DecisionesNivel;
+
+function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d0: DecisionesNivel, ids: () => string, nivelMaxForzado: number | undefined, sinConjuros: boolean): Personaje {
   const d = sinConjuros ? { ...d0, conjuros: undefined } : d0;
   const tiene = entradaDe(p0, clase);
   if ((tiene?.nivel ?? 0) !== nivel - 1) throw new Error(`${clase.nombre}: el siguiente nivel es el ${(tiene?.nivel ?? 0) + 1}`);
@@ -360,13 +394,36 @@ export function clasesParaSubir(cat: Catalogo, p: Personaje): { clase: EntradaCl
     .sort((a, b) => Number(a.nueva) - Number(b.nueva) || a.clase.nombre.localeCompare(b.clase.nombre, 'es'));
 }
 
+/** Lo que falta por elegir al entrar en una clase nueva siendo ya de otra: la habilidad del bardo, el explorador o el pícaro. */
+export function faltaMulticlase(p: Personaje, clase: EntradaClase, d: DecisionesNivel): string[] {
+  if (entradaDe(p, clase) || !nivelTotal(p)) return [];
+  const { elige } = competenciasMulticlase(clase, clase.version);
+  const tiene = new Set(p.competencias?.habilidades ?? []);
+  return (d.habilidades ?? []).filter((h) => !tiene.has(h)).length === elige ? [] : [`${clase.nombre}: elige ${elige === 1 ? 'una habilidad' : `${elige} habilidades`}`];
+}
+
+/** El siguiente nivel de esa clase en la ficha; si es una clase nueva, con sus competencias reducidas de multiclase. */
+export function nivelEnFicha(p: Personaje, cat: Catalogo, clase: EntradaClase, d: DecisionesNivel, ids: () => string, nivelMax?: number): Personaje {
+  const actual = entradaDe(p, clase)?.nivel ?? 0;
+  if (actual || !nivelTotal(p)) return aplicarNivel(p, cat, clase, actual + 1, d, ids, nivelMax);
+  const falta = faltaMulticlase(p, clase, d);
+  if (falta.length) throw new Error(falta[0]);
+  const multi = competenciasMulticlase(clase, clase.version);
+  const rasgo: HabilidadPj = { id: ids(), nombre: `Competencias de multiclase: ${clase.nombre}`, tipo: 'clase', mecanica: 'texto', descripcion: multi.texto, compendioId: `${clase.id}:competencias-multiclase` };
+  const habilidades = (d.habilidades ?? []).slice(0, multi.elige);
+  const con = habilidades.length ? { ...p, competencias: { ...p.competencias, habilidades: [...(p.competencias?.habilidades ?? []), ...habilidades] } } : p;
+  const r = aplicarNivel({ ...con, habilidades: [...(p.habilidades ?? []), rasgo] }, cat, clase, 1, d, ids, nivelMax);
+  const ultimo = r.niveles!.at(-1)!;
+  return { ...r, niveles: [...r.niveles!.slice(0, -1), { ...ultimo, nuevos: [rasgo.id, ...ultimo.nuevos], ...(habilidades.length ? { habilidades } : {}) }] };
+}
+
 /** Sube de nivel a un personaje de la party en esa clase y pone al día los usos que dependen del nivel. */
 export function subirNivel(e: Estado, personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel, ids: () => string): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   if (!p) throw new Error('El personaje ya no existe');
   const clase = cat.clases.find((c) => c.id === claseId);
   if (!clase) throw new Error('Esa clase no está en el compendio de esta edición');
-  const nuevo = aplicarNivel(p, cat, clase, (entradaDe(p, clase)?.nivel ?? 0) + 1, d, ids);
+  const nuevo = nivelEnFicha(p, cat, clase, d, ids);
   const r = ajustarUsosPorNivel({ ...e, personajes: e.personajes.map((x) => (x.id === p.id ? nuevo : x)) }, p.id);
   // Los PV actuales suben lo mismo que el máximo de la hoja, con la CON de raza, objetos y dotes (la mejora de CON
   // de este nivel cuenta en todos los anteriores)

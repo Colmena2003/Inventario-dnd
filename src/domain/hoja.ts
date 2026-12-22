@@ -17,7 +17,8 @@ import { ataquesDeForma, competenciaBestia, conCuerpoDeForma, esLuna, lanzaEnFor
 import { edicionPj, type Edicion } from './ediciones';
 import { rasgosIniciativa, type RasgoIniciativa } from './iniciativaRasgos';
 import { usa } from './herramientas';
-import { competenciasEquipo, competenteConArma, competenteConArmadura, type CompetenciasEquipo } from './competenciasEquipo';
+import { ajustesPasivas } from './pasivas';
+import { armaDeObjeto, competenciasEquipo, competenteConArma, competenteConArmadura, type CompetenciasEquipo } from './competenciasEquipo';
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
@@ -33,6 +34,7 @@ import type {
 } from './tipos';
 import { sinAcentos } from './texto';
 import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
+import { fuerzaIndomable, modsPasivasNivel } from './pasivasNivel';
 import { auras, CONDICION_FURTIVO, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
@@ -179,7 +181,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const edicion = edicionPj(e, p0);
   // Los pasivos de clase (Crítico mejorado, Alma de diamante…) y las auras de paladín cercanas (pasivasClase.ts)
   // En forma salvaje, también las pasivas de la bestia que la ficha sabe aplicar (Olfato agudo, Tácticas de manada…)
-  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...auras(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
+  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...modsPasivasNivel(e, p, edicion), ...auras(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
@@ -268,6 +270,11 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
 
   // Suerte del mediano: repite los 1 del d20 (pruebas, salvaciones y ataques)
   const suerte = suerteMediano(p);
+  // Trance of Order: el d20 no baja de 10 en ninguna tirada; Indomitable Might: en las de Fuerza, ni el total de su Fuerza
+  const minimo = mods.find((x) => x.objetivo === 'minimoD20' && x.valor);
+  const conMinimo = (v: Valor): Valor => (minimo ? conAjusteD20(v, { minimo: Math.max(minimo.valor!, v.ajusteD20?.minimo ?? 0), origen: minimo.origen }) : v);
+  const indomable = fuerzaIndomable(p, edicion);
+  const conFuerza = (v: Valor): Valor => (indomable ? conAjusteD20(v, { minimo: Math.min(20, Math.max(1, car.fue.total - v.total)), origen: indomable.origen }) : v);
   // Pruebas: desventajas comunes
   const desvPrueba = (k: Caracteristica, v: Valor) => {
     let r = v;
@@ -292,8 +299,11 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // [5e] Enanos, medianos y gnomos: 25 pies en 2014 y 30 en 2024 (si la ficha no trae la suya)
   const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) && edicion === '2014' ? 25 : 30);
   const velForma = forma ? velocidadesForma(forma.ficha.velocidad) : null;
+  let caminar = base;
   const velocidad = Object.fromEntries(MOVS.map((m) => {
     let v = aplicar(velForma ? valor(velForma[m] ?? 0, bestia) : m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
+    // Lo que un conjuro le quita (o da) a todas (Rayo de escarcha: −10)
+    if (v.total > 0) v = aplicar(v, mods, ['velocidad']);
     // Movimiento rápido, Movimiento sin armadura y Deambular, según lo que lleve puesto
     if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') })) v = sumar(v, x.origen, x.valor);
     if (v.total > 0) {
@@ -303,14 +313,24 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
       // [5e] A la mitad, redondeando hacia abajo (round down): 25 → 12
       const mitad = (n: number) => Math.ceil(Math.max(0, n) / 2);
       if (sac.velMitad) v = sumar(v, 'Hambre (mitad)', -mitad(v.total));
+      const aMitad = mods.find((x) => x.objetivo === 'velocidadMitad');
+      if (aMitad && v.total > 0) v = sumar(v, `${aMitad.origen} (mitad)`, -mitad(v.total));
       for (const c of cond.velocidadMitad) v = sumar(v, `${c} (mitad)`, -mitad(v.total));
       if (cond.penVelocidad) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penVelocidad);
       // [5e] Acelerar dobla la velocidad que tenga (un enano con 25 pasa a 50); dos efectos no la cuadruplican
       const doble = mods.find((x) => x.objetivo === 'velocidadDoble');
       if (doble && v.total > 0) v = sumar(v, `${doble.origen} (×2)`, v.total);
+      const tope = mods.filter((x) => x.objetivo === 'velocidadMax' && (x.valor ?? 0) < v.total).sort((a, b) => (a.valor ?? 0) - (b.valor ?? 0))[0];
+      if (tope) v = sumar(v, `${tope.origen} (${tope.valor} como mucho)`, (tope.valor ?? 0) - v.total);
+      const aCero = mods.find((x) => x.objetivo === 'velocidadCero');
+      if (aCero && v.total > 0) v = sumar(v, `${aCero.origen} (velocidad 0)`, -v.total);
       if (cond.velocidadCero.length && v.total > 0) v = sumar(v, `${cond.velocidadCero.join(', ')} (velocidad 0)`, -v.total);
       v = { ...v, total: Math.max(0, v.total) };
     }
+    if (m === 'caminar') caminar = v.total;
+    // «A flying speed equal to your walking speed»: la de caminar ya con todo lo suyo
+    const igual = m === 'caminar' ? undefined : mods.find((x) => x.objetivo === `vel:${m}` && x.texto === 'caminar');
+    if (igual && caminar > v.total) v = sumar(v, igual.origen, caminar - v.total);
     return [m, v];
   })) as Record<Movimiento5e, Valor>;
 
@@ -347,7 +367,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     v = marcarTodas(v, 'desv', [...cond.desvSalv, ...(k === 'des' ? cond.desvSalvDes : [])]);
     v = penD20(v);
     if (suerte) v = conAjusteD20(v, suerte);
-    return [k, { ...v, competente }];
+    if (k === 'fue' && indomable?.salvaciones) v = conFuerza(v);
+    return [k, { ...conMinimo(v), competente }];
   })) as Hoja['salvaciones'];
 
   // Habilidades
@@ -371,14 +392,15 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // Talento fiable: con competencia, el d20 no baja de 10
     if (competente && fiable) v = conAjusteD20(v, { minimo: fiable.valor, origen: fiable.origen });
     else if (dragon && (c === 'int' || c === 'sab')) v = conAjusteD20(v, DRAGON);
-    return [k, { ...v, competente, pericia: esPericia, car: c }];
+    if (c === 'fue') v = conFuerza(v);
+    return [k, { ...conMinimo(v), competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 
   const pruebas = Object.fromEntries(CARS.map((k) => {
     const media = mitadCompetencia(p, edicion, prof, { car: k, habilidad: false });
     const v = valor(mod[k], ABREV_CAR[k]);
     const r = desvPrueba(k, aplicar(media ? sumar(v, media.origen, media.valor) : v, mods, ['pruebas:todas', `prueba:${k}`]));
-    return [k, dragon && (k === 'int' || k === 'sab') ? conAjusteD20(r, DRAGON) : r];
+    return [k, conMinimo(dragon && (k === 'int' || k === 'sab') ? conAjusteD20(r, DRAGON) : k === 'fue' ? conFuerza(r) : r)];
   })) as Hoja['pruebas'];
 
   // [5e] Pasiva = 10 + la habilidad; ventaja +5 y desventaja −5
@@ -406,7 +428,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // [5e] La carga variante solo afecta a las tiradas de FUE, DES o CON
     if (sobrecargado && FISICAS.includes(carConj)) ataque = marcar(ataque, 'desv', 'Sobrecargado');
     ataque = penD20(marcarTodas(marcarTodas(ataque, 'desv', cond.desvAtaques), 'vent', cond.ventAtaques));
-    conjuros = { car: carConj, cd, ataque };
+    conjuros = { car: carConj, cd, ataque: conMinimo(ataque) };
   }
 
   // Sentidos
@@ -479,6 +501,8 @@ function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
   if (h.condiciones.penD20) bono = sumar(bono, `Agotamiento ${h.condiciones.agotamiento}`, -h.condiciones.penD20);
   const suerte = suerteMediano(h.p);
   if (suerte) bono = conAjusteD20(bono, suerte);
+  const minimo = h.mods.find((x) => x.objetivo === 'minimoD20' && x.valor);
+  if (minimo) bono = conAjusteD20(bono, { minimo: minimo.valor!, origen: minimo.origen });
   return bono;
 }
 
@@ -488,7 +512,7 @@ const DRAGON = { minimo: 10, origen: 'Dragón' };
 export const salvacionConcentracion = (p: Personaje, h: Hoja): Valor => (conDragon(p) ? conAjusteD20(h.salvaciones.con, DRAGON) : h.salvaciones.con);
 
 /** Daños extra de los objetos y efectos activos, salvo los del propio objeto y, a distancia, los que son solo cuerpo a cuerpo. */
-const extrasActivos = (h: BaseAtaque, distancia: boolean, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId && !(distancia && x.aplicaA?.includes('dano:cac'))).map((x) => {
+const extrasActivos = (h: BaseAtaque, distancia: boolean, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId && !x.aplicaA?.includes(distancia ? 'dano:cac' : 'dano:dist')).map((x) => {
   const [dadoX, ...tipo] = x.texto!.trim().split(/\s+/);
   return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen, ...(x.condicion ? { condicion: x.condicion } : {}) };
 });
@@ -678,6 +702,12 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     danoMod = sumar(danoMod, o.nombre, o.bonoDano ?? 0);
   }
   danoMod = aplicar(danoMod, h.mods, objetivosDano(distancia, car));
+  // Los interruptores de la barra: Great Weapon Master y Sharpshooter (pasivas.ts)
+  const aDistancia = armaDist || (distancia && armaDeObjeto(o) === 'dart');
+  for (const x of ajustesPasivas(h.p, h.edicion, { pesada: props.has('pesada'), distancia, aDistancia, competente }, h.competencia.total)) {
+    if (x.ataque) bono = sumar(bono, x.origen, x.ataque);
+    danoMod = sumar(danoMod, x.origen, x.dano);
+  }
   const furtivo = furtivoDe(h.p);
 
   const extras = [

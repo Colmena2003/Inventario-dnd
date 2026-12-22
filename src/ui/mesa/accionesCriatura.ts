@@ -56,7 +56,7 @@ export function useAccionesCriatura() {
     // Los ataques de conjuro salen después, como los de un personaje: cada uno con su botón de daño en el registro
     const tras = hecho.then(async () => {
       for (const a of plan.ataques) {
-        const tirado = await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) });
+        const tirado = await tirarYAnotar(a.tirada, { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.alImpactar ? { alImpactar: a.alImpactar } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) });
         if (tirado?.tipo === 'tirada') ataqueLanzado(tirado.id, !!tirado.objetivos?.length);
       }
       if (plan.tarjetaTras) escribir({ tipo: 'lanzamiento', lanzamiento: { ...plan.tarjetaTras, criatura: el.lanzadorId } });

@@ -16,7 +16,13 @@ export const CARAS: Record<DadoEstandar, number> = { d4: 4, d6: 6, d8: 8, d10: 1
 export const MIN_CARAS = 2;
 export const MAX_CARAS = 1000;
 
-export const carasDe = (t: TipoDado) => Number(t.slice(1));
+export const carasDe = (t: TipoDado) => Number(t.replace('-', '').slice(1));
+/**
+ * Un dado que resta (Perdición: −1d4): en una selección va con el signo delante del tipo («-d4») y, ya tirado, con el valor
+ * en negativo, así el total sale solo.
+ */
+export const queResta = (t: TipoDado): TipoDado => `-${t}` as TipoDado;
+const resta = (t: string) => t.startsWith('-');
 export const esEstandar = (t: string): t is DadoEstandar => (TIPOS_DADO as readonly string[]).includes(t);
 const esTipoDado = (t: unknown): t is TipoDado =>
   typeof t === 'string' && /^d[1-9]\d*$/.test(t) && carasDe(t as TipoDado) >= MIN_CARAS && carasDe(t as TipoDado) <= MAX_CARAS;
@@ -142,9 +148,10 @@ const conSigno = (n: number) => (n >= 0 ? `+ ${n}` : `− ${-n}`);
 
 /** «2d6 + 1d20 + 3» */
 export function formula(s: Seleccion, modificador = 0) {
-  const partes = tiposDe(s).map((t) => `${s[t]}${t}`);
-  if (!partes.length) return modificador ? String(modificador) : '';
-  return partes.join(' + ') + (modificador ? ` ${conSigno(modificador)}` : '');
+  const partes = tiposDe(s).filter((t) => !resta(t)).map((t) => `${s[t]}${t}`);
+  const menos = tiposDe(s).filter(resta).map((t) => ` − ${s[t]}${t.slice(1)}`).join('');
+  if (!partes.length && !menos) return modificador ? String(modificador) : '';
+  return (partes.join(' + ') + menos).trim() + (modificador ? ` ${conSigno(modificador)}` : '');
 }
 
 /** Entero uniforme de 1 a `caras` sin sesgo (se descartan los valores que sobran del rango). */
@@ -171,7 +178,10 @@ export const generadorCon = (aj?: AjusteDados, generar: (caras: number) => numbe
 } : generar);
 
 export function tirar(s: Seleccion, generar: (caras: number) => number = azar) {
-  return tiposDe(s).flatMap((tipo) => Array.from({ length: s[tipo] ?? 0 }, () => ({ tipo, valor: generar(carasDe(tipo)) })));
+  return tiposDe(s).flatMap((tipo) => Array.from({ length: s[tipo] ?? 0 }, () => {
+    const valor = generar(carasDe(tipo));
+    return resta(tipo) ? { tipo: tipo.slice(1) as TipoDado, valor: -valor } : { tipo, valor };
+  }));
 }
 
 /** Índices de los d20 que no cuentan por ventaja o desventaja. */
@@ -263,7 +273,7 @@ export function criticoDe(t: Pick<Tirada, 'dados' | 'modo' | 'critMin' | 'sinCri
 /** «2d6 + 1d20 + 3» a partir de los dados ya tirados. Con ventaja o desventaja, el d20 de más no cuenta en la fórmula. */
 export function formulaDe(t: Pick<Tirada, 'dados' | 'modificador'> & { modo?: Modo }) {
   const s: Seleccion = {};
-  for (const d of t.dados) s[d.tipo] = (s[d.tipo] ?? 0) + 1;
+  for (const d of t.dados) { const k = d.valor < 0 ? queResta(d.tipo) : d.tipo; s[k] = (s[k] ?? 0) + 1; }
   if (t.modo && (s.d20 ?? 0) >= 2) s.d20 = s.d20! - 1;
   return formula(s, t.modificador);
 }
@@ -462,7 +472,7 @@ export function esTirada(x: unknown): x is Tirada {
     && (t.danoCritico === undefined || typeof t.danoCritico === 'boolean')
     && (t.minimo === undefined || (Number.isInteger(t.minimo) && Math.abs(t.minimo) <= MAX_MODIFICADOR))
     && Array.isArray(t.dados) && t.dados.length > 0 && t.dados.length <= MAX_DADOS
-    && t.dados.every((d) => esTipoDado(d?.tipo) && Number.isInteger(d.valor) && d.valor >= 1 && d.valor <= carasDe(d.tipo))
+    && t.dados.every((d) => esTipoDado(d?.tipo) && Number.isInteger(d.valor) && d.valor !== 0 && Math.abs(d.valor) <= carasDe(d.tipo))
     && partesValidas(t);
 }
 

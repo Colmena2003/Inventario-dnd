@@ -441,7 +441,7 @@ export function MesaDados() {
             const clase = fuera.has(r.indice) ? 'descartado' : critico(d, t.critMin) ?? '';
             return (
               <span key={i} className={`dado-valor ${clase} ${r.y < 70 * escala ? 'debajo' : ''}`} style={{ left: r.x, top: r.y, '--c': (estilos[r.indice] ?? t.estilo).color } as CSSProperties}>
-                {d.valor}
+                {d.valor < 0 ? `−${-d.valor}` : d.valor}
               </span>
             );
           })}
@@ -453,7 +453,7 @@ export function MesaDados() {
             {t.dados.length > 1 || t.modificador ? (
               <span className="dt-desglose">
                 {t.dados.map((d, i) => (
-                  <span key={i}>{i > 0 && (fuera.has(i) || fuera.has(i - 1) ? ' · ' : ' + ')}{fuera.has(i) ? <s>{d.valor}</s> : d.valor}</span>
+                  <span key={i}>{i > 0 && (fuera.has(i) || fuera.has(i - 1) ? ' · ' : d.valor < 0 ? ' − ' : ' + ')}{fuera.has(i) ? <s>{d.valor}</s> : Math.abs(d.valor)}</span>
                 ))}
                 {t.modificador ? (t.modificador > 0 ? ` + ${t.modificador}` : ` − ${-t.modificador}`) : ''}
               </span>

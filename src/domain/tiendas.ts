@@ -309,6 +309,10 @@ export function reponerTiendas(l: Tienda[], dia: number): Tienda[] {
   return cambia ? nueva : l;
 }
 
+/** Hay algo que reponer ese día. Sin tiendas, nunca: comparar dos listas vacías distintas daba siempre que sí, y la web del
+ *  Máster se quedaba repitiendo la acción sin parar. */
+export const tocaReponer = (l: Tienda[] | undefined, dia: number) => !!l?.length && reponerTiendas(l, dia) !== l;
+
 /** Las tiendas que salen en la lista: todas menos las trastiendas (van con su tienda). */
 export const tiendasDeLista = (l: Tienda[]) => l.filter((t) => !t.de);
 

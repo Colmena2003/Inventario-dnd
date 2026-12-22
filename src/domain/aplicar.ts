@@ -6,7 +6,9 @@
 
 import { ataqueFormaMagico } from './formaSalvaje';
 import type { SalvacionObjetivo } from './salvaciones';
-import { actorDe, ajustarDano, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
+import { edicionDeActor } from './ediciones';
+import { fijarGuarda, pvGuarda } from './guardas';
+import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
 import { MAX_PARTES } from './dados';
 import type { EntradaRegistro, Estado, Objeto, ObjetivoAplicado, ParteAplicada } from './tipos';
 import { anotar } from './registro';
@@ -77,6 +79,13 @@ export function danoMagico(e: Estado, entradaId?: string, vueltas = 0): boolean 
   return (!!o && armaMagica(o)) || ataqueFormaMagico(pj, id) || danoMagico(e, x.respondeA, vueltas + 1);
 }
 
+/** ¿Lo hace un conjuro? (la resistencia al daño de los conjuros: ni un arma mágica ni un rasgo lo son). */
+export function danoDeConjuro(e: Estado, entradaId?: string, vueltas = 0): boolean {
+  if (!entradaId || vueltas > 5) return false;
+  const x = (e.registro ?? []).find((r) => r.id === entradaId);
+  return x?.tipo === 'lanzamiento' ? !x.lanzamiento.rasgo : x?.tipo === 'tirada' && danoDeConjuro(e, x.respondeA, vueltas + 1);
+}
+
 /** [5e] Un arma plateada también atraviesa las resistencias que excluyen ataques no plateados. */
 export function danoPlateado(e: Estado, entradaId?: string, vueltas = 0): boolean {
   if (!entradaId || vueltas > 5) return false;
@@ -91,14 +100,30 @@ export function danoPlateado(e: Estado, entradaId?: string, vueltas = 0): boolea
  * El daño de varios tipos que de verdad recibe [5e]: las defensas de cada tipo solo tocan a su parte (resistente al
  * relámpago: 10 perforante + 8 relámpago son 10 + 4).
  */
-export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[], magico = false, plateado = false): { hecho: number; partes: ParteAplicada[] } | null {
+export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[], magico = false, plateado = false, conjuro = false): { hecho: number; partes: ParteAplicada[] } | null {
   const a = actorDe(e, id);
   if (!a) return null;
   const r = partes.map((x) => {
-    const d = ajustarDano(a, x.cantidad, x.tipoDano, magico, plateado);
+    const d = ajustarDano(a, x.cantidad, x.tipoDano, magico, plateado, conjuro);
     return { ...(x.tipoDano ? { tipoDano: x.tipoDano } : {}), cantidad: x.cantidad, hecho: d.dano, ...(d.defensa ? { defensa: d.defensa } : {}) };
   });
   return { hecho: r.reduce((s, x) => s + x.hecho, 0), partes: r };
+}
+
+/** ¿Sale este daño de un ataque cuerpo a cuerpo hecho sin intención de matar (pasivas.ts)? Como el mágico, se mira hacia atrás. */
+export function golpeNoLetal(e: Estado, entradaId?: string, vueltas = 0): boolean {
+  if (!entradaId || vueltas > 5) return false;
+  const x = (e.registro ?? []).find((r) => r.id === entradaId);
+  return x?.tipo === 'tirada' && (!!x.noLetal || golpeNoLetal(e, x.respondeA, vueltas + 1));
+}
+
+/**
+ * [5e] Dejar a 0 PV cuerpo a cuerpo a una criatura sin matarla. 2014: queda inconsciente y estable. 2024: se queda con
+ * 1 PV e inconsciente. A los personajes no les hace falta: a 0 PV ya caen inconscientes.
+ */
+function noquear(e: Estado, id: string): Estado {
+  const r = edicionDeActor(e, id) === '2024' ? fijarPvActor(e, id, 1, 0) : e;
+  return cambiarCondicionesActor(r, id, { anadir: ['Inconsciente'] });
 }
 
 /** Lo que se verá antes de aplicarlo: cuánto le entra a cada uno con sus defensas. */
@@ -108,8 +133,8 @@ export function previa(e: Estado, id: string, cantidad: number, o: { cura?: bool
   if (o.cura) return { hecho: Math.max(0, Math.min(cantidad, a.pvMax - a.pvActual)), defensa: null };
   const magico = danoMagico(e, o.respondeA);
   const plateado = danoPlateado(e, o.respondeA);
-  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes, magico, plateado); return x && { hecho: x.hecho, defensa: null, partes: x.partes }; }
-  const r = ajustarDano(a, cantidad, o.tipoDano, magico, plateado);
+  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes, magico, plateado, danoDeConjuro(e, o.respondeA)); return x && { hecho: x.hecho, defensa: null, partes: x.partes }; }
+  const r = ajustarDano(a, cantidad, o.tipoDano, magico, plateado, danoDeConjuro(e, o.respondeA));
   return { hecho: r.dano, defensa: r.defensa };
 }
 
@@ -147,32 +172,37 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
   // El daño de un conjuro o de un arma mágica es mágico (se mira de qué entrada sale la tirada)
   const magico = danoMagico(e, pet.respondeA ?? entrada.respondeA);
   const plateado = danoPlateado(e, pet.respondeA ?? entrada.respondeA);
+  const conjuro = danoDeConjuro(e, pet.respondeA ?? entrada.respondeA);
+  const noLetal = !pet.cura && golpeNoLetal(e, pet.respondeA ?? entrada.respondeA);
   let r = e;
   const objetivos: ObjetivoAplicado[] = [];
   for (const o of objetivosDe(e, pet)) {
     const a = actorDe(r, o.id);
     if (!a) continue; // ya no está: se salta
-    const pv0 = a.pvActual, t0 = a.pvTemporales;
+    const pv0 = a.pvActual, t0 = a.pvTemporales, g0 = pvGuarda(a);
     let defensa: ObjetivoAplicado['defensa'] | null = null;
     let partes: ParteAplicada[] | undefined;
     if (pet.cura) r = curarActor(r, o.id, o.cantidad);
     else if (o.partes?.length) {
       // Varios tipos: cada uno con sus defensas, y el golpe entra de una vez (una sola salvación de concentración)
-      const x = ajustarPartes(r, o.id, o.partes, magico, plateado)!;
+      const x = ajustarPartes(r, o.id, o.partes, magico, plateado, conjuro)!;
       r = danarActor(r, o.id, x.hecho).estado;
       partes = x.partes;
     } else {
-      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico, plateado });
+      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico, plateado, conjuro });
       r = d.estado;
       defensa = d.defensa;
     }
-    const b = actorDe(r, o.id)!;
-    const hecho = pet.cura ? b.pvActual - pv0 : (pv0 + t0) - (b.pvActual + b.pvTemporales);
+    const noqueado = noLetal && pv0 > 0 && !!instancia(r, o.id) && actorDe(r, o.id)!.pvActual <= 0;
+    const golpe = actorDe(r, o.id)!;
+    if (noqueado) r = noquear(r, o.id);
+    const b = actorDe(r, o.id)!, g1 = pvGuarda(b);
+    const hecho = pet.cura ? b.pvActual - pv0 : (pv0 + t0) - (golpe.pvActual + golpe.pvTemporales);
     // m1 tal como queda tras la reacción a los PV (curarse a 0 PV reinicia las salvaciones de muerte): si no, al deshacer
     // la curación no se recuperaban las que tenía
     const m0 = e.personajes.find((p) => p.id === o.id)?.muerte, m1 = reaccionarPv(e, r).personajes.find((p) => p.id === o.id)?.muerte;
     const muerte = !igualDatos(m0 ?? null, m1 ?? null) ? { muerte: [m0 ?? null, m1 ?? null] as ObjetivoAplicado['muerte'] } : {};
-    objetivos.push({ ...o, hecho: Math.max(0, hecho), ...(defensa ? { defensa } : {}), ...(partes ? { partes } : {}), pv: [pv0, b.pvActual], temp: [t0, b.pvTemporales], ...muerte });
+    objetivos.push({ ...o, hecho: Math.max(0, hecho), ...(defensa ? { defensa } : {}), ...(partes ? { partes } : {}), pv: [pv0, b.pvActual], temp: [t0, b.pvTemporales], ...(g0 !== g1 ? { guarda: [g0, g1] as [number, number] } : {}), ...(noqueado ? { noqueado: true as const } : {}), ...muerte });
   }
   if (!objetivos.length) throw new Error('Ninguno de esos objetivos sigue en la campaña');
   const hecha: Aplicacion = { ...(antes ?? entrada), ...sinVacios(pet), estado: 'hecha', objetivos } as Aplicacion;
@@ -195,6 +225,8 @@ export function deshacer(e: Estado, id: string): Estado {
     if (!a) continue;
     if (a.pvActual !== o.pv[1] || a.pvTemporales !== o.temp[1]) throw new Error(`Los PV de ${o.nombre} han cambiado desde entonces: deshazlo a mano`);
     r = fijarPvActor(r, o.id, o.pv[0], o.temp[0]);
+    if (o.guarda) r = fijarGuarda(r, o.id, o.guarda[0]);
+    if (o.noqueado) r = cambiarCondicionesActor(r, o.id, { quitar: ['Inconsciente'] });
     // Las salvaciones de muerte que sumó el golpe (si nadie las ha tocado después)
     if (o.muerte) {
       const [m0, m1] = o.muerte;

@@ -17,6 +17,8 @@ import {
 import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas } from '../../domain/fichas';
 import { tipoDano } from '../../domain/actor';
 import type { TarjetaLanzamiento } from '../../domain/tipos';
+import { destinoDe } from '../../domain/teletransporte';
+import { ponerTeletransporte } from '../../store/teletransporte';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
@@ -41,6 +43,8 @@ export interface PedidoArea {
   color?: string;
   /** Quien lo lanza deja fuera a los suyos (Guardianes espirituales): ni se iluminan ni cuentan como dentro. */
   soloContrarios?: boolean;
+  /** No es un área: la casilla a la que se teletransporta esa ficha (teletransporte.ts). */
+  destino?: string;
 }
 
 /** Lo que devuelve: quién ha quedado dentro y dónde está la plantilla (en casillas de `escenaId`). */
@@ -48,7 +52,7 @@ export interface AreaColocada { ids: string[]; plantilla: Plantilla; escenaId: s
 
 interface Colocando extends PedidoArea { resolver: (r: AreaColocada | null) => void }
 
-interface Vivo { plantilla: Plantilla; dentro: Set<string>; color: string; fuera: boolean; nombre: string; /** Un área ya puesta bajo el ratón: ilumina a los de dentro, sin dibujarla otra vez. */ resalte?: boolean }
+interface Vivo { plantilla: Plantilla; dentro: Set<string>; color: string; fuera: boolean; nombre: string; /** La casilla de destino: a cuántos pies y si está ocupada. */ destino?: { pies: number; ocupada: boolean }; /** Un área ya puesta bajo el ratón: ilumina a los de dentro, sin dibujarla otra vez. */ resalte?: boolean }
 
 interface ValorCtx {
   pedir: (p: PedidoArea) => Promise<AreaColocada | null>;
@@ -69,15 +73,20 @@ export const useAreaViva = () => useContext(Ctx)?.vivo ?? null;
 export function AreaMesaProvider({ children, control, escenaId, g }: {
   children: ReactNode; control: MutableRefObject<ControlTablero | null>; escenaId?: string; g: Rejilla;
 }) {
-  const { estado } = useCofre();
+  const { estado, hacerMesa } = useCofre();
+  const avisar = useAvisar();
   const [pedido, setPedido] = useState<Colocando | null>(null);
   const [puntero, setPuntero] = useState<Punto | null>(null);
+  /** Un muro (una línea a distancia): dónde empieza, tras el primer clic. */
+  const [ancla, setAncla] = useState<Punto | null>(null);
+  const esMuro = !!pedido && !pedido.personal && pedido.area.forma === 'linea';
   const [resaltado, resaltar] = useState<Vivo | null>(null);
   const regla = reglasMesaDe(estado).plantillas;
 
   const pedir = useCallback((p: PedidoArea) => new Promise<AreaColocada | null>((resolver) => {
     setPedido((anterior) => { anterior?.resolver(null); return { ...p, resolver }; });
     setPuntero(null);
+    setAncla(null);
   }), []);
 
   // Dónde está quien lanza en esta escena (centro y medio tamaño, en casillas)
@@ -93,15 +102,27 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
     if (!pedido) return null;
     const c = control.current?.centro();
     const p = puntero ?? (origen ? { x: origen.c.x + 2, y: origen.c.y } : c ? { x: (c.x - g.ox) / g.px, y: (c.y - g.oy) / g.px } : { x: 0, y: 0 });
+    const suya = pedido.destino && escenaId ? fichaDeActor(estado, escenaId, pedido.destino) : undefined;
+    if (suya && escenaId) {
+      const t = casillasDe(estado, suya);
+      const x = Math.round(p.x - t.ancho / 2), y = Math.round(p.y - t.alto / 2);
+      const destino = destinoDe(estado, escenaId, suya.actorId, x, y)!;
+      return {
+        plantilla: { forma: 'cuadrado', c: { x: x + t.ancho / 2, y: y + t.alto / 2 }, lado: Math.max(t.ancho, t.alto) }, dentro: new Set([suya.actorId]), color: pedido.color ?? '#8f7bf0',
+        fuera: destino.ocupada || !destino.pies || (pedido.alcancePies != null && destino.pies > pedido.alcancePies), nombre: pedido.nombre, destino,
+      };
+    }
     const personal = pedido.personal && !!origen;
-    const plantilla = plantillaDe(pedido.area, personal, origen?.c ?? null, p, origen?.radio ?? 0.5);
+    const largo = ancla ? Math.min(pedido.area.pies, Math.max(5, Math.round(Math.hypot(p.x - ancla.x, p.y - ancla.y)) * 5)) : 5;
+    const plantilla = !esMuro ? plantillaDe(pedido.area, personal, origen?.c ?? null, p, origen?.radio ?? 0.5)
+      : ancla ? plantillaDe({ ...pedido.area, pies: largo }, false, ancla, p, 0) : plantillaDe({ forma: 'cuadrado', pies: 5 }, false, null, p);
     // A distancia: no más lejos que su alcance (de centro a centro, en pies)
-    const fuera = !personal && !!origen && pedido.alcancePies != null && Math.hypot(p.x - origen.c.x, p.y - origen.c.y) * 5 > pedido.alcancePies + 2.5;
+    const fuera = !(esMuro && ancla) && !personal && !!origen && pedido.alcancePies != null && Math.hypot(p.x - origen.c.x, p.y - origen.c.y) * 5 > pedido.alcancePies + 2.5;
     const excluir = personal && saleDeQuienLanza(pedido.area, true) ? pedido.lanzadorId : undefined;
     const todos = actoresEnPlantilla(estado, escenaId, plantilla, regla, (f) => casillasDe(estado, f), excluir);
     const ids = pedido.soloContrarios ? sinLosSuyos(estado, pedido.lanzadorId, todos) : todos;
     return { plantilla, dentro: new Set(ids), color: pedido.color ?? '#e9a64a', fuera, nombre: pedido.nombre };
-  }, [pedido, puntero, origen, estado, escenaId, regla, control, g]);
+  }, [pedido, puntero, ancla, esMuro, origen, estado, escenaId, regla, control, g]);
   const vivoRef = useRef(vivo);
   vivoRef.current = vivo;
 
@@ -116,7 +137,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
       const m = c.aMundo(ev.clientX, ev.clientY);
       setPuntero({ x: (m.x - g.ox) / g.px, y: (m.y - g.oy) / g.px });
     };
-    const acabar = (r: AreaColocada | null) => { pedido.resolver(r); setPedido(null); setPuntero(null); };
+    const acabar = (r: AreaColocada | null) => { pedido.resolver(r); setPedido(null); setPuntero(null); setAncla(null); };
     const pulsar = (ev: PointerEvent) => {
       if (!enMapa(ev.target)) return;
       ev.preventDefault();
@@ -127,6 +148,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
       // El clic fija donde está el puntero ahora (tras pintar su última posición)
       requestAnimationFrame(() => {
         const v = vivoRef.current;
+        if (v && !v.fuera && esMuro && !ancla && v.plantilla.forma === 'cuadrado') { setAncla(v.plantilla.c); return; }
         if (v && !v.fuera && escenaId) acabar({ ids: [...v.dentro], plantilla: v.plantilla, escenaId });
       });
     };
@@ -142,7 +164,21 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
       window.removeEventListener('contextmenu', menu, true);
       window.removeEventListener('keydown', tecla, true);
     };
-  }, [pedido, control, g, escenaId]);
+  }, [pedido, control, g, escenaId, ancla, esMuro]);
+
+  const cual = useRef({ estado, escenaId, hacerMesa });
+  cual.current = { estado, escenaId, hacerMesa };
+  useEffect(() => ponerTeletransporte(({ actorId, nombre, pies }) => {
+    const { estado: e, escenaId: esc } = cual.current;
+    if (!esc || !fichaDeActor(e, esc, actorId)) { avisar('Su ficha no está en este mapa', true); return; }
+    void pedir({ nombre, area: { forma: 'cuadrado', pies: 5 }, personal: false, alcancePies: pies, lanzadorId: actorId, destino: actorId }).then((r) => {
+      const f = r && fichaDeActor(cual.current.estado, r.escenaId, actorId);
+      if (!f || r.plantilla.forma !== 'cuadrado') return;
+      const t = casillasDe(cual.current.estado, f);
+      const m = cual.current.hacerMesa({ tipo: 'mover-fichas', teleporta: true, movs: [{ fichaId: f.id, x: r.plantilla.c.x - t.ancho / 2, y: r.plantilla.c.y - t.alto / 2 }] });
+      if (m) avisar(m, true);
+    });
+  }), [pedir, avisar]);
 
   // Mientras se coloca una plantilla manda ella; si no, la de un área puesta bajo el ratón
   const valor = useMemo(() => ({ pedir, vivo: vivo ?? resaltado, resaltar, control, escenaId }), [pedir, vivo, resaltado, control, escenaId]);
@@ -152,8 +188,8 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
       {vivo && (
         <div className={`area-cartel ${vivo.fuera ? 'fuera' : ''}`} role="status" style={{ '--ac': vivo.color } as CSSProperties}>
           <b>{vivo.nombre}</b>
-          <span>{vivo.fuera ? 'Fuera de alcance' : `${vivo.dentro.size} ${vivo.dentro.size === 1 ? 'criatura dentro' : 'criaturas dentro'}`}</span>
-          <small>Clic: fijar · Esc o clic derecho: cancelar</small>
+          <span>{vivo.destino ? (vivo.destino.ocupada ? 'Ocupada' : `A ${vivo.destino.pies} pies${pedido?.alcancePies ? ` de ${pedido.alcancePies}` : ''}`) : vivo.fuera ? 'Fuera de alcance' : `${vivo.dentro.size} ${vivo.dentro.size === 1 ? 'criatura dentro' : 'criaturas dentro'}`}</span>
+          <small>{esMuro ? (ancla ? 'Clic: hasta aquí' : 'Clic: empieza aquí') : vivo.destino ? 'Clic: aparecer aquí' : 'Clic: fijar'} · Esc o clic derecho: cancelar</small>
         </div>
       )}
     </Ctx.Provider>

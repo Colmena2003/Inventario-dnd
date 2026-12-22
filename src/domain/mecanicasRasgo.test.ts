@@ -177,7 +177,7 @@ describe('pasivas al lanzar conjuros', () => {
     const { e, p: p0 } = mesa('Hechicero', 6);
     const p = { ...p0, habilidades: [fuego] };
     expect(lanzar(e, p, conjuro('Fireball', '2024'), 3, []).tarjeta!.danoPendiente!.partes[0].formula).toBe('8d6+3');
-    expect(lanzar(e, p, conjuro('Ray of Frost', '2024'), 0, []).tarjeta!.pasivas).toBeUndefined();
+    expect(lanzar(e, p, conjuro('Ray of Frost', '2024'), 0, []).tarjeta?.pasivas).toBeUndefined();
   });
 });
 

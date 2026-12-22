@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { tipoDano } from '../domain/actor';
+import { costeDeRasgo } from '../domain/circulosDruida';
 import { cdOpcion, conOpcion, resumenDeUso, reglaUsoDe, textoDeUso, type OpcionUso } from '../domain/opcionesUso';
 
 const sinTildes = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -79,7 +80,7 @@ export function DialogoOpcionRasgo({ p, h, acciones, onCerrar }: { p: Personaje;
           <div>
             <h2 id="or-t">{h.nombre}</h2>
             <small>
-              {h.coste ? <CosteConIcono coste={h.coste} /> : 'Al usarlo'}
+              {costeDeRasgo(h) ? <CosteConIcono coste={costeDeRasgo(h)!} /> : 'Al usarlo'}
               {conUsos && ` · quedan ${quedan} de ${h.usosMax}${h.recarga ? ` (${textoRecarga(h.recarga).toLowerCase()})` : ''}`}
             </small>
           </div>

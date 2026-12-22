@@ -8,9 +8,11 @@
 // `aplicarAccion` es el reductor: comprueba el permiso (`motivoAccion`) sobre el estado al que se aplica y llama a
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
+import { trasDanoConjuro } from './trasDanoConjuro';
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { sincronizarCirculos } from './circulosDruida';
 import { cambiarForma, motivoCambio, sincronizarPolimorfos } from './polimorfar';
+import { cambiarPreferencias, motivoPreferencias, type Preferencias } from './preferencias';
 import { aplicarCanje, cambiarConocidas, cambiarUsosForma, motivoCanje, motivoConocidas, motivoNoForma, pagaConForma, permitirCambioForma, usosQuedan, usosQueGasta, type CanjeForma } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
@@ -39,7 +41,7 @@ import {
   alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, nuevoId, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } from './monedas';
-import { aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
+import { acabarAl, aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
 import { colorAreaEfecto, moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
@@ -48,6 +50,7 @@ import {
   anadirInstancias, editarInstancia, quitarInstancias, retirarDerrotadas, validarCamposInstancia, type CamposInstancia,
 } from './encuentro';
 import { aplicarSalvacionCondicion, conTurno } from './turnos';
+import { aplicarAlImpactar, conGolpeEspera, golpeTirado, trasAtacar, trasDanoArma } from './trasGolpe';
 import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionAplicacion } from './aplicar';
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
@@ -173,6 +176,7 @@ export type CuerpoAccion =
   | { tipo: 'forma-curar'; personajeId: string; nivel: number; pacto?: true; tirada: Tirada; entrada?: EntradaRegistro; sinGasto?: true }
   /** [2024] Sus formas conocidas de Forma salvaje: las claves del compendio de criaturas (formasDruida.ts). */
   // `extra` y `ocultas`: las que se añade o se quita a mano. `libre`: sin el cupo ni el cambio por descanso largo (el Máster lo permite)
+  | ({ tipo: 'preferencias-pj'; personajeId: string } & Preferencias)
   | { tipo: 'formas-conocidas'; personajeId: string; claves: string[]; extra?: string[]; ocultas?: string[]; libre?: true; entrada?: EntradaRegistro }
   /** Otra forma con el conjuro que ya mantiene (Cambio de forma, Formas animales): una acción (polimorfar.ts). */
   | { tipo: 'cambiar-forma'; lanzadorId: string; formas: Record<string, FormaDeConjuro>; entrada?: EntradaRegistro; sinGasto?: true }
@@ -246,7 +250,7 @@ export type CuerpoAccion =
   | { tipo: 'pedir-tirada'; entradaId: string; datos: DatosPedida }
   // La tirada ya hecha con la hoja de ese personaje
   | { tipo: 'responder-tirada'; entradaId: string; personajeId: string; tirada: Tirada }
-  | { tipo: 'salvar-condicion'; actorId: string; clave: string; exito: boolean; turno?: number; entrada?: EntradaRegistro; tirada?: Tirada }
+  | { tipo: 'salvar-condicion'; actorId: string; clave: string; exito: boolean; turno?: number; entrada?: EntradaRegistro; tirada?: Tirada; /** El daño que recibe al fallarla (Asesino fantasmal). */ dano?: Tirada }
   // ── Campaña (solo el DM) ──
   | { tipo: 'edicion'; edicion: Edicion }
   | { tipo: 'monedas-campana'; activas: ClaveMoneda[] }
@@ -438,6 +442,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       if (a.tirada.quien !== p.id || d.length !== a.nivel || d.some((x) => x.tipo !== 'd8') || a.tirada.modificador) return 'La tirada no es la de ese espacio';
       return null;
     }
+    case 'preferencias-pj': return pj(a.personajeId) ?? (personaje(e, a.personajeId) ? motivoPreferencias(a) : 'Ese personaje ya no está');
     case 'formas-conocidas': {
       const m = pj(a.personajeId);
       const p = e.personajes.find((x) => x.id === a.personajeId);
@@ -794,6 +799,7 @@ function reducir(e: Estado, a: Accion): Estado {
       const conTarjeta = a.entrada ? anotar(g, a.entrada) : g;
       return { ...conTarjeta, records: sumarUso(conTarjeta.records, p.id, 'rasgo', h.nombre) };
     }
+    case 'preferencias-pj': return cambiarPreferencias(e, a.personajeId, a);
     case 'formas-conocidas': {
       const x = cambiarConocidas(e, a.personajeId, a);
       return a.entrada ? anotar(x, a.entrada) : x;
@@ -827,12 +833,16 @@ function reducir(e: Estado, a: Accion): Estado {
       const x = plan.metamagia?.acelerado
         ? (cuentaGasto(lanzado, plan.lanzadorId, !a.sinGasto) ? gastar(lanzado, plan.lanzadorId, 'adicional') : lanzado)
         : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto, e);
-      const conTarjeta = a.entrada ? anotar(x, a.entrada) : x;
+      const sinSuyos = acabarAl(x, plan.lanzadorId, 'lanzar');
+      const conTarjeta = a.entrada ? anotar(sinSuyos, a.entrada) : sinSuyos;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };
     }
     case 'dano-conjuro': {
-      const r = aplicarDanoConjuro(e, a.entradaId, a.entradas, a.plan);
+      const dado = aplicarDanoConjuro(e, a.entradaId, a.entradas, a.plan);
+      const r = trasDanoConjuro(e, dado, {
+        entradaId: a.entradaId, clave: a.entradas[0]?.id ?? a.entradaId, fecha: a.fecha, ids: a.plan.danos.map((x) => x.personajeId), superan: new Set(a.plan.golpes.filter((x) => x.supera).map((x) => x.personajeId)),
+      });
       return r === e ? e : { ...r, records: a.plan.tiradas.reduce((rec, { tirada }) => sumarTirada(rec, tirada, {}), r.records) };
     }
     case 'salvacion-muerte': return aplicarSalvacionMuerte(e, a.plan);
@@ -844,10 +854,16 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'anotar-tirada': {
       // Si ya estaba (el mismo efecto tirado desde otra pantalla, o la acción repetida), ni se anota ni suma otra vez
-      const x = anotarEfecto(e, a.entrada);
-      return x === e ? e : { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
+      const x = anotarEfecto(e, conGolpeEspera(e, a.entrada));
+      if (x === e) return e;
+      const r = { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
+      // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar
+      return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente)
+        ? golpeTirado(aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha), a.entrada.id)
+        // El daño también dice que el ataque dio: lo que deja al impactar llega ya
+        : a.entrada.tipo === 'tirada' ? trasDanoArma(aplicarAlImpactar(r, a.entrada.respondeA, a.fecha), a.entrada) : r;
     }
-    case 'confirmar-impacto': return confirmarImpacto(e, a.entrada);
+    case 'confirmar-impacto': return a.entrada.tipo === 'impacto' ? golpeTirado(aplicarAlImpactar(confirmarImpacto(e, a.entrada), a.entrada.respondeA, a.fecha), a.entrada.respondeA) : e;
     case 'vaciar-registro': return vaciarRegistro(e);
     case 'reiniciar-records': {
       if (!a.de) return { ...e, records: {} };
@@ -940,7 +956,10 @@ function reducir(e: Estado, a: Accion): Estado {
       const rolQ = a.quien.rol;
       const base = { id: a.entradaId, fecha: a.fecha, autor: actor, ...(rolQ?.tipo === 'dm' ? { quien: QUIEN_DM } : rolQ?.tipo === 'jugador' ? { quien: rolQ.personajeId } : {}), tipo: 'aplicacion' as const };
       if (a.tipo === 'proponer-aplicacion') return proponer(e, base, a.peticion);
-      return aplicar(e, base, a.peticion);
+      const r = aplicar(e, base, a.peticion);
+      const hecha = (r.registro ?? []).find((x) => x.id === a.entradaId);
+      if (r === e || hecha?.tipo !== 'aplicacion' || hecha.cura) return r;
+      return trasDanoConjuro(e, r, { entradaId: hecha.respondeA ?? hecha.tiradaId, clave: a.entradaId, fecha: a.fecha, ids: hecha.objetivos.map((x) => x.id) });
     }
     case 'deshacer-aplicacion': return deshacer(e, a.entradaId);
     case 'pedir-tirada': {
@@ -960,7 +979,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'descartar-aplicacion': return descartar(e, a.entradaId);
     case 'salvar-condicion': {
       if (!esActor(e, a.actorId)) throw new ErrorAccion('Ya no está en el combate');
-      const x = aplicarSalvacionCondicion(e, a.actorId, a.clave, a.exito, a.turno);
+      const x = aplicarSalvacionCondicion(e, a.actorId, a.clave, a.exito, a.turno, a.dano);
       return a.entrada ? { ...anotar(x, a.entrada), records: sumarTirada(x.records, a.tirada!, {}) } : x;
     }
     case 'terminar-combate': return limpiarEconomia(terminarCombate(e));

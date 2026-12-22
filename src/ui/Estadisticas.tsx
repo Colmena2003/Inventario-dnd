@@ -17,9 +17,10 @@ import { crearTirada, estiloDe, formula } from '../domain/dados';
 import { hoja, type Hoja, type Valor } from '../domain/hoja';
 import { usa } from '../domain/herramientas';
 import {
-  capital, CLASE_RAREZA, primerNombre, COLOR_RAREZA, conSigno, fmtKg, fmtNum, MAX_SINTONIZADOS, objetosDe, RAREZAS, SACIEDAD_MAX,
+  capital, CLASE_RAREZA, primerNombre, COLOR_RAREZA, conSigno, fmtKg, fmtNum, objetosDe, RAREZAS, SACIEDAD_MAX,
   sintonizadosDe,
 } from '../domain/reglas';
+import { maxSintonizados } from '../domain/pasivasNivel';
 import type { Caracteristica, Objeto, Personaje } from '../domain/tipos';
 import { useAvisar } from './avisos';
 import { useCofre } from '../store/cofre';
@@ -451,7 +452,7 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
                 </span>
                 <span className="eq-datos">
                   {d.objetos.length} objetos · {d.objetos.filter(esMagico).length} mágicos
-                  {d.id !== 'alijo' && <> · sintonía <b>{d.sint.length}/{MAX_SINTONIZADOS}</b></>}
+                  {d.id !== 'alijo' && <> · sintonía <b>{d.sint.length}/{maxSintonizados(estado, d.id)}</b></>}
                 </span>
               </div>
             );

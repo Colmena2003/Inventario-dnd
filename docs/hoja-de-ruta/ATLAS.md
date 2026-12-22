@@ -7,8 +7,7 @@ Un visor del mapa del mundo de la campaña donde la party y el DM van apuntando 
 lugar. **Va en el Cofre** (web normal, cajón de la izquierda), no en la Mesa. Es cartografía limpia: medallones y sellos
 de mapa, sin chinchetas ni hilos.
 
-Lee primero `docs/hoja-de-ruta/PC2-COFRE.md` §1 (reglas de la casa) y respétalas todas. Rama `cofre/atlas`, un PR por
-fase. Sin commits a `main`.
+Las reglas de la casa están en `AGENTS.md`. Un PR por fase.
 
 ## 0. Reglas de partida (no negociables)
 

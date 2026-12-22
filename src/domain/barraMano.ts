@@ -8,12 +8,15 @@
 // columnas y marcan las tres zonas (acciones | conjuros | objetos) donde caen solos los iconos que aún no se han colocado.
 // Lo quitado se aparta a una bandeja y se puede devolver. Todo eso es de cada navegador y de cada personaje.
 
+import { esAccionActiva } from './accionesActivas';
 import { rasgoCirculo } from './circulosDruida';
 import { esRasgoForma } from './formaSalvaje';
 import { esConjuro, nivelDeConjuro } from './conjuros';
 import { tiradasDe } from './habilidades';
 import type { HabilidadPj, Objeto } from './tipos';
 import { usable } from './uso';
+import { reglaUsoDe } from './opcionesUso';
+import { usoDe } from './usoTexto';
 
 export type GrupoBarra = 'acciones' | 'conjuros' | 'objetos';
 export const GRUPOS_BARRA: { id: GrupoBarra; nombre: string }[] = [
@@ -85,15 +88,15 @@ export function leerDisposicion(texto: string | null | undefined): DisposicionBa
   };
 }
 
-/** Un rasgo que se usa en combate: tiene tiradas, salvación, usos o cuesta una acción, adicional o reacción. */
+/** Un rasgo que se usa en combate: tiene tiradas, salvación, usos o cuesta una acción, adicional o reacción (en su ficha o en su texto: usoTexto.ts). */
 export function esAccionDeBarra(h: HabilidadPj): boolean {
   if (esConjuro(h)) return false;
   // Forma salvaje va siempre: aunque la ficha aún no le haya puesto contador (formaSalvaje.ts)
-  return tiradasDe(h).length > 0 || !!h.salvacion || h.usosMax != null || /acci[oó]n|reacci[oó]n/i.test(h.coste ?? '') || esRasgoForma(h.nombre) || !!rasgoCirculo(h);
+  return tiradasDe(h).length > 0 || !!h.salvacion || h.usosMax != null || /acci[oó]n|reacci[oó]n/i.test(h.coste ?? '') || esRasgoForma(h.nombre) || !!rasgoCirculo(h) || !!usoDe(h) || !!reglaUsoDe(h);
 }
 
 /** Un conjuro de la barra: los trucos, los preparados y los que siempre tiene (de un rasgo o de un objeto). */
-export const esConjuroDeBarra = (h: HabilidadPj) => esConjuro(h) && (nivelDeConjuro(h) === 0 || !!h.preparado || !!h.origen || !!h.fuente);
+export const esConjuroDeBarra = (h: HabilidadPj) => esConjuro(h) && (nivelDeConjuro(h) === 0 || !!h.preparado || !!h.origen || !!h.fuente || esAccionActiva(h));
 
 export interface ContenidoBarra {
   acciones: HabilidadPj[];
@@ -103,13 +106,16 @@ export interface ContenidoBarra {
 
 /**
  * Lo que va en la rejilla para un personaje: sus rasgos de combate, sus conjuros (de menor a mayor nivel) y los objetos
- * que lleva y se pueden usar. `conjurosObjeto` son los de sus objetos (conjurosObjeto.ts).
+ * que lleva y se pueden usar. `conjurosObjeto` son los de sus objetos (conjurosObjeto.ts). `conReceta`: los que la
+ * app resuelve por su nombre (recetaDe), aunque la ficha aún no les haya puesto contador (Canalizar divinidad en una de antes).
  */
-export function contenidoBarra(habilidades: HabilidadPj[], conjurosObjeto: HabilidadPj[], objetos: Objeto[], personajeId: string): ContenidoBarra {
+export function contenidoBarra(habilidades: HabilidadPj[], conjurosObjeto: HabilidadPj[], objetos: Objeto[], personajeId: string, conReceta: (h: HabilidadPj) => boolean = () => false): ContenidoBarra {
+  // Lo que deja hacer un conjuro en marcha va delante
+  const orden = (h: HabilidadPj) => (esAccionActiva(h) ? -1 : nivelDeConjuro(h));
   const conjuros = [...habilidades, ...conjurosObjeto].filter(esConjuroDeBarra);
   return {
-    acciones: habilidades.filter(esAccionDeBarra),
-    conjuros: conjuros.map((h, i) => ({ h, i })).sort((a, b) => nivelDeConjuro(a.h) - nivelDeConjuro(b.h) || a.i - b.i).map((x) => x.h),
+    acciones: habilidades.filter((h) => esAccionDeBarra(h) || (!esConjuro(h) && conReceta(h))),
+    conjuros: conjuros.map((h, i) => ({ h, i })).sort((a, b) => orden(a.h) - orden(b.h) || a.i - b.i).map((x) => x.h),
     objetos: objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === personajeId && !o.equipadoEn && usable(o)),
   };
 }

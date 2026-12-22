@@ -1,4 +1,4 @@
-// B1 (docs/hoja-de-ruta/PC1-MESA.md, M-1b y M-1e): el tablero con dos navegadores a la vez, el Máster y una jugadora,
+// B1 (docs/archivo/PC1-MESA.md, M-1b y M-1e): el tablero con dos navegadores a la vez, el Máster y una jugadora,
 // contra el Supabase de mentira de este PC (sin nube). La campaña de princesas lleva dos escenas: una a la vista, que es
 // la del grupo, y una preparada, que a la jugadora no le llega ni por la red. Comprueba también que el ping y la
 // cámara del Máster viajan por el canal efímero (y que el puntero ya no).

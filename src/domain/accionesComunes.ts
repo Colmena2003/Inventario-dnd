@@ -77,6 +77,9 @@ const ADICIONAL: { re: RegExp; ids: IdComun[] }[] = [
   { re: /^(nimble escape|huida agil|escape agil)\b/, ids: ['retirarse', 'esconderse'] },
 ];
 
+/** ¿Ese rasgo deja hacer alguna acción común como adicional? (Acción astuta, Nimble Escape: van en el botón de cada una). */
+export const daAdicional = (nombre: string) => ADICIONAL.some((r) => r.re.test(normal(nombre)));
+
 /** ¿Puede hacer esta acción común como acción adicional? Solo si un rasgo suyo lo da. */
 export function adicionalDe(e: Estado, actorId: string, id: IdComun): boolean {
   const c = accionComun(id);

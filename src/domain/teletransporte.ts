@@ -1,0 +1,49 @@
+// Los conjuros y rasgos que teletransportan («you teleport up to 30 feet to an unoccupied space»): hasta dónde y a quién. Al
+// usarlos en la mesa se elige la casilla en el mapa (mesa/AreaMesa.tsx). No gasta movimiento, no lo para un muro y no da
+// ataques de oportunidad.
+
+import { casillasDe, fichaDeActor, fichasVivas } from './fichas';
+import { piesEntreCasillas, reglasMesaDe } from './reglasMesa';
+import type { Estado } from './tipos';
+
+export interface Teletransporte {
+  pies: number;
+  /** Se mueve el objetivo, no quien lo usa (Torcer el espacio). */
+  objetivo?: true;
+}
+
+/** Los que lo dicen de otra manera, o que hablan de teletransporte sin que lo haga quien los usa (null). */
+const PROPIOS: Record<string, Teletransporte | null> = {
+  'Dimension Door': { pies: 500 },
+  'Thunder Step': { pies: 90 },
+  // A 5 pies de uno de los objetivos (o del enemigo herido), que están a 30 como mucho
+  'Steel Wind Strike': { pies: 35 },
+  Bloodthirst: { pies: 35 },
+  'Vortex Warp': { pies: 90, objetivo: true },
+  Scatter: { pies: 120, objetivo: true },
+  // La tirada de la tabla dice si pasa
+  'Wild Surge': null, 'Wild Magic Surge': null, 'Reality Break': null,
+};
+
+const SUYO = /\b(?:you|vanish)\b(?:(?!\b(?:creature|target|echo|weapon|it)\b)[^.\n]){0,70}?\bteleport (?:up to (\d+) feet|to an unoccupied space (?:that )?you can see within (\d+) feet)/i;
+
+export function teletransporteDe(nombre: string, descripcion?: string): Teletransporte | null {
+  // «Steel Wind Strike: Atacar», «Misty Step (2)»: por el nombre de delante
+  const n = nombre.split(/: | \(/)[0];
+  if (n in PROPIOS) return PROPIOS[n];
+  const m = descripcion?.match(SUYO);
+  return m ? { pies: Number(m[1] ?? m[2]) } : null;
+}
+
+/** Cuánto hay de su ficha a esa casilla y quién la ocupa. */
+export function destinoDe(e: Estado, escenaId: string, actorId: string, x: number, y: number): { pies: number; ocupada: boolean } | null {
+  const f = fichaDeActor(e, escenaId, actorId);
+  if (!f) return null;
+  const t = casillasDe(e, f);
+  const ocupada = fichasVivas(e, escenaId).some((o) => {
+    if (o.id === f.id) return false;
+    const u = casillasDe(e, o);
+    return x < o.x + u.ancho && o.x < x + t.ancho && y < o.y + u.alto && o.y < y + t.alto;
+  });
+  return { pies: piesEntreCasillas(Math.ceil(Math.abs(x - f.x) - 1e-9), Math.ceil(Math.abs(y - f.y) - 1e-9), reglasMesaDe(e).diagonales), ocupada };
+}

@@ -4,16 +4,23 @@
 // español o en el inglés de 5etools:
 //   · Inspiración bárdica: la marca que deja el bardo (rasgosAuto.ts) con su dado; se gasta al usarla.
 //   · Ataque preciso (Precision Attack) del Maestro de batalla: un dado de superioridad.
-//   · Golpe guiado (Guided Strike) del dominio de la Guerra: +10, con un uso de Canalizar divinidad.
+//   · Golpe guiado (Guided Strike) del dominio de la Guerra y del juramento de Conquista: +10, con Canalizar divinidad.
+//   · Favorecido por los dioses (Favored by the Gods) del Alma divina: 2d4, una vez por descanso corto.
+//   · Golpes certeros (Homing Strikes) del Soulknife: su dado psiónico. Pericia sin par (Peerless Skill) de 2024: un dado de
+//     Inspiración bárdica. Golpe de suerte (Stroke of Luck): el fallo se vuelve acierto (2014) o un 20 (2024). Leyenda viva: igual.
+//   · Puntería centrada (Focused Aim, Tasha) del monje de 2014: +2 por cada punto de ki, hasta 3.
 
 import { normalizar } from './actor';
-import { dadoSuperioridad, dadosSuperioridad, esSuperioridad } from './maniobras';
+import { ajustarTirada, indiceD20 } from './ajustesTirada';
+import { dadoBardo } from './atajosTirada';
+import { edicionPj } from './ediciones';
+import { dadoPsi, dadoSuperioridad, dadosSuperioridad, esSuperioridad } from './maniobras';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, rango, total, type Tirada } from './dados';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
 import { quitarEfecto } from './uso';
 
-export type IdMejora = 'inspiracion' | 'preciso' | 'guiado';
+export type IdMejora = 'inspiracion' | 'preciso' | 'guiado' | 'favorecido' | 'punteria1' | 'punteria2' | 'punteria3' | 'certero' | 'pericia' | 'suerte' | 'leyenda';
 
 export interface MejoraAtaque {
   id: IdMejora;
@@ -30,12 +37,20 @@ const quedan = (h: HabilidadPj, max: number) => h.usos ?? h.usosMax ?? max;
 const maxDe = (formula: string) => { const f = parsearFormula(formula, CASEROS); return f ? rango(f.seleccion).max + f.modificador : Number(formula) || 0; };
 
 const esPreciso = (h: HabilidadPj) => /^(precision attack|ataque preciso|ataque de precision)$/.test(normalizar(h.nombre));
-const esGuiado = (h: HabilidadPj) => /^(guided strike|golpe guiado)/.test(normalizar(h.nombre));
-const esCanalizar = (h: HabilidadPj) => /^(canalizar divinidad|channel divinity)/.test(normalizar(h.nombre));
+const esGuiado = (h: HabilidadPj) => /^(?:channel divinity: |canalizar divinidad: )?(guided strike|golpe guiado)/.test(normalizar(h.nombre));
+const esCanalizar = (h: HabilidadPj) => /^(canalizar divinidad|channel divinity)(?!:)/.test(normalizar(h.nombre));
+const esFavorecido = (h: HabilidadPj) => /^(favored by the gods|favorecido por los dioses)$/.test(normalizar(h.nombre));
+const esPunteria = (h: HabilidadPj) => /^(focused aim|punteria centrada)$/.test(normalizar(h.nombre));
+const esKi = (h: HabilidadPj) => /^(ki|puntos? de ki|ki points?)$/.test(normalizar(h.nombre));
+const esInspiracionSuya = (h: HabilidadPj) => !h.conjuro && /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(h.nombre));
+const esPsi = (h: HabilidadPj) => /^(psionic power|poder psionico|energia psionica)/.test(normalizar(h.nombre));
+const nivelPicaro = (p: Personaje) => p.clases.reduce((n, c) => (/^(picaro|rogue)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
+/** Lo que convierte un fallo en acierto «regardless of its roll» suma de sobra para cualquier CA. */
+const ACIERTA = 30;
 const esInspiracion = (nombre: string) => /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(nombre));
 
 /** El rasgo que da los dados de superioridad y cuántos tiene a tope. */
-function superioridad(p: Personaje): { h: HabilidadPj; max: number } | null {
+export function superioridad(p: Personaje): { h: HabilidadPj; max: number } | null {
   const h = (p.habilidades ?? []).find((x) => esSuperioridad(x.nombre));
   return h ? { h, max: dadosSuperioridad(nivelGuerrero(p)) } : null;
 }
@@ -59,6 +74,27 @@ export function mejorasAtaque(e: Estado, personajeId: string): MejoraAtaque[] {
   if (canal && (p.habilidades ?? []).some(esGuiado) && quedan(canal, canal.usosMax ?? 1) > 0) {
     r.push({ id: 'guiado', nombre: 'Golpe guiado', formula: '10', max: 10, texto: 'Gasta un uso de Canalizar divinidad: +10 al ataque' });
   }
+  const fav = (p.habilidades ?? []).find(esFavorecido);
+  if (fav && quedan(fav, 1) > 0) r.push({ id: 'favorecido', nombre: 'Favorecido por los dioses', formula: '2d4', max: 8, texto: 'Una vez por descanso corto: suma 2d4 al ataque' });
+  const ki = (p.habilidades ?? []).find(esKi);
+  if (ki && (p.habilidades ?? []).some(esPunteria)) {
+    for (const n of [1, 2, 3] as const) if (quedan(ki, ki.usosMax ?? 0) >= n) r.push({ id: `punteria${n}`, nombre: 'Puntería centrada', formula: String(2 * n), max: 2 * n, texto: `Gasta ${n} de ki: +${2 * n} al ataque (te quedan ${quedan(ki, ki.usosMax ?? 0)})` });
+  }
+  const tiene = (re: RegExp) => (p.habilidades ?? []).find((h) => !h.conjuro && re.test(normalizar(h.nombre)));
+  const psi = (p.habilidades ?? []).find(esPsi);
+  if (psi && tiene(/^(?:soul blades|homing strikes)$/) && quedan(psi, psi.usosMax ?? 0) > 0) {
+    const dado = `1${dadoPsi(nivelPicaro(p))}`;
+    r.push({ id: 'certero', nombre: 'Golpes certeros', formula: dado, max: maxDe(dado), texto: `Con tus hojas psíquicas: gasta un dado psiónico y suma ${dado} al ataque` });
+  }
+  const bardo = (p.habilidades ?? []).find(esInspiracionSuya);
+  if (bardo && edicionPj(e, p) === '2024' && tiene(/^peerless skill$/) && quedan(bardo, bardo.usosMax ?? 0) > 0) {
+    const dado = `1d${dadoBardo(p.clases.reduce((n, c) => (/^(bardo|bard)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0))}`;
+    r.push({ id: 'pericia', nombre: 'Pericia sin par', formula: dado, max: maxDe(dado), texto: `Gasta una Inspiración bárdica: suma ${dado} al ataque` });
+  }
+  const suerte = tiene(/^stroke of luck$/);
+  if (suerte && quedan(suerte, 1) > 0) r.push({ id: 'suerte', nombre: 'Golpe de suerte', formula: String(ACIERTA), max: ACIERTA, texto: edicionPj(e, p) === '2024' ? 'Una vez por descanso: tu d20 pasa a ser un 20' : 'Una vez por descanso: el fallo se vuelve acierto' });
+  const leyenda = p.efectos?.some((x) => x.nombre === 'Leyenda viva') && tiene(/^living legend$/);
+  if (leyenda) r.push({ id: 'leyenda', nombre: 'Leyenda viva', formula: String(ACIERTA), max: ACIERTA, texto: 'Una vez en cada uno de tus turnos: un ataque con arma que falla impacta' });
   return r;
 }
 
@@ -93,20 +129,24 @@ export function aplicarMejora(e: Estado, entradaId: string, personajeId: string,
   let r = e;
   if (id === 'inspiracion') {
     r = quitarEfecto(r, personajeId, (p.efectos ?? []).find((y) => esInspiracion(y.nombre))!.id);
-  } else {
-    const h = id === 'preciso' ? superioridad(p)!.h : (p.habilidades ?? []).find(esCanalizar)!;
+  } else if (id !== 'leyenda') {
+    const h = id === 'preciso' ? superioridad(p)!.h : (p.habilidades ?? []).find(id === 'guiado' ? esCanalizar : id === 'favorecido' ? esFavorecido : id === 'certero' ? esPsi : id === 'pericia' ? esInspiracionSuya : id === 'suerte' ? (y) => normalizar(y.nombre) === 'stroke of luck' : esKi)!;
     const max = id === 'preciso' ? superioridad(p)!.max : h.usosMax ?? 1;
+    const gasta = id.startsWith('punteria') ? Number(id.slice(-1)) : 1;
     r = {
       ...r,
       personajes: r.personajes.map((q) => (q.id !== personajeId ? q
-        : { ...q, habilidades: (q.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usosMax: y.usosMax ?? max, usos: quedan(y, max) - 1 } : y)) })),
+        : { ...q, habilidades: (q.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usosMax: y.usosMax ?? max, usos: quedan(y, max) - gasta } : y)) })),
     };
   }
-  const suma = Math.max(0, total(tirada));
-  const nota = `${m.nombre}: +${suma}${/d/.test(m.formula) ? ` (${m.formula})` : ''}`;
+  // «Turn the miss into a hit»: suma de sobra y un 1 natural deja de fallar; en 2024 Golpe de suerte pone un 20 en el dado
+  const veinte = id === 'suerte' && edicionPj(e, p) === '2024', acierta = id === 'suerte' || id === 'leyenda';
+  const suma = veinte ? 0 : Math.max(0, total(tirada));
+  const nota = acierta ? `${m.nombre}: ${veinte ? 'el d20 pasa a ser un 20' : 'el fallo se vuelve acierto'}` : `${m.nombre}: +${suma}${/d/.test(m.formula) ? ` (${m.formula})` : ''}`;
+  const conDado = (t: Tirada): Tirada => (veinte ? ajustarTirada(t, { tipo: 'valor', valor: 20 }) : acierta && t.dados[indiceD20(t)]?.valor === 1 ? ajustarTirada(t, { tipo: 'valor', valor: 2 }) : t);
   return {
     ...r,
     registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'tirada'
-      ? { ...y, tirada: { ...y.tirada, modificador: y.tirada.modificador + suma }, nota: y.nota ? `${y.nota} · ${nota}` : nota } as EntradaRegistro : y)),
+      ? { ...y, tirada: { ...conDado(y.tirada), modificador: y.tirada.modificador + suma }, nota: y.nota ? `${y.nota} · ${nota}` : nota } as EntradaRegistro : y)),
   };
 }

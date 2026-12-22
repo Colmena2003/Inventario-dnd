@@ -1,5 +1,6 @@
 // Lanzar conjuros: se comprueban los casos de la mesa con los datos reales del compendio.
 
+import { traeCriaturas } from './invocaciones';
 import { describe, expect, it, vi } from 'vitest';
 
 // Estas pruebas son del modo «la app tira todas las salvaciones al momento» (automatismo «Cada uno tira su salvación»
@@ -20,6 +21,7 @@ import {
 } from './lanzamiento';
 import { pasarTiempo, quitarEfecto } from './uso';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
+import { reglaDeConjuro } from './efectosConjuro';
 
 const fichas = hechizos as unknown as EntradaConjuro[];
 const ficha = (nombre: string) => fichas.find((x) => x.nombre === nombre && x.version === '2014')!;
@@ -362,7 +364,8 @@ describe('todo el compendio se puede lanzar', () => {
       expect(x.conjuro.tipo, x.nombre).toBeTruthy();
       expect(x.conjuro.objetivos, x.nombre).toBeTruthy();
       const hace = x.tiradas?.length || x.salvacion || x.conjuro.efecto?.modificadores.length || x.conjuro.efecto?.pvTemporales || x.conjuro.curaFija || x.conjuro.quita || x.conjuro.estabiliza;
-      if (!hace) expect(x.conjuro.pendiente, `${x.nombre}: ni hace nada ni dice qué`).toBeTruthy();
+      const deja = 'nombre' in x && 'version' in x ? reglaDeConjuro((x as EntradaConjuro).nombre, (x as EntradaConjuro).version as '2014') : null;
+      if (!hace && !deja) expect(x.conjuro.pendiente, `${x.nombre}: ni hace nada ni dice qué`).toBeTruthy();
     }
   });
   it('cada conjuro se lanza a su nivel y al máximo, y da una tarjeta o un ataque', () => {
@@ -379,7 +382,7 @@ describe('todo el compendio se puede lanzar', () => {
         const objetivos = tipo === 'aliado' ? [cm.objetivos!.excluyeLanzador ? otros[0].id : mago.id] : tipo === 'punto' ? [otros[0].id] : [];
         // Los que transforman, en un lobo (polimorfar.ts)
         const lobo = cm.transforma && { id: cm.transforma.id, clave: 'wolf|mm', edicion: cm.transforma.edicion, ficha: { nombre: 'Wolf', tipo: 'Bestia', tamano: 'Mediano', desafio: '1/4', ca: 13, pv: 11, actitud: 'agresiva' as const, habilidades: [] } };
-        const r = prepararLanzamiento(conEspacios, { lanzadorId: mago.id, hechizo: h, nivel, objetivos, elegido: cm.elige?.opciones[0], ...(modo ? { modo } : {}), ...(lobo ? { formas: { [mago.id]: lobo } } : {}) }, fijo(1));
+        const r = prepararLanzamiento(conEspacios, { lanzadorId: mago.id, hechizo: h, nivel, objetivos, elegido: cm.elige?.opciones[0], ...((traeCriaturas(x.nombre, '2014') || traeCriaturas(x.nombre, '2024')) ? { invoca: { clave: 'wolf|mm', cuantas: 1, ficha: { nombre: 'Wolf', actitud: 'no agresiva' as const, habilidades: [], botin: [] } } } : {}), ...(modo ? { modo } : {}), ...(lobo ? { formas: { [mago.id]: lobo } } : {}) }, fijo(1));
         if (!r.ok) throw new Error(`${x.nombre}${modo ? ` (${modo})` : ''} a nivel ${nivel}: ${r.motivo}`);
         expect(r.plan.tarjeta || r.plan.ataques.length, x.nombre).toBeTruthy();
         // Todos los dados caben en la mesa; solo pasan de 20 estos dos a nivel 9, y la tarjeta dice que se tiren a mano
@@ -387,8 +390,9 @@ describe('todo el compendio se puede lanzar', () => {
         const fin = aplicarLanzamiento(conEspacios, r.plan);
         const hj = hoja(fin, pj(fin, mago.id));
         expect(Number.isFinite(hj.ca.total) && Number.isFinite(hj.pvMax.total), x.nombre).toBe(true);
-        // Lo elegido siempre se sustituye
-        expect(JSON.stringify(pj(fin, mago.id).efectos ?? []), x.nombre).not.toMatch(/\{elegido\}/);
+        // Lo elegido siempre se sustituye (menos en los botones que lo preguntan cada vez que se usan)
+        const efectos = (pj(fin, mago.id).efectos ?? []).map((y) => ({ ...y, acciones: y.acciones?.filter((z) => !z.conjuro?.elige) }));
+        expect(JSON.stringify(efectos), x.nombre).not.toMatch(/\{elegido\}/);
       }
     }
   });

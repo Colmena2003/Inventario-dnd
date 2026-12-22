@@ -3,11 +3,36 @@
 // conjuro: el diálogo de lanzar enseña una carta por forma y, al elegirla, todo lo demás (lo que hace, a quién va, la
 // salvación, el efecto) ya es el de esa forma. Lo que no cambia se queda como en el conjuro.
 
+import { HABILIDADES } from './catalogo';
 import { conTransformacion } from './transformaciones';
 import type { HabilidadPj, ModoConjuro } from './tipos';
 
+const enHabilidad = (nombre: string, objetivo: 'compHab' | 'pericia'): ModoConjuro[] => HABILIDADES.map(([id, hab]) => ({
+  nombre: hab, conjuro: { efecto: { nombre: `${nombre}: ${hab}`, duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [{ objetivo, texto: id }] } },
+}));
+const disfraz = (nombre: string, texto: string, inmune: string[], condicion: string): ModoConjuro => ({ nombre, texto, conjuro: { efecto: {
+  nombre: "Tasha's Otherworldly Guise", duracion: { tipo: 'tiempo', segundos: 60 },
+  modificadores: [
+    { objetivo: 'ca', valor: 2 }, { objetivo: 'vel:volar', valor: 40, fijar: true },
+    ...inmune.map((t) => ({ objetivo: 'inmunidad' as const, texto: t })), { objetivo: 'inmuneCondicion', texto: condicion },
+  ],
+} } });
+/** Formas que no trae el compendio: valen también para los conjuros aprendidos antes. */
+const FORMAS: Record<string, ModoConjuro[]> = {
+  'borrowed knowledge': enHabilidad('Borrowed Knowledge', 'compHab'),
+  'skill empowerment': enHabilidad('Skill Empowerment', 'pericia'),
+  "tasha's otherworldly guise": [
+    disfraz('Planos Inferiores', 'Inmune a fuego y veneno, y a estar envenenado', ['fuego', 'veneno'], 'envenenado'),
+    disfraz('Planos Superiores', 'Inmune a radiante y necrótico, y a estar hechizado', ['radiante', 'necrótico'], 'hechizado'),
+  ],
+};
+const conFormas = (h0: HabilidadPj): HabilidadPj => {
+  const h = conTransformacion(h0), modos = h.conjuro && !h.conjuro.modos ? FORMAS[h.nombre.trim().toLowerCase()] : undefined;
+  return modos ? { ...h, conjuro: { ...h.conjuro!, modos } } : h;
+};
+
 /** Las formas de lanzarlo, si tiene. */
-export const modosDe = (h: HabilidadPj): ModoConjuro[] => conTransformacion(h).conjuro?.modos ?? [];
+export const modosDe = (h: HabilidadPj): ModoConjuro[] => conFormas(h).conjuro?.modos ?? [];
 
 /**
  * El conjuro tal como se lanza con esa forma: sin `modos` (ya está elegido) y con lo suyo encima. Si la forma no es una
@@ -15,7 +40,7 @@ export const modosDe = (h: HabilidadPj): ModoConjuro[] => conTransformacion(h).c
  */
 export function conModo(h0: HabilidadPj, nombre: string | undefined): HabilidadPj {
   // Polimorfar y los suyos: con lo que la app sabe hacer por ellos (transformaciones.ts)
-  const h = conTransformacion(h0);
+  const h = conFormas(h0);
   const m = nombre ? modosDe(h).find((x) => x.nombre === nombre) : undefined;
   if (!m || !h.conjuro) return h;
   const { modos: _, ...base } = h.conjuro;

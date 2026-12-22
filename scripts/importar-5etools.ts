@@ -17,6 +17,7 @@ import { cargar5etools, RAIZ_5ETOOLS, type Con } from './5etools/cargar';
 import { conjuroDe5e, firma, NOMBRE_BG3 } from './5etools/conjuros';
 import { LANZAMIENTOS_2024 } from './5etools/curado2024';
 import { conEleccion } from './5etools/eleccionesConjuro';
+import { conEfectos } from './5etools/efectosConjuro';
 import { TANDAS } from './5etools/tandas';
 import { doteDe5e } from './5etools/dotes';
 import { DOTES_CURADAS } from './5etools/curadoDotes';
@@ -125,7 +126,7 @@ if (escribir.has('conjuros')) {
     const icono = propio ?? (bg ? { iconoUrl: bg.iconoUrl, iconoArchivo: bg.iconoArchivo } : undefined);
     const previo = bg && x.edicion === '2014' ? { ...bg, ...icono } : icono;
     // Lo que se elige al lanzarlo (tipo de daño, característica, forma): encima de todo
-    return conEleccion(conjuroDe5e(x, { listas: d.listasConjuros, edicionDe, nombreFuente: (s) => d.meta.nombre[s] ?? s, curada, previo }));
+    return conEfectos(conEleccion(conjuroDe5e(x, { listas: d.listasConjuros, edicionDe, nombreFuente: (s) => d.meta.nombre[s] ?? s, curada, previo })));
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'en') || a.version.localeCompare(b.version));
 
   const sinPareja = [...previos.keys()].filter((n) => !de2014.has(n));

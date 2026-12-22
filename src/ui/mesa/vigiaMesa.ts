@@ -3,6 +3,7 @@ import { actorDe, instancia } from '../../domain/actor';
 import { QUIEN_DM } from '../../domain/dados';
 import { descubiertos } from '../../domain/esconderse';
 import { presasTrasMover } from '../../domain/forcejeo';
+import { tareasInvocacion } from '../../domain/invocaciones';
 import { nombreCorto } from '../../domain/pruebasActor';
 import { crearEntrada } from '../../domain/registro';
 import { useCofre } from '../../store/cofre';
@@ -17,6 +18,17 @@ export function useVigiaMesa(activo: boolean) {
   const { estado, hacerMesa, condicionesActor } = useCofre();
   const avisar = useAvisar();
   const antes = useRef(estado.fichas);
+  // Las criaturas de un conjuro salen, se van y se mueven desde aquí (invocaciones.ts)
+  useEffect(() => {
+    if (!activo) return;
+    const movs: { fichaId: string; x: number; y: number }[] = [];
+    for (const t of tareasInvocacion(estado)) {
+      if (t.que === 'traer') hacerMesa({ tipo: 'traer-invocadas', personajeId: t.personajeId, efectoId: t.efectoId });
+      else if (t.que === 'quitar') hacerMesa({ tipo: 'quitar-invocadas', ids: t.ids });
+      else movs.push({ fichaId: t.fichaId, x: t.x, y: t.y });
+    }
+    if (movs.length) hacerMesa({ tipo: 'mover-fichas', movs });
+  }, [estado, activo, hacerMesa]);
   useEffect(() => {
     const previas = antes.current;
     antes.current = estado.fichas;

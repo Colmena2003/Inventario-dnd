@@ -129,6 +129,23 @@ describe('soltarse y soltar', () => {
     }
   });
 
+  it('se libra de un conjuro con la prueba de cada edición, y se va todo lo que le puso', () => {
+    const preso = (id: string, pruebas: ('atletismo' | 'fue' | 'des')[]) => {
+      const e = cambiarCondicionesActor(mesa('2024'), id, { anadir: ['Apresado'], detalle: { origen: b.id, fuente: 'Web', desde: 0, lanzamientoId: 'lz', zafar: { cd: 12, pruebas } } });
+      return hacer(e, { tipo: 'aplicar-efecto', ids: [id], efecto: { id: 'ef', nombre: 'Web', modificadores: [], duracion: { tipo: 'indefinida' }, lanzamientoId: 'lz' } });
+    };
+    // El lobo: FUE 14 → 10 + 2 llega justo
+    for (const pruebas of [['fue'], ['atletismo'], ['fue', 'des']] as const) {
+      const e = preso('l:0', [...pruebas]);
+      expect(actorDe(e, 'l:0')!.efectos.length).toBe(1);
+      const r = aplicarForcejeo(e, plan(e, 'l:0', 'soltarse', undefined, true, dados(10)));
+      expect(actorDe(r, 'l:0')).toMatchObject({ condiciones: [], efectos: [] });
+      expect(actorDe(aplicarForcejeo(e, plan(e, 'l:0', 'soltarse', undefined, true, dados(9))), 'l:0')!.condiciones).toEqual(['Apresado']);
+    }
+    expect(actorDe(aplicarForcejeo(preso('l:0', []), plan(preso('l:0', []), 'l:0', 'soltarse', undefined, true, dados(1))), 'l:0')!.condiciones).toEqual([]);
+    expect(actorDe(aplicarForcejeo(preso(a.id, ['atletismo']), plan(preso(a.id, ['atletismo']), a.id, 'soltarse', undefined, false, dados(20))), a.id)!.condiciones).toEqual([]);
+  });
+
   it('soltar no cuesta nada; ninguna de las dos está siempre en la barra', () => {
     const e = presa('2014');
     const r = hacerAccionComun(e, 'l:0', 'soltar', false, msj());

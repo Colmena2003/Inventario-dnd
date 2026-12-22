@@ -1,12 +1,14 @@
-# Estado del bloque COFRE (PC 2)
+# Diario del Cofre
 
-Lo escribe **solo el PC 2** (`PC2-COFRE.md`). El PC 1 lo lee para saber qué hay y qué se le pide. Lo más nuevo, arriba.
+Reglas, ficha, creador, compendio, servidor y todo lo de fuera del tablero. Es un registro de lo hecho, no una lista de
+tareas (esa es `docs/HOJA-DE-RUTA.md`). Lo escribe quien hace el cambio. Lo más nuevo, arriba. «PC 1» y «PC 2» son los
+dos ordenadores con los que se trabajó hasta diciembre de 2026.
 Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si hay SQL esperando permiso.
 
 ## Servidor (Supabase)
 (Lo pone al día la tarea C-1. El PC 1 lo mira antes de probar el tablero con la campaña real.)
 - SQL aplicado (lo hace el PC 1): hasta el `28` (`28-cerrar-una-fila` el 2026-12-21, migración `cerrar_una_fila`; `27-iniciativa` el 2026-12-21, migración `27-iniciativa`; `26-cofres-llaves` el 2026-12-13; `25-cofres` el 2026-12-10; `22-investigacion` el 2026-12-05; `23-turnos-cumbre` y `24-puertas` el 2026-12-09; `17` el 2026-12-01; `18-tiradas-criatura` y `19-atlas` el 2026-12-02; `20-pnj-registro` y `21-tiendas` el 2026-12-02, INC-8 en `cofre/incidencias`; todo con el sí de la dueña).
-- Campañas en tablas: **todas** (11 de 11) desde el 2026-12-21. WUDZH9 y 52GC2C pasaron ese día con `pasar_a_tablas` (respaldo en `respaldos`, motivo «antes de pasar a tablas»; personajes, objetos, registro, biblioteca y tesoro comprobados iguales). Las nuevas se crean en una fila y pasan a tablas al momento.
+- Campañas en tablas: **todas** (11 de 11) desde el 2026-12-21. <campaña-C> y <campaña-D> pasaron ese día con `pasar_a_tablas` (respaldo en `respaldos`, motivo «antes de pasar a tablas»; personajes, objetos, registro, biblioteca y tesoro comprobados iguales). Las nuevas se crean en una fila y pasan a tablas al momento.
 
 ## Pide a la Mesa
 (Lo que el Cofre necesita que cambie el PC 1.)
@@ -28,7 +30,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 (Hecho fuera del PC 2, a petición de la dueña, cruzando `PC2-COFRE.md` con este diario y las ramas sin fusionar.
 El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **Hecho:** C-3, C-4, C-5, C-7 y lo primero de C-6 (tamaño, idiomas, herramientas y pericias, conjuros a elegir).
-- **C-1, a medias:** pasar a tablas WUDZH9 y 52GC2C; cerrar `leer_party`/`guardar_party` (con su permiso); el bloqueo
+- **C-1, a medias:** pasar a tablas <campaña-C> y <campaña-D>; cerrar `leer_party`/`guardar_party` (con su permiso); el bloqueo
   de la cuota de 200 MB por campaña.
 - **C-2** (`mejora/comparativa-ataques`): sin hacer.
 - **C-6:** el resto de `PENDIENTE-AUTOMATIZAR.md`.
@@ -45,6 +47,22 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+
+**2026-12-22 · Fase 7, niveles** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- Cada nivel subido con el compendio guarda qué se eligió y qué dejó en la ficha (`Personaje.niveles`, opcional; lo escribe `aplicarNivel`). Con
+  eso, `domain/rehacerNivel.ts` baja un nivel, o cambia lo elegido en uno anterior y vuelve a subir los de después: lo que sale igual conserva
+  su id, sus usos y lo editado. Si algo de después ya no encaja, dice en qué nivel y no cambia nada.
+- Un personaje de antes no lo guarda: bajar quita lo que el compendio dice de ese nivel y pide marcar lo que se eligió; «Cambiar lo elegido» solo
+  vale para los niveles que suba desde ahora.
+- Quién puede: regla de mesa `rehacerNiveles` (por defecto, solo el Máster). Se comprueba en el navegador, no en el servidor.
+- Subir en una clase nueva da sus competencias de multiclase (`nivelEnFicha`), que antes solo daba el creador.
+- Prueba: todas las clases y subclases de 2014 y 2024 suben a 20 y bajan a 1, y la ficha queda igual en cada nivel. Así salió que
+  ningún mago podía llegar a 18 ni el clérigo de lo arcano de 2024 a 17: dos menús del mismo rasgo compartían id (`conjurosRasgo.ts`).
+
+**2026-12-22 · Instrucciones nuevas.** `AGENTS.md` es la única lista de reglas y `CLAUDE.md` la importa; reglas por zona en
+`.claude/rules/`, skill `entregar`, `docs/ARQUITECTURA.md` y `docs/HOJA-DE-RUTA.md`. El README queda para personas. Lo caducado (HANDOFF,
+TRASPASO, hojas de los dos PC, FASE3-TABLAS…) pasa a `docs/archivo/`. Fuera los códigos de campaña de los documentos: el
+repositorio es público. Sin cambios en la app, sin SQL y sin novedad. Rama `claude/project-thread-uznvu0`.
 
 **2026-12-21 · Forma salvaje pulida, círculos y Polimorfar** (rama `claude/project-thread-xuesrw`; **sin SQL**). Encargo de la
 dueña, por partes. (1) **Forma salvaje**: la ventana sale con lo que puede tomar por edición, nivel y círculo, filtro
@@ -114,7 +132,7 @@ la ranura desplaza su `.to-cuerpo`. Novedad 2026-12-21-1900.
 la dueña**). Repaso de las cinco preguntas del bloque 2 de `docs/auditoria/INFORME.md` contra el código y el servidor: casi
 todo ya estaba hecho por la hoja de ruta del VTT (detalle en el informe, «Cierre del bloque 2»). Lo que quedaba: (1)
 `leer_party` devolvía el estado entero de una campaña en tablas (notas del DM, mensajes y bolsas privadas) a quien supiera
-el código: ahora falla y pide recargar; `resumen_parties` ya no da las notas del DM. (2) WUDZH9 y 52GC2C pasadas a tablas.
+el código: ahora falla y pide recargar; `resumen_parties` ya no da las notas del DM. (2) <campaña-C> y <campaña-D> pasadas a tablas.
 (3) `eliminar-personaje` acaba lo que mantenía con concentración en otros y cancela sus peticiones pendientes (por eso
 entra en `tablas_tocan_otros`). Pruebas en `acciones.test.ts`. Decidido no hacer: tiradas en el servidor (entre amigos no
 hace falta; se retoma si se pide).
@@ -358,7 +376,7 @@ rechazo silenciado en `main.tsx` (ya avisa en el pie). (2) `atlas.css` e `invest
 pantalla (CSS principal 595 → 557 kB); el diálogo del Atlas pasa de `.at-dialogo` a `.at-ventana`, que ensanchaba la
 ventana de atajos. (3) Ramas revisadas: 5 ya están en `main` (borrarlas pide permiso). C-4 ya estaba hecho. Pruebas:
 1372 unitarias, build y comprobación en local (Atlas, investigación y atajos, sin errores). Novedad 2026-12-07-1100.
-Falta: pasar WUDZH9 y 52GC2C a tablas y cerrar `leer_party` (🔒, PC 1 según INC-4); C-9 (JS principal 1074 kB),
+Falta: pasar <campaña-C> y <campaña-D> a tablas y cerrar `leer_party` (🔒, PC 1 según INC-4); C-9 (JS principal 1074 kB),
 confirmando antes que el PC 1 no tiene trabajo sin subir.
 
 **2026-12-06 · Fallos visuales del tablero, segunda vuelta** (rama `cofre/tablero-visual-2`, sale de `main` 28c4c7d,
@@ -728,7 +746,7 @@ Decidido para la parte 2 (idiomas): fila «Idiomas» en Estadísticas (el bloque
 asistente los pide, y en los personajes ya creados se rellenan solos los fijos de raza y trasfondo con aviso de los
 «a elegir». Permiso para leer las reglas de idiomas en D&D Beyond.
 
-**2026-12-02 · Atlas visible y en el servidor** (hecho en el PC 1, a petición de la dueña). `cofre/atlas` sin `pronto` (encendido por defecto; el DM lo apaga en Herramientas), con su novedad, fusionada en `main` (`d077a11`). Aplicados en el servidor el `18-tiradas-criatura` y el `19-atlas` (migraciones `18-tiradas-criatura` y `19-atlas`): `e_atlas` existe, `tablas_nombres` lleva `atlas` y `estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Siguen pendientes las fases 2 a 5 de `ATLAS.md`.
+**2026-12-02 · Atlas visible y en el servidor** (hecho en el PC 1, a petición de la dueña). `cofre/atlas` sin `pronto` (encendido por defecto; el DM lo apaga en Herramientas), con su novedad, fusionada en `main` (`d077a11`). Aplicados en el servidor el `18-tiradas-criatura` y el `19-atlas` (migraciones `18-tiradas-criatura` y `19-atlas`): `e_atlas` existe, `tablas_nombres` lleva `atlas` y `estado_de_tablas('<campaña-principal>')` sigue dando sus 5 personajes. Siguen pendientes las fases 2 a 5 de `ATLAS.md`.
 
 **2026-12-01 · Atlas, fase 1: mapa y marcadores** (rama `cofre/atlas`; encargo y estado por fase en
 [`ATLAS.md`](ATLAS.md)). **Hecho en el PC 1** por decisión de la dueña. Herramienta opcional `atlas` (grupo «Mundo y
@@ -870,6 +888,6 @@ occupies a 20-by-20-foot space» → 20 × 20), con su prueba en `actor.test.ts`
 rasgos e inventario con lo que hay en cada bolsa; alijo) y compara antes/después objeto a objeto (todo, no solo lo del
 `.md`). La comparación es la misma del ensayo (`scripts/comparar-estados.ts`). Probado con la campaña de princesas.
 Las copias y las fotos van FUERA del repositorio y se borran al acabar C-1. Esperando a la dueña: acceso al servidor
-(Supabase) desde este PC, las copias descargadas y de quién son 253UKZ, WUDZH9 y 52GC2C. Sin SQL aplicado.
+(Supabase) desde este PC, las copias descargadas y de quién son <campaña-B>, <campaña-C> y <campaña-D>. Sin SQL aplicado.
 
 **2026-11-30 · Hoja de ruta creada.** El ordenador aún no está preparado: empieza por `PC2-COFRE.md` §0.

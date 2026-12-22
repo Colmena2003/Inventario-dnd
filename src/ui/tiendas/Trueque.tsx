@@ -11,7 +11,7 @@ import { valorPc } from '../../domain/monedas';
 import { atrapado } from '../../domain/reglas';
 import { sincronizarTrueques, truequesPorCerrar } from '../../domain/accionesTiendas';
 import {
-  categoriaTienda, CATEGORIAS_TIENDA, idAyuda, pagosAyuda, type Ayudado, type LineaAyuda, type ModoAyuda, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, reponerTiendas, precioVentaPc, reputacionEn, valorTrueque, vendedorDe,
+  categoriaTienda, CATEGORIAS_TIENDA, idAyuda, pagosAyuda, type Ayudado, type LineaAyuda, type ModoAyuda, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, tocaReponer, precioVentaPc, reputacionEn, valorTrueque, vendedorDe,
   textoPc, type Articulo, type CategoriaTienda, type Tienda, type Trato,
 } from '../../domain/tiendas';
 import type { Estado, Objeto, Personaje } from '../../domain/tipos';
@@ -471,7 +471,7 @@ export function SincronizarTrueques() {
     if (sincronizarTrueques(estado, 0) !== estado || truequesPorCerrar(estado).length) hacerTiendas({ tipo: 'sincronizar-trueques' });
     // Día nuevo en el reloj: se reponen los artículos con reposición diaria
     const dia = leerReloj(segundosDe(estado)).dia;
-    if (reponerTiendas(estado.tiendas ?? [], dia) !== (estado.tiendas ?? [])) hacerTiendas({ tipo: 'reponer-tiendas', dia });
+    if (tocaReponer(estado.tiendas, dia)) hacerTiendas({ tipo: 'reponer-tiendas', dia });
   }, [esDm, estado, hacerTiendas]);
   return <></>;
 }

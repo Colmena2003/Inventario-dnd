@@ -13,7 +13,8 @@ import type { ZonaDificil } from './escenas';
 import { casillasDe, ficha, fichaALaVista, fichasDeEscena } from './fichas';
 import { hoja } from './hoja';
 import { puedeAtaqueOportunidad } from './reacciones';
-import { piesEntreCasillas, reglasMesaDe, type ReglaDiagonal } from './reglasMesa';
+import { areasEnEscena, plantillaViva, sinLosSuyos, tocaCasilla, type Plantilla } from './areasMesa';
+import { piesEntreCasillas, reglasMesaDe, type ReglaDiagonal, type ReglaPlantilla } from './reglasMesa';
 import type { Estado, Movimiento5e } from './tipos';
 
 /** Una posición de ficha en casillas (la esquina de arriba a la izquierda; múltiplos de media casilla). */
@@ -84,16 +85,40 @@ export function rutaPor(puntos: readonly Punto[], o: { regla: ReglaDiagonal; tam
   return { pasos, pies: total, puntos: [...puntos] };
 }
 
-/** El terreno difícil de una escena (lo pinta el Máster). */
-export const dificilDe = (e: Estado, escenaId: string | undefined): ZonaDificil[] =>
-  (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
+/** Las casillas de un área puesta, en tiras de una fila. */
+function tirasDe(p: Plantilla, regla: ReglaPlantilla): ZonaDificil[] {
+  const caja = p.forma === 'circulo' ? { x0: p.c.x - p.r, y0: p.c.y - p.r, x1: p.c.x + p.r, y1: p.c.y + p.r }
+    : p.forma === 'cuadrado' ? { x0: p.c.x - p.lado / 2, y0: p.c.y - p.lado / 2, x1: p.c.x + p.lado / 2, y1: p.c.y + p.lado / 2 }
+      : { x0: p.o.x - p.largo, y0: p.o.y - p.largo, x1: p.o.x + p.largo, y1: p.o.y + p.largo };
+  const r: ZonaDificil[] = [];
+  for (let y = Math.floor(caja.y0); y < caja.y1; y++) {
+    let desde: number | null = null;
+    for (let x = Math.floor(caja.x0); x <= Math.ceil(caja.x1); x++) {
+      const toca = tocaCasilla(p, x, y, regla);
+      if (toca && desde === null) desde = x;
+      if (!toca && desde !== null) { r.push({ x: desde, y, ancho: x - desde, alto: 1 }); desde = null; }
+    }
+  }
+  return r;
+}
+
+/**
+ * El terreno difícil de una escena: el que pinta el Máster y el de las áreas de los conjuros (Enmarañar, Telaraña). `quien`:
+ * el actor que se mueve, para las que solo frenan a los enemigos de quien las lanza (Guardianes espirituales).
+ */
+export function dificilDe(e: Estado, escenaId: string | undefined, quien?: string): ZonaDificil[] {
+  const pintado = (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
+  const areas = areasEnEscena(e, escenaId).filter((x) => x.area.dificil && !(x.area.sigue && x.actorId === quien)
+    && (x.area.dificil === 'todos' || (!!quien && sinLosSuyos(e, x.actorId, [quien]).length > 0)));
+  return areas.length ? [...pintado, ...areas.flatMap((x) => tirasDe(plantillaViva(e, x.actorId, x.area), reglasMesaDe(e).plantillas))] : pintado;
+}
 
 /** La ruta de una ficha de la campaña hasta `destino`, por `intermedios`, con la regla de la mesa y su escena. */
 export function rutaDeFicha(e: Estado, fichaId: string, intermedios: readonly Punto[], destino: Punto): Ruta | null {
   const f = ficha(e, fichaId);
   if (!f) return null;
   return rutaPor([{ x: f.x, y: f.y }, ...intermedios, destino], {
-    regla: reglasMesaDe(e).diagonales, tam: casillasDe(e, f), dificil: dificilDe(e, f.escenaId), ...lastreDe(e, f.actorId),
+    regla: reglasMesaDe(e).diagonales, tam: casillasDe(e, f), dificil: dificilDe(e, f.escenaId, f.actorId), ...lastreDe(e, f.actorId),
   });
 }
 
@@ -216,8 +241,14 @@ export function distanciaEntre(a: Huella, b: Huella, regla: ReglaDiagonal): numb
 }
 
 /** ¿Son enemigos? La campaña no tiene bandos: los personajes contra las criaturas del combate. */
-export const hostiles = (e: Estado, a: string, b: string) =>
-  e.personajes.some((p) => p.id === a) !== e.personajes.some((p) => p.id === b);
+export const hostiles = (e: Estado, a: string, b: string) => deLaParty(e, a) !== deLaParty(e, b);
+
+/** Los personajes y lo que han traído con un conjuro, salvo lo que ataca a todos desde el principio (invocaciones.ts). */
+export function deLaParty(e: Pick<Estado, 'personajes' | 'instancias'>, id: string): boolean {
+  if (e.personajes.some((p) => p.id === id)) return true;
+  const x = e.instancias?.find((i) => i.id === id)?.invocada;
+  return !!x && !x.enemiga;
+}
 
 export interface AvisoOportunidad {
   /** Quien podría atacar. */
@@ -262,7 +293,9 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
 }
 
 /** ¿Se ha retirado este turno? (Entonces su movimiento no provoca ataques de oportunidad.) */
-export const retirado = (e: Estado, actorId: string) => !!economiaDe(e, actorId).retirado;
+export const retirado = (e: Estado, actorId: string) => !!economiaDe(e, actorId).retirado
+  // O lleva algo por lo que nunca los provoca (Golpe del céfiro)
+  || !!actorDe(e, actorId)?.efectos.some((ef) => ef.modificadores.some((m) => m.objetivo === 'noProvoca'));
 
 // ── Pintar el terreno difícil ─────────────────────────────────────
 

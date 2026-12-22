@@ -485,6 +485,13 @@
 body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf.apuntable:hover .mf-token { filter: drop-shadow(0 0 calc(6px * var(--iz)) #e05a3a) drop-shadow(0 0 calc(14px * var(--iz)) rgb(224 90 58 / .6)); }
 .mf.no-llega { opacity: .45; filter: saturate(.35); cursor: not-allowed !important; }
+.mf-prob, .mf-sello { scale: var(--iz); }
+/* Mientras se elige a quién: la probabilidad encima de la ficha y el sello de los ya elegidos (LanzarConjuro.tsx, la tira) */
+.mf-prob { position: absolute; left: 50%; bottom: calc(100% + 2px); z-index: 4; translate: -50% 0; transform-origin: 50% 100%; padding: 0 8px; pointer-events: none; white-space: nowrap;
+  font: 700 15px/22px 'Alegreya', Georgia, serif; color: #fff0c8; background: rgb(20 12 8 / .94); border: 1px solid #b8954f; }
+.mf-sello { position: absolute; right: -4px; bottom: -4px; z-index: 4; width: 22px; height: 22px; transform-origin: 100% 100%; pointer-events: none; background: #d9b35a; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.mf-sello svg { width: 100%; height: 100%; padding: 5px; box-sizing: border-box; fill: none; stroke: #1a120a; stroke-width: 4; }
+.mf.elegida .mf-token { filter: drop-shadow(0 0 calc(5px * var(--iz)) #f0d38a) drop-shadow(0 0 calc(12px * var(--iz)) rgb(240 211 138 / .6)); }
 .mf-placa, .mf-alto, .mf-candado { scale: var(--iz); }
 .mf-placa { position: absolute; left: 50%; top: calc(100% + 2px); translate: -50% 0; transform-origin: 50% 0; padding: 0 7px; white-space: nowrap; pointer-events: none;
   font: 600 12px/18px var(--f-texto); color: var(--t-eedcb0); background: linear-gradient(180deg, rgb(26 20 14 / .92), rgb(12 10 8 / .92)); border: 1px solid var(--t-5e4c2c); border-radius: 2px;
@@ -948,6 +955,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 @keyframes mv-entra { from { opacity: 0; transform: translateY(8px); } }
 .mv-caja header { display: flex; align-items: center; gap: 8px; }
 .mv-caja h2 { flex: 1; margin: 0; font: 600 15px var(--f-titulo); letter-spacing: .03em; color: var(--oro-claro); }
+.mv-contra .mv-botones { margin-top: 8px; }
 .mv-seg { font: 700 18px 'Alegreya', Georgia, serif; color: var(--oro); min-width: 1.5em; text-align: right; }
 .mv-que { margin: 4px 0 10px; font-size: 15px; }
 .mv-que b { font: 700 17px 'Alegreya', Georgia, serif; color: #e8735f; }

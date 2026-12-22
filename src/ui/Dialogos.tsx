@@ -1,7 +1,7 @@
 // Diálogos: dividir pila (pantalla 3 del diseño), límite de sintonización (Estados) y elegir quién usa la app.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { capital, cargaMaxDe, CLASE_RAREZA, type Destino, MAX_SINTONIZADOS, personajeDelJugador, pesoPersonajeKg, primerNombre } from '../domain/reglas';
+import { capital, cargaMaxDe, CLASE_RAREZA, type Destino, personajeDelJugador, pesoPersonajeKg, primerNombre } from '../domain/reglas';
 import { huecoAlEquipar } from '../domain/compararEquipo';
 import { estadoPersonaje, miSolicitud, quienLleva } from '../domain/propiedad';
 import type { Rol } from '../domain/roles';
@@ -232,12 +232,12 @@ function LimiteSintonia({ objeto, actuales, onCancelar, onSustituir }: {
             {actuales.map((a) => <i key={a.id} className={CLASE_RAREZA[a.rareza]} />)}
             <i className="nuevo" />
           </span>
-          <span className="ls-ocupadas">{actuales.length} / {MAX_SINTONIZADOS} ocupadas</span>
+          <span className="ls-ocupadas">{actuales.length} / {actuales.length} ocupadas</span>
         </div>
         <fieldset className="ls-lista">
           <legend id="ls-t">Límite de sintonización alcanzado</legend>
           <p>
-            Un personaje solo puede estar sintonizado con {MAX_SINTONIZADOS} objetos. Elige cuál deja de estarlo para
+            Un personaje solo puede estar sintonizado con {actuales.length} objetos. Elige cuál deja de estarlo para
             sintonizar {objeto.nombre}. Sintonizar lleva un descanso corto.
           </p>
           {actuales.map((a) => (

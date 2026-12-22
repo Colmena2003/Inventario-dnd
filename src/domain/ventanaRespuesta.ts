@@ -12,17 +12,23 @@
 
 import { actorDe, ajustarDano, tipoDano } from './actor';
 import { ajustarTirada } from './ajustesTirada';
-import { atajosPara, type Atajo } from './atajosTirada';
+import { atajosPara, gastarAtajo, type Atajo } from './atajosTirada';
+import { modoAutomatismo } from './automatismos';
+import { gastarEspacio, gastarPacto } from './conjuros';
+import { modoReaccion, nuncaReacciona } from './preferencias';
+import { conProteccion, proteccionesDe, type IdProteccion, type Proteccion } from './proteger';
+import { anotar } from './registro';
+import { colchon, fijarGuarda, gastarDadosGuarda, pvGuarda } from './guardas';
 import { criticoDe, QUIEN_DM, total, type Tirada } from './dados';
-import { cdConcentracion } from './automatizacion';
+import { cdPorDano } from './automatizacion';
 import { TIPOS_DANO } from './catalogo';
-import { edicionDe, edicionDeActor, edicionPj } from './ediciones';
+import { edicionDe, edicionPj } from './ediciones';
 import { reaccionesDe, usarReaccion } from './reacciones';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import type { Consecuencia, PendienteObjetivo } from './salvacionesPendientes';
 import { conTurno } from './turnos';
-import { aplicarEfecto, concentracionDe } from './uso';
+import { aplicarEfecto } from './uso';
 
 /** Lo que espera la ventana antes de aplicar sola el golpe. */
 export const ESPERA_MS = 15_000;
@@ -64,9 +70,9 @@ export interface EstadoGolpe { actorId: string; condicion: string; fuente: strin
 export interface EsperaRespuesta {
   /** Fecha (ms) en la que se aplica solo. */
   hasta: number;
-  quienes: { actorId: string; reacciones: ReaccionVentana[] }[];
+  quienes: { actorId: string; reacciones: ReaccionVentana[]; /** Las que restan daño a un golpe, suyo o de un aliado (proteger.ts). */ protege?: { id: IdProteccion; sobre: string }[] }[];
   /** Lo que ha respondido cada uno: el id de su reacción, «nada» o «atajo» (Suerte, Protección…: atajosTirada.ts). */
-  respuestas: Record<string, ReaccionVentana | 'nada' | 'atajo'>;
+  respuestas: Record<string, ReaccionVentana | 'nada' | 'atajo' | 'protege'>;
   atacanteId: string;
   detalle: DetalleGolpe[];
   estados: EstadoGolpe[];
@@ -135,15 +141,22 @@ export function sirve(e: Estado, d: DetalleGolpe, r: ReaccionVentana): boolean {
  * Depende del automatismo «Reacciones» (reaccionesDe ya lo mira).
  */
 export function quienesPueden(e: Estado, detalle: readonly DetalleGolpe[]): EsperaRespuesta['quienes'] {
+  if (modoAutomatismo(e, 'reacciones') === 'apagado') return [];
   const propias = detalle.flatMap((d) => {
     if (!e.personajes.some((p) => p.id === d.actorId)) return [];
     const tiene = new Set([...reaccionesDe(e, d.actorId, 'te-atacan'), ...reaccionesDe(e, d.actorId, 'te-danan')].map((x) => x.def.id));
-    const reacciones = REACCIONES_VENTANA.filter((r) => tiene.has(r) && sirve(e, d, r));
+    const reacciones = REACCIONES_VENTANA.filter((r) => tiene.has(r) && sirve(e, d, r) && !nuncaReacciona(e, d.actorId, r));
     return reacciones.length ? [{ actorId: d.actorId, reacciones }] : [];
   });
   // P3: quien tiene un atajo que puede hacer fallar el golpe (Suerte, Protección para un aliado, Púas plateadas…)
   const conAtajo = e.personajes.filter((p) => !propias.some((q) => q.actorId === p.id) && detalle.some((d) => atajosContraGolpe(e, p.id, d).length > 0));
-  return [...propias, ...conAtajo.map((p) => ({ actorId: p.id, reacciones: [] as ReaccionVentana[] }))];
+  const todos = new Map<string, EsperaRespuesta['quienes'][number]>([...propias, ...conAtajo.map((p) => ({ actorId: p.id, reacciones: [] as ReaccionVentana[] }))].map((q) => [q.actorId, q]));
+  // Y quien puede quitarle daño, propio o a un aliado (Interception, Protective Field, Projected Ward…)
+  for (const p of e.personajes) {
+    const protege = [...new Map(detalle.flatMap((d) => proteccionesDe(e, p.id, d)).map((x) => [`${x.id}:${x.sobre}`, { id: x.id, sobre: x.sobre }])).values()].filter((x) => !nuncaReacciona(e, p.id, x.id));
+    if (protege.length) todos.set(p.id, { ...(todos.get(p.id) ?? { actorId: p.id, reacciones: [] }), protege });
+  }
+  return [...todos.values()];
 }
 
 /** La tirada de ataque de un golpe sin la tarjeta (al prepararlo): su d20 y su bono. */
@@ -167,6 +180,7 @@ export function atajosContraGolpe(e: Estado, personajeId: string, d: DetalleGolp
   const tirada = t ?? tiradaDeGolpe(d);
   const ca = d.ataque.ca;
   return atajosPara(e, personajeId, { t: tirada, de: QUIEN_DM, contra: [d.actorId], cac: !d.ataque.distancia }).filter((a) => {
+    if (nuncaReacciona(e, personajeId, a.id)) return false;
     const caras = Object.keys(a.seleccion ?? {}).map((k) => Number(k.slice(1)))[0];
     try {
       const mejor = ajustarTirada(tirada, a.ajuste(caras === 20 ? 1 : caras ?? 0));
@@ -236,9 +250,9 @@ export function golpesDe(e: Estado, atacanteId: string, detalle: readonly Detall
   return danosDe(atacanteId, detalle).flatMap(({ actorId, n }) => {
     const a = actorDe(e, actorId);
     if (!a) return [];
-    const despues = Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales));
+    const despues = Math.max(0, a.pvActual - Math.max(0, n - colchon(a)));
     const nombre = a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre;
-    const conc = concentracionDe(e, actorId) ? cdConcentracion(n, edicionDeActor(e, actorId)) : undefined;
+    const conc = cdPorDano(e, actorId, n - pvGuarda(a));
     return [{ personajeId: actorId, nombre, n, pvAntes: a.pvActual, pvDespues: despues, pvMax: a.pvMax, ...(conc ? { concentracion: conc } : {}) }];
   });
 }
@@ -266,9 +280,11 @@ export function responder(e: Estado, t: TarjetaLanzamiento, actorId: string, r: 
 export type RespuestaVentana = {
   entradaId: string;
   actorId: string;
-  reaccion: ReaccionVentana | 'nada';
+  reaccion: ReaccionVentana | 'nada' | 'protege';
   /** Lo que reduce Desviar (1d10 + DES + nivel de monje), ya tirado. */
   valor?: number;
+  /** Con `reaccion: 'protege'`: cuál, a quién y, si tira, cuántos dados del Bastion of Law. */
+  protege?: { id: IdProteccion; sobre: string; bastion?: number };
   /** La línea del registro «usa Escudo como reacción…» (sin ella, con «nada», no se anota nada). */
   entrada?: EntradaRegistro;
   efectoId?: string;
@@ -285,6 +301,7 @@ export function responderVentana(e: Estado, a: RespuestaVentana): Estado {
   if (w.respuestas[a.actorId]) return e; // ya respondió (la misma acción repetida)
   const q = w.quienes.find((y) => y.actorId === a.actorId);
   if (!q) throw new Error('Ese golpe no te deja responder');
+  if (a.reaccion === 'protege') return responderProtegiendo(e, a, x.id, x.lanzamiento);
   let r = e;
   if (a.reaccion !== 'nada') {
     if (!q.reacciones.includes(a.reaccion)) throw new Error('Esa reacción no cambia este golpe');
@@ -298,6 +315,57 @@ export function responderVentana(e: Estado, a: RespuestaVentana): Estado {
   }
   const tarjeta = responder(r, x.lanzamiento, a.actorId, a.reaccion, a.valor ?? 0);
   return { ...r, registro: (r.registro ?? []).map((y) => (y.id === a.entradaId ? { ...x, lanzamiento: tarjeta } : y)) };
+}
+
+/** Quien protege: gasta lo suyo, y el golpe (el suyo o el de su aliado) se rehace con lo que resta. */
+function responderProtegiendo(e: Estado, a: RespuestaVentana, entradaId: string, t: TarjetaLanzamiento): Estado {
+  const w = t.espera!, b = a.protege;
+  const antes = w.detalle.find((d) => d.actorId === b?.sobre);
+  const pr = b && antes && proteccionesDe(e, a.actorId, antes).find((y) => y.id === b.id && y.bastion === b.bastion);
+  if (!pr || !antes) throw new Error('Esa reacción ya no se puede usar');
+  let r = pr.bastion ? gastarDadosGuarda(e, a.actorId, pr.bastion) : gastarAtajo(e, pr.uso);
+  if (pr.espacio) r = pr.espacio.pacto ? gastarPacto(r, a.actorId, 1) : gastarEspacio(r, a.actorId, pr.espacio.nivel, 1);
+  // El escudo arcano para lo que le quede (no se tira nada)
+  const guarda = pvGuarda(e.personajes.find((p) => p.id === a.actorId));
+  const valor = pr.hace === 'guarda' ? Math.min(guarda, recibe(antes)) : a.valor ?? 0;
+  if (pr.hace === 'guarda') r = fijarGuarda(r, a.actorId, guarda - valor);
+  const despues = conProteccion(e, antes, pr, valor);
+  const asume = pr.hace === 'asume' ? recibe(antes) : 0;
+  let detalle = w.detalle.map((d) => (d === antes ? despues : d));
+  // «You take the damage instead»: le llega entero, sin que sus resistencias cuenten ni se pueda reducir
+  if (asume) {
+    const suyo = detalle.find((d) => d.actorId === a.actorId), parte: ParteGolpe = { base: asume, n: asume };
+    detalle = suyo ? detalle.map((d) => (d === suyo ? { ...d, otro: [...d.otro, parte] } : d)) : [...detalle, { actorId: a.actorId, impacta: false, impacto: [], otro: [parte] }];
+  }
+  const quien = primerNombre(e.personajes.find((p) => p.id === a.actorId)?.nombre ?? '');
+  const linea = pr.hace === 'falla' ? `${pr.nombre}: falla` : `${pr.nombre}${a.actorId === pr.sobre ? '' : ` de ${quien}`}${valor ? ` (−${valor})` : ''}: ${recibe(despues)} de daño en vez de ${recibe(antes)}`;
+  const objetivos = t.objetivos.map((o) => (o.personajeId === pr.sobre ? { ...o, cambios: [...o.cambios, linea] } : o));
+  const tarjeta: TarjetaLanzamiento = { ...t, objetivos, espera: { ...w, detalle, respuestas: { ...w.respuestas, [a.actorId]: 'protege' } } };
+  r = a.entrada ? anotar(r, a.entrada) : r;
+  return { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'lanzamiento' ? { ...y, lanzamiento: tarjeta } : y)) };
+}
+
+export type Automatica = { con: 'reaccion'; r: ReaccionVentana } | { con: 'protege'; pr: Proteccion } | { con: 'atajo'; a: Atajo; d: DetalleGolpe; t: Tirada };
+
+/**
+ * Lo que ese personaje ha dejado en «sola» y cambia este golpe: lo primero, lo que lo hace fallar sin tirar nada; luego,
+ * lo que menos daño deja; por último, lo que tira dados. La usa sola el navegador del Máster. Del Bastion of Law, todos los dados.
+ */
+export function automaticaDe(e: Estado, t: TarjetaLanzamiento, actorId: string): Automatica | null {
+  const w = t.espera, p = e.personajes.find((x) => x.id === actorId), q = w?.quienes.find((x) => x.actorId === actorId);
+  if (!w || !p || !q || w.respuestas[actorId] || !Object.values(p.reacciones ?? {}).includes('sola')) return null;
+  const sola = (id: string) => modoReaccion(p, id) === 'sola';
+  const mio = w.detalle.find((d) => d.actorId === actorId);
+  const l: { nota: number; x: Automatica }[] = [];
+  if (mio) for (const r of q.reacciones) if (sola(r) && sirve(e, mio, r) && habilidadDeReaccion(e, actorId, r)) {
+    l.push({ nota: RESTAN.has(r) ? recibe(mio) : recibe(rehacer(e, mio, r)), x: { con: 'reaccion', r } });
+  }
+  for (const d of w.detalle) {
+    for (const pr of proteccionesDe(e, actorId, d)) if (sola(pr.id)) l.push({ nota: pr.hace === 'asume' || pr.dados ? recibe(d) - (pr.bastion ?? 0) / 10 : recibe(conProteccion(e, d, pr, pr.fijo ?? pvGuarda(p))), x: { con: 'protege', pr } });
+    const tirada = tiradaDeAtaque(t, d.actorId);
+    if (tirada) for (const a of atajosContraGolpe(e, actorId, d, tirada)) if (sola(a.id)) l.push({ nota: recibe(d) + (a.seleccion ? 1 : -recibe(d)), x: { con: 'atajo', a, d, t: tirada } });
+  }
+  return l.sort((a, b) => a.nota - b.nota)[0]?.x ?? null;
 }
 
 /** ¿Ya han respondido todos los que podían? Entonces se aplica sin esperar al tiempo. */

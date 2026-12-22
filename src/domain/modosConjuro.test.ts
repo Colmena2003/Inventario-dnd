@@ -82,7 +82,10 @@ describe('el tipo de daño a elegir', () => {
   it('el elegido llega a la etiqueta de sus dados y al efecto', () => {
     const aliento = rasgo("Dragon's Breath");
     const { e, mago } = mesa(aliento);
-    expect(vistaLanzamiento(e, mago, aliento, 2, 'fuego').lineas.join(' ')).toMatch(/fuego/);
+    const orbe = rasgo('Chromatic Orb');
+    expect(vistaLanzamiento(e, mago, orbe, 1, 'fuego').lineas.join(' ')).toMatch(/fuego/);
+    // El aliento lo da el botón que deja en quien lo recibe (accionesActivas.ts): aquí no hay dados
+    expect(vistaLanzamiento(e, mago, aliento, 2, 'fuego').lineas.join('')).toBe('');
     const absorber = rasgo('Absorb Elements');
     const v = vistaLanzamiento(e, mago, absorber, 1, 'frío');
     expect(v.efecto).toMatch(/frío/);

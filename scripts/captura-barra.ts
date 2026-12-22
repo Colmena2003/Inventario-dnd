@@ -8,7 +8,14 @@
 // --combate (empieza un encuentro y le toca), --ancho/--alto (ventana), --escala N, --salida RUTA.
 // --tablero (una escena con las fichas de la party y un lobo; la captura es entera), --golpe N (tras cargar le cambia la
 // vida al personaje: -7 hace 7 de daño, 5 cura 5; la captura sale a mitad de la animación), --dom (lista los iconos).
+// --clase clase:cleric-2024 --sub subclase:cleric-light-2024 --nivel 6 (el personaje pasa a ser ese, con todos sus rasgos del
+// compendio y como los deja el creador), --dm (entra como Máster), --usar "Warding Flare" (pulsa ese botón de la barra) y
+// --rasgos "Sentinel,Interception" (dotes, opciones o rasgos sueltos del compendio que se le ponen), --ataque da|falla|aliado|espera (el
+// lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
+// --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa), --quieto (no la pulsa: solo
+// se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
 
+import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const args = process.argv.slice(2);
@@ -18,15 +25,16 @@ const pj = Number(opcion('pj') ?? 0);
 const salida = opcion('salida') ?? '/tmp/barra.png';
 const URL_APP = `http://localhost:${opcion('puerto') ?? 5174}/`;
 
-const navegador = await chromium.launch();
+const navegador = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
 try {
   const ctx = await navegador.newContext({ viewport: { width: Number(opcion('ancho') ?? 1600), height: Number(opcion('alto') ?? 900) }, deviceScaleFactor: Number(opcion('escala') ?? 1) });
   // tsx envuelve las funciones con nombre en __name, que no existe dentro de la página
   await ctx.addInitScript('globalThis.__name = (f) => f');
   const pagina = await ctx.newPage();
+  pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -39,6 +47,26 @@ try {
       Object.assign(p, { clases: [{ clase: 'Guerrero', nivel: 1 }], habilidades: [], pvActual: 10, pvMax: 10 });
       e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id));
     }
+    if (clase) {
+      const clases = await (await fetch('/src/data/compendio/clases.json')).json();
+      const { conSubclase } = await import('/src/domain/subclases.ts');
+      const { idRasgoClase } = await import('/src/domain/progresion.ts');
+      const c = clases.find((x: { id: string }) => x.id === clase), s = c.subclases?.find((x: { id: string }) => x.id === sub);
+      let k = 0;
+      const base = { ...p, edicion: c.version, clases: [{ clase: c.nombre, nivel }], fue: 14, des: 14, con: 14, int: 16, sab: 16, car: 16, condiciones: [], efectos: [], habilidades: c.rasgos.filter((r: { nivel: number; deSubclase?: boolean }) => r.nivel <= nivel && !r.deSubclase)
+        .map((r: { nombre: string; descripcion: string }) => ({ id: `r${k++}`, nombre: r.nombre, tipo: 'clase', compendioId: idRasgoClase(c, r.nombre), mecanica: 'texto', descripcion: r.descripcion })) };
+      Object.assign(p, s ? conSubclase(base as never, 0, s, () => `s${k++}`) : base);
+    }
+    if (conjuros.length) {
+      const lista = await (await fetch('/src/data/compendio/hechizos.json')).json();
+      const { rasgoDeEntrada } = await import('/src/domain/compendio.ts');
+      const v = p.edicion ?? '2024';
+      p.habilidades = [...(p.habilidades ?? []), ...conjuros.map((n: string, i: number) => ({ ...rasgoDeEntrada(lista.find((x: { nombre: string; version: string }) => x.nombre === n && x.version === v), `c${i}`), preparado: true }))];
+    }
+    if (rasgos.length) {
+      const listas = (await Promise.all(['dotes', 'opciones', 'razas'].map(async (n) => (await fetch(`/src/data/compendio/${n}.json`)).json()))).flat() as { nombre: string; version?: string; descripcion: string }[];
+      p.habilidades = [...(p.habilidades ?? []), ...rasgos.map((n: string, i: number) => ({ ...(listas.find((x) => x.nombre === n && x.version === (p.edicion ?? '2024')) ?? listas.find((x) => x.nombre === n) ?? { descripcion: '' }), id: `x${i}`, nombre: n, tipo: listas.some((x) => x.nombre === n && (x as { categoria?: string }).categoria === 'raza') ? 'raza' : 'dote' }))] as never;
+    }
     if (tablero) {
       e.escenas = [{ id: 'esc-prado', nombre: 'Prado de la torre', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }] as never;
       e.mesa = { activa: 'esc-prado' } as never;
@@ -50,11 +78,23 @@ try {
       p.efectos = [...(p.efectos ?? []), { id: 'ef-luna', nombre: 'Moonbeam', modificadores: [], duracion: { tipo: 'tiempo', segundos: 60 }, concentracion: true, lanzadorId: p.id,
         area: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8.5, y: 5.5 }, r: 1.5 }, forma: { forma: 'cilindro', pies: 5, alto: 40 }, color: '#cfe8ff', alcancePies: 120 } }] as never;
     }
+    if (ataque) {
+      const { quienesPueden } = await import('/src/domain/ventanaRespuesta.ts');
+      const aQuien = ataque === 'aliado' || ataque === 'espera' ? e.personajes.find((q) => q.id !== p.id)! : p;
+      // Los dos junto al lobo
+      e.fichas = (e.fichas ?? []).map((q) => (q.actorId === p.id ? { ...q, x: 7, y: 6 } : q.actorId === aQuien.id ? { ...q, x: 7, y: 5 } : q)) as never;
+      const detalle = [{ actorId: aQuien.id, ataque: { total: 19, nat: 14, ca: 15, distancia: false }, impacta: true, impacto: [{ base: 11, n: 11, tipo: 'perforante' }], otro: [] }];
+      e.registro = [{ id: 'ata', fecha: Date.now() + 5000, autor: 'DM', quien: 'dm', tipo: 'lanzamiento', lanzamiento: {
+        habilidadId: 'm', nombre: 'Mordisco', tipo: 'dano', nivel: 0, nivelEspacio: 0, criatura: 'lobo-1', tiradas: [], objetivos: [{ personajeId: aQuien.id, nombre: aQuien.nombre, cambios: [] }],
+        ataques: [{ actorId: aQuien.id, impacta: ataque !== 'falla', cac: true }],
+        ...(ataque === 'espera' ? { espera: { hasta: Date.now() + 25_000, quienes: quienesPueden(e, detalle), respuestas: {}, atacanteId: 'lobo-1', detalle, estados: [], curas: [] } } : {}),
+      } }, ...(e.registro ?? [])] as never;
+    }
     if (combate) {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
     }
-    guardarRol(crearLocal(e), { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz') });
+    guardarRol(crearLocal(e), dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -62,6 +102,53 @@ try {
   if (!pagina.url().includes('#mesa')) { await pagina.goto(`${URL_APP}#mesa`); await pagina.waitForTimeout(1500); }
   await pagina.locator('.bm').first().waitFor({ timeout: 15000 });
   await pagina.waitForTimeout(1200);
+  // El Máster lleva en la barra la ficha que elige en el mapa
+  if (hay('dm') && hay('tablero')) { await pagina.locator('.mf').nth(pj).click({ timeout: 5000 }); await pagina.waitForTimeout(500); }
+  if (opcion('usar')) {
+    await pagina.locator(`.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000 });
+    await pagina.waitForTimeout(900);
+    if (opcion('sobre') && !opcion('elige')) {
+      for (const n of opcion('sobre')!.split(',')) { const f = pagina.locator('.mf').nth(Number(n)); await (hay('quieto') ? f.hover() : f.click()); await pagina.waitForTimeout(500); }
+      await pagina.waitForTimeout(700);
+    }
+    // Los que van a uno mismo piden confirmar (Searing Smite)
+    if (hay('lanzar')) { await pagina.getByRole('button', { name: /^Lanzar$/ }).last().click(); await pagina.waitForTimeout(500); }
+    // La criatura que trae un conjuro (Summon Beast), elegida en su diálogo; con --quieto, sin llegar a lanzarlo
+    if (opcion('elige')) {
+      await pagina.locator('.fs-bestia', { hasText: opcion('elige')! }).first().click({ timeout: 15000 });
+      await pagina.waitForTimeout(300);
+      if (!hay('quieto')) { await pagina.getByRole('button', { name: /^Lanzar$/ }).last().click(); await pagina.waitForTimeout(1500); }
+    }
+    // Un muro, de una casilla a otra: --muro 1,3:6,3
+    if (opcion('muro')) {
+      const b = (await pagina.locator('.mf').nth(pj).boundingBox())!;
+      for (const q of opcion('muro')!.split(':')) {
+        const [dx, dy] = q.split(',').map(Number), en = { x: b.x + b.width / 2 + dx * b.width, y: b.y + b.height / 2 + dy * b.width };
+        await pagina.mouse.move(en.x, en.y, { steps: 4 });
+        await pagina.waitForTimeout(200);
+        await pagina.mouse.click(en.x, en.y);
+        await pagina.waitForTimeout(500);
+      }
+    }
+    // La casilla a la que se teletransporta, en casillas desde su ficha: --salta 3,2 (con --quieto, sin pulsar)
+    if (opcion('salta')) {
+      const [dx, dy] = opcion('salta')!.split(',').map(Number), b = (await pagina.locator('.mf').nth(pj).boundingBox())!;
+      const en = { x: b.x + b.width / 2 + dx * b.width, y: b.y + b.height / 2 + dy * b.width };
+      await pagina.waitForTimeout(500);
+      await pagina.mouse.move(en.x, en.y, { steps: 4 });
+      if (!hay('quieto')) await pagina.mouse.click(en.x, en.y);
+      await pagina.waitForTimeout(900);
+    }
+    // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
+    if (opcion('luego')) {
+      await pagina.waitForTimeout(4500);
+      await pagina.locator(`.bm [aria-label^="${opcion('luego')}"]`).first().click({ timeout: 5000 });
+      await pagina.waitForTimeout(500);
+      if (opcion('sobre')) await pagina.locator('.mf').nth(Number(opcion('sobre')!.split(',')[0])).click();
+      await pagina.waitForTimeout(1500);
+    }
+    if (hay('registro')) { await pagina.locator('.chat-pestana').first().click(); await pagina.waitForTimeout(700); }
+  }
   if (opcion('golpe')) {
     // Solo para mirar: busca el almacén de la app en el árbol de React y le cambia la vida al personaje
     const n = Number(opcion('golpe'));
@@ -117,9 +204,9 @@ try {
     });
     await pagina.waitForTimeout(Number(opcion('espera') ?? 300));
   }
-  const caja = hay('tablero') ? null : await pagina.locator('.bm').first().boundingBox();
+  const caja = hay('tablero') || opcion('usar') ? null : await pagina.locator('.bm').first().boundingBox();
   const alto = Number(opcion('alto') ?? 900);
-  const y = hay('tablero') ? 0 : Math.max(0, (caja?.y ?? alto - 260) - 120);
+  const y = hay('tablero') || opcion('usar') ? 0 : Math.max(0, (caja?.y ?? alto - 260) - 120);
   await pagina.screenshot({ path: salida, clip: { x: 0, y, width: Number(opcion('ancho') ?? 1600), height: alto - y } });
   if (hay('dom')) {
     console.log(await pagina.evaluate(() => [...document.querySelectorAll('.bm .bm-ic, .bm .bm-clase')].map((el) => {

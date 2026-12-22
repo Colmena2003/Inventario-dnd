@@ -15,8 +15,9 @@ import { usa } from '../domain/herramientas';
 import { monedasActivas } from '../domain/monedas';
 import { hoja, type Hoja } from '../domain/hoja';
 import {
-  capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, MAX_SINTONIZADOS, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
+  capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
 } from '../domain/reglas';
+import { maxSintonizados } from '../domain/pasivasNivel';
 import type { Caracteristica, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { BotonBolsaMonedas } from './BolsaMonedas';
@@ -158,10 +159,10 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
                 <button type="button" className="fx-subir" title="Subir de nivel" onClick={() => editorPj.subir(p)}>
                   <IconoLinea d={LINEA.estrella} size={13} />¡Puede subir a nivel {nivel + 1}!
                 </button>
-              ) : nivel < 20 && usa(estado, 'creador') && (
+              ) : usa(estado, 'creador') && (
                 // Las mesas que suben por hitos, sin PX, también suben desde aquí
-                <button type="button" className="fx-subir sutil" title="Subir de nivel con el compendio" onClick={() => editorPj.subir(p)}>
-                  <IconoLinea d={LINEA.estrella} size={13} />Subir de nivel
+                <button type="button" className="fx-subir sutil" title="Subir o bajar de nivel y cambiar lo elegido" onClick={() => editorPj.subir(p)}>
+                  <IconoLinea d={LINEA.estrella} size={13} />{nivel < 20 ? 'Subir de nivel' : 'Cambiar niveles'}
                 </button>
               )}
             </div>
@@ -435,7 +436,7 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
   const armaCaC = eq('cuerpoACuerpo'), armaDist = eq('distancia');
   const atqM = h.ataques.find((a) => a.ranura === 'cuerpoACuerpo' && a.indice === 0);
   const atqR = h.ataques.find((a) => a.ranura === 'distancia' && a.indice === 0);
-  const sint = sintonizadosDe(estado, p.id);
+  const sint = sintonizadosDe(estado, p.id), maxSint = maxSintonizados(estado, p.id);
   const silueta = SILUETA_ARMA[(armaCaC ?? armaDist)?.icono as ClaveIcono];
 
   const ranura = (r: Parameters<typeof RanuraEquipo>[0]['ranura'], i: number, ic: ClaveIcono, etiqueta?: string) => (
@@ -452,9 +453,9 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
       )}
 
       <div className="sintonia">
-        <span>Sintonización <b>{sint.length} / {MAX_SINTONIZADOS}</b></span>
+        <span>Sintonización <b>{sint.length} / {maxSint}</b></span>
         <div>
-          {Array.from({ length: MAX_SINTONIZADOS }, (_, i) => {
+          {Array.from({ length: maxSint }, (_, i) => {
             const o = sint[i];
             return o ? (
               <div key={o.id} className={`slot has rombo-s ${CLASE_RAREZA[o.rareza]}`} aria-label={`Sintonizado: ${o.nombre}. Doble clic para desintonizar`} {...props(o)} onPointerDown={undefined}>

@@ -18,13 +18,15 @@
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarAjustado, instancia, motivoActorNoPuedeActuar, modsCriatura, plantillaDe, tipoDano } from './actor';
 import { apuntarArma, bonoCobertura, contraObjetivo, textoContra } from './apuntar';
 import { tiradaDeValor } from './ataques';
-import { cdConcentracion } from './automatizacion';
+import { cdPorDano } from './automatizacion';
+import { represaliasDe } from './pasivasNivel';
 import { ABREV_CAR } from './catalogo';
 import { condicionDe, efectosCondiciones } from './condiciones';
+import { colchon, pvGuarda } from './guardas';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
 import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { atacando, gastar, gastarAtaque, recursoDe, type RecursoTurno } from './economia';
-import { edicionDe, edicionDeActor } from './ediciones';
+import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor } from './efectos';
 import {
   bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO,
@@ -36,7 +38,7 @@ import { primerNombre } from './reglas';
 import { evasionDe, mitadDelTotal, salvacionDeTirada } from './lanzamiento';
 import { tirarSalvacion } from './salvaciones';
 import { salvacionesPedidas } from './salvacionesPendientes';
-import { concentracionDe } from './uso';
+import { trasAtacar } from './trasGolpe';
 import { danosDe, estadosDe, golpesDe, type DetalleGolpe, type EsperaRespuesta, type EstadoGolpe } from './ventanaRespuesta';
 import type {
   Caracteristica, Criatura, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
@@ -320,6 +322,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
       if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
       const vent = [...(v.vent ?? []), ...misCond.ventAtaques, ...contra.vent, ...(el.modo === 'ventaja' ? ['A mano'] : [])];
+      if (contra.sinVentaja) vent.length = 0;
       const desv = [...(v.desv ?? []), ...misCond.desvAtaques, ...contra.desv, ...(el.modo === 'desventaja' ? ['A mano'] : [])];
       v = { ...v, ...(vent.length ? { vent } : {}), ...(desv.length ? { desv } : {}) };
       const prep = tiradaDeValor(v, `${nombre} · ataque contra ${objetivo.nombre}`, { salvacion: false });
@@ -363,6 +366,13 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       // Las pasivas «al impactar» que ponen un estado
       for (const x of alImpactar.filter((y) => y.condicion)) ponerEstado(id, x.condicion!, x.nombre, x.salvacion, d.ataque !== undefined);
       // Las pasivas del objetivo «al recibir daño» cuerpo a cuerpo (Forma de fuego: quien le golpea a 5 pies se quema)
+      const pj = suma > 0 ? e.personajes.find((x) => x.id === id) : undefined;
+      for (const x of pj ? represaliasDe(e, pj, { cac: d.cac, partes: det.impacto.map((y) => ({ tipo: y.tipo, dano: y.n })) }) : []) {
+        const aj = ajustarDano(yo, x.dano, x.tipo, true);
+        sumarDano(i.id, aj.dano);
+        det.devuelto = (det.devuelto ?? 0) + aj.dano;
+        res(i.id).cambios.push(`${x.nombre} de ${nombreDe(e, id)}: ${aj.dano} de daño ${x.tipo}`);
+      }
       const io = instancia(e, id);
       const devuelve = d.cac && suma > 0 && io ? disparosDe(plantillaDe(e, io), 'al-recibir-dano').filter((x) => x.formula && !x.cura) : [];
       for (const x of devuelve) {
@@ -449,19 +459,24 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   // 7. Lo que baja la vida de cada uno (y la concentración de quien la tenga)
   for (const [id, n] of danoA) {
     const a = actorDe(e, id)!;
-    const despues = Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales));
-    const conc = n > 0 && concentracionDe(e, id) ? cdConcentracion(n, edicionDeActor(e, id)) : undefined;
+    const despues = Math.max(0, a.pvActual - Math.max(0, n - colchon(a)));
+    const conc = cdPorDano(e, id, n - pvGuarda(a));
     golpes.push({ personajeId: id, nombre: nombreDe(e, id), n, pvAntes: a.pvActual, pvDespues: despues, pvMax: a.pvMax, ...(conc ? { concentracion: conc } : {}) });
     if (n > 0) plan.danos.push({ actorId: id, n });
   }
   // Una acción sin nada que resolver (un rugido, una orden): solo se anuncia y gasta lo suyo
   plan.tarjeta.objetivos = [...resultados.values()];
   if (golpes.length) plan.tarjeta.golpes = golpes;
+  const atacados = ataquesDe(plan.detalle);
+  if (atacados.length) plan.tarjeta.ataques = atacados;
   if (s) plan.tarjeta.salvacion = { car: s.car, cd: s.cd, exito: s.alSuperar === 'mitad' ? 'mitad de daño' : 'no le afecta', ...(s.alFallar ? { alFallar: s.alFallar } : {}), ...(s.soloSiImpacta ? { soloSiImpacta: true } : {}) };
   const nombres = plan.tarjeta.objetivos.map((x) => x.nombre);
   plan.texto = `${i.nombre}: ${nombre}${nombres.length ? ` → ${nombres.join(', ')}` : ''}`;
   return { ok: true, plan };
 }
+
+/** A quién ha atacado y si le da, para quien pueda contraatacar (contraataque.ts). */
+const ataquesDe = (detalle: readonly DetalleGolpe[]) => detalle.flatMap((d) => (d.ataque ? [{ actorId: d.actorId, impacta: d.impacta, cac: !d.ataque.distancia }] : []));
 
 /** El d20 que cuenta (con ventaja, el mayor; con desventaja, el menor). */
 function natural(t: Tirada): number | null {
@@ -469,6 +484,12 @@ function natural(t: Tirada): number | null {
   if (!d20.length) return null;
   return t.modo === 'ventaja' ? Math.max(...d20) : t.modo === 'desventaja' ? Math.min(...d20) : d20[0];
 }
+
+/** Lo que era para «su siguiente ataque» o «el siguiente contra él» se gasta con este (trasGolpe.ts). */
+const alAtacar = (e: Estado, id: string, entrada: EntradaRegistro): Estado => {
+  const l = entrada.tipo === 'lanzamiento' ? entrada.lanzamiento.ataques : undefined;
+  return l?.length ? trasAtacar(e, id, l.map((x) => x.actorId)) : e;
+};
 
 /** Aplica el ataque preparado: gasta su coste, baja la vida, pone los estados y deja la tarjeta. Falla si ya no puede. */
 export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entrada: EntradaRegistro): Estado {
@@ -478,7 +499,7 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
   const m = motivoNoPuede(e, i, h);
   if (m) throw new Error(m);
-  const r = aplicarResultado(gastarCoste(e, i, h), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha);
+  const r = aplicarResultado(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha);
   return anotar(r, entrada);
 }
 
@@ -509,7 +530,7 @@ export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entr
   // Las filas de daño aún no van en la tarjeta: mientras espera, la tarjeta las calcula de `espera` (lo que pasará si
   // nadie hace nada); al resolver se ponen las de verdad, sumadas a las de las salvaciones que se tiren mientras
   const { golpes: _g, ...sinGolpes } = entrada.lanzamiento;
-  return anotar(gastarCoste(e, i, h), { ...entrada, lanzamiento: { ...sinGolpes, espera } });
+  return anotar(alAtacar(gastarCoste(e, i, h), i.id, entrada), { ...entrada, lanzamiento: { ...sinGolpes, espera } });
 }
 
 /**
@@ -529,7 +550,8 @@ export function resolverAtaqueCriatura(e: Estado, entradaId: string): Estado {
   ];
   const r = aplicarResultado(e, w.atacanteId, danosDe(w.atacanteId, w.detalle), w.curas, estadosDe(w.estados, w.detalle), x.fecha);
   const { espera: _w, golpes: _g, ...resto } = x.lanzamiento;
-  const tarjeta: TarjetaLanzamiento = { ...resto, ...(golpes.length ? { golpes } : {}) };
+  const ataques = ataquesDe(w.detalle);
+  const tarjeta: TarjetaLanzamiento = { ...resto, ...(golpes.length ? { golpes } : {}), ...(ataques.length ? { ataques } : {}) };
   return { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId ? { ...x, lanzamiento: tarjeta } : y)) };
 }
 

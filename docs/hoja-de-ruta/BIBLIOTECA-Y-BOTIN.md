@@ -1,7 +1,6 @@
 # Biblioteca del Máster y cofres de botín — propuesta de diseño
 
-> Estado: propuesta para decidir, 2026-12-10. No hay código todavía. Las secciones §9 (decisiones) y §10
-> (prioridades) son las que hay que contestar antes de empezar.
+> Diseño del 2026-12-10. Las fases 1 y 2 y buena parte de la 3 están hechas: el estado de cada una, en §10.
 
 ## 0. En cinco líneas
 

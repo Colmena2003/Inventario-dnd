@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 
-Respuestas a las decisiones abiertas del §8 de `HANDOFF.md`.
+Respuestas a las decisiones abiertas del §8 de `docs/archivo/HANDOFF.md`.
 
 | # | Decisión | Respuesta |
 |---|---|---|
@@ -24,4 +24,14 @@ Respuestas a las decisiones abiertas del §8 de `HANDOFF.md`.
 teclear el contenido: los **monstruos** como fichas de criatura con estadísticas (`domain/fichaCriatura.ts`) y los
 **objetos mágicos** como plantillas de la Biblioteca, no en la búsqueda del compendio. Solo el SRD 5.2: el resto del
 bestiario de 5etools sigue descartado (A2.3) y ningún objeto mágico de otro libro ni de BG3. Motivo y plan:
-`docs/hoja-de-ruta/ANALISIS-CAMPANA-COMPLETA.md` (§3 y fase 2).
+`docs/archivo/ANALISIS-CAMPANA-COMPLETA.md` (§3 y fase 2).
+
+**Contenido de los libros oficiales (2026-12-17 y 18).** Cambia lo anterior: entran las criaturas y los objetos mágicos de
+todos los libros oficiales de 5etools, de 2014 y 2024, no solo los del SRD. Siguen fuera UA, «Partnered», «Other», Universes
+Beyond y todo lo propio de BG3.
+
+**Solo reglas de D&D (2026-12-22).** La app es un tablero virtual con forma de videojuego para D&D 5e y 5.5e. De Baldur's Gate 3
+se toma cómo se juega y se ve, nunca sus reglas, ni como reglas de mesa opcionales.
+
+**Una sola fuente de instrucciones (2026-12-22).** `AGENTS.md` sustituye al README como lista de reglas, al traspaso y a las dos hojas
+de ruta por ordenador, que pasan a `docs/archivo/`.

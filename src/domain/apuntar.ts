@@ -20,7 +20,12 @@ import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
+import { incapaz } from './pruebasActor';
+import { PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
+import { tiroSinEstorbos } from './pasivas';
 import { reglasMesaDe } from './reglasMesa';
+import { norm } from './texto';
+import { tipoDeActor, type TipoCriatura } from './tiposCriatura';
 import { veA } from './visionMesa';
 import type { Estado } from './tipos';
 
@@ -114,7 +119,7 @@ function enPie(e: Estado, actorId: string): boolean {
   return !x.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }
 
-export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean; /** La ayuda de un aliado que se gasta con este ataque. */ ayuda?: string }
+export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean; /** Por qué nadie le ataca con ventaja, ni con la suya propia (Elusive). */ sinVentaja?: string; /** La ayuda de un aliado que se gasta con este ataque. */ ayuda?: string }
 
 /** [5e] Quien ha Ayudado contra ese objetivo a un bando que no es el suyo, si nadie lo ha aprovechado aún (dura hasta su turno). */
 function ayudaContra(e: Estado, atacanteId: string, objetivoId: string): { id: string; de: string } | null {
@@ -129,6 +134,20 @@ function ayudaContra(e: Estado, atacanteId: string, objetivoId: string): { id: s
   return null;
 }
 
+/** Las criaturas de las que habla una nota: «Celestiales, elementales… y muertos vivientes te atacan con desventaja». */
+const TIPOS_NOTA: [RegExp, TipoCriatura][] = [
+  [/aberraciones/, 'aberracion'], [/celestiales/, 'celestial'], [/elementales/, 'elemental'], [/feericos/, 'feerico'], [/infernales/, 'infernal'], [/muertos vivientes/, 'muerto viviente'],
+];
+/** ¿Dice esa nota que a quien la lleva se le ataca con desventaja, y le toca a ese atacante? */
+function protegeDe(e: Estado, texto: string, atacante: string | undefined): boolean {
+  const n = norm(texto);
+  if (/^(?:le|te) atacan con desventaja|^los ataques contra (?:el|ella|ti) tienen desventaja/.test(n)) return true;
+  if (!atacante || !/(?:le|te) atacan con desventaja/.test(n) || /^invisible/.test(n)) return false;
+  const tipos = TIPOS_NOTA.flatMap(([re, t]) => (re.test(n) ? [t] : []));
+  const suyo = tipoDeActor(e, atacante);
+  return !!suyo && tipos.includes(suyo as TipoCriatura);
+}
+
 /**
  * [5e] Lo que da el objetivo a quien le ataca, sea quien sea y con lo que sea: sus condiciones y si está esquivando.
  * `atacante`: quién ataca, por si un aliado le ayuda, está agarrado por otro o no se ven (con la visión de la escena). `pies`: a cuántos está; sin saberlo, derribado se mira por si el ataque es cuerpo a cuerpo, y nada es crítico solo.
@@ -141,14 +160,31 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   const nombre = (id: IdCondicion) => `${a.nombre}: ${defCondicion(id).nombre.toLowerCase()}`;
   for (const id of ['cegado', 'apresado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado'] as const) if (ids.has(id)) r.vent.push(nombre(id));
   if (ids.has('derribado')) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
-  if (ids.has('invisible')) r.desv.push(nombre('invisible'));
+  // Una luz que lo perfila (Fuego feérico): ser invisible no le vale
+  const perfilado = a.efectos.some((ef) => ef.contra?.sinInvisible);
+  if (ids.has('invisible') && !perfilado) r.desv.push(nombre('invisible'));
+  for (const ef of a.efectos) if (ef.contra?.deTodos && ef.contra.ventaja) r.vent.push(ef.nombre);
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
   if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
+  // Lo que hace que le ataquen con desventaja (Blur, Foresight, el aura de vorágine) o solo a ciertos tipos (Protection from Evil and Good)
+  for (const ef of a.efectos) if (ef.modificadores.some((m) => m.objetivo === 'nota' && protegeDe(e, m.texto ?? '', o.atacante))) r.desv.push(ef.nombre);
+  const pj = e.personajes.find((p) => p.id === objetivoId);
+  const pureza = pj && rasgoDe(pj, /^purity of spirit$/);
+  if (pureza && protegeDe(e, PUREZA, o.atacante)) r.desv.push(pureza.nombre);
   // Ataque temerario: quien lo usó recibe los ataques con ventaja hasta su próximo turno
   if ((e.personajes.find((p) => p.id === objetivoId)?.efectos ?? []).some((ef) => ef.nombre === ATAQUE_TEMERARIO)) r.vent.push(`${a.nombre}: ataque temerario`);
   const yo = o.atacante ? actorDe(e, o.atacante) : null;
   if (yo) {
     if (escondido(e, yo.id)) r.vent.push('no le ven');
+    // Las marcas de los rasgos: ventaja contra quien uno marcó (Voto de enemistad) y la desventaja del marcado contra él
+    for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja && !ef.contra.deTodos) r.vent.push(ef.nombre);
+    for (const ef of yo.efectos) if (ef.lanzadorId === objetivoId && ef.contra?.desventajaSuya) r.desv.push(ef.nombre);
+    // [2024] Precise Hunter: «advantage on attack rolls against the creature currently marked by your Hunter's Mark»
+    const caza = e.personajes.find((p) => p.id === yo.id);
+    const preciso = caza && rasgoDe(caza, /^precise hunter$/);
+    if (preciso && a.efectos.some((ef) => ef.lanzadorId === yo.id && /^hunter's mark/.test(norm(ef.nombre)))) r.vent.push(preciso.nombre);
+    // Duelo obligado: contra cualquiera que no sea quien le retó
+    for (const ef of yo.efectos) if (ef.contra?.desventajaOtros && ef.lanzadorId !== objetivoId) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
     // repite lo que ya dicen cegado, invisible o escondido)
     const mias = new Set(efectosCondiciones(yo, edicionDeActor(e, yo.id), yo.inmuneCondiciones).activas);
@@ -161,6 +197,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     const origen = presa && yo.detalleCondiciones[claveCondicion(presa)]?.origen;
     if (origen && origen !== objetivoId) r.desv.push('agarrado por otro');
   }
+  // [5e] Elusive, Trance of Order: nadie le ataca con ventaja (la desventaja sigue contando)
+  const esquivo = pj ? sinVentajaContra(pj, incapaz(e, objetivoId)) : null;
+  if (esquivo) { r.vent = []; r.sinVentaja = `${a.nombre}: ${esquivo}`; }
   r.autoCrit = o.pies !== undefined && o.pies <= 5 && (ids.has('paralizado') || ids.has('inconsciente'));
   return r;
 }
@@ -210,13 +249,15 @@ export function unicoEnemigoAlAlcance(e: Estado, escenaId: string, atacanteId: s
  * Lo que dice el mapa de atacar a `objetivoId` con un arma de este alcance. null si alguno de los dos no está en el
  * tablero de esa escena (entonces el ataque va como antes, sin mirar distancias).
  */
-export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId: string, objetivoId: string, alcance: AlcanceArma | undefined, arma = 'el arma'): Apunte | null {
+export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId: string, objetivoId: string, alcance: AlcanceArma | undefined, arma = 'el arma', conjuro = false): Apunte | null {
   if (!escenaId || atacanteId === objetivoId) return null;
   const fa = fichaDeActor(e, escenaId, atacanteId), fb = fichaDeActor(e, escenaId, objetivoId);
   if (!fa || !fb) return null;
   const pies = piesEntre(e, fa, fb);
   const x = escenaPorId(e, escenaId);
-  const cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
+  // Lo que sus dotes de tiro quitan de en medio (Sharpshooter, Crossbow Expert, Spell Sniper…)
+  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro });
+  let cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
   const alc = alcance ?? { cuerpo: 5 };
   const motivos: string[] = [];
   let forma: Apunte['forma'], motivoNo: string | undefined;
@@ -225,17 +266,18 @@ export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId:
     forma = 'distancia';
     const largo = alc.largo ?? alc.normal;
     if (pies > largo) motivoNo = `Está a ${pies} pies y ${arma} llega a ${largo}`;
-    else if (pies > alc.normal) { motivos.push(`a más de ${alc.normal} pies`); }
+    else if (pies > alc.normal && !tiro.lejos) { motivos.push(`a más de ${alc.normal} pies`); }
     // [5e] Atacar a distancia con un enemigo que te ve a 5 pies (y puede actuar) es con desventaja
     if (!motivoNo) {
       const pegado = fichasVivas(e, escenaId).some((f) => f.id !== fa.id && f.actorId !== objetivoId && hostiles(e, atacanteId, f.actorId) && enPie(e, f.actorId) && piesEntre(e, fa, f) <= 5)
         || (hostiles(e, atacanteId, objetivoId) && enPie(e, objetivoId) && pies <= 5);
-      if (pegado) { motivos.push('con un enemigo a 5 pies'); }
+      if (pegado && !tiro.pegado) { motivos.push('con un enemigo a 5 pies'); }
     }
   } else {
     forma = 'cuerpo';
     motivoNo = `Está a ${pies} pies y ${arma} llega a ${alc.cuerpo ?? 5}`;
   }
+  if (forma === 'distancia' && tiro.cobertura && cobertura !== 'total') cobertura = 0;
   if (!motivoNo && cobertura === 'total') motivoNo = 'Tiene cobertura total: no hay línea hasta él';
   const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies, atacante: atacanteId, escenaId });
   motivos.push(...contra.desv);
@@ -290,6 +332,18 @@ export function probabilidadAcierto(bono: number, ca: number, o: { modo?: Modo |
   if (o.modo === 'ventaja') return 1 - (1 - p) ** 2;
   if (o.modo === 'desventaja') return p ** 2;
   return p;
+}
+
+/** [5e] La probabilidad de llegar a la CD (0 a 1) en una salvación o una prueba: aquí el 1 y el 20 naturales no hacen nada especial. */
+export function probabilidadLlegar(bono: number, cd: number, o: { modo?: Modo | null; dados?: readonly string[] } = {}): number {
+  const reparto = repartoDados(o.dados ?? []);
+  // Los dados sueltos se suman una vez a la tirada que cuenta: la ventaja repite solo el d20
+  let r = 0;
+  for (const [v, q] of reparto) {
+    const p = Math.max(0, Math.min(1, (21 - (cd - bono - v)) / 20));
+    r += q * (o.modo === 'ventaja' ? 1 - (1 - p) ** 2 : o.modo === 'desventaja' ? p ** 2 : p);
+  }
+  return r;
 }
 
 /** «65 %», sin decimales; nunca «0 %» ni «100 %» si hay alguna posibilidad. */

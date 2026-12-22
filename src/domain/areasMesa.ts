@@ -202,7 +202,14 @@ export function asaDe(p: Plantilla): Punto {
 // ── Al empezar el turno dentro de un área ─────────────────────────
 
 /** Un área en la que alguien empieza su turno: su salvación (y su daño) le tocan otra vez. */
-export interface AreaEnTurno { actorId: string; clave: string; lanzadorId: string; efectoId: string; nombre: string; salvacion?: { car: Caracteristica; cd: number } }
+export interface AreaEnTurno { actorId: string; clave: string; lanzadorId: string; efectoId: string; nombre: string; salvacion?: { car: Caracteristica; cd: number }; /** Le toca si acaba su turno dentro. */ fin?: true }
+
+/** Lo de quien acaba su turno dentro, cuando es otra cosa que lo de quien lo empieza. */
+export const CLAVE_FIN = ':fin';
+
+/** «A creature … ends its turn there»: a los que lo acaban dentro (los que también dicen que lo empiezan, al empezar). */
+export const tocaAlAcabar = (texto?: string) =>
+  /\bends its turn (?:there|in(?:side|to)?|within)\b/i.test(texto ?? '') && !/\bstarts its turn (?:there|in(?:side)?|within)\b/i.test(texto ?? '');
 
 /**
  * Las áreas que se repiten sobre ese actor al empezar su turno (Rayo de luna, Nube apestosa, Plaga de insectos…): las
@@ -214,11 +221,14 @@ export function areasAlEmpezarTurno(e: Estado, actorId: string, regla: ReglaPlan
   const r: AreaEnTurno[] = [];
   for (const dueno of [...e.personajes, ...(e.instancias ?? [])]) {
     for (const ef of dueno.efectos ?? []) {
-      if (!ef.area || (!ef.area.salvacion && !ef.area.dano)) continue;
-      const clave = `area:${ef.id}`;
-      if (turnoDesde !== undefined && a.turnoHecho?.[clave] === turnoDesde) continue;
-      if (!dentroDeArea(e, dueno.id, ef.area, regla).includes(actorId)) continue;
-      r.push({ actorId, clave, lanzadorId: dueno.id, efectoId: ef.id, nombre: ef.nombre, ...(ef.area.salvacion ? { salvacion: ef.area.salvacion } : {}) });
+      if (!ef.area || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin)) continue;
+      const suyas: AreaEnTurno[] = [];
+      const poner = (clave: string, s: AreaEnTurno['salvacion'], fin: boolean) => {
+        if (turnoDesde === undefined || a.turnoHecho?.[clave] !== turnoDesde) suyas.push({ actorId, clave, lanzadorId: dueno.id, efectoId: ef.id, nombre: ef.nombre, ...(s ? { salvacion: s } : {}), ...(fin ? { fin: true as const } : {}) });
+      };
+      if (ef.area.salvacion || ef.area.dano) poner(`area:${ef.id}`, ef.area.salvacion, ef.area.cuando === 'fin');
+      if (ef.area.fin) poner(`area:${ef.id}${CLAVE_FIN}`, ef.area.fin.salvacion, true);
+      if (suyas.length && dentroDeArea(e, dueno.id, ef.area, regla).includes(actorId)) r.push(...suyas);
     }
   }
   return r;

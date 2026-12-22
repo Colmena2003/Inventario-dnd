@@ -2,6 +2,8 @@
 // sigue el patrón preparar/aplicar: los dados se tiran al preparar, la mesa 3D los enseña y, cuando se paran, se manda
 // la acción con el plan ya tirado (repetirla da lo mismo). También la iniciativa y los turnos del combate.
 
+import { teletransporteDe } from '../../domain/teletransporte';
+import { teletransportar } from '../teletransporte';
 import { useMemo } from 'react';
 import { ataqueLanzado } from '../ataquesPropios';
 import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
@@ -17,15 +19,17 @@ import type { Accion } from '../../domain/acciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionPj } from '../../domain/ediciones';
+import { concentracionFirme } from '../../domain/pasivasNivel';
 import { hoja, salvacionConcentracion } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
-import { dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
+import { CLAVE_FIN, dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { cambiarPv, estaMuerto } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
 import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaDeConjuro, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
+import type { Preferencias } from '../../domain/preferencias';
 import type { CanjeForma, ListaFormas } from '../../domain/formasDruida';
 import type { ModoLuz } from '../../domain/luzMano';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
@@ -110,6 +114,8 @@ export interface AreaCombate {
   formaCanje: (personajeId: string, canje: CanjeForma) => string | null;
   /** La luz de la mano desde el token: ponerla (encendida), encenderla, apagarla o guardarla. El motivo si no puede. */
   luzMano: (personajeId: string, objetoId: string, modo: ModoLuz) => string | null;
+  /** Los interruptores de su barra y qué hace la app con cada reacción suya (preferencias.ts). El motivo si no puede. */
+  preferencias: (personajeId: string, cambios: Preferencias) => string | null;
   /** [2024] Guarda sus formas conocidas de Forma salvaje. El motivo si no puede. */
   /** Guarda su lista de bestias. `libre`: sin cupo ni límite de nivel; `nuevas`: los nombres de las de fuera de su nivel, para el registro. */
   formasConocidas: (personajeId: string, lista: ListaFormas, opciones?: { libre?: boolean; nuevas?: string[] }) => string | null;
@@ -234,7 +240,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      */
     const concentracionPorDano = (p: Personaje, conjuro: string, dano: number) => {
       const modo = modoAutomatismo(estado, 'concentracion');
-      if (modo === 'apagado') return;
+      if (modo === 'apagado' || concentracionFirme(p, conjuro)) return;
       if (modo === 'confirmar') {
         const datos: DatosPedida = { que: { tipo: 'salvacion', car: 'con' }, cd: cdConcentracion(dano, edicionPj(estado, p)), a: [p.id], motivo: `Concentración en ${conjuro}`, concentracion: conjuro };
         const cuerpo = { tipo: 'pedir-tirada' as const, entradaId: crypto.randomUUID(), datos };
@@ -301,6 +307,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       return { ...resumen, tras };
     };
 
+    /** Lo que teletransporta a quien lo usa: su casilla se elige en el mapa. */
+    const pedirDestino = (actorId: string, z: { nombre: string; descripcion?: string }) => {
+      const t = teletransporteDe(z.nombre, z.descripcion);
+      if (t && !t.objetivo) teletransportar({ actorId, nombre: z.nombre, pies: t.pies });
+    };
+
     const usarRasgo = (el: EleccionRasgo, op: { sinGasto?: boolean } = {}) => {
       const sinGasto = op.sinGasto ? { sinGasto: true as const } : {};
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: el.personajeId });
@@ -315,11 +327,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const dados = [...(plan.tirada ? [plan.tirada] : []), ...(plan.dados ?? [])];
       if (!dados.length) {
         const m = b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto });
+        if (!m) pedirDestino(p.id, plan.tarjeta);
         return m ? { ok: false as const, motivo: m } : { ok: true as const, texto: plan.texto };
       }
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
       dados.forEach(lanzarDados);
-      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => exigir(b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true })));
+      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => { exigir(b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true })); pedirDestino(p.id, plan.tarjeta); });
       return { ok: true as const, texto: plan.texto, tras };
     };
 
@@ -384,6 +397,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'luz-mano', personajeId, objetoId, modo, entrada }) || null;
     };
+    const preferencias = (personajeId: string, cambios: Preferencias) => b.hacer({ tipo: 'preferencias-pj', personajeId, ...cambios }) || null;
+
     const formasConocidas = (personajeId: string, l: ListaFormas, op: { libre?: boolean; nuevas?: string[] } = {}) => {
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
       if (sin) return sin;
@@ -424,8 +439,9 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       plan.dados.forEach(lanzarDados);
       const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
       const tras = hecho.then(async () => {
+        if (plan.tarjeta && !plan.tarjeta.espera) pedirDestino(p.id, plan.tarjeta);
         for (const a of plan.ataques) {
-          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) };
+          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.alImpactar ? { alImpactar: a.alImpactar } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) };
           const tirado = await tirarYAnotar(a.tirada, extra);
           if (tirado?.tipo === 'tirada') ataqueLanzado(tirado.id, !!tirado.objetivos?.length);
         }
@@ -547,15 +563,15 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
       const r = prepararSalvacionCondicion(estado, actorId, clave);
       if (!r.ok) { avisarPermiso(r.motivo); return r.motivo; }
-      const { tirada, exito, condicion } = r;
-      const cuerpo = { tipo: 'salvar-condicion' as const, actorId, clave, exito, ...(estado.encuentro?.turnoDesde !== undefined ? { turno: estado.encuentro.turnoDesde } : {}) };
+      const { tirada, exito, nota, dano } = r;
+      const cuerpo = { tipo: 'salvar-condicion' as const, actorId, clave, exito, ...(dano ? { dano } : {}), ...(estado.encuentro?.turnoDesde !== undefined ? { turno: estado.encuentro.turnoDesde } : {}) };
       const m = motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien });
       if (m) { avisarPermiso(m); return m; }
-      const nota = exito ? `Supera la CD ${r.detalle.salvacion!.cd}: se acaba ${condicion}.` : `Falla la CD ${r.detalle.salvacion!.cd}: sigue ${condicion}.`;
       // La de una criatura escondida solo la ve el DM: se anota en su navegador, no en el registro de todos
       if (tirada.privada) { await anotarTirada(tirada, { nota }); return b.hacer(cuerpo, { avisar: true }); }
       lanzarDados(tirada);
       await esperarTirada(tirada.id);
+      if (dano) { lanzarDados(dano); await esperarTirada(dano.id); }
       const entrada = crearEntrada({ autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, nota });
       return b.hacer({ ...cuerpo, entrada, tirada }, { avisar: true });
     };
@@ -576,7 +592,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (m) { avisarPermiso(m); return m; }
       if (!aplicar) return b.hacer(base, { avisar: true });
       const ef = actorDe(estado, x.lanzadorId)?.efectos.find((y) => y.id === x.efectoId);
-      const r = ef && prepararRepeticion(estado, ef, [x.actorId]);
+      const r = ef && prepararRepeticion(estado, ef, [x.actorId], undefined, x.clave.endsWith(CLAVE_FIN));
       if (!r) return 'Esa área ya no está';
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
@@ -738,7 +754,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, cambiarForma, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, cambiarForma, formaCurar, formaCanje, luzMano, preferencias, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }

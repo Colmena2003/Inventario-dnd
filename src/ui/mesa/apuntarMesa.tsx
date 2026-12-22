@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { actorDe } from '../../domain/actor';
 import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, piesEntre, textoContra, NOMBRE_COBERTURA, probabilidadAcierto, textoProbabilidad, unicoEnemigoAlAlcance, type Apunte } from '../../domain/apuntar';
+import { criticoContra } from '../../domain/marcas';
 import { mandoMesa } from './mandoMesa';
 import { fuentesDeValor } from '../../domain/ataques';
 import { criticoDe, total, type Modo } from '../../domain/dados';
@@ -36,6 +37,16 @@ export interface PeticionObjetivo {
   elegir: (actorId: string) => void;
   /** Para pintar en el mapa a quién llega (y a quién no) mientras se elige. */
   llega?: (actorId: string) => boolean;
+  /** Se eligen varios (un conjuro): sigue pidiendo tras cada clic, con los ya elegidos marcados. */
+  varios?: { elegidos: readonly string[] };
+  /** Quien lanza también se puede elegir. */
+  conmigo?: boolean;
+  /** Lo que se lee sobre cada ficha mientras se elige (la probabilidad de que le entre). */
+  rotulo?: (actorId: string) => string | undefined;
+  /** Se ha dejado (Esc, clic derecho, otra escena) o se ha pedido otra cosa. */
+  alDejar?: () => void;
+  /** Quién la pide: renovarla no cuenta como dejarla. */
+  dueno?: string;
 }
 
 let peticion: PeticionObjetivo | null = null;
@@ -43,13 +54,19 @@ const oyentes = new Set<() => void>();
 const fijar = (p: PeticionObjetivo | null) => { peticion = p; oyentes.forEach((f) => f()); };
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
 
-export const pedirObjetivo = (p: PeticionObjetivo) => fijar(p);
-export const cancelarPeticion = () => { if (peticion) fijar(null); };
+export const pedirObjetivo = (p: PeticionObjetivo) => {
+  const antes = peticion;
+  fijar(p);
+  if (antes?.alDejar && antes.dueno !== p.dueno) antes.alDejar();
+};
+export const cancelarPeticion = () => { const p = peticion; if (!p) return; fijar(null); p.alDejar?.(); };
+/** Quien la pidió ya no la necesita (ha lanzado, se ha cerrado): se quita sin avisarle. */
+export const retirarPeticion = (dueno: string) => { if (peticion?.dueno === dueno) fijar(null); };
 /** La capa de fichas avisa de la ficha elegida. */
 export function responderPeticion(actorId: string) {
   const p = peticion;
-  if (!p || actorId === p.atacanteId) return;
-  fijar(null);
+  if (!p || (actorId === p.atacanteId && !p.conmigo)) return;
+  if (!p.varios) fijar(null);
   p.elegir(actorId);
 }
 export const usePeticionObjetivo = () => useSyncExternalStore(suscribir, () => peticion, () => peticion);
@@ -126,6 +143,26 @@ export function useElegirCerca() {
   };
 }
 
+/**
+ * A qué criatura va un rasgo que alcanza a una sola (Maldición del filo, una maniobra, Inspiración bárdica): la que se pulsa en el mapa, dentro de
+ * lo que dice su texto («within 30 feet of you»). false si quien lo usa no está en el mapa: se elige en su ventana.
+ */
+export function useElegirMarcado() {
+  const { estado } = useCofre();
+  const vivo = useRef(estado);
+  vivo.current = estado;
+  return (actorId: string, nombre: string, textoRasgo: string | undefined, hacer: (id: string) => void, a: 'enemigo' | 'aliado' | 'otro' = 'enemigo'): boolean => {
+    const escenaId = escenaDe(vivo.current, actorId)?.id;
+    if (!escenaId || !fichaDeActor(vivo.current, escenaId, actorId)) return false;
+    const pies = Number(textoRasgo?.match(/within (\d+) feet/i)?.[1]) || Infinity;
+    pedirObjetivo({
+      atacanteId: actorId, escenaId, texto: `${nombre}: ¿a quién?`, elegir: (id) => { if (a === 'enemigo') marcarObjetivo(id); hacer(id); }, ...(a === 'aliado' ? { conmigo: true } : {}),
+      llega: (id) => { const e = vivo.current, yo = fichaDeActor(e, escenaId, actorId), f = fichaDeActor(e, escenaId, id); return !!yo && !!f && (a === 'enemigo' ? hostiles(e, actorId, id) : e.personajes.some((p) => p.id === id)) && piesEntre(e, yo, f) <= pies; },
+    });
+    return true;
+  };
+}
+
 const textoMotivos = (a: Apunte) => textoContra({ vent: a.vent, desv: a.motivos, autoCrit: a.autoCrit });
 
 /**
@@ -141,6 +178,8 @@ export function useAtaqueMesa(p: Personaje) {
   vivo.current = estado;
   const esDm = rol?.tipo === 'dm';
 
+  /** El arma con el rango de crítico que le dé su marca en ese objetivo (Maldición del filo: 19–20). */
+  const conCritico = (e: Estado, a: AtaqueArma, id: string): AtaqueArma => ({ ...a, critico: Math.min(a.critico, criticoContra(e, p.id, id)) });
   const lanzar = (a: AtaqueArma, modo: Modo | null | undefined, escenaId: string, objetivoId: string) => {
     const e = vivo.current;
     const ap = apuntarArma(e, escenaId, p.id, objetivoId, a.alcancePies, a.objeto.nombre);
@@ -148,8 +187,10 @@ export function useAtaqueMesa(p: Personaje) {
     const motivos = ap ? textoMotivos(ap) : '';
     if (motivos) avisar(motivos);
     const cob = bonoCobertura(ap?.cobertura);
-    void arma.atacar(p, a, modoConMapa(modo, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap)), {
+    void arma.atacar(p, conCritico(e, a, objetivoId), modoConMapa(modo, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap)), {
       objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}), ...(motivos ? { nota: motivos } : {}), ...(ap?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(ap?.ayuda ? { ayuda: ap.ayuda } : {}),
+      // Lanzada desde lejos no es cuerpo a cuerpo: el golpe no letal no vale
+      ...(ap && ap.pies > (a.alcancePies?.cuerpo ?? 0) && a.alcancePies ? { noLetal: undefined } : {}),
     })
       .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };
@@ -166,8 +207,20 @@ export function useAtaqueMesa(p: Personaje) {
     pedirObjetivo({
       atacanteId: p.id, escenaId, texto: `¿A quién atacas con ${a.objeto.nombre}?`,
       llega: (id) => !apuntarArma(vivo.current, escenaId, p.id, id, a.alcancePies)?.motivoNo,
+      rotulo: (id) => probabilidadDe(vivo.current, escenaId, a, id, modo),
       elegir: (id) => { marcarObjetivo(id); lanzar(a, modo, escenaId, id); },
     });
+  };
+
+  /** La probabilidad de acertar a ese, si quien mira conoce su CA. */
+  const probabilidadDe = (e: Estado, escenaId: string, a: AtaqueArma, id: string, elegido?: Modo | null): string | undefined => {
+    const ca = veCa(e, esDm, id) ? actorDe(e, id)?.ca : undefined;
+    const ap = ca === undefined ? null : apuntarArma(e, escenaId, p.id, id, a.alcancePies, a.objeto.nombre);
+    if (ca === undefined || !ap || ap.motivoNo) return undefined;
+    const modo = modoConMapa(elegido, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap));
+    return textoProbabilidad(probabilidadAcierto(a.bono.total, ca + bonoCobertura(ap.cobertura), {
+      ...(modo ? { modo } : {}), critMin: conCritico(e, a, id).critico, dados: (a.bono.dados ?? []).map((x) => x.dado),
+    }));
   };
 
   /** Lo que se suma a la ficha del arma: contra quién, a cuántos pies, la probabilidad y lo que la cambia. */
@@ -181,15 +234,11 @@ export function useAtaqueMesa(p: Personaje) {
     if (!ap) return {};
     const lineas = [`Contra ${objetivo.nombre}, a ${ap.pies} pies`];
     if (ap.motivoNo) return { lineas, aviso: ap.motivoNo };
-    const modo = modoConMapa(undefined, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap));
     if (ap.cobertura !== 0 && ap.cobertura !== 'total') lineas.push(`Tiene ${NOMBRE_COBERTURA[ap.cobertura]} (+${ap.cobertura} a su CA)`);
     const motivos = textoMotivos(ap);
     if (motivos) lineas.push(motivos);
-    if (objetivo.ca === undefined || !veCa(estado, esDm, id)) return { lineas };
-    const pr = probabilidadAcierto(a.bono.total, objetivo.ca + bonoCobertura(ap.cobertura), {
-      ...(modo ? { modo } : {}), critMin: a.critico, dados: (a.bono.dados ?? []).map((x) => x.dado),
-    });
-    return { titular: `${textoProbabilidad(pr)} de acertar`, lineas };
+    const pr = probabilidadDe(estado, escenaId, a, id);
+    return pr ? { titular: `${pr} de acertar`, lineas } : { lineas };
   };
 
   return { atacar, fichaContra };
@@ -205,7 +254,7 @@ export function useAtaqueOportunidad() {
   return (p: Personaje, a: AtaqueArma, objetivoId: string) => {
     const c = contraObjetivo(estado, objetivoId, { cac: true, pies: a.alcancePies?.cuerpo ?? 5, atacante: p.id });
     const nota = textoContra(c);
-    void arma.atacar(p, a, modoConMapa(undefined, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte({ vent: c.vent, motivos: c.desv })), {
+    void arma.atacar(p, { ...a, critico: Math.min(a.critico, criticoContra(estado, p.id, objetivoId)) }, modoConMapa(undefined, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte({ vent: c.vent, motivos: c.desv })), {
       objetivos: [objetivoId], ...(nota ? { nota } : {}), ...(c.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(c.ayuda ? { ayuda: c.ayuda } : {}),
     }, true)
       .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });

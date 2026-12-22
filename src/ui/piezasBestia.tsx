@@ -39,9 +39,9 @@ export function TokenBestia({ ficha, grande }: { ficha: Pick<EntradaCriatura['fi
 }
 
 /** Las tarjetas, con un título cada vez que cambia el desafío. */
-export const enGrupos = (xs: EntradaCriatura[], tarjeta: (en: EntradaCriatura) => ReactNode): ReactNode => xs.map((en, i) => (
+export const enGrupos = (xs: EntradaCriatura[], tarjeta: (en: EntradaCriatura) => ReactNode): ReactNode => xs.some((x) => x.ficha.desafio) ? xs.map((en, i) => (
   <Fragment key={en.clave}>
     {(i === 0 || xs[i - 1].ficha.desafio !== en.ficha.desafio) && <li className="fs-grupo" role="presentation">{en.ficha.desafio ? `Desafío ${en.ficha.desafio}` : 'Sin desafío'}</li>}
     {tarjeta(en)}
   </Fragment>
-));
+)) : xs.map((en) => <Fragment key={en.clave}>{tarjeta(en)}</Fragment>);

@@ -5,6 +5,8 @@
 //  · Los rasgos raciales de usos limitados (Shifting, Breath Weapon, Relentless Endurance, Fey Gift…: 61 razas). Cada
 //    uno pasa a ser un rasgo propio con su contador: cuántos usos tiene, de dónde salen (el bonificador de competencia o
 //    uno por descanso) y cuándo vuelven. Los de «tantas veces como tu bonificador de competencia» suben con el nivel.
+//  · Los que gastan una acción, una adicional o la reacción sin límite de usos (Nimble Escape, Aggressive, Lucky
+//    Footwork, Shell Defense…) también van aparte, para que tengan su botón en la barra.
 // Va en inglés porque el texto de las razas es el de 5etools.
 
 import { bonoCompetencia, nivelTotal } from './reglas';
@@ -57,6 +59,8 @@ export interface UsoRaza {
   max: number;
   recarga: 'Descanso largo' | 'Descanso corto';
   coste?: string;
+  /** Sin límite de usos: solo gasta su acción. */
+  libre?: true;
 }
 
 const POR_COMPETENCIA = /number of times equal to your proficiency bonus/i;
@@ -76,23 +80,40 @@ function costeDe(texto: string): string | undefined {
   return undefined;
 }
 
-/** Los rasgos de usos limitados que describe el texto de una raza, en orden. */
-export function usosDeRaza(texto: string | undefined): UsoRaza[] {
+/** «Searing light temporarily radiates from your eyes and mouth»: una frase larga en minúsculas no es el título de un rasgo. */
+const esFrase = (titulo: string) => titulo.split(/\s+/).length > 5 && !/\(/.test(titulo);
+
+/** Los rasgos que se usan de una raza (con usos contados o gastando una acción, una adicional o la reacción), en orden. */
+export function rasgosDeRaza(texto: string | undefined): UsoRaza[] {
   if (!texto) return [];
-  const bloques: { nombre: string; texto: string }[] = [];
+  const bloques: { nombre: string; texto: string; lista?: true }[] = [];
   for (const parrafo of texto.split(/\n\n+/)) {
+    const ultimo = bloques[bloques.length - 1];
+    // «…choose one of the following: • Cloud's Jaunt. …»: las opciones de una lista son del rasgo que la abre
+    if (ultimo && /^\s*•/.test(parrafo) && (ultimo.lista || /:\s*$/.test(ultimo.texto))) {
+      ultimo.texto += `\n\n${parrafo.trim()}`;
+      ultimo.lista = true;
+      continue;
+    }
     const t = parrafo.match(TITULO);
-    if (t && !/^(while|when|if|you|as|once|until|whenever)\b/i.test(t[1])) bloques.push({ nombre: t[1].trim(), texto: parrafo.trim() });
-    else if (bloques.length) bloques[bloques.length - 1].texto += `\n\n${parrafo.trim()}`;
+    if (t && !/^(while|when|if|you|as|once|until|whenever)\b/i.test(t[1]) && !esFrase(t[1])) bloques.push({ nombre: t[1].trim(), texto: parrafo.trim() });
+    else if (ultimo) ultimo.texto += `\n\n${parrafo.trim()}`;
   }
-  return bloques.flatMap(({ nombre, texto: t }) => {
+  return bloques.flatMap(({ nombre, texto: t }): UsoRaza[] => {
     const pb = POR_COMPETENCIA.test(t);
     const una = !pb && UNA_VEZ.test(t);
-    if ((!pb && !una) || CONJURO.test(t)) return [];
+    if (CONJURO.test(t)) return [];
     const coste = costeDe(t);
+    if (!pb && !una) return coste ? [{ nombre, texto: t, porCompetencia: false, max: 0, recarga: 'Descanso largo', coste, libre: true }] : [];
     return [{ nombre, texto: t, porCompetencia: pb, max: pb ? 2 : 1, recarga: recargaDe(t), ...(coste ? { coste } : {}) }];
   });
 }
+
+/** Los de usos limitados. */
+export const usosDeRaza = (texto: string | undefined): UsoRaza[] => rasgosDeRaza(texto).filter((u) => !u.libre);
+
+/** Los que se separaron con el nombre de una de sus opciones, antes de leer la lista entera: conservan su id y sus usos. */
+const ANTES: Record<string, string> = { 'metallic breath weapon': 'enervating-breath', 'eerie token': 'telepathic-message', 'vampiric bite': 'drain' };
 
 /** El id fijo del rasgo separado: dos pestañas (o dos clientes) que lo separen a la vez dan el mismo. */
 export const idUsoRaza = (raza: Pick<HabilidadPj, 'id'>, nombre: string) => `${raza.id}~${norm(nombre).replace(/[^a-z0-9]+/g, '-')}`;
@@ -149,18 +170,23 @@ export function separarUsosRaza(p: Personaje): Personaje {
   const out: HabilidadPj[] = [];
   for (const h of habs) {
     if (h.tipo !== 'raza' || h.id.includes('~')) { out.push(h); continue; }
-    const usos = usosDeRaza(h.descripcion);
-    const nuevos = usos.filter((u) => !habs.some((x) => x.id === idUsoRaza(h, u.nombre) || norm(x.nombre) === norm(u.nombre)));
+    const deAntes = (u: UsoRaza) => habs.find((x) => ANTES[norm(u.nombre)] && x.id === `${h.id}~${ANTES[norm(u.nombre)]}`);
+    const usos = rasgosDeRaza(h.descripcion);
+    const nuevos = usos.filter((u) => !deAntes(u) && !habs.some((x) => x.id === idUsoRaza(h, u.nombre) || norm(x.nombre) === norm(u.nombre)));
     if (!nuevos.length) { out.push(h); continue; }
     cambia = true;
     // ¿Qué rasgo tira los dados de la raza? El que habla de daño (dano) o de curar (curacion)
     const dueno = h.tiradas?.length
-      ? nuevos.find((u) => (h.tiradas![0].tipo === 'curacion' ? /hit points|heal/i : /damage/i).test(u.texto))
+      ? nuevos.find((u) => !u.libre && (h.tiradas![0].tipo === 'curacion' ? /hit points|heal/i : /damage/i).test(u.texto))
       : undefined;
     const { usos: _u, usosMax: _m, recarga: _r, ...sinUsos } = h;
     out.push(dueno ? { ...sinUsos, mecanica: 'texto', tiradas: undefined, salvacion: undefined } : sinUsos);
     for (const u of nuevos) {
       const max = u.porCompetencia ? pb : u.max;
+      if (u.libre) {
+        out.push({ id: idUsoRaza(h, u.nombre), nombre: u.nombre.slice(0, 80), tipo: 'raza', descripcion: u.texto, coste: u.coste, mecanica: 'texto' });
+        continue;
+      }
       out.push({
         id: idUsoRaza(h, u.nombre), nombre: u.nombre.slice(0, 80), tipo: 'raza', descripcion: `${u.texto}\n\n${explicarUsos(u, pb)}`,
         usosMax: max, usos: max, recarga: u.recarga, ...(u.coste ? { coste: u.coste } : {}),
@@ -169,8 +195,25 @@ export function separarUsosRaza(p: Personaje): Personaje {
       });
     }
   }
+  // El que se separó con el nombre de una opción (Enervating Breath) pasa a llevar el del rasgo y su texto entero
+  for (const h of habs) {
+    if (h.tipo !== 'raza' || h.id.includes('~')) continue;
+    for (const u of rasgosDeRaza(h.descripcion)) {
+      const i = ANTES[norm(u.nombre)] ? out.findIndex((x) => x.id === `${h.id}~${ANTES[norm(u.nombre)]}`) : -1;
+      if (i < 0 || out[i].nombre === u.nombre) continue;
+      cambia = true;
+      out[i] = { ...out[i], nombre: u.nombre, descripcion: `${u.texto}\n\n${explicarUsos(u, pb)}`, ...(u.coste ? { coste: u.coste } : {}) };
+    }
+  }
   return cambia ? { ...p, habilidades: out } : p;
 }
+
+/**
+ * Sin los rasgos de raza cuyos rasgos ya van aparte: «Goliath» y su «Stone's Endurance» son lo mismo, y el que cuenta los
+ * usos es el separado.
+ */
+export const sinRazaSeparada = <T extends Pick<HabilidadPj, 'id' | 'tipo'>>(habs: readonly T[]): T[] =>
+  habs.filter((h) => h.tipo !== 'raza' || h.id.includes('~') || !habs.some((x) => x.id.startsWith(`${h.id}~`)));
 
 // ── Dados de raza que suben con el nivel ───────────────────────
 

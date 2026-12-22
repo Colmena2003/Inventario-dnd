@@ -1,11 +1,14 @@
 // Espacios de conjuro [5e]: cuántos tiene cada personaje por nivel según sus clases (con las reglas de
 // multiclase), cuántos ha gastado y la magia del pacto del brujo, que va aparte y vuelve con un descanso corto.
 
+import { norm } from './texto';
 import { espaciosDeObjetos, gastarGratisObjeto, rasgoDe } from './conjurosObjeto';
 import { EDICION_DEFECTO, edicionPj, type Edicion } from './ediciones';
 import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './tipos';
 import { conPersonaje as fijar } from './conPersonaje';
+import { quitarEfecto } from './uso';
+import { guardaAlLanzar } from './guardas';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
 const TABLA: number[][] = [
@@ -256,11 +259,22 @@ export function opcionesLanzamiento(p: Personaje, nivelConjuro: number, extra: r
  * Con qué puede lanzar ESE conjuro: sus usos si es innato; si no, sus lanzamientos gratis (los de un objeto), sus
  * espacios (con los de sus objetos, `extra`) y, si lo admite, como ritual.
  */
-export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
+/** Lo que cuesta en ki un conjuro que da una disciplina elemental («Acción · 2 Ki · Sweeping Cinder Strike»). */
+const costeKi = (h: Pick<HabilidadPj, 'usosMax'> & Partial<Pick<HabilidadPj, 'coste'>>) => (h.usosMax == null ? Number(h.coste?.match(/(?:^|· )(\d+) ki\b/i)?.[1] ?? 0) : 0);
+/** Su reserva de ki y lo que le queda; sin ella en la ficha, no se lleva la cuenta. */
+function reservaKi(p: Personaje): { id: string; max: number; quedan: number } | null {
+  const h = p.habilidades?.find((x) => !x.conjuro && /^(?:ki|puntos? de (?:ki|foco)|ki points?|monk's focus|focus points?)$/.test(norm(x.nombre)));
+  if (!h) return null;
+  const max = h.usosMax ?? p.clases.reduce((n, c) => (/^(?:monje|monk)/.test(norm(c.clase)) ? n + c.nivel : n), 0);
+  return { id: h.id, max, quedan: h.usos ?? max };
+}
+
+export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'> & Partial<Pick<HabilidadPj, 'coste'>>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
   const c = h.conjuro;
   if (!c) return [];
   if (c.innato) {
-    const libres = h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
+    const ki = costeKi(h), reserva = ki ? reservaKi(p) : null;
+    const libres = reserva ? Math.floor(reserva.quedan / ki) : h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
     if (libres <= 0) return [];
     // Una varita: cada carga de más, un nivel más (hasta el 9)
     const max = c.subeConUsos && c.nivel > 0 ? Math.min(c.subeConUsos, libres, 10 - c.nivel) : 1;
@@ -273,12 +287,26 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
   ];
 }
 
+/** Un uso de lo que deja hacer un conjuro (una de las estrellas de Corona de estrellas); con el último, el conjuro se acaba. */
+function gastarAccionActiva(e: Estado, personajeId: string, h: HabilidadPj): Estado {
+  const quedan = (h.usos ?? h.usosMax ?? 0) - 1;
+  if (quedan < 0) throw new Error(`${h.nombre}: no quedan`);
+  const id = h.conjuro!.repite!.efectoId;
+  // Gastado el último de sus botones, el conjuro se acaba (la Corona de estrellas, sin estrellas)
+  const otros = e.personajes.find((q) => q.id === personajeId)?.efectos?.find((ef) => ef.id === id)?.acciones?.filter((x) => x.id !== h.id) ?? [];
+  if (quedan === 0 && !otros.length && !h.conjuro!.repite!.sigue) return quitarEfecto(e, personajeId, id);
+  if (quedan === 0) return fijar(e, personajeId, (q) => ({ ...q, efectos: q.efectos?.map((ef) => (ef.id === id ? { ...ef, acciones: otros } : ef)) }));
+  return fijar(e, personajeId, (q) => ({
+    ...q, efectos: q.efectos?.map((ef) => (ef.id === id ? { ...ef, acciones: ef.acciones?.map((x) => (x.id === h.id ? { ...x, usos: quedan } : x)) } : ef)),
+  }));
+}
+
 /**
  * Gasta lo que cuesta lanzar el rasgo con ese espacio. Lanza un error si no se puede; un truco devuelve el mismo
  * estado. Se apoya en gastarEspacio y gastarPacto, así que los descansos lo recuperan como cualquier otro. Vale
  * también para los conjuros que enseña un objeto (`gratis`: gasta uno de sus lanzamientos sin espacio).
  */
-export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }): Estado {
+function gastarLanzamiento(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   const h = p && rasgoDe(e, p, habilidadId);
   if (!p || !h?.conjuro) throw new Error('Ese conjuro ya no está en la ficha');
@@ -288,10 +316,16 @@ export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: strin
     return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === h.id ? { ...x, usos: (h.usos ?? h.usosMax ?? 1) - 1 } : x)) }));
   }
   if (h.conjuro.innato) {
-    if (h.usosMax == null) return e;
+    if (h.usosMax == null) {
+      const ki = costeKi(h), reserva = ki ? reservaKi(p) : null;
+      if (!reserva) return e;
+      if (reserva.quedan < ki) throw new Error(`${h.nombre} cuesta ${ki} de ki y quedan ${reserva.quedan}`);
+      return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === reserva.id ? { ...x, usosMax: reserva.max, usos: reserva.quedan - ki, recarga: x.recarga ?? 'Descanso corto' } : x)) }));
+    }
     const gasta = h.conjuro.subeConUsos ? Math.max(1, con.nivel - h.conjuro.nivel + 1) : 1;
     if (gasta > (h.conjuro.subeConUsos ?? 1)) throw new Error(`${h.nombre} no puede subir tanto de nivel`);
     // El de un objeto gasta sus cargas o sus usos, que se guardan en el propio objeto
+    if (h.conjuro.repite) return gastarAccionActiva(e, personajeId, h);
     if (deIdHabilidadObjeto(h.id)) return usarHabilidadObjeto(e, personajeId, h.id, -gasta);
     const quedan = h.usos ?? h.usosMax;
     if (quedan < gasta) throw new Error(`${h.nombre}: sin usos`);
@@ -310,6 +344,14 @@ export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: strin
     return gastarPacto(e, personajeId, 1);
   }
   return gastarEspacio(e, personajeId, con.nivel, 1);
+}
+
+/** Lanza un conjuro: gasta lo suyo y, si es una abjuración, levanta o repone el Arcane Ward de quien lo tenga (guardas.ts). */
+export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  const h = p && rasgoDe(e, p, habilidadId);
+  const r = gastarLanzamiento(e, personajeId, habilidadId, con);
+  return h ? guardaAlLanzar(r, personajeId, h, con) : r;
 }
 
 const DADOS_FORMULA = /^(\d+)d(\d+)([+-]\d+)?$/;

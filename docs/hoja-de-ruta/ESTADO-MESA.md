@@ -1,6 +1,8 @@
-# Estado del bloque MESA (PC 1)
+# Diario de la Mesa
 
-Lo escribe **solo el PC 1** (`PC1-MESA.md`). El PC 2 lo lee para saber qué hay y qué se le pide. Lo más nuevo, arriba.
+El tablero y las herramientas del Máster. Es un registro de lo hecho, no una lista de tareas (esa es
+`docs/HOJA-DE-RUTA.md`). Lo escribe quien hace el cambio. Lo más nuevo, arriba. «PC 1» y «PC 2» son los dos ordenadores con
+los que se trabajó hasta diciembre de 2026.
 Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si hay SQL esperando permiso.
 
 ## Pide al Cofre
@@ -53,6 +55,91 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+**2026-12-22 · Fase 8, rasgos de nivel 7 a 20** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- Los que se usan: `domain/efectosNivel.ts`, con las piezas de `piezasRasgo.ts`. Los que están siempre puestos: `domain/pasivasNivel.ts` (tabla `PASIVAS`,
+  objetos sintonizados, no caer a 0 PV, regeneración, devolver el golpe). De los que tenían botón y solo dejaban texto, quedan 39 de 114 (medida
+  aproximada: por el nombre del rasgo en el código).
+- `domain/resistenciaMagica.ts`: Magic Resistance y sus parecidas dan ventaja al salvar contra conjuros. Antes no la aplicaba nadie: 109 fichas del
+  Manual de monstruos la llevan. La resistencia «daño de los conjuros» (`DANO_CONJUROS`, actor.ts) solo cuenta con daño de un conjuro.
+- Modificadores nuevos: `minimoD20` y `sinVentajaContra` (Trance of Order). Opciones de rasgo nuevas: `resucita` y `destruye` (por valor de desafío).
+- Cambian una tirada: Flash of Genius, Peerless Skill, Stroke of Luck, Supernatural Defense, Living Legend, Shared Resilience, Homing Strikes.
+- **Falta**: Studied Attacks, Eldritch Strike, Master Duelist, Drunkard's Luck, Convergent Future, Celestial Resilience, Strength before Death, Arcane
+  Apotheosis, Flurry of Healing and Harm y los que mueven un compañero o un eco. El daño de Holy Nimbus y el susto de Avenging Angel a quien
+  empieza el turno cerca salen como nota. Relentless Rage tira la salvación, pero la CD que sube la lleva la mesa. Homing Strikes y Peerless
+  Skill de 2024 gastan el dado aunque el ataque siga fallando: se devuelve a mano.
+
+**2026-12-22 · Fase 6, razas, dotes y opciones** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- La regla de cada una, por nombre y edición, en `domain/efectosOrigen.ts` (unas 70), con las piezas de `piezasRasgo.ts`. Las que cambian una
+  tirada ya hecha, en `respuestasRasgo.ts`. Los rasgos de raza se separan del texto de la raza en `usosRaza.ts`, también los que no se agotan.
+- «Un ataque como acción adicional o reacción» se lee del texto (`ataquesQueDa`, `recetaTexto.ts`) y deja un ataque suelto en
+  `Economia.sueltos`, que se gasta antes que la acción.
+- `objetivoUnico` (`recetaTexto.ts`): lo que alcanza a una sola criatura se pulsa en el mapa, sin ventana.
+- La CD faltaba en quien no lanza conjuros: maniobras (Fuerza o Destreza), runas (Constitución), disciplinas (Sabiduría) y dotes (la
+  característica que suben). Las disciplinas elementales gastan ki al lanzar su conjuro.
+- Trinquete en `origenUsable.test.ts`: lo que aún solo gasta su acción (narrativo, o ya resuelto por otro lado).
+- Queda a mano: la app no comprueba que el ataque suelto se haga con el arma que pide el rasgo; Commander's Strike (ataca otro); la mitad de
+  velocidad si se supera Golpe aturdidor en 2024.
+
+**2026-12-22 · Fase 5, conjuros a medias** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- La regla de cada conjuro, por nombre y edición, en `domain/efectosConjuro.ts` (qué deja al fallar, al superar y al impactar, su suelo y su
+  área). Se aplica al lanzar (`conReglaConjuro`), así que vale para los conjuros aprendidos antes. Lo que se puede repetir cada turno,
+  en `domain/accionesActivas.ts`. Las formas que no trae el compendio, en `domain/modosConjuro.ts`.
+- Invocaciones (`domain/invocaciones.ts`): las pone y las quita la ventana del Máster (`useVigiaMesa`), porque un jugador no puede crear
+  criaturas en el servidor. Cuentan como de la party, con sus ataques en la barra de quien las trae.
+- Teletransporte de 24 rasgos y razas más los conjuros (`domain/teletransporte.ts`). Muros dibujados con dos clics (`AreaMesa.tsx`).
+  Áreas al acabar el turno (`AreaEnMapa.cuando` y `fin`). Librarse de lo que apresa (`DetalleCondicion.zafar`, `forcejeo.ts`).
+- Conjuros que miran los PV (Sleep y Color Spray 2014, Power Word Kill, Divine Word), robo de vida, Harm y Warding Bond
+  (`domain/trasDanoConjuro.ts`).
+- Queda a mano, y la tarjeta lo dice: lo narrativo; Prismatic Spray, Phantasmal Force y Nathair's Mischief (tablas); que Banishment esconda la
+  ficha; la segunda salvación de Whirlwind y Bones of the Earth; la mitad al fallar de Melf's Acid Arrow; los 10 pies junto a Wall of Fire.
+
+**2026-12-22 · Fase 4, pasivas y reacciones al gusto** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- Interruptores (`domain/pasivas.ts`): Great Weapon Master y Sharpshooter de 2014 (−5/+10), Great Weapon Master de 2024 (competencia
+  al daño, encendido de serie; no cuenta en los ataques de reacción) y golpe no letal para todos (`aplicar.ts`, `noquear`).
+- `Personaje.pasivas` y `Personaje.reacciones`, con la acción `preferencias-pj` (`domain/preferencias.ts`). La lista de cada uno sale de los
+  mismos catálogos que ofrecen las reacciones (`domain/misReacciones.ts`). «Sola» la usa el navegador del Máster (`automaticaDe`).
+- `domain/proteger.ts`: 23 reacciones que restan, parten o se quedan con el daño, propio o de un aliado.
+- `domain/contraataque.ts`: 12 contraataques. Salen con el golpe ya resuelto y durante 45 s (`TarjetaLanzamiento.ataques`).
+- `domain/guardas.ts`: Arcane Ward, Projected Ward y Bastion of Law paran el daño antes que los PV temporales.
+- Tiro sin estorbos de Sharpshooter, Crossbow Expert, Gunner y Spell Sniper en `apuntar.ts`. Atajos nuevos: alas, grito, cola, segunda.
+- Pantalla: `mesa/AlGusto.tsx` (junto a las armas) y `mesa/VentanaRespuesta.tsx`. Pruebas: `alGusto.test.ts`.
+- Falta: Soul of Vengeance y Mage Slayer; que Sentinel at Death's Door de 2014 quite el crítico; Cutting Words sobre el daño; Armor of
+  Hexes e Instinctive Charm. Guardian Coil no mira dónde está el tentáculo. Cada uno responde una sola vez a cada golpe.
+
+**2026-12-22 · Fase 3, rasgos de nivel 1 a 6 con efecto real** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- `domain/efectosRasgo.ts`: tabla por nombre y edición que se pone encima de la receta leída del texto. 84 rasgos de nivel 1 a 6
+  (50 de 2014 y 34 de 2024): estados propios, marcas, aliados, recuperar, quien falla la salvación y dados para otra tirada.
+- `OpcionRasgo` gana `marca`, `varios`, `unico`, `repone`, `efectoFallo`, `duracionFallo`, `soloTipos`, `condicionYo` y `acabaAl`.
+- `EfectoTemporal.contra` (ventaja, crítico y daño de `lanzadorId` contra quien lo lleva) lo leen `apuntar.ts` y `marcas.ts`;
+  `acabaAl` quita el efecto al atacar o al lanzar (`acabarAl`).
+- Las marcas se ponen pulsando en el mapa (`useElegirMarcado`); sin mapa, en la ventana del rasgo.
+- Pruebas: `efectosRasgo.test.ts`, con los personajes de `heroePrueba.ts`.
+- Falta: Arcane Ward, Projected Ward y Bastion of Law (absorber daño, con la fase 4); compañeros e invocaciones en el mapa;
+  Storm Aura, Adjust Density, Elemental Affinity de 2014 e Insightful Fighting. Emboldening Bond recuerda el +1d4, no lo suma.
+  El límite por descanso largo de Harness Divine Power sale escrito, no se cuenta.
+
+**2026-12-22 · Fase 2, lanzar sin ventana** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- `LanzarConjuro.tsx` sale como tira (`.lz-tira`) encima de la barra si quien lanza tiene ficha a la vista y el conjuro no pide
+  elegir nada más (forma, tipo, transformación). «Más» la pasa al diálogo de siempre, que es el mismo componente.
+- `apuntarMesa.tsx`: la petición de objetivo admite varios (`varios`), a uno mismo (`conmigo`), un rótulo por ficha (`rotulo`) y
+  saber que se ha dejado (`alDejar`). `dueno` permite renovarla sin que cuente como dejarla.
+- `domain/probabilidadConjuro.ts`: acertar el ataque o fallar la salvación, con la misma preparación que la tirada
+  (`prepararSalvacion`, separada de `tirarSalvacion`). La de salvación contra criaturas, solo el Máster (sin decidir con la dueña).
+- También sale la probabilidad de cada ficha al apuntar un arma.
+- Falta: las criaturas y los conjuros con `elige` o formas siguen con ventana cuando piden algo más.
+
+**2026-12-22 · Fase 1, todo lo que se usa, en la barra** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- `domain/usoTexto.ts` lee del texto en inglés de cada rasgo su acción, usos, recarga, reserva de la que se paga, dados y
+  salvación (`CURADO` corrige por su nombre los que se leerían mal). `domain/recetaTexto.ts` lo convierte en receta con los
+  números del personaje; es lo último que mira `recetaDe`, así que las recetas hechas a mano mandan.
+- Lo que se paga con otro rasgo (`RecetaRasgo.paga`) baja de esa reserva. Reservas de dados: Healing Light, Balm of the Summer
+  Court, Warrior of the Gods y Psionic Power (sus poderes de 2014, como opciones).
+- `HabilidadPj.usosTexto` marca los usos leídos del texto: suben con el nivel. Los puestos a mano no se tocan.
+- La barra y la ficha usan con un clic lo que no pide elegir nada (`usoDirecto`).
+- Trinquete en `recetaTexto.test.ts`: 23 rasgos nombran una acción y se quedan fuera, mirados uno a uno.
+- Arreglado de paso: sin tiendas, `SincronizarTrueques` mandaba `reponer-tiendas` en bucle desde la web del Máster (`tocaReponer`).
+- Falta: el efecto de cada rasgo más allá de dados, PV temporales y condición (fase 3); dotes y razas (fase 6).
 
 **2026-12-21 · M-7, lo explorado guardado en la campaña** (rama `claude/project-thread-8gfhfy-fase4`, **sin SQL**). Fase 4.
 - `domain/explorado.ts`: `Personaje.explorado` (por escena: vuelta `v` = `vision.reinicio`, casillas en filas y tramos
@@ -669,13 +756,13 @@ desde `main` con este diario; sin SQL). Detalle de cada fallo en `INCIDENCIAS.md
 **2026-12-01 · B1 fusionado y SQL 16 aplicado.** PR #17 (`mesa/b1-escenas`) fusionado en `main` con el «sí» de la dueña
 (commit `9c7b550`). `16-escenas.sql` aplicado en el servidor con permiso (migración `16-escenas`); comprobado: tabla
 `e_escenas` con RLS, las cinco funciones nuevas, una escena preparada no le llega a un jugador y
-`estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Ya se pueden crear escenas en las campañas en tablas.
+`estado_de_tablas('<campaña-principal>')` sigue dando sus 5 personajes. Ya se pueden crear escenas en las campañas en tablas.
 - Falta de B1: M-1d (con M-2) y M-1g (tableta de verdad, la dueña). Siguiente: M-2 en `mesa/b2-fichas`.
 
 **2026-11-30 · B1 subido para su PR, y el servidor de C-1 hecho por el PC 1** (INC-4 en `cofre/incidencias`).
 - `mesa/b1-escenas` (con `mesa/b1-lienzo` dentro) al día con `main`: 1024 pruebas y build en verde. Subida a GitHub
   con permiso de la dueña para abrir el PR; **sin fusionar**.
-- **Servidor:** aplicados `02`, `10`, `11` y `15` y pasadas a tablas `JZSWK8` y `253UKZ` (detalle en INC-4). El
+- **Servidor:** aplicados `02`, `10`, `11` y `15` y pasadas a tablas `<campaña-principal>` y `<campaña-B>` (detalle en INC-4). El
   tablero ya se puede probar con la campaña real en tablas, **pero solo cuando esté el `16-escenas.sql`**. Va después
   de fusionar el PR, con permiso. Hasta entonces, crear escenas en una campaña en tablas falla en el servidor
   («fila no válida»).

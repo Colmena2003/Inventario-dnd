@@ -7,7 +7,6 @@ import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
 import { actorDe } from './actor';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
-import { condicionesDeConjuro } from './condicionesConjuro';
 import { aplicarLanzamiento, prepararLanzamiento } from './lanzamiento';
 import { aplicarSalvacionCondicion } from './turnos';
 import type { Estado, HabilidadPj, Instancia, Personaje } from './tipos';
@@ -33,17 +32,13 @@ function lanzar(e: Estado, mago: Personaje, h: HabilidadPj, nivel = h.conjuro!.n
 }
 
 describe('condiciones de los conjuros al fallar la salvación', () => {
-  it('la lista solo trae lo comprobado; el resto, nada', () => {
-    expect(condicionesDeConjuro('Hold Person')).toEqual({ condiciones: ['Paralizado'], repiteAlFinal: true });
-    expect(condicionesDeConjuro('Blindness/Deafness')).toBeNull();
-  });
-
   it('Inmovilizar persona: Paralizado con su salvación al final de sus turnos; se va al acabar la concentración', () => {
     const { e, mago } = mesa();
     const { plan, estado } = lanzar(e, mago, rasgo('Hold Person'), 2);
     const orco = actorDe(estado, 'torpe')!;
     expect(orco.condiciones).toContain('Paralizado');
-    expect(orco.detalleCondiciones.paralizado).toMatchObject({ origen: mago.id, fuente: 'Hold Person', lanzamientoId: plan.id, salvacion: { car: 'sab', cuando: 'fin' } });
+    expect(orco.detalleCondiciones.paralizado).toMatchObject({ origen: mago.id, fuente: 'Hold Person', lanzamientoId: plan.id });
+    expect(orco.efectos[0].salvacion).toMatchObject({ car: 'sab', cuando: 'fin' });
     expect(plan.tarjeta!.objetivos.find((o) => o.personajeId === 'torpe')!.cambios.join(' ')).toMatch(/Queda paralizado/);
     const sin = terminarConcentracion(estado, mago.id);
     expect(actorDe(sin, 'torpe')!.condiciones).not.toContain('Paralizado');
@@ -53,7 +48,7 @@ describe('condiciones de los conjuros al fallar la salvación', () => {
     const { e, mago } = mesa();
     const { estado } = lanzar(e, mago, rasgo("Tasha's Hideous Laughter"));
     expect(actorDe(estado, 'torpe')!.condiciones).toEqual(expect.arrayContaining(['Derribado', 'Incapacitado']));
-    const libre = aplicarSalvacionCondicion(estado, 'torpe', 'incapacitado', true, undefined);
+    const libre = aplicarSalvacionCondicion(estado, 'torpe', `efecto:${actorDe(estado, 'torpe')!.efectos[0].id}`, true, undefined);
     const orco = actorDe(libre, 'torpe')!;
     expect(orco.condiciones).toEqual([]);
     expect(orco.efectos.some((x) => x.nombre.includes('Hideous'))).toBe(false);

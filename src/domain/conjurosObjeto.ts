@@ -3,6 +3,7 @@
 // tiene que escribir en la ficha de otro al pasarle un objeto. Lo único que se guarda son los lanzamientos gratis
 // gastados, en el propio objeto (`usosConjuros`), que vuelven con su descanso. Puro.
 
+import { accionesActivas } from './accionesActivas';
 import { conjurosDeCirculo } from './circulosDruida';
 import { activosDe } from './efectos';
 import { habilidadesDeObjetos, rasgoHabilidadObjeto } from './habilidadesObjeto';
@@ -68,6 +69,8 @@ export const rasgosConObjetos = (e: Pick<Estado, 'objetos'>, p: Personaje): Habi
 export function rasgoDe(e: Pick<Estado, 'objetos'>, p: Personaje, id: string): HabilidadPj | undefined {
   const propio = p.habilidades?.find((h) => h.id === id);
   if (propio) return propio;
+  const activa = accionesActivas(p).find((h) => h.id === id);
+  if (activa) return activa;
   const deCirculo = conjurosDeCirculo(p).find((h) => h.id === id);
   if (deCirculo) return deCirculo;
   const deObjeto = rasgoHabilidadObjeto(e, p.id, id);

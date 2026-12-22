@@ -5,13 +5,12 @@
 > decididos el 2026-12-03 (§0 bis y §2). Para retomarlo: «Lee `docs/hoja-de-ruta/TABLERO-INVESTIGACION.md` y sigue por
 > la primera fase sin terminar (§5)». Lo hecho de cada fase se apunta también en `ESTADO-COFRE.md`.
 >
-> **EN PRUEBAS: no publicar.** Solo el PC 2 la fusiona en `main`, y solo con el sí expreso de la dueña (INC-9).
+> **Hecho y publicado** (las tres fases; el SQL 22, aplicado el 2026-12-05). Queda como referencia del módulo.
 
 Una mesa de madera donde la party y el DM extienden pergaminos con pistas, retratos, teorías y fichas de la campaña,
 los sujetan con sellos de lacre y los unen con cordel. Se usa a la vez desde varios navegadores.
 
-Lee primero `docs/hoja-de-ruta/PC2-COFRE.md` §1 (reglas de la casa) y respétalas todas. Rama
-`cofre/tablero-investigacion`, un PR por fase. Sin commits a `main`.
+Las reglas de la casa están en `AGENTS.md`.
 
 ## 0. Decisiones de partida
 

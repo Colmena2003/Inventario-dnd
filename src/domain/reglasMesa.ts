@@ -42,9 +42,13 @@ export interface ReglasMesa {
   defensasMonstruos?: ReglaDefensasMonstruos;
   empateIniciativa?: ReglaEmpate;
   iniciativaJugadores?: ReglaIniciativaJugadores;
+  rehacerNiveles?: ReglaRehacerNiveles;
   /** Las monedas cuentan para la carga (50 monedas = 1 libra). Apagada por defecto (la dueña, 2026-12-11). */
   monedasPesan?: ReglaMonedasPesan;
 }
+
+/** Quién puede bajar de nivel a un personaje o cambiar lo que eligió al subir: solo el Máster o también quien lo lleva. */
+export type ReglaRehacerNiveles = 'master' | 'jugador';
 
 /** Si las monedas pesan (50 = 1 libra, 0,45 kg) o no. */
 export type ReglaMonedasPesan = 'no' | 'si';
@@ -52,7 +56,7 @@ export type ReglaMonedasPesan = 'no' | 'si';
 /** Qué saben los jugadores de las defensas de los monstruos (fichaCriatura.ts): las vulnerabilidades, nunca. */
 export type ReglaDefensasMonstruos = 'visibles' | 'ocultas';
 
-export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles', empateIniciativa: 'des', iniciativaJugadores: 'antes', monedasPesan: 'no' };
+export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles', rehacerNiveles: 'master', empateIniciativa: 'des', iniciativaJugadores: 'antes', monedasPesan: 'no' };
 
 /** Las reglas que aún no aplica la app (las del Cofre: «pide al Cofre» en docs/hoja-de-ruta/ESTADO-MESA.md). */
 export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>([]);
@@ -86,6 +90,10 @@ export const OPCIONES_REGLAS_MESA = {
     { id: 'visibles', nombre: 'Resistencias e inmunidades a la vista', texto: 'Los jugadores ven en el token a qué resiste o es inmune. Las vulnerabilidades, solo el Máster.' },
     { id: 'ocultas', nombre: 'Todo oculto', texto: 'Los jugadores lo descubren pegando: ni resistencias ni inmunidades a la vista.' },
   ],
+  rehacerNiveles: [
+    { id: 'master', nombre: 'Solo el Máster', texto: 'Bajar de nivel o cambiar lo elegido en uno anterior lo hace el Máster.' },
+    { id: 'jugador', nombre: 'También quien lo lleva', texto: 'Cada jugador puede rehacer los niveles de su personaje.' },
+  ],
   empateIniciativa: [
     { id: 'des', nombre: 'Más Destreza primero', texto: 'Con el mismo número, va antes el de más DES; si siguen igual, los personajes. El Máster puede reordenarlos.' },
     { id: 'personajes', nombre: 'Los personajes primero', texto: 'Con el mismo número, los personajes van antes que las criaturas; entre iguales, la DES.' },
@@ -111,6 +119,12 @@ export function motivoReglasMesa(r: ReglasMesa): string | null {
     if (r[k] !== undefined && !opciones.some((o) => o.id === r[k])) return 'Esa opción de la regla de mesa no existe';
   }
   return null;
+}
+
+/** Por qué no puede rehacer niveles quien mira (null si puede): el Máster siempre; quien lo lleva, si la mesa lo deja. */
+export function motivoRehacer(e: Estado, esDm: boolean): string | null {
+  if (esDm || reglasMesaDe(e).rehacerNiveles === 'jugador') return null;
+  return 'Bajar de nivel o cambiar lo elegido lo hace el Máster. Puede dejártelo en Ajustes › Reglas de la partida.';
 }
 
 // ── Críticos y descansos (los aplica el Cofre: dados.ts, ataqueCriatura.ts, uso.ts y acciones.ts) ──

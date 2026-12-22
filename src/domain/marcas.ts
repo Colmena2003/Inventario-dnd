@@ -27,10 +27,20 @@ export function danoDeMarcas(e: Estado, atacanteId: string | undefined, objetivo
   const r: DanoMarca[] = [];
   for (const ef of b.efectos ?? []) {
     if (ef.lanzadorId !== atacanteId) continue;
+    // Las que dejan los rasgos dicen ellas mismas cuánto suman (Maldición del filo, Enemigo predilecto): efectosRasgo.ts
+    if (ef.contra?.dano) { r.push({ dado: ef.contra.dano, ...(ef.contra.condicion ? { condicion: ef.contra.condicion } : {}), origen: ef.nombre }); continue; }
     const regla = MARCAS.find((m) => m.nombre.test(norm(ef.nombre)));
     if (!regla || (regla.soloArmas && !conArma) || r.some((x) => x.origen === ef.nombre)) continue;
     const tipo = regla.tipo(ed);
-    r.push({ dado: regla.dado, ...(tipo ? { tipo } : {}), origen: ef.nombre });
+    // [2024] Foe Slayer: el dado de su Marca del cazador es 1d10
+    const mata = regla.soloArmas && ed === '2024' && e.personajes.find((p) => p.id === atacanteId)?.habilidades?.some((h) => norm(h.nombre) === 'foe slayer');
+    r.push({ dado: mata ? '1d10' : regla.dado, ...(tipo ? { tipo } : {}), origen: ef.nombre });
   }
   return r;
+}
+
+/** Desde qué número es crítico atacar a ese, por las marcas que le puso (Maldición del filo: 19); 20 si ninguna lo cambia. */
+export function criticoContra(e: Estado, atacanteId: string, objetivoId: string | undefined): number {
+  const suyas = (objetivoId ? actorDe(e, objetivoId)?.efectos ?? [] : []).filter((ef) => ef.lanzadorId === atacanteId);
+  return Math.min(20, ...suyas.map((ef) => ef.contra?.critico ?? 20));
 }

@@ -1,11 +1,11 @@
 ---
 name: automatizar-reglas
-description: Proceso obligatorio para cualquier trabajo en el creador de personajes, la subida de nivel, el compendio (importador 5etools) o las reglas de la ficha, y siempre que la usuaria diga que algo «debería estar automatizado», «sale como texto», «no se añade a la ficha» o «falta elegir X». Generaliza el ejemplo a todas las razas, clases, dotes y opciones, usa la auditoría de huecos y no da nada por terminado sin su lista de comprobación.
+description: Proceso obligatorio para cualquier trabajo en el creador de personajes, la subida de nivel, el compendio (importador 5etools) o las reglas de la ficha, y siempre que la dueña diga que algo «debería estar automatizado», «sale como texto», «no se añade a la ficha» o «falta elegir X». Generaliza el ejemplo a todas las razas, clases, dotes y opciones, usa la auditoría de huecos y no da nada por terminado sin su lista de comprobación.
 ---
 
 # Automatizar reglas sin dejarse nada
 
-La usuaria señala UN ejemplo («el yuan-ti no tiene Poison Spray»), pero el encargo es la CLASE de problema en todo el
+La dueña señala UN ejemplo («el yuan-ti no tiene Poison Spray»), pero el encargo es la CLASE de problema en todo el
 compendio. Este proceso existe porque se han escapado muchos casos parecidos. Síguelo entero.
 
 ## 1. Mide antes de tocar nada
@@ -16,7 +16,10 @@ npx tsx scripts/auditoria.ts
 
 Lista los huecos (`src/domain/auditoriaCompendio.ts`): notas «a elegir», notas que mandan añadir algo a mano, rasgos
 de clase o subclase que piden elegir sin menú y entradas que la app no aplica. El informe completo y agrupado está en
-`docs/creador/PENDIENTE-AUTOMATIZAR.md`. Busca ahí el ejemplo de la usuaria y TODOS los de su mismo tipo.
+`docs/creador/PENDIENTE-AUTOMATIZAR.md`. Busca ahí el ejemplo de la dueña y TODOS los de su mismo tipo.
+
+La auditoría cuenta **elecciones sin menú**, no rasgos que no se puedan usar. Si el ejemplo es un rasgo que «no hace nada» o
+«no sale en la barra», cuenta tú todos los de su tipo en los JSON, en las dos ediciones, antes de escribir código.
 
 Si el problema no aparece en la auditoría, la auditoría también tiene un hueco: amplía sus patrones en
 `auditoriaCompendio.ts` para que lo detecte, y entonces sigue.
@@ -47,16 +50,24 @@ Mecanismos que ya existen (reutilízalos antes de inventar otro):
 - **Aumentos de característica de origen**: `origenCaracteristicas.ts`.
 - **Conjuros con característica propia**: `DatosConjuro.caracteristica` (CD y ataque con `bonosDeHoja(hoja, conjuro)`).
 
+- **Rasgo que se usa** (acción, usos, dados, salvación): `recetaDe` y `prepararRasgo` en `rasgosAuto.ts`; opciones cada vez que se
+  usa, `REGLAS_USO` en `opcionesUso.ts`; usos por nivel, `ajustarUsosPorNivel`; pasivas, `pasivasClase.ts` y `pasivasTexto.ts`; lo que
+  cambia una tirada ya hecha, `atajosTirada.ts`; lo que responde a un golpe, `reacciones.ts` y `ventanaRespuesta.ts`.
+
+La regla sale del texto del compendio de **esa** edición, nunca de memoria ni de Baldur's Gate 3. Y se automatizan los números, no
+las decisiones: si alguien puede responder, la app espera.
+
 ## 3. Definición de hecho (no cierres sin TODAS)
 
 - [ ] Funciona para todas las entradas del mismo tipo, no solo el ejemplo (cuéntalas y dilo).
 - [ ] El creador lo pide (aparece en `pendientes()` mientras falte) y lo aplica a la ficha; la subida de nivel también.
-- [ ] Test de dominio con los JSON reales (el ejemplo de la usuaria + uno de otra edición si aplica).
+- [ ] Test de dominio con los JSON reales: el ejemplo de la dueña y otro de la otra edición.
 - [ ] `npx tsx scripts/auditoria.ts --actualizar`: la lista de pendientes solo puede bajar. Si sube, es que has
       creado huecos nuevos: arréglalos. Solo si uno no se puede automatizar, explica por qué en tu respuesta.
-- [ ] `npm test` y `npx tsc -b` limpios (el test `auditoriaCompendio.test.ts` es el trinquete).
+- [ ] `npm test` y `npx tsc --noEmit -p .` limpios (el test `auditoriaCompendio.test.ts` es el trinquete).
 - [ ] Probado en el navegador con `dev-sin-nube` (nunca `dev`: campaña real), con una captura.
-- [ ] Entrada en `src/ui/novedades.ts` y nota en `docs/creador/PLAN.md` §0.
+- [ ] Funciona en un personaje ya creado antes del cambio, sin pisar lo que tuviera editado a mano.
+- [ ] Skill `entregar`: novedad, diario y hoja de ruta.
 
 ## 4. Al responder
 

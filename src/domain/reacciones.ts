@@ -4,6 +4,7 @@
 // inicio de su próximo turno). Lo demás (la mitad del daño de Esquiva asombrosa, el fuego de Represión infernal) queda
 // dicho en el registro para aplicarlo con lo de siempre (A3.5). Se reconocen por el nombre, en español o en inglés.
 
+import { sinRazaSeparada } from './usosRaza';
 import { plantillaDe } from './plantilla';
 import { modoAutomatismo } from './automatismos';
 import { agotadoRecurso, gastar } from './economia';
@@ -11,6 +12,7 @@ import { conTurno } from './turnos';
 import { espaciosConExtra, gastarEspacio, gastarPacto, lanzarConjuro, pacto } from './conjuros';
 import { espaciosDeObjetos, rasgoDe, rasgosConObjetos } from './conjurosObjeto';
 import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
+import { modoReaccion, nuncaReacciona } from './preferencias';
 import { actorDe, instancia, normalizar } from './actor';
 import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
@@ -51,13 +53,16 @@ export const REACCIONES: DefReaccion[] = [
   },
   { id: 'absorber', nombre: 'Absorber elementos', nombres: /^(absorber elementos|absorb elements)$/, disparo: 'te-danan', texto: 'Resistencia a ese tipo de daño (ácido, frío, fuego, relámpago o trueno) hasta el inicio de su próximo turno.' },
   // Lo que resta al daño que recibe (la ventana de respuesta lo tira y lo resta: ventanaRespuesta.ts)
-  { id: 'aguante', nombre: 'Aguante de piedra', nombres: /^(stone'?s endurance|aguante de (la )?piedra|resistencia de (la )?piedra)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d12 + CON.' },
-  { id: 'hadozee', nombre: 'Esquiva hadozee', nombres: /^(hadozee dodge|esquiva hadozee|esquiva de hadozee)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d6 + su competencia.' },
+  { id: 'aguante', nombre: 'Aguante de piedra', nombres: /^(goliath|goliath \(stone giant ancestry\)|giant ancestry \(stone\)|stone'?s endurance|aguante de (la )?piedra|resistencia de (la )?piedra)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d12 + CON.' },
+  { id: 'hadozee', nombre: 'Esquiva hadozee', nombres: /^(hadozee|hadozee dodge|esquiva hadozee|esquiva de hadozee)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d6 + su competencia.' },
   { id: 'contragolpe', nombre: 'Contragolpe', nombres: /^(backlash|contragolpe|rebote)$/, disparo: 'te-danan', texto: 'Reduce el daño 4d6 + su característica de conjuros; si viene de una criatura a 60 pies, esta salva CON o recibe 4d6 de fuerza (la mitad si supera).' },
 ];
 
 /** «Counterspell (nivel 9)», el de un objeto que lo lanza más alto, es Counterspell. */
 const sinNivel = (nombre: string) => normalizar(nombre.replace(/ \(nivel \d\)$/, ''));
+
+/** La del catálogo que se llama así. */
+export const definicionReaccion = (nombre: string) => REACCIONES.find((r) => r.nombres.test(sinNivel(nombre)));
 
 export interface ReaccionDisponible { def: DefReaccion; habilidad: HabilidadPj }
 
@@ -76,9 +81,9 @@ export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): 
   const p = e.personajes.find((x) => x.id === personajeId);
   if (!p || agotadoRecurso(e, personajeId, 'reaccion') || p.pvActual <= 0 || modoAutomatismo(e, 'reacciones') === 'apagado') return [];
   // También las que le da un objeto (el Shield de un Staff of Defense), con sus cargas
-  return rasgosConObjetos(e, p).flatMap((h) => {
+  return sinRazaSeparada(rasgosConObjetos(e, p)).flatMap((h) => {
     const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(sinNivel(h.nombre)));
-    if (!def) return [];
+    if (!def || modoReaccion(p, def.id) === 'nunca') return [];
     if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p))) return [];
     if (h.conjuro?.innato && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
     // Un rasgo con usos contados (Aguante de piedra: una vez por descanso) sin usos no se ofrece
@@ -216,7 +221,9 @@ export const ATAQUE_OPORTUNIDAD = {
 /** Puede hacer un ataque de oportunidad: está en pie, le queda la reacción y nada le incapacita. */
 export function puedeAtaqueOportunidad(e: Estado, actorId: string): boolean {
   const a = actorDe(e, actorId);
-  if (!a || a.pvActual <= 0 || agotadoRecurso(e, actorId, 'reaccion')) return false;
+  if (!a || a.pvActual <= 0 || agotadoRecurso(e, actorId, 'reaccion') || nuncaReacciona(e, actorId, 'oportunidad')) return false;
+  // [2024] Shocking Grasp: sin ataques de oportunidad, aunque le quede la reacción
+  if (a.efectos.some((ef) => ef.modificadores.some((m) => m.objetivo === 'sinOportunidad'))) return false;
   const ed = edicionDeActor(e, actorId);
   return !a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }

@@ -659,7 +659,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
     return (
       <div className="mesa-tv-pend area">
         <b>{p.salvacion ? `${ABREV_CAR[p.salvacion.car]} · ${p.nombre} (CD ${p.salvacion.cd})` : p.nombre}</b>
-        <span>{nombre} · empieza su turno dentro del área</span>
+        <span>{nombre} · {p.fin ? 'si acaba su turno dentro del área' : 'empieza su turno dentro del área'}</span>
         <span className="mesa-tv-pend-botones">
           <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 {p.salvacion ? 'Tirar salvación' : 'Tirar daño'}</button>
           <button type="button" className="btn sec peq" disabled={ocupado} onClick={() => onTirar(false)} title="Este turno no le afecta (ya lo recibió al entrar, está protegido…)">Sin efecto</button>
