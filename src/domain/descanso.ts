@@ -10,6 +10,7 @@ import { azar, type TipoDado } from './dados';
 import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import { hoja } from './hoja';
+import { norm } from './texto';
 import { cambiarPv } from './personajes';
 import { descansar as descansarHambre, primerNombre } from './reglas';
 import type { EfectoTemporal, Estado, Personaje } from './tipos';
@@ -170,12 +171,21 @@ export interface PlanDescanso {
   terminados: string[];
   /** Presagio (Portent): los d20 que guarda cada adivino al acabar un descanso largo. */
   presagios?: { personajeId: string; habilidadId: string; dados: number[] }[];
+  /** PV temporales con los que acaba cada uno (Celestial Resilience). */
+  temporales?: Record<string, number>;
 }
 
 /**
  * Lo que pasa si descansan esos personajes. Los números al azar (cargas con dados, dados de golpe) se sacan
  * aquí una vez, para que repetir el cambio al sincronizar dé lo mismo.
  */
+/** «Warlock level plus your Charisma modifier» para él; a los demás (cinco como mucho), la mitad del nivel más su Carisma. */
+export function resistenciaCelestial(e: Estado, p: Personaje, conQuien: readonly string[]): [string, number][] {
+  const nivel = p.clases.reduce((n, c) => (/^(?:brujo|warlock)$/.test(norm(c.clase)) ? n + c.nivel : n), 0), car = hoja(e, p).mod.car;
+  const otros = conQuien.filter((id) => id !== p.id).slice(0, 5);
+  return [[p.id, nivel + car] as [string, number], ...otros.map((id): [string, number] => [id, Math.floor(nivel / 2) + car])].filter(([, n]) => n > 0);
+}
+
 export function prepararDescanso(
   e: Estado, ids: string[], tipo: Descanso, gastos: Record<string, GastoDados> = {},
   rng?: () => number, generar: (caras: number) => number = azar,
@@ -226,7 +236,14 @@ export function prepararDescanso(
       textos.push(primerNombre(p.nombre) + ': Presagio ' + dados.join(', '));
     }
   }
-  return { tipo, hechos, bloqueados, recarga, curas, textos, terminados, ...(presagios.length ? { presagios } : {}) };
+  // [5e, las dos ediciones] Celestial Resilience: PV temporales al acabar cualquier descanso, para él y hasta cinco más
+  const temporales: Record<string, number> = {};
+  for (const p of pjs) {
+    if (!(p.habilidades ?? []).some((x) => !x.conjuro && norm(x.nombre) === 'celestial resilience')) continue;
+    for (const [id, n] of resistenciaCelestial(e, p, hechos)) temporales[id] = Math.max(temporales[id] ?? 0, n);
+  }
+  for (const [id, n] of Object.entries(temporales)) textos.push(`${primerNombre(e.personajes.find((p) => p.id === id)!.nombre)}: ${n} PV temporales`);
+  return { tipo, hechos, bloqueados, recarga, curas, textos, terminados, ...(presagios.length ? { presagios } : {}), ...(Object.keys(temporales).length ? { temporales } : {}) };
 }
 
 /** Un compañero de clase descansa con su dueño: vuelven los usos de sus botones y, con uno largo, sus PV (los pone la ventana del Máster). */
@@ -248,6 +265,7 @@ export function aplicarDescanso(e: Estado, plan: PlanDescanso): Estado {
   x = descansarEfectos(x, hechos, tipo).estado;
   x = descansarEspacios(x, hechos, tipo);
   x = { ...x, personajes: x.personajes.map((p) => (hechos.includes(p.id) && p.efectos?.some((ef) => ef.invoca?.companero) ? { ...p, efectos: p.efectos.map((ef) => descansaCompanero(ef, tipo)) } : p)) };
-  if (tipo === 'largo') return descansoLargoPv(descansarAgotamiento(x, hechos), hechos);
-  return plan.curas.reduce(aplicarCura, x);
+  x = tipo === 'largo' ? descansoLargoPv(descansarAgotamiento(x, hechos), hechos) : plan.curas.reduce(aplicarCura, x);
+  for (const [id, n] of Object.entries(plan.temporales ?? {})) if (hechos.includes(id)) x = fijar(x, id, (p) => ({ ...p, pvTemporales: Math.max(p.pvTemporales ?? 0, n) }));
+  return x;
 }

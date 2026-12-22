@@ -180,7 +180,10 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
     if (fuera) cambia = true;
     return !fuera;
   });
+  // Los que cambió por otros al subir de nivel (Psionic Spells, Clockwork Magic) no vuelven
+  const cambiados = new Set(habilidades.map((h) => h.enLugarDe));
   for (const { origen, fuente, ficha: x, gratis } of lista) {
+    if (cambiados.has(x.id)) continue;
     const i = habilidades.findIndex((h) => esDeConjuro(h) && entradaDe(cat.conjuros, h)?.id === x.id);
     const h = i >= 0 ? habilidades[i] : undefined;
     // Ya lo da otra cosa (la raza, una dote, otra clase): se queda como está

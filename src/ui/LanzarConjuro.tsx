@@ -27,7 +27,7 @@ import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
 import { areaApunta, bonosDeHoja, contraConjuro, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { primerNombre } from '../domain/reglas';
-import { metamagiasPara, puntosHechiceria, TIPOS_TRANSMUTABLES, type IdMetamagia } from '../domain/metamagia';
+import { costeMetamagias, cuantasMetamagias, metamagiaGratis, metamagiasPara, puntosHechiceria, TIPOS_TRANSMUTABLES, type IdMetamagia } from '../domain/metamagia';
 import type { Estado, FormaDeConjuro, HabilidadPj, InvocaDe, Personaje } from '../domain/tipos';
 import { piesEntre, textoContra, textoProbabilidad } from '../domain/apuntar';
 import { escenaDe } from '../domain/escenas';
@@ -114,12 +114,13 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [transmutarA, setTransmutarA] = useState<string | undefined>();
   const metas = criatura ? [] : metamagiasPara(estado, p, hechizo, c.nivel ? nivel : 0);
   const puntos = metas.length ? puntosHechiceria(p)?.q ?? 0 : 0;
-  const gastados = metas.filter((m) => meta.includes(m.id)).reduce((s, m) => s + m.coste, 0);
-  /** Los puntos que quedan para esa opción: lo que no gastan las que seguirían puestas (una, más Potenciado). */
-  const libresPara = (id: IdMetamagia) => puntos - metas.filter((x) => meta.includes(x.id) && x.id !== id && (id === 'potenciado' || x.id === 'potenciado')).reduce((s, x) => s + x.coste, 0);
-  const alternarMeta = (id: IdMetamagia) => setMeta((xs) => (xs.includes(id) ? xs.filter((x) => x !== id)
-    // Una por conjuro; Potenciado se suma a la otra
-    : id === 'potenciado' ? [...xs, id] : [...xs.filter((x) => x === 'potenciado'), id]));
+  const gratis = metas.length > 0 && metamagiaGratis(estado, p), caben = metas.length ? cuantasMetamagias(estado, p) : 1;
+  const costeDeMetas = (ids: IdMetamagia[]) => costeMetamagias(metas.filter((m) => ids.includes(m.id)).map((m) => m.coste), gratis);
+  const gastados = costeDeMetas(meta);
+  /** Las opciones que quedarían puestas al pulsar esa: una por conjuro (dos con Sorcery Incarnate) y Potenciado, que se suma. */
+  const conMeta = (xs: IdMetamagia[], id: IdMetamagia): IdMetamagia[] => (id === 'potenciado' ? [...xs, id]
+    : [...xs.filter((x) => x === 'potenciado'), ...xs.filter((x) => x !== 'potenciado').slice(caben > 1 ? 1 - caben : xs.length), id]);
+  const alternarMeta = (id: IdMetamagia) => setMeta((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : conMeta(xs, id)));
   const vista0 = vistaLanzamiento(estado, p, hechizo, nivel, elegido);
   const vista = meta.includes('gemelo') ? { ...vista0, maximo: vista0.maximo + 1 } : vista0;
   const { tipo: tipoObjetivo, excluyeLanzador } = vista.objetivos;
@@ -380,12 +381,12 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   );
   const metamagia = metas.length > 0 && (
     <div className="lz-meta" role="group" aria-label="Metamagia">
-      <span className="lz-meta-pts" title="Puntos de hechicería">{puntos - gastados}<small>/{puntos}</small></span>
+      <span className="lz-meta-pts" title={gratis ? 'Puntos de hechicería; este turno, una opción es gratis' : 'Puntos de hechicería'}>{puntos - gastados}<small>/{puntos}</small></span>
       {metas.map((m) => {
         const on = meta.includes(m.id);
         return (
           <button key={m.id} type="button" className={`lz-meta-chip ${on ? 'on' : ''}`} aria-pressed={on} title={m.titulo}
-            disabled={!on && m.coste > libresPara(m.id)}
+            disabled={!on && costeDeMetas(conMeta(meta, m.id)) > puntos}
             onClick={() => alternarMeta(m.id)}>
             {m.nombre}<b>{m.coste}</b>
           </button>
@@ -549,7 +550,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         )}
 
         {!sinForma && invoca && (
-          <ElegirInvocacion conjuro={hechizo.nombre} edicion={edicionPj(estado, p)} valor={traida} onValor={setTraida} rasgos={rasgosDeInvocador(p, edicionPj(estado, p), hechizo.nombre, hoja(estado, p))}
+          <ElegirInvocacion conjuro={hechizo.nombre} edicion={edicionPj(estado, p)} valor={traida} onValor={setTraida} rasgos={rasgosDeInvocador(p, edicionPj(estado, p), hechizo.nombre, hoja(estado, p), c.escuela, c.nivel > 0 && !c.innato)}
             datos={{ nivel: nivel || c.nivel, ataque: (bonosInv.ataque ?? 0) + (hoja(estado, p).condiciones.penD20 ?? 0), cd: bonosInv.cd ?? 10, competencia: hoja(estado, p).competencia.total, mod: bonosInv.mod ?? 0 }} />
         )}
 

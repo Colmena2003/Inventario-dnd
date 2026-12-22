@@ -19,6 +19,7 @@ const PROPIOS: Record<string, Teletransporte | null> = {
   // A 5 pies de uno de los objetivos (o del enemigo herido), que están a 30 como mucho
   'Steel Wind Strike': { pies: 35 },
   Bloodthirst: { pies: 35 },
+  'Improved Shadow Step': { pies: 60 },
   'Vortex Warp': { pies: 90, objetivo: true },
   Scatter: { pies: 120, objetivo: true },
   // La tirada de la tabla dice si pasa

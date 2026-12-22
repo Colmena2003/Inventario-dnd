@@ -11,7 +11,7 @@ Bestiario y objetos mágicos de los libros oficiales. Todas las campañas en tab
 
 El 2026-12-22 se cerró el [plan de ocho fases](https://claude.ai/artifact/7SM1NNWvyVMw9MAuBqBpEk) para jugar con botones (PR #117): rasgos en
 la barra, lanzar sin ventana, efectos de los rasgos de nivel 1 a 20, razas, dotes, opciones y conjuros, reacciones al gusto y subir
-o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo.
+o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo. Ese mismo día se rehízo la pantalla de subir de nivel.
 
 **Lo más flojo ahora.** Preparar una sesión: los encuentros se montan a mano y lo que
 pasa entre sesiones no tiene sitio.
@@ -22,8 +22,8 @@ Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas 
 
 - [x] **1. Compañeros de clase en el mapa** (2026-12-22, `companeros.ts`): 18 rasgos que traen una criatura, con sus acciones en la barra de su
   dueño y lo que cuesta mandarla. Lo que queda a mano, en `ESTADO-MESA.md`.
-- [ ] **2. Rasgos de nivel 7 a 20 que solo dejan su texto** (39 de 114, medida aproximada). Primero los de combate: Studied Attacks,
-  Eldritch Strike, Master Duelist, Strength before Death, Flurry of Healing and Harm.
+- [x] **2. Rasgos de nivel 7 a 20 que solo dejan su texto** (2026-12-22): de 39 a 22, medida aproximada, más los que pasan solos al golpear,
+  fallar o descansar. De los 22, unos son teletransportes que ya se eligen en el mapa y otros, decisiones de la mesa: lista en `ESTADO-MESA.md`.
 - [ ] **3. Razas, dotes y opciones que solo se gastan**: la lista exacta es la de `src/domain/origenUsable.test.ts`. Una parte se resuelve
   ya por otro lado o es narrativa: se mira una a una.
 - [ ] **4. Reacciones sueltas**: Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes (hoy solo tira el dado), Instinctive Charm y el

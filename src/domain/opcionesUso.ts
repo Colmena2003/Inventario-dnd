@@ -173,7 +173,9 @@ export const REGLAS_USO: ReglaUso[] = [
  * una opción (`opcionElegida`), solo esa.
  */
 export function reglaUsoDe(h: Pick<HabilidadPj, 'compendioId' | 'opcionElegida'>): ReglaUso | undefined {
-  const r = REGLAS_USO.find((x) => h.compendioId === (x.rasgo ? `${x.id}:${slugUso(x.rasgo)}` : x.id));
+  // [2014] Unstable Backlash: «roll on the Wild Magic table and immediately produce the effect rolled»
+  const id = h.compendioId?.replace(/^(subclase:barbarian-wild-magic-tce:)unstable-backlash$/, '$1wild-surge');
+  const r = REGLAS_USO.find((x) => id === (x.rasgo ? `${x.id}:${slugUso(x.rasgo)}` : x.id));
   if (!r || !h.opcionElegida) return r;
   const solo = r.opciones.filter((o) => o.nombre === h.opcionElegida);
   return solo.length ? { ...r, opciones: solo } : r;

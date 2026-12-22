@@ -5,6 +5,7 @@
 import indice from '../data/iconosBg3.json';
 import { ARMAS } from '../domain/catalogo';
 import { normalizarBg3 } from '../domain/nombresBg3';
+import { ALIAS_COMPENDIO } from './iconosAlias';
 
 const URL: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob<string>('../assets/bg3/*.webp', { eager: true, import: 'default', query: '?url' }))
@@ -29,8 +30,13 @@ const ALIAS: Record<string, string> = {
   'wild companion': 'find-familiar-cat', 'companero salvaje': 'find-familiar-cat',
 };
 
+const DEL_COMPENDIO = new Map(ALIAS_COMPENDIO.map(([nombre, icono]) => [normalizarBg3(nombre), icono]));
+
 /** Un icono fijo: «dano:fuego», «recurso:ki», «condicion:cegado», «glifo:atacar», «arma:longsword», «car:strength»… */
 export const iconoBg3 = (clave: string): string | null => url(FIJOS[clave]);
+
+/** Un icono de BG3 por el nombre de su archivo, para las tablas que lo dan así (iconosEleccion.tsx). */
+export const iconoBg3Archivo = (archivo: string): string | null => url(archivo);
 
 /** Prefijos que un rasgo lleva en la ficha y no en la wiki. */
 const PREFIJO = /^(?:metamagic|metamagia|channel divinity|canalizar divinidad|eldritch invocation|invocacion|fighting style|estilo de combate|maneuvers?|maniobra|arcane shot|disparo arcano|elemental discipline|disciplina elemental|rune|runa|pact boon|don del pacto|infusion)\s+/;
@@ -50,7 +56,7 @@ export function iconoBg3DeNombre(nombre: string | undefined): string | null {
     const u = v ? url(NOMBRES[v]) : null;
     if (u) return u;
   }
-  return null;
+  return url(DEL_COMPENDIO.get(n) ?? DEL_COMPENDIO.get(tras));
 }
 
 /** Tipos de daño en castellano y sin tildes (actor.ts, tipoDano) → su icono. */

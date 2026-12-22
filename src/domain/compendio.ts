@@ -271,6 +271,12 @@ export interface OpcionClase {
   color?: string;
   /** Maestría con armas (2024): el tipo de arma de la carta, en inglés como en el compendio («Longsword»). */
   arma?: string;
+  /** Dibujo propio (los planos del artífice, el de su objeto). */
+  iconoUrl?: string;
+  /** Sin dibujo propio, el icono de su tipo de objeto («helm»). */
+  objeto?: string;
+  /** Lo que llega a la ficha en lugar de `descripcion`. */
+  enFicha?: string;
 }
 
 /** Lo que se elige de la clase a ciertos niveles: estilo de combate, invocaciones, maniobras… */
