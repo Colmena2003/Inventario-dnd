@@ -320,9 +320,17 @@ export function siguienteTurno(e: Estado, enc: Encuentro, dir: 1 | -1): { turno:
   return null;
 }
 
+/** Las criaturas que ya acompañaban a alguien del orden (un compañero, un familiar) entran con él, justo detrás. */
+function conAcompanantes(e: Estado): Estado {
+  const orden = e.encuentro?.orden ?? [];
+  const puestos = orden.flatMap((d) => (e.instancias ?? []).filter((i) => i.invocada?.personajeId === d.id && i.pvActual > 0 && !orden.some((x) => x.id === i.id))
+    .map((i, k): PuestoIniciativa => ({ id: i.id, tipo: 'criatura', iniciativa: d.iniciativa, desempate: d.desempate - (k + 1) / 1000 })));
+  return puestos.length ? ponerIniciativa(e, puestos) : e;
+}
+
 /** Empieza el combate: primera ronda, le toca al primero que actúa (y acaba lo de inicio de su turno, turnos.ts). */
-export function empezarCombate(e: Estado, ahora = Date.now()): { ok: true; estado: Estado } | { ok: false; motivo: string } {
-  const enc = e.encuentro;
+export function empezarCombate(e0: Estado, ahora = Date.now()): { ok: true; estado: Estado } | { ok: false; motivo: string } {
+  const e = conAcompanantes(e0), enc = e.encuentro;
   if (!enc?.orden.length) return { ok: false, motivo: 'Tirad antes la iniciativa' };
   if (enc.activo) return { ok: false, motivo: 'El combate ya ha empezado' };
   const primero = siguienteTurno(e, { ...enc, ronda: 1, turno: null }, 1);

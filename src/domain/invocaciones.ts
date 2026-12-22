@@ -12,10 +12,11 @@ import { fichaInvocada, type DatosLanzamiento, type EntradaCriatura, type FichaC
 import type { Edicion } from './ediciones';
 import { prepararInstancias } from './encuentro';
 import { casillasDe, colocarCerca, fichaDeActor, fichasDe, fichasDeEscena, type Ficha } from './fichas';
+import { piesEntre } from './apuntar';
 import { ponerIniciativa, quitarDeIniciativa } from './iniciativa';
 import { primerNombre } from './reglas';
 import { norm } from './texto';
-import type { Criatura, EfectoTemporal, Estado, HabilidadCriatura, HabilidadPj, Instancia, InvocaDe, PuestoIniciativa, TiradaHab } from './tipos';
+import type { Criatura, EfectoTemporal, Estado, HabilidadCriatura, HabilidadPj, Instancia, InvocaDe, OrdenCompanero, PuestoIniciativa, TiradaHab } from './tipos';
 
 // ── Qué puede traer cada conjuro ─────────────────────────────────────
 
@@ -139,7 +140,11 @@ export function invocaDe(e: EntradaCriatura, op: OpcionInvocacion, l: DatosLanza
 // ── Sus ataques en la barra de quien la trae ─────────────────────────
 
 const signo = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `-${Math.abs(n)}` : '');
-const dados = (d: { cantidad?: number; caras?: number; bono?: number }) => (d.cantidad && d.caras ? `${d.cantidad}d${d.caras}${signo(d.bono ?? 0)}` : String(d.bono ?? 0));
+/** El daño con la característica que suma: el mordisco del lobo es 2d4 + su DES. */
+const dados = (f: FichaCompendio, d: { cantidad?: number; caras?: number; bono?: number; car?: string }) => {
+  const n = (d.bono ?? 0) + (d.car && d.car !== 'magia' ? Math.floor(((f.caracteristicas?.[d.car as 'fue'] ?? 10) - 10) / 2) : 0);
+  return d.cantidad && d.caras ? `${d.cantidad}d${d.caras}${signo(n)}` : String(Math.max(0, n));
+};
 
 /** El bono con el que ataca la criatura: su característica, su competencia y lo que lleve de más. */
 function bonoDe(f: FichaCompendio, t: NonNullable<NonNullable<HabilidadCriatura['ataque']>['tirada']>): number {
@@ -148,31 +153,49 @@ function bonoDe(f: FichaCompendio, t: NonNullable<NonNullable<HabilidadCriatura[
   return mod + (t.competente ? f.competencia ?? (cd >= 5 ? 2 + Math.floor((cd - 1) / 4) : 2) : 0) + (t.bono ?? 0);
 }
 
-/** Los ataques y alientos de la criatura como botones de su invocador: no gastan nada suyo, son del turno de la criatura. */
+const COSTE_ORDEN: Record<OrdenCompanero['que'], string> = { accion: 'Acción', adicional: 'Acción adicional', ataque: 'Un ataque' };
+
+/** Los ataques y alientos de la criatura como botones de su invocador: no gastan nada suyo, son del turno de la criatura; los de un compañero, lo que cueste mandarle. */
 export function botonesInvocada(x: InvocaDe, o: { efectoId: string; conjuro: string; base: number; iconoUrl?: string }): HabilidadPj[] {
   if (x.enemiga) return [];
-  return x.ficha.habilidades.flatMap((h, i): HabilidadPj[] => {
+  const coste = x.orden ? COSTE_ORDEN[x.orden.que] : '';
+  const orden = x.orden ? { orden: x.orden } : {};
+  const propios = (x.botones ?? []).map((b, i) => ({
+    id: `activa:${o.efectoId}:mas${i}`, nombre: `${x.ficha.nombre}: ${b.nombre}`, tipo: 'conjuro', coste: b.coste ?? (b.sinOrden ? '' : coste), descripcion: b.descripcion, mecanica: b.tiradas ? 'tirada' : 'texto',
+    ...(o.iconoUrl ?? x.ficha.tokenUrl ? { iconoUrl: o.iconoUrl ?? x.ficha.tokenUrl } : {}), ...(b.tiradas ? { tiradas: b.tiradas } : {}), ...(b.cambia ? { cambia: b.cambia } : {}),
+    ...(b.usosMax ? { usos: b.usosMax, usosMax: b.usosMax, recarga: b.recarga } : {}),
+    conjuro: { nivel: 0, escuela: '', innato: true, tipo: 'utilidad', objetivos: { tipo: 'yo', base: 1 }, ...b.conjuro, repite: { efectoId: o.efectoId, conjuro: b.regla ?? '', base: 0, desde: true, fijo: true, ...(b.sinOrden ? {} : orden) } },
+  }) as unknown as HabilidadPj);
+  if (x.sinAtaques) return propios;
+  return [...propios, ...x.ficha.habilidades.flatMap((h, i): HabilidadPj[] => {
     const a = h.ataque;
     if (h.tipo !== 'accion' || !a || !(a.danos.length || a.salvacion || a.tirada)) return [];
     const s = a.salvacion;
     const partes = a.danos.length ? a.danos : s?.danos ?? [];
     const tiradas: TiradaHab[] = [
       ...(a.tirada ? [{ tipo: 'ataque' as const, formula: `1d20${signo(bonoDe(x.ficha, a.tirada))}` }] : []),
-      ...partes.map((d) => ({ tipo: 'dano' as const, formula: dados(d), ...(d.tipo ? { etiqueta: d.tipo } : {}) })),
+      ...partes.map((d) => ({ tipo: 'dano' as const, formula: dados(x.ficha, d), ...(d.tipo ? { etiqueta: d.tipo } : {}) })),
     ];
     const area = a.area?.match(/(cono|línea|linea|esfera|cubo|radio|emanación)\D*(\d+)/i);
     const n = x.cuantas === 1 && a.tirada ? x.ficha.ataquesPorAccion ?? 1 : 1;
     return [{
-      id: `activa:${o.efectoId}:inv${i}`, nombre: `${x.ficha.nombre}: ${h.nombre ?? 'ataque'}`, tipo: 'conjuro', coste: '', mecanica: s ? 'salvacion' : 'tirada',
+      id: `activa:${o.efectoId}:inv${i}`, nombre: `${x.ficha.nombre}: ${h.nombre ?? 'ataque'}`, tipo: 'conjuro', coste, mecanica: s ? 'salvacion' : 'tirada',
       ...(h.descripcion ? { descripcion: h.descripcion } : {}), ...(x.ficha.tokenUrl ?? o.iconoUrl ? { iconoUrl: o.iconoUrl ?? x.ficha.tokenUrl } : {}), tiradas,
       ...(s?.cd ? { salvacion: { car: s.car, cd: s.cd, exito: s.alSuperar === 'mitad' ? 'mitad de daño' : 'sin daño' } } : {}),
       conjuro: {
         nivel: o.base, escuela: '', innato: true, tipo: 'dano', objetivos: a.objetivos === 0 || area ? { tipo: 'punto', base: 1 } : { tipo: 'enemigo', base: 1 },
-        repite: { efectoId: o.efectoId, conjuro: '', base: o.base, desde: true }, ...(n > 1 ? { ataques: { base: n } } : {}),
+        repite: { efectoId: o.efectoId, conjuro: x.regla ?? '', base: o.base, desde: true, ...orden }, ...(n > 1 ? { ataques: { base: n } } : {}),
         alcancePies: { ...(a.tirada?.alcance === 'distancia' ? { tipo: 'distancia', pies: a.rango?.normal ?? 60 } : area ? { tipo: 'personal' } : { tipo: 'toque', pies: a.alcancePies ?? 5 }), ...(area ? { area: { forma: areaDe(area[1]), pies: Number(area[2]) } } : {}) },
       },
     } as unknown as HabilidadPj];
-  });
+  })];
+}
+
+/** El efecto con la criatura que trae un rasgo: sus acciones y lo que gana su dueño pasan a él, y no se guardan dos veces. */
+export function conInvocada(ef: EfectoTemporal, x: InvocaDe, nombre: string): EfectoTemporal {
+  const { botones: _b, mods = [], ...invoca } = x;
+  const que = `${x.cuantas > 1 ? `${x.cuantas} × ` : ''}${x.ficha.nombre}`;
+  return { ...ef, invoca, modificadores: [{ objetivo: 'nota', texto: que }, ...ef.modificadores, ...mods], acciones: botonesInvocada(x, { efectoId: ef.id, conjuro: nombre, base: 0 }) };
 }
 const areaDe = (t: string) => ({ cono: 'cono', línea: 'linea', linea: 'linea', cubo: 'cubo' } as Record<string, string>)[t.toLowerCase()] ?? 'esfera';
 
@@ -197,6 +220,7 @@ export const esInvocadaDe = (e: Estado, actorId: string, personajes: readonly st
 export type TareaInvocacion =
   | { que: 'traer'; personajeId: string; efectoId: string }
   | { que: 'quitar'; ids: string[] }
+  | { que: 'descansar'; personajeId: string; efectoId: string }
   | { que: 'mover'; fichaId: string; x: number; y: number };
 
 /** Lo que le falta por hacer al mapa: traer las que acaban de invocar, quitar las que ya no están y mover las que piden mover. */
@@ -206,6 +230,8 @@ export function tareasInvocacion(e: Estado): TareaInvocacion[] {
     for (const ef of p.efectos ?? []) {
       if (!ef.invoca) continue;
       if (!ef.invoca.puesta && !(e.instancias ?? []).some((i) => i.invocada?.efectoId === ef.id) && fichaDe(e, p.id)) r.push({ que: 'traer', personajeId: p.id, efectoId: ef.id });
+      else if (ef.invoca.companero && fueraDeEscena(e, p.id, ef.id).length) r.push({ que: 'traer', personajeId: p.id, efectoId: ef.id });
+      if (ef.invoca.descansa) r.push({ que: 'descansar', personajeId: p.id, efectoId: ef.id });
       for (const [id, q] of Object.entries(ef.invoca.pedidos ?? {})) {
         const f = fichasDe(e).find((x) => x.actorId === id);
         if (f && !f.bloqueada && !e.mesa?.pausa && f.actualizada < q.en && (f.x !== q.x || f.y !== q.y)) r.push({ que: 'mover', fichaId: f.id, x: q.x, y: q.y });
@@ -222,29 +248,53 @@ const fichaDe = (e: Estado, actorId: string): Ficha | undefined => {
   return (activa && fichaDeActor(e, activa, actorId)) || fichasDe(e).find((f) => f.actorId === actorId);
 };
 
+/** Los compañeros que se han quedado en otra escena, si su dueño está en la que se juega: van con él. */
+function fueraDeEscena(e: Estado, personajeId: string, efectoId: string): Instancia[] {
+  const activa = e.mesa?.activa;
+  if (!activa || !fichaDeActor(e, activa, personajeId)) return [];
+  return (e.instancias ?? []).filter((i) => i.invocada?.efectoId === efectoId && i.pvActual > 0 && !fichaDeActor(e, activa, i.id) && fichasDe(e).some((f) => f.actorId === i.id));
+}
+
+/** Cada una, en el hueco libre más cercano a quien la trae. */
+function fichasJuntoA(e: Estado, f: Ficha, van: readonly Instancia[], fecha: number): Ficha[] {
+  const ocupadas = fichasDeEscena(e, f.escenaId).map((y) => ({ x: y.x, y: y.y, ...casillasDe(e, y) }));
+  return van.map((i): Ficha => {
+    const tam = casillasDe(e, { actorId: i.id });
+    const sitio = colocarCerca(ocupadas, f.x, f.y, tam);
+    ocupadas.push({ ...sitio, ...tam });
+    return { id: `ficha-${i.id}`, escenaId: f.escenaId, actorId: i.id, ...sitio, creada: fecha, actualizada: fecha };
+  });
+}
+
+const conInvoca = (e: Estado, personajeId: string, efectoId: string, f: (x: InvocaDe) => InvocaDe): Estado =>
+  ({ ...e, personajes: e.personajes.map((q) => (q.id === personajeId ? { ...q, efectos: q.efectos?.map((ef) => (ef.id === efectoId && ef.invoca ? { ...ef, invoca: f(ef.invoca) } : ef)) } : q)) });
+
+/** Su dueño ha acabado un descanso largo: vuelve a tener todos sus PV. */
+export function descansarInvocadas(e: Estado, personajeId: string, efectoId: string): Estado {
+  const x = conInvoca(e, personajeId, efectoId, ({ descansa: _d, ...resto }) => resto);
+  return { ...x, instancias: x.instancias?.map((i) => (i.invocada?.efectoId === efectoId && i.pvActual > 0 ? { ...i, pvActual: i.pvMax } : i)) };
+}
+
 /** Pone en el mapa las criaturas de ese efecto, junto a quien las trae y con su turno detrás del suyo. Repetible. */
 export function traerInvocadas(e: Estado, personajeId: string, efectoId: string, fecha: number): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   const x = p?.efectos?.find((ef) => ef.id === efectoId)?.invoca;
   const f = fichaDe(e, personajeId);
-  if (!p || !x || !f || (e.instancias ?? []).some((i) => i.invocada?.efectoId === efectoId)) return e;
+  if (!p || !x || !f) return e;
+  if ((e.instancias ?? []).some((i) => i.invocada?.efectoId === efectoId)) {
+    const van = x.companero ? fueraDeEscena(e, personajeId, efectoId) : [];
+    const ids = van.map((i) => i.id);
+    return van.length ? { ...e, fichas: [...fichasDe(e).filter((y) => !ids.includes(y.actorId)), ...fichasJuntoA(e, f, van, fecha)] } : e;
+  }
   const id = idCriatura(efectoId);
   const criatura = { ...x.ficha, nombre: `${x.ficha.nombre} de ${primerNombre(p.nombre)}`, id, libro: 'dm', acceso: 'observador', creada: fecha, actualizada: fecha } as unknown as Criatura;
   let r: Estado = { ...e, bestiario: [...(e.bestiario ?? []).filter((c) => c.id !== id), criatura] };
   const prep = prepararInstancias(r, id, x.cuantas, { idBase: id, ahora: fecha });
   if (!prep.ok) return e;
-  const nuevas = prep.instancias.map((i): Instancia => ({ ...i, ...(x.cuantas === 1 ? { nombre: criatura.nombre } : {}), invocada: { personajeId, efectoId, ...(x.enemiga ? { enemiga: true as const } : {}), ...(x.hostil ? { hostil: true as const } : {}) } }));
+  const nuevas = prep.instancias.map((i): Instancia => ({ ...i, ...(x.cuantas === 1 ? { nombre: criatura.nombre } : {}), ...(x.temporales ? { pvTemporales: x.temporales } : {}), invocada: { personajeId, efectoId, ...(x.enemiga ? { enemiga: true as const } : {}), ...(x.hostil ? { hostil: true as const } : {}) } }));
   r = { ...r, instancias: [...(r.instancias ?? []), ...nuevas] };
-  // Cada una, en el hueco libre más cercano a quien la trae
-  const ocupadas = fichasDeEscena(r, f.escenaId).map((y) => ({ x: y.x, y: y.y, ...casillasDe(r, y) }));
-  const fichas = nuevas.map((i): Ficha => {
-    const tam = casillasDe(r, { actorId: i.id });
-    const sitio = colocarCerca(ocupadas, f.x, f.y, tam);
-    ocupadas.push({ ...sitio, ...tam });
-    return { id: `ficha-${i.id}`, escenaId: f.escenaId, actorId: i.id, ...sitio, creada: fecha, actualizada: fecha };
-  });
-  r = { ...r, fichas: [...fichasDe(r), ...fichas] };
-  r = { ...r, personajes: r.personajes.map((q) => (q.id === personajeId ? { ...q, efectos: q.efectos?.map((ef) => (ef.id === efectoId ? { ...ef, invoca: { ...x, puesta: true as const } } : ef)) } : q)) };
+  r = { ...r, fichas: [...fichasDe(r), ...fichasJuntoA(r, f, nuevas, fecha)] };
+  r = conInvoca(r, personajeId, efectoId, (y) => ({ ...y, puesta: true }));
   // [TCE, 2024] Comparte tu iniciativa y actúa justo detrás de ti
   const suyo = r.encuentro?.orden.find((y) => y.id === personajeId);
   if (!suyo) return r;
@@ -258,11 +308,15 @@ export function quitarInvocadas(e: Estado, ids: readonly string[], fecha: number
   const hostiles = new Set(van.filter((i) => i.pvActual > 0 && i.invocada!.hostil).map((i) => i.id));
   const fuera = van.filter((i) => !hostiles.has(i.id)).map((i) => i.id);
   const sin = quitarDeIniciativa(e, fuera, fecha);
-  const instancias = (sin.instancias ?? []).filter((i) => !fuera.includes(i.id)).map((i) => { if (!hostiles.has(i.id)) return i; const { invocada: _i, ...resto } = i; return resto; });
+  const instancias = (sin.instancias ?? []).filter((i) => !fuera.includes(i.id)).map((i): Instancia => { if (!hostiles.has(i.id)) return i; const { invocada: _i, ...resto } = i; return resto; });
   const deHostil = new Set(van.filter((i) => hostiles.has(i.id)).map((i) => i.criaturaId));
+  // Un compañero que cae se lleva su efecto: su dueño puede volver a traerlo
+  const caidos = new Set(van.filter((i) => i.pvActual <= 0 && !instancias.some((y) => y.invocada?.efectoId === i.invocada!.efectoId)).map((i) => i.invocada!.efectoId));
+  const acaba = (ef: EfectoTemporal) => !!ef.invoca?.companero && caidos.has(ef.id);
+  const personajes = sin.personajes.map((p) => (p.efectos?.some(acaba) ? { ...p, efectos: p.efectos.filter((ef) => !acaba(ef)) } : p));
   const vacias = new Set(van.map((i) => i.criaturaId).filter((c) => !instancias.some((i) => i.criaturaId === c)));
   return {
-    ...sin, instancias, fichas: fichasDe(sin).filter((f) => !fuera.includes(f.actorId)),
+    ...sin, personajes, instancias, fichas: fichasDe(sin).filter((f) => !fuera.includes(f.actorId)),
     bestiario: (sin.bestiario ?? []).filter((c) => !vacias.has(c.id)).map((c) => (deHostil.has(c.id) ? { ...c, actitud: 'agresiva' as const } : c)),
   };
 }
@@ -271,8 +325,39 @@ export function quitarInvocadas(e: Estado, ids: readonly string[], fecha: number
 export function pedirMover(e: Estado, actorId: string, a: { x: number; y: number }, fecha: number): Estado {
   const x = (e.instancias ?? []).find((i) => i.id === actorId)?.invocada;
   if (!x) return e;
-  return { ...e, personajes: e.personajes.map((p) => (p.id === x.personajeId ? { ...p, efectos: p.efectos?.map((ef) => (ef.id === x.efectoId && ef.invoca ? { ...ef, invoca: { ...ef.invoca, pedidos: { ...ef.invoca.pedidos, [actorId]: { ...a, en: fecha } } } } : ef)) } : p)) };
+  return conInvoca(e, x.personajeId, x.efectoId, (y) => ({ ...y, pedidos: { ...y.pedidos, [actorId]: { ...a, en: fecha } } }));
 }
 
 export const motivoPedirMover = (e: Estado, actorId: string, personajeId: string): string | null =>
   (!esInvocadaDe(e, actorId, [personajeId]) ? 'Solo mueves lo que has invocado tú' : e.mesa?.pausa ? 'El Máster ha parado el movimiento' : actorDe(e, actorId) ? null : 'Ya no está');
+
+// ── Cambiarse de sitio con ella (el eco, el vestigio infernal) ───────
+
+/** Los compañeros con los que puede cambiarse ese botón: en pie y en su misma escena. */
+export function paraCambiar(e: Estado, personajeId: string, h: Pick<HabilidadPj, 'cambia' | 'conjuro'>): { id: string; nombre: string; pies: number }[] {
+  const efectoId = h.conjuro?.repite?.efectoId;
+  const f = fichaDe(e, personajeId);
+  if (!h.cambia || !efectoId || !f) return [];
+  return (e.instancias ?? []).filter((i) => i.invocada?.efectoId === efectoId && i.pvActual > 0).flatMap((i) => {
+    const g = fichaDeActor(e, f.escenaId, i.id);
+    return g ? [{ id: i.id, nombre: i.nombre, pies: piesEntre(e, f, g) }] : [];
+  });
+}
+
+/** Por qué no se puede, o null. */
+export function motivoCambiar(e: Estado, personajeId: string, h: HabilidadPj | undefined, actorId: string): string | null {
+  if (!h?.cambia) return 'Eso ya no lo puede hacer';
+  const x = paraCambiar(e, personajeId, h).find((y) => y.id === actorId);
+  if (!x) return 'No está en el mapa contigo';
+  if (e.mesa?.pausa) return 'El Máster ha parado el movimiento';
+  if (h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return `${h.nombre}: sin usos`;
+  return h.cambia.hasta && x.pies > h.cambia.hasta ? `Está a ${x.pies} pies: tiene que estar a ${h.cambia.hasta} o menos` : null;
+}
+
+/** Cada uno, al sitio del otro: su ficha la mueve ya quien juega, y la de la criatura la pide a la ventana del Máster. */
+export function cambiarSitio(e: Estado, personajeId: string, actorId: string, fecha: number): Estado {
+  const f = fichaDe(e, personajeId), g = f && fichaDeActor(e, f.escenaId, actorId);
+  if (!f || !g) return e;
+  const x = pedirMover(e, actorId, { x: f.x, y: f.y }, fecha);
+  return { ...x, fichas: fichasDe(x).map((y) => (y.id === f.id ? { ...y, x: g.x, y: g.y, actualizada: fecha } : y)) };
+}

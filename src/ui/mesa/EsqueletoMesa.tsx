@@ -169,7 +169,9 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   // La visión (M-7): lo que pinta el lienzo; el Máster la ve velada salvo mirando como jugador
   const { campo, exploradas } = fichas;
   const vision = useMemo(() => (campo ? { campo, opaca: !esDm || tablero.comoJugador, exploradas } : null), [campo, esDm, tablero.comoJugador, exploradas]);
-  const oyentes = useMemo<OyentesLienzo>(() => ({ ...tablero.oyentes, caja: fichas.caja }), [tablero.oyentes, fichas.caja]);
+  // Con la mano no hay caja de selección: el botón izquierdo mueve el mapa
+  const conMano = fichas.herramienta === 'mano';
+  const oyentes = useMemo<OyentesLienzo>(() => ({ ...tablero.oyentes, ...(conMano ? {} : { caja: fichas.caja }) }), [tablero.oyentes, fichas.caja, conMano]);
   type Soltar = Partial<Record<'onDragOver' | 'onDragLeave' | 'onDrop', (e: DE) => void>>;
   const sp = soltar.props as Soltar;
   const propsSoltar: Soltar = {
@@ -229,7 +231,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
     <InfoHudProvider>
     <AreaMesaProvider control={control} escenaId={tablero.escena?.id} g={{ px: vista.pxCasilla, ox: vista.rejilla?.dx ?? 0, oy: vista.rejilla?.dy ?? 0 }}>
     <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
-      <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''}`} {...propsSoltar}>
+      <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''} ${conMano ? 'con-mano' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
             oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
@@ -489,6 +491,18 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
   if (!hayEscena) return null;
   return (
     <div className="mesa-riel-grupo" role="group" aria-label="Herramientas del mapa">
+      <ItemIcono tip="Elegir y mover fichas (Esc)">
+        <button type="button" className={`mesa-boton ${herramienta === null ? 'on' : ''}`} aria-label="Elegir y mover fichas" aria-pressed={herramienta === null}
+          onClick={() => onHerramienta(null)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M6 3l12 10-6 .8L9 20z" /></svg>
+        </button>
+      </ItemIcono>
+      <ItemIcono tip="Mover el mapa (V): arrástralo con el botón izquierdo">
+        <button type="button" className={`mesa-boton ${herramienta === 'mano' ? 'on' : ''}`} aria-label="Mover el mapa" aria-pressed={herramienta === 'mano'}
+          onClick={() => onHerramienta(herramienta === 'mano' ? null : 'mano')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 12.5V6.2a1.5 1.5 0 0 1 3 0V11M11 11V4.6a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v6M17 9.6a1.5 1.5 0 0 1 3 0V14c0 4-2.6 7-6.6 7-3 0-4.6-1.3-6.2-3.8L4.3 13.5c-1-1.6 1-3 2.2-1.8L8 13.4" /></svg>
+        </button>
+      </ItemIcono>
       {hayEscena && (
         <ItemIcono tip="Medir distancias (M): arrastra por el mapa; clic derecho o P, un punto intermedio">
           <button type="button" className={`mesa-boton ${herramienta === 'regla' ? 'on' : ''}`} aria-label="Medir" aria-pressed={herramienta === 'regla'}

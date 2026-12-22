@@ -53,7 +53,7 @@ function vigia(e: Estado, fecha = 1000): Estado {
   for (let k = 0; k < 5; k++) {
     const [t] = tareasInvocacion(r);
     if (!t) return r;
-    const a = t.que === 'traer' ? { tipo: 'traer-invocadas', personajeId: t.personajeId, efectoId: t.efectoId } : t.que === 'quitar' ? { tipo: 'quitar-invocadas', ids: t.ids } : { tipo: 'mover-fichas', movs: [{ fichaId: t.fichaId, x: t.x, y: t.y }] };
+    const a = t.que === 'traer' ? { tipo: 'traer-invocadas', personajeId: t.personajeId, efectoId: t.efectoId } : t.que === 'quitar' ? { tipo: 'quitar-invocadas', ids: t.ids } : t.que === 'descansar' ? { tipo: 'descansar-invocadas', personajeId: t.personajeId, efectoId: t.efectoId } : { tipo: 'mover-fichas', movs: [{ fichaId: t.fichaId, x: t.x, y: t.y }] };
     r = aplicarAccion(r, { ...a, id: `a${k}${fecha}`, fecha, quien: DM } as unknown as Accion);
   }
   throw new Error('no acaba');

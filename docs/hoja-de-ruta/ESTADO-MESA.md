@@ -64,7 +64,35 @@ de ajustes del mapa); diario y buscador; y al pie ajustes del mapa (ya no arriba
 ajustes. Quitados de la Mesa: «Ir al cofre» (ya está la moneda), el registro repetido del lápiz y el cambio de identidad.
 En tableta la tira se desplaza y lo que abre sale fijo a su lado. El cajón de Criaturas busca también en el compendio y «Al
 mapa» la añade al bestiario y la pone. Arreglos: el registro deja ver la cápsula de la barra, los cajones no tapan el
-movimiento, Esc no cierra el cajón si hay un diálogo encima (`hayDialogoAbierto`). e2e de la Mesa al día.
+movimiento, Esc no cierra el cajón si hay un diálogo encima (`hayDialogoAbierto`). e2e de la Mesa al día. Al juntar main
+(la mano y la flecha de las herramientas): las dos van en la tira; el letrero «herramienta encendida · Soltar» se quita,
+porque la tira ya enseña cuál está encendida y la flecha la suelta.
+
+**2026-12-22 · Compañeros de clase en el mapa** (rama `claude/project-thread-uznvu0`, sin SQL).
+- `domain/companeros.ts`: qué ficha trae cada rasgo, con qué números, cuánto dura, qué cuesta mandarla y qué le cambian los rasgos altos. Artífice (Eldritch
+  Cannon y Steel Defender en las dos ediciones, Homunculus Servant 2014, Reanimated Companion 2024), Animating Performance 2014, Tentacle of the Deeps 2014,
+  Vestige Companion y Semblance of Life 2024, Wild Companion en las dos, Summon Wildfire Spirit y Fungal Infestation 2014, Ranger's Companion 2014, Primal
+  Companion en las dos, Drake Companion 2014, Manifest Echo 2014, Hound of Ill Omen 2014, Beasts of Ill Omen y Dragon Companion 2024. Y sobre los conjuros: Pact of
+  the Chain, Investment of the Chain Master y Undead Thralls (`rasgosDeInvocador`).
+- El cañón, el tentáculo y el eco no tienen ficha en ningún libro: están en `FICHAS_DE_RASGO`, con los números de su rasgo. Los del cañón de 2024 no los
+  trae el compendio: salen de dnd2024.wikidot.com.
+- Dar la orden gasta la acción, la adicional o un ataque (`pagoOrden`, economia.ts). El compañero entra en combate detrás de su dueño, le sigue a la escena activa, si
+  cae se lleva su efecto y con un descanso largo recupera PV y usos (acción `descansar-invocadas`, de la ventana del Máster). Acción `cambiar-con-invocada`:
+  cambiarse de sitio con el eco o el vestigio. `apuntarArma` mide desde el eco si su dueño no llega.
+- Arreglado de paso: el daño de las bestias invocadas no sumaba su característica (el lobo hacía 2d4 en vez de 2d4 + 2), y los rasgos marcados «sin acción»
+  (`sinAccion`) la gastaban igual en combate.
+- A mano: Invoke Duplicity (la ilusión), lanzar conjuros desde el sitio del compañero, media cobertura junto al cañón, Guardian Coil, Shadow Martyr, Blazing
+  Revival, deshacer el eco si acaba el turno a más de 30 pies, ataques de oportunidad desde el eco. Al subir de nivel hay que volver a traerlo para que
+  tome los números nuevos.
+
+**2026-12-22 · Luz tras los muros, la mano y las herramientas del mapa** (rama `claude/project-thread-oyi8on`, sin SQL).
+- **Luz al otro lado de un muro**: la capa de luz se pintaba entera y solo la tapaba el velo, así que asomaba por el borde difuminado del muro y por lo ya
+  explorado (velado, no negro). Ahora, para quien mira como jugador, la luz y su tinte se recortan a lo que ven sus ojos (`enVista`, `tablero/Lienzo.ts`);
+  lo explorado queda igual de tenue haya la luz que haya (`veloExplorado`, `visionMesa.ts`). El Máster las sigue viendo todas.
+- **La mano** (V, para todos): el izquierdo arrastra el mapa, también desde encima de una ficha (`arrastrarDesde(e, mano)`). La rueda pulsada y Espacio, igual.
+- **Soltar una herramienta**: la flecha de la columna, clic derecho sin nada a medias, Esc, o el letrero que sale con el cajón cerrado.
+- **Muros** (`MurosMesa.tsx`): a clics o arrastrando; el clic derecho deja una esquina y sigue. **Luces**: se agarran por donde se pinchan, sin imán (Mayús
+  lo pone), desde cualquier pestaña menos la goma, y alumbran mientras se mueven (`luzEnMano`). Paleta por pestañas y luces hechas (`LUCES_HECHAS`).
 
 **2026-12-22 · El escudo de la CA, entero en la barra** (`barraMano.css`, sin SQL). Más hueco entre el token y las armas (`.bm-izq`) y el token por encima
 (`.bm-quien`): el escudo y el medallón sobresalen por la derecha.

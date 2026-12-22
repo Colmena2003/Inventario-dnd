@@ -12,7 +12,7 @@ import { usa } from './herramientas';
 import { hoja } from './hoja';
 import { cambiarPv } from './personajes';
 import { descansar as descansarHambre, primerNombre } from './reglas';
-import type { Estado, Personaje } from './tipos';
+import type { EfectoTemporal, Estado, Personaje } from './tipos';
 import { aplicarRecarga, descansarEfectos, prepararRecarga, type Descanso, type PlanRecarga } from './uso';
 import { conPersonaje as fijar } from './conPersonaje';
 
@@ -229,6 +229,13 @@ export function prepararDescanso(
   return { tipo, hechos, bloqueados, recarga, curas, textos, terminados, ...(presagios.length ? { presagios } : {}) };
 }
 
+/** Un compañero de clase descansa con su dueño: vuelven los usos de sus botones y, con uno largo, sus PV (los pone la ventana del Máster). */
+function descansaCompanero(ef: EfectoTemporal, tipo: Descanso): EfectoTemporal {
+  if (!ef.invoca?.companero) return ef;
+  const acciones = ef.acciones?.map((h) => { if (h.usosMax == null || (tipo === 'corto' && !/corto/i.test(h.recarga ?? ''))) return h; return { ...h, usos: h.usosMax }; });
+  return { ...ef, ...(acciones ? { acciones } : {}), ...(tipo === 'largo' ? { invoca: { ...ef.invoca, descansa: true as const } } : {}) };
+}
+
 /** Aplica un plan de descanso sobre el estado que haya (puede haber cambiado desde que se preparó). */
 export function aplicarDescanso(e: Estado, plan: PlanDescanso): Estado {
   const { tipo, hechos } = plan;
@@ -240,6 +247,7 @@ export function aplicarDescanso(e: Estado, plan: PlanDescanso): Estado {
   x = aplicarRecarga(x, plan.recarga);
   x = descansarEfectos(x, hechos, tipo).estado;
   x = descansarEspacios(x, hechos, tipo);
+  x = { ...x, personajes: x.personajes.map((p) => (hechos.includes(p.id) && p.efectos?.some((ef) => ef.invoca?.companero) ? { ...p, efectos: p.efectos.map((ef) => descansaCompanero(ef, tipo)) } : p)) };
   if (tipo === 'largo') return descansoLargoPv(descansarAgotamiento(x, hechos), hechos);
   return plan.curas.reduce(aplicarCura, x);
 }

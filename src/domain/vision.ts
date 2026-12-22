@@ -75,6 +75,30 @@ export interface LuzEscena extends Luz {
   apagada?: true;
 }
 
+/** Las luces hechas de la paleta del Máster, con los radios del Manual del jugador (los mismos en 2014 y en 2024). */
+export const LUCES_HECHAS: { id: string; texto: string; luz: Luz }[] = [
+  { id: 'vela', texto: 'Vela', luz: { brillante: 5, tenue: 10 } },
+  { id: 'antorcha', texto: 'Antorcha', luz: { brillante: 20, tenue: 40 } },
+  { id: 'lampara', texto: 'Lámpara', luz: { brillante: 15, tenue: 45 } },
+  { id: 'linterna', texto: 'Linterna', luz: { brillante: 30, tenue: 60 } },
+  { id: 'ojo-de-buey', texto: 'Ojo de buey', luz: { brillante: 60, tenue: 120, angulo: 60 } },
+  { id: 'luz-del-dia', texto: 'Luz del día', luz: { brillante: 60, tenue: 120 } },
+];
+
+/** Cuál de las luces hechas es esta, por sus radios y su forma (undefined: una a medida). */
+export const luzHecha = (l: Luz) => LUCES_HECHAS.find((h) => h.luz.brillante === l.brillante && h.luz.tenue === l.tenue && h.luz.angulo === l.angulo);
+
+/** Una luz cambiada a una de las hechas: se queda su sitio, su color y si está apagada; el cono, solo si la hecha lo tiene. */
+export function conLuzHecha(l: LuzEscena, h: Luz): LuzEscena {
+  const { angulo: _a, giro, ...resto } = l;
+  return { ...resto, brillante: h.brillante, tenue: h.tenue, ...(h.angulo ? { angulo: h.angulo, giro: giro ?? 0 } : {}) };
+}
+
+/** La escena con una luz en otro sitio, para ver lo que alumbra mientras se arrastra (aún sin guardar). */
+export function conLuzMovida(luces: readonly LuzEscena[], id: string, p: Punto): LuzEscena[] {
+  return luces.map((l) => (l.id === id ? { ...l, x: p.x, y: p.y } : l));
+}
+
 export const LUCES_MAX = 300;
 export const RADIO_LUZ_MAX = 600;
 
