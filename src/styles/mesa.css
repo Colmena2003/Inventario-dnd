@@ -75,8 +75,7 @@
 .mesa-tv-redondo:hover, .mesa-tv-redondo.on, .mesa-tv-redondo:focus-visible { color: var(--oro-claro); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #e2c27a, 0 4px 12px rgba(0, 0, 0, .6); }
 .mesa-tv-redondo.chico { width: 32px; height: 32px; }
 
-/* Ajustes del mapa: en su esquina de arriba a la derecha */
-.mesa-tv-ajustes { position: absolute; top: 18px; right: 22px; z-index: 5; }
+/* Ajustes del mapa: al pie de la tira de la izquierda; el menú se abre a su derecha, hacia arriba */
 .mesa-tv-menu {
   position: absolute; right: 0; top: 56px; width: 240px; padding: 12px; display: flex; flex-direction: column; gap: 4px;
   background: linear-gradient(180deg, var(--t-16120e), var(--t-0c0a08)); border: 1px solid var(--t-5e4c2c);
@@ -243,7 +242,8 @@
 }
 .mesa-tv.compacta .mesa-riel::-webkit-scrollbar { display: none; }
 .mesa-tv.compacta .mesa-riel-pie { margin-top: 0; }
-.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .filtros-panel) {
+.mesa-riel .mesa-tv-ajustes > .mesa-tv-menu { right: auto; top: auto; left: calc(100% + 14px); bottom: -8px; z-index: 30; }
+.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
   position: fixed; left: calc(var(--riel) + 8px) !important; right: auto !important; top: 12px !important; bottom: auto !important;
   max-height: calc(100% - var(--barra) - 24px); overflow-y: auto;
 }

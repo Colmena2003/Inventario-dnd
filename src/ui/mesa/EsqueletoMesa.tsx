@@ -261,9 +261,6 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
         {(soltar.encima || soltar.guardando) && (
           <p className="mesa-tv-soltar" aria-live="polite">{soltar.guardando ? 'Guardando el mapa en Recursos…' : 'Suelta el mapa para crear una escena'}</p>
         )}
-        <AjustesMapa esDm={esDm} paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
-          onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()}
-/>
         {mapaSoltado && (
           <DialogoEscena mapaInicial={mapaSoltado} carpetas={porCarpetas(escenasDe(estadoMesa)).map((g) => g.carpeta).filter(Boolean)}
             onCerrar={(creada) => { setMapaSoltado(null); if (creada) tablero.ver(creada); }} />
@@ -327,7 +324,11 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
           </div>
         )}
         <div className="mesa-riel-grupo" role="group" aria-label="Consultar">{consulta}</div>
-        <div className="mesa-riel-grupo mesa-riel-pie" role="group" aria-label="Campaña">{sistema}</div>
+        <div className="mesa-riel-grupo mesa-riel-pie" role="group" aria-label="Campaña">
+          <AjustesMapa esDm={esDm} paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
+            onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()} />
+          {sistema}
+        </div>
       </nav>
       {cajon === 'criaturas' && esDm && (
         <div id="mesa-cajon-cri" className="mesa-tv-cajon cri" role="dialog" aria-label="Criaturas">
@@ -396,7 +397,7 @@ export function ItemIcono({ tip, children, className = '' }: { tip: string; chil
   return <span className={`mesa-ic-item ${className}`} data-tip={tip}>{children}</span>;
 }
 
-/** El botón de los ajustes del mapa, en su esquina de arriba a la derecha, con su desplegable. */
+/** El botón de los ajustes del mapa (la vista: cuadrícula, pantalla completa, visión y luz), al pie de la tira, con su desplegable. */
 /** Una casilla del menú de ajustes que solo ve el Máster (M-1e). */
 interface OpcionDm { id: string; texto: string; titulo: string; si: boolean; alternar: () => void }
 
@@ -425,9 +426,11 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
     p?.catch(() => { /* el navegador no deja: no pasa nada */ });
   };
   return (
-    <div className="mesa-tv-ajustes" ref={ancla}>
-      <button type="button" className={`mesa-tv-redondo ${abierto ? 'on' : ''}`} aria-expanded={abierto} aria-haspopup="true" title="Ajustes del mapa" onClick={() => setAbierto((v) => !v)}>
-        <Icono d={UI.engranaje} size={20} />
+    <div className={`mesa-ic-item mesa-tv-ajustes ${abierto ? 'con-flotante' : ''}`} data-tip="Vista del mapa: cuadrícula, pantalla completa, visión y luz" ref={ancla}>
+      <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-expanded={abierto} aria-haspopup="true" aria-label="Ajustes del mapa" onClick={() => setAbierto((v) => !v)}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+          <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
+        </svg>
       </button>
       {abierto && (
         <div className={`mesa-tv-menu ${escena ? 'ancho' : ''}`} role="menu" aria-label="Ajustes del mapa">
