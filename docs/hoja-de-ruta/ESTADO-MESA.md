@@ -56,6 +56,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · HUD del Máster: tira de herramientas a la izquierda** (rama `cofre/hud-master`, PC 2, sin SQL). Fuera la
+pestaña de navegación y la del lápiz: `EsqueletoMesa` pinta una tira fija (`.mesa-riel`, `--riel` en `.mesa-tv`) por grupos:
+escenas, criaturas y «Preparar la partida» (`MenuPreparar` en `Mesa.tsx`: las pantallas de `HERRAMIENTAS_MESA` menos el
+tablero); medir, terreno, niebla, muros y figuras; ver como jugador, seguid mi cámara y parar el movimiento (antes en el menú
+de ajustes del mapa); diario y buscador; y al pie ajustes del mapa (ya no arriba a la derecha), deshacer, reloj, campaña y
+ajustes. Quitados de la Mesa: «Ir al cofre» (ya está la moneda), el registro repetido del lápiz y el cambio de identidad.
+En tableta la tira se desplaza y lo que abre sale fijo a su lado. El cajón de Criaturas busca también en el compendio y «Al
+mapa» la añade al bestiario y la pone. Arreglos: el registro deja ver la cápsula de la barra, los cajones no tapan el
+movimiento, Esc no cierra el cajón si hay un diálogo encima (`hayDialogoAbierto`). e2e de la Mesa al día.
+
 **2026-12-22 · El escudo de la CA, entero en la barra** (`barraMano.css`, sin SQL). Más hueco entre el token y las armas (`.bm-izq`) y el token por encima
 (`.bm-quien`): el escudo y el medallón sobresalen por la derecha.
 
