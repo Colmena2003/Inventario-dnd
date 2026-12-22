@@ -247,7 +247,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                           <ElegirHabilidades cuantas={multi.elige} de={habilidadesMulti(clase, todas)} valor={d.habilidades} yaTiene={deOrigen} onCambio={(habilidades) => poner(1, { ...d, habilidades })} />
                         </Bloque>
                       ) : null}
-                      <DecisionesDeNivel cat={cat} g={p.g} d={d} antes={p.antes} onCambio={(x) => poner(p.nivel, x)} />
+                      <DecisionesDeNivel cat={cat} g={p.g} d={d} antes={p.antes} onCambio={(x) => poner(p.nivel, x)} irAConjuros={() => ir('conjuros')} />
                       {!p.g.eligeSubclase && !p.g.mejora && !p.g.experto && !p.g.elecciones.length && !p.g.conjurosRasgo.length && !(p.nivel === 1 && (habs?.elige || multi?.elige)) && <p className="cw-sin">Nada que decidir en este nivel.</p>}
                     </div>
                   </div>

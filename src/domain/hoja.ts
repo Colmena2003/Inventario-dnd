@@ -32,7 +32,7 @@ import {
 import type {
   Caracteristica, DanoExtra, Estado, Habilidad, HabilidadCriatura, Movimiento5e, Objeto, ObjetivoMod, Personaje, Tamano,
 } from './tipos';
-import { sinAcentos } from './texto';
+import { norm, sinAcentos } from './texto';
 import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
 import { fuerzaIndomable, modsPasivasNivel } from './pasivasNivel';
 import { auras, CONDICION_FURTIVO, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
@@ -647,6 +647,11 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   // [5e] Arma de monje (o kensei) sin armadura ni escudo: puede usar DES y el dado de Artes marciales (armasMonje.ts)
   const monje = o.dado ? armaDeMonje(h.p, o, o.dado, h.edicion, { conArmadura: !!h.armadura, conEscudo: h.activos.some((x) => x.tipo === 'escudo') }) : null;
   if (monje && h.mod.des > h.mod[car]) car = 'des';
+  // Pacto de la hoja: es competente con el arma del pacto y, en 2024, «you can use your Charisma modifier for the attack and
+  // damage rolls instead of using Strength or Dexterity». Hex Warrior (Hexblade, 2014): lo mismo con un arma de una mano
+  const pacto = indice === 0 && !lanzada && !armaDist && h.mods.some((x) => x.objetivo === 'armaPacto');
+  const maldito = indice === 0 && h.edicion === '2014' && (pacto || !props.has('dosManos')) && !!h.p.habilidades?.some((x) => !x.conjuro && norm(x.nombre) === 'hex warrior');
+  if (((pacto && h.edicion === '2024') || maldito) && h.mod.car > h.mod[car]) car = 'car';
   const m = h.mod[car];
   const magia = magiaActiva(o);
   const notas: string[] = [];
@@ -657,7 +662,8 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (secundaria) notas.push(valido ? 'Mano secundaria: acción adicional' : 'Para atacar con la mano secundaria las dos armas deben ser ligeras');
 
   // [5e] Sin competencia con el arma no se suma el bonificador por competencia (ni, en 2024, su maestría)
-  const competente = competenteConArma(h.compEquipo, o);
+  const competente = pacto || competenteConArma(h.compEquipo, o);
+  if (pacto) notas.push(h.edicion === '2024' ? 'Arma del pacto: puede hacer necrótico, psíquico o radiante en vez de su daño' : 'Arma del pacto: cuenta como mágica');
   let bono = competente ? sumar(valor(m, ABREV_CAR[car]), 'Competencia', h.competencia.total) : valor(m, ABREV_CAR[car]);
   if (!competente) notas.push('Sin competencia: no suma tu bonificador por competencia');
   if (magia) {

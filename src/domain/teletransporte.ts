@@ -22,6 +22,10 @@ const PROPIOS: Record<string, Teletransporte | null> = {
   'Improved Shadow Step': { pies: 60 },
   'Vortex Warp': { pies: 90, objetivo: true },
   Scatter: { pies: 120, objetivo: true },
+  // Hasta quien lleva el talismán, en el mismo plano: sin tope de distancia en la mesa
+  'Bond of the Talisman': { pies: 5000 },
+  // Cambia de sitio con su mascota, a 60 pies
+  'Strixhaven Mascot': { pies: 60 },
   // La tirada de la tabla dice si pasa
   'Wild Surge': null, 'Wild Magic Surge': null, 'Reality Break': null,
 };

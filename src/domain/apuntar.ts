@@ -9,7 +9,8 @@
 // apuntar). Solo tapan los muros que paran el paso (también las ventanas: son troneras); las criaturas en medio, no.
 
 import { ATAQUE_TEMERARIO } from './reglas';
-import { actorDe, claveCondicion } from './actor';
+import { actorDe, claveCondicion, type Actor } from './actor';
+import { agarradoPor } from './agarres';
 import type { AlcanceArma } from './alcances';
 import { condicionDe, defCondicion, efectosCondiciones, reglaDe, type IdCondicion } from './condiciones';
 import { combinarModos, type Modo } from './dados';
@@ -183,6 +184,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     const caza = e.personajes.find((p) => p.id === yo.id);
     const preciso = caza && rasgoDe(caza, /^precise hunter$/);
     if (preciso && a.efectos.some((ef) => ef.lanzadorId === yo.id && /^hunter's mark/.test(norm(ef.nombre)))) r.vent.push(preciso.nombre);
+    // [5e, las dos ediciones] Grappler: «You have advantage on attack rolls against a creature you are grappling»
+    const luchador = caza?.habilidades?.find((h) => !h.conjuro && norm(h.nombre) === 'grappler');
+    if (luchador && agarradoPor(e, objetivoId)?.origen === yo.id) r.vent.push(luchador.nombre);
     // Duelo obligado: contra cualquiera que no sea quien le retó
     for (const ef of yo.efectos) if (ef.contra?.desventajaOtros && ef.lanzadorId !== objetivoId) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
@@ -203,6 +207,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   r.autoCrit = o.pies !== undefined && o.pies <= 5 && (ids.has('paralizado') || ids.has('inconsciente'));
   return r;
 }
+
+/** La CA de más que tiene solo contra ataques cuerpo a cuerpo (la Parada de Duelista defensivo en 2024). */
+export const caCuerpoACuerpo = (a: Pick<Actor, 'efectos'>) => a.efectos.flatMap((ef) => ef.modificadores).reduce((s, m) => s + (m.objetivo === 'ca:cac' ? m.valor ?? 0 : 0), 0);
 
 /** «Ventaja (Lobo: derribado)», lo que se apunta en la tirada y en la ficha del arma. Vacío si no cambia nada. */
 export function textoContra(c: { vent: readonly string[]; desv: readonly string[]; autoCrit?: boolean }): string {

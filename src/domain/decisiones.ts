@@ -5,7 +5,7 @@
 // entorno elegido) se resuelven solas. Puro.
 //
 // Lo que NO está aquí, porque los datos no lo estructuran y habría que inventarlo: elecciones que se hacen en cada
-// descanso o en cada uso (Rage of the Wilds, Power of the Wilds), el terreno del Círculo de la Tierra y los
+// descanso o en cada uso (Rage of the Wilds, Power of the Wilds) y los
 // idiomas/herramientas elegibles (la ficha no los modela).
 
 import { ARMAS, NOMBRE_HAB } from './catalogo';
@@ -39,6 +39,10 @@ export interface ReglaTexto {
    * Con ellas, `opciones` son sus nombres.
    */
   fijas?: OpcionFija[];
+  /** Decide qué conjuros se tienen o se pueden elegir (eleccionConjuros.ts): el creador la pide en Conjuros, no en Clase. */
+  enConjuros?: true;
+  /** Se puede cambiar por otra tras un descanso largo, desde la ficha. */
+  cambia?: 'descanso-largo';
 }
 
 export interface OpcionFija {
@@ -210,6 +214,19 @@ const artesanoOpc = (extra = ''): OpcionFija[] => HERRAMIENTAS_ARTESANO.map(([en
 const JUEGOS: OpcionFija[] = [['Dice Set', 'Dados'], ['Dragonchess Set', 'Ajedrez de dragones'], ['Playing Card Set', 'Naipes'], ['Three-Dragon Ante Set', 'Tres dragones']]
   .map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con el juego de ${es.toLowerCase()} (${en}).`, modificadores: [compCon(`juego de ${es}`)] }));
 
+// Lo que decide los conjuros de la subclase: qué conjuros son sale de la tabla del rasgo (eleccionConjuros.ts)
+const deConjuros = (l: [string, string, string?][], texto: (es: string) => string): OpcionFija[] => l.map(([nombre, es, color]) => ({ nombre, descripcion: texto(es), ...(color ? { color } : {}) }));
+const AFINIDADES: [string, string, string][] = [['Good', 'el bien', '#d8b65a'], ['Evil', 'el mal', '#8c3a3a'], ['Law', 'la ley', '#5d7fb3'], ['Chaos', 'el caos', '#8c6bc4'], ['Neutrality', 'la neutralidad', '#7d8a6a']];
+/** Los genios nobles: nombre, elemento, el daño de su ira y de su don, y color. */
+const GENIOS: [string, string, string, string][] = [['Dao', 'tierra', 'contundente', '#9a7345'], ['Djinni', 'aire', 'trueno', '#8fb8d8'], ['Efreeti', 'fuego', 'fuego', '#c4532d'], ['Marid', 'agua', 'frío', '#3f8a9a']];
+const TIERRAS_2014: [string, string, string][] = [['Arctic', 'el ártico', '#b8d0dc'], ['Coast', 'la costa', '#4f93a8'], ['Desert', 'el desierto', '#d0a55a'], ['Forest', 'el bosque', '#4f7f45'],
+  ['Grassland', 'la pradera', '#9aa653'], ['Mountain', 'la montaña', '#8a8078'], ['Swamp', 'el pantano', '#66733f'], ['Underdark', 'la Infraoscuridad', '#6a5590']];
+/** Las tierras de 2024, con la resistencia que da cada una en Nature's Ward (nivel 10). */
+const TIERRAS_2024: [string, string, string, string][] = [['Arid', 'árida', 'fuego', '#d0a55a'], ['Polar', 'polar', 'frío', '#b8d0dc'], ['Temperate', 'templada', 'relámpago', '#4f7f45'], ['Tropical', 'tropical', 'veneno', '#3f8a5a']];
+const FASES: [string, string, string][] = [['Full Moon', 'luna llena', '#e6dcb8'], ['New Moon', 'luna nueva', '#4a4660'], ['Crescent Moon', 'luna creciente', '#9fb0cc']];
+const daResistencia = (nombre: string, dano: string, color: string, cuando = ''): OpcionFija =>
+  ({ nombre, color, descripcion: `Tienes resistencia al daño de ${dano}${cuando}.`, modificadores: [{ objetivo: 'resistencia', texto: dano }] });
+
 const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
 const STORM = ['Desert', 'Sea', 'Tundra'];
 const STORM_ID = 'subclase:barbarian-storm-herald-xge';
@@ -254,10 +271,26 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
     [CONDUCTO, FEROCIDAD, { nombre: 'Bloated', enCompanero: true }, { nombre: 'Gaunt', enCompanero: true }, { nombre: 'Moist', enCompanero: true }]),
   // Conjuros del vestigio (brujo 2024): un dominio de clérigo; sus conjuros llegan siempre preparados por nivel de brujo
   // (conjurosSubclase.ts, DOMINIO_VESTIGIO)
-  conFijas({ version: '2024', sub: 'subclase:warlock-vestige-2024-au', rasgo: 'Vestige Spells', nivel: 3, titulo: 'Dominio del vestigio' },
+  conFijas({ version: '2024', sub: 'subclase:warlock-vestige-2024-au', rasgo: 'Vestige Spells', nivel: 3, titulo: 'Dominio del vestigio', enConjuros: true },
     [['Life', 'la Vida'], ['Light', 'la Luz'], ['Trickery', 'el Engaño'], ['War', 'la Guerra']].map(([en, es]) => ({
       nombre: en, descripcion: `Los conjuros del Dominio de ${es} (${en} Domain) son de brujo para ti: los tienes siempre preparados al llegar al nivel de brujo que marca su tabla.`,
     }))),
+  // Los conjuros que dependen de una elección: se piden en Conjuros
+  conFijas({ version: '2014', sub: 'subclase:sorcerer-divine-soul-xge', rasgo: 'Divine Magic', nivel: 1, titulo: 'Afinidad divina', enConjuros: true },
+    deConjuros(AFINIDADES, (es) => `Tu poder divino viene ${`de ${es}`.replace('de el ', 'del ')}. Sabes el conjuro de esta afinidad: es de hechicero para ti y no cuenta entre tus conjuros conocidos.`)),
+  conFijas({ version: '2014', sub: 'subclase:warlock-genie-tce', rasgo: 'The Genie', nivel: 1, titulo: 'Tipo de genio', enConjuros: true }, GENIOS.map(([nombre, elemento, dano, color]) => ({
+    nombre, color, descripcion: `Tu patrón es un ${nombre.toLowerCase()}, genio noble del elemento ${elemento}. Sus conjuros se suman a los que puedes elegir como brujo, y el daño de tu Genie's Wrath es de ${dano}.`,
+  }))),
+  conFijas({ version: '2014', sub: 'subclase:warlock-genie-tce', rasgo: 'Elemental Gift', nivel: 6, titulo: 'Don elemental', sigue: { rasgo: 'The Genie', nivel: 1 } }, GENIOS.map(([n, , dano, color]) => daResistencia(n, dano, color))),
+  conFijas({ version: '2014', sub: 'subclase:druid-land', rasgo: 'Circle Spells', nivel: 2, titulo: 'Tierra del círculo', enConjuros: true },
+    deConjuros(TIERRAS_2014, (es) => `Te hiciste druida en ${es}. Tienes siempre preparados los conjuros de esa tierra al llegar al nivel de druida que marca su tabla, y no cuentan entre los que preparas.`)),
+  conFijas({ version: '2024', sub: 'subclase:druid-land-2024', rasgo: 'Circle of the Land Spells', nivel: 3, titulo: 'Tierra del círculo', enConjuros: true, cambia: 'descanso-largo' }, TIERRAS_2024.map(([nombre, es, , color]) => ({
+    nombre, color, descripcion: `Tienes preparados los conjuros de la tierra ${es} de tu nivel de druida o menos. Al acabar un descanso largo puedes elegir otra tierra.`,
+  }))),
+  conFijas({ version: '2024', sub: 'subclase:druid-land-2024', rasgo: "Nature's Ward", nivel: 10, titulo: 'Resistencia de la tierra', sigue: { rasgo: 'Circle of the Land Spells', nivel: 3 } },
+    TIERRAS_2024.map(([n, , dano, color]) => daResistencia(n, dano, color, ' mientras esta sea la tierra elegida'))),
+  conFijas({ version: '2014', sub: 'subclase:sorcerer-lunar-dsotdq', rasgo: 'Lunar Embodiment', nivel: 1, titulo: 'Fase lunar', enConjuros: true, cambia: 'descanso-largo' },
+    deConjuros(FASES, (es) => `Manifiestas la ${es}. Sabes los conjuros de las tres fases; de esta, puedes lanzar el de nivel 1 una vez sin gastar espacio hasta tu próximo descanso largo, y entonces puedes elegir otra fase.`)),
   // Superior Modifications (15): una tercera, de las mismas cinco
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Refined Reanimation', nivel: 15, titulo: 'Tercera modificación del compañero' }, [CONDUCTO, FEROCIDAD, HINCHADO, DESCARNADO, HUMEDO]),
   conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy', nivel: 1, titulo: 'Enemigo predilecto' }, ENEMIGO),
@@ -394,7 +427,7 @@ export function eleccionesTexto(sub: SubclaseCompendio | null, nivel: number, de
       const color = r.fijas?.find((f) => f.nombre === nombre)?.color;
       return texto ? [{ nombre, descripcion: texto, fuente: sub!.fuente, libro: sub!.libro, ...(color ? { color } : {}) }] : [];
     });
-    return opciones.length ? [{ nombre: r.titulo, tipo: ['texto'], porNivel: { [r.nivel]: 1 }, opciones }] : [];
+    return opciones.length ? [{ nombre: r.titulo, tipo: ['texto'], porNivel: { [r.nivel]: 1 }, opciones, ...(r.enConjuros ? { enConjuros: true as const } : {}) }] : [];
   });
 }
 

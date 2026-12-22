@@ -255,7 +255,7 @@ export interface PasoDeNivel {
   g: Ganancia;
   /** Subclase, mejora o dote y opciones de clase sin resolver. */
   falta: string[];
-  /** Trucos y conjuros sin elegir. */
+  /** Trucos y conjuros sin elegir, y lo que decide los de la subclase (la afinidad divina, la tierra del círculo). */
   faltaConjuros: string[];
   /** El personaje tal y como llega a este nivel (para saber, por ejemplo, entre qué competencias puede elegir Experto). */
   antes: Personaje;
@@ -308,8 +308,9 @@ function recorrerClase(clase: EntradaClase, nivelFin: number, decide: (n: number
     if (g.eligeSubclase && subclasePedida) g = { ...g, eligeSubclase: false };
     else if (g.eligeSubclase) subclasePedida = true;
     pasos.push({
-      nivel: n, g, antes: acum, falta: faltaEnNivel(cat, { ...g, conjuros: null }, d, acum),
-      faltaConjuros: faltaEnNivel(cat, { ...g, eligeSubclase: false, mejora: false, elecciones: [], experto: null }, { conjuros: d.conjuros }, acum),
+      nivel: n, g, antes: acum, falta: faltaEnNivel(cat, { ...g, conjuros: null, elecciones: g.elecciones.filter((x) => !x.eleccion.enConjuros) }, d, acum),
+      // Los conjuros de un rasgo (Arcano místico, «Savant») se eligen en Clase; lo que decide los de la subclase, aquí
+      faltaConjuros: faltaEnNivel(cat, { ...g, eligeSubclase: false, mejora: false, experto: null, conjurosRasgo: [], elecciones: g.elecciones.filter((x) => x.eleccion.enConjuros) }, { conjuros: d.conjuros, elecciones: d.elecciones }, acum),
     });
     subclaseId = d.subclaseId ?? subclaseId;
     acum = previaDeNivel(acum, cat, clase, n, d, ids, nivelMaxConjuro(clase, nivelFin)) ?? conOpcionesElegidas(conNivelAproximado(acum, clase, n, subclaseId), clase, g, d, ids);

@@ -13,11 +13,11 @@ import { edicionDe, edicionDeActor, edicionPj, type Edicion } from './ediciones'
 import { usa } from './herramientas';
 import { fijarGuarda, pvGuarda } from './guardas';
 import { hoja } from './hoja';
-import { concentracionFirme, noCaeCon } from './pasivasNivel';
+import { concentracionFirme, noCaeCon, noCaeDeEfecto, PROTECTORES, PROTECTORES_USADO } from './pasivasNivel';
 import { cambiarPv } from './personajes';
 import { conArmaduraPesada, FURIA, primerNombre } from './reglas';
 import type { Estado, Instancia, Personaje } from './tipos';
-import { concentracionDe, terminarConcentracion } from './uso';
+import { aplicarEfecto, concentracionDe, quitarEfecto, terminarConcentracion } from './uso';
 import { conPersonaje as fijar } from './conPersonaje';
 
 const INCONSCIENTE = 'inconsciente';
@@ -152,11 +152,20 @@ export function recibirDano(e: Estado, id: string, n: number): Estado {
   // [5e] Aguante incansable (semiorco, orco 2024): «you can drop to 1 hit point instead», una vez por descanso largo.
   // Siempre conviene: se aplica solo y gasta su uso
   if (r.antes > 0) {
+    // Primero lo que lleva puesto y salta sin elegir: Death Ward, el Don de los protectores
+    const lleva = noCaeDeEfecto(e, p);
+    if (lleva) {
+      const x = fijar(quitarEfecto(r.estado, id, lleva.efecto.id), id, (y) => ({ ...y, pvActual: lleva.pv }));
+      // [TCE y 2024] «Once this magic is triggered, no creature can benefit from it until you finish a long rest»: su nombre sigue escrito
+      return lleva.efecto.nombre === PROTECTORES && lleva.efecto.lanzadorId
+        ? aplicarEfecto(fijar(r.estado, id, (y) => ({ ...y, pvActual: lleva.pv })), [lleva.efecto.lanzadorId], { id: `${lleva.efecto.id}-usado`, nombre: PROTECTORES_USADO, duracion: { tipo: 'descanso', descanso: 'largo' }, modificadores: [] })
+        : x;
+    }
     // Y los de clase: Undying Sentinel, Ancient Might, Mastery of Death (pasivasNivel.ts)
     const aguante = noCaeCon(p, hoja(e, p).pvMax.total);
     if (aguante) {
       const { habilidadId, max, recarga } = aguante.pagaDe;
-      return fijar(r.estado, id, (x) => ({
+      return fijar(aguante.deja ? aplicarEfecto(r.estado, [id], { ...aguante.deja, id: `ef-${habilidadId}` }) : r.estado, id, (x) => ({
         ...x, pvActual: aguante.pv,
         habilidades: (x.habilidades ?? []).map((h) => (h.id === habilidadId ? { ...h, usosMax: h.usosMax ?? max, recarga: h.recarga ?? recarga, usos: (h.usos ?? h.usosMax ?? max) - 1 } : h)),
       }));

@@ -6,6 +6,7 @@ import { aplicarRecargaGratis, recargaGratisObjetos } from './conjurosObjeto';
 import { aplicarRecargaHabilidadesObjeto } from './habilidadesObjeto';
 import { azar, CASEROS, formula, parsearFormula, tirar as tirarDados, type TipoDado } from './dados';
 import { hoja } from './hoja';
+import { efectoHeroica } from './inspiracionHeroica';
 import { estaMuerto } from './personajes';
 import { nuevoId, primerNombre } from './reglas';
 import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
@@ -504,5 +505,6 @@ export const EFECTOS_COMUNES: PlantillaEfecto[] = [
   { nombre: 'Visión en la oscuridad', duracion: horas(8), modificadores: [{ objetivo: 'sentido:oscuridad', valor: 60, fijar: true }] },
   { nombre: 'Fuerza de gigante de colina', duracion: horas(1), modificadores: [{ objetivo: 'car:fue', valor: 21, fijar: true }] },
   { nombre: 'Resistencia al fuego', duracion: horas(1), modificadores: [{ objetivo: 'resistencia', texto: 'fuego' }] },
+  efectoHeroica(),
   { nombre: 'Heroísmo', duracion: min(1), concentracion: true, modificadores: [{ objetivo: 'inmuneCondicion', texto: 'asustado' }, { objetivo: 'nota', texto: 'PV temporales igual al modificador de lanzamiento cada turno' }] },
 ];

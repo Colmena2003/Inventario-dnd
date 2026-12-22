@@ -17,7 +17,7 @@ import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
-import { costeDeRasgo } from './circulosDruida';
+import { costeDeRasgo, sustituyeAtaque } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
 import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod } from './tipos';
 import { norm } from './texto';
@@ -239,7 +239,8 @@ export function costeHabilidad(e: Estado, personajeId: string, habilidadId: stri
   const p = e.personajes.find((x) => x.id === personajeId);
   const pago = p && pagoOrden(e, p.id, rasgoDe(e, p, habilidadId));
   if (pago) return pago === 'nada' ? null : pago === 'ataque' ? (atacando(e, personajeId) ? null : 'accion') : pago;
-  return tipoAccion(p ? costeDeRasgo(rasgoDe(e, p, habilidadId)) : undefined);
+  const h = p && rasgoDe(e, p, habilidadId);
+  return tipoAccion(costeDeRasgo(h)) ?? (sustituyeAtaque(h) && !atacando(e, personajeId) ? 'accion' : null);
 }
 
 /** ¿Lleva la cuenta de lo que gasta? Solo en combate, si está en el orden, y según la regla automática (A5.7). */
@@ -258,6 +259,10 @@ export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: 
   // `antes`: el estado de antes de usarla (un pergamino ya se ha deshecho, pero su acción se gasta igual)
   const p = antes.personajes.find((x) => x.id === personajeId), h = p && rasgoDe(antes, p, habilidadId);
   if (h?.conjuro?.repite?.orden) return gastarOrden(e, personajeId, h);
+  if (sustituyeAtaque(h)) {
+    const otro = tipoAccion(costeDeRasgo(h)), x = gastarAtaque(e, personajeId);
+    return otro ? gastar(x, personajeId, otro) : x;
+  }
   const r = costeHabilidad(antes, personajeId, habilidadId);
   return r ? gastar(e, personajeId, r) : e;
 }

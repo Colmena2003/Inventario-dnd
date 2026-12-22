@@ -384,7 +384,8 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
   if ((tiene?.nivel ?? 0) !== nivel - 1) throw new Error(`${clase.nombre}: el siguiente nivel es el ${(tiene?.nivel ?? 0) + 1}`);
   if (nivelTotal(p0) >= 20) throw new Error('Ya es nivel 20');
   const g = gananciaDeNivel(clase, nivel, p0, d.subclaseId, nivelMaxForzado);
-  const falta = faltaEnNivel(cat, sinConjuros ? { ...g, conjuros: null } : g, d, p0);
+  // Sin conjuros tampoco se exige lo que se decide con ellos (la afinidad divina, la tierra del círculo)
+  const falta = faltaEnNivel(cat, sinConjuros ? { ...g, conjuros: null, elecciones: g.elecciones.filter((x) => !x.eleccion.enConjuros || !!d.elecciones?.[x.eleccion.nombre]?.length) } : g, d, p0);
   if (falta.length) throw new Error(falta[0]);
 
   // [5e] PV: el dado (o su valor fijo) más el modificador de CON, como poco 1

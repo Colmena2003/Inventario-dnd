@@ -99,7 +99,9 @@ export function rasgosDeRaza(texto: string | undefined): UsoRaza[] {
     if (t && !/^(while|when|if|you|as|once|until|whenever)\b/i.test(t[1]) && !esFrase(t[1])) bloques.push({ nombre: t[1].trim(), texto: parrafo.trim() });
     else if (ultimo) ultimo.texto += `\n\n${parrafo.trim()}`;
   }
-  return bloques.flatMap(({ nombre, texto: t }): UsoRaza[] => {
+  return bloques.flatMap(({ nombre, texto: entero }): UsoRaza[] => {
+    // Uno que además da conjuros en un punto de su lista (Eerie Token de 2024): ese punto ya va con los conjuros
+    const t = entero.split('\n').filter((x) => !(/^\s*•/.test(x) && CONJURO.test(x))).join('\n').trim();
     const pb = POR_COMPETENCIA.test(t);
     const una = !pb && UNA_VEZ.test(t);
     if (CONJURO.test(t)) return [];

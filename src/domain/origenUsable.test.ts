@@ -15,10 +15,16 @@ import { recetaDe, type OpcionRasgo } from './rasgosAuto';
 import { cambiaTirada } from './respuestasRasgo';
 import { teletransporteDe } from './teletransporte';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
-import { rasgosDeRaza } from './usosRaza';
+import { escalarDadosRaza, separarUsosRaza } from './usosRaza';
+import { tieneAtajo } from './atajosTirada';
+import { esMejoraAtaque } from './mejorasAtaque';
+import { evitaCaer } from './pasivasNivel';
 
-interface Entrada { id: string; nombre: string; version: Edicion; fuente: string; descripcion: string; tipo?: string }
+interface Entrada { id: string; nombre: string; version: Edicion; fuente: string; descripcion: string; tipo?: string; tiradas?: HabilidadPj['tiradas'] }
 const HACE: (keyof OpcionRasgo)[] = ['dados', 'salvacion', 'efecto', 'efectoFallo', 'condicion', 'condicionYo', 'comunes', 'dadoGolpe', 'quita', 'pendiente', 'repone', 'temporales', 'gastaPies', 'ataques'];
+
+/** Los que hacen lo suyo dentro de otra cosa: la orden del familiar sale en su conjuro (companeros.ts). */
+const EN_OTRO_SITIO = { 'Investment of the Chain Master': 'companeros.ts' };
 
 function vacios(cat: 'raza' | 'dote' | 'opcion'): { total: number; vacios: string[] } {
   const e: Estado = estadoInicial();
@@ -28,8 +34,9 @@ function vacios(cat: 'raza' | 'dote' | 'opcion'): { total: number; vacios: strin
   let total = 0;
   for (const x of lista) {
     const p = { ...base, edicion: x.version };
+    // Los de raza, como quedan en la ficha: cada uno aparte, con los dados que le tocan (usosRaza.ts)
     const habs: HabilidadPj[] = cat === 'raza'
-      ? rasgosDeRaza(x.descripcion).map((u) => ({ id: `r~${u.nombre}`, nombre: u.nombre, tipo: 'raza', descripcion: u.texto, ...(u.coste ? { coste: u.coste } : {}) }))
+      ? escalarDadosRaza(separarUsosRaza({ ...p, raza: x.nombre, habilidades: [{ id: 'r', nombre: x.nombre, tipo: 'raza', descripcion: x.descripcion, compendioId: x.id, ...(x.tiradas ? { tiradas: x.tiradas, mecanica: 'tirada' as const } : {}) }] })).habilidades!.filter((h) => h.id !== 'r')
       : [{ id: 'x', nombre: x.nombre, tipo: cat === 'dote' ? 'dote' : 'clase', descripcion: x.descripcion, compendioId: x.id }];
     for (const h of habs) {
       const r = recetaDe(e, { ...p, habilidades: [h] }, h);
@@ -37,7 +44,8 @@ function vacios(cat: 'raza' | 'dote' | 'opcion'): { total: number; vacios: strin
       total++;
       const ed = edicionPj(e, p);
       const algo = (r.opciones ?? []).some((o) => HACE.some((k) => o[k] != null)) || !!r.efecto || !!r.dados;
-      const otra = cambiaTirada(p, h, ed) || !!proteccionDeRasgo(h, ed) || !!definicionReaccion(h.nombre) || !!contraataqueDeRasgo(h, ed) || daAdicional(h.nombre) || esMetamagia(h) || !!teletransporteDe(h.nombre, h.descripcion);
+      const otra = cambiaTirada(p, h, ed) || !!proteccionDeRasgo(h, ed) || !!definicionReaccion(h.nombre) || !!contraataqueDeRasgo(h, ed) || daAdicional(h) || esMetamagia(h) || !!teletransporteDe(h.nombre, h.descripcion)
+        || tieneAtajo(h) || evitaCaer(h) || esMejoraAtaque(h) || h.nombre in EN_OTRO_SITIO;
       if (!algo && !otra) out.push(`${x.version} ${cat === 'raza' ? h.nombre : x.nombre}`);
     }
   }
@@ -50,23 +58,8 @@ describe('Lo que aún solo gasta su acción o su uso', () => {
     expect(v.total).toBeGreaterThan(100);
     expect(v.vacios).toMatchInlineSnapshot(`
       [
-        "2014 Breath Weapon",
         "2014 Dexterous Feet",
-        "2014 Eerie Token",
-        "2014 Healing Hands",
-        "2014 Lucky Footwork",
         "2014 Mind Link",
-        "2014 Partially Amphibious",
-        "2014 Relentless Endurance",
-        "2014 Shape Self",
-        "2014 Shapechanger",
-        "2024 Breath Weapon",
-        "2024 Healing Hands",
-        "2024 Mind Link",
-        "2024 Relentless Endurance",
-        "2024 Shape Self",
-        "2024 Shape-Shifter",
-        "2024 Vampiric Bite",
       ]
     `);
   });
@@ -76,29 +69,8 @@ describe('Lo que aún solo gasta su acción o su uso', () => {
     expect(v.vacios).toMatchInlineSnapshot(`
       [
         "2014 Cartomancer",
-        "2014 Crossbow Expert",
-        "2014 Defensive Duelist",
-        "2014 Gift of the Metallic Dragon",
-        "2014 Grappler",
         "2014 Planar Wanderer",
-        "2014 Second Chance",
-        "2014 Strixhaven Mascot",
-        "2014 Tavern Brawler",
-        "2014 War Caster",
-        "2024 Arcane Artist",
-        "2024 Boon of Exquisite Radiance",
         "2024 Boon of Fluid Forms",
-        "2024 Boon of Misty Escape",
-        "2024 Defensive Duelist",
-        "2024 Dragonscarred",
-        "2024 Keen Mind",
-        "2024 Mythal Touched",
-        "2024 Observant",
-        "2024 Protection",
-        "2024 Purple Dragon Rook",
-        "2024 Tireless Reveler",
-        "2024 War Caster",
-        "2024 Warlike Familiar",
       ]
     `);
   });
@@ -107,26 +79,9 @@ describe('Lo que aún solo gasta su acción o su uso', () => {
     expect(v.total).toBeGreaterThan(80);
     expect(v.vacios).toMatchInlineSnapshot(`
       [
-        "2014 Bond of the Talisman",
-        "2014 Cloud Rune",
-        "2014 Commander's Strike",
         "2014 Elemental Attunement",
         "2014 Far Scribe",
-        "2014 Gaze of Two Minds",
-        "2014 Gift of the Protectors",
-        "2014 Grappling Strike",
-        "2014 Investment of the Chain Master",
-        "2014 Lunging Attack",
-        "2014 Pact of the Blade",
-        "2014 Precision Attack",
-        "2014 Protection",
         "2014 Shape the Flowing River",
-        "2024 Commander's Strike",
-        "2024 Gaze of Two Minds",
-        "2024 Gift of the Protectors",
-        "2024 Investment of the Chain Master",
-        "2024 Pact of the Blade",
-        "2024 Precision Attack",
       ]
     `);
   });

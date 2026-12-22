@@ -26,6 +26,8 @@ export interface FiltroConjuros {
   ataque?: boolean;
   /** Una lista cerrada de nombres en inglés. */
   de?: string[];
+  /** Otros que valen aunque no cumplan lo demás, por su nombre en inglés (el Wish del genio en su Arcano místico). */
+  tambien?: string[];
 }
 
 export interface ConjuroOtorgado {
@@ -106,6 +108,7 @@ export function caracteristicaDe(l: ConjurosOtorgados | undefined, el: ConElecci
 /** Si ese conjuro del compendio entra en el filtro. */
 export function cumpleFiltro(x: EntradaConjuro, f: FiltroConjuros): boolean {
   if (f.de?.length) return f.de.some((n) => !!conjuroPorNombre([x], n));
+  if (f.tambien?.some((n) => !!conjuroPorNombre([x], n))) return true;
   if (!f.niveles.includes(x.conjuro.nivel)) return false;
   if (f.clases?.length && !f.clases.some((c) => x.clases.includes(c))) return false;
   if (f.escuelas?.length && !f.escuelas.includes(x.conjuro.escuela ?? '')) return false;
