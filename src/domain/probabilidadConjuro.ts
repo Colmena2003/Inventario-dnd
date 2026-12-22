@@ -5,6 +5,7 @@
 import { bonoCobertura, fuentesApunte, modoConMapa, probabilidadAcierto, probabilidadLlegar } from './apuntar';
 import { actorDe } from './actor';
 import { fuentesDeValor } from './ataques';
+import { desventajaContraConjurosDe } from './golpesDeClase';
 import { hoja } from './hoja';
 import { bonosDeHoja, contraConjuro } from './lanzamiento';
 import { prepararSalvacion } from './salvaciones';
@@ -25,7 +26,7 @@ export function probabilidadConjuro(e: Estado, p: Personaje, objetivoId: string,
   const s = h.salvacion;
   const cd = s && (s.cdConjuros ? bonos.cd : s.cd);
   if (!s || cd == null) return null;
-  const prep = prepararSalvacion(e, objetivoId, s.car, '');
+  const prep = prepararSalvacion(e, objetivoId, s.car, '', desventajaContraConjurosDe(e, p.id, objetivoId));
   if (!prep) return null;
   return { tipo: 'salvacion', p: prep.falla ? 1 : 1 - probabilidadLlegar(prep.valor.total, cd, { ...(prep.modo ? { modo: prep.modo } : {}), dados: (prep.valor.dados ?? []).map((x) => x.dado) }) };
 }

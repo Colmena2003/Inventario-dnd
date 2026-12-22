@@ -68,6 +68,23 @@ movimiento, Esc no cierra el cajón si hay un diálogo encima (`hayDialogoAbiert
 (la mano y la flecha de las herramientas): las dos van en la tira; el letrero «herramienta encendida · Soltar» se quita,
 porque la tira ya enseña cuál está encendida y la flecha la suelta.
 
+**2026-12-22 · Rasgos de nivel 7 a 20 que solo dejaban su texto** (rama `claude/project-thread-uznvu0`, sin SQL). De 39 a 22, medida aproximada.
+- **Solos, sin botón.** `domain/golpesDeClase.ts`: Eldritch Strike en las dos ediciones y las maestrías Vex, Sap y Slow al impactar con un arma en combate;
+  Studied Attacks 2024 al fallar; Magical Ambush, escondido (en 2024 también Invisible). La desventaja al salvar contra tus conjuros es `contra.salvaPeor`. `descanso.ts`: Celestial
+  Resilience, para él y los cinco primeros que descansan con él (elegir a quién, a mano). `companeros.ts`: PV temporales de Durable Summons.
+  `ventanaRespuesta.ts`: Vengeful Ancestors devuelve lo que para Spirit Shield.
+- **En la tarjeta de la tirada.** Un 1 natural se salva con Stroke of Luck, Living Legend y Master Duelist (`mejorasTrasPifia`). Drunkard's Luck, Convergent
+  Future (solo si la app sabe el número: una salvación o un ataque contra la party; gasta agotamiento), Supreme Sneak 2014 y Steady Eye.
+- **Con botón.** Flurry of Healing and Harm (la cura gasta uno de los golpes de la Ráfaga), Strength before Death (turno entero; el orden de iniciativa no
+  cambia), Cleansing Touch 2014, Restoring Touch 2024, Shadow Step y el mejorado, Curving Shot, Masterful Shots, Echo Avatar, Infectious Inspiration,
+  Master's Flourish y Unstable Backlash (la tabla de Wild Surge). Patient Defense 2024 da PV temporales desde el 10.
+- **Metamagia 2024:** dos opciones con Sorcery Incarnate y una gratis por turno con Arcane Apotheosis, con Hechicería innata activa.
+- **Arreglo:** al anularse ventaja y desventaja después de tirar contaba el d20 que valía; ahora, el primero que salió.
+- **Siguen en texto:** Spell-Storing Item (las dos), Visions of the Past, Master of Nature, Improved Duplicity, Shadow Martyr, Exceptional Training, Perfected
+  Bond, Spell Thief, Unerring Eye, Misdirection, Lunar Empowerment, Fathomless Plunge, Sanctuary Vessel, Limited Wish, Arcane Abeyance, Eventide's Splendor y
+  Vestige Recovery. Hidden Paths, Arcane Charge y Shadow Walk (las dos) ya eligen casilla en el mapa. Fuera de esa cuenta: la resistencia de Durable Summons 2024, Focused
+  Strike 2024, Eye for Weakness (Insightful Fighting no hace nada aún) y los rasgos que dan Inspiración heroica, que la app no lleva.
+
 **2026-12-22 · Compañeros de clase en el mapa** (rama `claude/project-thread-uznvu0`, sin SQL).
 - `domain/companeros.ts`: qué ficha trae cada rasgo, con qué números, cuánto dura, qué cuesta mandarla y qué le cambian los rasgos altos. Artífice (Eldritch
   Cannon y Steel Defender en las dos ediciones, Homunculus Servant 2014, Reanimated Companion 2024), Animating Performance 2014, Tentacle of the Deeps 2014,

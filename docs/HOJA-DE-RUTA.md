@@ -22,8 +22,8 @@ Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas 
 
 - [x] **1. Compañeros de clase en el mapa** (2026-12-22, `companeros.ts`): 18 rasgos que traen una criatura, con sus acciones en la barra de su
   dueño y lo que cuesta mandarla. Lo que queda a mano, en `ESTADO-MESA.md`.
-- [ ] **2. Rasgos de nivel 7 a 20 que solo dejan su texto** (39 de 114, medida aproximada). Primero los de combate: Studied Attacks,
-  Eldritch Strike, Master Duelist, Strength before Death, Flurry of Healing and Harm.
+- [x] **2. Rasgos de nivel 7 a 20 que solo dejan su texto** (2026-12-22): de 39 a 22, medida aproximada, más los que pasan solos al golpear,
+  fallar o descansar. De los 22, unos son teletransportes que ya se eligen en el mapa y otros, decisiones de la mesa: lista en `ESTADO-MESA.md`.
 - [ ] **3. Razas, dotes y opciones que solo se gastan**: la lista exacta es la de `src/domain/origenUsable.test.ts`. Una parte se resuelve
   ya por otro lado o es narrativa: se mira una a una.
 - [ ] **4. Reacciones sueltas**: Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes (hoy solo tira el dado), Instinctive Charm y el

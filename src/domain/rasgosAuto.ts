@@ -12,6 +12,7 @@ import { costeDeRasgo } from './circulosDruida';
 import { recetaCirculo } from './recetasCirculo';
 import { parcheDeRasgo, recetaTexto, usosTextoDe } from './recetaTexto';
 import { conPersonaje } from './conPersonaje';
+import { dadoMonje } from './desarmado';
 import { automatico } from './automatismos';
 import { ABREV_CAR } from './catalogo';
 import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
@@ -27,12 +28,12 @@ import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './h
 import { hoja, type Hoja } from './hoja';
 import { dadosGolpeDe, gastarDadoGolpe } from './descanso';
 import type { IdCompanero } from './companeros';
-import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, type ComunDeRasgo } from './economia';
+import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turnoDeMas, type ComunDeRasgo } from './economia';
 import { conInvocada } from './invocaciones';
 import { cambiarPv, estaMuerto } from './personajes';
 import { ATAQUE_TEMERARIO, bonoCompetencia, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
-import { aplicarEfecto, HORA, MINUTO, quitarEfectosSi, terminarConcentracion } from './uso';
+import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
 import { norm } from './texto';
 import { escalarDadosRaza, separarUsosRaza, usosPorCompetenciaDe, usosRazaDe } from './usosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor, instancia, plantillaDe } from './actor';
@@ -133,6 +134,12 @@ export interface OpcionRasgo {
   gastaPies?: number;
   /** Ataques que da: los siguientes que haga no gastan la acción de Atacar (Polearm Master, Ráfaga de golpes). */
   ataques?: number;
+  /** Va en lugar de uno de esos ataques (una cura en la Ráfaga de golpes): lo gasta. */
+  gastaSuelto?: true;
+  /** Da un turno entero ya (Strength before Death). */
+  turnoDeMas?: true;
+  /** Acaba con ese efecto de conjuro (Cleansing Touch). */
+  acaba?: { de: string; efectoId: string };
   /** [2014] Destroy Undead: quien falla con este valor de desafío o menos queda destruido. */
   destruye?: number;
   /** Devuelve la vida a un muerto (Hand of Ultimate Mercy). */
@@ -289,7 +296,9 @@ function recetaKi(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
     { id: 'viento-retirarse', texto: 'Paso del viento: retirarse', lema: 'Retirarse como acción adicional, y salta el doble este turno', objetivos: 'yo', comunes: ['retirarse'] },
   ] : [
     { id: 'rafaga', texto: 'Ráfaga de golpes', lema: `${n >= 10 ? 'Tres' : 'Dos'} golpes sin armas como acción adicional`, objetivos: 'yo', ataques: n >= 10 ? 3 : 2 },
-    { id: 'paciente', texto: 'Defensa paciente', lema: 'Retirarse y esquivar como acción adicional', objetivos: 'yo', comunes: ['retirarse', 'esquivar'] },
+    { id: 'paciente', texto: 'Defensa paciente', lema: `Retirarse y esquivar como acción adicional${n >= 10 ? ', y PV temporales' : ''}`, objetivos: 'yo', comunes: ['retirarse', 'esquivar'],
+      // [2024] Heightened Focus: «Temporary Hit Points equal to two rolls of your Martial Arts die»
+      ...(n >= 10 ? { dados: `2${dadoMonje(n, ed).replace(/^1/, '')}`, tipoDados: 'otra' as const, temporales: true, etiqueta: 'PV temporales' } : {}) },
     { id: 'viento', texto: 'Paso del viento', lema: 'Retirarse y correr como acción adicional, y salta el doble este turno', objetivos: 'yo', comunes: ['retirarse', 'correr'] },
   ];
   if (n >= 5) {
@@ -399,6 +408,19 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       usos: n ? { max: 5 * n, recarga: 'Descanso largo' } : null,
       // [5e] Quitar Envenenado por 5 puntos es parte del rasgo en las dos ediciones (en 2024 Toque restaurador añade otras condiciones)
       costeVeneno: 5,
+    };
+  }
+  // [2024] «You must expend 5 Hit Points from the healing pool of Lay On Hands for each of these conditions»
+  if (nombre === 'restoring touch') {
+    const manos = p.habilidades?.find((x) => !x.conjuro && /^(?:imposicion de manos|lay on hands)/.test(norm(x.nombre)));
+    const max = manos?.usosMax ?? 5 * nivelDe(p, PALADIN);
+    if (!manos || !max) return null;
+    return {
+      id: 'texto', objetivos: 'aliado', lema: 'Quita una condición a quien tocas por 5 puntos de Imposición de manos', usos: null,
+      paga: { habilidadId: manos.id, quedan: manos.usos ?? max, max, recarga: 'Descanso largo', coste: 5, unidad: 'puntos de Imposición de manos' },
+      opciones: ['Cegado', 'Hechizado', 'Ensordecido', 'Asustado', 'Paralizado', 'Aturdido'].map((c) => ({
+        id: norm(c), texto: c, objetivos: 'aliado', coste: 5, sinAccion: true, quita: [c], lema: `Deja de estar ${c.toLowerCase()}; va con la misma acción adicional de Imposición de manos`, pendiente: `deja de estar ${c.toLowerCase()}.`,
+      })),
     };
   }
   if (nombre.startsWith('segundo aliento') || nombre.startsWith('second wind')) {
@@ -635,6 +657,9 @@ export interface PlanRasgo {
   drena?: number;
   gastaPies?: number;
   ataques?: number;
+  gastaSuelto?: true;
+  turnoDeMas?: true;
+  acaba?: { de: string; efectoId: string };
   /** Los dados que va a tirar, para enseñarlos antes: «3d8 radiante». */
   formula?: string;
   tirada?: Tirada;
@@ -881,6 +906,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       ...(aliados.length ? { aliados } : {}), ...(repone ? { repone } : {}), ...(op?.unico && plantilla ? { unico: { nombre: plantilla.nombre, lanzadorId: p.id } } : {}),
       ...(op?.condicionYo && plantilla ? { condicionYo: { condicion: op.condicionYo, detalle: { origen: p.id, fuente: h.nombre, desde: 0, duracion: plantilla.duracion, lanzamientoId } } } : {}),
       ...(drenado ? { drena: drenado } : {}), ...(op?.gastaPies ? { gastaPies: op.gastaPies } : {}), ...(op?.ataques ? { ataques: op.ataques } : {}),
+      ...(op?.gastaSuelto ? { gastaSuelto: true as const } : {}), ...(op?.turnoDeMas ? { turnoDeMas: true as const } : {}), ...(op?.acaba ? { acaba: op.acaba } : {}),
       ...(op?.comunes ? { comunes: op.comunes } : {}), ...(dadoGolpe ? { dadoGolpe } : {}), ...(op?.quita ? { quita: op.quita } : {}), ...(op?.resucita ? { resucita: true as const } : {}),
       ...(r.pagaForma != null ? { pagaForma: true as const } : {}), ...(temporales ? { temporales } : {}), ...(op?.sustituye ? { sustituye: op.sustituye } : {}),
       ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(curaA ? { curaA } : {}),
@@ -997,6 +1023,9 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
   for (const a of plan.quita?.length ? plan.aliados ?? [] : []) if (esActor(r, a.id)) r = cambiarCondicionesActor(r, a.id, { quitar: plan.quita! });
   if (plan.drena) r = cambiarPv(r, p.id, plan.drena).estado;
   if (plan.gastaPies && enTurnoDeCombate(r, p.id)) r = moverse(r, p.id, plan.gastaPies);
+  if (plan.gastaSuelto) r = darAtaques(r, p.id, -1);
+  if (plan.turnoDeMas) r = turnoDeMas(r, p.id);
+  if (plan.acaba) r = quitarEfecto(r, plan.acaba.de, plan.acaba.efectoId);
   if (plan.ataques) r = darAtaques(r, p.id, plan.ataques);
   if (plan.comunes) r = hacerComunes(r, p.id, plan.comunes);
   if (plan.repone) {

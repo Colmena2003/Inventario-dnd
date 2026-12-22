@@ -6,9 +6,10 @@ import { pacto } from './conjuros';
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { FISICO } from './pasivasNivel';
 import { alMenos1, conSuma, dado, efecto, ESTE_TURNO, estado, hastaTurno, marca, nota, primero, tiempo, ventaja } from './piezasRasgo';
+import { enTurnoDeCombate } from './economia';
 import { FURIA } from './reglas';
 import { norm } from './texto';
-import type { Modificador, Personaje } from './tipos';
+import type { EfectoTemporal, Modificador, Personaje } from './tipos';
 import { HORA, MINUTO } from './uso';
 
 const TIPOS = [...FISICO, 'ácido', 'frío', 'fuego', 'fuerza', 'necrótico', 'psíquico', 'radiante', 'relámpago', 'trueno', 'veneno'];
@@ -24,7 +25,74 @@ const cdConjuros = ({ hj }: ContextoRasgo) => hj().conjuros?.cd.total ?? 8 + hj(
 /** Una cura fija: el número ya hecho, sin tirar. */
 const cura = (n: number, lema: string, mas: Partial<Parche> = {}): Parche => ({ lema, objetivos: 'yo', dados: String(n), tipoDados: 'curacion', ...mas });
 
+/** Los conjuros que hay sobre la party, para acabar con uno: cada efecto que dejó un lanzamiento. */
+function conjurosPuestos({ e }: ContextoRasgo): Parche[] {
+  const deRasgo = (ef: EfectoTemporal) => !!e.personajes.find((q) => q.id === ef.lanzadorId)?.habilidades?.some((h) => !h.conjuro && norm(h.nombre) === norm(ef.nombre));
+  return e.personajes.flatMap((q) => (q.efectos ?? []).filter((ef) => ef.lanzamientoId && !deRasgo(ef)).map((ef): Parche => ({
+    id: `acaba-${q.id}-${ef.id}`, texto: `${ef.nombre} (${primero(q)})`, lema: `Acaba con ${ef.nombre}, que lleva ${primero(q)}`, objetivos: 'yo', acaba: { de: q.id, efectoId: ef.id }, pendiente: `se acaba ${ef.nombre} en ${primero(q)}.`,
+  })));
+}
+
 export const REGLAS_NIVEL: Regla[] = [
+  // ── Lo que se hace con un golpe, un floreo o un paso ──
+  {
+    nombre: /^curving shot$/,
+    pon: ({ ed }) => ({ lema: `Tras fallar${ed === '2014' ? ' con una flecha mágica' : ' con un arma con munición'}: repites el ataque contra otro objetivo a 60 pies del primero`, objetivos: 'yo', ataques: 1 }),
+  },
+  {
+    nombre: /^masterful shots$/, ed: '2024',
+    pon: () => ({ lema: 'Cuando alguien te falla: te mueves la mitad de tu velocidad sin ataques de oportunidad y le disparas', objetivos: 'yo', ataques: 1, pendiente: 'muévete hasta la mitad de tu velocidad lejos de él, sin ataques de oportunidad.' }),
+  },
+  {
+    // Van dentro de la Ráfaga de golpes: la cura ocupa uno de sus golpes y el daño se añade a uno que ha dado
+    nombre: /^flurry of healing and harm$/, usos: ({ ed, hj }) => (ed === '2024' ? { max: alMenos1(hj().mod.sab), recarga: 'Descanso largo' } : null),
+    pon: ({ e, p, marcial, hj }) => {
+      const f = conSuma(`1${marcial}`, hj().mod.sab), quedan = p.economia?.sueltos ?? 0;
+      const sinRafaga = enTurnoDeCombate(e, p.id) && !quedan ? { bloqueo: 'Usa antes la Ráfaga de golpes: ocupa uno de sus golpes' } : {};
+      return [
+        { id: 'curar', texto: 'Curar en vez de un golpe', lema: `${f} de curación a quien tocas, sin gastar puntos`, objetivos: 'aliado', dados: f, tipoDados: 'curacion', sinAccion: true, gastaSuelto: true, ...sinRafaga },
+        { id: 'danar', texto: 'Dañar con un golpe', lema: `${f} necrótico a quien acabas de golpear, sin gastar puntos; una vez por turno`, objetivos: 'enemigo', marca: true, dados: f, tipoDados: 'dano', etiqueta: 'necrótico', sinAccion: true },
+      ];
+    },
+  },
+  { nombre: /^master's flourish$/, usos: () => null, pon: () => ({ ...dado('1d6', 'Floreo sin gastar inspiración'), sinAccion: true }) },
+  {
+    nombre: /^shadow step$/,
+    pon: ({ ed }) => estado('Paso sombrío', 'Te teleportas 60 pies entre sombras: ventaja en tu siguiente ataque cuerpo a cuerpo de este turno', ESTE_TURNO, [ventaja('tu siguiente ataque cuerpo a cuerpo', 'ataque:cac')], {
+      acabaAl: 'atacar', pendiente: `sales y llegas a ${ed === '2014' ? 'luz tenue u oscuridad' : 'sitios del todo en luz tenue u oscuridad'}.`,
+    }),
+  },
+  {
+    nombre: /^improved shadow step$/, ed: '2024',
+    pon: () => estado('Paso sombrío', 'Te teleportas 60 pies aunque haya luz, con un golpe sin armas al llegar', ESTE_TURNO, [ventaja('tu siguiente ataque cuerpo a cuerpo', 'ataque:cac')], { acabaAl: 'atacar', ataques: 1 }),
+  },
+  {
+    nombre: /^infectious inspiration$/,
+    pon: ({ inspiracion }) => {
+      const d = `1${inspiracion}`;
+      return {
+        lema: `Cuando alguien acierta con tu inspiración: das ${d} a otra criatura, sin gastar la tuya`, objetivos: 'otro', cambio: `Gana ${d} de inspiración`,
+        efecto: efecto('Inspiración bárdica', tiempo(10 * MINUTO), [nota(`Suma ${d} a una prueba, ataque o salvación`)]),
+      };
+    },
+  },
+  {
+    nombre: /^strength before death$/, ed: '2014',
+    pon: ({ p }) => ({
+      lema: 'Al caer a 0 PV: un turno entero ya, antes de caer inconsciente', objetivos: 'yo', turnoDeMas: true, ...(p.pvActual > 0 ? { bloqueo: 'Solo al caer a 0 PV' } : {}),
+      pendiente: 'haz ahora tu turno de más; si al acabar sigues a 0 PV, caes inconsciente.',
+    }),
+  },
+  {
+    nombre: /^cleansing touch$/, ed: '2014',
+    pon: (x) => { const l = conjurosPuestos(x); return l.length ? l : { lema: 'Acaba con un conjuro sobre ti o sobre quien tocas', objetivos: 'yo', bloqueo: 'No hay ningún conjuro sobre la party' }; },
+  },
+  {
+    nombre: /^echo avatar$/,
+    pon: () => estado('Ojos del eco', 'Ves y oyes por tu eco hasta 10 minutos; tú quedas ciego y sordo', tiempo(10 * MINUTO), [
+      nota('Ves y oyes por tu eco, que puede alejarse hasta 1000 pies'), nota('Tu cuerpo está ciego y sordo; acabas cuando quieras, sin acción'),
+    ], { condicionYo: 'Cegado' }),
+  },
   // ── Aliados ──
   {
     nombre: /^zealous presence$/,

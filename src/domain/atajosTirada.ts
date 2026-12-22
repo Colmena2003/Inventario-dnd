@@ -15,6 +15,7 @@
 
 import { normalizar } from './actor';
 import { indiceD20, type AjusteTirada } from './ajustesTirada';
+import { cambiarCondiciones } from './condiciones';
 import { lanzarConjuro } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { total, type Seleccion, type Tirada } from './dados';
@@ -41,7 +42,9 @@ export type GastoAtajo =
   /** Un dado guardado (Presagio): se quita uno con ese valor. */
   | { tipo: 'dado'; habilidadId: string; valor: number }
   /** Un dado de golpe suyo de esas caras. */
-  | { tipo: 'golpe'; caras: number };
+  | { tipo: 'golpe'; caras: number }
+  /** Un nivel de agotamiento (Convergent Future). */
+  | { tipo: 'agotamiento' };
 
 /** Lo que va en la acción: quién lo usa, qué gasta y si gasta su reacción. */
 export type UsoAtajo = { personajeId: string; gastos: GastoAtajo[]; reaccion?: true };
@@ -443,9 +446,10 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
     case 'ventaja': case 'desventaja': {
       const modo = m.pieza;
       if (c.t.modo === modo) return null;
-      seleccion = { d20: 1 } as Seleccion;
+      // Con la contraria puesta se anulan: no hay otro d20 que tirar
+      if (!c.t.modo) seleccion = { d20: 1 } as Seleccion;
       ajuste = (n) => ({ tipo: 'modo', modo, valor: n });
-      etiqueta = `${h.nombre} (${modo === 'ventaja' ? 'ventaja' : 'desventaja'})`;
+      etiqueta = `${h.nombre} (${c.t.modo ? `sin ${c.t.modo}` : modo})`;
       break;
     }
     case 'valor': {
@@ -482,6 +486,7 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
       r = quitarEfecto(r, id, g.efectoId);
       continue;
     }
+    if (g.tipo === 'agotamiento') { r = cambiarCondiciones(r, id, { agotamiento: (p.agotamiento ?? 0) + 1 }); continue; }
     if (g.tipo === 'golpe') { r = gastarDadoGolpe(r, id, g.caras, 1); continue; }
     const h = (p.habilidades ?? []).find((x) => x.id === g.habilidadId);
     if (!h) throw new Error('Ese rasgo ya no está');
