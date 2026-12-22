@@ -7,6 +7,7 @@ import { CofreProvider } from './store/cofre';
 import { aplicarTemaGuardado } from './ui/Configuracion';
 import { CuotaLlena } from './domain/imagenes';
 import { protegerDelTraductor } from './ui/traductor';
+import './styles/cifras.css';
 import './styles/tema.css';
 import './styles/sistema.css';
 import './styles/app.css';

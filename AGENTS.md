@@ -59,7 +59,7 @@ Una pantalla nueva va en **una** de las dos. **No hay ventana de combate aparte*
 - **Se juega como un videojuego; se viste de fantasía medieval.** Pocos clics, respuesta inmediata, animaciones cortas que se
   pueden saltar, todo en su sitio sin tapar el mapa. Los materiales son cuero, pergamino, latón y oro grabado, con esquinas
   cortadas. Nada de neón, cristal, pastillas redondas nuevas ni letra monoespaciada.
-- **Cifras en Alegreya**; Cinzel, solo títulos y rótulos (su «1» parece una «I»).
+- **Los dígitos, en Eczar** en toda la web, a la misma altura (`styles/cifras.css`). Cinzel, solo títulos y rótulos.
 - Iconos y piezas comunes, siempre con su componente: tabla en `.claude/rules/interfaz.md`.
 - Una elección es un menú visual (cartas o iconos), nunca un párrafo con las opciones.
 

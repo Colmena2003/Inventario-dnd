@@ -48,6 +48,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-22 · Las cifras, con una sola letra y a la misma altura** (`src/styles/cifras.css`, `src/styles/fuentes/`, sin SQL). A la dueña le molestaba que en
+«52» cada cifra saliera a un nivel: Alegreya las trae de estilo antiguo. Ahora los dígitos son de Eczar en toda la web, los tokens y los dados
+3D, sin tocar las pantallas: son caras de las letras de siempre que solo valen para 0-9. Vigilado en `cifras.test.ts`.
+Rama `claude/project-thread-kap0no`.
+
 **2026-12-22 · Repaso de las instrucciones tras las ocho fases** (sin SQL, nada cambia para los jugadores).
 - `docs/ARQUITECTURA.md`: el índice nombra ya todos los módulos de `src/domain/` (faltaban 66). La skill `automatizar-reglas` dice en qué tabla va
   cada tipo de rasgo o conjuro y las trampas encontradas. Hoja de ruta: lo hecho, resumido; lo que queda, por orden.
