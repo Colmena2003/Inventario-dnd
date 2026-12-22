@@ -750,6 +750,43 @@ button.cw-obj { cursor: pointer; }
 .cw-tabla-detalle small { font: 13px var(--f-datos); color: var(--fx-apagado); }
 .cw-tabla-detalle p { margin: 6px 0 0; font: 15px/1.5 var(--f-texto); color: var(--fx-marfil); }
 @media (prefers-reduced-motion: reduce) { .cw-conj-mini { transition: none; } }
+/* Las demás tablas de un texto: con conjuros (la afinidad divina, el genio, las lunas) o sin ellos (el arma de aliento) */
+.cw-tabla-txt.simple { --tc: var(--fx-oro-tenue, #9a7b45); background: rgb(from var(--fx-foso) r g b / .5); }
+.cw-tabla-scroll { overflow-x: auto; }
+.cw-tabla-txt table { width: 100%; border-collapse: collapse; }
+.cw-tabla-txt th { padding: 4px 8px 6px; text-align: left; font: 600 13px var(--f-titulo); letter-spacing: .06em; color: var(--fx-oro); border-bottom: 1px solid rgb(from var(--tc) r g b / .6); }
+.cw-tabla-txt td { padding: 6px 8px; vertical-align: middle; font: 15px/1.4 var(--f-datos); color: var(--fx-marfil); border-bottom: 1px solid rgb(from var(--tc) r g b / .2); }
+.cw-tabla-txt tr:last-child td { border-bottom: 0; }
+.cw-tabla-txt td.conj { width: 60%; }
+.cw-tabla-txt.ancha td.conj { width: auto; min-width: 118px; padding: 4px; vertical-align: top; }
+.cw-tabla-txt.ancha .cw-tabla-fila { grid-template-columns: 1fr; }
+.cw-tabla-txt.ancha .cw-conj-mini { flex-direction: column; gap: 4px; padding: 6px 4px; text-align: center; }
+.cw-tabla-txt.ancha .cw-conj-mini small { display: none; }
+.cw-tabla-txt.ancha .cw-conj-mini b { font-size: 13px; }
+/* En una columna estrecha (el panel de rasgos), las de muchas columnas se apilan: cada celda con el nombre de la suya */
+.cw-tabla-scroll { container-type: inline-size; }
+@container (max-width: 640px) {
+  .cw-tabla-txt.ancha thead { display: none; }
+  .cw-tabla-txt.ancha tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 6px; padding: 8px 0; border-bottom: 1px solid rgb(from var(--tc) r g b / .3); }
+  .cw-tabla-txt.ancha td { border: 0; padding: 0; }
+  .cw-tabla-txt.ancha td:first-child { grid-column: 1 / -1; font: 600 15px var(--f-titulo); color: var(--fx-oro); }
+  .cw-tabla-txt.ancha td:first-child::before { content: attr(data-col) ' '; }
+  .cw-tabla-txt.ancha td.nada { display: none; }
+  .cw-tabla-txt.ancha td.conj { min-width: 0; }
+  .cw-tabla-txt.ancha td.conj::before { content: attr(data-col); display: block; margin-bottom: 2px; font: 12px var(--f-datos); color: var(--fx-apagado); }
+  .cw-tabla-txt.ancha .cw-conj-mini { flex-direction: row; text-align: left; padding: 5px 8px; }
+}
+.cw-tabla-antes { display: block; margin-bottom: 4px; font: 13px var(--f-datos); color: var(--fx-apagado); }
+/* Lo que decide los conjuros de la subclase, en la etapa Conjuros y en la ficha */
+.cw-elec-conj { margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--fx-borde-fuerte); background: rgb(from var(--fx-foso) r g b / .55); display: flex; flex-direction: column; gap: 10px; }
+.cw-elec-conj.falta { border-color: #f2b77d; }
+.cw-elec-conj > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cw-elec-conj h5 { margin: 0; display: flex; align-items: baseline; gap: 12px; font: 600 16px var(--f-titulo); letter-spacing: .06em; color: var(--fx-titulo); }
+.cw-elec-conj h5 b { font: 600 16px var(--f-datos); color: var(--fx-oro); }
+.cw-elec-conj .cw-tabla-conj { margin: 0; }
+.cw-elec-iconos { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; align-items: center; }
+.cw-en-carta .cw-elec-iconos img { width: 26px; height: 26px; }
+.cw-elec-iconos i { font: 12px var(--f-datos); color: var(--fx-apagado); }
 
 /* Conjuros: banda de la lista ampliada de la subclase y los siempre preparados */
 .cw-conj2-ampliada { margin-bottom: 14px; padding: 12px 14px 14px; border: 1px solid rgb(140 107 196 / .6); background: linear-gradient(180deg, rgb(140 107 196 / .16), transparent 70%); }

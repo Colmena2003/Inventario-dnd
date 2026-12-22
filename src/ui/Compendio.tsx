@@ -35,6 +35,7 @@ import { UI, type ClaveIcono } from './iconos';
 import { EditorConjuro } from './EditorConjuroDiferido';
 import { BloqueConjuro } from './BloqueConjuro';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
+import { EdicionDelTexto, TextoRasgo } from './TablasRasgo';
 import { CLASE_RAREZA } from '../domain/reglas';
 
 const CLAVE_FIJADOS = 'cofre:compendio:fijados';
@@ -294,7 +295,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
     const x = clases.find((c) => c.id === vista.id);
     return (
       <main className="biblioteca compendio portada">
-        {x ? <VistaClase key={x.id} x={x} onVolver={volver} fijada={fijados.includes(x.id)} onFijar={fijar} personajeActivo={personajeActivo} />
+        {x ? <EdicionDelTexto.Provider value={x.version}><VistaClase key={x.id} x={x} onVolver={volver} fijada={fijados.includes(x.id)} onFijar={fijar} personajeActivo={personajeActivo} /></EdicionDelTexto.Provider>
           : <section className="panel cp-portada"><Esquinas /><div className="bib-vacia"><h2>{lista ? 'Esa clase ya no está' : 'Cargando…'}</h2></div></section>}
       </main>
     );
@@ -546,7 +547,7 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
       <section className="comp-texto">
         <h3 className="k">{x.libro ? `${x.libro} (inglés)` : 'Texto de la wiki (inglés)'}</h3>
         {/* Una clase ya enseña sus rasgos arriba: aquí solo va el enlace */}
-        {x.descripcion ? x.descripcion.split('\n\n').map((t, i) => <p key={i}>{t}</p>) : <p className="vacio">{esObjeto(x) ? 'El manual no añade nada más: todo está en sus datos.' : 'Sin descripción.'}</p>}
+        {x.descripcion ? <TextoRasgo texto={x.descripcion} edicion={x.version as Edicion} /> : <p className="vacio">{esObjeto(x) ? 'El manual no añade nada más: todo está en sus datos.' : 'Sin descripción.'}</p>}
         <a href={x.wiki} target="_blank" rel="noreferrer noopener">{x.fuente ? 'Ver en 5etools' : 'Ver en bg3.wiki'}</a>
       </section>
 

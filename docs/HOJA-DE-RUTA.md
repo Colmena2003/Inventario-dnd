@@ -31,7 +31,7 @@ Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas 
 - [ ] **5. Conjuros con tabla o segunda salvación**: Prismatic Spray, Phantasmal Force, Nathair's Mischief, Whirlwind, Bones of the Earth;
   y que Banishment esconda la ficha.
 - [ ] **6. Multiataque de las criaturas como una sola acción**, con sus ataques contados.
-- [ ] **7. Los huecos del creador** que lista `creador/PENDIENTE-AUTOMATIZAR.md`. Las Versatility de Tasha se decidió no imponerlas.
+- [ ] **7. Los huecos del creador** que lista `creador/PENDIENTE-AUTOMATIZAR.md`. Las tablas de conjuros que se eligen, hechas (2026-12-22). Las Versatility de Tasha se decidió no imponerlas.
 
 Por decidir con la dueña, sin parar por ello: si los jugadores ven la probabilidad de que el enemigo falle su salvación. Mientras,
 solo la ve el Máster.

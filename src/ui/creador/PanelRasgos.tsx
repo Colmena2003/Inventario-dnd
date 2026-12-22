@@ -10,6 +10,7 @@ import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../../domain/tipos
 import { CamposHabilidad } from '../Habilidades';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
+import { TextoRasgo } from '../TablasRasgo';
 import { esIlustracion } from '../glifos';
 
 const TIPOS: { id: TipoHabilidadPj; nombre: string }[] = [
@@ -78,7 +79,7 @@ export function PanelRasgos({ p, cambiar }: { p: Personaje; cambiar: (c: Partial
               <summary><b>{h.nombre}</b><span className="cw-tipo">{nombreTipo(h.tipo)}</span>{h.coste && <small>{h.coste}</small>}{h.usosMax ? <small>{h.usosMax} {h.usosMax === 1 ? 'uso' : 'usos'}</small> : null}</summary>
               <div className="cw-rasgo-cuerpo">
                 {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
-                {(h.descripcion ?? '').split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+                <TextoRasgo texto={h.descripcion ?? ''} edicion={p.edicion} />
                 {!h.descripcion && <p className="cr-nota">Sin descripción.</p>}
                 <div className="cw-rasgo-acciones">
                   <button type="button" className="pbtn" onClick={() => { setEditando({ ...h, mecanica: mecanicaDe(h), tiradas: tiradasDe(h) }); setError(null); }}><Icono d={UI.lapiz} />Modificar</button>

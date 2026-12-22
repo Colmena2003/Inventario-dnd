@@ -6,6 +6,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { sinAcentos as normal } from '../../domain/texto';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
+import { TextoRasgo } from '../TablasRasgo';
 
 export interface Pieza {
   id: string;
@@ -134,7 +135,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
                 </header>
                 {(visto.etiquetas?.length || visto.extra) && <div className="se-etiquetas">{visto.extra && <i className="extra">{visto.extra}</i>}{visto.etiquetas?.map((t) => <i key={t}>{t}</i>)}</div>}
                 {(visto.bloqueado || visto.aviso) && !elegidos.includes(visto.id) && <p className="se-motivo">{visto.bloqueado ?? `${visto.aviso}. Lo decide la mesa.`}</p>}
-                {detalle?.(visto.id) ?? (visto.texto ?? '').split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+                {detalle?.(visto.id) ?? <TextoRasgo texto={visto.texto ?? ''} />}
               </article>
             ) : <p className="se-vacio">Pasa por encima de una para leer lo que hace.</p>}
           </aside>

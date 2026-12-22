@@ -43,6 +43,8 @@ Mecanismos que ya existen (reutilízalos antes de inventar otro):
   párrafos «Opción. texto» basta con los nombres; si el texto es una tabla o una frase, usa `conFijas(…)` con su texto,
   sus `modificadores` (resistencia, etc.) y `color`. `sigue` encadena rasgos posteriores. Se pintan como cartas
   con `Selector` (`DecisionEleccion` en `piezasCreador.tsx`).
+- **Elección que decide los conjuros de la subclase** (afinidad, genio, tierra): la misma regla con `enConjuros`, y de qué parte de la tabla
+  sale cada opción en `DE_DONDE` de `eleccionConjuros.ts`. Se elige en la etapa Conjuros.
 - **Opciones de clase y dotes como opciones** (estilos, invocaciones, metamagia): `EleccionClase` + `DecisionEleccion`; lo que se puede cambiar al subir, en `cambiosNivel.ts`.
 - **Variantes de raza** (colores del dracónido, subrazas, linajes): agrupadas por `padre` en `PasoOrigen.tsx`
   (`Variantes`); lo que cambia por variante va en el importador (`curadoRazas.ts`).

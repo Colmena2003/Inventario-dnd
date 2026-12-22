@@ -12,7 +12,7 @@ const CAR_LARGO: Record<string, string> = {
 /** En qué parte (contando desde 0) va el texto a mostrar de cada etiqueta, si la trae. */
 const PARTE_TEXTO: Record<string, number> = {
   spell: 2, item: 2, creature: 2, condition: 2, disease: 2, status: 2, background: 2, race: 2, optfeature: 2, feat: 2,
-  reward: 2, psionic: 2, object: 2, trap: 2, hazard: 2, deity: 2, variantrule: 2, vehicle: 2, action: 2, sense: 2,
+  reward: 2, psionic: 2, object: 2, trap: 2, hazard: 2, deity: 3, variantrule: 2, vehicle: 2, action: 2, sense: 2,
   skill: 2, language: 2, table: 2, itemProperty: 2, itemMastery: 2, card: 2, deck: 2, cult: 2, boon: 2, charoption: 2,
   recipe: 2, legroup: 2, class: 2, facility: 2, quickref: 4, subclass: 4, classFeature: 4, subclassFeature: 6,
   dice: 1, damage: 1, autodice: 1, hit: 1, d20: 1,
