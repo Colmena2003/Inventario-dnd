@@ -140,8 +140,6 @@
 .fx-muerte.estable { border-color: #3f6f57; background: rgb(127 209 168 / .1); }
 .fx-muerte.estable > b { color: #7fd1a8; }
 .fx-muerte.muerto > b { color: #e0534d; }
-.fx-subir { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; padding: 2px 9px; border: 1px solid #7fd1a8; border-radius: 10px; background: rgb(127 209 168 / .12); color: #bfe6cf; font: 600 12px var(--f-datos); cursor: pointer; }
-.fx-subir:hover { background: rgb(127 209 168 / .24); }
 
 /* Casillas de espacios de conjuro (EspaciosConjuro.tsx): numeral arriba y un cuadradito luminoso por espacio */
 .esc-fila { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }

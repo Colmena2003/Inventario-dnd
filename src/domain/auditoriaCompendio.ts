@@ -66,6 +66,10 @@ const OBJETIVO_DESPUES = new RegExp(`^\\s+${SER}\\b`, 'i');
 
 const OTRA_ELECCION = /choose each time|decide which/i;
 
+const MENU_EN_CODIGO: ReadonlySet<string> = new Set([
+  'clase:artificer-2024|replicate magic item', 'clase:bard|bardic versatility', 'clase:fighter|martial versatility', 'clase:sorcerer|sorcerous versatility', 'clase:warlock|eldritch versatility',
+]);
+
 /**
  * Rasgos cuyo «elige» se decide en la mesa al usarlos o al descansar (qué opción de la Acción astuta, qué beneficio del
  * Tercer ojo, qué tierra del Círculo…), no al hacer la ficha. Decidido por la dueña el 2026-12-02 (C-6): cuentan
@@ -231,6 +235,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         if (REGLAS_USO.some((g) => g.id === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
         // La Jerga de ladrones de 2024 (y su otro idioma) la cuenta idiomas.ts
         if (x.id === 'clase:rogue-2024' && f.nombre === "Thieves' Cant") continue;
+        // Lo que se elige con un menú que no está en el JSON: los planos del artífice (planesArtifice.ts) y las «Versatility» de Tasha, que cambian algo al subir (cambiosNivel.ts)
+        if (MENU_EN_CODIGO.has(`${x.id}|${normal(f.nombre)}`)) continue;
         // Conjuros a elegir de un rasgo (conjurosRasgo.ts) y los Secretos mágicos del bardo de 2014 (seleccionConjuros.ts)
         if (tieneConjurosRasgo(x.id, f.nombre, f.nivel) || (x.id === SECRETOS_MAGICOS.claseId && f.nombre === 'Magical Secrets')) continue;
         r.push({ clave: `${x.id}|${f.nivel}|${normal(f.nombre)}`, tipo: ELIGE_AL_USAR.has(`${x.id}|${f.nivel}|${normal(f.nombre)}`) || soloEligeObjetivos(f.descripcion) ? 'objetivos-al-usar' : 'rasgo-con-eleccion', version: x.version, donde: `${f.nombre} ${f.nivel} (${x.nombre})`, detalle: frase(f.descripcion) });

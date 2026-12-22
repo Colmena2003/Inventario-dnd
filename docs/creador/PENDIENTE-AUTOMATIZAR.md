@@ -6,17 +6,12 @@
 
 ## Primero: lo que afecta al combate (0)
 
-## Después: lo demás (8)
+## Después: lo demás (3)
 
-### Rasgos de clase o subclase que piden elegir sin menú (7)
+### Rasgos de clase o subclase que piden elegir sin menú (2)
 
-- [ ] **Replicate Magic Item 2 (Artífice)** [2024] — You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose
 - [ ] **Primal Knowledge 3 (Bárbaro)** [2014] — 3rd-level barbarian optional feature When you reach 3rd level and again at 10th level, you gain proficiency in one skill of your choice from the list of skills available to barbarians at 1st level.
-- [ ] **Bardic Versatility 4 (Bardo)** [2014] — 4th-level bard optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change in focus as you use your skills and magic: • Replace one of the skills you chose for the Experti
-- [ ] **Martial Versatility 4 (Guerrero)** [2014] — 4th-level fighter optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, as you shift the focus of your martial practice: • Replace a fighting style you know with another fighting style avail
 - [ ] **Deft Explorer 1 (Explorador)** [2014] — Choose one of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses the chosen skill. You can
-- [ ] **Sorcerous Versatility 4 (Hechicero)** [2014] — 4th-level sorcerer optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing the magic within you flowing in new ways: • Replace one of the options you chose for the Metamagic featur
-- [ ] **Eldritch Versatility 4 (Brujo)** [2014] — 4th-level warlock optional feature Whenever you reach a level in this class that grants the Ability Score Improvement feature, you can do one of the following, representing a change of focus in your occult studies: • Replace one cantrip you learned from this class's Pact Magic
 
 ### Razas, dotes y opciones que la app no aplica (1)
 
