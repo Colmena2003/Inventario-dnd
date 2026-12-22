@@ -83,6 +83,8 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const [claveEsp, setClaveEsp] = useState<string | null>(null);
   // Contra enemigos con salvación: a qué criaturas (tiran solas la suya). Expulsar, a todas las que quiera; lo demás, a una
   const [criaturas, setCriaturas] = useState<string[]>([]);
+  // Los demás aliados a los que alcanza (Vínculo alentador, Manto de inspiración): salen marcados los que caben
+  const [tambien, setTambien] = useState<string[]>([]);
   const envenenado = objetivo.condiciones.some((c) => condicionDe(c) === 'envenenado');
   const quitaVeneno = veneno && envenenado && receta.costeVeneno != null;
   const libres = Math.min(opcion?.tope ?? 999, Math.max(0, (quedan ?? 99) - (quitaVeneno ? receta.costeVeneno! : 0)));
@@ -94,6 +96,16 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
     // Solo al elegir objetivo o el veneno: después manda lo que escriba el jugador
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [objetivoId, quitaVeneno]);
+
+  const varios = opcion?.varios;
+  const alternarAliado = (id: string) => {
+    if (id === objetivo.id) { if (tambien.length) { setObjetivoId(tambien[0]); setTambien((xs) => xs.slice(1)); } return; }
+    setTambien((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : xs.length + 1 < (varios ?? 1) ? [...xs, id] : xs));
+  };
+  useEffect(() => {
+    if (varios) setTambien(candidatos.filter((q) => q.id !== objetivo.id).slice(0, Math.max(0, varios - 1)).map((q) => q.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opcionId]);
 
   // Al cambiar de opción: una que cura sale con el más herido, y una de gasto libre, con un punto
   useEffect(() => {
@@ -117,6 +129,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
     ...(extra ? { extra: true } : {}),
     ...(menos ? { menos } : {}),
     ...(criaturas.length ? { criaturas } : {}),
+    ...(varios && tambien.length ? { tambien } : {}),
   };
   const prueba = prepararRasgo(estado, eleccion);
   const motivo = prueba.ok ? null : prueba.motivo;
@@ -136,7 +149,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const coste = costeDeRasgo(h);
   const maximo = receta.paga?.max ?? h.usosMax ?? receta.usos?.max;
   const salvacion = opcion?.salvacion;
-  const conCriaturas = alcance === 'enemigo' && salvacion?.cd != null;
+  const conCriaturas = alcance === 'enemigo' && (salvacion?.cd != null || !!opcion?.marca);
   const variasCriaturas = opcion?.id === 'expulsar' || !!opcion?.varias;
   const enemigos = conCriaturas ? candidatosObjetivo(estado, p.id, rol?.tipo === 'dm').filter((c) => c.id !== p.id && !c.esPersonaje).reverse() : [];
   const alternarCriatura = (id: string) => setCriaturas((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : variasCriaturas ? [...xs, id] : [id]));
@@ -163,7 +176,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           </div>
         )}
 
-        {receta.opciones && receta.id !== 'texto' && !(receta.id === 'reserva' && receta.opciones.length === 1) && ((receta.opciones.length > 1 || !conCartas)) && (
+        {receta.opciones && !((receta.id === 'texto' || receta.id === 'reserva') && receta.opciones.length === 1) && ((receta.opciones.length > 1 || !conCartas)) && (
           <div className="lz-bloque">
             {conCartas ? (
               <CartasEleccion titulo="Qué hace" conTexto valor={opcion?.id} onElegir={setOpcionId}
@@ -244,10 +257,10 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           <div className="lz-bloque">
             <h3>{alcance === 'yo' || alcance === 'enemigo' ? 'Objetivo' : 'A quién'}</h3>
             {alcance === 'yo' && <p>{primerNombre(p.nombre)}: solo sobre sí.</p>}
-            {alcance === 'enemigo' && !enemigos.length && <p>Un enemigo: la tarjeta deja {salvacion ? 'la CD' : 'los dados'} y lo aplica la mesa.</p>}
+            {alcance === 'enemigo' && !enemigos.length && <p>{opcion?.marca ? 'No hay ninguna criatura en juego a la que marcar.' : <>Un enemigo: la tarjeta deja {salvacion ? 'la CD' : 'los dados'} y lo aplica la mesa.</>}</p>}
             {enemigos.length > 0 && (
               <>
-                <p>{variasCriaturas ? 'Marca a las criaturas que alcanza' : 'Marca a la criatura'}: tirará sola su salvación{criaturas.length ? '' : ' (sin marcar, lo aplica la mesa)'}.</p>
+                <p>{variasCriaturas ? 'Marca a las criaturas que alcanza' : 'Marca a la criatura'}{opcion?.marca ? '.' : <>: tirará sola su salvación{criaturas.length ? '' : ' (sin marcar, lo aplica la mesa)'}.</>}</p>
                 <div className="lz-fila" role="group" aria-label="Criaturas">
                   {enemigos.map((c) => {
                     const a = actorDe(estado, c.id);
@@ -270,13 +283,15 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
             )}
             {(alcance === 'aliado' || alcance === 'otro') && (
               candidatos.length ? (
-                <div className="lz-fila" role="radiogroup" aria-label="Personajes">
+                <>
+                {varios && candidatos.length > 1 && <p>Marca a quién alcanza{varios < candidatos.length ? ` (hasta ${varios})` : ''}.</p>}
+                <div className="lz-fila" role={varios ? 'group' : 'radiogroup'} aria-label="Personajes">
                   {candidatos.map((q) => {
                     const a = actorDe(estado, q.id);
-                    const on = q.id === objetivo.id;
+                    const on = q.id === objetivo.id || (!!varios && tambien.includes(q.id));
                     return (
-                      <button key={q.id} type="button" role="radio" aria-checked={on} className={`lz-obj party ${on ? 'on' : ''}`}
-                        onClick={() => setObjetivoId(q.id)} aria-label={`${q.nombre} · ${estadoPv(q)}`}>
+                      <button key={q.id} type="button" role={varios ? 'checkbox' : 'radio'} aria-checked={on} className={`lz-obj party ${on ? 'on' : ''}`}
+                        onClick={() => (varios ? alternarAliado(q.id) : setObjetivoId(q.id))} aria-label={`${q.nombre} · ${estadoPv(q)}`}>
                         <span className="lz-obj-token">
                           <Token nombre={q.nombre} token={a?.tokenUrl ?? q.tokenUrl} color={q.color} tam={56} pv={a?.pvActual ?? q.pvActual} max={a?.pvMax ?? q.pvMax} temp={a?.pvTemporales}
                             modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm: true, esPersonaje: true })} bando="party" caido={a?.caido} seleccionado={on} />
@@ -288,6 +303,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
                     );
                   })}
                 </div>
+                </>
               ) : <p>Hace falta otro personaje en la party.</p>
             )}
           </div>

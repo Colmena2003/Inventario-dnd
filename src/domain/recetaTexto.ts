@@ -7,6 +7,7 @@ import { ABREV_CAR } from './catalogo';
 import { CLASE_INGLES } from './compendioEfectos';
 import { dadoMonje } from './desarmado';
 import { edicionPj, type Edicion } from './ediciones';
+import { conEfectoDeRasgo, reglaEfecto, type ContextoRasgo } from './efectosRasgo';
 import { nivelDruida } from './formaSalvaje';
 import { usosFormaDe } from './formasDruida';
 import { hoja, type Hoja } from './hoja';
@@ -35,7 +36,7 @@ const dadoPsi = (n: number) => `d${n >= 17 ? 12 : n >= 11 ? 10 : n >= 5 ? 8 : 6}
 /** [5.5e] Cuántos dados psiónicos: la tabla del Guerrero psiónico y del Cuchillo del alma. En 2014, el doble de la competencia. */
 const dadosPsi = (n: number, ed: Edicion, pb: number) => (ed === '2014' ? 2 * pb : n >= 17 ? 12 : n >= 13 ? 10 : n >= 9 ? 8 : n >= 5 ? 6 : 4);
 
-interface Contexto { p: Personaje; ed: Edicion; nivel: number; hj: () => Hoja }
+interface Contexto { h: HabilidadPj; p: Personaje; ed: Edicion; nivel: number; hj: () => Hoja }
 
 /** La cantidad con los números del personaje: sus dados y lo que suma. */
 function calcular(c: Cantidad, x: Contexto): { dados?: string; suma: number } {
@@ -55,7 +56,7 @@ const formulaDe = (c: { dados?: string; suma: number }) => (c.dados ? `${c.dados
 
 const contexto = (e: Estado, p: Personaje, h: HabilidadPj): Contexto => {
   let hj: Hoja | undefined;
-  return { p, ed: edicionPj(e, p), nivel: nivelDelRasgo(p, h), hj: () => (hj ??= hoja(e, p)) };
+  return { h, p, ed: edicionPj(e, p), nivel: nivelDelRasgo(p, h), hj: () => (hj ??= hoja(e, p)) };
 };
 
 function usosDeTexto(u: UsoTexto, x: Contexto): { max: number; recarga: string } | null {
@@ -154,14 +155,26 @@ function cdDe(s: NonNullable<UsoTexto['salvacion']>, x: Contexto, h: HabilidadPj
 
 const ACCION: Record<string, string> = { 'Acción': 'acción', 'Acción adicional': 'acción adicional', 'Reacción': 'reacción' };
 
+/** Los números que necesitan las reglas de efectosRasgo.ts. */
+const contextoRasgo = (e: Estado, x: Contexto): ContextoRasgo => ({
+  e, p: x.p, ed: x.ed, nivel: x.nivel, pb: bonoCompetencia(nivelTotal(x.p)), hj: x.hj, compendioId: x.h.compendioId,
+  marcial: dadoMonje(Math.max(1, nivelClase(x.p, /monje|monk/)), x.ed).replace(/^1/, ''), inspiracion: dadoBardo(nivelClase(x.p, /bardo|bard\b/)), psi: dadoPsi(x.nivel),
+});
+
 export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Buscador): RecetaRasgo | null {
   // Lo que alguien le puso a mano (dados, salvación) manda; los de «al usarlo, elige» tienen su ventana (opcionesUso.ts)
-  if (h.tiradas?.length || h.salvacion || reglaUsoDe(h)) return null;
+  if (h.tiradas?.length || h.salvacion || (reglaUsoDe(h) && !reglaEfecto(h.nombre, edicionPj(e, p)))) return null;
   const x = contexto(e, p, h);
   const deDados = recetaDados(h, x);
   if (deDados) return deDados;
+  const cr = contextoRasgo(e, x);
   const u = usoDe(h);
-  if (!u) return null;
+  if (!u) {
+    // «Once per day when you finish a short rest»: el texto no dice sus usos de forma que se lean, pero su regla sí
+    const suyos = reglaEfecto(h.nombre, x.ed)?.usos?.(cr);
+    if (!suyos) return null;
+    return conEfectoDeRasgo({ id: 'texto', objetivos: 'yo', lema: '', usos: suyos, unidad: 'usos', opciones: [{ id: 'usar', texto: h.nombre, lema: '', objetivos: 'yo', descripcion: h.descripcion?.split(/\n+/)[0] }] }, h.nombre, cr);
+  }
 
   const usos = usosDeTexto(u, x);
   const quedan = h.usos ?? h.usosMax ?? usos?.max ?? null;
@@ -198,13 +211,13 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
     } : {}),
     ...(u.espacio ? { conEspacio: true } : {}),
   };
-  return {
+  return conEfectoDeRasgo({
     id: 'texto', objetivos, lema: opcion.lema, usos, opciones: [opcion],
     // Sin usos ni reserva (Acción astuta, Contragolpe…): solo gasta su acción
     ...(!usos && !paga && pagaForma == null && h.usosMax == null ? { sinUso: true } : {}),
     ...(usos ? { unidad: 'usos' } : {}), ...(paga ? { paga } : {}), ...(pagaForma != null ? { pagaForma } : {}),
-  };
+  }, h.nombre, cr, gasto);
 }
 
 /** Se usa con un clic: no hay a quién ni cuánto elegir. */
-export const usoDirecto = (r: RecetaRasgo) => r.id === 'texto' && r.objetivos === 'yo' && !r.opciones?.some((o) => o.libre || o.conEspacio) && r.opciones?.length === 1;
+export const usoDirecto = (r: RecetaRasgo) => r.id === 'texto' && r.objetivos === 'yo' && !r.activo && !r.opciones?.some((o) => o.libre || o.conEspacio) && r.opciones?.length === 1;

@@ -4,7 +4,9 @@
 // español o en el inglés de 5etools:
 //   · Inspiración bárdica: la marca que deja el bardo (rasgosAuto.ts) con su dado; se gasta al usarla.
 //   · Ataque preciso (Precision Attack) del Maestro de batalla: un dado de superioridad.
-//   · Golpe guiado (Guided Strike) del dominio de la Guerra: +10, con un uso de Canalizar divinidad.
+//   · Golpe guiado (Guided Strike) del dominio de la Guerra y del juramento de Conquista: +10, con Canalizar divinidad.
+//   · Favorecido por los dioses (Favored by the Gods) del Alma divina: 2d4, una vez por descanso corto.
+//   · Puntería centrada (Focused Aim, Tasha) del monje de 2014: +2 por cada punto de ki, hasta 3.
 
 import { normalizar } from './actor';
 import { dadoSuperioridad, dadosSuperioridad, esSuperioridad } from './maniobras';
@@ -13,7 +15,7 @@ import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
 import { quitarEfecto } from './uso';
 
-export type IdMejora = 'inspiracion' | 'preciso' | 'guiado';
+export type IdMejora = 'inspiracion' | 'preciso' | 'guiado' | 'favorecido' | 'punteria1' | 'punteria2' | 'punteria3';
 
 export interface MejoraAtaque {
   id: IdMejora;
@@ -30,8 +32,11 @@ const quedan = (h: HabilidadPj, max: number) => h.usos ?? h.usosMax ?? max;
 const maxDe = (formula: string) => { const f = parsearFormula(formula, CASEROS); return f ? rango(f.seleccion).max + f.modificador : Number(formula) || 0; };
 
 const esPreciso = (h: HabilidadPj) => /^(precision attack|ataque preciso|ataque de precision)$/.test(normalizar(h.nombre));
-const esGuiado = (h: HabilidadPj) => /^(guided strike|golpe guiado)/.test(normalizar(h.nombre));
-const esCanalizar = (h: HabilidadPj) => /^(canalizar divinidad|channel divinity)/.test(normalizar(h.nombre));
+const esGuiado = (h: HabilidadPj) => /^(?:channel divinity: |canalizar divinidad: )?(guided strike|golpe guiado)/.test(normalizar(h.nombre));
+const esCanalizar = (h: HabilidadPj) => /^(canalizar divinidad|channel divinity)(?!:)/.test(normalizar(h.nombre));
+const esFavorecido = (h: HabilidadPj) => /^(favored by the gods|favorecido por los dioses)$/.test(normalizar(h.nombre));
+const esPunteria = (h: HabilidadPj) => /^(focused aim|punteria centrada)$/.test(normalizar(h.nombre));
+const esKi = (h: HabilidadPj) => /^(ki|puntos? de ki|ki points?)$/.test(normalizar(h.nombre));
 const esInspiracion = (nombre: string) => /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(nombre));
 
 /** El rasgo que da los dados de superioridad y cuántos tiene a tope. */
@@ -58,6 +63,12 @@ export function mejorasAtaque(e: Estado, personajeId: string): MejoraAtaque[] {
   const canal = (p.habilidades ?? []).find(esCanalizar);
   if (canal && (p.habilidades ?? []).some(esGuiado) && quedan(canal, canal.usosMax ?? 1) > 0) {
     r.push({ id: 'guiado', nombre: 'Golpe guiado', formula: '10', max: 10, texto: 'Gasta un uso de Canalizar divinidad: +10 al ataque' });
+  }
+  const fav = (p.habilidades ?? []).find(esFavorecido);
+  if (fav && quedan(fav, 1) > 0) r.push({ id: 'favorecido', nombre: 'Favorecido por los dioses', formula: '2d4', max: 8, texto: 'Una vez por descanso corto: suma 2d4 al ataque' });
+  const ki = (p.habilidades ?? []).find(esKi);
+  if (ki && (p.habilidades ?? []).some(esPunteria)) {
+    for (const n of [1, 2, 3] as const) if (quedan(ki, ki.usosMax ?? 0) >= n) r.push({ id: `punteria${n}`, nombre: 'Puntería centrada', formula: String(2 * n), max: 2 * n, texto: `Gasta ${n} de ki: +${2 * n} al ataque (te quedan ${quedan(ki, ki.usosMax ?? 0)})` });
   }
   return r;
 }
@@ -94,12 +105,13 @@ export function aplicarMejora(e: Estado, entradaId: string, personajeId: string,
   if (id === 'inspiracion') {
     r = quitarEfecto(r, personajeId, (p.efectos ?? []).find((y) => esInspiracion(y.nombre))!.id);
   } else {
-    const h = id === 'preciso' ? superioridad(p)!.h : (p.habilidades ?? []).find(esCanalizar)!;
+    const h = id === 'preciso' ? superioridad(p)!.h : (p.habilidades ?? []).find(id === 'guiado' ? esCanalizar : id === 'favorecido' ? esFavorecido : esKi)!;
     const max = id === 'preciso' ? superioridad(p)!.max : h.usosMax ?? 1;
+    const gasta = id.startsWith('punteria') ? Number(id.slice(-1)) : 1;
     r = {
       ...r,
       personajes: r.personajes.map((q) => (q.id !== personajeId ? q
-        : { ...q, habilidades: (q.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usosMax: y.usosMax ?? max, usos: quedan(y, max) - 1 } : y)) })),
+        : { ...q, habilidades: (q.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usosMax: y.usosMax ?? max, usos: quedan(y, max) - gasta } : y)) })),
     };
   }
   const suma = Math.max(0, total(tirada));

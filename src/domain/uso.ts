@@ -361,6 +361,10 @@ export function quitarEfectosSi(e: Estado, si: (p: { id: string }, ef: EfectoTem
   return recortarPv({ ...e, personajes: e.personajes.map(quitar), ...(e.instancias ? { instancias: e.instancias.map(quitar) } : {}) }, e);
 }
 
+/** Lo que acaba al atacar o al lanzar un conjuro (Puntería firme, la invisibilidad de un rasgo): `acabaAl`. */
+export const acabarAl = (e: Estado, id: string | undefined, que: 'atacar' | 'lanzar'): Estado =>
+  quitarEfectosSi(e, (q, ef) => q.id === id && (ef.acabaAl === 'atacar-o-lanzar' || (ef.acabaAl === 'atacar' && que === 'atacar')));
+
 /** Tras quitarle efectos a un actor, las condiciones que pusieron sus lanzamientos se van con ellos. */
 function conSusCondiciones<T extends { efectos?: EfectoTemporal[]; condiciones: string[]; detalleCondiciones?: Record<string, DetalleCondicion> }>(antes: T, despues: T): T {
   const quedan = new Set((despues.efectos ?? []).map((ef) => ef.id));

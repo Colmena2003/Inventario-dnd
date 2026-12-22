@@ -15,6 +15,7 @@ import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
 import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, type Contra } from './apuntar';
 import { fuentesDeValor, tiradaDeValor } from './ataques';
+import { criticoContra } from './marcas';
 import { cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
 import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
@@ -709,7 +710,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       plan.ataques.push({
         ...(id ? { objetivos: [id] } : {}), ...(id && contra?.cobertura ? { cobertura: { [id]: contra.cobertura } } : {}),
         ...(contra && textoContra(contra) ? { nota: textoContra(contra) } : {}), ...(contra?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(contra?.ayuda ? { ayuda: contra.ayuda } : {}),
-        tirada: crearTirada({ ...quien, ...restoAtq, seleccion: conD20, ...(modo ? { modo } : {}), motivo: `${prepAtq.motivo}${n > 1 ? ` ${i + 1}/${n}` : ''}`.slice(0, 120) }, generar),
+        tirada: crearTirada({ ...quien, ...restoAtq, seleccion: conD20, ...(modo ? { modo } : {}), ...(criticoContra(e, p.id, id) < (prepAtq.critMin ?? 20) ? { critMin: criticoContra(e, p.id, id) } : {}), motivo: `${prepAtq.motivo}${n > 1 ? ` ${i + 1}/${n}` : ''}`.slice(0, 120) }, generar),
         ...(siguiente ? { siguiente } : {}), ...(efectos ? { efectos } : {}), ...(c.alcance ? { alcance: textoEnPies(c.alcance) } : {}),
       });
     }

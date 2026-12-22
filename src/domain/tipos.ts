@@ -139,6 +139,22 @@ export interface EfectoTemporal {
   area?: AreaEnMapa;
   /** La criatura en la que convierte a quien lo lleva (Polimorfar…): se transforma mientras dure (polimorfar.ts). */
   forma?: FormaDeConjuro;
+  /** Lo que cambia los ataques de `lanzadorId` contra quien la lleva: la Maldición del filo, el Voto de enemistad (marcas.ts, apuntar.ts). */
+  contra?: ContraMarcado;
+  /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
+  acabaAl?: 'atacar' | 'atacar-o-lanzar';
+}
+
+/** Lo que gana quien puso una marca al atacar a quien la lleva. */
+export interface ContraMarcado {
+  ventaja?: true;
+  /** Crítico desde este número del d20. */
+  critico?: number;
+  /** Daño de más: «5», «1d6». Con `condicion`, se elige al tirarlo («una vez por turno»). */
+  dano?: string;
+  condicion?: string;
+  /** El marcado tiene desventaja contra quien lo marcó. */
+  desventajaSuya?: true;
 }
 
 /** En qué convierte un conjuro a su objetivo: la ficha copiada del compendio y las reglas con las que se lanzó. */

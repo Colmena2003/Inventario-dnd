@@ -39,7 +39,7 @@ import {
   alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, nuevoId, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } from './monedas';
-import { aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
+import { acabarAl, aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
 import { colorAreaEfecto, moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
@@ -827,7 +827,8 @@ function reducir(e: Estado, a: Accion): Estado {
       const x = plan.metamagia?.acelerado
         ? (cuentaGasto(lanzado, plan.lanzadorId, !a.sinGasto) ? gastar(lanzado, plan.lanzadorId, 'adicional') : lanzado)
         : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto, e);
-      const conTarjeta = a.entrada ? anotar(x, a.entrada) : x;
+      const sinSuyos = acabarAl(x, plan.lanzadorId, 'lanzar');
+      const conTarjeta = a.entrada ? anotar(sinSuyos, a.entrada) : sinSuyos;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };
     }
@@ -845,7 +846,10 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'anotar-tirada': {
       // Si ya estaba (el mismo efecto tirado desde otra pantalla, o la acción repetida), ni se anota ni suma otra vez
       const x = anotarEfecto(e, a.entrada);
-      return x === e ? e : { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
+      if (x === e) return e;
+      const r = { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
+      // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar
+      return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente) ? acabarAl(r, a.entrada.quien, 'atacar') : r;
     }
     case 'confirmar-impacto': return confirmarImpacto(e, a.entrada);
     case 'vaciar-registro': return vaciarRegistro(e);

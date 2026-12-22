@@ -56,6 +56,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fase 3, rasgos de nivel 1 a 6 con efecto real** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- `domain/efectosRasgo.ts`: tabla por nombre y edición que se pone encima de la receta leída del texto. 84 rasgos de nivel 1 a 6
+  (50 de 2014 y 34 de 2024): estados propios, marcas, aliados, recuperar, quien falla la salvación y dados para otra tirada.
+- `OpcionRasgo` gana `marca`, `varios`, `unico`, `repone`, `efectoFallo`, `duracionFallo`, `soloTipos`, `condicionYo` y `acabaAl`.
+- `EfectoTemporal.contra` (ventaja, crítico y daño de `lanzadorId` contra quien lo lleva) lo leen `apuntar.ts` y `marcas.ts`;
+  `acabaAl` quita el efecto al atacar o al lanzar (`acabarAl`).
+- Las marcas se ponen pulsando en el mapa (`useElegirMarcado`); sin mapa, en la ventana del rasgo.
+- Pruebas: `efectosRasgo.test.ts`, con los personajes de `heroePrueba.ts`.
+- Falta: Arcane Ward, Projected Ward y Bastion of Law (absorber daño, con la fase 4); compañeros e invocaciones en el mapa;
+  Storm Aura, Adjust Density, Elemental Affinity de 2014 e Insightful Fighting. Emboldening Bond recuerda el +1d4, no lo suma.
+  El límite por descanso largo de Harness Divine Power sale escrito, no se cuenta.
+
 **2026-12-22 · Fase 2, lanzar sin ventana** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - `LanzarConjuro.tsx` sale como tira (`.lz-tira`) encima de la barra si quien lanza tiene ficha a la vista y el conjuro no pide
   elegir nada más (forma, tipo, transformación). «Más» la pasa al diálogo de siempre, que es el mismo componente.

@@ -6,7 +6,7 @@ import { actorDe } from './actor';
 import { norm } from './texto';
 import type { Estado } from './tipos';
 
-export type TipoCriatura = 'humanoide' | 'bestia' | 'muerto viviente' | 'constructo';
+export type TipoCriatura = 'humanoide' | 'bestia' | 'muerto viviente' | 'constructo' | 'celestial' | 'elemental' | 'feerico' | 'infernal' | 'aberracion';
 
 /** Cómo se dice cada tipo, en inglés (el compendio) y en castellano (lo que escribe el Máster). */
 const NOMBRES: Record<TipoCriatura, RegExp> = {
@@ -14,6 +14,11 @@ const NOMBRES: Record<TipoCriatura, RegExp> = {
   bestia: /\bbeast|\bbestia/,
   'muerto viviente': /\bundead|muerto viviente|muertos vivientes|no muerto/,
   constructo: /\bconstruct/,
+  celestial: /\bcelestial/,
+  elemental: /\belemental/,
+  feerico: /\bfey\b|\bfeeric|\bhada/,
+  infernal: /\bfiend|\binfernal|\bdemonio|\bdiablo/,
+  aberracion: /\baberration|\baberracion/,
 };
 
 export interface RequisitoTipo {
@@ -57,4 +62,11 @@ export function motivoTipo(e: Estado, id: string, req: RequisitoTipo | null): st
   if (req.solo && t !== req.solo) return `no es ${req.solo}`;
   if (req.no?.includes(t)) return `es ${t}`;
   return null;
+}
+
+/** Por qué un rasgo que solo afecta a esos tipos no le hace nada; null si le afecta o no se sabe su tipo. */
+export function motivoTipos(e: Estado, id: string, solo: readonly TipoCriatura[] | undefined): string | null {
+  if (!solo) return null;
+  const t = tipoDeActor(e, id) ?? actorDe(e, id)?.plantilla?.tipo?.toLowerCase();
+  return !t || (solo as readonly string[]).includes(t) ? null : `es ${t}`;
 }

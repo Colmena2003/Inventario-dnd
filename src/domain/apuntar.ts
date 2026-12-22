@@ -149,6 +149,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   const yo = o.atacante ? actorDe(e, o.atacante) : null;
   if (yo) {
     if (escondido(e, yo.id)) r.vent.push('no le ven');
+    // Las marcas de los rasgos: ventaja contra quien uno marcó (Voto de enemistad) y la desventaja del marcado contra él
+    for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja) r.vent.push(ef.nombre);
+    for (const ef of yo.efectos) if (ef.lanzadorId === objetivoId && ef.contra?.desventajaSuya) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
     // repite lo que ya dicen cegado, invisible o escondido)
     const mias = new Set(efectosCondiciones(yo, edicionDeActor(e, yo.id), yo.inmuneCondiciones).activas);

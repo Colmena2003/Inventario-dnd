@@ -1,36 +1,14 @@
 // Los rasgos que se usan, leídos del texto real del compendio de cada edición (usoTexto.ts, recetaTexto.ts).
 
 import { describe, expect, it } from 'vitest';
-import clasesJson from '../data/compendio/clases.json';
-import { estadoInicial } from '../data/semilla';
 import { esAccionDeBarra } from './barraMano';
 import { costeDeRasgo } from './circulosDruida';
-import type { EntradaClase } from './compendio';
-import { migrar } from './objetos';
-import { idRasgoClase } from './progresion';
 import { agotado, ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, quedanDe, recetaDe } from './rasgosAuto';
 import { usoDirecto } from './recetaTexto';
-import { conSubclase } from './subclases';
-import type { Estado, HabilidadPj, Personaje } from './tipos';
+import type { Estado, HabilidadPj } from './tipos';
 import { usoDe } from './usoTexto';
+import { clases, heroe } from './heroePrueba';
 
-const clases = clasesJson as unknown as EntradaClase[];
-
-/** Un personaje de esa clase y subclase con todos sus rasgos, como los deja el creador (sin usos, sin coste). */
-function heroe(claseId: string, nivel: number, subId?: string, cambios: Partial<Personaje> = {}): Estado {
-  const c = clases.find((x) => x.id === claseId)!;
-  const e = migrar(estadoInicial());
-  let i = 0;
-  const ids = () => `t${i++}`;
-  const p0: Personaje = {
-    ...e.personajes[0], edicion: c.version, clases: [{ clase: c.nombre, nivel }], fue: 16, des: 14, con: 14, int: 16, sab: 16, car: 16, pvMax: 100, pvActual: 50, pvTemporales: 0,
-    efectos: [], condiciones: [], espaciosUsados: undefined,
-    habilidades: c.rasgos!.filter((r) => r.nivel <= nivel && !r.deSubclase).map((r) => ({ id: ids(), nombre: r.nombre, tipo: 'clase', compendioId: idRasgoClase(c, r.nombre), mecanica: 'texto', descripcion: r.descripcion })),
-    ...cambios,
-  };
-  const s = subId && c.subclases!.find((x) => x.id === subId)!;
-  return { ...e, personajes: [s ? conSubclase(p0, 0, s, ids) : p0, ...e.personajes.slice(1)] };
-}
 const rasgo = (e: Estado, nombre: string) => e.personajes[0].habilidades!.find((h) => h.nombre === nombre)!;
 const receta = (e: Estado, nombre: string) => recetaDe(e, e.personajes[0], rasgo(e, nombre))!;
 const usar = (e: Estado, nombre: string, extra = {}, dado = 3) => {

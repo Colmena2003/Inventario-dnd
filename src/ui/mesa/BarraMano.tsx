@@ -48,7 +48,7 @@ import { DialogoLeerConjuro } from '../LeerConjuro';
 import { useMenuContextual } from '../Menu';
 import { Icono, IconoObjeto } from '../piezas';
 import { TiroAtaque } from '../TirarArma';
-import { useAtaqueMesa } from './apuntarMesa';
+import { useAtaqueMesa, useElegirMarcado } from './apuntarMesa';
 import { Token } from '../Token';
 import { enCombate } from '../../domain/accionesComunes';
 import { IconoComun, MovimientoBarra, useAccionesComunes, type ComunBarra } from './MovimientoBarra';
@@ -344,6 +344,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     if (opciones.length === 1) { acciones.lanzar(x, opciones[0]); return; }
     menu(e, [{ titulo: 'Lanzar con' }, ...opciones.map((o) => ({ texto: textoOpcion(o), icono: UI.rayo, onClick: () => acciones.lanzar(x, o) }))]);
   };
+  const elegirMarcado = useElegirMarcado();
   const usarRasgo = (e: MouseEvent, x: HabilidadPj) => {
     // Lo que la app resuelve sola (la Furia, Segundo aliento, Imposición de manos, maniobras…): su diálogo, como en el
     // cofre, que gasta el uso y pone su efecto
@@ -356,6 +357,12 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
         avisar(r.ok ? r.texto : r.motivo, !r.ok);
         return;
       }
+      // Una marca en un enemigo: se pulsa en el mapa, sin ventana
+      const [unica, ...mas] = receta.opciones ?? [];
+      if (unica?.marca && !mas.length && !gastoAPreguntar(estado, p.id, x.id) && elegirMarcado(p.id, x.nombre, x.descripcion, (id) => {
+        const r = usarReceta({ personajeId: p.id, habilidadId: x.id, criaturas: [id] });
+        avisar(r.ok ? r.texto : r.motivo, !r.ok);
+      })) return;
       setUsando(x);
       return;
     }
