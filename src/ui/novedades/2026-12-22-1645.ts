@@ -1,7 +1,7 @@
 import type { Novedad } from '../novedades';
 
 export default {
-  id: '2026-12-22-1620',
+  id: '2026-12-22-1645',
   titulo: 'Las tablas de conjuros, con iconos también cuando hay que elegir',
   cambios: [
     { tipo: 'nuevo', texto: 'La afinidad del Alma divina, el genio del brujo, la tierra del Círculo de la Tierra (5e y 5.5e), la fase lunar y el dominio del vestigio se eligen en la etapa Conjuros del creador, con una carta por opción y los conjuros que da cada una.' },
