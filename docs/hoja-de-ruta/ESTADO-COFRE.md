@@ -54,6 +54,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - `src/instrucciones.test.ts`: falla si estos documentos nombran un archivo, función u orden que no existe, o si falta un módulo en el índice.
 - `playwright.config.ts` usa solo el navegador de la nube si está: `npm run test:e2e` funciona allí sin configuración aparte.
 
+**2026-12-22 · Iconos de la barra cortados** (`src/styles/barraMano.css`, sin SQL). La fase 4 partió la regla de `.bm-ic-btn` y los botones de rasgos, conjuros y
+objetos se quedaron sin tamaño ni fondo propios. Vuelve a su sitio.
+
 **2026-12-22 · Fase 7, niveles** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - Cada nivel subido con el compendio guarda qué se eligió y qué dejó en la ficha (`Personaje.niveles`, opcional; lo escribe `aplicarNivel`). Con
   eso, `domain/rehacerNivel.ts` baja un nivel, o cambia lo elegido en uno anterior y vuelve a subir los de después: lo que sale igual conserva

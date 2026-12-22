@@ -7,7 +7,8 @@
   de la ficha), `entregar` (al cerrar cualquier parte) e `integrar-iconos` (hojas de iconos de la dueña).
 - **Los `ESTADO-*.md` rondan los 90 kB.** No los leas enteros: `grep -n` por el archivo o el rasgo que toques.
 - **En la nube no hay:** `.env.local` (webhook de Discord), `fuentes/5etools/` ni las imágenes del almacén de Supabase, que en
-  las capturas salen rotas. No es un fallo de la app.
+  las capturas salen rotas (unos pocos conjuros). Eso no es un fallo de la app; **muchos iconos rotos, cortados o en blanco a la vez, sí**:
+  compara la captura con una de `main` antes de darla por buena.
 - **Playwright:** no instales navegadores. `npm run test:e2e` y `scripts/captura*.ts` usan solos el de la nube
   (`/opt/pw-browsers/chromium`); en un script tuyo, pásalo en `executablePath`. Añade `--trace off`.
 - **GitHub:** si `gh pr` falla, `gh api` (REST) hace lo mismo.
