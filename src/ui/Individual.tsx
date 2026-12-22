@@ -38,6 +38,8 @@ import { IconoCondicion } from './IconoCondicion';
 import { ChipCondicion } from './PopCondicion';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
+import { motivoRehacer } from '../domain/reglasMesa';
+import { iconoBg3Archivo } from './iconosBg3';
 import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas';
 import { TiroAtaque, TiroDano } from './TirarArma';
 import { BarraVida } from './Vida';
@@ -132,13 +134,16 @@ function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: A
 }
 
 function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
   const editorPj = useEditorPersonaje();
   const nivel = nivelTotal(p);
   const pxSig = pxSiguienteNivel(nivel);
   const pxIni = pxNivelActual(nivel);
   const px = p.px ?? pxIni;
   const progreso = pxSig ? Math.max(0, Math.min(1, (px - pxIni) / (pxSig - pxIni))) : 1;
+
+  const sinRehacer = !!motivoRehacer(estado, rol?.tipo === 'dm');
+  const puedeSubir = !!pxSig && px >= pxSig && automatico(estado, 'avisoNivel');
 
   return (
     <>
@@ -155,19 +160,17 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
             <div className="fx-px" title={pxSig ? `Siguiente nivel con ${fmtNum(pxSig)} PX` : 'Nivel máximo'}>
               <div><span>PX</span><span>{fmtNum(px)}{pxSig ? ` / ${fmtNum(pxSig)}` : ''}</span></div>
               <div className="fx-px-barra"><div style={{ width: `${progreso * 100}%` }} /></div>
-              {!!pxSig && px >= pxSig && automatico(estado, 'avisoNivel') ? (
-                <button type="button" className="fx-subir" title="Subir de nivel" onClick={() => editorPj.subir(p)}>
-                  <IconoLinea d={LINEA.estrella} size={13} />¡Puede subir a nivel {nivel + 1}!
-                </button>
-              ) : usa(estado, 'creador') && (
-                // Las mesas que suben por hitos, sin PX, también suben desde aquí
-                <button type="button" className="fx-subir sutil" title="Subir o bajar de nivel y cambiar lo elegido" onClick={() => editorPj.subir(p)}>
-                  <IconoLinea d={LINEA.estrella} size={13} />{nivel < 20 ? 'Subir de nivel' : 'Cambiar niveles'}
-                </button>
-              )}
             </div>
           </div>
         </header>
+        {(puedeSubir || (usa(estado, 'creador') && !(nivel >= 20 && sinRehacer))) && (
+          // Las mesas que suben por hitos, sin PX, también suben desde aquí
+          <button type="button" className={`fx-subir ${puedeSubir ? 'listo' : ''}`} onClick={() => editorPj.subir(p)}>
+            <img src={iconoBg3Archivo('level-up') ?? ''} alt="" />
+            <span><b>{nivel < 20 ? (puedeSubir ? `¡Puede subir a nivel ${nivel + 1}!` : 'Subir de nivel') : 'Cambiar niveles'}</b><small>{puedeSubir ? 'Ya tiene los PX' : sinRehacer ? 'Rasgos, conjuros y mejoras de su clase' : nivel < 20 ? 'O cambiar lo elegido en otro nivel' : 'Lo elegido en cada uno'}</small></span>
+            <i aria-hidden>{nivel < 20 ? nivel + 1 : 20}</i>
+          </button>
+        )}
 
         <div className="fx-principal">
           <PuntosDeGolpe p={p} h={h} avisar={avisar} />
