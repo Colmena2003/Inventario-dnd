@@ -47,6 +47,8 @@
   font: 700 calc(var(--t) * .2)/1 var(--f-texto); color: #fff5dc; white-space: nowrap;
   text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .9);
 }
+/* «104/128»: un poco menor, para que no la tape el medallón de la clase */
+.token-cifra.larga { font-size: calc(var(--t) * .172); }
 .token-cifra small { font-size: .72em; color: #cfe0f5; }
 
 /* Le toca: se ilumina (el disco, su aro; la imagen, un halo dorado alrededor de su forma) */
