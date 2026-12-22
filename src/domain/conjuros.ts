@@ -6,6 +6,7 @@ import { EDICION_DEFECTO, edicionPj, type Edicion } from './ediciones';
 import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './tipos';
 import { conPersonaje as fijar } from './conPersonaje';
+import { guardaAlLanzar } from './guardas';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
 const TABLA: number[][] = [
@@ -278,7 +279,7 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
  * estado. Se apoya en gastarEspacio y gastarPacto, así que los descansos lo recuperan como cualquier otro. Vale
  * también para los conjuros que enseña un objeto (`gratis`: gasta uno de sus lanzamientos sin espacio).
  */
-export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }): Estado {
+function gastarLanzamiento(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   const h = p && rasgoDe(e, p, habilidadId);
   if (!p || !h?.conjuro) throw new Error('Ese conjuro ya no está en la ficha');
@@ -310,6 +311,14 @@ export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: strin
     return gastarPacto(e, personajeId, 1);
   }
   return gastarEspacio(e, personajeId, con.nivel, 1);
+}
+
+/** Lanza un conjuro: gasta lo suyo y, si es una abjuración, levanta o repone el Arcane Ward de quien lo tenga (guardas.ts). */
+export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  const h = p && rasgoDe(e, p, habilidadId);
+  const r = gastarLanzamiento(e, personajeId, habilidadId, con);
+  return h ? guardaAlLanzar(r, personajeId, h, con) : r;
 }
 
 const DADOS_FORMULA = /^(\d+)d(\d+)([+-]\d+)?$/;

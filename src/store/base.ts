@@ -32,6 +32,8 @@ export type ExtraTirada = {
   ayuda?: string;
   /** Hasta dónde llega el ataque: sale en pequeño en su mensaje. */
   alcance?: string;
+  /** Cuerpo a cuerpo y sin intención de matar (pasivas.ts). */
+  noLetal?: true;
 };
 
 type Que = { personajeId?: string; objeto?: Objeto };

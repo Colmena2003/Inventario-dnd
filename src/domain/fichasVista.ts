@@ -5,6 +5,7 @@
 
 import { actorDe } from './actor';
 import { estadoMuerte } from './automatizacion';
+import { condicionDe } from './condiciones';
 import { casillasDe, fichaALaVista, fichasVivas, motivoMover, type Ficha } from './fichas';
 import { escena } from './escenas';
 import { asomaDeLaNiebla } from './niebla';
@@ -83,7 +84,7 @@ export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Qu
       modoVida: modoVida(regla, { esDm: quien.esDm, esPersonaje }),
       ...(quien.esDm || esPersonaje ? { ca: a.ca } : {}),
       caido: a.caido,
-      ...(a.caido ? { muerte: pj ? muerteDe(pj) : 'muerto' as const } : {}),
+      ...(a.caido ? { muerte: pj ? muerteDe(pj) : muerteDeCriatura(a) } : {}),
       condiciones: [...a.condiciones, ...(a.agotamiento > 0 ? [`Agotamiento ${a.agotamiento}`] : [])],
       ...(concentra ? { concentra } : {}),
       escondida,
@@ -105,8 +106,11 @@ export function muerteDeActor(e: Estado, actorId: string): FichaVista['muerte'] 
   const a = actorDe(e, actorId);
   if (!a?.caido) return undefined;
   const pj = e.personajes.find((p) => p.id === actorId);
-  return pj ? muerteDe(pj) : 'muerto';
+  return pj ? muerteDe(pj) : muerteDeCriatura(a);
 }
+
+/** Una criatura a 0 PV está muerta, salvo si la han dejado inconsciente adrede (golpe no letal: aplicar.ts). */
+const muerteDeCriatura = (a: { condiciones: string[] }): 'estable' | 'muerto' => (a.condiciones.some((c) => condicionDe(c) === 'inconsciente') ? 'estable' : 'muerto');
 
 /** Cómo está un personaje a 0 PV (automatizacion.ts, estadoMuerte), para el token. */
 function muerteDe(p: Parameters<typeof estadoMuerte>[0]): 'cayendo' | 'estable' | 'muerto' {

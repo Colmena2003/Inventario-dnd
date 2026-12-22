@@ -19,6 +19,7 @@ import { criticoContra } from './marcas';
 import { cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
 import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
+import { colchon, pvGuarda } from './guardas';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
 import { edicionDeActor, edicionPj } from './ediciones';
@@ -255,7 +256,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelE
 export function contraConjuro(e: Estado, lanzadorId: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
   const alc = alcanceDe(h.conjuro, h.descripcion);
   const cac = alc.tipo === 'toque' || alc.tipo === 'personal' || /melee spell attack|ataque de conjuro cuerpo a cuerpo/i.test(h.descripcion ?? '');
-  const ap = apuntarArma(e, escenaDe(e, lanzadorId)?.id ?? e.mesa?.activa, lanzadorId, objetivoId, cac ? { cuerpo: alc.pies ?? 5 } : { normal: alc.pies ?? Infinity });
+  const ap = apuntarArma(e, escenaDe(e, lanzadorId)?.id ?? e.mesa?.activa, lanzadorId, objetivoId, cac ? { cuerpo: alc.pies ?? 5 } : { normal: alc.pies ?? Infinity }, undefined, true);
   return ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ...(ap.ayuda ? { ayuda: ap.ayuda } : {}), cobertura: bonoCobertura(ap.cobertura) } : { ...contraObjetivo(e, objetivoId, { cac, atacante: lanzadorId }), cobertura: 0 };
 }
 
@@ -863,7 +864,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       if (!a) continue;
       const llegan = factorDano(d, supera, evasionDe(e, personajeId))(tiradas.map(({ tirada }) => Math.max(0, total(tirada))));
       const n = tiradas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true).dano, 0);
-      golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales)), pvMax: a.pvMax });
+      golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax });
       if (n <= 0) { notas.push(`${a.nombre}: sin daño`); continue; }
       danos.push({ personajeId, n });
       notas.push(`${a.nombre}: ${n} de daño${supera ? ' (superó la salvación)' : ''}`);
@@ -874,15 +875,15 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     const llegan = factorDano(d, supera, evade, cuidado)(tiradas.map(({ tirada }) => Math.max(0, total(tirada))));
     const n = tiradas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i]), 0);
     const quienEs = primerNombre(q.nombre);
-    const despues = Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)));
-    const cdConc = n > 0 && concentracionDe(e, personajeId) ? cdConcentracion(n, edicionDeActor(e, personajeId)) : undefined;
+    const despues = Math.max(0, q.pvActual - Math.max(0, n - colchon(q)));
+    const cdConc = n > pvGuarda(q) && concentracionDe(e, personajeId) ? cdConcentracion(n - pvGuarda(q), edicionDeActor(e, personajeId)) : undefined;
     golpes.push({ personajeId, nombre: quienEs, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: q.pvActual, pvDespues: despues, pvMax: hq.pvMax.total, ...(cdConc ? { concentracion: cdConc } : {}) });
     const conEvasion = evade && d.car === 'des' && d.alSuperar === 'mitad' ? ' (Evasión)' : '';
     if (n <= 0) { notas.push(`${quienEs}: sin daño${conEvasion}`); continue; }
     danos.push({ personajeId, n });
     // [5e] Concentración: CD 10 o la mitad del daño, lo que sea mayor
     const conc = cdConc ? ` · tira Constitución para no perder la concentración (CD ${cdConc})` : '';
-    notas.push(`${quienEs}: ${n} de daño${conEvasion} · PV ${q.pvActual} → ${Math.max(0, q.pvActual - Math.max(0, n - (q.pvTemporales ?? 0)))}${conc}`);
+    notas.push(`${quienEs}: ${n} de daño${conEvasion} · PV ${q.pvActual} → ${Math.max(0, q.pvActual - Math.max(0, n - colchon(q)))}${conc}`);
   }
   return { tiradas, danos, golpes, ...(notas.length ? { nota: notas.join('\n') } : {}) };
 }

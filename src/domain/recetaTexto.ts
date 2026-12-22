@@ -163,7 +163,7 @@ const contextoRasgo = (e: Estado, x: Contexto): ContextoRasgo => ({
 
 export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Buscador): RecetaRasgo | null {
   // Lo que alguien le puso a mano (dados, salvación) manda; los de «al usarlo, elige» tienen su ventana (opcionesUso.ts)
-  if (h.tiradas?.length || h.salvacion || (reglaUsoDe(h) && !reglaEfecto(h.nombre, edicionPj(e, p)))) return null;
+  if ((h.tiradas?.length || h.salvacion || reglaUsoDe(h)) && !reglaEfecto(h.nombre, edicionPj(e, p))) return null;
   const x = contexto(e, p, h);
   const deDados = recetaDados(h, x);
   if (deDados) return deDados;

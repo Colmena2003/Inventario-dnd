@@ -21,6 +21,7 @@ import { tiradaDeValor } from './ataques';
 import { cdConcentracion } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
 import { condicionDe, efectosCondiciones } from './condiciones';
+import { colchon, pvGuarda } from './guardas';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
 import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { atacando, gastar, gastarAtaque, recursoDe, type RecursoTurno } from './economia';
@@ -449,19 +450,24 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   // 7. Lo que baja la vida de cada uno (y la concentración de quien la tenga)
   for (const [id, n] of danoA) {
     const a = actorDe(e, id)!;
-    const despues = Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales));
-    const conc = n > 0 && concentracionDe(e, id) ? cdConcentracion(n, edicionDeActor(e, id)) : undefined;
+    const despues = Math.max(0, a.pvActual - Math.max(0, n - colchon(a)));
+    const conc = n > pvGuarda(a) && concentracionDe(e, id) ? cdConcentracion(n - pvGuarda(a), edicionDeActor(e, id)) : undefined;
     golpes.push({ personajeId: id, nombre: nombreDe(e, id), n, pvAntes: a.pvActual, pvDespues: despues, pvMax: a.pvMax, ...(conc ? { concentracion: conc } : {}) });
     if (n > 0) plan.danos.push({ actorId: id, n });
   }
   // Una acción sin nada que resolver (un rugido, una orden): solo se anuncia y gasta lo suyo
   plan.tarjeta.objetivos = [...resultados.values()];
   if (golpes.length) plan.tarjeta.golpes = golpes;
+  const atacados = ataquesDe(plan.detalle);
+  if (atacados.length) plan.tarjeta.ataques = atacados;
   if (s) plan.tarjeta.salvacion = { car: s.car, cd: s.cd, exito: s.alSuperar === 'mitad' ? 'mitad de daño' : 'no le afecta', ...(s.alFallar ? { alFallar: s.alFallar } : {}), ...(s.soloSiImpacta ? { soloSiImpacta: true } : {}) };
   const nombres = plan.tarjeta.objetivos.map((x) => x.nombre);
   plan.texto = `${i.nombre}: ${nombre}${nombres.length ? ` → ${nombres.join(', ')}` : ''}`;
   return { ok: true, plan };
 }
+
+/** A quién ha atacado y si le da, para quien pueda contraatacar (contraataque.ts). */
+const ataquesDe = (detalle: readonly DetalleGolpe[]) => detalle.flatMap((d) => (d.ataque ? [{ actorId: d.actorId, impacta: d.impacta, cac: !d.ataque.distancia }] : []));
 
 /** El d20 que cuenta (con ventaja, el mayor; con desventaja, el menor). */
 function natural(t: Tirada): number | null {
@@ -529,7 +535,8 @@ export function resolverAtaqueCriatura(e: Estado, entradaId: string): Estado {
   ];
   const r = aplicarResultado(e, w.atacanteId, danosDe(w.atacanteId, w.detalle), w.curas, estadosDe(w.estados, w.detalle), x.fecha);
   const { espera: _w, golpes: _g, ...resto } = x.lanzamiento;
-  const tarjeta: TarjetaLanzamiento = { ...resto, ...(golpes.length ? { golpes } : {}) };
+  const ataques = ataquesDe(w.detalle);
+  const tarjeta: TarjetaLanzamiento = { ...resto, ...(golpes.length ? { golpes } : {}), ...(ataques.length ? { ataques } : {}) };
   return { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId ? { ...x, lanzamiento: tarjeta } : y)) };
 }
 

@@ -141,9 +141,14 @@ export interface EfectoTemporal {
   forma?: FormaDeConjuro;
   /** Lo que cambia los ataques de `lanzadorId` contra quien la lleva: la Maldición del filo, el Voto de enemistad (marcas.ts, apuntar.ts). */
   contra?: ContraMarcado;
+  /** Un escudo que recibe el daño antes que sus PV: con sus propios PV (Arcane Ward) o con dados que se gastan (Bastion of Law). guardas.ts */
+  guarda?: Guarda;
   /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
   acabaAl?: 'atacar' | 'atacar-o-lanzar';
 }
+
+/** `pv`: absorbe solo, hasta 0, y se repone. `dados`: los d8 que le quedan, que se gastan al recibir daño. */
+export type Guarda = { pv: number; max: number } | { dados: number; caras: number };
 
 /** Lo que gana quien puso una marca al atacar a quien la lleva. */
 export interface ContraMarcado {
@@ -716,6 +721,10 @@ export interface Personaje {
    * «resurgimiento» (Resurgimiento salvaje, un uso por un espacio de nivel 1) y «mago» (Archidruida, Mago de la naturaleza).
    */
   formaCanjes?: ('resurgimiento' | 'mago')[];
+  /** Los interruptores de la barra que ha tocado (pasivas.ts). */
+  pasivas?: Record<string, boolean>;
+  /** Qué hace la app con cada una de sus reacciones; la que no está, se pregunta (preferencias.ts). */
+  reacciones?: Record<string, 'sola' | 'nunca'>;
   /** Lo que ha explorado en cada escena con la visión encendida, para verlo igual desde cualquier dispositivo (explorado.ts). */
   explorado?: import('./explorado').Explorado;
 }
@@ -1638,6 +1647,8 @@ export interface TarjetaLanzamiento {
   golpes?: GolpeObjetivo[];
   /** Se repite sobre quien está dentro de su área (no se gasta nada). */
   repeticion?: true;
+  /** El ataque de una criatura: a quién ha atacado, si impacta y si es cuerpo a cuerpo (para contraatacar: contraataque.ts). */
+  ataques?: { actorId: string; impacta: boolean; cac: boolean }[];
   /** El golpe de una criatura aún sin aplicar: espera las reacciones de sus objetivos (ventanaRespuesta.ts, P1). */
   espera?: EsperaRespuesta;
 }
@@ -1690,6 +1701,8 @@ export type EntradaRegistro = {
     ayuda?: string;
     /** En un ataque: hasta dónde llega el arma o el conjuro («5 pies», «80/320 pies»), en pequeño en el mensaje. */
     alcance?: string;
+    /** En un ataque cuerpo a cuerpo: va sin intención de matar (pasivas.ts); a 0 PV, la criatura queda inconsciente. */
+    noLetal?: true;
   }
   /** Quien ataca (o el DM) confirma si el ataque `respondeA` impacta. No sale suelta: la enseña su ataque. */
   | { tipo: 'impacto'; respondeA: string; impacta: boolean }
@@ -1750,6 +1763,10 @@ export interface ObjetivoAplicado {
   /** Su salvación, si la tiró (A2.8, salvaciones.ts): lo que sacó y si la superó (entonces la cantidad ya es la mitad o 0). */
   salvacion?: { car: Caracteristica; cd: number; total: number; supera: boolean };
   temp?: [number, number];
+  /** Los PV de su escudo (Arcane Ward) antes y después, si se llevó parte del golpe. */
+  guarda?: [number, number];
+  /** El golpe no era letal: ha quedado inconsciente en vez de morir. */
+  noqueado?: true;
   /** Un personaje: sus salvaciones de muerte antes y después (un golpe a 0 PV suma fallos). */
   muerte?: [Personaje['muerte'] | null, Personaje['muerte'] | null];
 }

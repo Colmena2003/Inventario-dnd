@@ -26,6 +26,7 @@ import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
 import type { DanoPendiente, DetalleCondicion, Duracion, EntradaRegistro, Estado, FormaDeConjuro, FormaSalvaje, Personaje, PlantillaEfecto, PuestoIniciativa } from '../../domain/tipos';
+import type { Preferencias } from '../../domain/preferencias';
 import type { CanjeForma, ListaFormas } from '../../domain/formasDruida';
 import type { ModoLuz } from '../../domain/luzMano';
 import { prepararSalvacionCondicion } from '../../domain/turnos';
@@ -110,6 +111,8 @@ export interface AreaCombate {
   formaCanje: (personajeId: string, canje: CanjeForma) => string | null;
   /** La luz de la mano desde el token: ponerla (encendida), encenderla, apagarla o guardarla. El motivo si no puede. */
   luzMano: (personajeId: string, objetoId: string, modo: ModoLuz) => string | null;
+  /** Los interruptores de su barra y qué hace la app con cada reacción suya (preferencias.ts). El motivo si no puede. */
+  preferencias: (personajeId: string, cambios: Preferencias) => string | null;
   /** [2024] Guarda sus formas conocidas de Forma salvaje. El motivo si no puede. */
   /** Guarda su lista de bestias. `libre`: sin cupo ni límite de nivel; `nuevas`: los nombres de las de fuera de su nivel, para el registro. */
   formasConocidas: (personajeId: string, lista: ListaFormas, opciones?: { libre?: boolean; nuevas?: string[] }) => string | null;
@@ -384,6 +387,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'luz-mano', personajeId, objetoId, modo, entrada }) || null;
     };
+    const preferencias = (personajeId: string, cambios: Preferencias) => b.hacer({ tipo: 'preferencias-pj', personajeId, ...cambios }) || null;
+
     const formasConocidas = (personajeId: string, l: ListaFormas, op: { libre?: boolean; nuevas?: string[] } = {}) => {
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId });
       if (sin) return sin;
@@ -738,7 +743,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,
-      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, cambiarForma, formaCurar, formaCanje, luzMano, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
+      lanzarHechizo, tirarDanoConjuro, moverArea, colorArea, repetirArea, usarRasgo, formaSalvaje, cambiarForma, formaCurar, formaCanje, luzMano, preferencias, formasConocidas, tirarSalvacionMuerte, marcarSalvacionesMuerte,
     };
   }, [b, lanzarDados, anotarTirada, tirarYAnotar]);
 }

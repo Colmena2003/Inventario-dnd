@@ -17,7 +17,8 @@ import { ataquesDeForma, competenciaBestia, conCuerpoDeForma, esLuna, lanzaEnFor
 import { edicionPj, type Edicion } from './ediciones';
 import { rasgosIniciativa, type RasgoIniciativa } from './iniciativaRasgos';
 import { usa } from './herramientas';
-import { competenciasEquipo, competenteConArma, competenteConArmadura, type CompetenciasEquipo } from './competenciasEquipo';
+import { ajustesPasivas } from './pasivas';
+import { armaDeObjeto, competenciasEquipo, competenteConArma, competenteConArmadura, type CompetenciasEquipo } from './competenciasEquipo';
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
 } from './efectos';
@@ -678,6 +679,12 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     danoMod = sumar(danoMod, o.nombre, o.bonoDano ?? 0);
   }
   danoMod = aplicar(danoMod, h.mods, objetivosDano(distancia, car));
+  // Los interruptores de la barra: Great Weapon Master y Sharpshooter (pasivas.ts)
+  const aDistancia = armaDist || (distancia && armaDeObjeto(o) === 'dart');
+  for (const x of ajustesPasivas(h.p, h.edicion, { pesada: props.has('pesada'), distancia, aDistancia, competente }, h.competencia.total)) {
+    if (x.ataque) bono = sumar(bono, x.origen, x.ataque);
+    danoMod = sumar(danoMod, x.origen, x.dano);
+  }
   const furtivo = furtivoDe(h.p);
 
   const extras = [

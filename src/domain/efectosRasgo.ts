@@ -5,6 +5,7 @@
 // Lo que la app no puede hacer cumplir (que acabe al ponerse una armadura) va como nota en el efecto.
 
 import { pacto } from './conjuros';
+import { guardaDe } from './guardas';
 import type { Edicion } from './ediciones';
 import type { Hoja } from './hoja';
 import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
@@ -375,6 +376,23 @@ const REGLAS: Regla[] = [
   { nombre: /^favored by the gods$/, pon: () => dado('2d4', 'Suma al ataque o salvación') },
   { nombre: /^tactical mind$/, pon: () => dado('1d10', 'Suma a la prueba') },
   { nombre: /^tandem footwork$/, pon: ({ inspiracion }) => dado(`1${inspiracion}`, 'Suma a la iniciativa') },
+  {
+    nombre: /^arcane ward$/, ed: '2024',
+    pon: ({ p }) => ({ lema: 'Gasta un espacio: tu escudo recupera el doble de su nivel en PV', objetivos: 'yo', conEspacio: true, coste: 0, guarda: 'repone', ...(guardaDe(p) ? {} : { bloqueo: 'El escudo sale al lanzar una abjuración con un espacio' }) }),
+  },
+  {
+    nombre: /^bastion of law$/,
+    pon: ({ p }) => ({
+      lema: 'De 1 a 5 puntos: un escudo de tantos d8, que quien lo lleva gasta para restar daño', objetivos: 'aliado', libre: true, tope: 5, guarda: 'dados', unico: true,
+      efecto: efecto('Bastion of Law', { tipo: 'descanso', descanso: 'largo' }, [], { lanzadorId: p.id }), cambio: 'Le protege un escudo de d8',
+    }),
+  },
+  // [2024] Storm's Thunder: 1d8 de trueno a quien le ha dañado (contraataque.ts la ofrece en su momento)
+  {
+    nombre: /^(?:goliath \(storm giant ancestry\)|storm's thunder)$/, ed: '2024', usos: ({ pb }) => ({ max: pb, recarga: 'Descanso largo' }),
+    pon: () => ({ lema: 'Reacción al recibir daño a 60 pies: 1d8 de trueno a quien te lo ha hecho', objetivos: 'enemigo', dados: '1d8', tipoDados: 'dano', etiqueta: 'trueno' }),
+  },
+  { nombre: /^sun shield$/, pon: ({ hj }) => ({ lema: `Reacción si te golpean cuerpo a cuerpo con tu luz encendida: ${Math.max(0, 5 + hj().mod.sab)} de daño radiante`, objetivos: 'enemigo', dados: String(Math.max(0, 5 + hj().mod.sab)), tipoDados: 'dano', etiqueta: 'radiante' }) },
   { nombre: /^protective field$/, pon: ({ psi, hj }) => dado(conSuma(`1${psi}`, hj().mod.int), 'Reduce el daño') },
   { nombre: /^psionic strike$/, pon: ({ psi, hj }) => ({ lema: `${conSuma(`1${psi}`, hj().mod.int)} de fuerza a quien acabas de herir`, objetivos: 'yo', dados: conSuma(`1${psi}`, hj().mod.int), tipoDados: 'dano', etiqueta: 'fuerza' }) },
   { nombre: /^wails from the grave$/, pon: ({ nivel }) => { const n = Math.ceil(Math.ceil(nivel / 2) / 2); return { lema: `${n}d6 necrótico a otra criatura a 30 pies`, objetivos: 'yo', dados: `${n}d6`, tipoDados: 'dano', etiqueta: 'necrótico' }; } },

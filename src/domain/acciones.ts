@@ -11,6 +11,7 @@
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { sincronizarCirculos } from './circulosDruida';
 import { cambiarForma, motivoCambio, sincronizarPolimorfos } from './polimorfar';
+import { cambiarPreferencias, motivoPreferencias, type Preferencias } from './preferencias';
 import { aplicarCanje, cambiarConocidas, cambiarUsosForma, motivoCanje, motivoConocidas, motivoNoForma, pagaConForma, permitirCambioForma, usosQuedan, usosQueGasta, type CanjeForma } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
@@ -173,6 +174,7 @@ export type CuerpoAccion =
   | { tipo: 'forma-curar'; personajeId: string; nivel: number; pacto?: true; tirada: Tirada; entrada?: EntradaRegistro; sinGasto?: true }
   /** [2024] Sus formas conocidas de Forma salvaje: las claves del compendio de criaturas (formasDruida.ts). */
   // `extra` y `ocultas`: las que se añade o se quita a mano. `libre`: sin el cupo ni el cambio por descanso largo (el Máster lo permite)
+  | ({ tipo: 'preferencias-pj'; personajeId: string } & Preferencias)
   | { tipo: 'formas-conocidas'; personajeId: string; claves: string[]; extra?: string[]; ocultas?: string[]; libre?: true; entrada?: EntradaRegistro }
   /** Otra forma con el conjuro que ya mantiene (Cambio de forma, Formas animales): una acción (polimorfar.ts). */
   | { tipo: 'cambiar-forma'; lanzadorId: string; formas: Record<string, FormaDeConjuro>; entrada?: EntradaRegistro; sinGasto?: true }
@@ -438,6 +440,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       if (a.tirada.quien !== p.id || d.length !== a.nivel || d.some((x) => x.tipo !== 'd8') || a.tirada.modificador) return 'La tirada no es la de ese espacio';
       return null;
     }
+    case 'preferencias-pj': return pj(a.personajeId) ?? (personaje(e, a.personajeId) ? motivoPreferencias(a) : 'Ese personaje ya no está');
     case 'formas-conocidas': {
       const m = pj(a.personajeId);
       const p = e.personajes.find((x) => x.id === a.personajeId);
@@ -794,6 +797,7 @@ function reducir(e: Estado, a: Accion): Estado {
       const conTarjeta = a.entrada ? anotar(g, a.entrada) : g;
       return { ...conTarjeta, records: sumarUso(conTarjeta.records, p.id, 'rasgo', h.nombre) };
     }
+    case 'preferencias-pj': return cambiarPreferencias(e, a.personajeId, a);
     case 'formas-conocidas': {
       const x = cambiarConocidas(e, a.personajeId, a);
       return a.entrada ? anotar(x, a.entrada) : x;

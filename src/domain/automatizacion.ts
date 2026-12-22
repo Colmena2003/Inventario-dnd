@@ -12,6 +12,7 @@ import { combinarModos, crearTirada, criticoDe, estiloDe, total, type Tirada } f
 import { aplicar, valor } from './efectos';
 import { edicionDe, edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
+import { fijarGuarda, pvGuarda } from './guardas';
 import { hoja } from './hoja';
 import { cambiarPv } from './personajes';
 import { conArmaduraPesada, FURIA, primerNombre } from './reglas';
@@ -122,6 +123,12 @@ export function estadoMuerte(p: Pick<Personaje, 'pvActual' | 'muerte'>): EstadoM
  */
 export function recibirDano(e: Estado, id: string, n: number): Estado {
   const p = e.personajes.find((x) => x.id === id);
+  // El Arcane Ward recibe el golpe en su lugar; a quien lo lleva solo le llega lo que sobra (guardas.ts)
+  const guarda = pvGuarda(p);
+  if (guarda > 0) {
+    const sin = fijarGuarda(e, id, guarda - Math.min(guarda, n));
+    return n > guarda ? recibirDano(sin, id, n - guarda) : sin;
+  }
   // [2014] Forma salvaje: si el golpe deja a la bestia a 0, vuelve a su forma y le llega lo que sobra («any excess
   // damage carries over to your normal form»). Lo que sigue (caer, salvaciones de muerte) ya es con sus PV de siempre
   const sobra = p ? sobraDeForma(p, n) : null;

@@ -20,6 +20,7 @@ import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
+import { tiroSinEstorbos } from './pasivas';
 import { reglasMesaDe } from './reglasMesa';
 import { veA } from './visionMesa';
 import type { Estado } from './tipos';
@@ -213,13 +214,15 @@ export function unicoEnemigoAlAlcance(e: Estado, escenaId: string, atacanteId: s
  * Lo que dice el mapa de atacar a `objetivoId` con un arma de este alcance. null si alguno de los dos no está en el
  * tablero de esa escena (entonces el ataque va como antes, sin mirar distancias).
  */
-export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId: string, objetivoId: string, alcance: AlcanceArma | undefined, arma = 'el arma'): Apunte | null {
+export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId: string, objetivoId: string, alcance: AlcanceArma | undefined, arma = 'el arma', conjuro = false): Apunte | null {
   if (!escenaId || atacanteId === objetivoId) return null;
   const fa = fichaDeActor(e, escenaId, atacanteId), fb = fichaDeActor(e, escenaId, objetivoId);
   if (!fa || !fb) return null;
   const pies = piesEntre(e, fa, fb);
   const x = escenaPorId(e, escenaId);
-  const cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
+  // Lo que sus dotes de tiro quitan de en medio (Sharpshooter, Crossbow Expert, Spell Sniper…)
+  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro });
+  let cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
   const alc = alcance ?? { cuerpo: 5 };
   const motivos: string[] = [];
   let forma: Apunte['forma'], motivoNo: string | undefined;
@@ -228,17 +231,18 @@ export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId:
     forma = 'distancia';
     const largo = alc.largo ?? alc.normal;
     if (pies > largo) motivoNo = `Está a ${pies} pies y ${arma} llega a ${largo}`;
-    else if (pies > alc.normal) { motivos.push(`a más de ${alc.normal} pies`); }
+    else if (pies > alc.normal && !tiro.lejos) { motivos.push(`a más de ${alc.normal} pies`); }
     // [5e] Atacar a distancia con un enemigo que te ve a 5 pies (y puede actuar) es con desventaja
     if (!motivoNo) {
       const pegado = fichasVivas(e, escenaId).some((f) => f.id !== fa.id && f.actorId !== objetivoId && hostiles(e, atacanteId, f.actorId) && enPie(e, f.actorId) && piesEntre(e, fa, f) <= 5)
         || (hostiles(e, atacanteId, objetivoId) && enPie(e, objetivoId) && pies <= 5);
-      if (pegado) { motivos.push('con un enemigo a 5 pies'); }
+      if (pegado && !tiro.pegado) { motivos.push('con un enemigo a 5 pies'); }
     }
   } else {
     forma = 'cuerpo';
     motivoNo = `Está a ${pies} pies y ${arma} llega a ${alc.cuerpo ?? 5}`;
   }
+  if (forma === 'distancia' && tiro.cobertura && cobertura !== 'total') cobertura = 0;
   if (!motivoNo && cobertura === 'total') motivoNo = 'Tiene cobertura total: no hay línea hasta él';
   const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies, atacante: atacanteId, escenaId });
   motivos.push(...contra.desv);

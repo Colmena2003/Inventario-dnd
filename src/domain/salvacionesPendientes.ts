@@ -11,6 +11,7 @@ import { actorDe, cambiarCondicionesActor, danarAjustado } from './actor';
 import { automatico } from './automatismos';
 import { cdConcentracion } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
+import { colchon, pvGuarda } from './guardas';
 import { azar, total, type Tirada } from './dados';
 import { edicionDeActor } from './ediciones';
 import { incapaz, NOMBRE_PRUEBA, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
@@ -128,9 +129,9 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
 /** La fila del daño que le ha llegado (con su vida antes y después), para la tarjeta. */
 function golpeDe(e: Estado, id: string, nombre: string, n: number, supera?: boolean): GolpeObjetivo {
   const a = actorDe(e, id)!;
-  const conc = n > 0 && concentracionDe(e, id) ? cdConcentracion(n, edicionDeActor(e, id)) : undefined;
+  const conc = n > pvGuarda(a) && concentracionDe(e, id) ? cdConcentracion(n - pvGuarda(a), edicionDeActor(e, id)) : undefined;
   return {
-    personajeId: id, nombre, n, ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales)), pvMax: a.pvMax,
+    personajeId: id, nombre, n, ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax,
     ...(conc ? { concentracion: conc } : {}),
   };
 }

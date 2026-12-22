@@ -1,5 +1,6 @@
 // Alta, edición y baja de personajes desde el editor de la interfaz.
 
+import { fijarGuarda, pvGuarda } from './guardas';
 import { hoja } from './hoja';
 import { nuevoId } from './reglas';
 import type { Estado, Personaje } from './tipos';
@@ -63,6 +64,12 @@ export function cambiarPv(e: Estado, id: string, delta: number, opciones: { resu
   // [5e] Una curación normal no levanta a un muerto: solo Revivir y similares (`resucita`)
   if (delta > 0 && !opciones.resucita && estaMuerto(p)) {
     return { estado: e, antes: p.pvActual, despues: p.pvActual, tempAntes: p.pvTemporales ?? 0, temp: p.pvTemporales ?? 0 };
+  }
+  // El Arcane Ward se lleva el golpe antes que los PV temporales; lo que sobra sigue su camino (guardas.ts)
+  const guarda = delta < 0 ? pvGuarda(p) : 0;
+  if (guarda > 0) {
+    const para = Math.min(guarda, -delta);
+    return cambiarPv(fijarGuarda(e, id, guarda - para), id, delta + para, opciones);
   }
   const max = hoja(e, p).pvMax.total;
   const tempAntes = p.pvTemporales ?? 0;

@@ -19,6 +19,7 @@ import { dadoSuperioridad, dadosSuperioridad, esManiobra, esSuperioridad, leerMa
 import { condicionDe } from './condiciones';
 import { darEspacio, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
+import { colchon, notaDados, reponerGuarda } from './guardas';
 import { crearTirada, estiloDe, parsearFormula, CASEROS, textoCritico, total, type Tirada } from './dados';
 import { reglasMesaDe } from './reglasMesa';
 import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
@@ -96,6 +97,8 @@ export interface OpcionRasgo {
   unico?: boolean;
   /** Los PV temporales son el doble de lo que salga (Manto de inspiración de 2024). */
   doble?: true;
+  /** Con un espacio, repone su Arcane Ward el doble del nivel («repone»); o deja un escudo de tantos d8 como puntos gaste. */
+  guarda?: 'repone' | 'dados';
   /** Condición que gana quien lo usa mientras dure el efecto (Invisible), y cuándo acaba antes. */
   condicionYo?: string;
   acabaAl?: EfectoTemporal['acabaAl'];
@@ -111,7 +114,7 @@ export interface OpcionRasgo {
   bloqueo?: string;
 }
 
-export interface Reposicion { espacios?: number[]; pacto?: number; puntos?: { habilidadId: string; n: number } }
+export interface Reposicion { espacios?: number[]; pacto?: number; puntos?: { habilidadId: string; n: number }; /** PV de su Arcane Ward. */ guarda?: number }
 
 export interface RecetaRasgo {
   id: IdReceta;
@@ -727,7 +730,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         const bruto = cantidad;
         const n = ajustarDano(a, !s.supera ? bruto : alSuperar === 'mitad' ? Math.floor(bruto / 2) : 0, etiqueta, true).dano;
         if (n > 0) plan.dano = n;
-        golpes.push({ personajeId: id, nombre, n, ...(s.supera ? { supera: true } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - a.pvTemporales)), pvMax: a.pvMax });
+        golpes.push({ personajeId: id, nombre, n, ...(s.supera ? { supera: true } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax });
       }
       criaturas.push(plan);
       objetivosSalv.push({ personajeId: id, nombre, cambios: cambiosC, salvacion: vista });
@@ -757,6 +760,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const nuevoEfecto = (): EfectoTemporal => ({
     ...plantilla!, id: nuevoId('ef'), origen: primerNombre(p.nombre), ...(op?.unico ? { lanzadorId: p.id } : {}), ...(lanzamientoId ? { lanzamientoId } : {}), ...(op?.acabaAl ? { acabaAl: op.acabaAl } : {}), ...(op?.marca && h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
     // Palabras inquietantes: lo que ha salido en el dado, restado mientras dure la marca
+    ...(op?.guarda === 'dados' ? { guarda: { dados: gasta, caras: 8 }, modificadores: notaDados(gasta, 8) } : {}),
     ...(op?.resta && cantidad ? { modificadores: [{ objetivo: op.resta, valor: -cantidad }, ...plantilla!.modificadores] } : {}),
   });
   const efecto: EfectoTemporal | undefined = plantilla && !marcado ? nuevoEfecto() : undefined;
@@ -775,7 +779,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     ] });
     return { id: q.id, ...(curaDados ? { cura: cantidad } : {}), ...(temp ? { temporales: temp } : {}), ...(plantilla ? { efecto: nuevoEfecto() } : {}) };
   });
-  const repone = op?.repone;
+  const repone: Reposicion | undefined = op?.guarda === 'repone' && espacio ? { guarda: 2 * espacio.nivel } : op?.repone;
   const temporales = r.temporales && r.temporales > (p.pvTemporales ?? 0) ? r.temporales : undefined;
   const recuperaEspacio = op?.accion === 'crear' ? op.nivelEspacio : undefined;
   const gastos = [
@@ -833,6 +837,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
 /** «Recupera un espacio de nivel 2, 3 puntos». */
 const textoRepone = (p: Personaje, r: Reposicion): string[] => [
   ...(r.espacios?.length ? [`Recupera ${r.espacios.length === 1 ? 'un espacio' : 'espacios'} de nivel ${r.espacios.join(', ')}`] : []),
+  ...(r.guarda ? [`Su Arcane Ward recupera ${r.guarda} PV`] : []),
   ...(r.pacto ? [`Recupera ${r.pacto} ${r.pacto === 1 ? 'espacio' : 'espacios'} de pacto`] : []),
   ...(r.puntos ? [`Recupera ${r.puntos.n} de ${p.habilidades?.find((x) => x.id === r.puntos!.habilidadId)?.nombre ?? 'sus puntos'}`] : []),
 ];
@@ -908,6 +913,7 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
     // Sobre lo que haya al guardar: un espacio que ya ha vuelto no crea otro de más
     for (const n of plan.repone.espacios ?? []) if (r.personajes.find((x) => x.id === p.id)?.espaciosUsados?.[n - 1]) r = gastarEspacio(r, p.id, n, -1);
     for (let i = 0; i < (plan.repone.pacto ?? 0); i++) r = gastarPacto(r, p.id, -1);
+    if (plan.repone.guarda) r = reponerGuarda(r, p.id, plan.repone.guarda);
     const pts = plan.repone.puntos;
     if (pts) r = conPersonaje(r, p.id, (x) => ({ ...x, habilidades: (x.habilidades ?? []).map((y) => (y.id === pts.habilidadId && y.usosMax != null ? { ...y, usos: Math.min(y.usosMax, (y.usos ?? y.usosMax) + pts.n) } : y)) }));
   }

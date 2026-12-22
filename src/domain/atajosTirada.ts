@@ -22,6 +22,7 @@ import { agotadoRecurso, gastar } from './economia';
 import { edicionPj, type Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { espacioPara } from './reacciones';
+import { FURIA } from './reglas';
 import { costeDe, puntosHechiceria } from './metamagia';
 import { esPresagio } from './descanso';
 import type { Caracteristica, Estado, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
@@ -29,7 +30,7 @@ import { quitarEfecto } from './uso';
 
 export type IdAtajo =
   | 'inspiracion' | 'cortantes' | 'suerte' | 'puas' | 'doblar' | 'augurio' | 'indomable' | 'diamante' | 'pies' | 'presciencia'
-  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio';
+  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio';
 
 /** Lo que gasta: la marca (un efecto), usos o puntos de un rasgo, o un espacio para un conjuro. */
 export type GastoAtajo =
@@ -310,6 +311,20 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
     const b = Math.max(1, mod(e, p, 'car'));
     r.push({ id: 'gloriosa', nombre: 'Defensa gloriosa', etiqueta: `Defensa gloriosa +${b} CA`, titulo: `Reacción (te quedan ${gloriosa.q}): +${b} a la CA ${aQuien} contra este ataque`, ajuste: () => sumar(-b), uso: uso([gloriosa.gasto], true) });
   }
+  // Gift of the Metallic Dragon (competencia veces): +competencia a la CA, a ti o a un aliado a 5 pies
+  const pb = () => hoja(e, p).competencia.total;
+  const alas = conUsos(p, /^gift of the metallic dragon$/, pb());
+  if (alas) r.push({ id: 'alas', nombre: 'Alas protectoras', etiqueta: `Alas +${pb()} CA`, titulo: `Reacción (te quedan ${alas.q}): +${pb()} a la CA ${aQuien} contra este ataque`, ajuste: () => sumar(-pb()), uso: uso([alas.gasto], true) });
+  // [2024] Gathered Whispers, Unearthly Scream (competencia veces): +competencia a tu CA contra este ataque
+  const grito = contraMi ? conUsos(p, /^gathered whispers$/, pb()) : null;
+  if (grito) r.push({ id: 'grito', nombre: 'Grito sobrenatural', etiqueta: `Grito +${pb()} CA`, titulo: `Reacción (te quedan ${grito.q}): +${pb()} a tu CA contra este ataque`, ajuste: () => sumar(-pb()), uso: uso([grito.gasto], true) });
+  // Form of the Beast, la cola: +1d8 a la CA mientras dure la Furia
+  if (contraMi && (p.efectos ?? []).some((x) => x.nombre === FURIA) && habs.some(es(/^form of the beast$/))) {
+    r.push({ id: 'cola', nombre: 'Cola', etiqueta: 'Cola +1d8 CA', titulo: 'Reacción (si has elegido la cola, a 10 pies): +1d8 a tu CA contra este ataque', seleccion: sel(8), ajuste: (n) => sumar(-n, '1d8'), uso: uso([], true) });
+  }
+  // Second Chance (mediano, una por descanso): el atacante repite la tirada
+  const segunda = contraMi ? conUsos(p, /^second chance$/, 1) : null;
+  if (segunda) r.push({ id: 'segunda', nombre: 'Segunda oportunidad', etiqueta: 'Segunda oportunidad', titulo: 'Reacción (una por descanso): el atacante repite el d20', seleccion: { d20: 1 }, ajuste: (n) => ({ tipo: 'repetir', valor: n, quedar: 'nuevo' }), uso: uso([segunda.gasto], true) });
   // Desvío arcano (Magia de guerra): +2 a la CA
   if (contraMi && habs.some(es(/^(arcane deflection|desvio arcano)$/))) {
     r.push({ id: 'desvio', nombre: 'Desvío arcano', etiqueta: 'Desvío arcano +2 CA', titulo: 'Reacción: +2 a la CA contra este ataque (hasta tu próximo turno, solo trucos)', ajuste: () => sumar(-2), uso: uso([], true) });
