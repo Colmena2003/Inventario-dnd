@@ -51,6 +51,7 @@ Lo demás (ediciones, pruebas, estética, novedades, Discord) ya está en las in
 ## Licencia
 
 El código está bajo licencia [MIT](LICENSE). Los recursos de terceros conservan la suya: los iconos de game-icons.net son CC BY
-3.0 (el crédito sale también en la configuración de la app); los iconos de Baldur's Gate 3 son de Larian Studios y se usan solo
+3.0 (el crédito sale también en la configuración de la app); los dígitos son de [Eczar](https://github.com/rosettatype/eczar), con licencia
+OFL 1.1 (`src/styles/fuentes/OFL-Eczar.txt`); los iconos de Baldur's Gate 3 son de Larian Studios y se usan solo
 en privado; los textos de reglas de D&D pertenecen a sus titulares. Para abrir la app al público solo valdría el SRD 5.1 y 5.2
 (CC BY 4.0) y habría que cambiar esos iconos.
