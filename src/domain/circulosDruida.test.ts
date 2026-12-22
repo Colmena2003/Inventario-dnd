@@ -159,7 +159,7 @@ describe('Entidad simbiótica, Ira del mar, Tierra y Fuego salvaje', () => {
 
   it('Compañero salvaje de 2024: con un uso de Forma salvaje o con un espacio', () => {
     const e0 = druida('2024', 5, 'Circle of the Land', ['Wild Companion']);
-    const { e, plan } = usar(e0, 'Wild Companion', { opcion: 'companero-espacio' });
+    const { e, plan } = usar(e0, 'Wild Companion', { opcion: 'companero-espacio', invoca: { clave: 'owl|xmm', cuantas: 1, ficha: { nombre: 'Owl', habilidades: [] } } as never });
     expect(plan.espacio?.nivel).toBe(1);
     expect(usosFormaDe(e, yo(e))).toBe(usosFormaDe(e0, yo(e0)));
     expect(receta(druida('2014', 5, 'x', ['Wild Companion']), 'Wild Companion').opciones).toHaveLength(1);

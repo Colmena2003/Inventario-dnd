@@ -347,6 +347,8 @@ const CURADO: Record<string, Partial<UsoTexto>> = {
   // Lanzan un conjuro como acción adicional y sus usos van con el rasgo, no con el conjuro
   'ethereal step': { coste: 'Acción adicional', usos: { max: { fijo: 1 }, recarga: 'Descanso corto' } },
   'mantle of majesty': { coste: 'Acción adicional', usos: { max: { fijo: 1 }, recarga: 'Descanso largo' } },
+  // El primero lanza Summon Beast como acción adicional; el segundo, Summon Dragon con la acción del conjuro
+  'beasts of ill omen': { coste: 'Acción adicional' }, 'dragon companion': { coste: 'Acción' },
   // El importador deja una referencia rota donde pone «Channel Divinity»
   'elemental smite': { paga: { reserva: 'canalizar', n: 1 } },
   // La reacción es de una de sus opciones (Mobile Flourish), no del rasgo

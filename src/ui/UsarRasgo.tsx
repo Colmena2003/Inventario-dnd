@@ -3,20 +3,21 @@
 // el más herido de la party y lo que le falta. Al confirmar, se gasta, se cura o se aplica el efecto y queda la
 // tarjeta en el registro.
 
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
 const DialogoForma = lazy(() => import('./FormaSalvaje').then((m) => ({ default: m.DialogoForma })));
 import { actorDe } from '../domain/actor';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { modoVida } from '../domain/vidaToken';
 import { Token } from './Token';
+import { traeCompanero } from '../domain/companeros';
 import { condicionDe } from '../domain/condiciones';
 import { opcionesLanzamiento, type OpcionLanzamiento } from '../domain/conjuros';
 import { nombreCar } from '../domain/habilidades';
 import { hoja } from '../domain/hoja';
 import { prepararRasgo, quedanDe, type RecetaRasgo } from '../domain/rasgosAuto';
 import { primerNombre } from '../domain/reglas';
-import type { Estado, HabilidadPj, Personaje } from '../domain/tipos';
+import type { Estado, HabilidadPj, InvocaDe, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { textoCritico } from '../domain/dados';
 import { useAvisar } from './avisos';
@@ -29,6 +30,7 @@ import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
 import { IconoRasgo } from './glifos';
 import { CartasEleccion } from './CartasEleccion';
+import { ElegirCompanero } from './ElegirInvocacion';
 import { iconoBg3DeNombre } from './iconosBg3';
 import { costeDeRasgo } from '../domain/circulosDruida';
 import '../styles/formaSalvaje.css';
@@ -83,6 +85,8 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const [claveEsp, setClaveEsp] = useState<string | null>(null);
   // Contra enemigos con salvación: a qué criaturas (tiran solas la suya). Expulsar, a todas las que quiera; lo demás, a una
   const [criaturas, setCriaturas] = useState<string[]>([]);
+  // El compañero que trae (el defensor, la bestia, el draco…)
+  const [traido, setTraido] = useState<InvocaDe | null>(null);
   // Los demás aliados a los que alcanza (Vínculo alentador, Manto de inspiración): salen marcados los que caben
   const [tambien, setTambien] = useState<string[]>([]);
   const envenenado = objetivo.condiciones.some((c) => condicionDe(c) === 'envenenado');
@@ -115,8 +119,11 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   }, [opcionId]);
 
   const gastaEspacio = (!!receta.castigo && !gratis) || !!opcion?.conEspacio || opcion?.accion === 'convertir';
-  const espacios = gastaEspacio ? opcionesLanzamiento(p, 1, [], edicionPj(estado, p)) : [];
+  const espacios = gastaEspacio ? opcionesLanzamiento(p, opcion?.espacioMin ?? 1, [], edicionPj(estado, p)) : [];
   const espacio = espacios.find((o) => claveEspacio(o) === claveEsp) ?? espacios[0];
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const trae = useMemo(() => (opcion?.trae && !opcion.bloqueo ? traeCompanero(opcion.trae, p, edicionPj(estado, p), hoja(estado, p)) : null), [opcion?.trae, opcion?.bloqueo, estado, p]);
 
   const eleccion = {
     personajeId: p.id, habilidadId: h.id, ...(receta.cura ? (curadoId ? { objetivoId: curadoId } : {}) : { objetivoId: objetivo.id }),
@@ -128,6 +135,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
     ...(critico ? { critico: true } : {}),
     ...(extra ? { extra: true } : {}),
     ...(menos ? { menos } : {}),
+    ...(trae && traido ? { invoca: traido } : {}),
     ...(criaturas.length ? { criaturas } : {}),
     ...(varios && tambien.length ? { tambien } : {}),
   };
@@ -201,6 +209,8 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
         </ul>
 
         {opcion?.descripcion && <p className="or-comun">{opcion.descripcion}</p>}
+
+        {trae && <ElegirCompanero key={opcion!.trae} trae={trae} edicion={edicionPj(estado, p)} valor={traido} onValor={setTraido} />}
 
         {receta.castigo?.gratis && (
           <div className="lz-bloque">

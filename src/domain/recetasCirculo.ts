@@ -134,7 +134,7 @@ export function recetaCirculo(e: Estado, p: Personaje, h: HabilidadPj): RecetaRa
         ...base, lema,
         opciones: [{
           id: 'fuego', texto: 'Invocar al espíritu', icono: 'Summon Wildfire Spirit', lema, ...contra('2d6', 'fuego', 'des', 'no recibe nada'), varias: true, cambio: EFECTO_FUEGO,
-          efecto: efecto(EFECTO_FUEGO, HORA, [nota('Su espíritu actúa después de él: con la adicional, le manda')]), pendiente: 'El Máster pone la ficha del espíritu (Wildfire Spirit, en el compendio de criaturas)',
+          efecto: efecto(EFECTO_FUEGO, HORA, [nota('Su espíritu actúa después de él: con la adicional, le manda')]), trae: 'fuego', sustituye: [EFECTO_FUEGO],
         }],
       };
     }
@@ -150,7 +150,7 @@ export function recetaCirculo(e: Estado, p: Personaje, h: HabilidadPj): RecetaRa
     case 'companero': {
       const lema = ed === '2014' ? `Lanza Encontrar familiar sin componentes: un feérico que dura ${horasForma(nivel)} ${horasForma(nivel) === 1 ? 'hora' : 'horas'}` : 'Lanza Encontrar familiar sin componentes: un feérico que dura hasta tu descanso largo';
       const ef: PlantillaEfecto = { ...efecto(EFECTO_COMPANERO, horasForma(nivel) * HORA, [nota('Su familiar es feérico')]), ...(ed === '2024' ? { duracion: { tipo: 'descanso' as const, descanso: 'largo' as const } } : {}) };
-      const comun = { icono: 'Wild Companion', lema, objetivos: 'yo' as const, cambio: EFECTO_COMPANERO, efecto: ef, sustituye: [EFECTO_COMPANERO], pendiente: 'El Máster pone la ficha del familiar' };
+      const comun = { icono: 'Wild Companion', lema, objetivos: 'yo' as const, cambio: EFECTO_COMPANERO, efecto: ef, sustituye: [EFECTO_COMPANERO], trae: 'familiar' as const };
       return {
         ...base, lema,
         opciones: [{ id: 'companero', texto: 'Con Forma salvaje', ...comun }, ...(ed === '2024' ? [{ id: 'companero-espacio', texto: 'Con un espacio', ...comun, coste: 0, conEspacio: true }] : [])],
