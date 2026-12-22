@@ -27,12 +27,15 @@ import { FURIA } from './reglas';
 import { costeDe, puntosHechiceria } from './metamagia';
 import { esPresagio, gastarDadoGolpe } from './descanso';
 import { respuestaDeRasgo, type RespuestaAutomatica } from './respuestasRasgo';
-import type { Caracteristica, Estado, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
-import { quitarEfecto } from './uso';
+import { heroicaDe, textoHeroica } from './inspiracionHeroica';
+import { familiarDe } from './companeros';
+import { hastaTurno, nota } from './piezasRasgo';
+import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
+import { aplicarEfecto, quitarEfecto } from './uso';
 
 export type IdAtajo =
   | 'inspiracion' | 'cortantes' | 'suerte' | 'puas' | 'doblar' | 'augurio' | 'indomable' | 'diamante' | 'pies' | 'presciencia'
-  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio';
+  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio' | 'heroica' | 'familiar';
 
 /** Lo que gasta: la marca (un efecto), usos o puntos de un rasgo, o un espacio para un conjuro. */
 export type GastoAtajo =
@@ -47,7 +50,9 @@ export type GastoAtajo =
   | { tipo: 'agotamiento' };
 
 /** Lo que va en la acción: quién lo usa, qué gasta y si gasta su reacción. */
-export type UsoAtajo = { personajeId: string; gastos: GastoAtajo[]; reaccion?: true };
+export type UsoAtajo = { personajeId: string; gastos: GastoAtajo[]; reaccion?: true;
+  /** El efecto que deja, y en quién (en 2024, la Parada de Duelista defensivo y Protección duran hasta su próximo turno). */
+  deja?: { id: string; efecto: EfectoTemporal } };
 
 export interface Atajo {
   /** El de la tabla o, en uno casero (P4), `casero-<id del rasgo>`. */
@@ -143,6 +148,18 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
     r.push({
       id: 'inspiracion', nombre: 'Inspiración bárdica', etiqueta: `Inspiración +1d${caras}`, titulo: `Gasta tu inspiración bárdica: suma 1d${caras}`,
       seleccion: sel(caras), ajuste: (n) => sumar(n, `1d${caras}`), uso: uso([{ tipo: 'efecto', efectoId: insp.id }]),
+    });
+  }
+
+  // Inspiración heroica (inspiracionHeroica.ts): 2024 repite el dado; 2014, ventaja si no la tenía ya
+  const heroica = heroicaDe(p);
+  if (heroica && mia && d20 && (ed === '2024' || c.t.modo !== 'ventaja')) {
+    r.push({
+      id: 'heroica', nombre: 'Inspiración heroica', etiqueta: ed === '2024' ? 'Inspiración heroica ↻' : `Inspiración (${c.t.modo ? 'sin desventaja' : 'ventaja'})`, titulo: `Gasta tu inspiración: ${textoHeroica(ed)}`,
+      seleccion: { d20: 1 },
+      // Con ventaja se repite el dado bajo: queda el mejor de los dos
+      ajuste: (n) => (ed === '2024' ? { tipo: 'repetir', valor: n, quedar: c.t.modo === 'ventaja' ? 'mayor' : 'nuevo' } : { tipo: 'modo', modo: 'ventaja', valor: n }),
+      uso: uso([{ tipo: 'efecto', efectoId: heroica.id }]),
     });
   }
 
@@ -289,6 +306,12 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
     }
   }
 
+  // [2024] Warlike Familiar: la reacción es de su familiar, no suya. «The bonus is equal to your Proficiency Bonus»
+  if (d20 && (contraMi || contraAliado) && habs.some(es(/^warlike familiar$/)) && familiarDe(p)) {
+    const b = hoja(e, p).competencia.total;
+    r.push({ id: 'familiar', nombre: 'Familiar guerrero', etiqueta: `Familiar +${b} CA`, titulo: `Reacción de tu familiar, si está a 5 pies: +${b} a la CA ${aQuien} contra este ataque`, ajuste: () => sumar(-b), uso: uso([]) });
+  }
+
   // ── Contra el golpe de una criatura que espera ──
   if (!reaccion || !d20 || (!contraMi && !contraAliado)) return r;
 
@@ -310,13 +333,21 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
     r.push({ id: 'entropica', nombre: 'Guarda entrópica', etiqueta: 'Guarda entrópica', titulo: 'Reacción (una por descanso): desventaja a este ataque', seleccion: { d20: 1 }, ajuste: desventaja, uso: uso([entropica.gasto], true) });
   }
   // Estilo de combate Protección: con escudo, desventaja al ataque a un aliado a 5 pies
+  // [2024] «and all other attack rolls against the target until the start of your next turn»
   if (contraAliado && c.t.modo !== 'desventaja' && habs.some(es(/^(protection|proteccion)$/))) {
-    r.push({ id: 'proteccion', nombre: 'Protección', etiqueta: 'Protección', titulo: 'Reacción (con escudo, a 5 pies): desventaja al ataque a tu aliado', seleccion: { d20: 1 }, ajuste: desventaja, uso: uso([], true) });
+    const aliado = c.contra!.find((id) => id !== p.id && esPj(e, id))!;
+    const deja = ed === '2024' ? { deja: { id: aliado, efecto: { id: `ef-proteccion-${c.t.id}`, nombre: 'Protección', origen: p.nombre, lanzadorId: p.id, duracion: hastaTurno('inicio', p.id), modificadores: [nota('Los ataques contra ti tienen desventaja'), nota('Se acaba si quien te protege se aleja más de 5 pies')] } } } : {};
+    r.push({
+      id: 'proteccion', nombre: 'Protección', etiqueta: 'Protección', titulo: `Reacción (con escudo, a 5 pies): desventaja al ataque a tu aliado${ed === '2024' ? ' y a los demás hasta tu próximo turno' : ''}`,
+      seleccion: { d20: 1 }, ajuste: desventaja, uso: { ...uso([], true), ...deja },
+    });
   }
   // Duelista defensivo: +competencia a la CA contra un ataque cuerpo a cuerpo
   if (contraMi && c.cac && habs.some(es(/^(defensive duelist|duelista defensivo)$/))) {
     const b = hoja(e, p).competencia.total;
-    r.push({ id: 'duelista', nombre: 'Duelista defensivo', etiqueta: `Duelista +${b} CA`, titulo: `Reacción (con un arma sutil): +${b} a la CA contra este ataque`, ajuste: () => sumar(-b), uso: uso([], true) });
+    // [2024] «You gain this bonus to your AC against melee attacks until the start of your next turn»
+    const deja = ed === '2024' ? { deja: { id: p.id, efecto: { id: `ef-parada-${c.t.id}`, nombre: 'Parada', duracion: hastaTurno('inicio'), modificadores: [{ objetivo: 'ca:cac' as const, valor: b }] } } } : {};
+    r.push({ id: 'duelista', nombre: 'Duelista defensivo', etiqueta: `Duelista +${b} CA`, titulo: `Reacción (con un arma sutil): +${b} a la CA contra este ataque${ed === '2024' ? ' y los demás cuerpo a cuerpo hasta tu próximo turno' : ''}`, ajuste: () => sumar(-b), uso: { ...uso([], true), ...deja } });
   }
   // Defensa gloriosa (Juramento de gloria, CAR veces): +CAR a la CA, a ti o a un aliado a 10 pies
   const gloriosa = conUsos(p, /^(glorious defense|defensa gloriosa)$/, Math.max(1, mod(e, p, 'car')));
@@ -511,5 +542,10 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
         : { ...x, habilidades: (x.habilidades ?? []).map((y) => (y.id === h.id ? { ...y, usosMax: y.usosMax ?? g.max, usos: q - n } : y)) })),
     };
   }
+  if (u.deja) r = aplicarEfecto(r, [u.deja.id], u.deja.efecto);
   return r;
 }
+
+/** Los rasgos que esta tabla resuelve por su nombre, sin receta: su botón sale en la tirada que toca. */
+const CON_ATAJO = /^(?:lucky footwork|protection|defensive duelist|gift of the metallic dragon|second chance|warlike familiar)$/;
+export const tieneAtajo = (h: Pick<HabilidadPj, 'nombre'>) => CON_ATAJO.test(normalizar(h.nombre));

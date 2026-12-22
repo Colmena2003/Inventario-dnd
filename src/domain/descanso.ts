@@ -9,6 +9,7 @@ import { descansarEspacios, recuperaEspacios } from './conjuros';
 import { azar, type TipoDado } from './dados';
 import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
+import { darHeroica, heroicaAlDescansar } from './inspiracionHeroica';
 import { hoja } from './hoja';
 import { norm } from './texto';
 import { cambiarPv } from './personajes';
@@ -173,6 +174,8 @@ export interface PlanDescanso {
   presagios?: { personajeId: string; habilidadId: string; dados: number[] }[];
   /** PV temporales con los que acaba cada uno (Celestial Resilience). */
   temporales?: Record<string, number>;
+  /** Quién acaba con Inspiración heroica (humano de 2024). */
+  heroicas?: string[];
 }
 
 /**
@@ -243,7 +246,9 @@ export function prepararDescanso(
     for (const [id, n] of resistenciaCelestial(e, p, hechos)) temporales[id] = Math.max(temporales[id] ?? 0, n);
   }
   for (const [id, n] of Object.entries(temporales)) textos.push(`${primerNombre(e.personajes.find((p) => p.id === id)!.nombre)}: ${n} PV temporales`);
-  return { tipo, hechos, bloqueados, recarga, curas, textos, terminados, ...(presagios.length ? { presagios } : {}), ...(Object.keys(temporales).length ? { temporales } : {}) };
+  const heroicas = tipo === 'largo' ? pjs.filter(heroicaAlDescansar).map((p) => p.id) : [];
+  for (const id of heroicas) textos.push(`${primerNombre(e.personajes.find((p) => p.id === id)!.nombre)}: Inspiración heroica`);
+  return { tipo, hechos, bloqueados, recarga, curas, textos, terminados, ...(presagios.length ? { presagios } : {}), ...(Object.keys(temporales).length ? { temporales } : {}), ...(heroicas.length ? { heroicas } : {}) };
 }
 
 /** Un compañero de clase descansa con su dueño: vuelven los usos de sus botones y, con uno largo, sus PV (los pone la ventana del Máster). */
@@ -267,5 +272,6 @@ export function aplicarDescanso(e: Estado, plan: PlanDescanso): Estado {
   x = { ...x, personajes: x.personajes.map((p) => (hechos.includes(p.id) && p.efectos?.some((ef) => ef.invoca?.companero) ? { ...p, efectos: p.efectos.map((ef) => descansaCompanero(ef, tipo)) } : p)) };
   x = tipo === 'largo' ? descansoLargoPv(descansarAgotamiento(x, hechos), hechos) : plan.curas.reduce(aplicarCura, x);
   for (const [id, n] of Object.entries(plan.temporales ?? {})) if (hechos.includes(id)) x = fijar(x, id, (p) => ({ ...p, pvTemporales: Math.max(p.pvTemporales ?? 0, n) }));
+  if (plan.heroicas) x = darHeroica(x, plan.heroicas.filter((id) => hechos.includes(id)), 'descanso');
   return x;
 }

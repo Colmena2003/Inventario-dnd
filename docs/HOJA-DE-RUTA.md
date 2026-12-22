@@ -24,8 +24,8 @@ Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas 
   dueño y lo que cuesta mandarla. Lo que queda a mano, en `ESTADO-MESA.md`.
 - [x] **2. Rasgos de nivel 7 a 20 que solo dejan su texto** (2026-12-22): de 39 a 22, medida aproximada, más los que pasan solos al golpear,
   fallar o descansar. De los 22, unos son teletransportes que ya se eligen en el mapa y otros, decisiones de la mesa: lista en `ESTADO-MESA.md`.
-- [ ] **3. Razas, dotes y opciones que solo se gastan**: la lista exacta es la de `src/domain/origenUsable.test.ts`. Una parte se resuelve
-  ya por otro lado o es narrativa: se mira una a una.
+- [x] **3. Razas, dotes y opciones que solo se gastan** (2026-12-22): de 61 a 8, que se quedan en nota (lista en `src/domain/origenUsable.test.ts`). Con ellas entra
+  la Inspiración heroica.
 - [ ] **4. Reacciones sueltas**: Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes (hoy solo tira el dado), Instinctive Charm y el
   crítico que quita Sentinel at Death's Door de 2014.
 - [ ] **5. Conjuros con tabla o segunda salvación**: Prismatic Spray, Phantasmal Force, Nathair's Mischief, Whirlwind, Bones of the Earth;

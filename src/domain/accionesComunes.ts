@@ -50,11 +50,11 @@ export const ACCIONES_COMUNES: readonly AccionComun[] = [
   { id: 'soltar', nombre: 'Soltar', texto: 'Suelta a quien tenía agarrado.', suelta: 'gratis' },
   { id: 'dejarse-ver', nombre: 'Dejarse ver', texto: 'Deja de estar escondido.', suelta: 'gratis' },
   { id: 'hacer-preparada', nombre: 'Hacer lo preparado', texto: 'Hace la acción que tenía preparada (gasta su reacción).', suelta: 'gratis' },
-  { id: 'buscar', nombre: 'Buscar', texto: 'Busca algo con atención (Percepción).', tirada: 'percepcion' },
+  { id: 'buscar', nombre: 'Buscar', texto: 'Busca algo con atención (Percepción).', tirada: 'percepcion', adicional: true },
   { id: 'preparar', nombre: 'Preparar', texto: 'Prepara una acción para cuando pase algo; al hacerla, gasta su reacción. Se pierde al empezar su próximo turno.' },
   { id: 'objeto', nombre: 'Usar un objeto', texto: 'Usa un objeto que necesita su acción.', ediciones: ['2014'] },
   { id: 'objeto', nombre: 'Utilizar', texto: 'Utiliza un objeto que no es mágico (abrir una puerta atrancada, encender una lámpara…).', ediciones: ['2024'] },
-  { id: 'estudiar', nombre: 'Estudiar', texto: 'Estudia algo (Inteligencia: Arcanos, Historia, Investigación, Naturaleza o Religión).', ediciones: ['2024'] },
+  { id: 'estudiar', nombre: 'Estudiar', texto: 'Estudia algo (Inteligencia: Arcanos, Historia, Investigación, Naturaleza o Religión).', ediciones: ['2024'], adicional: true },
   { id: 'influir', nombre: 'Influir', texto: 'Intenta convencer a alguien (Carisma, o Sabiduría con Trato con animales).', ediciones: ['2024'] },
 ];
 
@@ -72,13 +72,17 @@ export const comunesDe = (e: Estado, actorId: string): AccionComun[] => {
 
 const normal = norm;
 /** Qué rasgos dejan hacer cuáles como acción adicional. Acción astuta (pícaro): correr, retirarse, esconderse. */
-const ADICIONAL: { re: RegExp; ids: IdComun[] }[] = [
+const ADICIONAL: { re: RegExp; ids: IdComun[]; texto?: RegExp }[] = [
   { re: /^(cunning action|accion astuta)\b/, ids: ['correr', 'retirarse', 'esconderse'] },
   { re: /^(nimble escape|huida agil|escape agil)\b/, ids: ['retirarse', 'esconderse'] },
+  // [2024] Las dotes de 2014 con el mismo nombre no lo dan
+  { re: /^keen mind$/, ids: ['estudiar'], texto: /study action as a bonus action/i },
+  { re: /^observant$/, ids: ['buscar'], texto: /search action as a bonus action/i },
 ];
 
 /** ¿Ese rasgo deja hacer alguna acción común como adicional? (Acción astuta, Nimble Escape: van en el botón de cada una). */
-export const daAdicional = (nombre: string) => ADICIONAL.some((r) => r.re.test(normal(nombre)));
+export const daAdicional = (h: { nombre?: string; descripcion?: string }, id?: IdComun) =>
+  ADICIONAL.some((r) => (!id || r.ids.includes(id)) && r.re.test(normal(h.nombre ?? '')) && (!r.texto || r.texto.test(h.descripcion ?? '')));
 
 /** ¿Puede hacer esta acción común como acción adicional? Solo si un rasgo suyo lo da. */
 export function adicionalDe(e: Estado, actorId: string, id: IdComun): boolean {
@@ -86,8 +90,7 @@ export function adicionalDe(e: Estado, actorId: string, id: IdComun): boolean {
   if (!c?.adicional) return false;
   const p = e.personajes.find((x) => x.id === actorId);
   const i = p ? undefined : instancia(e, actorId);
-  const nombres = (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).map((h) => normal(h.nombre ?? ''));
-  return ADICIONAL.some((r) => r.ids.includes(id) && nombres.some((n) => r.re.test(n)));
+  return (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).some((h) => daAdicional(h, id));
 }
 
 export const accionComun = (id: string) => ACCIONES_COMUNES.find((x) => x.id === id);

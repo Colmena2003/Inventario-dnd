@@ -918,7 +918,10 @@ export type ObjetivoMod =
   // tope, y sin recuperar PV o sin ataques de oportunidad
   | 'velocidad' | 'velocidadMitad' | 'velocidadCero' | 'velocidadMax' | 'sinCuracion' | 'sinOportunidad' | 'noProvoca'
   // [5e] Trance of Order: su d20 no baja de `valor` en ataques, pruebas y salvaciones, y nadie le ataca con ventaja
-  | 'minimoD20' | 'sinVentajaContra';
+  | 'minimoD20' | 'sinVentajaContra'
+  // Al caer a 0 PV sin morir se queda con `valor` y el efecto se acaba (Death Ward); CA de más solo contra ataques cuerpo a
+  // cuerpo (la Parada de Duelista defensivo en 2024); y el arma principal es la del pacto (hoja.ts)
+  | 'noCae' | 'ca:cac' | 'armaPacto';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
