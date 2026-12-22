@@ -219,7 +219,8 @@ button.cr-botin-item:hover{border-color:var(--t-6b5631);background:#e2c27a0d}
 .di-img-acc{display:flex;align-items:center;gap:10px}
 .di-img-acc img{width:72px;height:72px;object-fit:cover;border:1px solid var(--t-3e321f)}
 .di-img-acc .pbtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-.di-editor .acciones{display:flex;align-items:center;gap:10px}
+/* El hueco de la derecha es del botón de los dados, que tapaba «Guardar» */
+.di-editor .acciones{display:flex;align-items:center;gap:10px;padding-right:64px}
 .di-hueco{flex:1}
 .di-borrar-q{font:14px var(--f-datos);color:#f08a84}
 

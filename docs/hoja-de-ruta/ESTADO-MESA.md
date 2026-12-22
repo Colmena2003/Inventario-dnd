@@ -77,6 +77,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   mueven arrastrando el área; de Whirlwind, además, subir 5 pies por turno y salir lanzado. La caída de los pilares y su terreno difícil al romperse. El daño de Phantasmal Force no
   comprueba que sea una vez por turno.
 
+**2026-12-22 · La Mesa en el móvil y las ventanas que faltaban por mirar** (sin SQL). Encargo de la dueña: buscar más fallos visuales.
+- **Ajustes y Diario del menú, en tableta y móvil:** el cajón de navegación se desplaza por dentro y recortaba lo que se abre a su lado; se
+  pulsaba y no salía nada. Ahora son `position: fixed` (respecto al lienzo). Lo que se abra al lado de un cajón con desplazamiento, igual.
+- **`UsarRasgo`:** los espacios de conjuro (Castigo divino…) salían con el botón blanco del navegador, en cualquier pantalla. Llevan `.lz-sin`.
+- **Móvil:** `.panel.lz`, `.editor` y el asistente caben en el lienzo; `FichaEnMesa` va a `ESCALA_MOVIL` y se arrastra (encogida del todo no se
+  leía); el menú de una escena no se sale; la bandeja de dados, encima del registro; la iniciativa, en dos filas; las herramientas del Máster
+  empiezan tras su barra y acaban antes de la pestaña del registro. Todo al final de `mesa.css`.
+- **Diario:** el botón de los dados tapaba «Guardar».
+- Prueba: `e2e/mesa-movil.e2e.ts`. Sin mirar: los pasos de dentro del asistente en un móvil y el móvil apaisado.
+
 **2026-12-22 · Fuera el «±» y repaso de fallos visuales** (rama `claude/project-thread-bdfyt0`, sin SQL). Encargo de la dueña.
 - **«±»:** quitado de las tarjetas (`AjustarTirada.tsx` pasa a `AtajosTirada.tsx`, solo los atajos de rasgos, en su fila). La acción
   `ajustar-tirada` se queda: la usan los atajos, `VentanaRespuesta` y `SalvarPendiente`. Sin botón a mano, el Máster no puede cambiar una tirada

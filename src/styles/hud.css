@@ -109,6 +109,11 @@
 .mesa-tv.compacta .mesa-ronda { width: 42px; height: 42px; }
 .mesa-tv.compacta .mesa-ronda b { font-size: 17px; }
 .mesa-tv.compacta .ini-btn { width: 40px; height: 40px; }
+.mesa-tv.compacta .ini-btn.texto { width: auto; }
+/* En un móvil no caben en una fila: los retratos arriba y los mandos del Máster debajo */
+.mesa-tv.estrecha .mesa-tv-ini { flex-wrap: wrap; justify-content: center; }
+.mesa-tv.estrecha .ini-lista { flex: 1 1 0; min-width: 150px; }
+.mesa-tv.estrecha .ini-mando { order: 3; }
 
 /* ── «Tu turno»: un letrero que cruza rápido el centro de la pantalla, solo para quien le toca ── */
 .mesa-tu-turno {
