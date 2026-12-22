@@ -380,7 +380,15 @@ const LEVANTA = new Set(['animate dead', 'create undead', 'danse macabre', 'summ
 export interface RasgosDeInvocador { opciones: (ops: OpcionInvocacion[]) => OpcionInvocacion[]; ajusta: (x: InvocaDe) => InvocaDe }
 
 /** Pacto de la cadena (y su inversión) en Encontrar familiar, y Undead Thralls en la nigromancia. */
-export function rasgosDeInvocador(p: Personaje, ed: Edicion, conjuro: string, hj: Hoja): RasgosDeInvocador {
+export function rasgosDeInvocador(p: Personaje, ed: Edicion, conjuro: string, hj: Hoja, escuela = '', conEspacio = true): RasgosDeInvocador {
+  const r = rasgosPorConjuro(p, ed, conjuro, hj);
+  // Durable Summons: [2014] 30 PV temporales; [2024] con un espacio, el doble del nivel de mago
+  if (!norm(escuela).startsWith('conjuracion') || !tiene(p, 'durable summons') || (ed === '2024' && !conEspacio)) return r;
+  const temporales = ed === '2014' ? 30 : 2 * nivelDe(p, /mago|wizard/);
+  return { ...r, ajusta: (x) => ({ ...r.ajusta(x), temporales }) };
+}
+
+function rasgosPorConjuro(p: Personaje, ed: Edicion, conjuro: string, hj: Hoja): RasgosDeInvocador {
   const k = norm(conjuro);
   const mago = nivelDe(p, /mago|wizard/);
   if (k === 'find familiar') {

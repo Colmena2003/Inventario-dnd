@@ -11,7 +11,7 @@ import { criticoContra } from '../../domain/marcas';
 import { mandoMesa } from './mandoMesa';
 import { fuentesDeValor } from '../../domain/ataques';
 import { criticoDe, total, type Modo } from '../../domain/dados';
-import { podriaAcertar } from '../../domain/mejorasAtaque';
+import { mejorasTrasPifia, podriaAcertar } from '../../domain/mejorasAtaque';
 import { escenaDe } from '../../domain/escenas';
 import { fichaDeActor } from '../../domain/fichas';
 import type { AtaqueArma } from '../../domain/hoja';
@@ -92,8 +92,10 @@ export function ResolverAtaques() {
     if (!r) return;
     porResolver.delete(id);
     if (r.tipo !== 'tirada' || !r.objetivos?.length) return;
-    // El crítico y la pifia ya se ven solos en la tarjeta (sin confirmar)
-    if (criticoDe(r.tirada)) return;
+    // El crítico y la pifia ya se ven solos en la tarjeta (sin confirmar); un 1 natural que aún se puede salvar, espera
+    const crit = criticoDe(r.tirada);
+    if (crit === 'pifia' && r.quien && mejorasTrasPifia(e, r.quien).length) porResolver.add(id);
+    if (crit) return;
     if ((e.registro ?? []).some((x) => x.tipo === 'impacto' && x.respondeA === id)) return;
     const [c] = contraCa(e, r.tirada, r.objetivos.slice(0, 1), r.cobertura);
     if (!c || c.impacta === null || puedeReaccionar(e, c.id)) return;

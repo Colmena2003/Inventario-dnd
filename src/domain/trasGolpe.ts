@@ -7,6 +7,7 @@
 import { actorDe } from './actor';
 import { criticoDe } from './dados';
 import { resolucionDe } from './efectosAtaque';
+import { dejaElGolpe } from './golpesDeClase';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
 import { aplicarConsecuencia, type Consecuencia } from './salvacionesPendientes';
@@ -16,7 +17,7 @@ import { acabarAl, quitarEfectosSi } from './uso';
 /** Tras tirar un ataque: se gasta lo que era para este (el de quien ataca y lo que llevaban encima sus objetivos). */
 export function trasAtacar(e: Estado, atacanteId: string | undefined, objetivos: readonly string[] = []): Estado {
   const r = acabarAl(e, atacanteId, 'atacar');
-  return objetivos.length ? quitarEfectosSi(r, (p, ef) => !!ef.contra?.unaVez && objetivos.includes(p.id)) : r;
+  return objetivos.length ? quitarEfectosSi(r, (p, ef) => !!ef.contra?.unaVez && !ef.contra.salvaPeor && (ef.contra.deTodos || ef.lanzadorId === atacanteId) && objetivos.includes(p.id)) : r;
 }
 
 /** Lo que deja un ataque en su objetivo si impacta: ya, o si falla antes una salvación. */
@@ -59,7 +60,7 @@ export function aplicarAlImpactar(e: Estado, ataqueId: string | undefined, fecha
   const entrada: EntradaRegistro = {
     id: entradaId, fecha, autor: x.autor, ...(x.quien ? { quien: x.quien } : {}), tipo: 'lanzamiento',
     lanzamiento: {
-      habilidadId: x.id, nombre: y.nombre, ...(y.iconoUrl ? { iconoUrl: y.iconoUrl } : {}), tipo: 'control', nivel: 0, nivelEspacio: 0, repeticion: true, tiradas: [],
+      habilidadId: x.id, nombre: [...new Set(x.alImpactar.map((z) => z.nombre))].join(' · '), ...(y.iconoUrl ? { iconoUrl: y.iconoUrl } : {}), tipo: 'control', nivel: 0, nivelEspacio: 0, repeticion: true, tiradas: [],
       objetivos: [{ personajeId: id, nombre: a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre, cambios, ...(pendiente ? { pendiente } : {}) }],
       ...(y.empuje && pendiente ? { empujeAlFallar: y.empuje } : {}), ...(pendiente ? { salvacion: { car: pendiente.tipo === 'salvacion' ? pendiente.car : 'con', ...(pendiente.tipo === 'salvacion' ? { cd: pendiente.cd } : {}) } } : {}),
     },
@@ -79,7 +80,7 @@ const golpesDe = (e: Estado, id: string | undefined) => (id ? e.personajes.find(
 /** Un ataque con arma se lleva escrito lo que dejará si da: así vale aunque luego cambie el efecto. */
 export function conGolpeEspera(e: Estado, x: EntradaRegistro): EntradaRegistro {
   if (x.tipo !== 'tirada' || !x.ataque || x.respondeA) return x;
-  const l = golpesDe(e, x.quien ?? undefined).flatMap((ef) => (ef.golpe!.deja && !ef.golpe!.en && valeCon(ef.golpe!, x) ? [ef.golpe!.deja] : []));
+  const l = [...golpesDe(e, x.quien ?? undefined).flatMap((ef) => (ef.golpe!.deja && !ef.golpe!.en && valeCon(ef.golpe!, x) ? [ef.golpe!.deja] : [])), ...dejaElGolpe(e, x)];
   return l.length ? { ...x, alImpactar: [...(x.alImpactar ?? []), ...l] } : x;
 }
 

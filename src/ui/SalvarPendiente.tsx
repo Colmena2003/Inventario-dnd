@@ -14,7 +14,7 @@ import { puedeAbsorberSalvacion, tipoAbsorbibleSalvacion } from '../domain/venta
 import type { EntradaRegistro } from '../domain/tipos';
 import type { SalvacionTirada } from '../domain/tipos';
 import { useTirarAtajo } from './mesa/AjustarTirada';
-import { mejorasAtaque, prepararMejora, type IdMejora } from '../domain/mejorasAtaque';
+import { mejorasAtaque, mejorasTrasPifia, prepararMejora, type IdMejora } from '../domain/mejorasAtaque';
 import { primerNombre } from '../domain/reglas';
 import { motivoResolver, prepararSalvacionPendiente, textoBoton, type PendienteObjetivo } from '../domain/salvacionesPendientes';
 import { esperarTirada } from '../dados/espera';
@@ -131,11 +131,11 @@ export function BotonPendiente({ entradaId, actorId, pendiente, conNombre }: { e
  * Lo que quien ataca puede gastar antes de saber si impacta (domain/mejorasAtaque.ts): Ataque preciso, Inspiración
  * bárdica, Golpe guiado. Tira el dado en la mesa y lo suma al ataque; la tarjeta vuelve a mirar si impacta.
  */
-export function BotonesMejora({ entradaId, personajeId }: { entradaId: string; personajeId: string }) {
+export function BotonesMejora({ entradaId, personajeId, pifia }: { entradaId: string; personajeId: string; pifia?: boolean }) {
   const { estado, hacerMesa, lanzarDados } = useCofre();
   const avisar = useAvisar();
   const [tirando, setTirando] = useState(false);
-  const mejoras = mejorasAtaque(estado, personajeId);
+  const mejoras = pifia ? mejorasTrasPifia(estado, personajeId) : mejorasAtaque(estado, personajeId);
   if (!mejoras.length) return null;
   const usar = async (id: IdMejora) => {
     const r = prepararMejora(estado, personajeId, id);
@@ -152,7 +152,7 @@ export function BotonesMejora({ entradaId, personajeId }: { entradaId: string; p
     <div className="tj-reacciones mejoras">
       {mejoras.map((m) => (
         <button key={m.id} type="button" className="btn-oro" title={m.texto} disabled={tirando} onClick={() => void usar(m.id)}>
-          {m.nombre} +{m.formula}
+          {m.rotulo ?? `${m.nombre} +${m.formula}`}
         </button>
       ))}
     </div>
