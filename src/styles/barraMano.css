@@ -51,7 +51,36 @@
 }
 /* Una casilla con icono: el icono llena la casilla, con un velo del color de su origen debajo */
 .bm-ic { border-color: var(--laton-osc); background: radial-gradient(circle at 50% 45%, rgb(from var(--t, #b8954f) r g b / .28), #0b0806 70%); }
-.bm-ic-btn, .bm-ic.arma {
+.bm-ic-btn, .bm-gusto { display: grid; grid-template-rows: repeat(2, 44px); grid-auto-flow: column; grid-auto-columns: 44px; gap: 4px; margin-left: -6px; }
+/* Un interruptor apagado se ve en gris; encendido, con su marco de oro */
+.bm-inter { padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; border: 1px solid var(--laton-osc); }
+.bm-inter[role="switch"]:not(.on) img { filter: grayscale(.9) brightness(.55); }
+.bm-inter.on { border-color: #f6e2a8; box-shadow: 0 0 0 1px #0b0907, inset 0 0 0 1px #c49a45, 0 0 12px rgb(from #f0d38a r g b / .55); }
+.mr-fondo { position: absolute; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 190px; background: rgba(0, 0, 0, .35); }
+.mr-panel {
+  width: min(620px, 94%); max-height: 70%; display: flex; flex-direction: column; padding: 14px 16px; font-family: var(--f-datos); color: var(--texto-2);
+  background: linear-gradient(180deg, #1c150e, #110d09); border: 1px solid #b8954f; box-shadow: 0 0 0 1px #0b0907, 0 12px 34px rgba(0, 0, 0, .75);
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+}
+.mr-panel header { display: flex; align-items: center; gap: 10px; }
+.mr-panel h2 { flex: 1; margin: 0; font: 600 18px var(--f-titulo); color: var(--oro-claro); }
+.mr-cerrar { width: 40px; height: 40px; background: none; border: 0; color: var(--texto-2); font-size: 17px; cursor: pointer; }
+.mr-cerrar:hover, .mr-cerrar:focus-visible { color: #fff5dc; }
+.mr-lema { margin: 2px 0 8px; font-size: 14px; color: var(--texto-3); }
+.mr-panel ul { margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.mr-panel li { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-top: 1px solid var(--t-33291a); }
+.mr-icono { flex: none; width: 34px; display: flex; justify-content: center; }
+.mr-que { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mr-que b { font: 600 15px var(--f-titulo); color: var(--t-eedcb0); }
+.mr-que small { font-size: 13px; line-height: 1.25; }
+.mr-modos { flex: none; display: grid; grid-template-columns: repeat(var(--n), 82px); border: 1px solid var(--laton-osc); }
+.mr-modos button { min-height: 36px; padding: 0 6px; border: 0; background: #0f0c0a; color: var(--texto-2); font: 600 14px var(--f-datos); cursor: pointer; }
+.mr-modos button + button { border-left: 1px solid var(--laton-osc); }
+.mr-modos button:hover, .mr-modos button:focus-visible { color: #fff5dc; background: #241b12; }
+.mr-modos button.on { color: #1a1206; background: linear-gradient(180deg, #f0d38a, #c49a45); }
+.mesa-tv.compacta .bm-gusto { order: 2; margin: 6px 0 0; align-self: flex-start; }
+@media (max-width: 620px) { .mr-panel li { flex-wrap: wrap; } .mr-modos { width: 100%; grid-template-columns: repeat(var(--n), 1fr); } }
+.bm-ic.arma {
   width: 100%; height: 100%; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
   background: none; color: var(--t, #e2c27a); position: relative;
 }

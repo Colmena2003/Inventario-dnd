@@ -14,8 +14,11 @@ import { modoAutomatismo } from './automatismos';
 import { modoReaccion } from './preferencias';
 import { gastoDeRasgo, piesActores } from './proteger';
 import { recetaDe } from './rasgosAuto';
+import { armasOportunidad } from './oportunidad';
+import { dadoSuperioridad } from './maniobras';
+import type { AtaqueArma } from './hoja';
 import { norm } from './texto';
-import type { EntradaRegistro, Estado, HabilidadPj } from './tipos';
+import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
 
 /** Lo que se tiene para decidirlo tras resolverse el golpe. */
 export const VIGENCIA_CONTRAATAQUE = 45_000;
@@ -59,8 +62,10 @@ const GRANDES = new Set(['grande', 'enorme', 'gargantuesco']);
 export interface Contraataque { entradaId: string; atacanteId: string; clase: ClaseContra; id: string; lema: string; habilidad: HabilidadPj }
 
 /** El contraataque de la tabla que es esa habilidad, en esa edición (para la lista de preferencias). */
-export const contraataqueDeRasgo = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): string | undefined =>
-  TABLA.find((d) => (!d.ed || d.ed === ed) && (d.clase === 'conjuro') === !!h.conjuro && d.nombre.test(norm(h.nombre)))?.id;
+export const contraataqueDeRasgo = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): Pick<Def, 'id' | 'lema'> | undefined => definicion(h, ed);
+
+const definicion = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): Def | undefined =>
+  TABLA.find((d) => (!d.ed || d.ed === ed) && (d.clase === 'conjuro') === !!h.conjuro && d.nombre.test(norm(h.nombre)));
 
 /** Los contraataques que ese personaje puede hacer ahora por lo que cuenta esa tarjeta del registro. */
 export function contraataquesDe(e: Estado, personajeId: string, x: EntradaRegistro, ahora: number): Contraataque[] {
@@ -71,8 +76,7 @@ export function contraataquesDe(e: Estado, personajeId: string, x: EntradaRegist
   const mios = x.lanzamiento.ataques.filter((a) => a.actorId === p.id), otros = x.lanzamiento.ataques.filter((a) => a.actorId !== p.id);
   let pies: number | undefined | null = null;
   return (p.habilidades ?? []).flatMap((h): Contraataque[] => {
-    const id = contraataqueDeRasgo(h, ed);
-    const d = id && TABLA.find((y) => y.id === id && (!y.ed || y.ed === ed));
+    const d = definicion(h, ed);
     if (!d || modoReaccion(p, d.id) === 'nunca') return [];
     const sirve = (d.cuando === 'a-otro' || d.cuando === 'da-a-otro' ? otros : mios).some((a) =>
       (!d.cac || a.cac) && (d.cuando === 'te-ataca' || d.cuando === 'a-otro' || (d.cuando === 'te-falla' ? !a.impacta : a.impacta)));
@@ -95,3 +99,18 @@ export function contraataquesPendientes(e: Estado, personajeId: string, ahora: n
   }
   return [];
 }
+
+/** Con qué se puede devolver ese golpe: sus armas cuerpo a cuerpo que lleguen. El Riposte lleva su dado de superioridad en el daño. */
+export function armasContra(e: Estado, p: Personaje, c: Contraataque): AtaqueArma[] {
+  const pies = piesActores(e, p.id, c.atacanteId);
+  const nivel = p.clases.reduce((n, x) => (/^(?:guerrero|fighter)$/.test(norm(x.clase)) ? n + x.nivel : n), 0);
+  return armasOportunidad(e, p)
+    .filter((a) => pies === undefined || pies <= Math.max(5, a.alcancePies?.cuerpo ?? 5))
+    .map((a) => (c.id === 'riposte' ? { ...a, extras: [...a.extras, { dado: dadoSuperioridad(nivel), ...(a.tipo ? { tipo: a.tipo } : {}), origen: 'Riposte' }] } : a));
+}
+
+/** Lo que gasta además de la reacción: el dado de superioridad del Riposte. */
+export const gastoContra = (e: Estado, p: Personaje, c: Contraataque) => {
+  const g = c.clase === 'arma' ? gastoDeRasgo(e, p, c.habilidad)?.[0] : undefined;
+  return g?.tipo === 'usos' ? { habilidadId: g.habilidadId, n: g.n ?? 1 } : undefined;
+};

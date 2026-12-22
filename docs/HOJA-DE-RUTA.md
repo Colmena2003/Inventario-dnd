@@ -26,10 +26,11 @@ Encargo de la dueña del 2026-12-22: todas las fases, una detrás de otra, sin p
   que pide elegir y para jugar sin mapa.
 - [ ] **3. Rasgos de nivel 1 a 6 con efecto real**, por piezas comunes: marcar a un enemigo · reservas de dados y curación · vida
   temporal y escudos · activar un estado · cambiar una tirada · recuperar recursos · Canalizar divinidad de cada subclase ·
-  compañeros en el mapa. *Hechos 84 el 2026-12-22; faltan los escudos que absorben daño (van con la 4), los compañeros en el
+  compañeros en el mapa. *Hechos 84 el 2026-12-22; los escudos que absorben daño, con la 4; faltan los compañeros en el
   mapa y cuatro sueltos (ESTADO-MESA).*
-- [ ] **4. Pasivas y reacciones al gusto.** Interruptores junto a la barra (Great Weapon Master y Sharpshooter de 2014, golpe no
+- [x] **4. Pasivas y reacciones al gusto.** Interruptores junto a la barra (Great Weapon Master y Sharpshooter de 2014, golpe no
   letal) y cada reacción en «preguntar», «sola» o «nunca» por personaje. Reacciones que protegen a un aliado o contraatacan.
+  *Flecos, en ESTADO-MESA.*
 - [ ] **5. Conjuros a medias**, por tipo de efecto: se repite cada turno (86) · deja una condición (80) · mueve (56) · convoca (24) ·
   próximo golpe (18) · ventaja o vida temporal (17) · resto, uno a uno (213).
 - [ ] **6. Dotes, razas y opciones** que faltan, en la barra y con efecto.

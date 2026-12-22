@@ -189,6 +189,8 @@ export function useAtaqueMesa(p: Personaje) {
     const cob = bonoCobertura(ap?.cobertura);
     void arma.atacar(p, conCritico(e, a, objetivoId), modoConMapa(modo, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap)), {
       objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}), ...(motivos ? { nota: motivos } : {}), ...(ap?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(ap?.ayuda ? { ayuda: ap.ayuda } : {}),
+      // Lanzada desde lejos no es cuerpo a cuerpo: el golpe no letal no vale
+      ...(ap && ap.pies > (a.alcancePies?.cuerpo ?? 0) && a.alcancePies ? { noLetal: undefined } : {}),
     })
       .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };

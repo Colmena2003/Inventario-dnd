@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { actorDe } from '../domain/actor';
 import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion } from '../domain/aplicar';
 import { tipoDano } from '../domain/actor';
+import { colchon } from '../domain/guardas';
 import { partesDe, QUIEN_DM, total, type Tirada } from '../domain/dados';
 import type { ParteAplicada } from '../domain/tipos';
 import { ABREV_CAR } from '../domain/catalogo';
@@ -184,7 +185,7 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, directo, onCerrar }: { 
             const sel = elegidos.has(a.id);
             const p = sel ? previa(estado, a.id, cuantoA(a.id), { cura, tipoDano: tipo || undefined, partes: partesA(a.id), respondeA }) : null;
             const verPv = esDm || a.tipo === 'personaje';
-            const tras = p ? (cura ? Math.min(a.pvMax, a.pvActual + p.hecho) : Math.max(0, a.pvActual - Math.max(0, p.hecho - a.pvTemporales))) : null;
+            const tras = p ? (cura ? Math.min(a.pvMax, a.pvActual + p.hecho) : Math.max(0, a.pvActual - Math.max(0, p.hecho - colchon(a)))) : null;
             return (
               <li key={a.id} className={`${a.tipo} ${sel ? 'on' : ''}`}>
                 <label className="en-check">
@@ -245,7 +246,7 @@ export function TarjetaAplicacion({ l }: { l: Aplicacion }) {
               <b>{l.cura ? '+' : '−'}{o.cantidad}</b>
             ) : (
               <b>
-                {l.cura ? '+' : '−'}{o.hecho}{o.defensa && <i> ({TEXTO_DEFENSA[o.defensa]})</i>}{textoDefensas(o.partes) && <i> ({textoDefensas(o.partes)})</i>}
+                {l.cura ? '+' : '−'}{o.hecho}{o.defensa && <i> ({TEXTO_DEFENSA[o.defensa]})</i>}{textoDefensas(o.partes) && <i> ({textoDefensas(o.partes)})</i>}{o.guarda && o.guarda[0] > o.guarda[1] && <i> (su escudo para {o.guarda[0] - o.guarda[1]})</i>}{o.noqueado && <i> · inconsciente</i>}
                 {o.pv && verPv(o.id) && <small> {o.pv[0]} → {o.pv[1]} PV</small>}
               </b>
             )}

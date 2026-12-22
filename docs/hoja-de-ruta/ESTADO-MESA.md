@@ -56,6 +56,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fase 4, pasivas y reacciones al gusto** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- Interruptores (`domain/pasivas.ts`): Great Weapon Master y Sharpshooter de 2014 (−5/+10), Great Weapon Master de 2024 (competencia
+  al daño, encendido de serie; no cuenta en los ataques de reacción) y golpe no letal para todos (`aplicar.ts`, `noquear`).
+- `Personaje.pasivas` y `Personaje.reacciones`, con la acción `preferencias-pj` (`domain/preferencias.ts`). La lista de cada uno sale de los
+  mismos catálogos que ofrecen las reacciones (`domain/misReacciones.ts`). «Sola» la usa el navegador del Máster (`automaticaDe`).
+- `domain/proteger.ts`: 23 reacciones que restan, parten o se quedan con el daño, propio o de un aliado.
+- `domain/contraataque.ts`: 12 contraataques. Salen con el golpe ya resuelto y durante 45 s (`TarjetaLanzamiento.ataques`).
+- `domain/guardas.ts`: Arcane Ward, Projected Ward y Bastion of Law paran el daño antes que los PV temporales.
+- Tiro sin estorbos de Sharpshooter, Crossbow Expert, Gunner y Spell Sniper en `apuntar.ts`. Atajos nuevos: alas, grito, cola, segunda.
+- Pantalla: `mesa/AlGusto.tsx` (junto a las armas) y `mesa/VentanaRespuesta.tsx`. Pruebas: `alGusto.test.ts`.
+- Falta: Soul of Vengeance y Mage Slayer; que Sentinel at Death's Door de 2014 quite el crítico; Cutting Words sobre el daño; Armor of
+  Hexes e Instinctive Charm. Guardian Coil no mira dónde está el tentáculo. Cada uno responde una sola vez a cada golpe.
+
 **2026-12-22 · Fase 3, rasgos de nivel 1 a 6 con efecto real** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - `domain/efectosRasgo.ts`: tabla por nombre y edición que se pone encima de la receta leída del texto. 84 rasgos de nivel 1 a 6
   (50 de 2014 y 34 de 2024): estados propios, marcas, aliados, recuperar, quien falla la salvación y dados para otra tirada.

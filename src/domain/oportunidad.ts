@@ -54,7 +54,8 @@ export function oportunidadesPendientes(e: Estado, quien: { esDm: boolean; perso
 
 /** [5e] Con qué puede hacerlo un personaje: sus armas cuerpo a cuerpo (cada una, una vez) o, sin ninguna, desarmado. */
 export function armasOportunidad(e: Estado, p: Personaje): AtaqueArma[] {
-  const h = hoja(e, p);
+  // [2024] El daño de más de Great Weapon Master es solo de la acción de Atacar de su turno
+  const h = hoja(e, { ...p, pasivas: { ...p.pasivas, 'arma-pesada': false } });
   const vistas = new Set<string>();
   const cuerpo = [...h.ataques, ...h.naturales].filter((a) => {
     if (a.alcancePies && a.alcancePies.cuerpo === undefined) return false;

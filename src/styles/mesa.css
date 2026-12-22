@@ -955,6 +955,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 @keyframes mv-entra { from { opacity: 0; transform: translateY(8px); } }
 .mv-caja header { display: flex; align-items: center; gap: 8px; }
 .mv-caja h2 { flex: 1; margin: 0; font: 600 15px var(--f-titulo); letter-spacing: .03em; color: var(--oro-claro); }
+.mv-contra .mv-botones { margin-top: 8px; }
 .mv-seg { font: 700 18px 'Alegreya', Georgia, serif; color: var(--oro); min-width: 1.5em; text-align: right; }
 .mv-que { margin: 4px 0 10px; font-size: 15px; }
 .mv-que b { font: 700 17px 'Alegreya', Georgia, serif; color: #e8735f; }

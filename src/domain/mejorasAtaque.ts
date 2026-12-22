@@ -40,7 +40,7 @@ const esKi = (h: HabilidadPj) => /^(ki|puntos? de ki|ki points?)$/.test(normaliz
 const esInspiracion = (nombre: string) => /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(nombre));
 
 /** El rasgo que da los dados de superioridad y cuántos tiene a tope. */
-function superioridad(p: Personaje): { h: HabilidadPj; max: number } | null {
+export function superioridad(p: Personaje): { h: HabilidadPj; max: number } | null {
   const h = (p.habilidades ?? []).find((x) => esSuperioridad(x.nombre));
   return h ? { h, max: dadosSuperioridad(nivelGuerrero(p)) } : null;
 }

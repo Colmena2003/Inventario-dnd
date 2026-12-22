@@ -14,6 +14,8 @@ import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
 import { primerNombre } from '../domain/reglas';
+import { edicionPj } from '../domain/ediciones';
+import { pasivaActiva } from '../domain/pasivas';
 import { danoDeMarcas } from '../domain/marcas';
 import type { Estado, Personaje, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { useCofre, type ExtraTirada } from '../store/cofre';
@@ -128,7 +130,7 @@ export function useTirarArma() {
   });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
-    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda'> = {}, reaccion = false) => {
+    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda' | 'noLetal'> = {}, reaccion = false) => {
       const t = tirada(p, tiradaAtaque(a, modo));
       const k = clave(p, a);
       criticos.delete(k);
@@ -138,7 +140,9 @@ export function useTirarArma() {
       // En combate, el primer ataque del turno gasta la acción de Atacar (los del Ataque extra van dentro); uno de oportunidad, la reacción
       if (reaccion) gastarRecurso(p.id, 'reaccion', true);
       else atacarConArma(p.id, a.objeto.nombre);
-      return tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}), ...extra }).then((x) => {
+      // Golpe no letal (pasivas.ts): solo cuerpo a cuerpo, y se decide aquí para que valga aunque luego cambie el interruptor
+      const noLetal = a.ranura !== 'distancia' && (!a.alcancePies || a.alcancePies.cuerpo !== undefined) && pasivaActiva(p, 'no-letal', edicionPj(estado, p));
+      return tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}), ...(noLetal ? { noLetal } : {}), ...extra }).then((x) => {
         if (!x || x.tipo !== 'tirada') return x;
         ultimoAtaque.set(k, { id: x.id, fecha: Date.now() });
         // El crítico se mira en lo que de verdad se tiró (el modo elegido en el registro puede haber cambiado los d20)

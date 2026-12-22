@@ -14,6 +14,7 @@ import { escenaDe } from './escenas';
 import { fichaDeActor } from './fichas';
 import { guardaDados, pvGuarda } from './guardas';
 import { hoja, type Hoja } from './hoja';
+import { superioridad } from './mejorasAtaque';
 import { recetaDe } from './rasgosAuto';
 import { espacioPara } from './reacciones';
 import { FURIA, primerNombre } from './reglas';
@@ -115,8 +116,20 @@ export interface Proteccion {
 export const proteccionDeRasgo = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): IdProteccion | undefined =>
   (h.conjuro ? undefined : TABLA.find((d) => (!d.ed || d.ed === ed) && d.nombre.test(norm(h.nombre)))?.id);
 
+/** Qué hace, en una línea: «Resta daño a un aliado a 5 pies». */
+export function textoProteccion(id: IdProteccion, ed: Edicion): string {
+  const d = TABLA.find((x) => x.id === id && (!x.ed || x.ed === ed));
+  if (!d) return '';
+  const que = { resta: 'Resta daño', mitad: 'La mitad del daño', resistencia: 'Resistencia al daño', asume: 'Recibes tú su daño', guarda: 'Tu escudo para el daño', falla: 'El ataque falla' }[d.hace];
+  const quien = d.a === 'mi' ? 'cuando te golpean' : `${d.a === 'todos' ? 'a ti o a otro' : d.hace === 'asume' ? 'en lugar de un aliado' : 'a un aliado'}${d.pies ? ` a ${d.pies} pies` : ''}`;
+  return `${que} ${quien}${d.espacio ? '. Gasta tu espacio más bajo' : ''}`;
+}
+
 /** Lo que gasta un rasgo, según su receta; null si no le queda. */
 export function gastoDeRasgo(e: Estado, p: Personaje, h: HabilidadPj): GastoAtajo[] | null {
+  // Una maniobra (Parry, Riposte) gasta un dado de superioridad, no usos suyos
+  const sup = /^(?:parry|parada|riposte|contraataque|estocada de respuesta)$/.test(norm(h.nombre)) && superioridad(p);
+  if (sup) return (sup.h.usos ?? sup.max) > 0 ? [{ tipo: 'usos', habilidadId: sup.h.id, max: sup.max }] : null;
   const r = recetaDe(e, p, h);
   if (r?.bloqueo) return null;
   if (r?.paga) return r.paga.quedan >= r.paga.coste ? [{ tipo: 'usos', habilidadId: r.paga.habilidadId, max: r.paga.max, n: r.paga.coste }] : null;

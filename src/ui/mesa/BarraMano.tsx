@@ -55,6 +55,7 @@ import { IconoComun, MovimientoBarra, useAccionesComunes, type ComunBarra } from
 import { DialogoRasgo } from '../UsarRasgo';
 import { ArmasCriatura, CentroCriatura } from '../criatura/BarraCriatura';
 import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, type FichaInfo } from './InfoHud';
+import { Interruptores } from './AlGusto';
 import { MedallonClase } from './MedallonClase';
 import { useVistaObjeto } from './VistaObjetoMesa';
 import { deIdHabilidadObjeto, habilidadesDeObjetos } from '../../domain/habilidadesObjeto';
@@ -186,6 +187,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
               <p className="mesa-vacio bm-sin">{esDm ? 'Pulsa una ficha del mapa para llevarla desde aquí. En combate, sale sola la de quien actúa.' : 'Elige tu personaje para tener su barra de mano.'}</p>
             )}
             {pj && <Armas p={pj} a={a} />}
+            {pj && <Interruptores p={pj} />}
             {criatura && <ArmasCriatura a={criatura} />}
           </div>
           {pj ? <Centro p={pj} a={a} d={disposicion} onD={onDisposicion} />

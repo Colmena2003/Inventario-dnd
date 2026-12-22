@@ -60,6 +60,9 @@ export const REACCIONES: DefReaccion[] = [
 /** «Counterspell (nivel 9)», el de un objeto que lo lanza más alto, es Counterspell. */
 const sinNivel = (nombre: string) => normalizar(nombre.replace(/ \(nivel \d\)$/, ''));
 
+/** La del catálogo que se llama así. */
+export const definicionReaccion = (nombre: string) => REACCIONES.find((r) => r.nombres.test(sinNivel(nombre)));
+
 export interface ReaccionDisponible { def: DefReaccion; habilidad: HabilidadPj }
 
 /** El espacio más bajo con el que puede lanzar un conjuro de ese nivel (o la magia del pacto), o null si no le queda. */

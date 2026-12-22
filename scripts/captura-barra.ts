@@ -10,6 +10,8 @@
 // vida al personaje: -7 hace 7 de daño, 5 cura 5; la captura sale a mitad de la animación), --dom (lista los iconos).
 // --clase clase:cleric-2024 --sub subclase:cleric-light-2024 --nivel 6 (el personaje pasa a ser ese, con todos sus rasgos del
 // compendio y como los deja el creador), --dm (entra como Máster), --usar "Warding Flare" (pulsa ese botón de la barra) y
+// --rasgos "Sentinel,Interception" (dotes, opciones o rasgos sueltos del compendio que se le ponen), --ataque da|falla|aliado|espera (el
+// lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
 // --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa), --quieto (no la pulsa: solo
 // se pone encima) y --registro (y abre el registro para ver su tarjeta).
 
@@ -32,7 +34,7 @@ try {
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -61,6 +63,10 @@ try {
       const v = p.edicion ?? '2024';
       p.habilidades = [...(p.habilidades ?? []), ...conjuros.map((n: string, i: number) => ({ ...rasgoDeEntrada(lista.find((x: { nombre: string; version: string }) => x.nombre === n && x.version === v), `c${i}`), preparado: true }))];
     }
+    if (rasgos.length) {
+      const listas = (await Promise.all(['dotes', 'opciones', 'razas'].map(async (n) => (await fetch(`/src/data/compendio/${n}.json`)).json()))).flat() as { nombre: string; version?: string; descripcion: string }[];
+      p.habilidades = [...(p.habilidades ?? []), ...rasgos.map((n: string, i: number) => ({ ...(listas.find((x) => x.nombre === n && x.version === (p.edicion ?? '2024')) ?? listas.find((x) => x.nombre === n) ?? { descripcion: '' }), id: `x${i}`, nombre: n, tipo: 'dote' }))] as never;
+    }
     if (tablero) {
       e.escenas = [{ id: 'esc-prado', nombre: 'Prado de la torre', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }] as never;
       e.mesa = { activa: 'esc-prado' } as never;
@@ -72,11 +78,23 @@ try {
       p.efectos = [...(p.efectos ?? []), { id: 'ef-luna', nombre: 'Moonbeam', modificadores: [], duracion: { tipo: 'tiempo', segundos: 60 }, concentracion: true, lanzadorId: p.id,
         area: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8.5, y: 5.5 }, r: 1.5 }, forma: { forma: 'cilindro', pies: 5, alto: 40 }, color: '#cfe8ff', alcancePies: 120 } }] as never;
     }
+    if (ataque) {
+      const { quienesPueden } = await import('/src/domain/ventanaRespuesta.ts');
+      const aQuien = ataque === 'aliado' || ataque === 'espera' ? e.personajes.find((q) => q.id !== p.id)! : p;
+      // Los dos junto al lobo
+      e.fichas = (e.fichas ?? []).map((q) => (q.actorId === p.id ? { ...q, x: 7, y: 6 } : q.actorId === aQuien.id ? { ...q, x: 7, y: 5 } : q)) as never;
+      const detalle = [{ actorId: aQuien.id, ataque: { total: 19, nat: 14, ca: 15, distancia: false }, impacta: true, impacto: [{ base: 11, n: 11, tipo: 'perforante' }], otro: [] }];
+      e.registro = [{ id: 'ata', fecha: Date.now() + 5000, autor: 'DM', quien: 'dm', tipo: 'lanzamiento', lanzamiento: {
+        habilidadId: 'm', nombre: 'Mordisco', tipo: 'dano', nivel: 0, nivelEspacio: 0, criatura: 'lobo-1', tiradas: [], objetivos: [{ personajeId: aQuien.id, nombre: aQuien.nombre, cambios: [] }],
+        ataques: [{ actorId: aQuien.id, impacta: ataque !== 'falla', cac: true }],
+        ...(ataque === 'espera' ? { espera: { hasta: Date.now() + 25_000, quienes: quienesPueden(e, detalle), respuestas: {}, atacanteId: 'lobo-1', detalle, estados: [], curas: [] } } : {}),
+      } }, ...(e.registro ?? [])] as never;
+    }
     if (combate) {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
     }
     guardarRol(crearLocal(e), dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean) });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});

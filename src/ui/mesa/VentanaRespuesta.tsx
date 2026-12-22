@@ -5,21 +5,30 @@
 //
 // En el navegador del Máster, además, se aplica el golpe en cuanto todos han respondido o se acaba el tiempo.
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { actorDe } from '../../domain/actor';
-import { azar } from '../../domain/dados';
+import type { Atajo } from '../../domain/atajosTirada';
+import { armasContra, contraataquesPendientes, gastoContra, VIGENCIA_CONTRAATAQUE } from '../../domain/contraataque';
+import { azar, crearTirada, estiloDe, parsearFormula, total, type Tirada } from '../../domain/dados';
+import { modoReaccion } from '../../domain/preferencias';
+import { proteccionesDe, valorProteccion, vistaProteccion, type Proteccion } from '../../domain/proteger';
+import { recetaDe } from '../../domain/rasgosAuto';
 import { hoja } from '../../domain/hoja';
 import { rasgoDe } from '../../domain/conjurosObjeto';
 import { espacioPara, REACCIONES } from '../../domain/reacciones';
 import { crearEntrada } from '../../domain/registro';
 import { nuevoId, primerNombre } from '../../domain/reglas';
-import type { EntradaRegistro, Estado } from '../../domain/tipos';
+import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from '../../domain/tipos';
 import {
-  atajosContraGolpe, RESTAN, ESPERA_MS, habilidadDeReaccion, NOMBRE_REACCION, recibe, sirve, tiradaDeAtaque, tocaResolver, vistaPrevia, type EsperaRespuesta,
+  atajosContraGolpe, automaticaDe, RESTAN, ESPERA_MS, habilidadDeReaccion, NOMBRE_REACCION, recibe, sirve, tiradaDeAtaque, tocaResolver, vistaPrevia, type EsperaRespuesta,
   type ReaccionVentana,
 } from '../../domain/ventanaRespuesta';
 import { useTirarAtajo } from './AjustarTirada';
+import { useAtaqueOportunidad } from './apuntarMesa';
+import { DialogoLanzar } from '../LanzarConjuro';
+import { esperarTirada } from '../../dados/espera';
 import { useCofre } from '../../store/cofre';
+import { marcarObjetivo } from '../../store/objetivo';
 import { useAvisar } from '../avisos';
 import { IconoAccion } from '../IconoAccion';
 
@@ -67,6 +76,7 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
   const { estado, rol, hacerMesa } = useCofre();
   const avisar = useAvisar();
   const tirarAtajo = useTirarAtajo();
+  const tirarProteccion = useTirarProteccion();
   const lista = esperando(estado);
   const ahora = useAhora(lista.length > 0);
 
@@ -82,30 +92,66 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
     }
   });
 
-  const mio = (id: string) => esDm || (rol?.tipo === 'jugador' && rol.personajeId === id);
-  const filas = lista.flatMap((x) => x.w.quienes.filter((q) => mio(q.actorId) && !x.w.respuestas[q.actorId]).map((q) => ({ x, q })));
-  if (!filas.length) return null;
-
-  const responder = (x: Tarjeta, actorId: string, r: ReaccionVentana | 'nada') => {
+  const responder = (x: Tarjeta, actorId: string, r: ReaccionVentana | 'nada'): string | null => {
     const p = estado.personajes.find((y) => y.id === actorId);
-    if (!p) return;
-    let error: string | null;
-    if (r === 'nada') {
-      error = hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: 'nada' });
-    } else {
-      const habilidadId = habilidadDeReaccion(estado, actorId, r);
-      const h = habilidadId ? rasgoDe(estado, p, habilidadId) : undefined;
-      const def = REACCIONES.find((d) => d.id === r);
-      if (!h || !def) { avisar('Esa reacción ya no se puede usar'); return; }
-      const valor = RESTAN.has(r) ? tirarResta(estado, actorId, r) : undefined;
-      const texto = `usa ${h.nombre} como reacción${valor !== undefined ? ` y resta ${valor} al daño` : `: ${def.texto}`}`;
-      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto });
-      error = hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: r, entrada, efectoId: nuevoId('ef'), ...(valor !== undefined ? { valor } : {}) });
-    }
-    if (error) avisar(error);
+    if (!p) return 'Ese personaje ya no está';
+    if (r === 'nada') return hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: 'nada' });
+    const habilidadId = habilidadDeReaccion(estado, actorId, r);
+    const h = habilidadId ? rasgoDe(estado, p, habilidadId) : undefined;
+    const def = REACCIONES.find((d) => d.id === r);
+    if (!h || !def) return 'Esa reacción ya no se puede usar';
+    const valor = RESTAN.has(r) ? tirarResta(estado, actorId, r) : undefined;
+    const texto = `usa ${h.nombre} como reacción${valor !== undefined ? ` y resta ${valor} al daño` : `: ${def.texto}`}`;
+    const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto });
+    return hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: r, entrada, efectoId: nuevoId('ef'), ...(valor !== undefined ? { valor } : {}) });
   };
 
+  const proteger = (x: Tarjeta, actorId: string, pr: Proteccion) => {
+    const p = estado.personajes.find((y) => y.id === actorId);
+    if (!p) return;
+    tirarProteccion(p, pr, (valor) => {
+      const a = pr.sobre === p.id ? '' : ` para proteger a ${primerNombre(actorDe(estado, pr.sobre)?.nombre ?? '')}`;
+      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto: `usa ${pr.nombre}${pr.bastion ? '' : ' como reacción'}${a}${valor ? ` y resta ${valor} al daño` : ''}` });
+      const m = hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: 'protege', protege: { id: pr.id, sobre: pr.sobre, ...(pr.bastion ? { bastion: pr.bastion } : {}) }, entrada, ...(valor ? { valor } : {}) });
+      if (m) avisar(m, true);
+    });
+  };
+
+  const atajo = (x: Tarjeta, actorId: string, a: Atajo, t: Tirada) => {
+    const p = estado.personajes.find((y) => y.id === actorId);
+    tirarAtajo(a, (ajuste) => {
+      const m = hacerMesa({ tipo: 'ajustar-tirada', entradaId: x.id, tiradaId: t.id, ajuste, origen: a.nombre, autor: p ? primerNombre(p.nombre) : 'DM', atajo: a.uso });
+      if (m) avisar(m);
+    });
+  };
+
+  // Las que cada uno ha dejado en «sola» (AlGusto.tsx) las usa el navegador del Máster, una vez por golpe y persona. Mientras
+  // tanto a nadie le sale el aviso; si ya no se puede usar, sale.
+  const [fallidas, setFallidas] = useState<ReadonlySet<string>>(() => new Set());
+  const solas = useRef(new Set<string>());
+  const automaticas = new Map(lista.flatMap((x) => x.w.quienes.flatMap((q) => {
+    const k = `${x.id}:${q.actorId}`, a = fallidas.has(k) ? null : automaticaDe(estado, x.lanzamiento, q.actorId);
+    return a ? [[k, { x, id: q.actorId, a }] as const] : [];
+  })));
+  useEffect(() => {
+    if (!esDm) return;
+    for (const [k, { x, id, a }] of automaticas) {
+      if (solas.current.has(k)) continue;
+      solas.current.add(k);
+      if (a.con === 'reaccion') { if (responder(x, id, a.r)) setFallidas((s) => new Set(s).add(k)); }
+      else if (a.con === 'protege') proteger(x, id, a.pr);
+      else atajo(x, id, a.a, a.t);
+    }
+  });
+
+  const mio = (id: string) => esDm || (rol?.tipo === 'jugador' && rol.personajeId === id);
+  const filas = lista.flatMap((x) => x.w.quienes.filter((q) => mio(q.actorId) && !x.w.respuestas[q.actorId] && !automaticas.has(`${x.id}:${q.actorId}`)).map((q) => ({ x, q })));
+
+  const contra = useContraataques(esDm, mio);
+  if (!filas.length && !contra.cajas.length) return contra.dialogo;
+
   return (
+    <>
     <div className="mesa-ventana" role="alertdialog" aria-label="Puedes reaccionar">
       {filas.map(({ x, q }) => {
         // Puede no ser el atacado: un aliado con Protección, Púas plateadas…
@@ -114,12 +160,13 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
         const p = estado.personajes.find((y) => y.id === q.actorId);
         const resto = Math.max(0, x.w.hasta - ahora);
         const reacciones = d ? q.reacciones.filter((r) => sirve(estado, d, r)) : [];
+        const protege = p ? x.w.detalle.flatMap((g) => proteccionesDe(estado, p.id, g).filter((pr) => modoReaccion(p, pr.id) !== 'nunca').map((pr) => ({ pr, g }))) : [];
         // P3: los atajos que pueden hacer fallar cada golpe (Suerte, Destello protector, Palabras cortantes…)
         const atajos = x.w.detalle.flatMap((g) => {
           const t = tiradaDeAtaque(x.lanzamiento, g.actorId);
           return t ? atajosContraGolpe(estado, q.actorId, g, t).map((a) => ({ a, g, t })) : [];
         });
-        const autor = p ? primerNombre(p.nombre) : 'DM';
+        const dice = (m: string | null) => { if (m) avisar(m); };
         return (
           <section key={`${x.id}:${q.actorId}`} className="mv-caja" style={{ '--resto': `${(resto / ESPERA_MS) * 100}%` } as CSSProperties}>
             <header>
@@ -134,30 +181,100 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
               </p>
             ) : (
               <p className="mv-que">
-                {x.w.detalle.filter((g) => g.ataque && g.impacta).map((g) => `${primerNombre(actorDe(estado, g.actorId)?.nombre ?? '')}: ${g.ataque!.total} contra CA ${g.ataque!.ca ?? '?'}, ${recibe(g)} de daño`).join(' · ')}
+                {x.w.detalle.filter((g) => recibe(g) > 0).map((g) => `${primerNombre(actorDe(estado, g.actorId)?.nombre ?? '')}: ${g.ataque ? `${g.ataque.total} contra CA ${g.ataque.ca ?? '?'}, ` : ''}${recibe(g)} de daño`).join(' · ')}
               </p>
             )}
             <div className="mv-botones">
               {atajos.map(({ a, g, t }) => (
-                <button key={`${a.id}:${g.actorId}`} type="button" className="mv-r mv-atajo" title={a.titulo}
-                  onClick={() => tirarAtajo(a, (ajuste) => {
-                    const m = hacerMesa({ tipo: 'ajustar-tirada', entradaId: x.id, tiradaId: t.id, ajuste, origen: a.nombre, autor, atajo: a.uso });
-                    if (m) avisar(m);
-                  })}>
+                <button key={`${a.id}:${g.actorId}`} type="button" className="mv-r mv-atajo" title={a.titulo} onClick={() => atajo(x, q.actorId, a, t)}>
                   <b>{a.etiqueta}</b><small>{g.actorId === q.actorId ? 'puede fallar' : `por ${primerNombre(actorDe(estado, g.actorId)?.nombre ?? '')}`}</small>
                 </button>
               ))}
               {reacciones.map((r) => (
-                <button key={r} type="button" className="mv-r" onClick={() => responder(x, q.actorId, r)}>
+                <button key={r} type="button" className="mv-r" onClick={() => dice(responder(x, q.actorId, r))}>
                   <b>{NOMBRE_REACCION[r]}</b><small>{vistaPrevia(estado, d!, r)}</small>
                 </button>
               ))}
-              <button type="button" className="mv-nada" onClick={() => responder(x, q.actorId, 'nada')}>Nada</button>
+              {protege.map(({ pr, g }) => (
+                <button key={`${pr.id}:${pr.sobre}:${pr.bastion ?? ''}`} type="button" className="mv-r" onClick={() => proteger(x, q.actorId, pr)}>
+                  <b>{pr.nombre}</b><small>{vistaProteccion(estado, g, pr)}</small>
+                </button>
+              ))}
+              <button type="button" className="mv-nada" onClick={() => dice(responder(x, q.actorId, 'nada'))}>Nada</button>
             </div>
             <div className="mv-tiempo" aria-hidden="true" />
           </section>
         );
       })}
+      {contra.cajas}
     </div>
+    {contra.dialogo}
+    </>
   );
+}
+
+/** Tira los dados de una protección en la mesa, con el estilo de quien protege, y dice lo que resta; sin dados, al momento. */
+function useTirarProteccion() {
+  const { lanzarDados } = useCofre();
+  return (p: Personaje, pr: Proteccion, enviar: (valor: number) => void) => {
+    const dados = pr.dados ? parsearFormula(pr.dados) : null;
+    if (!dados) { enviar(pr.hace === 'resta' ? valorProteccion(pr, 0) : 0); return; }
+    const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: dados.seleccion, modificador: pr.fijo ?? 0, motivo: pr.nombre, sinCritico: true });
+    lanzarDados(t);
+    void esperarTirada(t.id).then(() => enviar(valorProteccion(pr, total(t) - (pr.fijo ?? 0))));
+  };
+}
+
+/**
+ * Lo que se le puede devolver a quien acaba de atacar (domain/contraataque.ts), con el golpe ya resuelto: Riposte, Sentinel,
+ * Wrath of the Storm, Hellish Rebuke… Un clic ataca o usa el rasgo contra él; el conjuro abre su ventana, para elegir el espacio.
+ */
+function useContraataques(esDm: boolean, mio: (id: string) => boolean): { cajas: ReactNode[]; dialogo: ReactNode } {
+  const { estado, usarRasgo, usarHabilidad } = useCofre();
+  const avisar = useAvisar();
+  const golpear = useAtaqueOportunidad();
+  const [vistos, setVistos] = useState<ReadonlySet<string>>(() => new Set());
+  const [conjuro, setConjuro] = useState<{ p: Personaje; h: HabilidadPj } | null>(null);
+  const reciente = (estado.registro ?? []).find((x) => x.tipo === 'lanzamiento' && !!x.lanzamiento.ataques?.length);
+  const ahora = useAhora(!!reciente && Date.now() - reciente.fecha < VIGENCIA_CONTRAATAQUE);
+  const quitar = (k: string) => setVistos((s) => new Set(s).add(k));
+  const cajas = estado.personajes.filter((p) => mio(p.id)).flatMap((p) => {
+    const l = contraataquesPendientes(estado, p.id, ahora);
+    const k = l.length ? `${l[0].entradaId}:${p.id}` : '';
+    return l.length && !vistos.has(k) ? [{ p, l, k }] : [];
+  });
+  return {
+    cajas: cajas.flatMap(({ p, l, k }) => {
+      const malo = actorDe(estado, l[0].atacanteId);
+      const con = (f: () => void) => () => { quitar(k); f(); };
+      const botones = l.flatMap((c) => {
+        if (c.clase === 'conjuro') return [{ id: c.id, nombre: c.habilidad.nombre, lema: c.lema, dar: () => { marcarObjetivo(c.atacanteId); setConjuro({ p, h: c.habilidad }); } }];
+        if (c.clase === 'arma') {
+          return armasContra(estado, p, c).slice(0, 2).map((a) => ({
+            id: `${c.id}:${a.objeto.id}`, nombre: `${c.habilidad.nombre} · ${a.objeto.nombre}`, lema: c.lema,
+            dar: () => { const g = gastoContra(estado, p, c); if (g) usarHabilidad(p.id, g.habilidadId, -g.n); golpear(p, a, c.atacanteId); },
+          }));
+        }
+        const op = recetaDe(estado, p, c.habilidad)?.opciones ?? [];
+        return op.filter((o) => o.objetivos === 'enemigo').map((o) => ({
+          id: `${c.id}:${o.id}`, nombre: op.length > 1 ? `${c.habilidad.nombre} · ${o.texto}` : c.habilidad.nombre, lema: c.lema,
+          dar: () => { const r = usarRasgo({ personajeId: p.id, habilidadId: c.habilidad.id, criaturas: [c.atacanteId], opcion: o.id }); avisar(r.ok ? r.texto : r.motivo, !r.ok); },
+        }));
+      });
+      if (!botones.length) return [];
+      return (
+        <section key={k} className="mv-caja mv-contra">
+          <header>
+            <IconoAccion tipo="reaccion" tam={22} />
+            <h2>{esDm ? `${primerNombre(p.nombre)} puede contraatacar` : 'Puedes contraatacar'}{malo ? ` a ${malo.nombre}` : ''}</h2>
+          </header>
+          <div className="mv-botones">
+            {botones.map((b) => <button key={b.id} type="button" className="mv-r" onClick={con(b.dar)}><b>{b.nombre}</b><small>{b.lema}</small></button>)}
+            <button type="button" className="mv-nada" onClick={() => quitar(k)}>Nada</button>
+          </div>
+        </section>
+      );
+    }),
+    dialogo: conjuro && <DialogoLanzar p={conjuro.p} h={conjuro.h} onCerrar={() => setConjuro(null)} />,
+  };
 }

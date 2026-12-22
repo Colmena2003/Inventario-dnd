@@ -15,8 +15,8 @@ import { ajustarTirada } from './ajustesTirada';
 import { atajosPara, gastarAtajo, type Atajo } from './atajosTirada';
 import { modoAutomatismo } from './automatismos';
 import { gastarEspacio, gastarPacto } from './conjuros';
-import { nuncaReacciona } from './preferencias';
-import { conProteccion, proteccionesDe, type IdProteccion } from './proteger';
+import { modoReaccion, nuncaReacciona } from './preferencias';
+import { conProteccion, proteccionesDe, type IdProteccion, type Proteccion } from './proteger';
 import { anotar } from './registro';
 import { colchon, fijarGuarda, gastarDadosGuarda, pvGuarda } from './guardas';
 import { criticoDe, QUIEN_DM, total, type Tirada } from './dados';
@@ -343,6 +343,29 @@ function responderProtegiendo(e: Estado, a: RespuestaVentana, entradaId: string,
   const tarjeta: TarjetaLanzamiento = { ...t, objetivos, espera: { ...w, detalle, respuestas: { ...w.respuestas, [a.actorId]: 'protege' } } };
   r = a.entrada ? anotar(r, a.entrada) : r;
   return { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'lanzamiento' ? { ...y, lanzamiento: tarjeta } : y)) };
+}
+
+export type Automatica = { con: 'reaccion'; r: ReaccionVentana } | { con: 'protege'; pr: Proteccion } | { con: 'atajo'; a: Atajo; d: DetalleGolpe; t: Tirada };
+
+/**
+ * Lo que ese personaje ha dejado en «sola» y cambia este golpe: lo primero, lo que lo hace fallar sin tirar nada; luego,
+ * lo que menos daño deja; por último, lo que tira dados. La usa sola el navegador del Máster. Del Bastion of Law, todos los dados.
+ */
+export function automaticaDe(e: Estado, t: TarjetaLanzamiento, actorId: string): Automatica | null {
+  const w = t.espera, p = e.personajes.find((x) => x.id === actorId), q = w?.quienes.find((x) => x.actorId === actorId);
+  if (!w || !p || !q || w.respuestas[actorId] || !Object.values(p.reacciones ?? {}).includes('sola')) return null;
+  const sola = (id: string) => modoReaccion(p, id) === 'sola';
+  const mio = w.detalle.find((d) => d.actorId === actorId);
+  const l: { nota: number; x: Automatica }[] = [];
+  if (mio) for (const r of q.reacciones) if (sola(r) && sirve(e, mio, r) && habilidadDeReaccion(e, actorId, r)) {
+    l.push({ nota: RESTAN.has(r) ? recibe(mio) : recibe(rehacer(e, mio, r)), x: { con: 'reaccion', r } });
+  }
+  for (const d of w.detalle) {
+    for (const pr of proteccionesDe(e, actorId, d)) if (sola(pr.id)) l.push({ nota: pr.hace === 'asume' || pr.dados ? recibe(d) - (pr.bastion ?? 0) / 10 : recibe(conProteccion(e, d, pr, pr.fijo ?? pvGuarda(p))), x: { con: 'protege', pr } });
+    const tirada = tiradaDeAtaque(t, d.actorId);
+    if (tirada) for (const a of atajosContraGolpe(e, actorId, d, tirada)) if (sola(a.id)) l.push({ nota: recibe(d) + (a.seleccion ? 1 : -recibe(d)), x: { con: 'atajo', a, d, t: tirada } });
+  }
+  return l.sort((a, b) => a.nota - b.nota)[0]?.x ?? null;
 }
 
 /** ¿Ya han respondido todos los que podían? Entonces se aplica sin esperar al tiempo. */
