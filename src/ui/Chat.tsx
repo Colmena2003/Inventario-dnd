@@ -724,7 +724,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
   const colgadas = danos;
   // Su daño, sin las tiradas de sus efectos
   danos = danos.filter((x) => x.tipo === 'tirada' && !x.efectoId);
-  const nivel = z.repeticion ? 'Se repite en su área' : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const nivel = z.repeticion ? (z.habilidadId.startsWith('activa:') ? 'Sigue activo' : 'Se repite en su área') : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   const [entera, setEntera] = useState(false);
   const [tirando, setTirando] = useState(false);
   const largo = (z.descripcion?.length ?? 0) > LARGO;

@@ -133,6 +133,10 @@ export interface EfectoTemporal {
   porTurno?: PorTurno;
   /** Lo que deja hacer mientras dura, cada cosa con su botón (accionesActivas.ts): otro rayo de Llamar al relámpago. */
   acciones?: HabilidadPj[];
+  /** Las criaturas que trae (invocaciones.ts): la ventana del Máster las pone en el mapa y se van con él. */
+  invoca?: InvocaDe;
+  /** Espera al siguiente impacto con un arma de quien lo lleva (los castigos de 2014, Absorber elementos): trasGolpe.ts. */
+  golpe?: GolpeEspera;
   /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
   iconoUrl?: string;
   /**
@@ -156,6 +160,36 @@ export interface EfectoTemporal {
   alDano?: 'acaba' | 'salva';
   /** Ha recibido daño y le debe esa salvación. */
   debeSalvar?: true;
+}
+
+/** Las criaturas que trae un conjuro, con su ficha ya calculada para ese lanzamiento. */
+export interface InvocaDe {
+  /** La entrada del compendio de criaturas: «bestial spirit (land)|xphb». */
+  clave: string;
+  ficha: Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
+  cuantas: number;
+  /** Al acabarse el conjuro no se van: se vuelven contra ellos (Conjurar elemental 2014). */
+  hostil?: true;
+  /** Ataca a todos desde que llega (Summon Lesser Demons): la lleva el Máster. */
+  enemiga?: true;
+  /** Ya han salido al mapa: no vuelven a salir aunque caigan. */
+  puesta?: true;
+  /** Adónde pide moverlas quien las trajo, por instancia. */
+  pedidos?: Record<string, { x: number; y: number; en: number }>;
+}
+
+/** Lo que espera a su siguiente impacto con un arma. El daño de más va en los `danoExtra` del efecto y se gasta con él. */
+export interface GolpeEspera {
+  /** Solo cuerpo a cuerpo o solo a distancia. */
+  con?: 'cac' | 'dist';
+  /** Lo que deja en el objetivo, o la salvación que tiene que hacer. */
+  deja?: AlImpactar;
+  /** El conjuro sigue tras el golpe (mantiene cegado al objetivo): lo que dice entonces su efecto. Sin él, se acaba. */
+  sigue?: string;
+  /** Es de un solo ataque: si falla, se pierde (Golpe del céfiro). Su ventaja se va al tirarlo. */
+  unAtaque?: true;
+  /** El ataque que ya ha impactado con él: solo falta su daño. */
+  en?: string;
 }
 
 /** La salvación que se repite para acabar con un efecto, y lo que le pasa cada vez que la falla. */
@@ -293,8 +327,10 @@ export interface EfectoAtaque {
   empuje?: { pies: number; atraer?: boolean; /** Solo si es de este tamaño o menor. */ tamanoMax?: Tamano };
 }
 
+export type ModificadorEscalado = Modificador & { escala?: Escala };
+
 /** Lo que sube con el espacio: «+5 por nivel», «+1 objetivo», «+1 cada 2 niveles». */
-export type Escala = { suma: number; cadaNiveles?: number };
+export type Escala = { suma: number; cadaNiveles?: number; /** Los niveles de espacio en los que sube, si no es cada tantos (Arma mágica 2024: 3 y 6). */ tramos?: number[] };
 
 export type TipoConjuro = 'curacion' | 'mejora' | 'dano' | 'control' | 'utilidad';
 
@@ -312,9 +348,9 @@ export interface ObjetivosConjuro {
 
 /** Plantilla de un efecto de conjuro: al lanzarlo se convierte en un EfectoTemporal con los números del espacio usado. */
 export interface EfectoConjuro extends Omit<PlantillaEfecto, 'modificadores'> {
-  modificadores: (Modificador & { escala?: Escala })[];
+  modificadores: ModificadorEscalado[];
   /** PV temporales que da al lanzarlo (False Life). `fijo` y `formula` se suman. */
-  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala };
+  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala; /** Los vuelve a ganar al empezar cada turno (Heroísmo). */ cadaTurno?: true };
   /** Aid: los PV actuales suben lo mismo que el máximo. */
   subePvActual?: boolean;
 }
@@ -382,7 +418,7 @@ export interface DatosConjuro {
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
   /** Es algo que deja hacer un conjuro ya lanzado (accionesActivas.ts): el efecto del que sale, su regla y su nivel. */
-  repite?: { efectoId: string; conjuro: string; base: number };
+  repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true };
   /**
    * Solo en los innatos: cada uso de más lo lanza un nivel más alto, hasta estos usos de una vez (las cargas de una
    * Wand of Fireballs: 1 carga, nivel 3; 2 cargas, nivel 4…).
@@ -822,7 +858,7 @@ export type ObjetivoMod =
   | 'velocidadDoble'
   // Lo que dejan los conjuros en quien falla (efectosConjuro.ts): suma o resta a todas sus velocidades, a la mitad, a 0, un
   // tope, y sin recuperar PV o sin ataques de oportunidad
-  | 'velocidad' | 'velocidadMitad' | 'velocidadCero' | 'velocidadMax' | 'sinCuracion' | 'sinOportunidad';
+  | 'velocidad' | 'velocidadMitad' | 'velocidadCero' | 'velocidadMax' | 'sinCuracion' | 'sinOportunidad' | 'noProvoca';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
@@ -1360,6 +1396,8 @@ export interface Instancia {
   usosGastados?: Record<string, number>;
   /** Convertida en otra criatura por un conjuro (polimorfar.ts): mientras dure, su plantilla es la de esa. */
   forma?: FormaSalvaje;
+  /** Quién la ha traído y con qué efecto (invocaciones.ts): se va con él. */
+  invocada?: { personajeId: string; efectoId: string; hostil?: true; enemiga?: true };
   /**
    * Las resistencias e inmunidades que ven los jugadores sobre su token (con la regla de mesa «a la vista»). Las pone la
    * mesa al crearla y al cambiar la ficha; nunca las vulnerabilidades, que son solo del Máster.

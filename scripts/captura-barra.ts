@@ -13,7 +13,7 @@
 // --rasgos "Sentinel,Interception" (dotes, opciones o rasgos sueltos del compendio que se le ponen), --ataque da|falla|aliado|espera (el
 // lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
 // --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa), --quieto (no la pulsa: solo
-// se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha) y --registro (y abre el registro para ver su tarjeta).
+// se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
 
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -107,9 +107,17 @@ try {
   if (opcion('usar')) {
     await pagina.locator(`.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000 });
     await pagina.waitForTimeout(900);
-    if (opcion('sobre')) {
+    if (opcion('sobre') && !opcion('elige')) {
       for (const n of opcion('sobre')!.split(',')) { const f = pagina.locator('.mf').nth(Number(n)); await (hay('quieto') ? f.hover() : f.click()); await pagina.waitForTimeout(500); }
       await pagina.waitForTimeout(700);
+    }
+    // Los que van a uno mismo piden confirmar (Searing Smite)
+    if (hay('lanzar')) { await pagina.getByRole('button', { name: /^Lanzar$/ }).last().click(); await pagina.waitForTimeout(500); }
+    // La criatura que trae un conjuro (Summon Beast), elegida en su diálogo; con --quieto, sin llegar a lanzarlo
+    if (opcion('elige')) {
+      await pagina.locator('.fs-bestia', { hasText: opcion('elige')! }).first().click({ timeout: 15000 });
+      await pagina.waitForTimeout(300);
+      if (!hay('quieto')) { await pagina.getByRole('button', { name: /^Lanzar$/ }).last().click(); await pagina.waitForTimeout(1500); }
     }
     // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
     if (opcion('luego')) {

@@ -241,8 +241,14 @@ export function distanciaEntre(a: Huella, b: Huella, regla: ReglaDiagonal): numb
 }
 
 /** ¿Son enemigos? La campaña no tiene bandos: los personajes contra las criaturas del combate. */
-export const hostiles = (e: Estado, a: string, b: string) =>
-  e.personajes.some((p) => p.id === a) !== e.personajes.some((p) => p.id === b);
+export const hostiles = (e: Estado, a: string, b: string) => deLaParty(e, a) !== deLaParty(e, b);
+
+/** Los personajes y lo que han traído con un conjuro, salvo lo que ataca a todos desde el principio (invocaciones.ts). */
+export function deLaParty(e: Pick<Estado, 'personajes' | 'instancias'>, id: string): boolean {
+  if (e.personajes.some((p) => p.id === id)) return true;
+  const x = e.instancias?.find((i) => i.id === id)?.invocada;
+  return !!x && !x.enemiga;
+}
 
 export interface AvisoOportunidad {
   /** Quien podría atacar. */
@@ -287,7 +293,9 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
 }
 
 /** ¿Se ha retirado este turno? (Entonces su movimiento no provoca ataques de oportunidad.) */
-export const retirado = (e: Estado, actorId: string) => !!economiaDe(e, actorId).retirado;
+export const retirado = (e: Estado, actorId: string) => !!economiaDe(e, actorId).retirado
+  // O lleva algo por lo que nunca los provoca (Golpe del céfiro)
+  || !!actorDe(e, actorId)?.efectos.some((ef) => ef.modificadores.some((m) => m.objetivo === 'noProvoca'));
 
 // ── Pintar el terreno difícil ─────────────────────────────────────
 

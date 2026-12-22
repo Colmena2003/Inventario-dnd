@@ -322,8 +322,14 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       return v ? { ...m, ...meter(m.x, m.y, v) } : m;
     }).filter((m) => { const v = porId.get(m.fichaId); return !v || m.x !== v.ficha.x || m.y !== v.ficha.y || m.altura !== undefined; });
     // El motivo si no se ha podido (null: hecho; 'nada' si no había nada que mover)
-    return dentro.length ? hacerMesa({ tipo: 'mover-fichas', movs: dentro.slice(0, FICHAS_DE_GOLPE) }) : 'nada';
-  }, [hacerMesa, porId, meter]);
+    if (!dentro.length) return 'nada';
+    // Lo que ha invocado un jugador se lo pide a la ventana del Máster (domain/invocaciones.ts)
+    const deOtro = (m: MovimientoFicha) => { const v = porId.get(m.fichaId); return !esDm && !!v && !personajes.includes(v.ficha.actorId); };
+    const suyas = dentro.filter((m) => !deOtro(m));
+    let motivo = suyas.length ? hacerMesa({ tipo: 'mover-fichas', movs: suyas.slice(0, FICHAS_DE_GOLPE) }) : null;
+    for (const m of dentro.filter(deOtro)) motivo = hacerMesa({ tipo: 'mover-invocada', personajeId: personajes[0], actorId: porId.get(m.fichaId)!.ficha.actorId, x: m.x, y: m.y }) ?? motivo;
+    return motivo;
+  }, [hacerMesa, porId, meter, esDm, personajes]);
   const editar = useCallback((ids: string[], cambios: CambiosFichas) => {
     if (ids.length) hacerMesa({ tipo: 'editar-fichas', fichaIds: ids, cambios });
   }, [hacerMesa]);

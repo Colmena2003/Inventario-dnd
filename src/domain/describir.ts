@@ -27,7 +27,7 @@ export function describirMod(m: Modificador): string {
   const u = def.unidad ? ` ${def.unidad}` : '';
   const nombre = m.objetivo.startsWith('car:') ? ABREV_CAR[m.objetivo.slice(4) as Caracteristica] : def.nombre;
   if (m.objetivo === 'critico') return `Crítico con ${20 - v}–20`;
-  if (['velocidadDoble', 'velocidadMitad', 'velocidadCero', 'sinCuracion', 'sinOportunidad'].includes(m.objetivo)) return def.nombre;
+  if (['velocidadDoble', 'velocidadMitad', 'velocidadCero', 'sinCuracion', 'sinOportunidad', 'noProvoca'].includes(m.objetivo)) return def.nombre;
   if (m.objetivo === 'velocidadMax') return `Velocidad: ${v} pies como mucho`;
   if (m.objetivo === 'acciones' || m.objetivo === 'adicionales' || m.objetivo === 'reacciones') {
     const que = m.objetivo === 'acciones' ? ['acción', 'acciones'] : m.objetivo === 'adicionales' ? ['acción adicional', 'acciones adicionales'] : ['reacción', 'reacciones'];

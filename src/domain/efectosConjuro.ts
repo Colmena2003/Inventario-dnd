@@ -9,7 +9,7 @@ import type { Edicion } from './ediciones';
 import { SIN_RECURSO } from './describir';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab } from './tipos';
+import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab } from './tipos';
 
 /** Hasta cuándo: `suyo`, el próximo turno de quien lo recibe; `tuyo`, el de quien lo lanza; un número, segundos. */
 type Dura = 'inicio-suyo' | 'fin-suyo' | 'inicio-tuyo' | 'fin-tuyo' | 'este-turno' | 'siempre' | number;
@@ -47,6 +47,18 @@ export interface ReglaConjuro {
   impacta?: Quizas<Deja>[];
   /** Al impactar, además tiene que salvar o le pasa esto. */
   impactaSalva?: { car: Caracteristica; deja: Deja };
+  /** Espera al siguiente impacto con un arma de quien lo lanza (los castigos de 2014). El daño de más, en su efecto. */
+  golpe?: {
+    con?: 'cac' | 'dist';
+    /** Con qué salva el objetivo; sin ella, `falla` le llega sin más. */
+    car?: Caracteristica;
+    falla?: (x: ContextoDeja) => Deja;
+    empuje?: { pies: number };
+    /** Lo que dice el efecto tras el golpe, si el conjuro no se acaba con él. */
+    sigue?: string;
+    /** Va en un efecto propio, que dura otra cosa que el del conjuro (Absorber elementos). */
+    aparte?: { duracion: Duracion; modificadores: ModificadorEscalado[] };
+  };
   /** Según la forma con la que se lanza (modosConjuro.ts): en lugar de `falla`. */
   modos?: Record<string, Deja>;
   /** Con quién se tira la salvación, si el compendio trae otra (Terremoto) o ninguna (los castigos de 2024). */
@@ -97,6 +109,12 @@ const MITAD_DANO = 'mitad de daño';
 const solo = (nombre: string, segundos: number, modificadores: Modificador[], mas: Partial<ReglaConjuro> = {}): ReglaConjuro => ({
   tiradas: [], salva: null, queda: null, conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre, duracion: { tipo: 'tiempo', segundos }, modificadores } }, ...mas,
 });
+const armaMagica = (tramos: number[]): ReglaConjuro => ({
+  conjuro: { efecto: {
+    nombre: 'Magic Weapon', duracion: { tipo: 'tiempo', segundos: 3600 },
+    modificadores: (['ataque:cac', 'ataque:dist', 'dano:cac', 'dano:dist'] as const).map((objetivo) => ({ objetivo, valor: 1, escala: { suma: 1, tramos } })),
+  } }, queda: null,
+});
 const defensa = (objetivo: 'resistencia' | 'inmunidad', texto: string): Modificador => ({ objetivo, texto });
 const HECHIZO_SOCIAL: ReglaConjuro = { falla: hechizado({ alDano: 'acaba' }), ventajaEnCombate: true, queda: 'Al acabar, sabe que le has hechizado' };
 const DOMINA: ReglaConjuro = {
@@ -107,6 +125,13 @@ const SOLO_DIFICIL: ReglaConjuro = { dificil: 'todos', queda: null };
 /** «El castigo ya ha dado»: los de 2024 se lanzan tras impactar y solo falta la salvación del objetivo. */
 const castigo = (car: Caracteristica, falla: Deja, mas: Partial<ReglaConjuro> = {}): ReglaConjuro => ({ salva: { car, exito: 'recibe el daño igual' }, falla, queda: null, ...mas });
 
+/** «En tu siguiente impacto con un arma»: los castigos de 2014 y los suyos. El daño de más va en el efecto y sube con el espacio. */
+const alGolpear = (nombre: string, mas: string | null, golpe: NonNullable<ReglaConjuro['golpe']>, sube = false, resto: Partial<ReglaConjuro> = {}): ReglaConjuro => solo(
+  nombre, 60, [mas
+    ? { objetivo: 'danoExtra', texto: mas, ...(golpe.con ? { aplicaA: [golpe.con === 'cac' ? 'dano:cac' : 'dano:dist'] } : {}), ...(sube ? { escala: { suma: 1 } } : {}) } as Modificador
+    : nota('En tu siguiente impacto con un arma')], { golpe, ...resto },
+);
+
 // ── La tabla ─────────────────────────────────────────────────────────
 
 type Entrada = ReglaConjuro | { 2014?: ReglaConjuro; 2024?: ReglaConjuro };
@@ -114,6 +139,26 @@ type Entrada = ReglaConjuro | { 2014?: ReglaConjuro; 2024?: ReglaConjuro };
 const TABLA: Record<string, Entrada> = {
   'animal friendship': { falla: hechizado({ alDano: 'acaba' }), queda: null },
   'arms of hadar': { falla: { mods: [SIN_REACCION], dura: 'inicio-suyo' }, queda: null },
+  'absorb elements': {
+    conjuro: { efecto: { nombre: 'Absorb Elements', duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [defensa('resistencia', '{elegido}')] } }, queda: null,
+    golpe: { con: 'cac', aparte: { duracion: { tipo: 'turno', momento: 'fin' }, modificadores: [{ objetivo: 'danoExtra', texto: '1d6 {elegido}', aplicaA: ['dano:cac'], escala: { suma: 1 } }] } },
+  },
+  'banishing smite': {
+    2014: alGolpear('Banishing Smite', '5d10 fuerza', { sigue: 'Si el golpe le ha dejado con 50 PV o menos, usa el botón «Desterrar»' }),
+    2024: { salva: null, falla: { mods: [nota('Golpeado por Banishing Smite')], dura: 6 }, queda: 'Si el golpe le ha dejado con 50 PV o menos, usa el botón «Desterrar»' },
+  },
+  'branding smite': { 2014: alGolpear('Branding Smite', '2d6 radiante', { falla: () => ({ contra: { sinInvisible: true }, nota: 'Brilla: no le vale ser invisible' }), sigue: 'Mantiene brillando a quien golpeó' }, true) },
+  'elemental weapon': { conjuro: { efecto: {
+    nombre: 'Elemental Weapon', duracion: { tipo: 'tiempo', segundos: 3600 },
+    modificadores: [...(['ataque:cac', 'ataque:dist'] as const).map((objetivo) => ({ objetivo, valor: 1, escala: { suma: 1, tramos: [5, 7] } })), { objetivo: 'danoExtra' as const, texto: '1d4 {elegido}', escala: { suma: 1, tramos: [5, 7] } }],
+  } }, tiradas: [], queda: null },
+  'magic weapon': { 2014: armaMagica([4, 6]), 2024: armaMagica([3, 6]) },
+  'flame arrows': solo('Flame Arrows', 3600, [{ objetivo: 'danoExtra', texto: '1d6 fuego', aplicaA: ['dano:dist'] }, nota('Doce proyectiles (dos más por nivel de espacio por encima del 3)')]),
+  'divine favor': { tiradas: [], queda: null },
+  heroism: { conjuro: { efecto: { nombre: 'Heroism', duracion: { tipo: 'tiempo', segundos: 60 }, modificadores: [{ objetivo: 'inmuneCondicion', texto: 'asustado' }], pvTemporales: { modConjuros: true, cadaTurno: true } } }, queda: null },
+  'hail of thorns': solo('Hail of Thorns', 60, [nota('En tu siguiente impacto a distancia, usa su botón: estalla en espinas')]),
+  'lightning arrow': solo('Lightning Arrow', 60, [nota('Con tu siguiente ataque a distancia, usa sus botones en lugar del daño del arma')]),
+  'zephyr strike': solo('Zephyr Strike', 60, [uno('noProvoca')]),
   bane: { falla: { mods: [menosDado('ataque', '1d4'), menosDado('salv:todas', '1d4')] }, queda: null },
   banishment: {
     falla: { condiciones: ['Incapacitado'], nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' },
@@ -130,7 +175,7 @@ const TABLA: Record<string, Entrada> = {
     },
     queda: 'Con espacio de nivel 5 o más dura más y no pide concentración',
   },
-  'blinding smite': { 2024: castigo('con', { condiciones: ['Cegado'], dura: 60, repite: FIN }) },
+  'blinding smite': { 2014: alGolpear('Blinding Smite', '3d8 radiante', { con: 'cac', car: 'con', falla: () => ({ condiciones: ['Cegado'], repite: FIN }), sigue: 'Mantiene cegado a quien golpeó' }), 2024: castigo('con', { condiciones: ['Cegado'], dura: 60, repite: FIN }) },
   'blindness/deafness': {
     modos: { Cegado: { condiciones: ['Cegado'], repite: FIN }, Ensordecido: { condiciones: ['Ensordecido'], repite: FIN } }, queda: null,
   },
@@ -226,7 +271,12 @@ const TABLA: Record<string, Entrada> = {
     2024: { dificil: 'todos', salva: { car: 'des' }, falla: { rompe: true, condiciones: ['Derribado'], suelta: true }, queda: 'Grietas y derrumbes, a mano' },
   },
   'enemies abound': { falla: { repite: { cuando: 'dano' }, alDano: 'salva', nota: 'No distingue amigos de enemigos: elige sus objetivos al azar' }, queda: null },
-  'ensnaring strike': { 2024: castigo('fue', { condiciones: ['Apresado'] }, { queda: 'Se suelta con una acción: Fuerza (Atletismo) contra tu CD' }) },
+  'ensnaring strike': {
+    2014: alGolpear('Ensnaring Strike', null, {
+      car: 'fue', sigue: 'Mantiene las zarzas sobre quien golpeó',
+      falla: ({ nivel }) => ({ condiciones: ['Apresado'], porTurno: { momento: 'inicio', formula: `${Math.max(1, nivel)}d6`, tipoDano: 'perforante' }, nota: 'Él o quien le toque puede gastar su acción en soltarlo: Fuerza contra la CD del conjuro' }),
+    }, false, { queda: 'Una criatura Grande o mayor tira la salvación con ventaja' }),
+    2024: castigo('fue', { condiciones: ['Apresado'] }, { queda: 'Se suelta con una acción: Fuerza (Atletismo) contra tu CD' }) },
   entangle: { falla: cond('Apresado'), dificil: 'todos', queda: 'Se suelta con una acción y una prueba de Fuerza contra tu CD' },
   enthrall: {
     2014: { falla: { mods: [desv('Percepción para ver a otros', 'hab:percepcion')] }, ventajaEnCombate: true, queda: null },
@@ -343,6 +393,10 @@ const TABLA: Record<string, Entrada> = {
   "rime's binding ice": { falla: { mods: [PARADO], dura: 60, nota: 'Se suelta si él u otro gasta una acción en romper el hielo' }, queda: null },
   'sapping sting': DERRIBA,
   'searing smite': {
+    2014: alGolpear('Searing Smite', '1d6 fuego', {
+      con: 'cac', sigue: 'Mantiene ardiendo a quien golpeó',
+      falla: () => ({ mods: [nota('Arde: él o alguien a 5 pies puede gastar su acción en apagarlo')], repite: { car: 'con', cuando: 'inicio', dano: { formula: '1d6', tipo: 'fuego' } } }),
+    }, true),
     2024: {
       salva: null,
       falla: ({ nivel }) => ({ dura: 60, porTurno: { momento: 'inicio', formula: `${Math.max(1, nivel)}d6`, tipoDano: 'fuego' }, repite: { car: 'con', cuando: 'inicio' } }), queda: null,
@@ -365,7 +419,7 @@ const TABLA: Record<string, Entrada> = {
   snare: { falla: { condiciones: ['Apresado'], repite: FIN, nota: 'Cuelga boca abajo a 3 pies del suelo' }, queda: null },
   'spirit guardians': { dificil: 'enemigos', queda: null },
   'spray of cards': { falla: { condiciones: ['Cegado'], dura: 'fin-suyo' }, queda: null },
-  'staggering smite': { 2024: castigo('sab', { condiciones: ['Aturdido'], dura: 'fin-tuyo' }) },
+  'staggering smite': { 2014: alGolpear('Staggering Smite', '4d6 psíquico', { con: 'cac', car: 'sab', falla: () => ({ mods: [DESV_ATAQUE, DESV_PRUEBAS, SIN_REACCION], dura: 'fin-suyo' }) }), 2024: castigo('sab', { condiciones: ['Aturdido'], dura: 'fin-tuyo' }) },
   'starry wisp': { impacta: [{ contra: { sinInvisible: true }, dura: 'fin-tuyo', nota: 'Brilla: no le vale ser invisible' }], queda: null },
   'stinking cloud': {
     2014: { falla: { mods: [SIN_ACCION], dura: 'este-turno', nota: 'Pasa el turno con arcadas' }, queda: 'Los que no respiran o son inmunes al veneno la superan solos' },
@@ -380,7 +434,7 @@ const TABLA: Record<string, Entrada> = {
   "tasha's mind whip": { falla: { mods: [SIN_REACCION, nota('En su turno, solo una cosa: moverse, una acción o una acción adicional')], dura: 'fin-suyo' }, queda: null },
   telekinesis: { falla: { condiciones: ['Apresado'], dura: 'fin-tuyo' }, queda: 'Mueve su ficha hasta 30 pies' },
   'temporal shunt': { falla: { condiciones: ['Incapacitado'], dura: 'inicio-tuyo', nota: 'Fuera del tiempo: su ataque o conjuro se pierde' }, queda: null },
-  'thunderous smite': { 2024: castigo('fue', { condiciones: ['Derribado'], suelta: true }, { empuje: { pies: 10 } }) },
+  'thunderous smite': { 2014: alGolpear('Thunderous Smite', '2d6 trueno', { con: 'cac', car: 'fue', empuje: { pies: 10 }, falla: () => ({ condiciones: ['Derribado'], suelta: true }) }), 2024: castigo('fue', { condiciones: ['Derribado'], suelta: true }, { empuje: { pies: 10 } }) },
   'tidal wave': DERRIBA,
   'time ravage': { falla: { dura: 'siempre', mods: [MITAD, DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], nota: 'Le quedan 30 días de vida' }, queda: null },
   transfix: { falla: { condiciones: ['Hechizado', 'Incapacitado'], nota: 'En su turno va hacia quien lo lanzó; si acaba a 5 pies, 4d8 psíquico' }, queda: 'Con tu acción de Magia, en cada turno, puedes elegir a otro' },
@@ -396,13 +450,29 @@ const TABLA: Record<string, Entrada> = {
     2014: { falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '4d10', tipo: 'psiquico' } } }, queda: null },
     2024: { tiradas: [dano('10d10', 'psíquico')], falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '5d10', tipo: 'psiquico' } } }, queda: null },
   },
-  'wrathful smite': { 2024: castigo('sab', { condiciones: ['Asustado'], dura: 60, repite: FIN }) },
+  'wrathful smite': { 2014: alGolpear('Wrathful Smite', '1d6 psíquico', { con: 'cac', car: 'sab', sigue: 'Mantiene asustado a quien golpeó', falla: () => ({ condiciones: ['Asustado'], nota: 'Con su acción, una prueba de Sabiduría contra la CD del conjuro lo acaba' }) }), 2024: castigo('sab', { condiciones: ['Asustado'], dura: 60, repite: FIN }) },
   "yolande's regal presence": { falla: { condiciones: ['Derribado'], suelta: true }, empuje: { pies: 10 }, queda: null },
   'zone of truth': { falla: { nota: 'No puede mentir dentro de la zona' }, queda: null },
 };
 
+/** Los que traen criaturas (invocaciones.ts): al lanzarlos se elige cuál, con su ficha; lo demás lo hace ella. */
+const trae = (queda: string | null = null): ReglaConjuro => ({ tiradas: [], salva: null, queda, conjuro: { tipo: 'utilidad', objetivos: { tipo: 'yo', base: 1 }, elige: undefined, efecto: undefined } });
+for (const n of [
+  'summon aberration', 'summon beast', 'summon celestial', 'summon construct', 'summon dinosaur', 'summon draconic spirit', 'summon dragon', 'summon elemental', 'summon fey', 'summon fiend', 'summon plant',
+  'summon shadowspawn', 'summon undead', 'spirit of death', 'battle familiar', 'homunculus servant', 'giant insect', 'animate objects', 'animate dead', 'create undead', 'danse macabre', 'find familiar', 'find steed',
+  'find greater steed', 'phantom steed',
+]) TABLA[n] = trae();
+for (const n of ['conjure animals', 'conjure minor elementals', 'conjure woodland beings', 'conjure celestial', 'conjure elemental', 'conjure fey']) {
+  const x = TABLA[n] as { 2024?: ReglaConjuro } | undefined;
+  TABLA[n] = { ...x, 2014: trae(n === 'conjure elemental' || n === 'conjure fey' ? 'Si pierdes la concentración se vuelve contra vosotros y se va una hora después de llamarlo' : null) };
+}
+TABLA['summon greater demon'] = trae('Al acabar cada turno suyo, el demonio salva CAR (con desventaja si sabes su nombre verdadero): si la supera, ya no te obedece');
+TABLA['summon lesser demons'] = trae('Son hostiles a todos, también a ti');
+TABLA['infernal calling'] = trae('Si no quiere cumplir una orden: tu Carisma (Engaño, Intimidación o Persuasión) contra su Perspicacia');
+
 /** Las de lo que deja hacer un conjuro ya lanzado, cuando no es lo del propio conjuro (accionesActivas.ts, `regla`). */
 const DE_ACCIONES: Record<string, ReglaConjuro> = {
+  'destierro del castigo': { falla: { condiciones: ['Incapacitado'], nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' }, queda: 'Esconde su ficha mientras dure' },
   'agarre de bigby': { falla: cond('Agarrado') },
   'empujon de bigby': { empuje: { pies: 25 } },
   'estallido de arma sagrada': { falla: { condiciones: ['Cegado'], dura: 60, repite: FIN } },

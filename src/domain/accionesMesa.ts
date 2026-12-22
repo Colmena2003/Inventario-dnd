@@ -9,6 +9,7 @@
 //   4. lo que hace en `reducirMesa`, puro y repetible (los ids, de la acción; nada de Math.random ni Date.now);
 //   5. en `DESHACIBLES_MESA` de tiposMesa.ts si se puede deshacer.
 
+import { motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
 import { ErrorAccion } from './acciones';
 import {
   conCambios, escena, escenaDe, escenasDe, ID_PRINCIPAL, limpiarMesa, motivoCuadricula, motivoDificil, motivoNombreEscena, motivoVision, nombreCopia, NOMBRE_PRINCIPAL, principalDe,
@@ -82,6 +83,10 @@ export type CuerpoAccionMesa =
   | { tipo: 'duplicar-fichas'; copias: { fichaId: string; copiaId: string; x: number; y: number }[] }
   /** Para el movimiento de los jugadores (o lo vuelve a dejar). */
   | { tipo: 'pausar-mesa'; pausa: boolean }
+  /** Las criaturas de un conjuro (invocaciones.ts): salen al mapa, se van, y quien las trajo pide moverlas. */
+  | { tipo: 'traer-invocadas'; personajeId: string; efectoId: string }
+  | { tipo: 'quitar-invocadas'; ids: string[] }
+  | { tipo: 'mover-invocada'; personajeId: string; actorId: string; x: number; y: number }
   // ── Movimiento (B3, movimiento.ts y accionesComunes.ts) ──
   /** Correr, retirarse, esquivar…: gasta la acción (o la adicional) y queda en el registro. */
   | { tipo: 'accion-comun'; actorId: string; comun: IdComun; adicional?: boolean; entrada: EntradaRegistro; extra?: ExtraComun }
@@ -175,6 +180,8 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'quitar-fichas': 'Solo el Máster quita fichas del mapa',
   'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
   'pausar-mesa': 'Solo el Máster para el movimiento',
+  'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
+  'quitar-invocadas': 'Solo el Máster quita criaturas del mapa',
   'al-combate': 'Solo el Máster mete a alguien en el combate',
   'fuera-del-combate': 'Solo el Máster saca a alguien del combate',
   'reloj-turno': 'Solo el Máster pone el reloj del turno',
@@ -226,6 +233,9 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
   }
   if (a.tipo === 'salvar-pendiente') return motivoResolver(e, a.actorId, rol) ?? (a.atajo && a.atajo.personajeId !== a.actorId ? 'Solo gastas los recursos de tu personaje' : null);
   if (a.tipo === 'mejorar-ataque') return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? null : 'Solo gastas los recursos de tu personaje';
+  if (a.tipo === 'mover-invocada') {
+    return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? motivoPedirMover(e, a.actorId, a.personajeId) ?? (rol.tipo === 'jugador' && fichasDe(e).some((f) => f.actorId === a.actorId && cruzaMuro(e, f, a)) ? 'Hay un muro en medio' : null) : 'Solo mueves lo que has invocado tú';
+  }
   if (a.tipo === 'explorar') {
     if (rol.tipo !== 'dm' && !(rol.tipo === 'jugador' && rol.personajeId === a.personajeId)) return 'Solo guardas lo que explora tu personaje';
     return motivoExplorado(a.celdas, a.reinicio);
@@ -513,6 +523,12 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       } catch (err) {
         throw new ErrorAccion((err as Error).message);
       }
+    }
+    case 'traer-invocadas': return traerInvocadas(e, a.personajeId, a.efectoId, a.fecha);
+    case 'quitar-invocadas': return quitarInvocadas(e, a.ids, a.fecha);
+    case 'mover-invocada': {
+      comprobarPosicion(a.x, a.y);
+      return pedirMover(e, a.actorId, { x: aMedia(a.x), y: aMedia(a.y) }, a.fecha);
     }
     case 'pausar-mesa': {
       const m = e.mesa ?? {};

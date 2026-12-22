@@ -11,10 +11,13 @@ import { transformacionDe } from './transformaciones';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import type { AlImpactar } from './trasGolpe';
-import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
+import { fichaDeActor, fichasDeEscena } from './fichas';
+import { incapaz } from './pruebasActor';
+import { hostiles } from './movimiento';
+import { instancia, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
-import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, type Contra } from './apuntar';
+import { apuntarArma, piesEntre, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, type Contra } from './apuntar';
 import { fuentesDeValor, tiradaDeValor } from './ataques';
 import { criticoContra } from './marcas';
 import { cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
@@ -39,12 +42,13 @@ import type { UsoAtajo } from './atajosTirada';
 import { nivelTotal, primerNombre } from './reglas';
 import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
 import type {
-  DanoPendiente, DatosConjuro, EfectoAtaque, EfectoTemporal, EntradaRegistro, Escala, Estado, HabilidadPj, Modificador, ObjetivosConjuro, ParteDano, Personaje, ResultadoObjetivo,
+  DanoPendiente, DatosConjuro, EfectoAtaque, EfectoTemporal, GolpeEspera, InvocaDe, EntradaRegistro, Escala, Estado, HabilidadPj, Modificador, ObjetivosConjuro, ParteDano, Personaje, ResultadoObjetivo,
   FormaDeConjuro, SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro, AreaEnMapa, SalvacionTirada, GolpeObjetivo, Caracteristica,
 } from './tipos';
 import { alcanceDe } from './alcances';
 import { salvacionRepetida } from './condicionesConjuro';
 import { accionesDe, montarAcciones } from './accionesActivas';
+import { botonesInvocada, invocadaDe, traeCriaturas } from './invocaciones';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon } from './efectosConjuro';
 import { reglaDe } from './condiciones';
 import { conPersonaje as conPj } from './conPersonaje';
@@ -80,7 +84,7 @@ export function objetivosDe(h: ConTiradas): ObjetivosConjuro {
 }
 
 const conEscala = (base: number, e: Escala | undefined, nivelEspacio: number, nivelConjuro: number) =>
-  base + (e ? e.suma * Math.floor(Math.max(0, nivelEspacio - nivelConjuro) / (e.cadaNiveles ?? 1)) : 0);
+  base + (e ? e.suma * (e.tramos ? e.tramos.filter((n) => nivelEspacio >= n).length : Math.floor(Math.max(0, nivelEspacio - nivelConjuro) / (e.cadaNiveles ?? 1))) : 0);
 
 /** Cuántos objetivos admite con ese espacio: Bless a nivel 2 son 4; Aid siempre 3. */
 export function objetivosPermitidos(h: ConTiradas, nivelEspacio: number): number {
@@ -125,6 +129,8 @@ export function efectoLanzado(c: DatosConjuro, op: OpcionesEfecto): EfectoTempor
     const r: Modificador = { ...m };
     if (m.valor != null) r.valor = conEscala(m.valor, escala, op.nivelEspacio, c.nivel);
     if (m.texto) r.texto = ponerElegido(m.texto, op.elegido);
+    // Los dados de más que suben con el espacio: «1d6 fuego» a nivel 3 son 3d6
+    if (escala && m.objetivo === 'danoExtra' && r.texto) r.texto = r.texto.replace(/^\d+(?=d)/, (n) => String(conEscala(Number(n), escala, op.nivelEspacio, c.nivel)));
     // Unos PV máximos con dados (Heroes' Feast: 2d10) se tiran una vez al lanzarlo
     if (m.dado && m.objetivo === 'pvMax' && op.generar !== null) {
       const f = parsearFormula(m.dado, CASEROS);
@@ -137,7 +143,7 @@ export function efectoLanzado(c: DatosConjuro, op: OpcionesEfecto): EfectoTempor
     id: op.id, nombre: ef.nombre || op.nombre, modificadores, duracion: ef.duracion,
     ...(c.concentracion || ef.concentracion ? { concentracion: true } : {}),
     ...(op.origen ? { origen: op.origen } : {}), ...(op.lanzadorId ? { lanzadorId: op.lanzadorId } : {}), ...(op.lanzamientoId ? { lanzamientoId: op.lanzamientoId } : {}),
-    ...(op.iconoUrl ? { iconoUrl: op.iconoUrl } : {}),
+    ...(op.iconoUrl ? { iconoUrl: op.iconoUrl } : {}), ...(ef.golpe ? { golpe: ef.golpe } : {}),
   };
 }
 
@@ -148,7 +154,12 @@ const pvMaxDe = (ef: Pick<EfectoTemporal, 'modificadores'> | undefined) => (ef?.
  * Ataque, CD y modificador de conjuros de una hoja. Con un conjuro que tiene su propia característica (los de raza o
  * de dote: el yuan-ti lanza con INT, SAB o CAR aunque sea guerrero), se calculan con ella.
  */
-export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>): BonosConjuro {
+export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'> & Partial<Pick<HabilidadPj, 'tiradas' | 'salvacion'>>): BonosConjuro {
+  // El ataque de una criatura invocada lleva sus propios números: ni el Agotamiento ni la suerte de quien la trajo le tocan
+  if (conjuro?.conjuro?.repite?.desde) {
+    const n = conjuro.tiradas?.find((t) => t.tipo === 'ataque')?.formula.match(/[+−-]\d+$/)?.[0];
+    return { ...(n ? { ataque: Number(n.replace('−', '-')) } : {}), ...(conjuro.salvacion?.cd ? { cd: conjuro.salvacion.cd } : {}) };
+  }
   const r = bonosSinSuerte(h, conjuro);
   // Suerte del mediano: también repite los 1 de sus ataques de conjuro
   const suerte = h ? suerteMediano(h.p) : null;
@@ -256,7 +267,22 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelE
  * Lo que cambia un ataque de conjuro según a quién va: cómo está el objetivo y, con las dos fichas en el mapa, un enemigo
  * pegado y la cobertura. El alcance no se impide aquí (lo dice el diálogo).
  */
-export function contraConjuro(e: Estado, lanzadorId: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
+export function contraConjuro(e: Estado, quienLanza: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
+  // El ataque de una criatura invocada se mide desde ella
+  const lanzadorId = (h.conjuro?.repite?.desde && invocadaDe(e, h.conjuro.repite.efectoId)) || quienLanza;
+  const r = contraDesde(e, lanzadorId, objetivoId, h);
+  return lanzadorId !== quienLanza && manada(e, lanzadorId, objetivoId) ? { ...r, vent: [...r.vent, 'Pack Tactics'] } : r;
+}
+
+/** [5e] Pack Tactics: ventaja si un aliado suyo que puede actuar está a 5 pies del objetivo. */
+function manada(e: Estado, id: string, objetivoId: string): boolean {
+  const i = instancia(e, id);
+  const f = e.bestiario?.find((c) => c.id === i?.criaturaId)?.habilidades.some((x) => x.nombre === 'Pack Tactics') ? escenaDe(e, id) : undefined;
+  const el = f && fichaDeActor(e, f.id, objetivoId);
+  return !!el && fichasDeEscena(e, f.id).some((x) => x.actorId !== id && x.actorId !== objetivoId && !hostiles(e, id, x.actorId) && piesEntre(e, x, el) <= 5 && !incapaz(e, x.actorId));
+}
+
+function contraDesde(e: Estado, lanzadorId: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
   const alc = alcanceDe(h.conjuro, h.descripcion);
   const cac = alc.tipo === 'toque' || alc.tipo === 'personal' || /melee spell attack|ataque de conjuro cuerpo a cuerpo/i.test(h.descripcion ?? '');
   const ap = apuntarArma(e, escenaDe(e, lanzadorId)?.id ?? e.mesa?.activa, lanzadorId, objetivoId, cac ? { cuerpo: alc.pies ?? 5 } : { normal: alc.pies ?? Infinity }, undefined, true);
@@ -287,6 +313,8 @@ export interface EleccionLanzamiento {
   area?: { escenaId: string; plantilla: Plantilla; color: string; sigue?: boolean };
   /** En qué se convierte cada objetivo (Polimorfar…: polimorfar.ts), por su id. */
   formas?: Record<string, FormaDeConjuro>;
+  /** Qué criatura trae (Convocar bestia…: invocaciones.ts). */
+  invoca?: InvocaDe;
   /** Quienes se dejan transformar: no tiran la salvación. Quien lo lanza sobre sí mismo, siempre. */
   voluntarios?: string[];
   /** Metamagia elegida (metamagia.ts) y, con Transmutado, el tipo de daño nuevo. */
@@ -381,6 +409,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
     if (falta) return falta;
   }
   if (h.conjuro.elige && !el.elegido) return `Elige: ${h.conjuro.elige.titulo}`;
+  if (!h.conjuro.repite && !el.invoca && traeCriaturas(h.nombre, edicionPj(e, p))) return 'Elige qué criatura traes';
   return null;
 }
 
@@ -650,6 +679,9 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       const efecto = efectoLanzado(c, {
         id: `ef-${lanzamientoId}-${id}`, nombre: h.nombre, nivelEspacio: nivel, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), elegido: el.elegido, generar, ...icono,
       })!;
+      // Heroísmo: los vuelve a ganar al empezar cada turno
+      const cada = c.efecto.pvTemporales?.cadaTurno && plan.temporales.find((x) => x.personajeId === id)?.n;
+      if (cada) efecto.porTurno = { momento: 'inicio', formula: String(cada), temporales: true };
       plan.efectos.push({ personajeId: id, efecto, ...(c.efecto.subePvActual ? { subePv: true } : {}) });
       const q = e.personajes.find((x) => x.id === id);
       const previo = actorDe(e, id)?.efectos.find((x) => x.nombre === efecto.nombre);
@@ -797,7 +829,42 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     }
   }
 
+  // Lo que espera a su siguiente impacto con un arma (los castigos de 2014): va en el efecto de quien lo lanza
+  const golpe = regla?.golpe;
+  if (golpe && !activa) {
+    const d = golpe.falla?.(contexto(p.id));
+    const espera: GolpeEspera = {
+      ...(golpe.con ? { con: golpe.con } : {}), ...(golpe.sigue ? { sigue: golpe.sigue } : {}),
+      ...(d ? { deja: { nombre: h.nombre, ...icono, ...(golpe.empuje ? { empuje: golpe.empuje } : {}), ...(golpe.car ? { salva: { car: golpe.car, cd: z.cd!, falla: consecuenciaDe(d, { ...z, car: golpe.car }, `ef-${lanzamientoId}-golpe`) } } : { consecuencia: consecuenciaDe(d, z, `ef-${lanzamientoId}-golpe`) }) } } : {}),
+    };
+    if (golpe.aparte) {
+      const e2 = efectoLanzado({ ...c, concentracion: undefined, efecto: { nombre: `${h.nombre}: golpe`, ...golpe.aparte } }, { id: `ef-${lanzamientoId}-golpe`, nombre: h.nombre, nivelEspacio: nivel, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), elegido: el.elegido, ...icono })!;
+      plan.efectos.push({ personajeId: p.id, efecto: { ...e2, golpe: espera } });
+    } else {
+      const suyo = plan.efectos.find((x) => x.personajeId === p.id);
+      if (suyo) suyo.efecto = { ...suyo.efecto, golpe: espera };
+    }
+  }
+
   // Lo que le deja hacer mientras dura (otro rayo, el puño de la mano): sus botones van en su efecto
+  // Las criaturas que trae y sus ataques: van en el efecto de quien lo lanza (invocaciones.ts)
+  if (el.invoca && !activa) {
+    let suyo = plan.efectos.find((x) => x.personajeId === p.id);
+    if (!suyo) {
+      suyo = {
+        personajeId: p.id,
+        efecto: { id: `ef-${lanzamientoId}-${p.id}`, nombre: h.nombre, modificadores: [], duracion: c.duracion ?? { tipo: 'indefinida' }, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono },
+      };
+      plan.efectos.push(suyo);
+    }
+    const { cuantas, ficha } = el.invoca;
+    const que = `${cuantas > 1 ? `${cuantas} × ` : ''}${ficha.nombre}`;
+    suyo.efecto = {
+      ...suyo.efecto, modificadores: [{ objetivo: 'nota', texto: que }], invoca: el.invoca,
+      acciones: botonesInvocada(el.invoca, { efectoId: suyo.efecto.id, conjuro: h.nombre, base: c.nivel, ...icono }),
+    };
+    anotarCambio(p.id, `Trae ${que}`);
+  }
   const botones = !activa ? accionesDe(h.nombre, edicionPj(e, p)) : null;
   if (botones) {
     const deQuien = botones.enObjetivo ? [...elegidos, ...otros][0] ?? p.id : p.id;

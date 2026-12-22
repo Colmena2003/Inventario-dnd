@@ -3,6 +3,7 @@
 // escondida. Sale de la ficha (fichas.ts) y de su actor (actor.ts), según quién mira: el Máster lo ve todo; un jugador,
 // lo que le deja la regla de mesa de la vida de los monstruos y sin lo escondido (que en tablas ni le llega). Puro.
 
+import { esInvocadaDe } from './invocaciones';
 import { actorDe } from './actor';
 import { estadoMuerte } from './automatizacion';
 import { condicionDe } from './condiciones';
@@ -88,7 +89,8 @@ export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Qu
       condiciones: [...a.condiciones, ...(a.agotamiento > 0 ? [`Agotamiento ${a.agotamiento}`] : [])],
       ...(concentra ? { concentra } : {}),
       escondida,
-      movible: !motivoMover(e, f, quien),
+      // Lo que ha invocado también lo mueve: se lo pide a la ventana del Máster (invocaciones.ts)
+      movible: !motivoMover(e, f, quien) || (!f.bloqueada && !e.mesa?.pausa && esInvocadaDe(e, f.actorId, quien.personajes)),
     });
   }
   return vistas;

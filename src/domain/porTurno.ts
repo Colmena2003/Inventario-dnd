@@ -8,7 +8,7 @@
 // Salen como pendientes del turno (turnos.ts, pendientesTurno) y se resuelven con la acción `resolver-turno`: la tirada
 // sale en el navegador y la acción lleva el resultado. Cada uno, una vez por turno (`Actor.turnoHecho`).
 
-import { actorDe, curarActor, danarActor, instancia, normalizar, tipoDano } from './actor';
+import { actorDe, curarActor, danarActor, fijarPvTemporalesActor, instancia, normalizar, tipoDano } from './actor';
 import { azar, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, total, type Tirada } from './dados';
 import { plantillaDe } from './plantilla';
 import { anotar } from './registro';
@@ -26,6 +26,8 @@ export interface PorTurno {
   tipoDano?: string;
   /** Es curación (regeneración), no daño. */
   cura?: boolean;
+  /** Son PV temporales, no daño (Heroísmo). */
+  temporales?: true;
   /** Pide antes una salvación (la dice el texto): la tarjeta lo recuerda; el DM decide. */
   conSalvacion?: boolean;
   /** Lo que dice el texto, corto, para el registro. */
@@ -128,7 +130,7 @@ export function tirarPorTurno(e: Estado, x: PendientePorTurno, generar: (caras: 
   const formula = x.tipo === 'recarga' ? '1d6' : x.efecto.formula;
   const f = parsearFormula(formula);
   const motivo = x.tipo === 'recarga' ? `Recarga de ${x.nombre} (${x.minimo}-6)`
-    : `${x.nombre} · ${x.efecto.cura ? 'curación' : `daño${x.efecto.tipoDano ? ` ${x.efecto.tipoDano}` : ''}`}`;
+    : `${x.nombre} · ${x.efecto.temporales ? 'PV temporales' : x.efecto.cura ? 'curación' : `daño${x.efecto.tipoDano ? ` ${x.efecto.tipoDano}` : ''}`}`;
   return crearTirada({
     quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : a.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
     seleccion: f?.seleccion ?? {}, modificador: f?.modificador ?? (Number(formula) || 0), motivo, sinCritico: true,
@@ -155,8 +157,8 @@ export function resolverPorTurno(e: Estado, actorId: string, clave: string, tira
     nota = `${x.nombre}: sin efecto este turno`;
   } else {
     const n = Math.max(0, total(tirada));
-    r = x.efecto.cura ? curarActor(r, actorId, n) : danarActor(r, actorId, n, { tipo: x.efecto.tipoDano, magico: true }).estado;
-    nota = `${x.nombre}: ${x.efecto.cura ? `recupera ${n} PV` : `${n} de daño${x.efecto.tipoDano ? ` ${x.efecto.tipoDano}` : ''}`}`;
+    r = x.efecto.temporales ? fijarPvTemporalesActor(r, actorId, Math.max(n, actorDe(r, actorId)?.pvTemporales ?? 0)) : x.efecto.cura ? curarActor(r, actorId, n) : danarActor(r, actorId, n, { tipo: x.efecto.tipoDano, magico: true }).estado;
+    nota = `${x.nombre}: ${x.efecto.temporales ? `${n} PV temporales` : x.efecto.cura ? `recupera ${n} PV` : `${n} de daño${x.efecto.tipoDano ? ` ${x.efecto.tipoDano}` : ''}`}`;
   }
   // Una vez por turno
   if (enc?.turnoDesde !== undefined) r = fijarActor(r, actorId, (y) => ({ ...y, turnoHecho: { ...(y.turnoHecho ?? {}), [clave]: enc.turnoDesde! } }));

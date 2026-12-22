@@ -282,7 +282,7 @@ const OBJETIVOS_INTERNOS: DefObjetivo[] = [
   { id: 'velocidadDoble', nombre: 'Velocidad doble', clase: 'numero' },
   { id: 'velocidad', nombre: 'Velocidad', clase: 'numero', unidad: 'pies' }, { id: 'velocidadMitad', nombre: 'Velocidad a la mitad', clase: 'numero' },
   { id: 'velocidadCero', nombre: 'Velocidad 0', clase: 'numero' }, { id: 'velocidadMax', nombre: 'Velocidad máxima', clase: 'numero', unidad: 'pies' },
-  { id: 'sinCuracion', nombre: 'No recupera PV', clase: 'numero' }, { id: 'sinOportunidad', nombre: 'Sin ataques de oportunidad', clase: 'numero' },
+  { id: 'sinCuracion', nombre: 'No recupera PV', clase: 'numero' }, { id: 'sinOportunidad', nombre: 'Sin ataques de oportunidad', clase: 'numero' }, { id: 'noProvoca', nombre: 'No provoca ataques de oportunidad', clase: 'numero' },
   { id: 'salv:muerte', nombre: 'Salvaciones de muerte', clase: 'numero' },
 ];
 

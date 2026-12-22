@@ -65,7 +65,7 @@
   "wiki": "https://5e.tools/spells.html#absorb%20elements_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/absorb-elements-74397251.webp",
   "iconoArchivo": "conjuros/propios/absorb-elements-74397251.webp",
   "coste": "Reacción · Nivel 1",
@@ -93,7 +93,6 @@
    "componentes": {
     "s": true
    },
-   "pendiente": "El daño extra va solo en tu primer impacto cuerpo a cuerpo del siguiente turno; +1d6 por nivel de espacio por encima del 1",
    "elige": {
     "titulo": "Tipo de daño",
     "opciones": [
@@ -107,17 +106,13 @@
    "efecto": {
     "nombre": "Absorb Elements",
     "duracion": {
-     "tipo": "tiempo",
-     "segundos": 6
+     "tipo": "turno",
+     "momento": "inicio"
     },
     "modificadores": [
      {
       "objetivo": "resistencia",
       "texto": "{elegido}"
-     },
-     {
-      "objetivo": "danoExtra",
-      "texto": "1d6 {elegido}"
      }
     ]
    }
@@ -1203,7 +1198,7 @@
    "escuela": "Nigromancia",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -1211,8 +1206,7 @@
     "s": true,
     "m": true,
     "material": "a drop of blood, a piece of flesh, and a pinch of bone dust"
-   },
-   "pendiente": "Levanta un muerto viviente a tus órdenes"
+   }
   },
   "mecanica": "texto"
  },
@@ -1244,7 +1238,7 @@
    "escuela": "Nigromancia",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -1252,8 +1246,7 @@
     "s": true,
     "m": true,
     "material": "a drop of blood, a piece of flesh, and a pinch of bone dust"
-   },
-   "pendiente": "Levanta un muerto viviente a tus órdenes"
+   }
   },
   "mecanica": "texto"
  },
@@ -1288,7 +1281,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -1298,32 +1291,9 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "efecto": {
-    "nombre": "Animate Objects",
-    "duracion": {
-     "tipo": "tiempo",
-     "segundos": 60
-    },
-    "modificadores": [
-     {
-      "objetivo": "nota",
-      "texto": "Objetos animados a tus órdenes (los mandas con una acción adicional); su ficha está en el texto"
-     }
-    ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d4+4"
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d8+2"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:animate-objects-2024",
@@ -1356,7 +1326,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -1366,19 +1336,6 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "efecto": {
-    "nombre": "Animate Objects",
-    "duracion": {
-     "tipo": "tiempo",
-     "segundos": 60
-    },
-    "modificadores": [
-     {
-      "objetivo": "nota",
-      "texto": "Objetos animados a tus órdenes (los mandas con una acción adicional); su ficha está en el texto"
-     }
-    ]
    }
   },
   "mecanica": "texto"
@@ -3203,7 +3160,7 @@
   "wiki": "https://5e.tools/spells.html#banishing%20smite_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/banishing-smite.webp",
   "iconoArchivo": "conjuros/banishing-smite.webp",
   "coste": "Acción adicional · Nivel 5",
@@ -3219,9 +3176,9 @@
    "nivel": 5,
    "escuela": "Abjuración",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -3231,16 +3188,21 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; si baja de 50 PV, desaparece"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "5d10",
-    "etiqueta": "fuerza"
+   "efecto": {
+    "nombre": "Banishing Smite",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "5d10 fuerza"
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:banishing-smite-2024",
@@ -3279,7 +3241,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; si baja de 50 PV, desaparece"
+   "pendiente": "Si el golpe le ha dejado con 50 PV o menos, usa el botón «Desterrar»"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -3524,7 +3486,7 @@
   "wiki": "https://5e.tools/spells.html#battle%20familiar_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/battle-familiar-c57d5e17.webp",
   "iconoArchivo": "conjuros/propios/battle-familiar-c57d5e17.webp",
   "coste": "Acción · Nivel 2",
@@ -3544,7 +3506,7 @@
    "escuela": "Conjuración",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -3552,8 +3514,7 @@
     "s": true,
     "m": true,
     "material": "a diamond worth 25+ GP"
-   },
-   "pendiente": "Convoca criaturas. Da PV temporales: los detalles, en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -4880,7 +4841,7 @@
   "wiki": "https://5e.tools/spells.html#blinding%20smite_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blinding-smite.webp",
   "iconoArchivo": "conjuros/blinding-smite.webp",
   "coste": "Acción adicional · Nivel 3",
@@ -4896,9 +4857,9 @@
    "nivel": 3,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -4908,21 +4869,24 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; si falla, cegado hasta salvar"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "3d8",
-    "etiqueta": "radiante"
+   "efecto": {
+    "nombre": "Blinding Smite",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "3d8 radiante",
+      "aplicaA": [
+       "dano:cac"
+      ]
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "no queda cegado"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:blinding-smite-2024",
@@ -5481,7 +5445,7 @@
   "wiki": "https://5e.tools/spells.html#branding%20smite_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/branding-smite.webp",
   "iconoArchivo": "conjuros/branding-smite.webp",
   "coste": "Acción adicional · Nivel 2",
@@ -5502,9 +5466,9 @@
    "escuela": "Evocación",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -5514,16 +5478,24 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; el objetivo brilla y no puede ser invisible"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d6",
-    "etiqueta": "radiante"
+   "efecto": {
+    "nombre": "Branding Smite",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "2d6 radiante",
+      "escala": {
+       "suma": 1
+      }
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:burning-hands",
@@ -8341,7 +8313,7 @@
   "wiki": "https://5e.tools/spells.html#conjure%20animals_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/conjure-animals-a79c7760.webp",
   "iconoArchivo": "conjuros/propios/conjure-animals-a79c7760.webp",
   "coste": "Acción · Nivel 3",
@@ -8361,7 +8333,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -8371,8 +8343,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -8570,7 +8541,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -8580,8 +8551,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Convoca un celestial que te obedece; su ficha es la de la criatura elegida"
+   }
   },
   "mecanica": "texto"
  },
@@ -8711,7 +8681,7 @@
   "wiki": "https://5e.tools/spells.html#conjure%20elemental_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/conjure-elemental.webp",
   "iconoArchivo": "conjuros/conjure-elemental.webp",
   "coste": "1 minuto · Nivel 5",
@@ -8735,7 +8705,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -8748,7 +8718,7 @@
     "m": true,
     "material": "burning incense for air, soft clay for earth, sulfur and phosphorus for fire, or water and sand for water"
    },
-   "pendiente": "Un elemental a tus órdenes: usa su ficha"
+   "pendiente": "Si pierdes la concentración se vuelve contra vosotros y se va una hora después de llamarlo"
   },
   "mecanica": "texto"
  },
@@ -8827,7 +8797,7 @@
   "wiki": "https://5e.tools/spells.html#conjure%20fey_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/conjure-fey-8bfabfb3.webp",
   "iconoArchivo": "conjuros/propios/conjure-fey-8bfabfb3.webp",
   "coste": "1 minuto · Nivel 6",
@@ -8847,7 +8817,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -8858,7 +8828,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Convoca un feérico que te obedece; su ficha es la de la criatura elegida"
+   "pendiente": "Si pierdes la concentración se vuelve contra vosotros y se va una hora después de llamarlo"
   },
   "mecanica": "texto"
  },
@@ -8947,7 +8917,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -8957,8 +8927,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Elementales a tus órdenes: usa sus fichas"
+   }
   },
   "mecanica": "texto"
  },
@@ -9163,7 +9132,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -9175,8 +9144,7 @@
     "s": true,
     "m": true,
     "material": "one holly berry per creature summoned"
-   },
-   "pendiente": "Seres feéricos a tus órdenes: usa sus fichas"
+   }
   },
   "mecanica": "texto"
  },
@@ -10530,7 +10498,7 @@
    "escuela": "Nigromancia",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -10538,8 +10506,7 @@
     "s": true,
     "m": true,
     "material": "one clay pot filled with grave dirt, one clay pot filled with brackish water, and one 150 gp black onyx stone for each corpse"
-   },
-   "pendiente": "Levanta muertos vivientes a tus órdenes"
+   }
   },
   "mecanica": "texto"
  },
@@ -10572,7 +10539,7 @@
    "escuela": "Nigromancia",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -10580,8 +10547,7 @@
     "s": true,
     "m": true,
     "material": "one 150+ GP black onyx stone for each corpse"
-   },
-   "pendiente": "Levanta muertos vivientes a tus órdenes"
+   }
   },
   "mecanica": "texto"
  },
@@ -11183,7 +11149,7 @@
   "wiki": "https://5e.tools/spells.html#danse%20macabre_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/danse-macabre-f35e12fa.webp",
   "iconoArchivo": "conjuros/propios/danse-macabre-f35e12fa.webp",
   "coste": "Acción · Nivel 5",
@@ -11203,7 +11169,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -11213,8 +11179,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -13698,14 +13663,7 @@
     ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d4",
-    "etiqueta": "radiante"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:divine-favor-2024",
@@ -15334,7 +15292,7 @@
   "wiki": "https://5e.tools/spells.html#elemental%20weapon_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/elemental-weapon.webp",
   "iconoArchivo": "conjuros/elemental-weapon.webp",
   "coste": "Acción · Nivel 3",
@@ -15377,7 +15335,6 @@
      "trueno"
     ]
    },
-   "pendiente": "A nivel 5 o más, el daño extra sube a 2d4 o 3d4",
    "efecto": {
     "nombre": "Elemental Weapon",
     "duracion": {
@@ -15390,7 +15347,10 @@
       "valor": 1,
       "escala": {
        "suma": 1,
-       "cadaNiveles": 2
+       "tramos": [
+        5,
+        7
+       ]
       }
      },
      {
@@ -15398,23 +15358,27 @@
       "valor": 1,
       "escala": {
        "suma": 1,
-       "cadaNiveles": 2
+       "tramos": [
+        5,
+        7
+       ]
       }
      },
      {
       "objetivo": "danoExtra",
-      "texto": "1d4 {elegido}"
+      "texto": "1d4 {elegido}",
+      "escala": {
+       "suma": 1,
+       "tramos": [
+        5,
+        7
+       ]
+      }
      }
     ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d4"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:elemental-weapon-2024",
@@ -15425,7 +15389,7 @@
   "wiki": "https://5e.tools/spells.html#elemental%20weapon_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/elemental-weapon.webp",
   "iconoArchivo": "conjuros/elemental-weapon.webp",
   "coste": "Acción · Nivel 3",
@@ -15467,7 +15431,6 @@
      "trueno"
     ]
    },
-   "pendiente": "Con un espacio de nivel 5-6 es +2 y 2d4; con uno de nivel 7 o más, +3 y 3d4: cámbialo a mano",
    "efecto": {
     "nombre": "Elemental Weapon",
     "duracion": {
@@ -15477,26 +15440,41 @@
     "modificadores": [
      {
       "objetivo": "ataque:cac",
-      "valor": 1
+      "valor": 1,
+      "escala": {
+       "suma": 1,
+       "tramos": [
+        5,
+        7
+       ]
+      }
      },
      {
       "objetivo": "ataque:dist",
-      "valor": 1
+      "valor": 1,
+      "escala": {
+       "suma": 1,
+       "tramos": [
+        5,
+        7
+       ]
+      }
      },
      {
       "objetivo": "danoExtra",
-      "texto": "1d4 {elegido}"
+      "texto": "1d4 {elegido}",
+      "escala": {
+       "suma": 1,
+       "tramos": [
+        5,
+        7
+       ]
+      }
      }
     ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d4"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:elementalism-2024",
@@ -16255,9 +16233,9 @@
    "escuela": "Conjuración",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -16267,21 +16245,22 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; si falla, queda apresado y recibe el daño cada turno"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d6",
-    "etiqueta": "perforante"
+   "pendiente": "Una criatura Grande o mayor tira la salvación con ventaja",
+   "efecto": {
+    "nombre": "Ensnaring Strike",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "En tu siguiente impacto con un arma"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "fue",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:ensnaring-strike-2024",
@@ -18040,7 +18019,7 @@
    "escuela": "Conjuración",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -18049,8 +18028,7 @@
     "m": true,
     "material": "10 gp worth of charcoal, incense, and herbs that must be consumed by fire in a brass brazier"
    },
-   "ritual": true,
-   "pendiente": "Un espíritu toma forma de animal como tu familiar; te obedece y puedes ver y oír a través de él"
+   "ritual": true
   },
   "mecanica": "texto"
  },
@@ -18081,7 +18059,7 @@
    "escuela": "Conjuración",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -18090,8 +18068,7 @@
     "m": true,
     "material": "burning incense worth 10+ GP, which the spell consumes"
    },
-   "ritual": true,
-   "pendiente": "Un espíritu toma forma de animal como tu familiar; te obedece y puedes ver y oír a través de él"
+   "ritual": true
   },
   "mecanica": "texto"
  },
@@ -18104,7 +18081,7 @@
   "wiki": "https://5e.tools/spells.html#find%20greater%20steed_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/find-greater-steed-7bb7b4bc.webp",
   "iconoArchivo": "conjuros/propios/find-greater-steed-7bb7b4bc.webp",
   "coste": "10 minutos · Nivel 4",
@@ -18122,14 +18099,13 @@
    "escuela": "Conjuración",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -18160,14 +18136,13 @@
    "escuela": "Conjuración",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Un espíritu leal toma forma de montura y te sirve; lo puedes volver a llamar"
+   }
   },
   "mecanica": "texto"
  },
@@ -18198,14 +18173,13 @@
    "escuela": "Conjuración",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Un espíritu leal toma forma de montura y te sirve; lo puedes volver a llamar"
+   }
   },
   "mecanica": "texto"
  },
@@ -19040,9 +19014,9 @@
    "nivel": 3,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -19052,16 +19026,29 @@
    "componentes": {
     "v": true,
     "s": true
+   },
+   "efecto": {
+    "nombre": "Flame Arrows",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "1d6 fuego",
+      "aplicaA": [
+       "dano:dist"
+      ]
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Doce proyectiles (dos más por nivel de espacio por encima del 3)"
+     }
+    ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d6",
-    "etiqueta": "fuego"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:flame-blade",
@@ -21113,7 +21100,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -21123,8 +21110,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Convierte insectos en gigantes que luchan por ti (en 2024, un espíritu insecto); su ficha está en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -21156,7 +21142,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -21166,8 +21152,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Convierte insectos en gigantes que luchan por ti (en 2024, un espíritu insecto); su ficha está en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -23008,7 +22993,7 @@
   "wiki": "https://5e.tools/spells.html#hail%20of%20thorns_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hail-of-thorns.webp",
   "iconoArchivo": "conjuros/hail-of-thorns.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -23025,9 +23010,9 @@
    "escuela": "Conjuración",
    "concentracion": true,
    "porNivel": "1d10",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -23037,21 +23022,21 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Con tu siguiente impacto a distancia"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d10",
-    "etiqueta": "perforante"
+   "efecto": {
+    "nombre": "Hail of Thorns",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "En tu siguiente impacto a distancia, usa su botón: estalla en espinas"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:hail-of-thorns-2024",
@@ -23062,7 +23047,7 @@
   "wiki": "https://5e.tools/spells.html#hail%20of%20thorns_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hail-of-thorns.webp",
   "iconoArchivo": "conjuros/hail-of-thorns.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -23078,29 +23063,29 @@
    "nivel": 1,
    "escuela": "Conjuración",
    "porNivel": "1d10",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true
    },
-   "pendiente": "Tras impactar a distancia: el objetivo y los que estén a 5 pies"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d10",
-    "etiqueta": "perforante"
+   "efecto": {
+    "nombre": "Hail of Thorns",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "En tu siguiente impacto a distancia, usa su botón: estalla en espinas"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:hallow",
@@ -24180,7 +24165,7 @@
   "wiki": "https://5e.tools/spells.html#heroism_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heroism.webp",
   "iconoArchivo": "conjuros/heroism.webp",
   "coste": "Acción · Nivel 1",
@@ -24213,7 +24198,6 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Al empezar cada turno vuelve a ganar estos PV temporales",
    "efecto": {
     "nombre": "Heroism",
     "duracion": {
@@ -24227,7 +24211,8 @@
      }
     ],
     "pvTemporales": {
-     "modConjuros": true
+     "modConjuros": true,
+     "cadaTurno": true
     }
    }
   },
@@ -24242,7 +24227,7 @@
   "wiki": "https://5e.tools/spells.html#heroism_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/heroism.webp",
   "iconoArchivo": "conjuros/heroism.webp",
   "coste": "Acción · Nivel 1",
@@ -24275,7 +24260,6 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Al empezar cada turno vuelve a ganar estos PV temporales",
    "efecto": {
     "nombre": "Heroism",
     "duracion": {
@@ -24289,7 +24273,8 @@
      }
     ],
     "pvTemporales": {
-     "modConjuros": true
+     "modConjuros": true,
+     "cadaTurno": true
     }
    }
   },
@@ -24977,7 +24962,7 @@
   "wiki": "https://5e.tools/spells.html#homunculus%20servant_efa",
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/homunculus-servant-403a63a8.webp",
   "iconoArchivo": "conjuros/propios/homunculus-servant-403a63a8.webp",
   "coste": "1 hora · Nivel 2",
@@ -24995,7 +24980,7 @@
    "escuela": "Conjuración",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
@@ -25004,8 +24989,7 @@
     "m": true,
     "material": "a gem worth 100+ GP"
    },
-   "ritual": true,
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "ritual": true
   },
   "mecanica": "texto"
  },
@@ -26272,7 +26256,7 @@
   "wiki": "https://5e.tools/spells.html#infernal%20calling_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/infernal-calling-38a6772c.webp",
   "iconoArchivo": "conjuros/propios/infernal-calling-38a6772c.webp",
   "coste": "1 minuto · Nivel 5",
@@ -26292,7 +26276,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -26305,7 +26289,7 @@
     "m": true,
     "material": "a ruby worth at least 999 gp"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Si no quiere cumplir una orden: tu Carisma (Engaño, Intimidación o Persuasión) contra su Perspicacia"
   },
   "mecanica": "texto"
  },
@@ -28335,7 +28319,7 @@
   "wiki": "https://5e.tools/spells.html#lightning%20arrow_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/lightning-arrow.webp",
   "iconoArchivo": "conjuros/lightning-arrow.webp",
   "coste": "Acción adicional · Nivel 3",
@@ -28352,9 +28336,9 @@
    "escuela": "Transmutación",
    "concentracion": true,
    "porNivel": "1d8",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -28365,26 +28349,21 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Con tu siguiente ataque a distancia; 2d8 a los de alrededor"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "4d8",
-    "etiqueta": "relámpago"
-   },
-   {
-    "tipo": "dano",
-    "formula": "2d8",
-    "etiqueta": "relámpago"
+   "efecto": {
+    "nombre": "Lightning Arrow",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Con tu siguiente ataque a distancia, usa sus botones en lugar del daño del arma"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:lightning-arrow-2024",
@@ -28395,7 +28374,7 @@
   "wiki": "https://5e.tools/spells.html#lightning%20arrow_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/lightning-arrow.webp",
   "iconoArchivo": "conjuros/lightning-arrow.webp",
   "coste": "Acción adicional · Nivel 3",
@@ -28411,25 +28390,30 @@
    "nivel": 3,
    "escuela": "Transmutación",
    "porNivel": "1d8",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
    },
-   "pendiente": "Mitad si el ataque falla. Además, los que estén a 10 pies salvan DES o reciben 2d8 de relámpago (mitad si la superan)"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "4d8",
-    "etiqueta": "relámpago"
+   "efecto": {
+    "nombre": "Lightning Arrow",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Con tu siguiente ataque a distancia, usa sus botones en lugar del daño del arma"
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:lightning-bolt",
@@ -29933,7 +29917,10 @@
       "valor": 1,
       "escala": {
        "suma": 1,
-       "cadaNiveles": 2
+       "tramos": [
+        4,
+        6
+       ]
       }
      },
      {
@@ -29941,7 +29928,10 @@
       "valor": 1,
       "escala": {
        "suma": 1,
-       "cadaNiveles": 2
+       "tramos": [
+        4,
+        6
+       ]
       }
      },
      {
@@ -29949,7 +29939,10 @@
       "valor": 1,
       "escala": {
        "suma": 1,
-       "cadaNiveles": 2
+       "tramos": [
+        4,
+        6
+       ]
       }
      },
      {
@@ -29957,7 +29950,10 @@
       "valor": 1,
       "escala": {
        "suma": 1,
-       "cadaNiveles": 2
+       "tramos": [
+        4,
+        6
+       ]
       }
      }
     ]
@@ -29974,7 +29970,7 @@
   "wiki": "https://5e.tools/spells.html#magic%20weapon_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/magic-weapon.webp",
   "iconoArchivo": "conjuros/magic-weapon.webp",
   "coste": "Acción adicional · Nivel 2",
@@ -30002,7 +29998,6 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Con un espacio de nivel 3-5 el bono es +2, y +3 con uno de nivel 6 o más: cámbialo a mano",
    "efecto": {
     "nombre": "Magic Weapon",
     "duracion": {
@@ -30012,19 +30007,47 @@
     "modificadores": [
      {
       "objetivo": "ataque:cac",
-      "valor": 1
+      "valor": 1,
+      "escala": {
+       "suma": 1,
+       "tramos": [
+        3,
+        6
+       ]
+      }
      },
      {
       "objetivo": "ataque:dist",
-      "valor": 1
+      "valor": 1,
+      "escala": {
+       "suma": 1,
+       "tramos": [
+        3,
+        6
+       ]
+      }
      },
      {
       "objetivo": "dano:cac",
-      "valor": 1
+      "valor": 1,
+      "escala": {
+       "suma": 1,
+       "tramos": [
+        3,
+        6
+       ]
+      }
      },
      {
       "objetivo": "dano:dist",
-      "valor": 1
+      "valor": 1,
+      "escala": {
+       "suma": 1,
+       "tramos": [
+        3,
+        6
+       ]
+      }
      }
     ]
    }
@@ -34382,15 +34405,14 @@
    "escuela": "Ilusión",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
    },
-   "ritual": true,
-   "pendiente": "Un caballo casi real de velocidad 100 pies, durante 1 hora"
+   "ritual": true
   },
   "mecanica": "texto"
  },
@@ -34421,15 +34443,14 @@
    "escuela": "Ilusión",
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
    },
-   "ritual": true,
-   "pendiente": "Un caballo casi real de velocidad 100 pies, durante 1 hora"
+   "ritual": true
   },
   "mecanica": "texto"
  },
@@ -39007,7 +39028,7 @@
   "wiki": "https://5e.tools/spells.html#searing%20smite_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/searing-smite.webp",
   "iconoArchivo": "conjuros/searing-smite.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -39025,9 +39046,9 @@
    "escuela": "Evocación",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -39037,16 +39058,27 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; arde cada turno hasta salvar CON"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d6",
-    "etiqueta": "fuego"
+   "efecto": {
+    "nombre": "Searing Smite",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "1d6 fuego",
+      "aplicaA": [
+       "dano:cac"
+      ],
+      "escala": {
+       "suma": 1
+      }
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:searing-smite-2024",
@@ -42435,7 +42467,7 @@
   "wiki": "https://5e.tools/spells.html#spirit%20of%20death_bmt",
   "fuente": "BMT",
   "libro": "The Book of Many Things",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/spirit-of-death-20a20f74.webp",
   "iconoArchivo": "conjuros/propios/spirit-of-death-20a20f74.webp",
   "coste": "Acción · Nivel 4",
@@ -42456,7 +42488,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -42468,8 +42500,7 @@
     "s": true,
     "m": true,
     "material": "a gilded playing card worth at least 400 gp and depicting an avatar of death"
-   },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -42745,7 +42776,7 @@
   "wiki": "https://5e.tools/spells.html#staggering%20smite_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/staggering-smite.webp",
   "iconoArchivo": "conjuros/staggering-smite.webp",
   "coste": "Acción adicional · Nivel 4",
@@ -42761,9 +42792,9 @@
    "nivel": 4,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -42773,21 +42804,24 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; si falla, desventaja y sin reacciones"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "4d6",
-    "etiqueta": "psíquico"
+   "efecto": {
+    "nombre": "Staggering Smite",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "4d6 psíquico",
+      "aplicaA": [
+       "dano:cac"
+      ]
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "sab",
-   "cdConjuros": true,
-   "exito": "no queda aturdido"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:staggering-smite-2024",
@@ -43608,7 +43642,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20aberration_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-aberration-cfdb7da3.webp",
   "iconoArchivo": "conjuros/propios/summon-aberration-cfdb7da3.webp",
   "coste": "Acción · Nivel 4",
@@ -43628,7 +43662,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -43640,15 +43674,6 @@
     "s": true,
     "m": true,
     "material": "a pickled tentacle and an eyeball in a platinum-inlaid vial worth at least 400 gp"
-   },
-   "pendiente": "Un espíritu aberrante (contemplador, babeante o estelar) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Espíritu",
-    "opciones": [
-     "Contemplador menor",
-     "Slaad",
-     "Engendro estelar"
-    ]
    }
   },
   "mecanica": "texto"
@@ -43662,7 +43687,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20aberration_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-aberration-cfdb7da3.webp",
   "iconoArchivo": "conjuros/propios/summon-aberration-cfdb7da3.webp",
   "coste": "Acción · Nivel 4",
@@ -43682,7 +43707,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -43694,15 +43719,6 @@
     "s": true,
     "m": true,
     "material": "a pickled tentacle and an eyeball in a platinum-inlaid vial worth 400+ GP"
-   },
-   "pendiente": "Un espíritu aberrante (contemplador, babeante o estelar) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Espíritu",
-    "opciones": [
-     "Contemplador menor",
-     "Azotamentes",
-     "Slaad"
-    ]
    }
   },
   "mecanica": "texto"
@@ -43716,7 +43732,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20beast_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-beast-2d303a24.webp",
   "iconoArchivo": "conjuros/propios/summon-beast-2d303a24.webp",
   "coste": "Acción · Nivel 2",
@@ -43736,7 +43752,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -43748,15 +43764,6 @@
     "s": true,
     "m": true,
     "material": "a feather, tuft of fur, and fish tail inside a gilded acorn worth at least 200 gp"
-   },
-   "pendiente": "Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Entorno",
-    "opciones": [
-     "Aire",
-     "Tierra",
-     "Agua"
-    ]
    }
   },
   "mecanica": "texto"
@@ -43770,7 +43777,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20beast_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-beast-2d303a24.webp",
   "iconoArchivo": "conjuros/propios/summon-beast-2d303a24.webp",
   "coste": "Acción · Nivel 2",
@@ -43790,7 +43797,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -43802,15 +43809,6 @@
     "s": true,
     "m": true,
     "material": "a feather, tuft of fur, and fish tail inside a gilded acorn worth 200+ GP"
-   },
-   "pendiente": "Un espíritu bestial (aire, tierra o agua) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Entorno",
-    "opciones": [
-     "Aire",
-     "Tierra",
-     "Agua"
-    ]
    }
   },
   "mecanica": "texto"
@@ -43824,7 +43822,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20celestial_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-celestial-1b0cf9cb.webp",
   "iconoArchivo": "conjuros/propios/summon-celestial-1b0cf9cb.webp",
   "coste": "Acción · Nivel 5",
@@ -43844,7 +43842,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -43856,14 +43854,6 @@
     "s": true,
     "m": true,
     "material": "a golden reliquary worth at least 500 gp"
-   },
-   "pendiente": "Un espíritu celestial (vengador o defensor) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Espíritu",
-    "opciones": [
-     "Vengador",
-     "Defensor"
-    ]
    }
   },
   "mecanica": "texto"
@@ -43877,7 +43867,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20celestial_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-celestial-1b0cf9cb.webp",
   "iconoArchivo": "conjuros/propios/summon-celestial-1b0cf9cb.webp",
   "coste": "Acción · Nivel 5",
@@ -43897,7 +43887,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -43909,14 +43899,6 @@
     "s": true,
     "m": true,
     "material": "a reliquary worth 500+ GP"
-   },
-   "pendiente": "Un espíritu celestial (vengador o defensor) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Espíritu",
-    "opciones": [
-     "Vengador",
-     "Defensor"
-    ]
    }
   },
   "mecanica": "texto"
@@ -43930,7 +43912,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20construct_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-construct-68a53be4.webp",
   "iconoArchivo": "conjuros/propios/summon-construct-68a53be4.webp",
   "coste": "Acción · Nivel 4",
@@ -43950,7 +43932,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -43962,15 +43944,6 @@
     "s": true,
     "m": true,
     "material": "an ornate stone and metal lockbox worth at least 400 gp"
-   },
-   "pendiente": "Un espíritu constructo (arcilla, metal o piedra) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Material",
-    "opciones": [
-     "Arcilla",
-     "Metal",
-     "Piedra"
-    ]
    }
   },
   "mecanica": "texto"
@@ -43984,7 +43957,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20construct_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-construct-68a53be4.webp",
   "iconoArchivo": "conjuros/propios/summon-construct-68a53be4.webp",
   "coste": "Acción · Nivel 4",
@@ -44004,7 +43977,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44016,15 +43989,6 @@
     "s": true,
     "m": true,
     "material": "a lockbox worth 400+ GP"
-   },
-   "pendiente": "Un espíritu constructo (arcilla, metal o piedra) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Material",
-    "opciones": [
-     "Arcilla",
-     "Metal",
-     "Piedra"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44038,7 +44002,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20dinosaur_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-dinosaur-eee61254.webp",
   "iconoArchivo": "conjuros/propios/summon-dinosaur-eee61254.webp",
   "coste": "Acción · Nivel 6",
@@ -44057,7 +44021,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44069,15 +44033,6 @@
     "s": true,
     "m": true,
     "material": "polished scale worth 600+ GP"
-   },
-   "pendiente": "Convoca criaturas: los detalles, en el texto",
-   "elige": {
-    "titulo": "Dinosaurio",
-    "opciones": [
-     "Anquilosaurio",
-     "Tricerátops",
-     "Tiranosaurio"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44091,7 +44046,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20draconic%20spirit_ftd",
   "fuente": "FTD",
   "libro": "Fizban's Treasury of Dragons",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-draconic-spirit-ef8d50db.webp",
   "iconoArchivo": "conjuros/propios/summon-draconic-spirit-ef8d50db.webp",
   "coste": "Acción · Nivel 5",
@@ -44110,9 +44065,9 @@
    "nivel": 5,
    "escuela": "Conjuración",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44124,23 +44079,9 @@
     "s": true,
     "m": true,
     "material": "an object with the image of a dragon engraved on it, worth at least 500 gp"
-   },
-   "pendiente": "Convoca criaturas: los detalles, en el texto",
-   "elige": {
-    "titulo": "Familia",
-    "opciones": [
-     "Cromático",
-     "Gema",
-     "Metálico"
-    ]
    }
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:summon-dragon-2024",
@@ -44170,7 +44111,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44182,8 +44123,7 @@
     "s": true,
     "m": true,
     "material": "an object with the image of a dragon engraved on it worth 500+ GP"
-   },
-   "pendiente": "Un espíritu dracónico que actúa justo después de ti; su ficha está en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -44196,7 +44136,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20elemental_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-elemental-717f18a5.webp",
   "iconoArchivo": "conjuros/propios/summon-elemental-717f18a5.webp",
   "coste": "Acción · Nivel 4",
@@ -44217,7 +44157,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44229,16 +44169,6 @@
     "s": true,
     "m": true,
     "material": "air, a pebble, ash, and water inside a gold-inlaid vial worth at least 400 gp"
-   },
-   "pendiente": "Un espíritu elemental (aire, tierra, fuego o agua) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Elemento",
-    "opciones": [
-     "Aire",
-     "Tierra",
-     "Fuego",
-     "Agua"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44252,7 +44182,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20elemental_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-elemental-717f18a5.webp",
   "iconoArchivo": "conjuros/propios/summon-elemental-717f18a5.webp",
   "coste": "Acción · Nivel 4",
@@ -44273,7 +44203,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44285,16 +44215,6 @@
     "s": true,
     "m": true,
     "material": "air, a pebble, ash, and water inside a gold-inlaid vial worth 400+ GP"
-   },
-   "pendiente": "Un espíritu elemental (aire, tierra, fuego o agua) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Elemento",
-    "opciones": [
-     "Aire",
-     "Tierra",
-     "Fuego",
-     "Agua"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44308,7 +44228,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fey_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-fey-cb90c12a.webp",
   "iconoArchivo": "conjuros/propios/summon-fey-cb90c12a.webp",
   "coste": "Acción · Nivel 3",
@@ -44330,7 +44250,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44342,15 +44262,6 @@
     "s": true,
     "m": true,
     "material": "a gilded flower worth at least 300 gp"
-   },
-   "pendiente": "Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Humor",
-    "opciones": [
-     "Furioso",
-     "Alegre",
-     "Travieso"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44364,7 +44275,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fey_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-fey-cb90c12a.webp",
   "iconoArchivo": "conjuros/propios/summon-fey-cb90c12a.webp",
   "coste": "Acción · Nivel 3",
@@ -44386,7 +44297,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44398,15 +44309,6 @@
     "s": true,
     "m": true,
     "material": "a gilded flower worth 300+ GP"
-   },
-   "pendiente": "Un espíritu feérico (furioso, alegre o travieso) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Humor",
-    "opciones": [
-     "Furioso",
-     "Alegre",
-     "Travieso"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44420,7 +44322,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fiend_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-fiend-5f73d41a.webp",
   "iconoArchivo": "conjuros/propios/summon-fiend-5f73d41a.webp",
   "coste": "Acción · Nivel 6",
@@ -44440,7 +44342,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44452,15 +44354,6 @@
     "s": true,
     "m": true,
     "material": "humanoid blood inside a ruby vial worth at least 600 gp"
-   },
-   "pendiente": "Un espíritu infernal (demonio, diablo o yugoloth) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Espíritu",
-    "opciones": [
-     "Demonio",
-     "Diablo",
-     "Yugoloth"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44474,7 +44367,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20fiend_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-fiend-5f73d41a.webp",
   "iconoArchivo": "conjuros/propios/summon-fiend-5f73d41a.webp",
   "coste": "Acción · Nivel 6",
@@ -44494,7 +44387,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44506,15 +44399,6 @@
     "s": true,
     "m": true,
     "material": "a bloody vial worth 600+ GP"
-   },
-   "pendiente": "Un espíritu infernal (demonio, diablo o yugoloth) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Espíritu",
-    "opciones": [
-     "Demonio",
-     "Diablo",
-     "Yugoloth"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44546,9 +44430,9 @@
    "nivel": 4,
    "escuela": "Conjuración",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "utilidad",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44561,14 +44445,9 @@
     "m": true,
     "material": "a vial of blood from a humanoid killed within the past 24 hours"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Al acabar cada turno suyo, el demonio salva CAR (con desventaja si sabes su nombre verdadero): si la supera, ya no te obedece"
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "car",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:summon-lesser-demons",
@@ -44579,7 +44458,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20lesser%20demons_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-lesser-demons-d9779078.webp",
   "iconoArchivo": "conjuros/propios/summon-lesser-demons-d9779078.webp",
   "coste": "Acción · Nivel 3",
@@ -44599,7 +44478,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44612,7 +44491,7 @@
     "m": true,
     "material": "a vial of blood from a humanoid killed within the past 24 hours"
    },
-   "pendiente": "Convoca criaturas: los detalles, en el texto"
+   "pendiente": "Son hostiles a todos, también a ti"
   },
   "mecanica": "texto"
  },
@@ -44625,7 +44504,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20plant_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-plant-77566c49.webp",
   "iconoArchivo": "conjuros/propios/summon-plant-77566c49.webp",
   "coste": "Acción · Nivel 5",
@@ -44645,7 +44524,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44657,15 +44536,6 @@
     "s": true,
     "m": true,
     "material": "herbs worth 500+ GP"
-   },
-   "pendiente": "Convoca criaturas: los detalles, en el texto",
-   "elige": {
-    "titulo": "Planta",
-    "opciones": [
-     "Hongo",
-     "Árbol",
-     "Enredadera"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44679,7 +44549,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20shadowspawn_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-shadowspawn-c371fb3b.webp",
   "iconoArchivo": "conjuros/propios/summon-shadowspawn-c371fb3b.webp",
   "coste": "Acción · Nivel 3",
@@ -44699,7 +44569,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44711,15 +44581,6 @@
     "s": true,
     "m": true,
     "material": "tears inside a gem worth at least 300 gp"
-   },
-   "pendiente": "Convoca criaturas: los detalles, en el texto",
-   "elige": {
-    "titulo": "Emoción",
-    "opciones": [
-     "Furia",
-     "Desesperación",
-     "Miedo"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44733,7 +44594,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20undead_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-undead-4003127b.webp",
   "iconoArchivo": "conjuros/propios/summon-undead-4003127b.webp",
   "coste": "Acción · Nivel 3",
@@ -44753,7 +44614,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44765,15 +44626,6 @@
     "s": true,
     "m": true,
     "material": "a gilded skull worth at least 300 gp"
-   },
-   "pendiente": "Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Forma",
-    "opciones": [
-     "Fantasmal",
-     "Pútrido",
-     "Esquelético"
-    ]
    }
   },
   "mecanica": "texto"
@@ -44787,7 +44639,7 @@
   "wiki": "https://5e.tools/spells.html#summon%20undead_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/summon-undead-4003127b.webp",
   "iconoArchivo": "conjuros/propios/summon-undead-4003127b.webp",
   "coste": "Acción · Nivel 3",
@@ -44807,7 +44659,7 @@
    "concentracion": true,
    "tipo": "utilidad",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -44819,15 +44671,6 @@
     "s": true,
     "m": true,
     "material": "a gilded skull worth 300+ GP"
-   },
-   "pendiente": "Un espíritu muerto viviente (fantasmal, pútrido o esquelético) que actúa justo después de ti; su ficha está en el texto",
-   "elige": {
-    "titulo": "Forma",
-    "opciones": [
-     "Fantasmal",
-     "Pútrido",
-     "Esquelético"
-    ]
    }
   },
   "mecanica": "texto"
@@ -46891,7 +46734,7 @@
   "wiki": "https://5e.tools/spells.html#thunderous%20smite_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thunderous-smite.webp",
   "iconoArchivo": "conjuros/thunderous-smite.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -46907,9 +46750,9 @@
    "nivel": 1,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -46919,21 +46762,24 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; si falla, sale despedido 10 pies y cae derribado"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d6",
-    "etiqueta": "trueno"
+   "efecto": {
+    "nombre": "Thunderous Smite",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "2d6 trueno",
+      "aplicaA": [
+       "dano:cac"
+      ]
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "fue",
-   "cdConjuros": true,
-   "exito": "no cae ni se aleja"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:thunderous-smite-2024",
@@ -51407,7 +51253,7 @@
   "wiki": "https://5e.tools/spells.html#wrathful%20smite_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wrathful-smite.webp",
   "iconoArchivo": "conjuros/wrathful-smite.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -51423,9 +51269,9 @@
    "nivel": 1,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -51435,21 +51281,24 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; si falla, asustado hasta salvar"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d6",
-    "etiqueta": "psíquico"
+   "efecto": {
+    "nombre": "Wrathful Smite",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "1d6 psíquico",
+      "aplicaA": [
+       "dano:cac"
+      ]
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "sab",
-   "cdConjuros": true,
-   "exito": "no queda asustado"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:wrathful-smite-2024",
@@ -51608,7 +51457,7 @@
   "wiki": "https://5e.tools/spells.html#zephyr%20strike_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/zephyr-strike-a3f867eb.webp",
   "iconoArchivo": "conjuros/propios/zephyr-strike-a3f867eb.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -51624,9 +51473,9 @@
    "nivel": 1,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -51636,16 +51485,21 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Da ventaja o desventaja: los detalles, en el texto"
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d8",
-    "etiqueta": "fuerza"
+   "efecto": {
+    "nombre": "Zephyr Strike",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "noProvoca",
+      "valor": 1
+     }
+    ]
    }
-  ]
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:zone-of-amicability-2024",

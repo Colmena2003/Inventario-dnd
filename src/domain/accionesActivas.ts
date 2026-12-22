@@ -38,6 +38,8 @@ interface Accion {
   /** Qué deja al fallar o al impactar: el nombre de su regla (efectosConjuro.ts), si no es la del conjuro. */
   regla?: string;
   conjuro?: Partial<DatosConjuro>;
+  /** El conjuro sigue aunque se gasten sus usos. */
+  sigue?: true;
 }
 interface Acciones {
   /** Las lleva el objetivo, no quien lo lanza (Aliento de dragón). */
@@ -62,6 +64,24 @@ const bigby = (puno: string, aplasta: string, ed: Edicion): Acciones => ({
 const investidura = (x: Omit<Accion, 'coste'>): Acciones => ({ acciones: [{ ...x, coste: A }] });
 
 const TABLA: Record<string, Entrada> = {
+  'banishing smite': {
+    2014: igual('Desterrar', '', 'Si el golpe le ha dejado con 50 PV o menos', { tiradas: [], salvacion: null, regla: 'destierro del castigo', objetivos: ENEMIGO }),
+    2024: igual('Desterrar', '', 'Si el golpe le ha dejado con 50 PV o menos, salva o desaparece', { tiradas: [], salvacion: salva('car', 'no le afecta'), regla: 'destierro del castigo', objetivos: ENEMIGO }),
+  },
+  'hail of thorns': igual('Espinas', '', 'Al impactar a distancia: quien reciba el golpe y los que estén a 5 pies', { tiradas: [dano('1d10', 'perforante')], salvacion: salva('des'), objetivos: ZONA, alcance: { tipo: 'distancia', pies: 600, area: { forma: 'esfera', pies: 5 } }, usos: () => 1 }),
+  'lightning arrow': {
+    acciones: [
+      { nombre: 'Relámpago', coste: '', texto: 'A quien apuntaste, en lugar del daño del arma; la mitad si el ataque falló', tiradas: [dano('4d8', 'relámpago')], salvacion: null, objetivos: ENEMIGO, alcance: a(600), usos: () => 1 },
+      { nombre: 'Estallido', coste: '', texto: 'Los que estén a 10 pies de él', tiradas: [dano('2d8', 'relámpago')], salvacion: salva('des'), objetivos: ZONA, alcance: { tipo: 'distancia', pies: 600, area: { forma: 'esfera', pies: 10 } }, usos: () => 1 },
+    ],
+  },
+  'zephyr strike': igual('Golpe del céfiro', '', 'Una vez: ventaja en un ataque con arma, 1d8 de fuerza si da y 30 pies más este turno', {
+    tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 }, regla: '', usos: () => 1, sigue: true,
+    conjuro: { tipo: 'mejora', efecto: {
+      nombre: 'Golpe del céfiro', duracion: { tipo: 'turno', momento: 'fin', enTurno: -1 }, golpe: { unAtaque: true },
+      modificadores: [{ objetivo: 'ventaja', texto: 'su siguiente ataque con arma', aplicaA: ['ataque:cac', 'ataque:dist'] }, { objetivo: 'danoExtra', texto: '1d8 fuerza' }, { objetivo: 'velocidad', valor: 30 }],
+    } },
+  }),
   'aura of vitality': igual('Curar', BA, 'Una criatura del aura recupera 2d6 PV'),
   "bigby's hand": { 2014: bigby('4d8', '2d6', '2014'), 2024: bigby('5d8', '4d6', '2024') },
   'blade of disaster': igual('Atacar', BA, 'Mueve la hoja y ataca dos veces', { conjuro: { ataques: { base: 2 } } }),
@@ -163,7 +183,7 @@ export function montarAcciones(h: HabilidadPj, ed: Edicion, x: { efectoId: strin
       id: `${PREFIJO}${x.efectoId}:${i}`, nombre: `${h.nombre}: ${q.nombre}`, tipo: 'conjuro', coste: q.coste, descripcion: q.texto, mecanica: salvacion ? 'salvacion' : tiradas.length ? 'tirada' : 'texto',
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), ...(tiradas.length ? { tiradas } : {}), ...(salvacion ? { salvacion } : {}), ...(usos !== undefined ? { usos, usosMax: usos } : {}),
       conjuro: {
-        ...resto, nivel: c.nivel ? x.nivel : 0, innato: true, repite: { efectoId: x.efectoId, conjuro: q.regla ?? h.nombre, base: c.nivel }, objetivos: q.objetivos ?? c.objetivos ?? ENEMIGO,
+        ...resto, nivel: c.nivel ? x.nivel : 0, innato: true, repite: { efectoId: x.efectoId, conjuro: q.regla ?? h.nombre, base: c.nivel, ...(q.sigue ? { sigue: true as const } : {}) }, objetivos: q.objetivos ?? c.objetivos ?? ENEMIGO,
         ...(q.alcance ? { alcancePies: q.alcance } : {}), ...q.conjuro,
       },
     } satisfies HabilidadPj;

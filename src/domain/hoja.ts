@@ -497,7 +497,7 @@ const DRAGON = { minimo: 10, origen: 'Dragón' };
 export const salvacionConcentracion = (p: Personaje, h: Hoja): Valor => (conDragon(p) ? conAjusteD20(h.salvaciones.con, DRAGON) : h.salvaciones.con);
 
 /** Daños extra de los objetos y efectos activos, salvo los del propio objeto y, a distancia, los que son solo cuerpo a cuerpo. */
-const extrasActivos = (h: BaseAtaque, distancia: boolean, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId && !(distancia && x.aplicaA?.includes('dano:cac'))).map((x) => {
+const extrasActivos = (h: BaseAtaque, distancia: boolean, objetoId?: string) => h.mods.filter((x) => x.objetivo === 'danoExtra' && x.texto && x.objetoId !== objetoId && !x.aplicaA?.includes(distancia ? 'dano:cac' : 'dano:dist')).map((x) => {
   const [dadoX, ...tipo] = x.texto!.trim().split(/\s+/);
   return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen, ...(x.condicion ? { condicion: x.condicion } : {}) };
 });

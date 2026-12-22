@@ -25,10 +25,10 @@ import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { CasillaEspacios } from './EspaciosConjuro';
 import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
-import { areaApunta, contraConjuro, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
+import { areaApunta, bonosDeHoja, contraConjuro, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { primerNombre } from '../domain/reglas';
 import { metamagiasPara, puntosHechiceria, TIPOS_TRANSMUTABLES, type IdMetamagia } from '../domain/metamagia';
-import type { Estado, FormaDeConjuro, HabilidadPj, Personaje } from '../domain/tipos';
+import type { Estado, FormaDeConjuro, HabilidadPj, InvocaDe, Personaje } from '../domain/tipos';
 import { piesEntre, textoContra, textoProbabilidad } from '../domain/apuntar';
 import { escenaDe } from '../domain/escenas';
 import { fichaDeActor } from '../domain/fichas';
@@ -50,6 +50,8 @@ import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
 import { conModo, modosDe } from '../domain/modosConjuro';
 import { puedeCambiar, transformadosPor } from '../domain/polimorfar';
 import { transformacionDe } from '../domain/transformaciones';
+import { invocadaDe, traeCriaturas } from '../domain/invocaciones';
+import { ElegirInvocacion } from './ElegirInvocacion';
 import { ElegirForma } from './ElegirForma';
 import { CartasEleccion, useUltimaEleccion } from './CartasEleccion';
 
@@ -147,13 +149,13 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const limite = enZona || (conPlantilla && !areaAliados) ? Infinity : vista.maximo;
   // En el tablero: a cuántos pies está cada uno y hasta dónde llega el conjuro (se avisa, no se impide)
   const escenaId = pedirArea ? escenaDe(estado, p.id)?.id : undefined;
-  const miFicha = escenaId ? fichaDeActor(estado, escenaId, p.id) : undefined;
+  const miFicha = escenaId ? fichaDeActor(estado, escenaId, (h.conjuro?.repite?.desde && invocadaDe(estado, h.conjuro.repite.efectoId)) || p.id) : undefined;
   const piesDe = (id: string): number | undefined => {
     const f = miFicha && id !== p.id ? fichaDeActor(estado, escenaId!, id) : undefined;
     return miFicha && f ? piesEntre(estado, miFicha, f) : undefined;
   };
   const distante = meta.includes('distante');
-  const llega = alc.tipo === 'toque' ? (distante ? 30 : 5) : alc.tipo === 'distancia' && alc.pies ? alc.pies * (distante ? 2 : 1) : undefined;
+  const llega = alc.tipo === 'toque' ? (distante ? 30 : alc.pies ?? 5) : alc.tipo === 'distancia' && alc.pies ? alc.pies * (distante ? 2 : 1) : undefined;
   // Quién puede ser objetivo: la party y las criaturas del combate o de su escena (en una zona, solo la party)
   const candidatos = useMemo(() => {
     // La criatura que lanza sale una vez (como sombra), no también como criatura
@@ -205,6 +207,8 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [cambiando, setCambiando] = useState(mantiene.length > 0 && !opciones.length);
   const suForma = Object.fromEntries(transformados.flatMap((id) => (formas[id] ? [[id, formas[id]]] : [])));
 
+  // El Agotamiento resta a sus tiradas, no al modificador que presta a la criatura
+  const bonosInv = bonosDeHoja(hoja(estado, p), hechizo);
   const colorArea = (() => {
     const propio = colorPropioConjuro(hechizo.nombre);
     if (propio) return propio;
@@ -213,7 +217,11 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     if (!t && hechizo.tiradas?.some((x) => x.tipo === 'curacion')) return '#5fd17a';
     return (t && DANO[tipoDano(t) ?? '']?.color) || '#e9a64a';
   })();
+  // Convocar bestia y los suyos: qué criatura trae (invocaciones.ts)
+  const invoca = !criatura && !hechizo.conjuro?.repite && traeCriaturas(hechizo.nombre, edicionPj(estado, p));
+  const [traida, setTraida] = useState<InvocaDe | null>(null);
   const eleccion = {
+    ...(invoca && traida ? { invoca: traida } : {}),
     lanzadorId: p.id, hechizo: base, ...(modo && modos.length ? { modo } : {}), nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
     objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
     ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
@@ -225,7 +233,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   // Lo que pide elegir algo más (una forma, un tipo, en qué se convierte) y quien no tiene ficha a la vista van al diálogo
   const [entero, setEntero] = useState(false);
   const enMapa = !!miFicha && !!mandoMesa()?.fichas().some((v) => v.ficha.actorId === p.id);
-  const enTira = enMapa && !entero && !modos.length && !c.elige && !tr && !(enZona && !conPlantilla && elegibles);
+  const enTira = enMapa && !entero && !modos.length && !c.elige && !tr && !invoca && !(enZona && !conPlantilla && elegibles);
 
   // Poner la plantilla: el diálogo se esconde, el tablero la deja colocar y vuelve con quien ha quedado dentro marcado.
   // `alAbrir`: la de nada más elegir el conjuro (como en BG3); si se cancela (Esc o clic derecho), no se lanza nada.
@@ -479,7 +487,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
           </ul>
         )}
 
-        {!sinForma && <div className="lz-bloque">
+        {!sinForma && !(invoca && tipoObjetivo === 'yo') && <div className="lz-bloque">
           <h3>
             {tipoObjetivo === 'aliado' || contraEnemigos ? `Objetivos${vista.maximo >= SIN_LIMITE ? '' : ` (${elegidos.length}/${vista.maximo})`}`
               : enZona ? 'Zona' : tipoObjetivo === 'yo' ? 'Objetivo' : 'Objetivos'}
@@ -537,6 +545,11 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         {!sinForma && tr && (
           <ElegirForma estado={estado} t={tr} objetivos={transformados} formas={formas} onFormas={setFormas}
             {...(hechizo.salvacion ? { voluntarios: new Set(voluntarios), onVoluntario: (id: string, si: boolean) => setVoluntad((v) => ({ ...v, [id]: si })) } : {})} />
+        )}
+
+        {!sinForma && invoca && (
+          <ElegirInvocacion conjuro={hechizo.nombre} edicion={edicionPj(estado, p)} valor={traida} onValor={setTraida}
+            datos={{ nivel: nivel || c.nivel, ataque: (bonosInv.ataque ?? 0) + (hoja(estado, p).condiciones.penD20 ?? 0), cd: bonosInv.cd ?? 10, competencia: hoja(estado, p).competencia.total, mod: bonosInv.mod ?? 0 }} />
         )}
 
         {lejos.length > 0 && <p className="lz-aviso">{lejos.map((id) => actorDe(estado, id)?.nombre).join(', ')}: fuera de alcance (llega a {llega} pies).</p>}

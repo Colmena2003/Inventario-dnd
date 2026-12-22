@@ -49,7 +49,7 @@ import {
   anadirInstancias, editarInstancia, quitarInstancias, retirarDerrotadas, validarCamposInstancia, type CamposInstancia,
 } from './encuentro';
 import { aplicarSalvacionCondicion, conTurno } from './turnos';
-import { aplicarAlImpactar, trasAtacar } from './trasGolpe';
+import { aplicarAlImpactar, conGolpeEspera, golpeTirado, trasAtacar, trasDanoArma } from './trasGolpe';
 import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionAplicacion } from './aplicar';
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
@@ -850,16 +850,16 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'anotar-tirada': {
       // Si ya estaba (el mismo efecto tirado desde otra pantalla, o la acción repetida), ni se anota ni suma otra vez
-      const x = anotarEfecto(e, a.entrada);
+      const x = anotarEfecto(e, conGolpeEspera(e, a.entrada));
       if (x === e) return e;
       const r = { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
       // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar
       return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente)
-        ? aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha)
+        ? golpeTirado(aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha), a.entrada.id)
         // El daño también dice que el ataque dio: lo que deja al impactar llega ya
-        : a.entrada.tipo === 'tirada' ? aplicarAlImpactar(r, a.entrada.respondeA, a.fecha) : r;
+        : a.entrada.tipo === 'tirada' ? trasDanoArma(aplicarAlImpactar(r, a.entrada.respondeA, a.fecha), a.entrada) : r;
     }
-    case 'confirmar-impacto': return a.entrada.tipo === 'impacto' ? aplicarAlImpactar(confirmarImpacto(e, a.entrada), a.entrada.respondeA, a.fecha) : e;
+    case 'confirmar-impacto': return a.entrada.tipo === 'impacto' ? golpeTirado(aplicarAlImpactar(confirmarImpacto(e, a.entrada), a.entrada.respondeA, a.fecha), a.entrada.respondeA) : e;
     case 'vaciar-registro': return vaciarRegistro(e);
     case 'reiniciar-records': {
       if (!a.de) return { ...e, records: {} };

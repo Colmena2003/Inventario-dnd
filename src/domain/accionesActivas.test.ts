@@ -51,7 +51,8 @@ describe('acciones de un conjuro en marcha', () => {
       const l = activas(e);
       if (l.length !== x.acciones.length) { mal.push(`${f.nombre} ${ed}: ${l.length}`); continue; }
       for (const h of l) {
-        if (!costeHabilidad(e, 'mago', h.id)) mal.push(`${h.nombre}: sin coste`);
+        // Los que van con un golpe ya dado (Castigo del destierro) no cuestan nada
+        if (h.coste && !costeHabilidad(e, 'mago', h.id)) mal.push(`${h.nombre}: sin coste`);
         const r = lanzar(e, h);
         // Ni gasta otro espacio ni rompe la concentración que lo mantiene
         if (JSON.stringify(r.e.personajes[0].espaciosUsados) !== JSON.stringify(e.personajes[0].espaciosUsados)) mal.push(`${h.nombre}: gasta espacio`);
