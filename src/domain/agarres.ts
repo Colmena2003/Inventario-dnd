@@ -2,7 +2,7 @@
 
 import { actorDe } from './actor';
 import { condicionDe } from './condiciones';
-import type { Estado, Tamano } from './tipos';
+import type { DetalleCondicion, Estado, Tamano } from './tipos';
 
 export const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
 
@@ -13,6 +13,16 @@ export function agarradoPor(e: Estado, id: string): { condicion: string; origen?
   if (!a || !condicion) return null;
   const origen = a.detalleCondiciones[condicion.trim().toLowerCase()]?.origen;
   return { condicion, ...(origen && actorDe(e, origen) ? { origen } : {}) };
+}
+
+/** Lo que le apresa y con qué se libra gastando su acción (Telaraña, Enmarañar), o null. */
+export function apresadoPor(e: Estado, id: string): { condicion: string; origen?: string; fuente?: string; zafar: NonNullable<DetalleCondicion['zafar']> } | null {
+  const a = actorDe(e, id);
+  for (const condicion of a?.condiciones ?? []) {
+    const d = a!.detalleCondiciones[condicion.trim().toLowerCase()];
+    if (d?.zafar) return { condicion, zafar: d.zafar, ...(d.origen ? { origen: d.origen } : {}), ...(d.fuente ? { fuente: d.fuente } : {}) };
+  }
+  return null;
 }
 
 /** A quiénes tiene agarrados. */

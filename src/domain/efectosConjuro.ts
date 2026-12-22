@@ -9,7 +9,7 @@ import type { Edicion } from './ediciones';
 import { SIN_RECURSO } from './describir';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab } from './tipos';
+import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion } from './tipos';
 
 /** Hasta cuándo: `suyo`, el próximo turno de quien lo recibe; `tuyo`, el de quien lo lanza; un número, segundos. */
 type Dura = 'inicio-suyo' | 'fin-suyo' | 'inicio-tuyo' | 'fin-tuyo' | 'este-turno' | 'siempre' | number;
@@ -32,6 +32,10 @@ export interface Deja {
   /** Muere sin más (Palabra de poder: matar). */
   muere?: true;
   agotamiento?: number;
+  /** Con qué se libra quien lo sufre, gastando su acción, contra la CD del conjuro (vacío: sin tirar). */
+  zafar?: NonNullable<DetalleCondicion['zafar']>['pruebas'];
+  /** Es un agarre que se suelta contra la CD del conjuro. */
+  escape?: true;
   /** Solo a los de este tipo (muerto viviente). */
   tipo?: RegExp;
   /** Lo que lee quien mira la tarjeta y su efecto. */
@@ -112,6 +116,8 @@ const UNA_COSA = nota('En su turno, o acción o acción adicional, no las dos');
 const FIN = { cuando: 'fin' } as const;
 
 const cond = (...condiciones: string[]): Deja => ({ condiciones });
+/** Apresado, y con qué prueba se suelta gastando su acción (forcejeo.ts). En 2014 es de Fuerza a secas; en 2024, de Atletismo. */
+const preso = (...zafar: NonNullable<Deja['zafar']>): Deja => ({ condiciones: ['Apresado'], zafar });
 /** Cae al suelo: la condición se queda hasta que se levante. */
 const DERRIBA: ReglaConjuro = { falla: { condiciones: ['Derribado'], suelta: true }, queda: null };
 const hechizado = (mas: Partial<Deja> = {}): Deja => ({ condiciones: ['Hechizado'], ...mas });
@@ -296,17 +302,17 @@ const TABLA: Record<string, Entrada> = {
   'ensnaring strike': {
     2014: alGolpear('Ensnaring Strike', null, {
       car: 'fue', sigue: 'Mantiene las zarzas sobre quien golpeó',
-      falla: ({ nivel }) => ({ condiciones: ['Apresado'], porTurno: { momento: 'inicio', formula: `${Math.max(1, nivel)}d6`, tipoDano: 'perforante' }, nota: 'Él o quien le toque puede gastar su acción en soltarlo: Fuerza contra la CD del conjuro' }),
+      falla: ({ nivel }) => ({ condiciones: ['Apresado'], porTurno: { momento: 'inicio', formula: `${Math.max(1, nivel)}d6`, tipoDano: 'perforante' }, zafar: ['fue'] }),
     }, false, { queda: 'Una criatura Grande o mayor tira la salvación con ventaja' }),
-    2024: castigo('fue', { condiciones: ['Apresado'] }, { queda: 'Se suelta con una acción: Fuerza (Atletismo) contra tu CD' }) },
-  entangle: { falla: cond('Apresado'), dificil: 'todos', queda: 'Se suelta con una acción y una prueba de Fuerza contra tu CD' },
+    2024: castigo('fue', preso('atletismo'), { queda: null }) },
+  entangle: { 2014: { falla: preso('fue'), dificil: 'todos', queda: null }, 2024: { falla: preso('atletismo'), dificil: 'todos', queda: null } },
   enthrall: {
     2014: { falla: { mods: [desv('Percepción para ver a otros', 'hab:percepcion')] }, ventajaEnCombate: true, queda: null },
     2024: { falla: { mods: [n('hab:percepcion', -10), n('pasiva:percepcion', -10)] }, queda: null },
   },
   'entrancing mirrors': { falla: { condiciones: ['Aturdido'], mods: [MITAD], repite: FIN }, queda: null },
   'erupting earth': { dificil: 'todos', dificilDura: 'siempre', queda: null },
-  "evard's black tentacles": { falla: cond('Apresado'), dificil: 'todos', queda: 'Se suelta con una acción y una prueba contra tu CD' },
+  "evard's black tentacles": { 2014: { falla: preso('fue', 'des'), dificil: 'todos', queda: null }, 2024: { falla: preso('atletismo'), dificil: 'todos', queda: null } },
   eyebite: {
     2014: {
       modos: { Dormido: { condiciones: ['Inconsciente'], alDano: 'acaba' }, Aterrado: cond('Asustado'), Enfermo: { mods: [DESV_ATAQUE, DESV_PRUEBAS], repite: FIN } },
@@ -331,7 +337,7 @@ const TABLA: Record<string, Entrada> = {
   friends: { 2024: { falla: hechizado({ alDano: 'acaba' }), queda: 'Acaba si atacas o haces daño a alguien; al acabar sabe que le has hechizado' } },
   frostbite: { falla: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'fin-suyo' }, queda: null },
   geas: { falla: hechizado({ dura: 30 * 86400, nota: '5d10 psíquico, una vez al día, si hace lo contrario de lo que le has ordenado' }), queda: null },
-  'grasping vine': { 2014: { empuje: { pies: 20, atraer: true }, queda: null }, 2024: { impacta: [cond('Agarrado')] } },
+  'grasping vine': { 2014: { empuje: { pies: 20, atraer: true }, queda: null }, 2024: { impacta: [{ ...cond('Agarrado'), escape: true }] } },
   'grave ground': { dificil: 'enemigos', falla: { dura: 'fin-suyo', nota: 'Resta 1d6 a su daño' }, queda: 'Resta tú el 1d6 a su daño' },
   'guiding bolt': { impacta: [{ contra: { ventaja: true, deTodos: true, unaVez: true }, dura: 'fin-tuyo', nota: 'El siguiente ataque contra él tiene ventaja' }], queda: null },
   gust: { empuje: { pies: 5 }, queda: null },
@@ -356,7 +362,7 @@ const TABLA: Record<string, Entrada> = {
   'magnify gravity': { falla: { mods: [MITAD], dura: 'fin-suyo' }, queda: null },
   suggestion: { 2024: { falla: hechizado({ alDano: 'acaba', nota: 'Hace lo que le has sugerido' }), queda: null } },
   'mass suggestion': { 2014: { falla: { nota: 'Hace lo que le has sugerido' }, queda: null }, 2024: { falla: hechizado({ alDano: 'acaba', nota: 'Hace lo que le has sugerido' }), queda: null } },
-  "maximilian's earthen grasp": { salva: { car: 'fue', exito: 'no le afecta' }, falla: cond('Apresado'), queda: 'Se suelta con una acción y una prueba de Fuerza contra tu CD' },
+  "maximilian's earthen grasp": { salva: { car: 'fue', exito: 'no le afecta' }, falla: preso('fue'), queda: null },
   "melf's acid arrow": {
     tiradas: [ATAQUE, dano('4d4', 'ácido')],
     impacta: [({ nivel }) => ({ dura: 'fin-suyo', porTurno: { momento: 'fin', formula: `${Math.max(2, nivel)}d4`, tipoDano: 'acido' } })], queda: 'Si falla el ataque, hace la mitad del daño inicial',
@@ -413,7 +419,7 @@ const TABLA: Record<string, Entrada> = {
   'pulse wave': { empuje: { pies: 15 }, queda: 'También puedes atraerlos 15 pies en vez de empujarlos' },
   pyrotechnics: { falla: { condiciones: ['Cegado'], dura: 'fin-tuyo' }, queda: 'Si haces humo en vez de fuegos artificiales, no ciega: tapa 20 pies' },
   "raulothim's psychic lance": { falla: { condiciones: ['Incapacitado'], dura: 'inicio-tuyo' }, queda: null },
-  'ravenous void': { falla: cond('Apresado'), dificil: 'todos', queda: 'Arrastra al centro a quien falle' },
+  'ravenous void': { falla: preso('fue'), dificil: 'todos', queda: 'Arrastra al centro a quien falle' },
   'ray of enfeeblement': {
     2014: { impacta: [{ repite: { car: 'con', cuando: 'fin' }, nota: 'Hace la mitad de daño con armas que usen Fuerza' }], queda: 'Aplica la mitad de su daño con armas de Fuerza' },
     2024: {
@@ -454,7 +460,7 @@ const TABLA: Record<string, Entrada> = {
     falla: { mods: [MITAD, n('ca', -2), n('salv:des', -2), SIN_REACCION, UNA_COSA, nota('Como mucho un ataque por turno')], repite: FIN },
     queda: null,
   },
-  snare: { falla: { condiciones: ['Apresado'], repite: FIN, nota: 'Cuelga boca abajo a 3 pies del suelo' }, queda: null },
+  snare: { falla: { ...preso('arcanos'), repite: FIN, nota: 'Cuelga boca abajo a 3 pies del suelo' }, queda: null },
   'spirit guardians': { dificil: 'enemigos', queda: null },
   'spray of cards': { falla: { condiciones: ['Cegado'], dura: 'fin-suyo' }, queda: null },
   'staggering smite': { 2014: alGolpear('Staggering Smite', '4d6 psíquico', { con: 'cac', car: 'sab', falla: () => ({ mods: [DESV_ATAQUE, DESV_PRUEBAS, SIN_REACCION], dura: 'fin-suyo' }) }), 2024: castigo('sab', { condiciones: ['Aturdido'], dura: 'fin-tuyo' }) },
@@ -476,13 +482,13 @@ const TABLA: Record<string, Entrada> = {
   'tidal wave': DERRIBA,
   'time ravage': { falla: { dura: 'siempre', mods: [MITAD, DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], nota: 'Le quedan 30 días de vida' }, queda: null },
   transfix: { falla: { condiciones: ['Hechizado', 'Incapacitado'], nota: 'En su turno va hacia quien lo lanzó; si acaba a 5 pies, 4d8 psíquico' }, queda: 'Con tu acción de Magia, en cada turno, puedes elegir a otro' },
-  'transmute rock': { falla: { condiciones: ['Apresado'], dura: 'siempre', nota: 'Se suelta con una acción' }, dificil: 'todos', queda: 'En el barro cada pie cuesta 4' },
+  'transmute rock': { falla: { ...preso(), dura: 'siempre' }, dificil: 'todos', queda: 'En el barro cada pie cuesta 4' },
   'uncertain footing': { falla: { mods: [MITAD, nota('No puede correr')], repite: FIN }, queda: null },
   'vicious mockery': { falla: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'fin-suyo' }, queda: null },
   'vision of elapsing eons': { falla: { condiciones: ['Paralizado'], dura: 60, repite: { cuando: 'fin', agotamiento: true } }, queda: null },
   wardaway: { falla: { mods: [MITAD, UNA_COSA], dura: 'inicio-tuyo' }, queda: null },
   'waves of exhaustion': { falla: { agotamiento: 1 }, queda: null },
-  web: { falla: cond('Apresado'), dificil: 'todos', queda: 'Se suelta con una acción y una prueba contra tu CD' },
+  web: { 2014: { falla: preso('fue'), dificil: 'todos', queda: null }, 2024: { falla: preso('atletismo'), dificil: 'todos', queda: null } },
   weird: {
     2014: { falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '4d10', tipo: 'psiquico' } } }, queda: null },
     2024: { tiradas: [dano('10d10', 'psíquico')], falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '5d10', tipo: 'psiquico' } } }, queda: null },
@@ -510,7 +516,7 @@ TABLA['infernal calling'] = trae('Si no quiere cumplir una orden: tu Carisma (En
 /** Las de lo que deja hacer un conjuro ya lanzado, cuando no es lo del propio conjuro (accionesActivas.ts, `regla`). */
 const DE_ACCIONES: Record<string, ReglaConjuro> = {
   'destierro del castigo': { falla: { condiciones: ['Incapacitado'], nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' }, queda: 'Esconde su ficha mientras dure' },
-  'agarre de bigby': { falla: cond('Agarrado') },
+  'agarre de bigby': { falla: { ...cond('Agarrado'), escape: true } },
   'empujon de bigby': { empuje: { pies: 25 } },
   'estallido de arma sagrada': { falla: { condiciones: ['Cegado'], dura: 60, repite: FIN } },
   'cono de hielo': { falla: { mods: [MITAD], dura: 'inicio-tuyo' } },
@@ -587,7 +593,9 @@ export function consecuenciaDe(d: Deja, z: LanzadoCon, id: string): Consecuencia
   const ligada = !!efecto && !d.suelta;
   return {
     ...(efecto ? { efectos: [efecto] } : {}),
-    ...(cs.length ? { condiciones: { anadir: cs, detalle: { origen: z.lanzadorId, fuente: z.nombre, desde: 0, ...(ligada ? { lanzamientoId: z.lanzamientoId } : {}) } } } : {}),
+    ...(cs.length ? { condiciones: { anadir: cs, detalle: { origen: z.lanzadorId, fuente: z.nombre, desde: 0, ...(ligada ? { lanzamientoId: z.lanzamientoId } : {}),
+      ...(d.zafar && z.cd != null ? { zafar: { cd: z.cd, pruebas: d.zafar } } : {}), ...(d.escape && z.cd != null ? { escapeCd: z.cd } : {}),
+    } } } : {}),
     ...(d.rompe ? { rompe: true as const } : {}), ...(d.muere ? { muere: true as const } : {}), ...(d.agotamiento ? { agotamiento: d.agotamiento } : {}),
     cambios: textoDeja(d, !!repite),
   };

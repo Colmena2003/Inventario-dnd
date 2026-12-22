@@ -5,13 +5,13 @@
 
 import { useRef, type CSSProperties } from 'react';
 import { accionComun, adicionalDe, comunesDe, edicionActor, enCombate, type AccionComun, type ExtraComun } from '../../domain/accionesComunes';
-import { agarradoPor, agarrados, cdForcejeo, esForcejeo, motivoForcejeo, prepararForcejeo } from '../../domain/forcejeo';
+import { agarradoPor, agarrados, apresadoPor, cdForcejeo, esForcejeo, motivoForcejeo, prepararForcejeo } from '../../domain/forcejeo';
 import { esperarTirada } from '../../dados/espera';
 import { actorDe, type Actor } from '../../domain/actor';
 import { azar, crearTirada, CASEROS, estiloDe, parsearFormula, QUIEN_DM, total } from '../../domain/dados';
 import { economiaDe, escondido } from '../../domain/economia';
 import { aLaVistaDe, valeSigilo } from '../../domain/esconderse';
-import { tirarPrueba } from '../../domain/pruebasActor';
+import { NOMBRE_PRUEBA, tirarPrueba } from '../../domain/pruebasActor';
 import { hoja } from '../../domain/hoja';
 import { levantarse, NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
 import { primerNombre } from '../../domain/reglas';
@@ -124,7 +124,7 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
     }
   };
   const presa = agarradoPor(estado, a.id), tiene = agarrados(estado, a.id);
-  const sueltas = [...(presa ? ['soltarse'] : []), ...(tiene.length ? ['soltar'] : []), ...(escondido(estado, a.id) ? ['dejarse-ver'] : []), ...(eco.preparada ? ['hacer-preparada'] : [])].map((id) => accionComun(id)!);
+  const sueltas = [...(presa || apresadoPor(estado, a.id) ? ['soltarse'] : []), ...(tiene.length ? ['soltar'] : []), ...(escondido(estado, a.id) ? ['dejarse-ver'] : []), ...(eco.preparada ? ['hacer-preparada'] : [])].map((id) => accionComun(id)!);
   return [...comunesDe(estado, a.id), ...sueltas].map((c) => {
     const conAdicional = adicionalDe(estado, a.id, c.id);
     return {
@@ -153,6 +153,7 @@ export function MovimientoBarra({ a }: { a: Actor }) {
   const base = vels.find((v) => v.modo === modo)?.pies ?? 0;
   const pct = (n: number) => `${r.velocidad ? Math.max(0, Math.min(100, (n / r.velocidad) * 100)) : 0}%`;
 
+  const preso = apresadoPor(estado, a.id);
   const presa = agarradoPor(estado, a.id), tiene = agarrados(estado, a.id);
   const pulsar = (id: string) => comunes.find((x) => x.c.id === id)?.hacer(false);
   const suelo = levantarse(estado, a.id, modo);
@@ -192,6 +193,10 @@ export function MovimientoBarra({ a }: { a: Actor }) {
       {presa && (
         <button type="button" className="bm-levanta" onClick={() => pulsar('soltarse')}
           title={`Gasta la acción y tira contra ${presa.origen ? actorDe(estado, presa.origen)?.nombre : 'quien le agarra'}`}>Soltarse · acción</button>
+      )}
+      {!presa && preso && (
+        <button type="button" className="bm-levanta" onClick={() => pulsar('soltarse')}
+          title={preso.zafar.pruebas.length ? `Gasta la acción y tira ${preso.zafar.pruebas.map((x) => NOMBRE_PRUEBA[x]).join(' o ')} contra CD ${preso.zafar.cd}` : 'Gasta la acción, sin tirar'}>Librarse{preso.fuente ? ` de ${preso.fuente}` : ''} · acción</button>
       )}
       {tiene.length > 0 && (
         <button type="button" className="bm-levanta" onClick={() => pulsar('soltar')} title="No cuesta nada">Soltar a {tiene.map((id) => actorDe(estado, id)?.nombre).join(' y ')}</button>

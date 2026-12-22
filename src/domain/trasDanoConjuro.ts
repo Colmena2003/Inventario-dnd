@@ -15,7 +15,7 @@ const ROBAN = new Set(['Vampiric Touch', 'Enervation']);
 function origenDe(e: Estado, entradaId: string | undefined, vueltas = 0): { nombre: string; quien?: string } | null {
   const x = entradaId && vueltas < 6 ? (e.registro ?? []).find((r) => r.id === entradaId) : undefined;
   if (!x) return null;
-  if (x.tipo === 'lanzamiento') return { nombre: x.lanzamiento.nombre.split(': ')[0], ...(x.quien ? { quien: x.quien } : {}) };
+  if (x.tipo === 'lanzamiento') return { nombre: x.lanzamiento.nombre?.split(': ')[0] ?? '', ...(x.quien ? { quien: x.quien } : {}) };
   if (x.tipo !== 'tirada') return null;
   return origenDe(e, x.respondeA, vueltas + 1) ?? { nombre: (x.tirada.motivo ?? '').split(/: | · /)[0], quien: x.tirada.quien };
 }

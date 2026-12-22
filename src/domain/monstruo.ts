@@ -133,7 +133,7 @@ function leerPericias(texto = '') {
 }
 
 /** El selector y el dado usan el mismo valor, con los efectos y las condiciones de esa instancia. */
-export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'salvacion') {
+export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'salvacion', soloCar?: Caracteristica): { id: Habilidad | Caracteristica; nombre: string; valor: Valor }[] {
   const c = plantillaDe(e, i);
   // Sus efectos y sus pasivas automáticas (ventaja en salvaciones, +2 a Percepción…)
   const efectos = modsCriatura(c, i);
@@ -150,6 +150,7 @@ export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'sa
     v = sumar(v, 'Agotamiento', -cond.penD20);
     return { id, nombre, valor: v };
   };
+  if (soloCar) return [conBono(soloCar, soloCar, ABREV_CAR[soloCar], undefined, ['pruebas:todas', `prueba:${soloCar}`])];
   if (tipo === 'salvacion') {
     const bonos = salvacionesCriatura(c);
     return CARACTERISTICAS.map(([car, , nombre]) => conBono(car, car, nombre, bonos[car], ['salv:todas', `salv:${car}`]));
@@ -158,6 +159,9 @@ export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'sa
   const bonos = c?.habilidadesFicha ? Object.fromEntries(HABILIDADES.map(([id]) => [id, bonoHabilidadFicha(c, id)!])) as Partial<Record<Habilidad, number>> : leerPericias(c?.pericias);
   return HABILIDADES.map(([id, nombre, car]) => conBono(car, id, nombre, bonos[id], ['pruebas:todas', `prueba:${car}`, `hab:${id}`]));
 }
+
+/** Su prueba de característica a secas: Fuerza, sin Atletismo. */
+export const pruebaCarDelToken = (e: Estado, i: Instancia, car: Caracteristica): Valor => pruebasDelToken(e, i, 'habilidad', car)[0].valor;
 
 // ── Acciones legendarias ───────────────────────────────────────────
 

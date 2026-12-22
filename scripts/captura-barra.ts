@@ -119,6 +119,17 @@ try {
       await pagina.waitForTimeout(300);
       if (!hay('quieto')) { await pagina.getByRole('button', { name: /^Lanzar$/ }).last().click(); await pagina.waitForTimeout(1500); }
     }
+    // Un muro, de una casilla a otra: --muro 1,3:6,3
+    if (opcion('muro')) {
+      const b = (await pagina.locator('.mf').nth(pj).boundingBox())!;
+      for (const q of opcion('muro')!.split(':')) {
+        const [dx, dy] = q.split(',').map(Number), en = { x: b.x + b.width / 2 + dx * b.width, y: b.y + b.height / 2 + dy * b.width };
+        await pagina.mouse.move(en.x, en.y, { steps: 4 });
+        await pagina.waitForTimeout(200);
+        await pagina.mouse.click(en.x, en.y);
+        await pagina.waitForTimeout(500);
+      }
+    }
     // La casilla a la que se teletransporta, en casillas desde su ficha: --salta 3,2 (con --quieto, sin pulsar)
     if (opcion('salta')) {
       const [dx, dy] = opcion('salta')!.split(',').map(Number), b = (await pagina.locator('.mf').nth(pj).boundingBox())!;

@@ -1355,6 +1355,8 @@ export interface DetalleCondicion {
    * contra ella en vez de contra la de la fórmula (forcejeo.ts).
    */
   escapeCd?: number;
+  /** [5e] Lo que se tira, con una acción, para librarse de lo que puso un conjuro (Telaraña: Fuerza contra su CD). Vacío: sale solo. */
+  zafar?: { cd: number; pruebas: ('atletismo' | 'arcanos' | 'fue' | 'des')[] };
 }
 
 /**

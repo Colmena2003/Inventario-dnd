@@ -11,8 +11,8 @@
 //
 // Como los conjuros: aquí se tiran los dados una vez y el plan lleva el resultado; `aplicarForcejeo` es puro y repetible.
 
-import { agarradoPor, agarrados, TAMANOS } from './agarres';
-import { actorDe, cambiarCondicionesActor, instancia, plantillaDe } from './actor';
+import { agarradoPor, agarrados, apresadoPor, TAMANOS } from './agarres';
+import { actorDe, cambiarCondicionesActor, claveCondicion, instancia, plantillaDe } from './actor';
 import { piesEntre } from './apuntar';
 import { condicionDe, efectosCondiciones } from './condiciones';
 import { azar, total, type Tirada } from './dados';
@@ -23,13 +23,14 @@ import { competenciaDe, modDe } from './fichaCriatura';
 import { hoja } from './hoja';
 import { alcanceCuerpo } from './movimiento';
 import { corte, pasoDe } from './muros';
-import { esperado, incapaz, mejorPrueba, NOMBRE_PRUEBA, nombreCorto, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
+import { esperado, incapaz, mejorPrueba, NOMBRE_PRUEBA, nombreCorto, pruebaDe, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
 import { modificador } from './reglas';
 import { tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
+import { aplicarSalvacionCondicion } from './turnos';
 import type { Caracteristica, Estado, ResultadoObjetivo, TarjetaLanzamiento } from './tipos';
 
-export { agarradoPor, agarrados } from './agarres';
+export { agarradoPor, agarrados, apresadoPor } from './agarres';
 
 export type IdForcejeo = 'empujar' | 'derribar' | 'agarrar' | 'soltarse';
 export const esForcejeo = (id: string): id is IdForcejeo => id === 'empujar' || id === 'derribar' || id === 'agarrar' || id === 'soltarse';
@@ -38,6 +39,8 @@ export interface PlanForcejeo {
   objetivoId: string;
   dados: Tirada[];
   tarjeta: TarjetaLanzamiento;
+  /** De qué se libra (la clave de su condición): se lleva también lo demás que le puso ese conjuro. */
+  zafa?: string;
   /** Lo que pasa ya (si el otro tira su salvación con su botón, va en la tarjeta y esto no está). */
   consecuencia?: Consecuencia;
 }
@@ -84,7 +87,7 @@ export function motivoForcejeo(e: Estado, actorId: string, objetivoId: string, q
   const a = actorDe(e, actorId), b = actorDe(e, objetivoId);
   if (!a || !b) return 'Ya no está en la mesa';
   if (incapaz(e, actorId)) return `${a.nombre} no puede actuar ahora mismo`;
-  if (que === 'soltarse') return agarradoPor(e, actorId) ? null : `${a.nombre} no está agarrado`;
+  if (que === 'soltarse') return agarradoPor(e, actorId) || apresadoPor(e, actorId) ? null : `${a.nombre} no está agarrado`;
   if (actorId === objetivoId) return 'Elige a otro';
   if (a.tamano && b.tamano && TAMANOS.indexOf(b.tamano) > TAMANOS.indexOf(a.tamano) + 1) return `${b.nombre} es demasiado grande`;
   const inmune = (x: string) => (b.inmuneCondiciones ?? []).some((y) => (condicionDe(y) ?? y) === x);
@@ -136,6 +139,18 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
   // Con quién se mide: la edición de quien lo intenta; para soltarse, la de quien agarra (es su presa)
   const ed = edicionDeActor(e, suelta ? rival ?? actorId : actorId);
 
+  const preso = suelta && !presa ? apresadoPor(e, actorId) : null;
+  if (preso) {
+    tarjeta.nombre = `Librarse${preso.fuente ? ` de ${preso.fuente}` : ''}`;
+    const libre = { objetivoId, dados, tarjeta, zafa: claveCondicion(preso.condicion) };
+    const [primera, ...otras] = preso.zafar.pruebas;
+    if (!primera) { con({ cambios: ['Se libra'] }); return { ok: true, plan: libre }; }
+    // Si puede elegir, con la que más le dé
+    const mia = otras.reduce((m, x) => (esperado(pruebaDe(e, actorId, x)) > esperado(pruebaDe(e, actorId, m)) ? x : m), primera as PruebaForcejeo);
+    const t = tirar(actorId, mia, 'para librarse'), cd = preso.zafar.cd, supera = total(t) >= cd;
+    con({ cambios: [supera ? 'Se libra' : `Sigue ${preso.condicion.toLowerCase()}`], salvacion: salvacionDe(t, mia === 'arcanos' ? 'int' : mia === 'des' ? 'des' : 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
+    return supera ? { ok: true, plan: libre } : listo();
+  }
   if (suelta) {
     const libre: Consecuencia = { quitar: [presa!.condicion], cambios: ['Se suelta'] };
     if (!rival || incapaz(e, rival)) { con({ cambios: ['Se suelta'] }); return listo(libre); }
@@ -198,7 +213,8 @@ function consecuenciaDe(e: Estado, actorId: string, objetivoId: string, que: Exc
 }
 
 /** Lo que pasa en el acto. Puro: repetirlo sobre un estado más nuevo hace lo mismo. */
-export const aplicarForcejeo = (e: Estado, plan: PlanForcejeo): Estado => aplicarConsecuencia(e, plan.objetivoId, plan.consecuencia);
+export const aplicarForcejeo = (e: Estado, plan: PlanForcejeo): Estado =>
+  aplicarConsecuencia(plan.zafa ? aplicarSalvacionCondicion(e, plan.objetivoId, plan.zafa, true, undefined) : e, plan.objetivoId, plan.consecuencia);
 
 /** Suelta a todos los que tiene agarrados (no cuesta nada). */
 export function soltarPresas(e: Estado, actorId: string): Estado {
