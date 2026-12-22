@@ -1,6 +1,7 @@
 // Espacios de conjuro [5e]: cuántos tiene cada personaje por nivel según sus clases (con las reglas de
 // multiclase), cuántos ha gastado y la magia del pacto del brujo, que va aparte y vuelve con un descanso corto.
 
+import { norm } from './texto';
 import { espaciosDeObjetos, gastarGratisObjeto, rasgoDe } from './conjurosObjeto';
 import { EDICION_DEFECTO, edicionPj, type Edicion } from './ediciones';
 import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
@@ -258,11 +259,22 @@ export function opcionesLanzamiento(p: Personaje, nivelConjuro: number, extra: r
  * Con qué puede lanzar ESE conjuro: sus usos si es innato; si no, sus lanzamientos gratis (los de un objeto), sus
  * espacios (con los de sus objetos, `extra`) y, si lo admite, como ritual.
  */
-export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
+/** Lo que cuesta en ki un conjuro que da una disciplina elemental («Acción · 2 Ki · Sweeping Cinder Strike»). */
+const costeKi = (h: Pick<HabilidadPj, 'usosMax'> & Partial<Pick<HabilidadPj, 'coste'>>) => (h.usosMax == null ? Number(h.coste?.match(/(?:^|· )(\d+) ki\b/i)?.[1] ?? 0) : 0);
+/** Su reserva de ki y lo que le queda; sin ella en la ficha, no se lleva la cuenta. */
+function reservaKi(p: Personaje): { id: string; max: number; quedan: number } | null {
+  const h = p.habilidades?.find((x) => !x.conjuro && /^(?:ki|puntos? de (?:ki|foco)|ki points?|monk's focus|focus points?)$/.test(norm(x.nombre)));
+  if (!h) return null;
+  const max = h.usosMax ?? p.clases.reduce((n, c) => (/^(?:monje|monk)/.test(norm(c.clase)) ? n + c.nivel : n), 0);
+  return { id: h.id, max, quedan: h.usos ?? max };
+}
+
+export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'> & Partial<Pick<HabilidadPj, 'coste'>>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
   const c = h.conjuro;
   if (!c) return [];
   if (c.innato) {
-    const libres = h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
+    const ki = costeKi(h), reserva = ki ? reservaKi(p) : null;
+    const libres = reserva ? Math.floor(reserva.quedan / ki) : h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
     if (libres <= 0) return [];
     // Una varita: cada carga de más, un nivel más (hasta el 9)
     const max = c.subeConUsos && c.nivel > 0 ? Math.min(c.subeConUsos, libres, 10 - c.nivel) : 1;
@@ -304,7 +316,12 @@ function gastarLanzamiento(e: Estado, personajeId: string, habilidadId: string, 
     return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === h.id ? { ...x, usos: (h.usos ?? h.usosMax ?? 1) - 1 } : x)) }));
   }
   if (h.conjuro.innato) {
-    if (h.usosMax == null) return e;
+    if (h.usosMax == null) {
+      const ki = costeKi(h), reserva = ki ? reservaKi(p) : null;
+      if (!reserva) return e;
+      if (reserva.quedan < ki) throw new Error(`${h.nombre} cuesta ${ki} de ki y quedan ${reserva.quedan}`);
+      return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === reserva.id ? { ...x, usosMax: reserva.max, usos: reserva.quedan - ki, recarga: x.recarga ?? 'Descanso corto' } : x)) }));
+    }
     const gasta = h.conjuro.subeConUsos ? Math.max(1, con.nivel - h.conjuro.nivel + 1) : 1;
     if (gasta > (h.conjuro.subeConUsos ?? 1)) throw new Error(`${h.nombre} no puede subir tanto de nivel`);
     // El de un objeto gasta sus cargas o sus usos, que se guardan en el propio objeto

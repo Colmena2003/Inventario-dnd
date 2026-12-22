@@ -1505,6 +1505,8 @@ export interface Economia {
   escondido?: { total: number; desde: number };
   /** Ayuda (Help) contra ese enemigo: el próximo ataque de un aliado contra él tiene ventaja. Gastada si un ataque lleva su `id`. */
   ayuda?: { id: string; objetivo: string };
+  /** Ataques que le ha dado un rasgo con su acción adicional o su reacción (Polearm Master, Ráfaga de golpes): los siguientes no gastan nada. */
+  sueltos?: number;
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
 }

@@ -146,6 +146,21 @@ export function concederRecurso(e: Estado, id: string, r: RecursoTurno, n: numbe
   });
 }
 
+/** ¿Está en el orden de un combate en marcha? Fuera no se lleva la cuenta del turno. */
+export const enTurnoDeCombate = (e: Estado, id: string) => !!e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === id);
+
+/** Lo que un rasgo deja hacer con su propia acción (Paso del viento, Adrenaline Rush): correr, retirarse o esquivar. Solo en combate. */
+export type ComunDeRasgo = 'correr' | 'retirarse' | 'esquivar';
+export function hacerComunes(e: Estado, id: string, comunes: readonly ComunDeRasgo[]): Estado {
+  if (!comunes.length || !enTurnoDeCombate(e, id)) return e;
+  return fijar(e, id, (x) => ({
+    ...x,
+    ...(comunes.includes('correr') ? { carreras: Math.min(9, (x.carreras ?? 0) + 1) } : {}),
+    ...(comunes.includes('retirarse') ? { retirado: true as const } : {}),
+    ...(comunes.includes('esquivar') ? { esquivando: true as const } : {}),
+  }));
+}
+
 /**
  * [5e] ¿Le vale ahora haber Esquivado? Hasta su próximo turno, quien le ataca lo hace con desventaja y él tiene ventaja en
  * las salvaciones de DES; se pierde si queda incapacitado o con velocidad 0.
@@ -255,8 +270,13 @@ export function ataquesPorAccion(e: Estado, id: string): number {
   return Math.min(RECURSO_MAX, n);
 }
 
-/** ¿Está a mitad de una acción de Atacar (le quedan ataques de ella)? */
+/** Le da ataques que no gastan la acción de Atacar (ya los ha pagado con la adicional o la reacción). Solo en combate. */
+export const darAtaques = (e: Estado, id: string, n: number): Estado =>
+  (n > 0 && enTurnoDeCombate(e, id) ? fijar(e, id, (x) => ({ ...x, sueltos: Math.min(9, (x.sueltos ?? 0) + n) })) : e);
+
+/** ¿Está a mitad de una acción de Atacar, o con un ataque que ya ha pagado (le quedan ataques sin gastar otra acción)? */
 export function atacando(e: Estado, id: string): boolean {
+  if ((economiaDe(e, id).sueltos ?? 0) > 0) return true;
   const hechos = economiaDe(e, id).ataques ?? 0;
   return hechos > 0 && hechos % ataquesPorAccion(e, id) !== 0;
 }
@@ -267,6 +287,8 @@ export function atacando(e: Estado, id: string): boolean {
  * de Atacar. Se lleva la cuenta en `economia.ataques`. Sin mirar si está en combate (lo mira quien la llama).
  */
 export function gastarAtaque(e: Estado, id: string): Estado {
+  const sueltos = economiaDe(e, id).sueltos ?? 0;
+  if (sueltos > 0) return fijar(e, id, ({ sueltos: _s, ...eco }) => (sueltos > 1 ? { ...eco, sueltos: sueltos - 1 } : eco));
   const previos = economiaDe(e, id).ataques ?? 0;
   const x = previos % ataquesPorAccion(e, id) === 0 ? gastar(e, id, 'accion') : e;
   return fijar(x, id, (eco) => ({ ...eco, ataques: Math.min(99, previos + 1) }));

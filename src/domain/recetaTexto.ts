@@ -11,6 +11,7 @@ import { conEfectoDeRasgo, reglaEfecto, type ContextoRasgo } from './efectosRasg
 import { nivelDruida } from './formaSalvaje';
 import { usosFormaDe } from './formasDruida';
 import { hoja, type Hoja } from './hoja';
+import { dadoSuperioridad } from './maniobras';
 import { nivelDeRasgo } from './mecanicasRasgo';
 import { reglaUsoDe } from './opcionesUso';
 import { bonoCompetencia, nivelTotal } from './reglas';
@@ -141,15 +142,32 @@ function recetaDados(h: HabilidadPj, x: Contexto): RecetaRasgo | null {
 
 // ── La receta ────────────────────────────────────────────────────────
 
+const MENTALES: Caracteristica[] = ['int', 'sab', 'car'];
+const CARACTERISTICAS_TODAS: Caracteristica[] = ['fue', 'des', 'con', ...MENTALES];
+
 /** [5e] La CD: la de sus conjuros, 8 + competencia + la característica que diga, o la de su clase si no lanza conjuros. */
-function cdDe(s: NonNullable<UsoTexto['salvacion']>, x: Contexto, h: HabilidadPj): number | undefined {
+function cdDe(s: NonNullable<UsoTexto['salvacion']>, x: Contexto, h: HabilidadPj, reserva: Reserva | undefined): number | undefined {
   if (typeof s.cd === 'number') return s.cd;
   const hj = x.hj();
   const de = (car: Caracteristica) => 8 + hj.competencia.total + hj.mod[car];
   if (typeof s.cd === 'object') return de(s.cd.car);
   const id = h.compendioId ?? '';
+  // [5e, las dos ediciones] Las maniobras: 8 + competencia + Fuerza o Destreza, la que elija (la mejor)
+  if (reserva === 'superioridad') return Math.max(de('fue'), de('des'));
   // El ki se resiste con SAB y los rasgos de Furia, con CON: el texto lo da por sabido
   if (s.cd === 'clase') { if (/:monk/.test(id)) return de('sab'); if (/:barbarian/.test(id)) return de('con'); }
+  // Las disciplinas elementales y las runas se eligen como opciones: su CD es la de quien las tiene
+  if (reserva === 'ki') return de('sab');
+  if (/^opcion:.*rune/.test(id)) return de('con');
+  // [5e] «The modifier of the ability increased by this feat»: la que subió; si la dote no la guarda, la mejor que pudo subir
+  if (h.tipo === 'dote') {
+    if (/\b(?:ability|score|spellcasting ability)\b[^.]*\b(?:increased|chose)\b|\bincreased with this feat\b/i.test(h.descripcion ?? '')) {
+      const subida = h.modificadores?.map((m) => /^car:(\w+)$/.exec(m.objetivo)?.[1]).find(Boolean) as Caracteristica | undefined;
+      const suyas = subida ? [subida] : /spellcasting ability/i.test(h.descripcion ?? '') ? MENTALES : CARACTERISTICAS_TODAS;
+      return Math.max(...suyas.map(de));
+    }
+    return hj.conjuros?.cd.total ?? Math.max(...MENTALES.map(de));
+  }
   return hj.conjuros?.cd.total;
 }
 
@@ -159,7 +177,31 @@ const ACCION: Record<string, string> = { 'Acción': 'acción', 'Acción adiciona
 const contextoRasgo = (e: Estado, x: Contexto): ContextoRasgo => ({
   e, p: x.p, ed: x.ed, nivel: x.nivel, pb: bonoCompetencia(nivelTotal(x.p)), hj: x.hj, compendioId: x.h.compendioId,
   marcial: dadoMonje(Math.max(1, nivelClase(x.p, /monje|monk/)), x.ed).replace(/^1/, ''), inspiracion: dadoBardo(nivelClase(x.p, /bardo|bard\b/)), psi: dadoPsi(x.nivel),
+  sup: dadoSuperioridad(nivelClase(x.p, /guerrero|fighter/)).replace(/^1/, ''), texto: `${x.h.nombre}\n${x.h.descripcion ?? ''}`,
 });
+
+/** Lo que añade a una maniobra elegida desde Superioridad en combate la regla de su nombre: su efecto, sus PV temporales… */
+export function parcheDeRasgo(e: Estado, p: Personaje, h: HabilidadPj): Partial<OpcionRasgo> {
+  const x = contexto(e, p, h);
+  const puesto = reglaEfecto(h.nombre, x.ed)?.pon(contextoRasgo(e, x));
+  return Array.isArray(puesto) ? {} : puesto ?? {};
+}
+
+/**
+ * «You can use a bonus action to make a melee attack», «make two Unarmed Strikes as a Bonus Action»: cuántos ataques da con
+ * su acción adicional o su reacción. Los de otro (el familiar, el aliado que ordena atacar) no son suyos.
+ */
+const ATACA = /\byou can (?:use|take|expend|spend|make|also make|immediately)\b[^.]*?\bmake (one|a|an|two)(?: [\w-]+){0,5}? (?<!spell )(?:attack(?!s? roll against you)|unarmed strike)s?\b/i;
+const ATACA_YA = /\byou can (?:also |immediately )?make (one|a|an|two)(?: [\w-]+){0,5}? (?:attack|unarmed strike)s?\b[^.]*?\b(?:bonus action|reaction)\b/i;
+export function ataquesQueDa(u: Pick<UsoTexto, 'coste' | 'parrafo'>): number | undefined {
+  if (!u.coste || !/adicional|reacci/i.test(u.coste)) return undefined;
+  for (const f of u.parrafo.split(/(?<=\.)\s+/)) {
+    if (!/bonus action|reaction/i.test(f) || /\b(?:companion|familiar|ally|allies|mount) (?:can|to)\b/i.test(f)) continue;
+    const m = f.match(ATACA) ?? f.match(ATACA_YA);
+    if (m) return /two/i.test(m[1]) ? 2 : 1;
+  }
+  return undefined;
+}
 
 export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Buscador): RecetaRasgo | null {
   // Lo que alguien le puso a mano (dados, salvación) manda; los de «al usarlo, elige» tienen su ventana (opcionesUso.ts)
@@ -171,9 +213,10 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
   const u = usoDe(h);
   if (!u) {
     // «Once per day when you finish a short rest»: el texto no dice sus usos de forma que se lean, pero su regla sí
-    const suyos = reglaEfecto(h.nombre, x.ed)?.usos?.(cr);
-    if (!suyos) return null;
-    return conEfectoDeRasgo({ id: 'texto', objetivos: 'yo', lema: '', usos: suyos, unidad: 'usos', opciones: [{ id: 'usar', texto: h.nombre, lema: '', objetivos: 'yo', descripcion: h.descripcion?.split(/\n+/)[0] }] }, h.nombre, cr);
+    const regla = reglaEfecto(h.nombre, x.ed);
+    if (!regla?.usos) return null;
+    const suyos = regla.usos(cr);
+    return conEfectoDeRasgo({ id: 'texto', objetivos: 'yo', lema: '', usos: suyos, ...(suyos ? { unidad: 'usos' } : { sinUso: true }), opciones: [{ id: 'usar', texto: h.nombre, lema: '', objetivos: 'yo', descripcion: h.descripcion?.split(/\n+/)[0] }] }, h.nombre, cr);
   }
 
   const usos = usosDeTexto(u, x);
@@ -192,7 +235,7 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
   const dados = c ? formulaDe(c) : undefined;
   const temporales = u.dados?.tipo === 'temporales';
   const tipoDados = u.dados?.tipo === 'dano' ? 'dano' as const : u.dados?.tipo === 'curacion' ? 'curacion' as const : 'otra' as const;
-  const cd = u.salvacion ? cdDe(u.salvacion, x, h) : undefined;
+  const cd = u.salvacion ? cdDe(u.salvacion, x, h, u.paga?.reserva) : undefined;
   // Con salvación, la tarjeta va contra criaturas; una cura o PV temporales van a quien diga
   const objetivos = u.salvacion && tipoDados !== 'curacion' && !temporales ? 'enemigo' as const : u.dados?.aQuien ?? 'yo' as const;
   const gasto = u.paga && (paga || pagaForma != null) ? `gasta ${u.paga.libre ? 'los que elijas de tus' : u.paga.n} ${nombreReserva(u.paga.reserva, u.paga.libre ? 2 : u.paga.n, x.ed)}` : '';
@@ -209,7 +252,7 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
       salvacion: { car: u.salvacion.car, ...(cd != null ? { cd } : {}), exito: u.salvacion.mitad ? 'mitad de daño' : 'no le afecta' },
       ...(u.salvacion.condicion ? { condicion: u.salvacion.condicion } : {}), ...(u.salvacion.varias ? { varias: true } : {}),
     } : {}),
-    ...(u.espacio ? { conEspacio: true } : {}),
+    ...(u.espacio ? { conEspacio: true } : {}), ...(ataquesQueDa(u) ? { ataques: ataquesQueDa(u) } : {}),
   };
   return conEfectoDeRasgo({
     id: 'texto', objetivos, lema: opcion.lema, usos, opciones: [opcion],

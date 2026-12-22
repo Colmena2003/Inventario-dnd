@@ -8,9 +8,11 @@ import { pacto } from './conjuros';
 import { guardaDe } from './guardas';
 import type { Edicion } from './ediciones';
 import type { Hoja } from './hoja';
+import { REGLAS_ORIGEN } from './efectosOrigen';
+import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, nota, primero, salvaciones, tiempo, ventaja } from './piezasRasgo';
 import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
 import { norm } from './texto';
-import type { Caracteristica, Duracion, Estado, Modificador, ObjetivoMod, Personaje, PlantillaEfecto } from './tipos';
+import type { Estado, Modificador, Personaje } from './tipos';
 import { HORA, MINUTO } from './uso';
 
 export interface ContextoRasgo {
@@ -24,41 +26,25 @@ export interface ContextoRasgo {
   marcial: string;
   inspiracion: string;
   psi: string;
+  /** Su dado de superioridad. */
+  sup: string;
+  /** El texto del rasgo, por si dice qué se eligió. */
+  texto: string;
   hj: () => Hoja;
   /** De qué clase o subclase es: dos rasgos distintos pueden llamarse igual (Cloak of Shadows). */
   compendioId?: string;
 }
 
-type Parche = Partial<OpcionRasgo> & { lema: string };
-interface Regla {
+export type Parche = Partial<OpcionRasgo> & { lema: string };
+export interface Regla {
   nombre: RegExp;
   ed?: Edicion;
   pon: (x: ContextoRasgo) => Parche | Parche[];
-  /** Los usos, si su texto no los dice de forma que se puedan leer («Once per day when you finish a short rest»). */
-  usos?: (x: ContextoRasgo) => { max: number; recarga: string };
+  /** Los usos, si su texto no los dice de forma que se puedan leer («Once per day when you finish a short rest»); null: no los cuenta (una vez por turno). */
+  usos?: (x: ContextoRasgo) => { max: number; recarga: string } | null;
 }
 
 // ── Piezas ───────────────────────────────────────────────────────────
-
-const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
-const ventaja = (texto: string, ...aplicaA: ObjetivoMod[]): Modificador => ({ objetivo: 'ventaja', texto, aplicaA });
-const desventaja = (texto: string, ...aplicaA: ObjetivoMod[]): Modificador => ({ objetivo: 'desventaja', texto, aplicaA });
-const tiempo = (segundos: number): Duracion => ({ tipo: 'tiempo', segundos });
-/** Hasta el final de este mismo turno: un turno que no es el de ahora hace que acabe en el primer final que llegue (turnos.ts). */
-const ESTE_TURNO: Duracion = { tipo: 'turno', momento: 'fin', enTurno: -1 };
-const hastaTurno = (momento: 'inicio' | 'fin', de?: string): Duracion => ({ tipo: 'turno', momento, ...(de ? { de } : {}) });
-const efecto = (nombre: string, duracion: Duracion, modificadores: Modificador[], mas: Partial<PlantillaEfecto> = {}): PlantillaEfecto => ({ nombre, duracion, modificadores, ...mas });
-/** «Mínimo +1». */
-const alMenos1 = (n: number) => Math.max(1, n);
-const conSuma = (dado: string, n: number) => `${dado}${n ? `${n > 0 ? '+' : ''}${n}` : ''}`;
-const salvaciones = (...cars: Caracteristica[]): ObjetivoMod[] => cars.map((c) => `salv:${c}` as const);
-
-/** Un estado propio: se enciende con un clic y se termina con otro. */
-const estado = (nombre: string, lema: string, duracion: Duracion, mods: Modificador[], mas: Partial<Parche> = {}): Parche =>
-  ({ lema, objetivos: 'yo', efecto: efecto(nombre, duracion, mods), cambio: lema, ...mas });
-
-/** Una marca en un enemigo, sin salvación. */
-const marca = (lema: string, ef: PlantillaEfecto, mas: Partial<Parche> = {}): Parche => ({ lema, objetivos: 'enemigo', marca: true, efecto: ef, unico: true, ...mas });
 
 const EXPULSADO = (p: Personaje) => efecto('Expulsado', tiempo(MINUTO), [nota('Huye de quien lo expulsó y no puede usar reacciones; acaba si recibe daño')], { lanzadorId: p.id });
 
@@ -402,11 +388,12 @@ const REGLAS: Regla[] = [
 ];
 
 const ABREV = { fue: 'FUE', des: 'DES' } as const;
-function primero(p: Personaje) { return p.nombre.trim().split(/\s+/)[0]; }
-function dado(formula: string, etiqueta: string): Parche { return { lema: `${formula}: ${etiqueta.toLowerCase()}`, objetivos: 'yo', dados: formula, tipoDados: 'otra', etiqueta }; }
 
 const limpio = (nombre: string) => norm(nombre).replace(/^(?:channel divinity|canalizar divinidad): /, '');
-export const reglaEfecto = (nombre: string, ed: Edicion) => REGLAS.find((r) => r.nombre.test(limpio(nombre)) && (!r.ed || r.ed === ed));
+export const reglaEfecto = (nombre: string, ed: Edicion) => {
+  const n = limpio(nombre), vale = (r: Regla) => r.nombre.test(n) && (!r.ed || r.ed === ed);
+  return REGLAS.find(vale) ?? REGLAS_ORIGEN.find(vale);
+};
 
 /** La receta leída del texto con lo que hace de verdad. Sin regla para ese rasgo, la misma. */
 export function conEfectoDeRasgo(receta: RecetaRasgo, nombre: string, x: ContextoRasgo, gasto = ''): RecetaRasgo {
@@ -418,7 +405,7 @@ export function conEfectoDeRasgo(receta: RecetaRasgo, nombre: string, x: Context
   const opciones = lista.map((o): OpcionRasgo => {
     const r: OpcionRasgo = { ...base, ...o, lema: `${o.lema}${gasto ? `; ${gasto}` : ''}` };
     // Una salvación que solo valía para lo que decía el texto no se queda en lo que ahora va sobre sí o sobre un aliado
-    if (r.objetivos !== 'enemigo' || r.marca) { delete r.salvacion; delete r.condicion; }
+    if (r.objetivos !== 'enemigo' || r.marca) { delete r.salvacion; if (!o.condicion) delete r.condicion; }
     return r;
   });
   // El estado que ya tiene se puede terminar desde la misma ventana

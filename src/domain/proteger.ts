@@ -4,6 +4,7 @@
 // receta del rasgo (rasgosAuto.ts); los dados los tira quien responde, en su navegador.
 // Las que cambian la tirada en vez del daño (Protección, Destello protector, Defensa gloriosa) son atajos: atajosTirada.ts.
 
+import { sinRazaSeparada } from './usosRaza';
 import { actorDe, ajustarDano, tipoDano } from './actor';
 import { piesEntre } from './apuntar';
 import type { GastoAtajo, UsoAtajo } from './atajosTirada';
@@ -24,7 +25,7 @@ import type { DetalleGolpe, ParteGolpe } from './ventanaRespuesta';
 
 export type IdProteccion =
   | 'espiritus' | 'intercepcion' | 'tentaculo' | 'campo-psi' | 'parada' | 'amortiguar' | 'umbral' | 'aura-guardian' | 'lealtad' | 'enganosas' | 'reprension'
-  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion';
+  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad';
 
 /** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. */
 type Hace = 'resta' | 'mitad' | 'resistencia' | 'asume' | 'guarda' | 'falla';
@@ -72,6 +73,10 @@ const TABLA: Def[] = [
   { id: 'umbral', nombre: /^sentinel at death's door$/, ed: '2024', a: 'todos', pies: 60, hace: 'mitad', ataque: true, si: ({ e, p }, d) => d.actorId === p.id || ensangrentado(e, d.actorId) },
   { id: 'aura-guardian', nombre: /^aura of the guardian$/, a: 'aliado', pies: 10, hace: 'asume' },
   { id: 'lealtad', nombre: /^divine allegiance$/, a: 'aliado', pies: 5, hace: 'asume' },
+  // Mark of Sentinel (la raza de 2014 y la dote de 2024): cambia de sitio con él y el ataque le da a quien protege
+  { id: 'vigilante', nombre: /^(?:vigilant guardian|mark of sentinel)$/, a: 'aliado', pies: 5, hace: 'asume', ataque: true },
+  { id: 'dolor', nombre: /^delicious pain$/, a: 'mi', hace: 'resistencia', tipos: tipos('contundente', 'perforante', 'cortante') },
+  { id: 'vitalidad', nombre: /^vampire hunter$/, a: 'mi', hace: 'resta', tipos: tipos('necrótico'), resta: ({ hj }) => ({ dados: `${hj.competencia.total}d6`, fijo: 0 }) },
   { id: 'enganosas', nombre: /^beguiling defenses$/, ed: '2024', a: 'mi', hace: 'mitad', ataque: true },
   { id: 'reprension', nombre: /^elemental rebuke$/, ed: '2024', a: 'mi', hace: 'mitad', ataque: true },
   { id: 'cancion', nombre: /^song of defense$/, a: 'mi', hace: 'resta', espacio: true, si: ({ p }) => conEfecto(p, /^canto de la hoja$/) },
@@ -160,7 +165,7 @@ export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe):
   const ed = edicionPj(e, p);
   let hj: Hoja | undefined;
   const golpe = d.impacta && !!d.ataque && d.impacto.some((x) => x.n > 0);
-  for (const h of p.habilidades ?? []) {
+  for (const h of sinRazaSeparada(p.habilidades ?? [])) {
     const id = proteccionDeRasgo(h, ed);
     const def = id && TABLA.find((x) => x.id === id)!;
     if (!def || (def.a === 'mi' && !mia) || (def.a === 'aliado' && mia) || r.some((x) => x.id === def.id)) continue;

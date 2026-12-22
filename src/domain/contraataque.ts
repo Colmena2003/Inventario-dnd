@@ -6,6 +6,7 @@
 //   · con un conjuro: Hellish Rebuke.
 // Aquí solo se dice cuáles se pueden usar; el ataque, el rasgo y el conjuro son los de siempre.
 
+import { sinRazaSeparada } from './usosRaza';
 import { actorDe } from './actor';
 import { agotadoRecurso } from './economia';
 import { opcionesLanzamiento } from './conjuros';
@@ -47,8 +48,9 @@ const TABLA: Def[] = [
   // [2014] «makes an attack against a target other than you»; [2024] «hits a target other than you»
   { id: 'sentinel', nombre: /^(?:sentinel|centinela)$/, ed: '2014', clase: 'arma', cuando: 'a-otro', pies: 5, lema: 'Ha atacado a otro junto a ti: un ataque cuerpo a cuerpo' },
   { id: 'sentinel', nombre: /^(?:sentinel|centinela)$/, ed: '2024', clase: 'arma', cuando: 'da-a-otro', pies: 5, lema: 'Ha golpeado a otro junto a ti: un ataque de oportunidad' },
+  { id: 'vengeful', nombre: /^vengeful assault$/, clase: 'arma', cuando: 'te-da', lema: 'Te ha hecho daño: un ataque con el arma que empuñas, si le alcanza' },
   { id: 'wrath-storm', nombre: /^wrath of the storm$/, clase: 'rasgo', cuando: 'te-da', pies: 5, lema: 'Relámpago o trueno contra quien te ha golpeado' },
-  { id: 'storm-thunder', nombre: /^(?:storm's thunder|goliath \(storm giant ancestry\))/, clase: 'rasgo', cuando: 'te-da', pies: 60, lema: '1d8 de trueno contra quien te ha dañado' },
+  { id: 'storm-thunder', nombre: /^(?:storm's thunder|goliath \(storm giant ancestry\)|giant ancestry \(storm\))/, clase: 'rasgo', cuando: 'te-da', pies: 60, lema: '1d8 de trueno contra quien te ha dañado' },
   { id: 'frost-fury', nombre: /^fury of the frost giant$/, clase: 'rasgo', cuando: 'te-da', pies: 30, lema: 'Una ráfaga de hielo contra quien te ha golpeado' },
   { id: 'gem-dragon', nombre: /^gift of the gem dragon$/, clase: 'rasgo', cuando: 'te-da', pies: 10, lema: 'Energía telequinética contra quien te ha dañado' },
   { id: 'storm-fury', nombre: /^storm's fury$/, clase: 'rasgo', cuando: 'te-da', cac: true, lema: 'Tu nivel de hechicero en relámpago, y puede empujarlo' },
@@ -75,7 +77,7 @@ export function contraataquesDe(e: Estado, personajeId: string, x: EntradaRegist
   const ed = edicionPj(e, p);
   const mios = x.lanzamiento.ataques.filter((a) => a.actorId === p.id), otros = x.lanzamiento.ataques.filter((a) => a.actorId !== p.id);
   let pies: number | undefined | null = null;
-  return (p.habilidades ?? []).flatMap((h): Contraataque[] => {
+  return sinRazaSeparada(p.habilidades ?? []).flatMap((h): Contraataque[] => {
     const d = definicion(h, ed);
     if (!d || modoReaccion(p, d.id) === 'nunca') return [];
     const sirve = (d.cuando === 'a-otro' || d.cuando === 'da-a-otro' ? otros : mios).some((a) =>

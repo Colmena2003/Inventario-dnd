@@ -22,6 +22,8 @@ import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
 import { tiroSinEstorbos } from './pasivas';
 import { reglasMesaDe } from './reglasMesa';
+import { norm } from './texto';
+import { tipoDeActor, type TipoCriatura } from './tiposCriatura';
 import { veA } from './visionMesa';
 import type { Estado } from './tipos';
 
@@ -130,6 +132,20 @@ function ayudaContra(e: Estado, atacanteId: string, objetivoId: string): { id: s
   return null;
 }
 
+/** Las criaturas de las que habla una nota: «Celestiales, elementales… y muertos vivientes te atacan con desventaja». */
+const TIPOS_NOTA: [RegExp, TipoCriatura][] = [
+  [/aberraciones/, 'aberracion'], [/celestiales/, 'celestial'], [/elementales/, 'elemental'], [/feericos/, 'feerico'], [/infernales/, 'infernal'], [/muertos vivientes/, 'muerto viviente'],
+];
+/** ¿Dice esa nota que a quien la lleva se le ataca con desventaja, y le toca a ese atacante? */
+function protegeDe(e: Estado, texto: string, atacante: string | undefined): boolean {
+  const n = norm(texto);
+  if (/^(?:le|te) atacan con desventaja|^los ataques contra (?:el|ella|ti) tienen desventaja/.test(n)) return true;
+  if (!atacante || !/(?:le|te) atacan con desventaja/.test(n) || /^invisible/.test(n)) return false;
+  const tipos = TIPOS_NOTA.flatMap(([re, t]) => (re.test(n) ? [t] : []));
+  const suyo = tipoDeActor(e, atacante);
+  return !!suyo && tipos.includes(suyo as TipoCriatura);
+}
+
 /**
  * [5e] Lo que da el objetivo a quien le ataca, sea quien sea y con lo que sea: sus condiciones y si está esquivando.
  * `atacante`: quién ataca, por si un aliado le ayuda, está agarrado por otro o no se ven (con la visión de la escena). `pies`: a cuántos está; sin saberlo, derribado se mira por si el ataque es cuerpo a cuerpo, y nada es crítico solo.
@@ -148,6 +164,8 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   for (const ef of a.efectos) if (ef.contra?.deTodos && ef.contra.ventaja) r.vent.push(ef.nombre);
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
   if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
+  // Lo que hace que le ataquen con desventaja (Blur, Foresight, el aura de vorágine) o solo a ciertos tipos (Protection from Evil and Good)
+  for (const ef of a.efectos) if (ef.modificadores.some((m) => m.objetivo === 'nota' && protegeDe(e, m.texto ?? '', o.atacante))) r.desv.push(ef.nombre);
   // Ataque temerario: quien lo usó recibe los ataques con ventaja hasta su próximo turno
   if ((e.personajes.find((p) => p.id === objetivoId)?.efectos ?? []).some((ef) => ef.nombre === ATAQUE_TEMERARIO)) r.vent.push(`${a.nombre}: ataque temerario`);
   const yo = o.atacante ? actorDe(e, o.atacante) : null;

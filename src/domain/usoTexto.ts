@@ -268,7 +268,7 @@ function salvacionDe(texto: string): UsoTexto['salvacion'] {
   for (let i = 0; i < fs.length; i++) {
     const f = fs[i];
     const m = f.match(new RegExp(`\\b(?:makes?|making|succeeds? on|attempts?|to) (?:an? )?(?:DC \\d+ )?(${CARS}) saving throw`, 'i'));
-    if (!m || /(?<!\b(?:of|from|to|by|than|with|near|against|at|touching|see|hear|hit|damages?) )\byou (?:can |must |may )?(?:make|succeed)[^,]*$/i.test(f.slice(0, m.index! + 6))) continue;
+    if (!m || /(?<!\b(?:of|from|to|by|than|with|near|against|at|touching|see|hear|hit|damages?) )\byou (?:can |must |may |to )?(?:make|succeed)[^,]*$/i.test(f.slice(0, m.index! + 6))) continue;
     if (/\b(?:advantage|disadvantage|reroll)\b/i.test(f.slice(0, m.index))) continue;
     const zona = fs.slice(i, i + 3).join(' ');
     const fijaCar = zona.match(new RegExp(`DC (?:is |equals? |equal to |of )?(?:to )?8 (?:\\+|plus)[^.]*?(${CARS}) modifier`, 'i')) ?? texto.match(new RegExp(`DC[^.]{0,30}8 (?:\\+|plus)[^.]*?(${CARS}) modifier`, 'i'));
@@ -363,6 +363,8 @@ const CON_RECETA = /^(?:ki|focus|focus points?|monk's focus|font of magic|sorcer
 /** El uso de un rasgo de la ficha, leído de su texto; null si es pasivo, un conjuro o algo escrito en español a mano. */
 export function usoDe(h: Partial<Pick<HabilidadPj, 'nombre' | 'tipo' | 'descripcion' | 'conjuro' | 'compendioId' | 'id'>>): UsoTexto | null {
   if (h.conjuro || !h.descripcion || !h.nombre) return null;
+  // «You can spend 2 ki points to cast burning hands»: el conjuro ya va en la ficha y gasta el ki al lanzarlo (conjuros.ts)
+  if (/^You can spend \d+ ki points? to cast [^.]+\.\s*$/i.test(h.descripcion.trim())) return null;
   if (h.tipo !== 'clase' && h.tipo !== 'subclase' && h.tipo !== 'dote' && h.tipo !== 'raza') return null;
   // El rasgo de raza lleva dentro todos los suyos: los que se usan van aparte (usosRaza.ts)
   if (h.tipo === 'raza' && !h.id?.includes('~')) return null;

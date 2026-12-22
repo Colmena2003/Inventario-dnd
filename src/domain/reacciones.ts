@@ -4,6 +4,7 @@
 // inicio de su próximo turno). Lo demás (la mitad del daño de Esquiva asombrosa, el fuego de Represión infernal) queda
 // dicho en el registro para aplicarlo con lo de siempre (A3.5). Se reconocen por el nombre, en español o en inglés.
 
+import { sinRazaSeparada } from './usosRaza';
 import { plantillaDe } from './plantilla';
 import { modoAutomatismo } from './automatismos';
 import { agotadoRecurso, gastar } from './economia';
@@ -52,7 +53,7 @@ export const REACCIONES: DefReaccion[] = [
   },
   { id: 'absorber', nombre: 'Absorber elementos', nombres: /^(absorber elementos|absorb elements)$/, disparo: 'te-danan', texto: 'Resistencia a ese tipo de daño (ácido, frío, fuego, relámpago o trueno) hasta el inicio de su próximo turno.' },
   // Lo que resta al daño que recibe (la ventana de respuesta lo tira y lo resta: ventanaRespuesta.ts)
-  { id: 'aguante', nombre: 'Aguante de piedra', nombres: /^(goliath|goliath \(stone giant ancestry\)|stone'?s endurance|aguante de (la )?piedra|resistencia de (la )?piedra)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d12 + CON.' },
+  { id: 'aguante', nombre: 'Aguante de piedra', nombres: /^(goliath|goliath \(stone giant ancestry\)|giant ancestry \(stone\)|stone'?s endurance|aguante de (la )?piedra|resistencia de (la )?piedra)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d12 + CON.' },
   { id: 'hadozee', nombre: 'Esquiva hadozee', nombres: /^(hadozee|hadozee dodge|esquiva hadozee|esquiva de hadozee)$/, disparo: 'te-danan', texto: 'Reduce el daño 1d6 + su competencia.' },
   { id: 'contragolpe', nombre: 'Contragolpe', nombres: /^(backlash|contragolpe|rebote)$/, disparo: 'te-danan', texto: 'Reduce el daño 4d6 + su característica de conjuros; si viene de una criatura a 60 pies, esta salva CON o recibe 4d6 de fuerza (la mitad si supera).' },
 ];
@@ -80,7 +81,7 @@ export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): 
   const p = e.personajes.find((x) => x.id === personajeId);
   if (!p || agotadoRecurso(e, personajeId, 'reaccion') || p.pvActual <= 0 || modoAutomatismo(e, 'reacciones') === 'apagado') return [];
   // También las que le da un objeto (el Shield de un Staff of Defense), con sus cargas
-  return rasgosConObjetos(e, p).flatMap((h) => {
+  return sinRazaSeparada(rasgosConObjetos(e, p)).flatMap((h) => {
     const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(sinNivel(h.nombre)));
     if (!def || modoReaccion(p, def.id) === 'nunca') return [];
     if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p))) return [];
