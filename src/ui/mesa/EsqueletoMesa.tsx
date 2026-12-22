@@ -53,7 +53,7 @@ const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return 
 const guardar = (v: Paneles) => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch { /* solo esta sesión */ } };
 
 
-type Cajon = 'navegacion' | 'herramientas' | 'escenas' | 'criaturas' | null;
+type Cajon = 'escenas' | 'criaturas' | null;
 
 /** Las campañas en las que ya se ha intentado crear la escena principal en esta sesión (hasta recargar la página). */
 const PRINCIPAL_INTENTADA = new Set<string>();
@@ -62,8 +62,12 @@ const MAPAS_INTENTADOS = new Set<string>();
 
 interface Props {
   esDm: boolean;
-  /** La tira de iconos de la pestaña de navegación: las secciones de la Mesa, el cofre, la campaña y los ajustes. */
-  navegacion: ReactNode;
+  /** Del Máster: el botón «Preparar la partida» (las pantallas de gestión), arriba en la tira de la izquierda. */
+  preparar?: ReactNode;
+  /** Diario y buscador, en la tira. */
+  consulta: ReactNode;
+  /** Al pie de la tira: deshacer, el reloj, la campaña y los ajustes. */
+  sistema: ReactNode;
   onCofre: () => void;
   /** Abre la ficha individual de un personaje (en el cofre). */
   onVerFicha: (id: string) => void;
@@ -71,7 +75,7 @@ interface Props {
   onMapas?: () => void;
 }
 
-export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }: Props) {
+export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVerFicha, onMapas }: Props) {
   const [paneles, setPaneles] = useState<Paneles>(() => leerPaneles(leer()));
   useEffect(() => guardar(paneles), [paneles]);
   const [cajon, setCajon] = useState<Cajon>(null);
@@ -258,11 +262,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         )}
         <AjustesMapa esDm={esDm} paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
           onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()}
-          opcionesDm={esDm && !fallo ? [
-            { id: 'seguidme', texto: 'Seguid mi cámara', titulo: 'Los jugadores ven lo mismo que tú mientras esté marcado', si: tablero.seguidme, alternar: tablero.alternarSeguidme },
-            { id: 'jugador', texto: 'Ver como jugador', titulo: 'Esconde la capa del Máster y lo que tapa la niebla en tu pantalla', si: tablero.comoJugador, alternar: tablero.alternarComoJugador },
-            { id: 'pausa', texto: 'Parar el movimiento', titulo: 'Los jugadores no pueden mover sus fichas mientras esté marcado', si: pausa, alternar: () => hacerMesa({ tipo: 'pausar-mesa', pausa: !pausa }) },
-          ] : undefined} />
+/>
         {mapaSoltado && (
           <DialogoEscena mapaInicial={mapaSoltado} carpetas={porCarpetas(escenasDe(estadoMesa)).map((g) => g.carpeta).filter(Boolean)}
             onCerrar={(creada) => { setMapaSoltado(null); if (creada) tablero.ver(creada); }} />
@@ -278,29 +278,56 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         abierto={grupoAbierto && !cajon && !bloque} onAlternar={() => { if (cajon || bloque) { setCajon(null); setBloque(null); if (grupoAbierto) return; } alternarGrupo(); }} />
       <AvisoTuTurno esDm={esDm && !tablero.comoJugador} />
 
-      {/* Las dos pestañas retráctiles del borde izquierdo: la navegación y las herramientas del mapa */}
-      <div className="mesa-tv-pestanas">
-        <button type="button" className={`mesa-tv-pestana ${cajon === 'navegacion' ? 'on' : ''}`} aria-expanded={cajon === 'navegacion'} aria-controls="mesa-cajon-nav"
-          title={cajon === 'navegacion' ? 'Cerrar la navegación' : 'Navegación'} onClick={() => alternarCajon('navegacion')}>
-          <Icono d={UI.menu} size={20} />
-        </button>
-        <button type="button" className={`mesa-tv-pestana ${cajon === 'herramientas' ? 'on' : ''}`} aria-expanded={cajon === 'herramientas'} aria-controls="mesa-cajon-herr"
-          title={cajon === 'herramientas' ? 'Cerrar las herramientas del mapa' : 'Herramientas del mapa'} onClick={() => alternarCajon('herramientas')}>
-          <Icono d={UI.lapiz} size={20} />
-        </button>
+      {/* La tira de la izquierda, siempre a la vista: todo lo que se usa jugando a un clic, por grupos. Lo que abre un
+          cajón (escenas, criaturas) lo abre al lado; las herramientas del mapa se encienden y se apagan aquí mismo. */}
+      <nav className="mesa-riel" aria-label="Herramientas de la Mesa">
         {esDm && (
-          <button type="button" className={`mesa-tv-pestana ${cajon === 'escenas' ? 'on' : ''}`} aria-expanded={cajon === 'escenas'} aria-controls="mesa-cajon-esc"
-            title={cajon === 'escenas' ? 'Cerrar las escenas' : 'Escenas'} onClick={() => alternarCajon('escenas')}>
-            <Icono d={UI.mapa} size={20} />
-          </button>
+          <div className="mesa-riel-grupo" role="group" aria-label="Preparar">
+            <ItemIcono tip="Escenas: mapas de la campaña y dónde está el grupo">
+              <button type="button" className={`mesa-boton ${cajon === 'escenas' ? 'on' : ''}`} aria-label="Escenas" aria-expanded={cajon === 'escenas'} aria-controls="mesa-cajon-esc"
+                onClick={() => alternarCajon('escenas')}>
+                <Icono d={UI.mapa} size={22} />
+              </button>
+            </ItemIcono>
+            <ItemIcono tip="Criaturas: ponerlas en el mapa">
+              <button type="button" className={`mesa-boton ${cajon === 'criaturas' ? 'on' : ''}`} aria-label="Criaturas" aria-expanded={cajon === 'criaturas'} aria-controls="mesa-cajon-cri"
+                onClick={() => { setBloque(null); alternarCajon('criaturas'); }}>
+                <Icono d={UI.calavera} size={22} />
+              </button>
+            </ItemIcono>
+            {preparar}
+          </div>
         )}
-        {esDm && (
-          <button type="button" className={`mesa-tv-pestana ${cajon === 'criaturas' ? 'on' : ''}`} aria-expanded={cajon === 'criaturas'} aria-controls="mesa-cajon-cri"
-            title={cajon === 'criaturas' ? 'Cerrar las criaturas' : 'Criaturas'} onClick={() => { setBloque(null); alternarCajon('criaturas'); }}>
-            <Icono d={UI.calavera} size={20} />
-          </button>
+        <BarreraErrores donde="las herramientas del mapa" compacta>
+          <HerramientasMapa esDm={esDm} herramienta={fichas.herramienta} onHerramienta={fichas.setHerramienta} hayEscena={!!tablero.escena}
+            escenaId={tablero.escena?.id} escena={tablero.escena} comoJugador={tablero.comoJugador} onComoJugador={tablero.alternarComoJugador} />
+        </BarreraErrores>
+        {esDm && tablero.escena && !fallo && (
+          <div className="mesa-riel-grupo" role="group" aria-label="Lo que ven los jugadores">
+            <ItemIcono tip={tablero.comoJugador ? 'Viendo como jugador: pulsa para volver a verlo todo' : 'Ver como jugador: esconde la capa del Máster y lo que tapa la niebla'}>
+              <button type="button" className={`mesa-boton ${tablero.comoJugador ? 'on' : ''}`} aria-label="Ver como jugador" aria-pressed={tablero.comoJugador} onClick={tablero.alternarComoJugador}>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="7.5" r="3.5" /><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6" />
+                </svg>
+              </button>
+            </ItemIcono>
+            <ItemIcono tip={tablero.seguidme ? 'Los jugadores siguen tu cámara: pulsa para soltarlos' : 'Seguid mi cámara: los jugadores ven lo mismo que tú'}>
+              <button type="button" className={`mesa-boton ${tablero.seguidme ? 'on' : ''}`} aria-label="Seguid mi cámara" aria-pressed={tablero.seguidme} onClick={tablero.alternarSeguidme}>
+                <Icono d={UI.camara} size={22} />
+              </button>
+            </ItemIcono>
+            <ItemIcono tip={pausa ? 'Movimiento parado: pulsa para dejar mover a los jugadores' : 'Parar el movimiento de los jugadores'}>
+              <button type="button" className={`mesa-boton ${pausa ? 'on alerta' : ''}`} aria-label="Parar el movimiento" aria-pressed={pausa} onClick={() => hacerMesa({ tipo: 'pausar-mesa', pausa: !pausa })}>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <circle cx="12" cy="12" r="9" /><path d="M9.5 8.5v7M14.5 8.5v7" />
+                </svg>
+              </button>
+            </ItemIcono>
+          </div>
         )}
-      </div>
+        <div className="mesa-riel-grupo" role="group" aria-label="Consultar">{consulta}</div>
+        <div className="mesa-riel-grupo mesa-riel-pie" role="group" aria-label="Campaña">{sistema}</div>
+      </nav>
       {cajon === 'criaturas' && esDm && (
         <div id="mesa-cajon-cri" className="mesa-tv-cajon cri" role="dialog" aria-label="Criaturas">
           <BarreraErrores donde="las criaturas" compacta>
@@ -313,11 +340,6 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
           <BarreraErrores donde="el bloque de la criatura" clave={bloque} compacta>
             <PanelCriatura instanciaId={bloque} onCerrar={() => setBloque(null)} />
           </BarreraErrores>
-        </div>
-      )}
-      {cajon === 'navegacion' && (
-        <div id="mesa-cajon-nav" className="mesa-tv-cajon nav" role="dialog" aria-label="Navegación de la Mesa">
-          <BarreraErrores donde="la navegación" compacta>{navegacion}</BarreraErrores>
         </div>
       )}
       {cajon === 'escenas' && esDm && (
@@ -355,13 +377,6 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
           )}
         </div>
       )}
-      {cajon === 'herramientas' && (
-        <div id="mesa-cajon-herr" className="mesa-tv-cajon herr" role="dialog" aria-label="Herramientas del mapa">
-          <BarreraErrores donde="las herramientas del mapa" compacta><HerramientasMapa esDm={esDm} herramienta={fichas.herramienta} onHerramienta={fichas.setHerramienta} hayEscena={!!tablero.escena}
-            escenaId={tablero.escena?.id} escena={tablero.escena} comoJugador={tablero.comoJugador} onComoJugador={tablero.alternarComoJugador} /></BarreraErrores>
-        </div>
-      )}
-
       <BarreraErrores donde="la barra de mano" compacta>
         <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))}
           disposicion={disposicion} onDisposicion={setDisposicion} />
@@ -467,11 +482,9 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
   /** Para la paleta de la niebla (M-5) y la de los muros (M-7). */
   escenaId?: string; escena?: Escena; comoJugador: boolean; onComoJugador: () => void;
 }) {
-  const { estado } = useCofre();
-  const chat = useChat();
-  const usaRegistro = herramientasDe(estado).registro;
+  if (!hayEscena) return null;
   return (
-    <div className="mesa-herr-lienzo" role="toolbar" aria-label="Herramientas del mapa" aria-orientation="vertical">
+    <div className="mesa-riel-grupo" role="group" aria-label="Herramientas del mapa">
       {hayEscena && (
         <ItemIcono tip="Medir (M): arrastra por el mapa; clic derecho o P, un punto intermedio">
           <button type="button" className={`mesa-boton ${herramienta === 'regla' ? 'on' : ''}`} aria-label="Medir" aria-pressed={herramienta === 'regla'}
@@ -515,13 +528,6 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
           {herramienta === 'figuras' && <PaletaFiguras escenaId={escenaId} />}
         </ItemIcono>
       )}
-      {usaRegistro && (
-        <ItemIcono tip="Registro y chat">
-          <button type="button" className={`mesa-boton ${chat.abierto ? 'on' : ''}`} aria-label="Registro y chat" aria-pressed={chat.abierto} onClick={chat.alternar}>
-            <Icono d={UI.biblioteca} size={22} />
-          </button>
-        </ItemIcono>
-      )}
     </div>
   );
 }
@@ -536,7 +542,7 @@ export function BotonDiario({ esDm }: { esDm: boolean }) {
   const docs = (estado.documentos ?? []).filter((d) => !d.recurso && puedeVerDocumento(d, esDm, mios));
   return (
     <ItemIcono tip="Diario" className={abierto ? 'con-flotante' : ''}>
-      <button type="button" className={`mesa-nav-ic ${abierto ? 'on' : ''}`} aria-label="Diario" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
+      <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-label="Diario" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
         <Icono d={ICONOS.scroll} size={22} />
       </button>
       {abierto && (

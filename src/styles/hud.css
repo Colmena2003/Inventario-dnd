@@ -141,10 +141,10 @@
   background: linear-gradient(90deg, #0c0a08, #1e1710 60%, #140f0a);
   box-shadow: 0 0 0 1px #0b0907, 0 0 14px rgba(0, 0, 0, .6), inset 0 0 0 1px rgb(from #8f774e r g b / .25);
 }
-.hud-pestana { position: absolute; left: 0; top: 380px; z-index: 10; border-left: 0; border-radius: 0 6px 6px 0; transition: left .2s ease, color .15s; }
+.hud-pestana { position: absolute; left: var(--riel, 0px); top: 380px; z-index: 10; border-left: 0; border-radius: 0 6px 6px 0; transition: left .2s ease, color .15s; }
 .hud-pestana span { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 13px var(--f-titulo); letter-spacing: .14em; text-transform: uppercase; }
 .hud-pestana svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; transition: transform .2s; }
-.hud-pestana.on { left: 392px; }
+.hud-pestana.on { left: calc(var(--riel, 0px) + 392px); }
 .hud-pestana.on svg { transform: rotate(180deg); }
 .hud-pestana:hover, .hud-pestana:focus-visible, .lienzo:has(.mesa-tv) .chat-pestana:hover { color: #fff1c8; border-color: var(--hud-laton); outline: none; }
 .hud-pestana-aviso { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font: 700 11px/18px var(--f-texto); font-style: normal; text-align: center; color: #fff; background: #a3281c; box-shadow: 0 0 0 1px #0b0907; }
@@ -152,7 +152,7 @@
 /* ── Panel GRUPO: un resumen de combate, del mismo cuero que el Registro ── */
 .grupo-panel {
   /* Debajo de las pestañas del borde y solo lo que mide la party: no tapa ni sus botones ni el movimiento */
-  position: absolute; left: 0; top: 262px; max-height: calc(100% - 262px - var(--barra) - 70px); width: 392px; z-index: 9; display: flex; flex-direction: column;
+  position: absolute; left: var(--riel, 0px); top: 262px; max-height: calc(100% - 262px - var(--barra) - 70px); width: 392px; z-index: 9; display: flex; flex-direction: column;
   background:
     radial-gradient(ellipse at 0% 0%, rgba(226, 194, 122, .06), transparent 55%),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 5px),
@@ -185,9 +185,9 @@
 .gm-otra { flex: none; max-width: 110px; padding: 0 5px; font: 600 10px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #d8ccb3; border: 1px solid #5e4c2c; }
 .gm-nada { font: italic 13px var(--f-texto); color: #6f6553; }
 .gm-ir:hover, .gm-ir:focus-visible { color: #fff1c8; text-decoration: underline; text-underline-offset: 3px; outline: none; }
-.mesa-tv.compacta .grupo-panel { width: min(360px, calc(100% - 50px)); top: 70px; max-height: calc(100% - var(--barra) - 82px); }
+.mesa-tv.compacta .grupo-panel { width: min(360px, calc(100% - 50px - var(--riel, 0px))); top: 70px; max-height: calc(100% - var(--barra) - 82px); }
 .mesa-tv.compacta .hud-pestana { top: 300px; width: 40px; }
-.mesa-tv.compacta .hud-pestana.on { left: min(360px, calc(100% - 50px)); }
+.mesa-tv.compacta .hud-pestana.on { left: calc(var(--riel, 0px) + min(360px, calc(100% - 50px - var(--riel, 0px)))); }
 
 /* ── El botón de viaje (cofre ↔ tablero): siempre en la esquina de abajo a la izquierda ── */
 .viaje {
