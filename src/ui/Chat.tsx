@@ -56,7 +56,7 @@ import { BotonEmpuje } from './BotonEmpuje';
 import { BotonTeletransporte } from './BotonTeletransporte';
 import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
-import { AjustarTirada } from './mesa/AjustarTirada';
+import { AtajosTirada } from './mesa/AtajosTirada';
 import { puedeResistir, resistenciaLegendaria } from '../domain/resistenciaLegendaria';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
@@ -585,7 +585,8 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         icono={l.icono ? <span className="tj-tir-ic"><img src={l.icono} alt="" /></span> : objeto ? <span className="tj-tir-ic obj" title={objeto.nombre}><ImagenObjeto o={objeto} /></span> : undefined}
         extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
       />
-      <div className="ajt-con"><Resultado t={t} alcance={l.alcance} />{!l.local && <AjustarTirada entradaId={l.id} t={t} de={l.quien ?? QUIEN_DM} />}</div>
+      <Resultado t={t} alcance={l.alcance} />
+      {!l.local && <AtajosTirada entradaId={l.id} t={t} de={l.quien ?? QUIEN_DM} />}
       {!esD20 && t.dados.length > 0 && <BotonesAplicar t={t} respondeA={l.id} />}
       {(crit === 'exito' || (esCrit && resol?.impacta)) && <div className="tj-sello exito">¡Crítico!</div>}
       {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}
@@ -595,7 +596,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <div key={d.id} className="tj-dano">
           <span className="tj-k">Daño{d.tirada.danoCritico ? ' crítico' : ''}</span>
           <Resultado t={d.tirada} pequeno />
-          <AjustarTirada entradaId={d.id} t={d.tirada} de={d.quien ?? QUIEN_DM} />
+          <AtajosTirada entradaId={d.id} t={d.tirada} de={d.quien ?? QUIEN_DM} />
           <BotonesAplicar t={d.tirada} respondeA={d.id} objetivos={l.objetivos} />
         </div>
       ))}
@@ -751,7 +752,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         <div key={t.tirada.id} className="tj-dano">
           <span className="tj-k">{t.etiqueta && t.tipo === 'otra' ? t.etiqueta : `${NOMBRE_TIRADA[t.tipo]}${t.etiqueta ? ` ${t.etiqueta}` : ''}`}</span>
           <Resultado t={t.tirada} pequeno />
-          {z.espera && t.tipo === 'ataque' && <AjustarTirada entradaId={l.id} tiradaId={t.tirada.id} t={t.tirada} de={QUIEN_DM} contra={contraDe(z, t.tirada.id)} />}
+          {z.espera && t.tipo === 'ataque' && <AtajosTirada entradaId={l.id} tiradaId={t.tirada.id} t={t.tirada} de={QUIEN_DM} contra={contraDe(z, t.tirada.id)} />}
           {(t.tipo === 'dano' || t.tipo === 'curacion') && !z.golpes?.length && !z.objetivos.some((o) => o.pendiente) && <BotonesAplicar t={t.tirada} respondeA={l.id} cura={t.tipo === 'curacion'} />}
         </div>
       ))}

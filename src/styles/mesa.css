@@ -281,7 +281,7 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(transparent, rgb(0 0 0 / .85)); }
 .esc-mapas button.nada { font: 13px var(--f-datos); color: var(--t-8f846f); box-shadow: 0 0 0 1px var(--t-33291a); }
 .esc-mapas button.nada.on { color: var(--t-eedcb0); box-shadow: 0 0 0 2px #e0ba62; }
-.esc-nota { margin: 0; font: italic 13px var(--f-texto); color: var(--texto-3); text-align: left !important; }
+.esc-apunte { margin: 0; font: italic 13px var(--f-texto); color: var(--texto-3); text-align: left !important; }
 .esc-opc { display: flex; }
 .esc-opc button { flex: 1; padding: 9px 10px; cursor: pointer; font: 600 13px var(--f-titulo); color: #a7987c; background: #0b0907; border: 1px solid #4a3c26; }
 .esc-opc button + button { border-left: 0; }
@@ -368,7 +368,6 @@
 .mesa-tv-mapa.soltando::before { content: ""; position: absolute; inset: 16px; z-index: 5; pointer-events: none; border: 2px dashed #8f774e; background: rgb(224 186 98 / .06); }
 .mesa-tv-soltar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; margin: 0; padding: 12px 26px; pointer-events: none;
   font: italic 20px var(--f-texto); color: var(--t-eedcb0); background: rgb(12 10 8 / .88); border: 1px solid var(--t-5e4c2c); }
-.mesa-tv.compacta .mesa-tv-menu.ancho { max-height: calc(100vh - 330px); }
 .mesa-tv.compacta .mesa-tv-cinta { max-width: calc(100% - 140px); white-space: normal; flex-wrap: wrap; justify-content: center; font-size: 14px; }
 
 /* ── Reglas de la mesa (M-1f; diseno/Tablero.dc.html §3): asistente y Ajustes ── */
@@ -443,9 +442,9 @@
 .mf { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; user-select: none; }
 .mf.movible { cursor: grab; }
 /* La que tiene el ratón o está elegida, por encima de las de al lado: se lee su nombre aunque estén pegadas */
-.mf.sel { z-index: 1; }
-.mf:hover { z-index: 2; }
-.mf.arrastrando { cursor: grabbing; z-index: 3; }
+.mf.sel { z-index: 2; }
+.mf:hover { z-index: 3; }
+.mf.arrastrando { cursor: grabbing; z-index: 4; }
 .mf.arrastrando .mf-token { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .7)); }
 .mf.fantasma { opacity: .45; pointer-events: none; }
 /* El token va a un lado fijo (LADO_TOKEN en CapaFichas) y se escala entero a su casilla: CA, vida y condiciones
@@ -485,14 +484,18 @@
 body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf.apuntable:hover .mf-token { filter: drop-shadow(0 0 calc(6px * var(--iz)) #e05a3a) drop-shadow(0 0 calc(14px * var(--iz)) rgb(224 90 58 / .6)); }
 .mf.no-llega { opacity: .45; filter: saturate(.35); cursor: not-allowed !important; }
-.mf-prob, .mf-sello { scale: var(--iz); }
+/* Lo que se pega al token (CA, insignias, luz, candado, altura, sello de elegido): px de un token de 120 (LADO_TOKEN), que se
+   escalan con él. --iz vale 1 aquí dentro: nada de esta capa puede cambiar de tamaño respecto al token al hacer zoom. */
+.mf-encima { --iz: 1; position: absolute; left: 0; top: 0; z-index: 1; display: block; transform-origin: 0 0; pointer-events: none; }
+.mf-encima > .mf-ins, .mf-encima > .mf-luzbtn { pointer-events: auto; }
+.mf-prob { scale: var(--iz); }
 /* Mientras se elige a quién: la probabilidad encima de la ficha y el sello de los ya elegidos (LanzarConjuro.tsx, la tira) */
 .mf-prob { position: absolute; left: 50%; bottom: calc(100% + 2px); z-index: 4; translate: -50% 0; transform-origin: 50% 100%; padding: 0 8px; pointer-events: none; white-space: nowrap;
   font: 700 15px/22px 'Alegreya', Georgia, serif; color: #fff0c8; background: rgb(20 12 8 / .94); border: 1px solid #b8954f; }
-.mf-sello { position: absolute; right: -4px; bottom: -4px; z-index: 4; width: 22px; height: 22px; transform-origin: 100% 100%; pointer-events: none; background: #d9b35a; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-.mf-sello svg { width: 100%; height: 100%; padding: 5px; box-sizing: border-box; fill: none; stroke: #1a120a; stroke-width: 4; }
+.mf-sello { position: absolute; right: -6px; bottom: -6px; z-index: 4; width: 38px; height: 38px; pointer-events: none; background: #d9b35a; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.mf-sello svg { width: 100%; height: 100%; padding: 9px; box-sizing: border-box; fill: none; stroke: #1a120a; stroke-width: 4; }
 .mf.elegida .mf-token { filter: drop-shadow(0 0 calc(5px * var(--iz)) #f0d38a) drop-shadow(0 0 calc(12px * var(--iz)) rgb(240 211 138 / .6)); }
-.mf-placa, .mf-alto, .mf-candado { scale: var(--iz); }
+.mf-placa { scale: var(--iz); }
 .mf-placa { position: absolute; left: 50%; top: calc(100% + 2px); translate: -50% 0; transform-origin: 50% 0; padding: 0 7px; white-space: nowrap; pointer-events: none;
   font: 600 12px/18px var(--f-texto); color: var(--t-eedcb0); background: linear-gradient(180deg, rgb(26 20 14 / .92), rgb(12 10 8 / .92)); border: 1px solid var(--t-5e4c2c); border-radius: 2px;
   /* Como mucho vez y media su ficha en pantalla: al alejar el mapa los nombres no se montan unos sobre otros (el resto, «…») */
@@ -501,17 +504,17 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-placa.con-n { display: flex; justify-content: center; gap: 3px; max-width: max(22px, calc(100% / var(--iz))); padding: 0 4px; }
 .mf-placa.con-n span { min-width: 0; overflow: hidden; text-overflow: clip; }
 .mf-placa.con-n b { flex: none; color: #f6e2a8; }
-.mf-alto { position: absolute; right: 0; bottom: 0; transform-origin: 100% 100%; translate: 30% 20%; padding: 0 5px; white-space: nowrap; pointer-events: none;
-  font: 700 11px/16px var(--f-texto); color: #cfe0f5; background: #10202e; border: 1px solid #4d7499; border-radius: 8px; }
-.mf-candado { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; translate: -30% 20%; width: 16px; height: 16px; color: #e2c27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }
+.mf-alto { position: absolute; right: 0; bottom: 0; translate: 25% 20%; padding: 0 8px; white-space: nowrap; pointer-events: none;
+  font: 700 19px/27px var(--f-texto); color: #cfe0f5; background: #10202e; border: 1.5px solid #4d7499; border-radius: 13px; }
+.mf-candado { position: absolute; left: 0; bottom: 0; translate: -30% 20%; width: 28px; height: 28px; color: #e2c27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }
 .mf-ic { width: 18px; height: 18px; fill: currentColor; display: block; }
-.mf-candado .mf-ic { width: 16px; height: 16px; }
+.mf-candado .mf-ic { width: 28px; height: 28px; }
 /* El hueco de la luz (ui/mesa/HuecoLuz.tsx): un circulito en la esquina de abajo a la derecha del token. Vacío, solo al
    elegir tu token; con una luz en la mano, siempre (encendida, con su brillo; apagada, gris). */
-.mf-luzbtn { position: absolute; right: 0; bottom: 0; transform-origin: 100% 100%; translate: 30% 20%; scale: var(--iz); z-index: 2;
-  width: 26px; height: 26px; padding: 4px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
-  background: radial-gradient(circle at 50% 40%, #2a2016, #0c0907); border: 1px solid #8f774e; box-shadow: 0 1px 3px rgb(0 0 0 / .8); color: #8a7a5c; }
-.mf-luzbtn svg { width: 16px; height: 16px; fill: currentColor; display: block; }
+.mf-luzbtn { position: absolute; right: 0; bottom: 0; translate: 25% 15%; z-index: 2;
+  width: 34px; height: 34px; padding: 5px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, #2a2016, #0c0907); border: 1.5px solid #8f774e; box-shadow: 0 1px 3px rgb(0 0 0 / .8); color: #8a7a5c; }
+.mf-luzbtn svg { width: 21px; height: 21px; fill: currentColor; display: block; }
 .mf-luzbtn.vacia { border-style: dashed; opacity: .85; }
 .mf-luzbtn.on { color: #ffcf6a; border-color: #e2a74a; box-shadow: 0 0 8px rgb(255 170 60 / .75), 0 1px 3px rgb(0 0 0 / .8); }
 .mf-luzbtn.apagada { color: #6f6656; }
@@ -741,7 +744,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mm-puerta.secreta { color: #c4a8e8; border-color: #9a7ac8; }
 
 /* «Visión y luz» en los ajustes del mapa (M-7) */
-.mesa-tv-menu.ancho { width: 300px; max-height: calc(100vh - 150px); overflow-y: auto; }
+.mesa-tv-menu.ancho { width: 300px; max-height: calc(var(--alto, 1080px) - var(--barra, 0px) - 96px); overflow-y: auto; }
 .mv-panel { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--t-33291a); }
 .mesa-tv-menu .mv-interruptor { justify-content: space-between; height: auto; min-height: 36px; }
 .mv-llave { flex: none; position: relative; width: 34px; height: 18px; border-radius: 9px; background: #0b0907; border: 1px solid #5e4c2c; }
@@ -760,7 +763,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 
 /* Las figuras de color (B7, FigurasMesa.tsx): su paleta, con la de la niebla de base, y el color de las áreas */
 .mt-captura.figuras { cursor: crosshair; }
-.fg-paleta { width: 272px; max-height: min(78vh, 640px); overflow-y: auto; }
+.fg-paleta { width: 272px; max-height: min(calc(var(--alto, 1080px) * .78), 640px); overflow-y: auto; }
 .fg-colores { flex-wrap: wrap; }
 .fg-color { flex: 0 0 26px; width: 26px; height: 26px; padding: 0; cursor: pointer; border: 1px solid #5e4c2c; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35); }
 .fg-color.on, .fg-color:focus-visible { outline: 2px solid #f0d38a; outline-offset: 1px; }
@@ -888,6 +891,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 /* ── La ficha de un personaje abierta desde el tablero (ui/mesa/FichaEnMesa.tsx): encima de la Mesa, con sus tres
    partes en el mismo sitio que en el Cofre ── */
 .mesa-ficha { position: absolute; inset: 0; z-index: 30; background: rgba(5, 4, 4, .82); backdrop-filter: blur(2px); }
+.mesa-ficha-hoja { position: absolute; inset: 0; }
 .mesa-ficha-cab {
   position: absolute; left: 124px; right: 24px; top: 18px; height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
@@ -1007,3 +1011,18 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .lienzo.compacto .quien-otros { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .lienzo.compacto .camp-pasos { flex-wrap: wrap; gap: 6px; }
 .lienzo.compacto .camp-paso { padding: 6px 10px; white-space: nowrap; }
+
+/* Las herramientas del Máster en compacto (tableta): son las pantallas de escritorio, de 1080 de alto; aquí acaban donde
+   acaba el lienzo y cada una se desplaza por dentro. Antes se salían por abajo. */
+.lienzo.compacto :is(.recursos, .bestiario, .biblioteca, .estadisticas) { height: calc(var(--alto) - 110px); }
+.lienzo.compacto :is(.bestiario, .biblioteca) .bib-cab { grid-template-columns: minmax(0, 1fr); }
+.lienzo.compacto .bib-titulo h1 { white-space: nowrap; }
+.lienzo.compacto .bib-filtros { flex-wrap: wrap; gap: 10px 14px; }
+.lienzo.compacto .bib-filtros .filtros, .lienzo.compacto .est-quien { flex-wrap: wrap; }
+/* Fichas: las tarjetas de dos en dos (una en un móvil) y los gráficos debajo, con todo desplazándose junto */
+.lienzo.compacto .estadisticas { overflow: hidden auto; padding-right: 40px; }
+.lienzo.compacto .est-vistas { flex-wrap: wrap; }
+.lienzo.compacto .est-quien { margin-left: 0; }
+.lienzo.compacto .est-resumen { flex: none; }
+.lienzo.compacto .est-tarjetas { height: auto; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)) !important; }
+.lienzo.compacto .est-graficos { flex: none; grid-template-columns: minmax(0, 1fr); }

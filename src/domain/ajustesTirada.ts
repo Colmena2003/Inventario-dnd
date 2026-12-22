@@ -1,4 +1,4 @@
-// P2 de docs/hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md: ajustar a mano una tirada ya hecha. Las piezas con las que se
+// P2 de docs/hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md: ajustar una tirada ya hecha. Las piezas con las que se
 // hace casi cualquier rasgo, oficial o casero, sin programarlo: sumar o restar un dado (Inspiración bárdica, Palabras
 // cortantes, Guía), sumar un número, repetir el d20 quedándose el nuevo, el mayor o el menor (Suerte, Púas
 // plateadas), darle ventaja o desventaja después de tirar, o cambiar el d20 por un valor (Presagio).

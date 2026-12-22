@@ -5,7 +5,7 @@
 // rasgos caseros).
 //
 // Dónde salen:
-//   · en la tarjeta de una tirada del registro, junto al «±» (ui/mesa/AjustarTirada.tsx);
+//   · en la tarjeta de una tirada del registro (ui/mesa/AtajosTirada.tsx);
 //   · en la ventana de respuesta del golpe de una criatura (P1, ventanaRespuesta.ts): quien tiene un atajo que sirve
 //     contra ese golpe (Suerte, Destello protector, Protección para un aliado, Púas plateadas…) hace que el golpe espere;
 //   · al fallar una salvación pendiente (salvacionesPendientes.ts): Indomable, Alma de diamante, Suerte, Inspiración.

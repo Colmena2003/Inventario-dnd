@@ -20,7 +20,7 @@
 }
 .fs-buscar:focus { outline: none; border-color: var(--oro); }
 
-.fs-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; height: clamp(260px, 46vh, 460px); }
+.fs-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; height: clamp(260px, calc(var(--alto, 1080px) * .46), 460px); }
 .fs-lista {
   margin: 0; padding: 0 6px 2px 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; align-content: start;
   overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent;

@@ -40,7 +40,7 @@
 .ti-tarjeta:hover .ti-entrar { color: #f0d58f; }
 .ti-pendientes { margin: 0 0 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
 .ti-pendientes h2 { margin: 0; font: 600 18px var(--f-titulo); color: var(--t-eedcb0); }
-.dialogo.ti-ventana { width: min(980px, 96vw); max-height: 90vh; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; overflow: auto; font-family: var(--f-datos); }
+.dialogo.ti-ventana { width: min(980px, 96vw); max-height: calc(var(--alto, 1080px) * .90); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; overflow: auto; font-family: var(--f-datos); }
 .ti-cab { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
 .ti-cab h2 { margin: 0; font: 600 26px var(--f-titulo); color: var(--t-eedcb0); }
 .ti-acc { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -101,7 +101,7 @@
 .ti-directo .ti-trato { border-color: var(--t-5e4c2c); }
 
 /* ── «Crear tienda» (prefijo tn-; escaparate, fase 1: ui/tiendas/CrearTienda.tsx; hoja diseno/Tiendas.dc.html, tablero 4) ── */
-.dialogo.tn { width: min(1440px, 97vw); max-height: 94vh; padding: 22px 26px 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--f-datos); }
+.dialogo.tn { width: min(1440px, 97vw); max-height: calc(var(--alto, 1080px) * .94); padding: 22px 26px 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--f-datos); }
 .tn-cuerpo { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: 28px; }
 .tn-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .tn-titulo { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }

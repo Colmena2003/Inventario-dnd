@@ -68,6 +68,8 @@
   background: linear-gradient(90deg, var(--t-090705) 0%, var(--t-0f0c09) 100%); border-right: 1px solid var(--t-3a2f1d); box-shadow: inset -1px 0 0 var(--t-17120c);
   font-family: var(--f-datos);
 }
+/* Con su menú de descansos abierto, por encima de la pantalla: en Investigación y el Atlas el menú se veía y no se pulsaba */
+.retratos:has(.menu) { z-index: 21; }
 /* Con muchos personajes, los retratos se desplazan en vertical dentro de su columna en vez de pisar la hoguera y el
    medallón de abajo. La barra, fina, va en el margen derecho; el margen de arriba deja ver el brillo del activo. */
 .retratos-lista {
