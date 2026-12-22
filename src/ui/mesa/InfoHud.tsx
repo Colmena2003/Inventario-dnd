@@ -348,6 +348,8 @@ export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado
     const escuela = c.escuela ? c.escuela.toLowerCase() : '';
     categoria = c.nivel ? `Conjuro${escuela ? ` de ${escuela}` : ''} de nivel ${c.nivel}` : `Truco${escuela ? ` de ${escuela}` : ''}`;
     if (c.ritual) categoria += ' · ritual';
+    // La acción de una criatura que ha traído (companeros.ts, invocaciones.ts) no es un conjuro suyo
+    if (c.repite?.desde) categoria = 'Acción de tu criatura';
     const dur = c.efecto?.duracion ?? c.duracion;
     if (dur) props.push({ glifo: 'duracion', texto: textoDuracion(dur) });
     if (c.alcance) props.push({ glifo: 'alcance', texto: textoEnPies(c.alcance) });

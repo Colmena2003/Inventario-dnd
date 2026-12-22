@@ -9,8 +9,11 @@
 //   4. lo que hace en `reducirMesa`, puro y repetible (los ids, de la acción; nada de Math.random ni Date.now);
 //   5. en `DESHACIBLES_MESA` de tiposMesa.ts si se puede deshacer.
 
-import { motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
+import { cambiarSitio, descansarInvocadas, motivoCambiar, motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
 import { ErrorAccion } from './acciones';
+import { gastarAccionActiva } from './conjuros';
+import { rasgoDe } from './conjurosObjeto';
+import { economiaDe, enTurnoDeCombate, gastarPorHabilidad, moverse } from './economia';
 import {
   conCambios, escena, escenaDe, escenasDe, ID_PRINCIPAL, limpiarMesa, motivoCuadricula, motivoDificil, motivoNombreEscena, motivoVision, nombreCopia, NOMBRE_PRINCIPAL, principalDe,
   type CambiosEscena, type Escena, type MesaEscenas,
@@ -86,6 +89,10 @@ export type CuerpoAccionMesa =
   /** Las criaturas de un conjuro (invocaciones.ts): salen al mapa, se van, y quien las trajo pide moverlas. */
   | { tipo: 'traer-invocadas'; personajeId: string; efectoId: string }
   | { tipo: 'quitar-invocadas'; ids: string[] }
+  /** Su dueño ha descansado: recupera sus PV (lo hace la ventana del Máster). */
+  | { tipo: 'descansar-invocadas'; personajeId: string; efectoId: string }
+  /** Se cambia de sitio con su compañero (el eco, el vestigio). */
+  | { tipo: 'cambiar-con-invocada'; personajeId: string; habilidadId: string; actorId: string }
   | { tipo: 'mover-invocada'; personajeId: string; actorId: string; x: number; y: number }
   // ── Movimiento (B3, movimiento.ts y accionesComunes.ts) ──
   /** Correr, retirarse, esquivar…: gasta la acción (o la adicional) y queda en el registro. */
@@ -181,6 +188,7 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
   'pausar-mesa': 'Solo el Máster para el movimiento',
   'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
+  'descansar-invocadas': 'Solo el Máster cura a las criaturas',
   'quitar-invocadas': 'Solo el Máster quita criaturas del mapa',
   'al-combate': 'Solo el Máster mete a alguien en el combate',
   'fuera-del-combate': 'Solo el Máster saca a alguien del combate',
@@ -235,6 +243,10 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
   if (a.tipo === 'mejorar-ataque') return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? null : 'Solo gastas los recursos de tu personaje';
   if (a.tipo === 'mover-invocada') {
     return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? motivoPedirMover(e, a.actorId, a.personajeId) ?? (rol.tipo === 'jugador' && fichasDe(e).some((f) => f.actorId === a.actorId && cruzaMuro(e, f, a)) ? 'Hay un muro en medio' : null) : 'Solo mueves lo que has invocado tú';
+  }
+  if (a.tipo === 'cambiar-con-invocada') {
+    const p = e.personajes.find((x) => x.id === a.personajeId);
+    return rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === a.personajeId) ? motivoCambiar(e, a.personajeId, p && rasgoDe(e, p, a.habilidadId), a.actorId) : 'Solo te cambias de sitio con lo tuyo';
   }
   if (a.tipo === 'explorar') {
     if (rol.tipo !== 'dm' && !(rol.tipo === 'jugador' && rol.personajeId === a.personajeId)) return 'Solo guardas lo que explora tu personaje';
@@ -526,6 +538,16 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     }
     case 'traer-invocadas': return traerInvocadas(e, a.personajeId, a.efectoId, a.fecha);
     case 'quitar-invocadas': return quitarInvocadas(e, a.ids, a.fecha);
+    case 'descansar-invocadas': return descansarInvocadas(e, a.personajeId, a.efectoId);
+    case 'cambiar-con-invocada': {
+      const p = e.personajes.find((x) => x.id === a.personajeId), h = p && rasgoDe(e, p, a.habilidadId);
+      const motivo = motivoCambiar(e, a.personajeId, h, a.actorId);
+      if (motivo) throw new ErrorAccion(motivo);
+      let x = cambiarSitio(e, a.personajeId, a.actorId, a.fecha);
+      if (h!.usosMax != null) x = gastarAccionActiva(x, a.personajeId, h!);
+      if (h!.cambia!.pies && enTurnoDeCombate(x, a.personajeId)) x = moverse(x, a.personajeId, (economiaDe(x, a.personajeId).pies ?? 0) + h!.cambia!.pies);
+      return gastarPorHabilidad(x, a.personajeId, a.habilidadId, true, e);
+    }
     case 'mover-invocada': {
       comprobarPosicion(a.x, a.y);
       return pedirMover(e, a.actorId, { x: aMedia(a.x), y: aMedia(a.y) }, a.fecha);

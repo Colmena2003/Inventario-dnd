@@ -228,6 +228,8 @@ export interface Apunte {
   /** La ayuda de un aliado que se gasta con este ataque. */
   ayuda?: string;
   cobertura: Cobertura;
+  /** Si no sale de él: «tu eco». */
+  desde?: string;
   /** Por qué no se puede: fuera de alcance o detrás de cobertura total. */
   motivoNo?: string;
 }
@@ -250,8 +252,25 @@ export function unicoEnemigoAlAlcance(e: Estado, escenaId: string, atacanteId: s
  * tablero de esa escena (entonces el ataque va como antes, sin mirar distancias).
  */
 export function apuntarArma(e: Estado, escenaId: string | undefined, atacanteId: string, objetivoId: string, alcance: AlcanceArma | undefined, arma = 'el arma', conjuro = false): Apunte | null {
+  const suyo = apuntarDesde(e, escenaId, atacanteId, atacanteId, objetivoId, alcance, arma, conjuro);
+  if (!suyo?.motivoNo || conjuro) return suyo;
+  // [EGW] Manifest Echo: los ataques de su acción de Atacar pueden salir de su sitio o del de su eco
+  const eco = e.personajes.find((p) => p.id === atacanteId)?.efectos?.find((ef) => ef.invoca?.clave === CLAVE_ECO);
+  for (const i of eco ? e.instancias ?? [] : []) {
+    if (i.invocada?.efectoId !== eco!.id || i.pvActual <= 0 || i.id === objetivoId) continue;
+    const x = apuntarDesde(e, escenaId, atacanteId, i.id, objetivoId, alcance, arma, conjuro);
+    if (x && !x.motivoNo) return { ...x, desde: 'tu eco' };
+  }
+  return suyo;
+}
+
+/** La ficha del eco (companeros.ts), por su clave: importarla de allí daría la vuelta. */
+const CLAVE_ECO = 'echo|egw';
+
+/** `origenId`: de quién es el sitio desde el que se mide (él mismo o su eco). */
+function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: string, origenId: string, objetivoId: string, alcance: AlcanceArma | undefined, arma: string, conjuro: boolean): Apunte | null {
   if (!escenaId || atacanteId === objetivoId) return null;
-  const fa = fichaDeActor(e, escenaId, atacanteId), fb = fichaDeActor(e, escenaId, objetivoId);
+  const fa = fichaDeActor(e, escenaId, origenId), fb = fichaDeActor(e, escenaId, objetivoId);
   if (!fa || !fb) return null;
   const pies = piesEntre(e, fa, fb);
   const x = escenaPorId(e, escenaId);
