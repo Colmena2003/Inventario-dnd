@@ -73,6 +73,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   Revival, deshacer el eco si acaba el turno a más de 30 pies, ataques de oportunidad desde el eco. Al subir de nivel hay que volver a traerlo para que
   tome los números nuevos.
 
+**2026-12-22 · Luz tras los muros, la mano y las herramientas del mapa** (rama `claude/project-thread-oyi8on`, sin SQL).
+- **Luz al otro lado de un muro**: la capa de luz se pintaba entera y solo la tapaba el velo, así que asomaba por el borde difuminado del muro y por lo ya
+  explorado (velado, no negro). Ahora, para quien mira como jugador, la luz y su tinte se recortan a lo que ven sus ojos (`enVista`, `tablero/Lienzo.ts`);
+  lo explorado queda igual de tenue haya la luz que haya (`veloExplorado`, `visionMesa.ts`). El Máster las sigue viendo todas.
+- **La mano** (V, para todos): el izquierdo arrastra el mapa, también desde encima de una ficha (`arrastrarDesde(e, mano)`). La rueda pulsada y Espacio, igual.
+- **Soltar una herramienta**: la flecha de la columna, clic derecho sin nada a medias, Esc, o el letrero que sale con el cajón cerrado.
+- **Muros** (`MurosMesa.tsx`): a clics o arrastrando; el clic derecho deja una esquina y sigue. **Luces**: se agarran por donde se pinchan, sin imán (Mayús
+  lo pone), desde cualquier pestaña menos la goma, y alumbran mientras se mueven (`luzEnMano`). Paleta por pestañas y luces hechas (`LUCES_HECHAS`).
+
 **2026-12-22 · El escudo de la CA, entero en la barra** (`barraMano.css`, sin SQL). Más hueco entre el token y las armas (`.bm-izq`) y el token por encima
 (`.bm-quien`): el escudo y el medallón sobresalen por la derecha.
 
