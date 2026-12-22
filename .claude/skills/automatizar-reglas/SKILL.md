@@ -50,26 +50,59 @@ Mecanismos que ya existen (reutilízalos antes de inventar otro):
 - **Aumentos de característica de origen**: `origenCaracteristicas.ts`.
 - **Conjuros con característica propia**: `DatosConjuro.caracteristica` (CD y ataque con `bonosDeHoja(hoja, conjuro)`).
 
-- **Rasgo que se usa** (acción, usos, dados, salvación): `recetaDe` y `prepararRasgo` en `rasgosAuto.ts`; opciones cada vez que se
-  usa, `REGLAS_USO` en `opcionesUso.ts`; usos por nivel, `ajustarUsosPorNivel`; pasivas, `pasivasClase.ts` y `pasivasTexto.ts`; lo que
-  cambia una tirada ya hecha, `atajosTirada.ts`; lo que responde a un golpe, `reacciones.ts` y `ventanaRespuesta.ts`.
+## 3. Lo que hace en la mesa: dónde va cada caso
 
-La regla sale del texto del compendio de **esa** edición, nunca de memoria ni de Baldur's Gate 3. Y se automatizan los números, no
-las decisiones: si alguien puede responder, la app espera.
+Primero, qué hace ya: busca el nombre en inglés, en minúsculas, en `src/domain/`. Coste, usos, recarga, reserva, dados y salvación
+**no se escriben**: los lee del texto `usoTexto.ts` y los convierte en botón `recetaTexto.ts`. Si los lee mal, corrige el lector para
+todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es el efecto:
 
-## 3. Definición de hecho (no cierres sin TODAS)
+| Qué hace | Dónde se apunta |
+|---|---|
+| Al usarlo: estado propio, marca en un enemigo, cura, lo que pasa a quien falla, recuperar algo | `REGLAS` de `efectosRasgo.ts` (niveles 1 a 6), `REGLAS_NIVEL` de `efectosNivel.ts` (7 a 20), `REGLAS_ORIGEN` de `efectosOrigen.ts` (razas, dotes y opciones). Se escriben con `piezasRasgo.ts` |
+| Pide elegir una opción cada vez | `REGLAS_USO` en `opcionesUso.ts` |
+| Está siempre puesto | `pasivasClase.ts` o `PASIVAS` en `pasivasNivel.ts`; un arma o un recurso, `mecanicasRasgo.ts` |
+| Se enciende y se apaga antes de atacar | `pasivas.ts` |
+| Suma, repite o cambia una tirada ya hecha | `respuestasRasgo.ts`; si es sobre el ataque, `mejorasAtaque.ts` |
+| Reacción que resta daño, propio o ajeno | `proteger.ts` |
+| Reacción que devuelve el golpe | `contraataque.ts` |
+| Otra reacción a un ataque o a un conjuro | `REACCIONES` en `reacciones.ts` |
+| Teletransporta | `teletransporte.ts` |
+| **Conjuro**: qué deja al fallar, al superar, al impactar y en su área | `efectosConjuro.ts` |
+| **Conjuro**: lo que permite en los turnos siguientes | `accionesActivas.ts` |
+| **Conjuro**: formas entre las que se elige | `modosConjuro.ts` |
+| **Conjuro**: trae criaturas | `invocaciones.ts` |
+
+- Todas buscan por **nombre en inglés y edición**, así que valen para personajes ya creados. Dos rasgos distintos pueden llamarse
+  igual: distínguelos por su clase (`de` o `compendioId`).
+- `recetaDe` mira antes las recetas hechas a mano de `rasgosAuto.ts`: mandan sobre las tablas.
+- Lo que la app no puede hacer cumplir va como `nota(…)` en el efecto o en `pendiente`, y se apunta en el diario. No se inventa.
+- La regla sale del texto del compendio de **esa** edición, nunca de memoria ni de Baldur's Gate 3. Y se automatizan los números, no
+  las decisiones: si alguien puede responder, la app espera.
+
+**Trampas que ya han costado tiempo**
+- `nivelDelRasgo` (`recetaTexto.ts`) da el nivel en la clase del rasgo. `nivelDeRasgo` (`mecanicasRasgo.ts`) da el **total** si el rasgo
+  no es de subclase: en multiclase no es lo mismo.
+- En las pruebas, las salvaciones quedan pendientes de que las tire cada uno. Para verlas resueltas,
+  `cambiarAutomatismo(e, 'cadaUnoSuSalvacion', false)`.
+- Un jugador no puede crear criaturas ni tocar la ficha de otro en el servidor: eso lo hace el navegador del Máster
+  (`ui/mesa/vigiaMesa.ts`) o pasa por `tablas_tocan_otros`. Sin nube no se nota el fallo.
+- Un rasgo que solo vale mientras no estés incapacitado tiene que mirarlo al usarse, no solo al encenderse.
+
+## 4. Definición de hecho (no cierres sin TODAS)
 
 - [ ] Funciona para todas las entradas del mismo tipo, no solo el ejemplo (cuéntalas y dilo).
-- [ ] El creador lo pide (aparece en `pendientes()` mientras falte) y lo aplica a la ficha; la subida de nivel también.
-- [ ] Test de dominio con los JSON reales: el ejemplo de la dueña y otro de la otra edición.
+- [ ] Si se elige al crear: el creador lo pide (aparece en `pendientes()` mientras falte) y lo aplica a la ficha; la subida de nivel también.
+- [ ] Test de dominio con los JSON reales (`heroe()` de `heroePrueba.ts` monta el personaje): el ejemplo de la dueña y otro de la otra
+      edición. Los trinquetes de `recetaTexto.test.ts` y `origenUsable.test.ts` no suben.
 - [ ] `npx tsx scripts/auditoria.ts --actualizar`: la lista de pendientes solo puede bajar. Si sube, es que has
       creado huecos nuevos: arréglalos. Solo si uno no se puede automatizar, explica por qué en tu respuesta.
 - [ ] `npm test` y `npx tsc --noEmit -p .` limpios (el test `auditoriaCompendio.test.ts` es el trinquete).
-- [ ] Probado en el navegador con `dev-sin-nube` (nunca `dev`: campaña real), con una captura.
+- [ ] Probado en el navegador con `dev-sin-nube` (nunca `dev`: campaña real), con una captura. `scripts/captura-barra.ts` monta
+      cualquier clase, subclase y nivel (`--clase --sub --nivel --usar --sobre`) y saca la foto.
 - [ ] Funciona en un personaje ya creado antes del cambio, sin pisar lo que tuviera editado a mano.
 - [ ] Skill `entregar`: novedad, diario y hoja de ruta.
 
-## 4. Al responder
+## 5. Al responder
 
 Di qué tipo de problema has cerrado y para cuántas entradas, y lo que sigue pendiente según
 `docs/creador/PENDIENTE-AUTOMATIZAR.md` (los bloques más grandes). Nunca digas «todo automatizado» si la auditoría

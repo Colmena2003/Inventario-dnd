@@ -14,7 +14,7 @@ sus cambios de reglas.
 
 ## Arrancar
 
-Hace falta Node 24.
+Hace falta Node 22 o 24.
 
 ```bash
 npm ci

@@ -18,6 +18,12 @@ paths:
 - La cinta de iniciativa solo sale en combate. Acción, adicional, reacción y movimiento se gastan solos (`economia.ts`).
 - **Una criatura del Máster usa lo mismo que un personaje:** misma barra (`RejillaBarra`), mismo lanzamiento
   (`lanzadorCriatura.ts`), mismas ventanas. Si algo solo funciona para uno de los dos, está a medias.
+- **Sin ventana si se puede.** Lo que alcanza a una sola criatura se pulsa en el mapa (`objetivoUnico`, `apuntarMesa.tsx`); lo que es
+  para uno mismo se usa del clic (`usoDirecto`); lanzar es una tira encima de la barra. La ventana queda para lo que pide elegir algo
+  más y para jugar sin mapa.
+- **Las reacciones, al gusto de cada uno:** preguntar, sola o nunca (`preferencias.ts`). Una nueva sale sola en la lista si está en uno
+  de los catálogos que junta `misReacciones.ts`.
+- Lo que tiene que pasar solo y un jugador no puede hacer en el servidor lo hace el navegador del Máster (`vigiaMesa.ts`).
 - Cada cosa se prueba como DM, como el jugador que la hace y como otro que mira.
 - **Un jugador no ve lo que no debe:** ni CA, ni PV exactos, ni salvaciones, ni vulnerabilidades del enemigo, salvo que la regla de
   mesa lo permita. Una probabilidad también es un dato.
