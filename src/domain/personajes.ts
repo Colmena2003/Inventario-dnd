@@ -51,6 +51,9 @@ export function guardarPersonaje(e: Estado, p: Personaje, nuevo: boolean): Estad
   return { ...e, personajes: e.personajes.map((x) => (x.id === p.id ? limpio : x)) };
 }
 
+/** ¿Lleva algo que no le deja recuperar PV (Toque helado, Endecha)? */
+export const sinCuracion = (x: Pick<Personaje, 'efectos'>) => (x.efectos ?? []).some((ef) => ef.modificadores.some((m) => m.objetivo === 'sinCuracion'));
+
 /** [5e] Tres fallos en las salvaciones de muerte (SALVACIONES_MUERTE, en automatizacion.ts, que importa este archivo). */
 export const estaMuerto = (p: Pick<Personaje, 'muerte'>) => (p.muerte?.fallos ?? 0) >= 3;
 
@@ -62,7 +65,7 @@ export function cambiarPv(e: Estado, id: string, delta: number, opciones: { resu
   const p = e.personajes.find((x) => x.id === id);
   if (!p) throw new Error('El personaje ya no existe');
   // [5e] Una curación normal no levanta a un muerto: solo Revivir y similares (`resucita`)
-  if (delta > 0 && !opciones.resucita && estaMuerto(p)) {
+  if (delta > 0 && !opciones.resucita && (estaMuerto(p) || sinCuracion(p))) {
     return { estado: e, antes: p.pvActual, despues: p.pvActual, tempAntes: p.pvTemporales ?? 0, temp: p.pvTemporales ?? 0 };
   }
   // El Arcane Ward se lleva el golpe antes que los PV temporales; lo que sobra sigue su camino (guardas.ts)

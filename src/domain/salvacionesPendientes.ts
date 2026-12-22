@@ -17,7 +17,7 @@ import { edicionDeActor } from './ediciones';
 import { incapaz, NOMBRE_PRUEBA, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
 import { tirarSalvacion } from './salvaciones';
 import type { Caracteristica, DetalleCondicion, EfectoTemporal, EntradaRegistro, Estado, GolpeObjetivo, ResultadoObjetivo, SalvacionTirada, TarjetaLanzamiento } from './tipos';
-import { aplicarEfecto, concentracionDe } from './uso';
+import { aplicarEfecto, concentracionDe, terminarConcentracion } from './uso';
 
 /** Lo que le pasa a un objetivo en una de las ramas: ya calculado al lanzarlo. */
 export interface Consecuencia {
@@ -29,6 +29,10 @@ export interface Consecuencia {
   condiciones?: { anadir: string[]; detalle?: DetalleCondicion };
   /** Marcas o efectos que se le ponen (Expulsado, Bajo Hold Person…). */
   efectos?: EfectoTemporal[];
+  /** Pierde la concentración (Aguanieve, Terremoto). */
+  rompe?: true;
+  /** Niveles de agotamiento que gana. */
+  agotamiento?: number;
   /** Condiciones que se le quitan (soltarse de un agarre). */
   quitar?: string[];
   /** Su ficha cambia de sitio (Empujar), si sigue donde estaba. */
@@ -39,7 +43,7 @@ export interface Consecuencia {
 
 export type PendienteObjetivo =
   /** Tiene que tirar una salvación. */
-  | { tipo: 'salvacion'; car: Caracteristica; cd: number; falla?: Consecuencia; supera?: Consecuencia; /** La tira con desventaja (Hechizo intensificado). */ desventaja?: string; /** No salva: hace esta prueba contra lo que sacó el otro (forcejeo.ts, 2014). */ prueba?: PruebaForcejeo }
+  | { tipo: 'salvacion'; car: Caracteristica; cd: number; falla?: Consecuencia; supera?: Consecuencia; /** La tira con desventaja (Hechizo intensificado). */ desventaja?: string; /** La tira con ventaja (hechizarlo en pleno combate). */ ventaja?: string; /** No salva: hace esta prueba contra lo que sacó el otro (forcejeo.ts, 2014). */ prueba?: PruebaForcejeo }
   /**
    * Le ha alcanzado un ataque (de una criatura) y puede reaccionar: el golpe espera. `total`, lo que sacó el ataque;
    * al resolverlo se compara con su CA de ese momento (con el Escudo puesto, si lo ha usado).
@@ -65,7 +69,8 @@ const VENTANA = 80;
 /** Lo que espera en el registro para estos personajes y, al Máster, para las criaturas. */
 export function pendientesPara(e: Estado, quien: { esDm: boolean; personajes: string[] }): PendienteEnRegistro[] {
   const r: PendienteEnRegistro[] = [];
-  for (const x of (e.registro ?? []).slice(-VENTANA)) {
+  // El registro va de lo último a lo más viejo
+  for (const x of (e.registro ?? []).slice(0, VENTANA)) {
     if (x.tipo !== 'lanzamiento') continue;
     for (const o of x.lanzamiento.objetivos) {
       if (!o.pendiente || !actorDe(e, o.personajeId)) continue;
@@ -103,7 +108,7 @@ export function prepararSalvacionPendiente(e: Estado, entradaId: string, actorId
       dados: t.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: t.modificador, ...(t.modo ? { modo: t.modo } : {}), ...(nada ? { falla: true as const } : {}),
     } };
   }
-  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja);
+  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja, p.ventaja);
   if (!s) return { ok: false, motivo: 'Ese personaje ya no está' };
   const t = s.tirada;
   const salvacion: SalvacionTirada = {
@@ -121,6 +126,8 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
   if (c.condiciones?.anadir.length) r = cambiarCondicionesActor(r, id, { anadir: c.condiciones.anadir, ...(c.condiciones.detalle ? { detalle: c.condiciones.detalle } : {}) });
   if (c.quitar?.length) r = cambiarCondicionesActor(r, id, { quitar: c.quitar });
   for (const ef of c.efectos ?? []) r = aplicarEfecto(r, [id], ef);
+  if (c.rompe) r = terminarConcentracion(r, id);
+  if (c.agotamiento) r = cambiarCondicionesActor(r, id, { agotamiento: (actorDe(r, id)?.agotamiento ?? 0) + c.agotamiento });
   const m = c.mueve;
   if (m && r.fichas) r = { ...r, fichas: r.fichas.map((f) => (f.id === m.fichaId && f.x === m.de.x && f.y === m.de.y ? { ...f, ...m.a } : f)) };
   return r;

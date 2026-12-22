@@ -78,6 +78,7 @@ export function sumarTirada(r: Records | undefined, t: Tirada, extra: { objeto?:
   const x = base[t.quien] ?? recordsVacios();
   const dados = { ...x.dados };
   for (const d of t.dados) {
+    if (d.valor < 0) continue; // el que resta (Perdición) no es suyo
     const e = dados[d.tipo] ?? { n: 0, suma: 0, maximos: 0, unos: 0 };
     dados[d.tipo] = { n: e.n + 1, suma: e.suma + d.valor, maximos: e.maximos + (d.valor === carasDe(d.tipo) ? 1 : 0), unos: e.unos + (d.valor === 1 ? 1 : 0) };
   }

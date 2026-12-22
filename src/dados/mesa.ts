@@ -301,7 +301,9 @@ function formaDe(tipo: TipoDado): Forma | null {
 
 /** Del valor de la tirada a los dados físicos: el d100 se parte en decenas y unidades, el 10 del d10 es el 0. */
 function piezas(dados: DadoLanzado[]): Pieza[] {
-  return dados.flatMap((d, indice): Pieza[] => {
+  return dados.flatMap((d0, indice): Pieza[] => {
+    // El que resta (Perdición) rueda como los demás: enseña su cara
+    const d = { ...d0, valor: Math.abs(d0.valor) };
     const estilo = d.estilo ? { estilo: d.estilo } : {};
     if (d.tipo === 'd100') {
       const v = d.valor % 100;

@@ -11,6 +11,7 @@ import { nuevoId, primerNombre } from './reglas';
 import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { norm } from './texto';
+import { conTurno } from './duracionTurno';
 
 // ── Dados ──────────────────────────────────────────────────────────
 
@@ -308,7 +309,8 @@ export function aplicarEfecto(e: Estado, ids: string[], efecto: EfectoTemporal |
   const poner = <T extends { id: string; efectos?: EfectoTemporal[] }>(p: T): T => {
     if (!ids.includes(p.id)) return p;
     const id = 'id' in guardado ? (ids.length === 1 ? guardado.id : `${guardado.id}:${p.id}`) : nuevoId('ef');
-    const nuevo: EfectoTemporal = { ...guardado, id };
+    // «Hasta el final de su próximo turno» puesto en ese mismo turno: apunta en cuál (turnos.ts)
+    const nuevo: EfectoTemporal = { ...guardado, duracion: conTurno(guardado.duracion, e), id };
     const resto = (p.efectos ?? []).filter((x) => x.nombre !== nuevo.nombre);
     return { ...p, efectos: [...resto, nuevo] };
   };
@@ -325,6 +327,21 @@ export function aplicarEfecto(e: Estado, ids: string[], efecto: EfectoTemporal |
       return sube ? { ...p, pvActual: Math.min(p.pvActual + sube, hoja(r, p).pvMax.total) } : p;
     }),
   };
+}
+
+/**
+ * Tras recibir daño (del que le llega, ya sin sus defensas): despierta de lo que se acaba al dañarlo (Patrón hipnótico) o le
+ * toca repetir su salvación (Dominar persona).
+ */
+export function trasDano(e: Estado, id: string): Estado {
+  const efectos = (e.personajes.find((x) => x.id === id) ?? e.instancias?.find((x) => x.id === id))?.efectos ?? [];
+  let r = efectos.some((ef) => ef.alDano === 'acaba') ? quitarEfectosSi(e, (p, ef) => p.id === id && ef.alDano === 'acaba') : e;
+  if (efectos.some((ef) => ef.alDano === 'salva' && ef.salvacion && !ef.debeSalvar)) {
+    const deber = <T extends { id: string; efectos?: EfectoTemporal[] }>(x: T): T =>
+      (x.id !== id ? x : { ...x, efectos: x.efectos?.map((ef) => (ef.alDano === 'salva' && ef.salvacion ? { ...ef, debeSalvar: true as const } : ef)) });
+    r = { ...r, personajes: r.personajes.map(deber), ...(r.instancias ? { instancias: r.instancias.map(deber) } : {}) };
+  }
+  return r;
 }
 
 const subePvMax = (ef: EfectoTemporal) => ef.modificadores.some((m) => m.objetivo === 'pvMax' || m.objetivo === 'pvNivel');

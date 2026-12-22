@@ -38,6 +38,7 @@ import { evasionDe, mitadDelTotal, salvacionDeTirada } from './lanzamiento';
 import { tirarSalvacion } from './salvaciones';
 import { salvacionesPedidas } from './salvacionesPendientes';
 import { concentracionDe } from './uso';
+import { trasAtacar } from './trasGolpe';
 import { danosDe, estadosDe, golpesDe, type DetalleGolpe, type EsperaRespuesta, type EstadoGolpe } from './ventanaRespuesta';
 import type {
   Caracteristica, Criatura, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
@@ -476,6 +477,12 @@ function natural(t: Tirada): number | null {
   return t.modo === 'ventaja' ? Math.max(...d20) : t.modo === 'desventaja' ? Math.min(...d20) : d20[0];
 }
 
+/** Lo que era para «su siguiente ataque» o «el siguiente contra él» se gasta con este (trasGolpe.ts). */
+const alAtacar = (e: Estado, id: string, entrada: EntradaRegistro): Estado => {
+  const l = entrada.tipo === 'lanzamiento' ? entrada.lanzamiento.ataques : undefined;
+  return l?.length ? trasAtacar(e, id, l.map((x) => x.actorId)) : e;
+};
+
 /** Aplica el ataque preparado: gasta su coste, baja la vida, pone los estados y deja la tarjeta. Falla si ya no puede. */
 export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entrada: EntradaRegistro): Estado {
   if ((e.registro ?? []).some((x) => x.id === entrada.id)) return e;
@@ -484,7 +491,7 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
   const m = motivoNoPuede(e, i, h);
   if (m) throw new Error(m);
-  const r = aplicarResultado(gastarCoste(e, i, h), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha);
+  const r = aplicarResultado(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha);
   return anotar(r, entrada);
 }
 
@@ -515,7 +522,7 @@ export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entr
   // Las filas de daño aún no van en la tarjeta: mientras espera, la tarjeta las calcula de `espera` (lo que pasará si
   // nadie hace nada); al resolver se ponen las de verdad, sumadas a las de las salvaciones que se tiren mientras
   const { golpes: _g, ...sinGolpes } = entrada.lanzamiento;
-  return anotar(gastarCoste(e, i, h), { ...entrada, lanzamiento: { ...sinGolpes, espera } });
+  return anotar(alAtacar(gastarCoste(e, i, h), i.id, entrada), { ...entrada, lanzamiento: { ...sinGolpes, espera } });
 }
 
 /**

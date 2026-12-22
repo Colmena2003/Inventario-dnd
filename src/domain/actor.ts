@@ -12,7 +12,8 @@ import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
 import { edicionDe, edicionPj } from './ediciones';
 import { hoja } from './hoja';
-import { cambiarPv, fijarPvTemporales } from './personajes';
+import { cambiarPv, fijarPvTemporales, sinCuracion } from './personajes';
+import { trasDano } from './uso';
 import { espacioDe, espacioDeTexto, tamanoDe, type Espacio } from './distancias';
 import type { Caracteristica, Criatura, DetalleCondicion, EfectoTemporal, Estado, Instancia, Movimiento5e, Tamano } from './tipos';
 import { CARACTERISTICA_DE_NOMBRE, norm as normTexto } from './texto';
@@ -120,9 +121,19 @@ export function espacioCriatura(c?: Pick<Criatura, 'espacio' | 'habilidades'>): 
   return null;
 }
 
-/** Las velocidades de una criatura con lo que le hacen sus condiciones y su agotamiento (a un personaje se lo cuenta su hoja). */
-function velocidadCon(v: Partial<Record<Movimiento5e, number>>, cond: ReturnType<typeof efectosCondiciones>): Partial<Record<Movimiento5e, number>> {
-  if (cond.velocidadCero.length) return { caminar: 0 };
+/** Las velocidades de una criatura con lo que le hacen sus efectos, sus condiciones y su agotamiento (a un personaje se lo cuenta su hoja). */
+function velocidadCon(v0: Partial<Record<Movimiento5e, number>>, cond: ReturnType<typeof efectosCondiciones>, mods: ModActivo[]): Partial<Record<Movimiento5e, number>> {
+  const hay = (o: ModActivo['objetivo']) => mods.some((m) => m.objetivo === o);
+  if (cond.velocidadCero.length || hay('velocidadCero')) return { caminar: 0 };
+  let v = v0;
+  if (mods.some((m) => m.objetivo.startsWith('vel'))) {
+    const tope = Math.min(...mods.filter((m) => m.objetivo === 'velocidadMax').map((m) => m.valor ?? Infinity));
+    v = Object.fromEntries((Object.entries({ caminar: 30, ...v0 }) as [Movimiento5e, number][]).map(([k, n]) => {
+      const conSuma = n > 0 ? n + sumaMods(mods, 'velocidad') + sumaMods(mods, `vel:${k}`) : n;
+      const doble = hay('velocidadDoble') ? conSuma * 2 : conSuma;
+      return [k, Math.max(0, Math.min(tope, hay('velocidadMitad') ? Math.floor(doble / 2) : doble))];
+    }));
+  }
   if (!cond.velocidadMitad.length && !cond.penVelocidad) return v;
   return Object.fromEntries(Object.entries({ caminar: 30, ...v }).map(([k, n]) => [k, Math.max(0, (cond.velocidadMitad.length ? Math.floor(n / 2) : n) - Math.abs(cond.penVelocidad))]));
 }
@@ -162,7 +173,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl, tokenUrl: c?.tokenUrl,
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: caBase === undefined ? undefined : caBase + sumaMods(mods, 'ca'),
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
-    salvaciones: salvacionesCriatura(c), velocidad: velocidadCon(velocidadesDeTexto(c?.velocidad), cond),
+    salvaciones: salvacionesCriatura(c), velocidad: velocidadCon(velocidadesDeTexto(c?.velocidad), cond, mods),
     tamano: tamanoDe(c?.tamano), espacio: espacioDe(tamanoDe(c?.tamano), (i.forma ? null : espacioDeTexto(i.espacio)) ?? espacioCriatura(c)),
     // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
     // con la edición de la campaña
@@ -293,8 +304,8 @@ export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string;
   if (!a) throw sinActor();
   const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico, o.plateado);
   if (dano <= 0) return { estado: e, dano: 0, defensa };
-  if (a.tipo === 'personaje') return { estado: recibirDano(e, id, dano), dano, defensa };
-  const estado = fijarInstancia(e, id, (i) => conDanoCriatura(i, dano));
+  if (a.tipo === 'personaje') return { estado: trasDano(recibirDano(e, id, dano), id), dano, defensa };
+  const estado = trasDano(fijarInstancia(e, id, (i) => conDanoCriatura(i, dano)), id);
   return { estado, dano, defensa };
 }
 
@@ -305,16 +316,16 @@ export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string;
 export function danarAjustado(e: Estado, id: string, n: number): Estado {
   const dano = Math.max(0, Math.floor(n));
   if (!dano) return e;
-  if (e.personajes.some((p) => p.id === id)) return recibirDano(e, id, dano);
+  if (e.personajes.some((p) => p.id === id)) return trasDano(recibirDano(e, id, dano), id);
   if (!instancia(e, id)) throw sinActor();
-  return fijarInstancia(e, id, (i) => conDanoCriatura(i, dano));
+  return trasDano(fijarInstancia(e, id, (i) => conDanoCriatura(i, dano)), id);
 }
 
 /** Curación a cualquier actor (sin pasar de sus PV máximos). */
 export function curarActor(e: Estado, id: string, n: number): Estado {
   if (e.personajes.some((p) => p.id === id)) return cambiarPv(e, id, Math.max(0, n)).estado;
   if (!instancia(e, id)) throw sinActor();
-  return fijarInstancia(e, id, (i) => ({ ...i, pvActual: Math.min(i.pvMax, i.pvActual + Math.max(0, Math.floor(n))) }));
+  return fijarInstancia(e, id, (i) => (sinCuracion(i) ? i : { ...i, pvActual: Math.min(i.pvMax, i.pvActual + Math.max(0, Math.floor(n))) }));
 }
 
 /** PV temporales a cualquier actor [5e: no se suman, se quedan los nuevos]. */

@@ -142,7 +142,10 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   const nombre = (id: IdCondicion) => `${a.nombre}: ${defCondicion(id).nombre.toLowerCase()}`;
   for (const id of ['cegado', 'apresado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado'] as const) if (ids.has(id)) r.vent.push(nombre(id));
   if (ids.has('derribado')) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
-  if (ids.has('invisible')) r.desv.push(nombre('invisible'));
+  // Una luz que lo perfila (Fuego feérico): ser invisible no le vale
+  const perfilado = a.efectos.some((ef) => ef.contra?.sinInvisible);
+  if (ids.has('invisible') && !perfilado) r.desv.push(nombre('invisible'));
+  for (const ef of a.efectos) if (ef.contra?.deTodos && ef.contra.ventaja) r.vent.push(ef.nombre);
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
   if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
   // Ataque temerario: quien lo usó recibe los ataques con ventaja hasta su próximo turno
@@ -151,8 +154,10 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   if (yo) {
     if (escondido(e, yo.id)) r.vent.push('no le ven');
     // Las marcas de los rasgos: ventaja contra quien uno marcó (Voto de enemistad) y la desventaja del marcado contra él
-    for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja) r.vent.push(ef.nombre);
+    for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja && !ef.contra.deTodos) r.vent.push(ef.nombre);
     for (const ef of yo.efectos) if (ef.lanzadorId === objetivoId && ef.contra?.desventajaSuya) r.desv.push(ef.nombre);
+    // Duelo obligado: contra cualquiera que no sea quien le retó
+    for (const ef of yo.efectos) if (ef.contra?.desventajaOtros && ef.lanzadorId !== objetivoId) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
     // repite lo que ya dicen cegado, invisible o escondido)
     const mias = new Set(efectosCondiciones(yo, edicionDeActor(e, yo.id), yo.inmuneCondiciones).activas);

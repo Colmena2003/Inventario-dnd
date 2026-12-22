@@ -10,6 +10,7 @@ import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
 import type { Plantilla } from './areasMesa';
 import type { PendienteObjetivo } from './salvacionesPendientes';
+import type { AlImpactar } from './trasGolpe';
 import type { Area } from './alcances';
 import type { EsperaRespuesta } from './ventanaRespuesta';
 
@@ -145,6 +146,28 @@ export interface EfectoTemporal {
   guarda?: Guarda;
   /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
   acabaAl?: 'atacar' | 'atacar-o-lanzar';
+  /** La salvación que repite quien lo lleva para librarse (turnos.ts); al superarla se va con las condiciones de su lanzamiento. */
+  salvacion?: SalvacionRepetida;
+  /** El turno (su `turnoDesde`) en el que ya la repitió y falló. */
+  salvadaEn?: number;
+  /** Al recibir daño se acaba (Patrón hipnótico) o le toca repetir la salvación (Dominar persona). */
+  alDano?: 'acaba' | 'salva';
+  /** Ha recibido daño y le debe esa salvación. */
+  debeSalvar?: true;
+}
+
+/** La salvación que se repite para acabar con un efecto, y lo que le pasa cada vez que la falla. */
+export interface SalvacionRepetida {
+  car: Caracteristica;
+  cd: number;
+  /** `dano`: solo cuando recibe daño. */
+  cuando: 'inicio' | 'fin' | 'dano';
+  /** Al fallar recibe este daño (Asesino fantasmal). */
+  dano?: { formula: string; tipo?: string };
+  /** Al fallar gana un nivel de agotamiento (Visión de eones). */
+  agotamiento?: true;
+  /** Cuántas tiene que superar o fallar para que se decida (Carne a piedra: 3 y 3); sin él, una superada basta y no deja de repetirse. */
+  hacen?: { exitos: number; fallos: number; /** Lo que le queda al llegar a los fallos. */ alFallar?: string[]; exitosVan?: number; fallosVan?: number };
 }
 
 /** `pv`: absorbe solo, hasta 0, y se repone. `dados`: los d8 que le quedan, que se gastan al recibir daño. */
@@ -160,6 +183,14 @@ export interface ContraMarcado {
   condicion?: string;
   /** El marcado tiene desventaja contra quien lo marcó. */
   desventajaSuya?: true;
+  /** El marcado tiene desventaja contra todos menos quien lo marcó (Duelo obligado). */
+  desventajaOtros?: true;
+  /** La ventaja es de cualquiera que le ataque, no solo de quien lo marcó (Fuego feérico). */
+  deTodos?: true;
+  /** Se gasta con el siguiente ataque contra él (Saeta guía). */
+  unaVez?: true;
+  /** No le vale ser invisible (Fuego feérico, Luz estelar). */
+  sinInvisible?: true;
 }
 
 /** En qué convierte un conjuro a su objetivo: la ficha copiada del compendio y las reglas con las que se lanzó. */
@@ -183,7 +214,11 @@ export interface AreaEnMapa {
   color: string;
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };
-  dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' };
+  dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' };
+  /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */
+  nivel?: number;
+  /** Su suelo es terreno difícil: para todos o solo para los enemigos de quien lo lanza. */
+  dificil?: 'todos' | 'enemigos';
 }
 
 /** De dónde sale un rasgo o habilidad del personaje; decide su icono y su etiqueta. */
@@ -780,7 +815,10 @@ export type ObjetivoMod =
   // Economía de acción (economia.ts): acciones, adicionales y reacciones de más (Acelerar, un rasgo, un objeto)
   | 'acciones' | 'adicionales' | 'reacciones'
   // [5e] Acelerar (Haste): dobla todas sus velocidades
-  | 'velocidadDoble';
+  | 'velocidadDoble'
+  // Lo que dejan los conjuros en quien falla (efectosConjuro.ts): suma o resta a todas sus velocidades, a la mitad, a 0, un
+  // tope, y sin recuperar PV o sin ataques de oportunidad
+  | 'velocidad' | 'velocidadMitad' | 'velocidadCero' | 'velocidadMax' | 'sinCuracion' | 'sinOportunidad';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
@@ -1544,7 +1582,7 @@ export interface ParteDano {
 export interface DanoPendiente {
   partes: ParteDano[];
   /** Lo que hace al que supera la salvación. */
-  alSuperar?: 'mitad' | 'nada';
+  alSuperar?: 'mitad' | 'nada' | 'todo';
   /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
   car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
@@ -1703,6 +1741,8 @@ export type EntradaRegistro = {
     alcance?: string;
     /** En un ataque cuerpo a cuerpo: va sin intención de matar (pasivas.ts); a 0 PV, la criatura queda inconsciente. */
     noLetal?: true;
+    /** En un ataque: lo que deja en su objetivo si impacta (Rayo de escarcha, los castigos): trasGolpe.ts. */
+    alImpactar?: AlImpactar[];
   }
   /** Quien ataca (o el DM) confirma si el ataque `respondeA` impacta. No sale suelta: la enseña su ataque. */
   | { tipo: 'impacto'; respondeA: string; impacta: boolean }

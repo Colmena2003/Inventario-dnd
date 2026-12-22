@@ -196,16 +196,18 @@ function ConAyuda({ ayuda, className, style, children }: { ayuda: ReactNode; cla
  * el 1 en rojo; los d20 que no cuentan por ventaja o desventaja, tachados.
  */
 function Cuenta({ dados, modificador, fuera }: { dados: { tipo: TipoDado; valor: number }[]; modificador: number; fuera?: Set<number> }) {
-  const grupos: { tipo: TipoDado; xs: { valor: number; i: number }[] }[] = [];
+  const grupos: { tipo: TipoDado; menos: boolean; xs: { valor: number; i: number }[] }[] = [];
   dados.forEach((d, i) => {
-    const g = grupos.find((x) => x.tipo === d.tipo);
-    if (g) g.xs.push({ valor: d.valor, i }); else grupos.push({ tipo: d.tipo, xs: [{ valor: d.valor, i }] });
+    // Los que restan (Perdición), aparte y con su signo
+    const menos = d.valor < 0, valor = Math.abs(d.valor);
+    const g = grupos.find((x) => x.tipo === d.tipo && x.menos === menos);
+    if (g) g.xs.push({ valor, i }); else grupos.push({ tipo: d.tipo, menos, xs: [{ valor, i }] });
   });
   return (
     <span className="tj-cuenta">
       {grupos.map((g, k) => (
-        <span key={g.tipo}>
-          {k > 0 && <i> + </i>}
+        <span key={`${g.tipo}${g.menos}`}>
+          {(k > 0 || g.menos) && <i> {g.menos ? '−' : '+'} </i>}
           {g.xs.length > 1 && <i>(</i>}
           {g.xs.map((x, j) => (
             <span key={x.i}>

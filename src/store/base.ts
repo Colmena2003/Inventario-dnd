@@ -9,6 +9,7 @@ import { QUIEN_DM } from '../domain/dados';
 import { primerNombre } from '../domain/reglas';
 import { motivoSinPermiso, soloMirar, type Rol } from '../domain/roles';
 import type { EfectoAtaque, EntradaRegistro, Estado, Objeto, RefAtaque, SiguienteDano } from '../domain/tipos';
+import type { AlImpactar } from '../domain/trasGolpe';
 
 /** Avisa de que algo no se ha hecho por falta de permiso (lo enseña App en el pie). */
 export const avisarPermiso = (motivo: string) => window.dispatchEvent(new CustomEvent<string>('cofre:aviso', { detail: motivo }));
@@ -28,6 +29,8 @@ export type ExtraTirada = {
   cobertura?: Record<string, number>;
   /** Si impacta, es crítico (paralizado o inconsciente a 5 pies). */
   criticoSiImpacta?: true;
+  /** Lo que deja en su objetivo si impacta (trasGolpe.ts). */
+  alImpactar?: AlImpactar[];
   /** La ayuda de un aliado que gasta este ataque (Economia.ayuda). */
   ayuda?: string;
   /** Hasta dónde llega el ataque: sale en pequeño en su mensaje. */

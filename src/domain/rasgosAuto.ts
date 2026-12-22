@@ -705,7 +705,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         // Cada uno tira la suya con su botón (salvacionesPendientes.ts): lo que le pasa según salga, ya calculado
         const fallo = falloDe(e, p, h, op, cd);
         const bruto = conDano ? cantidad : 0;
-        const danoSi = (supera: boolean) => (conDano ? { dano: ajustarDano(a, !supera ? bruto : alSuperar === 'mitad' ? Math.floor(bruto / 2) : 0, etiqueta, true).dano } : {});
+        const danoSi = (supera: boolean) => (conDano ? { dano: ajustarDano(a, !supera ? bruto : alSuperar === 'todo' ? bruto : alSuperar === 'mitad' ? Math.floor(bruto / 2) : 0, etiqueta, true).dano } : {});
         const falla: Consecuencia = {
           ...danoSi(false),
           ...(fallo?.condicion ? { condiciones: { anadir: [fallo.condicion], detalle: fallo.detalle } } : {}),
@@ -728,7 +728,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       }
       if (conDano) {
         const bruto = cantidad;
-        const n = ajustarDano(a, !s.supera ? bruto : alSuperar === 'mitad' ? Math.floor(bruto / 2) : 0, etiqueta, true).dano;
+        const n = ajustarDano(a, !s.supera ? bruto : alSuperar === 'todo' ? bruto : alSuperar === 'mitad' ? Math.floor(bruto / 2) : 0, etiqueta, true).dano;
         if (n > 0) plan.dano = n;
         golpes.push({ personajeId: id, nombre, n, ...(s.supera ? { supera: true } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax });
       }

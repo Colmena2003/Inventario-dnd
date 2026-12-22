@@ -883,7 +883,7 @@
   "wiki": "https://5e.tools/spells.html#animal%20friendship_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/animal-friendship.webp",
   "iconoArchivo": "conjuros/animal-friendship.webp",
   "coste": "Acción · Nivel 1",
@@ -918,8 +918,7 @@
     "s": true,
     "m": true,
     "material": "a morsel of food"
-   },
-   "pendiente": "Solo bestias con INT inferior a 4"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -937,7 +936,7 @@
   "wiki": "https://5e.tools/spells.html#animal%20friendship_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/animal-friendship.webp",
   "iconoArchivo": "conjuros/animal-friendship.webp",
   "coste": "Acción · Nivel 1",
@@ -972,8 +971,7 @@
     "s": true,
     "m": true,
     "material": "a morsel of food"
-   },
-   "pendiente": "Solo bestias con INT inferior a 4"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -2233,7 +2231,7 @@
   "wiki": "https://5e.tools/spells.html#arms%20of%20hadar_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/arms-of-hadar.webp",
   "iconoArchivo": "conjuros/arms-of-hadar.webp",
   "coste": "Acción · Nivel 1",
@@ -2261,8 +2259,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si falla, sin reacciones hasta su turno"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -2287,7 +2284,7 @@
   "wiki": "https://5e.tools/spells.html#arms%20of%20hadar_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/arms-of-hadar.webp",
   "iconoArchivo": "conjuros/arms-of-hadar.webp",
   "coste": "Acción · Nivel 1",
@@ -2315,8 +2312,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si falla, sin reacciones hasta su turno"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -3128,7 +3124,7 @@
   "wiki": "https://5e.tools/spells.html#bane_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bane-spell.webp",
   "iconoArchivo": "conjuros/bane-spell.webp",
   "coste": "Acción · Nivel 1",
@@ -3163,8 +3159,7 @@
     "s": true,
     "m": true,
     "material": "a drop of blood"
-   },
-   "pendiente": "Los que fallan restan 1d4 a ataques y salvaciones"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -3182,7 +3177,7 @@
   "wiki": "https://5e.tools/spells.html#bane_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bane-spell.webp",
   "iconoArchivo": "conjuros/bane-spell.webp",
   "coste": "Acción · Nivel 1",
@@ -3218,8 +3213,7 @@
     "s": true,
     "m": true,
     "material": "a drop of blood"
-   },
-   "pendiente": "Los que fallan restan 1d4 a ataques y salvaciones"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -3372,7 +3366,7 @@
     "m": true,
     "material": "an item distasteful to the target"
    },
-   "pendiente": "Desaparece mientras dure"
+   "pendiente": "Esconde su ficha mientras dure; al acabar reaparece donde estaba"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -3429,7 +3423,7 @@
     "m": true,
     "material": "a pentacle"
    },
-   "pendiente": "Desaparece mientras dure"
+   "pendiente": "Esconde su ficha mientras dure; al acabar reaparece donde estaba"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -3881,7 +3875,7 @@
   "wiki": "https://5e.tools/spells.html#befuddlement_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/befuddlement-8877d8a8.webp",
   "iconoArchivo": "conjuros/propios/befuddlement-8877d8a8.webp",
   "coste": "Acción · Nivel 8",
@@ -3910,8 +3904,7 @@
     "s": true,
     "m": true,
     "material": "a key ring with no keys"
-   },
-   "pendiente": "Si falla, no puede lanzar conjuros ni usar la acción Magia; repite la salvación cada 30 días"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -3967,7 +3960,6 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Con espacio de nivel 4, concentración hasta 10 minutos; de nivel 5 o más, sin concentración y más tiempo",
    "modos": [
     {
      "nombre": "Una característica",
@@ -4056,7 +4048,8 @@
       }
      }
     }
-   ]
+   ],
+   "pendiente": "Con espacio de nivel 5 o más dura más y no pide concentración"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -4105,7 +4098,6 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Con espacio de nivel 4, concentración hasta 10 minutos; de nivel 5 o más, sin concentración y más tiempo",
    "modos": [
     {
      "nombre": "Una característica",
@@ -4194,7 +4186,8 @@
       }
      }
     }
-   ]
+   ],
+   "pendiente": "Con espacio de nivel 5 o más dura más y no pide concentración"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -4974,7 +4967,7 @@
   "wiki": "https://5e.tools/spells.html#blinding%20smite_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blinding-smite.webp",
   "iconoArchivo": "conjuros/blinding-smite.webp",
   "coste": "Acción adicional · Nivel 3",
@@ -4997,8 +4990,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Tras impactar, queda cegado; salva CON al final de cada turno para acabar"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -5018,7 +5010,7 @@
   "wiki": "https://5e.tools/spells.html#blindness%2Fdeafness_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blindness.webp",
   "iconoArchivo": "conjuros/blindness.webp",
   "coste": "Acción · Nivel 2",
@@ -5052,7 +5044,6 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Cegado o ensordecido; repite la salvación cada turno",
    "modos": [
     {
      "nombre": "Cegado",
@@ -5086,7 +5077,7 @@
   "wiki": "https://5e.tools/spells.html#blindness%2Fdeafness_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blindness.webp",
   "iconoArchivo": "conjuros/blindness.webp",
   "coste": "Acción · Nivel 2",
@@ -5120,7 +5111,6 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Cegado o ensordecido; repite la salvación cada turno",
    "modos": [
     {
      "nombre": "Cegado",
@@ -5681,7 +5671,7 @@
   "wiki": "https://5e.tools/spells.html#cacophonic%20shield_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/cacophonic-shield-183cf54d.webp",
   "iconoArchivo": "conjuros/propios/cacophonic-shield-183cf54d.webp",
   "coste": "Acción · Nivel 3",
@@ -5716,8 +5706,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Puede dejar ensordecido: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -6111,7 +6100,7 @@
   "wiki": "https://5e.tools/spells.html#cause%20fear_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/cause-fear-c53527bf.webp",
   "iconoArchivo": "conjuros/propios/cause-fear-c53527bf.webp",
   "coste": "Acción · Nivel 1",
@@ -6143,8 +6132,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Puede dejar asustado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -6398,7 +6386,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado; ventaja en la salvación si estás luchando contra él"
+   "pendiente": "Al acabar, sabe que le has hechizado"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -6452,7 +6440,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado; ventaja en la salvación si estás luchando contra él"
+   "pendiente": "Al acabar, sabe que le has hechizado"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -6506,7 +6494,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado; ventaja en la salvación si estás luchando contra él"
+   "pendiente": "Al acabar, sabe que le has hechizado"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -6560,7 +6548,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado; ventaja en la salvación si estás luchando contra él"
+   "pendiente": "Al acabar, sabe que le has hechizado"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -6578,7 +6566,7 @@
   "wiki": "https://5e.tools/spells.html#chill%20touch_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bone-chill.webp",
   "iconoArchivo": "conjuros/bone-chill.webp",
   "coste": "Acción",
@@ -6605,8 +6593,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "El objetivo no recupera PV hasta tu siguiente turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -6631,7 +6618,7 @@
   "wiki": "https://5e.tools/spells.html#chill%20touch_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/bone-chill.webp",
   "iconoArchivo": "conjuros/bone-chill.webp",
   "coste": "Acción",
@@ -6657,8 +6644,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si impacta, no recupera PV hasta el final de tu siguiente turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -7541,7 +7527,7 @@
   "wiki": "https://5e.tools/spells.html#color%20spray_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/colour-spray.webp",
   "iconoArchivo": "conjuros/colour-spray.webp",
   "coste": "Acción · Nivel 1",
@@ -7572,8 +7558,7 @@
     "s": true,
     "m": true,
     "material": "a pinch of colorful sand"
-   },
-   "pendiente": "Cono de 15 pies: si falla, cegado hasta el final de tu siguiente turno"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -7624,7 +7609,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Cumple la orden de una palabra en su turno"
+   "pendiente": "Di la orden de una palabra"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -7671,11 +7656,11 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Cumple la orden de una palabra en su turno",
    "duracion": {
     "tipo": "tiempo",
     "segundos": 6
-   }
+   },
+   "pendiente": "Di la orden de una palabra"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -7880,7 +7865,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Desventaja al atacar a otros; le cuesta alejarse de ti"
+   "pendiente": "Acaba si atacas a otro o si un aliado tuyo le daña"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -7927,7 +7912,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Desventaja al atacar a otros; le cuesta alejarse de ti"
+   "pendiente": "Acaba si atacas a otro o si un aliado tuyo le daña"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -8085,7 +8070,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Los que fallan se mueven en la dirección que elijas en su turno (lo mandas con una acción adicional)"
+   "pendiente": "Con tu acción adicional eliges hacia dónde se mueven"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -8133,7 +8118,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Los que fallan se mueven en la dirección que elijas en su turno (lo mandas con una acción adicional)"
+   "pendiente": "Con tu acción adicional eliges hacia dónde se mueven"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -8265,7 +8250,7 @@
   "wiki": "https://5e.tools/spells.html#confusion_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/confusion.webp",
   "iconoArchivo": "conjuros/confusion.webp",
   "coste": "Acción · Nivel 4",
@@ -8303,8 +8288,7 @@
     "s": true,
     "m": true,
     "material": "three nut shells"
-   },
-   "pendiente": "Los que fallan actúan al azar"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -8322,7 +8306,7 @@
   "wiki": "https://5e.tools/spells.html#confusion_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/confusion.webp",
   "iconoArchivo": "conjuros/confusion.webp",
   "coste": "Acción · Nivel 4",
@@ -8360,8 +8344,7 @@
     "s": true,
     "m": true,
     "material": "three nut shells"
-   },
-   "pendiente": "Esfera de 10 pies: sin reacciones ni acciones adicionales y tira 1d10 cada turno; repite al final de cada turno"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -9400,7 +9383,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Si impacta, envenenado; tras 3 salvaciones falladas, enferma 7 días"
+   "pendiente": "Elige la enfermedad: empieza al fallar la tercera salvación"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -9445,7 +9428,6 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Envenenado y desventaja en salvaciones de la característica elegida; repite hasta 3 éxitos o 3 fallos",
    "elige": {
     "titulo": "Característica",
     "opciones": [
@@ -9456,7 +9438,8 @@
      "Sabiduría",
      "Carisma"
     ]
-   }
+   },
+   "pendiente": "Desventaja en las salvaciones de la característica que elijas"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -10752,7 +10735,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Ataca a quien tú elijas; repite la salvación cada turno"
+   "pendiente": "Cada turno gastas tu acción para mantener el control"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -10803,7 +10786,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Ataca a quien tú elijas; repite la salvación cada turno"
+   "pendiente": "Cada turno gastas tu acción para mantener el control"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -11259,7 +11242,7 @@
   "wiki": "https://5e.tools/spells.html#dark%20star_egw",
   "fuente": "EGW",
   "libro": "Explorer's Guide to Wildemount",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/dark-star-ecebcee6.webp",
   "iconoArchivo": "conjuros/propios/dark-star-ecebcee6.webp",
   "coste": "Acción · Nivel 8",
@@ -11288,8 +11271,7 @@
     "s": true,
     "m": true,
     "material": "a shard of onyx and a drop of the caster's blood, both of which the spell consumes"
-   },
-   "pendiente": "Puede dejar ensordecido. Crea terreno difícil: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -12100,7 +12082,7 @@
   "wiki": "https://5e.tools/spells.html#destructive%20wave_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/destructive-wave.webp",
   "iconoArchivo": "conjuros/destructive-wave.webp",
   "coste": "Acción · Nivel 5",
@@ -12127,7 +12109,6 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Elige a quién afecta; si falla, cae derribado",
    "elige": {
     "titulo": "Segundo daño",
     "opciones": [
@@ -12164,7 +12145,7 @@
   "wiki": "https://5e.tools/spells.html#destructive%20wave_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/destructive-wave.webp",
   "iconoArchivo": "conjuros/destructive-wave.webp",
   "coste": "Acción · Nivel 5",
@@ -12191,7 +12172,6 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Elige a quién afecta; si falla, cae derribado",
    "elige": {
     "titulo": "Segundo daño",
     "opciones": [
@@ -12906,7 +12886,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar derribado, agotamiento: los detalles, en el texto"
+   "pendiente": "Dentro del área no se recuperan PV"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -13356,7 +13336,7 @@
   "wiki": "https://5e.tools/spells.html#disruptive%20tune_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/disruptive-tune-e4d7c649.webp",
   "iconoArchivo": "conjuros/propios/disruptive-tune-e4d7c649.webp",
   "coste": "Acción · Nivel 2",
@@ -13391,8 +13371,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -13435,7 +13414,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Si falla, gasta su reacción en huir"
+   "pendiente": "Mueve al que falla lo más lejos que pueda de ti"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -13485,7 +13464,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Si falla, gasta su reacción en huir"
+   "pendiente": "Mueve al que falla lo más lejos que pueda de ti"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -13876,7 +13855,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Según sus PV: 50 o menos, ensordecido; 40 o menos, también cegado; 30 o menos, también aturdido; 20 o menos, muere. Los extraplanares vuelven a su plano"
+   "pendiente": "Celestiales, elementales, feéricos e infernales que fallen vuelven a su plano"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -13918,7 +13897,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Según sus PV: 50 o menos, ensordecido; 40 o menos, también cegado; 30 o menos, también aturdido; 20 o menos, muere. Los extraplanares vuelven a su plano"
+   "pendiente": "Celestiales, elementales, feéricos e infernales que fallen vuelven a su plano"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -13968,7 +13947,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizada a tus órdenes; ventaja si estás luchando con ella"
+   "pendiente": "Dale las órdenes por telepatía: obedece lo mejor que puede"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -14018,7 +13997,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizada a tus órdenes; ventaja si estás luchando con ella"
+   "pendiente": "Dale las órdenes por telepatía: obedece lo mejor que puede"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -14069,7 +14048,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado a tus órdenes; repite la salvación cada vez que recibe daño"
+   "pendiente": "Dale las órdenes por telepatía: obedece lo mejor que puede"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -14120,7 +14099,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado a tus órdenes; repite la salvación cada vez que recibe daño"
+   "pendiente": "Dale las órdenes por telepatía: obedece lo mejor que puede"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -14170,7 +14149,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado a tus órdenes; repite la salvación al recibir daño"
+   "pendiente": "Dale las órdenes por telepatía: obedece lo mejor que puede"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -14220,7 +14199,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado a tus órdenes; repite la salvación al recibir daño"
+   "pendiente": "Dale las órdenes por telepatía: obedece lo mejor que puede"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -14238,7 +14217,7 @@
   "wiki": "https://5e.tools/spells.html#doomtide_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/doomtide-6e0b9be4.webp",
   "iconoArchivo": "conjuros/propios/doomtide-6e0b9be4.webp",
   "coste": "Acción · Nivel 4",
@@ -14275,8 +14254,7 @@
     "s": true,
     "m": true,
     "material": "soot and a dried eel"
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -14943,7 +14921,7 @@
     "m": true,
     "material": "a pinch of dust"
    },
-   "pendiente": "Mueve a la fuerza: los detalles, en el texto"
+   "pendiente": "Con tu acción adicional lo mueves hasta 30 pies"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -14968,7 +14946,7 @@
   "wiki": "https://5e.tools/spells.html#earth%20tremor_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/earth-tremor-02e67f10.webp",
   "iconoArchivo": "conjuros/propios/earth-tremor-02e67f10.webp",
   "coste": "Acción · Nivel 1",
@@ -14996,8 +14974,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Puede dejar derribado. Crea terreno difícil: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15022,7 +14999,7 @@
   "wiki": "https://5e.tools/spells.html#earthbind_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/earthbind-1331423a.webp",
   "iconoArchivo": "conjuros/propios/earthbind-1331423a.webp",
   "coste": "Acción · Nivel 2",
@@ -15053,8 +15030,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -15106,7 +15082,7 @@
     "m": true,
     "material": "a pinch of dirt, a piece of rock, and a lump of clay"
    },
-   "pendiente": "Terreno difícil en un círculo de 100 pies; al empezar tu turno, los que estén en el suelo salvan DES o caen derribados, y se rompe la concentración"
+   "pendiente": "La concentración se salva con CON y no caer, con DES: aquí se tira una vez. Grietas y derrumbes, a mano"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15165,7 +15141,7 @@
     "m": true,
     "material": "a fractured rock"
    },
-   "pendiente": "Terreno difícil en un círculo de 100 pies; al empezar tu turno, los que estén en el suelo salvan DES o caen derribados, y se rompe la concentración"
+   "pendiente": "Grietas y derrumbes, a mano"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15714,7 +15690,7 @@
   "wiki": "https://5e.tools/spells.html#enemies%20abound_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/enemies-abound-099bbf0a.webp",
   "iconoArchivo": "conjuros/propios/enemies-abound-099bbf0a.webp",
   "coste": "Acción · Nivel 3",
@@ -15746,8 +15722,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Puede dejar asustado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -16363,7 +16338,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "En tu siguiente impacto; si falla, queda apresado y recibe el daño cada turno"
+   "pendiente": "Se suelta con una acción: Fuerza (Atletismo) contra tu CD"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -16423,7 +16398,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Terreno difícil; los que fallan quedan apresados"
+   "pendiente": "Se suelta con una acción y una prueba de Fuerza contra tu CD"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -16476,7 +16451,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Terreno difícil; los que fallan quedan apresados"
+   "pendiente": "Se suelta con una acción y una prueba de Fuerza contra tu CD"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -16494,7 +16469,7 @@
   "wiki": "https://5e.tools/spells.html#enthrall_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enthrall.webp",
   "iconoArchivo": "conjuros/enthrall.webp",
   "coste": "Acción · Nivel 2",
@@ -16523,8 +16498,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Desventaja en Percepción para notar a otros"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -16542,7 +16516,7 @@
   "wiki": "https://5e.tools/spells.html#enthrall_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/enthrall.webp",
   "iconoArchivo": "conjuros/enthrall.webp",
   "coste": "Acción · Nivel 2",
@@ -16572,8 +16546,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "−10 a Sabiduría (Percepción) y a la Percepción pasiva; los que luchan contigo la superan solos"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -16591,7 +16564,7 @@
   "wiki": "https://5e.tools/spells.html#entrancing%20mirrors_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/entrancing-mirrors-8cff6e12.webp",
   "iconoArchivo": "conjuros/propios/entrancing-mirrors-8cff6e12.webp",
   "coste": "Acción · Nivel 8",
@@ -16625,8 +16598,7 @@
     "s": true,
     "m": true,
     "material": "a mirror shard"
-   },
-   "pendiente": "Puede dejar aturdido: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -16651,7 +16623,7 @@
   "wiki": "https://5e.tools/spells.html#erupting%20earth_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/erupting-earth-636db1b0.webp",
   "iconoArchivo": "conjuros/propios/erupting-earth-636db1b0.webp",
   "coste": "Acción · Nivel 3",
@@ -16684,8 +16656,7 @@
     "s": true,
     "m": true,
     "material": "a piece of obsidian"
-   },
-   "pendiente": "Crea terreno difícil: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -16852,7 +16823,7 @@
     "m": true,
     "material": "a piece of tentacle from a giant octopus or a giant squid"
    },
-   "pendiente": "Terreno difícil; los que fallan, apresados y con 3d6 cada turno"
+   "pendiente": "Se suelta con una acción y una prueba contra tu CD"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -16913,7 +16884,7 @@
     "m": true,
     "material": "a tentacle"
    },
-   "pendiente": "Terreno difícil; si falla, apresado. Se repite al entrar o acabar el turno dentro"
+   "pendiente": "Se suelta con una acción y una prueba contra tu CD"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -17321,7 +17292,7 @@
   "wiki": "https://5e.tools/spells.html#faerie%20fire_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/faerie-fire.webp",
   "iconoArchivo": "conjuros/faerie-fire.webp",
   "coste": "Acción · Nivel 1",
@@ -17355,8 +17326,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Los que fallan dan ventaja a quien les ataque y no pueden ser invisibles"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -17374,7 +17344,7 @@
   "wiki": "https://5e.tools/spells.html#faerie%20fire_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/faerie-fire.webp",
   "iconoArchivo": "conjuros/faerie-fire.webp",
   "coste": "Acción · Nivel 1",
@@ -17408,8 +17378,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Los que fallan dan ventaja a quien les ataque y no pueden ser invisibles"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -17612,7 +17581,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   "pendiente": "Si le haces daño o le pides algo suicida, acaba"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -17668,7 +17637,7 @@
     "m": true,
     "material": "a white feather or the heart of a hen"
    },
-   "pendiente": "Los que fallan sueltan lo que llevan y huyen asustados"
+   "pendiente": "Si acaba su turno sin verte, repite la salvación"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -17724,7 +17693,7 @@
     "m": true,
     "material": "a white feather"
    },
-   "pendiente": "Los que fallan sueltan lo que llevan y huyen asustados"
+   "pendiente": "Si acaba su turno sin verte, repite la salvación"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -17850,7 +17819,7 @@
   "wiki": "https://5e.tools/spells.html#feeblemind_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/feeblemind-c32817df.webp",
   "iconoArchivo": "conjuros/propios/feeblemind-c32817df.webp",
   "coste": "Acción · Nivel 8",
@@ -17879,8 +17848,7 @@
     "s": true,
     "m": true,
     "material": "a handful of clay, crystal, glass, or mineral spheres"
-   },
-   "pendiente": "Si falla, su INT y su CAR pasan a 1 y no puede lanzar conjuros; repite la salvación cada 30 días"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -18015,7 +17983,7 @@
   "wiki": "https://5e.tools/spells.html#festering%20blast_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/festering-blast-f9989526.webp",
   "iconoArchivo": "conjuros/propios/festering-blast-f9989526.webp",
   "coste": "Acción · Nivel 4",
@@ -18046,8 +18014,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Puede dejar envenenado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -19589,7 +19556,7 @@
     "m": true,
     "material": "a pinch of lime, water, and earth"
    },
-   "pendiente": "Apresado; tras 3 salvaciones falladas, petrificado"
+   "pendiente": "Si mantienes la concentración hasta el final, queda petrificado para siempre"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -19641,7 +19608,7 @@
     "m": true,
     "material": "a cockatrice feather"
    },
-   "pendiente": "Apresado; tras 3 salvaciones falladas, petrificado"
+   "pendiente": "Si mantienes la concentración hasta el final, queda petrificado para siempre"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -20349,7 +20316,7 @@
   "wiki": "https://5e.tools/spells.html#fractured%20awareness_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/fractured-awareness-860dd77a.webp",
   "iconoArchivo": "conjuros/propios/fractured-awareness-860dd77a.webp",
   "coste": "Acción · Nivel 7",
@@ -20381,8 +20348,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -20610,7 +20576,7 @@
     "m": true,
     "material": "some makeup"
    },
-   "pendiente": "Hechizado; acaba si le dañas o atacas. Al acabar sabe que fuiste tú"
+   "pendiente": "Acaba si atacas o haces daño a alguien; al acabar sabe que le has hechizado"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -20680,7 +20646,7 @@
   "wiki": "https://5e.tools/spells.html#frostbite_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/frostbite-6f6e418f.webp",
   "iconoArchivo": "conjuros/propios/frostbite-6f6e418f.webp",
   "coste": "Acción",
@@ -20709,8 +20675,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -21011,7 +20976,7 @@
   "wiki": "https://5e.tools/spells.html#geas_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/geas-0009bcc6.webp",
   "iconoArchivo": "conjuros/propios/geas-0009bcc6.webp",
   "coste": "1 minuto · Nivel 5",
@@ -21038,8 +21003,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Hechizado 30 días: cumple tu orden o recibe 5d10 de psíquico al desobedecer (una vez al día)"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -21064,7 +21028,7 @@
   "wiki": "https://5e.tools/spells.html#geas_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/geas-0009bcc6.webp",
   "iconoArchivo": "conjuros/propios/geas-0009bcc6.webp",
   "coste": "1 minuto · Nivel 5",
@@ -21091,8 +21055,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Hechizado 30 días: cumple tu orden o recibe 5d10 de psíquico al desobedecer (una vez al día)"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -21937,7 +21900,7 @@
     "m": true,
     "material": "a handful of grave dirt"
    },
-   "pendiente": "Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Resta tú el 1d6 a su daño"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -22860,7 +22823,7 @@
   "wiki": "https://5e.tools/spells.html#guiding%20bolt_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/guiding-bolt.webp",
   "iconoArchivo": "conjuros/guiding-bolt.webp",
   "coste": "Acción · Nivel 1",
@@ -22885,8 +22848,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "El siguiente ataque contra el objetivo tiene ventaja"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -22911,7 +22873,7 @@
   "wiki": "https://5e.tools/spells.html#guiding%20bolt_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/guiding-bolt.webp",
   "iconoArchivo": "conjuros/guiding-bolt.webp",
   "coste": "Acción · Nivel 1",
@@ -22936,8 +22898,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "El siguiente ataque contra el objetivo tiene ventaja"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -22962,7 +22923,7 @@
   "wiki": "https://5e.tools/spells.html#gust_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/gust-29d09583.webp",
   "iconoArchivo": "conjuros/propios/gust-29d09583.webp",
   "coste": "Acción",
@@ -22988,8 +22949,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Mueve a la fuerza: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -23045,7 +23005,7 @@
     "m": true,
     "material": "a legume seed"
    },
-   "pendiente": "Los que fallan se alejan 15 pies"
+   "pendiente": "Acercarse a ti dentro de la línea cuesta el doble"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -23101,7 +23061,7 @@
     "m": true,
     "material": "a legume seed"
    },
-   "pendiente": "Los que fallan se alejan 15 pies"
+   "pendiente": "Acercarse a ti dentro de la línea cuesta el doble"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -24604,7 +24564,7 @@
   "wiki": "https://5e.tools/spells.html#hold%20monster_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hold-monster.webp",
   "iconoArchivo": "conjuros/hold-monster.webp",
   "coste": "Acción · Nivel 5",
@@ -24641,8 +24601,7 @@
     "s": true,
     "m": true,
     "material": "a small, straight piece of iron"
-   },
-   "pendiente": "Paralizado; repite la salvación cada turno"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -24660,7 +24619,7 @@
   "wiki": "https://5e.tools/spells.html#hold%20monster_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hold-monster.webp",
   "iconoArchivo": "conjuros/hold-monster.webp",
   "coste": "Acción · Nivel 5",
@@ -24697,8 +24656,7 @@
     "s": true,
     "m": true,
     "material": "a straight piece of iron"
-   },
-   "pendiente": "Paralizado; repite la salvación cada turno"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -24716,7 +24674,7 @@
   "wiki": "https://5e.tools/spells.html#hold%20person_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hold-person.webp",
   "iconoArchivo": "conjuros/hold-person.webp",
   "coste": "Acción · Nivel 2",
@@ -24755,8 +24713,7 @@
     "s": true,
     "m": true,
     "material": "a small, straight piece of iron"
-   },
-   "pendiente": "Paralizado; repite la salvación cada turno"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -24774,7 +24731,7 @@
   "wiki": "https://5e.tools/spells.html#hold%20person_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/hold-person.webp",
   "iconoArchivo": "conjuros/hold-person.webp",
   "coste": "Acción · Nivel 2",
@@ -24813,8 +24770,7 @@
     "s": true,
     "m": true,
     "material": "a straight piece of iron"
-   },
-   "pendiente": "Paralizado; repite la salvación cada turno"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -25397,7 +25353,7 @@
     "m": true,
     "material": "a glowing stick of incense or a crystal vial filled with phosphorescent material"
    },
-   "pendiente": "Los que fallan quedan hechizados e incapacitados"
+   "pendiente": "Otro puede gastar su acción en espabilarle"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -25453,7 +25409,7 @@
     "m": true,
     "material": "a pinch of confetti"
    },
-   "pendiente": "Los que fallan quedan hechizados e incapacitados"
+   "pendiente": "Otro puede gastar su acción en espabilarle"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -25591,7 +25547,7 @@
   "wiki": "https://5e.tools/spells.html#ice%20storm_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ice-storm.webp",
   "iconoArchivo": "conjuros/ice-storm.webp",
   "coste": "Acción · Nivel 4",
@@ -25625,8 +25581,7 @@
     "s": true,
     "m": true,
     "material": "a pinch of dust and a few drops of water"
-   },
-   "pendiente": "Deja terreno difícil hasta tu siguiente turno"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -25657,7 +25612,7 @@
   "wiki": "https://5e.tools/spells.html#ice%20storm_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ice-storm.webp",
   "iconoArchivo": "conjuros/ice-storm.webp",
   "coste": "Acción · Nivel 4",
@@ -25691,8 +25646,7 @@
     "s": true,
     "m": true,
     "material": "a mitten"
-   },
-   "pendiente": "Terreno difícil hasta el final de tu siguiente turno"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -26027,7 +25981,7 @@
   "wiki": "https://5e.tools/spells.html#immolation_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/immolation-786de191.webp",
   "iconoArchivo": "conjuros/propios/immolation-786de191.webp",
   "coste": "Acción · Nivel 5",
@@ -26060,8 +26014,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -26348,7 +26301,7 @@
   "wiki": "https://5e.tools/spells.html#incite%20greed_ai",
   "fuente": "AI",
   "libro": "Acquisitions Incorporated",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/incite-greed-c9133005.webp",
   "iconoArchivo": "conjuros/propios/incite-greed-c9133005.webp",
   "coste": "Acción · Nivel 3",
@@ -26382,8 +26335,7 @@
     "s": true,
     "m": true,
     "material": "a gem worth at least 50 gp"
-   },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -26503,7 +26455,7 @@
   "wiki": "https://5e.tools/spells.html#inflict%20doubt_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/inflict-doubt-2d1bfa4e.webp",
   "iconoArchivo": "conjuros/propios/inflict-doubt-2d1bfa4e.webp",
   "coste": "Acción · Nivel 3",
@@ -26535,8 +26487,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -26652,7 +26603,7 @@
   "wiki": "https://5e.tools/spells.html#insect%20plague_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/insect-plague.webp",
   "iconoArchivo": "conjuros/insect-plague.webp",
   "coste": "Acción · Nivel 5",
@@ -26690,8 +26641,7 @@
     "s": true,
     "m": true,
     "material": "a few grains of sugar, some kernels of grain, and a smear of fat"
-   },
-   "pendiente": "El daño se repite a quien entre o acabe el turno dentro"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -26716,7 +26666,7 @@
   "wiki": "https://5e.tools/spells.html#insect%20plague_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/insect-plague.webp",
   "iconoArchivo": "conjuros/insect-plague.webp",
   "coste": "Acción · Nivel 5",
@@ -26754,8 +26704,7 @@
     "s": true,
     "m": true,
     "material": "a locust"
-   },
-   "pendiente": "El daño se repite a quien entre o acabe el turno dentro"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -26952,7 +26901,7 @@
   "wiki": "https://5e.tools/spells.html#investiture%20of%20stone_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/investiture-of-stone-66c9044d.webp",
   "iconoArchivo": "conjuros/propios/investiture-of-stone-66c9044d.webp",
   "coste": "Acción · Nivel 6",
@@ -26987,8 +26936,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Puede dejar derribado, aturdido: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -27396,7 +27344,7 @@
   "wiki": "https://5e.tools/spells.html#jim's%20glowing%20coin_ai",
   "fuente": "AI",
   "libro": "Acquisitions Incorporated",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/jim-s-glowing-coin-c4f68d46.webp",
   "iconoArchivo": "conjuros/propios/jim-s-glowing-coin-c4f68d46.webp",
   "coste": "Acción · Nivel 2",
@@ -27425,8 +27373,7 @@
     "s": true,
     "m": true,
     "material": "a coin"
-   },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -27743,7 +27690,7 @@
   "wiki": "https://5e.tools/spells.html#laeral's%20silver%20lance_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/laeral-s-silver-lance-7a5bc5b9.webp",
   "iconoArchivo": "conjuros/propios/laeral-s-silver-lance-7a5bc5b9.webp",
   "coste": "Acción · Nivel 3",
@@ -27776,8 +27723,7 @@
     "s": true,
     "m": true,
     "material": "a silver pin worth 250+ GP"
-   },
-   "pendiente": "Puede dejar derribado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -28208,7 +28154,7 @@
     "m": true,
     "material": "either a small leather loop or a piece of golden wire bent into a cup shape with a long shank on one end"
    },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "pendiente": "Sube o baja su ficha con el botón de altura"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -28260,7 +28206,7 @@
     "m": true,
     "material": "a metal spring"
    },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   "pendiente": "Sube o baja su ficha con el botón de altura"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -29329,7 +29275,7 @@
     "m": true,
     "material": "paper or leaf in the shape of a funnel"
    },
-   "pendiente": "Mueve a la fuerza. Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Arrastra 10 pies hacia el centro a quien falle"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -30151,7 +30097,7 @@
   "wiki": "https://5e.tools/spells.html#magnify%20gravity_egw",
   "fuente": "EGW",
   "libro": "Explorer's Guide to Wildemount",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/magnify-gravity-6e4bf9f9.webp",
   "iconoArchivo": "conjuros/propios/magnify-gravity-6e4bf9f9.webp",
   "coste": "Acción · Nivel 1",
@@ -30178,8 +30124,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -30666,7 +30611,7 @@
   "wiki": "https://5e.tools/spells.html#mass%20suggestion_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mass-suggestion-7181e944.webp",
   "iconoArchivo": "conjuros/propios/mass-suggestion-7181e944.webp",
   "coste": "Acción · Nivel 6",
@@ -30698,8 +30643,7 @@
     "v": true,
     "m": true,
     "material": "a snake's tongue and either a bit of honeycomb or a drop of sweet oil"
-   },
-   "pendiente": "Hechizados: cumplen una sugerencia razonable de hasta 25 palabras"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -30717,7 +30661,7 @@
   "wiki": "https://5e.tools/spells.html#mass%20suggestion_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mass-suggestion-7181e944.webp",
   "iconoArchivo": "conjuros/propios/mass-suggestion-7181e944.webp",
   "coste": "Acción · Nivel 6",
@@ -30748,8 +30692,7 @@
     "v": true,
     "m": true,
     "material": "a snake's tongue"
-   },
-   "pendiente": "Hechizados: cumplen una sugerencia razonable de hasta 25 palabras"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -31057,7 +31000,7 @@
     "m": true,
     "material": "powdered rhubarb leaf and an adder's stomach"
    },
-   "pendiente": "Si impacta, 2d4 de ácido más al final de su turno; si falla, la mitad"
+   "pendiente": "Si falla el ataque, hace la mitad del daño inicial"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -31115,7 +31058,7 @@
     "m": true,
     "material": "powdered rhubarb leaf"
    },
-   "pendiente": "Si impacta, 2d4 de ácido más al final de su turno; si falla, la mitad"
+   "pendiente": "Si falla el ataque, hace la mitad del daño inicial"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -31289,7 +31232,7 @@
   "wiki": "https://5e.tools/spells.html#mental%20prison_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mental-prison-6db92962.webp",
   "iconoArchivo": "conjuros/propios/mental-prison-6db92962.webp",
   "coste": "Acción · Nivel 6",
@@ -31319,8 +31262,7 @@
    },
    "componentes": {
     "s": true
-   },
-   "pendiente": "Puede dejar hechizado, apresado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -31812,7 +31754,7 @@
   "wiki": "https://5e.tools/spells.html#mind%20spike_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mind-spike-cb225078.webp",
   "iconoArchivo": "conjuros/propios/mind-spike-cb225078.webp",
   "coste": "Acción · Nivel 2",
@@ -31843,8 +31785,7 @@
    },
    "componentes": {
     "s": true
-   },
-   "pendiente": "Puede dejar invisible: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -31869,7 +31810,7 @@
   "wiki": "https://5e.tools/spells.html#mind%20spike_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/mind-spike-cb225078.webp",
   "iconoArchivo": "conjuros/propios/mind-spike-cb225078.webp",
   "coste": "Acción · Nivel 2",
@@ -31900,8 +31841,7 @@
    },
    "componentes": {
     "s": true
-   },
-   "pendiente": "Mientras dure, sabes dónde está y no puede esconderse de ti"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -32465,7 +32405,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado: cambias hasta 10 minutos de sus recuerdos de las últimas 24 horas"
+   "pendiente": "Cuenta el recuerdo nuevo antes de que acabe"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -32514,7 +32454,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Hechizado: cambias hasta 10 minutos de sus recuerdos de las últimas 24 horas"
+   "pendiente": "Cuenta el recuerdo nuevo antes de que acabe"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -33969,7 +33909,7 @@
   "wiki": "https://5e.tools/spells.html#otto's%20irresistible%20dance_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/otto-s-irresistible-dance.webp",
   "iconoArchivo": "conjuros/otto-s-irresistible-dance.webp",
   "coste": "Acción · Nivel 6",
@@ -33999,7 +33939,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Baila: desventaja en DES y sus ataques; repite la salvación de SAB cada turno"
+   "pendiente": "Repetir la salvación le cuesta su acción"
   },
   "mecanica": "texto"
  },
@@ -34042,7 +33982,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Hechizado: baila, desventaja en DES y en sus ataques y le atacan con ventaja. Si la supera, baila hasta su siguiente turno"
+   "pendiente": "Repetir la salvación le cuesta su acción"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -34384,7 +34324,7 @@
   "wiki": "https://5e.tools/spells.html#phantasmal%20killer_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/phantasmal-killer.webp",
   "iconoArchivo": "conjuros/phantasmal-killer.webp",
   "coste": "Acción · Nivel 4",
@@ -34415,8 +34355,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Asustado; el daño se repite cada turno hasta salvar"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -34441,7 +34380,7 @@
   "wiki": "https://5e.tools/spells.html#phantasmal%20killer_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/phantasmal-killer.webp",
   "iconoArchivo": "conjuros/phantasmal-killer.webp",
   "coste": "Acción · Nivel 4",
@@ -34472,8 +34411,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Desventaja en pruebas y ataques; repite al final de cada turno y, si falla, vuelve a recibir el daño"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -35379,7 +35317,7 @@
   "wiki": "https://5e.tools/spells.html#power%20word%20pain_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/power-word-pain-1ea7c2c0.webp",
   "iconoArchivo": "conjuros/propios/power-word-pain-1ea7c2c0.webp",
   "coste": "Acción · Nivel 7",
@@ -35404,8 +35342,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -35423,7 +35360,7 @@
   "wiki": "https://5e.tools/spells.html#power%20word%20pain_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/power-word-pain-1ea7c2c0.webp",
   "iconoArchivo": "conjuros/propios/power-word-pain-1ea7c2c0.webp",
   "coste": "Acción · Nivel 7",
@@ -35449,8 +35386,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Puede dejar hechizado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -35475,7 +35411,7 @@
   "wiki": "https://5e.tools/spells.html#power%20word%20stun_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/power-word-stun-49898225.webp",
   "iconoArchivo": "conjuros/propios/power-word-stun-49898225.webp",
   "coste": "Acción · Nivel 8",
@@ -35501,8 +35437,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Con 150 PV o menos, queda aturdido y salva CON al final de cada turno para acabar; con más, su velocidad baja a 0 hasta tu siguiente turno"
+   }
   },
   "mecanica": "texto"
  },
@@ -35515,7 +35450,7 @@
   "wiki": "https://5e.tools/spells.html#power%20word%20stun_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/power-word-stun-49898225.webp",
   "iconoArchivo": "conjuros/propios/power-word-stun-49898225.webp",
   "coste": "Acción · Nivel 8",
@@ -35541,8 +35476,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Con 150 PV o menos, queda aturdido y salva CON al final de cada turno para acabar; con más, su velocidad baja a 0 hasta tu siguiente turno"
+   }
   },
   "mecanica": "texto"
  },
@@ -36783,7 +36717,7 @@
   "wiki": "https://5e.tools/spells.html#psychic%20scream_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/psychic-scream-fecc101c.webp",
   "iconoArchivo": "conjuros/propios/psychic-scream-fecc101c.webp",
   "coste": "Acción · Nivel 9",
@@ -36809,8 +36743,7 @@
    },
    "componentes": {
     "s": true
-   },
-   "pendiente": "Puede dejar aturdido: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -36862,7 +36795,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Mueve a la fuerza: los detalles, en el texto"
+   "pendiente": "También puedes atraerlos 15 pies en vez de empujarlos"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -37011,7 +36944,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar cegado: los detalles, en el texto"
+   "pendiente": "Si haces humo en vez de fuegos artificiales, no ciega: tapa 20 pies"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -37227,7 +37160,7 @@
   "wiki": "https://5e.tools/spells.html#raulothim's%20psychic%20lance_ftd",
   "fuente": "FTD",
   "libro": "Fizban's Treasury of Dragons",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/raulothim-s-psychic-lance-e7d6f4cd.webp",
   "iconoArchivo": "conjuros/propios/raulothim-s-psychic-lance-e7d6f4cd.webp",
   "coste": "Acción · Nivel 4",
@@ -37254,8 +37187,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Puede dejar incapacitado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -37314,7 +37246,7 @@
     "m": true,
     "material": "a small, nine-pointed star made of iron"
    },
-   "pendiente": "Puede dejar apresado: los detalles, en el texto"
+   "pendiente": "Arrastra al centro a quien falle"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -37370,7 +37302,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Si impacta, hace la mitad de daño con armas de FUE; salva CON cada turno"
+   "pendiente": "Aplica la mitad de su daño con armas de Fuerza"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -37421,7 +37353,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Desventaja en pruebas d20 de FUE y −1d8 a su daño; repite al final de cada turno. Si la supera, desventaja en su siguiente ataque"
+   "pendiente": "Resta tú el 1d8 a su daño"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -37439,7 +37371,7 @@
   "wiki": "https://5e.tools/spells.html#ray%20of%20frost_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-frost.webp",
   "iconoArchivo": "conjuros/ray-of-frost.webp",
   "coste": "Acción",
@@ -37466,8 +37398,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si impacta, −10 pies de velocidad al objetivo hasta tu siguiente turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -37492,7 +37423,7 @@
   "wiki": "https://5e.tools/spells.html#ray%20of%20frost_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-frost.webp",
   "iconoArchivo": "conjuros/ray-of-frost.webp",
   "coste": "Acción",
@@ -37519,8 +37450,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si impacta, −10 pies de velocidad al objetivo hasta tu siguiente turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -37545,7 +37475,7 @@
   "wiki": "https://5e.tools/spells.html#ray%20of%20sickness_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-sickness.webp",
   "iconoArchivo": "conjuros/ray-of-sickness.webp",
   "coste": "Acción · Nivel 1",
@@ -37571,8 +37501,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si impacta: salvación de CON o envenenado hasta tu siguiente turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -37597,7 +37526,7 @@
   "wiki": "https://5e.tools/spells.html#ray%20of%20sickness_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/ray-of-sickness.webp",
   "iconoArchivo": "conjuros/ray-of-sickness.webp",
   "coste": "Acción · Nivel 1",
@@ -37623,8 +37552,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si impacta, envenenado hasta el final de tu siguiente turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -37679,7 +37607,7 @@
     "m": true,
     "material": "a crystal prism"
    },
-   "pendiente": "Puede dejar aturdido, derribado, cegado: los detalles, en el texto"
+   "pendiente": "Al empezar su turno tira 1d10 en la tabla del texto"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -38447,7 +38375,7 @@
   "wiki": "https://5e.tools/spells.html#rime's%20binding%20ice_ftd",
   "fuente": "FTD",
   "libro": "Fizban's Treasury of Dragons",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/rime-s-binding-ice-bce9b698.webp",
   "iconoArchivo": "conjuros/propios/rime-s-binding-ice-bce9b698.webp",
   "coste": "Acción · Nivel 2",
@@ -38477,8 +38405,7 @@
     "s": true,
     "m": true,
     "material": "a vial of meltwater"
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -38831,7 +38758,7 @@
   "wiki": "https://5e.tools/spells.html#sapping%20sting_egw",
   "fuente": "EGW",
   "libro": "Explorer's Guide to Wildemount",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/sapping-sting-3afc9ed7.webp",
   "iconoArchivo": "conjuros/propios/sapping-sting-3afc9ed7.webp",
   "coste": "Acción",
@@ -38854,8 +38781,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Puede dejar derribado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -39212,7 +39138,7 @@
   "wiki": "https://5e.tools/spells.html#searing%20smite_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/searing-smite.webp",
   "iconoArchivo": "conjuros/searing-smite.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -39235,8 +39161,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Tras impactar; arde 1d6 al empezar cada turno hasta salvar CON (el daño sube con el espacio)"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -40331,7 +40256,7 @@
   "wiki": "https://5e.tools/spells.html#shining%20smite_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/shining-smite-814d52fd.webp",
   "iconoArchivo": "conjuros/propios/shining-smite-814d52fd.webp",
   "coste": "Acción adicional · Nivel 2",
@@ -40363,8 +40288,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Tras impactar, brilla: no puede ser invisible y los ataques contra él tienen ventaja"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -40384,7 +40308,7 @@
   "wiki": "https://5e.tools/spells.html#shocking%20grasp_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shocking-grasp.webp",
   "iconoArchivo": "conjuros/shocking-grasp.webp",
   "coste": "Acción",
@@ -40410,8 +40334,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Ventaja contra armadura de metal; si impacta, sin reacciones hasta su turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -40436,7 +40359,7 @@
   "wiki": "https://5e.tools/spells.html#shocking%20grasp_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/shocking-grasp.webp",
   "iconoArchivo": "conjuros/shocking-grasp.webp",
   "coste": "Acción",
@@ -40462,8 +40385,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Ventaja contra armadura de metal; si impacta, sin reacciones hasta su turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -40524,7 +40446,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar agotamiento, invisible: los detalles, en el texto"
+   "pendiente": "Al acabar el conjuro se va el agotamiento que dio"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -41133,7 +41055,7 @@
     "m": true,
     "material": "a pinch of sand or rose petals"
    },
-   "pendiente": "Esfera de 5 pies: incapacitado y, si vuelve a fallar, inconsciente; despierta si le dañan"
+   "pendiente": "Los que no duermen (elfos) la superan solos"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -41151,7 +41073,7 @@
   "wiki": "https://5e.tools/spells.html#sleet%20storm_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sleet-storm.webp",
   "iconoArchivo": "conjuros/sleet-storm.webp",
   "coste": "Acción · Nivel 3",
@@ -41188,8 +41110,7 @@
     "s": true,
     "m": true,
     "material": "a pinch of dust and a few drops of water"
-   },
-   "pendiente": "Terreno difícil; los que fallan caen, y rompe la concentración"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -41207,7 +41128,7 @@
   "wiki": "https://5e.tools/spells.html#sleet%20storm_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sleet-storm.webp",
   "iconoArchivo": "conjuros/sleet-storm.webp",
   "coste": "Acción · Nivel 3",
@@ -41244,8 +41165,7 @@
     "s": true,
     "m": true,
     "material": "a miniature umbrella"
-   },
-   "pendiente": "Muy oscurecido y terreno difícil; al entrar o empezar el turno, salva DES o derribado y pierde la concentración"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -41263,7 +41183,7 @@
   "wiki": "https://5e.tools/spells.html#slow_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/slow.webp",
   "iconoArchivo": "conjuros/slow.webp",
   "coste": "Acción · Nivel 3",
@@ -41300,8 +41220,7 @@
     "s": true,
     "m": true,
     "material": "a drop of molasses"
-   },
-   "pendiente": "Hasta 6 criaturas: −2 CA y salvaciones de DES, media velocidad"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -41319,7 +41238,7 @@
   "wiki": "https://5e.tools/spells.html#slow_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/slow.webp",
   "iconoArchivo": "conjuros/slow.webp",
   "coste": "Acción · Nivel 3",
@@ -41356,8 +41275,7 @@
     "s": true,
     "m": true,
     "material": "a drop of molasses"
-   },
-   "pendiente": "Velocidad a la mitad, −2 a CA y salvaciones de DES, sin reacciones; repite al final de cada turno"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -41375,7 +41293,7 @@
   "wiki": "https://5e.tools/spells.html#snare_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/snare-7959ea61.webp",
   "iconoArchivo": "conjuros/propios/snare-7959ea61.webp",
   "coste": "1 minuto · Nivel 1",
@@ -41410,8 +41328,7 @@
     "s": true,
     "m": true,
     "material": "25 feet of rope, which the spell consumes"
-   },
-   "pendiente": "Puede dejar apresado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -42382,7 +42299,7 @@
   "wiki": "https://5e.tools/spells.html#spirit%20guardians_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/spirit-guardians.webp",
   "iconoArchivo": "conjuros/spirit-guardians.webp",
   "coste": "Acción · Nivel 3",
@@ -42418,7 +42335,6 @@
     "m": true,
     "material": "a holy symbol"
    },
-   "pendiente": "El daño se repite con cada enemigo que entra o empieza dentro",
    "elige": {
     "titulo": "Tipo de daño",
     "opciones": [
@@ -42463,7 +42379,7 @@
   "wiki": "https://5e.tools/spells.html#spirit%20guardians_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/spirit-guardians.webp",
   "iconoArchivo": "conjuros/spirit-guardians.webp",
   "coste": "Acción · Nivel 3",
@@ -42499,7 +42415,6 @@
     "m": true,
     "material": "a prayer scroll"
    },
-   "pendiente": "El daño se repite con cada enemigo que entra o empieza dentro",
    "elige": {
     "titulo": "Tipo de daño",
     "opciones": [
@@ -42849,7 +42764,7 @@
   "wiki": "https://5e.tools/spells.html#spray%20of%20cards_bmt",
   "fuente": "BMT",
   "libro": "The Book of Many Things",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/spray-of-cards-e982f0a7.webp",
   "iconoArchivo": "conjuros/propios/spray-of-cards-e982f0a7.webp",
   "coste": "Acción · Nivel 2",
@@ -42882,8 +42797,7 @@
     "s": true,
     "m": true,
     "material": "a deck of cards"
-   },
-   "pendiente": "Puede dejar cegado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -42961,7 +42875,7 @@
   "wiki": "https://5e.tools/spells.html#staggering%20smite_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/staggering-smite.webp",
   "iconoArchivo": "conjuros/staggering-smite.webp",
   "coste": "Acción adicional · Nivel 4",
@@ -42984,8 +42898,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Tras impactar; salva SAB o aturdido hasta el final de tu siguiente turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -43005,7 +42918,7 @@
   "wiki": "https://5e.tools/spells.html#starry%20wisp_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/starry-wisp-919e5483.webp",
   "iconoArchivo": "conjuros/propios/starry-wisp-919e5483.webp",
   "coste": "Acción",
@@ -43035,8 +42948,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si impacta, no puede ser invisible y da luz tenue hasta el final de tu siguiente turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -43203,7 +43115,7 @@
     "m": true,
     "material": "a rotten egg or several skunk cabbage leaves"
    },
-   "pendiente": "Los que fallan pierden su acción"
+   "pendiente": "Los que no respiran o son inmunes al veneno la superan solos"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -43221,7 +43133,7 @@
   "wiki": "https://5e.tools/spells.html#stinking%20cloud_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/stinking-cloud.webp",
   "iconoArchivo": "conjuros/stinking-cloud.webp",
   "coste": "Acción · Nivel 3",
@@ -43258,8 +43170,7 @@
     "s": true,
     "m": true,
     "material": "a rotten egg"
-   },
-   "pendiente": "Muy oscurecido; al empezar el turno, salva CON o envenenado y sin acción ni acción adicional"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -43734,7 +43645,7 @@
   "wiki": "https://5e.tools/spells.html#suggestion_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/suggestion-6b94212a.webp",
   "iconoArchivo": "conjuros/propios/suggestion-6b94212a.webp",
   "coste": "Acción · Nivel 2",
@@ -43767,8 +43678,7 @@
     "v": true,
     "m": true,
     "material": "a drop of honey"
-   },
-   "pendiente": "Hechizado: cumple una sugerencia razonable de hasta 25 palabras"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -45145,7 +45055,7 @@
   "wiki": "https://5e.tools/spells.html#sunburst_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/sunburst-b16aac1c.webp",
   "iconoArchivo": "conjuros/propios/sunburst-b16aac1c.webp",
   "coste": "Acción · Nivel 8",
@@ -45178,8 +45088,7 @@
     "s": true,
     "m": true,
     "material": "fire and a piece of sunstone"
-   },
-   "pendiente": "Si falla, cegado 1 minuto; repite la salvación al final de cada turno"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -45204,7 +45113,7 @@
   "wiki": "https://5e.tools/spells.html#sunburst_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/sunburst-b16aac1c.webp",
   "iconoArchivo": "conjuros/propios/sunburst-b16aac1c.webp",
   "coste": "Acción · Nivel 8",
@@ -45237,8 +45146,7 @@
     "s": true,
     "m": true,
     "material": "a piece of sunstone"
-   },
-   "pendiente": "Si falla, cegado 1 minuto; repite la salvación al final de cada turno"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -45607,7 +45515,7 @@
   "wiki": "https://5e.tools/spells.html#synaptic%20static_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/synaptic-static-3406361c.webp",
   "iconoArchivo": "conjuros/propios/synaptic-static-3406361c.webp",
   "coste": "Acción · Nivel 5",
@@ -45638,8 +45546,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Los que fallan restan 1d6 a ataques, pruebas y salvaciones de concentración durante 1 minuto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -45664,7 +45571,7 @@
   "wiki": "https://5e.tools/spells.html#synaptic%20static_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/synaptic-static-3406361c.webp",
   "iconoArchivo": "conjuros/propios/synaptic-static-3406361c.webp",
   "coste": "Acción · Nivel 5",
@@ -45695,8 +45602,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Los que fallan restan 1d6 a ataques, pruebas y salvaciones de concentración durante 1 minuto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -45762,7 +45668,7 @@
   "wiki": "https://5e.tools/spells.html#tasha's%20caustic%20brew_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/tasha-s-caustic-brew-61253046.webp",
   "iconoArchivo": "conjuros/propios/tasha-s-caustic-brew-61253046.webp",
   "coste": "Acción · Nivel 1",
@@ -45800,8 +45706,7 @@
     "s": true,
     "m": true,
     "material": "a bit of rotten food"
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -45826,7 +45731,7 @@
   "wiki": "https://5e.tools/spells.html#tasha's%20hideous%20laughter_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/tasha-s-hideous-laughter.webp",
   "iconoArchivo": "conjuros/tasha-s-hideous-laughter.webp",
   "coste": "Acción · Nivel 1",
@@ -45858,8 +45763,7 @@
     "s": true,
     "m": true,
     "material": "tiny tarts and a feather that is waved in the air"
-   },
-   "pendiente": "Derribado e incapacitado; repite la salvación al recibir daño"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -45877,7 +45781,7 @@
   "wiki": "https://5e.tools/spells.html#tasha's%20hideous%20laughter_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/tasha-s-hideous-laughter.webp",
   "iconoArchivo": "conjuros/tasha-s-hideous-laughter.webp",
   "coste": "Acción · Nivel 1",
@@ -45910,8 +45814,7 @@
     "s": true,
     "m": true,
     "material": "a tart and a feather"
-   },
-   "pendiente": "Derribado e incapacitado; repite la salvación al recibir daño"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -45929,7 +45832,7 @@
   "wiki": "https://5e.tools/spells.html#tasha's%20mind%20whip_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/tasha-s-mind-whip-a7a8ce64.webp",
   "iconoArchivo": "conjuros/propios/tasha-s-mind-whip-a7a8ce64.webp",
   "coste": "Acción · Nivel 2",
@@ -45956,8 +45859,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -46059,7 +45961,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Mueve criaturas u objetos con la mente"
+   "pendiente": "Mueve su ficha hasta 30 pies"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -46108,7 +46010,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Lo mueves 30 pies y queda apresado hasta el final de tu siguiente turno; repítelo como acción mágica"
+   "pendiente": "Mueve su ficha hasta 30 pies"
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -46453,7 +46355,7 @@
   "wiki": "https://5e.tools/spells.html#temporal%20shunt_egw",
   "fuente": "EGW",
   "libro": "Explorer's Guide to Wildemount",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/temporal-shunt-fc49dba6.webp",
   "iconoArchivo": "conjuros/propios/temporal-shunt-fc49dba6.webp",
   "coste": "Reacción · Nivel 5",
@@ -46482,8 +46384,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -47133,7 +47034,7 @@
   "wiki": "https://5e.tools/spells.html#thunderous%20smite_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/thunderous-smite.webp",
   "iconoArchivo": "conjuros/thunderous-smite.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -47156,8 +47057,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Tras impactar; salva FUE o sale despedido 10 pies y cae derribado"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -47291,7 +47191,7 @@
   "wiki": "https://5e.tools/spells.html#tidal%20wave_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/tidal-wave-07dd8f1b.webp",
   "iconoArchivo": "conjuros/propios/tidal-wave-07dd8f1b.webp",
   "coste": "Acción · Nivel 3",
@@ -47319,8 +47219,7 @@
     "s": true,
     "m": true,
     "material": "a drop of water"
-   },
-   "pendiente": "Puede dejar derribado: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -47345,7 +47244,7 @@
   "wiki": "https://5e.tools/spells.html#time%20ravage_egw",
   "fuente": "EGW",
   "libro": "Explorer's Guide to Wildemount",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/time-ravage-a456e9ea.webp",
   "iconoArchivo": "conjuros/propios/time-ravage-a456e9ea.webp",
   "coste": "Acción · Nivel 9",
@@ -47369,8 +47268,7 @@
     "s": true,
     "m": true,
     "material": "an hourglass filled with diamond dust worth at least 5,000 gp, which the spell consumes"
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -47752,7 +47650,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar hechizado, incapacitado: los detalles, en el texto"
+   "pendiente": "Con tu acción de Magia, en cada turno, puedes elegir a otro"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -47810,7 +47708,7 @@
     "m": true,
     "material": "clay and water"
    },
-   "pendiente": "Puede dejar apresado: los detalles, en el texto"
+   "pendiente": "En el barro cada pie cuesta 4"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -48534,7 +48432,7 @@
   "wiki": "https://5e.tools/spells.html#uncertain%20footing_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/uncertain-footing-5574280b.webp",
   "iconoArchivo": "conjuros/propios/uncertain-footing-5574280b.webp",
   "coste": "Acción · Nivel 2",
@@ -48568,8 +48466,7 @@
     "s": true,
     "m": true,
     "material": "a distorted lens"
-   },
-   "pendiente": "Lo que pasa si falla está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -48811,7 +48708,7 @@
   "wiki": "https://5e.tools/spells.html#vicious%20mockery_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/vicious-mockery.webp",
   "iconoArchivo": "conjuros/vicious-mockery.webp",
   "coste": "Acción",
@@ -48835,8 +48732,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Si falla, desventaja en su siguiente ataque"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -48861,7 +48757,7 @@
   "wiki": "https://5e.tools/spells.html#vicious%20mockery_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/vicious-mockery.webp",
   "iconoArchivo": "conjuros/vicious-mockery.webp",
   "coste": "Acción",
@@ -48885,8 +48781,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Si falla, desventaja en su siguiente ataque"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -48911,7 +48806,7 @@
   "wiki": "https://5e.tools/spells.html#vision%20of%20elapsing%20eons_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/vision-of-elapsing-eons-7c236b7b.webp",
   "iconoArchivo": "conjuros/propios/vision-of-elapsing-eons-7c236b7b.webp",
   "coste": "Acción · Nivel 9",
@@ -48938,8 +48833,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Puede dejar paralizado, agotamiento: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49159,7 +49053,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Puede dejar ensordecido: los detalles, en el texto"
+   "pendiente": "Los que tengan 50 PV o menos mueren sin salvación"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49928,7 +49822,7 @@
   "wiki": "https://5e.tools/spells.html#wardaway_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/wardaway-437fa0e2.webp",
   "iconoArchivo": "conjuros/propios/wardaway-437fa0e2.webp",
   "coste": "Acción · Nivel 1",
@@ -49958,8 +49852,7 @@
     "s": true,
     "m": true,
     "material": "a miniature clay hand"
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -50579,7 +50472,7 @@
     "m": true,
     "material": "a bit of spiderweb"
    },
-   "pendiente": "Terreno difícil; los que fallan quedan apresados"
+   "pendiente": "Se suelta con una acción y una prueba contra tu CD"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -50642,7 +50535,7 @@
     "m": true,
     "material": "a bit of spiderweb"
    },
-   "pendiente": "Terreno difícil; los que fallan quedan apresados"
+   "pendiente": "Se suelta con una acción y una prueba contra tu CD"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -50667,7 +50560,7 @@
   "wiki": "https://5e.tools/spells.html#weird_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/weird-78181a71.webp",
   "iconoArchivo": "conjuros/propios/weird-78181a71.webp",
   "coste": "Acción · Nivel 9",
@@ -50701,8 +50594,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Los que fallan quedan asustados y reciben el daño al final de cada turno hasta salvar"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -50727,7 +50619,7 @@
   "wiki": "https://5e.tools/spells.html#weird_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/weird-78181a71.webp",
   "iconoArchivo": "conjuros/propios/weird-78181a71.webp",
   "coste": "Acción · Nivel 9",
@@ -50761,8 +50653,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Los que fallan quedan asustados y reciben el daño al final de cada turno hasta salvar"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -51698,7 +51589,7 @@
   "wiki": "https://5e.tools/spells.html#wrathful%20smite_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/wrathful-smite.webp",
   "iconoArchivo": "conjuros/wrathful-smite.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -51721,8 +51612,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Tras impactar; salva SAB o asustado, repitiéndola al final de cada turno"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -51782,7 +51672,7 @@
   "wiki": "https://5e.tools/spells.html#yolande's%20regal%20presence_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/yolande-s-regal-presence-84bd01da.webp",
   "iconoArchivo": "conjuros/propios/yolande-s-regal-presence-84bd01da.webp",
   "coste": "Acción · Nivel 5",
@@ -51817,8 +51707,7 @@
     "s": true,
     "m": true,
     "material": "a miniature tiara"
-   },
-   "pendiente": "Los que fallan caen derribados o se alejan 10 pies; se repite al entrar o empezar el turno dentro"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -51933,7 +51822,7 @@
   "wiki": "https://5e.tools/spells.html#zone%20of%20truth_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/zone-of-truth-84f22e88.webp",
   "iconoArchivo": "conjuros/propios/zone-of-truth-84f22e88.webp",
   "coste": "Acción · Nivel 2",
@@ -51967,8 +51856,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Los que fallan no pueden mentir a sabiendas dentro de la esfera de 15 pies"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -51986,7 +51874,7 @@
   "wiki": "https://5e.tools/spells.html#zone%20of%20truth_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/zone-of-truth-84f22e88.webp",
   "iconoArchivo": "conjuros/propios/zone-of-truth-84f22e88.webp",
   "coste": "Acción · Nivel 2",
@@ -52020,8 +51908,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Los que fallan no pueden mentir a sabiendas dentro de la esfera de 15 pies"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {

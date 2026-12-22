@@ -49,6 +49,7 @@ import {
   anadirInstancias, editarInstancia, quitarInstancias, retirarDerrotadas, validarCamposInstancia, type CamposInstancia,
 } from './encuentro';
 import { aplicarSalvacionCondicion, conTurno } from './turnos';
+import { aplicarAlImpactar, trasAtacar } from './trasGolpe';
 import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionAplicacion } from './aplicar';
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
@@ -248,7 +249,7 @@ export type CuerpoAccion =
   | { tipo: 'pedir-tirada'; entradaId: string; datos: DatosPedida }
   // La tirada ya hecha con la hoja de ese personaje
   | { tipo: 'responder-tirada'; entradaId: string; personajeId: string; tirada: Tirada }
-  | { tipo: 'salvar-condicion'; actorId: string; clave: string; exito: boolean; turno?: number; entrada?: EntradaRegistro; tirada?: Tirada }
+  | { tipo: 'salvar-condicion'; actorId: string; clave: string; exito: boolean; turno?: number; entrada?: EntradaRegistro; tirada?: Tirada; /** El daño que recibe al fallarla (Asesino fantasmal). */ dano?: Tirada }
   // ── Campaña (solo el DM) ──
   | { tipo: 'edicion'; edicion: Edicion }
   | { tipo: 'monedas-campana'; activas: ClaveMoneda[] }
@@ -853,9 +854,12 @@ function reducir(e: Estado, a: Accion): Estado {
       if (x === e) return e;
       const r = { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
       // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar
-      return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente) ? acabarAl(r, a.entrada.quien, 'atacar') : r;
+      return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente)
+        ? aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha)
+        // El daño también dice que el ataque dio: lo que deja al impactar llega ya
+        : a.entrada.tipo === 'tirada' ? aplicarAlImpactar(r, a.entrada.respondeA, a.fecha) : r;
     }
-    case 'confirmar-impacto': return confirmarImpacto(e, a.entrada);
+    case 'confirmar-impacto': return a.entrada.tipo === 'impacto' ? aplicarAlImpactar(confirmarImpacto(e, a.entrada), a.entrada.respondeA, a.fecha) : e;
     case 'vaciar-registro': return vaciarRegistro(e);
     case 'reiniciar-records': {
       if (!a.de) return { ...e, records: {} };
@@ -968,7 +972,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'descartar-aplicacion': return descartar(e, a.entradaId);
     case 'salvar-condicion': {
       if (!esActor(e, a.actorId)) throw new ErrorAccion('Ya no está en el combate');
-      const x = aplicarSalvacionCondicion(e, a.actorId, a.clave, a.exito, a.turno);
+      const x = aplicarSalvacionCondicion(e, a.actorId, a.clave, a.exito, a.turno, a.dano);
       return a.entrada ? { ...anotar(x, a.entrada), records: sumarTirada(x.records, a.tirada!, {}) } : x;
     }
     case 'terminar-combate': return limpiarEconomia(terminarCombate(e));

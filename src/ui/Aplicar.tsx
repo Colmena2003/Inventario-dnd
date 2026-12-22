@@ -174,7 +174,7 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, directo, onCerrar }: { 
         )}
         {salv && (
           <div className="apl-salv">
-            <span>Salvación de <b>{ABREV_CAR[salv.car]}</b> CD <b>{salv.cd}</b> · al superarla, {salv.alSuperar === 'nada' ? 'nada' : 'la mitad'}</span>
+            <span>Salvación de <b>{ABREV_CAR[salv.car]}</b> CD <b>{salv.cd}</b> · al superarla, {salv.alSuperar === 'nada' ? 'nada' : salv.alSuperar === 'todo' ? 'el mismo daño' : 'la mitad'}</span>
             <button type="button" className="tj-boton" disabled={![...elegidos].some((id) => !salvaciones[id])} onClick={tirarTodas}>
               {Object.keys(salvaciones).length ? 'Tirar las que faltan' : 'Tirar las salvaciones'}
             </button>

@@ -430,7 +430,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
       const tras = hecho.then(async () => {
         for (const a of plan.ataques) {
-          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) };
+          const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.alImpactar ? { alImpactar: a.alImpactar } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) };
           const tirado = await tirarYAnotar(a.tirada, extra);
           if (tirado?.tipo === 'tirada') ataqueLanzado(tirado.id, !!tirado.objetivos?.length);
         }
@@ -552,15 +552,15 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (b.mirar) { avisarPermiso(mirando()); return mirando(); }
       const r = prepararSalvacionCondicion(estado, actorId, clave);
       if (!r.ok) { avisarPermiso(r.motivo); return r.motivo; }
-      const { tirada, exito, condicion } = r;
-      const cuerpo = { tipo: 'salvar-condicion' as const, actorId, clave, exito, ...(estado.encuentro?.turnoDesde !== undefined ? { turno: estado.encuentro.turnoDesde } : {}) };
+      const { tirada, exito, nota, dano } = r;
+      const cuerpo = { tipo: 'salvar-condicion' as const, actorId, clave, exito, ...(dano ? { dano } : {}), ...(estado.encuentro?.turnoDesde !== undefined ? { turno: estado.encuentro.turnoDesde } : {}) };
       const m = motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien });
       if (m) { avisarPermiso(m); return m; }
-      const nota = exito ? `Supera la CD ${r.detalle.salvacion!.cd}: se acaba ${condicion}.` : `Falla la CD ${r.detalle.salvacion!.cd}: sigue ${condicion}.`;
       // La de una criatura escondida solo la ve el DM: se anota en su navegador, no en el registro de todos
       if (tirada.privada) { await anotarTirada(tirada, { nota }); return b.hacer(cuerpo, { avisar: true }); }
       lanzarDados(tirada);
       await esperarTirada(tirada.id);
+      if (dano) { lanzarDados(dano); await esperarTirada(dano.id); }
       const entrada = crearEntrada({ autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, nota });
       return b.hacer({ ...cuerpo, entrada, tirada }, { avisar: true });
     };

@@ -9,7 +9,8 @@ import { lanzaEnForma } from './formaSalvaje';
 import { motivoFormas, motivoNoAfecta, notaForma, textoForma } from './polimorfar';
 import { transformacionDe } from './transformaciones';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
-import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
+import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
+import type { AlImpactar } from './trasGolpe';
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
@@ -22,7 +23,7 @@ import { espaciosDeObjetos } from './conjurosObjeto';
 import { colchon, pvGuarda } from './guardas';
 import { azar, CASEROS, crearTirada, estiloDe, parsearFormula, tirar, total, type Tirada } from './dados';
 import { describirMod } from './describir';
-import { edicionDeActor, edicionPj } from './ediciones';
+import { edicionDe, edicionDeActor, edicionPj } from './ediciones';
 import { escenaDe } from './escenas';
 import { conAjusteD20, sumar, valor } from './efectos';
 import { suerteMediano } from './pasivasClase';
@@ -42,7 +43,8 @@ import type {
   FormaDeConjuro, SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro, AreaEnMapa, SalvacionTirada, GolpeObjetivo, Caracteristica,
 } from './tipos';
 import { alcanceDe } from './alcances';
-import { condicionesDeConjuro, salvacionRepetida } from './condicionesConjuro';
+import { salvacionRepetida } from './condicionesConjuro';
+import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon } from './efectosConjuro';
 import { reglaDe } from './condiciones';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
@@ -295,6 +297,8 @@ export interface AtaqueLanzado {
   tirada: Tirada; siguiente?: SiguienteDano; efectos?: EfectoAtaque[]; alcance?: string;
   /** A quién va (si se sabe), su cobertura y lo que cambia la tirada, como en un ataque con arma. */
   objetivos?: string[]; cobertura?: Record<string, number>; nota?: string; criticoSiImpacta?: true; ayuda?: string;
+  /** Lo que deja en su objetivo si impacta (Rayo de escarcha). */
+  alImpactar?: AlImpactar[];
 }
 
 export interface PlanLanzamiento {
@@ -313,6 +317,8 @@ export interface PlanLanzamiento {
   quitar: { personajeId: string; condicion?: string; agotamiento?: boolean }[];
   /** Condiciones que pone a quien falla la salvación (condicionesConjuro.ts), ligadas al lanzamiento. */
   condiciones?: { actorId: string; condiciones: string[]; salvacion?: { car: Caracteristica; cd: number; cuando: 'fin' } }[];
+  /** Lo que deja en cada uno según su salvación (efectosConjuro.ts), en los que ya la han tirado. */
+  consecuencias?: { actorId: string; consecuencia: Consecuencia }[];
   /** Aliados a 0 PV que quedan estables (Spare the Dying). */
   estabilizar?: string[];
   /** Dados que salen a la mesa antes de aplicar nada. */
@@ -390,8 +396,10 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   const motivo = motivoNoLanzar(e, el0);
   if (motivo) return { ok: false, motivo };
   // Con la forma elegida, el conjuro ya es el de esa forma
-  const el = { ...el0, hechizo: conModo(el0.hechizo, el0.modo) };
-  const p = e.personajes.find((x) => x.id === el.lanzadorId)!;
+  const p = e.personajes.find((x) => x.id === el0.lanzadorId)!;
+  // Lo que deja además del daño (condiciones, terreno difícil…), en la edición de quien lo lanza
+  const regla = reglaDeConjuro(el0.hechizo.nombre, edicionPj(e, p));
+  const el = { ...el0, hechizo: conReglaConjuro(conModo(el0.hechizo, el0.modo), regla) };
   // La metamagia puede cambiar el conjuro (tipo de daño, duración) y cómo se tiran las salvaciones
   const meta = aplicarMetamagia(e, p, el.hechizo, el.nivel, el.metamagia, el.transmutarA);
   if (!meta.ok) return meta;
@@ -542,9 +550,11 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
         continue;
       }
       const desv = intensificar ? 'Hechizo intensificado' : undefined;
+      // [5e] «It does so with advantage if you or your companions are fighting it»
+      const vent = regla?.ventajaEnCombate && e.encuentro?.activo ? 'Está en combate contra quien lo lanza' : undefined;
       intensificar = false;
       if (pedir) { if (actorDe(e, id)) { pend.add(id); if (desv) intensificado = id; } continue; }
-      const s = tirarSalvacion(e, id, salv.car, cd, `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre} (CD ${cd})`, generar, desv);
+      const s = tirarSalvacion(e, id, salv.car, cd, `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre} (CD ${cd})`, generar, desv, vent);
       if (!s) continue;
       plan.dados.push(s.tirada);
       salvaron.set(id, s.supera);
@@ -587,6 +597,31 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   /** Lo que ya se había anotado de cada pendiente: lo de después es lo que le pasa si falla. */
   const cambiosAntes = new Map([...pend].map((id) => [id, cambios.get(id)?.length ?? 0]));
 
+  // Lo que el conjuro deja en quien falla (y en quien la supera), leído de su texto: efectosConjuro.ts
+  const z: LanzadoCon = {
+    nombre: c.efecto?.nombre || h.nombre, ...icono, lanzadorId: p.id, origen: primerNombre(p.nombre), lanzamientoId, ...(salv ? { car: salv.car } : {}), cd: cd ?? bonos.cd ?? 8 + hj.competencia.total,
+    duracion: c.efecto?.duracion ?? c.duracion ?? (c.concentracion ? { tipo: 'tiempo', segundos: MINUTO } : undefined), concentracion: !!c.concentracion,
+  };
+  const contexto = (id: string) => ({ nivel, base: c.nivel, objetivo: actorDe(e, id)! });
+  const reglaFalla = new Map<string, Consecuencia>();
+  const reglaSupera = new Map<string, Consecuencia>();
+  if (regla && !tr && !conAtaque) {
+    const poner = (mapa: Map<string, Consecuencia>, id: string, d: Deja | null) => { if (d) mapa.set(id, consecuenciaDe(d, z, `ef-${lanzamientoId}-${id}`)); };
+    for (const id of new Set([...afectados, ...partyFalla])) poner(reglaFalla, id, dejaAlFallar(regla, contexto(id), el.modo));
+    for (const id of new Set([...pend, ...salvaron.keys(), ...atrapados.map((x) => x.personajeId)])) {
+      if (pend.has(id) || salvaron.get(id) || (salvs.get(id)?.supera ?? false)) poner(reglaSupera, id, dejaAlSuperar(regla, contexto(id)));
+    }
+    for (const [mapa, falla] of [[reglaFalla, true], [reglaSupera, false]] as const) {
+      for (const [id, consecuencia] of mapa) {
+        if (pend.has(id) || (!falla && !salvaron.get(id) && !salvs.get(id)?.supera)) continue;
+        (plan.consecuencias ??= []).push({ actorId: id, consecuencia });
+        for (const x of consecuencia.cambios ?? []) anotarCambio(id, x);
+      }
+    }
+  }
+  /** Con regla propia, a los que fallan les llega la suya y no la marca general. */
+  const conRegla = !!regla && !tr && !conAtaque && !!(regla.falla || regla.modos);
+
   // El efecto: en los objetivos elegidos (personajes y criaturas que fallan) o, si va a enemigos o a una zona y no se ha
   // elegido a nadie, en quien lo lanza
   const tieneMods = !!c.efecto?.modificadores.length;
@@ -605,8 +640,8 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       });
       anotarCambio(id, textoForma(forma));
     }
-  } else if (c.efecto && tieneMods) {
-    for (const id of obj.tipo === 'enemigo' ? (otros.length ? afectados : [p.id]) : fueraDeParty ? [p.id] : [...elegidos, ...afectados]) {
+  } else if (c.efecto && tieneMods && !(conRegla && obj.tipo === 'enemigo' && otros.length)) {
+    for (const id of obj.tipo === 'enemigo' ? (otros.length ? afectados : [p.id]) : fueraDeParty ? [p.id] : [...elegidos, ...(conRegla ? [] : afectados)]) {
       const efecto = efectoLanzado(c, {
         id: `ef-${lanzamientoId}-${id}`, nombre: h.nombre, nivelEspacio: nivel, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), elegido: el.elegido, generar, ...icono,
       })!;
@@ -617,10 +652,10 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       anotarCambio(id, describirEfecto(efecto));
       if (q && sube) anotarCambio(id, `PV ${q.pvActual} → ${q.pvActual + sube}`);
     }
-  } else if (c.concentracion && (afectados.length || partyFalla.length)) {
+  } else if (c.concentracion && !conRegla && (afectados.length || partyFalla.length)) {
     // Sin modificadores que poner (Hold Person, Dominate, Faerie Fire…): quien falla la salvación lleva su marca mientras
     // dure, con su icono, y se acaba con la concentración de quien lo lanzó.
-    const cond = c.condiciones ?? condicionesDeConjuro(h.nombre);
+    const cond = c.condiciones;
     for (const id of [...afectados, ...partyFalla]) {
       if (cond && salv) {
         const repite = salvacionRepetida(cond, salv.car, cd);
@@ -652,6 +687,8 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   // Los pendientes: su efecto, su condición y lo anotado no se aplican ya, sino si fallan su salvación
   const alFallar = new Map<string, Consecuencia>();
   for (const id of pend) {
+    const deRegla = reglaFalla.get(id);
+    if (deRegla) { alFallar.set(id, deRegla); continue; }
     if (id === p.id) continue;
     const efectos = plan.efectos.filter((x) => x.personajeId === id).map((x) => x.efecto);
     plan.efectos = plan.efectos.filter((x) => x.personajeId !== id);
@@ -701,6 +738,16 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     const propio = EFECTO_EMPUJE_CONJURO[h.nombre];
     const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre)], bonos);
     const n = ataquesDe(c, nivel, nivelPj);
+    const dejaAtaque = (id: string, i: number): { alImpactar?: AlImpactar[] } => {
+      const deja = dejaAlImpactar(regla, contexto(id));
+      const cual = (j: number) => ({ ...z, nombre: j ? `${z.nombre} (${j + 1})` : z.nombre });
+      const s = regla?.impactaSalva;
+      const l: AlImpactar[] = [
+        ...deja.map((d, j) => ({ nombre: h.nombre, ...icono, consecuencia: consecuenciaDe(d, cual(j), `ef-${lanzamientoId}-${i}-${j}`) })),
+        ...(s ? [{ nombre: h.nombre, ...icono, salva: { car: s.car, cd: z.cd!, falla: consecuenciaDe(s.deja, z, `ef-${lanzamientoId}-${i}`) } }] : []),
+      ];
+      return l.length ? { alImpactar: l } : {};
+    };
     for (let i = 0; prepAtq && i < n; i++) {
       // Todos al mismo si solo hay uno, o uno a cada uno si cuadran; si no, no se sabe a quién va cada rayo
       const id = otros.length === 1 ? otros[0] : otros.length === n ? otros[i] : undefined;
@@ -709,7 +756,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       const { modo: _m, seleccion, ...restoAtq } = prepAtq;
       const conD20 = seleccion.d20 ? { ...seleccion, d20: modo ? 2 : 1 } : seleccion;
       plan.ataques.push({
-        ...(id ? { objetivos: [id] } : {}), ...(id && contra?.cobertura ? { cobertura: { [id]: contra.cobertura } } : {}),
+        ...(id ? { objetivos: [id] } : {}), ...(id && regla ? dejaAtaque(id, i) : {}), ...(id && contra?.cobertura ? { cobertura: { [id]: contra.cobertura } } : {}),
         ...(contra && textoContra(contra) ? { nota: textoContra(contra) } : {}), ...(contra?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(contra?.ayuda ? { ayuda: contra.ayuda } : {}),
         tirada: crearTirada({ ...quien, ...restoAtq, seleccion: conD20, ...(modo ? { modo } : {}), ...(criticoContra(e, p.id, id) < (prepAtq.critMin ?? 20) ? { critMin: criticoContra(e, p.id, id) } : {}), motivo: `${prepAtq.motivo}${n > 1 ? ` ${i + 1}/${n}` : ''}`.slice(0, 120) }, generar),
         ...(siguiente ? { siguiente } : {}), ...(efectos ? { efectos } : {}), ...(c.alcance ? { alcance: textoEnPies(c.alcance) } : {}),
@@ -720,14 +767,17 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   const termina = c.concentracion ? concentracionDe(e, p.id) : null;
   // El área que se queda en el mapa: va en el efecto de quien lo lanza (su concentración o su marca), y se va con él
   const alc = alcanceDe(c, h.descripcion);
-  if (el.area && alc.area && (c.duracion || c.concentracion)) {
+  // De un conjuro instantáneo, lo que queda es el suelo (Tierra en erupción): sin repetir su daño
+  const soloSuelo = !c.duracion && !c.concentracion;
+  if (el.area && alc.area && (!soloSuelo || regla?.dificilDura !== undefined)) {
     const area: AreaEnMapa = {
       escenaId: el.area.escenaId, plantilla: el.area.plantilla, forma: alc.area, color: el.area.color,
       ...(alc.tipo === 'personal' ? { personal: true } : {}), ...(el.area.sigue ? { sigue: true } : {}),
       ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
       ...(designaInafectados(h.descripcion) ? { excluyeAliados: true } : {}),
-      ...(salv && cd != null && !salv.soloSiImpacta ? { salvacion: { car: salv.car, cd } } : {}),
-      ...(partes.length ? { dano: { partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}) } } : {}),
+      ...(regla?.dificil ? { dificil: regla.dificil } : {}), ...(nivel ? { nivel } : {}),
+      ...(!soloSuelo && salv && cd != null && !salv.soloSiImpacta ? { salvacion: { car: salv.car, cd } } : {}),
+      ...(!soloSuelo && partes.length ? { dano: { partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}) } } : {}),
     };
     const propio = plan.efectos.find((x) => x.personajeId === p.id);
     if (propio) propio.efecto = { ...propio.efecto, area };
@@ -736,7 +786,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
         personajeId: p.id,
         efecto: {
           id: `ef-${lanzamientoId}-${p.id}`, nombre: h.nombre, modificadores: [{ objetivo: 'nota', texto: `${h.nombre} sigue en el mapa` }],
-          duracion: c.duracion ?? { tipo: 'tiempo', segundos: MINUTO }, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono, area,
+          duracion: (soloSuelo ? duracionDeja(regla?.dificilDura, z) : c.duracion) ?? { tipo: 'tiempo', segundos: MINUTO }, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono, area,
         },
       });
     }
@@ -746,7 +796,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     .filter((id) => (cambios.get(id)?.length ?? 0) > 0 || salvs.has(id) || pend.has(id))
     .map((id) => ({
       personajeId: id, nombre: nombreDe(id), cambios: cambios.get(id) ?? [], ...(salvs.has(id) ? { salvacion: salvs.get(id)! } : {}),
-      ...(pend.has(id) && salv && cd != null ? { pendiente: { tipo: 'salvacion' as const, car: salv.car, cd, ...(alFallar.get(id) ? { falla: alFallar.get(id) } : {}), ...(intensificado === id ? { desventaja: 'Hechizo intensificado' } : {}) } } : {}),
+      ...(pend.has(id) && salv && cd != null ? { pendiente: { tipo: 'salvacion' as const, car: salv.car, cd, ...(alFallar.get(id) ? { falla: alFallar.get(id) } : {}), ...(reglaSupera.get(id) ? { supera: reglaSupera.get(id) } : {}), ...(regla?.ventajaEnCombate && e.encuentro?.activo ? { ventaja: 'Está en combate contra quien lo lanza' } : {}), ...(intensificado === id ? { desventaja: 'Hechizo intensificado' } : {}) } } : {}),
     }));
   const sinMasQueContar = conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
   const comun = {
@@ -756,7 +806,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     // todos la enseñe estallar un momento
     ...(el.area && !c.duracion && !c.concentracion ? { estallido: { escenaId: el.area.escenaId, plantilla: el.area.plantilla, color: el.area.color } } : {}),
   };
-  const empujeAlFallar = salv ? EMPUJE_AL_FALLAR[h.nombre] : undefined;
+  const empujeAlFallar = salv ? regla?.empuje ?? EMPUJE_AL_FALLAR[h.nombre] : undefined;
   const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente' | 'empujeAlFallar'> = {
     ...(empujeAlFallar ? { empujeAlFallar } : {}),
     ...(salv ? { salvacion: {
@@ -842,7 +892,7 @@ function factorDano(d: DanoPendiente, supera: boolean, evasion: boolean, cuidado
   // [2024] Hechizo cuidadoso: «if a creature would take half damage on a successful save, it instead takes no damage»
   if (cuidado && supera && d.alSuperar === 'mitad') return nada;
   if (evasion && d.car === 'des' && d.alSuperar === 'mitad') return supera ? nada : mitadDelTotal;
-  return !supera ? (ns) => ns : d.alSuperar === 'mitad' ? mitadDelTotal : nada;
+  return !supera || d.alSuperar === 'todo' ? (ns) => ns : d.alSuperar === 'mitad' ? mitadDelTotal : nada;
 }
 
 export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: string; estilo: ReturnType<typeof estiloDe> }, d: DanoPendiente, generar: (caras: number) => number = azar): PlanDano {
@@ -940,6 +990,7 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
       anadir: condiciones, detalle: { origen: plan.lanzadorId, fuente: plan.nombre, desde: 0, lanzamientoId: plan.id, ...(salvacion ? { salvacion } : {}) },
     });
   }
+  for (const { actorId, consecuencia } of plan.consecuencias ?? []) r = aplicarConsecuencia(r, actorId, consecuencia);
   for (const { personajeId, n, soloCaidos } of plan.curas) {
     const p = r.personajes.find((x) => x.id === personajeId);
     if (p) {
@@ -971,15 +1022,25 @@ export function prepararRepeticion(e: Estado, efecto: EfectoTemporal, ids: strin
   const objetivos: ResultadoObjetivo[] = [];
   const atrapados: NonNullable<DanoPendiente['atrapados']> = [];
   const s = area.salvacion;
-  const pedir = !!s && salvacionesPedidas(e);
+  // Lo que deja al fallar (Enmarañar: Apresado). Con ello, cada uno la tira con su botón: es lo que lo aplica
+  const lanzador = efecto.lanzadorId ? e.personajes.find((x) => x.id === efecto.lanzadorId) : undefined;
+  const regla = reglaDeConjuro(efecto.nombre, efecto.lanzadorId ? edicionDeActor(e, efecto.lanzadorId) : edicionDe(e));
+  const falla = (id: string, objetivo: NonNullable<ReturnType<typeof actorDe>>): Consecuencia | undefined => {
+    const d = s && dejaAlFallar(regla, { nivel: area.nivel ?? 0, base: area.nivel ?? 0, objetivo });
+    return d ? consecuenciaDe(d, {
+      nombre: efecto.nombre, ...(efecto.iconoUrl ? { iconoUrl: efecto.iconoUrl } : {}), lanzadorId: efecto.lanzadorId ?? '', origen: efecto.origen ?? (lanzador ? primerNombre(lanzador.nombre) : ''),
+      lanzamientoId: efecto.lanzamientoId ?? efecto.id, car: s.car, cd: s.cd, duracion: efecto.duracion, concentracion: !!efecto.concentracion,
+    }, `ef-${efecto.lanzamientoId ?? efecto.id}-${id}`) : undefined;
+  };
   for (const id of ids) {
     const a = actorDe(e, id);
     if (!a) continue;
     const nombre = a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre;
     let supera = false;
-    if (s && pedir) {
+    const siFalla = falla(id, a);
+    if (s && (siFalla || salvacionesPedidas(e))) {
       // Cada uno tira la suya con su botón (salvacionesPendientes.ts); el daño espera a que estén todas
-      objetivos.push({ personajeId: id, nombre, cambios: [], pendiente: { tipo: 'salvacion', car: s.car, cd: s.cd } });
+      objetivos.push({ personajeId: id, nombre, cambios: [], pendiente: { tipo: 'salvacion', car: s.car, cd: s.cd, ...(siFalla ? { falla: siFalla } : {}) } });
       atrapados.push({ personajeId: id, supera: false, pendiente: true });
       continue;
     }

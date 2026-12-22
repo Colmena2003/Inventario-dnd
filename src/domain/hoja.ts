@@ -295,6 +295,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const velForma = forma ? velocidadesForma(forma.ficha.velocidad) : null;
   const velocidad = Object.fromEntries(MOVS.map((m) => {
     let v = aplicar(velForma ? valor(velForma[m] ?? 0, bestia) : m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
+    // Lo que un conjuro le quita (o da) a todas (Rayo de escarcha: −10)
+    if (v.total > 0) v = aplicar(v, mods, ['velocidad']);
     // Movimiento rápido, Movimiento sin armadura y Deambular, según lo que lleve puesto
     if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') })) v = sumar(v, x.origen, x.valor);
     if (v.total > 0) {
@@ -304,11 +306,17 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
       // [5e] A la mitad, redondeando hacia abajo (round down): 25 → 12
       const mitad = (n: number) => Math.ceil(Math.max(0, n) / 2);
       if (sac.velMitad) v = sumar(v, 'Hambre (mitad)', -mitad(v.total));
+      const aMitad = mods.find((x) => x.objetivo === 'velocidadMitad');
+      if (aMitad && v.total > 0) v = sumar(v, `${aMitad.origen} (mitad)`, -mitad(v.total));
       for (const c of cond.velocidadMitad) v = sumar(v, `${c} (mitad)`, -mitad(v.total));
       if (cond.penVelocidad) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penVelocidad);
       // [5e] Acelerar dobla la velocidad que tenga (un enano con 25 pasa a 50); dos efectos no la cuadruplican
       const doble = mods.find((x) => x.objetivo === 'velocidadDoble');
       if (doble && v.total > 0) v = sumar(v, `${doble.origen} (×2)`, v.total);
+      const tope = mods.filter((x) => x.objetivo === 'velocidadMax' && (x.valor ?? 0) < v.total).sort((a, b) => (a.valor ?? 0) - (b.valor ?? 0))[0];
+      if (tope) v = sumar(v, `${tope.origen} (${tope.valor} como mucho)`, (tope.valor ?? 0) - v.total);
+      const aCero = mods.find((x) => x.objetivo === 'velocidadCero');
+      if (aCero && v.total > 0) v = sumar(v, `${aCero.origen} (velocidad 0)`, -v.total);
       if (cond.velocidadCero.length && v.total > 0) v = sumar(v, `${cond.velocidadCero.join(', ')} (velocidad 0)`, -v.total);
       v = { ...v, total: Math.max(0, v.total) };
     }

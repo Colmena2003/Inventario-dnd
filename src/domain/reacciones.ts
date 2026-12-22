@@ -221,6 +221,8 @@ export const ATAQUE_OPORTUNIDAD = {
 export function puedeAtaqueOportunidad(e: Estado, actorId: string): boolean {
   const a = actorDe(e, actorId);
   if (!a || a.pvActual <= 0 || agotadoRecurso(e, actorId, 'reaccion') || nuncaReacciona(e, actorId, 'oportunidad')) return false;
+  // [2024] Shocking Grasp: sin ataques de oportunidad, aunque le quede la reacción
+  if (a.efectos.some((ef) => ef.modificadores.some((m) => m.objetivo === 'sinOportunidad'))) return false;
   const ed = edicionDeActor(e, actorId);
   return !a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }

@@ -1,0 +1,455 @@
+// Lo que un conjuro deja en quien falla su salvación o recibe su ataque, además del daño: la condición, lo que le resta, cuánto
+// dura, si repite la salvación, si despierta al recibir daño, el terreno difícil de su área. El importador trae los dados y
+// la salvación; esto añade lo que el texto dice sin números. Cada regla está leída en src/data/compendio/hechizos.json, en
+// su edición. Se busca por el nombre del conjuro al lanzarlo, así que vale también para los que ya estaban en la ficha.
+//
+// Lo que la app no puede hacer cumplir (qué orden se le da, en qué dirección se mueve) va como nota en el efecto.
+
+import type { Edicion } from './ediciones';
+import { SIN_RECURSO } from './describir';
+import type { Actor } from './actor';
+import type { Consecuencia } from './salvacionesPendientes';
+import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ObjetivoMod, SalvacionRepetida } from './tipos';
+
+/** Hasta cuándo: `suyo`, el próximo turno de quien lo recibe; `tuyo`, el de quien lo lanza; un número, segundos. */
+type Dura = 'inicio-suyo' | 'fin-suyo' | 'inicio-tuyo' | 'fin-tuyo' | 'este-turno' | 'siempre' | number;
+
+/** Lo que deja en uno. */
+export interface Deja {
+  condiciones?: string[];
+  /** Sin él, lo que dure el conjuro. */
+  dura?: Dura;
+  /** Las condiciones se quedan puestas y ya: caer derribado no acaba con el conjuro. */
+  suelta?: true;
+  mods?: Modificador[];
+  contra?: ContraMarcado;
+  /** Repite la salvación; `car`, si es otra que la del conjuro. */
+  repite?: Omit<SalvacionRepetida, 'car' | 'cd'> & { car?: Caracteristica };
+  alDano?: 'acaba' | 'salva';
+  acabaAl?: 'atacar';
+  porTurno?: EfectoTemporal['porTurno'];
+  rompe?: true;
+  agotamiento?: number;
+  /** Solo a los de este tipo (muerto viviente). */
+  tipo?: RegExp;
+  /** Lo que lee quien mira la tarjeta y su efecto. */
+  nota?: string;
+}
+
+/** Con qué se ha lanzado: para lo que sube con el espacio y lo que depende de los PV del objetivo. */
+export interface ContextoDeja { nivel: number; base: number; objetivo: Actor }
+type Quizas<T> = T | ((x: ContextoDeja) => T | null);
+
+export interface ReglaConjuro {
+  falla?: Quizas<Deja>;
+  supera?: Quizas<Deja>;
+  /** Al impactar su ataque. */
+  impacta?: Quizas<Deja>[];
+  /** Al impactar, además tiene que salvar o le pasa esto. */
+  impactaSalva?: { car: Caracteristica; deja: Deja };
+  /** Según la forma con la que se lanza (modosConjuro.ts): en lugar de `falla`. */
+  modos?: Record<string, Deja>;
+  /** Con quién se tira la salvación, si el compendio trae otra (Terremoto) o ninguna (los castigos de 2024). */
+  salva?: { car: Caracteristica; exito?: string } | null;
+  /** La tira con ventaja si está en combate contra quien lo lanza (Hechizar persona). */
+  ventajaEnCombate?: true;
+  /** Empuja (o atrae) a quien falla. */
+  empuje?: { pies: number; atraer?: boolean };
+  /** El suelo de su área es terreno difícil; `dura`, si el conjuro es instantáneo y el suelo se queda así (Tierra en erupción). */
+  dificil?: 'todos' | 'enemigos';
+  dificilDura?: Dura;
+  /** Lo que queda por hacer a mano, en lugar de lo que decía el compendio; `null`, nada. */
+  queda?: string | null;
+}
+
+// ── Piezas ───────────────────────────────────────────────────────────
+
+const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
+const desv = (texto: string, ...aplicaA: ObjetivoMod[]): Modificador => ({ objetivo: 'desventaja', texto, aplicaA });
+const uno = (objetivo: ObjetivoMod): Modificador => ({ objetivo, valor: 1 });
+const n = (objetivo: ObjetivoMod, valor: number): Modificador => ({ objetivo, valor });
+const menosDado = (objetivo: ObjetivoMod, dado: string): Modificador => ({ objetivo, dado: `-${dado}` });
+
+const MITAD = uno('velocidadMitad');
+const PARADO = uno('velocidadCero');
+const SIN_REACCION = n('reacciones', SIN_RECURSO);
+const SIN_ADICIONAL = n('adicionales', SIN_RECURSO);
+const SIN_ACCION = n('acciones', SIN_RECURSO);
+const SIN_CURA = uno('sinCuracion');
+const DESV_ATAQUE = desv('sus ataques', 'ataque');
+const DESV_PRUEBAS = desv('sus pruebas de característica', 'pruebas:todas');
+const DESV_SALV = desv('sus salvaciones', 'salv:todas');
+const UNA_COSA = nota('En su turno, o acción o acción adicional, no las dos');
+const FIN = { cuando: 'fin' } as const;
+
+const cond = (...condiciones: string[]): Deja => ({ condiciones });
+/** Cae al suelo: la condición se queda hasta que se levante. */
+const DERRIBA: ReglaConjuro = { falla: { condiciones: ['Derribado'], suelta: true }, queda: null };
+const hechizado = (mas: Partial<Deja> = {}): Deja => ({ condiciones: ['Hechizado'], ...mas });
+const HECHIZO_SOCIAL: ReglaConjuro = { falla: hechizado({ alDano: 'acaba' }), ventajaEnCombate: true, queda: 'Al acabar, sabe que le has hechizado' };
+const DOMINA: ReglaConjuro = {
+  falla: hechizado({ repite: { cuando: 'dano' }, alDano: 'salva', nota: 'Obedece las órdenes de quien lo lanzó' }), ventajaEnCombate: true, queda: 'Dale las órdenes por telepatía: obedece lo mejor que puede',
+};
+const SOLO_DIFICIL: ReglaConjuro = { dificil: 'todos', queda: null };
+
+/** «El castigo ya ha dado»: los de 2024 se lanzan tras impactar y solo falta la salvación del objetivo. */
+const castigo = (car: Caracteristica, falla: Deja, mas: Partial<ReglaConjuro> = {}): ReglaConjuro => ({ salva: { car, exito: 'recibe el daño igual' }, falla, queda: null, ...mas });
+
+// ── La tabla ─────────────────────────────────────────────────────────
+
+type Entrada = ReglaConjuro | { 2014?: ReglaConjuro; 2024?: ReglaConjuro };
+
+const TABLA: Record<string, Entrada> = {
+  'animal friendship': { falla: hechizado({ alDano: 'acaba' }), queda: null },
+  'arms of hadar': { falla: { mods: [SIN_REACCION], dura: 'inicio-suyo' }, queda: null },
+  bane: { falla: { mods: [menosDado('ataque', '1d4'), menosDado('salv:todas', '1d4')] }, queda: null },
+  banishment: {
+    falla: { condiciones: ['Incapacitado'], nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' },
+    queda: 'Esconde su ficha mientras dure; al acabar reaparece donde estaba',
+  },
+  befuddlement: { falla: { dura: 'siempre', mods: [nota('No puede lanzar conjuros ni usar la acción de Magia'), nota('Repite la salvación cada 30 días')] }, queda: null },
+  feeblemind: {
+    falla: { dura: 'siempre', mods: [nota('INT y CAR 1: ni conjuros, ni objetos mágicos, ni hablar'), nota('Repite la salvación cada 30 días')] }, queda: null,
+  },
+  'bestow curse': {
+    modos: {
+      'Contra ti': { contra: { desventajaSuya: true }, nota: 'Desventaja en sus ataques contra quien lo maldijo' },
+      'Daño necrótico': { contra: { dano: '1d8' }, nota: '+1d8 necrótico cuando quien lo maldijo le daña' },
+    },
+    queda: 'Con espacio de nivel 5 o más dura más y no pide concentración',
+  },
+  'blinding smite': { 2024: castigo('con', { condiciones: ['Cegado'], dura: 60, repite: FIN }) },
+  'blindness/deafness': {
+    modos: { Cegado: { condiciones: ['Cegado'], repite: FIN }, Ensordecido: { condiciones: ['Ensordecido'], repite: FIN } }, queda: null,
+  },
+  'cacophonic shield': { falla: { condiciones: ['Ensordecido'], dura: 'inicio-tuyo' }, queda: null },
+  'cause fear': { falla: { condiciones: ['Asustado'], repite: FIN }, queda: null },
+  'charm monster': HECHIZO_SOCIAL,
+  'charm person': HECHIZO_SOCIAL,
+  'chill touch': {
+    2014: {
+      impacta: [{ mods: [SIN_CURA], dura: 'inicio-tuyo' }, { tipo: /undead|muerto/i, contra: { desventajaSuya: true }, dura: 'fin-tuyo', nota: 'Desventaja en sus ataques contra quien se lo lanzó' }], queda: null,
+    },
+    2024: { impacta: [{ mods: [SIN_CURA], dura: 'fin-tuyo' }], queda: null },
+  },
+  'color spray': { 2024: { falla: { condiciones: ['Cegado'], dura: 'fin-tuyo' }, queda: null } },
+  command: { falla: { dura: 'fin-suyo', nota: 'En su turno cumple la orden: acércate, suelta, huye, de rodillas o quieto' }, queda: 'Di la orden de una palabra' },
+  'compelled duel': { falla: { contra: { desventajaOtros: true }, nota: 'Desventaja al atacar a otros; no se aleja más de 30 pies de quien le retó' }, queda: 'Acaba si atacas a otro o si un aliado tuyo le daña' },
+  compulsion: {
+    2014: { falla: { repite: FIN, nota: 'En su turno se mueve en la dirección que digas' }, queda: 'Con tu acción adicional eliges hacia dónde se mueven' },
+    2024: { falla: hechizado({ repite: FIN, nota: 'En su turno se mueve en la dirección que digas' }), queda: 'Con tu acción adicional eliges hacia dónde se mueven' },
+  },
+  confusion: {
+    2014: { falla: { mods: [SIN_REACCION], repite: FIN, nota: 'Al empezar su turno tira 1d10: 1 anda al azar; 2-6 no hace nada; 7-8 golpea a uno al azar; 9-10 actúa normal' }, queda: null },
+    2024: { falla: { mods: [SIN_REACCION, SIN_ADICIONAL], repite: FIN, nota: 'Al empezar su turno tira 1d10: 1 anda al azar; 2-6 no hace nada; 7-8 golpea a uno al azar; 9-10 actúa normal' }, queda: null },
+  },
+  contagion: {
+    2014: {
+      impacta: [{ condiciones: ['Envenenado'], repite: { car: 'con', cuando: 'fin', hacen: { exitos: 3, fallos: 3 } }, nota: 'Con 3 salvaciones falladas, coge la enfermedad elegida' }],
+      queda: 'Elige la enfermedad: empieza al fallar la tercera salvación',
+    },
+    2024: { falla: { condiciones: ['Envenenado'], dura: 7 * 86400, repite: { cuando: 'fin', hacen: { exitos: 3, fallos: 3 } } }, queda: 'Desventaja en las salvaciones de la característica que elijas' },
+  },
+  'crown of madness': { falla: hechizado({ repite: FIN, nota: 'En su turno ataca antes de moverse a quien digas' }), queda: 'Cada turno gastas tu acción para mantener el control' },
+  'dark star': SOLO_DIFICIL,
+  'destructive wave': DERRIBA,
+  dirge: { falla: { condiciones: ['Derribado'], suelta: true }, queda: 'Dentro del área no se recuperan PV' },
+  'disruptive tune': { falla: { rompe: true, nota: 'Desventaja en CON para mantener la concentración' }, queda: null },
+  'dissonant whispers': { falla: { mods: [SIN_REACCION], dura: 'inicio-suyo', nota: 'Gasta su reacción en alejarse todo lo que pueda' }, queda: 'Mueve al que falla lo más lejos que pueda de ti' },
+  'divine word': {
+    falla: ({ objetivo: o }) => (o.pvActual <= 20 ? { nota: 'Con 20 PV o menos, muere' }
+      : o.pvActual <= 30 ? { condiciones: ['Cegado', 'Ensordecido', 'Aturdido'], dura: 3600 }
+        : o.pvActual <= 40 ? { condiciones: ['Cegado', 'Ensordecido'], dura: 600 } : o.pvActual <= 50 ? { condiciones: ['Ensordecido'], dura: 60 } : null),
+    queda: 'Celestiales, elementales, feéricos e infernales que fallen vuelven a su plano',
+  },
+  'dominate beast': DOMINA, 'dominate person': DOMINA, 'dominate monster': DOMINA,
+  doomtide: { falla: { mods: [menosDado('salv:todas', '1d6')], dura: 'fin-suyo' }, queda: null },
+  'dust devil': { empuje: { pies: 10 }, queda: 'Con tu acción adicional lo mueves hasta 30 pies' },
+  'earth tremor': { ...DERRIBA, dificil: 'todos', dificilDura: 'siempre' },
+  earthbind: { falla: { mods: [n('vel:volar', -999)], nota: 'Si volaba, baja 60 pies por ronda' }, queda: null },
+  earthquake: {
+    2014: { dificil: 'todos', falla: { rompe: true, condiciones: ['Derribado'], suelta: true }, queda: 'La concentración se salva con CON y no caer, con DES: aquí se tira una vez. Grietas y derrumbes, a mano' },
+    2024: { dificil: 'todos', salva: { car: 'des' }, falla: { rompe: true, condiciones: ['Derribado'], suelta: true }, queda: 'Grietas y derrumbes, a mano' },
+  },
+  'enemies abound': { falla: { repite: { cuando: 'dano' }, alDano: 'salva', nota: 'No distingue amigos de enemigos: elige sus objetivos al azar' }, queda: null },
+  'ensnaring strike': { 2024: castigo('fue', { condiciones: ['Apresado'] }, { queda: 'Se suelta con una acción: Fuerza (Atletismo) contra tu CD' }) },
+  entangle: { falla: cond('Apresado'), dificil: 'todos', queda: 'Se suelta con una acción y una prueba de Fuerza contra tu CD' },
+  enthrall: {
+    2014: { falla: { mods: [desv('Percepción para ver a otros', 'hab:percepcion')] }, ventajaEnCombate: true, queda: null },
+    2024: { falla: { mods: [n('hab:percepcion', -10), n('pasiva:percepcion', -10)] }, queda: null },
+  },
+  'entrancing mirrors': { falla: { condiciones: ['Aturdido'], mods: [MITAD], repite: FIN }, queda: null },
+  'erupting earth': { dificil: 'todos', dificilDura: 'siempre', queda: null },
+  "evard's black tentacles": { falla: cond('Apresado'), dificil: 'todos', queda: 'Se suelta con una acción y una prueba contra tu CD' },
+  eyebite: {
+    2014: {
+      modos: { Dormido: { condiciones: ['Inconsciente'], alDano: 'acaba' }, Aterrado: cond('Asustado'), Enfermo: { mods: [DESV_ATAQUE, DESV_PRUEBAS], repite: FIN } },
+    },
+    2024: { modos: { Dormido: { condiciones: ['Inconsciente'], alDano: 'acaba' }, Aterrado: cond('Asustado'), Enfermo: cond('Envenenado') } },
+  },
+  'faerie fire': { falla: { contra: { ventaja: true, deTodos: true, sinInvisible: true }, nota: 'Los ataques contra él tienen ventaja y no le vale ser invisible' }, queda: null },
+  'fast friends': { falla: hechizado(), queda: 'Si le haces daño o le pides algo suicida, acaba' },
+  fear: { falla: { condiciones: ['Asustado'], nota: 'Suelta lo que lleva y en su turno corre lejos de quien lo lanzó' }, queda: 'Si acaba su turno sin verte, repite la salvación' },
+  'festering blast': {
+    falla: { condiciones: ['Envenenado'], dura: 60, repite: FIN, porTurno: { momento: 'inicio', formula: '2d10', tipoDano: 'veneno' } }, queda: null,
+  },
+  'flesh to stone': {
+    2014: { falla: { condiciones: ['Apresado'], repite: { cuando: 'fin', hacen: { exitos: 3, fallos: 3, alFallar: ['Petrificado'] } } }, queda: 'Si mantienes la concentración hasta el final, queda petrificado para siempre' },
+    2024: {
+      falla: { condiciones: ['Apresado'], repite: { cuando: 'fin', hacen: { exitos: 3, fallos: 3, alFallar: ['Petrificado'] } } }, supera: { mods: [PARADO], dura: 'inicio-tuyo' },
+      queda: 'Si mantienes la concentración hasta el final, queda petrificado para siempre',
+    },
+  },
+  'fractured awareness': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], repite: FIN }, queda: null },
+  friends: { 2024: { falla: hechizado({ alDano: 'acaba' }), queda: 'Acaba si atacas o haces daño a alguien; al acabar sabe que le has hechizado' } },
+  frostbite: { falla: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'fin-suyo' }, queda: null },
+  geas: { falla: hechizado({ dura: 30 * 86400, nota: '5d10 psíquico, una vez al día, si hace lo contrario de lo que le has ordenado' }), queda: null },
+  'grasping vine': { 2014: { empuje: { pies: 20, atraer: true } }, 2024: { impacta: [cond('Agarrado')] } },
+  'grave ground': { dificil: 'enemigos', falla: { dura: 'fin-suyo', nota: 'Resta 1d6 a su daño' }, queda: 'Resta tú el 1d6 a su daño' },
+  'guiding bolt': { impacta: [{ contra: { ventaja: true, deTodos: true, unaVez: true }, dura: 'fin-tuyo', nota: 'El siguiente ataque contra él tiene ventaja' }], queda: null },
+  gust: { empuje: { pies: 5 }, queda: null },
+  'gust of wind': { empuje: { pies: 15 }, queda: 'Acercarse a ti dentro de la línea cuesta el doble' },
+  'heat metal': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS], dura: 'inicio-tuyo', nota: 'Si no puede soltarlo, desventaja; si puede, lo suelta' } },
+  "tasha's hideous laughter": { falla: { condiciones: ['Derribado', 'Incapacitado'], repite: FIN, alDano: 'salva' }, queda: null },
+  'hold monster': { falla: { condiciones: ['Paralizado'], repite: FIN }, queda: null },
+  'hold person': { falla: { condiciones: ['Paralizado'], repite: FIN }, queda: null },
+  'hypnotic pattern': { falla: { condiciones: ['Hechizado', 'Incapacitado'], mods: [PARADO], alDano: 'acaba' }, queda: 'Otro puede gastar su acción en espabilarle' },
+  'ice storm': { dificil: 'todos', dificilDura: 'fin-tuyo', queda: null },
+  immolation: { falla: { repite: { cuando: 'fin', dano: { formula: '4d6', tipo: 'fuego' } }, nota: 'Arde: da luz brillante a 30 pies' }, queda: null },
+  'incite greed': { falla: hechizado({ repite: FIN, alDano: 'acaba', nota: 'En su turno solo se acerca a la gema' }), queda: null },
+  'inflict doubt': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], repite: FIN }, queda: null },
+  'insect plague': SOLO_DIFICIL,
+  'investiture of stone': DERRIBA,
+  "jim's glowing coin": { falla: { mods: [desv('Percepción', 'hab:percepcion'), desv('Iniciativa', 'iniciativa')] }, queda: null },
+  "laeral's silver lance": DERRIBA,
+  levitate: { falla: { nota: 'Flota hasta a 20 pies: solo se mueve agarrándose a algo' }, queda: 'Sube o baja su ficha con el botón de altura' },
+  'lightning ring': { falla: { condiciones: ['Ensordecido'], dura: 60 } },
+  maelstrom: { dificil: 'todos', queda: 'Arrastra 10 pies hacia el centro a quien falle' },
+  'magnify gravity': { falla: { mods: [MITAD], dura: 'fin-suyo' }, queda: null },
+  suggestion: { 2024: { falla: hechizado({ alDano: 'acaba', nota: 'Hace lo que le has sugerido' }), queda: null } },
+  'mass suggestion': { 2014: { falla: { nota: 'Hace lo que le has sugerido' }, queda: null }, 2024: { falla: hechizado({ alDano: 'acaba', nota: 'Hace lo que le has sugerido' }), queda: null } },
+  "maximilian's earthen grasp": { falla: cond('Apresado') },
+  "melf's acid arrow": {
+    impacta: [({ nivel }) => ({ dura: 'fin-suyo', porTurno: { momento: 'fin', formula: `${Math.max(2, nivel)}d4`, tipoDano: 'acido' } })], queda: 'Si falla el ataque, hace la mitad del daño inicial',
+  },
+  'mental prison': { falla: { condiciones: ['Apresado'], nota: 'Si sale de la ilusión o ataca a través de ella, 10d10 psíquico y acaba' }, queda: null },
+  'mind spike': { falla: { contra: { sinInvisible: true }, nota: 'Quien lo lanzó siempre sabe dónde está' }, queda: null },
+  'modify memory': { falla: { condiciones: ['Hechizado', 'Incapacitado'], alDano: 'acaba' }, ventajaEnCombate: true, queda: 'Cuenta el recuerdo nuevo antes de que acabe' },
+  "otto's irresistible dance": {
+    2014: {
+      salva: null,
+      falla: { mods: [DESV_ATAQUE, desv('salvaciones de Destreza', 'salv:des'), PARADO], contra: { ventaja: true, deTodos: true }, repite: { car: 'sab', cuando: 'fin' }, nota: 'Baila: con su acción repite la salvación de SAB' },
+      queda: 'Repetir la salvación le cuesta su acción',
+    },
+    2024: {
+      falla: { condiciones: ['Hechizado'], mods: [DESV_ATAQUE, desv('salvaciones de Destreza', 'salv:des'), PARADO], contra: { ventaja: true, deTodos: true }, repite: FIN },
+      supera: { mods: [PARADO], dura: 'fin-suyo', nota: 'Baila hasta el final de su próximo turno' }, queda: 'Repetir la salvación le cuesta su acción',
+    },
+  },
+  'phantasmal killer': {
+    2014: { falla: ({ nivel }) => ({ condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: `${Math.max(4, nivel)}d10`, tipo: 'psiquico' } } }), queda: null },
+    2024: { falla: ({ nivel }) => ({ mods: [DESV_ATAQUE, DESV_PRUEBAS], repite: { cuando: 'fin', dano: { formula: `${Math.max(4, nivel)}d10`, tipo: 'psiquico' } } }), queda: null },
+  },
+  'power word pain': {
+    2014: {
+      salva: null,
+      falla: ({ objetivo: o }) => (o.pvActual > 100 ? null : { dura: 'siempre', mods: [n('velocidadMax', 10), DESV_ATAQUE, DESV_PRUEBAS, desv('salvaciones que no sean de CON', 'salv:fue', 'salv:des', 'salv:int', 'salv:sab', 'salv:car')], repite: { car: 'con', cuando: 'fin' }, nota: 'Para lanzar un conjuro, antes salva CON' }),
+      queda: null,
+    },
+    2024: {
+      salva: null,
+      falla: ({ objetivo: o }) => (o.pvActual > 100 ? null : { condiciones: ['Hechizado'], dura: 60, mods: [n('velocidadMax', 10), DESV_ATAQUE, DESV_PRUEBAS, desv('salvaciones que no sean de CON', 'salv:fue', 'salv:des', 'salv:int', 'salv:sab', 'salv:car')], repite: { car: 'con', cuando: 'fin' }, nota: 'Para lanzar un conjuro, antes salva CON' }),
+      queda: null,
+    },
+  },
+  'power word stun': {
+    2014: { falla: ({ objetivo: o }) => (o.pvActual > 150 ? null : { condiciones: ['Aturdido'], dura: 'siempre', repite: { car: 'con', cuando: 'fin' } }), queda: null },
+    2024: { falla: ({ objetivo: o }) => (o.pvActual > 150 ? { mods: [PARADO], dura: 'inicio-tuyo' } : { condiciones: ['Aturdido'], dura: 'siempre', repite: { car: 'con', cuando: 'fin' } }), queda: null },
+  },
+  'psychic scream': { falla: { condiciones: ['Aturdido'], dura: 'siempre', repite: FIN }, queda: null },
+  'pulse wave': { empuje: { pies: 15 }, queda: 'También puedes atraerlos 15 pies en vez de empujarlos' },
+  pyrotechnics: { falla: { condiciones: ['Cegado'], dura: 'fin-tuyo' }, queda: 'Si haces humo en vez de fuegos artificiales, no ciega: tapa 20 pies' },
+  "raulothim's psychic lance": { falla: { condiciones: ['Incapacitado'], dura: 'inicio-tuyo' }, queda: null },
+  'ravenous void': { falla: cond('Apresado'), dificil: 'todos', queda: 'Arrastra al centro a quien falle' },
+  'ray of enfeeblement': {
+    2014: { impacta: [{ repite: { car: 'con', cuando: 'fin' }, nota: 'Hace la mitad de daño con armas que usen Fuerza' }], queda: 'Aplica la mitad de su daño con armas de Fuerza' },
+    2024: {
+      falla: { mods: [desv('pruebas de Fuerza', 'prueba:fue', 'hab:atletismo'), desv('salvaciones de Fuerza', 'salv:fue'), desv('ataques con Fuerza', 'ataque:cac:fue')], repite: FIN, nota: 'Resta 1d8 a su daño' },
+      supera: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'inicio-tuyo' }, queda: 'Resta tú el 1d8 a su daño',
+    },
+  },
+  'ray of frost': { impacta: [{ mods: [n('velocidad', -10)], dura: 'inicio-tuyo' }], queda: null },
+  'ray of sickness': {
+    2014: { impactaSalva: { car: 'con', deja: { condiciones: ['Envenenado'], dura: 'fin-tuyo' } }, salva: null, queda: null },
+    2024: { impacta: [{ condiciones: ['Envenenado'], dura: 'fin-tuyo' }], queda: null },
+  },
+  'reality break': { falla: { mods: [SIN_REACCION], repite: FIN, nota: 'Al empezar su turno tira 1d10 en la tabla del conjuro' }, queda: 'Al empezar su turno tira 1d10 en la tabla del texto' },
+  "rime's binding ice": { falla: { mods: [PARADO], dura: 60, nota: 'Se suelta si él u otro gasta una acción en romper el hielo' }, queda: null },
+  'sapping sting': DERRIBA,
+  'searing smite': {
+    2024: {
+      salva: null,
+      falla: ({ nivel }) => ({ dura: 60, porTurno: { momento: 'inicio', formula: `${Math.max(1, nivel)}d6`, tipoDano: 'fuego' }, repite: { car: 'con', cuando: 'inicio' } }), queda: null,
+    },
+  },
+  'shining smite': { 2024: { falla: { contra: { ventaja: true, deTodos: true, sinInvisible: true }, nota: 'Brilla: los ataques contra él tienen ventaja y no le vale ser invisible' }, queda: null } },
+  'shocking grasp': {
+    2014: { impacta: [{ mods: [SIN_REACCION], dura: 'inicio-suyo' }], queda: null },
+    2024: { impacta: [{ mods: [uno('sinOportunidad')], dura: 'inicio-suyo' }], queda: null },
+  },
+  'sickening radiance': { falla: { agotamiento: 1, contra: { sinInvisible: true }, nota: 'Brilla: no le vale ser invisible' }, queda: 'Al acabar el conjuro se va el agotamiento que dio' },
+  sleep: {
+    2024: { falla: { condiciones: ['Incapacitado'], alDano: 'acaba', repite: { cuando: 'fin', hacen: { exitos: 1, fallos: 1, alFallar: ['Inconsciente'] } } }, queda: 'Los que no duermen (elfos) la superan solos' },
+  },
+  'sleet storm': { dificil: 'todos', falla: { condiciones: ['Derribado'], suelta: true, rompe: true }, queda: null },
+  slow: {
+    falla: { mods: [MITAD, n('ca', -2), n('salv:des', -2), SIN_REACCION, UNA_COSA, nota('Como mucho un ataque por turno')], repite: FIN },
+    queda: null,
+  },
+  snare: { falla: { condiciones: ['Apresado'], repite: FIN, nota: 'Cuelga boca abajo a 3 pies del suelo' }, queda: null },
+  'spirit guardians': { dificil: 'enemigos', queda: null },
+  'spray of cards': { falla: { condiciones: ['Cegado'], dura: 'fin-suyo' }, queda: null },
+  'staggering smite': { 2024: castigo('sab', { condiciones: ['Aturdido'], dura: 'fin-tuyo' }) },
+  'starry wisp': { impacta: [{ contra: { sinInvisible: true }, dura: 'fin-tuyo', nota: 'Brilla: no le vale ser invisible' }], queda: null },
+  'stinking cloud': {
+    2014: { falla: { mods: [SIN_ACCION], dura: 'este-turno', nota: 'Pasa el turno con arcadas' }, queda: 'Los que no respiran o son inmunes al veneno la superan solos' },
+    2024: { falla: { condiciones: ['Envenenado'], mods: [SIN_ACCION, SIN_ADICIONAL], dura: 'este-turno' }, queda: null },
+  },
+  'storm of vengeance': { 2014: { falla: { condiciones: ['Ensordecido'], dura: 300 } }, 2024: { falla: cond('Ensordecido') } },
+  'storm sphere': { dificil: 'todos' },
+  sunbeam: { falla: { condiciones: ['Cegado'], dura: 'inicio-tuyo' } },
+  sunburst: { falla: { condiciones: ['Cegado'], dura: 60, repite: FIN }, queda: null },
+  'synaptic static': { falla: { mods: [menosDado('ataque', '1d6'), menosDado('pruebas:todas', '1d6'), nota('−1d6 a CON para mantener la concentración')], dura: 60, repite: FIN }, queda: null },
+  "tasha's caustic brew": { falla: ({ nivel }) => ({ porTurno: { momento: 'inicio', formula: `${2 * Math.max(1, nivel)}d4`, tipoDano: 'acido' }, nota: 'Se quita el ácido con una acción' }), queda: null },
+  "tasha's mind whip": { falla: { mods: [SIN_REACCION, nota('En su turno, solo una cosa: moverse, una acción o una acción adicional')], dura: 'fin-suyo' }, queda: null },
+  telekinesis: { falla: { condiciones: ['Apresado'], dura: 'fin-tuyo' }, queda: 'Mueve su ficha hasta 30 pies' },
+  'temporal shunt': { falla: { condiciones: ['Incapacitado'], dura: 'inicio-tuyo', nota: 'Fuera del tiempo: su ataque o conjuro se pierde' }, queda: null },
+  'thunderous smite': { 2024: castigo('fue', { condiciones: ['Derribado'], suelta: true }, { empuje: { pies: 10 } }) },
+  'tidal wave': DERRIBA,
+  'time ravage': { falla: { dura: 'siempre', mods: [MITAD, DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], nota: 'Le quedan 30 días de vida' }, queda: null },
+  transfix: { falla: { condiciones: ['Hechizado', 'Incapacitado'], nota: 'En su turno va hacia quien lo lanzó; si acaba a 5 pies, 4d8 psíquico' }, queda: 'Con tu acción de Magia, en cada turno, puedes elegir a otro' },
+  'transmute rock': { falla: { condiciones: ['Apresado'], dura: 'siempre', nota: 'Se suelta con una acción' }, dificil: 'todos', queda: 'En el barro cada pie cuesta 4' },
+  'uncertain footing': { falla: { mods: [MITAD, nota('No puede correr')], repite: FIN }, queda: null },
+  'vicious mockery': { falla: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'fin-suyo' }, queda: null },
+  'vision of elapsing eons': { falla: { condiciones: ['Paralizado'], dura: 60, repite: { cuando: 'fin', agotamiento: true } }, queda: null },
+  'wail of the banshee': { falla: { condiciones: ['Ensordecido'], dura: 3600 }, queda: 'Los que tengan 50 PV o menos mueren sin salvación' },
+  wardaway: { falla: { mods: [MITAD, UNA_COSA], dura: 'inicio-tuyo' }, queda: null },
+  'waves of exhaustion': { falla: { agotamiento: 1 } },
+  web: { falla: cond('Apresado'), dificil: 'todos', queda: 'Se suelta con una acción y una prueba contra tu CD' },
+  weird: {
+    2014: { falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '4d10', tipo: 'psiquico' } } }, queda: null },
+    2024: { falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '5d10', tipo: 'psiquico' } } }, queda: null },
+  },
+  'wrathful smite': { 2024: castigo('sab', { condiciones: ['Asustado'], dura: 60, repite: FIN }) },
+  "yolande's regal presence": { falla: { condiciones: ['Derribado'], suelta: true }, empuje: { pies: 10 }, queda: null },
+  'zone of truth': { falla: { nota: 'No puede mentir dentro de la zona' }, queda: null },
+};
+
+const clave = (nombre: string) => nombre.trim().toLowerCase().replace(/[’`]/g, "'");
+
+/** La regla de un conjuro en esa edición (si solo está en la otra, la de la otra), o null. */
+export function reglaDeConjuro(nombre: string, ed: Edicion): ReglaConjuro | null {
+  const x = TABLA[clave(nombre)];
+  if (!x) return null;
+  if ('2014' in x || '2024' in x) {
+    const y = x as { 2014?: ReglaConjuro; 2024?: ReglaConjuro };
+    return y[ed] ?? null;
+  }
+  return x as ReglaConjuro;
+}
+
+/** Los nombres de la tabla, para la prueba que los comprueba contra el compendio. */
+export const conjurosConRegla = () => Object.entries(TABLA).map(([nombre, x]) => ({ nombre, ediciones: ('2014' in x || '2024' in x ? Object.keys(x) : ['2014', '2024']) as Edicion[] }));
+
+const resolver = (q: Quizas<Deja> | undefined, x: ContextoDeja): Deja | null => (typeof q === 'function' ? q(x) : q ?? null);
+
+/** Con qué se construye lo que deja: quién lo lanza, con qué CD y cuánto dura el conjuro. */
+export interface LanzadoCon {
+  nombre: string;
+  iconoUrl?: string;
+  lanzadorId: string;
+  origen: string;
+  lanzamientoId: string;
+  car?: Caracteristica;
+  cd?: number | null;
+  duracion?: Duracion;
+  concentracion?: boolean;
+}
+
+export function duracionDeja(d: Dura | undefined, z: LanzadoCon): Duracion | undefined {
+  switch (d) {
+    case undefined: return z.duracion;
+    case 'inicio-suyo': return { tipo: 'turno', momento: 'inicio' };
+    case 'fin-suyo': return { tipo: 'turno', momento: 'fin' };
+    case 'inicio-tuyo': return { tipo: 'turno', momento: 'inicio', de: z.lanzadorId };
+    case 'fin-tuyo': return { tipo: 'turno', momento: 'fin', de: z.lanzadorId };
+    // Un turno que no es el de ahora: acaba en el primer final que llegue (turnos.ts)
+    case 'este-turno': return { tipo: 'turno', momento: 'fin', enTurno: -1 };
+    case 'siempre': return { tipo: 'indefinida' };
+    default: return { tipo: 'tiempo', segundos: d };
+  }
+}
+
+const enLista = (l: string[]) => l.map((x) => x.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' y $1');
+
+/**
+ * Lo que le pasa a uno, listo para aplicar (salvacionesPendientes.ts, aplicarConsecuencia). El efecto lleva el lanzamiento:
+ * al acabar se lleva sus condiciones. `id`: el del efecto, distinto en cada objetivo.
+ */
+export function consecuenciaDe(d: Deja, z: LanzadoCon, id: string): Consecuencia {
+  const dur = duracionDeja(d.dura, z);
+  const cs = d.condiciones ?? [];
+  const mods = [...(d.mods ?? []), ...(d.nota ? [nota(d.nota)] : [])];
+  const car = d.repite?.car ?? z.car;
+  const repite = d.repite && car && z.cd != null ? { ...d.repite, car, cd: z.cd } : undefined;
+  // Lo que dura menos que el conjuro no depende de su concentración (Rayo solar: cegado hasta tu turno)
+  const conc = !!z.concentracion && d.dura === undefined;
+  const conEfecto = !!dur && !(d.suelta && !mods.length) && !(!cs.length && !mods.length && !d.contra && !repite && !d.porTurno);
+  const efecto: EfectoTemporal | null = conEfecto ? {
+    id, nombre: z.nombre, modificadores: mods.length ? mods : [nota(cs.length ? `${cs.join(' y ')} por ${z.nombre}` : `Bajo ${z.nombre} de ${z.origen}`)], duracion: dur,
+    ...(conc ? { concentracion: true } : {}), lanzadorId: z.lanzadorId, lanzamientoId: z.lanzamientoId, origen: z.origen, ...(z.iconoUrl ? { iconoUrl: z.iconoUrl } : {}),
+    ...(d.contra ? { contra: d.contra } : {}), ...(d.porTurno ? { porTurno: d.porTurno } : {}), ...(repite ? { salvacion: repite } : {}), ...(d.alDano ? { alDano: d.alDano } : {}), ...(d.acabaAl ? { acabaAl: d.acabaAl } : {}),
+  } : null;
+  const ligada = !!efecto && !d.suelta;
+  return {
+    ...(efecto ? { efectos: [efecto] } : {}),
+    ...(cs.length ? { condiciones: { anadir: cs, detalle: { origen: z.lanzadorId, fuente: z.nombre, desde: 0, ...(ligada ? { lanzamientoId: z.lanzamientoId } : {}) } } } : {}),
+    ...(d.rompe ? { rompe: true as const } : {}), ...(d.agotamiento ? { agotamiento: d.agotamiento } : {}),
+    cambios: textoDeja(d, !!repite),
+  };
+}
+
+/** «Queda paralizado; repite la salvación al final de sus turnos». */
+function textoDeja(d: Deja, repite: boolean): string[] {
+  const r: string[] = [];
+  if (d.condiciones?.length) r.push(`Queda ${enLista(d.condiciones)}`);
+  if (d.rompe) r.push('Pierde la concentración');
+  if (d.agotamiento) r.push('Gana un nivel de agotamiento');
+  if (d.nota) r.push(d.nota);
+  if (d.porTurno) r.push(`${d.porTurno.formula} ${d.porTurno.tipoDano ?? ''} al ${d.porTurno.momento === 'inicio' ? 'empezar' : 'acabar'} su turno`.replace('  ', ' '));
+  if (repite && d.repite) r.push(d.repite.cuando === 'dano' ? 'Repite la salvación si recibe daño' : `Repite la salvación al ${d.repite.cuando === 'fin' ? 'final' : 'inicio'} de sus turnos`);
+  if (d.alDano === 'acaba') r.push('Acaba si recibe daño');
+  return r;
+}
+
+/** Lo que deja en ese objetivo al fallar (según la forma elegida), o null si nada. */
+export function dejaAlFallar(regla: ReglaConjuro | null, x: ContextoDeja, modo?: string): Deja | null {
+  return (modo && regla?.modos?.[modo]) || resolver(regla?.falla, x);
+}
+export const dejaAlSuperar = (regla: ReglaConjuro | null, x: ContextoDeja) => resolver(regla?.supera, x);
+
+/** Lo que deja su ataque al impactar, para ese objetivo. */
+export function dejaAlImpactar(regla: ReglaConjuro | null, x: ContextoDeja): Deja[] {
+  return (regla?.impacta ?? []).map((q) => resolver(q, x)).filter((d): d is Deja => !!d && (!d.tipo || d.tipo.test(x.objetivo.plantilla?.tipo ?? '')));
+}
+
+/** El conjuro con lo que dice su regla en lugar de lo del compendio: otra salvación (o ninguna) y lo que queda a mano. */
+export function conReglaConjuro<H extends { conjuro?: DatosConjuro; salvacion?: { car: Caracteristica; cd?: number; cdConjuros?: boolean; exito?: string } }>(h: H, regla: ReglaConjuro | null): H {
+  if (!regla || !h.conjuro) return h;
+  const r: H = { ...h, conjuro: { ...h.conjuro } };
+  if (regla.salva === null) delete r.salvacion;
+  else if (regla.salva) r.salvacion = { ...(h.salvacion ?? { cdConjuros: true }), ...regla.salva };
+  if (regla.queda === null) delete r.conjuro!.pendiente;
+  else if (regla.queda) r.conjuro!.pendiente = regla.queda;
+  return r;
+}

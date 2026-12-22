@@ -7,12 +7,13 @@
 //     turno, sino quien las pulsa, con una acción aparte (`salvar-condicion`, o `salvacion-muerte`).
 // Lo que acaba se apunta en el encuentro (`avisos`) para que todos lo vean.
 
-import { actorDe, cambiarCondicionesActor, cambiarDetalleCondicion, claveCondicion, instancia, pasarTiempoCondiciones } from './actor';
+import { actorDe, cambiarCondicionesActor, cambiarDetalleCondicion, claveCondicion, danarActor, instancia, pasarTiempoCondiciones } from './actor';
 import { estadoMuerte } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
-import { total, azar, type Tirada } from './dados';
+import { azar, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, total, type Tirada } from './dados';
 import { primerNombre } from './reglas';
-import type { Caracteristica, DetalleCondicion, Duracion, Encuentro, Estado } from './tipos';
+export { conTurno } from './duracionTurno';
+import type { Caracteristica, Duracion, EfectoTemporal, Encuentro, Estado, SalvacionRepetida } from './tipos';
 import { pasarTiempo, quitarEfectosSi, RONDA } from './uso';
 import { recuperarLegendarias } from './monstruo';
 import { recuperar } from './economia';
@@ -33,12 +34,6 @@ type Momento = 'inicio' | 'fin';
 export function acabaEnTurno(d: Duracion | undefined, portador: string, actor: string, momento: Momento, turnoDesde?: number): boolean {
   if (d?.tipo !== 'turno' || d.momento !== momento || (d.de ?? portador) !== actor) return false;
   return !(momento === 'fin' && d.enTurno !== undefined && d.enTurno === turnoDesde);
-}
-
-/** Apunta en un «hasta su próximo turno» en qué turno se pone (lo usa el reductor al ponerlo). */
-export function conTurno(d: Duracion, e: Estado): Duracion {
-  return d.tipo === 'turno' && d.enTurno === undefined && e.encuentro?.activo && e.encuentro.turnoDesde !== undefined
-    ? { ...d, enTurno: e.encuentro.turnoDesde } : d;
 }
 
 const nombreDe = (e: Estado, id: string) => {
@@ -136,7 +131,14 @@ export type Pendiente =
   | { tipo: 'muerte'; actorId: string }
   /** Empieza su turno dentro del área de un conjuro (Rayo de luna, Nube apestosa…): le toca su salvación otra vez. */
   | ({ tipo: 'area' } & AreaEnTurno)
-  | { tipo: 'salvacion'; actorId: string; clave: string; condicion: string; car: Caracteristica; cd: number; cuando: Momento };
+  | { tipo: 'salvacion'; actorId: string; clave: string; condicion: string; car: Caracteristica; cd: number; cuando: Momento | 'dano' };
+
+/** La clave de la salvación de un efecto (la de una condición es su nombre). */
+const PREFIJO_EFECTO = 'efecto:';
+const pendienteDeEfecto = (actorId: string, ef: EfectoTemporal, s: SalvacionRepetida) =>
+  ({ tipo: 'salvacion' as const, actorId, clave: `${PREFIJO_EFECTO}${ef.id}`, condicion: ef.nombre, car: s.car, cd: s.cd, cuando: s.cuando });
+const efectoDeClave = (e: Estado, actorId: string, clave: string) =>
+  (clave.startsWith(PREFIJO_EFECTO) ? actorDe(e, actorId)?.efectos.find((ef) => ef.id === clave.slice(PREFIJO_EFECTO.length)) : undefined);
 
 /** Lo que tiene que tirar quien tiene el turno y aún no ha tirado en este turno. */
 export function pendientesTurno(e: Estado): Pendiente[] {
@@ -156,6 +158,16 @@ export function pendientesTurno(e: Estado): Pendiente[] {
     if (!d?.salvacion || (enc.turnoDesde !== undefined && d.salvadaEn === enc.turnoDesde)) continue;
     r.push({ tipo: 'salvacion', actorId: id, clave, condicion: c, ...d.salvacion });
   }
+  if (automatico(e, 'pendientesTurno')) {
+    // Las de los efectos de un conjuro (Lentitud, Carne a piedra) y las que le toca repetir a cualquiera por haber recibido daño
+    for (const ef of a?.efectos ?? []) {
+      const s = ef.salvacion;
+      if (s && s.cuando !== 'dano' && !ef.debeSalvar && (enc.turnoDesde === undefined || ef.salvadaEn !== enc.turnoDesde)) r.push(pendienteDeEfecto(id, ef, s));
+    }
+    for (const x of [...e.personajes, ...(e.instancias ?? [])]) {
+      for (const ef of x.efectos ?? []) if (ef.debeSalvar && ef.salvacion && x.pvActual > 0) r.push({ ...pendienteDeEfecto(x.id, ef, ef.salvacion), cuando: 'dano' });
+    }
+  }
   // Daño continuo, regeneración y recargas (porTurno.ts)
   if (automatico(e, 'porTurno')) {
     r.push(...pendientesPorTurno(e, id, enc.turnoDesde));
@@ -168,19 +180,72 @@ export function pendientesTurno(e: Estado): Pendiente[] {
 /** Tira la salvación que repite una condición. Si la supera, la condición se acaba. */
 export function prepararSalvacionCondicion(
   e: Estado, actorId: string, clave: string, generar: (caras: number) => number = azar,
-): { ok: true; tirada: Tirada; exito: boolean; condicion: string; detalle: DetalleCondicion } | { ok: false; motivo: string } {
+): { ok: true; tirada: Tirada; exito: boolean; condicion: string; cd: number; nota: string; dano?: Tirada } | { ok: false; motivo: string } {
   const a = actorDe(e, actorId);
+  const ef = efectoDeClave(e, actorId, clave);
+  if (a && ef?.salvacion) {
+    const s = ef.salvacion;
+    const motivo = `Salvación de ${ABREV_CAR[s.car]} · ${ef.nombre} (CD ${s.cd})`;
+    const t = tirarSalvacion(e, actorId, s.car, s.cd, motivo, generar)!.tirada;
+    const exito = total(t) >= s.cd;
+    const f = !exito && s.dano ? parsearFormula(s.dano.formula) : null;
+    const p = e.personajes.find((x) => x.id === actorId);
+    const dano = f ? crearTirada({
+      quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : a.nombre, estilo: p ? estiloDe(p) : ESTILO_DM, ...f, sinCritico: true, minimo: 0,
+      motivo: `${ef.nombre} · daño${s.dano!.tipo ? ` ${s.dano!.tipo}` : ''}`, ...(t.privada ? { privada: true } : {}),
+    }, generar) : undefined;
+    return { ok: true, tirada: t, exito, condicion: ef.nombre, cd: s.cd, nota: notaSalvacion(ef, s, exito, dano), ...(dano ? { dano } : {}) };
+  }
   const d = a?.detalleCondiciones[clave];
   const condicion = a?.condiciones.find((c) => claveCondicion(c) === clave);
   if (!a || !d?.salvacion || !condicion) return { ok: false, motivo: 'Esa condición ya no está' };
   const { car, cd } = d.salvacion;
   const s = tirarSalvacion(e, actorId, car, cd, `Salvación de ${ABREV_CAR[car]} · ${condicion} (CD ${cd})`, generar)!;
   const tirada = s.tirada;
-  return { ok: true, tirada, exito: total(tirada) >= cd, condicion, detalle: d };
+  const exito = total(tirada) >= cd;
+  return { ok: true, tirada, exito, condicion, cd, nota: exito ? `Supera la CD ${cd}: se acaba ${condicion}.` : `Falla la CD ${cd}: sigue ${condicion}.` };
+}
+
+function notaSalvacion(ef: EfectoTemporal, s: SalvacionRepetida, exito: boolean, dano: Tirada | undefined): string {
+  const h = s.hacen;
+  if (h) {
+    const ex = (h.exitosVan ?? 0) + (exito ? 1 : 0), fa = (h.fallosVan ?? 0) + (exito ? 0 : 1);
+    if (ex >= h.exitos) return `Supera la CD ${s.cd}: se acaba ${ef.nombre}.`;
+    if (fa >= h.fallos) return `Falla la CD ${s.cd}: ${h.alFallar?.length ? `queda ${h.alFallar.join(' y ').toLowerCase()}` : `${ef.nombre} ya no se puede evitar`}.`;
+    return `${exito ? 'Supera' : 'Falla'} la CD ${s.cd}: lleva ${ex} de ${h.exitos} superadas y ${fa} de ${h.fallos} falladas.`;
+  }
+  if (exito) return `Supera la CD ${s.cd}: se acaba ${ef.nombre}.`;
+  return `Falla la CD ${s.cd}: ${dano ? `recibe ${total(dano)} de daño${s.dano?.tipo ? ` ${s.dano.tipo}` : ''}` : s.agotamiento ? 'gana un nivel de agotamiento' : `sigue ${ef.nombre}`}.`;
+}
+
+/** La de un efecto: superada, se va con todo lo de su lanzamiento; fallada, lo que diga (daño, agotamiento, otra condición). */
+function aplicarSalvacionEfecto(e: Estado, actorId: string, ef: EfectoTemporal, exito: boolean, turno: number | undefined, dano: Tirada | undefined): Estado {
+  const s = ef.salvacion;
+  if (!s) throw new Error('Ese efecto ya no pide una salvación');
+  const suyo = (x: EfectoTemporal) => x.id === ef.id || (!!ef.lanzamientoId && x.lanzamientoId === ef.lanzamientoId);
+  const h = s.hacen && { ...s.hacen, exitosVan: (s.hacen.exitosVan ?? 0) + (exito ? 1 : 0), fallosVan: (s.hacen.fallosVan ?? 0) + (exito ? 0 : 1) };
+  if (h ? h.exitosVan >= h.exitos : exito) return quitarEfectosSi(e, (p, x) => p.id === actorId && suyo(x));
+  const decidido = !!h && h.fallosVan >= h.fallos;
+  const poner = <T extends { id: string; efectos?: EfectoTemporal[] }>(x: T): T => (x.id !== actorId ? x : {
+    ...x, efectos: x.efectos?.map((y) => {
+      if (y.id !== ef.id) return y;
+      const { debeSalvar: _d, salvacion: _s, ...resto } = y;
+      return { ...resto, ...(decidido ? {} : { salvacion: h ? { ...s, hacen: h } : s }), ...(turno === undefined || ef.debeSalvar ? {} : { salvadaEn: turno }) };
+    }),
+  });
+  let r: Estado = { ...e, personajes: e.personajes.map(poner), ...(e.instancias ? { instancias: e.instancias.map(poner) } : {}) };
+  if (decidido && h.alFallar?.length) {
+    r = cambiarCondicionesActor(r, actorId, { anadir: h.alFallar, detalle: { ...(ef.lanzadorId ? { origen: ef.lanzadorId } : {}), fuente: ef.nombre, desde: 0, ...(ef.lanzamientoId ? { lanzamientoId: ef.lanzamientoId } : {}) } });
+  }
+  if (s.agotamiento) r = cambiarCondicionesActor(r, actorId, { agotamiento: (actorDe(r, actorId)?.agotamiento ?? 0) + 1 });
+  if (dano) r = danarActor(r, actorId, total(dano), { magico: true, ...(s.dano?.tipo ? { tipo: s.dano.tipo } : {}) }).estado;
+  return r;
 }
 
 /** Aplica la salvación ya tirada: si la supera, acaba la condición; si no, queda apuntado que ya tiró en este turno. */
-export function aplicarSalvacionCondicion(e: Estado, actorId: string, clave: string, exito: boolean, turno: number | undefined): Estado {
+export function aplicarSalvacionCondicion(e: Estado, actorId: string, clave: string, exito: boolean, turno: number | undefined, dano?: Tirada): Estado {
+  const ef = efectoDeClave(e, actorId, clave);
+  if (ef) return aplicarSalvacionEfecto(e, actorId, ef, exito, turno, dano);
   const a = actorDe(e, actorId);
   const condiciones = a?.condiciones.filter((c) => claveCondicion(c) === clave) ?? [];
   if (!a || !condiciones.length) throw new Error('Esa condición ya no está');

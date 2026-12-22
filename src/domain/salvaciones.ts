@@ -14,19 +14,20 @@ import { hoja } from './hoja';
 import { primerNombre } from './reglas';
 import type { Caracteristica, Estado } from './tipos';
 
-/** Lo que dice una salvación de un conjuro o rasgo al superarla: la mitad del daño o nada. */
-export type AlSuperar = 'mitad' | 'nada';
+/** Lo que dice una salvación de un conjuro o rasgo al superarla: la mitad del daño, nada, o todo (solo evita lo demás: los castigos de 2024). */
+export type AlSuperar = 'mitad' | 'nada' | 'todo';
 
 /**
  * «mitad de daño», «half as much damage» → mitad; cualquier otra cosa (o nada dicho) → nada, como en los conjuros sin
  * mitad (Llama sagrada: «no effect»). La misma regla que usa lanzamiento.ts con los aliados atrapados.
  */
 export function alSuperarDe(exito?: string): AlSuperar {
+  if (/recibe el daño igual/i.test(exito ?? '')) return 'todo';
   return /mitad|half/i.test(exito ?? '') ? 'mitad' : 'nada';
 }
 
 /** La salvación de alguien antes de tirarla: su bono con todo lo que le toca, su ventaja y si la falla sola. */
-export function prepararSalvacion(e: Estado, actorId: string, car: Caracteristica, motivo: string, desventaja?: string) {
+export function prepararSalvacion(e: Estado, actorId: string, car: Caracteristica, motivo: string, desventaja?: string, ventaja?: string) {
   const a = actorDe(e, actorId);
   if (!a) return null;
   const p = e.personajes.find((x) => x.id === actorId);
@@ -37,6 +38,7 @@ export function prepararSalvacion(e: Estado, actorId: string, car: Caracteristic
     const h = hoja(e, p);
     v = h.salvaciones[car];
     if (desventaja) v = { ...v, desv: [...(v.desv ?? []), desventaja] };
+    if (ventaja) v = { ...v, vent: [...(v.vent ?? []), ventaja] };
     fallaSola = h.condiciones.fallaFueDes;
   } else {
     const i = instancia(e, actorId)!;
@@ -46,6 +48,7 @@ export function prepararSalvacion(e: Estado, actorId: string, car: Caracteristic
     v = aplicar(valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), modsCriatura(plantillaDe(e, i), i), ['salv:todas', `salv:${car}`]);
     // [2024] «the roll is reduced by 2 times your Exhaustion level» (la edición de la campaña, como sus condiciones)
     if (car === 'des' && esquiva(e, actorId)) v = { ...v, vent: [...(v.vent ?? []), 'Esquivar'] };
+    if (ventaja) v = { ...v, vent: [...(v.vent ?? []), ventaja] };
     if (cond.penD20) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20);
     const todas = [...desv, ...(desventaja ? [desventaja] : [])];
     if (todas.length) v = { ...v, desv: [...(v.desv ?? []), ...todas] };
@@ -59,9 +62,9 @@ export function prepararSalvacion(e: Estado, actorId: string, car: Caracteristic
  * desventaja de sus condiciones. null si el actor ya no está.
  */
 export function tirarSalvacion(e: Estado, actorId: string, car: Caracteristica, cd: number, motivo: string,
-  generar: (caras: number) => number = azar, desventaja?: string): { tirada: Tirada; total: number; supera: boolean } | null {
+  generar: (caras: number) => number = azar, desventaja?: string, ventaja?: string): { tirada: Tirada; total: number; supera: boolean } | null {
   const a = actorDe(e, actorId);
-  const prep = prepararSalvacion(e, actorId, car, motivo, desventaja);
+  const prep = prepararSalvacion(e, actorId, car, motivo, desventaja, ventaja);
   if (!a || !prep) return null;
   const { falla, fallaSola } = prep;
   const p = e.personajes.find((x) => x.id === actorId);
@@ -93,7 +96,7 @@ export function tirarSalvaciones(e: Estado, ids: string[], car: Caracteristica, 
 
 /** Lo que recibe un objetivo según su salvación: entero si falla; si la supera, la mitad (redondeando hacia abajo) o nada. */
 export const segunSalvacion = (cantidad: number, s: SalvacionObjetivo | undefined, alSuperar: AlSuperar) =>
-  (!s || !s.supera ? cantidad : alSuperar === 'nada' ? 0 : Math.floor(cantidad / 2));
+  (!s || !s.supera || alSuperar === 'todo' ? cantidad : alSuperar === 'nada' ? 0 : Math.floor(cantidad / 2));
 
 /**
  * La salvación que pide la entrada del registro de la que sale un daño (la tarjeta de un conjuro o de un rasgo de
