@@ -25,6 +25,9 @@ function Separador() {
 /** Diálogos abiertos, el último encima. */
 const pilaEscape: { current: () => void }[] = [];
 
+/** Hay un diálogo abierto: Escape es suyo, y lo de debajo (cajones, menús de la Mesa) no debe cerrarse con él. */
+export const hayDialogoAbierto = () => pilaEscape.length > 0;
+
 /**
  * Escape cierra el diálogo, pero solo el de arriba: un «Dividir pila» sobre un editor no se lleva el editor por
  * delante. Al cerrarse, el foco vuelve a donde estaba antes de abrirlo.

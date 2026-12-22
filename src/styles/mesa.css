@@ -233,15 +233,24 @@
 .lienzo.compacto .mesa-herr-btn { width: 52px; height: 52px; }
 .lienzo.compacto .mesa-herr-btn span, .lienzo.compacto .mesa-herr-titulo { display: none; }
 .mesa-tv.compacta { --riel: 56px; }
+/* En tableta y móvil la tira no cabe entera: se desplaza con el dedo, y lo que abre (paletas, diario, menús, ajustes) sale
+   fijo a su lado, arriba, para que el desplazamiento no lo recorte. Sin letreros: con el dedo no hay «pasar por encima». */
+.mesa-tv.compacta .mesa-riel { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.mesa-tv.compacta .mesa-riel::-webkit-scrollbar { display: none; }
+.mesa-tv.compacta .mesa-riel-pie { margin-top: 0; }
+.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .filtros-panel) {
+  position: fixed; left: calc(var(--riel) + 8px) !important; right: auto !important; top: 12px !important; bottom: auto !important;
+  max-height: calc(100% - var(--barra) - 24px); overflow-y: auto;
+}
+.mesa-tv.compacta .mesa-ic-item[data-tip]::after { display: none; }
 .mesa-tv.compacta .mesa-tv-cajon { left: var(--riel); max-height: calc(100% - var(--barra) - 30px); overflow-y: auto; }
-.mesa-tv.compacta .mn-paleta { top: auto; bottom: 0; }
 .mesa-tv.compacta .mesa-boton { width: 46px; height: 46px; }
 .mesa-tv.compacta .mesa-nav-flotante { width: min(300px, 60vw); }
 .lienzo.compacto .chat { width: min(398px, calc(100% - 24px)); }
 .lienzo.compacto .chat-pestana.on { right: min(404px, calc(100% - 18px)); }
 
 /* ── Escenas del tablero (B1, M-1b; diseno/Tablero.dc.html §1) ── */
-.mesa-tv-cajon.escenas { top: 12px; bottom: calc(var(--barra) + 12px); width: 340px; padding: 0; display: flex; }
+.mesa-tv-cajon.escenas { top: 12px; bottom: calc(var(--barra) + 52px); width: 340px; padding: 0; display: flex; }
 .esc-cajon { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .esc-cab { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 10px; border-bottom: 1px solid var(--t-33291a); }
 .esc-cab b { font: 600 16px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }
@@ -326,7 +335,7 @@
 .mesa-tv.compacta .mesa-tv-cajon.escenas { width: min(340px, calc(100% - 60px)); }
 
 /* ── Cuadrícula de la escena (M-1c; diseno/Tablero.dc.html §2): su panel, junto al cajón de escenas ── */
-.mesa-tv-cajon.cuadricula { top: 12px; bottom: calc(var(--barra) + 12px); left: var(--riel); width: 380px; padding: 0; display: flex; flex-direction: column; }
+.mesa-tv-cajon.cuadricula { top: 12px; bottom: calc(var(--barra) + 52px); left: var(--riel); width: 380px; padding: 0; display: flex; flex-direction: column; }
 .mesa-tv-cajon.cuadricula.junto { left: calc(var(--riel) + 350px); }
 .mesa-tv.compacta .mesa-tv-cajon.cuadricula { left: var(--riel); width: min(380px, calc(100% - 60px)); max-height: none; }
 .cua-panel, .cua-alin { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -625,12 +634,20 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   font: italic 16px var(--f-texto); color: var(--t-eedcb0); background: rgb(12 10 8 / .9); border: 1px solid #8f774e; }
 
 /* La pestaña «Criaturas» y el bloque de una criatura del mapa */
-.mesa-tv-cajon.cri { top: 12px; bottom: calc(var(--barra) + 12px); width: 320px; padding: 0; display: flex; }
+.mesa-tv-cajon.cri { top: 12px; bottom: calc(var(--barra) + 52px); width: 320px; padding: 0; display: flex; }
 .mesa-cri { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .mesa-cri-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 10px; border-bottom: 1px solid var(--t-33291a); }
-.mesa-cri-cab b { font: 600 16px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }
+.mesa-cri-cab b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 600 16px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }
+.mesa-cri-cab .btn { flex: none; }
+.mesa-cri-sub { margin: 10px 14px 4px; font: 600 11px var(--f-datos); letter-spacing: .14em; text-transform: uppercase; color: #a7987c; display: flex; align-items: center; gap: 8px; }
+.mesa-cri-sub::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #4a3c26, transparent); }
+.mesa-cri-x {
+  flex: none; width: 30px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  color: var(--t-c9b88f); background: #0f0c09; border: 1px solid var(--t-5e4c2c); border-radius: 50%;
+}
+.mesa-cri-x:hover, .mesa-cri-x:focus-visible { color: var(--oro-claro); border-color: #c8a85e; }
 .mesa-cri-buscar input { box-sizing: border-box; width: calc(100% - 24px); margin: 10px 12px 6px; height: 32px; padding: 0 10px; font: italic 14px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
-.mesa-cri-lista { flex: 1; overflow-y: auto; margin: 0; padding: 4px 8px; list-style: none; overscroll-behavior: contain; }
+.mesa-cri-lista { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 4px 8px; list-style: none; overscroll-behavior: contain; }
 .mesa-cri-lista li { display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid transparent; cursor: grab; }
 .mesa-cri-lista li:hover { border-color: var(--t-5e4c2c); background: rgb(42 31 20 / .5); }
 .mesa-cri-lista .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -638,6 +655,8 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-cri-lista .tx span { font-size: 11px; color: #9d917b; }
 .mesa-cri-lista .tx .ya { align-self: flex-start; margin-top: 2px; font: 600 10px var(--f-datos); letter-spacing: .08em; text-transform: uppercase; color: #a7987c; border: 1px solid #4a3c26; padding: 0 6px; white-space: nowrap; }
 .mesa-cri-lista li .btn { flex: none; }
+.mesa-cri-lista.comp { flex-shrink: 0; }
+.mesa-cri-lista.comp li { cursor: default; }
 .mesa-cri .mesa-vacio, .mesa-cri .mesa-pista { margin: 10px 14px; }
 .mesa-cri.bloque { overflow-y: auto; }
 .mesa-cri-datos { margin: 6px 14px; }

@@ -95,7 +95,6 @@ test('muros, puertas, visión y luz: lo que ve y por dónde pasa la jugadora', a
     await dm.getByRole('radio', { name: /^Oscuridad/ }).click();
     await expect(loboJug).toHaveCount(0);
     await dm.keyboard.press('Escape');
-    await dm.getByTitle('Herramientas del mapa').click();
     await dm.getByRole('button', { name: 'Muros y luces', exact: true }).click();
     await dm.getByRole('radio', { name: /^Luz/ }).click();
     const c = (await loboDm.boundingBox())!;

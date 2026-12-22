@@ -26,6 +26,7 @@ import { ponerMando } from './mandoMesa';
 import { dejarDeSenalar, senalar } from '../../store/senalado';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
 import { VentanaRespuesta } from './VentanaRespuesta';
+import { hayDialogoAbierto } from '../Dialogos';
 import { BarreraErrores } from '../BarreraErrores';
 import { BotonViaje } from '../BotonViaje';
 import { useTablero } from './usoTablero';
@@ -219,7 +220,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   // Escape cierra la pestaña abierta (si no hay un diálogo encima que lo use antes)
   useEffect(() => {
     if (!cajon) return;
-    const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) setCajon(null); };
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !hayDialogoAbierto()) setCajon(null); };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
   }, [cajon]);
@@ -486,10 +487,12 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
   return (
     <div className="mesa-riel-grupo" role="group" aria-label="Herramientas del mapa">
       {hayEscena && (
-        <ItemIcono tip="Medir (M): arrastra por el mapa; clic derecho o P, un punto intermedio">
+        <ItemIcono tip="Medir distancias (M): arrastra por el mapa; clic derecho o P, un punto intermedio">
           <button type="button" className={`mesa-boton ${herramienta === 'regla' ? 'on' : ''}`} aria-label="Medir" aria-pressed={herramienta === 'regla'}
             onClick={() => onHerramienta(herramienta === 'regla' ? null : 'regla')}>
-            <Icono d={UI.radar} size={22} />
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+              <path d="M3 16.5 16.5 3 21 7.5 7.5 21z" /><path d="M7 12.5l1.8 1.8M9.8 9.7l2.6 2.6M12.6 6.9l1.8 1.8M15.4 4.1l2.6 2.6" />
+            </svg>
           </button>
         </ItemIcono>
       )}
