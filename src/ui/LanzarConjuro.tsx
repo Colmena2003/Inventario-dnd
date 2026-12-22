@@ -45,6 +45,7 @@ import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
 import { edicionPj } from '../domain/ediciones';
+import { conReglaConjuro, reglaDeConjuro } from '../domain/efectosConjuro';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
 import { conModo, modosDe } from '../domain/modosConjuro';
 import { puedeCambiar, transformadosPor } from '../domain/polimorfar';
@@ -81,7 +82,11 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     void cargarCompendio().then((l) => { if (vivo) setEntrada(l.find((x) => x.id === h.compendioId) as EntradaConjuro | undefined); }).catch(() => { /* se lanza con lo que hay en la ficha */ });
     return () => { vivo = false; };
   }, [h.conjuro?.tipo, h.compendioId, deObjeto]);
-  const base = useMemo(() => (deObjeto && entrada ? { ...h, descripcion: entrada.descripcion } : hechizoResuelto(h, entrada)), [h, entrada, deObjeto]);
+  const base = useMemo(() => {
+    const x = deObjeto && entrada ? { ...h, descripcion: entrada.descripcion } : hechizoResuelto(h, entrada);
+    // Los que ya estaban en la ficha, con lo que la app sabe ahora de ellos (efectosConjuro.ts)
+    return conReglaConjuro(x, reglaDeConjuro(x.nombre, edicionPj(estado, p)));
+  }, [h, entrada, deObjeto, estado, p]);
   // La forma de lanzarlo, si tiene varias (Agrandar o Reducir…): todo lo demás ya es el de esa forma (modosConjuro.ts).
   // Lo elegido la última vez sale ya marcado
   const claveEl = base.compendioId ?? base.nombre;

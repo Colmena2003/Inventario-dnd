@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { actorDe, type Actor } from '../../domain/actor';
 import { afiliacionDe } from '../../domain/hudMesa';
+import { accionesActivas, esAccionActiva } from '../../domain/accionesActivas';
 import { contenidoBarra, idHab, idObj, leerDisposicion, type DisposicionBarra } from '../../domain/barraMano';
 import { espaciosDe, nivelDeConjuro, opcionesDe } from '../../domain/conjuros';
 import { conjurosDeObjetos, espaciosDeObjetos } from '../../domain/conjurosObjeto';
@@ -329,7 +330,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const deForma = useMemo(() => (p.forma ? habilidadesDeForma(p.forma.ficha) : []), [p.forma]);
   // Polimorfado no tiene ni sus rasgos ni sus objetos (transformaciones.ts)
   const ajeno = sinRasgosPropios(p);
-  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? [] : deObjetos, ajeno ? [] : estado.objetos, p.id, (x) => !!recetaDe(estado, p, x)), [p, estado, ajeno, habsObjetos, deForma, deObjetos]);
+  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? accionesActivas(p) : [...accionesActivas(p), ...deObjetos], ajeno ? [] : estado.objetos, p.id, (x) => !!recetaDe(estado, p, x)), [p, estado, ajeno, habsObjetos, deForma, deObjetos]);
   const vista = useVistaObjeto();
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
@@ -398,7 +399,8 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
 
   const celdaHab = (x: HabilidadPj, conjuro: boolean): Celda => {
     const est = estiloTipo(x.tipo);
-    const nivel = conjuro ? nivelDeConjuro(x) : 0;
+    const activa = esAccionActiva(x);
+    const nivel = conjuro && !activa ? nivelDeConjuro(x) : 0;
     // Lo que se paga con Forma salvaje (Forma estelar, Compañero salvaje…) cuenta los usos de ella
     const pagaForma = !conjuro && pagaConForma(x);
     // Los que salen de su texto cuentan los suyos o los de la reserva de la que se pagan (Canalizar divinidad, ki…)
@@ -419,7 +421,8 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado: apagado, costes,
       icono: formaActiva && p.forma?.ficha.tokenUrl ? <img src={p.forma.ficha.tokenUrl} alt="" draggable={false} className="bm-forma" /> : iconoHabilidad(x, 30),
       pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, costeDeRasgo(x), conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? (pagaForma ? `gasta Forma salvaje (quedan ${usos})` : conTexto?.paga ? `gasta ${conTexto.paga.coste} (quedan ${usos} ${conTexto.paga.unidad})` : `${usos}/${x.usosMax ?? conTexto?.usos?.max} usos`) : '', sinRecurso ? (conjuro && !x.conjuro?.innato ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
-      numeral: conjuro && nivel ? ROMANO[nivel] : undefined,
+      // «↻»: no se lanza otra vez, es de un conjuro que ya está en marcha
+      numeral: activa ? '↻' : conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis || x.conjuro?.innato) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),
       ...(conjuro ? { derecho: () => setLeyendo(x) } : {}),

@@ -13,7 +13,7 @@
 // --rasgos "Sentinel,Interception" (dotes, opciones o rasgos sueltos del compendio que se le ponen), --ataque da|falla|aliado|espera (el
 // lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
 // --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa), --quieto (no la pulsa: solo
-// se pone encima) y --registro (y abre el registro para ver su tarjeta).
+// se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha) y --registro (y abre el registro para ver su tarjeta).
 
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -110,6 +110,14 @@ try {
     if (opcion('sobre')) {
       for (const n of opcion('sobre')!.split(',')) { const f = pagina.locator('.mf').nth(Number(n)); await (hay('quieto') ? f.hover() : f.click()); await pagina.waitForTimeout(500); }
       await pagina.waitForTimeout(700);
+    }
+    // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
+    if (opcion('luego')) {
+      await pagina.waitForTimeout(4500);
+      await pagina.locator(`.bm [aria-label^="${opcion('luego')}"]`).first().click({ timeout: 5000 });
+      await pagina.waitForTimeout(500);
+      if (opcion('sobre')) await pagina.locator('.mf').nth(Number(opcion('sobre')!.split(',')[0])).click();
+      await pagina.waitForTimeout(1500);
     }
     if (hay('registro')) { await pagina.locator('.chat-pestana').first().click(); await pagina.waitForTimeout(700); }
   }

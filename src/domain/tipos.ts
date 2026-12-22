@@ -131,6 +131,8 @@ export interface EfectoTemporal {
   subePvActual?: boolean;
   /** Lo que hace en cada turno de quien lo lleva (porTurno.ts): «2d6 de fuego al comienzo de sus turnos». */
   porTurno?: PorTurno;
+  /** Lo que deja hacer mientras dura, cada cosa con su botón (accionesActivas.ts): otro rayo de Llamar al relámpago. */
+  acciones?: HabilidadPj[];
   /** El icono de lo que lo causa (el del conjuro o el rasgo), para verlo sobre el token y en el HUD. */
   iconoUrl?: string;
   /**
@@ -379,6 +381,8 @@ export interface DatosConjuro {
   ritual?: boolean;
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
+  /** Es algo que deja hacer un conjuro ya lanzado (accionesActivas.ts): el efecto del que sale, su regla y su nivel. */
+  repite?: { efectoId: string; conjuro: string; base: number };
   /**
    * Solo en los innatos: cada uso de más lo lanza un nivel más alto, hasta estos usos de una vez (las cargas de una
    * Wand of Fireballs: 1 carga, nivel 3; 2 cargas, nivel 4…).

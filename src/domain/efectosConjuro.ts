@@ -9,7 +9,7 @@ import type { Edicion } from './ediciones';
 import { SIN_RECURSO } from './describir';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ObjetivoMod, SalvacionRepetida } from './tipos';
+import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab } from './tipos';
 
 /** Hasta cuándo: `suyo`, el próximo turno de quien lo recibe; `tuyo`, el de quien lo lanza; un número, segundos. */
 type Dura = 'inicio-suyo' | 'fin-suyo' | 'inicio-tuyo' | 'fin-tuyo' | 'este-turno' | 'siempre' | number;
@@ -58,6 +58,10 @@ export interface ReglaConjuro {
   /** El suelo de su área es terreno difícil; `dura`, si el conjuro es instantáneo y el suelo se queda así (Tierra en erupción). */
   dificil?: 'todos' | 'enemigos';
   dificilDura?: Dura;
+  /** Sus dados, si los del compendio juntan daños que no van a la vez (Esfera vitriólica: los 5d4 son del turno siguiente). */
+  tiradas?: TiradaHab[];
+  /** Lo demás del conjuro que hay que cambiar: a quién va, el efecto que deja en quien lo lanza. */
+  conjuro?: Partial<DatosConjuro>;
   /** Lo que queda por hacer a mano, en lugar de lo que decía el compendio; `null`, nada. */
   queda?: string | null;
 }
@@ -86,6 +90,14 @@ const cond = (...condiciones: string[]): Deja => ({ condiciones });
 /** Cae al suelo: la condición se queda hasta que se levante. */
 const DERRIBA: ReglaConjuro = { falla: { condiciones: ['Derribado'], suelta: true }, queda: null };
 const hechizado = (mas: Partial<Deja> = {}): Deja => ({ condiciones: ['Hechizado'], ...mas });
+const dano = (formula: string, etiqueta?: string, mas: Partial<TiradaHab> = {}): TiradaHab => ({ tipo: 'dano', formula, ...(etiqueta ? { etiqueta } : {}), ...mas });
+const ATAQUE: TiradaHab = { tipo: 'ataque', formula: '1d20', bonoConjuros: true };
+const MITAD_DANO = 'mitad de daño';
+/** Al lanzarlo no hace daño: deja en quien lo lanza su efecto y lo que puede hacer mientras dura (accionesActivas.ts). */
+const solo = (nombre: string, segundos: number, modificadores: Modificador[], mas: Partial<ReglaConjuro> = {}): ReglaConjuro => ({
+  tiradas: [], salva: null, queda: null, conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre, duracion: { tipo: 'tiempo', segundos }, modificadores } }, ...mas,
+});
+const defensa = (objetivo: 'resistencia' | 'inmunidad', texto: string): Modificador => ({ objetivo, texto });
 const HECHIZO_SOCIAL: ReglaConjuro = { falla: hechizado({ alDano: 'acaba' }), ventajaEnCombate: true, queda: 'Al acabar, sabe que le has hechizado' };
 const DOMINA: ReglaConjuro = {
   falla: hechizado({ repite: { cuando: 'dano' }, alDano: 'salva', nota: 'Obedece las órdenes de quien lo lanzó' }), ventajaEnCombate: true, queda: 'Dale las órdenes por telepatía: obedece lo mejor que puede',
@@ -165,6 +177,48 @@ const TABLA: Record<string, Entrada> = {
   'dominate beast': DOMINA, 'dominate person': DOMINA, 'dominate monster': DOMINA,
   doomtide: { falla: { mods: [menosDado('salv:todas', '1d6')], dura: 'fin-suyo' }, queda: null },
   'dust devil': { empuje: { pies: 10 }, queda: 'Con tu acción adicional lo mueves hasta 30 pies' },
+  'aura of vitality': { queda: null, conjuro: { efecto: undefined } },
+  "bigby's hand": {
+    2014: { tiradas: [ATAQUE, dano('4d8', 'fuerza')], queda: 'La mano también te cubre: media cobertura contra quien elijas' },
+    2024: { tiradas: [ATAQUE, dano('5d8', 'fuerza')], queda: 'La mano también te cubre: media cobertura contra quien elijas' },
+  },
+  'blade of disaster': {
+    2014: { tiradas: [ATAQUE, dano('4d12', 'fuerza')], conjuro: { ataques: { base: 2 } }, queda: 'Es crítico con 18, 19 o 20, y entonces hace 12d12' },
+    2024: { conjuro: { ataques: { base: 2 } } },
+  },
+  'call lightning': { tiradas: [dano('3d10', 'relámpago')], conjuro: { alcancePies: { tipo: 'distancia', pies: 120, area: { forma: 'esfera', pies: 5 } } }, queda: 'Si ya había tormenta, 1d10 más' },
+  'conjure fey': { 2024: { tiradas: [ATAQUE, dano('3d12', 'psíquico', { modConjuros: true })], impacta: [{ condiciones: ['Asustado'], dura: 'inicio-tuyo' }], queda: null } },
+  'conjure constructs': { 2024: { conjuro: { objetivos: { tipo: 'enemigo', base: 1 } }, queda: null } },
+  'crown of stars': solo('Crown of Stars', 3600, [nota('Siete estrellas: con tu acción adicional lanzas una (4d12 radiante)')]),
+  'delayed blast fireball': { tiradas: [dano('12d6', 'fuego')], queda: 'Suma 1d6 por cada turno tuyo que hayas esperado antes de que estalle' },
+  "dragon's breath": solo("Dragon's Breath", 60, [], { conjuro: { tipo: 'mejora', objetivos: { tipo: 'aliado', base: 1 }, alcancePies: { tipo: 'toque' }, efecto: { nombre: "Dragon's Breath", duracion: { tipo: 'tiempo', segundos: 60 }, modificadores: [nota('Con su acción exhala un cono de 15 pies ({elegido})')] } } }),
+  'divine smite': { 2024: { tiradas: [dano('2d8', 'radiante')], queda: 'A un infernal o a un muerto viviente, 1d8 más' } },
+  'draconic transformation': solo('Draconic Transformation', 60, [n('vel:volar', 60), nota('Visión ciega a 30 pies')], { queda: 'Al lanzarlo también puedes exhalar: usa su botón' }),
+  enervation: {
+    2014: { tiradas: [dano('4d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, queda: 'Recuperas la mitad del daño que haga' },
+    2024: { tiradas: [dano('6d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, conjuro: { porNivel: '1d8' }, queda: 'Recuperas la mitad del daño que haga' },
+  },
+  'fire shield': { tiradas: [] },
+  'flame blade': {
+    2014: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')]),
+    2024: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')], { conjuro: { tipo: 'mejora', porNivelCada: 1, objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Flame Blade', duracion: { tipo: 'tiempo', segundos: 600 }, modificadores: [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')] } } }),
+  },
+  'flaming sphere': { queda: 'Quien acabe su turno a 5 pies de la esfera también salva' },
+  'holy star of mystra': { queda: 'Mientras dure, cobertura de tres cuartos y puede devolver un conjuro de nivel 7 o menos' },
+  'holy weapon': solo('Holy Weapon', 3600, [{ objetivo: 'danoExtra', texto: '2d8 radiante' }], { conjuro: { tipo: 'mejora', objetivos: { tipo: 'aliado', base: 1 }, efecto: { nombre: 'Holy Weapon', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [{ objetivo: 'danoExtra', texto: '2d8 radiante' }] } } }),
+  'investiture of flame': solo('Investiture of Flame', 600, [defensa('inmunidad', 'fuego'), defensa('resistencia', 'frío'), nota('Quien se acerca a 5 pies o acaba ahí su turno recibe 1d10 de fuego')], { queda: 'El 1d10 de fuego a quien se acerque, a mano' }),
+  'investiture of ice': solo('Investiture of Ice', 600, [defensa('inmunidad', 'frío'), defensa('resistencia', 'fuego'), nota('El suelo a 10 pies es difícil para los demás')]),
+  'investiture of wind': solo('Investiture of Wind', 600, [n('vel:volar', 60), nota('Los ataques a distancia con arma contra ti tienen desventaja')]),
+  "jim's magic missile": { tiradas: [ATAQUE, dano('2d4', 'fuerza')], queda: 'Con un crítico, 5d4 en lugar de doblar los dados' },
+  'produce flame': { 2024: solo('Produce Flame', 600, [nota('Llama en la mano: con tu acción la lanzas a 60 pies')]) },
+  'spiritual weapon': { conjuro: { duracion: { tipo: 'tiempo', segundos: 60 } } },
+  'vampiric touch': { conjuro: { alcancePies: { tipo: 'toque' } }, queda: 'Recuperas la mitad del daño que haga' },
+  'vitriolic sphere': { tiradas: [dano('10d4', 'ácido')], salva: { car: 'des', exito: MITAD_DANO }, falla: { dura: 'fin-suyo', porTurno: { momento: 'fin', formula: '5d4', tipoDano: 'acido' } }, queda: null },
+  'wall of ice': { tiradas: [dano('10d6', 'frío')], queda: 'Cruzar lo que quede del muro: 5d6 de frío' },
+  'wall of light': { tiradas: [dano('4d8', 'radiante')], salva: { car: 'con', exito: MITAD_DANO }, falla: { condiciones: ['Cegado'], dura: 60, repite: FIN }, queda: 'Quien acabe su turno dentro recibe 4d8 radiante' },
+  'wall of thorns': { tiradas: [dano('7d8', 'perforante')], queda: 'Entrar en el muro: 7d8 cortante, salvando DES' },
+  tsunami: { tiradas: [dano('6d10', 'contundente')] },
+  'wrath of nature': { tiradas: [dano('4d6', 'cortante')], salva: { car: 'des', exito: 'no le afecta' }, dificil: 'enemigos', queda: 'Las raíces: al final de cada turno tuyo, una criatura salva FUE o queda apresada' },
   'earth tremor': { ...DERRIBA, dificil: 'todos', dificilDura: 'siempre' },
   earthbind: { falla: { mods: [n('vel:volar', -999)], nota: 'Si volaba, baja 60 pies por ronda' }, queda: null },
   earthquake: {
@@ -191,6 +245,7 @@ const TABLA: Record<string, Entrada> = {
   'fast friends': { falla: hechizado(), queda: 'Si le haces daño o le pides algo suicida, acaba' },
   fear: { falla: { condiciones: ['Asustado'], nota: 'Suelta lo que lleva y en su turno corre lejos de quien lo lanzó' }, queda: 'Si acaba su turno sin verte, repite la salvación' },
   'festering blast': {
+    tiradas: [dano('4d10', 'necrótico')],
     falla: { condiciones: ['Envenenado'], dura: 60, repite: FIN, porTurno: { momento: 'inicio', formula: '2d10', tipoDano: 'veneno' } }, queda: null,
   },
   'flesh to stone': {
@@ -204,7 +259,7 @@ const TABLA: Record<string, Entrada> = {
   friends: { 2024: { falla: hechizado({ alDano: 'acaba' }), queda: 'Acaba si atacas o haces daño a alguien; al acabar sabe que le has hechizado' } },
   frostbite: { falla: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'fin-suyo' }, queda: null },
   geas: { falla: hechizado({ dura: 30 * 86400, nota: '5d10 psíquico, una vez al día, si hace lo contrario de lo que le has ordenado' }), queda: null },
-  'grasping vine': { 2014: { empuje: { pies: 20, atraer: true } }, 2024: { impacta: [cond('Agarrado')] } },
+  'grasping vine': { 2014: { empuje: { pies: 20, atraer: true }, queda: null }, 2024: { impacta: [cond('Agarrado')] } },
   'grave ground': { dificil: 'enemigos', falla: { dura: 'fin-suyo', nota: 'Resta 1d6 a su daño' }, queda: 'Resta tú el 1d6 a su daño' },
   'guiding bolt': { impacta: [{ contra: { ventaja: true, deTodos: true, unaVez: true }, dura: 'fin-tuyo', nota: 'El siguiente ataque contra él tiene ventaja' }], queda: null },
   gust: { empuje: { pies: 5 }, queda: null },
@@ -215,24 +270,25 @@ const TABLA: Record<string, Entrada> = {
   'hold person': { falla: { condiciones: ['Paralizado'], repite: FIN }, queda: null },
   'hypnotic pattern': { falla: { condiciones: ['Hechizado', 'Incapacitado'], mods: [PARADO], alDano: 'acaba' }, queda: 'Otro puede gastar su acción en espabilarle' },
   'ice storm': { dificil: 'todos', dificilDura: 'fin-tuyo', queda: null },
-  immolation: { falla: { repite: { cuando: 'fin', dano: { formula: '4d6', tipo: 'fuego' } }, nota: 'Arde: da luz brillante a 30 pies' }, queda: null },
+  immolation: { tiradas: [dano('8d6', 'fuego')], falla: { repite: { cuando: 'fin', dano: { formula: '4d6', tipo: 'fuego' } }, nota: 'Arde: da luz brillante a 30 pies' }, queda: null },
   'incite greed': { falla: hechizado({ repite: FIN, alDano: 'acaba', nota: 'En su turno solo se acerca a la gema' }), queda: null },
   'inflict doubt': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], repite: FIN }, queda: null },
   'insect plague': SOLO_DIFICIL,
-  'investiture of stone': DERRIBA,
+  'investiture of stone': solo('Investiture of Stone', 600, [defensa('resistencia', 'contundente, perforante y cortante no mágicos'), nota('Cruza tierra y piedra sin gastar de más')]),
   "jim's glowing coin": { falla: { mods: [desv('Percepción', 'hab:percepcion'), desv('Iniciativa', 'iniciativa')] }, queda: null },
   "laeral's silver lance": DERRIBA,
   levitate: { falla: { nota: 'Flota hasta a 20 pies: solo se mueve agarrándose a algo' }, queda: 'Sube o baja su ficha con el botón de altura' },
-  'lightning ring': { falla: { condiciones: ['Ensordecido'], dura: 60 } },
+  'lightning ring': { falla: { condiciones: ['Ensordecido'], dura: 60 }, queda: null },
   maelstrom: { dificil: 'todos', queda: 'Arrastra 10 pies hacia el centro a quien falle' },
   'magnify gravity': { falla: { mods: [MITAD], dura: 'fin-suyo' }, queda: null },
   suggestion: { 2024: { falla: hechizado({ alDano: 'acaba', nota: 'Hace lo que le has sugerido' }), queda: null } },
   'mass suggestion': { 2014: { falla: { nota: 'Hace lo que le has sugerido' }, queda: null }, 2024: { falla: hechizado({ alDano: 'acaba', nota: 'Hace lo que le has sugerido' }), queda: null } },
-  "maximilian's earthen grasp": { falla: cond('Apresado') },
+  "maximilian's earthen grasp": { salva: { car: 'fue', exito: 'no le afecta' }, falla: cond('Apresado'), queda: 'Se suelta con una acción y una prueba de Fuerza contra tu CD' },
   "melf's acid arrow": {
+    tiradas: [ATAQUE, dano('4d4', 'ácido')],
     impacta: [({ nivel }) => ({ dura: 'fin-suyo', porTurno: { momento: 'fin', formula: `${Math.max(2, nivel)}d4`, tipoDano: 'acido' } })], queda: 'Si falla el ataque, hace la mitad del daño inicial',
   },
-  'mental prison': { falla: { condiciones: ['Apresado'], nota: 'Si sale de la ilusión o ataca a través de ella, 10d10 psíquico y acaba' }, queda: null },
+  'mental prison': { tiradas: [dano('5d10', 'psíquico')], salva: { car: 'int', exito: 'recibe el daño igual' }, falla: { condiciones: ['Apresado'], nota: 'Si sale de la ilusión o ataca a través de ella, 10d10 psíquico y acaba' }, queda: null },
   'mind spike': { falla: { contra: { sinInvisible: true }, nota: 'Quien lo lanzó siempre sabe dónde está' }, queda: null },
   'modify memory': { falla: { condiciones: ['Hechizado', 'Incapacitado'], alDano: 'acaba' }, ventajaEnCombate: true, queda: 'Cuenta el recuerdo nuevo antes de que acabe' },
   "otto's irresistible dance": {
@@ -315,9 +371,9 @@ const TABLA: Record<string, Entrada> = {
     2014: { falla: { mods: [SIN_ACCION], dura: 'este-turno', nota: 'Pasa el turno con arcadas' }, queda: 'Los que no respiran o son inmunes al veneno la superan solos' },
     2024: { falla: { condiciones: ['Envenenado'], mods: [SIN_ACCION, SIN_ADICIONAL], dura: 'este-turno' }, queda: null },
   },
-  'storm of vengeance': { 2014: { falla: { condiciones: ['Ensordecido'], dura: 300 } }, 2024: { falla: cond('Ensordecido') } },
-  'storm sphere': { dificil: 'todos' },
-  sunbeam: { falla: { condiciones: ['Cegado'], dura: 'inicio-tuyo' } },
+  'storm of vengeance': { 2014: { tiradas: [dano('2d6', 'trueno')], falla: { condiciones: ['Ensordecido'], dura: 300 } }, 2024: { tiradas: [dano('2d6', 'trueno')], falla: cond('Ensordecido') } },
+  'storm sphere': { dificil: 'todos', tiradas: [dano('2d6', 'contundente')], salva: { car: 'fue', exito: 'no le afecta' }, queda: null },
+  sunbeam: { falla: { condiciones: ['Cegado'], dura: 'inicio-tuyo' }, queda: null },
   sunburst: { falla: { condiciones: ['Cegado'], dura: 60, repite: FIN }, queda: null },
   'synaptic static': { falla: { mods: [menosDado('ataque', '1d6'), menosDado('pruebas:todas', '1d6'), nota('−1d6 a CON para mantener la concentración')], dura: 60, repite: FIN }, queda: null },
   "tasha's caustic brew": { falla: ({ nivel }) => ({ porTurno: { momento: 'inicio', formula: `${2 * Math.max(1, nivel)}d4`, tipoDano: 'acido' }, nota: 'Se quita el ácido con una acción' }), queda: null },
@@ -334,22 +390,33 @@ const TABLA: Record<string, Entrada> = {
   'vision of elapsing eons': { falla: { condiciones: ['Paralizado'], dura: 60, repite: { cuando: 'fin', agotamiento: true } }, queda: null },
   'wail of the banshee': { falla: { condiciones: ['Ensordecido'], dura: 3600 }, queda: 'Los que tengan 50 PV o menos mueren sin salvación' },
   wardaway: { falla: { mods: [MITAD, UNA_COSA], dura: 'inicio-tuyo' }, queda: null },
-  'waves of exhaustion': { falla: { agotamiento: 1 } },
+  'waves of exhaustion': { falla: { agotamiento: 1 }, queda: null },
   web: { falla: cond('Apresado'), dificil: 'todos', queda: 'Se suelta con una acción y una prueba contra tu CD' },
   weird: {
     2014: { falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '4d10', tipo: 'psiquico' } } }, queda: null },
-    2024: { falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '5d10', tipo: 'psiquico' } } }, queda: null },
+    2024: { tiradas: [dano('10d10', 'psíquico')], falla: { condiciones: ['Asustado'], repite: { cuando: 'fin', dano: { formula: '5d10', tipo: 'psiquico' } } }, queda: null },
   },
   'wrathful smite': { 2024: castigo('sab', { condiciones: ['Asustado'], dura: 60, repite: FIN }) },
   "yolande's regal presence": { falla: { condiciones: ['Derribado'], suelta: true }, empuje: { pies: 10 }, queda: null },
   'zone of truth': { falla: { nota: 'No puede mentir dentro de la zona' }, queda: null },
 };
 
+/** Las de lo que deja hacer un conjuro ya lanzado, cuando no es lo del propio conjuro (accionesActivas.ts, `regla`). */
+const DE_ACCIONES: Record<string, ReglaConjuro> = {
+  'agarre de bigby': { falla: cond('Agarrado') },
+  'empujon de bigby': { empuje: { pies: 25 } },
+  'estallido de arma sagrada': { falla: { condiciones: ['Cegado'], dura: 60, repite: FIN } },
+  'cono de hielo': { falla: { mods: [MITAD], dura: 'inicio-tuyo' } },
+  'temblor de piedra': DERRIBA,
+  'remolino de viento': { empuje: { pies: 10 } },
+  'piedra de la naturaleza': { impactaSalva: { car: 'fue', deja: { condiciones: ['Derribado'], suelta: true } } },
+};
+
 const clave = (nombre: string) => nombre.trim().toLowerCase().replace(/[’`]/g, "'");
 
 /** La regla de un conjuro en esa edición (si solo está en la otra, la de la otra), o null. */
 export function reglaDeConjuro(nombre: string, ed: Edicion): ReglaConjuro | null {
-  const x = TABLA[clave(nombre)];
+  const x = TABLA[clave(nombre)] ?? DE_ACCIONES[nombre];
   if (!x) return null;
   if ('2014' in x || '2024' in x) {
     const y = x as { 2014?: ReglaConjuro; 2024?: ReglaConjuro };
@@ -444,9 +511,10 @@ export function dejaAlImpactar(regla: ReglaConjuro | null, x: ContextoDeja): Dej
 }
 
 /** El conjuro con lo que dice su regla en lugar de lo del compendio: otra salvación (o ninguna) y lo que queda a mano. */
-export function conReglaConjuro<H extends { conjuro?: DatosConjuro; salvacion?: { car: Caracteristica; cd?: number; cdConjuros?: boolean; exito?: string } }>(h: H, regla: ReglaConjuro | null): H {
-  if (!regla || !h.conjuro) return h;
-  const r: H = { ...h, conjuro: { ...h.conjuro } };
+export function conReglaConjuro<H extends { conjuro?: DatosConjuro; salvacion?: SalvacionHab; tiradas?: TiradaHab[] }>(h: H, regla: ReglaConjuro | null): H {
+  if (!regla || !h.conjuro || h.conjuro.repite) return h;
+  const r: H = { ...h, conjuro: { ...h.conjuro, ...regla.conjuro } };
+  if (regla.tiradas) { if (regla.tiradas.length) r.tiradas = regla.tiradas; else delete r.tiradas; }
   if (regla.salva === null) delete r.salvacion;
   else if (regla.salva) r.salvacion = { ...(h.salvacion ?? { cdConjuros: true }), ...regla.salva };
   if (regla.queda === null) delete r.conjuro!.pendiente;

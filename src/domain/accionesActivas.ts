@@ -1,0 +1,174 @@
+// Lo que un conjuro ya lanzado deja hacer en los turnos siguientes (Llamar al relámpago: otro rayo; Mano de Bigby: el
+// puño, agarrar, empujar; las Investiduras: su cono o su línea). Mientras dura, cada cosa es un botón de la barra con su
+// coste, sin gastar espacio y con los dados del nivel al que se lanzó. Leído de src/data/compendio/hechizos.json.
+//
+// Cada acción es un conjuro innato ya montado que viaja en el efecto de quien la usa (EfectoTemporal.acciones): se lanza
+// por el camino de siempre (lanzamiento.ts) y se va con el efecto.
+
+import { formulaLanzada } from './conjuros';
+import type { Edicion } from './ediciones';
+import type { Alcance } from './alcances';
+import type { DatosConjuro, HabilidadPj, ObjetivosConjuro, Personaje, SalvacionHab, TiradaHab } from './tipos';
+
+const dano = (formula: string, etiqueta?: string, mas: Partial<TiradaHab> = {}): TiradaHab => ({ tipo: 'dano', formula, ...(etiqueta ? { etiqueta } : {}), ...mas });
+const ATAQUE: TiradaHab = { tipo: 'ataque', formula: '1d20', bonoConjuros: true };
+const salva = (car: SalvacionHab['car'], exito = 'mitad de daño'): SalvacionHab => ({ car, cdConjuros: true, exito });
+const A = 'Acción', BA = 'Acción adicional';
+const ENEMIGO: ObjetivosConjuro = { tipo: 'enemigo', base: 1 };
+const ZONA: ObjetivosConjuro = { tipo: 'punto', base: 1 };
+const a = (pies: number): Alcance => ({ tipo: 'distancia', pies });
+const TOQUE: Alcance = { tipo: 'toque' };
+const desde = (forma: 'cono' | 'cubo' | 'radio', pies: number): Alcance => ({ tipo: 'personal', area: { forma, pies } });
+const linea = (pies: number, ancho: number): Alcance => ({ tipo: 'personal', area: { forma: 'linea', pies, ancho } });
+
+interface Accion {
+  /** Lo que dice el botón, tras el nombre del conjuro. */
+  nombre: string;
+  coste: string;
+  texto: string;
+  /** Con qué se tira; sin nada, lo del conjuro. */
+  tiradas?: TiradaHab[];
+  /** Lo que sube por nivel, si no es lo del conjuro (`null`: no sube). */
+  porNivel?: string | null;
+  salvacion?: SalvacionHab | null;
+  objetivos?: ObjetivosConjuro;
+  alcance?: Alcance;
+  /** Cuántas veces en total. */
+  usos?: (nivel: number) => number;
+  /** Qué deja al fallar o al impactar: el nombre de su regla (efectosConjuro.ts), si no es la del conjuro. */
+  regla?: string;
+  conjuro?: Partial<DatosConjuro>;
+}
+interface Acciones {
+  /** Las lleva el objetivo, no quien lo lanza (Aliento de dragón). */
+  enObjetivo?: true;
+  acciones: Accion[];
+}
+
+const igual = (nombre: string, coste: string, texto: string, mas: Partial<Accion> = {}): Acciones => ({ acciones: [{ nombre, coste, texto, ...mas }] });
+type Entrada = Acciones | { 2014?: Acciones; 2024?: Acciones };
+
+const bigby = (puno: string, aplasta: string, ed: Edicion): Acciones => ({
+  acciones: [
+    { nombre: 'Puño', coste: BA, texto: 'La mano se mueve hasta 60 pies y golpea', tiradas: [ATAQUE, dano(puno, 'fuerza')] },
+    {
+      nombre: 'Agarrar', coste: BA, texto: ed === '2014' ? 'La mano agarra a una criatura Enorme o menor (en el manual, Fuerza 26 contra Atletismo o Acrobacias: aquí, salvación)' : 'La mano agarra a una criatura Enorme o menor',
+      tiradas: [], salvacion: salva(ed === '2014' ? 'fue' : 'des', 'no le agarra'), regla: 'agarre de bigby',
+    },
+    { nombre: 'Aplastar', coste: BA, texto: 'A quien tiene agarrado la mano', tiradas: [dano(aplasta, 'contundente', { modConjuros: true })], porNivel: '2d6', salvacion: null },
+    { nombre: 'Empujar', coste: BA, texto: 'La mano empuja 5 pies más 5 por tu modificador', tiradas: [], salvacion: salva('fue', 'no le empuja'), regla: 'empujon de bigby' },
+  ],
+});
+const investidura = (x: Omit<Accion, 'coste'>): Acciones => ({ acciones: [{ ...x, coste: A }] });
+
+const TABLA: Record<string, Entrada> = {
+  'aura of vitality': igual('Curar', BA, 'Una criatura del aura recupera 2d6 PV'),
+  "bigby's hand": { 2014: bigby('4d8', '2d6', '2014'), 2024: bigby('5d8', '4d6', '2024') },
+  'blade of disaster': igual('Atacar', BA, 'Mueve la hoja y ataca dos veces', { conjuro: { ataques: { base: 2 } } }),
+  'call lightning': igual('Otro rayo', A, 'Otro rayo en el mismo punto o en otro bajo la nube', { alcance: { tipo: 'distancia', pies: 120, area: { forma: 'esfera', pies: 5 } } }),
+  'conjure constructs': {
+    2024: {
+      acciones: [
+        { nombre: 'Fuerza', coste: A, texto: 'A una criatura a 5 pies de los espíritus' },
+        { nombre: 'Protección', coste: A, texto: '1d6 más tu modificador en PV temporales', tiradas: [], salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, conjuro: { tipo: 'mejora', efecto: { nombre: 'Orderly Ward', duracion: { tipo: 'indefinida' }, modificadores: [], pvTemporales: { formula: '1d6', modConjuros: true } } } },
+      ],
+    },
+  },
+  'conjure fey': { 2024: igual('Atacar', BA, 'El espíritu se teletransporta 30 pies y ataca') },
+  'crown of stars': igual('Lanzar una estrella', BA, 'Una de las estrellas, a 120 pies', { tiradas: [ATAQUE, dano('4d12', 'radiante')], salvacion: null, objetivos: ENEMIGO, alcance: a(120), usos: (n) => 7 + 2 * Math.max(0, n - 7) }),
+  'draconic transformation': igual('Aliento', BA, 'Cono de 60 pies', { tiradas: [dano('6d8', 'fuerza')], salvacion: salva('des'), objetivos: ZONA, alcance: desde('cono', 60) }),
+  "dragon's breath": {
+    enObjetivo: true, acciones: [{ nombre: 'Aliento', coste: A, texto: 'Cono de 15 pies', tiradas: [dano('3d6', '{elegido}')], salvacion: salva('des'), objetivos: ZONA, alcance: desde('cono', 15) }],
+  },
+  enervation: {
+    2014: igual('Drenar', A, 'Daño al mismo objetivo, sin salvación; recuperas la mitad', { tiradas: [dano('4d8', 'necrótico')], salvacion: null }),
+    2024: igual('Drenar', BA, 'Daño al mismo objetivo, sin salvación; recuperas la mitad', { tiradas: [dano('2d8', 'necrótico')], porNivel: null, salvacion: null }),
+  },
+  eyebite: igual('Otro objetivo', A, 'Elige otra criatura (no a quien ya la haya superado)'),
+  'flame blade': {
+    2014: igual('Atacar', A, 'Ataque cuerpo a cuerpo con la hoja', { tiradas: [ATAQUE, dano('3d6', 'fuego')], objetivos: ENEMIGO, alcance: TOQUE }),
+    2024: igual('Atacar', A, 'Ataque cuerpo a cuerpo con la hoja', { tiradas: [ATAQUE, dano('3d6', 'fuego', { modConjuros: true })], objetivos: ENEMIGO, alcance: TOQUE }),
+  },
+  'flaming sphere': igual('Embestir', BA, 'Mueve la esfera 30 pies; si choca, salva quien reciba el golpe', { objetivos: ENEMIGO, alcance: a(60) }),
+  'grasping vine': igual('Otra vez', BA, 'La enredadera vuelve a lanzarse'),
+  'heat metal': igual('Quemar otra vez', BA, 'El mismo daño al que toca el objeto'),
+  'holy star of mystra': igual('Otro rayo', BA, 'A una criatura a 120 pies', { alcance: a(120) }),
+  'holy weapon': igual('Estallar', BA, 'Acaba el conjuro: cada criatura que elijas a 30 pies salva', { tiradas: [dano('4d8', 'radiante')], salvacion: salva('con'), objetivos: ZONA, alcance: desde('radio', 30), usos: () => 1, regla: 'estallido de arma sagrada' }),
+  'illusory dragon': igual('Aliento', BA, 'Mueve el dragón 60 pies y exhala en un cono de 60'),
+  'investiture of flame': investidura({ nombre: 'Línea de fuego', texto: 'Línea de 15 pies por 5', tiradas: [dano('4d8', 'fuego')], salvacion: salva('des'), objetivos: ZONA, alcance: linea(15, 5) }),
+  'investiture of ice': investidura({ nombre: 'Cono de frío', texto: 'Cono de 15 pies; quien falla, a media velocidad', tiradas: [dano('4d6', 'frío')], salvacion: salva('con'), objetivos: ZONA, alcance: desde('cono', 15), regla: 'cono de hielo' }),
+  'investiture of stone': investidura({ nombre: 'Temblor', texto: 'A 15 pies de ti: quien falla cae derribado', tiradas: [], salvacion: salva('des', 'no le afecta'), objetivos: ZONA, alcance: desde('radio', 15), regla: 'temblor de piedra' }),
+  'investiture of wind': investidura({ nombre: 'Remolino', texto: 'Cubo de 15 pies a 60; empuja 10 pies a los Grandes o menores que fallen', tiradas: [dano('2d10', 'contundente')], salvacion: salva('con'), objetivos: ZONA, alcance: { tipo: 'distancia', pies: 60, area: { forma: 'cubo', pies: 15 } }, regla: 'remolino de viento' }),
+  'lightning ring': { 2024: igual('Línea de relámpagos', A, 'Línea de 60 pies por 5', { tiradas: [dano('6d6', 'relámpago')], salvacion: salva('des'), objetivos: ZONA, alcance: linea(60, 5), regla: '' }) },
+  "maximilian's earthen grasp": {
+    acciones: [
+      { nombre: 'Aplastar', coste: A, texto: 'A quien tiene agarrado: 2d6 (la mitad si la supera)', regla: '' },
+      { nombre: 'Otro objetivo', coste: A, texto: 'La mano va a por otra criatura' },
+    ],
+  },
+  "melf's minute meteors": igual('Lanzar un meteoro', BA, 'Estalla a 5 pies de donde caiga; puedes lanzar dos por turno', { alcance: { tipo: 'distancia', pies: 120, area: { forma: 'esfera', pies: 5 } }, usos: (n) => 5 + 2 * Math.max(0, n - 3) }),
+  "mordenkainen's sword": igual('Atacar', BA, 'Mueve la espada y vuelve a atacar'),
+  'produce flame': { 2024: igual('Lanzar fuego', A, 'A 60 pies', { tiradas: [ATAQUE, dano('1d8', 'fuego')], objetivos: ENEMIGO, alcance: a(60) }) },
+  'spiritual weapon': {
+    2014: igual('Atacar', BA, 'Mueve el arma 20 pies y vuelve a atacar'),
+    2024: igual('Atacar', BA, 'Mueve el arma 20 pies y vuelve a atacar'),
+  },
+  'storm sphere': igual('Rayo', BA, 'A 60 pies del centro; con ventaja si está dentro de la esfera', { tiradas: [ATAQUE, dano('4d6', 'relámpago')], salvacion: null, objetivos: ENEMIGO, alcance: a(150), regla: '' }),
+  sunbeam: igual('Otro rayo', A, 'Otra línea de 60 pies'),
+  telekinesis: igual('Mover', A, 'A la misma criatura o a otra'),
+  transfix: igual('Otro objetivo', A, 'Elige otra criatura (no a quien ya la haya superado)'),
+  'vampiric touch': igual('Otra vez', A, 'Ataque cuerpo a cuerpo; recuperas la mitad del daño', { alcance: TOQUE }),
+  'wall of light': igual('Rayo del muro', A, 'A 60 pies del muro, que pierde 10 pies de largo', { tiradas: [ATAQUE, dano('4d8', 'radiante')], salvacion: null, objetivos: ENEMIGO, alcance: a(120), regla: '' }),
+  'waves of exhaustion': igual('Otra ola', A, 'Cono de 60 pies'),
+  'witch bolt': {
+    2014: igual('Mantener el arco', A, '1d12 al mismo objetivo, sin tirar ataque; acaba si haces otra cosa con tu acción', { tiradas: [dano('1d12', 'relámpago')], porNivel: null }),
+    2024: igual('Mantener el arco', BA, '1d12 al mismo objetivo, sin tirar ataque', { tiradas: [dano('1d12', 'relámpago')], porNivel: null }),
+  },
+  'wrath of nature': igual('Piedra', BA, 'A una criatura del cubo; si la piedra da, salva FUE o cae', { tiradas: [ATAQUE, dano('3d8', 'contundente')], salvacion: null, objetivos: ENEMIGO, alcance: a(120), regla: 'piedra de la naturaleza' }),
+};
+
+const clave = (nombre: string) => nombre.trim().toLowerCase().replace(/[’`]/g, "'");
+
+/** Lo que deja hacer un conjuro mientras dura, en esa edición; null si nada. */
+export function accionesDe(nombre: string, ed: Edicion): Acciones | null {
+  const x = TABLA[clave(nombre)];
+  if (!x) return null;
+  return 'acciones' in x ? x : x[ed] ?? null;
+}
+
+/** Los nombres de la tabla, para la prueba que los comprueba contra el compendio. */
+export const conjurosConAcciones = () => Object.entries(TABLA).map(([nombre, x]) => ({ nombre, ediciones: ('acciones' in x ? ['2014', '2024'] : Object.keys(x)) as Edicion[] }));
+
+const PREFIJO = 'activa:';
+export const esAccionActiva = (h: { id: string }) => h.id.startsWith(PREFIJO);
+
+/**
+ * Los botones de un conjuro recién lanzado: conjuros innatos con sus dados ya subidos al nivel del espacio. `fijos`: la CD y
+ * el ataque de quien lo lanzó, si lo va a usar otro.
+ */
+export function montarAcciones(h: HabilidadPj, ed: Edicion, x: { efectoId: string; nivel: number; nivelPj: number; elegido?: string; cd?: number }): HabilidadPj[] {
+  const lista = accionesDe(h.nombre, ed);
+  const c = h.conjuro;
+  if (!lista || !c) return [];
+  return lista.acciones.map((q, i) => {
+    const { concentracion: _c, duracion: _d, porNivel: _p, porNivelCada: _pc, escalaTruco: _t, pendiente: _q, efecto: _e, ritual: _r, elige: _el, curaFija: _cf, alcance: _a, componentes: _co, ...resto } = c;
+    const escala = { conjuro: q.porNivel === null ? { ...c, porNivel: undefined } : q.porNivel ? { ...c, porNivel: q.porNivel, porNivelCada: undefined } : c };
+    const tiradas = (q.tiradas ?? h.tiradas ?? []).map((t) => ({
+      ...t, formula: formulaLanzada(escala, t, x.nivel, x.nivelPj), ...(t.etiqueta ? { etiqueta: t.etiqueta.replace(/\{elegido\}/g, x.elegido ?? '') } : {}),
+    }));
+    const s = q.salvacion === null ? undefined : q.salvacion ?? h.salvacion;
+    const salvacion = s && (lista.enObjetivo && x.cd != null ? { ...s, cdConjuros: undefined, cd: x.cd } : s);
+    const usos = q.usos?.(x.nivel);
+    return {
+      id: `${PREFIJO}${x.efectoId}:${i}`, nombre: `${h.nombre}: ${q.nombre}`, tipo: 'conjuro', coste: q.coste, descripcion: q.texto, mecanica: salvacion ? 'salvacion' : tiradas.length ? 'tirada' : 'texto',
+      ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), ...(tiradas.length ? { tiradas } : {}), ...(salvacion ? { salvacion } : {}), ...(usos !== undefined ? { usos, usosMax: usos } : {}),
+      conjuro: {
+        ...resto, nivel: c.nivel ? x.nivel : 0, innato: true, repite: { efectoId: x.efectoId, conjuro: q.regla ?? h.nombre, base: c.nivel }, objetivos: q.objetivos ?? c.objetivos ?? ENEMIGO,
+        ...(q.alcance ? { alcancePies: q.alcance } : {}), ...q.conjuro,
+      },
+    } satisfies HabilidadPj;
+  });
+}
+
+/** Lo que puede hacer ahora con los conjuros que mantiene (o que le han puesto). */
+export const accionesActivas = (p: Pick<Personaje, 'efectos'>): HabilidadPj[] => (p.efectos ?? []).flatMap((ef) => ef.acciones ?? []);

@@ -2,11 +2,13 @@
 
 import type { EntradaConjuro } from '../../src/domain/compendio';
 import type { Edicion } from '../../src/domain/ediciones';
-import { reglaDeConjuro } from '../../src/domain/efectosConjuro';
+import { conReglaConjuro, reglaDeConjuro } from '../../src/domain/efectosConjuro';
 
 export function conEfectos(x: EntradaConjuro): EntradaConjuro {
-  const queda = reglaDeConjuro(x.nombre, x.version as Edicion)?.queda;
-  if (queda === undefined) return x;
-  const { pendiente: _p, ...conjuro } = x.conjuro;
-  return { ...x, conjuro: queda ? { ...conjuro, pendiente: queda } : conjuro, automatizacion: queda ? 'parcial' : 'completa' };
+  const regla = reglaDeConjuro(x.nombre, x.version as Edicion);
+  if (!regla) return x;
+  const r = conReglaConjuro(x, regla);
+  // Una salvación no lleva tirada de ataque, y la mecánica es la de lo que queda
+  const mecanica = r.salvacion ? 'salvacion' : r.tiradas?.length ? 'tirada' : 'texto';
+  return { ...r, mecanica, ...(regla.queda !== undefined ? { automatizacion: regla.queda ? 'parcial' : 'completa' } : {}) };
 }

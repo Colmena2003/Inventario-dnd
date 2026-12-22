@@ -20,6 +20,7 @@ import {
 } from './lanzamiento';
 import { pasarTiempo, quitarEfecto } from './uso';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
+import { reglaDeConjuro } from './efectosConjuro';
 
 const fichas = hechizos as unknown as EntradaConjuro[];
 const ficha = (nombre: string) => fichas.find((x) => x.nombre === nombre && x.version === '2014')!;
@@ -362,7 +363,8 @@ describe('todo el compendio se puede lanzar', () => {
       expect(x.conjuro.tipo, x.nombre).toBeTruthy();
       expect(x.conjuro.objetivos, x.nombre).toBeTruthy();
       const hace = x.tiradas?.length || x.salvacion || x.conjuro.efecto?.modificadores.length || x.conjuro.efecto?.pvTemporales || x.conjuro.curaFija || x.conjuro.quita || x.conjuro.estabiliza;
-      if (!hace) expect(x.conjuro.pendiente, `${x.nombre}: ni hace nada ni dice qué`).toBeTruthy();
+      const deja = 'nombre' in x && 'version' in x ? reglaDeConjuro((x as EntradaConjuro).nombre, (x as EntradaConjuro).version as '2014') : null;
+      if (!hace && !deja) expect(x.conjuro.pendiente, `${x.nombre}: ni hace nada ni dice qué`).toBeTruthy();
     }
   });
   it('cada conjuro se lanza a su nivel y al máximo, y da una tarjeta o un ataque', () => {

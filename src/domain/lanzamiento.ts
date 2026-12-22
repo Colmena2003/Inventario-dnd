@@ -44,6 +44,7 @@ import type {
 } from './tipos';
 import { alcanceDe } from './alcances';
 import { salvacionRepetida } from './condicionesConjuro';
+import { accionesDe, montarAcciones } from './accionesActivas';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon } from './efectosConjuro';
 import { reglaDe } from './condiciones';
 import { conPersonaje as conPj } from './conPersonaje';
@@ -398,7 +399,8 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   // Con la forma elegida, el conjuro ya es el de esa forma
   const p = e.personajes.find((x) => x.id === el0.lanzadorId)!;
   // Lo que deja además del daño (condiciones, terreno difícil…), en la edición de quien lo lanza
-  const regla = reglaDeConjuro(el0.hechizo.nombre, edicionPj(e, p));
+  const activa = el0.hechizo.conjuro?.repite;
+  const regla = reglaDeConjuro(activa?.conjuro ?? el0.hechizo.nombre, edicionPj(e, p));
   const el = { ...el0, hechizo: conReglaConjuro(conModo(el0.hechizo, el0.modo), regla) };
   // La metamagia puede cambiar el conjuro (tipo de daño, duración) y cómo se tiran las salvaciones
   const meta = aplicarMetamagia(e, p, el.hechizo, el.nivel, el.metamagia, el.transmutarA);
@@ -602,7 +604,10 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     nombre: c.efecto?.nombre || h.nombre, ...icono, lanzadorId: p.id, origen: primerNombre(p.nombre), lanzamientoId, ...(salv ? { car: salv.car } : {}), cd: cd ?? bonos.cd ?? 8 + hj.competencia.total,
     duracion: c.efecto?.duracion ?? c.duracion ?? (c.concentracion ? { tipo: 'tiempo', segundos: MINUTO } : undefined), concentracion: !!c.concentracion,
   };
-  const contexto = (id: string) => ({ nivel, base: c.nivel, objetivo: actorDe(e, id)! });
+  // Lo que se repite con un conjuro ya lanzado (Mal de ojo: otro objetivo) es de aquel: se va con él
+  const origen = activa && p.efectos?.find((x) => x.id === activa.efectoId);
+  if (origen) Object.assign(z, { nombre: origen.nombre, lanzadorId: origen.lanzadorId ?? p.id, lanzamientoId: origen.lanzamientoId ?? lanzamientoId, duracion: origen.duracion, concentracion: !!origen.concentracion });
+  const contexto = (id: string) => ({ nivel, base: activa?.base ?? c.nivel, objetivo: actorDe(e, id)! });
   const reglaFalla = new Map<string, Consecuencia>();
   const reglaSupera = new Map<string, Consecuencia>();
   if (regla && !tr && !conAtaque) {
@@ -792,6 +797,22 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     }
   }
 
+  // Lo que le deja hacer mientras dura (otro rayo, el puño de la mano): sus botones van en su efecto
+  const botones = !activa ? accionesDe(h.nombre, edicionPj(e, p)) : null;
+  if (botones) {
+    const deQuien = botones.enObjetivo ? [...elegidos, ...otros][0] ?? p.id : p.id;
+    let suyo = plan.efectos.find((x) => x.personajeId === deQuien);
+    const duracion = c.efecto?.duracion ?? c.duracion;
+    if (!suyo && duracion) {
+      suyo = {
+        personajeId: deQuien,
+        efecto: { id: `ef-${lanzamientoId}-${deQuien}`, nombre: h.nombre, modificadores: [{ objetivo: 'nota', texto: `${h.nombre} sigue activo` }], duracion, ...(c.concentracion ? { concentracion: true } : {}), lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono },
+      };
+      plan.efectos.push(suyo);
+    }
+    if (suyo) suyo.efecto = { ...suyo.efecto, acciones: montarAcciones(h, edicionPj(e, p), { efectoId: suyo.efecto.id, nivel, nivelPj, ...(el.elegido ? { elegido: el.elegido } : {}), ...(z.cd != null ? { cd: z.cd } : {}) }) };
+  }
+
   const objetivosTarjeta: ResultadoObjetivo[] = [...new Set([...cambios.keys(), ...salvs.keys(), ...pend])]
     .filter((id) => (cambios.get(id)?.length ?? 0) > 0 || salvs.has(id) || pend.has(id))
     .map((id) => ({
@@ -800,7 +821,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     }));
   const sinMasQueContar = conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
   const comun = {
-    habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel,
+    habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel, ...(activa ? { repeticion: true as const } : {}),
     lanzamientoId,
     // Un área instantánea (Bola de fuego) no se queda en el mapa: la tarjeta lleva dónde fue, para que el tablero de
     // todos la enseñe estallar un momento
@@ -839,7 +860,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   }
   if (dosPasos) plan.tarjetaTras = { ...comun, tiradas: [], objetivos: [], paso: 'salvacion', ...pasoSalvacion };
   const nombres = objetivosTarjeta.map((x) => x.nombre);
-  plan.texto = `${h.nombre}${el.modo ? ` (${el.modo}${el.elegido ? `, ${el.elegido}` : ''})` : el.elegido ? ` (${el.elegido})` : ''}${nivel ? ` a nivel ${nivel}` : ''}${el.ritual ? ' como ritual' : ''}${nombres.length ? `: ${nombres.join(', ')}` : ''}`;
+  plan.texto = `${h.nombre}${el.modo ? ` (${el.modo}${el.elegido ? `, ${el.elegido}` : ''})` : el.elegido ? ` (${el.elegido})` : ''}${nivel && !activa ? ` a nivel ${nivel}` : ''}${el.ritual ? ' como ritual' : ''}${nombres.length ? `: ${nombres.join(', ')}` : ''}`;
   return { ok: true, plan };
 }
 

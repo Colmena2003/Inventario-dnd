@@ -6,6 +6,7 @@ import { EDICION_DEFECTO, edicionPj, type Edicion } from './ediciones';
 import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './tipos';
 import { conPersonaje as fijar } from './conPersonaje';
+import { quitarEfecto } from './uso';
 import { guardaAlLanzar } from './guardas';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
@@ -274,6 +275,17 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
   ];
 }
 
+/** Un uso de lo que deja hacer un conjuro (una de las estrellas de Corona de estrellas); con el último, el conjuro se acaba. */
+function gastarAccionActiva(e: Estado, personajeId: string, h: HabilidadPj): Estado {
+  const quedan = (h.usos ?? h.usosMax ?? 0) - 1;
+  if (quedan < 0) throw new Error(`${h.nombre}: no quedan`);
+  const id = h.conjuro!.repite!.efectoId;
+  if (quedan === 0) return quitarEfecto(e, personajeId, id);
+  return fijar(e, personajeId, (q) => ({
+    ...q, efectos: q.efectos?.map((ef) => (ef.id === id ? { ...ef, acciones: ef.acciones?.map((x) => (x.id === h.id ? { ...x, usos: quedan } : x)) } : ef)),
+  }));
+}
+
 /**
  * Gasta lo que cuesta lanzar el rasgo con ese espacio. Lanza un error si no se puede; un truco devuelve el mismo
  * estado. Se apoya en gastarEspacio y gastarPacto, así que los descansos lo recuperan como cualquier otro. Vale
@@ -293,6 +305,7 @@ function gastarLanzamiento(e: Estado, personajeId: string, habilidadId: string, 
     const gasta = h.conjuro.subeConUsos ? Math.max(1, con.nivel - h.conjuro.nivel + 1) : 1;
     if (gasta > (h.conjuro.subeConUsos ?? 1)) throw new Error(`${h.nombre} no puede subir tanto de nivel`);
     // El de un objeto gasta sus cargas o sus usos, que se guardan en el propio objeto
+    if (h.conjuro.repite) return gastarAccionActiva(e, personajeId, h);
     if (deIdHabilidadObjeto(h.id)) return usarHabilidadObjeto(e, personajeId, h.id, -gasta);
     const quedan = h.usos ?? h.usosMax;
     if (quedan < gasta) throw new Error(`${h.nombre}: sin usos`);

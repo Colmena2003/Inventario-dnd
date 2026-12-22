@@ -8,6 +8,7 @@
 // columnas y marcan las tres zonas (acciones | conjuros | objetos) donde caen solos los iconos que aún no se han colocado.
 // Lo quitado se aparta a una bandeja y se puede devolver. Todo eso es de cada navegador y de cada personaje.
 
+import { esAccionActiva } from './accionesActivas';
 import { rasgoCirculo } from './circulosDruida';
 import { esRasgoForma } from './formaSalvaje';
 import { esConjuro, nivelDeConjuro } from './conjuros';
@@ -95,7 +96,7 @@ export function esAccionDeBarra(h: HabilidadPj): boolean {
 }
 
 /** Un conjuro de la barra: los trucos, los preparados y los que siempre tiene (de un rasgo o de un objeto). */
-export const esConjuroDeBarra = (h: HabilidadPj) => esConjuro(h) && (nivelDeConjuro(h) === 0 || !!h.preparado || !!h.origen || !!h.fuente);
+export const esConjuroDeBarra = (h: HabilidadPj) => esConjuro(h) && (nivelDeConjuro(h) === 0 || !!h.preparado || !!h.origen || !!h.fuente || esAccionActiva(h));
 
 export interface ContenidoBarra {
   acciones: HabilidadPj[];
@@ -109,10 +110,12 @@ export interface ContenidoBarra {
  * app resuelve por su nombre (recetaDe), aunque la ficha aún no les haya puesto contador (Canalizar divinidad en una de antes).
  */
 export function contenidoBarra(habilidades: HabilidadPj[], conjurosObjeto: HabilidadPj[], objetos: Objeto[], personajeId: string, conReceta: (h: HabilidadPj) => boolean = () => false): ContenidoBarra {
+  // Lo que deja hacer un conjuro en marcha va delante
+  const orden = (h: HabilidadPj) => (esAccionActiva(h) ? -1 : nivelDeConjuro(h));
   const conjuros = [...habilidades, ...conjurosObjeto].filter(esConjuroDeBarra);
   return {
     acciones: habilidades.filter((h) => esAccionDeBarra(h) || (!esConjuro(h) && conReceta(h))),
-    conjuros: conjuros.map((h, i) => ({ h, i })).sort((a, b) => nivelDeConjuro(a.h) - nivelDeConjuro(b.h) || a.i - b.i).map((x) => x.h),
+    conjuros: conjuros.map((h, i) => ({ h, i })).sort((a, b) => orden(a.h) - orden(b.h) || a.i - b.i).map((x) => x.h),
     objetos: objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === personajeId && !o.equipadoEn && usable(o)),
   };
 }

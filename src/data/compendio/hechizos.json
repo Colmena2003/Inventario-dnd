@@ -2860,7 +2860,7 @@
   "wiki": "https://5e.tools/spells.html#aura%20of%20vitality_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/aura-of-vitality-dcd7e9ec.webp",
   "iconoArchivo": "conjuros/propios/aura-of-vitality-dcd7e9ec.webp",
   "coste": "Acción · Nivel 3",
@@ -2893,20 +2893,6 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "En tus turnos siguientes, repite la curación de 2d6 como acción adicional",
-   "efecto": {
-    "nombre": "Aura of Vitality",
-    "duracion": {
-     "tipo": "tiempo",
-     "segundos": 60
-    },
-    "modificadores": [
-     {
-      "objetivo": "nota",
-      "texto": "Aura de 30 pies: como acción adicional, cura 2d6 a una criatura"
-     }
-    ]
    }
   },
   "mecanica": "tirada",
@@ -2926,7 +2912,7 @@
   "wiki": "https://5e.tools/spells.html#aura%20of%20vitality_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/aura-of-vitality-dcd7e9ec.webp",
   "iconoArchivo": "conjuros/propios/aura-of-vitality-dcd7e9ec.webp",
   "coste": "Acción · Nivel 3",
@@ -2959,20 +2945,6 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "En tus turnos siguientes, repite la curación de 2d6 como acción adicional",
-   "efecto": {
-    "nombre": "Aura of Vitality",
-    "duracion": {
-     "tipo": "tiempo",
-     "segundos": 60
-    },
-    "modificadores": [
-     {
-      "objetivo": "nota",
-      "texto": "Aura de 30 pies: como acción adicional, cura 2d6 a una criatura"
-     }
-    ]
    }
   },
   "mecanica": "tirada",
@@ -4240,7 +4212,7 @@
     "m": true,
     "material": "an eggshell and a snakeskin glove"
    },
-   "pendiente": "Mano de fuerza que mueves con una acción adicional: golpea, empuja, agarra o te cubre"
+   "pendiente": "La mano también te cubre: media cobertura contra quien elijas"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -4253,10 +4225,6 @@
     "tipo": "dano",
     "formula": "4d8",
     "etiqueta": "fuerza"
-   },
-   {
-    "tipo": "dano",
-    "formula": "2d6"
    }
   ]
  },
@@ -4304,7 +4272,7 @@
     "m": true,
     "material": "an eggshell and a glove"
    },
-   "pendiente": "Mano de fuerza que mueves con una acción adicional: golpea, empuja, agarra o te cubre"
+   "pendiente": "La mano también te cubre: media cobertura contra quien elijas"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -4317,10 +4285,6 @@
     "tipo": "dano",
     "formula": "5d8",
     "etiqueta": "fuerza"
-   },
-   {
-    "tipo": "dano",
-    "formula": "4d6"
    }
   ]
  },
@@ -4443,7 +4407,7 @@
   "wiki": "https://5e.tools/spells.html#blade%20of%20disaster_tce",
   "fuente": "TCE",
   "libro": "Tasha's Cauldron of Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/blade-of-disaster-cec7b9cb.webp",
   "iconoArchivo": "conjuros/propios/blade-of-disaster-cec7b9cb.webp",
   "coste": "Acción adicional · Nivel 9",
@@ -4474,7 +4438,11 @@
    "componentes": {
     "v": true,
     "s": true
-   }
+   },
+   "ataques": {
+    "base": 2
+   },
+   "pendiente": "Es crítico con 18, 19 o 20, y entonces hace 12d12"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -4486,11 +4454,6 @@
    {
     "tipo": "dano",
     "formula": "4d12",
-    "etiqueta": "fuerza"
-   },
-   {
-    "tipo": "dano",
-    "formula": "8d12",
     "etiqueta": "fuerza"
    }
   ]
@@ -4536,7 +4499,10 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Tiene otro efecto además del daño: está en el texto",
+   "ataques": {
+    "base": 2
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -4992,14 +4958,19 @@
     "v": true
    }
   },
-  "mecanica": "tirada",
+  "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
     "formula": "3d8",
     "etiqueta": "radiante"
    }
-  ]
+  ],
+  "salvacion": {
+   "cdConjuros": true,
+   "car": "con",
+   "exito": "recibe el daño igual"
+  }
  },
  {
   "id": "conjuro:blindness",
@@ -5766,7 +5737,15 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Cada turno puedes repetir el rayo como acción"
+   "pendiente": "Si ya había tormenta, 1d10 más",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "esfera",
+     "pies": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -5774,10 +5753,6 @@
     "tipo": "dano",
     "formula": "3d10",
     "etiqueta": "relámpago"
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d10"
    }
   ],
   "salvacion": {
@@ -5830,7 +5805,15 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Cada turno puedes repetir el rayo como acción"
+   "pendiente": "Si ya había tormenta, 1d10 más",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "esfera",
+     "pies": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -5838,10 +5821,6 @@
     "tipo": "dano",
     "formula": "3d10",
     "etiqueta": "relámpago"
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d10"
    }
   ],
   "salvacion": {
@@ -8675,7 +8654,7 @@
   "wiki": "https://5e.tools/spells.html#conjure%20constructs_frhof",
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/conjure-constructs-c202acfe.webp",
   "iconoArchivo": "conjuros/propios/conjure-constructs-c202acfe.webp",
   "coste": "Acción · Nivel 3",
@@ -8695,7 +8674,7 @@
    "porNivel": "1d6",
    "tipo": "dano",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "enemigo",
     "base": 1
    },
    "duracion": {
@@ -8707,8 +8686,7 @@
     "s": true,
     "m": true,
     "material": "a brass cog"
-   },
-   "pendiente": "Da PV temporales: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -8893,7 +8871,7 @@
   "wiki": "https://5e.tools/spells.html#conjure%20fey_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/conjure-fey-8bfabfb3.webp",
   "iconoArchivo": "conjuros/propios/conjure-fey-8bfabfb3.webp",
   "coste": "Acción · Nivel 6",
@@ -8923,14 +8901,20 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Un espíritu feérico ataca (2d12 + mod. psíquico) y asusta al que falle SAB; se teletransporta 30 pies como acción adicional"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
    {
+    "tipo": "ataque",
+    "formula": "1d20",
+    "bonoConjuros": true
+   },
+   {
     "tipo": "dano",
-    "formula": "3d12"
+    "formula": "3d12",
+    "etiqueta": "psíquico",
+    "modConjuros": true
    }
   ]
  },
@@ -10825,29 +10809,30 @@
   "conjuro": {
    "nivel": 7,
    "escuela": "Evocación",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
+   },
+   "efecto": {
+    "nombre": "Crown of Stars",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Siete estrellas: con tu acción adicional lanzas una (4d12 radiante)"
+     }
+    ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
-   },
-   {
-    "tipo": "dano",
-    "formula": "4d12",
-    "etiqueta": "radiante"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:crusader-s-mantle",
@@ -11833,7 +11818,7 @@
   "wiki": "https://5e.tools/spells.html#delayed%20blast%20fireball_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/delayed-blast-fireball-e69aa856.webp",
   "iconoArchivo": "conjuros/propios/delayed-blast-fireball-e69aa856.webp",
   "coste": "Acción · Nivel 7",
@@ -11870,17 +11855,15 @@
     "s": true,
     "m": true,
     "material": "a tiny ball of bat guano and sulfur"
-   }
+   },
+   "pendiente": "Suma 1d6 por cada turno tuyo que hayas esperado antes de que estalle"
   },
   "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
-    "formula": "12d6"
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d6"
+    "formula": "12d6",
+    "etiqueta": "fuego"
    }
   ],
   "salvacion": {
@@ -11898,7 +11881,7 @@
   "wiki": "https://5e.tools/spells.html#delayed%20blast%20fireball_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/delayed-blast-fireball-e69aa856.webp",
   "iconoArchivo": "conjuros/propios/delayed-blast-fireball-e69aa856.webp",
   "coste": "Acción · Nivel 7",
@@ -11935,17 +11918,15 @@
     "s": true,
     "m": true,
     "material": "a ball of bat guano and sulfur"
-   }
+   },
+   "pendiente": "Suma 1d6 por cada turno tuyo que hayas esperado antes de que estalle"
   },
   "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
-    "formula": "12d6"
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d6"
+    "formula": "12d6",
+    "etiqueta": "fuego"
    }
   ],
   "salvacion": {
@@ -13784,7 +13765,7 @@
   "wiki": "https://5e.tools/spells.html#divine%20smite_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/divine-smite-dda638f7.webp",
   "iconoArchivo": "conjuros/propios/divine-smite-dda638f7.webp",
   "coste": "Acción adicional · Nivel 1",
@@ -13807,7 +13788,8 @@
    },
    "componentes": {
     "v": true
-   }
+   },
+   "pendiente": "A un infernal o a un muerto viviente, 1d8 más"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -13815,10 +13797,6 @@
     "tipo": "dano",
     "formula": "2d8",
     "etiqueta": "radiante"
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d8"
    }
   ]
  },
@@ -14301,9 +14279,9 @@
    "nivel": 7,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -14316,21 +14294,26 @@
     "m": true,
     "material": "a statuette of a dragon, worth at least 500 gp"
    },
-   "pendiente": "Puede dejar cegado, invisible: los detalles, en el texto"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "6d8",
-    "etiqueta": "fuerza"
+   "pendiente": "Al lanzarlo también puedes exhalar: usa su botón",
+   "efecto": {
+    "nombre": "Draconic Transformation",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "vel:volar",
+      "valor": 60
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Visión ciega a 30 pies"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:dragon-s-breath",
@@ -14363,9 +14346,9 @@
    "escuela": "Transmutación",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "aliado",
     "base": 1
    },
    "duracion": {
@@ -14387,21 +14370,25 @@
      "relámpago",
      "veneno"
     ]
+   },
+   "alcancePies": {
+    "tipo": "toque"
+   },
+   "efecto": {
+    "nombre": "Dragon's Breath",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Con su acción exhala un cono de 15 pies ({elegido})"
+     }
+    ]
    }
   },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "3d6",
-    "etiqueta": "{elegido}"
-   }
-  ],
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:dragon-s-breath-2024",
@@ -14435,9 +14422,9 @@
    "escuela": "Transmutación",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "aliado",
     "base": 1
    },
    "duracion": {
@@ -14459,21 +14446,25 @@
      "relámpago",
      "veneno"
     ]
+   },
+   "alcancePies": {
+    "tipo": "toque"
+   },
+   "efecto": {
+    "nombre": "Dragon's Breath",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 60
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Con su acción exhala un cono de 15 pies ({elegido})"
+     }
+    ]
    }
   },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "3d6",
-    "etiqueta": "{elegido}"
-   }
-  ],
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:drawmij-s-instant-summons",
@@ -15152,7 +15143,7 @@
    }
   ],
   "salvacion": {
-   "car": "con",
+   "car": "des",
    "cdConjuros": true,
    "exito": "mitad de daño"
   }
@@ -15773,15 +15764,10 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   "pendiente": "Recuperas la mitad del daño que haga"
   },
   "mecanica": "salvacion",
   "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d8",
-    "etiqueta": "necrótico"
-   },
    {
     "tipo": "dano",
     "formula": "4d8",
@@ -15791,7 +15777,7 @@
   "salvacion": {
    "car": "des",
    "cdConjuros": true,
-   "exito": "no le afecta"
+   "exito": "mitad de daño"
   }
  },
  {
@@ -15803,7 +15789,7 @@
   "wiki": "https://5e.tools/spells.html#enervation_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/enervation-fc062a81.webp",
   "iconoArchivo": "conjuros/propios/enervation-fc062a81.webp",
   "coste": "Acción · Nivel 5",
@@ -15834,7 +15820,9 @@
    "componentes": {
     "v": true,
     "s": true
-   }
+   },
+   "porNivel": "1d8",
+   "pendiente": "Recuperas la mitad del daño que haga"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15842,17 +15830,12 @@
     "tipo": "dano",
     "formula": "6d8",
     "etiqueta": "necrótico"
-   },
-   {
-    "tipo": "dano",
-    "formula": "2d8",
-    "etiqueta": "necrótico"
    }
   ],
   "salvacion": {
    "car": "des",
    "cdConjuros": true,
-   "exito": "no le afecta"
+   "exito": "mitad de daño"
   }
  },
  {
@@ -16351,7 +16334,7 @@
   "salvacion": {
    "car": "fue",
    "cdConjuros": true,
-   "exito": "no le afecta"
+   "exito": "recibe el daño igual"
   }
  },
  {
@@ -18022,11 +18005,6 @@
     "tipo": "dano",
     "formula": "4d10",
     "etiqueta": "necrótico"
-   },
-   {
-    "tipo": "dano",
-    "formula": "2d10",
-    "etiqueta": "veneno"
    }
   ],
   "salvacion": {
@@ -18701,19 +18679,7 @@
     ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d8",
-    "etiqueta": "fuego"
-   },
-   {
-    "tipo": "dano",
-    "formula": "2d8",
-    "etiqueta": "frío"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:fire-shield-2024",
@@ -18781,19 +18747,7 @@
     ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d8",
-    "etiqueta": "fuego"
-   },
-   {
-    "tipo": "dano",
-    "formula": "2d8",
-    "etiqueta": "frío"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:fire-storm",
@@ -19140,9 +19094,9 @@
    "escuela": "Evocación",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -19165,24 +19119,12 @@
     "modificadores": [
      {
       "objetivo": "nota",
-      "texto": "Espada de fuego: ataque cuerpo a cuerpo de conjuro como acción"
+      "texto": "Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción"
      }
     ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
-   },
-   {
-    "tipo": "dano",
-    "formula": "3d6",
-    "etiqueta": "fuego"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:flame-blade-2024",
@@ -19215,9 +19157,9 @@
    "escuela": "Evocación",
    "concentracion": true,
    "porNivel": "1d6",
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -19239,25 +19181,13 @@
     "modificadores": [
      {
       "objetivo": "nota",
-      "texto": "Espada de fuego: ataque cuerpo a cuerpo de conjuro como acción; da luz"
+      "texto": "Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción"
      }
     ]
-   }
-  },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
    },
-   {
-    "tipo": "dano",
-    "formula": "3d6",
-    "etiqueta": "fuego",
-    "modConjuros": true
-   }
-  ]
+   "porNivelCada": 1
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:flame-strike",
@@ -19432,7 +19362,7 @@
     "m": true,
     "material": "a bit of tallow, a pinch of brimstone, and a dusting of powdered iron"
    },
-   "pendiente": "Puedes moverla como acción adicional; vuelve a hacer daño"
+   "pendiente": "Quien acabe su turno a 5 pies de la esfera también salva"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -19496,7 +19426,7 @@
     "m": true,
     "material": "a ball of wax"
    },
-   "pendiente": "Puedes moverla como acción adicional; vuelve a hacer daño"
+   "pendiente": "Quien acabe su turno a 5 pies de la esfera también salva"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -21761,7 +21691,7 @@
   "wiki": "https://5e.tools/spells.html#grasping%20vine_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/grasping-vine.webp",
   "iconoArchivo": "conjuros/grasping-vine.webp",
   "coste": "Acción adicional · Nivel 4",
@@ -21791,8 +21721,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si falla, lo acerca 20 pies"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -24956,7 +24885,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Mientras dure, cobertura de tres cuartos; otro rayo con una acción adicional, y puede devolver un conjuro de nivel 7 o menos",
+   "pendiente": "Mientras dure, cobertura de tres cuartos y puede devolver un conjuro de nivel 7 o menos",
    "elige": {
     "titulo": "Tipo de daño",
     "opciones": [
@@ -24989,7 +24918,7 @@
   "wiki": "https://5e.tools/spells.html#holy%20weapon_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/holy-weapon-fb47e3e2.webp",
   "iconoArchivo": "conjuros/propios/holy-weapon-fb47e3e2.webp",
   "coste": "Acción adicional · Nivel 5",
@@ -25010,9 +24939,9 @@
    "nivel": 5,
    "escuela": "Evocación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "aliado",
     "base": 1
    },
    "duracion": {
@@ -25023,26 +24952,21 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar cegado: los detalles, en el texto"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d8",
-    "etiqueta": "radiante"
-   },
-   {
-    "tipo": "dano",
-    "formula": "4d8",
-    "etiqueta": "radiante"
+   "efecto": {
+    "nombre": "Holy Weapon",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 3600
+    },
+    "modificadores": [
+     {
+      "objetivo": "danoExtra",
+      "texto": "2d8 radiante"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:homunculus-servant-2024",
@@ -26022,11 +25946,6 @@
     "tipo": "dano",
     "formula": "8d6",
     "etiqueta": "fuego"
-   },
-   {
-    "tipo": "dano",
-    "formula": "4d6",
-    "etiqueta": "fuego"
    }
   ],
   "salvacion": {
@@ -26775,7 +26694,7 @@
   "wiki": "https://5e.tools/spells.html#investiture%20of%20flame_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/investiture-of-flame-1f32edce.webp",
   "iconoArchivo": "conjuros/propios/investiture-of-flame-1f32edce.webp",
   "coste": "Acción · Nivel 6",
@@ -26798,9 +26717,9 @@
    "nivel": 6,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -26810,26 +26729,31 @@
    "componentes": {
     "v": true,
     "s": true
-   }
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "1d10",
-    "etiqueta": "fuego"
    },
-   {
-    "tipo": "dano",
-    "formula": "4d8",
-    "etiqueta": "fuego"
-   }
-  ],
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+   "efecto": {
+    "nombre": "Investiture of Flame",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "inmunidad",
+      "texto": "fuego"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "frío"
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Quien se acerca a 5 pies o acaba ahí su turno recibe 1d10 de fuego"
+     }
+    ]
+   },
+   "pendiente": "El 1d10 de fuego a quien se acerque, a mano"
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:investiture-of-ice",
@@ -26840,7 +26764,7 @@
   "wiki": "https://5e.tools/spells.html#investiture%20of%20ice_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/investiture-of-ice-4c1b169d.webp",
   "iconoArchivo": "conjuros/propios/investiture-of-ice-4c1b169d.webp",
   "coste": "Acción · Nivel 6",
@@ -26863,9 +26787,9 @@
    "nivel": 6,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -26876,21 +26800,29 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Crea terreno difícil: los detalles, en el texto"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "4d6",
-    "etiqueta": "frío"
+   "efecto": {
+    "nombre": "Investiture of Ice",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "inmunidad",
+      "texto": "frío"
+     },
+     {
+      "objetivo": "resistencia",
+      "texto": "fuego"
+     },
+     {
+      "objetivo": "nota",
+      "texto": "El suelo a 10 pies es difícil para los demás"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:investiture-of-stone",
@@ -26924,9 +26856,9 @@
    "nivel": 6,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "control",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -26936,14 +26868,26 @@
    "componentes": {
     "v": true,
     "s": true
+   },
+   "efecto": {
+    "nombre": "Investiture of Stone",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "resistencia",
+      "texto": "contundente, perforante y cortante no mágicos"
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Cruza tierra y piedra sin gastar de más"
+     }
+    ]
    }
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "des",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:investiture-of-wind",
@@ -26954,7 +26898,7 @@
   "wiki": "https://5e.tools/spells.html#investiture%20of%20wind_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/investiture-of-wind-b3d0acfa.webp",
   "iconoArchivo": "conjuros/propios/investiture-of-wind-b3d0acfa.webp",
   "coste": "Acción · Nivel 6",
@@ -26977,9 +26921,9 @@
    "nivel": 6,
    "escuela": "Transmutación",
    "concentracion": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "punto",
+    "tipo": "yo",
     "base": 1
    },
    "duracion": {
@@ -26990,21 +26934,25 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Mueve a la fuerza: los detalles, en el texto"
-  },
-  "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d10",
-    "etiqueta": "contundente"
+   "efecto": {
+    "nombre": "Investiture of Wind",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "vel:volar",
+      "valor": 60
+     },
+     {
+      "objetivo": "nota",
+      "texto": "Los ataques a distancia con arma contra ti tienen desventaja"
+     }
+    ]
    }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "mitad de daño"
-  }
+  },
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:invisibility-spell",
@@ -27391,7 +27339,7 @@
   "wiki": "https://5e.tools/spells.html#jim's%20magic%20missile_ai",
   "fuente": "AI",
   "libro": "Acquisitions Incorporated",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/jim-s-magic-missile-b056480f.webp",
   "iconoArchivo": "conjuros/propios/jim-s-magic-missile-b056480f.webp",
   "coste": "Acción · Nivel 1",
@@ -27415,7 +27363,8 @@
    "componentes": {
     "v": true,
     "s": true
-   }
+   },
+   "pendiente": "Con un crítico, 5d4 en lugar de doblar los dados"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -27427,11 +27376,6 @@
    {
     "tipo": "dano",
     "formula": "2d4",
-    "etiqueta": "fuerza"
-   },
-   {
-    "tipo": "dano",
-    "formula": "5d4",
     "etiqueta": "fuerza"
    }
   ]
@@ -28666,7 +28610,7 @@
   "wiki": "https://5e.tools/spells.html#lightning%20ring_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/lightning-ring-3056304c.webp",
   "iconoArchivo": "conjuros/propios/lightning-ring-3056304c.webp",
   "coste": "Acción adicional · Nivel 8",
@@ -28703,8 +28647,7 @@
     "s": true,
     "m": true,
     "material": "a bit of fur and a glass ring"
-   },
-   "pendiente": "Puede dejar ensordecido: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -30743,7 +30686,7 @@
     "m": true,
     "material": "a miniature hand sculpted from clay"
    },
-   "pendiente": "Puede dejar apresado: los detalles, en el texto"
+   "pendiente": "Se suelta con una acción y una prueba de Fuerza contra tu CD"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -30756,7 +30699,7 @@
   "salvacion": {
    "car": "fue",
    "cdConjuros": true,
-   "exito": "mitad de daño"
+   "exito": "no le afecta"
   }
  },
  {
@@ -31013,11 +30956,6 @@
     "tipo": "dano",
     "formula": "4d4",
     "etiqueta": "ácido"
-   },
-   {
-    "tipo": "dano",
-    "formula": "2d4",
-    "etiqueta": "ácido"
    }
   ]
  },
@@ -31070,11 +31008,6 @@
    {
     "tipo": "dano",
     "formula": "4d4",
-    "etiqueta": "ácido"
-   },
-   {
-    "tipo": "dano",
-    "formula": "2d4",
     "etiqueta": "ácido"
    }
   ]
@@ -31270,17 +31203,12 @@
     "tipo": "dano",
     "formula": "5d10",
     "etiqueta": "psíquico"
-   },
-   {
-    "tipo": "dano",
-    "formula": "10d10",
-    "etiqueta": "psíquico"
    }
   ],
   "salvacion": {
    "car": "int",
    "cdConjuros": true,
-   "exito": "no le afecta"
+   "exito": "recibe el daño igual"
   }
  },
  {
@@ -35344,12 +35272,7 @@
     "v": true
    }
   },
-  "mecanica": "salvacion",
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:power-word-pain-2024",
@@ -35388,19 +35311,14 @@
     "v": true
    }
   },
-  "mecanica": "salvacion",
+  "mecanica": "tirada",
   "tiradas": [
    {
     "tipo": "dano",
     "formula": "6d8",
     "etiqueta": "fuerza"
    }
-  ],
-  "salvacion": {
-   "car": "con",
-   "cdConjuros": true,
-   "exito": "no le afecta"
-  }
+  ]
  },
  {
   "id": "conjuro:power-word-stun",
@@ -36090,29 +36008,30 @@
    "nivel": 0,
    "escuela": "Conjuración",
    "escalaTruco": true,
-   "tipo": "dano",
+   "tipo": "mejora",
    "objetivos": {
-    "tipo": "enemigo",
+    "tipo": "yo",
     "base": 1
    },
    "componentes": {
     "v": true,
     "s": true
+   },
+   "efecto": {
+    "nombre": "Produce Flame",
+    "duracion": {
+     "tipo": "tiempo",
+     "segundos": 600
+    },
+    "modificadores": [
+     {
+      "objetivo": "nota",
+      "texto": "Llama en la mano: con tu acción la lanzas a 60 pies"
+     }
+    ]
    }
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d8",
-    "etiqueta": "fuego"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:programmed-illusion",
@@ -42669,6 +42588,10 @@
       "texto": "Arma espiritual: ataca de nuevo como acción adicional"
      }
     ]
+   },
+   "duracion": {
+    "tipo": "tiempo",
+    "segundos": 60
    }
   },
   "mecanica": "tirada",
@@ -42900,14 +42823,19 @@
     "v": true
    }
   },
-  "mecanica": "tirada",
+  "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
     "formula": "4d6",
     "etiqueta": "psíquico"
    }
-  ]
+  ],
+  "salvacion": {
+   "cdConjuros": true,
+   "car": "sab",
+   "exito": "recibe el daño igual"
+  }
  },
  {
   "id": "conjuro:starry-wisp-2024",
@@ -43445,11 +43373,6 @@
     "tipo": "dano",
     "formula": "2d6",
     "etiqueta": "trueno"
-   },
-   {
-    "tipo": "dano",
-    "formula": "1d6",
-    "etiqueta": "ácido"
    }
   ],
   "salvacion": {
@@ -43505,11 +43428,6 @@
     "tipo": "dano",
     "formula": "2d6",
     "etiqueta": "trueno"
-   },
-   {
-    "tipo": "dano",
-    "formula": "4d6",
-    "etiqueta": "ácido"
    }
   ],
   "salvacion": {
@@ -43527,7 +43445,7 @@
   "wiki": "https://5e.tools/spells.html#storm%20sphere_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/storm-sphere-da14cb39.webp",
   "iconoArchivo": "conjuros/propios/storm-sphere-da14cb39.webp",
   "coste": "Acción · Nivel 4",
@@ -43562,27 +43480,21 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Crea terreno difícil: los detalles, en el texto"
+   }
   },
-  "mecanica": "tirada",
+  "mecanica": "salvacion",
   "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
-   },
    {
     "tipo": "dano",
     "formula": "2d6",
     "etiqueta": "contundente"
-   },
-   {
-    "tipo": "dano",
-    "formula": "4d6",
-    "etiqueta": "relámpago"
    }
-  ]
+  ],
+  "salvacion": {
+   "cdConjuros": true,
+   "car": "fue",
+   "exito": "no le afecta"
+  }
  },
  {
   "id": "conjuro:suggestion",
@@ -44929,7 +44841,7 @@
   "wiki": "https://5e.tools/spells.html#sunbeam_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sunbeam.webp",
   "iconoArchivo": "conjuros/sunbeam.webp",
   "coste": "Acción · Nivel 6",
@@ -44966,8 +44878,7 @@
     "s": true,
     "m": true,
     "material": "a magnifying glass"
-   },
-   "pendiente": "Si falla, cegado; puedes repetir el rayo cada turno"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -44992,7 +44903,7 @@
   "wiki": "https://5e.tools/spells.html#sunbeam_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/sunbeam.webp",
   "iconoArchivo": "conjuros/sunbeam.webp",
   "coste": "Acción · Nivel 6",
@@ -45029,8 +44940,7 @@
     "s": true,
     "m": true,
     "material": "a magnifying glass"
-   },
-   "pendiente": "Si falla, cegado; puedes repetir el rayo cada turno"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -47059,14 +46969,19 @@
     "v": true
    }
   },
-  "mecanica": "tirada",
+  "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
     "formula": "2d6",
     "etiqueta": "trueno"
    }
-  ]
+  ],
+  "salvacion": {
+   "cdConjuros": true,
+   "car": "fue",
+   "exito": "recibe el daño igual"
+  }
  },
  {
   "id": "conjuro:thunderwave",
@@ -48350,11 +48265,6 @@
     "tipo": "dano",
     "formula": "6d10",
     "etiqueta": "contundente"
-   },
-   {
-    "tipo": "dano",
-    "formula": "5d10",
-    "etiqueta": "contundente"
    }
   ],
   "salvacion": {
@@ -48409,11 +48319,6 @@
    {
     "tipo": "dano",
     "formula": "6d10",
-    "etiqueta": "contundente"
-   },
-   {
-    "tipo": "dano",
-    "formula": "5d10",
     "etiqueta": "contundente"
    }
   ],
@@ -48626,7 +48531,10 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Recuperas la mitad del daño hecho; puedes repetirlo cada turno"
+   "pendiente": "Recuperas la mitad del daño que haga",
+   "alcancePies": {
+    "tipo": "toque"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -48683,7 +48591,10 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Recuperas la mitad del daño hecho; puedes repetirlo cada turno"
+   "pendiente": "Recuperas la mitad del daño que haga",
+   "alcancePies": {
+    "tipo": "toque"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -48898,17 +48809,12 @@
     "tipo": "dano",
     "formula": "10d4",
     "etiqueta": "ácido"
-   },
-   {
-    "tipo": "dano",
-    "formula": "5d4",
-    "etiqueta": "ácido"
    }
   ],
   "salvacion": {
    "car": "des",
    "cdConjuros": true,
-   "exito": "no le afecta"
+   "exito": "mitad de daño"
   }
  },
  {
@@ -48960,17 +48866,12 @@
     "tipo": "dano",
     "formula": "10d4",
     "etiqueta": "ácido"
-   },
-   {
-    "tipo": "dano",
-    "formula": "5d4",
-    "etiqueta": "ácido"
    }
   ],
   "salvacion": {
    "car": "des",
    "cdConjuros": true,
-   "exito": "no le afecta"
+   "exito": "mitad de daño"
   }
  },
  {
@@ -49353,11 +49254,6 @@
     "tipo": "dano",
     "formula": "10d6",
     "etiqueta": "frío"
-   },
-   {
-    "tipo": "dano",
-    "formula": "5d6",
-    "etiqueta": "frío"
    }
   ],
   "salvacion": {
@@ -49416,11 +49312,6 @@
     "tipo": "dano",
     "formula": "10d6",
     "etiqueta": "frío"
-   },
-   {
-    "tipo": "dano",
-    "formula": "5d6",
-    "etiqueta": "frío"
    }
   ],
   "salvacion": {
@@ -49473,21 +49364,21 @@
     "m": true,
     "material": "a hand mirror"
    },
-   "pendiente": "Puede dejar cegado: los detalles, en el texto"
+   "pendiente": "Quien acabe su turno dentro recibe 4d8 radiante"
   },
-  "mecanica": "tirada",
+  "mecanica": "salvacion",
   "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
-   },
    {
     "tipo": "dano",
     "formula": "4d8",
     "etiqueta": "radiante"
    }
-  ]
+  ],
+  "salvacion": {
+   "cdConjuros": true,
+   "car": "con",
+   "exito": "mitad de daño"
+  }
  },
  {
   "id": "conjuro:wall-of-sand",
@@ -49682,7 +49573,7 @@
     "m": true,
     "material": "a handful of thorns"
    },
-   "pendiente": "Terreno muy difícil; el daño se repite al cruzarlo"
+   "pendiente": "Entrar en el muro: 7d8 cortante, salvando DES"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49690,11 +49581,6 @@
     "tipo": "dano",
     "formula": "7d8",
     "etiqueta": "perforante"
-   },
-   {
-    "tipo": "dano",
-    "formula": "7d8",
-    "etiqueta": "cortante"
    }
   ],
   "salvacion": {
@@ -49745,7 +49631,7 @@
     "m": true,
     "material": "a handful of thorns"
    },
-   "pendiente": "Terreno muy difícil; el daño se repite al cruzarlo"
+   "pendiente": "Entrar en el muro: 7d8 cortante, salvando DES"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49753,11 +49639,6 @@
     "tipo": "dano",
     "formula": "7d8",
     "etiqueta": "perforante"
-   },
-   {
-    "tipo": "dano",
-    "formula": "7d8",
-    "etiqueta": "cortante"
    }
   ],
   "salvacion": {
@@ -50379,7 +50260,7 @@
   "wiki": "https://5e.tools/spells.html#waves%20of%20exhaustion_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/waves-of-exhaustion-796af023.webp",
   "iconoArchivo": "conjuros/propios/waves-of-exhaustion-796af023.webp",
   "coste": "Acción adicional · Nivel 5",
@@ -50415,8 +50296,7 @@
     "s": true,
     "m": true,
     "material": "a piece of dried meat"
-   },
-   "pendiente": "Puede dejar agotamiento: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -50660,11 +50540,6 @@
    {
     "tipo": "dano",
     "formula": "10d10",
-    "etiqueta": "psíquico"
-   },
-   {
-    "tipo": "dano",
-    "formula": "5d10",
     "etiqueta": "psíquico"
    }
   ],
@@ -51507,25 +51382,21 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Puede dejar apresado, derribado. Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Las raíces: al final de cada turno tuyo, una criatura salva FUE o queda apresada"
   },
-  "mecanica": "tirada",
+  "mecanica": "salvacion",
   "tiradas": [
-   {
-    "tipo": "ataque",
-    "formula": "1d20",
-    "bonoConjuros": true
-   },
    {
     "tipo": "dano",
     "formula": "4d6",
     "etiqueta": "cortante"
-   },
-   {
-    "tipo": "dano",
-    "formula": "3d8"
    }
-  ]
+  ],
+  "salvacion": {
+   "cdConjuros": true,
+   "car": "des",
+   "exito": "no le afecta"
+  }
  },
  {
   "id": "conjuro:wrathful-smite",
@@ -51614,14 +51485,19 @@
     "v": true
    }
   },
-  "mecanica": "tirada",
+  "mecanica": "salvacion",
   "tiradas": [
    {
     "tipo": "dano",
     "formula": "1d6",
     "etiqueta": "necrótico"
    }
-  ]
+  ],
+  "salvacion": {
+   "cdConjuros": true,
+   "car": "sab",
+   "exito": "recibe el daño igual"
+  }
  },
  {
   "id": "conjuro:wristpocket",
