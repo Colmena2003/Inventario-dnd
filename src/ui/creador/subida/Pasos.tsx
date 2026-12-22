@@ -141,14 +141,15 @@ function cuanto(x: PasoNivel, g: Ganancia): string {
 
 export type ModoPv = 'fijo' | 'tirar' | 'mano';
 
-export function PasoVida({ g, d, modCon, pvAntes, pvAhora, modo, tirado, tirando, onFijo, onTirar, onMano }: {
-  g: Ganancia; d: DecisionesNivel; modCon: number; pvAntes: number; pvAhora: number; modo: ModoPv; tirado: number | null; tirando: boolean;
+export function PasoVida({ g, d, modCon, porCon, pvAntes, pvAhora, modo, tirado, tirando, onFijo, onTirar, onMano }: {
+  g: Ganancia; d: DecisionesNivel; modCon: number; /** Lo que da subir la CON en este nivel, contada en todos. */ porCon: number; pvAntes: number; pvAhora: number; modo: ModoPv; tirado: number | null; tirando: boolean;
   onFijo: () => void; onTirar: () => void; onMano: (pv: number | undefined) => void;
 }) {
   const gana = (n: number) => Math.max(1, n + modCon);
   const dado = `d${g.pvDado}` as 'd6' | 'd8' | 'd10' | 'd12';
   const suma = (n: number) => (modCon ? `${n} ${modCon < 0 ? 'menos' : 'más'} ${Math.abs(modCon)} de Constitución` : `${n} del dado`);
-  const sube = pvAhora - pvAntes;
+  const sube = pvAhora - pvAntes, otros = sube - gana(d.pv ?? g.pvFijo) - porCon;
+  const extras = [porCon ? `${conSigno(porCon)} porque tu Constitución cambia y cuenta en todos tus niveles` : '', otros ? `${conSigno(otros)} de tus rasgos u objetos` : ''].filter(Boolean);
   return (
     <>
       <div className="sn-vida" role="status">
@@ -156,7 +157,7 @@ export function PasoVida({ g, d, modCon, pvAntes, pvAhora, modo, tirado, tirando
         <div>
           <p><s>{pvAntes}</s><i aria-hidden /><b key={pvAhora}>{pvAhora}</b><span>puntos de golpe</span></p>
           <div className="sn-vida-barra"><span style={{ width: `${(pvAntes / Math.max(1, pvAhora)) * 100}%` }} /><em style={{ width: `${(Math.max(0, sube) / Math.max(1, pvAhora)) * 100}%` }} /></div>
-          <small>{conSigno(sube)} este nivel: {suma(d.pv ?? g.pvFijo)}{sube !== gana(d.pv ?? g.pvFijo) ? `, y ${conSigno(sube - gana(d.pv ?? g.pvFijo))} de tus rasgos u objetos` : ''}</small>
+          <small>{conSigno(sube)} este nivel: {suma(d.pv ?? g.pvFijo)}{extras.map((x) => `, y ${x}`).join('')}</small>
         </div>
       </div>
       <div className="sn-pvs">

@@ -48,6 +48,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-22 · Los PV siguen a la Constitución** (rama `claude/project-thread-1nfbvr`, sin SQL).
+- **Regla** (decidido por la dueña: la del manual): subir el modificador de CON da 1 PV por cada nivel que ya se tiene. Al subir, bajar y rehacer niveles ya se
+  cumplía; ahora lo fija `domain/personajes.test.ts` en las dos ediciones, con la mejora y con una dote.
+- **Editor a mano** (`cambiarConstitucion` en `domain/personajes.ts`, `ui/EditorPersonaje.tsx`): cambiar la CON mueve los PV máximos y los actuales. Se respeta el número
+  de PV escrito a mano en la misma edición, y en un personaje nuevo no se toca. Cambiar el nivel a mano sigue sin mover los PV.
+- **Subida de nivel** (`PasoVida`): lo que da la CON se dice aparte de lo que dan rasgos u objetos.
+
 **2026-12-22 · La subida de nivel, rehecha** (rama `claude/project-thread-1nfbvr`, sin SQL).
 - **Pantalla** (`ui/creador/SubirNivel.tsx`, `ui/creador/subida/`, `styles/subirNivel.css`): cinta de 20 niveles con lo que trae cada uno, un paso por decisión, la ficha
   a la derecha cambiando mientras se elige, resumen y pantalla final con lo que ha cambiado. Color y frase propios de cada clase. Elegir es siempre

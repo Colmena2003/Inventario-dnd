@@ -2,7 +2,7 @@
 
 import { fijarGuarda, pvGuarda } from './guardas';
 import { hoja } from './hoja';
-import { nuevoId } from './reglas';
+import { modificador, nivelTotal, nuevoId } from './reglas';
 import type { Estado, Personaje } from './tipos';
 
 const COLORES = ['#c8a24a', '#5aa0d8', '#9cc95e', '#b874ff', '#e0883a', '#e0534d', '#4fc1b5', '#d88ac4'];
@@ -26,6 +26,30 @@ export function validarPersonaje(e: Estado, p: Personaje): string | null {
   for (const k of ['fue', 'des', 'con', 'int', 'sab', 'car'] as const) if (!(p[k] >= 1 && p[k] <= 30)) return 'Las características van de 1 a 30';
   if (!(p.pvMax >= 1)) return 'Los PV máximos tienen que ser 1 o más';
   return null;
+}
+
+/** Los PV actuales se mueven lo mismo que el máximo; quien estaba en pie se queda, como poco, con 1. */
+const pvTras = (actual: number, cambio: number) => (actual <= 0 ? actual : Math.max(1, actual + cambio));
+
+/** Cuánto cambia el máximo de esa ficha con otra CON. [5e y 5.5e] El modificador cuenta en todos los niveles que ya tiene. */
+const cambioPorCon = (p: Personaje, con: number) => Math.max(1, p.pvMax + (modificador(con) - modificador(p.con)) * nivelTotal(p)) - p.pvMax;
+
+/**
+ * Cambiar la CON a mano: los PV máximos la siguen, y los actuales con ellos. Se cuenta siempre desde la ficha `original`,
+ * no desde lo que haya a medio teclear. Un número de PV escrito a mano en esta misma edición se respeta; en un personaje
+ * nuevo (sin original) también: sus PV se copian de la hoja con la CON ya dentro.
+ */
+export function cambiarConstitucion(original: Personaje | undefined, p: Personaje, con: number): Partial<Personaje> {
+  if (!original) return { con };
+  const antes = cambioPorCon(original, p.con), ahora = cambioPorCon(original, con);
+  if (p.pvMax !== original.pvMax + antes) return { con };
+  return { con, pvMax: original.pvMax + ahora, ...(p.pvActual === pvTras(original.pvActual, antes) ? { pvActual: pvTras(original.pvActual, ahora) } : {}) };
+}
+
+/** Al guardar: si los PV actuales solo se movieron por la CON, se cuentan desde los de ahora, no desde los de al abrir el editor. */
+export function pvActualAlGuardar(original: Personaje, p: Personaje, vivo: Personaje): number {
+  const cambio = p.pvMax - original.pvMax;
+  return p.con !== original.con && cambio === cambioPorCon(original, p.con) && p.pvActual === pvTras(original.pvActual, cambio) ? pvTras(vivo.pvActual, cambio) : p.pvActual;
 }
 
 /** Quita espacios y listas vacías para no guardar restos del formulario. */
