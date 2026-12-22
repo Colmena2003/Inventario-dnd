@@ -7,19 +7,16 @@ import hechizos from '../data/compendio/hechizos.json';
 import opciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaClase, EntradaCompendio } from './compendio';
-import { carsAElegir, cumpleFiltro } from './conjurosOtorgados';
-import { opcionesExperto } from './decisiones';
 import { hoja } from './hoja';
 import { catalogoDe, entradaDe, faltaEnNivel, gananciaDeNivel, nivelEnFicha, subirNivel, type Catalogo, type DecisionesNivel } from './progresion';
 import { nivelTotal } from './reglas';
 import { antesDeNivel, bajadaDe, bajarNivel, nivelesGuardados, numerosDeNivel, rehacerNivel, rehacibles } from './rehacerNivel';
 import { motivoRehacer } from './reglasMesa';
+import { alAzar, idsPrueba as ids, subirHasta as subirDesde } from './subirPrueba';
 import type { Estado, Personaje } from './tipos';
 
 const todo = [clases, dotes, hechizos, opciones].flatMap((x) => x as unknown as EntradaCompendio[]);
 const CAT: Record<'2014' | '2024', Catalogo> = { '2014': catalogoDe(todo, '2014'), '2024': catalogoDe(todo, '2024') };
-let n = 0;
-const ids = () => `h${n++}`;
 const e0 = estadoInicial();
 const nadie = (ed: '2014' | '2024'): Personaje => ({
   ...e0.personajes[0], id: 'pj-x', nombre: 'X', edicion: ed, clases: [], habilidades: [], fue: 13, des: 13, con: 14, int: 13, sab: 13, car: 13, pvMax: 1, pvActual: 1, efectos: [], condiciones: [],
@@ -28,48 +25,7 @@ const nadie = (ed: '2014' | '2024'): Personaje => ({
 const con = (p: Personaje): Estado => ({ ...e0, personajes: [p] });
 const yo = (e: Estado) => e.personajes[0];
 
-/** Elige lo primero que valga en todo lo que pida ese nivel. */
-function alAzar(cat: Catalogo, clase: EntradaClase, nivel: number, p: Personaje, subclaseId?: string): DecisionesNivel {
-  const d: DecisionesNivel = subclaseId ? { subclaseId } : {};
-  const g = gananciaDeNivel(clase, nivel, p, subclaseId);
-  if (g.mejora) d.mejora = { doteId: cat.dotes.find((x) => /^ability score improvement$/i.test(x.nombre))!.id, reparto: { con: 2 } };
-  if (g.experto) d.experto = opcionesExperto(p, false).habilidades.slice(0, g.experto.cuantas);
-  for (const x of g.conjurosRasgo) {
-    const l = x.conjuros![0], usados = new Set<string>(), elegidos: Record<string, string[]> = {};
-    l.conjuros.forEach((c, i) => {
-      if (!c.elige || c.desde > 20) return;
-      elegidos[i] = cat.conjuros.filter((s) => cumpleFiltro(s, c.elige!) && !usados.has(s.id)).slice(0, c.elige.cuantos).map((s) => s.id);
-      elegidos[i].forEach((y) => usados.add(y));
-    });
-    d.conjurosRasgo = { ...d.conjurosRasgo, [x.id]: { ...(x.conjuros!.length > 1 ? { lista: 0 } : {}), ...(carsAElegir(l).length ? { car: carsAElegir(l)[0] } : {}), elegidos } };
-  }
-  if (g.conjuros) {
-    const tiene = new Set((p.habilidades ?? []).map((h) => h.compendioId)), libres = cat.conjuros.filter((s) => !tiene.has(s.id));
-    d.conjuros = [...libres.filter((s) => s.conjuro.nivel === 0).slice(0, g.conjuros.trucos), ...libres.filter((s) => s.conjuro.nivel === 1).slice(0, g.conjuros.modo === 'lista' ? 0 : g.conjuros.conjuros)].map((s) => s.id);
-  }
-  for (const { eleccion, nuevas } of g.elecciones) {
-    const van: { nombre: string }[] = [];
-    for (const o of eleccion.opciones ?? []) {
-      if (van.length === nuevas) break;
-      const falta = faltaEnNivel(cat, { ...g, elecciones: [{ eleccion, nuevas: van.length + 1, deSubclase: false }] }, { ...d, elecciones: { [eleccion.nombre]: [...van, { nombre: o.nombre }] } }, p);
-      if (!falta.length) van.push({ nombre: o.nombre });
-    }
-    d.elecciones = { ...d.elecciones, [eleccion.nombre]: van };
-  }
-  return d;
-}
-
-/** Hasta ese nivel, con la foto de la ficha en cada uno. */
-function subirHasta(cat: Catalogo, clase: EntradaClase, subId: string | undefined, hasta: number): { p: Personaje; fotos: Personaje[]; parado?: string } {
-  let p = nadie(cat.edicion);
-  const fotos = [p];
-  for (let k = 1; k <= hasta; k++) {
-    const g = gananciaDeNivel(clase, k, p);
-    try { p = nivelEnFicha(p, cat, clase, alAzar(cat, clase, k, p, g.eligeSubclase ? subId : undefined), ids); } catch (err) { return { p, fotos, parado: `${k}: ${(err as Error).message}` }; }
-    fotos.push(p);
-  }
-  return { p, fotos };
-}
+const subirHasta = (cat: Catalogo, clase: EntradaClase, subId: string | undefined, hasta: number) => subirDesde(cat, nadie(cat.edicion), clase, subId, hasta);
 const nombres = (p: Personaje) => (p.habilidades ?? []).map((h) => `${h.compendioId ?? ''}|${h.nombre}`).sort();
 
 describe('bajar de nivel', () => {

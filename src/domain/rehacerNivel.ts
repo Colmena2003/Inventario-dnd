@@ -100,7 +100,8 @@ function quitarNivel(p: Personaje, b: Bajada, otros: readonly string[]): Persona
   return {
     ...sin, clases, pvMax: Math.max(1, p.pvMax - b.pv), ...(guardados.length ? { niveles: guardados } : {}),
     ...(habsMulti.size ? { competencias: { ...p.competencias, habilidades: (p.competencias?.habilidades ?? []).filter((h) => !habsMulti.has(h)) } } : {}),
-    habilidades: (p.habilidades ?? []).filter((h) => !fuera.has(h.id) && !(h.origen && origenes.has(h.origen))),
+    // Lo que en ese nivel se cambió por otra cosa vuelve a la ficha
+    habilidades: [...(p.habilidades ?? []).filter((h) => !fuera.has(h.id) && !(h.origen && origenes.has(h.origen))), ...(b.registro?.quitados ?? [])],
   };
 }
 
@@ -151,6 +152,8 @@ export function rehacerNivel(e: Estado, personajeId: string, cat: Catalogo, i: n
   if (!n) throw new Error('Ese nivel no está guardado: baja de nivel hasta él y vuelve a subir');
   const base = nivelTotal(p) - guardados.length;
   const viejas = new Map<string, HabilidadPj[]>(), tenia = new Set((p.habilidades ?? []).map((h) => h.compendioId));
+  // Los que otro nivel cambió por otro (cambiosNivel.ts) no están en la ficha, pero sí hay que volver a aprenderlos
+  for (const h of guardados.flatMap((x) => x.quitados ?? [])) tenia.add(h.compendioId);
   const clave = (h: HabilidadPj) => `${h.compendioId ?? ''}|${h.nombre}`;
   for (const h of p.habilidades ?? []) viejas.set(clave(h), [...(viejas.get(clave(h)) ?? []), h]);
   let r = antesDeNivel(p, cat, i);
