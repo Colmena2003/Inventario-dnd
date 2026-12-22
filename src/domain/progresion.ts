@@ -6,7 +6,8 @@
 import { doteDeOpcion, rasgoDeEntrada, rasgosDeOpcionesDote, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type OpcionClase, type RasgoClase, type SubclaseCompendio } from './compendio';
 import { conCaracteristica, conjurosAlDia, faltaConjuros, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
 import { conjurosDeRasgos } from './conjurosRasgo';
-import { cambiosDeNivel, conjurosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
+import { conPlanos } from './planesArtifice';
+import { cambiosDeNivel, carDeDote, rasgosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
@@ -35,7 +36,7 @@ export interface Catalogo {
 export function catalogoDe(lista: EntradaCompendio[], edicion: Edicion): Catalogo {
   const de = <T extends EntradaCompendio>(categoria: T['categoria']) => lista.filter((x): x is T => x.categoria === categoria && x.version === edicion);
   return {
-    edicion, clases: de<EntradaClase>('clase'), razas: de<EntradaRaza>('raza'), trasfondos: de<EntradaTrasfondo>('trasfondo'), dotes: de<EntradaDote>('dote'),
+    edicion, clases: de<EntradaClase>('clase').map((c) => conPlanos(c, de<EntradaObjeto>('magico' as 'objeto'))), razas: de<EntradaRaza>('raza'), trasfondos: de<EntradaTrasfondo>('trasfondo'), dotes: de<EntradaDote>('dote'),
     opciones: de<EntradaOpcion>('opcion'), conjuros: de<EntradaConjuro>('conjuro'), objetos: de<EntradaObjeto>('objeto'),
   };
 }
@@ -208,7 +209,7 @@ export const esDeDotes = (e: EleccionClase) => e.tipo.some((t) => t.startsWith('
 
 /** La ficha del compendio de una opción elegida: la dote o la opción de clase con ese nombre. */
 export function fichaDeOpcion(cat: Catalogo, e: EleccionClase, nombre: string): EntradaDote | EntradaOpcion | undefined {
-  if (e.tipo.includes('texto')) return undefined;
+  if (e.tipo.some((t) => t === 'texto' || t.startsWith('plano'))) return undefined;
   return esDeDotes(e) ? cat.dotes.find((d) => d.nombre === nombre) : cat.opciones.find((o) => o.nombre === nombre);
 }
 
@@ -365,6 +366,15 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   return { ...p, niveles: [...(p0.niveles ?? []), registro] };
 }
 
+/** El rasgo de una opción que no tiene ficha propia en el compendio: una maestría, un plano del artífice. */
+function rasgoSinFicha(clase: EntradaClase, eleccion: EleccionClase, o: OpcionElegida, tipo: HabilidadPj['tipo'], id: string): HabilidadPj {
+  const x = eleccion.opciones!.find((y) => y.nombre === o.nombre)!;
+  return {
+    id, nombre: x.nombre.slice(0, 80), tipo, mecanica: 'texto', descripcion: (x.enFicha ?? x.descripcion).slice(0, DESCRIPCION_MAX), ...(x.iconoUrl ? { iconoUrl: x.iconoUrl } : {}), ...(x.objeto ? { icono: x.objeto } : {}),
+    compendioId: idMaestria(x) ?? `${clase.id}:opcion:${slug(x.nombre)}`,
+  };
+}
+
 /** Lo elegido, sin las claves sin valor (la ficha viaja al servidor como JSON). */
 const sinVacios = (d: DecisionesNivel): DecisionesNivel => JSON.parse(JSON.stringify(d)) as DecisionesNivel;
 
@@ -417,22 +427,21 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
         nuevos.push({ ...rasgo, tipo: deSubclase ? 'subclase' : ficha.categoria === 'dote' ? 'dote' : 'clase' }, ...conjuros);
         continue;
       }
-      const texto = eleccion.opciones!.find((x) => x.nombre === o.nombre)!;
-      nuevos.push({
-        id: ids(), nombre: texto.nombre.slice(0, 80), tipo: deSubclase ? 'subclase' : 'clase', mecanica: 'texto', descripcion: texto.descripcion.slice(0, DESCRIPCION_MAX),
-        compendioId: idMaestria(texto) ?? `${clase.id}:opcion:${slug(texto.nombre)}`,
-      });
+      nuevos.push(rasgoSinFicha(clase, eleccion, o, deSubclase ? 'subclase' : 'clase', ids()));
     }
   }
   // Las opciones y los conjuros que entran por otros
   if (d.cambios) {
     for (const c of cambiosDeNivel(cat, g, p0)) {
-      const o = d.cambios[c.id]?.opcion, ficha = c.eleccion && o && fichaDeOpcion(cat, c.eleccion, o.nombre);
-      if (!ficha || !o) continue;
-      const [rasgo, ...conjuros] = conDote(ficha, o);
-      nuevos.push({ ...rasgo, tipo: saleDe(c, d.cambios[c.id])?.h.tipo ?? rasgo.tipo }, ...conjuros);
+      const o = d.cambios[c.id]?.opcion, sale = saleDe(c, d.cambios[c.id])?.h;
+      if (!c.eleccion || !o || !sale) continue;
+      const ficha = fichaDeOpcion(cat, c.eleccion, o.nombre);
+      if (!ficha) { nuevos.push(rasgoSinFicha(clase, c.eleccion, o, sale.tipo, ids())); continue; }
+      // La que dio una dote (Eldritch Adept) sigue siendo suya, y sus conjuros, de la característica que se eligió con ella
+      const [rasgo, ...conjuros] = conDote(c.dote ? conCaracteristica(ficha, carDeDote(p0, c.dote, sale)) : ficha, o);
+      nuevos.push({ ...rasgo, tipo: sale.tipo, ...(sale.origen ? { origen: sale.origen } : {}) }, ...conjuros);
     }
-    nuevos.push(...conjurosDeCambios(cat, g, d, p0, ids));
+    nuevos.push(...rasgosDeCambios(cat, g, d, p0, ids));
   }
   // Los que prepara de su lista salen ya preparados; el libro del mago de 2014 se prepara cada día
   const preparado = g.conjuros?.modo === 'preparados' || g.conjuros?.modo === 'lista';

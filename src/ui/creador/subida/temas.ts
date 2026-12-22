@@ -32,6 +32,8 @@ const NOTAS: Record<string, string> = {
   RN: 'Runas de gigante para grabar en tu equipo.',
   AS: 'Efectos que cargas en una flecha al acertar.',
   ED: 'Disciplinas que mueven los elementos con tu ki.',
+  plano: 'Los objetos mágicos que sabes crear al terminar un descanso largo. El objeto se añade a la mochila cuando lo creas.',
+  'plano-armadura': 'Un plano más, de armadura o escudo.',
   maestria: 'Las armas de las que sabes sacar su propiedad de maestría.',
   'dote:EB': 'Un don que solo se alcanza en la cima.',
   'dote:FS': 'Tu manera de pelear: siempre activa.',

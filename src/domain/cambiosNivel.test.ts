@@ -4,17 +4,19 @@ import { describe, expect, it } from 'vitest';
 import clases from '../data/compendio/clases.json';
 import dotes from '../data/compendio/dotes.json';
 import hechizos from '../data/compendio/hechizos.json';
+import magicos from '../data/compendio/magicos.json';
 import opciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import { cambiosDeNivel, claveDe } from './cambiosNivel';
 import type { EntradaCompendio } from './compendio';
+import { conPericia } from './decisiones';
 import { antesDeNivel, nivelesGuardados, rehacerNivel } from './rehacerNivel';
 import { catalogoDe, faltaEnNivel, gananciaDeNivel, motivoOpcion, nivelEnFicha, type Catalogo, type DecisionesNivel } from './progresion';
 import { elegiblesAlSubir } from './seleccionConjuros';
 import { alAzar, idsPrueba as ids, subirHasta } from './subirPrueba';
 import type { Personaje } from './tipos';
 
-const todo = [clases, dotes, hechizos, opciones].flatMap((x) => x as unknown as EntradaCompendio[]);
+const todo = [clases, dotes, hechizos, magicos, opciones].flatMap((x) => x as unknown as EntradaCompendio[]);
 const CAT: Record<'2014' | '2024', Catalogo> = { '2014': catalogoDe(todo, '2014'), '2024': catalogoDe(todo, '2024') };
 const e0 = estadoInicial();
 const nadie = (ed: '2014' | '2024'): Personaje => ({
@@ -39,13 +41,18 @@ describe('qué se puede cambiar al subir', () => {
     // «Eldritch Versatility»: truco o pacto; el arcano, desde el nivel 12
     expect(suyos('clase:warlock', 8)).toEqual(['conjuro', 'invocacion', 'pacto', 'truco']);
     expect(suyos('clase:warlock', 12)).toEqual(['arcano', 'conjuro', 'invocacion', 'pacto', 'truco']);
-    expect(suyos('clase:sorcerer', 5)).toEqual(['conjuro']);
-    expect(suyos('clase:sorcerer', 8)).toEqual(['conjuro', 'metamagia', 'truco']);
+    expect(suyos('clase:sorcerer', 5, 'subclase:sorcerer-draconic')).toEqual(['conjuro']);
+    expect(suyos('clase:sorcerer', 8, 'subclase:sorcerer-draconic')).toEqual(['conjuro', 'metamagia', 'truco']);
     expect(suyos('clase:cleric', 5)).toEqual([]);
     expect(suyos('clase:cleric', 8)).toEqual(['truco']);
     expect(suyos('clase:wizard', 8)).toEqual([]);
     expect(suyos('clase:artificer', 5)).toEqual(['infusion', 'truco']);
     expect(suyos('clase:fighter', 6)).toEqual(['estilo']);
+    // «Bardic Versatility»: una pericia o un truco
+    expect([suyos('clase:bard', 5), suyos('clase:bard', 8)]).toEqual([['conjuro'], ['conjuro', 'pericia', 'truco']]);
+    // «Whenever you gain a sorcerer level, you can replace one spell you gained from this feature»
+    expect(suyos('clase:sorcerer', 5, 'subclase:sorcerer-aberrant-mind-tce')).toEqual(['conjuro', 'psionico']);
+    expect(suyos('clase:sorcerer', 5, 'subclase:sorcerer-clockwork-soul-tce')).toEqual(['conjuro', 'mecanico']);
   });
 
   it('2024: cada clase en su nivel', () => {
@@ -54,6 +61,9 @@ describe('qué se puede cambiar al subir', () => {
     expect(suyos('clase:sorcerer-2024', 5)).toEqual(['conjuro', 'metamagia', 'truco']);
     expect(suyos('clase:cleric-2024', 5, 'subclase:cleric-life-2024')).toEqual(['truco']);
     expect(suyos('clase:fighter-2024', 5)).toEqual(['estilo']);
+    // Los de Aberrant y Clockwork de 2024 no se cambian: su texto no lo dice
+    expect(suyos('clase:sorcerer-2024', 5, 'subclase:sorcerer-aberrant-2024')).toEqual(['conjuro', 'metamagia', 'truco']);
+    expect(suyos('clase:artificer-2024', 10, 'subclase:artificer-armorer-2024-efa')).toEqual(['plano', 'plano-armadura']);
     // Los preparados del mago, el paladín y el explorador se cambian al descansar
     for (const id of ['clase:wizard-2024', 'clase:paladin-2024', 'clase:ranger-2024']) expect([id, suyos(id, 5)]).toEqual([id, []]);
   });
@@ -176,6 +186,93 @@ describe('cambiar y que la ficha lo refleje', () => {
     const i = nivelesGuardados(q, cat).findIndex((x) => x.nivel === 4);
     const e = rehacerNivel({ ...e0, personajes: [q] }, q.id, cat, i, { ...q.niveles![i].d, mejora: { doteId: 'dote:ability-score-improvement-2024', reparto: { car: 2 } } }, ids);
     expect((e.personajes[0].habilidades ?? []).map(claveDe).sort()).toEqual((q.habilidades ?? []).map(claveDe).sort());
+  });
+});
+
+describe('lo que dan una dote, la subclase, el Experto y los planos', () => {
+  const nivel = (p: Personaje, cat: Catalogo, clase: ReturnType<typeof claseDe>, n: number, mas: Partial<DecisionesNivel>) => nivelEnFicha(p, cat, clase, { ...alAzar(cat, clase, n, p, mas.subclaseId), ...mas }, ids);
+  const atras = (q: Personaje, cat: Catalogo) => antesDeNivel(q, cat, nivelesGuardados(q, cat).length - 1);
+  const claves = (p: Personaje) => (p.habilidades ?? []).map((h) => `${claveDe(h)}|${h.descripcion}`).sort();
+  const iguales = (a: Personaje, b: Personaje) => expect(claves(a)).toEqual(claves(b));
+
+  it('Eldritch Adept: a cada nivel, con la característica que se eligió al cogerla', () => {
+    // «Whenever you gain a level, you can replace the invocation with another one from the warlock class»
+    const { clase, cat, p: p3 } = heroe('clase:wizard', 3);
+    const p = nivel(p3, cat, clase, 4, { mejora: { doteId: 'dote:eldritch-adept-tce', opcion: "Devil's Sight", carOpcion: 'int' } });
+    const c = cambiosDeNivel(cat, gananciaDeNivel(clase, 5, p), p).find((x) => x.id === 'de:dote:eldritch-adept-tce')!;
+    expect(c.eleccion!.opciones!.some((o) => o.nombre === 'Thirsting Blade')).toBe(false);
+    const q = nivel(p, cat, clase, 5, { cambios: { [c.id]: { fuera: claveDe(c.salen[0].h), opcion: { nombre: 'Armor of Shadows' } } } });
+    expect([tiene(q, "Devil's Sight"), q.habilidades!.find((h) => h.nombre === 'Armor of Shadows')?.origen]).toEqual([0, 'dote:eldritch-adept-tce']);
+    expect(q.habilidades!.find((h) => h.nombre === 'Mage Armor' && h.origen)?.conjuro?.caracteristica).toBe('int');
+    iguales(atras(q, cat), p);
+  });
+
+  it('Fighting Initiate y Metamagic Adept: solo en los niveles de mejora, y la otra metamagia se queda', () => {
+    const { clase, cat, p: p3 } = heroe('clase:wizard', 3);
+    const p = nivel(p3, cat, clase, 4, { mejora: { doteId: 'dote:metamagic-adept-tce', opcionesDote: ['Careful Spell', 'Subtle Spell'] } });
+    const ids8 = (n: number, x: Personaje) => cambiosDeNivel(cat, gananciaDeNivel(clase, n, x), x).map((y) => y.id);
+    expect(ids8(5, p)).toEqual([]);
+    const p7 = [5, 6, 7].reduce((x, n) => nivel(x, cat, clase, n, {}), p);
+    expect(ids8(8, p7)).toEqual(['de:dote:metamagic-adept-tce']);
+    const fuera = claveDe(p7.habilidades!.find((h) => h.nombre === 'Careful Spell')!);
+    const q = nivel(p7, cat, clase, 8, { cambios: { 'de:dote:metamagic-adept-tce': { fuera, opcion: { nombre: 'Twinned Spell' } } } });
+    expect(['Careful Spell', 'Subtle Spell', 'Twinned Spell', 'Metamagic Adept'].map((n) => tiene(q, n))).toEqual([0, 1, 1, 1]);
+    iguales(atras(q, cat), p7);
+    expect(faltaEnNivel(cat, gananciaDeNivel(clase, 8, p7), { ...alAzar(cat, clase, 8, p7), cambios: { 'de:dote:metamagic-adept-tce': { fuera, opcion: { nombre: 'Subtle Spell' } } } }, p7).join()).toMatch(/ya tiene Subtle Spell/);
+  });
+
+  it('Aberrant Mind: el que sale no vuelve al subir más, y al bajar sí', () => {
+    // «another spell of the same level… a divination or an enchantment spell from the sorcerer, warlock, or wizard spell list»
+    const { clase, cat, p } = heroe('clase:sorcerer', 2, 'subclase:sorcerer-aberrant-mind-tce');
+    const c = cambiosDeNivel(cat, gananciaDeNivel(clase, 3, p), p).find((x) => x.id === 'psionico')!;
+    const hadar = c.salen.find((x) => x.h.nombre === 'Arms of Hadar')!.h, entran = c.conjuros!(hadar);
+    expect([...new Set(entran.map((x) => `${x.conjuro.nivel} ${x.conjuro.escuela}`))].sort()).toEqual(['1 Adivinación', '1 Encantamiento']);
+    const q = nivel(p, cat, clase, 3, { cambios: { psionico: { fuera: claveDe(hadar), conjuro: conjuro(cat, 'Sleep') } } });
+    const q5 = [4, 5].reduce((x, n) => nivel(x, cat, clase, n, {}), q);
+    // (la prueba lo aprende luego como uno más del hechicero: lo que no vuelve es el de la subclase)
+    const deLaSubclase = (x: Personaje, n: string) => x.habilidades!.filter((h) => h.nombre === n && h.fuente?.tipo === 'subclase').length;
+    expect([deLaSubclase(q5, 'Arms of Hadar'), q5.habilidades!.find((h) => h.nombre === 'Sleep')?.fuente?.tipo, tiene(q5, 'Hunger of Hadar')]).toEqual([0, 'subclase', 1]);
+    iguales(atras(q, cat), p);
+    // Cambiarlo otra vez no hace volver al primero
+    const q6 = nivel(q5, cat, clase, 6, { cambios: { psionico: { fuera: claveDe(q5.habilidades!.find((h) => h.nombre === 'Sleep')!), conjuro: conjuro(cat, 'Charm Person') } } });
+    expect([deLaSubclase(q6, 'Arms of Hadar'), tiene(q6, 'Sleep')]).toEqual([0, 0]);
+  });
+
+  it('Bardic Versatility: una pericia por otra, y rehacer un nivel anterior la respeta', () => {
+    // «Replace one of the skills you chose for the Expertise feature with one of your other skill proficiencies that isn't benefiting from Expertise»
+    const { clase, cat, p } = heroe('clase:bard', 3);
+    const c = cambiosDeNivel(cat, gananciaDeNivel(clase, 4, p), p).find((x) => x.id === 'pericia')!;
+    expect(c.salen).toHaveLength(2);
+    const sale = c.salen[0].h, queda = conPericia(p)[1], entra = c.pericias![0];
+    expect(conPericia(p)).not.toContain(entra);
+    const q = nivel(p, cat, clase, 4, { cambios: { pericia: { fuera: claveDe(sale), pericia: entra } } });
+    expect(conPericia(q).sort()).toEqual([entra, queda].sort());
+    iguales(atras(q, cat), p);
+    const e = rehacerNivel({ ...e0, personajes: [q] }, q.id, cat, 2, q.niveles![2].d, ids);
+    expect(conPericia(e.personajes[0]).sort()).toEqual([entra, queda].sort());
+  });
+
+  it('artífice de 2024: cuatro planos en el nivel 2, uno más en el 6, y el armero uno de armadura en el 9', () => {
+    const { clase, cat, p } = heroe('clase:artificer-2024', 1);
+    const e2 = gananciaDeNivel(clase, 2, p).elecciones.find((x) => x.eleccion.tipo.includes('plano'))!;
+    expect(e2.nuevas).toBe(4);
+    const op = new Map(e2.eleccion.opciones!.map((o) => [o.nombre, o.nivel]));
+    // De cada tabla uno, y de las familias («Common magic item that isn't a Potion, a Scroll, or cursed»)
+    expect(['Bag of Holding', '+1 Weapon', '+1 Armor', '+2 Shield', 'Armor of Fire Resistance', 'Flame Tongue', 'Cloak of Billowing'].map((n) => op.get(n))).toEqual([2, 2, 6, 10, 10, 14, 2]);
+    expect([op.has('Potion of Climbing'), op.size]).toEqual([false, e2.eleccion.opciones!.length]);
+    const elecciones = { [e2.eleccion.nombre]: ['Bag of Holding', '+1 Weapon', 'Alchemy Jug', 'Goggles of Night'].map((nombre) => ({ nombre })) };
+    const q = nivel(p, cat, clase, 2, { elecciones });
+    // Va el plano, no el objeto: sin sus poderes en la barra
+    expect(q.habilidades!.find((h) => h.nombre === 'Bag of Holding')).toMatchObject({ tipo: 'clase', mecanica: 'texto', descripcion: expect.stringMatching(/^Plano de objeto mágico/) });
+    expect(faltaEnNivel(cat, gananciaDeNivel(clase, 2, p), { ...alAzar(cat, clase, 2, p), elecciones: { [e2.eleccion.nombre]: ['Flame Tongue', '+1 Weapon', 'Alchemy Jug', 'Goggles of Night'].map((nombre) => ({ nombre })) } }, p).join()).toMatch(/nivel 14/);
+    const r = nivel(q, cat, clase, 3, { subclaseId: 'subclase:artificer-armorer-2024-efa', cambios: { plano: { fuera: claveDe(q.habilidades!.find((h) => h.nombre === 'Alchemy Jug')!), opcion: { nombre: 'Sending Stones' } } } });
+    expect([tiene(r, 'Alchemy Jug'), tiene(r, 'Sending Stones')]).toEqual([0, 1]);
+    const p9 = subirHasta(cat, nadie('2024'), clase, 'subclase:artificer-armorer-2024-efa', 9).p;
+    expect(p9.habilidades!.filter((h) => h.descripcion?.startsWith('Plano')).map((h) => h.tipo).sort()).toEqual(['clase', 'clase', 'clase', 'clase', 'clase', 'subclase']);
+    // «If you replace that plan, you must replace it with another Armor plan»
+    const l = cambiosDeNivel(cat, gananciaDeNivel(clase, 10, p9), p9);
+    expect(l.find((x) => x.id === 'plano-armadura')!.eleccion!.opciones!.some((o) => o.nombre === 'Bag of Holding')).toBe(false);
+    expect(l.find((x) => x.id === 'plano')!.salen).toHaveLength(5);
   });
 });
 

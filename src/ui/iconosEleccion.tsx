@@ -7,6 +7,7 @@ import type { OpcionClase } from '../domain/compendio';
 import type { Caracteristica, Habilidad } from '../domain/tipos';
 import { normalizarBg3 } from '../domain/nombresBg3';
 import { IconoRasgo } from './glifos';
+import { IconoObjeto } from './piezas';
 import { iconoArma, iconoBg3Archivo, iconoBg3DeNombre } from './iconosBg3';
 
 /** Las seis características, con el icono del conjuro que sube cada una (Fuerza de toro, Gracia felina…). */
@@ -53,7 +54,8 @@ export function urlDeOpcion(o: Pick<OpcionClase, 'nombre' | 'arma'>): string | n
   return iconoBg3DeNombre(o.nombre) ?? iconoArma({ nombre: o.nombre });
 }
 
-export function IconoOpcion({ o, tam }: { o: Pick<OpcionClase, 'nombre' | 'arma'>; tam?: number }) {
-  const url = urlDeOpcion(o);
+export function IconoOpcion({ o, tam }: { o: Pick<OpcionClase, 'nombre' | 'arma' | 'iconoUrl' | 'objeto'>; tam?: number }) {
+  if (o.objeto) return <IconoObjeto icono={o.objeto} />;
+  const url = o.iconoUrl ?? urlDeOpcion(o);
   return url ? <img src={url} alt="" width={tam} height={tam} loading="lazy" draggable={false} /> : <IconoRasgo h={{ nombre: o.nombre, tipo: 'clase' }} tam={tam} />;
 }

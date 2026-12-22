@@ -154,7 +154,8 @@ export function rehacerNivel(e: Estado, personajeId: string, cat: Catalogo, i: n
   const viejas = new Map<string, HabilidadPj[]>(), tenia = new Set((p.habilidades ?? []).map((h) => h.compendioId));
   // Los que otro nivel cambió por otro (cambiosNivel.ts) no están en la ficha, pero sí hay que volver a aprenderlos
   for (const h of guardados.flatMap((x) => x.quitados ?? [])) tenia.add(h.compendioId);
-  const clave = (h: HabilidadPj) => `${h.compendioId ?? ''}|${h.nombre}`;
+  // El Experto se llama igual aunque tenga otras pericias (Bardic Versatility las cambia): cuenta también lo que dice
+  const clave = (h: HabilidadPj) => `${h.compendioId ?? ''}|${h.nombre}${h.origen?.endsWith(':expertise') ? `|${h.descripcion}` : ''}`;
   for (const h of p.habilidades ?? []) viejas.set(clave(h), [...(viejas.get(clave(h)) ?? []), h]);
   let r = antesDeNivel(p, cat, i);
   for (const h of r.habilidades ?? []) { const l = viejas.get(clave(h)); if (l) viejas.set(clave(h), l.filter((x) => x.id !== h.id)); }

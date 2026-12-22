@@ -37,12 +37,16 @@ export function elegidoEn(paso: PasoNivel, cat: Catalogo, g: Ganancia, d: Decisi
     }
     case 'cambios': return Object.entries(d.cambios ?? {}).flatMap(([id, c]) => {
       const por = c.fuera.split('|')[1];
-      if (c.opcion) return [{ id, nombre: c.opcion.nombre, icono: <IconoOpcion o={c.opcion} />, por }];
+      if (c.opcion) return [{ id, nombre: c.opcion.nombre, icono: <IconoOpcion o={opcionDe(cat, c.opcion.nombre) ?? c.opcion} />, por }];
+      if (c.pericia) return [{ id, nombre: NOMBRE_HAB[c.pericia], icono: img(iconoHabilidad(c.pericia)), por }];
       return c.conjuro ? conjuro(c.conjuro).map((x) => ({ ...x, id, por })) : [];
     });
     default: return [];
   }
 }
+
+/** La carta de una opción de clase o subclase, por su nombre: la que entra por otra trae el mismo dibujo que en su menú. */
+const opcionDe = (cat: Catalogo, nombre: string) => cat.clases.flatMap((c) => [c, ...(c.subclases ?? [])]).flatMap((x) => x.elecciones ?? []).flatMap((x) => x.opciones ?? []).find((o) => o.nombre === nombre);
 
 /** El dibujo de cada paso: la elección lleva el de su primera opción, para que la metamagia no se parezca a las invocaciones. */
 export function IconoPaso({ paso, g }: { paso: PasoNivel; g: Ganancia }) {

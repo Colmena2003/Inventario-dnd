@@ -17,6 +17,7 @@ import { Emblema } from '../../CompendioClases';
 import { IconoDado } from '../../Dados';
 import { IconoRasgo } from '../../glifos';
 import { iconoBg3Archivo } from '../../iconosBg3';
+import { iconoHabilidad, IconoOpcion } from '../../iconosEleccion';
 import { UI } from '../../iconos';
 import { Icono } from '../../piezas';
 import { cosaDe, ElegirHabilidades, LoQuePideOpcion, piezaConjuro, piezasDeOpciones, Rasgo } from '../piezasCreador';
@@ -186,6 +187,7 @@ function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocup
   };
   const entran = useMemo(() => {
     if (!sale) return [];
+    if (c.pericias) return c.pericias.map((h) => ({ id: h, nombre: NOMBRE_HAB[h], icono: <img src={iconoHabilidad(h) ?? ''} alt="" /> }));
     const tiene = new Set((antes.habilidades ?? []).map((h) => (c.eleccion ? h.nombre : h.compendioId)));
     if (c.eleccion) {
       const ya = new Set(Object.values(d.elecciones ?? {}).flat().map((o) => o.nombre));
@@ -202,15 +204,15 @@ function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocup
           <div className="sn-salen">
             {c.salen.map(({ h, motivo }) => {
               const on = !!sale && claveDe(sale.h) === claveDe(h);
-              return <button key={h.id} type="button" aria-pressed={on} disabled={!!motivo} title={motivo} className={on ? 'on' : ''} onClick={() => poner(on ? undefined : { fuera: claveDe(h) })}><span className="se-ic"><IconoRasgo h={h} /></span><b>{h.nombre}</b>{motivo && <small>{motivo}</small>}</button>;
+              return <button key={h.id} type="button" aria-pressed={on} disabled={!!motivo} title={motivo} className={on ? 'on' : ''} onClick={() => poner(on ? undefined : { fuera: claveDe(h) })}><span className="se-ic">{c.pericias ? <IconoOpcion o={h} /> : <IconoRasgo h={h} />}</span><b>{h.nombre}</b>{motivo && <small>{motivo}</small>}</button>;
             })}
           </div>
           {sale && (
             <div className="sn-entra">
-              <h5><s>{sale.h.nombre}</s><Icono d={UI.flecha} size={14} />{(e?.opcion?.nombre ?? entran.find((x) => x.id === e?.conjuro)?.nombre) || 'elige qué entra'}</h5>
-              <Selector max={1} cosa={c.eleccion ? cosaDe(c.eleccion) : ['conjuro', 'conjuros']} piezas={entran} soloLibres={!!c.eleccion}
-                elegidos={[c.eleccion ? e?.opcion?.nombre : e?.conjuro].filter((x): x is string => !!x)}
-                onCambio={([id]) => poner({ fuera: e!.fuera, ...(id ? (c.eleccion ? { opcion: { nombre: id } } : { conjuro: id }) : {}) })} />
+              <h5><s>{sale.h.nombre}</s><Icono d={UI.flecha} size={14} />{(e?.opcion?.nombre ?? entran.find((x) => x.id === (e?.conjuro ?? e?.pericia))?.nombre) || 'elige qué entra'}</h5>
+              <Selector max={1} simple={!!c.pericias} cosa={c.eleccion ? cosaDe(c.eleccion) : c.pericias ? ['habilidad', 'habilidades'] : ['conjuro', 'conjuros']} piezas={entran} soloLibres={!!c.eleccion}
+                elegidos={[c.eleccion ? e?.opcion?.nombre : e?.conjuro ?? e?.pericia].filter((x): x is string => !!x)}
+                onCambio={([id]) => poner({ fuera: e!.fuera, ...(id ? (c.eleccion ? { opcion: { nombre: id } } : c.pericias ? { pericia: id as Habilidad } : { conjuro: id }) : {}) })} />
               {c.eleccion && e?.opcion && <LoQuePideOpcion cat={cat} eleccion={c.eleccion} o={e.opcion} antes={antes} nivelPj={nivelTotal(antes) + 1} amplia onCambio={(opcion) => poner({ ...e, opcion })} />}
             </div>
           )}

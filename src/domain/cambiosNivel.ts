@@ -9,18 +9,20 @@
 // Fuera, porque no se cambia al subir sino al descansar: los preparados del clérigo, el druida, el paladín, el explorador
 // de 2024 y el mago, los trucos del mago de 2024 y las maestrías con armas.
 
+import { NOMBRE_HAB } from './catalogo';
 import { rasgoDeEntrada, type EleccionClase, type EntradaConjuro, type EntradaDote, type EntradaOpcion } from './compendio';
 import { cumpleFiltro, rasgosDeConjuros, type ConConjuros, type FiltroConjuros } from './conjurosOtorgados';
 import { comoConConjuros, CONJUROS_RASGO, idConjurosRasgo } from './conjurosRasgo';
 import { conjuroPorNombre } from './conjurosSubclase';
+import { opcionesExperto, rasgoExperto } from './decisiones';
 import { LANZADORES_TERCIO, nivelMaxTercio } from './lanzadoresTercio';
 import type { Catalogo, DecisionesNivel, Ganancia, OpcionElegida } from './progresion';
 import { nivelTotal } from './reglas';
 import { elegiblesAlSubir } from './seleccionConjuros';
-import type { HabilidadPj, Personaje } from './tipos';
+import type { Caracteristica, Habilidad, HabilidadPj, Personaje } from './tipos';
 
-/** Lo que se cambia: `fuera` es la `claveDe` del rasgo que sale; entra una opción de clase o un conjuro. */
-export interface CambioElegido { fuera: string; opcion?: OpcionElegida; conjuro?: string }
+/** Lo que se cambia: `fuera` es la `claveDe` del rasgo que sale; entra una opción de clase, un conjuro o una pericia. */
+export interface CambioElegido { fuera: string; opcion?: OpcionElegida; conjuro?: string; pericia?: Habilidad }
 
 interface Regla {
   id: string;
@@ -37,6 +39,12 @@ interface Regla {
   tercio?: 'trucos' | 'conjuros';
   /** Los que da un rasgo de conjurosRasgo.ts, por su nombre: el nuevo, de su mismo nivel o de cualquiera que ya lance. */
   rasgo?: { nombre: RegExp; nivel: 'igual' | 'hasta' };
+  /** Los que da la subclase siempre preparados: el nuevo, del mismo nivel y de estas escuelas y listas. */
+  deTabla?: { escuelas: string[]; clases: string[] };
+  /** Una de las habilidades de su Experto. */
+  pericia?: true;
+  /** Solo los rasgos de ese tipo: los planos de la clase y el de la subclase salen de la misma lista. */
+  tipoPj?: 'clase' | 'subclase';
   /** Nivel de clase desde el que se puede. */
   desde?: number;
   /** De las que comparten grupo solo se hace una («you can do one of the following»). */
@@ -61,6 +69,9 @@ const REGLAS: Regla[] = [
   { id: 'runa', de: ['subclase:fighter-rune-knight-tce'], cuando: 'subir', titulo: 'Cambiar una runa', opcion: 'RN' },
   { id: 'disparo', de: ['subclase:fighter-arcane-archer-2024-au'], cuando: 'aprender', titulo: 'Cambiar un disparo arcano', opcion: 'AS' },
   { id: 'disciplina', de: ['subclase:monk-four-elements'], cuando: 'aprender', titulo: 'Cambiar una disciplina', opcion: 'ED' },
+  { id: 'plano', de: ['clase:artificer-2024'], cuando: 'subir', titulo: 'Cambiar un plano', opcion: 'plano', tipoPj: 'clase', grupo: 'plano' },
+  { id: 'plano-armadura', de: ['subclase:artificer-armorer-2024-efa'], cuando: 'subir', titulo: 'Cambiar el plano de armadura', opcion: 'plano-armadura', tipoPj: 'subclase', grupo: 'plano' },
+  { id: 'pericia', de: ['clase:bard'], cuando: 'mejora', titulo: 'Cambiar una pericia', pericia: true, grupo: VERSATIL },
   // ── Trucos ──
   { id: 'truco', de: ['clase:artificer', 'clase:bard-2024', 'clase:cleric-2024', 'clase:druid-2024', 'clase:sorcerer-2024', 'clase:warlock-2024'], cuando: 'subir', titulo: 'Cambiar un truco', propios: 'trucos' },
   { id: 'truco', de: ['clase:cleric', 'clase:druid'], cuando: 'mejora', titulo: 'Cambiar un truco', propios: 'trucos' },
@@ -69,6 +80,8 @@ const REGLAS: Regla[] = [
   // ── Conjuros ──
   { id: 'conjuro', de: ['clase:bard', 'clase:ranger', 'clase:sorcerer', 'clase:warlock', 'clase:bard-2024', 'clase:sorcerer-2024', 'clase:warlock-2024'], cuando: 'subir', titulo: 'Cambiar un conjuro', propios: 'conjuros' },
   { id: 'conjuro-tercio', de: LANZADORES_TERCIO.map((l) => l.sub), cuando: 'subir', titulo: 'Cambiar un conjuro', tercio: 'conjuros' },
+  { id: 'psionico', de: ['subclase:sorcerer-aberrant-mind-tce'], cuando: 'subir', titulo: 'Cambiar un conjuro psiónico', deTabla: { escuelas: ['Adivinación', 'Encantamiento'], clases: ['Hechicero', 'Brujo', 'Mago'] } },
+  { id: 'mecanico', de: ['subclase:sorcerer-clockwork-soul-tce'], cuando: 'subir', titulo: 'Cambiar un conjuro mecánico', deTabla: { escuelas: ['Abjuración', 'Transmutación'], clases: ['Hechicero', 'Brujo', 'Mago'] } },
   { id: 'arcano', de: ['clase:warlock-2024'], cuando: 'subir', titulo: 'Cambiar un arcano místico', rasgo: { nombre: /^Mystic Arcanum/, nivel: 'igual' } },
   { id: 'arcano', de: ['clase:warlock'], cuando: 'mejora', titulo: 'Cambiar un arcano místico', rasgo: { nombre: /^Mystic Arcanum/, nivel: 'igual' }, desde: 12, grupo: VERSATIL },
   { id: 'descubrimiento', de: ['subclase:bard-lore-2024'], cuando: 'subir', titulo: 'Cambiar un descubrimiento mágico', rasgo: { nombre: /^Magical Discoveries/, nivel: 'hasta' } },
@@ -89,6 +102,10 @@ export interface CambioPosible {
   eleccion?: EleccionClase;
   /** …o entre qué conjuros, según el que salga. */
   conjuros?: (fuera: HabilidadPj) => EntradaConjuro[];
+  /** …o entre qué habilidades, si lo que se cambia es una pericia (`salen` lleva una por habilidad, no el rasgo entero). */
+  pericias?: Habilidad[];
+  /** La dote que dio lo que sale (Eldritch Adept, Metamagic Adept…). */
+  dote?: string;
 }
 
 /** Con qué se reconoce un rasgo de la ficha aunque se rehaga y cambie de id; dos veces la misma opción se distinguen por lo elegido. */
@@ -110,6 +127,27 @@ function dejaCambiar(x: EntradaDote | EntradaOpcion, g: Ganancia): boolean {
   return !m[2] || m[2].toLowerCase() === 'new' || m[2] === g.clase.ingles;
 }
 
+/** Fighting Initiate, Eldritch Adept y Metamagic Adept: «Whenever you gain a level, you can replace the invocation…». */
+const OPCION_AL_SUBIR = /Whenever you (?:gain a level|reach a level that grants the Ability Score Improvement feature), you can replace [^.]*?(?:invocation|style|Metamagic)/;
+
+/** Las opciones de clase entre las que deja elegir una dote, con las cartas de la clase a la que pertenecen. */
+function eleccionDeDote(cat: Catalogo, x: EntradaDote): EleccionClase | undefined {
+  const van = x.eligeOpcion!.opciones;
+  const deClase = cat.clases.flatMap((c) => c.elecciones ?? []).find((e) => van.every((n) => e.opciones?.some((o) => o.nombre === n)));
+  return deClase && { ...deClase, nombre: x.nombre, opciones: deClase.opciones!.filter((o) => van.includes(o.nombre)) };
+}
+
+/** La característica con la que lanza lo que da esa dote: la de sus conjuros o, si no tenía, la que se eligió con ella. */
+export function carDeDote(p: Personaje, dote: string, sale: HabilidadPj): Caracteristica | undefined {
+  return (p.habilidades ?? []).find((h) => h.origen === sale.compendioId && h.conjuro?.caracteristica)?.conjuro?.caracteristica
+    ?? p.niveles?.find((n) => n.d.mejora?.doteId === dote)?.d.mejora?.carOpcion;
+}
+
+/** Las habilidades de un rasgo de Experto, cada una como si fuera un rasgo: así se elige cuál sale. */
+const habsDeExperto = (h: HabilidadPj) => (h.modificadores ?? []).filter((m) => m.objetivo === 'pericia' && m.texto).map((m) => m.texto as Habilidad);
+const periciasDe = (h: HabilidadPj): HabilidadPj[] => habsDeExperto(h).map((x) => ({ id: `${h.id}:${x}`, nombre: NOMBRE_HAB[x], tipo: 'clase', mecanica: 'texto', ...(h.compendioId ? { compendioId: h.compendioId } : {}) }));
+const expertoCon = (habs: HabilidadPj[], sale: HabilidadPj) => habs.find((h) => sale.id.startsWith(`${h.id}:`));
+
 /** Lo que se puede cambiar al ganar ese nivel. `p` es el personaje antes de subir; vacío en su primer nivel. */
 export function cambiosDeNivel(cat: Catalogo, g: Ganancia, p: Personaje | undefined): CambioPosible[] {
   if (!p || !nivelTotal(p)) return [];
@@ -125,7 +163,7 @@ export function cambiosDeNivel(cat: Catalogo, g: Ganancia, p: Personaje | undefi
       if (x.cuando === 'aprender' && !g.elecciones.some((e) => e.eleccion.tipo.includes(x.opcion!))) continue;
       const eleccion = [...(g.clase.elecciones ?? []), ...(g.subclase?.elecciones ?? [])].find((e) => e.tipo.includes(x.opcion!));
       if (!eleccion) continue;
-      const suyas = habs.filter((h) => !h.origen && !esConjuroPj(h) && eleccion.opciones?.some((o) => o.nombre === h.nombre));
+      const suyas = habs.filter((h) => !h.origen && !esConjuroPj(h) && eleccion.opciones?.some((o) => o.nombre === h.nombre) && (!x.tipoPj || h.tipo === x.tipoPj));
       poner({
         ...base(x), eleccion,
         // [5.5e] «You can't replace an invocation if it's a prerequisite for another invocation that you have»; en 2014, al
@@ -134,6 +172,18 @@ export function cambiosDeNivel(cat: Catalogo, g: Ganancia, p: Personaje | undefi
           const pide = habs.find((o) => o !== h && opcionPide(g, o.nombre)?.includes(h.nombre) && !suyas.some((y) => y !== h && y.nombre === h.nombre));
           return { h, ...(pide ? { motivo: `La pide ${pide.nombre}` } : {}) };
         }),
+      });
+      continue;
+    }
+    if (x.pericia) {
+      poner({ ...base(x), salen: habs.filter((h) => h.origen === `${g.clase.id}:expertise`).flatMap(periciasDe).map((h) => ({ h })), pericias: opcionesExperto(p, false).habilidades });
+      continue;
+    }
+    if (x.deTabla) {
+      const { escuelas, clases } = x.deTabla;
+      poner({
+        ...base(x), salen: habs.filter((h) => esConjuroPj(h) && h.fuente?.tipo === 'subclase' && x.de.includes(h.origen ?? '')).map((h) => ({ h })),
+        conjuros: (fuera) => { const f = fichaDe(cat, fuera); return f ? cat.conjuros.filter((y) => cumpleFiltro(y, { niveles: [f.conjuro.nivel], clases, escuelas })) : []; },
       });
       continue;
     }
@@ -186,6 +236,13 @@ export function cambiosDeNivel(cat: Catalogo, g: Ganancia, p: Personaje | undefi
         },
       });
     }
+  }
+  // Las dotes que dan opciones de clase: a cada nivel, o al llegar a uno con mejora de característica
+  for (const x of cat.dotes) {
+    const m = x.eligeOpcion?.deClase ? OPCION_AL_SUBIR.exec(x.descripcion) : null;
+    if (!m || (/Ability Score/.test(m[0]) && !g.mejora)) continue;
+    const eleccion = eleccionDeDote(cat, x);
+    if (eleccion) poner({ id: `de:${x.id}`, titulo: `${x.nombre}: cambiar ${/invocation/.test(m[0]) ? 'la invocación' : /style/.test(m[0]) ? 'el estilo' : 'una metamagia'}`, dote: x.id, eleccion, salen: habs.filter((h) => h.origen === x.id && !esConjuroPj(h)).map((h) => ({ h })) });
   }
   // Las dotes y los estilos cuyo texto deja cambiar uno de sus conjuros
   for (const x of [...cat.dotes, ...cat.opciones]) {
@@ -241,6 +298,7 @@ export function faltaEnCambios(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p
     if (!sale) { falta.push(`${c.titulo}: lo que querías cambiar (${e.fuera.split('|')[1] ?? '?'}) ya no está en la ficha`); continue; }
     if (sale.motivo) { falta.push(`${c.titulo}: ${sale.h.nombre} no se puede cambiar. ${sale.motivo}`); continue; }
     if (c.eleccion) { if (!e.opcion) falta.push(`${c.titulo}: elige la que entra por ${sale.h.nombre}`); continue; }
+    if (c.pericias) { if (!e.pericia || !c.pericias.includes(e.pericia)) falta.push(`${c.titulo}: elige la que entra por ${sale.h.nombre}`); continue; }
     const x = e.conjuro ? cat.conjuros.find((y) => y.id === e.conjuro) : undefined;
     if (!x) falta.push(`${c.titulo}: elige el que entra por ${sale.h.nombre}`);
     else if (!c.conjuros!(sale.h).includes(x)) falta.push(`${c.titulo}: ${x.nombre} no puede entrar por ${sale.h.nombre}`);
@@ -254,18 +312,29 @@ export function faltaEnCambios(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p
 export function quitadosPorCambios(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: Personaje | undefined): HabilidadPj[] {
   if (!elegidos(d).length || !p) return [];
   const habs = p.habilidades ?? [];
-  const fuera = cambiosDeNivel(cat, g, p).flatMap((c) => { const x = saleDe(c, d.cambios?.[c.id]); return x ? [x.h] : []; });
+  const fuera = cambiosDeNivel(cat, g, p).flatMap((c) => { const x = saleDe(c, d.cambios?.[c.id])?.h; return !x ? [] : c.pericias ? expertoCon(habs, x) ?? [] : [x]; });
   const ids = new Set(fuera.map((h) => h.id));
   const cuelga = new Set(fuera.filter((h) => !esConjuroPj(h) && h.compendioId && !habs.some((o) => !ids.has(o.id) && !esConjuroPj(o) && o.compendioId === h.compendioId)).map((h) => h.compendioId!));
   return habs.filter((h) => ids.has(h.id) || (h.origen && cuelga.has(h.origen)));
 }
 
-/** Los conjuros que entran. El de un rasgo o una dote conserva de dónde viene, su característica y sus usos. */
-export function conjurosDeCambios(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: Personaje, ids: () => string): HabilidadPj[] {
+/** Los conjuros y las pericias que entran. El conjuro de un rasgo o una dote conserva de dónde viene, su característica y sus usos. */
+export function rasgosDeCambios(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: Personaje, ids: () => string): HabilidadPj[] {
   const r: HabilidadPj[] = [];
   for (const c of cambiosDeNivel(cat, g, p)) {
     const e = d.cambios?.[c.id], sale = saleDe(c, e)?.h, x = e?.conjuro ? cat.conjuros.find((y) => y.id === e.conjuro) : undefined;
+    if (sale && c.pericias && e?.pericia) {
+      // El rasgo de Experto de aquel nivel, con una habilidad en el sitio de la otra
+      const h = expertoCon(p.habilidades ?? [], sale), entra = e.pericia;
+      if (h) r.push(rasgoExperto(g.clase, Number(h.compendioId?.split(':').pop()), habsDeExperto(h).map((y) => (sale.id === `${h.id}:${y}` ? entra : y)), ids()));
+      continue;
+    }
     if (!sale || !x) continue;
+    if (sale.fuente?.tipo === 'subclase') {
+      const daba = sale.enLugarDe ?? fichaDe(cat, sale)?.id;
+      r.push({ ...rasgoDeEntrada(x, ids()), origen: sale.origen, fuente: sale.fuente, ...(x.conjuro.nivel > 0 ? { preparado: true } : {}), ...(daba && daba !== x.id ? { enLugarDe: daba } : {}) });
+      continue;
+    }
     if (!sale.origen) { r.push({ ...rasgoDeEntrada(x, ids()), ...(x.conjuro.nivel > 0 && g.conjuros?.modo === 'preparados' ? { preparado: true } : {}) }); continue; }
     const fuente: ConConjuros | undefined = [...cat.dotes, ...cat.opciones].find((y) => y.id === sale.origen) ?? reglaDeOrigen(sale.origen).map(comoConConjuros).find((y) => huecoDe(cat, y, sale));
     const hueco = fuente && huecoDe(cat, fuente, sale);

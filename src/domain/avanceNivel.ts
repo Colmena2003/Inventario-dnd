@@ -35,7 +35,7 @@ export interface PasoNivel {
 /** Cómo se llama en la pantalla lo que elige cada clase; lo que no está aquí conserva su nombre. */
 const TITULO_ELECCION: Record<string, string> = {
   EI: 'Invocaciones sobrenaturales', MM: 'Metamagia', PB: 'Don del pacto', AI: 'Infusiones', 'MV:B': 'Maniobras', RN: 'Runas', AS: 'Disparos arcanos', ED: 'Disciplinas elementales',
-  maestria: 'Maestría con armas', 'dote:EB': 'Don épico', 'dote:FS': 'Estilo de combate',
+  plano: 'Planos de objetos mágicos', 'plano-armadura': 'Plano de armadura', maestria: 'Maestría con armas', 'dote:EB': 'Don épico', 'dote:FS': 'Estilo de combate',
 };
 export const tituloEleccion = (e: EleccionGanada['eleccion']) => e.tipo.map((t) => TITULO_ELECCION[t] ?? (t.startsWith('FS:') ? 'Estilo de combate' : undefined)).find(Boolean) ?? e.nombre;
 

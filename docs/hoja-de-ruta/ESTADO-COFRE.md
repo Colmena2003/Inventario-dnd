@@ -58,8 +58,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **Iconos** (`ui/iconosAlias.ts`): cada opción de clase, dote y subclase tiene el suyo.
 - **Medido:** las 26 clases (2014 y 2024) subidas en el navegador a los niveles 3, 4, 10 y 19, mitad como Máster y mitad como jugador: 104 subidas; lo elegido
   sale en la ficha.
-- **Falta:** cambiar en una mejora de característica lo aprendido con las dotes Eldritch Adept, Fighting Initiate o Metamagic Adept; la habilidad de Expertise del
-  bardo de 2014; los planes del artífice de 2024, y los conjuros psiónicos y mecánicos de Aberrant Mind y Clockwork Soul. Se cambian a mano en la ficha.
+- **Ampliado el mismo día:** se cambia también lo aprendido con Eldritch Adept, Fighting Initiate y Metamagic Adept, una pericia del bardo de 2014 y los conjuros
+  propios de Aberrant Mind y Clockwork Soul (`HabilidadPj.enLugarDe` evita que vuelva el que salió). El artífice de 2024 elige sus planos al crear y al subir
+  (`domain/planesArtifice.ts`): a la ficha va el plano, en nota; el objeto creado se añade a mano a la mochila. La auditoría baja de 8 huecos a 3.
+- **Falta:** un artífice de 2024 creado antes de este cambio no recibe los planos de los niveles que ya tenía (solo los nuevos). Alma divina de 2014: la app no
+  pide la afinidad ni da su conjuro.
 
 **2026-12-22 · Las cifras, con una sola letra y a la misma altura** (`src/styles/cifras.css`, `src/styles/fuentes/`, sin SQL). A la dueña le molestaba que en
 «52» cada cifra saliera a un nivel: Alegreya las trae de estilo antiguo. Ahora los dígitos son de Eczar en toda la web, los tokens y los dados

@@ -577,7 +577,7 @@ export function DecisionSubclase({ cat, g, d, onCambio }: { cat: Catalogo; g: Ga
 const etiquetasOpcion = (o: OpcionClase) => [o.prerrequisito ? `Pide ${o.prerrequisito}` : '', o.libro ?? o.fuente].filter(Boolean);
 
 /** Cómo se llama lo que se elige, para la cuenta: «Elige 2 invocaciones». */
-const COSA: Record<string, [string, string]> = { EI: ['invocación', 'invocaciones'], MM: ['metamagia', 'metamagias'], PB: ['pacto', 'pactos'], AI: ['infusión', 'infusiones'], 'MV:B': ['maniobra', 'maniobras'], RN: ['runa', 'runas'], AS: ['disparo', 'disparos'], ED: ['disciplina', 'disciplinas'], maestria: ['arma', 'armas'], 'dote:EB': ['don', 'dones'], 'dote:FS': ['estilo', 'estilos'] };
+const COSA: Record<string, [string, string]> = { EI: ['invocación', 'invocaciones'], MM: ['metamagia', 'metamagias'], PB: ['pacto', 'pactos'], AI: ['infusión', 'infusiones'], 'MV:B': ['maniobra', 'maniobras'], RN: ['runa', 'runas'], AS: ['disparo', 'disparos'], ED: ['disciplina', 'disciplinas'], plano: ['plano', 'planos'], 'plano-armadura': ['plano', 'planos'], maestria: ['arma', 'armas'], 'dote:EB': ['don', 'dones'], 'dote:FS': ['estilo', 'estilos'] };
 export const cosaDe = (e: EleccionClase): [string, string] => e.tipo.map((t) => COSA[t] ?? (t.startsWith('FS:') ? COSA['dote:FS'] : undefined)).find(Boolean) ?? ['opción', 'opciones'];
 
 /** Las opciones de una elección de clase como piezas del selector, con el motivo de las que aún no se pueden coger. */
