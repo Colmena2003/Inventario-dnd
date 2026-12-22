@@ -23,6 +23,8 @@ paths:
   más y para jugar sin mapa.
 - **Las reacciones, al gusto de cada uno:** preguntar, sola o nunca (`preferencias.ts`). Una nueva sale sola en la lista si está en uno
   de los catálogos que junta `misReacciones.ts`.
+- **Herramientas del mapa:** el clic derecho hace primero lo suyo (una esquina, un ajuste) y, sin nada a medias, la suelta (`derechoHerramienta`,
+  `CapaFichas.tsx`); la flecha y Esc, también. Una nueva cumple lo mismo.
 - Lo que tiene que pasar solo y un jugador no puede hacer en el servidor lo hace el navegador del Máster (`vigiaMesa.ts`).
 - Cada cosa se prueba como DM, como el jugador que la hace y como otro que mira.
 - **Un jugador no ve lo que no debe:** ni CA, ni PV exactos, ni salvaciones, ni vulnerabilidades del enemigo, salvo que la regla de

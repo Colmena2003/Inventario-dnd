@@ -12,7 +12,7 @@
 import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, RenderTexture, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { hayNiebla, type FormaNiebla, type Niebla } from '../domain/niebla';
 import { COLOR_LUZ_DEFECTO, type Campo, type Nivel } from '../domain/vision';
-import { recortarCono, recortarRadio } from '../domain/visionMesa';
+import { recortarCono, recortarRadio, veloExplorado } from '../domain/visionMesa';
 import type { FiguraMesa } from '../domain/figuras';
 import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
@@ -64,7 +64,6 @@ const OSCURO_AMBIENTE: Record<Nivel, number> = { brillante: 0, tenue: 0.5, oscur
 /** Lo oscuro que queda la luz tenue y lo visto solo con visión en la oscuridad (en gris). */
 const OSCURO_TENUE = 0.45;
 const OSCURO_GRIS = 0.6;
-const OSCURO_EXPLORADO = 0.72;
 /** El Máster ve la oscuridad de sus jugadores velada: sabe qué no ven sin dejar de ver el mapa. */
 const ALFA_VISION_MASTER = 0.4;
 /** Lo que tiñe el color de una luz, de noche (en penumbra, la mitad; de día, nada): se suma a lo que alumbra. */
@@ -296,10 +295,10 @@ export class LienzoTablero {
 
   /**
    * Un botón pulsado sobre algo que está encima del lienzo (una herramienta encendida, una ficha): si es el de en medio,
-   * o el izquierdo con Espacio, mueve el mapa como sobre el fondo. Devuelve si lo ha cogido (quien llama ya no hace nada).
+   * o el izquierdo con Espacio (o con la herramienta de mano: `mano`), mueve el mapa como sobre el fondo. Devuelve si lo ha cogido (quien llama ya no hace nada).
    */
-  arrastrarDesde(e: PointerEvent): boolean {
-    if (!(e.button === 1 || (e.button === 0 && this.espacio))) return false;
+  arrastrarDesde(e: PointerEvent, mano = false): boolean {
+    if (!(e.button === 1 || (e.button === 0 && (this.espacio || mano)))) return false;
     e.preventDefault();
     e.stopPropagation();
     const enPantalla = (cx: number, cy: number) => { const p = { x: 0, y: 0 }; this.app.renderer.events.mapPositionToPoint(p, cx, cy); return p; };
@@ -720,12 +719,25 @@ export class LienzoTablero {
       const tenue = l.cono ? recortarCono(l.zona, l.o, l.cono) : l.zona;
       return { l, tenue, brillante: l.brillante > 0 ? recortarRadio(tenue, l.o, l.brillante) : null };
     });
+    // Un jugador solo ve la luz que cae en lo que ven sus ojos: la de una antorcha al otro lado de un muro no asoma ni
+    // por el borde difuminado ni por lo ya explorado. El Máster las ve todas
+    const enVista = (c: Container): Container => {
+      if (!d.opaca) return c;
+      const dentro = new Container();
+      const recorte = new Graphics();
+      for (const o of campo.ojos) if (o.vista.length >= 6) recorte.poly(enPx(o.vista)).fill({ color: 0xffffff });
+      dentro.addChild(recorte);
+      dentro.mask = recorte;
+      c.addChild(dentro);
+      return dentro;
+    };
     if (!soloVelo && oscuro > 0) {
       textura('luz', (c) => {
         fondo(c, oscuro);
-        for (const z of zonas) {
-          borrar(c, z.tenue, hasta(OSCURO_TENUE));
-          if (z.brillante) borrar(c, z.brillante, 1);
+        const v = campo.ojos.length || !d.opaca ? enVista(c) : null;
+        if (v) for (const z of zonas) {
+          borrar(v, z.tenue, hasta(OSCURO_TENUE));
+          if (z.brillante) borrar(v, z.brillante, 1);
         }
         for (const o of campo.ojos) {
           // En penumbra, la visión en la oscuridad ve como con luz; de noche, en gris
@@ -734,8 +746,9 @@ export class LienzoTablero {
         }
       });
       // El color de cada luz, más fuerte en su luz brillante y con el borde suave. De día no se nota
-      if (zonas.length) {
-        textura('tinte', (c) => {
+      if (zonas.length && (campo.ojos.length || !d.opaca)) {
+        textura('tinte', (fuera) => {
+          const c = enVista(fuera);
           for (const z of zonas) {
             const color = colorNum(z.l.color ?? COLOR_LUZ_DEFECTO);
             forma(c, z.tenue, color, 0.5);
@@ -765,7 +778,7 @@ export class LienzoTablero {
           const [x, y] = clave.split(',').map(Number);
           g.rect(ox + x * px, oy + y * px, px, px);
         }
-        g.fill({ color: 0xffffff, alpha: 1 - OSCURO_EXPLORADO });
+        g.fill({ color: 0xffffff, alpha: 1 - veloExplorado(d.opaca ? oscuro : 0) });
         g.blendMode = 'erase';
         c.addChild(g);
       }

@@ -5,7 +5,7 @@ import { fichasParaVer } from './fichasVista';
 import type { Muro } from './muros';
 import { migrar } from './objetos';
 import type { Estado } from './tipos';
-import { campoMesa, casillasVistas, cruzaMuro, juntarExploradas, mismoCampo, recortarCono, recortarRadio, veA, visionDe } from './visionMesa';
+import { campoMesa, casillasVistas, cruzaMuro, juntarExploradas, mismoCampo, recortarCono, recortarRadio, veA, veloExplorado, visionDe } from './visionMesa';
 import { contraObjetivo } from './apuntar';
 import { aLaVistaDe } from './esconderse';
 import { fichasVivas } from './fichas';
@@ -90,6 +90,21 @@ describe('visión en la mesa: fichas, ojos y muros', () => {
     expect(fichasParaVer(e, 'a', quien, campoMesa(e, 'a', quien, caja)).map((v) => v.ficha.id).sort()).toEqual(['f1', 'f2']);
   });
 
+  it('la luz que arrastra el Máster alumbra ya donde va, sin tocar la guardada', () => {
+    const e = hacer(conVision, { tipo: 'poner-luces', escenaId: 'a', luces: [{ id: 'h', x: 2, y: 15, brillante: 10, tenue: 20 }] });
+    const quien = { esDm: true, personajes: [] };
+    expect(campoMesa(e, 'a', quien, caja, { id: 'h', p: { x: 8.3, y: 4 } })!.luces[0].o).toEqual({ x: 8.3, y: 4 });
+    expect(campoMesa(e, 'a', quien, caja)!.luces[0].o).toEqual({ x: 2, y: 15 });
+  });
+
+  it('una antorcha al otro lado del muro no alumbra ni un punto de los que ve el jugador', () => {
+    let e = hacer(conVision, { tipo: 'editar-escena', escenaId: 'a', cambios: { vision: { ambiente: 'oscuridad' } } });
+    e = hacer(e, { tipo: 'poner-luces', escenaId: 'a', luces: [{ id: 'h', x: 6, y: 3, brillante: 20, tenue: 40 }] });
+    const quien = { esDm: false, personajes: [pj1.id] };
+    const campo = campoMesa(e, 'a', quien, caja)!;
+    expect(casillasVistas(campo, visionDe(escena(e, 'a'))!, caja).filter((k) => Number(k.split(',')[0]) >= 5)).toEqual([]);
+  });
+
   it('lo explorado: las casillas que se ven ahora, sin repetir', () => {
     const quien = { esDm: false, personajes: [pj1.id] };
     const campo = campoMesa(conVision, 'a', quien, caja)!;
@@ -100,6 +115,16 @@ describe('visión en la mesa: fichas, ojos y muros', () => {
     const s = juntarExploradas(new Set(['2,2']), vistas)!;
     expect(s.size).toBe(vistas.length);
     expect(juntarExploradas(s, vistas)).toBeNull();
+  });
+});
+
+describe('la luz al otro lado del muro', () => {
+  it('lo explorado que no se ve queda siempre igual de tenue, haya la luz que haya; de noche, más oscuro que lo que se ve', () => {
+    const total = (oscuro: number) => 1 - (1 - oscuro) * (1 - veloExplorado(oscuro));
+    expect(total(0)).toBeCloseTo(0.72);
+    expect(total(0.5)).toBeCloseTo(0.72);
+    expect(total(0.9)).toBeCloseTo(0.94);
+    expect(veloExplorado(1)).toBe(0.4);
   });
 });
 
