@@ -16,7 +16,7 @@
 // (monstruo.ts, leerAccion), como hasta ahora; la ficha estructurada manda si la tiene.
 
 import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarAjustado, instancia, motivoActorNoPuedeActuar, modsCriatura, plantillaDe, tipoDano } from './actor';
-import { apuntarArma, bonoCobertura, contraObjetivo, textoContra } from './apuntar';
+import { apuntarArma, bonoCobertura, caCuerpoACuerpo, contraObjetivo, textoContra } from './apuntar';
 import { tiradaDeValor } from './ataques';
 import { cdPorDano } from './automatizacion';
 import { represaliasDe } from './pasivasNivel';
@@ -317,7 +317,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const contra = ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ayuda: ap.ayuda }
         : contraObjetivo(e, id, { cac: d.cac, atacante: i.id, ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
       if (contra.ayuda) plan.tarjeta.ayuda = contra.ayuda;
-      const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura);
+      const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura) + (d.cac ? caCuerpoACuerpo(objetivo) : 0);
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
       if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);

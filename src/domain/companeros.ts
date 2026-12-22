@@ -423,3 +423,6 @@ function rasgosPorConjuro(p: Personaje, ed: Edicion, conjuro: string, hj: Hoja):
     },
   };
 }
+
+/** El familiar que tiene en la mesa: el efecto que dejó su conjuro (Find Familiar, Battle Familiar). */
+export const familiarDe = (p: Pick<Personaje, 'efectos'>) => p.efectos?.find((x) => x.invoca && /familiar/.test(norm(x.nombre)));

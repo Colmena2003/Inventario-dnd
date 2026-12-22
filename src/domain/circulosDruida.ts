@@ -39,11 +39,18 @@ const COSTE: Record<RasgoCirculo, string> = {
   simbiotica: 'Acción', fuego: 'Acción', tierra: 'Acción', santuario: 'Acción', companero: 'Acción',
 };
 
+/**
+ * Va dentro de la acción de Atacar, en lugar de uno de sus ataques: el aliento del dracónido (2024 y Fizban), el del monje
+ * del dragón ascendente y Commander's Strike (que en 2014 gasta además la adicional).
+ */
+export const sustituyeAtaque = (h: Partial<Pick<HabilidadPj, 'conjuro' | 'descripcion'>> | undefined): boolean =>
+  !!h && !h.conjuro && /replace one of (?:your|the) attacks with an exhalation|(?:replace|forgo) one of your attacks (?:to|and use a bonus action to) direct one of your companions/i.test(h.descripcion ?? '');
+
 /** Lo que cuesta un rasgo: lo de su ficha o, si es de un círculo y no lo trae (el compendio no lo da), lo de su regla; y si no, lo que diga su texto. */
 export function costeDeRasgo(h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>> | undefined): string | undefined {
   if (!h || h.coste || !h.nombre) return h?.coste;
   const r = rasgoCirculo({ ...h, nombre: h.nombre });
-  return r ? COSTE[r] : usoDe(h)?.coste;
+  return r ? COSTE[r] : usoDe(h)?.coste ?? (sustituyeAtaque(h) ? 'Un ataque' : undefined);
 }
 
 // ── Lo que tiene activo ───────────────────────────────────────────────

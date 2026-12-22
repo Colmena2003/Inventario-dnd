@@ -5,10 +5,13 @@
 
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, nota, primero, tiempo, ventaja } from './piezasRasgo';
+import { efectoHeroica } from './inspiracionHeroica';
+import { PROTECTORES } from './pasivasNivel';
+import { total } from './dados';
 import { nivelTotal } from './reglas';
 import { norm } from './texto';
 import type { Duracion, Modificador, Personaje, PlantillaEfecto } from './tipos';
-import { MINUTO } from './uso';
+import { HORA, MINUTO } from './uso';
 
 /** Daño de más a quien se acaba de herir: va directo a la criatura, con sus resistencias. */
 const golpe = (lema: string, dados: string, tipo?: string, ef?: PlantillaEfecto, mas: Partial<Parche> = {}): Parche =>
@@ -33,7 +36,74 @@ const tipoDragon = (p: Personaje) => {
   return TIPO_DRAGON.find(([re]) => re.test(n))?.[1];
 };
 
+/** El tipo de su aliento: el que ya tira su rasgo, el de su linaje o el de su gema (Fizban). */
+const TIPO_GEMA: [RegExp, string][] = [[/amethyst/, 'fuerza'], [/crystal/, 'radiante'], [/emerald/, 'psíquico'], [/sapphire/, 'trueno'], [/topaz/, 'necrótico']];
+const tipoAliento = (p: Personaje) =>
+  p.habilidades?.find((h) => h.tipo === 'raza' && h.tiradas?.some((t) => t.tipo === 'dano'))?.tiradas?.[0].etiqueta ?? tipoDragon(p)
+  ?? TIPO_GEMA.find(([re]) => re.test(norm([p.raza, ...(p.habilidades ?? []).filter((h) => h.tipo === 'raza').map((h) => h.nombre)].join(' '))))?.[1];
+
+/** Da Inspiración heroica (inspiracionHeroica.ts) a quien no la tenga. */
+const inspira = (lema: string, mas: Partial<Parche> = {}): Parche => ({ lema, objetivos: 'otro', sinAccion: true, cambio: 'Gana Inspiración heroica', efecto: efectoHeroica(), ...mas });
+/** [2024, FRHoF] Dragon's Terror: lo tienen el iniciado (acción) y, como adicional, Dragonscarred. */
+const terrorDragon = ({ p, pb, hj }: ContextoRasgo): Parche => ({
+  id: 'terror', texto: 'Terror de dragón', lema: 'Una criatura a 30 pies salva SAB o queda asustada hasta el final de tu próximo turno', objetivos: 'enemigo',
+  salvacion: { car: 'sab', cd: 8 + pb + hj().mod.sab, exito: 'no le afecta' }, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id),
+});
+const cambiaForma = (lema: string, ...notas: string[]) => estado('Otra apariencia', lema, { tipo: 'indefinida' }, notas.map(nota));
+/** El perforante de su último mordisco, que es lo que se cura o suma: sale de la tirada del registro. */
+const ultimoMordisco = ({ e, p }: ContextoRasgo): number => {
+  const x = (e.registro ?? []).find((l) => l.tipo === 'tirada' && l.quien === p.id && /^mordisco · dano/.test(norm(l.tirada.motivo ?? '')));
+  return x?.tipo === 'tirada' ? Math.max(0, total(x.tirada)) : 0;
+};
+
 const RAZAS: Regla[] = [
+  {
+    // PHB 2014: 2d6 (3d6 al 6, 4d6 al 11, 5d6 al 16), DES o CON según el linaje. 2024 y Fizban: 1d10 (5, 11, 17), siempre DES
+    nombre: /^breath weapon$/,
+    pon: ({ p, pb, hj, texto }) => {
+      const n = nivelTotal(p), t = tipoAliento(p);
+      const nuevo = /replace one of your attacks/i.test(texto);
+      const dados = nuevo ? `${n >= 17 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1}d10` : `${n >= 16 ? 5 : n >= 11 ? 4 : n >= 6 ? 3 : 2}d6`;
+      const car = !nuevo && (t === 'frío' || t === 'veneno') ? 'con' as const : 'des' as const;
+      return { lema: `${dados}${t ? ` de ${t}` : ''} a los que elijas en tu aliento; salvación de ${car === 'con' ? 'CON' : 'DES'}, mitad`, objetivos: 'enemigo', varias: true, dados, tipoDados: 'dano', ...(t ? { etiqueta: t } : {}), salvacion: { car, cd: 8 + pb + hj().mod.con, exito: 'mitad de daño' } };
+    },
+  },
+  {
+    nombre: /^eerie token$/,
+    pon: ({ p, ed }) => {
+      const hay = p.efectos?.some((x) => x.nombre === 'Prenda inquietante');
+      const sin = hay ? {} : { bloqueo: 'Crea antes la prenda' };
+      return [
+        { ...estado('Prenda inquietante', 'Creas la prenda: dura hasta tu próximo descanso largo', { tipo: 'descanso', descanso: 'largo' }, [nota('Alcance: 10 millas')]), id: 'crear', texto: 'Crear la prenda' },
+        { id: 'mensaje', texto: 'Mensaje telepático', lema: 'Acción: hasta 25 palabras a quien lleve la prenda, a 10 millas', objetivos: 'yo', coste: 0, recurso: 'accion', pendiente: 'dile a quien la lleva tu mensaje de 25 palabras.', ...sin },
+        {
+          ...estado('Visión remota', `1 minuto viendo y oyendo desde la prenda, que al acabar se destruye${ed === '2014' ? '; mientras, cegado y ensordecido donde estás' : ''}`, tiempo(MINUTO), [nota('Ves y oyes desde la prenda. Al acabar, se destruye'), ...(ed === '2014' ? [nota('Ensordecido en tu sitio')] : [])], { ...(ed === '2014' ? { condicionYo: 'Cegado' } : {}) }),
+          id: 'vision', texto: 'Visión remota', coste: 0, recurso: 'accion', sustituye: ['Prenda inquietante'], ...sin,
+        },
+      ];
+    },
+  },
+  // [2024] La telepatía de siempre no se usa: lo que cuesta la acción es dejar que el otro conteste
+  { nombre: /^mind link$/, ed: '2024', pon: ({ p }) => ({ lema: `Una criatura a ${10 * nivelTotal(p)} pies puede hablarte por telepatía durante 1 hora`, objetivos: 'otro', cambio: 'Te habla por telepatía durante 1 hora', unico: true, efecto: efecto('Vínculo mental', tiempo(HORA), [nota('Habla por telepatía con quien abrió el vínculo')], { lanzadorId: p.id }) }) },
+  { nombre: /^partially amphibious$/, pon: () => estado('Respira bajo el agua', 'Respiras bajo el agua durante 1 hora', tiempo(HORA), [nota('Respira bajo el agua')]) },
+  { nombre: /^(?:shapechanger|shape-shifter)$/, pon: () => cambiaForma('Cambias de aspecto y de voz hasta que lo dejes', 'Aspecto y voz de otra persona, Mediano o Pequeño; tus números no cambian') },
+  {
+    nombre: /^shape self$/,
+    pon: ({ ed }) => (ed === '2014'
+      ? cambiaForma('Te das cabeza, brazos y piernas hasta que vuelvas a ser una masa', 'Con forma humana puede llevar ropa y armadura de su tamaño')
+      : cambiaForma('Pasas a forma humanoide de dos patas hasta que vuelvas a la de bestia', 'En forma humanoide puede llevar ropa y armadura de su tamaño')),
+  },
+  {
+    nombre: /^vampiric bite$/,
+    pon: (x) => {
+      const n = ultimoMordisco(x);
+      const sin = n ? {} : { bloqueo: 'Muerde antes a una criatura que no sea constructo ni muerto viviente' };
+      return [
+        { id: 'drenar', texto: 'Drenar', lema: n ? `Recuperas ${n} PV: el daño de tu último mordisco` : 'Recuperas PV iguales al daño del mordisco', objetivos: 'yo', dados: String(n || 1), tipoDados: 'curacion', ...sin },
+        { ...estado('Fortalecido por la sangre', `+${n || '…'} a tu próximo ataque o prueba`, x.ed === '2024' ? tiempo(MINUTO) : { tipo: 'indefinida' }, [{ objetivo: 'ataque', valor: n }, { objetivo: 'pruebas:todas', valor: n }, nota('Solo en la próxima tirada: si es una prueba, quítalo después')], { acabaAl: 'atacar' }), dados: undefined, id: 'fortalecer', texto: 'Fortalecerte', ...sin },
+      ];
+    },
+  },
   { nombre: /^aggressive$/, pon: () => ({ lema: 'Te mueves hasta tu velocidad hacia un enemigo que veas', objetivos: 'yo', comunes: ['correr'], pendiente: 'acaba más cerca del enemigo de lo que empezó.' }) },
   { nombre: /^adrenaline rush$/, pon: ({ pb }) => ({ lema: `Corres como acción adicional y ganas ${pb} PV temporales`, objetivos: 'yo', comunes: ['correr'], ...temporales(String(pb)) }) },
   { nombre: /^astral spark$/, pon: ({ pb }) => golpe(`+${pb} de fuerza a quien acabas de golpear con un arma`, String(pb), 'fuerza') },
@@ -154,6 +224,51 @@ const RAZAS: Regla[] = [
 ];
 
 const DOTES: Regla[] = [
+  // ── Inspiración heroica (2024) ──
+  { nombre: /^arcane artist$/, pon: () => inspira('Al lanzar un conjuro de ilusión, un aliado a 30 pies gana Inspiración heroica') },
+  { nombre: /^arcane undertaker$/, pon: () => inspira('Al estabilizar a alguien con la acción de Ayudar, ganas Inspiración heroica', { objetivos: 'yo' }) },
+  { nombre: /^lords' alliance agent$/, usos: SIN_USOS, pon: () => inspira('Una vez por turno, tras un crítico: un aliado a 30 pies gana Inspiración heroica') },
+  { nombre: /^musician$/, usos: SIN_USOS, pon: ({ pb }) => inspira(`Al acabar un descanso, tocas y hasta ${pb} aliados ganan Inspiración heroica`, { varios: pb }) },
+  { nombre: /^purple dragon rook$/, pon: ({ pb }) => inspira(`Al tirar la iniciativa, hasta ${pb} criaturas a 30 pies ganan Inspiración heroica`, { objetivos: 'aliado', varios: pb }) },
+  { nombre: /^tireless reveler$/, pon: () => inspira('Cuando un aliado a 60 pies gasta su Inspiración heroica, tú ganas una', { objetivos: 'yo' }) },
+  {
+    nombre: /^cult of the dragon initiate$/, usos: () => ({ max: 1, recarga: 'Descanso corto' }),
+    pon: (x) => [{ ...terrorDragon(x), coste: 0 }, { ...inspira('Al asustar a una criatura, ganas Inspiración heroica (una vez por descanso)', { objetivos: 'yo' }), id: 'inspirado', texto: 'Inspirado por el miedo' }],
+  },
+  { nombre: /^dragonscarred$/, pon: (x) => ({ ...terrorDragon(x), lema: 'Tras hacer daño en tu turno: una criatura a 30 pies salva SAB o queda asustada hasta el final de tu próximo turno' }) },
+  // ── Un ataque o un agarre con la adicional ──
+  { nombre: /^crossbow expert$/, ed: '2014', pon: () => ({ lema: 'Tras atacar con un arma de una mano, un ataque con la ballesta de mano como acción adicional', objetivos: 'yo', ataques: 1 }) },
+  { nombre: /^tavern brawler$/, ed: '2014', pon: () => ({ lema: 'Tras golpear sin armas o con un arma improvisada, intentas agarrarlo como acción adicional', objetivos: 'yo', ataques: 1, pendiente: 'usa Agarrar: ya está pagado.' }) },
+  {
+    nombre: /^grappler$/, ed: '2014',
+    pon: ({ p, hj }) => ({
+      lema: 'Inmovilizas a quien tienes agarrado: tras ganar otra prueba de agarre, los dos quedáis apresados', objetivos: 'enemigo', marca: true, condicion: 'Apresado', condicionYo: 'Apresado',
+      dados: conSuma('1d20', hj().habilidades.atletismo.total), tipoDados: 'otra', etiqueta: 'Atletismo', pendiente: 'si su Atletismo o Acrobacias lo iguala o lo supera, quita Apresado a los dos.',
+      efecto: efecto('Inmovilizado', { tipo: 'indefinida' }, [nota('Los dos apresados hasta que acabe el agarre')], { lanzadorId: p.id }),
+    }),
+  },
+  {
+    // «You can take a Reaction to cast a spell at the creature rather than making an Opportunity Attack»: la reacción paga su acción
+    nombre: /^war caster$/,
+    pon: () => estado('Conjuro de oportunidad', 'En vez de un ataque de oportunidad, lanzas un conjuro de 1 acción solo contra quien se va', ESTE_TURNO, [{ objetivo: 'acciones', valor: 1 }, nota('Solo para un conjuro de 1 acción contra quien ha provocado el ataque')]),
+  },
+  {
+    nombre: /^boon of exquisite radiance$/,
+    pon: () => ({ lema: 'Al tirar daño radiante, cada dado cuenta su máximo (una vez por descanso largo)', objetivos: 'yo', sinAccion: true, pendiente: 'cuenta el máximo en cada dado de daño radiante.' }),
+  },
+  {
+    nombre: /^mythal touched$/,
+    pon: (x) => {
+      const cd = 8 + x.pb + mejorMental(x);
+      const tras = { coste: 0, sinAccion: true };
+      return [
+        { id: 'tabla', texto: 'Tirar en la tabla', lema: 'Cuando te da un ataque de conjuro o fallas una salvación contra uno: 1d20 en la tabla del Mythal', objetivos: 'yo', dados: '1d20', tipoDados: 'otra', etiqueta: 'Tabla del Mythal' },
+        { id: 'estallido', texto: '1–2: estallido', lema: 'Todos a 15 pies, tú también: 1d8 de fuerza por nivel del conjuro; DES, mitad', objetivos: 'enemigo', varias: true, salvacion: { car: 'des', cd, exito: 'mitad de daño' }, pendiente: 'cada uno recibe 1d8 de fuerza por nivel del conjuro; mitad si salva.', ...tras },
+        { id: 'aturde', texto: '11–13: aturde', lema: `Quien lanzó el conjuro salva CON o queda aturdido hasta el final de su próximo turno; tú también (CD ${cd})`, objetivos: 'enemigo', salvacion: { car: 'con', cd, exito: 'no le afecta' }, condicion: 'Aturdido', duracionFallo: hastaTurno('fin'), pendiente: 'tira tú también CON.', ...tras },
+        { ...estado('Guarda del Mythal', '+2 a la CA durante 1 minuto, también contra el conjuro que la despertó', tiempo(MINUTO), [{ objetivo: 'ca', valor: 2 }]), id: 'ca', texto: '14–17: +2 a la CA', ...tras },
+      ];
+    },
+  },
   { nombre: /^arcane infiltrator$/, pon: () => ({ lema: 'Esquivas como acción adicional', objetivos: 'yo', comunes: ['esquivar'] }) },
   { nombre: /^boon of looming shadows$/, pon: () => ({ lema: 'Esquivas como acción adicional', objetivos: 'yo', comunes: ['esquivar'] }) },
   { nombre: /^boon of speed$/, pon: () => ({ lema: 'Te retiras como acción adicional y dejas de estar agarrado', objetivos: 'yo', comunes: ['retirarse'], quita: ['Agarrado'] }) },
@@ -307,6 +422,39 @@ const DOTES: Regla[] = [
 ];
 
 const OPCIONES: Regla[] = [
+  // El Libro de las sombras y el pacto de la hoja
+  {
+    nombre: /^gift of the protectors$/, usos: SIN_USOS,
+    pon: ({ p, ed, pb, hj }) => {
+      const n = ed === '2024' ? alMenos1(hj().mod.car) : pb;
+      return {
+        lema: `Hasta ${n} ${n === 1 ? 'nombre' : 'nombres'} en tu libro: el primero que caiga a 0 PV se queda con 1 (una vez por tu descanso largo)`, objetivos: 'aliado', varios: n, sinAccion: true, unico: true,
+        cambio: 'Su nombre está en el libro', efecto: efecto(PROTECTORES, { tipo: 'indefinida' }, [{ objetivo: 'noCae', valor: 1 }], { lanzadorId: p.id }),
+      };
+    },
+  },
+  {
+    nombre: /^pact of the blade$/,
+    pon: ({ ed }) => estado('Arma del pacto', ed === '2024' ? 'Te vinculas al arma principal: ataca y daña con CAR, si es mejor' : 'El arma que llevas en la mano principal es la de tu pacto: eres competente y cuenta como mágica', { tipo: 'indefinida' }, [{ objetivo: 'armaPacto' }]),
+  },
+  {
+    nombre: /^gaze of two minds$/,
+    pon: ({ ed }) => estado('Mirada de dos mentes', `Percibes por los sentidos de quien has tocado hasta el final de tu próximo turno${ed === '2014' ? '; tú, cegado y ensordecido' : ''}`, hastaTurno('fin'), [
+      nota('Ves y oyes por la otra criatura; para mantenerlo, úsalo otra vez en tu turno'), ed === '2014' ? nota('Ensordecido a lo que le rodea') : nota('A 60 pies o menos de ella, puedes lanzar conjuros desde su espacio'),
+    ], { sustituye: ['Mirada de dos mentes'], ...(ed === '2014' ? { condicionYo: 'Cegado' } : {}) }),
+  },
+  {
+    nombre: /^commander's strike$/,
+    pon: ({ sup, ed }) => ({ lema: `En lugar de uno de tus ataques${ed === '2014' ? ' y con tu adicional' : ''}: un aliado ataca con su reacción y suma 1${sup} al daño`, objetivos: 'otro', dados: undefined, cambio: `Ataca ahora con su reacción: +1${sup} al daño`, efecto: efecto('Orden de atacar', ESTE_TURNO, [{ objetivo: 'danoExtra', texto: `1${sup}`, condicion: 'el ataque de la orden' }]) }),
+  },
+  {
+    nombre: /^grappling strike$/,
+    pon: ({ sup }) => ({ ...estado('Golpe con presa', `Intentas agarrar a quien acabas de golpear, con +1${sup} a Atletismo`, ESTE_TURNO, [{ objetivo: 'hab:atletismo', dado: `1${sup}` }]), dados: undefined, ataques: 1, pendiente: 'usa Agarrar: ya está pagado.' }),
+  },
+  {
+    nombre: /^lunging attack$/, ed: '2014',
+    pon: ({ sup }) => ({ ...estado('Estocada', `+5 pies de alcance en este ataque; si impacta, +1${sup} al daño`, ESTE_TURNO, [nota('+5 pies de alcance en un ataque cuerpo a cuerpo de este turno'), { objetivo: 'danoExtra', texto: `1${sup}`, condicion: 'el ataque de la estocada' }]), dados: undefined }),
+  },
   // Runas del Caballero rúnico (2014)
   { nombre: /^frost rune$/, pon: () => estado('Runa de escarcha', '+2 a pruebas y salvaciones de Fuerza y Constitución durante 10 minutos', tiempo(10 * MINUTO), (['prueba:fue', 'prueba:con', 'salv:fue', 'salv:con'] as const).map((objetivo) => ({ objetivo, valor: 2 }))) },
   { nombre: /^hill rune$/, pon: () => estado('Runa de la colina', 'Resistencia a contundente, perforante y cortante durante 1 minuto', tiempo(MINUTO), ['contundente', 'perforante', 'cortante'].map((t) => ({ objetivo: 'resistencia' as const, texto: t }))) },

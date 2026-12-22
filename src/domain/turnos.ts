@@ -17,6 +17,7 @@ import type { Caracteristica, Duracion, EfectoTemporal, Encuentro, Estado, Salva
 import { pasarTiempo, quitarEfectosSi, RONDA } from './uso';
 import { recuperarLegendarias } from './monstruo';
 import { recuperar } from './economia';
+import { darHeroica, heroicaAlEmpezarTurno } from './inspiracionHeroica';
 import { avanzarReloj } from './reloj';
 import { automatico } from './automatismos';
 import { tirarSalvacion } from './salvaciones';
@@ -108,6 +109,9 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     const f = solo ? frontera(r, despues.turno, 'inicio') : { estado: r, avisos: [] };
     r = recuperar(recuperarLegendarias(f.estado, despues.turno), despues.turno);
     avisos.push(...f.avisos);
+    // [2024] Heroic Warrior: al empezar su turno en combate, si no tiene inspiración, se la da
+    const p = solo ? r.personajes.find((x) => x.id === despues.turno) : undefined;
+    if (p && heroicaAlEmpezarTurno(p)) { r = darHeroica(r, [p.id], 'turno', 'Heroic Warrior'); avisos.push({ id: p.id, texto: `Inspiración heroica (${nombreDe(e, p.id)})` }); }
   }
   const inicios = despues.turno ? { ...antes.inicios, [despues.turno]: ahora } : antes.inicios;
   const cumbre = despues.turno ? { cumbre: { ronda: despues.ronda, turno: despues.turno } } : {};

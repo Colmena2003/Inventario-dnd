@@ -20,9 +20,16 @@ import { ABREV_CAR as ABREV } from './catalogo';
 export const PREFIJO_NATURAL = 'natural:';
 export const idArmaRasgo = (h: Pick<HabilidadPj, 'id'>, a: Pick<ArmaRasgo, 'id'>) => `${PREFIJO_NATURAL}${h.id}:${a.id}`;
 
+/** El arma natural de un rasgo de raza que se usa: va por su nombre, para que valga también en los personajes de antes. */
+const ARMAS_RAZA: { nombre: RegExp; arma: ArmaRasgo }[] = [
+  // [VRGR] «You add your Constitution modifier, instead of your Strength modifier, to the attack and damage rolls»
+  { nombre: /^vampiric bite$/, arma: { tipo: 'arma', id: 'mordisco', nombre: 'Mordisco', dado: '1d4', dano: 'perforante', cars: ['con'], notas: ['Con la mitad de tus PV o menos, con ventaja (2014)'] } },
+];
+const armaDeRaza = (h: Pick<HabilidadPj, 'nombre' | 'tipo'>) => (h.tipo === 'raza' ? ARMAS_RAZA.find((x) => x.nombre.test(norm(h.nombre)))?.arma : undefined);
+
 /** Las armas que dan los rasgos del personaje, cada una con el rasgo que la da. */
 export function armasDeRasgos(p: Pick<Personaje, 'habilidades'>): { rasgo: HabilidadPj; arma: ArmaRasgo }[] {
-  return (p.habilidades ?? []).flatMap((rasgo) => (rasgo.mecanicas ?? []).filter((m): m is ArmaRasgo => m.tipo === 'arma').map((arma) => ({ rasgo, arma })));
+  return (p.habilidades ?? []).flatMap((rasgo) => [...(rasgo.mecanicas ?? []).filter((m): m is ArmaRasgo => m.tipo === 'arma'), ...(armaDeRaza(rasgo) ? [armaDeRaza(rasgo)!] : [])].map((arma) => ({ rasgo, arma })));
 }
 
 /** El valor de `ArmaRasgo.dado` que pide el dado de Artes marciales del monje. */
