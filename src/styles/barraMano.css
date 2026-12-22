@@ -227,7 +227,7 @@
 
 /* Tableta y móvil (A5.3): arriba el token, la cápsula y los botones; debajo, las armas y la rejilla (que se desplaza) */
 .mesa-tv.compacta .bm-cuerpo { flex-wrap: wrap; align-content: flex-end; justify-content: flex-start; gap: 8px 12px; padding: 8px 80px 6px 12px; }
-.mesa-tv.compacta .bm-cuerpo.plegada { flex-wrap: nowrap; justify-content: flex-end; padding-top: 0; padding-bottom: 0; }
+.mesa-tv.compacta .bm-cuerpo.plegada { flex-wrap: nowrap; justify-content: flex-end; padding-top: 0; padding-bottom: 0; padding-right: 100px; }
 .mesa-tv.compacta .bm-cuerpo:not(.plegada)::before { content: ""; order: 1; flex-basis: 100%; height: 0; }
 .mesa-tv.compacta .bm-izq { display: contents; }
 .mesa-tv.compacta .bm-quien { flex: 1 1 auto; align-self: center; margin: 0; }
@@ -235,8 +235,8 @@
 .mesa-tv.compacta .bm-armas { order: 2; grid-template-rows: repeat(2, 44px); align-self: flex-start; margin-top: 6px; }
 .mesa-tv.compacta .bm-controles { flex-direction: row; border-radius: 16px; align-self: center; }
 .mesa-tv.compacta .bm-mando { align-self: center; }
-.mesa-tv.compacta .bm-pasar { width: 58px; height: 58px; }
-.mesa-tv.compacta .bm-pasar-esfera { width: 40px; height: 40px; }
+.mesa-tv.compacta .bm-cuerpo:not(.plegada) .bm-pasar { width: 58px; height: 58px; }
+.mesa-tv.compacta .bm-cuerpo:not(.plegada) .bm-pasar-esfera { width: 40px; height: 40px; }
 .mesa-tv.compacta .bm-centro { order: 2; position: static; flex: 1 1 0; overflow-x: auto; scrollbar-width: thin; padding: 6px; }
 .mesa-tv.compacta .bm-bandeja { width: max-content; }
 .mesa-tv.compacta .bm-cresta { left: 50%; transform: translateX(-50%); }

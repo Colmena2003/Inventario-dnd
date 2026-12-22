@@ -23,7 +23,10 @@ paths:
 - **Letra:** `--f-titulo` (Cinzel) para títulos y rótulos; `--f-datos` (Alegreya Sans) para textos; cifras en Alegreya
   (`--f-texto`, o `--fx-cifras` en la ficha).
 - **Color y materiales:** variables de `styles/tema.css`, `sistema.css` y `--fx-*` de `ficha.css`. Un CSS por zona, importado por su
-  pantalla si esta se carga aparte. Las clases son globales: usa el prefijo de la zona y busca que no exista ya.
+  pantalla si esta se carga aparte. Las clases son globales: usa el prefijo de la zona y busca que no exista ya
+  (`src/estilos.test.ts` falla si dos zonas definen la misma).
+- **Nada se corta ni se tapa.** Una ventanita que se abre no va dentro de algo con `overflow: hidden` (una tarjeta del registro la corta).
+  Las alturas, con `--alto` (el del lienzo) y nunca en `vh`: el lienzo va escalado.
 - La pantalla llama al store (`useCofre()`), que devuelve el motivo si algo no se puede: enséñalo, no lo repitas en la pantalla.
 - Un sistema nuevo es una **herramienta de campaña**: `HERRAMIENTAS` (`domain/herramientas.ts`), icono en `ASPECTO`
   (`ui/Herramientas.tsx`) y `usa(estado, id)` donde se pinte. A medias, `pronto: true`.

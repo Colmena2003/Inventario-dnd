@@ -56,6 +56,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fuera el «±» y repaso de fallos visuales** (rama `claude/project-thread-bdfyt0`, sin SQL). Encargo de la dueña.
+- **«±»:** quitado de las tarjetas (`AjustarTirada.tsx` pasa a `AtajosTirada.tsx`, solo los atajos de rasgos, en su fila). La acción
+  `ajustar-tirada` se queda: la usan los atajos, `VentanaRespuesta` y `SalvarPendiente`. Sin botón a mano, el Máster no puede cambiar una tirada
+  ya hecha, y lo que ningún atajo cubre se suma de cabeza.
+- **Iconos del token:** todos (también la CA) dentro de `.mf-encima` (`CapaFichas.tsx`), en px de un token de 120 y escalados con él. Antes unos
+  iban con `--iz` (1 / zoom) y al alejar se comían el token. Prueba `e2e/mesa-iconos-token.e2e.ts` a siete zooms y `src/estilos.test.ts`.
+- **Choques de clases:** `.br` del Compendio pintaba una caja opaca en la esquina de todos los marcos; `.co-lista`, `.co-barra` y `.esc-nota`
+  también chocaban. Renombradas, y `src/estilos.test.ts` falla si dos zonas definen la misma clase.
+- **Alturas:** `--alto` (App.tsx) en vez de `vh`. En compacto, `FichaEnMesa` se encoge entera y las herramientas acaban donde el lienzo.
+- Menú de descansos por encima de Investigación y el Atlas (`.retratos:has(.menu)`); los estados de la barra se apartan del registro.
+
 **2026-12-22 · El escudo de la CA, entero en la barra** (`barraMano.css`, sin SQL). Más hueco entre el token y las armas (`.bm-izq`) y el token por encima
 (`.bm-quien`): el escudo y el medallón sobresalen por la derecha.
 

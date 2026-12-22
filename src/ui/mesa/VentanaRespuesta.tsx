@@ -23,7 +23,7 @@ import {
   atajosContraGolpe, automaticaDe, RESTAN, ESPERA_MS, habilidadDeReaccion, NOMBRE_REACCION, recibe, sirve, tiradaDeAtaque, tocaResolver, vistaPrevia, type EsperaRespuesta,
   type ReaccionVentana,
 } from '../../domain/ventanaRespuesta';
-import { useTirarAtajo } from './AjustarTirada';
+import { useTirarAtajo } from './AtajosTirada';
 import { useAtaqueOportunidad } from './apuntarMesa';
 import { DialogoLanzar } from '../LanzarConjuro';
 import { esperarTirada } from '../../dados/espera';

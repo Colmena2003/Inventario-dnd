@@ -17,7 +17,7 @@
 
 /* ── El taller del Máster ──────────────────────────────────── */
 .cofres .co-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; }
-.co-lista { min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
+.cof-lista { min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
 .co-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; text-align: left; font: inherit; color: var(--texto); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
 .co-item:hover { background: var(--t-16120e); border-color: var(--t-2b241b); }
 .co-item.on { background: linear-gradient(90deg, #e2c27a1f, transparent); border-color: var(--t-5e4c2c); }
@@ -84,9 +84,9 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .co-l-posibles.vacio { color: #e7a39b; }
 .co-l-azar { display: flex; flex-direction: column; gap: 6px; }
 .co-l-pesos { display: flex; align-items: center; gap: 12px; padding-left: 40px; font-size: 14px; color: var(--t-8f846f); }
-.co-barra { width: 220px; height: 10px; padding: 0; display: flex; overflow: hidden; border: 1px solid var(--t-4d3e25); border-radius: 5px; background: var(--t-0b0907); cursor: pointer; }
-.co-barra-tramo { display: block; height: 100%; min-width: 3px; }
-.co-barra-tramo + .co-barra-tramo { border-left: 1px solid var(--t-0b0907); }
+.cof-barra { width: 220px; height: 10px; padding: 0; display: flex; overflow: hidden; border: 1px solid var(--t-4d3e25); border-radius: 5px; background: var(--t-0b0907); cursor: pointer; }
+.cof-barra-tramo { display: block; height: 100%; min-width: 3px; }
+.cof-barra-tramo + .cof-barra-tramo { border-left: 1px solid var(--t-0b0907); }
 .co-pesos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 0 2px 40px; }
 .co-peso { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .co-peso input { width: 64px; }
@@ -186,7 +186,7 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .vel-instantanea .ap-carta, .vel-instantanea .dibujo-cofre .dc-tapa { animation: none; transition: none; }
 
 /* ── Fase 3: plantillas, cerradura, mejora, garantías, lo que se puede esperar ── */
-.co-lista-titulo { margin: 12px 4px 2px; padding-top: 10px; border-top: 1px solid var(--t-2b241b); font: 600 13px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a88a4c); }
+.cof-lista-titulo { margin: 12px 4px 2px; padding-top: 10px; border-top: 1px solid var(--t-2b241b); font: 600 13px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a88a4c); }
 .co-sello.plantilla { border-style: dashed; color: var(--t-a88a4c); }
 .co-desde { height: 36px; padding: 0 10px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907); color: var(--texto); font: 15px var(--f-datos); }
 .co-cerradura { padding: 12px 14px; background: var(--t-0d0b09); border: 1px solid var(--t-2b241b); border-radius: 4px; }

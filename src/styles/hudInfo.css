@@ -122,9 +122,9 @@
 /* Crece con transform y no con inset: así no se recoloca la página en cada fotograma */
 @keyframes ins-conc { 50% { transform: scale(1.15); opacity: .35; } }
 
-/* En el token del mapa: arriba a la izquierda, del mismo tamaño en pantalla a cualquier zoom (como la placa) */
+/* En el token del mapa: arriba a la izquierda, dentro de .mf-encima (px de un token de 120, escalados con él) */
 .mf-ins {
-  --c: min(calc(22px * var(--iz)), calc(var(--lado, 60px) / 3));
+  --c: 34px;
   position: absolute; left: calc(var(--c) * -.3); top: calc(var(--c) * -.45); z-index: 3; width: max-content; max-width: calc(var(--c) * 4 + 8px); /* las 4 (INSIGNIAS_VISIBLES) en una fila, aunque pasen del ancho del token: el «+N» no baja encima de él */
 }
 .mf-ins .ins-fila { gap: 2px; }
@@ -137,6 +137,8 @@
 /* En la barra de mano: flotando encima de su extremo derecho */
 .bm-ins { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 2; }
 .bm-ins .ins-fila { flex-wrap: nowrap; gap: 4px; }
+/* El registro abierto llega hasta la barra y las tapaba: se corren a su izquierda */
+.lienzo:has(.chat) .mesa-tv:not(.compacta) .bm-ins { right: 86px; }
 .mesa-tv.compacta .bm-ins { right: auto; left: 70px; }
 .mesa-tv.estrecha .bm-ins { left: 12px; }
 

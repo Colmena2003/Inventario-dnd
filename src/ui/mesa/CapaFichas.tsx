@@ -39,7 +39,7 @@ import { FilaInsignias } from './Insignias';
 import { AreasFijas, DibujoArea, EstallidosArea, HacesConjuro, useAreaViva } from './AreaMesa';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
-import { Token } from '../Token';
+import { EscudoCa, Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
 import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
@@ -1169,26 +1169,30 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
       {!fantasma && !v.token && <i className="mf-luz" aria-hidden="true" />}
       {diana && <i className="mf-diana" aria-hidden="true"><b /><b /><b /><b /></i>}
-      <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px`, '--k': k } as CSSProperties}>
+      <span className="mf-token" style={{ width: tw, height: th, '--k': k } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
-            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} muerte={v.muerte} seleccionado={sel} actorId={fantasma ? undefined : f.actorId} />
+            modoVida={v.modoVida} ca={v.ca} sinEscudo bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} muerte={v.muerte} seleccionado={sel} actorId={fantasma ? undefined : f.actorId} />
+        </span>
+        {/* Todo lo que se pega al token (CA, insignias, luz, candado, altura, elegido) va aquí dentro: se mide en px de un
+            token de LADO_TOKEN y se escala con él, así que guarda la proporción a cualquier zoom, casilla y tamaño.
+            Y va por encima de las fichas vecinas, que antes tapaban el escudo. Pulsar una insignia no arrastra la ficha. */}
+        <span className="mf-encima" style={{ width: tw / k, height: th / k, scale: String(k), '--t': `${LADO_TOKEN}px` } as CSSProperties}>
+          {v.ca !== undefined && <EscudoCa ca={v.ca} />}
+          {actor && (
+            <span className="mf-ins" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+              <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" sinTono />
+            </span>
+          )}
+          {elegida && <i className="mf-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>}
+          {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
+          {!fantasma && v.esPersonaje && <HuecoLuz pjId={f.actorId} sel={sel} esDm={esDm} />}
+          {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
         </span>
         {!fantasma && <GolpesPv actorId={f.actorId} pv={v.pv} temp={v.temp} modoVida={v.modoVida} concentra={v.concentra} />}
-        {/* Lo que le afecta (concentración, efectos con su icono, condiciones), fuera del escalado: mide lo mismo en
-            pantalla a cualquier zoom (hudInfo.css, --c). Pulsar una insignia no arrastra la ficha. */}
-        {actor && (
-          <span className="mf-ins" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" sinTono />
-          </span>
-        )}
       </span>
       {rotulo && <b className="mf-prob">{rotulo}</b>}
-      {elegida && <i className="mf-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>}
       {defensas && <span className="mf-def" aria-label="Defensas"><DefensasBg3 {...defensas} tam={20} /></span>}
-      {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
-      {!fantasma && v.esPersonaje && <HuecoLuz pjId={f.actorId} sel={sel} esDm={esDm} />}
-      {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
       {!fantasma && <Placa nombre={v.nombre} />}
     </div>
   );
