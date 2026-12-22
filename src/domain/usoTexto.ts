@@ -353,6 +353,11 @@ const CURADO: Record<string, Partial<UsoTexto>> = {
   'elemental smite': { paga: { reserva: 'canalizar', n: 1 } },
   // La reacción es de una de sus opciones (Mobile Flourish), no del rasgo
   'blade flourish': { coste: undefined },
+  // Son gratis: el ki o la inspiración que nombran es lo que se ahorra; el toque va con la acción de Imposición de manos
+  'flurry of healing and harm': { paga: undefined }, 'master\'s flourish': { paga: undefined },
+  'restoring touch': { coste: 'Acción adicional' },
+  // Gasta la acción adicional del Paso sombrío
+  'improved shadow step': { coste: 'Acción adicional' },
 };
 /** Los que solo reparten opciones: lo elegido va en la ficha como otro rasgo, con lo suyo. */
 const CONTENEDOR = /^(?:totem spirit|totemic attunement|hunter's prey|multiattack|(?:superior )?(?:hunter's )?defense|defensive tactics|superior hunter's defense|form of the beast)$/;
@@ -360,7 +365,7 @@ const CONTENEDOR = /^(?:totem spirit|totemic attunement|hunter's prey|multiattac
 const memoria = new Map<string, UsoTexto | null>();
 
 /** Los que son una reserva con varias cosas dentro o se gastan desde otra ventana: su receta manda (rasgosAuto.ts). */
-const CON_RECETA = /^(?:ki|focus|focus points?|monk's focus|font of magic|sorcery points?|metamagic|channel divinity|combat superiority|superiority dice|arcane shot|canalizar divinidad|spellcasting|pact magic|weapon mastery|sneak attack|extra attack|wild shape|circle forms|combat wild shape|cunning strike|devious strikes|mystic arcanum.*|signature spells|improved cunning strike)$/;
+const CON_RECETA = /^(?:ki|focus|focus points?|monk's focus|font of magic|sorcery points?|metamagic|channel divinity|combat superiority|superiority dice|arcane shot|canalizar divinidad|spellcasting|pact magic|weapon mastery|sneak attack|extra attack|wild shape|circle forms|combat wild shape|cunning strike|devious strikes|mystic arcanum.*|signature spells|improved cunning strike|heightened focus|arcane apotheosis)$/;
 
 /** El uso de un rasgo de la ficha, leído de su texto; null si es pasivo, un conjuro o algo escrito en español a mano. */
 export function usoDe(h: Partial<Pick<HabilidadPj, 'nombre' | 'tipo' | 'descripcion' | 'conjuro' | 'compendioId' | 'id'>>): UsoTexto | null {

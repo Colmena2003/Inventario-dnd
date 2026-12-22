@@ -271,6 +271,8 @@ export interface ContraMarcado {
   deTodos?: true;
   /** Se gasta con el siguiente ataque contra él (Saeta guía). */
   unaVez?: true;
+  /** Tiene desventaja al salvar contra los conjuros de quien lo marcó (Eldritch Strike, golpesDeClase.ts); con `unaVez`, solo en la siguiente. */
+  salvaPeor?: true;
   /** No le vale ser invisible (Fuego feérico, Luz estelar). */
   sinInvisible?: true;
 }
@@ -1559,6 +1561,8 @@ export interface Economia {
   ayuda?: { id: string; objetivo: string };
   /** Ataques que le ha dado un rasgo con su acción adicional o su reacción (Polearm Master, Ráfaga de golpes): los siguientes no gastan nada. */
   sueltos?: number;
+  /** Ha usado la metamagia sin puntos de este turno (Arcane Apotheosis, metamagia.ts). */
+  metaGratis?: true;
   /** Órdenes a un compañero ya pagadas este turno, por el id de su efecto (companeros.ts). */
   ordenes?: string[];
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */

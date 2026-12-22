@@ -10,7 +10,7 @@
 // Lo que se guarda en la tarjeta (`TarjetaLanzamiento.espera`) son los números ya tirados de cada objetivo, separados
 // en lo que solo pasa si impacta y lo demás, para que cada respuesta los rehaga sin volver a tirar. Todo es puro.
 
-import { actorDe, ajustarDano, tipoDano } from './actor';
+import { actorDe, ajustarDano, danarActor, tipoDano } from './actor';
 import { ajustarTirada } from './ajustesTirada';
 import { atajosPara, gastarAtajo, type Atajo } from './atajosTirada';
 import { modoAutomatismo } from './automatismos';
@@ -28,6 +28,7 @@ import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import type { Consecuencia, PendienteObjetivo } from './salvacionesPendientes';
 import { conTurno } from './turnos';
+import { rasgoDe } from './pasivasNivel';
 import { aplicarEfecto } from './uso';
 
 /** Lo que espera la ventana antes de aplicar sola el golpe. */
@@ -339,9 +340,14 @@ function responderProtegiendo(e: Estado, a: RespuestaVentana, entradaId: string,
   }
   const quien = primerNombre(e.personajes.find((p) => p.id === a.actorId)?.nombre ?? '');
   const linea = pr.hace === 'falla' ? `${pr.nombre}: falla` : `${pr.nombre}${a.actorId === pr.sobre ? '' : ` de ${quien}`}${valor ? ` (−${valor})` : ''}: ${recibe(despues)} de daño en vez de ${recibe(antes)}`;
-  const objetivos = t.objetivos.map((o) => (o.personajeId === pr.sobre ? { ...o, cambios: [...o.cambios, linea] } : o));
+  // [XGE] Vengeful Ancestors: «the attacker takes an amount of force damage equal to the damage that your Spirit Shield prevents»
+  const atacante = pr.id === 'espiritus' && rasgoDe(e.personajes.find((p) => p.id === a.actorId)!, /^vengeful ancestors$/) ? actorDe(e, w.atacanteId) : null;
+  const devuelve = atacante ? ajustarDano(atacante, recibe(antes) - recibe(despues), 'fuerza', true).dano : 0;
+  const lineas = devuelve ? [linea, `Vengeful Ancestors: ${devuelve} de fuerza a ${atacante!.nombre}`] : [linea];
+  const objetivos = t.objetivos.map((o) => (o.personajeId === pr.sobre ? { ...o, cambios: [...o.cambios, ...lineas] } : o));
   const tarjeta: TarjetaLanzamiento = { ...t, objetivos, espera: { ...w, detalle, respuestas: { ...w.respuestas, [a.actorId]: 'protege' } } };
   r = a.entrada ? anotar(r, a.entrada) : r;
+  if (devuelve) r = danarActor(r, atacante!.id, devuelve).estado;
   return { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId && y.tipo === 'lanzamiento' ? { ...y, lanzamiento: tarjeta } : y)) };
 }
 

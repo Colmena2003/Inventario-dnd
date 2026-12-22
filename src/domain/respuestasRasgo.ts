@@ -8,6 +8,7 @@ import { dadoBardo, type ContextoTirada, type GastoAtajo } from './atajosTirada'
 import { indiceD20 } from './ajustesTirada';
 import { total } from './dados';
 import { dadosGolpeDe } from './descanso';
+import { contraCa } from './objetivos';
 import { edicionPj, type Edicion } from './ediciones';
 import { fichaDeActor } from './fichas';
 import { hoja } from './hoja';
@@ -56,6 +57,15 @@ const conSuperioridad = ({ p }: Ctx): RespuestaAutomatica | null => {
   const n = p.clases.reduce((x, k) => (/^(?:guerrero|fighter)$/.test(norm(k.clase)) ? x + k.nivel : x), 0);
   return prueba({ tirada: 'd20', cantidad: dadoSuperioridad(n) }, { gastos: [{ tipo: 'usos', habilidadId: s.h.id, max: s.max }] });
 };
+/** Convergent Future: lo que tiene que valer el d20 para que un aliado la supere por los pelos o un enemigo se quede a uno. */
+function futuro({ e, c }: Ctx): number | null {
+  const i = indiceD20(c.t);
+  const meta = c.salvacion?.cd ?? (c.contra?.length ? contraCa(e, c.t, c.contra.slice(0, 1))[0]?.ca : undefined);
+  if (i < 0 || meta == null) return null;
+  const hace = meta - (total(c.t) - c.t.dados[i].valor), sale = total(c.t) >= meta;
+  const v = e.personajes.some((q) => q.id === c.de) ? (sale ? 0 : hace) : sale ? hace - 1 : 0;
+  return v >= 1 && v <= 20 ? v : null;
+}
 const tieneOtra = (p: Personaje, re: RegExp) => !!p.habilidades?.some((h) => re.test(norm(h.nombre)));
 /** Un uso de otro rasgo suyo: la Inspiración bárdica (Peerless Skill), Indomable (Shared Resilience). */
 const deOtro = (p: Personaje, re: RegExp, deQue: string): Pick<RespuestaAutomatica, 'gastos' | 'deQue'> | null => {
@@ -121,6 +131,19 @@ const TABLA: Def[] = [
     nombre: /^shared resilience$/, si: ({ p, c }) => c.de !== p.id,
     da: ({ p }) => { const g = deOtro(p, /^(?:indomitable|indomable)$/, 'un uso de Indomable'); return g && salvo(String(nivelEn(p, /^(?:guerrero|fighter)$/)), { de: 'aliado', pieza: 'repetir', reaccion: true }, g); },
   },
+  // [2014] «You can spend 2 ki points to cancel the disadvantage for that roll»
+  {
+    nombre: /^drunkard's luck$/, si: ({ p, c }) => c.de === p.id && c.t.modo === 'desventaja',
+    da: ({ p }) => {
+      const h = p.habilidades?.find((x) => !x.conjuro && /^(?:ki|puntos? de ki|ki points?)$/.test(norm(x.nombre)));
+      const max = h?.usosMax ?? nivelEn(p, /^(?:monje|monk)$/);
+      return h && (h.usos ?? max) >= 2 ? { m: { tirada: 'd20', de: 'mia', pieza: 'ventaja' }, gastos: [{ tipo: 'usos', habilidadId: h.id, max, n: 2 }], deQue: '2 puntos de ki' } : null;
+    },
+  },
+  // [2014] El d20 vale justo lo que hace falta, o uno menos: solo donde la app sabe el número (una salvación o un ataque contra la party)
+  { nombre: /^convergent future$/, da: (x) => { const v = futuro(x); return v == null ? null : { m: { tirada: 'd20', de: 'cualquiera', pieza: 'valor', cantidad: String(v), reaccion: true }, gastos: [{ tipo: 'agotamiento' }], deQue: 'un nivel de agotamiento' }; } },
+  { nombre: /^supreme sneak$/, ed: '2014', habs: ['sigilo'], da: () => prueba({ pieza: 'ventaja' }, { sinUso: true, aviso: 'si este turno no te mueves más de la mitad de tu velocidad' }) },
+  { nombre: /^steady eye$/, habs: ['percepcion', 'investigacion'], da: () => prueba({ pieza: 'ventaja' }, { sinUso: true, aviso: 'si este turno no te mueves más de la mitad de tu velocidad' }) },
   // Opciones de clase: el talismán lo lleva él mientras no se lo dé a otro
   { nombre: /^pact of the talisman$/, da: () => prueba({ cantidad: '1d4' }, { aviso: 'si llevas tú el talismán' }) },
   { nombre: /^protection of the talisman$/, da: () => salvo('1d4', {}, { aviso: 'si llevas tú el talismán' }) },

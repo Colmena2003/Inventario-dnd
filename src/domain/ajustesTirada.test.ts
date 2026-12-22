@@ -51,7 +51,8 @@ describe('las piezas', () => {
     const des = tirada([{ tipo: 'd20', valor: 15 }, { tipo: 'd20', valor: 4 }], 5, { modo: 'desventaja' });
     const anulada = ajustarTirada(des, { tipo: 'modo', modo: 'ventaja', valor: 19 });
     expect(anulada.modo).toBeUndefined();
-    expect(total(anulada)).toBe(9);
+    // Cuenta el primero que salió (15), no el peor: si no, anular la desventaja no serviría de nada
+    expect(total(anulada)).toBe(20);
     // Repetir con ventaja repite el d20 que cuenta
     expect(indiceD20(v)).toBe(1);
   });

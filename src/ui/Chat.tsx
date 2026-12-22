@@ -379,7 +379,10 @@ function FilaImpacto({ l, resol, puedo }: { l: LineaChat; resol: Resolucion; pue
       ))}
     </p>
   );
-  if (resol?.como === 'critico' || resol?.como === 'pifia') return lineaContra || null;
+  if (resol?.como === 'critico') return lineaContra || null;
+  if (resol?.como === 'pifia') {
+    return <>{lineaContra}{puedo && l.quien && estado.personajes.some((p) => p.id === l.quien) && <BotonesMejora entradaId={l.id} personajeId={l.quien} pifia />}</>;
+  }
   if (resol) {
     return (
       <>
