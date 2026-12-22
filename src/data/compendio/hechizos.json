@@ -4258,7 +4258,7 @@
   "wiki": "https://5e.tools/spells.html#blade%20barrier_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blade-barrier.webp",
   "iconoArchivo": "conjuros/blade-barrier.webp",
   "coste": "Acción · Nivel 6",
@@ -4288,7 +4288,15 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Vuelve a hacer el daño a quien entre o empiece el turno dentro"
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 90,
+    "area": {
+     "forma": "linea",
+     "pies": 100,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -4313,7 +4321,7 @@
   "wiki": "https://5e.tools/spells.html#blade%20barrier_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/blade-barrier.webp",
   "iconoArchivo": "conjuros/blade-barrier.webp",
   "coste": "Acción · Nivel 6",
@@ -4343,7 +4351,15 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Vuelve a hacer el daño a quien entre o empiece el turno dentro"
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 90,
+    "area": {
+     "forma": "linea",
+     "pies": 100,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -7425,7 +7441,7 @@
   "wiki": "https://5e.tools/spells.html#color%20spray_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/colour-spray.webp",
   "iconoArchivo": "conjuros/colour-spray.webp",
   "coste": "Acción · Nivel 1",
@@ -7457,8 +7473,7 @@
     "s": true,
     "m": true,
     "material": "a pinch of powder or sand that is colored red, yellow, and blue"
-   },
-   "pendiente": "Ciega hasta tu siguiente turno a los de menos PV, hasta sumar el total"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -12732,7 +12747,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Te teletransportas hasta 500 pies, con un acompañante"
+   "pendiente": "Puedes llevar a un acompañante: que mueva su ficha"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -12779,7 +12794,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Te teletransportas hasta 500 pies, con un acompañante"
+   "pendiente": "Puedes llevar a un acompañante: que mueva su ficha"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -15709,7 +15724,7 @@
   "wiki": "https://5e.tools/spells.html#enervation_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/enervation-fc062a81.webp",
   "iconoArchivo": "conjuros/propios/enervation-fc062a81.webp",
   "coste": "Acción · Nivel 5",
@@ -15741,8 +15756,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Recuperas la mitad del daño que haga"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -15767,7 +15781,7 @@
   "wiki": "https://5e.tools/spells.html#enervation_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/enervation-fc062a81.webp",
   "iconoArchivo": "conjuros/propios/enervation-fc062a81.webp",
   "coste": "Acción · Nivel 5",
@@ -15799,8 +15813,7 @@
     "v": true,
     "s": true
    },
-   "porNivel": "1d8",
-   "pendiente": "Recuperas la mitad del daño que haga"
+   "porNivel": "1d8"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -17466,7 +17479,7 @@
   "wiki": "https://5e.tools/spells.html#far%20step_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/far-step-930cc42b.webp",
   "iconoArchivo": "conjuros/propios/far-step-930cc42b.webp",
   "coste": "Acción adicional · Nivel 5",
@@ -17495,8 +17508,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Teletransporta: los detalles, en el texto"
+   }
   },
   "mecanica": "texto"
  },
@@ -19310,7 +19322,7 @@
   "wiki": "https://5e.tools/spells.html#flaming%20sphere_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flaming-sphere.webp",
   "iconoArchivo": "conjuros/flaming-sphere.webp",
   "coste": "Acción · Nivel 2",
@@ -19349,16 +19361,16 @@
     "m": true,
     "material": "a bit of tallow, a pinch of brimstone, and a dusting of powdered iron"
    },
-   "pendiente": "Quien acabe su turno a 5 pies de la esfera también salva"
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 60,
+    "area": {
+     "forma": "esfera",
+     "pies": 7.5
+    }
+   }
   },
   "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d6",
-    "etiqueta": "fuego"
-   }
-  ],
   "salvacion": {
    "car": "des",
    "cdConjuros": true,
@@ -19374,7 +19386,7 @@
   "wiki": "https://5e.tools/spells.html#flaming%20sphere_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/flaming-sphere.webp",
   "iconoArchivo": "conjuros/flaming-sphere.webp",
   "coste": "Acción · Nivel 2",
@@ -19413,16 +19425,16 @@
     "m": true,
     "material": "a ball of wax"
    },
-   "pendiente": "Quien acabe su turno a 5 pies de la esfera también salva"
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 60,
+    "area": {
+     "forma": "esfera",
+     "pies": 7.5
+    }
+   }
   },
   "mecanica": "salvacion",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d6",
-    "etiqueta": "fuego"
-   }
-  ],
   "salvacion": {
    "car": "des",
    "cdConjuros": true,
@@ -23295,7 +23307,7 @@
   "wiki": "https://5e.tools/spells.html#harm_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/harm.webp",
   "iconoArchivo": "conjuros/harm.webp",
   "coste": "Acción · Nivel 6",
@@ -23319,8 +23331,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si falla, los PV máximos bajan igual que el daño; no baja de 1 PV"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -23345,7 +23356,7 @@
   "wiki": "https://5e.tools/spells.html#harm_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/harm.webp",
   "iconoArchivo": "conjuros/harm.webp",
   "coste": "Acción · Nivel 6",
@@ -23369,8 +23380,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Si falla, los PV máximos bajan igual que el daño; no baja de 1 PV"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -25038,16 +25048,9 @@
     "m": true,
     "material": "a pickled octopus tentacle"
    },
-   "pendiente": "Empieza el turno dentro: este frío. Lo acaba dentro: 2d6 de ácido (DES, CD de conjuros, niega)"
+   "pendiente": "Dentro no hay luz: quien está entero dentro está cegado"
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d6",
-    "etiqueta": "frío"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:hunger-of-hadar-2024",
@@ -25095,16 +25098,9 @@
     "m": true,
     "material": "a pickled tentacle"
    },
-   "pendiente": "Oscuridad que ciega; 2d6 de frío al empezar el turno dentro y, al acabarlo, salva DES o 2d6 de ácido"
+   "pendiente": "Dentro no hay luz: quien está entero dentro está cegado"
   },
-  "mecanica": "tirada",
-  "tiradas": [
-   {
-    "tipo": "dano",
-    "formula": "2d6",
-    "etiqueta": "frío"
-   }
-  ]
+  "mecanica": "texto"
  },
  {
   "id": "conjuro:hunter-s-mark",
@@ -28152,7 +28148,7 @@
   "wiki": "https://5e.tools/spells.html#life%20transference_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/life-transference-679bc95f.webp",
   "iconoArchivo": "conjuros/propios/life-transference-679bc95f.webp",
   "coste": "Acción · Nivel 3",
@@ -28170,23 +28166,22 @@
    "nivel": 3,
    "escuela": "Nigromancia",
    "porNivel": "1d8",
-   "tipo": "dano",
+   "tipo": "curacion",
    "objetivos": {
-    "tipo": "enemigo",
-    "base": 1
+    "tipo": "aliado",
+    "base": 1,
+    "excluyeLanzador": true
    },
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Tiene otro efecto además del daño: está en el texto"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
    {
-    "tipo": "dano",
-    "formula": "4d8",
-    "etiqueta": "necrótico"
+    "tipo": "curacion",
+    "formula": "4d8"
    }
   ]
  },
@@ -32273,8 +32268,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Te teletransportas hasta 30 pies"
+   }
   },
   "mecanica": "texto"
  },
@@ -32311,8 +32305,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Te teletransportas hasta 30 pies"
+   }
   },
   "mecanica": "texto"
  },
@@ -35179,7 +35172,7 @@
   "wiki": "https://5e.tools/spells.html#power%20word%20kill_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "texto",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/power-word-kill.webp",
   "iconoArchivo": "conjuros/power-word-kill.webp",
   "coste": "Acción · Nivel 9",
@@ -35205,8 +35198,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Muere si tiene 100 PV o menos"
+   }
   },
   "mecanica": "texto"
  },
@@ -35219,7 +35211,7 @@
   "wiki": "https://5e.tools/spells.html#power%20word%20kill_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/power-word-kill.webp",
   "iconoArchivo": "conjuros/power-word-kill.webp",
   "coste": "Acción · Nivel 9",
@@ -35245,8 +35237,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Si tiene 100 PV o menos, muere; si no, recibe el daño"
+   }
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -35866,6 +35857,15 @@
    "duracion": {
     "tipo": "tiempo",
     "segundos": 600
+   },
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 60,
+    "area": {
+     "forma": "linea",
+     "pies": 90,
+     "ancho": 5
+    }
    }
   },
   "mecanica": "salvacion",
@@ -35926,6 +35926,15 @@
    "duracion": {
     "tipo": "tiempo",
     "segundos": 600
+   },
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 60,
+    "area": {
+     "forma": "linea",
+     "pies": 90,
+     "ancho": 5
+    }
    }
   },
   "mecanica": "salvacion",
@@ -38746,7 +38755,7 @@
   "wiki": "https://5e.tools/spells.html#scatter_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/scatter-f22de22c.webp",
   "iconoArchivo": "conjuros/propios/scatter-f22de22c.webp",
   "coste": "Acción · Nivel 6",
@@ -38771,8 +38780,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Teletransporta: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -40948,7 +40956,7 @@
     "m": true,
     "material": "a pinch of fine sand, rose petals, or a cricket"
    },
-   "pendiente": "Duerme a los de menos PV hasta sumar el total"
+   "pendiente": "Otro puede gastar su acción en despertarle"
   },
   "mecanica": "tirada",
   "tiradas": [
@@ -46598,7 +46606,7 @@
    "componentes": {
     "v": true
    },
-   "pendiente": "Teletransporta: los detalles, en el texto"
+   "pendiente": "Puedes llevar a un acompañante: que mueva su ficha"
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -47166,7 +47174,7 @@
   "wiki": "https://5e.tools/spells.html#toll%20the%20dead_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/toll-the-dead.webp",
   "iconoArchivo": "conjuros/toll-the-dead.webp",
   "coste": "Acción",
@@ -47193,8 +47201,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Tira d12 si el objetivo ya está herido; si no, d8"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -47219,7 +47226,7 @@
   "wiki": "https://5e.tools/spells.html#toll%20the%20dead_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/toll-the-dead.webp",
   "iconoArchivo": "conjuros/toll-the-dead.webp",
   "coste": "Acción",
@@ -47246,8 +47253,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Tira d12 si el objetivo ya está herido; si no, d8"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -48345,7 +48351,7 @@
   "wiki": "https://5e.tools/spells.html#vampiric%20touch_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/vampiric-touch.webp",
   "iconoArchivo": "conjuros/vampiric-touch.webp",
   "coste": "Acción · Nivel 3",
@@ -48377,7 +48383,6 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Recuperas la mitad del daño que haga",
    "alcancePies": {
     "tipo": "toque"
    }
@@ -48405,7 +48410,7 @@
   "wiki": "https://5e.tools/spells.html#vampiric%20touch_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/vampiric-touch.webp",
   "iconoArchivo": "conjuros/vampiric-touch.webp",
   "coste": "Acción · Nivel 3",
@@ -48437,7 +48442,6 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Recuperas la mitad del daño que haga",
    "alcancePies": {
     "tipo": "toque"
    }
@@ -48729,7 +48733,7 @@
   "wiki": "https://5e.tools/spells.html#vortex%20warp_scc",
   "fuente": "SCC",
   "libro": "Strixhaven: A Curriculum of Chaos",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/vortex-warp-04d0b9a3.webp",
   "iconoArchivo": "conjuros/propios/vortex-warp-04d0b9a3.webp",
   "coste": "Acción · Nivel 2",
@@ -48755,8 +48759,7 @@
    "componentes": {
     "v": true,
     "s": true
-   },
-   "pendiente": "Teletransporta: los detalles, en el texto"
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -48774,7 +48777,7 @@
   "wiki": "https://5e.tools/spells.html#wail%20of%20the%20banshee_au",
   "fuente": "AU",
   "libro": "Arcana Unleashed",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/wail-of-the-banshee-504ec6be.webp",
   "iconoArchivo": "conjuros/propios/wail-of-the-banshee-504ec6be.webp",
   "coste": "Acción · Nivel 9",
@@ -48799,8 +48802,7 @@
    },
    "componentes": {
     "v": true
-   },
-   "pendiente": "Los que tengan 50 PV o menos mueren sin salvación"
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -48860,7 +48862,16 @@
     "m": true,
     "material": "a small piece of phosphorus"
    },
-   "pendiente": "El daño se repite a quien la cruce o acabe a su lado"
+   "pendiente": "También a quien acabe su turno a 10 pies del lado que elijas",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 60,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -48920,7 +48931,16 @@
     "m": true,
     "material": "a piece of charcoal"
    },
-   "pendiente": "El daño se repite a quien la cruce o acabe a su lado"
+   "pendiente": "También a quien acabe su turno a 10 pies del lado que elijas",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 60,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -48989,6 +49009,15 @@
       "texto": "Muro invisible de fuerza que nada atraviesa"
      }
     ]
+   },
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 100,
+     "ancho": 5
+    }
    }
   },
   "mecanica": "texto"
@@ -49046,6 +49075,15 @@
       "texto": "Muro invisible de fuerza que nada atraviesa"
      }
     ]
+   },
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 100,
+     "ancho": 5
+    }
    }
   },
   "mecanica": "texto"
@@ -49092,7 +49130,16 @@
     "m": true,
     "material": "a small piece of quartz"
    },
-   "pendiente": "Cruzar lo que quede del muro: 5d6 de frío"
+   "pendiente": "Cruzar lo que quede del muro: 5d6 de frío",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 100,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49150,7 +49197,16 @@
     "m": true,
     "material": "a piece of quartz"
    },
-   "pendiente": "Cruzar lo que quede del muro: 5d6 de frío"
+   "pendiente": "Cruzar lo que quede del muro: 5d6 de frío",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 100,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49175,7 +49231,7 @@
   "wiki": "https://5e.tools/spells.html#wall%20of%20light_xge",
   "fuente": "XGE",
   "libro": "Xanathar's Guide to Everything",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/propios/wall-of-light-4e3896b0.webp",
   "iconoArchivo": "conjuros/propios/wall-of-light-4e3896b0.webp",
   "coste": "Acción · Nivel 5",
@@ -49210,7 +49266,15 @@
     "m": true,
     "material": "a hand mirror"
    },
-   "pendiente": "Quien acabe su turno dentro recibe 4d8 radiante"
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 60,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49267,7 +49331,16 @@
     "m": true,
     "material": "a handful of sand"
    },
-   "pendiente": "Puede dejar cegado: los detalles, en el texto"
+   "pendiente": "Puede dejar cegado: los detalles, en el texto",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 90,
+    "area": {
+     "forma": "linea",
+     "pies": 30,
+     "ancho": 10
+    }
+   }
   },
   "mecanica": "texto"
  },
@@ -49315,7 +49388,16 @@
     "m": true,
     "material": "a small block of granite"
    },
-   "pendiente": "Muro de piedra; permanente si dura toda la concentración"
+   "pendiente": "Muro de piedra; permanente si dura toda la concentración",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 100,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -49368,7 +49450,16 @@
     "m": true,
     "material": "a cube of granite"
    },
-   "pendiente": "Muro de piedra; permanente si dura toda la concentración"
+   "pendiente": "Muro de piedra; permanente si dura toda la concentración",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 100,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "salvacion": {
@@ -49419,7 +49510,16 @@
     "m": true,
     "material": "a handful of thorns"
    },
-   "pendiente": "Entrar en el muro: 7d8 cortante, salvando DES"
+   "pendiente": "Cada pie que se avanza por el muro cuesta 4",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 60,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49477,7 +49577,16 @@
     "m": true,
     "material": "a handful of thorns"
    },
-   "pendiente": "Entrar en el muro: 7d8 cortante, salvando DES"
+   "pendiente": "Cada pie que se avanza por el muro cuesta 4",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 60,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -49536,7 +49645,16 @@
     "m": true,
     "material": "a drop of water"
    },
-   "pendiente": "Crea terreno difícil: los detalles, en el texto"
+   "pendiente": "Crea terreno difícil: los detalles, en el texto",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 60,
+    "area": {
+     "forma": "linea",
+     "pies": 30,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "texto"
  },
@@ -50608,7 +50726,16 @@
     "m": true,
     "material": "a tiny fan and a feather of exotic origin"
    },
-   "pendiente": "Muro de viento: frena flechas, proyectiles corrientes, gases y criaturas voladoras pequeñas"
+   "pendiente": "Muro de viento: frena flechas, proyectiles corrientes, gases y criaturas voladoras pequeñas",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 50,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [
@@ -50666,7 +50793,16 @@
     "m": true,
     "material": "a fan and a feather"
    },
-   "pendiente": "Muro de viento: frena flechas, proyectiles corrientes, gases y criaturas voladoras pequeñas"
+   "pendiente": "Muro de viento: frena flechas, proyectiles corrientes, gases y criaturas voladoras pequeñas",
+   "alcancePies": {
+    "tipo": "distancia",
+    "pies": 120,
+    "area": {
+     "forma": "linea",
+     "pies": 50,
+     "ancho": 5
+    }
+   }
   },
   "mecanica": "salvacion",
   "tiradas": [

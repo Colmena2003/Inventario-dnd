@@ -2,6 +2,8 @@
 // sigue el patrón preparar/aplicar: los dados se tiran al preparar, la mesa 3D los enseña y, cuando se paran, se manda
 // la acción con el plan ya tirado (repetirla da lo mismo). También la iniciativa y los turnos del combate.
 
+import { teletransporteDe } from '../../domain/teletransporte';
+import { teletransportar } from '../teletransporte';
 import { useMemo } from 'react';
 import { ataqueLanzado } from '../ataquesPropios';
 import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
@@ -19,7 +21,7 @@ import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } f
 import { edicionPj } from '../../domain/ediciones';
 import { hoja, salvacionConcentracion } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
-import { dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
+import { CLAVE_FIN, dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { cambiarPv, estaMuerto } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
@@ -304,6 +306,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       return { ...resumen, tras };
     };
 
+    /** Lo que teletransporta a quien lo usa: su casilla se elige en el mapa. */
+    const pedirDestino = (actorId: string, z: { nombre: string; descripcion?: string }) => {
+      const t = teletransporteDe(z.nombre, z.descripcion);
+      if (t && !t.objetivo) teletransportar({ actorId, nombre: z.nombre, pies: t.pies });
+    };
+
     const usarRasgo = (el: EleccionRasgo, op: { sinGasto?: boolean } = {}) => {
       const sinGasto = op.sinGasto ? { sinGasto: true as const } : {};
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: el.personajeId });
@@ -318,11 +326,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const dados = [...(plan.tirada ? [plan.tirada] : []), ...(plan.dados ?? [])];
       if (!dados.length) {
         const m = b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto });
+        if (!m) pedirDestino(p.id, plan.tarjeta);
         return m ? { ok: false as const, motivo: m } : { ok: true as const, texto: plan.texto };
       }
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
       dados.forEach(lanzarDados);
-      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => exigir(b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true })));
+      const tras = Promise.all(dados.map((t) => esperarTirada(t.id))).then(() => { exigir(b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto }, { avisar: true })); pedirDestino(p.id, plan.tarjeta); });
       return { ok: true as const, texto: plan.texto, tras };
     };
 
@@ -429,6 +438,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       plan.dados.forEach(lanzarDados);
       const hecho = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
       const tras = hecho.then(async () => {
+        if (plan.tarjeta && !plan.tarjeta.espera) pedirDestino(p.id, plan.tarjeta);
         for (const a of plan.ataques) {
           const extra: ExtraTirada = { rasgo: plan.nombre, ...(plan.iconoUrl ? { icono: plan.iconoUrl } : {}), ...(a.siguiente ? { siguiente: a.siguiente } : {}), ...(a.efectos ? { efectos: a.efectos } : {}), ...(a.objetivos ? { objetivos: a.objetivos } : {}), ...(a.alImpactar ? { alImpactar: a.alImpactar } : {}), ...(a.cobertura ? { cobertura: a.cobertura } : {}), ...(a.nota ? { nota: a.nota } : {}), ...(a.criticoSiImpacta ? { criticoSiImpacta: a.criticoSiImpacta } : {}), ...(a.ayuda ? { ayuda: a.ayuda } : {}), ...(a.alcance ? { alcance: a.alcance } : {}) };
           const tirado = await tirarYAnotar(a.tirada, extra);
@@ -581,7 +591,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (m) { avisarPermiso(m); return m; }
       if (!aplicar) return b.hacer(base, { avisar: true });
       const ef = actorDe(estado, x.lanzadorId)?.efectos.find((y) => y.id === x.efectoId);
-      const r = ef && prepararRepeticion(estado, ef, [x.actorId]);
+      const r = ef && prepararRepeticion(estado, ef, [x.actorId], undefined, x.clave.endsWith(CLAVE_FIN));
       if (!r) return 'Esa área ya no está';
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));

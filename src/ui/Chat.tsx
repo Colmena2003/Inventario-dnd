@@ -53,6 +53,7 @@ import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 import { BotonEmpuje } from './BotonEmpuje';
+import { BotonTeletransporte } from './BotonTeletransporte';
 import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
 import { AjustarTirada } from './mesa/AjustarTirada';
@@ -758,7 +759,9 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       <FilasSalvacion objetivos={z.objetivos} extra={(o) => <>
         <BotonResistencia id={l.id} z={z} actorId={o.personajeId} />
         {z.empujeAlFallar && o.salvacion && !o.salvacion.supera && <BotonEmpuje emp={z.empujeAlFallar} actorId={l.quien ?? undefined} objetivoId={o.personajeId} />}
+        {o.salvacion && !o.salvacion.supera && <BotonTeletransporte nombre={z.nombre} descripcion={z.descripcion} objetivoId={o.personajeId} fecha={l.fecha} />}
       </>} />
+      <BotonTeletransporte nombre={z.nombre} descripcion={z.descripcion} quien={l.quien} fecha={l.fecha} />
       <FilasPendientes objetivos={z.objetivos} entradaId={l.id} />
       {z.objetivos.some((o) => !o.salvacion && !o.pendiente) && (
         <ul className="tj-objetivos">

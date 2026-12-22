@@ -75,7 +75,7 @@ export type CuerpoAccionMesa =
    * prepararInstancias: numeradas y con sus PV), que entran en la campaña con la misma acción.
    */
   | { tipo: 'poner-fichas'; escenaId: string; fichas: NuevaFicha[]; instancias?: Instancia[] }
-  | { tipo: 'mover-fichas'; movs: MovimientoFicha[]; /** Van detrás de quien las agarra: se deshace con ese movimiento, no aparte. */ arrastradas?: true }
+  | { tipo: 'mover-fichas'; movs: MovimientoFicha[]; /** Van detrás de quien las agarra: se deshace con ese movimiento, no aparte. */ arrastradas?: true; /** Se teletransporta: ni muros ni movimiento (teletransporte.ts). */ teleporta?: true }
   | { tipo: 'editar-fichas'; fichaIds: string[]; cambios: CambiosFichas }
   /** Quita las fichas del mapa; las criaturas siguen en la campaña (se retiran desde el combate). */
   | { tipo: 'quitar-fichas'; fichaIds: string[] }
@@ -255,7 +255,7 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
       const motivo = motivoMover(e, f, quien);
       if (motivo) return motivo;
       // Los muros paran a los jugadores (M-7); el Máster los atraviesa
-      if (!quien.esDm && cruzaMuro(e, f, m, m.ruta)) return 'Hay un muro en medio';
+      if (!quien.esDm && !a.teleporta && cruzaMuro(e, f, m, m.ruta)) return 'Hay un muro en medio';
     }
   }
   return null;

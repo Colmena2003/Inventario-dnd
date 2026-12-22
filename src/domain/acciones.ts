@@ -8,6 +8,7 @@
 // `aplicarAccion` es el reductor: comprueba el permiso (`motivoAccion`) sobre el estado al que se aplica y llama a
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
+import { trasDanoConjuro } from './trasDanoConjuro';
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { sincronizarCirculos } from './circulosDruida';
 import { cambiarForma, motivoCambio, sincronizarPolimorfos } from './polimorfar';
@@ -838,7 +839,10 @@ function reducir(e: Estado, a: Accion): Estado {
       return { ...conTarjeta, records };
     }
     case 'dano-conjuro': {
-      const r = aplicarDanoConjuro(e, a.entradaId, a.entradas, a.plan);
+      const dado = aplicarDanoConjuro(e, a.entradaId, a.entradas, a.plan);
+      const r = trasDanoConjuro(e, dado, {
+        entradaId: a.entradaId, clave: a.entradas[0]?.id ?? a.entradaId, fecha: a.fecha, ids: a.plan.danos.map((x) => x.personajeId), superan: new Set(a.plan.golpes.filter((x) => x.supera).map((x) => x.personajeId)),
+      });
       return r === e ? e : { ...r, records: a.plan.tiradas.reduce((rec, { tirada }) => sumarTirada(rec, tirada, {}), r.records) };
     }
     case 'salvacion-muerte': return aplicarSalvacionMuerte(e, a.plan);
@@ -952,7 +956,10 @@ function reducir(e: Estado, a: Accion): Estado {
       const rolQ = a.quien.rol;
       const base = { id: a.entradaId, fecha: a.fecha, autor: actor, ...(rolQ?.tipo === 'dm' ? { quien: QUIEN_DM } : rolQ?.tipo === 'jugador' ? { quien: rolQ.personajeId } : {}), tipo: 'aplicacion' as const };
       if (a.tipo === 'proponer-aplicacion') return proponer(e, base, a.peticion);
-      return aplicar(e, base, a.peticion);
+      const r = aplicar(e, base, a.peticion);
+      const hecha = (r.registro ?? []).find((x) => x.id === a.entradaId);
+      if (r === e || hecha?.tipo !== 'aplicacion' || hecha.cura) return r;
+      return trasDanoConjuro(e, r, { entradaId: hecha.respondeA ?? hecha.tiradaId, clave: a.entradaId, fecha: a.fecha, ids: hecha.objetivos.map((x) => x.id) });
     }
     case 'deshacer-aplicacion': return deshacer(e, a.entradaId);
     case 'pedir-tirada': {

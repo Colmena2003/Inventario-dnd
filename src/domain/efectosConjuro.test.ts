@@ -89,7 +89,7 @@ describe('la tabla', () => {
       if (!r?.falla) continue;
       const antes = orcoDe(mesa(ed, rasgo(f.nombre, ed)));
       const despues = orcoDe(lanzar(f.nombre, ed, { tipo: /beast|animal/i.test(f.nombre) ? 'beast' : undefined, modo: f.conjuro.modos?.[0].nombre, elegido: f.conjuro.elige?.opciones[0] }));
-      if (JSON.stringify([antes.efectos, antes.condiciones, antes.agotamiento]) === JSON.stringify([despues.efectos, despues.condiciones, despues.agotamiento])) vacios.push(`${f.nombre} ${ed}`);
+      if (JSON.stringify([antes.pvActual, antes.efectos, antes.condiciones, antes.agotamiento]) === JSON.stringify([despues.pvActual, despues.efectos, despues.condiciones, despues.agotamiento])) vacios.push(`${f.nombre} ${ed}`);
     }
     expect(vacios).toEqual([]);
   });

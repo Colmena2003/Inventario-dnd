@@ -119,6 +119,15 @@ try {
       await pagina.waitForTimeout(300);
       if (!hay('quieto')) { await pagina.getByRole('button', { name: /^Lanzar$/ }).last().click(); await pagina.waitForTimeout(1500); }
     }
+    // La casilla a la que se teletransporta, en casillas desde su ficha: --salta 3,2 (con --quieto, sin pulsar)
+    if (opcion('salta')) {
+      const [dx, dy] = opcion('salta')!.split(',').map(Number), b = (await pagina.locator('.mf').nth(pj).boundingBox())!;
+      const en = { x: b.x + b.width / 2 + dx * b.width, y: b.y + b.height / 2 + dy * b.width };
+      await pagina.waitForTimeout(500);
+      await pagina.mouse.move(en.x, en.y, { steps: 4 });
+      if (!hay('quieto')) await pagina.mouse.click(en.x, en.y);
+      await pagina.waitForTimeout(900);
+    }
     // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
     if (opcion('luego')) {
       await pagina.waitForTimeout(4500);

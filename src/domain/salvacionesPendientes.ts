@@ -7,9 +7,9 @@
 //
 // Con el automatismo «Cada uno tira su salvación» apagado, todo se tira al momento, como antes.
 
-import { actorDe, cambiarCondicionesActor, danarAjustado } from './actor';
+import { actorDe, cambiarCondicionesActor, danarAjustado, fijarPvActor } from './actor';
 import { automatico } from './automatismos';
-import { cdConcentracion } from './automatizacion';
+import { cdConcentracion, fijarSalvacionesMuerte, SALVACIONES_MUERTE } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
 import { colchon, pvGuarda } from './guardas';
 import { azar, total, type Tirada } from './dados';
@@ -31,6 +31,8 @@ export interface Consecuencia {
   efectos?: EfectoTemporal[];
   /** Pierde la concentración (Aguanieve, Terremoto). */
   rompe?: true;
+  /** Muere, sin salvaciones de muerte (Palabra de poder: matar). */
+  muere?: true;
   /** Niveles de agotamiento que gana. */
   agotamiento?: number;
   /** Condiciones que se le quitan (soltarse de un agarre). */
@@ -127,6 +129,10 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
   if (c.quitar?.length) r = cambiarCondicionesActor(r, id, { quitar: c.quitar });
   for (const ef of c.efectos ?? []) r = aplicarEfecto(r, [id], ef);
   if (c.rompe) r = terminarConcentracion(r, id);
+  if (c.muere) {
+    r = fijarPvActor(r, id, 0, 0);
+    if (r.personajes.some((p) => p.id === id)) r = fijarSalvacionesMuerte(r, id, { fallos: SALVACIONES_MUERTE });
+  }
   if (c.agotamiento) r = cambiarCondicionesActor(r, id, { agotamiento: (actorDe(r, id)?.agotamiento ?? 0) + c.agotamiento });
   const m = c.mueve;
   if (m && r.fichas) r = { ...r, fichas: r.fichas.map((f) => (f.id === m.fichaId && f.x === m.de.x && f.y === m.de.y ? { ...f, ...m.a } : f)) };

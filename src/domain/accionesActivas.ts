@@ -82,6 +82,7 @@ const TABLA: Record<string, Entrada> = {
       modificadores: [{ objetivo: 'ventaja', texto: 'su siguiente ataque con arma', aplicaA: ['ataque:cac', 'ataque:dist'] }, { objetivo: 'danoExtra', texto: '1d8 fuerza' }, { objetivo: 'velocidad', valor: 30 }],
     } },
   }),
+  'far step': igual('Saltar', BA, 'You teleport up to 60 feet to an unoccupied space you can see.', { tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 } }),
   'aura of vitality': igual('Curar', BA, 'Una criatura del aura recupera 2d6 PV'),
   "bigby's hand": { 2014: bigby('4d8', '2d6', '2014'), 2024: bigby('5d8', '4d6', '2024') },
   'blade of disaster': igual('Atacar', BA, 'Mueve la hoja y ataca dos veces', { conjuro: { ataques: { base: 2 } } }),
