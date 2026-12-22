@@ -1,7 +1,7 @@
 import type { Novedad } from '../novedades';
 
 export default {
-  id: '2026-12-22-1650',
+  id: '2026-12-22-1730',
   titulo: 'La Mesa, en el móvil',
   cambios: [
     { tipo: 'arreglo', texto: 'En tableta y móvil, Ajustes y Diario del menú de la Mesa ya se abren: antes los pulsabas y no salía nada.' },
