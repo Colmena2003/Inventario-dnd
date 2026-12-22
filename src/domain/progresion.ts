@@ -272,6 +272,23 @@ function faltaEnOpcion(cat: Catalogo, eleccion: EleccionClase, o: OpcionElegida,
   return falta;
 }
 
+/** Lo que falta en lo que se cambia por otra cosa de lo que ya tenía, con lo que pida la opción que entra. */
+export function faltaAlCambiar(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?: Personaje): string[] {
+  if (!p || !d.cambios) return [];
+  const falta = faltaEnCambios(cat, g, d, p);
+  const nivelPj = nivelTotal(p) + 1;
+  const fuera = new Set(quitadosPorCambios(cat, g, d, p).map((h) => h.id));
+  const queda = { ...p, habilidades: (p.habilidades ?? []).filter((h) => !fuera.has(h.id)) };
+  const tendra = new Set([...queda.habilidades.map((h) => h.nombre), ...Object.values(d.elecciones ?? {}).flat().map((o) => o.nombre)]);
+  for (const c of cambiosDeNivel(cat, g, p)) {
+    const e = d.cambios[c.id], sale = saleDe(c, e);
+    if (!c.eleccion || !e?.opcion || !sale) continue;
+    if (e.opcion.nombre === sale.h.nombre && !fichaDeOpcion(cat, c.eleccion, e.opcion.nombre)?.repetible) falta.push(`${c.titulo}: ${sale.h.nombre} no puede entrar por sí misma`);
+    else falta.push(...faltaEnOpcion(cat, c.eleccion, e.opcion, g.nivel, nivelPj, tendra, queda, d));
+  }
+  return falta;
+}
+
 /** Lo que falta por decidir de ese nivel, en frases para el jugador. Vacío: se puede aplicar. */
 export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?: Personaje): string[] {
   const falta: string[] = [];
@@ -304,19 +321,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
     if (elegidas.length !== nuevas || new Set(elegidas.map((o) => o.nombre)).size !== nuevas) { falta.push(`${eleccion.nombre}: elige ${nuevas}`); continue; }
     for (const o of elegidas) falta.push(...faltaEnOpcion(cat, eleccion, o, g.nivel, nivelPj, yaTiene, p, d));
   }
-  // Lo que se cambia por otra cosa de lo que ya tenía
-  falta.push(...faltaEnCambios(cat, g, d, p));
-  if (p && d.cambios) {
-    const fuera = new Set(quitadosPorCambios(cat, g, d, p).map((h) => h.id));
-    const queda = { ...p, habilidades: (p.habilidades ?? []).filter((h) => !fuera.has(h.id)) };
-    const tendra = new Set([...queda.habilidades.map((h) => h.nombre), ...Object.values(d.elecciones ?? {}).flat().map((o) => o.nombre)]);
-    for (const c of cambiosDeNivel(cat, g, p)) {
-      const e = d.cambios[c.id], sale = saleDe(c, e);
-      if (!c.eleccion || !e?.opcion || !sale) continue;
-      if (e.opcion.nombre === sale.h.nombre && !fichaDeOpcion(cat, c.eleccion, e.opcion.nombre)?.repetible) falta.push(`${c.titulo}: ${sale.h.nombre} no puede entrar por sí misma`);
-      else falta.push(...faltaEnOpcion(cat, c.eleccion, e.opcion, g.nivel, nivelPj, tendra, queda, d));
-    }
-  }
+  falta.push(...faltaAlCambiar(cat, g, d, p));
   if (g.conjuros) {
     const ids = d.conjuros ?? [];
     const elegidos = ids.map((id) => cat.conjuros.find((x) => x.id === id));
