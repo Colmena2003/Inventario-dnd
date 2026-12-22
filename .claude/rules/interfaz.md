@@ -18,6 +18,7 @@ paths:
 | Espacios de conjuro | `CasillaEspacios` (`ui/EspaciosConjuro.tsx`) |
 | Token de alguien | `ui/Token.tsx`, el único |
 | Elegir entre opciones | `ui/CartasEleccion.tsx`; al crear o subir de nivel, `creador/Selector.tsx` con el icono de `iconosEleccion.tsx` |
+| Las seis características, si llevan icono | `iconoCar` (`ui/iconosEleccion.tsx`): los oficiales, con su marco |
 | Repartir puntos de característica | `creador/EscudosMejora.tsx` |
 | Iconos de interfaz | `ui/iconos.ts`, `ui/iconosJuego.ts` (game-icons.net, CC BY 3.0) |
 

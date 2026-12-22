@@ -61,8 +61,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **Ampliado el mismo día:** se cambia también lo aprendido con Eldritch Adept, Fighting Initiate y Metamagic Adept, una pericia del bardo de 2014 y los conjuros
   propios de Aberrant Mind y Clockwork Soul (`HabilidadPj.enLugarDe` evita que vuelva el que salió). El artífice de 2024 elige sus planos al crear y al subir
   (`domain/planesArtifice.ts`): a la ficha va el plano, en nota; el objeto creado se añade a mano a la mochila. La auditoría baja de 8 huecos a 3.
-- **Falta:** un artífice de 2024 creado antes de este cambio no recibe los planos de los niveles que ya tenía (solo los nuevos). Alma divina de 2014: la app no
-  pide la afinidad ni da su conjuro.
+- **Falta:** un artífice de 2024 creado antes de este cambio no recibe los planos de los niveles que ya tenía (solo los nuevos).
+- **Iconos de las características:** los oficiales con su marco (`src/assets/bg3/car-*.webp`, de bg3.wiki; decidido por la dueña), con `iconoCar`.
 
 **2026-12-22 · Las cifras, con una sola letra y a la misma altura** (`src/styles/cifras.css`, `src/styles/fuentes/`, sin SQL). A la dueña le molestaba que en
 «52» cada cifra saliera a un nivel: Alegreya las trae de estilo antiguo. Ahora los dígitos son de Eczar en toda la web, los tokens y los dados

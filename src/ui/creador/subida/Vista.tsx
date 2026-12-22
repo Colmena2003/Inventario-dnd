@@ -44,7 +44,7 @@ export function Vista({ p, a, b, anade, quita = [] }: { p: Personaje; a: FotoPer
       <div className="sn-cars">
         {CARS.map((c) => {
           const cambia = a.car[c] !== b.car[c];
-          return <div key={c} className={cambia ? 'sube' : ''} title={NOMBRE_CAR[c]}><small>{ABREV_CAR[c]}</small><b key={b.car[c]}>{b.car[c]}</b><span>{conSigno(b.mod[c])}</span></div>;
+          return <div key={c} className={cambia ? 'sube' : ''} title={NOMBRE_CAR[c]}><img src={iconoCar(c) ?? ''} alt="" /><small>{ABREV_CAR[c]}</small><b key={b.car[c]}>{b.car[c]}</b><span>{conSigno(b.mod[c])}</span></div>;
         })}
       </div>
       <div className="sn-vista-cuerpo">

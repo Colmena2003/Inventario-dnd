@@ -10,9 +10,8 @@ import { IconoRasgo } from './glifos';
 import { IconoObjeto } from './piezas';
 import { iconoArma, iconoBg3Archivo, iconoBg3DeNombre } from './iconosBg3';
 
-/** Las seis características, con el icono del conjuro que sube cada una (Fuerza de toro, Gracia felina…). */
-const CAR: Record<Caracteristica, string> = { fue: 'bull-s-strength', des: 'cat-s-grace', con: 'bear-s-endurance', int: 'fox-s-cunning', sab: 'owl-s-wisdom', car: 'eagle-s-splendour' };
-export const iconoCar = (c: Caracteristica) => iconoBg3Archivo(CAR[c]);
+/** Las seis características: su icono oficial con marco (bg3.wiki, Category:Ability_score_icons). */
+export const iconoCar = (c: Caracteristica) => iconoBg3Archivo(`car-${c}`);
 
 const HABILIDAD: Record<Habilidad, string> = {
   acrobacias: 'acrobatics', arcanos: 'arcana', atletismo: 'athletics', engano: 'deception', historia: 'history', interpretacion: 'performance', intimidacion: 'intimidation', investigacion: 'investigation',
