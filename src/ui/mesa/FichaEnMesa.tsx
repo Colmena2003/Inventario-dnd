@@ -9,6 +9,13 @@ import { VentanasBolsas } from '../Bolsas';
 import { Individual } from '../Individual';
 import { ALTO, ANCHO_MIN, useLienzo } from '../lienzo';
 
+/** Si para caber hay que encogerla más que esto, la letra no se lee. */
+const LEGIBLE = 0.45;
+/** La escala en un móvil: la primera columna (datos) ocupa todo el ancho y lo demás se ve arrastrando. */
+const ESCALA_MOVIL = 0.6;
+/** Los márgenes de la ficha de escritorio (el menú y la barra de arriba), que en el móvil sobran. */
+const MARGEN = { x: 112, y: 80 };
+
 export function FichaEnMesa({ personajeId, onCerrar, onCompendio }: { personajeId: string; onCerrar: () => void; onCompendio: () => void }) {
   const { estado } = useCofre();
   const avisar = useAvisar();
@@ -28,21 +35,30 @@ export function FichaEnMesa({ personajeId, onCerrar, onCompendio }: { personajeI
   useEffect(() => { if (!p) onCerrar(); }, [p, onCerrar]);
   if (!p) return null;
   // La ficha está pensada para el lienzo de escritorio: en compacto (tableta) se encoge entera hasta caber. Sin esto, sus
-  // tres columnas se montaban unas sobre otras y se salían por abajo.
-  const k = Math.min(ancho / ANCHO_MIN, alto / ALTO);
+  // tres columnas se montaban unas sobre otras y se salían por abajo. En un móvil, encogida del todo no se leería:
+  // se arrastra para ver el resto, con la cabecera fija.
+  const cabe = Math.min(ancho / ANCHO_MIN, alto / ALTO);
+  const movil = compacto && cabe < LEGIBLE;
+  const k = movil ? ESCALA_MOVIL : cabe;
   const encogida: CSSProperties | undefined = compacto
-    ? { inset: 'auto', width: ANCHO_MIN, height: ALTO, left: (ancho - ANCHO_MIN * k) / 2, top: (alto - ALTO * k) / 2, transform: `scale(${k})`, transformOrigin: '0 0' }
+    ? { inset: 'auto', width: ANCHO_MIN, height: ALTO, left: movil ? -MARGEN.x * k : (ancho - ANCHO_MIN * k) / 2, top: movil ? -MARGEN.y * k : (alto - ALTO * k) / 2, transform: `scale(${k})`, transformOrigin: '0 0' }
     : undefined;
+  const cabecera = (
+    <header className="mesa-ficha-cab">
+      <h2>Ficha de <b>{p.nombre}</b></h2>
+      <button type="button" className="btn sec" onClick={onCerrar}>{movil ? 'Volver' : 'Volver al tablero'} <span aria-hidden="true">✕</span></button>
+    </header>
+  );
+  const hoja = (
+    <div className="mesa-ficha-hoja" style={encogida}>
+      {!movil && cabecera}
+      <Individual personajeId={p.id} busqueda="" avisar={avisar} onCompendio={onCompendio} />
+      <VentanasBolsas busqueda="" />
+    </div>
+  );
   return (
-    <div className="mesa-ficha" role="dialog" aria-modal="true" aria-label={`Ficha de ${p.nombre}`}>
-      <div className="mesa-ficha-hoja" style={encogida}>
-        <header className="mesa-ficha-cab">
-          <h2>Ficha de <b>{p.nombre}</b></h2>
-          <button type="button" className="btn sec" onClick={onCerrar}>Volver al tablero <span aria-hidden="true">✕</span></button>
-        </header>
-        <Individual personajeId={p.id} busqueda="" avisar={avisar} onCompendio={onCompendio} />
-        <VentanasBolsas busqueda="" />
-      </div>
+    <div className={`mesa-ficha ${movil ? 'movil' : ''}`} role="dialog" aria-modal="true" aria-label={`Ficha de ${p.nombre}`}>
+      {movil ? <>{cabecera}<div className="mesa-ficha-rueda"><div style={{ position: 'relative', overflow: 'hidden', width: (ANCHO_MIN - MARGEN.x) * k, height: (ALTO - MARGEN.y) * k }}>{hoja}</div></div></> : hoja}
     </div>
   );
 }
