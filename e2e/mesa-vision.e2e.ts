@@ -1,4 +1,4 @@
-// M-7 (docs/hoja-de-ruta/PC1-MESA.md, diseno/Vision.dc.html): muros, puertas, visión y luz con dos navegadores, el
+// M-7 (docs/archivo/PC1-MESA.md, diseno/Vision.dc.html): muros, puertas, visión y luz con dos navegadores, el
 // Máster y una jugadora, contra el Supabase de mentira de este PC (sin nube, con el SQL 24 de las puertas). Un muro con
 // una puerta separa a Blancanieves del lobo: la jugadora no puede cruzarlo; con la visión encendida deja de ver al lobo
 // hasta que abre la puerta (ella misma); de noche lo pierde otra vez hasta que el Máster pone una luz junto a él. El

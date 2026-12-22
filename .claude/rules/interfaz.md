@@ -1,0 +1,34 @@
+---
+paths:
+  - "src/ui/**"
+  - "src/styles/**"
+  - "src/dados/**"
+  - "diseno/**"
+---
+# Interfaz
+
+| Para pintar | Usa siempre |
+|---|---|
+| Acción, adicional, reacción | `IconoAccion` / `CosteConIcono` (`ui/IconoAccion.tsx`); esos iconos no se cambian ni se sustituyen por texto |
+| Rasgos, dotes, recursos, armas base | `ui/iconosBg3.ts` |
+| Tipos de daño y defensas | `ui/danoBg3.tsx`, con su icono y su color |
+| Condiciones | `IconoCondicion`: iconos propios, no los de BG3 |
+| Conjuros | su `iconoUrl` (hojas de la dueña, skill `integrar-iconos`) |
+| Monedas | `Moneda` y `Dinero` / `Precio` / `ValorPo`; nunca «PO» escrito ni emojis |
+| Espacios de conjuro | `CasillaEspacios` (`ui/EspaciosConjuro.tsx`) |
+| Token de alguien | `ui/Token.tsx`, el único |
+| Elegir entre opciones | `ui/CartasEleccion.tsx`; en el creador, las piezas de `creador/piezasCreador.tsx` |
+| Iconos de interfaz | `ui/iconos.ts`, `ui/iconosJuego.ts` (game-icons.net, CC BY 3.0) |
+
+- **Letra:** `--f-titulo` (Cinzel) para títulos y rótulos; `--f-datos` (Alegreya Sans) para textos; cifras en Alegreya
+  (`--f-texto`, o `--fx-cifras` en la ficha).
+- **Color y materiales:** variables de `styles/tema.css`, `sistema.css` y `--fx-*` de `ficha.css`. Un CSS por zona, importado por su
+  pantalla si esta se carga aparte. Las clases son globales: usa el prefijo de la zona y busca que no exista ya.
+- La pantalla llama al store (`useCofre()`), que devuelve el motivo si algo no se puede: enséñalo, no lo repitas en la pantalla.
+- Un sistema nuevo es una **herramienta de campaña**: `HERRAMIENTAS` (`domain/herramientas.ts`), icono en `ASPECTO`
+  (`ui/Herramientas.tsx`) y `usa(estado, id)` donde se pinte. A medias, `pronto: true`.
+- Menos clics: lo que tiene una sola opción se hace; la ventana se abre solo si hay algo que elegir; se recuerda la última
+  elección. Nada de `alert` ni `confirm` del navegador.
+- Animación corta, que se pueda saltar, y respetando `prefers-reduced-motion`.
+- **Una pantalla nueva entera** pide antes su hoja en `diseno/` y el visto bueno de la dueña. Mejorar una que ya existe, no.
+- Míralo de verdad: `npx tsx scripts/captura.ts` (opciones en su cabecera) da una captura con la party de ejemplo.

@@ -1,5 +1,7 @@
 # Hoja de ruta · PC 1 · Bloque MESA (el tablero virtual)
 
+> **Archivado el 2026-12-22.** Historia, no instrucciones: lo vigente está en `AGENTS.md` y `docs/HOJA-DE-RUTA.md`.
+
 > Escrita el 2026-11-30 tras un análisis completo del proyecto. Este archivo es para **el primer ordenador** (cuenta
 > Colmena2003, el de siempre, con la memoria de Claude, el `.env` y el MCP de Supabase). El segundo ordenador sigue
 > `PC2-COFRE.md` **a la vez**: los dos bloques están repartidos para no pisarse. Lo hecho se apunta en
@@ -77,7 +79,7 @@ Las reglas son las mismas que en `PC2-COFRE.md` §3 y §4. En corto:
 - SQL: siguiente número libre en `main`; las funciones que se redefinen enteras llevan
   `-- redefine <función> desde <archivo>.sql` y parten de la última versión (`sqlCadena.test.ts` lo comprueba); se
   aplica solo lo que está en `main`, en orden, mirando antes `list_migrations`, y **con permiso para cada paso**.
-- **La fase 3 (pasar JZSWK8 y las demás campañas a tablas) la hace el PC 2** (su tarea C-1). Antes de probar el
+- **La fase 3 (pasar <campaña-principal> y las demás campañas a tablas) la hace el PC 2** (su tarea C-1). Antes de probar el
   tablero con la campaña real, mira en `ESTADO-COFRE.md` si ya está.
 - Necesita el «sí» de la dueña: aplicar SQL, borrar datos y cada hoja de diseño antes de programarla. Subir y fusionar,
   no (ver arriba).

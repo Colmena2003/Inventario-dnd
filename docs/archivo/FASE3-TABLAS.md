@@ -1,5 +1,7 @@
 # Fase 3 de A1.5: pasar las campañas reales a tablas
 
+> **Archivado el 2026-12-22.** Historia, no instrucciones: lo vigente está en `AGENTS.md` y `docs/HOJA-DE-RUTA.md`.
+
 Preparado el 2026-11-29. **Nada de esto se ha hecho todavía.** Cada paso marcado con 🔒 necesita el «sí» de la dueña,
 dado para ese paso en concreto. Nunca durante una partida.
 
@@ -24,8 +26,8 @@ INC-2 e INC-3; rama `cofre/incidencias`):
 Comprobado en la base de este PC: aplicar `02`, `10`, `11` y `15` después de `12`–`14` deja lo mismo que el orden de
 número (33 funciones, 172 columnas, políticas y disparadores iguales). Todos se pueden aplicar dos veces.
 
-Campañas en el servidor (8): en una fila `JZSWK8` (la de la dueña), `253UKZ` (la party importada del primer Cofre),
-`WUDZH9` y `52GC2C`; ya en tablas `88288R`, `PB4AH7`, `VFTBPQ` (vacía) e `YHB5TM`. Solo se pasan las que la dueña
+Campañas en el servidor (8): en una fila `<campaña-principal>` (la de la dueña), `<campaña-B>` (la party importada del primer Cofre),
+`<campaña-C>` y `<campaña-D>`; ya en tablas `<campaña-E>`, `<campaña-F>`, `<campaña-G>` (vacía) e `<campaña-H>`. Solo se pasan las que la dueña
 confirme.
 
 **Ojo:** desde que `.env` va en git, `npx tsx scripts/probar-tablas.ts` sin `--local` va contra el servidor real.
@@ -38,10 +40,10 @@ crea una campaña `PRUEBAxxxx` con usuarios de usar y tirar, la comprueba y la b
 
 ## 2. Copias de seguridad y foto de cada campaña
 
-En cada campaña real que la dueña confirme (`JZSWK8`; la guía de traspaso nombra también `253UKZ`, `WUDZH9` y `52GC2C`, que hay que confirmar de quién son): Ajustes › Datos de la
+En cada campaña real que la dueña confirme (`<campaña-principal>`; la guía de traspaso nombra también `<campaña-B>`, `<campaña-C>` y `<campaña-D>`, que hay que confirmar de quién son): Ajustes › Datos de la
 campaña › «Descargar una copia» (o, con el MCP, `select estado from parties where id = '…'` guardado en un archivo).
 Mientras siguen en una fila, la copia lo lleva todo. Guardar los archivos FUERA del repositorio (llevan datos de los
-jugadores): `/home/eva/VICTOR MAES/copias-c1/` en el PC 2. Después:
+jugadores): una carpeta fuera del repositorio. Después:
 `npx tsx scripts/foto-campana.ts --foto <carpeta> copia-*.json` saca un `.md` legible de cada una (cada personaje con
 nivel, PV, conjuros, inventario…). Tras pasar a tablas, `--comparar antes.json despues.json` (el «después» puede ser el
 JSON de `select public.estado_de_tablas('<código>')`) dice si falta o cambia algo. Al acabar se borran copias y fotos.
@@ -49,12 +51,12 @@ JSON de `select public.estado_de_tablas('<código>')`) dice si falta o cambia al
 ## 3. Ensayo en este PC, sin servidor
 
 ```bash
-npx tsx scripts/ensayo-tablas.ts copia-JZSWK8.json copia-253UKZ.json …
+npx tsx scripts/ensayo-tablas.ts copia-<campaña-principal>.json copia-<campaña-B>.json …
 ```
 
 Pasa cada copia a tablas en la base de este PC con el mismo SQL del servidor, la vuelve a montar y la compara con la
 original; luego la lee como DM y como el jugador de cada personaje. Debe decir «Nada perdido ni cambiado» en cada una.
-El 2026-11-21 un ensayo así con JZSWK8 solo cambió el orden de 4 entradas del registro con la misma hora. Probado con
+El 2026-11-21 un ensayo así con <campaña-principal> solo cambió el orden de 4 entradas del registro con la misma hora. Probado con
 `--princesas` (la campaña de prueba): limpio.
 
 ## 4. 🔒 Publicar la web nueva y esperar
@@ -64,8 +66,8 @@ que todos los jugadores hayan recargado (al menos un día, fuera de partida).
 
 ## 5. 🔒 Pasar a tablas, una campaña cada vez
 
-En el *SQL Editor*: `select public.pasar_a_tablas('JZSWK8');` (devuelve `true`). Guarda antes una copia en `respaldos`.
-Abrir la campaña como DM y como un jugador y comprobar que todo está. Si algo va mal: `select public.volver_a_fila('JZSWK8');`
+En el *SQL Editor*: `select public.pasar_a_tablas('<campaña-principal>');` (devuelve `true`). Guarda antes una copia en `respaldos`.
+Abrir la campaña como DM y como un jugador y comprobar que todo está. Si algo va mal: `select public.volver_a_fila('<campaña-principal>');`
 la devuelve a su fila. Luego las demás.
 
 ## 6. 🔒 Cerrar el camino viejo (cada cosa con su permiso, más adelante)

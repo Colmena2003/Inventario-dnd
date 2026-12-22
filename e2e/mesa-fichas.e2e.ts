@@ -1,4 +1,4 @@
-// M-2 (docs/hoja-de-ruta/PC1-MESA.md): las fichas en el mapa con dos navegadores, el Máster y una jugadora, contra el
+// M-2 (docs/archivo/PC1-MESA.md): las fichas en el mapa con dos navegadores, el Máster y una jugadora, contra el
 // Supabase de mentira de este PC (sin nube). La escena del grupo lleva cuatro fichas: la de la jugadora, la de otra
 // princesa, un lobo a la vista y otro escondido, que a ella no le llega ni por la red. La jugadora mueve la suya (el
 // Máster lo ve), no puede coger la de otra y, con el movimiento parado por el Máster, tampoco la suya.

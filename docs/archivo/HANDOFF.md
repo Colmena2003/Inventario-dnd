@@ -1,5 +1,7 @@
 # Traspaso: Inventario compartido para una party de D&D
 
+> **Archivado el 2026-12-22.** Historia, no instrucciones: lo vigente está en `AGENTS.md` y `docs/HOJA-DE-RUTA.md`.
+
 Este documento es para un agente de código (Claude Code) que va a construir la aplicación a partir de un diseño ya cerrado. Lo escribió el asistente que hizo el diseño. Léelo entero antes de proponer arquitectura.
 
 ## 1. Qué es

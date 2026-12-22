@@ -1,4 +1,4 @@
-// M-5 (docs/hoja-de-ruta/PC1-MESA.md, diseno/Niebla.dc.html): la niebla manual con dos navegadores, el Máster y una
+// M-5 (docs/archivo/PC1-MESA.md, diseno/Niebla.dc.html): la niebla manual con dos navegadores, el Máster y una
 // jugadora, contra el Supabase de mentira de este PC (sin nube). El Máster tapa todo: la jugadora deja de ver al lobo
 // (su propia ficha la sigue viendo); el Máster mira como jugador y tampoco lo ve; destapa un rectángulo alrededor del
 // lobo y la jugadora lo ve otra vez. Cómo se pinta la niebla en el lienzo (translúcida u opaca) se mira a mano.

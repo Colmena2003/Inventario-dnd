@@ -1,6 +1,8 @@
-# Estado del bloque MESA (PC 1)
+# Diario de la Mesa
 
-Lo escribe **solo el PC 1** (`PC1-MESA.md`). El PC 2 lo lee para saber qué hay y qué se le pide. Lo más nuevo, arriba.
+El tablero y las herramientas del Máster. Es un registro de lo hecho, no una lista de tareas (esa es
+`docs/HOJA-DE-RUTA.md`). Lo escribe quien hace el cambio. Lo más nuevo, arriba. «PC 1» y «PC 2» son los dos ordenadores con
+los que se trabajó hasta diciembre de 2026.
 Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si hay SQL esperando permiso.
 
 ## Pide al Cofre
@@ -669,13 +671,13 @@ desde `main` con este diario; sin SQL). Detalle de cada fallo en `INCIDENCIAS.md
 **2026-12-01 · B1 fusionado y SQL 16 aplicado.** PR #17 (`mesa/b1-escenas`) fusionado en `main` con el «sí» de la dueña
 (commit `9c7b550`). `16-escenas.sql` aplicado en el servidor con permiso (migración `16-escenas`); comprobado: tabla
 `e_escenas` con RLS, las cinco funciones nuevas, una escena preparada no le llega a un jugador y
-`estado_de_tablas('JZSWK8')` sigue dando sus 5 personajes. Ya se pueden crear escenas en las campañas en tablas.
+`estado_de_tablas('<campaña-principal>')` sigue dando sus 5 personajes. Ya se pueden crear escenas en las campañas en tablas.
 - Falta de B1: M-1d (con M-2) y M-1g (tableta de verdad, la dueña). Siguiente: M-2 en `mesa/b2-fichas`.
 
 **2026-11-30 · B1 subido para su PR, y el servidor de C-1 hecho por el PC 1** (INC-4 en `cofre/incidencias`).
 - `mesa/b1-escenas` (con `mesa/b1-lienzo` dentro) al día con `main`: 1024 pruebas y build en verde. Subida a GitHub
   con permiso de la dueña para abrir el PR; **sin fusionar**.
-- **Servidor:** aplicados `02`, `10`, `11` y `15` y pasadas a tablas `JZSWK8` y `253UKZ` (detalle en INC-4). El
+- **Servidor:** aplicados `02`, `10`, `11` y `15` y pasadas a tablas `<campaña-principal>` y `<campaña-B>` (detalle en INC-4). El
   tablero ya se puede probar con la campaña real en tablas, **pero solo cuando esté el `16-escenas.sql`**. Va después
   de fusionar el PR, con permiso. Hasta entonces, crear escenas en una campaña en tablas falla en el servidor
   («fila no válida»).

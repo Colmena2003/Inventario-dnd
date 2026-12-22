@@ -476,9 +476,9 @@ Arreglado hoy:
    `estado_de_tablas` entero: notas del DM, mensajes privados, bolsas privadas y criaturas ocultas. `resumen_parties`
    daba además los personajes con sus notas del DM. `supabase/28-cerrar-una-fila.sql`: `leer_party` falla con una
    campaña en tablas y pide recargar; `resumen_parties` quita `notasDm`. Antes se miraron los registros de la API: en
-   24 h, ninguna llamada a `leer_party` ni a `guardar_party`. Comprobado como `anon`: `leer_party('WUDZH9')` falla y
+   24 h, ninguna llamada a `leer_party` ni a `guardar_party`. Comprobado como `anon`: `leer_party('<campaña-C>')` falla y
    el resumen sale sin notas.
-2. **WUDZH9 y 52GC2C pasadas a tablas** con `pasar_a_tablas` (respaldo en `respaldos`). Ya no queda ninguna campaña en
+2. **<campaña-C> y <campaña-D> pasadas a tablas** con `pasar_a_tablas` (respaldo en `respaldos`). Ya no queda ninguna campaña en
    una fila. `leer_party`, `guardar_party` y `crear_party` siguen para las campañas que se crean en una fila y pasan a
    tablas al momento (o se quedan si el navegador no tiene sesión).
 3. **[Leve] Dar de baja un personaje dejaba cabos sueltos.** `eliminar-personaje` acaba lo que mantenía con

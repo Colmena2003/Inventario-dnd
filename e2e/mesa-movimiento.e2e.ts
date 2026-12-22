@@ -1,4 +1,4 @@
-// M-3 (docs/hoja-de-ruta/PC1-MESA.md, diseno/Movimiento.dc.html): mover y medir con dos navegadores, el Máster y una
+// M-3 (docs/archivo/PC1-MESA.md, diseno/Movimiento.dc.html): mover y medir con dos navegadores, el Máster y una
 // jugadora, contra el Supabase de mentira de este PC (sin nube). La jugadora arrastra su ficha con un punto intermedio:
 // ve la ruta y su coste, y el Máster ve su fantasma mientras arrastra. Luego mide con la regla (M) y el Máster ve la
 // medida. Lo de combate (lo que queda, el aviso de ataque de oportunidad, las acciones comunes) no entra aquí: una copia

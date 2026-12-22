@@ -1,6 +1,6 @@
 ---
 name: integrar-iconos
-description: Integra en la app una hoja de iconos hecha con ChatGPT (conjuros, condiciones u otro tipo). Úsala cuando la usuaria pase una imagen con varios iconos y pida meterlos, integrarlos o cortarlos, por ejemplo «hoja 2 de conjuros» o «condiciones: ensangrentado, concentracion, sorprendido».
+description: Integra en la app una hoja de iconos hecha con ChatGPT (conjuros, condiciones u otro tipo). Úsala cuando la dueña pase una imagen con varios iconos y pida meterlos, integrarlos o cortarlos, por ejemplo «hoja 2 de conjuros» o «condiciones: ensangrentado, concentracion, sorprendido».
 ---
 
 # Integrar una hoja de iconos
@@ -11,7 +11,7 @@ Todo lo que hace falta ya está escrito: no explores el código para entender el
 
 Las imágenes del chat llegan a `<scratchpad>/../images/N.<ext>` (la más reciente es la de número más alto). Cópiala a
 `fuentes/iconos/` (está fuera de git) con un nombre que diga qué es: `hoja-02.png`, `condiciones-2.webp`…
-Si no está en el disco, pide a la usuaria que la vuelva a mandar: no intentes recrearla.
+Si no está en el disco, pide a la dueña que la vuelva a mandar: no intentes recrearla.
 
 ## 2. Córtala
 
@@ -26,12 +26,12 @@ npx tsx scripts/iconos/cortar.ts fuentes/iconos/<imagen> <tipo> [opciones]
 
 - Los nombres de archivo salen de `slugIcono`: minúsculas, sin tildes y con guiones («Concentración» → `concentracion`).
 - `--nombres a,b,c` manda sobre los nombres por defecto (orden: izquierda a derecha, arriba abajo). Úsalo siempre que
-  la hoja no sea la completa o la usuaria diga otro orden.
+  la hoja no sea la completa o la dueña diga otro orden.
 - Si la hoja no es 4×4 o los iconos no están en su casilla: `--auto`. Si al buscarlos se juntan dos: `--rejilla CxF`.
 - Un solo icono suelto (para cambiar uno): `--rejilla 1x1 --nombres "Silvery Barbs"`. Las hojas originales están en
   `fuentes/iconos/hojas/` (la 24, como `hoja-24-rejilla.png`): para rehacer todas, córtalas de nuevo y sube.
 - `--centro-blanco 7,10` (solo hojas de fondo blanco): esos iconos tienen el centro blanco a propósito.
-- Un icono que falta en la hoja (la usuaria lo dice): quita su nombre con `--nombres` y apúntalo para la siguiente.
+- Un icono que falta en la hoja (la dueña lo dice): quita su nombre con `--nombres` y apúntalo para la siguiente.
 
 ## 3. Revisa la vista previa, una sola imagen
 
@@ -49,13 +49,10 @@ npx tsx scripts/captura.ts --vista Individual --condiciones "Paralizado" --eleme
 
 Arranca y para Vite solo, crea la party de ejemplo y entra como DM. Opciones en la cabecera del script.
 
-## 5. Tests, Novedades y publicar
+## 5. Entregar
 
-1. `npx tsc --noEmit -p . && npx vitest run` (y `npm run build` si has tocado código).
-2. Si se ve algo nuevo, una entrada arriba del todo en `src/ui/novedades.ts`, con id `AAAA-MM-DD` (o con sufijo b, c…
-   si ya hay una ese día; mira la primera entrada) y contada para quien juega.
-3. Commit, push a la rama de la sesión, PR a `main` y, si la usuaria pide «meterlo en la web», fusiónalo: la web sale de
-   `main`. Antes, si `main` ha avanzado, tráelo con merge; el choque típico es en las Novedades: la entrada nueva va arriba.
+Con la skill `entregar`: pruebas, novedad (archivo nuevo en `src/ui/novedades/`, solo si se ve algo nuevo), PR y, con el sí de
+la dueña, publicar.
 
 ## Dónde se pinta cada tipo
 

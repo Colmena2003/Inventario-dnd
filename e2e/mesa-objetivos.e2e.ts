@@ -1,4 +1,4 @@
-// M-6 (docs/hoja-de-ruta/PC1-MESA.md, diseno/Combate.dc.html): apuntar con armas en el tablero, contra el Supabase de
+// M-6 (docs/archivo/PC1-MESA.md, diseno/Combate.dc.html): apuntar con armas en el tablero, contra el Supabase de
 // mentira de este PC (sin nube). Blancanieves (Hoja del Alba y jabalinas) y un lobo a 30 pies. La jugadora marca al
 // lobo con T (salen las puntas de la diana); la espada no llega y no se tira; sin objetivo, el clic en el arma pide
 // elegirlo en el mapa (Esc lo deja); la jabalina va contra el lobo y, como el lobo no puede reaccionar, «Impacta» o

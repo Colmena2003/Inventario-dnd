@@ -1,5 +1,7 @@
 # Hoja de ruta · PC 2 · Bloque COFRE (reglas, compendio, servidor y Listado C)
 
+> **Archivado el 2026-12-22.** Historia, no instrucciones: lo vigente está en `AGENTS.md` y `docs/HOJA-DE-RUTA.md`.
+
 > Escrita el 2026-11-30 tras un análisis completo del proyecto. Este archivo es para **el segundo ordenador** (la otra
 > cuenta de GitHub). El primer ordenador sigue `PC1-MESA.md` **a la vez**: los dos bloques están repartidos para no
 > pisarse. Lo que hayas hecho lo apuntas en `ESTADO-COFRE.md`, no aquí ni en `ANALISIS.md`.
@@ -90,7 +92,7 @@ Este ordenador **no tiene la memoria de Claude del PC 1**. Estas reglas la susti
 - **Iconos de conjuro propios**: skill `integrar-iconos` cuando la dueña pase una hoja de iconos.
 - **Descartado, no se propone**: importar el bestiario de 5etools (A2.3; **salvo el SRD 5.2**, ver arriba) y lo que quedaba de A.4 (notas del Máster en
   pantalla, enlaces del diario, semana/lunas/recordatorios, montones de botín de A4.5).
-- **Pruebas sin nube**: el servidor `dev` normal entra en la **campaña real** de los jugadores (JZSWK8). Para probar
+- **Pruebas sin nube**: el servidor `dev` normal entra en la **campaña real** de los jugadores (<campaña-principal>). Para probar
   con clics usa `dev-sin-nube` (variables de Supabase vacías y una campaña local) o `supabase-local` + `dev-local`.
   Nunca pruebes en la campaña compartida.
 - **Cambios de datos = acciones con nombre** de `domain/acciones.ts`, puras y repetibles, con su permiso en
@@ -167,7 +169,7 @@ Este ordenador **no tiene la memoria de Claude del PC 1**. Estas reglas la susti
   arriba `-- redefine <función> desde <archivo>.sql`. `src/domain/sqlCadena.test.ts` falla si no partes de la última
   (por ejemplo, si el PC 1 fusionó antes otro archivo que la cambia): entonces rehaz la función encima de esa.
 - Antes de pedir permiso: el SQL carga en PGlite (`npm test` lo hace) y pasa `npm run probar:tablas`.
-- **La campaña JZSWK8 es la real.** No se toca sin permiso explícito.
+- **La campaña <campaña-principal> es la real.** No se toca sin permiso explícito.
 
 ---
 
@@ -191,7 +193,7 @@ esconder nada (criaturas ocultas, niebla, notas del Máster) y no hay canal en d
    quizá `12`–`14`, y `15`). Pedir permiso y aplicar lo que falte, en orden (`docs/vtt/FASE3-TABLAS.md` §0–1). Después,
    `npx tsx scripts/probar-tablas.ts` contra el servidor y borrar los usuarios de prueba que imprima.
 2. Seguir `FASE3-TABLAS.md` paso a paso, cada 🔒 con su permiso: copias descargadas (las hace la dueña), ensayo con
-   `scripts/ensayo-tablas.ts`, confirmar de quién son 253UKZ, WUDZH9 y 52GC2C, y `pasar_a_tablas` de cada campaña real.
+   `scripts/ensayo-tablas.ts`, confirmar de quién son <campaña-B>, <campaña-C> y <campaña-D>, y `pasar_a_tablas` de cada campaña real.
    Más adelante, y con su propio permiso: cerrar `leer_party`/`guardar_party` mirando antes los registros de la API.
 3. **Cuota de imágenes con bloqueo** (decidido en A.6: 200 MB por campaña, que bloquea al pasar; hoy solo avisa):
    `domain/imagenes.ts` (`CUOTA_CAMPANA_MB`, `motivoArchivo`) y la comprobación en el servidor si hace falta.

@@ -1,7 +1,8 @@
-# Creador de personajes por pestañas + subida de nivel — PLAN DE TRABAJO (para el agente)
+# Creador de personajes y subida de nivel: notas de construcción
 
-> Documento de reanudación. Lo lee Claude, no el usuario. Al retomar: leer §0 (estado), luego la fase en curso.
-> Actualizar §0 al terminar cada paso. No reexplorar lo que está en §2: ya está verificado (2026-11-14).
+> Referencia de cómo está hecho el creador y por qué. Lo pendiente está en `docs/HOJA-DE-RUTA.md` y lo nuevo se apunta en
+> `ESTADO-COFRE.md`, no aquí. Los «LEER PRIMERO» de abajo son de su día.
+
 
 ## 00000000. HUECOS DE COMBATE DE LA AUDITORÍA (2026-12-21, rama claude/project-thread-2rscnl)
 La auditoría pasa de 48 a 45 huecos y de 3 a 0 de combate. Reanimador (artífice 2024): las modificaciones elegidas en el creador

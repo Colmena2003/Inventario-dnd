@@ -1,6 +1,6 @@
 // Las acciones del tablero (Listado B de docs/vtt/ANALISIS.md: escenas, fichas en el mapa, niebla, dibujo…).
 //
-// Viven aquí y no en acciones.ts para que el bloque Mesa (docs/hoja-de-ruta/PC1-MESA.md) las añada sin tocar el
+// Viven aquí y no en acciones.ts para que el bloque Mesa (docs/archivo/PC1-MESA.md) las añada sin tocar el
 // archivo que cambia el bloque Cofre: acciones.ts solo las enchufa (tipo, permiso, reductor y deshacer), una línea en
 // cada sitio. Cada acción nueva:
 //   1. su cuerpo en `CuerpoAccionMesa` (solo datos; ningún campo puede llamarse `id`, `fecha` ni `quien`);

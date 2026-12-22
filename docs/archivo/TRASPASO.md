@@ -1,5 +1,7 @@
 # Traspaso para otro agente (solo con el repositorio de GitHub)
 
+> **Archivado el 2026-12-22.** Historia, no instrucciones: lo vigente está en `AGENTS.md` y `docs/HOJA-DE-RUTA.md`.
+
 Este documento es para un agente (Claude) que sigue el proyecto **sin** la máquina de la dueña, sin su Supabase y sin la
 memoria de las sesiones anteriores: solo con el repositorio `Colmena2003/Inventario-dnd` (rama `main`). Aquí está lo que
 no se deduce del código: el estado, las reglas de la casa y qué no puedes hacer tú. Léelo entero antes de tocar nada.
@@ -144,7 +146,7 @@ salvo que la dueña te diga otra cosa.
    `src/domain/auditoriaCompendio.test.ts` es un trinquete: lo nuevo que salga como texto falla y lo arreglado se marca
    con `--actualizar`. La lista de pendientes en lenguaje claro está en `docs/creador/PENDIENTE-AUTOMATIZAR.md`. Cada
    elección es un menú visual (cartas o iconos), nunca un párrafo, y se aplica al crear y al subir de nivel.
-9. **Commits.** Autor `Colmena2003 <victorpetao@gmail.com>`. Mensajes en español: una primera línea corta que diga qué
+9. **Commits.** Autor `Colmena2003`. Mensajes en español: una primera línea corta que diga qué
    cambia para la mesa y un cuerpo breve. Nada de secretos (`.env`, claves) en el repo.
 10. **Preguntar antes de lo irreversible**: migrar una campaña real a tablas, cerrar el camino viejo
     (`leer_party`/`guardar_party`) o borrar columnas o tablas.
@@ -329,7 +331,7 @@ mapas con notas de los jugadores pasan al **Listado C** (§4 bis de ANALISIS), p
 - Antes de la fase 3: descargar una copia de cada campaña real (Ajustes › Datos de la campaña › «Descargar una
   copia», A4.7). Con la campaña aún en una fila, la copia del DM lo lleva todo.
 - Dar permiso y momento para la **fase 3 de A1.5**:
-  - Pasar a tablas la campaña real `JZSWK8` (y `253UKZ`, `WUDZH9` y `52GC2C`) con `pasar_a_tablas`, que deja una copia
+  - Pasar a tablas la campaña real `<campaña-principal>` (y `<campaña-B>`, `<campaña-C>` y `<campaña-D>`) con `pasar_a_tablas`, que deja una copia
     en `respaldos`. Solo cuando todos los navegadores tengan el cliente nuevo.
   - Después, cerrar `leer_party`/`guardar_party` para esas campañas, mirando antes los registros de la API.
 - Aplicar en Supabase `supabase/11-documentos.sql` (el diario, con las notas de los jugadores; también conserva el reloj al
