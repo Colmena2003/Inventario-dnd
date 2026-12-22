@@ -2,12 +2,12 @@ import type { Novedad } from '../novedades';
 
 export default {
   id: '2026-12-22-1330',
-  titulo: 'Fuera el «±» y los iconos del token, siempre a su tamaño',
+  titulo: 'La mano, y muros y luces más fáciles',
   cambios: [
-    { tipo: 'cambio', texto: 'Las tiradas del registro ya no llevan el botón «±». Los botones de tus rasgos (Inspiración bárdica, Suerte, Palabras cortantes…) siguen saliendo cuando se pueden usar, ahora en su propia fila y sin tapar el resultado.' },
-    { tipo: 'arreglo', texto: 'La antorcha, las condiciones, el candado y la altura guardan su proporción con el token a cualquier zoom.' },
-    { tipo: 'arreglo', texto: 'Con las fichas pegadas, el escudo de la CA ya no queda debajo de la de al lado.' },
-    { tipo: 'arreglo', texto: 'El registro abierto ya no tapa los iconos de tus estados, y las esquinas de los marcos ya no tapan texto.' },
-    { tipo: 'arreglo', texto: 'En tableta, la ficha abierta desde el tablero y las herramientas del Máster caben en la pantalla.' },
+    { tipo: 'arreglo', texto: 'Dentro de una habitación cerrada ya no se ve la luz de una antorcha que está fuera: ni asomando por el muro ni en lo que ya habías explorado.' },
+    { tipo: 'nuevo', texto: 'Una mano en las herramientas del mapa (tecla V) para arrastrarlo con el botón izquierdo. Con la rueda pulsada se sigue moviendo igual.' },
+    { tipo: 'cambio', texto: 'Las herramientas del mapa se sueltan con la flecha, con clic derecho o con Esc.' },
+    { tipo: 'cambio', texto: 'Para el Máster: los muros se trazan también arrastrando, y el clic derecho deja una esquina y sigue en otra dirección.' },
+    { tipo: 'cambio', texto: 'Para el Máster: las luces se arrastran sin saltos y alumbran mientras las mueves. El menú trae hechas la vela, la antorcha, la lámpara y las linternas.' },
   ],
 } satisfies Novedad;

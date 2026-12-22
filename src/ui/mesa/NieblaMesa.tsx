@@ -163,7 +163,10 @@ export function useDibujoForma({ escenaId, g, aCasilla, activa, o, alTerminar, c
     vista = <svg className="mt-svg mn-niebla" aria-hidden="true">{formas}</svg>;
   }
 
-  return { bajar, mover, subir, cancelar, vista };
+  /** Deja lo que se esté dibujando. false si no había nada (el clic derecho suelta entonces la herramienta). */
+  const dejar = () => { if (!vivo.current) return false; setDibujo(null); return true; };
+
+  return { bajar, mover, subir, cancelar, dejar, vista };
 }
 
 const ICONOS: Record<FormaPincel, ReactNode> = {

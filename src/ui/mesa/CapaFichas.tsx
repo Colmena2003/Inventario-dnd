@@ -60,7 +60,7 @@ import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/obje
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
 
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
-export type HerramientaMapa = 'regla' | 'dificil' | 'niebla' | 'muros' | 'figuras' | null;
+export type HerramientaMapa = 'mano' | 'regla' | 'dificil' | 'niebla' | 'muros' | 'figuras' | null;
 
 /** Lo que se arrastra desde la columna del grupo o la pestaña de criaturas hasta el mapa. */
 export const MIME_FICHA = 'application/x-mesa-ficha';
@@ -166,7 +166,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const limVision = useMemo(() => limitesLienzo({ ancho: vista.ancho, alto: vista.alto, pxCasilla: vista.pxCasilla, dx: rdx, dy: rdy }),
     [vista.ancho, vista.alto, vista.pxCasilla, rdx, rdy]);
   const escenaAbierta = escenaPorId(estado, escenaId);
-  const campoNuevo = useMemo(() => campoMesa(estado, escenaId, { esDm, personajes }, limVision), [estado, escenaId, esDm, personajes, limVision]);
+  // La luz que arrastra el Máster (MurosMesa.tsx): alumbra ya donde va, antes de soltarla
+  const [luzEnMano, setLuzEnMano] = useState<{ id: string; p: Punto } | null>(null);
+  const campoNuevo = useMemo(() => campoMesa(estado, escenaId, { esDm, personajes }, limVision, luzEnMano), [estado, escenaId, esDm, personajes, limVision, luzEnMano]);
   // Si sale el mismo de antes (lo normal tras una tirada o un cambio de vida), se sigue con el de antes: así no se
   // repinta la visión ni se recalcula lo explorado ni lo que depende del campo
   const campoAntes = useRef<Campo | null>(null);
@@ -265,7 +267,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     }), 1000);
     return () => clearInterval(t);
   }, [hayAjenos]);
-  useEffect(() => { setHerramienta(null); setMedida(null); setPintando(null); }, [escenaId]);
+  // La mano se queda al cambiar de escena: no dibuja nada en ella
+  useEffect(() => { setHerramienta((h) => (h === 'mano' ? h : null)); setMedida(null); setPintando(null); }, [escenaId]);
   /** Avisa a los demás de mi arrastre (o de mi regla) y lo repite cada segundo mientras dure. */
   const mandarTrazo = useCallback((e: Efimero | null) => { efimero(e ?? { tipo: 'fin-trazo', quien: yoPresente }); }, [efimero, yoPresente]);
   const trazoActual = useRef<Efimero | null>(null);
@@ -388,7 +391,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   };
   const bajar = (v: FichaVista) => (e: PE<HTMLDivElement>) => {
     // El botón de en medio (o Espacio) sobre una ficha mueve el mapa, como fuera de ella
-    if (control.current?.arrastrar(e.nativeEvent)) return;
+    if (control.current?.arrastrar(e.nativeEvent, herramienta === 'mano' && !peticion)) return;
     if (e.button !== 0 || !control.current) return;
     e.stopPropagation();
     // Eligiendo a quién atacar (M-6): el clic en una ficha la elige, no la mueve
@@ -619,6 +622,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (e.key === 'Escape' && herramienta) { setHerramienta(null); setMedida(null); setPintando(null); return; }
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (e.key.toLowerCase() === 'm' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'regla' ? null : 'regla')); return; }
+      if (e.key.toLowerCase() === 'v' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'mano' ? null : 'mano')); return; }
       if (e.key.toLowerCase() === 'n' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'niebla' ? null : 'niebla')); return; }
       if (e.key.toLowerCase() === 'w' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'muros' ? null : 'muros')); return; }
       if (e.key.toLowerCase() === 'g' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'figuras' ? null : 'figuras')); return; }
@@ -678,7 +682,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   });
   // Muros, puertas y luces (M-7, MurosMesa.tsx): solo el Máster
   const muros = useDibujoMuros({
-    escena: escenaAbierta, g, activa: herramienta === 'muros',
+    escena: escenaAbierta, g, activa: herramienta === 'muros', enMano: luzEnMano, onEnMano: setLuzEnMano,
     aCasilla: (e) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null),
   });
   // Las figuras de color (FigurasMesa.tsx): el mismo dibujo, con su color
@@ -735,6 +739,20 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         hacerMesa({ tipo: 'editar-escena', escenaId, cambios: { dificil: pintando.zonas.length ? pintando.zonas : null } });
       }
     }
+  };
+
+  /**
+   * Clic derecho con una herramienta: primero, lo suyo (dejar una esquina del muro, los ajustes de una luz, dejar el
+   * polígono de la niebla a medias); si no hay nada a medias, la suelta. Con el dedo no: mantener pulsado no es salir.
+   */
+  const derechoHerramienta = (e: ME<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if ((e.nativeEvent as PointerEvent).pointerType === 'touch' || pintando || medida) return;
+    if (herramienta === 'muros' && muros.derecho(e)) return;
+    if (herramienta === 'niebla' && niebla.dejar()) return;
+    if (herramienta === 'figuras' && figuras.dejar()) return;
+    setHerramienta(null);
   };
 
   // ---- Soltar en el mapa ----
@@ -958,7 +976,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   const capa: ReactNode = (
     <>
-      {(!arrastre || miRuta) && !forma && !herramienta && (
+      {(!arrastre || miRuta) && !forma && (!herramienta || herramienta === 'mano') && (
         <AlcanceMovimiento escenaId={escenaId} esDm={esDm} vistas={vistas} g={g} lim={lim} campo={campo} arrastrada={miRuta?.resto ? miRuta.v : undefined} />
       )}
       <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} niebla={nieblaEsc} opaca={!esDm} />
@@ -966,14 +984,14 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {muros.vista}
       {figuras.vista}
       <PuertasMesa escena={escenaAbierta} g={g} esDm={esDm} campo={campo} />
-      {muros.luz && (
-        <PanelLuz luz={muros.luz} pos={mundo(muros.luz.x + 0.6, muros.luz.y - 0.5)} onCambiar={muros.cambiarLuz} onQuitar={muros.quitarLuz} onCerrar={muros.cerrarLuz} />
+      {muros.luz && !luzEnMano && (
+        <PanelLuz luz={muros.luz} pos={mundo(muros.luz.x + 1, muros.luz.y - 0.5)} onCambiar={muros.cambiarLuz} onQuitar={muros.quitarLuz} onCerrar={muros.cerrarLuz} />
       )}
-      {herramienta && (
-        <div className={`mt-captura ${herramienta}`} style={{ ...mundo(lim.x0, lim.y0), width: (lim.x1 - lim.x0) * px, height: (lim.y1 - lim.y0) * px }}
+      {herramienta && herramienta !== 'mano' && (
+        <div className={`mt-captura ${herramienta} ${herramienta === 'muros' ? muros.cursor : ''}`} style={{ ...mundo(lim.x0, lim.y0), width: (lim.x1 - lim.x0) * px, height: (lim.y1 - lim.y0) * px }}
           onPointerDown={bajarHerramienta} onPointerMove={moverHerramienta} onPointerUp={subirHerramienta}
           onPointerCancel={() => { setMedida(null); setPintando(null); avisarRegla(null); niebla.cancelar(); muros.cancelar(); figuras.cancelar(); }}
-          onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }} />
+          onContextMenu={derechoHerramienta} />
       )}
       {(() => {
         const fichas = (lista: FichaVista[]) => lista.map((v0) => {
@@ -1023,7 +1041,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {trazos}
       <LuzSenalado />
       <VistaEmpuje escenaId={escenaId} g={g} />
-      {!arrastre && !menu && !altura && !forma && !herramienta && <DistanciaSenalado escenaId={escenaId} esDm={esDm} vistas={vistas} g={g} />}
+      {!arrastre && !menu && !altura && !forma && (!herramienta || herramienta === 'mano') && <DistanciaSenalado escenaId={escenaId} esDm={esDm} vistas={vistas} g={g} />}
       {editando && bajoSel && !arrastre && !menu && !altura && !forma && (esDm || elegidas.some((v) => v.movible)) && (
         <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y)} role="toolbar" aria-label="Fichas elegidas"
           onPointerDown={(e) => e.stopPropagation()}>

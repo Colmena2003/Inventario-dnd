@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import type { Escena } from '../../domain/escenas';
 import { abierta, bloqueado, centroMuro, imantar, muroCerca, TIPOS_MURO, type Muro, type Punto, type TipoMuro } from '../../domain/muros';
 import { nuevoId } from '../../domain/reglas';
-import { RADIO_LUZ_MAX, type Campo, type LuzEscena } from '../../domain/vision';
+import { conLuzHecha, LUCES_HECHAS, luzHecha, RADIO_LUZ_MAX, type Campo, type LuzEscena } from '../../domain/vision';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import type { Rejilla } from './Trazos';
@@ -17,11 +17,16 @@ export type ModoMuros =
   | { clase: 'muro'; tipo: TipoMuro }
   | { clase: 'puerta'; puerta: 'puerta' | 'llave' | 'secreta' }
   | { clase: 'goma' }
-  | { clase: 'luz' };
+  | { clase: 'luz'; hecha: string; color: string };
 let modo: ModoMuros = { clase: 'muro', tipo: 'normal' };
+/** Lo último elegido en cada pestaña de la paleta: al volver a ella sigue igual. */
+const ultimos: Record<ModoMuros['clase'], ModoMuros> = {
+  muro: modo, puerta: { clase: 'puerta', puerta: 'puerta' }, goma: { clase: 'goma' }, luz: { clase: 'luz', hecha: 'antorcha', color: '#ffb45a' },
+};
 const oyentes = new Set<() => void>();
 export function cambiarModoMuros(m: ModoMuros) {
   modo = m;
+  ultimos[m.clase] = m;
   for (const f of oyentes) f();
 }
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
@@ -38,7 +43,9 @@ export const COLORES_LUZ: { id: string; texto: string; color: string }[] = [
   { id: 'fria', texto: 'Fría', color: '#9fc4ff' },
   { id: 'magica', texto: 'Mágica', color: '#c49bff' },
 ];
-const LUZ_NUEVA = { brillante: 20, tenue: 40, color: '#ffb45a' };
+const COLOR_LUZ = COLORES_LUZ[0].color;
+/** Cuánto hay que mover el ratón (en píxeles de pantalla) para que sea arrastrar y no un clic. */
+const ARRASTRA_PX = 5;
 
 function baseDe(m: ModoMuros): Omit<Muro, 'id' | 'p'> {
   if (m.clase === 'muro') return m.tipo === 'normal' ? {} : { tipo: m.tipo };
@@ -46,9 +53,14 @@ function baseDe(m: ModoMuros): Omit<Muro, 'id' | 'p'> {
   return {};
 }
 
+/** Dónde queda una luz: donde se suelta, o con Mayús imantada a los medios de casilla (su centro incluido). */
+const sitioLuz = (p: Punto, iman: boolean): Punto => (iman ? imantar(p, true) : { x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 });
+
 /** El dibujo de muros y luces sobre el mapa. `aCasilla` pasa un punto de la pantalla a casillas (con decimales). */
-export function useDibujoMuros({ escena, g, aCasilla, activa }: {
+export function useDibujoMuros({ escena, g, aCasilla, activa, enMano, onEnMano }: {
   escena: Escena | undefined; g: Rejilla; aCasilla: (e: { clientX: number; clientY: number }) => Punto | null; activa: boolean;
+  /** La luz que se arrastra y dónde va: la guarda la capa de fichas, que ya la alumbra ahí. */
+  enMano: { id: string; p: Punto } | null; onEnMano: (l: { id: string; p: Punto } | null) => void;
 }) {
   const { hacerMesa } = useCofre();
   const avisar = useAvisar();
@@ -59,60 +71,90 @@ export function useDibujoMuros({ escena, g, aCasilla, activa }: {
   /** La cadena que se está dibujando (sus esquinas ya puestas) y dónde está el ratón. */
   const [cadena, setCadena] = useState<Punto[] | null>(null);
   const [cursor, setCursor] = useState<Punto | null>(null);
-  /** La luz elegida (su panel) y la que se arrastra. */
+  /** La luz elegida (su panel) y la que está debajo del ratón. */
   const [luzId, setLuzId] = useState<string | null>(null);
-  const [arrastrando, setArrastrando] = useState<{ id: string; p: Punto; puntero: number; movida: boolean } | null>(null);
+  const [sobreLuz, setSobreLuz] = useState(false);
+  /** El botón izquierdo pulsado sobre una luz (para moverla, desde donde se agarró) o trazando un muro. */
+  const agarre = useRef<{ id: string; dx: number; dy: number; puntero: number; x: number; y: number; movida: boolean } | null>(null);
+  const trazo = useRef<{ puntero: number; x: number; y: number; girado?: boolean } | null>(null);
   const vivo = useRef(cadena);
   vivo.current = cadena;
-  useEffect(() => { setCadena(null); setCursor(null); setArrastrando(null); if (!activa) setLuzId(null); }, [activa, escenaId]);
-  useEffect(() => { setCadena(null); }, [m]);
+  const cambiarCadena = (c: Punto[] | null) => { vivo.current = c; setCadena(c); };
+  const soltarTodo = useRef(() => {});
+  soltarTodo.current = () => { agarre.current = null; trazo.current = null; cambiarCadena(null); if (enMano) onEnMano(null); };
+  useEffect(() => { soltarTodo.current(); setCursor(null); setSobreLuz(false); if (!activa) setLuzId(null); }, [activa, escenaId]);
+  useEffect(() => { soltarTodo.current(); setLuzId(null); }, [m.clase]);
   // Si la luz elegida ya no está (quitada, Ctrl+Z), se cierra su panel
   useEffect(() => { if (luzId && !luces.some((l) => l.id === luzId)) setLuzId(null); }, [luces, luzId]);
 
-  // Esc acaba la cadena (o cierra el panel de la luz) antes de apagar la herramienta
+  // Esc acaba la cadena, deja la luz donde estaba o cierra su panel, antes de apagar la herramienta
   useEffect(() => {
     if (!activa) return;
     const f = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (vivo.current) { e.preventDefault(); e.stopImmediatePropagation(); setCadena(null); return; }
+      if (vivo.current || agarre.current) { e.preventDefault(); e.stopImmediatePropagation(); soltarTodo.current(); return; }
       if (luzId) { e.preventDefault(); e.stopImmediatePropagation(); setLuzId(null); }
     };
     window.addEventListener('keydown', f, true);
     return () => window.removeEventListener('keydown', f, true);
   }, [activa, luzId]);
 
-  const luzCerca = (p: Punto) => luces.find((l) => Math.hypot(l.x - p.x, l.y - p.y) <= 0.5);
+  /** La luz más cercana a este punto de la pantalla, a menos de `px` píxeles: igual de fácil de agarrar a cualquier zoom. */
+  const luzCerca = (e: { clientX: number; clientY: number }, px = 18): LuzEscena | undefined => {
+    const c = aCasilla(e), alLado = aCasilla({ clientX: e.clientX + px, clientY: e.clientY });
+    if (!c || !alLado) return undefined;
+    let mejor: LuzEscena | undefined, d = Math.abs(alLado.x - c.x);
+    for (const l of luces) {
+      const x = Math.hypot(l.x - c.x, l.y - c.y);
+      if (x <= d) { d = x; mejor = l; }
+    }
+    return mejor;
+  };
+  // Con los muros, solo justo encima de la luz: una esquina puede ir al lado
+  const agarrable = (e: { clientX: number; clientY: number }) => (m.clase === 'goma' || vivo.current ? undefined : luzCerca(e, m.clase === 'luz' ? 18 : 9));
+
+  /** Pone el trozo de muro hasta `p`. Devuelve si se puede seguir desde ahí. */
+  const ponerTramo = (p: Punto): boolean => {
+    const d = vivo.current;
+    if (!d || !escenaId) return false;
+    const u = d[d.length - 1];
+    if (u.x === p.x && u.y === p.y) return false;
+    const muro: Muro = { id: nuevoId('muro'), p: [u.x, u.y, p.x, p.y], ...baseDe(m) };
+    const error = hacerMesa({ tipo: 'poner-muros', escenaId, muros: [muro] });
+    if (error) avisar(error, true);
+    // Una puerta es un solo trozo; los muros siguen en cadena
+    if (error || m.clase === 'puerta') return false;
+    cambiarCadena([...d, p].slice(-200));
+    return true;
+  };
 
   const bajar = (e: PE<HTMLDivElement>) => {
     const c = aCasilla(e);
     if (!c || !escenaId) return;
     e.stopPropagation();
-    // Clic derecho: acaba la cadena; sobre una luz, abre su panel
-    if (e.button === 2) {
-      if (vivo.current) { setCadena(null); return; }
-      const l = luzCerca(c);
-      if (l) setLuzId(l.id);
+    // El clic derecho llega por `derecho` (contextmenu): con el izquierdo pulsado no hay otro pointerdown
+    if (e.button !== 0) return;
+    const l = agarrable(e);
+    if (l) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      agarre.current = { id: l.id, dx: l.x - c.x, dy: l.y - c.y, puntero: e.pointerId, x: e.clientX, y: e.clientY, movida: false };
       return;
     }
-    if (e.button !== 0) return;
+    // Con los ajustes de una luz abiertos, un clic fuera solo los cierra
+    if (luzId) { setLuzId(null); return; }
     if (m.clase === 'goma') {
-      const l = luzCerca(c);
-      if (l) { hacerMesa({ tipo: 'quitar-luces', escenaId, luzIds: [l.id] }); return; }
+      const q = luzCerca(e);
+      if (q) { hacerMesa({ tipo: 'quitar-luces', escenaId, luzIds: [q.id] }); return; }
       const w = muroCerca(muros, c, 0.35);
       if (w) hacerMesa({ tipo: 'quitar-muros', escenaId, muroIds: [w.id] });
       return;
     }
     if (m.clase === 'luz') {
-      const l = luzCerca(c);
-      if (l) {
-        setLuzId(l.id);
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setArrastrando({ id: l.id, p: { x: l.x, y: l.y }, puntero: e.pointerId, movida: false });
-        return;
-      }
-      const p = imantar(c, true);
-      const nueva: LuzEscena = { id: nuevoId('luz'), x: p.x, y: p.y, ...LUZ_NUEVA };
-      if (!hacerMesa({ tipo: 'poner-luces', escenaId, luces: [nueva] })) setLuzId(nueva.id);
+      const p = sitioLuz(c, e.shiftKey);
+      const base: LuzEscena = { id: nuevoId('luz'), x: p.x, y: p.y, brillante: 20, tenue: 40, color: m.color };
+      const hecha = LUCES_HECHAS.find((h) => h.id === m.hecha);
+      const error = hacerMesa({ tipo: 'poner-luces', escenaId, luces: [hecha ? conLuzHecha(base, hecha.luz) : base] });
+      if (error) avisar(error, true);
       return;
     }
     const p = imantar(c, e.shiftKey);
@@ -128,35 +170,75 @@ export function useDibujoMuros({ escena, g, aCasilla, activa }: {
         return;
       }
     }
-    if (!d) { setCadena([p]); setCursor(p); return; }
-    const u = d[d.length - 1];
-    // Doble clic, o clic en la misma esquina: acaba
-    if (e.detail >= 2 || (u.x === p.x && u.y === p.y)) { setCadena(null); return; }
-    const muro: Muro = { id: nuevoId('muro'), p: [u.x, u.y, p.x, p.y], ...baseDe(m) };
-    const error = hacerMesa({ tipo: 'poner-muros', escenaId, muros: [muro] });
-    if (error) { avisar(error, true); setCadena(null); return; }
-    // Una puerta es un solo trozo; los muros siguen en cadena
-    setCadena(m.clase === 'puerta' ? null : [...d, p].slice(-200));
+    // Se puede dibujar a clics (uno por esquina) o arrastrando (al soltar, acaba)
+    if (d) {
+      // Doble clic, o clic en la misma esquina: acaba
+      if (e.detail >= 2 || !ponerTramo(p)) { cambiarCadena(null); return; }
+    } else cambiarCadena([p]);
+    setCursor(p);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    trazo.current = { puntero: e.pointerId, x: e.clientX, y: e.clientY };
   };
   const mover = (e: PE<HTMLDivElement>) => {
     const c = aCasilla(e);
     if (!c) return;
-    const a = arrastrando;
-    if (a && e.pointerId === a.puntero) {
-      const p = imantar(c, !e.shiftKey);
-      if (p.x !== a.p.x || p.y !== a.p.y) setArrastrando({ ...a, p, movida: true });
+    const a = agarre.current;
+    if (a) {
+      if (e.pointerId !== a.puntero) return;
+      if (!a.movida && Math.hypot(e.clientX - a.x, e.clientY - a.y) < ARRASTRA_PX) return;
+      a.movida = true;
+      onEnMano({ id: a.id, p: sitioLuz({ x: c.x + a.dx, y: c.y + a.dy }, e.shiftKey) });
       return;
     }
+    setSobreLuz(!!agarrable(e));
     setCursor(m.clase === 'luz' || m.clase === 'goma' ? c : imantar(c, e.shiftKey));
   };
   const subir = (e: PE<HTMLDivElement>) => {
-    const a = arrastrando;
-    if (!a || e.pointerId !== a.puntero || !escenaId) return;
-    setArrastrando(null);
-    const l = luces.find((x) => x.id === a.id);
-    if (l && a.movida && (l.x !== a.p.x || l.y !== a.p.y)) hacerMesa({ tipo: 'poner-luces', escenaId, luces: [{ ...l, x: a.p.x, y: a.p.y }] });
+    const a = agarre.current;
+    if (a) {
+      if (e.pointerId !== a.puntero || !escenaId) return;
+      agarre.current = null;
+      const l = luces.find((x) => x.id === a.id);
+      // Sin moverla es un clic: abre sus ajustes (o los cierra)
+      if (!a.movida) { setLuzId((id) => (id === a.id ? null : a.id)); return; }
+      const p = enMano?.p;
+      if (l && p && (l.x !== p.x || l.y !== p.y)) hacerMesa({ tipo: 'poner-luces', escenaId, luces: [{ ...l, x: p.x, y: p.y }] });
+      onEnMano(null);
+      return;
+    }
+    const t = trazo.current;
+    if (!t || e.pointerId !== t.puntero) return;
+    trazo.current = null;
+    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) < ARRASTRA_PX) return;
+    const c = aCasilla(e);
+    const u = vivo.current?.[vivo.current.length - 1];
+    // Un arrastre tan corto que no sale de la esquina es un clic con el pulso movido: se sigue a clics
+    if (c && u && !t.girado) {
+      const p = imantar(c, e.shiftKey);
+      if (p.x === u.x && p.y === u.y) return;
+    }
+    if (c) ponerTramo(imantar(c, e.shiftKey));
+    cambiarCadena(null);
   };
-  const cancelar = () => setArrastrando(null);
+  /**
+   * El clic derecho. Trazando un muro (a clics o arrastrando) deja ahí una esquina y sigue, para cambiar de dirección;
+   * en la misma esquina, acaba. Sobre una luz, sus ajustes. false: no había nada que hacer (se suelta la herramienta).
+   */
+  const derecho = (e: { clientX: number; clientY: number; shiftKey: boolean }): boolean => {
+    if (agarre.current) return true;
+    if (vivo.current) {
+      const c = aCasilla(e);
+      if (trazo.current) trazo.current.girado = true;
+      if (!c || (!ponerTramo(imantar(c, e.shiftKey)) && !trazo.current)) cambiarCadena(null);
+      else if (m.clase === 'puerta') { trazo.current = null; cambiarCadena(null); }
+      return true;
+    }
+    if (luzId) { setLuzId(null); return true; }
+    const l = luzCerca(e);
+    if (l) setLuzId(l.id);
+    return !!l;
+  };
+  const cancelar = () => { if (agarre.current || trazo.current) soltarTodo.current(); };
 
   const luz = luzId ? luces.find((l) => l.id === luzId) : undefined;
   const cambiarLuz = useCallback((l: LuzEscena) => {
@@ -187,10 +269,10 @@ export function useDibujoMuros({ escena, g, aCasilla, activa }: {
     }
     if (!cadena && cursor && (m.clase === 'muro' || m.clase === 'puerta')) formas.push(<circle key="cursor" className="mm-cursor" cx={X(cursor.x)} cy={Y(cursor.y)} />);
     for (const l of luces) {
-      const p = arrastrando?.id === l.id ? arrastrando.p : l;
-      const color = l.color ?? LUZ_NUEVA.color;
+      const p = enMano?.id === l.id ? enMano.p : l;
+      const color = l.color ?? COLOR_LUZ;
       formas.push(
-        <g key={l.id} className={`mm-luz ${l.apagada ? 'apagada' : ''} ${luzId === l.id ? 'on' : ''}`}>
+        <g key={l.id} className={`mm-luz ${l.apagada ? 'apagada' : ''} ${luzId === l.id || enMano?.id === l.id ? 'on' : ''}`}>
           <circle cx={X(p.x)} cy={Y(p.y)} r={(l.tenue / 5) * g.px} fill="none" stroke={color} className="mm-luz-tenue" />
           {l.brillante > 0 && <circle cx={X(p.x)} cy={Y(p.y)} r={(l.brillante / 5) * g.px} fill="none" stroke={color} className="mm-luz-brillante" />}
           <circle cx={X(p.x)} cy={Y(p.y)} className="mm-luz-foco" style={{ fill: color }} />
@@ -201,7 +283,7 @@ export function useDibujoMuros({ escena, g, aCasilla, activa }: {
     vista = <svg className="mt-svg mm-muros" aria-hidden="true">{formas}</svg>;
   }
 
-  return { bajar, mover, subir, cancelar, vista, luz, cambiarLuz, quitarLuz, cerrarLuz: () => setLuzId(null) };
+  return { bajar, mover, subir, derecho, cancelar, cursor: enMano ? 'lleva' : sobreLuz ? 'agarra' : '', vista, luz, cambiarLuz, quitarLuz, cerrarLuz: () => setLuzId(null) };
 }
 
 const ICONO_PUERTA = <path d="M7 21V4h10v17M7 21h10M14 12.5v.01" />;
@@ -210,48 +292,112 @@ const ICONO_SECRETA = <path d="M7 21V4h10v17M7 21h10M10 8h4M10 11h4M10 14h4" />;
 const ICONO_GOMA = <path d="M4 18h9M8 18l-4-4 9-9 6 6-7 7" />;
 const ICONO_LUZ = <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></>;
 
-const AYUDA: Record<ModoMuros['clase'], string> = {
-  muro: 'Un clic por esquina; doble clic, clic derecho o Esc acaban. Se imanta a las esquinas de las casillas (Mayús: también a los medios).',
-  puerta: 'Pinta el trozo de la puerta, o haz clic en un muro ya puesto para volverlo puerta (otra vez: vuelve a muro).',
-  goma: 'Clic sobre un muro, una puerta o una luz para quitarlo.',
-  luz: 'Clic en el mapa pone una luz; arrástrala para moverla; clic derecho (o clic) abre sus ajustes.',
+const ICONO_MURO = <path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6" />;
+const Dibujo = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
+
+const PESTANAS: { clase: ModoMuros['clase']; texto: string; icono: ReactNode }[] = [
+  { clase: 'muro', texto: 'Muros', icono: ICONO_MURO },
+  { clase: 'puerta', texto: 'Puertas', icono: ICONO_PUERTA },
+  { clase: 'luz', texto: 'Luces', icono: ICONO_LUZ },
+  { clase: 'goma', texto: 'Goma', icono: ICONO_GOMA },
+];
+const PUERTAS: { id: 'puerta' | 'llave' | 'secreta'; texto: string; ayuda: string; icono: ReactNode }[] = [
+  { id: 'puerta', texto: 'Normal', ayuda: 'los jugadores la abren y la cierran', icono: ICONO_PUERTA },
+  { id: 'llave', texto: 'Con llave', ayuda: 'solo la abres tú', icono: ICONO_LLAVE },
+  { id: 'secreta', texto: 'Secreta', ayuda: 'para los jugadores es un muro', icono: ICONO_SECRETA },
+];
+/** Qué hace el ratón en cada pestaña: tecla o botón, y para qué. */
+const RATON: Record<ModoMuros['clase'], [string, string][]> = {
+  muro: [['Clic o arrastrar', 'traza el muro'], ['Clic derecho', 'deja una esquina y sigue'], ['Doble clic o Esc', 'acaba'], ['Mayús', 'medias casillas']],
+  puerta: [['Clic en un muro', 'lo vuelve puerta, o al revés'], ['Arrastrar', 'puerta nueva']],
+  goma: [['Clic', 'quita un muro, una puerta o una luz']],
+  luz: [['Clic', 'pone una luz'], ['Arrastrarla', 'la mueve (Mayús: al centro o al borde)'], ['Clic en ella', 'sus ajustes']],
 };
 
-/** La paleta de muros y luces, junto a su botón. */
+/** Los tres colores de siempre y otro cualquiera. */
+function ElegirColorLuz({ valor, onElegir, onProbar }: { valor: string; onElegir: (c: string) => void; onProbar?: (c: string) => void }) {
+  const deSiempre = COLORES_LUZ.some((c) => c.color === valor);
+  return (
+    <div className="mn-fila" role="radiogroup" aria-label="Color">
+      {COLORES_LUZ.map((c) => (
+        <button key={c.id} type="button" role="radio" aria-checked={c.color === valor} aria-label={c.texto} title={c.texto}
+          className={`mn-o mm-tono ${c.color === valor ? 'on' : ''}`} onClick={() => onElegir(c.color)}><i style={{ background: c.color }} /></button>
+      ))}
+      <label className={`mn-o mm-color mm-tono ${deSiempre ? '' : 'on'}`} title="Otro color">
+        {deSiempre ? 'Otro' : <i style={{ background: valor }} />}
+        <input type="color" aria-label="Otro color" value={valor} onChange={(e) => (onProbar ?? onElegir)(e.target.value)} onBlur={(e) => { if (e.target.value !== valor || onProbar) onElegir(e.target.value); }} />
+      </label>
+    </div>
+  );
+}
+
+/** Las luces hechas, como cartas: su nombre y sus radios (brillante / tenue). */
+function ElegirLuzHecha({ elegida, onElegir }: { elegida: string | undefined; onElegir: (id: string) => void }) {
+  return (
+    <div className="mm-rejilla mm-luces" role="radiogroup" aria-label="Qué luz">
+      {LUCES_HECHAS.map((h) => (
+        <button key={h.id} type="button" role="radio" aria-checked={elegida === h.id} className={`mn-o ${elegida === h.id ? 'on' : ''}`}
+          title={`${h.texto}: brillante hasta ${h.luz.brillante} pies y tenue hasta ${h.luz.tenue}${h.luz.angulo ? ', en cono' : ''}`} onClick={() => onElegir(h.id)}>
+          <span>{h.texto}</span><small>{h.luz.brillante} / {h.luz.tenue}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** La paleta de muros y luces, junto a su botón: una pestaña por cosa, y dentro solo lo suyo. */
 export function PaletaMuros({ escena }: { escena: Escena }) {
   const { hacerMesa } = useCofre();
+  const avisar = useAvisar();
   const m = useModoMuros();
   const quitarTodos = () => {
     const n = escena.muros?.length ?? 0;
-    if (!n || !window.confirm(`¿Quitar los ${n} muros y puertas de esta escena? (Ctrl+Z los recupera)`)) return;
-    hacerMesa({ tipo: 'quitar-muros', escenaId: escena.id, muroIds: [], todos: true });
+    if (!n) return;
+    const error = hacerMesa({ tipo: 'quitar-muros', escenaId: escena.id, muroIds: [], todos: true });
+    avisar(error ?? `Quitados los ${n} muros y puertas: Ctrl + Z los recupera`, !!error);
   };
-  const es = (x: ModoMuros) => m.clase === x.clase && (x.clase === 'muro' ? m.clase === 'muro' && m.tipo === x.tipo : x.clase === 'puerta' ? m.clase === 'puerta' && m.puerta === x.puerta : true);
-  const boton = (x: ModoMuros, contenido: ReactNode, titulo: string) => (
-    <button type="button" role="radio" aria-checked={es(x)} title={titulo} aria-label={titulo} className={`mn-o ${es(x) ? 'on' : ''}`} onClick={() => cambiarModoMuros(x)}>{contenido}</button>
-  );
   return (
     <div className="mn-paleta mm-paleta" role="group" aria-label="Muros y luces">
-      <div className="mn-t">Muros</div>
-      <div className="mm-rejilla" role="radiogroup" aria-label="Tipo de muro">
-        {TIPOS_MURO.map((t) => <span key={t.id} className="mm-celda">{boton({ clase: 'muro', tipo: t.id }, t.texto, `${t.texto}: ${t.ayuda}`)}</span>)}
+      <div className="mm-pestanas" role="radiogroup" aria-label="Qué poner">
+        {PESTANAS.map((p) => (
+          <button key={p.clase} type="button" role="radio" aria-checked={m.clase === p.clase} className={`mn-o ${m.clase === p.clase ? 'on' : ''}`}
+            onClick={() => cambiarModoMuros(ultimos[p.clase])}><Dibujo>{p.icono}</Dibujo>{p.texto}</button>
+        ))}
       </div>
-      <div className="mn-t">Puertas</div>
-      <div className="mn-fila" role="radiogroup" aria-label="Puertas">
-        {boton({ clase: 'puerta', puerta: 'puerta' }, <svg viewBox="0 0 24 24" aria-hidden="true">{ICONO_PUERTA}</svg>, 'Puerta: los jugadores la abren y la cierran')}
-        {boton({ clase: 'puerta', puerta: 'llave' }, <svg viewBox="0 0 24 24" aria-hidden="true">{ICONO_LLAVE}</svg>, 'Puerta con llave: solo la abres tú')}
-        {boton({ clase: 'puerta', puerta: 'secreta' }, <svg viewBox="0 0 24 24" aria-hidden="true">{ICONO_SECRETA}</svg>, 'Puerta secreta: para los jugadores es un muro')}
-      </div>
-      <hr />
-      <div className="mn-fila">
-        {boton({ clase: 'goma' }, <><svg viewBox="0 0 24 24" aria-hidden="true">{ICONO_GOMA}</svg>Goma</>, 'Goma: quita un muro, una puerta o una luz')}
-        {boton({ clase: 'luz' }, <><svg viewBox="0 0 24 24" aria-hidden="true">{ICONO_LUZ}</svg>Luz</>, 'Luz: hogueras, braseros y lámparas')}
-      </div>
-      <p className="mn-ayuda">{AYUDA[m.clase]}</p>
-      <div className="mn-fila">
-        <button type="button" className="mn-o" onClick={quitarTodos} disabled={!escena.muros?.length}>Quitar todos los muros</button>
-      </div>
-      {!escena.vision && <p className="mn-ayuda">Los muros ya paran a los jugadores. Para que tapen la vista y se vea la luz, enciende «Visión y luz» en los ajustes del mapa.</p>}
+      {m.clase === 'muro' && (
+        <div className="mm-lista" role="radiogroup" aria-label="Tipo de muro">
+          {TIPOS_MURO.map((t) => (
+            <button key={t.id} type="button" role="radio" aria-checked={m.tipo === t.id} aria-label={`${t.texto}: ${t.ayuda}`} className={`mn-o ${m.tipo === t.id ? 'on' : ''}`}
+              onClick={() => cambiarModoMuros({ clase: 'muro', tipo: t.id })}>
+              <svg className="mm-muestra" viewBox="0 0 30 8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke={COLOR_TIPO[t.id]} strokeDasharray={RAYAS_TIPO[t.id]} /></svg>
+              <span>{t.texto}<small>{t.ayuda}</small></span>
+            </button>
+          ))}
+        </div>
+      )}
+      {m.clase === 'puerta' && (
+        <div className="mm-lista" role="radiogroup" aria-label="Tipo de puerta">
+          {PUERTAS.map((p) => (
+            <button key={p.id} type="button" role="radio" aria-checked={m.puerta === p.id} aria-label={`Puerta ${p.texto.toLowerCase()}: ${p.ayuda}`} className={`mn-o ${m.puerta === p.id ? 'on' : ''}`}
+              onClick={() => cambiarModoMuros({ clase: 'puerta', puerta: p.id })}><Dibujo>{p.icono}</Dibujo><span>{p.texto}<small>{p.ayuda}</small></span></button>
+          ))}
+        </div>
+      )}
+      {m.clase === 'luz' && (
+        <>
+          <ElegirLuzHecha elegida={m.hecha} onElegir={(hecha) => cambiarModoMuros({ ...m, hecha })} />
+          <ElegirColorLuz valor={m.color} onElegir={(color) => cambiarModoMuros({ ...m, color })} />
+        </>
+      )}
+      <dl className="mm-raton">{RATON[m.clase].map(([que, hace]) => <div key={que}><dt>{que}</dt><dd>{hace}</dd></div>)}</dl>
+      {(m.clase === 'goma' || m.clase === 'muro') && !!escena.muros?.length && (
+        <button type="button" className="mn-o" onClick={quitarTodos}>Quitar todos los muros</button>
+      )}
+      {!escena.vision && (
+        <button type="button" className="mn-o mm-encender" onClick={() => hacerMesa({ tipo: 'editar-escena', escenaId: escena.id, cambios: { vision: {} } })}>
+          <span>Encender «Visión y luz»<small>Ahora los muros paran el paso, pero no tapan la vista ni se ven las luces</small></span>
+        </button>
+      )}
     </div>
   );
 }
@@ -267,7 +413,6 @@ export function PanelLuz({ luz, onCambiar, onQuitar, onCerrar, pos }: {
   vivo.current = borrador;
   const guardar = (l: LuzEscena = vivo.current) => { if (JSON.stringify(l) !== JSON.stringify(luz)) onCambiar(l); };
   const poner = (c: Partial<LuzEscena>) => { const l = { ...vivo.current, ...c }; vivo.current = l; setBorrador(l); return l; };
-  const delColor = COLORES_LUZ.find((c) => c.color === (borrador.color ?? LUZ_NUEVA.color));
   const deslizador = (texto: string, valor: number, min: number, max: number, cambiar: (v: number) => void, unidad: ReactNode) => (
     <label className="mn-rango mm-rango">{texto}
       <input type="range" min={min} max={max} step={5} value={valor} onChange={(e) => cambiar(Number(e.target.value))}
@@ -280,18 +425,13 @@ export function PanelLuz({ luz, onCambiar, onQuitar, onCerrar, pos }: {
     <div className="mm-panel-luz" role="dialog" aria-label="Luz" style={{ left: pos.left, top: pos.top }}
       onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
       <div className="mm-panel-cab"><span className="mn-t">Luz</span><button type="button" className="mm-cerrar" aria-label="Cerrar" onClick={onCerrar}>×</button></div>
+      <ElegirLuzHecha elegida={luzHecha(borrador)?.id} onElegir={(id) => {
+        const l = conLuzHecha(vivo.current, LUCES_HECHAS.find((h) => h.id === id)!.luz);
+        vivo.current = l; setBorrador(l); guardar(l);
+      }} />
       {deslizador('Brillante', borrador.brillante, 0, maximo, (v) => poner({ brillante: v, tenue: Math.max(v, vivo.current.tenue) }), ' pies')}
       {deslizador('Tenue hasta', borrador.tenue, 5, maximo, (v) => poner({ tenue: Math.max(v, vivo.current.brillante) }), ' pies')}
-      <div className="mn-fila" role="radiogroup" aria-label="Color">
-        {COLORES_LUZ.map((c) => (
-          <button key={c.id} type="button" role="radio" aria-checked={delColor?.id === c.id} className={`mn-o ${delColor?.id === c.id ? 'on' : ''}`}
-            onClick={() => guardar(poner({ color: c.color }))}>{c.texto}</button>
-        ))}
-        <label className={`mn-o mm-color ${!delColor ? 'on' : ''}`} title="Otro color">
-          Color…
-          <input type="color" value={borrador.color ?? LUZ_NUEVA.color} onChange={(e) => poner({ color: e.target.value })} onBlur={() => guardar()} />
-        </label>
-      </div>
+      <ElegirColorLuz valor={borrador.color ?? COLOR_LUZ} onElegir={(color) => guardar(poner({ color }))} onProbar={(color) => poner({ color })} />
       <div className="mn-fila" role="radiogroup" aria-label="Forma">
         <button type="button" role="radio" aria-checked={!borrador.angulo} className={`mn-o ${!borrador.angulo ? 'on' : ''}`}
           onClick={() => { const { angulo: _a, giro: _g, ...resto } = vivo.current; vivo.current = resto; setBorrador(resto); guardar(resto); }}>Alrededor</button>
