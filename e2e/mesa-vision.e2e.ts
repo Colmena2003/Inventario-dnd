@@ -97,8 +97,11 @@ test('muros, puertas, visión y luz: lo que ve y por dónde pasa la jugadora', a
     await dm.keyboard.press('Escape');
     await dm.getByTitle('Herramientas del mapa').click();
     await dm.getByRole('button', { name: 'Muros y luces', exact: true }).click();
-    await dm.getByRole('radio', { name: /^Luz/ }).click();
+    await dm.getByRole('radio', { name: 'Luces', exact: true }).click();
     const c = (await loboDm.boundingBox())!;
+    await dm.mouse.click(c.x + c.width / 2, c.y + c.height + 4);
+    await expect(dm.locator('.mm-luz')).toHaveCount(1);
+    // Otro clic en ella abre sus ajustes
     await dm.mouse.click(c.x + c.width / 2, c.y + c.height + 4);
     await expect(dm.locator('.mm-panel-luz')).toBeVisible();
     await expect(loboJug).toBeVisible();
@@ -108,6 +111,7 @@ test('muros, puertas, visión y luz: lo que ve y por dónde pasa la jugadora', a
 
   await test.step('el Máster dibuja un muro con la herramienta', async () => {
     await dm.keyboard.press('Escape');
+    await dm.getByRole('radio', { name: 'Muros', exact: true }).click();
     await dm.getByRole('radio', { name: /^Muro:/ }).click();
     const antes = await dm.locator('.mm-muros line').count();
     const c = (await loboDm.boundingBox())!;

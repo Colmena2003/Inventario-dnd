@@ -5,7 +5,7 @@
 import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { escena as escenaPorId, type Escena } from './escenas';
 import { dentroDePoligono, tramoBloqueado, type Caja, type Punto } from './muros';
-import { campoDeVision, fichaVista, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
+import { campoDeVision, conLuzMovida, fichaVista, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
 import type { Estado } from './tipos';
 
 /** Lo que el motor necesita de la escena, si tiene la visión encendida (null: apagada, se ve todo el mapa). */
@@ -30,11 +30,12 @@ function queVe(e: Estado, f: Ficha): FichaQueVe {
 /**
  * El campo de visión de quien mira (null si la escena no tiene la visión encendida). Un jugador ve por las fichas de su
  * personaje; con la visión compartida, por las de todo el grupo. El Máster (y el Máster mirando como jugador) ve por
- * las de todos los personajes. Las luces son las de la escena y las que llevan las fichas que quien mira puede ver.
+ * las de todos los personajes. `luzEnMano`: la luz que arrastra el Máster, donde va ahora. Las luces son las de la escena y las que llevan las fichas que quien mira puede ver.
  */
-export function campoMesa(e: Estado, escenaId: string | undefined, quien: QuienVe, caja: Caja): Campo | null {
+export function campoMesa(e: Estado, escenaId: string | undefined, quien: QuienVe, caja: Caja, luzEnMano?: { id: string; p: Punto } | null): Campo | null {
   const x = escenaPorId(e, escenaId);
-  const ev = visionDe(x);
+  const guardada = visionDe(x);
+  const ev = guardada && luzEnMano ? { ...guardada, luces: conLuzMovida(guardada.luces ?? [], luzEnMano.id, luzEnMano.p) } : guardada;
   if (!x || !ev) return null;
   const fichas = fichasVivas(e, escenaId).filter((f) => quien.esDm || fichaALaVista(e, f));
   const pjs = fichas.filter((f) => esPersonaje(e, f.actorId));
@@ -138,6 +139,20 @@ export function recortarCono(zona: readonly number[], o: Punto, [a0, a1]: [numbe
 }
 
 // ── Lo explorado ──────────────────────────────────────────────────
+
+/** Lo oscuro que queda, en total, lo ya explorado que ahora no se ve. */
+export const OSCURO_EXPLORADO = 0.72;
+/** Lo que tapa siempre como poco: así lo que se ve ahora se distingue de lo recordado también a oscuras. */
+const VELO_MINIMO = 0.4;
+
+/**
+ * Cuánto tapa el velo una casilla explorada que ahora no se ve, encima de lo oscuro que ya la deja la escena (`oscuro`,
+ * de 0 a 1), para que quede siempre igual de tenue. Fuera de la vista no se pinta ninguna luz: se recuerda el mapa, no
+ * que ahora haya una antorcha encendida. De noche, que ya es más oscuro que eso, solo un poco más que lo que sí se ve.
+ */
+export function veloExplorado(oscuro: number): number {
+  return oscuro >= OSCURO_EXPLORADO ? VELO_MINIMO : Math.max(VELO_MINIMO, 1 - (1 - OSCURO_EXPLORADO) / (1 - oscuro));
+}
 
 /** Casillas exploradas que recuerda un navegador por escena, como mucho (un mapa de 200 × 200). */
 export const EXPLORADAS_MAX = 40_000;
