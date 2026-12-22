@@ -26,8 +26,8 @@ Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas 
   fallar o descansar. De los 22, unos son teletransportes que ya se eligen en el mapa y otros, decisiones de la mesa: lista en `ESTADO-MESA.md`.
 - [x] **3. Razas, dotes y opciones que solo se gastan** (2026-12-22): de 61 a 8, que se quedan en nota (lista en `src/domain/origenUsable.test.ts`). Con ellas entra
   la Inspiración heroica.
-- [ ] **4. Reacciones sueltas**: Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes (hoy solo tira el dado), Instinctive Charm y el
-  crítico que quita Sentinel at Death's Door de 2014.
+- [x] **4. Reacciones sueltas** (2026-12-22): Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes, Instinctive Charm y el
+  crítico que quita Sentinel at Death's Door de 2014. Lo que queda a mano, en `ESTADO-MESA.md`.
 - [ ] **5. Conjuros con tabla o segunda salvación**: Prismatic Spray, Phantasmal Force, Nathair's Mischief, Whirlwind, Bones of the Earth;
   y que Banishment esconda la ficha.
 - [ ] **6. Multiataque de las criaturas como una sola acción**, con sus ataques contados.

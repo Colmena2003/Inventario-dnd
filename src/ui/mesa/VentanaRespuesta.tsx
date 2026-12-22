@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { actorDe } from '../../domain/actor';
 import type { Atajo } from '../../domain/atajosTirada';
-import { armasContra, contraataquesPendientes, gastoContra, VIGENCIA_CONTRAATAQUE } from '../../domain/contraataque';
+import { armasContra, contestable, contraataquesPendientes, gastoContra, VIGENCIA_CONTRAATAQUE } from '../../domain/contraataque';
 import { azar, crearTirada, estiloDe, parsearFormula, total, type Tirada } from '../../domain/dados';
 import { modoReaccion } from '../../domain/preferencias';
 import { proteccionesDe, valorProteccion, vistaProteccion, type Proteccion } from '../../domain/proteger';
@@ -73,7 +73,7 @@ function tirarResta(e: Estado, id: string, r: ReaccionVentana): number {
 }
 
 export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
-  const { estado, rol, hacerMesa } = useCofre();
+  const { estado, rol, hacerMesa, lanzarDados } = useCofre();
   const avisar = useAvisar();
   const tirarAtajo = useTirarAtajo();
   const tirarProteccion = useTirarProteccion();
@@ -109,9 +109,20 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
   const proteger = (x: Tarjeta, actorId: string, pr: Proteccion) => {
     const p = estado.personajes.find((y) => y.id === actorId);
     if (!p) return;
+    if (pr.hace === 'desvia') {
+      const salva = x.lanzamiento.espera?.detalle.find((d) => d.actorId === pr.sobre)?.desvio?.salva;
+      if (!salva) return;
+      lanzarDados(salva);
+      void esperarTirada(salva.id).then(() => {
+        const entrada = crearEntrada({ autor: salva.nombre, quien: p.id, tipo: 'tirada', tirada: salva, nota: `${pr.nombre} de ${primerNombre(p.nombre)}: ${total(salva) >= pr.cd! ? 'supera la salvación y el golpe no se desvía' : 'falla la salvación y el golpe se desvía'}` });
+        const m = hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: 'protege', protege: { id: pr.id, sobre: pr.sobre, ...(pr.destino ? { destino: pr.destino } : {}) }, entrada });
+        if (m) avisar(m, true);
+      });
+      return;
+    }
     tirarProteccion(p, pr, (valor) => {
       const a = pr.sobre === p.id ? '' : ` para proteger a ${primerNombre(actorDe(estado, pr.sobre)?.nombre ?? '')}`;
-      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto: `usa ${pr.nombre}${pr.bastion ? '' : ' como reacción'}${a}${valor ? ` y resta ${valor} al daño` : ''}` });
+      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto: `usa ${pr.nombre}${pr.bastion ? '' : ' como reacción'}${a}${pr.umbral ? ` y saca ${valor}: ${valor >= pr.umbral ? 'el golpe falla' : 'el golpe sigue'}` : valor ? ` y resta ${valor} al daño` : ''}` });
       const m = hacerMesa({ tipo: 'responder-ventana', entradaId: x.id, actorId, reaccion: 'protege', protege: { id: pr.id, sobre: pr.sobre, ...(pr.bastion ? { bastion: pr.bastion } : {}) }, entrada, ...(valor ? { valor } : {}) });
       if (m) avisar(m, true);
     });
@@ -147,6 +158,9 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
   const mio = (id: string) => esDm || (rol?.tipo === 'jugador' && rol.personajeId === id);
   const filas = lista.flatMap((x) => x.w.quienes.filter((q) => mio(q.actorId) && !x.w.respuestas[q.actorId] && !automaticas.has(`${x.id}:${q.actorId}`)).map((q) => ({ x, q })));
 
+  // Instinctive Charm de 2014 se decide antes de saber si acierta: primero sale solo eso; al decir que no, lo demás
+  const [vistas, setVistas] = useState<ReadonlySet<string>>(() => new Set());
+
   const contra = useContraataques(esDm, mio);
   if (!filas.length && !contra.cajas.length) return contra.dialogo;
 
@@ -159,13 +173,19 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
         const quien = actorDe(estado, x.w.atacanteId)?.nombre ?? 'Una criatura';
         const p = estado.personajes.find((y) => y.id === q.actorId);
         const resto = Math.max(0, x.w.hasta - ahora);
-        const reacciones = d ? q.reacciones.filter((r) => sirve(estado, d, r)) : [];
-        const protege = p ? x.w.detalle.flatMap((g) => proteccionesDe(estado, p.id, g).filter((pr) => modoReaccion(p, pr.id) !== 'nunca').map((pr) => ({ pr, g }))) : [];
+        const clave = `${x.id}:${q.actorId}`;
+        const todas = p ? x.w.detalle.flatMap((g) => proteccionesDe(estado, p.id, g).filter((pr) => modoReaccion(p, pr.id) !== 'nunca').map((pr) => ({ pr, g }))) : [];
+        const aCiegas = !vistas.has(clave) && todas.some(({ pr }) => pr.ciega);
+        const protege = todas.filter(({ pr }) => !!pr.ciega === aCiegas);
+        const reacciones = d && !aCiegas ? q.reacciones.filter((r) => sirve(estado, d, r)) : [];
         // P3: los atajos que pueden hacer fallar cada golpe (Suerte, Destello protector, Palabras cortantes…)
-        const atajos = x.w.detalle.flatMap((g) => {
+        const atajos = aCiegas ? [] : x.w.detalle.flatMap((g) => {
           const t = tiradaDeAtaque(x.lanzamiento, g.actorId);
           return t ? atajosContraGolpe(estado, q.actorId, g, t).map((a) => ({ a, g, t })) : [];
         });
+        // Lo que le queda por decidir al decir que no a ciegas
+        const hayMas = (y: typeof x, z: typeof q, g: typeof d) => (!!g && z.reacciones.some((r) => sirve(estado, g, r))) || todas.some(({ pr }) => !pr.ciega)
+          || y.w.detalle.some((k) => { const t = tiradaDeAtaque(y.lanzamiento, k.actorId); return !!t && atajosContraGolpe(estado, z.actorId, k, t).length > 0; });
         const dice = (m: string | null) => { if (m) avisar(m); };
         return (
           <section key={`${x.id}:${q.actorId}`} className="mv-caja" style={{ '--resto': `${(resto / ESPERA_MS) * 100}%` } as CSSProperties}>
@@ -174,7 +194,7 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
               <h2>{esDm && p ? `${primerNombre(p.nombre)}: ` : ''}{quien} · {x.lanzamiento.nombre}</h2>
               <span className="mv-seg" aria-label={`${Math.ceil(resto / 1000)} segundos`}>{Math.ceil(resto / 1000)}</span>
             </header>
-            {d ? (
+            {aCiegas ? <p className="mv-que">Te ataca. Decide antes de saber si acierta.</p> : d ? (
               <p className="mv-que">
                 {d.ataque && <>{d.ataque.total} contra CA {d.ataque.ca ?? '?'} · </>}
                 <b>{recibe(d)}</b> de daño
@@ -196,11 +216,11 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
                 </button>
               ))}
               {protege.map(({ pr, g }) => (
-                <button key={`${pr.id}:${pr.sobre}:${pr.bastion ?? ''}`} type="button" className="mv-r" onClick={() => proteger(x, q.actorId, pr)}>
+                <button key={`${pr.id}:${pr.sobre}:${pr.bastion ?? pr.destino ?? ''}`} type="button" className="mv-r" onClick={() => proteger(x, q.actorId, pr)}>
                   <b>{pr.nombre}</b><small>{vistaProteccion(estado, g, pr)}</small>
                 </button>
               ))}
-              <button type="button" className="mv-nada" onClick={() => dice(responder(x, q.actorId, 'nada'))}>Nada</button>
+              <button type="button" className="mv-nada" onClick={() => (aCiegas && hayMas(x, q, d) ? setVistas((s) => new Set(s).add(clave)) : dice(responder(x, q.actorId, 'nada')))}>Nada</button>
             </div>
             <div className="mv-tiempo" aria-hidden="true" />
           </section>
@@ -235,7 +255,7 @@ function useContraataques(esDm: boolean, mio: (id: string) => boolean): { cajas:
   const golpear = useAtaqueOportunidad();
   const [vistos, setVistos] = useState<ReadonlySet<string>>(() => new Set());
   const [conjuro, setConjuro] = useState<{ p: Personaje; h: HabilidadPj } | null>(null);
-  const reciente = (estado.registro ?? []).find((x) => x.tipo === 'lanzamiento' && !!x.lanzamiento.ataques?.length);
+  const reciente = (estado.registro ?? []).find((x) => contestable(x));
   const ahora = useAhora(!!reciente && Date.now() - reciente.fecha < VIGENCIA_CONTRAATAQUE);
   const quitar = (k: string) => setVistos((s) => new Set(s).add(k));
   const cajas = estado.personajes.filter((p) => mio(p.id)).flatMap((p) => {

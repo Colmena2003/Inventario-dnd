@@ -597,7 +597,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       }
       const desv = intensificar ? 'Hechizo intensificado' : activa ? undefined : desventajaContraConjurosDe(e, p.id, id);
       // [5e] «It does so with advantage if you or your companions are fighting it»
-      const vent = regla?.ventajaEnCombate && e.encuentro?.activo ? 'Está en combate contra quien lo lanza' : ventajaContraConjuros(e, id, salv.car);
+      const vent = regla?.ventajaEnCombate && e.encuentro?.activo ? 'Está en combate contra quien lo lanza' : ventajaContraConjuros(e, id, salv.car, p.id);
       intensificar = false;
       if (pedir) { if (actorDe(e, id)) { pend.add(id); if (desv) peor.set(id, desv); } continue; }
       const s = tirarSalvacion(e, id, salv.car, cd, `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre} (CD ${cd})`, generar, desv, vent);

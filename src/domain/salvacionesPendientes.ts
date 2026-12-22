@@ -110,7 +110,7 @@ export function prepararSalvacionPendiente(e: Estado, entradaId: string, actorId
       dados: t.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: t.modificador, ...(t.modo ? { modo: t.modo } : {}), ...(nada ? { falla: true as const } : {}),
     } };
   }
-  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja, p.ventaja ?? (x.lanzamiento.rasgo ? undefined : ventajaContraConjuros(e, actorId, p.car)));
+  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja, p.ventaja ?? (x.lanzamiento.rasgo ? undefined : ventajaContraConjuros(e, actorId, p.car, x.lanzamiento.criatura ?? x.quien)));
   if (!s) return { ok: false, motivo: 'Ese personaje ya no está' };
   const t = s.tirada;
   const salvacion: SalvacionTirada = {

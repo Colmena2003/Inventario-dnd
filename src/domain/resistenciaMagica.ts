@@ -3,7 +3,10 @@
 // dice si le vale en una salvación; su otra mitad, la resistencia al daño de los conjuros, está en actor.ts (`ajustarDano`).
 
 import { instancia, plantillaDe } from './actor';
+import { edicionPj } from './ediciones';
 import { hoja } from './hoja';
+import { MATAMAGOS } from './golpesDeClase';
+import { piesActores } from './proteger';
 import { norm } from './texto';
 import { CAR_INGLES } from './compendioEfectos';
 import type { Caracteristica, Estado } from './tipos';
@@ -16,11 +19,14 @@ export function contraMagia(texto: string): Caracteristica[] | 'todas' | null {
   return cars.length ? cars : 'todas';
 }
 
-/** Lo que le da ventaja en su salvación contra un conjuro, si algo se la da. */
-export function ventajaContraConjuros(e: Estado, actorId: string, car: Caracteristica): string | undefined {
+/** Lo que le da ventaja en su salvación contra un conjuro de `lanzadorId`, si algo se la da. */
+export function ventajaContraConjuros(e: Estado, actorId: string, car: Caracteristica, lanzadorId?: string): string | undefined {
   const vale = (texto: string) => { const c = contraMagia(texto); return c === 'todas' || !!c?.includes(car); };
   const p = e.personajes.find((x) => x.id === actorId);
   if (p) {
+    // [2014] «You have advantage on saving throws against spells cast by creatures within 5 feet of you»: hace falta el mapa
+    const cerca = edicionPj(e, p) === '2014' && lanzadorId && lanzadorId !== p.id ? p.habilidades?.find((h) => MATAMAGOS.test(norm(h.nombre))) : undefined;
+    if (cerca && (piesActores(e, p.id, lanzadorId!) ?? Infinity) <= 5) return cerca.nombre;
     const rasgo = p.habilidades?.find((h) => !h.conjuro && (h.tipo === 'raza' || h.tipo === 'subclase') && vale(h.descripcion ?? ''));
     if (rasgo) return rasgo.nombre;
     return hoja(e, p).ventajas.find((v) => /salvaciones contra (?:los )?conjuros/.test(norm(v.texto)))?.origen;
