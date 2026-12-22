@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fotoDe, hitosDeClase, pasosDeNivel, rasgosNuevos, vistaPrevia, type PasoNivel } from '../../domain/avanceNivel';
-import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, type DecisionesNivel } from '../../domain/progresion';
+import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, rehacerNivel as rehacerNivelMotor, rehacibles } from '../../domain/rehacerNivel';
 import { motivoRehacer } from '../../domain/reglasMesa';
 import { claseDelCompendio } from '../../domain/subclases';
@@ -54,7 +54,7 @@ const nota = (x: PasoNivel): string | undefined => ({
   subclase: 'El camino que marca lo que serás hasta el nivel 20.',
   conjuros: 'Los nuevos quedan en tu pestaña de conjuros.',
   'rasgo-conjuros': 'Los da este rasgo, aparte de los de tu clase.',
-  eleccion: x.eleccion && notaEleccion(x.eleccion.eleccion),
+  eleccion: x.opcional ? 'Regla opcional de Tasha: elígela si tu mesa la usa, o sigue sin tocarla.' : x.eleccion && notaEleccion(x.eleccion.eleccion),
   experto: 'Tu competencia cuenta doble en lo que elijas.',
   mejora: 'Más de lo que ya eres, o algo que no sabías hacer.',
   cambios: 'Es opcional: suelta algo que ya no usas y coge otra cosa en su lugar.',
@@ -169,7 +169,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const cambia = rasgosNuevos(p, previa), seVan = cambia.fuera;
   // Con todo decidido, lo que de verdad entra en la ficha; mientras falte algo, lo que se lleva elegido
   const tenia = new Set((antes.habilidades ?? []).map((h) => h.nombre));
-  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? cambia.nuevos.map(deFicha) : g ? [...[...g.rasgos, ...g.rasgosSubclase].filter((r) => !tenia.has(r.nombre)).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
+  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? cambia.nuevos.map(deFicha) : g ? [...rasgosDelNivel(g, d).filter((r) => !tenia.has(r.nombre) && !pasos.some((x) => x.tipo === 'eleccion' && elegidos(x).some((y) => y.nombre === r.nombre))).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
   const nivelPj = nivelTotal(antes) + 1;
 
   const vacio = !cat ? 'Abriendo el compendio…' : cerrado ? sinPermiso
@@ -189,7 +189,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
       case 'experto': return <DecisionExperto g={g} antes={antes} d={d} onCambio={cambiar} />;
       case 'mejora': return <DecisionMejora cat={cat} d={d} onCambio={cambiar} nivelPj={nivelPj} antes={antes} />;
       case 'cambios': return <PasoCambios cat={cat} g={g} d={d} antes={antes} onCambio={cambiar} />;
-      case 'resumen': return <PasoResumen g={g} pasos={pasos} elegidos={elegidos} pv={pvs!.ahora - pvs!.antes} onPaso={ir} />;
+      case 'resumen': return <PasoResumen g={g} d={d} pasos={pasos} elegidos={elegidos} pv={pvs!.ahora - pvs!.antes} onPaso={ir} />;
     }
   })();
 

@@ -8,7 +8,7 @@ import { competenciasMulticlase, habilidadesMulti, requisitoDe } from '../../../
 import { NOMBRE_HAB } from '../../../domain/catalogo';
 import type { EntradaClase, RasgoClase } from '../../../domain/compendio';
 import { hoja } from '../../../domain/hoja';
-import { motivoOpcion, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
+import { motivoOpcion, rasgosDelNivel, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
 import { numerosDeNivel } from '../../../domain/rehacerNivel';
 import { conSigno, nivelTotal } from '../../../domain/reglas';
 import type { Habilidad, Personaje } from '../../../domain/tipos';
@@ -113,7 +113,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
       )}
       <section className="se-parte">
         <h4>Rasgos nuevos</h4>
-        {g.rasgos.length + g.rasgosSubclase.length ? <RasgosNuevos key={g.clase.id + (g.subclase?.id ?? '')} rasgos={[...g.rasgos, ...g.rasgosSubclase]} subclase={deSub} cat={cat} /> : <p className="cr-nota">{decide.length ? 'Ninguno fijo: este nivel es lo que elijas.' : 'Ninguno: este nivel trae puntos de golpe y sube lo que ya tienes.'}</p>}
+        {g.rasgos.length + g.rasgosSubclase.length ? <RasgosNuevos key={g.clase.id + (g.subclase?.id ?? '')} rasgos={rasgosDelNivel(g, d)} subclase={deSub} cat={cat} /> : <p className="cr-nota">{decide.length ? 'Ninguno fijo: este nivel es lo que elijas.' : 'Ninguno: este nivel trae puntos de golpe y sube lo que ya tienes.'}</p>}
       </section>
       {luego.length > 0 && !fija && (
         <section className="se-parte">
@@ -229,9 +229,9 @@ export function PasoCambios({ cat, g, d, antes, onCambio }: { cat: Catalogo; g: 
 
 // ── Resumen ──
 
-export function PasoResumen({ g, pasos, elegidos, pv, onPaso }: { g: Ganancia; pasos: PasoNivel[]; elegidos: (x: PasoNivel) => Elegido[]; pv: number; onPaso: (id: string) => void }) {
+export function PasoResumen({ g, d, pasos, elegidos, pv, onPaso }: { g: Ganancia; d: DecisionesNivel; pasos: PasoNivel[]; elegidos: (x: PasoNivel) => Elegido[]; pv: number; onPaso: (id: string) => void }) {
   const l = pasos.filter((x) => x.tipo !== 'resumen');
-  const rasgos: Elegido[] = [...g.rasgos, ...g.rasgosSubclase].map((r, i) => ({ id: `${r.nombre}${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> }));
+  const rasgos: Elegido[] = rasgosDelNivel(g, d).map((r, i) => ({ id: `${r.nombre}${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> }));
   return (
     <div className="sn-resumen">
       {l.map((x) => {

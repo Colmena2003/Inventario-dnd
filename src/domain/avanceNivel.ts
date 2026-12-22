@@ -57,7 +57,7 @@ export function pasosDeNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: 
     r.push({ id: 'conjuros', tipo: 'conjuros', titulo: g.conjuros.nivelMax ? 'Conjuros' : 'Trucos', falta: solo({ conjuros: g.conjuros }), ...(libre ? { opcional: true as const } : {}) });
   }
   for (const x of g.conjurosRasgo) if (x.conjuros?.some((l) => l.conjuros.some((c) => c.elige))) r.push({ id: `rasgo:${x.id}`, tipo: 'rasgo-conjuros', titulo: x.nombre, falta: solo({ conjurosRasgo: [x] }), conjurosRasgo: x });
-  for (const x of g.elecciones) r.push({ id: `eleccion:${x.eleccion.nombre}`, tipo: 'eleccion', titulo: tituloEleccion(x.eleccion), falta: solo({ elecciones: [x] }), eleccion: x });
+  for (const x of g.elecciones) r.push({ id: `eleccion:${x.eleccion.nombre}`, tipo: 'eleccion', titulo: tituloEleccion(x.eleccion), falta: solo({ elecciones: [x] }), eleccion: x, ...(x.eleccion.opcional ? { opcional: true as const } : {}) });
   if (g.experto) r.push({ id: 'experto', tipo: 'experto', titulo: 'Pericias', falta: solo({ experto: g.experto }) });
   if (g.mejora) r.push({ id: 'mejora', tipo: 'mejora', titulo: 'Mejora o dote', falta: solo({ mejora: true }) });
   if (cambiosDeNivel(cat, g, p).length) r.push({ id: 'cambios', tipo: 'cambios', titulo: 'Cambiar algo', falta: faltaAlCambiar(cat, g, d, p), opcional: true });

@@ -305,7 +305,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // Lo que un conjuro le quita (o da) a todas (Rayo de escarcha: −10)
     if (v.total > 0) v = aplicar(v, mods, ['velocidad']);
     // Movimiento rápido, Movimiento sin armadura y Deambular, según lo que lleve puesto
-    if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') })) v = sumar(v, x.origen, x.valor);
+    if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') }, edicion)) v = sumar(v, x.origen, x.valor);
     if (v.total > 0) {
       if (m === 'caminar' && datosArm?.fueMin && car.fue.total < datosArm.fueMin) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
       if (tramo.id === 'cargado') v = sumar(v, 'Cargado', -10);

@@ -60,6 +60,8 @@ const PASIVAS: Pasiva[] = [
   { nombre: /^tokens of the departed$/, ed: '2024', mods: () => [ventaja('salvaciones de muerte y de CON, con una baratija del alma', 'salv:muerte', 'salv:con')] },
   { nombre: /^survivor$/, ed: '2024', de: /fighter/, mods: () => [ventaja('salvaciones de muerte', 'salv:muerte'), nota('En una salvación de muerte, de 18 a 20 cuenta como un 20')] },
   { nombre: /^foe slayer$/, ed: '2014', mods: ({ mod }) => (mod('sab') > 0 ? [{ objetivo: 'danoExtra', texto: String(mod('sab')), condicion: 'una vez por turno, contra un enemigo predilecto' }] : []) },
+  // Trepar y nadar a su velocidad, en las dos ediciones (lo que suma a caminar, en pasivasClase.ts)
+  { nombre: /^roving$/, mods: () => (['vel:trepar', 'vel:nadar'] as const).map((objetivo) => ({ objetivo, texto: 'caminar' })) },
   // 2014: siempre bajo Protection from Evil and Good
   { nombre: /^purity of spirit$/, mods: () => [nota(PUREZA)] },
   // Lo que da mientras tiene otro rasgo activo
