@@ -16,6 +16,7 @@ const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = 
   defensasMonstruos: { titulo: 'Defensas de los monstruos', pregunta: '¿Ven los jugadores a qué resisten o son inmunes?' },
   empateIniciativa: { titulo: 'Empates de iniciativa', pregunta: 'Si dos sacan el mismo número, ¿quién va antes? (El reglamento lo deja al Máster)' },
   iniciativaJugadores: { titulo: 'Iniciativa de los jugadores', pregunta: '¿Hasta cuándo puede un jugador corregir o repetir su iniciativa?' },
+  rehacerNiveles: { titulo: 'Rehacer niveles', pregunta: '¿Quién puede bajar de nivel a un personaje o cambiar lo que eligió?' },
   monedasPesan: { titulo: 'Las monedas pesan', pregunta: '¿Cuentan las monedas de la bolsa para la carga?' },
 };
 
@@ -105,6 +106,16 @@ function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string })
         <g transform={`translate(${pjPrimero ? 40 : 110} 46)`}><circle r="22" className="rm-ficha" /><text className="rm-ini" y="5" textAnchor="middle">PJ</text><text className="rm-cuenta" y="40" textAnchor="middle">15 · DES +1</text></g>
         <g transform={`translate(${pjPrimero ? 110 : 40} 46)`}><circle r="22" className="rm-lobo" /><circle r="22" className="rm-aro" /><text className="rm-ini" y="5" textAnchor="middle">LO</text><text className="rm-cuenta" y="40" textAnchor="middle">15 · DES +2</text></g>
         <text className="rm-dado" x="75" y="52" textAnchor="middle">›</text>
+      </svg>
+    );
+  }
+  if (regla === 'rehacerNiveles') {
+    return (
+      <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">
+        <text className="rm-cuenta" x="40" y="34" textAnchor="middle">Máster</text>
+        <text className="rm-dado rm-c1" x="40" y="68" textAnchor="middle">5 › 4</text>
+        <text className="rm-cuenta" x="110" y="34" textAnchor="middle">Jugador</text>
+        <text className="rm-dado rm-c2" x="110" y="68" textAnchor="middle">{opcion === 'jugador' ? '5 › 4' : '—'}</text>
       </svg>
     );
   }

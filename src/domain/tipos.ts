@@ -5,6 +5,7 @@ import type { CritDano, EstiloDados, Modo, Tirada } from './dados';
 import type { Edicion } from './ediciones';
 import type { IdHerramienta } from './herramientas';
 import type { Peticion } from './peticiones';
+import type { NivelGanado } from './progresion';
 import type { Records } from './records';
 import type { Alcance } from './alcances';
 import type { PorTurno } from './porTurno';
@@ -709,6 +710,8 @@ export interface Personaje {
   descripcion?: string;
   /** Cada clase con su nivel y, si ya la eligió, su subclase (nombre del manual e id del compendio). */
   clases: { clase: string; nivel: number; subclase?: string; subclaseId?: string }[];
+  /** Los niveles subidos con el compendio, en orden: qué se eligió y qué dio cada uno (rehacerNivel.ts). Los de antes de guardarlo no están. */
+  niveles?: NivelGanado[];
   px?: number;
   pvActual: number;
   /** PV temporales: el daño los gasta antes que los normales y no se suman entre sí. */

@@ -11,7 +11,8 @@ import type { EstiloDados } from '../../domain/dados';
 import type { Catalogo, DecisionesNivel } from '../../domain/progresion';
 import { motorCreador, SIN_MOTOR } from '../motorCreador';
 import { nuevoId } from '../../domain/reglas';
-import type { HabilidadPj, Personaje } from '../../domain/tipos';
+import { motivoRehacer } from '../../domain/reglasMesa';
+import type { Estado, HabilidadPj, Personaje } from '../../domain/tipos';
 import { CALIDAD_MAPA, CuotaLlena, LADO_MAPA, LADO_MAPA_LOCAL, LADO_MINIATURA, motivoCuota } from '../../domain/imagenes';
 import { convertirImagen, LADO_IMAGEN, reducirImagen } from '../../ui/interaccion';
 import { avisarPermiso, type Base } from '../base';
@@ -64,6 +65,10 @@ export interface AreaFicha {
   crearPersonajeGuiado: (b: Borrador, cat: Catalogo, o?: { propio?: boolean }) => { ok: true; id: string } | { ok: false; motivo: string };
   /** Sube un nivel en esa clase del compendio con lo elegido (progresion.ts). Devuelve el motivo si no se puede. */
   subirNivel: (personajeId: string, cat: Catalogo, claseId: string, d: DecisionesNivel) => string | null;
+  /** Baja un nivel; `otros`, lo que se eligió en él y la ficha no sabe (rehacerNivel.ts). Lo hace el Máster, o quien lo lleva si la mesa lo deja. */
+  bajarNivel: (personajeId: string, cat: Catalogo, claseId?: string, otros?: readonly string[]) => string | null;
+  /** Cambia lo elegido en el nivel guardado `i` y vuelve a subir los de después. */
+  rehacerNivel: (personajeId: string, cat: Catalogo, i: number, d: DecisionesNivel) => string | null;
   /** Gasta lo que cuesta lanzar un conjuro de la ficha. Devuelve el motivo si no se puede. */
   lanzarConjuro: (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }) => string | null;
   prepararConjuro: (personajeId: string, habilidadId: string, si: boolean) => void;
@@ -219,6 +224,17 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
       return conCatalogo(personajeId, () => fichaCambiada(estado, motor.subirNivel(estado, personajeId, cat, claseId, d, lote()), personajeId));
     };
 
+    const rehacer = (personajeId: string, cambio: (m: NonNullable<ReturnType<typeof motorCreador>>, ids: () => string) => Estado) => {
+      const sin = b.sinPermiso({ personajeId }) ?? motivoRehacer(estado, b.rol?.tipo === 'dm');
+      if (sin) return sin;
+      const motor = motorCreador();
+      if (!motor) return SIN_MOTOR;
+      const lote = idsFijos();
+      return conCatalogo(personajeId, () => fichaCambiada(estado, cambio(motor, lote()), personajeId));
+    };
+    const bajarNivel = (personajeId: string, cat: Catalogo, claseId?: string, otros?: readonly string[]) => rehacer(personajeId, (m) => m.bajarNivel(estado, personajeId, cat, claseId, otros));
+    const rehacerNivel = (personajeId: string, cat: Catalogo, i: number, d: DecisionesNivel) => rehacer(personajeId, (m, ids) => m.rehacerNivel(estado, personajeId, cat, i, d, ids));
+
     const lanzarConjuro = (personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean }) =>
       b.hacer({ tipo: 'gastar-conjuro', personajeId, habilidadId, con });
     const prepararConjuro = (personajeId: string, habilidadId: string, si: boolean) => { b.hacer({ tipo: 'preparar-conjuro', personajeId, habilidadId, si }, { avisar: true }); };
@@ -235,7 +251,7 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
 
     return {
       guardarPersonaje, eliminarPersonaje, cambiarImagen, prepararImagen, prepararRecurso, usoImagenes: usoDeImagenes, publicarImagen, cambiarCondiciones, cambiarEstiloDados,
-      guardarHabilidad, borrarHabilidad, colocarHabilidad, usarHabilidad, anadirCompendio, crearPersonajeGuiado: crearGuiado, subirNivel: subir,
+      guardarHabilidad, borrarHabilidad, colocarHabilidad, usarHabilidad, anadirCompendio, crearPersonajeGuiado: crearGuiado, subirNivel: subir, bajarNivel, rehacerNivel,
       lanzarConjuro, prepararConjuro, aprenderConjuros, ponerFichaCalculada, gastarEspacio, gastarDadoGolpe,
     };
   }, [b, codigo, tomarNuevo]);

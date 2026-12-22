@@ -158,10 +158,10 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
                 <button type="button" className="fx-subir" title="Subir de nivel" onClick={() => editorPj.subir(p)}>
                   <IconoLinea d={LINEA.estrella} size={13} />¡Puede subir a nivel {nivel + 1}!
                 </button>
-              ) : nivel < 20 && usa(estado, 'creador') && (
+              ) : usa(estado, 'creador') && (
                 // Las mesas que suben por hitos, sin PX, también suben desde aquí
-                <button type="button" className="fx-subir sutil" title="Subir de nivel con el compendio" onClick={() => editorPj.subir(p)}>
-                  <IconoLinea d={LINEA.estrella} size={13} />Subir de nivel
+                <button type="button" className="fx-subir sutil" title="Subir o bajar de nivel y cambiar lo elegido" onClick={() => editorPj.subir(p)}>
+                  <IconoLinea d={LINEA.estrella} size={13} />{nivel < 20 ? 'Subir de nivel' : 'Cambiar niveles'}
                 </button>
               )}
             </div>

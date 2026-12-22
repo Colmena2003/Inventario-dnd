@@ -4,10 +4,13 @@
 
 import type { crearPersonajeGuiado } from '../domain/creador';
 import type { subirNivel } from '../domain/progresion';
+import type { bajarNivel, rehacerNivel } from '../domain/rehacerNivel';
 
 export interface MotorCreador {
   crearPersonajeGuiado: typeof crearPersonajeGuiado;
   subirNivel: typeof subirNivel;
+  bajarNivel: typeof bajarNivel;
+  rehacerNivel: typeof rehacerNivel;
 }
 
 let motor: MotorCreador | null = null;

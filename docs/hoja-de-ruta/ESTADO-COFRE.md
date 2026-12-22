@@ -48,6 +48,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-22 · Fase 7, niveles** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- Cada nivel subido con el compendio guarda qué se eligió y qué dejó en la ficha (`Personaje.niveles`, opcional; lo escribe `aplicarNivel`). Con
+  eso, `domain/rehacerNivel.ts` baja un nivel, o cambia lo elegido en uno anterior y vuelve a subir los de después: lo que sale igual conserva
+  su id, sus usos y lo editado. Si algo de después ya no encaja, dice en qué nivel y no cambia nada.
+- Un personaje de antes no lo guarda: bajar quita lo que el compendio dice de ese nivel y pide marcar lo que se eligió; «Cambiar lo elegido» solo
+  vale para los niveles que suba desde ahora.
+- Quién puede: regla de mesa `rehacerNiveles` (por defecto, solo el Máster). Se comprueba en el navegador, no en el servidor.
+- Subir en una clase nueva da sus competencias de multiclase (`nivelEnFicha`), que antes solo daba el creador.
+- Prueba: todas las clases y subclases de 2014 y 2024 suben a 20 y bajan a 1, y la ficha queda igual en cada nivel. Así salió que
+  ningún mago podía llegar a 18 ni el clérigo de lo arcano de 2024 a 17: dos menús del mismo rasgo compartían id (`conjurosRasgo.ts`).
+
 **2026-12-22 · Instrucciones nuevas.** `AGENTS.md` es la única lista de reglas y `CLAUDE.md` la importa; reglas por zona en
 `.claude/rules/`, skill `entregar`, `docs/ARQUITECTURA.md` y `docs/HOJA-DE-RUTA.md`. El README queda para personas. Lo caducado (HANDOFF,
 TRASPASO, hojas de los dos PC, FASE3-TABLAS…) pasa a `docs/archivo/`. Fuera los códigos de campaña de los documentos: el

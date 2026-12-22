@@ -95,7 +95,7 @@ Estado: TODO HECHO y verificado (sin commitear). `npm test` 503 verdes, `npm run
   desbloqueo (el pendiente queda en ese nivel); las tiradas 4d6 también salen en la bandeja 3D como tirada privada con el dado menor como modificador
   negativo; el equipo inicial «txt» (sin ficha, p. ej. insignia de rango) va a la descripción del personaje.
 - Pendiente / mejoras posibles: SubirNivel aún usa el catálogo de la party (no `p.edicion`); Esc dentro de la tienda cierra todo el creador (el borrador
-  se conserva); multiclase al crear y «bajar de nivel» siguen sin hacerse (F8); la tirada de PV al subir usa Math.random local.
+  se conserva); «bajar de nivel», cambiar lo elegido y las competencias de multiclase al subir, hechos el 2026-12-22 (`rehacerNivel.ts`).
 - Hooks: el entorno exige «hechos» antes de la primera edición/creación de cada archivo (GateGuard); no es un fallo.
 
 ## 0. ESTADO (actualizar siempre)
@@ -346,7 +346,7 @@ Habilidades duplicadas entre clase/raza/trasfondo: `pendientes` avisa (no bloque
 - **F7** importador: `scripts/5etools/clases.ts` exportar `equipoInicial` estructurado (5etools `startingEquipment.defaultData`,
   también 2024) → `PasoEquipo` con opciones A/B que crean objetos de verdad. Datos crudos en `fuentes/5etools/` (gitignored; comprobar que existe).
 - **F8** crear a nivel N (encadenar `aplicarNivel` dentro del asistente), requisitos de multiclase (parsear `multiclase`),
-  competencias reducidas al multiclasear, «bajar de nivel» (quitar por compendioId), conjuros de raza/subclase siempre preparados,
+  competencias reducidas al multiclasear y «bajar de nivel» (hechos, `rehacerNivel.ts`), conjuros de raza/subclase siempre preparados,
   sustituir rasgos que escalan («Extra Attack (2)» reemplaza a «Extra Attack»), idiomas y herramientas como datos (hoy son notas).
 
 ## 5. Huecos de datos conocidos (decidir al llegar, no bloquear)
