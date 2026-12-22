@@ -1,0 +1,249 @@
+// Los pasos propios de la subida de nivel: lo que da el nivel, los puntos de golpe, cambiar algo de lo que se tenía y el
+// resumen. Los demás (subclase, conjuros, opciones, pericias, mejora) son los de piezasCreador.tsx, compartidos con el creador.
+
+import { useMemo, useState } from 'react';
+import { cambiosLibres, hitosDeClase, type PasoNivel } from '../../../domain/avanceNivel';
+import { cambiosDeNivel, claveDe, saleDe, type CambioPosible } from '../../../domain/cambiosNivel';
+import { competenciasMulticlase, habilidadesMulti, requisitoDe } from '../../../domain/multiclase';
+import { NOMBRE_HAB } from '../../../domain/catalogo';
+import type { EntradaClase, RasgoClase } from '../../../domain/compendio';
+import { hoja } from '../../../domain/hoja';
+import { motivoOpcion, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
+import { numerosDeNivel } from '../../../domain/rehacerNivel';
+import { conSigno, nivelTotal } from '../../../domain/reglas';
+import type { Habilidad, Personaje } from '../../../domain/tipos';
+import { useCofre } from '../../../store/cofre';
+import { Emblema } from '../../CompendioClases';
+import { IconoDado } from '../../Dados';
+import { IconoRasgo } from '../../glifos';
+import { iconoBg3Archivo } from '../../iconosBg3';
+import { UI } from '../../iconos';
+import { Icono } from '../../piezas';
+import { cosaDe, ElegirHabilidades, LoQuePideOpcion, piezaConjuro, piezasDeOpciones, Rasgo } from '../piezasCreador';
+import { Selector } from '../Selector';
+import { IconoPaso, type Elegido } from './elegido';
+import { traeNivel } from './Cinta';
+import { temaDe } from './temas';
+
+const HABILIDADES = Object.keys(NOMBRE_HAB) as Habilidad[];
+export type OpcionSubida = { clase: EntradaClase; nivel: number; nueva: boolean };
+
+// ── Lo que ganas ──
+
+/** Los rasgos que llegan, en iconos, con el texto del que se mira. */
+function RasgosNuevos({ rasgos, cat, subclase }: { rasgos: RasgoClase[]; cat: Catalogo; subclase: Set<RasgoClase> }) {
+  const [cual, setCual] = useState(0);
+  const r = rasgos[cual] ?? rasgos[0];
+  if (!r) return null;
+  return (
+    <div className="sn-rasgos">
+      <div role="tablist" aria-label="Rasgos nuevos">
+        {rasgos.map((x, i) => (
+          <button key={x.nombre + x.nivel} type="button" role="tab" aria-selected={x === r} className={x === r ? 'on' : ''} onClick={() => setCual(i)}>
+            <span className="se-ic"><IconoRasgo h={{ nombre: x.nombre, tipo: subclase.has(x) ? 'subclase' : 'clase' }} /></span><b>{x.nombre}</b>
+          </button>
+        ))}
+      </div>
+      <article key={r.nombre}><h4>{r.nombre}</h4><Rasgo texto={r.descripcion} conjuros={cat.conjuros} mecanicas={r.mecanicas} /></article>
+    </div>
+  );
+}
+
+export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onClase, pasos, onPaso, fija }: {
+  cat: Catalogo; g: Ganancia; elegida: OpcionSubida; opciones: OpcionSubida[]; antes: Personaje; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void;
+  onClase: (id: string) => void; pasos: PasoNivel[]; onPaso: (id: string) => void;
+  /** Al cambiar lo elegido en un nivel, la clase no se toca. */
+  fija?: boolean;
+}) {
+  const { estado } = useCofre();
+  const [multi, setMulti] = useState(elegida.nueva);
+  const propias = opciones.filter((x) => !x.nueva);
+  const car = useMemo(() => { const h = hoja(estado, antes); return { fue: h.car.fue.total, des: h.car.des.total, con: h.car.con.total, int: h.car.int.total, sab: h.car.sab.total, car: h.car.car.total }; }, [estado, antes]);
+  const numeros = numerosDeNivel(elegida.clase, elegida.nivel, nivelTotal(antes) + 1);
+  const nueva = elegida.nueva && nivelTotal(antes) > 0 ? competenciasMulticlase(elegida.clase, elegida.clase.version) : null;
+  const decide = pasos.filter((x) => !['clase', 'vida', 'resumen'].includes(x.tipo));
+  const deSub = new Set(g.rasgosSubclase);
+  const luego = hitosDeClase(elegida.clase, g.subclase?.id).filter((h) => h.nivel > elegida.nivel).map((h) => ({ nivel: h.nivel, trae: traeNivel(h) })).filter((h) => h.trae.length).slice(0, 4);
+  return (
+    <>
+      <div className="sn-heroe">
+        <Emblema x={elegida.clase} tam={132} />
+        <div>
+          <p className="sn-lema">{temaDe(elegida.clase).lema}</p>
+          <h3>{elegida.clase.nombre} <b>{elegida.nivel}</b></h3>
+          {g.subclase && <p className="sn-sub"><IconoRasgo h={{ nombre: g.subclase.nombre, tipo: 'subclase' }} tam={26} />{g.subclase.nombre}</p>}
+          {numeros.length > 0 && <ul className="sn-medallas">{numeros.map((x) => <li key={x.que}><span>{x.que}</span><s>{x.antes}</s><b>{x.ahora}</b></li>)}</ul>}
+        </div>
+      </div>
+      {!fija && (
+        <section className="sn-clases" aria-label="Clase que sube">
+          {(propias.length > 1 || multi) && (
+            <div className="sn-clases-rejilla">
+              {(multi ? opciones : propias).map((x) => {
+                const pide = x.nueva ? requisitoDe(x.clase, car) : null;
+                return (
+                  <button key={x.clase.id} type="button" aria-pressed={x.clase.id === elegida.clase.id} className={x.clase.id === elegida.clase.id ? 'on' : ''} onClick={() => onClase(x.clase.id)}>
+                    <Emblema x={x.clase} tam={46} /><b>{x.clase.nombre} {x.nivel}</b>
+                    <small className={pide && !pide.cumple ? 'no' : ''}>{pide ? (pide.cumple ? 'Clase nueva' : `Pide ${pide.texto}`) : `d${x.clase.dadoGolpe}`}</small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <button type="button" className="sn-multi" aria-expanded={multi} onClick={() => { setMulti(!multi); if (multi && elegida.nueva && propias[0]) onClase(propias[0].clase.id); }}>
+            <Icono d={multi ? UI.menos : UI.mas} size={13} />{multi ? 'Seguir solo con su clase' : 'Coger el nivel en otra clase (multiclase)'}
+          </button>
+          {nueva && !requisitoDe(elegida.clase, car).cumple && <p className="cr-aviso">El manual pide {requisitoDe(elegida.clase, car).texto} para entrar en {elegida.clase.nombre}, y no llega. Lo decide la mesa.</p>}
+        </section>
+      )}
+      {!!nueva?.elige && (
+        <section className="se-parte">
+          <h4>Habilidad de multiclase</h4>
+          <ElegirHabilidades cuantas={nueva.elige} de={habilidadesMulti(elegida.clase, HABILIDADES).filter((h) => !antes.competencias?.habilidades?.includes(h))} valor={d.habilidades} onCambio={(habilidades) => onCambio({ ...d, habilidades })} />
+        </section>
+      )}
+      {decide.length > 0 && (
+        <section className="se-parte">
+          <h4>En este nivel decides</h4>
+          <div className="sn-decides">
+            {decide.map((x) => <button key={x.id} type="button" onClick={() => onPaso(x.id)}><IconoPaso paso={x} g={g} /><span><b>{x.titulo}</b><small>{cuanto(x, g)}</small></span></button>)}
+          </div>
+        </section>
+      )}
+      <section className="se-parte">
+        <h4>Rasgos nuevos</h4>
+        {g.rasgos.length + g.rasgosSubclase.length ? <RasgosNuevos key={g.clase.id + (g.subclase?.id ?? '')} rasgos={[...g.rasgos, ...g.rasgosSubclase]} subclase={deSub} cat={cat} /> : <p className="cr-nota">{decide.length ? 'Ninguno fijo: este nivel es lo que elijas.' : 'Ninguno: este nivel trae puntos de golpe y sube lo que ya tienes.'}</p>}
+      </section>
+      {luego.length > 0 && !fija && (
+        <section className="se-parte">
+          <h4>Lo que viene</h4>
+          <ul className="sn-luego">{luego.map((h) => <li key={h.nivel}><b>{h.nivel}</b><div>{h.trae.slice(0, 4).map((t) => <span key={t}>{t}</span>)}</div></li>)}</ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Cuántas cosas se eligen en ese paso, en corto. */
+function cuanto(x: PasoNivel, g: Ganancia): string {
+  const n = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
+  if (x.tipo === 'subclase') return `Entre ${g.clase.subclases?.length ?? 0}`;
+  if (x.tipo === 'conjuros') return [g.conjuros!.trucos ? n(g.conjuros!.trucos, 'truco', 'trucos') : '', g.conjuros!.modo === 'lista' ? 'Prepara los que quieras' : g.conjuros!.conjuros ? n(g.conjuros!.conjuros, 'conjuro', 'conjuros') : ''].filter(Boolean).join(' y ');
+  if (x.tipo === 'eleccion') return `${n(x.eleccion!.nuevas, 'nueva', 'nuevas')}, entre ${x.eleccion!.eleccion.opciones?.length ?? 0}`;
+  if (x.tipo === 'experto') return n(g.experto!.cuantas, 'pericia', 'pericias');
+  if (x.tipo === 'mejora') return 'Dos puntos o una dote';
+  if (x.tipo === 'cambios') return 'Si quieres';
+  return 'A elegir';
+}
+
+// ── Puntos de golpe ──
+
+export type ModoPv = 'fijo' | 'tirar' | 'mano';
+
+export function PasoVida({ g, d, modCon, pvAntes, pvAhora, modo, tirado, tirando, onFijo, onTirar, onMano }: {
+  g: Ganancia; d: DecisionesNivel; modCon: number; pvAntes: number; pvAhora: number; modo: ModoPv; tirado: number | null; tirando: boolean;
+  onFijo: () => void; onTirar: () => void; onMano: (pv: number | undefined) => void;
+}) {
+  const gana = (n: number) => Math.max(1, n + modCon);
+  const dado = `d${g.pvDado}` as 'd6' | 'd8' | 'd10' | 'd12';
+  const suma = (n: number) => (modCon ? `${n} ${modCon < 0 ? 'menos' : 'más'} ${Math.abs(modCon)} de Constitución` : `${n} del dado`);
+  const sube = pvAhora - pvAntes;
+  return (
+    <>
+      <div className="sn-vida" role="status">
+        <img src={iconoBg3Archivo('hp') ?? ''} alt="" />
+        <div>
+          <p><s>{pvAntes}</s><i aria-hidden /><b key={pvAhora}>{pvAhora}</b><span>puntos de golpe</span></p>
+          <div className="sn-vida-barra"><span style={{ width: `${(pvAntes / Math.max(1, pvAhora)) * 100}%` }} /><em style={{ width: `${(Math.max(0, sube) / Math.max(1, pvAhora)) * 100}%` }} /></div>
+          <small>{conSigno(sube)} este nivel: {suma(d.pv ?? g.pvFijo)}{sube !== gana(d.pv ?? g.pvFijo) ? `, y ${conSigno(sube - gana(d.pv ?? g.pvFijo))} de tus rasgos u objetos` : ''}</small>
+        </div>
+      </div>
+      <div className="sn-pvs">
+        <button type="button" aria-pressed={modo === 'fijo'} disabled={tirando} className={modo === 'fijo' ? 'on' : ''} onClick={onFijo}>
+          <strong>{g.pvFijo}</strong><b>Valor fijo</b><small>La media del manual, sin sorpresas</small>
+        </button>
+        <button type="button" aria-pressed={modo === 'tirar'} disabled={tirando} className={`${modo === 'tirar' ? 'on' : ''} ${tirando ? 'rueda' : ''}`} onClick={onTirar}>
+          <strong className="dado"><IconoDado tipo={dado} size={96} />{tirado != null && !tirando && <em>{tirado}</em>}</strong><b>Tirar 1d{g.pvDado}</b><small>{tirando ? 'Rodando…' : tirado != null ? `Ha salido ${tirado}. No se repite` : 'Lo ve toda la mesa'}</small>
+        </button>
+        <div role="group" className={`sn-pv-mano ${modo === 'mano' ? 'on' : ''}`}>
+          <span>{Array.from({ length: g.pvDado }, (_, i) => i + 1).map((n) => <button key={n} type="button" disabled={tirando} aria-pressed={modo === 'mano' && d.pv === n} className={modo === 'mano' && d.pv === n ? 'on' : ''} onClick={() => onMano(n)}>{n}</button>)}</span>
+          <b>En tu mesa</b><small>Marca lo que salió en tu d{g.pvDado}</small>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── Cambiar algo ──
+
+/** Un cambio: qué sale, en iconos, y debajo lo que entra en su lugar. */
+function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocupado?: string }; cat: Catalogo; g: Ganancia; d: DecisionesNivel; antes: Personaje; onCambio: (d: DecisionesNivel) => void }) {
+  const e = d.cambios?.[c.id], sale = saleDe(c, e);
+  const poner = (x: typeof e) => {
+    const cambios = { ...d.cambios };
+    if (x) cambios[c.id] = x; else delete cambios[c.id];
+    onCambio({ ...d, cambios: Object.keys(cambios).length ? cambios : undefined });
+  };
+  const entran = useMemo(() => {
+    if (!sale) return [];
+    const tiene = new Set((antes.habilidades ?? []).map((h) => (c.eleccion ? h.nombre : h.compendioId)));
+    if (c.eleccion) {
+      const ya = new Set(Object.values(d.elecciones ?? {}).flat().map((o) => o.nombre));
+      return piezasDeOpciones(c.eleccion, (o) => (o.nombre === sale.h.nombre ? 'Es la que sale' : tiene.has(o.nombre) ? 'Ya la tienes' : ya.has(o.nombre) ? 'La has elegido en este nivel' : motivoOpcion(cat, o, g.nivel, antes, d)));
+    }
+    const otros = new Set([...(d.conjuros ?? []), ...Object.entries(d.cambios ?? {}).flatMap(([id, x]) => (id !== c.id && x.conjuro ? [x.conjuro] : []))]);
+    return c.conjuros!(sale.h).filter((x) => !tiene.has(x.id) && !otros.has(x.id)).sort((a, b) => a.conjuro.nivel - b.conjuro.nivel || a.nombre.localeCompare(b.nombre, 'es')).map(piezaConjuro);
+  }, [sale, c, antes, d, cat, g.nivel]);
+  return (
+    <section className={`sn-cambio ${e ? 'on' : ''} ${c.ocupado ? 'ocupado' : ''}`}>
+      <header><h4>{c.titulo}</h4>{c.ocupado ? <small>Este nivel deja solo uno: ya has elegido «{c.ocupado}»</small> : e ? <button type="button" className="sn-dejar" onClick={() => poner(undefined)}>Dejarlo como está</button> : <small>Pulsa lo que quieres soltar</small>}</header>
+      {!c.ocupado && (
+        <>
+          <div className="sn-salen">
+            {c.salen.map(({ h, motivo }) => {
+              const on = !!sale && claveDe(sale.h) === claveDe(h);
+              return <button key={h.id} type="button" aria-pressed={on} disabled={!!motivo} title={motivo} className={on ? 'on' : ''} onClick={() => poner(on ? undefined : { fuera: claveDe(h) })}><span className="se-ic"><IconoRasgo h={h} /></span><b>{h.nombre}</b>{motivo && <small>{motivo}</small>}</button>;
+            })}
+          </div>
+          {sale && (
+            <div className="sn-entra">
+              <h5><s>{sale.h.nombre}</s><Icono d={UI.flecha} size={14} />{(e?.opcion?.nombre ?? entran.find((x) => x.id === e?.conjuro)?.nombre) || 'elige qué entra'}</h5>
+              <Selector max={1} cosa={c.eleccion ? cosaDe(c.eleccion) : ['conjuro', 'conjuros']} piezas={entran} soloLibres={!!c.eleccion}
+                elegidos={[c.eleccion ? e?.opcion?.nombre : e?.conjuro].filter((x): x is string => !!x)}
+                onCambio={([id]) => poner({ fuera: e!.fuera, ...(id ? (c.eleccion ? { opcion: { nombre: id } } : { conjuro: id }) : {}) })} />
+              {c.eleccion && e?.opcion && <LoQuePideOpcion cat={cat} eleccion={c.eleccion} o={e.opcion} antes={antes} nivelPj={nivelTotal(antes) + 1} amplia onCambio={(opcion) => poner({ ...e, opcion })} />}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export function PasoCambios({ cat, g, d, antes, onCambio }: { cat: Catalogo; g: Ganancia; d: DecisionesNivel; antes: Personaje; onCambio: (d: DecisionesNivel) => void }) {
+  const posibles = useMemo(() => cambiosDeNivel(cat, g, antes), [cat, g, antes]);
+  return <>{cambiosLibres(posibles, d).map((c) => <UnCambio key={c.id} c={c} cat={cat} g={g} d={d} antes={antes} onCambio={onCambio} />)}</>;
+}
+
+// ── Resumen ──
+
+export function PasoResumen({ g, pasos, elegidos, pv, onPaso }: { g: Ganancia; pasos: PasoNivel[]; elegidos: (x: PasoNivel) => Elegido[]; pv: number; onPaso: (id: string) => void }) {
+  const l = pasos.filter((x) => x.tipo !== 'resumen');
+  const rasgos: Elegido[] = [...g.rasgos, ...g.rasgosSubclase].map((r, i) => ({ id: `${r.nombre}${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> }));
+  return (
+    <div className="sn-resumen">
+      {l.map((x) => {
+        const van = x.tipo === 'clase' ? [...rasgos, ...elegidos(x)] : elegidos(x);
+        return (
+          <button key={x.id} type="button" className={x.falta.length ? 'falta' : ''} onClick={() => onPaso(x.id)}>
+            <header><IconoPaso paso={x} g={g} /><b>{x.titulo}</b><small>{x.falta.length ? 'Falta' : x.tipo === 'clase' ? 'Ver' : 'Cambiar'}</small></header>
+            {x.falta.length > 0 ? <p>{x.falta[0]}</p>
+              : x.tipo === 'vida' ? <p className="sn-res-pv">{conSigno(pv)} <small>PV</small></p>
+              : van.length ? <ul>{van.map((y) => <li key={y.id}><span className="se-ic">{y.icono}</span><span>{y.nombre}{y.por && <small>en lugar de {y.por}</small>}</span></li>)}</ul>
+              : <p className="nada">{x.opcional ? 'Se queda como estaba' : 'Sin rasgos fijos'}</p>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

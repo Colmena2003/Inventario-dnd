@@ -51,7 +51,7 @@ export function pasosDeNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: 
     { id: 'clase', tipo: 'clase', titulo: 'Lo que ganas', falta: faltaMulticlase(p, g.clase, d) },
     { id: 'vida', tipo: 'vida', titulo: 'Puntos de golpe', falta: faltaEnNivel(cat, { ...g, ...NADA }, { pv: d.pv }, p) },
   ];
-  if (g.eligeSubclase) r.push({ id: 'subclase', tipo: 'subclase', titulo: g.clase.tituloSubclase ?? 'Subclase', falta: solo({ eligeSubclase: true }) });
+  if (g.eligeSubclase) r.push({ id: 'subclase', tipo: 'subclase', titulo: /Subclass$/.test(g.clase.tituloSubclase ?? 'Subclass') ? 'Subclase' : g.clase.tituloSubclase!, falta: solo({ eligeSubclase: true }) });
   if (g.conjuros && (g.conjuros.trucos > 0 || g.conjuros.conjuros > 0 || (g.conjuros.modo === 'lista' && g.conjuros.nivelMax > 0))) {
     const libre = g.conjuros.modo === 'lista' && !g.conjuros.trucos;
     r.push({ id: 'conjuros', tipo: 'conjuros', titulo: g.conjuros.nivelMax ? 'Conjuros' : 'Trucos', falta: solo({ conjuros: g.conjuros }), ...(libre ? { opcional: true as const } : {}) });
@@ -185,6 +185,9 @@ export const caracteristicasPropias = (p: Personaje): Record<Caracteristica, num
   const mods = modsHabilidades(p);
   return por((c) => caracteristica(p, mods, c).total);
 };
+
+/** La mejora de característica de cada edición: es una dote más del compendio. */
+export const ID_MEJORA: Record<string, string> = { '2014': 'dote:ability-improvement', '2024': 'dote:ability-score-improvement-2024' };
 
 /** Cuántos puntos caben aún en esa característica con ese reparto (su tope es 20, o 30 con los dones épicos). */
 export const cabenEn = (el: EleccionCaracteristica, propias: Record<Caracteristica, number>, c: Caracteristica) => Math.max(0, (el.hasta ?? 20) - propias[c]);

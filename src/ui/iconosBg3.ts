@@ -33,6 +33,9 @@ const DEL_COMPENDIO = new Map(ALIAS_COMPENDIO.map(([nombre, icono]) => [normaliz
 /** Un icono fijo: «dano:fuego», «recurso:ki», «condicion:cegado», «glifo:atacar», «arma:longsword», «car:strength»… */
 export const iconoBg3 = (clave: string): string | null => url(FIJOS[clave]);
 
+/** Un icono de BG3 por el nombre de su archivo, para las tablas que lo dan así (iconosEleccion.tsx). */
+export const iconoBg3Archivo = (archivo: string): string | null => url(archivo);
+
 /** Prefijos que un rasgo lleva en la ficha y no en la wiki. */
 const PREFIJO = /^(?:metamagic|metamagia|channel divinity|canalizar divinidad|eldritch invocation|invocacion|fighting style|estilo de combate|maneuvers?|maniobra|arcane shot|disparo arcano|elemental discipline|disciplina elemental|rune|runa|pact boon|don del pacto|infusion)\s+/;
 

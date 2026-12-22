@@ -34,6 +34,7 @@ import './styles/combate.css';
 import './styles/encuentro.css';
 import './styles/creador.css';
 import './styles/asistente.css';
+import './styles/subirNivel.css';
 import './styles/mesa.css';
 import './styles/token.css';
 import './styles/barraMano.css';

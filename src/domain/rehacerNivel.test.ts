@@ -8,7 +8,7 @@ import opciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaClase, EntradaCompendio } from './compendio';
 import { hoja } from './hoja';
-import { catalogoDe, entradaDe, faltaEnNivel, gananciaDeNivel, nivelEnFicha, subirNivel, type Catalogo, type DecisionesNivel } from './progresion';
+import { catalogoDe, entradaDe, nivelEnFicha, subirNivel, type Catalogo } from './progresion';
 import { nivelTotal } from './reglas';
 import { antesDeNivel, bajadaDe, bajarNivel, nivelesGuardados, numerosDeNivel, rehacerNivel, rehacibles } from './rehacerNivel';
 import { motivoRehacer } from './reglasMesa';

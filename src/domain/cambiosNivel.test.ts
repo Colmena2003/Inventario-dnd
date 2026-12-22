@@ -159,7 +159,7 @@ describe('cambiar y que la ficha lo refleje', () => {
     const { clase, cat, p: p0 } = heroe('clase:fighter-2024', 1);
     const mi = cat.dotes.find((x) => x.id === 'dote:magic-initiate-2024')!;
     const p = { ...p0, habilidades: [...p0.habilidades!, { id: 'mi', nombre: mi.nombre, tipo: 'dote' as const, compendioId: mi.id, mecanica: 'texto' as const },
-      { id: 'fb', nombre: 'Fire Bolt', tipo: 'conjuro' as const, compendioId: conjuro(cat, 'Fire Bolt'), origen: mi.id, mecanica: 'ataque' as const, conjuro: { nivel: 0, caracteristica: 'int' as const } }] };
+      { id: 'fb', nombre: 'Fire Bolt', tipo: 'conjuro' as const, compendioId: conjuro(cat, 'Fire Bolt'), origen: mi.id, mecanica: 'texto' as const, conjuro: { nivel: 0, caracteristica: 'int' as const } }] };
     const c = cambiosDeNivel(cat, gananciaDeNivel(clase, 2, p), p).find((x) => x.id === `de:${mi.id}`)!;
     const l = c.conjuros!(c.salen[0].h);
     expect(l.every((x) => x.conjuro.nivel === 0)).toBe(true);

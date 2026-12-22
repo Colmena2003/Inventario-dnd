@@ -7,6 +7,11 @@ import opciones from '../data/compendio/opciones.json';
 import { normalizarBg3 } from '../domain/nombresBg3';
 import { ALIAS_COMPENDIO } from './iconosAlias';
 import { iconoBg3DeNombre } from './iconosBg3';
+import { eleccionesTexto, subDeClase } from '../domain/decisiones';
+import type { EntradaClase } from '../domain/compendio';
+import { NOMBRE_HAB } from '../domain/catalogo';
+import { iconoCar, iconoHabilidad, urlDeOpcion } from './iconosEleccion';
+import { CARS } from '../domain/avanceNivel';
 
 const NOMBRES = [...opciones, ...dotes, ...clases.flatMap((c) => c.subclases)].map((x) => x.nombre);
 const ARCHIVOS = new Set(Object.keys(import.meta.glob('../assets/bg3/*.webp')).map((r) => r.replace(/^.*\/|\.webp$/g, '')));
@@ -21,5 +26,15 @@ describe('iconos de lo que se elige', () => {
     expect(ALIAS_COMPENDIO.filter(([n]) => !hay.has(normalizarBg3(n))).map(([n]) => n)).toEqual([]);
     const l = ALIAS_COMPENDIO.map(([n]) => n);
     expect(l.filter((n, i) => l.indexOf(n) !== i)).toEqual([]);
+  });
+
+  it('también lo que se elige del texto de un rasgo, las maestrías con armas, las habilidades y las características', () => {
+    const l = clases as unknown as EntradaClase[];
+    const texto = l.flatMap((c) => [subDeClase(c), ...c.subclases!].flatMap((s) => Array.from({ length: 20 }, (_, i) => eleccionesTexto(s, i + 1)).flat())).flatMap((e) => e.opciones ?? []);
+    const armas = l.flatMap((c) => c.elecciones ?? []).filter((e) => e.tipo.includes('maestria')).flatMap((e) => e.opciones ?? []);
+    expect(texto.length + armas.length).toBeGreaterThan(400);
+    expect([...new Set([...texto, ...armas].filter((o) => !urlDeOpcion(o)).map((o) => o.nombre))]).toEqual([]);
+    expect(new Set(CARS.map(iconoCar)).size).toBe(6);
+    expect(new Set(Object.keys(NOMBRE_HAB).map(iconoHabilidad)).size).toBe(18);
   });
 });
