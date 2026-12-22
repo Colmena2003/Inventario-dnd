@@ -690,6 +690,8 @@ export interface HabilidadPj {
   resistenciaElegida?: string;
   /** Dados guardados para usar más tarde: los d20 de Presagio (Portent) del último descanso largo. */
   dadosGuardados?: number[];
+  /** El conjuro que daba su subclase (su id del compendio) y al que sustituye este: aquel no vuelve a la ficha solo (cambiosNivel.ts). */
+  enLugarDe?: string;
   /** La opción elegida al coger la dote (Strike of the Giants: «Fire Strike»); limita su «Al usarlo, elige». */
   opcionElegida?: string;
 }
