@@ -71,6 +71,7 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
 | **Conjuro**: lo que permite en los turnos siguientes | `accionesActivas.ts` |
 | **Conjuro**: formas entre las que se elige | `modosConjuro.ts` |
 | **Conjuro**: trae criaturas | `invocaciones.ts` |
+| **Rasgo** que trae un compañero, o que cambia al que trae un conjuro | `COMPANEROS`, `REGLAS_COMPANERO` y `rasgosDeInvocador` de `companeros.ts` |
 
 - Todas buscan por **nombre en inglés y edición**, así que valen para personajes ya creados. Dos rasgos distintos pueden llamarse
   igual: distínguelos por su clase (`de` o `compendioId`).

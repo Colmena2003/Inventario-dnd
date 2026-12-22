@@ -357,7 +357,7 @@ export function MesaDados() {
         return;
       }
       const { Mesa } = await import('../dados/mesa');
-      await document.fonts?.load('700 64px Cinzel').catch(() => {});
+      await document.fonts?.load('700 64px Cinzel', '0123456789').catch(() => {});
       mesa.current ??= new Mesa(caja.current);
       setSaliendo(false);
       setActual({ t, reposo: null });

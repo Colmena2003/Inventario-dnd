@@ -6,7 +6,7 @@
 
 import { costeDeRasgo } from './circulosDruida';
 import { enCombate } from './accionesComunes';
-import { atacando, costeObjeto, recursoDe, type RecursoTurno } from './economia';
+import { atacando, costeObjeto, pagoOrden, recursoDe, type RecursoTurno } from './economia';
 import { gastoDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
 import type { Estado, HabilidadCriatura, HabilidadPj, Objeto } from './tipos';
@@ -26,8 +26,11 @@ const con = (e: Estado, actorId: string, tipos: (RecursoTurno | null | undefined
   tipos.filter((t): t is RecursoTurno => !!t).map((tipo) => ({ tipo, falta: faltaRecurso(e, actorId, tipo) }));
 
 /** Un rasgo o un conjuro: lo que diga su coste («Acción adicional», «1 reacción»). */
-export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>>): CosteBarra[] =>
-  con(e, actorId, [tipoAccion(costeDeRasgo(h))]);
+export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>>): CosteBarra[] => {
+  const pago = pagoOrden(e, actorId, h);
+  if (pago) return pago === 'nada' ? [] : pago === 'ataque' ? costesArma(e, actorId) : con(e, actorId, [pago]);
+  return con(e, actorId, [tipoAccion(costeDeRasgo(h))]);
+};
 
 /** Un objeto: una acción, o lo que diga su texto (las pociones de 2024, adicional). */
 export function costesObjeto(e: Estado, actorId: string, o: Pick<Objeto, 'descripcion' | 'notas'>): CosteBarra[] {

@@ -177,6 +177,51 @@ export interface InvocaDe {
   puesta?: true;
   /** Adónde pide moverlas quien las trajo, por instancia. */
   pedidos?: Record<string, { x: number; y: number; en: number }>;
+  // ── Los compañeros de clase (companeros.ts) ──
+  /** Lo trae un rasgo: si cae, su efecto se acaba, y se recupera al descansar su dueño. */
+  companero?: true;
+  /** Lo que gasta su dueño al mandarle; sin él, nada. */
+  orden?: OrdenCompanero;
+  /** PV temporales con los que aparece. */
+  temporales?: number;
+  /** No puede atacar (un familiar sin el Pacto de la cadena). */
+  sinAtaques?: true;
+  /** Sus ataques dejan lo que diga esa regla (efectosConjuro.ts). */
+  regla?: string;
+  /** La primera orden va con la misma acción que lo trae. */
+  primeraIncluida?: true;
+  /** Solo al traerlo: lo que hace además de atacar y lo que gana su dueño. Pasan al efecto y no se guardan aquí. */
+  botones?: BotonCompanero[];
+  mods?: Modificador[];
+  /** Su dueño ha acabado un descanso largo: la ventana del Máster le devuelve los PV. */
+  descansa?: true;
+}
+
+/** Lo que cuesta darle una orden a un compañero (economia.ts, `gastarOrden`). */
+export interface OrdenCompanero {
+  que: 'accion' | 'adicional' | 'ataque';
+  /** Sin la adicional, en vez de uno de los ataques de su acción de Atacar. */
+  oAtaque?: true;
+  /** Con esa acción, su dueño también ataca una vez. */
+  masAtaque?: true;
+  /** La misma orden vale para los demás de este rasgo. */
+  juntos?: string;
+}
+
+/** Algo que hace un compañero además de atacar (Reparar, Protector, cambiarse de sitio): su botón en la barra de su dueño. */
+export interface BotonCompanero {
+  nombre: string;
+  descripcion: string;
+  coste?: string;
+  tiradas?: TiradaHab[];
+  conjuro?: Partial<DatosConjuro>;
+  usosMax?: number;
+  recarga?: string;
+  regla?: string;
+  /** Lo hace solo, sin gastar la orden de su dueño. */
+  sinOrden?: true;
+  /** Se cambia de sitio con su dueño: los pies de movimiento que gasta y a qué distancia como mucho. */
+  cambia?: { pies: number; hasta?: number };
 }
 
 /** Lo que espera a su siguiente impacto con un arma. El daño de más va en los `danoExtra` del efecto y se gasta con él. */
@@ -423,7 +468,7 @@ export interface DatosConjuro {
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
   /** Es algo que deja hacer un conjuro ya lanzado (accionesActivas.ts): el efecto del que sale, su regla y su nivel. */
-  repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true };
+  repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true; /** Lo que cuesta mandarle (companeros.ts). */ orden?: OrdenCompanero; /** Se queda en la barra aunque se gasten sus usos: vuelven con un descanso. */ fijo?: true };
   /**
    * Solo en los innatos: cada uso de más lo lanza un nivel más alto, hasta estos usos de una vez (las cargas de una
    * Wand of Fireballs: 1 carga, nivel 3; 2 cargas, nivel 4…).
@@ -601,6 +646,8 @@ export interface HabilidadPj {
   salvacion?: SalvacionHab;
   usos?: number;
   usosMax?: number;
+  /** De un compañero: se cambia de sitio con su dueño (companeros.ts). */
+  cambia?: BotonCompanero['cambia'];
   /** «Descanso corto» o «Descanso largo» (como la recarga de los objetos). */
   recarga?: string;
   /** Antes de la versión 7: una sola tirada (se pasa a `tiradas` al migrar). */
@@ -1512,6 +1559,8 @@ export interface Economia {
   ayuda?: { id: string; objetivo: string };
   /** Ataques que le ha dado un rasgo con su acción adicional o su reacción (Polearm Master, Ráfaga de golpes): los siguientes no gastan nada. */
   sueltos?: number;
+  /** Órdenes a un compañero ya pagadas este turno, por el id de su efecto (companeros.ts). */
+  ordenes?: string[];
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
 }
