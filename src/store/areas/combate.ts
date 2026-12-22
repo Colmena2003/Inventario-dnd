@@ -20,6 +20,7 @@ import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionPj } from '../../domain/ediciones';
 import { concentracionFirme } from '../../domain/pasivasNivel';
+import { autorDelDano, rompeConcentracion } from '../../domain/golpesDeClase';
 import { hoja, salvacionConcentracion } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
 import { CLAVE_FIN, dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
@@ -219,17 +220,18 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      * Salvación de concentración al recibir daño. La tira la app, también si el daño lo apunta otro: no es una
      * acción de quien pulsa, sino una regla. Si la falla, el conjuro acaba en todos sus objetivos.
      */
-    const salvarConcentracion = (p: Personaje, conjuro: string, dano: number) => {
+    const salvarConcentracion = (p: Personaje, conjuro: string, dano: number, desv?: string) => {
       const cd = cdConcentracion(dano, edicionPj(estado, p));
-      const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(salvacionConcentracion(p, hoja(estado, p)), `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
+      const v = salvacionConcentracion(p, hoja(estado, p));
+      const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(desv ? { ...v, desv: [...(v.desv ?? []), desv] } : v, `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
       const falla = total(t) < cd;
       void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
         .then(() => { if (falla) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });
     };
     /** La de una criatura: con su salvación de CON (y sus ventajas, efectos y condiciones); oculta si ella lo está. */
-    const salvarConcentracionCriatura = (e: Estado, id: string, conjuro: string, dano: number) => {
+    const salvarConcentracionCriatura = (e: Estado, id: string, conjuro: string, dano: number, desv?: string) => {
       const cd = cdConcentracion(dano, edicionPj(e, e.personajes.find((q) => q.id === id)));
-      const s = tirarSalvacion(e, id, 'con', cd, `Concentración en ${conjuro} · salvación de CON`);
+      const s = tirarSalvacion(e, id, 'con', cd, `Concentración en ${conjuro} · salvación de CON`, undefined, desv);
       if (!s) return;
       void anotarTirada(s.tirada, { nota: s.supera ? `Supera la CD ${cd}: mantiene ${conjuro}.` : `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` }, { regla: true })
         .then(() => { if (!s.supera) b.hacer({ tipo: 'terminar-concentracion', personajeId: id }); });
@@ -238,7 +240,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      * Tras un daño a quien se concentra: la tira la app o, con «pedir confirmación» (A5.7), se le pide en el registro
      * para que la tire su jugador (si quien aplica el daño no puede pedirla, la tira la app como siempre).
      */
-    const concentracionPorDano = (p: Personaje, conjuro: string, dano: number) => {
+    const concentracionPorDano = (p: Personaje, conjuro: string, dano: number, desv?: string) => {
       const modo = modoAutomatismo(estado, 'concentracion');
       if (modo === 'apagado' || concentracionFirme(p, conjuro)) return;
       if (modo === 'confirmar') {
@@ -246,7 +248,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
         const cuerpo = { tipo: 'pedir-tirada' as const, entradaId: crypto.randomUUID(), datos };
         if (!motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien }) && !b.hacer(cuerpo)) return;
       }
-      salvarConcentracion(p, conjuro, dano);
+      salvarConcentracion(p, conjuro, dano, desv);
     };
 
     /** [5e] Con tres fallos de muerte una curación normal no hace nada (cambiarPv): se dice, en vez de no hacer nada callado
@@ -741,10 +743,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const directo = DANO_DIRECTO.has(a.tipo);
       if (!directo && !DANO_A_MANO.has(a.tipo)) return;
       if (modoAutomatismo(despues, 'concentracion') === 'apagado') return;
+      const autor = autorDelDano(despues, a);
       for (const d of danosConcentracion(antes, despues, !directo)) {
         const p = despues.personajes.find((x) => x.id === d.id);
-        if (p) concentracionPorDano(p, d.conjuro, d.dano);
-        else salvarConcentracionCriatura(despues, d.id, d.conjuro, d.dano);
+        const desv = rompeConcentracion(despues, autor, d.id);
+        if (p) concentracionPorDano(p, d.conjuro, d.dano, desv);
+        else salvarConcentracionCriatura(despues, d.id, d.conjuro, d.dano, desv);
       }
     };
 

@@ -5,6 +5,7 @@
 // Y la desventaja que tiene alguien al salvar contra los conjuros de otro: Eldritch Strike y Magical Ambush.
 // Solo en combate: fuera de él no hay turnos que digan cuándo se acaban. Puro y repetible: los ids salen del ataque.
 
+import type { Accion } from './acciones';
 import { actorDe } from './actor';
 import { condicionDe } from './condiciones';
 import { criticoDe } from './dados';
@@ -15,6 +16,7 @@ import { maestriaDeArma } from './maestrias';
 import { rasgoDe } from './pasivasNivel';
 import { desventaja, hastaTurno, nota } from './piezasRasgo';
 import { primerNombre } from './reglas';
+import { norm } from './texto';
 import type { AlImpactar } from './trasGolpe';
 import type { EfectoTemporal, EntradaRegistro, Estado, Personaje } from './tipos';
 import { aplicarEfecto, quitarEfectosSi } from './uso';
@@ -89,3 +91,26 @@ export function desventajaContraConjurosDe(e: Estado, lanzadorId: string, objeti
 /** Ya ha salvado (o le toca hacerlo) contra un conjuro suyo: la desventaja que era para una sola se gasta. */
 export const gastarSalvaPeor = (e: Estado, lanzadorId: string, objetivos: readonly string[]): Estado =>
   (objetivos.length ? quitarEfectosSi(e, (q, ef) => !!ef.contra?.salvaPeor && !!ef.contra.unaVez && ef.lanzadorId === lanzadorId && objetivos.includes(q.id)) : e);
+
+// ── Romper la concentración ──────────────────────────────────────────
+
+/** Mage Slayer, en las dos ediciones. */
+export const MATAMAGOS = /^(?:mage slayer|matamagos)$/;
+
+/**
+ * [2014 y 2024] «When you damage a creature that is concentrating, it has disadvantage on the saving throw it makes to maintain its
+ * concentration». El nombre de la dote, si quien ha hecho el daño la tiene.
+ */
+export function rompeConcentracion(e: Estado, autorId: string | undefined, objetivoId: string): string | undefined {
+  const p = autorId && autorId !== objetivoId ? e.personajes.find((q) => q.id === autorId) : undefined;
+  return p?.habilidades?.find((h) => MATAMAGOS.test(norm(h.nombre)))?.nombre;
+}
+
+/** Quién ha hecho el daño de esa acción: quien tiró, o quien lanzó el conjuro. */
+export function autorDelDano(e: Estado, a: Accion): string | undefined {
+  if (a.tipo === 'dano-conjuro') return a.personajeId;
+  if (a.tipo !== 'aplicar-dano') return undefined;
+  const x = (e.registro ?? []).find((y) => y.id === a.entradaId), hecha = x?.tipo === 'aplicacion' ? x : undefined;
+  const tiradaId = a.peticion?.tiradaId ?? hecha?.tiradaId;
+  return a.peticion?.de ?? hecha?.de ?? (tiradaId ? (e.registro ?? []).find((y) => y.tipo === 'tirada' && y.tirada.id === tiradaId)?.quien : undefined);
+}

@@ -22,6 +22,7 @@ import { total, type Seleccion, type Tirada } from './dados';
 import { agotadoRecurso, gastar } from './economia';
 import { edicionPj, type Edicion } from './ediciones';
 import { hoja } from './hoja';
+import { piesActores } from './proteger';
 import { espacioPara } from './reacciones';
 import { FURIA } from './reglas';
 import { costeDe, puntosHechiceria } from './metamagia';
@@ -77,6 +78,10 @@ export interface ContextoTirada {
   contra?: string[];
   /** Ese ataque es cuerpo a cuerpo (Duelista defensivo). */
   cac?: boolean;
+  /** Quién ataca, si se sabe: para medir hasta él. */
+  atacanteId?: string;
+  /** No le afecta lo que pide oír o poder quedar hechizado (Cutting Words, 2014). */
+  sinEncanto?: true;
   /** Es una salvación con esta CD (Indomable, Alma de diamante: solo si falla). */
   salvacion?: { cd: number; car?: Caracteristica };
 }
@@ -166,7 +171,8 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
   // Palabras cortantes (reacción, un uso de Inspiración bárdica): ataque, prueba o daño de una criatura, no salvaciones
   const bardica = habs.find((h) => esInspiracion(h.nombre));
   const nb = nivelClase(p, BARDO);
-  if (reaccion && deCriatura && !salv && bardica && nb && habs.some(es(/^(cutting words|palabras cortantes|palabras hirientes)$/))) {
+  const oye = !(ed === '2014' && c.sinEncanto) && !(c.atacanteId && (piesActores(e, p.id, c.atacanteId) ?? 0) > 60);
+  if (reaccion && deCriatura && !salv && oye && bardica && nb && habs.some(es(/^(cutting words|palabras cortantes|palabras hirientes)$/))) {
     const max = Math.max(1, mod(e, p, 'car'));
     const q = quedan(bardica, max);
     if (q > 0) {

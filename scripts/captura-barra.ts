@@ -12,6 +12,7 @@
 // compendio y como los deja el creador), --dm (entra como Máster), --usar "Warding Flare" (pulsa ese botón de la barra) y
 // --rasgos "Sentinel,Interception" (dotes, opciones o rasgos sueltos del compendio que se le ponen), --ataque da|falla|aliado|espera (el
 // lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
+// --golpea 19 (con --tablero, el lobo le ataca de verdad con ese d20), --marca "Maldición del filo" (se la pone al lobo), --responde "Armor of Hexes" (pulsa ese botón del aviso),
 // --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa), --quieto (no la pulsa: solo
 // se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
 
@@ -34,7 +35,7 @@ try {
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -94,11 +95,29 @@ try {
         ...(ataque === 'espera' ? { espera: { hasta: Date.now() + 25_000, quienes: quienesPueden(e, detalle), respuestas: {}, atacanteId: 'lobo-1', detalle, estados: [], curas: [] } } : {}),
       } }, ...(e.registro ?? [])] as never;
     }
+    if (golpea) {
+      // El lobo le ataca de verdad, con ese d20 y un 3 en los demás dados: la ventana es la que saldría en la mesa
+      const { prepararAtaqueCriatura } = await import('/src/domain/ataqueCriatura.ts');
+      const { quienesPueden } = await import('/src/domain/ventanaRespuesta.ts');
+      const { ajustarUsosPorNivel } = await import('/src/domain/rasgosAuto.ts');
+      const { crearEntrada } = await import('/src/domain/registro.ts');
+      const l = e.bestiario!.find((x) => x.id === 'c-lobo')!;
+      Object.assign(l, { caracteristicas: { fue: 18, des: 12, con: 12, int: 3, sab: 8, car: 6 }, desafio: '3', habilidades: [{ id: 'mordisco', tipo: 'accion', nombre: 'Mordisco', gasto: 'accion', ataque: { tirada: { alcance: 'cac', clase: 'arma', car: 'fue', competente: true }, alcancePies: 5, objetivos: 1, danos: [{ cantidad: 2, caras: 6, car: 'fue', tipo: 'perforante' }] } }] });
+      e.fichas = (e.fichas ?? []).map((q) => (q.actorId === p.id ? { ...q, x: 7, y: 6 } : q.actorId === e.personajes.find((y) => y.id !== p.id)!.id ? { ...q, x: 9, y: 7 } : q)) as never;
+      if (marca) e.instancias = e.instancias!.map((i) => ({ ...i, efectos: [{ id: 'mm', nombre: marca, lanzadorId: p.id, duracion: { tipo: 'indefinida' }, modificadores: [] }] })) as never;
+      const listo = ajustarUsosPorNivel(e, p.id);
+      e.personajes = listo.personajes;
+      const r = prepararAtaqueCriatura(e, { instanciaId: 'lobo-1', habilidadId: 'mordisco', objetivos: [p.id] }, (c: number) => (c === 20 ? golpea : 3));
+      if (!r.ok) throw new Error(r.motivo);
+      const x = crearEntrada({ autor: 'DM', quien: 'dm', tipo: 'lanzamiento', lanzamiento: { ...r.plan.tarjeta, golpes: undefined } }) as { fecha: number; lanzamiento: object };
+      const quienes = quienesPueden(e, r.plan.detalle);
+      e.registro = [{ ...x, fecha: Date.now() + 5000, lanzamiento: { ...x.lanzamiento, ...(quienes.length ? { espera: { hasta: Date.now() + 60_000, quienes, respuestas: {}, atacanteId: 'lobo-1', detalle: r.plan.detalle, estados: [], curas: [] } } : {}) } }, ...(e.registro ?? [])] as never;
+    }
     if (combate) {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
     }
     guardarRol(crearLocal(e), dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica') });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -155,6 +174,9 @@ try {
     // Un botón de la última tarjeta del registro: --pulsa "Inspiración heroica"
     if (opcion('pulsa')) { await pagina.getByRole('button', { name: opcion('pulsa')! }).last().click({ timeout: 8000 }); await pagina.waitForTimeout(4500); }
   }
+  // Varios avisos seguidos: --responde "Nada,Shield"
+  for (const b of (opcion('responde') ?? '').split(',').filter(Boolean)) { await pagina.locator('.mesa-ventana button', { hasText: b }).first().click({ timeout: 8000 }); await pagina.waitForTimeout(Number(opcion('espera') ?? 5000)); }
+  if (opcion('responde') && hay('registro')) { await pagina.locator('.chat-pestana').first().click(); await pagina.waitForTimeout(700); }
   if (opcion('golpe')) {
     // Solo para mirar: busca el almacén de la app en el árbol de React y le cambia la vida al personaje
     const n = Number(opcion('golpe'));

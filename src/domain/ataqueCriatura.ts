@@ -39,6 +39,7 @@ import { evasionDe, mitadDelTotal, salvacionDeTirada } from './lanzamiento';
 import { tirarSalvacion } from './salvaciones';
 import { salvacionesPedidas } from './salvacionesPendientes';
 import { trasAtacar } from './trasGolpe';
+import { desvioDe, prepararDesvio } from './desviar';
 import { danosDe, estadosDe, golpesDe, type DetalleGolpe, type EsperaRespuesta, type EstadoGolpe } from './ventanaRespuesta';
 import type {
   Caracteristica, Criatura, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
@@ -223,6 +224,14 @@ function formulaCritica(formula: string, extra?: string, mesa: ReglaCritico = 'd
   return [...dados, ...(extra ? [extra] : []), ...(fijo ? [String(fijo)] : [])].join('+').replace(/\+-/g, '-');
 }
 
+/** Lo que habría salido sin el crítico: los primeros dados de cada tipo, los que son del golpe normal, y lo fijo. */
+function sinCritico(t: Tirada, formula: string): number {
+  const f = parsearFormula(formula, CASEROS);
+  if (!f) return Math.max(0, Number(formula) || 0);
+  const dados = Object.entries(f.seleccion).flatMap(([tipo, n]) => t.dados.filter((x) => x.tipo === tipo).slice(0, n ?? 0));
+  return Math.max(0, dados.reduce((s, x) => s + x.valor, f.modificador));
+}
+
 /** Tira una fórmula (con mínimo 0) y la deja lista para la mesa. */
 function tirarFormula(i: Instancia, formula: string, motivo: string, generar: (caras: number) => number): Tirada | null {
   const f = parsearFormula(formula, CASEROS);
@@ -295,9 +304,10 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     const formula = critico ? formulaCritica(p.formula, p.critExtra, reglasMesaDe(e).critico) : p.formula;
     const conBono = k === 0 && bonoDano ? `${formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : formula;
     const t = tirarFormula(i, conBono, `${nombre} · ${etiqueta}${p.tipo ? ` ${p.tipo}` : ''}${critico ? ' (crítico)' : ''}`, generar);
-    return t ? { t, tipo: p.tipo } : null;
-  }).filter((x): x is { t: Tirada; tipo: string | undefined } => !!x);
+    return t ? { t, tipo: p.tipo, ...(critico ? { normal: sinCritico(t, k === 0 && bonoDano ? `${p.formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : p.formula) } : {}) } : null;
+  }).filter((x) => !!x);
 
+  const sinEncanto = !!yo.inmuneCondiciones?.includes('hechizado') || yo.condiciones.some((x) => condicionDe(x) === 'ensordecido');
   const s = d.salvacion;
   /** «Cada uno tira su salvación»: las salvaciones esperan a su botón (salvacionesPendientes.ts). Los golpes a quien
    * puede reaccionar no: esos los lleva la ventana de respuesta (ventanaRespuesta.ts, P1). */
@@ -306,7 +316,9 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     const objetivo = actorDe(e, id)!;
     let impacta = true;
     let critico = false;
-    const det: DetalleGolpe = { actorId: id, impacta: true, impacto: [], otro: [] };
+    const det: DetalleGolpe = { actorId: id, impacta: true, impacto: [], otro: [], atacanteId: i.id, ...(sinEncanto ? { sinEncanto: true as const } : {}) };
+    /** El daño del golpe antes de las defensas de nadie: el de un crítico y el que sería sin serlo. */
+    const bruto: { tipo?: string; base: number; normal: number }[] = [];
     plan.detalle.push(det);
     // 2. El ataque
     if (d.ataque !== undefined) {
@@ -336,7 +348,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const n = total(t);
       critico = nat !== null && nat >= (d.critMin ?? 20);
       impacta = critico || (nat !== 1 && ca !== undefined ? n >= ca : nat !== 1);
-      if (impacta && contra.autoCrit) critico = true;
+      if (impacta && contra.autoCrit) { if (!critico) det.critSiempre = true; critico = true; }
       det.ataque = { total: n, nat, ...(ca !== undefined ? { ca } : {}), distancia: !d.cac };
       det.impacta = impacta;
       res(id).cambios.push(critico ? `¡Crítico! (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : impacta ? `Impacta (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${ca})`);
@@ -348,11 +360,13 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     if (impacta && danoPropio && (d.ataque !== undefined || !s)) {
       const partes = [...d.danos, ...extrasDano, ...alImpactar.filter((x) => x.formula && !x.cura).map((x) => ({ formula: x.formula!, ...(x.tipo ? { tipo: tipoDano(x.tipo) } : {}) }))];
       let suma = 0;
-      for (const { t, tipo } of tirarDanos(partes, critico, 'daño')) {
+      for (const { t, tipo, normal } of tirarDanos(partes, critico, 'daño')) {
         plan.dados.push(t);
         plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
         const aj = ajustarDano(objetivo, Math.max(0, total(t)), tipo, magico, d.plateada);
         det.impacto.push(parteGolpe(Math.max(0, total(t)), aj.dano, tipo, magico, d.plateada));
+        if (normal !== undefined) (det.normal ??= []).push(parteGolpe(normal, ajustarDano(objetivo, normal, tipo, magico, d.plateada).dano, tipo, magico, d.plateada));
+        bruto.push({ ...(tipo ? { tipo } : {}), base: Math.max(0, total(t)), normal: normal ?? Math.max(0, total(t)) });
         suma += aj.dano;
         if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
       }
@@ -386,6 +400,14 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         det.devuelto = (det.devuelto ?? 0) + aj.dano;
         res(i.id).cambios.push(`${x.nombre} de ${nombreDe(e, id)}: ${aj.dano} de daño${tipo ? ` ${tipo}` : ''}`);
       }
+    }
+    // Instinctive Charm (desviar.ts): si puede desviar el golpe, se deja tirado cómo le iría a cada otro
+    const desvio = d.ataque !== undefined ? desvioDe(e, id, i.id) : null;
+    if (desvio) {
+      // Si contra él ha fallado, el daño contra el otro no se ha tirado: se tira aparte, sin enseñarlo
+      if (!impacta) for (const { t, tipo } of tirarDanos([...d.danos, ...extrasDano], false, 'daño')) bruto.push({ ...(tipo ? { tipo } : {}), base: Math.max(0, total(t)), normal: Math.max(0, total(t)) });
+      const x = prepararDesvio(e, det, { ...desvio, alcance: d.alcance, cac: d.cac, magico, plateada: d.plateada, bruto, mas: !!h.ataque?.impacto?.length || !!s?.soloSiImpacta || alImpactar.some((y) => y.condicion) }, generar);
+      if (x) det.desvio = x;
     }
     // 5. La salvación
     if (s && (!s.soloSiImpacta || impacta) && pedirSalv) {
@@ -431,6 +453,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
             const base = bases[k];
             const aj = ajustarDano(objetivo, base, tipo, true);
             (s.soloSiImpacta && d.ataque !== undefined ? det.impacto : det.otro).push(parteGolpe(base, aj.dano, tipo, true));
+            if (det.normal && s.soloSiImpacta) det.normal.push(parteGolpe(base, aj.dano, tipo, true));
             if (evade && !evasionAnotada.has(id)) { evasionAnotada.add(id); res(id).cambios.push('Evasión'); }
             suma += aj.dano;
             if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
@@ -549,7 +572,10 @@ export function resolverAtaqueCriatura(e: Estado, entradaId: string): Estado {
     ...nuevos.map((n) => { const p = previos.find((g) => g.personajeId === n.personajeId); return p ? { ...n, n: n.n + p.n } : n; }),
   ];
   const r = aplicarResultado(e, w.atacanteId, danosDe(w.atacanteId, w.detalle), w.curas, estadosDe(w.estados, w.detalle), x.fecha);
-  const { espera: _w, golpes: _g, ...resto } = x.lanzamiento;
+  const { espera: _w, golpes: _g, ...resto0 } = x.lanzamiento;
+  // La salvación que solo pide el impacto ya no toca si una reacción lo ha hecho fallar
+  const libre = (id: string) => !!resto0.salvacion?.soloSiImpacta && w.detalle.some((d) => d.actorId === id && d.ataque && !d.impacta);
+  const resto = { ...resto0, objetivos: resto0.objetivos.map((o) => { if (!o.pendiente || !libre(o.personajeId)) return o; const { pendiente: _p, ...sin } = o; return sin; }) };
   const ataques = ataquesDe(w.detalle);
   const tarjeta: TarjetaLanzamiento = { ...resto, ...(golpes.length ? { golpes } : {}), ...(ataques.length ? { ataques } : {}) };
   return { ...r, registro: (r.registro ?? []).map((y) => (y.id === entradaId ? { ...x, lanzamiento: tarjeta } : y)) };
