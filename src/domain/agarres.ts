@@ -15,13 +15,15 @@ export function agarradoPor(e: Estado, id: string): { condicion: string; origen?
   return { condicion, ...(origen && actorDe(e, origen) ? { origen } : {}) };
 }
 
-/** Lo que le apresa y con qué se libra gastando su acción (Telaraña, Enmarañar), o null. */
-export function apresadoPor(e: Estado, id: string): { condicion: string; origen?: string; fuente?: string; zafar: NonNullable<DetalleCondicion['zafar']> } | null {
+/** Lo que le apresa y con qué se libra gastando su acción (Telaraña, Enmarañar), o null. `efectoId`: no es una condición, es el conjuro entero. */
+export function apresadoPor(e: Estado, id: string): { condicion: string; efectoId?: string; origen?: string; fuente?: string; zafar: NonNullable<DetalleCondicion['zafar']> } | null {
   const a = actorDe(e, id);
   for (const condicion of a?.condiciones ?? []) {
     const d = a!.detalleCondiciones[condicion.trim().toLowerCase()];
     if (d?.zafar) return { condicion, zafar: d.zafar, ...(d.origen ? { origen: d.origen } : {}), ...(d.fuente ? { fuente: d.fuente } : {}) };
   }
+  const ef = a?.efectos.find((x) => x.zafar);
+  if (ef) return { condicion: `bajo ${ef.nombre}`, efectoId: ef.id, zafar: ef.zafar!, fuente: ef.nombre, ...(ef.lanzadorId ? { origen: ef.lanzadorId } : {}) };
   return null;
 }
 

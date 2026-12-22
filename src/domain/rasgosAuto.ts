@@ -356,6 +356,8 @@ function recetaDisparo(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
       id: o.id, texto: o.nombre, objetivos: 'enemigo' as const,
       ...(l.dados ? { dados: l.dados, tipoDados: 'dano' as const, ...(l.tipoDano ? { etiqueta: l.tipoDano } : {}) } : {}),
       ...(l.salvacion ? { salvacion: { car: l.salvacion, cd, exito: l.mitad ? 'mitad de daño' : 'no le afecta' }, ...(l.alFallar ? { pendiente: `si falla: ${l.alFallar}` } : {}) } : {}),
+      // Banishing Arrow: desaparece hasta el final de su próximo turno y vuelve solo a su sitio
+      ...(/^banishing /i.test(o.nombre.trim()) ? { marca: true as const, condicion: 'Incapacitado', duracionFallo: { tipo: 'turno' as const, momento: 'fin' as const }, efecto: { nombre: o.nombre, duracion: { tipo: 'turno' as const, momento: 'fin' as const }, lanzadorId: p.id, fuera: true as const, modificadores: [{ objetivo: 'nota' as const, texto: 'En el Feywild: fuera del mapa hasta entonces' }] } } : {}),
       lema: [l.dados ? `${l.dados}${l.tipoDano ? ` ${l.tipoDano}` : ''} de más` : '', l.salvacion ? `salvación de ${ABREV_CAR[l.salvacion]} CD ${cd}` : ''].filter(Boolean).join('; ') || 'Lo que dice la opción',
     };
   });

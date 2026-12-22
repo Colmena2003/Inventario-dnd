@@ -9,6 +9,7 @@ import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import type { Edicion } from './ediciones';
 import { conjurosConRegla, reglaDeConjuro } from './efectosConjuro';
 import { aplicarLanzamiento, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from './lanzamiento';
+import { modosDe } from './modosConjuro';
 import { dificilDe } from './movimiento';
 import { tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, pendientesPara } from './salvacionesPendientes';
@@ -51,7 +52,10 @@ function lanzar(nombre: string, ed: Edicion, op: Partial<EleccionLanzamiento> & 
   const { e, plan } = preparar(nombre, ed, el, orco, tipo);
   const r = aplicarLanzamiento(e, plan);
   const p = plan.tarjeta?.objetivos.find((o) => o.personajeId === 'orco')?.pendiente;
-  return p?.tipo === 'salvacion' ? aplicarConsecuencia(r, 'orco', supera ? p.supera : p.falla) : r;
+  if (p?.tipo !== 'salvacion') return r;
+  // Si al fallar hay una segunda salvación (Whirlwind), también la falla
+  const c = supera ? p.supera : p.falla, tras = aplicarConsecuencia(r, 'orco', c);
+  return c?.luego ? aplicarConsecuencia(tras, 'orco', c.luego.falla) : tras;
 }
 const orcoDe = (e: Estado) => actorDe(e, 'orco')!;
 /** El ataque del conjuro ya tirado y confirmado (o no) contra el orco. */
@@ -76,7 +80,7 @@ describe('la tabla', () => {
     const mal: string[] = [];
     for (const f of fichas) {
       const r = reglaDeConjuro(f.nombre, f.version as Edicion);
-      for (const m of Object.keys(r?.modos ?? {})) if (!f.conjuro.modos?.some((x) => x.nombre === m)) mal.push(`${f.nombre} ${f.version}: ${m}`);
+      for (const m of Object.keys(r?.modos ?? {})) if (!modosDe(rasgo(f.nombre, f.version as Edicion)).some((x) => x.nombre === m)) mal.push(`${f.nombre} ${f.version}: ${m}`);
     }
     expect(mal).toEqual([]);
   });
@@ -88,7 +92,7 @@ describe('la tabla', () => {
       const r = reglaDeConjuro(f.nombre, ed);
       if (!r?.falla) continue;
       const antes = orcoDe(mesa(ed, rasgo(f.nombre, ed)));
-      const despues = orcoDe(lanzar(f.nombre, ed, { tipo: /beast|animal/i.test(f.nombre) ? 'beast' : undefined, modo: f.conjuro.modos?.[0].nombre, elegido: f.conjuro.elige?.opciones[0] }));
+      const despues = orcoDe(lanzar(f.nombre, ed, { tipo: /beast|animal/i.test(f.nombre) ? 'beast' : undefined, modo: modosDe(rasgo(f.nombre, ed))[0]?.nombre, elegido: f.conjuro.elige?.opciones[0] }));
       if (JSON.stringify([antes.pvActual, antes.efectos, antes.condiciones, antes.agotamiento]) === JSON.stringify([despues.pvActual, despues.efectos, despues.condiciones, despues.agotamiento])) vacios.push(`${f.nombre} ${ed}`);
     }
     expect(vacios).toEqual([]);

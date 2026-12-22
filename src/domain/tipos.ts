@@ -161,6 +161,10 @@ export interface EfectoTemporal {
   alDano?: 'acaba' | 'salva';
   /** Ha recibido daño y le debe esa salvación. */
   debeSalvar?: true;
+  /** Está en otro plano (Banishment, Maze): su ficha no está en el mapa mientras dure (fichas.ts). */
+  fuera?: true;
+  /** Con qué prueba acaba el conjuro quien lo lleva, gastando su acción, cuando no hay una condición de por medio (Phantasmal Force). */
+  zafar?: NonNullable<DetalleCondicion['zafar']>;
 }
 
 /** Las criaturas que trae un conjuro, con su ficha ya calculada para ese lanzamiento. */
@@ -242,14 +246,14 @@ export interface GolpeEspera {
 export interface SalvacionRepetida {
   car: Caracteristica;
   cd: number;
-  /** `dano`: solo cuando recibe daño. */
-  cuando: 'inicio' | 'fin' | 'dano';
+  /** `dano`: solo cuando recibe daño; `lanzador`: al empezar el turno de quien se lo puso. */
+  cuando: 'inicio' | 'fin' | 'dano' | 'lanzador';
   /** Al fallar recibe este daño (Asesino fantasmal). */
   dano?: { formula: string; tipo?: string };
   /** Al fallar gana un nivel de agotamiento (Visión de eones). */
   agotamiento?: true;
   /** Cuántas tiene que superar o fallar para que se decida (Carne a piedra: 3 y 3); sin él, una superada basta y no deja de repetirse. */
-  hacen?: { exitos: number; fallos: number; /** Lo que le queda al llegar a los fallos. */ alFallar?: string[]; exitosVan?: number; fallosVan?: number };
+  hacen?: { exitos: number; fallos: number; /** Lo que le queda al llegar a los fallos. */ alFallar?: string[]; /** Al llegar a los fallos deja lo que tenía y se va a otro plano (Prismatic Spray: violeta). */ fuera?: true; exitosVan?: number; fallosVan?: number };
 }
 
 /** `pv`: absorbe solo, hasta 0, y se repone. `dados`: los d8 que le quedan, que se gastan al recibir daño. */
@@ -305,6 +309,8 @@ export interface AreaEnMapa {
   fin?: { salvacion?: { car: Caracteristica; cd: number }; dano: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' } };
   /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */
   nivel?: number;
+  /** Al empezar cada turno de quien lo lanzó se tira su tabla otra vez (Nathair's Mischief); `desde`: el turno en que lo lanzó, que ya la tiró. */
+  tabla?: { cd: number; desde?: number };
   /** Su suelo es terreno difícil: para todos o solo para los enemigos de quien lo lanza. */
   dificil?: 'todos' | 'enemigos';
 }
@@ -1415,7 +1421,7 @@ export interface DetalleCondicion {
    */
   escapeCd?: number;
   /** [5e] Lo que se tira, con una acción, para librarse de lo que puso un conjuro (Telaraña: Fuerza contra su CD). Vacío: sale solo. */
-  zafar?: { cd: number; pruebas: ('atletismo' | 'arcanos' | 'fue' | 'des')[] };
+  zafar?: { cd: number; pruebas: ('atletismo' | 'arcanos' | 'investigacion' | 'fue' | 'des' | 'int')[] };
 }
 
 /**
@@ -1699,7 +1705,7 @@ export interface DanoPendiente {
   /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
   car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
-  atrapados?: { personajeId: string; supera: boolean; pendiente?: true; cuidado?: true }[];
+  atrapados?: { personajeId: string; supera: boolean; pendiente?: true; cuidado?: true; /** Solo le llegan estas partes, por su posición (Prismatic Spray: el rayo que le ha tocado). */ solo?: number[] }[];
   /** Hechizo potenciado (metamagia.ts): cuántos dados bajos se repiten al tirarlo. */
   potenciado?: number;
 }

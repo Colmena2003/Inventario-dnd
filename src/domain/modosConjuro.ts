@@ -19,6 +19,10 @@ const disfraz = (nombre: string, texto: string, inmune: string[], condicion: str
 } } });
 /** Formas que no trae el compendio: valen también para los conjuros aprendidos antes. */
 const FORMAS: Record<string, ModoConjuro[]> = {
+  'bones of the earth': [
+    { nombre: 'Al aire libre', texto: 'Quien falle sube 30 pies' },
+    { nombre: 'Contra un techo', texto: 'Quien falle recibe 6d6 y queda apresado', tiradas: [{ tipo: 'dano', formula: '6d6', etiqueta: 'contundente' }] },
+  ],
   'borrowed knowledge': enHabilidad('Borrowed Knowledge', 'compHab'),
   'skill empowerment': enHabilidad('Skill Empowerment', 'pericia'),
   "tasha's otherworldly guise": [

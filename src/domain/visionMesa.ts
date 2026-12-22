@@ -2,7 +2,7 @@
 // escena. Qué ojos cuentan para quien mira, si un movimiento cruza un muro, las formas que pinta el lienzo y lo que va
 // quedando explorado. Puro.
 
-import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas, type Ficha } from './fichas';
+import { casillasDe, fichaALaVista, fichaDeActor, fichasConActor, type Ficha } from './fichas';
 import { escena as escenaPorId, type Escena } from './escenas';
 import { dentroDePoligono, tramoBloqueado, type Caja, type Punto } from './muros';
 import { campoDeVision, conLuzMovida, fichaVista, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
@@ -37,7 +37,7 @@ export function campoMesa(e: Estado, escenaId: string | undefined, quien: QuienV
   const guardada = visionDe(x);
   const ev = guardada && luzEnMano ? { ...guardada, luces: conLuzMovida(guardada.luces ?? [], luzEnMano.id, luzEnMano.p) } : guardada;
   if (!x || !ev) return null;
-  const fichas = fichasVivas(e, escenaId).filter((f) => quien.esDm || fichaALaVista(e, f));
+  const fichas = fichasConActor(e, escenaId).filter((f) => quien.esDm || fichaALaVista(e, f));
   const pjs = fichas.filter((f) => esPersonaje(e, f.actorId));
   const mias = quien.esDm || x.vision?.compartida || !quien.personajes.length ? pjs : pjs.filter((f) => quien.personajes.includes(f.actorId));
   return campoDeVision(e, ev, caja, mias.map((f) => queVe(e, f)), fichas.map((f) => queVe(e, f)));
@@ -58,7 +58,7 @@ export function veA(e: Estado, observadorId: string, objetivoId: string, escenaI
     const x = escenaPorId(e, id);
     const ev = visionDe(x);
     if (!ev) return null;
-    const todas = fichasVivas(e, id);
+    const todas = fichasConActor(e, id);
     // La caja: lo que abarcan los muros y las fichas, con margen (la vista no necesita el borde del mapa para esto)
     let x0 = Math.min(yo.x, el.x), y0 = Math.min(yo.y, el.y), x1 = Math.max(yo.x, el.x), y1 = Math.max(yo.y, el.y);
     for (const m of ev.muros ?? []) { x0 = Math.min(x0, m.p[0], m.p[2]); x1 = Math.max(x1, m.p[0], m.p[2]); y0 = Math.min(y0, m.p[1], m.p[3]); y1 = Math.max(y1, m.p[1], m.p[3]); }

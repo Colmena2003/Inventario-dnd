@@ -28,8 +28,8 @@ Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas 
   la Inspiración heroica.
 - [x] **4. Reacciones sueltas** (2026-12-22): Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes, Instinctive Charm y el
   crítico que quita Sentinel at Death's Door de 2014. Lo que queda a mano, en `ESTADO-MESA.md`.
-- [ ] **5. Conjuros con tabla o segunda salvación**: Prismatic Spray, Phantasmal Force, Nathair's Mischief, Whirlwind, Bones of the Earth;
-  y que Banishment esconda la ficha.
+- [x] **5. Conjuros con tabla o segunda salvación** (2026-12-22): Prismatic Spray, Phantasmal Force, Nathair's Mischief, Whirlwind y Bones of the
+  Earth; y Banishment, Maze y los demás destierros esconden la ficha. Lo que sigue a mano, en `ESTADO-MESA.md`.
 - [ ] **6. Multiataque de las criaturas como una sola acción**, con sus ataques contados.
 - [ ] **7. Los huecos del creador** que lista `creador/PENDIENTE-AUTOMATIZAR.md`. Las tablas de conjuros que se eligen, hechas (2026-12-22). Las Versatility de Tasha se decidió no imponerlas.
 

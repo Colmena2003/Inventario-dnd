@@ -100,6 +100,10 @@ const TABLA: Record<string, Entrada> = {
     tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 }, regla: '', usos: () => 1,
     conjuro: { tipo: 'mejora', elige: { titulo: 'Tipo de daño', opciones: ENERGIAS }, efecto: { nombre: 'Primordial Ward', duracion: { tipo: 'turno', momento: 'fin' }, modificadores: [{ objetivo: 'inmunidad', texto: '{elegido}' }] } },
   }),
+  'phantasmal force': {
+    2014: igual('Dañar', '', 'Una vez en cada turno tuyo, si la ilusión puede hacer daño y está a 5 pies de ella', { tiradas: [dano('1d6', 'psíquico')], salvacion: null, objetivos: ENEMIGO, alcance: a(600), regla: '' }),
+    2024: igual('Dañar', '', 'Una vez en cada turno tuyo, si la ilusión puede hacer daño y está a 5 pies de ella', { tiradas: [dano('2d8', 'psíquico')], salvacion: null, objetivos: ENEMIGO, alcance: a(600), regla: '' }),
+  },
   'soul cage': igual('Robar vida', BA, 'Gasta el alma: recuperas 2d8 PV', { tiradas: [{ tipo: 'curacion', formula: '2d8' }], porNivel: null, salvacion: null, objetivos: { tipo: 'yo', base: 1 }, usos: () => 6 }),
   'spirit lantern': {
     acciones: [

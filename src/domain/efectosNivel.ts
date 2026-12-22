@@ -278,7 +278,11 @@ export const REGLAS_NIVEL: Regla[] = [
   },
   {
     nombre: /^hurl through hell$/, ed: '2014',
-    pon: ({ p }) => marca('Al impactarle: desaparece hasta el final de tu próximo turno y vuelve con 10d10 de daño psíquico', efecto('En los infiernos', hastaTurno('fin', p.id), [nota('Fuera del mapa hasta entonces; un infernal no recibe el daño')], { lanzadorId: p.id }), { dados: '10d10', tipoDados: 'dano', etiqueta: 'psíquico' }),
+    pon: ({ p }) => marca('Al impactarle: desaparece hasta el final de tu próximo turno y vuelve con 10d10 de daño psíquico', efecto('En los infiernos', hastaTurno('fin', p.id), [nota('Fuera del mapa hasta entonces; un infernal no recibe el daño')], { lanzadorId: p.id, fuera: true }), { dados: '10d10', tipoDados: 'dano', etiqueta: 'psíquico' }),
+  },
+  {
+    nombre: /^hurl through hell$/, ed: '2024',
+    pon: ({ p }) => marca('Al impactarle: salva CAR o desaparece hasta el final de tu próximo turno, con 8d10 de daño psíquico', efecto('En los infiernos', hastaTurno('fin', p.id), [nota('Fuera del mapa hasta entonces; un infernal no recibe el daño')], { lanzadorId: p.id, fuera: true }), { condicion: 'Incapacitado', duracionFallo: hastaTurno('fin', p.id) }),
   },
   {
     nombre: /^create thrall$/, ed: '2014',

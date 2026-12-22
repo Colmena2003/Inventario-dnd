@@ -56,6 +56,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Conjuros con tabla, segunda salvación y destierro** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `conjurosTabla.test.ts`.
+- **Fuera del mapa** (`EfectoTemporal.fuera`, `enOtroPlano` en `fichas.ts`): la ficha no se borra; `fichasVivas` la salta y solo la ven, atenuada, el Máster y su jugador. Al acabar el
+  efecto vuelve donde estaba. Lo usan Banishment, Maze, Banishing Smite, Temporal Shunt, el rayo violeta, Hurl Through Hell (2014 y 2024) y Banishing Arrow.
+- **Segunda salvación** (`Consecuencia.luego`, `salvacionesPendientes.ts`): Whirlwind, Fuerza tras fallar Destreza, solo a Grandes o menores. No espera el daño, que decide la primera.
+- **Tablas** (`ReglaConjuro.tabla` y `rayos`, `efectosConjuro.ts`; se tiran en `lanzamiento.ts`): Nathair's Mischief, que se repite al empezar el turno de quien lo lanza y cambia el suelo
+  (`AreaEnMapa.tabla`); Prismatic Spray, un rayo por criatura con su daño (`soloPartes`), y con un 8, dos.
+- **Librarse con una prueba** (`EfectoTemporal.zafar`): Phantasmal Force con Investigación; Maze, CD 20, con Inteligencia (2014) o Investigación (2024). Acaba el conjuro entero.
+- **Bones of the Earth:** dos formas en `modosConjuro.ts`, al aire libre (sube 30 pies) o contra un techo (6d6 y apresado).
+- **A mano:** en Banishment, si es de otro plano y dura el minuto, no vuelve: el Máster quita la ficha. Si su casilla está ocupada al volver, se mueve. Whirlwind y Nathair's Mischief se
+  mueven arrastrando el área; de Whirlwind, además, subir 5 pies por turno y salir lanzado. La caída de los pilares y su terreno difícil al romperse. El daño de Phantasmal Force no
+  comprueba que sea una vez por turno.
+
 **2026-12-22 · Reacciones sueltas** (rama `claude/project-thread-51vbrg`, sin SQL). Las seis salen en el aviso del golpe, con botón. Pruebas: `reaccionesSueltas.test.ts`.
 - **Instinctive Charm** (`domain/desviar.ts`, nuevo). El navegador del Máster deja tirada la salvación de Sabiduría y calculado el golpe contra cada destino
   posible. 2014: se decide antes de saber si acierta y va a la criatura más cercana; si supera la salvación, no se repite con ella. 2024: tras acertar, el mago elige a
