@@ -73,10 +73,11 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
     );
     const sistema = (
       <>
-        <ItemIcono tip="Deshacer · rehacer (Ctrl + Z · Ctrl + Y)"><BotonesDeshacer atajos={false} /></ItemIcono>
-        <ItemIcono tip={`${textoReloj(estado.party.calendario, segundosDe(estado))}${esDm ? ' · cambiar la hora' : ''}`}><Reloj /></ItemIcono>
-        <ItemIcono tip={`Campaña: ${estado.party.nombre} · ${sync.codigo ?? 'solo en este navegador'}`}><BotonSync onParty={onParty} /></ItemIcono>
-        <ItemIcono tip="Ajustes y novedades" className="ajustes"><BotonConfiguracion /></ItemIcono>
+        {/* Deshacer lleva su propio letrero: dice qué se deshace */}
+        <span className="mesa-ic-item"><BotonesDeshacer atajos={false} /></span>
+        <ItemIcono tip={`${textoReloj(estado.party.calendario, segundosDe(estado))}${esDm ? ' · cambiar la hora' : ''}`}><Reloj sinTitulo /></ItemIcono>
+        <ItemIcono tip={`Campaña: ${estado.party.nombre} · ${sync.codigo ?? 'solo en este navegador'}`}><BotonSync onParty={onParty} sinTitulo /></ItemIcono>
+        <ItemIcono tip="Ajustes y novedades" className="ajustes"><BotonConfiguracion sinTitulo /></ItemIcono>
       </>
     );
     const preparar = esDm ? <MenuPreparar opciones={visibles.filter((h) => h.id !== 'tablero')} onElegir={elegir} /> : undefined;
