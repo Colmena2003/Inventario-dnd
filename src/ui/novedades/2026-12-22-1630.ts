@@ -1,7 +1,7 @@
 import type { Novedad } from '../novedades';
 
 export default {
-  id: '2026-12-22-1500',
+  id: '2026-12-22-1630',
   titulo: 'Subir de nivel, como en un videojuego',
   cambios: [
     { tipo: 'nuevo', texto: 'Subir de nivel es una pantalla nueva, por pasos y distinta en cada clase: el brujo elige invocaciones, el hechicero metamagia, el guerrero su estilo… todo con cartas e iconos, y ves cómo cambia tu ficha mientras eliges.' },
