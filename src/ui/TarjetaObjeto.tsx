@@ -14,7 +14,8 @@ import { cdDe, formulaConMod, nombreTirada, tipoAccion, tiradasDe, type BonosCon
 import { lineasUso, usosHabilidad } from '../domain/habilidadesObjeto';
 import { ataqueDeObjeto, hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
-import { capital, CLASE_RAREZA, fmtKg, MAX_SINTONIZADOS, NOMBRE_RANURA, nombreDe, SACIEDAD_MAX, sintonizadosDe } from '../domain/reglas';
+import { capital, CLASE_RAREZA, fmtKg, NOMBRE_RANURA, nombreDe, SACIEDAD_MAX, sintonizadosDe } from '../domain/reglas';
+import { maxSintonizados } from '../domain/pasivasNivel';
 import { detalleEfecto, resumenObjeto, type ResumenObjeto } from '../domain/resumenObjeto';
 import type { Estado, HabilidadObjeto, Objeto, Personaje, TiradaHab } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -65,7 +66,7 @@ export function CabeceraObjeto({ datos, objeto, dueno, sinIcono, idTitulo }: { d
   else if (datos.ranuraEquipo && objeto) estados.push({ texto: `Sin equipar · ${NOMBRE_RANURA[datos.ranuraEquipo].toLowerCase()}` });
   if (datos.requiereSintonizacion) {
     estados.push(objeto?.sintonizado
-      ? { texto: `Sintonizado${dueno ? ` · ${sint}/${MAX_SINTONIZADOS}` : ''}`, tono: 'oro' }
+      ? { texto: `Sintonizado${dueno ? ` · ${sint}/${dueno ? maxSintonizados(estado, dueno.id) : 3}` : ''}`, tono: 'oro' }
       : { texto: 'Requiere sintonización', ...(dueno ? { tono: 'mal' as const } : {}) });
   }
   if (datos.maldito) estados.push({ texto: 'Maldito', tono: 'mal' });

@@ -19,6 +19,7 @@ import type { Accion } from '../../domain/acciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionPj } from '../../domain/ediciones';
+import { concentracionFirme } from '../../domain/pasivasNivel';
 import { hoja, salvacionConcentracion } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
 import { CLAVE_FIN, dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
@@ -239,7 +240,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      */
     const concentracionPorDano = (p: Personaje, conjuro: string, dano: number) => {
       const modo = modoAutomatismo(estado, 'concentracion');
-      if (modo === 'apagado') return;
+      if (modo === 'apagado' || concentracionFirme(p, conjuro)) return;
       if (modo === 'confirmar') {
         const datos: DatosPedida = { que: { tipo: 'salvacion', car: 'con' }, cd: cdConcentracion(dano, edicionPj(estado, p)), a: [p.id], motivo: `Concentración en ${conjuro}`, concentracion: conjuro };
         const cuerpo = { tipo: 'pedir-tirada' as const, entradaId: crypto.randomUUID(), datos };

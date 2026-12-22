@@ -11,7 +11,7 @@ import { conEfectoDeRasgo, reglaEfecto, type ContextoRasgo } from './efectosRasg
 import { nivelDruida } from './formaSalvaje';
 import { usosFormaDe } from './formasDruida';
 import { hoja, type Hoja } from './hoja';
-import { dadoSuperioridad } from './maniobras';
+import { dadoPsi, dadoSuperioridad } from './maniobras';
 import { nivelDeRasgo } from './mecanicasRasgo';
 import { reglaUsoDe } from './opcionesUso';
 import { bonoCompetencia, nivelTotal } from './reglas';
@@ -33,7 +33,6 @@ export function nivelDelRasgo(p: Pick<Personaje, 'clases'>, h: Pick<HabilidadPj,
 /** [5e] El dado de Inspiración bárdica por nivel de bardo, igual en las dos ediciones. */
 const dadoBardo = (n: number) => `d${n >= 15 ? 12 : n >= 10 ? 10 : n >= 5 ? 8 : 6}`;
 /** [5e] El dado de energía psiónica por nivel de guerrero o pícaro, igual en las dos ediciones. */
-const dadoPsi = (n: number) => `d${n >= 17 ? 12 : n >= 11 ? 10 : n >= 5 ? 8 : 6}`;
 /** [5.5e] Cuántos dados psiónicos: la tabla del Guerrero psiónico y del Cuchillo del alma. En 2014, el doble de la competencia. */
 const dadosPsi = (n: number, ed: Edicion, pb: number) => (ed === '2014' ? 2 * pb : n >= 17 ? 12 : n >= 13 ? 10 : n >= 9 ? 8 : n >= 5 ? 6 : 4);
 

@@ -60,7 +60,9 @@ describe('el uso de un rasgo, leído de su texto', () => {
   it('«…a no ser que gastes 5 puntos de hechicería»: solo cuando ya no le quedan usos', () => {
     const e = heroe('clase:sorcerer-2024', 14, 'subclase:sorcerer-clockwork-2024');
     expect(receta(e, 'Trance of Order').paga).toBeUndefined();
-    const { e: r } = usar(e, 'Trance of Order');
+    const { e: r1 } = usar(e, 'Trance of Order');
+    // Mientras dura no se puede repetir: se le acaba
+    const r = { ...r1, personajes: r1.personajes.map((p) => ({ ...p, efectos: [] })) };
     expect(receta(r, 'Trance of Order').paga).toMatchObject({ coste: 5, quedan: 14 });
     const { e: r2 } = usar(r, 'Trance of Order');
     expect(rasgo(r2, 'Font of Magic').usos).toBe(9);

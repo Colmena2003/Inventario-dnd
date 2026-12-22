@@ -32,7 +32,9 @@ export function danoDeMarcas(e: Estado, atacanteId: string | undefined, objetivo
     const regla = MARCAS.find((m) => m.nombre.test(norm(ef.nombre)));
     if (!regla || (regla.soloArmas && !conArma) || r.some((x) => x.origen === ef.nombre)) continue;
     const tipo = regla.tipo(ed);
-    r.push({ dado: regla.dado, ...(tipo ? { tipo } : {}), origen: ef.nombre });
+    // [2024] Foe Slayer: el dado de su Marca del cazador es 1d10
+    const mata = regla.soloArmas && ed === '2024' && e.personajes.find((p) => p.id === atacanteId)?.habilidades?.some((h) => norm(h.nombre) === 'foe slayer');
+    r.push({ dado: mata ? '1d10' : regla.dado, ...(tipo ? { tipo } : {}), origen: ef.nombre });
   }
   return r;
 }

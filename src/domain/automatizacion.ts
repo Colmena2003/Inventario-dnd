@@ -4,16 +4,16 @@
 // `reaccionarPv` se repite igual cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
 
 import { sobraDeForma, volverDeForma } from './formaSalvaje';
-import { normalizar } from './actor';
 import { automatico } from './automatismos';
 import { condicionDe, reglaDe } from './condiciones';
 import { conDadosDe, modoDeValor } from './ataques';
 import { combinarModos, crearTirada, criticoDe, estiloDe, total, type Tirada } from './dados';
 import { aplicar, valor } from './efectos';
-import { edicionDe, edicionPj, type Edicion } from './ediciones';
+import { edicionDe, edicionDeActor, edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import { fijarGuarda, pvGuarda } from './guardas';
 import { hoja } from './hoja';
+import { concentracionFirme, noCaeCon } from './pasivasNivel';
 import { cambiarPv } from './personajes';
 import { conArmaduraPesada, FURIA, primerNombre } from './reglas';
 import type { Estado, Instancia, Personaje } from './tipos';
@@ -107,6 +107,14 @@ export function cdConcentracion(dano: number, edicion: Edicion): number {
   return edicion === '2024' ? Math.min(30, cd) : cd;
 }
 
+/** La CD que tiene que superar ese actor para no perder la concentración con ese daño; undefined si no se concentra o si el daño no se la quita (Relentless Hunter). */
+export function cdPorDano(e: Estado, id: string, dano: number): number | undefined {
+  const conjuro = dano > 0 ? concentracionDe(e, id) : null;
+  if (!conjuro) return undefined;
+  const p = e.personajes.find((x) => x.id === id);
+  return p && concentracionFirme(p, conjuro) ? undefined : cdConcentracion(dano, edicionDeActor(e, id));
+}
+
 // ── Salvaciones de muerte ──────────────────────────────────────────
 
 export type EstadoMuerte = 'consciente' | 'cayendo' | 'estable' | 'muerto';
@@ -144,12 +152,13 @@ export function recibirDano(e: Estado, id: string, n: number): Estado {
   // [5e] Aguante incansable (semiorco, orco 2024): «you can drop to 1 hit point instead», una vez por descanso largo.
   // Siempre conviene: se aplica solo y gasta su uso
   if (r.antes > 0) {
-    const aguante = (p.habilidades ?? []).find((h) => /^(relentless endurance|aguante incansable|resistencia implacable|resistencia incansable)$/.test(normalizar(h.nombre)));
-    const quedan = aguante ? aguante.usos ?? aguante.usosMax ?? 1 : 0;
-    if (aguante && quedan > 0) {
+    // Y los de clase: Undying Sentinel, Ancient Might, Mastery of Death (pasivasNivel.ts)
+    const aguante = noCaeCon(p, hoja(e, p).pvMax.total);
+    if (aguante) {
+      const { habilidadId, max, recarga } = aguante.pagaDe;
       return fijar(r.estado, id, (x) => ({
-        ...x, pvActual: 1,
-        habilidades: (x.habilidades ?? []).map((h) => (h.id === aguante.id ? { ...h, usosMax: h.usosMax ?? 1, recarga: h.recarga ?? 'Descanso largo', usos: quedan - 1 } : h)),
+        ...x, pvActual: aguante.pv,
+        habilidades: (x.habilidades ?? []).map((h) => (h.id === habilidadId ? { ...h, usosMax: h.usosMax ?? max, recarga: h.recarga ?? recarga, usos: (h.usos ?? h.usosMax ?? max) - 1 } : h)),
       }));
     }
     return r.estado;

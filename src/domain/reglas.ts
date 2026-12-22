@@ -1,5 +1,6 @@
 // Reglas de negocio (HANDOFF §6). Funciones puras: reciben el estado y devuelven uno nuevo.
 
+import { maxSintonizados } from './pasivasNivel';
 import { caracteristica, modsPersonaje } from './efectos';
 import { CAMPOS_FICHA } from './tipos';
 import type {
@@ -285,7 +286,7 @@ export function alternarSintonia(e: Estado, objetoId: string, sustituir?: string
   if (o.sintonizado) return { ok: true, estado: { ...e, objetos: e.objetos.map(fijar(o.id, false)) } };
 
   const actuales = sintonizadosDe(e, o.propietario.id);
-  if (actuales.length >= MAX_SINTONIZADOS) {
+  if (actuales.length >= maxSintonizados(e, o.propietario.id)) {
     const quitar = actuales.find((x) => x.id === sustituir);
     if (!quitar) return { ok: false, motivo: 'Límite de sintonización alcanzado', lleno: actuales };
     if (quitar.maldito) return { ok: false, motivo: `${quitar.nombre} está maldito: no puedes romper la sintonía` };

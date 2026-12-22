@@ -270,16 +270,20 @@ export const TODO_EL_DANO = 'todo el daño';
 /** ¿Esta línea de defensa es a todo el daño, sea del tipo que sea (también sin tipo)? */
 const esTodo = (linea: string) => /(^|[^\p{L}])(todo el dano|all damage)([^\p{L}]|$)/u.test(norm(linea));
 
+/** Cómo se escribe la resistencia a lo que hacen los conjuros (Spell Resistance del abjurador, Aura of Warding de 2014). */
+export const DANO_CONJUROS = 'daño de los conjuros';
+const esDeConjuros = (linea: string) => /(?:dano de los conjuros|damage (?:of|from) spells)/.test(norm(linea));
+
 /**
  * El daño que de verdad recibe [5e]: inmune, 0; resistente, la mitad hacia abajo; vulnerable, el doble; las dos, primero
  * la mitad y luego el doble (11 → 5 → 10: 2014, «resistance and then vulnerability»; 2024, el orden y su ejemplo en
  * Playing the Game). Es el único cálculo: también el de los conjuros (lanzamiento.ts). La resistencia a todo el daño cubre también el daño sin tipo (el que se pone a mano), y se aplica una sola vez
- * aunque haya otras resistencias.
+ * aunque haya otras resistencias. `conjuro`: lo hace un conjuro.
  */
-export function ajustarDano(a: Pick<Actor, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, n: number, tipo?: string, magico = false, plateado = false): { dano: number; defensa: Defensa } {
+export function ajustarDano(a: Pick<Actor, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, n: number, tipo?: string, magico = false, plateado = false, conjuro = false): { dano: number; defensa: Defensa } {
   const t = tipoDano(tipo);
   const total = Math.max(0, Math.floor(n));
-  const aTodo = a.resistencias.some(esTodo);
+  const aTodo = a.resistencias.some((x) => esTodo(x) || (conjuro && esDeConjuros(x)));
   if (!t) return aTodo ? { dano: Math.floor(total / 2), defensa: 'resistente' } : { dano: total, defensa: null };
   if (a.inmunidades.some((x) => cubre(x, t, magico, plateado))) return { dano: 0, defensa: 'inmune' };
   const res = aTodo || a.resistencias.some((x) => cubre(x, t, magico, plateado));
@@ -299,10 +303,10 @@ function fijarInstancia(e: Estado, id: string, f: (i: Instancia) => Instancia): 
 const sinActor = () => new Error('Esa criatura o ese personaje ya no está');
 
 /** Daño a cualquier actor, con sus defensas si se sabe el tipo. Devuelve también cuánto ha entrado. */
-export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean; plateado?: boolean } = {}): { estado: Estado; dano: number; defensa: Defensa } {
+export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean; plateado?: boolean; conjuro?: boolean } = {}): { estado: Estado; dano: number; defensa: Defensa } {
   const a = actorDe(e, id);
   if (!a) throw sinActor();
-  const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico, o.plateado);
+  const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico, o.plateado, o.conjuro);
   if (dano <= 0) return { estado: e, dano: 0, defensa };
   if (a.tipo === 'personaje') return { estado: trasDano(recibirDano(e, id, dano), id), dano, defensa };
   const estado = trasDano(fijarInstancia(e, id, (i) => conDanoCriatura(i, dano)), id);

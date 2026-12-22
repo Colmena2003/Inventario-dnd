@@ -36,7 +36,7 @@ Encargo de la dueña del 2026-12-22: todas las fases, una detrás de otra, sin p
 - [x] **6. Dotes, razas y opciones** que faltan, en la barra y con efecto.
 - [x] **7. Subir de nivel y rehacer el personaje.** Dos columnas (lo que ganas, lo que eliges), los PV con los dados 3D, bajar de
   nivel y cambiar decisiones con permiso del Máster.
-- [ ] **8. Rasgos de nivel 7 a 20**, con las piezas de la 3.
+- [x] **8. Rasgos de nivel 7 a 20**, con las piezas de la 3. *Quedan 39 que solo dejan su texto; los que importan, en ESTADO-MESA.*
 
 Por decidir con la dueña, sin parar por ello: si los jugadores ven la probabilidad de que el enemigo falle su salvación. Mientras,
 solo la ve el Máster.

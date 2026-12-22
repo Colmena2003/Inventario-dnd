@@ -20,15 +20,15 @@ import { conProteccion, proteccionesDe, type IdProteccion, type Proteccion } fro
 import { anotar } from './registro';
 import { colchon, fijarGuarda, gastarDadosGuarda, pvGuarda } from './guardas';
 import { criticoDe, QUIEN_DM, total, type Tirada } from './dados';
-import { cdConcentracion } from './automatizacion';
+import { cdPorDano } from './automatizacion';
 import { TIPOS_DANO } from './catalogo';
-import { edicionDe, edicionDeActor, edicionPj } from './ediciones';
+import { edicionDe, edicionPj } from './ediciones';
 import { reaccionesDe, usarReaccion } from './reacciones';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import type { Consecuencia, PendienteObjetivo } from './salvacionesPendientes';
 import { conTurno } from './turnos';
-import { aplicarEfecto, concentracionDe } from './uso';
+import { aplicarEfecto } from './uso';
 
 /** Lo que espera la ventana antes de aplicar sola el golpe. */
 export const ESPERA_MS = 15_000;
@@ -252,7 +252,7 @@ export function golpesDe(e: Estado, atacanteId: string, detalle: readonly Detall
     if (!a) return [];
     const despues = Math.max(0, a.pvActual - Math.max(0, n - colchon(a)));
     const nombre = a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre;
-    const conc = n > pvGuarda(a) && concentracionDe(e, actorId) ? cdConcentracion(n - pvGuarda(a), edicionDeActor(e, actorId)) : undefined;
+    const conc = cdPorDano(e, actorId, n - pvGuarda(a));
     return [{ personajeId: actorId, nombre, n, pvAntes: a.pvActual, pvDespues: despues, pvMax: a.pvMax, ...(conc ? { concentracion: conc } : {}) }];
   });
 }

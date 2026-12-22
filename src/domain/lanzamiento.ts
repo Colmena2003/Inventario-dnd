@@ -13,6 +13,7 @@ import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './sa
 import type { AlImpactar } from './trasGolpe';
 import { fichaDeActor, fichasDeEscena } from './fichas';
 import { incapaz } from './pruebasActor';
+import { ventajaContraConjuros } from './resistenciaMagica';
 import { hostiles } from './movimiento';
 import { instancia, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
 import { ABREV_CAR } from './catalogo';
@@ -20,7 +21,7 @@ import { textoEnPies } from './distancias';
 import { apuntarArma, piesEntre, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, type Contra } from './apuntar';
 import { fuentesDeValor, tiradaDeValor } from './ataques';
 import { criticoContra } from './marcas';
-import { cdConcentracion, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
+import { cdPorDano, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
 import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { colchon, pvGuarda } from './guardas';
@@ -186,7 +187,7 @@ function bonosSinSuerte(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>):
  */
 export function danoRecibido(h: Pick<Hoja, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, tipo: string | undefined, n: number): number {
   const textos = (xs: { texto: string }[]) => xs.map((x) => x.texto);
-  return ajustarDano({ resistencias: textos(h.resistencias), inmunidades: textos(h.inmunidades), vulnerabilidades: textos(h.vulnerabilidades) }, n, tipo, true).dano;
+  return ajustarDano({ resistencias: textos(h.resistencias), inmunidades: textos(h.inmunidades), vulnerabilidades: textos(h.vulnerabilidades) }, n, tipo, true, false, true).dano;
 }
 
 /** [5e] Lo que hace al que supera la salvación: la mitad si lo dice el conjuro; si no, nada. */
@@ -595,7 +596,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       }
       const desv = intensificar ? 'Hechizo intensificado' : undefined;
       // [5e] «It does so with advantage if you or your companions are fighting it»
-      const vent = regla?.ventajaEnCombate && e.encuentro?.activo ? 'Está en combate contra quien lo lanza' : undefined;
+      const vent = regla?.ventajaEnCombate && e.encuentro?.activo ? 'Está en combate contra quien lo lanza' : ventajaContraConjuros(e, id, salv.car);
       intensificar = false;
       if (pedir) { if (actorDe(e, id)) { pend.add(id); if (desv) intensificado = id; } continue; }
       const s = tirarSalvacion(e, id, salv.car, cd, `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre} (CD ${cd})`, generar, desv, vent);
@@ -1042,7 +1043,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       const a = actorDe(e, personajeId);
       if (!a) continue;
       const llegan = factorDano(d, supera, evasionDe(e, personajeId))(tiradas.map(({ tirada }) => Math.max(0, total(tirada))));
-      const n = tiradas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true).dano, 0);
+      const n = tiradas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true, false, true).dano, 0);
       golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax });
       if (n <= 0) { notas.push(`${a.nombre}: sin daño`); continue; }
       danos.push({ personajeId, n });
@@ -1055,7 +1056,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     const n = tiradas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i]), 0);
     const quienEs = primerNombre(q.nombre);
     const despues = Math.max(0, q.pvActual - Math.max(0, n - colchon(q)));
-    const cdConc = n > pvGuarda(q) && concentracionDe(e, personajeId) ? cdConcentracion(n - pvGuarda(q), edicionDeActor(e, personajeId)) : undefined;
+    const cdConc = cdPorDano(e, personajeId, n - pvGuarda(q));
     golpes.push({ personajeId, nombre: quienEs, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: q.pvActual, pvDespues: despues, pvMax: hq.pvMax.total, ...(cdConc ? { concentracion: cdConc } : {}) });
     const conEvasion = evade && d.car === 'des' && d.alSuperar === 'mitad' ? ' (Evasión)' : '';
     if (n <= 0) { notas.push(`${quienEs}: sin daño${conEvasion}`); continue; }

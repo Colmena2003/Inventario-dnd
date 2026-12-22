@@ -79,6 +79,13 @@ export function danoMagico(e: Estado, entradaId?: string, vueltas = 0): boolean 
   return (!!o && armaMagica(o)) || ataqueFormaMagico(pj, id) || danoMagico(e, x.respondeA, vueltas + 1);
 }
 
+/** ¿Lo hace un conjuro? (la resistencia al daño de los conjuros: ni un arma mágica ni un rasgo lo son). */
+export function danoDeConjuro(e: Estado, entradaId?: string, vueltas = 0): boolean {
+  if (!entradaId || vueltas > 5) return false;
+  const x = (e.registro ?? []).find((r) => r.id === entradaId);
+  return x?.tipo === 'lanzamiento' ? !x.lanzamiento.rasgo : x?.tipo === 'tirada' && danoDeConjuro(e, x.respondeA, vueltas + 1);
+}
+
 /** [5e] Un arma plateada también atraviesa las resistencias que excluyen ataques no plateados. */
 export function danoPlateado(e: Estado, entradaId?: string, vueltas = 0): boolean {
   if (!entradaId || vueltas > 5) return false;
@@ -93,11 +100,11 @@ export function danoPlateado(e: Estado, entradaId?: string, vueltas = 0): boolea
  * El daño de varios tipos que de verdad recibe [5e]: las defensas de cada tipo solo tocan a su parte (resistente al
  * relámpago: 10 perforante + 8 relámpago son 10 + 4).
  */
-export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[], magico = false, plateado = false): { hecho: number; partes: ParteAplicada[] } | null {
+export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[], magico = false, plateado = false, conjuro = false): { hecho: number; partes: ParteAplicada[] } | null {
   const a = actorDe(e, id);
   if (!a) return null;
   const r = partes.map((x) => {
-    const d = ajustarDano(a, x.cantidad, x.tipoDano, magico, plateado);
+    const d = ajustarDano(a, x.cantidad, x.tipoDano, magico, plateado, conjuro);
     return { ...(x.tipoDano ? { tipoDano: x.tipoDano } : {}), cantidad: x.cantidad, hecho: d.dano, ...(d.defensa ? { defensa: d.defensa } : {}) };
   });
   return { hecho: r.reduce((s, x) => s + x.hecho, 0), partes: r };
@@ -126,8 +133,8 @@ export function previa(e: Estado, id: string, cantidad: number, o: { cura?: bool
   if (o.cura) return { hecho: Math.max(0, Math.min(cantidad, a.pvMax - a.pvActual)), defensa: null };
   const magico = danoMagico(e, o.respondeA);
   const plateado = danoPlateado(e, o.respondeA);
-  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes, magico, plateado); return x && { hecho: x.hecho, defensa: null, partes: x.partes }; }
-  const r = ajustarDano(a, cantidad, o.tipoDano, magico, plateado);
+  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes, magico, plateado, danoDeConjuro(e, o.respondeA)); return x && { hecho: x.hecho, defensa: null, partes: x.partes }; }
+  const r = ajustarDano(a, cantidad, o.tipoDano, magico, plateado, danoDeConjuro(e, o.respondeA));
   return { hecho: r.dano, defensa: r.defensa };
 }
 
@@ -165,6 +172,7 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
   // El daño de un conjuro o de un arma mágica es mágico (se mira de qué entrada sale la tirada)
   const magico = danoMagico(e, pet.respondeA ?? entrada.respondeA);
   const plateado = danoPlateado(e, pet.respondeA ?? entrada.respondeA);
+  const conjuro = danoDeConjuro(e, pet.respondeA ?? entrada.respondeA);
   const noLetal = !pet.cura && golpeNoLetal(e, pet.respondeA ?? entrada.respondeA);
   let r = e;
   const objetivos: ObjetivoAplicado[] = [];
@@ -177,11 +185,11 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     if (pet.cura) r = curarActor(r, o.id, o.cantidad);
     else if (o.partes?.length) {
       // Varios tipos: cada uno con sus defensas, y el golpe entra de una vez (una sola salvación de concentración)
-      const x = ajustarPartes(r, o.id, o.partes, magico, plateado)!;
+      const x = ajustarPartes(r, o.id, o.partes, magico, plateado, conjuro)!;
       r = danarActor(r, o.id, x.hecho).estado;
       partes = x.partes;
     } else {
-      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico, plateado });
+      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico, plateado, conjuro });
       r = d.estado;
       defensa = d.defensa;
     }

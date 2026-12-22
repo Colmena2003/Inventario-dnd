@@ -56,6 +56,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fase 8, rasgos de nivel 7 a 20** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- Los que se usan: `domain/efectosNivel.ts`, con las piezas de `piezasRasgo.ts`. Los que están siempre puestos: `domain/pasivasNivel.ts` (tabla `PASIVAS`,
+  objetos sintonizados, no caer a 0 PV, regeneración, devolver el golpe). De los que tenían botón y solo dejaban texto, quedan 39 de 114 (medida
+  aproximada: por el nombre del rasgo en el código).
+- `domain/resistenciaMagica.ts`: Magic Resistance y sus parecidas dan ventaja al salvar contra conjuros. Antes no la aplicaba nadie: 109 fichas del
+  Manual de monstruos la llevan. La resistencia «daño de los conjuros» (`DANO_CONJUROS`, actor.ts) solo cuenta con daño de un conjuro.
+- Modificadores nuevos: `minimoD20` y `sinVentajaContra` (Trance of Order). Opciones de rasgo nuevas: `resucita` y `destruye` (por valor de desafío).
+- Cambian una tirada: Flash of Genius, Peerless Skill, Stroke of Luck, Supernatural Defense, Living Legend, Shared Resilience, Homing Strikes.
+- **Falta**: Studied Attacks, Eldritch Strike, Master Duelist, Drunkard's Luck, Convergent Future, Celestial Resilience, Strength before Death, Arcane
+  Apotheosis, Flurry of Healing and Harm y los que mueven un compañero o un eco. El daño de Holy Nimbus y el susto de Avenging Angel a quien
+  empieza el turno cerca salen como nota. Relentless Rage tira la salvación, pero la CD que sube la lleva la mesa. Homing Strikes y Peerless
+  Skill de 2024 gastan el dado aunque el ataque siga fallando: se devuelve a mano.
+
 **2026-12-22 · Fase 6, razas, dotes y opciones** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - La regla de cada una, por nombre y edición, en `domain/efectosOrigen.ts` (unas 70), con las piezas de `piezasRasgo.ts`. Las que cambian una
   tirada ya hecha, en `respuestasRasgo.ts`. Los rasgos de raza se separan del texto de la raza en `usosRaza.ts`, también los que no se agotan.

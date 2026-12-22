@@ -34,6 +34,7 @@ import type {
 } from './tipos';
 import { sinAcentos } from './texto';
 import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
+import { fuerzaIndomable, modsPasivasNivel } from './pasivasNivel';
 import { auras, CONDICION_FURTIVO, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
@@ -180,7 +181,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const edicion = edicionPj(e, p0);
   // Los pasivos de clase (Crítico mejorado, Alma de diamante…) y las auras de paladín cercanas (pasivasClase.ts)
   // En forma salvaje, también las pasivas de la bestia que la ficha sabe aplicar (Olfato agudo, Tácticas de manada…)
-  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...auras(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
+  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...modsPasivasNivel(e, p, edicion), ...auras(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosClase(p.clases[0]?.clase ?? '');
@@ -269,6 +270,11 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
 
   // Suerte del mediano: repite los 1 del d20 (pruebas, salvaciones y ataques)
   const suerte = suerteMediano(p);
+  // Trance of Order: el d20 no baja de 10 en ninguna tirada; Indomitable Might: en las de Fuerza, ni el total de su Fuerza
+  const minimo = mods.find((x) => x.objetivo === 'minimoD20' && x.valor);
+  const conMinimo = (v: Valor): Valor => (minimo ? conAjusteD20(v, { minimo: Math.max(minimo.valor!, v.ajusteD20?.minimo ?? 0), origen: minimo.origen }) : v);
+  const indomable = fuerzaIndomable(p, edicion);
+  const conFuerza = (v: Valor): Valor => (indomable ? conAjusteD20(v, { minimo: Math.min(20, Math.max(1, car.fue.total - v.total)), origen: indomable.origen }) : v);
   // Pruebas: desventajas comunes
   const desvPrueba = (k: Caracteristica, v: Valor) => {
     let r = v;
@@ -293,6 +299,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // [5e] Enanos, medianos y gnomos: 25 pies en 2014 y 30 en 2024 (si la ficha no trae la suya)
   const base = p.velocidad ?? (RAZA_LENTA.test(p.raza) && edicion === '2014' ? 25 : 30);
   const velForma = forma ? velocidadesForma(forma.ficha.velocidad) : null;
+  let caminar = base;
   const velocidad = Object.fromEntries(MOVS.map((m) => {
     let v = aplicar(velForma ? valor(velForma[m] ?? 0, bestia) : m === 'caminar' ? valor(base, p.raza) : valor(0, ''), mods, [`vel:${m}`]);
     // Lo que un conjuro le quita (o da) a todas (Rayo de escarcha: −10)
@@ -320,6 +327,10 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
       if (cond.velocidadCero.length && v.total > 0) v = sumar(v, `${cond.velocidadCero.join(', ')} (velocidad 0)`, -v.total);
       v = { ...v, total: Math.max(0, v.total) };
     }
+    if (m === 'caminar') caminar = v.total;
+    // «A flying speed equal to your walking speed»: la de caminar ya con todo lo suyo
+    const igual = m === 'caminar' ? undefined : mods.find((x) => x.objetivo === `vel:${m}` && x.texto === 'caminar');
+    if (igual && caminar > v.total) v = sumar(v, igual.origen, caminar - v.total);
     return [m, v];
   })) as Record<Movimiento5e, Valor>;
 
@@ -356,7 +367,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     v = marcarTodas(v, 'desv', [...cond.desvSalv, ...(k === 'des' ? cond.desvSalvDes : [])]);
     v = penD20(v);
     if (suerte) v = conAjusteD20(v, suerte);
-    return [k, { ...v, competente }];
+    if (k === 'fue' && indomable?.salvaciones) v = conFuerza(v);
+    return [k, { ...conMinimo(v), competente }];
   })) as Hoja['salvaciones'];
 
   // Habilidades
@@ -380,14 +392,15 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // Talento fiable: con competencia, el d20 no baja de 10
     if (competente && fiable) v = conAjusteD20(v, { minimo: fiable.valor, origen: fiable.origen });
     else if (dragon && (c === 'int' || c === 'sab')) v = conAjusteD20(v, DRAGON);
-    return [k, { ...v, competente, pericia: esPericia, car: c }];
+    if (c === 'fue') v = conFuerza(v);
+    return [k, { ...conMinimo(v), competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 
   const pruebas = Object.fromEntries(CARS.map((k) => {
     const media = mitadCompetencia(p, edicion, prof, { car: k, habilidad: false });
     const v = valor(mod[k], ABREV_CAR[k]);
     const r = desvPrueba(k, aplicar(media ? sumar(v, media.origen, media.valor) : v, mods, ['pruebas:todas', `prueba:${k}`]));
-    return [k, dragon && (k === 'int' || k === 'sab') ? conAjusteD20(r, DRAGON) : r];
+    return [k, conMinimo(dragon && (k === 'int' || k === 'sab') ? conAjusteD20(r, DRAGON) : k === 'fue' ? conFuerza(r) : r)];
   })) as Hoja['pruebas'];
 
   // [5e] Pasiva = 10 + la habilidad; ventaja +5 y desventaja −5
@@ -415,7 +428,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // [5e] La carga variante solo afecta a las tiradas de FUE, DES o CON
     if (sobrecargado && FISICAS.includes(carConj)) ataque = marcar(ataque, 'desv', 'Sobrecargado');
     ataque = penD20(marcarTodas(marcarTodas(ataque, 'desv', cond.desvAtaques), 'vent', cond.ventAtaques));
-    conjuros = { car: carConj, cd, ataque };
+    conjuros = { car: carConj, cd, ataque: conMinimo(ataque) };
   }
 
   // Sentidos
@@ -488,6 +501,8 @@ function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
   if (h.condiciones.penD20) bono = sumar(bono, `Agotamiento ${h.condiciones.agotamiento}`, -h.condiciones.penD20);
   const suerte = suerteMediano(h.p);
   if (suerte) bono = conAjusteD20(bono, suerte);
+  const minimo = h.mods.find((x) => x.objetivo === 'minimoD20' && x.valor);
+  if (minimo) bono = conAjusteD20(bono, { minimo: minimo.valor!, origen: minimo.origen });
   return bono;
 }
 

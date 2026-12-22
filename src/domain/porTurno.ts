@@ -10,6 +10,7 @@
 
 import { actorDe, curarActor, danarActor, fijarPvTemporalesActor, instancia, normalizar, tipoDano } from './actor';
 import { azar, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, total, type Tirada } from './dados';
+import { regeneraciones } from './pasivasNivel';
 import { plantillaDe } from './plantilla';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
@@ -96,6 +97,8 @@ export function pendientesPorTurno(e: Estado, actorId: string, turnoDesde?: numb
     const x = ef.porTurno ?? porTurnoDeTexto(ef.modificadores.filter((m) => m.objetivo === 'nota' && m.texto).map((m) => m.texto).join('. '));
     if (x) r.push({ tipo: 'por-turno', actorId, clave: `ef:${ef.id}`, nombre: ef.nombre, efecto: x });
   }
+  const p = e.personajes.find((x) => x.id === actorId);
+  for (const x of p ? regeneraciones(e, p, a.pvMax) : []) r.push({ tipo: 'por-turno', actorId, clave: `rasgo:${x.id}`, nombre: x.nombre, efecto: { momento: x.momento, formula: x.formula, cura: true } });
   const i = instancia(e, actorId);
   if (i) {
     (i.porTurno ?? []).forEach((x, n) => r.push({ tipo: 'por-turno', actorId, clave: `dm:${n}`, nombre: x.texto ?? 'Marcado por el DM', efecto: x }));

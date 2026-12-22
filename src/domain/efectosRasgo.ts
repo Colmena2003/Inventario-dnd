@@ -8,6 +8,7 @@ import { pacto } from './conjuros';
 import { guardaDe } from './guardas';
 import type { Edicion } from './ediciones';
 import type { Hoja } from './hoja';
+import { REGLAS_NIVEL } from './efectosNivel';
 import { REGLAS_ORIGEN } from './efectosOrigen';
 import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, nota, primero, salvaciones, tiempo, ventaja } from './piezasRasgo';
 import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
@@ -264,8 +265,11 @@ const REGLAS: Regla[] = [
     nombre: /^magical cunning$/,
     pon: ({ p }) => {
       const pc = pacto(p), gastados = p.pactoUsados ?? 0;
-      const n = Math.min(gastados, Math.ceil((pc?.espacios ?? 0) / 2));
-      const lema = `Tras 1 minuto de rito, recupera ${Math.ceil((pc?.espacios ?? 1) / 2)} ${(pc?.espacios ?? 1) > 2 ? 'espacios' : 'espacio'} de pacto`;
+      // [2024] Eldritch Master (20): «you regain all your expended Pact Magic spell slots»
+      const todos = p.habilidades?.some((h) => norm(h.nombre) === 'eldritch master');
+      const cuantos = todos ? pc?.espacios ?? 1 : Math.ceil((pc?.espacios ?? 1) / 2);
+      const n = Math.min(gastados, cuantos);
+      const lema = `Tras 1 minuto de rito, recupera ${cuantos} ${cuantos > 1 ? 'espacios' : 'espacio'} de pacto`;
       return n ? { lema, objetivos: 'yo', repone: { pacto: n } } : { lema, objetivos: 'yo', bloqueo: 'No ha gastado espacios de pacto' };
     },
   },
@@ -392,7 +396,7 @@ const ABREV = { fue: 'FUE', des: 'DES' } as const;
 const limpio = (nombre: string) => norm(nombre).replace(/^(?:channel divinity|canalizar divinidad): /, '');
 export const reglaEfecto = (nombre: string, ed: Edicion) => {
   const n = limpio(nombre), vale = (r: Regla) => r.nombre.test(n) && (!r.ed || r.ed === ed);
-  return REGLAS.find(vale) ?? REGLAS_ORIGEN.find(vale);
+  return REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_ORIGEN.find(vale);
 };
 
 /** La receta leída del texto con lo que hace de verdad. Sin regla para ese rasgo, la misma. */

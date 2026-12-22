@@ -20,6 +20,8 @@ import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
+import { incapaz } from './pruebasActor';
+import { PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
 import { tiroSinEstorbos } from './pasivas';
 import { reglasMesaDe } from './reglasMesa';
 import { norm } from './texto';
@@ -117,7 +119,7 @@ function enPie(e: Estado, actorId: string): boolean {
   return !x.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }
 
-export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean; /** La ayuda de un aliado que se gasta con este ataque. */ ayuda?: string }
+export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean; /** Por qué nadie le ataca con ventaja, ni con la suya propia (Elusive). */ sinVentaja?: string; /** La ayuda de un aliado que se gasta con este ataque. */ ayuda?: string }
 
 /** [5e] Quien ha Ayudado contra ese objetivo a un bando que no es el suyo, si nadie lo ha aprovechado aún (dura hasta su turno). */
 function ayudaContra(e: Estado, atacanteId: string, objetivoId: string): { id: string; de: string } | null {
@@ -166,6 +168,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
   // Lo que hace que le ataquen con desventaja (Blur, Foresight, el aura de vorágine) o solo a ciertos tipos (Protection from Evil and Good)
   for (const ef of a.efectos) if (ef.modificadores.some((m) => m.objetivo === 'nota' && protegeDe(e, m.texto ?? '', o.atacante))) r.desv.push(ef.nombre);
+  const pj = e.personajes.find((p) => p.id === objetivoId);
+  const pureza = pj && rasgoDe(pj, /^purity of spirit$/);
+  if (pureza && protegeDe(e, PUREZA, o.atacante)) r.desv.push(pureza.nombre);
   // Ataque temerario: quien lo usó recibe los ataques con ventaja hasta su próximo turno
   if ((e.personajes.find((p) => p.id === objetivoId)?.efectos ?? []).some((ef) => ef.nombre === ATAQUE_TEMERARIO)) r.vent.push(`${a.nombre}: ataque temerario`);
   const yo = o.atacante ? actorDe(e, o.atacante) : null;
@@ -174,6 +179,10 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // Las marcas de los rasgos: ventaja contra quien uno marcó (Voto de enemistad) y la desventaja del marcado contra él
     for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja && !ef.contra.deTodos) r.vent.push(ef.nombre);
     for (const ef of yo.efectos) if (ef.lanzadorId === objetivoId && ef.contra?.desventajaSuya) r.desv.push(ef.nombre);
+    // [2024] Precise Hunter: «advantage on attack rolls against the creature currently marked by your Hunter's Mark»
+    const caza = e.personajes.find((p) => p.id === yo.id);
+    const preciso = caza && rasgoDe(caza, /^precise hunter$/);
+    if (preciso && a.efectos.some((ef) => ef.lanzadorId === yo.id && /^hunter's mark/.test(norm(ef.nombre)))) r.vent.push(preciso.nombre);
     // Duelo obligado: contra cualquiera que no sea quien le retó
     for (const ef of yo.efectos) if (ef.contra?.desventajaOtros && ef.lanzadorId !== objetivoId) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
@@ -188,6 +197,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     const origen = presa && yo.detalleCondiciones[claveCondicion(presa)]?.origen;
     if (origen && origen !== objetivoId) r.desv.push('agarrado por otro');
   }
+  // [5e] Elusive, Trance of Order: nadie le ataca con ventaja (la desventaja sigue contando)
+  const esquivo = pj ? sinVentajaContra(pj, incapaz(e, objetivoId)) : null;
+  if (esquivo) { r.vent = []; r.sinVentaja = `${a.nombre}: ${esquivo}`; }
   r.autoCrit = o.pies !== undefined && o.pies <= 5 && (ids.has('paralizado') || ids.has('inconsciente'));
   return r;
 }

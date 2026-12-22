@@ -455,7 +455,7 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
       break;
     }
   }
-  const gasta = [m.reaccion ? 'reacción' : '', cuentaUsos ? `un uso (te quedan ${quedan(h, h.usosMax!)})` : '', auto?.gastos?.[0]?.tipo === 'golpe' ? 'un dado de golpe' : auto?.gastos ? 'un dado de superioridad' : '', h.conjuro?.nivel ? `un espacio de nivel ${h.conjuro.nivel}` : ''].filter(Boolean);
+  const gasta = [m.reaccion ? 'reacción' : '', cuentaUsos ? `un uso (te quedan ${quedan(h, h.usosMax!)})` : '', auto?.gastos?.[0]?.tipo === 'golpe' ? 'un dado de golpe' : auto?.gastos?.length ? auto.deQue ?? 'un dado de superioridad' : '', h.conjuro?.nivel ? `un espacio de nivel ${h.conjuro.nivel}` : ''].filter(Boolean);
   return {
     id: `casero-${h.id}`, nombre: h.nombre, etiqueta, seleccion, ajuste,
     titulo: `${h.nombre}${gasta.length ? ` · gasta ${gasta.join(', ')}` : ''}${auto?.aviso ? ` (${auto.aviso})` : ''}`,

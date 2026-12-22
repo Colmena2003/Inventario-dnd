@@ -4,12 +4,13 @@
 // de su edición.
 
 import { HABILIDAD_INGLES, NOMBRE_HAB } from './catalogo';
-import type { ContextoTirada, GastoAtajo } from './atajosTirada';
+import { dadoBardo, type ContextoTirada, type GastoAtajo } from './atajosTirada';
 import { indiceD20 } from './ajustesTirada';
 import { total } from './dados';
 import { dadosGolpeDe } from './descanso';
 import { edicionPj, type Edicion } from './ediciones';
 import { fichaDeActor } from './fichas';
+import { hoja } from './hoja';
 import { dadoSuperioridad } from './maniobras';
 import { superioridad } from './mejorasAtaque';
 import { piesActores } from './proteger';
@@ -23,6 +24,8 @@ export interface RespuestaAutomatica {
   sinUso?: true;
   /** Lo que gasta en vez de sus usos: un dado de superioridad, un dado de golpe. */
   gastos?: GastoAtajo[];
+  /** Cómo se llama lo que gasta: «una Inspiración bárdica». */
+  deQue?: string;
   /** Lo que la app no puede comprobar: «solo contra un conjuro». */
   aviso?: string;
 }
@@ -54,6 +57,14 @@ const conSuperioridad = ({ p }: Ctx): RespuestaAutomatica | null => {
   return prueba({ tirada: 'd20', cantidad: dadoSuperioridad(n) }, { gastos: [{ tipo: 'usos', habilidadId: s.h.id, max: s.max }] });
 };
 const tieneOtra = (p: Personaje, re: RegExp) => !!p.habilidades?.some((h) => re.test(norm(h.nombre)));
+/** Un uso de otro rasgo suyo: la Inspiración bárdica (Peerless Skill), Indomable (Shared Resilience). */
+const deOtro = (p: Personaje, re: RegExp, deQue: string): Pick<RespuestaAutomatica, 'gastos' | 'deQue'> | null => {
+  const h = p.habilidades?.find((x) => !x.conjuro && re.test(norm(x.nombre)));
+  return h?.usosMax && (h.usos ?? h.usosMax) > 0 ? { gastos: [{ tipo: 'usos', habilidadId: h.id, max: h.usosMax }], deQue } : null;
+};
+const nivelEn = (p: Personaje, re: RegExp) => p.clases.reduce((n, k) => (re.test(norm(k.clase)) ? n + k.nivel : n), 0);
+const deQuien = ({ p, c }: Ctx) => (c.de === p.id ? 'mia' as const : 'aliado' as const);
+const queEs = ({ c }: Ctx) => (c.salvacion ? 'salvacion' as const : 'prueba' as const);
 const esUno = ({ c }: Ctx) => { const i = indiceD20(c.t); return i >= 0 && c.t.dados[i]?.valor === 1; };
 
 /** Aliados a 30 pies, para Fortune from the Many: los que están en el mapa; sin mapa, los demás del grupo. Como mucho 3. */
@@ -92,6 +103,24 @@ const TABLA: Def[] = [
   { nombre: /^mage slayer$/, ed: '2024', cars: ['int', 'sab', 'car'], da: (x) => supera(x) },
   { nombre: /^sharp eye$/, habs: BUSCAR, da: () => prueba({ pieza: 'ventaja' }, { aviso: 'si falla, el uso no se gasta: devuélvelo' }) },
   { nombre: /^boon of fate$/, da: ({ e, c }) => { const amigo = e.personajes.some((q) => q.id === c.de); return { m: { tirada: 'd20', de: 'cualquiera', pieza: amigo ? 'sumar' : 'restar', cantidad: '2d4' } }; } },
+  // Rasgos de clase de nivel 7 a 20
+  { nombre: /^flash of genius$/, si: ({ e, p }) => hoja(e, p).mod.int > 0, da: (x) => ({ m: { tirada: queEs(x), de: deQuien(x), soloSiCambia: true, pieza: 'sumar', cantidad: 'int', reaccion: true } }) },
+  {
+    // 2014: solo pruebas; 2024: también ataques, y si aun así falla no se gasta
+    nombre: /^peerless skill$/,
+    da: ({ p, ed }) => {
+      const g = deOtro(p, /^(?:inspiracion bardica|bardic inspiration)$/, 'una Inspiración bárdica');
+      return g && { m: { tirada: 'prueba', de: 'mia', pieza: 'sumar', cantidad: `1d${dadoBardo(nivelEn(p, /^(?:bardo|bard)$/))}` }, ...g, ...(ed === '2024' ? { aviso: 'si aun así falla, no se gasta: devuélvela' } : {}) };
+    },
+  },
+  { nombre: /^stroke of luck$/, ed: '2014', da: () => prueba({ pieza: 'valor', cantidad: '20' }) },
+  { nombre: /^stroke of luck$/, ed: '2024', da: () => ({ m: { tirada: 'd20', de: 'mia', soloSiCambia: true, pieza: 'valor', cantidad: '20' } }) },
+  { nombre: /^supernatural defense$/, da: () => salvo('1d6', {}, { sinUso: true, aviso: 'si te la pide tu presa' }) },
+  { nombre: /^living legend$/, si: ({ p }) => !!p.efectos?.some((ef) => ef.nombre === 'Leyenda viva'), da: () => salvo('', { pieza: 'repetir', reaccion: true }, { sinUso: true }) },
+  {
+    nombre: /^shared resilience$/, si: ({ p, c }) => c.de !== p.id,
+    da: ({ p }) => { const g = deOtro(p, /^(?:indomitable|indomable)$/, 'un uso de Indomable'); return g && salvo(String(nivelEn(p, /^(?:guerrero|fighter)$/)), { de: 'aliado', pieza: 'repetir', reaccion: true }, g); },
+  },
   // Opciones de clase: el talismán lo lleva él mientras no se lo dé a otro
   { nombre: /^pact of the talisman$/, da: () => prueba({ cantidad: '1d4' }, { aviso: 'si llevas tú el talismán' }) },
   { nombre: /^protection of the talisman$/, da: () => salvo('1d4', {}, { aviso: 'si llevas tú el talismán' }) },

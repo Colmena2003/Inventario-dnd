@@ -10,6 +10,7 @@
 // Puro.
 
 import { sinRasgosPropios } from './transformaciones';
+import { DANO_CONJUROS } from './actor';
 import { reglaDe, condicionDe } from './condiciones';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
@@ -56,6 +57,7 @@ export const NOMBRES = {
   castigoMejorado: ['Improved Divine Smite', 'Castigo divino mejorado', 'Radiant Strikes', 'Golpes radiantes'],
   purezaCorporal: ['Purity of Body', 'Pureza corporal', 'Pureza de cuerpo'],
   auraDevocion: ['Aura of Devotion', 'Aura de devoción'],
+  auraResguardo: ['Aura of Warding', 'Aura de resguardo'],
   talentoFiable: ['Reliable Talent', 'Talento fiable', 'Talento confiable'],
   ataquesSalvajes: ['Savage Attacks', 'Ataques salvajes'],
 };
@@ -152,11 +154,12 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
   let proteccion: { origen: string; valor: number } | null = null;
   let valor: string | null = null;
   let devocion: string | null = null;
+  let resguardo: { origen: string; ed: Edicion } | null = null;
   for (const q of e.personajes) {
     // Polimorfado, un paladín no tiene sus auras
     if (sinRasgosPropios(q)) continue;
-    const prot = tiene(q, NOMBRES.auraProteccion), val = tiene(q, NOMBRES.auraValor), dev = tiene(q, NOMBRES.auraDevocion);
-    if ((!prot && !val && !dev) || !enPie(e, q)) continue;
+    const prot = tiene(q, NOMBRES.auraProteccion), val = tiene(q, NOMBRES.auraValor), dev = tiene(q, NOMBRES.auraDevocion), res = tiene(q, NOMBRES.auraResguardo);
+    if ((!prot && !val && !dev && !res) || !enPie(e, q)) continue;
     const alcance = nivelDe(q, PALADIN) >= 18 ? 30 : 10;
     // El paladín mismo siempre; los demás, si alguna de sus fichas está a su alcance en la misma escena
     const cerca = q.id === p.id || mias.some((f) => todas.some((g) => g.actorId === q.id && g.escenaId === f.escenaId && piesEntre(e, f, g) <= alcance));
@@ -167,11 +170,14 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
       if (!proteccion || car > proteccion.valor) proteccion = { origen: `${prot.nombre}${quien}`, valor: car };
     }
     if (val && !valor) valor = `${val.nombre}${quien}`;
+    if (res && !resguardo) resguardo = { origen: `${res.nombre}${quien}`, ed: edicionPj(e, q) };
     if (dev && !devocion) devocion = `${dev.nombre}${quien}`;
   }
   if (proteccion) r.push({ objetivo: 'salv:todas', valor: proteccion.valor, origen: proteccion.origen, objetoId: 'aura:proteccion' });
   if (valor) r.push({ objetivo: 'inmuneCondicion', texto: 'asustado', origen: valor, objetoId: 'aura:valor' });
   if (devocion) r.push({ objetivo: 'inmuneCondicion', texto: 'hechizado', origen: devocion, objetoId: 'aura:devocion' });
+  // Aura of Warding: 2014, resistencia al daño de los conjuros; 2024, al necrótico, psíquico y radiante
+  if (resguardo) for (const texto of resguardo.ed === '2024' ? ['necrótico', 'psíquico', 'radiante'] : [DANO_CONJUROS]) r.push({ objetivo: 'resistencia', texto, origen: resguardo.origen, objetoId: 'aura:resguardo' });
   return r;
 }
 

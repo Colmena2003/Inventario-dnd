@@ -9,15 +9,15 @@
 
 import { actorDe, cambiarCondicionesActor, danarAjustado, fijarPvActor } from './actor';
 import { automatico } from './automatismos';
-import { cdConcentracion, fijarSalvacionesMuerte, SALVACIONES_MUERTE } from './automatizacion';
+import { cdPorDano, fijarSalvacionesMuerte, SALVACIONES_MUERTE } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
 import { colchon, pvGuarda } from './guardas';
 import { azar, total, type Tirada } from './dados';
-import { edicionDeActor } from './ediciones';
+import { ventajaContraConjuros } from './resistenciaMagica';
 import { incapaz, NOMBRE_PRUEBA, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
 import { tirarSalvacion } from './salvaciones';
 import type { Caracteristica, DetalleCondicion, EfectoTemporal, EntradaRegistro, Estado, GolpeObjetivo, ResultadoObjetivo, SalvacionTirada, TarjetaLanzamiento } from './tipos';
-import { aplicarEfecto, concentracionDe, terminarConcentracion } from './uso';
+import { aplicarEfecto, terminarConcentracion } from './uso';
 
 /** Lo que le pasa a un objetivo en una de las ramas: ya calculado al lanzarlo. */
 export interface Consecuencia {
@@ -110,7 +110,7 @@ export function prepararSalvacionPendiente(e: Estado, entradaId: string, actorId
       dados: t.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: t.modificador, ...(t.modo ? { modo: t.modo } : {}), ...(nada ? { falla: true as const } : {}),
     } };
   }
-  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja, p.ventaja);
+  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja, p.ventaja ?? (x.lanzamiento.rasgo ? undefined : ventajaContraConjuros(e, actorId, p.car)));
   if (!s) return { ok: false, motivo: 'Ese personaje ya no está' };
   const t = s.tirada;
   const salvacion: SalvacionTirada = {
@@ -142,7 +142,7 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
 /** La fila del daño que le ha llegado (con su vida antes y después), para la tarjeta. */
 function golpeDe(e: Estado, id: string, nombre: string, n: number, supera?: boolean): GolpeObjetivo {
   const a = actorDe(e, id)!;
-  const conc = n > pvGuarda(a) && concentracionDe(e, id) ? cdConcentracion(n - pvGuarda(a), edicionDeActor(e, id)) : undefined;
+  const conc = cdPorDano(e, id, n - pvGuarda(a));
   return {
     personajeId: id, nombre, n, ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax,
     ...(conc ? { concentracion: conc } : {}),

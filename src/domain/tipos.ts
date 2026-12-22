@@ -865,7 +865,9 @@ export type ObjetivoMod =
   | 'velocidadDoble'
   // Lo que dejan los conjuros en quien falla (efectosConjuro.ts): suma o resta a todas sus velocidades, a la mitad, a 0, un
   // tope, y sin recuperar PV o sin ataques de oportunidad
-  | 'velocidad' | 'velocidadMitad' | 'velocidadCero' | 'velocidadMax' | 'sinCuracion' | 'sinOportunidad' | 'noProvoca';
+  | 'velocidad' | 'velocidadMitad' | 'velocidadCero' | 'velocidadMax' | 'sinCuracion' | 'sinOportunidad' | 'noProvoca'
+  // [5e] Trance of Order: su d20 no baja de `valor` en ataques, pruebas y salvaciones, y nadie le ataca con ventaja
+  | 'minimoD20' | 'sinVentajaContra';
 
 export interface Modificador {
   objetivo: ObjetivoMod;
