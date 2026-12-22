@@ -197,7 +197,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
         <ul className="lz-hace">
           <li>{conCartas ? receta.lema : opcion?.lema ?? receta.lema}</li>
           {prueba.ok && prueba.plan.formula && <li className="efecto">Tira {prueba.plan.formula}</li>}
-          {salvacion && <li className="efecto">Salvación de {nombreCar(salvacion.car)}, CD {salvacion.cd ?? '?'}{salvacion.exito ? `; si la supera: ${salvacion.exito}` : ''}</li>}
+          {salvacion && <li className="efecto">Salvación de {nombreCar(salvacion.car)}, CD {salvacion.cd ?? '?'}{salvacion.exito ? `; si la supera: ${opcion?.exitoConDano ? 'solo el daño' : salvacion.exito}` : ''}</li>}
         </ul>
 
         {opcion?.descripcion && <p className="or-comun">{opcion.descripcion}</p>}

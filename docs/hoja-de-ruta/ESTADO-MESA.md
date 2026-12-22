@@ -56,6 +56,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fase 6, razas, dotes y opciones** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- La regla de cada una, por nombre y edición, en `domain/efectosOrigen.ts` (unas 70), con las piezas de `piezasRasgo.ts`. Las que cambian una
+  tirada ya hecha, en `respuestasRasgo.ts`. Los rasgos de raza se separan del texto de la raza en `usosRaza.ts`, también los que no se agotan.
+- «Un ataque como acción adicional o reacción» se lee del texto (`ataquesQueDa`, `recetaTexto.ts`) y deja un ataque suelto en
+  `Economia.sueltos`, que se gasta antes que la acción.
+- `objetivoUnico` (`recetaTexto.ts`): lo que alcanza a una sola criatura se pulsa en el mapa, sin ventana.
+- La CD faltaba en quien no lanza conjuros: maniobras (Fuerza o Destreza), runas (Constitución), disciplinas (Sabiduría) y dotes (la
+  característica que suben). Las disciplinas elementales gastan ki al lanzar su conjuro.
+- Trinquete en `origenUsable.test.ts`: lo que aún solo gasta su acción (narrativo, o ya resuelto por otro lado).
+- Queda a mano: la app no comprueba que el ataque suelto se haga con el arma que pide el rasgo; Commander's Strike (ataca otro); la mitad de
+  velocidad si se supera Golpe aturdidor en 2024.
+
 **2026-12-22 · Fase 5, conjuros a medias** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - La regla de cada conjuro, por nombre y edición, en `domain/efectosConjuro.ts` (qué deja al fallar, al superar y al impactar, su suelo y su
   área). Se aplica al lanzar (`conReglaConjuro`), así que vale para los conjuros aprendidos antes. Lo que se puede repetir cada turno,

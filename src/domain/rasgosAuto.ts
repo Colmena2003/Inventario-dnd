@@ -836,7 +836,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   ];
   if (repone) gastos.push(...textoRepone(p, repone));
   const conEtiqueta = formula ? `${formula}${etiqueta ? ` ${etiqueta}` : ''}` : undefined;
-  const resumen = marcado ? `${plantilla?.nombre ?? conEtiqueta ?? op!.texto} en ${marcado.nombre}`
+  const regala = op?.ataques && enTurnoDeCombate(e, p.id) ? `${op.ataques === 1 ? 'el siguiente ataque no gasta' : `los ${op.ataques} siguientes ataques no gastan`} la acción` : undefined;
+  const resumen = regala && !plantilla ? regala : marcado ? `${plantilla?.nombre ?? conEtiqueta ?? op!.texto} en ${marcado.nombre}`
     : aliados.length ? `${op!.lema.split(';')[0]} (${aliados.length + 1})`
     : repone && !despues ? textoRepone(p, repone).join(', ').toLowerCase()
     : despues ? `${quien} recupera ${despues.despues - despues.antes} PV`

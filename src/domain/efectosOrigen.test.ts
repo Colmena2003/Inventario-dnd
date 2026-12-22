@@ -11,7 +11,7 @@ import { heroe } from './heroePrueba';
 import { lanzarConjuro, opcionesDe } from './conjuros';
 import { contraObjetivo } from './apuntar';
 import { ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, recetaDe } from './rasgosAuto';
-import { ataquesQueDa } from './recetaTexto';
+import { ataquesQueDa, objetivoUnico } from './recetaTexto';
 import type { Estado, HabilidadPj, Instancia, Personaje } from './tipos';
 import { usoDe } from './usoTexto';
 
@@ -126,6 +126,17 @@ describe('un ataque con la acción adicional no gasta la acción de Atacar', () 
   it('Ráfaga de golpes: dos ataques, tres con el Foco elevado de 2024', () => {
     const n = (clase: string, nivel: number, rasgo: string) => { const e = enCombate(heroe(clase, nivel)); const op = recetaDe(e, yo(e), suyo(e, rasgo))!.opciones!.find((o) => /r[aá]faga/i.test(o.texto))!; return op.ataques; };
     expect([n('clase:monk', 5, 'Ki'), n('clase:monk-2024', 5, "Monk's Focus"), n('clase:monk-2024', 10, "Monk's Focus")]).toEqual([2, 2, 3]);
+  });
+});
+
+describe('a quién va', () => {
+  it('lo que alcanza a una sola criatura se pulsa en el mapa; lo que pide elegir algo más abre su ventana', () => {
+    const e = dar(heroe('clase:fighter-2024', 5, 'subclase:fighter-battle-master-2024'), 'clase', '2024', 'Menacing Attack');
+    expect(objetivoUnico(recetaDe(e, yo(e), suyo(e, 'Menacing Attack'))!)).toBe('enemigo');
+    const m = heroe('clase:monk-2024', 5);
+    expect(objetivoUnico(recetaDe(m, yo(m), suyo(m, "Monk's Focus"))!)).toBeNull();
+    const b = heroe('clase:bard', 5);
+    expect(objetivoUnico(recetaDe(b, yo(b), suyo(b, 'Bardic Inspiration'))!)).toBe('otro');
   });
 });
 

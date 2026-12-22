@@ -65,7 +65,7 @@ try {
     }
     if (rasgos.length) {
       const listas = (await Promise.all(['dotes', 'opciones', 'razas'].map(async (n) => (await fetch(`/src/data/compendio/${n}.json`)).json()))).flat() as { nombre: string; version?: string; descripcion: string }[];
-      p.habilidades = [...(p.habilidades ?? []), ...rasgos.map((n: string, i: number) => ({ ...(listas.find((x) => x.nombre === n && x.version === (p.edicion ?? '2024')) ?? listas.find((x) => x.nombre === n) ?? { descripcion: '' }), id: `x${i}`, nombre: n, tipo: 'dote' }))] as never;
+      p.habilidades = [...(p.habilidades ?? []), ...rasgos.map((n: string, i: number) => ({ ...(listas.find((x) => x.nombre === n && x.version === (p.edicion ?? '2024')) ?? listas.find((x) => x.nombre === n) ?? { descripcion: '' }), id: `x${i}`, nombre: n, tipo: listas.some((x) => x.nombre === n && (x as { categoria?: string }).categoria === 'raza') ? 'raza' : 'dote' }))] as never;
     }
     if (tablero) {
       e.escenas = [{ id: 'esc-prado', nombre: 'Prado de la torre', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }] as never;

@@ -144,20 +144,20 @@ export function useElegirCerca() {
 }
 
 /**
- * A qué criatura va un rasgo que marca a una (Maldición del filo, Voto de enemistad): la que se pulsa en el mapa, dentro de
+ * A qué criatura va un rasgo que alcanza a una sola (Maldición del filo, una maniobra, Inspiración bárdica): la que se pulsa en el mapa, dentro de
  * lo que dice su texto («within 30 feet of you»). false si quien lo usa no está en el mapa: se elige en su ventana.
  */
 export function useElegirMarcado() {
   const { estado } = useCofre();
   const vivo = useRef(estado);
   vivo.current = estado;
-  return (actorId: string, nombre: string, textoRasgo: string | undefined, hacer: (id: string) => void): boolean => {
+  return (actorId: string, nombre: string, textoRasgo: string | undefined, hacer: (id: string) => void, a: 'enemigo' | 'aliado' | 'otro' = 'enemigo'): boolean => {
     const escenaId = escenaDe(vivo.current, actorId)?.id;
     if (!escenaId || !fichaDeActor(vivo.current, escenaId, actorId)) return false;
     const pies = Number(textoRasgo?.match(/within (\d+) feet/i)?.[1]) || Infinity;
     pedirObjetivo({
-      atacanteId: actorId, escenaId, texto: `${nombre}: ¿a quién?`, elegir: (id) => { marcarObjetivo(id); hacer(id); },
-      llega: (id) => { const e = vivo.current, yo = fichaDeActor(e, escenaId, actorId), f = fichaDeActor(e, escenaId, id); return !!yo && !!f && hostiles(e, actorId, id) && piesEntre(e, yo, f) <= pies; },
+      atacanteId: actorId, escenaId, texto: `${nombre}: ¿a quién?`, elegir: (id) => { if (a === 'enemigo') marcarObjetivo(id); hacer(id); }, ...(a === 'aliado' ? { conmigo: true } : {}),
+      llega: (id) => { const e = vivo.current, yo = fichaDeActor(e, escenaId, actorId), f = fichaDeActor(e, escenaId, id); return !!yo && !!f && (a === 'enemigo' ? hostiles(e, actorId, id) : e.personajes.some((p) => p.id === id)) && piesEntre(e, yo, f) <= pies; },
     });
     return true;
   };

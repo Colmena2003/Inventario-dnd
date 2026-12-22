@@ -22,7 +22,7 @@ import { sinRasgosPropios } from '../../domain/transformaciones';
 import { costeDeRasgo } from '../../domain/circulosDruida';
 import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
 import { agotado, quedanDe, recetaDe } from '../../domain/rasgosAuto';
-import { usoDirecto } from '../../domain/recetaTexto';
+import { objetivoUnico, usoDirecto } from '../../domain/recetaTexto';
 import { gastoAPreguntar } from '../../domain/economia';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { objetoCura } from '../../domain/uso';
@@ -360,12 +360,12 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
         avisar(r.ok ? r.texto : r.motivo, !r.ok);
         return;
       }
-      // Una marca en un enemigo: se pulsa en el mapa, sin ventana
-      const [unica, ...mas] = receta.opciones ?? [];
-      if (unica?.marca && !mas.length && !gastoAPreguntar(estado, p.id, x.id) && elegirMarcado(p.id, x.nombre, x.descripcion, (id) => {
-        const r = usarReceta({ personajeId: p.id, habilidadId: x.id, criaturas: [id] });
+      // A una sola criatura: se pulsa en el mapa, sin ventana
+      const aQuien = objetivoUnico(receta);
+      if (aQuien && !gastoAPreguntar(estado, p.id, x.id) && elegirMarcado(p.id, x.nombre, x.descripcion, (id) => {
+        const r = usarReceta({ personajeId: p.id, habilidadId: x.id, ...(aQuien === 'enemigo' ? { criaturas: [id] } : { objetivoId: id }) });
         avisar(r.ok ? r.texto : r.motivo, !r.ok);
-      })) return;
+      }, aQuien)) return;
       setUsando(x);
       return;
     }
