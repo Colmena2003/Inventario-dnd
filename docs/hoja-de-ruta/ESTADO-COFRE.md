@@ -48,6 +48,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-22 · Las tablas de conjuros que se eligen, con iconos y en la etapa Conjuros** (sin SQL). La dueña vio la tabla del Alma divina como texto
+con barras. La causa: solo se leían las tablas «nivel | conjuros», y muchas pantallas no pasaban el catálogo.
+- `domain/tablasTexto.ts` separa cualquier tabla de un texto y `ui/TablasRasgo.tsx` la pinta (creador, subida, ficha, compendio). Una prueba recorre
+  todo el compendio y falla si una tabla de conjuros se queda en texto o nombra un conjuro que no existe.
+- `domain/eleccionConjuros.ts` y `ui/creador/EleccionConjuros.tsx`: Divine Soul, Genie, Lunar Sorcery, Circle of the Land (2014 y 2024) y Vestige. La
+  regla lleva `enConjuros` en `decisiones.ts`: el creador la pide en Conjuros; la subida, en su sitio; un personaje de antes, en «Elegir conjuros».
+- Llegan a la ficha los de Lunar Sorcery y Circle of the Land 2014, el truco de Scion of the Three y las resistencias de Elemental Gift y Nature's Ward.
+  Las listas de marcas, gremios y Strixhaven se suman a los elegibles (`listasDeOrigen`).
+- Arreglado: `faltaConjuros` contaba los conjuros de rasgo, que se eligen en Clase, y la etapa Conjuros no se podía terminar con ellos.
+- Falta: el daño extra de Genie's Wrath sigue como texto; cambiar el conjuro de la afinidad por otro de clérigo se hace a mano. Al subir de nivel
+  también (`elegiblesAlSubir` cuenta lo elegido y las listas de origen). Rama `claude/project-thread-o08p4h`.
+
 **2026-12-22 · La subida de nivel, rehecha** (rama `claude/project-thread-1nfbvr`, sin SQL).
 - **Pantalla** (`ui/creador/SubirNivel.tsx`, `ui/creador/subida/`, `styles/subirNivel.css`): cinta de 20 niveles con lo que trae cada uno, un paso por decisión, la ficha
   a la derecha cambiando mientras se elige, resumen y pantalla final con lo que ha cambiado. Color y frase propios de cada clase. Elegir es siempre

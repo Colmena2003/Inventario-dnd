@@ -83,7 +83,10 @@ export function comoConConjuros(r: ConjurosDeRasgo): ConConjuros {
 export function conjurosDeRasgos(claseId: string, subclaseId: string | undefined, rasgos: { nombre: string; nivel: number }[], rasgosSub: { nombre: string; nivel: number }[], nivelesSub?: (nivel: number) => boolean): ConConjuros[] {
   const de = (sub: string | undefined, l: { nombre: string; nivel: number }[], niveles?: (nivel: number) => boolean) => (sub
     ? CONJUROS_RASGO.filter((r) => r.sub === sub && (r.porNivel && niveles ? niveles(r.nivel) : l.some((x) => x.nombre === r.rasgo && x.nivel === r.nivel))) : []);
-  return [...de(claseId, rasgos), ...de(subclaseId, rasgosSub, nivelesSub)].map(comoConConjuros).map((x, i, l) => {
+  // La lista del genio (2014) llega al nivel 9: Wish entra en su Arcano místico
+  const conGenio = (r: ConjurosDeRasgo): ConjurosDeRasgo => (subclaseId === 'subclase:warlock-genie-tce' && r.sub === 'clase:warlock'
+    ? { ...r, conjuros: r.conjuros.map((c) => (c.elige?.niveles.includes(9) ? { ...c, elige: { ...c.elige, tambien: ['Wish'] } } : c)) } : r);
+  return [...de(claseId, rasgos).map(conGenio), ...de(subclaseId, rasgosSub, nivelesSub)].map(comoConConjuros).map((x, i, l) => {
     // Un rasgo con varios menús a la vez (Dominio de conjuros: uno de nivel 1 y otro de nivel 2): cada uno guarda lo suyo
     const k = l.slice(0, i).filter((y) => y.id === x.id).length;
     return k ? { ...x, id: `${x.id}:${k + 1}` } : x;

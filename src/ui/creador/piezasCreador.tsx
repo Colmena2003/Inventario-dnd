@@ -8,12 +8,13 @@ import { doteDeOpcion, eleccionesDeNotas, tamanoDeRaza, tamanosAElegir } from '.
 import { HERRAMIENTAS_CONOCIDAS } from '../../domain/competenciasEquipo';
 import type { Eleccion, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
 import { catalogoDeBorrador, type Borrador, type Paso } from '../../domain/creador';
-import { conjuroPorNombre, tablasDeConjuros, type TablaConjuros } from '../../domain/conjurosSubclase';
 import { describirMod } from '../../domain/describir';
 import { edicionConjurosPj, edicionDe, edicionPj } from '../../domain/ediciones';
 import { caracteristicasPropias, ID_MEJORA, noCumple, tituloEleccion } from '../../domain/avanceNivel';
 import { fichaDeOpcion, motivoDote, motivoOpcion, type Catalogo, type DecisionesNivel, type EleccionGanada, type Ganancia, type OpcionElegida } from '../../domain/progresion';
 import { elegiblesAlSubir } from '../../domain/seleccionConjuros';
+import { siempreConEleccion } from '../../domain/conjurosSubclase';
+import { subConEleccion } from '../../domain/eleccionConjuros';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
 import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
@@ -23,6 +24,8 @@ import { nivelTotal } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
 import { ValorPo } from '../Dinero';
 import { VentanaOpciones } from '../CompendioClases';
+import { TextoRasgo } from '../TablasRasgo';
+import { EleccionConjuros } from './EleccionConjuros';
 import { faltaConjuros } from '../../domain/conjurosOtorgados';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { CamposHabilidad } from '../Habilidades';
@@ -123,7 +126,7 @@ export function Lista({ items, elegidos, max, onCambio, vacio = 'No hay nada que
             <h4>{visto.nombre}</h4>
             {visto.sub && <p className="cr-texto-sub">{visto.sub}</p>}
             {visto.bloqueado && <p className="cr-aviso">{visto.bloqueado}</p>}
-            {(visto.texto ?? '').split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+            <TextoRasgo texto={visto.texto ?? ''} />
           </>
         ) : <p className="cr-texto-sub">Pulsa una opción para leer lo que hace.</p>}
       </article>
@@ -338,71 +341,16 @@ export function partirRasgos(texto: string): { titulo?: string; texto: string }[
 }
 
 /**
- * Un rasgo con su nombre, el nivel al que se gana y su texto. Con `conjuros` (el catálogo), las tablas de conjuros
- * de la subclase («Fiend Expanded Spells», «Life Domain Spells») se pintan con sus iconos en lugar de en texto.
+ * Un rasgo con su nombre, el nivel al que se gana y su texto, con sus tablas pintadas como tablas y los conjuros con su
+ * icono (TablasRasgo.tsx). Sin `conjuros` se cargan los del compendio.
  */
 export function Rasgo({ titulo, nivel, texto, conjuros, mecanicas }: { titulo?: string; nivel?: number; texto: string; conjuros?: EntradaConjuro[]; mecanicas?: MecanicaRasgo[] }) {
-  const lineas = texto.split('\n');
-  const tablas = conjuros ? tablasDeConjuros(texto) : [];
-  const piezas: ReactNode[] = [];
-  let i = 0;
-  const parrafos = (hasta: number) => lineas.slice(i, hasta).forEach((l, k) => { if (l.trim()) piezas.push(<p key={`p${i + k}`}>{l}</p>); });
-  for (const t of tablas) {
-    parrafos(t.desde);
-    piezas.push(<TablaConjurosVisual key={`t${t.desde}`} t={t} conjuros={conjuros!} />);
-    i = t.hasta + 1;
-  }
-  parrafos(lineas.length);
   return (
     <div className="cw-rasgo">
       {titulo && <h6>{titulo}{nivel !== undefined && <small>nivel {nivel}</small>}</h6>}
       {mecanicas?.length ? <ul className="cw-mecanicas">{mecanicas.map((m, k) => <li key={k}>{describirMecanica(m)}</li>)}</ul> : null}
-      {piezas}
+      <TextoRasgo texto={texto} conjuros={conjuros} />
     </div>
-  );
-}
-
-const resumenTexto = (t: string, n: number) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };
-const capitalizar = (s: string) => s.replace(/(^|[\s/-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
-
-/** Una tabla de conjuros de subclase: una fila por nivel con los conjuros como fichas con icono; al pulsar uno, su resumen. */
-export function TablaConjurosVisual({ t, conjuros }: { t: TablaConjuros; conjuros: EntradaConjuro[] }) {
-  const [abierto, setAbierto] = useState<string | null>(null);
-  const visto = abierto ? conjuroPorNombre(conjuros, abierto) : undefined;
-  return (
-    <section className={`cw-tabla-conj ${t.ampliada ? 'ampliada' : 'siempre'}`} aria-label={t.titulo ?? 'Conjuros de la subclase'}>
-      <header>
-        <h6>{t.titulo ?? 'Conjuros de la subclase'}</h6>
-        <span className="cw-tabla-tipo">{t.ampliada ? 'Lista ampliada: se suman a los que puedes elegir' : 'Siempre preparados: no ocupan tu cupo'}</span>
-      </header>
-      <ol>
-        {t.filas.map((f) => (
-          <li key={f.nivel}>
-            <span className="cw-tabla-nv" title={t.ampliada ? `Conjuros de nivel ${f.nivel}` : `Al llegar al nivel ${f.nivel} de la clase`}>
-              <b>{f.nivel}</b><small>{t.ampliada ? 'conjuro' : 'clase'}</small>
-            </span>
-            <div className="cw-tabla-fila">
-              {f.nombres.map((n) => {
-                const x = conjuroPorNombre(conjuros, n);
-                return (
-                  <button key={n} type="button" className={`cw-conj-mini ${abierto === n ? 'on' : ''} ${x ? '' : 'sin'}`} aria-expanded={abierto === n} onClick={() => setAbierto(abierto === n ? null : n)}>
-                    {x?.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{n.charAt(0).toUpperCase()}</span>}
-                    <span><b>{x?.nombre ?? capitalizar(n)}</b><small>{x ? [x.conjuro.escuela, x.coste.split(' · ')[0], x.conjuro.concentracion ? 'Concentración' : ''].filter(Boolean).join(' · ') : 'No está en el compendio'}</small></span>
-                  </button>
-                );
-              })}
-            </div>
-          </li>
-        ))}
-      </ol>
-      {visto && (
-        <div className="cw-tabla-detalle" aria-live="polite">
-          <b>{visto.nombre}</b>
-          <small>{[visto.conjuro.nivel ? `Nivel ${visto.conjuro.nivel}` : 'Truco', visto.conjuro.escuela, visto.alcance, visto.duracionTexto].filter(Boolean).join(' · ')}</small>
-          <p>{resumenTexto(visto.descripcion, 420)}</p>
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -598,6 +546,21 @@ export function DecisionEleccion({ cat, g, x, d, onCambio, antes, nivelPj, ampli
   const elegir = (nombres: string[]) => poner(nombres.map((nombre) => elegidas.find((o) => o.nombre === nombre) ?? { nombre }));
   const bloqueado = (o: OpcionClase) => (tiene.has(o.nombre) && !eleccion.tipo.includes('texto') && !fichaDeOpcion(cat, eleccion, o.nombre)?.repetible ? 'Ya la tienes' : motivoOpcion(cat, o, g.nivel, antes, d));
   const n = eleccion.opciones?.length ?? 0;
+  // Lo que decide los conjuros de la subclase: con la tabla de cada opción. Los elegidos en este nivel que ya da, o que ya no puede coger, se sueltan
+  if (eleccion.enConjuros && g.subclase) {
+    const sub = g.subclase;
+    return (
+      <EleccionConjuros
+        cat={cat} sub={sub} titulo={eleccion.nombre} opciones={eleccion.opciones ?? []} elegida={elegidas[0]?.nombre}
+        onElegir={(nombre) => {
+          const elecciones = { ...d.elecciones, [eleccion.nombre]: [{ nombre }] };
+          const da = new Set(siempreConEleccion(cat, subConEleccion(sub, antes, [{ elecciones }]), g.nivel).map((c) => c.id));
+          const puede = new Set(elegiblesAlSubir(cat, g.clase, g.nivel, sub, g.conjuros?.nivelMax ?? 0, 'nuevos', antes, { ...d, elecciones }).lista.map((c) => c.id));
+          onCambio({ ...d, elecciones, ...(d.conjuros ? { conjuros: d.conjuros.filter((id) => !da.has(id) && puede.has(id)) } : {}) });
+        }}
+      />
+    );
+  }
   return (
     <>
       {amplia || n <= 12
@@ -623,7 +586,11 @@ export function LoQuePideOpcion({ cat, eleccion, o, antes, nivelPj, onCambio, am
 }
 
 /** Lo que se decide en un nivel, todo seguido, para el creador. La subida de nivel lo reparte en pasos (SubirNivel.tsx). */
-export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalogo; g: Ganancia; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void; antes?: Personaje }) {
+export function DecisionesDeNivel({ cat, g, d, onCambio, antes, irAConjuros }: {
+  cat: Catalogo; g: Ganancia; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void; antes?: Personaje;
+  /** El creador elige en su etapa Conjuros lo que decide los conjuros de la subclase: aquí solo queda el enlace. */
+  irAConjuros?: () => void;
+}) {
   // El nivel de personaje que tendrá: decide qué conjuros de una dote llegan ya
   const nivelPj = (antes ? nivelTotal(antes) : 0) + 1;
   const okMejora = d.rasgoPropio ? !validarHabilidad(d.rasgoPropio) : !motivoDote(cat, d.mejora);
@@ -642,11 +609,15 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes }: { cat: Catalog
         </Bloque>
       ))}
       {g.mejora && <Bloque titulo="Mejora de característica o dote" ok={okMejora}><DecisionMejora cat={cat} d={d} onCambio={onCambio} nivelPj={nivelPj} antes={antes} /></Bloque>}
-      {g.elecciones.map((x) => (
+      {g.elecciones.map((x) => (x.eleccion.enConjuros && irAConjuros ? (
+        <Bloque key={x.eleccion.nombre} titulo={x.eleccion.nombre} ok={d.elecciones?.[x.eleccion.nombre]?.length === x.nuevas}>
+          <p className="cr-nota">{d.elecciones?.[x.eleccion.nombre]?.[0] ? <>Elegido: <b>{d.elecciones[x.eleccion.nombre][0].nombre}</b>. </> : 'Decide qué conjuros te da tu subclase. '}<button type="button" className="enlace" onClick={irAConjuros}>{d.elecciones?.[x.eleccion.nombre]?.[0] ? 'Cambiar en Conjuros' : 'Elegir en Conjuros'}</button></p>
+        </Bloque>
+      ) : (
         <Bloque key={x.eleccion.nombre} titulo={tituloEleccion(x.eleccion)} ok={d.elecciones?.[x.eleccion.nombre]?.length === x.nuevas}>
           <DecisionEleccion cat={cat} g={g} x={x} d={d} onCambio={onCambio} antes={antes} nivelPj={nivelPj} />
         </Bloque>
-      ))}
+      )))}
     </>
   );
 }
@@ -691,7 +662,7 @@ function EleccionConVentana({ eleccion, clase, nivel, max, elegidos, bloqueado, 
             <li key={o.nombre}>
               <details>
                 <summary><b>{o.nombre}</b>{(o.prerrequisito || o.fuente) && <small>{[o.prerrequisito, o.fuente].filter(Boolean).join(' · ')}</small>}</summary>
-                {o.descripcion.split('\n').filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}
+                <TextoRasgo texto={o.descripcion} />
               </details>
               <button type="button" className="ibtn" aria-label={`Quitar ${o.nombre}`} onClick={() => onCambio(elegidos.filter((x) => x !== o.nombre))}><Icono d={UI.cruz} size={14} /></button>
             </li>
@@ -713,13 +684,19 @@ export const piezaConjuro = (x: EntradaConjuro): Pieza => ({
 });
 
 /** Elegir los trucos y conjuros nuevos de un nivel: de la lista de su clase y de lo que le suma su subclase. */
-export function ElegirConjuros({ cat, g, valor = [], onCambio, yaTiene }: { cat: Catalogo; g: Ganancia; valor?: string[]; onCambio: (ids: string[]) => void; yaTiene: ReadonlySet<string | undefined> }) {
+export function ElegirConjuros({ cat, g, antes, d, valor = [], onCambio, yaTiene }: {
+  cat: Catalogo; g: Ganancia; valor?: string[]; onCambio: (ids: string[]) => void; yaTiene: ReadonlySet<string | undefined>;
+  /** El personaje de antes y lo decidido en este nivel: su genio, sus marcas… suman a la lista. */
+  antes: Personaje; d: DecisionesNivel;
+}) {
   const gc = g.conjuros!;
   const piezas = useMemo(() => {
-    const { lista, ampliada, titulo } = elegiblesAlSubir(cat, g.clase, g.nivel, g.subclase, gc.nivelMax);
-    return lista.filter((x) => !yaTiene.has(x.id)).sort((a, b) => a.conjuro.nivel - b.conjuro.nivel || a.nombre.localeCompare(b.nombre, 'es'))
+    const { lista, ampliada, titulo } = elegiblesAlSubir(cat, g.clase, g.nivel, g.subclase, gc.nivelMax, 'nuevos', antes, d);
+    // Los que ya da la subclase con lo elegido no se eligen: no gastan cupo
+    const da = new Set(g.subclase ? siempreConEleccion(cat, subConEleccion(g.subclase, antes, [d]), g.nivel).map((x) => x.id) : []);
+    return lista.filter((x) => !yaTiene.has(x.id) && !da.has(x.id)).sort((a, b) => a.conjuro.nivel - b.conjuro.nivel || a.nombre.localeCompare(b.nombre, 'es'))
       .map((x) => ({ nivel: x.conjuro.nivel, ...piezaConjuro(x), ...(ampliada.has(x.id) ? { extra: titulo ?? `De ${g.subclase?.nombre ?? 'su subclase'}` } : {}) }));
-  }, [cat, g.clase, g.nivel, g.subclase, gc.nivelMax, yaTiene]);
+  }, [cat, g.clase, g.nivel, g.subclase, gc.nivelMax, yaTiene, antes, d]);
   const trucos = piezas.filter((x) => x.nivel === 0), conNivel = piezas.filter((x) => x.nivel > 0);
   const elegidos = (l: Pieza[]) => valor.filter((id) => l.some((x) => x.id === id));
   const poner = (l: Pieza[], ids: string[]) => onCambio([...valor.filter((id) => !l.some((x) => x.id === id)), ...ids]);

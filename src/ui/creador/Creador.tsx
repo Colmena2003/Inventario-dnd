@@ -17,6 +17,7 @@ import { useCofre } from '../../store/cofre';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
+import { EdicionDelTexto } from '../TablasRasgo';
 import { PasoCaracteristicas } from './PasoCaracteristicas';
 import { PasoClase } from './PasoClase';
 import { PasoConjuros } from './PasoConjuros';
@@ -232,7 +233,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
         ) : !b.edicion ? (
           <div className="cw-cuerpo solo"><PantallaEdicion key={reinicios} defecto={edicionDe(estado)} onElegir={(ed, tasha) => cambiar({ ...conEdicion(b, ed), tasha, bonosTasha: undefined })} /></div>
         ) : !props || !cat ? <p className="cr-cargando">Abriendo el compendio…</p> : (
-          <div className="cw-cuerpo">
+          <EdicionDelTexto.Provider value={b.edicion}><div className="cw-cuerpo">
             <Lateral b={b} cat={cat} cambiar={cambiar} onAviso={onAviso} />
             <main className="cw-paso" key={paso}>
               {paso === 'origen' && <PasoOrigen {...props} />}
@@ -242,7 +243,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
               {paso === 'equipo' && <PasoEquipo {...props} mostrarDados={!destino} />}
               {paso === 'resumen' && <PasoResumen {...props} accion={destino?.accion} onCrear={crear} creando={creando} />}
             </main>
-          </div>
+          </div></EdicionDelTexto.Provider>
         )}
 
         {!eligiendo && <footer className="cw-pie">

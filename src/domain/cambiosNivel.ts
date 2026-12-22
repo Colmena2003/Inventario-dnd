@@ -190,7 +190,7 @@ export function cambiosDeNivel(cat: Catalogo, g: Ganancia, p: Personaje | undefi
     if (x.propios) {
       const trucos = x.propios === 'trucos';
       const nivelMax = trucos ? 0 : g.conjuros?.nivelMax ?? 0;
-      const total = elegiblesAlSubir(cat, g.clase, g.nivel, g.subclase, 9).lista, entran = elegiblesAlSubir(cat, g.clase, g.nivel, g.subclase, nivelMax, 'cambio').lista;
+      const total = elegiblesAlSubir(cat, g.clase, g.nivel, g.subclase, 9, 'nuevos', p).lista, entran = elegiblesAlSubir(cat, g.clase, g.nivel, g.subclase, nivelMax, 'cambio', p).lista;
       const una = LANZAN(cat, p) <= 1;
       poner({
         ...base(x),

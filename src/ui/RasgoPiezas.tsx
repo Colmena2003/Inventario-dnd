@@ -30,6 +30,8 @@ import { edicionPj } from '../domain/ediciones';
 import { beneficioActivo, CUANDO_CAMBIA, resistenciaActiva } from '../domain/resistenciaVariable';
 import { OpcionesAlUsar } from './OpcionesRasgo';
 import { BestiasDelRasgo } from './BestiasDelRasgo';
+import { tablasDeTexto } from '../domain/tablasTexto';
+import { TextoRasgo } from './TablasRasgo';
 
 // Los diálogos de lanzar y de usar se cargan al abrirlos (A5.2, peso de la web)
 const DialogoLanzar = lazy(() => import('./LanzarConjuro').then((m) => ({ default: m.DialogoLanzar })));
@@ -335,7 +337,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 
       <div className="rs-pergamino">
         {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
-        {h.descripcion ? <p>{h.descripcion}</p> : <p className="vacio">Sin descripción. Pulsa el lápiz para escribir qué hace.</p>}
+        {h.descripcion ? (tablasDeTexto(h.descripcion).length ? <TextoRasgo texto={h.descripcion} edicion={edicionPj(estado, p)} /> : <p>{h.descripcion}</p>) : <p className="vacio">Sin descripción. Pulsa el lápiz para escribir qué hace.</p>}
       </div>
 
       <SelectorResistencia h={h} acciones={acciones} />

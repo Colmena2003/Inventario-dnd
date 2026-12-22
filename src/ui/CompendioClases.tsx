@@ -19,6 +19,7 @@ import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { UI } from './iconos';
 import { ICONO_CLASE } from './iconosJuego';
 import { Esquinas, Icono, iniciales } from './piezas';
+import { TextoRasgo } from './TablasRasgo';
 
 const PROGRESION = { completo: 'Lanzador completo', medio: 'Medio lanzador', tercio: 'Un tercio de lanzador', pacto: 'Magia de pacto', artifice: 'Medio lanzador' };
 
@@ -250,7 +251,7 @@ function Opcion({ o, abierta, onClick, eleccion }: {
       </div>
       {abierta && (
         <div className="co-op-cuerpo">
-          {o.descripcion.split('\n\n').map((t, i) => <p key={i}>{t}</p>)}
+          <TextoRasgo texto={o.descripcion} />
           {o.libro && <span className="cl-libro">{o.libro}</span>}
         </div>
       )}
@@ -267,7 +268,6 @@ function Rasgo({ r, abierto, onClick, eleccion, onOpciones, onSubclase }: {
   onOpciones?: () => void;
   onSubclase?: () => void;
 }) {
-  const parrafos = r.descripcion.split('\n\n');
   return (
     <article className={`cv-rasgo ${abierto ? 'abierto' : ''} ${r.deSubclase ? 'de-sub' : ''} ${r.mejora ? 'mejora' : ''}`}>
       <button type="button" className="cv-rasgo-cab" aria-expanded={abierto} onClick={onClick}>
@@ -277,9 +277,9 @@ function Rasgo({ r, abierto, onClick, eleccion, onOpciones, onSubclase }: {
         <Icono d={UI.flecha} size={12} />
       </button>
       {abierto ? (
-        <div className="cv-rasgo-txt">{parrafos.map((t, i) => <p key={i}>{t}</p>)}</div>
+        <div className="cv-rasgo-txt"><TextoRasgo texto={r.descripcion} /></div>
       ) : (
-        r.descripcion && <p className="cv-rasgo-resumen" onClick={onClick}>{parrafos[0]}</p>
+        r.descripcion && <p className="cv-rasgo-resumen" onClick={onClick}>{r.descripcion.split('\n\n')[0]}</p>
       )}
       {(eleccion?.opciones?.length || onSubclase) && (
         <div className="cv-rasgo-acc">
