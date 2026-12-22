@@ -8,7 +8,7 @@ import { DESHACIBLES } from './deshacer';
 import { valorPc } from './monedas';
 import { migrar } from './objetos';
 import { juntar, repartir } from './tablas';
-import { categoriaTienda, CATEGORIAS_TIENDA, deltaPago, historialTratos, pctPara, precioVentaPc, reponerTiendas, textoPc } from './tiendas';
+import { categoriaTienda, CATEGORIAS_TIENDA, deltaPago, historialTratos, pctPara, precioVentaPc, reponerTiendas, textoPc, tocaReponer } from './tiendas';
 import type { Estado } from './tipos';
 
 let reloj = 1000;
@@ -195,6 +195,11 @@ describe('Tiendas y trueque (C-7)', () => {
     e = hacer(e, { tipo: 'reponer-tiendas', dia: 2 });
     expect(e.tiendas![0].articulos.map((a) => a.quedan)).toEqual([3, 5, 0]);
     expect(e.tiendas![0].repuestaDia).toBe(2);
+  });
+
+  it('una campaña sin tiendas no tiene nada que reponer (y no se queda pidiéndolo sin parar)', () => {
+    expect(tocaReponer(undefined, 3)).toBe(false);
+    expect(tocaReponer([], 3)).toBe(false);
   });
 
   it('toda tienda tiene su vendedor', () => {

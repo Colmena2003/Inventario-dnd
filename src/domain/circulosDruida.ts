@@ -6,6 +6,7 @@
 
 import { nivelDruida } from './formaSalvaje';
 import { norm } from './texto';
+import { usoDe } from './usoTexto';
 import type { EfectoTemporal, Estado, HabilidadPj, Personaje } from './tipos';
 
 export type RasgoCirculo = 'estelar' | 'simbiotica' | 'halo' | 'esporas' | 'mar' | 'fuego' | 'tierra' | 'santuario' | 'companero';
@@ -38,11 +39,11 @@ const COSTE: Record<RasgoCirculo, string> = {
   simbiotica: 'Acción', fuego: 'Acción', tierra: 'Acción', santuario: 'Acción', companero: 'Acción',
 };
 
-/** Lo que cuesta un rasgo: lo de su ficha o, si es de un círculo y no lo trae (el compendio no lo da), lo de su regla. */
+/** Lo que cuesta un rasgo: lo de su ficha o, si es de un círculo y no lo trae (el compendio no lo da), lo de su regla; y si no, lo que diga su texto. */
 export function costeDeRasgo(h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>> | undefined): string | undefined {
   if (!h || h.coste || !h.nombre) return h?.coste;
   const r = rasgoCirculo({ ...h, nombre: h.nombre });
-  return r ? COSTE[r] : undefined;
+  return r ? COSTE[r] : usoDe(h)?.coste;
 }
 
 // ── Lo que tiene activo ───────────────────────────────────────────────

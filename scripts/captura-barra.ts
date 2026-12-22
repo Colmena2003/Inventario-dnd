@@ -8,7 +8,11 @@
 // --combate (empieza un encuentro y le toca), --ancho/--alto (ventana), --escala N, --salida RUTA.
 // --tablero (una escena con las fichas de la party y un lobo; la captura es entera), --golpe N (tras cargar le cambia la
 // vida al personaje: -7 hace 7 de daño, 5 cura 5; la captura sale a mitad de la animación), --dom (lista los iconos).
+// --clase clase:cleric-2024 --sub subclase:cleric-light-2024 --nivel 6 (el personaje pasa a ser ese, con todos sus rasgos del
+// compendio y como los deja el creador), --dm (entra como Máster), --usar "Warding Flare" (pulsa ese botón de la barra) y
+// --registro (y abre el registro para ver su tarjeta).
 
+import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const args = process.argv.slice(2);
@@ -18,15 +22,16 @@ const pj = Number(opcion('pj') ?? 0);
 const salida = opcion('salida') ?? '/tmp/barra.png';
 const URL_APP = `http://localhost:${opcion('puerto') ?? 5174}/`;
 
-const navegador = await chromium.launch();
+const navegador = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
 try {
   const ctx = await navegador.newContext({ viewport: { width: Number(opcion('ancho') ?? 1600), height: Number(opcion('alto') ?? 900) }, deviceScaleFactor: Number(opcion('escala') ?? 1) });
   // tsx envuelve las funciones con nombre en __name, que no existe dentro de la página
   await ctx.addInitScript('globalThis.__name = (f) => f');
   const pagina = await ctx.newPage();
+  pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -38,6 +43,16 @@ try {
     if (vacio) {
       Object.assign(p, { clases: [{ clase: 'Guerrero', nivel: 1 }], habilidades: [], pvActual: 10, pvMax: 10 });
       e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id));
+    }
+    if (clase) {
+      const clases = await (await fetch('/src/data/compendio/clases.json')).json();
+      const { conSubclase } = await import('/src/domain/subclases.ts');
+      const { idRasgoClase } = await import('/src/domain/progresion.ts');
+      const c = clases.find((x: { id: string }) => x.id === clase), s = c.subclases?.find((x: { id: string }) => x.id === sub);
+      let k = 0;
+      const base = { ...p, edicion: c.version, clases: [{ clase: c.nombre, nivel }], fue: 14, des: 14, con: 14, int: 16, sab: 16, car: 16, condiciones: [], efectos: [], habilidades: c.rasgos.filter((r: { nivel: number; deSubclase?: boolean }) => r.nivel <= nivel && !r.deSubclase)
+        .map((r: { nombre: string; descripcion: string }) => ({ id: `r${k++}`, nombre: r.nombre, tipo: 'clase', compendioId: idRasgoClase(c, r.nombre), mecanica: 'texto', descripcion: r.descripcion })) };
+      Object.assign(p, s ? conSubclase(base as never, 0, s, () => `s${k++}`) : base);
     }
     if (tablero) {
       e.escenas = [{ id: 'esc-prado', nombre: 'Prado de la torre', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }] as never;
@@ -53,8 +68,8 @@ try {
     if (combate) {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
     }
-    guardarRol(crearLocal(e), { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz') });
+    guardarRol(crearLocal(e), dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -62,6 +77,13 @@ try {
   if (!pagina.url().includes('#mesa')) { await pagina.goto(`${URL_APP}#mesa`); await pagina.waitForTimeout(1500); }
   await pagina.locator('.bm').first().waitFor({ timeout: 15000 });
   await pagina.waitForTimeout(1200);
+  // El Máster lleva en la barra la ficha que elige en el mapa
+  if (hay('dm') && hay('tablero')) { await pagina.locator('.mf').nth(pj).click({ timeout: 5000 }); await pagina.waitForTimeout(500); }
+  if (opcion('usar')) {
+    await pagina.locator(`.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000 });
+    await pagina.waitForTimeout(900);
+    if (hay('registro')) { await pagina.locator('.chat-pestana').first().click(); await pagina.waitForTimeout(700); }
+  }
   if (opcion('golpe')) {
     // Solo para mirar: busca el almacén de la app en el árbol de React y le cambia la vida al personaje
     const n = Number(opcion('golpe'));
@@ -117,9 +139,9 @@ try {
     });
     await pagina.waitForTimeout(Number(opcion('espera') ?? 300));
   }
-  const caja = hay('tablero') ? null : await pagina.locator('.bm').first().boundingBox();
+  const caja = hay('tablero') || opcion('usar') ? null : await pagina.locator('.bm').first().boundingBox();
   const alto = Number(opcion('alto') ?? 900);
-  const y = hay('tablero') ? 0 : Math.max(0, (caja?.y ?? alto - 260) - 120);
+  const y = hay('tablero') || opcion('usar') ? 0 : Math.max(0, (caja?.y ?? alto - 260) - 120);
   await pagina.screenshot({ path: salida, clip: { x: 0, y, width: Number(opcion('ancho') ?? 1600), height: alto - y } });
   if (hay('dom')) {
     console.log(await pagina.evaluate(() => [...document.querySelectorAll('.bm .bm-ic, .bm .bm-clase')].map((el) => {

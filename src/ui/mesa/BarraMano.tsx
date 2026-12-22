@@ -20,7 +20,9 @@ import { mantieneForma } from '../../domain/polimorfar';
 import { sinRasgosPropios } from '../../domain/transformaciones';
 import { costeDeRasgo } from '../../domain/circulosDruida';
 import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
-import { agotado, recetaDe } from '../../domain/rasgosAuto';
+import { agotado, quedanDe, recetaDe } from '../../domain/rasgosAuto';
+import { usoDirecto } from '../../domain/recetaTexto';
+import { gastoAPreguntar } from '../../domain/economia';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
 import { objetoCura } from '../../domain/uso';
 import { nivelTotal, primerNombre } from '../../domain/reglas';
@@ -309,7 +311,7 @@ function RecursosClase({ p }: { p: Personaje }) {
 
 /** La rejilla libre de un personaje, con la cresta y los efectos encima y la cápsula de controles a su derecha. */
 function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void }) {
-  const { estado, usar } = useCofre();
+  const { estado, usar, usarRasgo: usarReceta } = useCofre();
   const avisar = useAvisar();
   const menu = useMenuContextual();
   const tirar = useTirarRasgo();
@@ -325,7 +327,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const deForma = useMemo(() => (p.forma ? habilidadesDeForma(p.forma.ficha) : []), [p.forma]);
   // Polimorfado no tiene ni sus rasgos ni sus objetos (transformaciones.ts)
   const ajeno = sinRasgosPropios(p);
-  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? [] : deObjetos, ajeno ? [] : estado.objetos, p.id), [p.habilidades, ajeno, habsObjetos, deForma, deObjetos, estado.objetos, p.id]);
+  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? [] : deObjetos, ajeno ? [] : estado.objetos, p.id, (x) => !!recetaDe(estado, p, x)), [p, estado, ajeno, habsObjetos, deForma, deObjetos]);
   const vista = useVistaObjeto();
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
@@ -348,6 +350,12 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const receta = recetaDe(estado, p, x);
     if (receta) {
       if (agotado(x, receta)) { avisar(`${x.nombre}: sin usos${x.recarga ? ` (${textoRecarga(x.recarga)})` : ''}`, true); return; }
+      // Sin nada que elegir (ni a quién ni cuánto), un clic lo usa
+      if (usoDirecto(receta) && !gastoAPreguntar(estado, p.id, x.id)) {
+        const r = usarReceta({ personajeId: p.id, habilidadId: x.id });
+        avisar(r.ok ? r.texto : r.motivo, !r.ok);
+        return;
+      }
       setUsando(x);
       return;
     }
@@ -384,21 +392,24 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const nivel = conjuro ? nivelDeConjuro(x) : 0;
     // Lo que se paga con Forma salvaje (Forma estelar, Compañero salvaje…) cuenta los usos de ella
     const pagaForma = !conjuro && pagaConForma(x);
-    const usos = x.usosMax != null ? x.usos ?? x.usosMax : pagaForma ? usosFormaDe(estado, p) : undefined;
+    // Los que salen de su texto cuentan los suyos o los de la reserva de la que se pagan (Canalizar divinidad, ki…)
+    const deTexto = !conjuro ? recetaDe(estado, p, x) : null;
+    const conTexto = deTexto?.id === 'texto' || deTexto?.id === 'reserva' ? deTexto : null;
+    const usos = conTexto?.sinUso ? undefined : conTexto ? quedanDe(x, conTexto) ?? undefined : x.usosMax != null ? x.usos ?? x.usosMax : pagaForma ? usosFormaDe(estado, p) : undefined;
     // Transformado, Forma salvaje es volver a su forma: no se apaga aunque no le queden usos, y lleva la cara de la bestia
     const formaActiva = !conjuro && !!p.forma && !p.forma.conjuro && esRasgoForma(x.nombre);
     // [2024] Sin usos pero con Resurgimiento salvaje, su ventana deja recuperar uno con un espacio
     // La Forma estelar puesta, sin usos, aún deja curar con el Cáliz o cambiar de constelación
     const rc = pagaForma ? recetaDe(estado, p, x) : null;
     const resurge = !conjuro && !formaActiva && esRasgoForma(x.nombre) && !!recetaDe(estado, p, x)?.sinUso;
-    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length && !mantieneForma(estado, p.id, x) : usos === 0 && !formaActiva && !resurge && !(rc && !agotado(x, rc));
+    const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length && !mantieneForma(estado, p.id, x) : conTexto ? agotado(x, conTexto) : usos === 0 && !formaActiva && !resurge && !(rc && !agotado(x, rc));
     // Como en BG3: también se oscurece si este turno ya no le queda la acción (o la adicional, o la reacción) que cuesta
     const costes = costesHabilidad(estado, p.id, x);
     const apagado = sinRecurso || sinPagar(costes);
     return {
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado: apagado, costes,
       icono: formaActiva && p.forma?.ficha.tokenUrl ? <img src={p.forma.ficha.tokenUrl} alt="" draggable={false} className="bm-forma" /> : iconoHabilidad(x, 30),
-      pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, costeDeRasgo(x), conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? (pagaForma ? `gasta Forma salvaje (quedan ${usos})` : `${usos}/${x.usosMax} usos`) : '', sinRecurso ? (conjuro && !x.conjuro?.innato ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
+      pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, costeDeRasgo(x), conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? (pagaForma ? `gasta Forma salvaje (quedan ${usos})` : conTexto?.paga ? `gasta ${conTexto.paga.coste} (quedan ${usos} ${conTexto.paga.unidad})` : `${usos}/${x.usosMax ?? conTexto?.usos?.max} usos`) : '', sinRecurso ? (conjuro && !x.conjuro?.innato ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
       numeral: conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis || x.conjuro?.innato) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),

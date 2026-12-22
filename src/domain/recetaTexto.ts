@@ -1,0 +1,210 @@
+// La receta de un rasgo que la app no conoce por su nombre: la que sale de leer su texto (usoTexto.ts) con los números de
+// este personaje. Gasta su acción y su uso (o lo que toque de Canalizar divinidad, Inspiración bárdica, ki, puntos de
+// hechicería…), tira sus dados y pide su salvación; lo demás que haga el rasgo va escrito en la tarjeta, para la mesa.
+// También las reservas de dados: los psiónicos, la Luz sanadora, el Bálsamo de la corte del verano y el Guerrero de los dioses.
+
+import { ABREV_CAR } from './catalogo';
+import { CLASE_INGLES } from './compendioEfectos';
+import { dadoMonje } from './desarmado';
+import { edicionPj, type Edicion } from './ediciones';
+import { nivelDruida } from './formaSalvaje';
+import { usosFormaDe } from './formasDruida';
+import { hoja, type Hoja } from './hoja';
+import { nivelDeRasgo } from './mecanicasRasgo';
+import { reglaUsoDe } from './opcionesUso';
+import { bonoCompetencia, nivelTotal } from './reglas';
+import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
+import { norm } from './texto';
+import type { Caracteristica, Estado, HabilidadPj, Personaje } from './tipos';
+import { usoDe, type Cantidad, type Reserva, type UsoTexto } from './usoTexto';
+
+const nivelClase = (p: Pick<Personaje, 'clases'>, re: RegExp) => p.clases.reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0);
+
+/** El nivel que cuenta para un rasgo: el de su clase o el de la clase de su subclase; si no se sabe, el total. */
+export function nivelDelRasgo(p: Pick<Personaje, 'clases'>, h: Pick<HabilidadPj, 'compendioId'>): number {
+  const slug = h.compendioId?.match(/^clase:([a-z]+)/)?.[1];
+  const nombre = slug && (slug === 'artificer' ? 'Artífice' : CLASE_INGLES[slug]);
+  const n = nombre ? p.clases.reduce((s, c) => (norm(c.clase).startsWith(norm(nombre).slice(0, 6)) ? s + c.nivel : s), 0) : 0;
+  return n || nivelDeRasgo(p, h);
+}
+
+/** [5e] El dado de Inspiración bárdica por nivel de bardo, igual en las dos ediciones. */
+const dadoBardo = (n: number) => `d${n >= 15 ? 12 : n >= 10 ? 10 : n >= 5 ? 8 : 6}`;
+/** [5e] El dado de energía psiónica por nivel de guerrero o pícaro, igual en las dos ediciones. */
+const dadoPsi = (n: number) => `d${n >= 17 ? 12 : n >= 11 ? 10 : n >= 5 ? 8 : 6}`;
+/** [5.5e] Cuántos dados psiónicos: la tabla del Guerrero psiónico y del Cuchillo del alma. En 2014, el doble de la competencia. */
+const dadosPsi = (n: number, ed: Edicion, pb: number) => (ed === '2014' ? 2 * pb : n >= 17 ? 12 : n >= 13 ? 10 : n >= 9 ? 8 : n >= 5 ? 6 : 4);
+
+interface Contexto { p: Personaje; ed: Edicion; nivel: number; hj: () => Hoja }
+
+/** La cantidad con los números del personaje: sus dados y lo que suma. */
+function calcular(c: Cantidad, x: Contexto): { dados?: string; suma: number } {
+  const sube = c.suben?.filter((s) => s.nivel <= x.nivel).sort((a, b) => b.nivel - a.nivel)[0]?.valor;
+  const pb = bonoCompetencia(nivelTotal(x.p));
+  let dados = c.dados ? sube ?? c.dados : undefined;
+  if (c.dadoClase) {
+    const cara = c.dadoClase.cual === 'inspiracion' ? dadoBardo(nivelClase(x.p, /bardo|bard\b/)) : c.dadoClase.cual === 'psi' ? dadoPsi(x.nivel) : dadoMonje(Math.max(1, nivelClase(x.p, /monje|monk/)), x.ed).replace(/^1/, '');
+    dados = `${c.dadoClase.n}${cara}`;
+  }
+  const suma = (c.fijo != null ? Number(!c.dados && sube ? sube : c.fijo) : 0) + (c.car ? (c.vecesCar ?? 1) * x.hj().mod[c.car] : 0)
+    + Math.floor((c.competencia ?? 0) * pb) + Math.floor((c.nivel ?? 0) * x.nivel) + Math.floor((c.nivelTotal ?? 0) * nivelTotal(x.p));
+  return { ...(dados ? { dados } : {}), suma };
+}
+
+const formulaDe = (c: { dados?: string; suma: number }) => (c.dados ? `${c.dados}${c.suma ? `${c.suma > 0 ? '+' : ''}${c.suma}` : ''}` : String(Math.max(1, c.suma)));
+
+const contexto = (e: Estado, p: Personaje, h: HabilidadPj): Contexto => {
+  let hj: Hoja | undefined;
+  return { p, ed: edicionPj(e, p), nivel: nivelDelRasgo(p, h), hj: () => (hj ??= hoja(e, p)) };
+};
+
+function usosDeTexto(u: UsoTexto, x: Contexto): { max: number; recarga: string } | null {
+  if (!u.usos) return null;
+  const sube = u.usos.suben?.filter((s) => s.nivel <= x.nivel).sort((a, b) => b.nivel - a.nivel)[0]?.max;
+  // [5e] «(minimum of once)»: siempre uno, por lo menos
+  return { max: Math.max(1, sube ?? calcular(u.usos.max, x).suma), recarga: u.usos.recarga };
+}
+
+/** Los usos que su texto le da a este personaje, aunque el rasgo se resuelva por otro lado (los de «al usarlo, elige»). */
+export function usosTextoDe(e: Estado, p: Personaje, h: HabilidadPj): { max: number; recarga: string } | null {
+  const u = usoDe(h);
+  return u ? usosDeTexto(u, contexto(e, p, h)) : null;
+}
+
+// ── De qué reserva sale ──────────────────────────────────────────────
+
+const DUENO: Record<Exclude<Reserva, 'forma'>, RegExp> = {
+  canalizar: /^(?:canalizar divinidad|channel divinity)$/, inspiracion: /^(?:inspiracion bardica|bardic inspiration)/,
+  ki: /^(?:ki|puntos? de (?:ki|foco|enfoque|concentracion)|(?:ki|focus) points?|monk's focus|foco del monje)$/, hechiceria: /^(?:puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/,
+  furia: /^(?:furia|rage)$/, superioridad: /^(?:combat superiority|superiority dice|superioridad en combate|dados de superioridad)/, psi: /^(?:psionic power|poder psionico|energia psionica)/,
+  aliento: /^(?:second wind|segundo aliento)/,
+};
+const NOMBRE_RESERVA: Record<Reserva, [string, string]> = {
+  canalizar: ['uso de Canalizar divinidad', 'usos de Canalizar divinidad'], inspiracion: ['Inspiración bárdica', 'Inspiraciones bárdicas'], ki: ['punto de ki', 'puntos de ki'],
+  hechiceria: ['punto de hechicería', 'puntos de hechicería'], forma: ['uso de Forma salvaje', 'usos de Forma salvaje'], furia: ['uso de Furia', 'usos de Furia'],
+  superioridad: ['dado de superioridad', 'dados de superioridad'], psi: ['dado psiónico', 'dados psiónicos'], aliento: ['uso de Segundo aliento', 'usos de Segundo aliento'],
+};
+const nombreReserva = (r: Reserva, n: number, ed: Edicion) => (r === 'ki' && ed === '2024' ? (n === 1 ? 'punto de concentración' : 'puntos de concentración') : NOMBRE_RESERVA[r][n === 1 ? 0 : 1]);
+
+export type Buscador = (e: Estado, p: Personaje, h: HabilidadPj) => RecetaRasgo | null;
+
+/** La reserva de la que se paga: el rasgo que la lleva y lo que le queda; null si no está en la ficha. */
+function reservaDe(e: Estado, p: Personaje, r: Exclude<Reserva, 'forma'>, receta: Buscador) {
+  const h = p.habilidades?.find((x) => !x.conjuro && DUENO[r].test(norm(x.nombre)));
+  if (!h) return null;
+  const u = receta(e, p, h)?.usos;
+  const max = h.usosMax ?? u?.max;
+  if (max == null) return null;
+  return { habilidadId: h.id, quedan: h.usos ?? max, max, recarga: h.recarga ?? u?.recarga ?? 'Descanso largo' };
+}
+
+// ── Reservas de dados ───────────────────────────────────────────────
+
+const RESERVAS_DADOS: { nombre: RegExp; texto: RegExp; cara: string; max: (n: number) => number; tope: (n: number, hj: Hoja) => number; aQuien: 'yo' | 'aliado' }[] = [
+  { nombre: /^(?:healing light|luz sanadora)$/, texto: /pool of d6s/i, cara: 'd6', max: (n) => 1 + n, tope: (_n, hj) => Math.max(1, hj.mod.car), aQuien: 'aliado' },
+  { nombre: /^(?:balm of the summer court|balsamo de la corte del verano)$/, texto: /number of d6s equal to your druid level/i, cara: 'd6', max: (n) => n, tope: (n) => Math.max(1, Math.floor(n / 2)), aQuien: 'aliado' },
+  { nombre: /^(?:warrior of the gods|guerrero de los dioses)$/, texto: /pool of four d12s/i, cara: 'd12', max: (n) => (n >= 17 ? 7 : n >= 12 ? 6 : n >= 6 ? 5 : 4), tope: () => 99, aQuien: 'yo' },
+];
+
+function recetaDados(h: HabilidadPj, x: Contexto): RecetaRasgo | null {
+  const n = norm(h.nombre);
+  const d = RESERVAS_DADOS.find((r) => r.nombre.test(n) && r.texto.test(h.descripcion ?? ''));
+  if (d) {
+    const tope = d.tope(x.nivel, x.hj());
+    const lema = `Tira los ${d.cara} que elijas de su reserva${tope < 99 ? ` (hasta ${tope} cada vez)` : ''} y cura el total`;
+    return {
+      id: 'reserva', objetivos: d.aQuien, unidad: 'dados', lema, usos: { max: d.max(x.nivel), recarga: 'Descanso largo' },
+      opciones: [{ id: 'curar', texto: 'Curar', lema, objetivos: d.aQuien, libre: true, dadoPorPunto: d.cara, tope, tipoDados: 'curacion' }],
+    };
+  }
+  if (!DUENO.psi.test(n)) return null;
+  const cara = dadoPsi(x.nivel);
+  // En 2014 los poderes van dentro del rasgo («Protective Field. When you…»); en 2024 son rasgos aparte que gastan de aquí
+  const poderes = (h.descripcion ?? '').split(/\n+/).flatMap((parrafo): OpcionRasgo[] => {
+    const m = parrafo.match(/^([A-Z][\w' -]{3,40})\. (.+)$/);
+    if (!m || !/psionic energy di/i.test(m[2])) return [];
+    const reduce = /reduce the damage/i.test(m[2]), dano = m[2].match(/(\w+) damage to the target/i);
+    const mod = /plus your intelligence modifier/i.test(m[2]) ? x.hj().mod.int : 0;
+    return [{
+      id: norm(m[1]).replace(/[^a-z]+/g, '-'), texto: m[1], objetivos: dano ? 'enemigo' : 'yo', coste: 1, descripcion: m[2], sinAccion: true,
+      dados: `1${cara}${mod ? `${mod > 0 ? '+' : ''}${mod}` : ''}`, tipoDados: dano ? 'dano' : 'otra', ...(dano ? { etiqueta: 'fuerza' } : reduce ? { etiqueta: 'Reduce el daño' } : {}),
+      lema: `Gasta un dado psiónico (${cara})${reduce ? ' y resta el total al daño' : dano ? ' y hace ese daño de fuerza' : ''}`,
+    }];
+  });
+  return {
+    id: 'reserva', objetivos: 'yo', unidad: 'dados', lema: `Dados de energía psiónica de ${cara.slice(1)}`,
+    usos: { max: dadosPsi(x.nivel, x.ed, bonoCompetencia(nivelTotal(x.p))), recarga: x.ed === '2014' ? 'Descanso largo' : 'Descanso corto (recupera 1)' },
+    opciones: [...poderes, { id: 'dado', texto: 'Tirar un dado', lema: `Gasta un dado psiónico y tira 1${cara}`, objetivos: 'yo', coste: 1, dados: `1${cara}`, tipoDados: 'otra', sinAccion: true }],
+  };
+}
+
+// ── La receta ────────────────────────────────────────────────────────
+
+/** [5e] La CD: la de sus conjuros, 8 + competencia + la característica que diga, o la de su clase si no lanza conjuros. */
+function cdDe(s: NonNullable<UsoTexto['salvacion']>, x: Contexto, h: HabilidadPj): number | undefined {
+  if (typeof s.cd === 'number') return s.cd;
+  const hj = x.hj();
+  const de = (car: Caracteristica) => 8 + hj.competencia.total + hj.mod[car];
+  if (typeof s.cd === 'object') return de(s.cd.car);
+  const id = h.compendioId ?? '';
+  // El ki se resiste con SAB y los rasgos de Furia, con CON: el texto lo da por sabido
+  if (s.cd === 'clase') { if (/:monk/.test(id)) return de('sab'); if (/:barbarian/.test(id)) return de('con'); }
+  return hj.conjuros?.cd.total;
+}
+
+const ACCION: Record<string, string> = { 'Acción': 'acción', 'Acción adicional': 'acción adicional', 'Reacción': 'reacción' };
+
+export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Buscador): RecetaRasgo | null {
+  // Lo que alguien le puso a mano (dados, salvación) manda; los de «al usarlo, elige» tienen su ventana (opcionesUso.ts)
+  if (h.tiradas?.length || h.salvacion || reglaUsoDe(h)) return null;
+  const x = contexto(e, p, h);
+  const deDados = recetaDados(h, x);
+  if (deDados) return deDados;
+  const u = usoDe(h);
+  if (!u) return null;
+
+  const usos = usosDeTexto(u, x);
+  const quedan = h.usos ?? h.usosMax ?? usos?.max ?? null;
+  let paga: RecetaRasgo['paga'];
+  let pagaForma: number | undefined;
+  if (u.paga && (!u.paga.siAgotado || quedan === 0)) {
+    if (u.paga.reserva === 'forma') { if (nivelDruida(p) >= 2) pagaForma = usosFormaDe(e, p); }
+    else {
+      const r = reservaDe(e, p, u.paga.reserva, receta);
+      if (r) paga = { ...r, coste: u.paga.n, unidad: nombreReserva(u.paga.reserva, 2, x.ed), ...(u.paga.siAgotado ? { enVezDeUso: true as const } : {}) };
+    }
+  }
+
+  const c = u.dados ? calcular(u.dados.cantidad, x) : undefined;
+  const dados = c ? formulaDe(c) : undefined;
+  const temporales = u.dados?.tipo === 'temporales';
+  const tipoDados = u.dados?.tipo === 'dano' ? 'dano' as const : u.dados?.tipo === 'curacion' ? 'curacion' as const : 'otra' as const;
+  const cd = u.salvacion ? cdDe(u.salvacion, x, h) : undefined;
+  // Con salvación, la tarjeta va contra criaturas; una cura o PV temporales van a quien diga
+  const objetivos = u.salvacion && tipoDados !== 'curacion' && !temporales ? 'enemigo' as const : u.dados?.aQuien ?? 'yo' as const;
+  const gasto = u.paga && (paga || pagaForma != null) ? `gasta ${u.paga.libre ? 'los que elijas de tus' : u.paga.n} ${nombreReserva(u.paga.reserva, u.paga.libre ? 2 : u.paga.n, x.ed)}` : '';
+  const lema = [
+    dados ? `${dados}${u.dados!.etiqueta ? ` ${u.dados!.etiqueta}` : ''}${temporales ? ' PV temporales' : tipoDados === 'curacion' ? ' de curación' : tipoDados === 'dano' ? '' : ' menos de daño'}` : '',
+    u.salvacion ? `salvación de ${ABREV_CAR[u.salvacion.car]}${cd != null ? ` CD ${cd}` : ''}${u.salvacion.condicion ? ` o ${u.salvacion.condicion}` : ''}` : '',
+    gasto,
+  ].filter(Boolean).join('; ') || (u.coste ? `Gasta su ${ACCION[u.coste]}${usos ? ' y un uso' : ''} y deja su texto en el registro` : 'Gasta un uso y deja su texto en el registro');
+  const opcion: OpcionRasgo = {
+    id: 'usar', texto: h.nombre, lema: lema.charAt(0).toUpperCase() + lema.slice(1), objetivos, descripcion: u.parrafo,
+    ...(u.paga?.libre && (paga || pagaForma != null) ? { libre: true } : u.paga && (paga || pagaForma != null) ? { coste: u.paga.n } : {}),
+    ...(dados ? { dados, tipoDados, ...(temporales ? { temporales: true, etiqueta: 'PV temporales' } : u.dados!.tipo === 'reduce' ? { etiqueta: 'Reduce el daño' } : u.dados!.etiqueta ? { etiqueta: u.dados!.etiqueta } : {}) } : {}),
+    ...(u.salvacion && objetivos === 'enemigo' ? {
+      salvacion: { car: u.salvacion.car, ...(cd != null ? { cd } : {}), exito: u.salvacion.mitad ? 'mitad de daño' : 'no le afecta' },
+      ...(u.salvacion.condicion ? { condicion: u.salvacion.condicion } : {}), ...(u.salvacion.varias ? { varias: true } : {}),
+    } : {}),
+    ...(u.espacio ? { conEspacio: true } : {}),
+  };
+  return {
+    id: 'texto', objetivos, lema: opcion.lema, usos, opciones: [opcion],
+    // Sin usos ni reserva (Acción astuta, Contragolpe…): solo gasta su acción
+    ...(!usos && !paga && pagaForma == null && h.usosMax == null ? { sinUso: true } : {}),
+    ...(usos ? { unidad: 'usos' } : {}), ...(paga ? { paga } : {}), ...(pagaForma != null ? { pagaForma } : {}),
+  };
+}
+
+/** Se usa con un clic: no hay a quién ni cuánto elegir. */
+export const usoDirecto = (r: RecetaRasgo) => r.id === 'texto' && r.objetivos === 'yo' && !r.opciones?.some((o) => o.libre || o.conEspacio) && r.opciones?.length === 1;

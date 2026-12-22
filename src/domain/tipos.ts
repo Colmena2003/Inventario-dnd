@@ -530,6 +530,8 @@ export interface HabilidadPj {
   usosGratis?: boolean;
   /** Tiene tantos usos como su bonificador por competencia: suben solos con el nivel (usosRaza.ts, `usosPorCompetenciaDe`). */
   usosPb?: boolean;
+  /** Sus usos se han leído de su texto (recetaTexto.ts) y suben con el nivel; sin ella, los ha puesto alguien a mano. */
+  usosTexto?: boolean;
   /** Lo que hace solo: armas que añade a la hoja y pasivas que se aplican al lanzar conjuros (mecanicasRasgo.ts). */
   mecanicas?: MecanicaRasgo[];
   /** Una resistencia que se elige y se puede cambiar (Fiendish Resilience, A2.12): de qué tipos y cuándo se cambia. */

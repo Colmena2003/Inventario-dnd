@@ -85,7 +85,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const [criaturas, setCriaturas] = useState<string[]>([]);
   const envenenado = objetivo.condiciones.some((c) => condicionDe(c) === 'envenenado');
   const quitaVeneno = veneno && envenenado && receta.costeVeneno != null;
-  const libres = Math.max(0, (quedan ?? 99) - (quitaVeneno ? receta.costeVeneno! : 0));
+  const libres = Math.min(opcion?.tope ?? 999, Math.max(0, (quedan ?? 99) - (quitaVeneno ? receta.costeVeneno! : 0)));
   const eligePuntos = !!receta.reserva || !!opcion?.libre;
 
   // Al cambiar de objetivo, se propone justo lo que le falta (sin pasarse de la reserva)
@@ -134,7 +134,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const estadoPv = (q: Personaje) => { const hq = hoja(estado, q); return `${hq.pvActual}/${hq.pvMax.total} PV`; };
   const paso = (d: number) => setPuntos((n) => Math.max(0, Math.min(libres, n + d)));
   const coste = costeDeRasgo(h);
-  const maximo = h.usosMax ?? receta.usos?.max;
+  const maximo = receta.paga?.max ?? h.usosMax ?? receta.usos?.max;
   const salvacion = opcion?.salvacion;
   const conCriaturas = alcance === 'enemigo' && salvacion?.cd != null;
   const variasCriaturas = opcion?.id === 'expulsar' || !!opcion?.varias;
@@ -150,7 +150,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           <span className="lz-ic" aria-hidden="true"><IconoRasgo h={h} tam={h.iconoUrl ? undefined : 30} /></span>
           <div>
             <h2 id="rz-t">{h.nombre}</h2>
-            <small>{coste ? <CosteConIcono coste={coste} /> : 'Rasgo'}{quedan != null && !receta.sinUso && !receta.castigo && ` · quedan ${quedan}${receta.pagaForma != null ? ' usos de Forma salvaje' : maximo ? ` de ${maximo}` : ''}`}</small>
+            <small>{coste ? <CosteConIcono coste={coste} /> : 'Rasgo'}{quedan != null && !receta.sinUso && !receta.castigo && ` · quedan ${quedan}${receta.pagaForma != null ? ' usos de Forma salvaje' : receta.paga ? ` de ${maximo} ${receta.paga.unidad}` : maximo ? ` de ${maximo}` : ''}`}</small>
           </div>
           <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </header>
@@ -163,7 +163,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           </div>
         )}
 
-        {receta.opciones && ((receta.opciones.length > 1 || !conCartas)) && (
+        {receta.opciones && receta.id !== 'texto' && !(receta.id === 'reserva' && receta.opciones.length === 1) && ((receta.opciones.length > 1 || !conCartas)) && (
           <div className="lz-bloque">
             {conCartas ? (
               <CartasEleccion titulo="Qué hace" conTexto valor={opcion?.id} onElegir={setOpcionId}
@@ -186,6 +186,8 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           {prueba.ok && prueba.plan.formula && <li className="efecto">Tira {prueba.plan.formula}</li>}
           {salvacion && <li className="efecto">Salvación de {nombreCar(salvacion.car)}, CD {salvacion.cd ?? '?'}{salvacion.exito ? `; si la supera: ${salvacion.exito}` : ''}</li>}
         </ul>
+
+        {opcion?.descripcion && <p className="or-comun">{opcion.descripcion}</p>}
 
         {receta.castigo?.gratis && (
           <div className="lz-bloque">
@@ -303,7 +305,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
 
         {eligePuntos && (
           <div className="lz-bloque">
-            <h3>Puntos que gasta</h3>
+            <h3>{opcion?.dadoPorPunto ? 'Dados que gasta' : 'Puntos que gasta'}</h3>
             <div className="rz-puntos">
               <button type="button" className="ibtn" aria-label="Un punto menos" disabled={puntos <= 0} onClick={() => paso(-1)}><Icono d={UI.menos} /></button>
               <input

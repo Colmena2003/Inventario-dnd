@@ -18,7 +18,7 @@ conjuro, 471 completas, 420 a medias y 74 solo texto.
 Encargo de la dueña del 2026-12-22: todas las fases, una detrás de otra, sin parar entre ellas. El detalle para leer, en el
 [plan](https://claude.ai/artifact/7SM1NNWvyVMw9MAuBqBpEk). Solo reglas de D&D 2014 y 2024.
 
-- [ ] **1. Todo lo que se usa, en la barra.** Leer del texto de cada rasgo su coste, usos, recarga, dados y salvación, también en
+- [x] **1. Todo lo que se usa, en la barra.** Leer del texto de cada rasgo su coste, usos, recarga, dados y salvación, también en
   los personajes ya creados y sin pisar lo editado a mano. Aunque el efecto no esté automatizado, el botón gasta, tira y deja
   la tarjeta. La medida entra en la auditoría como trinquete.
 - [ ] **2. Lanzar sin ventana.** Nivel de espacio encima de la barra y clic en el objetivo; varios objetivos con contador;

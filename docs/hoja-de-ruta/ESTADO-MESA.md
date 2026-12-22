@@ -56,6 +56,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Fase 1, todo lo que se usa, en la barra** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
+- `domain/usoTexto.ts` lee del texto en inglés de cada rasgo su acción, usos, recarga, reserva de la que se paga, dados y
+  salvación (`CURADO` corrige por su nombre los que se leerían mal). `domain/recetaTexto.ts` lo convierte en receta con los
+  números del personaje; es lo último que mira `recetaDe`, así que las recetas hechas a mano mandan.
+- Lo que se paga con otro rasgo (`RecetaRasgo.paga`) baja de esa reserva. Reservas de dados: Healing Light, Balm of the Summer
+  Court, Warrior of the Gods y Psionic Power (sus poderes de 2014, como opciones).
+- `HabilidadPj.usosTexto` marca los usos leídos del texto: suben con el nivel. Los puestos a mano no se tocan.
+- La barra y la ficha usan con un clic lo que no pide elegir nada (`usoDirecto`).
+- Trinquete en `recetaTexto.test.ts`: 23 rasgos nombran una acción y se quedan fuera, mirados uno a uno.
+- Arreglado de paso: sin tiendas, `SincronizarTrueques` mandaba `reponer-tiendas` en bucle desde la web del Máster (`tocaReponer`).
+- Falta: el efecto de cada rasgo más allá de dados, PV temporales y condición (fase 3); dotes y razas (fase 6).
+
 **2026-12-21 · M-7, lo explorado guardado en la campaña** (rama `claude/project-thread-8gfhfy-fase4`, **sin SQL**). Fase 4.
 - `domain/explorado.ts`: `Personaje.explorado` (por escena: vuelta `v` = `vision.reinicio`, casillas en filas y tramos
   «y:x0-x1,x2;…», fecha). Un mapa entero de 200 × 200 ocupa menos de 2 KB. Se quedan las 24 escenas más recientes.
