@@ -46,7 +46,7 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
 ];
 
 export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void }) {
-  const { estado, rol, actor, sync } = useCofre();
+  const { estado, rol, sync } = useCofre();
   // Ctrl+Z y Ctrl+Y en toda la Mesa, aunque la pestaña de navegación (con sus botones) esté plegada
   useAtajosDeshacer();
   const sel = herramientasDe(estado);
