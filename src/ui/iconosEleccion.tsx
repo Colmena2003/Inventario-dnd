@@ -31,6 +31,8 @@ const POR_TEXTO: [RegExp, string][] = [
   [/^protector$/, 'heavy-armour'], [/^thaumaturg|^taumaturg/, 'channel-divinity-charges'], [/^magician$/, 'magic-initiate-druid'], [/^warden$/, 'medium-armour'], [/^druidismo/, 'nature'], [/^prestidigitacion/, 'generic-magical'],
   [/^aberrations/, 'illithid-power'], [/^beasts/, 'beast-tamer'], [/^celestials/, 'planar-ally'], [/^constructs/, 'conjure-elemental-earth-elemental'], [/^dragons/, 'tiamat'], [/^elementals/, 'conjure-elemental-fire-elemental'], [/^fey/, 'fey-presence'], [/^fiends/, 'find-familiar-imp'],
   [/^giants/, 'giant-killer'], [/^monstrosities/, 'wild-shape-owlbear'], [/^oozes/, 'acid-surface'], [/^plants/, 'entangle'], [/^undead/, 'animate-dead-zombie'], [/humanoid/, 'bounty-hunter'],
+  // Las variantes de Tasha del explorador
+  [/^favored foe/, 'hunter-s-mark'], [/^primeval awareness/, 'divine-sense'], [/^primal awareness/, 'speak-with-animals'], [/^nature s veil/, 'invisibility-spell'],
   [/^stand against/, 'turn-the-tide'], [/^dreadnaught|^guardian/, 'heavy-armour-master'], [/^infiltrator/, 'infiltration-expertise'],
   [/^arcane conduit/, 'war-magic'], [/^ferocity/, 'unrelenting-ferocity'], [/^bloated/, 'gaseous-form'], [/^gaunt/, 'fast-movement'], [/^moist/, 'water-surface'],
   [/alquimista|cervecero/, 'alchemy'], [/caligrafo|cartografo/, 'book-parchment-b-item'], [/pintor/, 'colour-spray'], [/cocinero/, 'camp-supplies'], [/herrero|albanil/, 'light-hammers'], [/joyero/, 'rings'], [/zapatero/, 'boots'], [/peletero|tejedor/, 'clothing'], [/manitas/, 'key-iron-a'], [/carpintero|tallador|alfarero|vidrio/, 'proficiency'],
@@ -48,7 +50,8 @@ const HAB_POR_NOMBRE = new Map((Object.keys(HABILIDAD) as Habilidad[]).map((h) =
 
 /** El icono de una opción de una elección de clase o de un rasgo; null si de verdad no hay ninguno. */
 export function urlDeOpcion(o: Pick<OpcionClase, 'nombre' | 'arma'>): string | null {
-  const n = normalizarBg3(o.nombre);
+  // «Deft Explorer (Sigilo)»: el de su habilidad
+  const n = normalizarBg3(/^Deft Explorer \((.+)\)$/.exec(o.nombre)?.[1] ?? o.nombre);
   const hab = HAB_POR_NOMBRE.get(n);
   if (hab) return iconoBg3Archivo(hab);
   const arma = o.arma && iconoArma({ nombre: o.arma });

@@ -12,6 +12,7 @@ import { conjurosDeCelda, tablasDeTexto, tituloDeTabla } from './tablasTexto';
 import { rasgoDeEntrada, type EntradaClase, type EntradaConjuro, type SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { claseDelCompendio } from './subclases';
+import { conVariante, EXPLORADOR_2014 } from './variantesTasha';
 import type { Caracteristica, FuenteConjuro, HabilidadPj, Personaje } from './tipos';
 
 export interface TablaConjuros {
@@ -228,6 +229,11 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
     for (const r of (clase.rasgos ?? []).filter((x) => x.nivel <= c.nivel)) {
       const { fichas, gratis } = conjurosDeFrase(cat.conjuros, r.descripcion);
       fichas.forEach((x) => poner(clase.id, deClase, x, gratis));
+    }
+    // [5e] Primal Awareness, la variante de Tasha del explorador: su tabla, cada conjuro una vez sin espacio por descanso largo
+    if (clase.id === EXPLORADOR_2014 && conVariante(p, 'Primal Awareness')) {
+      const tablas = tablasDeConjuros(clase.rasgos?.find((r) => r.nombre === 'Primal Awareness')?.descripcion ?? '');
+      deTablas(cat.conjuros, tablas, false, c.nivel).forEach((x) => poner(clase.id, deClase, x, { usos: 1, descanso: 'largo' }));
     }
     const sub = c.subclaseId ? clase.subclases?.find((s) => s.id === c.subclaseId) : undefined;
     if (!sub) continue;

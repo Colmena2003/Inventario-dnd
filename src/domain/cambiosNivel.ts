@@ -16,6 +16,7 @@ import { comoConConjuros, CONJUROS_RASGO, idConjurosRasgo } from './conjurosRasg
 import { conjuroPorNombre } from './conjurosSubclase';
 import { opcionesExperto, rasgoExperto } from './decisiones';
 import { LANZADORES_TERCIO, nivelMaxTercio } from './lanzadoresTercio';
+import { REPLICAR } from './planesArtifice';
 import type { Catalogo, DecisionesNivel, Ganancia, OpcionElegida } from './progresion';
 import { nivelTotal } from './reglas';
 import { elegiblesAlSubir } from './seleccionConjuros';
@@ -163,7 +164,7 @@ export function cambiosDeNivel(cat: Catalogo, g: Ganancia, p: Personaje | undefi
       if (x.cuando === 'aprender' && !g.elecciones.some((e) => e.eleccion.tipo.includes(x.opcion!))) continue;
       const eleccion = [...(g.clase.elecciones ?? []), ...(g.subclase?.elecciones ?? [])].find((e) => e.tipo.includes(x.opcion!));
       if (!eleccion) continue;
-      const suyas = habs.filter((h) => !h.origen && !esConjuroPj(h) && eleccion.opciones?.some((o) => o.nombre === h.nombre) && (!x.tipoPj || h.tipo === x.tipoPj));
+      const suyas = habs.filter((h) => !h.origen && !esConjuroPj(h) && (eleccion.opciones?.some((o) => o.nombre === h.nombre) || (x.id === 'infusion' && h.compendioId === REPLICAR)) && (!x.tipoPj || h.tipo === x.tipoPj));
       poner({
         ...base(x), eleccion,
         // [5.5e] «You can't replace an invocation if it's a prerequisite for another invocation that you have»; en 2014, al

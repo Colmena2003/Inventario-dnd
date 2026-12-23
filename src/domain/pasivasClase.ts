@@ -91,13 +91,14 @@ export function modsPasivasClase(p: Pick<Personaje, 'habilidades' | 'clases'>, e
 const sinArmaduraMonje = (nivel: number) => (nivel >= 18 ? 30 : nivel >= 14 ? 25 : nivel >= 10 ? 20 : nivel >= 6 ? 15 : nivel >= 2 ? 10 : 0);
 
 /** La velocidad que suman sus rasgos de clase con lo que lleva puesto. */
-export function velocidadClase(p: Pick<Personaje, 'habilidades' | 'clases'>, puesto: { armadura?: string; escudo: boolean }): { origen: string; valor: number }[] {
+export function velocidadClase(p: Pick<Personaje, 'habilidades' | 'clases'>, puesto: { armadura?: string; escudo: boolean }, ed: Edicion): { origen: string; valor: number }[] {
   const r: { origen: string; valor: number }[] = [];
   const pesada = puesto.armadura === 'pesada';
   const rapido = tiene(p, NOMBRES.movimientoRapido);
   if (rapido && !pesada) r.push({ origen: rapido.nombre, valor: 10 });
   const deambular = tiene(p, NOMBRES.deambular);
-  if (deambular && !pesada) r.push({ origen: deambular.nombre, valor: 10 });
+  // 2024: +10 sin armadura pesada; la de Tasha (2014), +5 con cualquiera
+  if (deambular && (ed === '2014' || !pesada)) r.push({ origen: deambular.nombre, valor: ed === '2014' ? 5 : 10 });
   const monje = tiene(p, NOMBRES.movimientoSinArmadura);
   const v = monje ? sinArmaduraMonje(nivelDe(p, MONJE) || 2) : 0;
   if (monje && v && !puesto.armadura && !puesto.escudo) r.push({ origen: monje.nombre, valor: v });

@@ -277,6 +277,8 @@ export interface OpcionClase {
   objeto?: string;
   /** Lo que llega a la ficha en lugar de `descripcion`. */
   enFicha?: string;
+  /** El filtro en el que sale en el selector («Replicate Magic Item»). */
+  grupo?: string;
 }
 
 /** Lo que se elige de la clase a ciertos niveles: estilo de combate, invocaciones, maniobras… */
@@ -290,6 +292,8 @@ export interface EleccionClase {
   porNivel: Record<number, number>;
   /** Decide qué conjuros da la subclase (eleccionConjuros.ts): en el creador se elige en Conjuros. */
   enConjuros?: true;
+  /** Una regla opcional del manual (Tasha): se ofrece, pero no falta si no se elige. */
+  opcional?: true;
 }
 
 export interface FilaClase {
