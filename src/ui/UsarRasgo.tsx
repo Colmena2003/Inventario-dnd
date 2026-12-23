@@ -41,7 +41,7 @@ import { iconoBg3DeNombre } from './iconosBg3';
 import { costeDeRasgo } from '../domain/circulosDruida';
 import '../styles/formaSalvaje.css';
 import { edicionPj } from '../domain/ediciones';
-import { eleccionDeRaza } from '../domain/elegirRaza';
+import { eleccionesDeRaza } from '../domain/elegirRaza';
 import { candidatosObjetivo } from '../domain/hudMesa';
 
 const faltaDe = (e: Estado, p: Personaje) => Math.max(0, hoja(e, p).pvMax.total - p.pvActual);
@@ -177,7 +177,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   };
   // Con una sola forma y nada más que elegir, se apunta nada más abrir
   const yaApuntado = useRef(false);
-  const directo = enMapa && !!opcion?.area && receta.opciones?.length === 1 && !motivo && !gasto && !eleccionDeRaza(p, h);
+  const directo = enMapa && !!opcion?.area && receta.opciones?.length === 1 && !motivo && !gasto && !eleccionesDeRaza(p, h).length;
   useEffect(() => {
     if (!directo || yaApuntado.current) return;
     yaApuntado.current = true;

@@ -19,8 +19,13 @@ import { prepararInstancias } from '../../domain/encuentro';
 import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas, type MovimientoFicha } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { GolpesPv, RotulosSalvacion } from './GolpesPv';
+import { opcionesCaida, prepararCaida, type IdCaida, type OpcionCaida } from '../../domain/caida';
 import { textoOportunidad } from '../../domain/oportunidad';
-import { nuevoId } from '../../domain/reglas';
+import { nuevoId, primerNombre } from '../../domain/reglas';
+import { crearEntrada } from '../../domain/registro';
+import type { Ficha } from '../../domain/fichas';
+import { esperarTirada } from '../../dados/espera';
+import { IconoAccion } from '../IconoAccion';
 import { enCombate } from '../../domain/accionesComunes';
 import { actoresParaCombate } from '../../domain/combateMesa';
 import { QUIEN_DM } from '../../domain/dados';
@@ -157,7 +162,7 @@ function useDentroDelMapa(ref: RefObject<HTMLElement | null>) {
 
 /** Las fichas de la escena con todo lo de alrededor. Devuelve la capa para el lienzo y lo que el resto necesita. */
 export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, onBloque }: Opciones) {
-  const { estado, rol, hacerMesa, escribir, moverseActor, sync, actor, editarInstancia } = useCofre();
+  const { estado, rol, hacerMesa, escribir, moverseActor, sync, actor, editarInstancia, lanzarDados } = useCofre();
   const { efimero, escucharEfimero, yoPresente } = sync;
   const avisar = useAvisar();
   const personajes = useMemo(() => (rol?.tipo === 'jugador' ? [rol.personajeId] : []), [rol]);
@@ -886,6 +891,17 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     else mover(elegidas.filter((v) => v.movible).map((v) => ({ fichaId: v.ficha.id, x: v.ficha.x, y: v.ficha.y, altura: valor })));
     setAltura(null);
   };
+  /** Se cae: rueda el daño y, al pararse los dados, la ficha está en el suelo (caida.ts). */
+  const caer = async (f: Ficha, opcion: IdCaida) => {
+    setAltura(null);
+    const r = prepararCaida(estado, f, opcion);
+    if (!r.ok) { avisar(r.motivo, true); return; }
+    if (r.plan.tirada) { lanzarDados(r.plan.tirada); await esperarTirada(r.plan.tirada.id); }
+    const pj = estado.personajes.find((p) => p.id === f.actorId), i = estado.instancias?.find((x) => x.id === f.actorId);
+    const entrada = crearEntrada({ autor: pj ? primerNombre(pj.nombre) : 'DM', quien: pj ? pj.id : QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.plan.tarjeta, ...(i?.oculta ? { para: QUIEN_DM } : {}) } as Parameters<typeof crearEntrada>[0]);
+    const m = hacerMesa({ tipo: 'mover-fichas', movs: [{ fichaId: f.id, x: f.x, y: f.y, altura: null }], caida: { plan: r.plan, entrada } });
+    avisar(m ?? `${r.plan.tarjeta.objetivos[0].nombre}: ${r.plan.tarjeta.objetivos[0].cambios.join(' · ').toLowerCase()}`, !!m);
+  };
   const abrir = (v: FichaVista) => {
     if (v.esPersonaje) onVerFicha(v.ficha.actorId);
     else if (esDm) onBloque(v.ficha.actorId);
@@ -1099,7 +1115,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           </div>
         );
       })()}
-      {altura && <ElegirAltura pos={mundo(altura.x, altura.y)} inicial={altura.valor} onCancelar={() => setAltura(null)} onPoner={ponerAltura} />}
+      {altura && <ElegirAltura pos={mundo(altura.x, altura.y)} inicial={altura.valor} caidas={elegidas.length === 1 ? opcionesCaida(estado, elegidas[0].ficha) : []}
+        onCaer={(id) => void caer(elegidas[0].ficha, id)} onCancelar={() => setAltura(null)} onPoner={ponerAltura} />}
       {pendiente && (
         <div ref={refPendiente} className="mf-flotante mf-pop" style={mundo(pendiente.x, pendiente.y)} role="dialog" aria-label={`${nombreCriatura} al mapa`}
           onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { 
@@ -1331,8 +1348,8 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
   );
 }
 
-function ElegirAltura({ pos, inicial, onCancelar, onPoner }: {
-  pos: { left: number; top: number }; inicial: number; onCancelar: () => void; onPoner: (v: number | null) => void;
+function ElegirAltura({ pos, inicial, caidas, onCaer, onCancelar, onPoner }: {
+  pos: { left: number; top: number }; inicial: number; caidas: OpcionCaida[]; onCaer: (id: IdCaida) => void; onCancelar: () => void; onPoner: (v: number | null) => void;
 }) {
   const [valor, setValor] = useState(inicial);
   const ref = useRef<HTMLDivElement>(null);
@@ -1354,6 +1371,15 @@ function ElegirAltura({ pos, inicial, onCancelar, onPoner }: {
         <button type="button" className="btn sec peq" onClick={() => onPoner(null)}>Al suelo</button>
         <button type="button" className="btn pri peq" onClick={() => onPoner(valor > 0 ? valor : null)}>Hecho</button>
       </div>
+      {caidas.length > 0 && (
+        <div className="mf-caidas" role="group" aria-label={`Caerse desde ${inicial} pies`}>
+          {caidas.map((o) => (
+            <button key={o.id} type="button" className="btn sec peq" disabled={!!o.motivo} title={o.motivo} onClick={() => onCaer(o.id)}>
+              <span>{o.nombre}{o.reaccion && <IconoAccion tipo="reaccion" tam={16} />}</span><small>{o.motivo ?? o.texto}</small>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

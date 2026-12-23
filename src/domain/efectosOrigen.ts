@@ -312,7 +312,7 @@ const RAZAS: Regla[] = [
     nombre: /^taunt$/,
     pon: (x) => ({ lema: 'Una criatura a 60 pies salva SAB o tiene desventaja contra todos menos contra ti hasta tu próximo turno', objetivos: 'enemigo', salvacion: { car: 'sab', cd: 8 + x.pb + mejorMental(x), exito: 'no le afecta' }, efectoFallo: efecto('Provocado', hastaTurno('inicio', x.p.id), [], { lanzadorId: x.p.id, contra: { desventajaOtros: true } }) }),
   },
-  { nombre: /^glide$/, pon: () => ({ lema: 'Planeas en horizontal hasta tu velocidad y no recibes daño por la caída', objetivos: 'yo', pendiente: 'no recibe daño de la caída.' }) },
+  { nombre: /^glide$/, pon: () => ({ lema: 'Planeas en horizontal hasta tu velocidad y no recibes daño por la caída', objetivos: 'yo', pendiente: 'no recibe daño de la caída. Con su ficha en alto, sale en «Altura» y lo hace entero.' }) },
   {
     nombre: /^chameleon carapace$/,
     pon: () => estado('Caparazón camaleónico', 'Ventaja en Sigilo para esconderte donde estás', { tipo: 'indefinida' }, [ventaja('Sigilo donde has cambiado de color', 'hab:sigilo')]),

@@ -9,7 +9,7 @@ import { hoja } from './hoja';
 import { efectoHeroica } from './inspiracionHeroica';
 import { estaMuerto } from './personajes';
 import { nuevoId, primerNombre } from './reglas';
-import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, Objeto, PlantillaEfecto } from './tipos';
+import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, Objeto, PlantillaEfecto } from './tipos';
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { norm } from './texto';
 import { conTurno } from './duracionTurno';
@@ -194,12 +194,18 @@ export function descansoDeRecarga(texto?: string): Descanso | null {
   return 'largo'; // «Al amanecer», «Descanso largo», «1d6+1 al alba», «Diaria»…
 }
 
+/** [5e] «…you can't do so again until you finish 1d4 long rests» (Lethargy Resilience, Limited Wish, Necrotic Husk): el dado, o null. */
+export const dadoDeDescansos = (h: Pick<HabilidadPj, 'descripcion'>): string | null =>
+  /can't (?:do so|use (?:it|this \w+)) again until you finish (\d+d\d+) long rests/i.exec(h.descripcion ?? '')?.[1] ?? null;
+
 const tocaRecargar = (cuando: Descanso | null, descanso: Descanso) => cuando === 'corto' || (cuando === 'largo' && descanso === 'largo');
 
 export interface PlanRecarga {
   objetos: { objetoId: string; n: number }[];
   /** Rasgos y habilidades de la ficha con usos que vuelven al máximo; con `uno`, solo vuelve uno. */
   habilidades: { personajeId: string; id: string; uno?: boolean }[];
+  /** Los que vuelven tras varios descansos largos y aún no: los que les faltan contando ya este. */
+  esperan?: { personajeId: string; id: string; faltan: number }[];
   /** Lanzamientos gratis de los conjuros de objetos (conjurosObjeto.ts) que vuelven. */
   conjurosObjeto?: { objetoId: string; indices: number[] }[];
   /** Habilidades propias de objetos (habilidadesObjeto.ts) cuyos usos vuelven al máximo. */
@@ -230,6 +236,14 @@ export function prepararRecarga(e: Estado, ids: string[], descanso: Descanso, rn
     for (const h of p.habilidades ?? []) {
       if (h.usosMax == null || (h.usos ?? h.usosMax) >= h.usosMax) continue;
       if (!tocaRecargar(descansoDeRecarga(h.recarga), descanso)) continue;
+      // El dado se tira al acabar el primer descanso largo tras usarlo: da lo mismo que tirarlo al usarlo
+      const varios = descanso === 'largo' ? dadoDeDescansos(h) : null;
+      const faltan = varios ? (h.descansosFaltan ?? tirar(varios, rng)!.total) - 1 : 0;
+      if (faltan > 0) {
+        (plan.esperan ??= []).push({ personajeId: p.id, id: h.id, faltan });
+        plan.textos.push(`${primerNombre(p.nombre)}: ${h.nombre} vuelve tras ${faltan === 1 ? 'otro descanso largo' : `otros ${faltan} descansos largos`}`);
+        continue;
+      }
       // [5.5e] «Descanso corto (recupera 1)»: el corto devuelve un uso y el largo, todos
       const uno = descanso === 'corto' && /recupera 1\b/i.test(h.recarga ?? '');
       plan.habilidades.push({ personajeId: p.id, id: h.id, ...(uno ? { uno } : {}) });
@@ -263,13 +277,17 @@ export function aplicarRecarga(e0: Estado, plan: PlanRecarga): Estado {
     objetos: e.objetos.map((o) => (porObjeto.has(o.id) && o.cargasMax ? { ...o, cargas: Math.min(o.cargasMax, (o.cargas ?? 0) + porObjeto.get(o.id)!) } : o)),
     personajes: e.personajes.map((p) => {
       const habs = plan.habilidades.filter((x) => x.personajeId === p.id);
-      if (!habs.length) return p;
+      const esperan = plan.esperan?.filter((x) => x.personajeId === p.id) ?? [];
+      if (!habs.length && !esperan.length) return p;
       return {
         ...p,
         habilidades: p.habilidades?.map((h) => {
           const r = habs.find((x) => x.id === h.id);
+          const espera = esperan.find((x) => x.id === h.id);
+          if (espera) return { ...h, descansosFaltan: espera.faltan };
           if (!r) return h;
-          return { ...h, usos: r.uno && h.usosMax != null ? Math.min(h.usosMax, (h.usos ?? h.usosMax) + 1) : h.usosMax };
+          const { descansosFaltan: _f, ...resto } = h;
+          return { ...resto, usos: r.uno && h.usosMax != null ? Math.min(h.usosMax, (h.usos ?? h.usosMax) + 1) : h.usosMax };
         }),
       };
     }),

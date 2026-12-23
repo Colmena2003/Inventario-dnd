@@ -5,7 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { cargarCompendio } from '../../data/compendio';
 import { ARMAS, ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
 import { doteDeOpcion, eleccionesDeNotas, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
-import { HERRAMIENTAS_CONOCIDAS } from '../../domain/competenciasEquipo';
+import { HERRAMIENTAS_CONOCIDAS } from '../../domain/herramientasManual';
 import type { Eleccion, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
 import { catalogoDeBorrador, type Borrador, type Paso } from '../../domain/creador';
 import { describirMod } from '../../domain/describir';

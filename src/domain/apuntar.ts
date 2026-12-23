@@ -8,6 +8,7 @@
 // convienen). Una o dos tapadas: media (+2 a la CA); tres: tres cuartos (+5); las cuatro: total (no se le puede
 // apuntar). Solo tapan los muros que paran el paso (también las ventanas: son troneras); las criaturas en medio, no.
 
+import { desventajaAlSol } from './sol';
 import { ATAQUE_TEMERARIO } from './reglas';
 import { actorDe, claveCondicion, type Actor } from './actor';
 import { agarradoPor } from './agarres';
@@ -177,6 +178,8 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   const yo = o.atacante ? actorDe(e, o.atacante) : null;
   if (yo) {
     if (escondido(e, yo.id)) r.vent.push('no le ven');
+    const sol = desventajaAlSol(e, yo.id, o.escenaId);
+    if (sol) r.desv.push(`${sol}: a pleno sol`);
     // Las marcas de los rasgos: ventaja contra quien uno marcó (Voto de enemistad) y la desventaja del marcado contra él
     for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja && !ef.contra.deTodos) r.vent.push(ef.nombre);
     for (const ef of yo.efectos) if (ef.lanzadorId === objetivoId && ef.contra?.desventajaSuya) r.desv.push(ef.nombre);

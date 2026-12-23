@@ -660,6 +660,8 @@ export interface HabilidadPj {
   cambia?: BotonCompanero['cambia'];
   /** «Descanso corto» o «Descanso largo» (como la recarga de los objetos). */
   recarga?: string;
+  /** De un rasgo que vuelve «tras 1d4 descansos largos», ya gastado y tirado el dado: los que le faltan (uso.ts). */
+  descansosFaltan?: number;
   /** Antes de la versión 7: una sola tirada (se pasa a `tiradas` al migrar). */
   tirada?: string;
   efectoTirada?: EfectoTirada;

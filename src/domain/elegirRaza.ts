@@ -1,17 +1,18 @@
 // Lo que el texto de una raza deja elegir y el creador no pide: las mejoras del Simic Hybrid (una a nivel 1 y otra a nivel 5),
 // el dragón del que desciende un Draconblood o un Ravenite (decide su aliento) y el rasgo de los semielfos con sangre de un
-// linaje de elfo (Skill Versatility, Swim, Fleet of Foot…) y la
-// habilidad que algunas cambian tras cada descanso largo. Se elige en la ficha o al pulsar el rasgo, se guarda en `opcionElegida` y se puede cambiar. La lista sale del rasgo
+// linaje de elfo (Skill Versatility, Swim, Fleet of Foot…) y las
+// competencias (una habilidad, armas o herramientas) que algunas cambian tras cada descanso largo. Se elige en la ficha o al pulsar el rasgo, se guarda en `opcionElegida` y se puede cambiar. La lista sale del rasgo
 // por su nombre, así que vale para personajes ya creados.
 
 import { esRaza, opcionesVariante } from './pasivasRaza';
 import { nivelTotal } from './reglas';
 import { norm } from './texto';
 import type { Area } from './alcances';
-import { ABREV_CAR, HABILIDADES, NOMBRE_HAB } from './catalogo';
+import { ABREV_CAR, ARMAS, HABILIDADES, NOMBRE_HAB } from './catalogo';
+import { HERRAMIENTAS_CONOCIDAS } from './herramientasManual';
 import type { Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
 
-export interface OpcionRaza { nombre: string; texto: string }
+export interface OpcionRaza { nombre: string; texto: string; /** Bajo qué rótulo va, si la lista es larga. */ grupo?: string }
 export interface EleccionRaza { titulo: string; /** Cuántas le tocan a su nivel. */ cuantas: number; opciones: OpcionRaza[]; elegidas: string[] }
 
 /** [2014, tabla de Draconic Ancestry] El tipo, la forma y la salvación del aliento de cada dragón. */
@@ -53,9 +54,16 @@ const VARIANTE: Record<string, string> = {
 
 const partir = (h: Pick<HabilidadPj, 'opcionElegida'>, opciones: OpcionRaza[]) => (h.opcionElegida ?? '').split(', ').filter((x) => opciones.some((o) => o.nombre === x));
 
-/** Lo que ese rasgo de raza deja elegir a este personaje, con lo ya elegido; null si no elige nada. */
-export function eleccionDeRaza(p: Pick<Personaje, 'clases' | 'raza' | 'habilidades'>, h: HabilidadPj): EleccionRaza | null {
-  if (h.tipo !== 'raza') return null;
+type Quien = Pick<Personaje, 'clases' | 'raza' | 'habilidades'>;
+
+/** Lo que ese rasgo de raza deja elegir a este personaje, con lo ya elegido; vacío si no elige nada. */
+export function eleccionesDeRaza(p: Quien, h: HabilidadPj): EleccionRaza[] {
+  if (h.tipo !== 'raza') return [];
+  const una = eleccionUnica(p, h);
+  return una ? [una] : esRaza(h) ? eleccionesDelDescanso(h) : [];
+}
+
+function eleccionUnica(p: Quien, h: HabilidadPj): EleccionRaza | null {
   const n = norm(h.nombre);
   if (n === 'animal enhancement') {
     const cuantas = nivelTotal(p as Personaje) >= 5 ? 2 : 1;
@@ -75,43 +83,74 @@ export function eleccionDeRaza(p: Pick<Personaje, 'clases' | 'raza' | 'habilidad
     const opciones = variantes.map((v) => ({ nombre: v.nombre, texto: VARIANTE[v.nombre] ?? v.texto }));
     return { titulo: 'Rasgo de tu linaje', cuantas: 1, opciones, elegidas: partir(h, opciones) };
   }
-  const cada = esRaza(h) && habilidadDelDescanso(h);
-  if (cada) {
-    const opciones = [...HABILIDADES.map(([, nombre, car]) => ({ nombre, texto: ABREV_CAR[car] })), ...(cada.herramienta ? [{ nombre: HERRAMIENTA, texto: 'La que quieras' }] : [])];
-    // La que eligió en el creador, mientras no la cambie
-    const suya = cada.delCreador ? h.modificadores?.find((m) => m.objetivo === 'compHab')?.texto : undefined;
-    const elegidas = partir(h, opciones);
-    return { titulo: 'Tu habilidad hasta el próximo descanso largo', cuantas: 1, opciones, elegidas: elegidas.length || !suya ? elegidas : [NOMBRE_HAB[suya as Habilidad]] };
-  }
   return null;
 }
 
-const HERRAMIENTA = 'Una herramienta';
+// ── Lo que cambia tras cada descanso largo ──────────────────────────
+
+const OPCIONES_HAB: OpcionRaza[] = HABILIDADES.map(([, nombre, car]) => ({ nombre, texto: ABREV_CAR[car], grupo: 'Habilidades' }));
+const OPCIONES_ARMA: OpcionRaza[] = ARMAS.map((a) => ({ nombre: a.nombre, texto: a.tipoArma === 'marcial' ? 'Marcial' : 'Sencilla', grupo: 'Armas' }));
+const OPCIONES_HERR: OpcionRaza[] = HERRAMIENTAS_CONOCIDAS.map((n) => ({ nombre: n.charAt(0).toUpperCase() + n.slice(1), texto: '', grupo: 'Herramientas' }));
+
+interface DelDescanso { habilidad: boolean; /** Khoravar: una habilidad o una herramienta, en la misma elección. */ oHerramienta: boolean; /** Cuántas armas o herramientas. */ armas: number; delCreador: boolean }
 /**
- * La competencia que se vuelve a elegir tras cada descanso largo: Astral Knowledge (githyanki), Astral Trance (elfo astral),
- * Severed from Dreams (kalashtar 2024) y Skill Versatility (khoravar, que también puede ser una herramienta).
+ * Las competencias que se vuelven a elegir tras cada descanso largo: Astral Knowledge (githyanki) y Astral Trance (elfo
+ * astral), una habilidad y un arma o herramienta; Trance (eladrin, elfo marino y shadar-kai de MPMM), dos armas o
+ * herramientas; Severed from Dreams (kalashtar 2024), una habilidad, y Skill Versatility (khoravar), una habilidad o una
+ * herramienta.
  */
-function habilidadDelDescanso(h: Pick<HabilidadPj, 'descripcion'>): { herramienta: boolean; delCreador: boolean } | null {
+function delDescanso(h: Pick<HabilidadPj, 'descripcion'>): DelDescanso | null {
   const t = h.descripcion ?? '';
-  if (!/(?:gain|retain)[^.]*proficien[^.]*one skill/i.test(t) || !/when(?:ever)? you finish (?:a|this) (?:long rest|trance), you (?:gain proficiency in one skill|can replace it with another skill)/i.test(t)) return null;
-  return { herramienta: /one skill or with one tool/i.test(t), delCreador: /Astral Knowledge\./.test(t) };
+  if (!/when(?:ever)? you finish (?:a|this) (?:long rest|trance)/i.test(t)) return null;
+  const habilidad = /when(?:ever)? you finish (?:a|this) (?:long rest|trance), you (?:gain proficiency in one skill|can replace it with another skill)/i.test(t);
+  const armas = /gain two proficiencies that you don't have, each one with a weapon or a tool of your choice/i.test(t) ? 2 : /with one weapon or tool of your choice/i.test(t) ? 1 : 0;
+  if (!habilidad && !armas) return null;
+  return { habilidad, armas, oHerramienta: /one skill or with one tool/i.test(t), delCreador: /Astral Knowledge\./.test(t) };
 }
 
-export const faltaElegirRaza = (p: Pick<Personaje, 'clases' | 'raza' | 'habilidades'>, h: HabilidadPj): boolean => {
-  const x = eleccionDeRaza(p, h);
-  return !!x && x.elegidas.length < x.cuantas;
-};
+const COMPETENTE = /^Competencia con (?!\d)/;
+function eleccionesDelDescanso(h: HabilidadPj): EleccionRaza[] {
+  const d = delDescanso(h);
+  if (!d) return [];
+  const r: EleccionRaza[] = [];
+  if (d.habilidad) {
+    const opciones = d.oHerramienta ? [...OPCIONES_HAB, ...OPCIONES_HERR] : OPCIONES_HAB;
+    // La que eligió en el creador, mientras no la cambie
+    const suya = d.delCreador ? h.modificadores?.find((m) => m.objetivo === 'compHab')?.texto : undefined;
+    const elegidas = partir(h, opciones);
+    r.push({ titulo: d.oHerramienta ? 'Tu habilidad o herramienta hasta el próximo descanso largo' : 'Tu habilidad hasta el próximo descanso largo', cuantas: 1, opciones, elegidas: elegidas.length || !suya ? elegidas : [NOMBRE_HAB[suya as Habilidad]] });
+  }
+  if (d.armas) {
+    const opciones = [...OPCIONES_ARMA, ...OPCIONES_HERR];
+    const suya = d.delCreador ? h.modificadores?.find((m) => m.objetivo === 'nota' && COMPETENTE.test(m.texto ?? ''))?.texto?.replace(COMPETENTE, '') : undefined;
+    const deAntes = suya && opciones.find((o) => norm(o.nombre) === norm(suya))?.nombre;
+    const elegidas = partir(h, opciones);
+    r.push({ titulo: `${d.armas === 2 ? 'Tus dos armas o herramientas' : 'Tu arma o herramienta'} hasta el próximo descanso largo`, cuantas: d.armas, opciones, elegidas: elegidas.length || !deAntes ? elegidas : [deAntes] });
+  }
+  return r;
+}
+
+/** Las armas y herramientas con las que es competente hasta que vuelva a elegir, por su nombre en español (competenciasEquipo.ts). */
+export function equipoDelDescanso(h: HabilidadPj): string[] {
+  if (!h.opcionElegida || !esRaza(h) || !delDescanso(h)) return [];
+  return partir(h, [...OPCIONES_ARMA, ...OPCIONES_HERR]);
+}
+
+export const faltaElegirRaza = (p: Quien, h: HabilidadPj): boolean => eleccionesDeRaza(p, h).some((x) => x.elegidas.length < x.cuantas);
 
 /** El rasgo con esa opción elegida; pulsar una ya elegida la quita (menos cuando solo hay una que elegir, que se cambia). */
-export function elegirDeRaza(p: Pick<Personaje, 'clases' | 'raza' | 'habilidades'>, h: HabilidadPj, nombre: string): HabilidadPj {
-  const x = eleccionDeRaza(p, h);
-  if (!x || !x.opciones.some((o) => o.nombre === nombre)) throw new Error('Eso no se puede elegir en este rasgo');
+export function elegirDeRaza(p: Quien, h: HabilidadPj, nombre: string): HabilidadPj {
+  const todas = eleccionesDeRaza(p, h), x = todas.find((y) => y.opciones.some((o) => o.nombre === nombre));
+  if (!x) throw new Error('Eso no se puede elegir en este rasgo');
   let r = x.cuantas === 1 ? [nombre] : x.elegidas.includes(nombre) ? x.elegidas.filter((y) => y !== nombre) : [...x.elegidas, nombre];
-  // Con las dos puestas, la nueva entra en lugar de la segunda; y siempre tiene que haber una de las de nivel 1
+  // Con las dos puestas, la nueva entra en lugar de la segunda
   if (r.length > x.cuantas) r = [x.elegidas[0], nombre];
-  if (x.cuantas === 2 && r.length && !r.some((y) => SIMIC_1.some((o) => o.nombre === y))) r = [];
+  // El Simic: siempre tiene que haber una de las de nivel 1
+  if (norm(h.nombre) === 'animal enhancement' && x.cuantas === 2 && r.length && !r.some((y) => SIMIC_1.some((o) => o.nombre === y))) r = [];
+  // Lo elegido en las demás elecciones del mismo rasgo se queda
+  const todo = todas.flatMap((y) => (y === x ? r : y.elegidas));
   const { opcionElegida: _antes, ...resto } = h;
-  return r.length ? { ...resto, opcionElegida: r.join(', ') } : resto;
+  return todo.length ? { ...resto, opcionElegida: todo.join(', ') } : resto;
 }
 
 /** ¿Tiene esa mejora de Animal Enhancement? */
@@ -123,8 +162,10 @@ export function modsElegidosRaza(h: HabilidadPj): Modificador[] {
   if (h.tipo !== 'raza' || !h.opcionElegida) return [];
   if (norm(h.nombre) !== 'animal enhancement') {
     if (!esRaza(h)) return [];
-    const hab = habilidadDelDescanso(h) && HABILIDADES.find(([, nombre]) => nombre === h.opcionElegida);
-    if (hab) return [{ objetivo: 'compHab', texto: hab[0] }];
+    if (delDescanso(h)) {
+      const habs = partir(h, OPCIONES_HAB).map((n): Modificador => ({ objetivo: 'compHab', texto: HABILIDADES.find(([, nombre]) => nombre === n)![0] }));
+      return [...habs, ...equipoDelDescanso(h).map((n): Modificador => ({ objetivo: 'nota', texto: `Competencia con ${n.toLocaleLowerCase('es')}` }))];
+    }
     return h.opcionElegida === 'Swim' ? [{ objetivo: 'vel:nadar', valor: 30, fijar: true }] : h.opcionElegida === 'Fleet of Foot' ? [{ objetivo: 'vel:caminar', valor: 35, fijar: true }] : [];
   }
   const x = partir(h, [...SIMIC_1, ...SIMIC_5]);
@@ -137,7 +178,8 @@ export function modsElegidosRaza(h: HabilidadPj): Modificador[] {
 
 /** El semielfo que eligió otro rasgo de su linaje no tiene las dos habilidades de Skill Versatility ni las armas de elfo. */
 export function vaDeOtraVariante(h: HabilidadPj, m: Modificador): boolean {
-  if (h.opcionElegida && m.objetivo === 'compHab' && esRaza(h) && habilidadDelDescanso(h)?.delCreador) return true;
+  // El githyanki que ya ha vuelto a elegir: lo del creador deja de contar
+  if (h.opcionElegida && esRaza(h) && delDescanso(h)?.delCreador && (m.objetivo === 'compHab' || (m.objetivo === 'nota' && COMPETENTE.test(m.texto ?? '')))) return true;
   if (!h.opcionElegida || !esRaza(h) || !opcionesVariante(h.descripcion).length) return false;
   if (h.opcionElegida !== VERSATIL && m.objetivo === 'compHab') return true;
   return h.opcionElegida !== 'Elf Weapon Training' && m.objetivo === 'nota' && /^Competencia con espada larga/.test(m.texto ?? '');

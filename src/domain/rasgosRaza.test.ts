@@ -6,8 +6,12 @@ import { accion, aplicarAccion } from './acciones';
 import { cambiarAutomatismo } from './automatismos';
 import type { EntradaRaza } from './compendio';
 import { economiaDe, maximoRecurso } from './economia';
-import { dragonDe, eleccionDeRaza, elegirDeRaza } from './elegirRaza';
+import { dragonDe, eleccionesDeRaza, elegirDeRaza } from './elegirRaza';
 import { heroe } from './heroePrueba';
+import { cambiarHerramientas } from './herramientas';
+import { yaCompetente } from './competenciasEquipo';
+import { HERRAMIENTAS_CONOCIDAS } from './herramientasManual';
+import { aplicarDescanso, prepararDescanso } from './descanso';
 import { hoja } from './hoja';
 import { contenidoBarra } from './barraMano';
 import { modsPasivasRaza, noLeDuermeLaMagia, opcionesVariante } from './pasivasRaza';
@@ -17,6 +21,8 @@ import { ventajaContraCondicion } from './resistenciaMagica';
 import type { EntradaRegistro, Estado, HabilidadPj, Objeto } from './tipos';
 import { bloquesDeRaza, modsCaDeTexto, rasgosDeRaza } from './usosRaza';
 
+/** La primera elección de ese rasgo (la única, menos en quien elige habilidad y además arma o herramienta). */
+const eleccionDeRaza = (...x: Parameters<typeof eleccionesDeRaza>) => eleccionesDeRaza(...x)[0] ?? null;
 const RAZAS = razas as unknown as EntradaRaza[];
 const DM = { rol: { tipo: 'dm' as const }, actor: 'DM' };
 
@@ -131,10 +137,54 @@ describe('lo que se elige', () => {
     expect(dragonDe(yo(de('raza:brass-dragonborn')))).toMatchObject({ tipo: 'fuego', area: { forma: 'linea' } });
   });
 
+  it('las armas o herramientas que cambian tras cada descanso largo: una (githyanki, elfo astral) o dos (eladrin, elfo marino, shadar-kai)', () => {
+    const cuantas: Record<string, number> = { 'raza:githyanki': 1, 'raza:astral-elf-aag': 1, 'raza:eladrin-mpmm': 2, 'raza:sea-elf-mpmm': 2, 'raza:shadar-kai-mpmm': 2 };
+    const conArma = RAZAS.filter((r) => /with one weapon or tool of your choice|each one with a weapon or a tool/.test(r.descripcion)).map((r) => r.id).sort();
+    expect(conArma).toEqual(Object.keys(cuantas).sort());
+    for (const [id, n] of Object.entries(cuantas)) {
+      const e0 = de(id), mago = { ...e0, personajes: e0.personajes.map((p, i) => (i ? p : { ...p, clases: [{ clase: 'Mago', nivel: 5 }] })) };
+      const h = yo(mago).habilidades!.find((x) => x.id === 'raza')!, x = eleccionesDeRaza(yo(mago), h).at(-1)!;
+      expect([x.cuantas, x.elegidas], id).toEqual([n, []]);
+      const suyo2 = (s: Estado) => hoja(s, yo(s)).compEquipo;
+      expect(yaCompetente(suyo2(mago), 'Tridente'), id).toBe(false);
+      // Conviven con la habilidad elegida, y al cambiarla las armas siguen
+      const con = elegir(mago, h, ...(n === 1 ? ['Religión'] : []), 'Tridente', ...(n === 2 ? ['Útiles de pintor'] : []));
+      expect(yaCompetente(suyo2(con), 'Tridente'), id).toBe(true);
+      expect(yaCompetente(suyo2(con), 'Útiles de pintor'), id).toBe(n === 2);
+      if (n === 1) expect(hoja(con, yo(con)).habilidades.religion.competente, id).toBe(true);
+      // Tras otro descanso: la nueva sustituye a la de antes
+      const h2 = yo(con).habilidades!.find((y) => y.id === 'raza')!;
+      const otra = elegir(con, h2, 'Látigo');
+      expect([yaCompetente(suyo2(otra), 'Látigo'), yaCompetente(suyo2(otra), n === 1 ? 'Tridente' : 'Útiles de pintor')], id).toEqual([true, false]);
+    }
+  });
+
+  it('githyanki: la herramienta del creador vale hasta que vuelve a elegir', () => {
+    const e = de('raza:githyanki'), r = { ...e, personajes: e.personajes.map((p, i) => (i ? p : { ...p, habilidades: p.habilidades!.map((h) => (h.id === 'raza' ? { ...h, modificadores: [...h.modificadores!, { objetivo: 'nota' as const, texto: 'Competencia con útiles de pintor' }] } : h)) })) };
+    const h = yo(r).habilidades!.find((x) => x.id === 'raza')!;
+    expect(eleccionesDeRaza(yo(r), h)[1].elegidas).toEqual(['Útiles de pintor']);
+    const c = elegir(r, h, 'Útiles de alquimista');
+    expect(hoja(c, yo(c)).compEquipo.herramientas).toContain('útiles de alquimista');
+    expect(hoja(c, yo(c)).compEquipo.herramientas).not.toContain('útiles de pintor');
+  });
+
+  it('todas las armas y herramientas de la lista se entienden al elegirlas', () => {
+    const e = de('raza:eladrin-mpmm'), m = { ...e, personajes: e.personajes.map((p, i) => (i ? p : { ...p, clases: [{ clase: 'Mago', nivel: 5 }] })) }, h = yo(m).habilidades!.find((x) => x.id === 'raza')!;
+    const { opciones } = eleccionesDeRaza(yo(m), h)[0];
+    expect(opciones.length).toBeGreaterThan(70);
+    expect(opciones.filter((o) => { const c = elegir(m, h, o.nombre); return !yaCompetente(hoja(c, yo(c)).compEquipo, o.nombre); }).map((o) => o.nombre)).toEqual([]);
+  });
+
+  it('khoravar: una herramienta en vez de la habilidad', () => {
+    const e = de('raza:khoravar-2024-efa'), h = yo(e).habilidades!.find((x) => x.id === 'raza')!;
+    const c = elegir(e, h, 'Herramientas de ladrón');
+    expect(hoja(c, yo(c)).compEquipo.herramientas).toContain('herramientas de ladrón');
+  });
+
   it('la habilidad que cambia tras cada descanso largo: githyanki, elfo astral, kalashtar y khoravar', () => {
     for (const id of ['raza:githyanki', 'raza:astral-elf-aag', 'raza:kalashtar-2024-efa', 'raza:khoravar-2024-efa']) {
       const e = de(id), h = yo(e).habilidades!.find((x) => x.id === 'raza')!, antes = hoja(e, yo(e));
-      expect(eleccionDeRaza(yo(e), h)!.opciones.length, id).toBe(id.includes('khoravar') ? 19 : 18);
+      expect(eleccionDeRaza(yo(e), h)!.opciones.length, id).toBe(id.includes('khoravar') ? 18 + HERRAMIENTAS_CONOCIDAS.length : 18);
       const c = elegir(e, h, 'Religión'), d = elegir(c, yo(c).habilidades!.find((x) => x.id === 'raza')!, 'Arcanos');
       const rel = (x: Estado) => hoja(x, yo(x)).habilidades.religion.total, arc = (x: Estado) => hoja(x, yo(x)).habilidades.arcanos.total;
       expect([rel(c) - antes.habilidades.religion.total, rel(d) - antes.habilidades.religion.total, arc(d) - antes.habilidades.arcanos.total], id).toEqual([3, 0, 3]);
@@ -142,7 +192,7 @@ describe('lo que se elige', () => {
     // El githyanki que ya eligió en el creador la cambia, no la suma; las demás razas no eligen nada así
     const g = de('raza:githyanki'), h = { ...yo(g).habilidades!.find((x) => x.id === 'raza')!, modificadores: [{ objetivo: 'compHab' as const, texto: 'historia' }] };
     expect(eleccionDeRaza(yo(g), h)!.elegidas).toEqual(['Historia']);
-    expect(RAZAS.filter((r) => /hasta el próximo descanso/.test(eleccionDeRaza(yo(g), { id: 'r', nombre: r.nombre, tipo: 'raza', descripcion: r.descripcion })?.titulo ?? '')).map((r) => r.id).sort()).toEqual(['raza:astral-elf-aag', 'raza:githyanki', 'raza:kalashtar-2024-efa', 'raza:khoravar-2024-efa']);
+    expect(RAZAS.filter((r) => /hasta el próximo descanso/.test(eleccionDeRaza(yo(g), { id: 'r', nombre: r.nombre, tipo: 'raza', descripcion: r.descripcion })?.titulo ?? '')).map((r) => r.id).sort()).toEqual(['raza:astral-elf-aag', 'raza:eladrin-mpmm', 'raza:githyanki', 'raza:kalashtar-2024-efa', 'raza:khoravar-2024-efa', 'raza:sea-elf-mpmm', 'raza:shadar-kai-mpmm']);
   });
 
   it('semielfos con sangre de un linaje: Swim y Fleet of Foot, en lugar de las dos habilidades', () => {
@@ -278,6 +328,22 @@ function ataquePropio(r: (typeof RAZAS)[number]): boolean {
   const e = de(r.id), h = hoja(e, yo(e));
   return h.desarmado.dado !== '1' || h.naturales.length > 0;
 }
+
+describe('khoravar: Lethargy Resilience', () => {
+  it('vuelve tras 1d4 descansos largos, y los cortos no cuentan', () => {
+    const e0 = de('raza:khoravar-2024-efa'), h = suyo(e0, 'Lethargy Resilience');
+    const gastado: Estado = { ...cambiarHerramientas(e0, { hambre: false }), encuentro: undefined, personajes: e0.personajes.map((p, i) => (i ? p : { ...p, habilidades: p.habilidades!.map((x) => (x.id === h.id ? { ...x, usos: 0 } : x)) })) };
+    const dormir = (e: Estado, tipo: 'corto' | 'largo', dado: number) => aplicarDescanso(e, prepararDescanso(e, [yo(e).id], tipo, {}, () => (dado - 1) / 4 + 0.01));
+    const usos = (e: Estado) => suyo(e, 'Lethargy Resilience').usos;
+    expect(usos(dormir(gastado, 'largo', 1))).toBe(1);
+    let e = dormir(gastado, 'largo', 3);
+    expect([usos(e), suyo(e, 'Lethargy Resilience').descansosFaltan]).toEqual([0, 2]);
+    e = dormir(e, 'corto', 1);
+    expect(suyo(e, 'Lethargy Resilience').descansosFaltan).toBe(2);
+    e = dormir(dormir(e, 'largo', 1), 'largo', 1);
+    expect([usos(e), suyo(e, 'Lethargy Resilience').descansosFaltan]).toEqual([1, undefined]);
+  });
+});
 
 describe('ningún rasgo de ninguna raza sin clasificar', () => {
   it('las 187 razas: cada rasgo tiene botón, cambia la ficha, da conjuros o es solo texto, con su motivo', () => {

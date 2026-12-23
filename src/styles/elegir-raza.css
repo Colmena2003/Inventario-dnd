@@ -4,3 +4,9 @@
 .er h3.ce-titulo.ce-titulo { font-size: 14px; }
 .er.muchas .ce-cartas.anchas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .er.muchas .ce-carta { padding: 5px 7px; min-height: 0; }
+/* Armas y herramientas: un grupo cada vez */
+.er-grupos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.er-grupos button { padding: 4px 12px; font: inherit; font-size: 13px; color: inherit; background: transparent; border: 1px solid currentcolor; opacity: .65; cursor: pointer; }
+.er-grupos button.on { opacity: 1; font-weight: 700; box-shadow: inset 0 0 0 1px currentcolor; }
+.er-grupos .er-tienes { margin-left: auto; font-size: 13px; }
+.er .ce-carta:disabled { opacity: .45; cursor: default; }

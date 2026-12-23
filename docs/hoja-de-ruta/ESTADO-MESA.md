@@ -63,8 +63,13 @@ Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es bot�
 - **Área** (`OpcionRasgo.area`): los alientos se apuntan en el mapa como un conjuro. Un rasgo con `radio` sale con las criaturas de cerca ya marcadas.
 - **Pasivas** (`pasivasRaza.ts`): se leen del texto de la raza, así que valen para personajes de antes y no hay que regenerar datos. Lo que el compendio ya trae no se repite.
 - **Lo que se elige en la ficha** (`elegirRaza.ts`, `ui/ElegirDeRaza.tsx`): Simic, Draconblood, Ravenite, semielfos del SCAG y la habilidad de tras el descanso. Se guarda en `opcionElegida`.
-- **A mano:** las armas y herramientas que se ganan tras cada trance (nota), Lethargy Resilience vuelve con un descanso largo y no con 1d4, la luz del sol para quien es sensible a ella,
-  mover la ficha con Zancada, y planear. La app no comprueba que se haya descansado antes de cambiar la habilidad.
+- **Tras el descanso** (`elegirRaza.ts`): además de la habilidad, las armas o herramientas de githyanki, elfo astral, eladrin, elfo marino y shadar-kai. Lo elegido da la competencia (`equipoDelDescanso`).
+- **Caerse** (`caida.ts`, ventana «Altura»): 1d6 por cada 10 pies, hasta 20d6, y derribado si hay daño. Planear (hadozee), Manta Glide (Simic) y Slow Fall (monje). Viaja dentro de `mover-fichas`: sin SQL.
+- **Sol** (`sol.ts`, `Escena.sol`, interruptor en Visión y luz): desventaja al atacar para razas y criaturas sensibles. Vale para toda la escena, no por zonas.
+- **Lethargy Resilience** y los rasgos que vuelven tras 1d4 descansos largos (`dadoDeDescansos` en `uso.ts`): se tira el dado y se cuentan los descansos.
+- **A mano:** la desventaja al sol en Percepción (la app no sabe si la prueba depende de la vista) y en las pruebas de las criaturas, y mover la ficha con Zancada. Feather Fall lanzado no deja efecto: se usa «Al suelo».
+  La app no comprueba que se haya descansado antes de cambiar lo elegido.
+- Con dos navegadores: `e2e/mesa-caida-sol.e2e.ts`.
 
 **2026-12-22 · Ataque múltiple como una sola acción** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `multiataque.test.ts`.
 - **`multiataque.ts`** lee el texto del Multiattack y saca sus maneras de hacerlo, con huecos («Bite + Claw + Claw», «Rend + Roar»). Se entiende en todo el compendio menos en el Yuan-ti Malison
