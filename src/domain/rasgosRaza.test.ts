@@ -326,3 +326,14 @@ describe('ningún rasgo de ninguna raza sin clasificar', () => {
     `);
   });
 });
+
+describe('lo que dice la tarjeta', () => {
+  it('cada opción, con lo que gasta: el ácido es una acción; salir del caparazón, la adicional', () => {
+    const coste = (e: Estado, n: string, extra: object = {}) => { const r = prepararRasgo(e, { personajeId: yo(e).id, habilidadId: suyo(e, n).id, ...extra }, {}, () => 1); return r.ok ? r.plan.tarjeta.coste : r.motivo; };
+    const t = de('raza:tortle-mpmm');
+    expect([coste(t, 'Shell Defense'), coste(usar(t, 'Shell Defense'), 'Shell Defense')]).toEqual(['Acción', 'Acción adicional']);
+    const s = de('raza:simic-hybrid-ggr'), a = elegir(s, suyo(s, 'Animal Enhancement'), 'Manta Glide', 'Acid Spit');
+    expect(coste(a, 'Animal Enhancement', { criaturas: ['i1'] })).toBe('Acción');
+    expect(economiaDe(usar(a, 'Animal Enhancement', { criaturas: ['i1'] }), yo(a).id)).toMatchObject({ accion: true });
+  });
+});

@@ -117,11 +117,12 @@ const RAZAS: Regla[] = [
     nombre: /^animal enhancement$/, ed: '2014',
     pon: ({ p, pb, hj }) => {
       const n = nivelTotal(p);
+      const suTexto = (que: string) => (p.habilidades ?? []).find((h) => h.tipo === 'raza' && norm(h.nombre) === 'animal enhancement')?.descripcion?.split('\n').find((x) => x.includes(`${que}. `))?.replace(/^\s*•\s*/, '');
       const acido = tieneMejora(p, 'Acid Spit'), agarra = tieneMejora(p, 'Grappling Appendage');
       return [
-        ...(acido ? [{ id: 'acido', texto: 'Acid Spit', lema: 'Escupes ácido a una criatura a 30 pies: salva DES o lo recibe', objetivos: 'enemigo' as const, dados: `${n >= 17 ? 4 : n >= 11 ? 3 : 2}d10`, tipoDados: 'dano' as const, etiqueta: 'ácido', salvacion: { car: 'des' as const, cd: 8 + hj().mod.con + pb, exito: 'no le afecta' }, icono: 'acid breath' }] : []),
-        ...(agarra ? [{ id: 'agarrar', texto: 'Agarrar con los apéndices', lema: 'Tras golpear con un apéndice, intentas agarrarlo como acción adicional', objetivos: 'yo' as const, dados: undefined, coste: 0, recurso: 'adicional' as const, ataques: 1, pendiente: 'usa Agarrar: ya está pagado.' }] : []),
-        ...(!acido && !agarra ? [{ lema: 'Tus mejoras están siempre puestas: no se usan', objetivos: 'yo' as const, dados: undefined, bloqueo: p.habilidades?.some((h) => h.tipo === 'raza' && norm(h.nombre) === 'animal enhancement' && h.opcionElegida) ? 'Tus mejoras están siempre puestas' : 'Elige antes tu mejora' }] : []),
+        ...(acido ? [{ id: 'acido', texto: 'Acid Spit', recurso: 'accion' as const, descripcion: suTexto('Acid Spit'), lema: 'Escupes ácido a una criatura a 30 pies: salva DES o lo recibe', objetivos: 'enemigo' as const, dados: `${n >= 17 ? 4 : n >= 11 ? 3 : 2}d10`, tipoDados: 'dano' as const, etiqueta: 'ácido', salvacion: { car: 'des' as const, cd: 8 + hj().mod.con + pb, exito: 'no le afecta' }, icono: 'acid breath' }] : []),
+        ...(agarra ? [{ id: 'agarrar', texto: 'Agarrar con los apéndices', descripcion: suTexto('Grappling Appendage'), lema: 'Tras golpear con un apéndice, intentas agarrarlo como acción adicional', objetivos: 'yo' as const, dados: undefined, coste: 0, recurso: 'adicional' as const, ataques: 1, pendiente: 'usa Agarrar: ya está pagado.' }] : []),
+        ...(!acido && !agarra ? [{ lema: 'Tus mejoras están siempre puestas: no se usan', descripcion: undefined, objetivos: 'yo' as const, dados: undefined, bloqueo: p.habilidades?.some((h) => h.tipo === 'raza' && norm(h.nombre) === 'animal enhancement' && h.opcionElegida) ? 'Tus mejoras están siempre puestas' : 'Elige antes tu mejora' }] : []),
       ];
     },
   },

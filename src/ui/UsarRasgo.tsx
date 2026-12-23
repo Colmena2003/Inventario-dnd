@@ -16,7 +16,7 @@ import { condicionDe } from '../domain/condiciones';
 import { opcionesLanzamiento, type OpcionLanzamiento } from '../domain/conjuros';
 import { nombreCar } from '../domain/habilidades';
 import { hoja } from '../domain/hoja';
-import { prepararRasgo, quedanDe, type RecetaRasgo } from '../domain/rasgosAuto';
+import { prepararRasgo, quedanDe, RECURSO_TEXTO, type RecetaRasgo } from '../domain/rasgosAuto';
 import { primerNombre } from '../domain/reglas';
 import type { Estado, HabilidadPj, InvocaDe, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -63,7 +63,8 @@ type PropsRasgo = { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar:
 export function DialogoRasgo(props: PropsRasgo) {
   if (props.receta.id === 'forma-salvaje') return <Suspense fallback={null}><DialogoForma p={props.p} h={props.h} onCerrar={props.onCerrar} /></Suspense>;
   if (props.receta.id === 'revelacion') return <Suspense fallback={null}><DialogoRevelacion p={props.p} h={props.h} receta={props.receta} onCerrar={props.onCerrar} /></Suspense>;
-  return <DialogoReceta {...props} />;
+  // El rasgo de ahora, no el de cuando se abrió: lo que se elige dentro (su dragón, sus mejoras) cambia la ventana
+  return <DialogoReceta {...props} h={props.p.habilidades?.find((x) => x.id === props.h.id) ?? props.h} />;
 }
 
 function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
@@ -73,7 +74,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   useEscape(onCerrar);
 
   const [opcionId, setOpcionId] = useState(receta.opciones?.[0]?.id);
-  const opcion = receta.opciones?.find((o) => o.id === opcionId);
+  const opcion = receta.opciones?.find((o) => o.id === opcionId) ?? receta.opciones?.[0];
   const alcance = opcion?.objetivos ?? receta.objetivos;
   const [objetivoId, setObjetivoId] = useState(() => (alcance === 'aliado' ? masHerido(estado, p) : p.id));
   const candidatos = alcance === 'otro' ? estado.personajes.filter((q) => q.id !== p.id) : estado.personajes;
@@ -192,7 +193,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
 
   const estadoPv = (q: Personaje) => { const hq = hoja(estado, q); return `${hq.pvActual}/${hq.pvMax.total} PV`; };
   const paso = (d: number) => setPuntos((n) => Math.max(0, Math.min(libres, n + d)));
-  const coste = costeDeRasgo(h);
+  const coste = opcion?.sinAccion ? undefined : opcion?.recurso ? RECURSO_TEXTO[opcion.recurso] : costeDeRasgo(h);
   const maximo = receta.paga?.max ?? h.usosMax ?? receta.usos?.max;
   const salvacion = opcion?.salvacion;
   const conCriaturas = alcance === 'enemigo' && (salvacion?.cd != null || !!opcion?.marca);

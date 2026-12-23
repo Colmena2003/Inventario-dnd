@@ -182,6 +182,20 @@ try {
       if (!hay('quieto')) await pagina.mouse.click(en.x, en.y);
       await pagina.waitForTimeout(900);
     }
+    // Botones de lo que se ha abierto, uno tras otro: --clic "Sudario necrótico" (con «|» entre varios; «@Nombre» vuelve a la barra)
+    for (const b of (opcion('clic') ?? '').split('|').filter(Boolean)) {
+      if (b.startsWith('@')) { await pagina.waitForTimeout(4000); await pagina.locator(`.bm [aria-label^="${b.slice(1)}"]`).first().click({ timeout: 5000 }); }
+      else await pagina.locator('button:visible', { hasText: b }).last().click({ timeout: 5000 });
+      await pagina.waitForTimeout(900);
+    }
+    // Dónde se apunta un área, en casillas desde su ficha: --apunta 0,2 (con --quieto, sin confirmarla)
+    if (opcion('apunta')) {
+      const [dx, dy] = opcion('apunta')!.split(',').map(Number), b = (await pagina.locator('.mf').nth(pj).boundingBox())!;
+      const en = { x: b.x + b.width / 2 + dx * b.width, y: b.y + b.height / 2 + dy * b.width };
+      await pagina.mouse.move(en.x, en.y, { steps: 6 });
+      await pagina.waitForTimeout(500);
+      if (!hay('quieto')) { await pagina.mouse.click(en.x, en.y); await pagina.waitForTimeout(2500); }
+    }
     // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
     if (opcion('luego')) {
       await pagina.waitForTimeout(4500);

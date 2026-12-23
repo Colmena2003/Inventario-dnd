@@ -246,7 +246,9 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
     gasto,
   ].filter(Boolean).join('; ') || (u.coste ? `Gasta su ${ACCION[u.coste]}${usos ? ' y un uso' : ''} y deja su texto en el registro` : 'Gasta un uso y deja su texto en el registro');
   const opcion: OpcionRasgo = {
-    id: 'usar', texto: h.nombre, lema: lema.charAt(0).toUpperCase() + lema.slice(1), objetivos, descripcion: u.parrafo,
+    id: 'usar', texto: h.nombre, lema: lema.charAt(0).toUpperCase() + lema.slice(1), objetivos,
+    // Un rasgo de raza ya es solo su texto: entero, y no el párrafo que cuenta los usos
+    descripcion: h.tipo === 'raza' ? h.descripcion : u.parrafo,
     ...(u.paga?.libre && (paga || pagaForma != null) ? { libre: true } : u.paga && (paga || pagaForma != null) ? { coste: u.paga.n } : {}),
     ...(dados ? { dados, tipoDados, ...(temporales ? { temporales: true, etiqueta: 'PV temporales' } : u.dados!.tipo === 'reduce' ? { etiqueta: 'Reduce el daño' } : u.dados!.etiqueta ? { etiqueta: u.dados!.etiqueta } : {}) } : {}),
     ...(u.salvacion && objetivos === 'enemigo' ? {

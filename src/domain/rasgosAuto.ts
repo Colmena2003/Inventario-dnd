@@ -682,6 +682,8 @@ export type ResultadoRasgo = { ok: true; plan: PlanRasgo } | { ok: false; motivo
 
 const veneno = (p: Personaje) => p.condiciones.find((c) => condicionDe(c) === 'envenenado');
 
+export const RECURSO_TEXTO = { accion: 'Acción', adicional: 'Acción adicional', reaccion: 'Reacción' };
+
 /** Comprueba la elección y saca los números. `bonos`: para las curaciones que suman el modificador de conjuros. */
 export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro = {}, generar?: (caras: number) => number): ResultadoRasgo {
   const p = e.personajes.find((x) => x.id === el.personajeId);
@@ -907,6 +909,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     : op?.trae && el.invoca ? `${quien} trae ${el.invoca.cuantas > 1 ? `${el.invoca.cuantas} × ` : ''}${el.invoca.ficha.nombre}`
     : plantilla ? `${quien}: ${(cambio ?? r.lema).replace(/^\p{Lu}(?!\p{Lu})/u, (x) => x.toLowerCase())}`
     : conEtiqueta ?? (r.id === 'texto' ? 'usado' : op?.texto) ?? 'usado';
+  // Una opción puede gastar otra cosa que el rasgo (salir del caparazón, volver a su aspecto) o nada
+  const costeTarjeta = op?.sinAccion ? undefined : op?.recurso ? RECURSO_TEXTO[op.recurso] : costeDeRasgo(h);
   return {
     ok: true,
     plan: {
@@ -929,7 +933,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
         tipo: efecto || marcado ? 'mejora' : cura ? 'curacion' : formula ? 'dano' : 'utilidad', nivel: 0, nivelEspacio: espacio?.nivel ?? 0,
         ...(espacio?.pacto ? { pacto: true } : {}),
-        ...(costeDeRasgo(h) ? { coste: costeDeRasgo(h) } : {}), ...(gastos.length ? { gasto: gastos.join(' · ') } : {}),
+        ...(costeTarjeta ? { coste: costeTarjeta } : {}), ...(gastos.length ? { gasto: gastos.join(' · ') } : {}),
         tiradas: [...(tirada ? [{ tipo: tipoDados, ...(etiqueta ? { etiqueta } : {}), tirada }] : []), ...(tiradaCura ? [{ tipo: 'curacion' as const, tirada: tiradaCura }] : [])],
         objetivos: [...(cambios.length ? [{ personajeId: objetivo.id, nombre: quien, cambios }] : []), ...(curado && trasCura ? [{ personajeId: curado.id, nombre: primerNombre(curado.nombre), cambios: [`Recupera ${trasCura.despues - trasCura.antes} PV (${trasCura.antes} → ${trasCura.despues})`] }] : []), ...vistasAliados, ...objetivosSalv],
         ...(salvR ? { salvacion: salvR } : {}),
