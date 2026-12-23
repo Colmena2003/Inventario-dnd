@@ -13,7 +13,7 @@ import { cdPorDano, fijarSalvacionesMuerte, SALVACIONES_MUERTE } from './automat
 import { ABREV_CAR } from './catalogo';
 import { colchon, pvGuarda } from './guardas';
 import { azar, total, type Tirada } from './dados';
-import { ventajaContraConjuros } from './resistenciaMagica';
+import { condicionesDe, ventajaContraCondicion, ventajaContraConjuros } from './resistenciaMagica';
 import { incapaz, NOMBRE_PRUEBA, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
 import { tirarSalvacion } from './salvaciones';
 import type { Caracteristica, DetalleCondicion, EfectoTemporal, EntradaRegistro, Estado, GolpeObjetivo, ResultadoObjetivo, SalvacionTirada, TarjetaLanzamiento } from './tipos';
@@ -116,7 +116,9 @@ export function prepararSalvacionPendiente(e: Estado, entradaId: string, actorId
       dados: t.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: t.modificador, ...(t.modo ? { modo: t.modo } : {}), ...(nada ? { falla: true as const } : {}),
     } };
   }
-  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja, p.ventaja ?? (x.lanzamiento.rasgo ? undefined : ventajaContraConjuros(e, actorId, p.car, x.lanzamiento.criatura ?? x.quien)));
+  const s = tirarSalvacion(e, actorId, p.car, p.cd, `Salvación de ${ABREV_CAR[p.car]} · ${x.lanzamiento.nombre} (CD ${p.cd})`, generar, p.desventaja, p.ventaja ?? (x.lanzamiento.rasgo ? undefined : ventajaContraConjuros(e, actorId, p.car, x.lanzamiento.criatura ?? x.quien))
+    // [5e] «Advantage on saving throws against being charmed»: si lo que está en juego es esa condición
+    ?? ventajaContraCondicion(e, actorId, condicionesDe(p.falla), p.falla?.partes?.map((y) => y.tipo)));
   if (!s) return { ok: false, motivo: 'Ese personaje ya no está' };
   const t = s.tirada;
   const salvacion: SalvacionTirada = {

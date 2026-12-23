@@ -10,7 +10,8 @@ import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subcl
 import { ARMAS, CARACTERISTICAS, datosClase, HABILIDADES, NOMBRE_CAR, TIPOS_DANO } from '../domain/catalogo';
 import { idiomasDe } from '../domain/idiomas';
 import { ElegirIdiomas } from './ElegirIdiomas';
-import { clave, competenciasEquipo, GRUPOS_ARMAS, HERRAMIENTAS_CONOCIDAS, NOMBRE_ARMADURA_COMP, nombreArmaComp, nombreHerramienta, type CompArmadura } from '../domain/competenciasEquipo';
+import { clave, competenciasEquipo, GRUPOS_ARMAS, NOMBRE_ARMADURA_COMP, nombreArmaComp, nombreHerramienta, type CompArmadura } from '../domain/competenciasEquipo';
+import { HERRAMIENTAS_CONOCIDAS } from '../domain/herramientasManual';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
 import { personajeVacio } from '../domain/personajes';

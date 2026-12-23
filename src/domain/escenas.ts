@@ -55,6 +55,8 @@ export interface Escena {
   luces?: LuzEscena[];
   /** La visión dinámica (M-7): con ella, cada jugador ve lo que ven sus fichas. Sin ella, se ve todo (salvo la niebla). */
   vision?: AjustesVision;
+  /** Le da el sol de lleno (sol.ts): los ataques de quien es sensible a él van con desventaja. */
+  sol?: true;
   creada: number;
   actualizada: number;
 }
@@ -132,6 +134,7 @@ export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'
   visible?: boolean; cuadricula?: CambiosCuadricula; dificil?: ZonaDificil[] | null;
   /** Enciende la visión con estos ajustes (los que se pasen; el resto, como estaban); null la apaga. */
   vision?: CambiosVision | null;
+  sol?: boolean;
 };
 
 /** Por qué no valen estos ajustes de visión (null si valen). */
@@ -242,7 +245,7 @@ export function nombreCopia(nombre: string, nombres: string[]): string {
 
 /** Aplica unos cambios a una escena (carpeta '' o mapaId '' los quitan; visible false la deja preparada). */
 export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
-  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, dificil: _d, vision: _vi, ...base } = x;
+  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, dificil: _d, vision: _vi, sol: _s, ...base } = x;
   const dificil = c.dificil !== undefined ? c.dificil : x.dificil;
   const vision = c.vision === null ? undefined : c.vision !== undefined ? limpiarVision({ ...x.vision, ...c.vision }) : x.vision;
   const carpeta = c.carpeta !== undefined ? c.carpeta.trim() : x.carpeta;
@@ -258,6 +261,7 @@ export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
     ...(cuadricula && Object.keys(cuadricula).length ? { cuadricula } : {}),
     ...(dificil?.length ? { dificil } : {}),
     ...(vision ? { vision } : {}),
+    ...((c.sol ?? x.sol) ? { sol: true as const } : {}),
     actualizada: ahora,
   };
 }

@@ -14,6 +14,8 @@ import { costeDeRasgo } from '../domain/circulosDruida';
 import { mantieneForma } from '../domain/polimorfar';
 import { gastoForma } from '../domain/formaSalvaje';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
+import { ElegirDeRaza } from './ElegirDeRaza';
+import { faltaElegirRaza } from '../domain/elegirRaza';
 import { usoDirecto } from '../domain/recetaTexto';
 import { gastoAPreguntar } from '../domain/economia';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -118,7 +120,7 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
   }
   if (receta) {
     const pulsar = () => {
-      if (!usoDirecto(receta) || gastoAPreguntar(estado, p.id, h.id)) { setUsando(true); return; }
+      if (!usoDirecto(receta) || faltaElegirRaza(p, h) || gastoAPreguntar(estado, p.id, h.id)) { setUsando(true); return; }
       const r = usarRasgo({ personajeId: p.id, habilidadId: h.id });
       avisar(r.ok ? r.texto : r.motivo, !r.ok);
     };
@@ -353,6 +355,8 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       )}
 
       <UsosRasgo h={h} acciones={acciones} />
+      {/* Antes del texto, que en una raza es largo: si falta elegir algo, se ve */}
+      <ElegirDeRaza p={p} h={h} />
 
       {salv && (salv.alFallar || salv.exito) && (
         <div className="rs-salv">

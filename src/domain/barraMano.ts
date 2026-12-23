@@ -8,6 +8,7 @@
 // columnas y marcan las tres zonas (acciones | conjuros | objetos) donde caen solos los iconos que aún no se han colocado.
 // Lo quitado se aparta a una bandeja y se puede devolver. Todo eso es de cada navegador y de cada personaje.
 
+import { mejoraSinUso } from './elegirRaza';
 import { esAccionActiva } from './accionesActivas';
 import { rasgoCirculo } from './circulosDruida';
 import { esRasgoForma } from './formaSalvaje';
@@ -114,7 +115,8 @@ export function contenidoBarra(habilidades: HabilidadPj[], conjurosObjeto: Habil
   const orden = (h: HabilidadPj) => (esAccionActiva(h) ? -1 : nivelDeConjuro(h));
   const conjuros = [...habilidades, ...conjurosObjeto].filter(esConjuroDeBarra);
   return {
-    acciones: habilidades.filter((h) => esAccionDeBarra(h) || (!esConjuro(h) && conReceta(h))),
+    // Lo elegido que está siempre puesto (las mejoras del Simic Hybrid) no ocupa sitio
+    acciones: habilidades.filter((h) => !mejoraSinUso(h) && (esAccionDeBarra(h) || (!esConjuro(h) && conReceta(h)))),
     conjuros: conjuros.map((h, i) => ({ h, i })).sort((a, b) => orden(a.h) - orden(b.h) || a.i - b.i).map((x) => x.h),
     objetos: objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === personajeId && !o.equipadoEn && usable(o)),
   };

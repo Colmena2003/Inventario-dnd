@@ -14,6 +14,8 @@
 
 import { ARMAS } from './catalogo';
 import type { Edicion } from './ediciones';
+import { equipoDelDescanso, vaDeOtraVariante } from './elegirRaza';
+import { HERRAMIENTAS_ES } from './herramientasManual';
 import { competenciasMulticlase } from './multiclase';
 import type { HabilidadPj, Modificador, Objeto, Personaje, TipoArmadura } from './tipos';
 
@@ -62,29 +64,13 @@ function armaPorNombre(t: string): string | null {
   return null;
 }
 
-/** [5e] Las herramientas del manual en inglés con su nombre en español: así «thieves' tools» y «herramientas de ladrón» son una. */
-const HERRAMIENTAS_ES: Record<string, string> = {
-  "alchemist's supplies": 'útiles de alquimista', "brewer's supplies": 'útiles de cervecero', "calligrapher's supplies": 'útiles de calígrafo',
-  "carpenter's tools": 'herramientas de carpintero', "cartographer's tools": 'herramientas de cartógrafo', "cobbler's tools": 'herramientas de zapatero',
-  "cook's utensils": 'utensilios de cocinero', "glassblower's tools": 'herramientas de soplador de vidrio', "jeweler's tools": 'herramientas de joyero',
-  "leatherworker's tools": 'herramientas de peletero', "mason's tools": 'herramientas de albañil', "painter's supplies": 'útiles de pintor',
-  "potter's tools": 'herramientas de alfarero', "smith's tools": 'herramientas de herrero', "tinker's tools": 'herramientas de manitas',
-  "weaver's tools": 'herramientas de tejedor', "woodcarver's tools": 'herramientas de tallador', 'disguise kit': 'útiles para disfrazarse',
-  'forgery kit': 'útiles para falsificar', 'herbalism kit': 'útiles de herborista', "navigator's tools": 'herramientas de navegante',
-  "poisoner's kit": 'útiles de envenenador', "thieves' tools": 'herramientas de ladrón',
-  'vehicles (land)': 'vehículos terrestres', 'vehicles (water)': 'vehículos acuáticos', 'vehicles (air)': 'vehículos aéreos', 'vehicles (space)': 'vehículos espaciales',
-};
-
-/** Las herramientas del manual, en español, para elegirlas a mano. */
-export const HERRAMIENTAS_CONOCIDAS = Object.values(HERRAMIENTAS_ES).sort((a, b) => a.localeCompare(b, 'es'));
-
 /** El nombre de una herramienta en español, en minúscula; si no es del manual, tal cual. */
 export const nombreHerramienta = (h: string): string => {
   const k = h.trim().toLowerCase().replace(/[’`]/g, "'");
   return HERRAMIENTAS_ES[k] ?? k;
 };
 
-const ES_HERRAMIENTA = /tools?\b|kit\b|supplies|utensils|instrument|set\b|herramienta|[uú]til(es|aje)|utensilios|juego de|vehicles?/i;
+const ES_HERRAMIENTA = /tools?\b|kit\b|supplies|utensils|instrument|set\b|herramienta|[uú]til(es|aje)|utensilios|juego de|vehicles?|veh[ií]culos?/i;
 const ES_ELECCION = /^\s*(?:gaming sets?|musical instruments?)\s*$|chosen|those|these|choice|choose|elegir|elige|any\b|anyMusical|one type|one other|two other|three\b|\d+ herramientas?|un instrumento|una herramienta/i;
 
 type Contexto = 'armadura' | 'armas' | 'herramientas' | null;
@@ -236,8 +222,10 @@ export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' |
       continue;
     }
     for (const m of (h.modificadores ?? []) as Modificador[]) {
-      if (m.objetivo === 'nota' && m.texto && PREFIJO_NOTA.test(m.texto)) sumarLista(leerCompetencias(m.texto.replace(PREFIJO_NOTA, '')));
+      if (m.objetivo === 'nota' && m.texto && PREFIJO_NOTA.test(m.texto) && !vaDeOtraVariante(h, m)) sumarLista(leerCompetencias(m.texto.replace(PREFIJO_NOTA, '')));
     }
+    // Las que su raza vuelve a elegir tras cada descanso largo
+    for (const x of equipoDelDescanso(h)) sumarLista(leerCompetencias(x));
     if (h.descripcion && (h.tipo === 'clase' || h.tipo === 'subclase' || !h.tipo)) for (const f of frasesDeRasgo(h.descripcion)) sumarLista(leerCompetencias(f));
   }
   const c = p.competencias;
@@ -245,6 +233,12 @@ export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' |
   // Sin ninguna clase conocida (compañeros, criaturas, clases caseras), no se sabe: competente con todo
   if (!conocidas) return { armas: null, armaduras: null, herramientas };
   return { armas: unir(armas, c?.armas ?? []), armaduras: unir(armaduras, (c?.armaduras ?? []) as CompArmadura[]), herramientas };
+}
+
+/** ¿Es ya competente con esa arma o herramienta, por su nombre en español? */
+export function yaCompetente(c: CompetenciasEquipo, nombre: string): boolean {
+  const arma = ARMAS.find((a) => a.nombre === nombre);
+  return arma ? !!c.armas && competenteConArma(c, { nombre: arma.nombre, tipoArma: arma.tipoArma, propiedades: arma.propiedades }) : c.herramientas.includes(nombreHerramienta(nombre));
 }
 
 /** Qué arma del catálogo es un objeto (por `armaBase` o su nombre), para saber su categoría y propiedades. */

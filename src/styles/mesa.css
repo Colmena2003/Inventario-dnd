@@ -569,6 +569,12 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-flotante .mf-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: #d8ccb3; cursor: pointer; }
 .mf-flotante .mf-pies { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .mf-flotante.mf-alt .mf-pies { justify-content: space-between; }
+/* Caerse desde donde está (caida.ts): lo que tira y, si puede, planear o frenar */
+.mf-caidas { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(238, 220, 176, .3); }
+.mf-caidas .btn { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.mf-caidas .btn small { font-family: var(--f-texto, inherit); font-variant: normal; text-transform: none; letter-spacing: 0; }
+.mf-caidas .btn > span { display: inline-flex; align-items: center; gap: 6px; }
+
 
 /* Las asas de la ficha elegida (el Máster, como en Roll20): un marco fino con ocho cuadraditos para estirarla y,
    arriba a la derecha, el de girarla. Miden lo mismo en pantalla a cualquier zoom (--iz) */

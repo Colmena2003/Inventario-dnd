@@ -11,6 +11,7 @@ import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import { darHeroica, heroicaAlDescansar } from './inspiracionHeroica';
 import { hoja } from './hoja';
+import { rasgoRacial } from './pasivasRaza';
 import { norm } from './texto';
 import { cambiarPv } from './personajes';
 import { descansar as descansarHambre, primerNombre } from './reglas';
@@ -87,12 +88,15 @@ export interface CuraDados {
 export function tirarDadosGolpe(e: Estado, p: Personaje, gasto: GastoDados, generar: (caras: number) => number = azar): CuraDados | null {
   const con = hoja(e, p).mod.con;
   const min = MIN_POR_DADO[edicionPj(e, p)];
+  const sangreNegra = !!rasgoRacial(p, /^black blood healing$/);
   const dados: CuraDados['dados'] = [];
   let cura = 0;
   for (const g of dadosGolpeDe(p)) {
     const n = Math.max(0, Math.min(g.total - g.usados, Math.floor(gasto[g.caras] ?? 0)));
     for (let i = 0; i < n; i++) {
-      const valor = generar(g.caras);
+      let valor = generar(g.caras);
+      // [2014] Black Blood Healing (verdan): «When you roll a 1 or 2 on any Hit Die … you can reroll the die and must use the new roll»
+      if (sangreNegra && valor <= 2) valor = generar(g.caras);
       dados.push({ tipo: `d${g.caras}`, valor });
       cura += Math.max(min, valor + con);
     }

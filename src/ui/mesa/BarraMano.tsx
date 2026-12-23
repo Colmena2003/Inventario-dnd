@@ -23,6 +23,7 @@ import { sinRasgosPropios } from '../../domain/transformaciones';
 import { costeDeRasgo } from '../../domain/circulosDruida';
 import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
 import { agotado, quedanDe, recetaDe } from '../../domain/rasgosAuto';
+import { faltaElegirRaza } from '../../domain/elegirRaza';
 import { objetivoUnico, usoDirecto } from '../../domain/recetaTexto';
 import { gastoAPreguntar } from '../../domain/economia';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
@@ -363,6 +364,8 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const receta = recetaDe(estado, p, x);
     if (receta) {
       if (agotado(x, receta)) { avisar(`${x.nombre}: sin usos${x.recarga ? ` (${textoRecarga(x.recarga)})` : ''}`, true); return; }
+      // Le falta elegir su dragón o su mejora: se elige en la ventana
+      if (faltaElegirRaza(p, x)) { setUsando(x); return; }
       // Sin nada que elegir (ni a quién ni cuánto), un clic lo usa
       if (usoDirecto(receta) && !gastoAPreguntar(estado, p.id, x.id)) {
         const r = usarReceta({ personajeId: p.id, habilidadId: x.id });

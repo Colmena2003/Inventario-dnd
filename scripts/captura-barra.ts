@@ -10,6 +10,7 @@
 // vida al personaje: -7 hace 7 de daño, 5 cura 5; la captura sale a mitad de la animación), --dom (lista los iconos).
 // --clase clase:cleric-2024 --sub subclase:cleric-light-2024 --nivel 6 (el personaje pasa a ser ese, con todos sus rasgos del
 // compendio y como los deja el creador), --dm (entra como Máster), --usar "Warding Flare" (pulsa ese botón de la barra) y
+// --raza raza:tortle-mpmm (con --clase: esa raza, con sus rasgos separados), --mejora "Animal Enhancement=Nimble Climber, Acid Spit" (lo que elige de ella) y
 // --rasgos "Sentinel,Interception" (dotes, opciones o rasgos sueltos del compendio que se le ponen), --ataque da|falla|aliado|espera (el
 // lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
 // --bicho "Adult Black Dragon@2014" (con --tablero y --dm, el lobo pasa a ser esa criatura del compendio y es la que se maneja),
@@ -37,7 +38,7 @@ try {
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho, raza, mejora }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -69,6 +70,13 @@ try {
     if (rasgos.length) {
       const listas = (await Promise.all(['dotes', 'opciones', 'razas'].map(async (n) => (await fetch(`/src/data/compendio/${n}.json`)).json()))).flat() as { nombre: string; version?: string; descripcion: string }[];
       p.habilidades = [...(p.habilidades ?? []), ...rasgos.map((n: string, i: number) => ({ ...(listas.find((x) => x.nombre === n && x.version === (p.edicion ?? '2024')) ?? listas.find((x) => x.nombre === n) ?? { descripcion: '' }), id: `x${i}`, nombre: n, tipo: listas.some((x) => x.nombre === n && (x as { categoria?: string }).categoria === 'raza') ? 'raza' : 'dote' }))] as never;
+    }
+    if (raza) {
+      const r = (await (await fetch('/src/data/compendio/razas.json')).json()).find((x: { id: string }) => x.id === raza);
+      const { ajustarUsosPorNivel } = await import('/src/domain/rasgosAuto.ts');
+      Object.assign(p, { raza: r.nombre, edicion: r.version, velocidad: r.velocidad, habilidades: [...(p.habilidades ?? []).filter((h) => h.tipo !== 'raza'), { id: 'raza', nombre: r.nombre, tipo: 'raza', compendioId: r.id, descripcion: r.descripcion, modificadores: r.modificadores }] });
+      Object.assign(p, ajustarUsosPorNivel(e, p.id).personajes[pj]);
+      if (mejora) p.habilidades = p.habilidades!.map((h) => (h.nombre === mejora.split('=')[0] ? { ...h, opcionElegida: mejora.split('=')[1] } : h));
     }
     if (heroica) {
       const { efectoHeroica } = await import('/src/domain/inspiracionHeroica.ts');
@@ -128,7 +136,7 @@ try {
     const cid = crearLocal(e);
     localStorage.setItem('captura-cid', JSON.stringify(cid));
     guardarRol(cid, dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho') });
+  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho'), raza: opcion('raza'), mejora: opcion('mejora') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -173,6 +181,20 @@ try {
       await pagina.mouse.move(en.x, en.y, { steps: 4 });
       if (!hay('quieto')) await pagina.mouse.click(en.x, en.y);
       await pagina.waitForTimeout(900);
+    }
+    // Botones de lo que se ha abierto, uno tras otro: --clic "Sudario necrótico" (con «|» entre varios; «@Nombre» vuelve a la barra)
+    for (const b of (opcion('clic') ?? '').split('|').filter(Boolean)) {
+      if (b.startsWith('@')) { await pagina.waitForTimeout(4000); await pagina.locator(`.bm [aria-label^="${b.slice(1)}"]`).first().click({ timeout: 5000 }); }
+      else await pagina.locator('button:visible', { hasText: b }).last().click({ timeout: 5000 });
+      await pagina.waitForTimeout(900);
+    }
+    // Dónde se apunta un área, en casillas desde su ficha: --apunta 0,2 (con --quieto, sin confirmarla)
+    if (opcion('apunta')) {
+      const [dx, dy] = opcion('apunta')!.split(',').map(Number), b = (await pagina.locator('.mf').nth(pj).boundingBox())!;
+      const en = { x: b.x + b.width / 2 + dx * b.width, y: b.y + b.height / 2 + dy * b.width };
+      await pagina.mouse.move(en.x, en.y, { steps: 6 });
+      await pagina.waitForTimeout(500);
+      if (!hay('quieto')) { await pagina.mouse.click(en.x, en.y); await pagina.waitForTimeout(2500); }
     }
     // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
     if (opcion('luego')) {

@@ -14,6 +14,7 @@ import { DANO_CONJUROS } from './actor';
 import { reglaDe, condicionDe } from './condiciones';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
+import { rasgoRacial } from './pasivasRaza';
 import { ESPACIO_PIES } from './distancias';
 import { casillasDe, fichasDe, type Ficha } from './fichas';
 import { modificador } from './reglas';
@@ -203,7 +204,9 @@ export function danoExtraCac(p: Pick<Personaje, 'habilidades'>): { dado: string;
 /** Suerte del mediano (rasgo de raza, no la dote): repite los 1 naturales del d20 de ataques, pruebas y salvaciones. */
 export function suerteMediano(p: Pick<Personaje, 'habilidades'>): { repetir: number; origen: string } | null {
   const h = (p.habilidades ?? []).find((x) => es(x, ['Lucky', 'Suerte', 'Afortunado', 'Suerte del mediano']) && (x.tipo === 'raza' || !!x.compendioId?.startsWith('raza:')));
-  return h ? { repetir: 1, origen: h.nombre } : null;
+  // El rasgo va dentro del de la raza entera: «Lucky» en 2014 y «Luck» en 2024 (medianos y kithkin)
+  const origen = h?.nombre ?? rasgoRacial(p, /^luck(?:y)?$/);
+  return origen ? { repetir: 1, origen } : null;
 }
 
 /** Talento fiable del pícaro: en las pruebas de habilidad con competencia, un d20 de 9 o menos cuenta como 10. */
@@ -224,7 +227,7 @@ export function critExtraArma(p: Pick<Personaje, 'habilidades' | 'clases'>, ed: 
   const nb = nivelDe(p, BARBARO);
   const dados = nb >= 17 ? 3 : nb >= 13 ? 2 : nb >= 9 || (brutal && !nb) ? 1 : 0;
   if (brutal && dados) r.push({ dado: `${dados}d${cara}`, origen: brutal.nombre.replace(/\s*\(.*\)$/, '') });
-  const salvaje = tiene(p, NOMBRES.ataquesSalvajes);
-  if (salvaje) r.push({ dado: `1d${cara}`, origen: salvaje.nombre });
+  const salvaje = tiene(p, NOMBRES.ataquesSalvajes)?.nombre ?? rasgoRacial(p, /^savage attacks$/);
+  if (salvaje) r.push({ dado: `1d${cara}`, origen: salvaje });
   return r;
 }
