@@ -68,8 +68,8 @@ Pruebas: `avanceRaza.test.ts`, `conjurosOtorgados.test.ts`, `scripts/5etools/cur
   subir; se cambia en Rasgos (`SelectorCarConjuros`).
 - **Datos:** usos, niveles y «también con tus espacios» corregidos con el texto (`curadoConjurosRaza.ts`), y el aumento duplicado de 14 subrazas de 2014
   (`curadoAumentosRaza.ts`), con las dos habilidades del dhampir y el reborn, y las de más de tres semielfos del SCAG. Los dos corren también en el importador.
-- **Personajes de antes:** `conjurosAlDia` repara sus conjuros al abrir la ficha (`FichaAlDia.tsx`). Los aumentos de más ya guardados **no** se tocan: hay que revisarlos a mano.
-- El truco que se cambia tras un descanso largo (alto elfo y Lorwyn de 2024, khoravar): `cambiarTrucoRaza` y `creador/TrucoDeRaza.tsx`. La ficha no comprueba que se haya descansado.
+- **Personajes de antes:** `conjurosAlDia` repara sus conjuros al abrir la ficha (`FichaAlDia.tsx`). Los aumentos de más ya guardados no se tocan solos: se corrigen con un botón (2026-12-23, «Remate de las razas», en ESTADO-MESA).
+- El truco que se cambia tras un descanso largo (alto elfo y Lorwyn de 2024, khoravar): `cambiarTrucoRaza` y `creador/TrucoDeRaza.tsx`. La ficha lo deja cambiar una vez por descanso largo.
 - El verdan es pequeño hasta el nivel 5 (`conTamanoDeNivel`).
 
 **2026-12-22 · Los tres huecos que quedaban en el creador** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `variantesTasha.test.ts`. Auditoría: 3 → 0.

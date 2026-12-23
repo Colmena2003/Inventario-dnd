@@ -15,6 +15,7 @@ import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjur
 import { conCaracteristica, faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOtorgados';
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
+import { conEleccionDeOrigen, eleccionDeOrigen, razaConVariante, soloConRaza } from './elegirRaza';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { leerCompetencias } from './competenciasEquipo';
 import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
@@ -162,7 +163,7 @@ export const decisionesDe = (b: Pick<Borrador, 'niveles'>, n: number): Decisione
 export function elegidoDe(b: Borrador, cat: Catalogo): Elegido {
   const clase = cat.clases.find((c) => c.id === b.claseId);
   const trasfondo = cat.trasfondos.find((t) => t.id === b.trasfondoId);
-  const raza = cat.razas.find((r) => r.id === b.razaId);
+  const raza = razaConVariante(cat.razas.find((r) => r.id === b.razaId), b.raza?.deRaza);
   const doteRaza = raza?.dote ? dotesDeRaza(cat, raza).find((d) => d.id === b.doteRaza?.doteId) : undefined;
   return {
     clase, trasfondo, raza, dote: cat.dotes.find((d) => !!trasfondo?.dote?.id && d.id === trasfondo.dote.id), ...(doteRaza ? { doteRaza } : {}),
@@ -434,6 +435,9 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
     const ef = razaEfectiva(b, el.raza)!;
     const m = motivo(() => rasgoDeEntrada(ef, 'x', sinReparto(ef, b.raza)));
     if (m) r.origen.push(`${el.raza.nombre}: ${m}`);
+    // Lo que su texto deja elegir: las mejoras del Simic Hybrid, el dragón del Draconblood, el rasgo de los semielfos de un linaje
+    const x = eleccionDeOrigen(conEleccionDeOrigen(soloConRaza(el.raza, nivelTotalBorrador(b)), b.raza?.deRaza))?.x;
+    if (x && x.elegidas.length < x.cuantas) r.origen.push(`${el.raza.nombre}: elige ${x.titulo.charAt(0).toLowerCase()}${x.titulo.slice(1)}`);
     // La dote que da la raza (humano variante; humano de 2024, una de origen)
     if (el.raza.dote) {
       if (!el.doteRaza) r.origen.push(`${el.raza.nombre}: elige ${el.raza.dote.tipo === 'Origen' ? 'una dote de origen' : 'una dote'}`);
@@ -569,7 +573,7 @@ export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: (
     p = entrarEnClase(p, c, x, ids);
     for (let n = 1; n <= x.nivel; n++) p = aplicarNivel(p, cat, c, n, decisionesDeExtra(x, n), ids, nivelMaxConjuro(c, x.nivel));
   }
-  p = conTamanoDeNivel(p);
+  p = conEleccionDeOrigen(conTamanoDeNivel(p), b.raza?.deRaza);
   return competencias ? { ...p, habilidades: [...(p.habilidades ?? []), competencias] } : p;
 }
 
@@ -605,7 +609,7 @@ export function vistaPrevia(e: Estado, b: Borrador, cat: Catalogo): Personaje {
       acum = sig;
     }
   }
-  if (acum.clases.length) return acum;
+  if (acum.clases.length) return conEleccionDeOrigen(acum, b.raza?.deRaza);
   const pv = Math.max(1, el.clase.dadoGolpe + modificador(p.con));
   return { ...acum, clases: [{ clase: el.clase.nombre, nivel: 1 }], pvMax: pv, pvActual: pv };
 }

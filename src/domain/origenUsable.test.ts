@@ -21,7 +21,7 @@ import { esMejoraAtaque } from './mejorasAtaque';
 import { evitaCaer } from './pasivasNivel';
 
 interface Entrada { id: string; nombre: string; version: Edicion; fuente: string; descripcion: string; tipo?: string; tiradas?: HabilidadPj['tiradas'] }
-const HACE: (keyof OpcionRasgo)[] = ['dados', 'salvacion', 'efecto', 'efectoFallo', 'condicion', 'condicionYo', 'comunes', 'dadoGolpe', 'quita', 'pendiente', 'repone', 'temporales', 'gastaPies', 'ataques'];
+const HACE: (keyof OpcionRasgo)[] = ['dados', 'salvacion', 'efecto', 'efectoFallo', 'condicion', 'condicionYo', 'comunes', 'dadoGolpe', 'quita', 'pendiente', 'repone', 'temporales', 'gastaPies', 'ataques', 'mueve'];
 
 /** Los que hacen lo suyo dentro de otra cosa: la orden del familiar sale en su conjuro (companeros.ts). */
 const EN_OTRO_SITIO = { 'Investment of the Chain Master': 'companeros.ts', 'Animal Enhancement': 'elegirRaza.ts: aquí aún no ha elegido mejora (rasgosRaza.test.ts)' };

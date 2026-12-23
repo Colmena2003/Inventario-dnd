@@ -7,6 +7,7 @@
 import { conjuroPorNombre } from './conjurosSubclase';
 import { caracteristica, modsHabilidades } from './efectos';
 import type { EntradaConjuro } from './compendio';
+import { varianteSinConjuros } from './elegirRaza';
 import { bonoCompetencia, nivelTotal } from './reglas';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
 
@@ -317,6 +318,11 @@ export function conjurosAlDia(p: Personaje, entradas: ConConjuros[], conjuros: E
   const poner = (f: (h: HabilidadPj) => HabilidadPj) => { const r = habilidades.map(f); if (r.some((h, i) => h !== habilidades[i])) habilidades = r; };
   for (const x of entradas) {
     if (!x.conjuros?.length || !habilidades.some((h) => h.compendioId === x.id && h.tipo !== 'conjuro')) continue;
+    // El semielfo que eligió Swim o Fleet of Foot en vez de Drow Magic o Cantrip: sin esos conjuros
+    if (varianteSinConjuros(rasgoQueDa(habilidades, x) ?? { id: '' })) {
+      if (habilidades.some((h) => h.origen === x.id && h.conjuro)) habilidades = habilidades.filter((h) => h.origen !== x.id || !h.conjuro);
+      continue;
+    }
     const previa = eleccionPrevia(x, habilidades, conjuros);
     const l = listaDe(x, previa);
     if (!l) continue;

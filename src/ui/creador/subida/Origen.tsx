@@ -3,11 +3,13 @@
 
 import { NOMBRE_CAR } from '../../../domain/catalogo';
 import type { AvanceOrigen } from '../../../domain/avanceRaza';
+import { alternarDeOrigen, conEleccionDeOrigen, eleccionDeOrigen } from '../../../domain/elegirRaza';
 import type { DecisionesNivel } from '../../../domain/progresion';
 import type { Personaje } from '../../../domain/tipos';
 import { useCofre } from '../../../store/cofre';
 import { hoja } from '../../../domain/hoja';
 import { conSigno } from '../../../domain/reglas';
+import { CartasDeRaza } from '../../ElegirDeRaza';
 import { IconoRasgo } from '../../glifos';
 import { iconoCar } from '../../iconosEleccion';
 import { TextoRasgo } from '../../TablasRasgo';
@@ -15,11 +17,17 @@ import { TextoRasgo } from '../../TablasRasgo';
 export function PasoOrigenNivel({ l, antes, d, onCambio }: { l: AvanceOrigen[]; antes: Personaje; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void }) {
   const { estado } = useCofre();
   const mod = hoja(estado, antes).mod;
+  /** Lo que su raza deja elegir a este nivel; lo que ya tenía sale puesto y no se toca aquí. */
+  const elegir = (p: Personaje) => {
+    const x = eleccionDeOrigen(conEleccionDeOrigen(p, d.deRaza))?.x, ya = eleccionDeOrigen(p)?.x.elegidas ?? [];
+    return x && <CartasDeRaza x={x} ya={(o) => ya.includes(o.nombre)} onElegir={(n) => onCambio({ ...d, deRaza: alternarDeOrigen(p, d.deRaza, n) })} />;
+  };
   return (
     <>
       {l.map((x) => (
         <section key={x.id} className="se-parte sn-origen">
           <h4>{x.nombre}</h4>
+          {x.elige && elegir(x.elige)}
           {x.car && (
             <div className="sn-origen-car" role="radiogroup" aria-label={`Característica de los conjuros de ${x.nombre}`}>
               <p>¿Con qué lanzas sus conjuros? Vale para todos los de {x.nombre}, también los que lleguen después.</p>

@@ -16,6 +16,7 @@ import { herramientasDe } from '../domain/herramientas';
 import { hoja, type Valor } from '../domain/hoja';
 import { conSigno, nombreDe, primerNombre } from '../domain/reglas';
 import { soloMirar } from '../domain/roles';
+import { conSol, percepcionAlSol } from '../domain/sol';
 import { useCofre } from '../store/cofre';
 import { elegirModoSiguiente } from '../store/modoSiguiente';
 import { BloqueConjuro } from './BloqueConjuro';
@@ -107,7 +108,7 @@ function Ventana({ enMesa, irAPestana, onPersonaje, onCerrar, onLeer }: Props & 
         id, grupo: 'Tirar', texto: nombre, detalle: conSigno(v.total), claves, d20: true, icono: <Icono d={DADOS.d20} size={20} />,
         hacer: () => void tirarYAnotar(crearTirada({ quien: pj.id, nombre: primerNombre(pj.nombre), estilo: estiloDe(pj), ...tiradaDeValor(v, nombre), ...(sinCritico ? { sinCritico: true } : {}) })),
       });
-      for (const [k, n] of HABILIDADES) res.push(tirada(`hab-${k}`, n, h.habilidades[k], 'habilidad tirar', true));
+      for (const [k, n] of HABILIDADES) res.push(tirada(`hab-${k}`, n, k === 'percepcion' ? conSol(h.habilidades[k], percepcionAlSol(estado, pj.id)) : h.habilidades[k], 'habilidad tirar', true));
       for (const [k, , n] of CARACTERISTICAS) {
         res.push(tirada(`salv-${k}`, `Salvación de ${n}`, h.salvaciones[k], 'tirar ts', false));
         res.push(tirada(`car-${k}`, `Prueba de ${n}`, h.pruebas[k], 'tirar caracteristica', true));

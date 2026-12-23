@@ -707,6 +707,8 @@ export interface HabilidadPj {
   enLugarDe?: string;
   /** La opción elegida al coger la dote (Strike of the Giants: «Fire Strike»); limita su «Al usarlo, elige». */
   opcionElegida?: string;
+  /** Lo que se vuelve a elegir tras cada descanso largo: el segundo del reloj en que se cambió. Un descanso largo lo borra (elegirRaza.ts). */
+  elegidaEn?: number;
   /** De una raza o una dote que deja elegir con qué característica se lanzan sus conjuros: entre cuáles y la elegida (conjurosOtorgados.ts). */
   carConjuros?: { de: Caracteristica[]; elegida?: Caracteristica };
 }
@@ -1797,6 +1799,8 @@ export interface TarjetaLanzamiento {
   /** Lo que deja el efecto, en una línea, con su duración. */
   efecto?: string;
   pendiente?: string;
+  /** Mueve la ficha hasta estos pies sin gastar movimiento ni dar ataques de oportunidad: la casilla se elige en el mapa. */
+  mueve?: number;
   /** Pasivas de quien lo lanza que han cambiado la tirada: «Discípulo de la vida: +3 a la curación». */
   pasivas?: string[];
   /** El conjuro que deja de concentrar al lanzar este. */

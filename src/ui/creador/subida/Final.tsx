@@ -3,6 +3,7 @@
 
 import { compararFotos, fotoDe, rasgosNuevos } from '../../../domain/avanceNivel';
 import { esConjuro } from '../../../domain/conjuros';
+import { eleccionDeOrigen } from '../../../domain/elegirRaza';
 import type { EntradaClase } from '../../../domain/compendio';
 import { nivelTotal } from '../../../domain/reglas';
 import type { Estado, HabilidadPj, Personaje } from '../../../domain/tipos';
@@ -24,7 +25,10 @@ export function Grupo({ titulo, l, fuera }: { titulo: string; l: HabilidadPj[]; 
 export function Final({ antes, estado, p, clase, titulo, onCerrar, onOtro }: { antes: { estado: Estado; p: Personaje }; estado: Estado; p: Personaje; clase?: EntradaClase; titulo: string; onCerrar: () => void; onOtro?: () => void }) {
   const a = fotoDe(antes.estado, antes.p), b = fotoDe(estado, p);
   const { nuevos, fuera } = rasgosNuevos(antes.p, p);
-  const nada = !nuevos.length && !fuera.length && !compararFotos(a, b).length;
+  // Lo elegido de su raza va dentro de un rasgo que ya tenía (la segunda mejora del Simic Hybrid)
+  const tenia = eleccionDeOrigen(antes.p)?.x.elegidas ?? [];
+  const deRaza: HabilidadPj[] = (eleccionDeOrigen(p)?.x.elegidas ?? []).filter((x) => !tenia.includes(x)).map((nombre) => ({ id: `elige:${nombre}`, nombre, tipo: 'raza' }));
+  const nada = !nuevos.length && !fuera.length && !deRaza.length && !compararFotos(a, b).length;
   return (
     <div className="sn-final">
       <div className="sn-final-cima">
@@ -38,9 +42,10 @@ export function Final({ antes, estado, p, clase, titulo, onCerrar, onOtro }: { a
         <section><h4>En la ficha ha cambiado</h4><Numeros a={a} b={b} />{nada && <p className="cr-nota">Nada: ha quedado igual que estaba.</p>}</section>
         <div>
           <Grupo titulo="Rasgos y dotes" l={nuevos.filter((h) => !esConjuro(h))} />
+          <Grupo titulo="De tu raza" l={deRaza} />
           <Grupo titulo="Conjuros" l={nuevos.filter(esConjuro)} />
           <Grupo titulo="Ya no los tiene" l={fuera} fuera />
-          {!nuevos.length && !fuera.length && <p className="cr-nota">Ningún rasgo nuevo.</p>}
+          {!nuevos.length && !fuera.length && !deRaza.length && <p className="cr-nota">Ningún rasgo nuevo.</p>}
         </div>
       </div>
       <footer className="cw-pie">

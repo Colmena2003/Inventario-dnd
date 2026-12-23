@@ -10,6 +10,7 @@ import { azar, type TipoDado } from './dados';
 import { edicionPj, type Edicion } from './ediciones';
 import { usa } from './herramientas';
 import { darHeroica, heroicaAlDescansar } from './inspiracionHeroica';
+import { permitirCambioTrasDescanso } from './elegirRaza';
 import { hoja } from './hoja';
 import { rasgoRacial } from './pasivasRaza';
 import { norm } from './texto';
@@ -274,6 +275,7 @@ export function aplicarDescanso(e: Estado, plan: PlanDescanso): Estado {
   x = descansarEfectos(x, hechos, tipo).estado;
   x = descansarEspacios(x, hechos, tipo);
   x = { ...x, personajes: x.personajes.map((p) => (hechos.includes(p.id) && p.efectos?.some((ef) => ef.invoca?.companero) ? { ...p, efectos: p.efectos.map((ef) => descansaCompanero(ef, tipo)) } : p)) };
+  if (tipo === 'largo') x = hechos.reduce((y, id) => fijar(y, id, permitirCambioTrasDescanso), x);
   x = tipo === 'largo' ? descansoLargoPv(descansarAgotamiento(x, hechos), hechos) : plan.curas.reduce(aplicarCura, x);
   for (const [id, n] of Object.entries(plan.temporales ?? {})) if (hechos.includes(id)) x = fijar(x, id, (p) => ({ ...p, pvTemporales: Math.max(p.pvTemporales ?? 0, n) }));
   if (plan.heroicas) x = darHeroica(x, plan.heroicas.filter((id) => hechos.includes(id)), 'descanso');

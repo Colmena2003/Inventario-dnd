@@ -6,8 +6,10 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../../domain/catalogo';
 import { pideEleccionNota, tamanosAElegir, type EntradaRaza } from '../../domain/compendio';
 import { dotesDeRaza, elegidoDe, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva, vistaPrevia } from '../../domain/creador';
+import { alternarDeOrigen, conEleccionDeOrigen, eleccionDeOrigen, razaConVariante, soloConRaza } from '../../domain/elegirRaza';
 import { idiomasDe } from '../../domain/idiomas';
 import { useCofre } from '../../store/cofre';
+import { CartasDeRaza } from '../ElegirDeRaza';
 import { ElegirIdiomas } from '../ElegirIdiomas';
 import { tipoDano } from '../../domain/actor';
 import { DANO, Glifo } from '../glifos';
@@ -113,6 +115,13 @@ function ResumenAumentos({ o, fuente, ir }: { o: OrigenCar; fuente: FuenteOrigen
   );
 }
 
+/** Lo que la raza deja elegir en su texto: las mejoras del Simic Hybrid, el dragón del Draconblood, el rasgo de un linaje de semielfo. */
+function DeTuRaza({ raza, nivel, especie, valor, onCambio }: { raza: EntradaRaza; nivel: number; especie: string; valor?: string[]; onCambio: (v: string[]) => void }) {
+  const p = useMemo(() => soloConRaza(raza, nivel), [raza, nivel]);
+  const x = eleccionDeOrigen(conEleccionDeOrigen(p, valor))?.x;
+  return x ? <div className="cw-tu-eleccion"><h5>Rasgo de tu {especie}</h5><CartasDeRaza x={x} onElegir={(n) => onCambio(alternarDeOrigen(p, valor, n))} /></div> : null;
+}
+
 export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
   const { estado } = useCofre();
   const el = elegidoDe(b, cat);
@@ -191,8 +200,10 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
             // En una raza con variantes se ve la elegida (si es de este grupo) o la primera
             const r = variantes.length ? variantes.find((x) => x.id === b.razaId) ?? variantes[0] : cat.razas.find((x) => x.id === id);
             if (!r) return null;
-            const efectiva = razaEfectiva(b, r) ?? r;
             const suya = r.id === b.razaId;
+            // Con el rasgo elegido de su linaje, si elige uno: sin Skill Versatility no hay dos habilidades que elegir
+            const elegida = suya ? razaConVariante(r, b.raza?.deRaza) : r;
+            const efectiva = razaEfectiva(b, elegida) ?? elegida;
             const menu = variantes.length > 0 && (
               <Variantes razas={variantes} elegida={b.razaId} onElegir={(v) => v !== b.razaId && cambiar({ razaId: v, raza: undefined, doteRaza: undefined })} />
             );
@@ -203,10 +214,11 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                 <FichaEntrada x={r} tabla={<TablaConjurosRaza x={r} conjuros={cat.conjuros} titulo={`Conjuros de tu ${especie.toLowerCase()}`} valor={suya ? b.raza : undefined} />} hijos={suya ? (
                   <>
                     <ResumenAumentos o={origen} fuente="raza" ir={ir} />
+                    <DeTuRaza raza={r} nivel={nivelPj} especie={especie.toLowerCase()} valor={b.raza?.deRaza} onCambio={(deRaza) => cambiar({ raza: { ...b.raza, deRaza } })} />
                     {(efectiva.eligeHabilidades || pideResistencia(efectiva) || tamanosAElegir(efectiva).length > 0 || pideEleccionNota(efectiva)) && (
                       <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
                     )}
-                    {r.conjuros && <ConjurosDeEntrada soloElegir x={r} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
+                    {elegida.conjuros && <ConjurosDeEntrada soloElegir x={elegida} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
                     {r.dote && (
                       <div className="cw-tu-eleccion">
                         <h5>{r.dote.tipo === 'Origen' ? 'Dote de origen' : 'Dote'} de tu {especie.toLowerCase()}</h5>

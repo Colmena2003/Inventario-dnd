@@ -9,6 +9,7 @@ import { talentoFiable } from './pasivasClase';
 import { tiradaDeValor } from './ataques';
 import { ABREV_CAR, NOMBRE_HAB } from './catalogo';
 import { crearTirada, estiloDe, total, azar, type Tirada } from './dados';
+import { conSol, percepcionAlSol } from './sol';
 import type { QuePrueba } from './cofres';
 import { conAjusteD20, sumar, type Valor } from './efectos';
 import { hoja, salvacionConcentracion } from './hoja';
@@ -54,13 +55,13 @@ export function pedir(e: Estado, base: Pick<Pedida, 'id' | 'fecha' | 'autor' | '
   } as Pedida);
 }
 
-/** Tira lo que pide la petición con la hoja del personaje. La de una petición oculta es privada (la mesa no la enseña). */
-export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, generar: (caras: number) => number = azar): Tirada | null {
+/** Tira lo que pide la petición con la hoja del personaje. `conLaVista`: la Percepción depende de la vista (a pleno sol, la desventaja de quien es sensible). La de una petición oculta es privada (la mesa no la enseña). */
+export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, generar: (caras: number) => number = azar, conLaVista = true): Tirada | null {
   const p = e.personajes.find((y) => y.id === personajeId);
   if (!p) return null;
   const h = hoja(e, p);
   const q = x.que;
-  const v = x.concentracion ? salvacionConcentracion(p, h) : q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : h.habilidades[q.habilidad];
+  const v = x.concentracion ? salvacionConcentracion(p, h) : q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : q.habilidad === 'percepcion' ? conSol(h.habilidades.percepcion, conLaVista ? percepcionAlSol(e, p.id) : null) : h.habilidades[q.habilidad];
   const prep = tiradaDeValor(v, `${textoQue(q)}${x.motivo ? ` · ${x.motivo}` : ''}`, { salvacion: q.tipo === 'salvacion' });
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,
