@@ -69,7 +69,7 @@ export function CosasMesa({ escena, g, esDm, campo, quieto, control }: {
   return (
     <>
       {h.cofres && cofres.map((c) => (
-        <Cosa key={c.id} {...comun} sitio={c.mapa!} clase={`cofre ${c.abierto ? 'vacio' : ''} ${c.visible || c.abierto ? '' : 'escondida'}`}
+        <Cosa key={c.id} {...comun} callada={cofreAb?.id === c.id} sitio={c.mapa!} clase={`cofre ${c.abierto ? 'vacio' : ''} ${c.visible || c.abierto ? '' : 'escondida'}`}
           titulo={`${c.nombre}${c.abierto ? ' (abierto)' : c.cerrado ? ' (cerrado con llave)' : ''}${esDm && !c.visible && !c.abierto ? ' · la party no lo ve' : ''}`}
           onClic={() => tocarCofre(c)} onMenu={esDm ? () => setAbierta({ que: 'cofre', id: c.id }) : undefined} onColocar={esDm ? colocar('cofre', c.id) : undefined}>
           <DibujoCofre tier={tierVisto(c)} color={c.color} abierto={!!c.abierto} size={g.px * 0.94} className={c.pide && !c.abierto ? 'tiembla' : ''} />
@@ -79,7 +79,7 @@ export function CosasMesa({ escena, g, esDm, campo, quieto, control }: {
       {h.tiendas && tiendas.map((t) => {
         const v = vendedorDe(estado, t);
         return (
-          <Cosa key={t.id} {...comun} sitio={t.mapa!} clase={`tienda ${t.abierta ? '' : 'escondida'}`}
+          <Cosa key={t.id} {...comun} callada={tiendaAb?.id === t.id} sitio={t.mapa!} clase={`tienda ${t.abierta ? '' : 'escondida'}`}
             titulo={`${t.nombre}${v ? ` · ${v.nombre}` : ''}${esDm && !t.abierta ? ' · cerrada: la party no la ve' : ': entrar'}`}
             onClic={() => { cerrar(); abrirTiendaMesa(t.id); }} onMenu={esDm ? () => setAbierta({ que: 'tienda', id: t.id }) : undefined} onColocar={esDm ? colocar('tienda', t.id) : undefined}>
             <Token nombre={v?.nombre ?? t.nombre} token={v?.imagenUrl} tam={g.px * 0.9} pv={1} max={1} modoVida="oculta" bando="aliado" />
@@ -88,7 +88,7 @@ export function CosasMesa({ escena, g, esDm, campo, quieto, control }: {
         );
       })}
       {montones.map((m) => (
-        <Cosa key={m.clave} {...comun} sitio={m.sitio} clase={`monton ${m.escondido ? 'escondida' : ''}`}
+        <Cosa key={m.clave} {...comun} callada={montonAb?.clave === m.clave} sitio={m.sitio} clase={`monton ${m.escondido ? 'escondida' : ''}`}
           titulo={`En el suelo: ${m.objetos.map((o) => o.nombre).join(', ')}${m.escondido ? ' · la party no lo ve' : ''}`}
           onClic={() => { if (abierta?.que === 'monton' && abierta.clave === m.clave) cerrar(); else if (llega(m.sitio)) setAbierta({ que: 'monton', clave: m.clave }); }}
           onMenu={esDm ? () => setAbierta({ que: 'monton', clave: m.clave }) : undefined}
@@ -107,8 +107,8 @@ export function CosasMesa({ escena, g, esDm, campo, quieto, control }: {
 }
 
 /** Una cosa en su casilla: el clic, el clic derecho y, para el Máster, arrastrarla a otra. */
-function Cosa({ sitio, g, clase, titulo, quieto, control, onClic, onMenu, onColocar, children }: {
-  sitio: SitioMapa; g: Rejilla; clase: string; titulo: string; quieto: boolean; control: MutableRefObject<ControlTablero | null>;
+function Cosa({ sitio, g, clase, titulo, callada, quieto, control, onClic, onMenu, onColocar, children }: {
+  sitio: SitioMapa; g: Rejilla; clase: string; titulo: string; /** Su cuadro está abierto: el letrero lo taparía. */ callada: boolean; quieto: boolean; control: MutableRefObject<ControlTablero | null>;
   onClic: () => void; onMenu?: () => void; onColocar?: (x: number, y: number) => void; children: ReactNode;
 }) {
   const inicio = useRef<{ x: number; y: number } | null>(null);
@@ -118,7 +118,7 @@ function Cosa({ sitio, g, clase, titulo, quieto, control, onClic, onMenu, onColo
   const soltar = () => { inicio.current = null; setD(null); };
   const estilo: CSSProperties = { left: g.ox + (sitio.x + (d?.x ?? 0)) * g.px, top: g.oy + (sitio.y + (d?.y ?? 0)) * g.px, width: g.px, height: g.px };
   return (
-    <button type="button" className={`cm ${clase} ${quieto ? 'quieta' : ''} ${d ? 'arrastrando' : ''}`} style={estilo} title={d ? undefined : titulo} aria-label={titulo}
+    <button type="button" className={`cm ${clase} ${quieto ? 'quieta' : ''} ${d ? 'arrastrando' : ''}`} style={estilo} title={d || callada ? undefined : titulo} aria-label={titulo}
       onPointerDown={(e) => {
         // El botón central y la mano mueven el mapa, como sobre las fichas
         if (e.button !== 0) return;

@@ -351,9 +351,9 @@ export function AvisoActual({ aviso }: { aviso: Aviso | null }) {
     <div key={aviso.id} className="aviso" role="status">
       <span className={`slot has ${CLASE_RAREZA[mov.rareza]}`}><IconoObjeto icono={mov.icono} /></span>
       <span>
-        <b style={{ color: actorPj?.color ?? 'var(--oro-claro)' }}>{mov.actor}</b> ha movido{' '}
-        {mov.cantidad > 1 && `${mov.cantidad} × `}<b className={CLASE_RAREZA[mov.rareza]} style={{ color: 'var(--rc)' }}>{mov.objetoNombre}</b>{mov.destino.tipo === 'suelo' ? ':' : ' a'}{' '}
-        <b style={{ color: 'var(--oro-claro)' }}>{destino}</b>
+        <b style={{ color: actorPj?.color ?? 'var(--oro-claro)' }}>{mov.actor}</b> ha {mov.destino.tipo === 'suelo' ? 'dejado' : 'movido'}{' '}
+        {mov.cantidad > 1 && `${mov.cantidad} × `}<b className={CLASE_RAREZA[mov.rareza]} style={{ color: 'var(--rc)' }}>{mov.objetoNombre}</b>{' '}
+        {mov.destino.tipo === 'suelo' ? 'en el suelo' : <>a <b style={{ color: 'var(--oro-claro)' }}>{destino}</b></>}
       </span>
       <span style={{ color: 'var(--t-8a7f6c)' }}>· ahora</span>
     </div>
