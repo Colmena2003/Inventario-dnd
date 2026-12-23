@@ -7,7 +7,7 @@ import { mantieneForma } from '../domain/polimorfar';
 import { textoEnPies } from '../domain/distancias';
 import { lazy, Suspense, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { esConjuro, espaciosDe, formulaLanzada, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
+import { esConjuro, espaciosDe, formulaLanzada, nivelDeLanzar, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
 import { conjurosDeObjetos, deIdConjuroObjeto, espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { deIdHabilidadObjeto, habilidadesDeObjetos } from '../domain/habilidadesObjeto';
 import { CasillaEspacios, ROMANO } from './EspaciosConjuro';
@@ -76,7 +76,7 @@ function VentanaAyuda({ a, bonos, nivelPj }: { a: Ayuda; bonos: BonosConjuro; ni
   const est = estiloTipo(h.tipo);
   const conjuro = esConjuro(h);
   const nivel = nivelDeConjuro(h);
-  const tiradas = tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
+  const tiradas = tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, nivelDeLanzar(h), nivelPj) } : t));
   const cd = cdDe(h, bonos);
   const texto = h.descripcion ?? '';
   return createPortal(
@@ -151,7 +151,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
   const menuDe = (e: MouseEvent, x: HabilidadPj): OpcionMenu[] => {
     const nivel = nivelDeConjuro(x);
-    const tiradas: TiradaHab[] = tiradasDe(x).map((t) => (x.conjuro ? { ...t, formula: formulaLanzada(x, t, x.conjuro.nivel, nivelPj) } : t));
+    const tiradas: TiradaHab[] = tiradasDe(x).map((t) => (x.conjuro ? { ...t, formula: formulaLanzada(x, t, nivelDeLanzar(x), nivelPj) } : t));
     return [
       { titulo: x.nombre },
       { texto: 'Leer completo', icono: ICONOS.book, onClick: () => setLeyendo(x) },

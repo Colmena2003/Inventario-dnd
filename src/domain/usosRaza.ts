@@ -61,6 +61,8 @@ export interface UsoRaza {
   coste?: string;
   /** Sin límite de usos: solo gasta su acción. */
   libre?: true;
+  /** El nivel de personaje al que llega (Draconic Flight, al 5); sin él, desde el principio. */
+  desde?: number;
 }
 
 const POR_COMPETENCIA = /number of times equal to your proficiency bonus/i;
@@ -85,6 +87,32 @@ const SIN_COSTE = /^(?:Feline Agility|Healing Machine|Gnomish Lineage \(Rock Gno
 
 /** «Searing light temporarily radiates from your eyes and mouth»: una frase larga en minúsculas no es el título de un rasgo. */
 const esFrase = (titulo: string) => titulo.split(/\s+/).length > 5 && !/\(/.test(titulo);
+
+const NIVEL_LLEGA = String.raw`(?:starting at|beginning at|when you reach|at) (?:character )?(?:level (\d+)|(\d+)(?:st|nd|rd|th) level)`;
+const LLEGA_ENTERO = new RegExp(`^${NIVEL_LLEGA}`, 'i');
+const LLEGA_FRASE = new RegExp(String.raw`\b${NIVEL_LLEGA}`, 'i');
+const nivelDe = (m: RegExpMatchArray | null) => (m ? Number(m[1] ?? m[2]) : undefined);
+
+/** El nivel al que llega un rasgo entero: solo si es lo primero que dice («Draconic Flight. When you reach character level 5, …»). */
+const desdeDe = (nombre: string, texto: string) => nivelDe(texto.replace(/^•\s*/, '').slice(nombre.length + 1).trimStart().match(LLEGA_ENTERO));
+
+/** Un rasgo de la raza que llega o mejora a un nivel. */
+export interface RasgoPorNivel { nombre: string; desde: number; texto: string; /** Llega entero a ese nivel; si no, mejora el que ya tenía. */ nuevo: boolean }
+
+/**
+ * Lo que el texto de una raza dice que llega con el nivel de personaje: rasgos enteros (Large Form) y mejoras de los que
+ * ya tenía (el Spider Climb del dhampir). Sin los conjuros (conjurosOtorgados.ts) ni los dados que suben (`formulaRazaAlNivel`).
+ */
+export function rasgosPorNivel(texto: string | undefined): RasgoPorNivel[] {
+  return bloquesDeRaza(texto).flatMap(({ nombre, texto: t }): RasgoPorNivel[] => {
+    const desde = desdeDe(nombre, t);
+    if (desde) return CONJURO.test(t) ? [] : [{ nombre, desde, texto: t, nuevo: true }];
+    return t.split(/\n+|(?<=[.;])\s+/).flatMap((frase) => {
+      const n = /\b(?:cast|spells?|cantrips?)\b/i.test(frase) || /\bincreases? (?:to|by)\b/i.test(frase) ? undefined : nivelDe(frase.match(LLEGA_FRASE));
+      return n && n > 1 ? [{ nombre, desde: n, texto: frase.trim(), nuevo: false }] : [];
+    });
+  });
+}
 
 export interface BloqueRaza { nombre: string; /** Su párrafo entero, con el título, y los que lo siguen sin título. */ texto: string }
 
@@ -116,9 +144,9 @@ export function rasgosDeRaza(texto: string | undefined): UsoRaza[] {
     const pb = POR_COMPETENCIA.test(t);
     const una = !pb && UNA_VEZ.test(t);
     if (CONJURO.test(t)) return [];
-    const coste = costeDe(t);
-    if (!pb && !una) return coste ? [{ nombre, texto: t, porCompetencia: false, max: 0, recarga: 'Descanso largo', coste, libre: true }] : [];
-    return [{ nombre, texto: t, porCompetencia: pb, max: pb ? 2 : 1, recarga: recargaDe(t), ...(coste ? { coste } : {}) }];
+    const coste = costeDe(t), llega = desdeDe(nombre, t), desde = llega ? { desde: llega } : {};
+    if (!pb && !una) return coste ? [{ nombre, texto: t, porCompetencia: false, max: 0, recarga: 'Descanso largo', coste, libre: true, ...desde }] : [];
+    return [{ nombre, texto: t, porCompetencia: pb, max: pb ? 2 : 1, recarga: recargaDe(t), ...(coste ? { coste } : {}), ...desde }];
   });
 }
 
@@ -137,6 +165,17 @@ export function explicarUsos(u: Pick<UsoRaza, 'porCompetencia' | 'max' | 'recarg
   return u.porCompetencia
     ? `Usos: tu bonificador de competencia (+${pb}), así que ${pb}. Vuelven todos al acabar ${vuelve}.`
     : `Usos: 1. Vuelve al acabar ${vuelve}.`;
+}
+
+// «At 1st level, you are a Small creature. When you reach 5th level, you become a Medium creature.» (Verdan)
+const CRECE = /At 1st level, you are a Small creature\. When you reach (\d+)\w+ level, you become a Medium creature/i;
+
+/** El tamaño que le toca por su raza a ese nivel, si cambia con él. Un tamaño puesto a mano que no sea ninguno de los dos se queda. */
+export function conTamanoDeNivel(p: Personaje): Personaje {
+  const m = p.habilidades?.find((h) => h.tipo === 'raza' && CRECE.test(h.descripcion ?? ''))?.descripcion?.match(CRECE);
+  if (!m || (p.tamano && p.tamano !== 'pequeño' && p.tamano !== 'mediano')) return p;
+  const tamano = nivelTotal(p) >= Number(m[1]) ? 'mediano' : 'pequeño';
+  return p.tamano === tamano ? p : { ...p, tamano };
 }
 
 // ── Usos por competencia de dotes y opciones de clase ──────────────
@@ -174,17 +213,23 @@ export function usosRazaDe(p: Pick<Personaje, 'clases'>, h: Pick<HabilidadPj, 't
 /**
  * Separa los rasgos de usos limitados de cada rasgo de raza del personaje en rasgos propios con su contador, si aún
  * no lo están. El rasgo de raza deja de contar usos (ahora los cuenta cada rasgo) y sus dados pasan al rasgo que los
- * tira (el aliento del dracónido, las manos curativas del aasimar). Si no hay nada que separar, devuelve el mismo.
+ * tira (el aliento del dracónido, las manos curativas del aasimar). Los que llegan con el nivel (Draconic Flight, al 5)
+ * se separan al alcanzarlo, y si se baja de él se van. Si no hay nada que separar, devuelve el mismo.
  */
 export function separarUsosRaza(p: Personaje): Personaje {
-  const habs = p.habilidades ?? [];
-  const pb = bonoCompetencia(nivelTotal(p));
-  let cambia = false;
+  const nivel = nivelTotal(p);
+  // Sin clases en la ficha no se sabe el nivel: no se le quita nada
+  const aunNo = (u: UsoRaza) => nivel > 0 && (u.desde ?? 1) > nivel;
+  const antesDeTiempo = new Set((p.habilidades ?? []).filter((h) => h.tipo === 'raza' && !h.id.includes('~'))
+    .flatMap((h) => rasgosDeRaza(h.descripcion).filter(aunNo).flatMap((u) => [idUsoRaza(h, u.nombre), `${h.id}~${ANTES[norm(u.nombre)]}`])));
+  const habs = (p.habilidades ?? []).filter((h) => !antesDeTiempo.has(h.id));
+  const pb = bonoCompetencia(nivel);
+  let cambia = habs.length !== (p.habilidades ?? []).length;
   const out: HabilidadPj[] = [];
   for (const h of habs) {
     if (h.tipo !== 'raza' || h.id.includes('~')) { out.push(h); continue; }
     const deAntes = (u: UsoRaza) => habs.find((x) => ANTES[norm(u.nombre)] && x.id === `${h.id}~${ANTES[norm(u.nombre)]}`);
-    const usos = rasgosDeRaza(h.descripcion);
+    const usos = rasgosDeRaza(h.descripcion).filter((u) => !aunNo(u));
     const nuevos = usos.filter((u) => !deAntes(u) && !habs.some((x) => x.id === idUsoRaza(h, u.nombre) || norm(x.nombre) === norm(u.nombre)));
     if (!nuevos.length) { out.push(h); continue; }
     cambia = true;

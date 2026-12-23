@@ -2,6 +2,7 @@
 // el personaje antes de confirmar, y qué números y rasgos cambian al terminar. La regla de cada nivel es de progresion.ts; esto
 // solo la ordena y la compara. Puro.
 
+import { avancesDeOrigen, faltaOrigen, type AvanceOrigen } from './avanceRaza';
 import { cambiosDeNivel, type CambioPosible } from './cambiosNivel';
 import { rasgoDeEntrada, type EleccionCaracteristica, type EntradaClase, type EntradaDote } from './compendio';
 import { esConjuro, espaciosDe } from './conjuros';
@@ -18,7 +19,7 @@ export const CARS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car']
 
 // ── Los pasos ──
 
-export type TipoPaso = 'clase' | 'vida' | 'subclase' | 'conjuros' | 'eleccion' | 'rasgo-conjuros' | 'experto' | 'mejora' | 'cambios' | 'resumen';
+export type TipoPaso = 'clase' | 'vida' | 'origen' | 'subclase' | 'conjuros' | 'eleccion' | 'rasgo-conjuros' | 'experto' | 'mejora' | 'cambios' | 'resumen';
 
 export interface PasoNivel {
   id: string;
@@ -30,6 +31,8 @@ export interface PasoNivel {
   opcional?: true;
   eleccion?: EleccionGanada;
   conjurosRasgo?: ConConjuros;
+  /** Lo que dan a ese nivel su raza y sus dotes. */
+  origen?: AvanceOrigen[];
 }
 
 /** Cómo se llama en la pantalla lo que elige cada clase; lo que no está aquí conserva su nombre. */
@@ -51,6 +54,8 @@ export function pasosDeNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: 
     { id: 'clase', tipo: 'clase', titulo: 'Lo que ganas', falta: faltaMulticlase(p, g.clase, d) },
     { id: 'vida', tipo: 'vida', titulo: 'Puntos de golpe', falta: faltaEnNivel(cat, { ...g, ...NADA }, { pv: d.pv }, p) },
   ];
+  const origen = avancesDeOrigen(cat, p, nivelTotal(p) + 1);
+  if (origen.length) r.push({ id: 'origen', tipo: 'origen', titulo: !origen.some((x) => x.deRaza) ? 'Tus dotes' : cat.edicion === '2024' ? 'Tu especie' : 'Tu raza', falta: faltaOrigen(origen, d), origen });
   if (g.eligeSubclase) r.push({ id: 'subclase', tipo: 'subclase', titulo: /Subclass$/.test(g.clase.tituloSubclase ?? 'Subclass') ? 'Subclase' : g.clase.tituloSubclase!, falta: solo({ eligeSubclase: true }) });
   if (g.conjuros && (g.conjuros.trucos > 0 || g.conjuros.conjuros > 0 || (g.conjuros.modo === 'lista' && g.conjuros.nivelMax > 0))) {
     const libre = g.conjuros.modo === 'lista' && !g.conjuros.trucos;

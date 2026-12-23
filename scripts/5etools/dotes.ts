@@ -3,6 +3,7 @@
 // Encima va la ficha curada (scripts/5etools/curadoDotes.ts) para lo que solo cuenta el texto: +5 a la
 // iniciativa, +10 de velocidad, usos por descanso…
 
+import { conEspacios } from './curadoConjurosRaza';
 import type { EntradaDote } from '../../src/domain/compendio';
 import { HABILIDAD_INGLES } from '../../src/domain/catalogo';
 export { HABILIDAD_INGLES } from '../../src/domain/catalogo';
@@ -285,7 +286,7 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
     ...(e.eligeResistencia ? { eligeResistencia: e.eligeResistencia } : {}),
     ...(c?.resistenciaVariable ? { resistenciaVariable: c.resistenciaVariable } : {}),
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
-    ...(e.conjuros ? { conjuros: e.conjuros } : {}),
+    ...(e.conjuros ? { conjuros: conEspacios(aTexto(entradas as never), e.conjuros) } : {}),
     ...(c?.eligeOpcion ? { eligeOpcion: c.eligeOpcion } : {}),
   };
 }

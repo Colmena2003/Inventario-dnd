@@ -10,7 +10,7 @@
 import { sinRazaSeparada } from './usosRaza';
 import { actorDe } from './actor';
 import { agotadoRecurso } from './economia';
-import { opcionesLanzamiento } from './conjuros';
+import { opcionesDe } from './conjuros';
 import { edicionPj, type Edicion } from './ediciones';
 import { modoAutomatismo } from './automatismos';
 import { modoReaccion } from './preferencias';
@@ -100,7 +100,7 @@ export function contraataquesDe(e: Estado, personajeId: string, x: EntradaRegist
     // Un arma cuerpo a cuerpo llega a 5 pies, o a lo que diga el arma: eso lo mira la mesa al elegirla
     if (pies === null) pies = piesActores(e, p.id, atacanteId);
     if (d.pies && pies !== undefined && pies > d.pies) return [];
-    if (d.clase === 'conjuro' ? !opcionesLanzamiento(p, h.conjuro!.nivel, [], ed).length && !h.conjuro!.innato : !gastoDeRasgo(e, p, h)) return [];
+    if (d.clase === 'conjuro' ? !opcionesDe(p, h, [], ed).some((o) => !o.ritual) : !gastoDeRasgo(e, p, h)) return [];
     if (d.clase === 'rasgo' && !recetaDe(e, p, h)?.opciones?.length) return [];
     return [{ entradaId: x.id, atacanteId, clase: d.clase, id: d.id, lema: d.lema, habilidad: h }];
   });

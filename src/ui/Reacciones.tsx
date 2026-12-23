@@ -2,7 +2,7 @@
 // alguien lanza un conjuro (Contrahechizo), a quien tiene una reacción del catálogo disponible le sale su botón. Solo lo
 // ven su jugador y el DM. Al DM, además, las reacciones del bloque de las criaturas en combate.
 
-import { espacioPara, reaccionesCriatura, reaccionesDe, type Disparo } from '../domain/reacciones';
+import { espacioPara, pagoDeConjuro, reaccionesCriatura, reaccionesDe, type Disparo } from '../domain/reacciones';
 import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { edicionPj } from '../domain/ediciones';
 import { primerNombre } from '../domain/reglas';
@@ -77,7 +77,7 @@ export function Contrahechizos({ l }: { l: Extract<EntradaRegistro, { tipo: 'lan
           {filas.map(({ p, r }) => {
             const ed = edicionPj(estado, p);
             const extra = espaciosDeObjetos(estado, p);
-            const minimo = espacioPara(p, 3, extra, ed);
+            const minimo = pagoDeConjuro(p, r.habilidad, extra, ed);
             // 2014: con un espacio igual o mayor que el nivel del conjuro, lo anula sin prueba
             const anula = !r.habilidad.conjuro?.innato && ed === '2014' && minimo && minimo.nivel < z.nivel ? espacioPara(p, z.nivel, extra, ed) : null;
             const usar = (nivel?: number) => { if (!contrahechizo(p.id, r.habilidad.id, l.id, nivel)) avisar(`${primerNombre(p.nombre)} usa Contrahechizo`); };

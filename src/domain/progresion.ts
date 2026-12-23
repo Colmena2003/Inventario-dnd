@@ -4,7 +4,7 @@
 // Todo son funciones puras; los ids de los rasgos nuevos se dan desde fuera para que repetir el cambio no los duplique.
 
 import { doteDeOpcion, rasgoDeEntrada, rasgosDeOpcionesDote, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type OpcionClase, type RasgoClase, type SubclaseCompendio } from './compendio';
-import { conCaracteristica, conjurosAlDia, faltaConjuros, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
+import { carsAElegir, conCaracteristica, conjurosAlDia, eleccionPrevia, elegirCarConjuros, faltaConjuros, listaDe, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
 import { conjurosDeRasgos } from './conjurosRasgo';
 import { conPlanos } from './planesArtifice';
 import { conMejorasDeft, segunVariante } from './variantesTasha';
@@ -20,7 +20,8 @@ import { competenciasMulticlase } from './multiclase';
 import { modificador, nivelTotal } from './reglas';
 import { conConjurosDeSubclase } from './conjurosSubclase';
 import { claseDelCompendio, conSubclase, slug } from './subclases';
-import type { Estado, Habilidad, HabilidadPj, Personaje } from './tipos';
+import { conTamanoDeNivel } from './usosRaza';
+import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje } from './tipos';
 
 /** El compendio de una edición, separado por lo que es cada cosa. */
 export interface Catalogo {
@@ -125,6 +126,8 @@ export interface DecisionesNivel {
   conjurosRasgo?: Record<string, EleccionConjuros>;
   /** Lo que cambia por otra cosa de lo que ya tenía (una invocación, un conjuro conocido…), por el id del cambio: cambiosNivel.ts. */
   cambios?: Record<string, CambioElegido>;
+  /** Con qué característica lanza los conjuros de una raza o una dote que aún no lo había dicho, por su id: avanceRaza.ts. */
+  carOrigen?: Record<string, Caracteristica>;
 }
 
 /** El total acumulado de una elección a ese nivel: el valor del último nivel en que cambió. */
@@ -463,7 +466,7 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
   p = { ...p, habilidades: [...(p.habilidades ?? []), ...nuevos] };
   // Los conjuros de la raza y las dotes que se desbloquean con el nivel de personaje (el Suggestion del yuan-ti a nivel 3)
   // y los que la subclase da siempre preparados (el dominio del clérigo, el juramento del paladín…)
-  const alDia = (q: Personaje) => conConjurosDeSubclase(cat, conjurosAlDia(q, [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids), ids);
+  const alDia = (q: Personaje) => conConjurosDeSubclase(cat, conjurosAlDia(conCarOrigen(cat, conTamanoDeNivel(q), d.carOrigen), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids), ids);
   // Lo que continúa una elección de la clase (los golpes benditos mejorados siguen a los del nivel 7)
   const comoSub = subDeClase(clase);
   for (const regla of reglasDe(comoSub).filter((r) => r.sigue && r.nivel === nivel)) {
@@ -480,6 +483,14 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
     if (sigue) p = { ...p, habilidades: [...(p.habilidades ?? []), sigue] };
   }
   return alDia(sinMenus(p, g.subclase));
+}
+
+/** Con las características elegidas para los conjuros de su raza y sus dotes. */
+export function conCarOrigen(cat: Catalogo, p: Personaje, elegidas: DecisionesNivel['carOrigen']): Personaje {
+  return Object.entries(elegidas ?? {}).reduce((q, [id, car]) => {
+    const x = [...cat.razas, ...cat.dotes, ...cat.opciones].find((y) => y.id === id);
+    return x ? elegirCarConjuros(q, id, car, carsAElegir(listaDe(x, eleccionPrevia(x, q.habilidades ?? [], cat.conjuros)))) : q;
+  }, p);
 }
 
 /** Las clases en las que ese personaje puede subir: las suyas del compendio y, como multiclase, las demás. */

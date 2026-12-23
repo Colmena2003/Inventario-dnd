@@ -673,6 +673,14 @@ export function tamanoDeRaza(x: Pick<EntradaRaza, 'tamano' | 'modificadores'>, e
   return el?.tamano && tamanosAElegir(x).includes(el.tamano) ? el.tamano : x.tamano;
 }
 
+/** Si deja elegir con qué característica se lanzan sus conjuros, cuáles y la elegida: la guarda su rasgo, para los que lleguen después. */
+function carConjurosDe(x: { conjuros?: ConjurosOtorgados[] }, el: Eleccion): Pick<HabilidadPj, 'carConjuros'> {
+  const l = x.conjuros?.[x.conjuros.length > 1 ? el.conjuros?.lista ?? -1 : 0];
+  if (!Array.isArray(l?.car) || l.car.length < 2) return {};
+  const elegida = el.conjuros?.car;
+  return { carConjuros: { de: l.car, ...(elegida && l.car.includes(elegida) ? { elegida } : {}) } };
+}
+
 type EntradaRasgo = EntradaConjuro | EntradaDote | EntradaRaza | EntradaOpcion | EntradaTrasfondo;
 
 const TIPO_RASGO: Record<EntradaRasgo['categoria'], TipoHabilidadPj> = { conjuro: 'conjuro', dote: 'dote', raza: 'raza', opcion: 'clase', trasfondo: 'origen' };
@@ -699,7 +707,7 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
   if (x.categoria === 'opcion') {
     const motivo = x.eligeOpcion && motivoOpcionDote(x.eligeOpcion, el);
     if (motivo) throw new Error(motivo);
-    return { ...h, ...conUsos, modificadores: x.modificadores, ...(x.mecanicas?.length ? { mecanicas: x.mecanicas } : {}), ...(x.eligeOpcion ? { opcionElegida: elegidasDote(x.eligeOpcion, el).join(', ') } : {}) };
+    return { ...h, ...conUsos, ...carConjurosDe(x, el), modificadores: x.modificadores, ...(x.mecanicas?.length ? { mecanicas: x.mecanicas } : {}), ...(x.eligeOpcion ? { opcionElegida: elegidasDote(x.eligeOpcion, el).join(', ') } : {}) };
   }
   const habilidades = [
     ...(x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades) : []),
@@ -710,11 +718,11 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
     if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir los puntos de la dote');
     const motivo = x.eligeOpcion && motivoOpcionDote(x.eligeOpcion, el);
     if (motivo) throw new Error(motivo);
-    return { ...h, ...conUsos, ...(x.eligeOpcion ? { opcionElegida: elegidasDote(x.eligeOpcion, el).join(', ') } : {}), modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
+    return { ...h, ...conUsos, ...carConjurosDe(x, el), ...(x.eligeOpcion ? { opcionElegida: elegidasDote(x.eligeOpcion, el).join(', ') } : {}), modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
   }
   if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir la mejora de característica');
   return {
-    ...h, ...conUsos, modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.mecanica ? { mecanica: x.mecanica } : {}), ...(x.tiradas ? { tiradas: x.tiradas } : {}),
+    ...h, ...conUsos, ...carConjurosDe(x, el), modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.mecanica ? { mecanica: x.mecanica } : {}), ...(x.tiradas ? { tiradas: x.tiradas } : {}),
     ...(x.salvacion ? { salvacion: x.salvacion } : {}),
   };
 }
@@ -744,6 +752,8 @@ export interface OpcionesAnadir extends Eleccion {
   opcionesClase?: readonly EntradaOpcion[];
   /** Los conjuros fijos de esas opciones (`rasgosDeConjuros` con el catálogo de conjuros). */
   conjurosDeOpcion?: (o: EntradaOpcion, ids: () => string, car?: Caracteristica) => HabilidadPj[];
+  /** Los conjuros que da la propia raza, dote u opción, con lo elegido (`rasgosDeConjuros`). */
+  conjurosPropios?: (ids: () => string) => HabilidadPj[];
   /** Las dotes del compendio, para la opción que da una (Lessons of the First Ones: `doteDeOpcion`). */
   dotes?: readonly EntradaDote[];
 }
@@ -801,6 +811,8 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     if (sub.conjuros?.length || (p.habilidades ?? []).some((h) => h.compendioId === sub.id && !sub.repetible)) throw new Error(sub.conjuros?.length ? pide : `${p.nombre} ya tiene ${sub.nombre}`);
     try { deSub = [{ ...rasgoDeEntrada(sub, `${op.id}-d`, op.doteOpcion ?? {}), origen: x.id }]; } catch { throw new Error(pide); }
   }
+  let k = 0;
+  const propios = op.conjurosPropios?.(() => `${op.id}-c${++k}`) ?? [];
   return {
     ...e,
     personajes: e.personajes.map((q) => {
@@ -814,11 +826,13 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
         // La dote que da opciones de clase: cada elegida, con su propio id (derivado del de la dote: repetible)
         let n = 0;
         const deClase = rasgosDeOpcionesDote(op.opcionesClase ?? [], x, op, () => `${op.id}-o${++n}`, op.conjurosDeOpcion);
-        return { ...q, habilidades: [...(q.habilidades ?? []), rasgo, ...deClase, ...deSub] };
+        return { ...q, habilidades: [...(q.habilidades ?? []), rasgo, ...propios, ...deClase, ...deSub] };
       }
       // Por su origen y no por su tipo: el tipo se puede cambiar en el editor del rasgo
-      const sinOtra = (q.habilidades ?? []).filter((h) => !h.compendioId?.startsWith('raza:'));
-      return { ...q, raza: x.nombre, velocidad: x.velocidad, tamano: x.tamano, habilidades: [rasgo, ...sinOtra] };
+      // y con la raza anterior se van sus conjuros y sus rasgos separados
+      const otras = (q.habilidades ?? []).filter((h) => h.compendioId?.startsWith('raza:'));
+      const sinOtra = (q.habilidades ?? []).filter((h) => !otras.some((o) => h === o || h.origen === o.compendioId || h.id.startsWith(`${o.id}~`)));
+      return { ...q, raza: x.nombre, velocidad: x.velocidad, tamano: x.tamano, habilidades: [rasgo, ...propios, ...sinOtra] };
     }),
   };
 }

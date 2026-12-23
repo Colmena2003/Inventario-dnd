@@ -2,6 +2,8 @@
 // listas están en FichaRasgos.tsx (la ficha) y ListaRasgos.tsx (el registro), con las piezas de RasgoPiezas.tsx.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { NOMBRE_CAR } from '../domain/catalogo';
+import { elegirCarConjuros } from '../domain/conjurosOtorgados';
 import { formulaLanzada, type OpcionLanzamiento } from '../domain/conjuros';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import {
@@ -88,7 +90,7 @@ export function textoBoton(t: TiradaHab, bonos: BonosConjuro, corto = false) {
 
 /** Lo que se puede hacer con un rasgo de ese personaje: lo comparten la lista, los conjuros y los rasgos de la ficha. */
 export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
-  const { estado, sync, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto, guardarHabilidad } = useCofre();
+  const { estado, sync, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto, guardarHabilidad, ponerFichaCalculada } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
   const nivelPj = nivelTotal(p);
@@ -149,8 +151,13 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
     if (m) { avisar(m, true); return; }
     avisar(tipo ? `${h.nombre}: ${h.resistenciaVariable?.de.includes(tipo) ? `resistencia a ${tipo}` : tipo}` : `${h.nombre}: nada elegido`);
   };
+  /** Con qué característica lanza los conjuros de su raza o de su dote: la cambia en todos a la vez. */
+  const cambiarCarConjuros = (h: HabilidadPj, car: Caracteristica) => {
+    const m = ponerFichaCalculada(p.id, elegirCarConjuros(p, h.compendioId!, car));
+    avisar(m ?? `${h.nombre}: sus conjuros van con ${NOMBRE_CAR[car]}`, !!m);
+  };
   /** Con la herramienta, lanzar abre el diálogo y la app aplica lo que hace; sin ella, solo gasta el espacio y deja la tarjeta. */
-  return { enviar, gastar, usarPoder, lanzar, ponerEfecto, cambiarResistencia, automatico: usa(estado, 'lanzamientos') };
+  return { enviar, gastar, usarPoder, lanzar, ponerEfecto, cambiarResistencia, cambiarCarConjuros, automatico: usa(estado, 'lanzamientos') };
 }
 
 export type AccionesRasgo = ReturnType<typeof useAccionesRasgo>;

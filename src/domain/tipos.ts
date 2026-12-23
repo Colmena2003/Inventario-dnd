@@ -486,6 +486,8 @@ export interface DatosConjuro {
   subeConUsos?: number;
   /** Característica propia con la que se lanza (los conjuros de raza o de dote); sin ella, la del personaje. */
   caracteristica?: Caracteristica;
+  /** Innato que se lanza como si fuera de ese nivel (el Hellish Rebuke del tiefling de 2014, a nivel 2). */
+  aNivel?: number;
 }
 
 /** La salvación que tiene que hacer el objetivo. */
@@ -704,6 +706,8 @@ export interface HabilidadPj {
   enLugarDe?: string;
   /** La opción elegida al coger la dote (Strike of the Giants: «Fire Strike»); limita su «Al usarlo, elige». */
   opcionElegida?: string;
+  /** De una raza o una dote que deja elegir con qué característica se lanzan sus conjuros: entre cuáles y la elegida (conjurosOtorgados.ts). */
+  carConjuros?: { de: Caracteristica[]; elegida?: Caracteristica };
 }
 
 export type FuenteConjuro = { tipo: 'clase' | 'subclase' | 'objeto'; nombre: string };

@@ -48,6 +48,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-23 · Lo que da la raza por nivel, en la ficha y al subir** (rama `claude/project-thread-vruezo`, sin SQL). Recorridas las 187 entradas de `razas.json`, 2014 y 2024.
+Pruebas: `avanceRaza.test.ts`, `conjurosOtorgados.test.ts`, `scripts/5etools/curadoConjurosRaza.test.ts`.
+- **Subir de nivel:** paso «Tu raza» / «Tu especie» / «Tus dotes» (`avanceRaza.ts`, `creador/subida/Origen.tsx`) con los conjuros y rasgos que llegan. Bajar de nivel los quita.
+- **Característica de lanzamiento:** se guarda en el rasgo de la raza (`carConjuros`) y la usan todos sus conjuros. Se elige en el creador, en el compendio o, si falta, al
+  subir; se cambia en Rasgos (`SelectorCarConjuros`).
+- **Datos:** usos, niveles y «también con tus espacios» corregidos con el texto (`curadoConjurosRaza.ts`), y el aumento duplicado de 14 subrazas de 2014
+  (`curadoAumentosRaza.ts`), con las dos habilidades del dhampir y el reborn, y las de más de tres semielfos del SCAG. Los dos corren también en el importador.
+- **Personajes de antes:** `conjurosAlDia` repara sus conjuros al abrir la ficha (`FichaAlDia.tsx`). Los aumentos de más ya guardados **no** se tocan: hay que revisarlos a mano.
+- El truco que se cambia tras un descanso largo (alto elfo y Lorwyn de 2024, khoravar): `cambiarTrucoRaza` y `creador/TrucoDeRaza.tsx`. La ficha no comprueba que se haya descansado.
+- El verdan es pequeño hasta el nivel 5 (`conTamanoDeNivel`).
+
 **2026-12-22 · Los tres huecos que quedaban en el creador** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `variantesTasha.test.ts`. Auditoría: 3 → 0.
 - **Explorador 2014:** el compendio pone juntos el rasgo del manual y el de Tasha que lo sustituye, y la ficha se quedaba con los dos. Ahora se elige uno (`sinRasgos` y `soloRasgo` en
   `decisiones.ts`); lo que cambia en los niveles siguientes, en `variantesTasha.ts`. Una ficha de antes con los dos no pierde nada.

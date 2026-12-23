@@ -294,7 +294,6 @@ const SOLO_TEXTO: Record<string, string> = {
   'Clockwork Toy': 'lo hace Tinker', 'Fire Starter': 'lo hace Tinker', 'Music Box': 'lo hace Tinker', 'Draconic Ancestry': 'lo hacen el aliento y la resistencia',
   "Sentry's Rest": 'descansa sin dormir', 'Extra Language': 'idioma, en el creador', 'Versatile': 'dote, en el creador', 'Feat': 'dote, en el creador',
   'Savage Attacks': 'pasivasClase.ts: un dado más al hacer un crítico', 'Variant Feature (Choose 1)': 'elegirRaza.ts', 'Trance': 'nota del compendio: descanso de 4 horas',
-  'Ancestral Legacy': 'dos habilidades, en el creador (datos de la raza)',
   'Severed from Dreams': '2024: elegirRaza.ts; 2014: inmune a los sueños',
 };
 
