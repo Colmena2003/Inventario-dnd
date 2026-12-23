@@ -51,8 +51,8 @@ function trato({ cat, g, antes, m, d, onCambio }: Props, x: EntradaConjuro) {
       accion: propio.olvidado ? 'Lo olvidas · Recuperar' : puede ? '✓ Lo tienes · Olvidar' : '✓ Ya lo tienes', pulsar: () => onCambio(olvidar(cat, g, antes, d, propio)),
     };
   }
-  const on = elegidosDe(m).includes(x);
-  return { on, bloqueo: motivoAprender(m, x), clase: on ? 'ecf-nuevo' : '', accion: on ? '✓ Lo aprendes · Quitar' : m.libre && x.conjuro.nivel > 0 ? '+ Preparar' : '+ Aprender', pulsar: () => onCambio(on ? soltar(m, d, x) : aprender(m, d, x)) };
+  const on = elegidosDe(m).includes(x), motivo = motivoAprender(m, x);
+  return { on, bloqueo: motivo, clase: on ? 'ecf-nuevo' : '', accion: on ? `✓ Lo ${m.anadidos.includes(x) ? 'preparas' : 'aprendes'} · Quitar` : m.libre && x.conjuro.nivel > 0 ? '+ Preparar' : motivo ?? '+ Aprender', pulsar: () => onCambio(on ? soltar(m, d, x) : aprender(m, d, x)) };
 }
 
 export function PasoMagia({ nivel, onNivel, mirando, onMirar, ...p }: Props & { nivel: number | null; onNivel: (n: number) => void; mirando: string | null; onMirar: (id: string | null) => void }) {
@@ -66,15 +66,19 @@ export function PasoMagia({ nivel, onNivel, mirando, onMirar, ...p }: Props & { 
   const sel = nivel != null && niveles.includes(nivel) ? nivel : niveles.includes(0) && pideDe(m, 0) ? 0 : niveles.filter((k) => pideDe(m, k)).at(-1) ?? niveles.filter((k) => k <= m.nivelMax).at(-1) ?? 0;
   const van = elegidosDe(m);
   const propio = (x: EntradaConjuro) => mios.includes(x);
+  // Primero lo que cabe en lo que se aprende; detrás, lo que solo entra olvidando otro y, al final, lo que ya se tiene
+  const nuevos = m.huecos.filter((h) => h.tipo !== 'cambio');
+  const orden = (x: EntradaConjuro) => (propio(x) ? 2 : nuevos.length && !nuevos.some((h) => h.acepta(x)) ? 1 : 0);
   const visto = todos.find((x) => x.id === mirando) ?? m.llegan.find((x) => x.id === mirando);
   const ve = todos.filter((x) => filtro.pasa(x, sel) && (ambito === 'todos' || (ambito === 'mios' ? propio(x) || van.includes(x) : !propio(x))))
-    .sort((a, b) => Number(propio(a)) - Number(propio(b)) || (filtro.buscando ? a.conjuro.nivel - b.conjuro.nivel : 0) || a.nombre.localeCompare(b.nombre, 'es'));
+    .sort((a, b) => orden(a) - orden(b) || (filtro.buscando ? a.conjuro.nivel - b.conjuro.nivel : 0) || a.nombre.localeCompare(b.nombre, 'es'));
   const bandas = [...new Set(ve.flatMap((x) => (!propio(x) && m.extra.get(x.id)) || []))];
   const deBanda = (t?: string) => ve.filter((x) => (propio(x) ? undefined : m.extra.get(x.id)) === t);
   const tarjeta = (x: EntradaConjuro) => { const t = trato(p, x); return <Tarjeta key={x.id} x={x} on={t.on} bloqueo={t.bloqueo} abierta={false} onAbrir={() => onMirar(x.id)} onAlternar={t.pulsar} accion={t.accion} clase={t.clase} />; };
+  const banda = (t: string) => <section key={t} className="cw-conj2-ampliada"><header><h5>{t}</h5><small>Se suman a la lista de {g.clase.nombre} y se eligen como los demás.</small></header><div className="cw-conj2-rejilla">{deBanda(t).map(tarjeta)}</div></section>;
   if (visto) {
     const t = trato(p, visto);
-    return <div className="sn-magia ficha"><FichaConjuro x={visto} conjuros={cat.conjuros} on={t.on} bloqueo={t.bloqueo} accion={t.accion} onVolver={() => onMirar(null)} onAlternar={t.pulsar} /></div>;
+    return <div className="sn-magia-una"><FichaConjuro x={visto} conjuros={cat.conjuros} on={t.on} bloqueo={t.bloqueo} accion={t.accion} onVolver={() => onMirar(null)} onAlternar={t.pulsar} /></div>;
   }
   return (
     <div className="sn-magia">
@@ -95,8 +99,9 @@ export function PasoMagia({ nivel, onNivel, mirando, onMirar, ...p }: Props & { 
           {([['todos', 'Todos'], ['nuevos', 'Por aprender'], ['mios', 'Los míos']] as const).map(([id, t]) => <button key={id} type="button" className={`chip ${ambito === id ? 'on' : ''}`} aria-pressed={ambito === id} onClick={() => setAmbito(id)}>{t}</button>)}
         </FiltrosConjuros>
         <div className="sn-magia-rejilla" key={filtro.buscando ? 'busca' : sel}>
-          {bandas.map((t) => <section key={t} className="cw-conj2-ampliada"><header><h5>{t}</h5><small>Se suman a la lista de {g.clase.nombre} y se eligen como los demás.</small></header><div className="cw-conj2-rejilla">{deBanda(t).map(tarjeta)}</div></section>)}
+          {bandas.filter((t) => deBanda(t).length <= 12).map(banda)}
           <div className="cw-conj2-rejilla">{deBanda().map(tarjeta)}</div>
+          {bandas.filter((t) => deBanda(t).length > 12).map(banda)}
           {!ve.length && <p className="cr-vacio">Ningún conjuro coincide con estos filtros.</p>}
         </div>
       </section>
@@ -107,7 +112,9 @@ export function PasoMagia({ nivel, onNivel, mirando, onMirar, ...p }: Props & { 
 const icono = (x?: EntradaConjuro, nombre = x?.nombre ?? '') => <span className="se-ic">{x?.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <IconoRasgo h={{ nombre, tipo: 'conjuro' }} />}</span>;
 
 export function TuMagia({ cat, g, antes, m, d, onCambio, estado, previa, a, b, onNivel, onMirar }: Props & { estado: Estado; previa: Personaje; a: FotoPersonaje; b: FotoPersonaje; onNivel: (n: number) => void; onMirar: (id: string | null) => void }) {
-  const sp = espaciosDe(previa, espaciosDeObjetos(estado, previa), edicionPj(estado, previa));
+  // La subclase recién elegida cuenta ya para los espacios, aunque quede algo por decidir
+  const clases = [...previa.clases.filter((c) => c.clase !== g.clase.nombre), { ...previa.clases.find((c) => c.clase === g.clase.nombre), clase: g.clase.nombre, nivel: g.nivel, ...(g.subclase ? { subclase: g.subclase.nombre, subclaseId: g.subclase.id } : {}) }];
+  const sp = espaciosDe({ ...previa, clases }, espaciosDeObjetos(estado, previa), edicionPj(estado, previa));
   const nuevos = m.huecos.filter((h) => h.tipo !== 'cambio'), cambios = m.huecos.filter((h) => h.tipo === 'cambio');
   const ir = (h: HuecoMagia) => { onMirar(null); onNivel(m.lista.filter((x) => h.acepta(x)).reduce((k, x) => Math.max(k, x.conjuro.nivel), 0)); };
   const elegido = (x: EntradaConjuro, sub?: string) => (
@@ -121,7 +128,7 @@ export function TuMagia({ cat, g, antes, m, d, onCambio, estado, previa, a, b, o
   return (
     <aside className="sn-vista sn-tu-magia" aria-label="Tu magia">
       <h3>Tu magia</h3>
-      <div className="sn-vista-cuerpo">
+      <div className="sn-magia-sube">
         {(sp.niveles.length > 0 || sp.pacto) && (
           <div className="esc-fila">
             {sp.niveles.map((x) => <CasillaEspacios key={x.nivel} nivel={x.nivel} max={x.max} usados={0} nombre={`Nivel ${x.nivel}`} />)}
@@ -155,6 +162,8 @@ export function TuMagia({ cat, g, antes, m, d, onCambio, estado, previa, a, b, o
           </>
         )}
         {m.llegan.length > 0 && <><h4>Te llegan solos</h4><ul className="sn-huecos">{m.llegan.map((x) => <li key={x.id} className="lleno">{icono(x)}<button type="button" onClick={() => onMirar(x.id)}>{x.nombre}<small>{g.subclase?.nombre}, siempre preparado</small></button></li>)}</ul></>}
+      </div>
+      <div className={`sn-vista-cuerpo ${m.tiene.length ? 'con' : ''}`}>
         {m.tiene.length > 0 && (
           <>
             <h4>Los que ya tienes</h4>
@@ -166,7 +175,7 @@ export function TuMagia({ cat, g, antes, m, d, onCambio, estado, previa, a, b, o
                   {m.tiene.filter((y) => y.nivel === k).map((y) => (
                     <li key={y.h.id} className={y.olvidado ? 'fuera' : ''}>
                       <button type="button" className="nombre" disabled={!y.x} onClick={() => onMirar(y.x!.id)}>{icono(y.x, y.h.nombre)}{y.h.nombre}</button>
-                      {y.cambio && <button type="button" className="olvidar" disabled={!!y.motivo} title={y.motivo} aria-label={`${y.olvidado ? 'No olvidar' : 'Olvidar'} ${y.h.nombre}`} onClick={() => alternar(y)}>{y.olvidado ? 'Recuperar' : 'Olvidar'}</button>}
+                      {y.cambio && <button type="button" className="olvidar" disabled={!!y.motivo} title={y.motivo} aria-label={`${y.olvidado ? 'Recuperar' : 'Olvidar'} ${y.h.nombre}`} onClick={() => alternar(y)}>{y.olvidado ? 'Recuperar' : 'Olvidar'}</button>}
                     </li>
                   ))}
                 </ul>

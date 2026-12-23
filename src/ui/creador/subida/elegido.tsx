@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../../../domain/catalogo';
 import { CARS, ID_MEJORA, type PasoNivel } from '../../../domain/avanceNivel';
 import { HERRAMIENTAS_LADRON } from '../../../domain/decisiones';
-import { esDeTercio } from '../../../domain/magiaNivel';
+import { vaConLosConjuros } from '../../../domain/magiaNivel';
 import type { Catalogo, DecisionesNivel, Ganancia } from '../../../domain/progresion';
 import type { Habilidad } from '../../../domain/tipos';
 import { Emblema } from '../../CompendioClases';
@@ -32,7 +32,7 @@ export function elegidoEn(paso: PasoNivel, cat: Catalogo, g: Ganancia, d: Decisi
       ...x.dados.map((r) => ({ id: `${x.id}:dados:${r.nombre}`, nombre: `${r.nombre} ${r.ahora}`, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'raza' }} /> })),
     ]);
     case 'conjuros': return [
-      ...(d.conjuros ?? []).flatMap(conjuro), ...g.conjurosRasgo.filter(esDeTercio).flatMap((x) => Object.values(d.conjurosRasgo?.[x.id]?.elegidos ?? {}).flat().flatMap(conjuro)),
+      ...(d.conjuros ?? []).flatMap(conjuro), ...g.conjurosRasgo.filter(vaConLosConjuros).flatMap((x) => Object.values(d.conjurosRasgo?.[x.id]?.elegidos ?? {}).flat().flatMap(conjuro)),
       ...Object.values(d.cambios ?? {}).flatMap((c) => (c.conjuro ? conjuro(c.conjuro).map((x) => ({ ...x, por: c.fuera.split('|')[1] })) : [])),
     ];
     case 'rasgo-conjuros': return Object.values(d.conjurosRasgo?.[paso.conjurosRasgo!.id]?.elegidos ?? {}).flat().flatMap(conjuro);

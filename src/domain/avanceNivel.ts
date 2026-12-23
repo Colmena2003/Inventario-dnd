@@ -13,7 +13,7 @@ import { caracteristica, modsHabilidades } from './efectos';
 import { hoja } from './hoja';
 import { entradaDe, faltaAlCambiar, faltaEnNivel, faltaMulticlase, motivoDote, nivelMaxConjuro, subirNivel, type Catalogo, type DecisionesNivel, type EleccionGanada, type Ganancia } from './progresion';
 import { tituloEleccion } from './decisiones';
-import { esCambioDeConjuro, esDeTercio, hayMagia } from './magiaNivel';
+import { esCambioDeConjuro, vaConLosConjuros, hayMagia } from './magiaNivel';
 import { modificador, nivelTotal } from './reglas';
 import type { Caracteristica, Estado, HabilidadPj, Personaje } from './tipos';
 
@@ -59,10 +59,10 @@ export function pasosDeNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: 
   const cambios = cambiosDeNivel(cat, g, p);
   const elegidosDe = (deConjuro: boolean) => { const l = cambios.filter((c) => esCambioDeConjuro(c) === deConjuro && d.cambios?.[c.id]).map((c) => [c.id, d.cambios![c.id]]); return l.length ? Object.fromEntries(l) as DecisionesNivel['cambios'] : undefined; };
   if (hayMagia(g, cambios)) {
-    const tercio = g.conjurosRasgo.filter(esDeTercio), nuevos = !!(g.conjuros && (g.conjuros.trucos || (g.conjuros.modo !== 'lista' && g.conjuros.conjuros))) || tercio.length > 0;
+    const tercio = g.conjurosRasgo.filter(vaConLosConjuros), nuevos = !!(g.conjuros && (g.conjuros.trucos || (g.conjuros.modo !== 'lista' && g.conjuros.conjuros))) || tercio.length > 0;
     r.push({ id: 'conjuros', tipo: 'conjuros', titulo: g.conjuros && !g.conjuros.nivelMax ? 'Trucos' : 'Conjuros', falta: [...solo({ conjuros: g.conjuros, conjurosRasgo: tercio }), ...faltaAlCambiar(cat, g, { ...d, cambios: elegidosDe(true) }, p)], ...(nuevos ? {} : { opcional: true as const }) });
   }
-  for (const x of g.conjurosRasgo) if (!esDeTercio(x) && x.conjuros?.some((l) => l.conjuros.some((c) => c.elige))) r.push({ id: `rasgo:${x.id}`, tipo: 'rasgo-conjuros', titulo: x.nombre, falta: solo({ conjurosRasgo: [x] }), conjurosRasgo: x });
+  for (const x of g.conjurosRasgo) if (!vaConLosConjuros(x) && x.conjuros?.some((l) => l.conjuros.some((c) => c.elige))) r.push({ id: `rasgo:${x.id}`, tipo: 'rasgo-conjuros', titulo: x.nombre, falta: solo({ conjurosRasgo: [x] }), conjurosRasgo: x });
   for (const x of g.elecciones) r.push({ id: `eleccion:${x.eleccion.nombre}`, tipo: 'eleccion', titulo: tituloEleccion(x.eleccion), falta: solo({ elecciones: [x] }), eleccion: x, ...(x.eleccion.opcional ? { opcional: true as const } : {}) });
   if (g.experto) r.push({ id: 'experto', tipo: 'experto', titulo: 'Pericias', falta: solo({ experto: g.experto }) });
   if (g.mejora) r.push({ id: 'mejora', tipo: 'mejora', titulo: 'Mejora o dote', falta: solo({ mejora: true }) });

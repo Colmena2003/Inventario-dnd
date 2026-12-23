@@ -48,6 +48,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-23 · Los conjuros al subir de nivel, con el menú del creador** (rama `claude/project-thread-zrl6uh`, sin SQL).
+- **Paso «Conjuros»** (`domain/magiaNivel.ts`, `ui/creador/subida/Magia.tsx`): junta los nuevos de la clase, los de los lanzadores de un tercio, los del «Savant» del
+  mago de 2024, los Secretos mágicos adicionales del bardo y los cambios de conjuro. Cada cosa que se aprende es un hueco con lo que admite y `casar` reparte. «Cambiar
+  algo» queda para invocaciones, metamagia, estilos… `magiaNivel.test.ts` completa el nivel solo con este menú en todas las clases y subclases (la primera
+  de cada clase, en los 20 niveles; las demás, en una muestra), también olvidando uno.
+- **Piezas comunes** (`ui/creador/piezasConjuros.tsx`): tarjeta, ficha y filtros, que usan el creador, la subida y «Elegir conjuros». Buscar mira en todos los niveles.
+- **Mago de 2024** (`progresion.ts`, `conjurosRasgo.ts`): libro de 6 conjuros y 2 por nivel, antes solo tantos como preparados. Sus 8 escuelas suman uno en los
+  niveles 5, 7, 9, 11, 13, 15 y 17, y esos van al libro sin contar como siempre preparados. Los niveles guardados de antes se rehacen sin pedir lo que falta (`deAntes`).
+- **Rasgos que eligen conjuro** (`marcaDeRasgo`): bloquean lo que ya se tiene; Dominio de conjuros y Conjuros insignia avisan si no está en el libro.
+- **Detalles**: avisos y títulos en español, las invocaciones repetidas dicen su truco, las características que bajan salen en rojo y al bajar se ve lo que vuelve.
+- **Queda a mano**: un mago de 2024 creado antes no recibe solo los conjuros que le faltaban en el libro; se añaden con «Elegir conjuros» o rehaciendo el nivel.
+
 **2026-12-22 · Los PV siguen a la Constitución** (rama `claude/project-thread-1nfbvr`, sin SQL).
 - **Regla** (decidido por la dueña: la del manual): subir el modificador de CON da 1 PV por cada nivel que ya se tiene. Al subir, bajar y rehacer niveles ya se
   cumplía; ahora lo fija `domain/personajes.test.ts` en las dos ediciones, con la mejora y con una dote.

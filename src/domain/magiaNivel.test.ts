@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cargarCompendio } from '../data/compendio';
 import { estadoInicial } from '../data/semilla';
 import { claveDe } from './cambiosNivel';
-import { aprender, casar, magiaDeNivel, motivoAprender, olvidar, pideDe, soltar } from './magiaNivel';
+import { aprender, casar, magiaDeNivel, marcaDeRasgo, motivoAprender, olvidar, pideDe, soltar, vaConLosConjuros } from './magiaNivel';
 import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, type Catalogo, type DecisionesNivel } from './progresion';
 import { alAzar, subirHasta } from './subirPrueba';
 import type { Personaje } from './tipos';
@@ -43,7 +43,7 @@ describe('olvidar un conjuro para aprender otro', () => {
     for (let i = nuevos(ver()); i > 0; i--) d = aprender(ver(), d, libre(ver().huecos.find((h) => !h.puesto)!.truco ? 0 : 3));
     const lleno = ver();
     const otro = lleno.lista.find((x) => x.conjuro.nivel === 3 && motivoAprender(lleno, x))!;
-    expect(motivoAprender(lleno, otro)).toBe('Para aprenderlo, olvida antes un conjuro de los tuyos');
+    expect(motivoAprender(lleno, otro)).toBe('Olvida antes un conjuro de los tuyos');
     expect(aprender(lleno, d, otro)).toBe(d);
     // Olvida uno y ya cabe
     const fuera = lleno.tiene.find((y) => y.nivel > 0 && y.cambio && !y.motivo)!;
@@ -106,8 +106,91 @@ describe('lo que se aprende', () => {
   });
 
   it('el mago de 2024 apunta 2 en el libro cada nivel, y 6 al empezar', () => {
-    const { cat, clase, g, p } = sube('clase:wizard-2024', 5);
+    const { cat, clase, g, p } = sube('clase:wizard-2024', 6);
     expect(nuevos(magiaDeNivel(cat, g, p, {}))).toBe(2);
     expect(gananciaDeNivel(clase, 1).conjuros?.conjuros).toBe(6);
   });
+});
+
+describe('los de la subclase que se aprenden como los demás', () => {
+  it('[5.5e] Abjuration Savant: uno más de abjuración con cada nivel nuevo de espacios, al libro y sin preparar de más', () => {
+    const { cat, clase, g, p, de } = sube('clase:wizard-2024', 5, 'subclase:wizard-abjurer-2024');
+    expect(g.conjurosRasgo.map((x) => x.nombre)).toEqual(['Erudito de abjuración']);
+    expect(gananciaDeNivel(clase, 6, p).conjurosRasgo).toEqual([]);
+    let d: DecisionesNivel = {};
+    for (const x of ['Counterspell', 'Fireball', 'Fly']) d = aprender(magiaDeNivel(cat, g, p, d), d, de(x));
+    expect(faltaEnNivel(cat, g, d, p)).toEqual([]);
+    const q = aplicarNivel(p, cat, clase, 5, d, ids);
+    // La tabla de 2024 da 9 preparados a nivel 5
+    expect(q.habilidades!.filter((h) => h.conjuro && h.conjuro.nivel > 0 && h.preparado)).toHaveLength(9);
+  });
+
+  it('[5e] Additional Magical Secrets: dos de cualquier lista, junto al conjuro del nivel', () => {
+    const { cat, g, p, de } = sube('clase:bard', 6, 'subclase:bard-lore');
+    let d: DecisionesNivel = {};
+    for (const x of ['Fireball', 'Counterspell', 'Fear']) d = aprender(magiaDeNivel(cat, g, p, d), d, de(x));
+    expect(faltaEnNivel(cat, g, d, p)).toEqual([]);
+    expect(d.conjuros).toEqual([de('Fear').id]);
+  });
+});
+
+describe('conjuros de otros rasgos del mismo nivel', () => {
+  it('el Arcano místico no repite lo que ya tiene ni lo que aprende', () => {
+    const { cat, g, p } = sube('clase:warlock', 11);
+    const x = g.conjurosRasgo[0], m = magiaDeNivel(cat, g, p, {});
+    const suyo = m.tiene.find((y) => y.x)!.x!, otro = m.lista.find((y) => y.conjuro.nivel === 5 && !motivoAprender(m, y))!;
+    expect(marcaDeRasgo(cat, x, suyo, p, {}).bloqueado).toBe('Ya lo tienes');
+    expect(marcaDeRasgo(cat, x, otro, p, { conjuros: [otro.id] }).bloqueado).toBeTruthy();
+    const d = { conjurosRasgo: { [x.id]: { elegidos: { 0: [otro.id] } } } };
+    expect(motivoAprender(magiaDeNivel(cat, g, p, d), otro)).toBe('Lo eliges en otro paso');
+  });
+
+  it('el Dominio de conjuros sale del libro del mago; en 2024, solo los que se lanzan con una acción', () => {
+    for (const id of ['clase:wizard', 'clase:wizard-2024']) {
+      const { cat, clase, p, de } = sube(id, 6), g = gananciaDeNivel(clase, 18, p);
+      const x = g.conjurosRasgo.find((r) => r.id.endsWith(':spell-mastery'))!, mio = magiaDeNivel(cat, g, p, {}).tiene.find((y) => y.nivel === 1 && y.x!.coste.startsWith('Acción') && !y.x!.coste.startsWith('Acción adicional'))!.x!;
+      expect(marcaDeRasgo(cat, x, mio, p, {})).toEqual({ extra: 'En tu libro' });
+      expect(!!marcaDeRasgo(cat, x, de('Shield'), p, {}).bloqueado).toBe(id.endsWith('2024'));
+    }
+  });
+});
+
+describe('el menú basta para completar cualquier nivel', () => {
+  it.each(['2014', '2024'] as const)('en todas las clases y subclases de %s, también olvidando uno', (ed) => {
+    const cat = CAT[ed], malos: string[] = [];
+    let vistos = 0, cambiados = 0;
+    for (const clase of cat.clases.filter((c) => c.version === ed)) for (const sub of clase.subclases ?? []) {
+      const base = { ...estadoInicial().personajes[0], edicion: ed, clases: [], habilidades: [], niveles: [], fue: 14, des: 14, con: 14, int: 16, sab: 16, car: 16, pvMax: 1, pvActual: 1, efectos: [] } as unknown as Personaje;
+      const { fotos } = subirHasta(cat, base, clase, sub.id, sub === clase.subclases![0] ? 19 : 13);
+      fotos.forEach((p, i) => {
+        const nivel = i + 1;
+        // Todos los niveles con una subclase por clase; con las demás, los que cambian algo suyo
+        if (sub !== clase.subclases![0] && ![1, 3, 7, 8, 14].includes(nivel)) return;
+        const g0 = gananciaDeNivel(clase, nivel, p), subId = g0.eligeSubclase ? sub.id : undefined, g = gananciaDeNivel(clase, nivel, p, subId);
+        const limpio = { ...alAzar(cat, clase, nivel, p, subId), conjuros: undefined };
+        limpio.conjurosRasgo = Object.fromEntries(Object.entries(limpio.conjurosRasgo ?? {}).filter(([id]) => !vaConLosConjuros({ id })));
+        const llenar = (d: DecisionesNivel) => {
+          for (;;) {
+            const m = magiaDeNivel(cat, g, p, d), h = m.huecos.find((y) => !y.puesto);
+            const x = h && m.lista.find((y) => h.acepta(y) && !m.huecos.some((k) => k.puesto === y) && !motivoAprender(m, y));
+            if (!x) return d;
+            d = aprender(m, d, x);
+          }
+        };
+        const m = magiaDeNivel(cat, g, p, limpio);
+        if (!m.huecos.length && !m.tiene.some((y) => y.cambio)) return;
+        vistos++;
+        const d = llenar(limpio), falta = faltaEnNivel(cat, g, d, p);
+        if (falta.length) malos.push(`${sub.id} ${nivel}: ${falta[0]}`);
+        const fuera = m.tiene.find((y) => y.cambio && !y.motivo);
+        if (!fuera) return;
+        cambiados++;
+        const con = llenar(olvidar(cat, g, p, d, fuera)), otra = faltaEnNivel(cat, g, con, p);
+        if (otra.length) malos.push(`${sub.id} ${nivel} olvidando ${fuera.h.nombre}: ${otra[0]}`);
+      });
+    }
+    expect(malos).toEqual([]);
+    expect(vistos).toBeGreaterThan(200);
+    expect(cambiados).toBeGreaterThan(100);
+  }, 60_000);
 });

@@ -56,7 +56,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
   const bloqueadas = piezas.some((x) => x.bloqueado || x.aviso);
   const q = normal(texto.trim());
   const visibles = piezas.filter((x) => (!grupo || x.grupo === grupo) && (!libres || (!x.bloqueado && !x.aviso) || elegidos.includes(x.id)) && (!q || normal(`${x.nombre} ${x.sub ?? ''} ${x.etiquetas?.join(' ') ?? ''}`).includes(q)));
-  const visto = piezas.find((x) => x.id === (encima ?? mirando)) ?? piezas.find((x) => x.id === elegidos.at(-1)) ?? (simple ? undefined : visibles[0]);
+  const visto = piezas.find((x) => x.id === (encima ?? mirando)) ?? piezas.find((x) => x.id === elegidos.at(-1)) ?? (simple ? undefined : visibles.find((x) => !x.bloqueado) ?? visibles[0]);
   const faltan = max == null ? 0 : max - elegidos.length;
 
   const alternar = (x: Pieza) => {
@@ -76,7 +76,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
         <div className={`se-ranuras ${lleno ? 'lleno' : ''}`} onAnimationEnd={() => setLleno(false)}>
           <span className={`se-cuenta ${faltan === 0 ? 'ok' : ''}`} role="status">
             {max == null ? (elegidos.length ? `${elegidos.length} ${elegidos.length === 1 ? cosa[0] : cosa[1]}` : `Añade los que quieras`)
-              : faltan > 0 ? <>Elige <b>{faltan}</b> {faltan === 1 ? cosa[0] : cosa[1]}</> : lleno ? `Ya tienes ${max === 1 ? 'una' : `las ${max}`}: quita una para cambiarla` : 'Elegido'}
+              : faltan > 0 ? <>Elige <b>{faltan}</b> {faltan === 1 ? cosa[0] : cosa[1]}</> : lleno ? `Ya has elegido ${max}: quita algo para cambiarlo` : 'Elegido'}
           </span>
           {ranuras <= 14 && (
             <ol>
@@ -102,7 +102,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
               {[null, ...grupos].map((x) => <button key={x ?? 'todo'} type="button" aria-pressed={grupo === x} className={grupo === x ? 'on' : ''} onClick={() => setGrupo(x)}>{x ?? 'Todo'}</button>)}
             </div>
           )}
-          {bloqueadas && <button type="button" className={`se-libres ${libres ? 'on' : ''}`} aria-pressed={libres} onClick={() => setLibres(!libres)}>Solo las que cumplo</button>}
+          {bloqueadas && <button type="button" className={`se-libres ${libres ? 'on' : ''}`} aria-pressed={libres} onClick={() => setLibres(!libres)}>Solo lo que puedes elegir</button>}
         </div>
       )}
       <div className="se-cuerpo">

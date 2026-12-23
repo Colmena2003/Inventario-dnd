@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fotoDe, hitosDeClase, pasosDeNivel, rasgosNuevos, vistaPrevia, type PasoNivel } from '../../domain/avanceNivel';
-import { magiaDeNivel } from '../../domain/magiaNivel';
+import { magiaDeNivel, marcaDeRasgo } from '../../domain/magiaNivel';
 import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, rehacerNivel as rehacerNivelMotor, rehacibles } from '../../domain/rehacerNivel';
 import { motivoRehacer } from '../../domain/reglasMesa';
@@ -198,7 +198,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
       case 'origen': return <PasoOrigenNivel l={paso.origen!} antes={antes} d={d} onCambio={cambiar} />;
       case 'subclase': return <DecisionSubclase cat={cat} g={g} d={d} onCambio={cambiar} />;
       case 'conjuros': return magia && <PasoMagia cat={cat} g={g} antes={antes} m={magia} d={d} onCambio={cambiar} nivel={nivelConjuro} onNivel={setNivelConjuro} mirando={mirando} onMirar={setMirando} />;
-      case 'rasgo-conjuros': { const x = paso.conjurosRasgo!; return <ConjurosDeEntrada x={x} cat={cat} nivelPj={nivelPj} enLinea valor={{ conjuros: d.conjurosRasgo?.[x.id] }} onCambio={(v) => cambiar({ ...d, conjurosRasgo: { ...d.conjurosRasgo, [x.id]: v.conjuros ?? {} } })} />; }
+      case 'rasgo-conjuros': { const x = paso.conjurosRasgo!; return <ConjurosDeEntrada x={x} cat={cat} nivelPj={nivelPj} enLinea marca={(s) => marcaDeRasgo(cat, x, s, antes, d)} valor={{ conjuros: d.conjurosRasgo?.[x.id] }} onCambio={(v) => cambiar({ ...d, conjurosRasgo: { ...d.conjurosRasgo, [x.id]: v.conjuros ?? {} } })} />; }
       case 'eleccion': return <DecisionEleccion cat={cat} g={g} x={paso.eleccion!} d={d} onCambio={cambiar} antes={antes} nivelPj={nivelPj} amplia />;
       case 'experto': return <DecisionExperto g={g} antes={antes} d={d} onCambio={cambiar} />;
       case 'mejora': return <DecisionMejora cat={cat} d={d} onCambio={cambiar} nivelPj={nivelPj} antes={antes} />;
@@ -219,6 +219,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
               {!sinPermiso && <div className="sn-modos" role="tablist" aria-label="Qué hacer con el nivel">
                 {MODOS.map(([id, texto]) => <button key={id} type="button" role="tab" aria-selected={modo === id} className={modo === id ? 'on' : ''} onClick={() => cambiarModo(id)}>{texto}</button>)}
               </div>}
+              {modo === 'rehacer' && guardados.length > 1 && !vacio && <p className="sn-cab-nota">Pulsa un nivel de la cinta para cambiar lo que se eligió en él.</p>}
               <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
             </header>
             {!vacio && nodos.length > 0 && <Cinta nodos={nodos} rotulo={modo === 'rehacer' ? 'Niveles del personaje' : `Niveles de ${clase?.nombre}`} />}
@@ -258,6 +259,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                         </section>
                       ) : null}
                       <div className="sn-seva">{seVan.length ? <Grupo titulo="Se va de la ficha" l={seVan} fuera /> : <p className="cr-nota">Ningún rasgo: solo bajan los números de la derecha.</p>}</div>
+                      {cambia.nuevos.length > 0 && <div className="sn-seva"><Grupo titulo="Vuelve a la ficha" l={cambia.nuevos} /></div>}
                     </div>
                   ) : paso && (
                     <div className={`sn-paso t-${paso.tipo}`} key={paso.id}>

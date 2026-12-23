@@ -1,0 +1,13 @@
+import type { Novedad } from '../novedades';
+
+export default {
+  id: '2026-12-23-1730',
+  titulo: 'Tus hechizos, al subir de nivel',
+  cambios: [
+    { tipo: 'nuevo', texto: 'Al subir de nivel eliges los hechizos en el mismo menú del creador: niveles, buscador, filtros, tarjetas y la ficha entera de cada uno. A la derecha ves los que te faltan por elegir, tus espacios y los que ya tienes.' },
+    { tipo: 'nuevo', texto: 'Olvidar un hechizo para aprender otro está ahí mismo: pulsa «Olvidar» en uno de los tuyos y elige cuál entra. Sale en las clases que lo permiten (brujo, hechicero, bardo, explorador de 2014, Caballero sobrenatural, Embaucador arcano…) y puedes echarte atrás.' },
+    { tipo: 'arreglo', texto: 'El mago de 2024 apunta en su libro los hechizos que dice el manual: seis al empezar y dos por nivel. Con la escuela elegida suma otro de ella cada vez que alcanza un nivel nuevo de espacios.' },
+    { tipo: 'arreglo', texto: 'Dominio de conjuros y Conjuros insignia del mago enseñan primero los de tu libro. Los Secretos mágicos del bardo ya no te ofrecen los que tienes.' },
+    { tipo: 'cambio', texto: 'Al bajar de nivel también ves lo que vuelve a la ficha.' },
+  ],
+} satisfies Novedad;

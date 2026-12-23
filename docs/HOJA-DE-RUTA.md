@@ -11,7 +11,8 @@ Bestiario y objetos mágicos de los libros oficiales. Todas las campañas en tab
 
 El 2026-12-22 se cerró el [plan de ocho fases](https://claude.ai/artifact/7SM1NNWvyVMw9MAuBqBpEk) para jugar con botones (PR #117): rasgos en
 la barra, lanzar sin ventana, efectos de los rasgos de nivel 1 a 20, razas, dotes, opciones y conjuros, reacciones al gusto y subir
-o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo. Ese mismo día se rehízo la pantalla de subir de nivel.
+o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo. Ese mismo día se rehízo la pantalla de subir de nivel;
+el 23 entró en ella el menú de conjuros del creador, con olvidar uno para aprender otro.
 
 **Lo más flojo ahora.** Preparar una sesión: los encuentros se montan a mano y lo que
 pasa entre sesiones no tiene sitio.

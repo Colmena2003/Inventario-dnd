@@ -5,7 +5,7 @@
 
 import { doteDeOpcion, rasgoDeEntrada, rasgosDeOpcionesDote, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type OpcionClase, type RasgoClase, type SubclaseCompendio } from './compendio';
 import { carsAElegir, conCaracteristica, conjurosAlDia, eleccionPrevia, elegirCarConjuros, faltaConjuros, listaDe, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
-import { conjurosDeRasgos } from './conjurosRasgo';
+import { conjurosDeRasgos, esDeSavant } from './conjurosRasgo';
 import { conPlanos } from './planesArtifice';
 import { conMejorasDeft, segunVariante } from './variantesTasha';
 import { cambiosDeNivel, carDeDote, rasgosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
@@ -129,7 +129,7 @@ export interface DecisionesNivel {
   cambios?: Record<string, CambioElegido>;
   /** Con qué característica lanza los conjuros de una raza o una dote que aún no lo había dicho, por su id: avanceRaza.ts. */
   carOrigen?: Record<string, Caracteristica>;
-  /** Un nivel guardado que se vuelve a aplicar tal cual (rehacerNivel.ts): si entonces el libro del mago pedía menos, vale. */
+  /** Un nivel guardado que se vuelve a aplicar tal cual (rehacerNivel.ts): si entonces el libro del mago pedía menos o su «Savant» no pedía nada, vale. */
   deAntes?: true;
 }
 
@@ -227,7 +227,7 @@ export function motivoDote(cat: Catalogo, el: EleccionDote | undefined): string 
   if (!el) return 'Elige una mejora de característica o una dote';
   const dote = cat.dotes.find((d) => d.id === el.doteId);
   if (!dote) return 'Esa dote no está en el compendio de esta edición';
-  try { rasgoDeEntrada(dote, 'x', el); return null; } catch (err) { return `${dote.nombre}: ${(err as Error).message}`; }
+  try { rasgoDeEntrada(dote, 'x', el); return null; } catch (err) { return `${/^ability score improvement$/i.test(dote.nombre) ? 'Mejora de característica' : dote.nombre}: ${(err as Error).message}`; }
 }
 
 /**
@@ -320,6 +320,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
   }
   if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto); if (m) falta.push(m); }
   for (const x of g.conjurosRasgo) {
+    if (d.deAntes && esDeSavant(x.id) && !d.conjurosRasgo?.[x.id]) continue;
     falta.push(...faltaConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelPj, cat.conjuros));
     // Un lanzador de un tercio no aprende dos veces el mismo (los insignia del mago, en cambio, son de los que ya tiene)
     const rep = x.id.endsWith(':spellcasting') && Object.values(d.conjurosRasgo?.[x.id]?.elegidos ?? {}).flat().find((id) => p?.habilidades?.some((h) => h.compendioId === id && h.origen?.endsWith(':spellcasting')));
@@ -465,7 +466,7 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
   // completan en el acto («choose additional Wizard spells until…»): los nuevos salen preparados mientras quepan
   const preparado = g.conjuros?.modo === 'preparados' || g.conjuros?.modo === 'lista';
   let caben = g.conjuros?.modo === 'libro' && cat.edicion === '2024'
-    ? (preparadosMax(p, '2024', 0) ?? 0) - [...(p.habilidades ?? []), ...nuevos].filter((h) => h.preparado && !h.origen).length : 0;
+    ? (preparadosMax(p, '2024', 0) ?? 0) - [...(p.habilidades ?? []), ...nuevos].filter((h) => h.preparado && (!h.origen || esDeSavant(h.origen))).length : 0;
   for (const id of d.conjuros ?? []) {
     const x = cat.conjuros.find((c) => c.id === id)!;
     nuevos.push({ ...rasgoDeEntrada(x, ids()), ...(x.conjuro.nivel > 0 && (preparado || caben-- > 0) ? { preparado: true } : {}) });

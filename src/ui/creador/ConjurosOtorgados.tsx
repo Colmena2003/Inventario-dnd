@@ -14,7 +14,7 @@ import { UI } from '../iconos';
 import { TextoRasgo } from '../TablasRasgo';
 import { Esquinas, Icono } from '../piezas';
 import { IconoRasgo } from '../glifos';
-import { Selector } from './Selector';
+import { Selector, type Pieza } from './Selector';
 import { sinAcentos as normal } from '../../domain/texto';
 
 const nivelTxt = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
@@ -107,12 +107,14 @@ export function VentanaConjuros({ titulo, origen, opciones, elegidos, max, onCam
  * Los conjuros que da una raza o una dote y lo que piden elegir. `nivelPj` decide qué fijos llegan ya y qué huecos se
  * eligen ahora; `listaFija` es la lista que ya decide otra cosa (el trasfondo de 2024 fija la del Iniciado en la magia).
  */
-export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija, enLinea, soloElegir }: {
+export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija, enLinea, soloElegir, marca }: {
   x: ConConjuros; cat: Pick<Catalogo, 'conjuros'>; valor?: Eleccion; onCambio: (v: Eleccion) => void; nivelPj: number; listaFija?: number;
   /** Los conjuros a la vista en vez de tras un botón: la subida de nivel, que dedica un paso a cada cosa. */
   enLinea?: boolean;
   /** Solo lo que se decide: los fijos ya se ven en otro sitio (la tabla de conjuros de la raza). */
   soloElegir?: boolean;
+  /** Lo que se avisa de cada conjuro (ya lo tiene, no está en su libro). Los que tienen algo a favor salen primero. */
+  marca?: (s: EntradaConjuro) => Pick<Pieza, 'bloqueado' | 'aviso' | 'extra'>;
 }) {
   const [abierto, setAbierto] = useState<number | null>(null);
   const el: EleccionConjuros = { ...valor?.conjuros, ...(listaFija != null ? { lista: listaFija } : {}) };
@@ -129,7 +131,7 @@ export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija,
 
   return (
     <div className="cw-otorgados">
-      <h5>Conjuros de {x.nombre}</h5>
+      {!enLinea && <h5>Conjuros de {x.nombre}</h5>}
       {varias && (
         <div className="cw-ot-opciones" role="group" aria-label="Lista de conjuros">
           {x.conjuros.map((y, i) => (
@@ -172,9 +174,9 @@ export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija,
                     <h6>{textoHueco(f)}<small>{uso}</small></h6>
                     <Selector
                       max={f.cuantos} cosa={['conjuro', 'conjuros']} elegidos={ids} onCambio={(nuevos) => poner({ ...el, elegidos: { ...el.elegidos, [i]: nuevos } })}
-                      piezas={opciones.map((s) => ({
+                      piezas={opciones.map((s) => ({ s, m: marca?.(s) ?? {} })).sort((a, b) => Number(!!b.m.extra) - Number(!!a.m.extra) || a.s.conjuro.nivel - b.s.conjuro.nivel).map(({ s, m }) => ({
                         id: s.id, nombre: s.nombre, icono: s.iconoUrl ? <img src={s.iconoUrl} alt="" /> : <IconoRasgo h={{ nombre: s.nombre, tipo: 'conjuro' }} />, sub: s.conjuro.escuela, grupo: nivelTxt(s.conjuro.nivel),
-                        texto: s.descripcion, etiquetas: [nivelTxt(s.conjuro.nivel), s.coste, s.alcance, s.duracionTexto].filter((t): t is string => !!t),
+                        texto: s.descripcion, etiquetas: [nivelTxt(s.conjuro.nivel), s.coste.split(' · ')[0], s.alcance, s.duracionTexto].filter((t): t is string => !!t), ...m,
                       }))}
                     />
                   </li>
