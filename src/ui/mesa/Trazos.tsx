@@ -69,26 +69,31 @@ export function DibujoRegla({ g, puntos, color }: { g: Rejilla; puntos: Punto[];
   );
 }
 
-/** El terreno difícil: un rayado de latón tenue. */
-export function DibujoDificil({ g, zonas: todas, niebla, opaca }: {
+/** El terreno difícil: un rayado de latón tenue. La sombra de una escena a pleno sol, uno azulado al revés. */
+export function DibujoDificil({ g, zonas: todas, niebla, opaca, sombra }: {
   g: Rejilla; zonas: readonly ZonaDificil[];
   /** La niebla de la escena: lo que tapa no se pinta (`opaca`, un jugador) o se ve apagado (el Máster). */
   niebla?: Niebla | null; opaca?: boolean;
+  /** Es la sombra de una escena a pleno sol, no terreno difícil. */
+  sombra?: boolean;
 }) {
   const { vistas: zonas, tapadas } = useMemo(() => partirPorNiebla(todas, niebla), [todas, niebla]);
   if (!zonas.length && (opaca || !tapadas.length)) return null;
+  const id = sombra ? 'mt-sombreado' : 'mt-rayado';
   return (
-    <svg className="mt-svg mt-dificil" aria-hidden="true">
+    <svg className={`mt-svg mt-dificil ${sombra ? 'mt-sombra' : ''}`} aria-hidden="true">
       <defs>
-        <pattern id="mt-rayado" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="3" height="12" fill="rgb(214 176 98 / .32)" />
+        <pattern id={id} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform={`rotate(${sombra ? 135 : 45})`}>
+          {/* Oscurece un poco y raya en gris azulado: se ve en un mapa claro y en uno negro */}
+          {sombra && <rect width="12" height="12" fill="rgb(16 18 30 / .26)" />}
+          <rect width="3" height="12" fill={sombra ? 'rgb(150 162 200 / .3)' : 'rgb(214 176 98 / .32)'} />
         </pattern>
       </defs>
       {zonas.map((z, i) => (
-        <rect key={i} className="mt-zona" x={g.ox + z.x * g.px} y={g.oy + z.y * g.px} width={z.ancho * g.px} height={z.alto * g.px} fill="url(#mt-rayado)" />
+        <rect key={i} className="mt-zona" x={g.ox + z.x * g.px} y={g.oy + z.y * g.px} width={z.ancho * g.px} height={z.alto * g.px} fill={`url(#${id})`} />
       ))}
       {!opaca && tapadas.map((z, i) => (
-        <rect key={`n${i}`} className="mt-zona bajo-niebla" x={g.ox + z.x * g.px} y={g.oy + z.y * g.px} width={z.ancho * g.px} height={z.alto * g.px} fill="url(#mt-rayado)" />
+        <rect key={`n${i}`} className="mt-zona bajo-niebla" x={g.ox + z.x * g.px} y={g.oy + z.y * g.px} width={z.ancho * g.px} height={z.alto * g.px} fill={`url(#${id})`} />
       ))}
     </svg>
   );

@@ -1,16 +1,20 @@
-// Lo que el texto de una raza deja elegir y el creador no pide: las mejoras del Simic Hybrid (una a nivel 1 y otra a nivel 5),
+// Lo que el texto de una raza deja elegir y el compendio no trae como menú: las mejoras del Simic Hybrid (una a nivel 1 y otra a nivel 5),
 // el dragón del que desciende un Draconblood o un Ravenite (decide su aliento) y el rasgo de los semielfos con sangre de un
 // linaje de elfo (Skill Versatility, Swim, Fleet of Foot…) y las
-// competencias (una habilidad, armas o herramientas) que algunas cambian tras cada descanso largo. Se elige en la ficha o al pulsar el rasgo, se guarda en `opcionElegida` y se puede cambiar. La lista sale del rasgo
+// competencias (una habilidad, armas o herramientas) que algunas cambian tras cada descanso largo. Lo que es para siempre se pide al
+// crear y al subir de nivel (`eleccionDeOrigen`); todo se elige también en la ficha o al pulsar el rasgo, se guarda en `opcionElegida` y se puede cambiar. La lista sale del rasgo
 // por su nombre, así que vale para personajes ya creados.
 
+import type { EntradaRaza } from './compendio';
 import { esRaza, opcionesVariante } from './pasivasRaza';
 import { nivelTotal } from './reglas';
+import { segundosDe } from './reloj';
 import { norm } from './texto';
 import type { Area } from './alcances';
 import { ABREV_CAR, ARMAS, HABILIDADES, NOMBRE_HAB } from './catalogo';
 import { HERRAMIENTAS_CONOCIDAS } from './herramientasManual';
-import type { Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
+import type { Estado, Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
+import { separarUsosRaza } from './usosRaza';
 
 export interface OpcionRaza { nombre: string; texto: string; /** Bajo qué rótulo va, si la lista es larga. */ grupo?: string }
 export interface EleccionRaza { titulo: string; /** Cuántas le tocan a su nivel. */ cuantas: number; opciones: OpcionRaza[]; elegidas: string[] }
@@ -188,3 +192,79 @@ export function vaDeOtraVariante(h: HabilidadPj, m: Modificador): boolean {
 /** Un Simic Hybrid con mejoras elegidas, y ninguna de las que se usan. */
 export const mejoraSinUso = (h: HabilidadPj): boolean =>
   h.tipo === 'raza' && !!h.opcionElegida && norm(h.nombre) === 'animal enhancement' && !/Acid Spit|Grappling Appendage/.test(h.opcionElegida);
+
+// ── Al crear y al subir de nivel ────────────────────────────────────
+
+/** Lo que su raza le deja elegir para siempre (no lo de cada descanso) a su nivel, y el rasgo en que se guarda. */
+export function eleccionDeOrigen(p: Personaje): { h: HabilidadPj; x: EleccionRaza } | null {
+  for (const h of separarUsosRaza(p).habilidades ?? []) {
+    const x = h.tipo === 'raza' ? eleccionUnica(p, h) : null;
+    if (x) return { h, x };
+  }
+  return null;
+}
+
+/** Un personaje con solo esa raza a ese nivel: para saber qué elige antes de que exista. */
+export const soloConRaza = (raza: Pick<EntradaRaza, 'id' | 'nombre' | 'descripcion' | 'modificadores'>, nivel: number): Personaje =>
+  ({ id: '', nombre: '', raza: raza.nombre, clases: [{ clase: '', nivel }], habilidades: [{ id: 'raza', nombre: raza.nombre, tipo: 'raza', compendioId: raza.id, descripcion: raza.descripcion, modificadores: raza.modificadores }] }) as unknown as Personaje;
+
+/** El personaje con esas opciones de su raza elegidas; lo que no cabe a su nivel no entra. */
+export function conEleccionDeOrigen(p: Personaje, nombres: readonly string[] | undefined): Personaje {
+  return (nombres ?? []).reduce((q, nombre) => {
+    const o = eleccionDeOrigen(q);
+    if (!o || o.x.elegidas.length >= o.x.cuantas || o.x.elegidas.includes(nombre) || !o.x.opciones.some((y) => y.nombre === nombre)) return q;
+    const h = elegirDeRaza(q, o.h, nombre), sep = separarUsosRaza(q);
+    return { ...sep, habilidades: sep.habilidades!.map((y) => (y.id === h.id ? h : y)) };
+  }, p);
+}
+
+/** Solo lo elegido que cuenta a su nivel: al rehacer el nivel 5, la segunda mejora se vuelve a elegir. */
+export function soloLoDeSuNivel(p: Personaje): Personaje {
+  const o = eleccionDeOrigen(p);
+  if (!o?.h.opcionElegida || o.h.opcionElegida === o.x.elegidas.join(', ')) return p;
+  return { ...p, habilidades: p.habilidades!.map((h) => (h.id === o.h.id ? { ...h, opcionElegida: o.x.elegidas.join(', ') } : h)) };
+}
+
+/** Lo elegido (sin lo que `p` ya tenía) al pulsar `nombre`. */
+export function alternarDeOrigen(p: Personaje, nombres: readonly string[] | undefined, nombre: string): string[] {
+  const q = conEleccionDeOrigen(p, nombres), o = eleccionDeOrigen(q), ya = eleccionDeOrigen(p)?.x.elegidas ?? [];
+  if (!o || ya.includes(nombre) || !o.x.opciones.some((y) => y.nombre === nombre)) return [...(nombres ?? [])];
+  const h = elegirDeRaza(q, o.h, nombre);
+  return (eleccionUnica(q, h)?.elegidas ?? []).filter((y) => !ya.includes(y));
+}
+
+/** De los rasgos de un linaje entre los que se elige, los que dan conjuros. */
+const CON_CONJUROS = ['Drow Magic', 'Cantrip'];
+/** El semielfo que eligió un rasgo sin conjuros: no tiene los de Drow Magic ni el truco de mago. */
+export const varianteSinConjuros = (h: Pick<HabilidadPj, 'tipo' | 'id' | 'descripcion' | 'opcionElegida'>): boolean =>
+  !!h.opcionElegida && esRaza(h) && opcionesVariante(h.descripcion).length > 0 && !CON_CONJUROS.includes(h.opcionElegida);
+/** El semielfo que eligió el truco de mago: lo elige en la ficha si aún no lo tiene. */
+export const varianteConTruco = (h: Pick<HabilidadPj, 'tipo' | 'id' | 'descripcion' | 'opcionElegida'>): boolean => h.opcionElegida === 'Cantrip' && esRaza(h) && opcionesVariante(h.descripcion).length > 0;
+
+/** La raza con lo que deja el rasgo elegido de su linaje: solo Skill Versatility da las dos habilidades, y solo dos dan conjuros. Sin elegir, ni unas ni otros. */
+export function razaConVariante<T extends EntradaRaza | undefined>(raza: T, nombres: readonly string[] | undefined): T {
+  if (!raza || !opcionesVariante(raza.descripcion).length) return raza;
+  const r = { ...raza };
+  if (nombres?.[0] !== VERSATIL) delete r.eligeHabilidades;
+  if (!CON_CONJUROS.includes(nombres?.[0] ?? '')) delete r.conjuros;
+  return r;
+}
+
+// ── Una vez por descanso largo ──────────────────────────────────────
+
+/**
+ * Por qué no puede cambiar ahora lo que se elige tras cada descanso largo (null: puede). Mientras el reloj de la campaña no se
+ * mueva se puede corregir, por si se pulsó la carta de al lado. El Máster lo cambia cuando quiera.
+ */
+export const motivoTrasDescanso = (e: Estado, h: Pick<HabilidadPj, 'elegidaEn'>, esDm: boolean): string | null =>
+  esDm || h.elegidaEn === undefined || h.elegidaEn === segundosDe(e) ? null : 'Ya lo ha cambiado desde su último descanso largo';
+
+/** Apunta cuándo lo ha cambiado. Lo que cambia el Máster no gasta el cambio. */
+export const apuntarCambio = (e: Estado, h: HabilidadPj, esDm: boolean): HabilidadPj => (esDm ? h : { ...h, elegidaEn: h.elegidaEn ?? segundosDe(e) });
+
+/** ¿Es de las que se eligen tras cada descanso largo? */
+export const esDelDescanso = (h: HabilidadPj): boolean => h.tipo === 'raza' && esRaza(h) && !!delDescanso(h);
+
+/** Tras un descanso largo, todos pueden volver a cambiarlo. */
+export const permitirCambioTrasDescanso = (p: Personaje): Personaje =>
+  p.habilidades?.some((h) => h.elegidaEn !== undefined) ? { ...p, habilidades: p.habilidades.map(({ elegidaEn: _e, ...h }) => h) } : p;

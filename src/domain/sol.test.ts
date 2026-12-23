@@ -5,7 +5,9 @@ import manual from '../data/criaturas/manual.json';
 import { accion, aplicarAccion } from './acciones';
 import { apuntarArma, contraObjetivo } from './apuntar';
 import { heroe } from './heroePrueba';
-import { daElSol, sensibleAlSol } from './sol';
+import { pruebasDelToken } from './monstruo';
+import { prepararSalvacion } from './salvaciones';
+import { daElSol, percepcionAlSol, sensibleAlSol } from './sol';
 import type { Criatura, Estado } from './tipos';
 
 const bichos = (manual as unknown as { clave: string; ficha: Criatura }[]).map((x) => ({ ...x.ficha, id: x.clave }));
@@ -55,5 +57,33 @@ describe('a pleno sol', () => {
     const parche = { id: 'o', nombre: "Knave's Eye Patch", cantidad: 1, propietario: { tipo: 'personaje', id }, equipadoEn: { ranura: 'cabeza', indice: 0 }, requiereSintonizacion: true, sintonizado: true };
     expect(sensibleAlSol(e, id)).toBe('Sunlight Sensitivity');
     expect(sensibleAlSol({ ...e, objetos: [parche] } as unknown as Estado, id)).toBeNull();
+  });
+
+  it('a la sombra no cuenta; el drow de Lolth también la sufre si es a su objetivo a quien le da', () => {
+    const yo = mesa().personajes[0].id, sol = cambiar(mesa(), { sol: true });
+    const mio = { x: 5, y: 5, ancho: 1, alto: 1 }, suyo = { x: 6, y: 5, ancho: 4, alto: 4 };
+    expect(desv(cambiar(sol, { sombra: [mio] }), yo, 'i1')).toHaveLength(1);
+    expect(desv(cambiar(sol, { sombra: [mio, suyo] }), yo, 'i1')).toEqual([]);
+    expect(percepcionAlSol(cambiar(sol, { sombra: [suyo] }), yo)).toBe('Sunlight Sensitivity');
+    expect(percepcionAlSol(cambiar(sol, { sombra: [mio] }), yo)).toBeNull();
+    const bicho = bichos.find((c) => /While in sunlight, the [^.]*as well as on Wisdom \(Perception\)/.test(JSON.stringify(c.habilidades)))!;
+    const b = cambiar(mesa(bicho), { sol: true });
+    expect(desv(b, 'i1', yo)).toHaveLength(1);
+    // La suya solo habla de él
+    expect(desv(cambiar(b, { sombra: [suyo] }), 'i1', yo)).toEqual([]);
+    expect(cambiar(cambiar(sol, { sombra: [mio] }), { sombra: null }).escenas![0]).not.toHaveProperty('sombra');
+    expect(() => cambiar(sol, { sombra: [{ x: 0, y: 0, ancho: -1, alto: 1 }] })).toThrow();
+  });
+
+  it('las pruebas y salvaciones de las criaturas, según diga su texto', () => {
+    const de = (re: RegExp) => bichos.find((c) => (c.habilidades ?? []).some((h) => re.test(h.descripcion ?? '')))!;
+    const mira = (c: Criatura) => {
+      const e = cambiar(mesa(c), { sol: true }), i = e.instancias![0];
+      return [!!pruebasDelToken(e, i, 'habilidad').find((x) => x.id === 'atletismo')!.valor.desv?.length, !!prepararSalvacion(e, 'i1', 'sab', 'x')!.valor.desv?.length, !!percepcionAlSol(e, 'i1')];
+    };
+    expect(mira(de(/in sunlight, the [^.]*Disadvantage on ability checks and attack rolls/))).toEqual([true, false, false]);
+    expect(mira(de(/in sunlight, the [^.]*Disadvantage on D20 Tests/))).toEqual([true, true, false]);
+    expect(mira(de(/in sunlight, the [^.]*disadvantage on ability checks, attack rolls, and saving throws/))).toEqual([true, true, false]);
+    expect(mira(de(/in sunlight, the [^.]*as well as on Wisdom \(Perception\)/))).toEqual([false, false, true]);
   });
 });

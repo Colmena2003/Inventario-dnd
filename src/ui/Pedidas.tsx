@@ -9,10 +9,12 @@ import { QUIEN_DM } from '../domain/dados';
 import { danoPorSalvacion, resultadoPedida, textoQue, type Pedida } from '../domain/pedidas';
 import { TIPOS_DANO } from './vidaCombate';
 import { primerNombre } from '../domain/reglas';
+import { percepcionAlSol } from '../domain/sol';
 import type { Caracteristica, Habilidad, QueTirada } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
+import { ConLaVista } from './ConLaVista';
 import { useEscape } from './Dialogos';
 import { Esquinas } from './piezas';
 
@@ -117,13 +119,16 @@ function DanoDeSalvacion({ l }: { l: Pedida }) {
 export function TarjetaPedida({ l }: { l: Pedida }) {
   const { estado, rol, responderTirada } = useCofre();
   const [tirando, setTirando] = useState<Set<string>>(new Set());
+  // Sensibles al sol que tiran Percepción sin depender de la vista
+  const [sinVista, setSinVista] = useState<Set<string>>(new Set());
+  const dePercepcion = l.que.tipo === 'habilidad' && l.que.habilidad === 'percepcion';
   const esDm = rol?.tipo === 'dm';
   // La de concentración (A5.7) es una regla a la vista: su CD y su resultado los ve toda la mesa
   const veCd = esDm || !!l.concentracion;
   const r = resultadoPedida(l);
   const tirar = (id: string) => {
     setTirando((s) => new Set(s).add(id));
-    void responderTirada(l.id, id).finally(() => setTirando((s) => { const x = new Set(s); x.delete(id); return x; }));
+    void responderTirada(l.id, id, !sinVista.has(id)).finally(() => setTirando((s) => { const x = new Set(s); x.delete(id); return x; }));
   };
   const puede = (id: string) => esDm || (!l.oculta && rol?.tipo === 'jugador' && rol.personajeId === id);
   const nombre = (id: string) => primerNombre(estado.personajes.find((p) => p.id === id)?.nombre ?? '¿?');
@@ -146,9 +151,14 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
               {resp ? (
                 <b>{resp.total}{veCd && sup !== null && <i>{sup ? ' supera' : ' falla'}</i>}</b>
               ) : puede(id) ? (
-                <button type="button" className="btn-oro" disabled={tirando.has(id)} onClick={() => tirar(id)}>
-                  {tirando.has(id) ? 'Tirando…' : 'Tirar'}
-                </button>
+                <>
+                  {dePercepcion && percepcionAlSol(estado, id) && (
+                    <ConLaVista si={!sinVista.has(id)} onCambio={(si) => setSinVista((s) => { const x = new Set(s); if (si) x.delete(id); else x.add(id); return x; })} />
+                  )}
+                  <button type="button" className="btn-oro" disabled={tirando.has(id)} onClick={() => tirar(id)}>
+                    {tirando.has(id) ? 'Tirando…' : 'Tirar'}
+                  </button>
+                </>
               ) : <small>pendiente</small>}
             </li>
           );

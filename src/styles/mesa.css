@@ -639,6 +639,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mt-svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
 .mt-svg.mt-dificil { z-index: 0; }
 /* Bajo la niebla (el Máster, que la ve translúcida): apagado como lo de debajo del mapa */
+.mt-sombra .mt-zona { stroke: rgb(16 18 30 / .6); }
 .mt-zona.bajo-niebla { opacity: .45; }
 .mt-zona { stroke: rgb(224 186 98 / .45); stroke-width: calc(1px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
 .mt-linea { fill: none; stroke-width: calc(4px * var(--iz)); stroke-linejoin: round; stroke-linecap: round; opacity: .92; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7)); }
@@ -678,7 +679,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 /* La capa que recoge el ratón con la regla o el pincel encendidos (encima de las fichas) */
 .mt-captura { position: absolute; z-index: 4; pointer-events: auto; touch-action: none; }
 .mt-captura.regla { cursor: crosshair; }
-.mt-captura.dificil { cursor: cell; }
+.mt-captura.dificil, .mt-captura.sombra { cursor: cell; }
 .mt-captura.niebla { cursor: crosshair; }
 
 /* La niebla (M-5, diseno/Niebla.dc.html): la paleta junto a su botón y lo que se dibuja */
@@ -813,6 +814,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mv-ambiente small { font: 12px/1.25 var(--f-datos); color: #9d917b; }
 .mv-ahora { margin: 2px 4px; font: italic 13px var(--f-texto); color: #cfc3aa; }
 .mv-ahora b { font-style: normal; font-variant-numeric: lining-nums; color: var(--t-eedcb0); }
+.mv-sombra { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 4px 0; }
 .mv-ayuda { margin: 0 4px; font: 12px/1.35 var(--f-datos); color: #9d917b; }
 .mesa-tv-menu .mv-borrar { justify-content: center; height: 32px; margin-top: 2px; font: 600 13px var(--f-datos); border: 1px solid #5e4c2c; }
 

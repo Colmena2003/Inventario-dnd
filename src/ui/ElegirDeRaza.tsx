@@ -1,10 +1,10 @@
-// Lo que el texto de una raza deja elegir (domain/elegirRaza.ts): las mejoras del Simic Hybrid, el dragón del Draconblood y el
+// Las cartas de lo que el texto de una raza deja elegir, en la ficha, en el creador y al subir de nivel (domain/elegirRaza.ts): las mejoras del Simic Hybrid, el dragón del Draconblood y el
 // Ravenite, el rasgo de los semielfos con sangre de un linaje, las competencias que cambian tras cada descanso largo. Una
-// carta por opción; se guarda al pulsarla y se puede cambiar.
+// carta por opción; se guarda al pulsarla y se puede cambiar. Lo de cada descanso largo, una vez hasta el siguiente.
 
 import { useState } from 'react';
 import { yaCompetente } from '../domain/competenciasEquipo';
-import { elegirDeRaza, eleccionesDeRaza, type EleccionRaza, type OpcionRaza } from '../domain/elegirRaza';
+import { apuntarCambio, elegirDeRaza, eleccionesDeRaza, esDelDescanso, motivoTrasDescanso, type EleccionRaza, type OpcionRaza } from '../domain/elegirRaza';
 import { hoja } from '../domain/hoja';
 import type { HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -12,27 +12,44 @@ import { useAvisar } from './avisos';
 import '../styles/elegir-raza.css';
 
 export function ElegirDeRaza({ p, h }: { p: Personaje; h: HabilidadPj }) {
-  const { guardarHabilidad } = useCofre();
+  const { estado, rol, guardarHabilidad } = useCofre();
+  const esDm = rol?.tipo === 'dm', delDescanso = esDelDescanso(h);
   const avisar = useAvisar();
   const elegir = (nombre: string) => {
     let m: string | null;
-    try { m = guardarHabilidad(p.id, elegirDeRaza(p, h, nombre)); } catch (err) { m = (err as Error).message; }
+    try { const n = elegirDeRaza(p, h, nombre); m = guardarHabilidad(p.id, delDescanso ? apuntarCambio(estado, n, esDm) : n); } catch (err) { m = (err as Error).message; }
     if (m) avisar(m, true);
   };
-  return <>{eleccionesDeRaza(p, h).map((x) => <Eleccion key={x.titulo} p={p} x={x} onElegir={elegir} />)}</>;
+  const equipo = hoja(estado, p).compEquipo;
+  return (
+    <>
+      {eleccionesDeRaza(p, h).map((x) => (
+        <CartasDeRaza
+          key={x.titulo} x={x} onElegir={elegir}
+          // Lo que aún le falta por elegir se puede siempre
+          motivo={delDescanso && x.elegidas.length >= x.cuantas ? motivoTrasDescanso(estado, h, esDm) : null}
+          // «Two proficiencies that you don't have»: las que ya tiene por otro lado salen apagadas
+          ya={(o) => (o.grupo === 'Armas' || o.grupo === 'Herramientas') && !x.elegidas.includes(o.nombre) && yaCompetente(equipo, o.nombre)}
+        />
+      ))}
+    </>
+  );
 }
 
-function Eleccion({ p, x, onElegir }: { p: Personaje; x: EleccionRaza; onElegir: (nombre: string) => void }) {
-  const { estado } = useCofre();
+export function CartasDeRaza({ x, onElegir, ya, motivo }: {
+  x: EleccionRaza; onElegir: (nombre: string) => void;
+  /** Las que ya tiene y no puede elegir. */
+  ya?: (o: OpcionRaza) => boolean;
+  /** Por qué no puede cambiar ninguna ahora. */
+  motivo?: string | null;
+}) {
   const grupos = [...new Set(x.opciones.map((o) => o.grupo))];
   const [grupo, setGrupo] = useState(() => x.opciones.find((o) => o.nombre === x.elegidas[0])?.grupo ?? grupos[0]);
   const faltan = x.cuantas - x.elegidas.length;
-  const equipo = hoja(estado, p).compEquipo;
-  // «Two proficiencies that you don't have»: las que ya tiene por otro lado salen apagadas
-  const ya = (o: OpcionRaza) => (o.grupo === 'Armas' || o.grupo === 'Herramientas') && !x.elegidas.includes(o.nombre) && yaCompetente(equipo, o.nombre);
   return (
     <div className={`ce er ${x.opciones.length > 10 ? 'muchas' : ''}`} data-sin-arrastre>
       <h3 className="ce-titulo">{x.titulo}{faltan > 0 ? `: elige ${faltan === 1 ? 'una' : 'dos'}` : ''}</h3>
+      {motivo && <p className="ayuda">{motivo}.</p>}
       {grupos.length > 1 && (
         <div className="er-grupos" role="group" aria-label="Qué eliges">
           {grupos.map((g) => <button key={g} type="button" className={g === grupo ? 'on' : ''} aria-pressed={g === grupo} onClick={() => setGrupo(g)}>{g}</button>)}
@@ -41,9 +58,9 @@ function Eleccion({ p, x, onElegir }: { p: Personaje; x: EleccionRaza; onElegir:
       )}
       <div className="ce-cartas anchas" role="group" aria-label={x.titulo}>
         {x.opciones.filter((o) => grupos.length < 2 || o.grupo === grupo).map((o) => {
-          const on = x.elegidas.includes(o.nombre), tiene = ya(o);
+          const on = x.elegidas.includes(o.nombre), tiene = !!ya?.(o);
           return (
-            <button key={o.nombre} type="button" className={`ce-carta ${on ? 'on' : ''}`} aria-pressed={on} disabled={tiene} onClick={() => onElegir(o.nombre)}>
+            <button key={o.nombre} type="button" className={`ce-carta ${on ? 'on' : ''}`} aria-pressed={on} disabled={tiene || (!!motivo && !on)} onClick={() => onElegir(o.nombre)}>
               <span className="ce-txt"><b>{o.nombre}</b>{(tiene || o.texto) && <small>{tiene ? 'Ya la tienes' : o.texto}</small>}</span>
             </button>
           );

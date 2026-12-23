@@ -67,8 +67,10 @@ import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
 
+const SIN_ZONAS: ZonaDificil[] = [];
+
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
-export type HerramientaMapa = 'mano' | 'regla' | 'dificil' | 'niebla' | 'muros' | 'figuras' | null;
+export type HerramientaMapa = 'mano' | 'regla' | 'dificil' | 'sombra' | 'niebla' | 'muros' | 'figuras' | null;
 
 /** Lo que se arrastra desde la columna del grupo o la pestaña de criaturas hasta el mapa. */
 export const MIME_FICHA = 'application/x-mesa-ficha';
@@ -194,6 +196,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const g: Rejilla = useMemo(() => ({ px, ox, oy }), [px, ox, oy]);
   const regla = reglasMesaDe(estado).diagonales;
   const dificil = useMemo(() => dificilDe(estado, escenaId), [estado, escenaId]);
+  // Lo que queda a la sombra en una escena a pleno sol (sol.ts)
+  const sombra = estado.escenas?.find((x) => x.id === escenaId)?.sombra ?? SIN_ZONAS;
   /**
    * La niebla va en el lienzo, debajo de esta capa: lo de aquí que queda bajo ella (el terreno difícil, la ruta o la regla
    * de otro) no lo tapa sola. Quien la ve opaca (`!esDm`: un jugador, o el Máster mirando como jugador) no lo ve.
@@ -688,9 +692,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       setMedida({ puntos: [c, c], puntero: e.pointerId });
       return;
     }
-    if (herramienta === 'dificil' && e.button === 0) {
+    if ((herramienta === 'dificil' || herramienta === 'sombra') && e.button === 0) {
       e.currentTarget.setPointerCapture(e.pointerId);
-      setPintando({ zonas: pintarDificil(dificil, [c], e.shiftKey), borrar: e.shiftKey, puntero: e.pointerId });
+      setPintando({ zonas: pintarDificil(herramienta === 'sombra' ? sombra : dificil, [c], e.shiftKey), borrar: e.shiftKey, puntero: e.pointerId });
     }
   };
   const moverHerramienta = (e: PE<HTMLDivElement>) => {
@@ -717,8 +721,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (medida && e.pointerId === medida.puntero) { setMedida(null); avisarRegla(null); return; }
     if (pintando && e.pointerId === pintando.puntero) {
       setPintando(null);
-      if (escenaId && JSON.stringify(pintando.zonas) !== JSON.stringify(dificil)) {
-        hacerMesa({ tipo: 'editar-escena', escenaId, cambios: { dificil: pintando.zonas.length ? pintando.zonas : null } });
+      if (escenaId && JSON.stringify(pintando.zonas) !== JSON.stringify(herramienta === 'sombra' ? sombra : dificil)) {
+        const zonas = pintando.zonas.length ? pintando.zonas : null;
+        hacerMesa({ tipo: 'editar-escena', escenaId, cambios: herramienta === 'sombra' ? { sombra: zonas } : { dificil: zonas } });
       }
     }
   };
@@ -999,7 +1004,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {(!arrastre || miRuta) && !forma && (!herramienta || herramienta === 'mano') && (
         <AlcanceMovimiento escenaId={escenaId} esDm={esDm} vistas={vistas} g={g} lim={lim} campo={campo} arrastrada={miRuta?.resto ? miRuta.v : undefined} />
       )}
-      <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} niebla={nieblaEsc} opaca={!esDm} />
+      <DibujoDificil g={g} zonas={(herramienta === 'dificil' && pintando?.zonas) || dificil} niebla={nieblaEsc} opaca={!esDm} />
+      {(escenaAbierta?.sol || herramienta === 'sombra') && <DibujoDificil sombra g={g} zonas={(herramienta === 'sombra' && pintando?.zonas) || sombra} niebla={nieblaEsc} opaca={!esDm} />}
       {niebla.vista}
       {muros.vista}
       {figuras.vista}

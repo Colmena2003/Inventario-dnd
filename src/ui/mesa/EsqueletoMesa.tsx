@@ -260,7 +260,7 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
         {(soltar.encima || soltar.guardando) && (
           <p className="mesa-tv-soltar" aria-live="polite">{soltar.guardando ? 'Guardando el mapa en Recursos…' : 'Suelta el mapa para crear una escena'}</p>
         )}
-        <AjustesMapa esDm={esDm} paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
+        <AjustesMapa esDm={esDm} paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas} onSombra={() => fichas.setHerramienta('sombra')}
           onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()}
           opcionesDm={esDm && !fallo ? [
             { id: 'seguidme', texto: 'Seguid mi cámara', titulo: 'Los jugadores ven lo mismo que tú mientras esté marcado', si: tablero.seguidme, alternar: tablero.alternarSeguidme },
@@ -401,8 +401,8 @@ export function ItemIcono({ tip, children, className = '' }: { tip: string; chil
 /** Una casilla del menú de ajustes que solo ve el Máster (M-1e). */
 interface OpcionDm { id: string; texto: string; titulo: string; si: boolean; alternar: () => void }
 
-function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opcionesDm, escena }: {
-  esDm: boolean; paneles: Paneles; escena?: Escena; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void; opcionesDm?: OpcionDm[];
+function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opcionesDm, escena, onSombra }: {
+  esDm: boolean; paneles: Paneles; escena?: Escena; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void; opcionesDm?: OpcionDm[]; /** Enciende la herramienta de pintar la sombra (sol.ts). */ onSombra?: () => void;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [atajos, setAtajos] = useState(false);
@@ -457,7 +457,7 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, opciones
           <button type="button" role="menuitem" onClick={() => { setAbierto(false); setAtajos(true); }}>
             <Icono d={UI.rayo} size={16} />Atajos de teclado (?)
           </button>
-          {escena && <PanelVision escena={escena} />}
+          {escena && <PanelVision escena={escena} onPintarSombra={onSombra && (() => { setAbierto(false); onSombra(); })} />}
         </div>
       )}
       {atajos && <VentanaAtajos onCerrar={() => setAtajos(false)} />}
@@ -479,7 +479,7 @@ function PreguntaObjetivo() {
 }
 
 const NOMBRE_HERRAMIENTA: Record<Exclude<HerramientaMapa, null>, string> = {
-  mano: 'Mover el mapa', regla: 'Medir', dificil: 'Terreno difícil', niebla: 'Niebla', muros: 'Muros y luces', figuras: 'Figuras',
+  mano: 'Mover el mapa', regla: 'Medir', dificil: 'Terreno difícil', sombra: 'Pintar la sombra · Mayús + arrastrar la quita', niebla: 'Niebla', muros: 'Muros y luces', figuras: 'Figuras',
 };
 /** Con el cajón de las herramientas cerrado, cuál sigue encendida y cómo soltarla con un clic. */
 function HerramientaEncendida({ herramienta, onSoltar }: { herramienta: Exclude<HerramientaMapa, null>; onSoltar: () => void }) {

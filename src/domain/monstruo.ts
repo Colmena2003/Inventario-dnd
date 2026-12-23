@@ -16,6 +16,7 @@ import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, QUIEN_DM, azar, CASEROS, parsearFormula, type Tirada } from './dados';
 import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor, type Valor } from './efectos';
+import { criaturaAlSol } from './sol';
 import type { Caracteristica, Estado, Habilidad, HabilidadCriatura, Instancia, ObjetivoMod, SiguienteDano } from './tipos';
 
 export interface DatosAccion extends AtaqueEscrito {
@@ -55,8 +56,10 @@ function base(i: Instancia) {
 /** Las desventajas y ventajas de sus condiciones en un tipo de tirada. */
 function conCondiciones(e: Estado, i: Instancia, v: Valor, que: 'ataque' | 'salvacion' | 'prueba', car?: Caracteristica): Valor {
   const c = efectosCondiciones(i, edicionDe(e));
-  const desv = que === 'ataque' ? c.desvAtaques : que === 'salvacion' ? [...c.desvSalv, ...(car === 'des' ? c.desvSalvDes : [])] : c.desvPruebas;
+  const desv = [...(que === 'ataque' ? c.desvAtaques : que === 'salvacion' ? [...c.desvSalv, ...(car === 'des' ? c.desvSalvDes : [])] : c.desvPruebas)];
   const vent = que === 'ataque' ? c.ventAtaques : [];
+  const sol = que === 'ataque' ? null : criaturaAlSol(e, i.id, que === 'prueba' ? 'habilidad' : 'salvacion');
+  if (sol) desv.push(sol);
   // Se suman a las que ya traiga (las de sus pasivas o efectos), no las sustituyen
   return { ...v, ...(desv.length ? { desv: [...(v.desv ?? []), ...desv] } : {}), ...(vent.length ? { vent: [...(v.vent ?? []), ...vent] } : {}) };
 }
@@ -123,6 +126,7 @@ export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'sa
   // Sus efectos y sus pasivas automáticas (ventaja en salvaciones, +2 a Percepción…)
   const efectos = modsCriatura(c, i);
   const cond = efectosCondiciones(i, edicionDe(e));
+  const sol = criaturaAlSol(e, i.id, tipo);
   const conBono = (car: Caracteristica, id: Habilidad | Caracteristica, nombre: string, explicito: number | undefined, objetivos: ObjetivoMod[]) => {
     const base = c?.caracteristicas?.[car] ?? 10;
     const ajustada = aplicar(valor(base, car), efectos, [`car:${car}`]);
@@ -130,7 +134,7 @@ export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'sa
     // Un bono guardado ya incluye su característica original.
     const bono = (explicito ?? modificador(base)) + mod - modificador(base);
     let v = aplicar(valor(bono, nombre), efectos, objetivos);
-    const desv = tipo === 'habilidad' ? cond.desvPruebas : [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : [])];
+    const desv = [...(tipo === 'habilidad' ? cond.desvPruebas : [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : [])]), ...(sol ? [sol] : [])];
     if (desv.length) v = { ...v, desv: [...(v.desv ?? []), ...desv] };
     v = sumar(v, 'Agotamiento', -cond.penD20);
     return { id, nombre, valor: v };

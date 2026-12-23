@@ -54,6 +54,8 @@ import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 import { BotonEmpuje } from './BotonEmpuje';
 import { BotonTeletransporte } from './BotonTeletransporte';
+import { ConLaVista } from './ConLaVista';
+import { conSol, percepcionAlSol } from '../domain/sol';
 import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
 import { AtajosTirada } from './mesa/AtajosTirada';
@@ -765,7 +767,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
         {z.empujeAlFallar && o.salvacion && !o.salvacion.supera && <BotonEmpuje emp={z.empujeAlFallar} actorId={l.quien ?? undefined} objetivoId={o.personajeId} />}
         {o.salvacion && !o.salvacion.supera && <BotonTeletransporte nombre={z.nombre} descripcion={z.descripcion} objetivoId={o.personajeId} fecha={l.fecha} />}
       </>} />
-      <BotonTeletransporte nombre={z.nombre} descripcion={z.descripcion} quien={l.quien} fecha={l.fecha} />
+      <BotonTeletransporte nombre={z.nombre} descripcion={z.descripcion} mueve={z.mueve} quien={l.quien} fecha={l.fecha} />
       <FilasPendientes objetivos={z.objetivos} entradaId={l.id} />
       {z.objetivos.some((o) => !o.salvacion && !o.pendiente) && (
         <ul className="tj-objetivos">
@@ -1017,6 +1019,8 @@ function PruebaHabilidad({ p, oculta }: { p: Personaje; oculta: boolean }) {
   const habilidades = useMemo(() => hoja(estado, p).habilidades, [estado, p]);
   const [elegida, setElegida] = useState<Habilidad | ''>('');
   const [tirando, setTirando] = useState(false);
+  const [conVista, setConVista] = useState(true);
+  const sol = elegida === 'percepcion' ? percepcionAlSol(estado, p.id) : null;
 
   const tirar = async () => {
     if (!elegida || tirando) return;
@@ -1024,13 +1028,14 @@ function PruebaHabilidad({ p, oculta }: { p: Personaje; oculta: boolean }) {
     try {
       await tirarYAnotar(crearTirada({
         quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p),
-        ...tiradaDeValor(habilidades[elegida], NOMBRE_HAB[elegida]),
+        ...tiradaDeValor(conSol(habilidades[elegida], conVista ? sol : null), NOMBRE_HAB[elegida]),
         sinCritico: true, privada: oculta,
       }));
     } finally { setTirando(false); }
   };
 
   return (
+    <>
     <form className="chat-prueba" onSubmit={(e) => { e.preventDefault(); void tirar(); }}>
       <label className="chat-para">
         <span>Prueba de habilidad</span>
@@ -1043,6 +1048,8 @@ function PruebaHabilidad({ p, oculta }: { p: Personaje; oculta: boolean }) {
       </label>
       <button type="submit" className="hab-mini" disabled={!elegida || tirando}>{tirando ? 'Tirando…' : 'Tirar'}</button>
     </form>
+      {sol && <ConLaVista si={conVista} onCambio={setConVista} />}
+    </>
   );
 }
 

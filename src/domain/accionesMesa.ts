@@ -380,7 +380,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const m = motivoNombreEscena(a.cambios.nombre, a.cambios.carpeta);
       if (m) throw new ErrorAccion(m);
       if (a.cambios.mapaId) comprobarMapa(e, a.cambios.mapaId);
-      const mg = motivoCuadricula(a.cambios.cuadricula) ?? motivoDificil(a.cambios.dificil) ?? motivoVision(a.cambios.vision);
+      const mg = motivoCuadricula(a.cambios.cuadricula) ?? motivoDificil(a.cambios.dificil) ?? motivoDificil(a.cambios.sombra, 'sombra') ?? motivoVision(a.cambios.vision);
       if (mg) throw new ErrorAccion(mg);
       // La escena en la que está alguien no puede volver a quedar preparada: los jugadores dejarían de verla
       const m2 = e.mesa ?? {};

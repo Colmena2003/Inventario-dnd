@@ -55,8 +55,8 @@ export function FichaAlDia({ p }: { p: Personaje }) {
   }, [hayQueMirar]);
   useEffect(() => {
     if (!lista || !puede) return;
-    // La resistencia elegida cuenta: en el Vástago de los Tres va con el truco de su dios
-    const firma = `${p.id}|${edicion}|${p.edicionConjuros ?? ''}|${JSON.stringify(p.clases)}|${(p.habilidades ?? []).map((h) => h.resistenciaElegida ?? '').join('')}`;
+    // La resistencia elegida cuenta: en el Vástago de los Tres va con el truco de su dios; y el rasgo elegido de un linaje, que puede dar conjuros o no
+    const firma = `${p.id}|${edicion}|${p.edicionConjuros ?? ''}|${JSON.stringify(p.clases)}|${(p.habilidades ?? []).map((h) => `${h.resistenciaElegida ?? ''}${h.tipo === 'raza' ? h.opcionElegida ?? '' : ''}`).join('')}`;
     if (hecho.current === firma) return;
     hecho.current = firma;
     const cat = catalogoDeBorrador(lista, { edicion, edicionConjuros: p.edicionConjuros });

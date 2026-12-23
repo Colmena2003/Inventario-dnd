@@ -175,7 +175,9 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const cambia = rasgosNuevos(p, previa), seVan = cambia.fuera;
   // Con todo decidido, lo que de verdad entra en la ficha; mientras falte algo, lo que se lleva elegido
   const tenia = new Set((antes.habilidades ?? []).map((h) => h.nombre));
-  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? cambia.nuevos.map(deFicha) : g ? [...rasgosDelNivel(g, d).filter((r) => !tenia.has(r.nombre) && !pasos.some((x) => x.tipo === 'eleccion' && elegidos(x).some((y) => y.nombre === r.nombre))).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
+  // Lo elegido de su raza no es un rasgo nuevo: va dentro del que ya tenía
+  const deRaza = pasos.filter((x) => x.origen?.some((o) => o.elige)).flatMap(elegidos).filter((x) => x.id.includes(':elige:'));
+  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? [...cambia.nuevos.map(deFicha), ...deRaza] : g ? [...rasgosDelNivel(g, d).filter((r) => !tenia.has(r.nombre) && !pasos.some((x) => x.tipo === 'eleccion' && elegidos(x).some((y) => y.nombre === r.nombre))).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
   const nivelPj = nivelTotal(antes) + 1;
 
   const vacio = !cat ? 'Abriendo el compendio…' : cerrado ? sinPermiso
