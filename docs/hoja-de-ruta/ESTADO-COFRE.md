@@ -48,6 +48,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-23 · Los conjuros de cada raza, en una tabla dentro de su descripción del creador** (sin SQL).
+- `tablaOtorgados` (`domain/conjurosOtorgados.ts`) los ordena por nivel de personaje y `ui/creador/TablaConjurosRaza.tsx` los pinta con las piezas de
+  `TablasRasgo.tsx`. Sale en las 54 variantes de 2014 y las 17 de 2024 que traen conjuros, también antes de elegirlas. Un truco a elegir abre los posibles.
+- En ese paso, `ConjurosDeEntrada` lleva `soloElegir`: los fijos ya no se repiten como cartas y queda solo lo que se decide.
+- La tabla enseña lo que dice `conjuros` de `razas.json`. Falta corregir ahí usos, características y conjuros de varias razas de 2014 (las marcas de
+  Eberron, aarakocra, firbolg…): va con la automatización de los conjuros de raza, en otra rama. Rama `claude/project-thread-p1hh1e`.
+
 **2026-12-22 · Las tablas de conjuros que se eligen, con iconos y en la etapa Conjuros** (sin SQL). La dueña vio la tabla del Alma divina como texto
 con barras. La causa: solo se leían las tablas «nivel | conjuros», y muchas pantallas no pasaban el catálogo.
 - `domain/tablasTexto.ts` separa cualquier tabla de un texto y `ui/TablasRasgo.tsx` la pinta (creador, subida, ficha, compendio). Una prueba recorre

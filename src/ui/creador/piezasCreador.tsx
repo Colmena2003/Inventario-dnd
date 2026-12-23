@@ -356,8 +356,8 @@ export function Rasgo({ titulo, nivel, texto, conjuros, mecanicas }: { titulo?: 
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Lo que da una raza, un trasfondo o una dote: datos clave, lo que suma a la ficha y sus rasgos uno a uno. */
-export function FichaEntrada({ x, hijos }: { x: EntradaRaza | EntradaTrasfondo | EntradaDote; hijos?: ReactNode }) {
+/** Lo que da una raza, un trasfondo o una dote: datos clave, lo que suma a la ficha y sus rasgos uno a uno, con la tabla de conjuros delante si los da. */
+export function FichaEntrada({ x, hijos, tabla }: { x: EntradaRaza | EntradaTrasfondo | EntradaDote; hijos?: ReactNode; tabla?: ReactNode }) {
   const datos: string[] = [];
   if (x.categoria === 'raza') datos.push(`${x.velocidad} pies`, cap(x.tamano));
   if (x.categoria === 'trasfondo') {
@@ -390,6 +390,7 @@ export function FichaEntrada({ x, hijos }: { x: EntradaRaza | EntradaTrasfondo |
         </div>
       )}
       {hijos}
+      {tabla}
       <div className="cw-rasgos">{partirRasgos(x.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}</div>
     </article>
   );

@@ -250,3 +250,17 @@ export function conjurosAlDia(p: Personaje, entradas: ConConjuros[], conjuros: E
   }
   return habilidades === p.habilidades ? p : { ...p, habilidades };
 }
+
+/** Un conjuro de la tabla: el otorgado y, si es un hueco, su índice en la lista (la clave de `elegidos`). */
+export type ConjuroDeFila = ConjuroOtorgado & { hueco?: string };
+
+/**
+ * Los conjuros que da una raza, por el nivel de personaje al que llegan, para enseñarlos en una tabla antes de elegirla.
+ * Con varias listas entre las que se elige y ninguna elegida (el truco del elfo astral), van todas juntas y `alternativas`.
+ */
+export function tablaOtorgados(x: ConConjuros, el?: EleccionConjuros): { filas: { nivel: number; conjuros: ConjuroDeFila[] }[]; alternativas: boolean } {
+  const elegida = listaDe(x, el);
+  const conjuros = (elegida ? [elegida] : x.conjuros ?? []).flatMap((l) => l.conjuros.map((c, i): ConjuroDeFila => (c.elige ? { ...c, hueco: String(i) } : c)));
+  const niveles = [...new Set(conjuros.map((c) => c.desde))].sort((a, b) => a - b);
+  return { filas: niveles.map((nivel) => ({ nivel, conjuros: conjuros.filter((c) => c.desde === nivel) })), alternativas: !elegida && (x.conjuros?.length ?? 0) > 1 };
+}
