@@ -6,6 +6,7 @@
 //     que quien juega no necesita ningún permiso nuevo; lo que mueve su criatura es un pedido que esa ventana cumple.
 // Cuántas y de qué desafío, según el espacio, está leído en src/data/compendio/hechizos.json (2014: PHB, XGE, TCE, FTD; 2024: XPHB).
 
+import { vecesEnMultiataque } from './multiataque';
 import { actorDe } from './actor';
 import { valorDesafio } from './bestiario';
 import { fichaInvocada, type DatosLanzamiento, type EntradaCriatura, type FichaCompendio } from './compendioCriaturas';
@@ -177,7 +178,7 @@ export function botonesInvocada(x: InvocaDe, o: { efectoId: string; conjuro: str
       ...partes.map((d) => ({ tipo: 'dano' as const, formula: dados(x.ficha, d), ...(d.tipo ? { etiqueta: d.tipo } : {}) })),
     ];
     const area = a.area?.match(/(cono|línea|linea|esfera|cubo|radio|emanación)\D*(\d+)/i);
-    const n = x.cuantas === 1 && a.tirada ? x.ficha.ataquesPorAccion ?? 1 : 1;
+    const n = x.cuantas === 1 && a.tirada ? vecesEnMultiataque(x.ficha, h.id) : 1;
     return [{
       id: `activa:${o.efectoId}:inv${i}`, nombre: `${x.ficha.nombre}: ${h.nombre ?? 'ataque'}`, tipo: 'conjuro', coste, mecanica: s ? 'salvacion' : 'tirada',
       ...(h.descripcion ? { descripcion: h.descripcion } : {}), ...(x.ficha.tokenUrl ?? o.iconoUrl ? { iconoUrl: o.iconoUrl ?? x.ficha.tokenUrl } : {}), tiradas,

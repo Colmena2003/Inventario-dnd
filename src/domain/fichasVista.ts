@@ -7,7 +7,7 @@ import { esInvocadaDe } from './invocaciones';
 import { actorDe } from './actor';
 import { estadoMuerte } from './automatizacion';
 import { condicionDe } from './condiciones';
-import { casillasDe, fichaALaVista, fichasVivas, motivoMover, type Ficha } from './fichas';
+import { casillasDe, enOtroPlano, fichaALaVista, fichasConActor, motivoMover, type Ficha } from './fichas';
 import { escena } from './escenas';
 import { asomaDeLaNiebla } from './niebla';
 import { fichaVista, type Campo } from './vision';
@@ -42,6 +42,8 @@ export interface FichaVista {
   concentra?: string;
   /** Escondida para los jugadores (el Máster la ve a media opacidad). */
   escondida: boolean;
+  /** No está en el mapa: lo han desterrado (Banishment, Maze). */
+  enOtroPlano?: true;
   /** Quien mira la puede mover ahora mismo. */
   movible: boolean;
 }
@@ -67,8 +69,10 @@ export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Qu
   const vistas: FichaVista[] = [];
   const niebla = escena(e, escenaId)?.niebla;
   const ev = campo && !quien.esDm ? visionDe(escena(e, escenaId)) : null;
-  for (const f of fichasVivas(e, escenaId)) {
-    const escondida = !fichaALaVista(e, f);
+  for (const f of fichasConActor(e, escenaId)) {
+    // En otro plano solo la ve el Máster (y su jugador, la suya), como una escondida
+    const lejos = enOtroPlano(e, f.actorId);
+    const escondida = !fichaALaVista(e, f) || (lejos && !quien.personajes.includes(f.actorId));
     // Sin tablas (campaña de este navegador), lo escondido también está en su estado: no se pinta para un jugador
     if (escondida && !quien.esDm) continue;
     // La niebla tapa en pantalla (decisión A.6): al jugador no se le pinta lo de debajo, salvo su propia ficha
@@ -88,7 +92,8 @@ export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Qu
       ...(a.caido ? { muerte: pj ? muerteDe(pj) : muerteDeCriatura(a) } : {}),
       condiciones: [...a.condiciones, ...(a.agotamiento > 0 ? [`Agotamiento ${a.agotamiento}`] : [])],
       ...(concentra ? { concentra } : {}),
-      escondida,
+      escondida: escondida || lejos,
+      ...(lejos ? { enOtroPlano: true as const } : {}),
       // Lo que ha invocado también lo mueve: se lo pide a la ventana del Máster (invocaciones.ts)
       movible: !motivoMover(e, f, quien) || (!f.bloqueada && !e.mesa?.pausa && esInvocadaDe(e, f.actorId, quien.personajes)),
     });

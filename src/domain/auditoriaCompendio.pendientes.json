@@ -1,13 +1,10 @@
 [
  "clase:artificer|1|magical tinkering",
- "clase:barbarian|3|primal knowledge",
  "clase:bard|1|bardic inspiration",
  "clase:cleric-2024|2|channel divinity",
  "clase:monk-2024|10|self-restoration",
  "clase:paladin-2024|9|abjure foes",
- "clase:ranger|1|deft explorer",
  "clase:rogue-2024|2|cunning action",
- "opcion:replicate-magic-item-tce|solo-texto",
  "subclase:artificer-cartographer-2024-efa|9|ingenious movement",
  "subclase:barbarian-beast-tce|6|bestial soul",
  "subclase:barbarian-berserker-2024|14|intimidating presence",

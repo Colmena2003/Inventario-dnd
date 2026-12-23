@@ -83,7 +83,7 @@ export function ListaClases({ clases, edicion, onElegir, onVolver, onEdicion }: 
       <header className="cc-paso-cab">
         <button type="button" className="comp-volver" onClick={onVolver}><Icono d={UI.flecha} size={14} />Volver</button>
         <div><span className="cp-eyebrow">Reglas de {edicion}</span><h1>Elige una clase</h1></div>
-        <div className="br cc-cambiar" role="group" aria-label="Edición">
+        <div className="cp-opciones cc-cambiar" role="group" aria-label="Edición">
           {(['2014', '2024'] as Edicion[]).map((e) => (
             <button key={e} type="button" className={`br-op ${e === edicion ? 'on' : ''}`} aria-pressed={e === edicion} onClick={() => onEdicion(e)}>{e}</button>
           ))}
@@ -194,7 +194,7 @@ export function VentanaOpciones({ e, clase, nivel, onCerrar, seleccion }: { e: E
             <input type="search" placeholder={`Buscar entre ${opciones.length}…`} value={texto} onChange={(ev) => setTexto(ev.target.value)} autoFocus />
           </label>
           {niveles.length > 1 && (
-            <div className="br br-medallas" role="group" aria-label="Disponibles hasta el nivel">
+            <div className="cp-opciones br-medallas" role="group" aria-label="Disponibles hasta el nivel">
               <span className="br-titulo">Hasta nivel</span>
               <button type="button" className={`br-op ${hasta == null ? 'on' : ''}`} onClick={() => setHasta(null)}>Todas</button>
               {niveles.map((n) => <button key={n} type="button" className={`br-op ${hasta === n ? 'on' : ''}`} onClick={() => setHasta(n)}>{n}</button>)}

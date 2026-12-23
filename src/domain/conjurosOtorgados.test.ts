@@ -8,7 +8,8 @@ import trasfondos from '../data/compendio/trasfondos.json';
 import { estadoInicial } from '../data/semilla';
 import { filtroDe, conjurosOtorgadosDe } from '../../scripts/5etools/conjurosOtorgados';
 import { rasgoDeEntrada, type EntradaCompendio } from './compendio';
-import { candidatos, faltaConjuros, rasgosDeConjuros } from './conjurosOtorgados';
+import { conjuroDeTabla } from './conjurosSubclase';
+import { candidatos, faltaConjuros, rasgosDeConjuros, tablaOtorgados } from './conjurosOtorgados';
 import { hoja } from './hoja';
 import { bonosDeHoja } from './lanzamiento';
 import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel } from './progresion';
@@ -56,7 +57,9 @@ describe('conjuros de raza y de dote', () => {
     p = aplicarNivel(p, c14, guerrero, 3, { subclaseId: campeon }, ids);
     expect(nombres()).toEqual(['Poison Spray', 'Animal Friendship', 'Suggestion']);
     const sugerencia = p.habilidades!.find((h) => h.nombre === 'Suggestion')!;
-    expect(sugerencia).toMatchObject({ usosMax: 1, recarga: 'Descanso largo', conjuro: { innato: true, caracteristica: 'car' } });
+    expect(sugerencia).toMatchObject({ usosMax: 1, recarga: 'Descanso largo', usosGratis: true, conjuro: { caracteristica: 'car' } });
+    // «You can also cast it using spell slots»: el uso gratis no lo hace innato
+    expect(sugerencia.conjuro!.innato).toBeUndefined();
     // Un guerrero no lanza conjuros, pero los suyos de raza van con CAR: CD 8 + 2 + 3
     const e = { ...e0, personajes: [...e0.personajes, p] };
     expect(bonosDeHoja(hoja(e, p), sugerencia).cd).toBe(13);
@@ -78,5 +81,41 @@ describe('conjuros de raza y de dote', () => {
     expect(suyos.map((h) => h.nombre)).toEqual(['Misty Step', opciones[0].nombre]);
     // La característica es la que sube la dote
     expect(suyos.every((h) => h.conjuro?.caracteristica === 'car' && h.usosMax === 1)).toBe(true);
+  });
+});
+
+describe('tabla de conjuros de la raza en el creador', () => {
+  // «You know the thaumaturgy cantrip», «you can cast the faerie fire spell», «You always have the Disguise Self and Hex spells prepared»
+  const DA = /You (?:also )?know (?:the|one) [^.]*cantrip|you (?:can|learn|always have)(?: also)?(?: cast)? (?:the )?[^.;]*\bspells?\b[^.;]*(?:with this trait|prepared|once)/i;
+
+  for (const edicion of ['2014', '2024'] as const) {
+    const cat = catalogoDe(todo, edicion);
+    it(`[${edicion}] toda raza que da conjuros en su texto tiene tabla, y todos sus conjuros están en el compendio`, () => {
+      expect(cat.razas.filter((r) => DA.test(r.descripcion) && !tablaOtorgados(r).filas.length).map((r) => r.nombre)).toEqual([]);
+      const conTabla = cat.razas.filter((r) => tablaOtorgados(r).filas.length);
+      expect(conTabla.length).toBeGreaterThan(edicion === '2014' ? 45 : 15);
+      for (const r of conTabla) {
+        const l = tablaOtorgados(r).filas.flatMap((f) => f.conjuros);
+        expect(l).toHaveLength(r.conjuros!.flatMap((x) => x.conjuros).length);
+        for (const c of l) expect(c.nombre ? !!conjuroDeTabla(cat.conjuros, c.nombre) : candidatos(cat.conjuros, c.elige!).length > 0, `${r.nombre}: ${c.nombre ?? 'hueco'}`).toBe(true);
+      }
+    });
+  }
+
+  it('[5e] Drow Magic del drow: un nivel por fila, 1, 3 y 5', () => {
+    const t = tablaOtorgados(c14.razas.find((r) => r.id === 'raza:lolth-sworn-drow')!);
+    expect(t.filas.map((f) => [f.nivel, f.conjuros.map((c) => c.nombre)])).toEqual([[1, ['Dancing Lights']], [3, ['Faerie Fire']], [5, ['Darkness']]]);
+    expect(t.alternativas).toBe(false);
+  });
+
+  it('[5.5e] Fiendish Legacy (Infernal) del tiefling: sus dos trucos van en la misma fila', () => {
+    const t = tablaOtorgados(catalogoDe(todo, '2024').razas.find((r) => r.id === 'raza:tiefling-infernal-legacy-2024')!);
+    expect(t.filas.map((f) => f.conjuros.length)).toEqual([2, 1, 1]);
+  });
+
+  it('[5e] Astral Fire del elfo astral: los tres trucos como alternativas y, elegido uno, solo ese', () => {
+    const astral = c14.razas.find((r) => r.id === 'raza:astral-elf-aag')!;
+    expect(tablaOtorgados(astral)).toMatchObject({ alternativas: true, filas: [{ nivel: 1, conjuros: [{}, {}, {}] }] });
+    expect(tablaOtorgados(astral, { lista: 2 }).filas[0].conjuros.map((c) => c.nombre)).toEqual(['Sacred Flame']);
   });
 });

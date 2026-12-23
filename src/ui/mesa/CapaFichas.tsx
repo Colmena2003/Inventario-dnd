@@ -19,8 +19,13 @@ import { prepararInstancias } from '../../domain/encuentro';
 import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas, type MovimientoFicha } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { GolpesPv, RotulosSalvacion } from './GolpesPv';
+import { opcionesCaida, prepararCaida, type IdCaida, type OpcionCaida } from '../../domain/caida';
 import { textoOportunidad } from '../../domain/oportunidad';
-import { nuevoId } from '../../domain/reglas';
+import { nuevoId, primerNombre } from '../../domain/reglas';
+import { crearEntrada } from '../../domain/registro';
+import type { Ficha } from '../../domain/fichas';
+import { esperarTirada } from '../../dados/espera';
+import { IconoAccion } from '../IconoAccion';
 import { enCombate } from '../../domain/accionesComunes';
 import { actoresParaCombate } from '../../domain/combateMesa';
 import { QUIEN_DM } from '../../domain/dados';
@@ -39,7 +44,7 @@ import { FilaInsignias } from './Insignias';
 import { AreasFijas, DibujoArea, EstallidosArea, HacesConjuro, useAreaViva } from './AreaMesa';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
-import { Token } from '../Token';
+import { EscudoCa, Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
 import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
@@ -157,7 +162,7 @@ function useDentroDelMapa(ref: RefObject<HTMLElement | null>) {
 
 /** Las fichas de la escena con todo lo de alrededor. Devuelve la capa para el lienzo y lo que el resto necesita. */
 export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, onBloque }: Opciones) {
-  const { estado, rol, hacerMesa, escribir, moverseActor, sync, actor, editarInstancia } = useCofre();
+  const { estado, rol, hacerMesa, escribir, moverseActor, sync, actor, editarInstancia, lanzarDados } = useCofre();
   const { efimero, escucharEfimero, yoPresente } = sync;
   const avisar = useAvisar();
   const personajes = useMemo(() => (rol?.tipo === 'jugador' ? [rol.personajeId] : []), [rol]);
@@ -886,6 +891,17 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     else mover(elegidas.filter((v) => v.movible).map((v) => ({ fichaId: v.ficha.id, x: v.ficha.x, y: v.ficha.y, altura: valor })));
     setAltura(null);
   };
+  /** Se cae: rueda el daño y, al pararse los dados, la ficha está en el suelo (caida.ts). */
+  const caer = async (f: Ficha, opcion: IdCaida) => {
+    setAltura(null);
+    const r = prepararCaida(estado, f, opcion);
+    if (!r.ok) { avisar(r.motivo, true); return; }
+    if (r.plan.tirada) { lanzarDados(r.plan.tirada); await esperarTirada(r.plan.tirada.id); }
+    const pj = estado.personajes.find((p) => p.id === f.actorId), i = estado.instancias?.find((x) => x.id === f.actorId);
+    const entrada = crearEntrada({ autor: pj ? primerNombre(pj.nombre) : 'DM', quien: pj ? pj.id : QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.plan.tarjeta, ...(i?.oculta ? { para: QUIEN_DM } : {}) } as Parameters<typeof crearEntrada>[0]);
+    const m = hacerMesa({ tipo: 'mover-fichas', movs: [{ fichaId: f.id, x: f.x, y: f.y, altura: null }], caida: { plan: r.plan, entrada } });
+    avisar(m ?? `${r.plan.tarjeta.objetivos[0].nombre}: ${r.plan.tarjeta.objetivos[0].cambios.join(' · ').toLowerCase()}`, !!m);
+  };
   const abrir = (v: FichaVista) => {
     if (v.esPersonaje) onVerFicha(v.ficha.actorId);
     else if (esDm) onBloque(v.ficha.actorId);
@@ -1099,7 +1115,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           </div>
         );
       })()}
-      {altura && <ElegirAltura pos={mundo(altura.x, altura.y)} inicial={altura.valor} onCancelar={() => setAltura(null)} onPoner={ponerAltura} />}
+      {altura && <ElegirAltura pos={mundo(altura.x, altura.y)} inicial={altura.valor} caidas={elegidas.length === 1 ? opcionesCaida(estado, elegidas[0].ficha) : []}
+        onCaer={(id) => void caer(elegidas[0].ficha, id)} onCancelar={() => setAltura(null)} onPoner={ponerAltura} />}
       {pendiente && (
         <div ref={refPendiente} className="mf-flotante mf-pop" style={mundo(pendiente.x, pendiente.y)} role="dialog" aria-label={`${nombreCriatura} al mapa`}
           onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { 
@@ -1187,26 +1204,30 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
       {!fantasma && !v.token && <i className="mf-luz" aria-hidden="true" />}
       {diana && <i className="mf-diana" aria-hidden="true"><b /><b /><b /><b /></i>}
-      <span className="mf-token" style={{ width: tw, height: th, '--lado': `${lado}px`, '--k': k } as CSSProperties}>
+      <span className="mf-token" style={{ width: tw, height: th, '--k': k } as CSSProperties}>
         <span className="mf-escala" style={{ width: tw / k, height: th / k, scale: String(k) }}>
           <Token nombre={v.nombre} token={v.token} color={v.color} tam={LADO_TOKEN} ancho={tw / k} alto={th / k} llena giro={f.giro} pv={v.pv} max={v.max} temp={v.temp}
-            modoVida={v.modoVida} ca={v.ca} bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} muerte={v.muerte} seleccionado={sel} actorId={fantasma ? undefined : f.actorId} />
+            modoVida={v.modoVida} ca={v.ca} sinEscudo bando={afiliacionDe(estado, f.actorId)} turno={turno} caido={v.caido} muerte={v.muerte} seleccionado={sel} actorId={fantasma ? undefined : f.actorId} />
+        </span>
+        {/* Todo lo que se pega al token (CA, insignias, luz, candado, altura, elegido) va aquí dentro: se mide en px de un
+            token de LADO_TOKEN y se escala con él, así que guarda la proporción a cualquier zoom, casilla y tamaño.
+            Y va por encima de las fichas vecinas, que antes tapaban el escudo. Pulsar una insignia no arrastra la ficha. */}
+        <span className="mf-encima" style={{ width: tw / k, height: th / k, scale: String(k), '--t': `${LADO_TOKEN}px` } as CSSProperties}>
+          {v.ca !== undefined && <EscudoCa ca={v.ca} />}
+          {actor && (
+            <span className="mf-ins" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+              <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" sinTono />
+            </span>
+          )}
+          {elegida && <i className="mf-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>}
+          {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
+          {!fantasma && v.esPersonaje && <HuecoLuz pjId={f.actorId} sel={sel} esDm={esDm} />}
+          {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
         </span>
         {!fantasma && <GolpesPv actorId={f.actorId} pv={v.pv} temp={v.temp} modoVida={v.modoVida} concentra={v.concentra} />}
-        {/* Lo que le afecta (concentración, efectos con su icono, condiciones), fuera del escalado: mide lo mismo en
-            pantalla a cualquier zoom (hudInfo.css, --c). Pulsar una insignia no arrastra la ficha. */}
-        {actor && (
-          <span className="mf-ins" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" sinTono />
-          </span>
-        )}
       </span>
       {rotulo && <b className="mf-prob">{rotulo}</b>}
-      {elegida && <i className="mf-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>}
       {defensas && <span className="mf-def" aria-label="Defensas"><DefensasBg3 {...defensas} tam={20} /></span>}
-      {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
-      {!fantasma && v.esPersonaje && <HuecoLuz pjId={f.actorId} sel={sel} esDm={esDm} />}
-      {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
       {!fantasma && <Placa nombre={v.nombre} />}
     </div>
   );
@@ -1327,8 +1348,8 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
   );
 }
 
-function ElegirAltura({ pos, inicial, onCancelar, onPoner }: {
-  pos: { left: number; top: number }; inicial: number; onCancelar: () => void; onPoner: (v: number | null) => void;
+function ElegirAltura({ pos, inicial, caidas, onCaer, onCancelar, onPoner }: {
+  pos: { left: number; top: number }; inicial: number; caidas: OpcionCaida[]; onCaer: (id: IdCaida) => void; onCancelar: () => void; onPoner: (v: number | null) => void;
 }) {
   const [valor, setValor] = useState(inicial);
   const ref = useRef<HTMLDivElement>(null);
@@ -1350,6 +1371,15 @@ function ElegirAltura({ pos, inicial, onCancelar, onPoner }: {
         <button type="button" className="btn sec peq" onClick={() => onPoner(null)}>Al suelo</button>
         <button type="button" className="btn pri peq" onClick={() => onPoner(valor > 0 ? valor : null)}>Hecho</button>
       </div>
+      {caidas.length > 0 && (
+        <div className="mf-caidas" role="group" aria-label={`Caerse desde ${inicial} pies`}>
+          {caidas.map((o) => (
+            <button key={o.id} type="button" className="btn sec peq" disabled={!!o.motivo} title={o.motivo} onClick={() => onCaer(o.id)}>
+              <span>{o.nombre}{o.reaccion && <IconoAccion tipo="reaccion" tam={16} />}</span><small>{o.motivo ?? o.texto}</small>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CambiosEscena, Escena } from '../../domain/escenas';
 import { leerReloj, segundosDe } from '../../domain/reloj';
+import { daElSol } from '../../domain/sol';
 import { AMBIENTES, nivelAmbiente, type Ambiente, type Campo } from '../../domain/vision';
 import { casillasVistas, EXPLORADAS_MAX, juntarExploradas, visionDe } from '../../domain/visionMesa';
 import type { Caja } from '../../domain/muros';
@@ -117,6 +118,10 @@ export function PanelVision({ escena }: { escena: Escena }) {
           }}>Borrar lo explorado</button>
         </>
       )}
+      <button type="button" role="switch" aria-checked={!!escena.sol} className="mv-fila mv-interruptor" onClick={() => cambiar({ sol: !escena.sol })}>
+        <span>Da el sol de lleno</span><i className={`mv-llave ${escena.sol ? 'on' : ''}`} aria-hidden="true" />
+      </button>
+      <p className="mv-ayuda">Quien es sensible al sol (drow de Lolth, kóbolds, vampiros…) ataca con desventaja{escena.sol && !daElSol(estado, escena) ? '. Ahora no es de día: no cuenta' : ''}.</p>
     </div>
   );
 }

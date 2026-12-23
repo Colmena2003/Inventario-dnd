@@ -24,6 +24,7 @@ import { cruzaMuro } from './visionMesa';
 import { decodificar, juntarExplorado, motivoExplorado } from './explorado';
 import { conFigura, editarFigura, quitarFiguras, type CambiosFigura, type FiguraMesa } from './figuras';
 import { actorDe } from './actor';
+import { aplicarCaida, type PlanCaida } from './caida';
 import { esMapa } from './diario';
 import { anadirInstancias, prepararInstancias } from './encuentro';
 import {
@@ -80,7 +81,8 @@ export type CuerpoAccionMesa =
    * prepararInstancias: numeradas y con sus PV), que entran en la campaña con la misma acción.
    */
   | { tipo: 'poner-fichas'; escenaId: string; fichas: NuevaFicha[]; instancias?: Instancia[] }
-  | { tipo: 'mover-fichas'; movs: MovimientoFicha[]; /** Van detrás de quien las agarra: se deshace con ese movimiento, no aparte. */ arrastradas?: true; /** Se teletransporta: ni muros ni movimiento (teletransporte.ts). */ teleporta?: true }
+  | { tipo: 'mover-fichas'; movs: MovimientoFicha[]; /** Van detrás de quien las agarra: se deshace con ese movimiento, no aparte. */ arrastradas?: true; /** Se teletransporta: ni muros ni movimiento (teletransporte.ts). */ teleporta?: true;
+    /** Se cae desde donde estaba (caida.ts): el daño ya tirado y su tarjeta. */ caida?: { plan: PlanCaida; entrada: EntradaRegistro } }
   | { tipo: 'editar-fichas'; fichaIds: string[]; cambios: CambiosFichas }
   /** Quita las fichas del mapa; las criaturas siguen en la campaña (se retiran desde el combate). */
   | { tipo: 'quitar-fichas'; fichaIds: string[] }
@@ -271,6 +273,9 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
       // Los muros paran a los jugadores (M-7); el Máster los atraviesa
       if (!quien.esDm && !a.teleporta && cruzaMuro(e, f, m, m.ruta)) return 'Hay un muro en medio';
     }
+    // Quien cae es la ficha que se mueve, y nadie más
+    const c = a.caida?.plan;
+    if (c && (a.movs.length !== 1 || a.movs[0].fichaId !== c.fichaId || ficha(e, c.fichaId)?.actorId !== c.actorId)) return 'Esa caída no es de esa ficha';
   }
   return null;
 }
@@ -467,7 +472,10 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         const ma = motivoAltura(m.altura);
         if (ma) throw new ErrorAccion(ma);
       }
-      return ponerFichas(e, fichasDe(e).map((f) => {
+      const c = a.caida;
+      if (c && ficha(e, c.plan.fichaId)?.altura !== c.plan.pies) throw new ErrorAccion('Ya no está a esa altura');
+      const caido = c ? anotar(aplicarCaida(e, c.plan), c.entrada) : e;
+      return ponerFichas(caido, fichasDe(e).map((f) => {
         const m = porId.get(f.id);
         if (!m) return f;
         const { altura: _a, ...resto } = f;

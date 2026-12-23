@@ -32,7 +32,7 @@ describe('reglas de texto de subclase', () => {
       const deClase = cat.clases.find((c) => c.id === r.sub);
       const sub = deClase ? subDeClase(deClase) : cat.clases.flatMap((c) => c.subclases ?? []).find((s) => s.id === r.sub)!;
       expect(sub, r.sub).toBeTruthy();
-      const rasgo = sub.rasgos.find((x) => x.nombre === r.rasgo && x.nivel === r.nivel)!;
+      const rasgo = sub.rasgos.find((x) => x.nombre === r.rasgo && x.nivel === (r.nivelRasgo ?? r.nivel))!;
       expect(rasgo, `${r.sub} ${r.rasgo}`).toBeTruthy();
       // Las opciones escritas en la regla no salen del texto del rasgo
       if (!r.fijas) for (const o of r.opciones) expect(textoDeOpcion(rasgo.descripcion, o), `${r.rasgo}: ${o}`).toBeTruthy();

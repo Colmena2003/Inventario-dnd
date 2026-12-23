@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fotoDe, hitosDeClase, pasosDeNivel, rasgosNuevos, vistaPrevia, type PasoNivel } from '../../domain/avanceNivel';
-import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, type DecisionesNivel } from '../../domain/progresion';
+import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, rehacerNivel as rehacerNivelMotor, rehacibles } from '../../domain/rehacerNivel';
 import { motivoRehacer } from '../../domain/reglasMesa';
 import { claseDelCompendio } from '../../domain/subclases';
@@ -25,6 +25,7 @@ import { EdicionDelTexto } from '../TablasRasgo';
 import { Cinta, type NodoCinta } from './subida/Cinta';
 import { elegidoEn, IconoPaso, type Elegido } from './subida/elegido';
 import { Final, Grupo } from './subida/Final';
+import { PasoOrigenNivel } from './subida/Origen';
 import { PasoCambios, PasoGanas, PasoResumen, PasoVida, type ModoPv } from './subida/Pasos';
 import { notaEleccion, temaDe } from './subida/temas';
 import { Vista } from './subida/Vista';
@@ -50,10 +51,11 @@ const probar = (f: (ids: () => string) => Estado, p: Personaje): Personaje => {
 const nota = (x: PasoNivel): string | undefined => ({
   clase: undefined, resumen: undefined,
   vida: 'Lo que aguantas. Tu Constitución se suma a cada nivel.',
+  origen: 'Lo que te viene de quien eres, sea cual sea tu clase.',
   subclase: 'El camino que marca lo que serás hasta el nivel 20.',
   conjuros: 'Los nuevos quedan en tu pestaña de conjuros.',
   'rasgo-conjuros': 'Los da este rasgo, aparte de los de tu clase.',
-  eleccion: x.eleccion && notaEleccion(x.eleccion.eleccion),
+  eleccion: x.opcional ? 'Regla opcional de Tasha: elígela si tu mesa la usa, o sigue sin tocarla.' : x.eleccion && notaEleccion(x.eleccion.eleccion),
   experto: 'Tu competencia cuenta doble en lo que elijas.',
   mejora: 'Más de lo que ya eres, o algo que no sabías hacer.',
   cambios: 'Es opcional: suelta algo que ya no usas y coge otra cosa en su lugar.',
@@ -94,8 +96,9 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const propias = opciones.filter((x) => !x.nueva);
   const elegida = modo === 'rehacer' ? opciones.find((x) => x.clase.id === rehecho?.n.claseId) : opciones.find((x) => x.clase.id === claseId) ?? propias[0];
   const g = useMemo(() => (elegida && modo !== 'bajar' ? gananciaDeNivel(elegida.clase, elegida.nivel, antes, d.subclaseId, rehecho?.n.nivelMax) : null), [elegida, modo, antes, d.subclaseId, rehecho]);
-  const falta = useMemo(() => (cat && g ? [...faltaMulticlase(antes, g.clase, d), ...faltaEnNivel(cat, g, d, antes)] : []), [cat, g, d, antes]);
   const pasos = useMemo(() => (cat && g ? pasosDeNivel(cat, g, d, antes) : []), [cat, g, d, antes]);
+  // La característica de los conjuros de raza se pide aquí y no en la regla: los niveles de antes se rehacen sin ella
+  const falta = useMemo(() => (cat && g ? [...faltaMulticlase(antes, g.clase, d), ...faltaEnNivel(cat, g, d, antes), ...(pasos.find((x) => x.tipo === 'origen')?.falta ?? [])] : []), [cat, g, d, antes, pasos]);
   const iPaso = Math.max(0, pasos.findIndex((x) => x.id === pasoId)), paso = pasos[iPaso] as PasoNivel | undefined;
   // Clases escritas a mano que no están en el compendio: no se pueden subir desde aquí
   const sinCompendio = cat ? p.clases.filter((c) => !claseDelCompendio(cat.clases, c.clase, cat.edicion)) : [];
@@ -172,7 +175,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const cambia = rasgosNuevos(p, previa), seVan = cambia.fuera;
   // Con todo decidido, lo que de verdad entra en la ficha; mientras falte algo, lo que se lleva elegido
   const tenia = new Set((antes.habilidades ?? []).map((h) => h.nombre));
-  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? cambia.nuevos.map(deFicha) : g ? [...[...g.rasgos, ...g.rasgosSubclase].filter((r) => !tenia.has(r.nombre)).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
+  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? cambia.nuevos.map(deFicha) : g ? [...rasgosDelNivel(g, d).filter((r) => !tenia.has(r.nombre) && !pasos.some((x) => x.tipo === 'eleccion' && elegidos(x).some((y) => y.nombre === r.nombre))).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
   const nivelPj = nivelTotal(antes) + 1;
 
   const vacio = !cat ? 'Abriendo el compendio…' : cerrado ? sinPermiso
@@ -185,6 +188,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
     switch (paso.tipo) {
       case 'clase': return <PasoGanas cat={cat} g={g} elegida={elegida} opciones={opciones} antes={antes} d={d} onCambio={cambiar} onClase={(id) => { limpiar(); setClaseId(id); }} pasos={pasos} onPaso={ir} fija={modo === 'rehacer'} />;
       case 'vida': return <PasoVida g={g} d={d} modCon={fotoDe(estado, antes).mod.con} porCon={pvs!.porCon} pvAntes={pvs!.antes} pvAhora={pvs!.ahora} modo={modoPv} tirado={tirado} tirando={tirando} onFijo={() => { setModoPv('fijo'); cambiar({ ...d, pv: undefined }); }} onTirar={() => void tirarPv()} onMano={(pv) => { setModoPv('mano'); cambiar({ ...d, pv }); }} />;
+      case 'origen': return <PasoOrigenNivel l={paso.origen!} antes={antes} d={d} onCambio={cambiar} />;
       case 'subclase': return <DecisionSubclase cat={cat} g={g} d={d} onCambio={cambiar} />;
       case 'conjuros': return <ElegirConjuros cat={cat} g={g} antes={antes} d={d} valor={d.conjuros} yaTiene={new Set((antes.habilidades ?? []).map((h) => h.compendioId))} onCambio={(conjuros) => cambiar({ ...d, conjuros })} />;
       case 'rasgo-conjuros': { const x = paso.conjurosRasgo!; return <ConjurosDeEntrada x={x} cat={cat} nivelPj={nivelPj} enLinea valor={{ conjuros: d.conjurosRasgo?.[x.id] }} onCambio={(v) => cambiar({ ...d, conjurosRasgo: { ...d.conjurosRasgo, [x.id]: v.conjuros ?? {} } })} />; }
@@ -192,7 +196,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
       case 'experto': return <DecisionExperto g={g} antes={antes} d={d} onCambio={cambiar} />;
       case 'mejora': return <DecisionMejora cat={cat} d={d} onCambio={cambiar} nivelPj={nivelPj} antes={antes} />;
       case 'cambios': return <PasoCambios cat={cat} g={g} d={d} antes={antes} onCambio={cambiar} />;
-      case 'resumen': return <PasoResumen g={g} pasos={pasos} elegidos={elegidos} pv={pvs!.ahora - pvs!.antes} onPaso={ir} />;
+      case 'resumen': return <PasoResumen g={g} d={d} pasos={pasos} elegidos={elegidos} pv={pvs!.ahora - pvs!.antes} onPaso={ir} />;
     }
   })();
 
@@ -222,7 +226,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                           <li key={x.id} className={`${x.id === paso?.id ? 'actual' : ''} ${x.falta.length ? 'pend' : hecho ? 'hecho' : ''}`}>
                             <button type="button" aria-current={x.id === paso?.id ? 'step' : undefined} onClick={() => ir(x.id)}>
                               <span className="sn-paso-ic"><IconoPaso paso={x} g={g!} />{hecho && <i aria-label="Hecho"><Icono d={UI.check} size={10} /></i>}</span>
-                              <span><b>{x.titulo}</b><small>{x.tipo === 'vida' ? `+${pvs!.ahora - pvs!.antes} PV` : van.length ? van.map((y) => y.nombre).join(', ') : x.falta.length ? 'Por elegir' : x.opcional ? 'Opcional' : x.tipo === 'clase' ? `${g!.clase.nombre} ${g!.nivel}` : ''}</small></span>
+                              <span><b>{x.titulo}</b><small>{x.tipo === 'vida' ? `+${pvs!.ahora - pvs!.antes} PV` : van.length && !(x.tipo === 'origen' && x.falta.length) ? van.map((y) => y.nombre).join(', ') : x.falta.length ? 'Por elegir' : x.opcional ? 'Opcional' : x.tipo === 'clase' ? `${g!.clase.nombre} ${g!.nivel}` : ''}</small></span>
                             </button>
                           </li>
                         );

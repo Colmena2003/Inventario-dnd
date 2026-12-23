@@ -29,6 +29,9 @@ paths:
 - Cada cosa se prueba como DM, como el jugador que la hace y como otro que mira.
 - **Un jugador no ve lo que no debe:** ni CA, ni PV exactos, ni salvaciones, ni vulnerabilidades del enemigo, salvo que la regla de
   mesa lo permita. Una probabilidad también es un dato.
+- **Lo que va pegado al token guarda su proporción con él a cualquier zoom** (la dueña lo ha pedido varias veces: condiciones, CA,
+  antorcha). Todo icono sobre la ficha va dentro de `.mf-encima` (`CapaFichas.tsx`), en px de un token de 120: nunca con `--iz`, que es
+  para textos y menús junto a la ficha. Uno nuevo se añade a `e2e/mesa-iconos-token.e2e.ts`; `src/estilos.test.ts` lo vigila.
 - React solo para el marco y los paneles; lo que se mueve en el mapa se pinta en `src/tablero/`. Objetivo: 60 fps con 100
   fichas y un mapa de 8000 px (mosaicos de 2048).
 - Lo efímero (arrastres, señales) va por `store/mesa.ts` al empezar y al soltar, no en cada movimiento del ratón.

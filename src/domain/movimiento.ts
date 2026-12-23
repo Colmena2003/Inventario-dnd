@@ -10,8 +10,9 @@ import { condicionDe, reglaDe } from './condiciones';
 import { economiaDe } from './economia';
 import { edicionDeActor } from './ediciones';
 import type { ZonaDificil } from './escenas';
-import { casillasDe, ficha, fichaALaVista, fichasDeEscena } from './fichas';
+import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena } from './fichas';
 import { hoja } from './hoja';
+import { rasgoRacial } from './pasivasRaza';
 import { puedeAtaqueOportunidad } from './reacciones';
 import { areasEnEscena, plantillaViva, sinLosSuyos, tocaCasilla, type Plantilla } from './areasMesa';
 import { piesEntreCasillas, reglasMesaDe, type ReglaDiagonal, type ReglaPlantilla } from './reglasMesa';
@@ -107,6 +108,9 @@ function tirasDe(p: Plantilla, regla: ReglaPlantilla): ZonaDificil[] {
  * el actor que se mueve, para las que solo frenan a los enemigos de quien las lanza (Guardianes espirituales).
  */
 export function dificilDe(e: Estado, escenaId: string | undefined, quien?: string): ZonaDificil[] {
+  // [5e] Earth Walk (genasí de tierra): «You can move across difficult terrain without expending extra movement if you are using your walking speed»
+  const pj = quien ? e.personajes.find((p) => p.id === quien) : undefined;
+  if (pj && rasgoRacial(pj, /^earth walk$/)) return [];
   const pintado = (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
   const areas = areasEnEscena(e, escenaId).filter((x) => x.area.dificil && !(x.area.sigue && x.actorId === quien)
     && (x.area.dificil === 'todos' || (!!quien && sinLosSuyos(e, x.actorId, [quien]).length > 0)));
@@ -273,7 +277,7 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
   const regla = reglasMesaDe(e).diagonales, tam = casillasDe(e, f);
   const res: AvisoOportunidad[] = [];
   for (const otra of fichasDeEscena(e, f.escenaId)) {
-    if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId)) continue;
+    if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId) || enOtroPlano(e, otra.actorId)) continue;
     if (!o.esDm && !fichaALaVista(e, otra)) continue;
     if (!puedeAtaqueOportunidad(e, otra.actorId)) continue;
     const alcance = alcanceCuerpo(e, otra.actorId);

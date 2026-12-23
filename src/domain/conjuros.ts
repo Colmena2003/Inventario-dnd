@@ -255,6 +255,9 @@ export function opcionesLanzamiento(p: Personaje, nivelConjuro: number, extra: r
   return r;
 }
 
+/** El nivel al que sale como poco: el suyo o, si es un innato que se lanza a más, ese. */
+export const nivelDeLanzar = (h: Pick<HabilidadPj, 'conjuro'>) => Math.max(h.conjuro?.nivel ?? 0, h.conjuro?.innato ? h.conjuro.aNivel ?? 0 : 0);
+
 /**
  * Con qué puede lanzar ESE conjuro: sus usos si es innato; si no, sus lanzamientos gratis (los de un objeto), sus
  * espacios (con los de sus objetos, `extra`) y, si lo admite, como ritual.
@@ -277,8 +280,9 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
     const libres = reserva ? Math.floor(reserva.quedan / ki) : h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
     if (libres <= 0) return [];
     // Una varita: cada carga de más, un nivel más (hasta el 9)
-    const max = c.subeConUsos && c.nivel > 0 ? Math.min(c.subeConUsos, libres, 10 - c.nivel) : 1;
-    return Array.from({ length: max }, (_, i) => ({ nivel: c.nivel + i, pacto: false, libres, innato: true, ...(max > 1 ? { usos: i + 1 } : {}) }));
+    const base = nivelDeLanzar(h);
+    const max = c.subeConUsos && c.nivel > 0 ? Math.min(c.subeConUsos, libres, 10 - base) : 1;
+    return Array.from({ length: max }, (_, i) => ({ nivel: base + i, pacto: false, libres, innato: true, ...(max > 1 ? { usos: i + 1 } : {}) }));
   }
   const gratis = h.usosGratis && h.usosMax != null ? h.usos ?? h.usosMax : 0;
   return [
@@ -351,7 +355,15 @@ export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: strin
   const p = e.personajes.find((x) => x.id === personajeId);
   const h = p && rasgoDe(e, p, habilidadId);
   const r = gastarLanzamiento(e, personajeId, habilidadId, con);
-  return h ? guardaAlLanzar(r, personajeId, h, con) : r;
+  return h ? encantoAlLanzar(guardaAlLanzar(r, personajeId, h, con), personajeId, h, con) : r;
+}
+
+/** [2024] Instinctive Charm: «You can also restore your use of it by casting an Enchantment spell with a spell slot». */
+function encantoAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { ritual?: boolean; gratis?: boolean }): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId);
+  if (!p || !h.conjuro?.nivel || h.conjuro.innato || con.ritual || con.gratis || !/encantamiento|enchant/i.test(h.conjuro.escuela ?? '') || edicionPj(e, p) !== '2024') return e;
+  const x = p.habilidades?.find((y) => /^(?:instinctive charm|encanto instintivo)$/.test(norm(y.nombre)) && y.usosMax && (y.usos ?? y.usosMax) < y.usosMax);
+  return x ? fijar(e, personajeId, (q) => ({ ...q, habilidades: q.habilidades!.map((y) => (y.id === x.id ? { ...y, usos: y.usosMax } : y)) })) : e;
 }
 
 const DADOS_FORMULA = /^(\d+)d(\d+)([+-]\d+)?$/;

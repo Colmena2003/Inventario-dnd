@@ -1,3 +1,8 @@
+// Los objetos que replica el artífice en las dos ediciones: cada uno es una opción que se elige.
+//
+// [5e] Replicate Magic Item es una infusión que se puede aprender varias veces, cada vez con un objeto de sus tablas (por
+// nivel de artífice) o uno común que no sea poción ni pergamino: en el menú de infusiones sale abierta, un objeto por carta.
+//
 // [5.5e] Los planos de Replicate Magic Item del artífice («choose four plans to learn from the Magic Item Plans table»). El
 // compendio solo los trae como tablas dentro del texto del rasgo: aquí se leen, se buscan sus fichas entre los objetos
 // mágicos y salen como una elección de clase más, con lo que el creador y la subida de nivel los piden. Puro.
@@ -6,6 +11,10 @@
 // cursed»): se abren en todos los que hay de esa rareza en los libros.
 
 import type { EleccionClase, EntradaClase, EntradaObjeto, OpcionClase } from './compendio';
+
+/** La infusión de 2014 tal y como viene en el compendio, sin su objeto: la tienen así los personajes de antes. */
+export const REPLICAR = 'opcion:replicate-magic-item-tce';
+const CLASE_2014 = 'clase:artificer';
 
 const CLASE = 'clase:artificer-2024', ARMERO = 'subclase:artificer-armorer-2024-efa', RASGO = 'Replicate Magic Item';
 const RAREZA: Record<string, string> = { Common: 'común', Uncommon: 'poco común', Rare: 'raro' };
@@ -52,9 +61,42 @@ function planosDe(clase: EntradaClase, magicos: EntradaObjeto[]): { o: OpcionCla
   return [...planos.values()].sort((a, b) => a.o.nivel! - b.o.nivel! || a.o.nombre.localeCompare(b.o.nombre, 'en'));
 }
 
-/** La clase con sus planos como elección; cualquier otra, o sin la lista de objetos mágicos, tal cual. */
+/** [5e] Una carta por objeto que puede replicar: los de las tablas de la infusión, desde su nivel, y los comunes. */
+function replicasDe(infusion: OpcionClase, magicos: EntradaObjeto[]): OpcionClase[] {
+  const r = new Map<string, OpcionClase>();
+  const poner = (x: EntradaObjeto, nivel: number) => {
+    // El mismo objeto sale en varios libros con el mismo nombre
+    if (r.has(x.nombre)) return;
+    r.set(x.nombre, {
+      nombre: x.nombre, descripcion: x.descripcion, nivel, grupo: RASGO, fuente: x.fuente ?? '', ...(x.libro ? { libro: x.libro } : {}), ...(x.iconoUrl ? { iconoUrl: x.iconoUrl } : { objeto: x.objeto.icono }),
+      enFicha: `Infusión (${RASGO}). Sabes replicar ${x.nombre}: al terminar un descanso largo tocas un objeto no mágico del mismo tipo y lo conviertes en él. Cuenta entre tus objetos infundidos.${x.objeto.requiereSintonizacion ? ' Pide sintonizarse.' : ''}`,
+    });
+  };
+  let nivel = 0;
+  for (const l of infusion.descripcion.split('\n')) {
+    const titulo = /^Replicable Items \((\d+)\w+-Level Artificer\)/.exec(l);
+    if (titulo) { nivel = Number(titulo[1]); continue; }
+    // «Ventilating lungs (detailed in chapter 5) | Yes»
+    const fila = nivel ? /^(.+?)(?: \(detailed[^)]*\))? \| (?:Yes|No)$/.exec(l) : null;
+    if (fila) fichasDe(fila[1], magicos).forEach((x) => poner(x, nivel));
+  }
+  for (const x of magicos) if (x.objeto.rareza === RAREZA.Common && x.grupo !== 'Poción' && x.grupo !== 'Pergamino') poner(x, 2);
+  return [...r.values()].sort((a, b) => a.nivel! - b.nivel! || a.nombre.localeCompare(b.nombre, 'en'));
+}
+
+/** Las infusiones con Replicate Magic Item abierta en sus objetos, detrás de las demás. */
+const conReplicas = (clase: EntradaClase, magicos: EntradaObjeto[]): EntradaClase => ({
+  ...clase, elecciones: clase.elecciones?.map((e) => {
+    const infusion = e.tipo.includes('AI') ? e.opciones?.find((o) => o.nombre === RASGO) : undefined;
+    return infusion ? { ...e, opciones: [...e.opciones!.filter((o) => o !== infusion).map((o) => ({ ...o, grupo: 'Infusiones' })), ...replicasDe(infusion, magicos)] } : e;
+  }),
+});
+
+/** La clase con sus planos (o sus réplicas) como elección; cualquier otra, o sin la lista de objetos mágicos, tal cual. */
 export function conPlanos(clase: EntradaClase, magicos: EntradaObjeto[]): EntradaClase {
-  if (clase.id !== CLASE || !magicos.length) return clase;
+  if (!magicos.length) return clase;
+  if (clase.id === CLASE_2014) return conReplicas(clase, magicos);
+  if (clase.id !== CLASE) return clase;
   const planos = planosDe(clase, magicos);
   const columna = clase.columnas?.indexOf('Planos') ?? -1;
   const porNivel: Record<number, number> = {};

@@ -202,7 +202,7 @@ export function asaDe(p: Plantilla): Punto {
 // ── Al empezar el turno dentro de un área ─────────────────────────
 
 /** Un área en la que alguien empieza su turno: su salvación (y su daño) le tocan otra vez. */
-export interface AreaEnTurno { actorId: string; clave: string; lanzadorId: string; efectoId: string; nombre: string; salvacion?: { car: Caracteristica; cd: number }; /** Le toca si acaba su turno dentro. */ fin?: true }
+export interface AreaEnTurno { actorId: string; clave: string; lanzadorId: string; efectoId: string; nombre: string; salvacion?: { car: Caracteristica; cd: number }; /** Le toca si acaba su turno dentro. */ fin?: true; /** Quien lo lanzó tira en su tabla para todos los de dentro (Nathair's Mischief). */ tabla?: true }
 
 /** Lo de quien acaba su turno dentro, cuando es otra cosa que lo de quien lo empieza. */
 export const CLAVE_FIN = ':fin';
@@ -221,6 +221,11 @@ export function areasAlEmpezarTurno(e: Estado, actorId: string, regla: ReglaPlan
   const r: AreaEnTurno[] = [];
   for (const dueno of [...e.personajes, ...(e.instancias ?? [])]) {
     for (const ef of dueno.efectos ?? []) {
+      if (ef.area?.tabla) {
+        const clave = `area:${ef.id}`, hecho = turnoDesde !== undefined && (a.turnoHecho?.[clave] === turnoDesde || ef.area.tabla.desde === turnoDesde);
+        if (dueno.id === actorId && !hecho) r.push({ actorId, clave, lanzadorId: actorId, efectoId: ef.id, nombre: ef.nombre, tabla: true });
+        continue;
+      }
       if (!ef.area || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin)) continue;
       const suyas: AreaEnTurno[] = [];
       const poner = (clave: string, s: AreaEnTurno['salvacion'], fin: boolean) => {
@@ -234,11 +239,16 @@ export function areasAlEmpezarTurno(e: Estado, actorId: string, regla: ReglaPlan
   return r;
 }
 
-/** Deja resuelta el área en este turno (con su tarjeta en el registro, si se ha tirado). Puro. */
-export function resolverAreaEnTurno(e: Estado, actorId: string, clave: string, entrada?: EntradaRegistro): Estado {
+/** Deja resuelta el área en este turno (con su tarjeta en el registro, si se ha tirado). `suelo`: si la tabla deja o quita el terreno difícil. Puro. */
+export function resolverAreaEnTurno(e: Estado, actorId: string, clave: string, entrada?: EntradaRegistro, suelo?: 'todos' | null): Estado {
   const turno = e.encuentro?.turnoDesde;
-  const marcar = <T extends { id: string; turnoHecho?: Record<string, number> }>(x: T): T =>
-    (x.id !== actorId || turno === undefined ? x : { ...x, turnoHecho: { ...(x.turnoHecho ?? {}), [clave]: turno } });
+  const conSuelo = (ef: EfectoTemporal): EfectoTemporal => {
+    if (suelo === undefined || `area:${ef.id}` !== clave || !ef.area?.tabla) return ef;
+    const { dificil: _d, ...area } = ef.area;
+    return { ...ef, area: { ...area, ...(suelo ? { dificil: suelo } : {}) } };
+  };
+  const marcar = <T extends { id: string; turnoHecho?: Record<string, number>; efectos?: EfectoTemporal[] }>(x: T): T =>
+    (x.id !== actorId ? x : { ...x, ...(x.efectos ? { efectos: x.efectos.map(conSuelo) } : {}), ...(turno === undefined ? {} : { turnoHecho: { ...(x.turnoHecho ?? {}), [clave]: turno } }) });
   const r: Estado = { ...e, personajes: e.personajes.map(marcar), ...(e.instancias ? { instancias: e.instancias.map(marcar) } : {}) };
   return entrada ? anotar(r, entrada) : r;
 }

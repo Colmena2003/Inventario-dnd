@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import type { EntradaConjuro } from '../domain/compendio';
-import { formulaLanzada, nivelDeConjuro } from '../domain/conjuros';
+import { formulaLanzada, nivelDeLanzar, nivelDeConjuro } from '../domain/conjuros';
 import { cdDe, nombreCar, tiradasDe, type BonosConjuro } from '../domain/habilidades';
 import type { HabilidadPj } from '../domain/tipos';
 import { BloqueConjuro, type DatosBloqueConjuro } from './BloqueConjuro';
@@ -53,7 +53,7 @@ export function DialogoLeerConjuro({ h, bonos = {}, nivelPj, onCerrar }: { h: Ha
     // Los datos de la ficha mandan (pueden estar editados); del compendio, lo que la ficha no guarda
     return { conjuro: h.conjuro, coste: h.coste ?? entrada?.coste, alcance: h.conjuro.alcance ?? entrada?.alcance, alcancePies: h.conjuro.alcancePies ?? entrada?.alcancePies, duracionTexto: entrada?.duracionTexto, descripcion: texto };
   }, [h, entrada, texto]);
-  const tiradas = tiradasDe(h).map((t) => (h.conjuro && nivelPj != null ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
+  const tiradas = tiradasDe(h).map((t) => (h.conjuro && nivelPj != null ? { ...t, formula: formulaLanzada(h, t, nivelDeLanzar(h), nivelPj) } : t));
   const cd = cdDe(h, bonos);
   const fuente = textoFuente(h);
   const subtitulo = h.conjuro

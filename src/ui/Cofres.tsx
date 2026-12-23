@@ -115,12 +115,12 @@ export function Cofres({ busqueda }: { busqueda: string }) {
         </div>
       ) : (
         <div className="co-cuerpo">
-          <nav className="panel co-lista" aria-label="Cofres">
+          <nav className="panel cof-lista" aria-label="Cofres">
             {[...normales, ...plantillas].map((c, i, todos) => {
               const est = estadoCofre(c);
               return (
                 <Fragment key={c.id}>
-                  {c.plantilla && !todos[i - 1]?.plantilla && <h2 className="co-lista-titulo">Plantillas</h2>}
+                  {c.plantilla && !todos[i - 1]?.plantilla && <h2 className="cof-lista-titulo">Plantillas</h2>}
                   <button type="button" className={`co-item ${c.id === actual?.id ? 'on' : ''}`} aria-current={c.id === actual?.id} onClick={() => setSel(c.id)}>
                     <DibujoCofre tier={tierVisto(c)} color={c.color} abierto={!!c.abierto} size={64} />
                     <span className="co-item-txt">
@@ -463,9 +463,9 @@ function LineaAzar({ l, bib, tier, onCambiar }: { l: Extract<LineaCofre, { tipo:
       </div>
       <div className="co-l-pesos">
         {/* La barra de pesos: cuánto sale cada rareza (con su gema, no solo su color) */}
-        <button type="button" className="co-barra" onClick={() => setPesosAbiertos(!pesosAbiertos)} aria-expanded={pesosAbiertos}
+        <button type="button" className="cof-barra" onClick={() => setPesosAbiertos(!pesosAbiertos)} aria-expanded={pesosAbiertos}
           title={RAREZAS.filter((r) => pesos[r] > 0).map((r) => `${r}: ${Math.round((pesos[r] / sumaPesos) * 100)} %`).join(' · ')}>
-          {RAREZAS.filter((r) => pesos[r] > 0).map((r, i) => <span key={r} className="co-barra-tramo" style={{ flexGrow: pesos[r], background: COLOR_RAREZA[r] }} data-i={i} />)}
+          {RAREZAS.filter((r) => pesos[r] > 0).map((r, i) => <span key={r} className="cof-barra-tramo" style={{ flexGrow: pesos[r], background: COLOR_RAREZA[r] }} data-i={i} />)}
         </button>
         <span className="co-l-pesos-txt">{l.pesos ? 'Pesos propios' : `Pesos del ${tierDe(tier).nombre.toLowerCase()}`}</span>
         <label className="co-check"><input type="checkbox" checked={!!l.repetir} onChange={(e) => onCambiar({ ...l, repetir: e.target.checked || undefined })} />Puede repetir</label>

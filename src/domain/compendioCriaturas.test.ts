@@ -421,7 +421,7 @@ describe('las más usadas: el Monster Manual de 2014 y el de 2025', () => {
     const aliento = f.habilidades.find((h) => h.nombre === 'Fire Breath')!;
     expect(aliento.recarga).toBe('5-6');
     expect(aliento.ataque).toMatchObject({ area: 'cono de 60 pies', objetivos: 0, salvacion: { car: 'des', cd: 21, alSuperar: 'mitad', danos: [{ cantidad: 18, caras: 6, tipo: 'fuego' }] } });
-    expect(f).toMatchObject({ ataquesPorAccion: 4, multiataque: ['frightful presence'], recursos: { legendarias: 3 } });
+    expect(f).toMatchObject({ ataquesPorAccion: 3, multiataque: ['frightful presence'], recursos: { legendarias: 3 } });
     const cola = f.habilidades.find((h) => h.nombre === 'Tail Attack')!;
     expect(cola.tipo).toBe('legendaria');
     expect(cola.ataque).toEqual(f.habilidades.find((h) => h.nombre === 'Tail')!.ataque);

@@ -2,6 +2,7 @@
 // espacio, y cuál, en las mismas tarjetas que la Forma salvaje. También el compañero que trae un rasgo de clase. Las reglas,
 // en domain/invocaciones.ts y domain/companeros.ts.
 
+import { ataquesDeFicha } from '../domain/multiataque';
 import { useEffect, useMemo, useState } from 'react';
 import { cargarCompendioCriaturas, type DatosLanzamiento, type EntradaCriatura } from '../domain/compendioCriaturas';
 import type { Edicion } from '../domain/ediciones';
@@ -136,7 +137,7 @@ function Lista({ titulo, lista, error, opciones, edicion, valor, onValor, montar
               <dl className="fs-cifras">
                 <div><dt>CA</dt><dd>{f.ca ?? '—'}</dd></div>
                 <div><dt>PV</dt><dd>{f.pv ?? '—'}</dd></div>
-                {(f.ataquesPorAccion ?? 1) > 1 && <div><dt>Ataques</dt><dd>{f.ataquesPorAccion}</dd></div>}
+                {ataquesDeFicha(f) > 1 && <div><dt>Ataques</dt><dd>{ataquesDeFicha(f)}</dd></div>}
               </dl>
               <p>{[f.velocidad, f.sentidos].filter(Boolean).join(' · ')}</p>
               {valor!.botones?.filter((x) => !f.habilidades.some((y) => y.nombre === x.nombre)).map((x) => <p key={x.nombre} className="fs-rasgo"><b>{x.nombre}.</b> {x.descripcion}</p>)}

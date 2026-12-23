@@ -199,10 +199,16 @@ export function fichaALaVista(e: Estado, f: Ficha): boolean {
   return !i?.oculta;
 }
 
-/** Las fichas que se pintan: las de la escena con su actor todavía en la campaña (una criatura retirada no se pinta). */
-export function fichasVivas(e: Estado, escenaId: string | undefined): Ficha[] {
+/** Está en otro plano (Banishment, Maze): mientras dure el efecto, su ficha no está en el mapa. Al acabar reaparece donde estaba. */
+export const enOtroPlano = (e: Estado, actorId: string): boolean =>
+  !!(e.personajes.find((x) => x.id === actorId) ?? e.instancias?.find((x) => x.id === actorId))?.efectos?.some((ef) => ef.fuera);
+
+/** Las fichas de la escena con su actor todavía en la campaña (una criatura retirada no se pinta), aunque esté en otro plano. */
+export function fichasConActor(e: Estado, escenaId: string | undefined): Ficha[] {
   return fichasDeEscena(e, escenaId).filter((f) => !!actorDe(e, f.actorId));
 }
+/** Las que están de verdad en el mapa: ocupan sitio, las pillan las áreas y se les puede apuntar. */
+export const fichasVivas = (e: Estado, escenaId: string | undefined): Ficha[] => fichasConActor(e, escenaId).filter((f) => !enOtroPlano(e, f.actorId));
 
 /** Sin las fichas de escenas que ya no existen. */
 export function sinFichasHuerfanas(e: Estado): Ficha[] {

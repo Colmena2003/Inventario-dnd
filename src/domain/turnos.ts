@@ -14,13 +14,17 @@ import { azar, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, total
 import { primerNombre } from './reglas';
 export { conTurno } from './duracionTurno';
 import type { Caracteristica, Duracion, EfectoTemporal, Encuentro, Estado, SalvacionRepetida } from './tipos';
-import { pasarTiempo, quitarEfectosSi, RONDA } from './uso';
+import { aplicarEfecto, pasarTiempo, quitarEfectosSi, RONDA } from './uso';
 import { recuperarLegendarias } from './monstruo';
-import { recuperar } from './economia';
+import { economiaDe, recuperar } from './economia';
+import { AGILIDAD_GASTADA } from './pasivasRaza';
 import { darHeroica, heroicaAlEmpezarTurno } from './inspiracionHeroica';
 import { avanzarReloj } from './reloj';
 import { automatico } from './automatismos';
+import { aurasAlAcabarTurno } from './formasAasimar';
+import { anotar } from './registro';
 import { tirarSalvacion } from './salvaciones';
+import { ventajaContraCondicion } from './resistenciaMagica';
 import { pendientesPorTurno, type PendientePorTurno } from './porTurno';
 import { areasAlEmpezarTurno, type AreaEnTurno } from './areasMesa';
 import { reglasMesaDe } from './reglasMesa';
@@ -84,6 +88,17 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
   // Si la mesa lo lleva a mano (automatismos.ts), al pasar el turno no acaba nada solo: solo avanza el reloj
   const solo = automatico(e, 'turnos');
   if (solo && antes.activo && antes.turno) {
+    // [Tabaxi] Feline Agility vuelve al pasar un turno sin moverse; usada, queda gastada
+    r = agilidadFelina(r, antes.turno);
+    // Lo que hace al acabar su turno, antes de que se le acabe a él lo que dure hasta aquí
+    const aura = aurasAlAcabarTurno(r, antes.turno);
+    r = aura.estado;
+    for (const g of aura.golpes) avisos.push({ id: g.id, texto: `${g.nombre} recibe ${g.dano} ${g.tipo}` });
+    // En el registro, sin las que el Máster tiene escondidas
+    const vistas = aura.golpes.filter((g) => !instancia(r, g.id)?.oculta);
+    if (vistas.length) {
+      r = anotar(r, { id: `aura-${antes.turno}-${antes.turnoDesde ?? antes.ronda}`, fecha: ahora, autor: nombreDe(e, antes.turno), quien: antes.turno, tipo: 'accion', icono: 'pv', texto: `${vistas[0].aura}: ${vistas.map((g) => `${g.nombre} recibe ${g.dano} ${g.tipo}`).join(', ')}` });
+    }
     const f = frontera(r, antes.turno, 'fin', antes.turnoDesde);
     r = f.estado; avisos.push(...f.avisos);
   }
@@ -118,6 +133,16 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
   return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20), ...(inicios ? { inicios } : {}), ...cumbre } };
 }
 
+/** Al acabar el turno del tabaxi: si no se ha movido, Feline Agility vuelve; si la ha usado, queda gastada hasta entonces. */
+function agilidadFelina(e: Estado, id: string): Estado {
+  const efectos = e.personajes.find((x) => x.id === id)?.efectos ?? [];
+  const usada = efectos.some((x) => x.nombre === 'Agilidad felina');
+  if (!usada && !efectos.some((x) => x.nombre === AGILIDAD_GASTADA)) return e;
+  const sin = quitarEfectosSi(e, (p, ef) => p.id === id && ef.nombre === AGILIDAD_GASTADA);
+  if (!economiaDe(e, id).pies) return sin;
+  return aplicarEfecto(sin, [id], { id: `agilidad-${id}`, nombre: AGILIDAD_GASTADA, duracion: { tipo: 'indefinida' }, modificadores: [{ objetivo: 'nota', texto: 'Feline Agility vuelve al pasar un turno entero sin moverse' }] });
+}
+
 /** Los avisos que puede ver quien mira: sin los de criaturas escondidas (ni las que no recibe) si no es el DM. */
 export function avisosVisibles(e: Estado, esDm: boolean): string[] {
   return (e.encuentro?.avisos ?? []).filter((a) => {
@@ -135,10 +160,11 @@ export type Pendiente =
   | { tipo: 'muerte'; actorId: string }
   /** Empieza su turno dentro del área de un conjuro (Rayo de luna, Nube apestosa…): le toca su salvación otra vez. */
   | ({ tipo: 'area' } & AreaEnTurno)
-  | { tipo: 'salvacion'; actorId: string; clave: string; condicion: string; car: Caracteristica; cd: number; cuando: Momento | 'dano' };
+  | { tipo: 'salvacion'; actorId: string; clave: string; condicion: string; car: Caracteristica; cd: number; cuando: Momento | 'dano' | 'lanzador' };
 
 /** La clave de la salvación de un efecto (la de una condición es su nombre). */
 const PREFIJO_EFECTO = 'efecto:';
+export const claveDeEfecto = (id: string) => `${PREFIJO_EFECTO}${id}`;
 const pendienteDeEfecto = (actorId: string, ef: EfectoTemporal, s: SalvacionRepetida) =>
   ({ tipo: 'salvacion' as const, actorId, clave: `${PREFIJO_EFECTO}${ef.id}`, condicion: ef.nombre, car: s.car, cd: s.cd, cuando: s.cuando });
 const efectoDeClave = (e: Estado, actorId: string, clave: string) =>
@@ -166,10 +192,12 @@ export function pendientesTurno(e: Estado): Pendiente[] {
     // Las de los efectos de un conjuro (Lentitud, Carne a piedra) y las que le toca repetir a cualquiera por haber recibido daño
     for (const ef of a?.efectos ?? []) {
       const s = ef.salvacion;
-      if (s && s.cuando !== 'dano' && !ef.debeSalvar && (enc.turnoDesde === undefined || ef.salvadaEn !== enc.turnoDesde)) r.push(pendienteDeEfecto(id, ef, s));
+      if (s && s.cuando !== 'dano' && s.cuando !== 'lanzador' && !ef.debeSalvar && (enc.turnoDesde === undefined || ef.salvadaEn !== enc.turnoDesde)) r.push(pendienteDeEfecto(id, ef, s));
     }
     for (const x of [...e.personajes, ...(e.instancias ?? [])]) {
       for (const ef of x.efectos ?? []) if (ef.debeSalvar && ef.salvacion && x.pvActual > 0) r.push({ ...pendienteDeEfecto(x.id, ef, ef.salvacion), cuando: 'dano' });
+      // Las que tocan al empezar el turno de quien lo lanzó (Prismatic Spray: el rayo violeta)
+      for (const ef of x.efectos ?? []) if (ef.salvacion?.cuando === 'lanzador' && ef.lanzadorId === id && ef.salvadaEn !== enc.turnoDesde) r.push(pendienteDeEfecto(x.id, ef, ef.salvacion));
     }
   }
   // Daño continuo, regeneración y recargas (porTurno.ts)
@@ -190,7 +218,9 @@ export function prepararSalvacionCondicion(
   if (a && ef?.salvacion) {
     const s = ef.salvacion;
     const motivo = `Salvación de ${ABREV_CAR[s.car]} · ${ef.nombre} (CD ${s.cd})`;
-    const t = tirarSalvacion(e, actorId, s.car, s.cd, motivo, generar)!.tirada;
+    // «…to avoid or end the charmed condition»: las condiciones que puso el mismo lanzamiento
+    const suyas = ef.lanzamientoId ? a.condiciones.filter((c) => a.detalleCondiciones[claveCondicion(c)]?.lanzamientoId === ef.lanzamientoId) : [];
+    const t = tirarSalvacion(e, actorId, s.car, s.cd, motivo, generar, undefined, ventajaContraCondicion(e, actorId, suyas, [s.dano?.tipo]))!.tirada;
     const exito = total(t) >= s.cd;
     const f = !exito && s.dano ? parsearFormula(s.dano.formula) : null;
     const p = e.personajes.find((x) => x.id === actorId);
@@ -204,7 +234,7 @@ export function prepararSalvacionCondicion(
   const condicion = a?.condiciones.find((c) => claveCondicion(c) === clave);
   if (!a || !d?.salvacion || !condicion) return { ok: false, motivo: 'Esa condición ya no está' };
   const { car, cd } = d.salvacion;
-  const s = tirarSalvacion(e, actorId, car, cd, `Salvación de ${ABREV_CAR[car]} · ${condicion} (CD ${cd})`, generar)!;
+  const s = tirarSalvacion(e, actorId, car, cd, `Salvación de ${ABREV_CAR[car]} · ${condicion} (CD ${cd})`, generar, undefined, ventajaContraCondicion(e, actorId, [condicion]))!;
   const tirada = s.tirada;
   const exito = total(tirada) >= cd;
   return { ok: true, tirada, exito, condicion, cd, nota: exito ? `Supera la CD ${cd}: se acaba ${condicion}.` : `Falla la CD ${cd}: sigue ${condicion}.` };
@@ -215,7 +245,7 @@ function notaSalvacion(ef: EfectoTemporal, s: SalvacionRepetida, exito: boolean,
   if (h) {
     const ex = (h.exitosVan ?? 0) + (exito ? 1 : 0), fa = (h.fallosVan ?? 0) + (exito ? 0 : 1);
     if (ex >= h.exitos) return `Supera la CD ${s.cd}: se acaba ${ef.nombre}.`;
-    if (fa >= h.fallos) return `Falla la CD ${s.cd}: ${h.alFallar?.length ? `queda ${h.alFallar.join(' y ').toLowerCase()}` : `${ef.nombre} ya no se puede evitar`}.`;
+    if (fa >= h.fallos) return `Falla la CD ${s.cd}: ${h.fuera ? 'desaparece en otro plano' : h.alFallar?.length ? `queda ${h.alFallar.join(' y ').toLowerCase()}` : `${ef.nombre} ya no se puede evitar`}.`;
     return `${exito ? 'Supera' : 'Falla'} la CD ${s.cd}: lleva ${ex} de ${h.exitos} superadas y ${fa} de ${h.fallos} falladas.`;
   }
   if (exito) return `Supera la CD ${s.cd}: se acaba ${ef.nombre}.`;
@@ -230,6 +260,11 @@ function aplicarSalvacionEfecto(e: Estado, actorId: string, ef: EfectoTemporal, 
   const h = s.hacen && { ...s.hacen, exitosVan: (s.hacen.exitosVan ?? 0) + (exito ? 1 : 0), fallosVan: (s.hacen.fallosVan ?? 0) + (exito ? 0 : 1) };
   if (h ? h.exitosVan >= h.exitos : exito) return quitarEfectosSi(e, (p, x) => p.id === actorId && suyo(x));
   const decidido = !!h && h.fallosVan >= h.fallos;
+  // El rayo violeta: deja de estar cegado y se va a otro plano, para quedarse
+  if (decidido && h.fuera) {
+    const { salvacion: _s, debeSalvar: _d, ...resto } = ef;
+    return aplicarEfecto(quitarEfectosSi(e, (p, x) => p.id === actorId && suyo(x)), [actorId], { ...resto, fuera: true, duracion: { tipo: 'indefinida' }, modificadores: [{ objetivo: 'nota', texto: 'En otro plano: el Máster decide cuál. Quita el efecto si vuelve' }] });
+  }
   const poner = <T extends { id: string; efectos?: EfectoTemporal[] }>(x: T): T => (x.id !== actorId ? x : {
     ...x, efectos: x.efectos?.map((y) => {
       if (y.id !== ef.id) return y;
@@ -249,6 +284,8 @@ function aplicarSalvacionEfecto(e: Estado, actorId: string, ef: EfectoTemporal, 
 /** Aplica la salvación ya tirada: si la supera, acaba la condición; si no, queda apuntado que ya tiró en este turno. */
 export function aplicarSalvacionCondicion(e: Estado, actorId: string, clave: string, exito: boolean, turno: number | undefined, dano?: Tirada): Estado {
   const ef = efectoDeClave(e, actorId, clave);
+  // Se libra del conjuro entero con su prueba (Phantasmal Force): se acaba también para quien lo lanzó
+  if (ef?.zafar && exito) return quitarEfectosSi(e, (p, x) => (p.id === actorId && x.id === ef.id) || (!!ef.lanzamientoId && x.lanzamientoId === ef.lanzamientoId));
   if (ef) return aplicarSalvacionEfecto(e, actorId, ef, exito, turno, dano);
   const a = actorDe(e, actorId);
   const condiciones = a?.condiciones.filter((c) => claveCondicion(c) === clave) ?? [];

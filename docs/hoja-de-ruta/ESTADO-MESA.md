@@ -56,6 +56,78 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-23 · Habilidades y pasivas de todas las razas** (rama `claude/project-thread-nc1ak6`, sin SQL). Encargo de la dueña. Las 187 entradas de `razas.json`, 2014 y 2024.
+Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es botón, pasiva, conjuro o texto con su motivo) y `revelacionCelestial.test.ts`.
+- **Aasimar** (`formasAasimar.ts`, `ui/RevelacionAasimar.tsx`): una carta por forma. El aura del resplandor (`EfectoTemporal.aura`) hace su daño en `alCambiarTurno`; el sudario pide la salvación
+  a los no aliados a 10 pies. Transformado, el mismo botón suma el daño a quien se acaba de dañar o termina la forma.
+- **Área** (`OpcionRasgo.area`): los alientos se apuntan en el mapa como un conjuro. Un rasgo con `radio` sale con las criaturas de cerca ya marcadas.
+- **Pasivas** (`pasivasRaza.ts`): se leen del texto de la raza, así que valen para personajes de antes y no hay que regenerar datos. Lo que el compendio ya trae no se repite.
+- **Lo que se elige en la ficha** (`elegirRaza.ts`, `ui/ElegirDeRaza.tsx`): Simic, Draconblood, Ravenite, semielfos del SCAG y la habilidad de tras el descanso. Se guarda en `opcionElegida`.
+- **Tras el descanso** (`elegirRaza.ts`): además de la habilidad, las armas o herramientas de githyanki, elfo astral, eladrin, elfo marino y shadar-kai. Lo elegido da la competencia (`equipoDelDescanso`).
+- **Caerse** (`caida.ts`, ventana «Altura»): 1d6 por cada 10 pies, hasta 20d6, y derribado si hay daño. Planear (hadozee), Manta Glide (Simic) y Slow Fall (monje). Viaja dentro de `mover-fichas`: sin SQL.
+- **Sol** (`sol.ts`, `Escena.sol`, interruptor en Visión y luz): desventaja al atacar para razas y criaturas sensibles. Vale para toda la escena, no por zonas.
+- **Lethargy Resilience** y los rasgos que vuelven tras 1d4 descansos largos (`dadoDeDescansos` en `uso.ts`): se tira el dado y se cuentan los descansos.
+- **A mano:** la desventaja al sol en Percepción (la app no sabe si la prueba depende de la vista) y en las pruebas de las criaturas, y mover la ficha con Zancada. Feather Fall lanzado no deja efecto: se usa «Al suelo».
+  La app no comprueba que se haya descansado antes de cambiar lo elegido.
+- Con dos navegadores: `e2e/mesa-caida-sol.e2e.ts`.
+
+**2026-12-22 · Ataque múltiple como una sola acción** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `multiataque.test.ts`.
+- **`multiataque.ts`** lee el texto del Multiattack y saca sus maneras de hacerlo, con huecos («Bite + Claw + Claw», «Rend + Roar»). Se entiende en todo el compendio menos en el Yuan-ti Malison
+  (Type 3) de 2024, cuyo ataque no está en su ficha. Vale para las criaturas ya guardadas, porque lee su texto. Si no se entiende, manda `ataquesPorAccion`.
+- **`economia.multi`** lleva lo que ha hecho: cada ataque sale las veces que dice el libro y el que ya no cabe se apaga. Los conjuros que puede cambiar por un ataque van dentro (2024).
+- **`SerieMultiataque.tsx`:** la tira de encima de la barra. Cada clic en el mapa hace el siguiente, con cola mientras ruedan los dados; «Los 3 a…» con uno marcado o uno solo al alcance.
+- **Arreglado:** 77 fichas del compendio mal contadas (`scripts/aplicar-multiataque.ts`; el importador lo aplica también). «Dos de esto o dos de lo otro» contaba cuatro, y otras se quedaban en uno.
+- **A mano:** las condiciones del texto («si acierta con los dos», «mientras vuela», «el segundo tiene desventaja», la forma de los licántropos). En forma salvaje se cuenta el total, sin mirar cuál es
+  cada ataque. Los conjuros se lanzan desde su casilla, no desde la tira. Un Multiattack escrito en español usa el número de su ficha.
+
+**2026-12-22 · Conjuros con tabla, segunda salvación y destierro** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `conjurosTabla.test.ts`.
+- **Fuera del mapa** (`EfectoTemporal.fuera`, `enOtroPlano` en `fichas.ts`): la ficha no se borra; `fichasVivas` la salta y solo la ven, atenuada, el Máster y su jugador. Al acabar el
+  efecto vuelve donde estaba. Lo usan Banishment, Maze, Banishing Smite, Temporal Shunt, el rayo violeta, Hurl Through Hell (2014 y 2024) y Banishing Arrow.
+- **Segunda salvación** (`Consecuencia.luego`, `salvacionesPendientes.ts`): Whirlwind, Fuerza tras fallar Destreza, solo a Grandes o menores. No espera el daño, que decide la primera.
+- **Tablas** (`ReglaConjuro.tabla` y `rayos`, `efectosConjuro.ts`; se tiran en `lanzamiento.ts`): Nathair's Mischief, que se repite al empezar el turno de quien lo lanza y cambia el suelo
+  (`AreaEnMapa.tabla`); Prismatic Spray, un rayo por criatura con su daño (`soloPartes`), y con un 8, dos.
+- **Librarse con una prueba** (`EfectoTemporal.zafar`): Phantasmal Force con Investigación; Maze, CD 20, con Inteligencia (2014) o Investigación (2024). Acaba el conjuro entero.
+- **Bones of the Earth:** dos formas en `modosConjuro.ts`, al aire libre (sube 30 pies) o contra un techo (6d6 y apresado).
+- **A mano:** en Banishment, si es de otro plano y dura el minuto, no vuelve: el Máster quita la ficha. Si su casilla está ocupada al volver, se mueve. Whirlwind y Nathair's Mischief se
+  mueven arrastrando el área; de Whirlwind, además, subir 5 pies por turno y salir lanzado. La caída de los pilares y su terreno difícil al romperse. El daño de Phantasmal Force no
+  comprueba que sea una vez por turno.
+
+**2026-12-22 · La Mesa en el móvil y las ventanas que faltaban por mirar** (sin SQL). Encargo de la dueña: buscar más fallos visuales.
+- **Ajustes y Diario del menú, en tableta y móvil:** el cajón de navegación se desplaza por dentro y recortaba lo que se abre a su lado; se
+  pulsaba y no salía nada. Ahora son `position: fixed` (respecto al lienzo). Lo que se abra al lado de un cajón con desplazamiento, igual.
+- **`UsarRasgo`:** los espacios de conjuro (Castigo divino…) salían con el botón blanco del navegador, en cualquier pantalla. Llevan `.lz-sin`.
+- **Móvil:** `.panel.lz`, `.editor` y el asistente caben en el lienzo; `FichaEnMesa` va a `ESCALA_MOVIL` y se arrastra (encogida del todo no se
+  leía); el menú de una escena no se sale; la bandeja de dados, encima del registro; la iniciativa, en dos filas; las herramientas del Máster
+  empiezan tras su barra y acaban antes de la pestaña del registro. Todo al final de `mesa.css`.
+- **Diario:** el botón de los dados tapaba «Guardar».
+- Prueba: `e2e/mesa-movil.e2e.ts`. Sin mirar: los pasos de dentro del asistente en un móvil y el móvil apaisado.
+
+**2026-12-22 · Fuera el «±» y repaso de fallos visuales** (rama `claude/project-thread-bdfyt0`, sin SQL). Encargo de la dueña.
+- **«±»:** quitado de las tarjetas (`AjustarTirada.tsx` pasa a `AtajosTirada.tsx`, solo los atajos de rasgos, en su fila). La acción
+  `ajustar-tirada` se queda: la usan los atajos, `VentanaRespuesta` y `SalvarPendiente`. Sin botón a mano, el Máster no puede cambiar una tirada
+  ya hecha, y lo que ningún atajo cubre se suma de cabeza.
+- **Iconos del token:** todos (también la CA) dentro de `.mf-encima` (`CapaFichas.tsx`), en px de un token de 120 y escalados con él. Antes unos
+  iban con `--iz` (1 / zoom) y al alejar se comían el token. Prueba `e2e/mesa-iconos-token.e2e.ts` a siete zooms y `src/estilos.test.ts`.
+- **Choques de clases:** `.br` del Compendio pintaba una caja opaca en la esquina de todos los marcos; `.co-lista`, `.co-barra` y `.esc-nota`
+  también chocaban. Renombradas, y `src/estilos.test.ts` falla si dos zonas definen la misma clase.
+- **Alturas:** `--alto` (App.tsx) en vez de `vh`. En compacto, `FichaEnMesa` se encoge entera y las herramientas acaban donde el lienzo.
+- Barra de mano: `.bm-vel` y `.bm-clase` se apartan de la cifra de vida (en compacto, la velocidad va a la derecha del token). Prueba en `e2e/mesa-iconos-token.e2e.ts`.
+- Menú de descansos por encima de Investigación y el Atlas (`.retratos:has(.menu)`); los estados de la barra se apartan del registro.
+
+**2026-12-22 · Reacciones sueltas** (rama `claude/project-thread-51vbrg`, sin SQL). Las seis salen en el aviso del golpe, con botón. Pruebas: `reaccionesSueltas.test.ts`.
+- **Instinctive Charm** (`domain/desviar.ts`, nuevo). El navegador del Máster deja tirada la salvación de Sabiduría y calculado el golpe contra cada destino
+  posible. 2014: se decide antes de saber si acierta y va a la criatura más cercana; si supera la salvación, no se repite con ella. 2024: tras acertar, el mago elige a
+  quién, y lanzar un encantamiento con un espacio devuelve el uso (`conjuros.ts`).
+- **`proteger.ts`:** Armor of Hexes (con la maldición puesta, 1d6: con 4 o más falla), Cutting Words sobre el daño, y Sentinel at Death's Door de 2014, que deja el
+  crítico en golpe normal. La de 2024 sigue partiendo el daño.
+- **`contraataque.ts`:** Soul of Vengeance (2014 al atacar, 2024 acierte o falle, con el Voto de enemistad puesto) y Mage Slayer de 2014 cuando alguien a 5 pies lanza un conjuro.
+  Mage Slayer da además ventaja contra los conjuros de quien está a 5 pies (2014, `resistenciaMagica.ts`) y desventaja al mantener la concentración (2014 y 2024, `golpesDeClase.ts`).
+- **Arreglado de paso:** si una reacción hacía fallar el golpe (también Escudo), la salvación «solo si impacta» seguía pendiente. Y «can't use this feature on it again» se leía como un
+  uso por descanso en Hypnotic Gaze, Read Thoughts y Planar Wanderer (`usoTexto.ts`).
+- **A mano:** los ataques de conjuro de las criaturas, que no esperan reacciones. De Instinctive Charm: sin mapa o con dos a la misma distancia (2014) decide el Máster, igual que lo que el golpe hace
+  además de daño al nuevo blanco y la Resistencia legendaria contra esa salvación. En 2014 el aviso no dice si acierta, pero el registro ya enseña la tirada. La ventaja de
+  Mage Slayer necesita mapa. Cutting Words no baja el daño de un conjuro con salvación desde el aviso.
+
 **2026-12-22 · Razas, dotes y opciones que solo se gastaban** (rama `claude/project-thread-uznvu0`, sin SQL). De 61 a 8, contadas en `origenUsable.test.ts`.
 - **Inspiración heroica** (`domain/inspiracionHeroica.ts`), que la app no llevaba: es un efecto. La dan Musician, el humano de 2024 al descansar, el Campeón de 2024 al
   empezar su turno y el Máster. Se gasta en la tarjeta de la tirada (`atajosTirada.ts`) o al fallar un ataque (`mejorasAtaque.ts`): 2024 repite el d20; 2014, ventaja.
@@ -151,8 +223,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   Áreas al acabar el turno (`AreaEnMapa.cuando` y `fin`). Librarse de lo que apresa (`DetalleCondicion.zafar`, `forcejeo.ts`).
 - Conjuros que miran los PV (Sleep y Color Spray 2014, Power Word Kill, Divine Word), robo de vida, Harm y Warding Bond
   (`domain/trasDanoConjuro.ts`).
-- Queda a mano, y la tarjeta lo dice: lo narrativo; Prismatic Spray, Phantasmal Force y Nathair's Mischief (tablas); que Banishment esconda la
-  ficha; la segunda salvación de Whirlwind y Bones of the Earth; la mitad al fallar de Melf's Acid Arrow; los 10 pies junto a Wall of Fire.
+- Queda a mano, y la tarjeta lo dice: lo narrativo; la mitad al fallar de Melf's Acid Arrow; los 10 pies junto a Wall of Fire.
 
 **2026-12-22 · Fase 4, pasivas y reacciones al gusto** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - Interruptores (`domain/pasivas.ts`): Great Weapon Master y Sharpshooter de 2014 (−5/+10), Great Weapon Master de 2024 (competencia
@@ -494,7 +565,7 @@ aprobado (`diseno/Combate.dc.html` §1 y §4: elegir objetivo en el mapa y tirar
 - Añadir fichas al combate resuelve los nombres con un índice actor→nombre, sin buscar de nuevo entre todas las fichas por cada actor.
 - El E2E comprueba el cajón del bestiario con 24 filas: límites, separación de la pestaña y scroll real en 1279×720, 480×720 y 360×640; también que el contador se actualiza al poner fichas.
 - Verificación: TypeScript, build de producción, `npm test` (141 archivos, 1264 pruebas), `npm run probar:tablas` y Playwright (13 de 13 E2E, cinco archivos) pasan. Vite avisa de chunks >500 kB: `index` pesa 1,44 MB (632 kB gzip); `mesa`, 566 kB (147 kB gzip), contiene Three/Cannon para los dados y se importa aparte al abrir la bandeja o llegar la primera tirada. Clases y conjuros también se cargan bajo demanda. El editor se comprobó en 1600×1000 y 1280×720 (bordes, scroll y columnas); el cajón del bestiario, en 1279×720, 480×720 y 360×640; también movimiento, niebla, tablero, dos clientes, permisos, secretos, tiradas y creación/publicación de criaturas. El fallo local inicial de sesión era el mock de navegador sin `window.localStorage`; se corrigió y la integración ahora pasa.
-- Pendiente conocido: Multiataque no tiene una acción compuesta; `condicionUso` sigue siendo una indicación textual para el DM.
+- Pendiente conocido: `condicionUso` sigue siendo una indicación textual para el DM.
 - Pendiente de rendimiento: reducir el entry común de 1,44 MB requiere revisar más imports de UI compartidos; las partes de Three/Cannon, clases y conjuros ya están diferidas.
 
 - **2026-12-04 · Defensas con «frío»** (`mesa/defensas-frio`). `leerDefensas` (`domain/fichaCriatura.ts`) troceaba con `\b`,

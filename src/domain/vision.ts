@@ -146,6 +146,7 @@ const LUCES_CONOCIDAS: { re: RegExp; luz: Luz }[] = [
   { re: /^(continual flame|llama (continua|permanente))\b/i, luz: { brillante: 20, tenue: 40 } },
   { re: /^(produce flame|producir llama|crear llama)\b/i, luz: { brillante: 10, tenue: 20 } },
   { re: /^(light|luz)\b/i, luz: { brillante: 20, tenue: 40 } },
+  { re: /^revelaci[oó]n celestial: resplandor/i, luz: { brillante: 10, tenue: 20 } },
   { re: /^(starry form|forma estelar)\b/i, luz: { brillante: 10, tenue: 20 } },
 ];
 

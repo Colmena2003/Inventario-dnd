@@ -55,6 +55,32 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   de PV escrito a mano en la misma edición, y en un personaje nuevo no se toca. Cambiar el nivel a mano sigue sin mover los PV.
 - **Subida de nivel** (`PasoVida`): lo que da la CON se dice aparte de lo que dan rasgos u objetos.
 
+**2026-12-23 · Los conjuros de cada raza, en una tabla dentro de su descripción del creador** (sin SQL).
+- `tablaOtorgados` (`domain/conjurosOtorgados.ts`) los ordena por nivel de personaje y `ui/creador/TablaConjurosRaza.tsx` los pinta con las piezas de
+  `TablasRasgo.tsx`. Sale en todas las variantes de 2014 y de 2024 que traen conjuros, también antes de elegirlas. Un truco a elegir abre los posibles.
+- En ese paso, `ConjurosDeEntrada` lleva `soloElegir`: los fijos ya no se repiten como cartas y queda solo lo que se decide.
+- La tabla enseña lo que dice `conjuros` de `razas.json`, ya corregido en la entrada de abajo. Rama `claude/project-thread-p1hh1e`.
+
+**2026-12-23 · Lo que da la raza por nivel, en la ficha y al subir** (rama `claude/project-thread-vruezo`, sin SQL). Recorridas las 187 entradas de `razas.json`, 2014 y 2024.
+Pruebas: `avanceRaza.test.ts`, `conjurosOtorgados.test.ts`, `scripts/5etools/curadoConjurosRaza.test.ts`.
+- **Subir de nivel:** paso «Tu raza» / «Tu especie» / «Tus dotes» (`avanceRaza.ts`, `creador/subida/Origen.tsx`) con los conjuros y rasgos que llegan. Bajar de nivel los quita.
+- **Característica de lanzamiento:** se guarda en el rasgo de la raza (`carConjuros`) y la usan todos sus conjuros. Se elige en el creador, en el compendio o, si falta, al
+  subir; se cambia en Rasgos (`SelectorCarConjuros`).
+- **Datos:** usos, niveles y «también con tus espacios» corregidos con el texto (`curadoConjurosRaza.ts`), y el aumento duplicado de 14 subrazas de 2014
+  (`curadoAumentosRaza.ts`), con las dos habilidades del dhampir y el reborn, y las de más de tres semielfos del SCAG. Los dos corren también en el importador.
+- **Personajes de antes:** `conjurosAlDia` repara sus conjuros al abrir la ficha (`FichaAlDia.tsx`). Los aumentos de más ya guardados **no** se tocan: hay que revisarlos a mano.
+- El truco que se cambia tras un descanso largo (alto elfo y Lorwyn de 2024, khoravar): `cambiarTrucoRaza` y `creador/TrucoDeRaza.tsx`. La ficha no comprueba que se haya descansado.
+- El verdan es pequeño hasta el nivel 5 (`conTamanoDeNivel`).
+
+**2026-12-22 · Los tres huecos que quedaban en el creador** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `variantesTasha.test.ts`. Auditoría: 3 → 0.
+- **Explorador 2014:** el compendio pone juntos el rasgo del manual y el de Tasha que lo sustituye, y la ficha se quedaba con los dos. Ahora se elige uno (`sinRasgos` y `soloRasgo` en
+  `decisiones.ts`); lo que cambia en los niveles siguientes, en `variantesTasha.ts`. Una ficha de antes con los dos no pierde nada.
+- Las dos «Deft Explorer Improvement» se llamaban igual y la del nivel 10 no llegaba: toman el nombre de lo que dan, Roving y Tireless (`conMejorasDeft`).
+- **Primal Knowledge 2014** (niveles 3 y 10): `opcional` en la regla: se ofrece y no cuenta como pendiente. En 2024 sigue siendo obligatorio.
+- **Replicate Magic Item 2014:** una carta por objeto en el menú de infusiones (`conReplicas`, `planesArtifice.ts`). A la ficha va la infusión, no el objeto: se añade a la mochila a mano.
+- De paso: el idioma de cada enemigo predilecto se contaba dos veces, y Roving de 2024 no daba trepar ni nadar.
+- **Se queda como nota:** el agotamiento que quita Tireless en un descanso corto; que la habilidad de Deft Explorer sea una en la que ya eres competente (lo dice la carta, no lo impide).
+
 **2026-12-22 · Las tablas de conjuros que se eligen, con iconos y en la etapa Conjuros** (sin SQL). La dueña vio la tabla del Alma divina como texto
 con barras. La causa: solo se leían las tablas «nivel | conjuros», y muchas pantallas no pasaban el catálogo.
 - `domain/tablasTexto.ts` separa cualquier tabla de un texto y `ui/TablasRasgo.tsx` la pinta (creador, subida, ficha, compendio). Una prueba recorre
@@ -752,7 +778,7 @@ sale de `cofre/huecos-herramientas`, sin subir). La dueña agrupó los 121 y eli
 - **A:** 33 reglas nuevas en `REGLAS_TEXTO` (decisiones.ts) con `habOpc`, `pericOpc`, `artesanoOpc`, `JUEGOS`,
   `trucoOpc`, `siYaLaTenia` y `UN_IDIOMA` (la opción «un idioma» lleva la nota que cuenta idiomas.ts). Los trucos de
   dos (Arquero arcano, Poder del gigante) quedan en el rasgo con su texto: para lanzarlos se añaden desde el compendio.
-  Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha) y no se imponen: quedan en el grupo E.
+  Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha) y no se imponen (con menú desde el 2026-12-22).
 - **B:** `IDIOMAS_SUBCLASE` en idiomas.ts (por `subclaseId`).
 - Auditoría 154 → 80 (rasgos con elección sin menú 121 → 49: quedan C, conjuros, y E, raros u opcionales). Pruebas
   nuevas (bardo del Saber y Cerebro con el asistente); 1174 pruebas y build en verde; a mano en «Aurora» (Maestro de

@@ -27,7 +27,7 @@ import { esperado, incapaz, mejorPrueba, NOMBRE_PRUEBA, nombreCorto, pruebaDe, t
 import { modificador } from './reglas';
 import { tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
-import { aplicarSalvacionCondicion } from './turnos';
+import { aplicarSalvacionCondicion, claveDeEfecto } from './turnos';
 import type { Caracteristica, Estado, ResultadoObjetivo, TarjetaLanzamiento } from './tipos';
 
 export { agarradoPor, agarrados, apresadoPor } from './agarres';
@@ -122,8 +122,8 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
   if (motivo) return { ok: false, motivo };
   const rival = suelta ? presa?.origen : objetivoId;
   const dados: Tirada[] = [];
-  const tirar = (id: string, h: PruebaForcejeo, texto: string): Tirada => {
-    const t = tirarPrueba(e, id, h, `${NOMBRE_PRUEBA[h]} ${texto}`, generar);
+  const tirar = (id: string, h: PruebaForcejeo, texto: string, ventaja?: string): Tirada => {
+    const t = tirarPrueba(e, id, h, `${NOMBRE_PRUEBA[h]} ${texto}`, generar, ventaja);
     dados.push(t);
     return t;
   };
@@ -142,13 +142,13 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
   const preso = suelta && !presa ? apresadoPor(e, actorId) : null;
   if (preso) {
     tarjeta.nombre = `Librarse${preso.fuente ? ` de ${preso.fuente}` : ''}`;
-    const libre = { objetivoId, dados, tarjeta, zafa: claveCondicion(preso.condicion) };
+    const libre = { objetivoId, dados, tarjeta, zafa: preso.efectoId ? claveDeEfecto(preso.efectoId) : claveCondicion(preso.condicion) };
     const [primera, ...otras] = preso.zafar.pruebas;
     if (!primera) { con({ cambios: ['Se libra'] }); return { ok: true, plan: libre }; }
     // Si puede elegir, con la que más le dé
     const mia = otras.reduce((m, x) => (esperado(pruebaDe(e, actorId, x)) > esperado(pruebaDe(e, actorId, m)) ? x : m), primera as PruebaForcejeo);
     const t = tirar(actorId, mia, 'para librarse'), cd = preso.zafar.cd, supera = total(t) >= cd;
-    con({ cambios: [supera ? 'Se libra' : `Sigue ${preso.condicion.toLowerCase()}`], salvacion: salvacionDe(t, mia === 'arcanos' ? 'int' : mia === 'des' ? 'des' : 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
+    con({ cambios: [supera ? 'Se libra' : `Sigue ${preso.condicion.toLowerCase()}`], salvacion: salvacionDe(t, mia === 'arcanos' || mia === 'investigacion' || mia === 'int' ? 'int' : mia === 'des' ? 'des' : 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
     return supera ? { ok: true, plan: libre } : listo();
   }
   if (suelta) {
@@ -166,7 +166,9 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
       // [2014] Empatar deja las cosas como estaban: hay que pasarle
       cd = total(t) + 1;
     }
-    const t = tirar(actorId, mia, 'para soltarse');
+    // [2024] Powerful Build: «Advantage on any ability check you make to end the Grappled condition»; el plasmoide de 2014, igual
+    const pj = e.personajes.find((x) => x.id === actorId);
+    const t = tirar(actorId, mia, 'para soltarse', pj && hoja(e, pj).ventajas.find((v) => /soltarse de un agarre/.test(v.texto))?.origen);
     const supera = total(t) >= cd;
     con({ cambios: [supera ? 'Se suelta' : 'Sigue agarrado'], salvacion: salvacionDe(t, 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
     return listo(supera ? libre : undefined);

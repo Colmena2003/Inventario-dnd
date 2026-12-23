@@ -6,6 +6,7 @@
 // También las salvaciones y pruebas de la criatura, y sus acciones legendarias (se recuperan al empezar su turno).
 
 import { instancia, modsCriatura, normalizar, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
+import { ataqueEscrito, type AtaqueEscrito } from './ataqueEscrito';
 import { CARACTERISTICA_DE_NOMBRE } from './texto';
 import { bonoHabilidadFicha, recursosDe } from './fichaCriatura';
 import { modificador } from './reglas';
@@ -17,13 +18,9 @@ import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor, type Valor } from './efectos';
 import type { Caracteristica, Estado, Habilidad, HabilidadCriatura, Instancia, ObjetivoMod, SiguienteDano } from './tipos';
 
-export interface DatosAccion {
-  /** Bono de ataque: «+5». */
-  ataque?: number;
+export interface DatosAccion extends AtaqueEscrito {
   danos: { formula: string; tipo?: string }[];
   salvacion?: { car: Caracteristica; cd: number };
-  /** Alcance en pies (A2.7): cuerpo a cuerpo («reach 10 ft.») o a distancia, normal y largo («range 80/320 ft.»). */
-  alcance?: { cuerpo?: number; distancia?: number; largo?: number };
 }
 
 const CAR_DE = CARACTERISTICA_DE_NOMBRE;
@@ -32,24 +29,12 @@ const norm = normalizar;
 /** Lo que se puede tirar de una acción, leído de su detalle y de su descripción. */
 export function leerAccion(h: Pick<HabilidadCriatura, 'detalle' | 'descripcion'>): DatosAccion {
   const texto = norm(`${h.detalle ?? ''}\n${h.descripcion ?? ''}`).replace(/−/g, '-');
-  const r: DatosAccion = { danos: [] };
-  // Ataque: «+5 to hit», «+5 a impactar» o un «+5» al principio del detalle
-  const atq = texto.match(/([+-]\d+)\s*(?:to hit|a impactar|al ataque|para impactar)/) ?? norm(h.detalle ?? '').match(/^\s*([+-]\d+)\b(?!\s*d)/);
-  if (atq) r.ataque = Number(atq[1]);
+  const r: DatosAccion = { danos: [], ...ataqueEscrito(h) };
   // Salvación: «CD 13 DES», «DC 13 Dexterity», «salvación de Destreza CD 13»
   const s1 = texto.match(/\b(?:cd|dc)\s*(\d+)\s*(?:de\s+)?([a-z]+)/);
   const s2 = texto.match(/salvacion de ([a-z]+)[^\d]{0,20}(?:cd|dc)\s*(\d+)/);
   if (s1 && CAR_DE[s1[2]]) r.salvacion = { car: CAR_DE[s1[2]], cd: Number(s1[1]) };
   else if (s2 && CAR_DE[s2[1]]) r.salvacion = { car: CAR_DE[s2[1]], cd: Number(s2[2]) };
-  // Alcance: «reach 10 ft.», «alcance 10 pies», «range 80/320 ft.», «distancia 80/320 pies»
-  const cuerpo = texto.match(/(?:reach|alcance)\s*(\d+)\s*(?:ft|pies)/);
-  const dist = texto.match(/(?:range|distancia)\s*(\d+)(?:\s*\/\s*(\d+))?\s*(?:ft|pies)/);
-  if (cuerpo || dist) {
-    r.alcance = {
-      ...(cuerpo ? { cuerpo: Number(cuerpo[1]) } : {}),
-      ...(dist ? { distancia: Number(dist[1]), ...(dist[2] ? { largo: Number(dist[2]) } : {}) } : {}),
-    };
-  }
   // Daños: «2d6+3 perforante», «7 (2d6) slashing», «(1d6 + 4) piercing damage»; la fórmula, sin la media de delante
   for (const m of texto.matchAll(/\(?\s*(\d+\s*d\s*\d+(?:\s*[+-]\s*\d+)?)\s*\)?\s*(?:de\s+(?:dano\s+)?)?([a-z]+)?/g)) {
     const formula = m[1].replace(/\s+/g, '');

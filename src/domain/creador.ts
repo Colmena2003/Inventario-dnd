@@ -6,6 +6,7 @@
 
 import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
+import { conTamanoDeNivel } from './usosRaza';
 import { anadirEntrada, rasgoDeEntrada, rasgosDeOpcionesDote, tamanoDeRaza, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
@@ -568,6 +569,7 @@ export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: (
     p = entrarEnClase(p, c, x, ids);
     for (let n = 1; n <= x.nivel; n++) p = aplicarNivel(p, cat, c, n, decisionesDeExtra(x, n), ids, nivelMaxConjuro(c, x.nivel));
   }
+  p = conTamanoDeNivel(p);
   return competencias ? { ...p, habilidades: [...(p.habilidades ?? []), competencias] } : p;
 }
 

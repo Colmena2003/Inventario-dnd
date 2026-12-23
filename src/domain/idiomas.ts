@@ -86,7 +86,7 @@ export const IDIOMAS_SUBCLASE: Record<string, { rasgo: string; nivel: number; fi
 const POR_DEFECTO_2014: IdiomasOrigen = { fijos: ['Común'], elige: 1 };
 
 /** Lo que el personaje necesita para saber sus idiomas. */
-export type DatosIdiomas = Pick<Personaje, 'raza' | 'trasfondo' | 'clases' | 'idiomas'> & { habilidades?: Pick<HabilidadPj, 'tipo' | 'modificadores'>[] };
+export type DatosIdiomas = Pick<Personaje, 'raza' | 'trasfondo' | 'clases' | 'idiomas'> & { habilidades?: (Pick<HabilidadPj, 'tipo' | 'modificadores'> & { nombre?: string })[] };
 
 export interface Idiomas {
   /** Los que sabe: los fijos y los elegidos, sin repetir. */
@@ -127,7 +127,10 @@ export function idiomasDe(p: DatosIdiomas, edicion: Edicion): Idiomas {
   }
   const explorador = nivelDe(p, 'Explorador');
   if (edicion === '2024' && explorador >= 2) elegir('Explorador hábil', 2);
-  if (edicion === '2014' && explorador >= 1) elegir('Enemigo predilecto', [1, 6, 14].filter((n) => explorador >= n).length);
+  // Con Favored Foe (Tasha) no hay enemigos predilectos ni sus idiomas
+  const nombres = new Set((p.habilidades ?? []).map((h) => h.nombre));
+  const conFoe = nombres.has('Favored Foe') && !nombres.has('Favored Enemy');
+  if (edicion === '2014' && explorador >= 1 && !conFoe) elegir('Enemigo predilecto', [1, 6, 14].filter((n) => explorador >= n).length);
   for (const c of p.clases) {
     const sub = c.subclaseId ? IDIOMAS_SUBCLASE[c.subclaseId] : undefined;
     if (!sub || c.nivel < sub.nivel) continue;
@@ -136,7 +139,8 @@ export function idiomasDe(p: DatosIdiomas, edicion: Edicion): Idiomas {
   }
   // Dotes y opciones: sus notas (las de la raza ya están en su fila de idiomasOrigen.ts)
   for (const h of p.habilidades ?? []) {
-    if (h.tipo === 'raza') continue;
+    // El idioma de cada enemigo predilecto ya va contado arriba, por niveles
+    if (h.tipo === 'raza' || /enemigo predilecto: /i.test(h.nombre ?? '')) continue;
     const n = (h.modificadores ?? []).reduce((s, m) => s + (m.objetivo === 'nota' && m.texto ? idiomasDeNota(m.texto) : 0), 0);
     elegir('Dotes y rasgos', n);
   }

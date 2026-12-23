@@ -261,7 +261,7 @@ describe('creador guiado', () => {
     const iniciado = p.habilidades!.filter((h) => h.origen === 'dote:magic-initiate-2024');
     expect(iniciado.map((h) => h.conjuro?.nivel)).toEqual([0, 0, 1]);
     expect(iniciado.every((h) => h.conjuro?.caracteristica === 'int')).toBe(true);
-    expect(iniciado[2]).toMatchObject({ usosMax: 1, recarga: 'Descanso largo', conjuro: { innato: true } });
+    expect(iniciado[2]).toMatchObject({ usosMax: 1, usosGratis: true, recarga: 'Descanso largo', conjuro: { nivel: 1 } });
     expect(p.habilidades!.filter((h) => h.origen === 'raza:elf-high-elf-lineage-2024').map((h) => h.conjuro?.nivel)).toEqual([0]);
     expect(pendientes(e0, { ...b, niveles: [{ ...b.niveles[0], conjuros: trucos }] }, c24).conjuros).toEqual(['Elige 4 conjuros']);
   });

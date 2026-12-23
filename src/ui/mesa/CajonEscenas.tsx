@@ -223,9 +223,11 @@ function MenuEscena({ x, grupo, pos, onCerrar, onEditar, onBorrar, onDuplicar }:
     const margen = 12, alto = lienzo.height / escala, arriba = typeof pos.top === 'number' ? pos.top : 0;
     const h = el.scrollHeight;
     const top = Math.max(margen, Math.min(arriba, alto - margen - h));
-    const r: CSSProperties = { top, maxHeight: alto - 2 * margen, overflowY: 'auto' };
-    setAjuste((a) => (a.top === r.top && a.maxHeight === r.maxHeight ? a : r));
-  }, [pos.top, escala, llevar, retirar, aqui.length, estado.personajes.length]);
+    // A lo ancho igual: en un móvil, al lado del cajón no cabe y se pone encima
+    const izq = typeof pos.left === 'number' ? Math.max(margen, Math.min(pos.left, lienzo.width / escala - margen - el.offsetWidth)) : pos.left;
+    const r: CSSProperties = { top, left: izq, maxHeight: alto - 2 * margen, overflowY: 'auto' };
+    setAjuste((a) => (a.top === r.top && a.left === r.left && a.maxHeight === r.maxHeight ? a : r));
+  }, [pos.top, pos.left, escala, llevar, retirar, aqui.length, estado.personajes.length]);
   return (
     <Capa>
     <div ref={ancla} className="esc-menu mesa-tv-menu" role="menu" aria-label={`Opciones de ${x.nombre}`} style={{ ...pos, ...ajuste }}>
@@ -331,9 +333,9 @@ export function DialogoEscena({ escena, carpetas, mapaInicial, onCerrar }: {
               );
             })}
           </div>
-          {mapas.length === 0 && <p className="esc-nota">Aún no hay mapas en Recursos. Puedes soltar uno sobre el tablero.</p>}
+          {mapas.length === 0 && <p className="esc-apunte">Aún no hay mapas en Recursos. Puedes soltar uno sobre el tablero.</p>}
         </div>
-        {escena?.principal ? <p className="esc-nota">La escena principal está siempre a la vista: es adonde vuelven los jugadores.</p> : <div className="esc-campo">
+        {escena?.principal ? <p className="esc-apunte">La escena principal está siempre a la vista: es adonde vuelven los jugadores.</p> : <div className="esc-campo">
           <span>Quién la ve</span>
           <div className="esc-opc" role="radiogroup" aria-label="Quién ve la escena">
             <button type="button" role="radio" aria-checked={!visible} className={!visible ? 'on' : ''} onClick={() => setVisible(false)}>Preparada · solo yo</button>

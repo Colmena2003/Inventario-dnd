@@ -126,7 +126,7 @@ export function BarraRapida({ g, todas, lista, filtros, onCambio }: {
   const poner = (v: string[]) => onCambio({ ...filtros, [g.id]: v });
   const medallas = g.estilo === 'medallas';
   return (
-    <div className={`br ${medallas ? 'br-medallas' : ''}`} role="group" aria-label={g.titulo}>
+    <div className={`cp-opciones ${medallas ? 'br-medallas' : ''}`} role="group" aria-label={g.titulo}>
       {medallas && <span className="br-titulo">{g.titulo}</span>}
       <button type="button" className={`br-op ${marcadas.length ? '' : 'on'}`} aria-pressed={!marcadas.length} onClick={() => poner([])}>
         <span className="br-op-txt">{medallas ? 'Todos' : 'Todo'}</span>{!medallas && <small>{total}</small>}

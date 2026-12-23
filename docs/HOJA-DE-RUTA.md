@@ -26,12 +26,14 @@ Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas 
   fallar o descansar. De los 22, unos son teletransportes que ya se eligen en el mapa y otros, decisiones de la mesa: lista en `ESTADO-MESA.md`.
 - [x] **3. Razas, dotes y opciones que solo se gastan** (2026-12-22): de 61 a 8, que se quedan en nota (lista en `src/domain/origenUsable.test.ts`). Con ellas entra
   la Inspiración heroica.
-- [ ] **4. Reacciones sueltas**: Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes (hoy solo tira el dado), Instinctive Charm y el
-  crítico que quita Sentinel at Death's Door de 2014.
-- [ ] **5. Conjuros con tabla o segunda salvación**: Prismatic Spray, Phantasmal Force, Nathair's Mischief, Whirlwind, Bones of the Earth;
-  y que Banishment esconda la ficha.
-- [ ] **6. Multiataque de las criaturas como una sola acción**, con sus ataques contados.
-- [ ] **7. Los huecos del creador** que lista `creador/PENDIENTE-AUTOMATIZAR.md`. Las tablas de conjuros que se eligen, hechas (2026-12-22). Las Versatility de Tasha se decidió no imponerlas.
+- [x] **4. Reacciones sueltas** (2026-12-22): Soul of Vengeance, Mage Slayer de 2014, Cutting Words sobre el daño, Armor of Hexes, Instinctive Charm y el
+  crítico que quita Sentinel at Death's Door de 2014. Lo que queda a mano, en `ESTADO-MESA.md`.
+- [x] **5. Conjuros con tabla o segunda salvación** (2026-12-22): Prismatic Spray, Phantasmal Force, Nathair's Mischief, Whirlwind y Bones of the
+  Earth; y Banishment, Maze y los demás destierros esconden la ficha. Lo que sigue a mano, en `ESTADO-MESA.md`.
+- [x] **6. Multiataque de las criaturas como una sola acción** (2026-12-22): botón que va pidiendo a quién va cada ataque, con los que dice su texto en 2014 y 2024.
+- [x] **7. Los huecos del creador** que lista `creador/PENDIENTE-AUTOMATIZAR.md`: a cero (2026-12-22). Las tablas de conjuros que se eligen, hechas (2026-12-22). Las Versatility de Tasha se decidió no imponerlas.
+- [x] **8. Lo que la raza da por nivel** (2026-12-23): conjuros y rasgos en la ficha y en la subida, con su característica guardada. Detalle en `ESTADO-COFRE.md`.
+- [x] **9. Habilidades y pasivas de todas las razas** (2026-12-23): las 187 de los dos libros, con prueba que falla si un rasgo se queda sin clasificar (`rasgosRaza.test.ts`). Detalle en `ESTADO-MESA.md`.
 
 Por decidir con la dueña, sin parar por ello: si los jugadores ven la probabilidad de que el enemigo falle su salvación. Mientras,
 solo la ve el Máster.

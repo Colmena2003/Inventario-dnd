@@ -388,7 +388,7 @@ const REGLAS: Regla[] = [
   { nombre: /^psionic strike$/, pon: ({ psi, hj }) => ({ lema: `${conSuma(`1${psi}`, hj().mod.int)} de fuerza a quien acabas de herir`, objetivos: 'yo', dados: conSuma(`1${psi}`, hj().mod.int), tipoDados: 'dano', etiqueta: 'fuerza' }) },
   { nombre: /^wails from the grave$/, pon: ({ nivel }) => { const n = Math.ceil(Math.ceil(nivel / 2) / 2); return { lema: `${n}d6 necrótico a otra criatura a 30 pies`, objetivos: 'yo', dados: `${n}d6`, tipoDados: 'dano', etiqueta: 'necrótico' }; } },
   { nombre: /^inspiring smite$/, pon: ({ nivel }) => ({ lema: `2d8+${nivel} PV temporales a repartir a 30 pies`, objetivos: 'yo', dados: `2d8+${nivel}`, tipoDados: 'otra', etiqueta: 'PV temporales a repartir', pendiente: 'reparte los PV temporales entre quien quieras a 30 pies.' }) },
-  { nombre: /^slow fall$/, pon: ({ nivel }) => ({ lema: `Resta ${5 * nivel} al daño de la caída`, objetivos: 'yo', pendiente: `resta ${5 * nivel} al daño de la caída.` }) },
+  { nombre: /^slow fall$/, pon: ({ nivel }) => ({ lema: `Resta ${5 * nivel} al daño de la caída`, objetivos: 'yo', pendiente: `resta ${5 * nivel} al daño de la caída. Con tu ficha en alto, sale en «Altura» y lo hace entero.` }) },
   { nombre: /^war god's blessing$/, ed: '2014', pon: () => ({ lema: '+10 al ataque de quien elijas a 30 pies', objetivos: 'yo', pendiente: 'suma 10 a ese ataque.' }) },
 ];
 

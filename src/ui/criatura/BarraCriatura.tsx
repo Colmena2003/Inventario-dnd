@@ -11,7 +11,9 @@ import { actorDe } from '../../domain/actor';
 import { accionResoluble, datosAccionCriatura, motivoNoPuede } from '../../domain/ataqueCriatura';
 import type { DisposicionBarra } from '../../domain/barraMano';
 import { nivelDeConjuro } from '../../domain/conjuros';
-import { costesCriatura, costesHabilidad, sinPagar } from '../../domain/costesBarra';
+import { costesCriatura, costesHabilidad, faltaRecurso, sinPagar } from '../../domain/costesBarra';
+import { ataquesDeFicha, recetaMultiataque } from '../../domain/multiataque';
+import { hechosEnTurno, motivoMultiataque, serieMultiataque } from '../../domain/serieMultiataque';
 import { casillasDe, fichaDeActor } from '../../domain/fichas';
 import { automatizacionDe, costeLegendario, espaciosLibres, pasivaEncendida } from '../../domain/fichaCriatura';
 import { hoja as hojaDe } from '../../domain/hoja';
@@ -42,6 +44,7 @@ import { fichaHabilidad, iconoHabilidad, useInfoHud } from '../mesa/InfoHud';
 import { IconoComun, useAccionesComunes, type ComunBarra } from '../mesa/MovimientoBarra';
 import { CasillaComun, RejillaBarra, type BotonControl, type Celda, type CeldaEnGrupo } from '../mesa/RejillaBarra';
 import { fichaAccionCriatura, IconoCriatura, seccionDe, type SeccionCriatura } from './piezasCriatura';
+import { SerieMultiataque } from './SerieMultiataque';
 import { TallerCriatura } from './TallerCriatura';
 import '../../styles/criatura.css';
 
@@ -57,9 +60,11 @@ type Estado = ReturnType<typeof useCofre>['estado'];
 /** Sus ataques y, en las casillas de armas que sobran, las acciones comunes que son un ataque (Empujar, Agarrar). */
 function repartoCriatura(c: Criatura, comunes: ComunBarra[]) {
   const ataques = c.habilidades.filter((h) => h.nombre && seccionDe(h) === 'ataque');
-  const huecos = Math.max(0, CASILLAS_ARMAS - ataques.length);
+  // Su Ataque múltiple, delante de sus ataques: una sola acción que los va haciendo (SerieMultiataque.tsx)
+  const receta = recetaMultiataque(c), multi = receta ? c.habilidades.find((h) => h.id === receta.id) : undefined;
+  const huecos = Math.max(0, CASILLAS_ARMAS - ataques.length - (multi ? 1 : 0));
   const enArmas = comunes.filter((x) => x.c.ataque).slice(0, huecos);
-  return { ataques, huecos, enArmas, enRejilla: comunes.filter((x) => !enArmas.includes(x)) };
+  return { ataques, multi, huecos, enArmas, enRejilla: comunes.filter((x) => !enArmas.includes(x)) };
 }
 
 /** Lo que comparten sus armas y su rejilla: la instancia, su ficha y usar una acción (eligiendo a quién si hace falta). */
@@ -150,12 +155,26 @@ function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCria
 export function ArmasCriatura({ a }: { a: Actor }) {
   const { estado } = useCofre();
   const info = useInfoHud();
-  const { i, c, pulsar, opciones, dialogo } = useUsoCriatura(a);
+  const { i, c, pulsar, opciones, dialogo, avisar } = useUsoCriatura(a);
+  const [serie, setSerie] = useState(false);
   const comunes = useAccionesComunes(a);
   if (!i || !c) return null;
-  const { ataques, huecos, enArmas } = repartoCriatura(c, comunes);
+  const { ataques, multi, huecos, enArmas } = repartoCriatura(c, comunes);
+  const total = ataquesDeFicha(c), quedan = serieMultiataque(estado, i, hechosEnTurno(estado, i.id));
+  const motivoMulti = multi ? motivoMultiataque(estado, i) : null;
+  const cuentaMulti = quedan ? quedan.total - quedan.hechas : total;
+  const costesMulti = quedan?.hechas ? [{ tipo: 'accion' as const, falta: false }] : [{ tipo: 'accion' as const, falta: faltaRecurso(estado, i.id, 'accion') }];
   return (
     <div className="bm-armas" role="group" aria-label="Ataques">
+      {multi && (
+        <button type="button" className={`bm-casilla bm-ic arma ${motivoMulti ? 'agotado' : ''}`} aria-label={[multi.nombre, motivoMulti ?? `${cuentaMulti} ataques en una acción`].join(' · ')} onClick={() => { if (motivoMulti) avisar(motivoMulti, true); else setSerie(true); }}
+          {...info(() => fichaAccionCriatura(c, multi, { i, aviso: motivoMulti, ayuda: 'Clic: va pidiendo a quién va cada ataque, todo con una acción' }), 'arriba')}>
+          <IconoCriatura c={c} h={multi} tam={44} />
+          <b className="bm-cuenta">{cuentaMulti}</b>
+          <CostesIcono costes={costesMulti} />
+        </button>
+      )}
+      {serie && multi && <SerieMultiataque i={i} c={c} multi={multi} onCerrar={() => setSerie(false)} />}
       {ataques.map((h) => {
         const x = celdaAccion(estado, c, i, h, pulsar);
         return (
@@ -208,9 +227,9 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
 
   const slots = espaciosLibres(c, i);
   const hojaSombra = sombra ? hojaDe(sombra.e, sombra.sombra) : null;
-  const { enRejilla } = repartoCriatura(c, comunes);
+  const { enRejilla, multi } = repartoCriatura(c, comunes);
   const acciones = c.habilidades.filter((h) => h.nombre && h.tipo !== 'rasgo' && seccionDe(h) !== 'ataque');
-  const pasivas = c.habilidades.filter((h) => h.nombre && h.tipo === 'rasgo');
+  const pasivas = c.habilidades.filter((h) => h.nombre && h.tipo === 'rasgo' && h !== multi);
 
   const celdaPasiva = (h: HabilidadCriatura): Celda => {
     const manual = automatizacionDe(h) === 'manual';
@@ -298,7 +317,7 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
 }
 
 /** Los críticos automáticos de parálisis e inconsciencia solo cuentan si las fichas están a 5 pies. */
-function objetivosA5EnTablero(estado: Estado, atacanteId: string, objetivos: string[]): string[] {
+export function objetivosA5EnTablero(estado: Estado, atacanteId: string, objetivos: string[]): string[] {
   const escenaId = estado.mesa?.activa;
   if (!escenaId) return [];
   const origen = fichaDeActor(estado, escenaId, atacanteId);
@@ -316,7 +335,7 @@ function objetivosA5EnTablero(estado: Estado, atacanteId: string, objetivos: str
 }
 
 /** Elegir a quién va la acción (los del tablero), y ventaja o desventaja a mano. */
-function DialogoObjetivos({ c, i, h, onCerrar, onUsar }: {
+export function DialogoObjetivos({ c, i, h, onCerrar, onUsar }: {
   c: Criatura; i: Instancia; h: HabilidadCriatura; onCerrar: () => void; onUsar: (ids: string[], modo: 'ventaja' | 'desventaja' | null) => void;
 }) {
   const { estado } = useCofre();

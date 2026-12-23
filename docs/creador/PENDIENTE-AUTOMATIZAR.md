@@ -6,16 +6,7 @@
 
 ## Primero: lo que afecta al combate (0)
 
-## Después: lo demás (3)
-
-### Rasgos de clase o subclase que piden elegir sin menú (2)
-
-- [ ] **Primal Knowledge 3 (Bárbaro)** [2014] — 3rd-level barbarian optional feature When you reach 3rd level and again at 10th level, you gain proficiency in one skill of your choice from the list of skills available to barbarians at 1st level.
-- [ ] **Deft Explorer 1 (Explorador)** [2014] — Choose one of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses the chosen skill. You can
-
-### Razas, dotes y opciones que la app no aplica (1)
-
-- [ ] **Replicate Magic Item (opcion)** [2014] — La app no aplica nada de esto
+## Después: lo demás (0)
 
 ## Aparte: se eligen en la mesa al usarlos (113)
 

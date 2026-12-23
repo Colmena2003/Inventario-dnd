@@ -5,9 +5,11 @@
 
 import { hoja } from './hoja';
 import { ajustarUsosPorNivel } from './rasgosAuto';
-import { gananciaDeNivel, entradaDe, idRasgoClase, nivelEnFicha, type Catalogo, type DecisionesNivel, type NivelGanado } from './progresion';
+import { sinConjurosDeMasNivel } from './conjurosOtorgados';
+import { conCarOrigen, gananciaDeNivel, entradaDe, idRasgoClase, nivelEnFicha, type Catalogo, type DecisionesNivel, type NivelGanado } from './progresion';
 import { modificador, nivelTotal } from './reglas';
 import { claseDelCompendio, idRasgoSubclase } from './subclases';
+import { conTamanoDeNivel } from './usosRaza';
 import type { EntradaClase } from './compendio';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 
@@ -83,7 +85,10 @@ function sueltos(p: Personaje, ya: ReadonlySet<string>): HabilidadPj[] {
   return (p.habilidades ?? []).filter((h) => !ya.has(h.id) && !h.origen && (h.conjuro ? !h.conjuro.innato : h.tipo === 'dote' || /^opcion:|:opcion:|^dote:/.test(h.compendioId ?? '')));
 }
 
-function quitarNivel(p: Personaje, b: Bajada, otros: readonly string[]): Personaje {
+/** La ficha sin ese nivel ni lo que su raza y sus dotes daban con él. */
+const quitarNivel = (p: Personaje, cat: Catalogo, b: Bajada, otros: readonly string[]) => sinConjurosDeMasNivel(conTamanoDeNivel(sinNivel(p, b, otros)), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros);
+
+function sinNivel(p: Personaje, b: Bajada, otros: readonly string[]): Personaje {
   const fuera = new Set([...b.quita.map((h) => h.id), ...otros]);
   // Lo que cuelga de lo quitado (los conjuros de una dote) se va con ello
   const origenes = new Set((p.habilidades ?? []).filter((h) => fuera.has(h.id) && h.compendioId).map((h) => h.compendioId!));
@@ -125,13 +130,13 @@ const buscar = (e: Estado, id: string) => {
 export function bajarNivel(e: Estado, personajeId: string, cat: Catalogo, claseId?: string, otros: readonly string[] = []): Estado {
   const p = buscar(e, personajeId), b = bajadaDe(p, cat, claseId);
   if (!b) throw new Error(nivelTotal(p) <= 1 ? 'Ya es nivel 1' : 'Su clase no está en el compendio de esta edición: se baja a mano en la ficha');
-  return alDia(e, p, quitarNivel(p, b, otros));
+  return alDia(e, p, quitarNivel(p, cat, b, otros));
 }
 
 /** El personaje tal y como era antes de subir el nivel guardado `i`. */
 export function antesDeNivel(p: Personaje, cat: Catalogo, i: number): Personaje {
   let r = p;
-  for (let k = nivelesGuardados(p, cat).length; k > i; k--) r = quitarNivel(r, bajadaDe(r, cat)!, []);
+  for (let k = nivelesGuardados(p, cat).length; k > i; k--) r = quitarNivel(r, cat, bajadaDe(r, cat)!, []);
   return r;
 }
 
@@ -180,7 +185,8 @@ export function rehacerNivel(e: Estado, personajeId: string, cat: Catalogo, i: n
     const ultimo = q.niveles!.at(-1)!;
     r = { ...q, habilidades, niveles: [...q.niveles!.slice(0, -1), { ...ultimo, nuevos: ultimo.nuevos.map((y) => cambio.get(y) ?? y) }] };
   });
-  return alDia(e, p, r);
+  // Los conjuros de raza de niveles posteriores vuelven con la característica elegida ahora
+  return alDia(e, p, conCarOrigen(cat, r, d.carOrigen));
 }
 
 export interface CambioNumero { que: string; antes: string; ahora: string }

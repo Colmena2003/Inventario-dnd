@@ -5,9 +5,12 @@
 import { bonoCobertura, fuentesApunte, modoConMapa, probabilidadAcierto, probabilidadLlegar } from './apuntar';
 import { actorDe } from './actor';
 import { fuentesDeValor } from './ataques';
+import { edicionPj } from './ediciones';
+import { dejaAlFallar, reglaDeConjuro } from './efectosConjuro';
 import { desventajaContraConjurosDe } from './golpesDeClase';
 import { hoja } from './hoja';
 import { bonosDeHoja, contraConjuro } from './lanzamiento';
+import { ventajaContraCondicion, ventajaContraConjuros } from './resistenciaMagica';
 import { prepararSalvacion } from './salvaciones';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 
@@ -26,7 +29,9 @@ export function probabilidadConjuro(e: Estado, p: Personaje, objetivoId: string,
   const s = h.salvacion;
   const cd = s && (s.cdConjuros ? bonos.cd : s.cd);
   if (!s || cd == null) return null;
-  const prep = prepararSalvacion(e, objetivoId, s.car, '', desventajaContraConjurosDe(e, p.id, objetivoId));
+  const deja = dejaAlFallar(reglaDeConjuro(h.nombre, edicionPj(e, p)), { nivel: h.conjuro?.nivel ?? 0, base: h.conjuro?.nivel ?? 0, objetivo: a });
+  const prep = prepararSalvacion(e, objetivoId, s.car, '', desventajaContraConjurosDe(e, p.id, objetivoId),
+    ventajaContraConjuros(e, objetivoId, s.car, p.id) ?? ventajaContraCondicion(e, objetivoId, deja?.condiciones ?? [], (h.tiradas ?? []).filter((t) => t.tipo === 'dano').map((t) => t.etiqueta)));
   if (!prep) return null;
   return { tipo: 'salvacion', p: prep.falla ? 1 : 1 - probabilidadLlegar(prep.valor.total, cd, { ...(prep.modo ? { modo: prep.modo } : {}), dados: (prep.valor.dados ?? []).map((x) => x.dado) }) };
 }

@@ -96,6 +96,7 @@ const TABLA: Def[] = [
   { nombre: /^forceful presence$/, habs: ['intimidacion', 'persuasion'], da: () => prueba({ pieza: 'ventaja' }) },
   { nombre: /^svirfneblin camouflage$/, habs: ['sigilo'], da: () => prueba({ pieza: 'ventaja' }) },
   { nombre: /^fearless$/, da: (x) => supera(x, 'solo contra Asustado') },
+  { nombre: /^lethargy resilience$/, da: (x) => supera(x, 'solo contra Inconsciente') },
   // Dotes
   { nombre: /^aberrant dragonmark$/, ed: '2024', cars: ['con'], da: ({ p }) => salvo(tieneOtra(p, /^greater aberrant mark$/) ? '1d6' : '1d4', { reaccion: true }) },
   { nombre: /^arcane omens$/, da: ({ p, c }) => salvo('1d4', { de: c.de === p.id ? 'mia' : 'aliado', reaccion: true }) },

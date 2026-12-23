@@ -4,6 +4,7 @@
 // auditoriaCompendio.test.ts la compara con la de pendientes conocidos (auditoriaCompendio.pendientes.json) para que
 // ningún hueco nuevo pase sin verse y cada arreglo tache el suyo. El informe legible lo escribe scripts/auditoria.ts.
 
+import { REPLICAR } from './planesArtifice';
 import { IDIOMAS_SUBCLASE, idiomasDeNota } from './idiomas';
 import { tieneConjurosRasgo } from './conjurosRasgo';
 import { SECRETOS_MAGICOS } from './seleccionConjuros';
@@ -67,7 +68,7 @@ const OBJETIVO_DESPUES = new RegExp(`^\\s+${SER}\\b`, 'i');
 const OTRA_ELECCION = /choose each time|decide which/i;
 
 const MENU_EN_CODIGO: ReadonlySet<string> = new Set([
-  'clase:artificer-2024|replicate magic item', 'clase:bard|bardic versatility', 'clase:fighter|martial versatility', 'clase:sorcerer|sorcerous versatility', 'clase:warlock|eldritch versatility',
+  'clase:artificer-2024|replicate magic item', 'clase:bard|bardic versatility', 'clase:ranger|deft explorer', 'clase:fighter|martial versatility', 'clase:sorcerer|sorcerous versatility', 'clase:warlock|eldritch versatility',
 ]);
 
 /**
@@ -223,7 +224,8 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         const tipo: TipoHueco | null = A_MANO.test(m.texto) ? 'añadir-a-mano' : A_ELEGIR.test(m.texto) ? 'nota-a-elegir' : null;
         if (tipo) r.push({ clave: `${x.id}|${tipo}|${normal(m.texto)}`, tipo, version: x.version, donde, detalle: m.texto });
       }
-      if (x.categoria !== 'trasfondo' && x.automatizacion === 'texto') r.push({ clave: `${x.id}|solo-texto`, tipo: 'solo-texto', version: x.version, donde, detalle: 'La app no aplica nada de esto', texto: x.descripcion });
+      // Replicate Magic Item (2014) se abre en un menú con sus objetos, uno por infusión (planesArtifice.ts)
+      if (x.categoria !== 'trasfondo' && x.automatizacion === 'texto' && x.id !== REPLICAR) r.push({ clave: `${x.id}|solo-texto`, tipo: 'solo-texto', version: x.version, donde, detalle: 'La app no aplica nada de esto', texto: x.descripcion });
     }
     if (x.categoria === 'clase') {
       // Los rasgos de clase cuya elección ya es un menú (Fighting Style, Pact Boon…) no cuentan
@@ -235,7 +237,7 @@ export function huecosDeAutomatizacion(lista: EntradaCompendio[]): Hueco[] {
         if (REGLAS_USO.some((g) => g.id === x.id && g.rasgo === f.nombre && g.nivel === f.nivel)) continue;
         // La Jerga de ladrones de 2024 (y su otro idioma) la cuenta idiomas.ts
         if (x.id === 'clase:rogue-2024' && f.nombre === "Thieves' Cant") continue;
-        // Lo que se elige con un menú que no está en el JSON: los planos del artífice (planesArtifice.ts) y las «Versatility» de Tasha, que cambian algo al subir (cambiosNivel.ts)
+        // Lo que se elige con un menú que no está en el JSON: los planos del artífice (planesArtifice.ts), Deft Explorer (junto al terreno predilecto) y las «Versatility» de Tasha, que cambian algo al subir (cambiosNivel.ts)
         if (MENU_EN_CODIGO.has(`${x.id}|${normal(f.nombre)}`)) continue;
         // Conjuros a elegir de un rasgo (conjurosRasgo.ts) y los Secretos mágicos del bardo de 2014 (seleccionConjuros.ts)
         if (tieneConjurosRasgo(x.id, f.nombre, f.nivel) || (x.id === SECRETOS_MAGICOS.claseId && f.nombre === 'Magical Secrets')) continue;

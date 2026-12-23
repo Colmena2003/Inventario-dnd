@@ -151,6 +151,8 @@ export interface EfectoTemporal {
   contra?: ContraMarcado;
   /** Un escudo que recibe el daño antes que sus PV: con sus propios PV (Arcane Ward) o con dados que se gastan (Bastion of Law). guardas.ts */
   guarda?: Guarda;
+  /** Al acabar cada turno de quien lo lleva, este daño a cada criatura a esos pies (el Resplandor interior del aasimar). formasAasimar.ts */
+  aura?: { pies: number; dano: number; tipo: string };
   /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
   acabaAl?: 'atacar' | 'atacar-o-lanzar';
   /** La salvación que repite quien lo lleva para librarse (turnos.ts); al superarla se va con las condiciones de su lanzamiento. */
@@ -161,6 +163,10 @@ export interface EfectoTemporal {
   alDano?: 'acaba' | 'salva';
   /** Ha recibido daño y le debe esa salvación. */
   debeSalvar?: true;
+  /** Está en otro plano (Banishment, Maze): su ficha no está en el mapa mientras dure (fichas.ts). */
+  fuera?: true;
+  /** Con qué prueba acaba el conjuro quien lo lleva, gastando su acción, cuando no hay una condición de por medio (Phantasmal Force). */
+  zafar?: NonNullable<DetalleCondicion['zafar']>;
 }
 
 /** Las criaturas que trae un conjuro, con su ficha ya calculada para ese lanzamiento. */
@@ -242,14 +248,14 @@ export interface GolpeEspera {
 export interface SalvacionRepetida {
   car: Caracteristica;
   cd: number;
-  /** `dano`: solo cuando recibe daño. */
-  cuando: 'inicio' | 'fin' | 'dano';
+  /** `dano`: solo cuando recibe daño; `lanzador`: al empezar el turno de quien se lo puso. */
+  cuando: 'inicio' | 'fin' | 'dano' | 'lanzador';
   /** Al fallar recibe este daño (Asesino fantasmal). */
   dano?: { formula: string; tipo?: string };
   /** Al fallar gana un nivel de agotamiento (Visión de eones). */
   agotamiento?: true;
   /** Cuántas tiene que superar o fallar para que se decida (Carne a piedra: 3 y 3); sin él, una superada basta y no deja de repetirse. */
-  hacen?: { exitos: number; fallos: number; /** Lo que le queda al llegar a los fallos. */ alFallar?: string[]; exitosVan?: number; fallosVan?: number };
+  hacen?: { exitos: number; fallos: number; /** Lo que le queda al llegar a los fallos. */ alFallar?: string[]; /** Al llegar a los fallos deja lo que tenía y se va a otro plano (Prismatic Spray: violeta). */ fuera?: true; exitosVan?: number; fallosVan?: number };
 }
 
 /** `pv`: absorbe solo, hasta 0, y se repone. `dados`: los d8 que le quedan, que se gastan al recibir daño. */
@@ -305,6 +311,8 @@ export interface AreaEnMapa {
   fin?: { salvacion?: { car: Caracteristica; cd: number }; dano: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' } };
   /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */
   nivel?: number;
+  /** Al empezar cada turno de quien lo lanzó se tira su tabla otra vez (Nathair's Mischief); `desde`: el turno en que lo lanzó, que ya la tiró. */
+  tabla?: { cd: number; desde?: number };
   /** Su suelo es terreno difícil: para todos o solo para los enemigos de quien lo lanza. */
   dificil?: 'todos' | 'enemigos';
 }
@@ -478,6 +486,8 @@ export interface DatosConjuro {
   subeConUsos?: number;
   /** Característica propia con la que se lanza (los conjuros de raza o de dote); sin ella, la del personaje. */
   caracteristica?: Caracteristica;
+  /** Innato que se lanza como si fuera de ese nivel (el Hellish Rebuke del tiefling de 2014, a nivel 2). */
+  aNivel?: number;
 }
 
 /** La salvación que tiene que hacer el objetivo. */
@@ -652,6 +662,8 @@ export interface HabilidadPj {
   cambia?: BotonCompanero['cambia'];
   /** «Descanso corto» o «Descanso largo» (como la recarga de los objetos). */
   recarga?: string;
+  /** De un rasgo que vuelve «tras 1d4 descansos largos», ya gastado y tirado el dado: los que le faltan (uso.ts). */
+  descansosFaltan?: number;
   /** Antes de la versión 7: una sola tirada (se pasa a `tiradas` al migrar). */
   tirada?: string;
   efectoTirada?: EfectoTirada;
@@ -694,6 +706,8 @@ export interface HabilidadPj {
   enLugarDe?: string;
   /** La opción elegida al coger la dote (Strike of the Giants: «Fire Strike»); limita su «Al usarlo, elige». */
   opcionElegida?: string;
+  /** De una raza o una dote que deja elegir con qué característica se lanzan sus conjuros: entre cuáles y la elegida (conjurosOtorgados.ts). */
+  carConjuros?: { de: Caracteristica[]; elegida?: Caracteristica };
 }
 
 export type FuenteConjuro = { tipo: 'clase' | 'subclase' | 'objeto'; nombre: string };
@@ -1415,7 +1429,7 @@ export interface DetalleCondicion {
    */
   escapeCd?: number;
   /** [5e] Lo que se tira, con una acción, para librarse de lo que puso un conjuro (Telaraña: Fuerza contra su CD). Vacío: sale solo. */
-  zafar?: { cd: number; pruebas: ('atletismo' | 'arcanos' | 'fue' | 'des')[] };
+  zafar?: { cd: number; pruebas: ('atletismo' | 'arcanos' | 'investigacion' | 'fue' | 'des' | 'int')[] };
 }
 
 /**
@@ -1570,6 +1584,8 @@ export interface Economia {
   metaGratis?: true;
   /** Órdenes a un compañero ya pagadas este turno, por el id de su efecto (companeros.ts). */
   ordenes?: string[];
+  /** Lo que una criatura lleva hecho de su Ataque múltiple de ahora: los ids de sus acciones (multiataque.ts). */
+  multi?: string[];
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
 }
@@ -1699,7 +1715,7 @@ export interface DanoPendiente {
   /** La característica de la salvación (la Evasión solo vale con la de Destreza). */
   car?: Caracteristica;
   /** Aliados atrapados: ya han tirado su salvación y el daño se les aplica al tirarlo. */
-  atrapados?: { personajeId: string; supera: boolean; pendiente?: true; cuidado?: true }[];
+  atrapados?: { personajeId: string; supera: boolean; pendiente?: true; cuidado?: true; /** Solo le llegan estas partes, por su posición (Prismatic Spray: el rayo que le ha tocado). */ solo?: number[] }[];
   /** Hechizo potenciado (metamagia.ts): cuántos dados bajos se repiten al tirarlo. */
   potenciado?: number;
 }

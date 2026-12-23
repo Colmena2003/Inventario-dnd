@@ -15,6 +15,7 @@
 //   uno y el largo todos. Solo se transforma en sus formas conocidas (`formasConocidas`).
 // En las dos: no puede lanzar conjuros (lanzamiento.ts), pero no pierde la concentración.
 
+import { ataquesDeFicha } from './multiataque';
 import { modificador } from './reglas';
 import { norm } from './texto';
 import { reglaForma } from './transformaciones';
@@ -231,7 +232,7 @@ export function ataquesDeForma(f: FormaSalvaje['ficha']): AtaqueDeForma[] {
 }
 
 /** Cuántos ataques hace la bestia con su Ataque múltiple (1 sin él). */
-export const ataquesMultiplesForma = (p: Pick<Personaje, 'forma'>) => Math.max(1, Math.floor(p.forma?.ficha.ataquesPorAccion ?? 1));
+export const ataquesMultiplesForma = (p: Pick<Personaje, 'forma'>) => ataquesDeFicha(p.forma?.ficha);
 
 // ── Transformarse y volver ────────────────────────────────────────────
 

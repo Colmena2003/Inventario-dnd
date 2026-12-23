@@ -4,14 +4,15 @@
 // Todo son funciones puras; los ids de los rasgos nuevos se dan desde fuera para que repetir el cambio no los duplique.
 
 import { doteDeOpcion, rasgoDeEntrada, rasgosDeOpcionesDote, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type OpcionClase, type RasgoClase, type SubclaseCompendio } from './compendio';
-import { conCaracteristica, conjurosAlDia, faltaConjuros, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
+import { carsAElegir, conCaracteristica, conjurosAlDia, eleccionPrevia, elegirCarConjuros, faltaConjuros, listaDe, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
 import { conjurosDeRasgos } from './conjurosRasgo';
 import { conPlanos } from './planesArtifice';
+import { conMejorasDeft, segunVariante } from './variantesTasha';
 import { cambiosDeNivel, carDeDote, rasgosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
-import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones } from './decisiones';
+import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones } from './decisiones';
 import { idMaestria } from './maestrias';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
@@ -19,7 +20,8 @@ import { competenciasMulticlase } from './multiclase';
 import { modificador, nivelTotal } from './reglas';
 import { conConjurosDeSubclase } from './conjurosSubclase';
 import { claseDelCompendio, conSubclase, slug } from './subclases';
-import type { Estado, Habilidad, HabilidadPj, Personaje } from './tipos';
+import { conTamanoDeNivel } from './usosRaza';
+import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje } from './tipos';
 
 /** El compendio de una edición, separado por lo que es cada cosa. */
 export interface Catalogo {
@@ -36,7 +38,7 @@ export interface Catalogo {
 export function catalogoDe(lista: EntradaCompendio[], edicion: Edicion): Catalogo {
   const de = <T extends EntradaCompendio>(categoria: T['categoria']) => lista.filter((x): x is T => x.categoria === categoria && x.version === edicion);
   return {
-    edicion, clases: de<EntradaClase>('clase').map((c) => conPlanos(c, de<EntradaObjeto>('magico' as 'objeto'))), razas: de<EntradaRaza>('raza'), trasfondos: de<EntradaTrasfondo>('trasfondo'), dotes: de<EntradaDote>('dote'),
+    edicion, clases: de<EntradaClase>('clase').map((c) => conPlanos(conMejorasDeft(c), de<EntradaObjeto>('magico' as 'objeto'))), razas: de<EntradaRaza>('raza'), trasfondos: de<EntradaTrasfondo>('trasfondo'), dotes: de<EntradaDote>('dote'),
     opciones: de<EntradaOpcion>('opcion'), conjuros: de<EntradaConjuro>('conjuro'), objetos: de<EntradaObjeto>('objeto'),
   };
 }
@@ -124,6 +126,8 @@ export interface DecisionesNivel {
   conjurosRasgo?: Record<string, EleccionConjuros>;
   /** Lo que cambia por otra cosa de lo que ya tenía (una invocación, un conjuro conocido…), por el id del cambio: cambiosNivel.ts. */
   cambios?: Record<string, CambioElegido>;
+  /** Con qué característica lanza los conjuros de una raza o una dote que aún no lo había dicho, por su id: avanceRaza.ts. */
+  carOrigen?: Record<string, Caracteristica>;
 }
 
 /** El total acumulado de una elección a ese nivel: el valor del último nivel en que cambió. */
@@ -172,12 +176,13 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
   const ganadas = (lista: EleccionClase[] | undefined, deSubclase: boolean, desde: number): EleccionGanada[] => (lista ?? [])
     .map((eleccion) => ({ eleccion, deSubclase, nuevas: totalEn(eleccion.porNivel, nivel) - totalEn(eleccion.porNivel, desde) }))
     .filter((x) => x.nuevas > 0 && (x.eleccion.opciones?.length ?? 0) > 0);
+  const variante = segunVariante(clase, p, delNivel, eleccionesTexto(subDeClase(clase), nivel));
   // Una subclase recién elegida trae de golpe todo lo que daba hasta este nivel
   // Las elecciones que el compendio solo trae como texto (espíritu totémico…): una por rasgo, en su nivel
   const deTexto: EleccionGanada[] = [
     ...eleccionesTexto(subclase, nivel, eligeSubclase ? 1 : nivel).map((eleccion) => ({ eleccion, nuevas: 1, deSubclase: true })),
     // Y las de la propia clase (orden divina, furia elemental de 2024: A2.12)
-    ...eleccionesTexto(subDeClase(clase), nivel).map((eleccion) => ({ eleccion, nuevas: 1, deSubclase: false })),
+    ...variante.menus.map((eleccion) => ({ eleccion, nuevas: 1, deSubclase: false })),
   ];
   const reglasClase = reglasDe(subDeClase(clase));
   const elecciones = [...ganadas(clase.elecciones, false, nivel - 1), ...ganadas(subclase?.elecciones, true, eligeSubclase ? 0 : nivel - 1), ...deTexto];
@@ -185,7 +190,7 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
   return {
     clase, nivel, primerNivel, pvDado: clase.dadoGolpe, pvFijo: primerNivel ? clase.dadoGolpe : clase.dadoGolpe / 2 + 1,
     // El rasgo de clase con menú va sin las opciones: la elegida va aparte, como su propio rasgo
-    rasgos: delNivel.filter((r) => !r.deSubclase && !r.mejora && r.descripcion).map((r) => {
+    rasgos: variante.rasgos.filter((r) => !r.deSubclase && !r.mejora && r.descripcion).map((r) => {
       const regla = reglasClase.find((x) => x.rasgo === r.nombre && x.nivel === r.nivel);
       return regla ? { ...r, descripcion: textoSinOpciones(r.descripcion, regla) || r.descripcion } : r;
     }),
@@ -319,6 +324,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
   const yaTiene = new Set((p?.habilidades ?? []).map((h) => h.nombre));
   for (const { eleccion, nuevas } of g.elecciones) {
     const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
+    if (eleccion.opcional && !elegidas.length) continue;
     if (elegidas.length !== nuevas || new Set(elegidas.map((o) => o.nombre)).size !== nuevas) { falta.push(`${eleccion.nombre}: elige ${nuevas}`); continue; }
     for (const o of elegidas) falta.push(...faltaEnOpcion(cat, eleccion, o, g.nivel, nivelPj, yaTiene, p, d));
   }
@@ -338,6 +344,12 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
     }
   }
   return falta;
+}
+
+/** Los rasgos de clase y subclase que da el nivel con lo decidido: sin el que sustituye la variante elegida (o la variante). */
+export function rasgosDelNivel(g: Ganancia, d: DecisionesNivel): RasgoClase[] {
+  const quita = new Set(rasgosQueQuita(subDeClase(g.clase), d.elecciones));
+  return [...g.rasgos.filter((r) => !quita.has(r.nombre)), ...g.rasgosSubclase];
 }
 
 /** El id con el que un rasgo de clase recuerda de dónde viene: «clase:fighter-2024:second-wind». */
@@ -399,7 +411,8 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
   if (cambiado.size) p = { ...p, habilidades: (p.habilidades ?? []).filter((h) => !cambiado.has(h.id)) };
   const yaTiene = new Set((p.habilidades ?? []).map((h) => h.compendioId));
   // El rasgo «Expertise» no se añade como texto: a la ficha llega lo elegido, con sus pericias
-  const nuevos: HabilidadPj[] = g.rasgos.filter((r) => !yaTiene.has(idRasgoClase(clase, r.nombre)) && !(g.experto && r.nombre === 'Expertise')).map((r) => rasgoDeClase(clase, r, ids()));
+  const quita = new Set(rasgosQueQuita(subDeClase(clase), d.elecciones));
+  const nuevos: HabilidadPj[] = g.rasgos.filter((r) => !quita.has(r.nombre) && !yaTiene.has(idRasgoClase(clase, r.nombre)) && !(g.experto && r.nombre === 'Expertise')).map((r) => rasgoDeClase(clase, r, ids()));
   if (g.experto) nuevos.push(rasgoExperto(clase, nivel, d.experto ?? [], ids()));
   // Los conjuros elegidos de los rasgos que los dan (Arcano místico, «Savant»…)
   for (const x of g.conjurosRasgo) nuevos.push(...rasgosDeConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos]));
@@ -453,7 +466,7 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
   p = { ...p, habilidades: [...(p.habilidades ?? []), ...nuevos] };
   // Los conjuros de la raza y las dotes que se desbloquean con el nivel de personaje (el Suggestion del yuan-ti a nivel 3)
   // y los que la subclase da siempre preparados (el dominio del clérigo, el juramento del paladín…)
-  const alDia = (q: Personaje) => conConjurosDeSubclase(cat, conjurosAlDia(q, [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids), ids);
+  const alDia = (q: Personaje) => conConjurosDeSubclase(cat, conjurosAlDia(conCarOrigen(cat, conTamanoDeNivel(q), d.carOrigen), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids), ids);
   // Lo que continúa una elección de la clase (los golpes benditos mejorados siguen a los del nivel 7)
   const comoSub = subDeClase(clase);
   for (const regla of reglasDe(comoSub).filter((r) => r.sigue && r.nivel === nivel)) {
@@ -470,6 +483,14 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
     if (sigue) p = { ...p, habilidades: [...(p.habilidades ?? []), sigue] };
   }
   return alDia(sinMenus(p, g.subclase));
+}
+
+/** Con las características elegidas para los conjuros de su raza y sus dotes. */
+export function conCarOrigen(cat: Catalogo, p: Personaje, elegidas: DecisionesNivel['carOrigen']): Personaje {
+  return Object.entries(elegidas ?? {}).reduce((q, [id, car]) => {
+    const x = [...cat.razas, ...cat.dotes, ...cat.opciones].find((y) => y.id === id);
+    return x ? elegirCarConjuros(q, id, car, carsAElegir(listaDe(x, eleccionPrevia(x, q.habilidades ?? [], cat.conjuros)))) : q;
+  }, p);
 }
 
 /** Las clases en las que ese personaje puede subir: las suyas del compendio y, como multiclase, las demás. */
