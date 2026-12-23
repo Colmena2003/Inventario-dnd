@@ -8,6 +8,8 @@ export default {
     { tipo: 'nuevo', texto: 'Olvidar un hechizo para aprender otro está ahí mismo: pulsa «Olvidar» en uno de los tuyos y elige cuál entra. Sale en las clases que lo permiten (brujo, hechicero, bardo, explorador de 2014, Caballero sobrenatural, Embaucador arcano…) y puedes echarte atrás.' },
     { tipo: 'arreglo', texto: 'El mago de 2024 apunta en su libro los hechizos que dice el manual: seis al empezar y dos por nivel. Con la escuela elegida suma otro de ella cada vez que alcanza un nivel nuevo de espacios.' },
     { tipo: 'arreglo', texto: 'Dominio de conjuros y Conjuros insignia del mago enseñan primero los de tu libro. Los Secretos mágicos del bardo ya no te ofrecen los que tienes.' },
+    { tipo: 'arreglo', texto: 'Brujo de 2024: Agonizing Blast, Repelling Blast y Eldritch Spear te dejan elegir a qué truco se aplican, y puedes cogerlas otra vez para otro.' },
+    { tipo: 'arreglo', texto: 'Si una dote, un don épico o una invocación pide algo más (repartir un punto, elegir un truco), sale encima de la lista. Antes había que bajar hasta el final para verlo.' },
     { tipo: 'cambio', texto: 'Al bajar de nivel también ves lo que vuelve a la ficha.' },
   ],
 } satisfies Novedad;

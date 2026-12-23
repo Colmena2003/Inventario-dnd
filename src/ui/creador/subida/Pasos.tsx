@@ -9,7 +9,8 @@ import { NOMBRE_HAB } from '../../../domain/catalogo';
 import type { EntradaClase, RasgoClase } from '../../../domain/compendio';
 import { hoja } from '../../../domain/hoja';
 import { esCambioDeConjuro, magiaDeNivel, type MagiaNivel } from '../../../domain/magiaNivel';
-import { motivoOpcion, rasgosDelNivel, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
+import { fichaDeOpcion, motivoOpcion, rasgosDelNivel, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
+import { eligeTruco } from '../../../domain/trucoInvocacion';
 import { numerosDeNivel } from '../../../domain/rehacerNivel';
 import { conSigno, nivelTotal } from '../../../domain/reglas';
 import type { Habilidad, Personaje } from '../../../domain/tipos';
@@ -210,7 +211,8 @@ function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocup
     if (c.eleccion) {
       const tiene = new Set((antes.habilidades ?? []).map((h) => h.nombre));
       const ya = new Set(Object.values(d.elecciones ?? {}).flat().map((o) => o.nombre));
-      return piezasDeOpciones(c.eleccion, (o) => (o.nombre === sale.h.nombre ? 'Es la que sale' : tiene.has(o.nombre) ? 'Ya la tienes' : ya.has(o.nombre) ? 'La has elegido en este nivel' : motivoOpcion(cat, o, g.nivel, antes, d)));
+      return piezasDeOpciones(c.eleccion, (o) => (eligeTruco(fichaDeOpcion(cat, c.eleccion!, o.nombre)?.id ?? '') && !ya.has(o.nombre) ? motivoOpcion(cat, o, g.nivel, antes, d) // se repite con otro truco
+        : o.nombre === sale.h.nombre ? 'Es la que sale' : tiene.has(o.nombre) ? 'Ya la tienes' : ya.has(o.nombre) ? 'La has elegido en este nivel' : motivoOpcion(cat, o, g.nivel, antes, d)));
     }
     return [];
   }, [sale, c, antes, d, cat, g.nivel]);
@@ -230,8 +232,8 @@ function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocup
               <h5><s>{sale.h.nombre}</s><Icono d={UI.flecha} size={14} />{(e?.opcion?.nombre ?? entran.find((x) => x.id === e?.pericia)?.nombre) || 'elige qué entra'}</h5>
               <Selector max={1} simple={!!c.pericias} cosa={c.eleccion ? cosaDe(c.eleccion) : ['habilidad', 'habilidades']} piezas={entran} soloLibres={!!c.eleccion}
                 elegidos={[c.eleccion ? e?.opcion?.nombre : e?.pericia].filter((x): x is string => !!x)}
-                onCambio={([id]) => poner({ fuera: e!.fuera, ...(id ? (c.eleccion ? { opcion: { nombre: id } } : { pericia: id as Habilidad }) : {}) })} />
-              {c.eleccion && e?.opcion && <LoQuePideOpcion cat={cat} eleccion={c.eleccion} o={e.opcion} antes={antes} nivelPj={nivelTotal(antes) + 1} amplia onCambio={(opcion) => poner({ ...e, opcion })} />}
+                onCambio={([id]) => poner({ fuera: e!.fuera, ...(id ? (c.eleccion ? { opcion: { nombre: id } } : { pericia: id as Habilidad }) : {}) })}
+                pide={c.eleccion && e?.opcion && <LoQuePideOpcion cat={cat} d={d} eleccion={c.eleccion} o={e.opcion} antes={antes} nivelPj={nivelTotal(antes) + 1} amplia onCambio={(opcion) => poner({ ...e, opcion })} />} />
             </div>
           )}
         </>

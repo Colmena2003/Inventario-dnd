@@ -21,6 +21,7 @@ import { competenciasMulticlase } from './multiclase';
 import { modificador, nivelTotal } from './reglas';
 import { conConjurosDeSubclase } from './conjurosSubclase';
 import { claseDelCompendio, conSubclase, slug } from './subclases';
+import { conTruco, sinTruco } from './trucoInvocacion';
 import { conTamanoDeNivel } from './usosRaza';
 import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje } from './tipos';
 
@@ -255,6 +256,8 @@ export function motivoOpcion(cat: Catalogo, o: OpcionClase, nivel: number, p?: P
   if (o.nivel && o.nivel > nivel) return `Desde el nivel ${o.nivel}`;
   const falta = pactoQueFalta(o, p, d) ?? opcionQueFalta(cat, o, p, d);
   if (falta) return falta;
+  const ficha = cat.opciones.find((x) => x.nombre === o.nombre), truco = ficha && sinTruco(cat, ficha, p, d);
+  if (truco) return truco;
   if (/Truco Eldritch Blast/.test(o.prerrequisito ?? '')) {
     const nuevos = [...(d?.conjuros ?? []), ...Object.values(d?.cambios ?? {}).map((c) => c.conjuro)];
     if (!(p?.habilidades ?? []).some((h) => h.nombre === 'Eldritch Blast') && !cat.conjuros.some((x) => x.nombre === 'Eldritch Blast' && nuevos.includes(x.id))) return 'Pide el truco Eldritch Blast';
@@ -269,7 +272,7 @@ function faltaEnOpcion(cat: Catalogo, eleccion: EleccionClase, o: OpcionElegida,
   if (opcion.nivel && opcion.nivel > nivel) return [`${o.nombre}: se puede desde el nivel ${opcion.nivel}`];
   const pide = pactoQueFalta(opcion, p, d) ?? opcionQueFalta(cat, opcion, p, d);
   if (pide) return [`${o.nombre}: ${pide.charAt(0).toLowerCase()}${pide.slice(1)}`];
-  const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
+  const base = fichaDeOpcion(cat, eleccion, o.nombre), ficha = base && conTruco(cat, base, p, d, o.opcion);
   if (yaTiene.has(o.nombre) && !ficha?.repetible) return [`${tituloEleccion(eleccion)}: ya tiene ${o.nombre}`];
   if (!ficha) return [];
   const falta: string[] = [];
@@ -330,7 +333,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
   for (const { eleccion, nuevas } of g.elecciones) {
     const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
     if (eleccion.opcional && !elegidas.length) continue;
-    if (elegidas.length !== nuevas || new Set(elegidas.map((o) => o.nombre)).size !== nuevas) { falta.push(`${tituloEleccion(eleccion)}: elige ${nuevas}`); continue; }
+    if (elegidas.length !== nuevas || new Set(elegidas.map((o) => o.nombre)).size !== nuevas) { falta.push(`${tituloEleccion(eleccion)}: elige ${elegidas.length && elegidas.length < nuevas ? `${nuevas - elegidas.length} más` : nuevas}`); continue; }
     for (const o of elegidas) falta.push(...faltaEnOpcion(cat, eleccion, o, g.nivel, nivelPj, yaTiene, p, d));
   }
   falta.push(...faltaAlCambiar(cat, g, d, p));
@@ -442,7 +445,7 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
       }
       const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
       if (ficha) {
-        const [rasgo, ...conjuros] = conDote(ficha, o);
+        const [rasgo, ...conjuros] = conDote(conTruco(cat, ficha, p0, d, o.opcion), o);
         nuevos.push({ ...rasgo, tipo: deSubclase ? 'subclase' : ficha.categoria === 'dote' ? 'dote' : 'clase' }, ...conjuros);
         continue;
       }
@@ -454,7 +457,7 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
     for (const c of cambiosDeNivel(cat, g, p0)) {
       const o = d.cambios[c.id]?.opcion, sale = saleDe(c, d.cambios[c.id])?.h;
       if (!c.eleccion || !o || !sale) continue;
-      const ficha = fichaDeOpcion(cat, c.eleccion, o.nombre);
+      const entra = fichaDeOpcion(cat, c.eleccion, o.nombre), ficha = entra && conTruco(cat, entra, p0, d, o.opcion);
       if (!ficha) { nuevos.push(rasgoSinFicha(clase, c.eleccion, o, sale.tipo, ids())); continue; }
       // La que dio una dote (Eldritch Adept) sigue siendo suya, y sus conjuros, de la característica que se eligió con ella
       const [rasgo, ...conjuros] = conDote(c.dote ? conCaracteristica(ficha, carDeDote(p0, c.dote, sale)) : ficha, o);

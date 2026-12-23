@@ -284,6 +284,15 @@ describe('Explosión agonizante (invocación): CAR al daño de Eldritch Blast', 
     });
   }
 
+  it('2024: con otro truco elegido suma en ese y no en Eldritch Blast', () => {
+    const { e, p: p0 } = mesa('Brujo', 5);
+    const eb = conjuro('Eldritch Blast', '2024'), toque = conjuro('Chill Touch', '2024');
+    const p = { ...p0, habilidades: [{ ...inv('opcion:agonizing-blast-2024'), opcionElegida: 'Chill Touch' }, eb, toque] };
+    const e1 = conFicha(e, p);
+    expect(vistaLanzamiento(e1, p, toque, 0).pasivas).toEqual(['Agonizing Blast: +3 al daño necrótico']);
+    expect(vistaLanzamiento(e1, p, eb, 0).pasivas).toBeUndefined();
+  });
+
   it('un personaje que ya tenía la invocación sin mecánicas (de antes) también la aplica', () => {
     const { e, p: p0 } = mesa('Brujo', 5);
     const eb = conjuro('Eldritch Blast');

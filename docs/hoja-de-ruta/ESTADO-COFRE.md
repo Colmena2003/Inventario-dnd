@@ -58,6 +58,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   niveles 5, 7, 9, 11, 13, 15 y 17, y esos van al libro sin contar como siempre preparados. Los niveles guardados de antes se rehacen sin pedir lo que falta (`deAntes`).
 - **Rasgos que eligen conjuro** (`marcaDeRasgo`): bloquean lo que ya se tiene; Dominio de conjuros y Conjuros insignia avisan si no está en el libro.
 - **Detalles**: avisos y títulos en español, las invocaciones repetidas dicen su truco, las características que bajan salen en rojo y al bajar se ve lo que vuelve.
+- **Invocaciones de un truco** (`domain/trucoInvocacion.ts`): Agonizing Blast, Repelling Blast y Eldritch Spear de 2024 piden el truco (de brujo, que sepa y que valga) y se
+  repiten con otro. Los niveles de antes, sin truco apuntado, siguen con Eldritch Blast. True Strike no se ofrece: su daño es el del arma. El alcance de Eldritch Spear es nota.
+- **Lo que pide lo elegido** (`pide` en `Selector.tsx`): los puntos de una dote o un don y el truco de una invocación salen encima de la lista, no debajo.
 - **Queda a mano**: un mago de 2024 creado antes no recibe solo los conjuros que le faltaban en el libro; se añaden con «Elegir conjuros» o rehaciendo el nivel.
 
 **2026-12-22 · Los PV siguen a la Constitución** (rama `claude/project-thread-1nfbvr`, sin SQL).
