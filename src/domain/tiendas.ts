@@ -131,6 +131,8 @@ export interface Tienda {
   de?: string;
   /** Su vendedor, puesto en el mapa (cosasMapa.ts): un clic en él abre la tienda. */
   mapa?: SitioMapa;
+  /** O la lleva una criatura del mapa (el id de la instancia): su ficha es la vendedora y la tienda va con ella. */
+  enCriatura?: string;
   creada: number;
   actualizada: number;
 }

@@ -676,6 +676,14 @@ async function main() {
     const suelta = await jug.hacer(codigo, { tipo: 'mover-objeto', objetoId: 'os-1', destino: { propietario: { tipo: 'suelo', escenaId: 'esc-botin', x: 4, y: 4 } } });
     await dm.bajar(codigo);
     comprobar('el jugador lo coge y lo vuelve a dejar en otra casilla', coge.ok && suelta.ok && (dm.estado.objetos.find((o) => o.id === 'os-1')?.propietario as { x?: number } | undefined)?.x === 4, JSON.stringify({ coge, suelta }));
+    const dinero = { ppt: 0, po: 3, pe: 0, pp: 0, pc: 0 };
+    const antesPo = dm.estado.party.tesoro.po;
+    const dejaPo = await jug.hacer(codigo, { tipo: 'soltar-monedas', bolsa: 'tesoro', monedas: dinero, sitio: { escenaId: 'esc-botin', x: 4, y: 4 }, objetoId: 'os-po' });
+    await dm.bajar(codigo);
+    const enElSuelo = dm.estado.objetos.some((o) => o.id === 'os-po') && dm.estado.party.tesoro.po === antesPo - 3;
+    const cogePo = await jug.hacer(codigo, { tipo: 'coger-monedas', objetoId: 'os-po', bolsa: { personajeId: pj2.id } });
+    await dm.bajar(codigo);
+    comprobar('el jugador deja monedas en el suelo y las coge para su bolsa', dejaPo.ok && enElSuelo && cogePo.ok && !dm.estado.objetos.some((o) => o.id === 'os-po'), JSON.stringify({ dejaPo, enElSuelo, cogePo }));
     const ensena = await dm.hacer(codigo, { tipo: 'editar-escena', escenaId: 'esc-botin-prep', cambios: { visible: true } });
     await jug.leer(codigo);
     comprobar('al enseñar la escena preparada, llegan su botín y su cofre', ensena.ok && jug.estado.objetos.some((o) => o.id === 'os-2') && !!jug.estado.cofres?.some((c) => c.id === 'co-l'), JSON.stringify(ensena));

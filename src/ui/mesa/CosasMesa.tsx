@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
 import { textoSalida, tierVisto, type Cofre } from '../../domain/cofres';
+import { CLAVES } from '../../domain/monedas';
 import { cosasDeEscena, enSuelo, motivoAlcance, type Monton, type SitioMapa } from '../../domain/cosasMapa';
 import type { Escena } from '../../domain/escenas';
 import { herramientasDe } from '../../domain/herramientas';
@@ -19,7 +20,8 @@ import { useAvisar } from '../avisos';
 import { useDetalle } from '../detalleCtx';
 import { DibujoCofre } from '../DibujoCofre';
 import { UI } from '../iconos';
-import { Icono, ImagenObjeto } from '../piezas';
+import { ICONO_BOLSA } from '../BolsaMonedas';
+import { fmtNum, Icono, ImagenObjeto, Moneda } from '../piezas';
 import { TarjetaCofre } from '../TarjetaCofre';
 import { Token } from '../Token';
 import { useAreaViva } from './AreaMesa';
@@ -33,10 +35,12 @@ const UMBRAL = 0.25;
 
 type Abierta = { que: 'cofre' | 'tienda'; id: string } | { que: 'monton'; clave: string } | null;
 
-export function CosasMesa({ escena, g, esDm, campo, quieto, control }: {
+export function CosasMesa({ escena, g, esDm, campo, quieto, control, enCriatura }: {
   escena: Escena | undefined; g: Rejilla; esDm: boolean; campo: Campo | null;
   /** Hay una herramienta del mapa en la mano: se ven, pero no se tocan. */
   quieto: boolean; control: MutableRefObject<ControlTablero | null>;
+  /** La criatura que hay en una casilla: al soltar en ella un vendedor, la lleva ella. */
+  enCriatura: (x: number, y: number) => string | undefined;
 }) {
   const { estado, rol, hacerMesa, mover } = useCofre();
   const avisar = useAvisar();
@@ -54,7 +58,11 @@ export function CosasMesa({ escena, g, esDm, campo, quieto, control }: {
     if (m) avisar(m, true);
     return !m;
   };
-  const colocar = (cosa: 'cofre' | 'tienda', cosaId: string) => (x: number, y: number) => hacerMesa({ tipo: 'poner-cosa', cosa, cosaId, sitio: { escenaId: escena.id, x, y } });
+  const colocar = (cosa: 'cofre' | 'tienda', cosaId: string) => (x: number, y: number) => {
+    const c = cosa === 'tienda' ? enCriatura(x, y) : undefined;
+    const m = hacerMesa({ tipo: 'poner-cosa', cosa, cosaId, sitio: c ? null : { escenaId: escena.id, x, y }, ...(c ? { instanciaId: c } : {}) });
+    if (m) avisar(m, true);
+  };
   const comun = { g, quieto: quieto || !!area, control };
   const tocarCofre = (c: Cofre) => {
     if (abierta?.que === 'cofre' && abierta.id === c.id) { cerrar(); return; }
@@ -94,7 +102,7 @@ export function CosasMesa({ escena, g, esDm, campo, quieto, control }: {
           onMenu={esDm ? () => setAbierta({ que: 'monton', clave: m.clave }) : undefined}
           onColocar={esDm ? (x, y) => { for (const o of m.objetos) mover(o.id, { propietario: enSuelo({ escenaId: escena.id, x, y }) }, undefined, o.propietario); } : undefined}>
           <span className={`cm-saco ${m.objetos.length === 1 ? CLASE_RAREZA[m.objetos[0].rareza] : ''}`}>
-            {m.objetos.length === 1 ? <ImagenObjeto o={m.objetos[0]} /> : <Icono d={UI.cofre} size={Math.round(g.px * 0.34)} />}
+            {m.objetos.every((o) => o.monedas) ? <Icono d={ICONO_BOLSA} size={Math.round(g.px * 0.34)} /> : m.objetos.length === 1 ? <ImagenObjeto o={m.objetos[0]} /> : <Icono d={UI.cofre} size={Math.round(g.px * 0.34)} />}
           </span>
           {(m.objetos.length > 1 || m.objetos[0].cantidad > 1) && <b className="cm-n">{m.objetos.length > 1 ? m.objetos.length : `×${m.objetos[0].cantidad}`}</b>}
         </Cosa>
@@ -118,7 +126,7 @@ function Cosa({ sitio, g, clase, titulo, callada, quieto, control, onClic, onMen
   const soltar = () => { inicio.current = null; setD(null); };
   const estilo: CSSProperties = { left: g.ox + (sitio.x + (d?.x ?? 0)) * g.px, top: g.oy + (sitio.y + (d?.y ?? 0)) * g.px, width: g.px, height: g.px };
   return (
-    <button type="button" className={`cm ${clase} ${quieto ? 'quieta' : ''} ${d ? 'arrastrando' : ''}`} style={estilo} title={d || callada ? undefined : titulo} aria-label={titulo}
+    <button type="button" className={`cm ${clase} ${quieto ? 'quieta' : ''} ${d ? 'arrastrando' : ''}`} style={estilo} title={d || callada ? undefined : titulo} aria-label={titulo} aria-expanded={callada}
       onPointerDown={(e) => {
         // El botón central y la mano mueven el mapa, como sobre las fichas
         if (e.button !== 0) return;
@@ -204,18 +212,21 @@ function PanelTienda({ t, g, onCerrar }: { t: Tienda; g: Rejilla; onCerrar: () =
   );
 }
 
+/** Solo hay monedas: sin personaje van a la bolsa común, no al alijo. */
+const soloMonedas = (l: Objeto[]) => l.every((o) => o.monedas);
+
 /** Lo que hay en una casilla: cada cosa se coge con un clic. El Máster elige a quién se lo da. */
 function PanelMonton({ m, g, esDm, pjId, onCerrar }: { m: Monton; g: Rejilla; esDm: boolean; pjId?: string; onCerrar: () => void }) {
-  const { estado, mover, visibilidad } = useCofre();
+  const { estado, mover, cogerMonedas, visibilidad } = useCofre();
   const avisar = useAvisar();
   const detalle = useDetalle();
   const [para, setPara] = useState(pjId ?? '');
   const destino: Propietario = para ? { tipo: 'personaje', id: para } : { tipo: 'alijo' };
-  const quien = para ? primerNombre(estado.personajes.find((p) => p.id === para)?.nombre ?? '') : 'el alijo';
+  const quien = para ? primerNombre(estado.personajes.find((p) => p.id === para)?.nombre ?? '') : soloMonedas(m.objetos) ? 'la bolsa común' : 'el alijo';
   const coger = (lista: Objeto[]) => {
     const cogidos: string[] = [];
     for (const o of lista) {
-      const v = mover(o.id, { propietario: destino }, undefined, o.propietario);
+      const v = o.monedas ? cogerMonedas(o.id, para ? { personajeId: para } : 'tesoro') : mover(o.id, { propietario: destino }, undefined, o.propietario);
       if (!v.ok) { avisar(v.motivo, true); break; }
       cogidos.push(o.nombre);
     }
@@ -228,17 +239,22 @@ function PanelMonton({ m, g, esDm, pjId, onCerrar }: { m: Monton; g: Rejilla; es
         {puede && (
           <select value={para} onChange={(e) => setPara(e.target.value)} aria-label="Para quién">
             {(esDm ? estado.personajes : estado.personajes.filter((p) => p.id === pjId)).map((p) => <option key={p.id} value={p.id}>Para {primerNombre(p.nombre)}</option>)}
-            <option value="">Para el alijo</option>
+            <option value="">{soloMonedas(m.objetos) ? 'Para la bolsa común' : 'Para el alijo'}</option>
           </select>
         )}
       </div>
       <ul className="cm-lista">
         {m.objetos.map((o) => (
           <li key={o.id} className={CLASE_RAREZA[o.rareza]}>
-            <button type="button" className="cm-obj" title="Ver su ficha" onClick={() => detalle.verObjeto(o)}>
+            {o.monedas ? (
+              <span className="cm-monedas">
+                {CLAVES.filter((k) => o.monedas![k]).map((k) => <span key={k}><b>{fmtNum(o.monedas![k])}</b><Moneda k={k} tam={24} /></span>)}
+                {o.acceso === 'ninguno' && <small>escondidas</small>}
+              </span>
+            ) : <button type="button" className="cm-obj" title="Ver su ficha" onClick={() => detalle.verObjeto(o)}>
               <span className="cm-img"><ImagenObjeto o={o} /></span>
               <span><b>{o.nombre}</b>{(o.cantidad > 1 || o.acceso === 'ninguno') && <small>{[o.cantidad > 1 ? `×${o.cantidad}` : '', o.acceso === 'ninguno' ? 'escondido' : ''].filter(Boolean).join(' · ')}</small>}</span>
-            </button>
+            </button>}
             {puede && <button type="button" className="btn sec peq" onClick={() => coger([o])}>Coger</button>}
           </li>
         ))}

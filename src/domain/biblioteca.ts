@@ -32,7 +32,7 @@ export const objetosDeFicha = (e: Estado, fichaId: string) => e.objetos.filter((
  */
 export function registrarEnBiblioteca(e: Estado, objetoId: string, ahora = Date.now()): Estado {
   const o = e.objetos.find((x) => x.id === objetoId);
-  if (!o) return e;
+  if (!o || o.monedas) return e; // las monedas del suelo (cosasMapa.ts) no son una ficha
   const lista = e.biblioteca ?? [];
   const f = fichaDe(e, o);
   const dueno = nombreDe(e, o.propietario);
