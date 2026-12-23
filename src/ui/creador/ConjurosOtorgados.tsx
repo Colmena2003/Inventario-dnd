@@ -107,10 +107,12 @@ export function VentanaConjuros({ titulo, origen, opciones, elegidos, max, onCam
  * Los conjuros que da una raza o una dote y lo que piden elegir. `nivelPj` decide qué fijos llegan ya y qué huecos se
  * eligen ahora; `listaFija` es la lista que ya decide otra cosa (el trasfondo de 2024 fija la del Iniciado en la magia).
  */
-export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija, enLinea }: {
+export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija, enLinea, soloElegir }: {
   x: ConConjuros; cat: Pick<Catalogo, 'conjuros'>; valor?: Eleccion; onCambio: (v: Eleccion) => void; nivelPj: number; listaFija?: number;
   /** Los conjuros a la vista en vez de tras un botón: la subida de nivel, que dedica un paso a cada cosa. */
   enLinea?: boolean;
+  /** Solo lo que se decide: los fijos ya se ven en otro sitio (la tabla de conjuros de la raza). */
+  soloElegir?: boolean;
 }) {
   const [abierto, setAbierto] = useState<number | null>(null);
   const el: EleccionConjuros = { ...valor?.conjuros, ...(listaFija != null ? { lista: listaFija } : {}) };
@@ -123,6 +125,7 @@ export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija,
   const varias = x.conjuros.length > 1 && listaFija == null;
   const cars = carsAElegir(l);
   const car = caracteristicaDe(l, { ...valor, conjuros: el });
+  if (soloElegir && !varias && !cars.length && !l?.conjuros.some((c) => c.elige)) return null;
 
   return (
     <div className="cw-otorgados">
@@ -154,6 +157,7 @@ export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija,
               const tarde = c.desde > nivelPj;
               const uso = `${textoUso(c)}${c.desde > 1 ? ` · desde nivel ${c.desde}` : ''}`;
               if (c.nombre) {
+                if (soloElegir) return null;
                 const s = ficha(c);
                 return s ? <CartaConjuro key={i} s={s} sub={uso} apagada={tarde} /> : <li key={i} className="cw-ot-conj apagada"><span className="cw-carta-txt"><b>{c.nombre}</b><small>{uso}</small></span></li>;
               }
