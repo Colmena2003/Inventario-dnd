@@ -20,8 +20,9 @@ const ICONO_NUMERO: [RegExp, string][] = [
 const iconoNumero = (clave: string) => (clave.startsWith('car:') ? iconoCar(clave.slice(4) as (typeof CARS)[number]) : iconoBg3Archivo(ICONO_NUMERO.find(([re]) => re.test(clave))?.[1] ?? 'generic-feature'));
 
 /** Los números que cambian, de más a menos importantes: icono, qué es, antes y ahora. */
-export function Numeros({ a, b, sin = [] }: { a: FotoPersonaje; b: FotoPersonaje; sin?: string[] }) {
-  const l = compararFotos(a, b).filter((x) => !sin.some((s) => x.clave.startsWith(s)));
+export function Numeros({ a, b, sin = [], solo }: { a: FotoPersonaje; b: FotoPersonaje; sin?: string[]; /** Solo los que empiecen así. */ solo?: string[] }) {
+  const empieza = (l: string[], clave: string) => l.some((s) => clave.startsWith(s));
+  const l = compararFotos(a, b).filter((x) => !empieza(sin, x.clave) && (!solo || empieza(solo, x.clave)));
   if (!l.length) return null;
   return (
     <ul className="sn-numeros">

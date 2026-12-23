@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fotoDe, hitosDeClase, pasosDeNivel, rasgosNuevos, vistaPrevia, type PasoNivel } from '../../domain/avanceNivel';
+import { magiaDeNivel } from '../../domain/magiaNivel';
 import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, rehacerNivel as rehacerNivelMotor, rehacibles } from '../../domain/rehacerNivel';
 import { motivoRehacer } from '../../domain/reglasMesa';
@@ -20,12 +21,13 @@ import { IconoRasgo } from '../glifos';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
-import { DecisionEleccion, DecisionExperto, DecisionMejora, DecisionSubclase, ElegirConjuros, useCatalogo } from './piezasCreador';
+import { DecisionEleccion, DecisionExperto, DecisionMejora, DecisionSubclase, useCatalogo } from './piezasCreador';
 import { Selector } from './Selector';
 import { EdicionDelTexto } from '../TablasRasgo';
 import { Cinta, type NodoCinta } from './subida/Cinta';
 import { elegidoEn, IconoPaso, type Elegido } from './subida/elegido';
 import { Final, Grupo } from './subida/Final';
+import { lemaMagia, PasoMagia, TuMagia } from './subida/Magia';
 import { PasoOrigenNivel } from './subida/Origen';
 import { PasoCambios, PasoGanas, PasoResumen, PasoVida, type ModoPv } from './subida/Pasos';
 import { notaEleccion, temaDe } from './subida/temas';
@@ -54,7 +56,7 @@ const nota = (x: PasoNivel): string | undefined => ({
   vida: 'Lo que aguantas. Tu Constitución se suma a cada nivel.',
   origen: 'Lo que te viene de quien eres, sea cual sea tu clase.',
   subclase: 'El camino que marca lo que serás hasta el nivel 20.',
-  conjuros: 'Los nuevos quedan en tu pestaña de conjuros.',
+  conjuros: undefined,
   'rasgo-conjuros': 'Los da este rasgo, aparte de los de tu clase.',
   eleccion: x.opcional ? 'Regla opcional de Tasha: elígela si tu mesa la usa, o sigue sin tocarla.' : x.eleccion && notaEleccion(x.eleccion.eleccion),
   experto: 'Tu competencia cuenta doble en lo que elijas.',
@@ -83,6 +85,9 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const [saliendo, setSaliendo] = useState(false);
   /** El personaje de antes de confirmar: mientras lo haya, se enseña el resultado. */
   const [fin, setFin] = useState<{ estado: Estado; p: Personaje; titulo: string; claseId: string; subio: boolean } | null>(null);
+  /** El conjuro abierto y el nivel de conjuro que se mira en el paso «Conjuros»: los comparten el menú y «Tu magia». */
+  const [mirando, setMirando] = useState<string | null>(null);
+  const [nivelConjuro, setNivelConjuro] = useState<number | null>(null);
   const centro = useRef<HTMLDivElement>(null);
 
   // Con algo ya elegido, cerrar pregunta antes: Escape o un clic fuera no tiran el trabajo
@@ -101,6 +106,8 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   // La característica de los conjuros de raza se pide aquí y no en la regla: los niveles de antes se rehacen sin ella
   const falta = useMemo(() => (cat && g ? [...faltaMulticlase(antes, g.clase, d), ...faltaEnNivel(cat, g, d, antes), ...(pasos.find((x) => x.tipo === 'origen')?.falta ?? [])] : []), [cat, g, d, antes, pasos]);
   const iPaso = Math.max(0, pasos.findIndex((x) => x.id === pasoId)), paso = pasos[iPaso] as PasoNivel | undefined;
+  const enMagia = paso?.tipo === 'conjuros';
+  const magia = useMemo(() => (cat && g && enMagia ? magiaDeNivel(cat, g, antes, d) : null), [cat, g, enMagia, antes, d]);
   // Clases escritas a mano que no están en el compendio: no se pueden subir desde aquí
   const sinCompendio = cat ? p.clases.filter((c) => !claseDelCompendio(cat.clases, c.clase, cat.edicion)) : [];
   const sinPermiso = motivoRehacer(estado, rol?.tipo === 'dm');
@@ -117,7 +124,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   // En los puntos de golpe manda ese nivel suelto, también al rehacer uno de antes
   const pvs = useMemo(() => (cat && g ? { antes: fotoDe(estado, antes).pv, ahora: fotoDe(estado, vistaPrevia(estado, antes, cat, g, d)).pv } : null), [cat, g, estado, antes, d]);
 
-  const limpiar = () => { setD({}); setModoPv('fijo'); setTirado(null); setMarcados([]); setError(null); setPasoId('clase'); setVistos(new Set(['clase'])); setTocado(false); setSaliendo(false); };
+  const limpiar = () => { setD({}); setModoPv('fijo'); setTirado(null); setMarcados([]); setError(null); setPasoId('clase'); setVistos(new Set(['clase'])); setTocado(false); setSaliendo(false); setMirando(null); setNivelConjuro(null); };
   const elegirNivel = (i: number) => {
     const n = guardados.find((x) => x.i === i)!.n;
     limpiar(); setCual(i); setD(n.d); setModoPv(n.d.pv != null ? 'mano' : 'fijo');
@@ -127,7 +134,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const ultimo = guardados.at(-1)?.i;
   useEffect(() => { if (modo === 'rehacer' && cual == null && ultimo != null && !fin) elegirNivel(ultimo); }, [modo, cual, ultimo, fin]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambiar = (x: DecisionesNivel) => { setError(null); setTocado(true); setD(x); };
-  const ir = (id: string) => { setPasoId(id); setVistos((v) => new Set([...v, id])); setSaliendo(false); centro.current?.scrollTo({ top: 0 }); };
+  const ir = (id: string) => { setPasoId(id); setVistos((v) => new Set([...v, id])); setSaliendo(false); setMirando(null); setNivelConjuro(null); centro.current?.scrollTo({ top: 0 }); };
 
   const tirarPv = async () => {
     if (!g || tirando) return;
@@ -187,7 +194,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
       case 'vida': return <PasoVida g={g} d={d} modCon={hoja(estado, antes).mod.con} pvAntes={pvs!.antes} pvAhora={pvs!.ahora} modo={modoPv} tirado={tirado} tirando={tirando} onFijo={() => { setModoPv('fijo'); cambiar({ ...d, pv: undefined }); }} onTirar={() => void tirarPv()} onMano={(pv) => { setModoPv('mano'); cambiar({ ...d, pv }); }} />;
       case 'origen': return <PasoOrigenNivel l={paso.origen!} antes={antes} d={d} onCambio={cambiar} />;
       case 'subclase': return <DecisionSubclase cat={cat} g={g} d={d} onCambio={cambiar} />;
-      case 'conjuros': return <ElegirConjuros cat={cat} g={g} antes={antes} d={d} valor={d.conjuros} yaTiene={new Set((antes.habilidades ?? []).map((h) => h.compendioId))} onCambio={(conjuros) => cambiar({ ...d, conjuros })} />;
+      case 'conjuros': return magia && <PasoMagia cat={cat} g={g} antes={antes} m={magia} d={d} onCambio={cambiar} nivel={nivelConjuro} onNivel={setNivelConjuro} mirando={mirando} onMirar={setMirando} />;
       case 'rasgo-conjuros': { const x = paso.conjurosRasgo!; return <ConjurosDeEntrada x={x} cat={cat} nivelPj={nivelPj} enLinea valor={{ conjuros: d.conjurosRasgo?.[x.id] }} onCambio={(v) => cambiar({ ...d, conjurosRasgo: { ...d.conjurosRasgo, [x.id]: v.conjuros ?? {} } })} />; }
       case 'eleccion': return <DecisionEleccion cat={cat} g={g} x={paso.eleccion!} d={d} onCambio={cambiar} antes={antes} nivelPj={nivelPj} amplia />;
       case 'experto': return <DecisionExperto g={g} antes={antes} d={d} onCambio={cambiar} />;
@@ -231,7 +238,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                     </ol>
                   </nav>
                 )}
-                <div className="sn-centro" ref={centro}>
+                <div className={`sn-centro ${enMagia ? 'magia' : ''}`} ref={centro}>
                   {!!sinCompendio.length && <p className="cr-aviso">{sinCompendio.map((c) => c.clase).join(', ')} no está en el compendio de esta edición: esa clase se sube a mano en la ficha.</p>}
                   {modo === 'bajar' && bajada ? (
                     <div className="sn-paso">
@@ -251,13 +258,14 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                     </div>
                   ) : paso && (
                     <div className={`sn-paso t-${paso.tipo}`} key={paso.id}>
-                      {paso.tipo !== 'clase' && <header><h3>{paso.tipo === 'resumen' ? (falta.length ? 'Falta algo por decidir' : modo === 'rehacer' && !tocado ? 'Sin cambios' : 'Todo listo') : paso.titulo}</h3><p>{paso.tipo === 'resumen' ? 'Pulsa una carta para cambiarla.' : nota(paso)}</p></header>}
+                      {paso.tipo !== 'clase' && <header><h3>{paso.tipo === 'resumen' ? (falta.length ? 'Falta algo por decidir' : modo === 'rehacer' && !tocado ? 'Sin cambios' : 'Todo listo') : paso.titulo}</h3><p>{paso.tipo === 'resumen' ? 'Pulsa una carta para cambiarla.' : paso.tipo === 'conjuros' && magia ? lemaMagia(magia, g!) : nota(paso)}</p></header>}
                       <EdicionDelTexto.Provider value={cat?.edicion}>{contenido}</EdicionDelTexto.Provider>
                     </div>
                   )}
                 </div>
                 {modo === 'bajar'
                   ? <Vista p={p} a={fotoA} b={fotoB} anade={[]} />
+                  : magia && cat && g ? <TuMagia cat={cat} g={g} antes={antes} m={magia} d={d} onCambio={cambiar} estado={estado} previa={previa} a={fotoA} b={fotoB} onNivel={setNivelConjuro} onMirar={setMirando} />
                   : <Vista p={p} a={fotoA} b={fotoB} anade={anade} quita={seVan.map(deFicha)} />}
               </div>
             )}

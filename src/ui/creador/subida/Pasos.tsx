@@ -8,6 +8,7 @@ import { competenciasMulticlase, habilidadesMulti, requisitoDe } from '../../../
 import { NOMBRE_HAB } from '../../../domain/catalogo';
 import type { EntradaClase, RasgoClase } from '../../../domain/compendio';
 import { hoja } from '../../../domain/hoja';
+import { esCambioDeConjuro, magiaDeNivel, type MagiaNivel } from '../../../domain/magiaNivel';
 import { motivoOpcion, rasgosDelNivel, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
 import { numerosDeNivel } from '../../../domain/rehacerNivel';
 import { conSigno, nivelTotal } from '../../../domain/reglas';
@@ -20,7 +21,7 @@ import { iconoBg3Archivo } from '../../iconosBg3';
 import { iconoHabilidad, IconoOpcion } from '../../iconosEleccion';
 import { UI } from '../../iconos';
 import { Icono } from '../../piezas';
-import { cosaDe, ElegirHabilidades, LoQuePideOpcion, piezaConjuro, piezasDeOpciones, Rasgo } from '../piezasCreador';
+import { cosaDe, ElegirHabilidades, LoQuePideOpcion, piezasDeOpciones, Rasgo } from '../piezasCreador';
 import { Selector } from '../Selector';
 import { elegidoEn, IconoPaso, type Elegido } from './elegido';
 import { traeNivel } from './Cinta';
@@ -64,6 +65,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
   const nueva = elegida.nueva && nivelTotal(antes) > 0 ? competenciasMulticlase(elegida.clase, elegida.clase.version) : null;
   const decide = pasos.filter((x) => !['clase', 'vida', 'resumen'].includes(x.tipo) && (x.tipo !== 'origen' || x.origen!.some((o) => o.car)));
   const origen = pasos.find((x) => x.tipo === 'origen' && !x.origen!.some((o) => o.car));
+  const magia = useMemo(() => (pasos.some((x) => x.tipo === 'conjuros') ? magiaDeNivel(cat, g, antes, {}) : null), [cat, g, antes, pasos]);
   const deSub = new Set(g.rasgosSubclase);
   const luego = hitosDeClase(elegida.clase, g.subclase?.id).filter((h) => h.nivel > elegida.nivel).map((h) => ({ nivel: h.nivel, trae: traeNivel(h) })).filter((h) => h.trae.length).slice(0, 4);
   return (
@@ -108,7 +110,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
         <section className="se-parte">
           <h4>En este nivel decides</h4>
           <div className="sn-decides">
-            {decide.map((x) => <button key={x.id} type="button" onClick={() => onPaso(x.id)}><IconoPaso paso={x} g={g} /><span><b>{x.titulo}</b><small>{cuanto(x, g)}</small></span></button>)}
+            {decide.map((x) => <button key={x.id} type="button" onClick={() => onPaso(x.id)}><IconoPaso paso={x} g={g} /><span><b>{x.titulo}</b><small>{cuanto(x, g, magia)}</small></span></button>)}
           </div>
         </section>
       )}
@@ -122,7 +124,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
       )}
       <section className="se-parte">
         <h4>Rasgos nuevos</h4>
-        {g.rasgos.length + g.rasgosSubclase.length ? <RasgosNuevos key={g.clase.id + (g.subclase?.id ?? '')} rasgos={rasgosDelNivel(g, d)} subclase={deSub} cat={cat} /> : <p className="cr-nota">{decide.length ? 'Ninguno fijo: este nivel es lo que elijas.' : 'Ninguno: este nivel trae puntos de golpe y sube lo que ya tienes.'}</p>}
+        {g.rasgos.length + g.rasgosSubclase.length ? <RasgosNuevos key={g.clase.id + (g.subclase?.id ?? '')} rasgos={rasgosDelNivel(g, d)} subclase={deSub} cat={cat} /> : <p className="cr-nota">{decide.some((x) => x.tipo === 'subclase') ? 'Los que traiga la subclase que elijas.' : decide.length ? 'Ninguno fijo: este nivel es lo que elijas.' : 'Ninguno: este nivel trae puntos de golpe y sube lo que ya tienes.'}</p>}
       </section>
       {luego.length > 0 && !fija && (
         <section className="se-parte">
@@ -135,10 +137,16 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
 }
 
 /** Cuántas cosas se eligen en ese paso, en corto. */
-function cuanto(x: PasoNivel, g: Ganancia): string {
+function cuanto(x: PasoNivel, g: Ganancia, m: MagiaNivel | null): string {
   const n = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
   if (x.tipo === 'subclase') return `Entre ${g.clase.subclases?.length ?? 0}`;
-  if (x.tipo === 'conjuros') return [g.conjuros!.trucos ? n(g.conjuros!.trucos, 'truco', 'trucos') : '', g.conjuros!.modo === 'lista' ? 'Prepara los que quieras' : g.conjuros!.conjuros ? n(g.conjuros!.conjuros, 'conjuro', 'conjuros') : ''].filter(Boolean).join(' y ');
+  if (x.tipo === 'conjuros' && m) {
+    const nuevos = m.huecos.filter((h) => h.tipo !== 'cambio'), trucos = nuevos.filter((h) => h.truco).length, resto = nuevos.length - trucos;
+    const l = [trucos ? n(trucos, 'truco', 'trucos') : '', m.libre ? 'los que quieras preparar' : resto ? n(resto, 'conjuro', 'conjuros') : ''].filter(Boolean).join(' y ');
+    const cambia = m.tiene.some((y) => y.cambio && !y.motivo);
+    const t = l && cambia ? `${l}, y cambiar uno` : l || 'Cambiar uno, si quieres';
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
   if (x.tipo === 'eleccion') return `${n(x.eleccion!.nuevas, 'nueva', 'nuevas')}, entre ${x.eleccion!.eleccion.opciones?.length ?? 0}`;
   if (x.tipo === 'experto') return n(g.experto!.cuantas, 'pericia', 'pericias');
   if (x.tipo === 'mejora') return 'Dos puntos o una dote';
@@ -198,13 +206,12 @@ function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocup
   const entran = useMemo(() => {
     if (!sale) return [];
     if (c.pericias) return c.pericias.map((h) => ({ id: h, nombre: NOMBRE_HAB[h], icono: <img src={iconoHabilidad(h) ?? ''} alt="" /> }));
-    const tiene = new Set((antes.habilidades ?? []).map((h) => (c.eleccion ? h.nombre : h.compendioId)));
     if (c.eleccion) {
+      const tiene = new Set((antes.habilidades ?? []).map((h) => h.nombre));
       const ya = new Set(Object.values(d.elecciones ?? {}).flat().map((o) => o.nombre));
       return piezasDeOpciones(c.eleccion, (o) => (o.nombre === sale.h.nombre ? 'Es la que sale' : tiene.has(o.nombre) ? 'Ya la tienes' : ya.has(o.nombre) ? 'La has elegido en este nivel' : motivoOpcion(cat, o, g.nivel, antes, d)));
     }
-    const otros = new Set([...(d.conjuros ?? []), ...Object.entries(d.cambios ?? {}).flatMap(([id, x]) => (id !== c.id && x.conjuro ? [x.conjuro] : []))]);
-    return c.conjuros!(sale.h).filter((x) => !tiene.has(x.id) && !otros.has(x.id)).sort((a, b) => a.conjuro.nivel - b.conjuro.nivel || a.nombre.localeCompare(b.nombre, 'es')).map(piezaConjuro);
+    return [];
   }, [sale, c, antes, d, cat, g.nivel]);
   return (
     <section className={`sn-cambio ${e ? 'on' : ''} ${c.ocupado ? 'ocupado' : ''}`}>
@@ -214,15 +221,15 @@ function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocup
           <div className="sn-salen">
             {c.salen.map(({ h, motivo }) => {
               const on = !!sale && claveDe(sale.h) === claveDe(h);
-              return <button key={h.id} type="button" aria-pressed={on} disabled={!!motivo} title={motivo} className={on ? 'on' : ''} onClick={() => poner(on ? undefined : { fuera: claveDe(h) })}><span className="se-ic">{c.pericias ? <IconoOpcion o={h} /> : <IconoRasgo h={h} />}</span><b>{h.nombre}</b>{motivo && <small>{motivo}</small>}</button>;
+              return <button key={h.id} type="button" aria-pressed={on} disabled={!!motivo} title={motivo} className={on ? 'on' : ''} onClick={() => poner(on ? undefined : { fuera: claveDe(h) })}><span className="se-ic">{c.pericias ? <IconoOpcion o={h} /> : <IconoRasgo h={h} />}</span><b>{h.nombre}</b>{(motivo ?? h.opcionElegida) && <small>{motivo ?? h.opcionElegida}</small>}</button>;
             })}
           </div>
           {sale && (
             <div className="sn-entra">
-              <h5><s>{sale.h.nombre}</s><Icono d={UI.flecha} size={14} />{(e?.opcion?.nombre ?? entran.find((x) => x.id === (e?.conjuro ?? e?.pericia))?.nombre) || 'elige qué entra'}</h5>
-              <Selector max={1} simple={!!c.pericias} cosa={c.eleccion ? cosaDe(c.eleccion) : c.pericias ? ['habilidad', 'habilidades'] : ['conjuro', 'conjuros']} piezas={entran} soloLibres={!!c.eleccion}
-                elegidos={[c.eleccion ? e?.opcion?.nombre : e?.conjuro ?? e?.pericia].filter((x): x is string => !!x)}
-                onCambio={([id]) => poner({ fuera: e!.fuera, ...(id ? (c.eleccion ? { opcion: { nombre: id } } : c.pericias ? { pericia: id as Habilidad } : { conjuro: id }) : {}) })} />
+              <h5><s>{sale.h.nombre}</s><Icono d={UI.flecha} size={14} />{(e?.opcion?.nombre ?? entran.find((x) => x.id === e?.pericia)?.nombre) || 'elige qué entra'}</h5>
+              <Selector max={1} simple={!!c.pericias} cosa={c.eleccion ? cosaDe(c.eleccion) : ['habilidad', 'habilidades']} piezas={entran} soloLibres={!!c.eleccion}
+                elegidos={[c.eleccion ? e?.opcion?.nombre : e?.pericia].filter((x): x is string => !!x)}
+                onCambio={([id]) => poner({ fuera: e!.fuera, ...(id ? (c.eleccion ? { opcion: { nombre: id } } : { pericia: id as Habilidad }) : {}) })} />
               {c.eleccion && e?.opcion && <LoQuePideOpcion cat={cat} eleccion={c.eleccion} o={e.opcion} antes={antes} nivelPj={nivelTotal(antes) + 1} amplia onCambio={(opcion) => poner({ ...e, opcion })} />}
             </div>
           )}
@@ -234,7 +241,7 @@ function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocup
 
 export function PasoCambios({ cat, g, d, antes, onCambio }: { cat: Catalogo; g: Ganancia; d: DecisionesNivel; antes: Personaje; onCambio: (d: DecisionesNivel) => void }) {
   const posibles = useMemo(() => cambiosDeNivel(cat, g, antes), [cat, g, antes]);
-  return <>{cambiosLibres(posibles, d).map((c) => <UnCambio key={c.id} c={c} cat={cat} g={g} d={d} antes={antes} onCambio={onCambio} />)}</>;
+  return <>{cambiosLibres(posibles, d).filter((c) => !esCambioDeConjuro(c)).map((c) => <UnCambio key={c.id} c={c} cat={cat} g={g} d={d} antes={antes} onCambio={onCambio} />)}</>;
 }
 
 // ── Resumen ──

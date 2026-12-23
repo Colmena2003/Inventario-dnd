@@ -91,6 +91,9 @@ const REGLAS: Regla[] = [
   { id: 'maestria-magica', de: ['subclase:cleric-arcana-2024-au'], cuando: 'subir', titulo: 'Cambiar un conjuro de Maestría mágica', rasgo: { nombre: /^Magical Mastery/, nivel: 'igual' } },
 ];
 
+/** Si sus conjuros se cambian de uno en uno al subir de nivel (bardo, hechicero, brujo…) y no al descansar. */
+export const cambiaAlSubir = (claseId: string) => REGLAS.some((x) => x.propios === 'conjuros' && x.de.includes(claseId));
+
 /** Algo que ese nivel deja cambiar. */
 export interface CambioPosible {
   id: string;

@@ -10,14 +10,14 @@ import type { Eleccion, EleccionClase, EntradaCompendio, EntradaConjuro, Entrada
 import { catalogoDeBorrador, type Borrador, type Paso } from '../../domain/creador';
 import { describirMod } from '../../domain/describir';
 import { edicionConjurosPj, edicionDe, edicionPj } from '../../domain/ediciones';
-import { caracteristicasPropias, ID_MEJORA, noCumple, tituloEleccion } from '../../domain/avanceNivel';
+import { caracteristicasPropias, ID_MEJORA, noCumple } from '../../domain/avanceNivel';
 import { fichaDeOpcion, motivoDote, motivoOpcion, type Catalogo, type DecisionesNivel, type EleccionGanada, type Ganancia, type OpcionElegida } from '../../domain/progresion';
 import { elegiblesAlSubir } from '../../domain/seleccionConjuros';
 import { siempreConEleccion } from '../../domain/conjurosSubclase';
 import { subConEleccion } from '../../domain/eleccionConjuros';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
-import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
+import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto, tituloEleccion } from '../../domain/decisiones';
 import { describirMecanica } from '../../domain/mecanicasRasgo';
 import type { Caracteristica, Habilidad, MecanicaRasgo, Personaje } from '../../domain/tipos';
 import { nivelTotal } from '../../domain/reglas';
@@ -682,46 +682,6 @@ function EleccionConVentana({ eleccion, clase, nivel, max, elegidos, bloqueado, 
 export const piezaConjuro = (x: EntradaConjuro): Pieza => ({
   id: x.id, nombre: x.nombre, icono: x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <IconoRasgo h={{ nombre: x.nombre, tipo: 'conjuro' }} />, sub: x.conjuro.escuela, texto: x.descripcion,
   grupo: x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Trucos',
-  etiquetas: [x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Truco', x.coste, x.alcance, x.duracionTexto, x.conjuro.concentracion ? 'Concentración' : '', x.conjuro.ritual ? 'Ritual' : '',
+  etiquetas: [x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Truco', x.coste.split(' · ')[0], x.alcance, x.duracionTexto, x.conjuro.concentracion ? 'Concentración' : '', x.conjuro.ritual ? 'Ritual' : '',
     x.salvacion ? `Salvación de ${ABREV_CAR[x.salvacion.car]}` : '', x.tiradas?.[0]?.formula].filter((t): t is string => !!t && t !== 'Concentración').concat(x.conjuro.concentracion ? ['Concentración'] : []),
 });
-
-/** Elegir los trucos y conjuros nuevos de un nivel: de la lista de su clase y de lo que le suma su subclase. */
-export function ElegirConjuros({ cat, g, antes, d, valor = [], onCambio, yaTiene }: {
-  cat: Catalogo; g: Ganancia; valor?: string[]; onCambio: (ids: string[]) => void; yaTiene: ReadonlySet<string | undefined>;
-  /** El personaje de antes y lo decidido en este nivel: su genio, sus marcas… suman a la lista. */
-  antes: Personaje; d: DecisionesNivel;
-}) {
-  const gc = g.conjuros!;
-  const piezas = useMemo(() => {
-    const { lista, ampliada, titulo } = elegiblesAlSubir(cat, g.clase, g.nivel, g.subclase, gc.nivelMax, 'nuevos', antes, d);
-    // Los que ya da la subclase con lo elegido no se eligen: no gastan cupo
-    const da = new Set(g.subclase ? siempreConEleccion(cat, subConEleccion(g.subclase, antes, [d]), g.nivel).map((x) => x.id) : []);
-    return lista.filter((x) => !yaTiene.has(x.id) && !da.has(x.id)).sort((a, b) => a.conjuro.nivel - b.conjuro.nivel || a.nombre.localeCompare(b.nombre, 'es'))
-      .map((x) => ({ nivel: x.conjuro.nivel, ...piezaConjuro(x), ...(ampliada.has(x.id) ? { extra: titulo ?? `De ${g.subclase?.nombre ?? 'su subclase'}` } : {}) }));
-  }, [cat, g.clase, g.nivel, g.subclase, gc.nivelMax, yaTiene, antes, d]);
-  const trucos = piezas.filter((x) => x.nivel === 0), conNivel = piezas.filter((x) => x.nivel > 0);
-  const elegidos = (l: Pieza[]) => valor.filter((id) => l.some((x) => x.id === id));
-  const poner = (l: Pieza[], ids: string[]) => onCambio([...valor.filter((id) => !l.some((x) => x.id === id)), ...ids]);
-  const conConjuros = (gc.conjuros > 0 || gc.modo === 'lista') && gc.nivelMax > 0;
-  const lema: Record<typeof gc.modo, string> = {
-    preparados: 'Salen ya preparados en la ficha.', conocidos: 'Los conoces: siempre los tienes listos.', libro: 'Van a tu libro; cada día preparas algunos.',
-    lista: 'Cada día preparas de toda la lista de tu clase: añade ahora los que quieras tener a mano. No es obligatorio.',
-  };
-  return (
-    <>
-      {gc.trucos > 0 && (
-        <section className="se-parte">
-          {conConjuros && <h4>Trucos</h4>}
-          <Selector max={gc.trucos} cosa={['truco', 'trucos']} piezas={trucos.map(({ grupo: _, ...x }) => x)} elegidos={elegidos(trucos)} onCambio={(ids) => poner(trucos, ids)} />
-        </section>
-      )}
-      {conConjuros && (
-        <section className="se-parte">
-          <h4>Conjuros hasta nivel {gc.nivelMax}<small>{lema[gc.modo]}</small></h4>
-          <Selector max={gc.modo === 'lista' ? null : gc.conjuros} cosa={['conjuro', 'conjuros']} piezas={conNivel} elegidos={elegidos(conNivel)} onCambio={(ids) => poner(conNivel, ids)} />
-        </section>
-      )}
-    </>
-  );
-}

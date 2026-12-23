@@ -28,8 +28,8 @@ const pasos = (id: string, nivel: number, sub?: string) => { const { cat, clase,
 
 describe('los pasos de cada nivel', () => {
   it('son los de su clase: invocaciones el brujo, metamagia el hechicero, maniobras el maestro de batalla', () => {
-    expect(pasos('clase:warlock-2024', 5)).toEqual(['Lo que ganas', 'Puntos de golpe', 'Conjuros', 'Invocaciones sobrenaturales', 'Cambiar algo', 'Confirmar']);
-    expect(pasos('clase:warlock', 3)).toEqual(['Lo que ganas', 'Puntos de golpe', 'Conjuros', 'Don del pacto', 'Cambiar algo', 'Confirmar']);
+    expect(pasos('clase:warlock-2024', 5)).toEqual(['Lo que ganas', 'Puntos de golpe', 'Conjuros', 'Invocaciones sobrenaturales', 'Cambiar una invocación', 'Confirmar']);
+    expect(pasos('clase:warlock', 3)).toEqual(['Lo que ganas', 'Puntos de golpe', 'Conjuros', 'Don del pacto', 'Cambiar una invocación', 'Confirmar']);
     expect(pasos('clase:sorcerer-2024', 10)).toContain('Metamagia');
     expect(pasos('clase:fighter', 7, 'subclase:fighter-battle-master')).toContain('Maniobras');
     expect(pasos('clase:rogue-2024', 6)).toContain('Pericias');

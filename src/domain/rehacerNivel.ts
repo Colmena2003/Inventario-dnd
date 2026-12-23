@@ -168,7 +168,7 @@ export function rehacerNivel(e: Estado, personajeId: string, cat: Catalogo, i: n
     const clase = claseDe(cat, x.claseId)!;
     const antes = new Set((r.habilidades ?? []).map((h) => h.id));
     let q: Personaje;
-    try { q = nivelEnFicha(r, cat, clase, k ? x.d : d, ids, x.nivelMax); } catch (err) {
+    try { q = nivelEnFicha(r, cat, clase, k ? { ...x.d, deAntes: true } : d, ids, x.nivelMax); } catch (err) {
       if (!k) throw err;
       throw new Error(`Nivel ${base + i + k + 1} (${clase.nombre} ${x.nivel}): ${(err as Error).message}`);
     }
@@ -199,8 +199,9 @@ export function numerosDeNivel(clase: EntradaClase, nivel: number, total: number
   const fila = clase.tabla?.find((f) => f.nivel === nivel), previa = clase.tabla?.find((f) => f.nivel === nivel - 1);
   clase.columnas?.forEach((que, i) => {
     const ahora = fila?.valores[i] ?? '', antes = previa?.valores[i] ?? '0';
-    if (ahora && ahora !== antes && ahora !== '0' && ahora !== '—') r.push({ que, antes: pies(antes || '0'), ahora: pies(ahora) });
+    if (ahora && ahora !== antes && ahora !== '0' && ahora !== '—') r.push({ que, antes: enEspanol(antes || '0'), ahora: enEspanol(ahora) });
   });
   return r;
 }
-const pies = (t: string) => t.replace(/\s*ft\.?/, ' pies');
+/** Los valores de la tabla tal como se dicen en la mesa: «2nd» es 2; «Unlimited», sin límite. */
+const enEspanol = (t: string) => t.replace(/\s*ft\.?/, ' pies').replace(/^(\d)(st|nd|rd|th)$/, '$1').replace(/^unlimited$/i, 'sin límite');

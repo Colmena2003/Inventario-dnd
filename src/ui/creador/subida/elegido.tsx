@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../../../domain/catalogo';
 import { CARS, ID_MEJORA, type PasoNivel } from '../../../domain/avanceNivel';
 import { HERRAMIENTAS_LADRON } from '../../../domain/decisiones';
+import { esDeTercio } from '../../../domain/magiaNivel';
 import type { Catalogo, DecisionesNivel, Ganancia } from '../../../domain/progresion';
 import type { Habilidad } from '../../../domain/tipos';
 import { Emblema } from '../../CompendioClases';
@@ -30,7 +31,10 @@ export function elegidoEn(paso: PasoNivel, cat: Catalogo, g: Ganancia, d: Decisi
       ...x.rasgos.map((r) => ({ id: `${x.id}:${r.nombre}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'raza' }} /> })),
       ...x.dados.map((r) => ({ id: `${x.id}:dados:${r.nombre}`, nombre: `${r.nombre} ${r.ahora}`, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'raza' }} /> })),
     ]);
-    case 'conjuros': return (d.conjuros ?? []).flatMap(conjuro);
+    case 'conjuros': return [
+      ...(d.conjuros ?? []).flatMap(conjuro), ...g.conjurosRasgo.filter(esDeTercio).flatMap((x) => Object.values(d.conjurosRasgo?.[x.id]?.elegidos ?? {}).flat().flatMap(conjuro)),
+      ...Object.values(d.cambios ?? {}).flatMap((c) => (c.conjuro ? conjuro(c.conjuro).map((x) => ({ ...x, por: c.fuera.split('|')[1] })) : [])),
+    ];
     case 'rasgo-conjuros': return Object.values(d.conjurosRasgo?.[paso.conjurosRasgo!.id]?.elegidos ?? {}).flat().flatMap(conjuro);
     case 'eleccion': return (d.elecciones?.[paso.eleccion!.eleccion.nombre] ?? []).map((o) => ({ id: o.nombre, nombre: o.nombre, icono: <IconoOpcion o={paso.eleccion!.eleccion.opciones?.find((x) => x.nombre === o.nombre) ?? o} /> }));
     case 'experto': return (d.experto ?? []).map((k) => ({ id: k, nombre: k === HERRAMIENTAS_LADRON ? 'Herramientas de ladrón' : NOMBRE_HAB[k as Habilidad] ?? k, icono: img(k === HERRAMIENTAS_LADRON ? iconoBg3Archivo('sleight-of-hand') : iconoHabilidad(k)) }));
@@ -44,7 +48,7 @@ export function elegidoEn(paso: PasoNivel, cat: Catalogo, g: Ganancia, d: Decisi
       const por = c.fuera.split('|')[1];
       if (c.opcion) return [{ id, nombre: c.opcion.nombre, icono: <IconoOpcion o={opcionDe(cat, c.opcion.nombre) ?? c.opcion} />, por }];
       if (c.pericia) return [{ id, nombre: NOMBRE_HAB[c.pericia], icono: img(iconoHabilidad(c.pericia)), por }];
-      return c.conjuro ? conjuro(c.conjuro).map((x) => ({ ...x, id, por })) : [];
+      return []; // los conjuros van en su paso
     });
     default: return [];
   }

@@ -9,10 +9,11 @@ import { conjurosDeRasgos } from './conjurosRasgo';
 import { conPlanos } from './planesArtifice';
 import { conMejorasDeft, segunVariante } from './variantesTasha';
 import { cambiosDeNivel, carDeDote, rasgosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
+import { preparadosMax } from './conjuros';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
-import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones } from './decisiones';
+import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones, tituloEleccion } from './decisiones';
 import { idMaestria } from './maestrias';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
@@ -128,6 +129,8 @@ export interface DecisionesNivel {
   cambios?: Record<string, CambioElegido>;
   /** Con qué característica lanza los conjuros de una raza o una dote que aún no lo había dicho, por su id: avanceRaza.ts. */
   carOrigen?: Record<string, Caracteristica>;
+  /** Un nivel guardado que se vuelve a aplicar tal cual (rehacerNivel.ts): si entonces el libro del mago pedía menos, vale. */
+  deAntes?: true;
 }
 
 /** El total acumulado de una elección a ese nivel: el valor del último nivel en que cambió. */
@@ -154,10 +157,11 @@ function conjurosDe(clase: EntradaClase, nivel: number, nivelMaxForzado?: number
   const trucos = Math.max(0, sube(c.trucos));
   let modo: ModoConjuros = 'lista';
   let conjuros = 0;
-  if (c.preparados) { modo = 'preparados'; conjuros = Math.max(0, sube(c.preparados)); }
+  // [5e y 5.5e] El libro del mago: seis conjuros de nivel 1 y dos más por nivel. «Conjuros preparados» de la tabla de 2024 es otra
+  // cosa: cuántos de los del libro puede llevar listos («choose four spells from your spellbook»)
+  if (clase.ingles === 'Wizard') { modo = 'libro'; conjuros = nivel === 1 ? 6 : 2; }
+  else if (c.preparados) { modo = 'preparados'; conjuros = Math.max(0, sube(c.preparados)); }
   else if (c.conocidos) { modo = 'conocidos'; conjuros = Math.max(0, sube(c.conocidos)); }
-  // [5e] El libro del mago de 2014: seis conjuros de nivel 1 y dos más por nivel
-  else if (clase.ingles === 'Wizard') { modo = 'libro'; conjuros = nivel === 1 ? 6 : 2; }
   if (!trucos && !conjuros && !nivelMax) return null;
   return { trucos, conjuros, nivelMax, modo };
 }
@@ -261,12 +265,12 @@ export function motivoOpcion(cat: Catalogo, o: OpcionClase, nivel: number, p?: P
 /** Lo que falta de una opción elegida (o que entra por otra): que se pueda coger y lo que ella pida a su vez. */
 function faltaEnOpcion(cat: Catalogo, eleccion: EleccionClase, o: OpcionElegida, nivel: number, nivelPj: number, yaTiene: ReadonlySet<string>, p?: Personaje, d?: DecisionesNivel): string[] {
   const opcion = eleccion.opciones?.find((x) => x.nombre === o.nombre);
-  if (!opcion) return [`${eleccion.nombre}: ${o.nombre} no es una de sus opciones`];
+  if (!opcion) return [`${tituloEleccion(eleccion)}: ${o.nombre} no es una de sus opciones`];
   if (opcion.nivel && opcion.nivel > nivel) return [`${o.nombre}: se puede desde el nivel ${opcion.nivel}`];
   const pide = pactoQueFalta(opcion, p, d) ?? opcionQueFalta(cat, opcion, p, d);
   if (pide) return [`${o.nombre}: ${pide.charAt(0).toLowerCase()}${pide.slice(1)}`];
   const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
-  if (yaTiene.has(o.nombre) && !ficha?.repetible) return [`${eleccion.nombre}: ya tiene ${o.nombre}`];
+  if (yaTiene.has(o.nombre) && !ficha?.repetible) return [`${tituloEleccion(eleccion)}: ya tiene ${o.nombre}`];
   if (!ficha) return [];
   const falta: string[] = [];
   try { rasgoDeEntrada(ficha, 'x', o); falta.push(...faltaConjuros(ficha, o, nivelPj, cat.conjuros)); } catch (err) { return [`${o.nombre}: ${(err as Error).message}`]; }
@@ -325,7 +329,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
   for (const { eleccion, nuevas } of g.elecciones) {
     const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
     if (eleccion.opcional && !elegidas.length) continue;
-    if (elegidas.length !== nuevas || new Set(elegidas.map((o) => o.nombre)).size !== nuevas) { falta.push(`${eleccion.nombre}: elige ${nuevas}`); continue; }
+    if (elegidas.length !== nuevas || new Set(elegidas.map((o) => o.nombre)).size !== nuevas) { falta.push(`${tituloEleccion(eleccion)}: elige ${nuevas}`); continue; }
     for (const o of elegidas) falta.push(...faltaEnOpcion(cat, eleccion, o, g.nivel, nivelPj, yaTiene, p, d));
   }
   falta.push(...faltaAlCambiar(cat, g, d, p));
@@ -340,7 +344,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
       const conNivel = elegidos.filter((x) => x!.conjuro.nivel > 0);
       if (trucos !== g.conjuros.trucos) falta.push(g.conjuros.trucos ? `Elige ${g.conjuros.trucos} ${g.conjuros.trucos === 1 ? 'truco' : 'trucos'}` : 'En este nivel no se aprenden trucos');
       if (conNivel.some((x) => x!.conjuro.nivel > g.conjuros!.nivelMax)) falta.push(`Solo conjuros de nivel ${g.conjuros.nivelMax} o menos`);
-      if (g.conjuros.modo !== 'lista' && conNivel.length !== g.conjuros.conjuros) falta.push(g.conjuros.conjuros ? `Elige ${g.conjuros.conjuros} ${g.conjuros.conjuros === 1 ? 'conjuro' : 'conjuros'}` : 'En este nivel no se aprenden conjuros');
+      if (g.conjuros.modo !== 'lista' && conNivel.length !== g.conjuros.conjuros && !(d.deAntes && g.conjuros.modo === 'libro')) falta.push(g.conjuros.conjuros ? `Elige ${g.conjuros.conjuros} ${g.conjuros.conjuros === 1 ? 'conjuro' : 'conjuros'}` : 'En este nivel no se aprenden conjuros');
     }
   }
   return falta;
@@ -372,7 +376,7 @@ export function aplicarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, 
   const quitados = d0.cambios ? quitadosPorCambios(cat, gananciaDeNivel(clase, nivel, p0, d0.subclaseId, nivelMaxForzado), d0, p0) : [];
   // Lo que ha dado este nivel, para poder quitarlo o rehacerlo después (rehacerNivel.ts)
   const registro: NivelGanado = {
-    claseId: clase.id, nivel, d: sinVacios(d0), pv: p.pvMax - (nivelTotal(p0) ? p0.pvMax : 0), nuevos: (p.habilidades ?? []).filter((h) => !antes.has(h.id)).map((h) => h.id),
+    claseId: clase.id, nivel, d: sinVacios({ ...d0, deAntes: undefined }), pv: p.pvMax - (nivelTotal(p0) ? p0.pvMax : 0), nuevos: (p.habilidades ?? []).filter((h) => !antes.has(h.id)).map((h) => h.id),
     ...(!teniaSub && entradaDe(p, clase)?.subclaseId ? { subclase: true as const } : {}), ...(nivelMaxForzado ? { nivelMax: nivelMaxForzado } : {}), ...(quitados.length ? { quitados } : {}),
   };
   return { ...p, niveles: [...(p0.niveles ?? []), registro] };
@@ -457,11 +461,14 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
     }
     nuevos.push(...rasgosDeCambios(cat, g, d, p0, ids));
   }
-  // Los que prepara de su lista salen ya preparados; el libro del mago de 2014 se prepara cada día
+  // Los que prepara de su lista salen ya preparados. El libro del mago se prepara cada día; en 2024, al subir el número, se
+  // completan en el acto («choose additional Wizard spells until…»): los nuevos salen preparados mientras quepan
   const preparado = g.conjuros?.modo === 'preparados' || g.conjuros?.modo === 'lista';
+  let caben = g.conjuros?.modo === 'libro' && cat.edicion === '2024'
+    ? (preparadosMax(p, '2024', 0) ?? 0) - [...(p.habilidades ?? []), ...nuevos].filter((h) => h.preparado && !h.origen).length : 0;
   for (const id of d.conjuros ?? []) {
     const x = cat.conjuros.find((c) => c.id === id)!;
-    nuevos.push({ ...rasgoDeEntrada(x, ids()), ...(preparado && x.conjuro.nivel > 0 ? { preparado: true } : {}) });
+    nuevos.push({ ...rasgoDeEntrada(x, ids()), ...(x.conjuro.nivel > 0 && (preparado || caben-- > 0) ? { preparado: true } : {}) });
   }
   p = { ...p, habilidades: [...(p.habilidades ?? []), ...nuevos] };
   // Los conjuros de la raza y las dotes que se desbloquean con el nivel de personaje (el Suggestion del yuan-ti a nivel 3)
