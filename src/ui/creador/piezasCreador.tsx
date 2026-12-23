@@ -532,7 +532,7 @@ export const cosaDe = (e: EleccionClase): [string, string] => e.tipo.map((t) => 
 /** Las opciones de una elección de clase como piezas del selector, con el motivo de las que aún no se pueden coger. */
 export const piezasDeOpciones = (eleccion: EleccionClase, bloqueado: (o: OpcionClase) => string | null): Pieza[] => (eleccion.opciones ?? []).map((o) => ({
   id: o.nombre, nombre: o.nombre, icono: <IconoOpcion o={o} />, texto: o.descripcion, etiquetas: etiquetasOpcion(o), bloqueado: bloqueado(o),
-  ...(o.color ? { color: o.color } : {}), ...(o.nivel ? { sub: `Nivel ${o.nivel}` } : {}),
+  ...(o.color ? { color: o.color } : {}), ...(o.nivel ? { sub: `Nivel ${o.nivel}` } : {}), ...(o.grupo ? { grupo: o.grupo } : {}),
 }));
 
 /**
@@ -541,7 +541,8 @@ export const piezasDeOpciones = (eleccion: EleccionClase, bloqueado: (o: OpcionC
  */
 export function DecisionEleccion({ cat, g, x, d, onCambio, antes, nivelPj, amplia }: { cat: Catalogo; g: Ganancia; x: EleccionGanada; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void; antes?: Personaje; nivelPj: number; amplia?: boolean }) {
   const { eleccion, nuevas } = x;
-  const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
+  // Un borrador de antes puede llevar una opción que ya no está (Replicate Magic Item sin su objeto): se vuelve a elegir
+  const elegidas = (d.elecciones?.[eleccion.nombre] ?? []).filter((o) => eleccion.opciones?.some((x) => x.nombre === o.nombre));
   const tiene = new Set((antes?.habilidades ?? []).map((h) => h.nombre));
   const poner = (v: OpcionElegida[]) => onCambio({ ...d, elecciones: { ...d.elecciones, [eleccion.nombre]: v } });
   const elegir = (nombres: string[]) => poner(nombres.map((nombre) => elegidas.find((o) => o.nombre === nombre) ?? { nombre }));
@@ -615,7 +616,8 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes, irAConjuros }: {
           <p className="cr-nota">{d.elecciones?.[x.eleccion.nombre]?.[0] ? <>Elegido: <b>{d.elecciones[x.eleccion.nombre][0].nombre}</b>. </> : 'Decide qué conjuros te da tu subclase. '}<button type="button" className="enlace" onClick={irAConjuros}>{d.elecciones?.[x.eleccion.nombre]?.[0] ? 'Cambiar en Conjuros' : 'Elegir en Conjuros'}</button></p>
         </Bloque>
       ) : (
-        <Bloque key={x.eleccion.nombre} titulo={tituloEleccion(x.eleccion)} ok={d.elecciones?.[x.eleccion.nombre]?.length === x.nuevas}>
+        <Bloque key={x.eleccion.nombre} titulo={tituloEleccion(x.eleccion)} ok={d.elecciones?.[x.eleccion.nombre]?.length === x.nuevas || !!x.eleccion.opcional && !d.elecciones?.[x.eleccion.nombre]?.length}
+          nota={x.eleccion.opcional ? 'Regla opcional de Tasha: elígela si tu mesa la usa, o déjala sin tocar.' : undefined}>
           <DecisionEleccion cat={cat} g={g} x={x} d={d} onCambio={onCambio} antes={antes} nivelPj={nivelPj} />
         </Bloque>
       )))}

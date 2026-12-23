@@ -92,7 +92,8 @@ describe('C-6, grupo C: conjuros a elegir de rasgos de clase y subclase', () => 
     expect(elige(14)).toEqual(['Tercer enemigo predilecto']);
     expect(elige(2)).toEqual([]);
     const enemigo = gananciaDeNivel(clase('clase:ranger'), 1).elecciones.find((x) => x.eleccion.nombre === 'Enemigo predilecto')!.eleccion;
-    expect(enemigo.opciones).toHaveLength(14);
+    // Los 14 del manual y Favored Foe, la variante de Tasha
+    expect(enemigo.opciones).toHaveLength(15);
     const g = gananciaDeNivel(clase('clase:ranger'), 3, undefined, 'subclase:ranger-drakewarden-ftd');
     expect(g.conjurosRasgo.map((x) => x.nombre)).toContain('Don dracónico: truco');
   });

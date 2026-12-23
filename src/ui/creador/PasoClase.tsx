@@ -7,7 +7,7 @@ import { NOMBRE_CAR, NOMBRE_HAB } from '../../domain/catalogo';
 import { decisionesDe, decisionesDeExtra, elegidoDe, habilidadesDeClase, habilidadesPrevias, nivelTotalBorrador, puntuacionesTotales, recorridoCompleto, type PasoDeNivel, type RecorridoClase } from '../../domain/creador';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoDe } from '../../domain/multiclase';
 import type { Habilidad } from '../../domain/tipos';
-import type { DecisionesNivel } from '../../domain/progresion';
+import { rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { useCofre } from '../../store/cofre';
 import { Emblema } from '../CompendioClases';
 import { Bloque, DecisionesDeNivel, ElegirHabilidades, Rasgo, type PropsPaso } from './piezasCreador';
@@ -206,7 +206,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
           <div className="cw-linea" ref={cuerpo}>
             {pasos.map((p) => {
               const d = decide(p.nivel);
-              const rasgos = [...p.g.rasgos, ...p.g.rasgosSubclase];
+              const rasgos = rasgosDelNivel(p.g, d);
               const ok = hecho(p);
               const gc = p.g.conjuros;
               return (

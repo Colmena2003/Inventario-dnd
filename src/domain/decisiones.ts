@@ -43,6 +43,10 @@ export interface ReglaTexto {
   enConjuros?: true;
   /** Se puede cambiar por otra tras un descanso largo, desde la ficha. */
   cambia?: 'descanso-largo';
+  /** Una regla opcional del manual (Tasha): se ofrece, pero el nivel se puede cerrar sin ella. */
+  opcional?: true;
+  /** El nivel en que el compendio pone el rasgo, si la elección se repite después («at 3rd level and again at 10th level»). */
+  nivelRasgo?: number;
 }
 
 export interface OpcionFija {
@@ -59,6 +63,12 @@ export interface OpcionFija {
    * modificaciones del compañero reanimado: companeroReanimado.ts).
    */
   enCompanero?: boolean;
+  /** Es de Tasha, aunque la clase sea del manual básico: su libro en la carta. */
+  deTasha?: true;
+  /** Rasgos de este nivel que no se ganan al elegirla: la variante de Tasha y el rasgo al que sustituye se excluyen. */
+  sinRasgos?: string[];
+  /** A la ficha no va una opción aparte: basta con su rasgo, que ya llega con el nivel (Favored Foe). */
+  soloRasgo?: true;
 }
 
 /** Afinidad elemental: CAR a una tirada de daño de ese tipo al lanzar un conjuro. */
@@ -199,6 +209,28 @@ const pericOpc = (h: Habilidad): OpcionFija => ({
   modificadores: [{ objetivo: 'pericia', texto: h }],
 });
 const TODAS_HAB = Object.keys(NOMBRE_HAB) as Habilidad[];
+
+// Explorador de 2014 con las variantes de Tasha: cada una «replaces» un rasgo del manual, así que se tiene uno u otro. Se
+// eligen en el mismo menú que el rasgo al que sustituyen; lo que cambia en los niveles siguientes, en variantesTasha.ts
+const sinEl = (rasgo: string, l: OpcionFija[]): OpcionFija[] => l.map((o) => ({ ...o, sinRasgos: [rasgo] }));
+const ENEMIGO_O_FOE: OpcionFija[] = [...sinEl('Favored Foe', ENEMIGO), {
+  nombre: 'Favored Foe', sinRasgos: ['Favored Enemy'], soloRasgo: true, deTasha: true,
+  descripcion: 'Regla opcional de Tasha, en lugar del enemigo predilecto: al impactar a una criatura puedes marcarla durante 1 minuto (con concentración) y, una vez en cada uno de tus turnos, le haces 1d4 de daño más (1d6 desde el nivel 6 y 1d8 desde el 14). Tantas veces como tu bonificador por competencia entre descansos largos. No elegirás más enemigos predilectos.',
+}];
+const TERRENO_O_DEFT: OpcionFija[] = [...sinEl('Deft Explorer', TERRENO), ...TODAS_HAB.map((h): OpcionFija => ({
+  nombre: `Deft Explorer (${NOMBRE_HAB[h]})`, sinRasgos: ['Natural Explorer'], deTasha: true,
+  descripcion: `Regla opcional de Tasha, en lugar del terreno predilecto: tu bonificador por competencia se duplica en ${NOMBRE_HAB[h]} (debe ser una de tus competencias) y aprendes dos idiomas. En el nivel 6 ganas 5 pies de velocidad y puedes trepar y nadar a esa velocidad; en el 10, PV temporales como acción. No elegirás más terrenos.`,
+  modificadores: [{ objetivo: 'pericia', texto: h }, { objetivo: 'nota', texto: 'Aprende 2 idiomas a elegir' }],
+}))];
+const unaUOtra = (del: OpcionFija, variante: OpcionFija): OpcionFija[] => [{ ...del, sinRasgos: [variante.nombre], soloRasgo: true }, { ...variante, sinRasgos: [del.nombre], soloRasgo: true, deTasha: true }];
+const PERCEPCION_PRIMIGENIA = unaUOtra(
+  { nombre: 'Primeval Awareness', descripcion: 'La del manual: como acción, gastas un espacio de conjuro y durante 1 minuto por nivel del espacio sientes si hay aberraciones, celestiales, dragones, elementales, feéricos, infernales o muertos vivientes a 1 milla (6 en tu terreno predilecto), sin saber dónde ni cuántos.' },
+  { nombre: 'Primal Awareness', descripcion: 'La opcional de Tasha: aprendes Speak with Animals y, en los niveles 5, 9, 13 y 17, Beast Sense, Speak with Plants, Locate Creature y Commune with Nature. No cuentan entre los que conoces y cada uno se lanza una vez sin gastar espacio entre descansos largos.' },
+);
+const OCULTARSE = unaUOtra(
+  { nombre: 'Hide in Plain Sight', descripcion: 'La del manual: tras 1 minuto preparando camuflaje, +10 a las pruebas de Destreza (Sigilo) mientras sigas pegado a una superficie sin moverte ni actuar.' },
+  { nombre: "Nature's Veil", descripcion: 'La opcional de Tasha: como acción adicional te vuelves invisible hasta el inicio de tu próximo turno, tantas veces como tu bonificador por competencia entre descansos largos.' },
+);
 const HAB_BARBARO: Habilidad[] = ['tratoConAnimales', 'atletismo', 'intimidacion', 'naturaleza', 'percepcion', 'supervivencia'];
 const HAB_GUERRERO_2024: Habilidad[] = ['acrobacias', 'tratoConAnimales', 'atletismo', 'historia', 'perspicacia', 'intimidacion', 'persuasion', 'percepcion', 'supervivencia'];
 /** Cuando el rasgo da una competencia fija y, solo si ya se tenía, otra a elegir. */
@@ -293,15 +325,19 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
     deConjuros(FASES, (es) => `Manifiestas la ${es}. Sabes los conjuros de las tres fases; de esta, puedes lanzar el de nivel 1 una vez sin gastar espacio hasta tu próximo descanso largo, y entonces puedes elegir otra fase.`)),
   // Superior Modifications (15): una tercera, de las mismas cinco
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Refined Reanimation', nivel: 15, titulo: 'Tercera modificación del compañero' }, [CONDUCTO, FEROCIDAD, HINCHADO, DESCARNADO, HUMEDO]),
-  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy', nivel: 1, titulo: 'Enemigo predilecto' }, ENEMIGO),
-  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Natural Explorer', nivel: 1, titulo: 'Terreno predilecto' }, TERRENO),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy', nivel: 1, titulo: 'Enemigo predilecto' }, ENEMIGO_O_FOE),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Natural Explorer', nivel: 1, titulo: 'Terreno predilecto' }, TERRENO_O_DEFT),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Primeval Awareness', nivel: 3, titulo: 'Percepción primigenia' }, PERCEPCION_PRIMIGENIA),
+  conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Hide in Plain Sight', nivel: 10, titulo: 'Ocultarse a la vista' }, OCULTARSE),
   conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy and Natural Explorer improvements', nivel: 6, titulo: 'Segundo enemigo predilecto' }, ENEMIGO),
   conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy and Natural Explorer improvements', nivel: 6, titulo: 'Segundo terreno predilecto' }, TERRENO),
   conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Natural Explorer improvement', nivel: 10, titulo: 'Tercer terreno predilecto' }, TERRENO),
   conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy improvement', nivel: 14, titulo: 'Tercer enemigo predilecto' }, ENEMIGO),
   // ── C-6: lo que se elige sin menú en clases y subclases (habilidades, pericias, herramientas, juegos, trucos) ──
   conFijas({ version: '2024', sub: 'clase:barbarian-2024', rasgo: 'Primal Knowledge', nivel: 3, titulo: 'Conocimiento primigenio' }, HAB_BARBARO.map(habOpc())),
-  // Primal Knowledge y Deft Explorer de 2014 son opcionales (Tasha): no se imponen; quedan en el grupo E de C-6
+  // En 2014 es una regla opcional de Tasha: se ofrece en los niveles 3 y 10 sin imponerla
+  conFijas({ version: '2014', sub: 'clase:barbarian', rasgo: 'Primal Knowledge', nivel: 3, titulo: 'Conocimiento primigenio', opcional: true }, HAB_BARBARO.map(habOpc())),
+  conFijas({ version: '2014', sub: 'clase:barbarian', rasgo: 'Primal Knowledge', nivel: 10, nivelRasgo: 3, titulo: 'Segundo conocimiento primigenio', opcional: true }, HAB_BARBARO.map(habOpc())),
   conFijas({ version: '2024', sub: 'clase:ranger-2024', rasgo: 'Deft Explorer', nivel: 2, titulo: 'Explorador hábil: Experto' }, TODAS_HAB.map(pericOpc)),
   conFijas({ version: '2024', sub: 'clase:wizard-2024', rasgo: 'Scholar', nivel: 2, titulo: 'Erudito' }, (['arcanos', 'historia', 'investigacion', 'medicina', 'naturaleza', 'religion'] as Habilidad[]).map(pericOpc)),
   ...[1, 2, 3].map((n) => conFijas({ version: '2014', sub: 'subclase:bard-lore', rasgo: 'Bonus Proficiencies', nivel: 3, titulo: `Competencia extra ${n} de 3` }, TODAS_HAB.map(habOpc()))),
@@ -406,13 +442,15 @@ export function textoSinOpciones(descripcion: string, regla: ReglaTexto): string
   return parrafos(descripcion).filter((p) => !regla.opciones.some((o) => abre(p, o))).join('\n\n').trim();
 }
 
-const rasgoDe = (sub: SubclaseCompendio, regla: ReglaTexto) => sub.rasgos.find((r) => r.nombre === regla.rasgo && r.nivel === regla.nivel);
+const rasgoDe = (sub: SubclaseCompendio, regla: ReglaTexto) => sub.rasgos.find((r) => r.nombre === regla.rasgo && r.nivel === (regla.nivelRasgo ?? regla.nivel));
 
 /** El id con el que las opciones elegidas de un rasgo recuerdan su origen. */
 export const origenDeRegla = (sub: SubclaseCompendio, regla: ReglaTexto) => `${sub.id}:${slug(regla.rasgo)}`;
 
 /** Los orígenes con que una ficha puede tener ya esa elección: el de ahora y, si cambió, el de antes. */
 export const origenesDeRegla = (sub: SubclaseCompendio, regla: ReglaTexto) => [origenDeRegla(sub, regla), ...(regla.antes ? [`${sub.id}:${slug(regla.antes)}`] : [])];
+
+const TASHA = { fuente: 'TCE', libro: "Tasha's Cauldron of Everything" };
 
 /**
  * Las elecciones de texto que toca decidir de esa subclase. Con `desde` (la subclase se acaba de elegir) entran todas
@@ -425,9 +463,9 @@ export function eleccionesTexto(sub: SubclaseCompendio | null, nivel: number, de
     const opciones: OpcionClase[] = r.opciones.flatMap((nombre) => {
       const texto = textoDe(sub!, r, rasgo.descripcion, nombre);
       const color = r.fijas?.find((f) => f.nombre === nombre)?.color;
-      return texto ? [{ nombre, descripcion: texto, fuente: sub!.fuente, libro: sub!.libro, ...(color ? { color } : {}) }] : [];
+      return texto ? [{ nombre, descripcion: texto, ...(r.opcional || r.fijas?.find((f) => f.nombre === nombre)?.deTasha ? TASHA : { fuente: sub!.fuente, libro: sub!.libro }), ...(color ? { color } : {}) }] : [];
     });
-    return opciones.length ? [{ nombre: r.titulo, tipo: ['texto'], porNivel: { [r.nivel]: 1 }, opciones, ...(r.enConjuros ? { enConjuros: true as const } : {}) }] : [];
+    return opciones.length ? [{ nombre: r.titulo, tipo: ['texto'], porNivel: { [r.nivel]: 1 }, opciones, ...(r.enConjuros ? { enConjuros: true as const } : {}), ...(r.opcional ? { opcional: true as const } : {}) }] : [];
   });
 }
 
@@ -440,11 +478,15 @@ function rasgoDeFija(regla: ReglaTexto, opcion: string): Pick<HabilidadPj, 'modi
   return { ...(f?.modificadores?.length ? { modificadores: f.modificadores } : {}), ...(f?.mecanicas?.length ? { mecanicas: f.mecanicas } : {}) };
 }
 
+/** Los rasgos de ese nivel que no se ganan con las opciones elegidas: el del manual o la variante que lo sustituye. */
+export const rasgosQueQuita = (sub: SubclaseCompendio, elegidas: Record<string, { nombre: string }[]> | undefined): string[] =>
+  Object.entries(elegidas ?? {}).flatMap(([titulo, l]) => l.flatMap((o) => reglaDeTitulo(sub, titulo)?.fijas?.find((f) => f.nombre === o.nombre)?.sinRasgos ?? []));
+
 /** El rasgo de ficha de una opción de texto elegida: solo esa opción, con su origen. */
 export function rasgoDeOpcionTexto(sub: SubclaseCompendio, regla: ReglaTexto, opcion: string, id: string): HabilidadPj | null {
   const rasgo = rasgoDe(sub, regla);
   const texto = rasgo && textoDe(sub, regla, rasgo.descripcion, opcion);
-  if (!texto) return null;
+  if (!texto || regla.fijas?.find((f) => f.nombre === opcion)?.soloRasgo) return null;
   return { ...rasgoDeFija(regla, opcion), id, nombre: `${regla.titulo}: ${opcion}`.slice(0, 80), tipo: 'subclase', mecanica: 'texto', descripcion: texto.slice(0, 4000),
     compendioId: `${origenDeRegla(sub, regla)}:${slug(opcion)}`, origen: origenDeRegla(sub, regla) };
 }
