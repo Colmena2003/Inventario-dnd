@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { cargarCompendio } from '../data/compendio';
 import { estadoInicial } from '../data/semilla';
 import { anadirEntrada, habilidadesAElegir, rasgoDeEntrada, type EntradaDote, type EntradaRaza } from './compendio';
-import { conExpertoSiYa, conPericia, periciasDeDote } from './decisiones';
+import { conExpertoSiYa, conPericia, eleccionesTexto, habilidadRepetida, periciasDeDote } from './decisiones';
 import { aplicarNivel, catalogoDe, gananciaDeNivel } from './progresion';
 import { alAzar, idsPrueba as ids, subirHasta } from './subirPrueba';
 import type { Personaje } from './tipos';
@@ -54,5 +54,18 @@ describe('dotes que dan Experto', () => {
 
   it('la pericia de Skill Expert, solo en las que tiene sin Experto o las que gana con ella', () => {
     expect(periciasDeDote(p, ['arcanos'])).toEqual(['percepcion', 'arcanos']);
+  });
+});
+
+describe('las competencias que da una subclase', () => {
+  it('el Colegio del saber no repite: ni las que tiene ni las de sus otros dos menús', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const sub = catalogoDe(todo, ed).clases.flatMap((c) => c.subclases ?? []).find((s) => s.id === (ed === '2014' ? 'subclase:bard-lore' : 'subclase:bard-lore-2024'))!;
+      const [una, dos] = eleccionesTexto(sub, 3), p = { ...estadoInicial().personajes[0], habilidades: [], competencias: { habilidades: ['sigilo'] } } as unknown as Personaje;
+      const motivo = (nombre: string) => habilidadRepetida(dos, dos.opciones!.find((o) => o.nombre === nombre)!, p, { [una.nombre]: [{ nombre: 'Arcanos' }], [dos.nombre]: [{ nombre: 'Historia' }] });
+      expect([motivo('Arcanos'), motivo('Sigilo'), motivo('Historia'), motivo('Medicina')], ed).toEqual(['La has elegido en este nivel', 'Ya eres competente', null, null]);
+      const todas = { ...p, competencias: { habilidades: dos.opciones!.map((_, i) => ['acrobacias', 'arcanos', 'atletismo', 'engano', 'historia', 'interpretacion', 'intimidacion', 'investigacion', 'juegoDeManos', 'medicina', 'naturaleza', 'percepcion', 'perspicacia', 'persuasion', 'religion', 'sigilo', 'supervivencia', 'tratoConAnimales'][i]) } } as unknown as Personaje;
+      expect(habilidadRepetida(dos, dos.opciones![0], todas, {}), ed).toBeNull();
+    }
   });
 });

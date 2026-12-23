@@ -11,6 +11,8 @@ export default {
     { tipo: 'arreglo', texto: 'Brujo de 2024: Agonizing Blast, Repelling Blast y Eldritch Spear te dejan elegir a qué truco se aplican, y puedes cogerlas otra vez para otro.' },
     { tipo: 'arreglo', texto: 'Si una dote, un don épico o una invocación pide algo más (repartir un punto, elegir un truco), sale encima de la lista. Antes había que bajar hasta el final para verlo.' },
     { tipo: 'arreglo', texto: 'Las razas y dotes que dan una habilidad a elegir solo te enseñan las que dice el manual (Observant, Squat Nimbleness, Orc, Tortle, Shifter…). Las que dan pericia, solo las que ya sabes. Y Keen Mind y Observant de 2024 dan Experto si ya tenías esa habilidad.' },
+    { tipo: 'arreglo', texto: 'Llegar al nivel 20 ya enseña la pantalla final. Antes el nivel se guardaba, pero la web se caía.' },
+    { tipo: 'arreglo', texto: 'La tierra del druida y las demás elecciones que cambian tus hechizos van antes de elegirlos. Y el bardo del Saber ya no puede coger dos veces la misma habilidad.' },
     { tipo: 'cambio', texto: 'Al bajar de nivel también ves lo que vuelve a la ficha.' },
   ],
 } satisfies Novedad;

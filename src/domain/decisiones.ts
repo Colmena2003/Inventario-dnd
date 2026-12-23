@@ -8,7 +8,7 @@
 // descanso o en cada uso (Rage of the Wilds, Power of the Wilds) y los
 // idiomas/herramientas elegibles (la ficha no los modela).
 
-import { ARMAS, NOMBRE_HAB } from './catalogo';
+import { ARMAS, HABILIDADES, NOMBRE_HAB } from './catalogo';
 import type { EleccionClase, EntradaClase, OpcionClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { slug } from './subclases';
@@ -536,6 +536,18 @@ const compMods = (p: Personaje, objetivo: 'compHab' | 'pericia') =>
 
 /** Las habilidades en las que el personaje es competente ahora mismo (clase, raza, trasfondo, dotes). */
 export const competentesEn = (p: Personaje): Habilidad[] => [...new Set([...(p.competencias?.habilidades ?? []), ...compMods(p, 'compHab')])];
+
+/**
+ * Por qué no sirve una opción que solo da competencia en una habilidad (las tres del Colegio del saber…): ya se tiene o se ha
+ * cogido en otro menú de este nivel. Si no queda ninguna que aporte algo, valen todas: nunca deja sin salida.
+ */
+export function habilidadRepetida(e: EleccionClase, o: OpcionClase, p: Personaje | undefined, elegidas: Record<string, { nombre: string }[]> | undefined): string | null {
+  const de = (x: OpcionClase) => HABILIDADES.find(([, nombre]) => x.descripcion.startsWith(`Ganas competencia en ${nombre}.`))?.[0];
+  if (!e.tipo.includes('texto') || !de(o)) return null;
+  const tiene = new Set(p ? competentesEn(p) : []), otras = new Set(Object.entries(elegidas ?? {}).flatMap(([titulo, l]) => (titulo === e.nombre ? [] : l.map((x) => x.nombre))));
+  const motivo = (x: OpcionClase) => { const h = de(x); return !h ? null : otras.has(x.nombre) ? 'La has elegido en este nivel' : tiene.has(h) ? 'Ya eres competente' : null; };
+  return (e.opciones ?? []).some((x) => !motivo(x)) ? motivo(o) : null;
+}
 
 /** Las que ya tienen Experto. */
 export const conPericia = (p: Personaje): Habilidad[] => [...new Set([...(p.competencias?.pericia ?? []), ...compMods(p, 'pericia')])];

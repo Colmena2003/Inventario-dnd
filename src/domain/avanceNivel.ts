@@ -55,6 +55,9 @@ export function pasosDeNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: 
   const origen = avancesDeOrigen(cat, p, nivelTotal(p) + 1);
   if (origen.length) r.push({ id: 'origen', tipo: 'origen', titulo: !origen.some((x) => x.deRaza) ? 'Tus dotes' : cat.edicion === '2024' ? 'Tu especie' : 'Tu raza', falta: faltaOrigen(origen, d), origen });
   if (g.eligeSubclase) r.push({ id: 'subclase', tipo: 'subclase', titulo: 'Subclase', falta: solo({ eligeSubclase: true }) });
+  const eleccion = (x: EleccionGanada) => r.push({ id: `eleccion:${x.eleccion.nombre}`, tipo: 'eleccion', titulo: tituloEleccion(x.eleccion), falta: solo({ elecciones: [x] }), eleccion: x, ...(x.eleccion.opcional ? { opcional: true as const } : {}) });
+  // Lo que decide los conjuros de la subclase (la tierra del druida, la afinidad del Alma divina) va antes: los que da ya no se eligen
+  for (const x of g.elecciones) if (x.eleccion.enConjuros) eleccion(x);
   // Todo lo que se hace con los conjuros, en un solo paso: los nuevos de su clase o de la subclase que lanza, y olvidar uno por otro
   const cambios = cambiosDeNivel(cat, g, p);
   const elegidosDe = (deConjuro: boolean) => { const l = cambios.filter((c) => esCambioDeConjuro(c) === deConjuro && d.cambios?.[c.id]).map((c) => [c.id, d.cambios![c.id]]); return l.length ? Object.fromEntries(l) as DecisionesNivel['cambios'] : undefined; };
@@ -63,7 +66,7 @@ export function pasosDeNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: 
     r.push({ id: 'conjuros', tipo: 'conjuros', titulo: g.conjuros && !g.conjuros.nivelMax ? 'Trucos' : 'Conjuros', falta: [...solo({ conjuros: g.conjuros, conjurosRasgo: tercio }), ...faltaAlCambiar(cat, g, { ...d, cambios: elegidosDe(true) }, p)], ...(nuevos ? {} : { opcional: true as const }) });
   }
   for (const x of g.conjurosRasgo) if (!vaConLosConjuros(x) && x.conjuros?.some((l) => l.conjuros.some((c) => c.elige))) r.push({ id: `rasgo:${x.id}`, tipo: 'rasgo-conjuros', titulo: x.nombre, falta: solo({ conjurosRasgo: [x] }), conjurosRasgo: x });
-  for (const x of g.elecciones) r.push({ id: `eleccion:${x.eleccion.nombre}`, tipo: 'eleccion', titulo: tituloEleccion(x.eleccion), falta: solo({ elecciones: [x] }), eleccion: x, ...(x.eleccion.opcional ? { opcional: true as const } : {}) });
+  for (const x of g.elecciones) if (!x.eleccion.enConjuros) eleccion(x);
   if (g.experto) r.push({ id: 'experto', tipo: 'experto', titulo: 'Pericias', falta: solo({ experto: g.experto }) });
   if (g.mejora) r.push({ id: 'mejora', tipo: 'mejora', titulo: 'Mejora o dote', falta: solo({ mejora: true }) });
   if (cambios.some((c) => !esCambioDeConjuro(c))) r.push({ id: 'cambios', tipo: 'cambios', titulo: tituloCambios(cambios), falta: faltaAlCambiar(cat, g, { ...d, cambios: elegidosDe(false) }, p), opcional: true });

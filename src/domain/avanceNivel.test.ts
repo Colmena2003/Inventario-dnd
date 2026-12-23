@@ -48,6 +48,16 @@ describe('los pasos de cada nivel', () => {
     }
   }, 120000);
 
+  it('lo que decide los conjuros de la subclase se elige antes que los conjuros', () => {
+    for (const [id, nivel, sub] of [['clase:druid-2024', 3, 'subclase:druid-land-2024'], ['clase:druid', 2, 'subclase:druid-land'], ['clase:warlock-2024', 3, 'subclase:warlock-vestige-2024-au']] as const) {
+      const ed = id.endsWith('2024') ? '2024' : '2014', cat = CAT[ed], clase = cat.clases.find((c) => c.id === id)!;
+      const p = subirHasta(cat, nadie(ed), clase, sub, nivel - 1).p, t = pasosDeNivel(cat, gananciaDeNivel(clase, nivel, p, sub), { subclaseId: sub }, p);
+      const elige = t.findIndex((x) => x.eleccion?.eleccion.enConjuros), conjuros = t.findIndex((x) => x.tipo === 'conjuros');
+      expect(elige, id).toBeGreaterThan(0);
+      if (conjuros >= 0) expect(elige, id).toBeLessThan(conjuros);
+    }
+  });
+
   it('la cinta enseña la subclase, las mejoras y el nivel de conjuro que se alcanza', () => {
     const h = hitosDeClase(CAT['2014'].clases.find((c) => c.id === 'clase:wizard')!);
     expect([h[1].subclase, h[3].mejora, h[4].conjuros, h[5].conjuros]).toEqual([true, true, 3, undefined]);

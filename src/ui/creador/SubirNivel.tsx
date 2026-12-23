@@ -167,7 +167,8 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
 
   const clase = fin ? cat?.clases.find((c) => c.id === fin.claseId) : modo === 'bajar' ? bajada?.clase : elegida?.clase;
   const nodos = useMemo<NodoCinta[]>(() => {
-    if (!cat || !clase) return [];
+    // Con la pantalla final no hay cinta, y al llegar al 20 tampoco queda clase que subir (`elegida`)
+    if (!cat || !clase || fin) return [];
     if (modo === 'rehacer') {
       return Array.from({ length: 20 }, (_, i) => {
         const x = guardados.find((y) => y.total === i + 1), c = x && cat.clases.find((y) => y.id === x.n.claseId);
@@ -176,7 +177,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
     }
     const nivel = modo === 'bajar' ? bajada!.nivel : elegida!.nivel, sub = g?.subclase?.id ?? p.clases.find((c) => c.clase === clase.nombre)?.subclaseId;
     return hitosDeClase(clase, sub).map((h) => ({ n: h.nivel, estado: h.nivel === nivel ? 'destino' : h.nivel < nivel ? 'hecho' : 'luego', hito: h, titulo: `${clase.nombre} ${h.nivel}` }));
-  }, [cat, clase, modo, guardados, cual, total, p.clases, bajada, elegida, g?.subclase?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cat, clase, modo, guardados, cual, total, p.clases, bajada, elegida, fin, g?.subclase?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const elegidos = (x: PasoNivel) => (cat && g ? elegidoEn(x, cat, g, d) : []);
   const cambia = rasgosNuevos(p, previa), seVan = cambia.fuera;

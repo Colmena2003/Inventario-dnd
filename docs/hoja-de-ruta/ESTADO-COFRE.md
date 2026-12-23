@@ -64,6 +64,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **Habilidades a elegir** (`habilidadesAElegir` en `compendio.ts`): la lista sale del texto de cada raza, dote o trasfondo; antes 5 dotes y una veintena de razas ofrecían
   las 18. Vale en el creador, la subida y el compendio. Una elección de antes que no esté en la lista se conserva. Keen Mind y Observant de 2024 dan Experto si ya
   se tenía (`conExpertoSiYa`), y la pericia de Skill Expert y Prodigy solo ofrece lo que se sabe (`periciasDeDote`).
+- **Nivel 20** (`SubirNivel.tsx`): la cinta pedía la clase siguiente, que ya no hay, y tumbaba la web tras guardar el nivel. Con la pantalla final ya no se calcula.
+- **Orden y repetidas**: lo que decide los conjuros de la subclase va antes que ellos (`pasosDeNivel`); `habilidadRepetida` bloquea en los menús de competencias lo que ya se tiene.
+- **Recorrido**: cada subclase de las dos ediciones, subida en el navegador en uno de sus niveles hasta confirmar. La subida se abre en el Cofre, que es lienzo de escritorio:
+  en un móvil en vertical sale entera pero demasiado pequeña.
 - **Queda a mano**: un mago de 2024 creado antes no recibe solo los conjuros que le faltaban en el libro; se añaden con «Elegir conjuros» o rehaciendo el nivel.
 
 **2026-12-22 · Los PV siguen a la Constitución** (rama `claude/project-thread-1nfbvr`, sin SQL).
