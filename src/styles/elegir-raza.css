@@ -1,0 +1,6 @@
+/* Lo que una raza deja elegir en la ficha (ElegirDeRaza.tsx): el rótulo, del tamaño de los demás del rasgo, y las 18
+   habilidades en tres columnas */
+.er { margin-bottom: 12px; }
+.er h3.ce-titulo.ce-titulo { font-size: 14px; }
+.er.muchas .ce-cartas.anchas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.er.muchas .ce-carta { padding: 5px 7px; min-height: 0; }

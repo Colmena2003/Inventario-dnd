@@ -56,6 +56,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-23 · Habilidades y pasivas de todas las razas** (rama `claude/project-thread-nc1ak6`, sin SQL). Encargo de la dueña. Las 187 entradas de `razas.json`, 2014 y 2024.
+Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es botón, pasiva, conjuro o texto con su motivo) y `revelacionCelestial.test.ts`.
+- **Aasimar** (`formasAasimar.ts`, `ui/RevelacionAasimar.tsx`): una carta por forma. El aura del resplandor (`EfectoTemporal.aura`) hace su daño en `alCambiarTurno`; el sudario pide la salvación
+  a los no aliados a 10 pies. Transformado, el mismo botón suma el daño a quien se acaba de dañar o termina la forma.
+- **Área** (`OpcionRasgo.area`): los alientos se apuntan en el mapa como un conjuro. Un rasgo con `radio` sale con las criaturas de cerca ya marcadas.
+- **Pasivas** (`pasivasRaza.ts`): se leen del texto de la raza, así que valen para personajes de antes y no hay que regenerar datos. Lo que el compendio ya trae no se repite.
+- **Lo que se elige en la ficha** (`elegirRaza.ts`, `ui/ElegirDeRaza.tsx`): Simic, Draconblood, Ravenite, semielfos del SCAG y la habilidad de tras el descanso. Se guarda en `opcionElegida`.
+- **A mano:** las armas y herramientas que se ganan tras cada trance (nota), Lethargy Resilience vuelve con un descanso largo y no con 1d4, la luz del sol para quien es sensible a ella,
+  mover la ficha con Zancada, y planear. La app no comprueba que se haya descansado antes de cambiar la habilidad.
+
 **2026-12-22 · Ataque múltiple como una sola acción** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `multiataque.test.ts`.
 - **`multiataque.ts`** lee el texto del Multiattack y saca sus maneras de hacerlo, con huecos («Bite + Claw + Claw», «Rend + Roar»). Se entiende en todo el compendio menos en el Yuan-ti Malison
   (Type 3) de 2024, cuyo ataque no está en su ficha. Vale para las criaturas ya guardadas, porque lee su texto. Si no se entiende, manda `ataquesPorAccion`.

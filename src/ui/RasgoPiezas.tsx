@@ -329,6 +329,8 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       )}
 
       <UsosRasgo h={h} acciones={acciones} />
+      {/* Antes del texto, que en una raza es largo: si falta elegir algo, se ve */}
+      <ElegirDeRaza p={p} h={h} />
 
       {salv && (salv.alFallar || salv.exito) && (
         <div className="rs-salv">
@@ -343,7 +345,6 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       </div>
 
       <SelectorResistencia h={h} acciones={acciones} />
-      <ElegirDeRaza p={p} h={h} />
       <OpcionesAlUsar p={p} h={h} acciones={acciones} />
       {receta?.id === 'forma-salvaje' && <BestiasDelRasgo p={p} h={h} puedeEditar={!!acciones} />}
 

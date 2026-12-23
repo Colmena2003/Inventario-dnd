@@ -63,6 +63,8 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
 | Al usarlo: estado propio, marca en un enemigo, cura, lo que pasa a quien falla, recuperar algo | `REGLAS` de `efectosRasgo.ts` (niveles 1 a 6), `REGLAS_NIVEL` de `efectosNivel.ts` (7 a 20), `REGLAS_ORIGEN` de `efectosOrigen.ts` (razas, dotes y opciones). Se escriben con `piezasRasgo.ts` |
 | Pide elegir una opción cada vez | `REGLAS_USO` en `opcionesUso.ts` |
 | Está siempre puesto | `pasivasClase.ts` o `PASIVAS` en `pasivasNivel.ts`; un arma o un recurso, `mecanicasRasgo.ts` |
+| Está siempre puesto y es de una **raza** | `TABLA` de `pasivasRaza.ts`; si la frase se repite en muchas, `deFrase` |
+| Una **raza** lo deja elegir en la ficha | `elegirRaza.ts` |
 | Se enciende y se apaga antes de atacar | `pasivas.ts` |
 | Suma, repite o cambia una tirada ya hecha | `respuestasRasgo.ts`; si es sobre el ataque, `mejorasAtaque.ts` |
 | Reacción que resta daño, propio o ajeno, hace fallar el golpe o le quita el crítico | `proteger.ts`; si lo manda contra otro, además `desviar.ts` |

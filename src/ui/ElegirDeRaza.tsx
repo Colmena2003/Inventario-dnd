@@ -5,7 +5,7 @@ import { elegirDeRaza, eleccionDeRaza } from '../domain/elegirRaza';
 import type { HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
-
+import '../styles/elegir-raza.css';
 
 export function ElegirDeRaza({ p, h }: { p: Personaje; h: HabilidadPj }) {
   const { guardarHabilidad } = useCofre();
@@ -19,7 +19,7 @@ export function ElegirDeRaza({ p, h }: { p: Personaje; h: HabilidadPj }) {
   };
   const faltan = x.cuantas - x.elegidas.length;
   return (
-    <div className="ce" data-sin-arrastre>
+    <div className={`ce er ${x.opciones.length > 10 ? 'muchas' : ''}`} data-sin-arrastre>
       <h3 className="ce-titulo">{x.titulo}{faltan > 0 ? `: elige ${faltan === 1 ? 'una' : 'dos'}` : ''}</h3>
       <div className="ce-cartas anchas" role="group" aria-label={x.titulo}>
         {x.opciones.map((o) => {
