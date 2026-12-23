@@ -5,6 +5,7 @@
 // la misma `Eleccion` de la raza o la dote (`conjuros`). Puro; los ids se dan desde fuera.
 
 import { conjuroPorNombre } from './conjurosSubclase';
+import { caracteristica, modsHabilidades } from './efectos';
 import type { EntradaConjuro } from './compendio';
 import { bonoCompetencia, nivelTotal } from './reglas';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
@@ -44,6 +45,10 @@ export interface ConjuroOtorgado {
   aNivel?: number;
   /** Con `recurso`: lo que cuesta lanzarlo (las disciplinas del monje: 6 de ki). */
   recurso?: { coste: number; nombre: string };
+  /** Gastado lo gratis, se sigue pudiendo lanzar con sus espacios («You can also cast it using any spell slots you have»). */
+  espacios?: true;
+  /** Esos usos lo lanzan como acción adicional, aparte del conjuro normal (el Blade Ward del genasi de tierra). */
+  adicional?: true;
 }
 
 /** Una lista de conjuros: la raza tiene una; el Iniciado en la magia, una por clase, y se elige cuál. */
@@ -138,13 +143,13 @@ export function textoHueco(f: FiltroConjuros & { cuantos: number }): string {
 }
 
 /** «1/descanso largo», «a voluntad»… para enseñar junto al conjuro. */
-export function textoUso(c: Pick<ConjuroOtorgado, 'uso' | 'usos' | 'aNivel' | 'recurso'>): string {
+export function textoUso(c: Pick<ConjuroOtorgado, 'uso' | 'usos' | 'aNivel' | 'recurso' | 'espacios' | 'adicional'>): string {
   const veces = c.usos === 'pb' ? 'competencia' : String(c.usos ?? 1);
   const t: Record<UsoOtorgado, string> = {
     conocido: 'conocido', preparado: 'siempre preparado', voluntad: 'a voluntad', ritual: 'solo como ritual', recurso: `gastando ${c.recurso?.coste ?? 1} de ${c.recurso?.nombre ?? 'su recurso'}`,
     largo: `${veces}/descanso largo sin espacio`, corto: `${veces}/descanso corto sin espacio`,
   };
-  return `${t[c.uso]}${c.aNivel ? ` (a nivel ${c.aNivel})` : ''}`;
+  return `${t[c.uso]}${c.aNivel ? ` (a nivel ${c.aNivel})` : ''}${c.espacios ? ', y con tus espacios' : ''}${c.adicional ? ', como acción adicional' : ''}`;
 }
 
 /** Lo que falta por decidir de los conjuros de esa raza o dote para un personaje de ese nivel. Vacío: listo. */
@@ -165,24 +170,33 @@ export function faltaConjuros(x: ConConjuros, el: ConEleccion, nivelPj: number, 
   return falta;
 }
 
+/** La primera línea de su texto en la ficha: de dónde viene y cómo se lanza. Con ella se reconoce el que puso una versión anterior. */
+const prefijoDe = (origen: Pick<ConConjuros, 'nombre'>, c: ConjuroOtorgado) => `${origen.nombre}: ${textoUso(c)}.`;
+/** Un mismo conjuro puede estar dos veces: el normal y el que se lanza como acción adicional. */
+const claveOtorgado = (compendioId: string | undefined, adicional: boolean) => `${compendioId}${adicional ? '+' : ''}`;
+const esAdicional = (h: HabilidadPj) => /^[^\n]*, como acción adicional\./.test(h.descripcion ?? '');
+
 /** El rasgo de ficha de un conjuro otorgado: con su característica, sus usos y de dónde viene. */
 function rasgoDeConjuro(s: EntradaConjuro, c: ConjuroOtorgado, origen: ConConjuros, car: Caracteristica | undefined, nivelPj: number, id: string): HabilidadPj {
   // Lo que se paga con ki o con otro recurso no gasta espacios: se lanza sin límite y la mesa descuenta el recurso
-  const innato = c.uso === 'voluntad' || c.uso === 'largo' || c.uso === 'corto' || c.uso === 'recurso';
+  // Si además se puede lanzar con espacios, no es innato: lleva sus lanzamientos gratis, como los de la subclase
+  const conEspacios = !!c.espacios && s.conjuro.nivel > 0;
+  const innato = !conEspacios && (c.uso === 'voluntad' || c.uso === 'largo' || c.uso === 'corto' || c.uso === 'recurso');
   const usosMax = c.uso === 'largo' || c.uso === 'corto' ? (c.usos === 'pb' ? bonoCompetencia(nivelPj) : c.usos ?? 1) : undefined;
   const concentracion = s.conjuro.concentracion ? ['concentración'] : [];
   return {
     id, nombre: s.nombre.slice(0, 80), tipo: 'conjuro', compendioId: s.id, origen: origen.id, mecanica: s.mecanica,
-    descripcion: `${origen.nombre}: ${textoUso(c)}.\n\n${s.descripcion}`.slice(0, 4000),
-    coste: [s.coste, ...concentracion, c.recurso ? `${c.recurso.coste} ${c.recurso.nombre}` : '', origen.nombre].filter(Boolean).join(' · '),
+    descripcion: `${prefijoDe(origen, c)}\n\n${s.descripcion}`.slice(0, 4000),
+    coste: [c.adicional ? 'Acción adicional' : s.coste, ...concentracion, c.recurso ? `${c.recurso.coste} ${c.recurso.nombre}` : '', origen.nombre].filter(Boolean).join(' · '),
     ...(s.iconoUrl ? { iconoUrl: s.iconoUrl } : {}),
     conjuro: {
       ...s.conjuro, ...(s.alcance ? { alcance: s.alcance } : {}), ...(car ? { caracteristica: car } : {}),
-      ...(innato ? { innato: true } : {}), ...(c.uso === 'ritual' ? { ritual: true } : {}),
+      ...(innato ? { innato: true } : {}), ...(innato && c.aNivel ? { aNivel: c.aNivel } : {}), ...(c.uso === 'ritual' ? { ritual: true } : {}),
     },
     ...(s.tiradas?.length ? { tiradas: s.tiradas } : {}), ...(s.salvacion ? { salvacion: s.salvacion } : {}),
     ...(usosMax ? { usosMax, usos: usosMax, recarga: c.uso === 'corto' ? 'Descanso corto' : 'Descanso largo' } : {}),
-    ...((c.uso === 'preparado' || c.uso === 'conocido' || c.uso === 'ritual') && s.conjuro.nivel > 0 ? { preparado: true } : {}),
+    ...(conEspacios ? { usosGratis: true } : {}),
+    ...((conEspacios || c.uso === 'preparado' || c.uso === 'conocido' || c.uso === 'ritual') && s.conjuro.nivel > 0 ? { preparado: true } : {}),
   };
 }
 
@@ -198,24 +212,27 @@ export function rasgosDeConjuros(x: ConConjuros, el: ConEleccion, nivelPj: numbe
   const l = listaDe(x, el?.conjuros);
   if (!l) return [];
   const car = caracteristicaDe(l, el);
-  const tiene = new Set(ya.filter((h) => h.origen === x.id).map((h) => h.compendioId));
+  const tiene = new Set(ya.filter((h) => h.origen === x.id && h.conjuro).map((h) => claveOtorgado(h.compendioId, esAdicional(h))));
   const r: HabilidadPj[] = [];
   l.conjuros.forEach((c, i) => {
     if (c.desde > nivelPj) return;
     const fichas = c.nombre ? [conjuroPorNombre(conjuros, c.nombre)] : (el?.conjuros?.elegidos?.[String(i)] ?? []).map((id) => conjuros.find((s) => s.id === id));
     for (const s of fichas) {
-      if (!s || tiene.has(s.id)) continue;
-      tiene.add(s.id);
+      if (!s || tiene.has(claveOtorgado(s.id, !!c.adicional))) continue;
+      tiene.add(claveOtorgado(s.id, !!c.adicional));
       r.push(rasgoDeConjuro(s, c, x, car, nivelPj, ids()));
     }
   });
   return r;
 }
 
-/** La lista y la característica que ya usó un personaje con esa raza o dote, sacadas de los conjuros que tiene de ella. */
-function eleccionPrevia(x: ConConjuros, habilidades: HabilidadPj[], conjuros: EntradaConjuro[]): EleccionConjuros {
+/** El rasgo de la ficha que da esos conjuros: el de la raza o el de la dote. */
+export const rasgoQueDa = (habilidades: HabilidadPj[], x: ConConjuros) => habilidades.find((h) => h.compendioId === x.id && h.tipo !== 'conjuro' && !h.conjuro);
+
+/** La lista y la característica que ya usó un personaje con esa raza o dote: las guardadas en su rasgo o, si no, las de los conjuros que tiene de ella. */
+export function eleccionPrevia(x: ConConjuros, habilidades: HabilidadPj[], conjuros: EntradaConjuro[]): EleccionConjuros {
   const suyos = habilidades.filter((h) => h.origen === x.id && h.conjuro);
-  const car = suyos.find((h) => h.conjuro?.caracteristica)?.conjuro?.caracteristica;
+  const car = rasgoQueDa(habilidades, x)?.carConjuros?.elegida ?? suyos.find((h) => h.conjuro?.caracteristica)?.conjuro?.caracteristica;
   const lista = (x.conjuros ?? []).findIndex((l) => l.conjuros.some((c) => {
     if (c.nombre) return suyos.some((h) => h.compendioId === conjuroPorNombre(conjuros, c.nombre!)?.id);
     return suyos.some((h) => { const s = conjuros.find((y) => y.id === h.compendioId); return !!s && cumpleFiltro(s, c.elige!); });
@@ -223,32 +240,144 @@ function eleccionPrevia(x: ConConjuros, habilidades: HabilidadPj[], conjuros: En
   return { ...(lista >= 0 ? { lista } : {}), ...(car ? { car } : {}) };
 }
 
+/** La mejor de esas características para él: la que se usa mientras nadie haya elegido. */
+function mejorCar(p: Personaje, de: Caracteristica[]): Caracteristica {
+  const mods = modsHabilidades(p);
+  return [...de].sort((a, b) => caracteristica(p, mods, b).total - caracteristica(p, mods, a).total)[0];
+}
+
 /**
- * Al subir de nivel: los conjuros fijos de la raza y de las dotes del personaje que se desbloquean ahora (el Suggestion
- * del yuan-ti a nivel 3), con la característica que ya eligió, y los usos que dependen de la competencia, al día.
+ * Si a ese personaje le falta decir con qué característica lanza los conjuros de esa raza o dote a ese nivel: se hizo antes
+ * de que la ficha lo guardara y no tiene ninguno de nivel 1 que lo diga (el duergar o el aarakocra, que empiezan en el 3).
+ */
+export function faltaCarConjuros(p: Personaje, x: ConConjuros, nivelPj: number, conjuros: EntradaConjuro[]): { de: Caracteristica[]; ahora: Caracteristica } | null {
+  const habilidades = p.habilidades ?? [], rasgo = rasgoQueDa(habilidades, x);
+  if (!rasgo || rasgo.carConjuros?.elegida) return null;
+  const previa = eleccionPrevia(x, habilidades, conjuros), l = listaDe(x, previa), de = carsAElegir(l);
+  if (!l || !de.length || !l.conjuros.some((c) => c.desde <= nivelPj) || dichaPorNivel1(l, habilidades, x, conjuros)) return null;
+  return { de, ahora: previa.car ?? mejorCar(p, de) };
+}
+
+/** Los conjuros de nivel 1 se eligieron al crear, con su característica: si tiene uno, esa es la elegida. */
+function dichaPorNivel1(l: ConjurosOtorgados, habilidades: HabilidadPj[], x: ConConjuros, conjuros: EntradaConjuro[]): Caracteristica | undefined {
+  const deUno = l.conjuros.filter((c) => c.desde <= 1);
+  return habilidades.find((h) => h.origen === x.id && h.conjuro?.caracteristica && deUno.some((c) => {
+    if (c.nombre) return conjuroPorNombre(conjuros, c.nombre)?.id === h.compendioId;
+    const s = conjuros.find((y) => y.id === h.compendioId);
+    return !!s && cumpleFiltro(s, c.elige!);
+  }))?.conjuro?.caracteristica;
+}
+
+/** Cambia la característica con la que lanza los conjuros de ese rasgo: la guarda y la pone en todos los que ya tiene de él. */
+export function elegirCarConjuros(p: Personaje, origenId: string, car: Caracteristica, de?: Caracteristica[]): Personaje {
+  return {
+    ...p, habilidades: (p.habilidades ?? []).map((h) => {
+      if (h.origen === origenId && h.conjuro) return h.conjuro.caracteristica === car ? h : { ...h, conjuro: { ...h.conjuro, caracteristica: car } };
+      if (h.compendioId !== origenId || h.conjuro) return h;
+      const opciones = de ?? h.carConjuros?.de;
+      return opciones?.includes(car) ? { ...h, carConjuros: { de: opciones, elegida: car } } : h;
+    }),
+  };
+}
+
+/**
+ * El conjuro que puso una versión anterior con otra regla (el Gust of Wind del aarakocra a voluntad, los del tiefling de 2024
+ * sin poder gastar espacios), con la de ahora. Se reconoce por la primera línea de su texto; si alguien la ha cambiado, o ya
+ * dice lo de ahora, no se toca.
+ */
+function conSuRegla(h: HabilidadPj, x: ConConjuros, l: ConjurosOtorgados, nivelPj: number, conjuros: EntradaConjuro[]): HabilidadPj {
+  if (h.origen !== x.id || !h.conjuro || esAdicional(h)) return h;
+  const s = conjuros.find((y) => y.id === h.compendioId);
+  const c = s && l.conjuros.find((y) => !y.adicional && (y.nombre ? conjuroPorNombre(conjuros, y.nombre)?.id === s.id : cumpleFiltro(s, y.elige!)));
+  if (!s || !c) return h;
+  const [primera, ...resto] = (h.descripcion ?? '').split('\n\n');
+  if (!primera.startsWith(`${x.nombre}: `) || primera === prefijoDe(x, c)) {
+    return c.aNivel && h.conjuro.innato && !h.conjuro.aNivel ? { ...h, conjuro: { ...h.conjuro, aNivel: c.aNivel } } : h;
+  }
+  const fija = Array.isArray(l.car) && l.car.length === 1 ? l.car[0] : h.conjuro.caracteristica;
+  const bien = rasgoDeConjuro(s, c, x, fija, nivelPj, h.id);
+  const { innato: _i, aNivel: _a, ...conjuro } = h.conjuro;
+  const { usos, usosMax: _m, recarga: _r, usosGratis: _g, preparado: _p, ...sin } = h;
+  return {
+    ...sin, descripcion: [prefijoDe(x, c), ...resto].join('\n\n'),
+    conjuro: { ...conjuro, ...(fija ? { caracteristica: fija } : {}), ...(bien.conjuro!.innato ? { innato: true } : {}), ...(bien.conjuro!.aNivel ? { aNivel: bien.conjuro!.aNivel } : {}) },
+    ...(bien.usosMax ? { usosMax: bien.usosMax, usos: Math.min(bien.usosMax, usos ?? bien.usosMax), recarga: bien.recarga } : {}),
+    ...(bien.usosGratis ? { usosGratis: true } : {}), ...(bien.preparado ? { preparado: true } : {}),
+  };
+}
+
+/**
+ * Los conjuros fijos de la raza y de las dotes que le tocan a su nivel y no tiene (el Suggestion del yuan-ti a nivel 3), con
+ * la característica que ya eligió, y los que tiene, con sus usos al día. Se llama al subir de nivel y al abrir la ficha, así
+ * que vale también para personajes de antes. Sin nada que cambiar, devuelve el mismo.
  */
 export function conjurosAlDia(p: Personaje, entradas: ConConjuros[], conjuros: EntradaConjuro[], ids: () => string): Personaje {
   const nivel = nivelTotal(p);
   let habilidades = p.habilidades ?? [];
+  const poner = (f: (h: HabilidadPj) => HabilidadPj) => { const r = habilidades.map(f); if (r.some((h, i) => h !== habilidades[i])) habilidades = r; };
   for (const x of entradas) {
     if (!x.conjuros?.length || !habilidades.some((h) => h.compendioId === x.id && h.tipo !== 'conjuro')) continue;
     const previa = eleccionPrevia(x, habilidades, conjuros);
     const l = listaDe(x, previa);
     if (!l) continue;
+    const de = carsAElegir(l), dicha = de.length ? dichaPorNivel1(l, habilidades, x, conjuros) : undefined;
+    // El rasgo recuerda la elegida, para los conjuros que lleguen después
+    if (de.length) poner((h) => (h !== rasgoQueDa(habilidades, x) || h.carConjuros?.elegida || (h.carConjuros && !dicha) ? h : { ...h, carConjuros: { de, ...(dicha && de.includes(dicha) ? { elegida: dicha } : {}) } }));
     const soloFijos: ConConjuros = { ...x, conjuros: (x.conjuros ?? []).map((y) => ({ ...y, conjuros: y.conjuros.map((c) => (c.nombre ? c : { ...c, desde: 99 })) })) };
-    const car = previa.car ?? (Array.isArray(l.car) ? l.car[0] : undefined);
-    habilidades = [...habilidades, ...rasgosDeConjuros(soloFijos, { conjuros: { ...previa, ...(car ? { car } : {}) } }, nivel, conjuros, ids, habilidades)];
+    const car = previa.car ?? (de.length ? mejorCar(p, de) : Array.isArray(l.car) ? l.car[0] : undefined);
+    poner((h) => conSuRegla(h, x, l, nivel, conjuros));
+    const nuevos = rasgosDeConjuros(soloFijos, { conjuros: { ...previa, ...(car ? { car } : {}) } }, nivel, conjuros, ids, habilidades);
+    if (nuevos.length) habilidades = [...habilidades, ...nuevos];
     // Los usos «tantas veces como tu competencia» crecen con el nivel
     const pb = l.conjuros.filter((c) => c.usos === 'pb' && c.nombre);
     if (!pb.length) continue;
     const max = bonoCompetencia(nivel);
-    habilidades = habilidades.map((h) => {
+    poner((h) => {
       if (h.origen !== x.id || h.usosMax == null || h.usosMax === max) return h;
       if (!pb.some((y) => conjuroPorNombre(conjuros, y.nombre!)?.id === h.compendioId)) return h;
       return { ...h, usosMax: max, usos: Math.min(max, (h.usos ?? h.usosMax) + (max - h.usosMax)) };
     });
   }
-  return habilidades === p.habilidades ? p : { ...p, habilidades };
+  return habilidades === (p.habilidades ?? habilidades) ? p : { ...p, habilidades };
+}
+
+/** Sin los conjuros de la raza y las dotes que llegan más allá de su nivel: al bajar, se van. */
+export function sinConjurosDeMasNivel(p: Personaje, entradas: ConConjuros[], conjuros: EntradaConjuro[]): Personaje {
+  const nivel = nivelTotal(p), habs = p.habilidades ?? [];
+  const sobra = new Set<string>();
+  for (const x of entradas) {
+    if (!x.conjuros?.length || !habs.some((h) => h.origen === x.id)) continue;
+    const l = listaDe(x, eleccionPrevia(x, habs, conjuros));
+    const ids = (c: ConjuroOtorgado) => conjuroPorNombre(conjuros, c.nombre ?? '')?.id;
+    const quedan = new Set(l?.conjuros.filter((c) => c.nombre && c.desde <= nivel).map(ids));
+    const lejos = new Set(l?.conjuros.filter((c) => c.nombre && c.desde > nivel).map(ids).filter((id) => id && !quedan.has(id)));
+    for (const h of habs) if (h.origen === x.id && h.conjuro && lejos.has(h.compendioId)) sobra.add(h.id);
+  }
+  return sobra.size ? { ...p, habilidades: habs.filter((h) => !sobra.has(h.id)) } : p;
+}
+
+// ── El truco que se cambia al acabar un descanso largo (alto elfo y Lorwyn de 2024, khoravar) ──
+
+/** Si ese rasgo de raza deja cambiar su truco al acabar un descanso largo. */
+export const cambiaSuTruco = (h: Pick<HabilidadPj, 'tipo' | 'descripcion'>) => h.tipo === 'raza' && /finish a long rest, you can replace that cantrip/i.test(h.descripcion ?? '');
+
+/** El hueco del truco de esa raza: de dónde se elige y el que tiene ahora. */
+export function trucoDeRaza(p: Personaje, x: ConConjuros, conjuros: EntradaConjuro[]): { filtro: FiltroConjuros; actual?: HabilidadPj } | null {
+  const c = listaDe(x, eleccionPrevia(x, p.habilidades ?? [], conjuros))?.conjuros.find((y) => y.elige && y.desde === 1);
+  if (!c) return null;
+  const actual = p.habilidades?.find((h) => h.origen === x.id && conjuros.some((s) => s.id === h.compendioId && cumpleFiltro(s, c.elige!)));
+  return { filtro: c.elige!, ...(actual ? { actual } : {}) };
+}
+
+/** Cambia el truco de la raza por otro de su lista, con la misma característica y en el mismo sitio de la barra. */
+export function cambiarTrucoRaza(p: Personaje, x: ConConjuros, nuevo: string, conjuros: EntradaConjuro[], ids: () => string): Personaje {
+  const t = trucoDeRaza(p, x, conjuros), s = conjuros.find((y) => y.id === nuevo);
+  if (!t || !s || !cumpleFiltro(s, t.filtro)) throw new Error('Ese truco no está en la lista de su raza');
+  if (t.actual?.compendioId === nuevo) return p;
+  const habs = p.habilidades ?? [], previa = eleccionPrevia(x, habs, conjuros), l = listaDe(x, previa)!;
+  const de = carsAElegir(l), car = previa.car ?? (de.length ? mejorCar(p, de) : Array.isArray(l.car) ? l.car[0] : undefined);
+  const puesto = rasgoDeConjuro(s, l.conjuros.find((y) => y.elige === t.filtro)!, x, car, nivelTotal(p), t.actual?.id ?? ids());
+  return { ...p, habilidades: t.actual ? habs.map((h) => (h === t.actual ? puesto : h)) : [...habs, puesto] };
 }
 
 /** Un conjuro de la tabla: el otorgado y, si es un hueco, su índice en la lista (la clave de `elegidos`). */

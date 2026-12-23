@@ -26,6 +26,7 @@ import { EdicionDelTexto } from '../TablasRasgo';
 import { Cinta, type NodoCinta } from './subida/Cinta';
 import { elegidoEn, IconoPaso, type Elegido } from './subida/elegido';
 import { Final, Grupo } from './subida/Final';
+import { PasoOrigenNivel } from './subida/Origen';
 import { PasoCambios, PasoGanas, PasoResumen, PasoVida, type ModoPv } from './subida/Pasos';
 import { notaEleccion, temaDe } from './subida/temas';
 import { Vista } from './subida/Vista';
@@ -51,6 +52,7 @@ const probar = (f: (ids: () => string) => Estado, p: Personaje): Personaje => {
 const nota = (x: PasoNivel): string | undefined => ({
   clase: undefined, resumen: undefined,
   vida: 'Lo que aguantas. Tu Constitución se suma a cada nivel.',
+  origen: 'Lo que te viene de quien eres, sea cual sea tu clase.',
   subclase: 'El camino que marca lo que serás hasta el nivel 20.',
   conjuros: 'Los nuevos quedan en tu pestaña de conjuros.',
   'rasgo-conjuros': 'Los da este rasgo, aparte de los de tu clase.',
@@ -95,8 +97,9 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const propias = opciones.filter((x) => !x.nueva);
   const elegida = modo === 'rehacer' ? opciones.find((x) => x.clase.id === rehecho?.n.claseId) : opciones.find((x) => x.clase.id === claseId) ?? propias[0];
   const g = useMemo(() => (elegida && modo !== 'bajar' ? gananciaDeNivel(elegida.clase, elegida.nivel, antes, d.subclaseId, rehecho?.n.nivelMax) : null), [elegida, modo, antes, d.subclaseId, rehecho]);
-  const falta = useMemo(() => (cat && g ? [...faltaMulticlase(antes, g.clase, d), ...faltaEnNivel(cat, g, d, antes)] : []), [cat, g, d, antes]);
   const pasos = useMemo(() => (cat && g ? pasosDeNivel(cat, g, d, antes) : []), [cat, g, d, antes]);
+  // La característica de los conjuros de raza se pide aquí y no en la regla: los niveles de antes se rehacen sin ella
+  const falta = useMemo(() => (cat && g ? [...faltaMulticlase(antes, g.clase, d), ...faltaEnNivel(cat, g, d, antes), ...(pasos.find((x) => x.tipo === 'origen')?.falta ?? [])] : []), [cat, g, d, antes, pasos]);
   const iPaso = Math.max(0, pasos.findIndex((x) => x.id === pasoId)), paso = pasos[iPaso] as PasoNivel | undefined;
   // Clases escritas a mano que no están en el compendio: no se pueden subir desde aquí
   const sinCompendio = cat ? p.clases.filter((c) => !claseDelCompendio(cat.clases, c.clase, cat.edicion)) : [];
@@ -182,6 +185,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
     switch (paso.tipo) {
       case 'clase': return <PasoGanas cat={cat} g={g} elegida={elegida} opciones={opciones} antes={antes} d={d} onCambio={cambiar} onClase={(id) => { limpiar(); setClaseId(id); }} pasos={pasos} onPaso={ir} fija={modo === 'rehacer'} />;
       case 'vida': return <PasoVida g={g} d={d} modCon={hoja(estado, antes).mod.con} pvAntes={pvs!.antes} pvAhora={pvs!.ahora} modo={modoPv} tirado={tirado} tirando={tirando} onFijo={() => { setModoPv('fijo'); cambiar({ ...d, pv: undefined }); }} onTirar={() => void tirarPv()} onMano={(pv) => { setModoPv('mano'); cambiar({ ...d, pv }); }} />;
+      case 'origen': return <PasoOrigenNivel l={paso.origen!} antes={antes} d={d} onCambio={cambiar} />;
       case 'subclase': return <DecisionSubclase cat={cat} g={g} d={d} onCambio={cambiar} />;
       case 'conjuros': return <ElegirConjuros cat={cat} g={g} antes={antes} d={d} valor={d.conjuros} yaTiene={new Set((antes.habilidades ?? []).map((h) => h.compendioId))} onCambio={(conjuros) => cambiar({ ...d, conjuros })} />;
       case 'rasgo-conjuros': { const x = paso.conjurosRasgo!; return <ConjurosDeEntrada x={x} cat={cat} nivelPj={nivelPj} enLinea valor={{ conjuros: d.conjurosRasgo?.[x.id] }} onCambio={(v) => cambiar({ ...d, conjurosRasgo: { ...d.conjurosRasgo, [x.id]: v.conjuros ?? {} } })} />; }
@@ -219,7 +223,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                           <li key={x.id} className={`${x.id === paso?.id ? 'actual' : ''} ${x.falta.length ? 'pend' : hecho ? 'hecho' : ''}`}>
                             <button type="button" aria-current={x.id === paso?.id ? 'step' : undefined} onClick={() => ir(x.id)}>
                               <span className="sn-paso-ic"><IconoPaso paso={x} g={g!} />{hecho && <i aria-label="Hecho"><Icono d={UI.check} size={10} /></i>}</span>
-                              <span><b>{x.titulo}</b><small>{x.tipo === 'vida' ? `+${pvs!.ahora - pvs!.antes} PV` : van.length ? van.map((y) => y.nombre).join(', ') : x.falta.length ? 'Por elegir' : x.opcional ? 'Opcional' : x.tipo === 'clase' ? `${g!.clase.nombre} ${g!.nivel}` : ''}</small></span>
+                              <span><b>{x.titulo}</b><small>{x.tipo === 'vida' ? `+${pvs!.ahora - pvs!.antes} PV` : van.length && !(x.tipo === 'origen' && x.falta.length) ? van.map((y) => y.nombre).join(', ') : x.falta.length ? 'Por elegir' : x.opcional ? 'Opcional' : x.tipo === 'clase' ? `${g!.clase.nombre} ${g!.nivel}` : ''}</small></span>
                             </button>
                           </li>
                         );

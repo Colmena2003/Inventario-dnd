@@ -29,7 +29,9 @@
      {
       "nombre": "Gust Of Wind",
       "desde": 3,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -133,8 +135,6 @@
   "conjuros": [
    {
     "car": [
-     "int",
-     "sab",
      "car"
     ],
     "conjuros": [
@@ -182,8 +182,6 @@
   "conjuros": [
    {
     "car": [
-     "int",
-     "sab",
      "car"
     ],
     "conjuros": [
@@ -231,8 +229,6 @@
   "conjuros": [
    {
     "car": [
-     "int",
-     "sab",
      "car"
     ],
     "conjuros": [
@@ -550,13 +546,15 @@
       "nombre": "Disguise Self",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Nondetection",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -589,7 +587,8 @@
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
    }
-  ]
+  ],
+  "eligeHabilidades": 2
  },
  {
   "id": "raza:dhampir-2024-rhw",
@@ -1296,18 +1295,13 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "car:fue",
+    "objetivo": "car:int",
     "valor": 2,
     "hasta": 20
    },
    {
     "objetivo": "car:car",
-    "valor": 2,
-    "hasta": 20
-   },
-   {
-    "objetivo": "car:int",
-    "valor": 2,
+    "valor": 1,
     "hasta": 20
    },
    {
@@ -1937,12 +1931,7 @@
   "modificadores": [
    {
     "objetivo": "car:fue",
-    "valor": 4,
-    "hasta": 20
-   },
-   {
-    "objetivo": "car:car",
-    "valor": 1,
+    "valor": 2,
     "hasta": 20
    },
    {
@@ -2267,13 +2256,15 @@
       "nombre": "Enlarge/Reduce",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Invisibility",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -2427,12 +2418,20 @@
      {
       "nombre": "Alarm",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1
      },
      {
       "nombre": "Mage Armor",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1
+     },
+     {
+      "nombre": "Arcane Lock",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
      }
     ]
    }
@@ -2563,13 +2562,15 @@
       "nombre": "Faerie Fire",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Darkness",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -2774,13 +2775,15 @@
       "nombre": "Detect Magic",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Misty Step",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -2921,13 +2924,15 @@
       "nombre": "Command",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Silence",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3121,13 +3126,15 @@
       "nombre": "Heroism",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Gentle Repose",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3185,13 +3192,15 @@
       "nombre": "Longstrider",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Pass Without Trace",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3283,13 +3292,15 @@
       "nombre": "Faerie Fire",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Enlarge/Reduce",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3337,13 +3348,15 @@
       "nombre": "Faerie Fire",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Enlarge/Reduce",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3385,13 +3398,15 @@
       "nombre": "Faerie Fire",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Enlarge/Reduce",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3421,12 +3436,16 @@
      {
       "nombre": "Detect Magic",
       "desde": 1,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Disguise Self",
       "desde": 1,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3476,13 +3495,15 @@
       "nombre": "Burning Hands",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Flame Blade",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3533,13 +3554,15 @@
       "nombre": "Feather Fall",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Levitate",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3583,9 +3606,18 @@
       "uso": "conocido"
      },
      {
+      "nombre": "Blade Ward",
+      "desde": 1,
+      "uso": "largo",
+      "usos": "pb",
+      "adicional": true
+     },
+     {
       "nombre": "Pass Without Trace",
       "desde": 5,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3636,13 +3668,15 @@
       "nombre": "Burning Hands",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Flame Blade",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3698,13 +3732,15 @@
       "nombre": "Create Or Destroy Water",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Water Walk",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3776,13 +3812,15 @@
       "nombre": "Jump",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Misty Step",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3823,13 +3861,15 @@
       "nombre": "Shield",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Detect Thoughts",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3883,7 +3923,8 @@
       "nombre": "Speak With Animals",
       "desde": 1,
       "uso": "largo",
-      "usos": "pb"
+      "usos": "pb",
+      "espacios": true
      }
     ]
    }
@@ -4414,7 +4455,8 @@
     "int",
     "sab"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "maxCada": 1
   },
   "eligeHabilidades": 2
  },
@@ -4457,7 +4499,8 @@
     "int",
     "sab"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "maxCada": 1
   },
   "eligeHabilidades": 2
  },
@@ -4500,9 +4543,10 @@
     "int",
     "sab"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "maxCada": 1
   },
-  "eligeHabilidades": 4,
+  "eligeHabilidades": 2,
   "conjuros": [
    {
     "car": [
@@ -4547,11 +4591,6 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "car:car",
-    "valor": 2,
-    "hasta": 20
-   },
-   {
     "objetivo": "car:sab",
     "valor": 2,
     "hasta": 20
@@ -4576,22 +4615,23 @@
    ],
    "puntos": 1
   },
-  "eligeHabilidades": 2,
   "conjuros": [
    {
     "car": [
-     "int"
+     "sab"
     ],
     "conjuros": [
      {
       "nombre": "Detect Magic",
       "desde": 1,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1
      },
      {
       "nombre": "Detect Poison And Disease",
       "desde": 1,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1
      },
      {
       "nombre": "See Invisibility",
@@ -4621,7 +4661,7 @@
   "modificadores": [
    {
     "objetivo": "car:car",
-    "valor": 4,
+    "valor": 2,
     "hasta": 20
    },
    {
@@ -4643,17 +4683,6 @@
     "fijar": true
    }
   ],
-  "eleccion": {
-   "opciones": [
-    "fue",
-    "des",
-    "con",
-    "int",
-    "sab"
-   ],
-   "puntos": 2
-  },
-  "eligeHabilidades": 2,
   "conjuros": [
    {
     "car": [
@@ -4664,6 +4693,12 @@
       "nombre": "Gust",
       "desde": 1,
       "uso": "conocido"
+     },
+     {
+      "nombre": "Gust Of Wind",
+      "desde": 3,
+      "uso": "largo",
+      "usos": 1
      }
     ]
    }
@@ -4712,9 +4747,10 @@
     "int",
     "sab"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "maxCada": 1
   },
-  "eligeHabilidades": 4,
+  "eligeHabilidades": 2,
   "conjuros": [
    {
     "car": [
@@ -4781,9 +4817,10 @@
     "int",
     "sab"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "maxCada": 1
   },
-  "eligeHabilidades": 4
+  "eligeHabilidades": 2
  },
  {
   "id": "raza:half-orc",
@@ -4848,7 +4885,7 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "car:fue",
+    "objetivo": "car:sab",
     "valor": 2,
     "hasta": 20
    },
@@ -4856,10 +4893,6 @@
     "objetivo": "car:con",
     "valor": 1,
     "hasta": 20
-   },
-   {
-    "objetivo": "compHab",
-    "texto": "intimidacion"
    },
    {
     "objetivo": "sentido:oscuridad",
@@ -4876,7 +4909,8 @@
      {
       "nombre": "Hunter's Mark",
       "desde": 1,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1
      },
      {
       "nombre": "Locate Object",
@@ -5115,7 +5149,8 @@
      {
       "nombre": "Cure Wounds",
       "desde": 1,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1
      },
      {
       "nombre": "Lesser Restoration",
@@ -5180,12 +5215,14 @@
      {
       "nombre": "Purify Food And Drink",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1
      },
      {
       "nombre": "Unseen Servant",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1
      }
     ]
    }
@@ -5293,12 +5330,16 @@
      {
       "nombre": "Disguise Self",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Hex",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -5339,13 +5380,15 @@
       "nombre": "Disguise Self",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Hex",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -5563,7 +5606,8 @@
      {
       "nombre": "Magic Weapon",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1
      }
     ]
    }
@@ -5614,7 +5658,8 @@
      {
       "nombre": "Misty Step",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1
      }
     ]
    }
@@ -5660,7 +5705,8 @@
      {
       "nombre": "Shield",
       "desde": 1,
-      "uso": "conocido"
+      "uso": "largo",
+      "usos": 1
      }
     ]
    }
@@ -5711,7 +5757,8 @@
      {
       "nombre": "Hunter's Mark",
       "desde": 1,
-      "uso": "voluntad"
+      "uso": "largo",
+      "usos": 1
      },
      {
       "nombre": "Locate Object",
@@ -5753,7 +5800,8 @@
     "sab",
     "car"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "maxCada": 1
   },
   "eligeHabilidades": 1,
   "dote": {}
@@ -6354,7 +6402,8 @@
     "objetivo": "nota",
     "texto": "Tamaño a elegir: pequeño o mediano"
    }
-  ]
+  ],
+  "eligeHabilidades": 2
  },
  {
   "id": "raza:reborn-2024-rhw",
@@ -6428,13 +6477,15 @@
       "nombre": "Ice Knife",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Flame Blade",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6931,13 +6982,15 @@
       "nombre": "Ray Of Sickness",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Hold Person",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -7123,13 +7176,15 @@
       "nombre": "False Life",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Ray Of Enfeeblement",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -7152,13 +7207,8 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "car:int",
-    "valor": 1,
-    "hasta": 20
-   },
-   {
     "objetivo": "car:car",
-    "valor": 4,
+    "valor": 2,
     "hasta": 20
    },
    {
@@ -7220,13 +7270,8 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "car:int",
-    "valor": 1,
-    "hasta": 20
-   },
-   {
     "objetivo": "car:car",
-    "valor": 4,
+    "valor": 2,
     "hasta": 20
    },
    {
@@ -7289,13 +7334,8 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "car:int",
-    "valor": 1,
-    "hasta": 20
-   },
-   {
     "objetivo": "car:car",
-    "valor": 4,
+    "valor": 2,
     "hasta": 20
    },
    {
@@ -7392,13 +7432,15 @@
       "nombre": "Hellish Rebuke",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Darkness",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -7421,13 +7463,8 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "car:int",
-    "valor": 1,
-    "hasta": 20
-   },
-   {
     "objetivo": "car:car",
-    "valor": 4,
+    "valor": 2,
     "hasta": 20
    },
    {
@@ -7523,7 +7560,7 @@
      {
       "nombre": "Tenser's Floating Disk",
       "desde": 3,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1
      },
      {
@@ -7618,12 +7655,7 @@
   "modificadores": [
    {
     "objetivo": "car:int",
-    "valor": 2,
-    "hasta": 20
-   },
-   {
-    "objetivo": "car:car",
-    "valor": 2,
+    "valor": 1,
     "hasta": 20
    },
    {
@@ -7689,12 +7721,7 @@
   "modificadores": [
    {
     "objetivo": "car:int",
-    "valor": 2,
-    "hasta": 20
-   },
-   {
-    "objetivo": "car:car",
-    "valor": 2,
+    "valor": 1,
     "hasta": 20
    },
    {
@@ -7760,12 +7787,7 @@
   "modificadores": [
    {
     "objetivo": "car:int",
-    "valor": 2,
-    "hasta": 20
-   },
-   {
-    "objetivo": "car:car",
-    "valor": 2,
+    "valor": 1,
     "hasta": 20
    },
    {
@@ -7800,7 +7822,8 @@
       "nombre": "Hellish Rebuke",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "aNivel": 2
      },
      {
       "nombre": "Darkness",
@@ -7830,12 +7853,7 @@
   "modificadores": [
    {
     "objetivo": "car:int",
-    "valor": 2,
-    "hasta": 20
-   },
-   {
-    "objetivo": "car:car",
-    "valor": 2,
+    "valor": 1,
     "hasta": 20
    },
    {
@@ -7859,34 +7877,7 @@
     "car"
    ],
    "puntos": 2
-  },
-  "conjuros": [
-   {
-    "car": [
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Thaumaturgy",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Hellish Rebuke",
-      "aNivel": 2,
-      "desde": 3,
-      "uso": "largo",
-      "usos": 1
-     },
-     {
-      "nombre": "Darkness",
-      "desde": 5,
-      "uso": "largo",
-      "usos": 1
-     }
-    ]
-   }
-  ]
+  }
  },
  {
   "id": "raza:zariel-tiefling",
@@ -7905,13 +7896,8 @@
   "tamano": "mediano",
   "modificadores": [
    {
-    "objetivo": "car:int",
-    "valor": 1,
-    "hasta": 20
-   },
-   {
     "objetivo": "car:car",
-    "valor": 4,
+    "valor": 2,
     "hasta": 20
    },
    {
@@ -8017,19 +8003,22 @@
       "nombre": "Fog Cloud",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Gust Of Wind",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Water Walk",
       "desde": 5,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -8226,7 +8215,8 @@
       "nombre": "Suggestion",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }

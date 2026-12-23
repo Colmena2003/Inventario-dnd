@@ -25,6 +25,11 @@ export function elegidoEn(paso: PasoNivel, cat: Catalogo, g: Ganancia, d: Decisi
   switch (paso.tipo) {
     case 'clase': return (d.habilidades ?? []).map((h) => ({ id: h, nombre: NOMBRE_HAB[h], icono: img(iconoHabilidad(h)) }));
     case 'subclase': return g.subclase ? [{ id: g.subclase.id, nombre: g.subclase.nombre, icono: <IconoRasgo h={{ nombre: g.subclase.nombre, tipo: 'subclase' }} /> }] : [];
+    case 'origen': return paso.origen!.flatMap((x) => [
+      ...x.conjuros.flatMap((c) => conjuro(c.x.id)),
+      ...x.rasgos.map((r) => ({ id: `${x.id}:${r.nombre}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'raza' }} /> })),
+      ...x.dados.map((r) => ({ id: `${x.id}:dados:${r.nombre}`, nombre: `${r.nombre} ${r.ahora}`, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'raza' }} /> })),
+    ]);
     case 'conjuros': return (d.conjuros ?? []).flatMap(conjuro);
     case 'rasgo-conjuros': return Object.values(d.conjurosRasgo?.[paso.conjurosRasgo!.id]?.elegidos ?? {}).flat().flatMap(conjuro);
     case 'eleccion': return (d.elecciones?.[paso.eleccion!.eleccion.nombre] ?? []).map((o) => ({ id: o.nombre, nombre: o.nombre, icono: <IconoOpcion o={paso.eleccion!.eleccion.opciones?.find((x) => x.nombre === o.nombre) ?? o} /> }));
@@ -51,6 +56,7 @@ const opcionDe = (cat: Catalogo, nombre: string) => cat.clases.flatMap((c) => [c
 /** El dibujo de cada paso: la elección lleva el de su primera opción, para que la metamagia no se parezca a las invocaciones. */
 export function IconoPaso({ paso, g }: { paso: PasoNivel; g: Ganancia }) {
   if (paso.tipo === 'clase') return <Emblema x={g.clase} tam={30} />;
+  if (paso.tipo === 'origen') { const o = paso.origen!.find((x) => x.deRaza) ?? paso.origen![0]; return <IconoRasgo h={{ nombre: o.nombre, tipo: o.deRaza ? 'raza' : 'dote' }} tam={30} />; }
   const fijo: Partial<Record<PasoNivel['tipo'], string>> = { vida: 'hp', subclase: 'generic-feature', conjuros: 'spellbook', 'rasgo-conjuros': 'ritual-spell', experto: 'proficiency', mejora: 'abilities', cambios: 'wild-magic-swap', resumen: 'level-up' };
   const opcion = paso.eleccion?.eleccion.opciones?.map(urlDeOpcion).find(Boolean);
   return img(opcion ?? iconoBg3Archivo(fijo[paso.tipo] ?? 'feat-cc'), 30);
