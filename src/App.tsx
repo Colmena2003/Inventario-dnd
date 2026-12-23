@@ -10,6 +10,7 @@ import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
 import { VentanaBolsaMonedas } from './ui/BolsaMonedas';
 import { ChatProvider, PanelChat } from './ui/PanelChat';
 import { Atajos } from './ui/Atajos';
+import { useMantenerDedo } from './ui/mantenerDedo';
 import { BuscadorRapido } from './ui/BuscadorRapido';
 import { BandejaDados, MesaDados } from './ui/Dados';
 import { DetalleProvider } from './ui/detalleCtx';
@@ -94,6 +95,7 @@ export default function App() {
   const [quien, setQuien] = useState(false);
   // Los iconos de objeto y de clase llegan justo después de abrir (A5.2, peso): al tenerlos, se vuelve a pintar
   const [, setIconos] = useState(false);
+  useMantenerDedo();
   useEffect(() => { void cargarIconos().then(() => setIconos(true)); }, []);
   // Quien aún no ha dicho quién es lo elige en cuanto se sabe qué personajes hay (al entrar en la campaña)
   const listo = !!sync.activa && sync.conexion !== 'conectando';
@@ -350,8 +352,8 @@ export default function App() {
             )}
             {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
             {!enMesa && (pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
-            {/* La bolsa de monedas abierta (la de un personaje o la común), en cualquier pantalla del cofre */}
-            {!enMesa && <VentanaBolsaMonedas />}
+            {/* La bolsa de monedas abierta (la de un personaje o la común), en cualquier pantalla (en la Mesa se abre desde la hoja) */}
+            <VentanaBolsaMonedas />
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
             {herramientas.registro && <PanelChat />}
             {/* Atajos de teclado (tecla ?): necesitan el registro, por eso van dentro de su proveedor */}

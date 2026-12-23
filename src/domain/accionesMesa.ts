@@ -47,6 +47,7 @@ import { aplicarConjuroCriatura, fijarEspaciosCriatura } from './lanzadorCriatur
 import type { PlanLanzamiento } from './lanzamiento';
 import { registrarEnBiblioteca } from './biblioteca';
 import { enSuelo, type SitioMapa, type TipoCosa } from './cosasMapa';
+import { sumar } from './monedas';
 import { crearObjeto, validarObjeto } from './objetos';
 import { anotar } from './registro';
 import { motivoResolver, resolverPendiente } from './salvacionesPendientes';
@@ -170,7 +171,7 @@ export type CuerpoAccionMesa =
   | { tipo: 'mejorar-ataque'; entradaId: string; personajeId: string; mejora: IdMejora; tirada: Tirada }
   // ── Cofres, vendedores y botín en el mapa (cosasMapa.ts) ──
   /** Pone (o mueve) un cofre o el vendedor de una tienda; con `sitio` null, lo quita del mapa (el cofre o la tienda siguen). */
-  | { tipo: 'poner-cosa'; cosa: TipoCosa; cosaId: string; sitio: SitioMapa | null }
+  | { tipo: 'poner-cosa'; cosa: TipoCosa; cosaId: string; sitio: SitioMapa | null; /** La tienda la lleva esa criatura: su ficha es la vendedora. */ instanciaId?: string }
   /** Deja objetos nuevos en una casilla. `instanciaId`: son el botín de esa criatura, que ya no lo vuelve a soltar. */
   | { tipo: 'dejar-en-suelo'; sitio: SitioMapa; objetos: Objeto[]; instanciaId?: string };
 
@@ -348,10 +349,12 @@ function vaciarMapa(e: Estado, escenaId: string, seVeia: boolean): Estado {
     (l?.some((c) => c.mapa?.escenaId === escenaId) ? l.map((c) => { if (c.mapa?.escenaId !== escenaId) return c; const { mapa: _m, ...r } = c; return r as T; }) : l);
   const enElla = (o: Objeto) => o.propietario.tipo === 'suelo' && o.propietario.escenaId === escenaId;
   const cofres = sin(e.cofres), tiendas = sin(e.tiendas);
+  // Las monedas que la party veía van a la bolsa común; las que no había encontrado se van con la escena
+  const tesoro = e.objetos.filter((o) => seVeia && enElla(o) && o.monedas && o.acceso !== 'ninguno').reduce((s, o) => sumar(s, o.monedas!), e.party.tesoro);
   return {
-    ...e, ...(cofres ? { cofres } : {}), ...(tiendas ? { tiendas } : {}),
+    ...e, ...(cofres ? { cofres } : {}), ...(tiendas ? { tiendas } : {}), party: tesoro === e.party.tesoro ? e.party : { ...e.party, tesoro },
     objetos: e.objetos.some(enElla)
-      ? e.objetos.map((o) => (enElla(o) ? { ...o, propietario: { tipo: 'alijo' as const }, posicion: undefined, ...(seVeia ? {} : { acceso: 'ninguno' as const }) } : o))
+      ? e.objetos.filter((o) => !(o.monedas && enElla(o))).map((o) => (enElla(o) ? { ...o, propietario: { tipo: 'alijo' as const }, posicion: undefined, ...(seVeia ? {} : { acceso: 'ninguno' as const }) } : o))
       : e.objetos,
   };
 }
@@ -688,10 +691,16 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         if (!l?.some((c) => c.id === a.cosaId)) throw new ErrorAccion(`${quien} ya no existe`);
         return l.map((c) => {
           if (c.id !== a.cosaId) return c;
-          const { mapa: _m, ...sin } = c;
-          return { ...sin, ...(s ? { mapa: { escenaId: s.escenaId, x: Math.floor(s.x), y: Math.floor(s.y) } } : {}), actualizada: a.fecha } as T;
+          const { mapa: _m, enCriatura: _c, ...sin } = c as T & { enCriatura?: string };
+          return { ...sin, ...(a.instanciaId ? { enCriatura: a.instanciaId } : s ? { mapa: { escenaId: s.escenaId, x: Math.floor(s.x), y: Math.floor(s.y) } } : {}), actualizada: a.fecha } as T;
         });
       };
+      if (a.instanciaId) {
+        if (a.cosa !== 'tienda') throw new ErrorAccion('Un cofre va en una casilla: a una criatura se le apunta el botín en su ficha');
+        if (!(e.instancias ?? []).some((i) => i.id === a.instanciaId)) throw new ErrorAccion('Esa criatura ya no está');
+        const otra = (e.tiendas ?? []).find((t) => t.enCriatura === a.instanciaId && t.id !== a.cosaId);
+        if (otra) throw new ErrorAccion(`Ya lleva ${otra.nombre}: quítasela antes`);
+      }
       if (a.cosa === 'tienda') {
         if (e.tiendas?.some((t) => t.id === a.cosaId && t.de)) throw new ErrorAccion('Una trastienda no va en el mapa: pon su tienda');
         return { ...e, tiendas: cambia(e.tiendas, 'Esa tienda') };
@@ -712,7 +721,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         const nuevo: Objeto = { ...o, propietario: enSuelo(a.sitio), equipadoEn: null };
         const motivo = validarObjeto(r, nuevo);
         if (motivo) throw new ErrorAccion(`${o.nombre}: ${motivo}`);
-        r = registrarEnBiblioteca(crearObjeto(r, nuevo, 'DM', o.id), o.id, a.fecha);
+        r = nuevo.monedas ? { ...r, objetos: [...r.objetos, nuevo] } : registrarEnBiblioteca(crearObjeto(r, nuevo, 'DM', o.id), o.id, a.fecha);
       }
       return r;
     }

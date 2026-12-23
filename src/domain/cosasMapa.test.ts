@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
+import { sincronizarBiblioteca } from './biblioteca';
 import { datosFichaNueva } from './bibliotecaMaster';
-import { botinDeInstancia, cosasDeEscena, enSuelo, montonesDe, motivoAlcance, objetoDeFicha, sitioDeActor } from './cosasMapa';
+import { botinDeInstancia, cosasDeEscena, enSuelo, monedaEscrita, montonesDe, motivoAlcance, objetoDeFicha, objetoMonedas, sitioDeActor, tiendasEnCriaturas } from './cosasMapa';
 import { DESHACIBLES, huella, restaurar } from './deshacer';
 import { filaPara } from './acceso';
 import { migrar } from './objetos';
+import { CERO } from './monedas';
 import { nombreDe } from './reglas';
 import { juntar, repartir } from './tablas';
 import type { Criatura, Estado, Instancia } from './tipos';
@@ -180,5 +182,91 @@ describe('el botín de una criatura', () => {
     const e = hacer(e0, { tipo: 'dejar-en-suelo', sitio: sitio(8, 5), objetos: l, instanciaId: 'i1' });
     expect(montonesDe(e, 'cripta')[0].objetos).toHaveLength(3);
     expect(() => hacer(e, { tipo: 'dejar-en-suelo', sitio: sitio(8, 5), objetos: botinDeInstancia(e0, 'i1', 'c'), instanciaId: 'i1' })).toThrow('ya ha soltado su botín');
+  });
+});
+
+describe('monedas en el suelo', () => {
+  const con = (po: number, pp = 0) => ({ ...CERO, po, pp });
+  const rico: Estado = { ...e0, personajes: e0.personajes.map((p) => (p.id === aldric.id ? { ...p, monedas: con(30, 5) } : p)) };
+  const bolsa = { personajeId: aldric.id };
+  const soltar = (e: Estado, q = ald, m = con(10, 5)): Estado => hacer(e, { tipo: 'soltar-monedas', bolsa, monedas: m, sitio: sitio(6, 5), objetoId: 'mo' }, q);
+  const de = (e: Estado, id: string) => e.personajes.find((p) => p.id === id)!.monedas;
+
+  it('salen de la bolsa, quedan en la casilla y quien las coge las tiene en la suya', () => {
+    const e = soltar(rico);
+    expect(de(e, aldric.id)).toEqual(con(20));
+    expect(montonesDe(e, 'cripta')[0].objetos[0]).toMatchObject({ nombre: '10 PO · 5 PP', monedas: con(10, 5) });
+    const c = hacer(e, { tipo: 'coger-monedas', objetoId: 'mo', bolsa: 'tesoro' }, ald);
+    expect(montonesDe(c, 'cripta')).toEqual([]);
+    expect(c.party.tesoro.po).toBe(rico.party.tesoro.po + 10);
+    expect(() => hacer(c, { tipo: 'coger-monedas', objetoId: 'mo', bolsa }, ald)).toThrow('ya no están');
+    expect(restaurar(c, huella(e, c)!).objetos.some((o) => o.id === 'mo')).toBe(true);
+  });
+
+  it('no se dejan las que no se tienen ni las de otro, y en combate hay que estar al lado', () => {
+    expect(() => soltar(rico, ald, con(31))).toThrow('no tiene tantas');
+    expect(() => soltar(rico, ald, con(-5))).toThrow('cuántas');
+    expect(motivo(rico, { tipo: 'soltar-monedas', bolsa: { personajeId: otra.id }, monedas: con(1), sitio: sitio(5, 5), objetoId: 'x' }, ald)).toBeTruthy();
+    const e = enCombate(soltar(rico));
+    expect(motivo(e, { tipo: 'coger-monedas', objetoId: 'mo', bolsa }, ald)).toBeNull();
+    const lejos = { ...e, fichas: e.fichas!.map((f) => (f.id === 'fa' ? { ...f, x: 12 } : f)) };
+    expect(motivo(lejos, { tipo: 'coger-monedas', objetoId: 'mo', bolsa }, ald)).toContain('Acércate');
+    expect(motivo(e, { tipo: 'coger-monedas', objetoId: 'mo', bolsa }, mira)).toBeTruthy();
+  });
+
+  it('no acaban en el inventario ni en la biblioteca, y dos montones iguales no se juntan en uno', () => {
+    const e = soltar(rico);
+    expect(() => hacer(e, { tipo: 'mover-objeto', objetoId: 'mo', destino: { propietario: { tipo: 'alijo' } } })).toThrow('bolsa');
+    const d = hacer(e, { tipo: 'dejar-en-suelo', sitio: sitio(6, 5), objetos: [objetoMonedas('m2', con(10, 5))] });
+    expect(montonesDe(d, 'cripta')[0].objetos.map((o) => o.cantidad)).toEqual([1, 1]);
+    expect(sincronizarBiblioteca(d).biblioteca!.some((f) => /PO/.test(f.nombre))).toBe(false);
+    // El Máster arrastra el montón a otra casilla
+    const m = hacer(d, { tipo: 'mover-objeto', objetoId: 'm2', destino: { propietario: enSuelo(sitio(9, 9)) } });
+    expect(montonesDe(m, 'cripta')).toHaveLength(2);
+  });
+
+  it('en una moneda que ya no hay en la campaña, se dan en las que hay con el mismo valor', () => {
+    const e = hacer(soltar(rico), { tipo: 'monedas-campana', activas: ['po', 'pc'] });
+    expect(de(hacer(e, { tipo: 'coger-monedas', objetoId: 'mo', bolsa }, ald), aldric.id)).toEqual({ ...CERO, po: 30, pc: 50 });
+  });
+
+  it('al borrar la escena van a la bolsa común; las que nadie había visto se van con ella', () => {
+    const b = hacer(soltar(rico), { tipo: 'borrar-escena', escenaId: 'cripta' });
+    expect([b.party.tesoro.po, b.objetos.some((o) => o.monedas)]).toEqual([rico.party.tesoro.po + 10, false]);
+    const s = hacer(hacer(e0, { tipo: 'dejar-en-suelo', sitio: sitio(1, 1, 'secreta'), objetos: [objetoMonedas('m', con(9))] }), { tipo: 'borrar-escena', escenaId: 'secreta' });
+    expect([s.party.tesoro.po, s.objetos.some((o) => o.monedas)]).toEqual([e0.party.tesoro.po, false]);
+  });
+
+  it('las del botín de una criatura se reconocen escritas de cualquier forma y salen juntas', () => {
+    expect(monedaEscrita('Monedas de plata')).toEqual({ k: 'pp' });
+    expect(monedaEscrita('2d6 po')).toEqual({ k: 'po', formula: '2d6' });
+    expect(['Anillo de oro', 'Polvo de plata', 'Moneda rara'].map(monedaEscrita)).toEqual([null, null, null]);
+    const g = { ...GOBLIN, botin: [{ nombre: 'po', cantidad: '2d6' }, { nombre: '7 monedas de plata' }, { nombre: 'Daga' }] } as Criatura;
+    const l = botinDeInstancia({ ...e0, bestiario: [g] }, 'i1', 'b', () => 0);
+    expect(l.map((o) => [o.nombre, o.monedas])).toEqual([['Daga', undefined], ['2 PO · 7 PP', con(2, 7)]]);
+  });
+});
+
+describe('una tienda que lleva una criatura', () => {
+  const datos = { nombre: 'La Forja', vendedor: { nombre: 'Brunna' }, articulos: [] };
+  const t0 = hacer(hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't1', datos }), { tipo: 'guardar-tienda', tiendaId: 't2', datos: { ...datos, nombre: 'Otra' } });
+  const lleva = (e: Estado, cosaId = 't1') => hacer(e, { tipo: 'poner-cosa', cosa: 'tienda', cosaId, sitio: null, instanciaId: 'i1' });
+
+  it('va con su ficha y no en una casilla; los jugadores, solo si está abierta', () => {
+    let e = lleva(hacer(t0, { tipo: 'poner-cosa', cosa: 'tienda', cosaId: 't1', sitio: sitio(1, 1) }));
+    expect(e.tiendas!.find((t) => t.id === 't1')).toMatchObject({ enCriatura: 'i1' });
+    expect(cosasDeEscena(e, 'cripta', { esDm: true }).tiendas).toHaveLength(0);
+    expect(tiendasEnCriaturas(e, jugador).size).toBe(0);
+    e = hacer(e, { tipo: 'guardar-tienda', tiendaId: 't1', datos: { ...datos, abierta: true } });
+    expect(tiendasEnCriaturas(e, jugador).get('i1')?.id).toBe('t1');
+    // Y vuelve a una casilla, o se quita
+    const c = hacer(e, { tipo: 'poner-cosa', cosa: 'tienda', cosaId: 't1', sitio: sitio(3, 3) });
+    expect([tiendasEnCriaturas(c, jugador).size, cosasDeEscena(c, 'cripta', jugador).tiendas.length]).toEqual([0, 1]);
+  });
+
+  it('una criatura lleva una sola tienda, y un cofre no lo lleva nadie', () => {
+    expect(() => lleva(lleva(t0), 't2')).toThrow('Ya lleva La Forja');
+    expect(() => hacer(t0, { tipo: 'poner-cosa', cosa: 'cofre', cosaId: 'c1', sitio: null, instanciaId: 'i1' })).toThrow('cofre');
+    expect(motivo(t0, { tipo: 'poner-cosa', cosa: 'tienda', cosaId: 't1', sitio: null, instanciaId: 'i1' }, ald)).toBeTruthy();
   });
 });

@@ -5,6 +5,9 @@
 // Reglas:
 //   · una cosa ocupa una casilla de una escena; la pone, mueve y quita el Máster (acción `poner-cosa`);
 //   · un jugador deja y coge lo del suelo con `mover-objeto`, como con el alijo;
+//   · las monedas del suelo son un objeto con `monedas`: al cogerlas van a una bolsa (la de alguien o la común), nunca al
+//     inventario;
+//   · una tienda puede ir en una casilla (`mapa`) o con una criatura (`enCriatura`): entonces va donde vaya su ficha;
 //   · lo de una escena que aún no está a la vista no llega a los jugadores (tablas.ts y visibilidad.ts), y lo que tapan la
 //     niebla o la visión no se les pinta, como las fichas;
 //   · en combate, coger, dejar o abrir algo pide tenerlo al lado (5 pies). Fuera de combate no se mide.
@@ -17,9 +20,12 @@ import { escena } from './escenas';
 import { casillasDe, fichaDeActor, PIES_CASILLA } from './fichas';
 import { distanciaEntre } from './movimiento';
 import { asomaDeLaNiebla } from './niebla';
+import { aplicarMonedas, CERO, CLAVES, juntarMonedas, monedasActivas, monedasDeBolsa, texto as textoMonedas, vacia, type Bolsa, type ClaveMoneda, type ResultadoMonedas } from './monedas';
+import { normalizar } from './actor';
+import { totalEnPo } from './reglas';
 import { reglasMesaDe } from './reglasMesa';
 import type { Tienda } from './tiendas';
-import type { Estado, FichaObjeto, Objeto, Propietario } from './tipos';
+import type { Estado, FichaObjeto, Monedas, Objeto, Propietario } from './tipos';
 import { fichaVista, type Campo } from './vision';
 import { visionDe } from './visionMesa';
 
@@ -72,7 +78,7 @@ export function cosasDeEscena(e: Estado, escenaId: string | undefined, quien: { 
   const aqui = <T extends { mapa?: SitioMapa }>(l: T[] | undefined) => (l ?? []).filter((c) => c.mapa?.escenaId === x.id && seVe(c.mapa));
   return {
     cofres: aqui(e.cofres).filter((c) => !c.plantilla && (quien.esDm || c.visible || c.abierto)),
-    tiendas: aqui(e.tiendas).filter((t) => !t.de && (quien.esDm || t.abierta)),
+    tiendas: aqui(e.tiendas).filter((t) => !t.de && !t.enCriatura && (quien.esDm || t.abierta)),
     montones: montonesDe(e, x.id).filter((m) => seVe(m.sitio) && (quien.esDm || !m.escondido))
       // El Máster mirando como un jugador tiene lo escondido en su estado: tampoco se pinta
       .map((m) => (quien.esDm ? m : { ...m, objetos: m.objetos.filter((o) => o.acceso !== 'ninguno') })),
@@ -97,6 +103,46 @@ export function sitioDeActor(e: Estado, escenaId: string | undefined, actorId: s
   return { escenaId: f.escenaId, x: Math.ceil(f.x + ancho / 2) - 1, y: Math.ceil(f.y + alto / 2) - 1 };
 }
 
+/** Un puñado de monedas en el suelo. Su valor cuenta para verlo en po; el nombre dice cuántas hay de cada una. */
+export const objetoMonedas = (id: string, m: Monedas): Objeto => ({
+  id, cantidad: 1, propietario: { tipo: 'alijo' }, equipadoEn: null, nombre: textoMonedas(m), categoria: 'Varios', rareza: 'común',
+  icono: 'bag', valorPo: totalEnPo(m), pesoKg: 0, monedas: m,
+} as Objeto);
+
+const monedasValidas = (m: Monedas) => CLAVES.every((k) => Number.isInteger(m[k]) && m[k] >= 0) && !vacia(m);
+
+/** Saca monedas de una bolsa y las deja en una casilla. El id del objeto viaja en la acción. */
+export function soltarMonedas(e: Estado, a: { bolsa: Bolsa; monedas: Monedas; sitio: SitioMapa; objetoId: string }, actor: string): ResultadoMonedas {
+  if (!monedasValidas(a.monedas)) return { ok: false, motivo: 'Di cuántas monedas dejas' };
+  if (!escena(e, a.sitio.escenaId)) return { ok: false, motivo: 'Esa escena ya no existe' };
+  if (e.objetos.some((o) => o.id === a.objetoId)) return { ok: true, estado: e }; // la acción repetida
+  const delta = Object.fromEntries(CLAVES.map((k) => [k, -a.monedas[k]])) as unknown as Monedas;
+  const r = aplicarMonedas(e, [{ bolsa: a.bolsa, delta }], actor, `Dejó ${textoMonedas(a.monedas)} en el suelo`);
+  if (!r.ok) return r;
+  return { ok: true, estado: { ...r.estado, objetos: [...r.estado.objetos, { ...objetoMonedas(a.objetoId, a.monedas), propietario: enSuelo(a.sitio) }] } };
+}
+
+/** Coge unas monedas del suelo: van a esa bolsa y el montón desaparece. */
+export function cogerMonedas(e: Estado, a: { objetoId: string; bolsa: Bolsa }, actor: string): ResultadoMonedas {
+  const o = e.objetos.find((x) => x.id === a.objetoId);
+  if (!o?.monedas) return { ok: false, motivo: 'Esas monedas ya no están' };
+  // Una moneda que el Máster ha quitado de la campaña se da en las que hay, sin perder valor
+  const activas = monedasActivas(e);
+  const m = CLAVES.some((k) => o.monedas![k] && !activas.includes(k)) ? juntarMonedas(o.monedas, activas) : o.monedas;
+  const r = aplicarMonedas(e, [{ bolsa: a.bolsa, delta: m }], actor, `Cogió ${textoMonedas(m)} del suelo`);
+  return r.ok ? { ok: true, estado: { ...r.estado, objetos: r.estado.objetos.filter((x) => x.id !== o.id) } } : r;
+}
+
+/** Lo que se puede dejar de una bolsa: todas las monedas que tiene. */
+export const hayMonedas = (e: Estado, b: Bolsa) => !vacia(monedasDeBolsa(e, b));
+
+const MONEDA_ESCRITA: Record<string, ClaveMoneda> = { ppt: 'ppt', platino: 'ppt', po: 'po', oro: 'po', pe: 'pe', electro: 'pe', pp: 'pp', plata: 'pp', pc: 'pc', cobre: 'pc' };
+/** Si una línea del botín de una criatura son monedas: «po», «monedas de oro» o «2d6 po» (con su fórmula). */
+export function monedaEscrita(nombre: string): { k: ClaveMoneda; formula?: string } | null {
+  const m = /^(?:(\d[\dd+\-×x* ]*?)\s+)?(?:(?:monedas?|piezas?) de )?(ppt|platino|po|oro|pe|electro|pp|plata|pc|cobre)$/.exec(normalizar(nombre).trim());
+  return m ? { k: MONEDA_ESCRITA[m[2]], ...(m[1] ? { formula: m[1].trim() } : {}) } : null;
+}
+
 /** Un objeto nuevo a partir de una ficha de la biblioteca, con las cargas llenas y sin sitio aún. */
 export function objetoDeFicha(f: FichaObjeto, id: string, cantidad: number): Objeto {
   const d = datosFicha(f);
@@ -111,11 +157,15 @@ export function botinDeInstancia(e: Estado, instanciaId: string, idBase: string,
   const i = (e.instancias ?? []).find((x) => x.id === instanciaId);
   // Convertida en otra cosa (polimorfar.ts), sigue llevando lo suyo: el de su ficha, no el de la forma
   const lista = (e.bestiario ?? []).find((c) => c.id === i?.criaturaId)?.botin ?? [];
-  return lista.flatMap((b, n): Objeto[] => {
+  const monedas = { ...CERO };
+  const cosas = lista.flatMap((b, n): Objeto[] => {
     const texto = b.cantidad?.trim();
     const f = b.fichaId ? (e.biblioteca ?? []).find((x) => x.id === b.fichaId) : undefined;
     const nombre = f?.nombre ?? b.nombre?.trim();
     if (!nombre) return [];
+    const dinero = f ? null : monedaEscrita(nombre);
+    const formula = texto || dinero?.formula;
+    if (dinero && (!formula || formulaValida(formula))) { monedas[dinero.k] += formula ? Math.max(0, valorFormula(formula, rng)) : 1; return []; }
     // Una cantidad que no se entiende («varias») cuenta como una y se queda escrita en el nombre
     const raro = !!texto && !formulaValida(texto);
     const cantidad = texto && !raro ? valorFormula(texto, rng) : 1;
@@ -124,4 +174,13 @@ export function botinDeInstancia(e: Estado, instanciaId: string, idBase: string,
     if (f) return [objetoDeFicha(f, id, cantidad)];
     return [{ id, cantidad, propietario: { tipo: 'alijo' }, equipadoEn: null, nombre: raro ? `${nombre} (${texto})` : nombre, categoria: 'Varios', rareza: 'común', icono: 'bag', valorPo: 0, pesoKg: 0, ...(b.nota?.trim() ? { descripcion: b.nota.trim() } : {}) } as Objeto];
   });
+  // Todas las monedas, juntas en un montón
+  return vacia(monedas) ? cosas : [...cosas, objetoMonedas(`${idBase}-m`, monedas)];
+}
+
+/** Las tiendas que lleva una criatura, por el id de la criatura: su ficha es la vendedora. Un jugador, solo las abiertas. */
+export function tiendasEnCriaturas(e: Pick<Estado, 'tiendas'>, quien: { esDm: boolean }): Map<string, Tienda> {
+  const m = new Map<string, Tienda>();
+  for (const t of e.tiendas ?? []) if (t.enCriatura && !t.de && (quien.esDm || t.abierta) && !m.has(t.enCriatura)) m.set(t.enCriatura, t);
+  return m;
 }

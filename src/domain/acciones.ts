@@ -40,7 +40,7 @@ import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from
 import {
   alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, nuevoId, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
 } from './reglas';
-import { aplicarMonedas, cambiarMonedasCampana, type Cambio, type ClaveMoneda } from './monedas';
+import { aplicarMonedas, cambiarMonedasCampana, type Bolsa, type Cambio, type ClaveMoneda } from './monedas';
 import { acabarAl, aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
 import { colorAreaEfecto, moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
@@ -59,7 +59,7 @@ import { sumarPx } from './dificultad';
 import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
 import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
-import { motivoAlcance } from './cosasMapa';
+import { cogerMonedas, motivoAlcance, soltarMonedas, type SitioMapa } from './cosasMapa';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
@@ -82,7 +82,7 @@ import {
 } from './iniciativa';
 import type {
   AspectoObjeto,
-  Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, FormaDeConjuro, FormaSalvaje, HabilidadPj, Instancia, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
+  Calendario, Criatura, DetalleCondicion, Documento, EntradaRegistro, Estado, FormaDeConjuro, FormaSalvaje, HabilidadPj, Instancia, Monedas, Objeto, Personaje, PlantillaEfecto, Propietario, PuestoIniciativa,
 } from './tipos';
 import { igualDatos } from './igual';
 
@@ -133,6 +133,9 @@ export type CuerpoAccion =
   | { tipo: 'cancelar-peticion'; peticionId: string }
   // ── Monedas ──
   | { tipo: 'monedas'; cambios: Cambio[]; descripcion: string }
+  /** Monedas en el suelo del mapa (cosasMapa.ts): se sacan de una bolsa y se dejan en una casilla, o se cogen de ella. */
+  | { tipo: 'soltar-monedas'; bolsa: Bolsa; monedas: Monedas; sitio: SitioMapa; objetoId: string }
+  | { tipo: 'coger-monedas'; objetoId: string; bolsa: Bolsa }
   // ── Ficha ──
   | { tipo: 'cambiar-ficha'; personajeId: string; nuevo?: Personaje; campos?: CamposPersonaje; objetos?: Objeto[]; ajustarUsos?: boolean; propio?: boolean }
   | { tipo: 'eliminar-personaje'; personajeId: string }
@@ -415,6 +418,16 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       const quita = a.cambios.find((c) => c.bolsa !== 'tesoro' && Object.values(c.delta).some((n) => n < 0));
       return quita && quita.bolsa !== 'tesoro' ? pj(quita.bolsa.personajeId) : null;
     }
+    case 'soltar-monedas': {
+      const m = a.bolsa === 'tesoro' ? null : pj(a.bolsa.personajeId);
+      return m ?? (rol.tipo === 'jugador' ? motivoAlcance(e, rol.personajeId, a.sitio) : null);
+    }
+    case 'coger-monedas': {
+      // Las puede dar a cualquiera, como las de la bolsa común; en combate, con ellas al lado
+      const m = obj(a.objetoId);
+      const p = objeto(e, a.objetoId)?.propietario;
+      return m ?? (rol.tipo === 'jugador' && p?.tipo === 'suelo' ? motivoAlcance(e, rol.personajeId, p) : null);
+    }
     case 'cambiar-ficha':
       // Crear un personaje (para otro jugador o para uno mismo) lo puede cualquiera que juegue
       return a.nuevo ? null : pj(a.personajeId);
@@ -688,6 +701,8 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'resolver-peticion': return resolverPeticion(e, a.peticionId, a.aceptar, actor);
     case 'cancelar-peticion': return cancelarPeticion(e, a.peticionId);
     case 'monedas': return resultado(aplicarMonedas(e, a.cambios, actor, a.descripcion));
+    case 'soltar-monedas': return resultado(soltarMonedas(e, a, actor));
+    case 'coger-monedas': return resultado(cogerMonedas(e, a, actor));
     case 'cambiar-ficha': {
       let r = e;
       if (a.nuevo) {

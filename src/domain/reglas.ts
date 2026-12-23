@@ -375,6 +375,7 @@ export const motivoMaldito = (o: Objeto) => `${o.nombre} está maldito: no se pu
 export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino, cantidad?: number): Validacion {
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!o) return { ok: false, motivo: 'El objeto ya no existe' };
+  if (o.monedas && destino0.propietario.tipo !== 'suelo') return { ok: false, motivo: 'Las monedas van a una bolsa: cógelas del suelo' };
   const n = cantidad ?? o.cantidad;
   if (!Number.isInteger(n) || n < 1 || n > o.cantidad) return { ok: false, motivo: 'Cantidad no válida' };
   if (destino0.dentroDe) {
@@ -439,7 +440,7 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
  * una pila limpia se tragaría la maldición de la otra.
  */
 export const apilables = (a: Objeto, b: Objeto) =>
-  a.id !== b.id && !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado && !a.contenedor && !b.contenedor &&
+  a.id !== b.id && !a.monedas && !b.monedas && !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado && !a.contenedor && !b.contenedor &&
   (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null) &&
   // Lo oculto, lo sin identificar y lo de solo algunos no se apila (A1.3): cada uno se descubre por su lado
   !a.acceso && !b.acceso && !a.loVen?.length && !b.loVen?.length &&
