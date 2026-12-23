@@ -22,7 +22,7 @@ import { UI } from '../../iconos';
 import { Icono } from '../../piezas';
 import { cosaDe, ElegirHabilidades, LoQuePideOpcion, piezaConjuro, piezasDeOpciones, Rasgo } from '../piezasCreador';
 import { Selector } from '../Selector';
-import { IconoPaso, type Elegido } from './elegido';
+import { elegidoEn, IconoPaso, type Elegido } from './elegido';
 import { traeNivel } from './Cinta';
 import { temaDe } from './temas';
 
@@ -62,7 +62,8 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
   const car = useMemo(() => { const h = hoja(estado, antes); return { fue: h.car.fue.total, des: h.car.des.total, con: h.car.con.total, int: h.car.int.total, sab: h.car.sab.total, car: h.car.car.total }; }, [estado, antes]);
   const numeros = numerosDeNivel(elegida.clase, elegida.nivel, nivelTotal(antes) + 1);
   const nueva = elegida.nueva && nivelTotal(antes) > 0 ? competenciasMulticlase(elegida.clase, elegida.clase.version) : null;
-  const decide = pasos.filter((x) => !['clase', 'vida', 'resumen'].includes(x.tipo));
+  const decide = pasos.filter((x) => !['clase', 'vida', 'resumen'].includes(x.tipo) && (x.tipo !== 'origen' || x.origen!.some((o) => o.car)));
+  const origen = pasos.find((x) => x.tipo === 'origen' && !x.origen!.some((o) => o.car));
   const deSub = new Set(g.rasgosSubclase);
   const luego = hitosDeClase(elegida.clase, g.subclase?.id).filter((h) => h.nivel > elegida.nivel).map((h) => ({ nivel: h.nivel, trae: traeNivel(h) })).filter((h) => h.trae.length).slice(0, 4);
   return (
@@ -111,6 +112,14 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
           </div>
         </section>
       )}
+      {origen && (
+        <section className="se-parte">
+          <h4>También te llega</h4>
+          <div className="sn-decides">
+            <button type="button" onClick={() => onPaso(origen.id)}><IconoPaso paso={origen} g={g} /><span><b>{origen.titulo}</b><small>{elegidoEn(origen, cat, g, d).map((x) => x.nombre).join(', ')}</small></span></button>
+          </div>
+        </section>
+      )}
       <section className="se-parte">
         <h4>Rasgos nuevos</h4>
         {g.rasgos.length + g.rasgosSubclase.length ? <RasgosNuevos key={g.clase.id + (g.subclase?.id ?? '')} rasgos={rasgosDelNivel(g, d)} subclase={deSub} cat={cat} /> : <p className="cr-nota">{decide.length ? 'Ninguno fijo: este nivel es lo que elijas.' : 'Ninguno: este nivel trae puntos de golpe y sube lo que ya tienes.'}</p>}
@@ -134,6 +143,7 @@ function cuanto(x: PasoNivel, g: Ganancia): string {
   if (x.tipo === 'experto') return n(g.experto!.cuantas, 'pericia', 'pericias');
   if (x.tipo === 'mejora') return 'Dos puntos o una dote';
   if (x.tipo === 'cambios') return 'Si quieres';
+  if (x.tipo === 'origen') return 'La característica de sus conjuros';
   return 'A elegir';
 }
 

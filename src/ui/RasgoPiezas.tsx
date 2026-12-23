@@ -4,7 +4,9 @@
 import { textoEnPies } from '../domain/distancias';
 import { alcanceDe, textoArea } from '../domain/alcances';
 import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
-import { formulaLanzada, opcionesDe } from '../domain/conjuros';
+import { formulaLanzada, nivelDeLanzar, opcionesDe } from '../domain/conjuros';
+import { NOMBRE_CAR } from '../domain/catalogo';
+import { cambiaSuTruco } from '../domain/conjurosOtorgados';
 import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, textoRecarga, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
@@ -19,6 +21,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { ESTILO_TIPO, estiloTipo, textoBoton, textoOpcion, useTirarRasgo, type AccionesRasgo } from './Habilidades';
 import { UI } from './iconos';
+import { iconoCar } from './iconosEleccion';
 import { CosteConIcono } from './IconoAccion';
 import { iconoDano, IconoDanoTexto, IconoLinea, LINEA } from './iconosFicha';
 import { DADOS } from './iconosJuego';
@@ -39,7 +42,7 @@ const DialogoRasgo = lazy(() => import('./UsarRasgo').then((m) => ({ default: m.
 
 /** Sus tiradas tal como salen: un truco lleva los dados que le tocan por el nivel del personaje. */
 export const tiradasListas = (h: HabilidadPj, nivelPj: number): TiradaHab[] =>
-  tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, h.conjuro.nivel, nivelPj) } : t));
+  tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, nivelDeLanzar(h), nivelPj) } : t));
 
 const tieneSalvacion = (h: HabilidadPj) => mecanicaDe(h) === 'salvacion' && !!h.salvacion;
 
@@ -278,6 +281,29 @@ function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: Accion
   );
 }
 
+const TrucoDeRaza = lazy(() => import('./creador/TrucoDeRaza').then((m) => ({ default: m.TrucoDeRaza })));
+
+/** La característica con la que lanza los conjuros que le da ese rasgo, si el libro deja elegirla. */
+function SelectorCarConjuros({ p, h, acciones }: { p: Personaje; h: HabilidadPj; acciones: AccionesRasgo }) {
+  const c = h.carConjuros;
+  const suyos = (p.habilidades ?? []).filter((x) => x.origen === h.compendioId && x.conjuro);
+  if (!c || !h.compendioId) return null;
+  const actual = c.elegida ?? suyos.find((x) => x.conjuro!.caracteristica)?.conjuro!.caracteristica;
+  return (
+    <div className="rs-mods rs-resistencia" data-sin-arrastre>
+      <h4>Lanza sus conjuros con</h4>
+      <div className="chips" role="radiogroup" aria-label={`Característica de los conjuros de ${h.nombre}`}>
+        {c.de.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={actual === k} className={`chip ${actual === k ? 'on' : ''}`} onClick={() => k !== c.elegida && acciones.cambiarCarConjuros(h, k)}>
+            <img src={iconoCar(k) ?? ''} alt="" width={20} height={20} /> {NOMBRE_CAR[k]}
+          </button>
+        ))}
+      </div>
+      <p className="ayuda">{suyos.length ? `Vale para ${suyos.map((x) => x.nombre).join(', ')} y para los que lleguen al subir de nivel.` : 'Valdrá para los conjuros que lleguen al subir de nivel.'}</p>
+    </div>
+  );
+}
+
 /** Lo que cambia en la hoja: las resistencias con el color de su daño, como en Datos. */
 function PildoraMod({ m }: { m: Modificador }) {
   const texto = describirMod(m);
@@ -341,6 +367,8 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       </div>
 
       <SelectorResistencia h={h} acciones={acciones} />
+      <SelectorCarConjuros p={p} h={h} acciones={acciones} />
+      {cambiaSuTruco(h) && <Suspense fallback={null}><TrucoDeRaza p={p} h={h} /></Suspense>}
       <OpcionesAlUsar p={p} h={h} acciones={acciones} />
       {receta?.id === 'forma-salvaje' && <BestiasDelRasgo p={p} h={h} puedeEditar={!!acciones} />}
 

@@ -32,7 +32,7 @@ function CartaConjuro({ s, sub, apagada, onQuitar }: { s: EntradaConjuro; sub: s
 }
 
 /** La ventana para elegir los conjuros de un hueco: cartas con icono, buscador y cuántos faltan. */
-function VentanaConjuros({ titulo, origen, opciones, elegidos, max, onCambio, onCerrar }: {
+export function VentanaConjuros({ titulo, origen, opciones, elegidos, max, onCambio, onCerrar }: {
   titulo: string; origen: string; opciones: EntradaConjuro[]; elegidos: string[]; max: number; onCambio: (ids: string[]) => void; onCerrar: () => void;
 }) {
   const [texto, setTexto] = useState('');
@@ -108,7 +108,7 @@ function VentanaConjuros({ titulo, origen, opciones, elegidos, max, onCambio, on
  * eligen ahora; `listaFija` es la lista que ya decide otra cosa (el trasfondo de 2024 fija la del Iniciado en la magia).
  */
 export function ConjurosDeEntrada({ x, cat, valor, onCambio, nivelPj, listaFija, enLinea }: {
-  x: ConConjuros; cat: Catalogo; valor?: Eleccion; onCambio: (v: Eleccion) => void; nivelPj: number; listaFija?: number;
+  x: ConConjuros; cat: Pick<Catalogo, 'conjuros'>; valor?: Eleccion; onCambio: (v: Eleccion) => void; nivelPj: number; listaFija?: number;
   /** Los conjuros a la vista en vez de tras un botón: la subida de nivel, que dedica un paso a cada cosa. */
   enLinea?: boolean;
 }) {

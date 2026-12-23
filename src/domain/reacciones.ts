@@ -9,7 +9,7 @@ import { plantillaDe } from './plantilla';
 import { modoAutomatismo } from './automatismos';
 import { agotadoRecurso, gastar } from './economia';
 import { conTurno } from './turnos';
-import { espaciosConExtra, gastarEspacio, gastarPacto, lanzarConjuro, pacto } from './conjuros';
+import { espaciosConExtra, gastarEspacio, gastarPacto, lanzarConjuro, nivelDeLanzar, pacto } from './conjuros';
 import { espaciosDeObjetos, rasgoDe, rasgosConObjetos } from './conjurosObjeto';
 import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import { modoReaccion, nuncaReacciona } from './preferencias';
@@ -76,6 +76,21 @@ export function espacioPara(p: Personaje, nivel: number, extra: readonly number[
   return null;
 }
 
+/** Con qué paga un conjuro lanzado como reacción. */
+export interface PagoConjuro { nivel: number; pacto?: boolean; gratis?: true }
+
+/**
+ * Con qué lanza ese conjuro si es ahora mismo: sus usos si es innato, su lanzamiento gratis si le queda (el Shield del
+ * githzerai) o su espacio más bajo. `desde`: el nivel mínimo que se quiere, que solo dan los espacios. null: no puede.
+ */
+export function pagoDeConjuro(p: Personaje, h: HabilidadPj, extra: readonly number[] = [], ed?: Edicion, desde = 0): PagoConjuro | null {
+  if (!h.conjuro) return null;
+  if (h.conjuro.innato) return h.usosMax != null && (h.usos ?? h.usosMax) <= 0 ? null : { nivel: nivelDeLanzar(h) };
+  const nivel = h.conjuro.nivel;
+  if (desde <= nivel && h.usosGratis && h.usosMax != null && (h.usos ?? h.usosMax) > 0) return { nivel, gratis: true };
+  return espacioPara(p, Math.max(nivel, desde), extra, ed);
+}
+
 /** Las reacciones que ese personaje puede usar ahora ante ese disparo: tiene el rasgo o el conjuro, su reacción y, si hace falta, espacio. */
 export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): ReaccionDisponible[] {
   const p = e.personajes.find((x) => x.id === personajeId);
@@ -84,8 +99,7 @@ export function reaccionesDe(e: Estado, personajeId: string, disparo: Disparo): 
   return sinRazaSeparada(rasgosConObjetos(e, p)).flatMap((h) => {
     const def = REACCIONES.find((r) => r.disparo === disparo && r.nombres.test(sinNivel(h.nombre)));
     if (!def || modoReaccion(p, def.id) === 'nunca') return [];
-    if (h.conjuro && h.conjuro.nivel > 0 && !h.conjuro.innato && !espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p))) return [];
-    if (h.conjuro?.innato && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
+    if (h.conjuro && !pagoDeConjuro(p, h, espaciosDeObjetos(e, p), edicionPj(e, p))) return [];
     // Un rasgo con usos contados (Aguante de piedra: una vez por descanso) sin usos no se ofrece
     if (!h.conjuro && h.usosMax != null && (h.usos ?? h.usosMax) <= 0) return [];
     return [{ def, habilidad: h }];
@@ -101,7 +115,7 @@ export function usarReaccion(e: Estado, personajeId: string, habilidadId: string
   if (agotadoRecurso(e, personajeId, 'reaccion')) throw new Error(`${p.nombre} ya ha gastado su reacción`);
   let r = e;
   if (h.conjuro) {
-    const espacio = h.conjuro.innato ? { nivel: h.conjuro.nivel } : espacioPara(p, h.conjuro.nivel, espaciosDeObjetos(e, p), edicionPj(e, p));
+    const espacio = pagoDeConjuro(p, h, espaciosDeObjetos(e, p), edicionPj(e, p));
     if (!espacio) throw new Error(`${p.nombre} no tiene espacio para ${h.nombre}`);
     r = lanzarConjuro(r, personajeId, habilidadId, espacio);
   }
@@ -130,7 +144,7 @@ export function usarReaccion(e: Estado, personajeId: string, habilidadId: string
  * La tirada sale aquí (azar del navegador); la acción lleva el resultado.
  */
 export interface PlanContrahechizo {
-  espacio: { nivel: number; pacto?: boolean };
+  espacio: PagoConjuro;
   edicion: Edicion;
   /** El conjuro contrarrestado falla. */
   exito: boolean;
@@ -155,7 +169,7 @@ export function prepararContrahechizo(e: Estado, personajeId: string, habilidadI
   const extra = espaciosDeObjetos(e, p);
   const ed = edicionPj(e, p);
   // El de un objeto sale a su nivel y gasta lo suyo
-  const espacio = h.conjuro.innato ? { nivel: h.conjuro.nivel } : espacioPara(p, Math.max(h.conjuro.nivel, o.nivelEspacio ?? 0), extra, ed);
+  const espacio = pagoDeConjuro(p, h, extra, ed, o.nivelEspacio);
   if (!espacio) return { ok: false, motivo: `${p.nombre} no tiene espacio para Contrahechizo` };
   const nivel = x.lanzamiento.nivel;
   const nombre = `${x.lanzamiento.nombre} (nivel ${nivel})`;

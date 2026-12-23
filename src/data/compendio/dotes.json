@@ -126,7 +126,8 @@
       },
       "desde": 1,
       "uso": "corto",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -306,7 +307,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -345,7 +347,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -384,7 +387,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -772,7 +776,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -1430,7 +1435,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1468,7 +1474,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1506,7 +1513,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1544,7 +1552,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1582,7 +1591,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1620,7 +1630,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1658,7 +1669,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1696,7 +1708,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -1866,7 +1879,8 @@
       "nombre": "Animal Shapes",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1882,7 +1896,8 @@
       "nombre": "Control Weather",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1898,7 +1913,8 @@
       "nombre": "Demiplane",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1914,7 +1930,8 @@
       "nombre": "Heroes' Feast",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1930,7 +1947,8 @@
       "nombre": "Maze",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1946,7 +1964,8 @@
       "nombre": "Mind Blank",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1962,7 +1981,8 @@
       "nombre": "Plane Shift",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1978,7 +1998,8 @@
       "nombre": "Project Image",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -1994,7 +2015,8 @@
       "nombre": "Regenerate",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -2010,7 +2032,8 @@
       "nombre": "Symbol",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -2026,7 +2049,8 @@
       "nombre": "Teleport",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -2042,7 +2066,8 @@
       "nombre": "True Seeing",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -2073,7 +2098,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -2596,7 +2622,8 @@
       "nombre": "Faerie Fire",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -2630,7 +2657,8 @@
       "nombre": "Fog Cloud",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3059,7 +3087,8 @@
       "nombre": "Augury",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -3073,7 +3102,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -3102,7 +3132,8 @@
       "nombre": "Augury",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -3116,7 +3147,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -3145,7 +3177,8 @@
       "nombre": "Augury",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -3159,7 +3192,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3757,7 +3791,8 @@
       "nombre": "Beast Sense",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3881,7 +3916,8 @@
       "nombre": "Find Familiar",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3949,7 +3985,8 @@
       "nombre": "Misty Step",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -3964,7 +4001,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -3999,7 +4037,8 @@
       "nombre": "Misty Step",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -4014,7 +4053,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -4131,7 +4171,8 @@
       "nombre": "Augury",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -4225,7 +4266,8 @@
       "nombre": "Cure Wounds",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -4979,7 +5021,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -5017,7 +5060,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -5055,7 +5099,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -5583,7 +5628,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -5597,7 +5643,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -5617,7 +5664,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -5631,7 +5679,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -5651,7 +5700,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -5665,7 +5715,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -5942,7 +5993,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -5979,7 +6031,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -6016,7 +6069,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6047,13 +6101,15 @@
       "nombre": "Detect Magic",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "See Invisibility",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6084,13 +6140,15 @@
       "nombre": "Hunter's Mark",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Locate Object",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6121,13 +6179,15 @@
       "nombre": "Animal Friendship",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Speak With Animals",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6158,13 +6218,15 @@
       "nombre": "Cure Wounds",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Lesser Restoration",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6195,19 +6257,22 @@
       "nombre": "Purify Food And Drink",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Unseen Servant",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Calm Emotions",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6243,7 +6308,8 @@
       "nombre": "Magic Weapon",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6274,7 +6340,8 @@
       "nombre": "Misty Step",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6310,13 +6377,15 @@
       "nombre": "Comprehend Languages",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Magic Mouth",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6347,7 +6416,8 @@
       "nombre": "Shield",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6383,7 +6453,8 @@
       "nombre": "Invisibility",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6424,7 +6495,8 @@
       "nombre": "Gust Of Wind",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6455,19 +6527,22 @@
       "nombre": "Alarm",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Mage Armor",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Arcane Lock",
       "desde": 3,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -6977,13 +7052,15 @@
       "nombre": "Misty Step",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Tongues",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -7662,85 +7739,99 @@
       "nombre": "Comprehend Languages",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Fog Cloud",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Inflict Wounds",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Chromatic Orb",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Disguise Self",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Burning Hands",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Speak With Animals",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Armor Of Agathys",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Goodberry",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Longstrider",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Command",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Entangle",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Sanctuary",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Thunderwave",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -7934,7 +8025,8 @@
       "nombre": "Alter Self",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -8005,7 +8097,8 @@
       "nombre": "Invisibility",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -8020,7 +8113,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -8055,7 +8149,8 @@
       "nombre": "Invisibility",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -8070,7 +8165,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -8100,7 +8196,8 @@
       "nombre": "Hex",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -8863,7 +8960,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -8898,7 +8996,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -8933,7 +9032,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -8968,7 +9068,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9003,7 +9104,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9038,7 +9140,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9073,7 +9176,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9108,7 +9212,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9143,7 +9248,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9178,7 +9284,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9213,7 +9320,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9248,7 +9356,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9283,7 +9392,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9318,7 +9428,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    },
@@ -9353,7 +9464,8 @@
       },
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -9602,7 +9714,8 @@
       "nombre": "Detect Thoughts",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -9637,7 +9750,8 @@
       "nombre": "Detect Thoughts",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -10116,7 +10230,8 @@
       "nombre": "Battle Familiar",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
@@ -10147,13 +10262,15 @@
       "nombre": "Beast Sense",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      },
      {
       "nombre": "Speak With Animals",
       "desde": 1,
       "uso": "largo",
-      "usos": 1
+      "usos": 1,
+      "espacios": true
      }
     ]
    }
