@@ -158,16 +158,19 @@ export function cambiosDeNivel(cat: Catalogo, g: Ganancia, p: Personaje | undefi
   const habs = p.habilidades ?? [];
   const r: CambioPosible[] = [];
   const poner = (x: CambioPosible) => { if (x.salen.length) r.push(x); };
+  // En multiclase cada clase cambia solo lo suyo («one of the spells you know from this class»): lo que dio otra no sale
+  const deOtra = new Set((p.niveles ?? []).filter((n) => n.claseId !== g.clase.id).flatMap((n) => n.nuevos));
   const base = (x: Regla) => ({ id: x.id, titulo: x.titulo, ...(x.grupo ? { grupo: x.grupo } : {}) });
   for (const x of REGLAS) {
     // Una subclase recién elegida aún no tiene nada que cambiar
     if (!x.de.includes(g.clase.id) && !(g.subclase && !g.eligeSubclase && x.de.includes(g.subclase.id))) continue;
-    if (g.nivel < (x.desde ?? 1) || (x.cuando === 'mejora' && !g.mejora)) continue;
+    // En su primer nivel tampoco hay aún nada de esa clase
+    if (g.nivel < (x.desde ?? 2) || (x.cuando === 'mejora' && !g.mejora)) continue;
     if (x.opcion) {
       if (x.cuando === 'aprender' && !g.elecciones.some((e) => e.eleccion.tipo.includes(x.opcion!))) continue;
       const eleccion = [...(g.clase.elecciones ?? []), ...(g.subclase?.elecciones ?? [])].find((e) => e.tipo.includes(x.opcion!));
       if (!eleccion) continue;
-      const suyas = habs.filter((h) => !h.origen && !esConjuroPj(h) && (eleccion.opciones?.some((o) => o.nombre === h.nombre) || (x.id === 'infusion' && h.compendioId === REPLICAR)) && (!x.tipoPj || h.tipo === x.tipoPj));
+      const suyas = habs.filter((h) => !h.origen && !deOtra.has(h.id) && !esConjuroPj(h) && (eleccion.opciones?.some((o) => o.nombre === h.nombre) || (x.id === 'infusion' && h.compendioId === REPLICAR)) && (!x.tipoPj || h.tipo === x.tipoPj));
       poner({
         ...base(x), eleccion,
         // [5.5e] «You can't replace an invocation if it's a prerequisite for another invocation that you have»; en 2014, al
@@ -198,7 +201,7 @@ export function cambiosDeNivel(cat: Catalogo, g: Ganancia, p: Personaje | undefi
       const una = LANZAN(cat, p) <= 1;
       poner({
         ...base(x),
-        salen: habs.filter((h) => esConjuroPj(h) && !h.origen && !h.fuente && !h.conjuro?.innato).flatMap((h) => {
+        salen: habs.filter((h) => esConjuroPj(h) && !h.origen && !h.fuente && !h.conjuro?.innato && !deOtra.has(h.id)).flatMap((h) => {
           const f = fichaDe(cat, h);
           if (!f || (f.conjuro.nivel === 0) !== trucos || !(una || total.includes(f))) return [];
           const pide = trucos ? habs.find((o) => opcionPide(g, o.nombre)?.includes(f.nombre)) : undefined;

@@ -294,3 +294,17 @@ describe('entre qué conjuros se elige al subir', () => {
     expect([nombres('clase:bard-2024', 9, undefined).has('Fireball'), nombres('clase:bard-2024', 11, undefined, 'cambio').has('Fireball')]).toEqual([false, true]);
   });
 });
+
+describe('en multiclase, cada clase cambia solo lo suyo', () => {
+  // «one of the sorcerer spells you know» (2014); «one spell on your list» de esa clase (2024)
+  it.each(['', '-2024'])('un brujo%s que entra de hechicero no olvida nada del brujo', (ed) => {
+    const { p, cat } = heroe(`clase:warlock${ed}`, 4), hechicero = claseDe(`clase:sorcerer${ed}`);
+    const deBrujo = new Set(p.habilidades!.map((h) => h.id));
+    expect(cambiosDeNivel(cat, gananciaDeNivel(hechicero, 1, p), p).filter((c) => !c.id.startsWith('de:'))).toEqual([]);
+    // Al nivel siguiente ya tiene los suyos, y solo salen esos
+    const q = subirHasta({ ...cat, conjuros: cat.conjuros.filter((x) => x.clases.includes('Hechicero')) }, p, hechicero, ed ? undefined : 'subclase:sorcerer-draconic', 1).p;
+    const salen = cambiosDeNivel(cat, gananciaDeNivel(hechicero, 2, q), q).filter((c) => !c.id.startsWith('de:')).flatMap((c) => c.salen.map((x) => x.h));
+    expect(salen.length).toBeGreaterThan(0);
+    expect(salen.some((h) => deBrujo.has(h.id))).toBe(false);
+  });
+});
