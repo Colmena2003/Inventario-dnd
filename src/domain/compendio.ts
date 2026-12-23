@@ -8,7 +8,8 @@ import type { Automatizacion } from './compendioEfectos';
 import type { MecanicaRasgo, ResistenciaVariable } from './tipos';
 import type { ConjurosOtorgados, EleccionConjuros } from './conjurosOtorgados';
 import { registrarEnBiblioteca } from './biblioteca';
-import { ABREV_CAR, CONDICIONES, datosClase, NOMBRE_HAB, PROPIEDADES } from './catalogo';
+import { ABREV_CAR, CONDICIONES, datosClase, HABILIDAD_INGLES, NOMBRE_HAB, PROPIEDADES } from './catalogo';
+import { conExpertoSiYa } from './decisiones';
 import { EDICIONES, type Edicion } from './ediciones';
 import { tipoAccion } from './habilidades';
 import { crearObjeto, validarObjeto } from './objetos';
@@ -637,6 +638,21 @@ export function eleccionesDeNotas(x: { modificadores?: Modificador[] }): Eleccio
   return r;
 }
 
+const LISTA_HAB = Object.keys(HABILIDAD_INGLES).join('|');
+const DE_ESTAS = new RegExp(`following skills(?: of your choice)?: ([^.]+)\\.|proficien(?:cy|t) (?:in|with) the ((?:${LISTA_HAB}|,|\\s|or)+) skill`, 'i');
+
+/**
+ * Entre qué habilidades deja elegir una raza, dote o trasfondo, según su texto («one of the following skills: Insight,
+ * Investigation, or Perception», «the Acrobatics or Athletics skill»). Sin lista, entre todas.
+ */
+export function habilidadesAElegir(x: Pick<EntradaCompendio, 'descripcion'> & { modificadores?: Modificador[] }): Habilidad[] {
+  const nota = eleccionesDeNotas(x).habilidad?.de;
+  if (nota) return nota;
+  const m = DE_ESTAS.exec(x.descripcion), lista = m?.[1] ?? m?.[2] ?? '';
+  const de = [...lista.toLowerCase().matchAll(new RegExp(LISTA_HAB, 'g'))].map((y) => HABILIDAD_INGLES[y[0]]);
+  return de.length > 1 ? de : (Object.keys(NOMBRE_HAB) as Habilidad[]);
+}
+
 /** Si alguna nota pide elegir algo que el asistente sabe preguntar. */
 export const pideEleccionNota = (x: { modificadores?: Modificador[] }) => Object.keys(eleccionesDeNotas(x)).length > 0;
 
@@ -800,7 +816,7 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
   if (x.categoria === 'clase') {
     return { ...e, personajes: e.personajes.map((q) => (q.id === pjId ? { ...q, clases: [...q.clases, { clase: x.nombre, nivel: 1 }] } : q)) };
   }
-  const rasgo = rasgoDeEntrada(x, op.id, op);
+  const rasgo = conExpertoSiYa(rasgoDeEntrada(x, op.id, op), x, p);
   if (x.categoria === 'dote' && x.eligeOpcion?.deClase && !op.opcionesClase?.length) throw new Error('Aún se están cargando las opciones de clase: prueba otra vez');
   // La dote que da la opción: desde aquí solo las que no piden nada más (las demás, al subir de nivel, con su menú)
   const sub = 'eligeOpcion' in x && x.eligeOpcion?.deDote ? doteDeOpcion(op.dotes ?? [], x, op) : undefined;

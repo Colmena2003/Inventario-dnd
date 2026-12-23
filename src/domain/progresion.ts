@@ -13,7 +13,7 @@ import { preparadosMax } from './conjuros';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { hoja } from './hoja';
-import { eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones, tituloEleccion } from './decisiones';
+import { conExpertoSiYa, eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones, tituloEleccion } from './decisiones';
 import { idMaestria } from './maestrias';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
@@ -426,7 +426,7 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
   for (const x of g.conjurosRasgo) nuevos.push(...rasgosDeConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos]));
   // Una dote u opción de clase con conjuros (Iniciado en la magia, Armor of Shadows, Blessed Warrior…) los pone en la ficha con lo elegido
   const conDote = (dote: EntradaDote | EntradaOpcion, el: Eleccion | undefined): HabilidadPj[] => {
-    const rasgo = rasgoDeEntrada(dote, ids(), el);
+    const rasgo = conExpertoSiYa(rasgoDeEntrada(dote, ids(), el), dote, p);
     const sub = doteDeOpcion(cat.dotes, dote, el);
     const deSub = sub ? [{ ...rasgoDeEntrada(sub, ids(), el?.doteOpcion ?? {}), origen: dote.id }, ...rasgosDeConjuros(sub, el?.doteOpcion, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos])] : [];
     return [rasgo, ...rasgosDeOpcionesDote(cat.opciones, dote, el, ids, (o, i, car) => rasgosDeConjuros(conCaracteristica(o, car), {}, nivelTotal(p), cat.conjuros, i)), ...rasgosDeConjuros(dote, el, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos]), ...deSub];

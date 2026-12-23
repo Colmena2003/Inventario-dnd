@@ -547,6 +547,24 @@ export function opcionesExperto(p: Personaje, herramientas: boolean): { habilida
   return { habilidades: competentesEn(p).filter((h) => !ya.has(h)), herramientas: herramientas && !tieneHerr };
 }
 
+/**
+ * La pericia de una dote (Skill Expert, Prodigy: «Choose one skill in which you have proficiency. You gain expertise»):
+ * entre las que ya tiene, sin Experto, y las que gana con la misma dote.
+ */
+export function periciasDeDote(p: Personaje, gana: readonly (Habilidad | undefined)[]): Habilidad[] {
+  return [...new Set([...opcionesExperto(p, false).habilidades, ...gana.filter((h): h is Habilidad => !!h)])];
+}
+
+/** «If you already have proficiency in it, you gain Expertise in it». */
+export const expertoSiYa = (x: { descripcion: string }) => /already have proficiency in it, you gain Expertise/i.test(x.descripcion);
+
+/** Keen Mind y Observant de 2024 dan Experto en la elegida si ya se tenía. */
+export function conExpertoSiYa(rasgo: HabilidadPj, x: { descripcion: string }, p: Personaje): HabilidadPj {
+  if (!expertoSiYa(x)) return rasgo;
+  const tiene = competentesEn(p), ya = (rasgo.modificadores ?? []).filter((m) => m.objetivo === 'compHab' && tiene.includes(m.texto as Habilidad));
+  return ya.length ? { ...rasgo, modificadores: [...rasgo.modificadores!, ...ya.map((m) => ({ objetivo: 'pericia' as const, texto: m.texto }))] } : rasgo;
+}
+
 /** Por qué no vale esa elección de Experto, o null. */
 export function motivoExperto(p: Personaje | undefined, cuantas: number, herramientas: boolean, elegidas: string[] = []): string | null {
   if (!p) return 'Experto: primero elige tus competencias';

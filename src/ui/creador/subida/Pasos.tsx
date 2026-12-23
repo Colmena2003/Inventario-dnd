@@ -233,7 +233,7 @@ function UnCambio({ c, cat, g, d, antes, onCambio }: { c: CambioPosible & { ocup
               <Selector max={1} simple={!!c.pericias} cosa={c.eleccion ? cosaDe(c.eleccion) : ['habilidad', 'habilidades']} piezas={entran} soloLibres={!!c.eleccion}
                 elegidos={[c.eleccion ? e?.opcion?.nombre : e?.pericia].filter((x): x is string => !!x)}
                 onCambio={([id]) => poner({ fuera: e!.fuera, ...(id ? (c.eleccion ? { opcion: { nombre: id } } : { pericia: id as Habilidad }) : {}) })}
-                pide={c.eleccion && e?.opcion && <LoQuePideOpcion cat={cat} d={d} eleccion={c.eleccion} o={e.opcion} antes={antes} nivelPj={nivelTotal(antes) + 1} amplia onCambio={(opcion) => poner({ ...e, opcion })} />} />
+                pide={c.eleccion && e?.opcion && <LoQuePideOpcion cat={cat} d={d} eleccion={c.eleccion} o={e.opcion} antes={antes} nivelPj={nivelTotal(antes) + 1} onCambio={(opcion) => poner({ ...e, opcion })} />} />
             </div>
           )}
         </>
