@@ -38,6 +38,7 @@ import { PaletaMuros } from './MurosMesa';
 import { PanelVision } from './VisionMesa';
 import type { Escena } from '../../domain/escenas';
 import { PaletaFiguras } from './FigurasMesa';
+import { CajonBotin } from './CajonBotin';
 import { CajonCriaturas, PanelCriatura } from './CajonCriaturas';
 import { PanelGrupo, useGrupoAbierto } from './PanelGrupo';
 import { InfoHudProvider } from './InfoHud';
@@ -53,7 +54,7 @@ const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return 
 const guardar = (v: Paneles) => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch { /* solo esta sesión */ } };
 
 
-type Cajon = 'navegacion' | 'herramientas' | 'escenas' | 'criaturas' | null;
+type Cajon = 'navegacion' | 'herramientas' | 'escenas' | 'criaturas' | 'botin' | null;
 
 /** Las campañas en las que ya se ha intentado crear la escena principal en esta sesión (hasta recargar la página). */
 const PRINCIPAL_INTENTADA = new Set<string>();
@@ -303,11 +304,24 @@ export function EsqueletoMesa({ esDm, navegacion, onCofre, onVerFicha, onMapas }
             <Icono d={UI.calavera} size={20} />
           </button>
         )}
+        {esDm && (
+          <button type="button" className={`mesa-tv-pestana ${cajon === 'botin' ? 'on' : ''}`} aria-expanded={cajon === 'botin'} aria-controls="mesa-cajon-botin"
+            title={cajon === 'botin' ? 'Cerrar el botín y las tiendas' : 'Botín y tiendas'} onClick={() => { setBloque(null); alternarCajon('botin'); }}>
+            <Icono d={UI.cofre} size={20} />
+          </button>
+        )}
       </div>
       {cajon === 'criaturas' && esDm && (
         <div id="mesa-cajon-cri" className="mesa-tv-cajon cri" role="dialog" aria-label="Criaturas">
           <BarreraErrores donde="las criaturas" compacta>
             <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }} />
+          </BarreraErrores>
+        </div>
+      )}
+      {cajon === 'botin' && esDm && (
+        <div id="mesa-cajon-botin" className="mesa-tv-cajon cri" role="dialog" aria-label="Botín y tiendas">
+          <BarreraErrores donde="el botín y las tiendas" compacta>
+            <CajonBotin escenaId={tablero.escena?.id} onPoner={(d) => { if (control.current) fichas.soltarEn(d, control.current.centro()); }} />
           </BarreraErrores>
         </div>
       )}

@@ -5,7 +5,7 @@ import { hoja, type AtaqueArma } from '../domain/hoja';
 import {
   cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre, totalEnPo,
 } from '../domain/reglas';
-import { ORDENES } from '../domain/reglas';
+import { nombreDe, ORDENES } from '../domain/reglas';
 import type { Personaje, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
@@ -346,14 +346,14 @@ export function AvisoActual({ aviso }: { aviso: Aviso | null }) {
   const mov = estado.movimientos.find((m) => m.id === aviso.movId);
   if (!mov) return null;
   const actorPj = estado.personajes.find((p) => p.nombre === mov.actor || primerNombre(p.nombre) === mov.actor);
-  const destino = mov.destino.tipo === 'alijo' ? 'Alijo de la party' : estado.personajes.find((p) => p.id === (mov.destino as { id: string }).id)?.nombre;
+  const destino = nombreDe(estado, mov.destino);
   return (
     <div key={aviso.id} className="aviso" role="status">
       <span className={`slot has ${CLASE_RAREZA[mov.rareza]}`}><IconoObjeto icono={mov.icono} /></span>
       <span>
-        <b style={{ color: actorPj?.color ?? 'var(--oro-claro)' }}>{mov.actor}</b> ha movido{' '}
-        {mov.cantidad > 1 && `${mov.cantidad} × `}<b className={CLASE_RAREZA[mov.rareza]} style={{ color: 'var(--rc)' }}>{mov.objetoNombre}</b> a{' '}
-        <b style={{ color: 'var(--oro-claro)' }}>{destino}</b>
+        <b style={{ color: actorPj?.color ?? 'var(--oro-claro)' }}>{mov.actor}</b> ha {mov.destino.tipo === 'suelo' ? 'dejado' : 'movido'}{' '}
+        {mov.cantidad > 1 && `${mov.cantidad} × `}<b className={CLASE_RAREZA[mov.rareza]} style={{ color: 'var(--rc)' }}>{mov.objetoNombre}</b>{' '}
+        {mov.destino.tipo === 'suelo' ? 'en el suelo' : <>a <b style={{ color: 'var(--oro-claro)' }}>{destino}</b></>}
       </span>
       <span style={{ color: 'var(--t-8a7f6c)' }}>· ahora</span>
     </div>

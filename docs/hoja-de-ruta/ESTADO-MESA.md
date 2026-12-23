@@ -56,6 +56,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-23 · Botín y tiendas en el mapa** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `cosasMapa.test.ts` y `probar-tablas.ts`.
+- **Suelo:** un objeto puede ser de una casilla (`Propietario` `suelo`, `tipos.ts`). Se deja y se coge con `mover-objeto`, así que el
+  permiso, el historial y deshacer son los de siempre. Se deja con clic derecho en el objeto › «Dejar en el suelo» (`interaccion.tsx`).
+- **Cofres y tiendas:** campo `mapa` (acción `poner-cosa`). El cofre del mapa ya no sale en el aviso de arriba: se abre en él.
+- **Pantalla:** `CosasMesa.tsx` (lo del mapa), `CajonBotin.tsx` (pestaña del Máster), `TiendaEnMesa.tsx` (la tienda y sus avisos, en la
+  Mesa), `TarjetaCofre.tsx` y `abrirCofre.ts` (comunes con el aviso de los cofres).
+- **Botín de una criatura:** derrotada, clic derecho › «Dejar su botín en el suelo» (`dejar-en-suelo`); tira las cantidades y sale una vez.
+- **Secreto:** lo de una escena preparada no llega a los jugadores (`conSitio` y `cofreALaVista`, `visibilidad.ts`). Lo que tapa la niebla
+  no se pinta, pero sí llega al navegador, como las fichas.
+- **A 5 pies en combate** (`motivoAlcance`): lo comprueba la app, no el servidor. No gasta la interacción gratuita con un objeto.
+- **Al borrar una escena,** lo del suelo va al alijo; si la party no la veía, escondido.
+- **Falta:** monedas sueltas en el suelo (van en un cofre) · enlazar el vendedor con una criatura del mapa · probarlo en una tableta.
+
 **2026-12-23 · Habilidades y pasivas de todas las razas** (rama `claude/project-thread-nc1ak6`, sin SQL). Encargo de la dueña. Las 187 entradas de `razas.json`, 2014 y 2024.
 Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es botón, pasiva, conjuro o texto con su motivo) y `revelacionCelestial.test.ts`.
 - **Aasimar** (`formasAasimar.ts`, `ui/RevelacionAasimar.tsx`): una carta por forma. El aura del resplandor (`EfectoTemporal.aura`) hace su daño en `alCambiarTurno`; el sudario pide la salvación

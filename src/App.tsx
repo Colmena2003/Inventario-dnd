@@ -55,6 +55,7 @@ const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), si
 // El Atlas lleva el lienzo del tablero (PixiJS, diferido dentro): solo se baja al abrirlo
 const CofresEnJuego = lazy(() => import('./ui/CofresEnJuego').then((m) => ({ default: m.CofresEnJuego }), sinPantalla('los cofres de botín')));
 const TratoEnDirecto = lazy(() => import('./ui/TratoEnDirecto').then((m) => ({ default: m.TratoEnDirecto }), sinPantalla('el trato en directo')));
+const TiendaEnMesa = lazy(() => import('./ui/mesa/TiendaEnMesa').then((m) => ({ default: m.TiendaEnMesa }), sinPantalla('la tienda')));
 const PuertaTrastienda = lazy(() => import('./ui/tiendas/PuertaTrastienda').then((m) => ({ default: m.PuertaTrastienda }), sinPantalla('la puerta de la trastienda')));
 const AvisoTrueque = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.AvisoTrueque }), sinPantalla('el aviso del trueque')));
 const SincronizarTrueques = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.SincronizarTrueques }), sinPantalla('los trueques')));
@@ -259,6 +260,8 @@ export default function App() {
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
               <>
                 <Mesa onCofre={() => { setFichaMesa(null); irAWeb('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={setFichaMesa} />
+                {/* La tienda del vendedor que se pulsa en el mapa, y sus avisos */}
+                {herramientas.tiendas && <TiendaEnMesa />}
                 {/* La ficha que se abre desde el tablero sale encima, sin irse al cofre */}
                 {fichaMesa && (
                   <FichaEnMesa personajeId={fichaMesa} onCerrar={cerrarFichaMesa}

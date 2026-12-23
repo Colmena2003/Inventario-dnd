@@ -64,7 +64,7 @@ export function DividirPila({ objeto, destino, onCancelar, onMover }: {
   const base = pj ? pesoPersonajeKg(estado, pj) : 0;
   const cap = pj ? cargaMaxDe(estado, pj) : 0;
   const origenPj = objeto.propietario.tipo === 'personaje' ? estado.personajes.find((p) => p.id === (objeto.propietario as { id: string }).id) : undefined;
-  const nombreOrigen = origenPj ? primerNombre(origenPj.nombre) : 'alijo';
+  const nombreOrigen = origenPj ? primerNombre(origenPj.nombre) : objeto.propietario.tipo === 'suelo' ? 'suelo' : 'alijo';
 
   return (
     <>
@@ -80,7 +80,7 @@ export function DividirPila({ objeto, destino, onCancelar, onMover }: {
             <Ranura objeto={{ ...objeto, cantidad: max - n }} aria-hidden="true" style={{ cursor: 'default' }} />
             <div className="info">
               <span>{objeto.nombre}</span>
-              <span>{objeto.propietario.tipo === 'alijo' ? 'Del ' : 'De '}<b style={{ color: origenPj?.color }}>{nombreOrigen}</b> · quedan {max - n}</span>
+              <span>{objeto.propietario.tipo === 'personaje' ? 'De ' : 'Del '}<b style={{ color: origenPj?.color }}>{nombreOrigen}</b> · quedan {max - n}</span>
             </div>
           </div>
           <Icono d={UI.flecha} size={30} style={{ color: 'var(--oro)' }} />
