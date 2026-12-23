@@ -198,3 +198,14 @@
 .bcr-objetivos { display: flex; flex-direction: column; gap: 6px; min-width: 300px; }
 .bcr-objetivos label { display: flex; align-items: center; gap: 8px; font: 15px var(--f-datos); }
 .bcr-objetivos .chips { margin-top: 4px; }
+
+/* El Ataque múltiple (SerieMultiataque.tsx): lo que le queda, en la tira de encima de la barra */
+.sm-pasos { display: flex; flex-wrap: wrap; gap: 6px; max-width: 560px; max-height: 150px; overflow-y: auto; }
+.sm-paso { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 84px; padding: 4px; border: 1px solid #5c4a2d; background: #0e0b09; color: var(--t-c9b88f); cursor: pointer; }
+.sm-paso small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px/1.2 var(--f-datos); }
+.sm-paso:hover:not(:disabled), .sm-paso:focus-visible { border-color: #b8954f; color: #f0e2b8; }
+.sm-paso.on { border-color: #e8c46c; background: #2a2015; color: #fff0c8; }
+.sm-paso.opc { border-style: dashed; }
+.sm-paso:disabled { opacity: .5; cursor: default; }
+.sm-ic { position: relative; display: grid; place-items: center; width: 36px; height: 36px; }
+.sm-ic b { position: absolute; right: -10px; bottom: -3px; padding: 0 3px; background: #0e0b09; font: 700 14px/16px 'Alegreya', Georgia, serif; color: #fff0c8; }

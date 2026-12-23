@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Ataque múltiple como una sola acción** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `multiataque.test.ts`.
+- **`multiataque.ts`** lee el texto del Multiattack y saca sus maneras de hacerlo, con huecos («Bite + Claw + Claw», «Rend + Roar»). Se entiende en todo el compendio menos en el Yuan-ti Malison
+  (Type 3) de 2024, cuyo ataque no está en su ficha. Vale para las criaturas ya guardadas, porque lee su texto. Si no se entiende, manda `ataquesPorAccion`.
+- **`economia.multi`** lleva lo que ha hecho: cada ataque sale las veces que dice el libro y el que ya no cabe se apaga. Los conjuros que puede cambiar por un ataque van dentro (2024).
+- **`SerieMultiataque.tsx`:** la tira de encima de la barra. Cada clic en el mapa hace el siguiente, con cola mientras ruedan los dados; «Los 3 a…» con uno marcado o uno solo al alcance.
+- **Arreglado:** 77 fichas del compendio mal contadas (`scripts/aplicar-multiataque.ts`; el importador lo aplica también). «Dos de esto o dos de lo otro» contaba cuatro, y otras se quedaban en uno.
+- **A mano:** las condiciones del texto («si acierta con los dos», «mientras vuela», «el segundo tiene desventaja», la forma de los licántropos). En forma salvaje se cuenta el total, sin mirar cuál es
+  cada ataque. Los conjuros se lanzan desde su casilla, no desde la tira. Un Multiattack escrito en español usa el número de su ficha.
+
 **2026-12-22 · Conjuros con tabla, segunda salvación y destierro** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `conjurosTabla.test.ts`.
 - **Fuera del mapa** (`EfectoTemporal.fuera`, `enOtroPlano` en `fichas.ts`): la ficha no se borra; `fichasVivas` la salta y solo la ven, atenuada, el Máster y su jugador. Al acabar el
   efecto vuelve donde estaba. Lo usan Banishment, Maze, Banishing Smite, Temporal Shunt, el rayo violeta, Hurl Through Hell (2014 y 2024) y Banishing Arrow.
@@ -541,7 +550,7 @@ aprobado (`diseno/Combate.dc.html` §1 y §4: elegir objetivo en el mapa y tirar
 - Añadir fichas al combate resuelve los nombres con un índice actor→nombre, sin buscar de nuevo entre todas las fichas por cada actor.
 - El E2E comprueba el cajón del bestiario con 24 filas: límites, separación de la pestaña y scroll real en 1279×720, 480×720 y 360×640; también que el contador se actualiza al poner fichas.
 - Verificación: TypeScript, build de producción, `npm test` (141 archivos, 1264 pruebas), `npm run probar:tablas` y Playwright (13 de 13 E2E, cinco archivos) pasan. Vite avisa de chunks >500 kB: `index` pesa 1,44 MB (632 kB gzip); `mesa`, 566 kB (147 kB gzip), contiene Three/Cannon para los dados y se importa aparte al abrir la bandeja o llegar la primera tirada. Clases y conjuros también se cargan bajo demanda. El editor se comprobó en 1600×1000 y 1280×720 (bordes, scroll y columnas); el cajón del bestiario, en 1279×720, 480×720 y 360×640; también movimiento, niebla, tablero, dos clientes, permisos, secretos, tiradas y creación/publicación de criaturas. El fallo local inicial de sesión era el mock de navegador sin `window.localStorage`; se corrigió y la integración ahora pasa.
-- Pendiente conocido: Multiataque no tiene una acción compuesta; `condicionUso` sigue siendo una indicación textual para el DM.
+- Pendiente conocido: `condicionUso` sigue siendo una indicación textual para el DM.
 - Pendiente de rendimiento: reducir el entry común de 1,44 MB requiere revisar más imports de UI compartidos; las partes de Three/Cannon, clases y conjuros ya están diferidas.
 
 - **2026-12-04 · Defensas con «frío»** (`mesa/defensas-frio`). `leerDefensas` (`domain/fichaCriatura.ts`) troceaba con `\b`,

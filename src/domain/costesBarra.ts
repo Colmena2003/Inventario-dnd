@@ -6,7 +6,8 @@
 
 import { costeDeRasgo } from './circulosDruida';
 import { enCombate } from './accionesComunes';
-import { atacando, costeObjeto, pagoOrden, recursoDe, type RecursoTurno } from './economia';
+import { atacando, costeObjeto, pagoOrden, recursoDe, sigueMultiataque, type RecursoTurno } from './economia';
+import { idConjuro } from './multiataque';
 import { gastoDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
 import type { Estado, HabilidadCriatura, HabilidadPj, Objeto } from './tipos';
@@ -29,7 +30,10 @@ const con = (e: Estado, actorId: string, tipos: (RecursoTurno | null | undefined
 export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>>): CosteBarra[] => {
   const pago = pagoOrden(e, actorId, h);
   if (pago) return pago === 'nada' ? [] : pago === 'ataque' ? costesArma(e, actorId) : con(e, actorId, [pago]);
-  return con(e, actorId, [tipoAccion(costeDeRasgo(h))]);
+  const tipo = tipoAccion(costeDeRasgo(h));
+  // El conjuro que una criatura puede lanzar dentro de su Ataque múltiple ya empezado (multiataque.ts)
+  if (tipo === 'accion' && h.conjuro && h.nombre && sigueMultiataque(e, actorId, idConjuro(h.nombre))) return [{ tipo, falta: false }];
+  return con(e, actorId, [tipo]);
 };
 
 /** Un objeto: una acción, o lo que diga su texto (las pociones de 2024, adicional). */
@@ -51,8 +55,10 @@ export const costesComun = (e: Estado, actorId: string, c?: { ataque?: boolean; 
   (c?.suelta === 'gratis' ? [] : c?.ataque ? costesArma(e, actorId) : con(e, actorId, ['accion']));
 
 /** Una acción de criatura: la que diga su ficha (las legendarias van aparte, con sus marcas propias). */
-export function costesCriatura(e: Estado, actorId: string, h: Pick<HabilidadCriatura, 'gasto' | 'tipo' | 'coste'>): CosteBarra[] {
+export function costesCriatura(e: Estado, actorId: string, h: Pick<HabilidadCriatura, 'gasto' | 'tipo' | 'coste'> & Partial<Pick<HabilidadCriatura, 'id'>>): CosteBarra[] {
   const g = gastoDe(h);
+  // Lo que le queda de su Ataque múltiple va en la acción que ya ha gastado
+  if (g === 'accion' && h.id && sigueMultiataque(e, actorId, h.id)) return [{ tipo: g, falta: false }];
   return g === 'accion' || g === 'adicional' || g === 'reaccion' ? con(e, actorId, [g]) : [];
 }
 

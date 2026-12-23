@@ -1576,6 +1576,8 @@ export interface Economia {
   metaGratis?: true;
   /** Órdenes a un compañero ya pagadas este turno, por el id de su efecto (companeros.ts). */
   ordenes?: string[];
+  /** Lo que una criatura lleva hecho de su Ataque múltiple de ahora: los ids de sus acciones (multiataque.ts). */
+  multi?: string[];
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
 }
