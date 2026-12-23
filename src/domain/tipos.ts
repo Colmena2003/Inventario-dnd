@@ -990,6 +990,8 @@ export interface DatosContenedor {
 
 export interface Objeto {
   id: string;
+  /** Es un puñado de monedas dejado en el suelo (cosasMapa.ts): al cogerlo van a una bolsa, nunca al inventario. */
+  monedas?: Monedas;
   nombre: string;
   imagenUrl?: string;
   icono: ClaveIcono;

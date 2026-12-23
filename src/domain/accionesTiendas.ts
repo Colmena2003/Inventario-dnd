@@ -503,7 +503,7 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         const madre = tienda(e, a.datos.de);
         if (!madre || madre.de) throw new ErrorAccion('Esa trastienda no es de ninguna tienda');
       }
-      const t: Tienda = { ...limpiarTienda(a.datos, !!a.datos.de), id: a.tiendaId, ...(antes?.mapa && !a.datos.de ? { mapa: antes.mapa } : {}), creada: antes?.creada ?? a.fecha, actualizada: a.fecha };
+      const t: Tienda = { ...limpiarTienda(a.datos, !!a.datos.de), id: a.tiendaId, ...(antes?.mapa && !a.datos.de ? { mapa: antes.mapa } : {}), ...(antes?.enCriatura && !a.datos.de ? { enCriatura: antes.enCriatura } : {}), creada: antes?.creada ?? a.fecha, actualizada: a.fecha };
       let r = conTiendas(e, antes ? (e.tiendas ?? []).map((x) => (x.id === t.id ? t : x)) : [...(e.tiendas ?? []), t]);
       if (a.trastienda !== undefined) {
         if (t.de) throw new ErrorAccion('Una trastienda no tiene trastienda');

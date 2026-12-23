@@ -30,6 +30,7 @@ export function inferirTipo(o: Objeto): TipoObjeto {
 /** Problemas que impiden guardar: nombre, cantidades y la carga de quien lo recibe. */
 export function validarObjeto(e: Estado, o: Objeto): string | null {
   if (!o.nombre.trim()) return 'Ponle un nombre';
+  if (o.monedas && o.propietario.tipo !== 'suelo') return 'Las monedas van a una bolsa: cógelas del suelo';
   if (!(o.cantidad >= 1)) return 'La cantidad tiene que ser 1 o más';
   if (!(o.pesoKg >= 0 && Number.isFinite(o.pesoKg)) || !(o.valorPo >= 0 && Number.isFinite(o.valorPo))) return 'El peso y el valor tienen que ser números de 0 o más';
   if (o.categoria === 'Comida' && (o.saciedad == null || o.saciedad < 0)) return 'Indica cuánta saciedad llena';

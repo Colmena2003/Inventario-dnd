@@ -489,7 +489,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 /* Lo que se pega al token (CA, insignias, luz, candado, altura, sello de elegido): px de un token de 120 (LADO_TOKEN), que se
    escalan con él. --iz vale 1 aquí dentro: nada de esta capa puede cambiar de tamaño respecto al token al hacer zoom. */
 .mf-encima { --iz: 1; position: absolute; left: 0; top: 0; z-index: 1; display: block; transform-origin: 0 0; pointer-events: none; }
-.mf-encima > .mf-ins, .mf-encima > .mf-luzbtn { pointer-events: auto; }
+.mf-encima > .mf-ins, .mf-encima > .mf-luzbtn, .mf-encima > .mf-tienda { pointer-events: auto; }
 .mf-prob { scale: var(--iz); }
 /* Mientras se elige a quién: la probabilidad encima de la ficha y el sello de los ya elegidos (LanzarConjuro.tsx, la tira) */
 .mf-prob { position: absolute; left: 50%; bottom: calc(100% + 2px); z-index: 4; translate: -50% 0; transform-origin: 50% 100%; padding: 0 8px; pointer-events: none; white-space: nowrap;
@@ -789,7 +789,36 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .cm-img { flex: none; width: 34px; height: 34px; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; color: #cfc3aa; background: #0b0907; border: 1px solid var(--rc, #4a3c26); }
 .cm-img img, .cm-img svg { width: 90%; height: 90%; object-fit: contain; }
 .cm-pie { display: flex; flex-wrap: wrap; gap: 6px; }
+.cm-monedas { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 2px; }
+.cm-monedas > span { display: inline-flex; align-items: center; gap: 4px; }
+.cm-monedas b { font: 700 16px var(--f-texto); color: var(--t-eedcb0); }
+.cm-monedas small { font-size: 12px; color: #9d917b; }
+.cb-monedas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 14px 8px; padding: 8px 0; border-block: 1px solid #221b12; }
+.cb-monedas label { display: inline-flex; align-items: center; gap: 3px; }
+.cb-monedas input { width: 42px; height: 26px; box-sizing: border-box; padding: 0 4px; text-align: center; font: 600 14px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
+.cb-monedas .btn { margin-left: auto; }
+/* La tienda que lleva una criatura: su bolsa, en la esquina de abajo a la derecha (en los personajes ahí va la luz) */
+.mf-tienda { position: absolute; right: 0; bottom: 0; translate: 25% 15%; z-index: 2; width: 38px; height: 38px; padding: 6px; display: grid; place-items: center; cursor: pointer;
+  color: #1a120a; background: linear-gradient(#f0d38a, #b98f45); border: 1.5px solid #5e4720; box-shadow: 0 1px 4px rgb(0 0 0 / .8); }
+.mf-tienda svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+.mf-tienda.cerrada { color: #b3a68c; background: #1a130c; border-color: #5e4720; }
+.mf-tienda:hover, .mf-tienda:focus-visible { filter: brightness(1.15); }
+.mf-tiendas { max-height: 180px; overflow-y: auto; overscroll-behavior: contain; padding-left: 10px; }
+.mf-flotante.mf-menu .mf-tiendas button.on { color: #f0d38a; }
+/* Con el dedo: todo lo que se pulsa junto a las cosas del mapa, más grande */
+@media (pointer: coarse) {
+  .cm-saco { width: max(56%, calc(34px * var(--iz, 1))); height: max(56%, calc(34px * var(--iz, 1))); }
+  .cm::before { content: ''; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100%, calc(40px * var(--iz, 1))); height: max(100%, calc(40px * var(--iz, 1))); }
+  .cm.monton::before { content: none; }
+  .mf-tienda { width: 46px; height: 46px; }
+  .mf-flotante.cm-cuadro { width: 340px; }
+  .cm-cuadro .btn, .cm-cab select { min-height: 40px; }
+  .cb .btn, .cb-monedas input, .cb-opciones input[type="number"] { min-height: 38px; }
+  .cb-pestanas button { height: 44px; }
+  .cb-opciones input[type="checkbox"] { width: 22px; height: 22px; }
+}
 /* La pestaña «Botín y tiendas» (CajonBotin.tsx) */
+.cb { min-width: 0; }
 .cb-pestanas { display: flex; border-bottom: 1px solid var(--t-33291a); }
 .cb-pestanas button { flex: 1; height: 36px; font: 600 13px var(--f-titulo); color: #9d917b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
 .cb-pestanas button:hover, .cb-pestanas button:focus-visible { color: var(--t-eedcb0); }

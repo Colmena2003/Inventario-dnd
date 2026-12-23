@@ -56,6 +56,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-23 · Lo que faltaba del botín y las tiendas del mapa** (rama `claude/project-thread-51vbrg`, sin SQL). Encargo de la dueña: pulir lo último.
+Pruebas: `cosasMapa.test.ts` y `probar-tablas.ts`.
+- **Monedas en el suelo:** un objeto del suelo con `monedas`. Acciones `soltar-monedas` y `coger-monedas` (de una bolsa y a una bolsa); nunca
+  van al inventario ni a la biblioteca. Al borrar la escena, las que se veían van a la bolsa común; las que nadie había visto se van con ella.
+- **Botín de criaturas:** «2d6 po», «monedas de plata»… caen como monedas (`monedaEscrita`).
+- **Tienda en una criatura:** `enCriatura` en la tienda, con `poner-cosa` e `instanciaId`. Se enlaza soltando la tienda encima o en el menú de
+  la ficha › «Su tienda». Caída, los jugadores ya no pueden entrar.
+- **Tableta:** `mantenerDedo.ts` manda el clic derecho al mantener el dedo donde el navegador no lo hace (Safari), en toda la web. Una ficha sin
+  mover ya no lo toma por un punto intermedio. Botones más grandes con `pointer: coarse`.
+- **Arreglado de paso:** la bolsa de monedas de la hoja no se abría en la Mesa; el aviso de los cofres tapaba la tienda y la hoja.
+- **No se hace:** comprobar los 5 pies en el servidor. Ninguna otra distancia se comprueba allí (se confía entre amigos) y pedía SQL nuevo.
+- **Falta:** probarlo en una tableta de verdad (está probado con el dedo simulado de Chromium, no con Safari).
+
 **2026-12-23 · Botín y tiendas en el mapa** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `cosasMapa.test.ts` y `probar-tablas.ts`.
 - **Suelo:** un objeto puede ser de una casilla (`Propietario` `suelo`, `tipos.ts`). Se deja y se coge con `mover-objeto`, así que el
   permiso, el historial y deshacer son los de siempre. Se deja con clic derecho en el objeto › «Dejar en el suelo» (`interaccion.tsx`).
@@ -67,7 +80,6 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   no se pinta, pero sí llega al navegador, como las fichas.
 - **A 5 pies en combate** (`motivoAlcance`): lo comprueba la app, no el servidor. No gasta la interacción gratuita con un objeto.
 - **Al borrar una escena,** lo del suelo va al alijo; si la party no la veía, escondido.
-- **Falta:** monedas sueltas en el suelo (van en un cofre) · enlazar el vendedor con una criatura del mapa · probarlo en una tableta.
 
 **2026-12-23 · Habilidades y pasivas de todas las razas** (rama `claude/project-thread-nc1ak6`, sin SQL). Encargo de la dueña. Las 187 entradas de `razas.json`, 2014 y 2024.
 Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es botón, pasiva, conjuro o texto con su motivo) y `revelacionCelestial.test.ts`.
