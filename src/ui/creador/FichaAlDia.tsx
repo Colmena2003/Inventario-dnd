@@ -1,20 +1,22 @@
 // Pone al día, al abrir la ficha, lo que el compendio ha aprendido a hacer después de crear el personaje: los rasgos
 // de su subclase separados y con sus mecánicas (subclases.ts, `conSubclasesAlDia`: las garras de la Bestia, el
 // Discípulo de la vida…) y los conjuros que su clase y su subclase dan siempre preparados (conjurosSubclase.ts,
-// `conConjurosDeSubclase`). Así los personajes de antes, o a los que se les cambió la subclase a mano, lo tienen también.
+// `conConjurosDeSubclase`), y los de su raza y sus dotes con sus usos bien (conjurosOtorgados.ts, `conjurosAlDia`). Así los personajes de antes, o a los que se les cambió la subclase a mano, lo tienen también.
 // No pinta nada; solo guarda si falta algo y si quien mira puede cambiar esa ficha. Va en el paquete del creador
 // porque necesita el compendio.
 
 import { useEffect, useRef, useState } from 'react';
 import { cargarCompendio } from '../../data/compendio';
 import type { EntradaCompendio } from '../../domain/compendio';
+import { conjurosAlDia } from '../../domain/conjurosOtorgados';
 import { conConjurosDeSubclase } from '../../domain/conjurosSubclase';
 import { conSubclasesAlDia } from '../../domain/subclases';
 import { catalogoDeBorrador } from '../../domain/creador';
 import { edicionPj } from '../../domain/ediciones';
 import { motivoSinPermiso } from '../../domain/roles';
-import { nuevoId } from '../../domain/reglas';
+import { nivelTotal, nuevoId } from '../../domain/reglas';
 import type { Personaje } from '../../domain/tipos';
+import { conTamanoDeNivel } from '../../domain/usosRaza';
 import { useCofre } from '../../store/cofre';
 
 /**
@@ -59,7 +61,9 @@ export function FichaAlDia({ p }: { p: Personaje }) {
     hecho.current = firma;
     const cat = catalogoDeBorrador(lista, { edicion, edicionConjuros: p.edicionConjuros });
     const ids = () => nuevoId('h');
-    const nuevo = conConjurosDeSubclase(cat, conSubclasesAlDia(cat.clases, edicion, p, ids), ids);
+    // Sin nivel todavía (una ficha a medias) no se sabe qué conjuros de su raza le tocan
+    const conRaza = nivelTotal(p) ? conjurosAlDia(conTamanoDeNivel(p), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids) : p;
+    const nuevo = conConjurosDeSubclase(cat, conSubclasesAlDia(cat.clases, edicion, conRaza, ids), ids);
     if (nuevo !== p) ponerFichaCalculada(p.id, nuevo);
     // Nada que poner: se apunta para no volver a bajar el compendio hasta que cambie el personaje o la web
     else apuntarAlDia(p);

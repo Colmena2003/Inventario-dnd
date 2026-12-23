@@ -56,7 +56,9 @@ describe('conjuros de raza y de dote', () => {
     p = aplicarNivel(p, c14, guerrero, 3, { subclaseId: campeon }, ids);
     expect(nombres()).toEqual(['Poison Spray', 'Animal Friendship', 'Suggestion']);
     const sugerencia = p.habilidades!.find((h) => h.nombre === 'Suggestion')!;
-    expect(sugerencia).toMatchObject({ usosMax: 1, recarga: 'Descanso largo', conjuro: { innato: true, caracteristica: 'car' } });
+    expect(sugerencia).toMatchObject({ usosMax: 1, recarga: 'Descanso largo', usosGratis: true, conjuro: { caracteristica: 'car' } });
+    // «You can also cast it using spell slots»: el uso gratis no lo hace innato
+    expect(sugerencia.conjuro!.innato).toBeUndefined();
     // Un guerrero no lanza conjuros, pero los suyos de raza van con CAR: CD 8 + 2 + 3
     const e = { ...e0, personajes: [...e0.personajes, p] };
     expect(bonosDeHoja(hoja(e, p), sugerencia).cd).toBe(13);

@@ -9,6 +9,8 @@ import type { Automatizacion } from '../../src/domain/compendioEfectos';
 import type { MecanicaHabilidad, Modificador, SalvacionHab, Tamano, TiradaHab } from '../../src/domain/tipos';
 import type { Con } from './cargar';
 import { CONDICION_ES, slug } from './conjuros';
+import { corregirAumentos } from './curadoAumentosRaza';
+import { corregirConjurosRaza } from './curadoConjurosRaza';
 import { aplicarMod, type Mod } from './copias';
 import { efectosDe } from './dotes';
 import { aTexto, limpiar } from './texto';
@@ -134,7 +136,9 @@ export function razaDe5e(x: Con, ctx: ContextoRaza): EntradaRaza {
 
   const rasgos = ((x.entries as Bloque[] | undefined) ?? []).filter((b) => b && typeof b === 'object' && b.name);
   const sinCubrir = rasgos.filter((b) => !CUBIERTO.test(String(b.name)));
-  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!e.conjuros;
+  const descripcion = arreglarTexto(aTexto(x.entries as never));
+  const conjuros = corregirConjurosRaza(x.name, x.edicion, descripcion, e.conjuros);
+  const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!conjuros;
   // Una dote a elegir (humano variante; el humano de 2024, una de origen)
   const feats = (x.feats as { any?: number; anyFromCategory?: { category: string[] } }[] | undefined)?.[0];
   const dote = feats ? (feats.anyFromCategory?.category.includes('O') ? { tipo: 'Origen' } : {}) : undefined;
@@ -143,10 +147,10 @@ export function razaDe5e(x: Con, ctx: ContextoRaza): EntradaRaza {
 
   const otraFuente = ['PHB', 'XPHB'].includes(x.source) ? '' : `-${x.source.toLowerCase()}`;
   const padre = (x.padre as string | undefined) ?? (/\(/.test(x.name) ? x.name.replace(/\s*\(.*$/, '') : undefined);
-  return {
+  return corregirAumentos(x.name, x.edicion, {
     id: ctx.previo?.id ?? `raza:${slug(x.name)}${x.edicion === '2024' ? '-2024' : ''}${otraFuente}`,
     version: x.edicion, categoria: 'raza', nombre: x.name,
-    descripcion: arreglarTexto(aTexto(x.entries as never)),
+    descripcion,
     wiki: `https://5e.tools/races.html#${encodeURIComponent(x.name.toLowerCase())}_${x.source.toLowerCase()}`,
     fuente: x.source, libro: ctx.nombreFuente(x.source),
     automatizacion,
@@ -160,9 +164,9 @@ export function razaDe5e(x: Con, ctx: ContextoRaza): EntradaRaza {
     ...(e.eligeResistencia ? { eligeResistencia: e.eligeResistencia } : {}),
     ...(c?.mecanica ? { mecanica: c.mecanica } : {}), ...(c?.tiradas ? { tiradas: c.tiradas } : {}), ...(c?.salvacion ? { salvacion: c.salvacion } : {}),
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
-    ...(e.conjuros ? { conjuros: e.conjuros } : {}),
+    ...(conjuros ? { conjuros } : {}),
     ...(dote ? { dote } : {}),
-  };
+  });
 }
 
 /** Todas las razas elegibles: subrazas fusionadas y versiones desplegadas. */
