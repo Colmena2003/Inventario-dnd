@@ -14,7 +14,7 @@ import { clave, competenciasEquipo, GRUPOS_ARMAS, NOMBRE_ARMADURA_COMP, nombreAr
 import { HERRAMIENTAS_CONOCIDAS } from '../domain/herramientasManual';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
-import { personajeVacio } from '../domain/personajes';
+import { cambiarConstitucion, personajeVacio, pvActualAlGuardar } from '../domain/personajes';
 import { capital, conSigno, modificador, nivelTotal, nuevoId } from '../domain/reglas';
 import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -74,7 +74,9 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, 
       // Solo se guardan los campos que se han tocado en el editor (comparados con la ficha al abrirlo): los PV que
       // quitó el DM o los rasgos gastados desde la ficha mientras tanto no se pisan con la copia del editor
       const tokenUrl = p.tokenUrl ? await publicarImagen(p.tokenUrl) : undefined;
-      const motivo = guardarPersonaje({ ...p, imagenUrl, tokenUrl }, !editando, { propio, ...(inicial ? { original: inicial } : {}) });
+      const vivo = inicial && estado.personajes.find((x) => x.id === inicial.id);
+      const pvActual = inicial && vivo ? pvActualAlGuardar(inicial, p, vivo) : p.pvActual;
+      const motivo = guardarPersonaje({ ...p, imagenUrl, tokenUrl, pvActual }, !editando, { propio, ...(inicial ? { original: inicial } : {}) });
       if (motivo) { setError(motivo); return; }
       onAviso(editando ? `${p.nombre.trim()}: ficha guardada` : `${p.nombre.trim()} se une a la party`);
       onCerrar(!editando);
@@ -104,7 +106,7 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, 
             <Identidad p={p} cambiar={cambiar} />
             <Clases p={p} cambiar={cambiar} />
             <Espacios p={p} cambiar={cambiar} />
-            <Caracteristicas p={p} cambiar={cambiar} />
+            <Caracteristicas p={p} cambiar={cambiar} original={inicial} />
             <Competencias p={p} cambiar={cambiar} />
             <Seccion titulo="Rasgos y habilidades" nota="Los de su raza, su clase y sus dotes: se leen, se añaden, se modifican y se quitan aquí mismo.">
               <div style={{ gridColumn: 'span 8' }}><Suspense fallback={null}><PanelRasgos p={p} cambiar={cambiar} /></Suspense></div>
@@ -290,14 +292,14 @@ function Espacios({ p, cambiar }: Sec) {
   );
 }
 
-function Caracteristicas({ p, cambiar }: Sec) {
+function Caracteristicas({ p, cambiar, original }: Sec & { original?: Personaje }) {
   return (
-    <Seccion titulo="Características" nota="Puntuaciones base, sin objetos ni efectos: esos se suman solos en la hoja.">
+    <Seccion titulo="Características" nota={`Puntuaciones base, sin objetos ni efectos: esos se suman solos en la hoja.${original ? ' Al cambiar la CON, los PV máximos se ajustan en todos sus niveles, salvo que los escribas tú.' : ''}`}>
       <div className="cars-pj" style={{ gridColumn: 'span 8' }}>
         {CARACTERISTICAS.map(([k, a, n]) => (
           <label key={k} className="car-pj" title={n}>
             <span className="k">{a}</span>
-            <Numero valor={p[k]} min={1} max={30} onCambio={(v) => cambiar({ [k]: v ?? 10 } as Partial<Personaje>)} />
+            <Numero valor={p[k]} min={1} max={30} onCambio={(v) => cambiar(k === 'con' ? cambiarConstitucion(original, p, v ?? 10) : { [k]: v ?? 10 })} />
             <span className="car-mod">{conSigno(modificador(p[k] ?? 10))}</span>
           </label>
         ))}

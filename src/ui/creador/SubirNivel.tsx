@@ -11,7 +11,6 @@ import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, rehacerNivel as 
 import { motivoRehacer } from '../../domain/reglasMesa';
 import { claseDelCompendio } from '../../domain/subclases';
 import { crearTirada, estiloDe, total as totalTirada } from '../../domain/dados';
-import { hoja } from '../../domain/hoja';
 import { nivelTotal, primerNombre } from '../../domain/reglas';
 import type { Estado, HabilidadPj, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -122,7 +121,11 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   }, [cat, modo, bajada, marcados, estado, p, g, rehecho, d]);
   const fotoA = useMemo(() => fotoDe(estado, p), [estado, p]), fotoB = useMemo(() => fotoDe(estado, previa), [estado, previa]);
   // En los puntos de golpe manda ese nivel suelto, también al rehacer uno de antes
-  const pvs = useMemo(() => (cat && g ? { antes: fotoDe(estado, antes).pv, ahora: fotoDe(estado, vistaPrevia(estado, antes, cat, g, d)).pv } : null), [cat, g, estado, antes, d]);
+  const pvs = useMemo(() => {
+    if (!cat || !g) return null;
+    const a = fotoDe(estado, antes), b = fotoDe(estado, vistaPrevia(estado, antes, cat, g, d));
+    return { antes: a.pv, ahora: b.pv, porCon: (b.mod.con - a.mod.con) * b.nivel };
+  }, [cat, g, estado, antes, d]);
 
   const limpiar = () => { setD({}); setModoPv('fijo'); setTirado(null); setMarcados([]); setError(null); setPasoId('clase'); setVistos(new Set(['clase'])); setTocado(false); setSaliendo(false); setMirando(null); setNivelConjuro(null); };
   const elegirNivel = (i: number) => {
@@ -191,7 +194,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const contenido = paso && cat && g && elegida && (() => {
     switch (paso.tipo) {
       case 'clase': return <PasoGanas cat={cat} g={g} elegida={elegida} opciones={opciones} antes={antes} d={d} onCambio={cambiar} onClase={(id) => { limpiar(); setClaseId(id); }} pasos={pasos} onPaso={ir} fija={modo === 'rehacer'} />;
-      case 'vida': return <PasoVida g={g} d={d} modCon={hoja(estado, antes).mod.con} pvAntes={pvs!.antes} pvAhora={pvs!.ahora} modo={modoPv} tirado={tirado} tirando={tirando} onFijo={() => { setModoPv('fijo'); cambiar({ ...d, pv: undefined }); }} onTirar={() => void tirarPv()} onMano={(pv) => { setModoPv('mano'); cambiar({ ...d, pv }); }} />;
+      case 'vida': return <PasoVida g={g} d={d} modCon={fotoDe(estado, antes).mod.con} porCon={pvs!.porCon} pvAntes={pvs!.antes} pvAhora={pvs!.ahora} modo={modoPv} tirado={tirado} tirando={tirando} onFijo={() => { setModoPv('fijo'); cambiar({ ...d, pv: undefined }); }} onTirar={() => void tirarPv()} onMano={(pv) => { setModoPv('mano'); cambiar({ ...d, pv }); }} />;
       case 'origen': return <PasoOrigenNivel l={paso.origen!} antes={antes} d={d} onCambio={cambiar} />;
       case 'subclase': return <DecisionSubclase cat={cat} g={g} d={d} onCambio={cambiar} />;
       case 'conjuros': return magia && <PasoMagia cat={cat} g={g} antes={antes} m={magia} d={d} onCambio={cambiar} nivel={nivelConjuro} onNivel={setNivelConjuro} mirando={mirando} onMirar={setMirando} />;
