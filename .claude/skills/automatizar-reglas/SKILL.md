@@ -37,7 +37,7 @@ Mecanismos que ya existen (reutilízalos antes de inventar otro):
 
 - **Conjuros que dan raza, dote u opción de clase**: `ConjurosOtorgados` (`conjuros` en la entrada, importado de
   `additionalSpells` en `scripts/5etools/conjurosOtorgados.ts`), dominio `src/domain/conjurosOtorgados.ts`, interfaz
-  `ConjurosDeEntrada` (`src/ui/creador/ConjurosOtorgados.tsx`, ventana de cartas con icono). Al subir de nivel,
+  `ConjurosDeEntrada` (`src/ui/creador/ConjurosOtorgados.tsx`, ventana de cartas con icono); la tabla de la raza, `TablaConjurosRaza.tsx`. Al subir de nivel,
   `conjurosAlDia` añade los que se desbloquean.
 - **Elección escondida en el texto de un rasgo de subclase**: `REGLAS_TEXTO` en `src/domain/decisiones.ts`. Con
   párrafos «Opción. texto» basta con los nombres; si el texto es una tabla o una frase, usa `conFijas(…)` con su texto,

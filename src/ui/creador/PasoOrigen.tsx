@@ -13,6 +13,7 @@ import { tipoDano } from '../../domain/actor';
 import { DANO, Glifo } from '../glifos';
 import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/origenCaracteristicas';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
+import { TablaConjurosRaza } from './TablaConjurosRaza';
 import { EleccionDeEntrada, FichaEntrada, pideOpcion, pideResistencia, Galeria, Lista, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
 
 /** La raza de la que es variante: las subrazas de 2014 van bajo su raza y los linajes de 2024 bajo su especie. */
@@ -199,13 +200,13 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
               <>
                 {menu}
                 {variantes.length > 0 && !suya && <p className="cw-falta-eleccion">Pulsa una variante para elegirla; abajo ves la primera.</p>}
-                <FichaEntrada x={r} hijos={suya ? (
+                <FichaEntrada x={r} tabla={<TablaConjurosRaza x={r} conjuros={cat.conjuros} titulo={`Conjuros de tu ${especie.toLowerCase()}`} valor={suya ? b.raza : undefined} />} hijos={suya ? (
                   <>
                     <ResumenAumentos o={origen} fuente="raza" ir={ir} />
                     {(efectiva.eligeHabilidades || pideResistencia(efectiva) || tamanosAElegir(efectiva).length > 0 || pideEleccionNota(efectiva)) && (
                       <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
                     )}
-                    {r.conjuros && <ConjurosDeEntrada x={r} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
+                    {r.conjuros && <ConjurosDeEntrada soloElegir x={r} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
                     {r.dote && (
                       <div className="cw-tu-eleccion">
                         <h5>{r.dote.tipo === 'Origen' ? 'Dote de origen' : 'Dote'} de tu {especie.toLowerCase()}</h5>

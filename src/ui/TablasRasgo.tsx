@@ -29,19 +29,19 @@ function useConjuros(dados: EntradaConjuro[] | undefined, edicion: Edicion | und
 const resumenTexto = (t: string, n: number) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };
 const capitalizar = (s: string) => s.replace(/(^|[\s/-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
 
-/** Un conjuro nombrado en una tabla: su icono, su nombre y una línea; al pulsarlo se abre su resumen. */
-function ConjuroMini({ n, conjuros, abierto, onAbrir }: { n: string; conjuros: EntradaConjuro[]; abierto: boolean; onAbrir: () => void }) {
+/** Un conjuro nombrado en una tabla: su icono, su nombre y una línea (y otra con cómo se usa); al pulsarlo se abre su resumen. */
+export function ConjuroMini({ n, conjuros, abierto, onAbrir, uso }: { n: string; conjuros: EntradaConjuro[]; abierto: boolean; onAbrir: () => void; uso?: string }) {
   const x = conjuroDeTabla(conjuros, n);
   return (
     <button type="button" className={`cw-conj-mini ${abierto ? 'on' : ''} ${x ? '' : 'sin'}`} aria-expanded={abierto} onClick={onAbrir}>
       {x?.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{n.charAt(0).toUpperCase()}</span>}
-      <span><b>{x?.nombre ?? capitalizar(n)}</b><small>{x ? [notaDeConjuro(n), x.conjuro.escuela, x.coste.split(' · ')[0], x.conjuro.concentracion ? 'Concentración' : ''].filter(Boolean).join(' · ') : 'No está en el compendio'}</small></span>
+      <span><b>{x?.nombre ?? capitalizar(n)}</b><small>{x ? [notaDeConjuro(n), x.conjuro.escuela, x.coste.split(' · ')[0], x.conjuro.concentracion ? 'Concentración' : ''].filter(Boolean).join(' · ') : 'No está en el compendio'}</small>{uso && <small className="cw-conj-uso">{uso}</small>}</span>
     </button>
   );
 }
 
 /** El resumen del conjuro abierto, debajo de su tabla. */
-function DetalleConjuro({ n, conjuros }: { n: string | null; conjuros: EntradaConjuro[] }) {
+export function DetalleConjuro({ n, conjuros }: { n: string | null; conjuros: EntradaConjuro[] }) {
   const x = n ? conjuroDeTabla(conjuros, n) : undefined;
   return x ? (
     <div className="cw-tabla-detalle" aria-live="polite">

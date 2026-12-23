@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+**2026-12-23 · Los conjuros de cada raza, en una tabla dentro de su descripción del creador** (sin SQL).
+- `tablaOtorgados` (`domain/conjurosOtorgados.ts`) los ordena por nivel de personaje y `ui/creador/TablaConjurosRaza.tsx` los pinta con las piezas de
+  `TablasRasgo.tsx`. Sale en todas las variantes de 2014 y de 2024 que traen conjuros, también antes de elegirlas. Un truco a elegir abre los posibles.
+- En ese paso, `ConjurosDeEntrada` lleva `soloElegir`: los fijos ya no se repiten como cartas y queda solo lo que se decide.
+- La tabla enseña lo que dice `conjuros` de `razas.json`, ya corregido en la entrada de abajo. Rama `claude/project-thread-p1hh1e`.
+
 **2026-12-23 · Lo que da la raza por nivel, en la ficha y al subir** (rama `claude/project-thread-vruezo`, sin SQL). Recorridas las 187 entradas de `razas.json`, 2014 y 2024.
 Pruebas: `avanceRaza.test.ts`, `conjurosOtorgados.test.ts`, `scripts/5etools/curadoConjurosRaza.test.ts`.
 - **Subir de nivel:** paso «Tu raza» / «Tu especie» / «Tus dotes» (`avanceRaza.ts`, `creador/subida/Origen.tsx`) con los conjuros y rasgos que llegan. Bajar de nivel los quita.
