@@ -7,7 +7,7 @@ import { tiradaDeValor } from './ataques';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, type Tirada } from './dados';
 import { edicionDeActor } from './ediciones';
-import { valor, type Valor } from './efectos';
+import { conVentaja, valor, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { pruebaCarDelToken, pruebasDelToken } from './monstruo';
 import { primerNombre } from './reglas';
@@ -35,10 +35,10 @@ export const esperado = (v: Valor) => v.total + (v.vent?.length && !v.desv?.leng
 export const mejorPrueba = (e: Estado, id: string): PruebaForcejeo => (esperado(pruebaDe(e, id, 'acrobacias')) > esperado(pruebaDe(e, id, 'atletismo')) ? 'acrobacias' : 'atletismo');
 
 /** Tira esa prueba (la de una criatura escondida, en privado). */
-export function tirarPrueba(e: Estado, id: string, h: PruebaForcejeo, motivo: string, generar: (caras: number) => number): Tirada {
+export function tirarPrueba(e: Estado, id: string, h: PruebaForcejeo, motivo: string, generar: (caras: number) => number, ventaja?: string): Tirada {
   const p = e.personajes.find((x) => x.id === id);
   return crearTirada({
-    quien: p ? p.id : QUIEN_DM, nombre: nombreCorto(e, id), estilo: p ? estiloDe(p) : ESTILO_DM, ...tiradaDeValor(pruebaDe(e, id, h), motivo, { salvacion: true }),
+    quien: p ? p.id : QUIEN_DM, nombre: nombreCorto(e, id), estilo: p ? estiloDe(p) : ESTILO_DM, ...tiradaDeValor(conVentaja(pruebaDe(e, id, h), ventaja), motivo, { salvacion: true }),
     ...(instancia(e, id)?.oculta ? { privada: true } : {}),
   }, generar);
 }

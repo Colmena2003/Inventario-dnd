@@ -278,4 +278,4 @@ export function objetivoUnico(r: RecetaRasgo): 'enemigo' | 'aliado' | 'otro' | n
 }
 
 /** Se usa con un clic: no hay a quién ni cuánto elegir. */
-export const usoDirecto = (r: RecetaRasgo) => r.id === 'texto' && r.objetivos === 'yo' && !r.activo && !r.opciones?.some((o) => o.trae || o.libre || o.conEspacio) && r.opciones?.length === 1;
+export const usoDirecto = (r: RecetaRasgo) => (r.id === 'texto' || r.id === 'caparazon' || r.id === 'revelacion') && r.objetivos === 'yo' && !r.activo && !r.opciones?.some((o) => o.trae || o.libre || o.conEspacio) && r.opciones?.length === 1;

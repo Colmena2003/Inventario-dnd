@@ -1,0 +1,148 @@
+// Lo que el texto de una raza deja elegir y el creador no pide: las mejoras del Simic Hybrid (una a nivel 1 y otra a nivel 5),
+// el dragón del que desciende un Draconblood o un Ravenite (decide su aliento) y el rasgo de los semielfos con sangre de un
+// linaje de elfo (Skill Versatility, Swim, Fleet of Foot…) y la
+// habilidad que algunas cambian tras cada descanso largo. Se elige en la ficha o al pulsar el rasgo, se guarda en `opcionElegida` y se puede cambiar. La lista sale del rasgo
+// por su nombre, así que vale para personajes ya creados.
+
+import { esRaza, opcionesVariante } from './pasivasRaza';
+import { nivelTotal } from './reglas';
+import { norm } from './texto';
+import type { Area } from './alcances';
+import { ABREV_CAR, HABILIDADES, NOMBRE_HAB } from './catalogo';
+import type { Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
+
+export interface OpcionRaza { nombre: string; texto: string }
+export interface EleccionRaza { titulo: string; /** Cuántas le tocan a su nivel. */ cuantas: number; opciones: OpcionRaza[]; elegidas: string[] }
+
+/** [2014, tabla de Draconic Ancestry] El tipo, la forma y la salvación del aliento de cada dragón. */
+export const DRAGONES: { nombre: string; tipo: string; area: Area; car: 'des' | 'con' }[] = (() => {
+  const linea: Area = { forma: 'linea', pies: 30, ancho: 5 }, cono: Area = { forma: 'cono', pies: 15 };
+  return [
+    { nombre: 'Black', tipo: 'ácido', area: linea, car: 'des' }, { nombre: 'Blue', tipo: 'relámpago', area: linea, car: 'des' },
+    { nombre: 'Brass', tipo: 'fuego', area: linea, car: 'des' }, { nombre: 'Bronze', tipo: 'relámpago', area: linea, car: 'des' },
+    { nombre: 'Copper', tipo: 'ácido', area: linea, car: 'des' }, { nombre: 'Gold', tipo: 'fuego', area: cono, car: 'des' },
+    { nombre: 'Green', tipo: 'veneno', area: cono, car: 'con' }, { nombre: 'Red', tipo: 'fuego', area: cono, car: 'des' },
+    { nombre: 'Silver', tipo: 'frío', area: cono, car: 'con' }, { nombre: 'White', tipo: 'frío', area: cono, car: 'con' },
+  ];
+})();
+
+/** De qué dragón desciende: por el nombre de su raza («Black Dragonborn») o por el que eligió. */
+export function dragonDe(p: Pick<Personaje, 'raza' | 'habilidades'>) {
+  const razas = (p.habilidades ?? []).filter((h) => h.tipo === 'raza');
+  const n = norm([p.raza, ...razas.filter((h) => !h.id.includes('~')).map((h) => h.nombre)].join(' '));
+  return DRAGONES.find((d) => new RegExp(`\\b${norm(d.nombre)}\\b`).test(n)) ?? DRAGONES.find((d) => razas.some((h) => h.opcionElegida === d.nombre));
+}
+
+const SIMIC_1: OpcionRaza[] = [
+  { nombre: 'Manta Glide', texto: 'Planeas: restas hasta 100 pies a una caída y avanzas 2 pies por cada pie que bajas' },
+  { nombre: 'Nimble Climber', texto: 'Trepas a tu velocidad de caminar' },
+  { nombre: 'Underwater Adaptation', texto: 'Respiras bajo el agua y nadas a tu velocidad de caminar' },
+];
+const SIMIC_5: OpcionRaza[] = [
+  { nombre: 'Grappling Appendage', texto: 'Dos apéndices: golpean 1d6 + FUE contundente y, al impactar, agarras con la adicional' },
+  { nombre: 'Carapace', texto: '+1 a la CA sin armadura pesada' },
+  { nombre: 'Acid Spit', texto: 'Acción: escupes ácido a una criatura a 30 pies (salva DES), tantas veces como tu CON' },
+];
+/** Los rasgos entre los que elige un semielfo con sangre de un linaje de elfo (SCAG), en una línea. */
+const VERSATIL = 'Skill Versatility';
+const VARIANTE: Record<string, string> = {
+  [VERSATIL]: 'Competencia en dos habilidades', Swim: 'Nadas a 30 pies', 'Drow Magic': 'Dancing Lights y, a nivel 3 y 5, Faerie Fire y Darkness una vez al día',
+  'Elf Weapon Training': 'Competencia con espada larga y corta, arco largo y corto', Cantrip: 'Un truco de mago, con Inteligencia',
+  'Fleet of Foot': 'Caminas a 35 pies', 'Mask of the Wild': 'Puedes esconderte con solo follaje, lluvia o niebla',
+};
+
+const partir = (h: Pick<HabilidadPj, 'opcionElegida'>, opciones: OpcionRaza[]) => (h.opcionElegida ?? '').split(', ').filter((x) => opciones.some((o) => o.nombre === x));
+
+/** Lo que ese rasgo de raza deja elegir a este personaje, con lo ya elegido; null si no elige nada. */
+export function eleccionDeRaza(p: Pick<Personaje, 'clases' | 'raza' | 'habilidades'>, h: HabilidadPj): EleccionRaza | null {
+  if (h.tipo !== 'raza') return null;
+  const n = norm(h.nombre);
+  if (n === 'animal enhancement') {
+    const cuantas = nivelTotal(p as Personaje) >= 5 ? 2 : 1;
+    const elegidas = partir(h, [...SIMIC_1, ...SIMIC_5]).slice(0, cuantas);
+    // La primera es de las de nivel 1; la segunda, de todas
+    const opciones = cuantas === 2 && elegidas.length ? [...SIMIC_1, ...SIMIC_5] : SIMIC_1;
+    return { titulo: cuantas === 2 ? 'Tus dos mejoras' : 'Tu mejora', cuantas, opciones, elegidas };
+  }
+  if (n === 'breath weapon' && /your draconic ancestry determines the size/i.test(h.descripcion ?? '')) {
+    const sin = { ...p, habilidades: (p.habilidades ?? []).map((x) => ({ ...x, opcionElegida: undefined })) };
+    if (dragonDe(sin)) return null;
+    const opciones = DRAGONES.map((d) => ({ nombre: d.nombre, texto: `${d.tipo.charAt(0).toUpperCase()}${d.tipo.slice(1)}, ${d.area.forma === 'cono' ? 'cono de 15 pies' : 'línea de 30 pies'}` }));
+    return { titulo: 'Tu dragón', cuantas: 1, opciones, elegidas: partir(h, opciones) };
+  }
+  const variantes = esRaza(h) ? opcionesVariante(h.descripcion) : [];
+  if (variantes.length) {
+    const opciones = variantes.map((v) => ({ nombre: v.nombre, texto: VARIANTE[v.nombre] ?? v.texto }));
+    return { titulo: 'Rasgo de tu linaje', cuantas: 1, opciones, elegidas: partir(h, opciones) };
+  }
+  const cada = esRaza(h) && habilidadDelDescanso(h);
+  if (cada) {
+    const opciones = [...HABILIDADES.map(([, nombre, car]) => ({ nombre, texto: ABREV_CAR[car] })), ...(cada.herramienta ? [{ nombre: HERRAMIENTA, texto: 'La que quieras' }] : [])];
+    // La que eligió en el creador, mientras no la cambie
+    const suya = cada.delCreador ? h.modificadores?.find((m) => m.objetivo === 'compHab')?.texto : undefined;
+    const elegidas = partir(h, opciones);
+    return { titulo: 'Tu habilidad hasta el próximo descanso largo', cuantas: 1, opciones, elegidas: elegidas.length || !suya ? elegidas : [NOMBRE_HAB[suya as Habilidad]] };
+  }
+  return null;
+}
+
+const HERRAMIENTA = 'Una herramienta';
+/**
+ * La competencia que se vuelve a elegir tras cada descanso largo: Astral Knowledge (githyanki), Astral Trance (elfo astral),
+ * Severed from Dreams (kalashtar 2024) y Skill Versatility (khoravar, que también puede ser una herramienta).
+ */
+function habilidadDelDescanso(h: Pick<HabilidadPj, 'descripcion'>): { herramienta: boolean; delCreador: boolean } | null {
+  const t = h.descripcion ?? '';
+  if (!/(?:gain|retain)[^.]*proficien[^.]*one skill/i.test(t) || !/when(?:ever)? you finish (?:a|this) (?:long rest|trance), you (?:gain proficiency in one skill|can replace it with another skill)/i.test(t)) return null;
+  return { herramienta: /one skill or with one tool/i.test(t), delCreador: /Astral Knowledge\./.test(t) };
+}
+
+export const faltaElegirRaza = (p: Pick<Personaje, 'clases' | 'raza' | 'habilidades'>, h: HabilidadPj): boolean => {
+  const x = eleccionDeRaza(p, h);
+  return !!x && x.elegidas.length < x.cuantas;
+};
+
+/** El rasgo con esa opción elegida; pulsar una ya elegida la quita (menos cuando solo hay una que elegir, que se cambia). */
+export function elegirDeRaza(p: Pick<Personaje, 'clases' | 'raza' | 'habilidades'>, h: HabilidadPj, nombre: string): HabilidadPj {
+  const x = eleccionDeRaza(p, h);
+  if (!x || !x.opciones.some((o) => o.nombre === nombre)) throw new Error('Eso no se puede elegir en este rasgo');
+  let r = x.cuantas === 1 ? [nombre] : x.elegidas.includes(nombre) ? x.elegidas.filter((y) => y !== nombre) : [...x.elegidas, nombre];
+  // Con las dos puestas, la nueva entra en lugar de la segunda; y siempre tiene que haber una de las de nivel 1
+  if (r.length > x.cuantas) r = [x.elegidas[0], nombre];
+  if (x.cuantas === 2 && r.length && !r.some((y) => SIMIC_1.some((o) => o.nombre === y))) r = [];
+  const { opcionElegida: _antes, ...resto } = h;
+  return r.length ? { ...resto, opcionElegida: r.join(', ') } : resto;
+}
+
+/** ¿Tiene esa mejora de Animal Enhancement? */
+export const tieneMejora = (p: Pick<Personaje, 'habilidades'>, nombre: string): boolean =>
+  !!p.habilidades?.some((h) => h.tipo === 'raza' && norm(h.nombre) === 'animal enhancement' && partir(h, [...SIMIC_1, ...SIMIC_5]).includes(nombre));
+
+/** Lo que cambia en la hoja lo elegido. El +1 del caparazón va en hoja.ts, que sabe qué armadura lleva. */
+export function modsElegidosRaza(h: HabilidadPj): Modificador[] {
+  if (h.tipo !== 'raza' || !h.opcionElegida) return [];
+  if (norm(h.nombre) !== 'animal enhancement') {
+    if (!esRaza(h)) return [];
+    const hab = habilidadDelDescanso(h) && HABILIDADES.find(([, nombre]) => nombre === h.opcionElegida);
+    if (hab) return [{ objetivo: 'compHab', texto: hab[0] }];
+    return h.opcionElegida === 'Swim' ? [{ objetivo: 'vel:nadar', valor: 30, fijar: true }] : h.opcionElegida === 'Fleet of Foot' ? [{ objetivo: 'vel:caminar', valor: 35, fijar: true }] : [];
+  }
+  const x = partir(h, [...SIMIC_1, ...SIMIC_5]);
+  return [
+    ...(x.includes('Manta Glide') ? [{ objetivo: 'nota' as const, texto: 'Manta Glide: planea y resta hasta 100 pies a una caída' }] : []),
+    ...(x.includes('Nimble Climber') ? [{ objetivo: 'vel:trepar' as const, texto: 'caminar' }] : []),
+    ...(x.includes('Underwater Adaptation') ? [{ objetivo: 'vel:nadar' as const, texto: 'caminar' }, { objetivo: 'nota' as const, texto: 'Respira dentro y fuera del agua' }] : []),
+  ];
+}
+
+/** El semielfo que eligió otro rasgo de su linaje no tiene las dos habilidades de Skill Versatility ni las armas de elfo. */
+export function vaDeOtraVariante(h: HabilidadPj, m: Modificador): boolean {
+  if (h.opcionElegida && m.objetivo === 'compHab' && esRaza(h) && habilidadDelDescanso(h)?.delCreador) return true;
+  if (!h.opcionElegida || !esRaza(h) || !opcionesVariante(h.descripcion).length) return false;
+  if (h.opcionElegida !== VERSATIL && m.objetivo === 'compHab') return true;
+  return h.opcionElegida !== 'Elf Weapon Training' && m.objetivo === 'nota' && /^Competencia con espada larga/.test(m.texto ?? '');
+}
+
+/** Un Simic Hybrid con mejoras elegidas, y ninguna de las que se usan. */
+export const mejoraSinUso = (h: HabilidadPj): boolean =>
+  h.tipo === 'raza' && !!h.opcionElegida && norm(h.nombre) === 'animal enhancement' && !/Acid Spit|Grappling Appendage/.test(h.opcionElegida);

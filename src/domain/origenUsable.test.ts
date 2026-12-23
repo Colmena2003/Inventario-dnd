@@ -24,7 +24,7 @@ interface Entrada { id: string; nombre: string; version: Edicion; fuente: string
 const HACE: (keyof OpcionRasgo)[] = ['dados', 'salvacion', 'efecto', 'efectoFallo', 'condicion', 'condicionYo', 'comunes', 'dadoGolpe', 'quita', 'pendiente', 'repone', 'temporales', 'gastaPies', 'ataques'];
 
 /** Los que hacen lo suyo dentro de otra cosa: la orden del familiar sale en su conjuro (companeros.ts). */
-const EN_OTRO_SITIO = { 'Investment of the Chain Master': 'companeros.ts' };
+const EN_OTRO_SITIO = { 'Investment of the Chain Master': 'companeros.ts', 'Animal Enhancement': 'elegirRaza.ts: aquí aún no ha elegido mejora (rasgosRaza.test.ts)' };
 
 function vacios(cat: 'raza' | 'dote' | 'opcion'): { total: number; vacios: string[] } {
   const e: Estado = estadoInicial();
@@ -56,12 +56,7 @@ describe('Lo que aún solo gasta su acción o su uso', () => {
   it('razas', () => {
     const v = vacios('raza');
     expect(v.total).toBeGreaterThan(100);
-    expect(v.vacios).toMatchInlineSnapshot(`
-      [
-        "2014 Dexterous Feet",
-        "2014 Mind Link",
-      ]
-    `);
+    expect(v.vacios).toMatchInlineSnapshot(`[]`);
   });
   it('dotes', () => {
     const v = vacios('dote');

@@ -10,6 +10,8 @@
 // Para automatizar un rasgo nuevo basta con darle sus mecánicas (scripts/5etools/mecanicasRasgos.ts); para un tipo
 // de efecto nuevo, una variante en `MecanicaRasgo` (tipos.ts) y su motor aquí. Puro.
 
+import { tieneMejora } from './elegirRaza';
+import { FORMA_BESTIAL } from './pasivasRaza';
 import { dadoMonje } from './desarmado';
 import type { Edicion } from './ediciones';
 import type { ArmaRasgo, CantidadRasgo, Caracteristica, DisparadorRasgo, EfectoAtaque, EfectoConjuroRasgo, EventoRasgo, HabilidadPj, MecanicaRasgo, Personaje, RespuestaRasgo, TiradaHab } from './tipos';
@@ -21,15 +23,19 @@ export const PREFIJO_NATURAL = 'natural:';
 export const idArmaRasgo = (h: Pick<HabilidadPj, 'id'>, a: Pick<ArmaRasgo, 'id'>) => `${PREFIJO_NATURAL}${h.id}:${a.id}`;
 
 /** El arma natural de un rasgo de raza que se usa: va por su nombre, para que valga también en los personajes de antes. */
-const ARMAS_RAZA: { nombre: RegExp; arma: ArmaRasgo }[] = [
+type ConRasgos = Pick<Personaje, 'habilidades'> & Partial<Pick<Personaje, 'efectos'>>;
+const ARMAS_RAZA: { nombre: RegExp; arma: ArmaRasgo; si?: (p: ConRasgos) => boolean }[] = [
   // [VRGR] «You add your Constitution modifier, instead of your Strength modifier, to the attack and damage rolls»
   { nombre: /^vampiric bite$/, arma: { tipo: 'arma', id: 'mordisco', nombre: 'Mordisco', dado: '1d4', dano: 'perforante', cars: ['con'], notas: ['Con la mitad de tus PV o menos, con ventaja (2014)'] } },
+  // «Make an unarmed strike with your elongated fangs… 1d6 + your Strength modifier, piercing»: solo transformado
+  { nombre: /^shifting \(longtooth\)$/, arma: { tipo: 'arma', id: 'colmillos', nombre: 'Colmillos', dado: '1d6', dano: 'perforante' }, si: (p) => !!p.efectos?.some((x) => x.nombre === FORMA_BESTIAL) },
+  { nombre: /^animal enhancement$/, arma: { tipo: 'arma', id: 'apendice', nombre: 'Apéndice', dado: '1d6', dano: 'contundente', notas: ['Al impactar, puede agarrar con su acción adicional'] }, si: (p) => tieneMejora(p, 'Grappling Appendage') },
 ];
-const armaDeRaza = (h: Pick<HabilidadPj, 'nombre' | 'tipo'>) => (h.tipo === 'raza' ? ARMAS_RAZA.find((x) => x.nombre.test(norm(h.nombre)))?.arma : undefined);
+const armaDeRaza = (p: ConRasgos, h: Pick<HabilidadPj, 'nombre' | 'tipo'>) => (h.tipo === 'raza' ? ARMAS_RAZA.find((x) => x.nombre.test(norm(h.nombre)) && (!x.si || x.si(p)))?.arma : undefined);
 
 /** Las armas que dan los rasgos del personaje, cada una con el rasgo que la da. */
-export function armasDeRasgos(p: Pick<Personaje, 'habilidades'>): { rasgo: HabilidadPj; arma: ArmaRasgo }[] {
-  return (p.habilidades ?? []).flatMap((rasgo) => [...(rasgo.mecanicas ?? []).filter((m): m is ArmaRasgo => m.tipo === 'arma'), ...(armaDeRaza(rasgo) ? [armaDeRaza(rasgo)!] : [])].map((arma) => ({ rasgo, arma })));
+export function armasDeRasgos(p: ConRasgos): { rasgo: HabilidadPj; arma: ArmaRasgo }[] {
+  return (p.habilidades ?? []).flatMap((rasgo) => [...(rasgo.mecanicas ?? []).filter((m): m is ArmaRasgo => m.tipo === 'arma'), ...[armaDeRaza(p, rasgo)].filter((x): x is ArmaRasgo => !!x)].map((arma) => ({ rasgo, arma })));
 }
 
 /** El valor de `ArmaRasgo.dado` que pide el dado de Artes marciales del monje. */

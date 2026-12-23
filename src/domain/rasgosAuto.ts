@@ -9,6 +9,8 @@
 import { esRasgoForma, horasForma, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
 import { cambiarUsosForma } from './formasDruida';
 import { costeDeRasgo } from './circulosDruida';
+import { esRevelacion, recetaRevelacion } from './formasAasimar';
+import type { Area } from './alcances';
 import { recetaCirculo } from './recetasCirculo';
 import { parcheDeRasgo, recetaTexto, usosTextoDe } from './recetaTexto';
 import { conPersonaje } from './conPersonaje';
@@ -31,13 +33,14 @@ import type { IdCompanero } from './companeros';
 import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turnoDeMas, type ComunDeRasgo } from './economia';
 import { conInvocada } from './invocaciones';
 import { cambiarPv, estaMuerto } from './personajes';
-import { ATAQUE_TEMERARIO, bonoCompetencia, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
+import { ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
 import { norm } from './texto';
 import { escalarDadosRaza, separarUsosRaza, usosPorCompetenciaDe, usosRazaDe } from './usosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor, instancia, plantillaDe } from './actor';
 import { desafioNumero } from './fichaCriatura';
+import { ventajaContraCondicion } from './resistenciaMagica';
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
 import { salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { motivoTipo, motivoTipos, type TipoCriatura } from './tiposCriatura';
@@ -86,6 +89,13 @@ export interface OpcionRasgo {
   conEspacio?: boolean;
   /** Contra enemigos con salvación: a todos los que quiera, no a uno. */
   varias?: boolean;
+  /** Sale de quien lo usa y se apunta en el mapa (el aliento: un cono de 15 pies, una línea de 30). */
+  area?: Area;
+  /** A cuántas criaturas como mucho (Fey Step de otoño: dos). */
+  maxCriaturas?: number;
+  /** Alcanza a quienes tenga a estos pies: salen ya marcados. `soloContrarios`: sin los de su bando. */
+  radio?: number;
+  soloContrarios?: true;
   /** Con `libre`: un dado por cada punto que gasta (la Luz sanadora: «d6»), y cuántos caben como mucho. */
   dadoPorPunto?: string;
   tope?: number;
@@ -201,6 +211,9 @@ export interface RecetaRasgo {
   /** Por qué no se puede usar ahora. */
   bloqueo?: string;
 }
+
+/** El efecto del tortle metido en su caparazón. */
+const CAPARAZON = 'Dentro del caparazón';
 
 const nivelDe = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
@@ -435,20 +448,30 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       usos: ed === '2014' ? { max: 1, recarga: 'Descanso corto' } : { max: n >= 10 ? 4 : n >= 4 ? 3 : 2, recarga: CORTO_DEVUELVE_UNO },
     };
   }
-  // [5e] Tortle: se mete en el caparazón con una acción y sale con una acción adicional (quitando el efecto)
+  // [MPMM, Tortle] Se mete en el caparazón con una acción y sale con una adicional; dentro no puede hacer otra cosa
   if (nombre.startsWith('shell defense') || nombre.startsWith('defensa del caparazon')) {
+    const dentro = p.efectos?.find((x) => x.nombre === CAPARAZON);
+    const base = { id: 'caparazon' as const, objetivos: 'yo' as const, sinUso: true, usos: null };
+    if (dentro) {
+      const lema = 'Sales del caparazón como acción adicional: vuelves a estar en pie y pierdes el +4 a la CA';
+      return { ...base, lema, opciones: [{ id: 'salir', texto: 'Salir del caparazón', lema, objetivos: 'yo', recurso: 'adicional', acaba: { de: p.id, efectoId: dentro.id }, quita: ['Derribado'] }] };
+    }
+    const lema = '+4 a la CA y ventaja en salvaciones de FUE y CON hasta que salgas; mientras, derribado, velocidad 0, desventaja en salvaciones de DES y sin acciones ni reacciones';
     return {
-      id: 'caparazon', objetivos: 'yo', sinUso: true, usos: null,
-      lema: '+4 a la CA y ventaja en salvaciones de FUE y CON hasta que salgas; mientras, derribado, velocidad 0, desventaja en salvaciones de DES y sin reacciones',
-      efecto: {
-        nombre: 'Dentro del caparazón', duracion: { tipo: 'indefinida' },
-        modificadores: [
-          { objetivo: 'ca', valor: 4 },
-          { objetivo: 'ventaja', texto: 'salvaciones de Fuerza y Constitución' },
-          { objetivo: 'desventaja', texto: 'salvaciones de Destreza' },
-          { objetivo: 'nota', texto: 'Derribado, velocidad 0, sin reacciones; solo puede usar una acción adicional para salir (quita este efecto)' },
-        ],
-      },
+      ...base, lema,
+      opciones: [{
+        id: 'entrar', texto: 'Meterse en el caparazón', lema, objetivos: 'yo', condicionYo: 'Derribado', cambio: 'Se mete en el caparazón: +4 a la CA',
+        efecto: {
+          nombre: CAPARAZON, duracion: { tipo: 'indefinida' },
+          modificadores: [
+            { objetivo: 'ca', valor: 4 },
+            { objetivo: 'ventaja', texto: 'salvaciones de Fuerza y Constitución', aplicaA: ['salv:fue', 'salv:con'] },
+            { objetivo: 'desventaja', texto: 'salvaciones de Destreza', aplicaA: ['salv:des'] },
+            { objetivo: 'velocidadCero' }, { objetivo: 'acciones', valor: -1 }, { objetivo: 'reacciones', valor: -1 },
+            { objetivo: 'nota', texto: 'Solo puede salir, con su acción adicional: pulsa otra vez Shell Defense' },
+          ],
+        },
+      }],
     };
   }
   // [5e] Ataque temerario (igual en 2014 y 2024): ventaja en sus ataques cuerpo a cuerpo con Fuerza este turno, y los
@@ -466,30 +489,7 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       },
     };
   }
-  // Aasimar: Revelación celestial. Una vez en cada turno, daño extra igual a la competencia (radiante o necrótico,
-  // según la forma) mientras dura: queda como daño a elegir al tirar (clic derecho en el daño del arma)
-  if (nombre.startsWith('celestial revelation') || nombre.startsWith('revelacion celestial')) {
-    const pb = bonoCompetencia(nivelTotal(p));
-    const forma = nombre.match(/\((.+)\)/)?.[1] ?? '';
-    const necro = /necrotic|necrotica|sudario|shroud/.test(forma);
-    const alas = /radiant soul|alma radiante|heavenly wings|alas/.test(forma);
-    const tipos = forma ? [necro ? 'necrótico' : 'radiante'] : ['radiante', 'necrótico'];
-    const vuelo = alas || !forma;
-    return {
-      id: 'revelacion', objetivos: 'yo', usos: null,
-      lema: `Te transformas 1 minuto: una vez en cada turno, +${pb} de daño ${tipos.join(' o ')} a un objetivo${alas ? ' y vuelas' : ''}`,
-      efecto: {
-        nombre: forma ? `Revelación celestial (${h.nombre.match(/\((.+)\)/)?.[1]})` : 'Revelación celestial', duracion: { tipo: 'tiempo', segundos: 60 },
-        modificadores: [
-          ...tipos.map((t) => ({ objetivo: 'danoExtra' as const, texto: `${pb} ${t}`, condicion: 'una vez por turno' })),
-          ...(alas ? [{ objetivo: 'vel:volar' as const, valor: p.velocidad ?? 30 }] : []),
-          ...(vuelo && !alas ? [{ objetivo: 'nota' as const, texto: 'Alas celestiales: velocidad de vuelo igual a la tuya (si eliges esa forma)' }] : []),
-          ...(necro ? [{ objetivo: 'nota' as const, texto: `Sudario necrótico: las criaturas a 10 pies salvan CAR (CD ${8 + pb} + tu CAR) o quedan asustadas hasta tu próximo turno` }] : []),
-          ...(/radiant consumption|consuncion|inner radiance|resplandor/.test(forma) ? [{ objetivo: 'nota' as const, texto: `Al final de tu turno, ${pb} de daño radiante a cada criatura a 10 pies (y a ti en 2014)` }] : []),
-        ],
-      },
-    };
-  }
+  if (esRevelacion(h.nombre)) return recetaRevelacion(e, p, h, ed);
   // [5e] Forma salvaje: se elige la bestia en su ventana (formaSalvaje.ts, la acción `forma-salvaje`); aquí, sus usos
   if (esRasgoForma(h.nombre)) {
     const n = nivelDruida(p);
@@ -610,6 +610,8 @@ export interface EleccionRasgo {
   tambien?: string[];
   /** El compañero elegido (`OpcionRasgo.trae`). */
   invoca?: InvocaDe;
+  /** Dónde se ha apuntado (`OpcionRasgo.area`): destella en el mapa de todos. */
+  estallido?: TarjetaLanzamiento['estallido'];
 }
 
 export interface PlanRasgo {
@@ -698,8 +700,10 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (!objetivo) return { ok: false, motivo: 'Elige a quién' };
   if (alcance === 'otro' && objetivo.id === p.id) return { ok: false, motivo: 'Tiene que ser otra criatura' };
   // Una marca va a una criatura concreta: sin elegirla, no hay a quién ponérsela
-  const marcado = op?.marca ? actorDe(e, (el.criaturas ?? []).find((x) => x !== p.id && esActor(e, x)) ?? '') : null;
+  const marcados = op?.marca ? (el.criaturas ?? []).filter((x) => x !== p.id && esActor(e, x)).slice(0, op.varias ? undefined : 1).flatMap((x) => actorDe(e, x) ?? []) : [];
+  const marcado = marcados[0] ?? null;
   if (op?.marca && !marcado) return { ok: false, motivo: 'Elige a la criatura' };
+  if (op?.maxCriaturas && (el.criaturas?.length ?? 0) > op.maxCriaturas) return { ok: false, motivo: `Como mucho, a ${op.maxCriaturas} criaturas` };
   const tambien = op?.varios ? [...new Set(el.tambien ?? [])].filter((id) => id !== objetivo.id && !(alcance === 'otro' && id === p.id)).flatMap((id) => e.personajes.find((x) => x.id === id) ?? []) : [];
   if (op?.varios && tambien.length + 1 > op.varios) return { ok: false, motivo: `Como mucho, a ${op.varios}` };
 
@@ -803,7 +807,9 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         objetivosSalv.push({ personajeId: id, nombre, cambios: [], pendiente: { tipo: 'salvacion', car: salvR!.car, cd, falla, supera: danoSi(true) } });
         continue;
       }
-      const s = tirarSalvacion(e, id, salvR!.car, cd, `Salvación de ${ABREV_CAR[salvR!.car]} · ${h.nombre} (CD ${cd})`, generar);
+      const enJuego = falloDe(e, p, h, op, cd).condicion;
+      const s = tirarSalvacion(e, id, salvR!.car, cd, `Salvación de ${ABREV_CAR[salvR!.car]} · ${h.nombre} (CD ${cd})`, generar, undefined,
+        ventajaContraCondicion(e, id, enJuego ? [enJuego] : [], conDano ? [etiqueta] : []));
       if (!s) continue;
       dadosSalv.push(s.tirada);
       const vista: SalvacionTirada = { car: salvR!.car, cd, total: s.total, supera: s.supera, dados: s.tirada.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: s.tirada.modificador, ...(s.tirada.modo ? { modo: s.tirada.modo } : {}) };
@@ -858,13 +864,13 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const base = plantilla && !marcado ? nuevoEfecto() : undefined;
   const efecto = base && op?.trae && el.invoca ? conInvocada(base, el.invoca, h.nombre) : base;
   let drenado = 0;
-  if (marcado) {
+  for (const marcado of marcados) {
     // Los golpes que añaden daño a quien ya se ha herido (Fire's Burn, Astral Spark): va directo, con sus resistencias
     const herida = formula && tipoDados === 'dano' ? ajustarDano(marcado, cantidad, etiqueta, true).dano : 0;
     const quienEs = marcado.tipo === 'personaje' ? primerNombre(marcado.nombre) : marcado.nombre;
     const cond = op?.condicion && !marcado.inmuneCondiciones?.some((x) => condicionDe(x) === condicionDe(op.condicion!)) ? op.condicion : undefined;
     criaturas.push({ id: marcado.id, ...(cond ? { condicion: cond, detalle: { origen: p.id, fuente: h.nombre, desde: 0, ...(op!.duracionFallo ? { duracion: op!.duracionFallo } : {}) } } : {}), ...(plantilla ? { efecto: nuevoEfecto() } : {}), ...(herida ? { dano: herida } : {}) });
-    if (herida && op?.drena) drenado = herida;
+    if (herida && op?.drena) drenado += herida;
     if (herida) golpes.push({ personajeId: marcado.id, nombre: quienEs, n: herida, pvAntes: marcado.pvActual, pvDespues: Math.max(0, marcado.pvActual - Math.max(0, herida - colchon(marcado))), pvMax: marcado.pvMax });
     objetivosSalv.push({ personajeId: marcado.id, nombre: quienEs, cambios: [...(plantilla ? [plantilla.nombre] : []), ...(cond ? [cond] : []), ...(herida && op?.drena ? [`${primerNombre(p.nombre)} recupera ${herida} PV`] : []), ...(op?.resta && cantidad ? [`−${cantidad} a su próxima salvación`] : [])] });
   }
@@ -892,7 +898,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (repone) gastos.push(...textoRepone(p, repone));
   const conEtiqueta = formula ? `${formula}${etiqueta ? ` ${etiqueta}` : ''}` : undefined;
   const regala = op?.ataques && enTurnoDeCombate(e, p.id) ? `${op.ataques === 1 ? 'el siguiente ataque no gasta' : `los ${op.ataques} siguientes ataques no gastan`} la acción` : undefined;
-  const resumen = regala && !plantilla ? regala : marcado ? `${plantilla?.nombre ?? conEtiqueta ?? op!.texto} en ${marcado.nombre}`
+  const resumen = regala && !plantilla ? regala : marcado ? `${plantilla?.nombre ?? conEtiqueta ?? op!.texto} en ${marcados.length > 1 ? `${marcados.length} criaturas` : marcado.nombre}`
     : aliados.length ? `${op!.lema.split(';')[0]} (${aliados.length + 1})`
     : repone && !despues ? textoRepone(p, repone).join(', ').toLowerCase()
     : despues ? `${quien} recupera ${despues.despues - despues.antes} PV`
@@ -927,6 +933,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         tiradas: [...(tirada ? [{ tipo: tipoDados, ...(etiqueta ? { etiqueta } : {}), tirada }] : []), ...(tiradaCura ? [{ tipo: 'curacion' as const, tirada: tiradaCura }] : [])],
         objetivos: [...(cambios.length ? [{ personajeId: objetivo.id, nombre: quien, cambios }] : []), ...(curado && trasCura ? [{ personajeId: curado.id, nombre: primerNombre(curado.nombre), cambios: [`Recupera ${trasCura.despues - trasCura.antes} PV (${trasCura.antes} → ${trasCura.despues})`] }] : []), ...vistasAliados, ...objetivosSalv],
         ...(salvR ? { salvacion: salvR } : {}),
+        ...(op?.area && el.estallido ? { estallido: el.estallido } : {}),
         ...(golpes.length ? { golpes } : {}),
         ...(op && !cambios.length && !objetivosSalv.length && !op.descripcion ? { efecto: op.lema } : {}),
         ...(op?.descripcion ? { descripcion: op.descripcion } : {}),

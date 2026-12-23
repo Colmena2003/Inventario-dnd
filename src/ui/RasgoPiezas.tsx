@@ -12,6 +12,7 @@ import { costeDeRasgo } from '../domain/circulosDruida';
 import { mantieneForma } from '../domain/polimorfar';
 import { gastoForma } from '../domain/formaSalvaje';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
+import { ElegirDeRaza } from './ElegirDeRaza';
 import { usoDirecto } from '../domain/recetaTexto';
 import { gastoAPreguntar } from '../domain/economia';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -341,6 +342,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       </div>
 
       <SelectorResistencia h={h} acciones={acciones} />
+      <ElegirDeRaza p={p} h={h} />
       <OpcionesAlUsar p={p} h={h} acciones={acciones} />
       {receta?.id === 'forma-salvaje' && <BestiasDelRasgo p={p} h={h} puedeEditar={!!acciones} />}
 

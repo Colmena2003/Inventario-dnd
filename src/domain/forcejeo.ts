@@ -122,8 +122,8 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
   if (motivo) return { ok: false, motivo };
   const rival = suelta ? presa?.origen : objetivoId;
   const dados: Tirada[] = [];
-  const tirar = (id: string, h: PruebaForcejeo, texto: string): Tirada => {
-    const t = tirarPrueba(e, id, h, `${NOMBRE_PRUEBA[h]} ${texto}`, generar);
+  const tirar = (id: string, h: PruebaForcejeo, texto: string, ventaja?: string): Tirada => {
+    const t = tirarPrueba(e, id, h, `${NOMBRE_PRUEBA[h]} ${texto}`, generar, ventaja);
     dados.push(t);
     return t;
   };
@@ -166,7 +166,9 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
       // [2014] Empatar deja las cosas como estaban: hay que pasarle
       cd = total(t) + 1;
     }
-    const t = tirar(actorId, mia, 'para soltarse');
+    // [2024] Powerful Build: «Advantage on any ability check you make to end the Grappled condition»; el plasmoide de 2014, igual
+    const pj = e.personajes.find((x) => x.id === actorId);
+    const t = tirar(actorId, mia, 'para soltarse', pj && hoja(e, pj).ventajas.find((v) => /soltarse de un agarre/.test(v.texto))?.origen);
     const supera = total(t) >= cd;
     con({ cambios: [supera ? 'Se suelta' : 'Sigue agarrado'], salvacion: salvacionDe(t, 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
     return listo(supera ? libre : undefined);

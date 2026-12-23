@@ -55,9 +55,12 @@ const RAZAS: { re: RegExp; dado: string; tipo: string; origen: string }[] = [
   { re: /leonin/, dado: '1d4', tipo: 'cortante', origen: 'Garras' },
   { re: /tortle/, dado: '1d6', tipo: 'cortante', origen: 'Garras' },
   { re: /minotaur/, dado: '1d6', tipo: 'perforante', origen: 'Cuernos' },
-  { re: /lagart|lizardfolk/, dado: '1d6', tipo: 'perforante', origen: 'Mordisco' },
+  // «The strike deals 1d6 + your Strength modifier slashing damage» (Monstruos del Multiverso)
+  { re: /lagart|lizardfolk/, dado: '1d6', tipo: 'cortante', origen: 'Mordisco' },
   { re: /centaur/, dado: '1d6', tipo: 'contundente', origen: 'Pezuñas' },
   { re: /satir|satyr/, dado: '1d6', tipo: 'contundente', origen: 'Embestida' },
+  // [2024] Feral Pounce: «Your Unarmed Strikes deal Slashing damage instead of Bludgeoning damage», con el dado de siempre
+  { re: /lupin/, dado: '1', tipo: 'cortante', origen: 'Zarpas' },
 ];
 
 const TIPOS_DANO = /\b(cortante|perforante|contundente|fuerza|fuego|frio|acido|veneno|necrotico|radiante|relampago|trueno|psiquico)\b/;

@@ -14,7 +14,7 @@ import { desventajaContraConjurosDe, gastarSalvaPeor } from './golpesDeClase';
 import type { AlImpactar } from './trasGolpe';
 import { fichaDeActor, fichasDeEscena } from './fichas';
 import { incapaz } from './pruebasActor';
-import { ventajaContraConjuros } from './resistenciaMagica';
+import { condicionesDe, inmuneAlSueno, ventajaContraCondicion, ventajaContraConjuros } from './resistenciaMagica';
 import { hostiles } from './movimiento';
 import { instancia, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
 import { ABREV_CAR } from './catalogo';
@@ -30,7 +30,7 @@ import { azar, CASEROS, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_
 import { describirMod } from './describir';
 import { edicionDe, edicionDeActor, edicionPj } from './ediciones';
 import { escenaDe } from './escenas';
-import { conAjusteD20, sumar, valor } from './efectos';
+import { conAjusteD20, conVentaja, sumar, valor } from './efectos';
 import { suerteMediano } from './pasivasClase';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
@@ -632,8 +632,23 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   let intensificar = mm.intensificado;
   /** Con las salvaciones pendientes, a quién le toca tirarla con desventaja. */
   const peor = new Map<string, string>();
+  /** Lo que se juega en la salvación: la condición que deja al fallar y su daño, para la Ascendencia feérica, la resistencia enana… */
+  const contraEsto = (id: string): string | undefined => {
+    const a = regla && actorDe(e, id);
+    const deja = a ? dejaAlFallar(regla, { nivel, base: activa?.base ?? c.nivel, objetivo: a }, el.modo) : null;
+    return ventajaContraCondicion(e, id, deja?.condiciones ?? [], (h.tiradas ?? []).filter((t) => t.tipo === 'dano').map((t) => t.etiqueta));
+  };
+  /** «Magic can't put you to sleep»: los elfos y los que no duermen superan Dormir solos. */
+  const sinSueno = (id: string) => (normal(h.nombre) === 'sleep' ? inmuneAlSueno(e, id) : null);
   if (salv && cd != null && !salv.soloSiImpacta && !conAtaque) {
     for (const id of otros) {
+      const despierto = sinSueno(id);
+      if (despierto) {
+        salvaron.set(id, true);
+        salvs.set(id, { car: salv.car, cd, total: cd, supera: true, dados: [], mod: 0 });
+        anotarCambio(id, `La magia no puede dormirle (${despierto})`);
+        continue;
+      }
       // Polimorfar a quien se deja («an unwilling creature must make…»): no hay salvación que tirar
       if (tr && (id === p.id || el.voluntarios?.includes(id))) { salvaron.set(id, false); anotarCambio(id, 'Se deja transformar'); continue; }
       if (cuida(id)) {
@@ -644,7 +659,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       }
       const desv = intensificar ? 'Hechizo intensificado' : activa ? undefined : desventajaContraConjurosDe(e, p.id, id);
       // [5e] «It does so with advantage if you or your companions are fighting it»
-      const vent = regla?.ventajaEnCombate && e.encuentro?.activo ? 'Está en combate contra quien lo lanza' : ventajaContraConjuros(e, id, salv.car, p.id);
+      const vent = regla?.ventajaEnCombate && e.encuentro?.activo ? 'Está en combate contra quien lo lanza' : ventajaContraConjuros(e, id, salv.car, p.id) ?? contraEsto(id);
       intensificar = false;
       if (pedir) { if (actorDe(e, id)) { pend.add(id); if (desv) peor.set(id, desv); } continue; }
       const s = tirarSalvacion(e, id, salv.car, cd, `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre} (CD ${cd})`, generar, desv, vent);
@@ -668,12 +683,19 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
         atrapados.push({ personajeId: id, supera: true, ...(mm.cuidadoSinDano ? { cuidado: true as const } : {}) });
         continue;
       }
+      const despierto = salv && cd != null ? sinSueno(id) : null;
+      if (despierto) {
+        salvs.set(id, { car: salv!.car, cd: cd!, total: cd!, supera: true, dados: [], mod: 0 });
+        anotarCambio(id, `La magia no puede dormirle (${despierto})`);
+        atrapados.push({ personajeId: id, supera: true });
+        continue;
+      }
       if (pedir) { pend.add(id); atrapados.push({ personajeId: id, supera: false, pendiente: true }); continue; }
       if (salv && cd != null) {
         const falla = (salv.car === 'fue' || salv.car === 'des') && hq.condiciones.fallaFueDes.length > 0;
         if (falla) salvs.set(id, { car: salv.car, cd, total: 0, supera: false, falla: true });
         else {
-          const tirada = crearTirada({ quien: q.id, nombre: primerNombre(q.nombre), estilo: estiloDe(q), ...tiradaDeValor(hq.salvaciones[salv.car], `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre}`, { salvacion: true }) }, generar);
+          const tirada = crearTirada({ quien: q.id, nombre: primerNombre(q.nombre), estilo: estiloDe(q), ...tiradaDeValor(conVentaja(hq.salvaciones[salv.car], ventajaContraConjuros(e, id, salv.car, p.id) ?? contraEsto(id)), `Salvación de ${ABREV_CAR[salv.car]} · ${h.nombre}`, { salvacion: true }) }, generar);
           plan.dados.push(tirada);
           const sacado = total(tirada);
           supera = sacado >= cd;
@@ -733,6 +755,8 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     const dentro = [...new Set([...elegidos, ...otros])].flatMap((id) => actorDe(e, id) ?? []).filter((a) => a.pvActual > 0 && !efectosCondiciones(a, edicionDeActor(e, a.id), a.inmuneCondiciones).activas.includes('inconsciente'));
     for (const a of dentro.sort((x, y) => x.pvActual - y.pvActual)) {
       if (inmune?.test(a.plantilla?.tipo ?? '') || (sinHechizar && a.inmuneCondiciones?.some((x) => condicionDe(x) === 'hechizado'))) { anotarCambio(a.id, 'Es inmune'); continue; }
+      const despierto = sinSueno(a.id);
+      if (despierto) { anotarCambio(a.id, `La magia no puede dormirle (${despierto})`); continue; }
       if (a.pvActual > quedan) { quedan = 0; anotarCambio(a.id, 'No le alcanza'); continue; }
       quedan -= a.pvActual;
       const consecuencia = consecuenciaDe(deja, z, `ef-${lanzamientoId}-${a.id}`);
@@ -1249,7 +1273,7 @@ export function prepararRepeticion(e: Estado, efecto: EfectoTemporal, ids: strin
       continue;
     }
     if (s) {
-      const t = tirarSalvacion(e, id, s.car, s.cd, `Salvación de ${ABREV_CAR[s.car]} · ${efecto.nombre} (CD ${s.cd})`, generar);
+      const t = tirarSalvacion(e, id, s.car, s.cd, `Salvación de ${ABREV_CAR[s.car]} · ${efecto.nombre} (CD ${s.cd})`, generar, undefined, ventajaContraConjuros(e, id, s.car, efecto.lanzadorId) ?? ventajaContraCondicion(e, id, condicionesDe(siFalla)));
       if (!t) continue;
       dados.push(t.tirada);
       supera = t.supera;

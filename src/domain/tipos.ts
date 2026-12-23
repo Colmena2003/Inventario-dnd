@@ -151,6 +151,8 @@ export interface EfectoTemporal {
   contra?: ContraMarcado;
   /** Un escudo que recibe el daño antes que sus PV: con sus propios PV (Arcane Ward) o con dados que se gastan (Bastion of Law). guardas.ts */
   guarda?: Guarda;
+  /** Al acabar cada turno de quien lo lleva, este daño a cada criatura a esos pies (el Resplandor interior del aasimar). formasAasimar.ts */
+  aura?: { pies: number; dano: number; tipo: string };
   /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
   acabaAl?: 'atacar' | 'atacar-o-lanzar';
   /** La salvación que repite quien lo lleva para librarse (turnos.ts); al superarla se va con las condiciones de su lanzamiento. */

@@ -16,11 +16,15 @@ export { conTurno } from './duracionTurno';
 import type { Caracteristica, Duracion, EfectoTemporal, Encuentro, Estado, SalvacionRepetida } from './tipos';
 import { aplicarEfecto, pasarTiempo, quitarEfectosSi, RONDA } from './uso';
 import { recuperarLegendarias } from './monstruo';
-import { recuperar } from './economia';
+import { economiaDe, recuperar } from './economia';
+import { AGILIDAD_GASTADA } from './pasivasRaza';
 import { darHeroica, heroicaAlEmpezarTurno } from './inspiracionHeroica';
 import { avanzarReloj } from './reloj';
 import { automatico } from './automatismos';
+import { aurasAlAcabarTurno } from './formasAasimar';
+import { anotar } from './registro';
 import { tirarSalvacion } from './salvaciones';
+import { ventajaContraCondicion } from './resistenciaMagica';
 import { pendientesPorTurno, type PendientePorTurno } from './porTurno';
 import { areasAlEmpezarTurno, type AreaEnTurno } from './areasMesa';
 import { reglasMesaDe } from './reglasMesa';
@@ -84,6 +88,17 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
   // Si la mesa lo lleva a mano (automatismos.ts), al pasar el turno no acaba nada solo: solo avanza el reloj
   const solo = automatico(e, 'turnos');
   if (solo && antes.activo && antes.turno) {
+    // [Tabaxi] Feline Agility vuelve al pasar un turno sin moverse; usada, queda gastada
+    r = agilidadFelina(r, antes.turno);
+    // Lo que hace al acabar su turno, antes de que se le acabe a él lo que dure hasta aquí
+    const aura = aurasAlAcabarTurno(r, antes.turno);
+    r = aura.estado;
+    for (const g of aura.golpes) avisos.push({ id: g.id, texto: `${g.nombre} recibe ${g.dano} ${g.tipo}` });
+    // En el registro, sin las que el Máster tiene escondidas
+    const vistas = aura.golpes.filter((g) => !instancia(r, g.id)?.oculta);
+    if (vistas.length) {
+      r = anotar(r, { id: `aura-${antes.turno}-${antes.turnoDesde ?? antes.ronda}`, fecha: ahora, autor: nombreDe(e, antes.turno), quien: antes.turno, tipo: 'accion', icono: 'pv', texto: `${vistas[0].aura}: ${vistas.map((g) => `${g.nombre} recibe ${g.dano} ${g.tipo}`).join(', ')}` });
+    }
     const f = frontera(r, antes.turno, 'fin', antes.turnoDesde);
     r = f.estado; avisos.push(...f.avisos);
   }
@@ -116,6 +131,16 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
   const inicios = despues.turno ? { ...antes.inicios, [despues.turno]: ahora } : antes.inicios;
   const cumbre = despues.turno ? { cumbre: { ronda: despues.ronda, turno: despues.turno } } : {};
   return { ...r, encuentro: { ...antes, activo: true, ...despues, turnoDesde: ahora, avisos: avisos.slice(0, 20), ...(inicios ? { inicios } : {}), ...cumbre } };
+}
+
+/** Al acabar el turno del tabaxi: si no se ha movido, Feline Agility vuelve; si la ha usado, queda gastada hasta entonces. */
+function agilidadFelina(e: Estado, id: string): Estado {
+  const efectos = e.personajes.find((x) => x.id === id)?.efectos ?? [];
+  const usada = efectos.some((x) => x.nombre === 'Agilidad felina');
+  if (!usada && !efectos.some((x) => x.nombre === AGILIDAD_GASTADA)) return e;
+  const sin = quitarEfectosSi(e, (p, ef) => p.id === id && ef.nombre === AGILIDAD_GASTADA);
+  if (!economiaDe(e, id).pies) return sin;
+  return aplicarEfecto(sin, [id], { id: `agilidad-${id}`, nombre: AGILIDAD_GASTADA, duracion: { tipo: 'indefinida' }, modificadores: [{ objetivo: 'nota', texto: 'Feline Agility vuelve al pasar un turno entero sin moverse' }] });
 }
 
 /** Los avisos que puede ver quien mira: sin los de criaturas escondidas (ni las que no recibe) si no es el DM. */
@@ -193,7 +218,9 @@ export function prepararSalvacionCondicion(
   if (a && ef?.salvacion) {
     const s = ef.salvacion;
     const motivo = `Salvación de ${ABREV_CAR[s.car]} · ${ef.nombre} (CD ${s.cd})`;
-    const t = tirarSalvacion(e, actorId, s.car, s.cd, motivo, generar)!.tirada;
+    // «…to avoid or end the charmed condition»: las condiciones que puso el mismo lanzamiento
+    const suyas = ef.lanzamientoId ? a.condiciones.filter((c) => a.detalleCondiciones[claveCondicion(c)]?.lanzamientoId === ef.lanzamientoId) : [];
+    const t = tirarSalvacion(e, actorId, s.car, s.cd, motivo, generar, undefined, ventajaContraCondicion(e, actorId, suyas, [s.dano?.tipo]))!.tirada;
     const exito = total(t) >= s.cd;
     const f = !exito && s.dano ? parsearFormula(s.dano.formula) : null;
     const p = e.personajes.find((x) => x.id === actorId);
@@ -207,7 +234,7 @@ export function prepararSalvacionCondicion(
   const condicion = a?.condiciones.find((c) => claveCondicion(c) === clave);
   if (!a || !d?.salvacion || !condicion) return { ok: false, motivo: 'Esa condición ya no está' };
   const { car, cd } = d.salvacion;
-  const s = tirarSalvacion(e, actorId, car, cd, `Salvación de ${ABREV_CAR[car]} · ${condicion} (CD ${cd})`, generar)!;
+  const s = tirarSalvacion(e, actorId, car, cd, `Salvación de ${ABREV_CAR[car]} · ${condicion} (CD ${cd})`, generar, undefined, ventajaContraCondicion(e, actorId, [condicion]))!;
   const tirada = s.tirada;
   const exito = total(tirada) >= cd;
   return { ok: true, tirada, exito, condicion, cd, nota: exito ? `Supera la CD ${cd}: se acaba ${condicion}.` : `Falla la CD ${cd}: sigue ${condicion}.` };

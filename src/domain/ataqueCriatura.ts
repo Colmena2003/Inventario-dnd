@@ -38,6 +38,7 @@ import { anotar } from './registro';
 import { primerNombre } from './reglas';
 import { evasionDe, mitadDelTotal, salvacionDeTirada } from './lanzamiento';
 import { tirarSalvacion } from './salvaciones';
+import { ventajaContraCondicion } from './resistenciaMagica';
 import { salvacionesPedidas } from './salvacionesPendientes';
 import { trasAtacar } from './trasGolpe';
 import { desvioDe, prepararDesvio } from './desviar';
@@ -445,7 +446,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...(evade ? { cambios: ['Evasión'] } : {}) },
       };
     } else if (s && (!s.soloSiImpacta || impacta)) {
-      const st = tirarSalvacion(e, id, s.car, s.cd, `Salvación de ${ABREV_CAR[s.car]} · ${nombre} (CD ${s.cd})`, generar);
+      const st = tirarSalvacion(e, id, s.car, s.cd, `Salvación de ${ABREV_CAR[s.car]} · ${nombre} (CD ${s.cd})`, generar, undefined,
+        ventajaContraCondicion(e, id, s.condicion ? [s.condicion] : [], (s.danos ?? []).map((x) => x.tipo)));
       if (st) {
         plan.dados.push(st.tirada);
         res(id).salvacion = salvacionDeTirada(st.tirada, s.car, s.cd);
@@ -482,7 +484,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     const clave = condicionDe(condicion) ?? condicion;
     if ((a.inmuneCondiciones ?? []).includes(clave)) { res(id).cambios.push(`Inmune a ${condicion}`); return; }
     if (salv) {
-      const st = tirarSalvacion(e, id, salv.car, salv.cd, `Salvación de ${ABREV_CAR[salv.car]} · ${fuente} (CD ${salv.cd})`, generar);
+      const st = tirarSalvacion(e, id, salv.car, salv.cd, `Salvación de ${ABREV_CAR[salv.car]} · ${fuente} (CD ${salv.cd})`, generar, undefined, ventajaContraCondicion(e, id, [condicion]));
       if (st) { plan.dados.push(st.tirada); if (st.supera) { res(id).cambios.push(`Se libra de ${condicion}`); return; } }
     }
     plan.estados.push({ actorId: id, condicion, fuente, ...(deImpacto ? { deImpacto: true } : {}), ...(escapeCd ? { escapeCd } : {}) });

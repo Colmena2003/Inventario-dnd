@@ -10,10 +10,22 @@ import { PROTECTORES } from './pasivasNivel';
 import { total } from './dados';
 import { nivelTotal } from './reglas';
 import { norm } from './texto';
+import { dragonDe, tieneMejora } from './elegirRaza';
+import { AGILIDAD_GASTADA, FORMA_BESTIAL } from './pasivasRaza';
+import type { Area } from './alcances';
 import type { Duracion, Modificador, Personaje, PlantillaEfecto } from './tipos';
 import { HORA, MINUTO } from './uso';
 
 /** Daño de más a quien se acaba de herir: va directo a la criatura, con sus resistencias. */
+/** Los efectos de Prestidigitation (2024) entre los que elige un aparato del gnomo de las rocas. */
+const APARATOS_2024: [string, string, string][] = [
+  ['sensorial', 'Sensory Effect', 'hace chispas, una brisa, música suave o un olor'],
+  ['fuego', 'Fire Play', 'enciende o apaga una vela, una antorcha o una hoguera pequeña (elige cuál al hacerlo)'],
+  ['limpiar', 'Clean or Soil', 'limpia o ensucia un objeto pequeño (elige cuál al hacerlo)'],
+  ['sensacion', 'Minor Sensation', 'enfría, calienta o da sabor a algo durante 1 hora'],
+  ['marca', 'Magic Mark', 'pone un color, una marca o un símbolo durante 1 hora'],
+  ['creacion', 'Minor Creation', 'crea una baratija o una ilusión que cabe en la mano'],
+];
 const golpe = (lema: string, dados: string, tipo?: string, ef?: PlantillaEfecto, mas: Partial<Parche> = {}): Parche =>
   ({ lema, objetivos: 'enemigo', marca: true, dados, tipoDados: 'dano', ...(tipo ? { etiqueta: tipo } : {}), ...(ef ? { efecto: ef } : {}), ...mas });
 const temporales = (dados: string): Partial<Parche> => ({ dados, tipoDados: 'otra', etiqueta: 'PV temporales', temporales: true });
@@ -21,26 +33,25 @@ const invisible = (nombre: string, lema: string, duracion: Duracion, ...notas: M
   estado(nombre, lema, duracion, notas, { condicionYo: 'Invisible', acabaAl: 'atacar-o-lanzar' });
 const vuelo = (nombre: string, duracion: Duracion, cuanto: string) => ({ hj }: ContextoRasgo): Parche => {
   const v = hj().velocidad.caminar.total;
-  return estado(nombre, `Vuelas a ${v} pies durante ${cuanto}`, duracion, [{ objetivo: 'vel:volar', valor: v, fijar: true }]);
+  return estado(nombre, `Vuelas a ${v} pies durante ${cuanto}`, duracion, [{ objetivo: 'vel:volar', texto: 'caminar' }]);
 };
 const SIN_USOS = () => null;
 /** La mejor de las mentales: las dotes que dicen «the ability increased by this feat» no guardan cuál fue. */
 const mejorMental = ({ hj }: ContextoRasgo) => Math.max(hj().mod.int, hj().mod.sab, hj().mod.car);
 
-/** De qué color es el dracónido: el tipo de su linaje, por el nombre de su raza. */
-const TIPO_DRAGON: [RegExp, string][] = [
-  [/black|copper/, 'ácido'], [/blue|bronze/, 'relámpago'], [/brass|gold|red/, 'fuego'], [/green/, 'veneno'], [/white|silver/, 'frío'],
-];
-const tipoDragon = (p: Personaje) => {
-  const n = norm([p.raza, ...(p.habilidades ?? []).filter((h) => h.tipo === 'raza' && !h.id.includes('~')).map((h) => h.nombre)].join(' '));
-  return TIPO_DRAGON.find(([re]) => re.test(n))?.[1];
-};
+/** De qué color es el dracónido: el tipo de su linaje, por el nombre de su raza o por el que eligió (elegirRaza.ts). */
+const tipoDragon = (p: Personaje) => dragonDe(p)?.tipo;
 
 /** El tipo de su aliento: el que ya tira su rasgo, el de su linaje o el de su gema (Fizban). */
 const TIPO_GEMA: [RegExp, string][] = [[/amethyst/, 'fuerza'], [/crystal/, 'radiante'], [/emerald/, 'psíquico'], [/sapphire/, 'trueno'], [/topaz/, 'necrótico']];
 const tipoAliento = (p: Personaje) =>
   p.habilidades?.find((h) => h.tipo === 'raza' && h.tiradas?.some((t) => t.tipo === 'dano'))?.tiradas?.[0].etiqueta ?? tipoDragon(p)
   ?? TIPO_GEMA.find(([re]) => re.test(norm([p.raza, ...(p.habilidades ?? []).filter((h) => h.tipo === 'raza').map((h) => h.nombre)].join(' '))))?.[1];
+
+/** El icono de su aliento, por el nombre que tiene en BG3. */
+const ICONO_ALIENTO: Record<string, string> = {
+  'ácido': 'acid breath', 'relámpago': 'lightning breath', fuego: 'fire breath line', veneno: 'poison breath', 'frío': 'frost breath', radiante: 'dazzling breath', 'necrótico': 'generic necrotic',
+};
 
 /** Da Inspiración heroica (inspiracionHeroica.ts) a quien no la tenga. */
 const inspira = (lema: string, mas: Partial<Parche> = {}): Parche => ({ lema, objetivos: 'otro', sinAccion: true, cambio: 'Gana Inspiración heroica', efecto: efectoHeroica(), ...mas });
@@ -49,6 +60,7 @@ const terrorDragon = ({ p, pb, hj }: ContextoRasgo): Parche => ({
   id: 'terror', texto: 'Terror de dragón', lema: 'Una criatura a 30 pies salva SAB o queda asustada hasta el final de tu próximo turno', objetivos: 'enemigo',
   salvacion: { car: 'sab', cd: 8 + pb + hj().mod.sab, exito: 'no le afecta' }, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id),
 });
+const CONO_15: Area = { forma: 'cono', pies: 15 };
 const cambiaForma = (lema: string, ...notas: string[]) => estado('Otra apariencia', lema, { tipo: 'indefinida' }, notas.map(nota));
 /** El perforante de su último mordisco, que es lo que se cura o suma: sale de la tirada del registro. */
 const ultimoMordisco = ({ e, p }: ContextoRasgo): number => {
@@ -57,6 +69,62 @@ const ultimoMordisco = ({ e, p }: ContextoRasgo): number => {
 };
 
 const RAZAS: Regla[] = [
+  { nombre: /^dexterous feet$/, pon: () => ({ lema: 'Con los pies mueves un objeto, abres o cierras una puerta o un cofre, o coges o dejas algo Diminuto', objetivos: 'yo', pendiente: 'hazlo con los pies: tus manos siguen ocupadas.' }) },
+  { nombre: /^charge$/, usos: SIN_USOS, pon: () => ({ lema: 'Tras avanzar 30 pies en línea recta y golpear con un arma, un ataque con tus pezuñas a la misma criatura', objetivos: 'yo', ataques: 1 }) },
+  { nombre: /^goring rush$/, pon: () => ({ lema: 'Tras correr y moverte al menos 20 pies, un ataque con tus cuernos', objetivos: 'yo', ataques: 1 }) },
+  {
+    // «You can double your speed until the end of the turn… can't use it again until you move 0 feet on one of your turns» (turnos.ts lo devuelve)
+    nombre: /^feline agility$/, usos: SIN_USOS,
+    pon: ({ p, hj }) => {
+      const v = hj().velocidad.caminar.total;
+      return { ...estado('Agilidad felina', `Doblas tu velocidad este turno (+${v} pies)`, ESTE_TURNO, [{ objetivo: 'velocidad', valor: v }], { sinAccion: true }), ...(p.efectos?.some((x) => x.nombre === AGILIDAD_GASTADA) ? { bloqueo: 'Vuelve cuando pases un turno entero sin moverte' } : {}) };
+    },
+  },
+  {
+    // [AAG] «If the mending spell is cast on you, you can spend a Hit Die…»
+    nombre: /^healing machine$/, usos: SIN_USOS,
+    pon: ({ hj }) => ({ lema: 'Si te lanzan Mending: gastas un dado de golpe y recuperas lo que salga más tu CON', objetivos: 'yo', tipoDados: 'curacion', dadoGolpe: { de: 'yo', mas: hj().mod.con }, sinAccion: true }),
+  },
+  {
+    // [PHB 2014] Un aparato por hora de trabajo y 10 po, hasta tres a la vez; cada uno funciona 24 horas
+    nombre: /^tinker$/, ed: '2014', usos: SIN_USOS,
+    pon: ({ p }) => {
+      const hechos = (p.efectos ?? []).filter((x) => x.nombre.startsWith('Tinker: '));
+      const uno = (id: string, texto: string, que: string): Parche => {
+        const n = hechos.filter((x) => x.nombre.startsWith(`Tinker: ${texto}`)).length;
+        return { ...estado(`Tinker: ${texto}${n ? ` (${n + 1})` : ''}`, `1 hora y 10 po: ${que}. Funciona 24 horas`, tiempo(24 * HORA), [nota(`${texto}: ${que}`)]), id, texto, sinAccion: true, ...(hechos.length >= 3 ? { bloqueo: 'Ya tienes tres aparatos funcionando' } : {}) };
+      };
+      return [
+        uno('juguete', 'Clockwork Toy', 'un juguete que anda 5 pies en cada turno tuyo, hacia donde quiera'),
+        uno('encendedor', 'Fire Starter', 'una llamita que enciende una vela, una antorcha o una hoguera con tu acción'),
+        uno('musica', 'Music Box', 'una caja que toca una canción'),
+      ];
+    },
+  },
+  {
+    // [PHB 2024] 10 minutos lanzando Prestidigitation; hasta tres, 8 horas cada uno, y hacen el efecto elegido al tocarlos
+    nombre: /^gnomish lineage \(rock gnome\)$/, ed: '2024', usos: SIN_USOS,
+    pon: ({ p }) => {
+      const hechos = (p.efectos ?? []).filter((x) => x.nombre.startsWith('Aparato: '));
+      return APARATOS_2024.map(([id, texto, que]): Parche => {
+        const n = hechos.filter((x) => x.nombre.startsWith(`Aparato: ${texto}`)).length;
+        return { ...estado(`Aparato: ${texto}${n ? ` (${n + 1})` : ''}`, `10 minutos: ${que}. Dura 8 horas`, tiempo(8 * HORA), [nota(`Aparato (CA 5, 1 PV): quien lo toca con su acción adicional ${que}`)]), id, texto, sinAccion: true, ...(hechos.length >= 3 ? { bloqueo: 'Ya tienes tres aparatos funcionando' } : {}) };
+      });
+    },
+  },
+  {
+    // [GGR] Lo elegido (elegirRaza.ts): solo Acid Spit y Grappling Appendage se usan
+    nombre: /^animal enhancement$/, ed: '2014',
+    pon: ({ p, pb, hj }) => {
+      const n = nivelTotal(p);
+      const acido = tieneMejora(p, 'Acid Spit'), agarra = tieneMejora(p, 'Grappling Appendage');
+      return [
+        ...(acido ? [{ id: 'acido', texto: 'Acid Spit', lema: 'Escupes ácido a una criatura a 30 pies: salva DES o lo recibe', objetivos: 'enemigo' as const, dados: `${n >= 17 ? 4 : n >= 11 ? 3 : 2}d10`, tipoDados: 'dano' as const, etiqueta: 'ácido', salvacion: { car: 'des' as const, cd: 8 + hj().mod.con + pb, exito: 'no le afecta' }, icono: 'acid breath' }] : []),
+        ...(agarra ? [{ id: 'agarrar', texto: 'Agarrar con los apéndices', lema: 'Tras golpear con un apéndice, intentas agarrarlo como acción adicional', objetivos: 'yo' as const, dados: undefined, coste: 0, recurso: 'adicional' as const, ataques: 1, pendiente: 'usa Agarrar: ya está pagado.' }] : []),
+        ...(!acido && !agarra ? [{ lema: 'Tus mejoras están siempre puestas: no se usan', objetivos: 'yo' as const, dados: undefined, bloqueo: p.habilidades?.some((h) => h.tipo === 'raza' && norm(h.nombre) === 'animal enhancement' && h.opcionElegida) ? 'Tus mejoras están siempre puestas' : 'Elige antes tu mejora' }] : []),
+      ];
+    },
+  },
   {
     // PHB 2014: 2d6 (3d6 al 6, 4d6 al 11, 5d6 al 16), DES o CON según el linaje. 2024 y Fizban: 1d10 (5, 11, 17), siempre DES
     nombre: /^breath weapon$/,
@@ -64,8 +132,19 @@ const RAZAS: Regla[] = [
       const n = nivelTotal(p), t = tipoAliento(p);
       const nuevo = /replace one of your attacks/i.test(texto);
       const dados = nuevo ? `${n >= 17 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1}d10` : `${n >= 16 ? 5 : n >= 11 ? 4 : n >= 6 ? 3 : 2}d6`;
-      const car = !nuevo && (t === 'frío' || t === 'veneno') ? 'con' as const : 'des' as const;
-      return { lema: `${dados}${t ? ` de ${t}` : ''} a los que elijas en tu aliento; salvación de ${car === 'con' ? 'CON' : 'DES'}, mitad`, objetivos: 'enemigo', varias: true, dados, tipoDados: 'dano', ...(t ? { etiqueta: t } : {}), salvacion: { car, cd: 8 + pb + hj().mod.con, exito: 'mitad de daño' } };
+      const dragon = dragonDe(p);
+      const car = !nuevo && dragon ? dragon.car : 'des' as const;
+      const uno = (area: Area | undefined, mas: Partial<Parche> = {}): Parche => ({
+        lema: `${dados}${t ? ` de ${t}` : ''}${area ? ` en ${area.forma === 'cono' ? `un cono de ${area.pies} pies` : `una línea de ${area.pies} pies`}` : ''}; salvación de ${car === 'con' ? 'CON' : 'DES'}, mitad`,
+        objetivos: 'enemigo', varias: true, dados, tipoDados: 'dano', ...(t ? { etiqueta: t, icono: ICONO_ALIENTO[t] } : {}), salvacion: { car, cd: 8 + pb + hj().mod.con, exito: 'mitad de daño' }, ...(area ? { area } : {}), ...mas,
+      });
+      if (!nuevo) return uno(dragon?.area, t ? {} : { bloqueo: 'Elige antes tu dragón' });
+      const cono = /(\d+)-foot cone/i.exec(texto)?.[1], linea = /(\d+)-foot line that is (\d+) feet wide/i.exec(texto);
+      return [
+        ...(cono ? [uno({ forma: 'cono', pies: Number(cono) }, { id: 'cono', texto: 'Cono' })] : []),
+        ...(linea ? [uno({ forma: 'linea', pies: Number(linea[1]), ancho: Number(linea[2]) }, { id: 'linea', texto: 'Línea' })] : []),
+        ...(!cono && !linea ? [uno(undefined)] : []),
+      ];
     },
   },
   {
@@ -83,14 +162,25 @@ const RAZAS: Regla[] = [
       ];
     },
   },
-  // [2024] La telepatía de siempre no se usa: lo que cuesta la acción es dejar que el otro conteste
-  { nombre: /^mind link$/, ed: '2024', pon: ({ p }) => ({ lema: `Una criatura a ${10 * nivelTotal(p)} pies puede hablarte por telepatía durante 1 hora`, objetivos: 'otro', cambio: 'Te habla por telepatía durante 1 hora', unico: true, efecto: efecto('Vínculo mental', tiempo(HORA), [nota('Habla por telepatía con quien abrió el vínculo')], { lanzadorId: p.id }) }) },
+  // La telepatía de siempre no se usa: lo que cuesta la acción es dejar que el otro conteste. En las dos ediciones, a uno solo
+  { nombre: /^mind link$/, pon: ({ p }) => ({ lema: `Una criatura a ${10 * nivelTotal(p)} pies puede hablarte por telepatía durante 1 hora`, objetivos: 'otro', cambio: 'Te habla por telepatía durante 1 hora', unico: true, efecto: efecto('Vínculo mental', tiempo(HORA), [nota('Habla por telepatía con quien abrió el vínculo')], { lanzadorId: p.id }) }) },
   { nombre: /^partially amphibious$/, pon: () => estado('Respira bajo el agua', 'Respiras bajo el agua durante 1 hora', tiempo(HORA), [nota('Respira bajo el agua')]) },
-  { nombre: /^(?:shapechanger|shape-shifter)$/, pon: () => cambiaForma('Cambias de aspecto y de voz hasta que lo dejes', 'Aspecto y voz de otra persona, Mediano o Pequeño; tus números no cambian') },
+  {
+    nombre: /^(?:shapechanger|shape-shifter)$/,
+    pon: ({ texto }) => {
+      const x = cambiaForma('Cambias de aspecto y de voz hasta que lo dejes', 'Aspecto y voz de otra persona, Mediano o Pequeño; tus números no cambian');
+      // [2024, EFA] «While shape-shifted with this trait, you have Advantage on Charisma checks»
+      if (!/advantage on charisma checks/i.test(texto)) return x;
+      return { ...x, lema: `${x.lema}; mientras, ventaja en pruebas de Carisma`, efecto: { ...x.efecto!, modificadores: [ventaja('pruebas de Carisma', 'prueba:car', 'hab:engano', 'hab:intimidacion', 'hab:interpretacion', 'hab:persuasion'), ...x.efecto!.modificadores] } };
+    },
+  },
   {
     nombre: /^shape self$/,
     pon: ({ ed }) => (ed === '2014'
-      ? cambiaForma('Te das cabeza, brazos y piernas hasta que vuelvas a ser una masa', 'Con forma humana puede llevar ropa y armadura de su tamaño')
+      ? [
+        { ...cambiaForma('Acción: te das cabeza, brazos y piernas hasta que vuelvas a ser una masa', 'Con forma humana puede llevar ropa y armadura de su tamaño'), id: 'forma', texto: 'Tomar forma', recurso: 'accion' },
+        { id: 'pseudopodo', texto: 'Pseudópodo', lema: 'Acción adicional: sacas o recoges un brazo de 10 pies que mueve un objeto, abre una puerta o coge algo Diminuto (hasta 10 libras)', objetivos: 'yo', recurso: 'adicional' },
+      ]
       : cambiaForma('Pasas a forma humanoide de dos patas hasta que vuelvas a la de bestia', 'En forma humanoide puede llevar ropa y armadura de su tamaño')),
   },
   {
@@ -121,21 +211,21 @@ const RAZAS: Regla[] = [
   },
   {
     nombre: /^draconic cry$/,
-    pon: ({ p }) => marca('Hasta tu próximo turno, tú y tus aliados tenéis ventaja contra ese enemigo a 10 pies', efecto('Grito dracónico', hastaTurno('inicio', p.id), [], { lanzadorId: p.id, contra: { ventaja: true, deTodos: true } }), { unico: false, coste: 1 }),
+    pon: ({ p }) => marca('Hasta tu próximo turno, tú y tus aliados tenéis ventaja contra los enemigos a 10 pies que te oigan', efecto('Grito dracónico', hastaTurno('inicio', p.id), [], { lanzadorId: p.id, contra: { ventaja: true, deTodos: true } }), { unico: false, coste: 1, varias: true, radio: 10, soloContrarios: true }),
   },
   { nombre: /^draconic flight$/, pon: vuelo('Vuelo dracónico', tiempo(10 * MINUTO), '10 minutos') },
   { nombre: /^gem flight$/, pon: vuelo('Vuelo de gema', tiempo(MINUTO), '1 minuto') },
   {
     nombre: /^daunting roar$/,
-    pon: ({ p }) => ({ lema: 'Los que elijas a 10 pies salvan SAB o quedan asustados hasta el final de tu próximo turno', condicion: 'Asustado', varias: true, duracionFallo: hastaTurno('fin', p.id) }),
+    pon: ({ p }) => ({ lema: 'Los que elijas a 10 pies salvan SAB o quedan asustados hasta el final de tu próximo turno', condicion: 'Asustado', varias: true, radio: 10, soloContrarios: true, duracionFallo: hastaTurno('fin', p.id) }),
   },
   {
     nombre: /^(?:metallic breath weapon|enervating breath)$/,
     pon: ({ p, hj, pb }) => {
       const cd = 8 + hj().mod.con + pb;
       return [
-        { id: 'enervante', texto: 'Aliento enervante', lema: 'Cono de 15 pies: salvan CON o quedan incapacitados hasta tu próximo turno', objetivos: 'enemigo', varias: true, salvacion: { car: 'con', cd, exito: 'no le afecta' }, condicion: 'Incapacitado', duracionFallo: hastaTurno('inicio', p.id) },
-        { id: 'repulsion', texto: 'Aliento de repulsión', lema: 'Cono de 15 pies: salvan FUE o los empujas 20 pies y caen', objetivos: 'enemigo', varias: true, salvacion: { car: 'fue', cd, exito: 'no le afecta' }, condicion: 'Derribado', pendiente: 'empuja 20 pies a quien falle.' },
+        { id: 'enervante', texto: 'Aliento enervante', lema: 'Cono de 15 pies: salvan CON o quedan incapacitados hasta tu próximo turno', objetivos: 'enemigo', varias: true, area: CONO_15, salvacion: { car: 'con', cd, exito: 'no le afecta' }, condicion: 'Incapacitado', duracionFallo: hastaTurno('inicio', p.id) },
+        { id: 'repulsion', texto: 'Aliento de repulsión', lema: 'Cono de 15 pies: salvan FUE o los empujas 20 pies y caen', objetivos: 'enemigo', varias: true, area: CONO_15, salvacion: { car: 'fue', cd, exito: 'no le afecta' }, condicion: 'Derribado', pendiente: 'empuja 20 pies a quien falle.' },
       ];
     },
   },
@@ -159,10 +249,10 @@ const RAZAS: Regla[] = [
       if (nivelTotal(p) < 3) return { lema: salta, objetivos: 'yo' };
       const salvacion = { car: 'sab' as const, cd: 8 + pb + mejorMental(x), exito: 'no le afecta' };
       return [
-        { id: 'otono', texto: 'Otoño', lema: `${salta}; hasta dos criaturas a 10 pies salvan SAB o quedan hechizadas 1 minuto`, objetivos: 'enemigo', varias: true, salvacion, condicion: 'Hechizado', duracionFallo: tiempo(MINUTO) },
-        { id: 'invierno', texto: 'Invierno', lema: `${salta}; antes, una criatura a 5 pies salva SAB o queda asustada`, objetivos: 'enemigo', salvacion, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id) },
+        { id: 'otono', texto: 'Otoño', lema: `${salta}; hasta dos criaturas a 10 pies salvan SAB o quedan hechizadas 1 minuto`, objetivos: 'enemigo', varias: true, maxCriaturas: 2, salvacion, condicion: 'Hechizado', duracionFallo: tiempo(MINUTO) },
+        { id: 'invierno', texto: 'Invierno', lema: `${salta}; antes, una criatura a 5 pies salva SAB o queda asustada`, objetivos: 'enemigo', radio: 5, soloContrarios: true, salvacion, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id) },
         { id: 'primavera', texto: 'Primavera', lema: 'Se teletransporta 30 pies un aliado a 5 pies en tu lugar', objetivos: 'yo', pendiente: 'mueve a tu aliado hasta 30 pies.' },
-        golpe(`${salta}; cada criatura que elijas a 5 pies recibe ${pb} de fuego`, String(pb), 'fuego', undefined, { id: 'verano', texto: 'Verano' }),
+        golpe(`${salta}; cada criatura que elijas a 5 pies recibe ${pb} de fuego`, String(pb), 'fuego', undefined, { id: 'verano', texto: 'Verano', varias: true }),
       ];
     },
   },
@@ -184,7 +274,7 @@ const RAZAS: Regla[] = [
   { nombre: /^hidden step$/, pon: () => invisible('Paso oculto', 'Invisible hasta tu próximo turno o hasta que ataques', hastaTurno('inicio')) },
   {
     nombre: /^howl$/, ed: '2024',
-    pon: ({ p }) => ({ lema: 'Los que elijas a 15 pies salvan SAB o tienen desventaja en ataques y salvaciones hasta tu próximo turno', varias: true, efectoFallo: efecto('Aullido', hastaTurno('inicio', p.id), [desventaja('ataques y salvaciones', 'ataque', 'salv:todas')], { lanzadorId: p.id }) }),
+    pon: ({ p }) => ({ lema: 'Los que elijas a 15 pies salvan SAB o tienen desventaja en ataques y salvaciones hasta tu próximo turno', varias: true, radio: 15, soloContrarios: true, efectoFallo: efecto('Aullido', hastaTurno('inicio', p.id), [desventaja('ataques y salvaciones', 'ataque', 'salv:todas')], { lanzadorId: p.id }) }),
   },
   { nombre: /^hungry jaws$/, pon: ({ pb }) => ({ lema: `Un mordisco como acción adicional; si impacta, ganas ${pb} PV temporales`, objetivos: 'yo', ataques: 1, ...temporales(String(pb)) }) },
   {
@@ -198,13 +288,22 @@ const RAZAS: Regla[] = [
       const forma = norm((p.habilidades ?? []).find((h) => /^shifting/i.test(h.nombre))?.nombre ?? '').match(/\((\w+)\)/)?.[1];
       const mods: Record<string, [string, Modificador[]]> = {
         beasthide: ['+1 a la CA', [{ objetivo: 'ca', valor: 1 }]],
-        longtooth: ['colmillos de 1d6 como acción adicional', [nota('Acción adicional: golpe con los colmillos, 1d6 + FUE perforante')]],
-        swiftstride: ['+10 pies', [{ objetivo: 'velocidad', valor: 10 }, nota('Reacción: 10 pies sin provocar cuando alguien acaba su turno a 5 pies')]],
+        longtooth: ['colmillos de 1d6 como acción adicional', [nota('Acción adicional: un golpe con los colmillos')]],
+        swiftstride: ['+10 pies', [{ objetivo: 'velocidad', valor: 10 }]],
         wildhunt: ['ventaja en pruebas de Sabiduría', [ventaja('pruebas de Sabiduría', 'prueba:sab', 'hab:medicina', 'hab:percepcion', 'hab:perspicacia', 'hab:supervivencia', 'hab:tratoConAnimales'), nota('Nadie a 30 pies tiene ventaja contra ti')]],
       };
       const [que, l] = mods[forma ?? ''] ?? ['tu forma bestial', []];
+      const activa = p.efectos?.find((x) => x.nombre === FORMA_BESTIAL);
+      if (activa) {
+        const lema = 'Vuelves a tu aspecto como acción adicional';
+        return [
+          ...(forma === 'longtooth' ? [{ id: 'colmillos', texto: 'Golpe de colmillos', lema: 'Un ataque con tus colmillos como acción adicional', objetivos: 'yo' as const, coste: 0, ataques: 1 }] : []),
+          ...(forma === 'swiftstride' ? [{ id: 'zancada', texto: 'Zancada', lema: 'Reacción, cuando alguien acaba su turno a 5 pies de ti: te mueves hasta 10 pies sin provocar', objetivos: 'yo' as const, coste: 0, recurso: 'reaccion' as const, pendiente: 'mueve la ficha hasta 10 pies; no provoca.' }] : []),
+          { id: 'terminar', texto: 'Volver a tu aspecto', lema, objetivos: 'yo', coste: 0, acaba: { de: p.id, efectoId: activa.id } },
+        ];
+      }
       const t = `${2 * pb}`;
-      return estado('Forma bestial', `${forma === 'beasthide' ? `1d6+${t}` : t} PV temporales y ${que} durante 1 minuto`, tiempo(MINUTO), l, { ...temporales(forma === 'beasthide' ? `1d6+${t}` : t), ...(forma === 'longtooth' ? { ataques: 1 } : {}) });
+      return estado(FORMA_BESTIAL, `${forma === 'beasthide' ? `1d6+${t}` : t} PV temporales y ${que} durante 1 minuto`, tiempo(MINUTO), l, { ...temporales(forma === 'beasthide' ? `1d6+${t}` : t), ...(forma === 'longtooth' ? { ataques: 1 } : {}) });
     },
   },
   { nombre: /^stonecunning$/, ed: '2024', pon: () => estado('Sentido de la piedra', 'Sentido del temblor a 60 pies durante 10 minutos, sobre piedra', tiempo(10 * MINUTO), [{ objetivo: 'sentido:temblor', valor: 60, fijar: true }, nota('Solo mientras toques piedra')]) },

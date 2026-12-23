@@ -68,7 +68,7 @@ const tirandoAhora = new Set<string>();
 export const textoIniciativa = (nombre: string, p: PuestoIniciativa) => `${nombre}: ${p.iniciativa}${p.detalle ? ` (${textoDetalle(p.detalle).replace(/ = -?\d+$/, '')})` : ''}`;
 
 /** Lo que hace daño sin pasar por `pv` ni por aplicar desde el registro: tras ellas, la salvación de concentración de todos. */
-const DANO_DIRECTO = new Set(['dano-conjuro', 'ataque-criatura', 'conjuro-criatura', 'area-en-turno', 'resolver-turno']);
+const DANO_DIRECTO = new Set(['dano-conjuro', 'ataque-criatura', 'conjuro-criatura', 'area-en-turno', 'resolver-turno', 'terminar-turno', 'cambiar-turno', 'usar-rasgo']);
 /** Las que ya la piden para los personajes (`pv`, `concentracionTras`): tras ellas, solo la de las criaturas. */
 const DANO_A_MANO = new Set(['cambiar-pv', 'aplicar-dano']);
 

@@ -3,10 +3,11 @@
 // el más herido de la party y lo que le falta. Al confirmar, se gasta, se cura o se aplica el efecto y queda la
 // tarjeta en el registro.
 
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 const DialogoForma = lazy(() => import('./FormaSalvaje').then((m) => ({ default: m.DialogoForma })));
-import { actorDe } from '../domain/actor';
+const DialogoRevelacion = lazy(() => import('./RevelacionAasimar').then((m) => ({ default: m.DialogoRevelacion })));
+import { actorDe, tipoDano } from '../domain/actor';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { modoVida } from '../domain/vidaToken';
 import { Token } from './Token';
@@ -28,13 +29,19 @@ import { UI } from './iconos';
 import { CosteConIcono, PreguntaGasto } from './IconoAccion';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
-import { IconoRasgo } from './glifos';
+import { DANO, IconoRasgo } from './glifos';
+import { ElegirDeRaza } from './ElegirDeRaza';
+import { usePedirArea } from './mesa/AreaMesa';
+import { criaturasCerca } from '../domain/formasAasimar';
+import { fichaDeActor } from '../domain/fichas';
+import { escenaDe } from '../domain/escenas';
 import { CartasEleccion } from './CartasEleccion';
 import { ElegirCompanero } from './ElegirInvocacion';
 import { iconoBg3DeNombre } from './iconosBg3';
 import { costeDeRasgo } from '../domain/circulosDruida';
 import '../styles/formaSalvaje.css';
 import { edicionPj } from '../domain/ediciones';
+import { eleccionDeRaza } from '../domain/elegirRaza';
 import { candidatosObjetivo } from '../domain/hudMesa';
 
 const faltaDe = (e: Estado, p: Personaje) => Math.max(0, hoja(e, p).pvMax.total - p.pvActual);
@@ -52,9 +59,10 @@ const claveEspacio = (o: OpcionLanzamiento) => `${o.nivel}${o.pacto ? 'p' : ''}`
 /** `inicial`: lo que ya se sabe al abrirlo desde la tarjeta de un ataque (Castigo divino tras un crítico). */
 type PropsRasgo = { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void; inicial?: { critico?: boolean } };
 
-/** Forma salvaje tiene su propia ventana (elegir la bestia: FormaSalvaje.tsx); los demás rasgos con receta, esta. */
+/** Forma salvaje (elegir la bestia: FormaSalvaje.tsx) y la Revelación del aasimar (RevelacionAasimar.tsx) tienen su propia ventana; los demás rasgos con receta, esta. */
 export function DialogoRasgo(props: PropsRasgo) {
   if (props.receta.id === 'forma-salvaje') return <Suspense fallback={null}><DialogoForma p={props.p} h={props.h} onCerrar={props.onCerrar} /></Suspense>;
+  if (props.receta.id === 'revelacion') return <Suspense fallback={null}><DialogoRevelacion p={props.p} h={props.h} receta={props.receta} onCerrar={props.onCerrar} /></Suspense>;
   return <DialogoReceta {...props} />;
 }
 
@@ -84,7 +92,18 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const conCartas = !!receta.opciones?.every((o) => o.icono);
   const [claveEsp, setClaveEsp] = useState<string | null>(null);
   // Contra enemigos con salvación: a qué criaturas (tiran solas la suya). Expulsar, a todas las que quiera; lo demás, a una
-  const [criaturas, setCriaturas] = useState<string[]>([]);
+  const cercaDe = (o: typeof opcion): string[] => {
+    if (!o?.radio) return [];
+    const ids = criaturasCerca(estado, p.id, o.radio, o.soloContrarios).filter((id) => candidatosObjetivo(estado, p.id, rol?.tipo === 'dm').some((c) => c.id === id && !c.esPersonaje));
+    // A una sola: sale marcada si no hay otra
+    return o.varias || ids.length === 1 ? ids : [];
+  };
+  const [criaturas, setCriaturas] = useState<string[]>(() => cercaDe(opcion));
+  // El aliento y lo que sale en cono o en línea: se apunta en el mapa, y el clic que lo fija ya lo usa
+  const pedirArea = usePedirArea();
+  const [apuntando, setApuntando] = useState(false);
+  const escenaId = pedirArea ? escenaDe(estado, p.id)?.id : undefined;
+  const enMapa = !!escenaId && !!fichaDeActor(estado, escenaId, p.id);
   // El compañero que trae (el defensor, la bestia, el draco…)
   const [traido, setTraido] = useState<InvocaDe | null>(null);
   // Los demás aliados a los que alcanza (Vínculo alentador, Manto de inspiración): salen marcados los que caben
@@ -115,6 +134,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   useEffect(() => {
     if (opcion?.objetivos === 'aliado') setObjetivoId(masHerido(estado, p));
     if (opcion?.libre) setPuntos(Math.min(1, libres));
+    setCriaturas(cercaDe(opcion));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opcionId]);
 
@@ -144,8 +164,26 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
 
   const gasto = opcion?.sinAccion ? null : gastoAPreguntar(estado, p.id, h.id);
   const terminar = () => { quitarEfecto(p.id, receta.activo!.id); avisar(`Termina ${receta.activo!.nombre}`); onCerrar(); };
-  const usar = () => {
-    const r = usarRasgo(eleccion, gasto && !gastaSi ? { sinGasto: true } : {});
+  const apuntar = async (id = opcion?.id) => {
+    const o = receta.opciones?.find((x) => x.id === id);
+    if (!pedirArea || !o?.area) return;
+    setApuntando(true);
+    const color = DANO[tipoDano(o.etiqueta ?? '') ?? '']?.color ?? '#e9a64a';
+    const puesta = await pedirArea({ nombre: `${h.nombre}${receta.opciones!.length > 1 ? ` (${o.texto.toLowerCase()})` : ''}`, area: o.area, personal: true, lanzadorId: p.id, color });
+    setApuntando(false);
+    if (!puesta) { if ((receta.opciones?.length ?? 0) < 2) onCerrar(); return; }
+    usar({ ...eleccion, opcion: o.id, criaturas: puesta.ids.filter((x) => x !== p.id), estallido: { escenaId: puesta.escenaId, plantilla: puesta.plantilla, color } });
+  };
+  // Con una sola forma y nada más que elegir, se apunta nada más abrir
+  const yaApuntado = useRef(false);
+  const directo = enMapa && !!opcion?.area && receta.opciones?.length === 1 && !motivo && !gasto && !eleccionDeRaza(p, h);
+  useEffect(() => {
+    if (!directo || yaApuntado.current) return;
+    yaApuntado.current = true;
+    void apuntar();
+  }, [directo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const usar = (con: Parameters<typeof usarRasgo>[0] = eleccion) => {
+    const r = usarRasgo(con, gasto && !gastaSi ? { sinGasto: true } : {});
     if (!r.ok) { avisar(r.motivo, true); return; }
     if (!chat.abierto) chat.abrir('registro');
     avisar(r.texto);
@@ -160,7 +198,10 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const conCriaturas = alcance === 'enemigo' && (salvacion?.cd != null || !!opcion?.marca);
   const variasCriaturas = opcion?.id === 'expulsar' || !!opcion?.varias;
   const enemigos = conCriaturas ? candidatosObjetivo(estado, p.id, rol?.tipo === 'dm').filter((c) => c.id !== p.id && !c.esPersonaje).reverse() : [];
-  const alternarCriatura = (id: string) => setCriaturas((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : variasCriaturas ? [...xs, id] : [id]));
+  // Todas sus formas se apuntan en el mapa: cada carta ya empieza a apuntar
+  const cartasApuntan = enMapa && !motivo && !!receta.opciones?.every((o) => o.area);
+  if (apuntando) return null;
+  const alternarCriatura = (id: string) => setCriaturas((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : variasCriaturas ? (opcion?.maxCriaturas && xs.length >= opcion.maxCriaturas ? [...xs.slice(1), id] : [...xs, id]) : [id]));
 
   return (
     <Capa>
@@ -184,10 +225,12 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           </div>
         )}
 
+        <ElegirDeRaza p={p} h={h} />
+
         {receta.opciones && !((receta.id === 'texto' || receta.id === 'reserva') && receta.opciones.length === 1) && ((receta.opciones.length > 1 || !conCartas)) && (
           <div className="lz-bloque">
             {conCartas ? (
-              <CartasEleccion titulo="Qué hace" conTexto valor={opcion?.id} onElegir={setOpcionId}
+              <CartasEleccion titulo={cartasApuntan ? 'Elige y apunta en el mapa' : 'Qué hace'} conTexto {...(cartasApuntan ? { onPulsar: (id: string) => { setOpcionId(id); void apuntar(id); } } : { valor: opcion?.id, onElegir: setOpcionId })}
                 opciones={receta.opciones.map((o) => ({ valor: o.id, nombre: `${o.texto}${o.coste === 0 && !o.conEspacio ? ' (sin gastar uso)' : ''}`, texto: o.lema, imagen: iconoBg3DeNombre(o.icono) ?? undefined }))} />
             ) : <>
             <h3>Qué hace</h3>
@@ -355,7 +398,8 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           <span style={{ flex: 1 }} />
           {gasto && <PreguntaGasto recurso={gasto} si={gastaSi} onCambiar={setGastaSi} />}
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" disabled={!!motivo} onClick={usar}><Icono d={UI.rayo} size={15} />Usar</button>
+          {enMapa && opcion?.area && !cartasApuntan && <button type="button" className="btn pri" disabled={!!motivo} onClick={() => void apuntar()}>Apuntar en el mapa</button>}
+          <button type="button" className="btn pri" disabled={!!motivo} onClick={() => usar()}><Icono d={UI.rayo} size={15} />Usar</button>
         </footer>
       </section>
     </Capa>

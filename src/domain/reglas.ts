@@ -2,6 +2,7 @@
 
 import { maxSintonizados } from './pasivasNivel';
 import { caracteristica, modsPersonaje } from './efectos';
+import { cuentaComoMayor } from './pasivasRaza';
 import { CAMPOS_FICHA } from './tipos';
 import type {
   Categoria, Equipado, Estado, Monedas, Movimiento, Objeto, Personaje, Propietario, Rareza, TipoRanura,
@@ -49,7 +50,8 @@ export const cargaMaxKg = (fue: number) => Math.round(fue * 6.8);
 export function cargaMaxDe(e: Estado, p: Personaje) {
   const mods = modsPersonaje(e, p);
   const extra = mods.filter((m) => m.objetivo === 'carga' && !m.fijar).reduce((s, m) => s + (m.valor ?? 0), 0);
-  return Math.max(0, cargaMaxKg(caracteristica(p, mods, 'fue').total) + extra);
+  // Constitución poderosa y las suyas: «you count as one size larger when determining your carrying capacity», el doble
+  return Math.max(0, cargaMaxKg(caracteristica(p, mods, 'fue').total) * (cuentaComoMayor(p) ? 2 : 1) + extra);
 }
 
 /** [5e] 50 monedas por libra (≈ 0,45 kg). Solo cuentan para la carga con la regla de mesa «Las monedas pesan». */
