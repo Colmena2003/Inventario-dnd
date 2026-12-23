@@ -35,7 +35,7 @@ import { conTrazo, hayNiebla, motivoNiebla, motivoTrazo, nieblaEntera, type Traz
 import { motivoReglasMesa, reglasMesaDe, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
-import type { EntradaRegistro, Estado, Instancia } from './tipos';
+import type { EntradaRegistro, Estado, Instancia, Objeto } from './tipos';
 import { accionComun, hacerAccionComun, type ExtraComun, type IdComun } from './accionesComunes';
 import { reordenarConRegla, SIN_ENCUENTRO } from './iniciativa';
 import { anunciarAtaqueCriatura, aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, resolverAtaqueCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
@@ -45,6 +45,9 @@ import { gastarAtajo, type UsoAtajo } from './atajosTirada';
 import { absorberEnSalvacion, notaEnObjetivo, responderVentana, yaRespondio, type EsperaRespuesta, type RespuestaVentana } from './ventanaRespuesta';
 import { aplicarConjuroCriatura, fijarEspaciosCriatura } from './lanzadorCriatura';
 import type { PlanLanzamiento } from './lanzamiento';
+import { registrarEnBiblioteca } from './biblioteca';
+import { enSuelo, type SitioMapa, type TipoCosa } from './cosasMapa';
+import { crearObjeto, validarObjeto } from './objetos';
 import { anotar } from './registro';
 import { motivoResolver, resolverPendiente } from './salvacionesPendientes';
 import type { SalvacionTirada } from './tipos';
@@ -164,7 +167,12 @@ export type CuerpoAccionMesa =
     absorber?: { entrada: EntradaRegistro; efectoId: string };
   }
   /** Quien ataca gasta un recurso (Ataque preciso, Inspiración bárdica…) y suma lo tirado a su ataque aún sin resolver. */
-  | { tipo: 'mejorar-ataque'; entradaId: string; personajeId: string; mejora: IdMejora; tirada: Tirada };
+  | { tipo: 'mejorar-ataque'; entradaId: string; personajeId: string; mejora: IdMejora; tirada: Tirada }
+  // ── Cofres, vendedores y botín en el mapa (cosasMapa.ts) ──
+  /** Pone (o mueve) un cofre o el vendedor de una tienda; con `sitio` null, lo quita del mapa (el cofre o la tienda siguen). */
+  | { tipo: 'poner-cosa'; cosa: TipoCosa; cosaId: string; sitio: SitioMapa | null }
+  /** Deja objetos nuevos en una casilla. `instanciaId`: son el botín de esa criatura, que ya no lo vuelve a soltar. */
+  | { tipo: 'dejar-en-suelo'; sitio: SitioMapa; objetos: Objeto[]; instanciaId?: string };
 
 export type TipoAccionMesa = CuerpoAccionMesa['tipo'];
 
@@ -213,6 +221,8 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'pasiva-criatura': 'Las criaturas las lleva el Máster',
   'espacios-criatura': 'Las criaturas las lleva el Máster',
   'reponer-criatura': 'Las criaturas las lleva el Máster',
+  'poner-cosa': 'Solo el Máster pone cofres y vendedores en el mapa',
+  'dejar-en-suelo': 'Solo el Máster deja botín nuevo en el mapa',
 };
 
 export function esAccionMesa<A extends { tipo: string }>(a: A): a is Extract<A, CuerpoAccionMesa> {
@@ -329,6 +339,23 @@ const conMesa = (e: Estado, m: MesaEscenas | undefined): Estado => {
 /** La escena principal recién hecha: sin mapa, a la vista y con su id fijo (dos pestañas del Máster no la duplican). */
 const conPrincipal = (fecha: number): Escena => ({ id: ID_PRINCIPAL, nombre: NOMBRE_PRINCIPAL, visible: true, principal: true, creada: fecha, actualizada: fecha });
 
+/**
+ * Lo que había puesto en una escena que se borra: lo del suelo va al alijo (nada se pierde) y los cofres y las tiendas
+ * dejan de estar en el mapa. Si la party no veía la escena, lo suyo llega al alijo oculto: aún no lo ha encontrado.
+ */
+function vaciarMapa(e: Estado, escenaId: string, seVeia: boolean): Estado {
+  const sin = <T extends { mapa?: SitioMapa }>(l: T[] | undefined): T[] | undefined =>
+    (l?.some((c) => c.mapa?.escenaId === escenaId) ? l.map((c) => { if (c.mapa?.escenaId !== escenaId) return c; const { mapa: _m, ...r } = c; return r as T; }) : l);
+  const enElla = (o: Objeto) => o.propietario.tipo === 'suelo' && o.propietario.escenaId === escenaId;
+  const cofres = sin(e.cofres), tiendas = sin(e.tiendas);
+  return {
+    ...e, ...(cofres ? { cofres } : {}), ...(tiendas ? { tiendas } : {}),
+    objetos: e.objetos.some(enElla)
+      ? e.objetos.map((o) => (enElla(o) ? { ...o, propietario: { tipo: 'alijo' as const }, posicion: undefined, ...(seVeia ? {} : { acceso: 'ninguno' as const }) } : o))
+      : e.objetos,
+  };
+}
+
 /** Aplica la acción del tablero al estado. Lanza ErrorAccion si ya no vale. */
 export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }): Estado {
   const lista = escenasDe(e);
@@ -375,7 +402,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       if (existe(e, a.escenaId).principal) throw new ErrorAccion('La escena principal no se puede borrar: es adonde vuelven los jugadores');
       const quedan = lista.filter((y) => y.id !== a.escenaId);
       // Sus fichas se van con ella (los personajes y las criaturas siguen en la campaña)
-      const sinEscena = ponerFichas(poner(quedan), fichasDe(e).filter((f) => f.escenaId !== a.escenaId));
+      const sinFichas = ponerFichas(poner(quedan), fichasDe(e).filter((f) => f.escenaId !== a.escenaId));
+      const sinEscena = vaciarMapa(sinFichas, a.escenaId, !!existe(e, a.escenaId).visible);
       return conMesa(sinEscena, limpiarMesa(e.mesa, new Set(quedan.map((y) => y.id))));
     }
     case 'ordenar-escenas': {
@@ -652,6 +680,41 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const abiertas = limpiarAbiertas([...ya], x.muros ?? []);
       const { abiertas: _a, ...resto } = x;
       return conEscena(e, { ...resto, ...(abiertas.length ? { abiertas } : {}), actualizada: a.fecha });
+    }
+    case 'poner-cosa': {
+      const s = a.sitio;
+      if (s) { existe(e, s.escenaId); comprobarPosicion(s.x, s.y); }
+      const cambia = <T extends { id: string; mapa?: SitioMapa; actualizada: number }>(l: T[] | undefined, quien: string): T[] => {
+        if (!l?.some((c) => c.id === a.cosaId)) throw new ErrorAccion(`${quien} ya no existe`);
+        return l.map((c) => {
+          if (c.id !== a.cosaId) return c;
+          const { mapa: _m, ...sin } = c;
+          return { ...sin, ...(s ? { mapa: { escenaId: s.escenaId, x: Math.floor(s.x), y: Math.floor(s.y) } } : {}), actualizada: a.fecha } as T;
+        });
+      };
+      if (a.cosa === 'tienda') {
+        if (e.tiendas?.some((t) => t.id === a.cosaId && t.de)) throw new ErrorAccion('Una trastienda no va en el mapa: pon su tienda');
+        return { ...e, tiendas: cambia(e.tiendas, 'Esa tienda') };
+      }
+      if (e.cofres?.some((c) => c.id === a.cosaId && c.plantilla)) throw new ErrorAccion('Es una plantilla: crea un cofre con ella');
+      return { ...e, cofres: cambia(e.cofres, 'Ese cofre') };
+    }
+    case 'dejar-en-suelo': {
+      existe(e, a.sitio.escenaId);
+      comprobarPosicion(a.sitio.x, a.sitio.y);
+      if (!a.objetos.length) throw new ErrorAccion('No hay nada que dejar');
+      const i = a.instanciaId ? (e.instancias ?? []).find((x) => x.id === a.instanciaId) : undefined;
+      if (a.instanciaId && !i) throw new ErrorAccion('Esa criatura ya no está');
+      if (i?.botinSuelto) throw new ErrorAccion(`${i.nombre} ya ha soltado su botín`);
+      let r: Estado = i ? { ...e, instancias: e.instancias!.map((x) => (x.id === i.id ? { ...x, botinSuelto: true as const } : x)) } : e;
+      for (const o of a.objetos) {
+        if (r.objetos.some((x) => x.id === o.id)) continue; // la acción repetida
+        const nuevo: Objeto = { ...o, propietario: enSuelo(a.sitio), equipadoEn: null };
+        const motivo = validarObjeto(r, nuevo);
+        if (motivo) throw new ErrorAccion(`${o.nombre}: ${motivo}`);
+        r = registrarEnBiblioteca(crearObjeto(r, nuevo, 'DM', o.id), o.id, a.fecha);
+      }
+      return r;
     }
     case 'poner-luces':
     case 'quitar-luces': {

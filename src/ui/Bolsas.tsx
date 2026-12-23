@@ -133,7 +133,7 @@ function VentanaBolsa({ bolsa: b, x, y, z, busqueda, onMover }: {
         <div className="bv-titulo">
           <h2 title={b.nombre}>{b.privadaPara && <Icono d={CANDADO} size={14} />}{b.nombre}</h2>
           <span>
-            {b.propietario.tipo === 'alijo' ? 'Alijo de la party' : primerNombre(dueno)}
+            {b.propietario.tipo !== 'personaje' ? nombreDe(estado, b.propietario) : primerNombre(dueno)}
             {ve ? ` · ${dentro.length}${c.capacidad ? ` / ${c.capacidad}` : ''} objeto${dentro.length === 1 ? '' : 's'}` : ' · privada'}
           </span>
         </div>

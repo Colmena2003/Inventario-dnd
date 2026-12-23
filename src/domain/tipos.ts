@@ -39,7 +39,8 @@ export type TipoObjeto =
 export type TipoRanura =
   | 'cabeza' | 'capa' | 'armadura' | 'guantes' | 'botas' | 'amuleto' | 'anillo' | 'cuerpoACuerpo' | 'distancia';
 
-export type Propietario = { tipo: 'personaje'; id: string } | { tipo: 'alijo' };
+/** De quién es un objeto: de un personaje, del alijo o de nadie (en el suelo, en una casilla de una escena: cosasMapa.ts). */
+export type Propietario = { tipo: 'personaje'; id: string } | { tipo: 'alijo' } | { tipo: 'suelo'; escenaId: string; x: number; y: number };
 
 export type Equipado = { ranura: TipoRanura; indice: number };
 
@@ -1457,6 +1458,8 @@ export interface Instancia {
   efectos?: EfectoTemporal[];
   /** Oculta a los jugadores (emboscada): con cuentas, el servidor no se la manda. */
   oculta?: boolean;
+  /** Ya ha dejado su botín en el suelo (cosasMapa.ts): no se le vuelve a sacar. */
+  botinSuelto?: true;
   /** Notas del DM sobre esta en concreto («la que lleva la llave»). Con cuentas, solo le llegan al DM. */
   notasDm?: string;
   /** Lo que lleva gastado en el turno (economia.ts). */

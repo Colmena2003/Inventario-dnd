@@ -10,9 +10,10 @@
 
 import { afiliacionDe } from '../../domain/hudMesa';
 import { actorDe } from '../../domain/actor';
+import { botinDeInstancia, objetoDeFicha, sitioDeActor } from '../../domain/cosasMapa';
 import { agarrados } from '../../domain/agarres';
 import {
-  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject,
+  useCallback, useEffect, useMemo, useRef, useState,
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
 } from 'react';
 import { prepararInstancias } from '../../domain/encuentro';
@@ -47,6 +48,8 @@ import { Icono } from '../piezas';
 import { EscudoCa, Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
+import { CosasMesa } from './CosasMesa';
+import { useDentroDelMapa } from './dentroDelMapa';
 import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
 import { useExploradas } from './VisionMesa';
 import { campoMesa, mismoCampo, pasoContraMuro } from '../../domain/visionMesa';
@@ -69,7 +72,9 @@ export type HerramientaMapa = 'mano' | 'regla' | 'dificil' | 'niebla' | 'muros' 
 
 /** Lo que se arrastra desde la columna del grupo o la pestaña de criaturas hasta el mapa. */
 export const MIME_FICHA = 'application/x-mesa-ficha';
-export type SoltarFicha = { personaje: string } | { criatura: string };
+/** `objeto`: una ficha de la biblioteca, que cae al suelo (cosasMapa.ts). */
+export type SoltarFicha = { personaje: string } | { criatura: string } | { cofre: string } | { tienda: string }
+  | { objeto: string; cantidad: number; escondido?: boolean };
 
 /** Lo que ocupa el token dentro de su hueco (el resto, aire entre fichas vecinas). */
 const LLENO = 0.92;
@@ -130,34 +135,6 @@ interface Opciones {
   onVerFicha: (id: string) => void;
   /** Doble clic en una criatura (el Máster): su bloque. */
   onBloque: (instanciaId: string) => void;
-}
-
-/**
- * Lo que sale junto a una ficha (la barrita, el menú, los cuadros de altura, tamaño o criaturas) se queda siempre dentro
- * del mapa, como en Roll20 o Foundry: si se iba a salir por un borde, se corre lo justo hacia dentro. Va en píxeles de
- * pantalla, así que se pasa a los del mapa con lo que mide el cuadro de verdad (zoom de la cámara, 1 / zoom y lienzo).
- */
-function useDentroDelMapa(ref: RefObject<HTMLElement | null>) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const mapa = el?.closest('.mesa-tv-mapa');
-    const marco = mapa?.getBoundingClientRect();
-    if (!el || !mapa || !marco) return;
-    // El mapa sigue por debajo de la barra de mano y de su cresta: el final del hueco libre es donde empiezan ellas
-    const suelo = Math.min(marco.bottom, ...[...mapa.parentElement!.querySelectorAll('.mesa-tv-barra, .bm-cresta')].map((x) => x.getBoundingClientRect().top));
-    el.style.translate = '';
-    const r = el.getBoundingClientRect();
-    if (!r.width || !el.offsetWidth) return;
-    const MARGEN = 8;
-    // Tampoco debajo de la pestaña del Registro, pegada al borde derecho (con él abierto, la pestaña va a su izquierda)
-    const derecha = Math.min(marco.right, document.querySelector('.chat-pestana')?.getBoundingClientRect().left ?? Infinity);
-    const dx = r.right > derecha - MARGEN ? Math.max(derecha - MARGEN - r.right, marco.left + MARGEN - r.left) : r.left < marco.left + MARGEN ? marco.left + MARGEN - r.left : 0;
-    const dy = r.bottom > suelo - MARGEN ? Math.max(suelo - MARGEN - r.bottom, marco.top + MARGEN - r.top) : r.top < marco.top + MARGEN ? marco.top + MARGEN - r.top : 0;
-    if (!dx && !dy) return;
-    const propia = Number.parseFloat(getComputedStyle(el).scale) || 1;
-    const k = (el.offsetWidth * propia) / r.width;
-    el.style.translate = `${dx * k}px ${dy * k}px`;
-  });
 }
 
 /** Las fichas de la escena con todo lo de alrededor. Devuelve la capa para el lienzo y lo que el resto necesita. */
@@ -769,6 +746,17 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       setPendiente({ criaturaId: d.criatura, x: c.x, y: c.y, cuantas: 1, escondidas: false, alCombate: true });
       return;
     }
+    if ('cofre' in d || 'tienda' in d || 'objeto' in d) {
+      const una = { ancho: 1, alto: 1 };
+      const sitio = { escenaId, ...meter(Math.floor(c.x), Math.floor(c.y), una) };
+      if ('objeto' in d) {
+        const f = (estado.biblioteca ?? []).find((y) => y.id === d.objeto);
+        if (!f) return;
+        const o = objetoDeFicha(f, nuevoId('o'), d.cantidad);
+        hacerMesa({ tipo: 'dejar-en-suelo', sitio, objetos: [d.escondido ? { ...o, acceso: 'ninguno' } : o] });
+      } else hacerMesa({ tipo: 'poner-cosa', cosa: 'cofre' in d ? 'cofre' : 'tienda', cosaId: 'cofre' in d ? d.cofre : d.tienda, sitio });
+      return;
+    }
     const tam = casillasDe(estado, { actorId: d.personaje });
     const { x, y } = meter(Math.round(c.x - tam.ancho / 2), Math.round(c.y - tam.alto / 2), tam);
     const ya = fichaDeActor(estado, escenaId, d.personaje);
@@ -816,7 +804,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     onDrop: (e: DragEvent): boolean => {
       let d: SoltarFicha | null = null;
       try { d = JSON.parse(e.dataTransfer.getData(MIME_FICHA)) as SoltarFicha; } catch { d = null; }
-      if (!d || !control.current || !('personaje' in d || 'criatura' in d)) return false;
+      if (!d || !control.current || !('personaje' in d || 'criatura' in d || 'cofre' in d || 'tienda' in d || 'objeto' in d)) return false;
       e.preventDefault();
       soltarEn(d, control.current.aMundo(e.clientX, e.clientY));
       return true;
@@ -905,6 +893,22 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const abrir = (v: FichaVista) => {
     if (v.esPersonaje) onVerFicha(v.ficha.actorId);
     else if (esDm) onBloque(v.ficha.actorId);
+  };
+  // Las derrotadas que aún llevan lo suyo (el botín apuntado en su ficha del bestiario)
+  const conBotin = !esDm ? [] : elegidas.filter((v) => {
+    if (v.esPersonaje || !v.caido) return false;
+    const i = estado.instancias?.find((y) => y.id === v.ficha.actorId);
+    return !!i && !i.botinSuelto && !!(estado.bestiario ?? []).find((c) => c.id === i.criaturaId)?.botin.length;
+  });
+  const soltarBotin = (lista: FichaVista[]) => {
+    const dejado: string[] = [];
+    for (const v of lista) {
+      const sitio = sitioDeActor(estado, escenaId, v.ficha.actorId);
+      const objetos = botinDeInstancia(estado, v.ficha.actorId, nuevoId('botin'));
+      if (!sitio || !objetos.length) { avisar(`${v.nombre} no llevaba nada`); continue; }
+      if (!hacerMesa({ tipo: 'dejar-en-suelo', sitio, objetos, instanciaId: v.ficha.actorId })) dejado.push(...objetos.map((o) => `${o.cantidad > 1 ? `${o.cantidad} × ` : ''}${o.nombre}`));
+    }
+    if (dejado.length) avisar(`En el suelo: ${dejado.join(', ')}`);
   };
   const aLaDerecha = () => elegidas.map((v) => ({ v, x: v.ficha.x + v.ancho, y: v.ficha.y }));
 
@@ -1000,6 +1004,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {muros.vista}
       {figuras.vista}
       <PuertasMesa escena={escenaAbierta} g={g} esDm={esDm} campo={campo} />
+      <CosasMesa escena={escenaAbierta} g={g} esDm={esDm} campo={campo} quieto={!!herramienta && herramienta !== 'mano'} control={control} />
       {muros.luz && !luzEnMano && (
         <PanelLuz luz={muros.luz} pos={mundo(muros.luz.x + 1, muros.luz.y - 0.5)} onCambiar={muros.cambiarLuz} onQuitar={muros.quitarLuz} onCerrar={muros.cerrarLuz} />
       )}
@@ -1093,6 +1098,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onEnderezar={elegidas.some((v) => v.ficha.giro) ? () => { setMenu(null); editar([...sel], { giro: null }); } : undefined}
           onDuplicar={() => { setMenu(null); duplicar(aLaDerecha()); }}
           onAlCombate={() => { setMenu(null); alCombate([...sel]); }}
+          onBotin={conBotin.length ? () => { setMenu(null); soltarBotin(conBotin); } : undefined}
           onQuitar={() => { setMenu(null); quitar([...sel]); }} />
       )}
       {/* Las asas: el Máster, editando (Mayús + clic) una sola ficha sin bloquear */}
@@ -1307,9 +1313,9 @@ function CondicionesFichas({ elegidas }: { elegidas: FichaVista[] }) {
   );
 }
 
-function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onQuitar }: {
+function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onBotin, onQuitar }: {
   pos: { left: number; top: number }; esDm: boolean; elegidas: FichaVista[]; todasOcultas: boolean; todasBloqueadas: boolean;
-  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onQuitar: () => void;
+  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onBotin?: () => void; onQuitar: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [conds, setConds] = useState(false);
@@ -1342,6 +1348,7 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
       {esDm && onEnderezar && <button type="button" role="menuitem" onClick={onEnderezar}>Quitar el giro</button>}
       {esDm && elegidas.some((v) => !v.esPersonaje) && <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar<small>Alt + arrastrar</small></button>}
       {esDm && <button type="button" role="menuitem" onClick={onAlCombate}>Al combate<small>C</small></button>}
+      {esDm && onBotin && <button type="button" role="menuitem" onClick={onBotin}>Dejar su botín en el suelo</button>}
       {esDm && <hr />}
       {esDm && <button type="button" role="menuitem" className="mf-peligro" onClick={onQuitar}>Quitar del mapa<small>Supr</small></button>}
     </div>

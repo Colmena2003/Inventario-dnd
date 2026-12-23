@@ -4,6 +4,8 @@
 import { useRef, type HTMLAttributes } from 'react';
 import { bolsaDe, nombreReservado, puedeVerContenido, puedeVerOculto } from '../domain/contenedores';
 import { esAjeno, soloMirar } from '../domain/roles';
+import { enSuelo, sitioDeActor } from '../domain/cosasMapa';
+import { escenaDe } from '../domain/escenas';
 import { cuantosFiltros, cumpleFiltros } from '../domain/filtros';
 import { contenidoDe, equipadoEn, mismoPropietario, nombreDe, personajeDelJugador, primerNombre, ranuraDe, rejilla } from '../domain/reglas';
 import { usable } from '../domain/uso';
@@ -57,6 +59,8 @@ function useMenuObjeto() {
       ...estado.personajes.filter((p) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id)).map((p) => ({ tipo: 'personaje' as const, id: p.id })),
       ...(o.propietario.tipo === 'alijo' ? [] : [{ tipo: 'alijo' as const }]),
     ];
+    // En el suelo, a los pies de quien lo lleva (lo del alijo no está en ningún sitio del mapa): cosasMapa.ts
+    const suelo = o.propietario.tipo === 'personaje' ? sitioDeActor(estado, escenaDe(estado, o.propietario.id)?.id, o.propietario.id) : null;
     const opciones: OpcionMenu[] = [];
     if (o.contenedor) {
       const abierta = bolsas.abiertas.includes(o.id);
@@ -125,6 +129,7 @@ function useMenuObjeto() {
     if (otros.length) {
       opciones.push({ titulo: 'Dar a' }, ...otros.map((p) => ({ texto: nombreDe(estado, p), icono: p.tipo === 'alijo' ? UI.cofre : UI.persona, onClick: () => dar(p) })));
     }
+    if (suelo) opciones.push({ texto: 'Dejar en el suelo', icono: UI.flecha, onClick: () => dar(enSuelo(suelo)) });
     const ficha = (estado.biblioteca ?? []).find((f) => f.id === o.fichaId);
     if (ficha && !sinIdentificar) {
       opciones.push(ficha.ocultaPara
@@ -248,7 +253,7 @@ export function celdas(objetos: Objeto[], minimo: number, porFila: number) {
   return Array.from({ length: total }, (_, i) => objetos[i]);
 }
 
-export const claveDe = (p: Propietario) => (p.tipo === 'alijo' ? 'alijo' : `pj:${p.id}`);
+export const claveDe = (p: Propietario) => (p.tipo === 'alijo' ? 'alijo' : p.tipo === 'suelo' ? `suelo:${p.escenaId}:${p.x},${p.y}` : `pj:${p.id}`);
 
 /**
  * Rejilla de inventario. Con `porCelda` cada objeto ocupa su celda y se puede soltar en una concreta (para

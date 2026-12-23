@@ -420,7 +420,7 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
   const maxValor = Math.max(1, ...duenos.map((d) => valor(d.objetos)));
   // Las listas con nombres no enseñan lo de las bolsas privadas ajenas (los totales sí lo cuentan)
   const todos = estado.objetos.filter((o) => visiblePara(estado, actor, o));
-  const valiosos = [...todos].sort((a, b) => b.valorPo - a.valorPo).slice(0, 8);
+  const valiosos = todos.filter((o) => o.propietario.tipo !== 'suelo').sort((a, b) => b.valorPo - a.valorPo).slice(0, 8);
   const olvidos = todos.map((o) => ({ o, motivo: olvido(o) })).filter((x) => x.motivo);
   const cargas = todos.filter((o) => o.cargasMax && (o.cargas ?? 0) < o.cargasMax);
   const ver = (o: Objeto) => detalle.verObjeto(o);

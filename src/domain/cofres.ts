@@ -11,6 +11,7 @@
 
 import { enCarpeta } from './bibliotecaMaster';
 import { HABILIDADES } from './catalogo';
+import type { SitioMapa } from './cosasMapa';
 import { CERO, CLAVES, NOMBRE_MONEDA, VALOR_PC, type ClaveMoneda } from './monedas';
 import { RAREZAS } from './reglas';
 import type { Categoria, Estado, FichaObjeto, Habilidad, Monedas, Rareza } from './tipos';
@@ -120,6 +121,8 @@ export interface Cofre {
   plantilla?: boolean;
   /** «Sorpresa también para mí» (D2): el azar se tira al abrirlo, no al prepararlo. */
   sorpresa?: boolean;
+  /** Puesto en el mapa (cosasMapa.ts): se abre con un clic en él y no sale en el aviso. */
+  mapa?: SitioMapa;
   // ── Solo el Máster (acceso.ts, CAMPOS_DM.cofres) ──
   lineas?: LineaCofre[];
   preparado?: SacadoLinea[];

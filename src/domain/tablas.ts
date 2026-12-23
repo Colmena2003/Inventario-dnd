@@ -11,7 +11,7 @@
 import type { Encuentro, Estado, Party } from './tipos';
 import { PETICIONES_MAX } from './peticiones';
 import { privadaPara, REGISTRO_MAX } from './registro';
-import { bolsasDe, columnasFicha, columnasObjeto, completarObjeto } from './visibilidad';
+import { bolsasDe, cofreALaVista, columnasFicha, columnasObjeto, completarObjeto, conSitio, escenasALaVista } from './visibilidad';
 import { columnasDocumento } from './diario';
 import { columnasConocido } from './conocidos';
 import { columnasTienda, columnasTrato } from './tiendas';
@@ -91,9 +91,10 @@ export function repartir(e: Estado): Fila[] {
   if (e.reloj) filas.push({ t: 'party', id: 'reloj', d: limpio(e.reloj) as never });
   e.personajes.forEach((p, i) => filas.push({ t: 'personajes', id: p.id, d: limpio(p) as never, o: i }));
   const bolsas = bolsasDe(e.objetos);
+  const aLaVista = escenasALaVista(e);
   // Lo de dentro de una bolsa privada es secreto para todos menos su jugador (la bolsa en sí se ve); y lo oculto, sin
   // identificar o de solo algunos, según su acceso (visibilidad.ts, A1.3)
-  e.objetos.forEach((o, i) => filas.push({ t: 'objetos', id: o.id, d: limpio(o) as never, o: i, ...columnasObjeto(o, bolsas) }));
+  e.objetos.forEach((o, i) => filas.push({ t: 'objetos', id: o.id, d: limpio(o) as never, o: i, ...columnasObjeto(conSitio(o, aLaVista), bolsas) }));
   (e.biblioteca ?? []).forEach((f, i) => filas.push({ t: 'biblioteca', id: f.id, d: limpio(f) as never, o: i, ...columnasFicha(f) }));
   (e.bestiario ?? []).forEach((c, i) => filas.push({ t: 'bestiario', id: c.id, d: limpio(c) as never, o: i, acceso: c.acceso ?? 'observador' }));
   for (const r of e.registro ?? []) {
@@ -111,7 +112,6 @@ export function repartir(e: Estado): Fila[] {
   if (e.mesa) filas.push({ t: 'party', id: 'mesa', d: limpio(e.mesa) as never });
   // Las fichas del tablero (fichas.ts; supabase/17-fichas.sql): la escondida, la de una escena preparada o la de una
   // criatura oculta solo la ve el DM (la misma regla que fichaALaVista)
-  const aLaVista = new Set((e.escenas ?? []).filter((x) => x.visible).map((x) => x.id));
   const ocultas = new Set((e.instancias ?? []).filter((x) => x.oculta).map((x) => x.id));
   (e.fichas ?? []).forEach((x, i) => filas.push({
     t: 'fichas', id: x.id, d: limpio(x) as never, o: i,
@@ -128,7 +128,7 @@ export function repartir(e: Estado): Fila[] {
   (e.investigacion ?? []).forEach((x, i) => filas.push({ t: 'investigacion', id: x.id, d: limpio(x) as never, o: i }));
   // Los cofres de botín (cofres.ts; supabase/25-cofres.sql): el que no está a la vista, solo para el Máster; lo que
   // guardan dentro, en los campos del Máster (acceso.ts, CAMPOS_DM.cofres) aunque el cofre se vea
-  (e.cofres ?? []).forEach((x, i) => filas.push({ t: 'cofres', id: x.id, d: limpio(x) as never, o: i, acceso: x.visible || x.abierto ? 'observador' : 'ninguno' }));
+  (e.cofres ?? []).forEach((x, i) => filas.push({ t: 'cofres', id: x.id, d: limpio(x) as never, o: i, acceso: cofreALaVista(x, aLaVista) ? 'observador' : 'ninguno' }));
   return filas;
 }
 

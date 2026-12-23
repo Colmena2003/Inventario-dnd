@@ -11,6 +11,7 @@ import {
   COFRES_MAX, formulaValida, juntar, LINEAS_MAX, NOMBRE_MAX, ordenApertura, POR_LINEA_MAX, textoSalida, tierDe, tierEfectivo,
   type Cofre, type LineaCofre, type QuePrueba, type SacadoLinea, type SalidaCofre,
 } from './cofres';
+import { motivoAlcance } from './cosasMapa';
 import { aplicarMonedas, CLAVES, vacia } from './monedas';
 import { crearObjeto, validarObjeto } from './objetos';
 import { anotar } from './registro';
@@ -20,7 +21,7 @@ import type { Rol } from './roles';
 import { DESHACIBLES_COFRES, TIPOS_COFRES, type NombreAccionCofres } from './tiposCofres';
 import type { EntradaRegistro, Estado, Objeto } from './tipos';
 
-export type DatosCofre = Omit<Cofre, 'id' | 'creada' | 'actualizada' | 'pide' | 'abierto' | 'intentos'>;
+export type DatosCofre = Omit<Cofre, 'id' | 'creada' | 'actualizada' | 'pide' | 'abierto' | 'intentos' | 'mapa'>;
 
 export type CuerpoAccionCofres =
   /** Nuevo o cambiado. `reiniciar`: un cofre ya abierto vuelve a estar lleno (el arcón de la posada que se rellena). */
@@ -57,6 +58,8 @@ export function motivoAccionCofres(e: Estado, a: CuerpoAccionCofres, rol: Rol): 
       if (c.abierto) return 'Ese cofre ya está abierto';
       if (!c.visible && !dm) return 'Ese cofre no está a la vista';
       if (c.plantilla) return 'Es una plantilla: crea un cofre con ella';
+      const lejos = !dm && c.mapa && a.personajeId ? motivoAlcance(e, a.personajeId, c.mapa) : null;
+      if (lejos) return lejos;
       if (c.cerrado && !dm) {
         if (a.metodo === 'llave' && c.llave) return null;
         if (a.metodo === 'forzar' && c.prueba && Number.isFinite(a.total)) return null;
@@ -196,6 +199,7 @@ export function reducirCofres(e: Estado, a: CuerpoAccionCofres & { id: string; f
       if (!antes && (e.cofres ?? []).length >= COFRES_MAX) throw new ErrorAccion(`Caben ${COFRES_MAX} cofres`);
       const c: Cofre = {
         ...limpiarCofre(a.datos), id: a.cofreId, creada: antes?.creada ?? a.fecha, actualizada: a.fecha,
+        ...(antes?.mapa ? { mapa: antes.mapa } : {}),
         ...(antes?.pide && !a.reiniciar ? { pide: antes.pide } : {}),
         ...(antes?.abierto && !a.reiniciar ? { abierto: antes.abierto } : {}),
       };

@@ -13,7 +13,7 @@ export const TIPOS_ACCION_MESA = [
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
   'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces', 'explorar',
   'responder-ventana', 'resolver-ventana', 'resistencia-legendaria', 'ajustar-tirada',
-  'salvar-pendiente', 'mejorar-ataque',
+  'salvar-pendiente', 'mejorar-ataque', 'poner-cosa', 'dejar-en-suelo',
 ] as const;
 
 export type NombreAccionMesa = (typeof TIPOS_ACCION_MESA)[number];
@@ -30,6 +30,8 @@ export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
   'niebla-trazo', 'niebla-entera', 'figura-poner', 'figura-editar', 'figura-quitar',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
   'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces',
+  // Cofres, vendedores y botín puestos en el mapa (cosasMapa.ts)
+  'poner-cosa', 'dejar-en-suelo',
   // Correr, Esquivar, Retirarse…: un clic equivocado gasta la acción, así que se puede deshacer
   'accion-comun',
   // El golpe que esperaba ya aplicado: deshacerlo devuelve la vida y los estados (la tarjeta queda como estaba)

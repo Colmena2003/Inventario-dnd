@@ -59,6 +59,7 @@ import { sumarPx } from './dificultad';
 import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
 import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
+import { motivoAlcance } from './cosasMapa';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
 import { avanzarReloj, fijarReloj } from './reloj';
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
@@ -370,7 +371,17 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
   const pj = (personajeId: string) => motivoSinPermiso(e, rol, { personajeId });
   const obj = (id: string) => { const o = objeto(e, id); return o ? motivoSinPermiso(e, rol, { objeto: o }) : null; };
   switch (a.tipo) {
-    case 'mover-objeto': case 'sintonizar': case 'cantidad': case 'eliminar-objeto':
+    case 'mover-objeto': {
+      const m = obj(a.objetoId);
+      if (m || rol.tipo !== 'jugador') return m;
+      // Del suelo se coge, y en él se deja, lo que se tiene al lado (cosasMapa.ts)
+      for (const p of [objeto(e, a.objetoId)?.propietario, a.destino.propietario]) {
+        const lejos = p?.tipo === 'suelo' ? motivoAlcance(e, rol.personajeId, p) : null;
+        if (lejos) return lejos;
+      }
+      return null;
+    }
+    case 'sintonizar': case 'cantidad': case 'eliminar-objeto':
       return obj(a.objetoId);
     case 'luz-mano': {
       const m = pj(a.personajeId) ?? obj(a.objetoId);
