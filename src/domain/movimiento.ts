@@ -10,7 +10,7 @@ import { condicionDe, reglaDe } from './condiciones';
 import { economiaDe } from './economia';
 import { edicionDeActor } from './ediciones';
 import type { ZonaDificil } from './escenas';
-import { casillasDe, ficha, fichaALaVista, fichasDeEscena } from './fichas';
+import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena } from './fichas';
 import { hoja } from './hoja';
 import { puedeAtaqueOportunidad } from './reacciones';
 import { areasEnEscena, plantillaViva, sinLosSuyos, tocaCasilla, type Plantilla } from './areasMesa';
@@ -273,7 +273,7 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
   const regla = reglasMesaDe(e).diagonales, tam = casillasDe(e, f);
   const res: AvisoOportunidad[] = [];
   for (const otra of fichasDeEscena(e, f.escenaId)) {
-    if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId)) continue;
+    if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId) || enOtroPlano(e, otra.actorId)) continue;
     if (!o.esDm && !fichaALaVista(e, otra)) continue;
     if (!puedeAtaqueOportunidad(e, otra.actorId)) continue;
     const alcance = alcanceCuerpo(e, otra.actorId);

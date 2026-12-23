@@ -27,7 +27,7 @@ import { esperado, incapaz, mejorPrueba, NOMBRE_PRUEBA, nombreCorto, pruebaDe, t
 import { modificador } from './reglas';
 import { tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
-import { aplicarSalvacionCondicion } from './turnos';
+import { aplicarSalvacionCondicion, claveDeEfecto } from './turnos';
 import type { Caracteristica, Estado, ResultadoObjetivo, TarjetaLanzamiento } from './tipos';
 
 export { agarradoPor, agarrados, apresadoPor } from './agarres';
@@ -142,13 +142,13 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
   const preso = suelta && !presa ? apresadoPor(e, actorId) : null;
   if (preso) {
     tarjeta.nombre = `Librarse${preso.fuente ? ` de ${preso.fuente}` : ''}`;
-    const libre = { objetivoId, dados, tarjeta, zafa: claveCondicion(preso.condicion) };
+    const libre = { objetivoId, dados, tarjeta, zafa: preso.efectoId ? claveDeEfecto(preso.efectoId) : claveCondicion(preso.condicion) };
     const [primera, ...otras] = preso.zafar.pruebas;
     if (!primera) { con({ cambios: ['Se libra'] }); return { ok: true, plan: libre }; }
     // Si puede elegir, con la que más le dé
     const mia = otras.reduce((m, x) => (esperado(pruebaDe(e, actorId, x)) > esperado(pruebaDe(e, actorId, m)) ? x : m), primera as PruebaForcejeo);
     const t = tirar(actorId, mia, 'para librarse'), cd = preso.zafar.cd, supera = total(t) >= cd;
-    con({ cambios: [supera ? 'Se libra' : `Sigue ${preso.condicion.toLowerCase()}`], salvacion: salvacionDe(t, mia === 'arcanos' ? 'int' : mia === 'des' ? 'des' : 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
+    con({ cambios: [supera ? 'Se libra' : `Sigue ${preso.condicion.toLowerCase()}`], salvacion: salvacionDe(t, mia === 'arcanos' || mia === 'investigacion' || mia === 'int' ? 'int' : mia === 'des' ? 'des' : 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
     return supera ? { ok: true, plan: libre } : listo();
   }
   if (suelta) {

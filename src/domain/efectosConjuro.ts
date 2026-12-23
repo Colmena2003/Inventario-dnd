@@ -6,6 +6,7 @@
 // Lo que la app no puede hacer cumplir (qué orden se le da, en qué dirección se mueve) va como nota en el efecto.
 
 import type { Edicion } from './ediciones';
+import { TAMANOS } from './agarres';
 import { SIN_RECURSO } from './describir';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
@@ -36,6 +37,14 @@ export interface Deja {
   zafar?: NonNullable<DetalleCondicion['zafar']>['pruebas'];
   /** Es un agarre que se suelta contra la CD del conjuro. */
   escape?: true;
+  /** Se va a otro plano: su ficha deja el mapa mientras dure. */
+  fuera?: true;
+  /** Con qué prueba se acaba el conjuro entero, gastando su acción, sin que haya una condición de por medio. */
+  descubre?: NonNullable<DetalleCondicion['zafar']>['pruebas'];
+  /** Su ficha queda a esa altura (pies). */
+  altura?: number;
+  /** Quien falla la primera salvación hace otra, y esto es lo que le pasa si también la falla. */
+  luego?: { car: Caracteristica; deja: Deja };
   /** Solo a los de este tipo (muerto viviente). */
   tipo?: RegExp;
   /** Lo que lee quien mira la tarjeta y su efecto. */
@@ -48,6 +57,8 @@ type Quizas<T> = T | ((x: ContextoDeja) => T | null);
 
 /** El daño de un área a quien está dentro: con salvación (la mitad o nada) o sin ella. */
 export interface GolpeArea { dano: (nivel: number) => string; tipo: string; car?: Caracteristica; mitad?: true }
+
+export interface Rayo { nombre: string; tipo?: string; deja?: Deja }
 
 export interface ReglaConjuro {
   falla?: Quizas<Deja>;
@@ -69,7 +80,11 @@ export interface ReglaConjuro {
     aparte?: { duracion: Duracion; modificadores: ModificadorEscalado[] };
   };
   /** Según la forma con la que se lanza (modosConjuro.ts): en lugar de `falla`. */
-  modos?: Record<string, Deja>;
+  modos?: Record<string, Quizas<Deja>>;
+  /** Su tabla: al lanzarlo (y al empezar cada turno de quien lo mantiene) se tira el dado y sale una de sus caras. */
+  tabla?: { caras: { texto: string; regla: ReglaConjuro }[] };
+  /** A cada objetivo le toca un rayo distinto, a 1d8 (Prismatic Spray): su tipo de daño o lo que le deja. Con un 8, dos. */
+  rayos?: Rayo[];
   /** Con quién se tira la salvación, si el compendio trae otra (Terremoto) o ninguna (los castigos de 2024). */
   salva?: { car: Caracteristica; exito?: string } | null;
   /** La tira con ventaja si está en combate contra quien lo lanza (Hechizar persona). */
@@ -144,6 +159,18 @@ const muro = (pies: number, largo: number, ancho = 5): { conjuro: Partial<DatosC
 const HADAR = (frio: (nivel: number) => number): ReglaConjuro => ({
   tiradas: [], dificil: 'todos', area: { empieza: { dano: (nv) => `${frio(nv)}d6`, tipo: 'frío' }, acaba: { dano: () => '2d6', tipo: 'ácido', car: 'des' } }, queda: 'Dentro no hay luz: quien está entero dentro está cegado',
 });
+/** Desterrado: su ficha desaparece y vuelve sola a su sitio al acabar. */
+const DESTIERRO: Deja = { condiciones: ['Incapacitado'], fuera: true, nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' };
+/** Los siete rayos de Prismatic Spray, iguales en 2014 y en 2024 salvo los dados. */
+const RAYOS: Rayo[] = [
+  { nombre: 'rojo', tipo: 'fuego' }, { nombre: 'naranja', tipo: 'ácido' }, { nombre: 'amarillo', tipo: 'relámpago' }, { nombre: 'verde', tipo: 'veneno' }, { nombre: 'azul', tipo: 'frío' },
+  { nombre: 'índigo', deja: { condiciones: ['Apresado'], dura: 'siempre', repite: { car: 'con', cuando: 'fin', hacen: { exitos: 3, fallos: 3, alFallar: ['Petrificado'] } } } },
+  { nombre: 'violeta', deja: { condiciones: ['Cegado'], dura: 'siempre', repite: { car: 'sab', cuando: 'lanzador', hacen: { exitos: 1, fallos: 1, fuera: true } } } },
+];
+/** La travesura de Nathair: dura hasta el siguiente turno de quien lo lanzó, que es cuando se vuelve a tirar. */
+const travesura = (car: Caracteristica, deja: Deja): ReglaConjuro => ({ salva: { car, exito: 'no le afecta' }, falla: { ...deja, dura: 'inicio-tuyo' } });
+const cabe = (o: Actor, max: number) => !o.tamano || TAMANOS.indexOf(o.tamano) <= max;
+const pilar = (deja: Deja) => ({ objetivo }: ContextoDeja): Deja => (cabe(objetivo, 2) ? { dura: 'siempre', altura: 30, ...deja } : { dura: 'siempre', nota: 'Es demasiado grande para el pilar' });
 const SOLO_DIFICIL: ReglaConjuro = { dificil: 'todos', queda: null };
 
 /** «El castigo ya ha dado»: los de 2024 se lanzan tras impactar y solo falta la salvación del objetivo. */
@@ -177,7 +204,11 @@ const TABLA: Record<string, Entrada> = {
   "ashardalon's stride": solo("Ashardalon's Stride", 60, [{ objetivo: 'velocidad', valor: 20, escala: { suma: 5 } } as Modificador, uno('noProvoca')]),
   'aura of evasion': solo('Aura of Evasion', 60, [], { conjuro: aliados('Aura of Evasion', 60, 10, [VENT_SALV_DES]), queda: 'Vale a 30 pies de ti: elige a quién cubre' }),
   'beast bond': { conjuro: aliados('Beast Bond', 600, 1, [{ objetivo: 'ventaja', texto: 'ataques contra quien esté a 5 pies de quien lanzó el conjuro' }]), queda: null },
-  'bones of the earth': { tiradas: [], falla: { dura: 'siempre', nota: 'Sube 30 pies en el pilar' }, queda: 'Si lo aplasta contra un techo: 6d6 contundente y queda apresado' },
+  'bones of the earth': {
+    modos: { 'Al aire libre': pilar({ nota: 'Sube 30 pies en el pilar' }), 'Contra un techo': pilar({ condiciones: ['Apresado'], zafar: ['fue', 'des'], nota: 'Atrapado entre el pilar y el techo' }) },
+    conjuro: { objetivos: { tipo: 'enemigo', base: 6, escala: { suma: 2 } }, alcancePies: { tipo: 'distancia', pies: 120 } },
+    queda: 'Ajusta la altura si el techo está más bajo. Cada pilar: CA 5 y 30 PV; al romperse deja terreno difícil a 10 pies',
+  },
   'borrowed knowledge': { conjuro: { tipo: 'mejora' }, queda: null },
   'skill empowerment': { conjuro: { tipo: 'mejora' }, queda: null },
   catnap: { conjuro: aliados('Catnap', 600, 3, [nota('Inconsciente: despierta si recibe daño o alguien gasta su acción. Si aguanta los 10 minutos, descanso corto')], 1), queda: null },
@@ -203,7 +234,15 @@ const TABLA: Record<string, Entrada> = {
   'maddening darkness': { tiradas: [], salva: null, conjuro: { tipo: 'dano', objetivos: { tipo: 'punto', base: 1 } }, area: { empieza: { dano: () => '8d8', tipo: 'psíquico', car: 'sab', mitad: true } }, queda: 'Dentro no se ve ni con visión en la oscuridad' },
   "melf's minute meteors": { queda: 'Cada vez puedes lanzar uno o dos meteoros' },
   'motivational speech': { conjuro: { ...aliados('Motivational Speech', 3600, 5, [VENT_SALV_SAB, nota('Si le dan, ventaja en su siguiente ataque. Acaba al quedarse sin los PV temporales')]), efecto: { nombre: 'Motivational Speech', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [VENT_SALV_SAB, nota('Si le dan, ventaja en su siguiente ataque. Acaba al quedarse sin los PV temporales')], pvTemporales: { fijo: 5, escala: { suma: 5 } } } }, queda: null },
-  "nathair's mischief": { tiradas: [], salva: null, queda: '1d4 al lanzarlo y al empezar cada turno tuyo: 1 SAB o hechizado · 2 DES o cegado · 3 SAB o incapacitado · 4 terreno difícil' },
+  "nathair's mischief": {
+    tiradas: [], salva: null, conjuro: { objetivos: { tipo: 'punto', base: 1 } }, queda: 'Antes de cada tirada puedes mover el cubo 10 pies: arrastra su área',
+    tabla: { caras: [
+      { texto: 'huele a tarta de manzana', regla: travesura('sab', { condiciones: ['Hechizado'] }) },
+      { texto: 'flores que escupen agua', regla: travesura('des', { condiciones: ['Cegado'] }) },
+      { texto: 'risa tonta', regla: travesura('sab', { condiciones: ['Incapacitado'], nota: 'Gasta todo su movimiento en una dirección al azar' }) },
+      { texto: 'gotas de melaza: terreno difícil', regla: { dificil: 'todos' } },
+    ] },
+  },
   'negative energy flood': {
     2014: { queda: 'Si muere, se alza como zombi. A un muerto viviente no le hace daño: gana la mitad en PV temporales' },
     2024: { queda: 'Un humanoide que muera se alza como zombi a tus órdenes. A un muerto viviente no le hace daño: gana 3d10 PV temporales' },
@@ -221,7 +260,20 @@ const TABLA: Record<string, Entrada> = {
   'tether essence': { falla: { nota: 'Unidos: el daño y la curación de uno los recibe también el otro' }, conjuro: { objetivos: { tipo: 'enemigo', base: 2 } }, queda: 'Si uno de los dos la supera, no pasa nada. A 30 pies uno de otro, salvan con desventaja' },
   'warding wind': solo('Warding Wind', 600, [nota('A 10 pies: ensordece, terreno difícil para los demás y desventaja a los ataques a distancia que lo crucen')]),
   'watery sphere': { falla: { condiciones: ['Apresado'], repite: FIN }, queda: 'Con tu acción mueves la esfera 30 pies, y a quien lleve dentro' },
-  whirlwind: { queda: 'Quien falle, si es Grande o menor, salva FUE o queda apresado dentro. Con tu acción lo mueves 30 pies' },
+  whirlwind: {
+    falla: ({ objetivo }) => (cabe(objetivo, 3) ? { luego: { car: 'fue', deja: { condiciones: ['Apresado'], zafar: ['fue', 'des'], nota: 'Dentro del remolino: sube 5 pies al empezar su turno y va con él' } } } : null),
+    queda: 'Con tu acción lo mueves 30 pies: arrastra su área. Quien se libra sale lanzado 3d6 × 10 pies, y quien siga dentro cae al acabar',
+  },
+  'phantasmal force': {
+    tiradas: [], conjuro: { alcancePies: { tipo: 'distancia', pies: 60 } }, falla: { nota: 'Toma por real la ilusión', descubre: ['investigacion'] },
+    queda: 'Describe la ilusión (10 pies como mucho). Si puede hacer daño, su botón lo tira una vez en cada turno tuyo',
+  },
+  'prismatic spray': { 2014: { tiradas: [dano('10d6', 'según el rayo')], rayos: RAYOS, queda: null }, 2024: { tiradas: [dano('12d6', 'según el rayo')], rayos: RAYOS, queda: null } },
+  // Sin salvación: sale con su acción, y al acabar vuelve a su sitio
+  maze: {
+    2014: { falla: { fuera: true, nota: 'En un laberinto, fuera de este plano', descubre: ['int'] }, queda: null },
+    2024: { falla: { fuera: true, nota: 'En un laberinto, fuera de este plano', descubre: ['investigacion'] }, queda: null },
+  },
   'animal friendship': { falla: hechizado({ alDano: 'acaba' }), queda: null },
   'arms of hadar': { falla: { mods: [SIN_REACCION], dura: 'inicio-suyo' }, queda: null },
   'absorb elements': {
@@ -246,8 +298,8 @@ const TABLA: Record<string, Entrada> = {
   'zephyr strike': solo('Zephyr Strike', 60, [uno('noProvoca')]),
   bane: { falla: { mods: [menosDado('ataque', '1d4'), menosDado('salv:todas', '1d4')] }, queda: null },
   banishment: {
-    falla: { condiciones: ['Incapacitado'], nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' },
-    queda: 'Esconde su ficha mientras dure; al acabar reaparece donde estaba',
+    falla: DESTIERRO,
+    queda: 'Si es de otro plano y mantienes el conjuro el minuto entero, no vuelve: quita su ficha',
   },
   befuddlement: { falla: { dura: 'siempre', mods: [nota('No puede lanzar conjuros ni usar la acción de Magia'), nota('Repite la salvación cada 30 días')] }, queda: null },
   feeblemind: {
@@ -538,7 +590,7 @@ const TABLA: Record<string, Entrada> = {
   "tasha's caustic brew": { falla: ({ nivel }) => ({ porTurno: { momento: 'inicio', formula: `${2 * Math.max(1, nivel)}d4`, tipoDano: 'acido' }, nota: 'Se quita el ácido con una acción' }), queda: null },
   "tasha's mind whip": { falla: { mods: [SIN_REACCION, nota('En su turno, solo una cosa: moverse, una acción o una acción adicional')], dura: 'fin-suyo' }, queda: null },
   telekinesis: { falla: { condiciones: ['Apresado'], dura: 'fin-tuyo' }, queda: 'Mueve su ficha hasta 30 pies' },
-  'temporal shunt': { falla: { condiciones: ['Incapacitado'], dura: 'inicio-tuyo', nota: 'Fuera del tiempo: su ataque o conjuro se pierde' }, queda: null },
+  'temporal shunt': { falla: { condiciones: ['Incapacitado'], fuera: true, dura: 'inicio-suyo', nota: 'Fuera del tiempo: su ataque o conjuro se pierde' }, queda: null },
   'thunderous smite': { 2014: alGolpear('Thunderous Smite', '2d6 trueno', { con: 'cac', car: 'fue', empuje: { pies: 10 }, falla: () => ({ condiciones: ['Derribado'], suelta: true }) }), 2024: castigo('fue', { condiciones: ['Derribado'], suelta: true }, { empuje: { pies: 10 } }) },
   'tidal wave': DERRIBA,
   'time ravage': { falla: { dura: 'siempre', mods: [MITAD, DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], nota: 'Le quedan 30 días de vida' }, queda: null },
@@ -579,7 +631,7 @@ const DE_ACCIONES: Record<string, ReglaConjuro> = {
   // El golpe del tentáculo (companeros.ts), no un conjuro
   'Tentacle of the Deeps': { impacta: [{ mods: [n('velocidad', -10)], dura: 'inicio-tuyo' }], queda: null },
   'mordisco de la víbora': { impacta: [{ condiciones: ['Envenenado', 'Incapacitado'], dura: 'inicio-tuyo' }] },
-  'destierro del castigo': { falla: { condiciones: ['Incapacitado'], nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' }, queda: 'Esconde su ficha mientras dure' },
+  'destierro del castigo': { falla: DESTIERRO },
   'agarre de bigby': { falla: { ...cond('Agarrado'), escape: true } },
   'empujon de bigby': { empuje: { pies: 25 } },
   'estallido de arma sagrada': { falla: { condiciones: ['Cegado'], dura: 60, repite: FIN } },
@@ -618,6 +670,10 @@ export interface LanzadoCon {
   cd?: number | null;
   duracion?: Duracion;
   concentracion?: boolean;
+  /** Contra qué CD se acaba con una prueba, si no es la del conjuro (Maze: 20). */
+  descubreCd?: number | null;
+  /** El turno en que se lanza: lo que toca al empezar los de quien lo lanzó cuenta desde el siguiente. */
+  turno?: number;
 }
 
 export function duracionDeja(d: Dura | undefined, z: LanzadoCon): Duracion | undefined {
@@ -648,11 +704,12 @@ export function consecuenciaDe(d: Deja, z: LanzadoCon, id: string): Consecuencia
   const repite = d.repite && car && z.cd != null ? { ...d.repite, car, cd: z.cd } : undefined;
   // Lo que dura menos que el conjuro no depende de su concentración (Rayo solar: cegado hasta tu turno)
   const conc = !!z.concentracion && d.dura === undefined;
-  const conEfecto = !!dur && !(d.suelta && !mods.length) && !(!cs.length && !mods.length && !d.contra && !repite && !d.porTurno);
+  const zafar = d.descubre && z.descubreCd != null ? { cd: z.descubreCd, pruebas: d.descubre } : undefined;
+  const conEfecto = !!dur && !(d.suelta && !mods.length) && !(!cs.length && !mods.length && !d.contra && !repite && !d.porTurno && !d.fuera);
   const efecto: EfectoTemporal | null = conEfecto ? {
     id, nombre: z.nombre, modificadores: mods.length ? mods : [nota(cs.length ? `${cs.join(' y ')} por ${z.nombre}` : `Bajo ${z.nombre} de ${z.origen}`)], duracion: dur,
     ...(conc ? { concentracion: true } : {}), lanzadorId: z.lanzadorId, lanzamientoId: z.lanzamientoId, origen: z.origen, ...(z.iconoUrl ? { iconoUrl: z.iconoUrl } : {}),
-    ...(d.contra ? { contra: d.contra } : {}), ...(d.porTurno ? { porTurno: d.porTurno } : {}), ...(repite ? { salvacion: repite } : {}), ...(d.alDano ? { alDano: d.alDano } : {}), ...(d.acabaAl ? { acabaAl: d.acabaAl } : {}),
+    ...(d.contra ? { contra: d.contra } : {}), ...(d.porTurno ? { porTurno: d.porTurno } : {}), ...(repite ? { salvacion: repite, ...(repite.cuando === 'lanzador' && z.turno !== undefined ? { salvadaEn: z.turno } : {}) } : {}), ...(d.fuera ? { fuera: true as const } : {}), ...(zafar ? { zafar } : {}), ...(d.alDano ? { alDano: d.alDano } : {}), ...(d.acabaAl ? { acabaAl: d.acabaAl } : {}),
   } : null;
   const ligada = !!efecto && !d.suelta;
   return {
@@ -661,6 +718,8 @@ export function consecuenciaDe(d: Deja, z: LanzadoCon, id: string): Consecuencia
       ...(d.zafar && z.cd != null ? { zafar: { cd: z.cd, pruebas: d.zafar } } : {}), ...(d.escape && z.cd != null ? { escapeCd: z.cd } : {}),
     } } } : {}),
     ...(d.rompe ? { rompe: true as const } : {}), ...(d.muere ? { muere: true as const } : {}), ...(d.agotamiento ? { agotamiento: d.agotamiento } : {}),
+    ...(d.altura ? { altura: d.altura } : {}),
+    ...(d.luego && z.cd != null ? { luego: { car: d.luego.car, cd: z.cd, falla: consecuenciaDe(d.luego.deja, z, id) } } : {}),
     cambios: textoDeja(d, !!repite),
   };
 }
@@ -674,14 +733,14 @@ function textoDeja(d: Deja, repite: boolean): string[] {
   if (d.agotamiento) r.push('Gana un nivel de agotamiento');
   if (d.nota) r.push(d.nota);
   if (d.porTurno) r.push(`${d.porTurno.formula} ${d.porTurno.tipoDano ?? ''} al ${d.porTurno.momento === 'inicio' ? 'empezar' : 'acabar'} su turno`.replace('  ', ' '));
-  if (repite && d.repite) r.push(d.repite.cuando === 'dano' ? 'Repite la salvación si recibe daño' : `Repite la salvación al ${d.repite.cuando === 'fin' ? 'final' : 'inicio'} de sus turnos`);
+  if (repite && d.repite) r.push(d.repite.cuando === 'dano' ? 'Repite la salvación si recibe daño' : d.repite.cuando === 'lanzador' ? 'Salva otra vez al empezar el próximo turno de quien lo lanzó' : `Repite la salvación al ${d.repite.cuando === 'fin' ? 'final' : 'inicio'} de sus turnos`);
   if (d.alDano === 'acaba') r.push('Acaba si recibe daño');
   return r;
 }
 
 /** Lo que deja en ese objetivo al fallar (según la forma elegida), o null si nada. */
 export function dejaAlFallar(regla: ReglaConjuro | null, x: ContextoDeja, modo?: string): Deja | null {
-  return (modo && regla?.modos?.[modo]) || resolver(regla?.falla, x);
+  return resolver((modo && regla?.modos?.[modo]) || regla?.falla, x);
 }
 export const dejaAlSuperar = (regla: ReglaConjuro | null, x: ContextoDeja) => resolver(regla?.supera, x);
 

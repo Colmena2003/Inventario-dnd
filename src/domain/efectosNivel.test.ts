@@ -186,3 +186,13 @@ describe('cambiar una tirada', () => {
     }
   });
 });
+
+describe('los que sacan del mapa', () => {
+  it.each([['warlock', 'warlock-the-fiend'], ['warlock-2024', 'warlock-fiend-patron-2024']])('Hurl Through Hell (%s): su ficha no está hasta que vuelve', (clase, sub) => {
+    const s = clases.find((c) => c.id === `clase:${clase}`)!.subclases!.find((x) => /fiend/i.test(x.nombre))!;
+    expect(s, sub).toBeTruthy();
+    const e = conBichos(con20(clase, s.id.replace('subclase:', '')));
+    const r = usar(e, 'Hurl Through Hell', { criaturas: ['i2'] }, 1);
+    expect(actorDe(r, 'i2')!.efectos.some((x) => x.fuera)).toBe(true);
+  });
+});

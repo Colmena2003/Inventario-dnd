@@ -491,6 +491,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
       const entrada = crearEntrada({ autor: p ? primerNombre(p.nombre) : a.nombre, quien: p?.id ?? QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.tarjeta });
+      // La tabla (Nathair's Mischief) puede cambiar el suelo, y cuenta como la de este turno
+      if (r.suelo !== undefined) return b.hacer({ tipo: 'area-en-turno', actorId, clave: `area:${efectoId}`, entrada, suelo: r.suelo }, { avisar: true });
       b.hacer({ tipo: 'anotar', entrada });
       return null;
     };
@@ -594,13 +596,13 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (m) { avisarPermiso(m); return m; }
       if (!aplicar) return b.hacer(base, { avisar: true });
       const ef = actorDe(estado, x.lanzadorId)?.efectos.find((y) => y.id === x.efectoId);
-      const r = ef && prepararRepeticion(estado, ef, [x.actorId], undefined, x.clave.endsWith(CLAVE_FIN));
+      const r = ef && prepararRepeticion(estado, ef, x.tabla && ef.area ? dentroDeArea(estado, x.actorId, ef.area, reglasMesaDe(estado).plantillas) : [x.actorId], undefined, x.clave.endsWith(CLAVE_FIN));
       if (!r) return 'Esa área ya no está';
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
       const p = estado.personajes.find((y) => y.id === x.actorId);
       const entrada = crearEntrada({ autor: p ? primerNombre(p.nombre) : 'DM', quien: p?.id ?? QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.tarjeta });
-      return b.hacer({ ...base, entrada }, { avisar: true });
+      return b.hacer({ ...base, entrada, ...(r.suelo !== undefined ? { suelo: r.suelo } : {}) }, { avisar: true });
     };
     const meterCriaturas = (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => {
       const r = prepararInstancias(estado, criaturaId, cantidad, { ...o, idBase: crypto.randomUUID() });

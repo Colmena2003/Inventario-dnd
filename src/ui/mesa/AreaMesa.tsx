@@ -246,7 +246,7 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
   const base = plantillaViva(estado, a.actorId, a.area);
   const p = arrastre ? desplazar(base, arrastre.dx, arrastre.dy) : base;
   const asa = asaDe(p);
-  const repetible = !!a.area.salvacion || !!a.area.dano;
+  const repetible = !!a.area.salvacion || !!a.area.dano || !!a.area.tabla;
   // Al pasar por su asa: quién está dentro ahora (se iluminan) y cuántos
   const [dentro, setDentro] = useState<number | null>(null);
   const encima = () => {

@@ -14,7 +14,7 @@
 // lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
 // --golpea 19 (con --tablero, el lobo le ataca de verdad con ese d20), --marca "Maldición del filo" (se la pone al lobo), --responde "Armor of Hexes" (pulsa ese botón del aviso),
 // --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa), --quieto (no la pulsa: solo
-// se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
+// se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --forma "Contra un techo" (cómo lanzarlo, si pregunta), --bajo (todos los dados sacan un 1), --y-jugador RUTA (al final, otra captura con lo que ve el jugador), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
 
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -31,6 +31,7 @@ try {
   const ctx = await navegador.newContext({ viewport: { width: Number(opcion('ancho') ?? 1600), height: Number(opcion('alto') ?? 900) }, deviceScaleFactor: Number(opcion('escala') ?? 1) });
   // tsx envuelve las funciones con nombre en __name, que no existe dentro de la página
   await ctx.addInitScript('globalThis.__name = (f) => f');
+  if (hay('bajo')) await ctx.addInitScript('Math.random = () => 0; crypto.getRandomValues = ((f) => (a) => (a instanceof Uint32Array && a.length === 1 ? a.fill(0) : f(a)))(crypto.getRandomValues.bind(crypto));');
   const pagina = await ctx.newPage();
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
@@ -116,7 +117,9 @@ try {
     if (combate) {
       e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i })) } as never;
     }
-    guardarRol(crearLocal(e), dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
+    const cid = crearLocal(e);
+    localStorage.setItem('captura-cid', JSON.stringify(cid));
+    guardarRol(cid, dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
   }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
@@ -130,6 +133,7 @@ try {
   if (opcion('usar')) {
     await pagina.locator(`.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000 });
     await pagina.waitForTimeout(900);
+    if (opcion('forma')) { await pagina.locator('.lz button, .lz label', { hasText: opcion('forma')! }).first().click({ timeout: 5000 }); await pagina.waitForTimeout(400); }
     if (opcion('sobre') && !opcion('elige')) {
       for (const n of opcion('sobre')!.split(',')) { const f = pagina.locator('.mf').nth(Number(n)); await (hay('quieto') ? f.hover() : f.click()); await pagina.waitForTimeout(500); }
       await pagina.waitForTimeout(700);
@@ -243,6 +247,17 @@ try {
     }).join('\n')));
   }
   console.log(`Captura: ${salida}`);
+  if (opcion('y-jugador')) {
+    await pagina.evaluate(async (pj) => {
+      const { guardarRol } = await import('/src/store/campanas.ts');
+      const { estadoInicial } = await import('/src/data/semilla.ts');
+      guardarRol(JSON.parse(localStorage.getItem('captura-cid')!), { tipo: 'jugador', personajeId: estadoInicial().personajes[pj].id });
+    }, pj);
+    await pagina.reload();
+    await pagina.locator('.bm').first().waitFor({ timeout: 15000 });
+    await pagina.waitForTimeout(1500);
+    await pagina.screenshot({ path: opcion('y-jugador')! });
+  }
 } finally {
   await navegador.close();
 }

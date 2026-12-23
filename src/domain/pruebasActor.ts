@@ -13,15 +13,15 @@ import { pruebaCarDelToken, pruebasDelToken } from './monstruo';
 import { primerNombre } from './reglas';
 import type { Estado } from './tipos';
 
-export type PruebaForcejeo = 'atletismo' | 'acrobacias' | 'sigilo' | 'arcanos' | 'fue' | 'des';
-export const NOMBRE_PRUEBA: Record<PruebaForcejeo, string> = { atletismo: 'Atletismo', acrobacias: 'Acrobacias', sigilo: 'Sigilo', arcanos: 'Arcanos', fue: 'Fuerza', des: 'Destreza' };
+export type PruebaForcejeo = 'atletismo' | 'acrobacias' | 'sigilo' | 'arcanos' | 'investigacion' | 'fue' | 'des' | 'int';
+export const NOMBRE_PRUEBA: Record<PruebaForcejeo, string> = { atletismo: 'Atletismo', acrobacias: 'Acrobacias', sigilo: 'Sigilo', arcanos: 'Arcanos', investigacion: 'Investigación', fue: 'Fuerza', des: 'Destreza', int: 'Inteligencia' };
 
 export const nombreCorto = (e: Estado, id: string) => { const a = actorDe(e, id); return a?.tipo === 'personaje' ? primerNombre(a.nombre) : a?.nombre ?? '?'; };
 
 /** Con qué tira una prueba: la de su hoja o la de su ficha de criatura. */
 export function pruebaDe(e: Estado, id: string, h: PruebaForcejeo): Valor {
   const p = e.personajes.find((x) => x.id === id);
-  const deCar = h === 'fue' || h === 'des';
+  const deCar = h === 'fue' || h === 'des' || h === 'int';
   if (p) return deCar ? hoja(e, p).pruebas[h] : hoja(e, p).habilidades[h];
   const i = instancia(e, id);
   if (deCar) return i ? pruebaCarDelToken(e, i, h) : valor(0, h);

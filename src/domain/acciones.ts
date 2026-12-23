@@ -219,7 +219,7 @@ export type CuerpoAccion =
   /** A3.4 (porTurno.ts): resuelve lo de su turno (daño continuo, regeneración, recarga) con la tirada ya hecha. */
   | { tipo: 'resolver-turno'; actorId: string; clave: string; tirada: Tirada | null; aplicar: boolean }
   /** Resuelve el área en la que empieza su turno: con su tarjeta (salvación y daño) o «sin efecto». */
-  | { tipo: 'area-en-turno'; actorId: string; clave: string; entrada?: EntradaRegistro }
+  | { tipo: 'area-en-turno'; actorId: string; clave: string; entrada?: EntradaRegistro; suelo?: 'todos' | null }
   /** La criatura ha usado una acción que se recarga con el d6. */
   | { tipo: 'usar-recarga'; instanciaId: string; habilidadId: string }
   /** El DM marca a mano lo que le pasa a una criatura en cada turno. */
@@ -916,7 +916,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'gastar': return gastar(e, a.actorId, a.recurso, a.gastado);
     case 'usar-reaccion': return usarReaccion(e, a.personajeId, a.habilidadId, a.entrada, a.efectoId);
     case 'contrahechizo': return usarContrahechizo(e, a.personajeId, a.habilidadId, a.entradaId, a.plan, { id: `c-${a.id}`, fecha: a.fecha, autor: a.quien.actor });
-    case 'area-en-turno': return resolverAreaEnTurno(e, a.actorId, a.clave, a.entrada);
+    case 'area-en-turno': return resolverAreaEnTurno(e, a.actorId, a.clave, a.entrada, a.suelo);
     case 'resolver-turno': return resolverPorTurno(e, a.actorId, a.clave, a.tirada, a.aplicar, { id: `t-${a.id}`, fecha: a.fecha, autor: a.quien.actor });
     case 'usar-recarga': return usarRecarga(e, a.instanciaId, a.habilidadId);
     case 'marcar-por-turno': return marcarPorTurno(e, a.instanciaId, a.lista);

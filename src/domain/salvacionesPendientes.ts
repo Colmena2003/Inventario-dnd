@@ -39,13 +39,19 @@ export interface Consecuencia {
   quitar?: string[];
   /** Su ficha cambia de sitio (Empujar), si sigue donde estaba. */
   mueve?: { fichaId: string; de: { x: number; y: number }; a: { x: number; y: number } };
+  /** Su ficha queda a esa altura, en pies (Bones of the Earth). */
+  altura?: number;
+  /** Además tiene que salvar otra vez, con otra característica (Whirlwind: tras Destreza, Fuerza o queda apresado). */
+  luego?: { car: Caracteristica; cd: number; falla: Consecuencia };
+  /** Lo que va aparte, con su propio efecto (Prismatic Spray: dos rayos a la vez). */
+  mas?: Consecuencia[];
   /** Lo que la tarjeta dice que le ha pasado: «Queda Paralizado», «Evasión». */
   cambios?: string[];
 }
 
 export type PendienteObjetivo =
   /** Tiene que tirar una salvación. */
-  | { tipo: 'salvacion'; car: Caracteristica; cd: number; falla?: Consecuencia; supera?: Consecuencia; /** La tira con desventaja (Hechizo intensificado). */ desventaja?: string; /** La tira con ventaja (hechizarlo en pleno combate). */ ventaja?: string; /** No salva: hace esta prueba contra lo que sacó el otro (forcejeo.ts, 2014). */ prueba?: PruebaForcejeo }
+  | { tipo: 'salvacion'; car: Caracteristica; cd: number; falla?: Consecuencia; supera?: Consecuencia; /** La tira con desventaja (Hechizo intensificado). */ desventaja?: string; /** La tira con ventaja (hechizarlo en pleno combate). */ ventaja?: string; /** No salva: hace esta prueba contra lo que sacó el otro (forcejeo.ts, 2014). */ prueba?: PruebaForcejeo; /** Es la segunda: el daño del conjuro ya se decidió con la primera. */ segunda?: true }
   /**
    * Le ha alcanzado un ataque (de una criatura) y puede reaccionar: el golpe espera. `total`, lo que sacó el ataque;
    * al resolverlo se compara con su CA de ese momento (con el Escudo puesto, si lo ha usado).
@@ -120,6 +126,10 @@ export function prepararSalvacionPendiente(e: Estado, entradaId: string, actorId
   return { ok: true, tirada: t, salvacion };
 }
 
+/** La segunda salvación que pide lo que le ha pasado, para dejarla en la tarjeta con su botón. */
+export const pendienteLuego = (c: Consecuencia | undefined): PendienteObjetivo | undefined =>
+  c?.luego && { tipo: 'salvacion', car: c.luego.car, cd: c.luego.cd, falla: c.luego.falla, segunda: true };
+
 /** Aplica una rama: daño, condiciones y marcas. */
 export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | undefined): Estado {
   if (!c || !actorDe(e, id)) return e;
@@ -136,6 +146,8 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
   if (c.agotamiento) r = cambiarCondicionesActor(r, id, { agotamiento: (actorDe(r, id)?.agotamiento ?? 0) + c.agotamiento });
   const m = c.mueve;
   if (m && r.fichas) r = { ...r, fichas: r.fichas.map((f) => (f.id === m.fichaId && f.x === m.de.x && f.y === m.de.y ? { ...f, ...m.a } : f)) };
+  if (c.altura && r.fichas) r = { ...r, fichas: r.fichas.map((f) => (f.actorId === id ? { ...f, altura: c.altura } : f)) };
+  for (const x of c.mas ?? []) r = aplicarConsecuencia(r, id, x);
   return r;
 }
 
@@ -173,7 +185,8 @@ export function resolverPendiente(e: Estado, entradaId: string, actorId: string,
     if (!('salvacion' in res)) return e;
     supera = res.salvacion.supera;
     rama = supera ? p.supera : p.falla;
-    nuevo = { ...sinPendiente(o, rama?.cambios ?? []), salvacion: res.salvacion };
+    const luego = pendienteLuego(rama);
+    nuevo = { ...sinPendiente(o, [...(luego ? [`Falla la de ${ABREV_CAR[p.car]} (${res.salvacion.total})`] : p.segunda && supera ? [`Supera la de ${ABREV_CAR[p.car]}`] : []), ...(rama?.cambios ?? [])]), salvacion: res.salvacion, ...(luego ? { pendiente: luego } : {}) };
   } else {
     if (!('ataque' in res)) return e;
     const ca = actorDe(e, actorId)!.ca;
@@ -193,8 +206,8 @@ export function resolverPendiente(e: Estado, entradaId: string, actorId: string,
     ...t,
     objetivos: t.objetivos.map((y) => (y.personajeId === actorId ? nuevo : y)),
     ...(golpe ? { golpes: [...(t.golpes ?? []).filter((g) => g.personajeId !== actorId), golpe] } : {}),
-    ...(t.danoPendiente?.atrapados ? {
-      danoPendiente: { ...t.danoPendiente, atrapados: t.danoPendiente.atrapados.map((a) => (a.personajeId === actorId ? { personajeId: a.personajeId, supera: !!supera } : a)) },
+    ...(t.danoPendiente?.atrapados && !(p.tipo === 'salvacion' && p.segunda) ? {
+      danoPendiente: { ...t.danoPendiente, atrapados: t.danoPendiente.atrapados.map((a) => (a.personajeId === actorId ? { personajeId: a.personajeId, supera: !!supera, ...(a.solo ? { solo: a.solo } : {}) } : a)) },
     } : {}),
   }));
 }

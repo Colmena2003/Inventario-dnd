@@ -56,6 +56,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-22 · Conjuros con tabla, segunda salvación y destierro** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `conjurosTabla.test.ts`.
+- **Fuera del mapa** (`EfectoTemporal.fuera`, `enOtroPlano` en `fichas.ts`): la ficha no se borra; `fichasVivas` la salta y solo la ven, atenuada, el Máster y su jugador. Al acabar el
+  efecto vuelve donde estaba. Lo usan Banishment, Maze, Banishing Smite, Temporal Shunt, el rayo violeta, Hurl Through Hell (2014 y 2024) y Banishing Arrow.
+- **Segunda salvación** (`Consecuencia.luego`, `salvacionesPendientes.ts`): Whirlwind, Fuerza tras fallar Destreza, solo a Grandes o menores. No espera el daño, que decide la primera.
+- **Tablas** (`ReglaConjuro.tabla` y `rayos`, `efectosConjuro.ts`; se tiran en `lanzamiento.ts`): Nathair's Mischief, que se repite al empezar el turno de quien lo lanza y cambia el suelo
+  (`AreaEnMapa.tabla`); Prismatic Spray, un rayo por criatura con su daño (`soloPartes`), y con un 8, dos.
+- **Librarse con una prueba** (`EfectoTemporal.zafar`): Phantasmal Force con Investigación; Maze, CD 20, con Inteligencia (2014) o Investigación (2024). Acaba el conjuro entero.
+- **Bones of the Earth:** dos formas en `modosConjuro.ts`, al aire libre (sube 30 pies) o contra un techo (6d6 y apresado).
+- **A mano:** en Banishment, si es de otro plano y dura el minuto, no vuelve: el Máster quita la ficha. Si su casilla está ocupada al volver, se mueve. Whirlwind y Nathair's Mischief se
+  mueven arrastrando el área; de Whirlwind, además, subir 5 pies por turno y salir lanzado. La caída de los pilares y su terreno difícil al romperse. El daño de Phantasmal Force no
+  comprueba que sea una vez por turno.
+
 **2026-12-22 · La Mesa en el móvil y las ventanas que faltaban por mirar** (sin SQL). Encargo de la dueña: buscar más fallos visuales.
 - **Ajustes y Diario del menú, en tableta y móvil:** el cajón de navegación se desplaza por dentro y recortaba lo que se abre a su lado; se
   pulsaba y no salía nada. Ahora son `position: fixed` (respecto al lienzo). Lo que se abra al lado de un cajón con desplazamiento, igual.
@@ -187,8 +199,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   Áreas al acabar el turno (`AreaEnMapa.cuando` y `fin`). Librarse de lo que apresa (`DetalleCondicion.zafar`, `forcejeo.ts`).
 - Conjuros que miran los PV (Sleep y Color Spray 2014, Power Word Kill, Divine Word), robo de vida, Harm y Warding Bond
   (`domain/trasDanoConjuro.ts`).
-- Queda a mano, y la tarjeta lo dice: lo narrativo; Prismatic Spray, Phantasmal Force y Nathair's Mischief (tablas); que Banishment esconda la
-  ficha; la segunda salvación de Whirlwind y Bones of the Earth; la mitad al fallar de Melf's Acid Arrow; los 10 pies junto a Wall of Fire.
+- Queda a mano, y la tarjeta lo dice: lo narrativo; la mitad al fallar de Melf's Acid Arrow; los 10 pies junto a Wall of Fire.
 
 **2026-12-22 · Fase 4, pasivas y reacciones al gusto** (rama `claude/project-thread-uznvu0`, PR #117, sin SQL).
 - Interruptores (`domain/pasivas.ts`): Great Weapon Master y Sharpshooter de 2014 (−5/+10), Great Weapon Master de 2024 (competencia
