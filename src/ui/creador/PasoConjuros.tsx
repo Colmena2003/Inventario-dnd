@@ -6,6 +6,7 @@
 // Cada clase del personaje tiene su propio plan (domain/seleccionConjuros.ts).
 
 import { useMemo, useState } from 'react';
+import { CANDADO, Icono } from '../piezas';
 import { NOMBRE_CAR } from '../../domain/catalogo';
 import type { EntradaConjuro } from '../../domain/compendio';
 import { decisionesDe, decisionesDeExtra, recorridoCompleto, vistaPrevia } from '../../domain/creador';
@@ -145,7 +146,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
             >
               <b>{n.nivel === 0 ? 'Trucos' : `Nivel ${n.nivel}`}</b>
               {n.disponible && plan.ampliada.some((x) => idsAmpliada.has(x.id) && x.conjuro.nivel === n.nivel) && <i className="cw-nv-amp" title="Con conjuros de tu lista ampliada" aria-label="Con lista ampliada" />}
-              <span className="cw-nv-estado">{!n.disponible ? '🔒' : n.estado === 'completo' ? '✓' : '!'}</span>
+              <span className="cw-nv-estado">{!n.disponible ? <Icono d={CANDADO} size={13} /> : n.estado === 'completo' ? '✓' : '!'}</span>
               {n.disponible && <small>{n.hay} elegido{n.hay === 1 ? '' : 's'}</small>}
             </button>
           ))}

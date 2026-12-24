@@ -55,6 +55,8 @@ Repaso en bucle, ronda 2 (rama `claude/project-thread-q8ut4l`, sin SQL).
 - Con `useEscape`: las ventanas del Atlas y de Investigación y la tienda del creador (Escape cerraba el creador entero).
 - Atlas: el resumen de la marca va en su menú, el nombre de quien la puso ya no sale en minúsculas y el zoom arranca con su valor real.
 - Tiendas: la ficha de lo que está a la venta (`enVenta` en `Tooltip.tsx`) no dice «Alijo de la party» ni «Sin equipar».
+- Casillas, listas y números del navegador en oscuro (`color-scheme` en `sistema.css`); candados con `CANDADO`, no el emoji; los pasos del
+  creador reparten el hueco (`cw-progreso`); el zoom del Atlas, en el mismo orden que el de Investigación.
 - Queda: la web dice «DM» y «Máster» a partes iguales en sus textos; elegir uno es decisión de la dueña.
 
 ### 2026-12-24 · Botones con una sola forma

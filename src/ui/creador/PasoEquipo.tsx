@@ -101,7 +101,7 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
         El equipo inicial depende de tu clase y de tu trasfondo.{' '}
         {!el.clase && <button type="button" className="enlace" onClick={() => ir('clase')}>Elige una clase</button>}
         {!el.clase && !el.trasfondo && ' y '}
-        {!el.trasfondo && <button type="button" className="enlace" onClick={() => ir('origen')}>elige un trasfondo</button>}.
+        {!el.trasfondo && <button type="button" className="enlace" onClick={() => ir('origen')}>{el.clase ? 'Elige' : 'elige'} un trasfondo</button>}.
       </div>
     );
   }

@@ -285,9 +285,9 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
         {mapa && imagen && (
           <>
             <div className="at-zoom" role="group" aria-label="Zoom">
-              <button type="button" className="at-placa" onClick={() => zoomPor(ZOOM_PASO)} aria-label="Acercar" title="Acercar"><Icono d={UI.mas} /></button>
-              <output className="at-cifra">{Math.round(zoom * 100)} %</output>
               <button type="button" className="at-placa" onClick={() => zoomPor(1 / ZOOM_PASO)} aria-label="Alejar" title="Alejar"><Icono d={UI.menos} /></button>
+              <output className="at-cifra">{Math.round(zoom * 100)} %</output>
+              <button type="button" className="at-placa" onClick={() => zoomPor(ZOOM_PASO)} aria-label="Acercar" title="Acercar"><Icono d={UI.mas} /></button>
               <button type="button" className="at-placa" onClick={() => control.current?.encuadrar()} title="Ver el mapa entero">Centrar</button>
             </div>
             <p className="at-ayuda">

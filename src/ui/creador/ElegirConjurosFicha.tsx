@@ -21,7 +21,7 @@ import type { HabilidadPj, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
-import { Esquinas, Icono } from '../piezas';
+import { CANDADO, Esquinas, Icono } from '../piezas';
 import { escuelasDe, FichaConjuro, FiltrosConjuros, nivelTexto, Tarjeta, textoModo, useFiltroConjuros } from './piezasConjuros';
 import { EleccionConjuros } from './EleccionConjuros';
 import { elegirOpcionConjuros } from '../../domain/conjurosSubclase';
@@ -248,7 +248,7 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
                   onClick={() => { setNivelSel(n.nivel); setMirando(null); }}
                 >
                   <b>{n.nivel === 0 ? 'Trucos' : `Nivel ${n.nivel}`}</b>
-                  {!sinFiltro && <span className="cw-nv-estado">{!n.disponible ? '🔒' : n.estado === 'completo' ? '✓' : '!'}</span>}
+                  {!sinFiltro && <span className="cw-nv-estado">{!n.disponible ? <Icono d={CANDADO} size={13} /> : n.estado === 'completo' ? '✓' : '!'}</span>}
                   {n.disponible && <small>{n.hay} en la ficha</small>}
                 </button>
               ))}

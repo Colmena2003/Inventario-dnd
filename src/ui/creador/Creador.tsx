@@ -16,7 +16,7 @@ import type { Estado } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
-import { Esquinas, Icono } from '../piezas';
+import { CANDADO, Esquinas, Icono } from '../piezas';
 import { EdicionDelTexto } from '../TablasRasgo';
 import { PasoCaracteristicas } from './PasoCaracteristicas';
 import { PasoClase } from './PasoClase';
@@ -216,7 +216,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
                 {et.map((x, n) => (
                   <li key={x.id} className={`${x.estado} ${x.id === paso ? 'actual' : ''}`}>
                     <button type="button" aria-current={x.id === paso ? 'step' : undefined} title={x.estado === 'noAplica' ? 'No aplica a este personaje' : x.estado === 'bloqueada' ? 'Bloqueada: depende de elegir antes la clase o el trasfondo' : x.estado === 'completa' ? 'Completa' : x.falta[0] ?? 'Faltan decisiones en otras etapas'} onClick={() => setPaso(x.id)}>
-                      <span className="cw-rombo">{x.estado === 'completa' ? '✓' : x.estado === 'noAplica' ? '–' : x.estado === 'bloqueada' ? '🔒' : x.estado === 'atencion' ? '!' : n + 1}</span>
+                      <span className="cw-rombo">{x.estado === 'completa' ? '✓' : x.estado === 'noAplica' ? '–' : x.estado === 'bloqueada' ? <Icono d={CANDADO} size={13} /> : x.estado === 'atencion' ? '!' : n + 1}</span>
                       <span className="cw-prog-nombre">{x.nombre}</span>
                       {(x.estado === 'pendiente' || x.estado === 'atencion') && x.falta.length > 0 && <span className="cw-faltan">{x.falta.length}</span>}
                     </button>

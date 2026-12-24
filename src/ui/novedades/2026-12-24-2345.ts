@@ -8,5 +8,6 @@ export default {
     { tipo: 'arreglo', texto: 'Atlas: al pulsar una marca, su resumen sale en el menú en vez de quedar tapado, y el zoom marca el valor de verdad desde el principio.' },
     { tipo: 'arreglo', texto: 'Tiendas: la ficha de un objeto a la venta ya no dice que está en el alijo de la party ni que está sin equipar.' },
     { tipo: 'arreglo', texto: 'En la tienda del creador, Escape cierra la tienda y no el creador entero.' },
+    { tipo: 'cambio', texto: 'Las casillas sin marcar dejan de salir en blanco, y los candados del creador y de la trastienda usan el icono de la web. En el creador, el número de decisiones que faltan ya no se pega a la etapa siguiente.' },
   ],
 } satisfies Novedad;
