@@ -130,9 +130,9 @@
 }
 .mesa-riel-pie { margin-top: auto; }
 .mesa-riel {
-  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 22 botones y unos
-     180 px de separaciones (la música es el 22). Al añadir uno, sube la cuenta (e2e/mesa-tira.e2e.ts). En compacto no: allí se desplaza. */
-  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 180px) / 22), 40px);
+  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 19 botones, deshacer
+     (48 px) y unos 160 px de separaciones. Al añadir uno, sube la cuenta (e2e/mesa-tira.e2e.ts). En compacto no: allí se desplaza. */
+  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 208px) / 19), 40px);
 }
 .mesa-riel .mesa-boton { width: 40px; height: var(--boton); border-radius: 2px; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
 .mesa-riel .mesa-boton.on { color: #fff1c8; border-color: #e2c27a; background: radial-gradient(circle at 50% 40%, #4a3720, #1c150e 80%); box-shadow: inset 3px 0 0 #e2c27a, inset 0 0 12px rgba(240, 211, 138, .3); }
@@ -174,6 +174,30 @@
 }
 .mesa-ic-item.tras-raya[data-tip]:hover::after { top: calc(50% + 6px); }
 .mesa-ic-item.con-flotante::after, .mesa-ic-item:has(.filtros-panel)::after, .mesa-ic-item:has([aria-expanded="true"])::after { display: none; }
+/* El letrero de ItemIcono (EsqueletoMesa.tsx): el nombre, una línea de ayuda y la tecla, como en la lista de atajos */
+.mesa-ic-tip {
+  display: none; position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%); z-index: 30; pointer-events: none;
+  align-items: center; gap: 12px; padding: 5px 10px; white-space: nowrap; background: #0c0a08; border: 1px solid #8f774e; box-shadow: 0 4px 12px rgba(0, 0, 0, .7);
+}
+.mesa-ic-tip > span { display: flex; flex-direction: column; }
+.mesa-ic-tip b { font: 600 13px var(--f-titulo); letter-spacing: .03em; color: var(--t-eedcb0); }
+.mesa-ic-tip small { font: 13px var(--f-datos); color: #a7987c; }
+.mesa-ic-tip kbd { flex: none; min-width: 22px; padding: 1px 6px; text-align: center; font: 700 13px var(--f-datos); color: var(--oro-claro); background: var(--t-0b0907); border: 1px solid #8f774e; border-radius: 2px; box-shadow: inset 0 -2px 0 #2a2115; }
+.mesa-ic-item:hover > .mesa-ic-tip, .mesa-ic-item:has(> :focus-visible) > .mesa-ic-tip { display: flex; }
+.mesa-ic-item.con-flotante.con-flotante > .mesa-ic-tip, .mesa-ic-item.mesa-ic-item:has(> [aria-expanded="true"]) > .mesa-ic-tip { display: none; }
+.mesa-tv.compacta .mesa-ic-item > .mesa-ic-tip { display: none; }
+.mesa-boton[aria-disabled="true"] { cursor: not-allowed; opacity: .4; }
+/* La fila de «Pinceles del Máster», a la derecha de su botón; sus letreros, debajo de cada pincel para no taparse */
+.mesa-pinceles {
+  position: absolute; left: calc(100% + 14px); top: -6px; z-index: 30; display: flex; gap: 4px; padding: 6px;
+  background: linear-gradient(180deg, var(--t-16120e), var(--t-0c0a08)); border: 1px solid var(--t-5e4c2c);
+  box-shadow: inset 0 0 0 2px var(--t-0b0907), inset 0 0 0 3px var(--t-33291a), 10px 0 30px rgba(0, 0, 0, .7);
+  animation: mesa-cajon .16s ease-out;
+}
+.mesa-pinceles .mesa-boton { width: 40px; height: 40px; }
+.mesa-pinceles .mesa-ic-tip { left: 50%; top: calc(100% + 10px); transform: translateX(-50%); }
+/* El pie de un cajón: lo mismo en su pantalla completa */
+.mesa-cajon-pie { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--t-33291a); }
 /* Los controles de siempre, en icono: deshacer en columna, el reloj, quién eres, la campaña y los ajustes */
 .mesa-riel .deshacer { flex-direction: column; }
 .mesa-riel .deshacer-btn { width: 40px; height: 24px; }
@@ -244,7 +268,7 @@
 .mesa-tv.compacta .mesa-riel::-webkit-scrollbar { display: none; }
 .mesa-tv.compacta .mesa-riel-pie { margin-top: 0; }
 .mesa-riel .mesa-tv-ajustes > .mesa-tv-menu { right: auto; top: auto; left: calc(100% + 14px); bottom: -8px; z-index: 30; }
-.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
+.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .mesa-pinceles, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
   position: fixed; left: calc(var(--riel) + 8px) !important; right: auto !important; top: 12px !important; bottom: auto !important;
   max-width: calc(100% - var(--riel) - 16px); max-height: calc(100% - var(--barra) - 24px) !important; box-sizing: border-box; overflow-y: auto;
 }
@@ -256,7 +280,7 @@
 .lienzo.compacto .chat-pestana.on { right: min(404px, calc(100% - 18px)); }
 
 /* ── Escenas del tablero (B1, M-1b; diseno/Tablero.dc.html §1) ── */
-.mesa-tv-cajon.escenas { top: 12px; bottom: calc(var(--barra) + 52px); width: 340px; padding: 0; display: flex; }
+.mesa-tv-cajon.escenas { top: 12px; bottom: calc(var(--barra) + 52px); width: 340px; padding: 0; display: flex; flex-direction: column; }
 .esc-cajon { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .esc-cab { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 10px; border-bottom: 1px solid var(--t-33291a); }
 .esc-cab b { font: 600 16px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }
@@ -656,7 +680,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-tv:has(.mesa-tv-ini):has(.mesa-tv-cinta):has(.mesa-tv-pausa) .mesa-tv-apunta { top: 232px; }
 
 /* La pestaña «Criaturas» y el bloque de una criatura del mapa */
-.mesa-tv-cajon.cri { top: 12px; bottom: calc(var(--barra) + 52px); width: 320px; padding: 0; display: flex; }
+.mesa-tv-cajon.cri { top: 12px; bottom: calc(var(--barra) + 52px); width: 320px; padding: 0; display: flex; flex-direction: column; }
 .mesa-cri { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .mesa-cri-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 10px; border-bottom: 1px solid var(--t-33291a); }
 .mesa-cri-cab b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 600 16px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }

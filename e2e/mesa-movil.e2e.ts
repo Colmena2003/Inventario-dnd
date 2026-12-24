@@ -56,13 +56,15 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
     await riel.locator('.ajustes button').first().click();
     await seVeEntera(page.locator('.config-panel'));
     await page.keyboard.press('Escape');
-    await riel.getByRole('button', { name: 'Ajustes del mapa', exact: true }).click();
-    await seVeEntera(page.getByRole('menu', { name: 'Ajustes del mapa' }));
+    await riel.getByRole('button', { name: 'Vista del mapa', exact: true }).click();
+    await seVeEntera(page.getByRole('menu', { name: 'Vista del mapa' }));
     await page.keyboard.press('Escape');
-    await riel.getByRole('button', { name: 'Preparar la partida' }).click();
+    await riel.getByRole('button', { name: 'Más del Máster' }).click();
     await seVeEntera(page.locator('.mesa-riel-menu'));
     await page.keyboard.press('Escape');
     for (const h of ['Niebla', 'Muros y luces', 'Figuras']) {
+      await riel.getByRole('button', { name: 'Pinceles del Máster' }).click();
+      await seVeEntera(riel.locator('.mesa-pinceles'));
       await riel.getByRole('button', { name: h, exact: true }).click();
       await seVeEntera(riel.locator('.mn-paleta'));
     }

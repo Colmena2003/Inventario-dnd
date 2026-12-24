@@ -59,6 +59,7 @@ test('la niebla tapa al jugador lo de debajo y se destapa a trozos', async ({ br
   });
 
   await test.step('el Máster tapa todo: la jugadora deja de ver al lobo, pero no su ficha', async () => {
+    await dm.getByRole('button', { name: 'Pinceles del Máster' }).click();
     await dm.getByRole('button', { name: 'Niebla', exact: true }).click();
     await dm.getByRole('button', { name: 'Tapar todo', exact: true }).click();
     await expect(loboJug).toHaveCount(0);

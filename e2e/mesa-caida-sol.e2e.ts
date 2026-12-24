@@ -90,7 +90,7 @@ test('caerse planeando o de golpe, y el sol de lleno', async ({ browser }) => {
     await jabalinas.hover();
     await expect(jug.getByRole('tooltip')).toContainText('Contra Lobo');
     await expect(jug.getByRole('tooltip')).not.toContainText('a pleno sol');
-    await dm.getByRole('button', { name: 'Ajustes del mapa', exact: true }).click();
+    await dm.getByRole('button', { name: 'Vista del mapa', exact: true }).click();
     const sol = dm.getByRole('switch', { name: 'Da el sol de lleno' });
     await sol.click();
     await expect(sol).toHaveAttribute('aria-checked', 'true');
@@ -99,7 +99,7 @@ test('caerse planeando o de golpe, y el sol de lleno', async ({ browser }) => {
     await expect(jug.getByRole('tooltip')).toContainText('Sunlight Sensitivity: a pleno sol');
     if (process.env.CAPTURA) { await jug.screenshot({ path: process.env.CAPTURA.replace('.png', '-sol.png') }); await dm.screenshot({ path: process.env.CAPTURA.replace('.png', '-dm.png') }); }
     await dm.reload();
-    await dm.getByRole('button', { name: 'Ajustes del mapa', exact: true }).click();
+    await dm.getByRole('button', { name: 'Vista del mapa', exact: true }).click();
     await expect(sol).toHaveAttribute('aria-checked', 'true');
   });
   expect(errores).toEqual([]);

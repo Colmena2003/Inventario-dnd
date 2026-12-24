@@ -180,8 +180,9 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
   });
 
   await test.step('crear una habilidad en el bestiario, poner dos fichas y publicar desde la segunda', async () => {
-    await dm.getByRole('button', { name: 'Preparar la partida' }).click();
-    await dm.getByRole('menuitem', { name: /^Bestiario/ }).click();
+    // El bestiario se abre desde el pie del cajón de criaturas (ya no se repite en «Más del Máster»)
+    await dm.getByRole('button', { name: 'Criaturas', exact: true }).click();
+    await dm.getByRole('dialog', { name: 'Criaturas' }).getByRole('button', { name: 'Bestiario ›' }).click();
     await dm.getByRole('button', { name: 'Nueva criatura', exact: true }).click();
     // El bestiario del Máster abre el taller de criaturas (ui/criatura/TallerCriatura.tsx)
     const taller = dm.getByRole('dialog', { name: 'Nueva criatura' });
