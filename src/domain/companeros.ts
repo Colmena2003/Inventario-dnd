@@ -6,6 +6,7 @@
 // abajo, con los números de su rasgo. Leído de clases.json, salvo la activación del cañón de 2024, que el compendio no
 // trae (dnd2024.wikidot.com, «Eldritch Cannon», consultado el 2026-12-22).
 
+import { clasesDeRegla } from './reglas';
 import { valorDesafio } from './bestiario';
 import { fichaInvocada, type DatosLanzamiento, type EntradaCriatura, type FichaCompendio } from './compendioCriaturas';
 import { modificacionesDe } from './companeroReanimado';
@@ -234,7 +235,7 @@ function poderDivino(x: Contexto, tipo: string): BotonCompanero[] {
   }] : [];
 }
 
-const nivelDe = (p: Pick<Personaje, 'clases'>, re: RegExp) => p.clases.reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0);
+const nivelDe = (p: Pick<Personaje, 'clases'>, re: RegExp) => clasesDeRegla(p).reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
 export interface TraeCompanero {
   opciones: OpcionInvocacion[];

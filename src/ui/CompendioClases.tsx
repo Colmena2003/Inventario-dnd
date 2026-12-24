@@ -21,7 +21,7 @@ import { ICONO_CLASE } from './iconosJuego';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { TextoRasgo } from './TablasRasgo';
 
-const PROGRESION = { completo: 'Lanzador completo', medio: 'Medio lanzador', tercio: 'Un tercio de lanzador', pacto: 'Magia de pacto', artifice: 'Medio lanzador' };
+const PROGRESION = { completo: 'Lanzador completo', medio: 'Medio lanzador', tercio: 'Un tercio de lanzador', pacto: 'Magia de pacto', artifice: 'Medio lanzador', propia: 'espacios propios' };
 
 const normal = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
 

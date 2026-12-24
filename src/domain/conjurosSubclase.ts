@@ -222,7 +222,7 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
     if (!lista.some((x) => x.ficha.id === ficha.id)) lista.push({ origen, fuente, ficha, ...(gratis ? { gratis } : {}), ...(car ? { car } : {}) });
   };
   for (const c of p.clases) {
-    const clase = claseDelCompendio(cat.clases, c.clase, cat.edicion);
+    const clase = claseDelCompendio(cat.clases, c, cat.edicion);
     if (!clase) continue;
     vigentes.add(clase.id);
     const deClase: FuenteConjuro = { tipo: 'clase', nombre: clase.nombre };
@@ -317,7 +317,7 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
  */
 export function elegirOpcionConjuros(cat: Parameters<typeof conConjurosDeSubclase>[0], p: Personaje, i: number, opcion: string, ids: () => string): Personaje {
   const c = p.clases[i];
-  const sub = c && claseDelCompendio(cat.clases, c.clase, cat.edicion)?.subclases?.find((s) => s.id === c.subclaseId);
+  const sub = c && claseDelCompendio(cat.clases, c, cat.edicion)?.subclases?.find((s) => s.id === c.subclaseId);
   const regla = reglaDeConjuros(sub);
   if (!sub || !regla || c.nivel < regla.nivel) return p;
   const antes = rasgoElegido(p, sub, regla);

@@ -1,12 +1,13 @@
 // Hoja derivada: las estadísticas del personaje con todo lo que le cambian sus objetos activos, su hambre
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
+import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
 import { alcanceArma, type AlcanceArma } from './alcances';
 import { CRITICO_MIN, type AjusteDados, type CritDano, type Modo } from './dados';
 import type { EfectoAtaque } from './tipos';
-import { ABREV_CAR, datosClase, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
+import { ABREV_CAR, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, esquivaCon, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
 import { armaDeMonje, mediaDado } from './armasMonje';
@@ -24,7 +25,7 @@ import {
 } from './efectos';
 import { conAjusteD20, conVentaja } from './efectos';
 import { conDragon } from './circulosDruida';
-import {
+import { clasesDeRegla,
   conArmaduraPesada, FURIA,
   bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
   type EstadoSaciedad, type TramoCarga,
@@ -185,11 +186,12 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const edicion = edicionPj(e, p0);
   // Los pasivos de clase (Crítico mejorado, Alma de diamante…) y las auras de paladín cercanas (pasivasClase.ts)
   // En forma salvaje, también las pasivas de la bestia que la ficha sabe aplicar (Olfato agudo, Tácticas de manada…)
-  const mods = [...modsDe(activos), ...modsEfectos(conEfectos), ...modsHabilidades(p), ...modsPasivasClase(p, edicion), ...modsPasivasNivel(e, p, edicion), ...auras(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
+  const deObjetos = [...modsDe(activos), ...modsEfectos(conEfectos)];
+  const mods = [...deObjetos, ...modsHabilidades(p, deObjetos), ...modsPasivasClase(p, edicion), ...modsPasivasNivel(e, p, edicion), ...auras(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
-  const clase = datosClase(p.clases[0]?.clase ?? '');
-  const todasClases = p.clases.map((c) => datosClase(c.clase)).filter((c) => c != null);
+  const clase = datosDeClase(p, p.clases[0]);
+  const todasClases = p.clases.map((c) => datosDeClase(p, c)).filter((c) => c != null);
   const tamano: Tamano = p.tamano ?? (RAZA_PEQUENA.test(p.raza) ? 'pequeño' : 'mediano');
   // Sin la regla del hambre en la campaña, nadie pasa hambre
   const sac = estadoSaciedad(usa(e, 'hambre') ? p.saciedad : SACIEDAD_MAX);
@@ -294,7 +296,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   let iniciativa = desvPrueba('des', aplicar(valor(mod.des, 'DES'), mods, ['iniciativa', 'pruebas:todas', 'prueba:des']));
   iniciativa = marcarTodas(marcarTodas(iniciativa, 'desv', cond.desvIniciativa), 'vent', cond.ventIniciativa);
   // Los rasgos de iniciativa con la regla de la edición del personaje; los «puedes sumar» que restarían, no se suman
-  const nivelGuerrero = p.clases.filter((c) => /guerrer|fighter/i.test(c.clase)).reduce((t, c) => t + c.nivel, 0);
+  const nivelGuerrero = clasesDeRegla(p).filter((c) => /guerrer|fighter/i.test(c.clase)).reduce((t, c) => t + c.nivel, 0);
   const iniciativaRasgos = rasgosIniciativa(p, { edicion, mod, prof, activos, ...(nivelGuerrero ? { nivelGuerrero } : {}) });
   for (const r of iniciativaRasgos) {
     if (r.efecto === 'suma' && r.valor && !(r.opcional && r.valor < 0)) iniciativa = sumar(iniciativa, r.origen, r.valor);
@@ -756,7 +758,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   // [2024] Maestría con armas: su efecto en la tarjeta si ha elegido este tipo de arma (maestrias.ts)
   const prop = competente ? maestriaDeArma(h.p, o) : null;
   const efMaestria = prop ? efectoMaestria(prop, { mod: m, competencia: h.competencia.total, tipoDano: o.tipoDano }) : null;
-  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? [])];
+  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? []), ...golpesCaseros(h.p, h.mod, distancia)];
   if (prop) notas.push(`Maestría: ${prop}`);
 
   const n = danoMod.total;

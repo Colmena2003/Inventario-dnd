@@ -190,7 +190,7 @@ function useClasesCompendio(): EntradaClase[] {
 function SelectorSubclase({ p, i, cambiar, clases }: Sec & { i: number; clases: EntradaClase[] }) {
   const { estado } = useCofre();
   const c = p.clases[i];
-  const deCompendio = claseDelCompendio(clases, c.clase, edicionPj(estado, p));
+  const deCompendio = claseDelCompendio(clases, c, edicionPj(estado, p));
   if (!deCompendio?.subclases?.length) return null;
   const nivel = deCompendio.nivelSubclase ?? 3;
   const elegida = deCompendio.subclases.find((s) => s.id === c.subclaseId);

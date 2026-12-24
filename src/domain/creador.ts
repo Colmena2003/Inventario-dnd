@@ -4,6 +4,7 @@
 // decisiones). La edición de los conjuros se elige aparte de la de las reglas. Puro; los ids se dan desde fuera.
 // (creadorConjuro.ts es otra cosa: el editor de conjuros caseros.)
 
+import { conCaseras } from './clasesCaseras';
 import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
 import { conTamanoDeNivel } from './usosRaza';
@@ -11,7 +12,7 @@ import { anadirEntrada, rasgoDeEntrada, rasgosDeOpcionesDote, tamanoDeRaza, type
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
-import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type EleccionDote, type Ganancia } from './progresion';
+import { entradaDeClase, aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type EleccionDote, type Ganancia } from './progresion';
 import { conCaracteristica, faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOtorgados';
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
@@ -56,6 +57,9 @@ export interface Borrador {
   nivel: number;
   /** Clases adicionales (multiclase), en el orden en que se toman. */
   extras?: ClaseExtra[];
+  /** Homebrew: las clases y subclases caseras que se le han añadido (clasesCaseras.ts). */
+  clasesCaseras?: Personaje['clasesCaseras'];
+  subclasesCaseras?: Personaje['subclasesCaseras'];
   /** Regla de la casa: añadir clases sin cumplir sus requisitos de característica. */
   sinRequisitos?: boolean;
   /** Lo decidido en cada nivel: `niveles[0]` es el nivel 1 (con las habilidades de la clase), `niveles[6]` el 7. */
@@ -95,9 +99,9 @@ export const PASOS: { id: Paso; nombre: string }[] = [
 ];
 
 /** El compendio de las reglas del borrador, con los conjuros de su edición de conjuros si es otra. */
-export function catalogoDeBorrador(lista: EntradaCompendio[], b: Pick<Borrador, 'edicion' | 'edicionConjuros'>): Catalogo {
+export function catalogoDeBorrador(lista: EntradaCompendio[], b: Pick<Borrador, 'edicion' | 'edicionConjuros' | 'clasesCaseras' | 'subclasesCaseras'>): Catalogo {
   const c = catalogoDe(lista, b.edicion ?? '2014');
-  return b.edicionConjuros && b.edicionConjuros !== c.edicion ? { ...c, conjuros: catalogoDe(lista, b.edicionConjuros).conjuros } : c;
+  return conCaseras(b.edicionConjuros && b.edicionConjuros !== c.edicion ? { ...c, conjuros: catalogoDe(lista, b.edicionConjuros).conjuros } : c, b);
 }
 
 /** Cambia la edición de las reglas: lo que depende de ella (clase, origen, conjuros, equipo) se vacía; la identidad y las tiradas no. */
@@ -279,9 +283,9 @@ export interface RecorridoClase {
 
 /** La entrada de clase con su nivel actualizado, sin aplicar nada: para seguir el recorrido cuando un nivel está incompleto. */
 const conNivelAproximado = (p: Personaje, clase: EntradaClase, nivel: number, subclaseId?: string): Personaje => {
-  const entrada = { clase: clase.nombre, nivel, ...(subclaseId ? { subclaseId } : {}) };
-  const existe = p.clases.some((c) => claseDelCompendio([clase], c.clase, clase.version));
-  return { ...p, clases: existe ? p.clases.map((c) => (claseDelCompendio([clase], c.clase, clase.version) ? { ...c, ...entrada } : c)) : [...p.clases, entrada] };
+  const entrada = { ...entradaDeClase(clase, nivel), ...(subclaseId ? { subclaseId } : {}) };
+  const existe = p.clases.some((c) => claseDelCompendio([clase], c, clase.version));
+  return { ...p, clases: existe ? p.clases.map((c) => (claseDelCompendio([clase], c, clase.version) ? { ...c, ...entrada } : c)) : [...p.clases, entrada] };
 };
 
 /**
@@ -535,6 +539,7 @@ function base(e: Estado, b: Borrador, cat: Catalogo, el: Elegido, ids: () => str
     ...(b.descripcion?.trim() ? { descripcion: b.descripcion.trim() } : {}),
     ...(b.edicion ? { edicion: b.edicion, edicionConjuros: b.edicionConjuros ?? b.edicion } : {}),
     ...(b.tasha && b.edicion ? { tasha: true } : {}),
+    ...(b.clasesCaseras?.length ? { clasesCaseras: b.clasesCaseras } : {}), ...(b.subclasesCaseras?.length ? { subclasesCaseras: b.subclasesCaseras } : {}),
     raza: el.raza?.nombre ?? '', ...(el.raza ? { velocidad: el.raza.velocidad, tamano: tamanoDeRaza(razaEfectiva(b, el.raza) ?? el.raza, b.raza) } : {}),
     ...(el.trasfondo ? { trasfondo: el.trasfondo.nombre } : {}),
     ...(b.idiomas?.length ? { idiomas: [...b.idiomas] } : {}),
@@ -611,7 +616,7 @@ export function vistaPrevia(e: Estado, b: Borrador, cat: Catalogo): Personaje {
   }
   if (acum.clases.length) return conEleccionDeOrigen(acum, b.raza?.deRaza);
   const pv = Math.max(1, el.clase.dadoGolpe + modificador(p.con));
-  return { ...acum, clases: [{ clase: el.clase.nombre, nivel: 1 }], pvMax: pv, pvActual: pv };
+  return { ...acum, clases: [entradaDeClase(el.clase, 1)], pvMax: pv, pvActual: pv };
 }
 
 export function borradorVacio(e: Estado): Borrador {

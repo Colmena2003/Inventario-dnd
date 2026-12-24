@@ -15,7 +15,7 @@ import { hoja } from './hoja';
 import { dadoSuperioridad } from './maniobras';
 import { superioridad } from './mejorasAtaque';
 import { piesActores } from './proteger';
-import { bonoCompetencia, nivelTotal } from './reglas';
+import { clasesDeRegla, bonoCompetencia, nivelTotal } from './reglas';
 import { norm } from './texto';
 import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
 
@@ -54,7 +54,7 @@ const supera = ({ c }: Ctx, aviso?: string) => (c.salvacion && total(c.t) < c.sa
 const conSuperioridad = ({ p }: Ctx): RespuestaAutomatica | null => {
   const s = superioridad(p);
   if (!s || (s.h.usos ?? s.max) <= 0) return null;
-  const n = p.clases.reduce((x, k) => (/^(?:guerrero|fighter)$/.test(norm(k.clase)) ? x + k.nivel : x), 0);
+  const n = clasesDeRegla(p).reduce((x, k) => (/^(?:guerrero|fighter)$/.test(norm(k.clase)) ? x + k.nivel : x), 0);
   return prueba({ tirada: 'd20', cantidad: dadoSuperioridad(n) }, { gastos: [{ tipo: 'usos', habilidadId: s.h.id, max: s.max }] });
 };
 /** Convergent Future: lo que tiene que valer el d20 para que un aliado la supere por los pelos o un enemigo se quede a uno. */
@@ -72,7 +72,7 @@ const deOtro = (p: Personaje, re: RegExp, deQue: string): Pick<RespuestaAutomati
   const h = p.habilidades?.find((x) => !x.conjuro && re.test(norm(x.nombre)));
   return h?.usosMax && (h.usos ?? h.usosMax) > 0 ? { gastos: [{ tipo: 'usos', habilidadId: h.id, max: h.usosMax }], deQue } : null;
 };
-const nivelEn = (p: Personaje, re: RegExp) => p.clases.reduce((n, k) => (re.test(norm(k.clase)) ? n + k.nivel : n), 0);
+const nivelEn = (p: Personaje, re: RegExp) => clasesDeRegla(p).reduce((n, k) => (re.test(norm(k.clase)) ? n + k.nivel : n), 0);
 const deQuien = ({ p, c }: Ctx) => (c.de === p.id ? 'mia' as const : 'aliado' as const);
 const queEs = ({ c }: Ctx) => (c.salvacion ? 'salvacion' as const : 'prueba' as const);
 const esUno = ({ c }: Ctx) => { const i = indiceD20(c.t); return i >= 0 && c.t.dados[i]?.valor === 1; };

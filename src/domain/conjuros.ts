@@ -1,6 +1,8 @@
 // Espacios de conjuro [5e]: cuántos tiene cada personaje por nivel según sus clases (con las reglas de
 // multiclase), cuántos ha gastado y la magia del pacto del brujo, que va aparte y vuelve con un descanso corto.
 
+import { claseCaseraDe, esIdCasero, preparadosCaseros } from './rasgosCaseros';
+import { clasesDeRegla } from './reglas';
 import { norm } from './texto';
 import { espaciosDeObjetos, gastarGratisObjeto, rasgoDe } from './conjurosObjeto';
 import { EDICION_DEFECTO, edicionPj, type Edicion } from './ediciones';
@@ -39,6 +41,11 @@ const lanzador = (clase: string, subclase?: string, subclaseId?: string): Lanzad
     // [AU] El Guerrero de las artes místicas (monje) también lanza como un tercio
     : /^(monje|monk)/i.test(clase.trim()) && /mystic[- ]arts|artes m[ií]sticas/i.test(`${subclase ?? ''} ${subclaseId ?? ''}`) ? 'tercio' : undefined);
 
+type Clase = Personaje['clases'][number];
+/** Cómo lanza una de sus clases; la casera, como diga su ficha. */
+const tipoLanzador = (p: Partial<Pick<Personaje, 'clasesCaseras'>>, c: Clase): Lanzador | 'propia' | undefined =>
+  (c.casera ? claseCaseraDe(p, c)?.magia?.progresion : lanzador(c.clase, esIdCasero(c.subclaseId) ? undefined : c.subclase, c.subclaseId));
+
 /** La edición con la que cuenta sus espacios: la suya; si no la trae, la que se pase (la de la campaña). */
 const edDe = (p: Personaje, ed?: Edicion): Edicion => p.edicion ?? ed ?? EDICION_DEFECTO;
 
@@ -49,7 +56,7 @@ const edDe = (p: Personaje, ed?: Edicion): Edicion => p.edicion ?? ed ?? EDICION
  */
 function nivelLanzador(p: Personaje, ed: Edicion): number {
   const medio = (nivel: number) => (ed === '2024' ? Math.ceil(nivel / 2) : Math.floor(nivel / 2));
-  const lanzan = p.clases.map((c) => ({ ...c, t: lanzador(c.clase, c.subclase, c.subclaseId) })).filter((c) => c.t && c.t !== 'pacto');
+  const lanzan = p.clases.map((c) => ({ ...c, t: tipoLanzador(p, c) })).filter((c) => c.t && c.t !== 'pacto' && c.t !== 'propia');
   if (lanzan.length === 1) {
     // Con una sola clase lanzadora, un paladín o explorador de 2014 empieza a nivel 2 (el de 2024, a nivel 1)
     const c = lanzan[0];
@@ -69,15 +76,24 @@ function nivelLanzador(p: Personaje, ed: Edicion): number {
 export function espaciosMax(p: Personaje, ed?: Edicion): number[] {
   if (p.espaciosMax?.some((n) => n > 0)) return p.espaciosMax.map((n) => Math.max(0, Math.floor(n || 0)));
   // Un único lanzador de un tercio usa su tabla propia; si comparte magia con otras clases, suman sus niveles entre tres
-  const lanza = p.clases.filter((c) => { const t = lanzador(c.clase, c.subclase, c.subclaseId); return t && t !== 'pacto'; });
-  if (lanza.length === 1 && lanzador(lanza[0].clase, lanza[0].subclase, lanza[0].subclaseId) === 'tercio') return TABLA_TERCIO[Math.min(20, lanza[0].nivel) - 1] ?? [];
+  const lanza = p.clases.filter((c) => { const t = tipoLanzador(p, c); return t && t !== 'pacto' && t !== 'propia'; });
+  if (lanza.length === 1 && tipoLanzador(p, lanza[0]) === 'tercio') return conPropios(p, TABLA_TERCIO[Math.min(20, lanza[0].nivel) - 1] ?? []);
   const nivel = Math.min(20, nivelLanzador(p, edDe(p, ed)));
-  return nivel > 0 ? TABLA[nivel - 1] : [];
+  return conPropios(p, nivel > 0 ? TABLA[nivel - 1] : []);
+}
+
+/** Una clase casera con su propia tabla de espacios los suma aparte de los de las demás. */
+function conPropios(p: Personaje, base: number[]): number[] {
+  const filas = p.clases.flatMap((c) => { const m = claseCaseraDe(p, c)?.magia; return m?.progresion === 'propia' ? [m.espacios?.[Math.min(20, c.nivel) - 1] ?? []] : []; });
+  if (!filas.length) return base;
+  const r = Array.from({ length: 9 }, (_, i) => [base, ...filas].reduce((s, f) => s + Math.max(0, Math.floor(f[i] || 0)), 0));
+  while (r.length && !r[r.length - 1]) r.pop();
+  return r;
 }
 
 /** [5e] Magia del pacto: cuántos espacios y de qué nivel, según el nivel de brujo. */
 export function pacto(p: Personaje): { espacios: number; nivel: number } | null {
-  const brujo = p.clases.filter((c) => lanzador(c.clase) === 'pacto').reduce((s, c) => s + c.nivel, 0);
+  const brujo = p.clases.filter((c) => tipoLanzador(p, c) === 'pacto').reduce((s, c) => s + c.nivel, 0);
   if (!brujo) return null;
   return {
     espacios: brujo >= 17 ? 4 : brujo >= 11 ? 3 : brujo >= 2 ? 2 : 1,
@@ -186,10 +202,15 @@ const PREPARAN_2014: [RegExp, number][] = [[/^(cl[eé]rig|druid|mag[oa])/i, 1], 
  * Cuántos conjuros puede tener preparados, sumando sus clases, o null si no prepara (un bardo de 2014: sus
  * conjuros aprendidos están siempre listos). Es una guía: la ficha avisa al pasarse, no lo impide.
  */
-export function preparadosMax(p: Pick<Personaje, 'clases'>, edicion: Edicion, modificador: number): number | null {
+export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Personaje, 'clasesCaseras'>>, edicion: Edicion, modificador: number): number | null {
   let total: number | null = null;
   for (const c of p.clases) {
     const nivel = Math.max(1, Math.min(20, c.nivel));
+    if (c.casera) {
+      const x = claseCaseraDe(p, c), m = x?.magia;
+      if (m && m.modo !== 'conocidos' && m.conjuros) total = (total ?? 0) + preparadosCaseros(x, nivel, modificador);
+      continue;
+    }
     if (edicion === '2024') {
       const tabla = PREPARADOS_2024.find(([re]) => re.test(c.clase.trim()))?.[1];
       if (tabla) total = (total ?? 0) + tabla[nivel - 1];
@@ -268,7 +289,7 @@ const costeKi = (h: Pick<HabilidadPj, 'usosMax'> & Partial<Pick<HabilidadPj, 'co
 function reservaKi(p: Personaje): { id: string; max: number; quedan: number } | null {
   const h = p.habilidades?.find((x) => !x.conjuro && /^(?:ki|puntos? de (?:ki|foco)|ki points?|monk's focus|focus points?)$/.test(norm(x.nombre)));
   if (!h) return null;
-  const max = h.usosMax ?? p.clases.reduce((n, c) => (/^(?:monje|monk)/.test(norm(c.clase)) ? n + c.nivel : n), 0);
+  const max = h.usosMax ?? clasesDeRegla(p).reduce((n, c) => (/^(?:monje|monk)/.test(norm(c.clase)) ? n + c.nivel : n), 0);
   return { id: h.id, max, quedan: h.usos ?? max };
 }
 

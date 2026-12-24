@@ -12,6 +12,7 @@
 // Si un personaje no tiene ninguna clase conocida (compañeros, criaturas, clases caseras), no se sabe con qué armas o
 // armaduras es competente y cuenta como competente con todas, como antes de C-3.2.
 
+import { esIdCasero } from './rasgosCaseros';
 import { ARMAS } from './catalogo';
 import type { Edicion } from './ediciones';
 import { equipoDelDescanso, vaDeOtraVariante } from './elegirRaza';
@@ -204,12 +205,14 @@ export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' |
   // Las de sus clases: la primera entera, las demás las de multiclase
   let conocidas = false;
   p.clases.forEach((c, i) => {
+    // Las de una clase casera van en su rasgo «Competencias de…»
+    if (c.casera) { conocidas = true; return; }
     const t = CLASES_EQUIPO.find((x) => x.re.test(c.clase.trim()));
     if (!t) return;
     conocidas = true;
     sumarLista(leerCompetencias(i === 0 ? t[edicion] : competenciasMulticlase({ ingles: t.ingles }, edicion).texto));
   });
-  for (const c of p.clases) for (const x of SUBCLASES_EQUIPO) if (c.subclase && x.clase.test(c.clase.trim()) && x.re.test(c.subclase)) sumarLista(leerCompetencias(x.texto));
+  for (const c of p.clases) for (const x of SUBCLASES_EQUIPO) if (c.subclase && !c.casera && !esIdCasero(c.subclaseId) && x.clase.test(c.clase.trim()) && x.re.test(c.subclase)) sumarLista(leerCompetencias(x.texto));
   if (edicion === '2014') for (const x of RAZAS_EQUIPO) if (x.re.test(p.raza ?? '')) sumarLista(leerCompetencias(x.texto));
   for (const h of habs) {
     const id = h.compendioId ?? '';

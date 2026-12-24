@@ -4,6 +4,7 @@
 // de la clase, de la raza y de los nombres de sus rasgos. Un rasgo de arma natural manda sobre la tabla de razas:
 // si trae dados («Garras», daño 1d4 cortante), se usan esos.
 
+import { clasesDeRegla } from './reglas';
 import type { Edicion } from './ediciones';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
 import { sinAcentos as norm } from './texto';
@@ -91,7 +92,7 @@ export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarm
   const sinArma = (h: HabilidadPj | undefined) => (h?.mecanicas?.some((m) => m.tipo === 'arma') ? undefined : h);
   // Lo que solo vale mientras dura se mira en sus efectos y condiciones: «Furia», «Brazos astrales»
   const activo = (re: RegExp) => [...(p.efectos ?? []).map((x) => x.nombre), ...p.condiciones].some((x) => re.test(norm(x)));
-  const nivelMonje = p.clases.filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
+  const nivelMonje = clasesDeRegla(p).filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
 
   const notas: string[] = [];
   let cars: Caracteristica[] = ['fue'];

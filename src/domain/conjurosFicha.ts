@@ -28,7 +28,7 @@ export function conjurosEnFicha(cat: Pick<Catalogo, 'conjuros'>, p: Pick<Persona
 /** El recorrido de una clase del personaje hasta su nivel actual, con lo que da cada nivel (solo cuenta lo de conjuros y la subclase). */
 function recorridoDeFicha(cat: Catalogo, p: Personaje, indice: number): RecorridoClase | null {
   const c = p.clases[indice];
-  const clase = claseDelCompendio(cat.clases, c.clase, cat.edicion);
+  const clase = claseDelCompendio(cat.clases, c, cat.edicion);
   if (!clase || c.nivel < 1) return null;
   const tope = nivelMaxConjuro(clase, c.nivel);
   const pasos = Array.from({ length: Math.min(20, c.nivel) }, (_, i): PasoDeNivel => ({

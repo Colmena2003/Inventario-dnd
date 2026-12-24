@@ -19,7 +19,7 @@ import { hoja, type Hoja } from './hoja';
 import { superioridad } from './mejorasAtaque';
 import { recetaDe } from './rasgosAuto';
 import { espacioPara } from './reacciones';
-import { FURIA, primerNombre } from './reglas';
+import { clasesDeRegla, FURIA, primerNombre } from './reglas';
 import { norm } from './texto';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 import type { DetalleGolpe, ParteGolpe } from './ventanaRespuesta';
@@ -211,7 +211,7 @@ export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe):
     if (def.hace === 'desvia') { r.push(...desvios(e, p, h, def, ed, d)); continue; }
     if (!duele) continue;
     if (def.ataque && (!golpe || (def.ataque === 'cac' && d.ataque!.distancia))) continue;
-    const x: Ctx = { e, p, h, ed, get hj() { return (hj ??= hoja(e, p)); }, nivel: (re) => p.clases.reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0) };
+    const x: Ctx = { e, p, h, ed, get hj() { return (hj ??= hoja(e, p)); }, nivel: (re) => clasesDeRegla(p).reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0) };
     // El cuerpo astral desvía desde el nivel 11, que es cuando da el rasgo; en 2014 el poder psiónico trae el campo dentro
     if (def.si && !def.si(x, d)) continue;
     const pies = !def.pies ? undefined : def.alAtacante ? (d.atacanteId ? piesActores(e, p.id, d.atacanteId) : undefined) : mia ? undefined : piesActores(e, p.id, d.actorId);

@@ -1,6 +1,7 @@
 // Qué objetos están haciendo efecto y cómo se acumulan sus modificadores. Lo usan las reglas de carga
 // (reglas.ts) y la hoja derivada (hoja.ts).
 
+import { modsCaseros } from './rasgosCaseros';
 import type { Caracteristica, Estado, Modificador, Objeto, ObjetivoMod, Personaje } from './tipos';
 import type { AjusteDados } from './dados';
 import { modsVariables } from './resistenciaVariable';
@@ -34,7 +35,13 @@ export const modsEfectos = (p: Pick<Personaje, 'efectos'>): ModActivo[] =>
   (p.efectos ?? []).flatMap((ef) => ef.modificadores.map((m) => ({ ...m, origen: ef.nombre, objetoId: `efecto:${ef.id}` })));
 
 /** Modificadores permanentes de sus rasgos (dotes, raza…); `objetoId` lleva el id del rasgo con el prefijo «habilidad:». */
-export const modsHabilidades = (p: Personaje): ModActivo[] =>
+export const modsHabilidades = (p: Personaje, demas: ModActivo[] = []): ModActivo[] => {
+  const suyos = modsPropios(p);
+  // Los de los rasgos caseros van al final: sus fórmulas cuentan las características con todo lo demás
+  return [...suyos, ...modsCaseros(p, [...demas, ...suyos])];
+};
+
+const modsPropios = (p: Personaje): ModActivo[] =>
   (p.habilidades ?? []).flatMap((h) => {
     const clase = p.clases.find((c) => c.subclaseId && h.compendioId?.startsWith(`${c.subclaseId}:`));
     // La resistencia o el beneficio que se elige y se cambia (Fiendish Resilience, Transmuter's Stone…), si hay uno
@@ -47,8 +54,10 @@ export const modsHabilidades = (p: Personaje): ModActivo[] =>
     ];
   });
 
+const conPropios = (p: Personaje, otros: ModActivo[]) => [...otros, ...modsHabilidades(p, otros)];
+
 /** Todo lo que cambia la hoja de un personaje: sus objetos activos, sus efectos temporales y sus rasgos. */
-export const modsPersonaje = (e: Estado, p: Personaje): ModActivo[] => [...modsDe(activosDe(e, p.id)), ...modsEfectos(p), ...modsHabilidades(p)];
+export const modsPersonaje = (e: Estado, p: Personaje): ModActivo[] => conPropios(p, [...modsDe(activosDe(e, p.id)), ...modsEfectos(p)]);
 
 export type Fuente = { origen: string; valor: number; fijado?: boolean };
 

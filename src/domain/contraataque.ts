@@ -7,6 +7,7 @@
 //   · con un conjuro: Hellish Rebuke.
 // Aquí solo se dice cuáles se pueden usar; el ataque, el rasgo y el conjuro son los de siempre.
 
+import { clasesDeRegla } from './reglas';
 import { sinRazaSeparada } from './usosRaza';
 import { actorDe } from './actor';
 import { agotadoRecurso } from './economia';
@@ -119,7 +120,7 @@ export function contraataquesPendientes(e: Estado, personajeId: string, ahora: n
 /** Con qué se puede devolver ese golpe: sus armas cuerpo a cuerpo que lleguen. El Riposte lleva su dado de superioridad en el daño. */
 export function armasContra(e: Estado, p: Personaje, c: Contraataque): AtaqueArma[] {
   const pies = piesActores(e, p.id, c.atacanteId);
-  const nivel = p.clases.reduce((n, x) => (/^(?:guerrero|fighter)$/.test(norm(x.clase)) ? n + x.nivel : n), 0);
+  const nivel = clasesDeRegla(p).reduce((n, x) => (/^(?:guerrero|fighter)$/.test(norm(x.clase)) ? n + x.nivel : n), 0);
   return armasOportunidad(e, p)
     .filter((a) => pies === undefined || pies <= Math.max(5, a.alcancePies?.cuerpo ?? 5))
     .map((a) => (c.id === 'riposte' ? { ...a, extras: [...a.extras, { dado: dadoSuperioridad(nivel), ...(a.tipo ? { tipo: a.tipo } : {}), origen: 'Riposte' }] } : a));

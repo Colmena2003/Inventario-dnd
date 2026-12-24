@@ -108,7 +108,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const enMagia = paso?.tipo === 'conjuros';
   const magia = useMemo(() => (cat && g && enMagia ? magiaDeNivel(cat, g, antes, d) : null), [cat, g, enMagia, antes, d]);
   // Clases escritas a mano que no están en el compendio: no se pueden subir desde aquí
-  const sinCompendio = cat ? p.clases.filter((c) => !claseDelCompendio(cat.clases, c.clase, cat.edicion)) : [];
+  const sinCompendio = cat ? p.clases.filter((c) => !claseDelCompendio(cat.clases, c, cat.edicion)) : [];
   const sinPermiso = motivoRehacer(estado, rol?.tipo === 'dm');
   const bajada = useMemo(() => (cat && modo === 'bajar' ? bajadaDe(p, cat, claseId ?? undefined) : null), [cat, modo, p, claseId]);
 

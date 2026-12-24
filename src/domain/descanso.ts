@@ -3,7 +3,7 @@
 // junta además todo lo demás que pasa al descansar y vive en su módulo: hambre (reglas.ts), cargas y usos
 // (uso.ts), efectos que acaban, espacios de conjuro (conjuros.ts) y agotamiento (condiciones.ts).
 
-import { datosClase } from './catalogo';
+import { datosDeClase } from './rasgosCaseros';
 import { descansarAgotamiento } from './condiciones';
 import { descansarEspacios, recuperaEspacios } from './conjuros';
 import { azar, type TipoDado } from './dados';
@@ -15,7 +15,7 @@ import { hoja } from './hoja';
 import { rasgoRacial } from './pasivasRaza';
 import { norm } from './texto';
 import { cambiarPv } from './personajes';
-import { descansar as descansarHambre, primerNombre } from './reglas';
+import { clasesDeRegla, descansar as descansarHambre, primerNombre } from './reglas';
 import type { EfectoTemporal, Estado, Personaje } from './tipos';
 import { aplicarRecarga, descansarEfectos, prepararRecarga, type Descanso, type PlanRecarga } from './uso';
 import { conPersonaje as fijar } from './conPersonaje';
@@ -25,18 +25,20 @@ export const esPresagio = (nombre: string) => /^(portent|presagio)$/i.test(nombr
 
 export type { Descanso };
 
-export type Caras = 6 | 8 | 10 | 12;
+export type Caras = 4 | 6 | 8 | 10 | 12 | 20;
 
-/** Una clase que no está en el catálogo (casera) usa el d8, el más común. */
-export const dadoDeClase = (clase: string): Caras => datosClase(clase)?.dadoGolpe ?? 8;
+type ConClases = Pick<Personaje, 'clases' | 'dadosGolpeUsados'> & Partial<Pick<Personaje, 'clasesCaseras'>>;
+
+/** El de una clase casera lo dice ella; una escrita a mano, sin ficha, usa el d8, el más común. */
+export const dadoDeClase = (p: Partial<Pick<Personaje, 'clasesCaseras'>>, c: Personaje['clases'][number]): Caras => datosDeClase(p, c)?.dadoGolpe ?? 8;
 
 export type GrupoDados = { caras: Caras; total: number; usados: number };
 
 /** Sus dados de golpe agrupados por tipo, del más grande al más pequeño. */
-export function dadosGolpeDe(p: Pick<Personaje, 'clases' | 'dadosGolpeUsados'>): GrupoDados[] {
+export function dadosGolpeDe(p: ConClases): GrupoDados[] {
   const total = new Map<Caras, number>();
   for (const c of p.clases) {
-    const caras = dadoDeClase(c.clase);
+    const caras = dadoDeClase(p, c);
     total.set(caras, (total.get(caras) ?? 0) + Math.max(0, Math.floor(c.nivel || 0)));
   }
   return [...total.entries()]
@@ -45,7 +47,7 @@ export function dadosGolpeDe(p: Pick<Personaje, 'clases' | 'dadosGolpeUsados'>):
     .map(([caras, n]) => ({ caras, total: n, usados: Math.min(n, Math.max(0, Math.floor(p.dadosGolpeUsados?.[caras] ?? 0))) }));
 }
 
-export const dadosQuedan = (p: Pick<Personaje, 'clases' | 'dadosGolpeUsados'>) => dadosGolpeDe(p).reduce((s, g) => s + g.total - g.usados, 0);
+export const dadosQuedan = (p: ConClases) => dadosGolpeDe(p).reduce((s, g) => s + g.total - g.usados, 0);
 
 const usadosDe = (grupos: GrupoDados[]) => {
   const r: Record<string, number> = {};
@@ -189,7 +191,7 @@ export interface PlanDescanso {
  */
 /** «Warlock level plus your Charisma modifier» para él; a los demás (cinco como mucho), la mitad del nivel más su Carisma. */
 export function resistenciaCelestial(e: Estado, p: Personaje, conQuien: readonly string[]): [string, number][] {
-  const nivel = p.clases.reduce((n, c) => (/^(?:brujo|warlock)$/.test(norm(c.clase)) ? n + c.nivel : n), 0), car = hoja(e, p).mod.car;
+  const nivel = clasesDeRegla(p).reduce((n, c) => (/^(?:brujo|warlock)$/.test(norm(c.clase)) ? n + c.nivel : n), 0), car = hoja(e, p).mod.car;
   const otros = conQuien.filter((id) => id !== p.id).slice(0, 5);
   return [[p.id, nivel + car] as [string, number], ...otros.map((id): [string, number] => [id, Math.floor(nivel / 2) + car])].filter(([, n]) => n > 0);
 }

@@ -19,7 +19,7 @@ import { edicionPj } from './ediciones';
 import { yaNoFalla } from './golpesDeClase';
 import { dadoPsi, dadoSuperioridad, dadosSuperioridad, esSuperioridad } from './maniobras';
 import { azar, CASEROS, crearTirada, criticoDe, estiloDe, parsearFormula, rango, total, type Tirada } from './dados';
-import { primerNombre } from './reglas';
+import { clasesDeRegla, primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
 import { heroicaDe, textoHeroica } from './inspiracionHeroica';
 import { quitarEfecto } from './uso';
@@ -40,7 +40,7 @@ export interface MejoraAtaque {
   repite?: true | 'uno';
 }
 
-const nivelGuerrero = (p: Personaje) => p.clases.reduce((n, c) => (/^(guerrero|fighter)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
+const nivelGuerrero = (p: Personaje) => clasesDeRegla(p).reduce((n, c) => (/^(guerrero|fighter)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
 const quedan = (h: HabilidadPj, max: number) => h.usos ?? h.usosMax ?? max;
 const maxDe = (formula: string) => { const f = parsearFormula(formula, CASEROS); return f ? rango(f.seleccion).max + f.modificador : Number(formula) || 0; };
 
@@ -54,7 +54,7 @@ const esPunteria = (h: HabilidadPj) => /^(focused aim|punteria centrada)$/.test(
 const esKi = (h: HabilidadPj) => /^(ki|puntos? de ki|ki points?)$/.test(normalizar(h.nombre));
 const esInspiracionSuya = (h: HabilidadPj) => !h.conjuro && /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(h.nombre));
 const esPsi = (h: HabilidadPj) => /^(psionic power|poder psionico|energia psionica)/.test(normalizar(h.nombre));
-const nivelPicaro = (p: Personaje) => p.clases.reduce((n, c) => (/^(picaro|rogue)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
+const nivelPicaro = (p: Personaje) => clasesDeRegla(p).reduce((n, c) => (/^(picaro|rogue)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
 /** Lo que convierte un fallo en acierto «regardless of its roll» suma de sobra para cualquier CA. */
 const ACIERTA = 30;
 const esInspiracion = (nombre: string) => /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(nombre));
@@ -98,7 +98,7 @@ export function mejorasAtaque(e: Estado, personajeId: string): MejoraAtaque[] {
   }
   const bardo = (p.habilidades ?? []).find(esInspiracionSuya);
   if (bardo && edicionPj(e, p) === '2024' && tiene(/^peerless skill$/) && quedan(bardo, bardo.usosMax ?? 0) > 0) {
-    const dado = `1d${dadoBardo(p.clases.reduce((n, c) => (/^(bardo|bard)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0))}`;
+    const dado = `1d${dadoBardo(clasesDeRegla(p).reduce((n, c) => (/^(bardo|bard)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0))}`;
     r.push({ id: 'pericia', nombre: 'Pericia sin par', formula: dado, max: maxDe(dado), texto: `Gasta una Inspiración bárdica: suma ${dado} al ataque` });
   }
   const suerte = tiene(/^stroke of luck$/);

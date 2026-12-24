@@ -5,6 +5,7 @@
 //     crea una vez por descanso largo. El daño va primero al escudo y lo que sobra, a los PV temporales y a los PV.
 //   · Bastion of Law: tantos d8 como puntos de hechicería. Los gasta quien lo lleva al recibir daño (proteger.ts).
 
+import { clasesDeRegla } from './reglas';
 import { conPersonaje } from './conPersonaje';
 import { edicionPj } from './ediciones';
 import { hoja } from './hoja';
@@ -13,7 +14,7 @@ import type { EfectoTemporal, Estado, HabilidadPj, Personaje } from './tipos';
 
 export const GUARDA_ARCANA = /^(arcane ward|guarda arcana|proteccion arcana|salvaguarda arcana)$/;
 
-const nivelMago = (p: Personaje) => p.clases.reduce((n, c) => (/^(mago|wizard)$/.test(norm(c.clase)) ? n + c.nivel : n), 0);
+const nivelMago = (p: Personaje) => clasesDeRegla(p).reduce((n, c) => (/^(mago|wizard)$/.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
 /** Los PV máximos de su Arcane Ward (null si no tiene el rasgo). */
 export function maxGuarda(e: Estado, p: Personaje): number | null {
