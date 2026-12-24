@@ -3,7 +3,7 @@
 // Mesa, para que la música siga al pasar al cofre. El volumen y el silencio son de cada uno (localStorage).
 // Los navegadores no dejan sonar una página que nadie ha tocado: hasta el primer clic, el botón avisa con «Activar música».
 
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as KeyboardEventReact, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as KeyboardEventReact, type ReactNode } from 'react';
 import { usa } from '../../domain/herramientas';
 import { listaDe, loQueSuena, musicaDe, NOMBRE_LISTA_MAX, segundoActual, videoDeEnlace, type CambioMusica, type ListaMusica } from '../../domain/musica';
 import { useCofre } from '../../store/cofre';
@@ -236,14 +236,33 @@ export function BotonMusica({ esDm }: { esDm: boolean }) {
       {pideClic && !abierto && (
         <button type="button" className="mus-burbuja" onClick={() => activar()}>Activar música</button>
       )}
-      {abierto && (
-        <div className="mus-pop" role="dialog" aria-label="Música de la mesa">
-          {esDm ? <PanelMaster /> : <ControlJugador />}
-        </div>
-      )}
+      {abierto && <Desplegable>{esDm ? <PanelMaster /> : <ControlJugador />}</Desplegable>}
     </span>
   );
 }
+
+/** El panel, a la derecha del botón; si no cabe por abajo, sube lo justo (el lienzo va escalado: se mide en pantalla y se pasa a sus px). */
+function Desplegable({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [subir, setSubir] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const medir = () => {
+      const r = el.getBoundingClientRect();
+      const escala = el.offsetHeight ? r.height / el.offsetHeight : 1;
+      const sobra = r.bottom + subirPx(el) * escala - (window.innerHeight - 8);
+      setSubir(Math.max(0, Math.ceil(sobra / escala)));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return <div ref={ref} className="mus-pop" role="dialog" aria-label="Música de la mesa" style={subir ? { transform: `translateY(-${subir}px)` } : undefined}>{children}</div>;
+}
+/** Lo que ya está subido (para medir desde su sitio de siempre). */
+const subirPx = (el: HTMLElement) => -(new DOMMatrixReadOnly(getComputedStyle(el).transform === 'none' ? undefined : getComputedStyle(el).transform).m42 || 0);
 
 /** El volumen de cada uno. */
 function MiVolumen() {
