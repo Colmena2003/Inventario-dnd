@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-25 · Retoques en las tiendas
+Repaso en bucle, ronda 4 (rama `claude/project-thread-q8ut4l`, sin SQL). Mirados la tienda y el trueque como jugadora, el homebrew, la
+despensa, las estadísticas, el bestiario y los cajones de la Mesa.
+- `truequeVacio` (`domain/tiendas.ts`): sin nada en las ofertas, «Aceptar el trato» se apaga. Es solo de la pantalla: el reductor no cambia.
+- `Precio` del escaparate con `fmtNum`; las zonas sin género de la escena, con el borde difuminado; el nombre del espectador, entero.
+
 ### 2026-12-24 · Preguntas con el aspecto del juego
 Repaso en bucle, ronda 2 (rama `claude/project-thread-q8ut4l`, sin SQL).
 - Los 18 `confirm`/`prompt` del navegador pasan a `preguntar()` (`ui/preguntar.tsx`, que pinta `Confirmar.tsx` desde `App.tsx`), por encima de

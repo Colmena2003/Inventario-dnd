@@ -9,7 +9,7 @@ import type { EntradaCompendio, EntradaObjeto } from './compendio';
 import { migrar } from './objetos';
 import { datosDeCompendio, entradasPlantilla, PLANTILLAS_TIENDA } from './plantillasTienda';
 import { repartir } from './tablas';
-import { categoriaTienda, cdDeLlamada, cumpleReputacion, esperaA, idTrastienda, pctTienda, precioJusto, precioSugeridoPo, reputacionEn, requisitoCompleto, tiendasDeLista, trastiendaDe, vendedorDe } from './tiendas';
+import { categoriaTienda, cdDeLlamada, cumpleReputacion, esperaA, idTrastienda, pctTienda, precioJusto, precioSugeridoPo, reputacionEn, requisitoCompleto, tiendasDeLista, trastiendaDe, truequeVacio, vendedorDe } from './tiendas';
 import type { DatosFicha, Estado } from './tipos';
 
 let reloj = 1000;
@@ -251,6 +251,8 @@ describe('Escaparate de tiendas: trueque (fase 4)', () => {
     const mio = suyo(e);
     e = hacer(e, { tipo: 'abrir-trueque', tratoId: 'q1', tiendaId: 't1', personajeId: aldric.id }, ald);
     expect(motivoAccion(e, { tipo: 'abrir-trueque', tratoId: 'q2', tiendaId: 't1', personajeId: aldric.id, quien: ald })).toMatch(/Ya tienes/);
+    // Con las dos ofertas vacías no hay trato que aceptar
+    expect(truequeVacio(e.tratos!.find((x) => x.id === 'q1')!)).toBe(true);
     // El jugador pide la espada y ofrece un objeto suyo y 5 po; el Máster pone 2 po
     e = hacer(e, { tipo: 'cambiar-trueque', tratoId: 'q1', compra: [{ articuloId: 'a1', cantidad: 1 }], vende: [{ objetoId: mio.id, cantidad: 1 }], pcJug: 500 }, ald);
     expect(motivoAccion(e, { tipo: 'cambiar-trueque', tratoId: 'q1', pcDm: 900, quien: ald })).toMatch(/Máster/);
