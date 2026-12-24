@@ -45,6 +45,8 @@ export interface PedidoArea {
   soloContrarios?: boolean;
   /** No es un área: la casilla a la que se teletransporta esa ficha (teletransporte.ts). */
   destino?: string;
+  /** A esa casilla va andando o de un salto, no aparece. */
+  andando?: boolean;
 }
 
 /** Lo que devuelve: quién ha quedado dentro y dónde está la plantilla (en casillas de `escenaId`). */
@@ -168,14 +170,14 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
 
   const cual = useRef({ estado, escenaId, hacerMesa });
   cual.current = { estado, escenaId, hacerMesa };
-  useEffect(() => ponerTeletransporte(({ actorId, nombre, pies }) => {
+  useEffect(() => ponerTeletransporte(({ actorId, nombre, pies, andando }) => {
     const { estado: e, escenaId: esc } = cual.current;
     if (!esc || !fichaDeActor(e, esc, actorId)) { avisar('Su ficha no está en este mapa', true); return; }
-    void pedir({ nombre, area: { forma: 'cuadrado', pies: 5 }, personal: false, alcancePies: pies, lanzadorId: actorId, destino: actorId }).then((r) => {
+    void pedir({ nombre, area: { forma: 'cuadrado', pies: 5 }, personal: false, alcancePies: pies, lanzadorId: actorId, destino: actorId, ...(andando ? { andando } : {}) }).then((r) => {
       const f = r && fichaDeActor(cual.current.estado, r.escenaId, actorId);
       if (!f || r.plantilla.forma !== 'cuadrado') return;
       const t = casillasDe(cual.current.estado, f);
-      const m = cual.current.hacerMesa({ tipo: 'mover-fichas', teleporta: true, movs: [{ fichaId: f.id, x: r.plantilla.c.x - t.ancho / 2, y: r.plantilla.c.y - t.alto / 2 }] });
+      const m = cual.current.hacerMesa({ tipo: 'mover-fichas', ...(andando ? {} : { teleporta: true as const }), movs: [{ fichaId: f.id, x: r.plantilla.c.x - t.ancho / 2, y: r.plantilla.c.y - t.alto / 2 }] });
       if (m) avisar(m, true);
     });
   }), [pedir, avisar]);
@@ -189,7 +191,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
         <div className={`area-cartel ${vivo.fuera ? 'fuera' : ''}`} role="status" style={{ '--ac': vivo.color } as CSSProperties}>
           <b>{vivo.nombre}</b>
           <span>{vivo.destino ? (vivo.destino.ocupada ? 'Ocupada' : `A ${vivo.destino.pies} pies${pedido?.alcancePies ? ` de ${pedido.alcancePies}` : ''}`) : vivo.fuera ? 'Fuera de alcance' : `${vivo.dentro.size} ${vivo.dentro.size === 1 ? 'criatura dentro' : 'criaturas dentro'}`}</span>
-          <small>{esMuro ? (ancla ? 'Clic: hasta aquí' : 'Clic: empieza aquí') : vivo.destino ? 'Clic: aparecer aquí' : 'Clic: fijar'} · Esc o clic derecho: cancelar</small>
+          <small>{esMuro ? (ancla ? 'Clic: hasta aquí' : 'Clic: empieza aquí') : vivo.destino ? pedido?.andando ? 'Clic: ir aquí' : 'Clic: aparecer aquí' : 'Clic: fijar'} · Esc o clic derecho: cancelar</small>
         </div>
       )}
     </Ctx.Provider>

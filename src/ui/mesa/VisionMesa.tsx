@@ -81,7 +81,7 @@ export function useExploradas(escena: Escena | undefined, campo: Campo | null, c
 }
 
 /** El panel «Visión y luz» de los ajustes del mapa (§3): encenderla, la luz de la escena y la visión compartida. */
-export function PanelVision({ escena }: { escena: Escena }) {
+export function PanelVision({ escena, onPintarSombra }: { escena: Escena; onPintarSombra?: () => void }) {
   const { estado, hacerMesa } = useCofre();
   const v = escena.vision;
   const ambiente: Ambiente = v?.ambiente ?? 'dia';
@@ -121,7 +121,13 @@ export function PanelVision({ escena }: { escena: Escena }) {
       <button type="button" role="switch" aria-checked={!!escena.sol} className="mv-fila mv-interruptor" onClick={() => cambiar({ sol: !escena.sol })}>
         <span>Da el sol de lleno</span><i className={`mv-llave ${escena.sol ? 'on' : ''}`} aria-hidden="true" />
       </button>
-      <p className="mv-ayuda">Quien es sensible al sol (drow de Lolth, kóbolds, vampiros…) ataca con desventaja{escena.sol && !daElSol(estado, escena) ? '. Ahora no es de día: no cuenta' : ''}.</p>
+      <p className="mv-ayuda">Quien es sensible al sol (drow de Lolth, kóbolds, vampiros…) ataca, y percibe con la vista, con desventaja{escena.sol && !daElSol(estado, escena) ? '. Ahora no es de día: no cuenta' : ''}.</p>
+      {escena.sol && onPintarSombra && (
+        <div className="mv-sombra">
+          <button type="button" className="btn sec peq" onClick={onPintarSombra}>Pintar la sombra</button>
+          {!!escena.sombra?.length && <button type="button" className="btn sec peq" onClick={() => cambiar({ sombra: null })}>Quitarla toda</button>}
+        </div>
+      )}
     </div>
   );
 }

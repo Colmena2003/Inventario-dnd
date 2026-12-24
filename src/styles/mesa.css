@@ -203,7 +203,9 @@
 .lienzo.compacto .mesa-herr { width: 64px; height: auto; bottom: 0; padding: 10px 6px; gap: 8px; }
 .lienzo.compacto .mesa-herr-btn { width: 52px; height: 52px; }
 .lienzo.compacto .mesa-herr-btn span, .lienzo.compacto .mesa-herr-titulo { display: none; }
-.mesa-tv.compacta .mesa-tv-pestana { width: 44px; height: 52px; }
+/* Las cinco del Máster caben por encima de la pestaña «Grupo» */
+.mesa-tv.compacta .mesa-tv-pestanas { gap: 5px; }
+.mesa-tv.compacta .mesa-tv-pestana { width: 44px; height: 46px; }
 .mesa-tv.compacta .mesa-tv-cajon { left: 44px; max-height: calc(100% - var(--barra) - 30px); overflow-y: auto; }
 .mesa-tv.compacta .mesa-tv-cajon.herr { top: 78px; }
 /* La paleta de la niebla sale fuera del cajón: con ella abierta, el cajón no la recorta */
@@ -487,7 +489,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 /* Lo que se pega al token (CA, insignias, luz, candado, altura, sello de elegido): px de un token de 120 (LADO_TOKEN), que se
    escalan con él. --iz vale 1 aquí dentro: nada de esta capa puede cambiar de tamaño respecto al token al hacer zoom. */
 .mf-encima { --iz: 1; position: absolute; left: 0; top: 0; z-index: 1; display: block; transform-origin: 0 0; pointer-events: none; }
-.mf-encima > .mf-ins, .mf-encima > .mf-luzbtn { pointer-events: auto; }
+.mf-encima > .mf-ins, .mf-encima > .mf-luzbtn, .mf-encima > .mf-tienda { pointer-events: auto; }
 .mf-prob { scale: var(--iz); }
 /* Mientras se elige a quién: la probabilidad encima de la ficha y el sello de los ya elegidos (LanzarConjuro.tsx, la tira) */
 .mf-prob { position: absolute; left: 50%; bottom: calc(100% + 2px); z-index: 4; translate: -50% 0; transform-origin: 50% 100%; padding: 0 8px; pointer-events: none; white-space: nowrap;
@@ -637,6 +639,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mt-svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
 .mt-svg.mt-dificil { z-index: 0; }
 /* Bajo la niebla (el Máster, que la ve translúcida): apagado como lo de debajo del mapa */
+.mt-sombra .mt-zona { stroke: rgb(16 18 30 / .6); }
 .mt-zona.bajo-niebla { opacity: .45; }
 .mt-zona { stroke: rgb(224 186 98 / .45); stroke-width: calc(1px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
 .mt-linea { fill: none; stroke-width: calc(4px * var(--iz)); stroke-linejoin: round; stroke-linecap: round; opacity: .92; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7)); }
@@ -676,7 +679,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 /* La capa que recoge el ratón con la regla o el pincel encendidos (encima de las fichas) */
 .mt-captura { position: absolute; z-index: 4; pointer-events: auto; touch-action: none; }
 .mt-captura.regla { cursor: crosshair; }
-.mt-captura.dificil { cursor: cell; }
+.mt-captura.dificil, .mt-captura.sombra { cursor: cell; }
 .mt-captura.niebla { cursor: crosshair; }
 
 /* La niebla (M-5, diseno/Niebla.dc.html): la paleta junto a su botón y lo que se dibuja */
@@ -749,6 +752,82 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mm-puerta.llave { color: #e08a7a; border-color: #c0503f; }
 .mm-puerta.secreta { color: #c4a8e8; border-color: #9a7ac8; }
 
+/* Cofres, vendedores y lo que hay en el suelo (CosasMesa.tsx). El montón, en una esquina y por encima de las fichas: quien
+   está encima no lo tapa */
+.cm { position: absolute; z-index: 1; padding: 0; display: grid; place-items: center; border: 0; background: none; cursor: pointer; pointer-events: auto; touch-action: none; }
+.cm:hover, .cm:focus-visible { filter: brightness(1.2) drop-shadow(0 0 calc(6px * var(--iz, 1)) #f0d38a); outline: none; }
+.cm.escondida { opacity: .5; }
+.cm.vacio { filter: saturate(.6) brightness(.8); }
+.cm.arrastrando { z-index: 5; cursor: grabbing; }
+.cm.quieta, .mf-apuntando .cm { pointer-events: none; }
+.cm-llave { position: absolute; right: 2%; bottom: 4%; width: 30%; height: 30%; padding: 3%; box-sizing: border-box; background: #120d09; border: 1px solid #c8a85e; }
+.cm-llave svg { display: block; width: 100%; height: 100%; fill: #e0ba62; }
+.cm-rotulo { position: absolute; left: 50%; top: 100%; translate: -50% 0; scale: var(--iz, 1); transform-origin: 50% 0; padding: 1px 8px; white-space: nowrap;
+  font: 600 12px var(--f-texto); color: #f0d38a; background: rgb(18 13 9 / .9); border: 1px solid #5e4c2c; }
+.cm.monton { z-index: 3; place-items: end; pointer-events: none; }
+/* Con el mapa alejado no baja de unos 20 píxeles de pantalla: tiene que poderse pulsar */
+.cm-saco { width: max(46%, calc(20px * var(--iz, 1))); height: max(46%, calc(20px * var(--iz, 1))); box-sizing: border-box; display: grid; place-items: center; overflow: hidden; pointer-events: auto; color: #e0ba62;
+  background: radial-gradient(circle at 50% 35%, #2a2016, #0e0a06); border: max(1px, calc(1.5px * var(--iz, 1))) solid var(--rc, #c8a85e); box-shadow: 0 2px 6px rgb(0 0 0 / .7); }
+.cm-saco img, .cm-saco svg { width: 88%; height: 88%; object-fit: contain; }
+.cm.monton.quieta .cm-saco, .mf-apuntando .cm-saco { pointer-events: none; }
+.cm-n { position: absolute; right: 0; bottom: 0; translate: 35% 35%; scale: var(--iz, 1); min-width: 18px; padding: 0 4px; box-sizing: border-box; text-align: center; font: 700 12px/18px var(--f-texto); color: #1a120a; background: #e0ba62; pointer-events: none; }
+.mf-flotante.cm-cuadro { scale: calc(1 / var(--z, 1)); z-index: 6; width: 310px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.cm-cuadro .co-avisa { padding-right: 0; }
+.cm-cuadro .co-abrir { height: auto; min-height: 32px; padding: 5px 14px; font-size: 13px; line-height: 1.2; }
+.cm-abierto { display: flex; flex-direction: column; gap: 3px; }
+.cm-abierto b, .cm-cab b { font: 600 16px var(--f-titulo); color: var(--t-eedcb0); }
+.cm-abierto span { font-size: 14px; color: #b3a68c; }
+.cm-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cm-cab select { height: 28px; max-width: 160px; font: 13px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
+.cm-lista { margin: 0; padding: 0; list-style: none; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.cm-lista li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #221b12; }
+.cm-lista li > .btn { flex: none; }
+.cm-obj { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 2px; text-align: left; cursor: pointer; background: none; border: 0; }
+.cm-obj:hover b, .cm-obj:focus-visible b { text-decoration: underline; }
+.cm-obj > span:last-child { min-width: 0; display: flex; flex-direction: column; }
+.cm-obj b { font: 600 14px var(--f-texto); color: var(--rc, var(--t-eedcb0)); }
+.cm-obj small { font-size: 12px; color: #9d917b; }
+.cm-img { flex: none; width: 34px; height: 34px; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; color: #cfc3aa; background: #0b0907; border: 1px solid var(--rc, #4a3c26); }
+.cm-img img, .cm-img svg { width: 90%; height: 90%; object-fit: contain; }
+.cm-pie { display: flex; flex-wrap: wrap; gap: 6px; }
+.cm-monedas { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 2px; }
+.cm-monedas > span { display: inline-flex; align-items: center; gap: 4px; }
+.cm-monedas b { font: 700 16px var(--f-texto); color: var(--t-eedcb0); }
+.cm-monedas small { font-size: 12px; color: #9d917b; }
+.cb-monedas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 14px 8px; padding: 8px 0; border-block: 1px solid #221b12; }
+.cb-monedas label { display: inline-flex; align-items: center; gap: 3px; }
+.cb-monedas input { width: 42px; height: 26px; box-sizing: border-box; padding: 0 4px; text-align: center; font: 600 14px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
+.cb-monedas .btn { margin-left: auto; }
+/* La tienda que lleva una criatura: su bolsa, en la esquina de abajo a la derecha (en los personajes ahí va la luz) */
+.mf-tienda { position: absolute; right: 0; bottom: 0; translate: 25% 15%; z-index: 2; width: 38px; height: 38px; padding: 6px; display: grid; place-items: center; cursor: pointer;
+  color: #1a120a; background: linear-gradient(#f0d38a, #b98f45); border: 1.5px solid #5e4720; box-shadow: 0 1px 4px rgb(0 0 0 / .8); }
+.mf-tienda svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+.mf-tienda.cerrada { color: #b3a68c; background: #1a130c; border-color: #5e4720; }
+.mf-tienda:hover, .mf-tienda:focus-visible { filter: brightness(1.15); }
+.mf-tiendas { max-height: 180px; overflow-y: auto; overscroll-behavior: contain; padding-left: 10px; }
+.mf-flotante.mf-menu .mf-tiendas button.on { color: #f0d38a; }
+/* Con el dedo: todo lo que se pulsa junto a las cosas del mapa, más grande */
+@media (pointer: coarse) {
+  .cm-saco { width: max(56%, calc(34px * var(--iz, 1))); height: max(56%, calc(34px * var(--iz, 1))); }
+  .cm::before { content: ''; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100%, calc(40px * var(--iz, 1))); height: max(100%, calc(40px * var(--iz, 1))); }
+  .cm.monton::before { content: none; }
+  .mf-tienda { width: 46px; height: 46px; }
+  .mf-flotante.cm-cuadro { width: 340px; }
+  .cm-cuadro .btn, .cm-cab select { min-height: 40px; }
+  .cb .btn, .cb-monedas input, .cb-opciones input[type="number"] { min-height: 38px; }
+  .cb-pestanas button { height: 44px; }
+  .cb-opciones input[type="checkbox"] { width: 22px; height: 22px; }
+}
+/* La pestaña «Botín y tiendas» (CajonBotin.tsx) */
+.cb { min-width: 0; }
+.cb-pestanas { display: flex; border-bottom: 1px solid var(--t-33291a); }
+.cb-pestanas button { flex: 1; height: 36px; font: 600 13px var(--f-titulo); color: #9d917b; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+.cb-pestanas button:hover, .cb-pestanas button:focus-visible { color: var(--t-eedcb0); }
+.cb-pestanas button.on { color: #f0d38a; border-bottom-color: #e0ba62; }
+.cb-opciones { display: flex; align-items: center; justify-content: space-between; margin: 2px 14px 6px; font-size: 13px; color: #d8ccb3; }
+.cb-opciones label { display: flex; align-items: center; gap: 6px; }
+.cb-opciones input[type="number"] { width: 58px; height: 26px; box-sizing: border-box; text-align: center; font: 600 14px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
+
 /* «Visión y luz» en los ajustes del mapa (M-7) */
 .mesa-tv-menu.ancho { width: 300px; max-height: calc(var(--alto, 1080px) - var(--barra, 0px) - 96px); overflow-y: auto; }
 .mv-panel { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--t-33291a); }
@@ -764,6 +843,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mv-ambiente small { font: 12px/1.25 var(--f-datos); color: #9d917b; }
 .mv-ahora { margin: 2px 4px; font: italic 13px var(--f-texto); color: #cfc3aa; }
 .mv-ahora b { font-style: normal; font-variant-numeric: lining-nums; color: var(--t-eedcb0); }
+.mv-sombra { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 4px 0; }
 .mv-ayuda { margin: 0 4px; font: 12px/1.35 var(--f-datos); color: #9d917b; }
 .mesa-tv-menu .mv-borrar { justify-content: center; height: 32px; margin-top: 2px; font: 600 13px var(--f-datos); border: 1px solid #5e4c2c; }
 

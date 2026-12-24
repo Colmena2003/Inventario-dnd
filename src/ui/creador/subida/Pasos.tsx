@@ -64,8 +64,8 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
   const car = useMemo(() => { const h = hoja(estado, antes); return { fue: h.car.fue.total, des: h.car.des.total, con: h.car.con.total, int: h.car.int.total, sab: h.car.sab.total, car: h.car.car.total }; }, [estado, antes]);
   const numeros = numerosDeNivel(elegida.clase, elegida.nivel, nivelTotal(antes) + 1);
   const nueva = elegida.nueva && nivelTotal(antes) > 0 ? competenciasMulticlase(elegida.clase, elegida.clase.version) : null;
-  const decide = pasos.filter((x) => !['clase', 'vida', 'resumen'].includes(x.tipo) && (x.tipo !== 'origen' || x.origen!.some((o) => o.car)));
-  const origen = pasos.find((x) => x.tipo === 'origen' && !x.origen!.some((o) => o.car));
+  const decide = pasos.filter((x) => !['clase', 'vida', 'resumen'].includes(x.tipo) && (x.tipo !== 'origen' || x.origen!.some((o) => o.car || o.elige)));
+  const origen = pasos.find((x) => x.tipo === 'origen' && !x.origen!.some((o) => o.car || o.elige));
   const magia = useMemo(() => (pasos.some((x) => x.tipo === 'conjuros') ? magiaDeNivel(cat, g, antes, {}) : null), [cat, g, antes, pasos]);
   const deSub = new Set(g.rasgosSubclase);
   const luego = hitosDeClase(elegida.clase, g.subclase?.id).filter((h) => h.nivel > elegida.nivel).map((h) => ({ nivel: h.nivel, trae: traeNivel(h) })).filter((h) => h.trae.length).slice(0, 4);
@@ -152,7 +152,7 @@ function cuanto(x: PasoNivel, g: Ganancia, m: MagiaNivel | null): string {
   if (x.tipo === 'experto') return n(g.experto!.cuantas, 'pericia', 'pericias');
   if (x.tipo === 'mejora') return 'Dos puntos o una dote';
   if (x.tipo === 'cambios') return 'Si quieres';
-  if (x.tipo === 'origen') return 'La característica de sus conjuros';
+  if (x.tipo === 'origen') return x.origen!.some((o) => o.elige) ? 'Lo que te deja tu raza' : 'La característica de sus conjuros';
   return 'A elegir';
 }
 

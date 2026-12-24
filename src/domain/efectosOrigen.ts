@@ -282,7 +282,7 @@ const RAZAS: Regla[] = [
     nombre: /^large form$/, ed: '2024',
     pon: () => estado('Forma grande', 'Te haces Grande: ventaja en pruebas de Fuerza y +10 pies', tiempo(10 * MINUTO), [ventaja('pruebas de Fuerza', 'prueba:fue', 'hab:atletismo'), { objetivo: 'velocidad', valor: 10 }, nota('Tamaño Grande, si cabes')]),
   },
-  { nombre: /^rabbit hop$/, pon: ({ pb }) => ({ lema: `Saltas ${5 * pb} pies sin provocar ataques de oportunidad`, objetivos: 'yo', pendiente: `mueve la ficha hasta ${5 * pb} pies; no provoca.` }) },
+  { nombre: /^rabbit hop$/, pon: ({ pb }) => ({ lema: `Saltas ${5 * pb} pies sin provocar ataques de oportunidad`, objetivos: 'yo', mueve: 5 * pb }) },
   {
     nombre: /^shifting(?: \((?:beasthide|longtooth|swiftstride|wildhunt)\))?$/,
     pon: ({ p, pb }) => {
@@ -299,7 +299,7 @@ const RAZAS: Regla[] = [
         const lema = 'Vuelves a tu aspecto como acción adicional';
         return [
           ...(forma === 'longtooth' ? [{ id: 'colmillos', texto: 'Golpe de colmillos', lema: 'Un ataque con tus colmillos como acción adicional', objetivos: 'yo' as const, coste: 0, ataques: 1 }] : []),
-          ...(forma === 'swiftstride' ? [{ id: 'zancada', texto: 'Zancada', lema: 'Reacción, cuando alguien acaba su turno a 5 pies de ti: te mueves hasta 10 pies sin provocar', objetivos: 'yo' as const, coste: 0, recurso: 'reaccion' as const, pendiente: 'mueve la ficha hasta 10 pies; no provoca.' }] : []),
+          ...(forma === 'swiftstride' ? [{ id: 'zancada', texto: 'Zancada', lema: 'Reacción, cuando alguien acaba su turno a 5 pies de ti: te mueves hasta 10 pies sin provocar', objetivos: 'yo' as const, coste: 0, recurso: 'reaccion' as const, mueve: 10 }] : []),
           { id: 'terminar', texto: 'Volver a tu aspecto', lema, objetivos: 'yo', coste: 0, acaba: { de: p.id, efectoId: activa.id } },
         ];
       }

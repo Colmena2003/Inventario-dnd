@@ -8,10 +8,12 @@ import { accionComun, adicionalDe, comunesDe, edicionActor, enCombate, type Acci
 import { agarradoPor, agarrados, apresadoPor, cdForcejeo, esForcejeo, motivoForcejeo, prepararForcejeo } from '../../domain/forcejeo';
 import { esperarTirada } from '../../dados/espera';
 import { actorDe, type Actor } from '../../domain/actor';
-import { azar, crearTirada, CASEROS, estiloDe, parsearFormula, QUIEN_DM, total } from '../../domain/dados';
+import { tiradaDeValor } from '../../domain/ataques';
+import { azar, crearTirada, estiloDe, QUIEN_DM, total } from '../../domain/dados';
 import { economiaDe, escondido } from '../../domain/economia';
 import { aLaVistaDe, valeSigilo } from '../../domain/esconderse';
 import { NOMBRE_PRUEBA, tirarPrueba } from '../../domain/pruebasActor';
+import { conSol, percepcionAlSol } from '../../domain/sol';
 import { hoja } from '../../domain/hoja';
 import { levantarse, NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
 import { primerNombre } from '../../domain/reglas';
@@ -118,9 +120,9 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
     if (hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, ...(adicional ? { adicional: true } : {}), entrada, ...(extra ? { extra } : {}) })) return;
     // La prueba que toca (Sigilo, Atletismo), con el bono de su hoja
     if (c.tirada && pj && hj && !(c.ataque && ed === '2024')) {
-      const bono = hj.habilidades[c.tirada].total;
-      const f = parsearFormula(`1d20${bono >= 0 ? '+' : ''}${bono}`, CASEROS);
-      if (f) void tirarYAnotar(crearTirada({ quien: pj.id, nombre: primerNombre(pj.nombre), estilo: estiloDe(pj), seleccion: f.seleccion, modificador: f.modificador, motivo: c.nombre }));
+      // Con su ventaja, sus dados y, al buscar a pleno sol, la desventaja de quien es sensible (sol.ts)
+      const v = conSol(hj.habilidades[c.tirada], c.tirada === 'percepcion' ? percepcionAlSol(vivo.current, pj.id) : null);
+      void tirarYAnotar(crearTirada({ quien: pj.id, nombre: primerNombre(pj.nombre), estilo: estiloDe(pj), ...tiradaDeValor(v, c.nombre), sinCritico: true }));
     }
   };
   const presa = agarradoPor(estado, a.id), tiene = agarrados(estado, a.id);

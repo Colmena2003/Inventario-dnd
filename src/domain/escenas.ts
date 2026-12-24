@@ -57,6 +57,8 @@ export interface Escena {
   vision?: AjustesVision;
   /** Le da el sol de lleno (sol.ts): los ataques de quien es sensible a él van con desventaja. */
   sol?: true;
+  /** Con sol, las casillas que quedan a la sombra (bajo un techo, un árbol): sol.ts. */
+  sombra?: ZonaDificil[];
   creada: number;
   actualizada: number;
 }
@@ -135,6 +137,7 @@ export type CambiosEscena = Partial<Pick<Escena, 'nombre' | 'carpeta' | 'mapaId'
   /** Enciende la visión con estos ajustes (los que se pasen; el resto, como estaban); null la apaga. */
   vision?: CambiosVision | null;
   sol?: boolean;
+  sombra?: ZonaDificil[] | null;
 };
 
 /** Por qué no valen estos ajustes de visión (null si valen). */
@@ -151,11 +154,11 @@ export function motivoVision(v: CambiosVision | null | undefined): string | null
 export const DIFICIL_MAX = 2000;
 
 /** Por qué no vale un terreno difícil (null si vale). */
-export function motivoDificil(z: ZonaDificil[] | null | undefined): string | null {
+export function motivoDificil(z: ZonaDificil[] | null | undefined, que = 'terreno difícil'): string | null {
   if (!z) return null;
-  if (!Array.isArray(z) || z.length > DIFICIL_MAX) return `Como mucho ${DIFICIL_MAX} trozos de terreno difícil`;
+  if (!Array.isArray(z) || z.length > DIFICIL_MAX) return `Como mucho ${DIFICIL_MAX} trozos de ${que}`;
   const ok = (n: unknown, min: number) => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= 1000 && Number.isInteger(n * 2);
-  return z.every((x) => x && ok(x.x, -1000) && ok(x.y, -1000) && ok(x.ancho, 0.5) && ok(x.alto, 0.5)) ? null : 'Ese terreno difícil no es válido';
+  return z.every((x) => x && ok(x.x, -1000) && ok(x.y, -1000) && ok(x.ancho, 0.5) && ok(x.alto, 0.5)) ? null : `Eso no es ${que} que valga`;
 }
 export type CambiosCuadricula = { [K in keyof Cuadricula]?: Cuadricula[K] | null };
 
@@ -245,8 +248,9 @@ export function nombreCopia(nombre: string, nombres: string[]): string {
 
 /** Aplica unos cambios a una escena (carpeta '' o mapaId '' los quitan; visible false la deja preparada). */
 export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
-  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, dificil: _d, vision: _vi, sol: _s, ...base } = x;
+  const { carpeta: _c, mapaId: _m, visible: _v, cuadricula: _g, dificil: _d, vision: _vi, sol: _s, sombra: _so, ...base } = x;
   const dificil = c.dificil !== undefined ? c.dificil : x.dificil;
+  const sombra = c.sombra !== undefined ? c.sombra : x.sombra;
   const vision = c.vision === null ? undefined : c.vision !== undefined ? limpiarVision({ ...x.vision, ...c.vision }) : x.vision;
   const carpeta = c.carpeta !== undefined ? c.carpeta.trim() : x.carpeta;
   const mapaId = c.mapaId !== undefined ? c.mapaId : x.mapaId;
@@ -262,6 +266,7 @@ export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
     ...(dificil?.length ? { dificil } : {}),
     ...(vision ? { vision } : {}),
     ...((c.sol ?? x.sol) ? { sol: true as const } : {}),
+    ...(sombra?.length ? { sombra } : {}),
     actualizada: ahora,
   };
 }

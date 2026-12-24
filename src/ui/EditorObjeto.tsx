@@ -223,7 +223,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
 
 /** «Usar» en el pie del editor. Para lo del alijo, se elige quién lo usa. */
 function BotonUsar({ o, estado, actor, onUsar }: { o: Objeto; estado: Estado; actor: string; onUsar: (personajeId?: string) => void }) {
-  const delAlijo = o.propietario.tipo === 'alijo';
+  const delAlijo = o.propietario.tipo !== 'personaje';
   const [quien, setQuien] = useState(() => personajeDelJugador(estado, actor)?.id ?? estado.personajes[0]?.id);
   const sinCargas = !!o.cargasMax && (o.cargas ?? 0) < 1;
   return (
@@ -267,6 +267,7 @@ function Identidad({ o, cambiar }: Sec) {
   const duenos: { p: Propietario; nombre: string; color?: string }[] = [
     ...estado.personajes.map((p) => ({ p: { tipo: 'personaje' as const, id: p.id }, nombre: primerNombre(p.nombre), color: p.color })),
     { p: { tipo: 'alijo' }, nombre: 'Alijo de la party' },
+    ...(o.propietario.tipo === 'suelo' ? [{ p: o.propietario, nombre: 'En el suelo' }] : []),
   ];
   return (
     <Seccion titulo="Objeto">

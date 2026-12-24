@@ -10,6 +10,7 @@ import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
 import { VentanaBolsaMonedas } from './ui/BolsaMonedas';
 import { ChatProvider, PanelChat } from './ui/PanelChat';
 import { Atajos } from './ui/Atajos';
+import { useMantenerDedo } from './ui/mantenerDedo';
 import { BuscadorRapido } from './ui/BuscadorRapido';
 import { BandejaDados, MesaDados } from './ui/Dados';
 import { DetalleProvider } from './ui/detalleCtx';
@@ -55,6 +56,7 @@ const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), si
 // El Atlas lleva el lienzo del tablero (PixiJS, diferido dentro): solo se baja al abrirlo
 const CofresEnJuego = lazy(() => import('./ui/CofresEnJuego').then((m) => ({ default: m.CofresEnJuego }), sinPantalla('los cofres de botín')));
 const TratoEnDirecto = lazy(() => import('./ui/TratoEnDirecto').then((m) => ({ default: m.TratoEnDirecto }), sinPantalla('el trato en directo')));
+const TiendaEnMesa = lazy(() => import('./ui/mesa/TiendaEnMesa').then((m) => ({ default: m.TiendaEnMesa }), sinPantalla('la tienda')));
 const PuertaTrastienda = lazy(() => import('./ui/tiendas/PuertaTrastienda').then((m) => ({ default: m.PuertaTrastienda }), sinPantalla('la puerta de la trastienda')));
 const AvisoTrueque = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.AvisoTrueque }), sinPantalla('el aviso del trueque')));
 const SincronizarTrueques = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.SincronizarTrueques }), sinPantalla('los trueques')));
@@ -93,6 +95,7 @@ export default function App() {
   const [quien, setQuien] = useState(false);
   // Los iconos de objeto y de clase llegan justo después de abrir (A5.2, peso): al tenerlos, se vuelve a pintar
   const [, setIconos] = useState(false);
+  useMantenerDedo();
   useEffect(() => { void cargarIconos().then(() => setIconos(true)); }, []);
   // Quien aún no ha dicho quién es lo elige en cuanto se sabe qué personajes hay (al entrar en la campaña)
   const listo = !!sync.activa && sync.conexion !== 'conectando';
@@ -259,6 +262,8 @@ export default function App() {
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
               <>
                 <Mesa onCofre={() => { setFichaMesa(null); irAWeb('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={setFichaMesa} />
+                {/* La tienda del vendedor que se pulsa en el mapa, y sus avisos */}
+                {herramientas.tiendas && <TiendaEnMesa />}
                 {/* La ficha que se abre desde el tablero sale encima, sin irse al cofre */}
                 {fichaMesa && (
                   <FichaEnMesa personajeId={fichaMesa} onCerrar={cerrarFichaMesa}
@@ -347,8 +352,8 @@ export default function App() {
             )}
             {/* Las bolsas abiertas flotan sobre las pantallas de inventario */}
             {!enMesa && (pestana === 'grupal' || pestana === 'individual' || pestana === 'despensa') && <VentanasBolsas busqueda={busqueda} />}
-            {/* La bolsa de monedas abierta (la de un personaje o la común), en cualquier pantalla del cofre */}
-            {!enMesa && <VentanaBolsaMonedas />}
+            {/* La bolsa de monedas abierta (la de un personaje o la común), en cualquier pantalla (en la Mesa se abre desde la hoja) */}
+            <VentanaBolsaMonedas />
             {/* Registro de partida: desplegable desde el borde derecho en todas las pantallas */}
             {herramientas.registro && <PanelChat />}
             {/* Atajos de teclado (tecla ?): necesitan el registro, por eso van dentro de su proveedor */}

@@ -1,0 +1,32 @@
+// La tienda encima del tablero: al pulsar en su vendedor sale el escaparate de siempre (tiendas/Escaparate.tsx), con su
+// trueque y su trastienda, sin irse al cofre. Los avisos de tratos, de la trastienda y de los trueques también salen aquí.
+import { useEffect, useState } from 'react';
+import { tiendasDeLista } from '../../domain/tiendas';
+import { abrirTiendaMesa, cerrarTiendaMesa, useTiendaMesa } from '../../store/tiendaMesa';
+import { useCofre } from '../../store/cofre';
+import { CrearTienda } from '../tiendas/CrearTienda';
+import { Escaparate } from '../tiendas/Escaparate';
+import { PuertaTrastienda } from '../tiendas/PuertaTrastienda';
+import { AvisoTrueque, Trueque } from '../tiendas/Trueque';
+import { TratoEnDirecto } from '../TratoEnDirecto';
+import '../../styles/tiendas.css';
+
+export function TiendaEnMesa() {
+  const { estado } = useCofre();
+  const ver = useTiendaMesa();
+  const [editar, setEditar] = useState(false);
+  // Si el Máster la cierra mientras se mira, al jugador le deja de llegar y la ventana se va
+  const t = ver ? tiendasDeLista(estado.tiendas ?? []).find((x) => x.id === ver.id) : undefined;
+  useEffect(() => { if (ver && !t) cerrarTiendaMesa(); }, [ver, t]);
+  useEffect(() => cerrarTiendaMesa, []);
+  return (
+    <>
+      <TratoEnDirecto />
+      <PuertaTrastienda />
+      <AvisoTrueque onIr={(id) => abrirTiendaMesa(id, true)} />
+      {t && editar && <CrearTienda t={t} onCerrar={() => setEditar(false)} />}
+      {t && !editar && !ver?.trueque && <Escaparate t={t} onEditar={() => setEditar(true)} onCerrar={cerrarTiendaMesa} onTrueque={() => abrirTiendaMesa(t.id, true)} />}
+      {t && !editar && ver?.trueque && <Trueque t={t} onVolver={() => abrirTiendaMesa(t.id)} onCerrar={cerrarTiendaMesa} />}
+    </>
+  );
+}

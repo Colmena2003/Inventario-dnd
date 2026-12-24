@@ -12,6 +12,7 @@ import { cambiosDeNivel, carDeDote, rasgosDeCambios, faltaEnCambios, quitadosPor
 import { preparadosMax } from './conjuros';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
+import { conEleccionDeOrigen, soloLoDeSuNivel } from './elegirRaza';
 import { hoja } from './hoja';
 import { conExpertoSiYa, eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones, tituloEleccion } from './decisiones';
 import { idMaestria } from './maestrias';
@@ -132,6 +133,8 @@ export interface DecisionesNivel {
   carOrigen?: Record<string, Caracteristica>;
   /** Un nivel guardado que se vuelve a aplicar tal cual (rehacerNivel.ts): si entonces el libro del mago pedía menos o su «Savant» no pedía nada, vale. */
   deAntes?: true;
+  /** Lo que su raza deja elegir a ese nivel (la segunda mejora del Simic Hybrid, al 5): elegirRaza.ts. */
+  deRaza?: string[];
 }
 
 /** El total acumulado de una elección a ese nivel: el valor del último nivel en que cambió. */
@@ -398,7 +401,9 @@ function rasgoSinFicha(clase: EntradaClase, eleccion: EleccionClase, o: OpcionEl
 /** Lo elegido, sin las claves sin valor (la ficha viaja al servidor como JSON). */
 const sinVacios = (d: DecisionesNivel): DecisionesNivel => JSON.parse(JSON.stringify(d)) as DecisionesNivel;
 
-function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d0: DecisionesNivel, ids: () => string, nivelMaxForzado: number | undefined, sinConjuros: boolean): Personaje {
+function sumarNivel(antes: Personaje, cat: Catalogo, clase: EntradaClase, nivel: number, d0: DecisionesNivel, ids: () => string, nivelMaxForzado: number | undefined, sinConjuros: boolean): Personaje {
+  // Al rehacer el nivel en que su raza deja elegir algo más, lo de entonces se vuelve a elegir
+  const p0 = d0.deRaza?.length ? soloLoDeSuNivel(antes) : antes;
   const d = sinConjuros ? { ...d0, conjuros: undefined } : d0;
   const tiene = entradaDe(p0, clase);
   if ((tiene?.nivel ?? 0) !== nivel - 1) throw new Error(`${clase.nombre}: el siguiente nivel es el ${(tiene?.nivel ?? 0) + 1}`);
@@ -477,7 +482,7 @@ function sumarNivel(p0: Personaje, cat: Catalogo, clase: EntradaClase, nivel: nu
   p = { ...p, habilidades: [...(p.habilidades ?? []), ...nuevos] };
   // Los conjuros de la raza y las dotes que se desbloquean con el nivel de personaje (el Suggestion del yuan-ti a nivel 3)
   // y los que la subclase da siempre preparados (el dominio del clérigo, el juramento del paladín…)
-  const alDia = (q: Personaje) => conConjurosDeSubclase(cat, conjurosAlDia(conCarOrigen(cat, conTamanoDeNivel(q), d.carOrigen), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids), ids);
+  const alDia = (q: Personaje) => conConjurosDeSubclase(cat, conjurosAlDia(conCarOrigen(cat, conTamanoDeNivel(d.deRaza?.length ? conEleccionDeOrigen(q, d.deRaza) : q), d.carOrigen), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids), ids);
   // Lo que continúa una elección de la clase (los golpes benditos mejorados siguen a los del nivel 7)
   const comoSub = subDeClase(clase);
   for (const regla of reglasDe(comoSub).filter((r) => r.sigue && r.nivel === nivel)) {

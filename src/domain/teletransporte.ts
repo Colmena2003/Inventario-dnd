@@ -1,6 +1,7 @@
 // Los conjuros y rasgos que teletransportan («you teleport up to 30 feet to an unoccupied space»): hasta dónde y a quién. Al
 // usarlos en la mesa se elige la casilla en el mapa (mesa/AreaMesa.tsx). No gasta movimiento, no lo para un muro y no da
-// ataques de oportunidad.
+// ataques de oportunidad. Lo mismo para el rasgo que mueve la ficha sin gastar movimiento (Rabbit Hop, la zancada del
+// cambiante): `mueve` en su tarjeta.
 
 import { casillasDe, fichaDeActor, fichasVivas } from './fichas';
 import { piesEntreCasillas, reglasMesaDe } from './reglasMesa';
@@ -10,6 +11,8 @@ export interface Teletransporte {
   pies: number;
   /** Se mueve el objetivo, no quien lo usa (Torcer el espacio). */
   objetivo?: true;
+  /** No se teletransporta, se mueve: a un jugador lo para un muro. */
+  andando?: true;
 }
 
 /** Los que lo dicen de otra manera, o que hablan de teletransporte sin que lo haga quien los usa (null). */
@@ -32,7 +35,8 @@ const PROPIOS: Record<string, Teletransporte | null> = {
 
 const SUYO = /\b(?:you|vanish)\b(?:(?!\b(?:creature|target|echo|weapon|it)\b)[^.\n]){0,70}?\bteleport (?:up to (\d+) feet|to an unoccupied space (?:that )?you can see within (\d+) feet)/i;
 
-export function teletransporteDe(nombre: string, descripcion?: string): Teletransporte | null {
+export function teletransporteDe(nombre: string, descripcion?: string, mueve?: number): Teletransporte | null {
+  if (mueve) return { pies: mueve, andando: true };
   // «Steel Wind Strike: Atacar», «Misty Step (2)»: por el nombre de delante
   const n = nombre.split(/: | \(/)[0];
   if (n in PROPIOS) return PROPIOS[n];

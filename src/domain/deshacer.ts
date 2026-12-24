@@ -50,7 +50,7 @@ export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   // Inventario
   'mover-objeto', 'sintonizar', 'crear-objeto', 'editar-objeto', 'eliminar-objeto', 'vaciar-bolsa', 'bolsa-privada', 'ocultar-ficha',
   'visibilidad-objeto', 'identificar-objeto',
-  'cantidad', 'ordenar', 'usar-objeto', 'comer', 'saciedad', 'recuperar-ficha', 'olvidar-ficha', 'imagen-ficha', 'monedas',
+  'cantidad', 'ordenar', 'usar-objeto', 'comer', 'saciedad', 'recuperar-ficha', 'olvidar-ficha', 'imagen-ficha', 'monedas', 'soltar-monedas', 'coger-monedas',
   // Ficha
   'cambiar-ficha', 'eliminar-personaje', 'imagen-personaje', 'condiciones', 'agotamiento', 'estilo-dados', 'guardar-habilidad',
   'borrar-habilidad', 'colocar-habilidad', 'usar-habilidad', 'gastar-conjuro', 'preparar-conjuro', 'aprender-conjuros', 'espacio', 'dado-golpe',
@@ -330,10 +330,10 @@ const VERBOS: Partial<Record<TipoAccion, string>> = {
   'guardar-cofre': 'Preparar el cofre', 'borrar-cofre': 'Quitar el cofre', 'abrir-cofre': 'Abrir el cofre', 'rechazar-cofre': 'Dejar el cofre cerrado',
   'crear-conocido': 'Apuntar a', 'editar-conocido': 'Cambios en', 'borrar-conocido': 'Quitar del registro a',
   'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
-  'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
+  'poner-cosa': 'Colocar en el mapa', 'dejar-en-suelo': 'Dejar en el suelo', 'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
   'vaciar-bolsa': 'Vaciar', 'bolsa-privada': 'Privacidad de', 'ocultar-ficha': 'Ocultar o mostrar', cantidad: 'Cantidad de',
   ordenar: 'Ordenar el inventario', 'usar-objeto': 'Usar', comer: 'Comer', saciedad: 'Cambiar el hambre', 'recuperar-ficha': 'Recuperar',
-  'olvidar-ficha': 'Olvidar', 'imagen-ficha': 'Imagen de', monedas: 'Mover monedas', 'cambiar-ficha': 'Cambios en la ficha de',
+  'olvidar-ficha': 'Olvidar', 'imagen-ficha': 'Imagen de', monedas: 'Mover monedas', 'soltar-monedas': 'Dejar monedas en el suelo', 'coger-monedas': 'Coger monedas del suelo', 'cambiar-ficha': 'Cambios en la ficha de',
   'eliminar-personaje': 'Eliminar a', 'imagen-personaje': 'Retrato de', condiciones: 'Condiciones de', agotamiento: 'Agotamiento de',
   'estilo-dados': 'Dados de', 'guardar-habilidad': 'Guardar', 'borrar-habilidad': 'Borrar un rasgo de', 'colocar-habilidad': 'Mover un rasgo de',
   'usar-habilidad': 'Usos de un rasgo de', 'gastar-conjuro': 'Lanzar un conjuro de', 'preparar-conjuro': 'Preparar un conjuro de', 'aprender-conjuros': 'Elegir conjuros de',

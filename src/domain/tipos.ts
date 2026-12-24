@@ -39,7 +39,8 @@ export type TipoObjeto =
 export type TipoRanura =
   | 'cabeza' | 'capa' | 'armadura' | 'guantes' | 'botas' | 'amuleto' | 'anillo' | 'cuerpoACuerpo' | 'distancia';
 
-export type Propietario = { tipo: 'personaje'; id: string } | { tipo: 'alijo' };
+/** De quién es un objeto: de un personaje, del alijo o de nadie (en el suelo, en una casilla de una escena: cosasMapa.ts). */
+export type Propietario = { tipo: 'personaje'; id: string } | { tipo: 'alijo' } | { tipo: 'suelo'; escenaId: string; x: number; y: number };
 
 export type Equipado = { ranura: TipoRanura; indice: number };
 
@@ -706,6 +707,8 @@ export interface HabilidadPj {
   enLugarDe?: string;
   /** La opción elegida al coger la dote (Strike of the Giants: «Fire Strike»); limita su «Al usarlo, elige». */
   opcionElegida?: string;
+  /** Lo que se vuelve a elegir tras cada descanso largo: el segundo del reloj en que se cambió. Un descanso largo lo borra (elegirRaza.ts). */
+  elegidaEn?: number;
   /** De una raza o una dote que deja elegir con qué característica se lanzan sus conjuros: entre cuáles y la elegida (conjurosOtorgados.ts). */
   carConjuros?: { de: Caracteristica[]; elegida?: Caracteristica };
 }
@@ -989,6 +992,8 @@ export interface DatosContenedor {
 
 export interface Objeto {
   id: string;
+  /** Es un puñado de monedas dejado en el suelo (cosasMapa.ts): al cogerlo van a una bolsa, nunca al inventario. */
+  monedas?: Monedas;
   nombre: string;
   imagenUrl?: string;
   icono: ClaveIcono;
@@ -1457,6 +1462,8 @@ export interface Instancia {
   efectos?: EfectoTemporal[];
   /** Oculta a los jugadores (emboscada): con cuentas, el servidor no se la manda. */
   oculta?: boolean;
+  /** Ya ha dejado su botín en el suelo (cosasMapa.ts): no se le vuelve a sacar. */
+  botinSuelto?: true;
   /** Notas del DM sobre esta en concreto («la que lleva la llave»). Con cuentas, solo le llegan al DM. */
   notasDm?: string;
   /** Lo que lleva gastado en el turno (economia.ts). */
@@ -1792,6 +1799,8 @@ export interface TarjetaLanzamiento {
   /** Lo que deja el efecto, en una línea, con su duración. */
   efecto?: string;
   pendiente?: string;
+  /** Mueve la ficha hasta estos pies sin gastar movimiento ni dar ataques de oportunidad: la casilla se elige en el mapa. */
+  mueve?: number;
   /** Pasivas de quien lo lanza que han cambiado la tirada: «Discípulo de la vida: +3 a la curación». */
   pasivas?: string[];
   /** El conjuro que deja de concentrar al lanzar este. */

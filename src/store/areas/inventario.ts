@@ -7,14 +7,15 @@ import { olvidarFicha, recuperarFicha, type ResultadoFicha } from '../../domain/
 import { estiloDe, type Tirada } from '../../domain/dados';
 import { nombreReservado, puedeVerContenido, reservarPara, type QueHacerContenido } from '../../domain/contenedores';
 import { usa } from '../../domain/herramientas';
-import { aplicarMonedas, type Cambio, type ResultadoMonedas } from '../../domain/monedas';
+import { cogerMonedas as cogerMonedasRegla, soltarMonedas as soltarMonedasRegla, type SitioMapa } from '../../domain/cosasMapa';
+import { aplicarMonedas, type Bolsa, type Cambio, type ResultadoMonedas } from '../../domain/monedas';
 import { cambiosObjeto } from '../../domain/objetos';
 import { crearEntrada } from '../../domain/registro';
 import {
   alternarSintonia, comer as comerRegla, nuevoId, personajeDelJugador, primerNombre, validarMovimiento,
   type Destino, type OrdenInventario, type ResultadoComer, type ResultadoSintonia, type Validacion,
 } from '../../domain/reglas';
-import type { AspectoObjeto, Objeto, Propietario } from '../../domain/tipos';
+import type { AspectoObjeto, Monedas, Objeto, Propietario } from '../../domain/tipos';
 import { prepararUso, type ResultadoPlan } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import type { Base, SinEstado } from '../base';
@@ -29,6 +30,9 @@ export interface AreaInventario {
   mover: (objetoId: string, destino: Destino, cantidad?: number, desde?: Propietario) => Validacion;
   sintonizar: (objetoId: string, sustituir?: string) => SinEstado<ResultadoSintonia>;
   monedas: (cambios: Cambio[], descripcion: string) => SinEstado<ResultadoMonedas>;
+  /** Deja monedas de una bolsa en una casilla del mapa, y las coge de ella (cosasMapa.ts). */
+  soltarMonedas: (bolsa: Bolsa, m: Monedas, sitio: SitioMapa) => SinEstado<ResultadoMonedas>;
+  cogerMonedas: (objetoId: string, bolsa: Bolsa) => SinEstado<ResultadoMonedas>;
   /**
    * Crea (sin id) o guarda (con id) un objeto; devuelve el motivo si no se puede. Al guardar solo cambia lo tocado desde
    * `desde` (el objeto como estaba al abrir el editor; por defecto, como está ahora).
@@ -108,6 +112,13 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       if (b.mirar) return fallo(b.rol ? 'Modo espectador: solo puedes mirar' : 'Elige quién eres para poder cambiar cosas');
       return conResultado(aplicarMonedas(estado, cambios, b.quien, descripcion), () => b.hacer(c));
     };
+
+    const soltarMonedas = (bolsa: Bolsa, m: Monedas, sitio: SitioMapa) => {
+      const c = { tipo: 'soltar-monedas' as const, bolsa, monedas: m, sitio, objetoId: nuevoId('o') };
+      return conResultado(soltarMonedasRegla(estado, c, b.quien), () => b.hacer(c));
+    };
+    const cogerMonedas = (objetoId: string, bolsa: Bolsa) =>
+      conResultado(cogerMonedasRegla(estado, { objetoId, bolsa }, b.quien), () => b.hacer({ tipo: 'coger-monedas', objetoId, bolsa }));
 
     const guardarObjeto = (o: Objeto, nuevo: boolean, desde?: Objeto) => {
       // El id de uno nuevo se decide aquí, una vez: repetir la acción crea el mismo
@@ -223,7 +234,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
     const cancelarPeticion = (id: string) => { b.hacer({ tipo: 'cancelar-peticion', peticionId: id }, { avisar: true }); };
 
     return {
-      validar, mover, sintonizar, monedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
+      validar, mover, sintonizar, monedas, soltarMonedas, cogerMonedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha, pedir, resolverPeticion, cancelarPeticion,
     };
   }, [b, lanzarDados]);

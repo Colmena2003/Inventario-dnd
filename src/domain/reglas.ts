@@ -60,7 +60,7 @@ export const pesoMonedasKg = (m: Monedas) => ((m.ppt + m.po + m.pe + m.pp + m.pc
 export const pesoObjeto = (o: Objeto, cantidad = o.cantidad) => o.pesoKg * cantidad;
 
 const esDe = (o: Objeto, p: Propietario) =>
-  p.tipo === 'alijo' ? o.propietario.tipo === 'alijo' : o.propietario.tipo === 'personaje' && o.propietario.id === p.id;
+  mismoPropietario(o.propietario, p);
 
 /** Todo lo que tiene un dueño, también lo que va dentro de sus bolsas. */
 export const objetosDe = (e: Estado, p: Propietario) => e.objetos.filter((o) => esDe(o, p));
@@ -351,8 +351,11 @@ export type Validacion =
   | { ok: true; pesoNuevo?: number; max?: number }
   | { ok: false; motivo: string; pesoNuevo?: number; max?: number; /** Es de otro personaje: hay que pedírselo. */ pedir?: boolean };
 
-export const mismoPropietario = (a: Propietario, b: Propietario) =>
-  a.tipo === b.tipo && (a.tipo === 'alijo' || (b.tipo === 'personaje' && a.id === b.id));
+export function mismoPropietario(a: Propietario, b: Propietario): boolean {
+  if (a.tipo === 'personaje') return b.tipo === 'personaje' && a.id === b.id;
+  if (a.tipo === 'suelo') return b.tipo === 'suelo' && a.escenaId === b.escenaId && a.x === b.x && a.y === b.y;
+  return b.tipo === 'alijo';
+}
 
 // En es-ES Intl no agrupa los números de 4 cifras por defecto; el diseño escribe «2.400» y «1.248».
 const formato = (decimales: number) =>
@@ -372,6 +375,7 @@ export const motivoMaldito = (o: Objeto) => `${o.nombre} está maldito: no se pu
 export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino, cantidad?: number): Validacion {
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!o) return { ok: false, motivo: 'El objeto ya no existe' };
+  if (o.monedas && destino0.propietario.tipo !== 'suelo') return { ok: false, motivo: 'Las monedas van a una bolsa: cógelas del suelo' };
   const n = cantidad ?? o.cantidad;
   if (!Number.isInteger(n) || n < 1 || n > o.cantidad) return { ok: false, motivo: 'Cantidad no válida' };
   if (destino0.dentroDe) {
@@ -386,7 +390,7 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
   if (atrapado(o) && !quieto) return { ok: false, motivo: motivoMaldito(o) };
 
   if (destino.equipar) {
-    if (destino.propietario.tipo !== 'personaje') return { ok: false, motivo: 'El alijo no tiene equipo' };
+    if (destino.propietario.tipo !== 'personaje') return { ok: false, motivo: destino.propietario.tipo === 'suelo' ? 'En el suelo no se equipa nada' : 'El alijo no tiene equipo' };
     if (ranuraDe(o) !== destino.equipar.ranura) {
       return { ok: false, motivo: `No se puede equipar en ${NOMBRE_RANURA[destino.equipar.ranura].toLowerCase()}` };
     }
@@ -403,6 +407,12 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
         return { ok: false, motivo: `${principal.nombre} ocupa las dos manos` };
       }
     }
+  }
+
+  if (destino.propietario.tipo === 'suelo') {
+    const { escenaId, x, y } = destino.propietario;
+    if (!(e.escenas ?? []).some((s) => s.id === escenaId)) return { ok: false, motivo: 'Esa escena ya no existe' };
+    if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > 1000 || Math.abs(y) > 1000) return { ok: false, motivo: 'Esa casilla se sale del tablero' };
   }
 
   if (destino.propietario.tipo === 'personaje') {
@@ -430,7 +440,7 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
  * una pila limpia se tragaría la maldición de la otra.
  */
 export const apilables = (a: Objeto, b: Objeto) =>
-  a.id !== b.id && !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado && !a.contenedor && !b.contenedor &&
+  a.id !== b.id && !a.monedas && !b.monedas && !a.equipadoEn && !b.equipadoEn && !a.sintonizado && !b.sintonizado && !a.contenedor && !b.contenedor &&
   (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null) &&
   // Lo oculto, lo sin identificar y lo de solo algunos no se apila (A1.3): cada uno se descubre por su lado
   !a.acceso && !b.acceso && !a.loVen?.length && !b.loVen?.length &&
@@ -639,6 +649,6 @@ export const COLOR_RAREZA: Record<Rareza, string> = {
 };
 
 export const nombreDe = (e: Estado, p: Propietario) =>
-  p.tipo === 'alijo' ? 'Alijo de la party' : e.personajes.find((x) => x.id === p.id)?.nombre ?? '¿?';
+  p.tipo === 'alijo' ? 'Alijo de la party' : p.tipo === 'suelo' ? 'En el suelo' : e.personajes.find((x) => x.id === p.id)?.nombre ?? '¿?';
 
 export { fmtKg, fmtNum };

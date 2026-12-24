@@ -10,16 +10,15 @@
 // el resumen cada uno dice «Me lo quedo» (el Máster, «Dárselo a…»): lo que nadie coge se queda en el alijo.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
-  estadoCofre, fichasDeLaParty, mejorRareza, nombrePrueba, prepararCofre, resolverPeticion, tierDe, tieneLaLlave, type Cofre, type IntentoCofre,
+  mejorRareza, resolverPeticion, tierDe, type Cofre, type IntentoCofre,
 } from '../domain/cofres';
-import { total as totalTirada } from '../domain/dados';
 import { CLAVES } from '../domain/monedas';
-import { prepararForzar } from '../domain/pedidas';
 import { COLOR_RAREZA, primerNombre, RAREZAS } from '../domain/reglas';
-import type { Estado } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { alAbrir } from './abrirCofre';
 import { Capa } from './Capa';
 import { DibujoCofre } from './DibujoCofre';
+import { TarjetaCofre } from './TarjetaCofre';
 import { Dinero } from './Dinero';
 import { GemaRareza } from './GemaRareza';
 import { UI } from './iconos';
@@ -34,10 +33,6 @@ const CLAVE_RECIENTES = 'cofre:aperturas-recientes';
 const PASO = { brillo: 800, tapa: 650, carta: 480, remate: 1100 };
 /** Una apertura de hace más de esto no se repite al entrar (ya pasó). */
 const VIGENTE_MS = 2 * 60_000;
-
-/** Lo que se sortea al abrirlo ya (sorpresa, o sin nada preparado), con lo que ya tiene la party y si sube de tier. */
-const alAbrir = (e: Estado, c: Cofre) =>
-  c.sorpresa || !c.preparado?.length ? prepararCofre(c, e.biblioteca ?? [], Math.random, [], { tiene: fichasDeLaParty(e) }) : {};
 
 /** El último intento de forzarlo, si acaba de fallar (para contarlo en la apertura en vez de cerrarla sin más). */
 function falloReciente(c: Cofre | undefined): IntentoCofre | undefined {
@@ -57,7 +52,7 @@ function conFatiga(v: Velocidad): { v: Velocidad; cansado: boolean } {
 }
 
 export function CofresEnJuego() {
-  const { estado, rol, hacerCofres, tirarYAnotar } = useCofre();
+  const { estado, rol, hacerCofres } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const cofres = estado.cofres ?? [];
 
@@ -97,38 +92,20 @@ export function CofresEnJuego() {
   const fallo = falloReciente(cofreEnCurso);
   useEffect(() => { if (enCurso && (!cofreEnCurso || (!cofreEnCurso.pide && !cofreEnCurso.abierto && !fallo))) setEnCurso(null); }, [enCurso, cofreEnCurso, fallo]);
 
-  // ── El aviso: los cofres a la vista sin abrir ──
-  const aLaVista = cofres.filter((c) => !c.abierto && c.visible);
-  const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
-  const abrir = (c: Cofre, metodo?: 'llave' | 'forzar', total?: number) => {
-    if (esDm) hacerCofres({ tipo: 'abrir-cofre', cofreId: c.id, ...alAbrir(estado, c) });
-    else if (pjId) hacerCofres({ tipo: 'pedir-cofre', cofreId: c.id, personajeId: pjId, ...(metodo ? { metodo } : {}), ...(total !== undefined ? { total } : {}) });
-  };
-  // Forzarlo: la tirada de la hoja va a la mesa y al registro como cualquier otra; con su total se pide abrirlo
-  const [forzando, setForzando] = useState<string | null>(null);
-  const forzar = (c: Cofre) => {
-    if (!pjId || !c.prueba || forzando) return;
-    const t = prepararForzar(estado, pjId, c.prueba, c.nombre);
-    if (!t) return;
-    setForzando(c.id);
-    void tirarYAnotar(t).then((r) => { if (r?.tipo === 'tirada') abrir(c, 'forzar', totalTirada(r.tirada)); }).finally(() => setForzando(null));
-  };
+  // ── El aviso: los cofres a la vista sin abrir (los que están en el mapa se abren en él: mesa/CosasMesa.tsx) ──
+  const aLaVista = cofres.filter((c) => !c.abierto && c.visible && !c.mapa);
 
   return (
     <>
       {aLaVista.length > 0 && !cofreEnCurso && (
-        <AvisoCofres cofres={aLaVista} esDm={esDm} puede={esDm || !!pjId} onAbrir={abrir} onForzar={forzar} forzando={forzando}
-          llevaLlave={(c) => tieneLaLlave(estado, c, pjId)} />
+        <AvisoCofres cofres={aLaVista} />
       )}
       {cofreEnCurso && <AperturaCofre key={cofreEnCurso.id} c={cofreEnCurso} fallo={fallo} onCerrar={cerrar} />}
     </>
   );
 }
 
-function AvisoCofres({ cofres, esDm, puede, onAbrir, onForzar, forzando, llevaLlave }: {
-  cofres: Cofre[]; esDm: boolean; puede: boolean; onAbrir: (c: Cofre, metodo?: 'llave') => void; onForzar: (c: Cofre) => void;
-  forzando: string | null; llevaLlave: (c: Cofre) => boolean;
-}) {
+function AvisoCofres({ cofres }: { cofres: Cofre[] }) {
   const [plegado, setPlegado] = useState(false);
   if (plegado) {
     return (
@@ -141,38 +118,7 @@ function AvisoCofres({ cofres, esDm, puede, onAbrir, onForzar, forzando, llevaLl
   return (
     <aside className="co-avisos" aria-label="Cofres a la vista">
       <button type="button" className="ibtn co-avisos-plegar" aria-label="Plegar" title="Plegar" onClick={() => setPlegado(true)}><Icono d={UI.menos} size={14} /></button>
-      {cofres.slice(0, 3).map((c) => {
-        const est = estadoCofre(c);
-        const t = tierDe(c.tier);
-        const conLlave = !esDm && puede && !!c.llave && llevaLlave(c);
-        const ult = c.intentos?.at(-1);
-        return (
-          <div key={c.id} className="co-avisa">
-            <DibujoCofre tier={c.tier} color={c.color} size={72} className={est === 'abriendo' ? 'tiembla' : ''} titulo={`${t.nombre}, tier ${t.romano}`} />
-            <div className="co-avisa-txt">
-              <b>{c.nombre}</b>
-              <span>{t.nombre} · {t.romano}</span>
-              {est === 'cerrado' ? (
-                <>
-                  <span className="co-avisa-llave">Cerrado con llave{esDm || conLlave || c.prueba ? '' : ': pídeselo al Máster'}</span>
-                  {conLlave && <button type="button" className="btn pri co-abrir" onClick={() => onAbrir(c, 'llave')}>Abrir con la llave</button>}
-                  {!esDm && puede && c.prueba && (
-                    <button type="button" className="btn sec co-abrir" disabled={!!forzando} onClick={() => onForzar(c)} title="Tira con tu hoja; el Máster sabe la CD">
-                      {forzando === c.id ? 'Tirando…' : `Forzar · ${nombrePrueba(c.prueba)}`}
-                    </button>
-                  )}
-                  {ult && <span className="co-avisa-intento">{ult.actor} lo intentó: <b>{ult.total}</b>{ult.exito ? '' : ', no pudo'}</span>}
-                </>
-              ) : est === 'abriendo' ? (
-                <span className="co-avisa-llave">{c.pide?.actor} lo está abriendo…</span>
-              ) : puede ? (
-                <button type="button" className="btn pri co-abrir" onClick={() => onAbrir(c)}>{esDm ? 'Abrir para todos' : 'Abrir'}</button>
-              ) : null}
-              {est === 'cerrado' && esDm && <button type="button" className="btn sec co-abrir" onClick={() => onAbrir(c)}>Abrir para todos</button>}
-            </div>
-          </div>
-        );
-      })}
+      {cofres.slice(0, 3).map((c) => <TarjetaCofre key={c.id} c={c} />)}
       {cofres.length > 3 && <span className="co-avisos-mas">y {cofres.length - 3} más</span>}
     </aside>
   );

@@ -45,7 +45,7 @@ Sin orden cerrado; se pregunta al llegar. Antes de empezar una, mira en el códi
 
 | Zona | Qué falta |
 |---|---|
-| Tablero | Dibujo, texto y notas enlazadas al Diario · botín en el suelo · clic en el vendedor del mapa abre su tienda · cofre de botín puesto en el mapa · medir en una tableta de verdad |
+| Tablero | Dibujo, texto y notas enlazadas al Diario · medir en una tableta de verdad |
 | Máster | Encuentros preparados (criaturas, escena, posiciones, dificultad) · generador de tesoro por desafío |
 | Entre sesiones | Sesiones con resumen sacado del registro · misiones · PX o hitos · tiempo libre y **crafteo** (la herramienta está con `pronto: true`; hoja en `diseno/Crafteo.dc.html`) |
 | Atlas | Fases 2 a 5 de `hoja-de-ruta/ATLAS.md` |

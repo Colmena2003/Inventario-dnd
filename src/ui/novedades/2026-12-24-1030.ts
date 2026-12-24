@@ -1,7 +1,7 @@
 import type { Novedad } from '../novedades';
 
 export default {
-  id: '2026-12-23-1730',
+  id: '2026-12-24-1030',
   titulo: 'Tus hechizos, al subir de nivel',
   cambios: [
     { tipo: 'nuevo', texto: 'Al subir de nivel eliges los hechizos en el mismo menú del creador: niveles, buscador, filtros, tarjetas y la ficha entera de cada uno. A la derecha ves los que te faltan por elegir, tus espacios y los que ya tienes.' },

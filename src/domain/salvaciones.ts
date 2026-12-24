@@ -12,6 +12,7 @@ import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { primerNombre } from './reglas';
+import { criaturaAlSol } from './sol';
 import type { Caracteristica, Estado } from './tipos';
 
 /** Lo que dice una salvación de un conjuro o rasgo al superarla: la mitad del daño, nada, o todo (solo evita lo demás: los castigos de 2024). */
@@ -43,7 +44,8 @@ export function prepararSalvacion(e: Estado, actorId: string, car: Caracteristic
   } else {
     const i = instancia(e, actorId)!;
     const cond = efectosCondiciones(i, edicionDe(e), a.inmuneCondiciones);
-    const desv = [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : [])];
+    const sol = criaturaAlSol(e, actorId, 'salvacion');
+    const desv = [...cond.desvSalv, ...(car === 'des' ? cond.desvSalvDes : []), ...(sol ? [sol] : [])];
     // Sus pasivas automáticas y sus efectos: ventaja en una salvación, +1d4 de Bendecir, −2…
     v = aplicar(valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), modsCriatura(plantillaDe(e, i), i), ['salv:todas', `salv:${car}`]);
     // [2024] «the roll is reduced by 2 times your Exhaustion level» (la edición de la campaña, como sus condiciones)

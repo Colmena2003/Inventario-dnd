@@ -9,6 +9,7 @@
 // Al final imprime los usuarios creados: hay que borrarlos de auth.users (no se puede desde la clave pública).
 //   npx tsx scripts/probar-tablas.ts --local   → lo mismo sin nube, contra scripts/supabase-local (PGlite en este PC).
 
+import { objetoDeFicha } from '../src/domain/cosasMapa';
 import { existsSync, readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { estadoInicial } from '../src/data/semilla';
@@ -660,6 +661,32 @@ async function main() {
       JSON.stringify({ abre, salio: abiertoJ?.abierto }));
     const otraVez = await dm.hacer(codigo, { tipo: 'abrir-cofre', cofreId: 'co-a' }).catch((e: Error) => ({ ok: false, error: e.message }));
     comprobar('y no se abre dos veces', !otraVez.ok, JSON.stringify(otraVez));
+
+    // ── Cofres, vendedores y botín en el mapa (cosasMapa.ts): sin SQL propio ──
+    await dm.hacer(codigo, { tipo: 'crear-escena', escenaId: 'esc-botin', nombre: 'Botín', visible: true });
+    await dm.hacer(codigo, { tipo: 'crear-escena', escenaId: 'esc-botin-prep', nombre: 'Botín preparado' });
+    const objetoSuelo = (id: string, nombre: string) => ({ ...objetoDeFicha(fichaC, id, 1), fichaId: undefined, nombre });
+    const deja = await dm.hacer(codigo, { tipo: 'dejar-en-suelo', sitio: { escenaId: 'esc-botin', x: 2, y: 2 }, objetos: [objetoSuelo('os-1', 'ANILLO-DEL-SUELO')] });
+    const dejaPrep = await dm.hacer(codigo, { tipo: 'dejar-en-suelo', sitio: { escenaId: 'esc-botin-prep', x: 2, y: 2 }, objetos: [objetoSuelo('os-2', 'ANILLO-PREPARADO')] });
+    const ponePrep = await dm.hacer(codigo, { tipo: 'poner-cosa', cosa: 'cofre', cosaId: 'co-l', sitio: { escenaId: 'esc-botin-prep', x: 3, y: 3 } });
+    await jug.leer(codigo);
+    comprobar('el DM deja botín en el mapa y al jugador le llega el de la escena a la vista', deja.ok && dejaPrep.ok && ponePrep.ok && jug.estado.objetos.some((o) => o.id === 'os-1'), JSON.stringify({ deja, dejaPrep, ponePrep }));
+    comprobar('pero no el de la escena preparada (ni su ficha), ni su cofre', !jug.ultimoJson.includes('ANILLO-PREPARADO') && !jug.estado.cofres?.some((c) => c.id === 'co-l'));
+    const coge = await jug.hacer(codigo, { tipo: 'mover-objeto', objetoId: 'os-1', destino: { propietario: { tipo: 'personaje', id: pj2.id } } });
+    const suelta = await jug.hacer(codigo, { tipo: 'mover-objeto', objetoId: 'os-1', destino: { propietario: { tipo: 'suelo', escenaId: 'esc-botin', x: 4, y: 4 } } });
+    await dm.bajar(codigo);
+    comprobar('el jugador lo coge y lo vuelve a dejar en otra casilla', coge.ok && suelta.ok && (dm.estado.objetos.find((o) => o.id === 'os-1')?.propietario as { x?: number } | undefined)?.x === 4, JSON.stringify({ coge, suelta }));
+    const dinero = { ppt: 0, po: 3, pe: 0, pp: 0, pc: 0 };
+    const antesPo = dm.estado.party.tesoro.po;
+    const dejaPo = await jug.hacer(codigo, { tipo: 'soltar-monedas', bolsa: 'tesoro', monedas: dinero, sitio: { escenaId: 'esc-botin', x: 4, y: 4 }, objetoId: 'os-po' });
+    await dm.bajar(codigo);
+    const enElSuelo = dm.estado.objetos.some((o) => o.id === 'os-po') && dm.estado.party.tesoro.po === antesPo - 3;
+    const cogePo = await jug.hacer(codigo, { tipo: 'coger-monedas', objetoId: 'os-po', bolsa: { personajeId: pj2.id } });
+    await dm.bajar(codigo);
+    comprobar('el jugador deja monedas en el suelo y las coge para su bolsa', dejaPo.ok && enElSuelo && cogePo.ok && !dm.estado.objetos.some((o) => o.id === 'os-po'), JSON.stringify({ dejaPo, enElSuelo, cogePo }));
+    const ensena = await dm.hacer(codigo, { tipo: 'editar-escena', escenaId: 'esc-botin-prep', cambios: { visible: true } });
+    await jug.leer(codigo);
+    comprobar('al enseñar la escena preparada, llegan su botín y su cofre', ensena.ok && jug.estado.objetos.some((o) => o.id === 'os-2') && !!jug.estado.cofres?.some((c) => c.id === 'co-l'), JSON.stringify(ensena));
 
     // ── Cofres, fase 3 (26-cofres-llaves.sql): llaves y pruebas; la CD y la mejora no salen del servidor ──
     const cF = await dm.hacer(codigo, { tipo: 'guardar-cofre', cofreId: 'co-f', datos: { ...datosC, nombre: 'Forzable', visible: true, cerrado: true, prueba: 'herramientas', cd: 37, mejora: 41 } });

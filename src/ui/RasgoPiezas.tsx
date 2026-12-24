@@ -15,7 +15,8 @@ import { mantieneForma } from '../domain/polimorfar';
 import { gastoForma } from '../domain/formaSalvaje';
 import { agotado, recetaDe } from '../domain/rasgosAuto';
 import { ElegirDeRaza } from './ElegirDeRaza';
-import { faltaElegirRaza } from '../domain/elegirRaza';
+import { RAZAS_CON_AUMENTO_DE_MAS } from '../domain/aumentosDeAntes';
+import { faltaElegirRaza, varianteConTruco } from '../domain/elegirRaza';
 import { usoDirecto } from '../domain/recetaTexto';
 import { gastoAPreguntar } from '../domain/economia';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -283,6 +284,7 @@ function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: Accion
   );
 }
 
+const AumentoDeMas = lazy(() => import('./creador/AumentoDeMas').then((m) => ({ default: m.AumentoDeMas })));
 const TrucoDeRaza = lazy(() => import('./creador/TrucoDeRaza').then((m) => ({ default: m.TrucoDeRaza })));
 
 /** La característica con la que lanza los conjuros que le da ese rasgo, si el libro deja elegirla. */
@@ -355,6 +357,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       )}
 
       <UsosRasgo h={h} acciones={acciones} />
+      {RAZAS_CON_AUMENTO_DE_MAS.includes(h.compendioId ?? '') && <Suspense fallback={null}><AumentoDeMas p={p} /></Suspense>}
       {/* Antes del texto, que en una raza es largo: si falta elegir algo, se ve */}
       <ElegirDeRaza p={p} h={h} />
 
@@ -372,7 +375,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 
       <SelectorResistencia h={h} acciones={acciones} />
       <SelectorCarConjuros p={p} h={h} acciones={acciones} />
-      {cambiaSuTruco(h) && <Suspense fallback={null}><TrucoDeRaza p={p} h={h} /></Suspense>}
+      {(cambiaSuTruco(h) || varianteConTruco(h)) && <Suspense fallback={null}><TrucoDeRaza p={p} h={h} /></Suspense>}
       <OpcionesAlUsar p={p} h={h} acciones={acciones} />
       {receta?.id === 'forma-salvaje' && <BestiasDelRasgo p={p} h={h} puedeEditar={!!acciones} />}
 

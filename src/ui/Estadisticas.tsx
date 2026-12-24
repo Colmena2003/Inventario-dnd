@@ -21,6 +21,7 @@ import {
   sintonizadosDe,
 } from '../domain/reglas';
 import { maxSintonizados } from '../domain/pasivasNivel';
+import { conSol, percepcionAlSol } from '../domain/sol';
 import type { Caracteristica, Objeto, Personaje } from '../domain/tipos';
 import { useAvisar } from './avisos';
 import { useCofre } from '../store/cofre';
@@ -376,8 +377,9 @@ function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: Re
 }
 
 function QuienTira({ hojas }: { hojas: Hoja[] }) {
+  const { estado } = useCofre();
   const habilidades = HABILIDADES.map(([k, n, c]) => ({
-    k, t: <>{n} <small>{ABREV_CAR[c]}</small></>, v: (h: Hoja) => h.habilidades[k], motivo: n,
+    k, t: <>{n} <small>{ABREV_CAR[c]}</small></>, v: (h: Hoja) => (k === 'percepcion' ? conSol(h.habilidades[k], percepcionAlSol(estado, h.p.id)) : h.habilidades[k]), motivo: n,
     comp: (h: Hoja) => (h.habilidades[k].pericia ? 2 : h.habilidades[k].competente ? 1 : 0) as 0 | 1 | 2,
   }));
   const salvaciones = CARACTERISTICAS.map(([k, , n]) => ({ k, t: n, v: (h: Hoja) => h.salvaciones[k], comp: (h: Hoja) => (h.salvaciones[k].competente ? 1 : 0) as 0 | 1, motivo: `Salvación de ${n}`, salvacion: true }));
@@ -420,7 +422,7 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
   const maxValor = Math.max(1, ...duenos.map((d) => valor(d.objetos)));
   // Las listas con nombres no enseñan lo de las bolsas privadas ajenas (los totales sí lo cuentan)
   const todos = estado.objetos.filter((o) => visiblePara(estado, actor, o));
-  const valiosos = [...todos].sort((a, b) => b.valorPo - a.valorPo).slice(0, 8);
+  const valiosos = todos.filter((o) => o.propietario.tipo !== 'suelo').sort((a, b) => b.valorPo - a.valorPo).slice(0, 8);
   const olvidos = todos.map((o) => ({ o, motivo: olvido(o) })).filter((x) => x.motivo);
   const cargas = todos.filter((o) => o.cargasMax && (o.cargas ?? 0) < o.cargasMax);
   const ver = (o: Objeto) => detalle.verObjeto(o);

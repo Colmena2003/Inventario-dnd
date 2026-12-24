@@ -144,7 +144,8 @@ export interface AreaCombate {
   // ── Tiradas pedidas por el DM (pedidas.ts; A3.6) ──
   pedirTirada: (datos: DatosPedida) => string | null;
   /** Tira con la hoja de ese personaje lo que pide la petición (la mesa enseña los dados) y la apunta. */
-  responderTirada: (entradaId: string, personajeId: string) => Promise<string | null>;
+  /** `conLaVista` (por defecto, sí): una Percepción que depende de la vista, para quien es sensible al sol. */
+  responderTirada: (entradaId: string, personajeId: string, conLaVista?: boolean) => Promise<string | null>;
   /** Tira la salvación que repite una condición en su turno (turnos.ts); si la supera, se acaba. */
   tirarSalvacionCondicion: (actorId: string, clave: string) => Promise<string | null>;
   /**
@@ -310,9 +311,9 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     };
 
     /** Lo que teletransporta a quien lo usa: su casilla se elige en el mapa. */
-    const pedirDestino = (actorId: string, z: { nombre: string; descripcion?: string }) => {
-      const t = teletransporteDe(z.nombre, z.descripcion);
-      if (t && !t.objetivo) teletransportar({ actorId, nombre: z.nombre, pies: t.pies });
+    const pedirDestino = (actorId: string, z: { nombre: string; descripcion?: string; mueve?: number }) => {
+      const t = teletransporteDe(z.nombre, z.descripcion, z.mueve);
+      if (t && !t.objetivo) teletransportar({ actorId, nombre: z.nombre, pies: t.pies, andando: t.andando });
     };
 
     const usarRasgo = (el: EleccionRasgo, op: { sinGasto?: boolean } = {}) => {
@@ -547,10 +548,10 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const deshacerAplicacion = (entradaId: string) => b.hacer({ tipo: 'deshacer-aplicacion', entradaId }, { avisar: true });
 
     const pedirTirada = (datos: DatosPedida) => b.hacer({ tipo: 'pedir-tirada', entradaId: crypto.randomUUID(), datos }, { avisar: true });
-    const responderTirada = async (entradaId: string, personajeId: string) => {
+    const responderTirada = async (entradaId: string, personajeId: string, conLaVista = true) => {
       const x = (estado.registro ?? []).find((y) => y.id === entradaId);
       if (x?.tipo !== 'pedida') return 'Esa petición ya no está';
-      const tirada = prepararRespuesta(estado, x, personajeId);
+      const tirada = prepararRespuesta(estado, x, personajeId, undefined, conLaVista);
       if (!tirada) return 'Ese personaje ya no está';
       const cuerpo = { tipo: 'responder-tirada' as const, entradaId, personajeId, tirada };
       const m = motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien });

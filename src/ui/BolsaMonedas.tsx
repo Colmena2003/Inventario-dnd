@@ -10,6 +10,8 @@ import {
   aplicarMonedas, cambioDivisa, cambiosReparto, CERO, historialDe, juntarMonedas, monedasActivas, monedasDeBolsa,
   NOMBRE_MONEDA, sumar, texto, vacia, type Bolsa, type Cambio, type ClaveMoneda,
 } from '../domain/monedas';
+import { sitioDeActor } from '../domain/cosasMapa';
+import { escenaDe } from '../domain/escenas';
 import { fmtKg, monedasPesan, primerNombre, totalEnPo } from '../domain/reglas';
 import { motivoSinPermiso } from '../domain/roles';
 import type { Monedas } from '../domain/tipos';
@@ -378,9 +380,14 @@ function VistaJuntar({ bolsa, onHecho }: { bolsa: Bolsa; onHecho: () => void }) 
 // ── Pasar ──
 
 function VistaPasar({ bolsa, inicial, onHecho }: { bolsa: Bolsa; inicial: { k: ClaveMoneda; a: Bolsa | null } | null; onHecho: () => void }) {
-  const { estado, monedas } = useCofre();
+  const { estado, rol, monedas, soltarMonedas } = useCofre();
   const avisar = useAvisar();
   const m = monedasDeBolsa(estado, bolsa);
+  // Al suelo del mapa, a los pies de quien las lleva (las de la bolsa común, a los del personaje del jugador)
+  const aPies = bolsa !== 'tesoro' ? bolsa.personajeId : rol?.tipo === 'jugador' ? rol.personajeId : undefined;
+  const sitio = aPies ? sitioDeActor(estado, escenaDe(estado, aPies)?.id, aPies) : null;
+  const [suelo, setSuelo] = useState(false);
+  const alSuelo = suelo && !!sitio;
   const [k, setK] = useState<ClaveMoneda>(inicial?.k ?? 'po');
   const [a, setA] = useState<Bolsa | null>(inicial?.a ?? null);
   const [n, setN] = useState(() => Math.min(m[inicial?.k ?? 'po'], 1));
@@ -389,6 +396,13 @@ function VistaPasar({ bolsa, inicial, onHecho }: { bolsa: Bolsa; inicial: { k: C
   const cambios: Cambio[] = a ? [{ bolsa, delta: solo(k, -n) }, { bolsa: a, delta: solo(k, n) }] : [];
   const prueba = a && n > 0 ? aplicarMonedas(estado, cambios, '', '') : null;
   const aceptar = () => {
+    if (alSuelo) {
+      const r = soltarMonedas(bolsa, solo(k, n), sitio);
+      if (!r.ok) return avisar(r.motivo, true);
+      avisar(`${n} ${k.toUpperCase()} en el suelo`);
+      onHecho();
+      return;
+    }
     if (!a) return;
     const desc = `Pasó ${n} ${k.toUpperCase()} de ${bolsa === 'tesoro' ? 'la bolsa común' : nombre(bolsa)} a ${a === 'tesoro' ? 'la bolsa común' : nombre(a)}`;
     const r = monedas(cambios, desc);
@@ -405,8 +419,8 @@ function VistaPasar({ bolsa, inicial, onHecho }: { bolsa: Bolsa; inicial: { k: C
         {destinos.map((x) => {
           const p = x === 'tesoro' ? null : estado.personajes.find((y) => y.id === x.personajeId);
           return (
-            <button key={x === 'tesoro' ? 'tesoro' : x.personajeId} type="button" className={`bmo-dest ${a && iguales(a, x) ? 'on' : ''}`}
-              data-drop={x === 'tesoro' ? 'bm:tesoro' : `bm:${x.personajeId}`} onClick={() => setA(x)}>
+            <button key={x === 'tesoro' ? 'tesoro' : x.personajeId} type="button" className={`bmo-dest ${!alSuelo && a && iguales(a, x) ? 'on' : ''}`}
+              data-drop={x === 'tesoro' ? 'bm:tesoro' : `bm:${x.personajeId}`} onClick={() => { setA(x); setSuelo(false); }}>
               <span className="bmo-ret" style={p ? { borderColor: p.color } : undefined}>
                 {p ? (p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)) : <Icono d={ICONO_BOLSA} size={22} />}
               </span>
@@ -414,6 +428,12 @@ function VistaPasar({ bolsa, inicial, onHecho }: { bolsa: Bolsa; inicial: { k: C
             </button>
           );
         })}
+        {sitio && (
+          <button type="button" className={`bmo-dest ${alSuelo ? 'on' : ''}`} title="En el mapa, a los pies de quien las lleva" onClick={() => setSuelo(true)}>
+            <span className="bmo-ret"><Icono d={UI.flecha} size={22} /></span>
+            Al suelo
+          </button>
+        )}
       </div>
       <span className="k">Cuántas</span>
       <div className="bmo-coger">
@@ -422,10 +442,10 @@ function VistaPasar({ bolsa, inicial, onHecho }: { bolsa: Bolsa; inicial: { k: C
         <Cantidad valor={n} onCambio={setN} max={m[k]} etiqueta="Cuántas pasar" />
         <span className="bmo-tiene">de {fmtNum(m[k])}</span>
       </div>
-      {prueba && !prueba.ok && <span className="mon-error" role="alert">{prueba.motivo}</span>}
+      {!alSuelo && prueba && !prueba.ok && <span className="mon-error" role="alert">{prueba.motivo}</span>}
       <div className="bmo-acciones">
         <button type="button" className="btn sec" onClick={onHecho}>Cancelar</button>
-        <button type="button" className="btn pri" disabled={!a || !n || (prueba !== null && !prueba.ok)} onClick={aceptar}>{a ? `Dar a ${nombre(a)}` : 'Elige a quién'}</button>
+        <button type="button" className="btn pri" disabled={!n || (!alSuelo && (!a || (prueba !== null && !prueba.ok)))} onClick={aceptar}>{alSuelo ? 'Dejar en el suelo' : a ? `Dar a ${nombre(a)}` : 'Elige a quién'}</button>
       </div>
     </div>
   );

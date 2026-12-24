@@ -10,9 +10,15 @@
 
 import { afiliacionDe } from '../../domain/hudMesa';
 import { actorDe } from '../../domain/actor';
+import { botinDeInstancia, objetoDeFicha, objetoMonedas, sitioDeActor, tiendasEnCriaturas } from '../../domain/cosasMapa';
+import { herramientasDe } from '../../domain/herramientas';
+import { tiendasDeLista, type Tienda } from '../../domain/tiendas';
+import { abrirTiendaMesa } from '../../store/tiendaMesa';
+import { ICONO_BOLSA } from '../BolsaMonedas';
+import type { Monedas } from '../../domain/tipos';
 import { agarrados } from '../../domain/agarres';
 import {
-  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject,
+  useCallback, useEffect, useMemo, useRef, useState,
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
 } from 'react';
 import { prepararInstancias } from '../../domain/encuentro';
@@ -47,6 +53,8 @@ import { Icono } from '../piezas';
 import { EscudoCa, Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
+import { CosasMesa } from './CosasMesa';
+import { useDentroDelMapa } from './dentroDelMapa';
 import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
 import { useExploradas } from './VisionMesa';
 import { campoMesa, mismoCampo, pasoContraMuro } from '../../domain/visionMesa';
@@ -64,12 +72,16 @@ import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
 
+const SIN_ZONAS: ZonaDificil[] = [];
+
 /** Las herramientas del mapa que se encienden y apagan (M-3 y M-5). */
-export type HerramientaMapa = 'mano' | 'regla' | 'dificil' | 'niebla' | 'muros' | 'figuras' | null;
+export type HerramientaMapa = 'mano' | 'regla' | 'dificil' | 'sombra' | 'niebla' | 'muros' | 'figuras' | null;
 
 /** Lo que se arrastra desde la columna del grupo o la pestaña de criaturas hasta el mapa. */
 export const MIME_FICHA = 'application/x-mesa-ficha';
-export type SoltarFicha = { personaje: string } | { criatura: string };
+/** `objeto`: una ficha de la biblioteca, que cae al suelo (cosasMapa.ts). */
+export type SoltarFicha = { personaje: string } | { criatura: string } | { cofre: string } | { tienda: string }
+  | { objeto: string; cantidad: number; escondido?: boolean } | { monedas: Monedas; escondido?: boolean };
 
 /** Lo que ocupa el token dentro de su hueco (el resto, aire entre fichas vecinas). */
 const LLENO = 0.92;
@@ -132,34 +144,6 @@ interface Opciones {
   onBloque: (instanciaId: string) => void;
 }
 
-/**
- * Lo que sale junto a una ficha (la barrita, el menú, los cuadros de altura, tamaño o criaturas) se queda siempre dentro
- * del mapa, como en Roll20 o Foundry: si se iba a salir por un borde, se corre lo justo hacia dentro. Va en píxeles de
- * pantalla, así que se pasa a los del mapa con lo que mide el cuadro de verdad (zoom de la cámara, 1 / zoom y lienzo).
- */
-function useDentroDelMapa(ref: RefObject<HTMLElement | null>) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const mapa = el?.closest('.mesa-tv-mapa');
-    const marco = mapa?.getBoundingClientRect();
-    if (!el || !mapa || !marco) return;
-    // El mapa sigue por debajo de la barra de mano y de su cresta: el final del hueco libre es donde empiezan ellas
-    const suelo = Math.min(marco.bottom, ...[...mapa.parentElement!.querySelectorAll('.mesa-tv-barra, .bm-cresta')].map((x) => x.getBoundingClientRect().top));
-    el.style.translate = '';
-    const r = el.getBoundingClientRect();
-    if (!r.width || !el.offsetWidth) return;
-    const MARGEN = 8;
-    // Tampoco debajo de la pestaña del Registro, pegada al borde derecho (con él abierto, la pestaña va a su izquierda)
-    const derecha = Math.min(marco.right, document.querySelector('.chat-pestana')?.getBoundingClientRect().left ?? Infinity);
-    const dx = r.right > derecha - MARGEN ? Math.max(derecha - MARGEN - r.right, marco.left + MARGEN - r.left) : r.left < marco.left + MARGEN ? marco.left + MARGEN - r.left : 0;
-    const dy = r.bottom > suelo - MARGEN ? Math.max(suelo - MARGEN - r.bottom, marco.top + MARGEN - r.top) : r.top < marco.top + MARGEN ? marco.top + MARGEN - r.top : 0;
-    if (!dx && !dy) return;
-    const propia = Number.parseFloat(getComputedStyle(el).scale) || 1;
-    const k = (el.offsetWidth * propia) / r.width;
-    el.style.translate = `${dx * k}px ${dy * k}px`;
-  });
-}
-
 /** Las fichas de la escena con todo lo de alrededor. Devuelve la capa para el lienzo y lo que el resto necesita. */
 export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, onBloque }: Opciones) {
   const { estado, rol, hacerMesa, escribir, moverseActor, sync, actor, editarInstancia, lanzarDados } = useCofre();
@@ -217,6 +201,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const g: Rejilla = useMemo(() => ({ px, ox, oy }), [px, ox, oy]);
   const regla = reglasMesaDe(estado).diagonales;
   const dificil = useMemo(() => dificilDe(estado, escenaId), [estado, escenaId]);
+  // Lo que queda a la sombra en una escena a pleno sol (sol.ts)
+  const sombra = estado.escenas?.find((x) => x.id === escenaId)?.sombra ?? SIN_ZONAS;
   /**
    * La niebla va en el lienzo, debajo de esta capa: lo de aquí que queda bajo ella (el terreno difícil, la ruta o la regla
    * de otro) no lo tapa sola. Quien la ve opaca (`!esDm`: un jugador, o el Máster mirando como jugador) no lo ve.
@@ -461,7 +447,14 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         setRuta((r) => { if (!r || !r.intermedios.length) return r; const n = { ...r, intermedios: r.intermedios.slice(0, -1) }; avisarArrastre(n); return n; });
       }
     };
-    const menuCtx = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); intermedio(); };
+    const menuCtx = (e: MouseEvent) => {
+      // Con el dedo quieto sobre la ficha (sin haberla movido) no es un punto intermedio: es pedir su menú (mantenerDedo.ts)
+      const v = arrastreVivo.current;
+      if ((e as PointerEvent).pointerType === 'touch' && v && Math.hypot(v.dx, v.dy) < UMBRAL) { acabarArrastre(); return; }
+      e.preventDefault();
+      e.stopPropagation();
+      intermedio();
+    };
     window.addEventListener('keydown', tecla, true);
     window.addEventListener('contextmenu', menuCtx, true);
     return () => { window.removeEventListener('keydown', tecla, true); window.removeEventListener('contextmenu', menuCtx, true); };
@@ -711,9 +704,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       setMedida({ puntos: [c, c], puntero: e.pointerId });
       return;
     }
-    if (herramienta === 'dificil' && e.button === 0) {
+    if ((herramienta === 'dificil' || herramienta === 'sombra') && e.button === 0) {
       e.currentTarget.setPointerCapture(e.pointerId);
-      setPintando({ zonas: pintarDificil(dificil, [c], e.shiftKey), borrar: e.shiftKey, puntero: e.pointerId });
+      setPintando({ zonas: pintarDificil(herramienta === 'sombra' ? sombra : dificil, [c], e.shiftKey), borrar: e.shiftKey, puntero: e.pointerId });
     }
   };
   const moverHerramienta = (e: PE<HTMLDivElement>) => {
@@ -740,8 +733,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (medida && e.pointerId === medida.puntero) { setMedida(null); avisarRegla(null); return; }
     if (pintando && e.pointerId === pintando.puntero) {
       setPintando(null);
-      if (escenaId && JSON.stringify(pintando.zonas) !== JSON.stringify(dificil)) {
-        hacerMesa({ tipo: 'editar-escena', escenaId, cambios: { dificil: pintando.zonas.length ? pintando.zonas : null } });
+      if (escenaId && JSON.stringify(pintando.zonas) !== JSON.stringify(herramienta === 'sombra' ? sombra : dificil)) {
+        const zonas = pintando.zonas.length ? pintando.zonas : null;
+        hacerMesa({ tipo: 'editar-escena', escenaId, cambios: herramienta === 'sombra' ? { sombra: zonas } : { dificil: zonas } });
       }
     }
   };
@@ -760,6 +754,13 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     setHerramienta(null);
   };
 
+  // ---- Las tiendas que llevan las criaturas (cosasMapa.ts) ----
+  const conTiendas = herramientasDe(estado).tiendas;
+  const tiendasCri = useMemo(() => (conTiendas ? tiendasEnCriaturas(estado, { esDm }) : new Map<string, Tienda>()), [conTiendas, estado.tiendas, esDm]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** La que vende con esa ficha. Caída no atiende a nadie: solo la sigue viendo el Máster. */
+  const tiendaDe = (v: FichaVista) => (v.caido && !esDm ? undefined : tiendasCri.get(v.ficha.actorId));
+  const criaturaEn = useCallback((x: number, y: number) => vistas.find((v) => !v.esPersonaje && x + 0.5 >= v.ficha.x && x + 0.5 <= v.ficha.x + v.ancho && y + 0.5 >= v.ficha.y && y + 0.5 <= v.ficha.y + v.alto)?.ficha.actorId, [vistas]);
+
   // ---- Soltar en el mapa ----
   const soltarEn = useCallback((d: SoltarFicha, mundo: Punto) => {
     if (!esDm || !escenaId) return;
@@ -769,12 +770,31 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       setPendiente({ criaturaId: d.criatura, x: c.x, y: c.y, cuantas: 1, escondidas: false, alCombate: true });
       return;
     }
+    if ('cofre' in d || 'tienda' in d || 'objeto' in d || 'monedas' in d) {
+      const una = { ancho: 1, alto: 1 };
+      const sitio = { escenaId, ...meter(Math.floor(c.x), Math.floor(c.y), una) };
+      // Un vendedor soltado sobre una criatura: la lleva ella
+      const cri = 'tienda' in d ? criaturaEn(sitio.x, sitio.y) : undefined;
+      if ('tienda' in d && cri) {
+        const m = hacerMesa({ tipo: 'poner-cosa', cosa: 'tienda', cosaId: d.tienda, sitio: null, instanciaId: cri });
+        if (m) avisar(m, true);
+      } else if ('monedas' in d) {
+        const o = objetoMonedas(nuevoId('o'), d.monedas);
+        hacerMesa({ tipo: 'dejar-en-suelo', sitio, objetos: [d.escondido ? { ...o, acceso: 'ninguno' } : o] });
+      } else if ('objeto' in d) {
+        const f = (estado.biblioteca ?? []).find((y) => y.id === d.objeto);
+        if (!f) return;
+        const o = objetoDeFicha(f, nuevoId('o'), d.cantidad);
+        hacerMesa({ tipo: 'dejar-en-suelo', sitio, objetos: [d.escondido ? { ...o, acceso: 'ninguno' } : o] });
+      } else hacerMesa({ tipo: 'poner-cosa', cosa: 'cofre' in d ? 'cofre' : 'tienda', cosaId: 'cofre' in d ? d.cofre : d.tienda, sitio });
+      return;
+    }
     const tam = casillasDe(estado, { actorId: d.personaje });
     const { x, y } = meter(Math.round(c.x - tam.ancho / 2), Math.round(c.y - tam.alto / 2), tam);
     const ya = fichaDeActor(estado, escenaId, d.personaje);
     if (ya) mover([{ fichaId: ya.id, x, y }]);
     else hacerMesa({ tipo: 'poner-fichas', escenaId, fichas: [{ fichaId: nuevoId('ficha'), actorId: d.personaje, x, y }] });
-  }, [esDm, escenaId, aCasilla, estado, mover, hacerMesa, meter]);
+  }, [esDm, escenaId, aCasilla, estado, mover, hacerMesa, meter, criaturaEn, avisar]);
 
   const hayCombate = !!estado.encuentro && (estado.encuentro.activo || estado.encuentro.orden.length > 0 || !!estado.encuentro.esperando?.length);
   // Cuando ya están en la campaña: en el mismo instante de ponerlas, el combate aún no las conoce
@@ -816,7 +836,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     onDrop: (e: DragEvent): boolean => {
       let d: SoltarFicha | null = null;
       try { d = JSON.parse(e.dataTransfer.getData(MIME_FICHA)) as SoltarFicha; } catch { d = null; }
-      if (!d || !control.current || !('personaje' in d || 'criatura' in d)) return false;
+      if (!d || !control.current || !('personaje' in d || 'criatura' in d || 'cofre' in d || 'tienda' in d || 'objeto' in d)) return false;
       e.preventDefault();
       soltarEn(d, control.current.aMundo(e.clientX, e.clientY));
       return true;
@@ -905,6 +925,23 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const abrir = (v: FichaVista) => {
     if (v.esPersonaje) onVerFicha(v.ficha.actorId);
     else if (esDm) onBloque(v.ficha.actorId);
+    else { const t = tiendaDe(v); if (t) abrirTiendaMesa(t.id); }
+  };
+  // Las derrotadas que aún llevan lo suyo (el botín apuntado en su ficha del bestiario)
+  const conBotin = !esDm ? [] : elegidas.filter((v) => {
+    if (v.esPersonaje || !v.caido) return false;
+    const i = estado.instancias?.find((y) => y.id === v.ficha.actorId);
+    return !!i && !i.botinSuelto && !!(estado.bestiario ?? []).find((c) => c.id === i.criaturaId)?.botin.length;
+  });
+  const soltarBotin = (lista: FichaVista[]) => {
+    const dejado: string[] = [];
+    for (const v of lista) {
+      const sitio = sitioDeActor(estado, escenaId, v.ficha.actorId);
+      const objetos = botinDeInstancia(estado, v.ficha.actorId, nuevoId('botin'));
+      if (!sitio || !objetos.length) { avisar(`${v.nombre} no llevaba nada`); continue; }
+      if (!hacerMesa({ tipo: 'dejar-en-suelo', sitio, objetos, instanciaId: v.ficha.actorId })) dejado.push(...objetos.map((o) => `${o.cantidad > 1 ? `${o.cantidad} × ` : ''}${o.nombre}`));
+    }
+    if (dejado.length) avisar(`En el suelo: ${dejado.join(', ')}`);
   };
   const aLaDerecha = () => elegidas.map((v) => ({ v, x: v.ficha.x + v.ancho, y: v.ficha.y }));
 
@@ -995,11 +1032,13 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {(!arrastre || miRuta) && !forma && (!herramienta || herramienta === 'mano') && (
         <AlcanceMovimiento escenaId={escenaId} esDm={esDm} vistas={vistas} g={g} lim={lim} campo={campo} arrastrada={miRuta?.resto ? miRuta.v : undefined} />
       )}
-      <DibujoDificil g={g} zonas={pintando?.zonas ?? dificil} niebla={nieblaEsc} opaca={!esDm} />
+      <DibujoDificil g={g} zonas={(herramienta === 'dificil' && pintando?.zonas) || dificil} niebla={nieblaEsc} opaca={!esDm} />
+      {(escenaAbierta?.sol || herramienta === 'sombra') && <DibujoDificil sombra g={g} zonas={(herramienta === 'sombra' && pintando?.zonas) || sombra} niebla={nieblaEsc} opaca={!esDm} />}
       {niebla.vista}
       {muros.vista}
       {figuras.vista}
       <PuertasMesa escena={escenaAbierta} g={g} esDm={esDm} campo={campo} />
+      <CosasMesa escena={escenaAbierta} g={g} esDm={esDm} campo={campo} quieto={!!herramienta && herramienta !== 'mano'} control={control} enCriatura={criaturaEn} />
       {muros.luz && !luzEnMano && (
         <PanelLuz luz={muros.luz} pos={mundo(muros.luz.x + 1, muros.luz.y - 0.5)} onCambiar={muros.cambiarLuz} onQuitar={muros.quitarLuz} onCerrar={muros.cerrarLuz} />
       )}
@@ -1019,7 +1058,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
         const mueve = !!arrastre && !arrastre.copiar && arrastre.ids.includes(f.id);
         return (
           <FichaMapa key={f.id} v={v} pos={mundo(f.x, f.y)} px={px} esDm={esDm} sel={sel.has(f.id)} turno={turno === f.actorId}
-            arrastrando={mueve}
+            arrastrando={mueve} tienda={tiendaDe(v)}
             onPointerEnter={(e) => { sobre.current = f.actorId; if (e.pointerType === 'mouse' && !e.buttons) senalar(f.actorId, 'mapa'); }}
             onPointerLeave={() => { if (sobre.current === f.actorId) sobre.current = null; dejarDeSenalar(f.actorId); }}
             onPointerDown={bajar(v)} onPointerMove={moverPuntero} onPointerUp={subir} onPointerCancel={acabarArrastre}
@@ -1093,6 +1132,19 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onEnderezar={elegidas.some((v) => v.ficha.giro) ? () => { setMenu(null); editar([...sel], { giro: null }); } : undefined}
           onDuplicar={() => { setMenu(null); duplicar(aLaDerecha()); }}
           onAlCombate={() => { setMenu(null); alCombate([...sel]); }}
+          onBotin={conBotin.length ? () => { setMenu(null); soltarBotin(conBotin); } : undefined}
+          tiendas={esDm && conTiendas && elegidas.length === 1 && !elegidas[0].esPersonaje && estado.tiendas?.length ? {
+            lista: tiendasDeLista(estado.tiendas), suya: tiendasCri.get(elegidas[0].ficha.actorId),
+            onElegir: (t, quita) => {
+              setMenu(null);
+              const id = elegidas[0].ficha.actorId, suya = tiendasCri.get(id);
+              // Cambiar de tienda: la que llevaba se queda sin sitio en el mapa
+              if (suya) hacerMesa({ tipo: 'poner-cosa', cosa: 'tienda', cosaId: suya.id, sitio: null });
+              if (quita) return;
+              const m = hacerMesa({ tipo: 'poner-cosa', cosa: 'tienda', cosaId: t.id, sitio: null, instanciaId: id });
+              avisar(m ?? `${elegidas[0].nombre} lleva ${t.nombre}`, !!m);
+            },
+          } : undefined}
           onQuitar={() => { setMenu(null); quitar([...sel]); }} />
       )}
       {/* Las asas: el Máster, editando (Mayús + clic) una sola ficha sin bloquear */}
@@ -1160,7 +1212,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 }
 
 /** Una ficha en el mapa. */
-function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eventos }: {
+function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, tienda, ...eventos }: {
+  /** La que vende con esta ficha (cosasMapa.ts): su botón la abre. */
+  tienda?: Tienda;
   v: FichaVista; pos: { left: number; top: number }; px: number; esDm: boolean; sel: boolean; turno: boolean; arrastrando?: boolean; fantasma?: boolean;
   onPointerDown?: (e: PE<HTMLDivElement>) => void; onPointerMove?: (e: PE<HTMLDivElement>) => void; onPointerUp?: (e: PE<HTMLDivElement>) => void;
   onPointerCancel?: () => void; onDoubleClick?: () => void; onContextMenu?: (e: ME<HTMLDivElement>) => void;
@@ -1222,6 +1276,12 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, ...eve
           {elegida && <i className="mf-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>}
           {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
           {!fantasma && v.esPersonaje && <HuecoLuz pjId={f.actorId} sel={sel} esDm={esDm} />}
+          {tienda && (
+            <button type="button" className={`mf-tienda ${tienda.abierta ? '' : 'cerrada'}`} title={`${tienda.nombre}${tienda.abierta ? ': entrar' : ' · cerrada: la party no la ve'}`} aria-label={`Entrar en ${tienda.nombre}`}
+              onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); abrirTiendaMesa(tienda.id); }}>
+              <svg viewBox="0 0 512 512" aria-hidden="true"><path d={ICONO_BOLSA} /></svg>
+            </button>
+          )}
           {f.bloqueada && esDm && <span className="mf-candado" title="Bloqueada"><Ic24 d={D.candado} /></span>}
         </span>
         {!fantasma && <GolpesPv actorId={f.actorId} pv={v.pv} temp={v.temp} modoVida={v.modoVida} concentra={v.concentra} />}
@@ -1307,12 +1367,15 @@ function CondicionesFichas({ elegidas }: { elegidas: FichaVista[] }) {
   );
 }
 
-function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onQuitar }: {
+function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onBotin, tiendas, onQuitar }: {
   pos: { left: number; top: number }; esDm: boolean; elegidas: FichaVista[]; todasOcultas: boolean; todasBloqueadas: boolean;
-  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onQuitar: () => void;
+  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onBotin?: () => void; onQuitar: () => void;
+  /** Las que puede llevar esa criatura y la que lleva. */
+  tiendas?: { lista: Tienda[]; suya?: Tienda; onElegir: (t: Tienda, quitar: boolean) => void };
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [conds, setConds] = useState(false);
+  const [verTiendas, setVerTiendas] = useState(false);
   const cerrar = useRef(onCerrar);
   cerrar.current = onCerrar;
   useEffect(() => {
@@ -1342,6 +1405,17 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
       {esDm && onEnderezar && <button type="button" role="menuitem" onClick={onEnderezar}>Quitar el giro</button>}
       {esDm && elegidas.some((v) => !v.esPersonaje) && <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar<small>Alt + arrastrar</small></button>}
       {esDm && <button type="button" role="menuitem" onClick={onAlCombate}>Al combate<small>C</small></button>}
+      {esDm && onBotin && <button type="button" role="menuitem" onClick={onBotin}>Dejar su botín en el suelo</button>}
+      {tiendas && <button type="button" role="menuitem" aria-expanded={verTiendas} onClick={() => setVerTiendas((v) => !v)}>Su tienda<small>{tiendas.suya?.nombre ?? 'ninguna'}</small></button>}
+      {tiendas && verTiendas && (
+        <div className="mf-tiendas">
+          {tiendas.lista.map((t) => (
+            <button key={t.id} type="button" role="menuitemcheckbox" aria-checked={t.id === tiendas.suya?.id} className={t.id === tiendas.suya?.id ? 'on' : ''} onClick={() => tiendas.onElegir(t, t.id === tiendas.suya?.id)}>
+              {t.nombre}{t.id === tiendas.suya?.id && <small>quitar</small>}
+            </button>
+          ))}
+        </div>
+      )}
       {esDm && <hr />}
       {esDm && <button type="button" role="menuitem" className="mf-peligro" onClick={onQuitar}>Quitar del mapa<small>Supr</small></button>}
     </div>

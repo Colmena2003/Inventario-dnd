@@ -605,6 +605,8 @@ export interface Eleccion {
   armas?: string[];
   pericias?: Habilidad[];
   habilidadesNota?: Habilidad[];
+  /** De una raza: lo que su texto deja elegir y se guarda en su rasgo (elegirRaza.ts, `eleccionDeOrigen`). */
+  deRaza?: string[];
 }
 
 /** Lo que piden elegir las notas de una raza o una dote, que el asistente convierte en menús (C-6, parte 3). */

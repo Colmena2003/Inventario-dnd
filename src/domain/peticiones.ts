@@ -35,6 +35,7 @@ export const PETICIONES_MAX = 60;
 export function pedirObjeto(e: Estado, p: Omit<Peticion, 'id' | 'fecha' | 'estado' | 'objetoNombre' | 'icono' | 'rareza' | 'dueno'> & { id?: string }, ahora = Date.now()): Estado {
   const o = e.objetos.find((x) => x.id === p.objetoId);
   if (!o) throw new Error('El objeto ya no existe');
+  if (o.propietario.tipo === 'suelo') throw new Error(`${o.nombre} está en el suelo: cógelo en el mapa`);
   if (o.propietario.tipo !== 'personaje') throw new Error(`${o.nombre} está en el alijo: no hace falta pedirlo`);
   if (o.propietario.id === p.solicitante) throw new Error(`${o.nombre} ya es tuyo`);
   const lista = e.peticiones ?? [];

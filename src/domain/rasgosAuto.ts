@@ -69,6 +69,8 @@ export interface OpcionRasgo {
   etiqueta?: string;
   salvacion?: { car: Caracteristica; cd?: number; exito?: string };
   pendiente?: string;
+  /** Mueve su ficha hasta estos pies, sin gastar movimiento ni dar ataques de oportunidad. */
+  mueve?: number;
   /** Crear: los puntos vuelven a dar un espacio gastado. Convertir: un espacio se vuelve puntos. */
   accion?: 'crear' | 'convertir';
   nivelEspacio?: number;
@@ -942,6 +944,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         ...(op && !cambios.length && !objetivosSalv.length && !op.descripcion ? { efecto: op.lema } : {}),
         ...(op?.descripcion ? { descripcion: op.descripcion } : {}),
         ...(op?.pendiente && !objetivosSalv.some((o) => o.salvacion) ? { pendiente: op.pendiente } : {}),
+        ...(op?.mueve ? { mueve: op.mueve } : {}),
       },
       texto: `${h.nombre}: ${resumen}`,
       ...(dadosSalv.length || tiradaCura ? { dados: [...(tiradaCura ? [tiradaCura] : []), ...dadosSalv] } : {}),

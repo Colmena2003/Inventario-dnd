@@ -56,6 +56,42 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-23 · Remate de las razas** (rama `claude/project-thread-mr0nr7`, sin SQL). Pruebas: `remateRazas.test.ts` y `sol.test.ts`.
+- **Elegir lo de la raza al crear y al subir de nivel** (`elegirRaza.ts`, `DecisionesNivel.deRaza`, `CartasDeRaza`): Simic Hybrid (una a nivel 1 y otra a nivel 5), Draconblood,
+  Ravenite y los cuatro linajes de semielfo del SCAG. En estos, solo Skill Versatility pide dos habilidades y solo Drow Magic y Cantrip dan conjuros (`razaConVariante`).
+- **Lo de cada descanso largo** (habilidad, armas o truco): un cambio por descanso. Se puede corregir mientras el reloj de la campaña no avance; el Máster, siempre (`motivoTrasDescanso`).
+- **Aumentos de más** (`aumentosDeAntes.ts`, `creador/AumentoDeMas.tsx`): en el rasgo de raza de un personaje antiguo de las catorce, lo que suma, lo que da el manual y un botón. No cambia nada solo, ni aparece si el aumento se tocó a mano.
+- **Sol por zonas** (`Escena.sombra`, «Visión y luz» › «Pintar la sombra»): a la sombra no cuenta. El drow de Lolth la sufre también si el sol le da a su objetivo. Percepción con desventaja
+  al buscar, en el registro (con casilla para quitarla si no es con la vista) y en las tiradas pedidas. Criaturas: también en las pruebas y salvaciones que diga su texto.
+- **Feather Fall** (`caida.ts`): se lanza al caer (reacción y espacio), o vale el que ya tenga puesto. **Rabbit Hop y Swiftstride**: el botón del registro mueve la ficha sin provocar.
+- **De paso:** «Buscar» y «Esconderse» fuera de combate tiraban un d20 sin ventajas, desventajas ni dados de ayuda (Guidance): ahora los llevan.
+- **Falta:** la Percepción pasiva no baja al sol. Los semielfos de linaje creados antes con cuatro habilidades se quedan así. Animal Enhancement enseña usos aunque no se haya elegido Acid Spit.
+
+**2026-12-23 · Lo que faltaba del botín y las tiendas del mapa** (rama `claude/project-thread-51vbrg`, sin SQL). Encargo de la dueña: pulir lo último.
+Pruebas: `cosasMapa.test.ts` y `probar-tablas.ts`.
+- **Monedas en el suelo:** un objeto del suelo con `monedas`. Acciones `soltar-monedas` y `coger-monedas` (de una bolsa y a una bolsa); nunca
+  van al inventario ni a la biblioteca. Al borrar la escena, las que se veían van a la bolsa común; las que nadie había visto se van con ella.
+- **Botín de criaturas:** «2d6 po», «monedas de plata»… caen como monedas (`monedaEscrita`).
+- **Tienda en una criatura:** `enCriatura` en la tienda, con `poner-cosa` e `instanciaId`. Se enlaza soltando la tienda encima o en el menú de
+  la ficha › «Su tienda». Caída, los jugadores ya no pueden entrar.
+- **Tableta:** `mantenerDedo.ts` manda el clic derecho al mantener el dedo donde el navegador no lo hace (Safari), en toda la web. Una ficha sin
+  mover ya no lo toma por un punto intermedio. Botones más grandes con `pointer: coarse`.
+- **Arreglado de paso:** la bolsa de monedas de la hoja no se abría en la Mesa; el aviso de los cofres tapaba la tienda y la hoja.
+- **No se hace:** comprobar los 5 pies en el servidor. Ninguna otra distancia se comprueba allí (se confía entre amigos) y pedía SQL nuevo.
+- **Falta:** probarlo en una tableta de verdad (está probado con el dedo simulado de Chromium, no con Safari).
+
+**2026-12-23 · Botín y tiendas en el mapa** (rama `claude/project-thread-51vbrg`, sin SQL). Pruebas: `cosasMapa.test.ts` y `probar-tablas.ts`.
+- **Suelo:** un objeto puede ser de una casilla (`Propietario` `suelo`, `tipos.ts`). Se deja y se coge con `mover-objeto`, así que el
+  permiso, el historial y deshacer son los de siempre. Se deja con clic derecho en el objeto › «Dejar en el suelo» (`interaccion.tsx`).
+- **Cofres y tiendas:** campo `mapa` (acción `poner-cosa`). El cofre del mapa ya no sale en el aviso de arriba: se abre en él.
+- **Pantalla:** `CosasMesa.tsx` (lo del mapa), `CajonBotin.tsx` (pestaña del Máster), `TiendaEnMesa.tsx` (la tienda y sus avisos, en la
+  Mesa), `TarjetaCofre.tsx` y `abrirCofre.ts` (comunes con el aviso de los cofres).
+- **Botín de una criatura:** derrotada, clic derecho › «Dejar su botín en el suelo» (`dejar-en-suelo`); tira las cantidades y sale una vez.
+- **Secreto:** lo de una escena preparada no llega a los jugadores (`conSitio` y `cofreALaVista`, `visibilidad.ts`). Lo que tapa la niebla
+  no se pinta, pero sí llega al navegador, como las fichas.
+- **A 5 pies en combate** (`motivoAlcance`): lo comprueba la app, no el servidor. No gasta la interacción gratuita con un objeto.
+- **Al borrar una escena,** lo del suelo va al alijo; si la party no la veía, escondido.
+
 **2026-12-23 · Habilidades y pasivas de todas las razas** (rama `claude/project-thread-nc1ak6`, sin SQL). Encargo de la dueña. Las 187 entradas de `razas.json`, 2014 y 2024.
 Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es botón, pasiva, conjuro o texto con su motivo) y `revelacionCelestial.test.ts`.
 - **Aasimar** (`formasAasimar.ts`, `ui/RevelacionAasimar.tsx`): una carta por forma. El aura del resplandor (`EfectoTemporal.aura`) hace su daño en `alCambiarTurno`; el sudario pide la salvación
@@ -67,7 +103,7 @@ Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es bot�
 - **Caerse** (`caida.ts`, ventana «Altura»): 1d6 por cada 10 pies, hasta 20d6, y derribado si hay daño. Planear (hadozee), Manta Glide (Simic) y Slow Fall (monje). Viaja dentro de `mover-fichas`: sin SQL.
 - **Sol** (`sol.ts`, `Escena.sol`, interruptor en Visión y luz): desventaja al atacar para razas y criaturas sensibles. Vale para toda la escena, no por zonas.
 - **Lethargy Resilience** y los rasgos que vuelven tras 1d4 descansos largos (`dadoDeDescansos` en `uso.ts`): se tira el dado y se cuentan los descansos.
-- **A mano:** la desventaja al sol en Percepción (la app no sabe si la prueba depende de la vista) y en las pruebas de las criaturas, y mover la ficha con Zancada. Feather Fall lanzado no deja efecto: se usa «Al suelo».
+- Lo que quedó a mano aquí (sol en Percepción y criaturas, Zancada, Feather Fall) lo hizo el «Remate de las razas».
   La app no comprueba que se haya descansado antes de cambiar lo elegido.
 - Con dos navegadores: `e2e/mesa-caida-sol.e2e.ts`.
 

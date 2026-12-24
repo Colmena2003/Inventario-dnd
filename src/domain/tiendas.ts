@@ -14,6 +14,7 @@
 // Todo en piezas de cobre (pc) para no perder céntimos. Puro.
 
 import { aMonedaAlta, CERO, CLAVES, valorPc, VALOR_PC, type Bolsa, type ClaveMoneda } from './monedas';
+import type { SitioMapa } from './cosasMapa';
 import type { DatosFicha, Estado, Monedas, Objeto } from './tipos';
 
 export interface Articulo {
@@ -128,6 +129,10 @@ export interface Tienda {
   /** Si es la trastienda de otra tienda: su id. Va en otra fila para que lo de dentro no llegue a los jugadores
    *  mientras esté cerrada (`abierta`); no sale en la lista de tiendas. */
   de?: string;
+  /** Su vendedor, puesto en el mapa (cosasMapa.ts): un clic en él abre la tienda. */
+  mapa?: SitioMapa;
+  /** O la lleva una criatura del mapa (el id de la instancia): su ficha es la vendedora y la tienda va con ella. */
+  enCriatura?: string;
   creada: number;
   actualizada: number;
 }
