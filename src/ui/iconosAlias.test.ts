@@ -7,6 +7,7 @@ import opciones from '../data/compendio/opciones.json';
 import { normalizarBg3 } from '../domain/nombresBg3';
 import { ALIAS_COMPENDIO } from './iconosAlias';
 import { iconoBg3DeNombre } from './iconosBg3';
+import { iconoSubclase } from './iconosSubclase';
 import { eleccionesTexto, subDeClase } from '../domain/decisiones';
 import type { EntradaClase } from '../domain/compendio';
 import { NOMBRE_HAB } from '../domain/catalogo';
@@ -19,6 +20,24 @@ const ARCHIVOS = new Set(Object.keys(import.meta.glob('../assets/bg3/*.webp')).m
 describe('iconos de lo que se elige', () => {
   it('cada opción de clase, dote y subclase de las dos ediciones tiene el suyo', () => {
     expect([...new Set(NOMBRES.filter((n) => !iconoBg3DeNombre(n)))]).toEqual([]);
+  });
+  it('cada subclase de 2014 y de 2024 lleva su insignia, y no sobra ninguna', () => {
+    const subs = clases.flatMap((c) => c.subclases.map((s) => ({ clase: c.ingles, nombre: s.nombre })));
+    expect(subs.filter((s) => !iconoSubclase(s.nombre))).toEqual([]);
+    // Ninguna insignia sirve a dos clases, y todas se usan
+    const de = new Map<string, Set<string>>();
+    for (const s of subs) de.set(iconoSubclase(s.nombre)!, (de.get(iconoSubclase(s.nombre)!) ?? new Set()).add(s.clase));
+    expect([...de].filter(([, c]) => c.size > 1)).toEqual([]);
+    expect(de.size).toBe(Object.keys(import.meta.glob('../assets/subclases/*.webp')).length);
+    // Las que cambian de nombre comparten la suya
+    expect(iconoSubclase('Way of Shadow')).toBe(iconoSubclase('Warrior of Shadow'));
+    expect(iconoSubclase('The Fiend')).toBe(iconoSubclase('Fiend Patron'));
+  });
+  it('un rasgo que se llama como una subclase de otra clase no coge su insignia (War Magic del Caballero arcano)', () => {
+    expect(iconoBg3DeNombre('War Magic')).not.toBe(iconoSubclase('War Magic'));
+    const l = clases as unknown as EntradaClase[];
+    const ajenos = l.flatMap((c) => [...(c.rasgos ?? []), ...c.subclases!.flatMap((s) => s.rasgos.filter((r) => iconoSubclase(r.nombre) !== iconoSubclase(s.nombre)))]);
+    expect([...new Set(ajenos.map((r) => r.nombre))].filter((n) => iconoSubclase(n) && iconoBg3DeNombre(n) === iconoSubclase(n))).toEqual([]);
   });
   it('cada alias apunta a un icono que existe y a algo del compendio, una sola vez', () => {
     expect(ALIAS_COMPENDIO.filter(([, i]) => !ARCHIVOS.has(i))).toEqual([]);

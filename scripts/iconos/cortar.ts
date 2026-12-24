@@ -32,8 +32,11 @@ interface Tipo {
   /** «rejilla»: casillas iguales (la hoja entera, sin recortar el hueco); «auto»: busca cada icono y lo encuadra. */
   corte: 'rejilla' | 'auto';
   rejilla?: { cols: number; filas: number };
-  /** «baldosa»: sobre baldosa oscura redondeada, como BG3; «transparente»: el negro (o el blanco) pasa a alfa. */
-  acabado: 'baldosa' | 'transparente';
+  /**
+   * «baldosa»: sobre baldosa oscura redondeada, como BG3; «transparente»: el negro (o el blanco) pasa a alfa;
+   * «macizo»: una insignia opaca sobre negro. Solo se quita el negro de fuera: el de dentro es parte del dibujo.
+   */
+  acabado: 'baldosa' | 'transparente' | 'macizo';
   /**
    * Con corte por rejilla: mira un poco más allá de la casilla, se queda solo con los trazos cuyo centro cae en ella
    * (fuera los restos de los vecinos, dentro lo que se le salga) y encuadra el icono por su contorno real.
@@ -69,6 +72,12 @@ const TIPOS: Record<string, Tipo> = {
     ],
     archivo: (n) => `${slugIcono(n)}.webp`,
     despues: 'IconoCondicion.tsx carga solo todo lo que haya en src/assets/condiciones: no hay que tocar código si el nombre del archivo es el de la condición sin tildes.',
+  },
+  subclases: {
+    destino: 'src/assets/subclases', lado: 192, corte: 'rejilla', rejilla: { cols: 1, filas: 1 }, acabado: 'macizo',
+    nombres: () => { throw new Error('Las subclases necesitan --nombres con el nombre en inglés («Oath of Glory»)'); },
+    archivo: (n) => `${slugIcono(n)}.webp`,
+    despues: 'iconosSubclase.ts carga solo lo que haya en src/assets/subclases. Si las dos ediciones la llaman distinto, el archivo lleva el nombre de 2014 y el otro va en MISMA.',
   },
 };
 
@@ -215,6 +224,81 @@ function quitarNegro(px: Buffer, w: number, h: number): Buffer {
     out[p * 4 + 3] = a;
   }
   return out;
+}
+
+/** Lo que se cierran las rendijas del contorno de una insignia, en partes del ancho. */
+const SELLO = 0.03;
+
+/**
+ * Una insignia sobre negro (las de subclase): quita el negro que se alcanza desde el borde, y los huecos de negro puro que
+ * quedan entre el dibujo y el aro por fuera de él, y deja opaco todo lo demás, también lo oscuro de dentro. Encuadra el
+ * dibujo en un cuadrado con un respiro. El aro ocupa lo mismo en todas salvo en las que tienen mucho por fuera.
+ */
+async function macizo(px: Buffer, w: number, h: number): Promise<Buffer> {
+  const N = w * h;
+  const luz = (p: number) => Math.max(px[p * 4], px[p * 4 + 1], px[p * 4 + 2]);
+  const inundar = (semillas: number[], pasa: (p: number) => boolean, visto: Uint8Array) => {
+    const hechos: number[] = [], pila = [...semillas];
+    while (pila.length) {
+      const p = pila.pop()!;
+      if (visto[p] || !pasa(p)) continue;
+      visto[p] = 1; hechos.push(p);
+      const x = p % w;
+      if (x > 0) pila.push(p - 1);
+      if (x < w - 1) pila.push(p + 1);
+      if (p >= w) pila.push(p - w);
+      if (p < N - w) pila.push(p + w);
+    }
+    return hechos;
+  };
+  /** Los píxeles a `r` o menos de los marcados. */
+  const engordar = (src: Uint8Array, r: number) => {
+    const out = new Uint8Array(N), disco: [number, number][] = [];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) disco.push([dx, dy]);
+    for (let p = 0; p < N; p++) if (src[p]) { const x = p % w, y = (p - x) / w; for (const [dx, dy] of disco) if (x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h) out[p + dy * w + dx] = 1; }
+    return out;
+  };
+  // El trazo se engorda antes de rellenar desde el borde, para que el fondo no se cuele en lo oscuro de dentro por una rendija
+  const R = Math.round(w * SELLO), borde: number[] = [];
+  const sellado = engordar(Uint8Array.from({ length: N }, (_, p) => (luz(p) > 30 ? 1 : 0)), R);
+  for (let x = 0; x < w; x++) borde.push(x, N - 1 - x);
+  for (let y = 0; y < h; y++) borde.push(y * w, y * w + w - 1);
+  const lejos = new Uint8Array(N);
+  inundar(borde, (p) => !sellado[p], lejos);
+  const cerca = engordar(lejos, R + 1), fondo = Uint8Array.from(lejos);
+  const semilla: number[] = [];
+  for (let p = 0; p < N; p++) if (lejos[p]) { fondo[p] = 0; semilla.push(p); }
+  inundar(semilla, (p) => !!cerca[p] && luz(p) <= 22, fondo);
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let p = 0; p < N; p++) if (!fondo[p] && luz(p) > 40) { const x = p % w, y = (p - x) / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // Huecos: negro puro encerrado (entre unas alas y el aro), nunca los de dentro del disco
+  const cx = w / 2, cy = h / 2, visto = Uint8Array.from(fondo);
+  for (let p = 0; p < N; p++) {
+    if (visto[p] || luz(p) > 5) continue;
+    const zona = inundar([p], (q) => luz(q) <= 9, visto);
+    const mx = zona.reduce((t, q) => t + (q % w), 0) / zona.length, my = zona.reduce((t, q) => t + Math.floor(q / w), 0) / zona.length;
+    if (zona.length > N * 0.0008 && Math.hypot(mx - cx, my - cy) > w * 0.3) for (const q of zona) fondo[q] = 1;
+  }
+  const out = Buffer.alloc(N * 4);
+  for (let p = 0; p < N; p++) {
+    if (fondo[p]) continue;
+    const x = p % w, y = (p - x) / w;
+    let toca = false;
+    for (let dy = -2; dy <= 2 && !toca; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h || fondo[yy * w + xx]) { toca = true; break; }
+    }
+    // El canto se funde: su color se mezcló con el negro
+    const a = toca ? Math.min(1, luz(p) / 90) : 1;
+    for (let c = 0; c < 3; c++) out[p * 4 + c] = Math.min(255, Math.round(px[p * 4 + c] / a));
+    out[p * 4 + 3] = Math.round(a * 255);
+  }
+  const lado = Math.round(Math.max((x1 - x0 + 1) * 1.04, (y1 - y0 + 1) * 1.04, w * 0.76));
+  const ampliada = await sharp(out, { raw: { width: w, height: h, channels: 4 } })
+    .extend({ top: lado, bottom: lado, left: lado, right: lado, background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  return sharp(ampliada)
+    .extract({ left: Math.round((x0 + x1 + 1) / 2 - lado / 2) + lado, top: Math.round((y0 + y1 + 1) / 2 - lado / 2) + lado, width: lado, height: lado })
+    .resize(tipo.lado, tipo.lado, { kernel: 'lanczos3' }).png().toBuffer();
 }
 
 const L = tipo.lado;
@@ -375,6 +459,15 @@ mkdirSync(destino, { recursive: true });
 const hechos: { buffer: Buffer; nombre: string }[] = [];
 
 for (const [i, c] of cajas.entries()) {
+  if (tipo.acabado === 'macizo') {
+    const { data, info: d } = await sharp(imagen).removeAlpha().extract({ left: c.x0, top: c.y0, width: c.x1 - c.x0 + 1, height: c.y1 - c.y0 + 1 })
+      .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const final = await sharp(await macizo(data, d.width, d.height)).webp({ quality: 88, alphaQuality: 95 }).toBuffer();
+    await sharp(final).toFile(join(destino, tipo.archivo(nombres[i])));
+    hechos.push({ buffer: final, nombre: nombres[i] });
+    console.log(`  ${String(i + 1).padStart(2)} ${nombres[i]} → ${tipo.destino}/${tipo.archivo(nombres[i])}`);
+    continue;
+  }
   if (tipo.aislar && corte === 'rejilla') {
     const png = await aislar(c, i);
     const final = tipo.acabado === 'baldosa'

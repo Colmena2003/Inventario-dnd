@@ -11,6 +11,7 @@ paths:
 |---|---|
 | Acción, adicional, reacción | `IconoAccion` / `CosteConIcono` (`ui/IconoAccion.tsx`); esos iconos no se cambian ni se sustituyen por texto |
 | Rasgos, dotes, recursos, armas base | `ui/iconosBg3.ts` |
+| Una subclase | `iconoSubclase` (`ui/iconosSubclase.ts`): la insignia de BG3 o la propia; en `IconoRasgo`, con `esSubclase` |
 | Tipos de daño y defensas | `ui/danoBg3.tsx`, con su icono y su color |
 | Condiciones | `IconoCondicion`: iconos propios, no los de BG3 |
 | Conjuros | su `iconoUrl` (hojas de la dueña, skill `integrar-iconos`) |
