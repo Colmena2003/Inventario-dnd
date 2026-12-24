@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'hambre' | 'carga' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'hambre' | 'carga' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres' | 'musica';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -116,6 +116,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     lema: 'La Mesa: otra web, aparte del cofre, para jugar sobre el mapa',
     incluye: ['Las herramientas del DM a la izquierda: mapas, recursos, fichas y bestiario del Máster', 'El tablero con mapas y fichas (en construcción)', 'Se abre desde el menú del cofre o en la dirección #mesa'],
     sinElla: 'Desaparece la entrada «Tablero virtual» del menú; el cofre sigue igual.',
+  },
+  {
+    id: 'musica', grupo: 'mesa', porDefecto: true, nombre: 'Música de la mesa',
+    lema: 'Listas de canciones de YouTube que el Máster pone para todos a la vez',
+    incluye: ['El Máster prepara listas (taberna, viaje, combate…) pegando enlaces de YouTube', 'La canción suena a la vez para todos, por el mismo sitio', 'Cada jugador pone su volumen o la silencia'],
+    sinElla: 'Desaparece el botón de la música de la Mesa; las listas se guardan para cuando vuelva.',
   },
   {
     id: 'dados', grupo: 'mesa', porDefecto: true, nombre: 'Bandeja de dados',

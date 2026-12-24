@@ -88,6 +88,8 @@ export interface Party {
     /** Tiendas (tiendas.ts): porcentajes de la reputación y la reputación de la party en cada ciudad. */
     tiendas?: import('./tiendas').ReglasTiendas;
   };
+  /** La música de la mesa (musica.ts): listas de YouTube del Máster y lo que suena para todos. */
+  musica?: import('./musica').MusicaMesa;
 }
 
 export type IconoRasgo = 'corazon' | 'rayo' | 'ojo' | 'espada' | 'escudo' | 'estrella' | 'libro' | 'mano';

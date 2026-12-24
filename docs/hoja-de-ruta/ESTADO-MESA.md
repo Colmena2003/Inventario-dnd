@@ -56,6 +56,24 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-24 · Música de la mesa** (rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
+- **Qué hace:** botón con dos corcheas en la tira (grupo «Consultar», `BotonMusica`, `ui/mesa/MusicaMesa.tsx`). El Máster crea listas, pega enlaces de
+  YouTube (el nombre lo pregunta a YouTube, oEmbed), las ordena arrastrando y pone, pausa, sigue, salta o para. La canción que suena lleva «parar» en su fila y pulsar «Sonando ahora» vuelve a su lista (pedido de la dueña). El jugador solo ve el botón cuando suena
+  algo: canción, silencio y su volumen (localStorage `cofre:musica:volumen`).
+- **Cómo se sincroniza:** `domain/musica.ts`, acción `musica` (solo DM). Va en `party.musica` (fila `ajustes`), así que no pide SQL. Lo que suena es
+  «canción + `inicio`» (la hora del Máster en el segundo 0): cada navegador calcula el segundo y se corrige si se desvía más de 3 s. Al acabar una
+  canción, el navegador del Máster pide la siguiente (`trasDe` evita saltar dos con dos pestañas); tras la última, vuelve a la primera.
+- **Música automática** (pedido de la dueña, «seguimos con la música»): en el panel, «Al empezar un combate» y «En la escena …» (la del grupo, `escenaDe`).
+  `musica.combate`, `musica.escenas` y `musica.antes`; `musicaAutomatica()` decide y lo lanza el navegador del Máster (`ReproductorMusica`) al cambiar
+  `encuentro.activo` o la escena. Al acabar el combate vuelve a lo de antes por su segundo (`volver`), o a la lista de la escena; si el Máster cambió la
+  música durante el combate, no se toca. Una escena sin lista no cambia nada.
+- **Reproductor:** API de YouTube (`youtube-nocookie.com`), escondido y montado en `App.tsx` para que siga sonando en el cofre. Hasta el primer clic
+  en la página, el botón late y sale «Activar música». Herramienta de campaña `musica` (encendida por defecto).
+- **Arreglo de paso:** con la barra de mano escondida la tira bajaba hasta el fondo y tapaba la moneda de viaje: ahora termina en
+  `--riel-abajo` (`max(--barra, 82px)`; 66 en compacto). La tira cuenta 22 botones.
+- **Falta / no probado:** un vídeo que no deja incrustarse (sale el aviso, pero no se probó con uno real); el aviso «Activar música» (el navegador de
+  pruebas ya cuenta como tocado); las e2e `mesa-tira` y `mesa-movil` (el puerto del servidor de prueba lo usaba otra sesión). 
+
 **2026-12-24 · Encuentros preparados del Máster** (rama `claude/project-thread-51vbrg`, sin SQL).
 - **Qué hace:** pestaña «Encuentros» en el cajón Criaturas (`CajonEncuentros.tsx`). Se copian las criaturas del mapa con su sitio (o las elegidas, en su
   menú: «Guardar como encuentro») o se hace a mano desde el bestiario y el compendio. «Al mapa» las saca: en su escena, cada una en su casilla; en otra, la

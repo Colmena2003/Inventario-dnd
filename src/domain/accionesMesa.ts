@@ -11,6 +11,7 @@
 
 import { cambiarSitio, descansarInvocadas, motivoCambiar, motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
 import { ErrorAccion } from './acciones';
+import { cambiarMusica, type CambioMusica } from './musica';
 import { gastarAccionActiva } from './conjuros';
 import { rasgoDe } from './conjurosObjeto';
 import { economiaDe, enTurnoDeCombate, gastarPorHabilidad, moverse } from './economia';
@@ -99,6 +100,8 @@ export type CuerpoAccionMesa =
   | { tipo: 'duplicar-fichas'; copias: { fichaId: string; copiaId: string; x: number; y: number }[] }
   /** Para el movimiento de los jugadores (o lo vuelve a dejar). */
   | { tipo: 'pausar-mesa'; pausa: boolean }
+  /** La música de la mesa (musica.ts): listas, canciones y lo que suena para todos. */
+  | { tipo: 'musica'; cambio: CambioMusica }
   /** Las criaturas de un conjuro (invocaciones.ts): salen al mapa, se van, y quien las trajo pide moverlas. */
   | { tipo: 'traer-invocadas'; personajeId: string; efectoId: string }
   | { tipo: 'quitar-invocadas'; ids: string[] }
@@ -207,6 +210,7 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'quitar-fichas': 'Solo el Máster quita fichas del mapa',
   'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
   'pausar-mesa': 'Solo el Máster para el movimiento',
+  'musica': 'Solo el Máster pone la música',
   'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
   'descansar-invocadas': 'Solo el Máster cura a las criaturas',
   'quitar-invocadas': 'Solo el Máster quita criaturas del mapa',
@@ -621,6 +625,13 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'mover-invocada': {
       comprobarPosicion(a.x, a.y);
       return pedirMover(e, a.actorId, { x: aMedia(a.x), y: aMedia(a.y) }, a.fecha);
+    }
+    case 'musica': {
+      try {
+        return { ...e, party: { ...e.party, musica: cambiarMusica(e.party.musica, a.cambio, a.fecha) } };
+      } catch (err) {
+        throw new ErrorAccion((err as Error).message);
+      }
     }
     case 'pausar-mesa': {
       const m = e.mesa ?? {};
