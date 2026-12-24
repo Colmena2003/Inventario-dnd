@@ -21,6 +21,14 @@ export function cargarCompendio(): Promise<EntradaCompendio[]> {
   return cache;
 }
 
+/** Solo lo que da rasgos y conjuros a una ficha, sin orden: sin los objetos, que son la mitad de lo que pesa. */
+export async function cargarTextosReglas(): Promise<EntradaCompendio[]> {
+  const partes = await Promise.all([
+    import('./hechizos.json'), import('./trasfondos.json'), import('./dotes.json'), import('./razas.json'), import('./clases.json'), import('./opciones.json'),
+  ]);
+  return partes.flatMap((p) => p.default as unknown as EntradaCompendio[]);
+}
+
 let cacheIconos: Promise<IconosSecundarios> | null = null;
 
 /** Los iconos secundarios de cada icono principal. */

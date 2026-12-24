@@ -17,6 +17,7 @@ import { DetalleProvider } from './ui/detalleCtx';
 import { DescansoProvider } from './ui/descansoCtx';
 import { DividirPila, QuienEres, SintoniaProvider } from './ui/Dialogos';
 import { EditorPersonajeProvider } from './ui/editorPersonajeCtx';
+import { ExportarIAProvider } from './ui/exportarIACtx';
 import { DialogoParty } from './ui/Party';
 import { EditorProvider } from './ui/EditorObjetoProvider';
 import { FiltrosProvider } from './ui/filtrosCtx';
@@ -253,6 +254,7 @@ export default function App() {
             {/* Con su key: las bolsas abiertas y el chat de una campaña no pasan a la siguiente */}
             <ChatProvider key={campana}>
             <BolsasProvider>
+            <ExportarIAProvider onAviso={avisar}>
             <EditorPersonajeProvider onAviso={avisar}>
             <EditorProvider onAviso={avisar}>
             <SintoniaProvider onAviso={avisar}>
@@ -366,6 +368,7 @@ export default function App() {
             </SintoniaProvider>
             </EditorProvider>
             </EditorPersonajeProvider>
+            </ExportarIAProvider>
             </BolsasProvider>
             </ChatProvider>
 

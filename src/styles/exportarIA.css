@@ -1,0 +1,16 @@
+/* La ventana de «Texto para una IA» (ExportarIA.tsx). Se abre también desde la ficha en la Mesa: va por encima de ella. */
+.xia-velo { z-index: 40; }
+.dialogo.xia { z-index: 41; box-sizing: border-box; width: min(900px, 100% - 24px); height: min(860px, 100% - 24px); padding: 28px 32px 22px; gap: 16px; overflow: hidden; }
+.xia header p { font-size: 16px; }
+.xia-quien { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.xia-quien button { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 74px; padding: 5px 0; color: var(--t-d8ccb3); background: none; border: 1px solid transparent; cursor: pointer; }
+.xia-quien button:hover, .xia-quien button:focus-visible { border-color: var(--borde); }
+.xia-quien button.falta { opacity: .4; filter: grayscale(1); }
+.xia-quien small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px var(--f-datos); }
+.xia-texto {
+  flex: 1; min-height: 0; box-sizing: border-box; width: 100%; padding: 14px 16px; resize: none; overflow-y: auto; overscroll-behavior: contain;
+  font: 15px/1.5 var(--f-datos); color: var(--t-d8ccb3); background: var(--t-0d0b09); border: 1px solid var(--t-3c311f); scrollbar-width: thin; scrollbar-color: var(--t-5a4a2c) transparent;
+}
+.xia-pie { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.xia-pie > span { flex: 1 1 240px; font: italic 14px/1.35 var(--f-datos); color: var(--texto-3); }
+.xia-pie .btn:disabled { opacity: .5; cursor: default; }
