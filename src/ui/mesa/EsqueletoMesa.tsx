@@ -355,9 +355,10 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
             </ItemIcono>
             <ItemIcono tip="Seguid mi cámara" detalle={tablero.seguidme ? 'Los jugadores siguen tu cámara: pulsa para soltarlos' : 'Los jugadores ven lo mismo que tú'}>
               <button type="button" className={`mesa-boton ${tablero.seguidme ? 'on' : ''}`} aria-label="Seguid mi cámara" aria-pressed={tablero.seguidme} onClick={tablero.alternarSeguidme}>
-                {/* Un banderín: «seguidme» (la cámara es la de Recursos) */}
+                {/* Una cámara de cine con un ojo dentro: los jugadores ven lo que ves tú */}
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 21V3" /><path d="M6 4h12l-3 4 3 4H6" fill="currentColor" fillOpacity=".3" />
+                  <rect x="2" y="6" width="14" height="12" rx="1.5" /><path d="M16 10.5 22 7.5v9l-6-3" />
+                  <path d="M4.6 12c1.1-1.8 2.6-2.7 4.4-2.7s3.3.9 4.4 2.7c-1.1 1.8-2.6 2.7-4.4 2.7S5.7 13.8 4.6 12z" /><circle cx="9" cy="12" r="1.1" fill="currentColor" />
                 </svg>
               </button>
             </ItemIcono>

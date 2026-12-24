@@ -65,7 +65,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Sin repetidos:** `PieCajon` al final de los cajones (Todos los mapas · Bestiario y Compendio de criaturas · Cofres de botín), por `pantallas` desde `Mesa.tsx`;
   «Preparar la partida» → «Más del Máster» (Recursos, Fichas, PNJ). «Elegir el mapa…» y los atajos salen de la vista del mapa (`AjustesMapa` → `VistaMapa`).
 - **Letreros:** `ItemIcono` pinta un `Letrero` de verdad (nombre, ayuda y `kbd` con la tecla) en vez del `data-tip`; los de Diario y Música siguen con `data-tip`.
-  Iconos únicos: Niebla nube, Ver como jugador ojo, Seguid mi cámara banderín, Recursos `UI.biblioteca`, Atajos teclado. Lista de atajos con los nombres de la tira.
+  Iconos únicos: Niebla nube, Ver como jugador ojo, Seguid mi cámara cámara con un ojo, Recursos `UI.biblioteca`, Atajos teclado. Lista de atajos con los nombres de la tira.
 - `--boton` cuenta 19 botones: medido a 1366 × 768 sin nube, 28 px (antes 25); deshacer sigue en 17 px.
 - E2E adaptados: `mesa-tira` (fila de pinceles, N sin abrirla, pie del cajón), `mesa-niebla`, `mesa-figuras`, `mesa-vision`, `mesa-movil`, `mesa-fichas`, `mesa-caida-sol`.
 
