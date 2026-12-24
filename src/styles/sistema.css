@@ -26,7 +26,7 @@
   --corte: 3px;
   --corte-s: 3px;
 }
-@supports (corner-shape: bevel) { :root { --corte: 9px; --corte-s: 6px; } }
+@supports (corner-shape: bevel) { :root { --corte: 5px; --corte-s: 4px; } }
 
 * { box-sizing: border-box; }
 /* Barras de desplazamiento: finas y del color del cuero en toda la app (las reglas con su propio color ganan). Las

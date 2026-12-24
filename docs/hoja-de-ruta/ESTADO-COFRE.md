@@ -50,7 +50,7 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ### 2026-12-24 · Botones con una sola forma
 Lo decidió la dueña: esquinas cortadas en los botones con texto, las etiquetas de filtro y los buscadores, en las dos webs; redondos, solo los de un icono.
-- `--corte` (9 px) y `--corte-s` (6 px) en `sistema.css`, con `corner-shape: bevel`, que corta también el borde y la sombra. Donde el navegador
+- `--corte` (5 px) y `--corte-s` (4 px; con 9 y 6 estorbaban a la vista, lo dijo la dueña) en `sistema.css`, con `corner-shape: bevel`, que corta también el borde y la sombra. Donde el navegador
   no lo conoce (Firefox antes del 165, Safari antes del 27.3, según caniuse), esquinas casi rectas.
 - Antes había tres formas: píldoras de una docena de medidas, cuadrados (Crear tienda, Compendio, tiradas) y las placas de la ficha.
 - Las pestañas y los selectores en tira siguen siendo rectos. Las insignias que solo informan (contadores, CD, edición, estado) siguen redondeadas: no se pulsan.
