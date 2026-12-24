@@ -75,6 +75,21 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Probado:** sin nube con campañas locales de princesas, como Máster y como jugadora, con clics y teclas de verdad. Sin tocar orden, iconos ni nombres de la tira
   ni los atajos de `CapaFichas`, `CombateMesa` y `Lienzo` (otras sesiones).
 
+**2026-12-24 · Atajos y botones de la Mesa en PC** (rama `cofre/atajos-mesa`, sin SQL; tanda 1 de la revisión del tablero en PC del mismo día).
+- **Pieza común:** `ui/mesa/teclasMesa.ts` (`callarAtajo`, `tapado`, `useSoltarFocoTrasClic`) y `tablero/teclas.ts` (`escribiendo`, `espacioEsDelMapa`). Un
+  atajo de la Mesa se calla si se escribe, si va con Ctrl/Alt, si la tecla está mantenida (salvo las flechas) o si hay una ventana (`aria-modal`) o un cajón
+  de la tira (`.mesa-tv-cajon`) encima. Pruebas en `teclasMesa.test.ts`.
+- **Espacio y Intro ya no repiten el último botón:** `useSoltarFocoTrasClic` (montado en `Mesa.tsx`) quita el foco al botón pulsado con el ratón, salvo
+  dentro de una ventana o de una ventanita del mapa que escucha sus teclas (`.mf-flotante`: cuántas criaturas, altura). `Lienzo.ts` quita al navegador
+  el Espacio (ni baja la página ni pulsa el botón), salvo en un botón al que se llegó con Tab (`:focus-visible`).
+- **Fichas tapadas:** `CapaFichas.tsx` (flechas, Supr, C, H, Ctrl+A, T) y `CombateMesa.tsx` (Intro, F) miran `tapado()`; Esc sigue soltando lo elegido
+  (`DECISIONES-TABLERO`). Supr con varias fichas avisa «Ctrl + Z las devuelve» (no se pide confirmación: propuesta para la dueña). Al alinear la
+  cuadrícula (va en un cajón) Intro ya no pasa el turno ni las flechas mueven la ficha.
+- **Mantenida:** Intro, H, T, C, M, V, N, W, G y Mayús+Z ya no repiten. **N/W/G** con las dependencias `esDm` y `escenaId` (antes, tras crear la primera escena, N no hacía nada).
+- **Lista de atajos (`Atajos.tsx`):** Mayús+Z, grupo nuevo «Preparar el mapa (Máster)» con la niebla, alinear la cuadrícula y poner criaturas.
+- **Probado** sin nube en «Prueba Bella» (4 princesas + 2 lobos, en combate) como Máster y como jugadora: pausa y «Seguid mi cámara» + Espacio/Intro, Supr/H/flechas
+  con Criaturas abierto, Supr + Ctrl+Z, M mantenida, Intro mantenida, lista. **Sin probar en el navegador:** N tras crear la primera escena y alinear la cuadrícula (solo código y prueba).
+
 **2026-12-24 · Música de la mesa** (rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
 - **Qué hace:** botón con dos corcheas en la tira (grupo «Consultar», `BotonMusica`, `ui/mesa/MusicaMesa.tsx`). El Máster crea listas, pega enlaces de
   YouTube (el nombre lo pregunta a YouTube, oEmbed), las ordena arrastrando y pone, pausa, sigue, salta o para. La canción que suena lleva «parar» en su fila y pulsar «Sonando ahora» vuelve a su lista (pedido de la dueña). El jugador solo ve el botón cuando suena

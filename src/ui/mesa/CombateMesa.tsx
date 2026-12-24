@@ -40,6 +40,7 @@ import type { ControlTablero } from './TableroLienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { pendientesPara as salvacionesQueEsperan, textoPendiente } from '../../domain/salvacionesPendientes';
 import { BotonPendiente } from '../SalvarPendiente';
+import { callarAtajo } from './teclasMesa';
 
 const CLAVE_SEGUIR = 'cofre:mesa:seguir-turno';
 const RELOJES = [30, 60, 120, 180, 300];
@@ -114,8 +115,10 @@ export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: str
   const propio = rol?.tipo === 'jugador' ? rol.personajeId : null;
   useEffect(() => {
     const f = (ev: KeyboardEvent) => {
+      // Ni mantenida (pasaba varios turnos), ni con una ventana o un cajón encima, ni sobre un botón con el foco del
+      // teclado (Intro lo pulsa). Tras un clic con el ratón el botón ya no se queda el foco (useSoltarFocoTrasClic)
       const t = ev.target as HTMLElement | null;
-      if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)))) return;
+      if (callarAtajo(ev) || (t && t.tagName === 'BUTTON')) return;
       const e = vivo.current.estado;
       const tu = e.encuentro?.activo ? e.encuentro.turno : null;
       if (ev.key.toLowerCase() === 'f' && !ev.shiftKey) {
