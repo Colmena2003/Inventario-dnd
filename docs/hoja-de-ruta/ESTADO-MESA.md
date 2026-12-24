@@ -56,6 +56,23 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-24 · La tira del Máster, al día con lo publicado** (rama `claude/project-thread-5ynnjj`, sin SQL; recoge `cofre/hud-master`, PR 126).
+- **En la tira:** «Botín y tiendas» (cajón `CajonBotin`) y, con el sol puesto en la escena, «Pintar la sombra». Los dos estaban en las pestañas que la tira quita.
+- **Cabe siempre:** en el PC los botones encogen (`--boton`, `mesa.css`) hasta cinco filas de barra; antes el engranaje caía sobre ella. En el móvil,
+  Ajustes ya no se sale por la derecha. Al añadir un botón, sube la cuenta de `--boton`. Pruebas: `e2e/mesa-tira.e2e.ts` y `e2e/mesa-movil.e2e.ts`.
+- **Falta:** probarla en una tableta de verdad.
+
+**2026-12-22 · HUD del Máster: tira de herramientas a la izquierda** (rama `cofre/hud-master`, PC 2, sin SQL). Fuera la
+pestaña de navegación y la del lápiz: `EsqueletoMesa` pinta una tira fija (`.mesa-riel`, `--riel` en `.mesa-tv`) por grupos:
+escenas, criaturas y «Preparar la partida» (`MenuPreparar` en `Mesa.tsx`: las pantallas de `HERRAMIENTAS_MESA` menos el
+tablero); medir, terreno, niebla, muros y figuras; ver como jugador, seguid mi cámara y parar el movimiento (antes en el menú
+de ajustes del mapa); diario y buscador; y al pie ajustes del mapa (ya no arriba a la derecha), deshacer, reloj, campaña y
+ajustes. Quitados de la Mesa: «Ir al cofre» (ya está la moneda), el registro repetido del lápiz y el cambio de identidad.
+En tableta la tira se desplaza y lo que abre sale fijo a su lado. El cajón de Criaturas busca también en el compendio y «Al
+mapa» la añade al bestiario y la pone. Arreglos: el registro deja ver la cápsula de la barra, los cajones no tapan el
+movimiento, Esc no cierra el cajón si hay un diálogo encima (`hayDialogoAbierto`). e2e de la Mesa al día. Al juntar main
+(la mano y la flecha de las herramientas): las dos van en la tira; el letrero «herramienta encendida · Soltar» se quita,
+porque la tira ya enseña cuál está encendida y la flecha la suelta.
 **2026-12-23 · Remate de las razas** (rama `claude/project-thread-mr0nr7`, sin SQL). Pruebas: `remateRazas.test.ts` y `sol.test.ts`.
 - **Elegir lo de la raza al crear y al subir de nivel** (`elegirRaza.ts`, `DecisionesNivel.deRaza`, `CartasDeRaza`): Simic Hybrid (una a nivel 1 y otra a nivel 5), Draconblood,
   Ravenite y los cuatro linajes de semielfo del SCAG. En estos, solo Skill Versatility pide dos habilidades y solo Drow Magic y Cantrip dan conjuros (`razaConVariante`).

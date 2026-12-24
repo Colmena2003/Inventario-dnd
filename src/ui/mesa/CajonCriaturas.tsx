@@ -3,7 +3,9 @@
 // sale el cuadrito de cuántas y si entran escondidas (CapaFichas). Y el bloque de una criatura del mapa, que abre el
 // doble clic en su ficha: lo justo para jugarla sin salir del tablero.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { cargarCompendioCriaturas, filtrarCompendio, fichaParaBestiario, yaEnBestiario, type EntradaCriatura } from '../../domain/compendioCriaturas';
+import { edicionDe } from '../../domain/ediciones';
 import { actorDe, normalizar } from '../../domain/actor';
 import { tiradasDe } from '../../domain/habilidades';
 import { herramientasDe } from '../../domain/herramientas';
@@ -11,15 +13,45 @@ import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
 import { TiradasCriatura } from '../HabilidadCriatura';
-import { BotonMostrarEnRegistro } from '../piezas';
+import { BotonMostrarEnRegistro, Icono } from '../piezas';
+import { UI } from '../iconos';
 import { Token } from '../Token';
 import { propsArrastrar } from './CapaFichas';
 import { DefensasBg3 } from '../danoBg3';
 import { TallerCriatura } from '../criatura/TallerCriatura';
 
+/** Cuántas del compendio se enseñan como mucho al buscar desde el cajón. */
+const DEL_COMPENDIO = 8;
+
 export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undefined; onPoner: (criaturaId: string) => void }) {
-  const { estado } = useCofre();
+  const { estado, guardarCriatura } = useCofre();
+  const avisarCompendio = useAvisar();
   const [buscar, setBuscar] = useState('');
+  // Al buscar, también en el compendio oficial (se carga la primera vez que se escribe): la que no está en el bestiario se
+  // añade y se pone en el mapa con un clic, sin ir a la pantalla del Compendio
+  const [compendio, setCompendio] = useState<EntradaCriatura[] | null>(null);
+  const buscando = buscar.trim().length >= 2;
+  useEffect(() => {
+    if (!buscando || compendio) return;
+    let vivo = true;
+    cargarCompendioCriaturas().then((l) => { if (vivo) setCompendio(l); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [buscando, compendio]);
+  const delCompendio = useMemo(() => {
+    if (!buscando || !compendio) return [];
+    return filtrarCompendio(compendio, { texto: buscar, edicion: edicionDe(estado) })
+      .filter((e) => !e.invocacion && !yaEnBestiario(estado.bestiario, e))
+      // Primero la que se llama así, luego las que empiezan así y luego el resto
+      .map((e) => { const n = normalizar(e.ficha.nombre), q = normalizar(buscar.trim()); return { e, r: n === q ? 0 : n.startsWith(q) ? 1 : 2 }; })
+      .sort((a, b) => a.r - b.r || a.e.ficha.nombre.localeCompare(b.e.ficha.nombre, 'en'))
+      .map((x) => x.e).slice(0, DEL_COMPENDIO);
+  }, [buscando, compendio, buscar, estado]);
+  const traer = (e: EntradaCriatura) => {
+    const r = guardarCriatura(fichaParaBestiario(e));
+    if (!r.ok) { avisarCompendio(r.motivo, true); return; }
+    // La criatura nueva entra en el estado en el siguiente pintado: entonces se pone en el mapa
+    requestAnimationFrame(() => onPoner(r.id));
+  };
   const criaturas = useMemo(() => {
     const q = normalizar(buscar);
     return (estado.bestiario ?? []).filter((c) => !q || normalizar(c.nombre).includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -41,12 +73,12 @@ export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undef
     <div className="mesa-cri">
       <div className="mesa-cri-cab"><b>Criaturas</b></div>
       <label className="mesa-cri-buscar">
-        <span className="sr-only">Buscar en el bestiario</span>
-        <input type="search" placeholder="Buscar en el bestiario…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+        <span className="sr-only">Buscar en el bestiario y en el compendio</span>
+        <input type="search" placeholder="Buscar (bestiario y compendio)…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       </label>
       {!escenaId && <p className="mesa-vacio">Abre una escena para poner criaturas en ella.</p>}
-      {escenaId && criaturas.length === 0 && (
-        <p className="mesa-vacio">{(estado.bestiario ?? []).length ? 'Ninguna se llama así.' : 'El bestiario está vacío: añade criaturas en Bestiario.'}</p>
+      {escenaId && criaturas.length === 0 && !delCompendio.length && (
+        <p className="mesa-vacio">{buscando && !compendio ? 'Buscando en el compendio…' : (estado.bestiario ?? []).length || buscando ? 'Ninguna se llama así.' : 'El bestiario está vacío: escribe arriba el nombre de una criatura (en inglés) para traerla del compendio.'}</p>
       )}
       <ul className="mesa-cri-lista">
         {escenaId && criaturas.map((c) => {
@@ -61,6 +93,24 @@ export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undef
           );
         })}
       </ul>
+      {escenaId && delCompendio.length > 0 && (
+        <>
+          <div className="mesa-cri-sub">Del compendio · {edicionDe(estado)}</div>
+          <ul className="mesa-cri-lista comp">
+            {delCompendio.map((e) => {
+              const f = e.ficha;
+              const datos = [f.tamano, f.desafio ? `VD ${f.desafio}` : '', f.ca ? `CA ${f.ca}` : ''].filter(Boolean).join(' · ');
+              return (
+                <li key={e.clave} title={`${f.nombre} · ${e.libro}`}>
+                  <Token nombre={f.nombre} token={f.tokenUrl} tam={36} pv={1} max={1} modoVida="oculta" bando="enemigo" />
+                  <span className="tx"><b>{f.nombre}</b><span>{datos || e.libro}</span></span>
+                  <button type="button" className="btn sec peq" onClick={() => traer(e)} aria-label={`Traer ${f.nombre} del compendio y ponerla en el mapa`}>Al mapa</button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
@@ -81,9 +131,9 @@ export function PanelCriatura({ instanciaId, onCerrar }: { instanciaId: string; 
   return (
     <div className="mesa-cri bloque">
       <div className="mesa-cri-cab">
-        <b>{a.nombre}</b>
+        <b title={a.nombre}>{a.nombre}</b>
         {i.criaturaId && <button type="button" className="btn sec peq" onClick={() => setTaller(true)}>Ficha completa</button>}
-        <button type="button" className="btn sec peq" onClick={onCerrar}>Cerrar</button>
+        <button type="button" className="mesa-cri-x" aria-label="Cerrar" title="Cerrar (Esc)" onClick={onCerrar}><Icono d={UI.cruz} size={14} /></button>
       </div>
       {c && <p className="mesa-pista">{[c.tamano, c.tipo, c.alineamiento].filter(Boolean).join(', ')}</p>}
       <DefensasBg3 resistencias={a.resistencias} inmunidades={a.inmunidades} vulnerabilidades={a.vulnerabilidades} tam={26} />

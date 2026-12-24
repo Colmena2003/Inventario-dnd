@@ -103,7 +103,7 @@ test('apuntar con armas: diana, alcance, elegir en el mapa e impacto solo', asyn
   });
 
   await test.step('sin objetivo, el clic pide elegirlo en el mapa; Esc lo deja', async () => {
-    await jug.locator('.mesa-tv-mapa').hover({ position: { x: 40, y: 40 } });
+    await jug.locator('.mesa-tv-mapa').hover({ position: { x: 140, y: 40 } }); // a la derecha de la tira de herramientas
     await jug.keyboard.press('t');
     await expect(lobo).not.toHaveClass(/\bobjetivo\b/);
     await jabalinas.click();

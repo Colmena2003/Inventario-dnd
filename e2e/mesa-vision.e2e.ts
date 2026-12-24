@@ -77,7 +77,7 @@ test('muros, puertas, visión y luz: lo que ve y por dónde pasa la jugadora', a
   });
 
   await test.step('el Máster enciende la visión: la jugadora deja de ver al lobo (el Máster no)', async () => {
-    await dm.getByTitle('Ajustes del mapa').click();
+    await dm.getByRole('button', { name: 'Ajustes del mapa' }).click();
     await dm.getByRole('switch', { name: /Cada jugador ve lo que ven sus fichas/ }).click();
     await expect(loboJug).toHaveCount(0);
     await expect(blancaJug).toBeVisible();
@@ -95,7 +95,6 @@ test('muros, puertas, visión y luz: lo que ve y por dónde pasa la jugadora', a
     await dm.getByRole('radio', { name: /^Oscuridad/ }).click();
     await expect(loboJug).toHaveCount(0);
     await dm.keyboard.press('Escape');
-    await dm.getByTitle('Herramientas del mapa').click();
     await dm.getByRole('button', { name: 'Muros y luces', exact: true }).click();
     await dm.getByRole('radio', { name: 'Luces', exact: true }).click();
     const c = (await loboDm.boundingBox())!;

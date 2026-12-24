@@ -48,14 +48,27 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
     await entrar(page);
     await page.setViewportSize({ width, height });
 
-    // Ajustes y Diario, desde el cajón de navegación
-    await page.getByRole('button', { name: 'Navegación', exact: true }).click();
-    await page.locator('.mesa-tv-cajon.nav').getByRole('button', { name: 'Diario', exact: true }).click();
+    // Lo que abre la tira de la izquierda, que se desplaza por dentro: nada queda recortado
+    const riel = page.locator('.mesa-riel');
+    await riel.getByRole('button', { name: 'Diario', exact: true }).click();
     await seVeEntera(page.locator('.mesa-nav-flotante'));
-    await page.locator('.mesa-tv-cajon.nav').getByRole('button', { name: 'Diario', exact: true }).click();
-    await page.locator('.mesa-tv-cajon.nav .ajustes button').first().click();
+    await riel.getByRole('button', { name: 'Diario', exact: true }).click();
+    await riel.locator('.ajustes button').first().click();
     await seVeEntera(page.locator('.config-panel'));
     await page.keyboard.press('Escape');
+    await riel.getByRole('button', { name: 'Ajustes del mapa', exact: true }).click();
+    await seVeEntera(page.getByRole('menu', { name: 'Ajustes del mapa' }));
+    await page.keyboard.press('Escape');
+    await riel.getByRole('button', { name: 'Preparar la partida' }).click();
+    await seVeEntera(page.locator('.mesa-riel-menu'));
+    await page.keyboard.press('Escape');
+    for (const h of ['Niebla', 'Muros y luces', 'Figuras']) {
+      await riel.getByRole('button', { name: h, exact: true }).click();
+      await seVeEntera(riel.locator('.mn-paleta'));
+    }
+    await page.reload();
+    await riel.getByRole('button', { name: 'Botín y tiendas', exact: true }).click();
+    await seVeEntera(page.getByRole('dialog', { name: 'Botín y tiendas' }));
     await page.reload();
 
     // El menú de una escena

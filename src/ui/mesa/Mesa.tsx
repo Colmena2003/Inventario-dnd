@@ -6,7 +6,7 @@
 // Las pantallas de las herramientas son las de siempre (Recursos, Estadisticas, Bestiario): miden lo mismo que en el
 // cofre (empiezan a 124 px del borde, tras la columna de 104), así que caben tal cual junto a la columna de la Mesa.
 
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { herramientasDe, type IdHerramienta } from '../../domain/herramientas';
 import { useCofre } from '../../store/cofre';
 import { Bestiario } from '../Bestiario';
@@ -46,7 +46,7 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
 ];
 
 export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void }) {
-  const { estado, rol, actor, sync } = useCofre();
+  const { estado, rol, sync } = useCofre();
   // Ctrl+Z y Ctrl+Y en toda la Mesa, aunque la pestaña de navegación (con sus botones) esté plegada
   useAtajosDeshacer();
   const sel = herramientasDe(estado);
@@ -60,37 +60,31 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
   // En el tablero no hay barra de arriba ni columna: el mapa ocupa la pantalla y todo eso va en la pestaña retráctil
   // de navegación (EsqueletoMesa). Las demás herramientas del Máster son pantallas de gestión y siguen con su marco.
   if (actual.id === 'tablero') {
-    // Solo iconos, a lo BG3: el nombre de cada uno sale en un letrero al pasar el ratón
-    const tipo = rol?.tipo === 'dm' ? 'Máster' : rol?.tipo === 'espectador' ? 'Espectador' : rol ? 'Jugador' : '';
-    const navegacion = (
-      <nav className="mesa-nav" aria-label="Navegación de la Mesa">
-        {visibles.map((h, i) => (
-          <ItemIcono key={h.id} tip={h.titulo} className={h.soloDm && !visibles[i - 1]?.soloDm ? 'tras-raya' : ''}>
-            <button type="button" className={`mesa-nav-ic ${h.id === actual.id ? 'on' : ''}`} aria-current={h.id === actual.id ? 'page' : undefined} aria-label={h.titulo} onClick={() => elegir(h.id)}>
-              <Icono d={h.d} size={22} />
-            </button>
-          </ItemIcono>
-        ))}
+    // La tira de la izquierda (EsqueletoMesa) solo lleva lo que se usa jugando. Las pantallas de preparación del Máster
+    // (mapas, recursos, fichas, bestiario…) van juntas en un único botón, «Preparar la partida», y el viaje al cofre
+    // ya lo hace la moneda de abajo a la izquierda.
+    const consulta = (
+      <>
         <BotonDiario esDm={esDm} />
-        <ItemIcono tip="Buscar o tirar (Ctrl + K)">
-          <button type="button" className="mesa-nav-ic" aria-label="Buscar o tirar" onClick={abrirBuscador}><Icono d={UI.lupa} size={22} /></button>
+        <ItemIcono tip="Buscar o tirar dados (Ctrl + K)">
+          <button type="button" className="mesa-boton" aria-label="Buscar o tirar dados" onClick={abrirBuscador}><Icono d={UI.lupa} size={22} /></button>
         </ItemIcono>
-        <ItemIcono tip="Ir al cofre" className="tras-raya">
-          <button type="button" className="mesa-nav-ic cofre" aria-label="Ir al cofre" onClick={onCofre}>
-            <Icono d={JUEGO.cofre} size={22} />
-          </button>
-        </ItemIcono>
-        <ItemIcono tip="Deshacer · rehacer"><BotonesDeshacer atajos={false} /></ItemIcono>
-        <ItemIcono tip={`${textoReloj(estado.party.calendario, segundosDe(estado))}${esDm ? ' · cambiar' : ''}`}><Reloj /></ItemIcono>
-        <ItemIcono tip={rol ? `${actor} · ${tipo}` : '¿Quién eres?'} className="tras-raya"><ChipIdentidad onCambiar={onQuien} /></ItemIcono>
-        <ItemIcono tip={`${estado.party.nombre} · ${sync.codigo ?? 'Local'}`}><BotonSync onParty={onParty} /></ItemIcono>
-        <ItemIcono tip="Ajustes" className="ajustes"><BotonConfiguracion /></ItemIcono>
-      </nav>
+      </>
     );
+    const sistema = (
+      <>
+        {/* Deshacer lleva su propio letrero: dice qué se deshace */}
+        <span className="mesa-ic-item"><BotonesDeshacer atajos={false} /></span>
+        <ItemIcono tip={`${textoReloj(estado.party.calendario, segundosDe(estado))}${esDm ? ' · cambiar la hora' : ''}`}><Reloj sinTitulo /></ItemIcono>
+        <ItemIcono tip={`Campaña: ${estado.party.nombre} · ${sync.codigo ?? 'solo en este navegador'}`}><BotonSync onParty={onParty} sinTitulo /></ItemIcono>
+        <ItemIcono tip="Ajustes y novedades" className="ajustes"><BotonConfiguracion sinTitulo /></ItemIcono>
+      </>
+    );
+    const preparar = esDm ? <MenuPreparar opciones={visibles.filter((h) => h.id !== 'tablero')} onElegir={elegir} /> : undefined;
     const conMapas = visibles.some((h) => h.id === 'mapas');
     return (
       <BarreraErrores donde="la Mesa">
-        <EsqueletoMesa esDm={esDm} navegacion={navegacion} onCofre={onCofre} onVerFicha={onVerFicha} onMapas={conMapas ? () => elegir('mapas') : undefined} />
+        <EsqueletoMesa esDm={esDm} preparar={preparar} consulta={consulta} sistema={sistema} onCofre={onCofre} onVerFicha={onVerFicha} onMapas={conMapas ? () => elegir('mapas') : undefined} />
       </BarreraErrores>
     );
   }
@@ -154,5 +148,43 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
         : actual.id === 'compendio' ? <Suspense fallback={null}><CompendioCriaturas busqueda={busqueda} /></Suspense>
         : <Bestiario busqueda={busqueda} libro="dm" />}
     </>
+  );
+}
+
+/**
+ * «Preparar la partida»: las pantallas de gestión del Máster (mapas, recursos, fichas, bestiario, compendio, PNJ y cofres)
+ * en un solo botón de la tira, con su nombre escrito. Jugando casi no se usan; así no ocupan sitio junto al mapa.
+ */
+function MenuPreparar({ opciones, onElegir }: { opciones: typeof HERRAMIENTAS_MESA; onElegir: (h: HerramientaMesa) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const ancla = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => { if (!ancla.current?.contains(e.target as Node)) setAbierto(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setAbierto(false); } };
+    window.addEventListener('pointerdown', fuera);
+    window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', fuera); window.removeEventListener('keydown', esc); };
+  }, [abierto]);
+  if (!opciones.length) return null;
+  return (
+    <span ref={ancla} className="mesa-ic-item con-menu" data-tip={abierto ? undefined : 'Preparar la partida: mapas, fichas, bestiario…'}>
+      <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-label="Preparar la partida" aria-haspopup="menu" aria-expanded={abierto}
+        onClick={() => setAbierto((v) => !v)}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+          <path d="M3 6.5h6.5l2 2H21V19H3z" /><path d="M3 10.5h18" />
+        </svg>
+      </button>
+      {abierto && (
+        <div className="mesa-riel-menu" role="menu" aria-label="Preparar la partida">
+          <span className="mesa-eyebrow">Preparar la partida</span>
+          {opciones.map((h) => (
+            <button key={h.id} type="button" role="menuitem" onClick={() => { setAbierto(false); onElegir(h.id); }}>
+              <Icono d={h.d} size={18} /><span><b>{h.label}</b><small>{h.titulo}</small></span>
+            </button>
+          ))}
+        </div>
+      )}
+    </span>
   );
 }

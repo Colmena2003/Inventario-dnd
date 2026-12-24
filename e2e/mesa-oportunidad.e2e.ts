@@ -150,7 +150,6 @@ test('ataque de oportunidad de un clic, deshacer el movimiento, el resumen y ter
   });
 
   await test.step('la lupa del menú: buscar «sigilo» y tirarlo con ventaja (Mayús + Intro)', async () => {
-    await jug.getByRole('button', { name: 'Navegación' }).click();
     await jug.getByRole('button', { name: 'Buscar o tirar' }).click();
     await jug.getByRole('combobox').fill('sigilo');
     await foto(jug, 'lupa');
