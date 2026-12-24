@@ -3,7 +3,10 @@
 import { useState } from 'react';
 import EMBLEMAS from '../data/compendio/emblemasClases.json';
 import type { Personaje } from '../domain/tipos';
+import type { ClaseCasera } from '../domain/tiposCasero';
 import { EMBLEMA_LOCAL } from './emblemasLocales';
+import { iconoElegido } from './iconosBg3';
+import { IconoRasgo } from './glifos';
 import { ICONO_CLASE } from './iconosJuego';
 import { Icono } from './piezas';
 
@@ -48,21 +51,28 @@ function EmblemaClase({ clase }: { clase: string }) {
   );
 }
 
-/** Los emblemas de las clases de un personaje (uno por clase, sin repetir). */
-export function EmblemasClases({ clases }: { clases: Personaje['clases'] }) {
-  const unicas = [...new Set(clases.map((c) => c.clase))].filter(claseDe);
-  if (!unicas.length) return null;
-  return <div className="ficha-emblemas">{unicas.map((c) => <EmblemaClase key={c} clase={c} />)}</div>;
+/** El de una clase homebrew: el que le hayan puesto. */
+function EmblemaCasero({ c }: { c: ClaseCasera }) {
+  return <span className="ficha-emblema" title={c.nombre}><IconoRasgo h={{ nombre: c.nombre, tipo: 'clase', iconoUrl: c.iconoUrl, icono: c.icono }} /></span>;
 }
 
+/** Los emblemas de las clases de un personaje (uno por clase, sin repetir). */
+export function EmblemasClases({ clases, caseras }: { clases: Personaje['clases']; caseras?: ClaseCasera[] }) {
+  const unicas = [...new Set(clases.filter((c) => !c.casera).map((c) => c.clase))].filter(claseDe), suyas = clases.flatMap((c) => caseras?.find((x) => x.id === c.casera) ?? []);
+  if (!unicas.length && !suyas.length) return null;
+  return <div className="ficha-emblemas">{suyas.map((c) => <EmblemaCasero key={c.id} c={c} />)}{unicas.map((c) => <EmblemaClase key={c} clase={c} />)}</div>;
+}
+
+const IconoCasero = ({ c, tam }: { c?: ClaseCasera; tam: number }) => { const url = c?.iconoUrl ?? iconoElegido(c?.icono); return url ? <img className="icono-clase" src={url} alt="" width={tam + 3} height={tam + 3} /> : null; };
+
 /** «🪄 Mago 3 / 🗡 Pícaro 2» */
-export function ClasesConIcono({ clases, tam = 15 }: { clases: Personaje['clases']; tam?: number }) {
+export function ClasesConIcono({ clases, tam = 15, caseras }: { clases: Personaje['clases']; tam?: number; caseras?: ClaseCasera[] }) {
   return (
     <span className="clases-icono">
       {clases.map((c, i) => (
         <span key={i}>
           {i > 0 && <span className="clases-sep"> / </span>}
-          <IconoClase clase={c.clase} tam={tam} />{c.clase} {c.nivel}
+          {c.casera ? <IconoCasero c={caseras?.find((x) => x.id === c.casera)} tam={tam} /> : <IconoClase clase={c.clase} tam={tam} />}{c.clase} {c.nivel}
           {c.subclase && <span className="clases-sub"> ({c.subclase})</span>}
         </span>
       ))}

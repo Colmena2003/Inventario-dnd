@@ -14,7 +14,7 @@
 
 import type { CSSProperties } from 'react';
 import { ICONOS, type ClaveIcono } from './iconos';
-import { iconoBg3, iconoBg3DeNombre } from './iconosBg3';
+import { iconoBg3, iconoBg3DeNombre, iconoElegido } from './iconosBg3';
 import { Icono } from './piezas';
 
 /** Un círculo como trazo de ruta (para meterlo en la misma lista que el resto). */
@@ -260,7 +260,7 @@ export function IconoRasgo({ h, tam: t }: { h: ConIcono; tam?: number }) {
   const tam = t ?? 24;
   // Icono general elegido a mano en el editor del rasgo: manda sobre el de BG3
   if (h.icono && h.icono in ICONOS) return <Icono d={ICONOS[h.icono as ClaveIcono]} size={tam} />;
-  const bg3 = iconoBg3DeNombre(h.nombre);
+  const bg3 = iconoElegido(h.icono) ?? iconoBg3DeNombre(h.nombre);
   if (bg3) return <img className="glifo-bg3" src={bg3} alt="" width={t} height={t} loading="lazy" draggable={false} />;
   const g = glifoDe(h.nombre);
   if (g) return <Glifo id={g.glifo} color={g.color} tam={tam} />;

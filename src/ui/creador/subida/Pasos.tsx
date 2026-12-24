@@ -16,6 +16,7 @@ import { conSigno, nivelTotal } from '../../../domain/reglas';
 import type { Habilidad, Personaje } from '../../../domain/tipos';
 import { useCofre } from '../../../store/cofre';
 import { Emblema } from '../../CompendioClases';
+import { useHomebrew } from '../../homebrew/ctxHomebrew';
 import { IconoDado } from '../../Dados';
 import { IconoRasgo } from '../../glifos';
 import { iconoBg3Archivo } from '../../iconosBg3';
@@ -43,7 +44,7 @@ function RasgosNuevos({ rasgos, cat, subclase }: { rasgos: RasgoClase[]; cat: Ca
       <div role="tablist" aria-label="Rasgos nuevos">
         {rasgos.map((x, i) => (
           <button key={x.nombre + x.nivel} type="button" role="tab" aria-selected={x === r} className={x === r ? 'on' : ''} onClick={() => setCual(i)}>
-            <span className="se-ic"><IconoRasgo h={{ nombre: x.nombre, tipo: subclase.has(x) ? 'subclase' : 'clase' }} /></span><b>{x.nombre}</b>
+            <span className="se-ic"><IconoRasgo h={{ nombre: x.nombre, tipo: subclase.has(x) ? 'subclase' : 'clase', iconoUrl: x.casero?.iconoUrl, icono: x.casero?.icono }} /></span><b>{x.nombre}</b>
           </button>
         ))}
       </div>
@@ -59,6 +60,8 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
   fija?: boolean;
 }) {
   const { estado } = useCofre();
+  const homebrew = useHomebrew(), casera = elegida.clase.casera;
+  const escrito = casera && (casera.rasgos.some((r) => r.nivel === g.nivel) || g.elecciones.length > 0);
   const [multi, setMulti] = useState(elegida.nueva);
   const propias = opciones.filter((x) => !x.nueva);
   const car = useMemo(() => { const h = hoja(estado, antes); return { fue: h.car.fue.total, des: h.car.des.total, con: h.car.con.total, int: h.car.int.total, sab: h.car.sab.total, car: h.car.car.total }; }, [estado, antes]);
@@ -80,6 +83,13 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
           {numeros.length > 0 && <ul className="sn-medallas">{numeros.map((x) => <li key={x.que}><span>{x.que}</span><s>{x.antes}</s><b>{x.ahora}</b></li>)}</ul>}
         </div>
       </div>
+      {casera && homebrew && (
+        <div className="hb-escribe">
+          <img src={iconoBg3Archivo('book-of-ancient-secrets') ?? ''} alt="" />
+          <span><b>{escrito ? `El nivel ${g.nivel} ya está escrito` : casera.modo === 'poco' ? `¿Qué gana en el nivel ${g.nivel}?` : `El nivel ${g.nivel} no tiene rasgos propios`}</b>{escrito ? 'Puedes cambiarlo o añadirle más antes de subir.' : casera.modo === 'poco' ? 'Escribe sus rasgos ahora y los ganas con esta subida. Sin nada escrito, solo suben los puntos de golpe y lo que ya tiene.' : 'Puedes dejarlo así o escribirle algo antes de subir.'}</span>
+          <button type="button" className={`btn ${escrito ? 'sec' : 'pri'}`} onClick={() => homebrew.clase(elegida.clase.id, g.nivel)}>{escrito ? 'Cambiarlo' : `Escribir el nivel ${g.nivel}`}</button>
+        </div>
+      )}
       {!fija && (
         <section className="sn-clases" aria-label="Clase que sube">
           {(propias.length > 1 || multi) && (
@@ -98,6 +108,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
           <button type="button" className="sn-multi" aria-expanded={multi} onClick={() => { setMulti(!multi); if (multi && elegida.nueva && propias[0]) onClase(propias[0].clase.id); }}>
             <Icono d={multi ? UI.menos : UI.mas} size={13} />{multi ? 'Seguir solo con su clase' : 'Coger el nivel en otra clase (multiclase)'}
           </button>
+          {multi && homebrew && <><button type="button" className="sn-multi" onClick={() => homebrew.clase()}><Icono d={UI.lapiz} size={13} />Crear una clase homebrew</button><button type="button" className="sn-multi" onClick={() => homebrew.traer()}><Icono d={UI.mas} size={13} />Traer una clase homebrew</button></>}
           {nueva && !requisitoDe(elegida.clase, car).cumple && <p className="cr-aviso">El manual pide {requisitoDe(elegida.clase, car).texto} para entrar en {elegida.clase.nombre}, y no llega. Lo decide la mesa.</p>}
         </section>
       )}

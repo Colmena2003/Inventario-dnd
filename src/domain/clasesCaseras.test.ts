@@ -10,12 +10,15 @@ import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
 import { competenciasEquipo } from './competenciasEquipo';
 import { espaciosMax, pacto, preparadosMax } from './conjuros';
-import { claseCaseraVacia, conCaseras, copiaDeCasera, exportarCasera, faltaEnCasera, guardarCasera, importarCasera, motivoQuitarCasera, quitarCasera } from './clasesCaseras';
+import { adoptarCasera, claseCaseraVacia, conCaseras, copiaDeCasera, exportarCasera, faltaEnCasera, guardarCasera, importarCasera, motivoQuitarCasera, motivoRasgoCasero, quitarCasera } from './clasesCaseras';
 import { dadosGolpeDe } from './descanso';
 import type { Edicion } from './ediciones';
+import { modsHabilidades } from './efectos';
 import { evaluar, contextoDePrueba, deTramos, motivoFormula, tirable, tramosDe } from './formulaCasera';
 import { hoja } from './hoja';
 import { fichaCambiada } from './acciones';
+import { reglasDesarmado } from './desarmado';
+import { conPieza, PIEZAS_CASERAS } from './piezasCaseras';
 import { guardarPersonaje } from './personajes';
 import { catalogoDe, entradaDe, faltaEnNivel, gananciaDeNivel, nivelEnFicha, subirNivel, type Catalogo } from './progresion';
 import { agotado, ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, recetaDe } from './rasgosAuto';
@@ -232,6 +235,13 @@ describe('cambiar la clase cuando ya se juega', () => {
     expect(e.personajes[0].clasesCaseras).toHaveLength(1);
     expect(fichaCambiada(con(nadie('2014')), con(p), p.id).campos).toHaveProperty('clasesCaseras');
   });
+  it('una clase escrita a mano pasa a ser casera sin perder su nivel ni sus rasgos', () => {
+    const mano = { ...nadie('2014'), clases: [{ clase: 'Cazador', nivel: 4 }], pvMax: 30, habilidades: [{ id: 'v', nombre: 'El mío', tipo: 'clase' as const, mecanica: 'texto' as const }] };
+    const q = adoptarCasera(CAT['2014'], mano, 0, sangre(), id);
+    expect(q.clases).toEqual([{ clase: 'Mago de sangre', nivel: 4, casera: 'casera:sangre' }]);
+    expect(q.habilidades!.map((h) => h.nombre)).toEqual(expect.arrayContaining(['El mío', 'Garras', 'Gotas de sangre']));
+    expect(q.pvMax).toBe(30);
+  });
   it('no se quita la que se está usando', () => {
     const { p } = subido('2014', sangre(), 1);
     expect(motivoQuitarCasera(p, 'casera:sangre')).toBeTruthy();
@@ -265,5 +275,22 @@ describe('rasgos caseros sueltos y copias', () => {
     expect(faltaEnCasera(sangre({ elecciones: [{ id: 'a', nombre: 'E', porNivel: { 1: 2 }, opciones: [] }] })).join()).toMatch(/solo tiene 0/);
     const cat = conCaseras(CAT['2014'], { clasesCaseras: [sangre()] });
     expect(faltaEnNivel(cat, gananciaDeNivel(cat.clases.find((c) => c.id === 'casera:sangre')!, 1), {})).toEqual([]);
+  });
+  it('un ataque sin nombre lleva el del rasgo, y llamarse «Colmillos» no cambia el puñetazo', () => {
+    const colmillos = rasgo({ id: 'c', nivel: 1, nombre: 'Colmillos', ataques: [{ id: 'a', nombre: '', dado: '1d8', tipoDano: 'necrótico', cars: ['fue'] }] });
+    const { p } = subido('2014', sangre({ rasgos: [colmillos], recursos: [] }), 1);
+    expect(de(p, 'Colmillos').mecanicas).toMatchObject([{ tipo: 'arma', nombre: 'Colmillos', dado: '1d8' }]);
+    const eq = { conArmadura: false, conEscudo: false, manosLibres: true };
+    expect(reglasDesarmado(p, '2014', eq)).toEqual(reglasDesarmado({ ...p, habilidades: [] }, '2014', eq));
+  });
+  it.each(PIEZAS_CASERAS.map((x) => [x.nombre, x] as const))('la pieza «%s» vale tal cual', (_n, x) => {
+    const r = conPieza(rasgo({ id: 'p', nivel: 1, nombre: 'P' }), x, 'a');
+    expect(motivoRasgoCasero(r)).toBeNull();
+    const { p } = subido('2024', sangre({ rasgos: [r], recursos: [] }), 1);
+    const h = de(p, 'P'), receta = recetaDe(con(p), p, h);
+    // La respuesta a una tirada salta sola y además tiene su botón, por si se usa a mano
+    expect(!!receta).toBe(x.grupo === 'usar' || x.id === 'respuesta');
+    if (receta) expect(receta.opciones![0].lema).toBeTruthy();
+    if (x.grupo === 'solo') expect(modsHabilidades(p).some((m) => m.origen === 'P')).toBe(true);
   });
 });

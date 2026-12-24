@@ -16,6 +16,7 @@ import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { EtiquetaEdicion } from './Edicion';
 import { EMBLEMA_LOCAL } from './emblemasLocales';
+import { IconoRasgo } from './glifos';
 import { UI } from './iconos';
 import { ICONO_CLASE } from './iconosJuego';
 import { Esquinas, Icono, iniciales } from './piezas';
@@ -27,12 +28,13 @@ const normal = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu
 
 /** El emblema de la clase: su icono del compendio o, si no carga, el dibujo de la app. */
 export function Emblema({ x, tam }: { x: EntradaClase; tam: number }) {
-  const [fallo, setFallo] = useState(false);
+  // La dirección que falló, no un sí o no: al cambiar de clase, la nueva se intenta
+  const [fallo, setFallo] = useState<string | null>(null);
   const dibujo = ICONO_CLASE[x.nombre as keyof typeof ICONO_CLASE];
   const url = x.iconoUrl ?? EMBLEMA_LOCAL[x.nombre];
   return (
     <span className="cc-emblema" style={{ width: tam, height: tam }}>
-      {url && !fallo ? <img src={url} alt="" onError={() => setFallo(true)} /> : dibujo ? <Icono d={dibujo} /> : null}
+      {url && fallo !== url ? <img src={url} alt="" onError={() => setFallo(url)} /> : dibujo ? <Icono d={dibujo} /> : x.casera ? <IconoRasgo h={{ nombre: x.nombre, tipo: 'clase', icono: x.casera.icono }} tam={tam * 0.7} /> : null}
     </span>
   );
 }

@@ -4,6 +4,7 @@
 // de la clase, de la raza y de los nombres de sus rasgos. Un rasgo de arma natural manda sobre la tabla de razas:
 // si trae dados («Garras», daño 1d4 cortante), se usan esos.
 
+import { modoDeRasgo } from './rasgosCaseros';
 import { clasesDeRegla } from './reglas';
 import type { Edicion } from './ediciones';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
@@ -73,7 +74,8 @@ const BRAZOS_ASTRALES = /brazos? (del yo astral|astral)|arms of the astral self/
 
 /** Un rasgo de arma natural con sus dados y su tipo de daño, o lo normal en esa arma si no los dice. */
 function armaNatural(h: HabilidadPj): Fuente | null {
-  if (h.tipo === 'conjuro') return null;
+  // Uno casero ya dice lo que hace con sus piezas: por llamarse «Colmillos» no cambia además el puñetazo
+  if (h.tipo === 'conjuro' || (h.casero && !modoDeRasgo(h.casero).includes('nota'))) return null;
   const nombre = norm(h.nombre);
   const arma = ARMAS_NATURALES.find((x) => x.re.test(nombre));
   if (!arma) return null;

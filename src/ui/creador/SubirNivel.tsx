@@ -11,10 +11,13 @@ import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, rehacerNivel as 
 import { motivoRehacer } from '../../domain/reglasMesa';
 import { claseDelCompendio } from '../../domain/subclases';
 import { crearTirada, estiloDe, total as totalTirada } from '../../domain/dados';
-import { nivelTotal, primerNombre } from '../../domain/reglas';
+import { nivelTotal, nuevoId, primerNombre } from '../../domain/reglas';
 import type { Estado, HabilidadPj, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { Emblema } from '../CompendioClases';
+import { guardarCasera } from '../../domain/clasesCaseras';
+import type { ClaseCasera, SubclaseCasera } from '../../domain/tiposCasero';
+import { ConHomebrew } from '../homebrew/ConHomebrew';
 import { useEscape } from '../Dialogos';
 import { IconoRasgo } from '../glifos';
 import { UI } from '../iconos';
@@ -64,7 +67,7 @@ const nota = (x: PasoNivel): string | undefined => ({
 }[x.tipo]);
 
 export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
-  const { estado, rol, subirNivel, bajarNivel, rehacerNivel, tirarYAnotar } = useCofre();
+  const { estado, rol, subirNivel, bajarNivel, rehacerNivel, tirarYAnotar, ponerFichaCalculada } = useCofre();
   const p = estado.personajes.find((x) => x.id === abierto.id) ?? abierto;
   const cat = useCatalogo(p);
   const total = nivelTotal(p);
@@ -185,7 +188,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
   const tenia = new Set((antes.habilidades ?? []).map((h) => h.nombre));
   // Lo elegido de su raza no es un rasgo nuevo: va dentro del que ya tenía
   const deRaza = pasos.filter((x) => x.origen?.some((o) => o.elige)).flatMap(elegidos).filter((x) => x.id.includes(':elige:'));
-  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? [...cambia.nuevos.map(deFicha), ...deRaza] : g ? [...rasgosDelNivel(g, d).filter((r) => !tenia.has(r.nombre) && !pasos.some((x) => x.tipo === 'eleccion' && elegidos(x).some((y) => y.nombre === r.nombre))).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase' }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
+  const anade: Elegido[] = modo === 'rehacer' || !falta.length ? [...cambia.nuevos.map(deFicha), ...deRaza] : g ? [...rasgosDelNivel(g, d).filter((r) => !tenia.has(r.nombre) && !pasos.some((x) => x.tipo === 'eleccion' && elegidos(x).some((y) => y.nombre === r.nombre))).map((r, i) => ({ id: `r${i}`, nombre: r.nombre, icono: <IconoRasgo h={{ nombre: r.nombre, tipo: 'clase', iconoUrl: r.casero?.iconoUrl, icono: r.casero?.icono }} /> })), ...pasos.filter((x) => !['clase', 'subclase'].includes(x.tipo)).flatMap((x) => elegidos(x).filter((y) => !/^(fue|des|con|int|sab|car)$/.test(y.id)).map((y) => ({ ...y, id: `${x.id}/${y.id}` })))] : [];
   const nivelPj = nivelTotal(antes) + 1;
 
   const vacio = !cat ? 'Abriendo el compendio…' : cerrado ? sinPermiso
@@ -210,8 +213,16 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
     }
   })();
 
+  // Lo que se escribe en su clase homebrew se guarda ya: la subida sigue con ello, y si no se sube queda para la próxima vez
+  const guardarHomebrew = (c: ClaseCasera | SubclaseCasera, nueva: boolean) => {
+    if (!cat) return 'Espera a que se abra el compendio';
+    const m = ponerFichaCalculada(p.id, guardarCasera(cat, p, c, () => nuevoId('h')));
+    if (!m && nueva && 'dadoGolpe' in c && modo === 'subir') { limpiar(); setClaseId(c.id); }
+    return m;
+  };
+
   return (
-    <>
+    <ConHomebrew suyas={p} cat={cat} onGuardar={guardarHomebrew}>
       <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="sn-t" className={`panel cw sn ${fin ? 'fin' : ''}`} style={{ '--sn-clase': temaDe(clase).color } as CSSProperties}>
         <Esquinas />
@@ -300,6 +311,6 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
           </>
         )}
       </section>
-    </>
+    </ConHomebrew>
   );
 }

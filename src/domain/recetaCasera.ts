@@ -2,13 +2,15 @@
 // (rasgosAuto.ts), así que hereda la barra, los objetivos en el mapa, las salvaciones, las áreas y las tarjetas. Puro.
 
 import { ABREV_CAR } from './catalogo';
+import { describirMod } from './describir';
 import { numero, tirable, type ContextoFormula } from './formulaCasera';
 import { hoja } from './hoja';
-import { contextoCasero, efectoAPlantilla } from './rasgosCaseros';
+import { contextoCasero, efectoAPlantilla, pasivasAMods } from './rasgosCaseros';
 import type { AlcanceRasgo, OpcionRasgo, RecetaRasgo } from './rasgosAuto';
 import { reservaDe, NOMBRE_RESERVA, type Buscador } from './recetaTexto';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
-import type { AccionCasera } from './tiposCasero';
+import type { AccionCasera, EfectoCasero } from './tiposCasero';
+import { textoDuracion } from './uso';
 import type { Reserva } from './usoTexto';
 
 const OFICIAL = 'oficial:';
@@ -29,6 +31,11 @@ function recursoEnFicha(e: Estado, p: Personaje, id: string, receta: Buscador) {
 const mayus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const VERBO: Record<NonNullable<AccionCasera['tipoDados']>, string> = { dano: '', curacion: ' de curación', temporales: ' PV temporales', otra: '' };
 
+const lemaDeEfecto = (x: EfectoCasero, c: ContextoFormula) => {
+  const mods = pasivasAMods(x.modificadores, c).map(describirMod);
+  return `${mods.length ? mods.join(', ') : `pone ${x.nombre?.trim() || 'su efecto'}`} (${textoDuracion(x.duracion)})`;
+};
+
 /** Lo que hace la acción en una línea, con los números de ahora. */
 export function lemaDeAccion(a: AccionCasera, c: ContextoFormula): string {
   const d = a.porPunto ? `1${a.porPunto.dado.replace(/^1/, '')} por punto` : tirable(a.dados, c);
@@ -36,10 +43,10 @@ export function lemaDeAccion(a: AccionCasera, c: ContextoFormula): string {
     d ? `${d}${a.tipoDados === 'dano' || a.tipoDados === 'otra' || !a.tipoDados ? (a.etiqueta ? ` ${a.etiqueta}` : '') : ''}${VERBO[a.tipoDados ?? 'dano']}` : '',
     a.salvacion ? `salvación de ${ABREV_CAR[a.salvacion.car]} CD ${numero(a.salvacion.cd, c)}${a.salvacion.mitad ? ' para la mitad' : ''}` : '',
     a.condicion ? `deja ${a.condicion.toLowerCase()}` : '',
-    a.efecto ? `pone ${a.efecto.nombre?.trim() || 'su efecto'}` : '',
+    a.efecto ? lemaDeEfecto(a.efecto, c) : '',
     a.quita?.length ? `quita ${a.quita.join(', ').toLowerCase()}` : '',
     a.mueve ? `mueve hasta ${numero(a.mueve, c)} pies` : '',
-    a.ataques ? `${numero(a.ataques, c)} ataques de más` : '',
+    a.ataques ? `${numero(a.ataques, c)} ${numero(a.ataques, c) === 1 ? 'ataque' : 'ataques'} de más` : '',
     a.comunes?.length ? a.comunes.join(' y ') : '',
     a.turnoDeMas ? 'un turno entero ahora' : '', a.resucita ? 'devuelve la vida' : '', a.repone ? `recupera ${numero(a.repone.cantidad, c)} puntos` : '',
     a.drena ? 'y recuperas ese daño' : '',

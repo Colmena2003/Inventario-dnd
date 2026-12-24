@@ -24,7 +24,7 @@ export const rasgoCaseroVacio = (id: Azar, nivel: number): RasgoCasero => ({ id:
 
 // ── A entrada del compendio ────────────────────────────────────────
 
-const texto = (r: RasgoCasero) => r.descripcion?.trim() || (modoDeRasgo(r).includes('nota') ? 'Rasgo homebrew sin texto.' : 'Rasgo homebrew.');
+const texto = (r: RasgoCasero) => r.descripcion?.trim() || modoDeRasgo(r).map((m) => ({ boton: 'Se usa desde la barra.', solo: 'Se aplica solo a la ficha.', nota: 'Rasgo homebrew sin texto.' })[m]).join(' ');
 const aRasgo = (r: RasgoCasero): RasgoClase => ({ nombre: r.nombre, nivel: r.nivel, descripcion: texto(r), casero: r });
 const aOpcion = (r: RasgoCasero): OpcionClase => ({ nombre: r.nombre, descripcion: texto(r), fuente: LIBRO, ...(r.nivel > 1 ? { nivel: r.nivel } : {}), ...(r.iconoUrl ? { iconoUrl: r.iconoUrl } : {}), casero: r });
 
@@ -93,7 +93,7 @@ export function motivoRasgoCasero(r: MecanicaCasera & { nombre: string }, escala
     ?? motivoLista(r.acciones, (a) => opcional(a.dados, 'los dados') ?? opcional(a.cuantos, 'a cuántos', 'numero') ?? (a.salvacion ? f(a.salvacion.cd, 'la CD', 'numero') : null) ?? opcional(a.mueve, 'los pies que mueve', 'numero') ?? opcional(a.ataques, 'los ataques', 'numero')
       ?? (a.porPunto && !/^1?d(4|6|8|10|12|20)$/.test(a.porPunto.dado) ? `${n}: el dado por punto es «d6», «d8»…` : null) ?? (a.efecto?.porTurno ? f(a.efecto.porTurno.formula, 'lo de cada turno') : null) ?? motivoLista(a.efecto?.modificadores, pasiva)
       ?? (a.repone ? recurso(a.repone.recurso) ?? f(a.repone.cantidad, 'lo que repone', 'numero') : null))
-    ?? motivoLista(r.ataques, (a) => (a.nombre.trim() ? f(a.dado, `el ataque ${a.nombre}`) : `${n}: ponle un nombre al ataque`))
+    ?? motivoLista(r.ataques, (a) => f(a.dado, `el ataque ${a.nombre}`.trim()))
     ?? motivoLista(r.golpes, (g) => opcional(g.dados, 'lo que hace al golpear') ?? (g.salvacion ? f(g.salvacion.cd, 'la CD', 'numero') : null))
     ?? motivoLista(r.respuestas, (x) => (['sumar', 'restar', 'valor'].includes(x.pieza) ? f(x.cantidad, 'la respuesta') : null))
     ?? motivoLista(r.conjuros, (x) => (x.modo === 'usos' ? f(x.usos, x.nombre, 'numero') : null));
@@ -241,6 +241,15 @@ export function guardarCasera(cat: Pick<Catalogo, 'conjuros'>, p: Personaje, nue
   }
   r = { ...r, habilidades: habs, ...(niveles ? { niveles } : {}) };
   return conCaserasAlDia(cat, r, ids);
+}
+
+/**
+ * Pasa una clase escrita a mano en la ficha («Cazador de sangre 5») a una casera: conserva su nivel y lo que ya tuviera, y
+ * gana los rasgos de los niveles que ya ha pasado. `i`: su posición en `clases`.
+ */
+export function adoptarCasera(cat: Pick<Catalogo, 'conjuros'>, p: Personaje, i: number, c: ClaseCasera, ids: () => string): Personaje {
+  if (!p.clases[i] || p.clases[i].casera) return p;
+  return guardarCasera(cat, { ...p, clases: p.clases.map((x, j) => (j === i ? { ...x, casera: c.id } : x)), clasesCaseras: (p.clasesCaseras ?? []).filter((x) => x.id !== c.id) }, c, ids);
 }
 
 /** El id de compendio de esa clase del manual, por los niveles que ha subido con ella. */

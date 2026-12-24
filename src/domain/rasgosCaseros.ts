@@ -135,7 +135,7 @@ export function rasgoAlDia(p: Personaje, h: HabilidadPj, mod: Record<Caracterist
   const c = contextoCasero(p, k.dueno, mod);
   const mecanicas: MecanicaRasgo[] = [
     ...(k.ataques ?? []).filter((a) => toca(a, c)).map((a): MecanicaRasgo => ({
-      tipo: 'arma', id: a.id, nombre: a.nombre, dado: tirable(a.dado, c) ?? '1', dano: a.tipoDano, cars: a.cars.length ? a.cars : ['fue'],
+      tipo: 'arma', id: a.id, nombre: a.nombre.trim() || h.nombre, dado: tirable(a.dado, c) ?? '1', dano: a.tipoDano, cars: a.cars.length ? a.cars : ['fue'],
       ...(a.rango ? { distancia: true, rango: a.rango } : {}), ...(a.alcance && a.alcance > 5 ? { alcance: a.alcance } : {}),
     })),
     ...(k.respuestas ?? []).map((r): MecanicaRasgo => ({ ...r, tipo: 'respuesta', ...(r.cantidad ? { cantidad: tirable(r.cantidad, c) ?? '0' } : {}) })),

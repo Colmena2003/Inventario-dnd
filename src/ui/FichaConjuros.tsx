@@ -206,7 +206,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
     <div className="cj">
       <header className="cj-barra">
         <div className="cj-emblema">
-          <EmblemasClases clases={p.clases} />
+          <EmblemasClases clases={p.clases} caseras={p.clasesCaseras} />
           <span>Nv {nivelPj}</span>
         </div>
         <div className="cj-datos">
