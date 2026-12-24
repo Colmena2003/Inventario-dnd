@@ -4,23 +4,24 @@
 // (domain/compendio.ts); aquí solo se elige.
 
 import { TipoDanoBg3 } from './danoBg3';
-import { ElegirOpcionDote, ElegirResistencias, pideOpcion, pideResistencia } from './ElegirResistencias';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
-import { ABREV_CAR, HABILIDADES, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
+import { ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
 import {
   cap, CATEGORIAS_COMPENDIO, esObjeto, soloConsulta, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
-  type EntradaClase, type EntradaObjeto, type EntradaOpcion, type EntradaConjuro, type EntradaDote, type Eleccion, motivoOpcionDote, type FiltrosColumna, type OrdenCompendio, habilidadesAElegir,
+  type EntradaClase, type EntradaObjeto, type EntradaOpcion, type EntradaConjuro, type EntradaDote, type Eleccion, motivoEntrada, motivoRepetida, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
 import { edicionPj, type Edicion } from '../domain/ediciones';
 import { describirMod } from '../domain/describir';
 import { tipoAccion } from '../domain/habilidades';
 import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto, hallarConBase } from '../domain/objetosMagicos';
+import { caracteristicasPropias, noCumple } from '../domain/avanceNivel';
+import { hoja } from '../domain/hoja';
 import { conSigno, nivelTotal, primerNombre } from '../domain/reglas';
 import { conCaracteristica, faltaConjuros, rasgosDeConjuros } from '../domain/conjurosOtorgados';
 import { motivoSinPermiso } from '../domain/roles';
-import type { Caracteristica, Habilidad, Modificador, Personaje } from '../domain/tipos';
+import type { Caracteristica, Modificador, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { BarraRapida, PanelFiltros, type GrupoFiltro } from './CompendioFiltros';
@@ -38,6 +39,9 @@ import { BloqueConjuro } from './BloqueConjuro';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
 import { EdicionDelTexto, TextoRasgo } from './TablasRasgo';
 import { CLASE_RAREZA } from '../domain/reglas';
+
+// El menú de lo que se elige es el del creador; solo se baja al abrir algo que pida elegir
+const EleccionDeEntrada = lazy(() => import('./creador/piezasCreador').then((m) => ({ default: m.EleccionDeEntrada })));
 
 const CLAVE_FIJADOS = 'cofre:compendio:fijados';
 
@@ -471,29 +475,26 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
     const hecho = sobre ? conBase(entrada, sobre) : entrada;
     return dentro ? conConjuro(hecho, dentro) : hecho;
   }, [entrada, sobre, dentro]);
-  const [reparto, setReparto] = useState<Partial<Record<Caracteristica, number>>>({});
   const p = estado.personajes.find((q) => q.id === pjId);
   const mods = modsDe(x);
   const ya = !!p && tieneEntrada(estado, p.id, x);
-  const eleccion = x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo' ? x.eleccion : undefined;
-  const puntos = Object.values(reparto).reduce<number>((s, v) => s + (v ?? 0), 0);
-  const cuantasHab = x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo' ? x.eligeHabilidades ?? 0 : 0;
+  // Lo que se elige al cogerla, con el mismo menú que en el creador
+  const [el, setEl] = useState<Eleccion>({});
+  const conEleccion = x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'trasfondo' || x.categoria === 'opcion' ? x : undefined;
   // Las condiciones que la ficha no lleva (agotamiento va por niveles; Concentración, Sorprendido…) son de consulta
   const consulta = soloConsulta(x);
-  const [habilidades, setHabilidades] = useState<Habilidad[]>([]);
-  const pideRes = pideResistencia(x);
-  const [resistencias, setResistencias] = useState<string[]>([]);
-  const pideOp = pideOpcion(x);
-  const [opcion, setOpcion] = useState<Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>>({});
   const faltaBase = bases.length > 0 && !sobre;
   const faltaConjuro = conjuros.length > 0 && !dentro;
   // Los conjuros que da la raza, la dote o la opción, con lo que haya que elegir de ellos
   const conSuyos = x.categoria === 'dote' || x.categoria === 'raza' || x.categoria === 'opcion' ? x : undefined;
-  const [suyos, setSuyos] = useState<Eleccion>({});
   const hechizos = useMemo(() => lista.filter((y): y is EntradaConjuro => y.categoria === 'conjuro' && y.version === x.version), [lista, x.version]);
   const nivelPj = Math.max(1, p ? nivelTotal(p) : 1);
-  const faltaSuyos = !!conSuyos && faltaConjuros(conSuyos, { reparto, conjuros: suyos.conjuros }, nivelPj, hechizos).length > 0;
-  const faltaElegir = faltaSuyos || faltaBase || faltaConjuro || (!!eleccion && puntos !== eleccion.puntos) || habilidades.length !== cuantasHab || (!!pideRes && resistencias.length !== pideRes.cuantas) || (!!pideOp && !!motivoOpcionDote(pideOp, opcion));
+  const faltaSuyos = !!conSuyos && faltaConjuros(conSuyos, el, nivelPj, hechizos).length > 0;
+  const faltaDe = conEleccion ? motivoEntrada(conEleccion, el) ?? (faltaSuyos ? 'Elige los conjuros que da' : null) ?? (x.categoria === 'dote' ? motivoRepetida(x, p, el) : null) : null;
+  const faltaElegir = !!faltaDe || faltaBase || faltaConjuro;
+  // Una dote que pide lo que no tiene se puede añadir igual (el Máster manda), pero se dice
+  const noLlega = useMemo(() => (x.categoria === 'dote' && p ? noCumple(x, p, nivelPj, caracteristicasPropias(p), !!hoja(estado, p).conjuros) : null), [x, p, nivelPj, estado]);
+  const opcionesClase = useMemo(() => lista.filter((y): y is EntradaOpcion => y.categoria === 'opcion'), [lista]);
   // Avisa (sin impedirlo) si aún no podría lanzarlo: los espacios los decide la clase y pueden llegar más tarde
   const sinEspacios = x.categoria === 'conjuro' && !!p && x.conjuro.nivel > 0 && !opcionesLanzamiento({ ...p, espaciosUsados: [], pactoUsados: 0 }, x.conjuro.nivel, [], edicionPj(estado, p)).length;
   const sinPermiso = motivoSinPermiso(estado, rol);
@@ -502,14 +503,16 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
 
   const anadir = () => {
     if (!p) return;
-    const m = anadirCompendio(p.id, x, { ...(conSuyos?.conjuros?.length ? { conjuros: suyos.conjuros, conjurosPropios: (ids: () => string) => rasgosDeConjuros(conSuyos, { reparto, conjuros: suyos.conjuros }, nivelPj, hechizos, ids) } : {}), ...(eleccion ? { reparto } : {}), ...(cuantasHab ? { habilidades } : {}), ...(pideRes ? { resistencias } : {}), ...(pideOp ? { ...opcion, ...(pideOp.deDote ? { dotes: lista.filter((y): y is EntradaDote => y.categoria === 'dote') } : {}), ...(pideOp.deClase ? { opcionesClase: lista.filter((y): y is EntradaOpcion => y.categoria === 'opcion'), conjurosDeOpcion: (o: EntradaOpcion, ids: () => string, car?: Caracteristica) => rasgosDeConjuros(conCaracteristica(o, car), {}, nivelTotal(p), lista.filter((y): y is EntradaConjuro => y.categoria === 'conjuro'), ids) } : {}) } : {}) });
+    const pideOp = conSuyos && 'eligeOpcion' in conSuyos ? conSuyos.eligeOpcion : undefined;
+    const m = anadirCompendio(p.id, x, {
+      ...(conEleccion ? el : {}),
+      ...(conSuyos?.conjuros?.length ? { conjurosPropios: (ids: () => string) => rasgosDeConjuros(conSuyos, el, nivelPj, hechizos, ids) } : {}),
+      ...(pideOp?.deDote ? { dotes: lista.filter((y): y is EntradaDote => y.categoria === 'dote') } : {}),
+      ...(pideOp?.deClase ? { opcionesClase, conjurosDeOpcion: (o: EntradaOpcion, ids: () => string, car?: Caracteristica) => rasgosDeConjuros(conCaracteristica(o, car), {}, nivelTotal(p), lista.filter((y): y is EntradaConjuro => y.categoria === 'conjuro'), ids) } : {}),
+    });
     if (m) { avisar(m, true); return; }
     avisar(`${x.nombre} añadido a ${primerNombre(p.nombre)}`);
-    setReparto({});
-    setHabilidades([]);
-    setResistencias([]);
-    setOpcion({});
-    setSuyos({});
+    setEl({});
   };
 
   return (
@@ -591,48 +594,18 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
         <a href={x.wiki} target="_blank" rel="noreferrer noopener">{x.fuente ? 'Ver en 5etools' : 'Ver en bg3.wiki'}</a>
       </section>
 
+      {!sinPermiso && !ya && conEleccion && (
+        <section className="comp-elegir" aria-label="Lo que se elige al cogerla">
+          <Suspense fallback={null}><EleccionDeEntrada x={conEleccion} valor={el} antes={p} opciones={opcionesClase} onCambio={setEl} /></Suspense>
+          {conSuyos && <ConjurosDeEntrada x={conSuyos} antes={p} cat={{ conjuros: hechizos }} valor={el} onCambio={setEl} nivelPj={nivelPj} />}
+        </section>
+      )}
+
       {sinPermiso || consulta ? (
         <footer className="comp-anadir"><p className="ayuda">{sinPermiso || 'Solo de consulta: no se pone en la ficha.'}</p></footer>
       ) : (
         <footer className="comp-anadir">
-          {eleccion && (
-            <div className="comp-reparto" role="group" aria-label="Reparto de la dote">
-              <span className="k">Reparte {eleccion.puntos} {eleccion.puntos === 1 ? 'punto' : 'puntos'} ({puntos}/{eleccion.puntos})</span>
-              <div>
-                {eleccion.opciones.map((c) => {
-                  const v = reparto[c] ?? 0;
-                  return (
-                    <span key={c} className="comp-car">
-                      <button type="button" className="ibtn" aria-label={`Quitar un punto de ${ABREV_CAR[c]}`} disabled={!v} onClick={() => setReparto({ ...reparto, [c]: v - 1 })}><Icono d={UI.menos} /></button>
-                      <b>{ABREV_CAR[c]} {v ? `+${v}` : ''}</b>
-                      <button type="button" className="ibtn" aria-label={`Sumar un punto a ${ABREV_CAR[c]}`} disabled={puntos >= eleccion.puntos || (!!eleccion.maxCada && v >= eleccion.maxCada)} onClick={() => setReparto({ ...reparto, [c]: v + 1 })}><Icono d={UI.mas} /></button>
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {cuantasHab > 0 && (
-            <div className="comp-reparto" role="group" aria-label="Habilidades a elegir">
-              <span className="k">Elige {cuantasHab} {cuantasHab === 1 ? 'habilidad' : 'habilidades'} ({habilidades.length}/{cuantasHab})</span>
-              <div>
-                {HABILIDADES.filter(([k]) => habilidadesAElegir(x).includes(k)).map(([k, nombre]) => {
-                  const on = habilidades.includes(k);
-                  return (
-                    <button
-                      key={k} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && habilidades.length >= cuantasHab}
-                      onClick={() => setHabilidades(on ? habilidades.filter((h) => h !== k) : [...habilidades, k])}
-                    >
-                      {nombre}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {pideRes && <div className="comp-reparto" role="group" aria-label="Resistencias a elegir"><ElegirResistencias r={pideRes} valor={resistencias} onCambio={setResistencias} /></div>}
-          {pideOp && <div className="comp-reparto" role="group" aria-label={pideOp.titulo}><ElegirOpcionDote o={pideOp} valor={opcion} onCambio={setOpcion} /></div>}
-          {conSuyos && <ConjurosDeEntrada x={conSuyos} cat={{ conjuros: hechizos }} valor={suyos} onCambio={setSuyos} nivelPj={nivelPj} />}
+          {noLlega && !ya && <p className="aviso-comp">{noLlega}. {esJugador ? 'Consúltalo con el Máster antes de cogerla.' : 'Se puede añadir igual: lo decides tú.'}</p>}
           {x.categoria === 'raza' && <p className="ayuda">Sustituye a la raza del compendio que tuviera y cambia su velocidad y tamaño.</p>}
           {x.categoria === 'trasfondo' && <p className="ayuda">Pasa a ser su trasfondo y sustituye al del compendio que tuviera.{x.dote ? ` La dote ${x.dote.nombre} se añade aparte, desde Dotes.` : ''}{x.eleccion ? ' Reparte 3 puntos: +2 y +1, o +1 a cada una.' : ''}</p>}
           {x.categoria === 'condicion' && <p className="ayuda">Se pone en sus condiciones, como desde la ficha.</p>}
@@ -648,7 +621,7 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
           )}
           <button type="button" className="comp-cta" disabled={!p || ya || faltaElegir} onClick={anadir}>
             {esJugador && p && <Retratito p={p} />}
-            {faltaBase ? tituloBases(bases) : faltaConjuro ? 'Elige el conjuro' : ya ? <><Icono d={UI.check} size={18} />{esJugador ? 'Ya lo tienes' : 'Ya lo tiene'}</>
+            {faltaBase ? tituloBases(bases) : faltaConjuro ? 'Elige el conjuro' : !ya && faltaDe ? faltaDe : ya ? <><Icono d={UI.check} size={18} />{esJugador ? 'Ya lo tienes' : 'Ya lo tiene'}</>
               : esJugador ? `Añadir a mi ${destino}`
                 : `Añadir ${destino === 'ficha' ? 'a la ficha' : 'al inventario'} de ${p ? primerNombre(p.nombre) : '…'}`}
           </button>

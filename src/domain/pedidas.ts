@@ -13,6 +13,7 @@ import { conSol, percepcionAlSol } from './sol';
 import type { QuePrueba } from './cofres';
 import { conAjusteD20, sumar, type Valor } from './efectos';
 import { hoja, salvacionConcentracion } from './hoja';
+import { concentracionDe } from './uso';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, QueTirada } from './tipos';
@@ -61,7 +62,7 @@ export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, gen
   if (!p) return null;
   const h = hoja(e, p);
   const q = x.que;
-  const v = x.concentracion ? salvacionConcentracion(p, h) : q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : q.habilidad === 'percepcion' ? conSol(h.habilidades.percepcion, conLaVista ? percepcionAlSol(e, p.id) : null) : h.habilidades[q.habilidad];
+  const v = x.concentracion ? salvacionConcentracion(p, h, concentracionDe(e, p.id)) : q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : q.habilidad === 'percepcion' ? conSol(h.habilidades.percepcion, conLaVista ? percepcionAlSol(e, p.id) : null) : h.habilidades[q.habilidad];
   const prep = tiradaDeValor(v, `${textoQue(q)}${x.motivo ? ` · ${x.motivo}` : ''}`, { salvacion: q.tipo === 'salvacion' });
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,

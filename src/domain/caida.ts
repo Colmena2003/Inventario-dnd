@@ -71,7 +71,7 @@ export function opcionesCaida(e: Estado, f: Pick<Ficha, 'actorId' | 'altura'>): 
   const mas = { reaccion: true as const, ...(motivo ? { motivo } : {}) };
   if (planea) r.push({ id: 'planear', nombre: planea, texto: 'sin daño', ...mas });
   if (frena) r.push({ id: 'frenar', nombre: frena.nombre, texto: `${dados}d6 − ${frena.resta}`, ...mas });
-  if (lanza) r.push({ id: 'pluma', nombre: lanza.h.nombre, texto: lanza.pago.nivel && !lanza.h.conjuro!.innato && !lanza.pago.gratis ? `sin daño · espacio de nivel ${lanza.pago.nivel}` : 'sin daño', ...mas });
+  if (lanza) r.push({ id: 'pluma', nombre: lanza.h.nombre, texto: lanza.pago.nivel && !lanza.h.conjuro!.innato && !lanza.pago.gratis && !lanza.pago.dote ? `sin daño · espacio de nivel ${lanza.pago.nivel}` : 'sin daño', ...mas });
   return r;
 }
 

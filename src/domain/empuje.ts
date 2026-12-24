@@ -8,7 +8,7 @@ import { TAMANOS } from './agarres';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, PIES_CASILLA } from './fichas';
 import { corte, pasoDe } from './muros';
-import type { EfectoAtaque, Estado } from './tipos';
+import type { EfectoAtaque, Empuje, Estado, Tamano } from './tipos';
 
 export interface Punto { x: number; y: number }
 
@@ -26,7 +26,7 @@ export interface PlanEmpuje {
 }
 
 /** Por qué no se le puede empujar (o null): no hay fichas de los dos en la escena, o es demasiado grande. */
-export function motivoEmpuje(e: Estado, escenaId: string | undefined, actorId: string, objetivoId: string, emp: NonNullable<EfectoAtaque['empuje']>): string | null {
+export function motivoEmpuje(e: Estado, escenaId: string | undefined, actorId: string, objetivoId: string, emp: Empuje): string | null {
   if (!escenaId) return 'No hay mapa';
   const b = actorDe(e, objetivoId);
   if (!b) return 'Ya no está en la mesa';
@@ -41,7 +41,7 @@ export function motivoEmpuje(e: Estado, escenaId: string | undefined, actorId: s
  * de quien empuja al centro del otro; cada paso es una casilla (5 pies, también en diagonal) y se para antes de una
  * pared que no se cruza, de otra ficha o, al atraerlo, al llegar a quien atrae.
  */
-export function planEmpuje(e: Estado, escenaId: string, actorId: string, objetivoId: string, emp: NonNullable<EfectoAtaque['empuje']>): PlanEmpuje | { motivo: string } {
+export function planEmpuje(e: Estado, escenaId: string, actorId: string, objetivoId: string, emp: Empuje): PlanEmpuje | { motivo: string } {
   const motivo = motivoEmpuje(e, escenaId, actorId, objetivoId, emp);
   if (motivo) return { motivo };
   const fa = fichaDeActor(e, escenaId, actorId)!, fb = fichaDeActor(e, escenaId, objetivoId)!;
@@ -83,7 +83,23 @@ export function planEmpuje(e: Estado, escenaId: string, actorId: string, objetiv
 export const esPlanEmpuje = (x: PlanEmpuje | { motivo: string }): x is PlanEmpuje => 'fichaId' in x;
 
 /** «Empuja 10 pies» / «Atrae 10 pies», para el botón. */
-export const textoEmpuje = (emp: NonNullable<EfectoAtaque['empuje']>) => `${emp.atraer ? 'Atraer' : 'Empujar'} ${emp.pies} pies`;
+/** Hasta qué tamaño llega «no more than one size larger than you». */
+export const tallaMayor = (mio: Tamano): Tamano => TAMANOS[Math.min(TAMANOS.length - 1, TAMANOS.indexOf(mio) + 1)];
+
+const TALLA_EN: Record<string, Tamano> = { medium: 'mediano', large: 'grande', huge: 'enorme' };
+
+/** Lo que empuja o atrae un rasgo a quien falla su salvación, leído de su texto: «pushed up to 15 feet away from you». */
+export function empujeDeTexto(texto: string | undefined): Empuje | undefined {
+  // Expulsar («it can't willingly move to a space within 30 feet») no empuja a nadie
+  const m = texto?.match(/\b(push(?:ed)?|pull(?:ed)?|move[d]?)\b (?:the (?:target|creature|attacker) |it )?(?:in a straight line )?(?:up to )?(\d+) feet (?:in a straight line |straight |directly )?(toward you or away|toward or away|away|toward|to an unoccupied)/i);
+  if (!m) return undefined;
+  const [, verbo, pies, adonde] = m, tira = /^pull/i.test(verbo);
+  if (/^move/i.test(verbo) && !/toward.* or away/i.test(adonde)) return undefined;
+  const talla = texto!.match(/\b(medium|large|huge) or smaller\b/i)?.[1].toLowerCase();
+  return { pies: Number(pies), ...(tira ? { atraer: true } : {}), ...(/ or away/i.test(adonde) ? { ambos: true as const } : {}), ...(talla ? { tamanoMax: TALLA_EN[talla] } : {}) };
+}
+
+export const textoEmpuje = (emp: Empuje) => `${emp.atraer ? 'Atraer' : 'Empujar'} ${emp.pies} pies`;
 
 
 /** La escena en la que están los dos: la del grupo si están en ella; si no, cualquiera en la que coincidan. */
@@ -92,8 +108,6 @@ export function escenaDeAmbos(e: Estado, a: string, b: string): string | undefin
   if (juntos(e.mesa?.activa)) return e.mesa!.activa!;
   return (e.fichas ?? []).filter((f) => f.actorId === a).map((f) => f.escenaId).find(juntos);
 }
-
-type Empuje = NonNullable<EfectoAtaque['empuje']>;
 
 /**
  * Conjuros que empujan o atraen a quien falla su salvación (los mismos en 2014 y 2024), por su nombre en inglés. La

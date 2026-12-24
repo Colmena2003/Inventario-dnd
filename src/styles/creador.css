@@ -17,25 +17,9 @@
 
 
 /* Lista con su texto */
-.cr-lista { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; height: 360px; }
-.cr-lista-col { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.cr-buscar { display: flex; align-items: center; gap: 10px; }
-.cr-buscar input { flex: 1; }
 .cr-cuenta { font: 600 14px var(--fx-cifras); color: #f2b77d; white-space: nowrap; }
 .cr-cuenta.ok { color: var(--fx-oro-claro); }
 .cr-cuenta.mal { color: #ef5a55; }
-.cr-lista ul { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overflow-x: hidden; border: 1px solid var(--fx-borde); background: var(--fx-foso); scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
-.cr-grupo { display: block; padding: 8px 12px 4px; font: 600 12px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--fx-oro-tenue); }
-.cr-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 0; border-left: 3px solid transparent; background: none; color: var(--fx-marfil); cursor: pointer; text-align: left; }
-.cr-item:hover, .cr-item.visto { background: var(--fx-cuero-alto); }
-.cr-item.on { border-left-color: var(--fx-oro); background: rgb(from var(--fx-a400) r g b / .14); }
-.cr-item.bloq { opacity: .45; }
-.cr-item img, .cr-sin-icono { width: 30px; height: 30px; flex: none; object-fit: contain; }
-.cr-sin-icono { display: grid; place-items: center; border: 1px solid var(--fx-borde); font: 600 14px var(--f-titulo); color: var(--fx-oro-tenue); }
-.cr-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.cr-item-txt b { font: 500 15px var(--f-datos); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cr-item-txt small { font: 13px var(--f-datos); color: var(--fx-apagado); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cr-marca { width: 18px; color: var(--fx-oro); font-weight: 700; }
 .cr-vacio { padding: 14px; font: italic 15px var(--f-texto); color: var(--texto-3); }
 .cr-texto { min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; border: 1px solid var(--fx-borde); background: linear-gradient(180deg, var(--fx-cuero), var(--fx-foso)); scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
 .cr-texto h4 { margin: 0 0 4px; font: 600 18px var(--f-titulo); color: var(--fx-titulo); }

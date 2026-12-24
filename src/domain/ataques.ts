@@ -73,7 +73,7 @@ export const fuentesDeValor = (v: Pick<Valor, 'vent' | 'desv'> | undefined, ...e
 /** 1d20 + bono; con ventaja o desventaja, 2d20 y cuenta uno. `modo` null fuerza una tirada normal. */
 export function tiradaAtaque(a: AtaqueArma, modo?: Modo | null): PreparadaArma {
   const m = modo === undefined ? modoDe(a) : modo ?? undefined;
-  const d = conDadosDe({ d20: m ? 2 : 1 }, a.bono);
+  const d = conDadosDe({ d20: m === 'ventaja' && a.tresD20 ? 3 : m ? 2 : 1 }, a.bono);
   return {
     seleccion: d.seleccion,
     modificador: a.bono.total + d.modificador,

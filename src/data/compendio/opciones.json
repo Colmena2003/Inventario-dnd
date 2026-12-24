@@ -4883,7 +4883,36 @@
    }
   ],
   "usosMax": 1,
-  "recarga": "Descanso corto"
+  "recarga": "Descanso corto",
+  "eligeOpcion": {
+   "titulo": "Tu maniobra",
+   "deClase": true,
+   "opciones": [
+    "Ambush",
+    "Bait and Switch",
+    "Brace",
+    "Commander's Strike",
+    "Commanding Presence",
+    "Disarming Attack",
+    "Distracting Strike",
+    "Evasive Footwork",
+    "Feinting Attack",
+    "Goading Attack",
+    "Grappling Strike",
+    "Lunging Attack",
+    "Maneuvering Attack",
+    "Menacing Attack",
+    "Parry",
+    "Precision Attack",
+    "Pushing Attack",
+    "Quick Toss",
+    "Rally",
+    "Riposte",
+    "Sweeping Attack",
+    "Tactical Assessment",
+    "Trip Attack"
+   ]
+  }
  },
  {
   "id": "opcion:sweeping-attack",

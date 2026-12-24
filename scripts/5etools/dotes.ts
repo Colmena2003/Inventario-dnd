@@ -3,9 +3,11 @@
 // Encima va la ficha curada (scripts/5etools/curadoDotes.ts) para lo que solo cuenta el texto: +5 a la
 // iniciativa, +10 de velocidad, usos por descanso…
 
-import { conEspacios } from './curadoConjurosRaza';
+import { corregirConjurosDote } from './curadoConjurosDote';
 import type { EntradaDote } from '../../src/domain/compendio';
 import { HABILIDAD_INGLES } from '../../src/domain/catalogo';
+import { HERRAMIENTAS_ES } from '../../src/domain/herramientasManual';
+import { idiomaDeIngles } from '../../src/domain/idiomas';
 export { HABILIDAD_INGLES } from '../../src/domain/catalogo';
 import { CAR_INGLES, type Automatizacion } from '../../src/domain/compendioEfectos';
 import type { Caracteristica, MecanicaRasgo, Modificador } from '../../src/domain/tipos';
@@ -45,6 +47,20 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** «pact of the blade» → «Pact of the Blade». */
 const titulo = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/(?<=.)\b(Of|The|A|An|And|To|In|On)\b/g, (m) => m.toLowerCase());
 
+/** «purple dragon rook» → «Purple Dragon Rook», sin tocar lo que ya venga con sus mayúsculas. */
+const tituloDote = (s: string) => (s === s.toLowerCase() ? titulo(s) : cap(s)).replace(/'S\b/g, "'s");
+
+/** Los requisitos que 5etools solo trae como frase. */
+function enEspanol(s: string): string {
+  const estilo = /^When Gaining the Level 2 (\w+) "Fighting Style" Feature$/i.exec(s);
+  if (estilo) return `Rasgo Estilo de combate de ${CLASE_ES[estilo[1].toLowerCase()] ?? estilo[1]}`;
+  return /^No other dragonmark$/i.test(s) ? 'Ninguna otra dracomarca' : s;
+}
+
+/** «You can select this feat multiple times», también en las que no lo traen como dato (Elemental Adept de 2014). */
+const REPETIBLE = /\bcan (?:select|take) this feat (?:multiple times|more than once)/i;
+const CONDICION_ES: Record<string, string> = { poisoned: 'envenenado', frightened: 'asustado', charmed: 'hechizado' };
+
 type Prereq = Record<string, unknown>;
 
 /** «Nivel 4», «FUE 13 o DES 13», «Competencia con armadura media», «Halfling»… Las alternativas, unidas con «; o». */
@@ -63,9 +79,9 @@ export function prerrequisitoDe(lista: Prereq[] | undefined): string | undefined
     const razas = p.race as { name: string; subrace?: string }[] | undefined;
     if (razas?.length) partes.push(razas.map((r) => cap(r.subrace ? `${r.name} (${r.subrace})` : r.name)).join(' o '));
     const dotes = p.feat as string[] | undefined;
-    if (dotes?.length) partes.push(`Dote ${dotes.map((f) => cap(f.split('|')[2] ?? f.split('|')[0])).join(' o ')}`);
-    const comp = p.proficiency as { armor?: string; weapon?: string }[] | undefined;
-    if (comp?.length) partes.push(`Competencia con ${comp.map((c) => (c.armor ? ARMADURA[c.armor] ?? c.armor : ARMAS[c.weapon ?? ''] ?? c.weapon)).join(' o ')}`);
+    if (dotes?.length) partes.push(`Dote ${dotes.map((f) => tituloDote(f.split('|')[2] ?? f.split('|')[0])).join(' o ')}`);
+    const comp = p.proficiency as { armor?: string; weapon?: string; weaponGroup?: string }[] | undefined;
+    if (comp?.length) partes.push(`Competencia con ${comp.map((c) => (c.armor ? ARMADURA[c.armor] ?? c.armor : ARMAS[c.weaponGroup ?? c.weapon ?? ''] ?? c.weaponGroup ?? c.weapon)).join(' o ')}`);
     if (p.spellcasting || p.spellcasting2020 || p.spellcastingFeature || p.spellcastingPrepared) partes.push('Poder lanzar conjuros');
     const rasgo = p.feature as string[] | undefined;
     const RASGO: Record<string, string> = { 'Fighting Style': 'Estilo de combate', Spellcasting: 'Lanzamiento de conjuros', 'Pact Magic': 'Magia de pacto' };
@@ -91,8 +107,10 @@ export function prerrequisitoDe(lista: Prereq[] | undefined): string | undefined
     const objetos = p.item as string[] | undefined;
     if (objetos?.length) partes.push(`Objeto: ${objetos.map(limpiar).join(' o ')}`);
     const otro = p.otherSummary as { entrySummary?: string; entry?: string } | undefined;
-    if (otro) partes.push(limpiar(otro.entry ?? otro.entrySummary ?? ''));
-    if (typeof p.other === 'string') partes.push(limpiar(p.other));
+    if (otro) partes.push(enEspanol(limpiar(otro.entry ?? otro.entrySummary ?? '')));
+    if (typeof p.other === 'string') partes.push(enEspanol(limpiar(p.other)));
+    // «You can't have another Dragonmark feat» (Eberron, 2024)
+    if ((p.exclusiveFeatCategory as string[] | undefined)?.includes('D')) partes.push('Ninguna otra dracomarca');
     return partes.join(', ');
   };
   const todas = [...new Set(lista.map(una).filter(Boolean))];
@@ -116,6 +134,8 @@ export interface EfectosDote {
   modificadores: Modificador[];
   eleccion?: EntradaDote['eleccion'];
   eligeHabilidades?: number;
+  /** Cada una de esas habilidades puede ser una herramienta (Skilled). */
+  oHerramientas?: boolean;
   /** Resistencia a un tipo de daño a elegir (A2.12): un menú en el creador, no una nota. */
   eligeResistencia?: EntradaDote['eligeResistencia'];
   /** Los conjuros que da, estructurados (el creador los añade a la ficha). */
@@ -129,6 +149,7 @@ export function efectosDe(x: Con): EfectosDote {
   const hechos: string[] = [];
   let eleccion: EntradaDote['eleccion'];
   let eligeHabilidades: number | undefined;
+  let oHerramientas = false;
   let eligeResistencia: EntradaDote['eligeResistencia'];
 
   const habilidad = ((x.ability as Elige[] | undefined) ?? [])[0];
@@ -158,7 +179,7 @@ export function efectosDe(x: Con): EfectosDote {
   for (const s of (x.skillToolLanguageProficiencies as { choose?: { from: string[]; count?: number }[] }[] | undefined) ?? []) {
     for (const c of s.choose ?? []) {
       if (c.from.includes('anySkill')) { eligeHabilidades = (eligeHabilidades ?? 0) + (c.count ?? 1); hechos.push('habilidades'); }
-      if (c.from.some((f) => f !== 'anySkill')) modificadores.push({ objetivo: 'nota', texto: 'Puede cambiar alguna habilidad por una herramienta' });
+      if (c.from.includes('anyTool')) oHerramientas = true;
     }
   }
   for (const e of (x.expertise as Elige[] | undefined) ?? []) {
@@ -184,14 +205,30 @@ export function efectosDe(x: Con): EfectosDote {
   const competencias: string[] = [];
   for (const a of (x.armorProficiencies as Record<string, boolean>[] | undefined) ?? []) competencias.push(...Object.keys(a).map((k) => ARMADURA[k] ?? k));
   for (const w of (x.weaponProficiencies as Record<string, unknown>[] | undefined) ?? []) {
-    competencias.push(...Object.entries(w).map(([k, v]) => (ARMAS[k] ?? (k === 'choose' ? ((n: number) => `${n} ${n === 1 ? 'arma' : 'armas'} a elegir`)((v as { count?: number }).count ?? 1) : nombreDe(k)))));
+    competencias.push(...Object.entries(w).map(([k, v]) => (ARMAS[k] ?? (k === 'improvised' ? 'armas improvisadas' : k === 'firearms' ? 'armas de fuego' : k === 'choose' ? ((n: number) => `${n} ${n === 1 ? 'arma' : 'armas'} a elegir`)((v as { count?: number }).count ?? 1) : nombreDe(k)))));
   }
+  // Lo que se elige va en su propia nota, con la lista entre la que se elige si no son todas: la leen `eleccionesDeNotas` y el creador
+  const aElegir: string[] = [];
+  const pide = (n: number, una: string, varias: string, de: string[] = []) => aElegir.push(`${n} ${n === 1 ? una : varias} a elegir${de.length ? `: ${de.join(', ')}` : ''}`);
   for (const t of (x.toolProficiencies as Record<string, unknown>[] | undefined) ?? []) {
-    competencias.push(...Object.entries(t).map(([k, v]) => (k === 'any' || k === 'anyArtisansTool' || k === 'choose' ? ((n) => `${n} ${n === 1 ? 'herramienta' : 'herramientas'} a elegir`)(typeof v === 'number' ? v : (v as { count?: number }).count ?? 1) : nombreDe(k))));
+    for (const [k, v] of Object.entries(t)) {
+      const n = typeof v === 'number' ? v : (v as { count?: number }).count ?? 1;
+      if (k === 'any') pide(n, 'herramienta', 'herramientas');
+      else if (k === 'anyArtisansTool') pide(n, 'herramienta de artesano', 'herramientas de artesano');
+      else if (k === 'anyMusicalInstrument') pide(n, 'instrumento musical', 'instrumentos musicales');
+      else if (k === 'choose') pide(n, 'herramienta', 'herramientas', ((v as { from?: string[] }).from ?? []).map((h) => HERRAMIENTAS_ES[h] ?? h));
+      else competencias.push(HERRAMIENTAS_ES[k] ?? nombreDe(k));
+    }
   }
   if (competencias.length) { modificadores.push({ objetivo: 'nota', texto: `Competencia con ${competencias.join(', ')}` }); hechos.push('competencias'); }
+  for (const c of aElegir) { modificadores.push({ objetivo: 'nota', texto: `Competencia con ${c}` }); hechos.push('competencias'); }
+
+  for (const c of (x.conditionImmune as string[] | undefined) ?? []) if (CONDICION_ES[c]) { modificadores.push({ objetivo: 'inmuneCondicion', texto: CONDICION_ES[c] }); hechos.push('inmunidad'); }
+
   const idiomas = ((x.languageProficiencies as Record<string, unknown>[] | undefined) ?? []).reduce((n, l) => n + (typeof l.anyStandard === 'number' ? l.anyStandard : typeof l.any === 'number' ? l.any : 0), 0);
   if (idiomas) { modificadores.push({ objetivo: 'nota', texto: `Aprende ${idiomas} ${idiomas === 1 ? 'idioma' : 'idiomas'} a elegir` }); hechos.push('idiomas'); }
+  const sabe = ((x.languageProficiencies as Record<string, unknown>[] | undefined) ?? []).flatMap((l) => Object.entries(l).filter(([, v]) => v === true).map(([k]) => idiomaDeIngles(k) ?? k));
+  if (sabe.length) { modificadores.push({ objetivo: 'nota', texto: `Sabe ${sabe.join(' y ')}` }); hechos.push('idiomas'); }
 
   // Los conjuros van estructurados para que el creador los ponga en la ficha; solo si no se pueden, como nota
   const otorgados = conjurosOtorgadosDe(x.additionalSpells as never);
@@ -199,7 +236,7 @@ export function efectosDe(x: Con): EfectosDote {
   if (conjuros) modificadores.push({ objetivo: 'nota', texto: conjuros });
   if (otorgados || conjuros) hechos.push('conjuros');
 
-  return { modificadores, ...(eleccion ? { eleccion } : {}), ...(eligeHabilidades ? { eligeHabilidades } : {}), ...(eligeResistencia ? { eligeResistencia } : {}), ...(otorgados ? { conjuros: otorgados } : {}), hechos };
+  return { modificadores, ...(eleccion ? { eleccion } : {}), ...(eligeHabilidades ? { eligeHabilidades } : {}), ...(oHerramientas ? { oHerramientas } : {}), ...(eligeResistencia ? { eligeResistencia } : {}), ...(otorgados ? { conjuros: otorgados } : {}), hechos };
 }
 
 type BloqueConjuros = { name?: string; known?: Record<string, unknown>; innate?: Record<string, unknown>; prepared?: Record<string, unknown> };
@@ -242,6 +279,8 @@ export interface CuradaDote {
   modificadores?: Modificador[];
   /** Una resistencia que se elige en la ficha y se cambia al descansar (Planar Wanderer): resistenciaVariable.ts. */
   resistenciaVariable?: EntradaDote['resistenciaVariable'];
+  /** Cuántas habilidades se eligen, si los datos se quedan cortos (Echoing Soul: dos). */
+  eligeHabilidades?: number;
   usosMax?: number;
   recarga?: string;
   /** Lo que la app no puede hacer y queda para la mesa; sin él, la dote es completa. */
@@ -261,8 +300,10 @@ export interface ContextoDote {
 export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
   const e = efectosDe(x);
   const c = ctx.curada;
-  const modificadores = [...e.modificadores, ...(c?.modificadores ?? [])];
+  // Lo curado no repite lo que ya sale de los datos (la vista ciega de Blind Fighting)
+  const modificadores = [...e.modificadores, ...(c?.modificadores ?? []).filter((m) => !e.modificadores.some((y) => JSON.stringify(y) === JSON.stringify(m)))];
   const entradas = (x.entries as unknown[] | undefined) ?? [];
+  const texto = aTexto(entradas as never);
   const textoLibre = textoSinCubrir(entradas).length > 0;
   const hay = modificadores.length > 0 || !!e.eleccion || !!e.eligeHabilidades || !!e.eligeResistencia || !!c?.usosMax || !!c?.resistenciaVariable || !!c?.eligeOpcion || !!e.conjuros;
   let automatizacion: Automatizacion = !hay ? 'texto' : textoLibre ? 'parcial' : 'completa';
@@ -279,14 +320,15 @@ export function doteDe5e(x: Con, ctx: ContextoDote): EntradaDote {
     automatizacion,
     ...(prerrequisito ? { prerrequisito } : {}),
     ...(categoria ? { tipoDote: categoria } : {}),
-    ...(x.repeatable ? { repetible: true } : {}),
+    ...(x.repeatable || REPETIBLE.test(texto) ? { repetible: true } : {}),
     modificadores,
     ...(e.eleccion ? { eleccion: e.eleccion } : {}),
-    ...(e.eligeHabilidades ? { eligeHabilidades: e.eligeHabilidades } : {}),
+    ...(e.eligeHabilidades ? { eligeHabilidades: c?.eligeHabilidades ?? e.eligeHabilidades } : {}),
+    ...(e.oHerramientas ? { oHerramientas: true } : {}),
     ...(e.eligeResistencia ? { eligeResistencia: e.eligeResistencia } : {}),
     ...(c?.resistenciaVariable ? { resistenciaVariable: c.resistenciaVariable } : {}),
     ...(c?.usosMax ? { usosMax: c.usosMax, ...(c.recarga ? { recarga: c.recarga } : {}) } : {}),
-    ...(e.conjuros ? { conjuros: conEspacios(aTexto(entradas as never), e.conjuros) } : {}),
+    ...(e.conjuros ? { conjuros: corregirConjurosDote(x.name, x.edicion, aTexto(entradas as never), e.conjuros) } : {}),
     ...(c?.eligeOpcion ? { eligeOpcion: c.eligeOpcion } : {}),
   };
 }

@@ -19,6 +19,7 @@ import type {
   TiradaHab, TipoHabilidadPj,
 } from './tipos';
 import { RAREZAS } from './reglas';
+import { HERRAMIENTAS_CONOCIDAS, HERRAMIENTAS_ES } from './herramientasManual';
 import { sinAcentos as normal } from './texto';
 
 export type CategoriaCompendio = 'objeto' | 'magico' | 'clase' | 'opcion' | 'conjuro' | 'dote' | 'raza' | 'trasfondo' | 'condicion';
@@ -134,6 +135,8 @@ export interface EntradaDote extends BaseEntrada {
   eleccion?: EleccionCaracteristica;
   /** Cuántas habilidades a elegir da en competencia (Skilled). */
   eligeHabilidades?: number;
+  /** Cada una puede ser una herramienta en vez de una habilidad («any combination of three skills or tools»). */
+  oHerramientas?: boolean;
   eligeResistencia?: EleccionResistencia;
   /** Resistencia que se elige en la ficha y se cambia al descansar (Planar Wanderer). */
   resistenciaVariable?: ResistenciaVariable;
@@ -157,6 +160,8 @@ export interface EleccionOpcionDote {
    * Metamagic Adept, Eldritch Adept): cada elegida llega a la ficha como su propio rasgo (`rasgosDeOpcionesDote`).
    */
   deClase?: boolean;
+  /** Lo que piden a su vez algunas de esas opciones (Superior Technique, su maniobra): va en `Eleccion.doteOpcion`. */
+  piden?: Record<string, EleccionOpcionDote>;
   /** La característica con la que lanza los conjuros de la opción, a elegir entre estas (Eldritch Adept: INT, SAB o CAR). */
   car?: Caracteristica[];
   /**
@@ -173,7 +178,7 @@ export function doteDeOpcion(dotes: readonly EntradaDote[], x: EntradaCompendio,
 }
 
 /** Las opciones elegidas de una dote: una (`opcion`) o varias (`opcionesDote`). */
-type ElegidoDote = Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>;
+type ElegidoDote = Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion' | 'doteOpcion'>;
 export const elegidasDote = (o: EleccionOpcionDote, el: ElegidoDote): string[] =>
   ((o.cuantas ?? 1) > 1 ? el.opcionesDote ?? [] : el.opcion ? [el.opcion] : []);
 
@@ -184,7 +189,17 @@ export function motivoOpcionDote(o: EleccionOpcionDote, el: ElegidoDote): string
   const ok = l.length === n && new Set(l).size === n && l.every((x) => o.opciones.includes(x));
   if (!ok) return `Elige ${n > 1 ? `${n}: ` : ''}${o.titulo.charAt(0).toLowerCase()}${o.titulo.slice(1)}`;
   if (o.car && !(el.carOpcion && o.car.includes(el.carOpcion))) return 'Elige con qué característica lanza sus conjuros';
+  for (const x of l) { const pide = o.piden?.[x], falta = pide && motivoOpcionDote(pide, el.doteOpcion ?? {}); if (falta) return `${x}: ${falta.charAt(0).toLowerCase()}${falta.slice(1)}`; }
   return null;
+}
+
+/** Qué hace esa opción de la dote: el texto de la opción de clase o, si no lo es, su párrafo en el de la dote («Cloud Strike. The target…»). */
+export function textoOpcionDote(x: EntradaCompendio, opciones: readonly EntradaOpcion[], nombre: string): string | undefined {
+  if (!('eligeOpcion' in x) || !x.eligeOpcion) return undefined;
+  if (x.eligeOpcion.deClase) return opciones.find((o) => o.nombre === nombre && o.version === x.version)?.descripcion;
+  const parrafo = x.descripcion.split('\n').map((l) => l.replace(/^•\s*/, '')).find((l) => l.startsWith(`${nombre}.`));
+  if (parrafo) return parrafo.slice(nombre.length + 1).trim();
+  return x.nombre === 'Elemental Adept' ? `Tus conjuros ignoran la resistencia al daño de ${nombre.toLocaleLowerCase('es')}, y cada 1 en sus dados de ese daño cuenta como un 2.` : undefined;
 }
 
 /** Los rasgos de las opciones de clase que da la dote (Fighting Initiate…): los de su edición, con su propio id. */
@@ -193,10 +208,11 @@ export function rasgosDeOpcionesDote(
   /** Los conjuros fijos de la opción (Armor of Shadows da Mage Armor a voluntad), con la característica elegida: `rasgosDeConjuros`, que aquí no se importa. */
   conjurosDe?: (o: EntradaOpcion, ids: () => string, car?: Caracteristica) => HabilidadPj[],
 ): HabilidadPj[] {
-  if (x.categoria !== 'dote' || !x.eligeOpcion?.deClase || !el) return [];
+  if ((x.categoria !== 'dote' && x.categoria !== 'opcion') || !x.eligeOpcion?.deClase || !el) return [];
   return elegidasDote(x.eligeOpcion, el).flatMap((n) => {
     const o = opciones.find((y) => y.nombre === n && y.version === x.version);
-    return o ? [{ ...rasgoDeEntrada(o, ids()), origen: x.id }, ...(conjurosDe?.(o, ids, el.carOpcion) ?? [])] : [];
+    // Lo que pida la opción (la maniobra de Superior Technique) cuelga de ella, así que se va con ella si se cambia
+    return o ? [{ ...rasgoDeEntrada(o, ids(), el.doteOpcion), origen: x.id }, ...(conjurosDe?.(o, ids, el.carOpcion) ?? []), ...rasgosDeOpcionesDote(opciones, o, el.doteOpcion, ids, conjurosDe)] : [];
   });
 }
 
@@ -558,10 +574,14 @@ export function modsDeEleccion(el: EleccionCaracteristica, reparto: Partial<Reco
   ]);
 }
 
-/** Las habilidades elegidas, como competencias. Falla si no son las que pide o se repiten. */
-export function modsDeHabilidades(cuantas: number, elegidas: Habilidad[] = []): Modificador[] {
-  if (new Set(elegidas).size !== cuantas || elegidas.length !== cuantas) throw new Error(`Elige ${cuantas} ${cuantas === 1 ? 'habilidad' : 'habilidades'}`);
-  return elegidas.map((texto) => ({ objetivo: 'compHab', texto }));
+/**
+ * Las habilidades elegidas, como competencias. Falla si no son las que pide o se repiten. Con `herramientas` (las elegidas en
+ * lugar de una habilidad: Skilled), entre las dos tienen que sumar las que pide.
+ */
+export function modsDeHabilidades(cuantas: number, elegidas: Habilidad[] = [], herramientas?: string[]): Modificador[] {
+  const todas = [...elegidas, ...(herramientas ?? [])];
+  if (new Set(todas).size !== cuantas || todas.length !== cuantas) throw new Error(`Elige ${cuantas} ${herramientas ? 'habilidades o herramientas' : cuantas === 1 ? 'habilidad' : 'habilidades'}`);
+  return [...elegidas.map((texto) => ({ objetivo: 'compHab' as const, texto })), ...(herramientas ?? []).map((h) => ({ objetivo: 'nota' as const, texto: `Competencia con ${h}` }))];
 }
 
 /**
@@ -596,7 +616,7 @@ export interface Eleccion {
   opcionesDote?: string[];
   /** La característica de los conjuros de esas opciones, si la dote deja elegirla (`EleccionOpcionDote.car`). */
   carOpcion?: Caracteristica;
-  /** Lo que pide la dote que da la opción (Lessons of the First Ones con Skilled: sus habilidades). */
+  /** Lo que pide la dote que da la opción (Lessons of the First Ones con Skilled: sus habilidades) o la opción misma (Superior Technique). */
   doteOpcion?: Eleccion;
   /** El tamaño elegido, en las razas que dejan elegirlo («Tamaño a elegir: pequeño o mediano»: `tamanosAElegir`). */
   tamano?: Tamano;
@@ -612,11 +632,19 @@ export interface Eleccion {
 /** Lo que piden elegir las notas de una raza o una dote, que el asistente convierte en menús (C-6, parte 3). */
 export interface EleccionesNota {
   herramientas?: number;
+  /** Entre cuáles, si no son todas: los instrumentos (Musician), las de artesano (Artificer Initiate) o una lista cerrada (Crafter). */
+  deHerramientas?: string[];
   armas?: number;
   pericias?: number;
   /** «Competencia en Perspicacia, Percepción o Supervivencia, a elegir». */
   habilidad?: { cuantas: number; de: Habilidad[] };
 }
+
+/** Las herramientas de artesano y los instrumentos del manual, por su nombre en español. */
+const DE_ARTESANO = Object.entries(HERRAMIENTAS_ES).filter(([en]) => /(?:'s tools|supplies|utensils)$/.test(en) && !/^(?:thieves|navigator)/.test(en)).map(([, es]) => es);
+const INSTRUMENTOS = HERRAMIENTAS_CONOCIDAS.filter((h) => h.startsWith('instrumento musical'));
+/** Las herramientas entre las que elige esa nota (todas, si no dice cuáles). */
+export const herramientasAElegir = (n: EleccionesNota): string[] => n.deHerramientas ?? HERRAMIENTAS_CONOCIDAS;
 
 const HAB_POR_NOMBRE = new Map(Object.entries(NOMBRE_HAB).map(([k, v]) => [v.toLocaleLowerCase('es'), k as Habilidad]));
 
@@ -626,8 +654,12 @@ export function eleccionesDeNotas(x: { modificadores?: Modificador[] }): Eleccio
   for (const m of x.modificadores ?? []) {
     if (m.objetivo !== 'nota' || !m.texto) continue;
     const t = m.texto.trim();
-    const herr = t.match(/(\d+) herramientas? a elegir/i);
-    if (herr) r.herramientas = (r.herramientas ?? 0) + Number(herr[1]);
+    const herr = t.match(/(\d+) (herramientas?( de artesano)?|instrumentos? musical(?:es)?) a elegir(?:: (.+))?/i);
+    if (herr) {
+      r.herramientas = (r.herramientas ?? 0) + Number(herr[1]);
+      const de = herr[4] ? herr[4].split(', ') : herr[3] ? DE_ARTESANO : /^instrumento/i.test(herr[2]) ? INSTRUMENTOS : undefined;
+      if (de) r.deHerramientas = de;
+    }
     const armas = t.match(/(\d+) armas? a elegir/i);
     if (armas) r.armas = (r.armas ?? 0) + Number(armas[1]);
     if (/^pericia en una habilidad\b.*a elegir$/i.test(t)) r.pericias = (r.pericias ?? 0) + 1;
@@ -666,12 +698,29 @@ export function modsDeNotas(x: { modificadores?: Modificador[]; eligeHabilidades
   const n = eleccionesDeNotas(x);
   const unicos = <T,>(l: T[] | undefined, max = 0) => [...new Set(l ?? [])].slice(0, max);
   return [
-    ...unicos(el.herramientas, n.herramientas).map((h) => ({ objetivo: 'nota' as const, texto: `Competencia con ${h}` })),
+    ...unicos(el.herramientas?.filter((h) => !n.deHerramientas || n.deHerramientas.includes(h)), n.herramientas).map((h) => ({ objetivo: 'nota' as const, texto: `Competencia con ${h}` })),
     ...unicos(el.armas, n.armas).map((a) => ({ objetivo: 'nota' as const, texto: `Competencia con ${a}` })),
     ...unicos(el.pericias, n.pericias).map((h) => ({ objetivo: 'pericia' as const, texto: h })),
     // Si la entrada ya pide elegir habilidades (eligeHabilidades), esa es la elección: la nota solo dice de cuáles
     ...('eligeHabilidades' in x && x.eligeHabilidades ? [] : unicos(el.habilidadesNota?.filter((h) => n.habilidad?.de.includes(h)), n.habilidad?.cuantas).map((h) => ({ objetivo: 'compHab' as const, texto: h }))),
   ];
+}
+
+/** Lo que falta por elegir en las notas de una dote («elige 3 instrumentos»), o null. Las razas no lo exigen: sus notas siguen en la ficha. */
+export function motivoNotas(x: EntradaCompendio, el: Eleccion | undefined): string | null {
+  if (x.categoria !== 'dote') return null;
+  const n = eleccionesDeNotas(x);
+  const falta = (cuantas: number | undefined, l: string[] | undefined, de: readonly string[] | undefined, uno: string, varios: string) =>
+    (cuantas && new Set((l ?? []).filter((y) => !de || de.includes(y))).size !== cuantas ? `Elige ${cuantas} ${cuantas === 1 ? uno : varios}` : null);
+  return falta(n.herramientas, el?.herramientas, n.deHerramientas, 'herramienta', 'herramientas')
+    ?? falta(n.armas, el?.armas, undefined, 'arma', 'armas')
+    ?? falta(n.pericias, el?.pericias, undefined, 'habilidad en la que ganar pericia', 'habilidades en las que ganar pericia')
+    ?? (x.eligeHabilidades ? null : falta(n.habilidad?.cuantas, el?.habilidadesNota, n.habilidad?.de, 'habilidad', 'habilidades'));
+}
+
+/** Lo primero que falta por elegir de una raza, un trasfondo, una dote o una opción (sin contar sus conjuros: `faltaConjuros`), o null. */
+export function motivoEntrada(x: EntradaRasgo, el: Eleccion): string | null {
+  try { rasgoDeEntrada(x, 'x', el); return motivoNotas(x, el); } catch (err) { return (err as Error).message; }
 }
 
 const TAMANOS_TEXTO: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
@@ -728,7 +777,7 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
     return { ...h, ...conUsos, ...carConjurosDe(x, el), modificadores: x.modificadores, ...(x.mecanicas?.length ? { mecanicas: x.mecanicas } : {}), ...(x.eligeOpcion ? { opcionElegida: elegidasDote(x.eligeOpcion, el).join(', ') } : {}) };
   }
   const habilidades = [
-    ...(x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades) : []),
+    ...(x.eligeHabilidades ? modsDeHabilidades(x.eligeHabilidades, el.habilidades, x.categoria === 'dote' && x.oHerramientas ? el.herramientas ?? [] : undefined) : []),
     ...(x.eligeResistencia ? modsDeResistencia(x.eligeResistencia, el) : []),
     ...modsDeNotas(x, el),
   ];
@@ -736,7 +785,7 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
     if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir los puntos de la dote');
     const motivo = x.eligeOpcion && motivoOpcionDote(x.eligeOpcion, el);
     if (motivo) throw new Error(motivo);
-    return { ...h, ...conUsos, ...carConjurosDe(x, el), ...(x.eligeOpcion ? { opcionElegida: elegidasDote(x.eligeOpcion, el).join(', ') } : {}), modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
+    return { ...h, ...conUsos, ...carConjurosDe(x, el), ...(nombreElegido(x, el).length ? { opcionElegida: nombreElegido(x, el).join(', ') } : {}), modificadores: [...x.modificadores, ...(x.eleccion ? modsDeEleccion(x.eleccion, el.reparto!) : []), ...habilidades], ...(x.resistenciaVariable ? { resistenciaVariable: x.resistenciaVariable } : {}) };
   }
   if (x.eleccion && !el.reparto) throw new Error('Elige cómo repartir la mejora de característica');
   return {
@@ -754,11 +803,41 @@ const tieneClase = (p: Personaje, x: EntradaClase) => {
 /** Lo que solo se lee: las condiciones que la ficha no lleva (el agotamiento va por niveles; Concentración, Sorprendido…). */
 export const soloConsulta = (x: EntradaCompendio) => x.categoria === 'condicion' && (x.nombre === 'Agotamiento' || !CONDICIONES.includes(x.nombre.toLowerCase()));
 
-/** Si ya lo tiene: un rasgo o una clase no se repiten (un objeto sí se puede tener dos veces). */
+/**
+ * [5e] «You can take this feat more than once, but you must choose a different…»: lo que ya eligió en las otras veces no vale.
+ * La opción (Elemental Adept: el tipo de daño) se mira en su rasgo; la lista de conjuros (Magic Initiate de 2024, Boon of
+ * Magic School Mastery), en los conjuros que ya tiene de esa dote.
+ */
+export function listasUsadas(x: EntradaCompendio, p: Pick<Personaje, 'habilidades'> | undefined): string[] {
+  if (x.categoria !== 'dote' || !x.repetible) return [];
+  return (p?.habilidades ?? []).filter((h) => h.compendioId === x.id && h.opcionElegida).flatMap((h) => h.opcionElegida!.split(', '));
+}
+
+/** Por qué no puede volver a coger esa dote con esa elección, o null. */
+export function motivoRepetida(x: EntradaDote, p: Pick<Personaje, 'habilidades'> | undefined, el: Eleccion | undefined): string | null {
+  const usadas = listasUsadas(x, p);
+  if (!usadas.length) return null;
+  const elegida = nombreElegido(x, el);
+  return elegida.some((n) => usadas.includes(n)) ? `Ya la tiene con ${elegida.find((n) => usadas.includes(n))}: elige otra opción` : null;
+}
+
+/**
+ * Lo que se eligió en una dote y otras miran después: la opción, o la lista de conjuros (el plano de Scion of the Outer Planes,
+ * la luna de Initiate of High Sorcery). En una que se repite, lo que distingue una vez de otra.
+ */
+function nombreElegido(x: EntradaDote, el: Eleccion | undefined): string[] {
+  if (!el) return [];
+  if (x.eligeOpcion) return elegidasDote(x.eligeOpcion, el);
+  const l = x.conjuros && x.conjuros.length > 1 && el.conjuros?.lista !== undefined ? x.conjuros[el.conjuros.lista]?.lista : undefined;
+  return l ? [l] : [];
+}
+
+/** Si ya lo tiene: un rasgo o una clase no se repiten (un objeto sí se puede tener dos veces, y una dote que lo diga, también). */
 export function tieneEntrada(e: Estado, pjId: string, x: EntradaCompendio): boolean {
   const p = e.personajes.find((q) => q.id === pjId);
   if (!p || esObjeto(x)) return false;
   if (x.categoria === 'condicion') return p.condiciones.includes(x.nombre.toLowerCase());
+  if (x.categoria === 'dote' && x.repetible) return false;
   return x.categoria === 'clase' ? tieneClase(p, x) : !!p.habilidades?.some((h) => h.compendioId === x.id);
 }
 
@@ -818,8 +897,12 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
   if (x.categoria === 'clase') {
     return { ...e, personajes: e.personajes.map((q) => (q.id === pjId ? { ...q, clases: [...q.clases, { clase: x.nombre, nivel: 1 }] } : q)) };
   }
+  const repetida = x.categoria === 'dote' && motivoRepetida(x, p, op);
+  if (repetida) throw new Error(repetida);
+  // Repetir el mismo cambio sobre el último estado no la duplica
+  if ((p.habilidades ?? []).some((h) => h.id === op.id)) return e;
   const rasgo = conExpertoSiYa(rasgoDeEntrada(x, op.id, op), x, p);
-  if (x.categoria === 'dote' && x.eligeOpcion?.deClase && !op.opcionesClase?.length) throw new Error('Aún se están cargando las opciones de clase: prueba otra vez');
+  if ((x.categoria === 'dote' || x.categoria === 'opcion') && x.eligeOpcion?.deClase && !op.opcionesClase?.length) throw new Error('Aún se están cargando las opciones de clase: prueba otra vez');
   // La dote que da la opción: desde aquí solo las que no piden nada más (las demás, al subir de nivel, con su menú)
   const sub = 'eligeOpcion' in x && x.eligeOpcion?.deDote ? doteDeOpcion(op.dotes ?? [], x, op) : undefined;
   if ('eligeOpcion' in x && x.eligeOpcion?.deDote && !sub) throw new Error('Aún se están cargando las dotes: prueba otra vez');

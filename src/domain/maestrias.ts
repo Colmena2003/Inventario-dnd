@@ -18,6 +18,19 @@ export const idMaestria = (o: Pick<OpcionClase, 'arma'>): string | undefined => 
 export const PROPIEDADES_MAESTRIA = ['Cleave', 'Graze', 'Nick', 'Push', 'Sap', 'Slow', 'Topple', 'Vex'] as const;
 export type PropiedadMaestria = (typeof PROPIEDADES_MAESTRIA)[number];
 
+/** [2024] La maestría de cada arma del manual (la tabla de armas del PHB; las de fuego, del DMG). */
+const ARMAS_DE: Record<PropiedadMaestria, string[]> = {
+  Cleave: ['Greataxe', 'Halberd'],
+  Graze: ['Glaive', 'Greatsword'],
+  Nick: ['Dagger', 'Light Hammer', 'Scimitar', 'Sickle'],
+  Push: ['Greatclub', 'Heavy Crossbow', 'Pike', 'Warhammer'],
+  Sap: ['Flail', 'Longsword', 'Mace', 'Morningstar', 'Spear', 'War Pick'],
+  Slow: ['Club', 'Javelin', 'Light Crossbow', 'Longbow', 'Musket', 'Sling', 'Whip'],
+  Topple: ['Battleaxe', 'Lance', 'Maul', 'Quarterstaff', 'Trident'],
+  Vex: ['Blowgun', 'Dart', 'Hand Crossbow', 'Handaxe', 'Pistol', 'Rapier', 'Shortbow', 'Shortsword'],
+};
+export const MAESTRIA_DE: Record<string, PropiedadMaestria> = Object.fromEntries(PROPIEDADES_MAESTRIA.flatMap((k) => ARMAS_DE[k].map((n) => [n, k])));
+
 /**
  * Los tipos de arma (como clave) cuya maestría puede usar el personaje, con su propiedad (sale del nombre del rasgo:
  * «Longsword (Sap)»).
@@ -25,6 +38,8 @@ export type PropiedadMaestria = (typeof PROPIEDADES_MAESTRIA)[number];
 export function maestriasDe(p: Pick<Personaje, 'habilidades'>): Map<string, PropiedadMaestria> {
   const r = new Map<string, PropiedadMaestria>();
   for (const h of (p.habilidades ?? []) as HabilidadPj[]) {
+    // [2024] La dote Weapon Master guarda la suya, que cambia tras cada descanso largo (elegirDote.ts)
+    if (h.tipo === 'dote' && h.compendioId === 'dote:weapon-master-2024' && h.opcionElegida && MAESTRIA_DE[h.opcionElegida]) r.set(clave(h.opcionElegida), MAESTRIA_DE[h.opcionElegida]);
     if (!h.compendioId?.startsWith(PREFIJO_MAESTRIA)) continue;
     const prop = /\(([A-Za-z]+)\)\s*$/.exec(h.nombre)?.[1];
     if (prop && (PROPIEDADES_MAESTRIA as readonly string[]).includes(prop)) r.set(h.compendioId.slice(PREFIJO_MAESTRIA.length), prop as PropiedadMaestria);

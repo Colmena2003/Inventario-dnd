@@ -4,10 +4,12 @@
 // qué falta por elegir, entre qué conjuros se elige y qué rasgos de conjuro llegan a la ficha. Lo elegido se guarda en
 // la misma `Eleccion` de la raza o la dote (`conjuros`). Puro; los ids se dan desde fuera.
 
-import { conjuroPorNombre } from './conjurosSubclase';
+import { norm } from './texto';
+import { conjuroPorNombre, tablasDeConjuros } from './conjurosSubclase';
 import { caracteristica, modsHabilidades } from './efectos';
-import type { EntradaConjuro } from './compendio';
+import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { varianteSinConjuros } from './elegirRaza';
+import { doteQuePaga, nivelDeMarca } from './pagosDote';
 import { bonoCompetencia, nivelTotal } from './reglas';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
 
@@ -345,7 +347,37 @@ export function conjurosAlDia(p: Personaje, entradas: ConConjuros[], conjuros: E
       return { ...h, usosMax: max, usos: Math.min(max, (h.usos ?? h.usosMax) + (max - h.usosMax)) };
     });
   }
-  return habilidades === (p.habilidades ?? habilidades) ? p : { ...p, habilidades };
+  // [2024] Greater Mark of Healing: «cast Cure Wounds without using a spell slot a number of times equal to your Proficiency Bonus»
+  if (habilidades.some((h) => h.tipo === 'dote' && norm(h.nombre) === 'greater mark of healing')) {
+    const max = bonoCompetencia(nivel);
+    poner((h) => (h.origen?.startsWith('dote:mark-of-healing') && norm(h.nombre) === 'cure wounds' && h.usosGratis && h.usosMax !== max ? { ...h, usosMax: max, usos: Math.min(max, (h.usos ?? h.usosMax ?? 0) + max - (h.usosMax ?? 0)) } : h));
+  }
+  return conPreparadosDeMarca(habilidades === (p.habilidades ?? habilidades) ? p : { ...p, habilidades }, conjuros, ids);
+}
+
+const LANZADORAS = /^(?:bardo|bard|clerigo|cleric|druida|druid|paladin|explorador|ranger|hechicero|sorcerer|brujo|warlock|mago|wizard|artifice|artificer)/;
+/**
+ * «You always have the spells on your Spells of the Mark list (if any) prepared.» Los pone según puede pagarlos el espacio de
+ * la marca. Los que ya había elegido con su clase dejan de ocupar sitio; los que le da otra cosa, no se tocan.
+ */
+export function conPreparadosDeMarca(p: Personaje, conjuros: EntradaConjuro[], ids: () => string): Personaje {
+  const potente = doteQuePaga(p, 'marca'), marca = p.habilidades?.find((h) => h.tipo === 'dote' && /^dote:mark-of-/.test(h.compendioId ?? ''));
+  if (!potente?.compendioId || !marca) return p;
+  const nombres = tablasDeConjuros(marca.descripcion ?? '').flatMap((t) => t.filas.filter((f) => f.nivel <= nivelDeMarca(p)).flatMap((f) => f.nombres));
+  // Quien no lanza por su clase usa la característica de su marca
+  const car = p.habilidades!.find((h) => h.origen === marca.compendioId && h.conjuro?.caracteristica)?.conjuro?.caracteristica;
+  let habilidades = p.habilidades!;
+  for (const n of nombres) {
+    const x = conjuroPorNombre(conjuros, n);
+    if (!x) continue;
+    const h = habilidades.find((y) => y.conjuro && (y.compendioId === x.id || norm(y.nombre) === norm(x.nombre)));
+    if (h?.origen) continue;
+    const pone = { origen: potente.compendioId, preparado: true };
+    if (h) { habilidades = habilidades.map((y) => (y === h ? { ...y, ...pone } : y)); continue; }
+    const nueva = rasgoDeEntrada(x, ids());
+    habilidades = [...habilidades, { ...nueva, ...pone, ...(car && nueva.conjuro && !p.clases.some((c) => LANZADORAS.test(norm(c.clase))) ? { conjuro: { ...nueva.conjuro, caracteristica: car } } : {}) }];
+  }
+  return habilidades === p.habilidades ? p : { ...p, habilidades };
 }
 
 /** Sin los conjuros de la raza y las dotes que llegan más allá de su nivel: al bajar, se van. */

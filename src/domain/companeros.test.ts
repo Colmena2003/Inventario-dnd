@@ -291,6 +291,20 @@ describe('los rasgos que cambian lo que trae un conjuro', () => {
       expect(invoca(con(e, 'Pact of the Chain', 'Investment of the Chain Master'), 'Find Familiar', forma)).toMatchObject({ orden: { que: 'adicional' } });
     }
   });
+  it('Familiar Friend [AU 2024]: los PV del familiar suben el doble del nivel del personaje', () => {
+    const e = mesa('clase:warlock-2024', 5), pv = (x: Estado) => invoca(x, 'Find Familiar', 'Owl')!.ficha.pv!;
+    expect(pv(con(e, 'Familiar Friend')) - pv(e)).toBe(10);
+  });
+
+  it('Elemental Familiar y Otherworldly Familiar [AU 2024]: el familiar resiste el tipo elegido; el segundo atraviesa objetos', () => {
+    const e = mesa('clase:warlock-2024', 5), ficha = (x: Estado) => invoca(x, 'Find Familiar', 'Owl')!.ficha;
+    const elige = (x: Estado, n: string): Estado => ({ ...x, personajes: x.personajes.map((p, i) => (i ? p : { ...p, habilidades: p.habilidades!.map((h) => (/Familiar$/.test(h.nombre) ? { ...h, tipo: 'dote', opcionElegida: n } : h)) })) });
+    expect(ficha(e).resistencias ?? '').toBe('');
+    expect(ficha(elige(con(e, 'Elemental Familiar'), 'Fuego')).resistencias).toBe('fuego');
+    const otro = ficha(elige(con(e, 'Otherworldly Familiar'), 'Radiante'));
+    expect(otro.resistencias).toBe('radiante');
+    expect(otro.habilidades.map((h) => h.nombre)).toContain('Phase Walk');
+  });
   it('Undead Thralls [PHB 2014]: uno más, + nivel de mago a los PV y + competencia al daño', () => {
     const e = con(mesa('clase:wizard', 6), 'Undead Thralls');
     const x = invoca(e, 'Animate Dead', 'Skeleton')!;
