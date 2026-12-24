@@ -162,6 +162,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   };
 
   const tip = (a: Articulo, el: Element) => tooltip.mostrar(comoObjeto(a), el, {
+    enVenta: true,
     ayuda: esDm ? 'Así lo ven los jugadores' : 'Clic: a la cesta',
     extra: (
       <div className="esc-tip-precio">

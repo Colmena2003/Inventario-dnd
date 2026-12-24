@@ -11,6 +11,7 @@ import { casillasVistas, EXPLORADAS_MAX, juntarExploradas, visionDe } from '../.
 import type { Caja } from '../../domain/muros';
 import { codificar, decodificar } from '../../domain/explorado';
 import { useCofre } from '../../store/cofre';
+import { preguntar } from '../preguntar';
 
 const CLAVE = 'mesa-explorado:';
 function leer(clave: string): Set<string> {
@@ -111,8 +112,8 @@ export function PanelVision({ escena, onPintarSombra }: { escena: Escena; onPint
             <span>Visión compartida del grupo</span><i className={`mv-llave ${v.compartida ? 'on' : ''}`} aria-hidden="true" />
           </button>
           <p className="mv-ayuda">Compartida: cada uno ve también lo que ven las fichas de los demás personajes.</p>
-          <button type="button" className="mv-borrar" onClick={() => {
-            if (window.confirm('¿Borrar lo que los jugadores ya han explorado en esta escena? Volverá a estar a oscuras hasta que lo vean otra vez.')) {
+          <button type="button" className="mv-borrar" onClick={async () => {
+            if (await preguntar({ titulo: '¿Borrar lo explorado?', texto: 'Lo que los jugadores ya han visto en esta escena vuelve a estar a oscuras hasta que lo vean otra vez.', confirmar: 'Borrar lo explorado', peligro: true })) {
               cambiar({ vision: { reinicio: (v.reinicio ?? 0) + 1 } });
             }
           }}>Borrar lo explorado</button>

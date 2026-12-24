@@ -880,6 +880,8 @@ export class LienzoTablero {
 
   ponerOyentes(o: OyentesLienzo) {
     this.oyentes = o;
+    // Quien llega con el mapa ya encuadrado también sabe a qué zoom está
+    if (this.vista) this.ponerCamara(this.camara);
   }
 
   /** Un ping en este punto del mapa: tres aros que se abren, del color de quien lo hace. */

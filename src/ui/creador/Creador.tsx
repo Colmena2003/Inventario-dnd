@@ -30,6 +30,7 @@ import { crearPersonajeGuiado as crearGuiado } from '../../domain/creador';
 import { subirNivel as subirNivelMotor } from '../../domain/progresion';
 import { bajarNivel, rehacerNivel } from '../../domain/rehacerNivel';
 import { registrarMotorCreador } from '../../store/motorCreador';
+import { preguntar } from '../preguntar';
 
 // El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
 registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor, bajarNivel, rehacerNivel });
@@ -205,7 +206,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
         <header className="cw-cab">
           <h2 id="cw-t">{destino ? destino.titulo : 'Nuevo personaje'}</h2>
           {b.edicion && !eligiendo && (
-            <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={() => { if (confirm('Cambiar la edición vacía la clase, el origen, los conjuros y el equipo elegidos. ¿Seguir?')) cambiar({ edicion: undefined }); }}>
+            <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={async () => { if (await preguntar({ titulo: '¿Cambiar la edición?', texto: 'Se vacían la clase, el origen, los conjuros y el equipo elegidos.', confirmar: 'Cambiar la edición' })) cambiar({ edicion: undefined }); }}>
               Reglas {nombreEdicion(b.edicion)}{b.tasha ? ' · Tasha' : ''}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}
             </button>
           )}
@@ -248,7 +249,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
 
         {!eligiendo && <footer className="cw-pie">
           {onAMano && <button type="button" className="btn sec" onClick={onAMano}>Crear a mano</button>}
-          <button type="button" className="btn sec" onClick={() => { if (confirm('¿Borrar todo lo elegido y empezar de cero?')) { setB(borradorVacio(estado)); setPaso('origen'); setReinicios((n) => n + 1); } }}>Empezar de cero</button>
+          <button type="button" className="btn sec" onClick={async () => { if (await preguntar({ titulo: '¿Empezar de cero?', texto: 'Se borra todo lo que has elegido.', confirmar: 'Empezar de cero', cancelar: 'Seguir aquí' })) { setB(borradorVacio(estado)); setPaso('origen'); setReinicios((n) => n + 1); } }}>Empezar de cero</button>
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           {b.edicion && <span className="cw-pie-cuenta">{faltan ? `${faltan} ${faltan === 1 ? 'decisión pendiente' : 'decisiones pendientes'}` : 'Todo decidido'}</span>}

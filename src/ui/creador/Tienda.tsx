@@ -4,6 +4,7 @@
 // personaje como cualquier otro.
 
 import { useMemo, useState } from 'react';
+import { useEscape } from '../Dialogos';
 import type { EntradaObjeto } from '../../domain/compendio';
 import type { Borrador } from '../../domain/creador';
 import { gastoEnPc, pesoEnKg, precioPc, saldoEnPc } from '../../domain/equipoInicial';
@@ -34,6 +35,8 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
   const [orden, setOrden] = useState<Orden>('nombre');
   const [asequibles, setAsequibles] = useState(false);
   const [visto, setVisto] = useState<string | null>(null);
+  // Escape cierra la tienda, no el creador que hay debajo
+  useEscape(onCerrar);
 
   const comprables = useMemo(() => cat.objetos.filter((o) => precioPc(o) > 0), [cat]);
   const grupos = useMemo(() => {

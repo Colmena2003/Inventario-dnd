@@ -28,6 +28,7 @@ import { useEscape } from '../Dialogos';
 import { VentanaBase } from '../ElegirBase';
 import { UI } from '../iconos';
 import { Esquinas, Icono, ImagenObjeto } from '../piezas';
+import { preguntar } from '../preguntar';
 
 /** Una línea del género mientras se edita: el artículo, si es secreto (solo trastienda) y dónde va. */
 interface Linea extends Articulo { secreto?: boolean; dentro?: boolean }
@@ -183,8 +184,8 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     avisar(`${nombre.trim()}: ${t ? 'guardada' : 'creada'}`);
     onCerrar();
   };
-  const borrar = () => {
-    if (!t || !confirm(`¿Quitar la tienda ${t.nombre}? Sus tratos abiertos se cancelan.`)) return;
+  const borrar = async () => {
+    if (!t || !(await preguntar({ titulo: `¿Quitar ${t.nombre}?`, texto: 'La tienda desaparece y sus tratos abiertos se cancelan.', confirmar: 'Quitar la tienda', peligro: true }))) return;
     if (!hacerTiendas({ tipo: 'borrar-tienda', tiendaId: t.id })) onCerrar();
   };
 

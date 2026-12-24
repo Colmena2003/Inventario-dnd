@@ -21,6 +21,7 @@ import { CosteConIcono } from './IconoAccion';
 import { UI } from './iconos';
 import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { BloqueRegistro, EditorRegistro, type PersonaRegistro } from './registroPnj';
+import { preguntar } from './preguntar';
 import '../styles/pnj.css';
 
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
@@ -286,7 +287,7 @@ function FichaPnjVentana({ campana, id, personas, regiones, facciones, onAbrir, 
     } finally { setOcupado(false); }
   };
   const borrar = async () => {
-    if (!fila || ocupado || !confirm(`¿Borrar a ${fila.ficha.nombre}? No se puede deshacer.`)) return;
+    if (!fila || ocupado || !(await preguntar({ titulo: `¿Borrar a ${fila.ficha.nombre}?`, texto: 'Desaparece de tus PNJ. No se puede deshacer.', confirmar: 'Borrar', peligro: true }))) return;
     setOcupado(true);
     try { await borrarPnj(campana, id); avisar(`${fila.ficha.nombre} ya no está entre tus PNJ`); onCambio(); onCerrar(); }
     catch (err) { avisar(mensajePnj(err), true); setOcupado(false); }

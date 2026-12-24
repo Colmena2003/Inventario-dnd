@@ -36,7 +36,7 @@ export function Confirmar({ titulo, children, confirmar, cancelar = 'Cancelar', 
   };
   return (
     <Capa>
-      <div className="velo" onClick={() => { if (!ocupado) onCancelar(); }} />
+      <div className="velo confirmar-velo" onClick={() => { if (!ocupado) onCancelar(); }} />
       <div ref={caja} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}
         className="panel dialogo confirmar-dialogo" onKeyDown={atrapar}>
         <Esquinas />

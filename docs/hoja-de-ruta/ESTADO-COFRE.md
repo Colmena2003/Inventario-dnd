@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Preguntas con el aspecto del juego
+Repaso en bucle, ronda 2 (rama `claude/project-thread-q8ut4l`, sin SQL).
+- Los 18 `confirm`/`prompt` del navegador pasan a `preguntar()` (`ui/preguntar.tsx`, que pinta `Confirmar.tsx` desde `App.tsx`), por encima de
+  cualquier otra ventana. La carpeta de escenas se escribe en el propio cajón. `src/estilos.test.ts` falla si vuelve uno.
+- Con `useEscape`: las ventanas del Atlas y de Investigación y la tienda del creador (Escape cerraba el creador entero).
+- Atlas: el resumen de la marca va en su menú, el nombre de quien la puso ya no sale en minúsculas y el zoom arranca con su valor real.
+- Tiendas: la ficha de lo que está a la venta (`enVenta` en `Tooltip.tsx`) no dice «Alijo de la party» ni «Sin equipar».
+- Queda: la web dice «DM» y «Máster» a partes iguales en sus textos; elegir uno es decisión de la dueña.
+
 ### 2026-12-24 · Botones con una sola forma
 Lo decidió la dueña: esquinas cortadas en los botones con texto, las etiquetas de filtro y los buscadores, en las dos webs; redondos, solo los de un icono.
 - `--corte` (5 px) y `--corte-s` (4 px; con 9 y 6 estorbaban a la vista, lo dijo la dueña) en `sistema.css`, con `corner-shape: bevel`, que corta también el borde y la sombra. Donde el navegador

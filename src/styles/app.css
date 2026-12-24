@@ -237,6 +237,15 @@
   /* Nunca más alto que el lienzo: si el contenido crece, se desplaza dentro en vez de cortarse arriba y abajo */
   max-height: calc(100% - 48px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
 }
+/* «¿Seguro?» (Confirmar.tsx, preguntar.tsx) */
+/* Se pregunta por encima de lo que haya: también de otra ventana, que queda a oscuras detrás */
+.confirmar-velo { z-index: 62; }
+.dialogo.confirmar-dialogo { width: 620px; gap: 18px; z-index: 63; }
+.confirmar-dialogo h2 { text-align: center; text-wrap: balance; }
+.confirmar-texto { font: 17px/1.45 var(--f-datos); color: var(--texto); }
+.confirmar-texto p { margin: 0 0 8px; }
+.confirmar-texto ul { margin: 0 0 10px; padding-left: 22px; }
+.confirmar-texto li { margin: 2px 0; }
 .dialogo > header, .dialogo > .acciones { flex-shrink: 0; }
 .dialogo > header { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .dialogo h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .06em; color: var(--t-eedcb0); }

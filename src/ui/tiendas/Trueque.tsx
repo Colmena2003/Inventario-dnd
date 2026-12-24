@@ -23,6 +23,7 @@ import { UI } from '../iconos';
 import { Esquinas, Icono, Ranura } from '../piezas';
 import { useTooltip } from '../Tooltip';
 import { PestanasTienda, Precio } from './Escaparate';
+import { preguntar } from '../preguntar';
 
 const comoObjeto = (a: Articulo, cantidad = 1): Objeto => ({ ...(a.datos as Objeto), id: `art:${a.id}`, cantidad, propietario: { tipo: 'alijo' }, equipadoEn: null });
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
@@ -147,7 +148,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const valor = x ? valorTrueque(t, estado.objetos, x, pctPara(estado, t, pj?.id)) : { dm: 0, jugador: 0 };
   const yoAcepto = x ? (esDm ? x.trueque?.aceptaDm : x.trueque?.aceptaJug) : false;
   const dinero = x?.pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
-  const tip = (o: Objeto, el: Element, ayuda: string, precio?: number) => tooltip.mostrar(o, el, { ayuda, ...(precio != null ? { extra: <div className="esc-tip-precio"><span>{ayuda.startsWith('Clic: ofrecer') || ayuda.startsWith('Clic: quitar de tu') ? 'La tienda paga' : 'Precio'}</span><Precio pc={precio} /></div> } : {}) });
+  const tip = (o: Objeto, el: Element, ayuda: string, precio?: number) => tooltip.mostrar(o, el, { ayuda, ...(o.id.startsWith('art:') ? { enVenta: true } : {}), ...(precio != null ? { extra: <div className="esc-tip-precio"><span>{ayuda.startsWith('Clic: ofrecer') || ayuda.startsWith('Clic: quitar de tu') ? 'La tienda paga' : 'Precio'}</span><Precio pc={precio} /></div> } : {}) });
   const tirarPersuasion = async () => {
     if (!pj) return;
     const tr: Tirada = { id: crypto.randomUUID(), fecha: Date.now(), quien: pj.id, nombre: primero(pj.nombre), estilo: estiloDe(pj), dados: tirar({ d20: 1 }), modificador: hoja(estado, pj).habilidades.persuasion.total, motivo: `Persuasión · regatear en ${t.nombre}` };
@@ -274,7 +275,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
             <span style={{ flex: 1 }} />
             {!esDm && <button type="button" className="btn sec" onClick={() => void tirarPersuasion()}>Tirar Persuasión</button>}
             <button type="button" className="btn pri" disabled={!!yoAcepto} onClick={() => hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'aceptar' })}>{yoAcepto ? 'Aceptado' : 'Aceptar el trato'}</button>
-            <button type="button" className="btn sec" onClick={() => { if (confirm('¿Cancelar el trueque? Nadie pierde nada.')) hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'cancelar' }); }}>No hay trato</button>
+            <button type="button" className="btn sec" onClick={async () => { if (await preguntar({ titulo: '¿Cancelar el trueque?', texto: 'Cada uno se queda con lo suyo: nadie pierde nada.', confirmar: 'No hay trato', cancelar: 'Seguir tratando' })) hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'cancelar' }); }}>No hay trato</button>
             <small className="tq-nota">Si alguien cambia una oferta, se quitan las dos aceptaciones. Al aceptar los dos, todo cambia de manos a la vez.{x.trueque?.ayudas?.length ? ' Con objetos de compañeros, el trato lo cierra la web del Máster en cuanto aceptáis los dos.' : ''}</small>
           </footer>
         )}
