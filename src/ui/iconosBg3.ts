@@ -6,6 +6,7 @@ import indice from '../data/iconosBg3.json';
 import { ARMAS } from '../domain/catalogo';
 import { normalizarBg3 } from '../domain/nombresBg3';
 import { ALIAS_COMPENDIO } from './iconosAlias';
+import { iconoSubclase } from './iconosSubclase';
 
 const URL: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob<string>('../assets/bg3/*.webp', { eager: true, import: 'default', query: '?url' }))
@@ -66,6 +67,9 @@ export function iconoBg3DeNombre(nombre: string | undefined): string | null {
   if (!nombre) return null;
   const n = normalizarBg3(nombre);
   if (!n) return null;
+  // La insignia de la subclase. «War Magic» es también un rasgo del Caballero arcano: por el nombre solo, gana el rasgo
+  const insignia = n === 'war magic' ? null : iconoSubclase(nombre);
+  if (insignia) return insignia;
   const tras = nombre.includes(':') ? normalizarBg3(nombre.slice(nombre.indexOf(':') + 1)) : '';
   const propio = url(ALIAS[n] ?? ALIAS[tras]);
   if (propio) return propio;

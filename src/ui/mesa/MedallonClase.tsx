@@ -1,12 +1,12 @@
-// El medallón de la clase junto al token de la barra de mano, como en BG3: el emblema de su clase principal (la de más
-// nivel), el mismo de la ficha (los de BG3; el del Artífice, propio). Si la imagen no carga, el dibujo de siempre de la
+// El medallón de la clase junto al token de la barra de mano, como en BG3: la insignia de su subclase o, si aún no
+// tiene, el emblema de su clase principal (la de más nivel), el mismo de la ficha (los de BG3; el del Artífice, propio). Si la imagen no carga, el dibujo de siempre de la
 // clase (game-icons.net). Con varias clases, la ventana informativa las dice todas.
 
 import { useState } from 'react';
 import type { Personaje } from '../../domain/tipos';
 import { claseCaseraDe } from '../../domain/rasgosCaseros';
 import { iconoElegido } from '../iconosBg3';
-import { claseDe, emblemaDe } from '../clases';
+import { claseDe, emblemaDe, insigniaDe } from '../clases';
 import { IconoRasgo } from '../glifos';
 import { ICONO_CLASE } from '../iconosJuego';
 import { Icono } from '../piezas';
@@ -23,7 +23,7 @@ export function MedallonClase({ p }: { p: Personaje }) {
   const c = clasePrincipal(p);
   const clase = c && !c.casera ? claseDe(c.clase) : null, casera = claseCaseraDe(p, c ?? undefined);
   if (!c || (!clase && !casera)) return null;
-  const url = fallo ? null : casera ? casera.iconoUrl ?? iconoElegido(casera.icono) : emblemaDe(clase!);
+  const url = fallo ? null : insigniaDe(p, c) ?? (casera ? casera.iconoUrl ?? iconoElegido(casera.icono) : emblemaDe(clase!));
   const dibujo = (tam: number) => (url
     ? <img src={url} alt="" width={tam} height={tam} draggable={false} onError={() => setFallo(true)} />
     : clase ? <Icono d={ICONO_CLASE[clase]} size={tam * 0.62} /> : <IconoRasgo h={{ nombre: c.clase, tipo: 'clase', icono: casera?.icono }} tam={tam * 0.7} />);

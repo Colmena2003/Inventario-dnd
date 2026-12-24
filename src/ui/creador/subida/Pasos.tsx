@@ -79,7 +79,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
         <div>
           <p className="sn-lema">{temaDe(elegida.clase).lema}</p>
           <h3>{elegida.clase.nombre} <b>{elegida.nivel}</b></h3>
-          {g.subclase && <p className="sn-sub"><IconoRasgo h={{ nombre: g.subclase.nombre, tipo: 'subclase' }} tam={26} />{g.subclase.nombre}</p>}
+          {g.subclase && <p className="sn-sub"><IconoRasgo h={{ nombre: g.subclase.nombre, tipo: 'subclase', esSubclase: true }} tam={26} />{g.subclase.nombre}</p>}
           {numeros.length > 0 && <ul className="sn-medallas">{numeros.map((x) => <li key={x.que}><span>{x.que}</span><s>{x.antes}</s><b>{x.ahora}</b></li>)}</ul>}
         </div>
       </div>

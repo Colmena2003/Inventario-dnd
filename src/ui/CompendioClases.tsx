@@ -19,7 +19,9 @@ import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { IconoRasgo } from './glifos';
 import { Ambiente, Papeles, tieneAmbiente } from './homebrew/Ambiente';
 import { UI } from './iconos';
+import { iconoElegido } from './iconosBg3';
 import { ICONO_CLASE } from './iconosJuego';
+import { iconoSubclase } from './iconosSubclase';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { TextoRasgo } from './TablasRasgo';
 
@@ -383,6 +385,12 @@ function Niveles({ rasgos, elecciones, tabla, columnas, clase, soloConRasgos, on
   );
 }
 
+/** La insignia de una subclase (iconosSubclase.ts); nada si no tiene. */
+function Insignia({ s, tam }: { s: SubclaseCompendio; tam: number }) {
+  const url = s.casera ? s.iconoUrl ?? iconoElegido(s.icono) : iconoSubclase(s.nombre);
+  return url ? <img className="cv-insignia" src={url} alt="" width={tam} height={tam} loading="lazy" draggable={false} /> : null;
+}
+
 function Subclases({ x }: { x: EntradaClase }) {
   const subs = x.subclases ?? [];
   const [id, setId] = useState(subs[0]?.id);
@@ -392,9 +400,8 @@ function Subclases({ x }: { x: EntradaClase }) {
       <ul className="cv-subs-lista">
         {subs.map((q) => (
           <li key={q.id}>
-            <button type="button" className={`cv-sub ${q.casera ? 'casera ' : ''}${q.id === s?.id ? 'on' : ''}`} aria-pressed={q.id === s?.id} onClick={() => setId(q.id)}>
-              {q.casera && <IconoRasgo h={{ nombre: q.nombre, tipo: 'subclase', iconoUrl: q.iconoUrl, icono: q.icono }} tam={34} />}
-              <b>{q.nombre}</b><small>{q.libro}</small>
+            <button type="button" className={`cv-sub ${q.id === s?.id ? 'on' : ''}`} aria-pressed={q.id === s?.id} onClick={() => setId(q.id)}>
+              <Insignia s={q} tam={46} /><b>{q.nombre}</b><small>{q.libro}</small>
             </button>
           </li>
         ))}
@@ -408,7 +415,8 @@ function SubclaseVista({ s, clase }: { s: SubclaseCompendio; clase: string }) {
   return (
     <div className="cv-sub-vista">
       <header className="cv-sub-cab">
-        <h2>{s.casera && <IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', iconoUrl: s.iconoUrl, icono: s.icono }} tam={52} />}{s.nombre}</h2>
+        <Insignia s={s} tam={92} />
+        <h2>{s.nombre}</h2>
         <span className="cl-libro">{s.libro}</span>
         {s.ambiente && <Ambiente a={s.ambiente} />}
         {s.conjuros && <p className="cl-sub-conj">{s.conjuros}</p>}

@@ -188,7 +188,7 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
       <Esquinas />
       <header>
         <span className="est-ini">{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>
-        <span className="est-nombre"><b>{p.nombre}</b><span>{p.raza} · <ClasesConIcono clases={p.clases} caseras={p.clasesCaseras} tam={14} /></span></span>
+        <span className="est-nombre"><b>{p.nombre}</b><span>{p.raza} · <ClasesConIcono p={p} tam={14} /></span></span>
         <span className="est-ca" title={desglose(h.ca)}><span>CA</span><Num v={h.ca} titulo={desglose(h.ca)} /></span>
       </header>
       <div className="est-pv" title={desglose(h.pvMax)}>
