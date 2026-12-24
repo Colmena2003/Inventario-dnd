@@ -95,6 +95,7 @@
 .bib-vacia.primera .btn{margin-top:10px}
 .icono-clase{flex:none;fill:none;stroke:var(--oro-claro);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 .clases-icono{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 2px}
+.clases-insignia{vertical-align:middle;margin:-4px 3px -4px 2px;object-fit:contain}
 .clases-icono>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .clases-sep{color:var(--texto-3);margin:0 3px}
 .col-sub-linea{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}

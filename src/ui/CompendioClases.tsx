@@ -18,6 +18,7 @@ import { EtiquetaEdicion } from './Edicion';
 import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { UI } from './iconos';
 import { ICONO_CLASE } from './iconosJuego';
+import { iconoSubclase } from './iconosSubclase';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { TextoRasgo } from './TablasRasgo';
 
@@ -378,6 +379,12 @@ function Niveles({ rasgos, elecciones, tabla, columnas, clase, soloConRasgos, on
   );
 }
 
+/** La insignia de una subclase (iconosSubclase.ts); nada si no tiene. */
+function Insignia({ nombre, tam }: { nombre: string; tam: number }) {
+  const url = iconoSubclase(nombre);
+  return url ? <img className="cv-insignia" src={url} alt="" width={tam} height={tam} loading="lazy" draggable={false} /> : null;
+}
+
 function Subclases({ x }: { x: EntradaClase }) {
   const subs = x.subclases ?? [];
   const [id, setId] = useState(subs[0]?.id);
@@ -388,7 +395,7 @@ function Subclases({ x }: { x: EntradaClase }) {
         {subs.map((q) => (
           <li key={q.id}>
             <button type="button" className={`cv-sub ${q.id === s?.id ? 'on' : ''}`} aria-pressed={q.id === s?.id} onClick={() => setId(q.id)}>
-              <b>{q.nombre}</b><small>{q.libro}</small>
+              <Insignia nombre={q.nombre} tam={46} /><b>{q.nombre}</b><small>{q.libro}</small>
             </button>
           </li>
         ))}
@@ -402,6 +409,7 @@ function SubclaseVista({ s, clase }: { s: SubclaseCompendio; clase: string }) {
   return (
     <div className="cv-sub-vista">
       <header className="cv-sub-cab">
+        <Insignia nombre={s.nombre} tam={92} />
         <h2>{s.nombre}</h2>
         <span className="cl-libro">{s.libro}</span>
         {s.conjuros && <p className="cl-sub-conj">{s.conjuros}</p>}

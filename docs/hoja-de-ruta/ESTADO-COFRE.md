@@ -48,6 +48,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Una insignia para cada subclase
+- Las 194 subclases de las dos ediciones llevan su insignia: 131 dibujos, 58 de BG3 y 73 hechos con ChatGPT a su estilo. La de 2014 y la de
+  2024 comparten la suya. Están en `src/assets/subclases` (192 px) y las reparte `ui/iconosSubclase.ts`; fuera los alias prestados de `iconosAlias.ts`.
+- Se ven al elegir subclase (creador y subida de nivel), en el compendio de clases, junto a la clase en la ficha y el inventario grupal
+  (`ui/clases.tsx`) y en el medallón de la barra (`mesa/MedallonClase.tsx`). Sin subclase, el emblema de la clase.
+- «War Magic» es subclase del Mago y rasgo del Caballero arcano: por el nombre solo gana el rasgo; la subclase va con `esSubclase`.
+- Corte: tipo `subclases` de `scripts/iconos/cortar.ts` (acabado «macizo»: quita el negro de fuera y conserva el de dentro).
+- Falta: lo que pidan cambiar los jugadores en Discord (#ideas-para-cofre). Los originales grandes siguen en el ChatGPT de la dueña; lo que
+  hay sale de capturas a más tamaño del que se pinta. Rama `claude/project-thread-dzeacj`. Sin SQL.
+
 ### 2026-12-24 · Botones con una sola forma
 Lo decidió la dueña: esquinas cortadas en los botones con texto, las etiquetas de filtro y los buscadores, en las dos webs; redondos, solo los de un icono.
 - `--corte` (5 px) y `--corte-s` (4 px; con 9 y 6 estorbaban a la vista, lo dijo la dueña) en `sistema.css`, con `corner-shape: bevel`, que corta también el borde y la sombra. Donde el navegador

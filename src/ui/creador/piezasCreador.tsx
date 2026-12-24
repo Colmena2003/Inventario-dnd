@@ -423,7 +423,7 @@ export function DecisionSubclase({ cat, g, d, onCambio }: { cat: Catalogo; g: Ga
   return (
     <Selector
       grande max={1} cosa={['subclase', 'subclases']} elegidos={d.subclaseId ? [d.subclaseId] : []} onCambio={([subclaseId]) => onCambio({ ...d, subclaseId })}
-      piezas={g.clase.subclases!.map((s) => ({ id: s.id, nombre: s.nombre, sub: s.fuente, icono: <IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase' }} />, etiquetas: [s.libro ?? s.fuente] }))}
+      piezas={g.clase.subclases!.map((s) => ({ id: s.id, nombre: s.nombre, sub: s.fuente, icono: <IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', esSubclase: true }} />, etiquetas: [s.libro ?? s.fuente] }))}
       detalle={(id) => {
         const s = g.clase.subclases!.find((x) => x.id === id);
         return s && (
