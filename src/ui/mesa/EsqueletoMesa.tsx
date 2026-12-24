@@ -75,17 +75,33 @@ interface Props {
   onCofre: () => void;
   /** Abre la ficha individual de un personaje (en el cofre). */
   onVerFicha: (id: string) => void;
-  /** Para el Máster: abrir los mapas de la campaña. */
-  onMapas?: () => void;
+  /** Para el Máster: abrir una pantalla completa de preparación (si la campaña la usa). Sale al final de su cajón. */
+  pantallas?: Partial<Record<PantallaCajon, () => void>>;
 }
 
-export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVerFicha, onMapas }: Props) {
+/** Las pantallas completas que se abren desde el final de un cajón (en vez de repetirlas en «Más del Máster»). */
+export type PantallaCajon = 'mapas' | 'bestiario' | 'compendio' | 'cofres';
+
+/** El pie de un cajón: lo mismo, en su pantalla completa (sale de la Mesa). */
+function PieCajon({ enlaces }: { enlaces: [string, (() => void) | undefined][] }) {
+  const hay = enlaces.filter((e): e is [string, () => void] => !!e[1]);
+  if (!hay.length) return null;
+  return (
+    <nav className="mesa-cajon-pie" aria-label="Pantallas completas">
+      {hay.map(([texto, ir]) => <button key={texto} type="button" className="btn sec peq" onClick={ir}>{texto} ›</button>)}
+    </nav>
+  );
+}
+
+export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVerFicha, pantallas = {} }: Props) {
   const [paneles, setPaneles] = useState<Paneles>(() => leerPaneles(leer()));
   useEffect(() => guardar(paneles), [paneles]);
   // Los cajones, como todo lo que se abre desde la tira, se llevan en una sola cuenta (menuMesa.ts): abrir uno cierra los demás
   const menu = useMenuAbierto();
   const cajon: Cajon = CAJONES.find((c) => c === menu) ?? null;
   const cerrarCajon = () => { if (cajon) cerrarMenu(cajon); };
+  // Al salir de la Mesa (el pie de un cajón lleva a su pantalla completa), el cajón no se queda «abierto» para la vuelta
+  useEffect(() => () => CAJONES.forEach(cerrarMenu), []);
   const [grupoAbierto, alternarGrupo] = useGrupoAbierto();
   const { compacto, ancho } = useLienzo();
   // El móvil en vertical: no cabe la primera fila de la barra entera
@@ -301,24 +317,29 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
         abierto={grupoAbierto && !cajon && !bloque} onAlternar={() => { if (cajon || bloque) { cerrarCajon(); setBloque(null); if (grupoAbierto) return; } alternarGrupo(); }} />
       <AvisoTuTurno esDm={esDm && !tablero.comoJugador} />
 
-      {/* La tira de la izquierda, siempre a la vista: todo lo que se usa jugando a un clic, por grupos. Lo que abre un
-          cajón (escenas, criaturas) lo abre al lado; las herramientas del mapa se encienden y se apagan aquí mismo. */}
+      {/* La tira de la izquierda, siempre a la vista, por momentos de la partida: arriba lo que usan todos (mover y medir);
+          luego lo del Máster (pintar el mapa, montar la escena, lo que ven los jugadores); consultar; y al pie, lo de siempre.
+          Cada cosa sale una sola vez, con un dibujo y un nombre suyos, y su letrero lleva la tecla. */}
       <nav className="mesa-riel" aria-label="Herramientas de la Mesa">
+        <BarreraErrores donde="las herramientas del mapa" compacta>
+          <HerramientasMapa esDm={esDm} herramienta={fichas.herramienta} onHerramienta={fichas.setHerramienta} hayEscena={!!tablero.escena}
+            escenaId={tablero.escena?.id} escena={tablero.escena} comoJugador={tablero.comoJugador} onComoJugador={tablero.alternarComoJugador} />
+        </BarreraErrores>
         {esDm && (
-          <div className="mesa-riel-grupo" role="group" aria-label="Preparar">
-            <ItemIcono tip="Escenas: mapas de la campaña y dónde está el grupo">
+          <div className="mesa-riel-grupo" role="group" aria-label="Montar la escena">
+            <ItemIcono tip="Escenas" detalle="Mapas de la campaña y dónde está el grupo">
               <button type="button" className={`mesa-boton ${cajon === 'escenas' ? 'on' : ''}`} aria-label="Escenas" aria-expanded={cajon === 'escenas'} aria-controls="mesa-cajon-esc"
                 onClick={() => alternarCajon('escenas')}>
                 <Icono d={UI.mapa} size={22} />
               </button>
             </ItemIcono>
-            <ItemIcono tip="Criaturas: ponerlas en el mapa y preparar encuentros">
+            <ItemIcono tip="Criaturas" detalle="Ponerlas en el mapa y preparar encuentros">
               <button type="button" className={`mesa-boton ${cajon === 'criaturas' ? 'on' : ''}`} aria-label="Criaturas" aria-expanded={cajon === 'criaturas'} aria-controls="mesa-cajon-cri"
                 onClick={() => alternarCajon('criaturas')}>
                 <Icono d={UI.calavera} size={22} />
               </button>
             </ItemIcono>
-            <ItemIcono tip="Botín y tiendas: cofres, vendedores y objetos en el mapa">
+            <ItemIcono tip="Botín y tiendas" detalle="Cofres, vendedores y objetos en el mapa">
               <button type="button" className={`mesa-boton ${cajon === 'botin' ? 'on' : ''}`} aria-label="Botín y tiendas" aria-expanded={cajon === 'botin'} aria-controls="mesa-cajon-botin"
                 onClick={() => alternarCajon('botin')}>
                 <Icono d={UI.cofre} size={22} />
@@ -327,25 +348,23 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
             {preparar}
           </div>
         )}
-        <BarreraErrores donde="las herramientas del mapa" compacta>
-          <HerramientasMapa esDm={esDm} herramienta={fichas.herramienta} onHerramienta={fichas.setHerramienta} hayEscena={!!tablero.escena}
-            escenaId={tablero.escena?.id} escena={tablero.escena} comoJugador={tablero.comoJugador} onComoJugador={tablero.alternarComoJugador} />
-        </BarreraErrores>
         {esDm && tablero.escena && !fallo && (
-          <div className="mesa-riel-grupo" role="group" aria-label="Lo que ven los jugadores">
-            <ItemIcono tip={tablero.comoJugador ? 'Viendo como jugador: pulsa para volver a verlo todo' : 'Ver como jugador: esconde la capa del Máster y lo que tapa la niebla'}>
+          <div className="mesa-riel-grupo" role="group" aria-label="Los jugadores">
+            <ItemIcono tip={tablero.comoJugador ? 'Viendo como jugador' : 'Ver como jugador'} detalle={tablero.comoJugador ? 'Pulsa para volver a verlo todo' : 'Esconde lo del Máster y lo que tapa la niebla'}>
               <button type="button" className={`mesa-boton ${tablero.comoJugador ? 'on' : ''}`} aria-label="Ver como jugador" aria-pressed={tablero.comoJugador} onClick={tablero.alternarComoJugador}>
+                <Icono d={UI.ojo} size={22} />
+              </button>
+            </ItemIcono>
+            <ItemIcono tip="Seguid mi cámara" detalle={tablero.seguidme ? 'Los jugadores siguen tu cámara: pulsa para soltarlos' : 'Los jugadores ven lo mismo que tú'}>
+              <button type="button" className={`mesa-boton ${tablero.seguidme ? 'on' : ''}`} aria-label="Seguid mi cámara" aria-pressed={tablero.seguidme} onClick={tablero.alternarSeguidme}>
+                {/* Una cámara de cine con un ojo dentro: los jugadores ven lo que ves tú */}
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="7.5" r="3.5" /><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6" />
+                  <rect x="2" y="6" width="14" height="12" rx="1.5" /><path d="M16 10.5 22 7.5v9l-6-3" />
+                  <path d="M4.6 12c1.1-1.8 2.6-2.7 4.4-2.7s3.3.9 4.4 2.7c-1.1 1.8-2.6 2.7-4.4 2.7S5.7 13.8 4.6 12z" /><circle cx="9" cy="12" r="1.1" fill="currentColor" />
                 </svg>
               </button>
             </ItemIcono>
-            <ItemIcono tip={tablero.seguidme ? 'Los jugadores siguen tu cámara: pulsa para soltarlos' : 'Seguid mi cámara: los jugadores ven lo mismo que tú'}>
-              <button type="button" className={`mesa-boton ${tablero.seguidme ? 'on' : ''}`} aria-label="Seguid mi cámara" aria-pressed={tablero.seguidme} onClick={tablero.alternarSeguidme}>
-                <Icono d={UI.camara} size={22} />
-              </button>
-            </ItemIcono>
-            <ItemIcono tip={pausa ? 'Movimiento parado: pulsa para dejar mover a los jugadores' : 'Parar el movimiento de los jugadores'}>
+            <ItemIcono tip={pausa ? 'Movimiento parado' : 'Parar el movimiento'} detalle={pausa ? 'Pulsa para dejar mover a los jugadores' : 'Los jugadores no pueden mover sus fichas'}>
               <button type="button" className={`mesa-boton ${pausa ? 'on alerta' : ''}`} aria-label="Parar el movimiento" aria-pressed={pausa} onClick={() => hacerMesa({ tipo: 'pausar-mesa', pausa: !pausa })}>
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                   <circle cx="12" cy="12" r="9" /><path d="M9.5 8.5v7M14.5 8.5v7" />
@@ -356,8 +375,9 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
         )}
         <div className="mesa-riel-grupo" role="group" aria-label="Consultar">{consulta}</div>
         <div className="mesa-riel-grupo mesa-riel-pie" role="group" aria-label="Campaña">
-          <AjustesMapa esDm={esDm} paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))} onMapas={onMapas}
+          <VistaMapa paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))}
             onSombra={() => fichas.setHerramienta('sombra')} onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()} />
+          <BotonAtajos />
           {sistema}
         </div>
       </nav>
@@ -367,6 +387,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
             <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }}
               onSacar={fichas.sacarEncuentro} onVerEscena={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)} />
           </BarreraErrores>
+          <PieCajon enlaces={[['Bestiario', pantallas.bestiario], ['Compendio de criaturas', pantallas.compendio]]} />
         </div>
       )}
       {cajon === 'botin' && esDm && (
@@ -374,6 +395,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
           <BarreraErrores donde="el botín y las tiendas" compacta>
             <CajonBotin escenaId={tablero.escena?.id} onPoner={(d) => { if (control.current) fichas.soltarEn(d, control.current.centro()); }} />
           </BarreraErrores>
+          <PieCajon enlaces={[['Cofres de botín', pantallas.cofres]]} />
         </div>
       )}
       {bloque && esDm && !cajon && (
@@ -395,6 +417,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
               if (compacto) cerrarCajon();
             }} />
           </BarreraErrores>
+          <PieCajon enlaces={[['Todos los mapas', pantallas.mapas]]} />
         </div>
       )}
       {esDm && ajustando && tablero.escena && !fallo && (
@@ -431,17 +454,44 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   );
 }
 
-/** Un icono de las tiras de las pestañas, con su nombre en un letrero al pasar el ratón. */
-export function ItemIcono({ tip, children, className = '' }: { tip: string; children: ReactNode; className?: string }) {
-  return <span className={`mesa-ic-item ${className}`} data-tip={tip}>{children}</span>;
+/** El letrero de un icono de la tira: su nombre, una línea de ayuda y, si tiene, su tecla (la misma que en la lista de atajos). */
+export function Letrero({ tip, detalle, tecla }: { tip: string; detalle?: string; tecla?: string }) {
+  return (
+    <span className="mesa-ic-tip" aria-hidden="true">
+      <span><b>{tip}</b>{detalle && <small>{detalle}</small>}</span>
+      {tecla && <kbd>{tecla}</kbd>}
+    </span>
+  );
 }
 
-/** El botón de los ajustes del mapa (la vista: cuadrícula, pantalla completa, visión y luz), al pie de la tira, con su desplegable. */
-function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, escena, onSombra }: {
-  esDm: boolean; paneles: Paneles; escena?: Escena; onAlternar: (id: 'cuadricula') => void; onMapas?: () => void; onEncuadrar?: () => void; /** Enciende la herramienta de pintar la sombra (sol.ts). */ onSombra?: () => void;
+/** Un icono de la tira, con su letrero al pasar el ratón. */
+export function ItemIcono({ tip, detalle, tecla, children, className = '' }: {
+  tip: string; detalle?: string; /** La tecla que hace lo mismo, tal cual sale en la lista de atajos. */ tecla?: string; children: ReactNode; className?: string;
+}) {
+  return <span className={`mesa-ic-item ${className}`}>{children}<Letrero tip={tip} detalle={detalle} tecla={tecla} /></span>;
+}
+
+/** «Atajos de teclado», al pie de la tira (también con la tecla ?). */
+function BotonAtajos() {
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <ItemIcono tip="Atajos de teclado" detalle="Todas las teclas, con los mismos nombres que la tira" tecla="?">
+      <button type="button" className={`mesa-boton ${abierta ? 'on' : ''}`} aria-label="Atajos de teclado" aria-haspopup="dialog" onClick={() => setAbierta(true)}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2.5" y="6" width="19" height="12" rx="1.5" /><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6.5 14h11" />
+        </svg>
+      </button>
+      {abierta && <VentanaAtajos onCerrar={() => setAbierta(false)} />}
+    </ItemIcono>
+  );
+}
+
+/** «Vista del mapa» (cuadrícula, pantalla completa, ver el mapa entero y, el Máster, visión y luz), al pie de la tira, con su desplegable. */
+function VistaMapa({ paneles, onAlternar, onEncuadrar, escena, onSombra }: {
+  paneles: Paneles; /** Solo la del Máster: para «Visión y luz». */ escena?: Escena; onAlternar: (id: 'cuadricula') => void; onEncuadrar?: () => void;
+  /** Enciende la herramienta de pintar la sombra (sol.ts). */ onSombra?: () => void;
 }) {
   const { abierto, alternar, cerrar } = useMenuMesa('ajustes');
-  const [atajos, setAtajos] = useState(false);
   const ancla = useRef<HTMLDivElement>(null);
   const [completa, setCompleta] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
   useEffect(() => {
@@ -455,15 +505,16 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, escena, 
     p?.catch(() => { /* el navegador no deja: no pasa nada */ });
   };
   return (
-    <div className={`mesa-ic-item mesa-tv-ajustes ${abierto ? 'con-flotante' : ''}`} data-tip="Vista del mapa: cuadrícula, pantalla completa, visión y luz" ref={ancla}>
-      <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-expanded={abierto} aria-haspopup="true" aria-label="Ajustes del mapa" onClick={alternar}>
+    <div className={`mesa-ic-item mesa-tv-ajustes ${abierto ? 'con-flotante' : ''}`} ref={ancla}>
+      <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-expanded={abierto} aria-haspopup="true" aria-label="Vista del mapa" onClick={alternar}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
           <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
         </svg>
       </button>
+      <Letrero tip="Vista del mapa" detalle={escena ? 'Cuadrícula, pantalla completa, visión y luz' : 'Cuadrícula y pantalla completa'} />
       {abierto && (
-        <div className={`mesa-tv-menu ${escena ? 'ancho' : ''}`} role="menu" aria-label="Ajustes del mapa">
-          <span className="mesa-eyebrow">Ajustes del mapa</span>
+        <div className={`mesa-tv-menu ${escena ? 'ancho' : ''}`} role="menu" aria-label="Vista del mapa">
+          <span className="mesa-eyebrow">Vista del mapa</span>
           <button type="button" role="menuitemcheckbox" aria-checked={paneles.cuadricula} onClick={() => onAlternar('cuadricula')}>
             <span className={`mesa-tv-check ${paneles.cuadricula ? 'on' : ''}`} aria-hidden="true" />Cuadrícula
           </button>
@@ -475,22 +526,12 @@ function AjustesMapa({ esDm, paneles, onAlternar, onMapas, onEncuadrar, escena, 
               <Icono d={UI.radar} size={16} />Ver el mapa entero
             </button>
           )}
-          {esDm && onMapas && (
-            <button type="button" role="menuitem" onClick={() => { cerrar(); onMapas(); }}>
-              <Icono d={UI.mapa} size={16} />Elegir el mapa…
-            </button>
-          )}
-          <button type="button" role="menuitem" onClick={() => { cerrar(); setAtajos(true); }}>
-            <Icono d={UI.rayo} size={16} />Atajos de teclado (?)
-          </button>
           {escena && <PanelVision escena={escena} onPintarSombra={onSombra && (() => { cerrar(); onSombra(); })} />}
         </div>
       )}
-      {atajos && <VentanaAtajos onCerrar={() => setAtajos(false)} />}
     </div>
   );
 }
-
 
 /** Mientras se elige en el mapa a quién va un ataque, qué se está eligiendo y cómo dejarlo. */
 function PreguntaObjetivo() {
@@ -504,82 +545,109 @@ function PreguntaObjetivo() {
   );
 }
 
-/** Las herramientas del mapa (señalar un punto es Alt + clic, sin herramienta). */
+const SVG_LINEA = { viewBox: '0 0 24 24', width: 22, height: 22, 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+type Pincel = 'niebla' | 'muros' | 'figuras' | 'dificil' | 'sombra';
+/** Los pinceles del Máster, en el orden de su fila. Sin `tecla`: no tiene atajo (decidido por la dueña el 2026-12-24). */
+const PINCELES: { id: Pincel; nombre: string; detalle: string; tecla?: string; icono: ReactNode }[] = [
+  { id: 'niebla', nombre: 'Niebla', detalle: 'Tapa y destapa el mapa', tecla: 'N',
+    icono: <svg {...SVG_LINEA}><path d="M7 15.5a3.8 3.8 0 0 1-.4-7.6 5.3 5.3 0 0 1 10.2 1.3A3.2 3.2 0 0 1 17 15.5z" /><path d="M3 19h7M13 19h8M6 22h10" /></svg> },
+  { id: 'muros', nombre: 'Muros y luces', detalle: 'Muros, puertas y luces del mapa', tecla: 'W',
+    icono: <svg {...SVG_LINEA}><path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6" /></svg> },
+  { id: 'figuras', nombre: 'Figuras', detalle: 'Formas de color para teñir el mapa', tecla: 'G',
+    icono: <svg {...SVG_LINEA} fill="currentColor" fillOpacity=".35" strokeWidth={1.6}><rect x="3" y="9" width="11" height="11" rx="1" /><circle cx="15" cy="9" r="6" /></svg> },
+  { id: 'dificil', nombre: 'Terreno difícil', detalle: 'Pinta casillas arrastrando (Mayús: borra)',
+    icono: <svg {...SVG_LINEA}><path d="M3 20h18M4 17l4.5-9 4 6 3-4 4.5 7" /></svg> },
+  { id: 'sombra', nombre: 'Pintar la sombra', detalle: 'Donde no da el sol (Mayús: borra)',
+    icono: <svg {...SVG_LINEA}><circle cx="8" cy="8" r="3.5" /><path d="M8 1.5v1M1.5 8h1M3.4 3.4l.7.7M12.6 3.4l-.7.7M3.4 12.6l.7-.7" /><path d="M10 21a3.5 3.5 0 0 1 .4-7 4.5 4.5 0 0 1 8.5 1.2A3 3 0 0 1 18.5 21z" fill="currentColor" fillOpacity=".35" /></svg> },
+];
+const SIN_SOL = 'Apagado: enciende el sol en Vista del mapa › Visión y luz';
+
+/**
+ * «Pinceles del Máster»: un solo botón de la tira para niebla, muros y luces, figuras, terreno difícil y sombra. Abre una
+ * fila al lado para elegir uno (abrirla suelta el que hubiera); el botón enseña el pincel puesto y su paleta sale junto a
+ * él. Las teclas N, W y G los encienden sin abrir la fila (CapaFichas.tsx).
+ */
+function PincelesMaster({ herramienta, onHerramienta, escenaId, escena, comoJugador, onComoJugador }: {
+  herramienta: HerramientaMapa; onHerramienta: (h: HerramientaMapa) => void; escenaId: string; escena: Escena; comoJugador: boolean; onComoJugador: () => void;
+}) {
+  const { abierto, alternar, cerrar } = useMenuMesa('pinceles');
+  const ancla = useRef<HTMLSpanElement>(null);
+  useCerrarFuera(abierto, ancla, cerrar);
+  const puesto = PINCELES.find((p) => p.id === herramienta);
+  const conPaleta = herramienta === 'niebla' || herramienta === 'muros' || herramienta === 'figuras';
+  const abrir = () => {
+    // La fila es para elegir: se suelta el pincel que hubiera (sin ella, su paleta se quedaría debajo)
+    if (!abierto && puesto) onHerramienta(null);
+    alternar();
+  };
+  return (
+    <span ref={ancla} className={`mesa-ic-item ${abierto || conPaleta ? 'con-flotante' : ''}`}>
+      <button type="button" className={`mesa-boton ${abierto || puesto ? 'on' : ''}`} aria-label="Pinceles del Máster" aria-haspopup="true" aria-expanded={abierto} onClick={abrir}>
+        {puesto ? puesto.icono : (
+          <svg {...SVG_LINEA}><path d="M14.5 4.5l5 5L10 19H5v-5z" /><path d="M12.5 6.5l5 5" /></svg>
+        )}
+      </button>
+      <Letrero tip={puesto ? puesto.nombre : 'Pinceles del Máster'} tecla={puesto?.tecla}
+        detalle={puesto ? 'Pulsa para cambiar de pincel; Esc o clic derecho lo sueltan' : 'Niebla, muros y luces, figuras, terreno difícil y sombra'} />
+      {abierto && (
+        <div className="mesa-pinceles" role="group" aria-label="Pinceles del Máster">
+          {PINCELES.map((p) => {
+            // Sin el sol (Visión y luz), la sombra no hace nada: sale apagada y dice cómo encenderlo
+            const apagado = p.id === 'sombra' && !escena.sol;
+            return (
+              <ItemIcono key={p.id} tip={p.nombre} detalle={apagado ? SIN_SOL : p.detalle} tecla={p.tecla}>
+                <button type="button" className="mesa-boton" aria-label={p.nombre} aria-disabled={apagado || undefined}
+                  onClick={() => { if (apagado) return; cerrar(); onHerramienta(p.id); }}>
+                  {p.icono}
+                </button>
+              </ItemIcono>
+            );
+          })}
+        </div>
+      )}
+      {herramienta === 'niebla' && <PaletaNiebla escenaId={escenaId} comoJugador={comoJugador} onComoJugador={onComoJugador} />}
+      {herramienta === 'muros' && <PaletaMuros escena={escena} />}
+      {herramienta === 'figuras' && <PaletaFiguras escenaId={escenaId} />}
+    </span>
+  );
+}
+
+/** Las herramientas del mapa: mover y medir (todos) y los pinceles del Máster. Señalar un punto es Alt + clic, sin herramienta. */
 function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaId, escena, comoJugador, onComoJugador }: {
   esDm: boolean; herramienta: HerramientaMapa; onHerramienta: (h: HerramientaMapa) => void; hayEscena: boolean;
-  /** Para la paleta de la niebla (M-5) y la de los muros (M-7). */
+  /** Para las paletas de la niebla (M-5), los muros (M-7) y las figuras. */
   escenaId?: string; escena?: Escena; comoJugador: boolean; onComoJugador: () => void;
 }) {
   if (!hayEscena) return null;
   return (
-    <div className="mesa-riel-grupo" role="group" aria-label="Herramientas del mapa">
-      <ItemIcono tip="Elegir y mover fichas (Esc)">
-        <button type="button" className={`mesa-boton ${herramienta === null ? 'on' : ''}`} aria-label="Elegir y mover fichas" aria-pressed={herramienta === null}
-          onClick={() => onHerramienta(null)}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M6 3l12 10-6 .8L9 20z" /></svg>
-        </button>
-      </ItemIcono>
-      <ItemIcono tip="Mover el mapa (V): arrástralo con el botón izquierdo">
-        <button type="button" className={`mesa-boton ${herramienta === 'mano' ? 'on' : ''}`} aria-label="Mover el mapa" aria-pressed={herramienta === 'mano'}
-          onClick={() => onHerramienta(herramienta === 'mano' ? null : 'mano')}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 12.5V6.2a1.5 1.5 0 0 1 3 0V11M11 11V4.6a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v6M17 9.6a1.5 1.5 0 0 1 3 0V14c0 4-2.6 7-6.6 7-3 0-4.6-1.3-6.2-3.8L4.3 13.5c-1-1.6 1-3 2.2-1.8L8 13.4" /></svg>
-        </button>
-      </ItemIcono>
-      {hayEscena && (
-        <ItemIcono tip="Medir distancias (M): arrastra por el mapa; clic derecho o P, un punto intermedio">
+    <>
+      <div className="mesa-riel-grupo" role="group" aria-label="Mover y medir">
+        <ItemIcono tip="Elegir y mover fichas" detalle="Esc suelta cualquier otra herramienta" tecla="Esc">
+          <button type="button" className={`mesa-boton ${herramienta === null ? 'on' : ''}`} aria-label="Elegir y mover fichas" aria-pressed={herramienta === null}
+            onClick={() => onHerramienta(null)}>
+            <svg {...SVG_LINEA}><path d="M6 3l12 10-6 .8L9 20z" /></svg>
+          </button>
+        </ItemIcono>
+        <ItemIcono tip="Mover el mapa" detalle="Arrástralo con el botón izquierdo" tecla="V">
+          <button type="button" className={`mesa-boton ${herramienta === 'mano' ? 'on' : ''}`} aria-label="Mover el mapa" aria-pressed={herramienta === 'mano'}
+            onClick={() => onHerramienta(herramienta === 'mano' ? null : 'mano')}>
+            <svg {...SVG_LINEA}><path d="M8 12.5V6.2a1.5 1.5 0 0 1 3 0V11M11 11V4.6a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v6M17 9.6a1.5 1.5 0 0 1 3 0V14c0 4-2.6 7-6.6 7-3 0-4.6-1.3-6.2-3.8L4.3 13.5c-1-1.6 1-3 2.2-1.8L8 13.4" /></svg>
+          </button>
+        </ItemIcono>
+        <ItemIcono tip="Medir" detalle="Arrastra por el mapa; clic derecho o P, un punto intermedio" tecla="M">
           <button type="button" className={`mesa-boton ${herramienta === 'regla' ? 'on' : ''}`} aria-label="Medir" aria-pressed={herramienta === 'regla'}
             onClick={() => onHerramienta(herramienta === 'regla' ? null : 'regla')}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
-              <path d="M3 16.5 16.5 3 21 7.5 7.5 21z" /><path d="M7 12.5l1.8 1.8M9.8 9.7l2.6 2.6M12.6 6.9l1.8 1.8M15.4 4.1l2.6 2.6" />
-            </svg>
+            <svg {...SVG_LINEA}><path d="M3 16.5 16.5 3 21 7.5 7.5 21z" /><path d="M7 12.5l1.8 1.8M9.8 9.7l2.6 2.6M12.6 6.9l1.8 1.8M15.4 4.1l2.6 2.6" /></svg>
           </button>
         </ItemIcono>
+      </div>
+      {esDm && escenaId && escena && (
+        <div className="mesa-riel-grupo" role="group" aria-label="Pintar el mapa">
+          <PincelesMaster herramienta={herramienta} onHerramienta={onHerramienta} escenaId={escenaId} escena={escena} comoJugador={comoJugador} onComoJugador={onComoJugador} />
+        </div>
       )}
-      {hayEscena && esDm && (
-        <ItemIcono tip="Terreno difícil: pinta casillas arrastrando (Mayús: borra)">
-          <button type="button" className={`mesa-boton ${herramienta === 'dificil' ? 'on' : ''}`} aria-label="Terreno difícil" aria-pressed={herramienta === 'dificil'}
-            onClick={() => onHerramienta(herramienta === 'dificil' ? null : 'dificil')}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 20h18M4 17l4.5-9 4 6 3-4 4.5 7" /></svg>
-          </button>
-        </ItemIcono>
-      )}
-      {/* Solo con el sol puesto (Visión y luz): sin él, la sombra no hace nada */}
-      {esDm && (escena?.sol || herramienta === 'sombra') && (
-        <ItemIcono tip="Pintar la sombra: donde no da el sol (Mayús: borra)">
-          <button type="button" className={`mesa-boton ${herramienta === 'sombra' ? 'on' : ''}`} aria-label="Pintar la sombra" aria-pressed={herramienta === 'sombra'}
-            onClick={() => onHerramienta(herramienta === 'sombra' ? null : 'sombra')}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="8" r="3.5" /><path d="M8 1.5v1M1.5 8h1M3.4 3.4l.7.7M12.6 3.4l-.7.7M3.4 12.6l.7-.7" /><path d="M10 21a3.5 3.5 0 0 1 .4-7 4.5 4.5 0 0 1 8.5 1.2A3 3 0 0 1 18.5 21z" fill="currentColor" fillOpacity=".35" /></svg>
-          </button>
-        </ItemIcono>
-      )}
-      {hayEscena && esDm && escenaId && (
-        <ItemIcono tip="Niebla (N): tapa y destapa el mapa" className={herramienta === 'niebla' ? 'con-flotante' : ''}>
-          <button type="button" className={`mesa-boton ${herramienta === 'niebla' ? 'on' : ''}`} aria-label="Niebla" aria-pressed={herramienta === 'niebla'}
-            onClick={() => onHerramienta(herramienta === 'niebla' ? null : 'niebla')}>
-            <Icono d={UI.ojo} size={22} />
-          </button>
-          {herramienta === 'niebla' && <PaletaNiebla escenaId={escenaId} comoJugador={comoJugador} onComoJugador={onComoJugador} />}
-        </ItemIcono>
-      )}
-      {hayEscena && esDm && escena && (
-        <ItemIcono tip="Muros y luces (W): muros, puertas y luces del mapa" className={herramienta === 'muros' ? 'con-flotante' : ''}>
-          <button type="button" className={`mesa-boton ${herramienta === 'muros' ? 'on' : ''}`} aria-label="Muros y luces" aria-pressed={herramienta === 'muros'}
-            onClick={() => onHerramienta(herramienta === 'muros' ? null : 'muros')}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6" /></svg>
-          </button>
-          {herramienta === 'muros' && <PaletaMuros escena={escena} />}
-        </ItemIcono>
-      )}
-      {hayEscena && esDm && escenaId && (
-        <ItemIcono tip="Figuras (G): formas de color para teñir el mapa" className={herramienta === 'figuras' ? 'con-flotante' : ''}>
-          <button type="button" className={`mesa-boton ${herramienta === 'figuras' ? 'on' : ''}`} aria-label="Figuras" aria-pressed={herramienta === 'figuras'}
-            onClick={() => onHerramienta(herramienta === 'figuras' ? null : 'figuras')}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor" fillOpacity=".35" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><rect x="3" y="9" width="11" height="11" rx="1" /><circle cx="15" cy="9" r="6" /></svg>
-          </button>
-          {herramienta === 'figuras' && <PaletaFiguras escenaId={escenaId} />}
-        </ItemIcono>
-      )}
-    </div>
+    </>
   );
 }
 

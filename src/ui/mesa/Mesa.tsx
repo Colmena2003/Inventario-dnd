@@ -25,7 +25,7 @@ import { Reloj } from '../Reloj';
 import { BotonesDeshacer, useAtajosDeshacer } from '../Deshacer';
 import { textoReloj } from '../../domain/calendario';
 import { segundosDe } from '../../domain/reloj';
-import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
+import { BotonDiario, EsqueletoMesa, ItemIcono, Letrero, type PantallaCajon } from './EsqueletoMesa';
 import { BarreraErrores } from '../BarreraErrores';
 import { BotonMusica } from './MusicaMesa';
 import { useCerrarFuera, useMenuMesa } from './menuMesa';
@@ -40,7 +40,7 @@ export type HerramientaMesa = 'tablero' | 'mapas' | 'recursos' | 'fichas' | 'bes
 export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: string; d: string; soloDm?: boolean; herramienta?: IdHerramienta }[] = [
   { id: 'tablero', label: 'Tablero', titulo: 'Tablero virtual', d: UI.tablero },
   { id: 'mapas', label: 'Mapas', titulo: 'Mapas de la campaña', d: UI.mapa, soloDm: true, herramienta: 'recursos' },
-  { id: 'recursos', label: 'Recursos', titulo: 'Biblioteca de recursos', d: UI.camara, soloDm: true, herramienta: 'recursos' },
+  { id: 'recursos', label: 'Recursos', titulo: 'Biblioteca de recursos', d: UI.biblioteca, soloDm: true, herramienta: 'recursos' },
   { id: 'fichas', label: 'Fichas', titulo: 'Fichas de los personajes', d: UI.estadisticas, soloDm: true, herramienta: 'estadisticas' },
   { id: 'bestiario', label: 'Bestiario', titulo: 'Bestiario del Máster', d: UI.calavera, soloDm: true, herramienta: 'bestiario' },
   { id: 'compendio', label: 'Compendio', titulo: 'Compendio de criaturas', d: ICONOS.book, soloDm: true, herramienta: 'bestiario' },
@@ -69,13 +69,13 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
   // de navegación (EsqueletoMesa). Las demás herramientas del Máster son pantallas de gestión y siguen con su marco.
   if (actual.id === 'tablero') {
     // La tira de la izquierda (EsqueletoMesa) solo lleva lo que se usa jugando. Las pantallas de preparación del Máster
-    // (mapas, recursos, fichas, bestiario…) van juntas en un único botón, «Preparar la partida», y el viaje al cofre
+    // (mapas, recursos, fichas, bestiario…) van en un único botón, «Más del Máster» (mapas, bestiario y cofres, al final de su cajón), y el viaje al cofre
     // ya lo hace la moneda de abajo a la izquierda.
     const consulta = (
       <>
         <BotonDiario esDm={esDm} onEscribir={onDiario} />
         <BotonMusica esDm={esDm} />
-        <ItemIcono tip="Buscar o tirar dados (Ctrl + K)">
+        <ItemIcono tip="Buscar o tirar dados" detalle="«sigilo», «2d6+3», una ficha, un conjuro…" tecla="Ctrl + K">
           <button type="button" className="mesa-boton" aria-label="Buscar o tirar dados" onClick={abrirBuscador}><Icono d={UI.lupa} size={22} /></button>
         </ItemIcono>
       </>
@@ -89,11 +89,14 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
         <ItemIcono tip="Ajustes y novedades" className="ajustes"><BotonConfiguracion sinTitulo /></ItemIcono>
       </>
     );
-    const preparar = esDm ? <MenuPreparar opciones={visibles.filter((h) => h.id !== 'tablero')} onElegir={elegir} /> : undefined;
-    const conMapas = visibles.some((h) => h.id === 'mapas');
+    // Mapas, bestiario, compendio y cofres se abren desde el final de su cajón (escenas, criaturas, botín): no se repiten aquí
+    const enCajon = (id: HerramientaMesa): id is PantallaCajon => id === 'mapas' || id === 'bestiario' || id === 'compendio' || id === 'cofres';
+    const preparar = esDm ? <MenuMasDelMaster opciones={visibles.filter((h) => h.id !== 'tablero' && !enCajon(h.id))} onElegir={elegir} /> : undefined;
+    const pantallas: Partial<Record<PantallaCajon, () => void>> = {};
+    for (const h of visibles) if (enCajon(h.id)) { const id = h.id; pantallas[id] = () => elegir(id); }
     return (
       <BarreraErrores donde="la Mesa">
-        <EsqueletoMesa esDm={esDm} preparar={preparar} consulta={consulta} sistema={sistema} onCofre={onCofre} onVerFicha={onVerFicha} onMapas={conMapas ? () => elegir('mapas') : undefined} />
+        <EsqueletoMesa esDm={esDm} preparar={preparar} consulta={consulta} sistema={sistema} onCofre={onCofre} onVerFicha={onVerFicha} pantallas={esDm ? pantallas : undefined} />
       </BarreraErrores>
     );
   }
@@ -161,25 +164,26 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
 }
 
 /**
- * «Preparar la partida»: las pantallas de gestión del Máster (mapas, recursos, fichas, bestiario, compendio, PNJ y cofres)
+ * «Más del Máster»: las pantallas de gestión que no tienen cajón en la tira (recursos, fichas y PNJ)
  * en un solo botón de la tira, con su nombre escrito. Jugando casi no se usan; así no ocupan sitio junto al mapa.
  */
-function MenuPreparar({ opciones, onElegir }: { opciones: typeof HERRAMIENTAS_MESA; onElegir: (h: HerramientaMesa) => void }) {
+function MenuMasDelMaster({ opciones, onElegir }: { opciones: typeof HERRAMIENTAS_MESA; onElegir: (h: HerramientaMesa) => void }) {
   const { abierto, alternar, cerrar } = useMenuMesa('preparar');
   const ancla = useRef<HTMLSpanElement>(null);
   useCerrarFuera(abierto, ancla, cerrar);
   if (!opciones.length) return null;
   return (
-    <span ref={ancla} className="mesa-ic-item con-menu" data-tip={abierto ? undefined : 'Preparar la partida: mapas, fichas, bestiario…'}>
-      <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-label="Preparar la partida" aria-haspopup="menu" aria-expanded={abierto}
+    <span ref={ancla} className="mesa-ic-item con-menu">
+      <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-label="Más del Máster" aria-haspopup="menu" aria-expanded={abierto}
         onClick={alternar}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
           <path d="M3 6.5h6.5l2 2H21V19H3z" /><path d="M3 10.5h18" />
         </svg>
       </button>
+      <Letrero tip="Más del Máster" detalle={opciones.map((h) => h.label).join(', ')} />
       {abierto && (
-        <div className="mesa-riel-menu" role="menu" aria-label="Preparar la partida">
-          <span className="mesa-eyebrow">Preparar la partida</span>
+        <div className="mesa-riel-menu" role="menu" aria-label="Más del Máster">
+          <span className="mesa-eyebrow">Más del Máster</span>
           {opciones.map((h) => (
             <button key={h.id} type="button" role="menuitem" onClick={() => { cerrar(); onElegir(h.id); }}>
               <Icono d={h.d} size={18} /><span><b>{h.label}</b><small>{h.titulo}</small></span>

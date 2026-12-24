@@ -1,5 +1,5 @@
-// La tira de herramientas del Máster: cabe entera encima de la barra de mano con cualquier número de filas, y tiene a
-// un clic lo que antes estaba en las pestañas del borde (botín y tiendas, pintar la sombra).
+// La tira de herramientas del Máster: cabe entera encima de la barra de mano con cualquier número de filas, abre el botín
+// y los pinceles del Máster (con la sombra) y lleva al bestiario desde el pie del cajón de criaturas.
 //   npx playwright test e2e/mesa-tira.e2e.ts
 
 import { expect, test, type Page } from '@playwright/test';
@@ -49,9 +49,23 @@ test('la tira del Máster cabe encima de la barra y abre el botín y la sombra',
   await page.keyboard.press('Escape');
   await expect(cajon).toHaveCount(0);
 
-  const sombra = riel.getByRole('button', { name: 'Pintar la sombra', exact: true });
-  await sombra.click();
-  await expect(sombra).toHaveAttribute('aria-pressed', 'true');
+  // El pie del cajón de criaturas abre las pantallas completas (antes repetidas en «Preparar la partida»)
+  await riel.getByRole('button', { name: 'Criaturas', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Criaturas' }).getByRole('button', { name: 'Bestiario ›' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(sombra).toHaveAttribute('aria-pressed', 'false');
+
+  // Los cinco pinceles, en un botón: la fila elige uno, el botón lo enseña y Escape lo suelta
+  const pinceles = riel.getByRole('button', { name: 'Pinceles del Máster', exact: true });
+  await pinceles.click();
+  const fila = riel.getByRole('group', { name: 'Pinceles del Máster' });
+  await expect(fila.getByRole('button')).toHaveCount(5);
+  await fila.getByRole('button', { name: 'Pintar la sombra', exact: true }).click();
+  await expect(fila).toHaveCount(0);
+  await expect(pinceles).toHaveClass(/\bon\b/);
+  await page.keyboard.press('Escape');
+  await expect(pinceles).not.toHaveClass(/\bon\b/);
+  // La tecla N enciende la niebla sin abrir la fila
+  await page.keyboard.press('n');
+  await expect(riel.locator('.mn-paleta')).toBeVisible();
+  await expect(fila).toHaveCount(0);
 });
