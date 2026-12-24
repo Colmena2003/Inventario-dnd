@@ -32,6 +32,7 @@ import { PestanaRasgos } from './FichaRasgos';
 import { BotonMenu } from './Menu';
 import { useEditor } from './editorCtx';
 import { useEditorPersonaje } from './editorPersonajeCtx';
+import { DOCUMENTO, useExportarIA } from './exportarIACtx';
 import { UI, type ClaveIcono } from './iconos';
 import { iconoDano, IconoDanoTexto, IconoLinea, LINEA } from './iconosFicha';
 import { IconoCondicion } from './IconoCondicion';
@@ -136,6 +137,7 @@ function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: A
 function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
   const { estado, rol } = useCofre();
   const editorPj = useEditorPersonaje();
+  const paraIA = useExportarIA();
   const nivel = nivelTotal(p);
   const pxSig = pxSiguienteNivel(nivel);
   const pxIni = pxNivelActual(nivel);
@@ -148,6 +150,11 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
   return (
     <>
       <div className="ficha-scroll">
+        {paraIA.puede({ personajeId: p.id }) && (
+          <button type="button" className="fx-editar fx-exportar" aria-label={`Exportar a ${p.nombre} en texto`} title="Exportar el personaje entero en texto, para una IA" onClick={() => paraIA.abrir({ personajeId: p.id })}>
+            <IconoLinea d={DOCUMENTO} />
+          </button>
+        )}
         <button type="button" className="fx-editar" aria-label={`Editar la ficha de ${p.nombre}`} title="Editar ficha" onClick={() => editorPj.editar(p)}>
           <IconoLinea d={LINEA.lapiz} />
         </button>

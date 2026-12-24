@@ -16,8 +16,8 @@ import { Esquinas, Icono } from './piezas';
 import { exportarCampana, nombreArchivo } from '../domain/copia';
 
 /** Descarga un texto como archivo, desde el propio navegador. */
-export function descargarTexto(nombre: string, texto: string) {
-  const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+export function descargarTexto(nombre: string, texto: string, tipo = 'application/json') {
+  const url = URL.createObjectURL(new Blob([texto], { type: tipo }));
   const a = document.createElement('a');
   a.href = url;
   a.download = nombre;

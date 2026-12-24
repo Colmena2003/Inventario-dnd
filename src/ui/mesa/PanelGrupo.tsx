@@ -16,6 +16,8 @@ import { modoVida } from '../../domain/vidaToken';
 import { muerteDeActor } from '../../domain/fichasVista';
 import { useCofre } from '../../store/cofre';
 import { propsSenalar } from '../../store/senalado';
+import { DOCUMENTO, useExportarIA } from '../exportarIACtx';
+import { IconoLinea } from '../iconosFicha';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
 import { propsArrastrar } from './CapaFichas';
@@ -35,6 +37,7 @@ export function PanelGrupo({ esDm, onVerFicha, onCentrar, arrastrable, abierto, 
 }) {
   const { estado } = useCofre();
   const { compacto } = useLienzo();
+  const paraIA = useExportarIA();
   if (estado.personajes.length === 0) return null;
   const enc = estado.encuentro;
   const turno = enc?.activo ? enc.turno : null;
@@ -52,6 +55,11 @@ export function PanelGrupo({ esDm, onVerFicha, onCentrar, arrastrable, abierto, 
           <header className="grupo-cab">
             <span className="mesa-eyebrow">Grupo</span>
             <small>{estado.personajes.length} {estado.personajes.length === 1 ? 'miembro' : 'miembros'}</small>
+            {paraIA.puede('grupo') && (
+              <button type="button" className="grupo-ia" aria-label="Exportar el grupo en texto" title="Exportar el grupo entero y su poder en texto, para una IA" onClick={() => paraIA.abrir('grupo')}>
+                <IconoLinea d={DOCUMENTO} size={18} />
+              </button>
+            )}
           </header>
           <ul className="grupo-lista">
             {estado.personajes.map((p) => {
