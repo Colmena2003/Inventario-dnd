@@ -14,6 +14,8 @@ import { hoja } from '../../domain/hoja';
 import { conSigno } from '../../domain/reglas';
 import type { Estado } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
+import type { ClaseCasera, SubclaseCasera } from '../../domain/tiposCasero';
+import { ConHomebrew } from '../homebrew/ConHomebrew';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
@@ -197,8 +199,15 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
 
   const props: PropsPaso | null = cat && falta && lista ? { b, cat, cambiar, ir: setPaso, falta, lista } : null;
 
+  // Su homebrew va en el borrador hasta que se cree. Una clase nueva pasa a ser la inicial; una que ya estaba, conserva lo decidido
+  const guardarHomebrew = (c: ClaseCasera | SubclaseCasera, nueva: boolean) => {
+    const meter = <T extends { id: string }>(l: T[] | undefined, x: T) => (l?.some((y) => y.id === x.id) ? l.map((y) => (y.id === x.id ? x : y)) : [...(l ?? []), x]);
+    if ('dadoGolpe' in c) cambiar({ clasesCaseras: meter(b.clasesCaseras, c), ...(nueva ? { claseId: c.id, niveles: [] } : {}) });
+    else cambiar({ subclasesCaseras: meter(b.subclasesCaseras, c) });
+  };
+
   return (
-    <>
+    <ConHomebrew suyas={b} cat={cat} onGuardar={guardarHomebrew}>
       <div className="velo" onClick={onCerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="cw-t" className="panel cw" style={{ '--rc': b.color } as CSSProperties}>
         <Esquinas />
@@ -258,7 +267,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
             : <button type="button" className="btn pri" disabled={!b.edicion || faltan > 0 || creando} title={(faltan && falta ? PASOS.map((p) => falta[p.id][0]).find(Boolean) : undefined) || undefined} onClick={() => void crear()}>{destino ? destino.accion : 'Crear personaje'}</button>}
         </footer>}
       </section>
-    </>
+    </ConHomebrew>
   );
 }
 

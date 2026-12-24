@@ -8,6 +8,7 @@ import { useCofre } from '../store/cofre';
 
 const Editor = lazy(() => import('./EditorPersonaje').then((m) => ({ default: m.Editor })));
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
+const VentanaHomebrew = lazy(() => import('./homebrew/VentanaHomebrew').then((m) => ({ default: m.VentanaHomebrew })));
 const SubirNivel = lazy(() => import('./creador/SubirNivel').then((m) => ({ default: m.SubirNivel })));
 
 /**
@@ -15,11 +16,11 @@ const SubirNivel = lazy(() => import('./creador/SubirNivel').then((m) => ({ defa
  * `alCerrar` avisa de si se llegó a crear o se canceló.
  */
 type OpcionesNuevo = { propio?: boolean; alCerrar?: (creado: boolean) => void };
-type ApiPersonaje = { nuevo: (o?: OpcionesNuevo) => void; editar: (p: Personaje) => void; subir: (p: Personaje) => void };
-const Ctx = createContext<ApiPersonaje>({ nuevo: () => {}, editar: () => {}, subir: () => {} });
+type ApiPersonaje = { nuevo: (o?: OpcionesNuevo) => void; editar: (p: Personaje) => void; subir: (p: Personaje) => void; /** Sus clases y rasgos homebrew; `abre`, uno de sus rasgos sueltos o «nuevo». */ homebrew: (p: Personaje, abre?: string) => void };
+const Ctx = createContext<ApiPersonaje>({ nuevo: () => {}, editar: () => {}, subir: () => {}, homebrew: () => {} });
 export const useEditorPersonaje = () => useContext(Ctx);
 
-type Abierto = { modo: 'editor'; p?: Personaje; propio?: boolean } | { modo: 'creador'; propio?: boolean; elegir?: boolean } | { modo: 'subir'; p: Personaje };
+type Abierto = { modo: 'editor'; p?: Personaje; propio?: boolean } | { modo: 'creador'; propio?: boolean; elegir?: boolean } | { modo: 'subir'; p: Personaje } | { modo: 'homebrew'; p: Personaje; abre?: string };
 
 /**
  * Alta, edición y subida de nivel. Con la herramienta del creador encendida, un personaje nuevo se hace con el
@@ -36,6 +37,7 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
       setAbierto(conCreador ? { modo: 'creador', propio: o?.propio, elegir: true } : { modo: 'editor', propio: o?.propio });
     },
     editar: (p) => setAbierto({ modo: 'editor', p }),
+    homebrew: (p, abre) => setAbierto({ modo: 'homebrew', p, abre }),
     subir: (p) => setAbierto(conCreador ? { modo: 'subir', p } : { modo: 'editor', p }),
   }), [conCreador]);
   // Los botones de cerrar pasan su evento: solo un `true` explícito cuenta como creado
@@ -45,13 +47,14 @@ export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto
     alCerrar.current = undefined;
     f?.(creado === true);
   };
-  const propio = abierto?.modo !== 'subir' && !!abierto?.propio;
+  const propio = abierto != null && 'propio' in abierto && !!abierto.propio;
   return (
     <Ctx.Provider value={api}>
       {children}
       <Suspense fallback={null}>
         {abierto?.modo === 'editor' && <Editor key={abierto.p?.id ?? 'nuevo'} inicial={abierto.p} propio={propio} onCerrar={cerrar} onAPasos={!abierto.p && conCreador ? () => setAbierto({ modo: 'creador', propio }) : undefined} onAviso={onAviso} />}
         {abierto?.modo === 'creador' && <Creador elegirModo={abierto.elegir} propio={propio} onCerrar={cerrar} onAMano={() => setAbierto({ modo: 'editor', propio })} onAviso={onAviso} />}
+        {abierto?.modo === 'homebrew' && <VentanaHomebrew key={abierto.abre} p={abierto.p} abre={abierto.abre} onCerrar={() => cerrar()} onAviso={onAviso} />}
         {abierto?.modo === 'subir' && <SubirNivel p={abierto.p} onCerrar={cerrar} onAviso={onAviso} />}
       </Suspense>
     </Ctx.Provider>

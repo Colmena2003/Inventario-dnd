@@ -39,6 +39,23 @@ export const iconoBg3 = (clave: string): string | null => url(FIJOS[clave]);
 /** Un icono de BG3 por el nombre de su archivo, para las tablas que lo dan así (iconosEleccion.tsx). */
 export const iconoBg3Archivo = (archivo: string): string | null => url(archivo);
 
+/** El prefijo de `icono` en un rasgo casero: guarda el nombre del archivo, porque su dirección cambia en cada publicación. */
+const PRE = 'bg3:';
+export const claveIconoBg3 = (archivo: string) => `${PRE}${archivo}`;
+export const iconoElegido = (icono?: string): string | null => (icono?.startsWith(PRE) ? url(icono.slice(PRE.length)) : null);
+
+/** Todos, para elegir uno: con las palabras por las que se encuentra. Sin las variantes de resistencia, que son el mismo dibujo. */
+export const galeriaBg3 = (() => {
+  let lista: { archivo: string; url: string; busca: string }[] | null = null;
+  return () => {
+    if (lista) return lista;
+    const palabras = new Map<string, string>();
+    for (const [nombre, archivo] of Object.entries(NOMBRES)) palabras.set(archivo, `${palabras.get(archivo) ?? ''} ${nombre}`);
+    lista = Object.entries(URL).filter(([a]) => !/-(?:resistance|immunity|vulnerability)(?:-|$)/.test(a)).map(([archivo, u]) => ({ archivo, url: u, busca: `${archivo.replace(/-/g, ' ')}${palabras.get(archivo) ?? ''}` }));
+    return lista;
+  };
+})();
+
 /** Prefijos que un rasgo lleva en la ficha y no en la wiki. */
 const PREFIJO = /^(?:metamagic|metamagia|channel divinity|canalizar divinidad|eldritch invocation|invocacion|fighting style|estilo de combate|maneuvers?|maniobra|arcane shot|disparo arcano|elemental discipline|disciplina elemental|rune|runa|pact boon|don del pacto|infusion)\s+/;
 

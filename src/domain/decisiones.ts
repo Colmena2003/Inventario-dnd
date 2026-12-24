@@ -400,7 +400,7 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
  * id de la clase en `sub`): solo los propios de la clase, no los que anuncian la subclase.
  */
 export const subDeClase = (c: EntradaClase): SubclaseCompendio => ({
-  id: c.id, nombre: c.nombre, corto: c.nombre, version: c.version, fuente: c.fuente ?? '', libro: c.libro ?? '',
+  id: c.reglasDe ?? c.id, nombre: c.nombre, corto: c.nombre, version: c.version, fuente: c.fuente ?? '', libro: c.libro ?? '',
   rasgos: (c.rasgos ?? []).filter((r) => !r.deSubclase && !r.mejora),
 });
 

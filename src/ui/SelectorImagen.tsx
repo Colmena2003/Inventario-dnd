@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cargarIconosSecundarios } from '../data/compendio';
 import { variantesDe, type IconosSecundarios } from '../domain/compendio';
 import { useCofre } from '../store/cofre';
@@ -49,11 +49,15 @@ function SubIconos({ principal, actual, onElegir, onCerrar }: { principal: Clave
   );
 }
 
-export function SelectorImagen({ etiqueta, url, icono, claseActiva = '', onImagen, onIcono, onQuitarIcono, onPreparando }: {
+export function SelectorImagen({ etiqueta, url, icono, claseActiva = '', onImagen, onIcono, onQuitarIcono, onPreparando, lado, galeria }: {
   etiqueta: string; url?: string; icono?: string; claseActiva?: string;
   onImagen: (url?: string) => void; onIcono: (icono: ClaveIcono, quitarVariante: boolean) => void;
   onQuitarIcono?: () => void;
   onPreparando?: (valor: boolean) => void;
+  /** Píxeles del lado mayor al que se reduce; sin él, el de las imágenes normales. */
+  lado?: number;
+  /** En vez de los iconos de objeto. */
+  galeria?: ReactNode;
 }) {
   const { prepararImagen } = useCofre();
   const fichero = useRef<HTMLInputElement>(null);
@@ -69,7 +73,7 @@ export function SelectorImagen({ etiqueta, url, icono, claseActiva = '', onImage
     const id = ++solicitud.current;
     setError(''); setOcupado(true); onPreparando?.(true);
     try {
-      const nueva = await prepararImagen(f);
+      const nueva = await prepararImagen(f, lado);
       if (id === solicitud.current) aplicarImagen.current(nueva);
     } catch {
       if (id === solicitud.current) setError('No se ha podido abrir la imagen. Prueba con otro archivo.');
@@ -92,7 +96,7 @@ export function SelectorImagen({ etiqueta, url, icono, claseActiva = '', onImage
         {ocupado && <small role="status">Preparando imagen…</small>}
         {error && <small role="alert">{error}</small>}
       </div>
-      <div className="ed-imagen-col">
+      {galeria ?? <div className="ed-imagen-col">
         <div className="iconos" role="radiogroup" aria-label="Icono general">
           {(Object.keys(ICONOS) as ClaveIcono[]).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={icono === k} aria-label={NOMBRE_ICONO[k]} title={NOMBRE_ICONO[k]}
@@ -103,7 +107,7 @@ export function SelectorImagen({ etiqueta, url, icono, claseActiva = '', onImage
           ))}
         </div>
         {abierto && <SubIconos principal={abierto} actual={url} onElegir={onImagen} onCerrar={() => setAbierto(null)} />}
-      </div>
+      </div>}
     </fieldset>
   );
 }

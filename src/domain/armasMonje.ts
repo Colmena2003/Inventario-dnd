@@ -6,6 +6,7 @@
 //     (+1d4 con una acción adicional) y, desde el nivel 6, el Golpe certero (1 de ki: + el dado de Artes marciales).
 // Puro.
 
+import { clasesDeRegla } from './reglas';
 import { ARMAS } from './catalogo';
 import { armaDeObjeto, leerCompetencias } from './competenciasEquipo';
 import { dadoMonje } from './desarmado';
@@ -15,7 +16,7 @@ import type { EfectoAtaque, HabilidadPj, Objeto, Personaje } from './tipos';
 /** El prefijo del `compendioId` de lo elegido en el Camino del Kensei (decisiones.ts). */
 export const ORIGEN_KENSEI = 'subclase:monk-kensei-xge:';
 
-const nivelMonje = (p: Pick<Personaje, 'clases'>) => p.clases.filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
+const nivelMonje = (p: Pick<Personaje, 'clases'>) => clasesDeRegla(p).filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
 
 /** Los tipos de arma (clave en inglés) que el personaje eligió como armas kensei. */
 export function armasKensei(p: Pick<Personaje, 'habilidades'>): string[] {

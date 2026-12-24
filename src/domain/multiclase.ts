@@ -33,7 +33,8 @@ const REQUISITOS: Record<string, Requisito> = {
   Wizard: { cars: ['int'] },
 };
 
-const MINIMO = 13;
+/** Lo que pide una clase del manual para entrar en ella, por su nombre en inglés. */
+export const requisitoCrudo = (ingles: string): Requisito | undefined => REQUISITOS[ingles];
 
 export interface EstadoRequisito {
   cumple: boolean;
@@ -44,8 +45,9 @@ export interface EstadoRequisito {
 }
 
 /** Si esas puntuaciones cumplen el requisito de entrar en la clase. Una clase sin tabla no pide nada. */
-export function requisitoDe(clase: Pick<EntradaClase, 'ingles'>, p: Puntuaciones): EstadoRequisito {
-  const r = REQUISITOS[clase.ingles];
+export function requisitoDe(clase: Pick<EntradaClase, 'ingles' | 'casera'>, p: Puntuaciones): EstadoRequisito {
+  const propio = clase.casera?.multiclase, MINIMO = propio?.minimo ?? 13;
+  const r: Requisito | undefined = clase.casera ? (propio?.cars.length ? propio : undefined) : REQUISITOS[clase.ingles];
   if (!r) return { cumple: true, texto: 'Sin requisitos', faltan: [] };
   const faltan = r.cars.filter((k) => p[k] < MINIMO);
   return {
@@ -59,7 +61,7 @@ export function requisitoDe(clase: Pick<EntradaClase, 'ingles'>, p: Puntuaciones
  * Para añadir una clase hay que cumplir el requisito de la nueva y también el de cada una de las que ya se tienen.
  * Devuelve lo que no se cumple, en frases.
  */
-export function motivosMulticlase(nueva: Pick<EntradaClase, 'ingles' | 'nombre'>, actuales: Pick<EntradaClase, 'ingles' | 'nombre'>[], p: Puntuaciones): string[] {
+export function motivosMulticlase(nueva: Pick<EntradaClase, 'ingles' | 'nombre' | 'casera'>, actuales: Pick<EntradaClase, 'ingles' | 'nombre' | 'casera'>[], p: Puntuaciones): string[] {
   return [nueva, ...actuales].flatMap((c) => {
     const q = requisitoDe(c, p);
     return q.cumple ? [] : [`${c.nombre} pide ${q.texto}`];
@@ -106,7 +108,8 @@ const MULTI: Record<Edicion, Record<string, { texto: string; elige?: number }>> 
   },
 };
 
-export function competenciasMulticlase(clase: Pick<EntradaClase, 'ingles'>, edicion: Edicion): CompetenciasMulti {
+export function competenciasMulticlase(clase: Pick<EntradaClase, 'ingles' | 'casera'>, edicion: Edicion): CompetenciasMulti {
+  if (clase.casera) return { texto: clase.casera.multiclase?.competencias?.trim() || 'Ninguna', elige: 0 };
   const m = MULTI[edicion][clase.ingles];
   return { texto: m?.texto ?? 'Ninguna', elige: m?.elige ?? 0 };
 }

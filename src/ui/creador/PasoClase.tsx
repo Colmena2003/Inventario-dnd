@@ -10,6 +10,9 @@ import type { Habilidad } from '../../domain/tipos';
 import { rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { useCofre } from '../../store/cofre';
 import { Emblema } from '../CompendioClases';
+import { Ambiente } from '../homebrew/Ambiente';
+import { useHomebrew } from '../homebrew/ctxHomebrew';
+import { iconoBg3Archivo } from '../iconosBg3';
 import { Bloque, DecisionesDeNivel, ElegirHabilidades, Rasgo, type PropsPaso } from './piezasCreador';
 
 const NIVEL_MAX = 20;
@@ -34,6 +37,7 @@ function fondoNivel(t: ReturnType<typeof tiposDeNivel>): string {
 
 export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
   const { estado } = useCofre();
+  const homebrew = useHomebrew();
   const el = elegidoDe(b, cat);
   const todo = useMemo(() => recorridoCompleto(estado, b, cat, el), [estado, b, cat, el]);
   const puntos = useMemo(() => (el.clase ? puntuacionesTotales(estado, b, cat) : null), [estado, b, cat, el.clase]);
@@ -152,9 +156,11 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
             <button key={c.id} type="button" aria-pressed={c.id === b.claseId} className={`cw-clase ${c.id === b.claseId ? 'on' : ''}`} onClick={() => elegirInicial(c.id)}>
               <Emblema x={c} tam={52} />
               <b>{c.nombre}</b>
-              <small>d{c.dadoGolpe} · {NOMBRE_CAR[c.principal]}</small>
+              <small>{c.casera ? 'Homebrew' : `d${c.dadoGolpe}`} · {NOMBRE_CAR[c.principal]}</small>
             </button>
           ))}
+          {homebrew && <button type="button" className="cw-clase hb-nueva" onClick={() => homebrew.clase()}><img src={iconoBg3Archivo('generic-feature') ?? ''} alt="" /><b>Crear la tuya</b><small>Clase homebrew</small></button>}
+          {homebrew && <button type="button" className="cw-clase hb-nueva" onClick={() => homebrew.traer()}><img src={iconoBg3Archivo('book-tome-c-item') ?? ''} alt="" /><b>Traer una</b><small>De la campaña o pegada</small></button>}
         </section>
       )}
 
@@ -177,6 +183,8 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
             </section>
             <section className="cw-resumen-clase">
               <h4>{clase.nombre}</h4>
+              {clase.casera && homebrew && <button type="button" className="btn sec" onClick={() => homebrew.clase(clase.id)}>Cambiar la clase</button>}
+              {clase.casera && <Ambiente a={clase.casera} breve />}
               <dl>
                 <dt>Dado de golpe</dt><dd>d{clase.dadoGolpe}</dd>
                 {idx === 0 ? (
@@ -229,12 +237,13 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                           <li className="cw-magia">
                             <b>Magia: </b>
                             {[gc.trucos ? `${gc.trucos} ${gc.trucos === 1 ? 'truco' : 'trucos'}` : '', gc.modo !== 'lista' && gc.conjuros ? `${gc.conjuros} ${gc.conjuros === 1 ? 'conjuro' : 'conjuros'}` : ''].filter(Boolean).join(' y ') || 'nuevos conjuros'}
-                            {gc.nivelMax > 0 && ` (hasta nivel ${gc.nivelMax})`}
+                            {gc.nivelMax > 0 && ` (hasta nivel ${gc.nivelMax})`}{' '}
                             <button type="button" className="enlace" onClick={() => ir('conjuros')}>Elegir en Conjuros</button>
                           </li>
                         )}
                         {!rasgos.length && !gc && <li className="cw-sin">Solo más puntos de vida.</li>}
                       </ul>
+                      {clase.casera && homebrew && <button type="button" className="enlace" onClick={() => homebrew.clase(clase.id, p.nivel)}>Escribir lo que gana en este nivel</button>}
                     </div>
                     <div className="cw-decide">
                       {p.nivel === 1 && habs && (

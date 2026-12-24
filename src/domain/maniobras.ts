@@ -5,6 +5,7 @@
 // «Superioridad en combate» (rasgosAuto.ts): gasta un dado, lo tira y, si el texto lo dice, pide la salvación.
 
 import { normalizar } from './actor';
+import { clasesDeRegla } from './reglas';
 import { CARACTERISTICA_DE_NOMBRE } from './texto';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
 import { esMetamagia, esOpcionDisparo } from './disparosArcanos';
@@ -24,7 +25,7 @@ export const esDadoSuelto = (nombre: string) => DADO_SUELTO.test(normalizar(nomb
 export interface ReservaSuperioridad { h: HabilidadPj; max: number; /** «1d8». */ dado: string }
 /** El dado de superioridad que se gastaría ahora: los del Maestro de batalla y, cuando se acaban, el d6 de Martial Adept o de Superior Technique. */
 export function reservaSuperioridad(p: Pick<Personaje, 'habilidades' | 'clases'>): ReservaSuperioridad | null {
-  const n = p.clases.reduce((t, c) => (/^(?:guerrero|fighter)$/.test(normalizar(c.clase)) ? t + c.nivel : t), 0);
+  const n = clasesDeRegla(p).reduce((t, c) => (/^(?:guerrero|fighter)$/.test(normalizar(c.clase)) ? t + c.nivel : t), 0);
   const todas = (p.habilidades ?? []).flatMap((h): ReservaSuperioridad[] => {
     if (h.conjuro) return [];
     if (esSuperioridad(h.nombre)) return [{ h, max: dadosSuperioridad(n), dado: dadoSuperioridad(n) }];

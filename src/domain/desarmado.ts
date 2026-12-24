@@ -4,6 +4,8 @@
 // de la clase, de la raza y de los nombres de sus rasgos. Un rasgo de arma natural manda sobre la tabla de razas:
 // si trae dados («Garras», daño 1d4 cortante), se usan esos.
 
+import { modoDeRasgo } from './rasgosCaseros';
+import { clasesDeRegla } from './reglas';
 import type { Edicion } from './ediciones';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
 import { sinAcentos as norm } from './texto';
@@ -72,7 +74,8 @@ const BRAZOS_ASTRALES = /brazos? (del yo astral|astral)|arms of the astral self/
 
 /** Un rasgo de arma natural con sus dados y su tipo de daño, o lo normal en esa arma si no los dice. */
 function armaNatural(h: HabilidadPj): Fuente | null {
-  if (h.tipo === 'conjuro') return null;
+  // Uno casero ya dice lo que hace con sus piezas: por llamarse «Colmillos» no cambia además el puñetazo
+  if (h.tipo === 'conjuro' || (h.casero && !modoDeRasgo(h.casero).includes('nota'))) return null;
   const nombre = norm(h.nombre);
   const arma = ARMAS_NATURALES.find((x) => x.re.test(nombre));
   if (!arma) return null;
@@ -91,7 +94,7 @@ export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarm
   const sinArma = (h: HabilidadPj | undefined) => (h?.mecanicas?.some((m) => m.tipo === 'arma') ? undefined : h);
   // Lo que solo vale mientras dura se mira en sus efectos y condiciones: «Furia», «Brazos astrales»
   const activo = (re: RegExp) => [...(p.efectos ?? []).map((x) => x.nombre), ...p.condiciones].some((x) => re.test(norm(x)));
-  const nivelMonje = p.clases.filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
+  const nivelMonje = clasesDeRegla(p).filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
 
   const notas: string[] = [];
   let cars: Caracteristica[] = ['fue'];
