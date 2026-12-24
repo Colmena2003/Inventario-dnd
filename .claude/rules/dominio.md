@@ -18,6 +18,8 @@ paths:
 - **Rasgos.** Se reconocen por nombre o por `compendioId`, también en fichas de hace meses. Una automatización nueva vale para
   esas sin que nadie toque nada, y respeta lo que se haya editado a mano. Los usos los pone `ajustarUsosPorNivel`. Dónde va la
   regla de cada uno: skill `automatizar-reglas`, §3.
+- **Clases.** La ficha guarda la clase como la escribió cada cual («Maga»). Para reconocerla, `clasesDeRegla` (o `entradaDe`, si
+  buscas la del compendio); nunca `p.clases` comparando el nombre.
 - **Edición.** `edicionPj` para lo del personaje; `edicionDe` solo para lo de la campaña.
 - Comparar textos, con `texto.ts` (sin tildes ni mayúsculas); comparar datos, con `igual.ts`.
 - **Tipos.** `tipos.ts` es grande y lo toca todo el mundo: lo nuevo, al final y opcional; un sistema nuevo, en su propio

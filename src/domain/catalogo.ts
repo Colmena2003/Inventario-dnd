@@ -1,6 +1,7 @@
 // Tablas de 5e que usan las reglas y los formularios: habilidades, propiedades de arma, armaduras y armas
 // de referencia, tipos de daño, condiciones, clases y el catálogo de modificadores.
 
+import { norm } from './texto';
 import type {
   Caracteristica, Habilidad, Movimiento5e, ObjetivoMod, PropiedadArma, TipoArmadura, TipoObjeto,
 } from './tipos';
@@ -149,6 +150,15 @@ const CLASES: [RegExp, DatosClase][] = [
   [/^p[ií]car/i, { salvaciones: ['des', 'int'], dadoGolpe: 8 }],
   [/^art[ií]fic/i, { salvaciones: ['con', 'int'], dadoGolpe: 8, conjuros: 'int' }],
 ];
+
+/** Las clases escritas en femenino en la ficha. Las reglas y el compendio las llaman en masculino. */
+const FEMENINAS: Record<string, string> = {
+  barbara: 'Bárbaro', barda: 'Bardo', bruja: 'Brujo', cleriga: 'Clérigo', druidesa: 'Druida', exploradora: 'Explorador', guerrera: 'Guerrero',
+  hechicera: 'Hechicero', maga: 'Mago', monja: 'Monje', paladina: 'Paladín', picara: 'Pícaro',
+};
+
+/** El nombre con el que las reglas conocen esa clase: «Pícara» es Pícaro. Lo que no conoce lo deja como está. */
+export const claseEnRegla = (nombre: string): string => (Object.hasOwn(FEMENINAS, norm(nombre)) ? FEMENINAS[norm(nombre)] : nombre);
 
 export const datosClase = (nombre: string): DatosClase | undefined => CLASES.find(([re]) => re.test(nombre.trim()))?.[1];
 

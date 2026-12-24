@@ -218,13 +218,15 @@ export function rehacerNivel(e: Estado, personajeId: string, cat: Catalogo, i: n
 
 export interface CambioNumero { que: string; antes: string; ahora: string }
 
-/** Los números que cambian al pasar a ese nivel, de la tabla de su clase: «Ataque furtivo 2d6 → 3d6», «Espacios de nivel 3». */
-export function numerosDeNivel(clase: EntradaClase, nivel: number, total: number): CambioNumero[] {
+/** Los números que cambian al pasar a ese nivel, de la tabla de su clase: «Ataque furtivo 2d6 → 3d6», «Espacios de nivel 3».
+ * Con más de una clase los espacios no salen de esta tabla, sino de la suma de todas (la foto de la ficha ya los da bien). */
+export function numerosDeNivel(clase: EntradaClase, nivel: number, total: number, varias = false): CambioNumero[] {
   const r: CambioNumero[] = [];
   const pb = (n: number) => 2 + Math.floor((Math.max(1, n) - 1) / 4);
   if (total > 1 && pb(total) !== pb(total - 1)) r.push({ que: 'Competencia', antes: `+${pb(total - 1)}`, ahora: `+${pb(total)}` });
   const fila = clase.tabla?.find((f) => f.nivel === nivel), previa = clase.tabla?.find((f) => f.nivel === nivel - 1);
   clase.columnas?.forEach((que, i) => {
+    if (varias && /^Espacios de nivel \d/.test(que)) return;
     const ahora = fila?.valores[i] ?? '', antes = previa?.valores[i] ?? '0';
     if (ahora && ahora !== antes && ahora !== '0' && ahora !== '—') r.push({ que, antes: enEspanol(antes || '0'), ahora: enEspanol(ahora) });
   });

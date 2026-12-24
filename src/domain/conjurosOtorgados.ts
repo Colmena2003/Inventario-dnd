@@ -10,7 +10,7 @@ import { caracteristica, modsHabilidades } from './efectos';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { varianteSinConjuros } from './elegirRaza';
 import { doteQuePaga, nivelDeMarca } from './pagosDote';
-import { bonoCompetencia, nivelTotal } from './reglas';
+import { bonoCompetencia, clasesDeRegla, nivelTotal } from './reglas';
 import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
 
 /**
@@ -375,7 +375,7 @@ export function conPreparadosDeMarca(p: Personaje, conjuros: EntradaConjuro[], i
     const pone = { origen: potente.compendioId, preparado: true };
     if (h) { habilidades = habilidades.map((y) => (y === h ? { ...y, ...pone } : y)); continue; }
     const nueva = rasgoDeEntrada(x, ids());
-    habilidades = [...habilidades, { ...nueva, ...pone, ...(car && nueva.conjuro && !p.clases.some((c) => LANZADORAS.test(norm(c.clase))) ? { conjuro: { ...nueva.conjuro, caracteristica: car } } : {}) }];
+    habilidades = [...habilidades, { ...nueva, ...pone, ...(car && nueva.conjuro && !clasesDeRegla(p).some((c) => LANZADORAS.test(norm(c.clase))) ? { conjuro: { ...nueva.conjuro, caracteristica: car } } : {}) }];
   }
   return habilidades === p.habilidades ? p : { ...p, habilidades };
 }

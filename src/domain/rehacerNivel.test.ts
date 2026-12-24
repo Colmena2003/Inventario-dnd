@@ -163,4 +163,10 @@ it('los números que cambian salen de la tabla de la clase', () => {
   const r = CAT['2014'].clases.find((c) => c.ingles === 'Rogue')!;
   expect(numerosDeNivel(r, 5, 5)).toEqual([{ que: 'Competencia', antes: '+2', ahora: '+3' }, { que: 'Ataque furtivo', antes: '2d6', ahora: '3d6' }]);
   expect(numerosDeNivel(r, 2, 2)).toEqual([]);
+  // Un paladín 5 que coge Bardo 1 ya tiene espacios de nivel 1: los suyos no son los de la tabla del bardo (Multiclassing, 2014 y 2024)
+  for (const id of ['clase:bard', 'clase:bard-2024']) {
+    const b = todo.find((c) => c.id === id) as EntradaClase;
+    expect(numerosDeNivel(b, 1, 6).some((x) => x.que === 'Espacios de nivel 1')).toBe(true);
+    expect(numerosDeNivel(b, 1, 6, true).some((x) => /^Espacios/.test(x.que))).toBe(false);
+  }
 });

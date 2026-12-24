@@ -10,7 +10,6 @@
 //     enemigo predilecto (explorador 2014, niveles 1, 6 y 14).
 //   · Las notas «Aprende N idiomas a elegir» y «Sabe Dracónico» de dotes y opciones (Linguist, Prodigy, Harper Agent…).
 
-import { datosClase } from './catalogo';
 import { clasesDeRegla } from './reglas';
 import type { Edicion } from './ediciones';
 import { IDIOMAS_RAZA, IDIOMAS_TRASFONDO, type IdiomasOrigen } from './idiomasOrigen';
@@ -110,8 +109,7 @@ export interface Idiomas {
   origenes: { de: string; cuantos: number }[];
 }
 
-/** «Pícara» es Pícaro: la ficha puede llevar la clase en femenino. */
-const nivelDe = (p: Pick<Personaje, 'clases'>, clase: string) => clasesDeRegla(p).find((c) => c.clase === clase || datosClase(c.clase) === datosClase(clase))?.nivel ?? 0;
+const nivelDe = (p: Pick<Personaje, 'clases'>, clase: string) => clasesDeRegla(p).find((c) => c.clase === clase)?.nivel ?? 0;
 
 /** Los idiomas de un personaje en su edición. */
 export function idiomasDe(p: DatosIdiomas, edicion: Edicion): Idiomas {

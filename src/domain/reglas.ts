@@ -1,5 +1,6 @@
 // Reglas de negocio (HANDOFF §6). Funciones puras: reciben el estado y devuelven uno nuevo.
 
+import { claseEnRegla } from './catalogo';
 import { maxSintonizados } from './pasivasNivel';
 import { caracteristica, modsPersonaje } from './efectos';
 import { cuentaComoMayor } from './pasivasRaza';
@@ -655,7 +656,8 @@ export { fmtKg, fmtNum };
 
 /**
  * Sus clases para las reglas que reconocen una clase por su nombre. Una casera no hereda nada por parecerse («Mago de
- * sangre»), salvo que diga que cuenta como una del manual: entonces hace de ella a su nivel.
+ * sangre»), salvo que diga que cuenta como una del manual: entonces hace de ella a su nivel. Las escritas en femenino en
+ * la ficha («Pícara») salen con el nombre del manual, que es el que buscan las reglas.
  */
 export const clasesDeRegla = <T extends { clase: string; casera?: string; cuentaComo?: string }>(p: { clases: T[] }): T[] =>
-  p.clases.flatMap((c) => (!c.casera ? [c] : c.cuentaComo ? [{ ...c, clase: c.cuentaComo }] : []));
+  p.clases.flatMap((c) => (!c.casera ? [claseEnRegla(c.clase) === c.clase ? c : { ...c, clase: claseEnRegla(c.clase) }] : c.cuentaComo ? [{ ...c, clase: c.cuentaComo }] : []));
