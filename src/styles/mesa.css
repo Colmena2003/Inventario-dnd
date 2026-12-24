@@ -268,7 +268,7 @@
 .mesa-tv.compacta .mesa-riel::-webkit-scrollbar { display: none; }
 .mesa-tv.compacta .mesa-riel-pie { margin-top: 0; }
 .mesa-riel .mesa-tv-ajustes > .mesa-tv-menu { right: auto; top: auto; left: calc(100% + 14px); bottom: -8px; z-index: 30; }
-.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .mesa-pinceles, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
+.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .mesa-pinceles, .mus-pop, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
   position: fixed; left: calc(var(--riel) + 8px) !important; right: auto !important; top: 12px !important; bottom: auto !important;
   max-width: calc(100% - var(--riel) - 16px); max-height: calc(100% - var(--barra) - 24px) !important; box-sizing: border-box; overflow-y: auto;
 }

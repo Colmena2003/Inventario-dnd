@@ -53,6 +53,10 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
     await riel.getByRole('button', { name: 'Diario', exact: true }).click();
     await seVeEntera(page.locator('.mesa-nav-flotante'));
     await riel.getByRole('button', { name: 'Diario', exact: true }).click();
+    // La música salía recortada dentro de la tira en tableta y móvil
+    await riel.getByRole('button', { name: 'Música de la mesa' }).click();
+    await seVeEntera(page.locator('.mus-pop'));
+    await page.keyboard.press('Escape');
     await riel.locator('.ajustes button').first().click();
     await seVeEntera(page.locator('.config-panel'));
     await page.keyboard.press('Escape');
