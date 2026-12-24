@@ -68,6 +68,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **Orden y repetidas**: lo que decide los conjuros de la subclase va antes que ellos (`pasosDeNivel`); `habilidadRepetida` bloquea en los menús de competencias lo que ya se tiene.
 - **Multiclase** (`cambiosNivel.ts`): solo sale lo que dio esa clase, según `NivelGanado.nuevos`, y nada en su primer nivel. Un personaje sin niveles guardados sigue
   filtrándose por la lista de la clase. Recorridas las 26 clases como segunda clase, de 1 a 3.
+- **Bajar sin niveles guardados** (`bajadaDe`): los dudosos se filtran por lo que daba ese nivel (trucos, conjuros, opciones, mejora) y el Experto se va solo, porque lleva su nivel.
+- **Cambiar lo elegido**: rehechos sin tocar nada todos los niveles de las 194 subclases (algunas, solo hasta donde llega el rellenador de pruebas): la ficha queda igual.
 - **Recorrido**: cada subclase de las dos ediciones, subida en el navegador en uno de sus niveles hasta confirmar. La subida se abre en el Cofre, que es lienzo de escritorio:
   en un móvil en vertical sale entera pero demasiado pequeña.
 - **Queda a mano**: un mago de 2024 creado antes no recibe solo los conjuros que le faltaban en el libro; se añaden con «Elegir conjuros» o rehaciendo el nivel.

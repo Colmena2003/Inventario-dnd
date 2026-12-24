@@ -261,7 +261,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                           <Selector simple max={bajada.cuantos} cosa={['rasgo', 'rasgos']} elegidos={marcados} onCambio={(x) => { setMarcados(x); setTocado(true); }} piezas={bajada.dudosos.map((h) => ({ id: h.id, nombre: h.nombre, icono: <IconoRasgo h={h} /> }))} />
                         </section>
                       ) : null}
-                      <div className="sn-seva">{seVan.length ? <Grupo titulo="Se va de la ficha" l={seVan} fuera /> : <p className="cr-nota">Ningún rasgo: solo bajan los números de la derecha.</p>}</div>
+                      <div className="sn-seva">{seVan.length ? <Grupo titulo="Se va de la ficha" l={seVan} fuera /> : !bajada.dudosos.length && <p className="cr-nota">Ningún rasgo: solo bajan los números de la derecha.</p>}</div>
                       {cambia.nuevos.length > 0 && <div className="sn-seva"><Grupo titulo="Vuelve a la ficha" l={cambia.nuevos} /></div>}
                     </div>
                   ) : paso && (
@@ -289,6 +289,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
                   {modo !== 'bajar' && !vacio && <button type="button" className="btn sec" disabled={iPaso === 0} onClick={() => ir(pasos[iPaso - 1].id)}>Atrás</button>}
                   <span style={{ flex: 1 }} />
                   {error ? <span className="ed-error" role="alert">{error}</span> : !vacio && modo !== 'bajar' && paso && (paso.tipo === 'resumen' ? falta[0] : paso.falta[0]) && <span className="cw-pie-cuenta">{paso.tipo === 'resumen' ? falta[0] : paso.falta[0]}</span>}
+                  {!error && modo === 'bajar' && bajada && marcados.length < Math.min(bajada.cuantos, bajada.dudosos.length) && <span className="cw-pie-cuenta">Has marcado {marcados.length} de {bajada.cuantos}: lo demás se queda en la ficha</span>}
                   {!vacio && modo !== 'bajar' && paso && paso.tipo !== 'resumen' && listo && iPaso < pasos.length - 2 && <button type="button" className="btn sec" onClick={() => ir('resumen')}>Ir al resumen</button>}
                   {vacio ? <button type="button" className="btn pri" onClick={onCerrar}>Cerrar</button>
                     : modo !== 'bajar' && paso && paso.tipo !== 'resumen' ? <button type="button" className="btn pri" disabled={tirando} onClick={() => ir(pasos[iPaso + 1].id)}>Siguiente: {pasos[iPaso + 1]?.titulo}</button>

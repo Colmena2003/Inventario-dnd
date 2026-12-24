@@ -5,6 +5,7 @@
 
 import { hoja } from './hoja';
 import { ajustarUsosPorNivel } from './rasgosAuto';
+import { nivelDeConjuro } from './conjuros';
 import { sinConjurosDeMasNivel } from './conjurosOtorgados';
 import { conCarOrigen, gananciaDeNivel, entradaDe, idRasgoClase, nivelEnFicha, type Catalogo, type DecisionesNivel, type NivelGanado } from './progresion';
 import { modificador, nivelTotal } from './reglas';
@@ -69,14 +70,22 @@ export function bajadaDe(p: Personaje, cat: Catalogo, claseId?: string): Bajada 
     ...(c.x.rasgos ?? []).filter((r) => r.nivel === c.nivel && !(c.x.rasgos ?? []).some((o) => o.nombre === r.nombre && o.nivel < r.nivel)).map((r) => idRasgoClase(c.x, r.nombre)),
     ...(sub?.rasgos ?? []).filter((r) => eligio || r.nivel === c.nivel).map((r) => idRasgoSubclase(sub!, r.nombre)),
   ]);
-  const quita = habs.filter((h) => h.compendioId && (suyos.has(h.compendioId) || (eligio && h.compendioId.startsWith(`${sub!.id}:`))));
+  const quita = habs.filter((h) => h.compendioId && (suyos.has(h.compendioId) || h.compendioId === `${c.x.id}:experto:${c.nivel}` || (eligio && h.compendioId.startsWith(`${sub!.id}:`))));
   const g = gananciaDeNivel(c.x, c.nivel, p);
   const deLista = g.conjuros?.modo === 'lista';
-  const cuantos = (g.mejora ? 1 : 0) + g.elecciones.reduce((n, x) => n + x.nuevas, 0) + (g.experto ? 1 : 0) + (g.conjuros ? g.conjuros.trucos + (deLista ? 0 : g.conjuros.conjuros) : 0);
+  // El Experto lleva en la ficha el nivel en que se eligió; si no aparece, se pregunta
+  const pericias = g.experto && !quita.some((h) => h.origen?.endsWith(':expertise')) ? habs.filter((h) => h.origen === `${c.x.id}:expertise`) : [], faltaExperto = pericias.length > 0;
+  const cuantos = (g.mejora ? 1 : 0) + g.elecciones.reduce((n, x) => n + x.nuevas, 0) + (faltaExperto ? 1 : 0) + (g.conjuros ? g.conjuros.trucos + (deLista ? 0 : g.conjuros.conjuros) : 0);
   const fuera = new Set(quita.map((h) => h.id));
+  // De lo que se pudo elegir, solo lo que daba ese nivel: si no daba una dote, no se pregunta por ellas
+  const opciones = new Set(g.elecciones.flatMap((x) => (x.eleccion.opciones ?? []).map((o) => o.nombre)));
+  const cabe = (h: HabilidadPj) => {
+    if (h.conjuro) return nivelDeConjuro(h) ? !deLista && !!g.conjuros?.conjuros && nivelDeConjuro(h) <= g.conjuros.nivelMax : !!g.conjuros?.trucos;
+    return opciones.has(h.nombre) || (!!g.mejora && (h.tipo === 'dote' || !!h.compendioId?.startsWith('dote:')));
+  };
   return {
     clase: c.x, nivel: c.nivel, pv: Math.max(1, c.x.dadoGolpe / 2 + 1 + modificador(p.con)), quita, subclase: eligio,
-    dudosos: cuantos ? sueltos(p, fuera) : [], cuantos,
+    dudosos: cuantos ? [...pericias, ...sueltos(p, fuera).filter(cabe)] : [], cuantos,
   };
 }
 
