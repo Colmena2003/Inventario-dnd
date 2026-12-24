@@ -4,6 +4,7 @@
 // qué falta por elegir, entre qué conjuros se elige y qué rasgos de conjuro llegan a la ficha. Lo elegido se guarda en
 // la misma `Eleccion` de la raza o la dote (`conjuros`). Puro; los ids se dan desde fuera.
 
+import { norm } from './texto';
 import { conjuroPorNombre } from './conjurosSubclase';
 import { caracteristica, modsHabilidades } from './efectos';
 import type { EntradaConjuro } from './compendio';
@@ -344,6 +345,11 @@ export function conjurosAlDia(p: Personaje, entradas: ConConjuros[], conjuros: E
       if (!pb.some((y) => conjuroPorNombre(conjuros, y.nombre!)?.id === h.compendioId)) return h;
       return { ...h, usosMax: max, usos: Math.min(max, (h.usos ?? h.usosMax) + (max - h.usosMax)) };
     });
+  }
+  // [2024] Greater Mark of Healing: «cast Cure Wounds without using a spell slot a number of times equal to your Proficiency Bonus»
+  if (habilidades.some((h) => h.tipo === 'dote' && norm(h.nombre) === 'greater mark of healing')) {
+    const max = bonoCompetencia(nivel);
+    poner((h) => (h.origen?.startsWith('dote:mark-of-healing') && norm(h.nombre) === 'cure wounds' && h.usosGratis && h.usosMax !== max ? { ...h, usosMax: max, usos: Math.min(max, (h.usos ?? h.usosMax ?? 0) + max - (h.usosMax ?? 0)) } : h));
   }
   return habilidades === (p.habilidades ?? habilidades) ? p : { ...p, habilidades };
 }

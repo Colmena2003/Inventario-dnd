@@ -13,6 +13,7 @@
 //     misma transacción del servidor (aplicar_accion): un trato se hace entero o no se hace. No se deshace con «Deshacer».
 // Todo en piezas de cobre (pc) para no perder céntimos. Puro.
 
+import { norm } from './texto';
 import { aMonedaAlta, CERO, CLAVES, valorPc, VALOR_PC, type Bolsa, type ClaveMoneda } from './monedas';
 import type { SitioMapa } from './cosasMapa';
 import type { DatosFicha, Estado, Monedas, Objeto } from './tipos';
@@ -294,12 +295,17 @@ export function rebajasDe(t: Pick<Tienda, 'rebajas'>, a: Pick<Articulo, 'datos'>
   return (t.rebajas ?? []).filter((r) => (!r.categoria || r.categoria === cat) && (!r.personajeId || r.personajeId === personajeId));
 }
 
+/** Lo que la app sabe de un objeto mágico: una rareza que no es común, un +1, sintonía o cargas. */
+const esMagico = (d: Pick<Articulo['datos'], 'rareza' | 'bonoMagico' | 'requiereSintonizacion'>) => (!!d.rareza && d.rareza !== 'común') || !!d.bonoMagico || !!d.requiereSintonizacion;
+
 /** El % de cada artículo de una tienda para un personaje: la reputación de la ciudad menos sus rebajas (como mucho,
  *  un 90 % de descuento). Las rebajas de una trastienda son las de su tienda. */
-export function pctPara(e: Pick<Estado, 'party' | 'tiendas'>, t: Tienda, personajeId?: string): (a: Articulo | undefined) => number {
+export function pctPara(e: Pick<Estado, 'party' | 'tiendas'> & Partial<Pick<Estado, 'personajes'>>, t: Tienda, personajeId?: string): (a: Articulo | undefined) => number {
   const madre = (t.de && (e.tiendas ?? []).find((y) => y.id === t.de)) || t;
   const base = pctTienda(e, madre);
-  return (a) => Math.max(-90, base - rebajasDe(madre, a, personajeId).reduce((s, r) => s + r.pct, 0));
+  // [2024] Crafter: «Whenever you buy a nonmagical item, you receive a 20 percent discount on it»
+  const artesano = e.personajes?.find((p) => p.id === personajeId)?.habilidades?.some((h) => h.tipo === 'dote' && norm(h.nombre) === 'crafter');
+  return (a) => Math.max(-90, base - rebajasDe(madre, a, personajeId).reduce((s, r) => s + r.pct, 0) - (artesano && a && !esMagico(a.datos) ? 20 : 0));
 }
 
 /** Repone las tiendas al empezar un día nuevo del reloj: cada artículo con `repone` vuelve a tener al menos tantos.

@@ -6,6 +6,7 @@
 // por su nombre, así que vale para personajes ya creados.
 
 import type { EntradaRaza } from './compendio';
+import { eleccionesDeDote, esDoteDelDescanso, modsElegidosDote, sustituidoEnDote } from './elegirDote';
 import { esRaza, opcionesVariante } from './pasivasRaza';
 import { nivelTotal } from './reglas';
 import { segundosDe } from './reloj';
@@ -60,8 +61,9 @@ const partir = (h: Pick<HabilidadPj, 'opcionElegida'>, opciones: OpcionRaza[]) =
 
 type Quien = Pick<Personaje, 'clases' | 'raza' | 'habilidades'>;
 
-/** Lo que ese rasgo de raza deja elegir a este personaje, con lo ya elegido; vacío si no elige nada. */
+/** Lo que ese rasgo de raza (o esa dote: elegirDote.ts) deja elegir a este personaje, con lo ya elegido; vacío si no elige nada. */
 export function eleccionesDeRaza(p: Quien, h: HabilidadPj): EleccionRaza[] {
+  if (h.tipo === 'dote') return eleccionesDeDote(h);
   if (h.tipo !== 'raza') return [];
   const una = eleccionUnica(p, h);
   return una ? [una] : esRaza(h) ? eleccionesDelDescanso(h) : [];
@@ -163,6 +165,7 @@ export const tieneMejora = (p: Pick<Personaje, 'habilidades'>, nombre: string): 
 
 /** Lo que cambia en la hoja lo elegido. El +1 del caparazón va en hoja.ts, que sabe qué armadura lleva. */
 export function modsElegidosRaza(h: HabilidadPj): Modificador[] {
+  if (h.tipo === 'dote') return modsElegidosDote(h);
   if (h.tipo !== 'raza' || !h.opcionElegida) return [];
   if (norm(h.nombre) !== 'animal enhancement') {
     if (!esRaza(h)) return [];
@@ -182,6 +185,7 @@ export function modsElegidosRaza(h: HabilidadPj): Modificador[] {
 
 /** El semielfo que eligió otro rasgo de su linaje no tiene las dos habilidades de Skill Versatility ni las armas de elfo. */
 export function vaDeOtraVariante(h: HabilidadPj, m: Modificador): boolean {
+  if (h.tipo === 'dote') return sustituidoEnDote(h, m);
   // El githyanki que ya ha vuelto a elegir: lo del creador deja de contar
   if (h.opcionElegida && esRaza(h) && delDescanso(h)?.delCreador && (m.objetivo === 'compHab' || (m.objetivo === 'nota' && COMPETENTE.test(m.texto ?? '')))) return true;
   if (!h.opcionElegida || !esRaza(h) || !opcionesVariante(h.descripcion).length) return false;
@@ -263,7 +267,7 @@ export const motivoTrasDescanso = (e: Estado, h: Pick<HabilidadPj, 'elegidaEn'>,
 export const apuntarCambio = (e: Estado, h: HabilidadPj, esDm: boolean): HabilidadPj => (esDm ? h : { ...h, elegidaEn: h.elegidaEn ?? segundosDe(e) });
 
 /** ¿Es de las que se eligen tras cada descanso largo? */
-export const esDelDescanso = (h: HabilidadPj): boolean => h.tipo === 'raza' && esRaza(h) && !!delDescanso(h);
+export const esDelDescanso = (h: HabilidadPj): boolean => esDoteDelDescanso(h) || (h.tipo === 'raza' && esRaza(h) && !!delDescanso(h));
 
 /** Tras un descanso largo, todos pueden volver a cambiarlo. */
 export const permitirCambioTrasDescanso = (p: Personaje): Personaje =>

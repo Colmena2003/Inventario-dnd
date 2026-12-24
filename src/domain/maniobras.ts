@@ -6,7 +6,7 @@
 
 import { normalizar } from './actor';
 import { CARACTERISTICA_DE_NOMBRE } from './texto';
-import type { Caracteristica } from './tipos';
+import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
 import { esMetamagia, esOpcionDisparo } from './disparosArcanos';
 
 /** El dado psiónico según el nivel en la clase (Psi Warrior, Soulknife): d6, d8, d10 y d12. */
@@ -16,6 +16,22 @@ export const dadosSuperioridad = (nivelGuerrero: number) => (nivelGuerrero >= 15
 
 /** El rasgo que da los dados: «Combat Superiority» / «Superioridad en combate» (o «Superiority Dice»). */
 export const esSuperioridad = (nombre: string) => /^(combat superiority|superioridad en combate|superiority dice|dados? de superioridad)/.test(normalizar(nombre));
+
+/** Las dotes y el estilo que dan un dado aparte: siempre d6 y uno solo, vuelva o no a tener los del Maestro de batalla. */
+const DADO_SUELTO = /^(?:martial adept|superior technique|adepto marcial|tecnica superior)$/;
+export const esDadoSuelto = (nombre: string) => DADO_SUELTO.test(normalizar(nombre));
+
+export interface ReservaSuperioridad { h: HabilidadPj; max: number; /** «1d8». */ dado: string }
+/** El dado de superioridad que se gastaría ahora: los del Maestro de batalla y, cuando se acaban, el d6 de Martial Adept o de Superior Technique. */
+export function reservaSuperioridad(p: Pick<Personaje, 'habilidades' | 'clases'>): ReservaSuperioridad | null {
+  const n = p.clases.reduce((t, c) => (/^(?:guerrero|fighter)$/.test(normalizar(c.clase)) ? t + c.nivel : t), 0);
+  const todas = (p.habilidades ?? []).flatMap((h): ReservaSuperioridad[] => {
+    if (h.conjuro) return [];
+    if (esSuperioridad(h.nombre)) return [{ h, max: dadosSuperioridad(n), dado: dadoSuperioridad(n) }];
+    return esDadoSuelto(h.nombre) || esDadoSuelto(h.opcionElegida ?? '') ? [{ h, max: 1, dado: '1d6' }] : [];
+  }).sort((a, b) => Number(b.dado.slice(2)) - Number(a.dado.slice(2)));
+  return todas.find((r) => (r.h.usos ?? r.max) > 0) ?? todas[0] ?? null;
+}
 
 /** Una maniobra: su texto habla de gastar un dado de superioridad. */
 export const esManiobra = (h: { nombre: string; descripcion?: string }) =>

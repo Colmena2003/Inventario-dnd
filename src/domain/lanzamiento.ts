@@ -519,7 +519,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     if (!prep) { pendientes.push(`Tira ${t.formula} a mano: no cabe en la mesa`); continue; }
     // Curación suprema: los dados de curación salen con su máximo
     const maximo = t.tipo === 'curacion' && !!curaPasiva?.maximizar;
-    const ajuste = t.tipo === 'curacion' ? ajusteCura(p, edicionPj(e, p)) : undefined;
+    const ajuste = t.tipo === 'curacion' ? ajusteCura(p, edicionPj(e, p), h.nombre) : undefined;
     const tirada = crearTirada({ ...quien, ...prep, ...(ajuste ? { ajusteDados: ajuste } : {}) }, maximo ? (caras: number) => caras : generar);
     plan.dados.push(tirada);
     tiradasTarjeta.push({ tipo: t.tipo, ...(t.etiqueta ? { etiqueta: t.etiqueta } : {}), tirada });

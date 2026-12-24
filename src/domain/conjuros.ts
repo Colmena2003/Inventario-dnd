@@ -272,7 +272,14 @@ function reservaKi(p: Personaje): { id: string; max: number; quedan: number } | 
   return { id: h.id, max, quedan: h.usos ?? max };
 }
 
-export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'> & Partial<Pick<HabilidadPj, 'coste'>>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
+const MARCA_MAYOR: [RegExp, RegExp][] = [[/^dote:mark-of-making/, /^greater mark of making$/], [/^dote:mark-of-shadow/, /^greater mark of shadow$/]];
+/** [2024] Greater Mark of Making (Magic Weapon) y of Shadow (Invisibility): «you cast the spell as its level 3 version» al lanzarlo gratis. */
+function nivelGratis(p: Personaje, h: Partial<Pick<HabilidadPj, 'origen' | 'conjuro' | 'nombre'>>): number {
+  const n = h.conjuro!.nivel, m = n === 2 && /^(?:magic weapon|invisibility)$/i.test(h.nombre ?? '') ? MARCA_MAYOR.find(([de]) => de.test(h.origen ?? '')) : undefined;
+  return m && p.habilidades?.some((x) => x.tipo === 'dote' && m[1].test(x.nombre.toLowerCase())) ? 3 : n;
+}
+
+export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'> & Partial<Pick<HabilidadPj, 'coste' | 'nombre' | 'origen'>>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
   const c = h.conjuro;
   if (!c) return [];
   if (c.innato) {
@@ -286,7 +293,7 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
   }
   const gratis = h.usosGratis && h.usosMax != null ? h.usos ?? h.usosMax : 0;
   return [
-    ...(gratis > 0 ? [{ nivel: c.nivel, pacto: false, libres: gratis, gratis: true }] : []),
+    ...(gratis > 0 ? [{ nivel: nivelGratis(p, h), pacto: false, libres: gratis, gratis: true }] : []),
     ...opcionesLanzamiento(p, c.nivel, extra, ed), ...(c.ritual && c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : []),
   ];
 }

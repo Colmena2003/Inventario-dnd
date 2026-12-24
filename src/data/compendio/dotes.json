@@ -4278,15 +4278,9 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Los usos son los de la infusión cromática (acción adicional: un arma hace 1d4 extra de ácido, frío, fuego, relámpago o veneno durante 1 minuto)"
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Resistencia reactiva: como reacción, resistencia a un daño de ácido, frío, fuego, relámpago o veneno; tantas veces como su competencia por descanso largo"
+    "texto": "Los usos son los de la reacción: resistencia a un daño de ácido, frío, fuego, relámpago o veneno; la infusión de un arma es aparte, una vez por descanso largo"
    }
-  ],
-  "usosMax": 1,
-  "recarga": "Descanso largo"
+  ]
  },
  {
   "id": "dote:gift-of-the-gem-dragon-ftd",

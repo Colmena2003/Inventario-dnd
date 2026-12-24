@@ -12,13 +12,13 @@ import { costeDeRasgo } from './circulosDruida';
 import { esRevelacion, recetaRevelacion } from './formasAasimar';
 import type { Area } from './alcances';
 import { recetaCirculo } from './recetasCirculo';
-import { parcheDeRasgo, recetaTexto, usosTextoDe } from './recetaTexto';
+import { parcheDeRasgo, recetaTexto, usosReglaDote, usosTextoDe } from './recetaTexto';
 import { conPersonaje } from './conPersonaje';
 import { dadoMonje } from './desarmado';
 import { automatico } from './automatismos';
 import { ABREV_CAR } from './catalogo';
 import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
-import { dadoSuperioridad, dadosSuperioridad, esManiobra, esSuperioridad, leerManiobra } from './maniobras';
+import { dadoSuperioridad, dadosSuperioridad, esDadoSuelto, esManiobra, esSuperioridad, leerManiobra } from './maniobras';
 import { condicionDe } from './condiciones';
 import { darEspacio, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
@@ -37,6 +37,7 @@ import { temporalesGanados } from './pasivasDote';
 import { ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
+import { marcaUsado } from './piezasRasgo';
 import { norm } from './texto';
 import { escalarDadosRaza, separarUsosRaza, usosPorCompetenciaDe, usosRazaDe } from './usosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor, instancia, plantillaDe } from './actor';
@@ -138,7 +139,7 @@ export interface OpcionRasgo {
   /** Lo que sale en los dados se suma a esto en el efecto que deja (Evasive Footwork: a su CA). */
   suma?: ObjetivoMod;
   /** Los dados son un dado de golpe suyo, o de a quien se lo hace, y lo gasta (Durable, Healer de 2024); `mas`, lo que se suma. */
-  dadoGolpe?: { de: 'yo' | 'objetivo'; mas?: number };
+  dadoGolpe?: { de: 'yo' | 'objetivo'; mas?: number; /** Cuántos gasta a la vez, del mismo tipo; sin él, uno. */ n?: number };
   /** Condiciones que quita al objetivo (Boon of Speed: Agarrado). */
   quita?: string[];
   /** Quien lo usa recupera el daño que hace (Baleful Scion). */
@@ -165,7 +166,13 @@ export interface OpcionRasgo {
   espacioMin?: number;
   /** Quien supera la salvación recibe igual el daño: solo se libra de lo demás (las maniobras). */
   exitoConDano?: true;
+  /**
+   * Además de los usos del rasgo, esta opción solo se puede una vez por turno (en combate) o por descanso: deja una marca
+   * hasta entonces y mientras está bloqueada (la infusión de Gift of the Chromatic Dragon, que es aparte de su reacción).
+   */
+  unaVez?: 'turno' | 'corto' | 'largo';
 }
+
 
 export interface Reposicion { espacios?: number[]; pacto?: number; puntos?: { habilidadId: string; n: number }; /** PV de su Arcane Ward. */ guarda?: number }
 
@@ -339,9 +346,10 @@ function recetaKi(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
  * [5e, las dos ediciones] Superioridad en combate del Maestro de batalla: los dados de superioridad como reserva y cada
  * maniobra que tiene como opción, leída de su texto (maniobras.ts). CD de las maniobras: 8 + competencia + FUE o DES.
  */
-function recetaSuperioridad(e: Estado, p: Personaje): RecetaRasgo {
+function recetaSuperioridad(e: Estado, p: Personaje, suelto = false): RecetaRasgo {
   const n = nivelDe(p, GUERRERO);
-  const dado = dadoSuperioridad(n);
+  // Martial Adept y Superior Technique: un dado aparte, siempre d6
+  const dado = suelto ? '1d6' : dadoSuperioridad(n);
   const hj = hoja(e, p);
   const cd = Math.max(cdCar(hj, 'fue'), cdCar(hj, 'des'));
   const opciones: OpcionRasgo[] = (p.habilidades ?? []).filter(esManiobra).map((m) => {
@@ -350,14 +358,14 @@ function recetaSuperioridad(e: Estado, p: Personaje): RecetaRasgo {
     return {
       id: m.id, texto: m.nombre, objetivos: l.objetivos, dados: dado, tipoDados: l.dado,
       lema: `${l.dado === 'dano' ? `Suma ${dado} al daño` : `Tira ${dado} y súmalo donde dice la maniobra`}${l.salvacion ? `; salvación de ${ABREV_CAR[l.salvacion]} CD ${cd}` : ''}`,
-      ...salv, ...parcheDeRasgo(e, p, m),
+      ...salv, ...parcheDeRasgo(e, p, m, dado),
     };
   });
   opciones.push({ id: 'otra', texto: 'Otra maniobra', lema: `Gasta un dado de superioridad (${dado})`, objetivos: 'yo', dados: dado, tipoDados: 'otra' });
   return {
     id: 'superioridad', objetivos: 'enemigo', unidad: 'dados', opciones,
     lema: `Dados de superioridad de ${dado.slice(1)}; CD de las maniobras ${cd}`,
-    usos: n >= 3 ? { max: dadosSuperioridad(n), recarga: 'Descanso corto' } : null,
+    usos: suelto ? { max: 1, recarga: 'Descanso corto' } : n >= 3 ? { max: dadosSuperioridad(n), recarga: 'Descanso corto' } : null,
   };
 }
 
@@ -568,6 +576,7 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   const circulo = recetaCirculo(e, p, h);
   if (circulo) return circulo;
   if (esSuperioridad(h.nombre)) return recetaSuperioridad(e, p);
+  if (esDadoSuelto(h.nombre)) return recetaSuperioridad(e, p, true);
   if (esDisparoArcanoRasgo(h.nombre)) return recetaDisparo(e, p, ed);
   const tiradas = tiradasDe(h);
   if (mecanicaDe(h) === 'tirada' && tiradas.length === 1 && tiradas[0].tipo === 'curacion' && parsearFormula(tiradas[0].formula, CASEROS)) {
@@ -659,7 +668,9 @@ export interface PlanRasgo {
   condicionYo?: { condicion: string; detalle: DetalleCondicion };
   comunes?: ComunDeRasgo[];
   /** El dado de golpe que gasta: de quién y de cuántas caras. */
-  dadoGolpe?: { id: string; caras: number };
+  dadoGolpe?: { id: string; caras: number; n?: number };
+  /** Lo que recuerda que ya lo ha usado (OpcionRasgo.unaVez). */
+  usado?: EfectoTemporal;
   quita?: string[];
   /** Devuelve la vida al objetivo, que está muerto. */
   resucita?: true;
@@ -750,10 +761,11 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   let dadoGolpe: PlanRasgo['dadoGolpe'];
   if (op?.dadoGolpe) {
     const paga = op.dadoGolpe.de === 'yo' ? p : objetivo;
-    const g = dadosGolpeDe(paga).find((x) => x.usados < x.total);
-    if (!g) return { ok: false, motivo: `${primerNombre(paga.nombre)} no tiene dados de golpe sin gastar` };
-    dadoGolpe = { id: paga.id, caras: g.caras };
-    formula = conMod(`1d${g.caras}`, op.dadoGolpe.mas ?? 0);
+    const cuantos = op.dadoGolpe.n ?? 1;
+    const g = dadosGolpeDe(paga).find((x) => x.total - x.usados >= cuantos);
+    if (!g) return { ok: false, motivo: `${primerNombre(paga.nombre)} no tiene ${cuantos > 1 ? `${cuantos} ` : ''}dados de golpe${cuantos > 1 ? ' iguales' : ''} sin gastar` };
+    dadoGolpe = { id: paga.id, caras: g.caras, ...(cuantos > 1 ? { n: cuantos } : {}) };
+    formula = conMod(`${cuantos}d${g.caras}`, op.dadoGolpe.mas ?? 0);
   }
   if (formula && el.extra && r.extra) formula = sumarDados(formula, 1);
   if (formula && r.menosDados) formula = sumarDados(formula, -Math.max(0, Math.min(r.menosDados.max, Math.floor(el.menos ?? 0))));
@@ -923,6 +935,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       objetivoId: objetivo.id, cura: curados, quitaVeneno: quiereVeneno, efecto, terminaConcentracion: r.id === 'furia' || !!plantilla?.concentracion, tirada,
       ...(aliados.length ? { aliados } : {}), ...(repone ? { repone } : {}), ...(op?.unico && plantilla ? { unico: { nombre: plantilla.nombre, lanzadorId: p.id } } : {}),
       ...(op?.condicionYo && plantilla ? { condicionYo: { condicion: op.condicionYo, detalle: { origen: p.id, fuente: h.nombre, desde: 0, duracion: plantilla.duracion, lanzamientoId } } } : {}),
+      ...(op?.unaVez && (op.unaVez !== 'turno' || enTurnoDeCombate(e, p.id)) ? { usado: { id: nuevoId('ef'), nombre: marcaUsado(h.nombre, op.unaVez === 'turno' ? h.nombre : op.texto), modificadores: [], duracion: op.unaVez === 'turno' ? { tipo: 'turno' as const, momento: 'fin' as const, enTurno: -1 } : { tipo: 'descanso' as const, descanso: op.unaVez } } } : {}),
       ...(drenado ? { drena: drenado } : {}), ...(op?.gastaPies ? { gastaPies: op.gastaPies } : {}), ...(op?.ataques ? { ataques: op.ataques } : {}),
       ...(op?.gastaSuelto ? { gastaSuelto: true as const } : {}), ...(op?.turnoDeMas ? { turnoDeMas: true as const } : {}), ...(op?.acaba ? { acaba: op.acaba } : {}),
       ...(op?.comunes ? { comunes: op.comunes } : {}), ...(dadoGolpe ? { dadoGolpe } : {}), ...(op?.quita ? { quita: op.quita } : {}), ...(op?.resucita ? { resucita: true as const } : {}),
@@ -1038,7 +1051,8 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
   }
   // El tentáculo golpea con la misma acción que lo crea: esa primera orden ya está pagada
   if (plan.efecto?.invoca?.primeraIncluida && enTurnoDeCombate(r, p.id)) r = pagarOrdenes(r, p.id, [plan.efecto.id]);
-  if (plan.dadoGolpe) r = gastarDadoGolpe(r, plan.dadoGolpe.id, plan.dadoGolpe.caras, 1);
+  if (plan.dadoGolpe) r = gastarDadoGolpe(r, plan.dadoGolpe.id, plan.dadoGolpe.caras, plan.dadoGolpe.n ?? 1);
+  if (plan.usado) r = aplicarEfecto(r, [p.id], enTurno(plan.usado));
   if (plan.quita?.length) r = cambiarCondicionesActor(r, plan.objetivoId, { quitar: plan.quita });
   for (const a of plan.quita?.length ? plan.aliados ?? [] : []) if (esActor(r, a.id)) r = cambiarCondicionesActor(r, a.id, { quitar: plan.quita! });
   if (plan.drena) r = cambiarPv(r, p.id, plan.drena).estado;
@@ -1081,8 +1095,10 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
   const p = escalarDadosRaza(separarUsosRaza(antes));
   let cambia = p !== antes;
   const habilidades = p.habilidades!.map((h) => {
+    const dote = usosReglaDote(e, p, h);
+    if (dote === null) return h;
     const rec = recetaDe(e, p, h);
-    const receta = (rec?.id === 'texto' ? null : rec?.usos) ?? usosRazaDe(p, h);
+    const receta = dote ?? (rec?.id === 'texto' ? null : rec?.usos) ?? usosRazaDe(p, h);
     // Las dotes y opciones con usos por competencia (usosRaza.ts): sin receta, cuentan su bonificador
     const pb = receta ? null : usosPorCompetenciaDe(p, h);
     // Los que solo salen de su texto (recetaTexto.ts) no pisan unos usos puestos a mano

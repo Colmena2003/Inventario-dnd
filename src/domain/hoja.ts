@@ -498,7 +498,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     compEquipo,
     armaduraSinComp,
     // «When you make a melee attack on your turn»: en el turno de otro (un ataque de oportunidad), lo de siempre
-    brazos: rasgoRacial(p, /^long-limbed$/) && !(e.encuentro?.activo && e.encuentro.turno !== p.id) ? 5 : 0,
+    brazos: (rasgoRacial(p, /^long-limbed$/) && !(e.encuentro?.activo && e.encuentro.turno !== p.id) ? 5 : 0) + (p.efectos?.some((x) => ALARGA.test(x.nombre)) ? 10 : 0),
     avisos,
   };
   // En forma salvaje, sin sus armas: las de la bestia (su mordisco, sus garras)
@@ -511,6 +511,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
 /** Lo que los ataques necesitan de la hoja. */
 type BaseAtaque = Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'>;
 
+/** Living Shadow y Boon of Looming Shadows (2024): +10 pies de alcance cuerpo a cuerpo mientras dura su efecto. */
+const ALARGA = /^(?:Golpe alargado|Estirón sombrío)$/;
 const conBrazos = (h: BaseAtaque, a: AlcanceArma): AlcanceArma => (h.brazos && a.cuerpo !== undefined ? { ...a, cuerpo: a.cuerpo + h.brazos } : a);
 
 /** Ventaja, desventaja y penalizaciones que el estado del personaje pone a cualquier ataque. */

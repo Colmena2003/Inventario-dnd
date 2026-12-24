@@ -191,6 +191,10 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // [5e, las dos ediciones] Grappler: «You have advantage on attack rolls against a creature you are grappling»
     const luchador = caza?.habilidades?.find((h) => !h.conjuro && norm(h.nombre) === 'grappler');
     if (luchador && agarradoPor(e, objetivoId)?.origen === yo.id) r.vent.push(luchador.nombre);
+    // [2024] Street Justice: «Your allies have Advantage on attack rolls against a creature Grappled by you»
+    const quienAgarra = caza && agarradoPor(e, objetivoId)?.origen, preso = quienAgarra && quienAgarra !== yo.id ? e.personajes.find((p) => p.id === quienAgarra) : undefined;
+    const presa24 = preso && doteDe(preso, /^street justice$/);
+    if (presa24) r.vent.push(`${presa24.nombre} (${primerNombre(preso.nombre)})`);
     // [2024] Treacherous Allure: «Advantage on attack rolls against creatures with the Charmed condition»
     const traicion = caza && ids.has('hechizado') ? doteDe(caza, /^treacherous allure$/) : undefined;
     if (traicion) r.vent.push(traicion.nombre);

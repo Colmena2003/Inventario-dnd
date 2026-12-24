@@ -55,13 +55,13 @@ const usadosDe = (grupos: GrupoDados[]) => {
 };
 
 
-/** Gasta (+1) o devuelve (−1) a mano un dado de golpe de ese tipo. Lanza un error si no quedan. */
-export function gastarDadoGolpe(e: Estado, personajeId: string, caras: number, delta: 1 | -1): Estado {
+/** Gasta (positivo) o devuelve (−1) a mano dados de golpe de ese tipo. Lanza un error si no quedan. */
+export function gastarDadoGolpe(e: Estado, personajeId: string, caras: number, delta: number): Estado {
   return fijar(e, personajeId, (p) => {
     const grupos = dadosGolpeDe(p);
     const g = grupos.find((x) => x.caras === caras);
     if (!g) throw new Error(`No tiene dados de golpe d${caras}`);
-    if (delta > 0 && g.usados >= g.total) throw new Error(`No le quedan dados de golpe d${caras}`);
+    if (delta > 0 && g.usados + delta > g.total) throw new Error(`No le quedan dados de golpe d${caras}`);
     g.usados = Math.max(0, g.usados + delta);
     return { ...p, dadosGolpeUsados: usadosDe(grupos) };
   });

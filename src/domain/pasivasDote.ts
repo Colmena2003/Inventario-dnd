@@ -13,7 +13,7 @@ import { bonoCompetencia, equipadoEn, modificador, nivelTotal } from './reglas';
 import { norm } from './texto';
 import type { Caracteristica, Estado, HabilidadPj, Modificador, Objeto, Personaje } from './tipos';
 
-type ConRasgos = Pick<Personaje, 'habilidades'>;
+type ConRasgos = Pick<Personaje, 'habilidades' | 'efectos'>;
 
 const esDote = (h: Pick<HabilidadPj, 'tipo' | 'conjuro' | 'compendioId'>) => !h.conjuro && (h.tipo === 'dote' || !!h.compendioId?.startsWith('dote:'));
 /** Su dote con ese nombre (en inglés, como en el compendio), si la tiene. */
@@ -113,22 +113,31 @@ export function resistenciasIgnoradas(p: ConRasgos, conjuro?: string): string[] 
   return r.map((t) => tipoDano(t) ?? t);
 }
 
+/** Un mínimo que ningún dado alcanza: cada uno cuenta sus caras. */
+const AL_MAXIMO = 100;
 /** Lo que hacen sus dotes con los dados de daño de un conjuro de ese tipo: los 1 cuentan como 2, o se repiten. */
 export function ajusteDanoConjuro(p: ConRasgos | undefined, tipo: string | undefined): AjusteDados | undefined {
   const t = tipo && tipoDano(tipo);
   if (!p || !t) return undefined;
   const adepto = p.habilidades?.find((h) => esDote(h) && /^elemental adept\b/.test(norm(h.nombre)) && h.opcionElegida?.split(', ').some((x) => tipoDano(x) === t));
   const llamas = t === 'fuego' ? doteDe(p, /^flames of phlegethos$/) : undefined;
+  // Los dones que se encienden antes de lanzar (efectosDotes.ts): los dados al máximo, o los 1 y los 2 como 3
+  const don = p.efectos?.find((x) => (t === 'radiante' && x.nombre === 'Radiancia poderosa') || (t === 'veneno' && x.nombre === 'Envenenador perfecto'))
+    ?? p.efectos?.find((x) => x.nombre === 'Sobrecarga de conjuro');
+  if (don) return { minimo: don.nombre === 'Sobrecarga de conjuro' ? 3 : AL_MAXIMO, ...(llamas ? { repetir: 1 } : {}), origen: don.nombre };
   if (!adepto && !llamas) return undefined;
   return { ...(adepto ? { minimo: 2 } : {}), ...(llamas ? { repetir: 1 } : {}), origen: [llamas?.nombre, adepto?.nombre].filter(Boolean).join(', ') };
 }
 
 /** El motivo de la tirada con lo que se ha hecho con sus dados: «Fireball · daño fuego · los 1 cuentan como 2 (Elemental Adept)». */
 export const conAjuste = (motivo: string, aj: AjusteDados | undefined): string =>
-  (aj ? `${motivo} · ${[aj.repetir ? 'repite los 1' : '', aj.minimo ? `los 1 cuentan como ${aj.minimo}` : ''].filter(Boolean).join(' y ')} (${aj.origen})`.slice(0, 120) : motivo);
+  (aj ? `${motivo} · ${[aj.repetir ? 'repite los 1' : '', aj.minimo === AL_MAXIMO ? 'dados al máximo' : aj.minimo ? `${aj.minimo === 2 ? 'los 1 cuentan' : `los 1 y ${aj.minimo - 1} cuentan`} como ${aj.minimo}` : ''].filter(Boolean).join(' y ')} (${aj.origen})`.slice(0, 120) : motivo);
 
 /** [2024] Healer: «you can reroll the die if it rolls a 1» al curar con un conjuro. */
-export function ajusteCura(p: ConRasgos | undefined, ed: Edicion): AjusteDados | undefined {
+export function ajusteCura(p: ConRasgos | undefined, ed: Edicion, conjuro = ''): AjusteDados | undefined {
+  // Greater Mark of Healing: «when you cast Cure Wounds… you can treat any 1 or 2 on a roll as a 3»
+  const marca = p && norm(conjuro) === 'cure wounds' ? doteDe(p, /^greater mark of healing$/) : undefined;
+  if (marca) return { minimo: 3, origen: marca.nombre };
   const h = p && ed === '2024' ? doteDe(p, /^healer$/) : undefined;
   return h ? { repetir: 1, origen: h.nombre } : undefined;
 }
