@@ -29,7 +29,7 @@ describe('Ninguna dote falla al usarse', () => {
       for (const o of receta(e)?.opciones ?? []) {
         try {
           const r = prepararRasgo(e, { personajeId: yo(e).id, habilidadId: 'dote', opcion: o.id, ...(o.objetivos === 'enemigo' ? { criaturas: ['i1'] } : { objetivoId: o.objetivos === 'otro' ? e.personajes[1].id : yo(e).id }) }, {}, () => 2);
-          if (!r.ok && !o.bloqueo && !/espacios de conjuro|Elige cuántos|maniobra|compañero/.test(r.motivo)) mal.push(`${x.nombre} · ${o.texto}: ${r.motivo}`);
+          if (!r.ok && !o.bloqueo && !/espacios de conjuro|Elige cuántos|maniobra|compañero|no está a 0 PV/.test(r.motivo)) mal.push(`${x.nombre} · ${o.texto}: ${r.motivo}`);
           if (!o.lema?.trim()) mal.push(`${x.nombre} · ${o.texto}: sin decir qué hace`);
         } catch (err) { mal.push(`${x.nombre} · ${o.texto}: ${(err as Error).message}`); }
       }
@@ -107,11 +107,6 @@ describe('Al lanzar un conjuro (2024)', () => {
     expect(hoja(e, yo(e)).velocidad.caminar.total).toBe(antes + 15);
     const luego = pasaTurno(e);
     expect(hoja(luego, yo(luego)).velocidad.caminar.total).toBe(antes);
-  });
-  it('Potent Dragonmark: su espacio paga el conjuro; a nivel 5, hasta nivel 3', () => {
-    const o = opcion(lanzado(con('Potent Dragonmark', '2024'), 'Fly', 'Transmutación', 3));
-    expect(o.repone).toEqual({ espacios: [3] });
-    expect(opcion(lanzado(con('Potent Dragonmark', '2024'), 'Banishment', 'Abjuración', 4)).bloqueo).toMatch(/nivel 3/);
   });
 });
 

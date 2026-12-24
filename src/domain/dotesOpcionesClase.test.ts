@@ -11,6 +11,7 @@ import { estadoInicial } from '../data/semilla';
 import { anadirEntrada, motivoOpcionDote, rasgoDeEntrada, rasgosDeOpcionesDote, type EntradaCompendio } from './compendio';
 import { conCaracteristica, rasgosDeConjuros } from './conjurosOtorgados';
 import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel } from './progresion';
+import { reservaSuperioridad } from './maniobras';
 import type { Personaje } from './tipos';
 
 const todo = [clases, dotes, hechizos, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
@@ -84,6 +85,51 @@ describe('dotes que dan opciones de clase', () => {
     const silent = p.habilidades!.filter((h) => h.nombre === 'Silent Image');
     expect(silent).toHaveLength(1);
     expect(silent[0].conjuro?.caracteristica).toBe('sab');
+  });
+});
+
+describe('Superior Technique [TCE 2014]: «You learn one maneuver of your choice»', () => {
+  const fi = dote('Fighting Initiate');
+  const guerrero = c14.clases.find((c) => c.id === 'clase:fighter')!;
+  const base = (): Personaje => ({ ...pj, id: 'pj-s', clases: [], habilidades: [], fue: 15, des: 14, con: 14, int: 8, sab: 10, car: 10 });
+  const nombres = (p: Personaje) => p.habilidades!.map((h) => h.nombre);
+
+  it('todas sus maniobras están en el compendio', () => {
+    const { opciones: lista } = fi.eligeOpcion!.piden!['Superior Technique'];
+    expect(lista.length).toBeGreaterThan(15);
+    for (const o of lista) expect(c14.opciones.some((x) => x.nombre === o), o).toBe(true);
+  });
+
+  it('con Fighting Initiate: pide la maniobra, llegan los dos rasgos y hay un solo dado, d6', () => {
+    let p = aplicarNivel(base(), c14, guerrero, 1, { habilidades: [], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }, ids);
+    for (let lv = 2; lv <= 3; lv++) p = aplicarNivel(p, c14, guerrero, lv, lv === 3 ? { subclaseId: guerrero.subclases!.find((s) => s.corto === 'Champion')!.id } : {}, ids);
+    const g = gananciaDeNivel(guerrero, 4, p);
+    expect(faltaEnNivel(c14, g, { mejora: { doteId: fi.id, opcion: 'Superior Technique' } }, p)).toEqual(['Fighting Initiate: Superior Technique: elige tu maniobra']);
+    const mejora = { doteId: fi.id, opcion: 'Superior Technique', doteOpcion: { opcion: 'Riposte' } };
+    expect(faltaEnNivel(c14, g, { mejora }, p)).toEqual([]);
+    p = aplicarNivel(p, c14, guerrero, 4, { mejora }, ids);
+    expect(nombres(p)).toEqual(expect.arrayContaining(['Fighting Initiate', 'Superior Technique', 'Riposte']));
+    const reserva = reservaSuperioridad(p)!;
+    expect(reserva).toMatchObject({ max: 1, dado: '1d6', h: { nombre: 'Superior Technique' } });
+    // Gastado ese dado, no queda otro escondido en la dote
+    const gastado = { ...p, habilidades: p.habilidades!.map((h) => (h.id === reserva.h.id ? { ...h, usos: 0 } : h)) };
+    expect(reservaSuperioridad(gastado)!.h.usos).toBe(0);
+  });
+
+  it('como estilo del guerrero, también la pide', () => {
+    const g = gananciaDeNivel(guerrero, 1, base());
+    const falta = (o: object) => faltaEnNivel(c14, g, { habilidades: [], elecciones: { 'Fighting Style': [{ nombre: 'Superior Technique', ...o }] } }, base()).filter((m) => /Superior|maniobra/.test(m));
+    expect(falta({})).toEqual(['Superior Technique: Elige tu maniobra']);
+    expect(falta({ opcion: 'Parry' })).toEqual([]);
+    const p = aplicarNivel(base(), c14, guerrero, 1, { habilidades: [], elecciones: { 'Fighting Style': [{ nombre: 'Superior Technique', opcion: 'Parry' }] } }, ids);
+    expect(nombres(p)).toEqual(expect.arrayContaining(['Superior Technique', 'Parry']));
+  });
+
+  it('desde el compendio, lo mismo', () => {
+    const op = { id: 'h-st', actor: 'DM', opcionesClase: c14.opciones, opcion: 'Superior Technique' };
+    expect(() => anadirEntrada(e0, pj.id, fi, op)).toThrow(/maniobra/);
+    const p = anadirEntrada(e0, pj.id, fi, { ...op, doteOpcion: { opcion: 'Riposte' } }).personajes.find((x) => x.id === pj.id)!;
+    expect(nombres(p)).toEqual(expect.arrayContaining(['Superior Technique', 'Riposte']));
   });
 });
 

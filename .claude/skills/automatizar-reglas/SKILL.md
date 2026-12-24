@@ -66,6 +66,7 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
 | Está siempre puesto y es de una **raza** | `TABLA` de `pasivasRaza.ts`; si la frase se repite en muchas, `deFrase` |
 | Es de una **dote**: al usarla | `REGLAS_DOTES` de `efectosDotes.ts` |
 | Es de una **dote** y está siempre puesto | `pasivasDote.ts` |
+| Una **dote** paga un conjuro de otra forma, o cambia el que da | `pagosDote.ts`; `conjurosDeDote.ts` |
 | Una **dote** lo deja elegir en la ficha o en cada descanso | `elegirDote.ts` |
 | Suma, repite o cambia un **daño** ya tirado | `atajosDano.ts` |
 | Una **raza** lo deja elegir en la ficha | `elegirRaza.ts` |

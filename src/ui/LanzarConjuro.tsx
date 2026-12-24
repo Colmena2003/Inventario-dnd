@@ -44,6 +44,7 @@ import { alcanceDe, textoArea } from '../domain/alcances';
 import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
+import { gratisDeDote } from '../domain/conjurosDeDote';
 import { alcanceConDotes } from '../domain/pasivasDote';
 import { edicionPj } from '../domain/ediciones';
 import { conReglaConjuro, reglaDeConjuro } from '../domain/efectosConjuro';
@@ -57,7 +58,7 @@ import { ElegirInvocacion } from './ElegirInvocacion';
 import { ElegirForma } from './ElegirForma';
 import { CartasEleccion, useUltimaEleccion } from './CartasEleccion';
 
-const clave = (o: OpcionLanzamiento) => `${o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
+const clave = (o: OpcionLanzamiento) => `${o.dote ? o.dote : o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
 /** Con tantos, es que vale para toda la party. */
 const SIN_LIMITE = 20;
 
@@ -122,7 +123,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const conMeta = (xs: IdMetamagia[], id: IdMetamagia): IdMetamagia[] => (id === 'potenciado' ? [...xs, id]
     : [...xs.filter((x) => x === 'potenciado'), ...xs.filter((x) => x !== 'potenciado').slice(caben > 1 ? 1 - caben : xs.length), id]);
   const alternarMeta = (id: IdMetamagia) => setMeta((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : conMeta(xs, id)));
-  const vista0 = vistaLanzamiento(estado, p, hechizo, nivel, elegido);
+  const vista0 = vistaLanzamiento(estado, p, gratisDeDote(hechizo, opcion?.gratis), nivel, elegido);
   const vista = meta.includes('gemelo') ? { ...vista0, maximo: vista0.maximo + 1 } : vista0;
   const { tipo: tipoObjetivo, excluyeLanzador } = vista.objetivos;
   const [marcados, setMarcados] = useState<string[]>([]);
@@ -134,7 +135,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
 
   const enZona = tipoObjetivo === 'punto';
   // Un conjuro de área en el tablero: la plantilla se pone en el mapa y marca sola a quien pilla (mesa/AreaMesa.tsx)
-  const alc = alcanceConDotes(p, edicionPj(estado, p), hechizo, alcanceDe(hechizo.conjuro, hechizo.descripcion));
+  const alc = alcanceConDotes(p, edicionPj(estado, p), hechizo, alcanceDe(hechizo.conjuro, hechizo.descripcion), opcion?.gratis);
   const pedirArea = usePedirArea();
   // Contra enemigos, solo si el área es a quién apunta (no la luz de Producir llama ni el estallido de una hoja)
   // A aliados, una esfera o un cilindro a distancia (Curar heridas en masa): marca a los que pilla, hasta su límite
@@ -225,7 +226,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [traida, setTraida] = useState<InvocaDe | null>(null);
   const eleccion = {
     ...(invoca && traida ? { invoca: traida } : {}),
-    lanzadorId: p.id, hechizo: base, ...(modo && modos.length ? { modo } : {}), nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}),
+    lanzadorId: p.id, hechizo: base, ...(modo && modos.length ? { modo } : {}), nivel, pacto: opcion?.pacto, ritual: opcion?.ritual, ...(opcion?.gratis ? { gratis: true } : {}), ...(opcion?.dote ? { dote: opcion.dote } : {}),
     objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
     ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
     ...(tr ? { formas: suForma, ...(voluntarios.length ? { voluntarios } : {}) } : {}),
@@ -358,15 +359,15 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
 
   const espacios = (c.nivel > 0 || c.innato) && opcion && (
     <div className="lz-espacios" role="radiogroup" aria-label="Espacio de conjuro">
-      {opciones.filter((o) => o.ritual || o.innato || o.gratis).map((o) => (
-        <button key={clave(o)} type="button" role="radio" aria-checked={clave(o) === clave(opcion)} className={`lz-sin ${o.gratis ? 'gratis' : ''} ${clave(o) === clave(opcion) ? 'on' : ''}`} onClick={() => setEspacio(clave(o))}>
-          <b>{o.ritual ? 'Ritual' : o.gratis ? 'Gratis' : o.usos ? `Nivel ${o.nivel}` : '✦'}</b>
-          <small>{o.ritual ? 'Sin espacio · +10 min' : o.usos ? `Gasta ${o.usos} de ${o.libres}` : Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}${o.gratis ? ' sin espacio' : ''}` : 'A voluntad'}</small>
+      {opciones.filter((o) => o.ritual || o.innato || o.gratis || o.dote).map((o) => (
+        <button key={clave(o)} type="button" role="radio" aria-checked={clave(o) === clave(opcion)} className={`lz-sin ${o.gratis || o.dote ? 'gratis' : ''} ${clave(o) === clave(opcion) ? 'on' : ''}`} onClick={() => setEspacio(clave(o))}>
+          <b>{o.dote ? (o.dote === 'marca' ? 'Marca' : 'Ritual rápido') : o.ritual ? 'Ritual' : o.gratis ? 'Gratis' : o.usos ? `Nivel ${o.nivel}` : '✦'}</b>
+          <small>{o.dote ? (o.dote === 'marca' ? `Su espacio · nivel ${o.nivel}` : 'Sin espacio · tiempo normal') : o.ritual ? 'Sin espacio · +10 min' : o.usos ? `Gasta ${o.usos} de ${o.libres}` : Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}${o.gratis ? ' sin espacio' : ''}` : 'A voluntad'}</small>
         </button>
       ))}
       {/* Los espacios, como en la ficha: cada nivel que alcanza es una casilla; las agotadas no se eligen */}
       {casillas.filter((n) => n.nivel >= c.nivel && !c.innato).map((n) => {
-        const o = opciones.find((x) => !x.pacto && !x.ritual && !x.gratis && !x.innato && x.nivel === n.nivel);
+        const o = opciones.find((x) => !x.pacto && !x.ritual && !x.dote && !x.gratis && !x.innato && x.nivel === n.nivel);
         return (
           <CasillaEspacios
             key={`e${n.nivel}`} nivel={n.nivel} max={n.max} usados={n.usados} extra={n.extra} nombre={`Nivel ${n.nivel}`}

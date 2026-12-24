@@ -146,6 +146,8 @@ export interface OpcionRasgo {
   drena?: true;
   /** Suma a la cura el nivel de quien la recibe: sus dados de golpe (Healer de 2014). */
   masNivelObjetivo?: true;
+  /** Solo a quien está a 0 PV (estabilizar con Healer de 2014). */
+  soloCaidos?: true;
   /** Gasta pies de movimiento de este turno (Portal Jumper). */
   gastaPies?: number;
   /** Ataques que da: los siguientes que haga no gastan la acción de Atacar (Polearm Master, Ráfaga de golpes). */
@@ -775,6 +777,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const falta = Math.max(0, hj.pvMax.total - objetivo.pvActual);
   const cura = (!!r.reserva && puntos > 0) || curaDados;
   if (op?.resucita && !estaMuerto(objetivo)) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} no está muerto` };
+  if (op?.soloCaidos && objetivo.pvActual > 0) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} no está a 0 PV` };
   if (cura && estaMuerto(objetivo) && !op?.resucita) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ha muerto: una curación normal no le hace efecto` };
   if (cura && !falta && !quiereVeneno && r.id !== 'texto') return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ya tiene todos sus PV` };
   const plantilla = op?.efecto ?? r.efecto;

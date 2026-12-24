@@ -9,8 +9,8 @@
 
 | Edición | Dotes | Completas | Con parte narrada | Parciales | Solo descritas |
 |---|---|---|---|---|---|
-| 2014 | 106 | 73 | 8 | 25 | 0 |
-| 2024 | 197 | 144 | 9 | 44 | 0 |
+| 2014 | 106 | 74 | 8 | 24 | 0 |
+| 2024 | 197 | 151 | 10 | 36 | 0 |
 
 ## Nombres
 
@@ -67,7 +67,7 @@
 | **Great Weapon Master** | PHB |  |  |  | Great Weapon Master | `efectosDotes` `pasivas` | Completa |  |
 | **Guile of the Cloud Giant** | BGG | Nivel 4, Dote Strike of the Giants (Cloud Strike) | característica | 3 a 6, descanso largo | Guile of the Cloud Giant | `efectosDotes` `proteger` | Completa |  |
 | **Gunner** | TCE |  |  |  |  | car:des; competencias o idiomas; `pasivas` | Completa |  |
-| **Healer** | PHB |  |  |  | Healer | `efectosDotes` `pasivasDote` `plantillasTienda` | Parcial | el punto de golpe al estabilizar con el botiquín |
+| **Healer** | PHB |  |  |  | Curar, Estabilizar | `efectosDotes` `pasivasDote` `plantillasTienda` | Completa |  |
 | **Heavily Armored** | PHB | Competencia con armadura media |  |  |  | car:fue; competencias o idiomas | Completa |  |
 | **Heavy Armor Master** | PHB | Competencia con armadura pesada |  |  |  | car:fue; `pasivasDote` | Completa |  |
 | **Infernal Constitution** | XGE | Tiefling |  |  |  | car:con, resistencia; `pasivasDote` | Completa |  |
@@ -100,7 +100,7 @@
 | **Resilient** | PHB |  | característica |  |  | `compendio` | Completa |  |
 | **Revenant Blade** | ERLW | Elf | característica |  |  | `hoja` `pasivasDote` | Completa |  |
 | **Righteous Heritor** | SatO | Nivel 4, Dote Scion of the Outer Planes (Good Outer Plane) | característica | 3 a 6, descanso largo | Righteous Heritor | `proteger` | Completa |  |
-| **Ritual Caster** | PHB | INT 13 o SAB 13 | lista de conjuros, conjuros |  |  | conjuros en la ficha | Parcial | los rituales que se encuentran después se añaden desde el compendio |
+| **Ritual Caster** | PHB | INT 13 o SAB 13 | lista de conjuros, conjuros |  |  | conjuros en la ficha; `efectosDotes` `pagosDote` | Parcial | los rituales que se encuentran después se añaden desde el compendio |
 | **Rune Shaper** | BGG | Poder lanzar conjuros; o Trasfondo Rune Carver | conjuros, característica de lanzamiento |  |  | conjuros en la ficha | Parcial | las runas se eligen al coger la dote; cambiarlas al subir de nivel se hace en la ficha |
 | **Savage Attacker** | PHB |  |  |  |  | `atajosDano` | Completa |  |
 | **Scion of the Outer Planes** | SatO | Campaña de Planescape | tipo de daño, lista de conjuros, característica de lanzamiento |  |  | conjuros en la ficha | Completa |  |
@@ -122,7 +122,7 @@
 | **Strixhaven Mascot** | SCC | Nivel 4, Dote Strixhaven Initiate |  | 1, descanso largo | Cambiarte por la mascota, Ataca la mascota | conjuros en la ficha; `efectosDotes` `teletransporte` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
 | **Svirfneblin Magic** | MTF | Gnome (deep) |  |  |  | conjuros en la ficha | Completa |  |
 | **Tavern Brawler** | PHB |  | característica |  | Tavern Brawler | `efectosDotes` `hoja` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
-| **Telekinetic** | TCE |  | característica |  | Telekinetic | conjuros en la ficha; `efectosDotes` | Parcial | mover la ficha: se arrastra en el mapa; los 30 pies de más de Mage Hand |
+| **Telekinetic** | TCE |  | característica |  | Telekinetic | conjuros en la ficha; `efectosDotes` `pasivasDote` | Parcial | mover la ficha: se arrastra en el mapa |
 | **Telepathic** | TCE |  | característica |  |  | conjuros en la ficha; `pasivasDote` | Completa, con parte narrada | hablar por telepatía |
 | **Tough** | PHB |  |  |  |  | pvNivel | Completa |  |
 | **Vigor of the Hill Giant** | BGG | Nivel 4, Dote Strike of the Giants (Hill Strike) | característica |  | Baluarte, Estómago de hierro | `efectosDotes` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
@@ -163,7 +163,7 @@
 | **Boon of Dimensional Travel** | XPHB, Don épico | Nivel 19 | característica |  | Boon of Dimensional Travel | `efectosDotes` | Completa |  |
 | **Boon of Energy Resistance** | XPHB, Don épico | Nivel 19 | característica, tipo de daño |  | Devolver la energía | `efectosDotes` `elegirDote` | Completa |  |
 | **Boon of Erupting Spellpower** | AU, Don épico | Nivel 19, Poder lanzar conjuros | característica | 1, descanso corto | Sobrecargar el conjuro, Derribar a los dañados | `atajosDano` `efectosDotes` `iniciativaRasgos` | Completa |  |
-| **Boon of Exquisite Radiance** | FRHoF, Don épico | Nivel 19 | característica | 1, descanso largo | Boon of Exquisite Radiance | `atajosDano` `efectosDotes` | Parcial | que lo que matas no pueda volver como muerto viviente |
+| **Boon of Exquisite Radiance** | FRHoF, Don épico | Nivel 19 | característica | 1, descanso largo | Boon of Exquisite Radiance | `atajosDano` `efectosDotes` | Completa, con parte narrada | que lo que matas no pueda volver como muerto viviente |
 | **Boon of Fate** | XPHB, Don épico | Nivel 19 | característica |  |  | `iniciativaRasgos` `respuestasRasgo` | Completa |  |
 | **Boon of Fluid Forms** | FRHoF, Don épico | Nivel 19 | característica | 1, descanso largo | Boon of Fluid Forms |  | Parcial | la forma (bestia, humanoide o monstruosidad de hasta desafío 10) la pone el Máster; el botón la anuncia |
 | **Boon of Fortitude** | XPHB, Don épico | Nivel 19 | característica |  |  | pvMax; `pasivasDote` | Completa |  |
@@ -174,7 +174,7 @@
 | **Boon of Misty Escape** | ABH, Don épico | Nivel 19 | característica | 1, descanso largo | Boon of Misty Escape | conjuros en la ficha; `efectosDotes` `pasivasNivel` | Completa |  |
 | **Boon of Poison Mastery** | FRHoF, Don épico | Nivel 19 | característica |  | Boon of Poison Mastery | inmunidad, inmuneCondicion; `atajosDano` `efectosDotes` | Completa |  |
 | **Boon of Recovery** | XPHB, Don épico | Nivel 19 | característica | 10, descanso largo | Recuperar vitalidad, Último aguante | `efectosDotes` | Completa |  |
-| **Boon of Revelry** | FRHoF, Don épico | Nivel 19 | característica |  |  | conjuros en la ficha | Parcial | que quien baila no pueda lanzar conjuros verbales, y que el daño no rompa la concentración |
+| **Boon of Revelry** | FRHoF, Don épico | Nivel 19 | característica |  |  | conjuros en la ficha; `pasivasNivel` | Parcial | que quien baila no pueda lanzar conjuros verbales |
 | **Boon of Siberys** | EFA, Don épico | Nivel 19, Campaña de Eberron | característica, lista de conjuros, conjuros, característica de lanzamiento |  |  | conjuros en la ficha | Completa |  |
 | **Boon of Skill** | XPHB, Don épico | Nivel 19 | característica, pericia |  |  | compHab; competencias o idiomas | Completa |  |
 | **Boon of Speed** | XPHB, Don épico | Nivel 19 | característica |  | Boon of Speed | vel:caminar; `efectosDotes` | Completa |  |
@@ -188,7 +188,7 @@
 | **Boon of Truesight** | XPHB, Don épico | Nivel 19 | característica |  |  | sentido:verdadera | Completa |  |
 | **Charger** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  | Más daño, Empujar | `efectosDotes` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
 | **Chef** | XPHB, General | Nivel 4 | característica | 3 a 6, descanso largo | Chef | competencias o idiomas; `efectosDotes` | Parcial | el 1d8 de más de la comida y las golosinas se tiran con su botón; quién come lo decide la mesa |
-| **Child of the Sun** | LFL, Origen |  | característica de lanzamiento |  |  | conjuros en la ficha; `pasivasClase` | Parcial | que el daño no rompa la concentración de Faerie Fire lanzado sin espacio |
+| **Child of the Sun** | LFL, Origen |  | característica de lanzamiento |  |  | conjuros en la ficha; `pasivasClase` `pasivasNivel` | Completa |  |
 | **Cloying Mists** | ABH, General | Nivel 4 | característica |  |  | conjuros en la ficha | Parcial | los 5 pies menos de velocidad de los enemigos dentro de la niebla |
 | **Cold Caster** | FRHoF, General | Nivel 4 | característica, lista de conjuros, conjuros |  | Cold Caster | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Conjuration Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  |  | conjuros en la ficha; `pasivasDote` | Completa |  |
@@ -207,10 +207,10 @@
 | **Durable** | XPHB, General | Nivel 4 |  |  | Durable | car:con, ventaja; `efectosDotes` `pasivasDote` | Completa |  |
 | **Echoing Soul** | RHW, Dracomarca | Campaña de Ravenloft | 2 habilidades, pericia, idioma |  | He sacado un 1, La he fallado | competencias o idiomas; `efectosDotes` `elegirDote` | Completa |  |
 | **Elemental Adept** | XPHB, General | Nivel 4, Poder lanzar conjuros | característica, tu tipo de daño |  |  | `compendio` `pasivasDote` | Completa |  |
-| **Elemental Familiar** | AU, General | Nivel 4, Dote Familiar Friend | característica |  | Elemental Familiar | `efectosDotes` | Parcial | la resistencia que gana el familiar |
+| **Elemental Familiar** | AU, General | Nivel 4, Dote Familiar Friend | característica |  | Elemental Familiar | `efectosDotes` `elegirDote` | Completa |  |
 | **Emerald Enclave Fledgling** | FRHoF, Origen |  | característica de lanzamiento |  | Emerald Enclave Fledgling | conjuros en la ficha; `efectosDotes` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
 | **Enchantment Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  |  | conjuros en la ficha | Completa, con parte narrada | lanzar sin componentes |
-| **Enclave Magic** | FRHoF, General | Nivel 4, Dote Emerald Enclave Fledgling | característica |  |  | conjuros en la ficha | Parcial | que Beast Sense sin espacio no pida concentración |
+| **Enclave Magic** | FRHoF, General | Nivel 4, Dote Emerald Enclave Fledgling | característica |  |  | conjuros en la ficha | Completa |  |
 | **Evocation Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  | Un dado de golpe, Dos dados de golpe | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Fairy Trickster** | FRHoF, General | Nivel 4 | característica | 3 a 6, descanso largo | Fairy Trickster | `efectosDotes` `pasivasDote` | Completa |  |
 | **Familiar Friend** | AU, Origen |  | característica de lanzamiento | 3 a 6, descanso largo |  | conjuros en la ficha; `companeros` `efectosDotes` `respuestasRasgo` | Parcial | que el familiar esté a 5 pies lo comprueba quien pulsa |
@@ -222,7 +222,7 @@
 | **Great Weapon Master** | XPHB, General | Nivel 4, FUE 13 |  |  | Great Weapon Master | car:fue; `efectosDotes` `pasivas` | Completa |  |
 | **Greater Aberrant Mark** | EFA, General | Nivel 4, Dote Aberrant Dragonmark |  | 3 a 6, descanso largo | Greater Aberrant Mark | car:con; `efectosDotes` `respuestasRasgo` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
 | **Greater Mark of Detection** | EFA, General | Nivel 4, Dote Mark of Detection | característica |  | Greater Mark of Detection | `efectosDotes` | Completa |  |
-| **Greater Mark of Finding** | EFA, General | Nivel 4, Dote Mark of Finding | característica |  |  |  | Parcial | el alcance doble de Hunter’s Mark sin espacio y quitar la invisibilidad |
+| **Greater Mark of Finding** | EFA, General | Nivel 4, Dote Mark of Finding | característica |  |  | `conjurosDeDote` | Completa |  |
 | **Greater Mark of Handling** | EFA, General | Nivel 4, Dote Mark of Handling | característica | 3 a 6, descanso largo | Someter animal, Ordenar a la montura | `efectosDotes` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
 | **Greater Mark of Healing** | EFA, General | Nivel 4, Dote Mark of Healing | característica |  |  | `conjurosOtorgados` `pasivasDote` | Completa |  |
 | **Greater Mark of Hospitality** | EFA, General | Nivel 4, Dote Mark of Hospitality | característica | 1, descanso largo | Greater Mark of Hospitality | `efectosDotes` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
@@ -254,7 +254,7 @@
 | **Magic Initiate** | XPHB, Origen |  | lista de conjuros, conjuros, característica de lanzamiento |  |  | conjuros en la ficha | Completa |  |
 | **Mark of Detection** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | característica de lanzamiento |  |  | conjuros en la ficha | Completa |  |
 | **Mark of Finding** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | característica de lanzamiento |  |  | conjuros en la ficha | Completa |  |
-| **Mark of Handling** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | característica de lanzamiento |  |  | conjuros en la ficha; `idiomasOrigen` | Parcial | que Animal Friendship y Speak with Animals valgan también con monstruosidades |
+| **Mark of Handling** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | característica de lanzamiento |  |  | conjuros en la ficha; `conjurosDeDote` `idiomasOrigen` | Completa |  |
 | **Mark of Healing** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | característica de lanzamiento |  |  | conjuros en la ficha; `idiomasOrigen` | Completa |  |
 | **Mark of Hospitality** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | característica de lanzamiento |  |  | conjuros en la ficha; `idiomasOrigen` | Completa |  |
 | **Mark of Making** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | característica de lanzamiento |  |  | conjuros en la ficha; `idiomasOrigen` | Completa |  |
@@ -274,19 +274,19 @@
 | **Necromancy Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  | Un dado de golpe, Dos dados de golpe | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Observant** | XPHB, General | Nivel 4, INT 13; o Nivel 4, SAB 13 | característica, 1 habilidades |  | Observant | `accionesComunes` `efectosDotes` | Completa |  |
 | **Order's Resilience** | FRHoF, General | Nivel 4, Dote Tyro of the Gauntlet | característica |  |  | `movimiento` `pasivasClase` | Completa |  |
-| **Otherworldly Familiar** | AU, General | Nivel 4, Dote Familiar Friend | característica |  |  |  | Parcial | la resistencia y el paso entre objetos del familiar |
+| **Otherworldly Familiar** | AU, General | Nivel 4, Dote Familiar Friend | característica |  |  | `companeros` `elegirDote` | Parcial | el paso entre objetos del familiar (Phase Walk): sale en su ficha y se mueve a mano |
 | **Piercer** | XPHB, General | Nivel 4 | característica |  |  | `atajosDano` `pasivasDote` | Completa |  |
 | **Poisoner** | XPHB, General | Nivel 4 | característica | 3 a 6, manual | Untar una dosis, Ha herido | competencias o idiomas; `efectosDotes` `herramientasManual` `pasivasDote` `plantillasTienda` | Completa |  |
 | **Polearm Master** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  | Polearm Master | `efectosDotes` | Completa |  |
 | **Portal Jumper** | AU, Origen |  | tipo de daño | 3 a 6, descanso largo | Portal Jumper | `efectosDotes` `rasgosAuto` | Completa |  |
-| **Potent Dragonmark** | EFA, General | Nivel 4 | característica | 1, descanso corto | Potent Dragonmark | `efectosDotes` | Parcial | sin espacios de conjuro no tiene efecto en la app |
+| **Potent Dragonmark** | EFA, General | Nivel 4 | característica | 1, descanso corto | Potent Dragonmark | `efectosDotes` `pagosDote` | Completa |  |
 | **Protection** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  | Protection | `atajosTirada` `efectosDotes` | Completa |  |
 | **Purple Dragon Commandant** | FRHoF, General | Nivel 4, Dote Purple Dragon Rook; o Competencia con armas marciales | característica | 3 a 6, descanso largo | Purple Dragon Commandant | `efectosDotes` `pasivasDote` | Completa |  |
 | **Purple Dragon Rook** | FRHoF, Origen |  | 1 habilidades | 1, descanso largo | Purple Dragon Rook | `efectosDotes` `iniciativaRasgos` | Completa |  |
 | **Putrefy** | ABH, General | Nivel 4 | característica | 1, descanso corto | Putrefy | `efectosDotes` | Completa |  |
 | **Rebuke** | ABH, General | Nivel 4 | característica | 1, descanso corto | Rebuke | `efectosDotes` | Completa |  |
 | **Resilient** | XPHB, General | Nivel 4 | característica |  |  | `compendio` | Completa |  |
-| **Ritual Caster** | XPHB, General | Nivel 4, INT 13; o Nivel 4, SAB 13; o Nivel 4, CAR 13 | característica, conjuros |  |  | conjuros en la ficha | Parcial | Quick Ritual (lanzar un ritual con su tiempo normal, una vez al día) |
+| **Ritual Caster** | XPHB, General | Nivel 4, INT 13; o Nivel 4, SAB 13; o Nivel 4, CAR 13 | característica, conjuros | 1, descanso largo | Ritual Caster | conjuros en la ficha; `efectosDotes` `pagosDote` | Completa |  |
 | **Savage Attacker** | XPHB, Origen |  |  |  |  | `atajosDano` | Completa |  |
 | **Second Skin** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento |  | Se da el detonante, La he fallado, Sin usos: aturdido | conjuros en la ficha; `efectosDotes` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
 | **Sentinel** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  |  | `contraataque` `efectosDotes` `pasivasRaza` | Completa |  |
@@ -310,7 +310,7 @@
 | **Survivor** | RHW, Origen |  |  | 1, descanso largo | Survivor | `efectosDotes` `iniciativaRasgos` `pasivasNivel` `respuestasRasgo` | Completa |  |
 | **Symbiotic Being** | RHW, Dracomarca | Campaña de Ravenloft | 1 habilidades, idioma | 3 a 6, descanso largo | He sacado un 1, La he fallado | competencias o idiomas; `efectosDotes` `respuestasRasgo` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
 | **Tavern Brawler** | XPHB, Origen |  |  |  | Tavern Brawler | competencias o idiomas; `efectosDotes` `hoja` | Parcial | un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa) |
-| **Telekinetic** | XPHB, General | Nivel 4 | característica |  | Telekinetic | conjuros en la ficha; `efectosDotes` | Parcial | mover la ficha: se arrastra en el mapa; los 30 pies de más de Mage Hand |
+| **Telekinetic** | XPHB, General | Nivel 4 | característica |  | Telekinetic | conjuros en la ficha; `efectosDotes` `pasivasDote` | Parcial | mover la ficha: se arrastra en el mapa |
 | **Telepathic** | XPHB, General | Nivel 4 | característica |  |  | conjuros en la ficha; `pasivasDote` | Completa |  |
 | **Thrown Weapon Fighting** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | `estilosCombate` | Completa |  |
 | **Tireless Reveler** | ABH, Origen |  |  | 3 a 6, descanso corto | Tireless Reveler | `efectosDotes` | Completa |  |

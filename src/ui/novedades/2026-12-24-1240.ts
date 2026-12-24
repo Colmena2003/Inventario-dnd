@@ -8,6 +8,7 @@ export default {
     { tipo: 'nuevo', texto: 'Los conjuros que da una dote (Magic Initiate, Fey-Touched, Ritual Caster…) se eligen en una tabla con icono, nombre, escuela, alcance y qué hace cada uno. Te avisa si ya lo tienes por otro lado.' },
     { tipo: 'cambio', texto: 'El mismo menú para elegir dote al crear el personaje, al subir de nivel y desde la ficha: pide todo lo que la dote deja elegir y no te deja seguir si falta algo.' },
     { tipo: 'cambio', texto: 'Lo que una dote deja cambiar en cada descanso (un arma, una resistencia, una habilidad) se cambia desde tu ficha.' },
+    { tipo: 'nuevo', texto: 'Potent Dragonmark prepara los conjuros de tu marca y su espacio sale al lanzarlos. El ritual rápido de Ritual Caster (2024) sale en el mismo sitio. Superior Technique te pide la maniobra.' },
     { tipo: 'arreglo', texto: 'Los personajes que ya tenían dotes las ganan sin hacer nada. Los usos se ponen al día con el próximo descanso largo.' },
   ],
 } satisfies Novedad;

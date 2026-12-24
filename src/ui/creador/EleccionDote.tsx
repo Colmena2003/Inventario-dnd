@@ -35,12 +35,12 @@ interface Props { x: EntradaCompendio; valor?: Eleccion; onCambio: (v: Eleccion)
 export function OpcionDeDote({ x, valor = {}, onCambio, opciones = [], usadas = [], icono }: Props & { opciones?: readonly EntradaOpcion[]; usadas?: readonly string[]; icono?: (opcion: string) => ReactNode }) {
   const o = pideOpcion(x);
   if (!o) return null;
-  const n = o.cuantas ?? 1, elegidas = elegidasDote(o, valor);
+  const n = o.cuantas ?? 1, elegidas = elegidasDote(o, valor), pide = elegidas.map((e) => o.piden?.[e]).find(Boolean);
   return (
     <Grupo titulo={o.titulo}>
       <Selector
         max={n} cosa={['opción', 'opciones']} elegidos={elegidas}
-        onCambio={(ids) => onCambio(n === 1 ? { ...valor, opcion: ids[0] } : { ...valor, opcionesDote: ids })}
+        onCambio={(ids) => onCambio(n === 1 ? { ...valor, opcion: ids[0], doteOpcion: undefined } : { ...valor, opcionesDote: ids })}
         piezas={o.opciones.map((nombre) => ({
           id: nombre, nombre, icono: icono?.(nombre) ?? <IconoOpcion o={{ nombre }} />, texto: textoOpcionDote(x, opciones, nombre), bloqueado: usadas.includes(nombre) ? 'Ya la eligió al coger esta dote antes' : null,
         }))}
@@ -51,6 +51,8 @@ export function OpcionDeDote({ x, valor = {}, onCambio, opciones = [], usadas = 
           {o.car.map((c) => <button key={c} type="button" role="radio" aria-checked={valor.carOpcion === c} className={`chip ${valor.carOpcion === c ? 'on' : ''}`} onClick={() => onCambio({ ...valor, carOpcion: c })}>{ABREV_CAR[c]}</button>)}
         </div>
       )}
+      {/* Lo que pide la opción elegida: la maniobra de Superior Technique */}
+      {pide && <OpcionDeDote x={{ ...x, eligeOpcion: pide } as EntradaCompendio} valor={valor.doteOpcion} opciones={opciones} onCambio={(doteOpcion) => onCambio({ ...valor, doteOpcion })} />}
     </Grupo>
   );
 }

@@ -28,7 +28,7 @@ export function reservaSuperioridad(p: Pick<Personaje, 'habilidades' | 'clases'>
   const todas = (p.habilidades ?? []).flatMap((h): ReservaSuperioridad[] => {
     if (h.conjuro) return [];
     if (esSuperioridad(h.nombre)) return [{ h, max: dadosSuperioridad(n), dado: dadoSuperioridad(n) }];
-    return esDadoSuelto(h.nombre) || esDadoSuelto(h.opcionElegida ?? '') ? [{ h, max: 1, dado: '1d6' }] : [];
+    return esDadoSuelto(h.nombre) || (esDadoSuelto(h.opcionElegida ?? '') && !p.habilidades!.some((x) => x.origen && x.origen === h.compendioId && esDadoSuelto(x.nombre))) ? [{ h, max: 1, dado: '1d6' }] : [];
   }).sort((a, b) => Number(b.dado.slice(2)) - Number(a.dado.slice(2)));
   return todas.find((r) => (r.h.usos ?? r.max) > 0) ?? todas[0] ?? null;
 }

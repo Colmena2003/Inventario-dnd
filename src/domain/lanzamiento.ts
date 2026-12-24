@@ -41,6 +41,8 @@ import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
 import type { UsoAtajo } from './atajosTirada';
+import { alLanzarGratis, gratisDeDote, hablaConMonstruos, monstruosidadTonta } from './conjurosDeDote';
+import type { PagoDote } from './pagosDote';
 import { ajusteCura, alcanceConDotes, ajusteDanoConjuro, conAjuste, precisionElfica, resistenciasIgnoradas, temporalesGanados } from './pasivasDote';
 import { nivelTotal, primerNombre } from './reglas';
 import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
@@ -302,6 +304,8 @@ export interface EleccionLanzamiento {
   ritual?: boolean;
   /** Con uno de sus lanzamientos gratis (los de un objeto): no gasta espacio. */
   gratis?: boolean;
+  /** Lo paga una dote: el espacio de Potent Dragonmark o el ritual rápido (pagosDote.ts). */
+  dote?: PagoDote;
   /** Personajes elegidos: los objetivos o, en una zona, los aliados atrapados. */
   objetivos: string[];
   /**
@@ -342,6 +346,7 @@ export interface PlanLanzamiento {
   pacto?: boolean;
   ritual?: boolean;
   gratis?: boolean;
+  dote?: PagoDote;
   concentracion: boolean;
   curas: { personajeId: string; n: number; soloCaidos?: boolean }[];
   temporales: { personajeId: string; n: number }[];
@@ -385,8 +390,8 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   // [5e] Forma salvaje (2014 y 2024): «You can't cast spells»
   // salvo desde el nivel 18 de druida (Beast Spells)
   if (p.forma && !lanzaEnForma(p)) return `${p.forma.conjuro ? 'Convertido en' : 'En forma salvaje:'} ${p.forma.ficha.nombre} no se pueden lanzar conjuros`;
-  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionPj(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
-    if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
+  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionPj(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis && o.dote === el.dote)) {
+    if (h.conjuro.innato || el.gratis || el.dote) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }
   const o = objetivosDe(h);
@@ -444,7 +449,8 @@ function tirarRayos(rayos: Rayo[], quien: { quien: string; nombre: string; estil
 }
 
 /** Prepara el lanzamiento: comprueba que se pueda, tira todos los dados y decide qué le pasa a cada uno. */
-export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar: (caras: number) => number = azar): ResultadoLanzamiento {
+export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, generar: (caras: number) => number = azar): ResultadoLanzamiento {
+  const el0 = { ...eleccion, hechizo: gratisDeDote(eleccion.hechizo, eleccion.gratis) };
   const motivo = motivoNoLanzar(e, el0);
   if (motivo) return { ok: false, motivo };
   // Con la forma elegida, el conjuro ya es el de esa forma
@@ -476,17 +482,17 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   const elegidos = obj.tipo === 'yo' ? [p.id] : obj.tipo === 'enemigo' ? [] : el.objetivos;
   const dePj = (id: string) => e.personajes.find((x) => x.id === id)!;
   // Las criaturas (o, contra enemigos, también personajes) que reciben su efecto además de los personajes elegidos
-  const requisito = requisitoTipo(h.descripcion);
+  const requisito = requisitoTipo(h.descripcion), monstruos = hablaConMonstruos(p, h.nombre);
   const candidatos = (el.criaturas ?? []).filter((id) => esActor(e, id));
   const tr = transformacionDe(h);
-  const sinEfecto = candidatos.map((id) => [id, motivoTipo(e, id, requisito) ?? (tr ? motivoNoAfecta(e, tr, id) : null)] as const).filter(([, m]) => !!m);
+  const sinEfecto = candidatos.map((id) => [id, (monstruos && monstruosidadTonta(e, id) ? null : motivoTipo(e, id, requisito)) ?? (tr ? motivoNoAfecta(e, tr, id) : null)] as const).filter(([, m]) => !!m);
   const otros = candidatos.filter((id) => !sinEfecto.some(([x]) => x === id));
   // De un personaje, su nombre de pila; de una criatura, el entero («Lobo 2»), que si no se confunden
   const nombreDe = (id: string) => { const a = actorDe(e, id); return a?.tipo === 'personaje' ? primerNombre(a.nombre) : a?.nombre ?? '?'; };
   const icono = h.iconoUrl ? { iconoUrl: h.iconoUrl } : {};
 
   const plan: PlanLanzamiento = {
-    id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel, ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), ...(el.gratis ? { gratis: true } : {}), concentracion: !!c.concentracion,
+    id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel, ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), ...(el.gratis ? { gratis: true } : {}), ...(el.dote ? { dote: el.dote } : {}), concentracion: !!c.concentracion,
     curas: [], temporales: [], efectos: [], quitar: [], dados: [], ataques: [], tarjeta: null, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), texto: '',
     ...(mm.uso ? { metamagia: { uso: mm.uso, ...(mm.acelerado ? { acelerado: true as const } : {}), ...(mm.gratis ? { gratis: true as const } : {}) } } : {}),
   };
@@ -1058,6 +1064,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   if (dosPasos) plan.tarjetaTras = { ...comun, tiradas: [], objetivos: [], paso: 'salvacion', ...pasoSalvacion };
   const nombres = objetivosTarjeta.map((x) => x.nombre);
   plan.texto = `${h.nombre}${el.modo ? ` (${el.modo}${el.elegido ? `, ${el.elegido}` : ''})` : el.elegido ? ` (${el.elegido})` : ''}${nivel && !activa ? ` a nivel ${nivel}` : ''}${el.ritual ? ' como ritual' : ''}${nombres.length ? `: ${nombres.join(', ')}` : ''}`;
+  alLanzarGratis(plan, h, p);
   return { ok: true, plan };
 }
 
@@ -1181,7 +1188,7 @@ export function aplicarDanoConjuro(e: Estado, entradaId: string, respuestas: Ent
 
 /** Aplica un lanzamiento preparado. Puro y repetible; falla si ya no queda el espacio (otro cambio lo gastó antes). */
 export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
-  let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual, gratis: plan.gratis });
+  let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual, gratis: plan.gratis, dote: plan.dote });
   // La desventaja que era para su siguiente salvación contra un conjuro suyo (Eldritch Strike) se gasta con esta
   r = gastarSalvaPeor(r, plan.lanzadorId, [plan.tarjeta, plan.tarjetaTras].flatMap((t) => (t && !t.repeticion ? t.objetivos.filter((x) => x.salvacion || x.pendiente).map((x) => x.personajeId) : [])));
   // [5e] Una concentración nueva acaba con la anterior, en todos sus objetivos

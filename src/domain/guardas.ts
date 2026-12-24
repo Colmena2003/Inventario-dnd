@@ -5,6 +5,7 @@
 //     crea una vez por descanso largo. El daño va primero al escudo y lo que sobra, a los PV temporales y a los PV.
 //   · Bastion of Law: tantos d8 como puntos de hechicería. Los gasta quien lo lleva al recibir daño (proteger.ts).
 
+import type { PagoDote } from './pagosDote';
 import { conPersonaje } from './conPersonaje';
 import { edicionPj } from './ediciones';
 import { hoja } from './hoja';
@@ -65,10 +66,10 @@ export function reponerGuarda(e: Estado, personajeId: string, n: number): Estado
  * Tras lanzar un conjuro: si es una abjuración de nivel 1 o más, su escudo sale o se repone el doble del nivel. En 2014
  * basta con lanzarla (y cuenta el nivel del conjuro lanzado); en 2024 hace falta gastar un espacio.
  */
-export function guardaAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { nivel: number; ritual?: boolean; gratis?: boolean }): Estado {
+export function guardaAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { nivel: number; ritual?: boolean; gratis?: boolean; dote?: PagoDote }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   if (!p || !h.conjuro || h.conjuro.nivel < 1 || !/abjura/i.test(h.conjuro.escuela ?? '')) return e;
-  const conEspacio = !con.ritual && !con.gratis && !h.conjuro.innato;
+  const conEspacio = !con.ritual && !con.gratis && con.dote !== 'ritual' && !h.conjuro.innato;
   if (edicionPj(e, p) === '2024' && !conEspacio) return e;
   return reponerGuarda(e, personajeId, 2 * Math.max(h.conjuro.nivel, conEspacio ? con.nivel : 0));
 }

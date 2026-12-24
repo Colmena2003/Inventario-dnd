@@ -6,6 +6,7 @@
 
 import { tipoDano } from './actor';
 import type { AjusteDados } from './dados';
+import { marcaMayor } from './conjurosDeDote';
 import { edicionPj, type Edicion } from './ediciones';
 import { edicionDeRasgo } from './iniciativaRasgos';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
@@ -167,9 +168,12 @@ export function concentracionDeConjuracion(p: ConRasgos, mod: Record<Caracterist
 
 /**
  * Spell Sniper en un conjuro con tirada de ataque: 2014, «the spell's range is doubled» (el toque no es una distancia); 2024,
- * +60 pies si llega al menos a 10.
+ * +60 pies si llega al menos a 10. Telekinetic en Mage Hand: +30 pies; en 2014, solo «if you already know this spell».
+ * Greater Mark of Finding: el Hunter's Mark sin espacio (`gratis`), «the range of the spell is doubled».
  */
-export function alcanceConDotes<A extends { tipo: string; pies?: number }>(p: ConRasgos | undefined, ed: Edicion, h: Pick<HabilidadPj, 'tiradas'>, alc: A): A {
+export function alcanceConDotes<A extends { tipo: string; pies?: number }>(p: ConRasgos | undefined, ed: Edicion, h: Pick<HabilidadPj, 'tiradas'> & Partial<Pick<HabilidadPj, 'nombre' | 'origen'>>, alc: A, gratis?: boolean): A {
+  if (p && alc.pies && norm(h.nombre ?? '') === 'mage hand' && doteDe(p, /^telekinetic$/) && (ed === '2024' || !h.origen?.startsWith('dote:telekinetic'))) return { ...alc, pies: alc.pies + 30 };
+  if (p && alc.pies && marcaMayor(p, h, gratis)) return { ...alc, pies: alc.pies * 2 };
   if (!p || !h.tiradas?.some((t) => t.tipo === 'ataque') || !doteDe(p, /^spell sniper$/)) return alc;
   const pies = alc.pies;
   if (!pies || alc.tipo !== 'distancia') return alc;

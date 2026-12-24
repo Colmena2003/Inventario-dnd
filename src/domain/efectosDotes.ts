@@ -3,6 +3,8 @@
 // cambia una tirada ya hecha, en respuestasRasgo.ts y atajosDano.ts; lo que se ofrece al recibir un golpe, en proteger.ts
 // y contraataque.ts.
 
+import { resistenciasDeFamiliar } from './elegirDote';
+import { nivelDeMarca } from './pagosDote';
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { alMenos1, conSuma, desventaja, efecto, ESTE_TURNO, estado, golpe, hastaTurno, inspira, invisible, marca, nota, temporales, tiempo, ventaja } from './piezasRasgo';
 import { total } from './dados';
@@ -180,7 +182,10 @@ export const REGLAS_DOTES: Regla[] = [
     pon: ({ ed, pb, e }) => (ed === '2024'
       ? { lema: `Con un kit de sanador: el herido a 5 pies gasta un dado de golpe y recupera lo que salga +${pb}`, objetivos: 'aliado', tipoDados: 'curacion', dadoGolpe: { de: 'objetivo', mas: pb } }
       // [2014] 1d6 + 4 + sus dados de golpe: tantos como su nivel, y cada uno con el suyo
-      : e.personajes.length ? { lema: 'Con un kit de sanador: 1d6+4 PV más el nivel de quien curas (una vez por descanso cada uno)', objetivos: 'aliado', tipoDados: 'curacion', dados: '1d6+4', masNivelObjetivo: true } : { lema: '', objetivos: 'aliado' }),
+      : e.personajes.length ? [
+        { id: 'curar', texto: 'Curar', lema: 'Con un kit de sanador: 1d6+4 PV más el nivel de quien curas (una vez por descanso cada uno)', objetivos: 'aliado', tipoDados: 'curacion', dados: '1d6+4', masNivelObjetivo: true },
+        { id: 'estabilizar', texto: 'Estabilizar', lema: 'Con un kit de sanador, a quien está a 0 PV: queda estable y recupera 1 PV', objetivos: 'aliado', tipoDados: 'curacion', dados: '1', soloCaidos: true },
+      ] : { lema: '', objetivos: 'aliado' }),
   },
   {
     nombre: /^boon of recovery$/, usos: () => ({ max: 10, recarga: 'Descanso largo' }),
@@ -538,7 +543,7 @@ export const REGLAS_DOTES: Regla[] = [
       { ...golpe('A quien te golpea cuerpo a cuerpo con las llamas encendidas: 1d4 de fuego', '1d4', 'fuego'), id: 'quema', texto: 'Quemar a quien te golpea', sinAccion: true },
     ],
   },
-  { nombre: /^elemental familiar$/, pon: (x) => ({ lema: 'Tu familiar, a 120 pies o menos, estalla con su reacción: los que estén a 5 pies de él salvan DES o reciben 2d4 del tipo que elegiste y, si son Medianos o menores, caen', objetivos: 'enemigo', varias: true, dados: '2d4', tipoDados: 'dano', etiqueta: 'del familiar', salvacion: { car: 'des', cd: x.hj().conjuros?.cd.total ?? 8 + x.pb + mejorMental(x), exito: 'no le afecta' }, condicion: 'Derribado', recurso: 'adicional' }) },
+  { nombre: /^elemental familiar$/, pon: (x) => ({ lema: 'Tu familiar, a 120 pies o menos, estalla con su reacción: los que estén a 5 pies de él salvan DES o reciben 2d4 de su energía y, si son Medianos o menores, caen', objetivos: 'enemigo', varias: true, dados: '2d4', tipoDados: 'dano', etiqueta: resistenciasDeFamiliar((x.p.habilidades ?? []).filter((h) => norm(h.nombre) === 'elemental familiar'))[0] ?? 'del familiar', salvacion: { car: 'des', cd: x.hj().conjuros?.cd.total ?? 8 + x.pb + mejorMental(x), exito: 'no le afecta' }, condicion: 'Derribado', recurso: 'adicional' }) },
   { nombre: /^telekinetic$/, pon: (x) => ({ lema: 'Una criatura a 30 pies salva FUE o la mueves 5 pies, hacia ti o al revés', objetivos: 'enemigo', salvacion: { car: 'fue', cd: 8 + x.pb + mejorMental(x), exito: 'no se mueve' }, pendiente: 'si falla, muévela 5 pies.' }) },
   // ── Turnos y equipo ──
   { nombre: /^dwarven fortitude$/, usos: SIN_USOS, pon: ({ hj }) => ({ lema: 'Al Esquivar: gastas un dado de golpe y te curas lo que salga más tu CON', objetivos: 'yo', sinAccion: true, tipoDados: 'curacion', dadoGolpe: { de: 'yo', mas: hj().mod.con } }) },
@@ -633,10 +638,12 @@ export const REGLAS_DOTES: Regla[] = [
   {
     // [2024] «You have one extra spell slot to cast the spells granted by your Dragonmark feat… half your level (round up), to a maximum of level 5»
     nombre: /^potent dragonmark$/, usos: () => ({ max: 1, recarga: 'Descanso corto' }),
-    pon: (x) => {
-      const max = Math.min(5, Math.ceil(nivelTotal(x.p) / 2)), c = ultimoConjuro(x), n = c?.nivel ?? 0;
-      return { lema: n && n <= max ? `${c!.h.nombre} sale del espacio de tu marca (nivel ${max}): recuperas el de nivel ${n}` : `Tras lanzar un conjuro de tu marca con un espacio de nivel ${max} o menos: lo paga el espacio de la marca y recuperas el tuyo`, objetivos: 'yo', sinAccion: true, ...(n && n <= max ? { repone: { espacios: [n] } } : { repone: { espacios: [max] }, bloqueo: `Lanza antes un conjuro de tu marca con un espacio de nivel ${max} o menos` }) };
-    },
+    pon: ({ p }) => ({ lema: `Un espacio de nivel ${nivelDeMarca(p)} para los conjuros de tu marca: sale al lanzarlos`, objetivos: 'yo', sinAccion: true, bloqueo: 'Lanza un conjuro de tu marca y elige «Marca»' }),
+  },
+  {
+    // [2024] Quick Ritual: «cast a Ritual spell that you have prepared using its regular casting time… doesn't require a spell slot»
+    nombre: /^ritual caster$/, ed: '2024', usos: UNA_LARGO,
+    pon: () => ({ lema: 'Un ritual preparado con su tiempo normal y sin espacio: sale al lanzarlo', objetivos: 'yo', sinAccion: true, bloqueo: 'Lanza un ritual que tengas preparado y elige «Ritual rápido»' }),
   },
   {
     nombre: /^greater mark of scribing$/, usos: UNA_LARGO,

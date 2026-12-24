@@ -123,6 +123,8 @@ export interface EfectoTemporal {
   modificadores: Modificador[];
   duracion: Duracion;
   concentracion?: boolean;
+  /** El daño no le hace perder esa concentración (Child of the Sun). Lo lleva el efecto de quien se concentra. */
+  firme?: true;
   /** De dónde sale: el objeto usado o quién lo lanzó. */
   origen?: string;
   /** Personaje que lo lanzó: si pierde la concentración, se acaba en todos sus objetivos. */

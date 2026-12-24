@@ -11,7 +11,7 @@ import type { Habilidad, HabilidadPj, Modificador } from './tipos';
 const RESISTIBLES = ['ácido', 'frío', 'fuego', 'relámpago', 'necrótico', 'veneno', 'psíquico', 'radiante', 'trueno'];
 const mayuscula = (s: string) => s.charAt(0).toLocaleUpperCase('es') + s.slice(1);
 
-interface Def { nombre: RegExp; titulo: string; cuantas: number; opciones: OpcionRaza[]; /** Qué modificador guarda lo elegido al crear. */ objetivo?: Modificador['objetivo']; aTexto?: (nombre: string) => string; deTexto?: (texto: string) => string }
+interface Def { nombre: RegExp; titulo: string; cuantas: number; opciones: OpcionRaza[]; /** Qué modificador guarda lo elegido al crear. */ objetivo?: Modificador['objetivo']; aTexto?: (nombre: string) => string; deTexto?: (texto: string) => string; /** Se elige al lanzar el conjuro, no tras un descanso: se cambia cuando se quiera. */ alLanzar?: true }
 
 const PERICIA: Omit<Def, 'nombre'> = {
   titulo: 'Tu habilidad con pericia hasta el próximo descanso largo', cuantas: 1, objetivo: 'pericia',
@@ -31,6 +31,9 @@ const DEFS: Def[] = [
     nombre: /^boon of energy resistance$/, titulo: 'Tus dos resistencias hasta el próximo descanso largo', cuantas: 2, objetivo: 'resistencia',
     opciones: RESISTIBLES.map((t) => ({ nombre: mayuscula(t), texto: '' })), aTexto: (n) => n.toLocaleLowerCase('es'), deTexto: mayuscula,
   },
+  // «When you cast the Find Familiar spell, choose…»: vale para el próximo familiar (companeros.ts)
+  { nombre: /^elemental familiar$/, titulo: 'La energía de tu próximo familiar', cuantas: 1, alLanzar: true, opciones: ['ácido', 'frío', 'fuego', 'relámpago', 'trueno'].map((t) => ({ nombre: mayuscula(t), texto: 'Resistencia y estallido' })) },
+  { nombre: /^otherworldly familiar$/, titulo: 'La resistencia de tu próximo familiar', cuantas: 1, alLanzar: true, opciones: ['necrótico', 'veneno', 'psíquico', 'radiante', 'trueno'].map((t) => ({ nombre: mayuscula(t), texto: '' })) },
 ];
 
 // Weapon Master también existe en 2014 y allí no elige maestría: la edición, por su ficha del compendio
@@ -50,7 +53,9 @@ export function eleccionesDeDote(h: HabilidadPj): EleccionRaza[] {
 }
 
 /** ¿Se vuelve a elegir tras cada descanso largo? */
-export const esDoteDelDescanso = (h: HabilidadPj): boolean => !!defDe(h);
+export const esDoteDelDescanso = (h: HabilidadPj): boolean => { const d = defDe(h); return !!d && !d.alLanzar; };
+/** Las resistencias que Elemental Familiar y Otherworldly Familiar dan al familiar que se invoque ahora. */
+export const resistenciasDeFamiliar = (habs: readonly HabilidadPj[] = []): string[] => habs.flatMap((h) => { const d = defDe(h); return d?.alLanzar ? guardadas(h, d).map((n) => n.toLocaleLowerCase('es')) : []; });
 
 /** Lo que cambia en la hoja lo elegido. La maestría la lee maestrias.ts. */
 export function modsElegidosDote(h: HabilidadPj): Modificador[] {

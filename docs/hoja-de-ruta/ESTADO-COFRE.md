@@ -57,8 +57,13 @@ Una por una, con lo que se elige, los usos, los botones y lo que queda a mano: `
   tirado), `elegirDote.ts` (lo que se elige en la ficha o en cada descanso). `dotePrueba.ts` monta un personaje con cualquier dote.
 - **Pantallas:** un solo menú de dote al crear, al subir y en la ficha (`EleccionDote.tsx`); los conjuros de una dote, en una tabla
   con icono, nombre y datos (`VentanaConjuros.tsx`), que usan también las razas y la subida.
-- **A mano:** sobre todo empujones y cambios de sitio en el mapa, el familiar y la montura. La forma de Boon of Fluid Forms la pone el
-  Máster. Superior Technique cogida con Fighting Initiate no deja elegir la maniobra. En fichas antiguas con Magic Initiate repetido no
+- **Segunda pasada:** Superior Technique pide su maniobra (`piden` en `EleccionOpcionDote`). `pagosDote.ts`: el espacio de Potent
+  Dragonmark y el ritual rápido de Ritual Caster (2024) salen al lanzar, junto a los espacios; Potent Dragonmark tiene además
+  siempre preparados los conjuros de su marca, que antes no ponía. `conjurosDeDote.ts`: concentración de Child of the Sun, Enclave
+  Magic y Boon of Revelry, Hunter's Mark de Greater Mark of Finding, monstruosidades con Mark of Handling (antes salía «no le
+  afecta»). La resistencia del familiar se elige en la ficha. Quedan 60 parciales (eran 69).
+- **A mano:** sobre todo empujones y cambios de sitio en el mapa, la montura y dónde está el familiar. La forma de Boon of Fluid Forms la pone
+  el Máster. Quien ya tenía Superior Technique añade su maniobra desde el compendio. En fichas antiguas con Magic Initiate repetido no
   se sabe qué lista se usó, así que no se bloquea.
 
 ### 2026-12-24 · Sacar el personaje o el grupo en texto, para una IA

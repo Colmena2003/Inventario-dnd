@@ -24,7 +24,7 @@ interface Entrada { id: string; nombre: string; version: Edicion; fuente: string
 const HACE: (keyof OpcionRasgo)[] = ['dados', 'salvacion', 'efecto', 'efectoFallo', 'condicion', 'condicionYo', 'comunes', 'dadoGolpe', 'quita', 'pendiente', 'repone', 'temporales', 'gastaPies', 'ataques', 'mueve'];
 
 /** Los que hacen lo suyo dentro de otra cosa: la orden del familiar sale en su conjuro (companeros.ts). */
-const EN_OTRO_SITIO = { 'Investment of the Chain Master': 'companeros.ts', 'Animal Enhancement': 'elegirRaza.ts: aquí aún no ha elegido mejora (rasgosRaza.test.ts)' };
+const EN_OTRO_SITIO = { 'Investment of the Chain Master': 'companeros.ts', 'Animal Enhancement': 'elegirRaza.ts: aquí aún no ha elegido mejora (rasgosRaza.test.ts)', 'Potent Dragonmark': 'pagosDote.ts: sale al lanzar', 'Ritual Caster': 'pagosDote.ts: sale al lanzar' };
 
 function vacios(cat: 'raza' | 'dote' | 'opcion'): { total: number; vacios: string[] } {
   const e: Estado = estadoInicial();

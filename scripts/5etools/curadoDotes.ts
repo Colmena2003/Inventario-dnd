@@ -4,6 +4,7 @@
 
 import type { Modificador } from '../../src/domain/tipos';
 import type { CuradaDote } from './dotes';
+import { MANIOBRAS, UNA_MANIOBRA } from './maniobras';
 
 const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
 const vent = (texto: string, aplicaA?: Modificador['aplicaA']): Modificador => ({ objetivo: 'ventaja', texto, ...(aplicaA ? { aplicaA } : {}) });
@@ -21,7 +22,7 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Martial Adept@2014': {
     eligeOpcion: {
       titulo: 'Tus maniobras', deClase: true, cuantas: 2,
-      opciones: ['Ambush', 'Bait and Switch', 'Brace', "Commander's Strike", 'Commanding Presence', 'Disarming Attack', 'Distracting Strike', 'Evasive Footwork', 'Feinting Attack', 'Goading Attack', 'Grappling Strike', 'Lunging Attack', 'Maneuvering Attack', 'Menacing Attack', 'Parry', 'Precision Attack', 'Pushing Attack', 'Quick Toss', 'Rally', 'Riposte', 'Sweeping Attack', 'Tactical Assessment', 'Trip Attack'],
+      opciones: MANIOBRAS,
     },
     usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Un dado de superioridad d6, aparte de los que tenga de otra fuente')], parcial: true,
   },
@@ -91,6 +92,7 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
     eligeOpcion: {
       titulo: 'Tu estilo de combate', deClase: true,
       opciones: ['Archery', 'Blind Fighting', 'Defense', 'Dueling', 'Great Weapon Fighting', 'Interception', 'Protection', 'Superior Technique', 'Thrown Weapon Fighting', 'Two-Weapon Fighting', 'Unarmed Fighting'],
+      piden: { 'Superior Technique': UNA_MANIOBRA },
     },
     modificadores: [nota('Al llegar a un nivel con mejora de característica, puede cambiar el estilo por otro del guerrero que no tenga')],
   },

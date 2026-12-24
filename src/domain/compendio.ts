@@ -160,6 +160,8 @@ export interface EleccionOpcionDote {
    * Metamagic Adept, Eldritch Adept): cada elegida llega a la ficha como su propio rasgo (`rasgosDeOpcionesDote`).
    */
   deClase?: boolean;
+  /** Lo que piden a su vez algunas de esas opciones (Superior Technique, su maniobra): va en `Eleccion.doteOpcion`. */
+  piden?: Record<string, EleccionOpcionDote>;
   /** La característica con la que lanza los conjuros de la opción, a elegir entre estas (Eldritch Adept: INT, SAB o CAR). */
   car?: Caracteristica[];
   /**
@@ -176,7 +178,7 @@ export function doteDeOpcion(dotes: readonly EntradaDote[], x: EntradaCompendio,
 }
 
 /** Las opciones elegidas de una dote: una (`opcion`) o varias (`opcionesDote`). */
-type ElegidoDote = Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>;
+type ElegidoDote = Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion' | 'doteOpcion'>;
 export const elegidasDote = (o: EleccionOpcionDote, el: ElegidoDote): string[] =>
   ((o.cuantas ?? 1) > 1 ? el.opcionesDote ?? [] : el.opcion ? [el.opcion] : []);
 
@@ -187,6 +189,7 @@ export function motivoOpcionDote(o: EleccionOpcionDote, el: ElegidoDote): string
   const ok = l.length === n && new Set(l).size === n && l.every((x) => o.opciones.includes(x));
   if (!ok) return `Elige ${n > 1 ? `${n}: ` : ''}${o.titulo.charAt(0).toLowerCase()}${o.titulo.slice(1)}`;
   if (o.car && !(el.carOpcion && o.car.includes(el.carOpcion))) return 'Elige con qué característica lanza sus conjuros';
+  for (const x of l) { const pide = o.piden?.[x], falta = pide && motivoOpcionDote(pide, el.doteOpcion ?? {}); if (falta) return `${x}: ${falta.charAt(0).toLowerCase()}${falta.slice(1)}`; }
   return null;
 }
 
@@ -205,10 +208,11 @@ export function rasgosDeOpcionesDote(
   /** Los conjuros fijos de la opción (Armor of Shadows da Mage Armor a voluntad), con la característica elegida: `rasgosDeConjuros`, que aquí no se importa. */
   conjurosDe?: (o: EntradaOpcion, ids: () => string, car?: Caracteristica) => HabilidadPj[],
 ): HabilidadPj[] {
-  if (x.categoria !== 'dote' || !x.eligeOpcion?.deClase || !el) return [];
+  if ((x.categoria !== 'dote' && x.categoria !== 'opcion') || !x.eligeOpcion?.deClase || !el) return [];
   return elegidasDote(x.eligeOpcion, el).flatMap((n) => {
     const o = opciones.find((y) => y.nombre === n && y.version === x.version);
-    return o ? [{ ...rasgoDeEntrada(o, ids()), origen: x.id }, ...(conjurosDe?.(o, ids, el.carOpcion) ?? [])] : [];
+    // Lo que pida la opción (la maniobra de Superior Technique) cuelga de ella, así que se va con ella si se cambia
+    return o ? [{ ...rasgoDeEntrada(o, ids(), el.doteOpcion), origen: x.id }, ...(conjurosDe?.(o, ids, el.carOpcion) ?? []), ...rasgosDeOpcionesDote(opciones, o, el.doteOpcion, ids, conjurosDe)] : [];
   });
 }
 
@@ -612,7 +616,7 @@ export interface Eleccion {
   opcionesDote?: string[];
   /** La característica de los conjuros de esas opciones, si la dote deja elegirla (`EleccionOpcionDote.car`). */
   carOpcion?: Caracteristica;
-  /** Lo que pide la dote que da la opción (Lessons of the First Ones con Skilled: sus habilidades). */
+  /** Lo que pide la dote que da la opción (Lessons of the First Ones con Skilled: sus habilidades) o la opción misma (Superior Technique). */
   doteOpcion?: Eleccion;
   /** El tamaño elegido, en las razas que dejan elegirlo («Tamaño a elegir: pequeño o mediano»: `tamanosAElegir`). */
   tamano?: Tamano;
@@ -898,7 +902,7 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
   // Repetir el mismo cambio sobre el último estado no la duplica
   if ((p.habilidades ?? []).some((h) => h.id === op.id)) return e;
   const rasgo = conExpertoSiYa(rasgoDeEntrada(x, op.id, op), x, p);
-  if (x.categoria === 'dote' && x.eligeOpcion?.deClase && !op.opcionesClase?.length) throw new Error('Aún se están cargando las opciones de clase: prueba otra vez');
+  if ((x.categoria === 'dote' || x.categoria === 'opcion') && x.eligeOpcion?.deClase && !op.opcionesClase?.length) throw new Error('Aún se están cargando las opciones de clase: prueba otra vez');
   // La dote que da la opción: desde aquí solo las que no piden nada más (las demás, al subir de nivel, con su menú)
   const sub = 'eligeOpcion' in x && x.eligeOpcion?.deDote ? doteDeOpcion(op.dotes ?? [], x, op) : undefined;
   if ('eligeOpcion' in x && x.eligeOpcion?.deDote && !sub) throw new Error('Aún se están cargando las dotes: prueba otra vez');

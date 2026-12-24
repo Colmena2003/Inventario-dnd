@@ -7,7 +7,7 @@ const filas = DOTES.map(filaDote);
 
 it('ninguna dote se queda solo descrita, y las parciales no suben', () => {
   expect(filas.filter((f) => f.estado === 'Solo descrita').map((f) => `${f.ed} ${f.nombre}`)).toEqual([]);
-  expect(filas.filter((f) => f.estado === 'Parcial').length).toBeLessThanOrEqual(69);
+  expect(filas.filter((f) => f.estado === 'Parcial').length).toBeLessThanOrEqual(60);
 });
 it('lo que se declara a mano es de dotes que existen, y ninguna está repetida', () => {
   const claves = new Set(DOTES.map((x) => `${x.version} ${x.nombre.replace(/'/g, '’')}`));
