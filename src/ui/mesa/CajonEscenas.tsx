@@ -66,9 +66,12 @@ export function CajonEscenas({ viendo, onVer, ajustando, onAjustes }: Props) {
     }
   };
 
-  const nuevaCarpeta = () => {
-    const nombre = window.prompt('Nombre de la carpeta')?.trim();
-    if (nombre) setNuevas((l) => [...l, nombre.slice(0, 40)]);
+  // El nombre de la carpeta nueva, mientras se escribe (null: no se está creando ninguna)
+  const [carpetaNueva, setCarpetaNueva] = useState<string | null>(null);
+  const crearCarpeta = () => {
+    const nombre = carpetaNueva?.trim();
+    if (nombre && !grupos.some((g) => g.carpeta === nombre)) setNuevas((l) => [...l, nombre]);
+    setCarpetaNueva(null);
   };
 
   return (
@@ -76,8 +79,15 @@ export function CajonEscenas({ viendo, onVer, ajustando, onAjustes }: Props) {
       <header className="esc-cab">
         <b>Escenas</b>
         {/* Arriba y fuera de la lista: con muchas escenas, siempre a mano */}
-        <button type="button" className="btn sec peq" onClick={nuevaCarpeta}>+ Carpeta</button>
+        <button type="button" className="btn sec peq" aria-expanded={carpetaNueva !== null} onClick={() => setCarpetaNueva((x) => (x === null ? '' : null))}>+ Carpeta</button>
         <button type="button" className="btn pri esc-nueva" onClick={() => setDialogo({})}><Icono d={UI.mas} size={14} />Escena nueva</button>
+        {carpetaNueva !== null && (
+          <form className="esc-carpeta-nueva" data-escape-propio onSubmit={(e) => { e.preventDefault(); crearCarpeta(); }}>
+            <input autoFocus value={carpetaNueva} maxLength={40} placeholder="Nombre de la carpeta" aria-label="Nombre de la carpeta" onChange={(e) => setCarpetaNueva(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setCarpetaNueva(null); } }} />
+            <button type="submit" className="btn sec peq" disabled={!carpetaNueva.trim()}>Crear</button>
+          </form>
+        )}
       </header>
       {grupos.filter((g) => g.carpeta).length > 1 && (
         <div className="esc-plegar">

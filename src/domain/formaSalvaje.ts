@@ -16,7 +16,7 @@
 // En las dos: no puede lanzar conjuros (lanzamiento.ts), pero no pierde la concentración.
 
 import { ataquesDeFicha } from './multiataque';
-import { modificador } from './reglas';
+import { clasesDeRegla, modificador } from './reglas';
 import { norm } from './texto';
 import { reglaForma } from './transformaciones';
 import type { Edicion } from './ediciones';
@@ -29,10 +29,10 @@ const DRUIDA = /druid/;
 const LUNA = /moon|luna/;
 
 /** Niveles de druida del personaje. */
-export const nivelDruida = (p: Pick<Personaje, 'clases'>) => p.clases.reduce((n, c) => (DRUIDA.test(norm(c.clase)) ? n + c.nivel : n), 0);
+export const nivelDruida = (p: Pick<Personaje, 'clases'>) => clasesDeRegla(p).reduce((n, c) => (DRUIDA.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
 /** Si es del Círculo de la Luna. */
-export const esLuna = (p: Pick<Personaje, 'clases'>) => p.clases.some((c) => DRUIDA.test(norm(c.clase)) && LUNA.test(norm(`${c.subclase ?? ''} ${c.subclaseId ?? ''}`)));
+export const esLuna = (p: Pick<Personaje, 'clases'>) => clasesDeRegla(p).some((c) => DRUIDA.test(norm(c.clase)) && LUNA.test(norm(`${c.subclase ?? ''} ${c.subclaseId ?? ''}`)));
 
 /** El rasgo «Wild Shape» / «Forma salvaje» por su nombre (no las mejoras ni la Forma salvaje de combate). */
 export const esRasgoForma = (nombre: string) => /^(wild shape|forma salvaje)$/.test(norm(nombre).replace(/\s*\(.*\)$/, ''));

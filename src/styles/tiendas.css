@@ -234,7 +234,7 @@
 }
 .esc-zona:hover:not(:disabled) .esc-brillo, .esc-zona:focus-visible .esc-brillo, .esc-zona.on .esc-brillo { border-color: rgba(255, 226, 150, .95); background: radial-gradient(ellipse at 50% 55%, rgba(255, 214, 130, .22), transparent 72%); }
 .esc-zona:hover .esc-placa, .esc-zona:focus-visible .esc-placa, .esc-zona.on .esc-placa { opacity: 1; }
-.esc-zona.off { cursor: not-allowed; background: rgba(8, 6, 4, .5); }
+.esc-zona.off { cursor: not-allowed; background: radial-gradient(closest-side, rgba(8, 6, 4, .6) 55%, transparent); }
 .esc-zona.off:hover .esc-placa { opacity: .75; filter: grayscale(1); }
 
 /* Pestañas de categoría, búsqueda y orden */

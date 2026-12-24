@@ -14,9 +14,11 @@ import { hoja } from '../../domain/hoja';
 import { conSigno } from '../../domain/reglas';
 import type { Estado } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
+import type { ClaseCasera, SubclaseCasera } from '../../domain/tiposCasero';
+import { ConHomebrew } from '../homebrew/ConHomebrew';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
-import { Esquinas, Icono } from '../piezas';
+import { CANDADO, Esquinas, Icono } from '../piezas';
 import { EdicionDelTexto } from '../TablasRasgo';
 import { PasoCaracteristicas } from './PasoCaracteristicas';
 import { PasoClase } from './PasoClase';
@@ -30,6 +32,7 @@ import { crearPersonajeGuiado as crearGuiado } from '../../domain/creador';
 import { subirNivel as subirNivelMotor } from '../../domain/progresion';
 import { bajarNivel, rehacerNivel } from '../../domain/rehacerNivel';
 import { registrarMotorCreador } from '../../store/motorCreador';
+import { preguntar } from '../preguntar';
 
 // El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
 registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor, bajarNivel, rehacerNivel });
@@ -197,15 +200,22 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
 
   const props: PropsPaso | null = cat && falta && lista ? { b, cat, cambiar, ir: setPaso, falta, lista } : null;
 
+  // Su homebrew va en el borrador hasta que se cree. Una clase nueva pasa a ser la inicial; una que ya estaba, conserva lo decidido
+  const guardarHomebrew = (c: ClaseCasera | SubclaseCasera, nueva: boolean) => {
+    const meter = <T extends { id: string }>(l: T[] | undefined, x: T) => (l?.some((y) => y.id === x.id) ? l.map((y) => (y.id === x.id ? x : y)) : [...(l ?? []), x]);
+    if ('dadoGolpe' in c) cambiar({ clasesCaseras: meter(b.clasesCaseras, c), ...(nueva ? { claseId: c.id, niveles: [] } : {}) });
+    else cambiar({ subclasesCaseras: meter(b.subclasesCaseras, c) });
+  };
+
   return (
-    <>
+    <ConHomebrew suyas={b} cat={cat} onGuardar={guardarHomebrew}>
       <div className="velo" onClick={onCerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="cw-t" className="panel cw" style={{ '--rc': b.color } as CSSProperties}>
         <Esquinas />
         <header className="cw-cab">
           <h2 id="cw-t">{destino ? destino.titulo : 'Nuevo personaje'}</h2>
           {b.edicion && !eligiendo && (
-            <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={() => { if (confirm('Cambiar la edición vacía la clase, el origen, los conjuros y el equipo elegidos. ¿Seguir?')) cambiar({ edicion: undefined }); }}>
+            <button type="button" className="cw-edicion-chip" title="Cambiar la edición de las reglas" onClick={async () => { if (await preguntar({ titulo: '¿Cambiar la edición?', texto: 'Se vacían la clase, el origen, los conjuros y el equipo elegidos.', confirmar: 'Cambiar la edición' })) cambiar({ edicion: undefined }); }}>
               Reglas {nombreEdicion(b.edicion)}{b.tasha ? ' · Tasha' : ''}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}
             </button>
           )}
@@ -215,7 +225,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
                 {et.map((x, n) => (
                   <li key={x.id} className={`${x.estado} ${x.id === paso ? 'actual' : ''}`}>
                     <button type="button" aria-current={x.id === paso ? 'step' : undefined} title={x.estado === 'noAplica' ? 'No aplica a este personaje' : x.estado === 'bloqueada' ? 'Bloqueada: depende de elegir antes la clase o el trasfondo' : x.estado === 'completa' ? 'Completa' : x.falta[0] ?? 'Faltan decisiones en otras etapas'} onClick={() => setPaso(x.id)}>
-                      <span className="cw-rombo">{x.estado === 'completa' ? '✓' : x.estado === 'noAplica' ? '–' : x.estado === 'bloqueada' ? '🔒' : x.estado === 'atencion' ? '!' : n + 1}</span>
+                      <span className="cw-rombo">{x.estado === 'completa' ? '✓' : x.estado === 'noAplica' ? '–' : x.estado === 'bloqueada' ? <Icono d={CANDADO} size={13} /> : x.estado === 'atencion' ? '!' : n + 1}</span>
                       <span className="cw-prog-nombre">{x.nombre}</span>
                       {(x.estado === 'pendiente' || x.estado === 'atencion') && x.falta.length > 0 && <span className="cw-faltan">{x.falta.length}</span>}
                     </button>
@@ -248,7 +258,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
 
         {!eligiendo && <footer className="cw-pie">
           {onAMano && <button type="button" className="btn sec" onClick={onAMano}>Crear a mano</button>}
-          <button type="button" className="btn sec" onClick={() => { if (confirm('¿Borrar todo lo elegido y empezar de cero?')) { setB(borradorVacio(estado)); setPaso('origen'); setReinicios((n) => n + 1); } }}>Empezar de cero</button>
+          <button type="button" className="btn sec" onClick={async () => { if (await preguntar({ titulo: '¿Empezar de cero?', texto: 'Se borra todo lo que has elegido.', confirmar: 'Empezar de cero', cancelar: 'Seguir aquí' })) { setB(borradorVacio(estado)); setPaso('origen'); setReinicios((n) => n + 1); } }}>Empezar de cero</button>
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           {b.edicion && <span className="cw-pie-cuenta">{faltan ? `${faltan} ${faltan === 1 ? 'decisión pendiente' : 'decisiones pendientes'}` : 'Todo decidido'}</span>}
@@ -258,7 +268,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
             : <button type="button" className="btn pri" disabled={!b.edicion || faltan > 0 || creando} title={(faltan && falta ? PASOS.map((p) => falta[p.id][0]).find(Boolean) : undefined) || undefined} onClick={() => void crear()}>{destino ? destino.accion : 'Crear personaje'}</button>}
         </footer>}
       </section>
-    </>
+    </ConHomebrew>
   );
 }
 

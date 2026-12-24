@@ -24,7 +24,7 @@ export function CambiarMaestria({ p, x }: { p: Personaje; x: HabilidadPj }) {
     return () => { vivo = false; };
   }, []);
   const edicion = edicionPj(estado, p);
-  const cambio = clases && cambioDeMaestrias(p.clases.map((c) => claseDelCompendio(clases, c.clase, edicion)));
+  const cambio = clases && cambioDeMaestrias(p.clases.map((c) => claseDelCompendio(clases, c, edicion)));
   if (!cambio) return null;
   const otras = new Set((p.habilidades ?? []).filter((h) => h.id !== x.id && h.compendioId?.startsWith(PREFIJO_MAESTRIA)).map((h) => h.compendioId));
   const elegir = (nombres: string[]) => {

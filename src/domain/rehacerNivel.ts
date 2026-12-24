@@ -62,14 +62,14 @@ export function bajadaDe(p: Personaje, cat: Catalogo, claseId?: string): Bajada 
       dudosos: faltan ? sueltos(p, new Set((p.niveles ?? []).flatMap((n) => n.nuevos))) : [], cuantos: faltan,
     };
   }
-  const suyas = p.clases.flatMap((c) => { const x = claseDelCompendio(cat.clases, c.clase, cat.edicion); return x ? [{ x, nivel: c.nivel, subclaseId: c.subclaseId }] : []; });
+  const suyas = p.clases.flatMap((c) => { const x = claseDelCompendio(cat.clases, c, cat.edicion); return x ? [{ x, nivel: c.nivel, subclaseId: c.subclaseId }] : []; });
   const c = suyas.find((y) => y.x.id === claseId) ?? suyas.at(-1);
   if (!c) return null;
   const sub = c.x.subclases?.find((s) => s.id === c.subclaseId);
   const eligio = !!sub && c.nivel === (c.x.nivelSubclase ?? 3);
   const suyos = new Set([
-    ...(c.x.rasgos ?? []).filter((r) => r.nivel === c.nivel && !(c.x.rasgos ?? []).some((o) => o.nombre === r.nombre && o.nivel < r.nivel)).map((r) => idRasgoClase(c.x, r.nombre)),
-    ...(sub?.rasgos ?? []).filter((r) => eligio || r.nivel === c.nivel).map((r) => idRasgoSubclase(sub!, r.nombre)),
+    ...(c.x.rasgos ?? []).filter((r) => r.nivel === c.nivel && !(c.x.rasgos ?? []).some((o) => o.nombre === r.nombre && o.nivel < r.nivel)).map((r) => idRasgoClase(c.x, r)),
+    ...(sub?.rasgos ?? []).filter((r) => eligio || r.nivel === c.nivel).map((r) => idRasgoSubclase(sub!, r)),
   ]);
   const quita = habs.filter((h) => h.compendioId && (suyos.has(h.compendioId) || h.compendioId === `${c.x.id}:experto:${c.nivel}` || (eligio && h.compendioId.startsWith(`${sub!.id}:`))));
   const g = gananciaDeNivel(c.x, c.nivel, p);

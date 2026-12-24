@@ -11,6 +11,7 @@ paths:
 |---|---|
 | Acción, adicional, reacción | `IconoAccion` / `CosteConIcono` (`ui/IconoAccion.tsx`); esos iconos no se cambian ni se sustituyen por texto |
 | Rasgos, dotes, recursos, armas base | `ui/iconosBg3.ts` |
+| Elegir un icono del juego | `galeriaBg3` (`ui/iconosBg3.ts`); se guarda `claveIconoBg3(archivo)` en `icono`, nunca su dirección, que cambia al publicar |
 | Una subclase | `iconoSubclase` (`ui/iconosSubclase.ts`): la insignia de BG3 o la propia; en `IconoRasgo`, con `esSubclase` |
 | Tipos de daño y defensas | `ui/danoBg3.tsx`, con su icono y su color |
 | Condiciones | `IconoCondicion`: iconos propios, no los de BG3 |
@@ -41,7 +42,8 @@ paths:
 - Un sistema nuevo es una **herramienta de campaña**: `HERRAMIENTAS` (`domain/herramientas.ts`), icono en `ASPECTO`
   (`ui/Herramientas.tsx`) y `usa(estado, id)` donde se pinte. A medias, `pronto: true`.
 - Menos clics: lo que tiene una sola opción se hace; la ventana se abre solo si hay algo que elegir; se recuerda la última
-  elección. Nada de `alert` ni `confirm` del navegador.
+  elección. Nada de `alert`, `confirm` ni `prompt` del navegador: `await preguntar({ titulo, texto, confirmar, peligro })`
+  (`ui/preguntar.tsx`), o un campo en la propia pantalla si hay que escribir algo. Lo vigila `src/estilos.test.ts`.
 - Animación corta, que se pueda saltar, y respetando `prefers-reduced-motion`.
 - **Una pantalla nueva entera** pide antes su hoja en `diseno/` y el visto bueno de la dueña. Mejorar una que ya existe, no.
 - Míralo de verdad: `npx tsx scripts/captura.ts` (Cofre) y `npx tsx scripts/captura-barra.ts` (Mesa) dan una captura con la party de

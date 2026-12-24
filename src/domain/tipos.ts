@@ -729,6 +729,8 @@ export interface HabilidadPj {
   elegidaEn?: number;
   /** De una raza o una dote que deja elegir con qué característica se lanzan sus conjuros: entre cuáles y la elegida (conjurosOtorgados.ts). */
   carConjuros?: { de: Caracteristica[]; elegida?: Caracteristica };
+  /** Homebrew: lo que hace, con fórmulas que suben con el nivel (rasgosCaseros.ts, recetaCasera.ts). */
+  casero?: import('./tiposCasero').CaseroEnFicha;
 }
 
 export type FuenteConjuro = { tipo: 'clase' | 'subclase' | 'objeto'; nombre: string };
@@ -795,7 +797,7 @@ export interface Personaje {
   /** Descripción física y de aspecto. */
   descripcion?: string;
   /** Cada clase con su nivel y, si ya la eligió, su subclase (nombre del manual e id del compendio). */
-  clases: { clase: string; nivel: number; subclase?: string; subclaseId?: string }[];
+  clases: { clase: string; nivel: number; subclase?: string; subclaseId?: string; /** Es una clase casera (su id en `clasesCaseras`), y de qué clase del manual hace para los rasgos oficiales. */ casera?: string; cuentaComo?: string }[];
   /** Los niveles subidos con el compendio, en orden: qué se eligió y qué dio cada uno (rehacerNivel.ts). Los de antes de guardarlo no están. */
   niveles?: NivelGanado[];
   px?: number;
@@ -895,6 +897,9 @@ export interface Personaje {
   reacciones?: Record<string, 'sola' | 'nunca'>;
   /** Lo que ha explorado en cada escena con la visión encendida, para verlo igual desde cualquier dispositivo (explorado.ts). */
   explorado?: import('./explorado').Explorado;
+  /** Homebrew: las clases y subclases caseras que lleva, enteras (clasesCaseras.ts). */
+  clasesCaseras?: import('./tiposCasero').ClaseCasera[];
+  subclasesCaseras?: import('./tiposCasero').SubclaseCasera[];
 }
 
 // ── Objetos ────────────────────────────────────────────────────────

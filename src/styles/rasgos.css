@@ -11,6 +11,9 @@
 .rs-filtros button.on { border-color: var(--t); background: rgb(from var(--t) r g b / .26); }
 .rs-filtros button.on small { color: var(--fx-marfil); }
 .rs-mas { flex: none; margin-left: auto; width: 30px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--fx-a200); cursor: pointer; --marco: var(--fx-oro-tenue); }
+.rs-homebrew { flex: none; margin-left: auto; height: 30px; padding: 0 12px; border: 1px solid var(--fx-oro-tenue); background: var(--fx-cuero); color: var(--fx-a200); font: 600 15px var(--f-datos); cursor: pointer; }
+.rs-homebrew:hover { border-color: var(--fx-oro); color: var(--fx-a100); }
+.rs-homebrew + .rs-mas { margin-left: 0; }
 .rs-mas:hover { --marco: var(--fx-oro); color: var(--fx-a100); }
 
 /* La lista */

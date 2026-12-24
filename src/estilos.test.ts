@@ -64,4 +64,10 @@ describe('Los estilos no se pisan', () => {
     }).map(({ sel }) => `${f}: ${sel}`));
     expect(malas).toEqual([]);
   });
+
+  it('nadie abre las ventanitas del navegador (confirm, alert, prompt): se pregunta con preguntar()', () => {
+    const tsx = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? tsx(`${dir}/${d.name}`) : /\.tsx?$/.test(d.name) && !/\.test\./.test(d.name) ? [`${dir}/${d.name}`] : []));
+    const malos = tsx('src').filter((f) => /(^|[^\w.:])(window\.)?(confirm|alert|prompt)\(/m.test(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
+    expect(malos).toEqual([]);
+  });
 });

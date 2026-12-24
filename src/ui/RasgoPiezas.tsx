@@ -188,7 +188,7 @@ export function FilaRasgo({ p, h, bonos, acciones, nivelPj, orden, activa, abier
 }
 
 /** Arriba de la lista: un filtro por cada origen que tenga (con su color y su cuenta) y el «+» siempre a la derecha. */
-export function BarraRasgos({ lista, tipo, onTipo, onNuevo }: { lista: HabilidadPj[]; tipo: TipoHabilidadPj | null; onTipo: (t: TipoHabilidadPj | null) => void; onNuevo: () => void }) {
+export function BarraRasgos({ lista, tipo, onTipo, onNuevo, onHomebrew }: { lista: HabilidadPj[]; tipo: TipoHabilidadPj | null; onTipo: (t: TipoHabilidadPj | null) => void; onNuevo: () => void; onHomebrew?: () => void }) {
   const tipos = TIPOS_HABILIDAD.filter((t) => lista.some((x) => (x.tipo ?? 'otro') === t.id));
   return (
     <div className="rs-barra">
@@ -207,6 +207,7 @@ export function BarraRasgos({ lista, tipo, onTipo, onNuevo }: { lista: Habilidad
           })}
         </div>
       )}
+      {onHomebrew && <button type="button" className="rs-homebrew" title="Clases, subclases y rasgos propios" onClick={onHomebrew}>Homebrew</button>}
       <button type="button" className="rs-mas" aria-label="Añadir un rasgo" title="Añadir un rasgo" onClick={onNuevo}><Icono d={UI.mas} size={14} /></button>
     </div>
   );

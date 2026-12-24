@@ -6,6 +6,10 @@
 // sobre el estado que haya al guardar. Lo que cae sobre enemigos (Castigo divino, Ataque furtivo) deja los dados y la
 // CD en la tarjeta y lo aplica la mesa.
 
+import { modsHabilidades } from './efectos';
+import { igualDatos } from './igual';
+import { recetaCasera } from './recetaCasera';
+import { modsDeCar, rasgoAlDia } from './rasgosCaseros';
 import { esRasgoForma, horasForma, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
 import { cambiarUsosForma } from './formasDruida';
 import { costeDeRasgo } from './circulosDruida';
@@ -38,7 +42,7 @@ import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turn
 import { cambiarSitio, conInvocada, invocadaDe } from './invocaciones';
 import { cambiarPv, estaMuerto } from './personajes';
 import { temporalesGanados } from './pasivasDote';
-import { ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
+import { clasesDeRegla, ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { AccionPagada, Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Empuje, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
 import { marcaUsado } from './piezasRasgo';
@@ -245,7 +249,7 @@ export interface RecetaRasgo {
 /** El efecto del tortle metido en su caparazón. */
 const CAPARAZON = 'Dentro del caparazón';
 
-const nivelDe = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
+const nivelDe = (p: Personaje, clase: RegExp) => clasesDeRegla(p).reduce((n, c) => (clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
 const PALADIN = /paladin/;
 const GUERRERO = /guerrero|fighter/;
@@ -445,6 +449,7 @@ function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
 /** La receta de ese rasgo para ese personaje, o null si se usa a mano (o la campaña no quiere automatización). */
 export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo | null {
   if (h.conjuro || !automatico(e, 'recetas')) return null;
+  if (h.casero) return recetaCasera(e, p, h, recetaDe);
   // Los rasgos de clase son del personaje: cuentan con su edición (si no la trae, la de la campaña)
   const ed = edicionPj(e, p);
   const nombre = norm(h.nombre);
@@ -613,7 +618,7 @@ export function quedanDe(h: HabilidadPj, r: RecetaRasgo): number | null {
 
 /** Si ya no se puede usar por falta de usos. Lo que gasta espacios o no gasta nada no depende del contador. */
 export const agotado = (h: HabilidadPj, r: RecetaRasgo) =>
-  !r.sinUso && !r.castigo && !r.opciones?.some((o) => o.accion === 'convertir' || o.coste === 0) && (quedanDe(h, r) ?? 1) < (r.id === 'texto' ? r.opciones?.[0]?.coste ?? 1 : 1);
+  !r.sinUso && !r.castigo && !r.opciones?.some((o) => o.accion === 'convertir' || o.coste === 0) && (quedanDe(h, r) ?? 1) < (r.id === 'texto' ? Math.min(...(r.opciones ?? [{}]).map((o: { coste?: number }) => o.coste ?? 1)) : 1);
 
 export interface EleccionRasgo {
   personajeId: string;
@@ -1144,6 +1149,7 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
   const p = escalarDadosRaza(separarUsosRaza(antes));
   let cambia = p !== antes;
   const habilidades = p.habilidades!.map((h) => {
+    if (h.casero) { const x = rasgoAlDia(p, h, modsDeCar(p, modsHabilidades(p))); if (x.usosMax === h.usosMax && x.recarga === h.recarga && igualDatos(x.mecanicas, h.mecanicas)) return h; cambia = true; return x; }
     const dote = usosReglaDote(e, p, h);
     if (dote === null) return h;
     const rec = recetaDe(e, p, h);

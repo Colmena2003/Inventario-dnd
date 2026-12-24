@@ -138,6 +138,10 @@ export interface Tienda {
   actualizada: number;
 }
 
+/** Un trueque sin nada en ninguna de las dos ofertas: no hay trato que aceptar. */
+export const truequeVacio = (x: Pick<Trato, 'compra' | 'vende' | 'trueque'>): boolean =>
+  !x.compra.length && !x.vende.length && !x.trueque?.pcDm && !x.trueque?.pcJug && !x.trueque?.ayudas?.length;
+
 export type EstadoTrato = 'propuesto' | 'contraoferta' | 'cerrado' | 'rechazado' | 'cancelado';
 
 export interface Trato {

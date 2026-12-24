@@ -48,6 +48,42 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-25 · Retoques en las tiendas
+Repaso en bucle, ronda 4 (rama `claude/project-thread-q8ut4l`, sin SQL). Mirados la tienda y el trueque como jugadora, el homebrew, la
+despensa, las estadísticas, el bestiario y los cajones de la Mesa.
+- `truequeVacio` (`domain/tiendas.ts`): sin nada en las ofertas, «Aceptar el trato» se apaga. Es solo de la pantalla: el reductor no cambia.
+- `Precio` del escaparate con `fmtNum`; las zonas sin género de la escena, con el borde difuminado; el nombre del espectador, entero.
+
+### 2026-12-24 · Preguntas con el aspecto del juego
+Repaso en bucle, ronda 2 (rama `claude/project-thread-q8ut4l`, sin SQL).
+- Los 18 `confirm`/`prompt` del navegador pasan a `preguntar()` (`ui/preguntar.tsx`, que pinta `Confirmar.tsx` desde `App.tsx`), por encima de
+  cualquier otra ventana. La carpeta de escenas se escribe en el propio cajón. `src/estilos.test.ts` falla si vuelve uno.
+- Con `useEscape`: las ventanas del Atlas y de Investigación y la tienda del creador (Escape cerraba el creador entero).
+- Atlas: el resumen de la marca va en su menú, el nombre de quien la puso ya no sale en minúsculas y el zoom arranca con su valor real.
+- Tiendas: la ficha de lo que está a la venta (`enVenta` en `Tooltip.tsx`) no dice «Alijo de la party» ni «Sin equipar».
+- Casillas, listas y números del navegador en oscuro (`color-scheme` en `sistema.css`); candados con `CANDADO`, no el emoji; los pasos del
+  creador reparten el hueco (`cw-progreso`); el zoom del Atlas, en el mismo orden que el de Investigación.
+- Queda: la web dice «DM» y «Máster» a partes iguales en sus textos; elegir uno es decisión de la dueña.
+
+### 2026-12-24 · Clases, subclases y rasgos homebrew del jugador
+Rama `claude/project-thread-4ahne0`. **Sin SQL** (va en `Personaje.clasesCaseras` y `subclasesCaseras`, con `cambiar-ficha`). La pantalla se hizo
+sin hoja previa en `diseno/`: la dueña la ve en las capturas del PR.
+- **Reglas:** `tiposCasero`, `formulaCasera`, `clasesCaseras`, `rasgosCaseros`, `recetaCasera`, `piezasCaseras`, con `clasesCaseras.test.ts` en las dos
+  ediciones. La clase casera entra en el catálogo como una más (`conCaseras`), así que creador, subida, bajada, rehacer y multiclase son los de siempre.
+  Sus acciones salen como receta de `rasgosAuto`: barra, objetivos, áreas y salvaciones.
+- **Pantalla:** `src/ui/homebrew/` (`Taller` la clase, `EditorRasgo` el rasgo, `VentanaHomebrew` desde la ficha, `ConHomebrew` para abrir el taller
+  desde el creador y la subida) y `styles/homebrew.css`. Los iconos del juego se guardan como `bg3:<archivo>` en `icono`, porque su dirección cambia en cada publicación.
+- **Dos modos** (`modo`): `entera` gana lo escrito; `poco` pide en cada subida qué se gana en ese nivel.
+- **Una casera no hereda por su nombre** lo de una del manual (`clasesDeRegla`; `cuentaComo` si se quiere), y un rasgo suyo llamado «Colmillos» no toca el ataque desarmado.
+- **Segunda ronda (encargo de la dueña):** clase con o sin subclases (`sinSubclases`), cada una con su icono; ambientación de clase y subclase (`Ambientacion`,
+  `ambientacionCasera`, `Ambiente.tsx`, `CamposAmbiente.tsx`); página propia en el compendio con su tabla de veinte niveles (`tablaCasera`).
+- **Recursos que se llenan jugando** (`ganaRecursos.ts`): compara el estado antes y después de cada acción (turno, daño, caída de un enemigo, combate) al final de
+  `aplicarAccion`. Sin azar, y lo apunta en el registro. Un jugador solo llena lo de otro si la acción ya lo tocaba o es `terminar-turno`, que es lo que deja el servidor.
+- **Partir del manual, discreto por encargo** (`manualACasera.ts`, `DelManual.tsx`): los rasgos copiados conservan su nombre en inglés, que es por donde la app los
+  automatiza; si se renombran, dejan de hacer lo suyo y el editor lo avisa.
+- **Queda a mano:** cambiar el dado de golpe de una clase con la que ya se juega no rehace los PV; un rasgo que no encaje en ninguna pieza se queda en su texto;
+  las razas, los trasfondos y los conjuros homebrew no tienen taller (el conjuro ya se crea a mano en su editor).
+
 ### 2026-12-24 · Una insignia para cada subclase
 - Las 194 subclases de las dos ediciones llevan su insignia: 131 dibujos, 58 de BG3 y 73 hechos con ChatGPT a su estilo. La de 2014 y la de
   2024 comparten la suya. Están en `src/assets/subclases` (192 px) y las reparte `ui/iconosSubclase.ts`; fuera los alias prestados de `iconosAlias.ts`.

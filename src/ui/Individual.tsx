@@ -159,11 +159,11 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
           <IconoLinea d={LINEA.lapiz} />
         </button>
         <header className="fx-cabecera">
-          <div className="fx-escudo" data-inicial={p.nombre.charAt(0)}><EmblemasClases clases={p.clases} /></div>
+          <div className="fx-escudo" data-inicial={p.nombre.charAt(0)}><EmblemasClases p={p} /></div>
           <div className="fx-identidad">
             <h1>{p.nombre}</h1>
             <p className="fx-origen">{p.raza}{p.trasfondo && <> · Trasfondo: <span>{p.trasfondo}</span></>}</p>
-            <p className="fx-nivel"><span>Nivel {nivel}</span><i>·</i><ClasesConIcono clases={p.clases} tam={14} /></p>
+            <p className="fx-nivel"><span>Nivel {nivel}</span><i>·</i><ClasesConIcono p={p} tam={14} /></p>
             <div className="fx-px" title={pxSig ? `Siguiente nivel con ${fmtNum(pxSig)} PX` : 'Nivel máximo'}>
               <div><span>PX</span><span>{fmtNum(px)}{pxSig ? ` / ${fmtNum(pxSig)}` : ''}</span></div>
               <div className="fx-px-barra"><div style={{ width: `${progreso * 100}%` }} /></div>

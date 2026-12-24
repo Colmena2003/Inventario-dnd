@@ -21,13 +21,14 @@ import type { HabilidadPj, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
-import { Esquinas, Icono } from '../piezas';
+import { CANDADO, Esquinas, Icono } from '../piezas';
 import { escuelasDe, FichaConjuro, FiltrosConjuros, nivelTexto, Tarjeta, textoModo, useFiltroConjuros } from './piezasConjuros';
 import { EleccionConjuros } from './EleccionConjuros';
 import { elegirOpcionConjuros } from '../../domain/conjurosSubclase';
 import { opcionElegida, reglaDeConjuros } from '../../domain/eleccionConjuros';
 import { eleccionesTexto } from '../../domain/decisiones';
 import { nuevoId } from '../../domain/reglas';
+import { preguntar } from '../preguntar';
 
 type Ambito = 'todos' | 'libres' | 'tiene' | 'marcados';
 
@@ -58,7 +59,9 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
   const [anadir, setAnadir] = useState<Map<string, number>>(new Map());
   const [quitar, setQuitar] = useState<Set<string>>(new Set());
   const cambios = anadir.size + quitar.size;
-  const cerrar = () => { if (!cambios || confirm('Hay conjuros marcados sin aplicar. ¿Cerrar sin guardarlos?')) onCerrar(); };
+  const cerrar = async () => {
+    if (!cambios || await preguntar({ titulo: '¿Cerrar sin guardar?', texto: 'Hay conjuros marcados sin aplicar.', confirmar: 'Cerrar sin guardar', cancelar: 'Seguir eligiendo' })) onCerrar();
+  };
   useEscape(cerrar);
 
   const planes = useMemo(() => (cat ? planesDeFicha(cat, p) : []), [cat, p]);
@@ -245,7 +248,7 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
                   onClick={() => { setNivelSel(n.nivel); setMirando(null); }}
                 >
                   <b>{n.nivel === 0 ? 'Trucos' : `Nivel ${n.nivel}`}</b>
-                  {!sinFiltro && <span className="cw-nv-estado">{!n.disponible ? '🔒' : n.estado === 'completo' ? '✓' : '!'}</span>}
+                  {!sinFiltro && <span className="cw-nv-estado">{!n.disponible ? <Icono d={CANDADO} size={13} /> : n.estado === 'completo' ? '✓' : '!'}</span>}
                   {n.disponible && <small>{n.hay} en la ficha</small>}
                 </button>
               ))}

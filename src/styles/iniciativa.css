@@ -10,13 +10,6 @@ button.ini-placa:focus-visible { outline: 2px solid var(--hud-laton-claro); outl
 .mesa-tv-ini-mia { display: inline-flex; gap: 6px; align-items: center; }
 .mesa-tv-ini-op { white-space: nowrap; }
 
-/* La confirmación */
-.dialogo.confirmar-dialogo { width: 620px; gap: 18px; }
-.confirmar-texto { font: 17px/1.45 var(--f-datos); color: var(--texto); }
-.confirmar-texto p { margin: 0 0 8px; }
-.confirmar-texto ul { margin: 0 0 10px; padding-left: 22px; }
-.confirmar-texto li { margin: 2px 0; }
-
 /* La ventana de la iniciativa */
 .dialogo.vi-dialogo { width: 820px; gap: 14px; font-family: var(--f-datos); }
 .vi-quien { margin: 0; font-size: 15px; color: var(--texto-2); text-align: center; }

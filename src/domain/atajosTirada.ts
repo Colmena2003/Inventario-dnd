@@ -25,7 +25,7 @@ import { edicionPj, type Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { piesActores } from './proteger';
 import { pagoDeConjuro } from './reacciones';
-import { FURIA } from './reglas';
+import { clasesDeRegla, FURIA } from './reglas';
 import { costeDe, puntosHechiceria } from './metamagia';
 import { esPresagio, gastarDadoGolpe } from './descanso';
 import { atajosDano } from './atajosDano';
@@ -92,7 +92,7 @@ export interface ContextoTirada {
 
 // ── Utilidades ──
 
-export const nivelClase = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
+export const nivelClase = (p: Personaje, clase: RegExp) => clasesDeRegla(p).reduce((n, c) => (clase.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
 const BARDO = /^(bardo|bard)$/;
 const GUERRERO = /^(guerrero|fighter)$/;
 const MONJE = /^(monje|monk)$/;

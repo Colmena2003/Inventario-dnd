@@ -24,6 +24,7 @@ import { Campo, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 import { CampoLista } from './CampoLista';
+import { preguntar } from './preguntar';
 
 // El creador, la subida de nivel y el panel de rasgos pesan mucho (el compendio de clases): se cargan al abrirlos
 // (A5.2, peso de la web), no al entrar en la app
@@ -128,10 +129,10 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, 
           ))}
           {/* Como en el creador guiado: volver a él y empezar de cero, mientras se crea uno nuevo */}
           {!editando && onAPasos && (
-            <button type="button" className="btn sec" onClick={() => { if (!tocado || confirm('Lo rellenado a mano se pierde. ¿Volver al creador paso a paso?')) onAPasos(); }}>Crear paso a paso</button>
+            <button type="button" className="btn sec" onClick={async () => { if (!tocado || await preguntar({ titulo: '¿Volver al creador paso a paso?', texto: 'Lo que has rellenado a mano se pierde.', confirmar: 'Volver', cancelar: 'Seguir aquí' })) onAPasos(); }}>Crear paso a paso</button>
           )}
           {!editando && (
-            <button type="button" className="btn sec" disabled={!tocado} onClick={() => { if (confirm('¿Borrar todo lo rellenado y empezar de cero?')) { const n = { ...personajeVacio(estado), ...semilla }; setP(n); setDeInicio(n); setError(null); } }}>Empezar de cero</button>
+            <button type="button" className="btn sec" disabled={!tocado} onClick={async () => { if (await preguntar({ titulo: '¿Empezar de cero?', texto: 'Se borra todo lo que has rellenado.', confirmar: 'Empezar de cero', cancelar: 'Seguir aquí' })) { const n = { ...personajeVacio(estado), ...semilla }; setP(n); setDeInicio(n); setError(null); } }}>Empezar de cero</button>
           )}
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
@@ -190,7 +191,7 @@ function useClasesCompendio(): EntradaClase[] {
 function SelectorSubclase({ p, i, cambiar, clases }: Sec & { i: number; clases: EntradaClase[] }) {
   const { estado } = useCofre();
   const c = p.clases[i];
-  const deCompendio = claseDelCompendio(clases, c.clase, edicionPj(estado, p));
+  const deCompendio = claseDelCompendio(clases, c, edicionPj(estado, p));
   if (!deCompendio?.subclases?.length) return null;
   const nivel = deCompendio.nivelSubclase ?? 3;
   const elegida = deCompendio.subclases.find((s) => s.id === c.subclaseId);

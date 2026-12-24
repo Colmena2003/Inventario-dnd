@@ -62,6 +62,7 @@ test('la niebla tapa al jugador lo de debajo y se destapa a trozos', async ({ br
     await dm.getByRole('button', { name: 'Pinceles del Máster' }).click();
     await dm.getByRole('button', { name: 'Niebla', exact: true }).click();
     await dm.getByRole('button', { name: 'Tapar todo', exact: true }).click();
+    await dm.getByRole('alertdialog').getByRole('button', { name: 'Tapar todo', exact: true }).click();
     await expect(loboJug).toHaveCount(0);
     await expect(blancaJug).toBeVisible();
     await expect(loboDm).toBeVisible();

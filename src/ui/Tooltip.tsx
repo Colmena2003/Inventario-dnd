@@ -16,8 +16,9 @@ import { useLienzo } from './lienzo';
 import { CANDADO, Icono, Ranura } from './piezas';
 import { TarjetaObjeto } from './TarjetaObjeto';
 
-/** `ayuda` y `extra`: para quien enseña un objeto que no es del inventario (el escaparate de una tienda: su precio). */
-type Extra = { ayuda?: string; extra?: ReactNode };
+/** `ayuda` y `extra`: para quien enseña un objeto que no es del inventario (el escaparate de una tienda: su precio).
+ *  `enVenta`: es de una tienda, no de nadie: sin «Alijo de la party» ni «Sin equipar». */
+type Extra = { ayuda?: string; extra?: ReactNode; enVenta?: boolean };
 type Pos = { objeto: Objeto; x: number; y: number; w: number } & Extra;
 
 /** `salir`: el ratón deja la ranura; se cierra casi al momento (la tarjeta no atrapa el ratón: 2026-12-21). */
@@ -112,7 +113,7 @@ function VistaPrevia({ pos }: { pos: Pos }) {
   const maxHeight = alto - ARRIBA - MARGEN;
   const tarjeta = (
     <TarjetaObjeto
-      key={o.id} role="tooltip" objeto={o} className={`panel to-flotante${puestos.length ? ' to-grupo' : ''}`}
+      key={o.id} role="tooltip" {...(pos.enVenta ? { datos: o } : { objeto: o })} className={`panel to-flotante${puestos.length ? ' to-grupo' : ''}`}
       style={puestos.length ? { maxHeight: maxHeight - ROTULO, marginTop: ROTULO } : { maxHeight }}
       pesoKg={o.pesoKg * o.cantidad + (o.contenedor ? pesoContenidoCargaKg(estado, o) : 0)}
       extra={pos.extra ?? (o.contenedor ? <ContenidoBolsa bolsa={o} ve={puedeVerContenido(estado, actor, o)} /> : undefined)}

@@ -14,7 +14,7 @@ import { fichaDeActor } from './fichas';
 import { hoja } from './hoja';
 import { reservaSuperioridad } from './maniobras';
 import { piesActores } from './proteger';
-import { bonoCompetencia, nivelTotal } from './reglas';
+import { clasesDeRegla, bonoCompetencia, nivelTotal } from './reglas';
 import { norm } from './texto';
 import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
 
@@ -74,7 +74,7 @@ const deOtro = (p: Personaje, re: RegExp, deQue: string): Pick<RespuestaAutomati
   const h = p.habilidades?.find((x) => !x.conjuro && re.test(norm(x.nombre)));
   return h?.usosMax && (h.usos ?? h.usosMax) > 0 ? { gastos: [{ tipo: 'usos', habilidadId: h.id, max: h.usosMax }], deQue } : null;
 };
-const nivelEn = (p: Personaje, re: RegExp) => p.clases.reduce((n, k) => (re.test(norm(k.clase)) ? n + k.nivel : n), 0);
+const nivelEn = (p: Personaje, re: RegExp) => clasesDeRegla(p).reduce((n, k) => (re.test(norm(k.clase)) ? n + k.nivel : n), 0);
 const deQuien = ({ p, c }: Ctx) => (c.de === p.id ? 'mia' as const : 'aliado' as const);
 const queEs = ({ c }: Ctx) => (c.salvacion ? 'salvacion' as const : 'prueba' as const);
 const valorD20 = (c: ContextoTirada) => c.t.dados[indiceD20(c.t)]?.valor ?? 99;

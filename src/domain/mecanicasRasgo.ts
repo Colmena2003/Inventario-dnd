@@ -10,6 +10,7 @@
 // Para automatizar un rasgo nuevo basta con darle sus mecánicas (scripts/5etools/mecanicasRasgos.ts); para un tipo
 // de efecto nuevo, una variante en `MecanicaRasgo` (tipos.ts) y su motor aquí. Puro.
 
+import { clasesDeRegla } from './reglas';
 import { tieneMejora } from './elegirRaza';
 import { FORMA_BESTIAL } from './pasivasRaza';
 import { dadoMonje } from './desarmado';
@@ -46,14 +47,14 @@ export const DADO_ARTES_MARCIALES = 'artes-marciales';
  * `compendioId`, también el de una opción elegida). Si no se sabe, el nivel total.
  */
 export function nivelDeRasgo(p: Pick<Personaje, 'clases'>, rasgo: Pick<HabilidadPj, 'compendioId'>): number {
-  const c = p.clases.find((x) => x.subclaseId && rasgo.compendioId?.startsWith(`${x.subclaseId}:`));
+  const c = p.clases.find((x) => (x.subclaseId && rasgo.compendioId?.startsWith(`${x.subclaseId}:`)) || (x.casera && rasgo.compendioId?.startsWith(`${x.casera}:`)));
   return c?.nivel ?? p.clases.reduce((s, x) => s + x.nivel, 0);
 }
 
 /** El dado que hace el arma hoy: el de Artes marciales, o el que toque por el nivel de su clase. */
 export function dadoDeArma(p: Pick<Personaje, 'clases'>, rasgo: Pick<HabilidadPj, 'compendioId'>, arma: Pick<ArmaRasgo, 'dado' | 'dadoDesde'>, edicion: Edicion): string {
   if (arma.dado === DADO_ARTES_MARCIALES) {
-    const monje = p.clases.filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
+    const monje = clasesDeRegla(p).filter((c) => /^(monj|monk)/i.test(c.clase.trim())).reduce((s, c) => s + c.nivel, 0);
     return dadoMonje(Math.max(1, monje), edicion);
   }
   const nivel = nivelDeRasgo(p, rasgo);

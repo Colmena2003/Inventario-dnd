@@ -33,7 +33,7 @@
 .quien-otro > span { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; }
 .quien-otro b { font: 600 15px var(--f-titulo); color: var(--t-f1dfb0); }
 .quien-otro small { font: 12px var(--f-datos); color: var(--texto-3); }
-.quien-otro input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--t-2c2419); border-radius: var(--corte); corner-shape: bevel; background: var(--t-0b0907); color: var(--texto); font: 14px var(--f-datos); }
+.quien-otro input { flex: 1; min-width: 170px; height: 34px; padding: 0 10px; border: 1px solid var(--t-2c2419); border-radius: var(--corte); corner-shape: bevel; background: var(--t-0b0907); color: var(--texto); font: 14px var(--f-datos); }
 .quien-otro .btn { height: 34px; }
 .quien-dialogo .quien-nota { font-size: 13px; color: var(--texto-3); }
 

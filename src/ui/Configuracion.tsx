@@ -21,6 +21,7 @@ import { Icono, Moneda, MONEDAS } from './piezas';
 import { VentanaAtajos } from './Atajos';
 import { cambiarAnimaciones, useAnimaciones } from './preferencias';
 import { AUTOMATISMOS, modoAutomatismo, type ModoAutomatismo } from '../domain/automatismos';
+import { preguntar } from './preguntar';
 
 const CLAVE = 'cofre:tema';
 const CLAVE_VISTO = 'cofre:novedades-vistas';
@@ -264,11 +265,14 @@ function Automatismos({ esDm }: { esDm: boolean }) {
 function MonedasCampana({ esDm }: { esDm: boolean }) {
   const { estado, cambiarMonedasCampana } = useCofre();
   const activas = monedasActivas(estado);
-  const alternar = (k: ClaveMoneda) => {
+  const alternar = async (k: ClaveMoneda) => {
     const siguiente = activas.includes(k) ? activas.filter((x) => x !== k) : [...activas, k];
     if (!siguiente.length) return;
     const hay = estado.party.tesoro[k] + estado.personajes.reduce((s, p) => s + p.monedas[k], 0);
-    if (activas.includes(k) && hay && !window.confirm(`Hay ${hay} ${k.toUpperCase()} en la party. Se cambiarán por las demás monedas con el mismo valor (si no llega a la moneda más pequeña que queda, se pierde). ¿Quitar ${NOMBRE_MONEDA[k].toLowerCase()}?`)) return;
+    if (activas.includes(k) && hay && !(await preguntar({
+      titulo: `¿Quitar ${NOMBRE_MONEDA[k].toLowerCase()}?`, confirmar: 'Quitar la moneda',
+      texto: `La party tiene ${hay}. Se cambiarán por las demás monedas con el mismo valor; lo que no llegue a la más pequeña que queda, se pierde.`,
+    }))) return;
     cambiarMonedasCampana(siguiente);
   };
   return (
@@ -280,7 +284,7 @@ function MonedasCampana({ esDm }: { esDm: boolean }) {
           return (
             <button
               key={m.k} type="button" role="checkbox" aria-checked={on} className={`chip ${on ? 'on' : ''}`} disabled={!esDm || (on && activas.length === 1)}
-              title={on && activas.length === 1 ? 'Tiene que quedar al menos una' : NOMBRE_MONEDA[m.k]} onClick={() => alternar(m.k)}
+              title={on && activas.length === 1 ? 'Tiene que quedar al menos una' : NOMBRE_MONEDA[m.k]} onClick={() => void alternar(m.k)}
             >
               <Moneda {...m} tam={16} />{NOMBRE_MONEDA[m.k]}
             </button>

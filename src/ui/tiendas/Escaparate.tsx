@@ -12,7 +12,7 @@ import {
 } from '../../domain/tiendas';
 import { NOMBRE_HAB } from '../../domain/catalogo';
 import { lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from '../../domain/cestaTienda';
-import { CLASE_RAREZA } from '../../domain/reglas';
+import { CLASE_RAREZA, fmtNum } from '../../domain/reglas';
 import type { Habilidad, Monedas, Objeto } from '../../domain/tipos';
 import { valorPc } from '../../domain/monedas';
 import { useCofre } from '../../store/cofre';
@@ -30,7 +30,7 @@ export function Precio({ pc, tam = 14, className = '' }: { pc: number; tam?: num
   const partes = ([['po', Math.floor(n / 100)], ['pp', Math.floor((n % 100) / 10)], ['pc', n % 10]] as [keyof Monedas, number][]).filter(([, v]) => v > 0);
   return (
     <span className={`esc-precio ${className}`} aria-label={partes.length ? partes.map(([k, v]) => `${v} ${k}`).join(' ') : 'gratis'}>
-      {(partes.length ? partes : [['po', 0] as [keyof Monedas, number]]).map(([k, v]) => <span key={k}><b>{v}</b><Moneda k={k} tam={tam} titulo={false} /></span>)}
+      {(partes.length ? partes : [['po', 0] as [keyof Monedas, number]]).map(([k, v]) => <span key={k}><b>{fmtNum(v)}</b><Moneda k={k} tam={tam} titulo={false} /></span>)}
     </span>
   );
 }
@@ -162,6 +162,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   };
 
   const tip = (a: Articulo, el: Element) => tooltip.mostrar(comoObjeto(a), el, {
+    enVenta: true,
     ayuda: esDm ? 'Así lo ven los jugadores' : 'Clic: a la cesta',
     extra: (
       <div className="esc-tip-precio">

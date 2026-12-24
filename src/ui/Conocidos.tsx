@@ -10,6 +10,7 @@ import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { BloqueRegistro, EditorRegistro, type PersonaRegistro } from './registroPnj';
+import { preguntar } from './preguntar';
 import '../styles/pnj.css';
 
 const normal = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -140,8 +141,8 @@ function FichaConocido({ c, lista, onAbrir, onCerrar }: { c: Conocido; lista: Co
     );
   }
 
-  const borrar = () => {
-    if (!confirm(`¿Quitar a ${c.nombre} del registro de la party?`)) return;
+  const borrar = async () => {
+    if (!(await preguntar({ titulo: `¿Quitar a ${c.nombre}?`, texto: 'Sale del registro de toda la party, con sus notas.', confirmar: 'Quitar', peligro: true }))) return;
     if (!hacer({ tipo: 'borrar-conocido', conocidoId: c.id })) { avisar(`${c.nombre} ya no está en el registro`); onCerrar(); }
   };
   const escribir = () => {
