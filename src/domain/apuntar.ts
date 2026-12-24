@@ -354,9 +354,9 @@ function repartoDados(dados: readonly string[]): Map<number, number> {
 
 /**
  * [5e] La probabilidad de acertar (0 a 1): 1d20 + bono (y sus dados) contra la CA. Un 20 natural (o desde `critMin`)
- * acierta siempre y un 1 natural falla siempre. Con ventaja cuenta el mejor de dos; con desventaja, el peor.
+ * acierta siempre y un 1 natural falla siempre. Con ventaja cuenta el mejor de dos (de tres, con Elven Accuracy); con desventaja, el peor.
  */
-export function probabilidadAcierto(bono: number, ca: number, o: { modo?: Modo | null; critMin?: number; dados?: readonly string[] } = {}): number {
+export function probabilidadAcierto(bono: number, ca: number, o: { modo?: Modo | null; critMin?: number; tresD20?: boolean; dados?: readonly string[] } = {}): number {
   const critMin = Math.max(2, Math.min(20, o.critMin ?? 20));
   const reparto = repartoDados(o.dados ?? []);
   let p = 0;
@@ -366,7 +366,7 @@ export function probabilidadAcierto(bono: number, ca: number, o: { modo?: Modo |
     for (const [v, q] of reparto) if (d + bono + v >= ca) llega += q;
     p += llega / 20;
   }
-  if (o.modo === 'ventaja') return 1 - (1 - p) ** 2;
+  if (o.modo === 'ventaja') return 1 - (1 - p) ** (o.tresD20 ? 3 : 2);
   if (o.modo === 'desventaja') return p ** 2;
   return p;
 }

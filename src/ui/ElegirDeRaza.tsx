@@ -3,6 +3,7 @@
 // carta por opción; se guarda al pulsarla y se puede cambiar. Lo de cada descanso largo, una vez hasta el siguiente.
 
 import { useState } from 'react';
+import { tipoDano } from '../domain/actor';
 import { yaCompetente } from '../domain/competenciasEquipo';
 import { apuntarCambio, elegirDeRaza, eleccionesDeRaza, esDelDescanso, motivoTrasDescanso, type EleccionRaza, type OpcionRaza } from '../domain/elegirRaza';
 import { HABILIDADES } from '../domain/catalogo';
@@ -10,6 +11,8 @@ import { hoja } from '../domain/hoja';
 import type { HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
+import { DANO, Glifo } from './glifos';
+import { IconoOpcion, urlDeOpcion } from './iconosEleccion';
 import '../styles/elegir-raza.css';
 
 export function ElegirDeRaza({ p, h }: { p: Personaje; h: HabilidadPj }) {
@@ -40,6 +43,8 @@ export function ElegirDeRaza({ p, h }: { p: Personaje; h: HabilidadPj }) {
   );
 }
 
+const dano = (o: OpcionRaza) => DANO[tipoDano(o.nombre) ?? ''];
+
 export function CartasDeRaza({ x, onElegir, ya, no, motivo }: {
   x: EleccionRaza; onElegir: (nombre: string) => void;
   /** Las que ya tiene y no puede elegir. */
@@ -52,6 +57,8 @@ export function CartasDeRaza({ x, onElegir, ya, no, motivo }: {
   const grupos = [...new Set(x.opciones.map((o) => o.grupo))];
   const [grupo, setGrupo] = useState(() => x.opciones.find((o) => o.nombre === x.elegidas[0])?.grupo ?? grupos[0]);
   const faltan = x.cuantas - x.elegidas.length;
+  // Con icono solo si lo tienen todas: armas, habilidades, tipos de daño
+  const conIconos = x.opciones.every((o) => dano(o) || urlDeOpcion(o));
   return (
     <div className={`ce er ${x.opciones.length > 10 ? 'muchas' : ''}`} data-sin-arrastre>
       <h3 className="ce-titulo">{x.titulo}{faltan > 0 ? `: elige ${faltan === 1 ? 'una' : 'dos'}` : ''}</h3>
@@ -67,6 +74,7 @@ export function CartasDeRaza({ x, onElegir, ya, no, motivo }: {
           const on = x.elegidas.includes(o.nombre), tiene = !!ya?.(o), veto = on ? null : no?.(o);
           return (
             <button key={o.nombre} type="button" className={`ce-carta ${on ? 'on' : ''}`} aria-pressed={on} disabled={tiene || !!veto || (!!motivo && !on)} onClick={() => onElegir(o.nombre)}>
+              {conIconos && <span className="ce-ic" aria-hidden>{dano(o) ? <Glifo id={dano(o)!.glifo} color={dano(o)!.color} tam={24} /> : <IconoOpcion o={{ nombre: o.nombre }} />}</span>}
               <span className="ce-txt"><b>{o.nombre}</b>{(tiene || veto || o.texto) && <small>{tiene ? 'Ya la tienes' : veto ?? o.texto}</small>}</span>
             </button>
           );

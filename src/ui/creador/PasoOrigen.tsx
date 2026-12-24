@@ -220,16 +220,20 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                     {(efectiva.eligeHabilidades || pideResistencia(efectiva) || tamanosAElegir(efectiva).length > 0 || pideEleccionNota(efectiva)) && (
                       <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={efectiva} sinReparto valor={b.raza} onCambio={(raza) => cambiar({ raza })} /></div>
                     )}
-                    {elegida.conjuros && <ConjurosDeEntrada soloElegir x={elegida} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
+                    {elegida.conjuros && <ConjurosDeEntrada soloElegir x={elegida} antes={previa} cat={cat} nivelPj={nivelPj} valor={b.raza} onCambio={(raza) => cambiar({ raza })} />}
                     {r.dote && (
                       <div className="cw-tu-eleccion">
                         <h5>{r.dote.tipo === 'Origen' ? 'Dote de origen' : 'Dote'} de tu {especie.toLowerCase()}</h5>
                         <ElegirDoteDeRaza
                           dotes={dotesDeRaza(cat, r)} valor={b.doteRaza?.doteId} antes={previa} nivel={nivelPj} lanza={!!previa && !!hoja(estado, previa).conjuros}
                           onCambio={(d) => cambiar({ doteRaza: d ? { doteId: d } : undefined })}
+                          pide={doteRazaElegida && (
+                            <>
+                              <EleccionDeEntrada x={doteRazaElegida} opciones={cat.opciones} antes={previa} valor={b.doteRaza} onCambio={(v) => cambiar({ doteRaza: { ...v, doteId: doteRazaElegida.id } })} />
+                              <ConjurosDeEntrada x={doteRazaElegida} antes={previa} cat={cat} nivelPj={nivelPj} valor={b.doteRaza} onCambio={(v) => cambiar({ doteRaza: { ...v, doteId: doteRazaElegida.id } })} />
+                            </>
+                          )}
                         />
-                        {doteRazaElegida && <EleccionDeEntrada x={doteRazaElegida} opciones={cat.opciones} antes={previa} valor={b.doteRaza} onCambio={(v) => cambiar({ doteRaza: { ...v, doteId: doteRazaElegida.id } })} />}
-                        {doteRazaElegida && <ConjurosDeEntrada x={doteRazaElegida} cat={cat} nivelPj={nivelPj} valor={b.doteRaza} onCambio={(v) => cambiar({ doteRaza: { ...v, doteId: doteRazaElegida.id } })} />}
                       </div>
                     )}
                   </>
@@ -264,7 +268,7 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                       {partirRasgos(doteDe.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}
                       {elegido && (doteDe.eleccion || doteDe.eligeHabilidades || pideResistencia(doteDe) || pideOpcion(doteDe) || pideEleccionNota(doteDe)) && <EleccionDeEntrada x={doteDe} opciones={cat.opciones} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} />}
                       {elegido && doteDe.conjuros && (
-                        <ConjurosDeEntrada x={doteDe} cat={cat} nivelPj={nivelPj} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} listaFija={listaDelTrasfondo({ trasfondo: t, dote: doteDe })} />
+                        <ConjurosDeEntrada x={doteDe} antes={previa} cat={cat} nivelPj={nivelPj} valor={b.doteOrigen} onCambio={(doteOrigen) => cambiar({ doteOrigen })} listaFija={listaDelTrasfondo({ trasfondo: t, dote: doteDe })} />
                       )}
                     </div>
                   )}

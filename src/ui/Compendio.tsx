@@ -565,7 +565,7 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
       {!sinPermiso && !ya && conEleccion && (
         <section className="comp-elegir" aria-label="Lo que se elige al cogerla">
           <Suspense fallback={null}><EleccionDeEntrada x={conEleccion} valor={el} antes={p} opciones={opcionesClase} onCambio={setEl} /></Suspense>
-          {conSuyos && <ConjurosDeEntrada x={conSuyos} cat={{ conjuros: hechizos }} valor={el} onCambio={setEl} nivelPj={nivelPj} />}
+          {conSuyos && <ConjurosDeEntrada x={conSuyos} antes={p} cat={{ conjuros: hechizos }} valor={el} onCambio={setEl} nivelPj={nivelPj} />}
         </section>
       )}
 

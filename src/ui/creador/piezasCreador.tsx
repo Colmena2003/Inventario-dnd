@@ -343,7 +343,7 @@ export function DecisionMejora({ cat, d, onCambio, nivelPj, antes }: { cat: Cata
           pide={dote && modo === 'dote' && (
             <>
               <EleccionDeEntrada x={dote} antes={antes} opciones={cat.opciones} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
-              <ConjurosDeEntrada x={dote} cat={cat} nivelPj={nivelPj} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
+              <ConjurosDeEntrada x={dote} antes={antes} cat={cat} nivelPj={nivelPj} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
             </>
           )}
         />
@@ -387,9 +387,9 @@ function dotesDeMejora(cat: Catalogo, p: Personaje | undefined, nivel: number, l
 }
 
 /** Las dotes entre las que elige una raza al crear, con el mismo selector y los avisos de lo que piden. */
-export function ElegirDoteDeRaza({ dotes, valor, onCambio, antes, nivel, lanza }: { dotes: EntradaDote[]; valor?: string; onCambio: (id: string | undefined) => void; antes?: Personaje; nivel: number; lanza: boolean }) {
+export function ElegirDoteDeRaza({ dotes, valor, onCambio, antes, nivel, lanza, pide }: { dotes: EntradaDote[]; valor?: string; onCambio: (id: string | undefined) => void; antes?: Personaje; nivel: number; lanza: boolean; pide?: ReactNode }) {
   const car = antes && caracteristicasPropias(antes);
-  return <Selector max={1} cosa={['dote', 'dotes']} elegidos={valor ? [valor] : []} onCambio={([id]) => onCambio(id)} piezas={dotes.map((d) => piezaDote(d, new Set(), antes && car ? noCumple(d, antes, nivel, car, lanza) : null))} />;
+  return <Selector max={1} cosa={['dote', 'dotes']} pide={pide} elegidos={valor ? [valor] : []} onCambio={([id]) => onCambio(id)} piezas={dotes.map((d) => piezaDote(d, new Set(), antes && car ? noCumple(d, antes, nivel, car, lanza) : null))} />;
 }
 
 /**
@@ -500,8 +500,8 @@ export function LoQuePideOpcion({ cat, d, eleccion, o, antes, nivelPj, onCambio 
   return (
     <>
       <EleccionDeEntrada x={ficha} valor={o} antes={antes} opciones={cat.opciones} onCambio={cambiar} icono={eligeTruco(ficha.id) ? (n) => <IconoRasgo h={{ nombre: n, tipo: 'conjuro', iconoUrl: cat.conjuros.find((x) => x.nombre === n)?.iconoUrl }} tam={26} /> : undefined} />
-      <ConjurosDeEntrada x={ficha} cat={cat} nivelPj={nivelPj} valor={o} onCambio={cambiar} />
-      <DoteDeLaOpcion cat={cat} ficha={ficha} o={o} nivelPj={nivelPj} onCambio={cambiar} />
+      <ConjurosDeEntrada x={ficha} antes={antes} cat={cat} nivelPj={nivelPj} valor={o} onCambio={cambiar} />
+      <DoteDeLaOpcion antes={antes} cat={cat} ficha={ficha} o={o} nivelPj={nivelPj} onCambio={cambiar} />
     </>
   );
 }
@@ -545,14 +545,14 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes, irAConjuros }: {
 }
 
 /** Lo que pide la dote que da una opción (Lessons of the First Ones con Skilled o Magic Initiate), debajo de la opción. */
-function DoteDeLaOpcion({ cat, ficha, o, nivelPj, onCambio }: { cat: Catalogo; ficha: EntradaDote | EntradaOpcion; o: Eleccion; nivelPj: number; onCambio: (v: Eleccion) => void }) {
+function DoteDeLaOpcion({ cat, ficha, o, antes, nivelPj, onCambio }: { antes?: Personaje; cat: Catalogo; ficha: EntradaDote | EntradaOpcion; o: Eleccion; nivelPj: number; onCambio: (v: Eleccion) => void }) {
   const dote = doteDeOpcion(cat.dotes, ficha, o);
   if (!dote) return null;
   const cambiar = (doteOpcion: Eleccion) => onCambio({ ...o, doteOpcion });
   return (
     <>
-      <EleccionDeEntrada x={dote} opciones={cat.opciones} valor={o.doteOpcion} onCambio={cambiar} />
-      <ConjurosDeEntrada x={dote} cat={cat} nivelPj={nivelPj} valor={o.doteOpcion ?? {}} onCambio={cambiar} />
+      <EleccionDeEntrada x={dote} antes={antes} opciones={cat.opciones} valor={o.doteOpcion} onCambio={cambiar} />
+      <ConjurosDeEntrada x={dote} antes={antes} cat={cat} nivelPj={nivelPj} valor={o.doteOpcion ?? {}} onCambio={cambiar} />
     </>
   );
 }
