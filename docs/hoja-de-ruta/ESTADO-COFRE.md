@@ -48,6 +48,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Sacar el personaje o el grupo en texto, para una IA
+Encargo de la dueña. Siempre completo, sin versión resumida; solo se ahorra la descripción de los conjuros oficiales y la de los
+objetos sin equipar (decidido por ella ese día). Rama `claude/project-thread-ch2893`. Sin SQL.
+- **Dominio:** `exportarIA.ts` escribe el texto (`exportarPersonaje`, `exportarGrupo`) y `poderGrupo.ts` mide al grupo. Los números
+  salen de `hoja`; las cuentas de dificultad, de `dificultad.ts`. `desglose` pasa de `ui/desglose.ts` a `domain/describir.ts`.
+- **Interfaz:** `ExportarIA.tsx` (la ventana, se carga al abrirla) y `exportarIACtx.tsx` (quién puede: cada jugador el suyo; el Máster,
+  cualquiera y el grupo). Botones en la ficha, el menú de cada columna de Grupal, bajo los retratos, y en Grupo y Encuentros de la Mesa.
+- **Textos:** `cargarTextosReglas` trae el compendio sin los objetos, solo al abrir la ventana, para completar los rasgos que la ficha
+  guarda cortados a 4000 letras. Sin conexión van los de la ficha, y se dice.
+- **Límites:** el daño por ronda del grupo cuenta solo armas, sin conjuros, adicionales ni daño condicional, y el texto lo avisa. Un
+  rasgo escrito a mano sin descripción sale con su nombre y una nota.
+
 **2026-12-22 · Los PV siguen a la Constitución** (rama `claude/project-thread-1nfbvr`, sin SQL).
 - **Regla** (decidido por la dueña: la del manual): subir el modificador de CON da 1 PV por cada nivel que ya se tiene. Al subir, bajar y rehacer niveles ya se
   cumplía; ahora lo fija `domain/personajes.test.ts` en las dos ediciones, con la mejora y con una dote.

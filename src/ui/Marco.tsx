@@ -18,6 +18,7 @@ import { useArrastre } from './arrastre';
 import { BotonBolsaMonedas } from './BolsaMonedas';
 import { BotonConfiguracion } from './Configuracion';
 import { useEditorPersonaje } from './editorPersonajeCtx';
+import { DOCUMENTO, useExportarIA } from './exportarIACtx';
 import { Reloj } from './Reloj';
 import { BotonesDeshacer } from './Deshacer';
 import { useFiltros } from './filtrosCtx';
@@ -26,6 +27,7 @@ import { JUEGO } from './iconosJuego';
 import { BRUJULA } from './atlas/iconosAtlas';
 import { BotonMenu, useCerrarFuera } from './Menu';
 import { HOGUERA, useDescanso } from './descansoCtx';
+import { IconoLinea } from './iconosFicha';
 import { fmtNum, iniciales, Icono, Moneda, MONEDAS } from './piezas';
 
 /**
@@ -295,6 +297,7 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
     return validar(arrastre.objeto.id, { propietario: { tipo: 'personaje', id } }).ok ? 'drop-ok' : 'drop-no';
   };
   const hambre = herramientasDe(estado).hambre;
+  const paraIA = useExportarIA();
   return (
     <nav className="retratos" aria-label="Personajes">
       {/* Los retratos y el «+» se desplazan si no caben; la hoguera de descansos se queda siempre abajo, a la vista */}
@@ -344,6 +347,11 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
         <Icono d={UI.mas} />
       </button>
       </div>
+      {paraIA.puede('grupo') && (
+        <button type="button" className="anadir" aria-label="Exportar el grupo en texto" title="Exportar el grupo entero y su poder en texto, para una IA" onClick={() => paraIA.abrir('grupo')}>
+          <IconoLinea d={DOCUMENTO} />
+        </button>
+      )}
       {estado.personajes.length > 0 && <BotonDescansos hambre={hambre} />}
     </nav>
   );

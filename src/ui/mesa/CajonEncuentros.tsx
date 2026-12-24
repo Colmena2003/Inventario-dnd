@@ -16,6 +16,7 @@ import type { Criatura } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { SelectorEdicion } from '../Edicion';
+import { useExportarIA } from '../exportarIACtx';
 import { Token } from '../Token';
 import { useBuscarCompendio } from './buscarCriaturas';
 
@@ -34,6 +35,7 @@ interface Props {
 export function CajonEncuentros({ escenaId, onSacar, onVerEscena }: Props) {
   const { estado, hacerMesa } = useCofre();
   const avisar = useAvisar();
+  const paraIA = useExportarIA();
   const [abierto, setAbierto] = useState<string | null>(null);
   const [alCombate, setAlCombate] = useState(false);
   const [edicion, setEdicion] = useState<Edicion>(edicionDe(estado));
@@ -57,6 +59,11 @@ export function CajonEncuentros({ escenaId, onSacar, onVerEscena }: Props) {
           onClick={() => crear({ criaturas: enMapa, escenaId }, escena(estado, escenaId)?.nombre ?? 'Encuentro')}>Copiar del mapa{enMapa.length ? ` (${enMapa.length})` : ''}</button>
         <button type="button" className="btn sec peq" onClick={() => crear({ criaturas: [] }, 'Encuentro')}>Nuevo</button>
       </div>
+      {paraIA.puede('grupo') && (
+        <div className="cep-crear">
+          <button type="button" className="btn sec peq" title="La ficha completa de cada uno y el poder del grupo, para pedirle encuentros a una IA" onClick={() => paraIA.abrir('grupo')}>Exportar el grupo para una IA</button>
+        </div>
+      )}
       {lista.length > 0 && (
         <div className="cb-opciones"><label><input type="checkbox" checked={alCombate} onChange={(e) => setAlCombate(e.target.checked)} /> Al sacarlas, entran en el combate</label></div>
       )}

@@ -14,6 +14,7 @@ import { useDobleClic } from './Dialogos';
 import { UI, type ClaveIcono } from './iconos';
 import { ClasesConIcono } from './clases';
 import { useEditorPersonaje } from './editorPersonajeCtx';
+import { useExportarIA } from './exportarIACtx';
 import { BotonMenu, type OpcionMenu } from './Menu';
 import { Esquinas, fmt1, fmtNum, Icono, IconoObjeto, Moneda, Orla } from './piezas';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
@@ -134,12 +135,14 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
   const esOrigen = arrastre?.objeto.propietario.tipo === 'personaje' && arrastre.objeto.propietario.id === p.id;
   const dueno = { tipo: 'personaje' as const, id: p.id };
 
+  const paraIA = useExportarIA();
   const opciones: OpcionMenu[] = [
     { texto: 'Ver ficha completa', icono: UI.persona, onClick: () => onVerFicha(p.id) },
     { texto: 'Editar personaje', icono: UI.lapiz, onClick: () => editorPj.editar(p) },
     { texto: 'Añadir objeto', icono: UI.mas, onClick: () => editor.nuevo({ propietario: dueno }) },
     { texto: 'Añadir bolsa', icono: UI.cofre, onClick: () => editor.nuevo({ propietario: dueno, contenedor: true }) },
     { texto: 'Habilidades', icono: UI.estrella, onClick: () => chat.abrir('habilidades', p.id) },
+    ...(paraIA.puede({ personajeId: p.id }) ? [{ texto: 'Exportar en texto (IA)', icono: UI.biblioteca, onClick: () => paraIA.abrir({ personajeId: p.id }) }] : []),
     { titulo: 'Ordenar inventario por' },
     ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) })),
   ];
