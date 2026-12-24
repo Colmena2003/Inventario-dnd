@@ -41,13 +41,15 @@ interface Props {
   grande?: boolean;
   /** Sin panel de detalle ni textos: habilidades y pericias. */
   simple?: boolean;
+  /** Con sus filtros y su buscador, pero sin panel de detalle: herramientas y armas, que no tienen texto. */
+  sinDetalle?: boolean;
   /** Enseña primero solo las que se pueden coger. */
   soloLibres?: boolean;
   /** Lo que piden a su vez las elegidas (los puntos de un don, el truco de una invocación): encima de la lista, que debajo no se ve. */
   pide?: ReactNode;
 }
 
-export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grande, simple, soloLibres = false, pide }: Props) {
+export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grande, simple, sinDetalle, soloLibres = false, pide }: Props) {
   const [texto, setTexto] = useState('');
   const [grupo, setGrupo] = useState<string | null>(null);
   const [libres, setLibres] = useState(soloLibres);
@@ -58,7 +60,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
   const bloqueadas = piezas.some((x) => x.bloqueado || x.aviso);
   const q = normal(texto.trim());
   const visibles = piezas.filter((x) => (!grupo || x.grupo === grupo) && (!libres || (!x.bloqueado && !x.aviso) || elegidos.includes(x.id)) && (!q || normal(`${x.nombre} ${x.sub ?? ''} ${x.etiquetas?.join(' ') ?? ''}`).includes(q)));
-  const visto = piezas.find((x) => x.id === (encima ?? mirando)) ?? piezas.find((x) => x.id === elegidos.at(-1)) ?? (simple ? undefined : visibles.find((x) => !x.bloqueado) ?? visibles[0]);
+  const visto = piezas.find((x) => x.id === (encima ?? mirando)) ?? piezas.find((x) => x.id === elegidos.at(-1)) ?? (simple || sinDetalle ? undefined : visibles.find((x) => !x.bloqueado) ?? visibles[0]);
   const faltan = max == null ? 0 : max - elegidos.length;
 
   // Al elegir una que pide algo, se lleva la vista hasta ahí: suele haberse pulsado con la lista ya bajada
@@ -82,7 +84,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
   const ranuras = max == null ? elegidos.length : max;
 
   return (
-    <div className={`se ${grande ? 'grande' : ''} ${simple ? 'simple' : ''}`}>
+    <div className={`se ${grande ? 'grande' : ''} ${simple || sinDetalle ? 'simple' : ''}`}>
       {!(max === 1 && (grande || piezas.length <= 6)) && (
         <div className={`se-ranuras ${lleno ? 'lleno' : ''}`} onAnimationEnd={() => setLleno(false)}>
           <span className={`se-cuenta ${faltan === 0 ? 'ok' : ''}`} role="status">
@@ -137,7 +139,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
             );
           })}
         </div>
-        {!simple && (
+        {!simple && !sinDetalle && (
           <aside className="se-detalle" aria-live="polite">
             {visto ? (
               <article key={visto.id}>

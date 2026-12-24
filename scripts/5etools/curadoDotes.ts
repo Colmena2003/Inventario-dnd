@@ -18,7 +18,13 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Observant@2024': { modificadores: [nota('Puede hacer la acción Buscar como acción adicional')], parcial: true },
   'Lucky@2014': { usosMax: 3, recarga: 'Descanso largo', modificadores: [nota('Gasta un punto de suerte: tira otro d20 en un ataque, una prueba o una salvación, o en un ataque contra él')], parcial: true },
   'Lucky@2024': { modificadores: [nota('Tantos puntos de suerte como su bonificador por competencia por descanso largo: ventaja en una tirada d20 o desventaja a un ataque contra él')], parcial: true },
-  'Martial Adept@2014': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Dado de superioridad d6; aprende 2 maniobras de Maestro de batalla')], parcial: true },
+  'Martial Adept@2014': {
+    eligeOpcion: {
+      titulo: 'Tus maniobras', deClase: true, cuantas: 2,
+      opciones: ['Ambush', 'Bait and Switch', 'Brace', "Commander's Strike", 'Commanding Presence', 'Disarming Attack', 'Distracting Strike', 'Evasive Footwork', 'Feinting Attack', 'Goading Attack', 'Grappling Strike', 'Lunging Attack', 'Maneuvering Attack', 'Menacing Attack', 'Parry', 'Precision Attack', 'Pushing Attack', 'Quick Toss', 'Rally', 'Riposte', 'Sweeping Attack', 'Tactical Assessment', 'Trip Attack'],
+    },
+    usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Un dado de superioridad d6, aparte de los que tenga de otra fuente')], parcial: true,
+  },
   'Durable@2024': { modificadores: [vent('salvaciones de muerte', ['salv:muerte']), nota('Como acción adicional, gasta un dado de golpe para curarse')], parcial: true },
   'War Caster': { modificadores: [vent('salvaciones de CON para mantener la concentración'), nota('Lanza con las manos ocupadas; como reacción, lanza un conjuro en vez de un ataque de oportunidad')], parcial: true },
   Archery: { modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] },
@@ -34,7 +40,9 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Dual Wielder@2014': { modificadores: [nota('+1 a la CA con un arma cuerpo a cuerpo en cada mano; dos armas aunque no sean ligeras; saca o guarda dos a la vez')], parcial: true },
   'Dueling@2024': { modificadores: [nota('+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma (la hoja lo suma sola)')] },
   'Dungeon Delver@2014': { modificadores: [vent('Percepción e Investigación para encontrar puertas secretas y salvaciones contra trampas'), nota('Resistencia al daño de trampas; busca trampas a ritmo normal')], parcial: true },
-  'Elemental Adept@2014': { modificadores: [nota('Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2')], parcial: true },
+  'Elemental Adept': { eligeOpcion: { titulo: 'Tu tipo de daño', opciones: ['Ácido', 'Frío', 'Fuego', 'Relámpago', 'Trueno'] }, modificadores: [nota('Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2 (la mesa lo hace sola)')] },
+  // «You have proficiency in two skills of your choice»: 5etools solo trae una
+  'Echoing Soul@2024': { eligeHabilidades: 2, parcial: true },
   'Grappler@2014': { modificadores: [nota('Ventaja al atacar a quien tiene agarrado; puede intentar apresarlo')], parcial: true },
   'Great Weapon Fighting@2024': { modificadores: [nota('Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3 (la hoja lo hace sola)')] },
   'Great Weapon Master@2014': { modificadores: [nota('Con un crítico o al dejar a alguien a 0 PV, ataque cuerpo a cuerpo como acción adicional; con arma pesada, −5 al ataque y +10 al daño')], parcial: true },
