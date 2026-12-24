@@ -75,7 +75,7 @@
 .fx-titulo::after { text-align: left; background-image: linear-gradient(90deg, var(--fx-linea), transparent); }
 
 /* Con botón: las dos columnas de los lados miden igual, así que el título queda en el centro de la columna */
-.fx-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 30px; }
+.fx-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(min-content, 1fr); align-items: center; column-gap: 12px; min-height: 30px; }
 .fx-cab i { display: block; height: 1px; background: linear-gradient(90deg, transparent, var(--fx-linea)); }
 .fx-cab > div i { background: linear-gradient(90deg, var(--fx-linea), transparent); }
 .fx-cab h3 { margin: 0; display: flex; align-items: center; gap: 8px; font: 700 13px var(--f-titulo); letter-spacing: .18em; text-transform: uppercase; color: var(--fx-titulo); text-shadow: 0 1px 2px rgba(0, 0, 0, .8); white-space: nowrap; }

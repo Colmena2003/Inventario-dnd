@@ -29,7 +29,7 @@ import { EtiquetaEdicion } from './Edicion';
 import { VentanaBase } from './ElegirBase';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
-import { Esquinas, Icono, ImagenObjeto, Moneda } from './piezas';
+import { Esquinas, Icono, ImagenObjeto, Moneda, PantallaVacia } from './piezas';
 import '../styles/cofres.css';
 
 const CARPETA_NUEVOS = 'Creados en cofres';
@@ -108,11 +108,9 @@ export function Cofres({ busqueda }: { busqueda: string }) {
       </header>
 
       {cofres.length === 0 ? (
-        <div className="bib-vacia">
-          <h2>Aún no hay cofres</h2>
-          <p>Un cofre nuevo ya trae de 1 a 3 objetos al azar de la biblioteca y unas monedas: cámbialo a tu gusto o enséñalo tal cual.</p>
-          <button type="button" className="btn pri" onClick={nuevo}>Crear el primero</button>
-        </div>
+        <PantallaVacia icono={UI.cofre} titulo="Aún no hay cofres" accion={{ texto: 'Crear el primero', hacer: nuevo }}>
+          Un cofre nuevo ya trae de 1 a 3 objetos al azar de la biblioteca y unas monedas: cámbialo a tu gusto o enséñalo tal cual.
+        </PantallaVacia>
       ) : (
         <div className="co-cuerpo">
           <nav className="panel cof-lista" aria-label="Cofres">

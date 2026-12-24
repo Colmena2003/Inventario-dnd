@@ -14,7 +14,7 @@ import { useCofre, useTiradas } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { ICONOS } from './iconosJuego';
 import { UI } from './iconos';
-import { Esquinas, Icono } from './piezas';
+import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { CampoLista } from './CampoLista';
 
 const nuevoDoc = (): Documento => ({ id: crypto.randomUUID(), titulo: '', texto: '', compartido: 'nadie', creado: 0, actualizado: 0 });
@@ -55,7 +55,11 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
         )}
       </header>
 
-      <div className="di-cuerpo">
+      {!docs.length && !q && !editando ? (
+        <PantallaVacia icono={ICONOS.scroll} titulo="El diario está en blanco" accion={escribe && { texto: esDm ? 'Escribir el primero' : 'Escribir la primera nota', hacer: nuevo }}>
+          {esDm ? 'Escribe el primer documento (un lugar, un PNJ, una carta…) y elige quién lo ve.' : 'Aquí van tus notas, las de la party y lo que el DM comparta contigo: una pista, un nombre, lo que os ha contado alguien…'}
+        </PantallaVacia>
+      ) : <div className="di-cuerpo">
         <nav className="panel di-lista" aria-label="Documentos">
           <Esquinas />
           {docs.length ? porCarpetas(docs).map((g) => (
@@ -74,7 +78,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
               </ul>
             </section>
           )) : (
-            <p className="en-vacio">{q ? 'Nada coincide con la búsqueda.' : esDm ? 'Aún no hay nada. Crea el primer documento: un lugar, un PNJ, una carta…' : 'Aún no hay nada. Apunta la primera nota: una pista, un nombre, lo que os ha contado alguien…'}</p>
+            <p className="en-vacio">{q ? 'Nada coincide con la búsqueda.' : 'Aún no hay nada guardado.'}</p>
           )}
         </nav>
 
@@ -101,7 +105,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
             <p className="en-vacio">Elige un documento de la lista.</p>
           )}
         </article>
-      </div>
+      </div>}
     </main>
   );
 }

@@ -14,6 +14,18 @@ export function Icono({ d, size, className = '', style }: { d: string; size?: nu
   );
 }
 
+/** Una pantalla que aún no tiene nada: su icono, qué va ahí y, si se puede, el botón para empezar (el mismo de la cabecera). */
+export function PantallaVacia({ icono, titulo, children, accion }: { icono: string; titulo: string; children: ReactNode; accion?: { texto: string; hacer: () => void } | false }) {
+  return (
+    <div className="bib-vacia primera">
+      <Icono d={icono} size={56} />
+      <h2>{titulo}</h2>
+      <p>{children}</p>
+      {accion && <button type="button" className="btn pri" onClick={accion.hacer}>{accion.texto}</button>}
+    </div>
+  );
+}
+
 export function BotonMostrarEnRegistro({ nombre, onMostrar }: { nombre: string; onMostrar: () => void }) {
   return (
     <button type="button" className="rs-icono ojo" title="Mostrar en el registro de partida" aria-label={`Enviar ${nombre} al registro`} onClick={onMostrar}>

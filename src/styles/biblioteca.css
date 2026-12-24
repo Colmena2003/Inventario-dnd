@@ -90,6 +90,9 @@
 .bib-vacia{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .bib-vacia h2{margin:0;font:600 26px var(--f-titulo);color:var(--t-eedcb0)}
 .bib-vacia p{margin:0;font:17px var(--f-datos);color:var(--texto-2)}
+.bib-vacia.primera p{max-width:640px;text-align:center;text-wrap:balance}
+.bib-vacia.primera > svg{color:var(--t-8a6f3c)}
+.bib-vacia.primera .btn{margin-top:10px}
 .icono-clase{flex:none;fill:none;stroke:var(--oro-claro);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 .clases-icono{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 2px}
 .clases-icono>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}

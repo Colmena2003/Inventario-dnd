@@ -130,7 +130,7 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
                           <b className={come ? 'mas' : 'cero'}>{come ? `+${o.saciedad} saciedad` : 'No se come sola'}</b>
                           {' · '}{fmtKg(o.pesoKg)} kg
                         </span>
-                        <span className="de">{nombreDe(estado, o.propietario)}{o.efectos ? ` · ${o.efectos}` : ''}</span>
+                        <span className="de" title={o.efectos || undefined}>{nombreDe(estado, o.propietario)}{o.efectos ? ` · ${o.efectos}` : ''}</span>
                       </span>
                     </button>
                   );

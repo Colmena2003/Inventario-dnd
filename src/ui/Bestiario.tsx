@@ -27,7 +27,7 @@ import { Campo, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { CosteConIcono } from './IconoAccion';
-import { Esquinas, Icono, IconoObjeto, ImagenObjeto } from './piezas';
+import { Esquinas, Icono, IconoObjeto, ImagenObjeto, PantallaVacia } from './piezas';
 import { criaturaDePersonaje, personajeDelCreador } from '../domain/pnj';
 import type { DestinoCreador } from './creador/Creador';
 import { EditorHabilidadesCriatura, TiradasCriatura } from './HabilidadCriatura';
@@ -109,7 +109,7 @@ export function Bestiario({ busqueda, libro, abrir }: { busqueda: string; libro:
           <Icono d={UI.calavera} />
           <div>
             <h1>{txt.titulo}</h1>
-            <span>{todas.length} criaturas · {cuenta('agresiva')} agresivas · {cuenta('no agresiva')} no agresivas · {txt.lema}</span>
+            <span>{todas.length > 0 && `${todas.length === 1 ? '1 criatura' : `${todas.length} criaturas`} · ${cuenta('agresiva') === 1 ? '1 agresiva' : `${cuenta('agresiva')} agresivas`} · ${cuenta('no agresiva') === 1 ? '1 no agresiva' : `${cuenta('no agresiva')} no agresivas`} · `}{txt.lema}</span>
           </div>
         </div>
         <div className="bib-filtros">
@@ -136,10 +136,12 @@ export function Bestiario({ busqueda, libro, abrir }: { busqueda: string; libro:
         </div>
       </header>
 
-      {visibles.length === 0 ? (
+      {todas.length === 0 ? (
+        <PantallaVacia icono={UI.calavera} titulo="Aún no hay criaturas" accion={{ texto: libro === 'dm' ? 'Crear la primera' : 'Apuntar la primera', hacer: () => setEditar({}) }}>{txt.vacio}</PantallaVacia>
+      ) : visibles.length === 0 ? (
         <div className="bib-vacia">
-          <h2>{todas.length ? 'Ninguna coincide' : 'Aún no hay criaturas'}</h2>
-          <p>{todas.length ? 'Prueba con otro filtro o busca otro nombre.' : txt.vacio}</p>
+          <h2>Ninguna coincide</h2>
+          <p>Prueba con otro filtro o busca otro nombre.</p>
         </div>
       ) : (
         <ul className="cr-rejilla" aria-label="Criaturas">

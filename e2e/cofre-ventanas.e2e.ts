@@ -1,0 +1,52 @@
+// Las ventanas del Cofre con el teclado y las listas largas del compendio (repaso general, 2026-12-24), con un navegador
+// de verdad: al abrir una ventana el foco entra en ella, Tab no se sale, Escape la cierra y el foco vuelve al botón; y el
+// compendio pinta sus filas por tandas sin que falte ninguna al bajar.
+//   npx playwright test e2e/cofre-ventanas.e2e.ts
+
+import { expect, test, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+
+const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
+async function entrarComoDm(page: Page) {
+  const texto = execFileSync(NPX, ['tsx', 'e2e/princesas.ts', '--copia'], { encoding: 'utf8', maxBuffer: 64 << 20, shell: process.platform === 'win32' });
+  await page.goto('/');
+  const elegir = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
+  await (await elegir).setFiles({ name: 'prueba-ventanas.json', mimeType: 'application/json', buffer: Buffer.from(texto) });
+  await page.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
+}
+
+const focoDentro = (page: Page) => page.evaluate(() => !!document.querySelector('[aria-modal="true"]')?.contains(document.activeElement));
+
+test('una ventana se queda el foco mientras está abierta y lo devuelve al cerrarse', async ({ page }) => {
+  await entrarComoDm(page);
+  const reloj = page.locator('.marca-reloj');
+  await reloj.focus();
+  await page.keyboard.press('Enter');
+  const ventana = page.getByRole('dialog', { name: 'El reloj de la campaña' });
+  await expect(ventana).toBeVisible();
+  expect(await focoDentro(page)).toBe(true);
+  // Más vueltas que controles tiene, hacia delante y hacia atrás
+  for (const tecla of ['Tab', 'Shift+Tab']) for (let i = 0; i < 16; i++) { await page.keyboard.press(tecla); expect(await focoDentro(page)).toBe(true); }
+  await page.keyboard.press('Escape');
+  await expect(ventana).toBeHidden();
+  await expect(reloj).toBeFocused();
+});
+
+test('el compendio pinta los objetos mágicos por tandas y al bajar del todo sale el último', async ({ page }) => {
+  await entrarComoDm(page);
+  await page.getByRole('button', { name: 'Secciones del cofre' }).click();
+  await page.locator('.cajon-item', { hasText: 'Compendio' }).click();
+  await page.locator('.cp-carta', { hasText: 'Objetos mágicos' }).click();
+  const filas = page.locator('.comp-fila');
+  await expect(filas.first()).toBeVisible();
+  const total = Number((await page.locator('.comp-lista-cab h1 small').textContent())!.replace(/\D/g, ''));
+  expect(total).toBeGreaterThan(1000);
+  expect(await filas.count()).toBeLessThan(400);
+  await expect(async () => {
+    await page.locator('.comp-tabla').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+    expect(await filas.count()).toBe(total);
+  }).toPass();
+  await expect(filas.last()).toBeInViewport();
+});

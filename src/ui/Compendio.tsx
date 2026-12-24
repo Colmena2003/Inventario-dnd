@@ -4,7 +4,7 @@
 // (domain/compendio.ts); aquí solo se elige.
 
 import { TipoDanoBg3 } from './danoBg3';
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
 import {
@@ -387,19 +387,8 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
               {cuantosFiltros > 0 && <button type="button" className="chip" onClick={() => setFiltros({})}>Quitar los filtros</button>}
             </div>
           ) : (
-            <ul className="comp-filas">
-              {visibles.map((x) => (
-                <li key={x.id} className={elegida?.id === x.id ? 'on' : ''}>
-                  <button type="button" className="comp-rejilla comp-fila" aria-pressed={elegida?.id === x.id} onClick={() => { setElegida(x); setBaseInicial(hechas.get(x.id)); }}>
-                    <span className="comp-ic"><Dibujo x={x} /></span>
-                    <b className="comp-nombre">{x.nombre}</b>
-                    <span><EtiquetaEdicion edicion={x.version} /></span>
-                    {celdas(x).map((c, i) => <span key={i} className="comp-celda">{c}</span>)}
-                  </button>
-                  <BotonFijar x={x} fijada={fijados.includes(x.id)} onFijar={fijar} />
-                </li>
-              ))}
-            </ul>
+            <FilasCompendio key={`${categoria}|${texto}|${soloFijadas}|${JSON.stringify([filtros, orden])}`} filas={visibles} elegida={elegida?.id} fijados={fijados} onFijar={fijar}
+              onElegir={(x) => { setElegida(x); setBaseInicial(hechas.get(x.id)); }} />
           )}
         </div>
       </section>
@@ -420,6 +409,49 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
         </p>
       </aside>
     </main>
+  );
+}
+
+/** Filas que se pintan de entrada y las que se suman al acercarse al final. */
+const FILAS_TANDA = 60;
+/** El alto de una fila (`.comp-fila` y su raya): lo que ocupa cada una de las que faltan. */
+const ALTO_FILA = 57;
+
+/**
+ * Las filas de la lista, por tandas: con los 1767 objetos mágicos de golpe, abrir el apartado o escribir en el buscador
+ * se quedaba parado. Las que faltan ocupan su hueco, para que la barra de desplazamiento mida lo que toca.
+ */
+function FilasCompendio({ filas, elegida, fijados, onElegir, onFijar }: {
+  filas: EntradaCompendio[]; elegida: string | undefined; fijados: string[]; onElegir: (x: EntradaCompendio) => void; onFijar: (id: string) => void;
+}) {
+  const [cuantas, setCuantas] = useState(FILAS_TANDA);
+  const resto = useRef<HTMLDivElement>(null);
+  const faltan = Math.max(0, filas.length - cuantas);
+  useEffect(() => {
+    const el = resto.current;
+    if (!el) return;
+    // Al crecer se vuelve a mirar: si se ha bajado de golpe hasta el final, siguen saliendo tandas hasta llegar
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) setCuantas((n) => n + FILAS_TANDA * 2); }, { root: el.closest('.comp-tabla'), rootMargin: '1200px 0px' });
+    o.observe(el);
+    return () => o.disconnect();
+  }, [cuantas, faltan]);
+  return (
+    <>
+      <ul className="comp-filas">
+        {filas.slice(0, cuantas).map((x) => (
+          <li key={x.id} className={elegida === x.id ? 'on' : ''}>
+            <button type="button" className="comp-rejilla comp-fila" aria-pressed={elegida === x.id} onClick={() => onElegir(x)}>
+              <span className="comp-ic"><Dibujo x={x} /></span>
+              <b className="comp-nombre">{x.nombre}</b>
+              <span><EtiquetaEdicion edicion={x.version} /></span>
+              {celdas(x).map((c, i) => <span key={i} className="comp-celda">{c}</span>)}
+            </button>
+            <BotonFijar x={x} fijada={fijados.includes(x.id)} onFijar={onFijar} />
+          </li>
+        ))}
+      </ul>
+      {faltan > 0 && <div ref={resto} style={{ flex: 'none', height: faltan * ALTO_FILA }} aria-hidden="true" />}
+    </>
   );
 }
 

@@ -17,6 +17,7 @@ paths:
 | Monedas | `Moneda` y `Dinero` / `Precio` / `ValorPo`; nunca «PO» escrito ni emojis |
 | Espacios de conjuro | `CasillaEspacios` (`ui/EspaciosConjuro.tsx`) |
 | Token de alguien | `ui/Token.tsx`, el único |
+| Una pantalla que aún no tiene nada | `PantallaVacia` (`ui/piezas.tsx`), con el botón para empezar |
 | Texto de un rasgo, dote o raza | `TextoRasgo` (`ui/TablasRasgo.tsx`): pinta sus tablas y los conjuros con icono; nunca `split('\n')` |
 | Elegir entre opciones | `ui/CartasEleccion.tsx`; al crear o subir de nivel, `creador/Selector.tsx` con el icono de `iconosEleccion.tsx` |
 | Las seis características, si llevan icono | `iconoCar` (`ui/iconosEleccion.tsx`): los oficiales, con su marco |
@@ -30,6 +31,9 @@ paths:
   (`src/estilos.test.ts` falla si dos zonas definen la misma).
 - **Nada se corta ni se tapa.** Una ventanita que se abre no va dentro de algo con `overflow: hidden` (una tarjeta del registro la corta).
   Las alturas, con `--alto` (el del lienzo) y nunca en `vh`: el lienzo va escalado.
+- **Una ventana** lleva `aria-modal="true"` y `useEscape` (`ui/Dialogos.tsx`), que se encarga de Escape y del foco. Nada de `backdrop-filter`: con
+  el lienzo escalado repite el fondo en espejo.
+- Una lista de cientos de filas se pinta por tandas (`FilasCompendio`, `ui/Compendio.tsx`).
 - La pantalla llama al store (`useCofre()`), que devuelve el motivo si algo no se puede: enséñalo, no lo repitas en la pantalla.
 - Un sistema nuevo es una **herramienta de campaña**: `HERRAMIENTAS` (`domain/herramientas.ts`), icono en `ASPECTO`
   (`ui/Herramientas.tsx`) y `usa(estado, id)` donde se pinte. A medias, `pronto: true`.
