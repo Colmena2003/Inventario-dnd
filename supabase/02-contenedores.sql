@@ -95,4 +95,4 @@ create trigger reparar_contenedores
 -- drop trigger if exists reparar_contenedores on public.parties;
 -- update public.parties p set estado = r.estado, version = p.version + 1, actualizado = now()
 --   from public.parties_respaldo r
---  where r.id = p.id and r.id = '253UKZ' and r.motivo = 'antes de bolsas (v6)';
+--  where r.id = p.id and r.id = '<CÓDIGO>' and r.motivo = 'antes de bolsas (v6)';

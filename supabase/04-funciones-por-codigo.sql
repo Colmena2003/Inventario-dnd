@@ -40,7 +40,7 @@ $$;
 
 -- Crea la campaña con versión 1. Si el código ya existe, la clave primaria lanza 23505 (unique_violation)
 -- y el cliente prueba con otro código. Códigos válidos: mayúsculas y números, 6 o más (normalizarCodigo en
--- el cliente; la campaña antigua 253UKZ también cumple).
+-- el cliente; las campañas antiguas también cumplen).
 create or replace function public.crear_party(p_id text, p_estado jsonb)
 returns void
 language plpgsql

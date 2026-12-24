@@ -48,6 +48,24 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Cambiar el código de una campaña (los publicados dejan de servir)
+En el repositorio (público) había códigos de campañas reales: en un comentario de `28-cerrar-una-fila.sql`, en `02` y `04`, y uno
+en `src/config.ts` (la campaña de antes de que hubiera campañas). Siguen en el historial de GitHub, así que hay que cambiarlos.
+- **`supabase/29-cambiar-codigo.sql`:** `cambiar_codigo(viejo)` da un código nuevo de 8 caracteres y mueve todo lo que cuelga
+  de él (cualquier tabla con `party_id`, `parties_respaldo`). Solo desde el SQL Editor. Las tablas de las que cuelga otra
+  (`miembros` ← `propietarios`) se copian y luego se borran; el registro va antes que las criaturas por la regla de firma del 18.
+  Miembros y dueños se mantienen: cada uno entra con el código nuevo y conserva su rol en el mismo navegador.
+- **Imágenes:** no se mueven (no se puede desde SQL); se siguen viendo por su dirección. Las reglas de imágenes piden además que
+  la carpeta sea de una campaña que existe (`privado.existe_party`), así el código viejo ya no lista, sube ni borra.
+  `borrarParty` (`store/sincro.ts`) quita ahora las imágenes antes de borrar la campaña, por esa misma regla.
+- **Códigos quitados** de los comentarios de `02`, `04` y `28` (solo comentarios) y de `src/config.ts` (`PARTY_POR_DEFECTO`
+  sin valor escrito: solo con `VITE_PARTY`).
+- **Pruebas:** `src/domain/cambiarCodigo.sql.test.ts` (PGlite, campaña inventada «Prueba Mérida»), `sincro.test.ts`,
+  `probar:tablas` y `e2e dos-clientes` en verde.
+- **Falta:** el sí de la dueña para publicar y para que se aplique el 29; después, ejecutar `cambiar_codigo` con cada campaña
+  real fuera de partida y dar los códigos nuevos a los jugadores (nunca escribirlos aquí).
+- Rama `cofre/cambiar-codigos`. **SQL 29 esperando permiso.**
+
 ### 2026-12-24 · Repaso general de la página
 Recorridas las doce pantallas del Cofre y sus ventanas, y la Mesa, como DM y como jugador, midiendo lo cortado, lo tapado y lo lento.
 - **Fondo en espejo.** El `backdrop-filter` del velo, con el lienzo escalado, repetía el fondo del revés. Quitado (`app.css`, `mesa.css`);
