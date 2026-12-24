@@ -39,7 +39,6 @@ test('figuras de color: dibujar, guardar, deshacer y borrar', async ({ browser }
   const lista = dm.getByRole('list', { name: 'Figuras de la escena' }).getByRole('listitem');
 
   await test.step('dibuja un rectángulo azul y sale en la lista', async () => {
-    await dm.getByTitle('Herramientas del mapa').click();
     await dm.getByRole('button', { name: 'Figuras', exact: true }).click();
     await dm.getByRole('radio', { name: 'Rectángulo' }).click();
     await dm.getByRole('radio', { name: '#3d7fb8' }).click();
@@ -62,7 +61,6 @@ test('figuras de color: dibujar, guardar, deshacer y borrar', async ({ browser }
   await test.step('se guarda en la escena: sigue al recargar', async () => {
     await dm.reload();
     await expect(dm.locator('.mesa-tv-lienzo')).toHaveAttribute('data-escena', 'esc-lago');
-    await dm.getByTitle('Herramientas del mapa').click();
     await dm.getByRole('button', { name: 'Figuras', exact: true }).click();
     await expect(lista).toHaveCount(1);
   });

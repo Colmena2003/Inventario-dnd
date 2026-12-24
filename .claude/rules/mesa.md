@@ -12,7 +12,8 @@ paths:
 # La Mesa
 
 - **El mapa manda.** Nada tapa el tablero sin que se pida: ni paneles flotantes alrededor ni ventanas modales para lo que se
-  puede resolver en la barra o pinchando en el mapa. Las pestañas son retráctiles.
+  puede resolver en la barra o pinchando en el mapa. Lo del Máster se abre
+  desde la tira de la izquierda (`.mesa-riel`, `EsqueletoMesa.tsx`): una herramienta nueva es un botón ahí, no una pestaña.
 - **El turno como en un videojuego:** barra → apuntar (alcance, área, quién queda dentro, probabilidad) → confirmar → resultado
   en el mapa y en el registro. Lo que no se puede usar sale apagado y dice por qué.
 - La cinta de iniciativa solo sale en combate. Acción, adicional, reacción y movimiento se gastan solos (`economia.ts`).

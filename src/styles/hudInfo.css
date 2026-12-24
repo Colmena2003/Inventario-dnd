@@ -139,8 +139,8 @@
 .bm-ins .ins-fila { flex-wrap: nowrap; gap: 4px; }
 /* El registro abierto llega hasta la barra y las tapaba: se corren a su izquierda */
 .lienzo:has(.chat) .mesa-tv:not(.compacta) .bm-ins { right: 86px; }
-.mesa-tv.compacta .bm-ins { right: auto; left: 70px; }
-.mesa-tv.estrecha .bm-ins { left: 12px; }
+.mesa-tv.compacta .bm-ins { right: auto; left: calc(var(--riel) + 14px); }
+.mesa-tv.estrecha .bm-ins { left: calc(var(--riel) + 6px); }
 
 /* ── Acción, adicional y reacción con su cantidad (referencia 2) ── */
 .racc { display: flex; align-items: center; gap: 5px; }

@@ -292,7 +292,8 @@ function MonedasCampana({ esDm }: { esDm: boolean }) {
   );
 }
 
-export function BotonConfiguracion() {
+/** `sinTitulo`: sin el letrero del navegador (en la tira de la Mesa ya lleva el suyo). */
+export function BotonConfiguracion({ sinTitulo = false }: { sinTitulo?: boolean } = {}) {
   const { estado, sync } = useCofre();
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState<PestanaDatos | null>(null);
@@ -351,7 +352,7 @@ export function BotonConfiguracion() {
   return (
     <span ref={ancla} className="filtros-ancla">
       <button
-        type="button" className="rbtn" aria-label={`Ajustes${hayNovedad ? ': hay novedades sin ver' : ''}`} title="Ajustes"
+        type="button" className="rbtn" aria-label={`Ajustes${hayNovedad ? ': hay novedades sin ver' : ''}`} title={sinTitulo ? undefined : 'Ajustes'}
         aria-haspopup="dialog" aria-expanded={abierto} onClick={() => { setVista('menu'); setAbierto((x) => !x); }}
       >
         <Icono d={UI.engranaje} />

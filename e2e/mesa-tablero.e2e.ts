@@ -95,8 +95,7 @@ test('el tablero: escena del grupo, la preparada no llega y pings y cámara viaj
   });
 
   await test.step('«Seguid mi cámara» manda la vista del Máster', async () => {
-    await dm.getByRole('button', { name: 'Ajustes del mapa' }).click();
-    await dm.getByRole('menuitemcheckbox', { name: 'Seguid mi cámara' }).click();
+    await dm.getByRole('button', { name: 'Seguid mi cámara' }).click();
     await dm.keyboard.press('Escape');
     const caja = (await lienzoDe(dm).boundingBox())!;
     await dm.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);

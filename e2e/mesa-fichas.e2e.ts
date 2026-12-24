@@ -158,8 +158,7 @@ test('las fichas: lo escondido no llega, cada jugadora mueve la suya y el Máste
   });
 
   await test.step('con el movimiento parado por el Máster, tampoco mueve la suya', async () => {
-    await dm.getByRole('button', { name: 'Ajustes del mapa' }).click();
-    await dm.getByRole('menuitemcheckbox', { name: 'Parar el movimiento' }).click();
+    await dm.getByRole('button', { name: 'Parar el movimiento' }).click();
     await dm.keyboard.press('Escape');
     await expect(jug.locator('.mesa-tv-pausa')).toBeVisible();
     const suya = jug.locator('[data-ficha="ficha-blanca"]');
@@ -181,8 +180,8 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
   });
 
   await test.step('crear una habilidad en el bestiario, poner dos fichas y publicar desde la segunda', async () => {
-    await dm.getByRole('button', { name: 'Navegación', exact: true }).click();
-    await dm.getByRole('button', { name: 'Bestiario del Máster' }).click();
+    await dm.getByRole('button', { name: 'Preparar la partida' }).click();
+    await dm.getByRole('menuitem', { name: /^Bestiario/ }).click();
     await dm.getByRole('button', { name: 'Nueva criatura', exact: true }).click();
     // El bestiario del Máster abre el taller de criaturas (ui/criatura/TallerCriatura.tsx)
     const taller = dm.getByRole('dialog', { name: 'Nueva criatura' });
@@ -228,9 +227,9 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     // Al cerrar el taller se abre su ficha en el bestiario
     await dm.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await dm.getByRole('button', { name: 'Tablero', exact: true }).click();
-    await dm.getByTitle('Criaturas', { exact: true }).click();
+    await dm.getByRole('button', { name: 'Criaturas', exact: true }).click();
     const cajon = dm.getByRole('dialog', { name: 'Criaturas' });
-    const pestana = dm.locator('.mesa-tv-pestana[aria-controls="mesa-cajon-cri"]');
+    const pestana = dm.locator('.mesa-riel [aria-controls="mesa-cajon-cri"]');
     const viewportOriginal = dm.viewportSize()!;
     const comprobarCajon = async (width: number, height: number) => {
       await dm.setViewportSize({ width, height });
@@ -238,7 +237,7 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
       await cajon.evaluate((el) => el.getAnimations().forEach((animacion) => animacion.finish()));
       const { caja, pestana: bordePestana, lista } = await dm.evaluate(() => {
         const cajon = document.querySelector<HTMLElement>('#mesa-cajon-cri')!;
-        const pestana = document.querySelector<HTMLElement>('.mesa-tv-pestana[aria-controls="mesa-cajon-cri"]')!;
+        const pestana = document.querySelector<HTMLElement>('.mesa-riel [aria-controls="mesa-cajon-cri"]')!;
         const lista = cajon.querySelector<HTMLElement>('.mesa-cri-lista')!;
         const rect = (el: HTMLElement) => {
           const { left, top, right, bottom } = el.getBoundingClientRect();
@@ -393,14 +392,14 @@ test('el máster elige un token para sus pruebas y salvaciones desde el registro
     const recibido = red.join(' ');
     for (const secreto of ['Lobo 2', 'Cueva vacía', 'Atletismo +6, Percepción +0', 'NOTA-PRIVADA-DEL-LOBO', 'Salvación de Destreza']) expect(recibido).not.toContain(secreto);
 
-    await dm.getByTitle('Escenas', { exact: true }).click();
+    await dm.getByRole('button', { name: 'Escenas', exact: true }).click();
     const escenas = dm.getByRole('dialog', { name: 'Escenas' });
     await escenas.getByRole('button', { name: /^Cueva vacía/ }).click();
     await expect(token).toBeDisabled();
     await expect(token.getByRole('option')).toHaveCount(1);
     await escenas.getByRole('button', { name: /^Prado del castillo/ }).click();
     await expect(token.getByRole('option')).toHaveCount(3);
-    await dm.getByTitle('Cerrar las escenas').click();
+    await dm.getByRole('button', { name: 'Escenas', exact: true }).click();
     // La barrita de la ficha (con «Quitar del mapa») solo sale con Mayús + clic (d5db042)
     await dm.locator('[data-ficha="ficha-lobo"]').click({ modifiers: ['Shift'] });
     await expect(token).toHaveValue('ficha-lobo');
