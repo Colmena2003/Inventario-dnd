@@ -18,6 +18,7 @@ import {
   conCambios, escena, escenaDe, escenasDe, ID_PRINCIPAL, limpiarMesa, motivoCuadricula, motivoDificil, motivoNombreEscena, motivoVision, nombreCopia, NOMBRE_PRINCIPAL, principalDe,
   type CambiosEscena, type Escena, type MesaEscenas,
 } from './escenas';
+import { motivoPreparado, preparado, preparadosDe, type DatosEncuentro } from './encuentrosPreparados';
 import { conMuros, limpiarAbiertas, motivoMuro, motivoMuros, motivoPuertaJugador, MUROS_DE_GOLPE, sinMuros, type Muro } from './muros';
 import { LUCES_MAX, motivoLuces, motivoLuz, type LuzEscena } from './vision';
 import { cruzaMuro } from './visionMesa';
@@ -79,6 +80,10 @@ export type CuerpoAccionMesa =
   | { tipo: 'retirar-de-escena'; personajes: string[] }
   // ── Reglas de mesa (reglasMesa.ts, M-1f): las que se pasen; las demás se quedan como estaban ──
   | { tipo: 'reglas-mesa'; reglas: ReglasMesa }
+  // ── Encuentros preparados del Máster (encuentrosPreparados.ts) ──
+  /** Lo crea o lo deja como dice. Sacarlo al mapa es `poner-fichas`. */
+  | { tipo: 'guardar-preparado'; preparadoId: string; nombre: string; datos: DatosEncuentro }
+  | { tipo: 'borrar-preparado'; preparadoId: string }
   // ── Fichas (B2, fichas.ts) ──
   /**
    * Pone fichas en una escena. Las criaturas del bestiario se sueltan con sus instancias ya preparadas (encuentro.ts,
@@ -195,6 +200,8 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'ensenar-mapas': 'Solo el Máster comparte los mapas',
   'retirar-de-escena': 'Solo el Máster lleva al grupo a otra escena',
   'reglas-mesa': 'Solo el Máster elige las reglas de la mesa',
+  'guardar-preparado': 'Solo el Máster prepara encuentros',
+  'borrar-preparado': 'Solo el Máster prepara encuentros',
   'poner-fichas': 'Solo el Máster pone fichas en el mapa',
   'editar-fichas': 'Solo el Máster esconde, bloquea, estira y gira las fichas',
   'quitar-fichas': 'Solo el Máster quita fichas del mapa',
@@ -362,8 +369,10 @@ function vaciarMapa(e: Estado, escenaId: string, seVeia: boolean): Estado {
 /** Aplica la acción del tablero al estado. Lanza ErrorAccion si ya no vale. */
 export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }): Estado {
   const lista = escenasDe(e);
-  const poner = (escenas: Escena[]): Estado => {
+  // Los encuentros preparados van detrás, en la misma lista: cambiar las escenas no los toca, ni al revés
+  const poner = (soloEscenas: Escena[], encuentros: Escena[] = preparadosDe(e)): Estado => {
     const { escenas: _fuera, ...sin } = e;
+    const escenas = [...soloEscenas, ...encuentros];
     return escenas.length ? { ...sin, escenas } : sin;
   };
   switch (a.tipo) {
@@ -466,6 +475,23 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const conOrden = reordenarConRegla(r);
       return { ...conOrden, encuentro: { ...conOrden.encuentro!, permisoJugadores: reglasMesaDe(conOrden).iniciativaJugadores } };
     }
+    case 'guardar-preparado': {
+      const m = motivoPreparado(a.nombre, a.datos);
+      if (m) throw new ErrorAccion(m);
+      if (escena(e, a.preparadoId)) throw new ErrorAccion('Eso es una escena, no un encuentro');
+      const ya = preparado(e, a.preparadoId);
+      const { notas, faltan, escenaId, criaturas } = a.datos;
+      const x: Escena = {
+        id: a.preparadoId, nombre: a.nombre.trim(), creada: ya?.creada ?? a.fecha, actualizada: a.fecha,
+        encuentro: { criaturas, ...(escenaId ? { escenaId } : {}), ...(faltan?.length ? { faltan } : {}), ...(notas?.trim() ? { notas } : {}) },
+      };
+      const todos = preparadosDe(e);
+      return poner(lista, ya ? todos.map((y) => (y.id === x.id ? x : y)) : [...todos, x]);
+    }
+    case 'borrar-preparado': {
+      if (!preparado(e, a.preparadoId)) throw new ErrorAccion('Ese encuentro ya no está');
+      return poner(lista, preparadosDe(e).filter((y) => y.id !== a.preparadoId));
+    }
     case 'poner-fichas': {
       existe(e, a.escenaId);
       comprobarCuantas(a.fichas.length);
@@ -482,12 +508,15 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         if (ids.has(n.fichaId)) throw new ErrorAccion('Esa ficha ya existe');
         if (!actorDe(conCriaturas, n.actorId)) throw new ErrorAccion('Ese personaje o criatura ya no está en la campaña');
         comprobarPosicion(n.x, n.y);
+        const forma = motivoAltura(n.altura) ?? motivoTam(n.tam);
+        if (forma) throw new ErrorAccion(forma);
         if (fichas.some((f) => f.escenaId === a.escenaId && f.actorId === n.actorId)) {
           throw new ErrorAccion(`${nombreFicha(conCriaturas, n)} ya está en esta escena`);
         }
         ids.add(n.fichaId);
         fichas.push({
           id: n.fichaId, escenaId: a.escenaId, actorId: n.actorId, x: aMedia(n.x), y: aMedia(n.y),
+          ...(n.altura ? { altura: n.altura } : {}), ...(n.tam ? { tam: { ancho: n.tam.ancho, alto: n.tam.alto } } : {}), ...(giroNormal(n.giro) ? { giro: giroNormal(n.giro) } : {}),
           ...(n.oculta ? { oculta: true as const } : {}), creada: a.fecha, actualizada: a.fecha,
         });
       }
@@ -637,7 +666,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       }
       const { niebla: _fuera, ...resto } = x;
       const nueva: Escena = { ...resto, ...(hayNiebla(niebla) ? { niebla } : {}), actualizada: a.fecha };
-      return { ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? nueva : y)) };
+      return { ...e, escenas: (e.escenas ?? []).map((y) => (y.id === x.id ? nueva : y)) };
     }
     case 'figura-poner':
     case 'figura-editar':
@@ -792,7 +821,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
 }
 
 /** El estado con esta escena cambiada (la misma id). */
-const conEscena = (e: Estado, x: Escena): Estado => ({ ...e, escenas: escenasDe(e).map((y) => (y.id === x.id ? x : y)) });
+const conEscena = (e: Estado, x: Escena): Estado => ({ ...e, escenas: (e.escenas ?? []).map((y) => (y.id === x.id ? x : y)) });
 
 /** Los errores del dominio («ya no le quedan espacios») salen como ErrorAccion. */
 function conError<T = Estado>(f: () => T): T {

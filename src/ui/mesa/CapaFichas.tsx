@@ -22,6 +22,7 @@ import {
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
 } from 'react';
 import { prepararInstancias } from '../../domain/encuentro';
+import { criaturasDelMapa, idBaseDe, preparadosDe, sacarPreparado, type EscenaEncuentro } from '../../domain/encuentrosPreparados';
 import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas, type MovimientoFicha } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { GolpesPv, RotulosSalvacion } from './GolpesPv';
@@ -805,6 +806,26 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     const error = hacerMesa({ tipo: 'al-combate', actorIds: refuerzos });
     avisar(error ?? `Al combate: tira ${refuerzos.length === 1 ? 'su iniciativa' : 'sus iniciativas'} en la cinta de arriba`, !!error);
   }, [refuerzos, estado.instancias, hacerMesa, avisar]);
+  /** Saca un encuentro preparado (encuentrosPreparados.ts): cada una en su sitio, o la formación en el centro de la vista. */
+  const sacarEncuentro = (x: EscenaEncuentro, alCombateYa: boolean): boolean => {
+    if (!esDm || !escenaId || !control.current) return false;
+    const r = sacarPreparado(estado, x.encuentro, { escenaId, centro: aCasilla(control.current.centro()), idBase: idBaseDe(x.id, nuevoId('i')), ahora: Date.now(), meter });
+    if (!r.ok) { avisar(r.motivo, true); return false; }
+    const m = hacerMesa({ tipo: 'poner-fichas', escenaId, instancias: r.instancias, fichas: r.fichas });
+    if (m) { avisar(m, true); return false; }
+    if (r.faltan) avisar(`${r.faltan === 1 ? 'Una criatura ya no está' : `${r.faltan} criaturas ya no están`} en el bestiario: no ${r.faltan === 1 ? 'ha' : 'han'} salido`, true);
+    if (alCombateYa) setRefuerzos(r.instancias.map((i) => i.id));
+    else if (!r.faltan) avisar(`${x.nombre}: ${r.fichas.length} en el mapa`);
+    return true;
+  };
+  /** Las criaturas elegidas, como encuentro nuevo. */
+  const guardarEncuentro = () => {
+    const criaturas = criaturasDelMapa(estado, escenaId, [...sel]);
+    if (!criaturas.length) { avisar('Ninguna de esas criaturas se puede guardar', true); return; }
+    const nombre = `Encuentro ${preparadosDe(estado).length + 1}`;
+    const m = hacerMesa({ tipo: 'guardar-preparado', preparadoId: nuevoId('enc'), nombre, datos: { criaturas, escenaId } });
+    avisar(m ?? `${nombre} guardado: está en Criaturas › Encuentros`, !!m);
+  };
   const tecleado = useRef('');
   const ponerCriaturas = () => {
     const p = pendiente;
@@ -1132,6 +1153,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onEnderezar={elegidas.some((v) => v.ficha.giro) ? () => { setMenu(null); editar([...sel], { giro: null }); } : undefined}
           onDuplicar={() => { setMenu(null); duplicar(aLaDerecha()); }}
           onAlCombate={() => { setMenu(null); alCombate([...sel]); }}
+          onEncuentro={hayCriaturas ? () => { setMenu(null); guardarEncuentro(); } : undefined}
           onBotin={conBotin.length ? () => { setMenu(null); soltarBotin(conBotin); } : undefined}
           tiendas={esDm && conTiendas && elegidas.length === 1 && !elegidas[0].esPersonaje && estado.tiendas?.length ? {
             lista: tiendasDeLista(estado.tiendas), suya: tiendasCri.get(elegidas[0].ficha.actorId),
@@ -1208,7 +1230,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     </>
   );
 
-  return { capa, caja, soltar, soltarEn, vistas, elegidas, herramienta, setHerramienta, campo, exploradas };
+  return { capa, caja, soltar, soltarEn, sacarEncuentro, vistas, elegidas, herramienta, setHerramienta, campo, exploradas };
 }
 
 /** Una ficha en el mapa. */
@@ -1367,9 +1389,9 @@ function CondicionesFichas({ elegidas }: { elegidas: FichaVista[] }) {
   );
 }
 
-function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onBotin, tiendas, onQuitar }: {
+function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onEncuentro, onBotin, tiendas, onQuitar }: {
   pos: { left: number; top: number }; esDm: boolean; elegidas: FichaVista[]; todasOcultas: boolean; todasBloqueadas: boolean;
-  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onBotin?: () => void; onQuitar: () => void;
+  onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onEncuentro?: () => void; onBotin?: () => void; onQuitar: () => void;
   /** Las que puede llevar esa criatura y la que lleva. */
   tiendas?: { lista: Tienda[]; suya?: Tienda; onElegir: (t: Tienda, quitar: boolean) => void };
 }) {
@@ -1405,6 +1427,7 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
       {esDm && onEnderezar && <button type="button" role="menuitem" onClick={onEnderezar}>Quitar el giro</button>}
       {esDm && elegidas.some((v) => !v.esPersonaje) && <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar<small>Alt + arrastrar</small></button>}
       {esDm && <button type="button" role="menuitem" onClick={onAlCombate}>Al combate<small>C</small></button>}
+      {esDm && onEncuentro && <button type="button" role="menuitem" onClick={onEncuentro}>Guardar como encuentro</button>}
       {esDm && onBotin && <button type="button" role="menuitem" onClick={onBotin}>Dejar su botín en el suelo</button>}
       {tiendas && <button type="button" role="menuitem" aria-expanded={verTiendas} onClick={() => setVerTiendas((v) => !v)}>Su tienda<small>{tiendas.suya?.nombre ?? 'ninguna'}</small></button>}
       {tiendas && verTiendas && (

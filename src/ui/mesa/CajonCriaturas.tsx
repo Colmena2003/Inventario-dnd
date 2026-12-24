@@ -3,8 +3,8 @@
 // sale el cuadrito de cuántas y si entran escondidas (CapaFichas). Y el bloque de una criatura del mapa, que abre el
 // doble clic en su ficha: lo justo para jugarla sin salir del tablero.
 
-import { useEffect, useMemo, useState } from 'react';
-import { cargarCompendioCriaturas, filtrarCompendio, fichaParaBestiario, yaEnBestiario, type EntradaCriatura } from '../../domain/compendioCriaturas';
+import { useMemo, useState } from 'react';
+import { fichaParaBestiario, type EntradaCriatura } from '../../domain/compendioCriaturas';
 import { edicionDe } from '../../domain/ediciones';
 import { actorDe, normalizar } from '../../domain/actor';
 import { tiradasDe } from '../../domain/habilidades';
@@ -17,35 +17,40 @@ import { BotonMostrarEnRegistro, Icono } from '../piezas';
 import { UI } from '../iconos';
 import { Token } from '../Token';
 import { propsArrastrar } from './CapaFichas';
+import { useBuscarCompendio } from './buscarCriaturas';
+import { CajonEncuentros } from './CajonEncuentros';
+import type { EscenaEncuentro } from '../../domain/encuentrosPreparados';
 import { DefensasBg3 } from '../danoBg3';
 import { TallerCriatura } from '../criatura/TallerCriatura';
 
-/** Cuántas del compendio se enseñan como mucho al buscar desde el cajón. */
-const DEL_COMPENDIO = 8;
+interface PropsCajon {
+  escenaId: string | undefined;
+  onPoner: (criaturaId: string) => void;
+  onSacar: (x: EscenaEncuentro, alCombate: boolean) => boolean;
+  onVerEscena: (id: string) => void;
+}
 
-export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undefined; onPoner: (criaturaId: string) => void }) {
+/** Las criaturas sueltas y los encuentros preparados, cada cosa en su pestaña. */
+export function CajonCriaturas({ escenaId, onPoner, onSacar, onVerEscena }: PropsCajon) {
+  const [que, setQue] = useState<'criaturas' | 'encuentros'>('criaturas');
+  return (
+    <div className="mesa-cri cb">
+      <div className="cb-pestanas" role="tablist" aria-label="Criaturas y encuentros">
+        <button type="button" role="tab" aria-selected={que === 'criaturas'} className={que === 'criaturas' ? 'on' : ''} onClick={() => setQue('criaturas')}>Criaturas</button>
+        <button type="button" role="tab" aria-selected={que === 'encuentros'} className={que === 'encuentros' ? 'on' : ''} onClick={() => setQue('encuentros')}>Encuentros</button>
+      </div>
+      {que === 'criaturas' ? <ListaCriaturas escenaId={escenaId} onPoner={onPoner} /> : <CajonEncuentros escenaId={escenaId} onSacar={onSacar} onVerEscena={onVerEscena} />}
+    </div>
+  );
+}
+
+function ListaCriaturas({ escenaId, onPoner }: Pick<PropsCajon, 'escenaId' | 'onPoner'>) {
   const { estado, guardarCriatura } = useCofre();
   const avisarCompendio = useAvisar();
   const [buscar, setBuscar] = useState('');
-  // Al buscar, también en el compendio oficial (se carga la primera vez que se escribe): la que no está en el bestiario se
-  // añade y se pone en el mapa con un clic, sin ir a la pantalla del Compendio
-  const [compendio, setCompendio] = useState<EntradaCriatura[] | null>(null);
-  const buscando = buscar.trim().length >= 2;
-  useEffect(() => {
-    if (!buscando || compendio) return;
-    let vivo = true;
-    cargarCompendioCriaturas().then((l) => { if (vivo) setCompendio(l); }).catch(() => {});
-    return () => { vivo = false; };
-  }, [buscando, compendio]);
-  const delCompendio = useMemo(() => {
-    if (!buscando || !compendio) return [];
-    return filtrarCompendio(compendio, { texto: buscar, edicion: edicionDe(estado) })
-      .filter((e) => !e.invocacion && !yaEnBestiario(estado.bestiario, e))
-      // Primero la que se llama así, luego las que empiezan así y luego el resto
-      .map((e) => { const n = normalizar(e.ficha.nombre), q = normalizar(buscar.trim()); return { e, r: n === q ? 0 : n.startsWith(q) ? 1 : 2 }; })
-      .sort((a, b) => a.r - b.r || a.e.ficha.nombre.localeCompare(b.e.ficha.nombre, 'en'))
-      .map((x) => x.e).slice(0, DEL_COMPENDIO);
-  }, [buscando, compendio, buscar, estado]);
+  // Al buscar, también en el compendio oficial: la que no está en el bestiario se añade y se pone en el mapa con un clic,
+  // sin ir a la pantalla del Compendio
+  const { buscando, cargado: compendio, delCompendio } = useBuscarCompendio(estado, buscar, edicionDe(estado));
   const traer = (e: EntradaCriatura) => {
     const r = guardarCriatura(fichaParaBestiario(e));
     if (!r.ok) { avisarCompendio(r.motivo, true); return; }
@@ -70,8 +75,7 @@ export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undef
     return n;
   }, [fichas, instancias, escenaId]);
   return (
-    <div className="mesa-cri">
-      <div className="mesa-cri-cab"><b>Criaturas</b></div>
+    <>
       <label className="mesa-cri-buscar">
         <span className="sr-only">Buscar en el bestiario y en el compendio</span>
         <input type="search" placeholder="Buscar (bestiario y compendio)…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
@@ -111,7 +115,7 @@ export function CajonCriaturas({ escenaId, onPoner }: { escenaId: string | undef
           </ul>
         </>
       )}
-    </div>
+    </>
   );
 }
 

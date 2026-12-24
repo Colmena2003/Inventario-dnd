@@ -65,9 +65,9 @@ const NOMBRES: Record<string, string> = {
   baja: 'Baja', moderada: 'Moderada', alta: 'Alta', 'por-encima': 'Por encima de alta',
 };
 
-/** La dificultad de un encuentro con esos niveles de personaje y esos desafíos de monstruo. */
-export function calcularEncuentro(niveles: number[], desafios: (string | undefined)[], edicion: Edicion): ResultadoEncuentro {
-  const pxs = desafios.map((d) => pxPorDesafio(d));
+/** La dificultad de un encuentro con esos niveles de personaje y esos desafíos de monstruo (un número son sus PX). */
+export function calcularEncuentro(niveles: number[], desafios: (string | number | undefined)[], edicion: Edicion): ResultadoEncuentro {
+  const pxs = desafios.map((d) => (typeof d === 'number' ? d : pxPorDesafio(d)));
   const contados = pxs.filter((x): x is number => x !== undefined);
   const px = contados.reduce((s, x) => s + x, 0);
   const sinDesafio = pxs.length - contados.length;

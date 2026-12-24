@@ -59,6 +59,8 @@ export interface Escena {
   sol?: true;
   /** Con sol, las casillas que quedan a la sombra (bajo un techo, un árbol): sol.ts. */
   sombra?: ZonaDificil[];
+  /** No es una escena: es un encuentro preparado del Máster, que comparte su tabla (encuentrosPreparados.ts). */
+  encuentro?: import('./encuentrosPreparados').DatosEncuentro;
   creada: number;
   actualizada: number;
 }
@@ -165,7 +167,16 @@ export type CambiosCuadricula = { [K in keyof Cuadricula]?: Cuadricula[K] | null
 export const NOMBRE_ESCENA_MAX = 80;
 export const CARPETA_MAX = 40;
 
-export const escenasDe = (e: Estado): Escena[] => e.escenas ?? [];
+const SIN_ESCENAS: Escena[] = [];
+const SOLO_ESCENAS = new WeakMap<Escena[], Escena[]>();
+/** Las escenas, sin los encuentros preparados que van en su misma lista. La misma lista mientras no cambie. */
+export function escenasDe(e: Estado): Escena[] {
+  const todas = e.escenas ?? SIN_ESCENAS;
+  if (!todas.some((x) => x.encuentro)) return todas;
+  let r = SOLO_ESCENAS.get(todas);
+  if (!r) SOLO_ESCENAS.set(todas, r = todas.filter((x) => !x.encuentro));
+  return r;
+}
 export const escena = (e: Estado, id: string | null | undefined): Escena | undefined => (id ? escenasDe(e).find((x) => x.id === id) : undefined);
 
 /**
