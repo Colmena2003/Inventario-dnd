@@ -56,6 +56,25 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-24 · Menús de la tira que se pisaban** (rama `cofre/mesa-menus`, sin SQL; sale de la revisión del tablero en PC que pidió la dueña).
+- **Uno solo abierto:** pieza nueva `ui/mesa/menuMesa.ts`, la única cuenta de qué está abierto junto a la tira (cajones de escenas, criaturas y botín,
+  el bloque de una criatura, «Preparar la partida», ajustes del mapa, diario, música y paletas de niebla, muros y figuras). `useMenuMesa(id)` para
+  lo que solo se abre y cierra; `useMenuLigado` para lo que ya lleva su estado (la herramienta del mapa y el bloque): si se abre otro menú, se apaga;
+  `useCerrarFuera` cierra con Escape y clic fuera, y escucha Escape antes que los atajos del mapa (el primero cierra, el siguiente suelta lo elegido;
+  dentro de un campo de texto, Escape es del campo). Prueba: `menuMesa.test.ts`. Los cajones (`EsqueletoMesa.tsx`), `MenuPreparar` (`Mesa.tsx`) y
+  `BotonMusica` ya no llevan su propio estado ni su propio oyente de teclas.
+- **Diario de la tira** (`BotonDiario`): Escape, clic fuera y uno a la vez; vacío, `PantallaVacia` con «Escribir el primero» / «Escribir la primera
+  nota», que lleva al diario del cofre (`onDiario` de `Mesa`, desde `App.tsx`). Quien solo mira lo lee, sin el botón de escribir.
+- **Bloque de la criatura:** Escape lo cierra aunque la criatura esté elegida (antes lo soltaba `CapaFichas` y se comía la tecla) y se cierra al
+  cambiar de escena.
+- **Avisos:** `mesa.css`: «Elige a quién…» baja bajo la cinta de movimiento parado en combate; «Lo que toca» sube encima de la tira de lanzar
+  (`.mesa-tv:has(.lz-tira)`, comprobado por medidas, sin poder ver los dos a la vez de verdad); `hud.css`: con el Registro abierto la cinta de
+  iniciativa se centra en el hueco libre y se desplaza dentro (antes, con 16 combatientes, los últimos quedaban debajo).
+- **Botones apagados con su porqué** (`title`): «Al mapa»/«Otra vez» y el «+» de `CajonEncuentros`, «Usar esta alineación» (`AjustesCuadricula`, con
+  el motivo de la referencia si lo hay), «Al mapa» del dinero (`CajonBotin`) y «Llevar a los marcados» (`CajonEscenas`).
+- **Probado:** sin nube con campañas locales de princesas, como Máster y como jugadora, con clics y teclas de verdad. Sin tocar orden, iconos ni nombres de la tira
+  ni los atajos de `CapaFichas`, `CombateMesa` y `Lienzo` (otras sesiones).
+
 **2026-12-24 · Atajos y botones de la Mesa en PC** (rama `cofre/atajos-mesa`, sin SQL; tanda 1 de la revisión del tablero en PC del mismo día).
 - **Pieza común:** `ui/mesa/teclasMesa.ts` (`callarAtajo`, `tapado`, `useSoltarFocoTrasClic`) y `tablero/teclas.ts` (`escribiendo`, `espacioEsDelMapa`). Un
   atajo de la Mesa se calla si se escribe, si va con Ctrl/Alt, si la tecla está mantenida (salvo las flechas) o si hay una ventana (`aria-modal`) o un cajón

@@ -6,7 +6,7 @@
 // Las pantallas de las herramientas son las de siempre (Recursos, Estadisticas, Bestiario): miden lo mismo que en el
 // cofre (empiezan a 124 px del borde, tras la columna de 104), así que caben tal cual junto a la columna de la Mesa.
 
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { herramientasDe, type IdHerramienta } from '../../domain/herramientas';
 import { useCofre } from '../../store/cofre';
 import { Bestiario } from '../Bestiario';
@@ -28,6 +28,7 @@ import { segundosDe } from '../../domain/reloj';
 import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
 import { BarreraErrores } from '../BarreraErrores';
 import { BotonMusica } from './MusicaMesa';
+import { useCerrarFuera, useMenuMesa } from './menuMesa';
 import { useSoltarFocoTrasClic } from './teclasMesa';
 
 // El compendio de criaturas (y sus datos) solo se carga al abrirlo
@@ -47,7 +48,10 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
   { id: 'cofres', label: 'Cofres', titulo: 'Cofres de botín', d: JUEGO.cofre, soloDm: true, herramienta: 'cofres' },
 ];
 
-export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void }) {
+export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
+  onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void;
+  /** Ir al diario del cofre, a escribir (desde el diario de la tira, cuando está vacío). */ onDiario?: () => void;
+}) {
   const { estado, rol, sync } = useCofre();
   // Ctrl+Z y Ctrl+Y en toda la Mesa, aunque la pestaña de navegación (con sus botones) esté plegada
   useAtajosDeshacer();
@@ -69,7 +73,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
     // ya lo hace la moneda de abajo a la izquierda.
     const consulta = (
       <>
-        <BotonDiario esDm={esDm} />
+        <BotonDiario esDm={esDm} onEscribir={onDiario} />
         <BotonMusica esDm={esDm} />
         <ItemIcono tip="Buscar o tirar dados (Ctrl + K)">
           <button type="button" className="mesa-boton" aria-label="Buscar o tirar dados" onClick={abrirBuscador}><Icono d={UI.lupa} size={22} /></button>
@@ -161,21 +165,14 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
  * en un solo botón de la tira, con su nombre escrito. Jugando casi no se usan; así no ocupan sitio junto al mapa.
  */
 function MenuPreparar({ opciones, onElegir }: { opciones: typeof HERRAMIENTAS_MESA; onElegir: (h: HerramientaMesa) => void }) {
-  const [abierto, setAbierto] = useState(false);
+  const { abierto, alternar, cerrar } = useMenuMesa('preparar');
   const ancla = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: PointerEvent) => { if (!ancla.current?.contains(e.target as Node)) setAbierto(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setAbierto(false); } };
-    window.addEventListener('pointerdown', fuera);
-    window.addEventListener('keydown', esc);
-    return () => { window.removeEventListener('pointerdown', fuera); window.removeEventListener('keydown', esc); };
-  }, [abierto]);
+  useCerrarFuera(abierto, ancla, cerrar);
   if (!opciones.length) return null;
   return (
     <span ref={ancla} className="mesa-ic-item con-menu" data-tip={abierto ? undefined : 'Preparar la partida: mapas, fichas, bestiario…'}>
       <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-label="Preparar la partida" aria-haspopup="menu" aria-expanded={abierto}
-        onClick={() => setAbierto((v) => !v)}>
+        onClick={alternar}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
           <path d="M3 6.5h6.5l2 2H21V19H3z" /><path d="M3 10.5h18" />
         </svg>
@@ -184,7 +181,7 @@ function MenuPreparar({ opciones, onElegir }: { opciones: typeof HERRAMIENTAS_ME
         <div className="mesa-riel-menu" role="menu" aria-label="Preparar la partida">
           <span className="mesa-eyebrow">Preparar la partida</span>
           {opciones.map((h) => (
-            <button key={h.id} type="button" role="menuitem" onClick={() => { setAbierto(false); onElegir(h.id); }}>
+            <button key={h.id} type="button" role="menuitem" onClick={() => { cerrar(); onElegir(h.id); }}>
               <Icono d={h.d} size={18} /><span><b>{h.label}</b><small>{h.titulo}</small></span>
             </button>
           ))}

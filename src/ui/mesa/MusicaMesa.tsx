@@ -4,6 +4,7 @@
 // Los navegadores no dejan sonar una página que nadie ha tocado: hasta el primer clic, el botón avisa con «Activar música».
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as KeyboardEventReact, type ReactNode } from 'react';
+import { useCerrarFuera, useMenuMesa } from './menuMesa';
 import { usa } from '../../domain/herramientas';
 import { escenaDe } from '../../domain/escenas';
 import { listaDe, loQueSuena, musicaAutomatica, musicaDe, type MomentoMesa, NOMBRE_LISTA_MAX, segundoActual, videoDeEnlace, type CambioMusica, type ListaMusica } from '../../domain/musica';
@@ -222,17 +223,11 @@ function useSegundo(activo: boolean): number {
 export function BotonMusica({ esDm }: { esDm: boolean }) {
   const { estado } = useCofre();
   const r = useReproductor();
-  const [abierto, setAbierto] = useState(false);
+  // Uno solo abierto a la vez en la tira (menuMesa.ts); se cierra con Escape o con un clic fuera
+  const { abierto, alternar, cerrar } = useMenuMesa('musica');
   const ancla = useRef<HTMLSpanElement>(null);
   const ahora = loQueSuena(estado.party.musica);
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: PointerEvent) => { if (!ancla.current?.contains(e.target as Node)) setAbierto(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setAbierto(false); } };
-    window.addEventListener('pointerdown', fuera);
-    window.addEventListener('keydown', esc);
-    return () => { window.removeEventListener('pointerdown', fuera); window.removeEventListener('keydown', esc); };
-  }, [abierto]);
+  useCerrarFuera(abierto, ancla, cerrar);
   if (!usa(estado, 'musica')) return null;
   // Un jugador sin nada sonando no necesita el botón
   if (!esDm && !ahora) return null;
@@ -242,7 +237,7 @@ export function BotonMusica({ esDm }: { esDm: boolean }) {
   return (
     <span ref={ancla} className="mesa-ic-item con-menu mus-item" data-tip={abierto ? undefined : tip}>
       <button type="button" className={`mesa-boton ${abierto || suena ? 'on' : ''} ${pideClic ? 'mus-pide' : ''}`} aria-label="Música de la mesa" aria-haspopup="dialog" aria-expanded={abierto}
-        onClick={() => { activar(); setAbierto((v) => !v); }}>
+        onClick={() => { activar(); alternar(); }}>
         <Icono d={UI.musica} size={21} />
       </button>
       {pideClic && !abierto && (

@@ -69,7 +69,7 @@ export function CajonBotin({ escenaId, onPoner }: { escenaId: string | undefined
                 onChange={(e) => setDinero({ ...dinero, [k]: Math.min(999999, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0) })} />
             </label>
           ))}
-          <button type="button" className="btn sec peq" disabled={vacia(dinero)} onClick={() => onPoner({ monedas: dinero, ...(escondido ? { escondido: true } : {}) })}>Al mapa</button>
+          <button type="button" className="btn sec peq" disabled={vacia(dinero)} title={vacia(dinero) ? 'Escribe antes cuántas monedas' : undefined} onClick={() => onPoner({ monedas: dinero, ...(escondido ? { escondido: true } : {}) })}>Al mapa</button>
         </div>
       )}
       <ul className="mesa-cri-lista">

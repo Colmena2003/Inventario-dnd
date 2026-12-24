@@ -19,6 +19,9 @@
   animation: mesa-aparece .3s ease-out;
 }
 .mesa-tv-ini > * { pointer-events: auto; }
+/* Con el Registro abierto (chat.css: 398 px a la derecha), la cinta se centra en lo que queda libre y, si no cabe, se
+   desplaza dentro de ese hueco: con muchos combatientes los últimos quedaban debajo del Registro */
+.lienzo:not(.compacto):has(.chat) .mesa-tv-ini { left: calc((100% + var(--riel, 0px) - 414px) / 2); max-width: calc(100% - var(--riel, 0px) - 454px); }
 .mesa-ronda {
   flex: none; align-self: center; width: 54px; height: 54px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 0; border: 0; cursor: pointer; font: inherit;
