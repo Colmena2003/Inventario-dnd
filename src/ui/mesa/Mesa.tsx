@@ -28,6 +28,7 @@ import { segundosDe } from '../../domain/reloj';
 import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
 import { BarreraErrores } from '../BarreraErrores';
 import { BotonMusica } from './MusicaMesa';
+import { useSoltarFocoTrasClic } from './teclasMesa';
 
 // El compendio de criaturas (y sus datos) solo se carga al abrirlo
 const CompendioCriaturas = lazy(() => import('./CompendioCriaturas').then((m) => ({ default: m.CompendioCriaturas })));
@@ -50,6 +51,8 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
   const { estado, rol, sync } = useCofre();
   // Ctrl+Z y Ctrl+Y en toda la Mesa, aunque la pestaña de navegación (con sus botones) esté plegada
   useAtajosDeshacer();
+  // Un botón pulsado con el ratón no se queda con el foco: Intro pasa el turno y Espacio mueve el mapa, no lo repiten
+  useSoltarFocoTrasClic();
   const sel = herramientasDe(estado);
   const esDm = rol?.tipo === 'dm';
   const [herr, setHerr] = useState<HerramientaMesa>('tablero');

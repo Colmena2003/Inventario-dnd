@@ -17,6 +17,7 @@ import type { FiguraMesa } from '../domain/figuras';
 import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
 import { mosaicos } from './mosaicos';
+import { espacioEsDelMapa } from './teclas';
 import { lineasCuadricula, type VistaEscena } from './vista';
 
 export interface OpcionesLienzo {
@@ -179,6 +180,9 @@ export class LienzoTablero {
     if (e.code !== 'Space') return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    // Espacio es del mapa: ni baja la página ni vuelve a pulsar el último botón que se tocó con el ratón (quitaba la
+    // pausa, «Seguid mi cámara»…). Un botón al que se ha llegado con Tab sí se sigue pulsando con Espacio.
+    if (espacioEsDelMapa(t) && !e.defaultPrevented) e.preventDefault();
     this.espacio = e.type === 'keydown';
     if (this.espacio && !this.arrastre) this.app.canvas.style.cursor = 'grab';
     else if (!this.espacio && !this.arrastre) this.app.canvas.style.cursor = '';
