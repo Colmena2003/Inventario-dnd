@@ -6,6 +6,7 @@
 export const TIPOS_ACCION_MESA = [
   'crear-escena', 'editar-escena', 'duplicar-escena', 'borrar-escena', 'ordenar-escenas', 'activar-escena',
   'asegurar-principal', 'ensenar-mapas', 'retirar-de-escena', 'reglas-mesa',
+  'guardar-preparado', 'borrar-preparado',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
   'traer-invocadas', 'quitar-invocadas', 'mover-invocada', 'descansar-invocadas', 'cambiar-con-invocada',
   'accion-comun', 'al-combate', 'fuera-del-combate', 'reloj-turno',
@@ -25,6 +26,7 @@ export const TIPOS_MESA: ReadonlySet<string> = new Set<string>(TIPOS_ACCION_MESA
 export const DESHACIBLES_MESA: readonly NombreAccionMesa[] = [
   'crear-escena', 'editar-escena', 'duplicar-escena', 'borrar-escena', 'ordenar-escenas', 'activar-escena',
   'retirar-de-escena', 'reglas-mesa',
+  'guardar-preparado', 'borrar-preparado',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
   'al-combate', 'fuera-del-combate', 'reloj-turno',
   'niebla-trazo', 'niebla-entera', 'figura-poner', 'figura-editar', 'figura-quitar',

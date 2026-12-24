@@ -330,6 +330,7 @@ const VERBOS: Partial<Record<TipoAccion, string>> = {
   'guardar-cofre': 'Preparar el cofre', 'borrar-cofre': 'Quitar el cofre', 'abrir-cofre': 'Abrir el cofre', 'rechazar-cofre': 'Dejar el cofre cerrado',
   'crear-conocido': 'Apuntar a', 'editar-conocido': 'Cambios en', 'borrar-conocido': 'Quitar del registro a',
   'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
+  'guardar-preparado': 'Cambios en el encuentro', 'borrar-preparado': 'Borrar el encuentro',
   'poner-cosa': 'Colocar en el mapa', 'dejar-en-suelo': 'Dejar en el suelo', 'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
   'vaciar-bolsa': 'Vaciar', 'bolsa-privada': 'Privacidad de', 'ocultar-ficha': 'Ocultar o mostrar', cantidad: 'Cantidad de',
   ordenar: 'Ordenar el inventario', 'usar-objeto': 'Usar', comer: 'Comer', saciedad: 'Cambiar el hambre', 'recuperar-ficha': 'Recuperar',
