@@ -1,0 +1,12 @@
+import type { Novedad } from '../novedades';
+
+export default {
+  id: '2026-12-24-2034',
+  titulo: 'Música de la mesa, sin salir de la web',
+  cambios: [
+    { tipo: 'nuevo', texto: 'El Máster tiene un botón de música en la tira de la Mesa: prepara listas (taberna, viaje, combate…) pegando enlaces de YouTube y pone la canción para todos a la vez.' },
+    { tipo: 'nuevo', texto: 'Todos oís la misma canción por el mismo sitio, aunque entréis tarde. La música sigue si pasas al cofre.' },
+    { tipo: 'nuevo', texto: 'Cada uno pone su volumen o la silencia desde el mismo botón, sin cambiarla para los demás. Si el navegador no deja sonar, pulsa «Activar música».' },
+    { tipo: 'arreglo', texto: 'Con la barra de abajo escondida, la tira de la izquierda ya no tapa la moneda de «Ir al cofre».' },
+  ],
+} satisfies Novedad;

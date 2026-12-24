@@ -108,7 +108,9 @@
    Todo lo que se abre desde ella (cajones, paletas, menús, letreros) sale a su derecha. */
 .mesa-tv { --riel: 60px; }
 .mesa-riel {
-  position: absolute; left: 0; top: 0; bottom: var(--barra); width: var(--riel); z-index: 11; box-sizing: border-box;
+  /* Termina encima de la barra de mano y, con la barra escondida, encima de la moneda de viaje (hud.css, .viaje: 12 + 62 px) */
+  --riel-abajo: max(var(--barra), 82px);
+  position: absolute; left: 0; top: 0; bottom: var(--riel-abajo); width: var(--riel); z-index: 11; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; padding: 4px 0 8px;
   background:
     linear-gradient(90deg, rgba(226, 194, 122, .05), transparent 40%),
@@ -128,9 +130,9 @@
 }
 .mesa-riel-pie { margin-top: auto; }
 .mesa-riel {
-  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 21 botones y unos
-     180 px de separaciones. Al añadir uno, sube la cuenta (e2e/mesa-tira.e2e.ts). En compacto no: allí se desplaza. */
-  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--barra) - 180px) / 21), 40px);
+  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 22 botones y unos
+     180 px de separaciones (la música es el 22). Al añadir uno, sube la cuenta (e2e/mesa-tira.e2e.ts). En compacto no: allí se desplaza. */
+  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 180px) / 22), 40px);
 }
 .mesa-riel .mesa-boton { width: 40px; height: var(--boton); border-radius: 2px; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
 .mesa-riel .mesa-boton.on { color: #fff1c8; border-color: #e2c27a; background: radial-gradient(circle at 50% 40%, #4a3720, #1c150e 80%); box-shadow: inset 3px 0 0 #e2c27a, inset 0 0 12px rgba(240, 211, 138, .3); }
@@ -230,7 +232,7 @@
 .lienzo.compacto .mesa-herr-btn { width: 52px; height: 52px; }
 .lienzo.compacto .mesa-herr-btn span, .lienzo.compacto .mesa-herr-titulo { display: none; }
 .mesa-tv.compacta { --riel: 56px; }
-.mesa-tv.compacta .mesa-riel { --boton: 40px; }
+.mesa-tv.compacta .mesa-riel { --boton: 40px; --riel-abajo: max(var(--barra), 66px); }
 /* En tableta y móvil la tira no cabe entera: se desplaza con el dedo, y lo que abre (paletas, diario, menús, ajustes) sale
    fijo a su lado, arriba, para que el desplazamiento no lo recorte. Sin letreros: con el dedo no hay «pasar por encima». */
 .mesa-tv.compacta .mesa-riel { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }

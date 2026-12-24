@@ -27,6 +27,7 @@ import { textoReloj } from '../../domain/calendario';
 import { segundosDe } from '../../domain/reloj';
 import { BotonDiario, EsqueletoMesa, ItemIcono } from './EsqueletoMesa';
 import { BarreraErrores } from '../BarreraErrores';
+import { BotonMusica } from './MusicaMesa';
 
 // El compendio de criaturas (y sus datos) solo se carga al abrirlo
 const CompendioCriaturas = lazy(() => import('./CompendioCriaturas').then((m) => ({ default: m.CompendioCriaturas })));
@@ -66,6 +67,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: { onCofre: () =>
     const consulta = (
       <>
         <BotonDiario esDm={esDm} />
+        <BotonMusica esDm={esDm} />
         <ItemIcono tip="Buscar o tirar dados (Ctrl + K)">
           <button type="button" className="mesa-boton" aria-label="Buscar o tirar dados" onClick={abrirBuscador}><Icono d={UI.lupa} size={22} /></button>
         </ItemIcono>
