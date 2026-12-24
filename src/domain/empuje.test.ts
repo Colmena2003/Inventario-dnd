@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
-import { esPlanEmpuje, planEmpuje } from './empuje';
+import { esPlanEmpuje, planEmpuje, planesEmpuje } from './empuje';
 import { prepararInstancias } from './encuentro';
 import { migrar } from './objetos';
 import type { Criatura, Estado } from './tipos';
@@ -59,5 +59,51 @@ describe('empujar en línea recta (Explosión repulsiva, Push)', () => {
 
   it('2024: no a una criatura más grande que Grande', () => {
     expect(plan(mesa(), 'g:0', 10, { tamanoMax: 'grande' })).toEqual({ motivo: 'gigante 1 es demasiado grande' });
+  });
+});
+
+describe('la línea pasa justo entre dos casillas (dos al frente y una al lado)', () => {
+  // Repelling Blast, 2014: «away from you in a straight line»; 2024: «straight away from you». Ninguna dice cuál de las dos
+  const A = { x: 10, y: 10 };
+  const en = (dx: number, dy: number, mas: { fichaId: string; actorId: string; x: number; y: number }[] = []) => {
+    const e = mesa([{ fichaId: 'fb', actorId: b.id, x: A.x + dx, y: A.y + dy }, ...mas]);
+    return { ...e, fichas: e.fichas!.map((f) => (f.id === 'fa' ? { ...f, ...A } : f)) };
+  };
+  const pasos = (e: Estado, dx: number, dy: number, pies: number, extra = {}) => {
+    const r = planesEmpuje(e, 'esc', a.id, b.id, { pies, ...extra });
+    if (!Array.isArray(r)) throw new Error(r.motivo);
+    return r.map((p) => [p.a.x - A.x - dx, p.a.y - A.y - dy, p.lado]);
+  };
+
+  it('5 pies: las dos, y las mismas hacia los ocho lados', () => {
+    for (const s of [1, -1]) for (const t of [1, -1]) {
+      expect(pasos(en(2 * s, t), 2 * s, t, 5)).toEqual([[s, 0, 'recto'], [s, t, 'diagonal']]);
+      expect(pasos(en(t, 2 * s), t, 2 * s, 5)).toEqual([[0, s, 'recto'], [t, s, 'diagonal']]);
+    }
+  });
+  it('10 pies: por los dos lados se acaba en la misma casilla, así que no pregunta', () => {
+    expect(pasos(en(2, 1), 2, 1, 10)).toEqual([[2, 1, undefined]]);
+    expect(pasos(en(-2, -1), -2, -1, 10)).toEqual([[-2, -1, undefined]]);
+  });
+  it('si solo hay una clara, una: recto, en diagonal o más cerca de una que de otra', () => {
+    expect(pasos(en(3, 0), 3, 0, 5)).toEqual([[1, 0, undefined]]);
+    expect(pasos(en(2, -2), 2, -2, 5)).toEqual([[1, -1, undefined]]);
+    expect(pasos(en(3, 1), 3, 1, 5)).toEqual([[1, 0, undefined]]);
+  });
+  it('si una está ocupada, queda la otra', () => {
+    const e = en(2, 1, [{ fichaId: 'fc', actorId: base.personajes[2].id, x: A.x + 3, y: A.y + 1 }]);
+    expect(pasos(e, 2, 1, 5)).toEqual([[1, 1, undefined]]);
+  });
+  it('al atraer, también', () => {
+    expect(pasos(en(4, 2), 4, 2, 5, { atraer: true })).toEqual([[-1, 0, 'recto'], [-1, -1, 'diagonal']]);
+  });
+  it('la regla 5-10-5 de la mesa no cambia el empuje', () => {
+    const e = en(2, 2);
+    const alt = { ...e, party: { ...e.party, reglas: { ...e.party.reglas, mesa: { diagonales: '5-10-5' as const } } } };
+    expect(pasos(alt, 2, 2, 10)).toEqual([[2, 2, undefined]]);
+  });
+  it('en diagonal no se cruza la esquina de una pared (Playing on a Grid, las dos ediciones)', () => {
+    const e = hacer(en(2, 2), { tipo: 'poner-muros', escenaId: 'esc', muros: [{ id: 'm', p: [13, 13, 13, 16] } as never] });
+    expect(pasos(e, 2, 2, 5)).toEqual([[0, 0, undefined]]);
   });
 });
