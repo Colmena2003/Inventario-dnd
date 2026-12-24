@@ -5,7 +5,7 @@
 // Las categorías no son equivalentes: conocidos, preparados y libro ocupan cupo; el modo «lista» no tiene tope. Puro.
 
 import type { EntradaClase, EntradaConjuro, SubclaseCompendio } from './compendio';
-import { listaAmpliada, listasDeOrigen, siempreConEleccion } from './conjurosSubclase';
+import { conjurosQueDan, listaAmpliada, listasDeOrigen, siempreConEleccion } from './conjurosSubclase';
 import { subConEleccion } from './eleccionConjuros';
 import type { RecorridoClase } from './creador';
 import type { Catalogo, DecisionesNivel, ModoConjuros } from './progresion';
@@ -121,7 +121,8 @@ export function planDeConjuros(cat: Catalogo, rec: RecorridoClase, decide: (nive
   const extra = ampliadaDeClase(cat, rec.clase, rec.nivel, subclase, nivelMax);
   const deOrigen = deOrigenDe(cat, antes, decididas, nivelMax);
   const ampliada = unicos([...extra.lista.filter((x) => x.conjuro.nivel > 0 || capT > 0), ...deOrigen.flatMap((x) => x.conjuros)]);
-  const siempre = siempreConEleccion(cat, subclase, rec.nivel);
+  // También los de los rasgos de la clase (Paladin's Smite, Words of Creation)
+  const siempre = unicos([...siempreConEleccion(cat, subclase, rec.nivel), ...conjurosQueDan(cat, { ...antes, clases: [{ clase: rec.clase.nombre, nivel: rec.nivel, ...(suya ? { subclaseId: suya.id } : {}) }] })]);
   return {
     indice: rec.indice, clase: rec.clase, modo, huecos, trucos: { cap: capT, hay: nTrucos }, conjuros: { cap: capC, hay: nConj }, nivelMax, ids, niveles, completo,
     ...(subclase ? { subclase } : {}), ampliada, deOrigen, siempre, ...(extra.titulo ? { tituloAmpliada: extra.titulo } : {}),

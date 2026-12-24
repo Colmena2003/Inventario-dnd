@@ -25,6 +25,7 @@
 .sn { gap: 12px; background: radial-gradient(1100px 520px at 46% -6%, rgb(from var(--sn-clase) r g b / .2), transparent 70%), linear-gradient(180deg, var(--t-1b1611) 0%, var(--t-100d0a) 100%); }
 .sn-cab { display: flex; align-items: center; gap: 34px; }
 .sn-cab h2 { margin: 0; font: 600 27px var(--f-titulo); letter-spacing: .05em; color: var(--t-eedcb0); white-space: nowrap; }
+.sn-cab-nota { margin: 0; font: 16px var(--f-datos); color: var(--fx-apagado); }
 .sn-cab > .ibtn { margin-left: auto; width: 40px; height: 40px; }
 .sn-modos { display: flex; gap: 4px; }
 .sn-modos button { padding: 8px 18px; border: 0; border-bottom: 2px solid transparent; background: none; font: 600 16px var(--f-datos); color: var(--fx-apagado); cursor: pointer; }
@@ -85,6 +86,49 @@
 .sn-paso > header h3 { margin: 0; font: 600 30px/1.15 var(--f-titulo); color: var(--fx-titulo); text-wrap: balance; }
 .sn-paso > header p { margin: 4px 0 0; font: 17px/1.4 var(--f-texto); color: var(--fx-apagado); }
 .sn-paso .cr-nota { font-size: 16px; }
+
+/* ── Conjuros: el compendio del creador, con lo de subir ── */
+.sn-centro.magia { overflow: hidden; padding-right: 0; }
+.sn-centro.magia .sn-paso { height: 100%; gap: 12px; }
+.sn-magia { flex: 1; min-height: 0; display: grid; grid-template-columns: 164px minmax(0, 1fr); gap: 16px; }
+.sn-magia-una { flex: 1; min-height: 0; overflow-y: auto; padding-right: 10px; }
+.sn-magia-una .cw-conj2-ficha > .btn { align-self: flex-start; }
+.sn-magia .cw-conj2-niveles small em { font-style: normal; color: var(--fx-a200); }
+.sn-magia .cw-nv-estado { font: 700 16px var(--fx-cifras); }
+.sn-magia-lista { min-height: 0; display: flex; flex-direction: column; }
+.sn-magia-rejilla { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 3px 10px 8px 1px; scrollbar-color: var(--t-5e4c2c) transparent; }
+.sn .cw-c2.cerrada.ecf-tiene { opacity: .75; }
+.sn-tu-magia h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sn-tu-magia .esc-fila { margin-bottom: 8px; }
+.sn-tu-magia { gap: 8px; }
+.sn-magia-sube { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) transparent; }
+.sn-tu-magia .sn-vista-cuerpo { flex: 1 0 auto;  border-top: 1px solid var(--fx-borde); }
+.sn .t-subclase .se.grande .se-rejilla, .sn .t-subclase .se.grande .se-detalle { max-height: 706px; }
+.sn .cw-mejora-otro { padding: 10px 14px; font-size: 16px; }
+.sn-tu-magia .sn-vista-cuerpo.con { flex-basis: 230px; }
+.sn-magia-nota { margin: 10px 0; font: 15px/1.4 var(--f-texto); color: var(--fx-apagado); }
+.sn-huecos, .sn-huecos ul, .sn-mios ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.sn-huecos .se-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; }
+.sn-huecos .se-ic img { width: 100%; height: 100%; object-fit: cover; }
+.sn-huecos .lleno { display: flex; align-items: center; gap: 9px; padding: 4px 6px; border: 1px solid var(--ok); background: rgb(127 176 105 / .08); }
+.sn-huecos .lleno > button:not(.ibtn) { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--fx-marfil); font: 600 16px/1.2 var(--f-datos); text-align: left; cursor: pointer; }
+.sn-huecos .lleno small { display: block; font: 13px var(--f-datos); color: var(--fx-apagado); }
+.sn-huecos .hueco button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 4px 6px; border: 1px dashed var(--fx-a300); background: none; color: var(--fx-a200); font: 15px var(--f-datos); text-align: left; cursor: pointer; }
+.sn-huecos .hueco button:hover { background: var(--fx-cuero-alto); }
+.sn-huecos .cambio { display: flex; flex-direction: column; gap: 5px; }
+.sn-huecos .cambio ul { padding-left: 16px; border-left: 2px solid var(--fx-borde-fuerte); }
+.sn-huecos .sale { display: flex; align-items: center; gap: 9px; padding: 0 6px; font: 600 16px/1.2 var(--f-datos); color: var(--rojo); }
+.sn-huecos .sale s { flex: 1; min-width: 0; }
+.sn-mios h5 { margin: 10px 0 4px; font: 600 14px var(--f-datos); color: var(--fx-apagado); }
+.sn-mios li { display: flex; align-items: center; gap: 8px; }
+.sn-mios .nombre { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 1px 0; border: 0; background: none; color: var(--fx-marfil); font: 16px/1.2 var(--f-datos); text-align: left; cursor: pointer; }
+.sn-mios .nombre:hover:not(:disabled) { color: var(--fx-a100); }
+.sn-mios .se-ic { flex: none; width: 28px; height: 28px; }
+.sn-mios .se-ic img { width: 100%; height: 100%; object-fit: cover; }
+.sn-mios .fuera .nombre { color: var(--rojo); text-decoration: line-through; }
+.sn-mios .olvidar { flex: none; min-height: 28px; padding: 2px 9px; border: 1px solid var(--fx-borde-fuerte); background: none; color: var(--fx-oro-claro); font: 14px var(--f-datos); cursor: pointer; }
+.sn-mios .olvidar:hover:not(:disabled) { border-color: var(--rojo); color: var(--rojo); }
+.sn-mios .olvidar:disabled { opacity: .4; cursor: not-allowed; }
 
 /* ── Lo que ganas ── */
 .sn-heroe { display: flex; align-items: center; gap: 30px; padding: 4px 0 6px; }
@@ -220,6 +264,7 @@
 .sn-cars span { font: 15px var(--fx-cifras); color: var(--fx-apagado); }
 .sn-cars .sube b { color: var(--verde); animation: sn-salta .3s ease-out; }
 .sn-cars .sube span { color: var(--verde); }
+.sn-cars .baja b, .sn-cars .baja span { color: var(--rojo); }
 .sn-vista-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) transparent; }
 .sn-vista h4 { margin: 16px 0 9px; font: 600 16px var(--f-datos); color: var(--fx-oro); }
 .sn-numeros { margin: 0; padding: 0; list-style: none; }
@@ -279,6 +324,8 @@
 .se-ranuras li button > svg { fill: var(--fx-apagado); }
 .se-ranuras li button:hover > svg { fill: #dc7a62; }
 .se-ranuras li b { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.se-pide { display: grid; gap: 12px; scroll-margin: 12px; }
+.se-pide:empty { display: none; }
 .se-hueco { display: block; width: 46px; height: 46px; border: 1px dashed var(--fx-oro-tenue); background: var(--fx-foso); }
 .se-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .se-buscar { position: relative; width: 230px; }

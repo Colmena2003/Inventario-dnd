@@ -17,56 +17,8 @@ import { conjurosElegibles, motivoNoAnadir, planDeConjuros, repartirConjuros, ty
 import { useCofre } from '../../store/cofre';
 import { CasillaEspacios } from '../EspaciosConjuro';
 import type { PropsPaso } from './piezasCreador';
-import { Rasgo, partirRasgos } from './piezasCreador';
 import { EleccionConjuros } from './EleccionConjuros';
-import { sinAcentos } from '../../domain/texto';
-
-export const normal = sinAcentos;
-export const nivelTexto = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
-export const tiempo = (x: EntradaConjuro) => x.coste.split(' · ')[0] || '—';
-const resumen = (t: string, n = 150) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, '')}…` : s; };
-export const MODOS: Record<string, string> = {
-  preparados: 'Conjuros preparados: salen ya preparados en la ficha y se pueden cambiar tras un descanso.',
-  conocidos: 'Conjuros conocidos: siempre los tiene listos; solo se cambian al subir de nivel.',
-  libro: 'Libro de conjuros: los que escribe; cada día prepara algunos de ellos.',
-  lista: 'Prepara cada día de toda la lista de su clase: añade los que quieras tener a mano.',
-};
-
-export function componentes(x: EntradaConjuro) {
-  const c = x.conjuro.componentes;
-  return c ? [c.v && 'V', c.s && 'S', c.m && 'M'].filter(Boolean).join(', ') || '—' : '—';
-}
-
-/** La tarjeta de un conjuro del compendio; `accion` y `clase` cambian su botón y su aspecto (la ficha marca lo que ya tiene). */
-export function Tarjeta({ x, on, bloqueo, abierta, onAbrir, onAlternar, accion, clase }: { x: EntradaConjuro; on: boolean; bloqueo: string | null; abierta: boolean; onAbrir: () => void; onAlternar: () => void; accion?: string; clase?: string }) {
-  const tirada = x.tiradas?.[0];
-  return (
-    <article className={`cw-c2 ${on ? 'on' : ''} ${abierta ? 'abierta' : ''} ${bloqueo && !on ? 'cerrada' : ''} ${clase ?? ''}`}>
-      <button type="button" className="cw-c2-abrir" onClick={onAbrir} aria-label={`Ver ${x.nombre}`}>
-        <header>
-          {x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>}
-          <div><b>{x.nombre}</b><small>{nivelTexto(x.conjuro.nivel)} · {x.conjuro.escuela ?? '—'}</small></div>
-        </header>
-        <dl>
-          <div><dt>Lanzamiento</dt><dd>{tiempo(x)}</dd></div>
-          <div><dt>Alcance</dt><dd>{x.alcance ?? '—'}</dd></div>
-          <div><dt>Componentes</dt><dd>{componentes(x)}</dd></div>
-          <div><dt>Duración</dt><dd>{x.duracionTexto ?? '—'}</dd></div>
-        </dl>
-        <p>{resumen(x.descripcion)}</p>
-        <footer>
-          {x.conjuro.concentracion && <i className="conc">Concentración</i>}
-          {x.conjuro.ritual && <i className="rit">Ritual</i>}
-          {tirada && <i>{tirada.formula}{tirada.etiqueta ? ` ${tirada.etiqueta}` : ''}</i>}
-          {x.salvacion && <i>Salv. {x.salvacion.car.toUpperCase()}</i>}
-        </footer>
-      </button>
-      <button type="button" className={`cw-c2-accion ${on ? 'quitar' : ''}`} disabled={!on && !!bloqueo} title={bloqueo && !on ? bloqueo : undefined} onClick={onAlternar}>
-        {accion ?? (on ? '✓ Elegido · Quitar' : '+ Elegir')}
-      </button>
-    </article>
-  );
-}
+import { escuelasDe, FichaConjuro, FiltrosConjuros, nivelTexto, Tarjeta, textoModo, useFiltroConjuros } from './piezasConjuros';
 
 export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
   const { estado } = useCofre();
@@ -78,10 +30,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
   );
   const [claseSel, setClaseSel] = useState(0);
   const [nivelSel, setNivelSel] = useState(0);
-  const [texto, setTexto] = useState('');
-  const [escuela, setEscuela] = useState('');
-  const [soloConc, setSoloConc] = useState(false);
-  const [soloRit, setSoloRit] = useState(false);
+  const filtro = useFiltroConjuros();
   const [ambito, setAmbito] = useState<'todos' | 'elegidos' | 'libres'>('todos');
   const [mirando, setMirando] = useState<string | null>(null);
   const edicionConjuros = b.edicionConjuros ?? b.edicion!;
@@ -101,13 +50,11 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
 
   const plan = planes[Math.min(claseSel, planes.length - 1)];
   const otros = new Set(planes.filter((x) => x !== plan).flatMap((x) => x.ids));
-  const q = normal(texto.trim());
   const visto = cat.conjuros.find((x) => x.id === mirando);
   const elegibles = conjurosElegibles(cat, plan);
-  const escuelas = [...new Set(elegibles.map((x) => x.conjuro.escuela).filter((e): e is string => !!e))].sort((a, c) => a.localeCompare(c, 'es'));
+  const escuelas = escuelasDe(elegibles);
   const lista = elegibles
-    .filter((x) => x.conjuro.nivel === nivelSel && (!escuela || x.conjuro.escuela === escuela) && (!soloConc || x.conjuro.concentracion) && (!soloRit || x.conjuro.ritual))
-    .filter((x) => (ambito === 'todos' || (ambito === 'elegidos' ? plan.ids.includes(x.id) : !plan.ids.includes(x.id))) && (!q || normal(`${x.nombre} ${x.conjuro.escuela ?? ''}`).includes(q)))
+    .filter((x) => filtro.pasa(x, nivelSel) && (ambito === 'todos' || (ambito === 'elegidos' ? plan.ids.includes(x.id) : !plan.ids.includes(x.id))))
     .sort((a, c) => a.nombre.localeCompare(c.nombre, 'es'));
   // Los de la lista ampliada de la subclase (que no son ya de la clase) van aparte, en su banda destacada
   const idsOrigen = new Set(plan.deOrigen.flatMap((o) => o.conjuros.map((x) => x.id)));
@@ -162,7 +109,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
   const elegidosPorNivel = Array.from({ length: 10 }, (_, n) => plan.ids.map((id) => cat.conjuros.find((x) => x.id === id)).filter((x): x is EntradaConjuro => !!x && x.conjuro.nivel === n));
   const siempre = plan.siempre;
   const automaticos = (p.habilidades ?? []).filter((x) => x.conjuro && !planes.some((pl) => pl.ids.includes(x.compendioId ?? '')) && !siempre.some((c) => c.id === x.compendioId || c.nombre === x.nombre));
-  const bloqueoDe = (x: EntradaConjuro) => (otros.has(x.id) ? 'Ya la tienes por otra de tus clases' : plan.siempre.some((c) => c.id === x.id) ? 'Ya lo tienes siempre preparado por tu subclase' : motivoNoAnadir(plan, x));
+  const bloqueoDe = (x: EntradaConjuro) => (otros.has(x.id) ? 'Ya la tienes por otra de tus clases' : plan.siempre.some((c) => c.id === x.id) ? 'Ya lo tienes siempre preparado por tu clase' : motivoNoAnadir(plan, x));
 
   return (
     <div className="cw-conj2">
@@ -206,21 +153,10 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
 
         <section className="cw-conj2-centro" aria-label="Compendio de conjuros">
           {visto ? (
-            <article className="cw-conj2-ficha">
-              <button type="button" className="enlace" onClick={() => setMirando(null)}>← Volver al compendio</button>
-              <header>{visto.iconoUrl && <img src={visto.iconoUrl} alt="" />}<div><h3>{visto.nombre}</h3><p className="cw-ficha-sub">{nivelTexto(visto.conjuro.nivel)} · {visto.conjuro.escuela} · {visto.libro ?? visto.fuente}</p></div></header>
-              <dl className="cw-conj2-datos">
-                <div><dt>Lanzamiento</dt><dd>{tiempo(visto)}</dd></div>
-                <div><dt>Alcance</dt><dd>{visto.alcance ?? '—'}</dd></div>
-                <div><dt>Componentes</dt><dd>{componentes(visto)}{visto.conjuro.componentes?.material ? ` (${visto.conjuro.componentes.material})` : ''}</dd></div>
-                <div><dt>Duración</dt><dd>{visto.conjuro.concentracion ? 'Concentración, ' : ''}{visto.duracionTexto ?? '—'}</dd></div>
-                {visto.conjuro.ritual && <div><dt>Ritual</dt><dd>Sí</dd></div>}
-              </dl>
-              <div className="cw-rasgos">{partirRasgos(visto.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />)}</div>
-              <button type="button" className={`btn ${plan.ids.includes(visto.id) ? 'sec' : 'pri'}`} disabled={!plan.ids.includes(visto.id) && !!bloqueoDe(visto)} title={bloqueoDe(visto) ?? undefined} onClick={() => alternar(visto)}>
-                {plan.ids.includes(visto.id) ? 'Quitar de mi selección' : 'Añadir a mi selección'}
-              </button>
-            </article>
+            <FichaConjuro
+              x={visto} conjuros={cat.conjuros} on={plan.ids.includes(visto.id)} bloqueo={bloqueoDe(visto)} onVolver={() => setMirando(null)} onAlternar={() => alternar(visto)}
+              accion={plan.ids.includes(visto.id) ? 'Quitar de mi selección' : 'Añadir a mi selección'}
+            />
           ) : (
             <>
               {elec && plan.subclase && (
@@ -229,19 +165,10 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
                   elegida={decididasEn(pasoElec!.nivel).elecciones?.[elec.nombre]?.[0]?.nombre} onElegir={elegirOpcion} nota={`Lo que elijas decide qué conjuros te da ${plan.subclase.nombre}.`}
                 />
               )}
-              <div className="cw-conj2-filtros">
-                <input type="search" value={texto} placeholder={`Buscar entre los ${nivelTexto(nivelSel).toLowerCase()}s…`} aria-label="Buscar un conjuro" onChange={(e) => setTexto(e.target.value)} />
-                <select value={escuela} aria-label="Escuela de magia" onChange={(e) => setEscuela(e.target.value)}>
-                  <option value="">Todas las escuelas</option>
-                  {escuelas.map((e) => <option key={e} value={e}>{e}</option>)}
-                </select>
-                <button type="button" className={`chip ${soloConc ? 'on' : ''}`} aria-pressed={soloConc} onClick={() => setSoloConc((v) => !v)}>Concentración</button>
-                <button type="button" className={`chip ${soloRit ? 'on' : ''}`} aria-pressed={soloRit} onClick={() => setSoloRit((v) => !v)}>Ritual</button>
-                <div className="chips" role="group" aria-label="Qué mostrar">
-                  {([['todos', 'Todos'], ['libres', 'Disponibles'], ['elegidos', 'Elegidos']] as const).map(([id, n]) => <button key={id} type="button" className={`chip ${ambito === id ? 'on' : ''}`} aria-pressed={ambito === id} onClick={() => setAmbito(id)}>{n}</button>)}
-                </div>
-              </div>
-              <p className="cw-conj2-modo">{MODOS[plan.modo]} Puedes elegir hasta el nivel {plan.nivelMax}.</p>
+              <FiltrosConjuros f={filtro} escuelas={escuelas}>
+                {([['todos', 'Todos'], ['libres', 'Disponibles'], ['elegidos', 'Elegidos']] as const).map(([id, n]) => <button key={id} type="button" className={`chip ${ambito === id ? 'on' : ''}`} aria-pressed={ambito === id} onClick={() => setAmbito(id)}>{n}</button>)}
+              </FiltrosConjuros>
+              <p className="cw-conj2-modo">{textoModo(plan.modo, plan.clase.id)} Puedes elegir hasta el nivel {plan.nivelMax}.</p>
               {listaAmpliada.length > 0 && (
                 <section className="cw-conj2-ampliada" aria-label="Lista ampliada de la subclase">
                   <header>

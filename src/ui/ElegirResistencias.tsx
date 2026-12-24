@@ -1,6 +1,7 @@
 // Resistencia a un tipo de daño a elegir (A2.12), de una raza o una dote: en el creador, al subir de nivel y al añadirla
 // desde el compendio. Aparte de piezasCreador para que el compendio no cargue el creador (A5.2, peso de la web).
 
+import type { ReactNode } from 'react';
 import { elegidasDote, type Eleccion, type EleccionOpcionDote, type EleccionResistencia, type EntradaCompendio } from '../domain/compendio';
 import { iconoDano, IconoDanoTexto } from './iconosFicha';
 import { ABREV_CAR } from '../domain/catalogo';
@@ -48,7 +49,7 @@ export function pideOpcion(x: EntradaCompendio): EleccionOpcionDote | undefined 
  * Las opciones de la dote: un botón por opción; se quedan en la ficha y no cambian. Si pide una, va en `opcion`; si pide
  * varias (Metamagic Adept: dos), en `opcionesDote`.
  */
-export function ElegirOpcionDote({ o, valor = {}, onCambio }: { o: EleccionOpcionDote; valor?: Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>; onCambio: (v: Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>) => void }) {
+export function ElegirOpcionDote({ o, valor = {}, onCambio, icono }: { o: EleccionOpcionDote; /** El dibujo de cada opción, si lo tiene (un truco). */ icono?: (opcion: string) => ReactNode; valor?: Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>; onCambio: (v: Pick<Eleccion, 'opcion' | 'opcionesDote' | 'carOpcion'>) => void }) {
   const n = o.cuantas ?? 1;
   const elegidas = elegidasDote(o, valor);
   const pulsar = (op: string) => {
@@ -63,7 +64,7 @@ export function ElegirOpcionDote({ o, valor = {}, onCambio }: { o: EleccionOpcio
       <div className="chips" role={n === 1 ? 'radiogroup' : 'group'} aria-label={o.titulo}>
         {o.opciones.map((op) => {
           const on = elegidas.includes(op);
-          return <button key={op} type="button" role={n === 1 ? 'radio' : 'checkbox'} aria-checked={on} disabled={!on && n > 1 && elegidas.length >= n} className={`chip ${on ? 'on' : ''}`} onClick={() => pulsar(op)}>{op}</button>;
+          return <button key={op} type="button" role={n === 1 ? 'radio' : 'checkbox'} aria-checked={on} disabled={!on && n > 1 && elegidas.length >= n} className={`chip ${on ? 'on' : ''}`} onClick={() => pulsar(op)}>{icono?.(op)}{op}</button>;
         })}
       </div>
       {o.car && (

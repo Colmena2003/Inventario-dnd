@@ -28,7 +28,9 @@ export interface ConjurosDeRasgo {
 const elige = (cuantos: number, niveles: number[], extra: { clases?: string[]; escuelas?: string[] } = {}, uso: ConjuroOtorgado['uso'] = 'conocido', usos?: number): ConjuroOtorgado =>
   ({ elige: { cuantos, niveles, ...extra }, desde: 1, uso, ...(usos ? { usos } : {}) });
 
-// Mago 2024: dos conjuros de su escuela, de nivel 1 o 2, gratis en el libro
+// Mago 2024: dos conjuros de su escuela, de nivel 1 o 2, gratis en el libro, y otro más cada vez que alcanza un nivel nuevo de
+// espacios («whenever you gain access to a new level of spell slots in this class…»)
+const SAVANT_LUEGO: [number, number][] = [[5, 3], [7, 4], [9, 5], [11, 6], [13, 7], [15, 8], [17, 9]];
 const SAVANT: [string, string, string][] = [
   ['subclase:wizard-abjurer-2024', 'Abjuration Savant', 'Abjuración'], ['subclase:wizard-conjurer-2024-au', 'Conjuration Savant', 'Conjuración'],
   ['subclase:wizard-diviner-2024', 'Divination Savant', 'Adivinación'], ['subclase:wizard-enchanter-2024-au', 'Enchantment Savant', 'Encantamiento'],
@@ -48,7 +50,10 @@ export const CONJUROS_RASGO: ConjurosDeRasgo[] = [
   // Dominio de conjuros (18): uno de nivel 1 y otro de nivel 2 del libro, a voluntad a su nivel más bajo. En 2024, además,
   // siempre preparados; en 2014 hace falta tenerlos preparados (en su texto)
   ...['clase:wizard', 'clase:wizard-2024'].flatMap((sub) => [1, 2].map((n) => ({ sub, rasgo: 'Spell Mastery', nivel: 18, titulo: `Dominio de conjuros (nivel ${n})`, car: 'int' as const, conjuros: [elige(1, [n], { clases: ['Mago'] }, 'voluntad')] }))),
-  ...SAVANT.map(([sub, rasgo, escuela]) => ({ sub, rasgo, nivel: 3, titulo: `Erudito de ${escuela.toLowerCase()}`, car: 'int' as const, conjuros: [elige(2, [1, 2], { clases: ['Mago'], escuelas: [escuela] })] })),
+  ...SAVANT.flatMap(([sub, rasgo, escuela]) => [
+    { sub, rasgo, nivel: 3, titulo: `Erudito de ${escuela.toLowerCase()}`, car: 'int' as const, conjuros: [elige(2, [1, 2], { clases: ['Mago'], escuelas: [escuela] }, 'libro')] },
+    ...SAVANT_LUEGO.map(([nivel, max]) => ({ sub, rasgo, nivel, titulo: `Erudito de ${escuela.toLowerCase()}`, car: 'int' as const, porNivel: true, conjuros: [elige(1, Array.from({ length: max }, (_, i) => i + 1), { clases: ['Mago'], escuelas: [escuela] }, 'libro')] })),
+  ]),
   // Colegio del Saber: a nivel 6 el bardo alcanza el nivel 3 de conjuro
   { sub: 'subclase:bard-lore', rasgo: 'Additional Magical Secrets', nivel: 6, titulo: 'Secretos mágicos adicionales', car: 'car', conjuros: [elige(2, [0, 1, 2, 3])] },
   { sub: 'subclase:bard-lore-2024', rasgo: 'Magical Discoveries', nivel: 6, titulo: 'Descubrimientos mágicos', car: 'car', conjuros: [elige(2, [0, 1, 2, 3], { clases: ['Clérigo', 'Druida', 'Mago'] }, 'preparado')] },
@@ -72,6 +77,9 @@ export const CONJUROS_RASGO: ConjurosDeRasgo[] = [
 
 /** El id con el que se guarda lo elegido y con el que los conjuros recuerdan de dónde vienen. */
 export const idConjurosRasgo = (r: Pick<ConjurosDeRasgo, 'sub' | 'rasgo' | 'nivel'>) => `${r.sub}:conjuros:${r.nivel}:${r.rasgo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
+/** Los que el «Savant» del mago de 2024 apunta en su libro: se preparan como los demás. */
+export const esDeSavant = (origen: string | undefined) => !!origen && /-savant$/.test(origen);
 
 /** Como algo con conjuros que dar, para conjurosOtorgados.ts. */
 export function comoConConjuros(r: ConjurosDeRasgo): ConConjuros {

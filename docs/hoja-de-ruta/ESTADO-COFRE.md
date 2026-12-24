@@ -60,6 +60,34 @@ objetos sin equipar (decidido por ella ese día). Rama `claude/project-thread-ch
 - **Límites:** el daño por ronda del grupo cuenta solo armas, sin conjuros, adicionales ni daño condicional, y el texto lo avisa. Un
   rasgo escrito a mano sin descripción sale con su nombre y una nota.
 
+**2026-12-23 · Los conjuros al subir de nivel, con el menú del creador** (rama `claude/project-thread-zrl6uh`, sin SQL).
+- **Paso «Conjuros»** (`domain/magiaNivel.ts`, `ui/creador/subida/Magia.tsx`): junta los nuevos de la clase, los de los lanzadores de un tercio, los del «Savant» del
+  mago de 2024, los Secretos mágicos adicionales del bardo y los cambios de conjuro. Cada cosa que se aprende es un hueco con lo que admite y `casar` reparte. «Cambiar
+  algo» queda para invocaciones, metamagia, estilos… `magiaNivel.test.ts` completa el nivel solo con este menú en todas las clases y subclases (la primera
+  de cada clase, en los 20 niveles; las demás, en una muestra), también olvidando uno.
+- **Piezas comunes** (`ui/creador/piezasConjuros.tsx`): tarjeta, ficha y filtros, que usan el creador, la subida y «Elegir conjuros». Buscar mira en todos los niveles.
+- **Mago de 2024** (`progresion.ts`, `conjurosRasgo.ts`): libro de 6 conjuros y 2 por nivel, antes solo tantos como preparados. Sus 8 escuelas suman uno en los
+  niveles 5, 7, 9, 11, 13, 15 y 17, y esos van al libro sin contar como siempre preparados. Los niveles guardados de antes se rehacen sin pedir lo que falta (`deAntes`).
+- **Rasgos que eligen conjuro** (`marcaDeRasgo`): bloquean lo que ya se tiene; Dominio de conjuros y Conjuros insignia avisan si no está en el libro.
+- **Detalles**: avisos y títulos en español, las invocaciones repetidas dicen su truco, las características que bajan salen en rojo y al bajar se ve lo que vuelve.
+- **Invocaciones de un truco** (`domain/trucoInvocacion.ts`): Agonizing Blast, Repelling Blast y Eldritch Spear de 2024 piden el truco (de brujo, que sepa y que valga) y se
+  repiten con otro. Los niveles de antes, sin truco apuntado, siguen con Eldritch Blast. True Strike no se ofrece: su daño es el del arma. El alcance de Eldritch Spear es nota.
+- **Lo que pide lo elegido** (`pide` en `Selector.tsx`): los puntos de una dote o un don y el truco de una invocación salen encima de la lista, no debajo.
+- **Habilidades a elegir** (`habilidadesAElegir` en `compendio.ts`): la lista sale del texto de cada raza, dote o trasfondo; antes 5 dotes y una veintena de razas ofrecían
+  las 18. Vale en el creador, la subida y el compendio. Una elección de antes que no esté en la lista se conserva. Keen Mind y Observant de 2024 dan Experto si ya
+  se tenía (`conExpertoSiYa`), y la pericia de Skill Expert y Prodigy solo ofrece lo que se sabe (`periciasDeDote`).
+- **Nivel 20** (`SubirNivel.tsx`): la cinta pedía la clase siguiente, que ya no hay, y tumbaba la web tras guardar el nivel. Con la pantalla final ya no se calcula.
+- **Orden y repetidas**: lo que decide los conjuros de la subclase va antes que ellos (`pasosDeNivel`); `habilidadRepetida` bloquea en los menús de competencias lo que ya se tiene.
+- **Multiclase** (`cambiosNivel.ts`): solo sale lo que dio esa clase, según `NivelGanado.nuevos`, y nada en su primer nivel. Un personaje sin niveles guardados sigue
+  filtrándose por la lista de la clase. Recorridas las 26 clases como segunda clase, de 1 a 3.
+- **Bajar sin niveles guardados** (`bajadaDe`): los dudosos se filtran por lo que daba ese nivel (trucos, conjuros, opciones, mejora) y el Experto se va solo, porque lleva su nivel.
+- **Cambiar lo elegido**: rehechos sin tocar nada todos los niveles de las 194 subclases (algunas, solo hasta donde llega el rellenador de pruebas): la ficha queda igual.
+- **[5.5e] Conjuros que ya tenía y ahora le da la clase** (`conjurosDeMas`, `conjurosDados`): ese hueco se vuelve a llenar, como pide el manual. Quien lo perdió antes lo recupera
+  con «Cambiar lo elegido» en ese nivel. El creador ya no deja coger los que dan los rasgos de la clase (Divine Smite, Words of Creation).
+- **Recorrido**: cada subclase de las dos ediciones, subida en el navegador en uno de sus niveles hasta confirmar. La subida se abre en el Cofre, que es lienzo de escritorio:
+  en un móvil en vertical sale entera pero demasiado pequeña.
+- **Queda a mano**: un mago de 2024 creado antes no recibe solo los conjuros que le faltaban en el libro; se añaden con «Elegir conjuros» o rehaciendo el nivel.
+
 **2026-12-22 · Los PV siguen a la Constitución** (rama `claude/project-thread-1nfbvr`, sin SQL).
 - **Regla** (decidido por la dueña: la del manual): subir el modificador de CON da 1 PV por cada nivel que ya se tiene. Al subir, bajar y rehacer niveles ya se
   cumplía; ahora lo fija `domain/personajes.test.ts` en las dos ediciones, con la mejora y con una dote.
