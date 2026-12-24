@@ -38,7 +38,7 @@
 .chat-cuerpo { position: relative; flex: 1; min-height: 0; display: flex; }
 .chat-lista { flex: 1; margin: 0; padding: 2px 4px 2px 0; list-style: none; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
 .chat-vacio { margin: auto 0; padding: 20px; text-align: center; font: 15px var(--f-datos); color: var(--texto-3); }
-.chat-bajar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); padding: 4px 12px; border: 1px solid var(--oro); border-radius: 12px; background: var(--t-1a150e); color: var(--t-f1dfb0); font: 13px var(--f-datos); cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .7); }
+.chat-bajar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); padding: 4px 12px; border: 1px solid var(--oro); border-radius: var(--corte-s); corner-shape: bevel; background: var(--t-1a150e); color: var(--t-f1dfb0); font: 13px var(--f-datos); cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .7); }
 
 /* Tarjetas del registro: --c es el color del personaje; --t, el del tipo de rasgo */
 .chat-lista > li { list-style: none; }
@@ -126,7 +126,7 @@
 .tj-dano { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 6px; border: 1px solid rgb(from var(--c) r g b / .3); background: rgba(0, 0, 0, .3); animation: entrar-tarjeta .25s ease-out; }
 .tj-k { font: 600 11px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--t-c9b88f); }
 .tj-botones { display: flex; flex-wrap: wrap; gap: 6px; }
-.tj-boton { height: 32px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--c); border-radius: 16px; background: rgb(from var(--c) r g b / .18); color: var(--t-f6eedd); font: 600 13px var(--f-datos); cursor: pointer; transition: background .15s ease, box-shadow .15s ease; }
+.tj-boton { height: 32px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--c); border-radius: var(--corte-s); corner-shape: bevel; background: rgb(from var(--c) r g b / .18); color: var(--t-f6eedd); font: 600 13px var(--f-datos); cursor: pointer; transition: background .15s ease, box-shadow .15s ease; }
 .tj-boton svg { fill: currentColor; }
 .tj-boton:hover:not(:disabled) { background: rgb(from var(--c) r g b / .32); box-shadow: 0 0 12px rgb(from var(--c) r g b / .45); }
 .tj-boton:disabled { opacity: .55; cursor: wait; }
@@ -268,7 +268,7 @@
 .chat-quien button.on { border-color: var(--c); color: var(--t-f1dfb0); background: rgb(from var(--c) r g b / .14); }
 
 /* Habilidades */
-.hab-mini { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--t-3e321f); border-radius: 1px; background: var(--t-0e0b09); color: var(--t-c9b88f); font: 500 13px var(--f-datos); cursor: pointer; white-space: nowrap; }
+.hab-mini { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--t-3e321f); border-radius: var(--corte-s); corner-shape: bevel; background: var(--t-0e0b09); color: var(--t-c9b88f); font: 500 13px var(--f-datos); cursor: pointer; white-space: nowrap; }
 .hab-mini svg { fill: currentColor; }
 .hab-mini:hover:not(:disabled) { border-color: var(--t-6b5631); color: var(--t-f1dfb0); }
 .hab-mini.on { border-color: var(--oro); color: var(--t-f1dfb0); background: var(--t-1a150e); }
@@ -636,7 +636,7 @@
    fila: encima del resultado lo tapaban. */
 .ajt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .ajt-atajo {
-  height: 26px; padding: 0 9px; border-radius: 13px; cursor: pointer; white-space: nowrap; font: 600 13px 'Alegreya', Georgia, serif;
+  height: 26px; padding: 0 9px; border-radius: var(--corte-s); corner-shape: bevel; cursor: pointer; white-space: nowrap; font: 600 13px 'Alegreya', Georgia, serif;
   color: var(--oro-claro); border: 1px solid #b8954f; background: linear-gradient(180deg, #3a2a16, #21180e); box-shadow: 0 0 6px rgb(from #f0d38a r g b / .2);
 }
 .ajt-atajo:hover, .ajt-atajo:focus-visible { border-color: #f0d38a; box-shadow: 0 0 10px rgb(from #f0d38a r g b / .45); }

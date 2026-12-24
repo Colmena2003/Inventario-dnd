@@ -8,7 +8,7 @@
 .ed-usar select { height: 40px; padding: 0 10px; border: 1px solid var(--borde-suave); background: var(--t-0b0907); color: var(--texto); font: 15px var(--f-datos); }
 
 /* Usos de rasgos */
-.rasgo-usos { min-width: 58px; height: 26px; padding: 0 8px; border: 1px solid var(--t-4d3e25); border-radius: 13px; background: var(--t-0e0b09); color: var(--t-ecd593); font: 600 14px var(--f-datos); cursor: pointer; }
+.rasgo-usos { min-width: 58px; height: 26px; padding: 0 8px; border: 1px solid var(--t-4d3e25); border-radius: var(--corte-s); corner-shape: bevel; background: var(--t-0e0b09); color: var(--t-ecd593); font: 600 14px var(--f-datos); cursor: pointer; }
 .rasgo-usos:hover { border-color: var(--oro); }
 .rasgo-usos.agotado { color: var(--t-8a7f6c); border-style: dashed; }
 
@@ -42,7 +42,7 @@
 .salv-pj { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
 
 /* Party compartida */
-.sync { height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--borde-suave); border-radius: 18px; background: var(--t-0b0907); color: var(--t-c9b88f); font: 600 14px var(--f-datos); letter-spacing: .08em; cursor: pointer; white-space: nowrap; }
+.sync { height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--borde-suave); border-radius: var(--corte); corner-shape: bevel; background: var(--t-0b0907); color: var(--t-c9b88f); font: 600 14px var(--f-datos); letter-spacing: .08em; cursor: pointer; white-space: nowrap; }
 .sync:hover { border-color: var(--oro); }
 .sync-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--t-7d725f); }
 .sync.sincronizado .sync-punto { background: #9cc95e; box-shadow: 0 0 8px rgba(156, 201, 94, .7); }
@@ -183,7 +183,7 @@
 .vida-fila { display: flex; gap: 6px; }
 .vida-fila input { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--borde-suave); background: var(--t-0b0907); color: var(--texto); font: 16px var(--f-datos); text-align: center; outline: none; }
 .vida-fila input:focus { border-color: var(--oro); }
-.vida-fila .btn { height: 32px; padding: 0 12px; font-size: 14px; border-radius: 16px; }
+.vida-fila .btn { height: 32px; padding: 0 12px; font-size: 14px; border-radius: var(--corte-s); corner-shape: bevel; }
 .btn.vida-poner-temp { flex: 1; color: #1a1611; background: #ece7dc; border: 1px solid #fff; }
 .btn.vida-poner-temp:disabled { opacity: .45; }
 .vida-ayuda { font-size: 12px; color: var(--texto-3); }
