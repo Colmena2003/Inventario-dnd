@@ -19,7 +19,11 @@ import { automatico } from './automatismos';
 import { ABREV_CAR } from './catalogo';
 import { costeMetamagia, dadoDisparo2024, esDisparoArcanoRasgo, esMetamagia, esOpcionDisparo, leerDisparo, usosDisparo } from './disparosArcanos';
 import { dadoSuperioridad, dadosSuperioridad, esDadoSuelto, esManiobra, esSuperioridad, leerManiobra } from './maniobras';
-import { condicionDe } from './condiciones';
+import { condicionDe, descansarAgotamiento } from './condiciones';
+import { empujeDeTexto } from './empuje';
+import { fichaDeActor } from './fichas';
+import { piesEntre } from './apuntar';
+import { incapaz } from './pruebasActor';
 import { darEspacio, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { colchon, notaDados, reponerGuarda } from './guardas';
@@ -31,11 +35,11 @@ import { hoja, type Hoja } from './hoja';
 import { dadosGolpeDe, gastarDadoGolpe } from './descanso';
 import type { IdCompanero } from './companeros';
 import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turnoDeMas, type ComunDeRasgo } from './economia';
-import { conInvocada } from './invocaciones';
+import { cambiarSitio, conInvocada, invocadaDe } from './invocaciones';
 import { cambiarPv, estaMuerto } from './personajes';
 import { temporalesGanados } from './pasivasDote';
 import { ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
-import type { Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
+import type { AccionPagada, Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Empuje, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
 import { marcaUsado } from './piezasRasgo';
 import { norm } from './texto';
@@ -73,6 +77,20 @@ export interface OpcionRasgo {
   pendiente?: string;
   /** Mueve su ficha hasta estos pies, sin gastar movimiento ni dar ataques de oportunidad. */
   mueve?: number;
+  /** Empuja o atrae: a quien falla la salvación o, sin ella (`marca`), a quien se elija. Sin él, se lee de su texto (empuje.ts). */
+  empuje?: Empuje;
+  /** Teletransporta hasta estos pies a cada aliado elegido: su casilla se elige en el mapa. */
+  teleporta?: number;
+  /** Se cambia de sitio con quien elige o con su familiar, si está a estos pies como mucho. */
+  cambiaSitio?: { hasta: number; con?: 'familiar' };
+  /** Da una acción común ya pagada, que se abre en el mapa al usarlo (Shield Master de 2014: Empujar). */
+  pide?: AccionPagada;
+  /** Quita un nivel de agotamiento a cada uno. */
+  quitaAgotamiento?: true;
+  /** Los PV temporales son para quien lo usa, y el enemigo elegido recibe este daño: lo mismo, sin lo que suma `dadoGolpe.mas`. */
+  tambienDana?: string;
+  /** Al recibir daño, quien falló repite la salvación o se libra (Dragon Fear). */
+  alDano?: 'salva' | 'acaba';
   /** Crear: los puntos vuelven a dar un espacio gastado. Convertir: un espacio se vuelve puntos. */
   accion?: 'crear' | 'convertir';
   nivelEspacio?: number;
@@ -674,6 +692,9 @@ export interface PlanRasgo {
   /** Lo que recuerda que ya lo ha usado (OpcionRasgo.unaVez). */
   usado?: EfectoTemporal;
   quita?: string[];
+  quitaAgotamiento?: true;
+  /** El familiar con el que se cambia de sitio: su ficha la mueve la ventana del Máster. */
+  cambiaCon?: string;
   /** Devuelve la vida al objetivo, que está muerto. */
   resucita?: true;
   /** PV que recupera quien lo usa, por el daño que ha hecho. */
@@ -721,6 +742,16 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const marcados = op?.marca ? (el.criaturas ?? []).filter((x) => x !== p.id && esActor(e, x)).slice(0, op.varias ? undefined : 1).flatMap((x) => actorDe(e, x) ?? []) : [];
   const marcado = marcados[0] ?? null;
   if (op?.marca && !marcado) return { ok: false, motivo: 'Elige a la criatura' };
+  // Cambiarse de sitio: con quien elige o con su familiar, si los dos están en el mapa y a su alcance
+  const familiar = op?.cambiaSitio?.con === 'familiar' ? p.efectos?.find((x) => x.invoca && /familiar/.test(norm(x.nombre))) : undefined;
+  const cambiaCon = op?.cambiaSitio ? (op.cambiaSitio.con === 'familiar' ? familiar && invocadaDe(e, familiar.id) : objetivo.id !== p.id ? objetivo.id : undefined) : undefined;
+  if (op?.cambiaSitio?.con === 'familiar' && !cambiaCon) return { ok: false, motivo: 'Tu familiar no está en juego' };
+  if (cambiaCon) {
+    if (!familiar && incapaz(e, cambiaCon)) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} no puede moverse ahora mismo` };
+    const f = e.mesa?.activa ? fichaDeActor(e, e.mesa.activa, p.id) : undefined, g = f && fichaDeActor(e, f.escenaId, cambiaCon);
+    const pies = f && g ? piesEntre(e, f, g) : 0;
+    if (pies > op!.cambiaSitio!.hasta) return { ok: false, motivo: `Está a ${pies} pies: tiene que estar a ${op!.cambiaSitio!.hasta} o menos` };
+  }
   if (op?.maxCriaturas && (el.criaturas?.length ?? 0) > op.maxCriaturas) return { ok: false, motivo: `Como mucho, a ${op.maxCriaturas} criaturas` };
   const tambien = op?.varios ? [...new Set(el.tambien ?? [])].filter((id) => id !== objetivo.id && !(alcance === 'otro' && id === p.id)).flatMap((id) => e.personajes.find((x) => x.id === id) ?? []) : [];
   if (op?.varios && tambien.length + 1 > op.varios) return { ok: false, motivo: `Como mucho, a ${op.varios}` };
@@ -867,10 +898,13 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   // [5e] Los PV temporales no se suman: se queda con los que más den
   const danTemp = op?.temporales ? cantidad : 0;
   const temporalesA = danTemp > (objetivo.pvTemporales ?? 0) ? danTemp : undefined;
+  // Lo que les pasa a todos los que alcanza además de dados y efectos
+  const deMas = (q: Personaje) => [...(op?.quitaAgotamiento && q.agotamiento ? ['Pierde un nivel de agotamiento'] : []), ...(op?.teleporta ? [`Se teletransporta hasta ${op.teleporta} pies`] : [])];
   const cambios = [
     ...(danTemp ? [temporalesA ? `Gana ${danTemp} PV temporales` : `Ya tiene ${objetivo.pvTemporales} PV temporales: se queda con ellos`] : []),
     ...(despues ? [`Recupera ${despues.despues - despues.antes} PV (${despues.antes} → ${despues.despues})`] : []),
     ...(quiereVeneno ? ['Deja de estar envenenado'] : []),
+    ...deMas(objetivo), ...(cambiaCon && !familiar ? [`Cambia de sitio con ${primerNombre(p.nombre)}`] : []),
     ...(plantilla && !marcado ? [cambio ?? r.lema] : []),
   ];
   const lanzamientoId = op?.condicionYo ? nuevoId('lz') : undefined;
@@ -886,7 +920,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   let drenado = 0;
   for (const marcado of marcados) {
     // Los golpes que añaden daño a quien ya se ha herido (Fire's Burn, Astral Spark): va directo, con sus resistencias
-    const herida = formula && tipoDados === 'dano' ? ajustarDano(marcado, cantidad, etiqueta, true).dano : 0;
+    const herida = op?.tambienDana ? ajustarDano(marcado, Math.max(0, cantidad - (op.dadoGolpe?.mas ?? 0)), op.tambienDana, true).dano
+      : formula && tipoDados === 'dano' ? ajustarDano(marcado, cantidad, etiqueta, true).dano : 0;
     const quienEs = marcado.tipo === 'personaje' ? primerNombre(marcado.nombre) : marcado.nombre;
     const cond = op?.condicion && !marcado.inmuneCondiciones?.some((x) => condicionDe(x) === condicionDe(op.condicion!)) ? op.condicion : undefined;
     criaturas.push({ id: marcado.id, ...(cond ? { condicion: cond, detalle: { origen: p.id, fuente: h.nombre, desde: 0, ...(op!.duracionFallo ? { duracion: op!.duracionFallo } : {}) } } : {}), ...(plantilla ? { efecto: nuevoEfecto() } : {}), ...(herida ? { dano: herida } : {}) });
@@ -901,10 +936,12 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     const temp = danTemp > (q.pvTemporales ?? 0) ? danTemp : undefined;
     vistasAliados.push({ personajeId: q.id, nombre: primerNombre(q.nombre), cambios: [
       ...(danTemp ? [temp ? `Gana ${danTemp} PV temporales` : `Ya tiene ${q.pvTemporales} PV temporales: se queda con ellos`] : []),
-      ...(pv ? [`Recupera ${pv.despues - pv.antes} PV (${pv.antes} → ${pv.despues})`] : []), ...(plantilla ? [cambio ?? r.lema] : []),
+      ...(pv ? [`Recupera ${pv.despues - pv.antes} PV (${pv.antes} → ${pv.despues})`] : []), ...(plantilla ? [cambio ?? r.lema] : []), ...deMas(q),
     ] });
     return { id: q.id, ...(curaDados ? { cura: cantidad } : {}), ...(temp ? { temporales: temp } : {}), ...(plantilla ? { efecto: nuevoEfecto() } : {}) };
   });
+  // Lo que empuja: lo que diga su regla o, si es lo único que hace, su texto
+  const empuje = op?.empuje ?? (salvR && (r.opciones?.length ?? 0) <= 1 ? empujeDeTexto(op?.descripcion ?? h.descripcion) : undefined);
   const repone: Reposicion | undefined = op?.guarda === 'repone' && espacio ? { guarda: 2 * espacio.nivel } : op?.repone;
   const temporales = r.temporales && r.temporales > (p.pvTemporales ?? 0) ? r.temporales : undefined;
   const recuperaEspacio = op?.accion === 'crear' ? op.nivelEspacio : undefined;
@@ -940,7 +977,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       ...(op?.condicionYo && plantilla ? { condicionYo: { condicion: op.condicionYo, detalle: { origen: p.id, fuente: h.nombre, desde: 0, duracion: plantilla.duracion, lanzamientoId } } } : {}),
       ...(op?.unaVez && (op.unaVez !== 'turno' || enTurnoDeCombate(e, p.id)) ? { usado: { id: nuevoId('ef'), nombre: marcaUsado(h.nombre, op.unaVez === 'turno' ? h.nombre : op.texto), modificadores: [], duracion: op.unaVez === 'turno' ? { tipo: 'turno' as const, momento: 'fin' as const, enTurno: -1 } : { tipo: 'descanso' as const, descanso: op.unaVez } } } : {}),
       ...(drenado ? { drena: drenado } : {}), ...(op?.gastaPies ? { gastaPies: op.gastaPies } : {}), ...(op?.ataques ? { ataques: op.ataques } : {}),
-      ...(op?.gastaSuelto ? { gastaSuelto: true as const } : {}), ...(op?.turnoDeMas ? { turnoDeMas: true as const } : {}), ...(op?.acaba ? { acaba: op.acaba } : {}),
+      ...(op?.gastaSuelto ? { gastaSuelto: true as const } : {}), ...(op?.turnoDeMas ? { turnoDeMas: true as const } : {}), ...(op?.quitaAgotamiento ? { quitaAgotamiento: true as const } : {}), ...(familiar && cambiaCon ? { cambiaCon } : {}), ...(op?.acaba ? { acaba: op.acaba } : {}),
       ...(op?.comunes ? { comunes: op.comunes } : {}), ...(dadoGolpe ? { dadoGolpe } : {}), ...(op?.quita ? { quita: op.quita } : {}), ...(op?.resucita ? { resucita: true as const } : {}),
       ...(r.pagaForma != null ? { pagaForma: true as const } : {}), ...(temporales ? { temporales } : {}), ...(op?.sustituye ? { sustituye: op.sustituye } : {}),
       ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(op?.recurso ? { recurso: op.recurso } : {}), ...(curaA ? { curaA } : {}),
@@ -962,6 +999,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         ...(op?.descripcion ? { descripcion: op.descripcion } : {}),
         ...(op?.pendiente && !objetivosSalv.some((o) => o.salvacion) ? { pendiente: op.pendiente } : {}),
         ...(op?.mueve ? { mueve: op.mueve } : {}),
+        ...(empuje ? { [salvR ? 'empujeAlFallar' : 'empuje']: empuje } : {}), ...(op?.teleporta ? { teleporta: op.teleporta } : {}),
+        ...(cambiaCon && !familiar ? { cambiaSitio: cambiaCon } : {}), ...(op?.pide ? { pide: op.pide } : {}),
       },
       texto: `${h.nombre}: ${resumen}`,
       ...(dadosSalv.length || tiradaCura ? { dados: [...(tiradaCura ? [tiradaCura] : []), ...dadosSalv] } : {}),
@@ -991,13 +1030,18 @@ function falloDe(e: Estado, p: Personaje, h: HabilidadPj, op: OpcionRasgo | unde
   const condicion = op?.condicion ?? f?.condicion;
   const plantilla: PlantillaEfecto | undefined = op?.efectoFallo ?? (f?.efecto && !op?.condicion
     ? { nombre: f.efecto, modificadores: [{ objetivo: 'nota', texto: `${f.efecto} por ${primerNombre(p.nombre)}` }], duracion: { tipo: 'tiempo', segundos: MINUTO } } : undefined);
+  // Lo que se quita al recibir daño va en un efecto con la misma marca que la condición: al acabar uno, acaba la otra
+  const alDano: EfectoTemporal | undefined = op?.alDano && condicion && op.salvacion ? {
+    id: nuevoId('ef'), nombre: h.nombre, origen: primerNombre(p.nombre), modificadores: [], duracion: conTurno(op.duracionFallo ?? { tipo: 'indefinida' }, e), lanzamientoId: nuevoId('lz'), alDano: op.alDano,
+    ...(op.alDano === 'salva' ? { salvacion: { car: op.salvacion.car, cd, cuando: 'dano' as const } } : {}), ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
+  } : undefined;
   return {
     ...(condicion ? { condicion } : {}),
     detalle: {
-      origen: p.id, fuente: h.nombre, desde: 0, ...(op?.duracionFallo ? { duracion: conTurno(op.duracionFallo, e) } : {}),
+      ...(alDano ? { lanzamientoId: alDano.lanzamientoId } : {}), origen: p.id, fuente: h.nombre, desde: 0, ...(op?.duracionFallo ? { duracion: conTurno(op.duracionFallo, e) } : {}),
       ...(op?.repiteSalvacion && op.salvacion ? { salvacion: { car: op.salvacion.car, cd, cuando: 'fin' as const } } : {}),
     },
-    ...(plantilla ? { efecto: { ...plantilla, duracion: conTurno(plantilla.duracion, e), id: nuevoId('ef'), origen: primerNombre(p.nombre), ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}) } } : {}),
+    ...(alDano ? { efecto: alDano } : plantilla ? { efecto: { ...plantilla, duracion: conTurno(plantilla.duracion, e), id: nuevoId('ef'), origen: primerNombre(p.nombre), ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}) } } : {}),
   };
 }
 
@@ -1008,7 +1052,7 @@ const FALLO_RASGO: Record<string, { condicion?: string; efecto?: string }> = {
 };
 
 /** Aplica el plan sobre el estado que haya al guardar; si ya no quedan usos (otro navegador), no se hace. */
-export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
+export function aplicarRasgo(e: Estado, plan: PlanRasgo, fecha = 0): Estado {
   const p = e.personajes.find((x) => x.id === plan.personajeId);
   const h = p?.habilidades?.find((x) => x.id === plan.habilidadId);
   if (!p || !h) throw new Error('Ese rasgo ya no está en la ficha');
@@ -1058,6 +1102,8 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
   if (plan.usado) r = aplicarEfecto(r, [p.id], enTurno(plan.usado));
   if (plan.quita?.length) r = cambiarCondicionesActor(r, plan.objetivoId, { quitar: plan.quita });
   for (const a of plan.quita?.length ? plan.aliados ?? [] : []) if (esActor(r, a.id)) r = cambiarCondicionesActor(r, a.id, { quitar: plan.quita! });
+  if (plan.quitaAgotamiento) r = descansarAgotamiento(r, [plan.objetivoId, ...(plan.aliados ?? []).map((a) => a.id)]);
+  if (plan.cambiaCon) r = cambiarSitio(r, p.id, plan.cambiaCon, fecha);
   if (plan.drena) r = cambiarPv(r, p.id, plan.drena).estado;
   if (plan.gastaPies && enTurnoDeCombate(r, p.id)) r = moverse(r, p.id, plan.gastaPies);
   if (plan.gastaSuelto) r = darAtaques(r, p.id, -1);

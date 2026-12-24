@@ -75,7 +75,9 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
 | Reacción que resta daño, propio o ajeno, hace fallar el golpe o le quita el crítico | `proteger.ts`; si lo manda contra otro, además `desviar.ts` |
 | Reacción que devuelve el golpe | `contraataque.ts` |
 | Otra reacción a un ataque o a un conjuro | `REACCIONES` en `reacciones.ts` |
-| Teletransporta | `teletransporte.ts` |
+| Teletransporta | `teletransporte.ts`; a otros, `teleporta` en su opción |
+| Empuja, atrae o cambia de sitio | `empuje` y `cambiaSitio` en su opción (`rasgosAuto.ts`); con salvación, el empuje se lee del texto (`empuje.ts`) |
+| Da Empujar, Agarrar, Derribar o Esconderse ya pagado | `pide` en su opción |
 | **Conjuro**: qué deja al fallar, al superar, al impactar y en su área | `efectosConjuro.ts` |
 | **Conjuro**: lo que permite en los turnos siguientes | `accionesActivas.ts` |
 | **Conjuro**: formas entre las que se elige | `modosConjuro.ts` |

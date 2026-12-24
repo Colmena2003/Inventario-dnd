@@ -4,6 +4,7 @@
 
 import { teletransporteDe } from '../../domain/teletransporte';
 import { teletransportar } from '../teletransporte';
+import { pedirAccionPagada } from '../accionPagada';
 import { useMemo } from 'react';
 import { ataqueLanzado } from '../ataquesPropios';
 import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
@@ -330,7 +331,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const dados = [...(plan.tirada ? [plan.tirada] : []), ...(plan.dados ?? [])];
       if (!dados.length) {
         const m = b.hacer({ tipo: 'usar-rasgo', plan, entrada, ...sinGasto });
-        if (!m) pedirDestino(p.id, plan.tarjeta);
+        if (!m) { pedirDestino(p.id, plan.tarjeta); pedirAccionPagada(p.id, plan.tarjeta.pide); }
         return m ? { ok: false as const, motivo: m } : { ok: true as const, texto: plan.texto };
       }
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez

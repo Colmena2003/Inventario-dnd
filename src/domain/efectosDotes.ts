@@ -10,6 +10,7 @@ import { alMenos1, conSuma, desventaja, efecto, ESTE_TURNO, estado, golpe, hasta
 import { total } from './dados';
 import type { Edicion } from './ediciones';
 import { nivelTotal } from './reglas';
+import { tallaMayor } from './empuje';
 import { NOMBRE_CAR } from './catalogo';
 import { norm } from './texto';
 import type { Caracteristica, HabilidadPj, Modificador } from './tipos';
@@ -54,6 +55,26 @@ const ultimaTirada = ({ e, p }: ContextoRasgo, motivo: RegExp): number | null =>
   const x = (e.registro ?? []).flatMap((l) => (l.quien !== p.id ? [] : l.tipo === 'tirada' ? [l.tirada] : l.tipo === 'lanzamiento' ? l.lanzamiento.tiradas.map((t) => t.tirada) : [])).find((t) => motivo.test(norm(t.motivo ?? '')));
   return x ? total(x) : null;
 };
+/** Interponer el escudo (Shield Master): devuelve lo que acaba de quitarle un efecto del que se salvó con Destreza. */
+function interponer({ e, p }: ContextoRasgo): Parche {
+  const lista = e.registro ?? [], mio = (l?: { personajeId: string }[]) => l?.find((o) => o.personajeId === p.id);
+  let n = 0;
+  for (const x of lista) {
+    if (x.tipo !== 'lanzamiento' && x.tipo !== 'tirada') continue;
+    if (x.quien === p.id && x.tipo === 'lanzamiento' && /^shield master/.test(norm(x.lanzamiento.nombre))) break;
+    const g = (x.tipo === 'lanzamiento' ? x.lanzamiento.golpes : x.golpes)?.find((y) => y.personajeId === p.id);
+    if (!g) continue;
+    // El daño puede ir en su propia tirada, que responde a la tarjeta con las salvaciones
+    const de = x.tipo === 'lanzamiento' ? x : lista.find((y) => y.id === x.respondeA);
+    const s = de?.tipo === 'lanzamiento' ? (mio(de.lanzamiento.objetivos) as { salvacion?: { car: string; supera: boolean } } | undefined)?.salvacion : undefined;
+    if (s?.car === 'des' && s.supera) n = Math.max(0, (g.pvAntes ?? 0) - (g.pvDespues ?? 0));
+    break;
+  }
+  return {
+    id: 'interponer', texto: 'Interponer el escudo', lema: `Reacción: has superado la salvación de DES y no recibes daño${n ? ` (recuperas esos ${n} PV)` : ''}`, objetivos: 'yo', recurso: 'reaccion',
+    ...(n ? { dados: String(n), tipoDados: 'curacion' as const } : { bloqueo: 'Hace falta que lo último que te ha dañado sea una salvación de DES superada' }),
+  };
+}
 const tipoDe = (h: HabilidadPj | undefined) => h?.tiradas?.find((t) => t.tipo === 'dano')?.etiqueta;
 
 /** Uno o dos dados de golpe, a elegir. */
@@ -123,7 +144,7 @@ export const REGLAS_DOTES: Regla[] = [
   { nombre: /^dragonscarred$/, pon: (x) => ({ ...terrorDragon(x), lema: 'Tras hacer daño en tu turno: una criatura a 30 pies salva SAB o queda asustada hasta el final de tu próximo turno' }) },
   // ── Un ataque o un agarre con la adicional ──
   { nombre: /^crossbow expert$/, ed: '2014', pon: () => ({ lema: 'Tras atacar con un arma de una mano, un ataque con la ballesta de mano como acción adicional', objetivos: 'yo', ataques: 1 }) },
-  { nombre: /^tavern brawler$/, ed: '2014', pon: () => ({ lema: 'Tras golpear sin armas o con un arma improvisada, intentas agarrarlo como acción adicional', objetivos: 'yo', ataques: 1, pendiente: 'usa Agarrar: ya está pagado.' }) },
+  { nombre: /^tavern brawler$/, ed: '2014', pon: () => ({ lema: 'Tras golpear sin armas o con un arma improvisada, intentas agarrarlo como acción adicional', objetivos: 'yo', ataques: 1, pide: { comun: 'agarrar' } }) },
   {
     nombre: /^grappler$/, ed: '2014',
     pon: ({ p, hj }) => ({
@@ -166,7 +187,7 @@ export const REGLAS_DOTES: Regla[] = [
     nombre: /^vampire's plaything$/,
     pon: () => [{ id: 'correr', texto: 'Correr', lema: 'Corres como acción adicional', objetivos: 'yo', comunes: ['correr'] }, { id: 'retirarse', texto: 'Retirarse', lema: 'Te retiras como acción adicional', objetivos: 'yo', comunes: ['retirarse'] }],
   },
-  { nombre: /^spell subterfuge$/, usos: (x) => ({ max: alMenos1(mejorMental(x)), recarga: 'Descanso largo' }), pon: () => ({ lema: 'Tras lanzar con un espacio, corres y te escondes como acción adicional', objetivos: 'yo', comunes: ['correr'], pendiente: 'tira Sigilo para esconderte.' }) },
+  { nombre: /^spell subterfuge$/, usos: (x) => ({ max: alMenos1(mejorMental(x)), recarga: 'Descanso largo' }), pon: () => ({ lema: 'Tras lanzar con un espacio, corres y te escondes como acción adicional', objetivos: 'yo', comunes: ['correr'], pide: { comun: 'esconderse' } }) },
   { nombre: /^baleful scion$/, pon: ({ pb }) => ({ ...golpe(`+1d6+${pb} necrótico a quien acabas de herir, y te curas lo mismo`, `1d6+${pb}`, 'necrótico'), drena: true }) },
   { nombre: /^bloodlust$/, pon: ({ hj }) => ({ lema: 'Tras golpear a una criatura ensangrentada, gastas un dado de golpe y te curas', objetivos: 'yo', tipoDados: 'curacion', dadoGolpe: { de: 'yo', mas: hj().mod.con } }) },
   { nombre: /^durable$/, ed: '2024', pon: () => ({ lema: 'Gastas un dado de golpe y te curas lo que salga', objetivos: 'yo', tipoDados: 'curacion', dadoGolpe: { de: 'yo' } }) },
@@ -244,14 +265,17 @@ export const REGLAS_DOTES: Regla[] = [
       nota(`Quien empiece su turno a 10 pies: salvación de FUE (CD ${8 + x.pb + mod(x, 'fue', 'sab', 'car')}) o su velocidad a la mitad`),
     ]),
   },
-  { nombre: /^tyro of the gauntlet$/, pon: () => ({ lema: 'Reacción: evitas que empujen o arrastren a un aliado a 5 pies', objetivos: 'yo', pendiente: 'el aliado no se mueve.' }) },
+  { nombre: /^tyro of the gauntlet$/, pon: () => ({ lema: 'Reacción: evitas que empujen o arrastren a un aliado a 5 pies', objetivos: 'otro', cambio: 'No le empujan ni le arrastran', efecto: efecto('Firme', ESTE_TURNO, [nota('No le pueden empujar ni arrastrar')]) }) },
   {
     nombre: /^portal jumper$/, usos: PB_LARGO,
     pon: ({ texto }) => ({ lema: 'Gastas 15 pies de movimiento y te teletransportas hasta 15 (una vez por turno)', objetivos: 'yo', sinAccion: true, gastaPies: 15, unaVez: 'turno', descripcion: texto }),
   },
   {
     nombre: /^greater aberrant mark$/,
-    pon: ({ hj }) => ({ lema: 'Al lanzar un truco, gastas un dado de golpe: PV temporales y el mismo daño de fuerza a otro a 30 pies', objetivos: 'yo', temporales: true, tipoDados: 'otra', etiqueta: 'PV temporales', dadoGolpe: { de: 'yo', mas: hj().mod.con }, pendiente: 'otra criatura a 30 pies recibe de fuerza lo que ha salido en el dado (sin CON).' }),
+    pon: ({ hj }) => [1, 2].map((n): Parche => ({
+      id: n > 1 ? 'dos' : 'uno', texto: n > 1 ? 'Dos dados' : 'Un dado', lema: `Al lanzar un truco, gastas ${n > 1 ? 'dos dados' : 'un dado'} de golpe: PV temporales para ti y lo que salga, sin CON, de fuerza a una criatura a 30 pies`,
+      objetivos: 'enemigo', marca: true, temporales: true, tipoDados: 'otra', etiqueta: 'PV temporales', dadoGolpe: { de: 'yo', mas: hj().mod.con, ...(n > 1 ? { n } : {}) }, tambienDana: 'fuerza',
+    })),
   },
   {
     nombre: /^inspiring leader$/, usos: SIN_USOS,
@@ -268,24 +292,28 @@ export const REGLAS_DOTES: Regla[] = [
   { nombre: /^orcish fury$/, usos: () => ({ max: 1, recarga: 'Descanso corto' }), pon: () => ataqueDeMas('Tras usar Relentless Endurance: un ataque con arma como reacción', { coste: 0, recurso: 'reaccion' }) },
   {
     nombre: /^charger$/, ed: '2024', usos: SIN_USOS,
-    pon: () => [
+    pon: ({ hj }) => [
       { ...golpe('Tras cargar 10 pies en línea recta: +1d8 al daño del golpe', '1d8'), id: 'dano', texto: 'Más daño' },
-      { id: 'empuje', texto: 'Empujar', lema: 'Tras cargar 10 pies: empujas al objetivo 10 pies, si no es más de una talla mayor', objetivos: 'yo', pendiente: 'mueve al objetivo 10 pies.' },
+      { id: 'empuje', texto: 'Empujar', lema: 'Tras cargar 10 pies: empujas al objetivo 10 pies, si no es más de una talla mayor', objetivos: 'enemigo', marca: true, empuje: { pies: 10, tamanoMax: tallaMayor(hj().tamano) } },
     ],
   },
   {
     nombre: /^shield master$/, ed: '2024',
-    pon: ({ pb, hj }) => {
-      const salvacion = { car: 'fue' as const, cd: 8 + pb + hj().mod.fue, exito: 'no le afecta' };
+    pon: (x) => {
+      const salvacion = { car: 'fue' as const, cd: 8 + x.pb + x.hj().mod.fue, exito: 'no le afecta' };
       return [
         { id: 'derribar', texto: 'Golpe de escudo: derribar', lema: 'Una vez por turno, al acertar cuerpo a cuerpo: salva FUE o cae', objetivos: 'enemigo', salvacion, condicion: 'Derribado', sinAccion: true },
-        { id: 'empujar', texto: 'Golpe de escudo: empujar', lema: 'Una vez por turno, al acertar cuerpo a cuerpo: salva FUE o lo empujas 5 pies', objetivos: 'enemigo', salvacion, pendiente: 'si falla, muévelo 5 pies.', sinAccion: true },
-        { id: 'interponer', texto: 'Interponer el escudo', lema: 'Reacción: si superas la salvación de DES, no recibes daño', objetivos: 'yo', pendiente: 'si ha superado la salvación, no recibe daño.' },
+        { id: 'empujar', texto: 'Golpe de escudo: empujar', lema: 'Una vez por turno, al acertar cuerpo a cuerpo: salva FUE o lo empujas 5 pies', objetivos: 'enemigo', salvacion, empuje: { pies: 5 }, sinAccion: true },
+        interponer(x),
       ];
     },
   },
   // Empujar va dentro de la acción de Atacar: con un ataque suelto, sale con la adicional
-  { nombre: /^shield master$/, ed: '2014', pon: () => ({ lema: 'Tras atacar, empujas con el escudo a alguien a 5 pies como acción adicional', objetivos: 'yo', ataques: 1, pendiente: 'usa Empujar: ya está pagado.' }) },
+  { nombre: /^shield master$/, ed: '2014', pon: (x) => [
+    { id: 'empujar', texto: 'Empujar', lema: 'Tras atacar, empujas con el escudo a alguien a 5 pies como acción adicional', objetivos: 'yo', ataques: 1, pide: { comun: 'empujar' } },
+    { id: 'derribar', texto: 'Derribar', lema: 'Tras atacar, derribas con el escudo a alguien a 5 pies como acción adicional', objetivos: 'yo', ataques: 1, pide: { comun: 'derribar' } },
+    interponer(x),
+  ] },
   {
     nombre: /^slasher$/, usos: SIN_USOS,
     pon: ({ p }) => [
@@ -295,8 +323,8 @@ export const REGLAS_DOTES: Regla[] = [
   },
   {
     nombre: /^crusher$/, usos: SIN_USOS,
-    pon: ({ p }) => [
-      { id: 'empuje', texto: 'Empujar', lema: 'Una vez por turno, al golpear con daño contundente: lo mueves 5 pies', objetivos: 'yo', pendiente: 'mueve al objetivo 5 pies.' },
+    pon: ({ p, hj }) => [
+      { id: 'empuje', texto: 'Empujar', lema: 'Una vez por turno, al golpear con daño contundente: lo mueves 5 pies adonde quieras, si no es más de una talla mayor', objetivos: 'enemigo', marca: true, unaVez: 'turno', empuje: { pies: 5, libre: true, tamanoMax: tallaMayor(hj().tamano) } },
       { id: 'critico', texto: 'Crítico', ...marca('Tras un crítico contundente: todos con ventaja contra él hasta tu próximo turno', efecto('Aplastado', hastaTurno('inicio', p.id), [], { lanzadorId: p.id, contra: { ventaja: true, deTodos: true } })) },
     ],
   },
@@ -313,11 +341,11 @@ export const REGLAS_DOTES: Regla[] = [
       };
       const salva = (car: 'fue' | 'con' | 'sab') => ({ car, cd, exito: 'recibe el daño igual' });
       const lista = [
-        una('cloud', 'Golpe de nube', '1d4', 'trueno', { que: 'salva SAB o eres invisible para él hasta tu próximo turno', salvacion: salva('sab'), pendiente: 'si falla, no te ve hasta tu próximo turno o hasta que ataques.' }),
+        una('cloud', 'Golpe de nube', '1d4', 'trueno', { que: 'salva SAB o eres invisible para él hasta tu próximo turno', salvacion: salva('sab'), efectoFallo: efecto('No te ve', hastaTurno('inicio', p.id), [nota('Acaba también si lanzas un conjuro')], { lanzadorId: p.id, contra: { ventaja: true, desventajaSuya: true, unaVez: true } }) }),
         una('fire', 'Golpe de fuego', '1d10', 'fuego'),
         una('frost', 'Golpe de escarcha', '1d6', 'frío', { que: 'salva CON o su velocidad es 0', salvacion: salva('con'), efectoFallo: efecto('Golpe de escarcha', hastaTurno('inicio', p.id), [{ objetivo: 'velocidadCero' }]) }),
         una('hill', 'Golpe de colina', '1d6', hj().ataques[0]?.tipo ?? 'contundente', { que: 'salva FUE o cae', salvacion: salva('fue'), condicion: 'Derribado' }),
-        una('stone', 'Golpe de piedra', '1d6', 'fuerza', { que: 'salva FUE o lo empujas 10 pies', salvacion: salva('fue'), pendiente: 'si falla, empújalo 10 pies.' }),
+        una('stone', 'Golpe de piedra', '1d6', 'fuerza', { que: 'salva FUE o lo empujas 10 pies', salvacion: salva('fue'), empuje: { pies: 10 } }),
         una('storm', 'Golpe de tormenta', '1d6', 'relámpago', { que: 'salva CON o ataca con desventaja', salvacion: salva('con'), efectoFallo: efecto('Golpe de tormenta', hastaTurno('inicio', p.id), [desventaja('ataques', 'ataque')]) }),
       ];
       const suyo = lista.filter((o) => new RegExp(`\\b${o.id} strike\\b`, 'i').test(texto.split('\n')[0]) || new RegExp(`\\(${o.id}`, 'i').test(texto.split('\n')[0]));
@@ -359,14 +387,14 @@ export const REGLAS_DOTES: Regla[] = [
     nombre: /^greater mark of hospitality$/, usos: UNA_LARGO,
     pon: (x) => {
       const n = alMenos1(x.pb + Math.max(...MENTALES.map((c) => x.hj().mod[c])));
-      return { lema: `Al lanzar Purify Food and Drink: los que elijas a 30 pies pierden un nivel de agotamiento y ganan ${n} PV temporales`, objetivos: 'aliado', varios: 99, sinAccion: true, ...temporales(String(n)), pendiente: 'quita un nivel de agotamiento a cada uno.' };
+      return { lema: `Al lanzar Purify Food and Drink: los que elijas a 30 pies pierden un nivel de agotamiento y ganan ${n} PV temporales`, objetivos: 'aliado', varios: 99, sinAccion: true, ...temporales(String(n)), quitaAgotamiento: true };
     },
   },
   { nombre: /^greater mark of storm$/, usos: SIN_USOS, pon: () => estado('Ráfaga que te lleva', 'Al lanzar Gust of Wind sin espacio: vuelas a 60 pies mientras dure (1 minuto, con concentración)', tiempo(MINUTO), [{ objetivo: 'vel:volar', valor: 60, fijar: true }, nota('Acaba si acaba Gust of Wind')], { sinAccion: true }) },
   { nombre: /^greater mark of sentinel$/, usos: SIN_USOS, pon: () => ataqueDeMas('Al ponerte en el lugar de otro con Vigilant Guardian: un ataque con arma o sin armas en esa misma reacción', { sinAccion: true }) },
   {
     nombre: /^greater mark of passage$/, usos: SIN_USOS,
-    pon: () => ({ lema: 'Al lanzar Misty Step sin espacio: hasta dos criaturas a 30 pies se teletransportan hasta 30 pies con su reacción', objetivos: 'yo', sinAccion: true, pendiente: 'mueve a cada una hasta 30 pies: gasta su reacción.' }),
+    pon: () => ({ lema: 'Al lanzar Misty Step sin espacio: hasta dos criaturas a 30 pies se teletransportan hasta 30 pies con su reacción', objetivos: 'otro', varios: 2, sinAccion: true, teleporta: 30 }),
   },
   // ── Al lanzar un conjuro de cierta escuela o de cierto daño (2024) ──
   {
@@ -502,14 +530,16 @@ export const REGLAS_DOTES: Regla[] = [
     nombre: /^charger$/, ed: '2014',
     pon: () => [
       { ...ataqueDeMas('Tras Correr: un ataque cuerpo a cuerpo; si antes te has movido 10 pies en línea recta, +5 al daño'), id: 'atacar', texto: 'Atacar', cambio: '+5 al daño de este ataque', efecto: efecto('Carga', ESTE_TURNO, [{ objetivo: 'danoExtra', texto: '5', condicion: 'el ataque de la carga, tras 10 pies en línea recta' }]) },
-      { ...ataqueDeMas('Tras Correr: empujas; si antes te has movido 10 pies en línea recta, hasta 10 pies'), id: 'empujar', texto: 'Empujar', pendiente: 'usa Empujar: ya está pagado. Tras 10 pies en línea recta, muévelo hasta 10.' },
+      { ...ataqueDeMas('Tras Correr: empujas 5 pies'), id: 'empujar', texto: 'Empujar', pide: { comun: 'empujar' } },
+      { ...ataqueDeMas('Tras Correr y moverte 10 pies en línea recta: empujas hasta 10 pies'), id: 'empujar-10', texto: 'Empujar con carrerilla', pide: { comun: 'empujar', pies: 10 } },
+      { ...ataqueDeMas('Tras Correr: derribas'), id: 'derribar', texto: 'Derribar', pide: { comun: 'derribar' } },
     ],
   },
   { nombre: /^great weapon master$/, pon: ({ ed }) => ataqueDeMas(ed === '2024' ? 'Tras un crítico cuerpo a cuerpo o dejar a alguien a 0 PV: otro ataque con la misma arma' : 'En tu turno, tras un crítico cuerpo a cuerpo o dejar a alguien a 0 PV: otro ataque cuerpo a cuerpo') },
   { nombre: /^polearm master$/, pon: () => ataqueDeMas('Tras Atacar con el arma de asta: un ataque con el otro extremo (1d4 contundente, está entre tus ataques)') },
   { nombre: /^dual wielder$/, ed: '2024', pon: () => ataqueDeMas('Tras Atacar con un arma ligera: un ataque con otra arma cuerpo a cuerpo que no sea a dos manos, sin sumar tu modificador al daño') },
-  { nombre: /^grappler$/, ed: '2024', usos: SIN_USOS, pon: () => ataqueDeMas('Una vez por turno, al acertar un golpe sin armas al Atacar: además del daño, agarras', { sinAccion: true, unaVez: 'turno', pendiente: 'usa Agarrar: ya está pagado.' }) },
-  { nombre: /^tavern brawler$/, ed: '2024', usos: SIN_USOS, pon: () => ({ lema: 'Una vez por turno, al acertar un golpe sin armas al Atacar: además del daño, lo empujas 5 pies', objetivos: 'yo', sinAccion: true, unaVez: 'turno', pendiente: 'mueve al objetivo 5 pies.' }) },
+  { nombre: /^grappler$/, ed: '2024', usos: SIN_USOS, pon: () => ataqueDeMas('Una vez por turno, al acertar un golpe sin armas al Atacar: además del daño, agarras', { sinAccion: true, unaVez: 'turno', pide: { comun: 'agarrar' } }) },
+  { nombre: /^tavern brawler$/, ed: '2024', usos: SIN_USOS, pon: () => ({ lema: 'Una vez por turno, al acertar un golpe sin armas al Atacar: además del daño, lo empujas 5 pies', objetivos: 'enemigo', marca: true, sinAccion: true, unaVez: 'turno', empuje: { pies: 5 } }) },
   { nombre: /^unarmed fighting$/, ed: '2024', usos: SIN_USOS, pon: () => ({ ...golpe('Al empezar tu turno: 1d4 contundente a una criatura que tengas agarrada', '1d4', 'contundente'), sinAccion: true, unaVez: 'turno' }) },
   {
     nombre: /^keenness of the stone giant$/, usos: PB_LARGO,
@@ -533,7 +563,7 @@ export const REGLAS_DOTES: Regla[] = [
     nombre: /^dragon fear$/, usos: SIN_USOS,
     pon: ({ p, pb, hj }) => {
       const aliento = p.habilidades?.find((h) => h.tipo === 'raza' && /breath weapon|aliento/.test(norm(h.nombre)));
-      return { lema: 'Gastas un uso del aliento: los que elijas a 30 pies que te vean y oigan salvan SAB o quedan asustados 1 minuto', objetivos: 'enemigo', varias: true, radio: 30, soloContrarios: true, recurso: 'accion', salvacion: { car: 'sab', cd: 8 + pb + hj().mod.car, exito: 'no le afecta' }, condicion: 'Asustado', duracionFallo: tiempo(MINUTO), pendiente: 'al recibir daño, repite la salvación.', ...(aliento && (aliento.usos ?? 1) <= 0 ? { bloqueo: 'No te quedan usos del aliento' } : aliento?.usosMax ? { repone: { puntos: { habilidadId: aliento.id, n: -1 } } } : {}) };
+      return { lema: 'Gastas un uso del aliento: los que elijas a 30 pies que te vean y oigan salvan SAB o quedan asustados 1 minuto', objetivos: 'enemigo', varias: true, radio: 30, soloContrarios: true, recurso: 'accion', salvacion: { car: 'sab', cd: 8 + pb + hj().mod.car, exito: 'no le afecta' }, condicion: 'Asustado', duracionFallo: tiempo(MINUTO), alDano: 'salva', ...(aliento && (aliento.usos ?? 1) <= 0 ? { bloqueo: 'No te quedan usos del aliento' } : aliento?.usosMax ? { repone: { puntos: { habilidadId: aliento.id, n: -1 } } } : {}) };
     },
   },
   {
@@ -544,7 +574,7 @@ export const REGLAS_DOTES: Regla[] = [
     ],
   },
   { nombre: /^elemental familiar$/, pon: (x) => ({ lema: 'Tu familiar, a 120 pies o menos, estalla con su reacción: los que estén a 5 pies de él salvan DES o reciben 2d4 de su energía y, si son Medianos o menores, caen', objetivos: 'enemigo', varias: true, dados: '2d4', tipoDados: 'dano', etiqueta: resistenciasDeFamiliar((x.p.habilidades ?? []).filter((h) => norm(h.nombre) === 'elemental familiar'))[0] ?? 'del familiar', salvacion: { car: 'des', cd: x.hj().conjuros?.cd.total ?? 8 + x.pb + mejorMental(x), exito: 'no le afecta' }, condicion: 'Derribado', recurso: 'adicional' }) },
-  { nombre: /^telekinetic$/, pon: (x) => ({ lema: 'Una criatura a 30 pies salva FUE o la mueves 5 pies, hacia ti o al revés', objetivos: 'enemigo', salvacion: { car: 'fue', cd: 8 + x.pb + mejorMental(x), exito: 'no se mueve' }, pendiente: 'si falla, muévela 5 pies.' }) },
+  { nombre: /^telekinetic$/, pon: (x) => ({ lema: 'Una criatura a 30 pies salva FUE o la mueves 5 pies, hacia ti o al revés', objetivos: 'enemigo', salvacion: { car: 'fue', cd: 8 + x.pb + mejorMental(x), exito: 'no se mueve' }, empuje: { pies: 5, ambos: true } }) },
   // ── Turnos y equipo ──
   { nombre: /^dwarven fortitude$/, usos: SIN_USOS, pon: ({ hj }) => ({ lema: 'Al Esquivar: gastas un dado de golpe y te curas lo que salga más tu CON', objetivos: 'yo', sinAccion: true, tipoDados: 'curacion', dadoGolpe: { de: 'yo', mas: hj().mod.con } }) },
   {
@@ -552,7 +582,7 @@ export const REGLAS_DOTES: Regla[] = [
     pon: ({ pb, hj }) => {
       const n = alMenos1(hj().mod.con + pb);
       return [
-        { id: 'baluarte', texto: 'Baluarte', lema: 'Reacción: algo te mueve 5 pies o te derriba, y no lo consigue', objetivos: 'yo', recurso: 'reaccion', ...SIN_DADOS, quita: ['Derribado'], pendiente: 'no se mueve ni cae.' },
+        { id: 'baluarte', texto: 'Baluarte', lema: 'Reacción: algo te mueve 5 pies o te derriba, y no lo consigue', objetivos: 'yo', recurso: 'reaccion', ...SIN_DADOS, quita: ['Derribado'] },
         { id: 'estomago', texto: 'Estómago de hierro', lema: `Al comer en un descanso corto y gastar dados de golpe: ${n} PV más`, objetivos: 'yo', sinAccion: true, dados: String(n), tipoDados: 'curacion' },
       ];
     },
@@ -568,15 +598,16 @@ export const REGLAS_DOTES: Regla[] = [
     // La resistencia de cada descanso se elige en la ficha (resistenciaVariable.ts)
     nombre: /^planar wanderer$/, usos: SIN_USOS,
     pon: ({ hj }) => [
-      { id: 'portal', texto: 'Forzar un portal', lema: 'Una prueba de Arcanos CD 20 con un portal a 5 pies: lo abres o lo cierras 1 hora', objetivos: 'yo', recurso: 'accion', dados: conSuma('1d20', hj().habilidades.arcanos.total), tipoDados: 'otra', etiqueta: 'Arcanos (CD 20)', pendiente: 'con menos de 20, recibe 3d8 psíquico y no puede volver a intentarlo con ese portal hasta un descanso largo.' },
-      { id: 'retroceso', texto: 'Falla: 3d8 psíquico', lema: 'El portal te devuelve el golpe', objetivos: 'yo', sinAccion: true, dados: '3d8', tipoDados: 'otra', etiqueta: 'Daño psíquico para ti', pendiente: 'réstate ese daño psíquico.' },
-      { id: 'sentir', texto: 'Sentir portales', lema: 'Notas dónde están los portales a 30 pies que no tengan cobertura total', objetivos: 'yo', recurso: 'accion', pendiente: 'el Máster te dice dónde están.' },
+      { id: 'portal', texto: 'Forzar un portal', lema: 'Una prueba de Arcanos CD 20 con un portal a 5 pies: lo abres o lo cierras 1 hora. Con menos de 20, usa «Falla» y no lo repites con ese portal hasta un descanso largo', objetivos: 'yo', recurso: 'accion', dados: conSuma('1d20', hj().habilidades.arcanos.total), tipoDados: 'otra', etiqueta: 'Arcanos (CD 20)' },
+      { id: 'retroceso', texto: 'Falla: 3d8 psíquico', lema: 'El portal te devuelve el golpe', objetivos: 'yo', sinAccion: true, dados: '3d8', tipoDados: 'dano', etiqueta: 'psíquico' },
+      { id: 'sentir', texto: 'Sentir portales', lema: 'Notas dónde están los portales a 30 pies que no tengan cobertura total', objetivos: 'yo', recurso: 'accion' },
     ],
   },
   {
     nombre: /^strixhaven mascot$/, usos: UNA_LARGO,
     pon: () => [
-      { id: 'cambio', texto: 'Cambiarte por la mascota', lema: 'Cambias de sitio con tu mascota si está a 60 pies', objetivos: 'yo', recurso: 'accion', pendiente: 'cambia las dos fichas de sitio. Para repetirlo sin descansar, gasta un espacio de nivel 2 o más.' },
+      { id: 'cambio', texto: 'Cambiarte por la mascota', lema: 'Cambias de sitio con tu mascota si está a 60 pies', objetivos: 'yo', recurso: 'accion', cambiaSitio: { hasta: 60, con: 'familiar' } },
+      { id: 'cambio-espacio', texto: 'Cambiarte con un espacio', lema: 'Otra vez sin descansar: gastas un espacio de nivel 2 o más', objetivos: 'yo', recurso: 'accion', coste: 0, conEspacio: true, espacioMin: 2, cambiaSitio: { hasta: 60, con: 'familiar' } },
       { id: 'ataque', texto: 'Ataca la mascota', lema: 'En lugar de uno de tus ataques, tu mascota ataca una vez con su reacción', objetivos: 'yo', gastaSuelto: true, pendiente: 'haz el ataque desde la ficha de la mascota.', ...DESPUES },
     ],
   },
@@ -588,7 +619,7 @@ export const REGLAS_DOTES: Regla[] = [
       return suyas.length ? suyas.map(una) : una();
     },
   },
-  { nombre: /^boon of terror$/, usos: () => ({ max: 1, recarga: 'Descanso corto' }), pon: ({ pb, hj }) => ({ lema: 'Un asustado empieza su turno a 60 pies: salva SAB o pasa el turno huyendo de ti', objetivos: 'enemigo', recurso: 'reaccion', salvacion: { car: 'sab', cd: 8 + pb + hj().mod.car, exito: 'no le afecta' }, pendiente: 'si falla, gasta su turno en alejarse por el camino más rápido.' }) },
+  { nombre: /^boon of terror$/, usos: () => ({ max: 1, recarga: 'Descanso corto' }), pon: ({ pb, hj }) => ({ lema: 'Un asustado empieza su turno a 60 pies: salva SAB o pasa el turno huyendo de ti', objetivos: 'enemigo', recurso: 'reaccion', salvacion: { car: 'sab', cd: 8 + pb + hj().mod.car, exito: 'no le afecta' }, efectoFallo: efecto('Huye', ESTE_TURNO, [nota('Gasta este turno en alejarse por el camino más rápido')]) }) },
   { nombre: /^boon of the soul drinker$/, usos: () => ({ max: 1, recarga: 'Descanso corto' }), pon: () => ({ lema: 'Un enemigo a 120 pies cae a 0 PV: recuperas 50 PV', objetivos: 'yo', recurso: 'reaccion', dados: '50', tipoDados: 'curacion' }) },
   { nombre: /^boon of dimensional travel$/, usos: SIN_USOS, pon: ({ texto }) => ({ lema: 'Justo después de Atacar o de la acción de Magia: te teletransportas hasta 30 pies', objetivos: 'yo', sinAccion: true, descripcion: texto }) },
   { nombre: /^boon of blazing dawn$/, usos: SIN_USOS, pon: () => estado('Estallido de sol', 'Una vez por turno, al herir con daño radiante en un ataque: luz solar a 30 pies hasta tu próximo turno', hastaTurno('inicio'), [nota('Luz solar brillante a 30 pies y tenue otros 30')], { sinAccion: true, unaVez: 'turno' }) },
@@ -597,10 +628,11 @@ export const REGLAS_DOTES: Regla[] = [
     nombre: /^harper teamwork$/, usos: SIN_USOS,
     pon: ({ p }) => [
       { ...marca('Al Ayudar a un aliado a atacarle: desventaja en su primera salvación antes de tu próximo turno', efecto('Juego de palabras hiriente', hastaTurno('inicio', p.id), [desventaja('su primera salvación', 'salv:todas'), nota('Solo la primera: quítaselo después')], { lanzadorId: p.id })), id: 'palabras', texto: 'Palabras hirientes', sinAccion: true },
-      { id: 'voluntad', texto: 'Voluntad que inspira', lema: 'Al librarte de Asustado o Paralizado con una salvación: un aliado a 30 pies se libra de lo mismo', objetivos: 'otro', sinAccion: true, quita: ['Asustado', 'Paralizado'], pendiente: 'solo la condición de la que te has librado tú.' },
+      { id: 'voluntad', texto: 'Voluntad: Asustado', lema: 'Al librarte de Asustado con una salvación: un aliado a 30 pies se libra también', objetivos: 'otro', sinAccion: true, quita: ['Asustado'] },
+      { id: 'voluntad-paralizado', texto: 'Voluntad: Paralizado', lema: 'Al librarte de Paralizado con una salvación: un aliado a 30 pies se libra también', objetivos: 'otro', sinAccion: true, quita: ['Paralizado'] },
     ],
   },
-  { nombre: /^emerald enclave fledgling$/, usos: SIN_USOS, pon: () => ({ lema: 'Al Ayudar: cambias de sitio con un aliado a 5 pies que quiera, sin provocar ataques de oportunidad', objetivos: 'yo', sinAccion: true, pendiente: 'cambia las dos fichas de sitio.' }) },
+  { nombre: /^emerald enclave fledgling$/, usos: SIN_USOS, pon: () => ({ lema: 'Al Ayudar: cambias de sitio con un aliado a 5 pies que quiera, sin provocar ataques de oportunidad', objetivos: 'otro', sinAccion: true, cambiaSitio: { hasta: 5 } }) },
   // ── Dotes oscuras (2024): al sacar un 1 ──
   { nombre: /^aberrant anatomy$/, usos: SIN_USOS, pon: maldicion('con', 'quedas aturdido hasta el final de tu próximo turno', quedas('Carne deformada', 'Aturdido', 'fin')) },
   { nombre: /^echoing soul$/, usos: SIN_USOS, pon: maldicion('con', 'quedas incapacitado y con la mitad de velocidad hasta el final de tu próximo turno', { ...quedas('Ecos intrusos', 'Incapacitado', 'fin', nota('Velocidad a la mitad')) }) },

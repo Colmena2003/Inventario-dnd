@@ -845,7 +845,7 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'usar-rasgo': {
       const { plan } = a;
-      const hecho = aplicarRasgo(e, plan);
+      const hecho = aplicarRasgo(e, plan, a.fecha);
       const x = anotar(plan.sinAccion ? hecho : plan.recurso ? (cuentaGasto(hecho, plan.personajeId, !a.sinGasto) ? gastar(hecho, plan.personajeId, plan.recurso) : hecho) : gastarPorHabilidad(hecho, plan.personajeId, plan.habilidadId, !a.sinGasto), a.entrada);
       const usos = sumarUso(x.records, plan.personajeId, 'rasgo', plan.nombre);
       return { ...x, records: plan.tirada ? sumarTirada(usos, plan.tirada, { rasgo: plan.nombre }) : usos };

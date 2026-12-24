@@ -52,6 +52,7 @@ import { faltanParaDano } from '../domain/salvacionesPendientes';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
+import { BotonCambioSitio } from './BotonCambioSitio';
 import { BotonEmpuje } from './BotonEmpuje';
 import { BotonTeletransporte } from './BotonTeletransporte';
 import { ConLaVista } from './ConLaVista';
@@ -772,7 +773,12 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
       {z.objetivos.some((o) => !o.salvacion && !o.pendiente) && (
         <ul className="tj-objetivos">
           {z.objetivos.filter((o) => !o.salvacion && !o.pendiente).map((o) => (
-            <li key={o.personajeId}><b>{o.nombre}</b><span>{o.cambios.join(' · ')}</span></li>
+            <li key={o.personajeId}>
+              <b>{o.nombre}</b><span>{o.cambios.join(' · ')}</span>
+              {z.empuje && <BotonEmpuje emp={z.empuje} actorId={l.quien ?? undefined} objetivoId={o.personajeId} />}
+              {z.teleporta && <BotonTeletransporte nombre={z.nombre} teleporta={z.teleporta} objetivoId={o.personajeId} fecha={l.fecha} />}
+              {z.cambiaSitio === o.personajeId && <BotonCambioSitio actorId={l.quien ?? undefined} otroId={o.personajeId} />}
+            </li>
           ))}
         </ul>
       )}

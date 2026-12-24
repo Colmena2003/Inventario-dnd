@@ -8,28 +8,21 @@ import { norm } from './texto';
 
 type Ed = '2014' | '2024';
 
-const AFECTA_AL_MOVER = 'mover la ficha: se arrastra en el mapa';
 /** Una parte con números o con efecto en la partida que hay que hacer a mano. La clave es «edición Nombre». */
 export const A_MANO: Record<string, string> = {
   '2014 Aberrant Dragonmark': 'el defecto y el aspecto de la marca se escriben a mano',
   '2014 Alert': 'la ventaja que da al atacante la condición Invisible no se quita sola; la de estar escondido o a oscuras, sí',
   '2014 Cartomancer': 'el conjuro cargado en la carta se lanza eligiéndolo en la lista',
-  '2014 Chef': 'el 1d8 de más de la comida y las golosinas se tiran con su botón; quién come lo decide la mesa',
-  '2024 Chef': 'el 1d8 de más de la comida y las golosinas se tiran con su botón; quién come lo decide la mesa',
   '2014 Cohort of Chaos': 'los vientos y el campo disruptor no siguen a la ficha en el mapa',
   '2014 Dungeon Delver': 'la app no distingue las trampas: la ventaja y la resistencia las aplica el Máster',
   '2014 Mounted Combatant': 'la app no lleva monturas: sale como recordatorio',
   '2024 Mounted Combatant': 'la app no lleva monturas: sale como recordatorio',
-  '2014 Orcish Fury': 'el ataque de reacción tras Relentless Endurance se hace desde la barra',
   '2014 Ritual Caster': 'los rituales que se encuentran después se añaden desde el compendio',
   '2014 Rune Shaper': 'las runas se eligen al coger la dote; cambiarlas al subir de nivel se hace en la ficha',
   '2014 Skulker': 'esconderse con poca luz y la luz tenue en Percepción salen como recordatorio',
   '2014 Squire of Solamnia': 'el coste de montar: la app no lleva monturas',
-  '2014 Telekinetic': AFECTA_AL_MOVER,
-  '2024 Telekinetic': AFECTA_AL_MOVER,
   '2024 Boon of Fluid Forms': 'la forma (bestia, humanoide o monstruosidad de hasta desafío 10) la pone el Máster; el botón la anuncia',
   '2024 Boon of Revelry': 'que quien baila no pueda lanzar conjuros verbales',
-  '2024 Boon of Spell Recall': 'el 1d4 se tira con su botón después de lanzar, y él devuelve el espacio',
   '2024 Boon of the Bright Sun': 'disipar la oscuridad mágica y dar los PV temporales cada turno se pulsan',
   '2024 Boon of the Night Spirit': 'la forma sombría se enciende y se apaga a mano según la luz',
   '2024 Cloying Mists': 'los 5 pies menos de velocidad de los enemigos dentro de la niebla',
@@ -45,6 +38,7 @@ export const A_MANO: Record<string, string> = {
 /** Todo lo que tiene números se aplica; lo que queda es interpretar o narrar. */
 export const NARRA: Record<string, string> = {
   '2014 Actor': 'imitar voces y sonidos', '2024 Actor': 'imitar voces y sonidos',
+  '2014 Planar Wanderer': 'dónde están los portales',
   '2014 Artificer Initiate': 'usar las herramientas como foco', '2014 Dual Wielder': 'desenvainar dos armas a la vez',
   '2014 Keen Mind': 'saber el norte, la hora y recordar', '2014 Linguist': 'escribir en clave', '2014 Observant': 'leer los labios',
   '2014 Telepathic': 'hablar por telepatía', '2014 War Caster': 'lanzar con las manos ocupadas', '2024 War Caster': 'lanzar con las manos ocupadas',
@@ -86,7 +80,7 @@ export function filaDote(x: EntradaDote): FilaDote {
   const modulos = modulosDe(x.nombre);
   const siempre = unir([mods.length > 0 && mods.join(', '), notas.length > 0 && 'competencias o idiomas', conj.length > 0 && 'conjuros en la ficha', modulos.length > 0 && modulos.map((m) => `\`${m}\``).join(' ')]);
   const k = clave(x), porPaso = ops.some((o) => (o as { pendiente?: unknown }).pendiente);
-  const queda = unir([A_MANO[k], !A_MANO[k] && porPaso && 'un paso que la app anuncia al usarla (casi siempre, mover la ficha en el mapa)', NARRA[k]]);
+  const queda = unir([A_MANO[k], !A_MANO[k] && porPaso && ops.flatMap((o) => { const y = o as { texto?: string; pendiente?: string }; return y.pendiente ? [`${y.texto}: ${y.pendiente.replace(/\.$/, '')}`] : []; }).join('; '), NARRA[k]]);
   const algo = !!(siempre || ops.length || elige);
   return {
     ed, nombre: x.nombre, fuente: x.fuente ?? '', tipo: x.tipoDote ?? '', pide: corto(x.prerrequisito ?? ''), elige,

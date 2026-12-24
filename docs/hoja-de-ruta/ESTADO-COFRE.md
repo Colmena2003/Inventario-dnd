@@ -62,7 +62,14 @@ Una por una, con lo que se elige, los usos, los botones y lo que queda a mano: `
   siempre preparados los conjuros de su marca, que antes no ponía. `conjurosDeDote.ts`: concentración de Child of the Sun, Enclave
   Magic y Boon of Revelry, Hunter's Mark de Greater Mark of Finding, monstruosidades con Mark of Handling (antes salía «no le
   afecta»). La resistencia del familiar se elige en la ficha. Quedan 60 parciales (eran 69).
-- **A mano:** sobre todo empujones y cambios de sitio en el mapa, la montura y dónde está el familiar. La forma de Boon of Fluid Forms la pone
+- **Tercera pasada, el mapa:** `OpcionRasgo` gana `empuje` (o se lee del texto, `empujeDeTexto` en `empuje.ts`), `teleporta`, `cambiaSitio`,
+  `pide` (la acción común ya pagada, que se abre sola: `store/accionPagada.ts`), `quitaAgotamiento`, `tambienDana` y `alDano`. Vale para
+  dotes, razas, maniobras y los rasgos de clase con salvación que salen por receta (Storm's Fury, Wrath of the Sea). Lo aplica el
+  Máster con un clic; con el familiar, solo. Shield Master: «Interponer el escudo» devuelve el daño de la salvación de DES superada.
+  Quedan 33 parciales; Chef (las dos), Orcish Fury y Boon of Spell Recall ya tenían su botón y estaban mal contadas.
+- **Sin empuje con botón todavía:** Open Hand Technique, Marid's Surge, Brutal Strike, Blade Flourish y Thunderbolt Strike, que no salen por
+  receta.
+- **A mano:** la montura, dónde está el familiar y las trampas. La forma de Boon of Fluid Forms la pone
   el Máster. Quien ya tenía Superior Technique añade su maniobra desde el compendio. En fichas antiguas con Magic Initiate repetido no
   se sabe qué lista se usó, así que no se bloquea.
 

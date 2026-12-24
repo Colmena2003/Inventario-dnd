@@ -8,6 +8,7 @@ import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, golpe,
 import { PROTECTORES } from './pasivasNivel';
 import { total } from './dados';
 import { nivelTotal } from './reglas';
+import { tallaMayor } from './empuje';
 import { norm } from './texto';
 import { dragonDe, tieneMejora } from './elegirRaza';
 import { AGILIDAD_GASTADA, FORMA_BESTIAL } from './pasivasRaza';
@@ -211,7 +212,7 @@ const RAZAS: Regla[] = [
       const cd = 8 + hj().mod.con + pb;
       return [
         { id: 'enervante', texto: 'Aliento enervante', lema: 'Cono de 15 pies: salvan CON o quedan incapacitados hasta tu próximo turno', objetivos: 'enemigo', varias: true, area: CONO_15, salvacion: { car: 'con', cd, exito: 'no le afecta' }, condicion: 'Incapacitado', duracionFallo: hastaTurno('inicio', p.id) },
-        { id: 'repulsion', texto: 'Aliento de repulsión', lema: 'Cono de 15 pies: salvan FUE o los empujas 20 pies y caen', objetivos: 'enemigo', varias: true, area: CONO_15, salvacion: { car: 'fue', cd, exito: 'no le afecta' }, condicion: 'Derribado', pendiente: 'empuja 20 pies a quien falle.' },
+        { id: 'repulsion', texto: 'Aliento de repulsión', lema: 'Cono de 15 pies: salvan FUE o los empujas 20 pies y caen', objetivos: 'enemigo', varias: true, area: CONO_15, salvacion: { car: 'fue', cd, exito: 'no le afecta' }, condicion: 'Derribado', empuje: { pies: 20 } },
       ];
     },
   },
@@ -237,7 +238,7 @@ const RAZAS: Regla[] = [
       return [
         { id: 'otono', texto: 'Otoño', lema: `${salta}; hasta dos criaturas a 10 pies salvan SAB o quedan hechizadas 1 minuto`, objetivos: 'enemigo', varias: true, maxCriaturas: 2, salvacion, condicion: 'Hechizado', duracionFallo: tiempo(MINUTO) },
         { id: 'invierno', texto: 'Invierno', lema: `${salta}; antes, una criatura a 5 pies salva SAB o queda asustada`, objetivos: 'enemigo', radio: 5, soloContrarios: true, salvacion, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id) },
-        { id: 'primavera', texto: 'Primavera', lema: 'Se teletransporta 30 pies un aliado a 5 pies en tu lugar', objetivos: 'yo', pendiente: 'mueve a tu aliado hasta 30 pies.' },
+        { id: 'primavera', texto: 'Primavera', lema: 'Se teletransporta 30 pies un aliado a 5 pies en tu lugar', objetivos: 'otro', teleporta: 30 },
         golpe(`${salta}; cada criatura que elijas a 5 pies recibe ${pb} de fuego`, String(pb), 'fuego', undefined, { id: 'verano', texto: 'Verano', varias: true }),
       ];
     },
@@ -304,7 +305,7 @@ const RAZAS: Regla[] = [
   },
   {
     nombre: /^hammering horns$/,
-    pon: ({ hj, pb }) => ({ lema: 'Tras golpear, salva FUE o lo empujas 10 pies', objetivos: 'enemigo', salvacion: { car: 'fue', cd: 8 + pb + hj().mod.fue, exito: 'no le afecta' }, pendiente: 'si falla, empújalo 10 pies.' }),
+    pon: ({ hj, pb }) => ({ lema: 'Tras golpear, salva FUE o lo empujas 10 pies', objetivos: 'enemigo', salvacion: { car: 'fue', cd: 8 + pb + hj().mod.fue, exito: 'no le afecta' }, empuje: { pies: 10, tamanoMax: tallaMayor(hj().tamano) } }),
   },
 ];
 
@@ -358,7 +359,7 @@ const OPCIONES: Regla[] = [
   { nombre: /^ghostly gaze$/, pon: () => estado('Mirada fantasmal', 'Ves a través de lo sólido a 30 pies durante 1 minuto (concentración)', tiempo(MINUTO), [{ objetivo: 'sentido:oscuridad', valor: 30, fijar: true }, nota('Ves a través de objetos sólidos a 30 pies')]) },
   {
     nombre: /^rebuke of the talisman$/,
-    pon: ({ pb }) => golpe(`Reacción: ${pb} psíquico a quien ha golpeado a quien lleva tu talismán, y lo empujas 10 pies`, String(pb), 'psíquico', undefined, { pendiente: 'empújalo hasta 10 pies del talismán.' }),
+    pon: ({ pb }) => golpe(`Reacción: ${pb} psíquico a quien ha golpeado a quien lleva tu talismán, y lo empujas 10 pies`, String(pb), 'psíquico', undefined, { empuje: { pies: 10, libre: true } }),
   },
   {
     nombre: /^lifedrinker$/, ed: '2024', usos: SIN_USOS,
@@ -378,7 +379,7 @@ const OPCIONES: Regla[] = [
   },
   {
     nombre: /^bait and switch$/,
-    pon: ({ p, sup }) => ({ lema: `Cambias el sitio con alguien a 5 pies; él o tú suma 1${sup} a la CA hasta tu próximo turno`, objetivos: 'aliado', dados: `1${sup}`, tipoDados: 'otra', etiqueta: 'Suma a la CA', suma: 'ca', cambio: 'Suma el dado a su CA', efecto: efecto('Cebo y cambio', hastaTurno('inicio', p.id), []), pendiente: 'intercambia las dos fichas: no provoca.' }),
+    pon: ({ p, sup }) => ({ lema: `Cambias el sitio con alguien a 5 pies; él o tú suma 1${sup} a la CA hasta tu próximo turno`, objetivos: 'aliado', dados: `1${sup}`, tipoDados: 'otra', etiqueta: 'Suma a la CA', suma: 'ca', cambio: 'Suma el dado a su CA', efecto: efecto('Cebo y cambio', hastaTurno('inicio', p.id), []), cambiaSitio: { hasta: 5 } }),
   },
   {
     nombre: /^feinting attack$/,
@@ -394,7 +395,7 @@ const OPCIONES: Regla[] = [
   },
   { nombre: /^menacing attack$/, pon: ({ p, sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; salva SAB o queda asustado hasta el final de tu próximo turno`, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id) }) },
   { nombre: /^trip attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; si es Grande o menor, salva FUE o cae`, condicion: 'Derribado' }) },
-  { nombre: /^pushing attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; si es Grande o menor, salva FUE o lo empujas 15 pies`, pendiente: 'si falla, empújalo hasta 15 pies.' }) },
+  { nombre: /^pushing attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; si es Grande o menor, salva FUE o lo empujas 15 pies`, empuje: { pies: 15, tamanoMax: 'grande' } }) },
   { nombre: /^disarming attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; salva FUE o suelta lo que elijas`, pendiente: 'si falla, suelta el objeto a sus pies.' }) },
   { nombre: /^sweeping attack$/, pon: ({ sup }) => golpe(`1${sup} de daño a otra criatura a 5 pies de la primera, si tu tirada también le da`, `1${sup}`) },
   { nombre: /^lunging attack$/, ed: '2024', pon: ({ sup }) => ({ lema: `Corres como acción adicional; si avanzas 5 pies en línea recta antes de golpear, +1${sup} al daño`, objetivos: 'yo', comunes: ['correr'], ...estadoLanza(sup) }) },

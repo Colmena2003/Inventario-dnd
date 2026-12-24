@@ -9,6 +9,7 @@ export default {
     { tipo: 'cambio', texto: 'El mismo menú para elegir dote al crear el personaje, al subir de nivel y desde la ficha: pide todo lo que la dote deja elegir y no te deja seguir si falta algo.' },
     { tipo: 'cambio', texto: 'Lo que una dote deja cambiar en cada descanso (un arma, una resistencia, una habilidad) se cambia desde tu ficha.' },
     { tipo: 'nuevo', texto: 'Potent Dragonmark prepara los conjuros de tu marca y su espacio sale al lanzarlos. El ritual rápido de Ritual Caster (2024) sale en el mismo sitio. Superior Technique te pide la maniobra.' },
+    { tipo: 'nuevo', texto: 'Empujar, atraer y cambiar de sitio con una dote ya mueve las fichas: el botón sale en la tarjeta y el Máster lo aplica con un clic (Telekinetic, Crusher, Charger, Bait and Switch…). Shield Master y Grappler abren Empujar o Agarrar al usarlas.' },
     { tipo: 'arreglo', texto: 'Los personajes que ya tenían dotes las ganan sin hacer nada. Los usos se ponen al día con el próximo descanso largo.' },
   ],
 } satisfies Novedad;
