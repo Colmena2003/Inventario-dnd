@@ -63,8 +63,6 @@ describe('Lo que aún solo gasta su acción o su uso', () => {
     expect(v.total).toBeGreaterThan(80);
     expect(v.vacios).toMatchInlineSnapshot(`
       [
-        "2014 Cartomancer",
-        "2014 Planar Wanderer",
         "2024 Boon of Fluid Forms",
       ]
     `);

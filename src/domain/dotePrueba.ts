@@ -48,8 +48,12 @@ export const opcion = (e: Estado, id?: string) => {
 /** Usa la dote (o una de sus opciones) contra el trasgo, un aliado o uno mismo; todos los dados sacan `dado`. */
 export function usar(e: Estado, id?: string, extra: object = {}, dado = 1): Estado {
   const o = opcion(e, id);
-  const objetivoId = o.objetivos === 'enemigo' ? 'i1' : o.objetivos === 'otro' ? e.personajes[1].id : yo(e).id;
-  const r = prepararRasgo(e, { personajeId: yo(e).id, habilidadId: 'dote', opcionId: o.id, objetivoId, objetivoIds: [objetivoId], ...extra } as never, {}, () => dado);
+  const r = prepararRasgo(e, {
+    personajeId: yo(e).id, habilidadId: 'dote', opcion: o.id,
+    ...(o.objetivos === 'enemigo' ? { criaturas: ['i1'] } : { objetivoId: o.objetivos === 'otro' ? e.personajes[1].id : yo(e).id }), ...extra,
+  }, {}, () => dado);
   if (!r.ok) throw new Error(r.motivo);
   return aplicarAccion(e, accion({ tipo: 'usar-rasgo', plan: r.plan, entrada: ENTRADA }, DM, 5));
 }
+export const trasgo = (e: Estado) => e.instancias!.find((x) => x.id === 'i1')!;
+export const pasaTurno = (e: Estado, t = 9) => aplicarAccion(e, accion({ tipo: 'cambiar-turno', dir: 1, desde: e.encuentro!.turno }, DM, t));

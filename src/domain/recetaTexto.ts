@@ -3,6 +3,7 @@
 // hechicería…), tira sus dados y pide su salvación; lo demás que haga el rasgo va escrito en la tarjeta, para la mesa.
 // También las reservas de dados: los psiónicos, la Luz sanadora, el Bálsamo de la corte del verano y el Guerrero de los dioses.
 
+import { modsElegidosDote, sustituidoEnDote } from './elegirDote';
 import { ABREV_CAR } from './catalogo';
 import { CLASE_INGLES } from './compendioEfectos';
 import { dadoMonje } from './desarmado';
@@ -190,7 +191,7 @@ const ACCION: Record<string, string> = { 'Acción': 'acción', 'Acción adiciona
 
 /** Los números que necesitan las reglas de efectosRasgo.ts. */
 const contextoRasgo = (e: Estado, x: Contexto, sup?: string): ContextoRasgo => ({
-  e, p: x.p, ed: x.ed, nivel: x.nivel, pb: bonoCompetencia(nivelTotal(x.p)), hj: x.hj, compendioId: x.h.compendioId, ...(x.h.tipo === 'dote' ? { subida: subidaDe(x.h), resistencias: x.h.modificadores?.filter((m) => m.objetivo === 'resistencia').flatMap((m) => m.texto ?? []) } : {}),
+  e, p: x.p, ed: x.ed, nivel: x.nivel, pb: bonoCompetencia(nivelTotal(x.p)), hj: x.hj, compendioId: x.h.compendioId, ...(x.h.tipo === 'dote' ? { subida: subidaDe(x.h), resistencias: [...(x.h.modificadores ?? []).filter((m) => !sustituidoEnDote(x.h, m)), ...modsElegidosDote(x.h)].filter((m) => m.objetivo === 'resistencia').flatMap((m) => m.texto ?? []) } : {}),
   marcial: dadoMonje(Math.max(1, nivelClase(x.p, /monje|monk/)), x.ed).replace(/^1/, ''), inspiracion: dadoBardo(nivelClase(x.p, /bardo|bard\b/)), psi: dadoPsi(x.nivel),
   sup: (sup ?? reservaSuperioridad(x.p)?.dado ?? dadoSuperioridad(nivelClase(x.p, /guerrero|fighter/))).replace(/^1/, ''), texto: `${x.h.nombre}\n${x.h.descripcion ?? ''}`,
 });

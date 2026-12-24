@@ -634,7 +634,7 @@ export const REGLAS_DOTES: Regla[] = [
     nombre: /^potent dragonmark$/, usos: () => ({ max: 1, recarga: 'Descanso corto' }),
     pon: (x) => {
       const max = Math.min(5, Math.ceil(nivelTotal(x.p) / 2)), c = ultimoConjuro(x), n = c?.nivel ?? 0;
-      return { lema: n && n <= max ? `${c!.h.nombre} sale del espacio de tu marca (nivel ${max}): recuperas el de nivel ${n}` : `Tras lanzar un conjuro de tu marca con un espacio de nivel ${max} o menos: lo paga el espacio de la marca y recuperas el tuyo`, objetivos: 'yo', sinAccion: true, ...(n && n <= max ? { repone: { espacios: [n] } } : { bloqueo: `Lanza antes un conjuro de tu marca con un espacio de nivel ${max} o menos` }) };
+      return { lema: n && n <= max ? `${c!.h.nombre} sale del espacio de tu marca (nivel ${max}): recuperas el de nivel ${n}` : `Tras lanzar un conjuro de tu marca con un espacio de nivel ${max} o menos: lo paga el espacio de la marca y recuperas el tuyo`, objetivos: 'yo', sinAccion: true, ...(n && n <= max ? { repone: { espacios: [n] } } : { repone: { espacios: [max] }, bloqueo: `Lanza antes un conjuro de tu marca con un espacio de nivel ${max} o menos` }) };
     },
   },
   {
