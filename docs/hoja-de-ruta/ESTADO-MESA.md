@@ -56,6 +56,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-24 · Encuentros preparados del Máster** (rama `claude/project-thread-51vbrg`, sin SQL).
+- **Qué hace:** pestaña «Encuentros» en el cajón Criaturas (`CajonEncuentros.tsx`). Se copian las criaturas del mapa con su sitio (o las elegidas, en su
+  menú: «Guardar como encuentro») o se hace a mano desde el bestiario y el compendio. «Al mapa» las saca: en su escena, cada una en su casilla; en otra, la
+  formación entera en el centro de la vista. Se puede marcar que entren en el combate y qué criaturas salen escondidas.
+- **Dificultad:** `dificultad.ts` (ya estaba hecho y sin usar), con 2014 (umbrales y multiplicador por número) y 2024 (presupuesto de PX). Se marca quién no
+  viene. Las criaturas amigas («no agresiva») no cuentan.
+- **Dónde se guarda:** en la tabla de escenas, con el campo `encuentro` y sin `visible` (`encuentrosPreparados.ts`): el servidor no se lo manda a los
+  jugadores y no hace falta SQL. `escenasDe` los aparta: para listar escenas, siempre con ella y nunca con `estado.escenas`.
+- **Queda a mano:** los refuerzos por oleadas, y 2014 aconseja no contar para el multiplicador los monstruos muy por debajo del resto: la app los cuenta
+  todos. Sin probar en un iPad de verdad.
+
 **2026-12-24 · La tira del Máster, al día con lo publicado** (rama `claude/project-thread-5ynnjj`, sin SQL; recoge `cofre/hud-master`, PR 126).
 - **En la tira:** «Botín y tiendas» (cajón `CajonBotin`) y, con el sol puesto en la escena, «Pintar la sombra». Los dos estaban en las pestañas que la tira quita.
 - **Cabe siempre:** en el PC los botones encogen (`--boton`, `mesa.css`) hasta cinco filas de barra; antes el engranaje caía sobre ella. En el móvil,

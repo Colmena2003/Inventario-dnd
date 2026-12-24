@@ -290,7 +290,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
                 <Icono d={UI.mapa} size={22} />
               </button>
             </ItemIcono>
-            <ItemIcono tip="Criaturas: ponerlas en el mapa">
+            <ItemIcono tip="Criaturas: ponerlas en el mapa y preparar encuentros">
               <button type="button" className={`mesa-boton ${cajon === 'criaturas' ? 'on' : ''}`} aria-label="Criaturas" aria-expanded={cajon === 'criaturas'} aria-controls="mesa-cajon-cri"
                 onClick={() => { setBloque(null); alternarCajon('criaturas'); }}>
                 <Icono d={UI.calavera} size={22} />
@@ -342,7 +342,8 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
       {cajon === 'criaturas' && esDm && (
         <div id="mesa-cajon-cri" className="mesa-tv-cajon cri" role="dialog" aria-label="Criaturas">
           <BarreraErrores donde="las criaturas" compacta>
-            <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }} />
+            <CajonCriaturas escenaId={tablero.escena?.id} onPoner={(id) => { if (control.current) fichas.soltarEn({ criatura: id }, control.current.centro()); }}
+              onSacar={fichas.sacarEncuentro} onVerEscena={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)} />
           </BarreraErrores>
         </div>
       )}

@@ -14,8 +14,7 @@ la barra, lanzar sin ventana, efectos de los rasgos de nivel 1 a 20, razas, dote
 o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo. Ese mismo día se rehízo la pantalla de subir de nivel;
 el 23 entró en ella el menú de conjuros del creador, con olvidar uno para aprender otro.
 
-**Lo más flojo ahora.** Preparar una sesión: los encuentros se montan a mano y lo que
-pasa entre sesiones no tiene sitio.
+**Lo más flojo ahora.** Lo que pasa entre sesiones no tiene sitio.
 
 ## Ahora: rematar las reglas
 
@@ -46,7 +45,7 @@ Sin orden cerrado; se pregunta al llegar. Antes de empezar una, mira en el códi
 | Zona | Qué falta |
 |---|---|
 | Tablero | Dibujo, texto y notas enlazadas al Diario · medir en una tableta de verdad |
-| Máster | Encuentros preparados (criaturas, escena, posiciones, dificultad) · generador de tesoro por desafío |
+| Máster | ~~Encuentros preparados~~ (2026-12-24, en `ESTADO-MESA.md`) · generador de tesoro por desafío |
 | Entre sesiones | Sesiones con resumen sacado del registro · misiones · PX o hitos · tiempo libre y **crafteo** (la herramienta está con `pronto: true`; hoja en `diseno/Crafteo.dc.html`) |
 | Atlas | Fases 2 a 5 de `hoja-de-ruta/ATLAS.md` |
 | Botín | Colecciones guardadas, cola de la sesión y lo demás de la fase 3 de `hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md` §10 |

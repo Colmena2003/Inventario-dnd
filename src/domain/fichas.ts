@@ -50,6 +50,10 @@ export interface NuevaFicha {
   x: number;
   y: number;
   oculta?: boolean;
+  /** Como estaba al guardar su encuentro (encuentrosPreparados.ts). */
+  altura?: number;
+  tam?: { ancho: number; alto: number };
+  giro?: number;
 }
 
 /** Un movimiento. `altura` null la deja en el suelo; sin ella, como estaba. */

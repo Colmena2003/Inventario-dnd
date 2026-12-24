@@ -345,6 +345,12 @@ async function main() {
     await jug.leer(codigo);
     comprobar('el jugador recibe la escena a la vista y la del grupo, no la preparada',
       jug.ultimoJson.includes('ESCENA-A-LA-VISTA') && !jug.ultimoJson.includes('ESCENA-PREPARADA') && jug.estado.mesa?.activa === 'esc-vista');
+    // Un encuentro preparado comparte tabla con las escenas (encuentrosPreparados.ts): solo del Máster
+    const encP = await dm.hacer(codigo, { tipo: 'guardar-preparado', preparadoId: 'enc-prep', nombre: 'EMBOSCADA-SECRETA', datos: { criaturas: [], notas: 'NOTA-DE-EMBOSCADA' } });
+    await jug.leer(codigo);
+    comprobar('el DM prepara un encuentro y al jugador no le llega', encP.ok && !!dm.estado.escenas?.some((x) => x.id === 'enc-prep') && !/EMBOSCADA-SECRETA|NOTA-DE-EMBOSCADA/.test(jug.ultimoJson), JSON.stringify(encP));
+    const encBorra = await dm.hacer(codigo, { tipo: 'borrar-preparado', preparadoId: 'enc-prep' });
+    comprobar('y lo borra', encBorra.ok && !dm.estado.escenas?.some((x) => x.id === 'enc-prep'), JSON.stringify(encBorra));
     const escMala = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'crear-escena' }, p_cambios: [{ t: 'escenas', id: 'esc-j', v: null, set: { id: 'esc-j', nombre: 'x', creada: 0, actualizada: 0 }, acceso: 'observador' }] });
     comprobar('un jugador no crea escenas saltándose la pantalla', escMala.error?.code === '42501', escMala.error ? `${escMala.error.code}: ${escMala.error.message}` : 'lo dejó');
     const mesaMala = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'activar-escena' }, p_cambios: [{ t: 'party', id: 'mesa', v: 1, set: { activa: 'esc-prep' } }] });

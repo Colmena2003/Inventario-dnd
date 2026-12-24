@@ -874,6 +874,58 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .cb-opciones label { display: flex; align-items: center; gap: 6px; }
 .cb-opciones input[type="number"] { width: 58px; height: 26px; box-sizing: border-box; text-align: center; font: 600 14px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
 
+/* «Encuentros», en el cajón de criaturas (CajonEncuentros.tsx) */
+.cep-crear { display: flex; gap: 6px; margin: 10px 12px 6px; }
+.cep-crear .btn { flex: none; padding: 0 12px; }
+.cep-crear .btn:first-child { flex: 1; min-width: 0; }
+.cep-lista { padding-bottom: 8px; }
+.mesa-cri-lista.cep-lista li { flex-direction: column; align-items: stretch; gap: 4px; margin-bottom: 6px; padding: 8px; cursor: default; border-color: #33291a; background: rgb(20 15 10 / .5); }
+.cep-abrir { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+.cep-abrir > b { flex: 1; min-width: 0; font: 600 15px var(--f-texto); color: var(--t-eedcb0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cep-abrir:hover > b, .cep-abrir:focus-visible > b { text-decoration: underline; }
+.cep-tokens { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.cep-tokens > span { display: inline-flex; align-items: center; gap: 8px; }
+.cep-tokens small { font: 600 13px var(--f-texto); color: #b3a68c; }
+.cep-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.cep-pie .ya { font: 600 10px var(--f-datos); letter-spacing: .08em; text-transform: uppercase; color: #a7987c; border: 1px solid #4a3c26; padding: 1px 6px; }
+.cep-escena { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 0; font: 13px var(--f-datos); color: #d8b979; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.cep-sello { --d: #8d9a6b; flex: none; padding: 2px 8px; font: 600 11px var(--f-titulo); letter-spacing: .04em; color: var(--d); border: 1px solid var(--d); background: rgb(11 9 7 / .7); white-space: nowrap; }
+.d-trivial { --d: #9d917b; } .d-facil, .d-baja { --d: #9fb573; } .d-media, .d-moderada { --d: #e0ba62; } .d-dificil, .d-alta { --d: #e08c4a; } .d-mortal, .d-por-encima { --d: #e0604a; }
+.cep-editar { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.cep-editar > * { flex: none; }
+.cep-nombre { display: flex; gap: 8px; }
+.cep-nombre input { flex: 1; min-width: 0; height: 30px; box-sizing: border-box; padding: 0 8px; font: 600 16px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
+.cep-dificultad { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid #33291a; background: rgb(20 15 10 / .5); }
+.cep-dif-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.cep-dificultad .mesa-pista, .cep-editar .mesa-vacio { margin: 0; }
+.cep-barra { position: relative; height: 12px; background: #0b0907; border: 1px solid #4a3c26; }
+.cep-barra i { position: absolute; inset: 0 auto 0 0; background: var(--d); transition: width .25s; }
+.cep-barra s { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #d8ccb3; }
+.cep-umbrales { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 12px; color: #9d917b; }
+.cep-umbrales .on { color: var(--t-eedcb0); }
+.cep-quien { display: flex; flex-wrap: wrap; gap: 4px; }
+.cep-quien button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 50px; padding: 3px 0; color: #d8ccb3; background: none; border: 1px solid transparent; cursor: pointer; }
+.cep-quien button:hover, .cep-quien button:focus-visible { border-color: #5e4c2c; }
+.cep-quien button.falta { opacity: .4; filter: grayscale(1); }
+.cep-quien small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.cep-editar .mesa-cri-lista { padding: 0; overflow: visible; }
+.cep-editar .mesa-cri-lista li { padding: 5px 0; gap: 8px; }
+.cep-editar .mesa-cri-buscar input { width: 100%; margin: 0; }
+.cep-ojo { flex: none; width: 28px; height: 28px; display: grid; place-items: center; color: #6e6350; background: none; border: 1px solid #33291a; cursor: pointer; }
+.cep-ojo.on { color: #f0d38a; border-color: #c8a85e; background: rgb(200 168 94 / .15); }
+.cep-cuantas { flex: none; display: flex; align-items: center; }
+.cep-cuantas b { min-width: 24px; text-align: center; font: 600 16px var(--f-texto); color: var(--t-eedcb0); }
+.cep-cuantas button { width: 26px; height: 28px; font: 600 16px var(--f-texto); color: var(--t-eedcb0); background: #1a130c; border: 1px solid #4a3c26; cursor: pointer; }
+.cep-cuantas button:disabled { opacity: .4; cursor: default; }
+.cep-sitio { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: #b3a68c; }
+.cep-sitio .btn { flex: none; }
+.cep-notas { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #b3a68c; }
+.cep-notas textarea { box-sizing: border-box; width: 100%; padding: 6px 8px; resize: vertical; font: 14px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
+@media (pointer: coarse) {
+  .cep-ojo, .cep-cuantas button { width: 38px; height: 38px; }
+  .cep-escena { padding: 10px 0; }
+}
+
 /* «Visión y luz» en los ajustes del mapa (M-7) */
 .mesa-tv-menu.ancho { width: 300px; max-height: calc(var(--alto, 1080px) - var(--barra, 0px) - 96px); overflow-y: auto; }
 .mv-panel { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--t-33291a); }
