@@ -260,7 +260,7 @@ export function PanelAlinear({ al, mapa, onAnadir, onQuitar, onIr, onUsar, onCan
       )}
       <div className="cua-acciones">
         <button type="button" className="btn sec peq" onClick={onCancelar}>Cancelar</button>
-        <button type="button" className="btn pri peq" disabled={!calib} onClick={() => calib && onUsar(calib)}>
+        <button type="button" className="btn pri peq" disabled={!calib} title={calib ? undefined : motivo ?? 'Marca antes en el mapa un bloque de 3 × 3 casillas'} onClick={() => calib && onUsar(calib)}>
           {calib && !calib.buena ? 'Usarla de todos modos' : 'Usar esta alineación'}
         </button>
       </div>

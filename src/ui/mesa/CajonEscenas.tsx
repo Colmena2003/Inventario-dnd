@@ -241,7 +241,7 @@ function MenuEscena({ x, grupo, pos, onCerrar, onEditar, onBorrar, onDuplicar }:
               <span className={`mesa-tv-check ${marcados.includes(p.id) || estaAqui(p.id) ? 'on' : ''}`} aria-hidden="true" />{p.nombre}{estaAqui(p.id) ? ' (ya está)' : ''}
             </button>
           ))}
-          <button type="button" role="menuitem" className="pri" disabled={!marcados.length}
+          <button type="button" role="menuitem" className="pri" disabled={!marcados.length} title={marcados.length ? undefined : 'Marca antes a quién llevas'}
             onClick={hacer(() => hacerMesa({ tipo: 'activar-escena', escenaId: x.id, personajes: marcados }))}>Llevar a los marcados</button>
         </div>
       )}

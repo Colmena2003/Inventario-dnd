@@ -651,6 +651,9 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-tv:has(.mesa-tv-ini) .mesa-tv-cinta { top: 132px; }
 .mesa-tv:has(.mesa-tv-ini) .mesa-tv-pausa { top: 132px; }
 .mesa-tv:has(.mesa-tv-ini):has(.mesa-tv-cinta) .mesa-tv-pausa { top: 178px; }
+/* Con el movimiento parado en combate, «Elige a quién…» baja debajo de esa cinta (se ponían una encima de la otra) */
+.mesa-tv:has(.mesa-tv-ini):has(.mesa-tv-pausa) .mesa-tv-apunta { top: 186px; }
+.mesa-tv:has(.mesa-tv-ini):has(.mesa-tv-cinta):has(.mesa-tv-pausa) .mesa-tv-apunta { top: 232px; }
 
 /* La pestaña «Criaturas» y el bloque de una criatura del mapa */
 .mesa-tv-cajon.cri { top: 12px; bottom: calc(var(--barra) + 52px); width: 320px; padding: 0; display: flex; }
@@ -987,6 +990,8 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   display: flex; align-items: stretch; gap: 8px; padding: 8px; overflow-x: auto;
   background: linear-gradient(180deg, rgb(29 22 16 / .96), rgb(14 10 6 / .96)); border: 1px solid #8f774e;
   box-shadow: inset 0 0 0 2px #0b0907, inset 0 0 0 3px #33291a, 0 10px 24px rgb(0 0 0 / .7); animation: mesa-aparece .25s ease-out; }
+/* Lanzando un conjuro, su tira (LanzarConjuro.tsx) ocupa ese mismo sitio: «Lo que toca» sube encima de ella para no quedar tapado */
+.mesa-tv:has(.lz-tira) .mesa-tv-encima { bottom: calc(var(--barra) + 58px + 84px); }
 .mesa-tv-pend { flex: none; display: flex; flex-direction: column; gap: 5px; min-width: 200px; padding: 8px 10px; background: #0f0c0a; border: 1px solid #5e4c2c; }
 /* Ancho fijo y el botón principal siempre en el mismo sitio: tirar, tirar el daño y aplicarlo, sin mover el ratón */
 .mesa-tv-pend.sigue { position: relative; width: 340px; box-sizing: border-box; padding-right: 30px; }
@@ -1271,3 +1276,9 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   .lienzo.compacto :is(.co-tiers, .co-tintes) { flex-wrap: wrap; }
   .lienzo.compacto .co-scroll { padding: 16px 14px 84px; }
 }
+
+/* El diario de la tira, vacío: la misma «pantalla vacía» de siempre, a la medida del desplegable */
+.mesa-nav-flotante .bib-vacia { padding: 10px 4px 6px; gap: 8px; }
+.mesa-nav-flotante .bib-vacia > svg { width: 40px; height: 40px; }
+.mesa-nav-flotante .bib-vacia h2 { font-size: 19px; text-align: center; }
+.mesa-nav-flotante .bib-vacia p { font-size: 15px; }

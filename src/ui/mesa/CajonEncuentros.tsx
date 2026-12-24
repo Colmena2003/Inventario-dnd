@@ -93,7 +93,8 @@ export function CajonEncuentros({ escenaId, onSacar, onVerEscena }: Props) {
                 {puestas > 0 ? <span className="ya">{puestas} en el mapa</span>
                   : suya && suya.id !== escenaId ? <button type="button" className="cep-escena" onClick={() => onVerEscena(suya.id)} title={`Sus sitios son de ${suya.nombre}: ábrela para que salgan en ellos`}>Ir a {suya.nombre}</button>
                   : <span />}
-                <button type="button" className={`btn peq ${puestas ? 'sec' : 'pri'}`} disabled={!escenaId || !grupos.length} aria-label={`Sacar ${y.nombre} al mapa${puestas ? ' otra vez' : ''}`} onClick={() => onSacar(y, alCombate)}>{puestas ? 'Otra vez' : 'Al mapa'}</button>
+                <button type="button" className={`btn peq ${puestas ? 'sec' : 'pri'}`} disabled={!escenaId || !grupos.length}
+                  title={!escenaId ? 'Abre una escena para sacarlo al mapa' : !grupos.length ? 'Añade antes alguna criatura al encuentro' : undefined} aria-label={`Sacar ${y.nombre} al mapa${puestas ? ' otra vez' : ''}`} onClick={() => onSacar(y, alCombate)}>{puestas ? 'Otra vez' : 'Al mapa'}</button>
               </div>
             </li>
           );
@@ -186,7 +187,7 @@ function EditarEncuentro({ x, escenaId, edicion, onEdicion, onVolver }: { x: Esc
               <span className="cep-cuantas">
                 <button type="button" aria-label={`${n}: una menos`} onClick={() => cuantas(g.criaturaId, g.cuantas - 1)}>−</button>
                 <b aria-live="polite">{g.cuantas}</b>
-                <button type="button" aria-label={`${n}: una más`} disabled={!g.criatura} onClick={() => sumar(g.criaturaId)}>+</button>
+                <button type="button" aria-label={`${n}: una más`} disabled={!g.criatura} title={g.criatura ? undefined : 'Ya no está en el bestiario: no se pueden añadir más'} onClick={() => sumar(g.criaturaId)}>+</button>
               </span>
             </li>
           );
