@@ -19,7 +19,7 @@ import type { DestinoEditorPj } from './EditorPersonaje';
 import { useEscape } from './Dialogos';
 import { CosteConIcono } from './IconoAccion';
 import { UI } from './iconos';
-import { Esquinas, Icono } from './piezas';
+import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { BloqueRegistro, EditorRegistro, type PersonaRegistro } from './registroPnj';
 import '../styles/pnj.css';
 
@@ -147,10 +147,14 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
         <div className="bib-vacia"><h2>No se han podido cargar</h2><p role="alert">{error}</p><button type="button" className="btn sec" onClick={recargar}>Reintentar</button></div>
       ) : !lista ? (
         <div className="bib-vacia"><p>Cargando PNJ…</p></div>
+      ) : lista.length === 0 ? (
+        <PantallaVacia icono={UI.persona} titulo="Aún no hay PNJ" accion={{ texto: 'Apuntar al primero', hacer: () => setSimple(true) }}>
+          La tabernera, el capitán de la guardia, el mago rival: apunta quién es, de dónde, para quién trabaja y con quién se relaciona. Si va a pelear, dale ficha con el asistente, como un personaje, o a mano.
+        </PantallaVacia>
       ) : vistos.length === 0 ? (
         <div className="bib-vacia">
-          <h2>{lista.length ? 'Ninguno coincide' : 'Aún no hay PNJ'}</h2>
-          <p>{lista.length ? 'Busca otro nombre, cargo, raza o clase, o quita los filtros.' : 'La tabernera, el capitán de la guardia, el mago rival: apunta quién es, de dónde, para quién trabaja y con quién se relaciona. Si va a pelear, dale ficha con el asistente, como un personaje, o a mano.'}</p>
+          <h2>Ninguno coincide</h2>
+          <p>Busca otro nombre, cargo, raza o clase, o quita los filtros.</p>
         </div>
       ) : (
         <ul className="cr-rejilla" aria-label="PNJ">

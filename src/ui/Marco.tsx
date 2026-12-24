@@ -200,7 +200,7 @@ function Cajon({ activa, onPestana, onMesa, onCerrar, boton }: { activa: Pestana
       {sel.tablero && (
         <button type="button" className="cajon-mesa" onClick={() => { onCerrar(); onMesa(); }}>
           <span className="dot"><Icono d={UI.tablero} /></span>
-          <span className="cajon-txt"><b>Tablero virtual</b><small>La mesa de juego: mapas, fichas y bestiario del Máster</small></span>
+          <span className="cajon-txt"><b>Tablero virtual</b><small>Mapas, fichas y combate</small></span>
           <Icono d={UI.flecha} size={16} style={{ transform: 'rotate(-90deg)' }} />
         </button>
       )}

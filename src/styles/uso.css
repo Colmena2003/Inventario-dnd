@@ -126,8 +126,8 @@
 .ajustes-interruptor.on { border-color: var(--oro); }
 .ajustes-interruptor.on i { left: 21px; background: var(--oro-claro, var(--oro)); }
 /* Aviso de novedades sin ver: verde fijo, que no se confunda con el color del tema */
-.aviso-nuevo { position: absolute; right: -3px; top: -3px; width: 11px; height: 11px; border-radius: 50%; background: #4fd17f; border: 2px solid var(--t-0b0907); box-shadow: 0 0 8px rgba(79, 209, 127, .7); animation: latido 2.4s ease-in-out infinite; }
-@keyframes latido { 50% { box-shadow: 0 0 2px rgba(79, 209, 127, .3); } }
+.aviso-nuevo { position: absolute; right: -3px; top: -3px; width: 11px; height: 11px; border-radius: 50%; background: #4fd17f; border: 2px solid var(--t-0b0907); box-shadow: 0 0 8px rgba(79, 209, 127, .7); animation: aviso-late 2.4s ease-in-out 5; }
+@keyframes aviso-late { 50% { box-shadow: 0 0 2px rgba(79, 209, 127, .3); } }
 @media (prefers-reduced-motion: reduce) { .aviso-nuevo { animation: none; } }
 .etq-nuevo { padding: 1px 7px; border-radius: 9px; background: rgba(79, 209, 127, .14); border: 1px solid rgba(79, 209, 127, .55); color: #8fe6ad; font: 600 12px/16px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; }
 .novedades { max-height: min(calc(var(--alto, 1080px) * .60), 560px); overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 16px; padding-right: 6px; }

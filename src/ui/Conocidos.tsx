@@ -8,7 +8,7 @@ import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { UI } from './iconos';
-import { Esquinas, Icono } from './piezas';
+import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { BloqueRegistro, EditorRegistro, type PersonaRegistro } from './registroPnj';
 import '../styles/pnj.css';
 
@@ -60,12 +60,14 @@ export function Conocidos({ busqueda = '', abrir }: { busqueda?: string; abrir?:
         </div>
       </header>
 
-      {vistos.length === 0 ? (
+      {lista.length === 0 ? (
+        <PantallaVacia icono={UI.persona} titulo="Aún no conocéis a nadie" accion={puedeApuntar && { texto: 'Apuntar al primero', hacer: () => setNuevo(true) }}>
+          Apuntad a la gente que conocéis: quién es, de dónde, para quién trabaja y qué sabéis de ella. El Máster también os pasará personas desde su registro.
+        </PantallaVacia>
+      ) : vistos.length === 0 ? (
         <div className="bib-vacia">
-          <h2>{lista.length ? 'Nadie coincide' : 'Aún no conocéis a nadie'}</h2>
-          <p>{lista.length
-            ? 'Busca otro nombre, cargo, región o facción, o quita los filtros.'
-            : 'Apuntad a la gente que conocéis: quién es, de dónde, para quién trabaja y qué sabéis de ella. El Máster también os pasará personas desde su registro.'}</p>
+          <h2>Nadie coincide</h2>
+          <p>Busca otro nombre, cargo, región o facción, o quita los filtros.</p>
         </div>
       ) : (
         <ul className="cr-rejilla" aria-label="Personajes conocidos">

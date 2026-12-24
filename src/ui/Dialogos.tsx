@@ -22,6 +22,23 @@ function Separador() {
   );
 }
 
+const ENFOCABLES = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex="0"]';
+const seVe = (e: HTMLElement) => e.getClientRects().length > 0;
+
+/** Tab en el último control de la ventana vuelve al primero, y con Mayús al revés. */
+function darLaVuelta(e: KeyboardEvent, ventana: HTMLElement | null) {
+  const actual = document.activeElement as HTMLElement | null;
+  if (!ventana || !actual || !ventana.contains(actual)) return;
+  const focos = [...ventana.querySelectorAll<HTMLElement>(ENFOCABLES)].filter(seVe);
+  if (!focos.length) { e.preventDefault(); return; }
+  const primero = focos[0], ultimo = focos[focos.length - 1];
+  if (e.shiftKey && (actual === primero || actual === ventana)) { e.preventDefault(); ultimo.focus(); }
+  else if (!e.shiftKey && actual === ultimo) { e.preventDefault(); primero.focus(); }
+}
+
+/** Las ventanas que ya tienen su useEscape: la que no esté aquí es la que se acaba de abrir. */
+const ventanas = new Set<HTMLElement>();
+
 /** Diálogos abiertos, el último encima. */
 const pilaEscape: { current: () => void }[] = [];
 
@@ -30,23 +47,38 @@ export const hayDialogoAbierto = () => pilaEscape.length > 0;
 
 /**
  * Escape cierra el diálogo, pero solo el de arriba: un «Dividir pila» sobre un editor no se lleva el editor por
- * delante. Al cerrarse, el foco vuelve a donde estaba antes de abrirlo.
+ * delante. Al abrirse, el foco entra en la ventana (si no lo pide ya un campo suyo) y con Tab no se sale de ella: sin
+ * esto se quedaba en el botón de debajo, y otro Intro lo volvía a pulsar. Al cerrarse, vuelve a donde estaba.
  */
 export function useEscape(f: () => void) {
   const ref = useRef(f);
   ref.current = f;
+  // Antes de pintarse: un campo con autoFocus ya se habría llevado el foco
+  const [antes] = useState(() => document.activeElement as HTMLElement | null);
   useEffect(() => {
     const yo = ref;
     pilaEscape.push(yo);
-    const antes = document.activeElement as HTMLElement | null;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && pilaEscape[pilaEscape.length - 1] === yo) yo.current(); };
+    const ventana = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].reverse().find((v) => !ventanas.has(v)) ?? null;
+    if (ventana) {
+      ventanas.add(ventana);
+      if (!ventana.contains(document.activeElement)) {
+        if (!ventana.hasAttribute('tabindex')) ventana.tabIndex = -1;
+        ventana.focus({ preventScroll: true });
+      }
+    }
+    const k = (e: KeyboardEvent) => {
+      if (pilaEscape[pilaEscape.length - 1] !== yo) return;
+      if (e.key === 'Escape') yo.current();
+      else if (e.key === 'Tab' && !e.defaultPrevented) darLaVuelta(e, ventana);
+    };
     window.addEventListener('keydown', k);
     return () => {
       window.removeEventListener('keydown', k);
       pilaEscape.splice(pilaEscape.indexOf(yo), 1);
+      if (ventana) ventanas.delete(ventana);
       if (antes?.isConnected) antes.focus();
     };
-  }, []);
+  }, [antes]);
 }
 
 export function DividirPila({ objeto, destino, onCancelar, onMover }: {

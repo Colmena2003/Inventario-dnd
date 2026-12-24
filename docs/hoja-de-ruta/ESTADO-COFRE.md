@@ -48,6 +48,23 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Repaso general de la página
+Recorridas las doce pantallas del Cofre y sus ventanas, y la Mesa, como DM y como jugador, midiendo lo cortado, lo tapado y lo lento.
+- **Fondo en espejo.** El `backdrop-filter` del velo, con el lienzo escalado, repetía el fondo del revés. Quitado (`app.css`, `mesa.css`);
+  el velo es algo más oscuro.
+- **Foco en las ventanas** (`useEscape`, `ui/Dialogos.tsx`): entra al abrirse, Tab no se sale y vuelve al cerrar. Vale para toda ventana con
+  `aria-modal="true"` que use `useEscape`.
+- **Compendio por tandas** (`FilasCompendio`, `ui/Compendio.tsx`): 60 filas y las demás al bajar. Medido con el procesador a un cuarto: abrir
+  los objetos mágicos pasa de unos 930 a 300 ms de código, y buscar en ellos de 400 a 155.
+- **Animaciones con el mismo nombre:** `latido` y `cw-entra` estaban definidas dos veces y una pisaba a la otra (el punto de «Conectando…» no
+  parpadeaba).
+- **Pantallas vacías** con icono y botón: `PantallaVacia` (`ui/piezas.tsx`) en tiendas, bestiario, conocidos, PNJ, cofres y diario.
+- **Sitio:** «Añadir» de condiciones y efectos, iconos dentro de los `.btn`, ventana de «Apuntar a alguien», CD de conjuros bajo el dado.
+- **Pruebas:** `e2e/cofre-ventanas.e2e.ts` y dos reglas nuevas en `src/estilos.test.ts`.
+- **Falta:** los botones siguen con dos formas (píldora y esquinas cortadas, esta solo en Atlas e Investigación): lo decide la dueña. Sin mirar
+  con contenido: Atlas y el escaparate de una tienda.
+- Rama `claude/project-thread-q8ut4l`. Sin SQL.
+
 ### 2026-12-24 · Sacar el personaje o el grupo en texto, para una IA
 Encargo de la dueña. Siempre completo, sin versión resumida; solo se ahorra la descripción de los conjuros oficiales y la de los
 objetos sin equipar (decidido por ella ese día). Rama `claude/project-thread-ch2893`. Sin SQL.

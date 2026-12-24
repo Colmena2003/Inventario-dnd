@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { categoriaTienda, CATEGORIAS_TIENDA, esperaA, NOMBRE_REPUTACION, pctTienda, reputacionEn, tiendasDeLista, trastiendaDe, vendedorDe, type CategoriaTienda, type Tienda } from '../domain/tiendas';
 import { useCofre } from '../store/cofre';
 import { UI } from './iconos';
-import { Esquinas, Icono } from './piezas';
+import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { CrearTienda } from './tiendas/CrearTienda';
 import { MiniEscena } from './tiendas/Escena';
 import { Escaparate } from './tiendas/Escaparate';
@@ -68,7 +68,9 @@ export function Tiendas({ abrir }: { abrir?: string } = {}) {
       )}
 
       {tiendas.length === 0 ? (
-        <div className="bib-vacia"><h2>{esDm ? 'Aún no hay tiendas' : 'No hay ninguna tienda abierta'}</h2><p>{esDm ? 'Crea una tienda, ponle vendedor y artículos, y ábrela cuando la party llegue.' : 'Cuando el Máster abra una, aparecerá aquí.'}</p></div>
+        <PantallaVacia icono={UI.cofre} titulo={esDm ? 'Aún no hay tiendas' : 'No hay ninguna tienda abierta'} accion={esDm && { texto: 'Crear la primera', hacer: () => setEditar('nueva') }}>
+          {esDm ? 'Crea una tienda, ponle vendedor y artículos, y ábrela cuando la party llegue.' : 'Cuando el Máster abra una, aparecerá aquí.'}
+        </PantallaVacia>
       ) : (
         porCiudad.map(([ciudad, lista]) => {
           const nivel = reputacionEn(estado, ciudad || undefined);
