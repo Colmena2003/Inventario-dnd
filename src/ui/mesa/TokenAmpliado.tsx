@@ -35,7 +35,7 @@ export function useEnsenarToken(esDm: boolean) {
   useEffect(() => {
     if (!esDm) return;
     const f = (e: KeyboardEvent) => {
-      if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+      if (!e.shiftKey || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'z') return;
       const destino = e.target as HTMLElement | null;
       if (destino?.closest('input, textarea, select, [contenteditable="true"]')) return;
       const apuntado = tokenApuntado();

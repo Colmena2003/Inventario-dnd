@@ -135,7 +135,7 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .co-abrir { align-self: flex-start; margin-top: 2px; }
 .co-avisos-mas { align-self: center; font-size: 14px; color: var(--t-8f846f); }
 .co-aviso-chip { position: absolute; z-index: 60; top: 108px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
-  background: var(--t-0d0b09); border: 1px solid var(--t-5e4c2c); border-radius: 20px; color: var(--oro-claro); cursor: pointer; font: 600 15px var(--f-datos); }
+  background: var(--t-0d0b09); border: 1px solid var(--t-5e4c2c); border-radius: var(--corte); corner-shape: bevel; color: var(--oro-claro); cursor: pointer; font: 600 15px var(--f-datos); }
 @keyframes co-llega { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* ── La apertura ───────────────────────────────────────────── */
@@ -177,7 +177,7 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 
 .ap-pie { margin-top: auto; width: 100%; max-width: 1200px; display: flex; align-items: center; justify-content: flex-end; gap: 16px; cursor: default; }
 .ap-velocidad { margin-right: auto; display: flex; align-items: center; gap: 4px; }
-.ap-velocidad button { padding: 4px 12px; border: 1px solid var(--t-2b241b); border-radius: 14px; background: var(--t-0d0b09); color: var(--t-8f846f); font: 14px var(--f-datos); cursor: pointer; }
+.ap-velocidad button { padding: 4px 12px; border: 1px solid var(--t-2b241b); border-radius: var(--corte-s); corner-shape: bevel; background: var(--t-0d0b09); color: var(--t-8f846f); font: 14px var(--f-datos); cursor: pointer; }
 .ap-velocidad button.on { border-color: var(--oro-claro); color: var(--oro-claro); }
 .ap-velocidad small { margin-left: 8px; color: var(--t-8f846f); font-style: italic; }
 .ap-ayuda { font-size: 14px; color: var(--t-8f846f); }
@@ -220,7 +220,7 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .ap-quedo, .ap-dar { margin-top: auto; }
 .ap-dar { height: 32px; padding: 0 6px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907); color: var(--texto); font: 14px var(--f-datos); }
 .ap-para { margin-top: auto; font: italic 15px var(--f-datos); color: var(--oro-claro); }
-.ap-sonido { margin-left: 10px; padding: 4px 12px; border: 1px solid var(--t-2b241b); border-radius: 14px; background: var(--t-0d0b09); color: var(--t-8f846f); font: 14px var(--f-datos); cursor: pointer; }
+.ap-sonido { margin-left: 10px; padding: 4px 12px; border: 1px solid var(--t-2b241b); border-radius: var(--corte-s); corner-shape: bevel; background: var(--t-0d0b09); color: var(--t-8f846f); font: 14px var(--f-datos); cursor: pointer; }
 .ap-sonido.on { border-color: var(--t-5e4c2c); color: var(--texto-2); }
 
 /* Movimiento reducido: sin temblor ni giros; fundidos cortos */

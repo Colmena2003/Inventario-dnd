@@ -56,6 +56,58 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-24 · Menús de la tira que se pisaban** (rama `cofre/mesa-menus`, sin SQL; sale de la revisión del tablero en PC que pidió la dueña).
+- **Uno solo abierto:** pieza nueva `ui/mesa/menuMesa.ts`, la única cuenta de qué está abierto junto a la tira (cajones de escenas, criaturas y botín,
+  el bloque de una criatura, «Preparar la partida», ajustes del mapa, diario, música y paletas de niebla, muros y figuras). `useMenuMesa(id)` para
+  lo que solo se abre y cierra; `useMenuLigado` para lo que ya lleva su estado (la herramienta del mapa y el bloque): si se abre otro menú, se apaga;
+  `useCerrarFuera` cierra con Escape y clic fuera, y escucha Escape antes que los atajos del mapa (el primero cierra, el siguiente suelta lo elegido;
+  dentro de un campo de texto, Escape es del campo). Prueba: `menuMesa.test.ts`. Los cajones (`EsqueletoMesa.tsx`), `MenuPreparar` (`Mesa.tsx`) y
+  `BotonMusica` ya no llevan su propio estado ni su propio oyente de teclas.
+- **Diario de la tira** (`BotonDiario`): Escape, clic fuera y uno a la vez; vacío, `PantallaVacia` con «Escribir el primero» / «Escribir la primera
+  nota», que lleva al diario del cofre (`onDiario` de `Mesa`, desde `App.tsx`). Quien solo mira lo lee, sin el botón de escribir.
+- **Bloque de la criatura:** Escape lo cierra aunque la criatura esté elegida (antes lo soltaba `CapaFichas` y se comía la tecla) y se cierra al
+  cambiar de escena.
+- **Avisos:** `mesa.css`: «Elige a quién…» baja bajo la cinta de movimiento parado en combate; «Lo que toca» sube encima de la tira de lanzar
+  (`.mesa-tv:has(.lz-tira)`, comprobado por medidas, sin poder ver los dos a la vez de verdad); `hud.css`: con el Registro abierto la cinta de
+  iniciativa se centra en el hueco libre y se desplaza dentro (antes, con 16 combatientes, los últimos quedaban debajo).
+- **Botones apagados con su porqué** (`title`): «Al mapa»/«Otra vez» y el «+» de `CajonEncuentros`, «Usar esta alineación» (`AjustesCuadricula`, con
+  el motivo de la referencia si lo hay), «Al mapa» del dinero (`CajonBotin`) y «Llevar a los marcados» (`CajonEscenas`).
+- **Probado:** sin nube con campañas locales de princesas, como Máster y como jugadora, con clics y teclas de verdad. Sin tocar orden, iconos ni nombres de la tira
+  ni los atajos de `CapaFichas`, `CombateMesa` y `Lienzo` (otras sesiones).
+
+**2026-12-24 · Atajos y botones de la Mesa en PC** (rama `cofre/atajos-mesa`, sin SQL; tanda 1 de la revisión del tablero en PC del mismo día).
+- **Pieza común:** `ui/mesa/teclasMesa.ts` (`callarAtajo`, `tapado`, `useSoltarFocoTrasClic`) y `tablero/teclas.ts` (`escribiendo`, `espacioEsDelMapa`). Un
+  atajo de la Mesa se calla si se escribe, si va con Ctrl/Alt, si la tecla está mantenida (salvo las flechas) o si hay una ventana (`aria-modal`) o un cajón
+  de la tira (`.mesa-tv-cajon`) encima. Pruebas en `teclasMesa.test.ts`.
+- **Espacio y Intro ya no repiten el último botón:** `useSoltarFocoTrasClic` (montado en `Mesa.tsx`) quita el foco al botón pulsado con el ratón, salvo
+  dentro de una ventana o de una ventanita del mapa que escucha sus teclas (`.mf-flotante`: cuántas criaturas, altura). `Lienzo.ts` quita al navegador
+  el Espacio (ni baja la página ni pulsa el botón), salvo en un botón al que se llegó con Tab (`:focus-visible`).
+- **Fichas tapadas:** `CapaFichas.tsx` (flechas, Supr, C, H, Ctrl+A, T) y `CombateMesa.tsx` (Intro, F) miran `tapado()`; Esc sigue soltando lo elegido
+  (`DECISIONES-TABLERO`). Supr con varias fichas avisa «Ctrl + Z las devuelve» (no se pide confirmación: propuesta para la dueña). Al alinear la
+  cuadrícula (va en un cajón) Intro ya no pasa el turno ni las flechas mueven la ficha.
+- **Mantenida:** Intro, H, T, C, M, V, N, W, G y Mayús+Z ya no repiten. **N/W/G** con las dependencias `esDm` y `escenaId` (antes, tras crear la primera escena, N no hacía nada).
+- **Lista de atajos (`Atajos.tsx`):** Mayús+Z, grupo nuevo «Preparar el mapa (Máster)» con la niebla, alinear la cuadrícula y poner criaturas.
+- **Probado** sin nube en «Prueba Bella» (4 princesas + 2 lobos, en combate) como Máster y como jugadora: pausa y «Seguid mi cámara» + Espacio/Intro, Supr/H/flechas
+  con Criaturas abierto, Supr + Ctrl+Z, M mantenida, Intro mantenida, lista. **Sin probar en el navegador:** N tras crear la primera escena y alinear la cuadrícula (solo código y prueba).
+
+**2026-12-24 · Música de la mesa** (rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
+- **Qué hace:** botón con dos corcheas en la tira (grupo «Consultar», `BotonMusica`, `ui/mesa/MusicaMesa.tsx`). El Máster crea listas, pega enlaces de
+  YouTube (el nombre lo pregunta a YouTube, oEmbed), las ordena arrastrando y pone, pausa, sigue, salta o para. La canción que suena lleva «parar» en su fila y pulsar «Sonando ahora» vuelve a su lista (pedido de la dueña). El jugador solo ve el botón cuando suena
+  algo: canción, silencio y su volumen (localStorage `cofre:musica:volumen`).
+- **Cómo se sincroniza:** `domain/musica.ts`, acción `musica` (solo DM). Va en `party.musica` (fila `ajustes`), así que no pide SQL. Lo que suena es
+  «canción + `inicio`» (la hora del Máster en el segundo 0): cada navegador calcula el segundo y se corrige si se desvía más de 3 s. Al acabar una
+  canción, el navegador del Máster pide la siguiente (`trasDe` evita saltar dos con dos pestañas); tras la última, vuelve a la primera.
+- **Música automática** (pedido de la dueña, «seguimos con la música»): en el panel, «Al empezar un combate» y «En la escena …» (la del grupo, `escenaDe`).
+  `musica.combate`, `musica.escenas` y `musica.antes`; `musicaAutomatica()` decide y lo lanza el navegador del Máster (`ReproductorMusica`) al cambiar
+  `encuentro.activo` o la escena. Al acabar el combate vuelve a lo de antes por su segundo (`volver`), o a la lista de la escena; si el Máster cambió la
+  música durante el combate, no se toca. Una escena sin lista no cambia nada.
+- **Reproductor:** API de YouTube (`youtube-nocookie.com`), escondido y montado en `App.tsx` para que siga sonando en el cofre. Hasta el primer clic
+  en la página, el botón late y sale «Activar música». Herramienta de campaña `musica` (encendida por defecto).
+- **Arreglo de paso:** con la barra de mano escondida la tira bajaba hasta el fondo y tapaba la moneda de viaje: ahora termina en
+  `--riel-abajo` (`max(--barra, 82px)`; 66 en compacto). La tira cuenta 22 botones.
+- **Falta / no probado:** un vídeo que no deja incrustarse (sale el aviso, pero no se probó con uno real); el aviso «Activar música» (el navegador de
+  pruebas ya cuenta como tocado); las e2e `mesa-tira` y `mesa-movil` (el puerto del servidor de prueba lo usaba otra sesión). 
+
 **2026-12-24 · Encuentros preparados del Máster** (rama `claude/project-thread-51vbrg`, sin SQL).
 - **Qué hace:** pestaña «Encuentros» en el cajón Criaturas (`CajonEncuentros.tsx`). Se copian las criaturas del mapa con su sitio (o las elegidas, en su
   menú: «Guardar como encuentro») o se hace a mano desde el bestiario y el compendio. «Al mapa» las saca: en su escena, cada una en su casilla; en otra, la

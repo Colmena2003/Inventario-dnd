@@ -1,7 +1,7 @@
 import type { Novedad } from '../novedades';
 
 export default {
-  id: '2026-12-24-2030',
+  id: '2026-12-24-2345',
   titulo: 'Tu clase homebrew, con botones',
   cambios: [
     { tipo: 'nuevo', texto: 'Crea tu propia clase, subclase o rasgo suelto en Rasgos › Homebrew, o al crear el personaje. Le pones su icono (subes el tuyo o eliges entre más de mil), su dado de golpe, sus competencias, sus recursos y sus conjuros.' },

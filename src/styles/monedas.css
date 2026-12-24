@@ -5,7 +5,7 @@
 .mini svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .mini:hover:not(:disabled) { border-color: var(--oro-claro); color: var(--t-f1dfb0); }
 .mini:disabled { opacity: .35; cursor: not-allowed; }
-.dialogo .btn { height: 44px; padding: 0 22px; font-size: 15px; border-radius: 22px; }
+.dialogo .btn { height: 44px; padding: 0 22px; font-size: 15px; border-radius: var(--corte); corner-shape: bevel; }
 .btn:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.4); }
 .inp { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--borde-suave); border-radius: 3px; background: var(--t-0b0907); color: var(--t-ece4d2); font: 600 17px var(--f-datos); text-align: right; outline: none; }
 .inp:focus { border-color: var(--oro); }

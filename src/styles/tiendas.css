@@ -122,7 +122,7 @@
 .tn-retrato.con { border: 2px solid var(--t-c69b48, #c69b48); }
 .tn-retrato img { width: 100%; height: 100%; object-fit: cover; }
 .tn-chips, .tn-eds { display: flex; flex-wrap: wrap; gap: 6px; }
-.tn-chip { padding: 4px 10px; border: 1px solid var(--t-3a3021, #3a3021); background: var(--t-120f0b, #120f0b); color: var(--texto); font: 500 14px var(--f-datos); cursor: pointer; }
+.tn-chip { padding: 4px 10px; border: 1px solid var(--t-3a3021, #3a3021); background: var(--t-120f0b, #120f0b); color: var(--texto); font: 500 14px var(--f-datos); cursor: pointer; border-radius: var(--corte-s); corner-shape: bevel; }
 .tn-chip:hover:not(:disabled) { border-color: var(--t-e2c27a); }
 .tn-chip.on { color: #1a1309; background: linear-gradient(180deg, #e9cd86, #bf9444); border-color: var(--t-e2c27a); font-weight: 700; }
 .tn-disenos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

@@ -30,6 +30,8 @@ paths:
 - **Color y materiales:** variables de `styles/tema.css`, `sistema.css` y `--fx-*` de `ficha.css`. Un CSS por zona, importado por su
   pantalla si esta se carga aparte. Las clases son globales: usa el prefijo de la zona y busca que no exista ya
   (`src/estilos.test.ts` falla si dos zonas definen la misma).
+- **Botones.** Con texto: esquinas cortadas, `border-radius: var(--corte); corner-shape: bevel` (`--corte-s` si mide 32 px o menos), que ya traen
+  `.btn` y `.chip`. Redondo, solo el de un icono suelto. Un navegador que no sepa cortarlas los pinta casi rectos: no hace falta nada más.
 - **Nada se corta ni se tapa.** Una ventanita que se abre no va dentro de algo con `overflow: hidden` (una tarjeta del registro la corta).
   Las alturas, con `--alto` (el del lienzo) y nunca en `vh`: el lienzo va escalado.
 - **Una ventana** lleva `aria-modal="true"` y `useEscape` (`ui/Dialogos.tsx`), que se encarga de Escape y del foco. Nada de `backdrop-filter`: con

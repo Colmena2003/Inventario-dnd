@@ -92,7 +92,7 @@ button.herr-carta:focus-visible { outline: 2px solid var(--hc); outline-offset: 
 /* ── Asistente de nueva campaña y pestañas del diálogo de datos ── */
 .dialogo.camp-dialogo.herr-dialogo { width: 1480px; }
 .camp-pasos { display: flex; justify-content: center; gap: 8px; }
-.camp-paso { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--t-2c2419); border-radius: 18px; background: none; font: 600 14px var(--f-datos); color: var(--texto-3); cursor: pointer; }
+.camp-paso { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--t-2c2419); border-radius: var(--corte); corner-shape: bevel; background: none; font: 600 14px var(--f-datos); color: var(--texto-3); cursor: pointer; }
 .camp-paso i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid currentColor; font: 700 12px var(--f-titulo); font-style: normal; }
 .camp-paso.on { border-color: var(--oro); color: var(--oro-claro); background: rgba(226, 194, 122, .08); }
 .camp-paso:disabled { cursor: default; }

@@ -72,6 +72,7 @@ import { VistaEmpuje } from './VistaEmpuje';
 import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
+import { callarAtajo, escribiendo, tapado } from './teclasMesa';
 
 const SIN_ZONAS: ZonaDificil[] = [];
 
@@ -357,9 +358,12 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (yaEstan.length) avisar(`${nombres(yaEstan)} ya ${yaEstan.length === 1 ? 'estaba' : 'estaban'} en el combate`);
     else if (nuevos.length) avisar(`Al combate: ${nombres(nuevos)}. Tirad la iniciativa en la cinta de arriba.`);
   }, [estado, porId, hacerMesa, avisar]);
+  /** Quita las fichas del mapa; dice si se han quitado. */
   const quitar = useCallback((ids: string[]) => {
-    if (!ids.length) return;
-    if (!hacerMesa({ tipo: 'quitar-fichas', fichaIds: ids })) setSel(new Set());
+    if (!ids.length) return false;
+    const error = hacerMesa({ tipo: 'quitar-fichas', fichaIds: ids });
+    if (!error) setSel(new Set());
+    return !error;
   }, [hacerMesa]);
   /** Copias de las criaturas elegidas, donde se suelten (o cada una a su derecha). */
   const duplicar = useCallback((lista: { v: FichaVista; x: number; y: number }[]) => {
@@ -547,9 +551,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const sobre = useRef<string | null>(null);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (e.key.toLowerCase() !== 't') return;
+      // Mantenida marcaba y desmarcaba sin parar; con una ventana o un cajón encima, no es para el mapa
+      if (callarAtajo(e)) return;
       e.preventDefault();
       if (sobre.current) alternarObjetivo(sobre.current, e.shiftKey);
       else if (!e.shiftKey) marcarObjetivo(null);
@@ -589,20 +593,30 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   // ---- Atajos ----
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (e.defaultPrevented || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      if (e.defaultPrevented || escribiendo(e.target)) return;
+      if (e.key === 'Escape') {
+        if (elegidas.length) { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); }
+        return;
+      }
+      const paso = e.shiftKey ? 5 : 1;
+      const dir: Record<string, [number, number]> = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] };
+      // Con un cajón o una ventana encima (las Criaturas, la cuadrícula…) las teclas son suyas: Supr borraba las fichas
+      // elegidas sin verlas. Mantenida, solo las flechas repiten (mover casilla a casilla)
+      if (tapado() || (e.repeat && !dir[e.key])) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && vistas.length) {
         e.preventDefault();
         setSel(new Set(vistas.filter((v) => esDm || v.movible).map((v) => v.ficha.id)));
         return;
       }
       if (!elegidas.length) return;
-      const paso = e.shiftKey ? 5 : 1;
-      const dir: Record<string, [number, number]> = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] };
       if (dir[e.key]) { e.preventDefault(); flechasVivas.current(...dir[e.key]); return; }
-      if (e.key === 'Escape') { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); return; }
       if (!esDm) return;
-      if (e.key === 'Delete') { e.preventDefault(); quitar(elegidas.map((v) => v.ficha.id)); return; }
+      if (e.key === 'Delete') {
+        e.preventDefault();
+        // Varias de golpe: que se vea qué ha pasado y cómo volver atrás
+        if (quitar(elegidas.map((v) => v.ficha.id)) && elegidas.length > 1) avisar(`${elegidas.length} fichas quitadas del mapa. Ctrl + Z las devuelve`);
+        return;
+      }
       if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); alCombate(elegidas.map((v) => v.ficha.id)); return; }
       if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
@@ -611,15 +625,16 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
-  }, [elegidas, vistas, esDm, quitar, alternarEscondidas, alCombate]);
+  }, [elegidas, vistas, esDm, quitar, alternarEscondidas, alCombate, avisar]);
 
   // ---- La regla y el pincel de terreno difícil ----
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
       // Esc apaga la regla o el pincel aunque otro atajo (soltar lo elegido) lo haya usado ya
       if (e.key === 'Escape' && herramienta) { setHerramienta(null); setMedida(null); setPintando(null); return; }
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      // Mantenida, encendía y apagaba la herramienta sin parar. Con un cajón abierto sí valen (el mapa sigue a la vista);
+      // con una ventana encima, no
+      if (callarAtajo(e, { cajones: false })) return;
       if (e.key.toLowerCase() === 'm' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'regla' ? null : 'regla')); return; }
       if (e.key.toLowerCase() === 'v' && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'mano' ? null : 'mano')); return; }
       if (e.key.toLowerCase() === 'n' && esDm && escenaId && !arrastreVivo.current) { e.preventDefault(); setHerramienta((h) => (h === 'niebla' ? null : 'niebla')); return; }
@@ -629,7 +644,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     };
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
-  }, [herramienta]);
+    // Con esDm y escenaId: si no, N, W y G se quedaban con los de cuando se encendió la herramienta (tras crear la
+    // primera escena, N no hacía nada). tramoRegla cambia en cada pintado y solo lee referencias
+  }, [herramienta, esDm, escenaId]); // eslint-disable-line react-hooks/exhaustive-deps
   /**
    * Mientras mido: clic derecho (o P) deja un punto intermedio y Retroceso lo quita, como al arrastrar una ficha.
    * El clic derecho se escucha en `contextmenu` de la ventana: con el izquierdo pulsado, el navegador no manda otro
