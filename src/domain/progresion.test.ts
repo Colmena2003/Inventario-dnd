@@ -14,7 +14,8 @@ import { tamanoDeRaza, tamanosAElegir, type EntradaCompendio } from './compendio
 import { baseDeMetodo, borradorVacio, catalogoDeBorrador, conEdicion, construirPersonaje, crearPersonajeGuiado, pendientes, puntosGastados, recorrido, type Borrador } from './creador';
 import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from './equipoInicial';
 import { hoja } from './hoja';
-import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, pactoQueFalta, subirNivel } from './progresion';
+import { espaciosDe } from './conjuros';
+import { aplicarNivel, catalogoDe, clasesAlSubir, faltaEnNivel, gananciaDeNivel, pactoQueFalta, subirNivel } from './progresion';
 import type { Personaje } from './tipos';
 
 const todo = [clases, dotes, hechizos, objetos, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
@@ -30,6 +31,15 @@ const nadie = (): Personaje => ({ ...e0.personajes[0], id: 'pj-x', nombre: 'X', 
 const MAESTRIAS = { 'Weapon Mastery': [{ nombre: 'Longsword (Sap)' }, { nombre: 'Greatsword (Graze)' }, { nombre: 'Longbow (Slow)' }] };
 
 describe('progresión por niveles', () => {
+  it('«Maga» es Mago al calcular sus espacios: no se suman dos magos (2014 y 2024)', () => {
+    for (const id of ['clase:wizard', 'clase:wizard-2024']) {
+      const p = { ...nadie(), clases: [{ clase: 'Maga', nivel: 5 }] };
+      const suyas = clasesAlSubir(p, gananciaDeNivel(clase(id), 6, p));
+      expect(suyas.map((c) => [c.clase, c.nivel])).toEqual([['Mago', 6]]);
+      expect(espaciosDe({ ...p, clases: suyas }).niveles.map((x) => x.max)).toEqual([4, 3, 3]);
+    }
+  });
+
   it('guerrero 2024: nivel 1 con estilo de combate, nivel 3 subclase, nivel 4 mejora, 19 don épico', () => {
     const g = gananciaDeNivel(clase('clase:fighter-2024'), 1);
     expect(g.rasgos.map((r) => r.nombre)).toEqual(expect.arrayContaining(['Second Wind', 'Weapon Mastery']));

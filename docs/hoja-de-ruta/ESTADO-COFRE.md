@@ -47,6 +47,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 6.** La clase de la ficha puede ir en femenino («Maga») y cuatro sitios la comparaban
+  por el nombre literal: «Tu magia» al subir (`subida/Magia.tsx`) sumaba Maga 5 y Mago 6. Ahora `clasesAlSubir` y `entradaDe`
+  (`domain/progresion.ts`), y los idiomas de clase por `datosClase` (`domain/idiomas.ts`). Solo se veía mal: lo que se guarda
+  al subir ya iba bien. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 
 ### 2026-12-25 · Retoques en las tiendas
 Repaso en bucle, ronda 4 (rama `claude/project-thread-q8ut4l`, sin SQL). Mirados la tienda y el trueque como jugadora, el homebrew, la

@@ -407,6 +407,12 @@ const rasgoDeClase = (clase: EntradaClase, r: RasgoClase, id: string): Habilidad
   id, nombre: r.nombre.slice(0, 80), tipo: 'clase', compendioId: idRasgoClase(clase, r.nombre), mecanica: 'texto', descripcion: r.descripcion.slice(0, DESCRIPCION_MAX),
 });
 
+/** Sus clases con esa ya al nivel que gana (y la subclase recién elegida), aunque la ficha la llame de otra forma: «Maga» es Mago. */
+export function clasesAlSubir(p: Personaje, g: Pick<Ganancia, 'clase' | 'nivel' | 'subclase'>): Personaje['clases'] {
+  const tiene = entradaDe(p, g.clase);
+  return [...p.clases.filter((c) => c !== tiene), { ...tiene, ...entradaDeClase(g.clase, g.nivel), ...(g.subclase ? { subclase: g.subclase.nombre, subclaseId: g.subclase.id } : {}) }];
+}
+
 /**
  * Sube un nivel de esa clase (o la añade a nivel 1) con lo elegido. Lanza un error con lo primero que falte.
  * No pone al día los usos de los rasgos que dependen del nivel: eso lo hace `subirNivel` con el estado entero.

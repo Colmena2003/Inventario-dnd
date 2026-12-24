@@ -40,6 +40,8 @@ describe('Idiomas (C-6)', () => {
     expect(p14.fijos).toContain('Jerga de ladrones');
     expect(p14.aElegir).toBe(1);
     expect(idiomasDe(pj({ clases: [{ clase: 'Pícaro', nivel: 1 }] }), '2024').aElegir).toBe(3);
+    // «Pícara» en la ficha es la misma clase
+    expect(idiomasDe(pj({ clases: [{ clase: 'Pícara', nivel: 1 }] }), '2024').aElegir).toBe(3);
     expect(idiomasDe(pj({ clases: [{ clase: 'Explorador', nivel: 1 }] }), '2024').aElegir).toBe(2);
     expect(idiomasDe(pj({ clases: [{ clase: 'Explorador', nivel: 2 }] }), '2024').aElegir).toBe(4);
     expect(idiomasDe(pj({ raza: 'Human', clases: [{ clase: 'Explorador', nivel: 6 }] }), '2014').aElegir).toBe(3);

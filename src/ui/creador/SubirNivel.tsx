@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fotoDe, hitosDeClase, pasosDeNivel, rasgosNuevos, vistaPrevia, type PasoNivel } from '../../domain/avanceNivel';
 import { magiaDeNivel, marcaDeRasgo } from '../../domain/magiaNivel';
-import { faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
+import { entradaDe, faltaEnNivel, faltaMulticlase, gananciaDeNivel, clasesParaSubir, rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { antesDeNivel, bajadaDe, bajarNivel as bajarNivelMotor, rehacerNivel as rehacerNivelMotor, rehacibles } from '../../domain/rehacerNivel';
 import { motivoRehacer } from '../../domain/reglasMesa';
 import { claseDelCompendio } from '../../domain/subclases';
@@ -175,10 +175,10 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
     if (modo === 'rehacer') {
       return Array.from({ length: 20 }, (_, i) => {
         const x = guardados.find((y) => y.total === i + 1), c = x && cat.clases.find((y) => y.id === x.n.claseId);
-        return { n: i + 1, estado: x && x.i === cual ? 'destino' : i < total ? 'hecho' : 'luego', ...(x && c ? { hito: hitosDeClase(c, p.clases.find((y) => y.clase === c.nombre)?.subclaseId)[x.n.nivel - 1], alPulsar: () => elegirNivel(x.i), titulo: `Nivel ${i + 1} · ${c.nombre} ${x.n.nivel}` } : i < total ? { titulo: i ? 'No se guardó lo elegido' : 'Lo decide el creador' } : {}) };
+        return { n: i + 1, estado: x && x.i === cual ? 'destino' : i < total ? 'hecho' : 'luego', ...(x && c ? { hito: hitosDeClase(c, entradaDe(p, c)?.subclaseId)[x.n.nivel - 1], alPulsar: () => elegirNivel(x.i), titulo: `Nivel ${i + 1} · ${c.nombre} ${x.n.nivel}` } : i < total ? { titulo: i ? 'No se guardó lo elegido' : 'Lo decide el creador' } : {}) };
       });
     }
-    const nivel = modo === 'bajar' ? bajada!.nivel : elegida!.nivel, sub = g?.subclase?.id ?? p.clases.find((c) => c.clase === clase.nombre)?.subclaseId;
+    const nivel = modo === 'bajar' ? bajada!.nivel : elegida!.nivel, sub = g?.subclase?.id ?? entradaDe(p, clase)?.subclaseId;
     return hitosDeClase(clase, sub).map((h) => ({ n: h.nivel, estado: h.nivel === nivel ? 'destino' : h.nivel < nivel ? 'hecho' : 'luego', hito: h, titulo: `${clase.nombre} ${h.nivel}` }));
   }, [cat, clase, modo, guardados, cual, total, p.clases, bajada, elegida, fin, g?.subclase?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
