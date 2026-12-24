@@ -194,3 +194,37 @@ describe('el menú basta para completar cualquier nivel', () => {
     expect(cambiados).toBeGreaterThan(100);
   }, 60_000);
 });
+
+describe('un conjuro que ya se había elegido y ahora da la clase', () => {
+  // [5.5e] «choose additional spells until the number of spells on your list matches the number in the table»; los de Life
+  // Domain Spells y Words of Creation están siempre preparados y no cuentan
+  const conElegido = (id: string, sub: string, nivel: number, nombre: string) => {
+    const r = sube(id, nivel, sub), x = r.de(nombre);
+    const p: Personaje = { ...r.p, habilidades: [...r.p.habilidades!.filter((h) => h.compendioId !== x.id), { id: 'mio', nombre: x.nombre, tipo: 'conjuro', mecanica: 'texto', compendioId: x.id, conjuro: x.conjuro, preparado: true } as never] };
+    return { ...r, x, p, g: gananciaDeNivel(r.clase, nivel, p) };
+  };
+  const conNivel = (m: ReturnType<typeof magiaDeNivel>) => m.huecos.filter((h) => h.tipo === 'nuevo' && !h.truco).length;
+  it.each([['clase:cleric-2024', 'subclase:cleric-life-2024', 5, 'Revivify'], ['clase:bard-2024', 'subclase:bard-lore-2024', 20, 'Power Word Heal']])('%s: deja elegir otro en su lugar', (id, sub, nivel, nombre) => {
+    const { cat, clase, g, p, x } = conElegido(id, sub, nivel, nombre);
+    const base = g.conjuros!.conjuros, m = magiaDeNivel(cat, g, p, {});
+    expect(conNivel(m)).toBe(base + 1);
+    const d = { ...alAzar(cat, clase, nivel, p) };
+    expect(d.conjuros!.filter((y) => cat.conjuros.find((z) => z.id === y)!.conjuro.nivel > 0)).toHaveLength(base + 1);
+    const q = aplicarNivel(p, cat, clase, nivel, d, ids);
+    expect(q.habilidades!.filter((h) => h.compendioId === x.id)).toHaveLength(1);
+    expect(q.habilidades!.find((h) => h.compendioId === x.id)!.fuente).toBeDefined();
+  });
+
+  it('sin repetidos no cambia nada', () => {
+    const { cat, g, p } = sube('clase:cleric-2024', 5, 'subclase:cleric-life-2024');
+    const sin = { ...p, habilidades: p.habilidades!.filter((h) => !h.conjuro) };
+    expect(conNivel(magiaDeNivel(cat, g, sin, {}))).toBe(g.conjuros!.conjuros);
+  });
+
+  it('[5.5e] el paladín no puede gastar un hueco en el Divine Smite que le llega en ese nivel', () => {
+    const { cat, g, p, de } = sube('clase:paladin-2024', 2);
+    const m = magiaDeNivel(cat, g, p, {});
+    expect(m.llegan.map((x) => x.nombre)).toContain('Divine Smite');
+    expect(motivoAprender(m, de('Divine Smite'))).toBe('Te lo da tu clase');
+  });
+});

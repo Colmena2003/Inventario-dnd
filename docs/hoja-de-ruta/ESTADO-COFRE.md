@@ -70,6 +70,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   filtrándose por la lista de la clase. Recorridas las 26 clases como segunda clase, de 1 a 3.
 - **Bajar sin niveles guardados** (`bajadaDe`): los dudosos se filtran por lo que daba ese nivel (trucos, conjuros, opciones, mejora) y el Experto se va solo, porque lleva su nivel.
 - **Cambiar lo elegido**: rehechos sin tocar nada todos los niveles de las 194 subclases (algunas, solo hasta donde llega el rellenador de pruebas): la ficha queda igual.
+- **[5.5e] Conjuros que ya tenía y ahora le da la clase** (`conjurosDeMas`, `conjurosDados`): ese hueco se vuelve a llenar, como pide el manual. Quien lo perdió antes lo recupera
+  con «Cambiar lo elegido» en ese nivel. El creador ya no deja coger los que dan los rasgos de la clase (Divine Smite, Words of Creation).
 - **Recorrido**: cada subclase de las dos ediciones, subida en el navegador en uno de sus niveles hasta confirmar. La subida se abre en el Cofre, que es lienzo de escritorio:
   en un móvil en vertical sale entera pero demasiado pequeña.
 - **Queda a mano**: un mago de 2024 creado antes no recibe solo los conjuros que le faltaban en el libro; se añaden con «Elegir conjuros» o rehaciendo el nivel.

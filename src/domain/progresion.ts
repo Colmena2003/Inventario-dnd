@@ -8,7 +8,7 @@ import { carsAElegir, conCaracteristica, conjurosAlDia, eleccionPrevia, elegirCa
 import { conjurosDeRasgos, esDeSavant } from './conjurosRasgo';
 import { conPlanos } from './planesArtifice';
 import { conMejorasDeft, segunVariante } from './variantesTasha';
-import { cambiosDeNivel, carDeDote, rasgosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
+import { cambiosDeNivel, carDeDote, claveDe, rasgosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
 import { preparadosMax } from './conjuros';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
@@ -20,7 +20,8 @@ import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
 import { competenciasMulticlase } from './multiclase';
 import { modificador, nivelTotal } from './reglas';
-import { conConjurosDeSubclase } from './conjurosSubclase';
+import { conConjurosDeSubclase, conjuroPorNombre, conjurosQueDan, siempreConEleccion } from './conjurosSubclase';
+import { subConEleccion } from './eleccionConjuros';
 import { claseDelCompendio, conSubclase, slug } from './subclases';
 import { conTruco, sinTruco } from './trucoInvocacion';
 import { conTamanoDeNivel } from './usosRaza';
@@ -84,6 +85,8 @@ export interface Ganancia {
   conjuros: GananciaConjuros | null;
   /** [5e] Experto: cuántas competencias se duplican y si pueden ser las herramientas de ladrón. Depende de las competencias ya elegidas. */
   experto: { cuantas: number; herramientas: boolean } | null;
+  /** En el creador, que reparte el total entre los niveles y no deja coger los que ya da la clase. */
+  alCrear?: true;
   /** Los rasgos de este nivel que dan conjuros a elegir (Arcano místico, «Savant»…: conjurosRasgo.ts). */
   conjurosRasgo: ConConjuros[];
 }
@@ -131,7 +134,7 @@ export interface DecisionesNivel {
   cambios?: Record<string, CambioElegido>;
   /** Con qué característica lanza los conjuros de una raza o una dote que aún no lo había dicho, por su id: avanceRaza.ts. */
   carOrigen?: Record<string, Caracteristica>;
-  /** Un nivel guardado que se vuelve a aplicar tal cual (rehacerNivel.ts): si entonces el libro del mago pedía menos o su «Savant» no pedía nada, vale. */
+  /** Un nivel guardado que se vuelve a aplicar tal cual (rehacerNivel.ts): si entonces se pedían menos conjuros o su «Savant» no pedía nada, vale. */
   deAntes?: true;
   /** Lo que su raza deja elegir a ese nivel (la segunda mejora del Simic Hybrid, al 5): elegirRaza.ts. */
   deRaza?: string[];
@@ -210,7 +213,7 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     // [5.5e] En el nivel 19 la mejora es el don épico, que ya va como elección
     mejora: delNivel.some((r) => r.mejora) && !esDon,
     elecciones,
-    conjuros: conjurosDe(clase, nivel, nivelMaxForzado),
+    conjuros: conjurosDe(clase, nivel, nivelMaxForzado), ...(nivelMaxForzado ? { alCrear: true as const } : {}),
     experto: expertoDe(clase, nivel),
     conjurosRasgo: conjurosDeRasgos(clase.id, subclase?.id, delNivel, (subclase?.rasgos ?? []).filter((r) => (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)),
       (n) => (eligeSubclase ? n <= nivel : n === nivel)),
@@ -306,6 +309,27 @@ export function faltaAlCambiar(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p
 }
 
 /** Lo que falta por decidir de ese nivel, en frases para el jugador. Vacío: se puede aplicar. */
+/** Los conjuros que con ese nivel tiene siempre preparados por su clase y su subclase, contando la que se está eligiendo. */
+export function conjurosDados(cat: Catalogo, g: Ganancia, p: Personaje | undefined, d: DecisionesNivel): EntradaConjuro[] {
+  const deSub = g.subclase ? siempreConEleccion(cat, subConEleccion(g.subclase, p, [d]), g.nivel) : [];
+  if (!p) return deSub;
+  const tiene = entradaDe(p, g.clase), suya = { ...tiene, clase: g.clase.nombre, nivel: g.nivel, ...(g.subclase ? { subclaseId: g.subclase.id } : {}) };
+  return [...new Set([...deSub, ...conjurosQueDan(cat, { ...p, clases: [...p.clases.filter((c) => c !== tiene), suya] })])];
+}
+
+/**
+ * [5.5e] «Choose additional spells until the number of spells on your list matches the number in the table», y los siempre
+ * preparados «don't count against» ese número: si este nivel le da uno que ya había elegido, ese hueco se llena con otro.
+ */
+export function conjurosDeMas(cat: Catalogo, g: Ganancia, p: Personaje | undefined, d: DecisionesNivel): number {
+  if (!p || g.alCrear || cat.edicion !== '2024' || !g.conjuros?.conjuros || !['preparados', 'conocidos'].includes(g.conjuros.modo)) return 0;
+  const deOtra = new Set((p.niveles ?? []).filter((n) => n.claseId !== g.clase.id).flatMap((n) => n.nuevos)), salen = new Set(Object.values(d.cambios ?? {}).map((c) => c.fuera));
+  const suyos = (p.habilidades ?? []).filter((h) => h.conjuro?.nivel && !h.origen && !h.fuente && !h.conjuro.innato && !deOtra.has(h.id) && !salen.has(claveDe(h)));
+  if (!suyos.length) return 0;
+  const dados = new Set(conjurosDados(cat, g, p, d).map((x) => x.id));
+  return suyos.filter((h) => dados.has(h.compendioId ?? '') || dados.has(conjuroPorNombre(cat.conjuros, h.nombre)?.id ?? '')).length;
+}
+
 export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?: Personaje): string[] {
   const falta: string[] = [];
   if (d.pv != null && !(Number.isInteger(d.pv) && d.pv >= 1 && d.pv <= g.pvDado)) falta.push(`El dado de golpe es un d${g.pvDado}`);
@@ -351,7 +375,8 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
       const conNivel = elegidos.filter((x) => x!.conjuro.nivel > 0);
       if (trucos !== g.conjuros.trucos) falta.push(g.conjuros.trucos ? `Elige ${g.conjuros.trucos} ${g.conjuros.trucos === 1 ? 'truco' : 'trucos'}` : 'En este nivel no se aprenden trucos');
       if (conNivel.some((x) => x!.conjuro.nivel > g.conjuros!.nivelMax)) falta.push(`Solo conjuros de nivel ${g.conjuros.nivelMax} o menos`);
-      if (g.conjuros.modo !== 'lista' && conNivel.length !== g.conjuros.conjuros && !(d.deAntes && g.conjuros.modo === 'libro')) falta.push(g.conjuros.conjuros ? `Elige ${g.conjuros.conjuros} ${g.conjuros.conjuros === 1 ? 'conjuro' : 'conjuros'}` : 'En este nivel no se aprenden conjuros');
+      const tocan = g.conjuros.conjuros + conjurosDeMas(cat, g, p, d);
+      if (g.conjuros.modo !== 'lista' && conNivel.length !== tocan && !(d.deAntes && (g.conjuros.modo === 'libro' || cat.edicion === '2024'))) falta.push(tocan ? `Elige ${tocan} ${tocan === 1 ? 'conjuro' : 'conjuros'}` : 'En este nivel no se aprenden conjuros');
     }
   }
   return falta;

@@ -109,7 +109,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
   const elegidosPorNivel = Array.from({ length: 10 }, (_, n) => plan.ids.map((id) => cat.conjuros.find((x) => x.id === id)).filter((x): x is EntradaConjuro => !!x && x.conjuro.nivel === n));
   const siempre = plan.siempre;
   const automaticos = (p.habilidades ?? []).filter((x) => x.conjuro && !planes.some((pl) => pl.ids.includes(x.compendioId ?? '')) && !siempre.some((c) => c.id === x.compendioId || c.nombre === x.nombre));
-  const bloqueoDe = (x: EntradaConjuro) => (otros.has(x.id) ? 'Ya la tienes por otra de tus clases' : plan.siempre.some((c) => c.id === x.id) ? 'Ya lo tienes siempre preparado por tu subclase' : motivoNoAnadir(plan, x));
+  const bloqueoDe = (x: EntradaConjuro) => (otros.has(x.id) ? 'Ya la tienes por otra de tus clases' : plan.siempre.some((c) => c.id === x.id) ? 'Ya lo tienes siempre preparado por tu clase' : motivoNoAnadir(plan, x));
 
   return (
     <div className="cw-conj2">

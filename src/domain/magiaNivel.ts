@@ -9,10 +9,9 @@ import { cambiosDeNivel, claveDe, saleDe, type CambioPosible } from './cambiosNi
 import type { EntradaConjuro } from './compendio';
 import { esConjuro } from './conjuros';
 import { cumpleFiltro, type ConConjuros } from './conjurosOtorgados';
-import { conjuroPorNombre, siempreConEleccion } from './conjurosSubclase';
-import { subConEleccion } from './eleccionConjuros';
+import { conjuroPorNombre } from './conjurosSubclase';
 import { nivelMaxTercio } from './lanzadoresTercio';
-import { nivelMaxConjuro, type Catalogo, type DecisionesNivel, type Ganancia, type ModoConjuros } from './progresion';
+import { conjurosDados, conjurosDeMas, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type Ganancia, type ModoConjuros } from './progresion';
 import { elegiblesAlSubir } from './seleccionConjuros';
 import type { HabilidadPj, Personaje } from './tipos';
 
@@ -55,7 +54,7 @@ export interface MagiaNivel {
   /** De los de la lista, los que vienen de fuera de la de su clase, y de dónde. */
   extra: Map<string, string>;
   tiene: ConjuroPropio[];
-  /** Los que da la subclase con este nivel sin elegirlos. */
+  /** Los que dan la clase y la subclase con este nivel sin elegirlos. */
   llegan: EntradaConjuro[];
   /** Los que ya se lleva de otro paso de este nivel (un arcano místico, los Secretos mágicos…). */
   enOtroPaso: Set<string>;
@@ -108,7 +107,7 @@ export function magiaDeNivel(cat: Catalogo, g: Ganancia, p: Personaje, d: Decisi
   const cambios = cambiosDeNivel(cat, g, p), deConjuro = cambios.filter(esCambioDeConjuro);
   const habs = (p.habilidades ?? []).filter(esConjuro);
   const enFicha = new Set(habs.map((h) => fichaDe(cat, h)?.id));
-  const da = g.subclase ? siempreConEleccion(cat, subConEleccion(g.subclase, p, [d]), g.nivel) : [];
+  const da = conjurosDados(cat, g, p, d);
   const dados = new Set(da.map((x) => x.id));
   const enOtroPaso = new Set(g.conjurosRasgo.filter((x) => !vaConLosConjuros(x) && !delLibro(x)).flatMap((x) => Object.values(d.conjurosRasgo?.[x.id]?.elegidos ?? {}).flat()));
   const nuevo = (x: EntradaConjuro) => !enFicha.has(x.id) && !dados.has(x.id) && !enOtroPaso.has(x.id);
@@ -119,7 +118,7 @@ export function magiaDeNivel(cat: Catalogo, g: Ganancia, p: Personaje, d: Decisi
 
   const huecos: HuecoMagia[] = [
     ...Array.from({ length: gc?.trucos ?? 0 }, (_, i): HuecoMagia => ({ id: `truco:${i}`, tipo: 'nuevo', truco: true, titulo: 'Truco', acepta: (x) => x.conjuro.nivel === 0 && deLista.has(x.id) && nuevo(x) })),
-    ...Array.from({ length: libre ? 0 : gc?.conjuros ?? 0 }, (_, i): HuecoMagia => ({ id: `conjuro:${i}`, tipo: 'nuevo', truco: false, titulo: gc!.nivelMax > 1 ? `Conjuro de nivel 1 a ${gc!.nivelMax}` : 'Conjuro de nivel 1', acepta: (x) => x.conjuro.nivel > 0 && deLista.has(x.id) && nuevo(x) })),
+    ...Array.from({ length: libre ? 0 : (gc?.conjuros ?? 0) + conjurosDeMas(cat, g, p, d) }, (_, i): HuecoMagia => ({ id: `conjuro:${i}`, tipo: 'nuevo', truco: false, titulo: gc!.nivelMax > 1 ? `Conjuro de nivel 1 a ${gc!.nivelMax}` : 'Conjuro de nivel 1', acepta: (x) => x.conjuro.nivel > 0 && deLista.has(x.id) && nuevo(x) })),
     // Primero los que piden escuela: los de cualquiera quedan para lo que no cabe en otro sitio
     ...huecosRasgo(g).flatMap(({ x: r, i, elige }) => Array.from({ length: elige.cuantos }, (_, k): HuecoMagia => {
       const truco = elige.niveles.every((n) => n === 0);
@@ -239,7 +238,7 @@ export function olvidar(cat: Catalogo, g: Ganancia, p: Personaje, d: DecisionesN
 export function motivoAprender(m: MagiaNivel, x: EntradaConjuro): string | null {
   if (m.tiene.some((y) => y.x?.id === x.id)) return 'Ya lo tienes';
   if (puestosDe(m).includes(x) || m.anadidos.includes(x)) return null;
-  if (m.llegan.some((y) => y.id === x.id)) return 'Te lo da tu subclase';
+  if (m.llegan.some((y) => y.id === x.id)) return 'Te lo da tu clase';
   if (m.enOtroPaso.has(x.id)) return 'Lo eliges en otro paso';
   if (m.libre && x.conjuro.nivel > 0) return null;
   const truco = x.conjuro.nivel === 0, valen = m.huecos.filter((h) => h.acepta(x));

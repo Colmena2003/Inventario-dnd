@@ -13,6 +13,7 @@ export default {
     { tipo: 'arreglo', texto: 'Las razas y dotes que dan una habilidad a elegir solo te enseñan las que dice el manual (Observant, Squat Nimbleness, Orc, Tortle, Shifter…). Las que dan pericia, solo las que ya sabes. Y Keen Mind y Observant de 2024 dan Experto si ya tenías esa habilidad.' },
     { tipo: 'arreglo', texto: 'Llegar al nivel 20 ya enseña la pantalla final. Antes el nivel se guardaba, pero la web se caía.' },
     { tipo: 'arreglo', texto: 'La tierra del druida y las demás elecciones que cambian tus hechizos van antes de elegirlos. Y el bardo del Saber ya no puede coger dos veces la misma habilidad.' },
+    { tipo: 'arreglo', texto: 'En 5.5e, si tu clase o subclase te da un hechizo que ya habías elegido, ahora eliges otro en su lugar. Antes perdías ese hueco.' },
     { tipo: 'arreglo', texto: 'Multiclase: al subir, cada clase cambia solo sus hechizos y opciones. Antes, al entrar de hechicero podías olvidar los del brujo.' },
     { tipo: 'arreglo', texto: 'Al bajar de nivel a un personaje antiguo, solo se pregunta por lo que ese nivel daba a elegir, y se avisa de lo que falta por marcar.' },
     { tipo: 'cambio', texto: 'Al bajar de nivel también ves lo que vuelve a la ficha.' },
