@@ -23,7 +23,12 @@ export interface PlanEmpuje {
   pies: number;
   /** Por qué se para antes (o no se mueve). */
   motivo?: string;
+  /** Si la línea pasa justo entre dos casillas, cuál de las dos es este: hay otro plan igual de bueno. */
+  lado?: LadoEmpuje;
 }
+
+/** Con empate entre dos casillas: la que va más recta o la que va más en diagonal. */
+export type LadoEmpuje = 'recto' | 'diagonal';
 
 /** Por qué no se le puede empujar (o null): no hay fichas de los dos en la escena, o es demasiado grande. */
 export function motivoEmpuje(e: Estado, escenaId: string | undefined, actorId: string, objetivoId: string, emp: Empuje): string | null {
@@ -40,8 +45,12 @@ export function motivoEmpuje(e: Estado, escenaId: string | undefined, actorId: s
  * Adónde llega `objetivoId` si `actorId` lo empuja (o lo atrae) tantos pies en línea recta. La dirección va del centro
  * de quien empuja al centro del otro; cada paso es una casilla (5 pies, también en diagonal) y se para antes de una
  * pared que no se cruza, de otra ficha o, al atraerlo, al llegar a quien atrae.
+ *
+ * [5e, las dos ediciones] El manual pide una línea recta alejándose, pero no dice qué casilla toca si la línea pasa justo
+ * entre dos (el otro está a dos casillas al frente y una al lado). `lado` dice cuál; `planesEmpuje` da las dos. La regla
+ * de diagonales de la mesa (5-10-5) no cambia lo que se empuja: decidido por la dueña el 2026-12-24.
  */
-export function planEmpuje(e: Estado, escenaId: string, actorId: string, objetivoId: string, emp: Empuje): PlanEmpuje | { motivo: string } {
+export function planEmpuje(e: Estado, escenaId: string, actorId: string, objetivoId: string, emp: Empuje, lado: LadoEmpuje = 'recto'): PlanEmpuje | { motivo: string } {
   const motivo = motivoEmpuje(e, escenaId, actorId, objetivoId, emp);
   if (motivo) return { motivo };
   const fa = fichaDeActor(e, escenaId, actorId)!, fb = fichaDeActor(e, escenaId, objetivoId)!;
@@ -64,7 +73,7 @@ export function planEmpuje(e: Estado, escenaId: string, actorId: string, objetiv
   let actual: Punto = { x: fb.x, y: fb.y };
   let para: string | undefined;
   for (let k = 1; k <= pasos; k++) {
-    const sig = { x: fb.x + Math.round(ux * k), y: fb.y + Math.round(uy * k) };
+    const sig = { x: fb.x + casillas(ux * k, lado), y: fb.y + casillas(uy * k, lado) };
     if (sig.x === actual.x && sig.y === actual.y) continue;
     const c0 = { x: actual.x + tb.ancho / 2, y: actual.y + tb.alto / 2 }, c1 = { x: sig.x + tb.ancho / 2, y: sig.y + tb.alto / 2 };
     if ((esc?.muros ?? []).some((m) => pasoDe(m, 'mueve', esc?.abiertas) === 'para' && corte(c0.x, c0.y, c1.x, c1.y, m.p) !== null)) { para = 'Choca con una pared'; break; }
@@ -78,6 +87,26 @@ export function planEmpuje(e: Estado, escenaId: string, actorId: string, objetiv
     fichaId: fb.id, de: { x: fb.x, y: fb.y }, a: actual, camino, pies: movido,
     ...(para ? { motivo: movido ? `${para}: se mueve ${movido} pies` : `${para}: no se mueve` } : {}),
   };
+}
+
+/** Redondea a la casilla más cercana, igual hacia los dos lados. En el empate justo decide `lado`. */
+const casillas = (v: number, lado: LadoEmpuje) => {
+  const n = Math.abs(v), abajo = Math.floor(n + 1e-9), resto = n - abajo;
+  const r = Math.abs(resto - 0.5) < 1e-9 ? abajo + (lado === 'diagonal' ? 1 : 0) : Math.round(n);
+  return v < 0 ? -r || 0 : r;
+};
+
+/**
+ * Los sitios a los que se le puede empujar: uno, o dos si la línea pasa justo entre dos casillas y acaban en sitios
+ * distintos. Entonces no decide la app: se enseñan los dos y se elige. Si por uno no se mueve y por el otro sí, solo queda el otro.
+ */
+export function planesEmpuje(e: Estado, escenaId: string, actorId: string, objetivoId: string, emp: Empuje): PlanEmpuje[] | { motivo: string } {
+  const r = planEmpuje(e, escenaId, actorId, objetivoId, emp, 'recto'), d = planEmpuje(e, escenaId, actorId, objetivoId, emp, 'diagonal');
+  if (!esPlanEmpuje(r)) return r;
+  if (!esPlanEmpuje(d)) return d;
+  if (r.a.x === d.a.x && r.a.y === d.a.y) return [r];
+  if (!r.pies !== !d.pies) return [r.pies ? r : d];
+  return [{ ...r, lado: 'recto' }, { ...d, lado: 'diagonal' }];
 }
 
 export const esPlanEmpuje = (x: PlanEmpuje | { motivo: string }): x is PlanEmpuje => 'fichaId' in x;
