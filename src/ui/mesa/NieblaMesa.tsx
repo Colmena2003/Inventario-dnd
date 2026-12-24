@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import { PINCEL_MAX, PINCEL_MIN, type TrazoNiebla } from '../../domain/niebla';
 import { useCofre } from '../../store/cofre';
 import type { Rejilla } from './Trazos';
+import { preguntar } from '../preguntar';
 
 export type FormaPincel = 'rect' | 'poligono' | 'circulo' | 'pincel';
 
@@ -194,9 +195,9 @@ export function cuartos(n: number): string {
 export function PaletaNiebla({ escenaId, comoJugador, onComoJugador }: { escenaId: string; comoJugador: boolean; onComoJugador: () => void }) {
   const { hacerMesa } = useCofre();
   const o = useOpcionesNiebla();
-  const todo = (tapada: boolean) => {
-    const que = tapada ? '¿Tapar todo el mapa?' : '¿Destapar todo el mapa?';
-    if (!window.confirm(`${que} Se pierde la niebla pintada (Ctrl+Z la recupera).`)) return;
+  const todo = async (tapada: boolean) => {
+    const que = tapada ? 'Tapar todo' : 'Destapar todo';
+    if (!(await preguntar({ titulo: `¿${que} el mapa?`, texto: 'Se pierde la niebla pintada. Con Ctrl+Z se recupera.', confirmar: que }))) return;
     hacerMesa({ tipo: 'niebla-entera', escenaId, tapada });
   };
   return (

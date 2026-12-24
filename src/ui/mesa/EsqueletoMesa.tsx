@@ -238,6 +238,8 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
     if (!hayCajon) return;
     const f = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || hayDialogoAbierto()) return;
+      // Un campo del cajón que se cierra con su propio Escape (el nombre de una carpeta)
+      if ((e.target as Element | null)?.closest?.('[data-escape-propio]')) return;
       e.preventDefault();
       const m = menuAbiertoAhora.current;
       if (m) cerrarMenu(m);

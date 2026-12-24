@@ -48,6 +48,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Preguntas con el aspecto del juego
+Repaso en bucle, ronda 2 (rama `claude/project-thread-q8ut4l`, sin SQL).
+- Los 18 `confirm`/`prompt` del navegador pasan a `preguntar()` (`ui/preguntar.tsx`, que pinta `Confirmar.tsx` desde `App.tsx`), por encima de
+  cualquier otra ventana. La carpeta de escenas se escribe en el propio cajón. `src/estilos.test.ts` falla si vuelve uno.
+- Con `useEscape`: las ventanas del Atlas y de Investigación y la tienda del creador (Escape cerraba el creador entero).
+- Atlas: el resumen de la marca va en su menú, el nombre de quien la puso ya no sale en minúsculas y el zoom arranca con su valor real.
+- Tiendas: la ficha de lo que está a la venta (`enVenta` en `Tooltip.tsx`) no dice «Alijo de la party» ni «Sin equipar».
+- Casillas, listas y números del navegador en oscuro (`color-scheme` en `sistema.css`); candados con `CANDADO`, no el emoji; los pasos del
+  creador reparten el hueco (`cw-progreso`); el zoom del Atlas, en el mismo orden que el de Investigación.
+- Queda: la web dice «DM» y «Máster» a partes iguales en sus textos; elegir uno es decisión de la dueña.
+
 ### 2026-12-24 · Clases, subclases y rasgos homebrew del jugador
 Rama `claude/project-thread-4ahne0`. **Sin SQL** (va en `Personaje.clasesCaseras` y `subclasesCaseras`, con `cambiar-ficha`). La pantalla se hizo
 sin hoja previa en `diseno/`: la dueña la ve en las capturas del PR.

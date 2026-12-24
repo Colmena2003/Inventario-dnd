@@ -9,6 +9,7 @@ import { useCofre } from '../store/cofre';
 import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { Icono, iniciales } from './piezas';
+import { preguntar } from './preguntar';
 
 type Fila = { id: string; nombre: string; color: string; imagen?: string; r: RecordsPj };
 
@@ -60,7 +61,7 @@ export function Records() {
       {rol?.tipo === 'dm' && (
         <div className="rec-herr">
           <span>Los récords se apuntan solos con cada tirada que ve la party.</span>
-          <button type="button" className="btn peligro-sec" onClick={() => { if (window.confirm('¿Borrar los récords de toda la party? No se puede deshacer.')) reiniciarRecords(); }}>
+          <button type="button" className="btn peligro-sec" onClick={async () => { if (await preguntar({ titulo: '¿Borrar los récords de toda la party?', texto: 'Las cuentas de todos vuelven a cero. No se puede deshacer.', confirmar: 'Borrar los récords', peligro: true })) reiniciarRecords(); }}>
             <Icono d={UI.papelera} size={14} />Limpiar todos los récords
           </button>
         </div>
@@ -124,7 +125,7 @@ function TarjetaRecords({ f }: { f: Fila }) {
         {puede && !vacio && (
           <button
             type="button" className="ibtn rec-limpiar" title={`Limpiar los récords de ${f.nombre}`} aria-label={`Limpiar los récords de ${f.nombre}`}
-            onClick={() => { if (window.confirm(`¿Borrar los récords de ${f.nombre}? No se puede deshacer.`)) reiniciarRecords(f.id); }}
+            onClick={async () => { if (await preguntar({ titulo: `¿Borrar los récords de ${f.nombre}?`, texto: 'Sus cuentas vuelven a cero. No se puede deshacer.', confirmar: 'Borrar los récords', peligro: true })) reiniciarRecords(f.id); }}
           >
             <Icono d={UI.papelera} size={14} />
           </button>

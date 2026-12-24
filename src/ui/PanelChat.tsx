@@ -13,6 +13,7 @@ import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { BotonMenu, type OpcionMenu } from './Menu';
 import { Esquinas, Icono } from './piezas';
+import { preguntar } from './preguntar';
 
 const CuerpoChat = lazy(() => import('./Chat').then((m) => ({ default: m.CuerpoChat })));
 const DialogoPedirTirada = lazy(() => import('./Pedidas').then((m) => ({ default: m.DialogoPedirTirada })));
@@ -88,7 +89,7 @@ export function PanelChat() {
 
   const menu: OpcionMenu[] = [
     { texto: 'Pedir una tirada a la party', icono: DADOS.d20, onClick: () => setPedir(true) },
-    { texto: 'Vaciar el registro para todos', icono: UI.papelera, peligro: true, onClick: () => { if (window.confirm('¿Vaciar el registro de partida para toda la party?')) vaciarRegistro(); } },
+    { texto: 'Vaciar el registro para todos', icono: UI.papelera, peligro: true, onClick: async () => { if (await preguntar({ titulo: '¿Vaciar el registro?', texto: 'Los mensajes y las tiradas se borran para toda la party.', confirmar: 'Vaciar el registro', peligro: true })) vaciarRegistro(); } },
   ];
 
   return (

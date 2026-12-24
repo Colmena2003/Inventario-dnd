@@ -20,11 +20,14 @@ import { vistaDeMapa, VISTA_VACIA } from '../../tablero/vista';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
+import { useEscape } from '../Dialogos';
+import { limitarZoom } from '../../tablero/camara';
 import { UI } from '../iconos';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { TableroLienzo, type ControlTablero } from '../mesa/TableroLienzo';
 import { Esquinas, Icono } from '../piezas';
 import { BRUJULA, ICONO_MARCA } from './iconosAtlas';
+import { preguntar } from '../preguntar';
 import '../../styles/atlas.css';
 
 /** El mapa que se dejó abierto, por campaña y en este navegador. */
@@ -138,8 +141,9 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
     const c = control.current;
     if (!c) return;
     const centro = c.centro();
-    c.mirar(centro.x, centro.y, zoom * k);
-    setZoom((z) => z * k);
+    const z = limitarZoom(zoom * k);
+    c.mirar(centro.x, centro.y, z);
+    setZoom(z);
   };
 
   // ── Subir un mapa (el DM): va a Recursos, en la carpeta Atlas, y entra en el atlas ──
@@ -175,7 +179,9 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
   const autorTexto = (m: MarcaAtlas) => (m.autor === 'dm' ? 'Del DM' : `De ${primerNombre(estado.personajes.find((p) => p.id === m.autor)?.nombre ?? 'otro personaje')}`);
 
   const opcionesMarca = (m: MarcaAtlas): OpcionMenu[] => {
+    // El menú tapa el letrero de la marca: lo que decía va aquí (en pantalla táctil es la única forma de leerlo)
     const o: OpcionMenu[] = [{ titulo: m.nombre }];
+    if (m.resumen) o.push({ nodo: <p className="at-menu-resumen">{m.resumen}</p> });
     if (!rol || !puedeTocarMarca(m, rol)) {
       o.push({ texto: `${autorTexto(m)}: solo la cambia quien la puso`, icono: UI.persona, onClick: () => {}, desactivada: true });
       return o;
@@ -193,8 +199,8 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
   const opcionesMapa: OpcionMenu[] = mapa ? [
     { texto: 'Cambiar el nombre', icono: UI.lapiz, onClick: () => setDialogo({ tipo: 'mapa', mapa, nombre: mapa.nombre }) },
     {
-      texto: 'Quitar del atlas', icono: UI.papelera, peligro: true, onClick: () => {
-        if (window.confirm(`¿Quitar «${mapa.nombre}» del atlas con sus marcas? La imagen sigue en Recursos.`)) hacer({ tipo: 'borrar-mapa-atlas', mapaId: mapa.id });
+      texto: 'Quitar del atlas', icono: UI.papelera, peligro: true, onClick: async () => {
+        if (await preguntar({ titulo: `¿Quitar «${mapa.nombre}» del atlas?`, texto: 'Se quita con todas sus marcas. La imagen sigue en Recursos.', confirmar: 'Quitar el mapa', peligro: true })) hacer({ tipo: 'borrar-mapa-atlas', mapaId: mapa.id });
       },
     },
   ] : [];
@@ -209,15 +215,15 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
           aria-label={`${m.nombre} · ${nombreEstado(m.estado)}${m.secreta ? ' · secreta' : ''}`}
           onPointerEnter={() => setEncima(m.id)} onPointerLeave={() => setEncima((x) => (x === m.id ? null : x))}
           onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => { e.stopPropagation(); setEncima(m.id); menu(e, opcionesMarca(m)); }}
-          onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); menu(e, opcionesMarca(m)); }}
+          onClick={(e) => { e.stopPropagation(); setEncima(null); menu(e, opcionesMarca(m)); }}
+          onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setEncima(null); menu(e, opcionesMarca(m)); }}
         >
           <span className="at-sello"><svg viewBox="0 0 512 512" aria-hidden="true"><path d={ICONO_MARCA[m.icono]} /></svg></span>
           {encima === m.id && (
             <span className="at-aviso" role="tooltip">
               <b>{m.nombre}</b>
               {m.resumen && <span>{m.resumen}</span>}
-              <small>{nombreEstado(m.estado)}{m.secreta ? ' · secreta: solo la ves tú' : ''} · {autorTexto(m).toLowerCase()}</small>
+              <small>{nombreEstado(m.estado)}{m.secreta ? ' · secreta: solo la ves tú' : ''} · {autorTexto(m).replace(/^D/, 'd')}</small>
             </span>
           )}
         </button>
@@ -279,9 +285,9 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
         {mapa && imagen && (
           <>
             <div className="at-zoom" role="group" aria-label="Zoom">
-              <button type="button" className="at-placa" onClick={() => zoomPor(ZOOM_PASO)} aria-label="Acercar" title="Acercar"><Icono d={UI.mas} /></button>
-              <output className="at-cifra">{Math.round(zoom * 100)} %</output>
               <button type="button" className="at-placa" onClick={() => zoomPor(1 / ZOOM_PASO)} aria-label="Alejar" title="Alejar"><Icono d={UI.menos} /></button>
+              <output className="at-cifra">{Math.round(zoom * 100)} %</output>
+              <button type="button" className="at-placa" onClick={() => zoomPor(ZOOM_PASO)} aria-label="Acercar" title="Acercar"><Icono d={UI.mas} /></button>
               <button type="button" className="at-placa" onClick={() => control.current?.encuadrar()} title="Ver el mapa entero">Centrar</button>
             </div>
             <p className="at-ayuda">
@@ -344,11 +350,12 @@ function DialogoMarca({ titulo, inicial, esDm, onGuardar, onCancelar }: {
   const [colorAMano, setColorAMano] = useState(!!inicial);
   const vale = !!d.nombre.trim();
   const guardar = () => { if (vale) onGuardar(d, secreta); };
+  useEscape(onCancelar);
 
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="atm-t" className="panel dialogo at-ventana" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="atm-t" className="panel dialogo at-ventana">
         <Esquinas />
         <header><h2 id="atm-t">{titulo}</h2></header>
 
@@ -421,10 +428,11 @@ function DialogoMarca({ titulo, inicial, esDm, onGuardar, onCancelar }: {
 function DialogoNombreMapa({ inicial, nuevo, onGuardar, onCancelar }: { inicial: string; nuevo: boolean; onGuardar: (n: string) => void; onCancelar: () => void }) {
   const [nombre, setNombre] = useState(inicial);
   const vale = !!nombre.trim();
+  useEscape(onCancelar);
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="atn-t" className="panel dialogo at-ventana estrecho" onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="atn-t" className="panel dialogo at-ventana estrecho">
         <Esquinas />
         <header><h2 id="atn-t">{nuevo ? 'Mapa nuevo' : 'Nombre del mapa'}</h2></header>
         <label className="at-campo">

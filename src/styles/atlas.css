@@ -114,3 +114,4 @@
 .at-secreta { display: flex; align-items: center; gap: 10px; font: 16px var(--f-datos); color: var(--fx-apagado); cursor: pointer; }
 .at-secreta b { color: var(--fx-oro-claro); }
 .at-secreta input { width: 18px; height: 18px; accent-color: var(--fx-a300); }
+.at-menu-resumen { margin: 0; max-width: 260px; font: 14px/1.4 var(--f-datos); color: var(--texto-2); }

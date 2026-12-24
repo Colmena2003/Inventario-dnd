@@ -112,6 +112,9 @@ img[src*="/compendio/magicos/"] { object-fit: contain !important; }
 .btn.pri { color: var(--t-1a1206); background: linear-gradient(180deg, var(--t-f0d38a), var(--t-c49a45)); border: 1px solid var(--t-f6e2a8); box-shadow: 0 0 0 1px var(--t-3a2a0e), 0 0 20px rgb(from var(--t-e2c27a) r g b / .3); }
 .btn.sec { color: var(--t-d8ccb3); background: var(--t-0f0c0a); border: 1px solid var(--borde); }
 input[type=range] { accent-color: var(--t-d9b05a); }
+/* Lo que pinta el navegador (casillas, listas, flechas de los números), en oscuro: las casillas sin marcar salían blancas */
+:where(input, select, textarea) { color-scheme: dark; }
+:where(input[type=checkbox], input[type=radio]) { accent-color: var(--t-d9b05a); }
 :focus-visible { outline: 2px solid var(--oro-claro); outline-offset: 2px; }
 /* La ventana recibe el foco al abrirse (useEscape): el aro va en sus botones, no en ella */
 [aria-modal='true']:focus { outline: none; }

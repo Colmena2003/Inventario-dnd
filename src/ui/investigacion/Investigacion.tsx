@@ -26,6 +26,7 @@ import { aMundo, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Cama
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
+import { useEscape } from '../Dialogos';
 import { useDetalle } from '../detalleCtx';
 import { UI } from '../iconos';
 import { ICONOS, JUEGO } from '../iconosJuego';
@@ -1390,11 +1391,11 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, mira, sitio, arras
 // ── Diálogos ────────────────────────────────────────────────────
 
 function Dialogo({ titulo, ancho, onCancelar, children }: { titulo: string; ancho?: number; onCancelar: () => void; children: React.ReactNode }) {
+  useEscape(onCancelar);
   return (
     <Capa>
       <div className="velo" onClick={onCancelar} />
-      <section role="dialog" aria-modal="true" aria-label={titulo} className="panel dialogo inv-dialogo" style={ancho ? { width: ancho } : undefined}
-        onKeyDown={(e) => { if (e.key === 'Escape') onCancelar(); }}>
+      <section role="dialog" aria-modal="true" aria-label={titulo} className="panel dialogo inv-dialogo" style={ancho ? { width: ancho } : undefined}>
         <Esquinas />
         <header><h2>{titulo}</h2></header>
         {children}
@@ -1691,10 +1692,11 @@ function VerEnGrande({ pieza: p, estado, mira, onCerrar, onAbrir }: { pieza: Pie
   const ficha = p.enlace ? fichaDe(estado, p.enlace, mira) : null;
   const imagen = p.tipo === 'imagen' ? p.imagenUrl : ficha?.imagenUrl;
   const titulo = p.aMedias ? (p.titulo || 'Por descubrir') : tituloPieza(estado, p, mira);
+  useEscape(onCerrar);
   return (
     <Capa>
       <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-label={titulo} className={`inv-grande ${p.tipo}${p.estado ? ` ${p.estado}` : ''}`} onKeyDown={(e) => { if (e.key === 'Escape') onCerrar(); }}>
+      <section role="dialog" aria-modal="true" aria-label={titulo} className={`inv-grande ${p.tipo}${p.estado ? ` ${p.estado}` : ''}`}>
         <div className="sello-grande"><SelloLacre sello={p.sello} tam={70} /></div>
         {imagen && <div className="marco"><img src={imagen} alt="" /></div>}
         <div className="texto">

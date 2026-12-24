@@ -27,7 +27,8 @@ import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
 import { VentanaBase } from '../ElegirBase';
 import { UI } from '../iconos';
-import { Esquinas, Icono, ImagenObjeto } from '../piezas';
+import { CANDADO, Esquinas, Icono, ImagenObjeto } from '../piezas';
+import { preguntar } from '../preguntar';
 
 /** Una línea del género mientras se edita: el artículo, si es secreto (solo trastienda) y dónde va. */
 interface Linea extends Articulo { secreto?: boolean; dentro?: boolean }
@@ -183,8 +184,8 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     avisar(`${nombre.trim()}: ${t ? 'guardada' : 'creada'}`);
     onCerrar();
   };
-  const borrar = () => {
-    if (!t || !confirm(`¿Quitar la tienda ${t.nombre}? Sus tratos abiertos se cancelan.`)) return;
+  const borrar = async () => {
+    if (!t || !(await preguntar({ titulo: `¿Quitar ${t.nombre}?`, texto: 'La tienda desaparece y sus tratos abiertos se cancelan.', confirmar: 'Quitar la tienda', peligro: true }))) return;
     if (!hacerTiendas({ tipo: 'borrar-tienda', tiendaId: t.id })) onCerrar();
   };
 
@@ -307,7 +308,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                   <input type="number" min={0} step="0.1" aria-label={`Precio de ${a.datos.nombre}`} value={a.precioPo} onChange={(e) => cambiar(a.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
                   <input type="number" min={0} placeholder="sin límite" aria-label={`Existencias de ${a.datos.nombre}`} value={a.quedan ?? ''} onChange={(e) => cambiar(a.id, { quedan: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} />
                   <input type="number" min={0} placeholder="—" title="Cada día nuevo del reloj vuelve a haber al menos tantos" aria-label={`Reposición diaria de ${a.datos.nombre}`} value={a.repone ?? ''} onChange={(e) => cambiar(a.id, { repone: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} />
-                  {a.secreto ? <span className="tn-secreto">🔒 Trastienda</span> : (
+                  {a.secreto ? <span className="tn-secreto"><Icono d={CANDADO} size={13} /> Trastienda</span> : (
                     <select aria-label={`Dónde va ${a.datos.nombre}`} value={a.dentro ? 'dentro' : 'fuera'} onChange={(e) => cambiar(a.id, { dentro: e.target.value === 'dentro' })}>
                       <option value="fuera">Estantería</option><option value="dentro">Trastienda</option>
                     </select>

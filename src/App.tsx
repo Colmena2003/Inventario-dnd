@@ -32,6 +32,7 @@ import { BotonViaje } from './ui/BotonViaje';
 import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
 import { AtajosCantidad } from './ui/Contador';
+import { Preguntas } from './ui/preguntar';
 import { primerNombre } from './domain/reglas';
 import { igualDatos } from './domain/igual';
 
@@ -395,6 +396,7 @@ export default function App() {
             {/* La música de la mesa: suena en las dos webs, aunque se ponga desde la Mesa */}
             {herramientas.musica && <Suspense fallback={null}><ReproductorMusica /></Suspense>}
             <AtajosCantidad />
+            <Preguntas />
             {party && <DialogoParty onCerrar={cerrarParty} avisar={avisar} nueva={recien} />}
           </MenuProvider>
           </TooltipProvider>

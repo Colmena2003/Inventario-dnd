@@ -12,6 +12,7 @@ import { nuevoId } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
 import { cuartos, useDibujoForma, type FormaPincel } from './NieblaMesa';
 import type { Rejilla } from './Trazos';
+import { preguntar } from '../preguntar';
 
 /** Lo elegido en la paleta de figuras: se queda mientras dure la sesión. */
 export interface OpcionesFigura { forma: FormaPincel; r: number; color: string; opacidad: number; borde: boolean }
@@ -112,8 +113,8 @@ export function PaletaFiguras({ escenaId }: { escenaId: string }) {
   const figuras = escenasDe(estado).find((x) => x.id === escenaId)?.figuras ?? [];
   const editar = (f: FiguraMesa, cambios: { color?: string; opacidad?: number; borde?: boolean }) =>
     hacerMesa({ tipo: 'figura-editar', escenaId, figuraId: f.id, cambios });
-  const borrarTodas = () => {
-    if (!window.confirm('¿Borrar todas las figuras de esta escena? (Ctrl+Z las recupera)')) return;
+  const borrarTodas = async () => {
+    if (!(await preguntar({ titulo: '¿Borrar todas las figuras?', texto: 'Las de esta escena. Con Ctrl+Z se recuperan.', confirmar: 'Borrar las figuras' }))) return;
     hacerMesa({ tipo: 'figura-quitar', escenaId });
   };
   return (
