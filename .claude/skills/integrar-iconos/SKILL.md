@@ -1,6 +1,6 @@
 ---
 name: integrar-iconos
-description: Integra en la app una hoja de iconos hecha con ChatGPT (conjuros, condiciones u otro tipo). Úsala cuando la dueña pase una imagen con varios iconos y pida meterlos, integrarlos o cortarlos, por ejemplo «hoja 2 de conjuros» o «condiciones: ensangrentado, concentracion, sorprendido».
+description: Integra en la app una hoja de iconos hecha con ChatGPT (conjuros, condiciones, subclases u otro tipo). Úsala cuando la dueña pase una imagen con varios iconos y pida meterlos, integrarlos o cortarlos, por ejemplo «hoja 2 de conjuros» o «condiciones: ensangrentado, concentracion, sorprendido».
 ---
 
 # Integrar una hoja de iconos
@@ -23,6 +23,7 @@ npx tsx scripts/iconos/cortar.ts fuentes/iconos/<imagen> <tipo> [opciones]
 |---|---|---|---|---|
 | `conjuros` | `--hoja N`: los 16 de `scripts/iconos/orden.json` que tocan | rejilla 4×4, aislando cada icono de sus vecinos | `fuentes/iconos/cortados/<slug>.webp`, 256 px transparente, encuadrado por su contorno | `npx tsx scripts/iconos/subir.ts` (sube y apunta en `propios.json`; necesita `.env`) y `npx tsx scripts/importar-5etools.ts --escribir conjuros` (sin `--escribir` no guarda nada) |
 | `condiciones` | las 14 condiciones + agotamiento | busca los iconos | `src/assets/condiciones/<slug>.webp`, 96 px transparente | nada: `IconoCondicion.tsx` los carga solos por nombre |
+| `subclases` | ninguno: `--nombres "Oath of Glory"` | un icono por imagen, sobre negro (hoja: `--rejilla 3x2`, si ninguno se sale de su casilla) | `src/assets/subclases/<slug>.webp`, 192 px, opaco por dentro | nada: `iconosSubclase.ts` los carga solos; si 2014 y 2024 la llaman distinto, el archivo lleva el nombre de 2014 y el otro va en `MISMA` |
 
 - Los nombres de archivo salen de `slugIcono`: minúsculas, sin tildes y con guiones («Concentración» → `concentracion`).
 - `--nombres a,b,c` manda sobre los nombres por defecto (orden: izquierda a derecha, arriba abajo). Úsalo siempre que
@@ -60,6 +61,9 @@ la dueña, publicar.
 - Condiciones: `src/ui/IconoCondicion.tsx` (`IconoCondicion` por id, `imagenCondicion(nombre)` por nombre). Se usan en la
   ficha (`Individual.tsx`, `PopCondicion.tsx`), el editor (`EditorPersonaje.tsx`), los retratos (`Marco.tsx`) y el
   compendio (`Dibujo` en `compendioPiezas.tsx`). Un estado nuevo (Concentración…) solo necesita su archivo.
+
+- Subclases: `src/ui/iconosSubclase.ts`. Se ven al elegirla (creador y subida de nivel), en el compendio, junto a la clase en la
+  ficha y en el inventario grupal, y en el medallón de la barra de la Mesa.
 
 ## Un tipo nuevo
 
