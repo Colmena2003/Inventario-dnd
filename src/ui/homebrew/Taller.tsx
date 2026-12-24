@@ -244,12 +244,14 @@ const ZONAS: Record<Zona, { nombre: string; icono: string }> = {
   niveles: { nombre: 'Niveles y rasgos', icono: 'level-up' }, subclases: { nombre: 'Subclases', icono: 'generic-feature' },
 };
 
-export function Taller({ inicial, cat, otras = [], nivel, madre, accion = 'Guardar', onGuardar, onCerrar }: {
+export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, accion = 'Guardar', onGuardar, onCerrar }: {
   inicial: Def; cat: Catalogo | null;
   /** Nombres que ya están cogidos. */
   otras?: string[];
   /** Se abre por este nivel (al subir). */
   nivel?: number;
+  /** Se abre por este rasgo, opción o recurso, suyo o de una de sus subclases. */
+  rasgo?: string;
   /** La clase casera a la que pertenece esta subclase: sus recursos y su tabla valen también aquí. */
   madre?: ClaseCasera;
   accion?: string;
@@ -258,9 +260,14 @@ export function Taller({ inicial, cat, otras = [], nivel, madre, accion = 'Guard
   onCerrar: () => void;
 }) {
   const [c, setC] = useState<Def>(inicial);
-  const [zona, setZona] = useState<Zona>(nivel ? 'niveles' : 'quien');
-  const [abierto, setAbierto] = useState<Abierto>(null);
-  const [sub, setSub] = useState<SubclaseCasera | null>(null);
+  const [zona, setZona] = useState<Zona>(abre && inicial.recursos?.some((x) => x.id === abre) ? 'recursos' : nivel || abre ? 'niveles' : 'quien');
+  const [abierto, setAbierto] = useState<Abierto>(() => {
+    if (!abre) return null;
+    if (inicial.rasgos.some((x) => x.id === abre)) return { tipo: 'rasgo', id: abre };
+    const e = inicial.elecciones?.find((x) => x.opciones.some((o) => o.id === abre));
+    return e ? { tipo: 'opcion', de: e.id, id: abre } : null;
+  });
+  const [sub, setSub] = useState<SubclaseCasera | null>(() => (abre && esClaseCasera(inicial) && inicial.subclases?.find((s) => [...s.rasgos, ...(s.recursos ?? []), ...(s.elecciones ?? []).flatMap((x) => x.opciones)].some((x) => x.id === abre)) || null));
   const [saliendo, setSaliendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -361,7 +368,7 @@ export function Taller({ inicial, cat, otras = [], nivel, madre, accion = 'Guard
           )}
         </footer>
       </section>
-      {sub && clase && <Taller inicial={sub} cat={cat} madre={clase} otras={(clase.subclases ?? []).filter((x) => x.id !== sub.id).map((x) => x.nombre)} accion="Guardar subclase" onCerrar={() => setSub(null)} onGuardar={(x) => { const l = clase.subclases ?? []; poner({ subclases: l.some((y) => y.id === x.id) ? conId(l, x as SubclaseCasera) : [...l, x as SubclaseCasera], ...(clase.nivelSubclase ? {} : { nivelSubclase: 3 }) }); setSub(null); }} />}
+      {sub && clase && <Taller inicial={sub} rasgo={abre} cat={cat} madre={clase} otras={(clase.subclases ?? []).filter((x) => x.id !== sub.id).map((x) => x.nombre)} accion="Guardar subclase" onCerrar={() => setSub(null)} onGuardar={(x) => { const l = clase.subclases ?? []; poner({ subclases: l.some((y) => y.id === x.id) ? conId(l, x as SubclaseCasera) : [...l, x as SubclaseCasera], ...(clase.nivelSubclase ? {} : { nivelSubclase: 3 }) }); setSub(null); }} />}
     </>
   );
 }

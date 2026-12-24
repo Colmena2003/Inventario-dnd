@@ -173,7 +173,7 @@ button.hb-chapa:hover { border-color: var(--oro); background: var(--fx-cuero-alt
 .hb-lista { width: 100%; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
 .hb-lista li { display: flex; align-items: center; gap: 8px; }
 .hb-lista .hb-chapa { flex: 1; min-width: 0; }
-.hb-lista .hb-acciones { margin: 0; }
+.hb-tres .hb-acciones { margin: 0; }
 
 /* En la subida de nivel y en el creador */
 .hb-escribe { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border: 1px dashed var(--sn-clase, var(--oro)); background: rgb(from var(--sn-clase, #c8a24a) r g b / .1); }

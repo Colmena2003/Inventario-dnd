@@ -16,14 +16,18 @@ import { esClaseCasera, Taller } from './Taller';
 
 type Def = ClaseCasera | SubclaseCasera;
 
-export function ConHomebrew({ suyas, cat, onGuardar, children }: {
+export function ConHomebrew({ suyas, cat, onGuardar, directo, onCerrar, children }: {
   suyas: Partial<Pick<Personaje, 'clasesCaseras' | 'subclasesCaseras'>>; cat: Catalogo | null;
   /** Devuelve el motivo si no se puede. */
   onGuardar: (c: Def, nueva: boolean) => string | null | void;
-  children: ReactNode;
+  /** Se abre ya por este rasgo de esa clase o subclase, y al cerrar el taller se cierra todo. */
+  directo?: { c: Def; rasgo: string };
+  onCerrar?: () => void;
+  children?: ReactNode;
 }) {
-  const [taller, setTaller] = useState<{ c: Def; nivel?: number; nueva: boolean } | null>(null);
+  const [taller, setTaller] = useState<{ c: Def; nivel?: number; rasgo?: string; nueva: boolean } | null>(directo ? { ...directo, nueva: false } : null);
   const [traer, setTraer] = useState<{ deClase?: string } | null>(null);
+  const cerrar = () => { setTaller(null); if (directo) onCerrar?.(); };
   const api = useMemo<ApiHomebrew>(() => ({
     clase: (id, nivel) => { const c = suyas.clasesCaseras?.find((x) => x.id === id); setTaller({ c: c ?? claseCaseraVacia(nuevoIdCasero), nivel, nueva: !c }); },
     subclase: (deClase, id) => { const c = suyas.subclasesCaseras?.find((x) => x.id === id); setTaller({ c: c ?? subclaseCaseraVacia(nuevoIdCasero, deClase), nueva: !c }); },
@@ -35,7 +39,7 @@ export function ConHomebrew({ suyas, cat, onGuardar, children }: {
   return (
     <CtxHomebrew.Provider value={api}>
       {children}
-      {taller && <Taller key={taller.c.id} inicial={taller.c} nivel={taller.nivel} cat={cat} otras={otras} accion={taller.nueva ? 'Guardar y usarla' : 'Guardar'} onCerrar={() => setTaller(null)} onGuardar={(c) => { const m = onGuardar(c, taller.nueva); if (m) return m; setTaller(null); }} />}
+      {taller && <Taller key={taller.c.id} inicial={taller.c} nivel={taller.nivel} rasgo={taller.rasgo} cat={cat} otras={otras} accion={taller.nueva ? 'Guardar y usarla' : 'Guardar'} onCerrar={cerrar} onGuardar={(c) => { const m = onGuardar(c, taller.nueva); if (m) return m; cerrar(); }} />}
       {traer && <Traer deClase={traer.deClase} suyas={suyas} onCerrar={() => setTraer(null)} onTraer={(c) => { setTraer(null); setTaller({ c, nueva: true }); }} />}
     </CtxHomebrew.Provider>
   );

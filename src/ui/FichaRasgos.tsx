@@ -9,6 +9,7 @@ import type { BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { describirMecanica } from '../domain/mecanicasRasgo';
+import { duenoCasero } from '../domain/rasgosCaseros';
 import { nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -72,7 +73,7 @@ export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
         ) : enEdicion ? (
           <EditorHabilidad key={enEdicion.id} p={p} h={enEdicion} onHecho={() => setEditando(null)} vecinos={vecinosDe(visibles, enEdicion.id)} />
         ) : actual ? (
-          <Detalle key={actual.id} p={p} x={actual} bonos={bonos} acciones={acciones} nivelPj={nivelPj} onEditar={() => (actual.casero && !actual.casero.dueno ? editorPj.homebrew(p, actual.id) : setEditando(actual.id))} />
+          <Detalle key={actual.id} p={p} x={actual} bonos={bonos} acciones={acciones} nivelPj={nivelPj} onEditar={() => (actual.casero && (!actual.casero.dueno || duenoCasero(p, actual.casero.dueno)) ? editorPj.homebrew(p, actual.id) : setEditando(actual.id))} />
         ) : (
           <div className="rg-sin">
             <Icono d={UI.estrella} size={40} />

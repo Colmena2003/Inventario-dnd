@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { adoptarCasera, faltaEnCasera, guardarCasera, motivoQuitarCasera, motivoRasgoCasero, quitarCasera } from '../../domain/clasesCaseras';
 import { claseDelCompendio } from '../../domain/subclases';
-import { mecanicaDeRasgo, rasgoEnFicha } from '../../domain/rasgosCaseros';
+import { duenoCasero, mecanicaDeRasgo, rasgoEnFicha } from '../../domain/rasgosCaseros';
 import { nuevoId } from '../../domain/reglas';
 import { validarHabilidad } from '../../domain/habilidades';
 import { ajustarUsosPorNivel } from '../../domain/rasgosAuto';
@@ -26,7 +26,7 @@ import '../../styles/homebrew.css';
 
 const ids = () => nuevoId('h');
 
-/** `abre`: un rasgo suelto (su id, o «nuevo») o la clase o subclase casera de la que viene. */
+/** `abre`: el id de uno de sus rasgos (el de una clase homebrew se abre en el taller de su clase), o «nuevo». */
 export function VentanaHomebrew({ p: abierto, abre, onCerrar, onAviso }: { p: Personaje; abre?: string; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, ponerFichaCalculada } = useCofre();
   const p = estado.personajes.find((x) => x.id === abierto.id) ?? abierto;
@@ -41,6 +41,8 @@ export function VentanaHomebrew({ p: abierto, abre, onCerrar, onAviso }: { p: Pe
     return m;
   };
   const suelto = rasgo === 'nuevo' ? undefined : p.habilidades?.find((h) => h.id === rasgo);
+  const dueno = duenoCasero(p, suelto?.casero?.dueno);
+  if (dueno) return <ConHomebrew suyas={p} cat={cat} onGuardar={guardar} directo={{ c: dueno.clase ?? dueno.def, rasgo: suelto!.casero!.rasgo! }} onCerrar={onCerrar} />;
   if (rasgo) return <RasgoSuelto p={p} h={suelto} cat={cat} onCerrar={() => (abre ? onCerrar() : setRasgo(null))} onAviso={onAviso} />;
   return (
     <ConHomebrew suyas={p} cat={cat} onGuardar={guardar}>

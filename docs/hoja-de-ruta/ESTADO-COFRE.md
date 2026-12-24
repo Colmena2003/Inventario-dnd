@@ -48,6 +48,19 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Clases, subclases y rasgos homebrew del jugador
+Rama `claude/project-thread-4ahne0`. **Sin SQL** (va en `Personaje.clasesCaseras` y `subclasesCaseras`, con `cambiar-ficha`). La pantalla se hizo
+sin hoja previa en `diseno/`: la dueña la ve en las capturas del PR.
+- **Reglas:** `tiposCasero`, `formulaCasera`, `clasesCaseras`, `rasgosCaseros`, `recetaCasera`, `piezasCaseras`, con `clasesCaseras.test.ts` en las dos
+  ediciones. La clase casera entra en el catálogo como una más (`conCaseras`), así que creador, subida, bajada, rehacer y multiclase son los de siempre.
+  Sus acciones salen como receta de `rasgosAuto`: barra, objetivos, áreas y salvaciones.
+- **Pantalla:** `src/ui/homebrew/` (`Taller` la clase, `EditorRasgo` el rasgo, `VentanaHomebrew` desde la ficha, `ConHomebrew` para abrir el taller
+  desde el creador y la subida) y `styles/homebrew.css`. Los iconos del juego se guardan como `bg3:<archivo>` en `icono`, porque su dirección cambia en cada publicación.
+- **Dos modos** (`modo`): `entera` gana lo escrito; `poco` pide en cada subida qué se gana en ese nivel.
+- **Una casera no hereda por su nombre** lo de una del manual (`clasesDeRegla`; `cuentaComo` si se quiere), y un rasgo suyo llamado «Colmillos» no toca el ataque desarmado.
+- **Queda a mano:** cambiar el dado de golpe de una clase con la que ya se juega no rehace los PV; un rasgo que no encaje en ninguna pieza se queda en su texto;
+  las razas, los trasfondos y los conjuros homebrew no tienen taller (el conjuro ya se crea a mano en su editor).
+
 ### 2026-12-24 · Repaso general de la página
 Recorridas las doce pantallas del Cofre y sus ventanas, y la Mesa, como DM y como jugador, midiendo lo cortado, lo tapado y lo lento.
 - **Fondo en espejo.** El `backdrop-filter` del velo, con el lienzo escalado, repetía el fondo del revés. Quitado (`app.css`, `mesa.css`);
