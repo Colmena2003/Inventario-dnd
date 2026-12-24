@@ -37,6 +37,8 @@
 .rpnj-quien-ve input { accent-color: var(--oro); }
 .rpnj-pjs { display: flex; flex-wrap: wrap; gap: 6px 16px; padding-left: 24px; }
 /* Formulario */
+.editor.editor-criatura.rpnj-editor .ed-cuerpo { grid-template-columns: minmax(0, 1fr); }
+.editor.editor-criatura.rpnj-editor .ed-pie { justify-content: flex-end; }
 .rpnj-retrato { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .rpnj-foto { width: 120px; height: 120px; padding: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--t-5e4c2c); border-radius: 50%; background: var(--t-0d0b09); color: var(--t-9d917b); cursor: pointer; font: 14px var(--f-datos); }
 .rpnj-foto img { width: 100%; height: 100%; object-fit: cover; }

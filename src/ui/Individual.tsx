@@ -488,8 +488,8 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
         </div>
       )}
 
-      <button type="button" className="pbtn equipo-cam" onClick={() => fichero.current?.click()}>
-        <Icono d={UI.camara} />Cambiar imagen del personaje
+      <button type="button" className="pbtn equipo-cam" title="Cambiar la imagen del personaje" onClick={() => fichero.current?.click()}>
+        <Icono d={UI.camara} />Cambiar imagen
       </button>
       <input
         ref={fichero} type="file" accept="image/*" hidden

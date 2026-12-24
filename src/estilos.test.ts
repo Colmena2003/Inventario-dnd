@@ -42,4 +42,14 @@ describe('Los estilos no se pisan', () => {
     const malas = CSS.filter((f) => f !== 'critico.css').flatMap((f) => reglas(f).filter(({ cuerpo }) => /\d(vh|dvh)\b/.test(cuerpo)).map(({ sel }) => `${f}: ${sel}`));
     expect(malas).toEqual([]);
   });
+
+  it('ninguna animación se define dos veces: la última pisa a las demás en toda la web', () => {
+    // «latido» era a la vez el punto de «Conectando…» y el de las novedades: el primero dejó de parpadear
+    const vistas = CSS.flatMap((f) => [...limpio(f).matchAll(/@keyframes\s+([\w-]+)/g)].map(([, n]) => n));
+    expect(vistas.filter((n, i) => vistas.indexOf(n) !== i)).toEqual([]);
+  });
+
+  it('nada difumina lo que tiene detrás: con el lienzo escalado, el fondo salía repetido en espejo', () => {
+    expect(CSS.flatMap((f) => reglas(f).filter(({ cuerpo }) => /backdrop-filter/.test(cuerpo)).map(({ sel }) => `${f}: ${sel}`))).toEqual([]);
+  });
 });
