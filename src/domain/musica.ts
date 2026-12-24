@@ -28,6 +28,12 @@ export interface Sonando {
 export interface MusicaMesa {
   listas: ListaMusica[];
   sonando?: Sonando;
+  /** La lista que suena sola al empezar un combate. */
+  combate?: string;
+  /** La lista de cada escena (id de la escena → id de la lista): suena sola al llevar al grupo allí. */
+  escenas?: Record<string, string>;
+  /** Lo que sonaba antes del combate y por qué segundo iba, para volver a ello al acabar. */
+  antes?: { listaId: string; cancionId: string; segundo: number };
 }
 
 export const LISTAS_MAX = 30;
@@ -55,7 +61,16 @@ export type CambioMusica =
    * navegador del Máster pide la siguiente; con dos pestañas abiertas, la segunda petición ya no hace nada).
    */
   | { op: 'siguiente'; trasDe?: string }
-  | { op: 'anterior' };
+  | { op: 'anterior' }
+  // ── Música automática: la pone sola el navegador del Máster (musicaAutomatica) ──
+  /** La lista del combate (null: ninguna). */
+  | { op: 'lista-combate'; listaId: string | null }
+  /** La lista de una escena (null: ninguna). */
+  | { op: 'lista-escena'; escenaId: string; listaId: string | null }
+  /** Pone la primera canción de esa lista, si no suena ya esa lista. `guardar`: apunta lo que sonaba para volver luego. */
+  | { op: 'empezar-lista'; listaId: string; guardar?: true }
+  /** Vuelve a lo que sonaba antes del combate, por donde iba. */
+  | { op: 'volver' };
 
 const SIN_MUSICA: MusicaMesa = { listas: [] };
 
@@ -149,7 +164,15 @@ export function motivoMusica(m: MusicaMesa | undefined, c: CambioMusica): string
     case 'parar':
     case 'siguiente':
     case 'anterior':
+    case 'volver':
       return null;
+    case 'lista-combate':
+      return c.listaId === null || mu.listas.some((l) => l.id === c.listaId) ? null : 'Esa lista ya no está';
+    case 'lista-escena':
+      if (!idValido(c.escenaId)) return 'Esa escena no vale';
+      return c.listaId === null || mu.listas.some((l) => l.id === c.listaId) ? null : 'Esa lista ya no está';
+    case 'empezar-lista':
+      return lista ? null : 'Esa lista ya no está';
     default:
       return 'Ese cambio de música no existe';
   }
@@ -172,7 +195,10 @@ export function cambiarMusica(m: MusicaMesa | undefined, c: CambioMusica, fecha:
   if (motivo) throw new Error(motivo);
   const mu = musicaDe(m);
   // `null` para: sin segundo argumento, lo que suena se queda como estaba
-  const conListas = (listas: ListaMusica[], sonando: Sonando | null | undefined = mu.sonando): MusicaMesa => (sonando ? { listas, sonando } : { listas });
+  const conListas = (listas: ListaMusica[], sonando: Sonando | null | undefined = mu.sonando): MusicaMesa => {
+    const { sonando: _s, listas: _l, ...resto } = mu;
+    return sonando ? { ...resto, listas, sonando } : { ...resto, listas };
+  };
   const conLista = (listaId: string, f: (l: ListaMusica) => ListaMusica) => mu.listas.map((l) => (l.id === listaId ? f(l) : l));
   const sonando = mu.sonando;
   switch (c.op) {
@@ -180,8 +206,17 @@ export function cambiarMusica(m: MusicaMesa | undefined, c: CambioMusica, fecha:
       return conListas([...mu.listas, { id: c.listaId, nombre: nombreLimpio(c.nombre, NOMBRE_LISTA_MAX), canciones: [] }]);
     case 'renombrar-lista':
       return conListas(conLista(c.listaId, (l) => ({ ...l, nombre: nombreLimpio(c.nombre, NOMBRE_LISTA_MAX) })));
-    case 'borrar-lista':
-      return conListas(mu.listas.filter((l) => l.id !== c.listaId), sonando?.listaId === c.listaId ? null : sonando);
+    case 'borrar-lista': {
+      const r = conListas(mu.listas.filter((l) => l.id !== c.listaId), sonando?.listaId === c.listaId ? null : sonando);
+      // Nada se queda apuntando a la lista borrada
+      if (r.combate === c.listaId) delete r.combate;
+      if (r.antes?.listaId === c.listaId) delete r.antes;
+      if (r.escenas) {
+        const escenas = Object.fromEntries(Object.entries(r.escenas).filter(([, l]) => l !== c.listaId));
+        if (Object.keys(escenas).length) r.escenas = escenas; else delete r.escenas;
+      }
+      return r;
+    }
     case 'anadir': {
       const titulo = nombreLimpio(c.titulo, TITULO_CANCION_MAX) || 'Canción de YouTube';
       return conListas(conLista(c.listaId, (l) => ({ ...l, canciones: [...l.canciones, { id: c.cancionId, video: c.video, titulo }] })));
@@ -210,6 +245,37 @@ export function cambiarMusica(m: MusicaMesa | undefined, c: CambioMusica, fecha:
     }
     case 'parar':
       return conListas(mu.listas, null);
+    case 'lista-combate': {
+      const { combate: _c, ...resto } = mu;
+      return c.listaId ? { ...resto, combate: c.listaId } : resto;
+    }
+    case 'lista-escena': {
+      const escenas = { ...(mu.escenas ?? {}) };
+      if (c.listaId) escenas[c.escenaId] = c.listaId; else delete escenas[c.escenaId];
+      const { escenas: _e, ...resto } = mu;
+      return Object.keys(escenas).length ? { ...resto, escenas } : resto;
+    }
+    case 'empezar-lista': {
+      const lista = mu.listas.find((l) => l.id === c.listaId)!;
+      if (sonando?.listaId === lista.id && sonando.pausa == null) return mu;
+      const primera = lista.canciones[0];
+      if (!primera) return mu;
+      const ahora = loQueSuena(mu);
+      const r = conListas(mu.listas, { listaId: lista.id, cancionId: primera.id, inicio: fecha });
+      if (c.guardar && ahora && ahora.sonando.pausa == null) {
+        r.antes = { listaId: ahora.lista.id, cancionId: ahora.cancion.id, segundo: Math.round(segundoActual(ahora.sonando, fecha) * 10) / 10 };
+      } else delete r.antes;
+      return r;
+    }
+    case 'volver': {
+      const a = mu.antes;
+      const { antes: _a, ...sin } = mu;
+      if (!a) return mu;
+      const sigue = mu.listas.find((l) => l.id === a.listaId)?.canciones.some((x) => x.id === a.cancionId);
+      if (!sigue) return sin;
+      const { sonando: _s, ...resto } = sin;
+      return { ...resto, sonando: { listaId: a.listaId, cancionId: a.cancionId, inicio: fecha - Math.round(a.segundo * 1000) } };
+    }
     case 'siguiente':
     case 'anterior': {
       const ahora = loQueSuena(mu);
@@ -219,4 +285,33 @@ export function cambiarMusica(m: MusicaMesa | undefined, c: CambioMusica, fecha:
       return conListas(mu.listas, { listaId: ahora.lista.id, cancionId: otra.id, inicio: fecha });
     }
   }
+}
+
+/** Cómo está la mesa para la música automática: si hay combate y en qué escena está el grupo. */
+export interface MomentoMesa {
+  combate: boolean;
+  escenaId?: string;
+}
+
+/**
+ * Lo que la música tiene que hacer sola al pasar la mesa de `antes` a `ahora` (o null): al empezar un combate, su lista
+ * (apuntando lo que sonaba); al acabarlo, volver a lo de antes o a la lista de la escena; al llevar al grupo a otra
+ * escena fuera de combate, la lista de esa escena. Lo lanza el navegador del Máster.
+ */
+export function musicaAutomatica(m: MusicaMesa | undefined, antes: MomentoMesa, ahora: MomentoMesa): CambioMusica | null {
+  const mu = musicaDe(m);
+  const conCanciones = (id: string | undefined) => (id && mu.listas.find((l) => l.id === id)?.canciones.length ? id : undefined);
+  const deEscena = conCanciones(ahora.escenaId ? mu.escenas?.[ahora.escenaId] : undefined);
+  if (!antes.combate && ahora.combate) {
+    const combate = conCanciones(mu.combate);
+    return combate ? { op: 'empezar-lista', listaId: combate, guardar: true } : null;
+  }
+  if (antes.combate && !ahora.combate) {
+    // Solo si sigue sonando la del combate: si el Máster ha puesto otra cosa, se respeta
+    if (!mu.combate || mu.sonando?.listaId !== mu.combate) return null;
+    if (mu.antes) return { op: 'volver' };
+    return deEscena ? { op: 'empezar-lista', listaId: deEscena } : { op: 'parar' };
+  }
+  if (!ahora.combate && antes.escenaId !== ahora.escenaId && deEscena) return { op: 'empezar-lista', listaId: deEscena };
+  return null;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
-import { cambiarMusica, loQueSuena, segundoActual, segundoDeEnlace, videoDeEnlace, type CambioMusica, type MusicaMesa } from './musica';
+import { cambiarMusica, loQueSuena, musicaAutomatica, segundoActual, segundoDeEnlace, videoDeEnlace, type CambioMusica, type MusicaMesa } from './musica';
 import { migrar } from './objetos';
 import { repartir } from './tablas';
 import type { Estado } from './tipos';
@@ -123,5 +123,63 @@ describe('la acción en la campaña', () => {
   it('una campaña de antes, sin música, sigue igual', () => {
     expect(base.party.musica).toBeUndefined();
     expect(loQueSuena(base.party.musica)).toBeNull();
+  });
+});
+
+describe('música automática', () => {
+  /** Taberna (l1) y Combate (lc), con la de combate elegida y Taberna como lista de la escena «e1». */
+  function preparada(): MusicaMesa {
+    let m = conTaberna();
+    m = cambiarMusica(m, { op: 'crear-lista', listaId: 'lc', nombre: 'Combate' }, 0);
+    m = cambiarMusica(m, { op: 'anadir', listaId: 'lc', cancionId: 'k1', video: 'kkkkkkkkkkk', titulo: 'Aceros' }, 0);
+    m = cambiarMusica(m, { op: 'lista-combate', listaId: 'lc' }, 0);
+    return cambiarMusica(m, { op: 'lista-escena', escenaId: 'e1', listaId: 'l1' }, 0);
+  }
+  const aplicar = (m: MusicaMesa, c: CambioMusica | null, fecha: number) => (c ? cambiarMusica(m, c, fecha) : m);
+
+  it('al empezar el combate suena su lista y al acabar vuelve por donde iba', () => {
+    let m = cambiarMusica(preparada(), { op: 'poner', listaId: 'l1', cancionId: 'c2' }, 0);
+    const empieza = musicaAutomatica(m, { combate: false, escenaId: 'e1' }, { combate: true, escenaId: 'e1' });
+    expect(empieza).toEqual({ op: 'empezar-lista', listaId: 'lc', guardar: true });
+    m = aplicar(m, empieza, 30_000);
+    expect(m.sonando).toEqual({ listaId: 'lc', cancionId: 'k1', inicio: 30_000 });
+    expect(m.antes).toEqual({ listaId: 'l1', cancionId: 'c2', segundo: 30 });
+    const acaba = musicaAutomatica(m, { combate: true, escenaId: 'e1' }, { combate: false, escenaId: 'e1' });
+    expect(acaba).toEqual({ op: 'volver' });
+    m = aplicar(m, acaba, 100_000);
+    expect(loQueSuena(m)?.cancion.id).toBe('c2');
+    expect(segundoActual(m.sonando!, 100_000)).toBe(30);
+    expect(m.antes).toBeUndefined();
+  });
+  it('sin nada sonando antes, al acabar el combate suena la lista de la escena', () => {
+    let m = preparada();
+    m = aplicar(m, musicaAutomatica(m, { combate: false, escenaId: 'e1' }, { combate: true, escenaId: 'e1' }), 1000);
+    expect(m.sonando?.listaId).toBe('lc');
+    m = aplicar(m, musicaAutomatica(m, { combate: true, escenaId: 'e1' }, { combate: false, escenaId: 'e1' }), 2000);
+    expect(m.sonando).toEqual({ listaId: 'l1', cancionId: 'c1', inicio: 2000 });
+  });
+  it('si el Máster cambió la música durante el combate, al acabar no se toca', () => {
+    let m = preparada();
+    m = aplicar(m, musicaAutomatica(m, { combate: false }, { combate: true }), 1000);
+    m = cambiarMusica(m, { op: 'poner', listaId: 'l1', cancionId: 'c3' }, 2000);
+    expect(musicaAutomatica(m, { combate: true }, { combate: false })).toBeNull();
+  });
+  it('llevar al grupo a una escena con lista la pone; a una sin lista, no cambia nada', () => {
+    const m = preparada();
+    expect(musicaAutomatica(m, { combate: false, escenaId: 'e2' }, { combate: false, escenaId: 'e1' })).toEqual({ op: 'empezar-lista', listaId: 'l1' });
+    expect(musicaAutomatica(m, { combate: false, escenaId: 'e1' }, { combate: false, escenaId: 'e2' })).toBeNull();
+    // Si ya suena esa lista, no vuelve a empezar
+    const sonando = cambiarMusica(m, { op: 'poner', listaId: 'l1', cancionId: 'c3' }, 5000);
+    expect(cambiarMusica(sonando, { op: 'empezar-lista', listaId: 'l1' }, 9000).sonando?.cancionId).toBe('c3');
+  });
+  it('sin lista de combate, empezar un combate no cambia la música', () => {
+    const m = cambiarMusica(preparada(), { op: 'lista-combate', listaId: null }, 0);
+    expect(m.combate).toBeUndefined();
+    expect(musicaAutomatica(m, { combate: false }, { combate: true })).toBeNull();
+  });
+  it('borrar una lista la quita del combate y de las escenas', () => {
+    const m = cambiarMusica(cambiarMusica(preparada(), { op: 'borrar-lista', listaId: 'lc' }, 0), { op: 'borrar-lista', listaId: 'l1' }, 0);
+    expect(m.combate).toBeUndefined();
+    expect(m.escenas).toBeUndefined();
   });
 });

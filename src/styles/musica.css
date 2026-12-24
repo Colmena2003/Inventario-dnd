@@ -91,6 +91,11 @@
 }
 .mus-anadir button:disabled { opacity: .6; cursor: wait; }
 
+.mus-auto { display: flex; flex-direction: column; gap: 6px; }
+.mus-auto label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--t-c9b88f); }
+.mus-auto label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mus-auto select { flex: none; width: 140px; padding: 4px 6px; font: 13px var(--f-datos); color: var(--t-eedcb0); background: #0b0907; border: 1px solid var(--t-3c311f); }
+.mus-auto select:focus { outline: none; border-color: var(--oro); }
 .mus-vol { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--t-33291a); }
 .mus-vol input[type="range"] { flex: 1; min-width: 0; accent-color: #c8a85e; }
 

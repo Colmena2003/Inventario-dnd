@@ -5,7 +5,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as KeyboardEventReact, type ReactNode } from 'react';
 import { usa } from '../../domain/herramientas';
-import { listaDe, loQueSuena, musicaDe, NOMBRE_LISTA_MAX, segundoActual, videoDeEnlace, type CambioMusica, type ListaMusica } from '../../domain/musica';
+import { escenaDe } from '../../domain/escenas';
+import { listaDe, loQueSuena, musicaAutomatica, musicaDe, type MomentoMesa, NOMBRE_LISTA_MAX, segundoActual, videoDeEnlace, type CambioMusica, type ListaMusica } from '../../domain/musica';
 import { useCofre } from '../../store/cofre';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
@@ -113,6 +114,17 @@ export function ReproductorMusica() {
   const puesta = useRef<string | null>(null);
   const ultimo = useRef({ ahora, esDm: rol?.tipo === 'dm', hacerMesa });
   ultimo.current = { ahora, esDm: rol?.tipo === 'dm', hacerMesa };
+
+  // Música automática (combate y escena): la cambia el navegador del Máster cuando cambia la mesa
+  const momento: MomentoMesa = { combate: !!estado.encuentro?.activo, escenaId: escenaDe(estado)?.id };
+  const antesMesa = useRef<MomentoMesa | null>(null);
+  useEffect(() => {
+    const previo = antesMesa.current;
+    antesMesa.current = momento;
+    if (!previo || rol?.tipo !== 'dm' || !usa(estado, 'musica')) return;
+    const c = musicaAutomatica(estado.party.musica, previo, momento);
+    if (c) hacerMesa({ tipo: 'musica', cambio: c });
+  }, [momento.combate, momento.escenaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Si ya se ha tocado la página, puede sonar sin pedir otro clic
   useEffect(() => { if (ahora && !rep.activado && yaTocada()) activar(); }, [ahora]);
@@ -358,9 +370,38 @@ function PanelMaster() {
       </div>
 
       {lista && <CancionesDe lista={lista} sonandoId={ahora?.lista.id === lista.id ? ahora.cancion.id : undefined} enPausa={enPausa} cambiar={cambiar} onBorrada={() => setListaId(undefined)} />}
+      <Automatica cambiar={cambiar} />
       {aviso && <span className="mus-error" role="alert">{aviso}</span>}
       <MiVolumen />
     </>
+  );
+}
+
+/** Qué lista suena sola al empezar un combate y en la escena del grupo. */
+function Automatica({ cambiar }: { cambiar: (c: CambioMusica) => boolean }) {
+  const { estado } = useCofre();
+  const musica = musicaDe(estado.party.musica);
+  if (!musica.listas.length) return null;
+  const escena = escenaDe(estado);
+  const opciones = musica.listas.map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>);
+  return (
+    <div className="mus-auto">
+      <span className="mus-titulo">Música automática</span>
+      <label>
+        <span>Al empezar un combate</span>
+        <select value={musica.combate ?? ''} onChange={(e) => cambiar({ op: 'lista-combate', listaId: e.target.value || null })}>
+          <option value="">No cambiar</option>{opciones}
+        </select>
+      </label>
+      {escena && (
+        <label>
+          <span title={escena.nombre}>En la escena «{escena.nombre}»</span>
+          <select value={musica.escenas?.[escena.id] ?? ''} onChange={(e) => cambiar({ op: 'lista-escena', escenaId: escena.id, listaId: e.target.value || null })}>
+            <option value="">No cambiar</option>{opciones}
+          </select>
+        </label>
+      )}
+    </div>
   );
 }
 
