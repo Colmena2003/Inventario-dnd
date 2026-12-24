@@ -15,6 +15,7 @@ import { hoja } from './hoja';
 import { rasgoRacial } from './pasivasRaza';
 import { norm } from './texto';
 import { cambiarPv } from './personajes';
+import { dadoDeGolpe, temporalesGanados } from './pasivasDote';
 import { descansar as descansarHambre, primerNombre } from './reglas';
 import type { EfectoTemporal, Estado, Personaje } from './tipos';
 import { aplicarRecarga, descansarEfectos, prepararRecarga, type Descanso, type PlanRecarga } from './uso';
@@ -54,13 +55,13 @@ const usadosDe = (grupos: GrupoDados[]) => {
 };
 
 
-/** Gasta (+1) o devuelve (−1) a mano un dado de golpe de ese tipo. Lanza un error si no quedan. */
-export function gastarDadoGolpe(e: Estado, personajeId: string, caras: number, delta: 1 | -1): Estado {
+/** Gasta (positivo) o devuelve (−1) a mano dados de golpe de ese tipo. Lanza un error si no quedan. */
+export function gastarDadoGolpe(e: Estado, personajeId: string, caras: number, delta: number): Estado {
   return fijar(e, personajeId, (p) => {
     const grupos = dadosGolpeDe(p);
     const g = grupos.find((x) => x.caras === caras);
     if (!g) throw new Error(`No tiene dados de golpe d${caras}`);
-    if (delta > 0 && g.usados >= g.total) throw new Error(`No le quedan dados de golpe d${caras}`);
+    if (delta > 0 && g.usados + delta > g.total) throw new Error(`No le quedan dados de golpe d${caras}`);
     g.usados = Math.max(0, g.usados + delta);
     return { ...p, dadosGolpeUsados: usadosDe(grupos) };
   });
@@ -98,8 +99,10 @@ export function tirarDadosGolpe(e: Estado, p: Personaje, gasto: GastoDados, gene
       let valor = generar(g.caras);
       // [2014] Black Blood Healing (verdan): «When you roll a 1 or 2 on any Hit Die … you can reroll the die and must use the new roll»
       if (sangreNegra && valor <= 2) valor = generar(g.caras);
-      dados.push({ tipo: `d${g.caras}`, valor });
-      cura += Math.max(min, valor + con);
+      // Durable (2014), Bloodlust, Boon of Bountiful Health (pasivasDote.ts)
+      const d = dadoDeGolpe(p, edicionPj(e, p), valor, g.caras, con, min);
+      dados.push({ tipo: `d${g.caras}`, valor: d.valor });
+      cura += d.cura;
     }
   }
   return dados.length ? { personajeId: p.id, dados, modificador: con * dados.length, cura } : null;
@@ -277,7 +280,7 @@ export function aplicarDescanso(e: Estado, plan: PlanDescanso): Estado {
   x = { ...x, personajes: x.personajes.map((p) => (hechos.includes(p.id) && p.efectos?.some((ef) => ef.invoca?.companero) ? { ...p, efectos: p.efectos.map((ef) => descansaCompanero(ef, tipo)) } : p)) };
   if (tipo === 'largo') x = hechos.reduce((y, id) => fijar(y, id, permitirCambioTrasDescanso), x);
   x = tipo === 'largo' ? descansoLargoPv(descansarAgotamiento(x, hechos), hechos) : plan.curas.reduce(aplicarCura, x);
-  for (const [id, n] of Object.entries(plan.temporales ?? {})) if (hechos.includes(id)) x = fijar(x, id, (p) => ({ ...p, pvTemporales: Math.max(p.pvTemporales ?? 0, n) }));
+  for (const [id, n] of Object.entries(plan.temporales ?? {})) if (hechos.includes(id)) x = fijar(x, id, (p) => ({ ...p, pvTemporales: Math.max(p.pvTemporales ?? 0, temporalesGanados(p, n)) }));
   if (plan.heroicas) x = darHeroica(x, plan.heroicas.filter((id) => hechos.includes(id)), 'descanso');
   return x;
 }

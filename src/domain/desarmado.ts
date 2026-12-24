@@ -123,8 +123,12 @@ export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarm
   const camorrista = tiene(CAMORRISTA);
   if (camorrista) {
     fuentes.push({ dado: '1d4', tipo: 'contundente', origen: camorrista.nombre });
-    if (edicion === '2024') notas.push(`${camorrista.nombre}: puede repetir los 1 en el dado de daño`);
+    if (edicion === '2024') notas.push(`${camorrista.nombre}: repite los 1 del dado de daño`);
   }
+
+  // Dragon Hide: garras retráctiles, «slashing damage equal to 1d4 + your Strength modifier»
+  const escamas = tiene(/^dragon hide$/);
+  if (escamas) fuentes.push({ dado: '1d4', tipo: 'cortante', origen: escamas.nombre });
 
   if (nivelMonje) {
     if (eq.conArmadura || eq.conEscudo) notas.push(`Sin Artes marciales: lleva ${eq.conArmadura ? 'armadura' : 'escudo'}`);

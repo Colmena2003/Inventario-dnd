@@ -2,6 +2,7 @@
 
 import { fijarGuarda, pvGuarda } from './guardas';
 import { hoja } from './hoja';
+import { curaDeMas, FORTITUD_USADA } from './pasivasDote';
 import { modificador, nivelTotal, nuevoId } from './reglas';
 import type { Estado, Personaje } from './tipos';
 
@@ -97,6 +98,14 @@ export function cambiarPv(e: Estado, id: string, delta: number, opciones: { resu
   if (guarda > 0) {
     const para = Math.min(guarda, -delta);
     return cambiarPv(fijarGuarda(e, id, guarda - para), id, delta + para, opciones);
+  }
+  // Boon of Fortitude: + su CON cada vez que se cura, una vez hasta su próximo turno
+  const mas = delta > 0 ? curaDeMas(e, p) : 0;
+  if (mas) {
+    delta += mas;
+    if (e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === id)) {
+      e = { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, efectos: [...(x.efectos ?? []), { id: `ef-fortitud-${id}`, nombre: FORTITUD_USADA, duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [] }] } : x)) };
+    }
   }
   const max = hoja(e, p).pvMax.total;
   const tempAntes = p.pvTemporales ?? 0;

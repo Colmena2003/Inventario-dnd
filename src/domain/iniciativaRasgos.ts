@@ -70,7 +70,7 @@ const n = (s: string) => sinAcentos(s).replace(/[’']/g, "'").replace(/\s+/g, '
 const slug = (s: string) => n(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** La edición de un rasgo: la del compendio si lo dice su id («…-2024…»), si no, la del personaje. */
-function edicionDeRasgo(h: Pick<HabilidadPj, 'compendioId'>, ed: Edicion): Edicion {
+export function edicionDeRasgo(h: Pick<HabilidadPj, 'compendioId'>, ed: Edicion): Edicion {
   const id = h.compendioId ?? '';
   if (/-2024(\b|-|:|$)/.test(id)) return '2024';
   if (/^(dote|clase|subclase|raza):/.test(id)) return '2014';

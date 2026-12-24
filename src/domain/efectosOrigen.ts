@@ -4,19 +4,19 @@
 // lo que se ofrece al recibir un golpe, en proteger.ts y contraataque.ts.
 
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
-import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, nota, primero, tiempo, ventaja } from './piezasRasgo';
-import { efectoHeroica } from './inspiracionHeroica';
+import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, golpe, hastaTurno, invisible, marca, nota, primero, temporales, tiempo, ventaja } from './piezasRasgo';
 import { PROTECTORES } from './pasivasNivel';
 import { total } from './dados';
 import { nivelTotal } from './reglas';
+import { tallaMayor } from './empuje';
 import { norm } from './texto';
 import { dragonDe, tieneMejora } from './elegirRaza';
 import { AGILIDAD_GASTADA, FORMA_BESTIAL } from './pasivasRaza';
+import { REGLAS_DOTES } from './efectosDotes';
 import type { Area } from './alcances';
-import type { Duracion, Modificador, Personaje, PlantillaEfecto } from './tipos';
+import type { Duracion, Modificador, Personaje } from './tipos';
 import { HORA, MINUTO } from './uso';
 
-/** Daño de más a quien se acaba de herir: va directo a la criatura, con sus resistencias. */
 /** Los efectos de Prestidigitation (2024) entre los que elige un aparato del gnomo de las rocas. */
 const APARATOS_2024: [string, string, string][] = [
   ['sensorial', 'Sensory Effect', 'hace chispas, una brisa, música suave o un olor'],
@@ -26,19 +26,10 @@ const APARATOS_2024: [string, string, string][] = [
   ['marca', 'Magic Mark', 'pone un color, una marca o un símbolo durante 1 hora'],
   ['creacion', 'Minor Creation', 'crea una baratija o una ilusión que cabe en la mano'],
 ];
-const golpe = (lema: string, dados: string, tipo?: string, ef?: PlantillaEfecto, mas: Partial<Parche> = {}): Parche =>
-  ({ lema, objetivos: 'enemigo', marca: true, dados, tipoDados: 'dano', ...(tipo ? { etiqueta: tipo } : {}), ...(ef ? { efecto: ef } : {}), ...mas });
-const temporales = (dados: string): Partial<Parche> => ({ dados, tipoDados: 'otra', etiqueta: 'PV temporales', temporales: true });
-const invisible = (nombre: string, lema: string, duracion: Duracion, ...notas: Modificador[]): Parche =>
-  estado(nombre, lema, duracion, notas, { condicionYo: 'Invisible', acabaAl: 'atacar-o-lanzar' });
 const vuelo = (nombre: string, duracion: Duracion, cuanto: string) => ({ hj }: ContextoRasgo): Parche => {
   const v = hj().velocidad.caminar.total;
   return estado(nombre, `Vuelas a ${v} pies durante ${cuanto}`, duracion, [{ objetivo: 'vel:volar', texto: 'caminar' }]);
 };
-const SIN_USOS = () => null;
-/** La mejor de las mentales: las dotes que dicen «the ability increased by this feat» no guardan cuál fue. */
-const mejorMental = ({ hj }: ContextoRasgo) => Math.max(hj().mod.int, hj().mod.sab, hj().mod.car);
-
 /** De qué color es el dracónido: el tipo de su linaje, por el nombre de su raza o por el que eligió (elegirRaza.ts). */
 const tipoDragon = (p: Personaje) => dragonDe(p)?.tipo;
 
@@ -53,14 +44,9 @@ const ICONO_ALIENTO: Record<string, string> = {
   'ácido': 'acid breath', 'relámpago': 'lightning breath', fuego: 'fire breath line', veneno: 'poison breath', 'frío': 'frost breath', radiante: 'dazzling breath', 'necrótico': 'generic necrotic',
 };
 
-/** Da Inspiración heroica (inspiracionHeroica.ts) a quien no la tenga. */
-const inspira = (lema: string, mas: Partial<Parche> = {}): Parche => ({ lema, objetivos: 'otro', sinAccion: true, cambio: 'Gana Inspiración heroica', efecto: efectoHeroica(), ...mas });
-/** [2024, FRHoF] Dragon's Terror: lo tienen el iniciado (acción) y, como adicional, Dragonscarred. */
-const terrorDragon = ({ p, pb, hj }: ContextoRasgo): Parche => ({
-  id: 'terror', texto: 'Terror de dragón', lema: 'Una criatura a 30 pies salva SAB o queda asustada hasta el final de tu próximo turno', objetivos: 'enemigo',
-  salvacion: { car: 'sab', cd: 8 + pb + hj().mod.sab, exito: 'no le afecta' }, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id),
-});
 const CONO_15: Area = { forma: 'cono', pies: 15 };
+const SIN_USOS = () => null;
+const mejorMental = ({ hj }: ContextoRasgo) => Math.max(hj().mod.int, hj().mod.sab, hj().mod.car);
 const cambiaForma = (lema: string, ...notas: string[]) => estado('Otra apariencia', lema, { tipo: 'indefinida' }, notas.map(nota));
 /** El perforante de su último mordisco, que es lo que se cura o suma: sale de la tirada del registro. */
 const ultimoMordisco = ({ e, p }: ContextoRasgo): number => {
@@ -226,7 +212,7 @@ const RAZAS: Regla[] = [
       const cd = 8 + hj().mod.con + pb;
       return [
         { id: 'enervante', texto: 'Aliento enervante', lema: 'Cono de 15 pies: salvan CON o quedan incapacitados hasta tu próximo turno', objetivos: 'enemigo', varias: true, area: CONO_15, salvacion: { car: 'con', cd, exito: 'no le afecta' }, condicion: 'Incapacitado', duracionFallo: hastaTurno('inicio', p.id) },
-        { id: 'repulsion', texto: 'Aliento de repulsión', lema: 'Cono de 15 pies: salvan FUE o los empujas 20 pies y caen', objetivos: 'enemigo', varias: true, area: CONO_15, salvacion: { car: 'fue', cd, exito: 'no le afecta' }, condicion: 'Derribado', pendiente: 'empuja 20 pies a quien falle.' },
+        { id: 'repulsion', texto: 'Aliento de repulsión', lema: 'Cono de 15 pies: salvan FUE o los empujas 20 pies y caen', objetivos: 'enemigo', varias: true, area: CONO_15, salvacion: { car: 'fue', cd, exito: 'no le afecta' }, condicion: 'Derribado', empuje: { pies: 20 } },
       ];
     },
   },
@@ -252,7 +238,7 @@ const RAZAS: Regla[] = [
       return [
         { id: 'otono', texto: 'Otoño', lema: `${salta}; hasta dos criaturas a 10 pies salvan SAB o quedan hechizadas 1 minuto`, objetivos: 'enemigo', varias: true, maxCriaturas: 2, salvacion, condicion: 'Hechizado', duracionFallo: tiempo(MINUTO) },
         { id: 'invierno', texto: 'Invierno', lema: `${salta}; antes, una criatura a 5 pies salva SAB o queda asustada`, objetivos: 'enemigo', radio: 5, soloContrarios: true, salvacion, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id) },
-        { id: 'primavera', texto: 'Primavera', lema: 'Se teletransporta 30 pies un aliado a 5 pies en tu lugar', objetivos: 'yo', pendiente: 'mueve a tu aliado hasta 30 pies.' },
+        { id: 'primavera', texto: 'Primavera', lema: 'Se teletransporta 30 pies un aliado a 5 pies en tu lugar', objetivos: 'otro', teleporta: 30 },
         golpe(`${salta}; cada criatura que elijas a 5 pies recibe ${pb} de fuego`, String(pb), 'fuego', undefined, { id: 'verano', texto: 'Verano', varias: true }),
       ];
     },
@@ -319,205 +305,7 @@ const RAZAS: Regla[] = [
   },
   {
     nombre: /^hammering horns$/,
-    pon: ({ hj, pb }) => ({ lema: 'Tras golpear, salva FUE o lo empujas 10 pies', objetivos: 'enemigo', salvacion: { car: 'fue', cd: 8 + pb + hj().mod.fue, exito: 'no le afecta' }, pendiente: 'si falla, empújalo 10 pies.' }),
-  },
-];
-
-const DOTES: Regla[] = [
-  // ── Inspiración heroica (2024) ──
-  { nombre: /^arcane artist$/, pon: () => inspira('Al lanzar un conjuro de ilusión, un aliado a 30 pies gana Inspiración heroica') },
-  { nombre: /^arcane undertaker$/, pon: () => inspira('Al estabilizar a alguien con la acción de Ayudar, ganas Inspiración heroica', { objetivos: 'yo' }) },
-  { nombre: /^lords' alliance agent$/, usos: SIN_USOS, pon: () => inspira('Una vez por turno, tras un crítico: un aliado a 30 pies gana Inspiración heroica') },
-  { nombre: /^musician$/, usos: SIN_USOS, pon: ({ pb }) => inspira(`Al acabar un descanso, tocas y hasta ${pb} aliados ganan Inspiración heroica`, { varios: pb }) },
-  { nombre: /^purple dragon rook$/, pon: ({ pb }) => inspira(`Al tirar la iniciativa, hasta ${pb} criaturas a 30 pies ganan Inspiración heroica`, { objetivos: 'aliado', varios: pb }) },
-  { nombre: /^tireless reveler$/, pon: () => inspira('Cuando un aliado a 60 pies gasta su Inspiración heroica, tú ganas una', { objetivos: 'yo' }) },
-  {
-    nombre: /^cult of the dragon initiate$/, usos: () => ({ max: 1, recarga: 'Descanso corto' }),
-    pon: (x) => [{ ...terrorDragon(x), coste: 0 }, { ...inspira('Al asustar a una criatura, ganas Inspiración heroica (una vez por descanso)', { objetivos: 'yo' }), id: 'inspirado', texto: 'Inspirado por el miedo' }],
-  },
-  { nombre: /^dragonscarred$/, pon: (x) => ({ ...terrorDragon(x), lema: 'Tras hacer daño en tu turno: una criatura a 30 pies salva SAB o queda asustada hasta el final de tu próximo turno' }) },
-  // ── Un ataque o un agarre con la adicional ──
-  { nombre: /^crossbow expert$/, ed: '2014', pon: () => ({ lema: 'Tras atacar con un arma de una mano, un ataque con la ballesta de mano como acción adicional', objetivos: 'yo', ataques: 1 }) },
-  { nombre: /^tavern brawler$/, ed: '2014', pon: () => ({ lema: 'Tras golpear sin armas o con un arma improvisada, intentas agarrarlo como acción adicional', objetivos: 'yo', ataques: 1, pendiente: 'usa Agarrar: ya está pagado.' }) },
-  {
-    nombre: /^grappler$/, ed: '2014',
-    pon: ({ p, hj }) => ({
-      lema: 'Inmovilizas a quien tienes agarrado: tras ganar otra prueba de agarre, los dos quedáis apresados', objetivos: 'enemigo', marca: true, condicion: 'Apresado', condicionYo: 'Apresado',
-      dados: conSuma('1d20', hj().habilidades.atletismo.total), tipoDados: 'otra', etiqueta: 'Atletismo', pendiente: 'si su Atletismo o Acrobacias lo iguala o lo supera, quita Apresado a los dos.',
-      efecto: efecto('Inmovilizado', { tipo: 'indefinida' }, [nota('Los dos apresados hasta que acabe el agarre')], { lanzadorId: p.id }),
-    }),
-  },
-  {
-    // «You can take a Reaction to cast a spell at the creature rather than making an Opportunity Attack»: la reacción paga su acción
-    nombre: /^war caster$/,
-    pon: () => estado('Conjuro de oportunidad', 'En vez de un ataque de oportunidad, lanzas un conjuro de 1 acción solo contra quien se va', ESTE_TURNO, [{ objetivo: 'acciones', valor: 1 }, nota('Solo para un conjuro de 1 acción contra quien ha provocado el ataque')]),
-  },
-  {
-    nombre: /^boon of exquisite radiance$/,
-    pon: () => ({ lema: 'Al tirar daño radiante, cada dado cuenta su máximo (una vez por descanso largo)', objetivos: 'yo', sinAccion: true, pendiente: 'cuenta el máximo en cada dado de daño radiante.' }),
-  },
-  {
-    nombre: /^mythal touched$/,
-    pon: (x) => {
-      const cd = 8 + x.pb + mejorMental(x);
-      const tras = { coste: 0, sinAccion: true };
-      return [
-        { id: 'tabla', texto: 'Tirar en la tabla', lema: 'Cuando te da un ataque de conjuro o fallas una salvación contra uno: 1d20 en la tabla del Mythal', objetivos: 'yo', dados: '1d20', tipoDados: 'otra', etiqueta: 'Tabla del Mythal' },
-        { id: 'estallido', texto: '1–2: estallido', lema: 'Todos a 15 pies, tú también: 1d8 de fuerza por nivel del conjuro; DES, mitad', objetivos: 'enemigo', varias: true, salvacion: { car: 'des', cd, exito: 'mitad de daño' }, pendiente: 'cada uno recibe 1d8 de fuerza por nivel del conjuro; mitad si salva.', ...tras },
-        { id: 'aturde', texto: '11–13: aturde', lema: `Quien lanzó el conjuro salva CON o queda aturdido hasta el final de su próximo turno; tú también (CD ${cd})`, objetivos: 'enemigo', salvacion: { car: 'con', cd, exito: 'no le afecta' }, condicion: 'Aturdido', duracionFallo: hastaTurno('fin'), pendiente: 'tira tú también CON.', ...tras },
-        { ...estado('Guarda del Mythal', '+2 a la CA durante 1 minuto, también contra el conjuro que la despertó', tiempo(MINUTO), [{ objetivo: 'ca', valor: 2 }]), id: 'ca', texto: '14–17: +2 a la CA', ...tras },
-      ];
-    },
-  },
-  { nombre: /^arcane infiltrator$/, pon: () => ({ lema: 'Esquivas como acción adicional', objetivos: 'yo', comunes: ['esquivar'] }) },
-  { nombre: /^boon of looming shadows$/, pon: () => ({ lema: 'Esquivas como acción adicional', objetivos: 'yo', comunes: ['esquivar'] }) },
-  { nombre: /^boon of speed$/, pon: () => ({ lema: 'Te retiras como acción adicional y dejas de estar agarrado', objetivos: 'yo', comunes: ['retirarse'], quita: ['Agarrado'] }) },
-  {
-    nombre: /^vampire's plaything$/,
-    pon: () => [{ id: 'correr', texto: 'Correr', lema: 'Corres como acción adicional', objetivos: 'yo', comunes: ['correr'] }, { id: 'retirarse', texto: 'Retirarse', lema: 'Te retiras como acción adicional', objetivos: 'yo', comunes: ['retirarse'] }],
-  },
-  { nombre: /^spell subterfuge$/, pon: () => ({ lema: 'Tras lanzar con un espacio, corres y te escondes como acción adicional', objetivos: 'yo', comunes: ['correr'], pendiente: 'tira Sigilo para esconderte.' }) },
-  { nombre: /^baleful scion$/, pon: ({ pb }) => ({ ...golpe(`+1d6+${pb} necrótico a quien acabas de herir, y te curas lo mismo`, `1d6+${pb}`, 'necrótico'), drena: true }) },
-  { nombre: /^bloodlust$/, pon: ({ hj }) => ({ lema: 'Tras golpear a una criatura ensangrentada, gastas un dado de golpe y te curas', objetivos: 'yo', tipoDados: 'curacion', dadoGolpe: { de: 'yo', mas: hj().mod.con } }) },
-  { nombre: /^durable$/, ed: '2024', pon: () => ({ lema: 'Gastas un dado de golpe y te curas lo que salga', objetivos: 'yo', tipoDados: 'curacion', dadoGolpe: { de: 'yo' } }) },
-  { nombre: /^light bringer$/, pon: () => ({ lema: 'A la luz del sol, gastas un dado de golpe y te curas lo que salga', objetivos: 'yo', tipoDados: 'curacion', dadoGolpe: { de: 'yo' } }) },
-  {
-    nombre: /^healer$/,
-    pon: ({ ed, pb, e }) => (ed === '2024'
-      ? { lema: `Con un kit de sanador: el herido a 5 pies gasta un dado de golpe y recupera lo que salga +${pb}`, objetivos: 'aliado', tipoDados: 'curacion', dadoGolpe: { de: 'objetivo', mas: pb } }
-      // [2014] 1d6 + 4 + sus dados de golpe: tantos como su nivel, y cada uno con el suyo
-      : e.personajes.length ? { lema: 'Con un kit de sanador: 1d6+4 PV más el nivel de quien curas (una vez por descanso cada uno)', objetivos: 'aliado', tipoDados: 'curacion', dados: '1d6+4', masNivelObjetivo: true } : { lema: '', objetivos: 'aliado' }),
-  },
-  {
-    nombre: /^boon of recovery$/, usos: () => ({ max: 10, recarga: 'Descanso largo' }),
-    pon: ({ hj, p }) => [
-      { id: 'vitalidad', texto: 'Recuperar vitalidad', lema: 'Gastas de tus diez d10 los que quieras y te curas lo que salga', objetivos: 'yo', libre: true, dadoPorPunto: 'd10', tipoDados: 'curacion' },
-      {
-        id: 'aguante', texto: 'Último aguante', lema: `Al caer a 0: te quedas con 1 PV y recuperas ${Math.floor(hj().pvMax.total / 2)} (una vez por descanso largo)`, objetivos: 'yo', coste: 0, sinAccion: true,
-        dados: String(Math.floor(hj().pvMax.total / 2) + (p.pvActual <= 0 ? 1 : 0)), tipoDados: 'curacion', cambio: 'Último aguante usado hasta el próximo descanso largo', efecto: efecto('Último aguante usado', { tipo: 'descanso', descanso: 'largo' }, []),
-      },
-    ],
-  },
-  {
-    nombre: /^boon of the bright sun$/,
-    pon: ({ p }) => [
-      { id: 'luz', texto: 'Presencia de luz', ...estado('Presencia de luz diurna', 'Luz solar a 30 pies hasta que la apagues', { tipo: 'indefinida' }, [nota('Luz solar a 30 pies: disipa la oscuridad mágica que toque'), nota('Al empezar tus turnos: 10 PV temporales a ti y a los aliados que veas dentro')]), sustituye: ['Presencia de luz diurna'] },
-      { id: 'fortalecer', texto: 'Luz fortificante', lema: 'Al empezar tu turno, con la luz encendida: 10 PV temporales a los tuyos', objetivos: 'aliado', varios: 99, sinAccion: true, ...temporales('10'), ...(p.efectos?.some((x) => x.nombre === 'Presencia de luz diurna') ? {} : { bloqueo: 'Enciende antes la Presencia de luz' }) },
-    ],
-  },
-  { nombre: /^boon of the night spirit$/, pon: () => ({ ...invisible('Fundido con las sombras', 'En penumbra u oscuridad, invisible hasta que hagas algo', { tipo: 'indefinida' }, nota('Acaba al usar una acción, una adicional o la reacción')) }) },
-  { nombre: /^delicious pain$/, pon: () => estado('Piel curtida', 'Resistencia a contundente, perforante y cortante hasta tu próximo turno', hastaTurno('inicio'), ['contundente', 'perforante', 'cortante'].map((t) => ({ objetivo: 'resistencia' as const, texto: t }))) },
-  { nombre: /^fade away$/, pon: () => invisible('Desvanecerse', 'Invisible hasta el final de tu próximo turno o hasta que ataques', hastaTurno('fin')) },
-  {
-    nombre: /^fairy trickster$/,
-    pon: ({ p }) => ({ lema: 'Tras golpear, salva SAB o tiene desventaja en las salvaciones hasta el final de tu próximo turno', objetivos: 'enemigo', efectoFallo: efecto('Aturullado', hastaTurno('fin', p.id), [desventaja('salvaciones', 'salv:todas')], { lanzadorId: p.id }) }),
-  },
-  {
-    nombre: /^knight of the crown$/,
-    pon: () => ({ lema: 'Un aliado a 30 pies ataca con su reacción: +1d8 al daño si impacta', objetivos: 'otro', cambio: '+1d8 al daño del ataque que hace ahora', efecto: efecto('Orden de atacar', ESTE_TURNO, [{ objetivo: 'danoExtra', texto: '1d8', condicion: 'el ataque de la orden' }]) }),
-  },
-  { nombre: /^knight of the rose$/, pon: (x) => { const f = conSuma('1d8', x.pb + Math.max(x.hj().mod.con, x.hj().mod.car)); return { lema: `Alguien a 30 pies (o tú) gana ${f} PV temporales`, objetivos: 'aliado', ...temporales(f) }; } },
-  { nombre: /^purple dragon commandant$/, pon: (x) => { const f = conSuma('2d6', Math.max(x.hj().mod.fue, mejorMental(x))); return { lema: `Un aliado a 30 pies gana ${f} PV temporales`, objetivos: 'otro', ...temporales(f) }; } },
-  {
-    nombre: /^lordly resolve$/,
-    pon: () => ({
-      lema: 'Hasta tres a 60 pies se levantan y no pueden ser hechizados ni asustados durante 1 minuto', objetivos: 'aliado', varios: 3, quita: ['Derribado'], cambio: 'En pie, e inmune a Hechizado y Asustado',
-      efecto: efecto('Resolución señorial', tiempo(MINUTO), [{ objetivo: 'inmuneCondicion', texto: 'hechizado' }, { objetivo: 'inmuneCondicion', texto: 'asustado' }]),
-    }),
-  },
-  { nombre: /^love bites$/, pon: ({ p }) => ({ lema: 'A quien acabas de herir cuerpo a cuerpo: hechizado hasta tu próximo turno o hasta que le hagáis daño', objetivos: 'enemigo', marca: true, condicion: 'Hechizado', duracionFallo: hastaTurno('inicio', p.id) }) },
-  { nombre: /^putrefy$/, pon: ({ p }) => ({ lema: 'A quien acabas de hacer daño necrótico: envenenado hasta tu próximo turno', objetivos: 'enemigo', marca: true, condicion: 'Envenenado', duracionFallo: hastaTurno('inicio', p.id) }) },
-  { nombre: /^rebuke$/, pon: () => ({ lema: 'A quien acabas de hacer daño radiante, si es Enorme o menor: derribado', objetivos: 'enemigo', marca: true, condicion: 'Derribado' }) },
-  {
-    nombre: /^squire of solamnia$/,
-    pon: () => estado('Golpe preciso', 'Ventaja en tu próximo ataque; si impacta, +1d8 al daño', ESTE_TURNO, [ventaja('tu próximo ataque', 'ataque:cac', 'ataque:dist'), { objetivo: 'danoExtra', texto: '1d8', condicion: 'el ataque con ventaja' }, nota('Si fallas, el uso no se gasta: devuélvelo')]),
-  },
-  {
-    nombre: /^soul of the storm giant$/,
-    pon: ({ hj, pb }) => estado('Aura de vorágine', 'Hasta tu próximo turno: resistencia a relámpago y trueno, y te atacan con desventaja', hastaTurno('inicio'), [
-      { objetivo: 'resistencia', texto: 'relámpago' }, { objetivo: 'resistencia', texto: 'trueno' }, nota('Los ataques contra ti tienen desventaja'),
-      nota(`Quien empiece su turno a 10 pies: salvación de FUE (CD ${8 + pb + Math.max(hj().mod.fue, hj().mod.sab, hj().mod.car)}) o su velocidad a la mitad`),
-    ]),
-  },
-  { nombre: /^tyro of the gauntlet$/, pon: () => ({ lema: 'Reacción: evitas que empujen o arrastren a un aliado a 5 pies', objetivos: 'yo', pendiente: 'el aliado no se mueve.' }) },
-  {
-    nombre: /^portal jumper$/,
-    pon: () => ({ lema: 'Gastas 15 pies de movimiento y te teletransportas hasta 15', objetivos: 'yo', gastaPies: 15 }),
-  },
-  { nombre: /^living shadow$/, pon: () => estado('Golpe alargado', '+10 pies de alcance en este ataque cuerpo a cuerpo', ESTE_TURNO, [nota('+10 pies de alcance en un ataque cuerpo a cuerpo de este turno')], { acabaAl: 'atacar' }) },
-  {
-    nombre: /^greater aberrant mark$/,
-    pon: ({ hj }) => ({ lema: 'Al lanzar un truco, gastas un dado de golpe: PV temporales y el mismo daño de fuerza a otro a 30 pies', objetivos: 'yo', temporales: true, tipoDados: 'otra', etiqueta: 'PV temporales', dadoGolpe: { de: 'yo', mas: hj().mod.con }, pendiente: 'otra criatura a 30 pies recibe de fuerza lo que ha salido en el dado (sin CON).' }),
-  },
-  {
-    nombre: /^inspiring leader$/, usos: SIN_USOS,
-    pon: (x) => {
-      const n = nivelTotal(x.p) + (x.ed === '2024' ? Math.max(x.hj().mod.sab, x.hj().mod.car) : x.hj().mod.car);
-      return { lema: `Hasta seis a 30 pies ganan ${n} PV temporales (${x.ed === '2024' ? 'al acabar un descanso' : '10 minutos de discurso, una vez por descanso cada uno'})`, objetivos: 'aliado', varios: 6, sinAccion: true, ...temporales(String(alMenos1(n))) };
-    },
-  },
-  {
-    nombre: /^chef$/, usos: ({ pb }) => ({ max: pb, recarga: 'Descanso largo' }),
-    pon: ({ pb }) => ({ lema: `Alguien se come un bocado tuyo (acción adicional suya) y gana ${pb} PV temporales`, objetivos: 'aliado', sinAccion: true, ...temporales(String(pb)) }),
-  },
-  { nombre: /^orcish fury$/, pon: () => ({ lema: 'Al impactar con un arma, tiras uno de sus dados otra vez y lo sumas al daño', objetivos: 'yo', pendiente: 'tira otra vez uno de los dados del arma y súmalo.' }) },
-  {
-    nombre: /^charger$/, ed: '2024', usos: SIN_USOS,
-    pon: () => [
-      { ...golpe('Tras cargar 10 pies en línea recta: +1d8 al daño del golpe', '1d8'), id: 'dano', texto: 'Más daño' },
-      { id: 'empuje', texto: 'Empujar', lema: 'Tras cargar 10 pies: empujas al objetivo 10 pies, si no es más de una talla mayor', objetivos: 'yo', pendiente: 'mueve al objetivo 10 pies.' },
-    ],
-  },
-  {
-    nombre: /^shield master$/, ed: '2024',
-    pon: ({ pb, hj }) => {
-      const salvacion = { car: 'fue' as const, cd: 8 + pb + hj().mod.fue, exito: 'no le afecta' };
-      return [
-        { id: 'derribar', texto: 'Golpe de escudo: derribar', lema: 'Una vez por turno, al acertar cuerpo a cuerpo: salva FUE o cae', objetivos: 'enemigo', salvacion, condicion: 'Derribado', sinAccion: true },
-        { id: 'empujar', texto: 'Golpe de escudo: empujar', lema: 'Una vez por turno, al acertar cuerpo a cuerpo: salva FUE o lo empujas 5 pies', objetivos: 'enemigo', salvacion, pendiente: 'si falla, muévelo 5 pies.', sinAccion: true },
-        { id: 'interponer', texto: 'Interponer el escudo', lema: 'Reacción: si superas la salvación de DES, no recibes daño', objetivos: 'yo', pendiente: 'si ha superado la salvación, no recibe daño.' },
-      ];
-    },
-  },
-  // Empujar va dentro de la acción de Atacar: con un ataque suelto, sale con la adicional
-  { nombre: /^shield master$/, ed: '2014', pon: () => ({ lema: 'Tras atacar, empujas con el escudo a alguien a 5 pies como acción adicional', objetivos: 'yo', ataques: 1, pendiente: 'usa Empujar: ya está pagado.' }) },
-  {
-    nombre: /^slasher$/, usos: SIN_USOS,
-    pon: ({ p }) => [
-      { id: 'tendon', texto: 'Cortar el tendón', ...marca('−10 pies de velocidad a quien has cortado, hasta tu próximo turno', efecto('Tendón cortado', hastaTurno('inicio', p.id), [{ objetivo: 'velocidad', valor: -10 }], { lanzadorId: p.id })) },
-      { id: 'critico', texto: 'Crítico', ...marca('Tras un crítico cortante: desventaja en sus ataques hasta tu próximo turno', efecto('Herida grave', hastaTurno('inicio', p.id), [desventaja('ataques', 'ataque')], { lanzadorId: p.id })) },
-    ],
-  },
-  {
-    nombre: /^crusher$/, usos: SIN_USOS,
-    pon: ({ p }) => [
-      { id: 'empuje', texto: 'Empujar', lema: 'Una vez por turno, al golpear con daño contundente: lo mueves 5 pies', objetivos: 'yo', pendiente: 'mueve al objetivo 5 pies.' },
-      { id: 'critico', texto: 'Crítico', ...marca('Tras un crítico contundente: todos con ventaja contra él hasta tu próximo turno', efecto('Aplastado', hastaTurno('inicio', p.id), [], { lanzadorId: p.id, contra: { ventaja: true, deTodos: true } })) },
-    ],
-  },
-  { nombre: /^boon of irresistible offense$/, usos: SIN_USOS, pon: ({ hj }) => { const n = Math.max(hj().car.fue.total, hj().car.des.total); return golpe(`Con un 20 en el d20: +${n} de daño`, String(n)); } },
-  {
-    nombre: /^strike of the giants/,
-    pon: ({ p, hj, pb, texto }) => {
-      const cd = 8 + pb + Math.max(hj().mod.fue, hj().mod.con);
-      const una = (id: string, nombre: string, dados: string, tipo: string | undefined, mas: Partial<Parche> & { que?: string } = {}): Parche => {
-        const { que, ...resto } = mas;
-        return resto.salvacion
-          ? { id, texto: nombre, lema: `+${dados}${tipo ? ` de ${tipo}` : ''}; ${que}`, objetivos: 'enemigo', dados, tipoDados: 'dano', ...(tipo ? { etiqueta: tipo } : {}), ...resto }
-          : { ...golpe(`+${dados}${tipo ? ` de ${tipo}` : ''} a quien acabas de golpear`, dados, tipo), id, texto: nombre };
-      };
-      const salva = (car: 'fue' | 'con' | 'sab') => ({ car, cd, exito: 'recibe el daño igual' });
-      const lista = [
-        una('cloud', 'Golpe de nube', '1d4', 'trueno', { que: 'salva SAB o eres invisible para él hasta tu próximo turno', salvacion: salva('sab'), pendiente: 'si falla, no te ve hasta tu próximo turno o hasta que ataques.' }),
-        una('fire', 'Golpe de fuego', '1d10', 'fuego'),
-        una('frost', 'Golpe de escarcha', '1d6', 'frío', { que: 'salva CON o su velocidad es 0', salvacion: salva('con'), efectoFallo: efecto('Golpe de escarcha', hastaTurno('inicio', p.id), [{ objetivo: 'velocidadCero' }]) }),
-        una('hill', 'Golpe de colina', '1d6', undefined, { que: 'salva FUE o cae', salvacion: salva('fue'), condicion: 'Derribado' }),
-        una('stone', 'Golpe de piedra', '1d6', 'fuerza', { que: 'salva FUE o lo empujas 10 pies', salvacion: salva('fue'), pendiente: 'si falla, empújalo 10 pies.' }),
-        una('storm', 'Golpe de tormenta', '1d6', 'relámpago', { que: 'salva CON o ataca con desventaja', salvacion: salva('con'), efectoFallo: efecto('Golpe de tormenta', hastaTurno('inicio', p.id), [desventaja('ataques', 'ataque')]) }),
-      ];
-      const suyo = lista.filter((o) => new RegExp(`\\b${o.id} strike\\b`, 'i').test(texto.split('\n')[0]) || new RegExp(`\\(${o.id}`, 'i').test(texto.split('\n')[0]));
-      return suyo.length === 1 ? suyo : lista;
-    },
+    pon: ({ hj, pb }) => ({ lema: 'Tras golpear, salva FUE o lo empujas 10 pies', objetivos: 'enemigo', salvacion: { car: 'fue', cd: 8 + pb + hj().mod.fue, exito: 'no le afecta' }, empuje: { pies: 10, tamanoMax: tallaMayor(hj().tamano) } }),
   },
 ];
 
@@ -571,7 +359,7 @@ const OPCIONES: Regla[] = [
   { nombre: /^ghostly gaze$/, pon: () => estado('Mirada fantasmal', 'Ves a través de lo sólido a 30 pies durante 1 minuto (concentración)', tiempo(MINUTO), [{ objetivo: 'sentido:oscuridad', valor: 30, fijar: true }, nota('Ves a través de objetos sólidos a 30 pies')]) },
   {
     nombre: /^rebuke of the talisman$/,
-    pon: ({ pb }) => golpe(`Reacción: ${pb} psíquico a quien ha golpeado a quien lleva tu talismán, y lo empujas 10 pies`, String(pb), 'psíquico', undefined, { pendiente: 'empújalo hasta 10 pies del talismán.' }),
+    pon: ({ pb }) => golpe(`Reacción: ${pb} psíquico a quien ha golpeado a quien lleva tu talismán, y lo empujas 10 pies`, String(pb), 'psíquico', undefined, { empuje: { pies: 10, libre: true } }),
   },
   {
     nombre: /^lifedrinker$/, ed: '2024', usos: SIN_USOS,
@@ -591,7 +379,7 @@ const OPCIONES: Regla[] = [
   },
   {
     nombre: /^bait and switch$/,
-    pon: ({ p, sup }) => ({ lema: `Cambias el sitio con alguien a 5 pies; él o tú suma 1${sup} a la CA hasta tu próximo turno`, objetivos: 'aliado', dados: `1${sup}`, tipoDados: 'otra', etiqueta: 'Suma a la CA', suma: 'ca', cambio: 'Suma el dado a su CA', efecto: efecto('Cebo y cambio', hastaTurno('inicio', p.id), []), pendiente: 'intercambia las dos fichas: no provoca.' }),
+    pon: ({ p, sup }) => ({ lema: `Cambias el sitio con alguien a 5 pies; él o tú suma 1${sup} a la CA hasta tu próximo turno`, objetivos: 'aliado', dados: `1${sup}`, tipoDados: 'otra', etiqueta: 'Suma a la CA', suma: 'ca', cambio: 'Suma el dado a su CA', efecto: efecto('Cebo y cambio', hastaTurno('inicio', p.id), []), cambiaSitio: { hasta: 5 } }),
   },
   {
     nombre: /^feinting attack$/,
@@ -607,7 +395,7 @@ const OPCIONES: Regla[] = [
   },
   { nombre: /^menacing attack$/, pon: ({ p, sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; salva SAB o queda asustado hasta el final de tu próximo turno`, condicion: 'Asustado', duracionFallo: hastaTurno('fin', p.id) }) },
   { nombre: /^trip attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; si es Grande o menor, salva FUE o cae`, condicion: 'Derribado' }) },
-  { nombre: /^pushing attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; si es Grande o menor, salva FUE o lo empujas 15 pies`, pendiente: 'si falla, empújalo hasta 15 pies.' }) },
+  { nombre: /^pushing attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; si es Grande o menor, salva FUE o lo empujas 15 pies`, empuje: { pies: 15, tamanoMax: 'grande' } }) },
   { nombre: /^disarming attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; salva FUE o suelta lo que elijas`, pendiente: 'si falla, suelta el objeto a sus pies.' }) },
   { nombre: /^sweeping attack$/, pon: ({ sup }) => golpe(`1${sup} de daño a otra criatura a 5 pies de la primera, si tu tirada también le da`, `1${sup}`) },
   { nombre: /^lunging attack$/, ed: '2024', pon: ({ sup }) => ({ lema: `Corres como acción adicional; si avanzas 5 pies en línea recta antes de golpear, +1${sup} al daño`, objetivos: 'yo', comunes: ['correr'], ...estadoLanza(sup) }) },
@@ -619,4 +407,4 @@ function estadoLanza(sup: string): Partial<Parche> {
   return { dados: undefined, cambio: 'Corre, y su carga suma el dado', efecto: efecto('Embestida', ESTE_TURNO, [{ objetivo: 'danoExtra', texto: `1${sup}`, condicion: 'tras avanzar 5 pies en línea recta' }]) };
 }
 
-export const REGLAS_ORIGEN: Regla[] = [...RAZAS, ...DOTES, ...OPCIONES];
+export const REGLAS_ORIGEN: Regla[] = [...RAZAS, ...REGLAS_DOTES, ...OPCIONES];

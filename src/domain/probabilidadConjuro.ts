@@ -11,6 +11,7 @@ import { desventajaContraConjurosDe } from './golpesDeClase';
 import { hoja } from './hoja';
 import { bonosDeHoja, contraConjuro } from './lanzamiento';
 import { ventajaContraCondicion, ventajaContraConjuros } from './resistenciaMagica';
+import { precisionElfica } from './pasivasDote';
 import { prepararSalvacion } from './salvaciones';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 
@@ -24,7 +25,7 @@ export function probabilidadConjuro(e: Estado, p: Personaje, objetivoId: string,
     if (a.ca === undefined || !bonos.valorAtaque) return null;
     const contra = contraConjuro(e, p.id, objetivoId, h);
     const modo = modoConMapa(undefined, fuentesDeValor(bonos.valorAtaque), ...fuentesApunte({ vent: contra.vent, motivos: contra.desv }));
-    return { tipo: 'ataque', p: probabilidadAcierto(bonos.valorAtaque.total, a.ca + bonoCobertura(contra.cobertura as 0 | 2 | 5), { ...(modo ? { modo } : {}), dados: (bonos.valorAtaque.dados ?? []).map((x) => x.dado) }) };
+    return { tipo: 'ataque', p: probabilidadAcierto(bonos.valorAtaque.total, a.ca + bonoCobertura(contra.cobertura as 0 | 2 | 5), { ...(modo ? { modo } : {}), ...(precisionElfica(p, h.conjuro?.caracteristica ?? hoja(e, p).conjuros?.car) ? { tresD20: true } : {}), dados: (bonos.valorAtaque.dados ?? []).map((x) => x.dado) }) };
   }
   const s = h.salvacion;
   const cd = s && (s.cdConjuros ? bonos.cd : s.cd);

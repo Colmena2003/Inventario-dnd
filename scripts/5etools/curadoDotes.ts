@@ -4,6 +4,7 @@
 
 import type { Modificador } from '../../src/domain/tipos';
 import type { CuradaDote } from './dotes';
+import { MANIOBRAS, UNA_MANIOBRA } from './maniobras';
 
 const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
 const vent = (texto: string, aplicaA?: Modificador['aplicaA']): Modificador => ({ objetivo: 'ventaja', texto, ...(aplicaA ? { aplicaA } : {}) });
@@ -18,7 +19,13 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Observant@2024': { modificadores: [nota('Puede hacer la acción Buscar como acción adicional')], parcial: true },
   'Lucky@2014': { usosMax: 3, recarga: 'Descanso largo', modificadores: [nota('Gasta un punto de suerte: tira otro d20 en un ataque, una prueba o una salvación, o en un ataque contra él')], parcial: true },
   'Lucky@2024': { modificadores: [nota('Tantos puntos de suerte como su bonificador por competencia por descanso largo: ventaja en una tirada d20 o desventaja a un ataque contra él')], parcial: true },
-  'Martial Adept@2014': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Dado de superioridad d6; aprende 2 maniobras de Maestro de batalla')], parcial: true },
+  'Martial Adept@2014': {
+    eligeOpcion: {
+      titulo: 'Tus maniobras', deClase: true, cuantas: 2,
+      opciones: MANIOBRAS,
+    },
+    usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Un dado de superioridad d6, aparte de los que tenga de otra fuente')], parcial: true,
+  },
   'Durable@2024': { modificadores: [vent('salvaciones de muerte', ['salv:muerte']), nota('Como acción adicional, gasta un dado de golpe para curarse')], parcial: true },
   'War Caster': { modificadores: [vent('salvaciones de CON para mantener la concentración'), nota('Lanza con las manos ocupadas; como reacción, lanza un conjuro en vez de un ataque de oportunidad')], parcial: true },
   Archery: { modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] },
@@ -34,7 +41,9 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
   'Dual Wielder@2014': { modificadores: [nota('+1 a la CA con un arma cuerpo a cuerpo en cada mano; dos armas aunque no sean ligeras; saca o guarda dos a la vez')], parcial: true },
   'Dueling@2024': { modificadores: [nota('+2 al daño con un arma cuerpo a cuerpo en una mano y ninguna otra arma (la hoja lo suma sola)')] },
   'Dungeon Delver@2014': { modificadores: [vent('Percepción e Investigación para encontrar puertas secretas y salvaciones contra trampas'), nota('Resistencia al daño de trampas; busca trampas a ritmo normal')], parcial: true },
-  'Elemental Adept@2014': { modificadores: [nota('Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2')], parcial: true },
+  'Elemental Adept': { eligeOpcion: { titulo: 'Tu tipo de daño', opciones: ['Ácido', 'Frío', 'Fuego', 'Relámpago', 'Trueno'] }, modificadores: [nota('Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2 (la mesa lo hace sola)')] },
+  // «You have proficiency in two skills of your choice»: 5etools solo trae una
+  'Echoing Soul@2024': { eligeHabilidades: 2, parcial: true },
   'Grappler@2014': { modificadores: [nota('Ventaja al atacar a quien tiene agarrado; puede intentar apresarlo')], parcial: true },
   'Great Weapon Fighting@2024': { modificadores: [nota('Con un arma a dos manos o versátil, los 1 y 2 de los dados de daño cuentan como 3 (la hoja lo hace sola)')] },
   'Great Weapon Master@2014': { modificadores: [nota('Con un crítico o al dejar a alguien a 0 PV, ataque cuerpo a cuerpo como acción adicional; con arma pesada, −5 al ataque y +10 al daño')], parcial: true },
@@ -59,7 +68,7 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
 
   // ── Huecos de combate (A2.12, 2026-11-30): lo que la hoja sabe aplicar y, lo demás, como recordatorio ──
   'Bountiful Luck@2014': { modificadores: [nota('Reacción: un aliado a 30 pies que saque un 1 en el d20 de un ataque, una prueba o una salvación repite la tirada (y él no puede usar Suerte hasta el final de su siguiente turno)')], parcial: true },
-  'Gift of the Chromatic Dragon@2014': { usosMax: 1, recarga: 'Descanso largo', modificadores: [nota('Los usos son los de la infusión cromática (acción adicional: un arma hace 1d4 extra de ácido, frío, fuego, relámpago o veneno durante 1 minuto)'), nota('Resistencia reactiva: como reacción, resistencia a un daño de ácido, frío, fuego, relámpago o veneno; tantas veces como su competencia por descanso largo')], parcial: true },
+  'Gift of the Chromatic Dragon@2014': { modificadores: [nota('Los usos son los de la reacción: resistencia a un daño de ácido, frío, fuego, relámpago o veneno; la infusión de un arma es aparte, una vez por descanso largo')], parcial: true },
   "Lords' Alliance Agent@2024": { modificadores: [nota('Al sacar un crítico (una vez por turno), un aliado a 30 pies sin Inspiración heroica la gana'), nota('Si un enemigo daña a un aliado a 5 pies de él, ventaja en su siguiente ataque contra ese enemigo')], parcial: true },
   'Mist Walker@2024': { modificadores: [nota('Reacción al recibir daño o fallar una salvación contra Agarrado o Apresado: se teletransporta hasta 15 pies; tantas veces como su competencia por descanso largo'), nota('Tras un descanso largo, si descansa poco en esa zona salva CON (CD 13 + competencia) o no saca nada del descanso corto')], parcial: true },
   // El golpe se elige al cogerla; cada uso, su efecto con sus dados y su salvación («Al usarlo», opcionesUso.ts)
@@ -83,6 +92,7 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
     eligeOpcion: {
       titulo: 'Tu estilo de combate', deClase: true,
       opciones: ['Archery', 'Blind Fighting', 'Defense', 'Dueling', 'Great Weapon Fighting', 'Interception', 'Protection', 'Superior Technique', 'Thrown Weapon Fighting', 'Two-Weapon Fighting', 'Unarmed Fighting'],
+      piden: { 'Superior Technique': UNA_MANIOBRA },
     },
     modificadores: [nota('Al llegar a un nivel con mejora de característica, puede cambiar el estilo por otro del guerrero que no tenga')],
   },

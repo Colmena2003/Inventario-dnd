@@ -17,7 +17,7 @@ import type { EntradaRegistro, Estado, TarjetaLanzamiento } from './tipos';
 
 export type AjusteTirada =
   /** Suma (o resta, con `n` negativo) lo que salió en `dados` («1d6») o un número suelto. */
-  | { tipo: 'sumar'; n: number; dados?: string }
+  | { tipo: 'sumar'; n: number; dados?: string; /** A qué componente del daño va (sin él, al primero). */ parte?: number }
   /**
    * Vuelve a tirar el d20 que cuenta: `valor` es lo que ha salido; se queda el nuevo, el mayor o el menor. `mas`: lo que
    * se suma a la nueva (Indomable 2024, su nivel de guerrero).
@@ -25,6 +25,8 @@ export type AjusteTirada =
   | { tipo: 'repetir'; valor: number; quedar: 'nuevo' | 'mayor' | 'menor'; mas?: number }
   /** El d20 que cuenta pasa a valer `valor` (Presagio). */
   | { tipo: 'valor'; valor: number }
+  /** Un ataque fallado que pasa a impactar (Boon of Combat Prowess): suma lo que le falta para la CA, y un 1 natural deja de serlo. */
+  | { tipo: 'impacta'; falta: number }
   /** Ventaja o desventaja después de tirar: `valor` es el segundo d20. Con la contraria ya puesta, se anulan. */
   | { tipo: 'modo'; modo: 'ventaja' | 'desventaja'; valor: number };
 
@@ -37,15 +39,20 @@ export function indiceD20(t: Pick<Tirada, 'dados' | 'modo'>): number {
 /** La tirada con el ajuste hecho. Puro. Falla si el ajuste no tiene sentido en ella (repetir sin d20…). */
 export function ajustarTirada(t: Tirada, a: AjusteTirada): Tirada {
   if (a.tipo === 'sumar') {
-    if (!Number.isFinite(a.n) || a.n === 0) throw new Error('Eso no cambia nada');
+    if (!Number.isFinite(a.n) || (a.n === 0 && !a.dados)) throw new Error('Eso no cambia nada');
     // Con varios tipos de daño, el total sale de sus partes: el número va a la primera
-    const partes = t.partes?.map((p, i) => (i === 0 ? { ...p, modificador: p.modificador + a.n } : p));
+    const partes = t.partes?.map((p, i) => (i === (a.parte ?? 0) ? { ...p, modificador: p.modificador + a.n } : p));
     return { ...t, modificador: t.modificador + a.n, ...(partes ? { partes } : {}) };
   }
   const i = indiceD20(t);
   if (i < 0) throw new Error('Esa tirada no tiene d20');
-  const v = Math.max(1, Math.min(20, Math.round(a.valor)));
   const conD20 = (valor: number) => ({ ...t, dados: t.dados.map((d, j) => (j === i ? { ...d, valor } : d)) });
+  if (a.tipo === 'impacta') {
+    // El 1 natural falla siempre: el dado pasa a 2 y lo demás va al modificador
+    const uno = t.dados[i].valor === 1 ? 1 : 0, r = uno ? conD20(2) : t, n = Math.max(0, Math.round(a.falta) - uno);
+    return n ? { ...r, modificador: r.modificador + n } : r;
+  }
+  const v = Math.max(1, Math.min(20, Math.round(a.valor)));
   if (a.tipo === 'valor') return conD20(v);
   if (a.tipo === 'repetir') {
     const viejo = t.dados[i].valor;
@@ -66,6 +73,7 @@ export function ajustarTirada(t: Tirada, a: AjusteTirada): Tirada {
 /** «+4 (1d6)», «repite el d20 (sale 15)», «ventaja (17)»… lo que se ha hecho, para la nota. */
 function queHizo(a: AjusteTirada, antes: Tirada): string {
   if (a.tipo === 'sumar') return `${a.n > 0 ? '+' : '−'}${Math.abs(a.n)}${a.dados ? ` (${a.dados})` : ''}`;
+  if (a.tipo === 'impacta') return 'impacta';
   if (a.tipo === 'modo') return antes.modo ? `${a.modo}: se anula con la ${antes.modo} y cuenta el primer d20` : `${a.modo} (${a.valor})`;
   if (a.tipo === 'repetir') return `repite el d20 (sale ${a.valor}${a.quedar === 'nuevo' ? '' : `, se queda el ${a.quedar}`})${a.mas ? ` +${a.mas}` : ''}`;
   return `cambia el d20 a ${a.valor}`;

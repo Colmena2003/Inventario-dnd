@@ -35,6 +35,7 @@ import {
 import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
+import { esquivaOportunidad, reduccionArmadura } from './pasivasDote';
 import { primerNombre } from './reglas';
 import { evasionDe, mitadDelTotal, salvacionDeTirada } from './lanzamiento';
 import { tirarSalvacion } from './salvaciones';
@@ -339,6 +340,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const ap = el.reaccion || !alc ? null : apuntarArma(e, e.mesa?.activa, i.id, id, alc);
       const contra = ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ayuda: ap.ayuda }
         : contraObjetivo(e, id, { cac: d.cac, atacante: i.id, ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
+      const veloz = el.reaccion ? esquivaOportunidad(e.personajes.find((q) => q.id === id)) : null;
+      if (veloz) contra.desv = [...contra.desv, `${veloz}: ataque de oportunidad`];
       if (contra.ayuda) plan.tarjeta.ayuda = contra.ayuda;
       const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura) + (d.cac ? caCuerpoACuerpo(objetivo) : 0);
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
@@ -370,14 +373,19 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     const danoPropio = !(s && !s.danos?.length && d.ataque === undefined);
     if (impacta && danoPropio && (d.ataque !== undefined || !s)) {
       const partes = [...d.danos, ...extrasDano, ...alImpactar.filter((x) => x.formula && !x.cura).map((x) => ({ formula: x.formula!, ...(x.tipo ? { tipo: tipoDano(x.tipo) } : {}) }))];
-      let suma = 0;
+      let suma = 0, frenado = 0;
       for (const { t, tipo, normal } of tirarDanos(partes, critico, 'daño')) {
         plan.dados.push(t);
         plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
-        const aj = ajustarDano(objetivo, Math.max(0, total(t)), tipo, magico, d.plateada);
-        det.impacto.push(parteGolpe(Math.max(0, total(t)), aj.dano, tipo, magico, d.plateada));
-        if (normal !== undefined) (det.normal ??= []).push(parteGolpe(normal, ajustarDano(objetivo, normal, tipo, magico, d.plateada).dano, tipo, magico, d.plateada));
-        bruto.push({ ...(tipo ? { tipo } : {}), base: Math.max(0, total(t)), normal: normal ?? Math.max(0, total(t)) });
+        // Heavy Armor Master quita antes de las resistencias, y una vez por golpe (pasivasDote.ts)
+        const quita = reduccionArmadura(e, id, tipo, magico);
+        const n = quita ? Math.min(quita.n - frenado, Math.max(0, total(t))) : 0;
+        if (n > 0) { frenado += n; res(id).cambios.push(`${quita!.origen}: −${n} al daño`); }
+        const base = Math.max(0, total(t) - n), sinCritico = normal === undefined ? undefined : Math.max(0, normal - n);
+        const aj = ajustarDano(objetivo, base, tipo, magico, d.plateada);
+        det.impacto.push(parteGolpe(base, aj.dano, tipo, magico, d.plateada));
+        if (sinCritico !== undefined) (det.normal ??= []).push(parteGolpe(sinCritico, ajustarDano(objetivo, sinCritico, tipo, magico, d.plateada).dano, tipo, magico, d.plateada));
+        bruto.push({ ...(tipo ? { tipo } : {}), base, normal: sinCritico ?? base });
         suma += aj.dano;
         if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
       }

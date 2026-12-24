@@ -48,6 +48,31 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Todas las dotes de 2014 y 2024
+Encargo de la dueña: repaso de las 303 (106 de 2014 y 197 de 2024) y dejarlas usables. Rama `claude/project-thread-3efs86`. Sin SQL.
+Una por una, con lo que se elige, los usos, los botones y lo que queda a mano: `docs/creador/COBERTURA-DOTES.md`, que se genera
+(`scripts/cobertura-dotes.ts`) y cuya prueba falla si una dote se queda solo descrita o si suben las parciales.
+- **Datos:** requisitos, usos, conjuros y elecciones corregidos en `scripts/5etools/curadoDotes.ts` y `curadoConjurosDote.ts`.
+- **Reglas:** `efectosDotes.ts` (lo que se pulsa), `pasivasDote.ts` (lo que va solo), `atajosDano.ts` (repetir o cambiar un daño ya
+  tirado), `elegirDote.ts` (lo que se elige en la ficha o en cada descanso). `dotePrueba.ts` monta un personaje con cualquier dote.
+- **Pantallas:** un solo menú de dote al crear, al subir y en la ficha (`EleccionDote.tsx`); los conjuros de una dote, en una tabla
+  con icono, nombre y datos (`VentanaConjuros.tsx`), que usan también las razas y la subida.
+- **Segunda pasada:** Superior Technique pide su maniobra (`piden` en `EleccionOpcionDote`). `pagosDote.ts`: el espacio de Potent
+  Dragonmark y el ritual rápido de Ritual Caster (2024) salen al lanzar, junto a los espacios; Potent Dragonmark tiene además
+  siempre preparados los conjuros de su marca, que antes no ponía. `conjurosDeDote.ts`: concentración de Child of the Sun, Enclave
+  Magic y Boon of Revelry, Hunter's Mark de Greater Mark of Finding, monstruosidades con Mark of Handling (antes salía «no le
+  afecta»). La resistencia del familiar se elige en la ficha. Quedan 60 parciales (eran 69).
+- **Tercera pasada, el mapa:** `OpcionRasgo` gana `empuje` (o se lee del texto, `empujeDeTexto` en `empuje.ts`), `teleporta`, `cambiaSitio`,
+  `pide` (la acción común ya pagada, que se abre sola: `store/accionPagada.ts`), `quitaAgotamiento`, `tambienDana` y `alDano`. Vale para
+  dotes, razas, maniobras y los rasgos de clase con salvación que salen por receta (Storm's Fury, Wrath of the Sea). Lo aplica el
+  Máster con un clic; con el familiar, solo. Shield Master: «Interponer el escudo» devuelve el daño de la salvación de DES superada.
+  Quedan 33 parciales; Chef (las dos), Orcish Fury y Boon of Spell Recall ya tenían su botón y estaban mal contadas.
+- **Sin empuje con botón todavía:** Open Hand Technique, Marid's Surge, Brutal Strike, Blade Flourish y Thunderbolt Strike, que no salen por
+  receta.
+- **A mano:** la montura, dónde está el familiar y las trampas. La forma de Boon of Fluid Forms la pone
+  el Máster. Quien ya tenía Superior Technique añade su maniobra desde el compendio. En fichas antiguas con Magic Initiate repetido no
+  se sabe qué lista se usó, así que no se bloquea.
+
 ### 2026-12-24 · Repaso general de la página
 Recorridas las doce pantallas del Cofre y sus ventanas, y la Mesa, como DM y como jugador, midiendo lo cortado, lo tapado y lo lento.
 - **Fondo en espejo.** El `backdrop-filter` del velo, con el lienzo escalado, repetía el fondo del revés. Quitado (`app.css`, `mesa.css`);

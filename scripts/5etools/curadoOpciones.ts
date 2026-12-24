@@ -4,6 +4,7 @@
 
 import type { Modificador } from '../../src/domain/tipos';
 import type { CuradaDote } from './dotes';
+import { UNA_MANIOBRA } from './maniobras';
 import { EXPLOSION_AGONIZANTE, EXPLOSION_REPULSIVA, EXPLOSION_REPULSIVA_2024, GARRA_HADAR, LANZA_LETARGO } from '../../src/domain/mecanicasRasgo';
 
 const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
@@ -29,7 +30,7 @@ export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   Interception: recuerda('Como reacción, reduce 1d10 + competencia el daño que recibe un aliado a 5 pies'),
   'Thrown Weapon Fighting': solo('+2 al daño con armas arrojadizas; saca el arma al lanzarla'),
   'Unarmed Fighting': recuerda('Golpe sin armas de 1d6 (1d8 sin armas ni escudo) + FUE; 1d4 a quien tenga agarrado al empezar su turno'),
-  'Superior Technique': { usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Dado de superioridad d6; aprende una maniobra de Maestro de batalla')], parcial: true },
+  'Superior Technique': { eligeOpcion: UNA_MANIOBRA, usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Dado de superioridad d6; aprende una maniobra de Maestro de batalla')], parcial: true },
 
   // ── Invocaciones sobrenaturales ──
   "Devil's Sight": { modificadores: [{ objetivo: 'sentido:oscuridad', valor: 120, fijar: true }, nota('Ve con normalidad en la oscuridad mágica')] },

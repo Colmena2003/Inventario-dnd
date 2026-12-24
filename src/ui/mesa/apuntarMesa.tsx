@@ -221,7 +221,7 @@ export function useAtaqueMesa(p: Personaje) {
     if (ca === undefined || !ap || ap.motivoNo) return undefined;
     const modo = modoConMapa(elegido, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte(ap));
     return textoProbabilidad(probabilidadAcierto(a.bono.total, ca + bonoCobertura(ap.cobertura), {
-      ...(modo ? { modo } : {}), critMin: conCritico(e, a, id).critico, dados: (a.bono.dados ?? []).map((x) => x.dado),
+      ...(modo ? { modo } : {}), critMin: conCritico(e, a, id).critico, ...(a.tresD20 ? { tresD20: true } : {}), dados: (a.bono.dados ?? []).map((x) => x.dado),
     }));
   };
 

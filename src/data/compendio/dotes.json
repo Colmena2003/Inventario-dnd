@@ -37,7 +37,7 @@
   "fuente": "ERLW",
   "libro": "Eberron: Rising from the Last War",
   "automatizacion": "parcial",
-  "prerrequisito": "No other dragonmark",
+  "prerrequisito": "Ninguna otra dracomarca",
   "modificadores": [
    {
     "objetivo": "car:con",
@@ -92,7 +92,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -284,7 +284,7 @@
   "fuente": "DSotDQ",
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Initiate of high sorcery (nuitari)",
+  "prerrequisito": "Nivel 4, Dote Initiate of High Sorcery (Nuitari)",
   "modificadores": [],
   "conjuros": [
    {
@@ -324,7 +324,7 @@
   "fuente": "DSotDQ",
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Initiate of high sorcery (lunitari)",
+  "prerrequisito": "Nivel 4, Dote Initiate of High Sorcery (Lunitari)",
   "modificadores": [],
   "conjuros": [
    {
@@ -364,7 +364,7 @@
   "fuente": "DSotDQ",
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Initiate of high sorcery (solinari)",
+  "prerrequisito": "Nivel 4, Dote Initiate of High Sorcery (Solinari)",
   "modificadores": [],
   "conjuros": [
    {
@@ -404,7 +404,7 @@
   "fuente": "SatO",
   "libro": "Sigil and the Outlands",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Scion of the outer planes (lawful outer plane)",
+  "prerrequisito": "Nivel 4, Dote Scion of the Outer Planes (Lawful Outer Plane)",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -742,7 +742,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con 1 herramienta a elegir"
+    "texto": "Competencia con 1 herramienta de artesano a elegir"
    }
   ],
   "conjuros": [
@@ -833,7 +833,7 @@
   "fuente": "SatO",
   "libro": "Sigil and the Outlands",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Scion of the outer planes (evil outer plane)",
+  "prerrequisito": "Nivel 4, Dote Scion of the Outer Planes (Evil Outer Plane)",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -857,7 +857,7 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
-  "prerrequisito": "When Gaining the Level 2 Paladin \"Fighting Style\" Feature",
+  "prerrequisito": "Rasgo Estilo de combate de paladín",
   "tipoDote": "Estilo de combate",
   "modificadores": [],
   "conjuros": [
@@ -896,11 +896,6 @@
   "prerrequisito": "Rasgo Estilo de combate",
   "tipoDote": "Estilo de combate",
   "modificadores": [
-   {
-    "objetivo": "sentido:ciega",
-    "valor": 10,
-    "fijar": true
-   },
    {
     "objetivo": "sentido:ciega",
     "valor": 10,
@@ -1746,7 +1741,8 @@
       "uso": "largo",
       "usos": 1
      }
-    ]
+    ],
+    "car": "heredada"
    }
   ]
  },
@@ -1766,6 +1762,10 @@
    {
     "objetivo": "inmunidad",
     "texto": "veneno"
+   },
+   {
+    "objetivo": "inmuneCondicion",
+    "texto": "envenenado"
    }
   ],
   "eleccion": {
@@ -1835,9 +1835,12 @@
      {
       "nombre": "Otto's Irresistible Dance",
       "desde": 1,
-      "uso": "preparado"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      }
-    ]
+    ],
+    "car": "heredada"
    }
   ]
  },
@@ -1878,7 +1881,7 @@
      {
       "nombre": "Animal Shapes",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -1895,7 +1898,7 @@
      {
       "nombre": "Control Weather",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -1912,7 +1915,7 @@
      {
       "nombre": "Demiplane",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -1929,7 +1932,7 @@
      {
       "nombre": "Heroes' Feast",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -1946,7 +1949,7 @@
      {
       "nombre": "Maze",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -1963,7 +1966,7 @@
      {
       "nombre": "Mind Blank",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -1980,7 +1983,7 @@
      {
       "nombre": "Plane Shift",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -1997,7 +2000,7 @@
      {
       "nombre": "Project Image",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -2014,7 +2017,7 @@
      {
       "nombre": "Regenerate",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -2031,7 +2034,7 @@
      {
       "nombre": "Symbol",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -2048,7 +2051,7 @@
      {
       "nombre": "Teleport",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -2065,7 +2068,7 @@
      {
       "nombre": "True Seeing",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -2097,7 +2100,39 @@
        "cuantos": 1
       },
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
+      "usos": 1,
+      "espacios": true
+     }
+    ]
+   },
+   {
+    "lista": "Sorcerer Spells",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
+    "conjuros": [
+     {
+      "elige": {
+       "niveles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "clases": [
+        "Hechicero"
+       ],
+       "cuantos": 1
+      },
+      "desde": 1,
+      "uso": "corto",
       "usos": 1,
       "espacios": true
      }
@@ -2291,6 +2326,10 @@
    {
     "objetivo": "pericia",
     "texto": "intimidacion"
+   },
+   {
+    "objetivo": "inmuneCondicion",
+    "texto": "asustado"
    }
   ]
  },
@@ -2561,7 +2600,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con cook's utensils"
+    "texto": "Competencia con utensilios de cocinero"
    }
   ],
   "eleccion": {
@@ -2587,7 +2626,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con cook's utensils"
+    "texto": "Competencia con utensilios de cocinero"
    }
   ],
   "eleccion": {
@@ -2660,7 +2699,8 @@
       "usos": 1,
       "espacios": true
      }
-    ]
+    ],
+    "car": "heredada"
    }
   ]
  },
@@ -2674,7 +2714,7 @@
   "fuente": "SatO",
   "libro": "Sigil and the Outlands",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Scion of the outer planes (chaotic outer plane)",
+  "prerrequisito": "Nivel 4, Dote Scion of the Outer Planes (Chaotic Outer Plane)",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -2711,25 +2751,18 @@
   },
   "conjuros": [
    {
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
+    "car": "heredada",
     "conjuros": [
      {
       "nombre": "Ray Of Frost",
       "desde": 1,
       "uso": "conocido"
      }
-    ]
+    ],
+    "lista": "Ray Of Frost"
    },
    {
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
+    "car": "heredada",
     "conjuros": [
      {
       "elige": {
@@ -2744,7 +2777,8 @@
       "desde": 1,
       "uso": "conocido"
      }
-    ]
+    ],
+    "lista": "Wizard Cantrip"
    }
   ]
  },
@@ -2815,7 +2849,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con 3 herramientas a elegir"
+    "texto": "Competencia con 3 herramientas a elegir: herramientas de carpintero, herramientas de peletero, herramientas de albañil, herramientas de alfarero, herramientas de herrero, herramientas de manitas, herramientas de tejedor, herramientas de tallador"
    }
   ]
  },
@@ -2911,6 +2945,10 @@
    {
     "objetivo": "nota",
     "texto": "Aprende 1 idioma a elegir"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Sabe Dracónico"
    }
   ]
  },
@@ -3251,7 +3289,7 @@
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Cult of the dragon initiate",
+  "prerrequisito": "Nivel 4, Dote Cult of the Dragon Initiate",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -3321,7 +3359,7 @@
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
   "automatizacion": "completa",
-  "prerrequisito": "When Gaining the Level 2 Ranger \"Fighting Style\" Feature",
+  "prerrequisito": "Rasgo Estilo de combate de explorador",
   "tipoDote": "Estilo de combate",
   "modificadores": [],
   "conjuros": [
@@ -3515,7 +3553,7 @@
     "texto": "Aprende 1 idioma a elegir"
    }
   ],
-  "eligeHabilidades": 1
+  "eligeHabilidades": 2
  },
  {
   "id": "dote:eldritch-adept-tce",
@@ -3541,6 +3579,11 @@
   "eligeOpcion": {
    "titulo": "Tu invocación sobrenatural",
    "deClase": true,
+   "car": [
+    "int",
+    "sab",
+    "car"
+   ],
    "opciones": [
     "Armor of Shadows",
     "Beast Speech",
@@ -3554,11 +3597,6 @@
     "Mask of Many Faces",
     "Misty Visions",
     "Thief of Five Fates"
-   ],
-   "car": [
-    "int",
-    "sab",
-    "car"
    ]
   }
  },
@@ -3571,14 +3609,25 @@
   "wiki": "https://5e.tools/feats.html#elemental%20adept_phb",
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "prerrequisito": "Poder lanzar conjuros",
+  "repetible": true,
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2"
+    "texto": "Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2 (la mesa lo hace sola)"
    }
-  ]
+  ],
+  "eligeOpcion": {
+   "titulo": "Tu tipo de daño",
+   "opciones": [
+    "Ácido",
+    "Frío",
+    "Fuego",
+    "Relámpago",
+    "Trueno"
+   ]
+  }
  },
  {
   "id": "dote:elemental-adept-2024",
@@ -3589,11 +3638,16 @@
   "wiki": "https://5e.tools/feats.html#elemental%20adept_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "parcial",
+  "automatizacion": "completa",
   "prerrequisito": "Nivel 4, Poder lanzar conjuros",
   "tipoDote": "General",
   "repetible": true,
-  "modificadores": [],
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Sus conjuros del tipo de daño elegido ignoran la resistencia y los 1 de sus dados cuentan como 2 (la mesa lo hace sola)"
+   }
+  ],
   "eleccion": {
    "opciones": [
     "int",
@@ -3601,6 +3655,16 @@
     "car"
    ],
    "puntos": 1
+  },
+  "eligeOpcion": {
+   "titulo": "Tu tipo de daño",
+   "opciones": [
+    "Ácido",
+    "Frío",
+    "Fuego",
+    "Relámpago",
+    "Trueno"
+   ]
   }
  },
  {
@@ -3613,7 +3677,7 @@
   "fuente": "AU",
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Familiar friend",
+  "prerrequisito": "Nivel 4, Dote Familiar Friend",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -3660,7 +3724,7 @@
   "fuente": "BGG",
   "libro": "Bigby Presents: Glory of the Giants",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Strike of the giants (fire strike)",
+  "prerrequisito": "Nivel 4, Dote Strike of the Giants (Fire Strike)",
   "modificadores": [
    {
     "objetivo": "resistencia",
@@ -3768,7 +3832,7 @@
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Emerald enclave fledgling",
+  "prerrequisito": "Nivel 4, Dote Emerald Enclave Fledgling",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -3781,11 +3845,7 @@
   },
   "conjuros": [
    {
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
+    "car": "heredada",
     "conjuros": [
      {
       "nombre": "Beast Sense",
@@ -3934,7 +3994,12 @@
   "libro": "Xanathar's Guide to Everything",
   "automatizacion": "parcial",
   "prerrequisito": "Elf (high)",
-  "modificadores": [],
+  "modificadores": [
+   {
+    "objetivo": "nota",
+    "texto": "Sabe Silvano"
+   }
+  ],
   "eleccion": {
    "opciones": [
     "int",
@@ -3951,7 +4016,7 @@
      {
       "nombre": "Misty Step",
       "desde": 1,
-      "uso": "largo",
+      "uso": "corto",
       "usos": 1
      }
     ]
@@ -4092,7 +4157,38 @@
     "Thrown Weapon Fighting",
     "Two-Weapon Fighting",
     "Unarmed Fighting"
-   ]
+   ],
+   "piden": {
+    "Superior Technique": {
+     "titulo": "Tu maniobra",
+     "deClase": true,
+     "opciones": [
+      "Ambush",
+      "Bait and Switch",
+      "Brace",
+      "Commander's Strike",
+      "Commanding Presence",
+      "Disarming Attack",
+      "Distracting Strike",
+      "Evasive Footwork",
+      "Feinting Attack",
+      "Goading Attack",
+      "Grappling Strike",
+      "Lunging Attack",
+      "Maneuvering Attack",
+      "Menacing Attack",
+      "Parry",
+      "Precision Attack",
+      "Pushing Attack",
+      "Quick Toss",
+      "Rally",
+      "Riposte",
+      "Sweeping Attack",
+      "Tactical Assessment",
+      "Trip Attack"
+     ]
+    }
+   }
   }
  },
  {
@@ -4125,7 +4221,7 @@
   "fuente": "BGG",
   "libro": "Bigby Presents: Glory of the Giants",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Strike of the giants (frost strike)",
+  "prerrequisito": "Nivel 4, Dote Strike of the Giants (Frost Strike)",
   "modificadores": [
    {
     "objetivo": "resistencia",
@@ -4213,15 +4309,9 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Los usos son los de la infusión cromática (acción adicional: un arma hace 1d4 extra de ácido, frío, fuego, relámpago o veneno durante 1 minuto)"
-   },
-   {
-    "objetivo": "nota",
-    "texto": "Resistencia reactiva: como reacción, resistencia a un daño de ácido, frío, fuego, relámpago o veneno; tantas veces como su competencia por descanso largo"
+    "texto": "Los usos son los de la reacción: resistencia a un daño de ácido, frío, fuego, relámpago o veneno; la infusión de un arma es aparte, una vez por descanso largo"
    }
-  ],
-  "usosMax": 1,
-  "recarga": "Descanso largo"
+  ]
  },
  {
   "id": "dote:gift-of-the-gem-dragon-ftd",
@@ -4378,7 +4468,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Aberrant dragonmark",
+  "prerrequisito": "Nivel 4, Dote Aberrant Dragonmark",
   "tipoDote": "General",
   "modificadores": [
    {
@@ -4398,7 +4488,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of detection",
+  "prerrequisito": "Nivel 4, Dote Mark of Detection",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4423,7 +4513,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of finding",
+  "prerrequisito": "Nivel 4, Dote Mark of Finding",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4448,7 +4538,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of handling",
+  "prerrequisito": "Nivel 4, Dote Mark of Handling",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4473,7 +4563,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of healing",
+  "prerrequisito": "Nivel 4, Dote Mark of Healing",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4498,7 +4588,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of hospitality",
+  "prerrequisito": "Nivel 4, Dote Mark of Hospitality",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4523,7 +4613,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of making",
+  "prerrequisito": "Nivel 4, Dote Mark of Making",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4548,7 +4638,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of passage",
+  "prerrequisito": "Nivel 4, Dote Mark of Passage",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4573,7 +4663,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of scribing",
+  "prerrequisito": "Nivel 4, Dote Mark of Scribing",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4598,7 +4688,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of sentinel",
+  "prerrequisito": "Nivel 4, Dote Mark of Sentinel",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4623,7 +4713,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of shadow",
+  "prerrequisito": "Nivel 4, Dote Mark of Shadow",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4648,7 +4738,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of storm",
+  "prerrequisito": "Nivel 4, Dote Mark of Storm",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4673,7 +4763,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Mark of warding",
+  "prerrequisito": "Nivel 4, Dote Mark of Warding",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -4698,7 +4788,7 @@
   "fuente": "BGG",
   "libro": "Bigby Presents: Glory of the Giants",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Strike of the giants (cloud strike)",
+  "prerrequisito": "Nivel 4, Dote Strike of the Giants (Cloud Strike)",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -4727,7 +4817,7 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Competencia con firearms"
+    "texto": "Competencia con armas de fuego"
    }
   ]
  },
@@ -4745,7 +4835,11 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con anyMusicalInstrument"
+    "texto": "Competencia con 1 instrumento musical a elegir"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Sabe Jerga de ladrones"
    }
   ]
  },
@@ -4759,7 +4853,7 @@
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Harper agent",
+  "prerrequisito": "Nivel 4, Dote Harper Agent",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -5213,7 +5307,7 @@
   "fuente": "BGG",
   "libro": "Bigby Presents: Glory of the Giants",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Strike of the giants (stone strike)",
+  "prerrequisito": "Nivel 4, Dote Strike of the Giants (Stone Strike)",
   "modificadores": [
    {
     "objetivo": "sentido:oscuridad",
@@ -5240,7 +5334,7 @@
   "fuente": "DSotDQ",
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Squire of solamnia",
+  "prerrequisito": "Nivel 4, Dote Squire of Solamnia",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -5261,7 +5355,7 @@
   "fuente": "DSotDQ",
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Squire of solamnia",
+  "prerrequisito": "Nivel 4, Dote Squire of Solamnia",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -5282,7 +5376,7 @@
   "fuente": "DSotDQ",
   "libro": "Dragonlance: Shadow of the Dragon Queen",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Squire of solamnia",
+  "prerrequisito": "Nivel 4, Dote Squire of Solamnia",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -5323,7 +5417,8 @@
       "desde": 1,
       "uso": "conocido"
      }
-    ]
+    ],
+    "car": "heredada"
    },
    {
     "lista": "Cleric Cantrip",
@@ -5341,7 +5436,8 @@
       "desde": 1,
       "uso": "conocido"
      }
-    ]
+    ],
+    "car": "heredada"
    }
   ]
  },
@@ -5457,7 +5553,7 @@
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Lords' alliance agent",
+  "prerrequisito": "Nivel 4, Dote Lords' Alliance Agent",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -5600,7 +5696,7 @@
   "fuente": "AU",
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Magic initiate",
+  "prerrequisito": "Nivel 4, Dote Magic Initiate",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -5614,7 +5710,11 @@
   "conjuros": [
    {
     "lista": "Cleric Spells",
-    "car": "heredada",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
     "conjuros": [
      {
       "elige": {
@@ -5650,7 +5750,11 @@
    },
    {
     "lista": "Druid Spells",
-    "car": "heredada",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
     "conjuros": [
      {
       "elige": {
@@ -5686,7 +5790,11 @@
    },
    {
     "lista": "Wizard Spells",
-    "car": "heredada",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
     "conjuros": [
      {
       "elige": {
@@ -6086,7 +6194,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6099,6 +6207,13 @@
     "conjuros": [
      {
       "nombre": "Detect Magic",
+      "desde": 1,
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
+     },
+     {
+      "nombre": "Detect Poison And Disease",
       "desde": 1,
       "uso": "largo",
       "usos": 1,
@@ -6125,7 +6240,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6164,7 +6279,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6203,7 +6318,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6242,7 +6357,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6288,7 +6403,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6325,7 +6440,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6357,7 +6472,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6401,7 +6516,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6433,7 +6548,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6470,7 +6585,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [
    {
@@ -6512,7 +6627,7 @@
   "fuente": "EFA",
   "libro": "Eberron: Forge of the Artificer",
   "automatizacion": "parcial",
-  "prerrequisito": "Campaña de Eberron",
+  "prerrequisito": "Campaña de Eberron, Ninguna otra dracomarca",
   "tipoDote": "Dracomarca",
   "modificadores": [],
   "conjuros": [
@@ -6561,11 +6676,41 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Dado de superioridad d6; aprende 2 maniobras de Maestro de batalla"
+    "texto": "Un dado de superioridad d6, aparte de los que tenga de otra fuente"
    }
   ],
   "usosMax": 1,
-  "recarga": "Descanso corto"
+  "recarga": "Descanso corto",
+  "eligeOpcion": {
+   "titulo": "Tus maniobras",
+   "deClase": true,
+   "cuantas": 2,
+   "opciones": [
+    "Ambush",
+    "Bait and Switch",
+    "Brace",
+    "Commander's Strike",
+    "Commanding Presence",
+    "Disarming Attack",
+    "Distracting Strike",
+    "Evasive Footwork",
+    "Feinting Attack",
+    "Goading Attack",
+    "Grappling Strike",
+    "Lunging Attack",
+    "Maneuvering Attack",
+    "Menacing Attack",
+    "Parry",
+    "Precision Attack",
+    "Pushing Attack",
+    "Quick Toss",
+    "Rally",
+    "Riposte",
+    "Sweeping Attack",
+    "Tactical Assessment",
+    "Trip Attack"
+   ]
+  }
  },
  {
   "id": "dote:martial-weapon-training-2024",
@@ -6817,7 +6962,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con anyMusicalInstrument"
+    "texto": "Competencia con 3 instrumentos musicales a elegir"
    }
   ]
  },
@@ -6985,7 +7130,7 @@
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Tyro of the gauntlet",
+  "prerrequisito": "Nivel 4, Dote Tyro of the Gauntlet",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -7007,7 +7152,7 @@
   "fuente": "AU",
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Familiar friend",
+  "prerrequisito": "Nivel 4, Dote Familiar Friend",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -7032,7 +7177,7 @@
   "fuente": "SatO",
   "libro": "Sigil and the Outlands",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Scion of the outer planes (the outlands)",
+  "prerrequisito": "Nivel 4, Dote Scion of the Outer Planes (the Outlands)",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -7062,6 +7207,11 @@
       "usos": 1,
       "espacios": true
      }
+    ],
+    "car": [
+     "int",
+     "sab",
+     "car"
     ]
    }
   ]
@@ -7116,7 +7266,7 @@
   "fuente": "SatO",
   "libro": "Sigil and the Outlands",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Scion of the outer planes",
+  "prerrequisito": "Nivel 4, Dote Scion of the Outer Planes",
   "modificadores": [
    {
     "objetivo": "nota",
@@ -7145,7 +7295,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con poisoner's kit"
+    "texto": "Competencia con útiles de envenenador"
    }
   ]
  },
@@ -7164,7 +7314,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con poisoner's kit"
+    "texto": "Competencia con útiles de envenenador"
    }
   ],
   "eleccion": {
@@ -7315,7 +7465,7 @@
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Purple dragon rook; o Competencia con ",
+  "prerrequisito": "Nivel 4, Dote Purple Dragon Rook; o Competencia con armas marciales",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -7470,7 +7620,7 @@
   "fuente": "SatO",
   "libro": "Sigil and the Outlands",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Scion of the outer planes (good outer plane)",
+  "prerrequisito": "Nivel 4, Dote Scion of the Outer Planes (Good Outer Plane)",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -7515,8 +7665,7 @@
        "cuantos": 2
       },
       "desde": 1,
-      "uso": "largo",
-      "usos": 1
+      "uso": "ritual"
      }
     ]
    },
@@ -7538,8 +7687,7 @@
        "cuantos": 2
       },
       "desde": 1,
-      "uso": "largo",
-      "usos": 1
+      "uso": "ritual"
      }
     ]
    },
@@ -7561,8 +7709,7 @@
        "cuantos": 2
       },
       "desde": 1,
-      "uso": "largo",
-      "usos": 1
+      "uso": "ritual"
      }
     ]
    },
@@ -7584,8 +7731,7 @@
        "cuantos": 2
       },
       "desde": 1,
-      "uso": "largo",
-      "usos": 1
+      "uso": "ritual"
      }
     ]
    },
@@ -7607,8 +7753,7 @@
        "cuantos": 2
       },
       "desde": 1,
-      "uso": "largo",
-      "usos": 1
+      "uso": "ritual"
      }
     ]
    },
@@ -7630,8 +7775,7 @@
        "cuantos": 2
       },
       "desde": 1,
-      "uso": "largo",
-      "usos": 1
+      "uso": "ritual"
      }
     ]
    }
@@ -7716,7 +7860,8 @@
       "desde": 17,
       "uso": "preparado"
      }
-    ]
+    ],
+    "car": "heredada"
    }
   ]
  },
@@ -7743,96 +7888,85 @@
       "espacios": true
      },
      {
-      "nombre": "Fog Cloud",
+      "elige": {
+       "niveles": [],
+       "de": [
+        "Fog Cloud",
+        "Inflict Wounds",
+        "Chromatic Orb",
+        "Disguise Self",
+        "Burning Hands",
+        "Speak With Animals",
+        "Armor Of Agathys",
+        "Goodberry",
+        "Longstrider",
+        "Command",
+        "Entangle",
+        "Sanctuary",
+        "Thunderwave"
+       ],
+       "cuantos": 1
+      },
       "desde": 1,
       "uso": "largo",
       "usos": 1,
       "espacios": true
      },
      {
-      "nombre": "Inflict Wounds",
-      "desde": 1,
+      "elige": {
+       "niveles": [],
+       "de": [
+        "Fog Cloud",
+        "Inflict Wounds",
+        "Chromatic Orb",
+        "Disguise Self",
+        "Burning Hands",
+        "Speak With Animals",
+        "Armor Of Agathys",
+        "Goodberry",
+        "Longstrider",
+        "Command",
+        "Entangle",
+        "Sanctuary",
+        "Thunderwave"
+       ],
+       "cuantos": 1
+      },
+      "desde": 9,
       "uso": "largo",
       "usos": 1,
       "espacios": true
      },
      {
-      "nombre": "Chromatic Orb",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Disguise Self",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Burning Hands",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Speak With Animals",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Armor Of Agathys",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Goodberry",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Longstrider",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Command",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Entangle",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Sanctuary",
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     },
-     {
-      "nombre": "Thunderwave",
-      "desde": 1,
+      "elige": {
+       "niveles": [],
+       "de": [
+        "Fog Cloud",
+        "Inflict Wounds",
+        "Chromatic Orb",
+        "Disguise Self",
+        "Burning Hands",
+        "Speak With Animals",
+        "Armor Of Agathys",
+        "Goodberry",
+        "Longstrider",
+        "Command",
+        "Entangle",
+        "Sanctuary",
+        "Thunderwave"
+       ],
+       "cuantos": 1
+      },
+      "desde": 17,
       "uso": "largo",
       "usos": 1,
       "espacios": true
      }
+    ],
+    "car": [
+     "int",
+     "sab",
+     "car"
     ]
    }
   ]
@@ -8365,13 +8499,9 @@
   "fuente": "PHB",
   "libro": "Player's Handbook (2014)",
   "automatizacion": "completa",
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Puede cambiar alguna habilidad por una herramienta"
-   }
-  ],
-  "eligeHabilidades": 3
+  "modificadores": [],
+  "eligeHabilidades": 3,
+  "oHerramientas": true
  },
  {
   "id": "dote:skilled-2024",
@@ -8385,13 +8515,9 @@
   "automatizacion": "completa",
   "tipoDote": "Origen",
   "repetible": true,
-  "modificadores": [
-   {
-    "objetivo": "nota",
-    "texto": "Puede cambiar alguna habilidad por una herramienta"
-   }
-  ],
-  "eligeHabilidades": 3
+  "modificadores": [],
+  "eligeHabilidades": 3,
+  "oHerramientas": true
  },
  {
   "id": "dote:skulker",
@@ -8486,7 +8612,7 @@
   "fuente": "AU",
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Familiar friend",
+  "prerrequisito": "Nivel 4, Dote Familiar Friend",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -8511,7 +8637,7 @@
   "fuente": "BGG",
   "libro": "Bigby Presents: Glory of the Giants",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Strike of the giants (storm strike)",
+  "prerrequisito": "Nivel 4, Dote Strike of the Giants (Storm Strike)",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -8783,7 +8909,7 @@
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Spellfire spark; o Rasgo Lanzamiento de conjuros o Magia de pacto",
+  "prerrequisito": "Nivel 4, Dote Spellfire Spark; o Rasgo Lanzamiento de conjuros o Magia de pacto",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -8898,7 +9024,7 @@
   "fuente": "BGG",
   "libro": "Bigby Presents: Glory of the Giants",
   "automatizacion": "parcial",
-  "prerrequisito": "Competencia con ; o Trasfondo Giant Foundling",
+  "prerrequisito": "Competencia con armas marciales; o Trasfondo Giant Foundling",
   "modificadores": [
    {
     "objetivo": "nota",
@@ -8930,7 +9056,7 @@
   "modificadores": [],
   "conjuros": [
    {
-    "lista": "Lorehold 1",
+    "lista": "Lorehold",
     "car": [
      "int",
      "sab",
@@ -8938,12 +9064,15 @@
     ],
     "conjuros": [
      {
-      "nombre": "Light",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Sacred Flame",
+      "elige": {
+       "niveles": [],
+       "de": [
+        "Light",
+        "Sacred Flame",
+        "Thaumaturgy"
+       ],
+       "cuantos": 2
+      },
       "desde": 1,
       "uso": "conocido"
      },
@@ -8966,92 +9095,23 @@
     ]
    },
    {
-    "lista": "Lorehold 2",
+    "lista": "Prismari",
     "car": [
      "int",
      "sab",
      "car"
     ],
     "conjuros": [
-     {
-      "nombre": "Light",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Thaumaturgy",
-      "desde": 1,
-      "uso": "conocido"
-     },
      {
       "elige": {
-       "niveles": [
-        1
+       "niveles": [],
+       "de": [
+        "Fire Bolt",
+        "Prestidigitation",
+        "Ray Of Frost"
        ],
-       "clases": [
-        "Clérigo",
-        "Mago"
-       ],
-       "cuantos": 1
+       "cuantos": 2
       },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Lorehold 3",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Sacred Flame",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Thaumaturgy",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "elige": {
-       "niveles": [
-        1
-       ],
-       "clases": [
-        "Clérigo",
-        "Mago"
-       ],
-       "cuantos": 1
-      },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Prismari 1",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Fire Bolt",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Prestidigitation",
       "desde": 1,
       "uso": "conocido"
      },
@@ -9074,92 +9134,23 @@
     ]
    },
    {
-    "lista": "Prismari 2",
+    "lista": "Quandrix",
     "car": [
      "int",
      "sab",
      "car"
     ],
     "conjuros": [
-     {
-      "nombre": "Fire Bolt",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Ray Of Frost",
-      "desde": 1,
-      "uso": "conocido"
-     },
      {
       "elige": {
-       "niveles": [
-        1
+       "niveles": [],
+       "de": [
+        "Druidcraft",
+        "Guidance",
+        "Mage Hand"
        ],
-       "clases": [
-        "Bardo",
-        "Hechicero"
-       ],
-       "cuantos": 1
+       "cuantos": 2
       },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Prismari 3",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Prestidigitation",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Ray Of Frost",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "elige": {
-       "niveles": [
-        1
-       ],
-       "clases": [
-        "Bardo",
-        "Hechicero"
-       ],
-       "cuantos": 1
-      },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Quandrix 1",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Druidcraft",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Guidance",
       "desde": 1,
       "uso": "conocido"
      },
@@ -9182,92 +9173,23 @@
     ]
    },
    {
-    "lista": "Quandrix 2",
+    "lista": "Silverquill",
     "car": [
      "int",
      "sab",
      "car"
     ],
     "conjuros": [
-     {
-      "nombre": "Druidcraft",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Mage Hand",
-      "desde": 1,
-      "uso": "conocido"
-     },
      {
       "elige": {
-       "niveles": [
-        1
+       "niveles": [],
+       "de": [
+        "Sacred Flame",
+        "Thaumaturgy",
+        "Vicious Mockery"
        ],
-       "clases": [
-        "Druida",
-        "Mago"
-       ],
-       "cuantos": 1
+       "cuantos": 2
       },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Quandrix 3",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Guidance",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Mage Hand",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "elige": {
-       "niveles": [
-        1
-       ],
-       "clases": [
-        "Druida",
-        "Mago"
-       ],
-       "cuantos": 1
-      },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Silverquill 1",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Sacred Flame",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Thaumaturgy",
       "desde": 1,
       "uso": "conocido"
      },
@@ -9290,164 +9212,23 @@
     ]
    },
    {
-    "lista": "Silverquill 2",
+    "lista": "Witherbloom",
     "car": [
      "int",
      "sab",
      "car"
     ],
     "conjuros": [
-     {
-      "nombre": "Sacred Flame",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Vicious Mockery",
-      "desde": 1,
-      "uso": "conocido"
-     },
      {
       "elige": {
-       "niveles": [
-        1
+       "niveles": [],
+       "de": [
+        "Chill Touch",
+        "Druidcraft",
+        "Spare The Dying"
        ],
-       "clases": [
-        "Bardo",
-        "Clérigo"
-       ],
-       "cuantos": 1
+       "cuantos": 2
       },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Silverquill 3",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Thaumaturgy",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Vicious Mockery",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "elige": {
-       "niveles": [
-        1
-       ],
-       "clases": [
-        "Bardo",
-        "Clérigo"
-       ],
-       "cuantos": 1
-      },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Witherbloom 1",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Chill Touch",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Druidcraft",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "elige": {
-       "niveles": [
-        1
-       ],
-       "clases": [
-        "Druida",
-        "Mago"
-       ],
-       "cuantos": 1
-      },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Witherbloom 2",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Chill Touch",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Spare The Dying",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "elige": {
-       "niveles": [
-        1
-       ],
-       "clases": [
-        "Druida",
-        "Mago"
-       ],
-       "cuantos": 1
-      },
-      "desde": 1,
-      "uso": "largo",
-      "usos": 1,
-      "espacios": true
-     }
-    ]
-   },
-   {
-    "lista": "Witherbloom 3",
-    "car": [
-     "int",
-     "sab",
-     "car"
-    ],
-    "conjuros": [
-     {
-      "nombre": "Druidcraft",
-      "desde": 1,
-      "uso": "conocido"
-     },
-     {
-      "nombre": "Spare The Dying",
       "desde": 1,
       "uso": "conocido"
      },
@@ -9481,7 +9262,7 @@
   "fuente": "SCC",
   "libro": "Strixhaven: A Curriculum of Chaos",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Strixhaven initiate",
+  "prerrequisito": "Nivel 4, Dote Strixhaven Initiate",
   "modificadores": [],
   "conjuros": [
    {
@@ -9617,7 +9398,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con improvised"
+    "texto": "Competencia con armas improvisadas"
    }
   ]
  },
@@ -9965,9 +9746,12 @@
      {
       "nombre": "Charm Person",
       "desde": 1,
-      "uso": "preparado"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      }
-    ]
+    ],
+    "car": "heredada"
    }
   ]
  },
@@ -10082,7 +9866,9 @@
      {
       "nombre": "Spider Climb",
       "desde": 1,
-      "uso": "preparado"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      },
      {
       "elige": {
@@ -10096,9 +9882,12 @@
        "cuantos": 1
       },
       "desde": 1,
-      "uso": "preparado"
+      "uso": "largo",
+      "usos": 1,
+      "espacios": true
      }
-    ]
+    ],
+    "car": "heredada"
    }
   ]
  },
@@ -10134,7 +9923,7 @@
   "fuente": "BGG",
   "libro": "Bigby Presents: Glory of the Giants",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Strike of the giants (hill strike)",
+  "prerrequisito": "Nivel 4, Dote Strike of the Giants (Hill Strike)",
   "modificadores": [],
   "eleccion": {
    "opciones": [
@@ -10208,7 +9997,7 @@
   "fuente": "AU",
   "libro": "Arcana Unleashed",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Familiar friend",
+  "prerrequisito": "Nivel 4, Dote Familiar Friend",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
@@ -10224,7 +10013,11 @@
   },
   "conjuros": [
    {
-    "car": "heredada",
+    "car": [
+     "int",
+     "sab",
+     "car"
+    ],
     "conjuros": [
      {
       "nombre": "Battle Familiar",
@@ -10400,7 +10193,7 @@
   "fuente": "FRHoF",
   "libro": "Forgotten Realms: Heroes of Faerûn",
   "automatizacion": "parcial",
-  "prerrequisito": "Nivel 4, Dote Zhentarim ruffian",
+  "prerrequisito": "Nivel 4, Dote Zhentarim Ruffian",
   "tipoDote": "General",
   "modificadores": [],
   "eleccion": {
