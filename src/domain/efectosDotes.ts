@@ -85,6 +85,7 @@ const SALEN_SOLAS: [RegExp, string, Edicion?][] = [
   [/^bountiful luck$/, 'Reacción: sale en la tirada del aliado que saca un 1. La repite'],
   [/^defensive duelist$/, 'Reacción: sale al recibir un golpe cuerpo a cuerpo. Suma tu competencia a la CA'],
   [/^divination adept$/, 'Reacción: sale en la tirada de quien veas. Le da ventaja o desventaja'],
+  [/^familiar friend$/, 'Sale en tu prueba de una habilidad en la que seas competente, con el familiar a 5 pies. Le da ventaja'],
   [/^gift of the metallic dragon$/, 'Reacción: sale al recibir un golpe tú o un aliado a 5 pies. Suma tu competencia a la CA'],
   [/^greater mark of warding$/, 'Reacción: sale cuando atacan a un aliado. Da desventaja a ese ataque'],
   [/^guile of the cloud giant$/, 'Reacción: sale al recibir un golpe. Resistencia a su daño y te teletransportas hasta 30 pies'],

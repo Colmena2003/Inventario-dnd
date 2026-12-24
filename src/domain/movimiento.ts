@@ -12,7 +12,7 @@ import { edicionDeActor } from './ediciones';
 import type { ZonaDificil } from './escenas';
 import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena } from './fichas';
 import { hoja } from './hoja';
-import { atacadoPorMobile, correSinEstorbos } from './pasivasDote';
+import { atacadoPorMobile, correSinEstorbos, retiradaSinEstorbos } from './pasivasDote';
 import { rasgoRacial } from './pasivasRaza';
 import { puedeAtaqueOportunidad } from './reacciones';
 import { areasEnEscena, plantillaViva, sinLosSuyos, tocaCasilla, type Plantilla } from './areasMesa';
@@ -113,6 +113,7 @@ export function dificilDe(e: Estado, escenaId: string | undefined, quien?: strin
   const pj = quien ? e.personajes.find((p) => p.id === quien) : undefined;
   if (pj && rasgoRacial(pj, /^earth walk$/)) return [];
   if (pj && economiaDe(e, pj.id).carreras && correSinEstorbos(pj)) return [];
+  if (pj && economiaDe(e, pj.id).retirado && retiradaSinEstorbos(pj)) return [];
   const pintado = (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
   const areas = areasEnEscena(e, escenaId).filter((x) => x.area.dificil && !(x.area.sigue && x.actorId === quien)
     && (x.area.dificil === 'todos' || (!!quien && sinLosSuyos(e, x.actorId, [quien]).length > 0)));

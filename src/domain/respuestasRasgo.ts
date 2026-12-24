@@ -117,6 +117,7 @@ const TABLA: Def[] = [
     nombre: /^adept of the red robes$/, si: ({ h, c, pb }) => !tiradaDeSalvacion(c) && valorD20(c) <= 9 && (h.usos ?? h.usosMax ?? pb) > 0,
     da: ({ h, pb }) => ({ m: { tirada: 'd20', de: 'mia', pieza: 'valor', cantidad: '10' }, gastos: [{ tipo: 'usos', habilidadId: h.id, max: h.usosMax ?? pb }], deQue: 'un uso' }),
   },
+  { nombre: /^familiar friend$/, da: () => prueba({ pieza: 'ventaja' }, { aviso: 'con una habilidad en la que seas competente y tu familiar a 5 pies' }) },
   { nombre: /^arcane eloquence$/, habs: ['engano', 'intimidacion', 'persuasion'], da: () => prueba({ cantidad: '1d4' }, { sinUso: true }) },
   { nombre: /^boon of fortune's favor$/, da: () => salvo('', { pieza: 'repetir' }, { porRonda: true, aviso: 'cuenta el nuevo; una vez hasta tu próximo turno' }) },
   {

@@ -397,7 +397,9 @@ function rasgosPorConjuro(p: Personaje, ed: Edicion, conjuro: string, hj: Hoja):
     return {
       opciones: (ops) => (cadena ? ops.map((o) => ({ ...o, vale: (e) => o.vale(e) || (e.edicion === ed && CADENA[ed].includes(e.ficha.nombre)) })) : ops),
       // [5e] «A familiar can't attack», salvo el de la cadena, en vez de uno de tus ataques o con tu adicional
-      ajusta: (x) => {
+      ajusta: (y) => {
+        // [2024] Familiar Friend, Fortified Familiar: «increased by an amount equal to twice your character level»
+        const x = tiene(p, 'familiar friend') && y.ficha.pv ? { ...y, ficha: { ...y.ficha, pv: y.ficha.pv + 2 * p.clases.reduce((n, k) => n + k.nivel, 0), pvDados: undefined } } : y;
         if (!cadena) return { ...x, sinAtaques: true };
         if (!maestro) return { ...x, orden: { que: 'ataque' } };
         const ficha = structuredClone(x.ficha);

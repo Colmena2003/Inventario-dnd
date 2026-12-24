@@ -25,7 +25,7 @@ import { primerNombre } from './reglas';
 import { incapaz } from './pruebasActor';
 import { PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
 import { tiroSinEstorbos } from './pasivas';
-import { doteDe } from './pasivasDote';
+import { alertaSinVer, doteDe } from './pasivasDote';
 import { reglasMesaDe } from './reglasMesa';
 import { norm } from './texto';
 import { tipoDeActor, type TipoCriatura } from './tiposCriatura';
@@ -212,6 +212,8 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     const origen = presa && yo.detalleCondiciones[claveCondicion(presa)]?.origen;
     if (origen && origen !== objetivoId) r.desv.push('agarrado por otro');
   }
+  // [2014] Alert: «Other creatures don't gain advantage on attack rolls against you as a result of being unseen by you»
+  if (pj && yo && r.vent.length && alertaSinVer(pj)) r.vent = r.vent.filter((x) => x !== 'no le ven' && x !== `${a.nombre} no le ve`);
   // [5e] Elusive, Trance of Order: nadie le ataca con ventaja (la desventaja sigue contando)
   const esquivo = pj ? sinVentajaContra(pj, incapaz(e, objetivoId)) : null;
   if (esquivo) { r.vent = []; r.sinVentaja = `${a.nombre}: ${esquivo}`; }

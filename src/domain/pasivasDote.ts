@@ -7,6 +7,7 @@
 import { tipoDano } from './actor';
 import type { AjusteDados } from './dados';
 import { edicionPj, type Edicion } from './ediciones';
+import { edicionDeRasgo } from './iniciativaRasgos';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
 import { desventaja, nota, ventaja } from './piezasRasgo';
 import { bonoCompetencia, equipadoEn, modificador, nivelTotal } from './reglas';
@@ -178,6 +179,10 @@ export function alcanceConDotes<A extends { tipo: string; pies?: number }>(p: Co
 
 /** Mobile (2014) y Speedy (2024): si ha corrido este turno, el terreno difícil no le cuesta de más. */
 export const correSinEstorbos = (p: ConRasgos): boolean => !!doteDe(p, /^(?:mobile|speedy)$/);
+/** [2024] Fairy Trickster: lo mismo, si se ha retirado este turno. */
+export const retiradaSinEstorbos = (p: ConRasgos): boolean => !!doteDe(p, /^fairy trickster$/);
+/** [2014] Alert: quien le ataca sin que él lo vea no gana ventaja por eso. */
+export const alertaSinVer = (p: ConRasgos): boolean => { const h = doteDe(p, /^alerta?$/); return !!h && edicionDeRasgo(h, '2024') === '2014'; };
 /** [2024] Speedy: los ataques de oportunidad contra él tienen desventaja. */
 export const esquivaOportunidad = (p: ConRasgos | undefined): string | null => (p && doteDe(p, /^speedy$/)?.nombre) || null;
 /** [2014] Mobile: no provoca de aquel a quien haya atacado cuerpo a cuerpo este turno, acertara o no. */

@@ -291,6 +291,10 @@ describe('los rasgos que cambian lo que trae un conjuro', () => {
       expect(invoca(con(e, 'Pact of the Chain', 'Investment of the Chain Master'), 'Find Familiar', forma)).toMatchObject({ orden: { que: 'adicional' } });
     }
   });
+  it('Familiar Friend [AU 2024]: los PV del familiar suben el doble del nivel del personaje', () => {
+    const e = mesa('clase:warlock-2024', 5), pv = (x: Estado) => invoca(x, 'Find Familiar', 'Owl')!.ficha.pv!;
+    expect(pv(con(e, 'Familiar Friend')) - pv(e)).toBe(10);
+  });
   it('Undead Thralls [PHB 2014]: uno más, + nivel de mago a los PV y + competencia al daño', () => {
     const e = con(mesa('clase:wizard', 6), 'Undead Thralls');
     const x = invoca(e, 'Animate Dead', 'Skeleton')!;

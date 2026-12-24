@@ -1,8 +1,11 @@
 // Lo que las dotes hacen sin pulsar nada (pasivasDote.ts), visto en la hoja, en la tirada o en el golpe. Cada una cita su texto.
 import { describe, expect, it } from 'vitest';
+import { hacerAccionComun } from './accionesComunes';
 import { contraObjetivo } from './apuntar';
 import { con, dote, yo } from './dotePrueba';
+import { escondido } from './economia';
 import { hoja } from './hoja';
+import { dificilDe } from './movimiento';
 import { ajusteCura, ajusteDanoConjuro, alcanceConDotes, conAjuste, concentracionDeConjuracion, dadoDeGolpe, precisionElfica, reduccionArmadura, resistenciasIgnoradas, temporalesGanados } from './pasivasDote';
 import { opcionesDe } from './conjuros';
 import { conjurosAlDia } from './conjurosOtorgados';
@@ -116,6 +119,20 @@ describe('En el golpe', () => {
     const v = (id: string) => contraObjetivo(e, 'i1', { cac: true, pies: 5, atacante: id }).vent.join();
     expect(v(e.personajes[1].id)).toContain('Street Justice');
     expect(v(yo(e).id)).not.toContain('Street Justice');
+  });
+});
+
+describe('Al moverse y al ser atacado', () => {
+  it('[2024] Fairy Trickster: tras retirarse, el terreno difícil no le cuesta de más; sin retirarse, sí', () => {
+    const e0 = con('Fairy Trickster', '2024');
+    const e = { ...e0, escenas: [{ ...e0.escenas![0], dificil: [{ x: 1, y: 1, ancho: 2, alto: 2 }] }] } as unknown as Estado;
+    const retirado = hacerAccionComun(e, yo(e).id, 'retirarse', false, { id: 'r9', creada: 9, tipo: 'accion', texto: '' } as never);
+    expect([dificilDe(e, 's', yo(e).id).length, dificilDe(retirado, 's', yo(e).id).length, dificilDe(sin(retirado), 's', yo(e).id).length]).toEqual([1, 0, 1]);
+  });
+  it('[2014] Alert: quien le ataca escondido no gana ventaja; en 2024 sí', () => {
+    const vent = (v: '2014' | '2024') => { const e0 = con('Alert', v), otro = e0.personajes[1]; const e = { ...e0, encuentro: { ...e0.encuentro!, orden: [...e0.encuentro!.orden, { id: otro.id, tipo: 'personaje', iniciativa: 1 }] }, personajes: e0.personajes.map((q) => (q.id === otro.id ? { ...q, economia: { escondido: { total: 25, desde: 1 } } } : q)) } as unknown as Estado;
+      return [escondido(e, otro.id), contraObjetivo(e, yo(e).id, { cac: false, pies: 5, atacante: otro.id }).vent.includes('no le ven')]; };
+    expect([vent('2014'), vent('2024')]).toEqual([[true, false], [true, true]]);
   });
 });
 
