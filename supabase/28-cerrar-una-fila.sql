@@ -57,7 +57,7 @@ as $$ select array['cambiar-pv', 'pv-temporales', 'aplicar-efecto', 'editar-efec
 
 revoke all on function public.tablas_tocan_otros() from public, anon, authenticated;
 
--- Pasar a tablas las campañas que quedaban en una fila (con el sí de la dueña, 2026-12-21: WUDZH9 y 52GC2C). Cada una
+-- Pasar a tablas las campañas que quedaban en una fila (con el sí de la dueña, 2026-12-21: las dos últimas; los códigos no se escriben aquí). Cada una
 -- deja su estado en `respaldos` antes de pasar. Se ejecutó aparte, desde el SQL Editor (sin sesión: no pide ser DM):
 --   select public.pasar_a_tablas(id) from public.parties where not en_tablas;
 

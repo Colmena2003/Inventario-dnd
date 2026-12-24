@@ -297,6 +297,20 @@ describe('Sala', () => {
       expect(t.borradas).toEqual(['ABC']);
       await expect(borrarParty('ABC')).rejects.toThrow(SIN_PERMISO_BORRAR);
     });
+
+    it('borrarParty quita las imágenes antes de borrar la campaña (después su carpeta ya no se puede tocar)', async () => {
+      const { borrarParty } = await import('./sincro');
+      t.archivos.push({ id: '1', name: 'retrato.webp', created_at: '2026-01-01' });
+      let imagenesAlBorrar: string[] = [];
+      const borrarAntes = t.cliente.rpc;
+      t.cliente.rpc = async (nombre, args) => {
+        if (nombre === 'borrar_party') imagenesAlBorrar = [...t.borrados];
+        return borrarAntes(nombre, args);
+      };
+      await borrarParty('ABC');
+      expect(imagenesAlBorrar).toEqual(['ABC/retrato.webp']);
+      expect(t.borradas).toEqual(['ABC']);
+    });
   });
 
   describe('aviso de versión', () => {

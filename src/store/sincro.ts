@@ -527,13 +527,17 @@ export const SIN_PERMISO_BORRAR = 'No se pudo borrar la campaña: comprueba que 
 
 /** Borra una party y sus imágenes para siempre. */
 export async function borrarParty(codigo: string): Promise<void> {
+  // Las imágenes, antes que la campaña: desde 29-cambiar-codigo.sql la carpeta de una campaña que ya no existe no se
+  // puede listar ni borrar. Por eso se mira antes que el servidor dejará borrarla (lo mismo que comprueba borrar_party).
+  const rol = await leerMiRol(codigo).catch(() => null);
+  if (rol?.hayDm && !rol.esDm) throw new Error('Solo el DM de la campaña puede borrarla');
+  const almacen = sbDe(codigo).storage.from(BUCKET);
+  const { data: archivos } = await almacen.list(codigo, { limit: 1000 });
+  if (archivos?.length) await almacen.remove(archivos.map((a) => `${codigo}/${a.name}`)).catch(() => {});
   const { data, error } = await sbDe(codigo).rpc('borrar_party', { p_id: codigo });
   if (error) throw error;
   if (!data) throw new Error(SIN_PERMISO_BORRAR);
   guardarCola(codigo, []);
-  const almacen = sbDe(codigo).storage.from(BUCKET);
-  const { data: archivos } = await almacen.list(codigo, { limit: 1000 });
-  if (archivos?.length) await almacen.remove(archivos.map((a) => `${codigo}/${a.name}`)).catch(() => {});
 }
 
 /** Sube una imagen al almacenamiento de la party y devuelve su URL pública. */
