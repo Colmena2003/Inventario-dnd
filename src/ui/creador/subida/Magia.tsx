@@ -10,7 +10,7 @@ import { espaciosDe } from '../../../domain/conjuros';
 import { edicionPj } from '../../../domain/ediciones';
 import { espaciosDeObjetos } from '../../../domain/conjurosObjeto';
 import { aprender, motivoAprender, olvidar, pideDe, soltar, type ConjuroPropio, type HuecoMagia, type MagiaNivel } from '../../../domain/magiaNivel';
-import { entradaDeClase, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
+import { clasesAlSubir, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
 import type { Estado, Personaje } from '../../../domain/tipos';
 import { CasillaEspacios } from '../../EspaciosConjuro';
 import { IconoRasgo } from '../../glifos';
@@ -113,7 +113,7 @@ const icono = (x?: EntradaConjuro, nombre = x?.nombre ?? '') => <span className=
 
 export function TuMagia({ cat, g, antes, m, d, onCambio, estado, previa, a, b, onNivel, onMirar }: Props & { estado: Estado; previa: Personaje; a: FotoPersonaje; b: FotoPersonaje; onNivel: (n: number) => void; onMirar: (id: string | null) => void }) {
   // La subclase recién elegida cuenta ya para los espacios, aunque quede algo por decidir
-  const clases = [...previa.clases.filter((c) => c.clase !== g.clase.nombre), { ...previa.clases.find((c) => c.clase === g.clase.nombre), ...entradaDeClase(g.clase, g.nivel), ...(g.subclase ? { subclase: g.subclase.nombre, subclaseId: g.subclase.id } : {}) }];
+  const clases = clasesAlSubir(previa, g);
   const sp = espaciosDe({ ...previa, clases }, espaciosDeObjetos(estado, previa), edicionPj(estado, previa));
   const nuevos = m.huecos.filter((h) => h.tipo !== 'cambio'), cambios = m.huecos.filter((h) => h.tipo === 'cambio');
   const ir = (h: HuecoMagia) => { onMirar(null); onNivel(m.lista.filter((x) => h.acepta(x)).reduce((k, x) => Math.max(k, x.conjuro.nivel), 0)); };
