@@ -7,6 +7,7 @@ import hechizos from '../data/compendio/hechizos.json';
 import opciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaClase, EntradaCompendio } from './compendio';
+import { nivelDeConjuro } from './conjuros';
 import { hoja } from './hoja';
 import { catalogoDe, entradaDe, nivelEnFicha, subirNivel, type Catalogo } from './progresion';
 import { nivelTotal } from './reglas';
@@ -72,6 +73,22 @@ describe('bajar de nivel', () => {
       expect(c.cuantos).toBeGreaterThan(0);
       expect(c.dudosos.some((h) => /Ability Score/.test(h.nombre))).toBe(true);
     }
+  });
+
+  it('un personaje de antes: solo pregunta por lo que ese nivel daba a elegir', () => {
+    // [5e] Brujo 5: un conjuro y una invocación, ningún truco ni mejora. Pícaro 6: dos pericias más
+    const cat = CAT['2014'], de = (ingles: string, nivel: number) => {
+      const c = cat.clases.find((x) => x.ingles === ingles)!;
+      const { niveles: _n, ...viejo } = subirHasta(cat, c, c.subclases![0].id, nivel).p;
+      return bajadaDe(viejo, cat)!;
+    };
+    const brujo = de('Warlock', 5);
+    expect(brujo.cuantos).toBe(2);
+    expect(brujo.dudosos.some((h) => /Ability Score/.test(h.nombre) || (h.conjuro && !nivelDeConjuro(h)))).toBe(false);
+    expect([brujo.dudosos.some((h) => h.conjuro), brujo.dudosos.some((h) => !h.conjuro)]).toEqual([true, true]);
+    const picaro = de('Rogue', 6);
+    // El Experto dice en su nombre de qué nivel es: se va solo, y el del 1 se queda
+    expect([picaro.cuantos, picaro.quita.filter((h) => h.origen?.endsWith(':expertise')).map((h) => h.nombre)]).toEqual([0, ['Experto (nivel 6)']]);
   });
 
   it('el nivel 1 no se baja', () => {

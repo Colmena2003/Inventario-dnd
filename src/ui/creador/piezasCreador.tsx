@@ -4,20 +4,21 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
 import { ARMAS, ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
-import { doteDeOpcion, eleccionesDeNotas, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
+import { doteDeOpcion, eleccionesDeNotas, habilidadesAElegir, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
 import { HERRAMIENTAS_CONOCIDAS } from '../../domain/herramientasManual';
 import type { Eleccion, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
 import { catalogoDeBorrador, type Borrador, type Paso } from '../../domain/creador';
 import { describirMod } from '../../domain/describir';
 import { edicionConjurosPj, edicionDe, edicionPj } from '../../domain/ediciones';
-import { caracteristicasPropias, ID_MEJORA, noCumple, tituloEleccion } from '../../domain/avanceNivel';
+import { caracteristicasPropias, ID_MEJORA, noCumple } from '../../domain/avanceNivel';
 import { fichaDeOpcion, motivoDote, motivoOpcion, type Catalogo, type DecisionesNivel, type EleccionGanada, type Ganancia, type OpcionElegida } from '../../domain/progresion';
+import { conTruco, eligeTruco } from '../../domain/trucoInvocacion';
 import { elegiblesAlSubir } from '../../domain/seleccionConjuros';
 import { siempreConEleccion } from '../../domain/conjurosSubclase';
 import { subConEleccion } from '../../domain/eleccionConjuros';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
-import { HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto } from '../../domain/decisiones';
+import { competentesEn, expertoSiYa, habilidadRepetida, HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto, periciasDeDote, tituloEleccion } from '../../domain/decisiones';
 import { describirMecanica } from '../../domain/mecanicasRasgo';
 import type { Caracteristica, Habilidad, MecanicaRasgo, Personaje } from '../../domain/tipos';
 import { nivelTotal } from '../../domain/reglas';
@@ -135,13 +136,13 @@ export function Lista({ items, elegidos, max, onCambio, vacio = 'No hay nada que
 }
 
 /** Elegir N habilidades de una lista, con su icono; las que ya tiene por otro lado salen marcadas como repetidas. */
-export function ElegirHabilidades({ cuantas, de, valor = [], onCambio, yaTiene = [] }: {
-  cuantas: number; de: Habilidad[]; valor?: Habilidad[]; onCambio: (v: Habilidad[]) => void; yaTiene?: Habilidad[];
+export function ElegirHabilidades({ cuantas, de, valor = [], onCambio, yaTiene = [], siYa = 'Ya la tiene por otro lado' }: {
+  cuantas: number; de: Habilidad[]; valor?: Habilidad[]; onCambio: (v: Habilidad[]) => void; yaTiene?: Habilidad[]; /** Lo que se dice de las que ya tiene. */ siYa?: string;
 }) {
   return (
     <Selector
       simple max={cuantas} cosa={['habilidad', 'habilidades']} elegidos={valor} onCambio={(v) => onCambio(v as Habilidad[])}
-      piezas={de.map((h) => ({ id: h, nombre: NOMBRE_HAB[h], icono: <img src={iconoHabilidad(h) ?? ''} alt="" />, ...(yaTiene.includes(h) ? { aviso: 'Ya la tiene por otro lado' } : {}) }))}
+      piezas={de.map((h) => ({ id: h, nombre: NOMBRE_HAB[h], icono: <img src={iconoHabilidad(h) ?? ''} alt="" />, ...(yaTiene.includes(h) ? { aviso: siYa } : {}) }))}
     />
   );
 }
@@ -149,10 +150,12 @@ export function ElegirHabilidades({ cuantas, de, valor = [], onCambio, yaTiene =
 /** Lo que pide elegir una raza, un trasfondo o una dote: reparto de puntos y habilidades. */
 export { pideOpcion, pideResistencia };
 
-export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto, antes }: {
+export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene: tiene, sinReparto, antes, icono }: {
   x: EntradaRaza | EntradaTrasfondo | EntradaDote | EntradaOpcion; valor?: Eleccion; onCambio: (v: Eleccion) => void; yaTiene?: Habilidad[];
   /** No pide el reparto de características (el origen lo hace en la etapa de Características). */
   sinReparto?: boolean;
+  /** El dibujo de cada opción que pide, si lo tiene (el truco de Agonizing Blast). */
+  icono?: (opcion: string) => ReactNode;
   /** Quien la elige, al subir de nivel: sus características enseñan a cuánto llega cada una. */
   antes?: Personaje;
 }) {
@@ -163,22 +166,26 @@ export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene, sinReparto
   const tamanos = x.categoria === 'raza' ? tamanosAElegir(x) : [];
   // Lo que piden elegir sus notas: herramientas, armas, pericias y la habilidad de los linajes élficos (C-6)
   const notas = x.categoria === 'raza' || x.categoria === 'dote' ? eleccionesDeNotas(x) : {};
+  const yaTiene = tiene ?? (antes && competentesEn(antes));
+  // La pericia recae en algo que se sepa hacer: al cambiar la habilidad que da la dote, se suelta la que se quedó sin ella
+  const deExperto = (v: Eleccion) => (antes ? periciasDeDote(antes, [...(v.habilidades ?? []), ...(v.habilidadesNota ?? [])]) : (Object.keys(NOMBRE_HAB) as Habilidad[]));
+  const conHabilidad = (v: Eleccion) => { const vale = deExperto(v); onCambio({ ...v, ...(v.pericias ? { pericias: v.pericias.filter((h) => vale.includes(h)) } : {}) }); };
   if (!el && !habs && !res && !op && !tamanos.length && !Object.keys(notas).length) return null;
   return (
     <div className="cr-eleccion">
       <span className="k">{x.nombre}</span>
       {el && <EscudosMejora el={el} valor={valor.reparto} propias={antes && caracteristicasPropias(antes)} onCambio={(reparto) => onCambio({ ...valor, reparto })} />}
-      {/* Si una nota dice de cuáles («Perspicacia, Percepción o Supervivencia»), solo esas */}
-      {!!habs && <ElegirHabilidades cuantas={habs} de={notas.habilidad?.de ?? (Object.keys(NOMBRE_HAB) as Habilidad[])} valor={valor.habilidades} yaTiene={yaTiene} onCambio={(habilidades) => onCambio({ ...valor, habilidades })} />}
+      {/* Solo las que diga el manual; una de antes que no esté se ve, para poder quitarla */}
+      {!!habs && <ElegirHabilidades cuantas={habs} de={[...new Set([...habilidadesAElegir(x), ...(valor.habilidades ?? [])])]} valor={valor.habilidades} yaTiene={yaTiene} siYa={expertoSiYa(x) ? 'Ya la tienes: ganas Experto' : undefined} onCambio={(habilidades) => conHabilidad({ ...valor, habilidades })} />}
       {res && <ElegirResistencias r={res} valor={valor.resistencias} onCambio={(resistencias) => onCambio({ ...valor, resistencias })} />}
-      {op && <ElegirOpcionDote o={op} valor={valor} onCambio={(v) => onCambio({ ...valor, ...v })} />}
+      {op && <ElegirOpcionDote o={op} valor={valor} icono={icono} onCambio={(v) => onCambio({ ...valor, ...v })} />}
       {notas.habilidad && !habs && (
-        <ElegirHabilidades cuantas={notas.habilidad.cuantas} de={notas.habilidad.de} valor={valor.habilidadesNota} yaTiene={yaTiene} onCambio={(habilidadesNota) => onCambio({ ...valor, habilidadesNota })} />
+        <ElegirHabilidades cuantas={notas.habilidad.cuantas} de={notas.habilidad.de} valor={valor.habilidadesNota} yaTiene={yaTiene} onCambio={(habilidadesNota) => conHabilidad({ ...valor, habilidadesNota })} />
       )}
       {!!notas.pericias && (
         <div className="cr-habs">
           <span className="k cr-sub-eleccion">Pericia (en una habilidad con la que ya tenga competencia)</span>
-          <ElegirHabilidades cuantas={notas.pericias} de={Object.keys(NOMBRE_HAB) as Habilidad[]} valor={valor.pericias} onCambio={(pericias) => onCambio({ ...valor, pericias })} />
+          <ElegirHabilidades cuantas={notas.pericias} de={deExperto(valor)} valor={valor.pericias} onCambio={(pericias) => onCambio({ ...valor, pericias })} />
         </div>
       )}
       {!!notas.herramientas && (
@@ -445,11 +452,15 @@ export function DecisionMejora({ cat, d, onCambio, nivelPj, antes }: { cat: Cata
       </div>
       {actual === 'asi' && asi?.eleccion && <EscudosMejora el={asi.eleccion} valor={d.mejora?.reparto} propias={antes && caracteristicasPropias(antes)} onCambio={(reparto) => onCambio({ ...d, mejora: { doteId: asi.id, reparto } })} />}
       {actual === 'dote' && (
-        <>
-          <Selector max={1} cosa={['dote', 'dotes']} piezas={dotes} elegidos={modo === 'dote' ? [d.mejora!.doteId] : []} onCambio={([id]) => onCambio({ ...d, mejora: id ? { doteId: id } : undefined })} />
-          {dote && modo === 'dote' && <EleccionDeEntrada x={dote} antes={antes} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />}
-          {dote && modo === 'dote' && <ConjurosDeEntrada x={dote} cat={cat} nivelPj={nivelPj} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />}
-        </>
+        <Selector
+          max={1} cosa={['dote', 'dotes']} piezas={dotes} elegidos={modo === 'dote' ? [d.mejora!.doteId] : []} onCambio={([id]) => onCambio({ ...d, mejora: id ? { doteId: id } : undefined })}
+          pide={dote && modo === 'dote' && (
+            <>
+              <EleccionDeEntrada x={dote} antes={antes} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
+              <ConjurosDeEntrada x={dote} cat={cat} nivelPj={nivelPj} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
+            </>
+          )}
+        />
       )}
       <button type="button" className="cw-mejora-otro" onClick={() => onCambio({ ...d, rasgoPropio: { id: '', nombre: '', tipo: 'homebrew', mecanica: 'texto' } })}>
         <Icono d={UI.lapiz} size={13} /><b>Rasgo personalizado</b><span>una «caja» o un rasgo casero en su lugar</span>
@@ -546,7 +557,7 @@ export function DecisionEleccion({ cat, g, x, d, onCambio, antes, nivelPj, ampli
   const tiene = new Set((antes?.habilidades ?? []).map((h) => h.nombre));
   const poner = (v: OpcionElegida[]) => onCambio({ ...d, elecciones: { ...d.elecciones, [eleccion.nombre]: v } });
   const elegir = (nombres: string[]) => poner(nombres.map((nombre) => elegidas.find((o) => o.nombre === nombre) ?? { nombre }));
-  const bloqueado = (o: OpcionClase) => (tiene.has(o.nombre) && !eleccion.tipo.includes('texto') && !fichaDeOpcion(cat, eleccion, o.nombre)?.repetible ? 'Ya la tienes' : motivoOpcion(cat, o, g.nivel, antes, d));
+  const bloqueado = (o: OpcionClase) => (tiene.has(o.nombre) && !eleccion.tipo.includes('texto') && !fichaDeOpcion(cat, eleccion, o.nombre)?.repetible ? 'Ya la tienes' : motivoOpcion(cat, o, g.nivel, antes, d) ?? habilidadRepetida(eleccion, o, antes, d.elecciones));
   const n = eleccion.opciones?.length ?? 0;
   // Lo que decide los conjuros de la subclase: con la tabla de cada opción. Los elegidos en este nivel que ya da, o que ya no puede coger, se sueltan
   if (eleccion.enConjuros && g.subclase) {
@@ -563,25 +574,27 @@ export function DecisionEleccion({ cat, g, x, d, onCambio, antes, nivelPj, ampli
       />
     );
   }
+  const pide = elegidas.map((o) => <LoQuePideOpcion key={o.nombre} cat={cat} d={d} eleccion={eleccion} o={o} antes={antes} nivelPj={nivelPj} onCambio={(v) => poner(elegidas.map((y) => (y.nombre === o.nombre ? v : y)))} />);
   return (
     <>
       {amplia || n <= 12
-        ? <Selector max={nuevas} cosa={cosaDe(eleccion)} elegidos={elegidas.map((o) => o.nombre)} onCambio={elegir} piezas={piezasDeOpciones(eleccion, bloqueado)} soloLibres={n > 20} />
+        ? <Selector max={nuevas} cosa={cosaDe(eleccion)} elegidos={elegidas.map((o) => o.nombre)} onCambio={elegir} piezas={piezasDeOpciones(eleccion, bloqueado)} soloLibres={n > 20} pide={pide.length > 0 && pide} />
         : <EleccionConVentana eleccion={eleccion} clase={g.clase.nombre} nivel={g.nivel} max={nuevas} elegidos={elegidas.map((o) => o.nombre)} bloqueado={(o) => bloqueado(o) ?? undefined} onCambio={elegir} />}
-      {elegidas.map((o) => <LoQuePideOpcion key={o.nombre} cat={cat} eleccion={eleccion} o={o} antes={antes} nivelPj={nivelPj} amplia={amplia} onCambio={(v) => poner(elegidas.map((y) => (y.nombre === o.nombre ? v : y)))} />)}
+      {!amplia && n > 12 && pide}
     </>
   );
 }
 
 /** Lo que pide a su vez una opción elegida: el truco de Agonizing Blast, el reparto de un don épico, la dote de Lessons of the First Ones. */
-export function LoQuePideOpcion({ cat, eleccion, o, antes, nivelPj, onCambio, amplia }: { cat: Catalogo; eleccion: EleccionClase; o: OpcionElegida; antes?: Personaje; nivelPj: number; onCambio: (o: OpcionElegida) => void; amplia?: boolean }) {
-  const ficha = fichaDeOpcion(cat, eleccion, o.nombre);
-  if (!ficha) return null;
+export function LoQuePideOpcion({ cat, d, eleccion, o, antes, nivelPj, onCambio }: { cat: Catalogo; d: DecisionesNivel; eleccion: EleccionClase; o: OpcionElegida; antes?: Personaje; nivelPj: number; onCambio: (o: OpcionElegida) => void }) {
+  const base = fichaDeOpcion(cat, eleccion, o.nombre);
+  if (!base) return null;
+  const ficha = conTruco(cat, base, antes, d, o.opcion);
   const cambiar = (v: Eleccion) => onCambio({ ...v, nombre: o.nombre });
   return (
     <>
-      <EleccionDeEntrada x={ficha} valor={o} antes={antes} onCambio={cambiar} />
-      <ConjurosDeEntrada x={ficha} cat={cat} nivelPj={nivelPj} valor={o} onCambio={cambiar} enLinea={amplia} />
+      <EleccionDeEntrada x={ficha} valor={o} antes={antes} onCambio={cambiar} icono={eligeTruco(ficha.id) ? (n) => <IconoRasgo h={{ nombre: n, tipo: 'conjuro', iconoUrl: cat.conjuros.find((x) => x.nombre === n)?.iconoUrl }} tam={26} /> : undefined} />
+      <ConjurosDeEntrada x={ficha} cat={cat} nivelPj={nivelPj} valor={o} onCambio={cambiar} />
       <DoteDeLaOpcion cat={cat} ficha={ficha} o={o} nivelPj={nivelPj} onCambio={cambiar} />
     </>
   );
@@ -682,46 +695,6 @@ function EleccionConVentana({ eleccion, clase, nivel, max, elegidos, bloqueado, 
 export const piezaConjuro = (x: EntradaConjuro): Pieza => ({
   id: x.id, nombre: x.nombre, icono: x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <IconoRasgo h={{ nombre: x.nombre, tipo: 'conjuro' }} />, sub: x.conjuro.escuela, texto: x.descripcion,
   grupo: x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Trucos',
-  etiquetas: [x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Truco', x.coste, x.alcance, x.duracionTexto, x.conjuro.concentracion ? 'Concentración' : '', x.conjuro.ritual ? 'Ritual' : '',
+  etiquetas: [x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Truco', x.coste.split(' · ')[0], x.alcance, x.duracionTexto, x.conjuro.concentracion ? 'Concentración' : '', x.conjuro.ritual ? 'Ritual' : '',
     x.salvacion ? `Salvación de ${ABREV_CAR[x.salvacion.car]}` : '', x.tiradas?.[0]?.formula].filter((t): t is string => !!t && t !== 'Concentración').concat(x.conjuro.concentracion ? ['Concentración'] : []),
 });
-
-/** Elegir los trucos y conjuros nuevos de un nivel: de la lista de su clase y de lo que le suma su subclase. */
-export function ElegirConjuros({ cat, g, antes, d, valor = [], onCambio, yaTiene }: {
-  cat: Catalogo; g: Ganancia; valor?: string[]; onCambio: (ids: string[]) => void; yaTiene: ReadonlySet<string | undefined>;
-  /** El personaje de antes y lo decidido en este nivel: su genio, sus marcas… suman a la lista. */
-  antes: Personaje; d: DecisionesNivel;
-}) {
-  const gc = g.conjuros!;
-  const piezas = useMemo(() => {
-    const { lista, ampliada, titulo } = elegiblesAlSubir(cat, g.clase, g.nivel, g.subclase, gc.nivelMax, 'nuevos', antes, d);
-    // Los que ya da la subclase con lo elegido no se eligen: no gastan cupo
-    const da = new Set(g.subclase ? siempreConEleccion(cat, subConEleccion(g.subclase, antes, [d]), g.nivel).map((x) => x.id) : []);
-    return lista.filter((x) => !yaTiene.has(x.id) && !da.has(x.id)).sort((a, b) => a.conjuro.nivel - b.conjuro.nivel || a.nombre.localeCompare(b.nombre, 'es'))
-      .map((x) => ({ nivel: x.conjuro.nivel, ...piezaConjuro(x), ...(ampliada.has(x.id) ? { extra: titulo ?? `De ${g.subclase?.nombre ?? 'su subclase'}` } : {}) }));
-  }, [cat, g.clase, g.nivel, g.subclase, gc.nivelMax, yaTiene, antes, d]);
-  const trucos = piezas.filter((x) => x.nivel === 0), conNivel = piezas.filter((x) => x.nivel > 0);
-  const elegidos = (l: Pieza[]) => valor.filter((id) => l.some((x) => x.id === id));
-  const poner = (l: Pieza[], ids: string[]) => onCambio([...valor.filter((id) => !l.some((x) => x.id === id)), ...ids]);
-  const conConjuros = (gc.conjuros > 0 || gc.modo === 'lista') && gc.nivelMax > 0;
-  const lema: Record<typeof gc.modo, string> = {
-    preparados: 'Salen ya preparados en la ficha.', conocidos: 'Los conoces: siempre los tienes listos.', libro: 'Van a tu libro; cada día preparas algunos.',
-    lista: 'Cada día preparas de toda la lista de tu clase: añade ahora los que quieras tener a mano. No es obligatorio.',
-  };
-  return (
-    <>
-      {gc.trucos > 0 && (
-        <section className="se-parte">
-          {conConjuros && <h4>Trucos</h4>}
-          <Selector max={gc.trucos} cosa={['truco', 'trucos']} piezas={trucos.map(({ grupo: _, ...x }) => x)} elegidos={elegidos(trucos)} onCambio={(ids) => poner(trucos, ids)} />
-        </section>
-      )}
-      {conConjuros && (
-        <section className="se-parte">
-          <h4>Conjuros hasta nivel {gc.nivelMax}<small>{lema[gc.modo]}</small></h4>
-          <Selector max={gc.modo === 'lista' ? null : gc.conjuros} cosa={['conjuro', 'conjuros']} piezas={conNivel} elegidos={elegidos(conNivel)} onCambio={(ids) => poner(conNivel, ids)} />
-        </section>
-      )}
-    </>
-  );
-}

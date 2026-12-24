@@ -5,6 +5,8 @@
 
 import { hoja } from './hoja';
 import { ajustarUsosPorNivel } from './rasgosAuto';
+import { nivelDeConjuro } from './conjuros';
+import { conjurosQueDan } from './conjurosSubclase';
 import { sinConjurosDeMasNivel } from './conjurosOtorgados';
 import { conCarOrigen, gananciaDeNivel, entradaDe, idRasgoClase, nivelEnFicha, type Catalogo, type DecisionesNivel, type NivelGanado } from './progresion';
 import { modificador, nivelTotal } from './reglas';
@@ -69,14 +71,22 @@ export function bajadaDe(p: Personaje, cat: Catalogo, claseId?: string): Bajada 
     ...(c.x.rasgos ?? []).filter((r) => r.nivel === c.nivel && !(c.x.rasgos ?? []).some((o) => o.nombre === r.nombre && o.nivel < r.nivel)).map((r) => idRasgoClase(c.x, r.nombre)),
     ...(sub?.rasgos ?? []).filter((r) => eligio || r.nivel === c.nivel).map((r) => idRasgoSubclase(sub!, r.nombre)),
   ]);
-  const quita = habs.filter((h) => h.compendioId && (suyos.has(h.compendioId) || (eligio && h.compendioId.startsWith(`${sub!.id}:`))));
+  const quita = habs.filter((h) => h.compendioId && (suyos.has(h.compendioId) || h.compendioId === `${c.x.id}:experto:${c.nivel}` || (eligio && h.compendioId.startsWith(`${sub!.id}:`))));
   const g = gananciaDeNivel(c.x, c.nivel, p);
   const deLista = g.conjuros?.modo === 'lista';
-  const cuantos = (g.mejora ? 1 : 0) + g.elecciones.reduce((n, x) => n + x.nuevas, 0) + (g.experto ? 1 : 0) + (g.conjuros ? g.conjuros.trucos + (deLista ? 0 : g.conjuros.conjuros) : 0);
+  // El Experto lleva en la ficha el nivel en que se eligió; si no aparece, se pregunta
+  const pericias = g.experto && !quita.some((h) => h.origen?.endsWith(':expertise')) ? habs.filter((h) => h.origen === `${c.x.id}:expertise`) : [], faltaExperto = pericias.length > 0;
+  const cuantos = (g.mejora ? 1 : 0) + g.elecciones.reduce((n, x) => n + x.nuevas, 0) + (faltaExperto ? 1 : 0) + (g.conjuros ? g.conjuros.trucos + (deLista ? 0 : g.conjuros.conjuros) : 0);
   const fuera = new Set(quita.map((h) => h.id));
+  // De lo que se pudo elegir, solo lo que daba ese nivel: si no daba una dote, no se pregunta por ellas
+  const opciones = new Set(g.elecciones.flatMap((x) => (x.eleccion.opciones ?? []).map((o) => o.nombre)));
+  const cabe = (h: HabilidadPj) => {
+    if (h.conjuro) return nivelDeConjuro(h) ? !deLista && !!g.conjuros?.conjuros && nivelDeConjuro(h) <= g.conjuros.nivelMax : !!g.conjuros?.trucos;
+    return opciones.has(h.nombre) || (!!g.mejora && (h.tipo === 'dote' || !!h.compendioId?.startsWith('dote:')));
+  };
   return {
     clase: c.x, nivel: c.nivel, pv: Math.max(1, c.x.dadoGolpe / 2 + 1 + modificador(p.con)), quita, subclase: eligio,
-    dudosos: cuantos ? sueltos(p, fuera) : [], cuantos,
+    dudosos: cuantos ? [...pericias, ...sueltos(p, fuera).filter(cabe)] : [], cuantos,
   };
 }
 
@@ -86,7 +96,24 @@ function sueltos(p: Personaje, ya: ReadonlySet<string>): HabilidadPj[] {
 }
 
 /** La ficha sin ese nivel ni lo que su raza y sus dotes daban con él. */
-const quitarNivel = (p: Personaje, cat: Catalogo, b: Bajada, otros: readonly string[]) => sinConjurosDeMasNivel(conTamanoDeNivel(sinNivel(p, b, otros)), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros);
+const quitarNivel = (p: Personaje, cat: Catalogo, b: Bajada, otros: readonly string[]) => sinConjurosDeMasNivel(conTamanoDeNivel(sinDadosDeNivel(p, sinNivel(p, b, otros), cat, !!b.registro)), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros);
+
+/**
+ * Los conjuros que la clase daba siempre preparados en el nivel que se baja. Con el nivel guardado, los suyos ya se han ido:
+ * si queda alguno es que se había elegido antes, y vuelve a ser uno de los elegidos. Sin guardar, se van con el nivel.
+ */
+function sinDadosDeNivel(antes: Personaje, p: Personaje, cat: Catalogo, guardado: boolean): Personaje {
+  const quedan = new Set(conjurosQueDan(cat, p).map((x) => x.id));
+  const seVan = new Set(conjurosQueDan(cat, antes).map((x) => x.id).filter((id) => !quedan.has(id)));
+  const suyo = (h: HabilidadPj) => (h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase') && !!h.conjuro && seVan.has(h.compendioId ?? '');
+  if (!p.habilidades?.some(suyo)) return p;
+  const suelto = ({ origen: _o, fuente: _f, ...h }: HabilidadPj): HabilidadPj => {
+    if (!h.usosGratis) return h;
+    const { usosGratis: _g, usosMax: _m, usos: _u, recarga: _r, ...sin } = h;
+    return sin;
+  };
+  return { ...p, habilidades: p.habilidades.flatMap((h) => (!suyo(h) ? [h] : guardado ? [suelto(h)] : [])) };
+}
 
 function sinNivel(p: Personaje, b: Bajada, otros: readonly string[]): Personaje {
   const fuera = new Set([...b.quita.map((h) => h.id), ...otros]);
@@ -168,7 +195,7 @@ export function rehacerNivel(e: Estado, personajeId: string, cat: Catalogo, i: n
     const clase = claseDe(cat, x.claseId)!;
     const antes = new Set((r.habilidades ?? []).map((h) => h.id));
     let q: Personaje;
-    try { q = nivelEnFicha(r, cat, clase, k ? x.d : d, ids, x.nivelMax); } catch (err) {
+    try { q = nivelEnFicha(r, cat, clase, k ? { ...x.d, deAntes: true } : d, ids, x.nivelMax); } catch (err) {
       if (!k) throw err;
       throw new Error(`Nivel ${base + i + k + 1} (${clase.nombre} ${x.nivel}): ${(err as Error).message}`);
     }
@@ -199,8 +226,9 @@ export function numerosDeNivel(clase: EntradaClase, nivel: number, total: number
   const fila = clase.tabla?.find((f) => f.nivel === nivel), previa = clase.tabla?.find((f) => f.nivel === nivel - 1);
   clase.columnas?.forEach((que, i) => {
     const ahora = fila?.valores[i] ?? '', antes = previa?.valores[i] ?? '0';
-    if (ahora && ahora !== antes && ahora !== '0' && ahora !== '—') r.push({ que, antes: pies(antes || '0'), ahora: pies(ahora) });
+    if (ahora && ahora !== antes && ahora !== '0' && ahora !== '—') r.push({ que, antes: enEspanol(antes || '0'), ahora: enEspanol(ahora) });
   });
   return r;
 }
-const pies = (t: string) => t.replace(/\s*ft\.?/, ' pies');
+/** Los valores de la tabla tal como se dicen en la mesa: «2nd» es 2; «Unlimited», sin límite. */
+const enEspanol = (t: string) => t.replace(/\s*ft\.?/, ' pies').replace(/^(\d)(st|nd|rd|th)$/, '$1').replace(/^unlimited$/i, 'sin límite');

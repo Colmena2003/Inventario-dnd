@@ -2,7 +2,7 @@
 // iconos con sus filtros; y a un lado, lo que hace la que se mira. Lo usan la subida de nivel y el creador para las
 // invocaciones, la metamagia, las maniobras, las dotes, los conjuros, las habilidades y todo lo que se elige.
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { sinAcentos as normal } from '../../domain/texto';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
@@ -43,9 +43,11 @@ interface Props {
   simple?: boolean;
   /** Enseña primero solo las que se pueden coger. */
   soloLibres?: boolean;
+  /** Lo que piden a su vez las elegidas (los puntos de un don, el truco de una invocación): encima de la lista, que debajo no se ve. */
+  pide?: ReactNode;
 }
 
-export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grande, simple, soloLibres = false }: Props) {
+export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grande, simple, soloLibres = false, pide }: Props) {
   const [texto, setTexto] = useState('');
   const [grupo, setGrupo] = useState<string | null>(null);
   const [libres, setLibres] = useState(soloLibres);
@@ -56,11 +58,20 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
   const bloqueadas = piezas.some((x) => x.bloqueado || x.aviso);
   const q = normal(texto.trim());
   const visibles = piezas.filter((x) => (!grupo || x.grupo === grupo) && (!libres || (!x.bloqueado && !x.aviso) || elegidos.includes(x.id)) && (!q || normal(`${x.nombre} ${x.sub ?? ''} ${x.etiquetas?.join(' ') ?? ''}`).includes(q)));
-  const visto = piezas.find((x) => x.id === (encima ?? mirando)) ?? piezas.find((x) => x.id === elegidos.at(-1)) ?? (simple ? undefined : visibles[0]);
+  const visto = piezas.find((x) => x.id === (encima ?? mirando)) ?? piezas.find((x) => x.id === elegidos.at(-1)) ?? (simple ? undefined : visibles.find((x) => !x.bloqueado) ?? visibles[0]);
   const faltan = max == null ? 0 : max - elegidos.length;
 
+  // Al elegir una que pide algo, se lleva la vista hasta ahí: suele haberse pulsado con la lista ya bajada
+  const caja = useRef<HTMLDivElement>(null), recien = useRef(false);
+  useEffect(() => {
+    if (recien.current && caja.current?.childElementCount) caja.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    recien.current = false;
+  }, [elegidos]);
+
   const alternar = (x: Pieza) => {
+    recien.current = !elegidos.includes(x.id);
     setMirando(x.id);
+    setEncima(null); // si al elegirla se mueve la lista, no se enseña la que queda bajo el ratón
     setLleno(false);
     if (elegidos.includes(x.id)) onCambio(elegidos.filter((id) => id !== x.id));
     else if (x.bloqueado) return;
@@ -76,7 +87,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
         <div className={`se-ranuras ${lleno ? 'lleno' : ''}`} onAnimationEnd={() => setLleno(false)}>
           <span className={`se-cuenta ${faltan === 0 ? 'ok' : ''}`} role="status">
             {max == null ? (elegidos.length ? `${elegidos.length} ${elegidos.length === 1 ? cosa[0] : cosa[1]}` : `Añade los que quieras`)
-              : faltan > 0 ? <>Elige <b>{faltan}</b> {faltan === 1 ? cosa[0] : cosa[1]}</> : lleno ? `Ya tienes ${max === 1 ? 'una' : `las ${max}`}: quita una para cambiarla` : 'Elegido'}
+              : faltan > 0 ? <>Elige <b>{faltan}</b> {faltan === 1 ? cosa[0] : cosa[1]}</> : lleno ? `Ya has elegido ${max}: quita algo para cambiarlo` : 'Elegido'}
           </span>
           {ranuras <= 14 && (
             <ol>
@@ -92,6 +103,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
           )}
         </div>
       )}
+      {pide && <div className="se-pide" ref={caja}>{pide}</div>}
       {(piezas.length > 12 || grupos.length > 1) && !grande && !simple && (
         <div className="se-filtros">
           {piezas.length > 12 && (
@@ -102,7 +114,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
               {[null, ...grupos].map((x) => <button key={x ?? 'todo'} type="button" aria-pressed={grupo === x} className={grupo === x ? 'on' : ''} onClick={() => setGrupo(x)}>{x ?? 'Todo'}</button>)}
             </div>
           )}
-          {bloqueadas && <button type="button" className={`se-libres ${libres ? 'on' : ''}`} aria-pressed={libres} onClick={() => setLibres(!libres)}>Solo las que cumplo</button>}
+          {bloqueadas && <button type="button" className={`se-libres ${libres ? 'on' : ''}`} aria-pressed={libres} onClick={() => setLibres(!libres)}>Solo lo que puedes elegir</button>}
         </div>
       )}
       <div className="se-cuerpo">
@@ -115,7 +127,7 @@ export function Selector({ piezas, elegidos, max, onCambio, cosa, detalle, grand
                 key={x.id} type="button" role="option" aria-selected={on} aria-disabled={!!x.bloqueado && !on} title={x.bloqueado ?? x.aviso ?? undefined}
                 className={`se-pieza ${on ? 'on' : ''} ${x.bloqueado && !on ? 'bloq' : ''} ${x.aviso && !on ? 'avisa' : ''} ${visto?.id === x.id ? 'visto' : ''}`}
                 style={x.color ? { '--se-color': x.color } as CSSProperties : undefined}
-                onClick={() => alternar(x)} onFocus={() => setMirando(x.id)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setEncima(x.id); }}
+                onClick={() => alternar(x)} onFocus={() => setMirando(x.id)} onPointerMove={(e) => { if (e.pointerType === 'mouse' && encima !== x.id && (e.movementX || e.movementY)) setEncima(x.id); }}
               >
                 <span className="se-ic">{x.icono}</span>
                 <span className="se-txt"><b>{x.nombre}</b>{(x.sub || x.bloqueado || x.aviso) && <small>{(!on && (x.bloqueado || x.aviso)) || x.sub}</small>}</span>

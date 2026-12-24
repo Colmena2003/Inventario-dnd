@@ -8,7 +8,7 @@
 // descanso o en cada uso (Rage of the Wilds, Power of the Wilds) y los
 // idiomas/herramientas elegibles (la ficha no los modela).
 
-import { ARMAS, NOMBRE_HAB } from './catalogo';
+import { ARMAS, HABILIDADES, NOMBRE_HAB } from './catalogo';
 import type { EleccionClase, EntradaClase, OpcionClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { slug } from './subclases';
@@ -537,6 +537,18 @@ const compMods = (p: Personaje, objetivo: 'compHab' | 'pericia') =>
 /** Las habilidades en las que el personaje es competente ahora mismo (clase, raza, trasfondo, dotes). */
 export const competentesEn = (p: Personaje): Habilidad[] => [...new Set([...(p.competencias?.habilidades ?? []), ...compMods(p, 'compHab')])];
 
+/**
+ * Por qué no sirve una opción que solo da competencia en una habilidad (las tres del Colegio del saber…): ya se tiene o se ha
+ * cogido en otro menú de este nivel. Si no queda ninguna que aporte algo, valen todas: nunca deja sin salida.
+ */
+export function habilidadRepetida(e: EleccionClase, o: OpcionClase, p: Personaje | undefined, elegidas: Record<string, { nombre: string }[]> | undefined): string | null {
+  const de = (x: OpcionClase) => HABILIDADES.find(([, nombre]) => x.descripcion.startsWith(`Ganas competencia en ${nombre}.`))?.[0];
+  if (!e.tipo.includes('texto') || !de(o)) return null;
+  const tiene = new Set(p ? competentesEn(p) : []), otras = new Set(Object.entries(elegidas ?? {}).flatMap(([titulo, l]) => (titulo === e.nombre ? [] : l.map((x) => x.nombre))));
+  const motivo = (x: OpcionClase) => { const h = de(x); return !h ? null : otras.has(x.nombre) ? 'La has elegido en este nivel' : tiene.has(h) ? 'Ya eres competente' : null; };
+  return (e.opciones ?? []).some((x) => !motivo(x)) ? motivo(o) : null;
+}
+
 /** Las que ya tienen Experto. */
 export const conPericia = (p: Personaje): Habilidad[] => [...new Set([...(p.competencias?.pericia ?? []), ...compMods(p, 'pericia')])];
 
@@ -545,6 +557,24 @@ export function opcionesExperto(p: Personaje, herramientas: boolean): { habilida
   const ya = new Set(conPericia(p));
   const tieneHerr = (p.habilidades ?? []).some((h) => h.origen?.endsWith(':expertise') && h.descripcion?.includes('herramientas de ladrón'));
   return { habilidades: competentesEn(p).filter((h) => !ya.has(h)), herramientas: herramientas && !tieneHerr };
+}
+
+/**
+ * La pericia de una dote (Skill Expert, Prodigy: «Choose one skill in which you have proficiency. You gain expertise»):
+ * entre las que ya tiene, sin Experto, y las que gana con la misma dote.
+ */
+export function periciasDeDote(p: Personaje, gana: readonly (Habilidad | undefined)[]): Habilidad[] {
+  return [...new Set([...opcionesExperto(p, false).habilidades, ...gana.filter((h): h is Habilidad => !!h)])];
+}
+
+/** «If you already have proficiency in it, you gain Expertise in it». */
+export const expertoSiYa = (x: { descripcion: string }) => /already have proficiency in it, you gain Expertise/i.test(x.descripcion);
+
+/** Keen Mind y Observant de 2024 dan Experto en la elegida si ya se tenía. */
+export function conExpertoSiYa(rasgo: HabilidadPj, x: { descripcion: string }, p: Personaje): HabilidadPj {
+  if (!expertoSiYa(x)) return rasgo;
+  const tiene = competentesEn(p), ya = (rasgo.modificadores ?? []).filter((m) => m.objetivo === 'compHab' && tiene.includes(m.texto as Habilidad));
+  return ya.length ? { ...rasgo, modificadores: [...rasgo.modificadores!, ...ya.map((m) => ({ objetivo: 'pericia' as const, texto: m.texto }))] } : rasgo;
 }
 
 /** Por qué no vale esa elección de Experto, o null. */
@@ -569,3 +599,10 @@ export function rasgoExperto(clase: EntradaClase, nivel: number, elegidas: strin
     modificadores: habs.map((texto) => ({ objetivo: 'pericia' as const, texto })),
   };
 }
+
+/** Cómo se llama en la pantalla lo que elige cada clase; lo que no está aquí conserva su nombre. */
+const TITULO_ELECCION: Record<string, string> = {
+  EI: 'Invocaciones sobrenaturales', MM: 'Metamagia', PB: 'Don del pacto', AI: 'Infusiones', 'MV:B': 'Maniobras', RN: 'Runas', AS: 'Disparos arcanos', ED: 'Disciplinas elementales',
+  plano: 'Planos de objetos mágicos', 'plano-armadura': 'Plano de armadura', maestria: 'Maestría con armas', 'dote:EB': 'Don épico', 'dote:FS': 'Estilo de combate',
+};
+export const tituloEleccion = (e: EleccionClase) => e.tipo.map((t) => TITULO_ELECCION[t] ?? (t.startsWith('FS:') ? 'Estilo de combate' : undefined)).find(Boolean) ?? e.nombre;

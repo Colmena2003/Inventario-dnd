@@ -20,8 +20,9 @@ const ICONO_NUMERO: [RegExp, string][] = [
 const iconoNumero = (clave: string) => (clave.startsWith('car:') ? iconoCar(clave.slice(4) as (typeof CARS)[number]) : iconoBg3Archivo(ICONO_NUMERO.find(([re]) => re.test(clave))?.[1] ?? 'generic-feature'));
 
 /** Los números que cambian, de más a menos importantes: icono, qué es, antes y ahora. */
-export function Numeros({ a, b, sin = [] }: { a: FotoPersonaje; b: FotoPersonaje; sin?: string[] }) {
-  const l = compararFotos(a, b).filter((x) => !sin.some((s) => x.clave.startsWith(s)));
+export function Numeros({ a, b, sin = [], solo }: { a: FotoPersonaje; b: FotoPersonaje; sin?: string[]; /** Solo los que empiecen así. */ solo?: string[] }) {
+  const empieza = (l: string[], clave: string) => l.some((s) => clave.startsWith(s));
+  const l = compararFotos(a, b).filter((x) => !empieza(sin, x.clave) && (!solo || empieza(solo, x.clave)));
   if (!l.length) return null;
   return (
     <ul className="sn-numeros">
@@ -43,8 +44,8 @@ export function Vista({ p, a, b, anade, quita = [] }: { p: Personaje; a: FotoPer
       </header>
       <div className="sn-cars">
         {CARS.map((c) => {
-          const cambia = a.car[c] !== b.car[c];
-          return <div key={c} className={cambia ? 'sube' : ''} title={NOMBRE_CAR[c]}><img src={iconoCar(c) ?? ''} alt="" /><small>{ABREV_CAR[c]}</small><b key={b.car[c]}>{b.car[c]}</b><span>{conSigno(b.mod[c])}</span></div>;
+          const cambia = b.car[c] - a.car[c];
+          return <div key={c} className={cambia > 0 ? 'sube' : cambia < 0 ? 'baja' : ''} title={NOMBRE_CAR[c]}><img src={iconoCar(c) ?? ''} alt="" /><small>{ABREV_CAR[c]}</small><b key={b.car[c]}>{b.car[c]}</b><span>{conSigno(b.mod[c])}</span></div>;
         })}
       </div>
       <div className="sn-vista-cuerpo">

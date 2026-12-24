@@ -45,18 +45,18 @@ describe('progresión por niveles', () => {
     expect(g19.elecciones.map((x) => x.eleccion.nombre)).toContain('Epic Boon');
   });
 
-  it('brujo 2014 aprende 2 invocaciones a nivel 2; maga 2024, 3 trucos y 4 conjuros a nivel 1', () => {
+  it('brujo 2014 aprende 2 invocaciones a nivel 2; maga 2024, 3 trucos y los 6 conjuros del libro a nivel 1', () => {
     const p = { ...nadie(), clases: [{ clase: 'Brujo', nivel: 1 }] };
     expect(gananciaDeNivel(clase('clase:warlock'), 2, p).elecciones.find((x) => x.eleccion.nombre === 'Eldritch Invocations')?.nuevas).toBe(2);
-    expect(gananciaDeNivel(clase('clase:wizard-2024'), 1).conjuros).toEqual({ trucos: 3, conjuros: 4, nivelMax: 1, modo: 'preparados' });
+    expect(gananciaDeNivel(clase('clase:wizard-2024'), 1).conjuros).toEqual({ trucos: 3, conjuros: 6, nivelMax: 1, modo: 'libro' });
     expect(gananciaDeNivel(clase('clase:wizard'), 1).conjuros?.modo).toBe('libro');
   });
 
   it('aplica el nivel: PV, rasgos, estilo como dote y sin duplicar al repetir', () => {
     const g = clase('clase:fighter-2024');
     const d = { elecciones: { 'Fighting Style': [{ nombre: 'Defense' }], ...MAESTRIAS } };
-    expect(faltaEnNivel(c24, gananciaDeNivel(g, 1), {})).toContain('Fighting Style: elige 1');
-    expect(faltaEnNivel(c24, gananciaDeNivel(g, 1), {})).toContain('Weapon Mastery: elige 3');
+    expect(faltaEnNivel(c24, gananciaDeNivel(g, 1), {})).toContain('Estilo de combate: elige 1');
+    expect(faltaEnNivel(c24, gananciaDeNivel(g, 1), {})).toContain('Maestría con armas: elige 3');
     const p = aplicarNivel(nadie(), c24, g, 1, d, ids);
     expect(p.clases).toEqual([{ clase: 'Guerrero', nivel: 1 }]);
     expect(p.pvMax).toBe(12);
@@ -231,7 +231,7 @@ describe('creador guiado', () => {
     expect(tamanoDeRaza(aasimar, { tamano: 'grande' })).toBe(aasimar.tamano);
     expect(tamanosAElegir(c24.razas.find((x) => x.id === 'raza:elf-high-elf-lineage-2024')!)).toEqual([]);
     const trucos = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0).slice(0, 3).map((x) => x.id);
-    const n1 = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1).slice(0, 4).map((x) => x.id);
+    const n1 = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1 && !magoN(1, 6, 7).includes(x.id)).slice(0, 6).map((x) => x.id);
     const b = (tamano?: 'pequeño'): Borrador => ({
       ...estandar(), edicion: '2024', nombre: 'Aurora', claseId: 'clase:wizard-2024', razaId: 'raza:aasimar-2024', raza: tamano ? { tamano } : undefined,
       trasfondoId: 'trasfondo:sage-2024', trasfondo: { reparto: { int: 2, con: 1 } }, doteOrigen: { conjuros: { car: 'int', elegidos: { 0: magoN(0, 6, 8), 1: magoN(1, 6, 7) } } },
@@ -245,7 +245,7 @@ describe('creador guiado', () => {
 
   it('maga elfa sabia 2024: reparto del trasfondo y conjuros preparados', () => {
     const trucos = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0).slice(0, 3).map((x) => x.id);
-    const n1 = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1).slice(0, 4).map((x) => x.id);
+    const n1 = c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 1 && !magoN(1, 6, 7).includes(x.id)).slice(0, 6).map((x) => x.id);
     const b: Borrador = {
       ...estandar(), edicion: '2024', nombre: 'Ilyra', claseId: 'clase:wizard-2024', razaId: 'raza:elf-high-elf-lineage-2024', raza: { habilidades: ['percepcion'], conjuros: { car: 'int', elegidos: { 0: [c24.conjuros.filter((x) => x.clases.includes('Mago') && x.conjuro.nivel === 0)[5].id] } } },
       trasfondoId: 'trasfondo:sage-2024', trasfondo: { reparto: { int: 2, con: 1 } }, doteOrigen: { conjuros: { car: 'int', elegidos: { 0: magoN(0, 6, 8), 1: magoN(1, 6, 7) } } },
@@ -256,14 +256,14 @@ describe('creador guiado', () => {
     const p = { ...construirPersonaje(e0, b, c24, ids), id: 'pj-ilyra' };
     const e = { ...e0, personajes: [...e0.personajes, p] };
     expect(hoja(e, p).car.int.total).toBe(17);
-    expect(p.habilidades!.filter((h) => h.conjuro?.nivel === 1 && !h.origen).every((h) => h.preparado)).toBe(true);
+    expect(p.habilidades!.filter((h) => h.conjuro?.nivel === 1 && !h.origen).filter((h) => h.preparado)).toHaveLength(4);
     // El truco de elfo alto y el Iniciado en la magia del sabio: en la ficha, con su característica y sus usos
     const iniciado = p.habilidades!.filter((h) => h.origen === 'dote:magic-initiate-2024');
     expect(iniciado.map((h) => h.conjuro?.nivel)).toEqual([0, 0, 1]);
     expect(iniciado.every((h) => h.conjuro?.caracteristica === 'int')).toBe(true);
     expect(iniciado[2]).toMatchObject({ usosMax: 1, usosGratis: true, recarga: 'Descanso largo', conjuro: { nivel: 1 } });
     expect(p.habilidades!.filter((h) => h.origen === 'raza:elf-high-elf-lineage-2024').map((h) => h.conjuro?.nivel)).toEqual([0]);
-    expect(pendientes(e0, { ...b, niveles: [{ ...b.niveles[0], conjuros: trucos }] }, c24).conjuros).toEqual(['Elige 4 conjuros']);
+    expect(pendientes(e0, { ...b, niveles: [{ ...b.niveles[0], conjuros: trucos }] }, c24).conjuros).toEqual(['Elige 6 conjuros']);
   });
 });
 

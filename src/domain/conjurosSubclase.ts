@@ -259,6 +259,9 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
   return { lista, vigentes };
 }
 
+/** Los que su clase y su subclase le dan siempre preparados a sus niveles de ahora, con los de los rasgos (Paladin's Smite, Words of Creation). */
+export const conjurosQueDan = (cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje) => concesiones(cat, p).lista.map((x) => x.ficha);
+
 const esDeClase = (h: HabilidadPj) => h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase';
 
 /**

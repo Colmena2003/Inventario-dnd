@@ -10,7 +10,7 @@ import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, HABILIDADES, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
 import {
   cap, CATEGORIAS_COMPENDIO, esObjeto, soloConsulta, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
-  type EntradaClase, type EntradaObjeto, type EntradaOpcion, type EntradaConjuro, type EntradaDote, type Eleccion, motivoOpcionDote, type FiltrosColumna, type OrdenCompendio,
+  type EntradaClase, type EntradaObjeto, type EntradaOpcion, type EntradaConjuro, type EntradaDote, type Eleccion, motivoOpcionDote, type FiltrosColumna, type OrdenCompendio, habilidadesAElegir,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
 import { edicionPj, type Edicion } from '../domain/ediciones';
@@ -584,7 +584,7 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
             <div className="comp-reparto" role="group" aria-label="Habilidades a elegir">
               <span className="k">Elige {cuantasHab} {cuantasHab === 1 ? 'habilidad' : 'habilidades'} ({habilidades.length}/{cuantasHab})</span>
               <div>
-                {HABILIDADES.map(([k, nombre]) => {
+                {HABILIDADES.filter(([k]) => habilidadesAElegir(x).includes(k)).map(([k, nombre]) => {
                   const on = habilidades.includes(k);
                   return (
                     <button

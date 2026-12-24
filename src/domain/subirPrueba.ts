@@ -3,7 +3,7 @@
 import type { EntradaClase } from './compendio';
 import { carsAElegir, cumpleFiltro } from './conjurosOtorgados';
 import { opcionesExperto } from './decisiones';
-import { faltaEnNivel, gananciaDeNivel, nivelEnFicha, type Catalogo, type DecisionesNivel } from './progresion';
+import { conjurosDeMas, faltaEnNivel, gananciaDeNivel, nivelEnFicha, type Catalogo, type DecisionesNivel } from './progresion';
 import type { Personaje } from './tipos';
 
 let n = 0;
@@ -27,7 +27,7 @@ export function alAzar(cat: Catalogo, clase: EntradaClase, nivel: number, p: Per
   }
   if (g.conjuros) {
     const tiene = new Set((p.habilidades ?? []).map((h) => h.compendioId)), libres = cat.conjuros.filter((s) => !tiene.has(s.id));
-    d.conjuros = [...libres.filter((s) => s.conjuro.nivel === 0).slice(0, g.conjuros.trucos), ...libres.filter((s) => s.conjuro.nivel === 1).slice(0, g.conjuros.modo === 'lista' ? 0 : g.conjuros.conjuros)].map((s) => s.id);
+    d.conjuros = [...libres.filter((s) => s.conjuro.nivel === 0).slice(0, g.conjuros.trucos), ...libres.filter((s) => s.conjuro.nivel === 1).slice(0, g.conjuros.modo === 'lista' ? 0 : g.conjuros.conjuros + conjurosDeMas(cat, g, p, d))].map((s) => s.id);
   }
   for (const { eleccion, nuevas } of g.elecciones) {
     const van: { nombre: string }[] = [];

@@ -16,7 +16,7 @@ import type { Caracteristica, HabilidadPj, Personaje } from './tipos';
  * gasta espacios), `voluntad` (sin límite), `largo`/`corto` (sin espacio unas veces por descanso) o `ritual` (solo
  * como ritual).
  */
-export type UsoOtorgado = 'conocido' | 'preparado' | 'voluntad' | 'largo' | 'corto' | 'ritual' | 'recurso';
+export type UsoOtorgado = 'conocido' | 'libro' | 'preparado' | 'voluntad' | 'largo' | 'corto' | 'ritual' | 'recurso';
 
 /** Entre qué conjuros se elige. Las clases van en español, como `EntradaConjuro.clases`. */
 export interface FiltroConjuros {
@@ -133,8 +133,9 @@ const plural = (n: number, s: string, p: string) => (n === 1 ? s : p);
 export function textoHueco(f: FiltroConjuros & { cuantos: number }): string {
   if (f.de?.length) return `${f.cuantos} de: ${f.de.join(', ')}`;
   const soloTrucos = f.niveles.length === 1 && f.niveles[0] === 0;
-  const niveles = f.niveles.length === 1 ? `nivel ${f.niveles[0]}` : `nivel ${f.niveles[0]} a ${f.niveles[f.niveles.length - 1]}`;
-  const que = soloTrucos ? plural(f.cuantos, 'truco', 'trucos') : `${plural(f.cuantos, 'conjuro', 'conjuros')} de ${niveles}`;
+  const ultimo = f.niveles[f.niveles.length - 1];
+  const niveles = f.niveles.length === 1 ? `nivel ${f.niveles[0]}` : `nivel ${f.niveles[0]} a ${ultimo}`;
+  const que = soloTrucos ? plural(f.cuantos, 'truco', 'trucos') : f.niveles[0] === 0 ? `${plural(f.cuantos, 'truco o conjuro', 'trucos o conjuros')} hasta nivel ${ultimo}` : `${plural(f.cuantos, 'conjuro', 'conjuros')} de ${niveles}`;
   const de = [
     f.clases?.length ? `de ${f.clases.map((c) => c.toLowerCase()).join(' o ')}` : '',
     f.escuelas?.length ? `de ${f.escuelas.map((c) => c.toLowerCase()).join(' o ')}` : '',
@@ -147,7 +148,7 @@ export function textoHueco(f: FiltroConjuros & { cuantos: number }): string {
 export function textoUso(c: Pick<ConjuroOtorgado, 'uso' | 'usos' | 'aNivel' | 'recurso' | 'espacios' | 'adicional'>): string {
   const veces = c.usos === 'pb' ? 'competencia' : String(c.usos ?? 1);
   const t: Record<UsoOtorgado, string> = {
-    conocido: 'conocido', preparado: 'siempre preparado', voluntad: 'a voluntad', ritual: 'solo como ritual', recurso: `gastando ${c.recurso?.coste ?? 1} de ${c.recurso?.nombre ?? 'su recurso'}`,
+    conocido: 'conocido', libro: 'en su libro', preparado: 'siempre preparado', voluntad: 'a voluntad', ritual: 'solo como ritual', recurso: `gastando ${c.recurso?.coste ?? 1} de ${c.recurso?.nombre ?? 'su recurso'}`,
     largo: `${veces}/descanso largo sin espacio`, corto: `${veces}/descanso corto sin espacio`,
   };
   return `${t[c.uso]}${c.aNivel ? ` (a nivel ${c.aNivel})` : ''}${c.espacios ? ', y con tus espacios' : ''}${c.adicional ? ', como acción adicional' : ''}`;
