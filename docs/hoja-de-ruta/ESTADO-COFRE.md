@@ -48,6 +48,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Botones con una sola forma
+Lo decidió la dueña: esquinas cortadas en los botones con texto, las etiquetas de filtro y los buscadores, en las dos webs; redondos, solo los de un icono.
+- `--corte` (9 px) y `--corte-s` (6 px) en `sistema.css`, con `corner-shape: bevel`, que corta también el borde y la sombra. Donde el navegador
+  no lo conoce (Firefox antes del 165, Safari antes del 27.3, según caniuse), esquinas casi rectas.
+- Antes había tres formas: píldoras de una docena de medidas, cuadrados (Crear tienda, Compendio, tiradas) y las placas de la ficha.
+- Las pestañas y los selectores en tira siguen siendo rectos. Las insignias que solo informan (contadores, CD, edición, estado) siguen redondeadas: no se pulsan.
+- Regla en `.claude/rules/interfaz.md` y prueba en `src/estilos.test.ts`.
+- **Falta:** ver el Atlas y el escaparate de una tienda con contenido.
+- Rama `claude/project-thread-q8ut4l`. Sin SQL.
+
 ### 2026-12-24 · Repaso general de la página
 Recorridas las doce pantallas del Cofre y sus ventanas, y la Mesa, como DM y como jugador, midiendo lo cortado, lo tapado y lo lento.
 - **Fondo en espejo.** El `backdrop-filter` del velo, con el lienzo escalado, repetía el fondo del revés. Quitado (`app.css`, `mesa.css`);
@@ -61,8 +71,7 @@ Recorridas las doce pantallas del Cofre y sus ventanas, y la Mesa, como DM y com
 - **Pantallas vacías** con icono y botón: `PantallaVacia` (`ui/piezas.tsx`) en tiendas, bestiario, conocidos, PNJ, cofres y diario.
 - **Sitio:** «Añadir» de condiciones y efectos, iconos dentro de los `.btn`, ventana de «Apuntar a alguien», CD de conjuros bajo el dado.
 - **Pruebas:** `e2e/cofre-ventanas.e2e.ts` y dos reglas nuevas en `src/estilos.test.ts`.
-- **Falta:** los botones siguen con dos formas (píldora y esquinas cortadas, esta solo en Atlas e Investigación): lo decide la dueña. Sin mirar
-  con contenido: Atlas y el escaparate de una tienda.
+- **Falta:** sin mirar con contenido: Atlas y el escaparate de una tienda.
 - Rama `claude/project-thread-q8ut4l`. Sin SQL.
 
 ### 2026-12-24 · Sacar el personaje o el grupo en texto, para una IA

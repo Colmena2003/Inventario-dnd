@@ -11,7 +11,7 @@
 .tj-impacto { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 8px; border: 1px dashed rgb(from var(--c) r g b / .45); border-radius: 6px; background: rgba(0, 0, 0, .25); font: 13px var(--f-datos); color: var(--texto-2); }
 .tj-impacto > span { flex: 1; font: 600 12px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-c9b88f); }
 .tj-impacto em { font-style: italic; color: var(--texto-3); }
-.tj-impacto button { height: 28px; padding: 0 12px; border-radius: 14px; font: 600 13px var(--f-datos); cursor: pointer; transition: box-shadow .15s ease, background .15s ease; }
+.tj-impacto button { height: 28px; padding: 0 12px; border-radius: var(--corte-s); corner-shape: bevel; font: 600 13px var(--f-datos); cursor: pointer; transition: box-shadow .15s ease, background .15s ease; }
 .tj-impacto button.si { border: 1px solid #7fb34a; background: rgba(127, 179, 74, .18); color: #e8f9d2; }
 .tj-impacto button.no { border: 1px solid #c8403a; background: rgba(200, 64, 58, .16); color: #ffd6d3; }
 .tj-impacto button:hover { box-shadow: 0 0 10px currentColor; }
@@ -66,7 +66,7 @@
 /* Selector de la siguiente tirada de d20 (barra del registro) */
 .chat-modo { display: flex; align-items: center; gap: 4px; font: 12px var(--f-datos); color: var(--texto-3); }
 .chat-modo > span { margin-right: auto; }
-.chat-modo button { height: 24px; padding: 0 9px; border: 1px solid var(--t-2c2419); border-radius: 12px; background: var(--t-0d0b09); color: var(--texto-2); font: 600 12px var(--f-datos); cursor: pointer; }
+.chat-modo button { height: 24px; padding: 0 9px; border: 1px solid var(--t-2c2419); border-radius: var(--corte-s); corner-shape: bevel; background: var(--t-0d0b09); color: var(--texto-2); font: 600 12px var(--f-datos); cursor: pointer; }
 .chat-modo button:disabled { opacity: .5; cursor: default; }
 .chat-modo button.on.normal { border-color: var(--oro); color: var(--oro-claro); box-shadow: 0 0 8px rgb(from var(--oro) r g b / .4); }
 .chat-modo button.on.ventaja { border-color: #7fb34a; background: rgba(127, 179, 74, .2); color: #d9f5b5; box-shadow: 0 0 8px rgba(127, 179, 74, .5); }
@@ -75,7 +75,7 @@
 /* ── Editores ─────────────────────────────────────────────────────── */
 
 .cmb-modo, .cmb-rango { display: flex; flex-wrap: wrap; gap: 4px; }
-.cmb-modo button, .cmb-rango button { height: 30px; padding: 0 11px; border: 1px solid var(--t-2c2419); border-radius: 4px; background: linear-gradient(180deg, var(--t-120f0b), var(--t-0b0907)); color: var(--texto-2); font: 600 13px var(--f-datos); cursor: pointer; }
+.cmb-modo button, .cmb-rango button { height: 30px; padding: 0 11px; border: 1px solid var(--t-2c2419); border-radius: var(--corte-s); corner-shape: bevel; background: linear-gradient(180deg, var(--t-120f0b), var(--t-0b0907)); color: var(--texto-2); font: 600 13px var(--f-datos); cursor: pointer; }
 .cmb-rango button { font-family: var(--f-texto); font-size: 15px; min-width: 52px; }
 .cmb-modo button:hover, .cmb-rango button:hover { border-color: var(--oro); }
 .cmb-modo button.on, .cmb-rango button.on { border-color: var(--oro); background: linear-gradient(180deg, rgb(from var(--oro) r g b / .28), rgb(from var(--oro) r g b / .1)); color: var(--oro-claro); box-shadow: 0 0 8px rgb(from var(--oro) r g b / .35); }

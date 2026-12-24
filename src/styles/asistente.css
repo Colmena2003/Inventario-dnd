@@ -417,10 +417,10 @@ button.cw-obj { cursor: pointer; }
 .cw-producto > footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 8px 12px 10px; }
 .cw-precio { display: inline-flex; align-items: center; gap: 6px; font: 700 17px var(--fx-cifras); color: var(--fx-oro-claro); white-space: nowrap; }
 /* Controles de la tienda en tres niveles: principal = «Listo»; secundario = «Comprar» y la cantidad; discreto = quitar y vaciar. Todos de 32 px de alto para que las tarjetas no bailen. */
-.cw-comprar { flex: none; height: 32px; padding: 0 16px; border: 1px solid var(--fx-oro-tenue); border-radius: 16px; background: transparent; color: var(--fx-oro-claro); font: 600 14px/1 var(--f-titulo); letter-spacing: .04em; cursor: pointer; transition: background .15s, border-color .15s; }
+.cw-comprar { flex: none; height: 32px; padding: 0 16px; border: 1px solid var(--fx-oro-tenue); border-radius: var(--corte-s); corner-shape: bevel; background: transparent; color: var(--fx-oro-claro); font: 600 14px/1 var(--f-titulo); letter-spacing: .04em; cursor: pointer; transition: background .15s, border-color .15s; }
 .cw-comprar:hover:not(:disabled) { border-color: var(--fx-oro); background: rgb(from var(--fx-a400) r g b / .18); }
 .cw-comprar:disabled { opacity: .4; cursor: not-allowed; }
-.cw-cant { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 1px; border: 1px solid var(--fx-borde-fuerte); border-radius: 16px; background: var(--fx-foso); }
+.cw-cant { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 1px; border: 1px solid var(--fx-borde-fuerte); border-radius: var(--corte-s); corner-shape: bevel; background: var(--fx-foso); }
 .cw-cant button { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--fx-oro-claro); font: 600 18px/1 var(--fx-cifras); cursor: pointer; }
 .cw-cant button:hover:not(:disabled) { background: rgb(from var(--fx-a400) r g b / .2); }
 .cw-cant button:disabled { opacity: .3; cursor: not-allowed; }
@@ -440,7 +440,7 @@ button.cw-obj { cursor: pointer; }
 .cw-linea-quitar:hover { color: var(--fx-sangre); border-color: var(--fx-sangre); }
 .cw-tienda-carrito li .cw-cant { grid-area: qty; justify-self: start; }
 .cw-tienda-carrito li .cw-precio { grid-area: pre; justify-self: end; font-size: 15px; }
-.cw-vaciar { align-self: flex-start; height: 32px; padding: 0 14px; border: 1px solid var(--fx-borde-fuerte); border-radius: 16px; background: transparent; color: var(--fx-apagado); font: 600 13px/1 var(--f-titulo); cursor: pointer; }
+.cw-vaciar { align-self: flex-start; height: 32px; padding: 0 14px; border: 1px solid var(--fx-borde-fuerte); border-radius: var(--corte-s); corner-shape: bevel; background: transparent; color: var(--fx-apagado); font: 600 13px/1 var(--f-titulo); cursor: pointer; }
 .cw-vaciar:hover { color: var(--fx-sangre); border-color: var(--fx-sangre); }
 .cw-carrito-total { margin: 0; display: flex; flex-direction: column; gap: 5px; padding-top: 8px; border-top: 1px solid var(--fx-borde-fuerte); }
 .cw-carrito-total div { display: flex; justify-content: space-between; font: 15px var(--f-datos); }

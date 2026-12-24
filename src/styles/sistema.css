@@ -21,7 +21,12 @@
   --f-datos: 'Alegreya Sans', system-ui, sans-serif;
 
   --slot: 44px;
+
+  /* Esquina de los botones con texto (con corner-shape: bevel). Donde el navegador no sabe cortarla, casi recta */
+  --corte: 3px;
+  --corte-s: 3px;
 }
+@supports (corner-shape: bevel) { :root { --corte: 9px; --corte-s: 6px; } }
 
 * { box-sizing: border-box; }
 /* Barras de desplazamiento: finas y del color del cuero en toda la app (las reglas con su propio color ganan). Las
@@ -84,12 +89,12 @@ img[src*="/compendio/magicos/"] { object-fit: contain !important; }
 /* En una caja que se desplaza (diálogos), las esquinas a -3 px desbordan y sacan la barra de scroll: van a ras */
 .dialogo > .cn.tl { left: 0; top: 0; } .dialogo > .cn.tr { right: 0; top: 0; } .dialogo > .cn.bl { left: 0; bottom: 0; } .dialogo > .cn.br { right: 0; bottom: 0; }
 
-/* Botones */
+/* Botones: los de texto, con las esquinas cortadas (--corte, y --corte-s en los pequeños); redondos, solo los de un icono */
 .ibtn { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--borde-suave); border-radius: 50%; background: var(--t-0d0b09); color: var(--t-c9b88f); cursor: pointer; }
 .ibtn:hover { border-color: var(--oro); color: var(--oro-claro); }
 .ibtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .lbl { font: 500 14px/1 var(--f-texto); color: var(--texto-2); }
-.chip { height: 28px; padding: 0 10px; border: 1px solid var(--t-3e321f); border-radius: 14px; background: var(--t-0e0b09); color: var(--t-c9b88f); font: 500 14px var(--f-datos); cursor: pointer; }
+.chip { height: 28px; padding: 0 10px; border: 1px solid var(--t-3e321f); border-radius: var(--corte-s); corner-shape: bevel; background: var(--t-0e0b09); color: var(--t-c9b88f); font: 500 14px var(--f-datos); cursor: pointer; }
 /* Iconos propios de las condiciones (IconoCondicion.tsx): apagados en las etiquetas que no están puestas. */
 .ic-cond { flex: none; object-fit: contain; pointer-events: none; }
 .chip-cond { display: inline-flex; align-items: center; gap: 6px; }
@@ -101,7 +106,7 @@ img[src*="/compendio/magicos/"] { object-fit: contain !important; }
 .step { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--t-6b5631); border-radius: 50%; background: linear-gradient(180deg, var(--t-1d1812), var(--t-100d0a)); color: var(--oro-claro); cursor: pointer; }
 .step:hover { border-color: var(--oro-claro); box-shadow: 0 0 12px rgb(from var(--t-e2c27a) r g b / .3); }
 .step svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.btn { height: 48px; padding: 0 26px; border-radius: 24px; font: 600 16px var(--f-titulo); letter-spacing: .05em; cursor: pointer; }
+.btn { height: 48px; padding: 0 26px; border-radius: var(--corte); corner-shape: bevel; font: 600 16px var(--f-titulo); letter-spacing: .05em; cursor: pointer; }
 /* Con icono: a la misma altura que el texto. :where() no suma peso, para que mande lo que diga cada pantalla */
 .btn:where(:has(> svg)) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn.pri { color: var(--t-1a1206); background: linear-gradient(180deg, var(--t-f0d38a), var(--t-c49a45)); border: 1px solid var(--t-f6e2a8); box-shadow: 0 0 0 1px var(--t-3a2a0e), 0 0 20px rgb(from var(--t-e2c27a) r g b / .3); }
