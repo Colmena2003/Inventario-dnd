@@ -69,6 +69,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - `--boton` cuenta 19 botones: medido a 1366 × 768 sin nube, 28 px (antes 25); deshacer sigue en 17 px.
 - E2E adaptados: `mesa-tira` (fila de pinceles, N sin abrirla, pie del cajón), `mesa-niebla`, `mesa-figuras`, `mesa-vision`, `mesa-movil`, `mesa-fichas`, `mesa-caida-sol`.
 
+**2026-12-24 · Empujar cuando dos casillas valen igual** (rama `claude/project-thread-3efs86`, sin SQL; lo preguntó la dueña).
+- `planEmpuje` redondeaba con `Math.round`, que no trata igual los dos lados: con el otro a dos al frente y una al lado, 5 pies salían en
+  diagonal hacia la derecha y rectos hacia la izquierda. Ahora redondea igual hacia los ocho lados, y `planesEmpuje` (`empuje.ts`) da los dos
+  sitios si hay empate y no acaban en la misma casilla. `BotonEmpuje.tsx` enseña un botón por sitio, con su vista previa. Prueba: `empuje.test.ts`.
+- **Regla e interpretación:** los manuales dan los pies, la cuadrícula (5 pies por casilla, también en diagonal) y que en diagonal no se cruza la
+  esquina de una pared. No dicen qué casilla toca en un empate, ni que un empuje se pare ante otra criatura: eso último lo decide la app y el
+  Máster lo corrige moviendo la ficha. El 5-10-5 no cambia los empujes (la dueña, 2026-12-24).
+
 **2026-12-24 · Menús de la tira que se pisaban** (rama `cofre/mesa-menus`, sin SQL; sale de la revisión del tablero en PC que pidió la dueña).
 - **Uno solo abierto:** pieza nueva `ui/mesa/menuMesa.ts`, la única cuenta de qué está abierto junto a la tira (cajones de escenas, criaturas y botín,
   el bloque de una criatura, «Preparar la partida», ajustes del mapa, diario, música y paletas de niebla, muros y figuras). `useMenuMesa(id)` para

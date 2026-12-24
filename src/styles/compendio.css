@@ -443,10 +443,14 @@
 .cv-sub { width: 100%; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; text-align: left; font: inherit; color: inherit; background: #0000004d; border: 1px solid var(--t-2b241b); }
 .cv-sub b { font: 700 17px/1.15 var(--f-titulo); color: var(--t-eedcb0); }
 .cv-sub small { font: 13px var(--f-datos); color: var(--texto-3); }
+.cv-sub:has(.cv-insignia) { display: grid; grid-template-columns: 46px 1fr; column-gap: 12px; align-items: center; }
+.cv-sub .cv-insignia { grid-row: 1 / 3; }
 .cv-sub:hover, .cv-sub:focus-visible { border-color: var(--oro); outline: none; }
 .cv-sub.on { border-color: var(--oro-claro); background: rgb(from var(--oro) r g b / .12); box-shadow: inset 3px 0 0 var(--oro-claro); }
 .cv-sub-vista { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cv-sub-cab { flex: none; padding-bottom: 6px; border-bottom: 1px solid var(--t-3e321f); }
+.cv-insignia { object-fit: contain; filter: drop-shadow(0 2px 4px rgb(0 0 0 / .6)); }
+.cv-sub-cab .cv-insignia { float: left; margin: -4px 16px 4px 0; }
 .cv-sub-cab h2 { margin: 0; font: 700 28px var(--f-titulo); color: var(--t-f2e6c8); }
 .cv-sub-vista .cv-niveles { padding-top: 6px; }
 
