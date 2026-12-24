@@ -64,7 +64,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   dentro de un campo de texto, Escape es del campo). Prueba: `menuMesa.test.ts`. Los cajones (`EsqueletoMesa.tsx`), `MenuPreparar` (`Mesa.tsx`) y
   `BotonMusica` ya no llevan su propio estado ni su propio oyente de teclas.
 - **Diario de la tira** (`BotonDiario`): Escape, clic fuera y uno a la vez; vacío, `PantallaVacia` con «Escribir el primero» / «Escribir la primera
-  nota», que lleva al diario del cofre (`onDiario` de `Mesa`, desde `App.tsx`). Quien solo mira no ve el botón.
+  nota», que lleva al diario del cofre (`onDiario` de `Mesa`, desde `App.tsx`). Quien solo mira lo lee, sin el botón de escribir.
 - **Bloque de la criatura:** Escape lo cierra aunque la criatura esté elegida (antes lo soltaba `CapaFichas` y se comía la tecla) y se cierra al
   cambiar de escena.
 - **Avisos:** `mesa.css`: «Elige a quién…» baja bajo la cinta de movimiento parado en combate; «Lo que toca» sube encima de la tira de lanzar
