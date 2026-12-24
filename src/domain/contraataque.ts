@@ -7,7 +7,6 @@
 //   · con un conjuro: Hellish Rebuke.
 // Aquí solo se dice cuáles se pueden usar; el ataque, el rasgo y el conjuro son los de siempre.
 
-import { clasesDeRegla } from './reglas';
 import { sinRazaSeparada } from './usosRaza';
 import { actorDe } from './actor';
 import { agotadoRecurso } from './economia';
@@ -18,7 +17,7 @@ import { modoReaccion } from './preferencias';
 import { gastoDeRasgo, piesActores, tieneMarca } from './proteger';
 import { recetaDe } from './rasgosAuto';
 import { armasOportunidad } from './oportunidad';
-import { dadoSuperioridad } from './maniobras';
+import { reservaSuperioridad } from './maniobras';
 import type { AtaqueArma } from './hoja';
 import { norm } from './texto';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
@@ -56,6 +55,8 @@ const TABLA: Def[] = [
   { id: 'soul-vengeance', nombre: /^soul of vengeance$/, clase: 'arma', cuando: 'ataca', marca: 'Voto de enemistad', lema: 'Ha atacado bajo tu Voto de enemistad: un ataque cuerpo a cuerpo, si le alcanzas' },
   // [PHB 2014] «When a creature within 5 feet of you casts a spell». La de 2024 no lo trae
   { id: 'mage-slayer', nombre: /^mage slayer$/, ed: '2014', clase: 'arma', cuando: 'conjuro', pies: 5, lema: 'Ha lanzado un conjuro a tu lado: un ataque cuerpo a cuerpo' },
+  // [2024, FRHoF] «Immediately after a creature within 5 feet of you hits you with a melee attack, you can make an Opportunity Attack»
+  { id: 'retaliate', nombre: /^zhentarim tactics$/, clase: 'arma', cuando: 'te-da', cac: true, pies: 5, lema: 'Te ha golpeado cuerpo a cuerpo: un ataque de oportunidad' },
   { id: 'vengeful', nombre: /^vengeful assault$/, clase: 'arma', cuando: 'te-da', lema: 'Te ha hecho daño: un ataque con el arma que empuñas, si le alcanza' },
   { id: 'wrath-storm', nombre: /^wrath of the storm$/, clase: 'rasgo', cuando: 'te-da', pies: 5, lema: 'Relámpago o trueno contra quien te ha golpeado' },
   { id: 'storm-thunder', nombre: /^(?:storm's thunder|goliath \(storm giant ancestry\)|giant ancestry \(storm\))/, clase: 'rasgo', cuando: 'te-da', pies: 60, lema: '1d8 de trueno contra quien te ha dañado' },
@@ -120,10 +121,9 @@ export function contraataquesPendientes(e: Estado, personajeId: string, ahora: n
 /** Con qué se puede devolver ese golpe: sus armas cuerpo a cuerpo que lleguen. El Riposte lleva su dado de superioridad en el daño. */
 export function armasContra(e: Estado, p: Personaje, c: Contraataque): AtaqueArma[] {
   const pies = piesActores(e, p.id, c.atacanteId);
-  const nivel = clasesDeRegla(p).reduce((n, x) => (/^(?:guerrero|fighter)$/.test(norm(x.clase)) ? n + x.nivel : n), 0);
   return armasOportunidad(e, p)
     .filter((a) => pies === undefined || pies <= Math.max(5, a.alcancePies?.cuerpo ?? 5))
-    .map((a) => (c.id === 'riposte' ? { ...a, extras: [...a.extras, { dado: dadoSuperioridad(nivel), ...(a.tipo ? { tipo: a.tipo } : {}), origen: 'Riposte' }] } : a));
+    .map((a) => (c.id === 'riposte' ? { ...a, extras: [...a.extras, { dado: reservaSuperioridad(p)?.dado ?? '1d8', ...(a.tipo ? { tipo: a.tipo } : {}), origen: 'Riposte' }] } : a));
 }
 
 /** Lo que gasta además de la reacción: el dado de superioridad del Riposte. */

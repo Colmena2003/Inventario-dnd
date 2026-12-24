@@ -392,7 +392,8 @@ function Subclases({ x }: { x: EntradaClase }) {
       <ul className="cv-subs-lista">
         {subs.map((q) => (
           <li key={q.id}>
-            <button type="button" className={`cv-sub ${q.id === s?.id ? 'on' : ''}`} aria-pressed={q.id === s?.id} onClick={() => setId(q.id)}>
+            <button type="button" className={`cv-sub ${q.casera ? 'casera ' : ''}${q.id === s?.id ? 'on' : ''}`} aria-pressed={q.id === s?.id} onClick={() => setId(q.id)}>
+              {q.casera && <IconoRasgo h={{ nombre: q.nombre, tipo: 'subclase', iconoUrl: q.iconoUrl, icono: q.icono }} tam={34} />}
               <b>{q.nombre}</b><small>{q.libro}</small>
             </button>
           </li>

@@ -3,6 +3,7 @@
 // qué falta para que una valga, cambiarla cuando ya se está jugando con ella, y copiarla de un personaje a otro. Puro.
 
 import type { EleccionClase, EntradaClase, OpcionClase, RasgoClase, SubclaseCompendio } from './compendio';
+import { espaciosMax, pacto } from './conjuros';
 import type { Edicion } from './ediciones';
 import { modsHabilidades } from './efectos';
 import { contextoDePrueba, motivoFormula, numero, tirable } from './formulaCasera';
@@ -45,16 +46,20 @@ const aSubclase = (s: SubclaseCasera, cat: Pick<Catalogo, 'clases' | 'edicion'>)
 const porNivel = (formula: string | undefined, c: ClaseCasera) => Array.from({ length: 20 }, (_, i) => numero(formula, contextoDePrueba(i + 1, Object.fromEntries((c.escalas ?? []).map((x) => [x.clave, x.valor])))));
 
 /** Las columnas de su tabla: lo que ella diga, sus recursos y los conjuros. Es la que se ve en su página y al subir de nivel. */
-function tablaCasera(c: ClaseCasera): Pick<EntradaClase, 'columnas' | 'tabla'> {
+function tablaCasera(c: ClaseCasera, edicion: Edicion): Pick<EntradaClase, 'columnas' | 'tabla'> {
   const escalas = Object.fromEntries((c.escalas ?? []).map((x) => [x.clave, x.valor])), m = c.magia;
   const de = (f: string | undefined, n: number) => tirable(f, contextoDePrueba(n, escalas)) ?? '—';
   // Lo que depende de una característica no cabe en una tabla
   const fijo = (f?: string) => !!f?.trim() && !/(?:^|[^a-z@_])(fue|des|con|int|sab|car|conj)(?![a-z_])/i.test(f);
+  // Alguien que solo tuviera esta clase: los espacios salen de la misma cuenta que en su ficha (conjuros.ts)
+  const deNivel = (nivel: number) => ({ edicion, clases: [{ clase: c.nombre, nivel, casera: c.id }], clasesCaseras: [c], habilidades: [] }) as unknown as Personaje;
   const cols: { t: string; v: (n: number) => string }[] = [
     ...(c.escalas ?? []).filter((x) => fijo(x.valor)).map((x) => ({ t: x.nombre, v: (n: number) => de(x.valor, n) })),
     ...(c.recursos ?? []).filter((x) => fijo(x.max)).map((x) => ({ t: x.nombre, v: (n: number) => ((x.desde ?? 1) <= n ? de(x.max, n) : '—') })),
     ...(m && fijo(m.trucos) ? [{ t: 'Trucos', v: (n: number) => de(m.trucos, n) }] : []),
     ...(m && fijo(m.conjuros) ? [{ t: m.modo === 'conocidos' ? 'Conocidos' : 'Preparados', v: (n: number) => de(m.conjuros, n) }] : []),
+    ...(m?.progresion === 'pacto' ? [{ t: 'Espacios', v: (n: number) => String(pacto(deNivel(n))?.espacios ?? '—') }, { t: 'Nivel de espacio', v: (n: number) => String(pacto(deNivel(n))?.nivel ?? '—') }] : []),
+    ...(m && m.progresion !== 'pacto' ? Array.from({ length: Math.max(0, ...Array.from({ length: 20 }, (_, i) => espaciosMax(deNivel(i + 1)).length)) }, (_, i) => ({ t: `Espacios de nivel ${i + 1}`, v: (n: number) => String(espaciosMax(deNivel(n))[i] || '—') })) : []),
   ];
   return { columnas: cols.map((x) => x.t), tabla: Array.from({ length: 20 }, (_, i) => {
     const n = i + 1, rasgos = [...c.rasgos.filter((r) => r.nivel === n).map((r) => r.nombre), ...(c.mejoras.includes(n) ? ['Mejora de característica'] : []), ...(!c.sinSubclases && (c.subclases?.length || c.subclasesDe) && (c.nivelSubclase ?? 3) === n ? [c.tituloSubclase || 'Subclase'] : [])];
@@ -73,7 +78,7 @@ export function aEntradaClase(c: ClaseCasera, cat: Pick<Catalogo, 'clases' | 'ed
     ...(c.sinSubclases ? {} : { nivelSubclase: c.nivelSubclase ?? 3 }), ...(c.tituloSubclase ? { tituloSubclase: c.tituloSubclase } : {}),
     rasgos: [...c.rasgos.map(aRasgo), ...c.mejoras.map((nivel): RasgoClase => ({ nombre: 'Mejora de característica', nivel, descripcion: 'Mejora una característica o elige una dote.', mejora: true }))].sort((a, b) => a.nivel - b.nivel),
     subclases: c.sinSubclases ? [] : [...(c.subclases ?? []).map((s) => aSubclase(s, cat)), ...(c.subclasesDe ? cat.clases.find((x) => !x.casera && x.ingles === c.subclasesDe)?.subclases?.filter((s) => !s.casera) ?? [] : [])],
-    ...tablaCasera(c), elecciones: (c.elecciones ?? []).map((x) => aEleccion(x, cat.clases)),
+    ...tablaCasera(c, cat.edicion), elecciones: (c.elecciones ?? []).map((x) => aEleccion(x, cat.clases)),
     ...(m ? { conjuros: {
       caracteristica: m.car, progresion: m.progresion, ...(m.progresion === 'propia' ? { espacios: m.espacios ?? [] } : {}), ...(m.trucos ? { trucos: porNivel(m.trucos, c) } : {}),
       ...((m.modo === 'preparados' || m.modo === 'libro') && cuantos ? { preparados: cuantos } : m.modo === 'conocidos' && cuantos ? { conocidos: cuantos } : {}),

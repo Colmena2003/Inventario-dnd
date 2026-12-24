@@ -3,7 +3,7 @@
 // combate, solo la velocidad, como siempre. Las acciones comunes (correr, retirarse, esquivar…) van como iconos en la
 // rejilla de la barra, como en BG3 (Empujar y Agarrar, en los huecos de las armas): useAccionesComunes.
 
-import { useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { accionComun, adicionalDe, comunesDe, edicionActor, enCombate, type AccionComun, type ExtraComun } from '../../domain/accionesComunes';
 import { agarradoPor, agarrados, apresadoPor, cdForcejeo, esForcejeo, motivoForcejeo, prepararForcejeo } from '../../domain/forcejeo';
 import { esperarTirada } from '../../dados/espera';
@@ -18,6 +18,8 @@ import { hoja } from '../../domain/hoja';
 import { levantarse, NOMBRE_VELOCIDAD, restanteDe, velocidadesDe } from '../../domain/movimiento';
 import { primerNombre } from '../../domain/reglas';
 import { crearEntrada } from '../../domain/registro';
+import type { AccionPagada } from '../../domain/tipos';
+import { ponerAccionPagada } from '../../store/accionPagada';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { Glifo } from '../glifos';
@@ -47,6 +49,10 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
   vivo.current = estado;
   // Mientras ruedan sus dados, otro clic no empuja dos veces
   const rodando = useRef(false);
+  // La que paga un rasgo suyo se abre sola al usarlo (store/accionPagada.ts)
+  const pagada = useRef<(p: AccionPagada) => void>(() => {});
+  const deQuien = a?.id;
+  useEffect(() => (deQuien ? ponerAccionPagada(deQuien, (p) => pagada.current(p)) : undefined), [deQuien]);
   if (!a) return [];
   const pj = estado.personajes.find((p) => p.id === a.id);
   const eco = economiaDe(estado, a.id);
@@ -56,9 +62,9 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
   const cdAgarre = hj ? cdForcejeo(estado, a.id) : null;
   const oculta = !pj && !!estado.instancias?.find((i) => i.id === a.id)?.oculta;
   /** Empujar, Derribar, Agarrar y Soltarse: sus dados, y quien pierde queda como toca (forcejeo.ts). */
-  const forcejear = async (c: AccionComun, objetivoId?: string) => {
+  const forcejear = async (c: AccionComun, objetivoId?: string, pies?: number) => {
     if (!esForcejeo(c.id) || rodando.current) return;
-    const r = prepararForcejeo(vivo.current, a.id, c.id, objetivoId, esDm);
+    const r = prepararForcejeo(vivo.current, a.id, c.id, objetivoId, esDm, azar, pies);
     if (!r.ok) { avisar(r.motivo, true); return; }
     const entrada = crearEntrada({ autor: pj ? primerNombre(a.nombre) : 'DM', quien: pj ? pj.id : QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.plan.tarjeta } as Parameters<typeof crearEntrada>[0]);
     rodando.current = true;
@@ -76,7 +82,7 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
     if (error) avisar(error, true);
   };
   /** Esconderse en combate: su Sigilo y, si vale, escondido (esconderse.ts). */
-  const esconder = async (c: AccionComun, adicional: boolean) => {
+  const esconder = async (c: AccionComun, adicional: boolean, pagado?: true) => {
     if (rodando.current) return;
     rodando.current = true;
     try {
@@ -85,7 +91,7 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
       const n = total(t), vale = valeSigilo(vivo.current, a.id, n);
       const entrada = crearEntrada({ autor: pj ? primerNombre(a.nombre) : a.nombre, quien: pj ? pj.id : QUIEN_DM, tipo: 'mensaje', emote: true,
         texto: `${vale ? 'se esconde' : 'intenta esconderse y le ven'}${adicional ? ' (acción adicional)' : ''}`, ...(oculta ? { para: QUIEN_DM } : {}) });
-      const error = hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, ...(adicional ? { adicional: true } : {}), entrada, ...(vale ? { extra: { escondido: { total: n, desde: Date.now() } } } : {}) });
+      const error = hacerMesa({ tipo: 'accion-comun', actorId: a.id, comun: c.id, ...(adicional ? { adicional: true } : {}), entrada, ...(vale || pagado ? { extra: { ...(vale ? { escondido: { total: n, desde: Date.now() } } : {}), ...(pagado ? { pagado } : {}) } } : {}) });
       // Con la visión encendida, quién le tiene a la vista: la mesa decide si de verdad puede esconderse
       const vistos = vale && !error ? aLaVistaDe(vivo.current, a.id, { esDm }).map((id) => actorDe(vivo.current, id)?.nombre ?? '').filter(Boolean) : [];
       const aviso = vistos.length ? ` · ${vistos.length === 1 ? 'le ve' : 'le ven'} ${vistos.join(', ')}: lo decide la mesa` : '';
@@ -93,13 +99,13 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
     } finally { rodando.current = false; }
   };
   /** Contra quién va; las de una criatura escondida se quedan en el texto para el Máster, como siempre. */
-  const hacer = (c: AccionComun, adicional: boolean) => {
+  const hacer = (c: AccionComun, adicional: boolean, pagada?: AccionPagada) => {
     if (c.id === 'soltarse') { void forcejear(c); return; }
-    if (c.id === 'esconderse' && enCombate(estado, a.id)) { void esconder(c, adicional); return; }
+    if (c.id === 'esconderse' && enCombate(estado, a.id)) { void esconder(c, adicional, pagada && true); return; }
     if (c.id === 'soltar' && !esDm) { soltar(); return; }
     if (!oculta && (c.ataque || (c.id === 'ayudar' && enCombate(estado, a.id)))) {
       const r = elegirCerca(a.id, c.ataque ? `${c.nombre}: ¿a quién?` : '¿Contra quién ayudas?', (id) => {
-        if (c.ataque) void forcejear(c, id);
+        if (c.ataque) void forcejear(c, id, pagada?.pies);
         else anunciar(c, adicional, { ayuda: { id: crypto.randomUUID().slice(0, 8), objetivo: id } });
       }, (id) => c.id === 'ayudar' || !esForcejeo(c.id) || !motivoForcejeo(vivo.current, a.id, id, c.id));
       if (r === 'elegido') return;
@@ -125,6 +131,7 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
       void tirarYAnotar(crearTirada({ quien: pj.id, nombre: primerNombre(pj.nombre), estilo: estiloDe(pj), ...tiradaDeValor(v, c.nombre), sinCritico: true }));
     }
   };
+  pagada.current = (p) => hacer(accionComun(p.comun)!, false, p);
   const presa = agarradoPor(estado, a.id), tiene = agarrados(estado, a.id);
   const sueltas = [...(presa || apresadoPor(estado, a.id) ? ['soltarse'] : []), ...(tiene.length ? ['soltar'] : []), ...(escondido(estado, a.id) ? ['dejarse-ver'] : []), ...(eco.preparada ? ['hacer-preparada'] : [])].map((id) => accionComun(id)!);
   return [...comunesDe(estado, a.id), ...sueltas].map((c) => {

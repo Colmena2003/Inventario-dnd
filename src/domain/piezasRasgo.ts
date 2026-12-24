@@ -2,6 +2,7 @@
 // dura cada cosa y las dos formas más comunes, un estado propio y una marca en un enemigo.
 
 import type { Parche } from './efectosRasgo';
+import { efectoHeroica } from './inspiracionHeroica';
 import type { Caracteristica, Duracion, Modificador, ObjetivoMod, Personaje, PlantillaEfecto } from './tipos';
 
 export const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
@@ -27,3 +28,13 @@ export const marca = (lema: string, ef: PlantillaEfecto, mas: Partial<Parche> = 
 export function primero(p: Personaje) { return p.nombre.trim().split(/\s+/)[0]; }
 /** Un dado para cambiar una tirada: se tira y la mesa lo suma. */
 export function dado(formula: string, etiqueta: string): Parche { return { lema: `${formula}: ${etiqueta.toLowerCase()}`, objetivos: 'yo', dados: formula, tipoDados: 'otra', etiqueta }; }
+/** Daño de más a quien se acaba de herir: va directo a la criatura, con sus resistencias. */
+export const golpe = (lema: string, dados: string, tipo?: string, ef?: PlantillaEfecto, mas: Partial<Parche> = {}): Parche =>
+  ({ lema, objetivos: 'enemigo', marca: true, dados, tipoDados: 'dano', ...(tipo ? { etiqueta: tipo } : {}), ...(ef ? { efecto: ef } : {}), ...mas });
+export const temporales = (dados: string): Partial<Parche> => ({ dados, tipoDados: 'otra', etiqueta: 'PV temporales', temporales: true });
+export const invisible = (nombre: string, lema: string, duracion: Duracion, ...notas: Modificador[]): Parche =>
+  estado(nombre, lema, duracion, notas, { condicionYo: 'Invisible', acabaAl: 'atacar-o-lanzar' });
+/** Da Inspiración heroica (inspiracionHeroica.ts) a quien no la tenga. */
+export const inspira = (lema: string, mas: Partial<Parche> = {}): Parche => ({ lema, objetivos: 'otro', sinAccion: true, cambio: 'Gana Inspiración heroica', efecto: efectoHeroica(), ...mas });
+/** La marca que deja una opción que solo vale una vez por turno o por descanso (`unaVez` de OpcionRasgo). */
+export const marcaUsado = (rasgo: string, texto: string) => `Usado: ${rasgo}${texto === rasgo ? '' : ` (${texto})`}`;

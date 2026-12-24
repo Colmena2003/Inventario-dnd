@@ -236,3 +236,5 @@ button.hb-chapa:hover { border-color: var(--oro); background: var(--fx-cuero-alt
 .hb-enbarra span { margin-left: 8px; font: 16px var(--f-datos); color: var(--fx-apagado); }
 .hb-pagina { position: absolute; inset: 40px 60px; z-index: 40; display: flex; }
 .hb-pagina > .panel { flex: 1; min-width: 0; }
+.cv-sub.casera { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.cv-sub.casera > :first-child { grid-row: span 2; }

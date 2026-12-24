@@ -4,6 +4,8 @@
 
 import { avancesDeOrigen, faltaOrigen, type AvanceOrigen } from './avanceRaza';
 import { cambiosDeNivel, type CambioPosible } from './cambiosNivel';
+import { ARMAS } from './catalogo';
+import { clave, competenciasEquipo, competenteConArmadura, type CompetenciasEquipo } from './competenciasEquipo';
 import { rasgoDeEntrada, type EleccionCaracteristica, type EntradaClase, type EntradaDote } from './compendio';
 import { esConjuro, espaciosDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
@@ -15,6 +17,7 @@ import { entradaDe, entradaDeClase, faltaAlCambiar, faltaEnNivel, faltaMulticlas
 import { tituloEleccion } from './decisiones';
 import { esCambioDeConjuro, vaConLosConjuros, hayMagia } from './magiaNivel';
 import { modificador, nivelTotal } from './reglas';
+import { norm } from './texto';
 import type { Caracteristica, Estado, HabilidadPj, Personaje } from './tipos';
 
 export const CARS: Caracteristica[] = ['fue', 'des', 'con', 'int', 'sab', 'car'];
@@ -203,12 +206,39 @@ export const cabenEn = (el: EleccionCaracteristica, propias: Record<Caracteristi
 
 const ABREV: Record<string, Caracteristica> = { FUE: 'fue', DES: 'des', CON: 'con', INT: 'int', SAB: 'sab', CAR: 'car' };
 
+/** ¿Es la clave de un arma marcial del catálogo? */
+const competenteConMarcial = (k: string) => ARMAS.some((a) => a.tipoArma === 'marcial' && clave(a.ingles) === k);
+
+/** Las razas que piden las dotes de 2014, también como se escribían en español en las fichas de antes. */
+const RAZA_ES: Record<string, RegExp> = {
+  elf: /\belf|\belfo|\belfa|eladrin|shadar/, 'half-elf': /half-elf|semielf|khoravar/, dwarf: /dwarf|enan[oa]|duergar/, gnome: /gnom/, halfling: /halfling|median[oa]/,
+  'half-orc': /half-orc|semiorc/, human: /human/, tiefling: /tiefling|tiflin/, dragonborn: /dragonborn|draconid|draconblood|ravenite/,
+};
+const SUBRAZA_ES: Record<string, RegExp> = { drow: /drow|oscur/, high: /high|alt[oa]/, wood: /wood|bosque/, deep: /deep|profund|svirfneblin/ };
+
+/** ¿Es de esa raza («Elf (drow)», «Half-orc», «Small race»)? Sin raza escrita no se sabe, y no se avisa. */
+function esDeRaza(p: Pick<Personaje, 'raza' | 'tamano'>, pide: string): boolean {
+  const raza = norm(p.raza ?? ''), [, base, sub] = /^([^(]+?)(?: \((.+)\))?$/.exec(pide.toLowerCase()) ?? [];
+  if (!raza || !base) return true;
+  if (base === 'small race') return p.tamano === 'pequeño';
+  // «Half-elf» lleva «elf» dentro: el elfo entero no es el semielfo
+  if (base === 'elf' && RAZA_ES['half-elf'].test(raza)) return false;
+  return (RAZA_ES[base] ?? new RegExp(base)).test(raza) && (!sub || (SUBRAZA_ES[sub] ?? new RegExp(sub)).test(raza));
+}
+
+const nivelEn = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
+/** ¿Tiene el rasgo Estilo de combate? Guerrero desde el nivel 1; paladín y explorador, desde el 2; un bardo de las espadas, su estilo. */
+const conEstilo = (p: Personaje) => nivelEn(p, /^guerrer/) >= 1 || nivelEn(p, /^paladin/) >= 2 || nivelEn(p, /^explorador/) >= 2 || (p.habilidades ?? []).some((h) => /^fighting style|^estilo de combate/i.test(h.nombre));
+const ARMADURA_PIDE: Record<string, 'ligera' | 'media' | 'pesada' | 'escudo'> = { 'armadura ligera': 'ligera', 'armadura media': 'media', 'armadura pesada': 'pesada', escudos: 'escudo' };
+
 /**
- * Lo que pide una dote y el personaje no cumple, de lo que la app sabe mirar: el nivel, las características, lanzar conjuros
- * y otra dote. Es un aviso y no un candado: el resto (una raza, una campaña) lo decide la mesa.
+ * Lo que pide una dote y el personaje no cumple, de lo que la app sabe mirar: el nivel, las características, lanzar conjuros,
+ * las competencias, la raza, el trasfondo, el estilo de combate y otra dote con lo que se eligió en ella. Es un aviso y no un
+ * candado: la campaña, y lo que la mesa quiera saltarse, lo decide ella.
  */
-export function noCumple(dote: Pick<EntradaDote, 'prerrequisito'>, p: Personaje, nivel: number, car: Record<Caracteristica, number>, lanza: boolean): string | null {
+export function noCumple(dote: Pick<EntradaDote, 'prerrequisito'> & { id?: string }, p: Personaje, nivel: number, car: Record<Caracteristica, number>, lanza: boolean): string | null {
   if (!dote.prerrequisito) return null;
+  let equipo: CompetenciasEquipo | undefined;
   const cumple = (x: string): boolean => {
     const s = x.trim();
     if (/ o /.test(s) && /^(?:[A-Z]{3} \d+)(?: o [A-Z]{3} \d+)+$/.test(s)) return s.split(' o ').some(cumple);
@@ -216,9 +246,26 @@ export function noCumple(dote: Pick<EntradaDote, 'prerrequisito'>, p: Personaje,
     if (c && ABREV[c[1]]) return car[ABREV[c[1]]] >= Number(c[2]);
     const n = /^Nivel (\d+)$/.exec(s);
     if (n) return nivel >= Number(n[1]);
-    if (s === 'Poder lanzar conjuros') return lanza;
+    if (s === 'Poder lanzar conjuros' || s === 'Rasgo Lanzamiento de conjuros o Magia de pacto') return lanza;
+    const comp = /^Competencia con (.+)$/.exec(s);
+    if (comp) {
+      equipo ??= competenciasEquipo(p);
+      if (comp[1] === 'armas marciales') return !equipo.armas || equipo.armas.some((a) => a.startsWith('marciales') || competenteConMarcial(a));
+      return ARMADURA_PIDE[comp[1]] ? competenteConArmadura(equipo, ARMADURA_PIDE[comp[1]]) : true;
+    }
+    const estilo = /^Rasgo Estilo de combate(?: de (paladín|explorador))?$/.exec(s);
+    if (estilo) return estilo[1] ? nivelEn(p, estilo[1] === 'paladín' ? /^paladin/ : /^explorador/) >= 2 : conEstilo(p);
+    const fondo = /^Trasfondo (.+)$/.exec(s);
+    if (fondo) return !p.trasfondo || norm(p.trasfondo) === norm(fondo[1]);
+    if (s === 'Ninguna otra dracomarca') return !(p.habilidades ?? []).some((h) => h.tipo !== 'conjuro' && h.compendioId !== dote.id && /^(?:mark of|aberrant dragonmark)/i.test(h.nombre));
     const otra = /^Dote ([^(]+?)(?: \((.+)\))?$/.exec(s);
-    if (otra) return (p.habilidades ?? []).some((h) => h.nombre.toLowerCase().startsWith(otra[1].toLowerCase()));
+    if (otra) {
+      const suyas = (p.habilidades ?? []).filter((h) => !h.conjuro && norm(h.nombre).startsWith(norm(otra[1])));
+      // Lo que eligió en ella (el plano, la luna, el golpe de gigante); si es de antes de que se guardara, no se avisa
+      return suyas.some((h) => !otra[2] || !h.opcionElegida || norm(h.opcionElegida).includes(norm(otra[2])));
+    }
+    const razas = s.split(' o ');
+    if (razas.every((r) => RAZA_ES[r.toLowerCase().replace(/ \(.+$/, '')] || r === 'Small race')) return razas.some((r) => esDeRaza(p, r));
     return true;
   };
   const vias = dote.prerrequisito.split('; o ').map((v) => v.split(', ').filter((x) => !cumple(x)));

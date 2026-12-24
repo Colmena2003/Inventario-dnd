@@ -237,7 +237,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                           <li className="cw-magia">
                             <b>Magia: </b>
                             {[gc.trucos ? `${gc.trucos} ${gc.trucos === 1 ? 'truco' : 'trucos'}` : '', gc.modo !== 'lista' && gc.conjuros ? `${gc.conjuros} ${gc.conjuros === 1 ? 'conjuro' : 'conjuros'}` : ''].filter(Boolean).join(' y ') || 'nuevos conjuros'}
-                            {gc.nivelMax > 0 && ` (hasta nivel ${gc.nivelMax})`}
+                            {gc.nivelMax > 0 && ` (hasta nivel ${gc.nivelMax})`}{' '}
                             <button type="button" className="enlace" onClick={() => ir('conjuros')}>Elegir en Conjuros</button>
                           </li>
                         )}

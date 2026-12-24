@@ -14,6 +14,7 @@ import { DANO_CONJUROS } from './actor';
 import { reglaDe, condicionDe } from './condiciones';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
+import { doteDe } from './pasivasDote';
 import { rasgoRacial } from './pasivasRaza';
 import { ESPACIO_PIES } from './distancias';
 import { casillasDe, fichasDe, type Ficha } from './fichas';
@@ -149,7 +150,7 @@ export function enPie(e: Estado, q: Personaje): boolean {
  * Las auras de paladín que llegan a `p` en el mapa (la suya también): la de Protección suma el CAR del paladín (mínimo
  * +1) a sus salvaciones y la de Valor le hace inmune a Asustado. Con varios paladines, cuenta la mejor de cada una.
  */
-export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
+export function auras(e: Estado, p: Personaje): ModClase[] {
   const r: ModClase[] = [];
   const todas = fichasDe(e);
   const mias = todas.filter((f) => f.actorId === p.id);
@@ -175,6 +176,14 @@ export function auras(e: Estado, p: Pick<Personaje, 'id'>): ModClase[] {
     if (res && !resguardo) resguardo = { origen: `${res.nombre}${quien}`, ed: edicionPj(e, q) };
     if (dev && !devocion) devocion = `${dev.nombre}${quien}`;
   }
+  // Las dotes: Child of the Sun (a 10 pies, contra Cegado) y Order's Resilience (a 5 pies de otro que pueda actuar, los dos)
+  const juntos = (q: string, pies: number) => mias.some((f) => todas.some((g) => g.actorId === q && g.escenaId === f.escenaId && piesEntre(e, f, g) <= pies));
+  const de = (q: Personaje) => (q.id === p.id ? '' : ` (${q.nombre.split(' ')[0]})`);
+  const sol = e.personajes.find((q) => doteDe(q, /^child of the sun$/) && (q.id === p.id || juntos(q.id, 10)));
+  if (sol) r.push({ objetivo: 'ventaja', texto: 'salvaciones contra Cegado', origen: `Child of the Sun${de(sol)}`, objetoId: 'aura:child-of-the-sun' });
+  const orden = e.personajes.find((q) => doteDe(q, /^order's resilience$/) && enPie(e, q)
+    && (q.id === p.id ? e.personajes.some((x) => x.id !== p.id && enPie(e, x) && juntos(x.id, 5)) : juntos(q.id, 5) && enPie(e, p)));
+  if (orden) r.push({ objetivo: 'ventaja', texto: 'salvaciones de FUE', aplicaA: ['salv:fue'], origen: `Order's Resilience${de(orden)}`, objetoId: 'aura:orders-resilience' });
   if (proteccion) r.push({ objetivo: 'salv:todas', valor: proteccion.valor, origen: proteccion.origen, objetoId: 'aura:proteccion' });
   if (valor) r.push({ objetivo: 'inmuneCondicion', texto: 'asustado', origen: valor, objetoId: 'aura:valor' });
   if (devocion) r.push({ objetivo: 'inmuneCondicion', texto: 'hechizado', origen: devocion, objetoId: 'aura:devocion' });

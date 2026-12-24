@@ -56,7 +56,7 @@ export function ganarRecursos(antes: Estado, despues: Estado, a: Accion): Estado
     });
     if (habilidades.every((h, i) => h === d.habilidades![i])) continue;
     r = { ...r, personajes: r.personajes.map((x) => (x.id === d.id ? { ...x, habilidades } : x)) };
-    if (textos.length) r = anotar(r, { id: `gana-${a.id}-${d.id}`, fecha: a.fecha, autor: primerNombre(d.nombre), quien: d.id, tipo: 'accion', icono: 'estrella', texto: textos.join(', ') });
+    if (textos.length) r = anotar(r, { id: `gana-${a.id}-${d.id}`, fecha: a.fecha, autor: primerNombre(d.nombre), quien: d.id, tipo: 'accion', icono: 'uso', texto: textos.join(', ') });
   }
   return r;
 }

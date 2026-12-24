@@ -113,7 +113,7 @@ function fichasDeAmbos(e: Estado, activa: string | undefined, a: string, b: stri
  * Tira lo que toca y decide qué pasa. No gasta nada: eso lo hace la acción (accionesComunes.ts). `esDm`: lo hace el Máster,
  * que puede aplicarlo en el acto a cualquiera.
  */
-export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, objetivo: string | undefined, esDm: boolean, generar: (caras: number) => number = azar):
+export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, objetivo: string | undefined, esDm: boolean, generar: (caras: number) => number = azar, pies = 5):
   { ok: true; plan: PlanForcejeo } | { ok: false; motivo: string } {
   const suelta = que === 'soltarse';
   const presa = suelta ? agarradoPor(e, actorId) : null;
@@ -175,7 +175,7 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
   }
 
   const pide = !esDm || salvacionesPedidas(e);
-  const falla = consecuenciaDe(e, actorId, objetivoId, que, pide, lanzamientoId);
+  const falla = consecuenciaDe(e, actorId, objetivoId, que, pide, lanzamientoId, pies);
   const aguanta: Consecuencia = { cambios: ['Aguanta'] };
   if (ed === '2024') {
     const car = mejorSalvacion(e, objetivoId), cd = cdForcejeo(e, actorId);
@@ -202,13 +202,21 @@ const salvacionDe = (t: Tirada, car: Caracteristica, cd: number, supera: boolean
   ...(t.modo ? { modo: t.modo } : {}), ...(/falla sola/.test(t.motivo ?? '') ? { falla: true as const } : {}), ...(nombrePrueba ? { prueba: nombrePrueba } : {}),
 });
 
-function consecuenciaDe(e: Estado, actorId: string, objetivoId: string, que: Exclude<IdForcejeo, 'soltarse'>, pide: boolean, lanzamientoId: string): Consecuencia {
+function consecuenciaDe(e: Estado, actorId: string, objetivoId: string, que: Exclude<IdForcejeo, 'soltarse'>, pide: boolean, lanzamientoId: string, pies: number): Consecuencia {
   if (que === 'empujar') {
     const f = fichasDeAmbos(e, e.mesa?.activa, actorId, objetivoId);
     // Las fichas solo las mueve otro si es el Máster: un jugador que cede se aparta él
-    if (!f || (pide && e.personajes.some((p) => p.id === objetivoId))) return { cambios: ['Retrocede 5 pies: mueve su ficha'] };
-    const a = apartar(e, f[0], f[1]);
-    return 'motivo' in a ? { cambios: [a.motivo] } : { cambios: ['Retrocede 5 pies'], mueve: { fichaId: f[1].id, de: { x: f[1].x, y: f[1].y }, a } };
+    if (!f || (pide && e.personajes.some((p) => p.id === objetivoId))) return { cambios: [`Retrocede ${pies} pies: mueve su ficha`] };
+    const primero = apartar(e, f[0], f[1]);
+    if ('motivo' in primero) return { cambios: [primero.motivo] };
+    // Casilla a casilla, hasta donde le dejen
+    let a = primero, andados = 5;
+    for (; andados < pies; andados += 5) {
+      const mas = apartar(e, f[0], { ...f[1], ...a });
+      if ('motivo' in mas) break;
+      a = mas;
+    }
+    return { cambios: [`Retrocede ${andados} pies`], mueve: { fichaId: f[1].id, de: { x: f[1].x, y: f[1].y }, a } };
   }
   const condicion = que === 'derribar' ? 'Derribado' : 'Agarrado';
   return { condiciones: { anadir: [condicion], detalle: { origen: actorId, fuente: NOMBRE[que], desde: 0, lanzamientoId } }, cambios: [que === 'derribar' ? 'Cae al suelo' : 'Queda agarrado'] };

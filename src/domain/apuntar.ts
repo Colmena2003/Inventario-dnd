@@ -25,6 +25,7 @@ import { primerNombre } from './reglas';
 import { incapaz } from './pruebasActor';
 import { PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
 import { tiroSinEstorbos } from './pasivas';
+import { alertaSinVer, doteDe } from './pasivasDote';
 import { reglasMesaDe } from './reglasMesa';
 import { norm } from './texto';
 import { tipoDeActor, type TipoCriatura } from './tiposCriatura';
@@ -190,6 +191,13 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // [5e, las dos ediciones] Grappler: «You have advantage on attack rolls against a creature you are grappling»
     const luchador = caza?.habilidades?.find((h) => !h.conjuro && norm(h.nombre) === 'grappler');
     if (luchador && agarradoPor(e, objetivoId)?.origen === yo.id) r.vent.push(luchador.nombre);
+    // [2024] Street Justice: «Your allies have Advantage on attack rolls against a creature Grappled by you»
+    const quienAgarra = caza && agarradoPor(e, objetivoId)?.origen, preso = quienAgarra && quienAgarra !== yo.id ? e.personajes.find((p) => p.id === quienAgarra) : undefined;
+    const presa24 = preso && doteDe(preso, /^street justice$/);
+    if (presa24) r.vent.push(`${presa24.nombre} (${primerNombre(preso.nombre)})`);
+    // [2024] Treacherous Allure: «Advantage on attack rolls against creatures with the Charmed condition»
+    const traicion = caza && ids.has('hechizado') ? doteDe(caza, /^treacherous allure$/) : undefined;
+    if (traicion) r.vent.push(traicion.nombre);
     // Duelo obligado: contra cualquiera que no sea quien le retó
     for (const ef of yo.efectos) if (ef.contra?.desventajaOtros && ef.lanzadorId !== objetivoId) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
@@ -204,6 +212,8 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     const origen = presa && yo.detalleCondiciones[claveCondicion(presa)]?.origen;
     if (origen && origen !== objetivoId) r.desv.push('agarrado por otro');
   }
+  // [2014] Alert: «Other creatures don't gain advantage on attack rolls against you as a result of being unseen by you»
+  if (pj && yo && r.vent.length && alertaSinVer(pj)) r.vent = r.vent.filter((x) => x !== 'no le ven' && x !== `${a.nombre} no le ve`);
   // [5e] Elusive, Trance of Order: nadie le ataca con ventaja (la desventaja sigue contando)
   const esquivo = pj ? sinVentajaContra(pj, incapaz(e, objetivoId)) : null;
   if (esquivo) { r.vent = []; r.sinVentaja = `${a.nombre}: ${esquivo}`; }
@@ -285,7 +295,7 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
   const pies = piesEntre(e, fa, fb);
   const x = escenaPorId(e, escenaId);
   // Lo que sus dotes de tiro quitan de en medio (Sharpshooter, Crossbow Expert, Spell Sniper…)
-  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro });
+  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro, lanzada: !conjuro && (alcance?.cuerpo !== undefined || /dart|dardo/i.test(arma)) });
   let cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
   const alc = alcance ?? { cuerpo: 5 };
   const motivos: string[] = [];
@@ -346,9 +356,9 @@ function repartoDados(dados: readonly string[]): Map<number, number> {
 
 /**
  * [5e] La probabilidad de acertar (0 a 1): 1d20 + bono (y sus dados) contra la CA. Un 20 natural (o desde `critMin`)
- * acierta siempre y un 1 natural falla siempre. Con ventaja cuenta el mejor de dos; con desventaja, el peor.
+ * acierta siempre y un 1 natural falla siempre. Con ventaja cuenta el mejor de dos (de tres, con Elven Accuracy); con desventaja, el peor.
  */
-export function probabilidadAcierto(bono: number, ca: number, o: { modo?: Modo | null; critMin?: number; dados?: readonly string[] } = {}): number {
+export function probabilidadAcierto(bono: number, ca: number, o: { modo?: Modo | null; critMin?: number; tresD20?: boolean; dados?: readonly string[] } = {}): number {
   const critMin = Math.max(2, Math.min(20, o.critMin ?? 20));
   const reparto = repartoDados(o.dados ?? []);
   let p = 0;
@@ -358,7 +368,7 @@ export function probabilidadAcierto(bono: number, ca: number, o: { modo?: Modo |
     for (const [v, q] of reparto) if (d + bono + v >= ca) llega += q;
     p += llega / 20;
   }
-  if (o.modo === 'ventaja') return 1 - (1 - p) ** 2;
+  if (o.modo === 'ventaja') return 1 - (1 - p) ** (o.tresD20 ? 3 : 2);
   if (o.modo === 'desventaja') return p ** 2;
   return p;
 }

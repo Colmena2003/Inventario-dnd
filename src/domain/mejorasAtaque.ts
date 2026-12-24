@@ -17,7 +17,7 @@ import { ajustarTirada, indiceD20 } from './ajustesTirada';
 import { dadoBardo } from './atajosTirada';
 import { edicionPj } from './ediciones';
 import { yaNoFalla } from './golpesDeClase';
-import { dadoPsi, dadoSuperioridad, dadosSuperioridad, esSuperioridad } from './maniobras';
+import { dadoPsi, reservaSuperioridad } from './maniobras';
 import { azar, CASEROS, crearTirada, criticoDe, estiloDe, parsearFormula, rango, total, type Tirada } from './dados';
 import { clasesDeRegla, primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
@@ -40,7 +40,6 @@ export interface MejoraAtaque {
   repite?: true | 'uno';
 }
 
-const nivelGuerrero = (p: Personaje) => clasesDeRegla(p).reduce((n, c) => (/^(guerrero|fighter)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
 const quedan = (h: HabilidadPj, max: number) => h.usos ?? h.usosMax ?? max;
 const maxDe = (formula: string) => { const f = parsearFormula(formula, CASEROS); return f ? rango(f.seleccion).max + f.modificador : Number(formula) || 0; };
 
@@ -59,12 +58,6 @@ const nivelPicaro = (p: Personaje) => clasesDeRegla(p).reduce((n, c) => (/^(pica
 const ACIERTA = 30;
 const esInspiracion = (nombre: string) => /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(nombre));
 
-/** El rasgo que da los dados de superioridad y cuántos tiene a tope. */
-export function superioridad(p: Personaje): { h: HabilidadPj; max: number } | null {
-  const h = (p.habilidades ?? []).find((x) => esSuperioridad(x.nombre));
-  return h ? { h, max: dadosSuperioridad(nivelGuerrero(p)) } : null;
-}
-
 /** Lo que este personaje puede sumar ahora a un ataque que acaba de tirar. */
 export function mejorasAtaque(e: Estado, personajeId: string): MejoraAtaque[] {
   const p = e.personajes.find((x) => x.id === personajeId);
@@ -75,9 +68,9 @@ export function mejorasAtaque(e: Estado, personajeId: string): MejoraAtaque[] {
     const dado = insp.modificadores.map((m) => ('texto' in m ? m.texto ?? '' : '')).join(' ').match(/1d(\d+)/)?.[0] ?? '1d6';
     r.push({ id: 'inspiracion', nombre: 'Inspiración bárdica', formula: dado, max: maxDe(dado), texto: `Gasta tu inspiración: suma ${dado} al ataque` });
   }
-  const sup = superioridad(p);
+  const sup = reservaSuperioridad(p);
   if (sup && (p.habilidades ?? []).some(esPreciso) && quedan(sup.h, sup.max) > 0) {
-    const dado = dadoSuperioridad(nivelGuerrero(p));
+    const { dado } = sup;
     r.push({ id: 'preciso', nombre: 'Ataque preciso', formula: dado, max: maxDe(dado), texto: `Gasta un dado de superioridad: suma ${dado} al ataque (te quedan ${quedan(sup.h, sup.max)})` });
   }
   const canal = (p.habilidades ?? []).find(esCanalizar);
@@ -151,8 +144,8 @@ export function aplicarMejora(e: Estado, entradaId: string, personajeId: string,
   } else if (id === 'heroica') {
     r = quitarEfecto(r, personajeId, heroicaDe(p)!.id);
   } else if (id !== 'leyenda') {
-    const h = id === 'preciso' ? superioridad(p)!.h : (p.habilidades ?? []).find(id === 'guiado' ? esCanalizar : id === 'favorecido' ? esFavorecido : id === 'certero' ? esPsi : id === 'pericia' ? esInspiracionSuya : id === 'suerte' ? (y) => normalizar(y.nombre) === 'stroke of luck' : id === 'duelista' ? (y) => normalizar(y.nombre) === 'master duelist' : esKi)!;
-    const max = id === 'preciso' ? superioridad(p)!.max : h.usosMax ?? 1;
+    const h = id === 'preciso' ? reservaSuperioridad(p)!.h : (p.habilidades ?? []).find(id === 'guiado' ? esCanalizar : id === 'favorecido' ? esFavorecido : id === 'certero' ? esPsi : id === 'pericia' ? esInspiracionSuya : id === 'suerte' ? (y) => normalizar(y.nombre) === 'stroke of luck' : id === 'duelista' ? (y) => normalizar(y.nombre) === 'master duelist' : esKi)!;
+    const max = id === 'preciso' ? reservaSuperioridad(p)!.max : h.usosMax ?? 1;
     const gasta = id.startsWith('punteria') ? Number(id.slice(-1)) : 1;
     r = {
       ...r,

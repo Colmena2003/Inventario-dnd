@@ -12,8 +12,7 @@ import { contraCa } from './objetivos';
 import { edicionPj, type Edicion } from './ediciones';
 import { fichaDeActor } from './fichas';
 import { hoja } from './hoja';
-import { dadoSuperioridad } from './maniobras';
-import { superioridad } from './mejorasAtaque';
+import { reservaSuperioridad } from './maniobras';
 import { piesActores } from './proteger';
 import { clasesDeRegla, bonoCompetencia, nivelTotal } from './reglas';
 import { norm } from './texto';
@@ -27,6 +26,10 @@ export interface RespuestaAutomatica {
   gastos?: GastoAtajo[];
   /** Cómo se llama lo que gasta: «una Inspiración bárdica». */
   deQue?: string;
+  /** Una vez hasta el inicio de su próximo turno. */
+  porRonda?: true;
+  /** El ataque pasa a impactar: lo que le falta para la CA. */
+  falta?: number;
   /** Lo que la app no puede comprobar: «solo contra un conjuro». */
   aviso?: string;
 }
@@ -52,10 +55,9 @@ const prueba = (mas: Partial<RespuestaRasgo>, resto: Omit<RespuestaAutomatica, '
 /** «You succeed instead»: lo que le falta para superar la CD. */
 const supera = ({ c }: Ctx, aviso?: string) => (c.salvacion && total(c.t) < c.salvacion.cd ? salvo(String(c.salvacion.cd - total(c.t)), {}, aviso ? { aviso } : {}) : null);
 const conSuperioridad = ({ p }: Ctx): RespuestaAutomatica | null => {
-  const s = superioridad(p);
+  const s = reservaSuperioridad(p);
   if (!s || (s.h.usos ?? s.max) <= 0) return null;
-  const n = clasesDeRegla(p).reduce((x, k) => (/^(?:guerrero|fighter)$/.test(norm(k.clase)) ? x + k.nivel : x), 0);
-  return prueba({ tirada: 'd20', cantidad: dadoSuperioridad(n) }, { gastos: [{ tipo: 'usos', habilidadId: s.h.id, max: s.max }] });
+  return prueba({ tirada: 'd20', cantidad: s.dado }, { gastos: [{ tipo: 'usos', habilidadId: s.h.id, max: s.max }] });
 };
 /** Convergent Future: lo que tiene que valer el d20 para que un aliado la supere por los pelos o un enemigo se quede a uno. */
 function futuro({ e, c }: Ctx): number | null {
@@ -75,6 +77,8 @@ const deOtro = (p: Personaje, re: RegExp, deQue: string): Pick<RespuestaAutomati
 const nivelEn = (p: Personaje, re: RegExp) => clasesDeRegla(p).reduce((n, k) => (re.test(norm(k.clase)) ? n + k.nivel : n), 0);
 const deQuien = ({ p, c }: Ctx) => (c.de === p.id ? 'mia' as const : 'aliado' as const);
 const queEs = ({ c }: Ctx) => (c.salvacion ? 'salvacion' as const : 'prueba' as const);
+const valorD20 = (c: ContextoTirada) => c.t.dados[indiceD20(c.t)]?.valor ?? 99;
+const tiradaDeSalvacion = (c: ContextoTirada) => !!c.salvacion || /salvaci/i.test(c.t.motivo ?? '');
 const esUno = ({ c }: Ctx) => { const i = indiceD20(c.t); return i >= 0 && c.t.dados[i]?.valor === 1; };
 
 /** Aliados a 30 pies, para Fortune from the Many: los que están en el mapa; sin mapa, los demás del grupo. Como mucho 3. */
@@ -102,7 +106,27 @@ const TABLA: Def[] = [
   { nombre: /^arcane omens$/, da: ({ p, c }) => salvo('1d4', { de: c.de === p.id ? 'mia' : 'aliado', reaccion: true }) },
   { nombre: /^arcane undertaker$/, habs: ['historia', 'medicina'], da: () => prueba({ cantidad: '1d4' }, { sinUso: true }) },
   { nombre: /^spell resistant$/, da: () => salvo('1d6', {}, { aviso: 'contra un conjuro o un efecto mágico' }) },
-  { nombre: /^survivor$/, da: ({ pb }) => salvo(String(pb), { reaccion: true }, { aviso: 'solo contra Hechizado o Asustado' }) },
+  // Dos beneficios: «reroll the d20 if the number rolled is 9 or lower» en la iniciativa, sin gastar nada, y la salvación
+  {
+    nombre: /^survivor$/,
+    da: ({ c, pb }) => (/iniciativa/.test(norm(c.t.motivo ?? '')) ? (valorD20(c) <= 9 ? prueba({ pieza: 'repetir' }, { sinUso: true, aviso: 'cuenta el nuevo' }) : null)
+      : salvo(String(pb), { reaccion: true }, { aviso: 'solo contra Hechizado o Asustado' })),
+  },
+  // «When you make an attack roll or an ability check and roll a 9 or lower on the d20, you can… treat the roll as a 10»
+  {
+    nombre: /^adept of the red robes$/, si: ({ h, c, pb }) => !tiradaDeSalvacion(c) && valorD20(c) <= 9 && (h.usos ?? h.usosMax ?? pb) > 0,
+    da: ({ h, pb }) => ({ m: { tirada: 'd20', de: 'mia', pieza: 'valor', cantidad: '10' }, gastos: [{ tipo: 'usos', habilidadId: h.id, max: h.usosMax ?? pb }], deQue: 'un uso' }),
+  },
+  { nombre: /^familiar friend$/, da: () => prueba({ pieza: 'ventaja' }, { aviso: 'con una habilidad en la que seas competente y tu familiar a 5 pies' }) },
+  { nombre: /^arcane eloquence$/, habs: ['engano', 'intimidacion', 'persuasion'], da: () => prueba({ cantidad: '1d4' }, { sinUso: true }) },
+  { nombre: /^boon of fortune's favor$/, da: () => salvo('', { pieza: 'repetir' }, { porRonda: true, aviso: 'cuenta el nuevo; una vez hasta tu próximo turno' }) },
+  {
+    nombre: /^boon of combat prowess$/,
+    da: ({ e, p, c }) => {
+      const r = c.de === p.id && c.objetivos?.length ? contraCa(e, c.t, [...c.objetivos].slice(0, 1))[0] : undefined;
+      return r?.ca != null && r.impacta === false ? { m: { tirada: 'ataque', de: 'mia', pieza: 'sumar' }, falta: Math.max(1, r.ca - total(c.t)), porRonda: true, aviso: 'fallas y en su lugar impactas; una vez hasta tu próximo turno' } : null;
+    },
+  },
   { nombre: /^transmuted anatomy$/, cars: ['con'], da: () => salvo('1d4', { reaccion: true }) },
   {
     nombre: /^symbiotic being$/,

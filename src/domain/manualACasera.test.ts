@@ -73,6 +73,18 @@ describe('subclases sí o no', () => {
     const c = base(), cat = conCaseras(CAT['2014'], { clasesCaseras: [c] }), { p } = subirHasta(cat, nadie('2014', c), cat.clases.find((y) => y.id === c.id)!, undefined, 1);
     expect(p.habilidades!.find((h) => h.nombre === 'Presagio')!.descripcion).toBe('«El humo dibuja tu nombre.»\n\nVes un poco más allá.');
   });
+  it.each(['2014', '2024'] as Edicion[])('los espacios de su tabla son los del manual (%s)', (ed) => {
+    const espacios = (c: EntradaClase) => (c.columnas ?? []).flatMap((t, i) => (/^(Espacios|Nivel de espacio)/.test(t) ? [[t, ...c.tabla!.map((f) => (f.valores[i] ?? '0').replace(/\D/g, '') || '0')]] : []));
+    for (const c of CAT[ed].clases.filter((x) => x.conjuros)) {
+      const mia = conCaseras(CAT[ed], { clasesCaseras: [claseDesdeManual(c, id)] }).clases.at(-1)!;
+      expect(espacios(mia), c.nombre).toEqual(espacios(c));
+    }
+  });
+  it('un medio lanzador elige sus conjuros de nivel 1 en el primero con las reglas de 2024, y en el segundo con las de 2014', () => {
+    const c: ClaseCasera = { ...claseCaseraVacia(id), nombre: 'Media', magia: { car: 'con', progresion: 'medio', modo: 'conocidos', conjuros: '2', listas: ['Brujo'] } };
+    const maximo = (ed: Edicion, n: number) => gananciaDeNivel(conCaseras(CAT[ed], { clasesCaseras: [c] }).clases.at(-1)!, n).conjuros?.nivelMax ?? 0;
+    expect([maximo('2014', 1), maximo('2014', 2), maximo('2024', 1), maximo('2024', 5)]).toEqual([0, 1, 1, 2]);
+  });
   it('la tabla lleva sus recursos y sus columnas', () => {
     const c: ClaseCasera = { ...base(), escalas: [{ id: 'e', nombre: 'Dado', clave: 'dado', valor: '1d6|5:1d8' }], recursos: [{ id: 'q', nombre: 'Humo', max: 'nivel', recarga: 'Descanso corto', desde: 2 }, { id: 'w', nombre: 'Fe', max: 'sab', recarga: 'Descanso largo' }] };
     const t = conCaseras(CAT['2024'], { clasesCaseras: [c] }).clases.find((y) => y.id === c.id)!;
@@ -104,7 +116,7 @@ describe('recursos que se llenan jugando', () => {
     const e = hacer(enCombate(otro), { tipo: 'terminar-turno', actorId: otro }, { tipo: 'jugador', personajeId: otro } as Rol);
     expect(e.encuentro!.turno).toBe('pj-x');
     expect(ecos(e)).toBe(1);
-    expect(e.registro![0].texto).toContain('+1 Ecos (1 de 5)');
+    expect((e.registro![0] as { texto?: string }).texto).toContain('+1 Ecos (1 de 5)');
   });
   it('gana al recibir daño, sin pasar del máximo, y la misma acción da siempre lo mismo', () => {
     let e = enCombate(otro);

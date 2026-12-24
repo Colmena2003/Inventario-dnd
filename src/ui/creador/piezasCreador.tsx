@@ -3,9 +3,8 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cargarCompendio } from '../../data/compendio';
-import { ARMAS, ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
-import { doteDeOpcion, eleccionesDeNotas, habilidadesAElegir, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
-import { HERRAMIENTAS_CONOCIDAS } from '../../domain/herramientasManual';
+import { ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
+import { doteDeOpcion, habilidadesAElegir, listasUsadas, pideEleccionNota, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
 import type { Eleccion, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
 import { conCaseras } from '../../domain/clasesCaseras';
 import { catalogoDeBorrador, type Borrador, type Paso } from '../../domain/creador';
@@ -40,7 +39,8 @@ import { EscudosMejora } from './EscudosMejora';
 import { Ambiente } from '../homebrew/Ambiente';
 import { useHomebrew } from '../homebrew/ctxHomebrew';
 import { Selector, type Pieza } from './Selector';
-import { ElegirOpcionDote, ElegirResistencias, pideOpcion, pideResistencia } from '../ElegirResistencias';
+import { ElegirResistencias, pideOpcion, pideResistencia } from '../ElegirResistencias';
+import { HabilidadesOHerramientas, NotasDeEntrada, OpcionDeDote } from './EleccionDote';
 import { sinAcentos as normal } from '../../domain/texto';
 
 /**
@@ -62,84 +62,6 @@ export function useCatalogo(p?: Pick<Personaje, 'edicion' | 'edicionConjuros' | 
   return useMemo(() => cat && conCaseras(cat, { clasesCaseras, subclasesCaseras }), [cat, clasesCaseras, subclasesCaseras]);
 }
 
-
-export interface ItemLista {
-  id: string;
-  nombre: string;
-  /** Una línea debajo del nombre: «Nivel 1 · Evocación», «PHB». */
-  sub?: string;
-  icono?: string;
-  /** El texto que se lee al elegirlo. */
-  texto?: string;
-  /** Por qué no se puede elegir (se ve, pero no se marca). */
-  bloqueado?: string;
-  /** Para agrupar la lista («Elf», «Nivel 1»). */
-  grupo?: string;
-}
-
-/**
- * Lista elegible con buscador y, a la derecha, el texto de lo último que se ha mirado. Con `max` 1 elegir otro
- * sustituye al anterior; con más, se marcan hasta llegar al máximo.
- */
-export function Lista({ items, elegidos, max, onCambio, vacio = 'No hay nada que elegir' }: {
-  items: ItemLista[]; elegidos: string[]; max: number; onCambio: (ids: string[]) => void; vacio?: string;
-}) {
-  const [texto, setTexto] = useState('');
-  const [mirando, setMirando] = useState<string | null>(elegidos[0] ?? null);
-  const q = normal(texto.trim());
-  const visibles = useMemo(() => (q ? items.filter((x) => normal(`${x.nombre} ${x.sub ?? ''} ${x.grupo ?? ''}`).includes(q)) : items), [items, q]);
-  const visto = items.find((x) => x.id === mirando);
-  const pulsar = (x: ItemLista) => {
-    setMirando(x.id);
-    if (x.bloqueado && !elegidos.includes(x.id)) return;
-    if (elegidos.includes(x.id)) onCambio(elegidos.filter((id) => id !== x.id));
-    else if (max === 1) onCambio([x.id]);
-    else if (elegidos.length < max) onCambio([...elegidos, x.id]);
-  };
-  let grupo: string | undefined;
-  return (
-    <div className="cr-lista">
-      <div className="cr-lista-col">
-        <div className="cr-buscar">
-          <input value={texto} placeholder="Buscar…" aria-label="Buscar" onChange={(e) => setTexto(e.target.value)} />
-          {max > 1 && <span className={`cr-cuenta ${elegidos.length === max ? 'ok' : ''}`}>{elegidos.length} / {max}</span>}
-        </div>
-        <ul role="listbox" aria-multiselectable={max > 1}>
-          {!visibles.length && <li className="cr-vacio">{vacio}</li>}
-          {visibles.map((x) => {
-            const cabecera = x.grupo && x.grupo !== grupo ? (grupo = x.grupo) : null;
-            const on = elegidos.includes(x.id);
-            return (
-              <li key={x.id} className="cr-li">
-                {cabecera && <span className="cr-grupo">{cabecera}</span>}
-                <button
-                  type="button" role="option" aria-selected={on} title={x.bloqueado}
-                  className={`cr-item ${on ? 'on' : ''} ${x.bloqueado && !on ? 'bloq' : ''} ${mirando === x.id ? 'visto' : ''}`}
-                  onClick={() => pulsar(x)}
-                >
-                  {x.icono ? <img src={x.icono} alt="" /> : <span className="cr-sin-icono" aria-hidden>{x.nombre.charAt(0)}</span>}
-                  <span className="cr-item-txt"><b>{x.nombre}</b>{x.sub && <small>{x.sub}</small>}</span>
-                  <span className="cr-marca" aria-hidden>{on ? '✓' : ''}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-      <article className="cr-texto" aria-live="polite">
-        {visto ? (
-          <>
-            <h4>{visto.nombre}</h4>
-            {visto.sub && <p className="cr-texto-sub">{visto.sub}</p>}
-            {visto.bloqueado && <p className="cr-aviso">{visto.bloqueado}</p>}
-            <TextoRasgo texto={visto.texto ?? ''} />
-          </>
-        ) : <p className="cr-texto-sub">Pulsa una opción para leer lo que hace.</p>}
-      </article>
-    </div>
-  );
-}
-
 /** Elegir N habilidades de una lista, con su icono; las que ya tiene por otro lado salen marcadas como repetidas. */
 export function ElegirHabilidades({ cuantas, de, valor = [], onCambio, yaTiene = [], siYa = 'Ya la tiene por otro lado' }: {
   cuantas: number; de: Habilidad[]; valor?: Habilidad[]; onCambio: (v: Habilidad[]) => void; yaTiene?: Habilidad[]; /** Lo que se dice de las que ya tiene. */ siYa?: string;
@@ -155,50 +77,35 @@ export function ElegirHabilidades({ cuantas, de, valor = [], onCambio, yaTiene =
 /** Lo que pide elegir una raza, un trasfondo o una dote: reparto de puntos y habilidades. */
 export { pideOpcion, pideResistencia };
 
-export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene: tiene, sinReparto, antes, icono }: {
+export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene: tiene, sinReparto, antes, icono, opciones }: {
   x: EntradaRaza | EntradaTrasfondo | EntradaDote | EntradaOpcion; valor?: Eleccion; onCambio: (v: Eleccion) => void; yaTiene?: Habilidad[];
   /** No pide el reparto de características (el origen lo hace en la etapa de Características). */
   sinReparto?: boolean;
   /** El dibujo de cada opción que pide, si lo tiene (el truco de Agonizing Blast). */
   icono?: (opcion: string) => ReactNode;
+  /** Las opciones de clase del compendio, para enseñar lo que hace cada una que da la dote (maniobras, metamagia…). */
+  opciones?: readonly EntradaOpcion[];
   /** Quien la elige, al subir de nivel: sus características enseñan a cuánto llega cada una. */
   antes?: Personaje;
 }) {
   const el = 'eleccion' in x && !sinReparto ? x.eleccion : undefined;
   const habs = 'eligeHabilidades' in x ? x.eligeHabilidades : undefined;
   const res = pideResistencia(x);
-  const op = pideOpcion(x);
   const tamanos = x.categoria === 'raza' ? tamanosAElegir(x) : [];
-  // Lo que piden elegir sus notas: herramientas, armas, pericias y la habilidad de los linajes élficos (C-6)
-  const notas = x.categoria === 'raza' || x.categoria === 'dote' ? eleccionesDeNotas(x) : {};
   const yaTiene = tiene ?? (antes && competentesEn(antes));
-  // La pericia recae en algo que se sepa hacer: al cambiar la habilidad que da la dote, se suelta la que se quedó sin ella
-  const deExperto = (v: Eleccion) => (antes ? periciasDeDote(antes, [...(v.habilidades ?? []), ...(v.habilidadesNota ?? [])]) : (Object.keys(NOMBRE_HAB) as Habilidad[]));
-  const conHabilidad = (v: Eleccion) => { const vale = deExperto(v); onCambio({ ...v, ...(v.pericias ? { pericias: v.pericias.filter((h) => vale.includes(h)) } : {}) }); };
-  if (!el && !habs && !res && !op && !tamanos.length && !Object.keys(notas).length) return null;
+  // Al cambiar la habilidad que da la dote, se suelta la pericia que se quedó sin ella
+  const conHabilidad = (v: Eleccion) => { const vale = antes && periciasDeDote(antes, [...(v.habilidades ?? []), ...(v.habilidadesNota ?? [])]); onCambio({ ...v, ...(v.pericias && vale ? { pericias: v.pericias.filter((h) => vale.includes(h)) } : {}) }); };
+  if (!el && !habs && !res && !pideOpcion(x) && !tamanos.length && !((x.categoria === 'raza' || x.categoria === 'dote') && pideEleccionNota(x))) return null;
   return (
     <div className="cr-eleccion">
       <span className="k">{x.nombre}</span>
       {el && <EscudosMejora el={el} valor={valor.reparto} propias={antes && caracteristicasPropias(antes)} onCambio={(reparto) => onCambio({ ...valor, reparto })} />}
-      {/* Solo las que diga el manual; una de antes que no esté se ve, para poder quitarla */}
-      {!!habs && <ElegirHabilidades cuantas={habs} de={[...new Set([...habilidadesAElegir(x), ...(valor.habilidades ?? [])])]} valor={valor.habilidades} yaTiene={yaTiene} siYa={expertoSiYa(x) ? 'Ya la tienes: ganas Experto' : undefined} onCambio={(habilidades) => conHabilidad({ ...valor, habilidades })} />}
+      {!!habs && (x.categoria === 'dote' && x.oHerramientas ? <HabilidadesOHerramientas cuantas={habs} valor={valor} yaTiene={yaTiene} onCambio={onCambio} />
+        // Solo las que diga el manual; una de antes que no esté se ve, para poder quitarla
+        : <ElegirHabilidades cuantas={habs} de={[...new Set([...habilidadesAElegir(x), ...(valor.habilidades ?? [])])]} valor={valor.habilidades} yaTiene={yaTiene} siYa={expertoSiYa(x) ? 'Ya la tienes: ganas Experto' : undefined} onCambio={(habilidades) => conHabilidad({ ...valor, habilidades })} />)}
       {res && <ElegirResistencias r={res} valor={valor.resistencias} onCambio={(resistencias) => onCambio({ ...valor, resistencias })} />}
-      {op && <ElegirOpcionDote o={op} valor={valor} icono={icono} onCambio={(v) => onCambio({ ...valor, ...v })} />}
-      {notas.habilidad && !habs && (
-        <ElegirHabilidades cuantas={notas.habilidad.cuantas} de={notas.habilidad.de} valor={valor.habilidadesNota} yaTiene={yaTiene} onCambio={(habilidadesNota) => conHabilidad({ ...valor, habilidadesNota })} />
-      )}
-      {!!notas.pericias && (
-        <div className="cr-habs">
-          <span className="k cr-sub-eleccion">Pericia (en una habilidad con la que ya tenga competencia)</span>
-          <ElegirHabilidades cuantas={notas.pericias} de={deExperto(valor)} valor={valor.pericias} onCambio={(pericias) => onCambio({ ...valor, pericias })} />
-        </div>
-      )}
-      {!!notas.herramientas && (
-        <ElegirDeLista titulo="Herramientas" cuantas={notas.herramientas} opciones={HERRAMIENTAS_CONOCIDAS.map((h) => ({ id: h, nombre: cap(h) }))} valor={valor.herramientas} onCambio={(herramientas) => onCambio({ ...valor, herramientas })} />
-      )}
-      {!!notas.armas && (
-        <ElegirDeLista titulo="Armas" cuantas={notas.armas} opciones={[...ARMAS].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((a) => ({ id: a.nombre.toLocaleLowerCase('es'), nombre: a.nombre }))} valor={valor.armas} onCambio={(armas) => onCambio({ ...valor, armas })} />
-      )}
+      <OpcionDeDote x={x} valor={valor} opciones={opciones} usadas={listasUsadas(x, antes)} icono={icono} onCambio={onCambio} />
+      <NotasDeEntrada x={x} valor={valor} antes={antes} yaTiene={yaTiene} onCambio={onCambio} />
       {tamanos.length > 0 && x.categoria === 'raza' && (
         <div className="cr-habs">
           <span className="cr-cuenta ok">Tamaño</span>
@@ -210,27 +117,6 @@ export function EleccionDeEntrada({ x, valor = {}, onCambio, yaTiene: tiene, sin
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-/** Elegir N cosas de una lista larga (herramientas, armas): las elegidas como chips que se quitan y un desplegable para añadir. */
-function ElegirDeLista({ titulo, cuantas, opciones, valor = [], onCambio }: {
-  titulo: string; cuantas: number; opciones: { id: string; nombre: string }[]; valor?: string[]; onCambio: (v: string[]) => void;
-}) {
-  const nombre = (id: string) => opciones.find((o) => o.id === id)?.nombre ?? id;
-  return (
-    <div className="cr-habs">
-      <span className={`cr-cuenta ${valor.length === cuantas ? 'ok' : ''}`}>{titulo}: elige {cuantas} · {valor.length} / {cuantas}</span>
-      <div className="chips">
-        {valor.map((v) => <button key={v} type="button" className="chip on" aria-label={`Quitar ${nombre(v)}`} title="Quitar" onClick={() => onCambio(valor.filter((y) => y !== v))}>{nombre(v)} ×</button>)}
-        {valor.length < cuantas && (
-          <select aria-label={`Añadir: ${titulo.toLocaleLowerCase('es')}`} value="" onChange={(e) => e.target.value && onCambio([...valor, e.target.value])}>
-            <option value="">Añadir…</option>
-            {opciones.filter((o) => !valor.includes(o.id)).map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
-          </select>
-        )}
-      </div>
     </div>
   );
 }
@@ -461,8 +347,8 @@ export function DecisionMejora({ cat, d, onCambio, nivelPj, antes }: { cat: Cata
           max={1} cosa={['dote', 'dotes']} piezas={dotes} elegidos={modo === 'dote' ? [d.mejora!.doteId] : []} onCambio={([id]) => onCambio({ ...d, mejora: id ? { doteId: id } : undefined })}
           pide={dote && modo === 'dote' && (
             <>
-              <EleccionDeEntrada x={dote} antes={antes} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
-              <ConjurosDeEntrada x={dote} cat={cat} nivelPj={nivelPj} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
+              <EleccionDeEntrada x={dote} antes={antes} opciones={cat.opciones} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
+              <ConjurosDeEntrada x={dote} antes={antes} cat={cat} nivelPj={nivelPj} valor={d.mejora} onCambio={(v) => onCambio({ ...d, mejora: { ...v, doteId: dote.id } })} />
             </>
           )}
         />
@@ -478,17 +364,37 @@ export function DecisionMejora({ cat, d, onCambio, nivelPj, antes }: { cat: Cata
 const subeDote = (x: EntradaDote) => (x.eleccion ? `+${x.eleccion.puntos} a ${x.eleccion.opciones.length === 6 ? 'la que quieras' : x.eleccion.opciones.map((c) => ABREV_CAR[c]).join(' o ')}`
   : x.modificadores.filter((m) => m.objetivo.startsWith('car:') && m.valor).map((m) => `+${m.valor} a ${ABREV_CAR[m.objetivo.slice(4) as Caracteristica]}`).join(' y '));
 
-/** Las dotes que se pueden coger en lugar de la mejora, las generales (sin dones épicos), con lo que piden y no se cumple. */
+/** En qué grupo sale una dote de 2024; en 2014 no hay tipos y se agrupan por si suben una característica. */
+const GRUPO_DOTE: Record<string, string> = { General: 'Generales', Origen: 'De origen', 'Estilo de combate': 'Estilos de combate', Dracomarca: 'Dracomarcas', 'Don épico': 'Dones épicos' };
+const ORDEN_GRUPO = Object.values(GRUPO_DOTE);
+
+/**
+ * Una dote como pieza del selector: lo que sube, lo que pide y, si no lo cumple, el aviso.
+ * [5.5e] La mejora da «another feat of your choice for which you qualify»: valen las de cualquier tipo (una dracomarca, otra de
+ * origen); los dones épicos piden nivel 19.
+ */
+function piezaDote(d: EntradaDote, tiene: ReadonlySet<string | undefined>, aviso: string | null): Pieza {
+  const sube = subeDote(d);
+  return {
+    id: d.id, nombre: d.nombre, icono: <IconoRasgo h={{ nombre: d.nombre, tipo: 'dote', iconoUrl: d.iconoUrl }} />, sub: sube || d.fuente, texto: d.descripcion,
+    grupo: d.tipoDote ? GRUPO_DOTE[d.tipoDote] ?? d.tipoDote : sube ? 'Suben una característica' : 'Las demás',
+    etiquetas: [sube, d.repetible ? 'Se puede repetir' : '', d.conjuros?.length ? 'Da conjuros' : '', d.prerrequisito ? `Pide ${d.prerrequisito}` : '', d.libro ?? d.fuente].filter((t): t is string => !!t),
+    bloqueado: tiene.has(d.id) && !d.repetible ? 'Ya la tienes' : null, aviso,
+  };
+}
+
+/** Las dotes que se pueden coger en lugar de la mejora, con lo que piden y no se cumple. */
 function dotesDeMejora(cat: Catalogo, p: Personaje | undefined, nivel: number, lanza: boolean): Pieza[] {
   const car = p && caracteristicasPropias(p), tiene = new Set((p?.habilidades ?? []).map((h) => h.compendioId));
-  return cat.dotes.filter((d) => d.id !== ID_MEJORA[cat.edicion] && (cat.edicion === '2014' || d.tipoDote === 'General')).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((d) => {
-    const sube = subeDote(d);
-    return {
-      id: d.id, nombre: d.nombre, icono: <IconoRasgo h={{ nombre: d.nombre, tipo: 'dote', iconoUrl: d.iconoUrl }} />, sub: sube || d.fuente, texto: d.descripcion,
-      grupo: sube ? 'Suben una característica' : 'Las demás', etiquetas: [sube, d.conjuros?.length ? 'Da conjuros' : '', d.prerrequisito ? `Pide ${d.prerrequisito}` : '', d.libro ?? d.fuente].filter((t): t is string => !!t),
-      bloqueado: tiene.has(d.id) && !d.repetible ? 'Ya la tienes' : null, aviso: p && car ? noCumple(d, p, nivel, car, lanza) : null,
-    };
-  });
+  return cat.dotes.filter((d) => d.id !== ID_MEJORA[cat.edicion] && (d.tipoDote !== 'Don épico' || nivel >= 19))
+    .map((d) => piezaDote(d, tiene, p && car ? noCumple(d, p, nivel, car, lanza) : null))
+    .sort((a, b) => ORDEN_GRUPO.indexOf(a.grupo!) - ORDEN_GRUPO.indexOf(b.grupo!) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+/** Las dotes entre las que elige una raza al crear, con el mismo selector y los avisos de lo que piden. */
+export function ElegirDoteDeRaza({ dotes, valor, onCambio, antes, nivel, lanza, pide }: { dotes: EntradaDote[]; valor?: string; onCambio: (id: string | undefined) => void; antes?: Personaje; nivel: number; lanza: boolean; pide?: ReactNode }) {
+  const car = antes && caracteristicasPropias(antes);
+  return <Selector max={1} cosa={['dote', 'dotes']} pide={pide} elegidos={valor ? [valor] : []} onCambio={([id]) => onCambio(id)} piezas={dotes.map((d) => piezaDote(d, new Set(), antes && car ? noCumple(d, antes, nivel, car, lanza) : null))} />;
 }
 
 /**
@@ -610,9 +516,9 @@ export function LoQuePideOpcion({ cat, d, eleccion, o, antes, nivelPj, onCambio 
   const cambiar = (v: Eleccion) => onCambio({ ...v, nombre: o.nombre });
   return (
     <>
-      <EleccionDeEntrada x={ficha} valor={o} antes={antes} onCambio={cambiar} icono={eligeTruco(ficha.id) ? (n) => <IconoRasgo h={{ nombre: n, tipo: 'conjuro', iconoUrl: cat.conjuros.find((x) => x.nombre === n)?.iconoUrl }} tam={26} /> : undefined} />
-      <ConjurosDeEntrada x={ficha} cat={cat} nivelPj={nivelPj} valor={o} onCambio={cambiar} />
-      <DoteDeLaOpcion cat={cat} ficha={ficha} o={o} nivelPj={nivelPj} onCambio={cambiar} />
+      <EleccionDeEntrada x={ficha} valor={o} antes={antes} opciones={cat.opciones} onCambio={cambiar} icono={eligeTruco(ficha.id) ? (n) => <IconoRasgo h={{ nombre: n, tipo: 'conjuro', iconoUrl: cat.conjuros.find((x) => x.nombre === n)?.iconoUrl }} tam={26} /> : undefined} />
+      <ConjurosDeEntrada x={ficha} antes={antes} cat={cat} nivelPj={nivelPj} valor={o} onCambio={cambiar} />
+      <DoteDeLaOpcion antes={antes} cat={cat} ficha={ficha} o={o} nivelPj={nivelPj} onCambio={cambiar} />
     </>
   );
 }
@@ -656,14 +562,14 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes, irAConjuros }: {
 }
 
 /** Lo que pide la dote que da una opción (Lessons of the First Ones con Skilled o Magic Initiate), debajo de la opción. */
-function DoteDeLaOpcion({ cat, ficha, o, nivelPj, onCambio }: { cat: Catalogo; ficha: EntradaDote | EntradaOpcion; o: Eleccion; nivelPj: number; onCambio: (v: Eleccion) => void }) {
+function DoteDeLaOpcion({ cat, ficha, o, antes, nivelPj, onCambio }: { antes?: Personaje; cat: Catalogo; ficha: EntradaDote | EntradaOpcion; o: Eleccion; nivelPj: number; onCambio: (v: Eleccion) => void }) {
   const dote = doteDeOpcion(cat.dotes, ficha, o);
   if (!dote) return null;
   const cambiar = (doteOpcion: Eleccion) => onCambio({ ...o, doteOpcion });
   return (
     <>
-      <EleccionDeEntrada x={dote} valor={o.doteOpcion} onCambio={cambiar} />
-      <ConjurosDeEntrada x={dote} cat={cat} nivelPj={nivelPj} valor={o.doteOpcion ?? {}} onCambio={cambiar} />
+      <EleccionDeEntrada x={dote} antes={antes} opciones={cat.opciones} valor={o.doteOpcion} onCambio={cambiar} />
+      <ConjurosDeEntrada x={dote} antes={antes} cat={cat} nivelPj={nivelPj} valor={o.doteOpcion ?? {}} onCambio={cambiar} />
     </>
   );
 }

@@ -5,7 +5,7 @@
 
 import { conCaserasAlDia } from './clasesCaseras';
 import { rasgoEnFicha } from './rasgosCaseros';
-import { doteDeOpcion, rasgoDeEntrada, rasgosDeOpcionesDote, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type OpcionClase, type RasgoClase, type SubclaseCompendio } from './compendio';
+import { doteDeOpcion, motivoEntrada, motivoRepetida, rasgoDeEntrada, rasgosDeOpcionesDote, type Eleccion, type EleccionClase, type EntradaClase, type EntradaCompendio, type EntradaConjuro, type EntradaDote, type EntradaObjeto, type EntradaOpcion, type EntradaRaza, type EntradaTrasfondo, type OpcionClase, type RasgoClase, type SubclaseCompendio } from './compendio';
 import { carsAElegir, conCaracteristica, conjurosAlDia, eleccionPrevia, elegirCarConjuros, faltaConjuros, listaDe, rasgosDeConjuros, type ConConjuros, type EleccionConjuros } from './conjurosOtorgados';
 import { conjurosDeRasgos, esDeSavant } from './conjurosRasgo';
 import { conPlanos } from './planesArtifice';
@@ -155,7 +155,7 @@ export function nivelMaxConjuro(clase: EntradaClase, nivel: number): number {
   if (c.progresion === 'pacto') return Math.min(5, Math.ceil(nivel / 2));
   if (c.progresion === 'tercio') return nivel < 3 ? 0 : Math.min(4, Math.ceil(nivel / 6));
   // Medios lanzadores: el de 2014 empieza a nivel 2; el artífice y los de 2024, a nivel 1
-  if (c.progresion === 'medio' && nivel < 2) return 0;
+  if (c.progresion === 'medio' && nivel < 2 && clase.version !== '2024') return 0;
   return Math.min(5, Math.ceil(Math.ceil(nivel / 2) / 2));
 }
 
@@ -238,7 +238,8 @@ export function motivoDote(cat: Catalogo, el: EleccionDote | undefined): string 
   if (!el) return 'Elige una mejora de característica o una dote';
   const dote = cat.dotes.find((d) => d.id === el.doteId);
   if (!dote) return 'Esa dote no está en el compendio de esta edición';
-  try { rasgoDeEntrada(dote, 'x', el); return null; } catch (err) { return `${/^ability score improvement$/i.test(dote.nombre) ? 'Mejora de característica' : dote.nombre}: ${(err as Error).message}`; }
+  const m = motivoEntrada(dote, el);
+  return m && `${/^ability score improvement$/i.test(dote.nombre) ? 'Mejora de característica' : dote.nombre}: ${m}`;
 }
 
 /**
@@ -350,7 +351,11 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
     if (m) falta.push(m);
     // [5e] Cada dote se coge una sola vez, salvo que su texto diga otra cosa
     else if (dote && !dote.repetible && p?.habilidades?.some((h) => h.compendioId === dote.id)) falta.push(`Ya tiene ${dote.nombre}`);
-    else falta.push(...conjurosDeDote(d.mejora?.doteId, d.mejora));
+    else {
+      const repetida = dote && motivoRepetida(dote, p, d.mejora);
+      if (repetida) falta.push(`${dote.nombre}: ${repetida.charAt(0).toLowerCase()}${repetida.slice(1)}`);
+      falta.push(...conjurosDeDote(d.mejora?.doteId, d.mejora));
+    }
   }
   if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto); if (m) falta.push(m); }
   for (const x of g.conjurosRasgo) {

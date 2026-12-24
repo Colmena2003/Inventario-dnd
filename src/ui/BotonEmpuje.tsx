@@ -4,13 +4,34 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { casillasDe, fichaDeActor } from '../domain/fichas';
-import { escenaDeAmbos, esPlanEmpuje, planEmpuje, textoEmpuje } from '../domain/empuje';
-import type { EfectoAtaque } from '../domain/tipos';
+import { escenaDeAmbos, esPlanEmpuje, motivoEmpuje, planEmpuje, textoEmpuje } from '../domain/empuje';
+import type { Empuje } from '../domain/tipos';
+import { teletransportar } from '../store/teletransporte';
 import { useCofre } from '../store/cofre';
 import { dejarDeVerEmpuje, verEmpuje } from '../store/empujePrevio';
 import { useAvisar } from './avisos';
 
-export function BotonEmpuje({ emp, actorId, objetivoId }: { emp: NonNullable<EfectoAtaque['empuje']>; actorId: string | undefined; objetivoId: string | undefined }) {
+interface Props { emp: Empuje; actorId: string | undefined; objetivoId: string | undefined }
+
+export function BotonEmpuje({ emp, actorId, objetivoId }: Props) {
+  const lados = useMemo(() => { const { ambos: _a, ...uno } = emp; return emp.ambos ? [uno, { ...uno, atraer: true }] : [uno]; }, [emp]);
+  // Al aplicar uno de los dos, el otro ya no se ofrece
+  const [hecho, setHecho] = useState<number | null>(null);
+  if (emp.libre) return <AdondeQuiera emp={emp} actorId={actorId} objetivoId={objetivoId} />;
+  return <>{lados.map((x, i) => (hecho === null || hecho === i) && <EnLinea key={i} emp={x} actorId={actorId} objetivoId={objetivoId} alHacer={() => setHecho(i)} />)}</>;
+}
+
+/** A la casilla que se elija (Crusher): el Máster la marca en el mapa. */
+function AdondeQuiera({ emp, actorId, objetivoId }: Props) {
+  const { estado, rol } = useCofre();
+  const escenaId = actorId && objetivoId ? escenaDeAmbos(estado, actorId, objetivoId) : undefined;
+  const motivo = actorId && objetivoId ? motivoEmpuje(estado, escenaId, actorId, objetivoId, emp) : 'Marca a quién mueves';
+  if (motivo) return <p className="tj-ef-motivo">{motivo}</p>;
+  if (rol?.tipo !== 'dm') return <span className="tj-empuje-ver">Hasta {emp.pies} pies, adonde quieras <small>(lo mueve el Máster)</small></span>;
+  return <div className="tj-botones tj-empuje"><button type="button" className="tj-boton sec" onClick={() => teletransportar({ actorId: objetivoId!, nombre: 'Empujar', pies: emp.pies, andando: true })}>Mover {emp.pies} pies: elegir casilla</button></div>;
+}
+
+function EnLinea({ emp, actorId, objetivoId, alHacer }: Props & { alHacer: () => void }) {
   const { estado, rol, hacerMesa } = useCofre();
   const avisar = useAvisar();
   // Una vez aplicado, no se ofrece otro empuje desde el sitio nuevo
@@ -32,6 +53,7 @@ export function BotonEmpuje({ emp, actorId, objetivoId }: { emp: NonNullable<Efe
     if (m) { avisar(m, true); return; }
     dejarDeVerEmpuje(ok.fichaId);
     setHecho(ok.pies);
+    alHacer();
   };
   return (
     <div className="tj-botones tj-empuje" onPointerEnter={ver} onPointerLeave={() => dejarDeVerEmpuje(ok.fichaId)} onFocus={ver} onBlur={() => dejarDeVerEmpuje(ok.fichaId)}>

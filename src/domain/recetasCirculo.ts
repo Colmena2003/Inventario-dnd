@@ -57,7 +57,7 @@ function mar(p: Personaje, hj: Hoja, nivel: number, cd: number): Pick<RecetaRasg
   const pies = nivel >= 6 ? 10 : 5;
   const golpe = {
     objetivos: 'enemigo' as const, dados, tipoDados: 'dano' as const, etiqueta: 'frío', salvacion: { car: 'con' as const, cd, exito: 'no recibe nada' },
-    pendiente: `Si falla y es Grande o menor, la alejas hasta 15 pies`,
+    empuje: { pies: 15, tamanoMax: 'grande' as const },
   };
   const pie = `Una criatura a ${pies} pies: ${dados} de frío y la empuja hasta 15 pies`;
   if (activoDe(p, 'mar')) return { lema: pie, opciones: [{ id: 'rociar', texto: 'Rociar', icono: 'Wrath of the Sea', lema: pie, ...golpe, coste: 0 }] };

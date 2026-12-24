@@ -8,7 +8,7 @@ import { conCaseras } from './clasesCaseras';
 import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
 import { conTamanoDeNivel } from './usosRaza';
-import { anadirEntrada, rasgoDeEntrada, rasgosDeOpcionesDote, tamanoDeRaza, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
+import { anadirEntrada, motivoNotas, motivoRepetida, rasgoDeEntrada, rasgosDeOpcionesDote, tamanoDeRaza, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
@@ -431,7 +431,7 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
     const t = trasfondoEfectivo(b, el.trasfondo)!;
     const m = motivo(() => rasgoDeEntrada(t, 'x', sinReparto(t, b.trasfondo)));
     if (m) r.origen.push(`${el.trasfondo.nombre}: ${m}`);
-    const d = el.dote && motivo(() => rasgoDeEntrada(el.dote!, 'x', b.doteOrigen));
+    const d = el.dote && (motivo(() => rasgoDeEntrada(el.dote!, 'x', b.doteOrigen)) ?? motivoNotas(el.dote, b.doteOrigen));
     if (d) r.origen.push(`${el.dote!.nombre}: ${d}`);
   }
   if (!el.raza) r.origen.push(cat.edicion === '2024' ? 'Elige una especie' : 'Elige una raza');
@@ -446,7 +446,11 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
     if (el.raza.dote) {
       if (!el.doteRaza) r.origen.push(`${el.raza.nombre}: elige ${el.raza.dote.tipo === 'Origen' ? 'una dote de origen' : 'una dote'}`);
       else {
-        const d = motivo(() => rasgoDeEntrada(el.doteRaza!, 'x', b.doteRaza));
+        // [5e] La misma dote dos veces, solo si se repite, y entonces con otra opción u otra lista
+        const igual = el.dote?.id === el.doteRaza.id;
+        const d = motivo(() => rasgoDeEntrada(el.doteRaza!, 'x', b.doteRaza)) ?? motivoNotas(el.doteRaza, b.doteRaza)
+          ?? (!igual ? null : !el.doteRaza.repetible ? 'ya te la da el trasfondo, elige otra'
+            : motivo(() => { const m = motivoRepetida(el.doteRaza!, { habilidades: [rasgoDeEntrada(el.dote!, 'y', conListaDelTrasfondo(el, b.doteOrigen))] }, b.doteRaza); if (m) throw new Error(m); }));
         if (d) r.origen.push(`${el.doteRaza.nombre}: ${d}`);
       }
     }
@@ -543,7 +547,7 @@ function base(e: Estado, b: Borrador, cat: Catalogo, el: Elegido, ids: () => str
     raza: el.raza?.nombre ?? '', ...(el.raza ? { velocidad: el.raza.velocidad, tamano: tamanoDeRaza(razaEfectiva(b, el.raza) ?? el.raza, b.raza) } : {}),
     ...(el.trasfondo ? { trasfondo: el.trasfondo.nombre } : {}),
     ...(b.idiomas?.length ? { idiomas: [...b.idiomas] } : {}),
-    habilidades: conConjuros([...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(trasfondoEfectivo(b, el.trasfondo), b.trasfondo), ...rasgo(el.dote, b.doteOrigen), ...rasgo(el.doteRaza, b.doteRaza)]),
+    habilidades: conConjuros([...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(trasfondoEfectivo(b, el.trasfondo), b.trasfondo), ...rasgo(el.dote, conListaDelTrasfondo(el, b.doteOrigen)), ...rasgo(el.doteRaza, b.doteRaza)]),
     monedas: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 },
   };
   /** Detrás de los rasgos, los conjuros que dan la raza y las dotes del origen para el nivel final (lo que falte por elegir se salta). */

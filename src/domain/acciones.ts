@@ -8,6 +8,7 @@
 // `aplicarAccion` es el reductor: comprueba el permiso (`motivoAccion`) sobre el estado al que se aplica y llama a
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
+import type { PagoDote } from './pagosDote';
 import { trasDanoConjuro } from './trasDanoConjuro';
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { sincronizarCirculos } from './circulosDruida';
@@ -148,7 +149,7 @@ export type CuerpoAccion =
   | { tipo: 'borrar-habilidad'; personajeId: string; habilidadId: string }
   | { tipo: 'colocar-habilidad'; personajeId: string; habilidadId: string; destinoId: string; lado: 'antes' | 'despues' }
   | { tipo: 'usar-habilidad'; personajeId: string; habilidadId: string; delta: number }
-  | { tipo: 'gastar-conjuro'; personajeId: string; habilidadId: string; con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean } }
+  | { tipo: 'gastar-conjuro'; personajeId: string; habilidadId: string; con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean; dote?: PagoDote } }
   | { tipo: 'preparar-conjuro'; personajeId: string; habilidadId: string; si: boolean }
   | { tipo: 'aprender-conjuros'; personajeId: string; anadir: HabilidadPj[]; quitar: string[] }
   | { tipo: 'espacio'; personajeId: string; nivel: number; delta: 1 | -1 }
@@ -845,7 +846,7 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'usar-rasgo': {
       const { plan } = a;
-      const hecho = aplicarRasgo(e, plan);
+      const hecho = aplicarRasgo(e, plan, a.fecha);
       const x = anotar(plan.sinAccion ? hecho : plan.recurso ? (cuentaGasto(hecho, plan.personajeId, !a.sinGasto) ? gastar(hecho, plan.personajeId, plan.recurso) : hecho) : gastarPorHabilidad(hecho, plan.personajeId, plan.habilidadId, !a.sinGasto), a.entrada);
       const usos = sumarUso(x.records, plan.personajeId, 'rasgo', plan.nombre);
       return { ...x, records: plan.tirada ? sumarTirada(usos, plan.tirada, { rasgo: plan.nombre }) : usos };

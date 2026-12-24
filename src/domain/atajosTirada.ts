@@ -19,7 +19,8 @@ import { cambiarCondiciones } from './condiciones';
 import { lanzarConjuro } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { total, type Seleccion, type Tirada } from './dados';
-import { agotadoRecurso, gastar } from './economia';
+import { conTurno } from './duracionTurno';
+import { agotadoRecurso, enTurnoDeCombate, gastar } from './economia';
 import { edicionPj, type Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { piesActores } from './proteger';
@@ -27,10 +28,11 @@ import { pagoDeConjuro } from './reacciones';
 import { clasesDeRegla, FURIA } from './reglas';
 import { costeDe, puntosHechiceria } from './metamagia';
 import { esPresagio, gastarDadoGolpe } from './descanso';
+import { atajosDano } from './atajosDano';
 import { respuestaDeRasgo, type RespuestaAutomatica } from './respuestasRasgo';
 import { heroicaDe, textoHeroica } from './inspiracionHeroica';
 import { familiarDe } from './companeros';
-import { hastaTurno, nota } from './piezasRasgo';
+import { hastaTurno, marcaUsado, nota } from './piezasRasgo';
 import type { Caracteristica, EfectoTemporal, Estado, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
 import { aplicarEfecto, quitarEfecto } from './uso';
 
@@ -84,6 +86,8 @@ export interface ContextoTirada {
   sinEncanto?: true;
   /** Es una salvación con esta CD (Indomable, Alma de diamante: solo si falla). */
   salvacion?: { cd: number; car?: Caracteristica };
+  /** En un ataque suyo, a quién apunta. */
+  objetivos?: readonly string[];
 }
 
 // ── Utilidades ──
@@ -303,6 +307,7 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
     const a = x && atajoCasero(e, p, h, { tipo: 'respuesta', ...x.m }, c, { mia, contraMi, deCriatura, d20, salv, falla, reaccion }, x);
     if (a) r.push(a);
   }
+  r.push(...atajosDano(e, p, c));
   // P4: los rasgos caseros (o cualquiera) con su respuesta escrita en la ficha
   for (const h of habs) {
     for (const m of h.mecanicas ?? []) {
@@ -457,6 +462,13 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
     if (!pagoDeConjuro(p, h, espaciosDeObjetos(e, p), edicionPj(e, p))) return null;
     gastos.push({ tipo: 'conjuro', habilidadId: h.id, nivel: h.conjuro.nivel });
   }
+  const usado = marcaUsado(h.nombre, h.nombre);
+  if (auto?.porRonda && p.efectos?.some((x) => x.nombre === usado)) return null;
+  const deja: Pick<UsoAtajo, 'deja'> = auto?.porRonda && enTurnoDeCombate(e, p.id)
+    ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: conTurno(hastaTurno('inicio'), e) } } } : {};
+  if (auto?.falta) {
+    return { id: `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre}: impacta`, titulo: `${h.nombre}${auto.aviso ? ` (${auto.aviso})` : ''}`, ajuste: () => ({ tipo: 'impacta', falta: auto.falta! }), uso: { personajeId: p.id, gastos, ...deja } };
+  }
   const q = leerCantidad(e, p, m.cantidad);
   if (!q) return null;
   const fijo = q.fijo;
@@ -501,7 +513,7 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
   return {
     id: `casero-${h.id}`, nombre: h.nombre, etiqueta, seleccion, ajuste,
     titulo: `${h.nombre}${gasta.length ? ` · gasta ${gasta.join(', ')}` : ''}${auto?.aviso ? ` (${auto.aviso})` : ''}`,
-    uso: { personajeId: p.id, gastos, ...(m.reaccion ? { reaccion: true as const } : {}) },
+    uso: { personajeId: p.id, gastos, ...(m.reaccion ? { reaccion: true as const } : {}), ...deja },
   };
 }
 

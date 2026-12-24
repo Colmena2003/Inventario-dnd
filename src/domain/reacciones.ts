@@ -4,6 +4,7 @@
 // inicio de su próximo turno). Lo demás (la mitad del daño de Esquiva asombrosa, el fuego de Represión infernal) queda
 // dicho en el registro para aplicarlo con lo de siempre (A3.5). Se reconocen por el nombre, en español o en inglés.
 
+import { pagosDeDote, type PagoDote } from './pagosDote';
 import { sinRazaSeparada } from './usosRaza';
 import { plantillaDe } from './plantilla';
 import { modoAutomatismo } from './automatismos';
@@ -77,7 +78,7 @@ export function espacioPara(p: Personaje, nivel: number, extra: readonly number[
 }
 
 /** Con qué paga un conjuro lanzado como reacción. */
-export interface PagoConjuro { nivel: number; pacto?: boolean; gratis?: true }
+export interface PagoConjuro { nivel: number; pacto?: boolean; gratis?: true; dote?: PagoDote }
 
 /**
  * Con qué lanza ese conjuro si es ahora mismo: sus usos si es innato, su lanzamiento gratis si le queda (el Shield del
@@ -88,6 +89,9 @@ export function pagoDeConjuro(p: Personaje, h: HabilidadPj, extra: readonly numb
   if (h.conjuro.innato) return h.usosMax != null && (h.usos ?? h.usosMax) <= 0 ? null : { nivel: nivelDeLanzar(h) };
   const nivel = h.conjuro.nivel;
   if (desde <= nivel && h.usosGratis && h.usosMax != null && (h.usos ?? h.usosMax) > 0) return { nivel, gratis: true };
+  // El espacio de Potent Dragonmark, antes que los suyos (el Shield de la marca del centinela)
+  const marca = pagosDeDote(p, h, false).find((x) => x.dote === 'marca' && x.nivel >= desde);
+  if (marca) return marca;
   return espacioPara(p, Math.max(nivel, desde), extra, ed);
 }
 

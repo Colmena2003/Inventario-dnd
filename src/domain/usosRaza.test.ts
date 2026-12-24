@@ -176,9 +176,9 @@ describe('usos por competencia de dotes y opciones de clase', () => {
     expect(tras(conRasgo(rasgoDeEntrada(talisman, 'pt'), 1))).toMatchObject({ usosMax: 2, recarga: 'Descanso largo' });
   });
 
-  it('no toca lo que ya cuenta otros usos ni los usos de lanzar un conjuro', () => {
+  it('no toca los usos de lanzar un conjuro; en una dote manda lo que dice su regla (efectosDotes.ts)', () => {
     const cromatico = dotes.find((x) => x.nombre === 'Gift of the Chromatic Dragon')!;
-    expect(tras(conRasgo(rasgoDeEntrada(cromatico, 'gc'), 5))).toMatchObject({ usosMax: 1 });
+    expect(tras(conRasgo(rasgoDeEntrada(cromatico, 'gc'), 5))).toMatchObject({ usosMax: 3 });
     expect(tras(conRasgo({ id: 'x', nombre: 'X', tipo: 'dote', descripcion: 'You can cast Misty Step a number of times equal to your Proficiency Bonus.' }, 5)).usosMax).toBeUndefined();
     expect(tras(conRasgo({ id: 'x', nombre: 'X', tipo: 'raza', descripcion: 'You can use this a number of times equal to your proficiency bonus.' }, 5)).usosMax).toBeUndefined();
   });

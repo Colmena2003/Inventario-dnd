@@ -13,7 +13,7 @@ import { motivoSinPermiso } from '../../domain/roles';
 import type { HabilidadPj, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
-import { VentanaConjuros } from './ConjurosOtorgados';
+import { VentanaConjuros } from './VentanaConjuros';
 
 export function TrucoDeRaza({ p, h }: { p: Personaje; h: HabilidadPj }) {
   const { estado, rol, ponerFichaCalculada } = useCofre();

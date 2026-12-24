@@ -41,6 +41,9 @@ import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
 import type { UsoAtajo } from './atajosTirada';
+import { alLanzarGratis, gratisDeDote, hablaConMonstruos, monstruosidadTonta } from './conjurosDeDote';
+import type { PagoDote } from './pagosDote';
+import { ajusteCura, alcanceConDotes, ajusteDanoConjuro, conAjuste, precisionElfica, resistenciasIgnoradas, temporalesGanados } from './pasivasDote';
 import { nivelTotal, primerNombre } from './reglas';
 import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
 import type {
@@ -186,9 +189,9 @@ function bonosSinSuerte(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>):
  * [5e] Lo que le llega del daño de un conjuro con sus inmunidades, resistencias y vulnerabilidades. Es el mismo cálculo
  * que el del registro o el daño a mano (actor.ts, `ajustarDano`), con el daño mágico: viene de un conjuro.
  */
-export function danoRecibido(h: Pick<Hoja, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, tipo: string | undefined, n: number): number {
+export function danoRecibido(h: Pick<Hoja, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, tipo: string | undefined, n: number, ignora: readonly string[] = []): number {
   const textos = (xs: { texto: string }[]) => xs.map((x) => x.texto);
-  return ajustarDano({ resistencias: textos(h.resistencias), inmunidades: textos(h.inmunidades), vulnerabilidades: textos(h.vulnerabilidades) }, n, tipo, true, false, true).dano;
+  return ajustarDano({ resistencias: textos(h.resistencias), inmunidades: textos(h.inmunidades), vulnerabilidades: textos(h.vulnerabilidades) }, n, tipo, true, false, true, ignora).dano;
 }
 
 /** [5e] Lo que hace al que supera la salvación: la mitad si lo dice el conjuro; si no, nada. */
@@ -285,7 +288,7 @@ function manada(e: Estado, id: string, objetivoId: string): boolean {
 }
 
 function contraDesde(e: Estado, lanzadorId: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
-  const alc = alcanceDe(h.conjuro, h.descripcion);
+  const alc = alcanceConDotes(e.personajes.find((p) => p.id === lanzadorId), edicionDeActor(e, lanzadorId), h, alcanceDe(h.conjuro, h.descripcion));
   const cac = alc.tipo === 'toque' || alc.tipo === 'personal' || /melee spell attack|ataque de conjuro cuerpo a cuerpo/i.test(h.descripcion ?? '');
   const ap = apuntarArma(e, escenaDe(e, lanzadorId)?.id ?? e.mesa?.activa, lanzadorId, objetivoId, cac ? { cuerpo: alc.pies ?? 5 } : { normal: alc.pies ?? Infinity }, undefined, true);
   return ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ...(ap.ayuda ? { ayuda: ap.ayuda } : {}), cobertura: bonoCobertura(ap.cobertura) } : { ...contraObjetivo(e, objetivoId, { cac, atacante: lanzadorId }), cobertura: 0 };
@@ -301,6 +304,8 @@ export interface EleccionLanzamiento {
   ritual?: boolean;
   /** Con uno de sus lanzamientos gratis (los de un objeto): no gasta espacio. */
   gratis?: boolean;
+  /** Lo paga una dote: el espacio de Potent Dragonmark o el ritual rápido (pagosDote.ts). */
+  dote?: PagoDote;
   /** Personajes elegidos: los objetivos o, en una zona, los aliados atrapados. */
   objetivos: string[];
   /**
@@ -341,6 +346,7 @@ export interface PlanLanzamiento {
   pacto?: boolean;
   ritual?: boolean;
   gratis?: boolean;
+  dote?: PagoDote;
   concentracion: boolean;
   curas: { personajeId: string; n: number; soloCaidos?: boolean }[];
   temporales: { personajeId: string; n: number }[];
@@ -384,8 +390,8 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   // [5e] Forma salvaje (2014 y 2024): «You can't cast spells»
   // salvo desde el nivel 18 de druida (Beast Spells)
   if (p.forma && !lanzaEnForma(p)) return `${p.forma.conjuro ? 'Convertido en' : 'En forma salvaje:'} ${p.forma.ficha.nombre} no se pueden lanzar conjuros`;
-  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionPj(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis)) {
-    if (h.conjuro.innato || el.gratis) return `${h.nombre}: sin usos`;
+  if ((h.conjuro.nivel > 0 || h.conjuro.innato) && !opcionesDe(p, h, espaciosDeObjetos(e, p), edicionPj(e, p)).some((o) => o.nivel === el.nivel && o.pacto === !!el.pacto && !!o.ritual === !!el.ritual && !!o.gratis === !!el.gratis && o.dote === el.dote)) {
+    if (h.conjuro.innato || el.gratis || el.dote) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }
   const o = objetivosDe(h);
@@ -443,7 +449,8 @@ function tirarRayos(rayos: Rayo[], quien: { quien: string; nombre: string; estil
 }
 
 /** Prepara el lanzamiento: comprueba que se pueda, tira todos los dados y decide qué le pasa a cada uno. */
-export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar: (caras: number) => number = azar): ResultadoLanzamiento {
+export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, generar: (caras: number) => number = azar): ResultadoLanzamiento {
+  const el0 = { ...eleccion, hechizo: gratisDeDote(eleccion.hechizo, eleccion.gratis) };
   const motivo = motivoNoLanzar(e, el0);
   if (motivo) return { ok: false, motivo };
   // Con la forma elegida, el conjuro ya es el de esa forma
@@ -475,17 +482,17 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   const elegidos = obj.tipo === 'yo' ? [p.id] : obj.tipo === 'enemigo' ? [] : el.objetivos;
   const dePj = (id: string) => e.personajes.find((x) => x.id === id)!;
   // Las criaturas (o, contra enemigos, también personajes) que reciben su efecto además de los personajes elegidos
-  const requisito = requisitoTipo(h.descripcion);
+  const requisito = requisitoTipo(h.descripcion), monstruos = hablaConMonstruos(p, h.nombre);
   const candidatos = (el.criaturas ?? []).filter((id) => esActor(e, id));
   const tr = transformacionDe(h);
-  const sinEfecto = candidatos.map((id) => [id, motivoTipo(e, id, requisito) ?? (tr ? motivoNoAfecta(e, tr, id) : null)] as const).filter(([, m]) => !!m);
+  const sinEfecto = candidatos.map((id) => [id, (monstruos && monstruosidadTonta(e, id) ? null : motivoTipo(e, id, requisito)) ?? (tr ? motivoNoAfecta(e, tr, id) : null)] as const).filter(([, m]) => !!m);
   const otros = candidatos.filter((id) => !sinEfecto.some(([x]) => x === id));
   // De un personaje, su nombre de pila; de una criatura, el entero («Lobo 2»), que si no se confunden
   const nombreDe = (id: string) => { const a = actorDe(e, id); return a?.tipo === 'personaje' ? primerNombre(a.nombre) : a?.nombre ?? '?'; };
   const icono = h.iconoUrl ? { iconoUrl: h.iconoUrl } : {};
 
   const plan: PlanLanzamiento = {
-    id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel, ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), ...(el.gratis ? { gratis: true } : {}), concentracion: !!c.concentracion,
+    id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel, ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), ...(el.gratis ? { gratis: true } : {}), ...(el.dote ? { dote: el.dote } : {}), concentracion: !!c.concentracion,
     curas: [], temporales: [], efectos: [], quitar: [], dados: [], ataques: [], tarjeta: null, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), texto: '',
     ...(mm.uso ? { metamagia: { uso: mm.uso, ...(mm.acelerado ? { acelerado: true as const } : {}), ...(mm.gratis ? { gratis: true as const } : {}) } } : {}),
   };
@@ -518,7 +525,8 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     if (!prep) { pendientes.push(`Tira ${t.formula} a mano: no cabe en la mesa`); continue; }
     // Curación suprema: los dados de curación salen con su máximo
     const maximo = t.tipo === 'curacion' && !!curaPasiva?.maximizar;
-    const tirada = crearTirada({ ...quien, ...prep }, maximo ? (caras: number) => caras : generar);
+    const ajuste = t.tipo === 'curacion' ? ajusteCura(p, edicionPj(e, p), h.nombre) : undefined;
+    const tirada = crearTirada({ ...quien, ...prep, ...(ajuste ? { ajusteDados: ajuste } : {}) }, maximo ? (caras: number) => caras : generar);
     plan.dados.push(tirada);
     tiradasTarjeta.push({ tipo: t.tipo, ...(t.etiqueta ? { etiqueta: t.etiqueta } : {}), tirada });
     if (t.tipo === 'curacion') {
@@ -907,7 +915,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       const contra = id ? contraConjuro(e, p.id, id, h) : null;
       const modo = contra ? modoConMapa(undefined, bonos.valorAtaque ? fuentesDeValor(bonos.valorAtaque, prepAtq.modo) : prepAtq.modo, ...fuentesApunte({ vent: contra.vent, motivos: contra.desv })) ?? undefined : prepAtq.modo;
       const { modo: _m, seleccion, ...restoAtq } = prepAtq;
-      const conD20 = seleccion.d20 ? { ...seleccion, d20: modo ? 2 : 1 } : seleccion;
+      const conD20 = seleccion.d20 ? { ...seleccion, d20: modo === 'ventaja' && precisionElfica(p, c.caracteristica ?? hj.conjuros?.car) ? 3 : modo ? 2 : 1 } : seleccion;
       plan.ataques.push({
         ...(id ? { objetivos: [id] } : {}), ...(id && regla ? dejaAtaque(id, i) : {}), ...(id && contra?.cobertura ? { cobertura: { [id]: contra.cobertura } } : {}),
         ...(contra && textoContra(contra) ? { nota: textoContra(contra) } : {}), ...(contra?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(contra?.ayuda ? { ayuda: contra.ayuda } : {}),
@@ -1056,6 +1064,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
   if (dosPasos) plan.tarjetaTras = { ...comun, tiradas: [], objetivos: [], paso: 'salvacion', ...pasoSalvacion };
   const nombres = objetivosTarjeta.map((x) => x.nombre);
   plan.texto = `${h.nombre}${el.modo ? ` (${el.modo}${el.elegido ? `, ${el.elegido}` : ''})` : el.elegido ? ` (${el.elegido})` : ''}${nivel && !activa ? ` a nivel ${nivel}` : ''}${el.ritual ? ' como ritual' : ''}${nombres.length ? `: ${nombres.join(', ')}` : ''}`;
+  alLanzarGratis(plan, h, p);
   return { ok: true, plan };
 }
 
@@ -1114,9 +1123,14 @@ function factorDano(d: DanoPendiente, supera: boolean, evasion: boolean, cuidado
 }
 
 export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: string; estilo: ReturnType<typeof estiloDe> }, d: DanoPendiente, generar: (caras: number) => number = azar): PlanDano {
+  // Las dotes de quien lo lanza: resistencias que ignora y dados que repite o no bajan de 2 (pasivasDote.ts). El motivo
+  // empieza por el nombre del conjuro
+  const suyo = e.personajes.find((x) => x.id === quien.quien);
+  const ignora = suyo ? resistenciasIgnoradas(suyo, d.partes[0]?.motivo?.split(' · ')[0] ?? '') : [];
   const tiradas0 = d.partes.flatMap((parte) => {
     const f = parsearFormula(parte.formula, CASEROS);
-    return f ? [{ parte, tirada: crearTirada({ ...quien, seleccion: f.seleccion, modificador: f.modificador, motivo: parte.motivo }, generar) }] : [];
+    const aj = ajusteDanoConjuro(suyo, parte.etiqueta);
+    return f ? [{ parte, tirada: crearTirada({ ...quien, seleccion: f.seleccion, modificador: f.modificador, motivo: conAjuste(parte.motivo, aj), ...(aj ? { ajusteDados: aj } : {}) }, generar) }] : [];
   });
   // Hechizo potenciado: los dados más bajos se repiten antes de que lleguen a la mesa
   const pot = potenciar(tiradas0.map((x) => x.tirada), d.potenciado ?? 0, generar);
@@ -1134,7 +1148,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       const a = actorDe(e, personajeId);
       if (!a) continue;
       const llegan = factorDano(d, supera, evasionDe(e, personajeId))(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
-      const n = suyas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true, false, true).dano, 0);
+      const n = suyas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true, false, true, ignora).dano, 0);
       golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax });
       if (n <= 0) { notas.push(`${a.nombre}: sin daño`); continue; }
       danos.push({ personajeId, n });
@@ -1144,7 +1158,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     const hq = hoja(e, q);
     const evade = evasionDe(e, personajeId);
     const llegan = factorDano(d, supera, evade, cuidado)(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
-    const n = suyas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i]), 0);
+    const n = suyas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i], ignora), 0);
     const quienEs = primerNombre(q.nombre);
     const despues = Math.max(0, q.pvActual - Math.max(0, n - colchon(q)));
     const cdConc = cdPorDano(e, personajeId, n - pvGuarda(q));
@@ -1174,7 +1188,7 @@ export function aplicarDanoConjuro(e: Estado, entradaId: string, respuestas: Ent
 
 /** Aplica un lanzamiento preparado. Puro y repetible; falla si ya no queda el espacio (otro cambio lo gastó antes). */
 export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
-  let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual, gratis: plan.gratis });
+  let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual, gratis: plan.gratis, dote: plan.dote });
   // La desventaja que era para su siguiente salvación contra un conjuro suyo (Eldritch Strike) se gasta con esta
   r = gastarSalvaPeor(r, plan.lanzadorId, [plan.tarjeta, plan.tarjetaTras].flatMap((t) => (t && !t.repeticion ? t.objetivos.filter((x) => x.salvacion || x.pendiente).map((x) => x.personajeId) : [])));
   // [5e] Una concentración nueva acaba con la anterior, en todos sus objetivos
@@ -1226,7 +1240,7 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   }
   for (const { personajeId, n } of plan.temporales) {
     const p = r.personajes.find((x) => x.id === personajeId);
-    if (p) r = fijarPvTemporales(r, personajeId, Math.max(p.pvTemporales ?? 0, n));
+    if (p) r = fijarPvTemporales(r, personajeId, Math.max(p.pvTemporales ?? 0, temporalesGanados(p, n)));
     else if (esActor(r, personajeId)) r = fijarPvTemporalesActor(r, personajeId, Math.max(actorDe(r, personajeId)?.pvTemporales ?? 0, n));
   }
   return r;
