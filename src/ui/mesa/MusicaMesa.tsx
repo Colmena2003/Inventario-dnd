@@ -319,8 +319,15 @@ function PanelMaster() {
     <>
       <span className="mesa-eyebrow">Música de la mesa</span>
       <div className="mus-ahora">
-        <span className="mus-eti">{ahora ? `${enPausa ? 'En pausa' : 'Sonando ahora'} · ${ahora.lista.nombre}` : 'No suena nada'}</span>
-        <b>{ahora ? ahora.cancion.titulo : 'Elige una canción de una lista'}</b>
+        {ahora ? (
+          // Pulsar lo que suena lleva a su lista, por si se está mirando otra
+          <button type="button" className="mus-ir" title={`Ver la lista ${ahora.lista.nombre}`} onClick={() => setListaId(ahora.lista.id)}>
+            <span className="mus-eti">{`${enPausa ? 'En pausa' : 'Sonando ahora'} · ${ahora.lista.nombre}`}</span>
+            <b>{ahora.cancion.titulo}</b>
+          </button>
+        ) : (
+          <><span className="mus-eti">No suena nada</span><b>Elige una canción de una lista</b></>
+        )}
         <div className="mus-mandos">
           <button type="button" className="mus-ic" aria-label="Anterior" disabled={!ahora} onClick={() => cambiar({ op: 'anterior' })}><IcoPaso atras /></button>
           <button type="button" className="mus-ic grande" aria-label={!ahora || enPausa ? 'Reproducir' : 'Pausar'} disabled={!ahora && !lista?.canciones.length}
@@ -350,7 +357,7 @@ function PanelMaster() {
         <NuevaLista onCrear={(nombre) => { const id = crypto.randomUUID(); if (cambiar({ op: 'crear-lista', listaId: id, nombre })) setListaId(id); }} />
       </div>
 
-      {lista && <CancionesDe lista={lista} sonandoId={ahora?.lista.id === lista.id ? ahora.cancion.id : undefined} cambiar={cambiar} onBorrada={() => setListaId(undefined)} />}
+      {lista && <CancionesDe lista={lista} sonandoId={ahora?.lista.id === lista.id ? ahora.cancion.id : undefined} enPausa={enPausa} cambiar={cambiar} onBorrada={() => setListaId(undefined)} />}
       {aviso && <span className="mus-error" role="alert">{aviso}</span>}
       <MiVolumen />
     </>
@@ -384,7 +391,7 @@ async function tituloDeYouTube(video: string): Promise<string | null> {
   }
 }
 
-function CancionesDe({ lista, sonandoId, cambiar, onBorrada }: { lista: ListaMusica; sonandoId?: string; cambiar: (c: CambioMusica) => boolean; onBorrada: () => void }) {
+function CancionesDe({ lista, sonandoId, enPausa, cambiar, onBorrada }: { lista: ListaMusica; sonandoId?: string; enPausa: boolean; cambiar: (c: CambioMusica) => boolean; onBorrada: () => void }) {
   const [enlace, setEnlace] = useState('');
   const [fallo, setFallo] = useState<string | null>(null);
   const [anadiendo, setAnadiendo] = useState(false);
@@ -426,7 +433,13 @@ function CancionesDe({ lista, sonandoId, cambiar, onBorrada }: { lista: ListaMus
             onDragEnd={() => setArrastrada(null)}>
             <span className="mus-asa" aria-hidden="true">⋮⋮</span>
             <span className="mus-nombre" title={c.titulo}>{c.titulo}</span>
-            <button type="button" className="mus-ic" aria-label={`Poner ${c.titulo} para todos`} onClick={() => cambiar({ op: 'poner', listaId: lista.id, cancionId: c.id })}><IcoPlay /></button>
+            {c.id === sonandoId && !enPausa ? (
+              <button type="button" className="mus-ic" aria-label={`Parar ${c.titulo}`} onClick={() => cambiar({ op: 'parar' })}><IcoParar /></button>
+            ) : c.id === sonandoId ? (
+              <button type="button" className="mus-ic" aria-label={`Seguir con ${c.titulo}`} onClick={() => cambiar({ op: 'seguir' })}><IcoPlay /></button>
+            ) : (
+              <button type="button" className="mus-ic" aria-label={`Poner ${c.titulo} para todos`} onClick={() => cambiar({ op: 'poner', listaId: lista.id, cancionId: c.id })}><IcoPlay /></button>
+            )}
             <button type="button" className="mus-ic" aria-label={`Quitar ${c.titulo}`} onClick={() => cambiar({ op: 'quitar', listaId: lista.id, cancionId: c.id })}><IcoCruz /></button>
           </li>
         ))}

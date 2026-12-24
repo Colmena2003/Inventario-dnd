@@ -58,7 +58,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 **2026-12-24 · Música de la mesa** (rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
 - **Qué hace:** botón con dos corcheas en la tira (grupo «Consultar», `BotonMusica`, `ui/mesa/MusicaMesa.tsx`). El Máster crea listas, pega enlaces de
-  YouTube (el nombre lo pregunta a YouTube, oEmbed), las ordena arrastrando y pone, pausa, sigue, salta o para. El jugador solo ve el botón cuando suena
+  YouTube (el nombre lo pregunta a YouTube, oEmbed), las ordena arrastrando y pone, pausa, sigue, salta o para. La canción que suena lleva «parar» en su fila y pulsar «Sonando ahora» vuelve a su lista (pedido de la dueña). El jugador solo ve el botón cuando suena
   algo: canción, silencio y su volumen (localStorage `cofre:musica:volumen`).
 - **Cómo se sincroniza:** `domain/musica.ts`, acción `musica` (solo DM). Va en `party.musica` (fila `ajustes`), así que no pide SQL. Lo que suena es
   «canción + `inicio`» (la hora del Máster en el segundo 0): cada navegador calcula el segundo y se corrige si se desvía más de 3 s. Al acabar una
