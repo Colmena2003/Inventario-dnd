@@ -9,7 +9,7 @@ import { NOMBRE_HAB } from '../../../domain/catalogo';
 import type { EntradaClase, RasgoClase } from '../../../domain/compendio';
 import { hoja } from '../../../domain/hoja';
 import { esCambioDeConjuro, magiaDeNivel, type MagiaNivel } from '../../../domain/magiaNivel';
-import { fichaDeOpcion, motivoOpcion, rasgosDelNivel, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
+import { clasesAlSubir, fichaDeOpcion, motivoOpcion, rasgosDelNivel, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
 import { eligeTruco } from '../../../domain/trucoInvocacion';
 import { numerosDeNivel } from '../../../domain/rehacerNivel';
 import { conSigno, nivelTotal } from '../../../domain/reglas';
@@ -65,7 +65,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
   const [multi, setMulti] = useState(elegida.nueva);
   const propias = opciones.filter((x) => !x.nueva);
   const car = useMemo(() => { const h = hoja(estado, antes); return { fue: h.car.fue.total, des: h.car.des.total, con: h.car.con.total, int: h.car.int.total, sab: h.car.sab.total, car: h.car.car.total }; }, [estado, antes]);
-  const numeros = numerosDeNivel(elegida.clase, elegida.nivel, nivelTotal(antes) + 1);
+  const numeros = numerosDeNivel(elegida.clase, elegida.nivel, nivelTotal(antes) + 1, clasesAlSubir(antes, g).length > 1);
   const nueva = elegida.nueva && nivelTotal(antes) > 0 ? competenciasMulticlase(elegida.clase, elegida.clase.version) : null;
   const decide = pasos.filter((x) => !['clase', 'vida', 'resumen'].includes(x.tipo) && (x.tipo !== 'origen' || x.origen!.some((o) => o.car || o.elige)));
   const origen = pasos.find((x) => x.tipo === 'origen' && !x.origen!.some((o) => o.car || o.elige));

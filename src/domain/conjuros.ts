@@ -2,6 +2,7 @@
 // multiclase), cuántos ha gastado y la magia del pacto del brujo, que va aparte y vuelve con un descanso corto.
 
 import { claseCaseraDe, esIdCasero, preparadosCaseros } from './rasgosCaseros';
+import { claseEnRegla } from './catalogo';
 import { clasesDeRegla } from './reglas';
 import { gastarPagoDote, pagosDeDote, type PagoDote } from './pagosDote';
 import { norm } from './texto';
@@ -46,7 +47,7 @@ type Clase = Personaje['clases'][number];
 /** Cómo lanza una de sus clases; la casera, como diga su ficha. */
 const tipoLanzador = (p: Partial<Pick<Personaje, 'clasesCaseras'>>, c: Clase): Lanzador | 'propia' | undefined =>
   // Una casera que cuenta como Guerrero y elige una subclase del manual que lanza (Eldritch Knight) lanza como ella
-  (c.casera ? claseCaseraDe(p, c)?.magia?.progresion ?? (c.cuentaComo && c.subclaseId && !esIdCasero(c.subclaseId) && lanzador(c.cuentaComo, c.subclase, c.subclaseId) === 'tercio' ? 'tercio' : undefined) : lanzador(c.clase, esIdCasero(c.subclaseId) ? undefined : c.subclase, c.subclaseId));
+  (c.casera ? claseCaseraDe(p, c)?.magia?.progresion ?? (c.cuentaComo && c.subclaseId && !esIdCasero(c.subclaseId) && lanzador(c.cuentaComo, c.subclase, c.subclaseId) === 'tercio' ? 'tercio' : undefined) : lanzador(claseEnRegla(c.clase), esIdCasero(c.subclaseId) ? undefined : c.subclase, c.subclaseId));
 
 /** La edición con la que cuenta sus espacios: la suya; si no la trae, la que se pase (la de la campaña). */
 const edDe = (p: Personaje, ed?: Edicion): Edicion => p.edicion ?? ed ?? EDICION_DEFECTO;

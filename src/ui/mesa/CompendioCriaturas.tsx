@@ -11,7 +11,7 @@ import {
 } from '../../domain/compendioCriaturas';
 import { CLAVE_COMPANERO_REANIMADO, modificacionesDe } from '../../domain/companeroReanimado';
 import { hoja } from '../../domain/hoja';
-import { primerNombre } from '../../domain/reglas';
+import { clasesDeRegla, primerNombre } from '../../domain/reglas';
 import { norm } from '../../domain/texto';
 import { edicionDe, type Edicion, type FiltroEdicion } from '../../domain/ediciones';
 import type { Criatura } from '../../domain/tipos';
@@ -159,7 +159,7 @@ function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: Entrada
   // Quien puede traerla: los personajes con magia (las de conjuro) o con esa clase (las de clase), con sus números
   const candidatos = useMemo(() => estado.personajes.flatMap((p) => {
     const h = hoja(estado, p);
-    const nivelClase = inv?.clase ? p.clases.find((c) => norm(c.clase) === norm(inv.clase!))?.nivel : undefined;
+    const nivelClase = inv?.clase ? clasesDeRegla(p).find((c) => norm(c.clase) === norm(inv.clase!))?.nivel : undefined;
     if (inv?.clase ? !nivelClase : !h.conjuros) return [];
     return [{
       id: p.id, nombre: primerNombre(p.nombre), ataque: h.conjuros?.ataque.total ?? h.competencia.total, cd: h.conjuros?.cd.total ?? 8 + h.competencia.total,

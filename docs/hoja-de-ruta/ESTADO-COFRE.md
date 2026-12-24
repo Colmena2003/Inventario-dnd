@@ -47,6 +47,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 7.** La clase en femenino en la ficha perdía reglas: las expresiones de `domain/` buscan
+  «Pícaro», «Monje»… Ahora `clasesDeRegla` (`domain/reglas.ts`) da siempre el nombre del manual (`claseEnRegla`, `catalogo.ts`), y
+  pasan por ahí también los espacios, los requisitos de `avanceNivel.ts`, `conjurosOtorgados.ts` y el compendio de criaturas.
+  `claseEnFemenino.test.ts` compara las 12 clases con todas sus subclases a nivel 20, en 2014 y 2024. Además, con multiclase
+  la cabecera de la subida ya no enseña los espacios de la tabla de la clase nueva. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 6.** La clase de la ficha puede ir en femenino («Maga») y cuatro sitios la comparaban
   por el nombre literal: «Tu magia» al subir (`subida/Magia.tsx`) sumaba Maga 5 y Mago 6. Ahora `clasesAlSubir` y `entradaDe`
   (`domain/progresion.ts`), y los idiomas de clase por `datosClase` (`domain/idiomas.ts`). Solo se veía mal: lo que se guarda

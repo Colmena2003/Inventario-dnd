@@ -16,7 +16,7 @@ import { hoja } from './hoja';
 import { entradaDe, entradaDeClase, faltaAlCambiar, faltaEnNivel, faltaMulticlase, motivoDote, nivelMaxConjuro, subirNivel, type Catalogo, type DecisionesNivel, type EleccionGanada, type Ganancia } from './progresion';
 import { tituloEleccion } from './decisiones';
 import { esCambioDeConjuro, vaConLosConjuros, hayMagia } from './magiaNivel';
-import { modificador, nivelTotal } from './reglas';
+import { clasesDeRegla, modificador, nivelTotal } from './reglas';
 import { norm } from './texto';
 import type { Caracteristica, Estado, HabilidadPj, Personaje } from './tipos';
 
@@ -226,7 +226,7 @@ function esDeRaza(p: Pick<Personaje, 'raza' | 'tamano'>, pide: string): boolean 
   return (RAZA_ES[base] ?? new RegExp(base)).test(raza) && (!sub || (SUBRAZA_ES[sub] ?? new RegExp(sub)).test(raza));
 }
 
-const nivelEn = (p: Personaje, clase: RegExp) => p.clases.reduce((n, c) => (clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
+const nivelEn = (p: Personaje, clase: RegExp) => clasesDeRegla(p).reduce((n, c) => (clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
 /** ¿Tiene el rasgo Estilo de combate? Guerrero desde el nivel 1; paladín y explorador, desde el 2; un bardo de las espadas, su estilo. */
 const conEstilo = (p: Personaje) => nivelEn(p, /^guerrer/) >= 1 || nivelEn(p, /^paladin/) >= 2 || nivelEn(p, /^explorador/) >= 2 || (p.habilidades ?? []).some((h) => /^fighting style|^estilo de combate/i.test(h.nombre));
 const ARMADURA_PIDE: Record<string, 'ligera' | 'media' | 'pesada' | 'escudo'> = { 'armadura ligera': 'ligera', 'armadura media': 'media', 'armadura pesada': 'pesada', escudos: 'escudo' };
