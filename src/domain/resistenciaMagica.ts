@@ -42,7 +42,7 @@ export function ventajaContraConjuros(e: Estado, actorId: string, car: Caracteri
 // ── Contra una condición ─────────────────────────────────────────────
 
 const QUEDAR: [RegExp, string][] = [
-  [/hechizad/, 'hechizado'], [/asustad/, 'asustado'], [/envenenad/, 'envenenado'], [/paralizad/, 'paralizado'], [/aturdid/, 'aturdido'],
+  [/hechizad/, 'hechizado'], [/asustad/, 'asustado'], [/envenenad/, 'envenenado'], [/paralizad/, 'paralizado'], [/aturdid/, 'aturdido'], [/cegad/, 'cegado'],
 ];
 
 /** Lo que dice un «salvaciones contra…» de la hoja: las condiciones que nombra y si vale contra el veneno. */

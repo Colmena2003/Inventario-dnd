@@ -125,6 +125,8 @@ export interface EfectoTemporal {
   modificadores: Modificador[];
   duracion: Duracion;
   concentracion?: boolean;
+  /** El daño no le hace perder esa concentración (Child of the Sun). Lo lleva el efecto de quien se concentra. */
+  firme?: true;
   /** De dónde sale: el objeto usado o quién lo lanzó. */
   origen?: string;
   /** Personaje que lo lanzó: si pierde la concentración, se acaba en todos sus objetivos. */
@@ -286,6 +288,9 @@ export interface ContraMarcado {
   sinInvisible?: true;
 }
 
+/** Una acción común que ha pagado un rasgo. `pies`: lo que retrocede si empuja más de 5 (Charger de 2014). */
+export interface AccionPagada { comun: 'empujar' | 'derribar' | 'agarrar' | 'esconderse'; pies?: number }
+
 /** En qué convierte un conjuro a su objetivo: la ficha copiada del compendio y las reglas con las que se lanzó. */
 export interface FormaDeConjuro extends Pick<FormaSalvaje, 'clave' | 'ficha' | 'edicion'> {
   id: IdTransformacion;
@@ -387,7 +392,18 @@ export interface EfectoAtaque {
   /** Condición que causa: «Derribado», «Envenenado». */
   condicion?: string;
   /** Empuja (o atrae) al objetivo en línea recta: la Mesa enseña adónde llega y el Máster lo aplica (empuje.ts). */
-  empuje?: { pies: number; atraer?: boolean; /** Solo si es de este tamaño o menor. */ tamanoMax?: Tamano };
+  empuje?: Empuje;
+}
+
+export interface Empuje {
+  pies: number;
+  atraer?: boolean;
+  /** Solo si es de este tamaño o menor. */
+  tamanoMax?: Tamano;
+  /** Se elige si alejarlo o acercarlo (Telekinetic). */
+  ambos?: true;
+  /** A la casilla que se elija, no en línea recta (Crusher). */
+  libre?: true;
 }
 
 export type ModificadorEscalado = Modificador & { escala?: Escala };
@@ -1810,7 +1826,15 @@ export interface TarjetaLanzamiento {
   /** Efectos del conjuro sin tirada de ataque (con ataque, van en el mensaje de cada ataque). CD ya calculada. */
   efectosAtaque?: EfectoAtaque[];
   /** Empuja o atrae a quien falla la salvación (Onda atronadora): la tarjeta lo enseña junto a cada uno (empuje.ts). */
-  empujeAlFallar?: { pies: number; atraer?: boolean; tamanoMax?: Tamano };
+  empujeAlFallar?: Empuje;
+  /** Empuja o atrae a quien se ha elegido, sin salvación (Crusher): sale junto a cada uno. */
+  empuje?: Empuje;
+  /** Teletransporta hasta estos pies a cada uno de los que recibe el rasgo (Greater Mark of Passage). */
+  teleporta?: number;
+  /** Cambia su sitio con este actor (Bait and Switch): el Máster mueve las dos fichas con un clic. */
+  cambiaSitio?: string;
+  /** La acción común que da ya pagada y se abre al usarlo: Empujar, Derribar, Agarrar o Esconderse (accionesComunes.ts). */
+  pide?: AccionPagada;
   /** Lo lanza una criatura en combate (id de su instancia): el DM lo anuncia desde su panel (A2.9). */
   criatura?: string;
   /** La ayuda de un aliado que ha aprovechado este ataque (Economia.ayuda). */

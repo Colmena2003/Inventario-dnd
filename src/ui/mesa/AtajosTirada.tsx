@@ -19,7 +19,9 @@ export function AtajosTirada({ entradaId, tiradaId, t, de, contra }: { entradaId
   if (!pj || t.privada || motivoNoAjustar(estado, entradaId)) return null;
   const lista = estado.registro ?? [];
   if (lista.length - lista.findIndex((y) => y.id === entradaId) > RECIENTES) return null;
-  const atajos = atajosPara(estado, pj.id, { t, de, ...(contra ? { contra } : {}) });
+  const entrada = lista.find((y) => y.id === entradaId);
+  const objetivos = entrada?.tipo === 'tirada' ? entrada.objetivos : undefined;
+  const atajos = atajosPara(estado, pj.id, { t, de, ...(contra ? { contra } : {}), ...(objetivos?.length ? { objetivos } : {}) });
   if (!atajos.length) return null;
   const usar = (x: Atajo) => tirarAtajo(x, (ajuste) => hacerMesa({
     tipo: 'ajustar-tirada', entradaId, ...(tiradaId ? { tiradaId } : {}), ajuste, origen: x.nombre, autor: primerNombre(pj.nombre), atajo: x.uso,

@@ -8,7 +8,7 @@
 //   · Las clases (texto de sus rasgos en el compendio): Druídico (druida, nivel 1), Jerga de ladrones (pícaro, nivel
 //     1; en 2024, además, otro a elegir), dos a elegir del Explorador hábil (explorador 2024, nivel 2) y uno por cada
 //     enemigo predilecto (explorador 2014, niveles 1, 6 y 14).
-//   · Las notas «Aprende N idiomas a elegir» de dotes y opciones (Linguist, Prodigy…).
+//   · Las notas «Aprende N idiomas a elegir» y «Sabe Dracónico» de dotes y opciones (Linguist, Prodigy, Harper Agent…).
 
 import type { Edicion } from './ediciones';
 import { IDIOMAS_RAZA, IDIOMAS_TRASFONDO, type IdiomasOrigen } from './idiomasOrigen';
@@ -66,6 +66,12 @@ const NUMERO: Record<string, number> = { un: 1, uno: 1, dos: 2, tres: 3 };
 export function idiomasDeNota(texto: string): number {
   const m = texto.match(NOTA_IDIOMAS);
   return m ? (NUMERO[m[1].toLowerCase()] ?? Number(m[1])) : 0;
+}
+
+/** Los idiomas fijos que da una nota («Sabe Dracónico», «Sabe Jerga de ladrones»): solo los de la lista. */
+export function idiomasFijosDeNota(texto: string): string[] {
+  const m = /^Sabe (.+)$/.exec(texto.trim());
+  return m ? m[1].split(' y ').filter((x) => IDIOMAS.some((i) => i.nombre === x)) : [];
 }
 
 /**
@@ -141,6 +147,7 @@ export function idiomasDe(p: DatosIdiomas, edicion: Edicion): Idiomas {
   for (const h of p.habilidades ?? []) {
     // El idioma de cada enemigo predilecto ya va contado arriba, por niveles
     if (h.tipo === 'raza' || /enemigo predilecto: /i.test(h.nombre ?? '')) continue;
+    for (const m of h.modificadores ?? []) if (m.objetivo === 'nota' && m.texto) idiomasFijosDeNota(m.texto).forEach((x) => fijos.add(x));
     const n = (h.modificadores ?? []).reduce((s, m) => s + (m.objetivo === 'nota' && m.texto ? idiomasDeNota(m.texto) : 0), 0);
     elegir('Dotes y rasgos', n);
   }

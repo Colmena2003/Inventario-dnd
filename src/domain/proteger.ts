@@ -9,14 +9,16 @@ import { sinRazaSeparada } from './usosRaza';
 import { actorDe, ajustarDano, tipoDano } from './actor';
 import { piesEntre } from './apuntar';
 import { dadoBardo, type GastoAtajo, type UsoAtajo } from './atajosTirada';
-import { agotadoRecurso } from './economia';
+import { conTurno } from './duracionTurno';
+import { agotadoRecurso, enTurnoDeCombate } from './economia';
 import { edicionPj, type Edicion } from './ediciones';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { escenaDe } from './escenas';
 import { fichaDeActor } from './fichas';
 import { guardaDados, pvGuarda } from './guardas';
 import { hoja, type Hoja } from './hoja';
-import { superioridad } from './mejorasAtaque';
+import { reservaSuperioridad } from './maniobras';
+import { ESTE_TURNO, marcaUsado } from './piezasRasgo';
 import { recetaDe } from './rasgosAuto';
 import { espacioPara } from './reacciones';
 import { FURIA, primerNombre } from './reglas';
@@ -26,7 +28,7 @@ import type { DetalleGolpe, ParteGolpe } from './ventanaRespuesta';
 
 export type IdProteccion =
   | 'espiritus' | 'intercepcion' | 'tentaculo' | 'campo-psi' | 'parada' | 'amortiguar' | 'umbral' | 'aura-guardian' | 'lealtad' | 'enganosas' | 'reprension'
-  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo';
+  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo' | 'chispa';
 
 /** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. `normal`: le quita el crítico. `desvia`: va a otro. */
 type Hace = 'resta' | 'mitad' | 'resistencia' | 'asume' | 'guarda' | 'falla' | 'normal' | 'desvia';
@@ -46,6 +48,8 @@ interface Def {
   umbral?: number;
   /** No gasta usos, diga lo que diga su receta. */
   sinUso?: true;
+  /** Ni la reacción: una vez por turno. */
+  sinReaccion?: true;
   /** Lo que resta: los dados que se tiran y lo fijo. */
   resta?: (x: Ctx) => { dados: string; fijo: number; minimo?: number } | null;
   /** Solo contra un ataque que impacta; `cac`, solo cuerpo a cuerpo. */
@@ -82,7 +86,7 @@ const TABLA: Def[] = [
   { id: 'tentaculo', nombre: /^guardian coil$/, a: 'todos', hace: 'resta', resta: ({ nivel }) => ({ dados: nivel(/^(?:brujo|warlock)$/) >= 10 ? '2d8' : '1d8', fijo: 0 }) },
   { id: 'campo-psi', nombre: /^(?:psionic power|protective field)$/, a: 'todos', pies: 30, hace: 'resta', resta: deReceta },
   // [2014] + DES; [2024] + FUE o DES, la que se elija: la mayor
-  { id: 'parada', nombre: /^(?:parry|parada)$/, a: 'mi', hace: 'resta', ataque: 'cac', resta: ({ hj, ed, nivel }) => ({ dados: `1d${dadoSuperioridad(nivel(/^(?:guerrero|fighter)$/))}`, fijo: ed === '2024' ? Math.max(hj.mod.fue, hj.mod.des) : hj.mod.des }) },
+  { id: 'parada', nombre: /^(?:parry|parada)$/, a: 'mi', hace: 'resta', ataque: 'cac', resta: ({ hj, ed, p }) => ({ dados: reservaSuperioridad(p)?.dado ?? '1d8', fijo: ed === '2024' ? Math.max(hj.mod.fue, hj.mod.des) : hj.mod.des }) },
   { id: 'amortiguar', nombre: /^dampen elements$/, a: 'todos', pies: 30, hace: 'resistencia', tipos: ELEMENTOS },
   { id: 'umbral', nombre: /^sentinel at death's door$/, ed: '2024', a: 'todos', pies: 60, hace: 'mitad', ataque: true, si: ({ e, p }, d) => d.actorId === p.id || ensangrentado(e, d.actorId) },
   // [XGE] «turn that hit into a normal hit»: sin los dados del crítico, sea de quien sea el golpe
@@ -110,14 +114,14 @@ const TABLA: Def[] = [
   { id: 'calma', nombre: /^righteous heritor$/, a: 'todos', pies: 30, hace: 'resta', resta: deReceta },
   { id: 'tunica', nombre: /^adept of the white robes$/, a: 'todos', pies: 30, hace: 'resta', espacio: true, resta: ({ hj }) => ({ dados: 'd6', fijo: hj.conjuros ? hj.mod[hj.conjuros.car] : 0 }) },
   { id: 'deflectar', nombre: /^body of the astral self$/, a: 'mi', hace: 'resta', tipos: [...ELEMENTOS, ...tipos('fuerza')], resta: ({ hj }) => ({ dados: '1d10', fijo: hj.mod.sab, minimo: 1 }) },
+  // [2024, FRHoF] «Once per turn, when you take damage from a spell or magical effect, you reduce the total damage taken by 1d4»
+  { id: 'chispa', nombre: /^spellfire spark$/, a: 'mi', hace: 'resta', sinReaccion: true, resta: () => ({ dados: '1d4', fijo: 0 }), si: (_, d) => [...d.impacto, ...d.otro].some((x) => x.magico) },
   { id: 'proyectada', nombre: /^projected ward$/, a: 'aliado', pies: 30, hace: 'guarda', si: ({ p }) => pvGuarda(p) > 0 },
   { id: 'ilusoria', nombre: /^illusory self$/, a: 'mi', hace: 'falla', ataque: true },
   // [TCE] «The chosen creature becomes the target of the attack, using the same roll»: a quien protege no le da; el otro, a mano
   { id: 'nube', nombre: /^cloud rune$/, a: 'todos', pies: 30, hace: 'falla', ataque: true },
 ];
 
-/** El dado de superioridad: d8, d10 al 10 y d12 al 18. */
-const dadoSuperioridad = (nivel: number) => (nivel >= 18 ? 12 : nivel >= 10 ? 10 : 8);
 const ensangrentado = (e: Estado, id: string) => { const a = actorDe(e, id); return !!a && a.pvActual <= a.pvMax / 2; };
 
 /** Una protección que ese personaje puede usar ahora en el golpe a `sobre`. */
@@ -171,7 +175,7 @@ export function textoProteccion(id: IdProteccion, ed: Edicion): string {
 /** Lo que gasta un rasgo, según su receta; null si no le queda. */
 export function gastoDeRasgo(e: Estado, p: Personaje, h: HabilidadPj): GastoAtajo[] | null {
   // Una maniobra (Parry, Riposte) gasta un dado de superioridad, no usos suyos
-  const sup = /^(?:parry|parada|riposte|contraataque|estocada de respuesta)$/.test(norm(h.nombre)) && superioridad(p);
+  const sup = /^(?:parry|parada|riposte|contraataque|estocada de respuesta)$/.test(norm(h.nombre)) && reservaSuperioridad(p);
   if (sup) return (sup.h.usos ?? sup.max) > 0 ? [{ tipo: 'usos', habilidadId: sup.h.id, max: sup.max }] : null;
   const r = recetaDe(e, p, h);
   if (r?.bloqueo) return null;
@@ -190,6 +194,10 @@ export function piesActores(e: Estado, a: string, b: string): number | undefined
 
 const recibe = (d: DetalleGolpe) => (d.impacta ? d.impacto.reduce((s, p) => s + p.n, 0) : 0) + d.otro.reduce((s, p) => s + p.n, 0);
 
+/** Lo que no gasta la reacción deja en combate su marca hasta que acabe el turno. */
+const unaVezPorTurno = (e: Estado, id: string, h: HabilidadPj): Pick<UsoAtajo, 'deja'> =>
+  (enTurnoDeCombate(e, id) ? { deja: { id, efecto: { id: `ef-usado-${h.id}`, nombre: marcaUsado(h.nombre, h.nombre), modificadores: [], duracion: conTurno(ESTE_TURNO, e) } } } : {});
+
 /** Las protecciones que ese personaje puede usar ahora mismo contra este golpe, propio o de un aliado. */
 export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe): Proteccion[] {
   const p = e.personajes.find((x) => x.id === personajeId);
@@ -201,12 +209,13 @@ export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe):
   // [5e] Bastion of Law: lo gasta quien lo lleva y no cuesta reacción
   const b = mia && duele ? guardaDados(p) : undefined;
   if (b) for (let n = 1; n <= b.guarda.dados; n++) r.push({ id: 'bastion', nombre: 'Bastion of Law', sobre: p.id, hace: 'resta', dados: `${n}d${b.guarda.caras}`, fijo: 0, uso: { personajeId: p.id, gastos: [] }, bastion: n });
-  if (agotadoRecurso(e, p.id, 'reaccion')) return r;
+  const sinReaccion = agotadoRecurso(e, p.id, 'reaccion');
   const ed = edicionPj(e, p);
   let hj: Hoja | undefined;
   const golpe = d.impacta && !!d.ataque && d.impacto.some((x) => x.n > 0);
   for (const h of sinRazaSeparada(p.habilidades ?? [])) {
     const def = definicion(h, ed);
+    if (def?.sinReaccion ? p.efectos?.some((x) => x.nombre === marcaUsado(h.nombre, h.nombre)) : sinReaccion) continue;
     if (!def || (def.a === 'mi' && !mia) || (def.a === 'aliado' && mia) || r.some((x) => x.id === def.id)) continue;
     if (def.hace === 'desvia') { r.push(...desvios(e, p, h, def, ed, d)); continue; }
     if (!duele) continue;
@@ -216,7 +225,7 @@ export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe):
     if (def.si && !def.si(x, d)) continue;
     const pies = !def.pies ? undefined : def.alAtacante ? (d.atacanteId ? piesActores(e, p.id, d.atacanteId) : undefined) : mia ? undefined : piesActores(e, p.id, d.actorId);
     if (pies !== undefined && pies > def.pies!) continue;
-    const gastos = gastoDeRasgo(e, p, h);
+    const gastos = def.sinReaccion ? [] : gastoDeRasgo(e, p, h);
     if (!gastos) continue;
     let espacio: Proteccion['espacio'];
     if (def.espacio) {
@@ -227,7 +236,7 @@ export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe):
     const q = def.id === 'cancion' ? { dados: undefined, fijo: 5 * espacio!.nivel } : def.resta?.(x);
     if (def.hace === 'resta' && !q) continue;
     const pr: Proteccion = {
-      id: def.id, nombre: h.nombre, sobre: d.actorId, hace: def.hace, uso: { personajeId: p.id, gastos, reaccion: true },
+      id: def.id, nombre: h.nombre, sobre: d.actorId, hace: def.hace, uso: { personajeId: p.id, gastos, ...(def.sinReaccion ? unaVezPorTurno(e, p.id, h) : { reaccion: true as const }) },
       ...(q ? { ...(q.dados ? { dados: def.id === 'tunica' ? `${espacio!.nivel}d6` : q.dados } : {}), fijo: q.fijo, ...('minimo' in q && q.minimo ? { minimo: q.minimo } : {}) } : {}),
       ...(espacio ? { espacio } : {}), ...(def.tipos ? { tipos: def.tipos } : {}), ...(def.ataque ? { soloImpacto: true as const } : {}), ...(def.umbral ? { umbral: def.umbral } : {}),
     };

@@ -6,6 +6,7 @@
 // abajo, con los números de su rasgo. Leído de clases.json, salvo la activación del cañón de 2024, que el compendio no
 // trae (dnd2024.wikidot.com, «Eldritch Cannon», consultado el 2026-12-22).
 
+import { resistenciasDeFamiliar } from './elegirDote';
 import { valorDesafio } from './bestiario';
 import { fichaInvocada, type DatosLanzamiento, type EntradaCriatura, type FichaCompendio } from './compendioCriaturas';
 import { modificacionesDe } from './companeroReanimado';
@@ -397,7 +398,14 @@ function rasgosPorConjuro(p: Personaje, ed: Edicion, conjuro: string, hj: Hoja):
     return {
       opciones: (ops) => (cadena ? ops.map((o) => ({ ...o, vale: (e) => o.vale(e) || (e.edicion === ed && CADENA[ed].includes(e.ficha.nombre)) })) : ops),
       // [5e] «A familiar can't attack», salvo el de la cadena, en vez de uno de tus ataques o con tu adicional
-      ajusta: (x) => {
+      ajusta: (y) => {
+        // [2024] Familiar Friend, Fortified Familiar: «increased by an amount equal to twice your character level»
+        let x = tiene(p, 'familiar friend') && y.ficha.pv ? { ...y, ficha: { ...y.ficha, pv: y.ficha.pv + 2 * p.clases.reduce((n, k) => n + k.nivel, 0), pvDados: undefined } } : y;
+        const resiste = resistenciasDeFamiliar(p.habilidades), fase = tiene(p, 'otherworldly familiar');
+        if (resiste.length || fase) {
+          x = { ...x, ficha: { ...x.ficha, ...(resiste.length ? { resistencias: [x.ficha.resistencias, ...resiste].filter(Boolean).join(', ') } : {}),
+            ...(fase ? { habilidades: [...x.ficha.habilidades, { id: 'phase-walk', nombre: 'Phase Walk', tipo: 'rasgo' as const, descripcion: 'Atraviesa criaturas y objetos como terreno difícil. Si acaba su turno dentro de un objeto, vuelve al último espacio libre.' }] } : {}) } };
+        }
         if (!cadena) return { ...x, sinAtaques: true };
         if (!maestro) return { ...x, orden: { que: 'ataque' } };
         const ficha = structuredClone(x.ficha);

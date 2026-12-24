@@ -4,6 +4,8 @@
 // registro de partida: el mensaje del ataque lleva un botón para tirar su daño (Chat.tsx), y el daño que se
 // tire poco después con esa arma se cuelga de ese mismo mensaje.
 
+import { ajusteDanoConjuro, conAjuste } from '../domain/pasivasDote';
+import { normalizar } from '../domain/actor';
 import type { DOMAttributes, MouseEvent, ReactNode } from 'react';
 import { extrasCondicionales, notaAjusteD20, tiradaAtaque, tiradaDano, type PreparadaArma } from '../domain/ataques';
 import { CASEROS, crearTirada, criticoDe, dadosCriticos, dadosEnMesa, estiloDe, formulaCritica, MAX_DADOS, parsearFormula, QUIEN_DM, textoCritico, totalDados, type AjusteDados, type Modo, type Seleccion } from '../domain/dados';
@@ -82,10 +84,14 @@ export function useTirarSiguiente() {
     const siguiente = siguienteConMarcas(estado, l.quien, l.objetivos?.[0], l.siguiente);
     const pj = estado.personajes.find((x) => x.id === l.quien);
     const quien = { quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj) };
+    const fuente = normalizar(siguiente.motivo.split(' · ')[0]);
+    const esConjuro = !!pj?.habilidades?.some((h) => h.conjuro && normalizar(h.nombre) === fuente);
     // Todos sus tipos a la vez: 1d10 perforante y 1d6 frío, cada uno con su forma de crítico
     const partes = [siguiente, ...(siguiente.mas ?? [])].flatMap((parte) => {
       const f = parsearFormula(parte.formula, CASEROS);
-      return f ? [{ parte, dados: critico ? dadosCriticos(f, parte.crit, reglasMesaDe(estado).critico) : f }] : [];
+      // Las dotes de quien lo lanza (Elemental Adept, Flames of Phlegethos…): pasivasDote.ts
+      const aj = esConjuro ? ajusteDanoConjuro(pj, tipoDeMotivo(parte.motivo)) : undefined;
+      return f ? [{ parte, aj, dados: critico ? dadosCriticos(f, parte.crit, reglasMesaDe(estado).critico) : f }] : [];
     });
     if (!partes.length) return false;
     const juntas = partes.reduce<Seleccion>((s, x) => {
@@ -96,19 +102,21 @@ export function useTirarSiguiente() {
     // Los dados del crítico que no caben en la mesa van como media (dadosCriticos): se dice en el motivo
     const comoMedia = (n?: number) => (n ? ` · ${n} ${n === 1 ? 'dado' : 'dados'} como media` : '');
     // Una sola tirada con un componente por tipo (y su total), si caben en la mesa; si no, una por tipo, como antes
-    if (partes.length > 1 && dadosEnMesa(juntas) <= MAX_DADOS && totalDados(juntas) > 0) {
+    // Con dados que una dote cambia en un tipo y no en otro, cada tipo se tira aparte
+    const mismo = partes.every((x) => x.aj?.origen === partes[0].aj?.origen && x.aj?.minimo === partes[0].aj?.minimo && x.aj?.repetir === partes[0].aj?.repetir);
+    if (mismo && partes.length > 1 && dadosEnMesa(juntas) <= MAX_DADOS && totalDados(juntas) > 0) {
       const d = crearTirada({
         ...quien, seleccion: juntas, modificador: partes.reduce((s, x) => s + x.dados.modificador, 0), minimo: 0,
-        motivo: `${partes[0].parte.motivo}${critico ? ' (crítico)' : ''}${comoMedia(partes.reduce((s, x) => s + ('fuera' in x.dados ? x.dados.fuera ?? 0 : 0), 0))}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+        motivo: conAjuste(`${partes[0].parte.motivo}${critico ? ' (crítico)' : ''}${comoMedia(partes.reduce((s, x) => s + ('fuera' in x.dados ? x.dados.fuera ?? 0 : 0), 0))}`, partes[0].aj).slice(0, 120), ...(partes[0].aj ? { ajusteDados: partes[0].aj } : {}), ...(critico ? { danoCritico: true } : {}),
         partes: partes.map((x) => ({ ...(tipoDeMotivo(x.parte.motivo) ? { tipo: tipoDeMotivo(x.parte.motivo) } : {}), seleccion: x.dados.seleccion, modificador: x.dados.modificador })),
       });
       void tirarYAnotar(d, { respondeA: l.id });
       return true;
     }
-    for (const { parte, dados } of partes) {
+    for (const { parte, dados, aj } of partes) {
       const d = crearTirada({
         ...quien, seleccion: dados.seleccion, modificador: dados.modificador, minimo: 0,
-        motivo: `${parte.motivo}${critico ? ' (crítico)' : ''}${comoMedia('fuera' in dados ? dados.fuera : 0)}`.slice(0, 120), ...(critico ? { danoCritico: true } : {}),
+        motivo: conAjuste(`${parte.motivo}${critico ? ' (crítico)' : ''}${comoMedia('fuera' in dados ? dados.fuera : 0)}`, aj).slice(0, 120), ...(aj ? { ajusteDados: aj } : {}), ...(critico ? { danoCritico: true } : {}),
       });
       void tirarYAnotar(d, { respondeA: l.id });
     }

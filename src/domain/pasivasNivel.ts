@@ -9,6 +9,7 @@ import { EFECTO_ESTELAR } from './circulosDruida';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
 import { nivelDeRasgo } from './mecanicasRasgo';
+import { menteDeHierro } from './pasivasDote';
 import { nota, ventaja } from './piezasRasgo';
 import { equipadoEn, FURIA, MAX_SINTONIZADOS, modificador } from './reglas';
 import { norm } from './texto';
@@ -118,12 +119,18 @@ export function maxSintonizados(e: Estado, personajeId: string): number {
 
 /**
  * El daño no le hace perder la concentración en ese conjuro: Focused Conjuration (conjuración) y Relentless Hunter (Hunter's
- * Mark). `escuela`: la del conjuro, en español como en su ficha.
+ * Mark), y Boon of the Iron Mind con todos. `escuela`: la del conjuro, en español como en su ficha.
  */
-export function concentracionFirme(p: Pick<Personaje, 'habilidades'>, conjuro: string): string | null {
+export function concentracionFirme(p: Pick<Personaje, 'habilidades' | 'efectos'>, conjuro: string): string | null {
+  const hierro = menteDeHierro(p);
+  if (hierro) return hierro;
   const suyo = p.habilidades?.find((h) => h.conjuro && norm(h.nombre) === norm(conjuro));
   const foco = rasgoDe(p, /^focused conjuration$/);
   if (foco && /^conj/.test(norm(suyo?.conjuro?.escuela ?? ''))) return foco.nombre;
+  // [2024] Child of the Sun (el Faerie Fire sin espacio) y Boon of Revelry: «taking damage doesn't break your Concentration on it»
+  if (p.efectos?.some((x) => x.concentracion && x.firme && norm(x.nombre) === norm(conjuro))) return 'Child of the Sun';
+  const fiesta = norm(conjuro) === "otto's irresistible dance" ? p.habilidades?.find((h) => h.tipo === 'dote' && norm(h.nombre) === 'boon of revelry') : undefined;
+  if (fiesta) return fiesta.nombre;
   const caza = rasgoDe(p, /^relentless hunter$/);
   return caza && /^(?:hunter's mark|marca del cazador)$/.test(norm(conjuro)) ? caza.nombre : null;
 }

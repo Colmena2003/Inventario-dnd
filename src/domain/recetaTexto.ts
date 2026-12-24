@@ -3,6 +3,7 @@
 // hechicería…), tira sus dados y pide su salvación; lo demás que haga el rasgo va escrito en la tarjeta, para la mesa.
 // También las reservas de dados: los psiónicos, la Luz sanadora, el Bálsamo de la corte del verano y el Guerrero de los dioses.
 
+import { modsElegidosDote, sustituidoEnDote } from './elegirDote';
 import { ABREV_CAR } from './catalogo';
 import { CLASE_INGLES } from './compendioEfectos';
 import { dadoMonje } from './desarmado';
@@ -12,7 +13,7 @@ import { conEfectoDeRasgo, reglaEfecto, type ContextoRasgo } from './efectosRasg
 import { nivelDruida } from './formaSalvaje';
 import { usosFormaDe } from './formasDruida';
 import { hoja, type Hoja } from './hoja';
-import { dadoPsi, dadoSuperioridad } from './maniobras';
+import { dadoPsi, dadoSuperioridad, reservaSuperioridad } from './maniobras';
 import { nivelDeRasgo } from './mecanicasRasgo';
 import { reglaUsoDe } from './opcionesUso';
 import { bonoCompetencia, nivelTotal } from './reglas';
@@ -67,6 +68,18 @@ function usosDeTexto(u: UsoTexto, x: Contexto): { max: number; recarga: string }
   return { max: Math.max(1, sube ?? calcular(u.usos.max, x).suma), recarga: u.usos.recarga };
 }
 
+/** Los usos que cuenta la regla de una dote (efectosDotes.ts); undefined si no dice nada. Su texto a menudo cuenta los de otro beneficio. */
+function usosDeDote(h: HabilidadPj, ed: Edicion, x: ContextoRasgo) {
+  return h.tipo === 'dote' ? reglaEfecto(h.nombre, ed)?.usos?.(x) : undefined;
+}
+
+/** Los de una dote cuya regla los dice, para ponerlos al día aunque su ficha guarde otros. null: ninguno; undefined: no dice nada. */
+export function usosReglaDote(e: Estado, p: Personaje, h: HabilidadPj) {
+  if (h.tipo !== 'dote') return undefined;
+  const x = contexto(e, p, h);
+  return usosDeDote(h, x.ed, contextoRasgo(e, x));
+}
+
 /** Los usos que su texto le da a este personaje, aunque el rasgo se resuelva por otro lado (los de «al usarlo, elige»). */
 export function usosTextoDe(e: Estado, p: Personaje, h: HabilidadPj): { max: number; recarga: string } | null {
   const u = usoDe(h);
@@ -78,7 +91,7 @@ export function usosTextoDe(e: Estado, p: Personaje, h: HabilidadPj): { max: num
 const DUENO: Record<Exclude<Reserva, 'forma'>, RegExp> = {
   canalizar: /^(?:canalizar divinidad|channel divinity)$/, inspiracion: /^(?:inspiracion bardica|bardic inspiration)/,
   ki: /^(?:ki|puntos? de (?:ki|foco|enfoque|concentracion)|(?:ki|focus) points?|monk's focus|foco del monje)$/, hechiceria: /^(?:puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/,
-  furia: /^(?:furia|rage)$/, superioridad: /^(?:combat superiority|superiority dice|superioridad en combate|dados de superioridad)/, psi: /^(?:psionic power|poder psionico|energia psionica)/,
+  furia: /^(?:furia|rage)$/, superioridad: /^(?:combat superiority|superiority dice|superioridad en combate|dados de superioridad|martial adept$|superior technique$)/, psi: /^(?:psionic power|poder psionico|energia psionica)/,
   aliento: /^(?:second wind|segundo aliento)/,
 };
 const NOMBRE_RESERVA: Record<Reserva, [string, string]> = {
@@ -92,7 +105,7 @@ export type Buscador = (e: Estado, p: Personaje, h: HabilidadPj) => RecetaRasgo 
 
 /** La reserva de la que se paga: el rasgo que la lleva y lo que le queda; null si no está en la ficha. */
 function reservaDe(e: Estado, p: Personaje, r: Exclude<Reserva, 'forma'>, receta: Buscador) {
-  const h = p.habilidades?.find((x) => !x.conjuro && DUENO[r].test(norm(x.nombre)));
+  const h = r === 'superioridad' ? reservaSuperioridad(p)?.h : p.habilidades?.find((x) => !x.conjuro && DUENO[r].test(norm(x.nombre)));
   if (!h) return null;
   const u = receta(e, p, h)?.usos;
   const max = h.usosMax ?? u?.max;
@@ -145,6 +158,9 @@ function recetaDados(h: HabilidadPj, x: Contexto): RecetaRasgo | null {
 const MENTALES: Caracteristica[] = ['int', 'sab', 'car'];
 const CARACTERISTICAS_TODAS: Caracteristica[] = ['fue', 'des', 'con', ...MENTALES];
 
+/** La característica que subió esa dote, si la guarda. */
+const subidaDe = (h: HabilidadPj) => h.modificadores?.map((m) => /^car:(\w+)$/.exec(m.objetivo)?.[1]).find(Boolean) as Caracteristica | undefined;
+
 /** [5e] La CD: la de sus conjuros, 8 + competencia + la característica que diga, o la de su clase si no lanza conjuros. */
 function cdDe(s: NonNullable<UsoTexto['salvacion']>, x: Contexto, h: HabilidadPj, reserva: Reserva | undefined): number | undefined {
   if (typeof s.cd === 'number') return s.cd;
@@ -162,7 +178,7 @@ function cdDe(s: NonNullable<UsoTexto['salvacion']>, x: Contexto, h: HabilidadPj
   // [5e] «The modifier of the ability increased by this feat»: la que subió; si la dote no la guarda, la mejor que pudo subir
   if (h.tipo === 'dote') {
     if (/\b(?:ability|score|spellcasting ability)\b[^.]*\b(?:increased|chose)\b|\bincreased with this feat\b/i.test(h.descripcion ?? '')) {
-      const subida = h.modificadores?.map((m) => /^car:(\w+)$/.exec(m.objetivo)?.[1]).find(Boolean) as Caracteristica | undefined;
+      const subida = subidaDe(h);
       const suyas = subida ? [subida] : /spellcasting ability/i.test(h.descripcion ?? '') ? MENTALES : CARACTERISTICAS_TODAS;
       return Math.max(...suyas.map(de));
     }
@@ -174,16 +190,16 @@ function cdDe(s: NonNullable<UsoTexto['salvacion']>, x: Contexto, h: HabilidadPj
 const ACCION: Record<string, string> = { 'Acción': 'acción', 'Acción adicional': 'acción adicional', 'Reacción': 'reacción' };
 
 /** Los números que necesitan las reglas de efectosRasgo.ts. */
-const contextoRasgo = (e: Estado, x: Contexto): ContextoRasgo => ({
-  e, p: x.p, ed: x.ed, nivel: x.nivel, pb: bonoCompetencia(nivelTotal(x.p)), hj: x.hj, compendioId: x.h.compendioId,
+const contextoRasgo = (e: Estado, x: Contexto, sup?: string): ContextoRasgo => ({
+  e, p: x.p, ed: x.ed, nivel: x.nivel, pb: bonoCompetencia(nivelTotal(x.p)), hj: x.hj, compendioId: x.h.compendioId, ...(x.h.tipo === 'dote' ? { subida: subidaDe(x.h), resistencias: [...(x.h.modificadores ?? []).filter((m) => !sustituidoEnDote(x.h, m)), ...modsElegidosDote(x.h)].filter((m) => m.objetivo === 'resistencia').flatMap((m) => m.texto ?? []) } : {}),
   marcial: dadoMonje(Math.max(1, nivelClase(x.p, /monje|monk/)), x.ed).replace(/^1/, ''), inspiracion: dadoBardo(nivelClase(x.p, /bardo|bard\b/)), psi: dadoPsi(x.nivel),
-  sup: dadoSuperioridad(nivelClase(x.p, /guerrero|fighter/)).replace(/^1/, ''), texto: `${x.h.nombre}\n${x.h.descripcion ?? ''}`,
+  sup: (sup ?? reservaSuperioridad(x.p)?.dado ?? dadoSuperioridad(nivelClase(x.p, /guerrero|fighter/))).replace(/^1/, ''), texto: `${x.h.nombre}\n${x.h.descripcion ?? ''}`,
 });
 
 /** Lo que añade a una maniobra elegida desde Superioridad en combate la regla de su nombre: su efecto, sus PV temporales… */
-export function parcheDeRasgo(e: Estado, p: Personaje, h: HabilidadPj): Partial<OpcionRasgo> {
+export function parcheDeRasgo(e: Estado, p: Personaje, h: HabilidadPj, sup?: string): Partial<OpcionRasgo> {
   const x = contexto(e, p, h);
-  const puesto = reglaEfecto(h.nombre, x.ed)?.pon(contextoRasgo(e, x));
+  const puesto = reglaEfecto(h.nombre, x.ed)?.pon(contextoRasgo(e, x, sup));
   return Array.isArray(puesto) ? {} : puesto ?? {};
 }
 
@@ -220,7 +236,8 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
     return conEfectoDeRasgo({ id: 'texto', objetivos: 'yo', lema: '', usos: suyos, ...(suyos ? { unidad: 'usos' } : { sinUso: true }), opciones: [{ id: 'usar', texto: h.nombre, lema: '', objetivos: 'yo', descripcion: h.descripcion?.split(/\n+/)[0] }] }, h.nombre, cr);
   }
 
-  const usos = usosDeTexto(u, x);
+  const suya = usosDeDote(h, x.ed, cr);
+  const usos = suya !== undefined ? suya : usosDeTexto(u, x);
   const quedan = h.usos ?? h.usosMax ?? usos?.max ?? null;
   let paga: RecetaRasgo['paga'];
   let pagaForma: number | undefined;

@@ -110,7 +110,7 @@ function conEconomia(e: Estado, id: string, n: Economia): Estado {
 }
 
 /** Lo que lleva la acción ya decidido: el forcejeo con sus dados tirados, o contra quién ayuda. */
-export interface ExtraComun { forcejeo?: PlanForcejeo; ayuda?: { id: string; objetivo: string }; /** Se ha escondido, con ese Sigilo. */ escondido?: { total: number; desde: number } }
+export interface ExtraComun { forcejeo?: PlanForcejeo; /** Ya la ha pagado un rasgo (Spell Subterfuge): no gasta nada más. */ pagado?: true; ayuda?: { id: string; objetivo: string }; /** Se ha escondido, con ese Sigilo. */ escondido?: { total: number; desde: number } }
 
 /**
  * Hace una acción común: gasta la acción (o la adicional), apunta lo que cambia del turno y la deja en el registro.
@@ -123,7 +123,7 @@ export function hacerAccionComun(e: Estado, actorId: string, id: IdComun, adicio
   let x = e;
   if (enCombate(e, actorId) && c.suelta !== 'gratis') {
     // Empujar y Agarrar van dentro de la acción de Atacar (como un ataque más del Ataque extra)
-    const pagado = c.ataque && !adicional ? gastarAtaque(e, actorId) : gastar(e, actorId, adicional ? 'adicional' : 'accion');
+    const pagado = extra.pagado ? e : c.ataque && !adicional ? gastarAtaque(e, actorId) : gastar(e, actorId, adicional ? 'adicional' : 'accion');
     const eco: Economia = { ...economiaDe(pagado, actorId) };
     if (id === 'correr') eco.carreras = Math.min(9, (eco.carreras ?? 0) + 1);
     if (id === 'retirarse') eco.retirado = true;

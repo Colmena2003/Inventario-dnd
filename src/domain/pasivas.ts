@@ -69,13 +69,14 @@ export function ajustesPasivas(p: Personaje, ed: Edicion, arma: { pesada: boolea
  *     un enemigo a 5 pies.
  *   · Crossbow Expert: sin desventaja a 5 pies (en 2014, con cualquier ataque a distancia; en 2024, con ballestas).
  *   · Gunner: sin desventaja a 5 pies (cualquier ataque a distancia; solo está en 2014).
+ *   · Bomber: las armas arrojadizas, sin desventaja a larga distancia (solo está en 2024).
  *   · Spell Sniper: los conjuros, sin cobertura media ni de tres cuartos; en 2024, tampoco desventaja a 5 pies.
  */
-export function tiroSinEstorbos(p: Personaje | undefined, ed: Edicion, con: { arma?: string; conjuro?: boolean } = {}): { lejos: boolean; cobertura: boolean; pegado: boolean } {
+export function tiroSinEstorbos(p: Personaje | undefined, ed: Edicion, con: { arma?: string; conjuro?: boolean; lanzada?: boolean } = {}): { lejos: boolean; cobertura: boolean; pegado: boolean } {
   if (!p) return { lejos: false, cobertura: false, pegado: false };
   const tirador = !con.conjuro && tieneDote(p, TIRADOR);
   const francotirador = !!con.conjuro && tieneDote(p, /^(spell sniper|francotirador (?:de conjuros|arcano|magico)|tirador de conjuros)$/);
   const ballesta = tieneDote(p, /^(crossbow expert|experto (?:en|con) ballestas?)$/) && (ed === '2014' || /crossbow|ballesta/i.test(con.arma ?? ''));
   const pistolero = tieneDote(p, /^(gunner|pistolero|artillero)$/);
-  return { lejos: tirador, cobertura: tirador || francotirador, pegado: ((tirador || francotirador) && ed === '2024') || ballesta || pistolero };
+  return { lejos: tirador || (!!con.lanzada && tieneDote(p, /^bomber$/)), cobertura: tirador || francotirador, pegado: ((tirador || francotirador) && ed === '2024') || ballesta || pistolero };
 }

@@ -6,7 +6,7 @@ import { actorDe } from './actor';
 import { norm } from './texto';
 import type { Estado } from './tipos';
 
-export type TipoCriatura = 'humanoide' | 'bestia' | 'muerto viviente' | 'constructo' | 'celestial' | 'elemental' | 'feerico' | 'infernal' | 'aberracion';
+export type TipoCriatura = 'humanoide' | 'bestia' | 'muerto viviente' | 'constructo' | 'celestial' | 'elemental' | 'feerico' | 'infernal' | 'aberracion' | 'monstruosidad';
 
 /** Cómo se dice cada tipo, en inglés (el compendio) y en castellano (lo que escribe el Máster). */
 const NOMBRES: Record<TipoCriatura, RegExp> = {
@@ -19,6 +19,7 @@ const NOMBRES: Record<TipoCriatura, RegExp> = {
   feerico: /\bfey\b|\bfeeric|\bhada/,
   infernal: /\bfiend|\binfernal|\bdemonio|\bdiablo/,
   aberracion: /\baberration|\baberracion/,
+  monstruosidad: /\bmonstrosity|\bmonstruosidad/,
 };
 
 export interface RequisitoTipo {
