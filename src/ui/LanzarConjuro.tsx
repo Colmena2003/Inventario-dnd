@@ -44,6 +44,7 @@ import { alcanceDe, textoArea } from '../domain/alcances';
 import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
+import { alcanceConDotes } from '../domain/pasivasDote';
 import { edicionPj } from '../domain/ediciones';
 import { conReglaConjuro, reglaDeConjuro } from '../domain/efectosConjuro';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
@@ -133,7 +134,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
 
   const enZona = tipoObjetivo === 'punto';
   // Un conjuro de área en el tablero: la plantilla se pone en el mapa y marca sola a quien pilla (mesa/AreaMesa.tsx)
-  const alc = alcanceDe(hechizo.conjuro, hechizo.descripcion);
+  const alc = alcanceConDotes(p, edicionPj(estado, p), hechizo, alcanceDe(hechizo.conjuro, hechizo.descripcion));
   const pedirArea = usePedirArea();
   // Contra enemigos, solo si el área es a quién apunta (no la luz de Producir llama ni el estallido de una hoja)
   // A aliados, una esfera o un cilindro a distancia (Curar heridas en masa): marca a los que pilla, hasta su límite

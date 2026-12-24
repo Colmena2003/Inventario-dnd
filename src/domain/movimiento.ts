@@ -12,6 +12,7 @@ import { edicionDeActor } from './ediciones';
 import type { ZonaDificil } from './escenas';
 import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena } from './fichas';
 import { hoja } from './hoja';
+import { atacadoPorMobile, correSinEstorbos } from './pasivasDote';
 import { rasgoRacial } from './pasivasRaza';
 import { puedeAtaqueOportunidad } from './reacciones';
 import { areasEnEscena, plantillaViva, sinLosSuyos, tocaCasilla, type Plantilla } from './areasMesa';
@@ -111,6 +112,7 @@ export function dificilDe(e: Estado, escenaId: string | undefined, quien?: strin
   // [5e] Earth Walk (genasí de tierra): «You can move across difficult terrain without expending extra movement if you are using your walking speed»
   const pj = quien ? e.personajes.find((p) => p.id === quien) : undefined;
   if (pj && rasgoRacial(pj, /^earth walk$/)) return [];
+  if (pj && economiaDe(e, pj.id).carreras && correSinEstorbos(pj)) return [];
   const pintado = (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
   const areas = areasEnEscena(e, escenaId).filter((x) => x.area.dificil && !(x.area.sigue && x.actorId === quien)
     && (x.area.dificil === 'todos' || (!!quien && sinLosSuyos(e, x.actorId, [quien]).length > 0)));
@@ -187,7 +189,7 @@ export interface Levantarse {
 }
 
 /**
- * [5e, las dos ediciones] Levantarse del suelo cuesta la mitad de la velocidad (5 pies con la dote Atleta). No se puede
+ * [5e, las dos ediciones] Levantarse del suelo cuesta la mitad de la velocidad (5 pies con Athlete u Order's Resilience). No se puede
  * sin ese movimiento, con velocidad 0 o incapacitado. null si no está derribado.
  */
 export function levantarse(e: Estado, actorId: string, modo: Movimiento5e = 'caminar'): Levantarse | null {
@@ -195,7 +197,7 @@ export function levantarse(e: Estado, actorId: string, modo: Movimiento5e = 'cam
   const quitar = a?.condiciones.filter(esDerribado) ?? [];
   if (!a || !quitar.length) return null;
   const base = velocidadesDe(e, actorId).find((v) => v.modo === modo)?.pies ?? 0;
-  const atleta = e.personajes.find((p) => p.id === actorId)?.habilidades?.some((h) => /^(atleta|athlete)$/i.test(h.nombre.trim()));
+  const atleta = e.personajes.find((p) => p.id === actorId)?.habilidades?.some((h) => /^(atleta|athlete|order's resilience)$/i.test(h.nombre.trim()));
   const pies = atleta ? Math.min(5, base) : Math.floor(base / 10) * 5;
   const ed = edicionDeActor(e, actorId);
   const incapaz = a.pvActual <= 0 || a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
@@ -279,7 +281,7 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
   for (const otra of fichasDeEscena(e, f.escenaId)) {
     if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId) || enOtroPlano(e, otra.actorId)) continue;
     if (!o.esDm && !fichaALaVista(e, otra)) continue;
-    if (!puedeAtaqueOportunidad(e, otra.actorId)) continue;
+    if (!puedeAtaqueOportunidad(e, otra.actorId) || atacadoPorMobile(e, f.actorId, otra.actorId)) continue;
     const alcance = alcanceCuerpo(e, otra.actorId);
     const suya = { x: otra.x, y: otra.y, ...casillasDe(e, otra) };
     const dentro = (p: Punto) => distanciaEntre({ x: p.x, y: p.y, ...tam }, suya, regla) <= alcance;

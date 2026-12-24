@@ -25,6 +25,7 @@ import { primerNombre } from './reglas';
 import { incapaz } from './pruebasActor';
 import { PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
 import { tiroSinEstorbos } from './pasivas';
+import { doteDe } from './pasivasDote';
 import { reglasMesaDe } from './reglasMesa';
 import { norm } from './texto';
 import { tipoDeActor, type TipoCriatura } from './tiposCriatura';
@@ -190,6 +191,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // [5e, las dos ediciones] Grappler: «You have advantage on attack rolls against a creature you are grappling»
     const luchador = caza?.habilidades?.find((h) => !h.conjuro && norm(h.nombre) === 'grappler');
     if (luchador && agarradoPor(e, objetivoId)?.origen === yo.id) r.vent.push(luchador.nombre);
+    // [2024] Treacherous Allure: «Advantage on attack rolls against creatures with the Charmed condition»
+    const traicion = caza && ids.has('hechizado') ? doteDe(caza, /^treacherous allure$/) : undefined;
+    if (traicion) r.vent.push(traicion.nombre);
     // Duelo obligado: contra cualquiera que no sea quien le retó
     for (const ef of yo.efectos) if (ef.contra?.desventajaOtros && ef.lanzadorId !== objetivoId) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
@@ -285,7 +289,7 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
   const pies = piesEntre(e, fa, fb);
   const x = escenaPorId(e, escenaId);
   // Lo que sus dotes de tiro quitan de en medio (Sharpshooter, Crossbow Expert, Spell Sniper…)
-  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro });
+  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro, lanzada: !conjuro && (alcance?.cuerpo !== undefined || /dart|dardo/i.test(arma)) });
   let cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
   const alc = alcance ?? { cuerpo: 5 };
   const motivos: string[] = [];

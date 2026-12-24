@@ -13,6 +13,7 @@ import { azar, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, total
 import { regeneraciones } from './pasivasNivel';
 import { plantillaDe } from './plantilla';
 import { anotar } from './registro';
+import { temporalesGanados } from './pasivasDote';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, HabilidadCriatura, Instancia, Personaje } from './tipos';
 
@@ -160,7 +161,7 @@ export function resolverPorTurno(e: Estado, actorId: string, clave: string, tira
     nota = `${x.nombre}: sin efecto este turno`;
   } else {
     const n = Math.max(0, total(tirada));
-    r = x.efecto.temporales ? fijarPvTemporalesActor(r, actorId, Math.max(n, actorDe(r, actorId)?.pvTemporales ?? 0)) : x.efecto.cura ? curarActor(r, actorId, n) : danarActor(r, actorId, n, { tipo: x.efecto.tipoDano, magico: true }).estado;
+    r = x.efecto.temporales ? fijarPvTemporalesActor(r, actorId, Math.max(temporalesGanados(r.personajes.find((q) => q.id === actorId), n), actorDe(r, actorId)?.pvTemporales ?? 0)) : x.efecto.cura ? curarActor(r, actorId, n) : danarActor(r, actorId, n, { tipo: x.efecto.tipoDano, magico: true }).estado;
     nota = `${x.nombre}: ${x.efecto.temporales ? `${n} PV temporales` : x.efecto.cura ? `recupera ${n} PV` : `${n} de daño${x.efecto.tipoDano ? ` ${x.efecto.tipoDano}` : ''}`}`;
   }
   // Una vez por turno

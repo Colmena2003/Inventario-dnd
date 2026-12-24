@@ -41,6 +41,7 @@ import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
 import type { UsoAtajo } from './atajosTirada';
+import { ajusteCura, alcanceConDotes, ajusteDanoConjuro, conAjuste, precisionElfica, resistenciasIgnoradas, temporalesGanados } from './pasivasDote';
 import { nivelTotal, primerNombre } from './reglas';
 import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
 import type {
@@ -186,9 +187,9 @@ function bonosSinSuerte(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>):
  * [5e] Lo que le llega del daño de un conjuro con sus inmunidades, resistencias y vulnerabilidades. Es el mismo cálculo
  * que el del registro o el daño a mano (actor.ts, `ajustarDano`), con el daño mágico: viene de un conjuro.
  */
-export function danoRecibido(h: Pick<Hoja, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, tipo: string | undefined, n: number): number {
+export function danoRecibido(h: Pick<Hoja, 'resistencias' | 'inmunidades' | 'vulnerabilidades'>, tipo: string | undefined, n: number, ignora: readonly string[] = []): number {
   const textos = (xs: { texto: string }[]) => xs.map((x) => x.texto);
-  return ajustarDano({ resistencias: textos(h.resistencias), inmunidades: textos(h.inmunidades), vulnerabilidades: textos(h.vulnerabilidades) }, n, tipo, true, false, true).dano;
+  return ajustarDano({ resistencias: textos(h.resistencias), inmunidades: textos(h.inmunidades), vulnerabilidades: textos(h.vulnerabilidades) }, n, tipo, true, false, true, ignora).dano;
 }
 
 /** [5e] Lo que hace al que supera la salvación: la mitad si lo dice el conjuro; si no, nada. */
@@ -285,7 +286,7 @@ function manada(e: Estado, id: string, objetivoId: string): boolean {
 }
 
 function contraDesde(e: Estado, lanzadorId: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
-  const alc = alcanceDe(h.conjuro, h.descripcion);
+  const alc = alcanceConDotes(e.personajes.find((p) => p.id === lanzadorId), edicionDeActor(e, lanzadorId), h, alcanceDe(h.conjuro, h.descripcion));
   const cac = alc.tipo === 'toque' || alc.tipo === 'personal' || /melee spell attack|ataque de conjuro cuerpo a cuerpo/i.test(h.descripcion ?? '');
   const ap = apuntarArma(e, escenaDe(e, lanzadorId)?.id ?? e.mesa?.activa, lanzadorId, objetivoId, cac ? { cuerpo: alc.pies ?? 5 } : { normal: alc.pies ?? Infinity }, undefined, true);
   return ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ...(ap.ayuda ? { ayuda: ap.ayuda } : {}), cobertura: bonoCobertura(ap.cobertura) } : { ...contraObjetivo(e, objetivoId, { cac, atacante: lanzadorId }), cobertura: 0 };
@@ -518,7 +519,8 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
     if (!prep) { pendientes.push(`Tira ${t.formula} a mano: no cabe en la mesa`); continue; }
     // Curación suprema: los dados de curación salen con su máximo
     const maximo = t.tipo === 'curacion' && !!curaPasiva?.maximizar;
-    const tirada = crearTirada({ ...quien, ...prep }, maximo ? (caras: number) => caras : generar);
+    const ajuste = t.tipo === 'curacion' ? ajusteCura(p, edicionPj(e, p)) : undefined;
+    const tirada = crearTirada({ ...quien, ...prep, ...(ajuste ? { ajusteDados: ajuste } : {}) }, maximo ? (caras: number) => caras : generar);
     plan.dados.push(tirada);
     tiradasTarjeta.push({ tipo: t.tipo, ...(t.etiqueta ? { etiqueta: t.etiqueta } : {}), tirada });
     if (t.tipo === 'curacion') {
@@ -907,7 +909,7 @@ export function prepararLanzamiento(e: Estado, el0: EleccionLanzamiento, generar
       const contra = id ? contraConjuro(e, p.id, id, h) : null;
       const modo = contra ? modoConMapa(undefined, bonos.valorAtaque ? fuentesDeValor(bonos.valorAtaque, prepAtq.modo) : prepAtq.modo, ...fuentesApunte({ vent: contra.vent, motivos: contra.desv })) ?? undefined : prepAtq.modo;
       const { modo: _m, seleccion, ...restoAtq } = prepAtq;
-      const conD20 = seleccion.d20 ? { ...seleccion, d20: modo ? 2 : 1 } : seleccion;
+      const conD20 = seleccion.d20 ? { ...seleccion, d20: modo === 'ventaja' && precisionElfica(p, c.caracteristica ?? hj.conjuros?.car) ? 3 : modo ? 2 : 1 } : seleccion;
       plan.ataques.push({
         ...(id ? { objetivos: [id] } : {}), ...(id && regla ? dejaAtaque(id, i) : {}), ...(id && contra?.cobertura ? { cobertura: { [id]: contra.cobertura } } : {}),
         ...(contra && textoContra(contra) ? { nota: textoContra(contra) } : {}), ...(contra?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(contra?.ayuda ? { ayuda: contra.ayuda } : {}),
@@ -1114,9 +1116,14 @@ function factorDano(d: DanoPendiente, supera: boolean, evasion: boolean, cuidado
 }
 
 export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: string; estilo: ReturnType<typeof estiloDe> }, d: DanoPendiente, generar: (caras: number) => number = azar): PlanDano {
+  // Las dotes de quien lo lanza: resistencias que ignora y dados que repite o no bajan de 2 (pasivasDote.ts). El motivo
+  // empieza por el nombre del conjuro
+  const suyo = e.personajes.find((x) => x.id === quien.quien);
+  const ignora = suyo ? resistenciasIgnoradas(suyo, d.partes[0]?.motivo?.split(' · ')[0] ?? '') : [];
   const tiradas0 = d.partes.flatMap((parte) => {
     const f = parsearFormula(parte.formula, CASEROS);
-    return f ? [{ parte, tirada: crearTirada({ ...quien, seleccion: f.seleccion, modificador: f.modificador, motivo: parte.motivo }, generar) }] : [];
+    const aj = ajusteDanoConjuro(suyo, parte.etiqueta);
+    return f ? [{ parte, tirada: crearTirada({ ...quien, seleccion: f.seleccion, modificador: f.modificador, motivo: conAjuste(parte.motivo, aj), ...(aj ? { ajusteDados: aj } : {}) }, generar) }] : [];
   });
   // Hechizo potenciado: los dados más bajos se repiten antes de que lleguen a la mesa
   const pot = potenciar(tiradas0.map((x) => x.tirada), d.potenciado ?? 0, generar);
@@ -1134,7 +1141,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       const a = actorDe(e, personajeId);
       if (!a) continue;
       const llegan = factorDano(d, supera, evasionDe(e, personajeId))(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
-      const n = suyas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true, false, true).dano, 0);
+      const n = suyas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true, false, true, ignora).dano, 0);
       golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax });
       if (n <= 0) { notas.push(`${a.nombre}: sin daño`); continue; }
       danos.push({ personajeId, n });
@@ -1144,7 +1151,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     const hq = hoja(e, q);
     const evade = evasionDe(e, personajeId);
     const llegan = factorDano(d, supera, evade, cuidado)(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
-    const n = suyas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i]), 0);
+    const n = suyas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i], ignora), 0);
     const quienEs = primerNombre(q.nombre);
     const despues = Math.max(0, q.pvActual - Math.max(0, n - colchon(q)));
     const cdConc = cdPorDano(e, personajeId, n - pvGuarda(q));
@@ -1226,7 +1233,7 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   }
   for (const { personajeId, n } of plan.temporales) {
     const p = r.personajes.find((x) => x.id === personajeId);
-    if (p) r = fijarPvTemporales(r, personajeId, Math.max(p.pvTemporales ?? 0, n));
+    if (p) r = fijarPvTemporales(r, personajeId, Math.max(p.pvTemporales ?? 0, temporalesGanados(p, n)));
     else if (esActor(r, personajeId)) r = fijarPvTemporalesActor(r, personajeId, Math.max(actorDe(r, personajeId)?.pvTemporales ?? 0, n));
   }
   return r;

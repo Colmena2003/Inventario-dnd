@@ -33,6 +33,7 @@ import type { IdCompanero } from './companeros';
 import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turnoDeMas, type ComunDeRasgo } from './economia';
 import { conInvocada } from './invocaciones';
 import { cambiarPv, estaMuerto } from './personajes';
+import { temporalesGanados } from './pasivasDote';
 import { ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
@@ -1015,8 +1016,8 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
   };
   if (plan.pagaForma && plan.gasta > 0) r = cambiarUsosForma(r, p.id, -plan.gasta);
   if (plan.sustituye) r = conPersonaje(r, p.id, (x) => (x.efectos ? { ...x, efectos: x.efectos.filter((y) => !plan.sustituye!.includes(y.nombre)) } : x));
-  if (plan.temporales) r = conPersonaje(r, p.id, (x) => ({ ...x, pvTemporales: Math.max(x.pvTemporales ?? 0, plan.temporales!) }));
-  if (plan.temporalesA) r = conPersonaje(r, plan.objetivoId, (x) => ({ ...x, pvTemporales: Math.max(x.pvTemporales ?? 0, plan.temporalesA!) }));
+  if (plan.temporales) r = conPersonaje(r, p.id, (x) => ({ ...x, pvTemporales: Math.max(x.pvTemporales ?? 0, temporalesGanados(x, plan.temporales!)) }));
+  if (plan.temporalesA) r = conPersonaje(r, plan.objetivoId, (x) => ({ ...x, pvTemporales: Math.max(x.pvTemporales ?? 0, temporalesGanados(x, plan.temporalesA!)) }));
   if (plan.espacio) r = plan.espacio.pacto ? gastarPacto(r, p.id, 1) : gastarEspacio(r, p.id, plan.espacio.nivel, 1);
   // Uno gastado vuelve; si no hay, se crea uno de más (dura hasta el descanso largo)
   if (plan.recuperaEspacio) r = darEspacio(r, p.id, plan.recuperaEspacio);
@@ -1031,7 +1032,7 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo): Estado {
   }
   for (const a of plan.aliados ?? []) {
     if (!r.personajes.some((x) => x.id === a.id)) continue;
-    if (a.temporales) r = conPersonaje(r, a.id, (x) => ({ ...x, pvTemporales: Math.max(x.pvTemporales ?? 0, a.temporales!) }));
+    if (a.temporales) r = conPersonaje(r, a.id, (x) => ({ ...x, pvTemporales: Math.max(x.pvTemporales ?? 0, temporalesGanados(x, a.temporales!)) }));
     if (a.cura) r = cambiarPv(r, a.id, a.cura).estado;
     if (a.efecto) r = aplicarEfecto(r, [a.id], enTurno(a.efecto));
   }

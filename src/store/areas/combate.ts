@@ -223,7 +223,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
      */
     const salvarConcentracion = (p: Personaje, conjuro: string, dano: number, desv?: string) => {
       const cd = cdConcentracion(dano, edicionPj(estado, p));
-      const v = salvacionConcentracion(p, hoja(estado, p));
+      const v = salvacionConcentracion(p, hoja(estado, p), concentracionDe(estado, p.id));
       const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(desv ? { ...v, desv: [...(v.desv ?? []), desv] } : v, `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
       const falla = total(t) < cd;
       void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
