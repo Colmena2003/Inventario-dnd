@@ -2,6 +2,9 @@
 // como fórmulas («1d8+nivel/2», «pb», «@sangre»: formulaCasera.ts) para que suban solos. Lo que hacen los rasgos está en
 // rasgosCaseros.ts y cómo se convierte una clase en una entrada más del compendio, en clasesCaseras.ts. Sin imports.
 
+/** Lo que un rasgo del manual trae ya hecho a la ficha. */
+type DeFicha<K extends 'mecanicas' | 'modificadores' | 'resistenciaVariable'> = import('./tipos').HabilidadPj[K];
+
 export type CarCasera = 'fue' | 'des' | 'con' | 'int' | 'sab' | 'car';
 
 /** «1d8+pb», o por tramos de nivel: «1d6|5:2d6|11:3d6». */
@@ -169,6 +172,10 @@ export interface CaseroEnFicha extends MecanicaCasera {
   dueno?: string;
   /** Es la reserva de un recurso de la clase, no un rasgo que se use. */
   esRecurso?: true;
+  gana?: GanaCasera[];
+  vacio?: true;
+  /** Lo que trae del manual un rasgo al que además se le han añadido piezas. */
+  fijas?: DeFicha<'mecanicas'>;
   /** El nivel lo pone la clase; en un rasgo suelto cuenta el del personaje. */
   rasgo?: string;
 }
@@ -177,15 +184,26 @@ export interface RasgoCasero extends MecanicaCasera {
   id: string;
   nivel: number;
   nombre: string;
+  /** Una línea de ambientación, aparte de la regla: sale en cursiva encima de ella. */
+  sabor?: string;
   descripcion?: string;
   iconoUrl?: string;
   icono?: string;
+  /**
+   * Es un rasgo del manual, con su nombre de allí: la app hace con él lo mismo que en su clase. Lo que el compendio trae con el
+   * rasgo (los de subclase) va aquí para que llegue a la ficha.
+   */
+  delManual?: { de: string; nombre: string; mecanicas?: DeFicha<'mecanicas'>; modificadores?: DeFicha<'modificadores'>; resistenciaVariable?: DeFicha<'resistenciaVariable'> };
   /** «Acción», «Acción adicional», «Reacción». Sin él, no gasta nada. */
   coste?: string;
 }
 
 /** Una columna de la tabla de la clase: su dado de sangre, el daño de su furia… Se nombra en las fórmulas con «@clave». */
 export interface EscalaCasera { id: string; nombre: string; clave: string; valor: FormulaCasera }
+
+/** Lo que llena un recurso sin descansar. */
+export type CuandoGana = 'turno' | 'dano' | 'caida' | 'combate';
+export interface GanaCasera { cuando: CuandoGana; cuanto: FormulaCasera }
 
 /** Puntos, dados o cargas de la clase, con su contador. */
 export interface RecursoCasero {
@@ -195,6 +213,10 @@ export interface RecursoCasero {
   icono?: string;
   max: FormulaCasera;
   recarga: string;
+  /** Se llena jugando, además de con el descanso (ganaRecursos.ts). */
+  gana?: GanaCasera[];
+  /** Empieza a 0 y vuelve a 0 al acabar el combate y al descansar: solo se llena jugando. */
+  vacio?: true;
   desde?: number;
   descripcion?: string;
 }
@@ -209,10 +231,25 @@ export interface EleccionCasera {
   oficial?: { clase: string; eleccion: string };
 }
 
-interface ConRasgos {
+/** Lo que se cuenta de una clase o subclase además de sus reglas. */
+export interface Ambientacion {
+  /** Una frase, como la diría alguien de esa clase. */
+  lema?: string;
+  /** Qué es, en dos o tres líneas. */
+  descripcion?: string;
+  /** De dónde viene, quién la lleva y qué piensa el mundo de ella. */
+  historia?: string;
+  /** Cómo se juega en la mesa. */
+  comoSeJuega?: string;
+  /** Preguntas para quien se haga un personaje de esta clase. */
+  preguntas?: string[];
+  /** Una ilustración apaisada, para su página y su carta. */
+  imagenUrl?: string;
+}
+
+interface ConRasgos extends Ambientacion {
   id: string;
   nombre: string;
-  descripcion?: string;
   iconoUrl?: string;
   icono?: string;
   rasgos: RasgoCasero[];
@@ -232,7 +269,8 @@ export interface MagiaCasera {
   progresion: 'completo' | 'medio' | 'tercio' | 'artifice' | 'pacto' | 'propia';
   /** Por nivel de clase (20 filas), los espacios de cada nivel de conjuro. */
   espacios?: number[][];
-  modo: 'conocidos' | 'preparados' | 'lista';
+  /** `libro`: apunta seis conjuros al empezar y dos más por nivel, y de ellos prepara. */
+  modo: 'conocidos' | 'preparados' | 'lista' | 'libro';
   trucos?: FormulaCasera;
   /** Cuántos conoce o prepara a cada nivel. */
   conjuros?: FormulaCasera;
@@ -255,9 +293,18 @@ export interface ClaseCasera extends ConRasgos {
   magia?: MagiaCasera;
   /** Niveles con mejora de característica o dote. */
   mejoras: number[];
+  /** No tiene subclases. Las que se hubieran escrito se guardan por si vuelve a tenerlas. */
+  sinSubclases?: true;
   nivelSubclase?: number;
   tituloSubclase?: string;
   subclases?: SubclaseCasera[];
+  /** También se puede elegir una subclase del manual de esta clase (su nombre en inglés: «Fighter»). */
+  subclasesDe?: string;
+  /** Lo que hace en el grupo (PAPELES en ambientacionCasera.ts) y lo que cuesta llevarla, de 1 a 3. */
+  papeles?: string[];
+  dificultad?: 1 | 2 | 3;
+  /** El id de la clase del manual de la que se copió: los menús de sus rasgos («Divine Order», «Expertise») siguen valiendo. */
+  copiaDe?: string;
   /**
    * Cuenta como esta clase del manual («Guerrero») para los rasgos oficiales que lleve: con ella, Oleada de acción o Ataque
    * furtivo saben a qué nivel van. Sin ella, no hereda nada aunque se llame parecido.

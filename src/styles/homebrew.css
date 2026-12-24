@@ -191,3 +191,48 @@ button.hb-chapa:hover { border-color: var(--oro); background: var(--fx-cuero-alt
 .hb-galeria button.on { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 20%, var(--fx-cuero)); }
 .hb-galeria img { width: 100%; height: 100%; object-fit: contain; }
 .hb-galeria p { grid-column: 1 / -1; }
+
+/* ── Ambientación, subclases y recursos ── */
+.hb-ambiente { font: 18px/1.6 var(--f-texto); color: var(--fx-marfil); }
+.hb-ambiente > img { display: block; width: 100%; max-height: 380px; margin-bottom: 20px; object-fit: cover; object-position: 50% 30%; clip-path: var(--hb-corte, polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px)); }
+.hb-ambiente blockquote { margin: 0 0 14px; font: italic 24px/1.35 var(--f-texto); color: var(--fx-oro-claro); }
+.hb-ambiente p { margin: 0 0 12px; max-width: 72ch; }
+.hb-ambiente h4 { margin: 22px 0 8px; font: 600 20px var(--f-titulo); color: var(--fx-titulo); }
+.hb-ambiente ul { margin: 0; padding-left: 22px; }
+.hb-ambiente li { margin-bottom: 6px; }
+.hb-ambiente.breve { margin-bottom: 14px; font-size: 16px; line-height: 1.45; }
+.hb-ambiente.breve blockquote { margin-bottom: 8px; font-size: 18px; }
+.cv-historia { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 24px 40px 0; }
+.cv-sub-cab h2 { display: flex; align-items: center; gap: 14px; }
+.cv-sub-cab .hb-ambiente { margin-top: 16px; }
+.hb-papeles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font: 16px var(--f-datos); color: var(--fx-marfil); }
+.hb-papeles span { display: inline-flex; align-items: center; gap: 6px; }
+.hb-papeles img { width: 26px; height: 26px; object-fit: contain; }
+.hb-papeles small { flex-basis: 100%; text-align: center; font: 15px var(--f-datos); color: var(--fx-apagado); }
+.hb-ilustracion .ed-imagen { margin: 0; }
+.hb-ilustracion .subir.con { width: 380px; height: 200px; }
+.hb-ilustracion .subir.con img { width: 100%; height: 100%; object-fit: cover; }
+.hb-discreto { grid-column: 1 / -1; justify-self: start; margin-top: 8px; font-size: 15px; color: var(--fx-apagado); }
+.hb-delmanual { margin-top: 14px; }
+.hb-delmanual-lista { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hb-sep { margin-top: 22px; }
+.hb-subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin-top: 24px; }
+.hb-subs article { position: relative; display: grid; }
+.hb-subs article > .ibtn { position: absolute; top: 8px; right: 8px; z-index: 1; }
+.hb-sub { position: relative; isolation: isolate; min-height: 226px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 20px 18px; border: 1px solid var(--fx-borde-fuerte); background: linear-gradient(180deg, color-mix(in srgb, var(--hb-clase) 18%, var(--fx-cuero)), var(--fx-cuero)); color: var(--fx-marfil); text-align: center; cursor: pointer; clip-path: var(--hb-corte); }
+.hb-sub:hover { border-color: var(--hb-clase); }
+.hb-sub .fondo { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .28; }
+.hb-sub-ic { width: 80px; height: 80px; display: grid; place-items: center; }
+.hb-sub-ic img { width: 100%; height: 100%; object-fit: contain; }
+.hb-sub b { font: 600 20px/1.2 var(--f-titulo); color: var(--fx-titulo); }
+.hb-sub small { font: 15px var(--f-datos); color: var(--fx-apagado); }
+.hb-sub p { margin: 4px 0 0; display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font: italic 16px/1.35 var(--f-texto); }
+.hb-sub.nueva { border-style: dashed; background: none; }
+.hb-sub.nueva svg { fill: var(--fx-oro-claro); }
+.hb-enbarra { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 6px 12px; background: var(--fx-foso); border: 1px solid var(--fx-borde); }
+.hb-enbarra img { width: 28px; height: 28px; object-fit: contain; }
+.hb-enbarra img.gastado { filter: grayscale(1) brightness(.4); opacity: .55; }
+.hb-enbarra b { font: 700 18px var(--fx-cifras); color: var(--fx-oro-claro); }
+.hb-enbarra span { margin-left: 8px; font: 16px var(--f-datos); color: var(--fx-apagado); }
+.hb-pagina { position: absolute; inset: 40px 60px; z-index: 40; display: flex; }
+.hb-pagina > .panel { flex: 1; min-width: 0; }

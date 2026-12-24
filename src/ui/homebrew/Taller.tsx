@@ -4,16 +4,21 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { HABILIDADES, NOMBRE_CAR } from '../../domain/catalogo';
-import { exportarCasera, faltaEnCasera, rasgoCaseroVacio, subclaseCaseraVacia } from '../../domain/clasesCaseras';
+import { aEntradaClase, exportarCasera, faltaEnCasera, rasgoCaseroVacio, subclaseCaseraVacia } from '../../domain/clasesCaseras';
+import { contextoDePrueba, numero } from '../../domain/formulaCasera';
 import type { Catalogo } from '../../domain/progresion';
 import { sinAcentos } from '../../domain/texto';
-import type { CarCasera, ClaseCasera, EleccionCasera, EscalaCasera, MagiaCasera, RasgoCasero, RecursoCasero, SubclaseCasera } from '../../domain/tiposCasero';
+import type { CarCasera, ClaseCasera, EleccionCasera, EscalaCasera, MagiaCasera, RasgoCasero, RecursoCasero, SubclaseCasera, CuandoGana } from '../../domain/tiposCasero';
 import { useEscape } from '../Dialogos';
 import { IconoRasgo } from '../glifos';
 import { UI } from '../iconos';
-import { iconoBg3Archivo } from '../iconosBg3';
+import { iconoBg3Archivo, iconoElegido } from '../iconosBg3';
+import { VistaClase } from '../CompendioClases';
 import { Esquinas, Icono } from '../piezas';
-import { Caja, CampoFormula, Casillas, CasillasCar, Escalas } from './camposCaseros';
+import { tieneAmbiente } from './Ambiente';
+import { Caja, CampoFormula, Casillas, CasillasCar, deEscalas, Escalas } from './camposCaseros';
+import { CamposAmbiente } from './CamposAmbiente';
+import { PartirDeClase, PartirDeSubclase, TraerRasgo } from './DelManual';
 import { EditorRasgo, ImagenCasera, nuevoIdCasero, Recarga } from './EditorRasgo';
 import '../../styles/homebrew.css';
 
@@ -21,7 +26,7 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 
 type Def = ClaseCasera | SubclaseCasera;
 export const esClaseCasera = (c: Def): c is ClaseCasera => 'dadoGolpe' in c;
-type Zona = 'quien' | 'recursos' | 'magia' | 'niveles' | 'subclases';
+type Zona = 'quien' | 'historia' | 'recursos' | 'magia' | 'niveles' | 'subclases';
 type Abierto = { tipo: 'rasgo'; id: string } | { tipo: 'eleccion'; id: string } | { tipo: 'opcion'; de: string; id: string } | null;
 
 const COLORES = ['#c4553d', '#c98a4b', '#d9bd6a', '#7f9d58', '#5fa5a0', '#6c93c0', '#9a72c4', '#c06a94', '#93949c', '#d3b98a'];
@@ -35,7 +40,7 @@ const claveDe = (nombre: string, otras: string[]) => { const b = sinAcentos(nomb
 const ARMADURAS = [{ id: 'ligera', nombre: 'Ligera' }, { id: 'media', nombre: 'Media' }, { id: 'pesada', nombre: 'Pesada' }, { id: 'escudos', nombre: 'Escudos' }];
 const ARMAS = [{ id: 'sencillas', nombre: 'Sencillas' }, { id: 'marciales', nombre: 'Marciales' }];
 
-function Quien({ c, poner, cat, onPreparando }: { c: ClaseCasera; poner: (x: Partial<ClaseCasera>) => void; cat: Catalogo | null; onPreparando: (si: boolean) => void }) {
+function Quien({ c, poner, cat, onPreparando, onCopia }: { c: ClaseCasera; onCopia: (c: ClaseCasera) => void; poner: (x: Partial<ClaseCasera>) => void; cat: Catalogo | null; onPreparando: (si: boolean) => void }) {
   const comp = c.competencias, competencia = (x: Partial<ClaseCasera['competencias']>) => poner({ competencias: { ...comp, ...x } });
   const otras = comp.armas.filter((x) => !ARMAS.some((a) => a.id === x));
   return (
@@ -50,7 +55,6 @@ function Quien({ c, poner, cat, onPreparando }: { c: ClaseCasera; poner: (x: Par
       <Caja titulo="Nombre" ancho={3}><input value={c.nombre} maxLength={60} placeholder="Mago de sangre" onChange={(e) => poner({ nombre: e.target.value })} /></Caja>
       <Caja titulo="Color" ancho={3} grupo><div className="hb-colores" role="radiogroup" aria-label="Color">{COLORES.map((x) => <button key={x} type="button" role="radio" aria-checked={c.color === x} aria-label={x} style={{ '--hb-c': x } as CSSProperties} className={c.color === x ? 'on' : ''} onClick={() => poner({ color: x })} />)}<input type="color" aria-label="Otro color" value={c.color ?? '#c8a24a'} onChange={(e) => poner({ color: e.target.value })} /></div></Caja>
       <Caja titulo="Su emblema" ancho={6} grupo><ImagenCasera titulo="Emblema de la clase" x={c} onCambio={poner} onPreparando={onPreparando} /></Caja>
-      <Caja titulo="Qué es" ancho={6}><textarea rows={3} maxLength={4000} value={c.descripcion ?? ''} placeholder="En dos líneas, para quien la vea en la lista de clases" onChange={(e) => poner({ descripcion: e.target.value || undefined })} /></Caja>
       <Caja titulo="Dado de golpe" ancho={3} grupo><Casillas una titulo="Dado de golpe" valor={[c.dadoGolpe]} opciones={DADOS.map((d) => ({ id: d, nombre: `d${d}` }))} onCambio={([d]) => poner({ dadoGolpe: d as ClaseCasera['dadoGolpe'] })} /></Caja>
       <Caja titulo="Característica principal" ancho={3} grupo><CasillasCar una titulo="Característica principal" valor={[c.principal]} onCambio={([principal]) => poner({ principal })} /></Caja>
       <Caja titulo="Salvaciones" ancho={3} grupo ayuda="Las del manual llevan dos; tú decides."><CasillasCar titulo="Salvaciones" valor={c.salvaciones} onCambio={(salvaciones) => poner({ salvaciones })} /></Caja>
@@ -69,6 +73,7 @@ function Quien({ c, poner, cat, onPreparando }: { c: ClaseCasera; poner: (x: Par
       <Caja titulo="Usa rasgos de una clase del manual" ancho={3} ayuda="Si le pones un rasgo oficial por su nombre en inglés (Action Surge, Sneak Attack…), funciona como en esa clase, a tu nivel.">
         <select value={c.cuentaComo ?? ''} onChange={(e) => poner({ cuentaComo: e.target.value || undefined })}><option value="">Ninguna: todo es suyo</option>{cat?.clases.filter((x) => !x.casera).map((x) => <option key={x.id} value={x.nombre}>{x.nombre}</option>)}</select>
       </Caja>
+      {!c.rasgos.length && !c.elecciones?.length && <PartirDeClase c={c} cat={cat} onCopia={onCopia} />}
     </div>
   );
 }
@@ -80,6 +85,14 @@ function ListaTexto({ valor, onCambio, titulo, ejemplo }: { valor: string[]; onC
 }
 
 // ── Recursos y tabla ───────────────────────────────────────────────
+
+const GANA: { id: CuandoGana; nombre: string }[] = [{ id: 'turno', nombre: 'Al empezar tu turno' }, { id: 'dano', nombre: 'Al recibir daño' }, { id: 'caida', nombre: 'Al caer un enemigo en tu turno' }, { id: 'combate', nombre: 'Al empezar el combate' }];
+
+/** El recurso como en la barra de la mesa: su icono repetido, con alguno gastado. */
+function EnLaBarra({ r, escalas }: { r: RecursoCasero; escalas: EscalaCasera[] }) {
+  const max = numero(r.max, contextoDePrueba(5, deEscalas(escalas))), src = r.iconoUrl ?? iconoElegido(r.icono) ?? iconoBg3Archivo('channel-divinity-charges') ?? '', quedan = r.vacio ? 0 : Math.max(0, max - 1);
+  return <div className="hb-enbarra">{max > 6 ? <><img src={src} alt="" /><b>{quedan}</b></> : Array.from({ length: max }, (_, i) => <img key={i} src={src} alt="" className={i >= quedan ? 'gastado' : ''} />)}<span>{r.nombre || 'Sin nombre'}</span></div>;
+}
 
 function Recursos({ c, poner, onPreparando }: { c: Def; poner: (x: Partial<Def>) => void; onPreparando: (si: boolean) => void }) {
   const recursos = c.recursos ?? [], escalas = c.escalas ?? [];
@@ -93,10 +106,17 @@ function Recursos({ c, poner, onPreparando }: { c: Def; poner: (x: Partial<Def>)
           <div key={r.id} className="hb-pieza">
             <div className="hb-rejilla">
               <Caja titulo="Nombre" ancho={3}><input value={r.nombre} maxLength={60} placeholder="Gotas de sangre" onChange={(e) => fijar({ ...r, nombre: e.target.value })} /></Caja>
-              <Caja titulo="Vuelven con" ancho={2} grupo><Recarga valor={r.recarga} onCambio={(recarga) => fijar({ ...r, recarga })} /></Caja>
+              <Caja titulo="Vuelven con" ancho={2} grupo><Recarga vacio={r.vacio} valor={r.recarga} onCambio={(recarga) => fijar({ ...r, recarga })} /></Caja>
               <Caja titulo="Desde nivel"><input type="number" min={1} max={20} value={r.desde ?? 1} onChange={(e) => fijar({ ...r, desde: Number(e.target.value) > 1 ? Math.min(20, Number(e.target.value)) : undefined })} /></Caja>
               <Caja titulo="Cuántos tiene" ancho={6} grupo><CampoFormula numero titulo="Cuántos tiene" valor={r.max} ejemplo="nivel, pb, nivel+1…" onCambio={(max) => fijar({ ...r, max })} /></Caja>
-              <Caja titulo="Su icono" ancho={6} grupo><ImagenCasera titulo={`Icono de ${r.nombre || 'el recurso'}`} x={r} onCambio={(x) => fijar({ ...r, ...x })} onPreparando={onPreparando} /></Caja>
+              <Caja titulo="Se llena jugando" ancho={6} grupo ayuda="Se suma solo y queda en el registro.">
+                {(r.gana ?? []).map((g, i) => <div key={i} className="hb-par"><select aria-label="Cuándo gana" value={g.cuando} onChange={(e) => fijar({ ...r, gana: r.gana!.map((y, j) => (j === i ? { ...y, cuando: e.target.value as CuandoGana } : y)) })}>{GANA.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select><span>gana</span><CampoFormula numero titulo="Cuánto gana" valor={g.cuanto} onCambio={(cuanto) => fijar({ ...r, gana: r.gana!.map((y, j) => (j === i ? { ...y, cuanto } : y)) })} /><button type="button" className="ibtn" aria-label="Quitar" onClick={() => { const l = r.gana!.filter((_, j) => j !== i); fijar({ ...r, gana: l.length ? l : undefined }); }}><Icono d={UI.cruz} size={12} /></button></div>)}
+                <div className="hb-fichas">{GANA.filter((x) => !r.gana?.some((g) => g.cuando === x.id)).map((x) => <button key={x.id} type="button" onClick={() => fijar({ ...r, gana: [...(r.gana ?? []), { cuando: x.id, cuanto: '1' }] })}>+ {x.nombre}</button>)}</div>
+                <label className="hb-si"><input type="checkbox" checked={!!r.vacio} onChange={(e) => fijar({ ...r, vacio: e.target.checked || undefined })} />Empieza vacío, y se vacía al acabar el combate y al descansar</label>
+              </Caja>
+              <Caja titulo="Su icono" ancho={6} grupo ayuda="Un PNG sin fondo queda tal cual, sin marco."><ImagenCasera titulo={`Icono de ${r.nombre || 'el recurso'}`} x={r} onCambio={(x) => fijar({ ...r, ...x })} onPreparando={onPreparando} /></Caja>
+              <Caja titulo="Qué es" ancho={3}><input value={r.descripcion ?? ''} maxLength={600} placeholder="La sangre que has guardado para luego" onChange={(e) => fijar({ ...r, descripcion: e.target.value || undefined })} /></Caja>
+              <Caja titulo="Así sale en la barra, a nivel 5" ancho={3} grupo><EnLaBarra r={r} escalas={escalas} /></Caja>
             </div>
             <button type="button" className="enlace" onClick={() => poner({ recursos: recursos.filter((x) => x.id !== r.id) })}>Quitar este recurso</button>
           </div>
@@ -126,7 +146,7 @@ const PROGRESIONES: { id: MagiaCasera['progresion'] | 'no'; nombre: string; titu
   { id: 'no', nombre: 'No lanza', titulo: 'Sin conjuros de clase' }, { id: 'completo', nombre: 'Completo', titulo: 'Como el mago: hasta nivel 9' }, { id: 'medio', nombre: 'Medio', titulo: 'Como el paladín: hasta nivel 5' },
   { id: 'tercio', nombre: 'Un tercio', titulo: 'Como el Eldritch Knight: hasta nivel 4' }, { id: 'pacto', nombre: 'De pacto', titulo: 'Como el brujo: pocos, y vuelven con un descanso corto' }, { id: 'propia', nombre: 'A mi manera', titulo: 'Escribes tú los espacios de cada nivel' },
 ];
-const MODOS: { id: MagiaCasera['modo']; nombre: string; titulo: string }[] = [{ id: 'conocidos', nombre: 'Los aprende', titulo: 'Como el bardo: conoce unos cuantos' }, { id: 'preparados', nombre: 'Los prepara', titulo: 'Como el clérigo de 2024' }, { id: 'lista', nombre: 'Toda la lista', titulo: 'Tiene todos los de su lista y prepara cada día' }];
+const MODOS: { id: MagiaCasera['modo']; nombre: string; titulo: string }[] = [{ id: 'conocidos', nombre: 'Los aprende', titulo: 'Como el bardo: conoce unos cuantos' }, { id: 'preparados', nombre: 'Los prepara', titulo: 'Como el clérigo de 2024' }, { id: 'lista', nombre: 'Toda la lista', titulo: 'Tiene todos los de su lista y prepara cada día' }, { id: 'libro', nombre: 'Con un libro', titulo: 'Como el mago: apunta seis al empezar y dos más por nivel, y prepara de los que tiene' }];
 
 function Magia({ c, poner, cat }: { c: ClaseCasera; poner: (x: Partial<ClaseCasera>) => void; cat: Catalogo | null }) {
   const m = c.magia, fijar = (x: Partial<MagiaCasera>) => poner({ magia: { ...m!, ...x } });
@@ -177,16 +197,19 @@ function Magia({ c, poner, cat }: { c: ClaseCasera; poner: (x: Partial<ClaseCase
 const ICONO_ELECCION = 'inspiration-point';
 const caraRasgo = (r: { nombre: string; iconoUrl?: string; icono?: string }) => <IconoRasgo h={{ nombre: r.nombre, tipo: 'homebrew', ...(r.iconoUrl ? { iconoUrl: r.iconoUrl } : {}), ...(r.icono ? { icono: r.icono } : {}) }} tam={34} />;
 
-function Niveles({ c, poner, onAbrir, resalta, minimo }: { c: Def; poner: (x: Partial<ClaseCasera>) => void; onAbrir: (a: Abierto) => void; resalta?: number; minimo: number }) {
+function Niveles({ c, poner, onAbrir, resalta, minimo, cat }: { cat: Catalogo | null; c: Def; poner: (x: Partial<ClaseCasera>) => void; onAbrir: (a: Abierto) => void; resalta?: number; minimo: number }) {
   const clase = esClaseCasera(c) ? c : null, aqui = useRef<HTMLLIElement>(null);
   useEffect(() => { aqui.current?.scrollIntoView({ block: 'start' }); }, []);
   const nuevo = (nivel: number) => { const r = rasgoCaseroVacio(nuevoIdCasero, nivel); poner({ rasgos: [...c.rasgos, r] }); onAbrir({ tipo: 'rasgo', id: r.id }); };
   const eleccion = (nivel: number) => { const x: EleccionCasera = { id: nuevoIdCasero(), nombre: '', porNivel: { [nivel]: 1 }, opciones: [] }; poner({ elecciones: [...(c.elecciones ?? []), x] }); onAbrir({ tipo: 'eleccion', id: x.id }); };
+  // Con el primero que se trae, la clase cuenta como aquella: si no, el rasgo no sabría a qué nivel va
+  const traer = (r: RasgoCasero, de: string) => poner({ rasgos: [...c.rasgos, { ...r, nivel: Math.max(minimo, r.nivel) }], ...(clase && !clase.cuentaComo ? { cuentaComo: de } : {}) });
   return (
+    <>
     <ol className="hb-niveles">
       {NIVELES.filter((n) => n >= minimo).map((n) => {
         const suyos = c.rasgos.filter((r) => r.nivel === n), elige = (c.elecciones ?? []).flatMap((x) => { const antes = Math.max(0, ...Object.entries(x.porNivel).filter(([k]) => Number(k) < n).map(([, v]) => v)), van = (x.porNivel[n] ?? 0) - antes; return van > 0 ? [{ x, van }] : []; });
-        const mejora = clase?.mejoras.includes(n), sub = clase?.nivelSubclase === n;
+        const mejora = clase?.mejoras.includes(n), conSubs = !!clase && !clase.sinSubclases && !!(clase.subclases?.length || clase.subclasesDe), sub = conSubs && (clase.nivelSubclase ?? 3) === n;
         return (
           <li key={n} ref={n === resalta ? aqui : undefined} className={`${suyos.length || elige.length || mejora || sub ? '' : 'nada'} ${n === resalta ? 'resalta' : ''}`}>
             <b className="hb-n">{n}</b>
@@ -194,18 +217,20 @@ function Niveles({ c, poner, onAbrir, resalta, minimo }: { c: Def; poner: (x: Pa
               {suyos.map((r) => <button key={r.id} type="button" className="hb-chapa" onClick={() => onAbrir({ tipo: 'rasgo', id: r.id })}>{caraRasgo(r)}<span>{r.nombre || 'Sin nombre'}<small>{r.coste ?? (r.pasivas || r.ataques || r.golpes ? 'Siempre puesto' : r.acciones ? 'Se usa' : 'Texto')}</small></span></button>)}
               {elige.map(({ x, van }) => <button key={x.id} type="button" className="hb-chapa elige" onClick={() => onAbrir({ tipo: 'eleccion', id: x.id })}><img src={iconoBg3Archivo(ICONO_ELECCION) ?? iconoBg3Archivo('proficiency') ?? ''} alt="" /><span>{x.nombre || 'Elección'}<small>Elige {van}{x.porNivel[n] !== van ? ' más' : ''}</small></span></button>)}
               {mejora && <span className="hb-chapa fija">Mejora de característica o dote<button type="button" aria-label={`Quitar la mejora del nivel ${n}`} title="Quitar" onClick={() => poner({ mejoras: clase!.mejoras.filter((x) => x !== n) })}>×</button></span>}
-              {sub && <span className="hb-chapa fija">Elige subclase<button type="button" aria-label="Quitar la subclase" title="Quitar" onClick={() => poner({ nivelSubclase: undefined })}>×</button></span>}
+              {sub && <span className="hb-chapa fija">Elige {clase!.tituloSubclase || 'subclase'}</span>}
               <span className="hb-mas">
                 <button type="button" onClick={() => nuevo(n)}>+ Rasgo</button>
                 <button type="button" onClick={() => eleccion(n)}>+ A elegir</button>
                 {clase && !mejora && <button type="button" onClick={() => poner({ mejoras: [...clase.mejoras, n].sort((a, b) => a - b) })}>+ Mejora</button>}
-                {clase && !sub && !!clase.subclases?.length && <button type="button" onClick={() => poner({ nivelSubclase: n })}>Subclase aquí</button>}
+                {conSubs && !sub && <button type="button" onClick={() => poner({ nivelSubclase: n })}>Subclase aquí</button>}
               </span>
             </div>
           </li>
         );
       })}
     </ol>
+    <TraerRasgo cat={cat} onTraer={traer} />
+    </>
   );
 }
 
@@ -237,11 +262,51 @@ function CamposEleccion({ x, onCambio, onOpcion, cat }: { x: EleccionCasera; onC
   );
 }
 
+// ── Subclases ──────────────────────────────────────────────────────
+
+function Subclases({ c, poner, cat, onAbrir }: { c: ClaseCasera; poner: (x: Partial<ClaseCasera>) => void; cat: Catalogo | null; onAbrir: (s: SubclaseCasera) => void }) {
+  const subs = c.subclases ?? [], tiene = !c.sinSubclases;
+  return (
+    <div className="hb-hoja">
+      <div className="hb-modos" role="radiogroup" aria-label="Si tiene subclases">
+        {([[true, 'Con subclases', 'Al llegar a su nivel se elige una, con sus propios rasgos, recursos e icono.', 'generic-feature'], [false, 'Sin subclases', 'Todos los de esta clase ganan lo mismo. Las que hayas escrito se guardan.', 'level-up']] as const).map(([si, t, x, ic]) => (
+          <button key={t} type="button" role="radio" aria-checked={tiene === si} className={tiene === si ? 'on' : ''} onClick={() => poner({ sinSubclases: si ? undefined : true })}><img src={iconoBg3Archivo(ic) ?? ''} alt="" /><span><b>{t}</b><small>{x}</small></span></button>
+        ))}
+      </div>
+      {tiene && (
+        <>
+          <div className="hb-rejilla hb-sep">
+            <Caja titulo="Se elige a nivel"><input type="number" min={1} max={20} value={c.nivelSubclase ?? ''} placeholder="3" onChange={(e) => poner({ nivelSubclase: e.target.value ? Math.min(20, Math.max(1, Number(e.target.value))) : undefined })} /></Caja>
+            <Caja titulo="Cómo se llaman" ancho={2}><input value={c.tituloSubclase ?? ''} maxLength={60} placeholder="Linaje, Senda, Orden…" onChange={(e) => poner({ tituloSubclase: e.target.value || undefined })} /></Caja>
+            <Caja titulo="Y también las del manual de" ancho={3} ayuda={c.subclasesDe && !c.cuentaComo ? 'Para que sus números suban, di en «Quién es» que usa los rasgos de esa clase.' : undefined}>
+              <select value={c.subclasesDe ?? ''} onChange={(e) => poner({ subclasesDe: e.target.value || undefined })}><option value="">Ninguna: solo las mías</option>{cat?.clases.filter((x) => !x.casera).map((x) => <option key={x.id} value={x.ingles}>{x.nombre}</option>)}</select>
+            </Caja>
+          </div>
+          <div className="hb-subs">
+            {subs.map((s) => (
+              <article key={s.id}>
+                <button type="button" className="hb-sub" onClick={() => onAbrir(s)}>
+                  {s.imagenUrl && <img className="fondo" src={s.imagenUrl} alt="" />}
+                  <span className="hb-sub-ic"><IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', iconoUrl: s.iconoUrl, icono: s.icono }} tam={76} /></span>
+                  <b>{s.nombre}</b><small>{plural(s.rasgos.length, 'rasgo', 'rasgos')}</small>
+                  {(s.lema || s.descripcion) && <p>{s.lema || s.descripcion}</p>}
+                </button>
+                <button type="button" className="ibtn" aria-label={`Quitar ${s.nombre}`} title="Quitar" onClick={() => poner({ subclases: subs.filter((x) => x.id !== s.id) })}><Icono d={UI.papelera} size={13} /></button>
+              </article>
+            ))}
+            <button type="button" className="hb-sub nueva" onClick={() => onAbrir(subclaseCaseraVacia(nuevoIdCasero))}><Icono d={UI.mas} size={30} /><b>Añadir una subclase</b></button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ── El taller ──────────────────────────────────────────────────────
 
 const ZONAS: Record<Zona, { nombre: string; icono: string }> = {
   quien: { nombre: 'Quién es', icono: 'abilities' }, recursos: { nombre: 'Recursos y tabla', icono: 'channel-divinity-charges' }, magia: { nombre: 'Conjuros', icono: 'book-of-ancient-secrets' },
-  niveles: { nombre: 'Niveles y rasgos', icono: 'level-up' }, subclases: { nombre: 'Subclases', icono: 'generic-feature' },
+  historia: { nombre: 'Ambientación', icono: 'book-tome-c-item' }, niveles: { nombre: 'Niveles y rasgos', icono: 'level-up' }, subclases: { nombre: 'Subclases', icono: 'generic-feature' },
 };
 
 export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, accion = 'Guardar', onGuardar, onCerrar }: {
@@ -267,6 +332,7 @@ export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, ac
     const e = inicial.elecciones?.find((x) => x.opciones.some((o) => o.id === abre));
     return e ? { tipo: 'opcion', de: e.id, id: abre } : null;
   });
+  const [pagina, setPagina] = useState(false);
   const [sub, setSub] = useState<SubclaseCasera | null>(() => (abre && esClaseCasera(inicial) && inicial.subclases?.find((s) => [...s.rasgos, ...(s.recursos ?? []), ...(s.elecciones ?? []).flatMap((x) => x.opciones)].some((x) => x.id === abre)) || null));
   const [saliendo, setSaliendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -274,7 +340,7 @@ export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, ac
   const [preparando, setPreparando] = useState(false);
   const clase = esClaseCasera(c) ? c : null, tocado = c !== inicial;
   const poner = (x: Partial<ClaseCasera>) => { setError(null); setCopiado(false); setC((y) => ({ ...y, ...x }) as Def); };
-  const cerrar = () => { if (sub) return; if (saliendo) setSaliendo(false); else if (abierto) volver(); else if (tocado) setSaliendo(true); else onCerrar(); };
+  const cerrar = () => { if (sub) return; if (pagina) { setPagina(false); return; } if (saliendo) setSaliendo(false); else if (abierto) volver(); else if (tocado) setSaliendo(true); else onCerrar(); };
   useEscape(cerrar);
   const falta = useMemo(() => faltaEnCasera(c, otras, madre), [c, otras, madre]);
   const escalas = useMemo(() => [...(madre?.escalas ?? []), ...(c.escalas ?? [])], [madre, c.escalas]), recursos = useMemo(() => [...(madre?.recursos ?? []), ...(c.recursos ?? [])], [madre, c.recursos]);
@@ -297,38 +363,26 @@ export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, ac
   };
   const guardar = () => { if (falta.length) { setError(falta[0]); return; } const m = onGuardar({ ...c, nombre: c.nombre.trim() } as Def); if (m) setError(m); };
   const copiar = async () => { try { await navigator.clipboard.writeText(exportarCasera(c)); setCopiado(true); } catch { setError('El navegador no deja copiar'); } };
-  const zonas: Zona[] = clase ? ['quien', 'niveles', 'recursos', 'magia', 'subclases'] : ['quien', 'niveles', 'recursos'];
-  const cuenta: Partial<Record<Zona, string>> = { niveles: `${c.rasgos.length} ${c.rasgos.length === 1 ? 'rasgo' : 'rasgos'}`, recursos: [c.recursos?.length && plural(c.recursos.length, 'recurso', 'recursos'), c.escalas?.length && plural(c.escalas.length, 'columna', 'columnas')].filter(Boolean).join(', ') || 'Ninguno', magia: clase?.magia ? PROGRESIONES.find((p) => p.id === clase.magia!.progresion)!.nombre : 'No lanza', subclases: clase?.subclases?.length ? clase.subclases.map((s) => s.nombre).join(', ') : 'Ninguna', quien: clase ? `d${clase.dadoGolpe} · ${NOMBRE_CAR[clase.principal]}` : 'Nombre y emblema' };
+  const zonas: Zona[] = clase ? ['quien', 'historia', 'niveles', 'recursos', 'magia', 'subclases'] : ['quien', 'historia', 'niveles', 'recursos'];
+  const cuenta: Partial<Record<Zona, string>> = { niveles: `${c.rasgos.length} ${c.rasgos.length === 1 ? 'rasgo' : 'rasgos'}`, recursos: [c.recursos?.length && plural(c.recursos.length, 'recurso', 'recursos'), c.escalas?.length && plural(c.escalas.length, 'columna', 'columnas')].filter(Boolean).join(', ') || 'Ninguno', magia: clase?.magia ? PROGRESIONES.find((p) => p.id === clase.magia!.progresion)!.nombre : 'No lanza', subclases: !clase || clase.sinSubclases ? 'No tiene' : [...(clase.subclases ?? []).map((s) => s.nombre), ...(clase.subclasesDe ? ['las del manual'] : [])].join(', ') || 'Ninguna', historia: c.lema?.trim() || (tieneAmbiente(c) ? 'Escrita' : 'Sin escribir'), quien: clase ? `d${clase.dadoGolpe} · ${NOMBRE_CAR[clase.principal]}` : 'Nombre y emblema' };
   const minimo = 1;
 
   let centro: ReactNode;
   if (rasgo) centro = <EditorRasgo key={rasgo.id} r={rasgo} cat={cat} recursos={recursos} minimo={minimo} onPreparando={setPreparando} onCambio={fijarRasgo} pie={<div className="hb-acciones"><button type="button" className="btn sec" onClick={duplicar}>Duplicar</button><button type="button" className="btn sec hb-peligro" onClick={borrar}>Borrar</button></div>} />;
   else if (eleccion) centro = <><CamposEleccion key={eleccion.id} x={eleccion} cat={cat} onCambio={(x) => poner({ elecciones: conId(c.elecciones, x) })} onOpcion={(id) => setAbierto({ tipo: 'opcion', de: eleccion.id, id })} /><div className="hb-acciones"><button type="button" className="btn sec hb-peligro" onClick={borrar}>Borrar esta elección</button></div></>;
-  else if (zona === 'quien') centro = clase ? <Quien c={clase} poner={poner} cat={cat} onPreparando={setPreparando} /> : (
+  else if (zona === 'quien') centro = clase ? <Quien c={clase} poner={poner} cat={cat} onPreparando={setPreparando} onCopia={(x) => setC(x)} /> : (
     <div className="hb-rejilla hb-hoja">
       <Caja titulo="Nombre" ancho={6}><input value={c.nombre} maxLength={60} autoFocus={!c.nombre} placeholder="Senda del cuervo" onChange={(e) => poner({ nombre: e.target.value })} /></Caja>
-      <Caja titulo="Su emblema" ancho={6} grupo><ImagenCasera titulo="Emblema de la subclase" x={c} onCambio={poner} onPreparando={setPreparando} /></Caja>
-      <Caja titulo="Qué es" ancho={6}><textarea rows={4} maxLength={4000} value={c.descripcion ?? ''} onChange={(e) => poner({ descripcion: e.target.value || undefined })} /></Caja>
+      <Caja titulo="Su icono" ancho={6} grupo><ImagenCasera titulo="Icono de la subclase" x={c} onCambio={poner} onPreparando={setPreparando} /></Caja>
+      <Caja titulo="Qué es" ancho={6}><textarea rows={3} maxLength={4000} value={c.descripcion ?? ''} placeholder="Dos o tres líneas para quien la vea al elegir subclase" onChange={(e) => poner({ descripcion: e.target.value || undefined })} /></Caja>
+      {!c.rasgos.length && !c.elecciones?.length && <PartirDeSubclase s={c as SubclaseCasera} cat={cat} onCopia={(s) => setC(s)} />}
     </div>
   );
+  else if (zona === 'historia') centro = <CamposAmbiente c={c} poner={poner} onPreparando={setPreparando} />;
   else if (zona === 'recursos') centro = <Recursos c={c} poner={poner as (x: Partial<Def>) => void} onPreparando={setPreparando} />;
   else if (zona === 'magia' && clase) centro = <Magia c={clase} poner={poner} cat={cat} />;
-  else if (zona === 'niveles') centro = <Niveles c={c} poner={poner} onAbrir={setAbierto} resalta={nivel} minimo={minimo} />;
-  else if (clase) centro = (
-    <div className="hb-hoja">
-      <section>
-        <h4>Subclases<small>Cada una con sus propios rasgos, recursos y elecciones. Se elige una al llegar a su nivel.</small></h4>
-        <div className="hb-rejilla">
-          <Caja titulo="Se elige a nivel" ancho={2}><input type="number" min={1} max={20} value={clase.nivelSubclase ?? ''} placeholder="3" onChange={(e) => poner({ nivelSubclase: e.target.value ? Math.min(20, Math.max(1, Number(e.target.value))) : undefined })} /></Caja>
-          <Caja titulo="Cómo se llaman" ancho={4}><input value={clase.tituloSubclase ?? ''} maxLength={60} placeholder="Linaje, Senda, Orden…" onChange={(e) => poner({ tituloSubclase: e.target.value || undefined })} /></Caja>
-        </div>
-        <div className="hb-opciones"><div>
-          {(clase.subclases ?? []).map((s) => <span key={s.id} className="hb-chapa-par"><button type="button" className="hb-chapa" onClick={() => setSub(s)}>{caraRasgo(s)}<span>{s.nombre}<small>{s.rasgos.length} {s.rasgos.length === 1 ? 'rasgo' : 'rasgos'}</small></span></button><button type="button" className="ibtn" aria-label={`Quitar ${s.nombre}`} title="Quitar" onClick={() => poner({ subclases: clase.subclases!.filter((x) => x.id !== s.id) })}><Icono d={UI.papelera} size={13} /></button></span>)}
-          <button type="button" className="btn sec hb-anadir" onClick={() => setSub(subclaseCaseraVacia(nuevoIdCasero))}><Icono d={UI.mas} size={14} />Añadir una subclase</button>
-        </div></div>
-      </section>
-    </div>
-  );
+  else if (zona === 'niveles') centro = <Niveles cat={cat} c={c} poner={poner} onAbrir={setAbierto} resalta={nivel} minimo={minimo} />;
+  else if (clase) centro = <Subclases c={clase} poner={poner} cat={cat} onAbrir={setSub} />;
   const camino = rasgo ? (abierto?.tipo === 'opcion' ? [eleccion!.nombre || 'Elección', rasgo.nombre || 'Opción nueva'] : [rasgo.nombre || 'Rasgo nuevo']) : eleccion ? [eleccion.nombre || 'Elección nueva'] : [];
 
   return (
@@ -360,6 +414,7 @@ export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, ac
           ) : (
             <>
               <button type="button" className="btn sec" disabled={!c.nombre.trim()} title="Un texto que se pega en «Traer una» de otra campaña" onClick={() => void copiar()}>{copiado ? 'Copiada' : 'Copiar para compartir'}</button>
+              {clase && cat && <button type="button" className="btn sec" disabled={!c.nombre.trim()} onClick={() => setPagina(true)}>Ver su página</button>}
               <span style={{ flex: 1 }} />
               {error && <span className="ed-error" role="alert">{error}</span>}
               {camino.length > 0 && <button type="button" className="btn sec" onClick={volver}>Hecho</button>}
@@ -368,6 +423,7 @@ export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, ac
           )}
         </footer>
       </section>
+      {pagina && clase && cat && <div className="hb-pagina"><VistaClase x={aEntradaClase(clase, cat)} volver="Seguir escribiendo" onVolver={() => setPagina(false)} personajeActivo={null} /></div>}
       {sub && clase && <Taller inicial={sub} rasgo={abre} cat={cat} madre={clase} otras={(clase.subclases ?? []).filter((x) => x.id !== sub.id).map((x) => x.nombre)} accion="Guardar subclase" onCerrar={() => setSub(null)} onGuardar={(x) => { const l = clase.subclases ?? []; poner({ subclases: l.some((y) => y.id === x.id) ? conId(l, x as SubclaseCasera) : [...l, x as SubclaseCasera], ...(clase.nivelSubclase ? {} : { nivelSubclase: 3 }) }); setSub(null); }} />}
     </>
   );

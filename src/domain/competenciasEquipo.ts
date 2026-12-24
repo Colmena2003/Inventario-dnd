@@ -18,6 +18,7 @@ import type { Edicion } from './ediciones';
 import { equipoDelDescanso, vaDeOtraVariante } from './elegirRaza';
 import { HERRAMIENTAS_ES } from './herramientasManual';
 import { competenciasMulticlase } from './multiclase';
+import { clasesDeRegla } from './reglas';
 import type { HabilidadPj, Modificador, Objeto, Personaje, TipoArmadura } from './tipos';
 
 /** Armaduras: las tres categorías y los escudos. */
@@ -212,7 +213,7 @@ export function competenciasEquipo(p: Pick<Personaje, 'clases' | 'habilidades' |
     conocidas = true;
     sumarLista(leerCompetencias(i === 0 ? t[edicion] : competenciasMulticlase({ ingles: t.ingles }, edicion).texto));
   });
-  for (const c of p.clases) for (const x of SUBCLASES_EQUIPO) if (c.subclase && !c.casera && !esIdCasero(c.subclaseId) && x.clase.test(c.clase.trim()) && x.re.test(c.subclase)) sumarLista(leerCompetencias(x.texto));
+  for (const c of clasesDeRegla(p)) for (const x of SUBCLASES_EQUIPO) if (c.subclase && !esIdCasero(c.subclaseId) && x.clase.test(c.clase.trim()) && x.re.test(c.subclase)) sumarLista(leerCompetencias(x.texto));
   if (edicion === '2014') for (const x of RAZAS_EQUIPO) if (x.re.test(p.raza ?? '')) sumarLista(leerCompetencias(x.texto));
   for (const h of habs) {
     const id = h.compendioId ?? '';

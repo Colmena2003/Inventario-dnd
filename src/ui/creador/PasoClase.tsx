@@ -10,6 +10,7 @@ import type { Habilidad } from '../../domain/tipos';
 import { rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { useCofre } from '../../store/cofre';
 import { Emblema } from '../CompendioClases';
+import { Ambiente } from '../homebrew/Ambiente';
 import { useHomebrew } from '../homebrew/ctxHomebrew';
 import { iconoBg3Archivo } from '../iconosBg3';
 import { Bloque, DecisionesDeNivel, ElegirHabilidades, Rasgo, type PropsPaso } from './piezasCreador';
@@ -183,6 +184,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
             <section className="cw-resumen-clase">
               <h4>{clase.nombre}</h4>
               {clase.casera && homebrew && <button type="button" className="btn sec" onClick={() => homebrew.clase(clase.id)}>Cambiar la clase</button>}
+              {clase.casera && <Ambiente a={clase.casera} breve />}
               <dl>
                 <dt>Dado de golpe</dt><dd>d{clase.dadoGolpe}</dd>
                 {idx === 0 ? (

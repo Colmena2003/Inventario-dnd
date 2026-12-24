@@ -3,7 +3,7 @@
 // equipo), en un objeto normal de su inventario. Todo son funciones puras sobre el Estado, como el resto del dominio, para que la
 // sincronización (store/cofre.tsx y sincro.ts) pueda repetirlas sobre el último estado guardado.
 
-import type { ClaseCasera, RasgoCasero } from './tiposCasero';
+import type { Ambientacion, ClaseCasera, RasgoCasero } from './tiposCasero';
 import type { Alcance } from './alcances';
 import type { Automatizacion } from './compendioEfectos';
 import type { MecanicaRasgo, ResistenciaVariable } from './tipos';
@@ -259,8 +259,10 @@ export interface SubclaseCompendio {
   conjuros?: string;
   /** Lo que se elige dentro de la subclase (las maniobras del Battle Master…). */
   elecciones?: EleccionClase[];
-  /** Homebrew, con su propio icono. */
+  /** Homebrew, con su propio icono y lo que se cuenta de ella. */
   casera?: true;
+  icono?: string;
+  ambiente?: Ambientacion;
   iconoUrl?: string;
 }
 
@@ -344,6 +346,8 @@ export interface EntradaClase extends BaseEntrada {
   equipo?: string[];
   /** Homebrew: la definición de la que sale (clasesCaseras.ts). */
   casera?: ClaseCasera;
+  /** Homebrew copiada del manual: el id de aquella, con el que se buscan las reglas de sus rasgos. */
+  reglasDe?: string;
 }
 
 /** Un trasfondo: competencias, idiomas y, en 2024, mejora de característica y dote de origen. */

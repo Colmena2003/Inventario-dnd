@@ -17,6 +17,7 @@ import { useEscape } from './Dialogos';
 import { EtiquetaEdicion } from './Edicion';
 import { EMBLEMA_LOCAL } from './emblemasLocales';
 import { IconoRasgo } from './glifos';
+import { Ambiente, Papeles, tieneAmbiente } from './homebrew/Ambiente';
 import { UI } from './iconos';
 import { ICONO_CLASE } from './iconosJuego';
 import { Esquinas, Icono, iniciales } from './piezas';
@@ -72,8 +73,10 @@ export function ElegirEdicion({ onElegir, onVolver, cuentas }: { onElegir: (e: E
 
 // ── Paso 2: las clases de esa edición ──────────────────────────────
 
-export function ListaClases({ clases, edicion, onElegir, onVolver, onEdicion }: {
+export function ListaClases({ clases, edicion, onElegir, onVolver, onEdicion, autores }: {
   clases: EntradaClase[];
+  /** De qué personaje es cada clase homebrew. */
+  autores?: Record<string, string>;
   edicion: Edicion;
   onElegir: (x: EntradaClase) => void;
   onVolver: () => void;
@@ -96,13 +99,13 @@ export function ListaClases({ clases, edicion, onElegir, onVolver, onEdicion }: 
           <button key={x.id} type="button" className="cc-carta" onClick={() => onElegir(x)}>
             <Emblema x={x} tam={110} />
             <b>{x.nombre}</b>
-            <small>{x.ingles}</small>
+            <small>{x.casera ? `Homebrew${autores?.[x.id] ? ` de ${autores[x.id]}` : ''}` : x.ingles}</small>
             <span className="cc-carta-datos">
               <span title="Dado de golpe"><i>Dado</i>d{x.dadoGolpe}</span>
               <span title="Característica principal"><i>Principal</i>{ABREV_CAR[x.principal]}</span>
               <span title="Salvaciones"><i>Salv.</i>{x.salvaciones.map((c) => ABREV_CAR[c]).join(' ')}</span>
             </span>
-            <span className="cc-carta-pie">{x.subclases?.length ?? 0} subclases{x.conjuros ? ` · ${PROGRESION[x.conjuros.progresion].toLowerCase()}` : ''}</span>
+            <span className="cc-carta-pie">{x.subclases?.length ? `${x.subclases.length} ${x.subclases.length === 1 ? 'subclase' : 'subclases'}` : 'Sin subclases'}{x.conjuros ? ` · ${PROGRESION[x.conjuros.progresion].toLowerCase()}` : ''}</span>
           </button>
         ))}
       </div>
@@ -404,8 +407,9 @@ function SubclaseVista({ s, clase }: { s: SubclaseCompendio; clase: string }) {
   return (
     <div className="cv-sub-vista">
       <header className="cv-sub-cab">
-        <h2>{s.nombre}</h2>
+        <h2>{s.casera && <IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', iconoUrl: s.iconoUrl, icono: s.icono }} tam={52} />}{s.nombre}</h2>
         <span className="cl-libro">{s.libro}</span>
+        {s.ambiente && <Ambiente a={s.ambiente} />}
         {s.conjuros && <p className="cl-sub-conj">{s.conjuros}</p>}
       </header>
       <Niveles rasgos={s.rasgos} elecciones={s.elecciones ?? []} clase={`${clase} · ${s.corto}`} soloConRasgos />
@@ -447,14 +451,16 @@ function AnadirClase({ x, personajeActivo }: { x: EntradaClase; personajeActivo:
   );
 }
 
-export function VistaClase({ x, onVolver, fijada, onFijar, personajeActivo }: {
+export function VistaClase({ x, onVolver, volver = 'Volver a las clases', fijada = false, onFijar, personajeActivo }: {
   x: EntradaClase;
   onVolver: () => void;
-  fijada: boolean;
-  onFijar: (id: string) => void;
+  volver?: string;
+  fijada?: boolean;
+  onFijar?: (id: string) => void;
   personajeActivo: string | null;
 }) {
-  const [vista, setVista] = useState<'niveles' | 'subclases' | 'tabla'>('niveles');
+  const conHistoria = tieneAmbiente(x.casera);
+  const [vista, setVista] = useState<'historia' | 'niveles' | 'subclases' | 'tabla'>(conHistoria ? 'historia' : 'niveles');
   const comp = x.competencias;
   const elecciones = useMemo(() => x.elecciones ?? [], [x]);
   const pestana = (id: typeof vista, texto: string, n?: number) => (
@@ -466,18 +472,18 @@ export function VistaClase({ x, onVolver, fijada, onFijar, personajeActivo }: {
     <section className="panel cv" aria-label={x.nombre}>
       <Esquinas />
       <aside className="cv-lado">
-        <button type="button" className="comp-volver" onClick={onVolver}><Icono d={UI.flecha} size={14} />Volver a las clases</button>
+        <button type="button" className="comp-volver" onClick={onVolver}><Icono d={UI.flecha} size={14} />{volver}</button>
         <div className="cv-id">
           <Emblema x={x} tam={130} />
           <h1>{x.nombre}</h1>
-          <span className="cv-ingles">{x.ingles} <EtiquetaEdicion edicion={x.version} /></span>
-          <BotonFijar x={x as EntradaCompendio} fijada={fijada} onFijar={onFijar} conTexto />
+          <span className="cv-ingles">{x.ingles} {!x.casera && <EtiquetaEdicion edicion={x.version} />}</span>
+          {x.casera ? <Papeles c={x.casera} /> : onFijar && <BotonFijar x={x as EntradaCompendio} fijada={fijada} onFijar={onFijar} conTexto />}
         </div>
         <dl className="cv-datos">
           <div><dt>Dado de golpe</dt><dd>d{x.dadoGolpe}</dd></div>
           <div><dt>Principal</dt><dd>{ABREV_CAR[x.principal]}</dd></div>
           <div><dt>Salvaciones</dt><dd>{x.salvaciones.map((c) => ABREV_CAR[c]).join(' · ')}</dd></div>
-          {x.nivelSubclase && <div><dt>Subclase</dt><dd>Nivel {x.nivelSubclase}</dd></div>}
+          {x.nivelSubclase && !!x.subclases?.length && <div><dt>Subclase</dt><dd>Nivel {x.nivelSubclase}</dd></div>}
           {x.conjuros && <div className="ancho"><dt>Conjuros</dt><dd>{ABREV_CAR[x.conjuros.caracteristica]} · {PROGRESION[x.conjuros.progresion]}</dd></div>}
           {x.multiclase && <div className="ancho"><dt>Multiclase</dt><dd>{x.multiclase}</dd></div>}
         </dl>
@@ -509,16 +515,18 @@ export function VistaClase({ x, onVolver, fijada, onFijar, personajeActivo }: {
             </section>
           )}
         </div>
-        <AnadirClase x={x} personajeActivo={personajeActivo} />
+        {x.casera ? <p className="ayuda">Para jugarla: «Traer una» al crear el personaje, al subir de nivel o en el homebrew de su ficha.</p> : <AnadirClase x={x} personajeActivo={personajeActivo} />}
       </aside>
 
       <div className="cv-main">
         <nav className="cl-pestanas cv-pestanas" role="tablist" aria-label="Apartados de la clase">
+          {conHistoria && pestana('historia', 'Quiénes son')}
           {pestana('niveles', 'Nivel a nivel')}
-          {pestana('subclases', x.tituloSubclase ? `Subclases · ${x.tituloSubclase}` : 'Subclases', x.subclases?.length)}
+          {(!x.casera || !!x.subclases?.length) && pestana('subclases', x.tituloSubclase ? `Subclases · ${x.tituloSubclase}` : 'Subclases', x.subclases?.length)}
           {pestana('tabla', 'Tabla')}
-          <a className="cv-5e" href={x.wiki} target="_blank" rel="noreferrer noopener">Ver en 5etools</a>
+          {x.wiki && <a className="cv-5e" href={x.wiki} target="_blank" rel="noreferrer noopener">Ver en 5etools</a>}
         </nav>
+        {vista === 'historia' && x.casera && <div className="cv-historia"><Ambiente a={x.casera} /></div>}
         {vista === 'niveles' && (
           <Niveles rasgos={x.rasgos ?? []} elecciones={elecciones} tabla={x.tabla} columnas={x.columnas} clase={x.nombre} onSubclases={() => setVista('subclases')} />
         )}

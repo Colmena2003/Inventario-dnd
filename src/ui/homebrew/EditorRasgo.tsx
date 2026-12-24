@@ -265,8 +265,8 @@ function CamposConjuros({ l, onCambio, cat }: { l: ConjuroCasero[]; onCambio: (l
   );
 }
 
-export function Recarga({ valor = 'Descanso largo', onCambio }: { valor?: string; onCambio: (v: string) => void }) {
-  return <select aria-label="Cuándo vuelven" value={valor} onChange={(e) => onCambio(e.target.value)}><option>Descanso corto</option><option>Descanso largo</option><option value="">No vuelven solos</option></select>;
+export function Recarga({ valor = 'Descanso largo', onCambio, vacio }: { /** Solo se llena jugando. */ vacio?: boolean; valor?: string; onCambio: (v: string) => void }) {
+  return <select aria-label="Cuándo vuelven" disabled={vacio} value={vacio ? '' : valor} onChange={(e) => onCambio(e.target.value)}><option>Descanso corto</option><option>Descanso largo</option><option value="">No vuelven solos</option></select>;
 }
 
 const COSTES_RASGO = [{ id: '', nombre: 'Nada' }, ...ACCIONES.map((a) => ({ id: a.texto, nombre: a.texto, icono: <img src={a.src} alt="" /> }))];
@@ -337,7 +337,8 @@ export function EditorRasgo({ r, onCambio, recursos = [], cat, minimo = 1, sinNi
           <Caja titulo="Nombre" ancho={sinNivel ? 6 : 5}><input value={r.nombre} maxLength={80} autoFocus={!r.nombre} placeholder="Explosión carmesí" onChange={(e) => poner({ nombre: e.target.value })} /></Caja>
           {!sinNivel && <Caja titulo="Nivel"><input type="number" min={minimo} max={20} value={r.nivel} onChange={(e) => poner({ nivel: Math.min(20, Math.max(minimo, Math.floor(Number(e.target.value)) || minimo)) })} /></Caja>}
           <Caja titulo="Su icono" ancho={6} grupo><ImagenCasera titulo="Icono del rasgo" x={r} onCambio={poner} onPreparando={onPreparando} /></Caja>
-          <Caja titulo="Qué dice" ancho={6}><textarea rows={4} maxLength={6000} value={r.descripcion ?? ''} placeholder="El texto del rasgo, como lo leería el resto de la mesa" onChange={(e) => poner({ descripcion: e.target.value || undefined })} /></Caja>
+          <Caja titulo="Cómo se siente" ancho={6}><input value={r.sabor ?? ''} maxLength={300} placeholder="Una línea de ambientación: el aire sabe a hierro y tus venas brillan" onChange={(e) => poner({ sabor: e.target.value || undefined })} /></Caja>
+          <Caja titulo="Qué hace" ancho={6} ayuda={r.delManual ? (r.nombre.trim() === r.delManual.nombre ? `Es de ${r.delManual.de}: funciona igual que allí mientras conserve su nombre.` : `Con otro nombre ya no hace solo lo de «${r.delManual.nombre}»: añádele piezas o devuélveselo.`) : undefined}><textarea rows={4} maxLength={6000} value={r.descripcion ?? ''} placeholder="El texto del rasgo, como lo leería el resto de la mesa" onChange={(e) => poner({ descripcion: e.target.value || undefined })} /></Caja>
         </section>
         {(r.acciones ?? []).map((a, i) => <Pieza key={a.id} icono={a.objetivo === 'enemigo' ? 'burning-hands' : 'aid'} titulo={a.nombre || (r.acciones!.length > 1 ? `Opción ${i + 1}` : 'Al usarlo')} lema={r.acciones!.length > 1 && !i ? 'Al usarlo se elige una de sus opciones' : undefined} onQuitar={() => poner({ acciones: cambia(r.acciones, i, null) })}><CamposAccion a={a} varias={r.acciones!.length > 1} recursos={recursos} onCambio={(x) => poner({ acciones: cambia(r.acciones, i, x) })} /></Pieza>)}
         {(r.ataques ?? []).map((a, i) => <Pieza key={a.id} icono="claws-bear" titulo="Ataque propio" onQuitar={() => poner({ ataques: cambia(r.ataques, i, null) })}><CamposAtaque a={a} onCambio={(x) => poner({ ataques: cambia(r.ataques, i, x) })} /></Pieza>)}

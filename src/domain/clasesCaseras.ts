@@ -3,10 +3,11 @@
 // qué falta para que una valga, cambiarla cuando ya se está jugando con ella, y copiarla de un personaje a otro. Puro.
 
 import type { EleccionClase, EntradaClase, OpcionClase, RasgoClase, SubclaseCompendio } from './compendio';
+import type { Edicion } from './ediciones';
 import { modsHabilidades } from './efectos';
-import { contextoDePrueba, motivoFormula, numero } from './formulaCasera';
+import { contextoDePrueba, motivoFormula, numero, tirable } from './formulaCasera';
 import type { Catalogo } from './progresion';
-import { conCaserosAlDia, duenoCasero, esIdCasero, idCasero, modoDeRasgo, nivelCasero, PREFIJO_CASERA, rasgoEnFicha } from './rasgosCaseros';
+import { conCaserosAlDia, duenoCasero, esIdCasero, idCasero, modoDeRasgo, nivelCasero, PREFIJO_CASERA, rasgoEnFicha, textoDeRasgo } from './rasgosCaseros';
 import { norm } from './texto';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 import type { ClaseCasera, EleccionCasera, MecanicaCasera, RasgoCasero, SubclaseCasera } from './tiposCasero';
@@ -24,23 +25,42 @@ export const rasgoCaseroVacio = (id: Azar, nivel: number): RasgoCasero => ({ id:
 
 // ── A entrada del compendio ────────────────────────────────────────
 
-const texto = (r: RasgoCasero) => r.descripcion?.trim() || modoDeRasgo(r).map((m) => ({ boton: 'Se usa desde la barra.', solo: 'Se aplica solo a la ficha.', nota: 'Rasgo homebrew sin texto.' })[m]).join(' ');
-const aRasgo = (r: RasgoCasero): RasgoClase => ({ nombre: r.nombre, nivel: r.nivel, descripcion: texto(r), casero: r });
+const texto = (r: RasgoCasero) => textoDeRasgo(r) || (r.delManual ? 'Rasgo del manual.' : '') || modoDeRasgo(r).map((m) => ({ boton: 'Se usa desde la barra.', solo: 'Se aplica solo a la ficha.', nota: 'Rasgo homebrew sin texto.' })[m]).join(' ');
+const aRasgo = (r: RasgoCasero): RasgoClase => ({ nombre: r.nombre, nivel: r.nivel, descripcion: texto(r), ...(r.delManual?.mecanicas?.length ? { mecanicas: r.delManual.mecanicas } : {}), casero: r });
 const aOpcion = (r: RasgoCasero): OpcionClase => ({ nombre: r.nombre, descripcion: texto(r), fuente: LIBRO, ...(r.nivel > 1 ? { nivel: r.nivel } : {}), ...(r.iconoUrl ? { iconoUrl: r.iconoUrl } : {}), casero: r });
 
 /** Una elección, con las opciones de la lista del manual que haya pedido además de las suyas. */
 function aEleccion(x: EleccionCasera, clases: EntradaClase[]): EleccionClase {
   const deClase = x.oficial && clases.find((c) => c.ingles === x.oficial!.clase);
   const o = deClase ? [...(deClase.elecciones ?? []), ...(deClase.subclases ?? []).flatMap((s) => s.elecciones ?? [])].find((y) => y.nombre === x.oficial!.eleccion) : undefined;
-  return { nombre: x.nombre, opciones: [...x.opciones.map(aOpcion), ...(o?.opciones ?? [])], tipo: o?.tipo ?? ['casera'], porNivel: x.porNivel };
+  return { nombre: x.nombre, opciones: [...x.opciones.map(aOpcion), ...(o?.opciones ?? [])], tipo: o && !o.tipo.includes('texto') ? o.tipo : ['casera'], porNivel: x.porNivel };
 }
 
 const aSubclase = (s: SubclaseCasera, cat: Pick<Catalogo, 'clases' | 'edicion'>): SubclaseCompendio => ({
-  id: s.id, nombre: s.nombre, corto: s.nombre, version: cat.edicion, fuente: LIBRO, libro: LIBRO, casera: true, ...(s.iconoUrl ? { iconoUrl: s.iconoUrl } : {}),
+  id: s.id, nombre: s.nombre, corto: s.nombre, version: cat.edicion, fuente: LIBRO, libro: LIBRO, casera: true, ...(s.iconoUrl ? { iconoUrl: s.iconoUrl } : {}), ...(s.icono ? { icono: s.icono } : {}),
+  ambiente: { lema: s.lema, descripcion: s.descripcion, historia: s.historia, comoSeJuega: s.comoSeJuega, preguntas: s.preguntas, imagenUrl: s.imagenUrl },
   rasgos: s.rasgos.map(aRasgo), ...(s.elecciones?.length ? { elecciones: s.elecciones.map((x) => aEleccion(x, cat.clases)) } : {}),
 });
 
 const porNivel = (formula: string | undefined, c: ClaseCasera) => Array.from({ length: 20 }, (_, i) => numero(formula, contextoDePrueba(i + 1, Object.fromEntries((c.escalas ?? []).map((x) => [x.clave, x.valor])))));
+
+/** Las columnas de su tabla: lo que ella diga, sus recursos y los conjuros. Es la que se ve en su página y al subir de nivel. */
+function tablaCasera(c: ClaseCasera): Pick<EntradaClase, 'columnas' | 'tabla'> {
+  const escalas = Object.fromEntries((c.escalas ?? []).map((x) => [x.clave, x.valor])), m = c.magia;
+  const de = (f: string | undefined, n: number) => tirable(f, contextoDePrueba(n, escalas)) ?? '—';
+  // Lo que depende de una característica no cabe en una tabla
+  const fijo = (f?: string) => !!f?.trim() && !/(?:^|[^a-z@_])(fue|des|con|int|sab|car|conj)(?![a-z_])/i.test(f);
+  const cols: { t: string; v: (n: number) => string }[] = [
+    ...(c.escalas ?? []).filter((x) => fijo(x.valor)).map((x) => ({ t: x.nombre, v: (n: number) => de(x.valor, n) })),
+    ...(c.recursos ?? []).filter((x) => fijo(x.max)).map((x) => ({ t: x.nombre, v: (n: number) => ((x.desde ?? 1) <= n ? de(x.max, n) : '—') })),
+    ...(m && fijo(m.trucos) ? [{ t: 'Trucos', v: (n: number) => de(m.trucos, n) }] : []),
+    ...(m && fijo(m.conjuros) ? [{ t: m.modo === 'conocidos' ? 'Conocidos' : 'Preparados', v: (n: number) => de(m.conjuros, n) }] : []),
+  ];
+  return { columnas: cols.map((x) => x.t), tabla: Array.from({ length: 20 }, (_, i) => {
+    const n = i + 1, rasgos = [...c.rasgos.filter((r) => r.nivel === n).map((r) => r.nombre), ...(c.mejoras.includes(n) ? ['Mejora de característica'] : []), ...(!c.sinSubclases && (c.subclases?.length || c.subclasesDe) && (c.nivelSubclase ?? 3) === n ? [c.tituloSubclase || 'Subclase'] : [])];
+    return { nivel: n, competencia: Math.ceil(n / 4) + 1, rasgos, valores: cols.map((x) => x.v(n)) };
+  }) };
+}
 
 export function aEntradaClase(c: ClaseCasera, cat: Pick<Catalogo, 'clases' | 'edicion'>): EntradaClase {
   const m = c.magia, cuantos = m?.conjuros ? porNivel(m.conjuros, c) : undefined;
@@ -49,12 +69,14 @@ export function aEntradaClase(c: ClaseCasera, cat: Pick<Catalogo, 'clases' | 'ed
     ...(c.iconoUrl ? { iconoUrl: c.iconoUrl } : {}),
     dadoGolpe: c.dadoGolpe, principal: c.principal, salvaciones: c.salvaciones,
     competencias: { ...c.competencias, habilidades: c.competencias.habilidades as NonNullable<EntradaClase['competencias']>['habilidades'] },
-    nivelSubclase: c.nivelSubclase ?? 3, ...(c.tituloSubclase ? { tituloSubclase: c.tituloSubclase } : {}),
+    ...(c.copiaDe ? { reglasDe: c.copiaDe } : {}),
+    ...(c.sinSubclases ? {} : { nivelSubclase: c.nivelSubclase ?? 3 }), ...(c.tituloSubclase ? { tituloSubclase: c.tituloSubclase } : {}),
     rasgos: [...c.rasgos.map(aRasgo), ...c.mejoras.map((nivel): RasgoClase => ({ nombre: 'Mejora de característica', nivel, descripcion: 'Mejora una característica o elige una dote.', mejora: true }))].sort((a, b) => a.nivel - b.nivel),
-    subclases: (c.subclases ?? []).map((s) => aSubclase(s, cat)), elecciones: (c.elecciones ?? []).map((x) => aEleccion(x, cat.clases)),
+    subclases: c.sinSubclases ? [] : [...(c.subclases ?? []).map((s) => aSubclase(s, cat)), ...(c.subclasesDe ? cat.clases.find((x) => !x.casera && x.ingles === c.subclasesDe)?.subclases?.filter((s) => !s.casera) ?? [] : [])],
+    ...tablaCasera(c), elecciones: (c.elecciones ?? []).map((x) => aEleccion(x, cat.clases)),
     ...(m ? { conjuros: {
       caracteristica: m.car, progresion: m.progresion, ...(m.progresion === 'propia' ? { espacios: m.espacios ?? [] } : {}), ...(m.trucos ? { trucos: porNivel(m.trucos, c) } : {}),
-      ...(m.modo === 'preparados' && cuantos ? { preparados: cuantos } : m.modo === 'conocidos' && cuantos ? { conocidos: cuantos } : {}),
+      ...((m.modo === 'preparados' || m.modo === 'libro') && cuantos ? { preparados: cuantos } : m.modo === 'conocidos' && cuantos ? { conocidos: cuantos } : {}),
     } } : {}),
   } as EntradaClase;
 }
@@ -108,8 +130,10 @@ export function faltaEnCasera(c: ConPartes, otras: string[] = [], de?: ClaseCase
   else if (otras.some((x) => norm(x) === n)) r.push(`Ya hay otra que se llama ${c.nombre.trim()}`);
   const escalas = Object.fromEntries([...(de?.escalas ?? []), ...(c.escalas ?? [])].map((x) => [x.clave, x.valor]));
   const recursos = [...(de?.recursos ?? []), ...(c.recursos ?? [])].map((x) => x.id);
+  // Un rasgo suyo que lo recupera también sirve para llenarlo
+  const todoTexto = JSON.stringify([c, de]), repone = (id: string) => todoTexto.includes(`"repone":{"recurso":"${id}"`);
   for (const x of c.escalas ?? []) { const m = !/^[a-z][a-z0-9_]*$/.test(x.clave) ? 'necesita un nombre' : motivoFormula(x.valor, escalas); if (m) r.push(`Tabla, ${x.nombre || 'una columna'}: ${m}`); }
-  for (const x of c.recursos ?? []) { const m = !x.nombre.trim() ? 'necesita un nombre' : motivoFormula(x.max, escalas, 'numero'); if (m) r.push(`Recurso ${x.nombre}: ${m}`); }
+  for (const x of c.recursos ?? []) { const m = !x.nombre.trim() ? 'necesita un nombre' : motivoFormula(x.max, escalas, 'numero') ?? motivoLista(x.gana, (g) => motivoFormula(g.cuanto, escalas, 'numero')) ?? (x.vacio && !x.gana?.length && !repone(x.id) ? 'empieza vacío y nada lo llena' : null); if (m) r.push(`Recurso ${x.nombre}: ${m}`); }
   const vistos = new Set<string>();
   for (const x of c.rasgos) {
     const m = motivoRasgoCasero(x, escalas, recursos); if (m) r.push(m);
@@ -155,7 +179,7 @@ export function conCaserasAlDia(cat: Pick<Catalogo, 'conjuros'>, p0: Personaje, 
   let habs = (p.habilidades ?? []).filter((h) => !h.casero?.esRecurso || vale.has(h.compendioId ?? ''));
   for (const { r, dueno } of tocan) {
     const id = `${dueno}:recurso:${r.id}`;
-    const datos: Partial<HabilidadPj> = { nombre: r.nombre.slice(0, 80), iconoUrl: r.iconoUrl, icono: r.icono, descripcion: r.descripcion, casero: { usos: { max: r.max, recarga: r.recarga }, dueno, esRecurso: true, rasgo: r.id } };
+    const datos: Partial<HabilidadPj> = { nombre: r.nombre.slice(0, 80), iconoUrl: r.iconoUrl, icono: r.icono, descripcion: r.descripcion, casero: { usos: { max: r.max, recarga: r.vacio ? '' : r.recarga }, dueno, esRecurso: true, rasgo: r.id, ...(r.gana?.length ? { gana: r.gana } : {}), ...(r.vacio ? { vacio: true as const } : {}) } };
     const ya = habs.findIndex((h) => h.compendioId === id);
     const nuevo = limpio({ ...(ya >= 0 ? habs[ya] : { id: ids(), tipo: 'clase', mecanica: 'texto', compendioId: id }), ...datos } as HabilidadPj);
     habs = ya >= 0 ? habs.map((h, i) => (i === ya && JSON.stringify(h) !== JSON.stringify(nuevo) ? nuevo : h)) : [...habs, nuevo];
@@ -193,6 +217,7 @@ function rasgoCambiado(h: HabilidadPj, viejo: RasgoCasero | undefined, nuevo: Ra
   // Lo que ponía su mecánica de antes se va con ella
   if (viejo?.usos && !nuevo.usos) for (const k of ['usos', 'usosMax', 'recarga']) delete r[k];
   if (!b.casero) delete r.mecanicas;
+  for (const k of ['mecanicas', 'modificadores', 'resistenciaVariable'] as const) if (b[k]) r[k] = b[k]; else if (viejo?.delManual?.[k]) delete r[k];
   return limpio(r) as unknown as HabilidadPj;
 }
 
@@ -270,10 +295,10 @@ export const quitarCasera = (p: Personaje, id: string): Personaje => {
 // ── De unos personajes a otros ─────────────────────────────────────
 
 /** Las que llevan los personajes de la campaña, una vez cada una, con de quién es. */
-export function caserasDeLaParty(e: Pick<Estado, 'personajes'>): { clases: { c: ClaseCasera; de: string }[]; subclases: { c: SubclaseCasera; de: string }[] } {
-  const unicas = <T extends { id: string }>(l: { c: T; de: string }[]) => l.filter((x, i) => l.findIndex((y) => y.c.id === x.c.id) === i);
+export function caserasDeLaParty(e: Pick<Estado, 'personajes'>): { clases: { c: ClaseCasera; de: string; edicion?: Edicion }[]; subclases: { c: SubclaseCasera; de: string }[] } {
+  const unicas = <T extends { c: { id: string } }>(l: T[]) => l.filter((x, i) => l.findIndex((y) => y.c.id === x.c.id) === i);
   return {
-    clases: unicas(e.personajes.flatMap((p) => (p.clasesCaseras ?? []).map((c) => ({ c, de: p.nombre })))),
+    clases: unicas(e.personajes.flatMap((p) => (p.clasesCaseras ?? []).map((c) => ({ c, de: p.nombre, edicion: p.edicion })))),
     subclases: unicas(e.personajes.flatMap((p) => (p.subclasesCaseras ?? []).map((c) => ({ c, de: p.nombre })))),
   };
 }
@@ -302,25 +327,26 @@ export function importarCasera(t: string, id: Azar): ClaseCasera | SubclaseCaser
 }
 
 /** Lo que siempre es texto, fórmulas incluidas: con otra cosa ahí la ficha no sabría pintarse. */
-const DE_TEXTO = new Set(['nombre', 'descripcion', 'iconoUrl', 'icono', 'dados', 'valor', 'cd', 'dado', 'max', 'clave', 'etiqueta', 'cantidad', 'texto', 'color']);
+const DE_TEXTO = new Set(['nombre', 'descripcion', 'iconoUrl', 'icono', 'dados', 'valor', 'cd', 'dado', 'max', 'clave', 'etiqueta', 'cantidad', 'texto', 'color', 'lema', 'sabor', 'historia', 'comoSeJuega', 'imagenUrl', 'cuanto', 'cuentaComo', 'subclasesDe', 'copiaDe', 'tituloSubclase']);
+
+const textos = (l: unknown, max = 60) => (Array.isArray(l) ? l.filter((y): y is string => typeof y === 'string').map((y) => y.slice(0, max)) : []);
 
 function leerImportada(t: string, id: Azar): ClaseCasera | SubclaseCasera {
-  if (t.length > 600_000) throw new Error('Es demasiado grande');
+  if (t.length > 2_000_000) throw new Error('Es demasiado grande');
   let x: unknown;
   let roto = false;
   try { x = JSON.parse(t.trim(), (k, v) => { roto ||= DE_TEXTO.has(k) && typeof v !== 'string'; return v; }); } catch { throw new Error('No es una clase exportada desde aquí'); }
   if (!esObj(x) || x.que !== MARCA || !(esObj(x.clase) || esObj(x.subclase))) throw new Error('No es una clase exportada desde aquí');
   if (roto) throw new Error('Viene rota: vuelve a exportarla');
   const conListas = (o: Record<string, unknown>) => ({
-    ...o, nombre: textoDe(o.nombre, 60), rasgos: rasgosDe(o.rasgos, id), escalas: listaDe(o.escalas), recursos: listaDe(o.recursos),
+    ...o, nombre: textoDe(o.nombre, 60), ...(Array.isArray(o.preguntas) ? { preguntas: textos(o.preguntas, 300) } : { preguntas: undefined }), rasgos: rasgosDe(o.rasgos, id), escalas: listaDe(o.escalas), recursos: listaDe(o.recursos),
     elecciones: listaDe(o.elecciones).map((y) => ({ ...y, id: textoDe(y.id, 40) || id(), nombre: textoDe(y.nombre, 60), porNivel: esObj(y.porNivel) ? y.porNivel : {}, opciones: rasgosDe(y.opciones, id) })),
   });
   if (esObj(x.subclase)) return copiaDeCasera({ ...subclaseCaseraVacia(id), ...conListas(x.subclase), id: 'casera:x' } as unknown as SubclaseCasera, id);
   const c = x.clase as Record<string, unknown>, base = claseCaseraVacia(id);
   const comp = esObj(c.competencias) ? c.competencias : {}, habs = esObj(comp.habilidades) ? comp.habilidades : {};
-  const textos = (l: unknown) => (Array.isArray(l) ? l.filter((y): y is string => typeof y === 'string').map((y) => y.slice(0, 60)) : []);
   return copiaDeCasera({
-    ...base, ...conListas(c), id: 'casera:x', modo: c.modo === 'poco' ? 'poco' : 'entera',
+    ...base, ...conListas(c), id: 'casera:x', modo: c.modo === 'poco' ? 'poco' : 'entera', papeles: textos(c.papeles), dificultad: [1, 2, 3].includes(c.dificultad as number) ? c.dificultad : undefined,
     dadoGolpe: [4, 6, 8, 10, 12, 20].includes(c.dadoGolpe as number) ? c.dadoGolpe : base.dadoGolpe, principal: CARS.includes(c.principal as string) ? c.principal : base.principal,
     salvaciones: textos(c.salvaciones).filter((y) => CARS.includes(y)), mejoras: Array.isArray(c.mejoras) ? c.mejoras.filter((y) => Number.isInteger(y) && y >= 1 && y <= 20) : base.mejoras,
     competencias: { armaduras: textos(comp.armaduras), armas: textos(comp.armas), herramientas: textos(comp.herramientas), habilidades: { elige: Number(habs.elige) || 0, de: textos(habs.de) } },

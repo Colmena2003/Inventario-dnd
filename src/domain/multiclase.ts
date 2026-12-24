@@ -33,6 +33,9 @@ const REQUISITOS: Record<string, Requisito> = {
   Wizard: { cars: ['int'] },
 };
 
+/** Lo que pide una clase del manual para entrar en ella, por su nombre en inglés. */
+export const requisitoCrudo = (ingles: string): Requisito | undefined => REQUISITOS[ingles];
+
 export interface EstadoRequisito {
   cumple: boolean;
   /** «FUE 13 o DES 13», «DES 13 y SAB 13». */

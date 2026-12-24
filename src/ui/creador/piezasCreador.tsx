@@ -37,6 +37,7 @@ import { iconoHabilidad, IconoOpcion } from '../iconosEleccion';
 import { IconoRasgo } from '../glifos';
 import { Icono } from '../piezas';
 import { EscudosMejora } from './EscudosMejora';
+import { Ambiente } from '../homebrew/Ambiente';
 import { useHomebrew } from '../homebrew/ctxHomebrew';
 import { Selector, type Pieza } from './Selector';
 import { ElegirOpcionDote, ElegirResistencias, pideOpcion, pideResistencia } from '../ElegirResistencias';
@@ -531,11 +532,12 @@ export function DecisionSubclase({ cat, g, d, onCambio }: { cat: Catalogo; g: Ga
     )}
     <Selector
       grande max={1} cosa={['subclase', 'subclases']} elegidos={d.subclaseId ? [d.subclaseId] : []} onCambio={([subclaseId]) => onCambio({ ...d, subclaseId })}
-      piezas={g.clase.subclases!.map((s) => ({ id: s.id, nombre: s.nombre, sub: s.fuente, icono: <IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', ...(s.iconoUrl ? { iconoUrl: s.iconoUrl } : {}) }} />, etiquetas: [s.libro ?? s.fuente] }))}
+      piezas={g.clase.subclases!.map((s) => ({ id: s.id, nombre: s.nombre, sub: s.fuente, icono: <IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', ...(s.iconoUrl ? { iconoUrl: s.iconoUrl } : {}), ...(s.icono ? { icono: s.icono } : {}) }} />, etiquetas: [s.libro ?? s.fuente] }))}
       detalle={(id) => {
         const s = g.clase.subclases!.find((x) => x.id === id);
         return s && (
           <>
+            {s.ambiente && <Ambiente a={s.ambiente} />}
             {s.rasgos.filter((r) => r.nivel <= g.nivel).map((r) => <Rasgo key={r.nombre + r.nivel} titulo={r.nombre} nivel={r.nivel} texto={r.descripcion} conjuros={cat.conjuros} mecanicas={r.mecanicas} />)}
             {s.rasgos.some((r) => r.nivel > g.nivel) && (
               <div className="se-luego"><h5>Más adelante</h5><ul>{s.rasgos.filter((r) => r.nivel > g.nivel).map((r) => <li key={r.nombre + r.nivel}><i>{r.nivel}</i><IconoRasgo h={{ nombre: r.nombre, tipo: 'subclase' }} tam={26} />{r.nombre}</li>)}</ul></div>

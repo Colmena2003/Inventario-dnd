@@ -138,12 +138,14 @@ export function rasgoAlDia(p: Personaje, h: HabilidadPj, mod: Record<Caracterist
       tipo: 'arma', id: a.id, nombre: a.nombre.trim() || h.nombre, dado: tirable(a.dado, c) ?? '1', dano: a.tipoDano, cars: a.cars.length ? a.cars : ['fue'],
       ...(a.rango ? { distancia: true, rango: a.rango } : {}), ...(a.alcance && a.alcance > 5 ? { alcance: a.alcance } : {}),
     })),
+    ...(k.fijas ?? []),
     ...(k.respuestas ?? []).map((r): MecanicaRasgo => ({ ...r, tipo: 'respuesta', ...(r.cantidad ? { cantidad: tirable(r.cantidad, c) ?? '0' } : {}) })),
   ];
   const max = k.usos ? Math.max(k.esRecurso ? 0 : 1, numero(k.usos.max, c)) : undefined;
   const { mecanicas: _m, ...base } = h;
   const r: HabilidadPj = { ...base, ...(mecanicas.length ? { mecanicas } : {}) };
   if (max === undefined) return r;
+  if (k.vacio) return { ...r, usosMax: max, usos: Math.min(max, h.usos ?? 0), recarga: '' };
   const antes = h.usosMax ?? 0;
   return { ...r, usosMax: max, usos: Math.max(0, Math.min(max, (h.usos ?? antes) + max - antes)), recarga: k.usos!.recarga };
 }
@@ -164,13 +166,18 @@ export function modoDeRasgo(r: MecanicaCasera & { coste?: string }): ('boton' | 
 
 export const idCasero = (dueno: string, r: Pick<RasgoCasero, 'id'>) => `${dueno}:${r.id}`;
 
+/** Su texto, con la línea de ambientación delante. */
+export const textoDeRasgo = (r: Pick<RasgoCasero, 'sabor' | 'descripcion'>) => [r.sabor?.trim() && `«${r.sabor.trim()}»`, r.descripcion?.trim()].filter(Boolean).join('\n\n');
+
 /** El rasgo casero como rasgo de la ficha, sin sus números (los pone `rasgoAlDia`). */
 export function rasgoEnFicha(r: RasgoCasero, dueno: string | undefined, tipo: HabilidadPj['tipo'], id: string): HabilidadPj {
-  const m = mecanicaDeRasgo(r);
+  const m = mecanicaDeRasgo(r), man = r.delManual, dice = textoDeRasgo(r);
   return {
-    id, nombre: r.nombre.trim().slice(0, 80) || 'Rasgo', tipo, mecanica: 'texto', ...(r.descripcion ? { descripcion: r.descripcion.slice(0, DESCRIPCION_MAX) } : {}),
+    // Uno del manual se reconoce por su nombre de allí: si se le cambia, deja de hacer lo suyo
+    id, nombre: r.nombre.trim().slice(0, 80) || 'Rasgo', tipo, mecanica: 'texto', ...(dice ? { descripcion: dice.slice(0, DESCRIPCION_MAX) } : {}),
+    ...(man?.modificadores?.length ? { modificadores: man.modificadores } : {}), ...(man?.resistenciaVariable ? { resistenciaVariable: man.resistenciaVariable } : {}), ...(man?.mecanicas?.length ? { mecanicas: man.mecanicas } : {}),
     ...(r.coste ? { coste: r.coste } : {}), ...(r.iconoUrl ? { iconoUrl: r.iconoUrl } : {}), ...(r.icono ? { icono: r.icono } : {}),
-    ...(dueno ? { compendioId: idCasero(dueno, r) } : {}), ...(m ? { casero: { ...m, ...(dueno ? { dueno } : {}), rasgo: r.id } } : {}),
+    ...(dueno ? { compendioId: idCasero(dueno, r) } : {}), ...(m ? { casero: { ...m, ...(man?.mecanicas?.length ? { fijas: man.mecanicas } : {}), ...(dueno ? { dueno } : {}), rasgo: r.id } } : {}),
   };
 }
 

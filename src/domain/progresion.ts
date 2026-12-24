@@ -169,7 +169,7 @@ function conjurosDe(clase: EntradaClase, nivel: number, nivelMaxForzado?: number
   let conjuros = 0;
   // [5e y 5.5e] El libro del mago: seis conjuros de nivel 1 y dos más por nivel. «Conjuros preparados» de la tabla de 2024 es otra
   // cosa: cuántos de los del libro puede llevar listos («choose four spells from your spellbook»)
-  if (clase.ingles === 'Wizard') { modo = 'libro'; conjuros = nivel === 1 ? 6 : 2; }
+  if (clase.ingles === 'Wizard' || clase.casera?.magia?.modo === 'libro') { modo = 'libro'; conjuros = nivel === 1 ? 6 : 2; }
   else if (c.preparados) { modo = 'preparados'; conjuros = Math.max(0, sube(c.preparados)); }
   else if (c.conocidos) { modo = 'conocidos'; conjuros = Math.max(0, sube(c.conocidos)); }
   if (!trucos && !conjuros && !nivelMax) return null;
@@ -218,7 +218,7 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     elecciones,
     conjuros: conjurosDe(clase, nivel, nivelMaxForzado), ...(nivelMaxForzado ? { alCrear: true as const } : {}),
     experto: expertoDe(clase, nivel),
-    conjurosRasgo: conjurosDeRasgos(clase.id, subclase?.id, delNivel, (subclase?.rasgos ?? []).filter((r) => (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)),
+    conjurosRasgo: conjurosDeRasgos(clase.reglasDe ?? clase.id, subclase?.id, delNivel, (subclase?.rasgos ?? []).filter((r) => (eligeSubclase ? r.nivel <= nivel : r.nivel === nivel)),
       (n) => (eligeSubclase ? n <= nivel : n === nivel)),
   };
 }
