@@ -1,7 +1,7 @@
 // Lo que hay puesto en el mapa y no es una ficha (domain/cosasMapa.ts): los cofres de botín, los vendedores y lo que está
 // en el suelo. Un clic hace lo suyo: el cofre se abre (o enseña cómo abrirlo), el vendedor saca su tienda y el montón
 // enseña lo que hay para cogerlo. El Máster además los arrastra a otra casilla y, con clic derecho, los enseña, los
-// esconde o los quita. Se ponen desde la pestaña «Botín y tiendas» (CajonBotin.tsx).
+// esconde o los quita. Se ponen desde «Botín y tiendas» (CajonBotin.tsx).
 
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
 import { textoSalida, tierVisto, type Cofre } from '../../domain/cofres';

@@ -5,6 +5,7 @@ import { claveDe } from './cambiosNivel';
 import { aprender, casar, magiaDeNivel, marcaDeRasgo, motivoAprender, olvidar, pideDe, soltar, vaConLosConjuros } from './magiaNivel';
 import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, type Catalogo, type DecisionesNivel } from './progresion';
 import { alAzar, subirHasta } from './subirPrueba';
+import { antesDeNivel, rehacerNivel } from './rehacerNivel';
 import type { Personaje } from './tipos';
 
 const todo = await cargarCompendio();
@@ -213,6 +214,18 @@ describe('un conjuro que ya se había elegido y ahora da la clase', () => {
     const q = aplicarNivel(p, cat, clase, nivel, d, ids);
     expect(q.habilidades!.filter((h) => h.compendioId === x.id)).toHaveLength(1);
     expect(q.habilidades!.find((h) => h.compendioId === x.id)!.fuente).toBeDefined();
+  });
+
+  it('ese nivel se puede rehacer y bajar después, y quien perdió el hueco lo recupera al rehacerlo', () => {
+    const { cat, clase, g, p, x } = conElegido('clase:cleric-2024', 'subclase:cleric-life-2024', 5, 'Revivify');
+    const e = estadoInicial(), con = (q: Personaje) => ({ ...e, personajes: [q] });
+    const d = alAzar(cat, clase, 5, p), q = aplicarNivel(p, cat, clase, 5, d, ids), i = q.niveles!.length - 1;
+    // Antes de ese nivel, el conjuro vuelve a ser uno de los suyos
+    expect(antesDeNivel(q, cat, i).habilidades!.find((h) => h.compendioId === x.id)?.fuente).toBeUndefined();
+    const r = rehacerNivel(con(q), q.id, cat, i, q.niveles![i].d, ids).personajes[0];
+    const nombres = (y: Personaje) => y.habilidades!.map((h) => h.nombre).sort();
+    expect(nombres(r)).toEqual(nombres(q));
+    expect(faltaEnNivel(cat, g, { ...d, conjuros: d.conjuros!.slice(0, -1) }, antesDeNivel(q, cat, i))).toHaveLength(1);
   });
 
   it('sin repetidos no cambia nada', () => {

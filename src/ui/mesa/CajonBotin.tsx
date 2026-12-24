@@ -1,4 +1,4 @@
-// La pestaña «Botín y tiendas» del borde (solo el Máster): los cofres preparados, las tiendas y los objetos de la
+// El cajón «Botín y tiendas» de la tira (solo el Máster): los cofres preparados, las tiendas y los objetos de la
 // biblioteca, para arrastrarlos al mapa (o ponerlos en el centro de la vista con su botón, en tableta). Lo que hacen
 // una vez puestos está en CosasMesa.tsx.
 import { useMemo, useState } from 'react';

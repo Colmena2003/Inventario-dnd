@@ -32,8 +32,8 @@ try {
   });
   await p.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await p.locator('button', { hasText: 'Prueba Blancanieves' }).first().click({ timeout: 20000 }).catch(() => {});
-  await p.getByRole('button', { name: 'Navegación' }).click({ timeout: 30000 });
-  await p.getByRole('button', { name: 'Compendio de criaturas' }).click();
+  await p.getByRole('button', { name: 'Preparar la partida' }).click({ timeout: 30000 });
+  await p.getByRole('menuitem', { name: /^Compendio/ }).click();
   await p.waitForSelector('.comp-cr-fila', { timeout: 30000 });
   const edicion = async (t: string) => { await p.locator('.comp-cr .selector-edicion button', { hasText: t }).first().click(); await p.waitForTimeout(300); };
   const buscar = async (t: string) => { await p.getByPlaceholder('Buscar…').fill(t); await p.waitForTimeout(500); };

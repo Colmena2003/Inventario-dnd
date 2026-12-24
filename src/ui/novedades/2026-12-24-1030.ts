@@ -2,20 +2,13 @@ import type { Novedad } from '../novedades';
 
 export default {
   id: '2026-12-24-1030',
-  titulo: 'Tus hechizos, al subir de nivel',
+  titulo: 'La Mesa, más cómoda para el Máster',
   cambios: [
-    { tipo: 'nuevo', texto: 'Al subir de nivel eliges los hechizos en el mismo menú del creador: niveles, buscador, filtros, tarjetas y la ficha entera de cada uno. A la derecha ves los que te faltan por elegir, tus espacios y los que ya tienes.' },
-    { tipo: 'nuevo', texto: 'Olvidar un hechizo para aprender otro está ahí mismo: pulsa «Olvidar» en uno de los tuyos y elige cuál entra. Sale en las clases que lo permiten (brujo, hechicero, bardo, explorador de 2014, Caballero sobrenatural, Embaucador arcano…) y puedes echarte atrás.' },
-    { tipo: 'arreglo', texto: 'El mago de 2024 apunta en su libro los hechizos que dice el manual: seis al empezar y dos por nivel. Con la escuela elegida suma otro de ella cada vez que alcanza un nivel nuevo de espacios.' },
-    { tipo: 'arreglo', texto: 'Dominio de conjuros y Conjuros insignia del mago enseñan primero los de tu libro. Los Secretos mágicos del bardo ya no te ofrecen los que tienes.' },
-    { tipo: 'arreglo', texto: 'Brujo de 2024: Agonizing Blast, Repelling Blast y Eldritch Spear te dejan elegir a qué truco se aplican, y puedes cogerlas otra vez para otro.' },
-    { tipo: 'arreglo', texto: 'Si una dote, un don épico o una invocación pide algo más (repartir un punto, elegir un truco), sale encima de la lista. Antes había que bajar hasta el final para verlo.' },
-    { tipo: 'arreglo', texto: 'Las razas y dotes que dan una habilidad a elegir solo te enseñan las que dice el manual (Observant, Squat Nimbleness, Orc, Tortle, Shifter…). Las que dan pericia, solo las que ya sabes. Y Keen Mind y Observant de 2024 dan Experto si ya tenías esa habilidad.' },
-    { tipo: 'arreglo', texto: 'Llegar al nivel 20 ya enseña la pantalla final. Antes el nivel se guardaba, pero la web se caía.' },
-    { tipo: 'arreglo', texto: 'La tierra del druida y las demás elecciones que cambian tus hechizos van antes de elegirlos. Y el bardo del Saber ya no puede coger dos veces la misma habilidad.' },
-    { tipo: 'arreglo', texto: 'En 5.5e, si tu clase o subclase te da un hechizo que ya habías elegido, ahora eliges otro en su lugar. Antes perdías ese hueco.' },
-    { tipo: 'arreglo', texto: 'Multiclase: al subir, cada clase cambia solo sus hechizos y opciones. Antes, al entrar de hechicero podías olvidar los del brujo.' },
-    { tipo: 'arreglo', texto: 'Al bajar de nivel a un personaje antiguo, solo se pregunta por lo que ese nivel daba a elegir, y se avisa de lo que falta por marcar.' },
-    { tipo: 'cambio', texto: 'Al bajar de nivel también ves lo que vuelve a la ficha.' },
+    { tipo: 'cambio', texto: 'Adiós al menú desplegable de la izquierda del tablero: ahora hay una tira fija con todo a un clic. Arriba, lo del Máster (escenas, criaturas, botín y tiendas, y «Preparar la partida»); luego la flecha, la mano, medir, terreno, niebla, muros y figuras; después lo que ven los jugadores; el diario y el buscador; y abajo la vista del mapa (cuadrícula, pantalla completa, visión y luz), deshacer, la hora, la campaña y los ajustes. Ya no hay dos engranajes iguales.' },
+    { tipo: 'nuevo', texto: 'El Máster enciende y apaga «Ver como jugador», «Seguid mi cámara» y «Parar el movimiento» desde la tira, y ve de un vistazo si están puestos (parar el movimiento se pone en rojo).' },
+    { tipo: 'nuevo', texto: '«Botín y tiendas» también está en la tira, y cuando en la escena da el sol sale además «Pintar la sombra».' },
+    { tipo: 'nuevo', texto: 'En el cajón de Criaturas del tablero se busca también en el compendio oficial: escribe el nombre (en inglés) y «Al mapa» la añade al bestiario y la pone en el tablero de una vez.' },
+    { tipo: 'cambio', texto: 'Las pantallas de preparación (mapas, recursos, fichas, bestiario, compendio, PNJ y cofres) van juntas en el botón «Preparar la partida». Para ir al cofre, la moneda de abajo a la izquierda.' },
+    { tipo: 'arreglo', texto: 'El registro ya no tapa el candado ni los botones de la barra, el bloque de una criatura no tapa el contador de movimiento y su nombre ya no se parte, en combate el aviso de movimiento parado ya no tapa la cinta de iniciativa, y Esc cierra solo la ventana de arriba, no también el cajón de detrás.' },
   ],
 } satisfies Novedad;

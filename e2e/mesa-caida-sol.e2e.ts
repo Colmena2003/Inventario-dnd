@@ -90,16 +90,16 @@ test('caerse planeando o de golpe, y el sol de lleno', async ({ browser }) => {
     await jabalinas.hover();
     await expect(jug.getByRole('tooltip')).toContainText('Contra Lobo');
     await expect(jug.getByRole('tooltip')).not.toContainText('a pleno sol');
-    await dm.getByTitle('Ajustes del mapa').click();
+    await dm.getByRole('button', { name: 'Ajustes del mapa', exact: true }).click();
     const sol = dm.getByRole('switch', { name: 'Da el sol de lleno' });
     await sol.click();
     await expect(sol).toHaveAttribute('aria-checked', 'true');
-    await jug.locator('.mesa-tv-mapa').hover({ position: { x: 40, y: 40 } });
+    await jug.locator('.mesa-tv-mapa').hover({ position: { x: 120, y: 40 } });
     await jabalinas.hover();
     await expect(jug.getByRole('tooltip')).toContainText('Sunlight Sensitivity: a pleno sol');
     if (process.env.CAPTURA) { await jug.screenshot({ path: process.env.CAPTURA.replace('.png', '-sol.png') }); await dm.screenshot({ path: process.env.CAPTURA.replace('.png', '-dm.png') }); }
     await dm.reload();
-    await dm.getByTitle('Ajustes del mapa').click();
+    await dm.getByRole('button', { name: 'Ajustes del mapa', exact: true }).click();
     await expect(sol).toHaveAttribute('aria-checked', 'true');
   });
   expect(errores).toEqual([]);

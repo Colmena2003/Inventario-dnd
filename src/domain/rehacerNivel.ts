@@ -6,6 +6,7 @@
 import { hoja } from './hoja';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { nivelDeConjuro } from './conjuros';
+import { conjurosQueDan } from './conjurosSubclase';
 import { sinConjurosDeMasNivel } from './conjurosOtorgados';
 import { conCarOrigen, gananciaDeNivel, entradaDe, idRasgoClase, nivelEnFicha, type Catalogo, type DecisionesNivel, type NivelGanado } from './progresion';
 import { modificador, nivelTotal } from './reglas';
@@ -95,7 +96,24 @@ function sueltos(p: Personaje, ya: ReadonlySet<string>): HabilidadPj[] {
 }
 
 /** La ficha sin ese nivel ni lo que su raza y sus dotes daban con él. */
-const quitarNivel = (p: Personaje, cat: Catalogo, b: Bajada, otros: readonly string[]) => sinConjurosDeMasNivel(conTamanoDeNivel(sinNivel(p, b, otros)), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros);
+const quitarNivel = (p: Personaje, cat: Catalogo, b: Bajada, otros: readonly string[]) => sinConjurosDeMasNivel(conTamanoDeNivel(sinDadosDeNivel(p, sinNivel(p, b, otros), cat, !!b.registro)), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros);
+
+/**
+ * Los conjuros que la clase daba siempre preparados en el nivel que se baja. Con el nivel guardado, los suyos ya se han ido:
+ * si queda alguno es que se había elegido antes, y vuelve a ser uno de los elegidos. Sin guardar, se van con el nivel.
+ */
+function sinDadosDeNivel(antes: Personaje, p: Personaje, cat: Catalogo, guardado: boolean): Personaje {
+  const quedan = new Set(conjurosQueDan(cat, p).map((x) => x.id));
+  const seVan = new Set(conjurosQueDan(cat, antes).map((x) => x.id).filter((id) => !quedan.has(id)));
+  const suyo = (h: HabilidadPj) => (h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase') && !!h.conjuro && seVan.has(h.compendioId ?? '');
+  if (!p.habilidades?.some(suyo)) return p;
+  const suelto = ({ origen: _o, fuente: _f, ...h }: HabilidadPj): HabilidadPj => {
+    if (!h.usosGratis) return h;
+    const { usosGratis: _g, usosMax: _m, usos: _u, recarga: _r, ...sin } = h;
+    return sin;
+  };
+  return { ...p, habilidades: p.habilidades.flatMap((h) => (!suyo(h) ? [h] : guardado ? [suelto(h)] : [])) };
+}
 
 function sinNivel(p: Personaje, b: Bajada, otros: readonly string[]): Personaje {
   const fuera = new Set([...b.quita.map((h) => h.id), ...otros]);

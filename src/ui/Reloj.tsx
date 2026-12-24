@@ -17,7 +17,8 @@ import { Esquinas } from './piezas';
 
 const FRANJA = { madrugada: 'De madrugada', mañana: 'Por la mañana', tarde: 'Por la tarde', noche: 'De noche' } as const;
 
-export function Reloj() {
+/** `sinTitulo`: sin el letrero del navegador (en la tira de la Mesa ya lleva el suyo). */
+export function Reloj({ sinTitulo = false }: { sinTitulo?: boolean } = {}) {
   const { estado, rol } = useCofre();
   const [abierto, setAbierto] = useState(false);
   const s = segundosDe(estado);
@@ -25,7 +26,7 @@ export function Reloj() {
   const esDm = rol?.tipo === 'dm';
   return (
     <>
-      <button type="button" className={`marca-reloj ${r.franja}`} disabled={!esDm} title={`${FRANJA[r.franja]}${esDm ? ' · clic: cambiar la fecha, la hora o el calendario' : ''}`}
+      <button type="button" className={`marca-reloj ${r.franja}`} disabled={!esDm} title={sinTitulo ? undefined : `${FRANJA[r.franja]}${esDm ? ' · clic: cambiar la fecha, la hora o el calendario' : ''}`}
         onClick={() => setAbierto(true)}>
         {textoReloj(estado.party.calendario, s)}
       </button>
