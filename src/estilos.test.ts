@@ -52,4 +52,16 @@ describe('Los estilos no se pisan', () => {
   it('nada difumina lo que tiene detrás: con el lienzo escalado, el fondo salía repetido en espejo', () => {
     expect(CSS.flatMap((f) => reglas(f).filter(({ cuerpo }) => /backdrop-filter/.test(cuerpo)).map(({ sel }) => `${f}: ${sel}`))).toEqual([]);
   });
+
+  it('los botones con texto llevan las esquinas cortadas: ni píldoras ni una medida propia', () => {
+    // Había píldoras de una docena de medidas. La forma es --corte / --corte-s con corner-shape: bevel (sistema.css)
+    const SUELTOS = ['.ec-icono']; // el recuadro de un icono, no un botón con texto
+    const malas = CSS.flatMap((f) => reglas(f).filter(({ sel, cuerpo }) => {
+      const radio = Number(cuerpo.match(/border-radius:\s*(\d+)px/)?.[1] ?? 0);
+      const boton = /cursor:\s*pointer/.test(cuerpo) || /\.(btn|chip|pbtn)(\.[\w-]+)*$/.test(sel);
+      const sinCortar = /border-radius:\s*var\(--corte/.test(cuerpo) && !/corner-shape:\s*bevel/.test(cuerpo);
+      return !SUELTOS.includes(sel) && ((boton && radio >= 9) || sinCortar);
+    }).map(({ sel }) => `${f}: ${sel}`));
+    expect(malas).toEqual([]);
+  });
 });

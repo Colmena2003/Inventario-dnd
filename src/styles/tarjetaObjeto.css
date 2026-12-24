@@ -109,7 +109,7 @@
 .to-peso svg { fill: none; stroke: currentColor; stroke-width: 1.6; }
 .to-valor { white-space: nowrap; color: #e8c46c; }
 .to-acciones { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
-.to-acciones .btn { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.to-acciones .btn { height: 34px; padding: 0 14px; border-radius: var(--corte); corner-shape: bevel; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
 .to-acciones .btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
 .to-ayuda { flex: none; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--t-2c2419); font: 600 11.5px/1.4 var(--f-datos); letter-spacing: .03em; color: #7d6f55; }
 
