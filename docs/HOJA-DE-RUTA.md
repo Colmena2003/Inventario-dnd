@@ -34,6 +34,7 @@ Por orden. El detalle de cada fleco, en `hoja-de-ruta/ESTADO-MESA.md`, entradas 
 - [x] **7. Los huecos del creador** que lista `creador/PENDIENTE-AUTOMATIZAR.md`: a cero (2026-12-22). Las tablas de conjuros que se eligen, hechas (2026-12-22). Las Versatility de Tasha se decidió no imponerlas.
 - [x] **8. Lo que la raza da por nivel** (2026-12-23): conjuros y rasgos en la ficha y en la subida, con su característica guardada. Detalle en `ESTADO-COFRE.md`.
 - [x] **9. Habilidades y pasivas de todas las razas** (2026-12-23): las 187 de los dos libros, con prueba que falla si un rasgo se queda sin clasificar (`rasgosRaza.test.ts`). Detalle en `ESTADO-MESA.md`.
+- [x] **10. Todas las dotes de 2014 y 2024** (2026-12-24): las 303, una por una en `creador/COBERTURA-DOTES.md`, que dice qué queda a mano en cada una. Ninguna se queda solo descrita. Detalle en `ESTADO-COFRE.md`.
 
 Por decidir con la dueña, sin parar por ello: si los jugadores ven la probabilidad de que el enemigo falle su salvación. Mientras,
 solo la ve el Máster.

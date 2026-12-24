@@ -48,6 +48,19 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-24 · Todas las dotes de 2014 y 2024
+Encargo de la dueña: repaso de las 303 (106 de 2014 y 197 de 2024) y dejarlas usables. Rama `claude/project-thread-3efs86`. Sin SQL.
+Una por una, con lo que se elige, los usos, los botones y lo que queda a mano: `docs/creador/COBERTURA-DOTES.md`, que se genera
+(`scripts/cobertura-dotes.ts`) y cuya prueba falla si una dote se queda solo descrita o si suben las parciales.
+- **Datos:** requisitos, usos, conjuros y elecciones corregidos en `scripts/5etools/curadoDotes.ts` y `curadoConjurosDote.ts`.
+- **Reglas:** `efectosDotes.ts` (lo que se pulsa), `pasivasDote.ts` (lo que va solo), `atajosDano.ts` (repetir o cambiar un daño ya
+  tirado), `elegirDote.ts` (lo que se elige en la ficha o en cada descanso). `dotePrueba.ts` monta un personaje con cualquier dote.
+- **Pantallas:** un solo menú de dote al crear, al subir y en la ficha (`EleccionDote.tsx`); los conjuros de una dote, en una tabla
+  con icono, nombre y datos (`VentanaConjuros.tsx`), que usan también las razas y la subida.
+- **A mano:** sobre todo empujones y cambios de sitio en el mapa, el familiar y la montura. La forma de Boon of Fluid Forms la pone el
+  Máster. Superior Technique cogida con Fighting Initiate no deja elegir la maniobra. En fichas antiguas con Magic Initiate repetido no
+  se sabe qué lista se usó, así que no se bloquea.
+
 ### 2026-12-24 · Sacar el personaje o el grupo en texto, para una IA
 Encargo de la dueña. Siempre completo, sin versión resumida; solo se ahorra la descripción de los conjuros oficiales y la de los
 objetos sin equipar (decidido por ella ese día). Rama `claude/project-thread-ch2893`. Sin SQL.

@@ -37,7 +37,7 @@ Mecanismos que ya existen (reutilízalos antes de inventar otro):
 
 - **Conjuros que dan raza, dote u opción de clase**: `ConjurosOtorgados` (`conjuros` en la entrada, importado de
   `additionalSpells` en `scripts/5etools/conjurosOtorgados.ts`), dominio `src/domain/conjurosOtorgados.ts`, interfaz
-  `ConjurosDeEntrada` (`src/ui/creador/ConjurosOtorgados.tsx`, ventana de cartas con icono); la tabla de la raza, `TablaConjurosRaza.tsx`. Al subir de nivel,
+  `ConjurosDeEntrada` (`src/ui/creador/ConjurosOtorgados.tsx`, que abre la tabla de `VentanaConjuros.tsx`); la tabla de la raza, `TablaConjurosRaza.tsx`. Al subir de nivel,
   `conjurosAlDia` añade los que se desbloquean.
 - **Elección escondida en el texto de un rasgo de subclase**: `REGLAS_TEXTO` en `src/domain/decisiones.ts`. Con
   párrafos «Opción. texto» basta con los nombres; si el texto es una tabla o una frase, usa `conFijas(…)` con su texto,
@@ -60,10 +60,14 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
 
 | Qué hace | Dónde se apunta |
 |---|---|
-| Al usarlo: estado propio, marca en un enemigo, cura, lo que pasa a quien falla, recuperar algo | `REGLAS` de `efectosRasgo.ts` (niveles 1 a 6), `REGLAS_NIVEL` de `efectosNivel.ts` (7 a 20), `REGLAS_ORIGEN` de `efectosOrigen.ts` (razas, dotes y opciones). Se escriben con `piezasRasgo.ts` |
+| Al usarlo: estado propio, marca en un enemigo, cura, lo que pasa a quien falla, recuperar algo | `REGLAS` de `efectosRasgo.ts` (niveles 1 a 6), `REGLAS_NIVEL` de `efectosNivel.ts` (7 a 20), `REGLAS_ORIGEN` de `efectosOrigen.ts` (razas y opciones). Se escriben con `piezasRasgo.ts` |
 | Pide elegir una opción cada vez | `REGLAS_USO` en `opcionesUso.ts` |
 | Está siempre puesto | `pasivasClase.ts` o `PASIVAS` en `pasivasNivel.ts`; un arma o un recurso, `mecanicasRasgo.ts` |
 | Está siempre puesto y es de una **raza** | `TABLA` de `pasivasRaza.ts`; si la frase se repite en muchas, `deFrase` |
+| Es de una **dote**: al usarla | `REGLAS_DOTES` de `efectosDotes.ts` |
+| Es de una **dote** y está siempre puesto | `pasivasDote.ts` |
+| Una **dote** lo deja elegir en la ficha o en cada descanso | `elegirDote.ts` |
+| Suma, repite o cambia un **daño** ya tirado | `atajosDano.ts` |
 | Una **raza** lo deja elegir en la ficha | `elegirRaza.ts` |
 | Se enciende y se apaga antes de atacar | `pasivas.ts` |
 | Suma, repite o cambia una tirada ya hecha | `respuestasRasgo.ts`; si es sobre el ataque, `mejorasAtaque.ts` |
@@ -101,6 +105,7 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
       edición. Los trinquetes de `recetaTexto.test.ts` y `origenUsable.test.ts` no suben.
 - [ ] `npx tsx scripts/auditoria.ts --actualizar`: la lista de pendientes solo puede bajar. Si sube, es que has
       creado huecos nuevos: arréglalos. Solo si uno no se puede automatizar, explica por qué en tu respuesta.
+- [ ] Si toca dotes: `npx tsx scripts/cobertura-dotes.ts`; lo que quede a mano, con su razón, en `coberturaDotesPrueba.ts`.
 - [ ] `npm test` y `npx tsc --noEmit -p .` limpios (el test `auditoriaCompendio.test.ts` es el trinquete).
 - [ ] Probado en el navegador con `dev-sin-nube` (nunca `dev`: campaña real), con una captura. `scripts/captura-barra.ts` monta
       cualquier clase, subclase y nivel (`--clase --sub --nivel --usar --sobre`) y saca la foto.
