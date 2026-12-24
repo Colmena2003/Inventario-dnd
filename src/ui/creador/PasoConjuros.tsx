@@ -5,6 +5,7 @@
 // ELEGIDO (conocidos, preparados o libro, que son otra cosa). La edición del catálogo se elige aparte de la de las reglas.
 // Cada clase del personaje tiene su propio plan (domain/seleccionConjuros.ts).
 
+import { entradaDeClase } from '../../domain/progresion';
 import { useMemo, useState } from 'react';
 import { CANDADO, Icono } from '../piezas';
 import { NOMBRE_CAR } from '../../domain/catalogo';
@@ -42,7 +43,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
     ...p,
     clases: todo.filter((r) => r.clase).map((r) => {
       const ya = p.clases.find((c) => c.clase === r.clase!.nombre);
-      return { clase: r.clase!.nombre, nivel: r.nivel, ...(ya?.subclase ? { subclase: ya.subclase } : {}), ...(ya?.subclaseId ? { subclaseId: ya.subclaseId } : {}) };
+      return { ...entradaDeClase(r.clase!, r.nivel), ...(ya?.subclase ? { subclase: ya.subclase } : {}), ...(ya?.subclaseId ? { subclaseId: ya.subclaseId } : {}) };
     }),
   }, [], b.edicion), [p, todo, b.edicion]);
 

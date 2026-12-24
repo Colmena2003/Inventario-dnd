@@ -16,19 +16,19 @@ import { hoja, type Hoja } from './hoja';
 import { dadoPsi, dadoSuperioridad, reservaSuperioridad } from './maniobras';
 import { nivelDeRasgo } from './mecanicasRasgo';
 import { reglaUsoDe } from './opcionesUso';
-import { bonoCompetencia, nivelTotal } from './reglas';
+import { clasesDeRegla, bonoCompetencia, nivelTotal } from './reglas';
 import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
 import { norm } from './texto';
 import type { Caracteristica, Estado, HabilidadPj, Personaje } from './tipos';
 import { usoDe, type Cantidad, type Reserva, type UsoTexto } from './usoTexto';
 
-const nivelClase = (p: Pick<Personaje, 'clases'>, re: RegExp) => p.clases.reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0);
+const nivelClase = (p: Pick<Personaje, 'clases'>, re: RegExp) => clasesDeRegla(p).reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
 /** El nivel que cuenta para un rasgo: el de su clase o el de la clase de su subclase; si no se sabe, el total. */
 export function nivelDelRasgo(p: Pick<Personaje, 'clases'>, h: Pick<HabilidadPj, 'compendioId'>): number {
   const slug = h.compendioId?.match(/^clase:([a-z]+)/)?.[1];
   const nombre = slug && (slug === 'artificer' ? 'Artífice' : CLASE_INGLES[slug]);
-  const n = nombre ? p.clases.reduce((s, c) => (norm(c.clase).startsWith(norm(nombre).slice(0, 6)) ? s + c.nivel : s), 0) : 0;
+  const n = nombre ? clasesDeRegla(p).reduce((s, c) => (norm(c.clase).startsWith(norm(nombre).slice(0, 6)) ? s + c.nivel : s), 0) : 0;
   return n || nivelDeRasgo(p, h);
 }
 
@@ -94,7 +94,7 @@ const DUENO: Record<Exclude<Reserva, 'forma'>, RegExp> = {
   furia: /^(?:furia|rage)$/, superioridad: /^(?:combat superiority|superiority dice|superioridad en combate|dados de superioridad|martial adept$|superior technique$)/, psi: /^(?:psionic power|poder psionico|energia psionica)/,
   aliento: /^(?:second wind|segundo aliento)/,
 };
-const NOMBRE_RESERVA: Record<Reserva, [string, string]> = {
+export const NOMBRE_RESERVA: Record<Reserva, [string, string]> = {
   canalizar: ['uso de Canalizar divinidad', 'usos de Canalizar divinidad'], inspiracion: ['Inspiración bárdica', 'Inspiraciones bárdicas'], ki: ['punto de ki', 'puntos de ki'],
   hechiceria: ['punto de hechicería', 'puntos de hechicería'], forma: ['uso de Forma salvaje', 'usos de Forma salvaje'], furia: ['uso de Furia', 'usos de Furia'],
   superioridad: ['dado de superioridad', 'dados de superioridad'], psi: ['dado psiónico', 'dados psiónicos'], aliento: ['uso de Segundo aliento', 'usos de Segundo aliento'],
@@ -104,7 +104,7 @@ const nombreReserva = (r: Reserva, n: number, ed: Edicion) => (r === 'ki' && ed 
 export type Buscador = (e: Estado, p: Personaje, h: HabilidadPj) => RecetaRasgo | null;
 
 /** La reserva de la que se paga: el rasgo que la lleva y lo que le queda; null si no está en la ficha. */
-function reservaDe(e: Estado, p: Personaje, r: Exclude<Reserva, 'forma'>, receta: Buscador) {
+export function reservaDe(e: Estado, p: Personaje, r: Exclude<Reserva, 'forma'>, receta: Buscador) {
   const h = r === 'superioridad' ? reservaSuperioridad(p)?.h : p.habilidades?.find((x) => !x.conjuro && DUENO[r].test(norm(x.nombre)));
   if (!h) return null;
   const u = receta(e, p, h)?.usos;

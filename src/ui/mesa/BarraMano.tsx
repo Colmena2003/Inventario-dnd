@@ -41,7 +41,7 @@ import { actorDeBarra, llevarEnMano, useEnMano } from '../../store/enMano';
 import { useAvisar } from '../avisos';
 import { useTeclasBarra } from './teclasBarra';
 import { CasillaEspacios, ROMANO } from '../EspaciosConjuro';
-import { iconoArma, iconoBg3, recursoDeRasgo } from '../iconosBg3';
+import { iconoArma, iconoBg3, iconoBg3Archivo, iconoElegido, recursoDeRasgo } from '../iconosBg3';
 import { estiloTipo, textoBoton, textoOpcion, useAccionesRasgo, useTirarRasgo } from '../Habilidades';
 import { UI } from '../iconos';
 import { DADOS } from '../iconosJuego';
@@ -293,7 +293,7 @@ function RecursosClase({ p }: { p: Personaje }) {
     const vistos = new Map<string, { nombre: string; icono: string; max: number; quedan: number }>();
     for (const h of p.habilidades ?? []) {
       if (h.usosMax == null || h.usosMax <= 0 || h.conjuro) continue;
-      const r = recursoDeRasgo(h.nombre);
+      const r = h.casero?.esRecurso ? { clave: `casero:${h.id}`, nombre: h.nombre, icono: h.iconoUrl ?? iconoElegido(h.icono) ?? recursoDeRasgo(h.nombre)?.icono ?? iconoBg3Archivo('channel-divinity-charges') ?? '' } : recursoDeRasgo(h.nombre);
       if (!r || vistos.has(r.clave)) continue;
       vistos.set(r.clave, { nombre: r.nombre, icono: r.icono, max: h.usosMax, quedan: Math.max(0, Math.min(h.usosMax, h.usos ?? h.usosMax)) });
     }

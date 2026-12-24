@@ -18,7 +18,7 @@ import { doteDe } from './pasivasDote';
 import { rasgoRacial } from './pasivasRaza';
 import { ESPACIO_PIES } from './distancias';
 import { casillasDe, fichasDe, type Ficha } from './fichas';
-import { modificador } from './reglas';
+import { clasesDeRegla, modificador } from './reglas';
 import type { Caracteristica, Estado, HabilidadPj, Modificador, Personaje } from './tipos';
 
 type ModClase = ModActivo;
@@ -36,7 +36,7 @@ function es(h: Pick<HabilidadPj, 'nombre' | 'compendioId'>, nombres: string[]): 
 }
 
 const tiene = (p: Pick<Personaje, 'habilidades'>, nombres: string[]) => (p.habilidades ?? []).find((h) => es(h, nombres));
-const nivelDe = (p: Pick<Personaje, 'clases'>, clase: RegExp) => p.clases.reduce((s, c) => (clase.test(n(c.clase)) ? s + c.nivel : s), 0);
+const nivelDe = (p: Pick<Personaje, 'clases'>, clase: RegExp) => clasesDeRegla(p).reduce((s, c) => (clase.test(n(c.clase)) ? s + c.nivel : s), 0);
 const MONJE = /^(monj|monk)/;
 const PALADIN = /^(paladin)/;
 

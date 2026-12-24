@@ -20,7 +20,7 @@ const TEMAS: Record<string, TemaClase> = {
   Paladin: { color: '#d3b98a', lema: 'El juramento se renueva con cada batalla.' },
   Rogue: { color: '#93949c', lema: 'Nadie te vio llegar hasta aquí. Mejor.' },
 };
-export const temaDe = (c: EntradaClase | undefined): TemaClase => TEMAS[c?.ingles ?? ''] ?? { color: '#c8a24a', lema: 'Lo vivido se convierte en oficio.' };
+export const temaDe = (c: EntradaClase | undefined): TemaClase => (c?.casera ? { color: c.casera.color ?? '#c8a24a', lema: c.casera.lema?.trim() || c.casera.descripcion?.split('\n')[0].slice(0, 120) || 'Lo que eres lo escribes tú.' } : TEMAS[c?.ingles ?? '']) ?? { color: '#c8a24a', lema: 'Lo vivido se convierte en oficio.' };
 
 /** Lo que se dice al elegir cada cosa, por su tipo en el compendio. */
 const NOTAS: Record<string, string> = {

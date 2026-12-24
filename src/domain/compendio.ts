@@ -3,6 +3,7 @@
 // equipo), en un objeto normal de su inventario. Todo son funciones puras sobre el Estado, como el resto del dominio, para que la
 // sincronización (store/cofre.tsx y sincro.ts) pueda repetirlas sobre el último estado guardado.
 
+import type { Ambientacion, ClaseCasera, RasgoCasero } from './tiposCasero';
 import type { Alcance } from './alcances';
 import type { Automatizacion } from './compendioEfectos';
 import type { MecanicaRasgo, ResistenciaVariable } from './tipos';
@@ -256,6 +257,8 @@ export interface RasgoClase {
   modificadores?: Modificador[];
   /** Una resistencia que se elige en la ficha y se cambia al descansar o en el turno: pasa tal cual al rasgo. */
   resistenciaVariable?: ResistenciaVariable;
+  /** Homebrew: el rasgo escrito por la mesa (clasesCaseras.ts). */
+  casero?: RasgoCasero;
 }
 
 /** Una subclase, dentro de su clase: sus rasgos por nivel. */
@@ -272,6 +275,11 @@ export interface SubclaseCompendio {
   conjuros?: string;
   /** Lo que se elige dentro de la subclase (las maniobras del Battle Master…). */
   elecciones?: EleccionClase[];
+  /** Homebrew, con su propio icono y lo que se cuenta de ella. */
+  casera?: true;
+  icono?: string;
+  ambiente?: Ambientacion;
+  iconoUrl?: string;
 }
 
 /** Una de las opciones de una elección: una invocación, un estilo de combate, una maniobra… */
@@ -296,6 +304,8 @@ export interface OpcionClase {
   enFicha?: string;
   /** El filtro en el que sale en el selector («Replicate Magic Item»). */
   grupo?: string;
+  /** Homebrew: lo que hace la opción. */
+  casero?: RasgoCasero;
 }
 
 /** Lo que se elige de la clase a ciertos niveles: estilo de combate, invocaciones, maniobras… */
@@ -345,11 +355,15 @@ export interface EntradaClase extends BaseEntrada {
   subclases?: SubclaseCompendio[];
   elecciones?: EleccionClase[];
   /** Lanzamiento de conjuros: característica y ritmo de espacios. */
-  conjuros?: { caracteristica: Caracteristica; progresion: 'completo' | 'medio' | 'tercio' | 'pacto' | 'artifice'; trucos?: number[]; preparados?: number[]; conocidos?: number[] };
+  conjuros?: { caracteristica: Caracteristica; progresion: 'completo' | 'medio' | 'tercio' | 'pacto' | 'artifice' | 'propia'; /** Solo en `propia`: por nivel de clase, los espacios de cada nivel. */ espacios?: number[][]; trucos?: number[]; preparados?: number[]; conocidos?: number[] };
   /** Lo que pide la multiclase: «FUE 13 o DES 13». */
   multiclase?: string;
   /** Equipo inicial, una opción por línea (en inglés, como el manual). */
   equipo?: string[];
+  /** Homebrew: la definición de la que sale (clasesCaseras.ts). */
+  casera?: ClaseCasera;
+  /** Homebrew copiada del manual: el id de aquella, con el que se buscan las reglas de sus rasgos. */
+  reglasDe?: string;
 }
 
 /** Un trasfondo: competencias, idiomas y, en 2024, mejora de característica y dote de origen. */
@@ -797,7 +811,8 @@ export function rasgoDeEntrada(x: EntradaRasgo, id: string, el: Eleccion = {}): 
 /** Si la ficha ya lleva esa clase, escrita como sea: «Maga» cuenta como Mago. */
 const tieneClase = (p: Personaje, x: EntradaClase) => {
   const datos = datosClase(x.nombre);
-  return p.clases.some((c) => normal(c.clase) === normal(x.nombre) || (!!datos && datosClase(c.clase) === datos));
+  if (x.casera) return p.clases.some((c) => c.casera === x.id);
+  return p.clases.some((c) => !c.casera && (normal(c.clase) === normal(x.nombre) || (!!datos && datosClase(c.clase) === datos)));
 };
 
 /** Lo que solo se lee: las condiciones que la ficha no lleva (el agotamiento va por niveles; Concentración, Sorprendido…). */

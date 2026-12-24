@@ -169,7 +169,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
         <BotonBolsaMonedas bolsa={{ personajeId: p.id }} className="oro"><span>{fmtNum(p.monedas.po)}<Moneda k="po" tam={20} titulo={false} /></span></BotonBolsaMonedas>
       </header>
       <div className="col-sub">
-        <span className="col-sub-linea">{p.raza} · <ClasesConIcono clases={p.clases} /></span>
+        <span className="col-sub-linea">{p.raza} · <ClasesConIcono p={p} /></span>
       </div>
       <Orla />
 

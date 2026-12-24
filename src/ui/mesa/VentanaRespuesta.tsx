@@ -17,7 +17,7 @@ import { hoja } from '../../domain/hoja';
 import { rasgoDe } from '../../domain/conjurosObjeto';
 import { espacioPara, REACCIONES } from '../../domain/reacciones';
 import { crearEntrada } from '../../domain/registro';
-import { nuevoId, primerNombre } from '../../domain/reglas';
+import { clasesDeRegla, nuevoId, primerNombre } from '../../domain/reglas';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from '../../domain/tipos';
 import {
   atajosContraGolpe, automaticaDe, RESTAN, ESPERA_MS, habilidadDeReaccion, NOMBRE_REACCION, recibe, sirve, tiradaDeAtaque, tocaResolver, vistaPrevia, type EsperaRespuesta,
@@ -68,7 +68,7 @@ function tirarResta(e: Estado, id: string, r: ReaccionVentana): number {
     const extra = Math.max(0, (espacioPara(p, 4)?.nivel ?? 4) - 4);
     return Array.from({ length: 4 + extra }, () => azar(6)).reduce((a, b) => a + b, 0) + (h.conjuros ? h.mod[h.conjuros.car] : 0);
   }
-  const nivel = p.clases.reduce((n, c) => (MONJE.test(c.clase) ? n + c.nivel : n), 0);
+  const nivel = clasesDeRegla(p).reduce((n, c) => (MONJE.test(c.clase) ? n + c.nivel : n), 0);
   return azar(10) + h.mod.des + nivel;
 }
 

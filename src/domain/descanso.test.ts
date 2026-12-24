@@ -19,9 +19,9 @@ const uno = () => 1;
 
 describe('dados de golpe', () => {
   it('salen de la clase, con multiclase y d8 para las caseras', () => {
-    expect(dadoDeClase('Bárbara')).toBe(12);
-    expect(dadoDeClase('Mago')).toBe(6);
-    expect(dadoDeClase('Cazador de brujas')).toBe(8);
+    expect(dadoDeClase({}, { clase: 'Bárbara', nivel: 1 })).toBe(12);
+    expect(dadoDeClase({}, { clase: 'Mago', nivel: 1 })).toBe(6);
+    expect(dadoDeClase({}, { clase: 'Cazador de brujas', nivel: 1 })).toBe(8);
     expect(dadosGolpeDe({ clases: [{ clase: 'Guerrero', nivel: 3 }, { clase: 'Mago', nivel: 2 }, { clase: 'Paladín', nivel: 1 }] }))
       .toEqual([{ caras: 10, total: 4, usados: 0 }, { caras: 6, total: 2, usados: 0 }]);
   });

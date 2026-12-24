@@ -9,9 +9,11 @@ import type { BonosConjuro } from '../domain/habilidades';
 import type { Hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { describirMecanica } from '../domain/mecanicasRasgo';
+import { duenoCasero } from '../domain/rasgosCaseros';
 import { nivelTotal } from '../domain/reglas';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { useEditorPersonaje } from './editorPersonajeCtx';
 import { EditorHabilidad, estiloTipo, useAccionesRasgo, type AccionesRasgo } from './Habilidades';
 import { UI } from './iconos';
 import { vecinosDe } from './ListaRasgos';
@@ -25,6 +27,7 @@ const CambiarMaestria = lazy(() => import('./CambiarMaestria').then((m) => ({ de
 
 export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
   const { estado, colocarHabilidad } = useCofre();
+  const editorPj = useEditorPersonaje();
   const [elegido, setElegido] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const [tipo, setTipo] = useState<TipoHabilidadPj | null>(null);
@@ -45,7 +48,7 @@ export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
   return (
     <div className="rg">
       <div className="rg-lista">
-        <BarraRasgos lista={lista} tipo={tipo} onTipo={setTipo} onNuevo={() => setEditando('nuevo')} />
+        <BarraRasgos lista={lista} tipo={tipo} onTipo={setTipo} onNuevo={() => setEditando('nuevo')} onHomebrew={() => editorPj.homebrew(p)} />
         <ul className="rs-lista" data-orden-lista>
           {visibles.map((x) => (
             <FilaRasgo
@@ -70,7 +73,7 @@ export function PestanaRasgos({ p, h: hoja }: { p: Personaje; h: Hoja }) {
         ) : enEdicion ? (
           <EditorHabilidad key={enEdicion.id} p={p} h={enEdicion} onHecho={() => setEditando(null)} vecinos={vecinosDe(visibles, enEdicion.id)} />
         ) : actual ? (
-          <Detalle key={actual.id} p={p} x={actual} bonos={bonos} acciones={acciones} nivelPj={nivelPj} onEditar={() => setEditando(actual.id)} />
+          <Detalle key={actual.id} p={p} x={actual} bonos={bonos} acciones={acciones} nivelPj={nivelPj} onEditar={() => (actual.casero && (!actual.casero.dueno || duenoCasero(p, actual.casero.dueno)) ? editorPj.homebrew(p, actual.id) : setEditando(actual.id))} />
         ) : (
           <div className="rg-sin">
             <Icono d={UI.estrella} size={40} />

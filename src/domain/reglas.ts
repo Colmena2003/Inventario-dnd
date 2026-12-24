@@ -652,3 +652,10 @@ export const nombreDe = (e: Estado, p: Propietario) =>
   p.tipo === 'alijo' ? 'Alijo de la party' : p.tipo === 'suelo' ? 'En el suelo' : e.personajes.find((x) => x.id === p.id)?.nombre ?? '¿?';
 
 export { fmtKg, fmtNum };
+
+/**
+ * Sus clases para las reglas que reconocen una clase por su nombre. Una casera no hereda nada por parecerse («Mago de
+ * sangre»), salvo que diga que cuenta como una del manual: entonces hace de ella a su nivel.
+ */
+export const clasesDeRegla = <T extends { clase: string; casera?: string; cuentaComo?: string }>(p: { clases: T[] }): T[] =>
+  p.clases.flatMap((c) => (!c.casera ? [c] : c.cuentaComo ? [{ ...c, clase: c.cuentaComo }] : []));

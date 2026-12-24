@@ -39,7 +39,7 @@ export const conVariante = (p: ConRasgos, tasha: string): boolean => {
 
 /** Los rasgos y las elecciones de un nivel, sin lo que es de la otra variante. */
 export function segunVariante(clase: EntradaClase, p: ConRasgos, rasgos: RasgoClase[], menus: EleccionClase[]): { rasgos: RasgoClase[]; menus: EleccionClase[] } {
-  if (clase.id !== EXPLORADOR_2014) return { rasgos, menus };
+  if ((clase.reglasDe ?? clase.id) !== EXPLORADOR_2014) return { rasgos, menus };
   const fuera = new Set<string>();
   for (const v of VARIANTES) {
     if (conVariante(p, v.tasha)) [...v.menus, ...v.mejoras].forEach((x) => fuera.add(x));

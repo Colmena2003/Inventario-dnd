@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cargarCompendio } from '../../data/compendio';
 import type { EntradaCompendio } from '../../domain/compendio';
+import { conCaserasAlDia } from '../../domain/clasesCaseras';
 import { conjurosAlDia } from '../../domain/conjurosOtorgados';
 import { conConjurosDeSubclase } from '../../domain/conjurosSubclase';
 import { conSubclasesAlDia } from '../../domain/subclases';
@@ -56,14 +57,14 @@ export function FichaAlDia({ p }: { p: Personaje }) {
   useEffect(() => {
     if (!lista || !puede) return;
     // La resistencia elegida cuenta: en el Vástago de los Tres va con el truco de su dios; y el rasgo elegido de un linaje, que puede dar conjuros o no
-    const firma = `${p.id}|${edicion}|${p.edicionConjuros ?? ''}|${JSON.stringify(p.clases)}|${(p.habilidades ?? []).map((h) => `${h.resistenciaElegida ?? ''}${h.tipo === 'raza' ? h.opcionElegida ?? '' : h.tipo === 'dote' ? h.nombre : ''}`).join('')}`;
+    const firma = `${p.id}|${edicion}|${p.edicionConjuros ?? ''}|${JSON.stringify(p.clases)}|${JSON.stringify([p.clasesCaseras, p.subclasesCaseras])}|${(p.habilidades ?? []).map((h) => `${h.resistenciaElegida ?? ''}${h.tipo === 'raza' ? h.opcionElegida ?? '' : h.tipo === 'dote' ? h.nombre : ''}`).join('')}`;
     if (hecho.current === firma) return;
     hecho.current = firma;
-    const cat = catalogoDeBorrador(lista, { edicion, edicionConjuros: p.edicionConjuros });
+    const cat = catalogoDeBorrador(lista, { edicion, edicionConjuros: p.edicionConjuros, clasesCaseras: p.clasesCaseras, subclasesCaseras: p.subclasesCaseras });
     const ids = () => nuevoId('h');
     // Sin nivel todavía (una ficha a medias) no se sabe qué conjuros de su raza le tocan
     const conRaza = nivelTotal(p) ? conjurosAlDia(conTamanoDeNivel(p), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids) : p;
-    const nuevo = conConjurosDeSubclase(cat, conSubclasesAlDia(cat.clases, edicion, conRaza, ids), ids);
+    const nuevo = conCaserasAlDia(cat, conConjurosDeSubclase(cat, conSubclasesAlDia(cat.clases, edicion, conRaza, ids), ids), ids);
     if (nuevo !== p) ponerFichaCalculada(p.id, nuevo);
     // Nada que poner: se apunta para no volver a bajar el compendio hasta que cambie el personaje o la web
     else apuntarAlDia(p);

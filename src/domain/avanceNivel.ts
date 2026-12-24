@@ -13,7 +13,7 @@ import type { ConConjuros } from './conjurosOtorgados';
 import { edicionPj } from './ediciones';
 import { caracteristica, modsHabilidades } from './efectos';
 import { hoja } from './hoja';
-import { entradaDe, faltaAlCambiar, faltaEnNivel, faltaMulticlase, motivoDote, nivelMaxConjuro, subirNivel, type Catalogo, type DecisionesNivel, type EleccionGanada, type Ganancia } from './progresion';
+import { entradaDe, entradaDeClase, faltaAlCambiar, faltaEnNivel, faltaMulticlase, motivoDote, nivelMaxConjuro, subirNivel, type Catalogo, type DecisionesNivel, type EleccionGanada, type Ganancia } from './progresion';
 import { tituloEleccion } from './decisiones';
 import { esCambioDeConjuro, vaConLosConjuros, hayMagia } from './magiaNivel';
 import { modificador, nivelTotal } from './reglas';
@@ -177,7 +177,7 @@ export function vistaPrevia(e: Estado, p: Personaje, cat: Catalogo, g: Ganancia,
   try { return subirNivel(con, p.id, cat, g.clase.id, d, ids).personajes.find((x) => x.id === p.id)!; } catch { /* aún falta algo por elegir */ }
   // Con lo que falta en blanco: el nivel, los PV y la mejora si ya está repartida
   const tiene = entradaDe(p, g.clase);
-  const clases = tiene ? p.clases.map((c) => (c === tiene ? { ...c, nivel: g.nivel } : c)) : [...p.clases, { clase: g.clase.nombre, nivel: g.nivel }];
+  const clases = tiene ? p.clases.map((c) => (c === tiene ? { ...c, nivel: g.nivel } : c)) : [...p.clases, entradaDeClase(g.clase, g.nivel)];
   const dote = g.mejora && d.mejora && !motivoDote(cat, d.mejora) ? cat.dotes.find((x) => x.id === d.mejora!.doteId) : undefined;
   const pv = d.pv && d.pv >= 1 && d.pv <= g.pvDado ? d.pv : g.pvFijo;
   return { ...p, clases, pvMax: p.pvMax + Math.max(1, pv + modificador(p.con)), habilidades: [...(p.habilidades ?? []), ...(dote ? [rasgoDeEntrada(dote, ids(), d.mejora)] : [])] };

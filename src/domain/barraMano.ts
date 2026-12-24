@@ -8,6 +8,7 @@
 // columnas y marcan las tres zonas (acciones | conjuros | objetos) donde caen solos los iconos que aún no se han colocado.
 // Lo quitado se aparta a una bandeja y se puede devolver. Todo eso es de cada navegador y de cada personaje.
 
+import { modoDeRasgo } from './rasgosCaseros';
 import { mejoraSinUso } from './elegirRaza';
 import { esAccionActiva } from './accionesActivas';
 import { rasgoCirculo } from './circulosDruida';
@@ -92,6 +93,8 @@ export function leerDisposicion(texto: string | null | undefined): DisposicionBa
 /** Un rasgo que se usa en combate: tiene tiradas, salvación, usos o cuesta una acción, adicional o reacción (en su ficha o en su texto: usoTexto.ts). */
 export function esAccionDeBarra(h: HabilidadPj): boolean {
   if (esConjuro(h)) return false;
+  // Un rasgo casero sale si se usa (recetaDe); su recurso va con los contadores, no en la rejilla
+  if (h.casero) return !h.casero.esRecurso && modoDeRasgo({ ...h.casero, coste: h.coste }).includes('boton');
   // Forma salvaje va siempre: aunque la ficha aún no le haya puesto contador (formaSalvaje.ts)
   return tiradasDe(h).length > 0 || !!h.salvacion || h.usosMax != null || /acci[oó]n|reacci[oó]n/i.test(h.coste ?? '') || esRasgoForma(h.nombre) || !!rasgoCirculo(h) || !!usoDe(h) || !!reglaUsoDe(h);
 }

@@ -6,6 +6,7 @@ import { cargarCompendio } from '../../data/compendio';
 import { ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
 import { doteDeOpcion, habilidadesAElegir, listasUsadas, pideEleccionNota, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
 import type { Eleccion, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
+import { conCaseras } from '../../domain/clasesCaseras';
 import { catalogoDeBorrador, type Borrador, type Paso } from '../../domain/creador';
 import { describirMod } from '../../domain/describir';
 import { edicionConjurosPj, edicionDe, edicionPj } from '../../domain/ediciones';
@@ -35,6 +36,8 @@ import { iconoHabilidad, IconoOpcion } from '../iconosEleccion';
 import { IconoRasgo } from '../glifos';
 import { Icono } from '../piezas';
 import { EscudosMejora } from './EscudosMejora';
+import { Ambiente } from '../homebrew/Ambiente';
+import { useHomebrew } from '../homebrew/ctxHomebrew';
 import { Selector, type Pieza } from './Selector';
 import { ElegirResistencias, pideOpcion, pideResistencia } from '../ElegirResistencias';
 import { HabilidadesOHerramientas, NotasDeEntrada, OpcionDeDote } from './EleccionDote';
@@ -44,7 +47,7 @@ import { sinAcentos as normal } from '../../domain/texto';
  * El compendio que se carga aparte al abrir el creador: el de la edición del personaje (cada uno usa la suya, aunque
  * la campaña sea de otra), con los conjuros de su edición de conjuros; sin personaje, el de la party.
  */
-export function useCatalogo(p?: Pick<Personaje, 'edicion' | 'edicionConjuros'>): Catalogo | null {
+export function useCatalogo(p?: Pick<Personaje, 'edicion' | 'edicionConjuros' | 'clasesCaseras' | 'subclasesCaseras'>): Catalogo | null {
   const { estado } = useCofre();
   const edicion = p ? edicionPj(estado, p) : edicionDe(estado);
   const edicionConjuros = p ? edicionConjurosPj(estado, p) : edicion;
@@ -54,7 +57,9 @@ export function useCatalogo(p?: Pick<Personaje, 'edicion' | 'edicionConjuros'>):
     cargarCompendio().then((l) => { if (vivo) setCat(catalogoDeBorrador(l, { edicion, edicionConjuros })); }).catch(() => {});
     return () => { vivo = false; };
   }, [edicion, edicionConjuros]);
-  return cat;
+  // Su homebrew va aparte: al escribir en él no hay que volver a leer el compendio
+  const clasesCaseras = p?.clasesCaseras, subclasesCaseras = p?.subclasesCaseras;
+  return useMemo(() => cat && conCaseras(cat, { clasesCaseras, subclasesCaseras }), [cat, clasesCaseras, subclasesCaseras]);
 }
 
 /** Elegir N habilidades de una lista, con su icono; las que ya tiene por otro lado salen marcadas como repetidas. */
@@ -420,14 +425,25 @@ export function DecisionExperto({ g, antes, d, onCambio }: { g: Ganancia; antes?
 
 /** Las subclases, en cartas grandes con su emblema y, al lado, lo que da cada una ahora y más adelante. */
 export function DecisionSubclase({ cat, g, d, onCambio }: { cat: Catalogo; g: Ganancia; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void }) {
+  const homebrew = useHomebrew(), suya = g.clase.subclases!.find((s) => s.id === d.subclaseId && s.casera);
+  const editar = (id: string) => (g.clase.casera ? homebrew!.clase(g.clase.id) : homebrew!.subclase(g.clase.ingles, id));
   return (
+    <>
+    {homebrew && (
+      <div className="hb-tuya">
+        {suya && <button type="button" className="btn sec" onClick={() => editar(suya.id)}>Cambiar {suya.nombre}</button>}
+        <button type="button" className="btn sec" onClick={() => (g.clase.casera ? homebrew.clase(g.clase.id) : homebrew.subclase(g.clase.ingles))}>Crear una homebrew</button>
+        {!g.clase.casera && <button type="button" className="enlace" onClick={() => homebrew.traer(g.clase.ingles)}>Traer una</button>}
+      </div>
+    )}
     <Selector
       grande max={1} cosa={['subclase', 'subclases']} elegidos={d.subclaseId ? [d.subclaseId] : []} onCambio={([subclaseId]) => onCambio({ ...d, subclaseId })}
-      piezas={g.clase.subclases!.map((s) => ({ id: s.id, nombre: s.nombre, sub: s.fuente, icono: <IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', esSubclase: true }} />, etiquetas: [s.libro ?? s.fuente] }))}
+      piezas={g.clase.subclases!.map((s) => ({ id: s.id, nombre: s.nombre, sub: s.fuente, icono: <IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', esSubclase: !s.casera, ...(s.iconoUrl ? { iconoUrl: s.iconoUrl } : {}), ...(s.icono ? { icono: s.icono } : {}) }} />, etiquetas: [s.libro ?? s.fuente] }))}
       detalle={(id) => {
         const s = g.clase.subclases!.find((x) => x.id === id);
         return s && (
           <>
+            {s.ambiente && <Ambiente a={s.ambiente} />}
             {s.rasgos.filter((r) => r.nivel <= g.nivel).map((r) => <Rasgo key={r.nombre + r.nivel} titulo={r.nombre} nivel={r.nivel} texto={r.descripcion} conjuros={cat.conjuros} mecanicas={r.mecanicas} />)}
             {s.rasgos.some((r) => r.nivel > g.nivel) && (
               <div className="se-luego"><h5>Más adelante</h5><ul>{s.rasgos.filter((r) => r.nivel > g.nivel).map((r) => <li key={r.nombre + r.nivel}><i>{r.nivel}</i><IconoRasgo h={{ nombre: r.nombre, tipo: 'subclase' }} tam={26} />{r.nombre}</li>)}</ul></div>
@@ -436,6 +452,7 @@ export function DecisionSubclase({ cat, g, d, onCambio }: { cat: Catalogo; g: Ga
         );
       }}
     />
+    </>
   );
 }
 

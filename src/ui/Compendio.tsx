@@ -12,7 +12,8 @@ import {
   type EntradaClase, type EntradaObjeto, type EntradaOpcion, type EntradaConjuro, type EntradaDote, type Eleccion, motivoEntrada, motivoRepetida, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
-import { edicionPj, type Edicion } from '../domain/ediciones';
+import { aEntradaClase, caserasDeLaParty } from '../domain/clasesCaseras';
+import { edicionDe, edicionPj, type Edicion } from '../domain/ediciones';
 import { describirMod } from '../domain/describir';
 import { tipoAccion } from '../domain/habilidades';
 import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto, hallarConBase } from '../domain/objetosMagicos';
@@ -276,7 +277,10 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : pjDm ?? personajeActivo ?? estado.personajes[0]?.id ?? '';
   const pjCrear = estado.personajes.find((q) => q.id === pjId);
 
-  const clases = (lista ?? []).filter((x): x is EntradaClase => x.categoria === 'clase');
+  const oficiales = (lista ?? []).filter((x): x is EntradaClase => x.categoria === 'clase');
+  // Detrás de las del manual, las homebrew de la party, en la edición del personaje que las lleva
+  const caseras = caserasDeLaParty(estado).clases.map(({ c, de, edicion }) => ({ x: aEntradaClase(c, { edicion: edicion ?? edicionDe(estado), clases: oficiales.filter((o) => o.version === (edicion ?? edicionDe(estado))) }), de }));
+  const clases = [...oficiales, ...caseras.map((y) => y.x)];
   if (vista.tipo === 'edicionClases') {
     const cuentas = { '2014': clases.filter((x) => x.version === '2014').length, '2024': clases.filter((x) => x.version === '2024').length };
     return (
@@ -289,7 +293,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
     return (
       <main className="biblioteca compendio portada">
         <ListaClases
-          clases={clases.filter((x) => x.version === vista.edicion)} edicion={vista.edicion} onVolver={volver}
+          autores={Object.fromEntries(caseras.map((y) => [y.x.id, y.de]))} clases={clases.filter((x) => x.version === vista.edicion)} edicion={vista.edicion} onVolver={volver}
           onEdicion={(e) => setPila((p) => [...p.slice(0, -1), { tipo: 'clases', edicion: e }])}
           onElegir={(x) => setPila((p) => [...p, { tipo: 'clase', id: x.id }])}
         />

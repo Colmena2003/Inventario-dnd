@@ -50,7 +50,7 @@ Sin orden cerrado; se pregunta al llegar. Antes de empezar una, mira en el códi
 | Entre sesiones | Sesiones con resumen sacado del registro · misiones · PX o hitos · tiempo libre y **crafteo** (la herramienta está con `pronto: true`; hoja en `diseno/Crafteo.dc.html`) |
 | Atlas | Fases 2 a 5 de `hoja-de-ruta/ATLAS.md` |
 | Botín | Colecciones guardadas, cola de la sesión y lo demás de la fase 3 de `hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md` §10 |
-| Automatización | Rasgo casero con disparador y «automático / botón / nota» por rasgo (`hoja-de-ruta/ANALISIS-AUTOMATIZACIONES.md`, P4 y P5) |
+| Homebrew | ~~Clases, subclases y rasgos del jugador, con botones~~ (2026-12-24, en `ESTADO-COFRE.md`) · razas y trasfondos propios |
 | Jugar desde el móvil | Cofre compacto (cambia la decisión 6 de `DECISIONES.md`: se pregunta) · web instalable |
 | Calidad | Pruebas de punta a punta del Cofre · partir los archivos de más de 1000 líneas al tocarlos |
 

@@ -13,8 +13,9 @@
 // Los rasgos, dotes y opciones del compendio se buscan antes por su nombre.
 
 import type { CSSProperties } from 'react';
+import { esIdCasero } from '../domain/rasgosCaseros';
 import { ICONOS, type ClaveIcono } from './iconos';
-import { iconoBg3, iconoBg3DeNombre } from './iconosBg3';
+import { iconoBg3, iconoBg3DeNombre, iconoElegido } from './iconosBg3';
 import { iconoSubclase } from './iconosSubclase';
 import { Icono } from './piezas';
 
@@ -242,11 +243,11 @@ export function Glifo({ id, color = COLOR.neutro, tam = 24, className = '', titu
 }
 
 /** Lo que hace falta de un rasgo, un conjuro o una acción para saber su icono. */
-export interface ConIcono { nombre: string; iconoUrl?: string; icono?: string; tipo?: string; conjuro?: unknown; coste?: string; /** Es la subclase en sí, no un rasgo suyo: lleva su insignia */ esSubclase?: boolean }
+export interface ConIcono { nombre: string; iconoUrl?: string; icono?: string; tipo?: string; conjuro?: unknown; coste?: string; /** Es la subclase en sí, no un rasgo suyo: lleva su insignia */ esSubclase?: boolean; casero?: unknown; compendioId?: string }
 
-/** Una imagen subida a mano para un rasgo (no un icono del compendio): se enseña grande, como ilustración. */
+/** Una imagen subida a mano para un rasgo: se enseña grande, como ilustración. La del compendio y la de uno homebrew son su icono. */
 export const esIlustracion = (h: ConIcono) =>
-  !!h.iconoUrl && !h.conjuro && h.tipo !== 'conjuro' && !h.iconoUrl.includes('/imagenes/compendio/');
+  !!h.iconoUrl && !h.conjuro && h.tipo !== 'conjuro' && !h.casero && !esIdCasero(h.compendioId) && !h.iconoUrl.includes('/imagenes/compendio/');
 /** El rasgo sin su ilustración, para pintar su icono pequeño cuando la imagen ya va grande en el cuerpo. */
 export const sinIlustracion = <T extends ConIcono>(h: T): T => (esIlustracion(h) ? { ...h, iconoUrl: undefined } : h);
 
@@ -261,7 +262,7 @@ export function IconoRasgo({ h, tam: t }: { h: ConIcono; tam?: number }) {
   const tam = t ?? 24;
   // Icono general elegido a mano en el editor del rasgo: manda sobre el de BG3
   if (h.icono && h.icono in ICONOS) return <Icono d={ICONOS[h.icono as ClaveIcono]} size={tam} />;
-  const bg3 = (h.esSubclase && iconoSubclase(h.nombre)) || iconoBg3DeNombre(h.nombre);
+  const bg3 = iconoElegido(h.icono) ?? ((h.esSubclase && iconoSubclase(h.nombre)) || iconoBg3DeNombre(h.nombre));
   if (bg3) return <img className="glifo-bg3" src={bg3} alt="" width={t} height={t} loading="lazy" draggable={false} />;
   const g = glifoDe(h.nombre);
   if (g) return <Glifo id={g.glifo} color={g.color} tam={tam} />;
