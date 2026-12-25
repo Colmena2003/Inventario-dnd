@@ -154,11 +154,10 @@ export function Topbar({ activa, onPestana, onMesa, busqueda, onBusqueda, onPart
 }
 
 /** El código de la campaña con el estado de la conexión; abre la ventana para invitar a la mesa. Va en las dos webs. */
-/** `sinTitulo`: sin el letrero del navegador (en la tira de la Mesa ya lleva el suyo). */
-export function BotonSync({ onParty, sinTitulo = false }: { onParty: () => void; sinTitulo?: boolean }) {
+export function BotonSync({ onParty }: { onParty: () => void }) {
   const { sync } = useCofre();
   return (
-    <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={sinTitulo ? undefined : textoConexion(sync)} aria-label={`Party compartida: ${textoConexion(sync)}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
+    <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={textoConexion(sync)} aria-label={`Party compartida: ${textoConexion(sync)}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
       <span className="sync-punto" aria-hidden="true" />
       {sync.codigo ?? 'Local'}
     </button>

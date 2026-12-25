@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Cinco botones fuera de la tira** (rama `claude/project-thread-0wz6zv`, sin SQL; encargo de la dueña, para Máster y jugador).
+- Quitados de `Mesa.tsx` y `EsqueletoMesa.tsx`: diario, atajos de teclado, deshacer/rehacer, reloj y código de la campaña. Los cuatro del cofre siguen
+  en su barra y su menú; los atajos, en Ajustes y con ?; Ctrl+Z y Ctrl+Y siguen valiendo en el tablero.
+- Consecuencia: en el tablero ya no se ve si se ha perdido la conexión, y en tableta o móvil no hay deshacer sin ir al cofre.
+
 **2026-12-25 · «Usar dos pantallas» cuando el navegador bloquea la ventana** (rama `claude/project-thread-c16zpd`, sin SQL; a la dueña no le abría).
 - `abrirOtraVentana` (`store/ventanas.ts`) prueba con una ventana suelta y, si no sale, con una pestaña. Si tampoco, `DosPantallas.tsx` ofrece un
   enlace y copiar la dirección. Esa dirección lleva `?abrir=<campaña>`: entra sola si este navegador ya jugaba en ella (`deOtraVentana`, `sesion.ts`).

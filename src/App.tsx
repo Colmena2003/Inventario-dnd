@@ -286,8 +286,7 @@ export default function App() {
             {enMesa ? (
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
               <>
-                <Mesa onCofre={() => { setFichaMesa(null); irA('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={setFichaMesa}
-                  onDiario={() => { setFichaMesa(null); irA('cofre', 'diario'); }} />
+                <Mesa onCofre={() => { setFichaMesa(null); irA('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={setFichaMesa} />
                 {/* La tienda del vendedor que se pulsa en el mapa, y sus avisos */}
                 {herramientas.tiendas && <TiendaEnMesa />}
                 {/* La ficha que se abre desde el tablero sale encima, sin irse al cofre */}

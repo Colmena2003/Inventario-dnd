@@ -198,41 +198,13 @@
 .mesa-pinceles .mesa-ic-tip { left: 50%; top: calc(100% + 10px); transform: translateX(-50%); }
 /* El pie de un cajón: lo mismo en su pantalla completa */
 .mesa-cajon-pie { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--t-33291a); }
-/* Los controles de siempre, en icono: deshacer en columna, el reloj, quién eres, la campaña y los ajustes */
-.mesa-riel .deshacer { flex-direction: column; }
-.mesa-riel .deshacer-btn { width: 40px; height: 24px; }
-.mesa-riel .deshacer-btn:first-child { border-radius: 3px 3px 0 0; }
-.mesa-riel .deshacer-btn:last-child { border-radius: 0 0 3px 3px; border-left: 1px solid; border-top: none; }
-.mesa-riel .marca-reloj, .mesa-riel .sync {
-  position: relative; width: 40px; height: var(--boton); padding: 0; justify-content: center; align-self: auto; display: flex; align-items: center; font-size: 0; gap: 0;
-  border: 1px solid var(--t-3c311f); border-radius: 3px; background: linear-gradient(180deg, #18140f, #0b0907); color: var(--t-a8956a);
-}
-.mesa-riel .marca-reloj::before, .mesa-riel .sync::before {
-  content: ""; width: 22px; height: 22px; background: currentColor;
-  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
-}
-.mesa-riel .marca-reloj { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); }
-.mesa-riel .marca-reloj.noche, .mesa-riel .marca-reloj.madrugada { color: #8fb7e0; }
-.mesa-riel .sync { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='3'/%3E%3Ccircle cx='5' cy='17' r='2.5'/%3E%3Ccircle cx='19' cy='17' r='2.5'/%3E%3Cpath d='M10 10.5L6.5 15M14 10.5l3.5 4.5'/%3E%3C/svg%3E"); }
-.mesa-riel .sync .sync-punto { position: absolute; right: 4px; top: 4px; }
-.mesa-riel .marca-reloj:hover:not(:disabled), .mesa-riel .sync:hover { border-color: var(--t-8a6f3c); color: var(--t-eedcb0); }
+/* Los controles de siempre, en icono: quién eres y los ajustes */
 .mesa-riel .identidad { width: 44px; height: 44px; max-width: none; padding: 0; justify-content: center; border-radius: 50%; }
 .mesa-riel .identidad-t { display: none; }
 .mesa-riel .identidad-ic { width: 38px; height: 38px; }
 .mesa-riel .ajustes .rbtn { width: var(--boton); height: var(--boton); }
-/* El menú de ajustes y el diario se abren a la derecha de la tira */
+/* El menú de ajustes se abre a la derecha de la tira */
 .mesa-riel .ajustes .filtros-panel { left: calc(100% + 14px); right: auto; top: auto; bottom: -8px; }
-.mesa-nav-flotante {
-  position: absolute; left: calc(100% + 14px); top: -8px; z-index: 30; width: 320px; max-height: 520px; overflow-y: auto; padding: 14px 16px;
-  display: flex; flex-direction: column; gap: 6px;
-  background: linear-gradient(180deg, var(--t-16120e), var(--t-0c0a08)); border: 1px solid var(--t-5e4c2c);
-  box-shadow: inset 0 0 0 2px var(--t-0b0907), inset 0 0 0 3px var(--t-33291a), 10px 0 30px rgba(0, 0, 0, .7);
-}
-.mesa-diario { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.mesa-diario li { border-bottom: 1px solid var(--t-2a2218); }
-.mesa-diario button { width: 100%; padding: 8px 2px; text-align: left; cursor: pointer; border: 0; background: transparent; font: 600 14px var(--f-titulo); color: var(--t-d8ccb3); }
-.mesa-diario button:hover, .mesa-diario button[aria-expanded="true"] { color: var(--oro-claro); }
-.mesa-diario p { margin: 0 0 10px; white-space: pre-wrap; font: 15px/1.45 var(--f-texto); color: var(--texto-2); }
 
 /* La barra de mano, a lo BG3: incrustada en el borde de abajo, baja y aprovechada. El token asoma por encima. */
 .mesa-tv-barra {
@@ -257,7 +229,7 @@
 .lienzo.compacto .mesa-herr-btn span, .lienzo.compacto .mesa-herr-titulo { display: none; }
 .mesa-tv.compacta { --riel: 56px; }
 .mesa-tv.compacta .mesa-riel { --boton: 40px; --riel-abajo: max(var(--barra), 66px); }
-/* En tableta y móvil la tira no cabe entera: se desplaza con el dedo, y lo que abre (paletas, diario, menús, ajustes) sale
+/* En tableta y móvil la tira no cabe entera: se desplaza con el dedo, y lo que abre (paletas, menús, ajustes) sale
    fijo a su lado, arriba, para que el desplazamiento no lo recorte. Sin letreros: con el dedo no hay «pasar por encima». */
 .mesa-tv.compacta .mesa-riel { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 /* Una sombra al pie avisa de que hay más debajo (se queda pegada abajo mientras se desplaza) */
@@ -268,14 +240,13 @@
 .mesa-tv.compacta .mesa-riel::-webkit-scrollbar { display: none; }
 .mesa-tv.compacta .mesa-riel-pie { margin-top: 0; }
 .mesa-riel .mesa-tv-ajustes > .mesa-tv-menu { right: auto; top: auto; left: calc(100% + 14px); bottom: -8px; z-index: 30; }
-.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .mesa-pinceles, .mus-pop, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
+.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-riel-menu, .mesa-pinceles, .mus-pop, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
   position: fixed; left: calc(var(--riel) + 8px) !important; right: auto !important; top: 12px !important; bottom: auto !important;
   max-width: calc(100% - var(--riel) - 16px); max-height: calc(100% - var(--barra) - 24px) !important; box-sizing: border-box; overflow-y: auto;
 }
 .mesa-tv.compacta .mesa-ic-item[data-tip]::after { display: none; }
 .mesa-tv.compacta .mesa-tv-cajon { left: var(--riel); max-height: calc(100% - var(--barra) - 30px); overflow-y: auto; }
 .mesa-tv.compacta .mesa-boton { width: 46px; height: 46px; }
-.mesa-tv.compacta .mesa-nav-flotante { width: min(300px, 60vw); }
 .lienzo.compacto .chat { width: min(398px, calc(100% - 24px)); }
 .lienzo.compacto .chat-pestana.on { right: min(404px, calc(100% - 18px)); }
 
@@ -1320,9 +1291,3 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   .lienzo.compacto :is(.co-tiers, .co-tintes) { flex-wrap: wrap; }
   .lienzo.compacto .co-scroll { padding: 16px 14px 84px; }
 }
-
-/* El diario de la tira, vacío: la misma «pantalla vacía» de siempre, a la medida del desplegable */
-.mesa-nav-flotante .bib-vacia { padding: 10px 4px 6px; gap: 8px; }
-.mesa-nav-flotante .bib-vacia > svg { width: 40px; height: 40px; }
-.mesa-nav-flotante .bib-vacia h2 { font-size: 19px; text-align: center; }
-.mesa-nav-flotante .bib-vacia p { font-size: 15px; }
