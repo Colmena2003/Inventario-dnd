@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-26 · Repaso, ronda 65: devolver el golpe.** `devolverGolpe.ts` nuevo: `represaliasContra` (lo que recibe quien da a alguien) y `conRepresalias` (al atacar un personaje, los dados viajan en la tarjeta y
+  `trasGolpe.ts` los aplica si impacta). Efectos con `devuelve`: Fire Shield, Armor of Agathys (se va con sus PV temporales), Shadow of Moil, Death Armor, Llamas de Phlegethos y la Represalia de la magia salvaje de 2014;
+  Shadowmoor Hexer. Las criaturas que queman a quien las golpea (balor, azer, remorhaz, elemental de fuego, salamandra, pudin negro…) se leen de su texto en `disparosDe`. A mano: Animated Breath (según su forma), Holy Aura,
+  tocarlas sin atacar, el cuento del vengador del bardo y Reaper's Scream. Sin SQL.
+
 - **2026-12-26 · Repaso, ronda 64: zonas en las que no se ve.** `zonasOpacas.ts` nuevo: Darkness, Maddening Darkness, Dark Star, Hunger of Hadar, Fog Cloud, Cloudkill, Stinking
   Cloud, Incendiary Cloud, Sleet Storm y los muros opacos tapan la vista por dentro y de lado a lado. Entra por `veA` (`visionMesa.ts`), así que vale para atacar, los ataques de oportunidad
   y esconderse, también sin la visión de la escena encendida. Vista ciega, siempre; visión verdadera, Devil's Sight y los diablos, solo en la oscuridad mágica; `area.veDentro` para la de Eyes of the

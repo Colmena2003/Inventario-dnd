@@ -14,7 +14,7 @@ import { areaSuelta } from './alcances';
 import { reglaConsumible } from './consumibles';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
+import type { Caracteristica, ContraMarcado, DatosConjuro, DevuelveGolpe, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
 
 /** Hasta cuándo: `suyo`, el próximo turno de quien lo recibe; `tuyo`, el de quien lo lanza; un número, segundos. */
 type Dura = 'inicio-suyo' | 'fin-suyo' | 'inicio-tuyo' | 'fin-tuyo' | 'este-turno' | 'siempre' | number;
@@ -132,6 +132,8 @@ export interface ReglaConjuro {
   aparte?: { nombre: string; deja: Deja };
   /** Quien lo lanza corre en el acto (Expeditious Retreat). */
   corre?: true;
+  /** El daño que recibe quien le golpea mientras dura (devolverGolpe.ts), según el espacio y lo elegido. */
+  devuelve?: (x: { nivel: number; elegido?: string }) => DevuelveGolpe;
   /** Lo demás del conjuro que hay que cambiar: a quién va, el efecto que deja en quien lo lanza. */
   conjuro?: Partial<DatosConjuro>;
   /** Lo que queda por hacer a mano, en lugar de lo que decía el compendio; `null`, nada. */
@@ -245,7 +247,9 @@ const TABLA: Record<string, Entrada> = {
   catnap: { conjuro: aliados('Catnap', 600, 3, [nota('Inconsciente: despierta si recibe daño o alguien gasta su acción. Si aguanta los 10 minutos, descanso corto')], 1), queda: null },
   'conjure animals': { 2024: { tiradas: [], salva: null, conjuro: { tipo: 'dano', objetivos: { tipo: 'punto', base: 1 }, porNivel: '1d10', alcancePies: { tipo: 'distancia', pies: 60, area: { forma: 'esfera', pies: 10 } } }, area: { acaba: { dano: (nv) => `${Math.max(3, nv)}d10`, tipo: 'cortante', car: 'des' } }, queda: 'A 5 pies de la manada tienes ventaja en salvaciones de Fuerza. Al moverte, muévela hasta 30 pies' } },
   'control winds': { queda: 'Ráfagas: desventaja a distancia · Hacia abajo: igual, y quien vuele salva FUE o cae · Hacia arriba: caen más despacio y saltan 10 pies más' },
-  'death armor': solo('Death Armor', 3600, [], { conjuro: aliados('Death Armor', 3600, 1, [{ objetivo: 'ventaja', texto: 'salvaciones de muerte', aplicaA: ['salv:muerte'] }]) }),
+  'death armor': solo('Death Armor', 3600, [], { conjuro: aliados('Death Armor', 3600, 1, [{ objetivo: 'ventaja', texto: 'salvaciones de muerte', aplicaA: ['salv:muerte'] }, nota('Quien le golpee cuerpo a cuerpo a 5 pies recibe 2d4 necrótico, una vez por turno')]),
+    // «once per turn, when a creature within 5 feet of the target hits it with a melee attack roll, the attacker takes 2d4 Necrotic damage»
+    devuelve: () => ({ dados: '2d4', tipo: 'necrótico', cac: true, pies: 5, unaVez: true }) }),
   detonate: { queda: 'Luego estalla: quien esté a 60 pies de él salva DES (con desventaja si ha caído a 0 PV) o recibe 10d10 de fuego; la mitad si la supera' },
   "elminster's effulgent spheres": solo("Elminster's Effulgent Spheres", 3600, [nota('Seis esferas (una más por nivel de espacio): lanzarlas y absorber gastan de las mismas')]),
   "elminster's elusion": solo("Elminster's Elusion", 600, [{ objetivo: 'ventaja', texto: 'salvaciones contra conjuros y efectos mágicos' }, nota('Si supera una salvación mágica que deja en la mitad, no recibe daño')]),
@@ -424,8 +428,11 @@ const TABLA: Record<string, Entrada> = {
     2014: { tiradas: [dano('4d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, queda: null },
     2024: { tiradas: [dano('6d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, conjuro: { porNivel: '1d8' }, queda: null },
   },
-  'fire shield': { tiradas: [] },
-  'shadow of moil': solo('Shadow of Moil', 60, [defensa('resistencia', 'radiante'), nota('Los demás no te ven bien: muy oscurecido'), nota('A quien te golpee a 10 pies o menos: 2d8 necrótico')]),
+  // «whenever a creature within 5 feet of you hits you with a melee attack… 2d8 fire damage from a warm shield, or 2d8 cold damage from a cold shield»: el cálido resiste el frío
+  'fire shield': { tiradas: [], devuelve: ({ elegido }) => ({ dados: '2d8', tipo: elegido === 'fuego' ? 'frío' : 'fuego', cac: true, pies: 5 }) },
+  // «If a creature hits you with a melee attack while you have these hit points, the creature takes 5 cold damage… increase by 5 for each slot level above 1st»
+  'armor of agathys': { devuelve: ({ nivel }) => ({ dados: String(5 * Math.max(1, nivel)), tipo: 'frío', cac: true, conPvTemp: true }) },
+  'shadow of moil': solo('Shadow of Moil', 60, [defensa('resistencia', 'radiante'), nota('Los demás no te ven bien: muy oscurecido'), nota('Quien te golpee a 10 pies o menos recibe 2d8 necrótico')], { devuelve: () => ({ dados: '2d8', tipo: 'necrótico', pies: 10 }) }),
   'flame blade': {
     2014: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')]),
     2024: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')], { conjuro: { tipo: 'mejora', porNivelCada: 1, objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Flame Blade', duracion: { tipo: 'tiempo', segundos: 600 }, modificadores: [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')] } } }),
