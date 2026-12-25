@@ -252,7 +252,7 @@ function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar }: {
           <span className="co-hueco" />
           {!plantilla && <button type="button" className="btn sec" onClick={comoPlantilla} title="Guarda estas líneas para hacer más cofres iguales">Guardar como plantilla</button>}
           <button type="button" className="btn sec" onClick={duplicar}>Duplicar</button>
-          <button type="button" className="btn sec peligro" onClick={() => { if (!hacerCofres({ tipo: 'borrar-cofre', cofreId: c.id })) onBorrado(); }}>
+          <button type="button" className="btn peligro-sec" onClick={() => { if (!hacerCofres({ tipo: 'borrar-cofre', cofreId: c.id })) onBorrado(); }}>
             <Icono d={UI.papelera} size={14} />Quitar
           </button>
         </div>

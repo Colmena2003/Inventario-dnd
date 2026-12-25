@@ -43,21 +43,20 @@
 .co-campo.malo { border-color: #a5453e; }
 textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 100%; line-height: 1.4; }
 .co-nombre { height: 44px; font: 600 24px var(--f-titulo); color: var(--t-eedcb0); }
-.co-tiers { display: flex; gap: 6px; }
+.co-tiers { display: flex; flex-wrap: wrap; gap: 6px; }
 .co-tier { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px 2px; background: var(--t-0d0b09); border: 1px solid var(--t-2b241b); border-radius: 4px; color: var(--t-8f846f); font: 600 13px var(--f-titulo); cursor: pointer; }
 .co-tier:hover { border-color: var(--t-5e4c2c); }
 .co-tier.on { border-color: var(--oro-claro); color: var(--oro-claro); box-shadow: 0 0 0 1px var(--oro-claro) inset; }
-.co-tintes { display: flex; align-items: center; gap: 7px; }
+.co-tintes { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .co-rot { font: 600 12px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--t-8f846f); margin-right: 4px; }
 .co-tinte { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--t-0b0907); box-shadow: 0 0 0 1px var(--t-4d3e25); cursor: pointer; padding: 0; }
 .co-tinte.on { box-shadow: 0 0 0 2px var(--oro-claro); }
 
 .co-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; border-top: 1px solid var(--t-2b241b); border-bottom: 1px solid var(--t-2b241b); }
-.co-acciones .btn { display: inline-flex; align-items: center; gap: 6px; }
+.co-acciones .btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; font-size: 14px; }
 .co-acciones .btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
 .co-acciones .btn .co-candado, .co-prep-acc .co-candado { fill: initial; stroke: initial; }
 .co-hueco { flex: 1; }
-.btn.peligro { color: #e7a39b; }
 .co-aviso { margin: -8px 0 0; font: italic 15px var(--f-datos); color: var(--oro-claro); }
 .co-salio h3, .co-seccion h3 { margin: 0; font: 600 15px var(--f-titulo); letter-spacing: .08em; text-transform: uppercase; color: var(--t-a88a4c); }
 .co-salio ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 16px; }

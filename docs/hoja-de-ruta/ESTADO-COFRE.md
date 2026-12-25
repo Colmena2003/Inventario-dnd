@@ -47,6 +47,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 8 (Cofre y Mesa).** Doce botones `.btn` sin tipo salían blancos (las tarjetas de
+  `mesa/CombateMesa.tsx` y la selección de `Biblioteca.tsx`); `estilos.test.ts` ya no deja que haya ninguno. Cofres de botín:
+  acciones en una fila, «Quitar» en `peligro-sec` y los tipos de cofre se parten en la tableta. Fuera la regla suelta
+  `.btn.peligro` de `cofres.css`, que cambiaba el texto de todos los botones de borrar. Mirados sin fallos: salvación de
+  muerte, Forma salvaje, Diario y Conocidos. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 7.** La clase en femenino en la ficha perdía reglas: las expresiones de `domain/` buscan
   «Pícaro», «Monje»… Ahora `clasesDeRegla` (`domain/reglas.ts`) da siempre el nombre del manual (`claseEnRegla`, `catalogo.ts`), y
   pasan por ahí también los espacios, los requisitos de `avanceNivel.ts`, `conjurosOtorgados.ts` y el compendio de criaturas.

@@ -344,12 +344,12 @@ function BarraLote({ elegidas, carpetas, etiquetas, llevadas, editar, duplicar, 
       <span className="bib-lote-grupo">
         <input list="bib-carpetas-lista" value={destino} onChange={(e) => setDestino(e.target.value)} onKeyDown={intro(mover)} placeholder="Carpeta (A/B)…" aria-label="Carpeta de destino" />
         <datalist id="bib-carpetas-lista">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
-        <button type="button" className="btn" onClick={mover}>{destino.trim() ? 'Mover' : 'Sacar de carpeta'}</button>
+        <button type="button" className="btn sec" onClick={mover}>{destino.trim() ? 'Mover' : 'Sacar de carpeta'}</button>
       </span>
       <span className="bib-lote-grupo">
         <input list="bib-etiquetas-lista" value={nuevaEtiqueta} onChange={(e) => setNuevaEtiqueta(e.target.value)} onKeyDown={intro(etiquetar)} placeholder="Etiqueta…" aria-label="Poner etiqueta" />
         <datalist id="bib-etiquetas-lista">{etiquetas.map((t) => <option key={t} value={t} />)}</datalist>
-        <button type="button" className="btn" onClick={etiquetar} disabled={!nuevaEtiqueta.trim()}>Etiquetar</button>
+        <button type="button" className="btn sec" onClick={etiquetar} disabled={!nuevaEtiqueta.trim()}>Etiquetar</button>
         {enSeleccion.map((t) => (
           <button key={t} type="button" className="chip bib-quitar-etiqueta" onClick={() => editar({ quitarEtiquetas: [t] })} title={`Quitar #${t}`}>#{t} <Icono d={UI.cruz} size={10} /></button>
         ))}
@@ -366,10 +366,10 @@ function BarraLote({ elegidas, carpetas, etiquetas, llevadas, editar, duplicar, 
       </span>
       <span className="bib-lote-grupo">
         {sinDueno > 0 && (secretas < sinDueno
-          ? <button type="button" className="btn" onClick={() => editar({ soloDm: true })} title="La party deja de verlas en su biblioteca"><Icono d={UI.ojo} size={14} /> Ocultar a la party</button>
-          : <button type="button" className="btn" onClick={() => editar({ soloDm: false })} title="La party las verá en su biblioteca"><Icono d={UI.ojo} size={14} /> Enseñar a la party</button>)}
-        <button type="button" className="btn" onClick={duplicar} title="Ctrl+D">Duplicar</button>
-        {conVariantes > 0 && <button type="button" className="btn" onClick={variantes} title="Crea las versiones mágicas con la rareza de la Guía del Dungeon Master">Variantes +1 +2 +3</button>}
+          ? <button type="button" className="btn sec" onClick={() => editar({ soloDm: true })} title="La party deja de verlas en su biblioteca"><Icono d={UI.ojo} size={14} /> Ocultar a la party</button>
+          : <button type="button" className="btn sec" onClick={() => editar({ soloDm: false })} title="La party las verá en su biblioteca"><Icono d={UI.ojo} size={14} /> Enseñar a la party</button>)}
+        <button type="button" className="btn sec" onClick={duplicar} title="Ctrl+D">Duplicar</button>
+        {conVariantes > 0 && <button type="button" className="btn sec" onClick={variantes} title="Crea las versiones mágicas con la rareza de la Guía del Dungeon Master">Variantes +1 +2 +3</button>}
         <button type="button" className="btn peligro" onClick={quitar} disabled={llevadas === n} title={llevadas ? `${llevadas} los lleva alguien: se quedan` : 'Supr · se deshace con Ctrl+Z'}>
           <Icono d={UI.papelera} size={14} /> Quitar{llevadas && llevadas < n ? ` (${n - llevadas})` : ''}
         </button>
