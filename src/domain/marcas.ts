@@ -5,6 +5,7 @@
 
 import { actorDe } from './actor';
 import { edicionDeActor, type Edicion } from './ediciones';
+import type { AtaqueArma } from './hoja';
 import type { DanoExtra, Estado } from './tipos';
 import { norm } from './texto';
 
@@ -28,7 +29,7 @@ export function danoDeMarcas(e: Estado, atacanteId: string | undefined, objetivo
   for (const ef of b.efectos ?? []) {
     if (ef.lanzadorId !== atacanteId) continue;
     // Las que dejan los rasgos dicen ellas mismas cuánto suman (Maldición del filo, Enemigo predilecto): efectosRasgo.ts
-    if (ef.contra?.dano) { r.push({ dado: ef.contra.dano, ...(ef.contra.condicion ? { condicion: ef.contra.condicion } : {}), origen: ef.nombre }); continue; }
+    if (ef.contra?.dano) { r.push({ dado: ef.contra.dano, ...(ef.contra.tipoDano ? { tipo: ef.contra.tipoDano } : {}), ...(ef.contra.condicion ? { condicion: ef.contra.condicion } : {}), origen: ef.nombre }); continue; }
     const regla = MARCAS.find((m) => m.nombre.test(norm(ef.nombre)));
     if (!regla || (regla.soloArmas && !conArma) || r.some((x) => x.origen === ef.nombre)) continue;
     const tipo = regla.tipo(ed);
@@ -37,6 +38,12 @@ export function danoDeMarcas(e: Estado, atacanteId: string | undefined, objetivo
     r.push({ dado: mata ? '1d10' : regla.dado, ...(tipo ? { tipo } : {}), origen: ef.nombre });
   }
   return r;
+}
+
+/** El arma con el daño de las marcas que su dueño puso al objetivo (Marca del cazador, Maleficio). */
+export function conMarcas(e: Estado, atacanteId: string | undefined, a: AtaqueArma, objetivoId: string | undefined): AtaqueArma {
+  const m = danoDeMarcas(e, atacanteId, objetivoId, true);
+  return m.length ? { ...a, extras: [...a.extras, ...m] } : a;
 }
 
 /** Desde qué número es crítico atacar a ese, por las marcas que le puso (Maldición del filo: 19); 20 si ninguna lo cambia. */

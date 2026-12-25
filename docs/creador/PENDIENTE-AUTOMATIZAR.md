@@ -8,21 +8,25 @@
 
 ## Después: lo demás (0)
 
-## Aparte: se eligen en la mesa al usarlos (114)
+## Aparte: se eligen en la mesa al usarlos (119)
 
 > No cuentan como huecos (decidido el 2026-11-30 y el 2026-12-02): el rasgo pide elegir a quién afecta o qué opción usar en el momento (o al descansar), y eso se decide en la mesa (A2.8; ELIGE_AL_USAR en auditoriaCompendio.ts).
 
 - **Magical Tinkering 1 (Artífice)** [2014] — You then touch a Tiny nonmagical object as an action and give it one of the following magical properties of your choice: • The object sheds bright light in a 5-foot radius and dim light for an additional 5
+- **Brutal Strike 9 (Bárbaro)** [2024] — If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn. The chosen attack roll mustn't have Disadvantage. If the chosen attack roll hits, the target takes an extra 1d1
 - **Bardic Inspiration 1 (Bardo)** [2014] — To do so, you use a bonus action on your turn to choose one creature other than yourself within 60 feet of you who can hear you. That creature gains one Bardic Inspiration die, a d6. Once w
 - **Channel Divinity 2 (Clérigo)** [2024] — Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitate
 - **Self-Restoration 10 (Monje)** [2024] — Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food
 - **Abjure Foes 9 (Paladín)** [2024] — While Frightened in this way, a target can do only one of the following on its turns: move, take an action, or take a Bonus Action.
 - **Cunning Action 2 (Pícaro)** [2024] — On your turn, you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide.
+- **Arcane Jolt 9 (subclase:artificer-battle-smith-2024-efa)** [2024] — When either you hit a target with an attack roll using a magic weapon or your Steel Defender hits a target, you can channel magical energy through the strike to create one of the following effects: • Destructive Energy. The target takes an extra 2d6 Force damage. • Restorative Energy. Choose one creature or
+- **Arcane Jolt 9 (subclase:artificer-battle-smith-tce)** [2014] — When either you hit a target with a magic weapon attack or your steel defender hits a target, you can channel magical energy through the strike to create one of the following effects: • The target takes an extra 2d6 force damage. • Choose one creature or object you can see within 30 feet of th
 - **Ingenious Movement 9 (subclase:artificer-cartographer-2024-efa)** [2024] — When you use your EFA, you or a willing creature of your choice that you can see within 30 feet of yourself can teleport up to 30 feet to an unoccupied space you can see as part of that sam
 - **Bestial Soul 6 (subclase:barbarian-beast-tce)** [2014] — When you finish a short or long rest, choose one of the following benefits, which lasts until you finish your next short or long rest: • You gain a swimming speed equal to your w
 - **Intimidating Presence 14 (subclase:barbarian-berserker-2024)** [2024] — When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 plus your Strength modifier and Proficiency
 - **Intimidating Presence 10 (subclase:barbarian-berserker)** [2014] — When you do so, choose one creature that you can see within 30 feet of you. If the creature can see or hear you, it must succeed on a Wisdom saving throw (D
 - **Mighty Impel 10 (subclase:barbarian-giant-bgg)** [2014] — As a bonus action while raging, you can choose one Medium or smaller creature within your reach and move it to an unoccupied space you can see within 30 feet of yourself. An unwill
+- **Elemental Cleaver 6 (subclase:barbarian-giant-bgg)** [2014] — When you enter your rage, you can choose one weapon that you are holding and infuse it with one of the following damage types: acid, cold, fire, thunder, or lightning. While
 - **Shielding Storm 10 (subclase:barbarian-storm-herald-xge)** [2014] — Each creature of your choice has the damage resistance you gained from the Storm Soul feature while the creature is in your Storm Aura.
 - **Power of the Wilds 14 (subclase:barbarian-wild-heart-2024)** [2024] — Whenever you activate your Rage, you gain one of the following options of your choice. Falcon. While your Rage is active, you have a Fly Speed equal to your Speed if you aren't weari
 - **Rage of the Wilds 3 (subclase:barbarian-wild-heart-2024)** [2024] — Whenever you activate your Rage, you gain one of the following options of your choice. Bear. While your Rage is active, you have Resistance to every damage type except Force, Necroti
@@ -83,6 +87,7 @@
 - **Wrath of the Wild 3 (subclase:ranger-hollow-warden-2024-rhw)** [2024] — When you transform and at the start of each of your subsequent turns, each creature of your choice in a 10-foot Emanation originating from you makes a Wisdom saving throw against your spell save DC. On a failed save, a creat
 - **Planar Warrior 3 (subclase:ranger-horizon-walker-xge)** [2014] — As a bonus action, choose one creature you can see within 30 feet of you. The next time you hit that creature on this turn with a weapon attack, all damage dea
 - **Hunter's Sense 3 (subclase:ranger-monster-slayer-xge)** [2014] — As an action, choose one creature you can see within 60 feet of you. You immediately learn whether the creature has any damage immunities, resistances, or
+- **Gathered Swarm 3 (subclase:ranger-swarmkeeper-tce)** [2014] — Swarm Appearance d4 | Appearance 1 | Swarming insects 2 | Miniature twig blights 3 | Fluttering birds 4 | Playful pixies Once on each of your turns, you can cause the swarm to assist you in one of the following ways, immediately after you hit a creature with an attack: • The attack's target takes 1d6 piercing damage from the swa
 - **Frozen Haunt 15 (subclase:ranger-winter-walker-2024-frhof)** [2024] — When you first adopt this form and at the start of each of your subsequent turns, each creature of your choice in a 15-foot Emanation originating from you takes 2d4 Cold damage. Partially Incorporeal. You have Immunity to the Grappled,
 - **Insightful Manipulator 9 (subclase:rogue-mastermind-xge)** [2014] — The DM tells you if the creature is your equal, superior, or inferior in regard to two of the following characteristics of your choice: • Intelligence score • Wisdom score • Charisma score • Class levels (if any) At the DM's option, you might also realize you
 - **Whispers of the Dead 3 (subclase:rogue-phantom-2024-rhw)** [2024] — Whenever you finish a Short or Long Rest, you can choose one skill or tool proficiency that you lack and gain it, as a ghostly presence shares its knowledge with you. You lose this proficien

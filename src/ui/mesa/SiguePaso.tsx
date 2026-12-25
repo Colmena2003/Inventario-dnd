@@ -8,7 +8,8 @@ import type { Aplicacion } from '../../domain/aplicar';
 import { tiradaDano } from '../../domain/ataques';
 import { estiloDe, formula, QUIEN_DM, total } from '../../domain/dados';
 import { tirarEfecto } from '../../domain/efectosAtaque';
-import { extrasOfrecidos } from '../../domain/furtivo';
+import { alternarExtra, extrasOfrecidos } from '../../domain/furtivo';
+import { conMarcas } from '../../domain/marcas';
 import { primerNombre } from '../../domain/reglas';
 import { pasosPendientes, propuestasPendientes, type Paso } from '../../domain/siguePaso';
 import type { AtaqueArma } from '../../domain/hoja';
@@ -122,7 +123,7 @@ export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clav
     if (!ref && !sig) return null;
     const extras = ref ? extrasOfrecidos(estado, ref.a, { atacanteId: ref.p.id, objetivoId: x.ataque.objetivos?.[0], modo: x.ataque.tirada.modo }) : [];
     const van = extras.filter((y) => suma.includes(y.i)).map((y) => y.i);
-    const conExtras = ref && van.length ? tiradaDano(ref.a, { condicionales: van }) : null;
+    const conExtras = ref && van.length ? tiradaDano(conMarcas(estado, ref.p.id, ref.a, x.ataque.objetivos?.[0]), { condicionales: van }) : null;
     const dados = conExtras ? formula(conExtras.seleccion, conExtras.modificador).replace(/\s+/g, '') : ref ? ref.a.dano : formulaSiguiente(estado, conUnaVez(estado, x.id, sig!), false);
     const tirar = () => { if (ref ? arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id, ...(van.length ? { condicionales: van } : {}) }) : tirarSiguiente(x.ataque, x.critico)) setTirando(true); };
     return (
@@ -132,7 +133,7 @@ export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clav
         </button>
         {!tirando && extras.map((y) => (
           <button key={y.i} type="button" className={`btn sec peq sigue-extra ${suma.includes(y.i) ? 'on' : ''}`} aria-pressed={suma.includes(y.i)} title={`${y.origen}: ${y.cuando}`}
-            onClick={() => setSuma((l) => (l.includes(y.i) ? l.filter((z) => z !== y.i) : [...l, y.i]))}>+ {y.texto}{y.origen !== nombre && <small>{y.origen}</small>}</button>
+            onClick={() => setSuma((l) => alternarExtra(l, extras, y.i))}>+ {y.texto}{y.origen !== nombre && <small>{y.origen}</small>}</button>
         ))}
       </Tarjeta>
     );

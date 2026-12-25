@@ -52,10 +52,6 @@ export const REGLAS_USO: ReglaUso[] = [
     { nombre: 'Alargar: ataque', texto: 'Alargas la Furia hasta el final de tu próximo turno: haces una tirada de ataque contra un enemigo.' },
     { nombre: 'Alargar: salvación', texto: 'Alargas la Furia hasta el final de tu próximo turno: obligas a un enemigo a hacer una tirada de salvación.' },
     { nombre: 'Alargar: acción adicional', texto: 'Alargas la Furia hasta el final de tu próximo turno gastando una acción adicional.' }] },
-  { version: '2024', id: 'clase:barbarian-2024', rasgo: 'Brutal Strike', nivel: 9, opciones: [
-    { nombre: 'Forceful Blow', tiradas: [dano('1d10')] }, { nombre: 'Hamstring Blow', tiradas: [dano('1d10')] }] },
-  { version: '2014', id: 'subclase:barbarian-giant-bgg', rasgo: 'Elemental Cleaver', nivel: 6, opciones: tipos(['ácido', 'frío', 'fuego', 'trueno', 'relámpago'],
-    (t) => `El arma imbuida hace daño de ${t} y 1d6 de ${t} extra al impactar, y se puede lanzar (20/60 pies) y vuelve a la mano.`).map((o) => ({ ...o, tiradas: [dano('1d6', o.nombre.toLowerCase())] })) },
   { version: '2014', id: 'subclase:barbarian-beast-tce', rasgo: 'Infectious Fury', nivel: 10, opciones: [
     { nombre: 'Ataque forzado', texto: 'Si falla la salvación de SAB (CD 8 + CON + competencia), usa su reacción para atacar cuerpo a cuerpo a otra criatura que elijas.' },
     { nombre: 'Daño psíquico', texto: 'Si falla la salvación de SAB (CD 8 + CON + competencia), recibe 2d12 de daño psíquico.', tiradas: [dano('2d12', 'psíquico')] }] },
@@ -80,12 +76,6 @@ export const REGLAS_USO: ReglaUso[] = [
   { version: '2014', id: 'subclase:bard-swords-xge', rasgo: 'Blade Flourish', nivel: 3, opciones: parrafos('Defensive Flourish', 'Slashing Flourish', 'Mobile Flourish') },
   { version: '2024', id: 'subclase:bard-valor-2024', rasgo: 'Combat Inspiration', nivel: 3, opciones: parrafos('Defense', 'Offense') },
   // ── Artífice ──
-  { version: '2014', id: 'subclase:artificer-battle-smith-tce', rasgo: 'Arcane Jolt', nivel: 9, opciones: [
-    { nombre: 'Daño de fuerza', texto: 'El objetivo recibe 2d6 de daño de fuerza extra.', tiradas: [dano('2d6', 'fuerza')] },
-    { nombre: 'Curación', texto: 'Una criatura u objeto a 30 pies del objetivo recupera 2d6 PV.', tiradas: [cura('2d6')] }] },
-  { version: '2024', id: 'subclase:artificer-battle-smith-2024-efa', rasgo: 'Arcane Jolt', nivel: 9, opciones: [
-    { nombre: 'Destructive Energy', texto: 'El objetivo recibe 2d6 de daño de fuerza extra.', tiradas: [dano('2d6', 'fuerza')] },
-    { nombre: 'Restorative Energy', texto: 'Una criatura u objeto a 30 pies del objetivo recupera 2d6 PV.', tiradas: [cura('2d6')] }] },
   { version: '2014', id: 'subclase:artificer-artillerist-tce', rasgo: 'Eldritch Cannon', nivel: 3, opciones: [
     { nombre: 'Flamethrower', texto: 'Cono de 15 pies: salvación de DES con tu CD de conjuros; 2d8 de fuego, la mitad si la supera (3d8 desde el nivel 9).', tiradas: [dano('2d8', 'fuego')] },
     { nombre: 'Force Ballista', texto: 'Ataque de conjuro a distancia a 120 pies: 2d8 de fuerza y lo empuja 5 pies (3d8 desde el nivel 9).', tiradas: [{ tipo: 'ataque', formula: '1d20', bonoConjuros: true }, dano('2d8', 'fuerza')] },
@@ -129,10 +119,6 @@ export const REGLAS_USO: ReglaUso[] = [
     { nombre: 'Daze (2d6)', texto: `Salvación de CON (${SALV_PICARO}) o en su siguiente turno solo puede moverse, o una acción, o una acción adicional.`, salvacion: { car: 'con', alFallar: 'en su siguiente turno solo puede moverse, o una acción, o una acción adicional' }, cdDe: ['des'] },
     { nombre: 'Knock Out (6d6)', texto: `Salvación de CON (${SALV_PICARO}) o queda inconsciente 1 minuto o hasta recibir daño; repite al final de cada turno suyo.`, salvacion: { car: 'con', alFallar: 'queda inconsciente 1 minuto o hasta recibir daño' }, cdDe: ['des'] },
     { nombre: 'Obscure (3d6)', texto: `Salvación de DES (${SALV_PICARO}) o queda cegado hasta el final de su siguiente turno.`, salvacion: { car: 'des', alFallar: 'queda cegado hasta el final de su siguiente turno' }, cdDe: ['des'] }] },
-  { version: '2014', id: 'subclase:ranger-swarmkeeper-tce', rasgo: 'Gathered Swarm', nivel: 3, opciones: [
-    { nombre: 'Picaduras', texto: 'El objetivo del ataque recibe 1d6 de daño perforante del enjambre.', tiradas: [dano('1d6', 'perforante')] },
-    { nombre: 'Arrastrarlo', texto: 'Salvación de FUE con tu CD de conjuros o el enjambre lo mueve hasta 15 pies en horizontal, hacia donde elijas.' },
-    { nombre: 'Moverte', texto: 'El enjambre te mueve 5 pies en horizontal, hacia donde elijas.' }] },
   // ── Hechicero ──
   // ── Mago ── Invocaciones astilladas (Conjurador, 2024) y Pozo de gravedad (Graviturgia, 2014)
   { version: '2024', id: 'subclase:wizard-conjurer-2024-au', rasgo: 'Splintered Summons', nivel: 14, opciones: [

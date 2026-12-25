@@ -11,10 +11,11 @@ import { dadosGolpeDe } from './descanso';
 import { contraCa } from './objetivos';
 import { edicionPj, type Edicion } from './ediciones';
 import { fichaDeActor } from './fichas';
+import { danoFuria } from './golpesDeRasgo';
 import { hoja } from './hoja';
 import { reservaSuperioridad } from './maniobras';
 import { piesActores } from './proteger';
-import { clasesDeRegla, bonoCompetencia, nivelTotal } from './reglas';
+import { clasesDeRegla, FURIA, bonoCompetencia, nivelTotal } from './reglas';
 import { norm } from './texto';
 import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
 
@@ -28,6 +29,8 @@ export interface RespuestaAutomatica {
   deQue?: string;
   /** Una vez hasta el inicio de su próximo turno. */
   porRonda?: true;
+  /** Una vez por Furia. */
+  porFuria?: true;
   /** El ataque pasa a impactar: lo que le falta para la CA. */
   falta?: number;
   /** Lo que la app no puede comprobar: «solo contra un conjuro». */
@@ -160,6 +163,11 @@ const TABLA: Def[] = [
   { nombre: /^stroke of luck$/, ed: '2014', da: () => prueba({ pieza: 'valor', cantidad: '20' }) },
   { nombre: /^stroke of luck$/, ed: '2024', da: () => ({ m: { tirada: 'd20', de: 'mia', soloSiCambia: true, pieza: 'valor', cantidad: '20' } }) },
   { nombre: /^supernatural defense$/, da: () => salvo('1d6', {}, { sinUso: true, aviso: 'si te la pide tu presa' }) },
+  // «If you fail a saving throw while you're raging, you can reroll it, and you must use the new roll»; [2024] «with a bonus equal to your Rage Damage bonus»
+  {
+    nombre: /^fanatical focus$/, si: ({ p }) => !!p.efectos?.some((ef) => ef.nombre === FURIA),
+    da: ({ p, ed }) => salvo(ed === '2024' ? String(danoFuria(nivelEn(p, /^barbar/))) : '', { pieza: 'repetir' }, { porFuria: true, sinUso: true, aviso: 'cuenta el nuevo; una vez por Furia' }),
+  },
   { nombre: /^living legend$/, si: ({ p }) => !!p.efectos?.some((ef) => ef.nombre === 'Leyenda viva'), da: () => salvo('', { pieza: 'repetir', reaccion: true }, { sinUso: true }) },
   {
     nombre: /^shared resilience$/, si: ({ p, c }) => c.de !== p.id,

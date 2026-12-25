@@ -3,8 +3,8 @@
 // regla leída del compendio de su edición. Lo que la app no puede hacer cumplir va como nota o como pendiente.
 
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
-import { alMenos1, conSuma, dado, efecto, ESTE_TURNO, estado, marca, nota, tiempo, ventaja, desventaja } from './piezasRasgo';
-import { FURIA } from './reglas';
+import { alMenos1, conSuma, dado, efecto, ESTE_TURNO, estado, golpe, hastaTurno, marca, nota, tiempo, ventaja, desventaja } from './piezasRasgo';
+import { ATAQUE_TEMERARIO, FURIA } from './reglas';
 import { norm } from './texto';
 import type { Duracion, HabilidadPj, Modificador, Personaje } from './tipos';
 import { HORA, MINUTO } from './uso';
@@ -24,12 +24,17 @@ const escalon = (nivel: number) => (nivel >= 15 ? 2 : nivel >= 9 ? 1 : 0);
 
 function elixires({ ed, nivel, p, hj }: ContextoRasgo): Parche[] {
   const nuevo = ed === '2024', k = nuevo ? escalon(nivel) : 0, bebe = { descripcion: undefined, objetivos: 'aliado' as const, recurso: nuevo ? 'adicional' as const : 'accion' as const };
-  const toma = (id: string, texto: string, lema: string, segundos: number, mods: Modificador[]): Parche => ({ ...bebe, id, texto, lema, cambio: lema, efecto: efecto(`Elixir: ${texto.toLowerCase()}`, tiempo(segundos), mods) });
+  // [2014] Restorative Reagents: «Whenever a creature drinks an experimental elixir you created, temporary hit points equal to 2d6 + your Intelligence modifier (minimum of 1)»
+  const reactivos = !nuevo && !!suyo(p, /^restorative reagents$/), pvt = conSuma('2d6', hj().mod.int);
+  const toma = (id: string, texto: string, lema: string, segundos: number, mods: Modificador[]): Parche => ({
+    ...bebe, id, texto, lema: `${lema}${reactivos ? `, y ${pvt} PV temporales` : ''}`, cambio: lema, efecto: efecto(`Elixir: ${texto.toLowerCase()}`, tiempo(segundos), mods),
+    ...(reactivos ? { dados: pvt, tipoDados: 'otra' as const, etiqueta: 'PV temporales', temporales: true } : {}),
+  });
   const sana = conSuma(nuevo ? `${2 + k}d8` : '2d4', hj().mod.int), pies = [10, 15, 20][k], vuelo = [10, 20, 30][k];
   const frasco = suyo(p, /^experimental elixir$/), max = nuevo ? (nivel >= 15 ? 5 : nivel >= 9 ? 4 : nivel >= 5 ? 3 : 2) : nivel >= 15 ? 3 : nivel >= 6 ? 2 : 1;
   const gastados = frasco ? max - (frasco.usos ?? max) : 0;
   return [
-    { ...bebe, id: 'curacion', texto: 'Curación', lema: `Quien lo bebe recupera ${sana} PV`, dados: sana, tipoDados: 'curacion' },
+    { ...bebe, id: 'curacion', texto: 'Curación', lema: `Quien lo bebe recupera ${sana} PV`, dados: sana, tipoDados: 'curacion', ...(reactivos ? { pendiente: `gana además ${pvt} PV temporales (Restorative Reagents).` } : {}) },
     toma('rapidez', 'Rapidez', `+${pies} pies de velocidad durante 1 hora`, HORA, [{ objetivo: nuevo ? 'velocidad' : 'vel:caminar', valor: pies }]),
     toma('resistencia', 'Resistencia', `+1 a la CA durante ${['10 minutos', '1 hora', '8 horas'][k]}`, [10 * MINUTO, HORA, 8 * HORA][k], [{ objetivo: 'ca', valor: 1 }]),
     toma('audacia', 'Audacia', `+1d4 a ataques y salvaciones durante ${['1 minuto', '10 minutos', '1 hora'][k]}`, [MINUTO, 10 * MINUTO, HORA][k], [{ objetivo: 'ataque', dado: '1d4' }, { objetivo: 'salv:todas', dado: '1d4' }]),
@@ -170,6 +175,82 @@ export const REGLAS_SUELTAS: Regla[] = [
         { id: 'transformar', texto: 'Gran transformación', lema: 'Cambias un objeto no mágico en otro de tamaño, masa y valor parecidos, en 10 minutos', objetivos: 'yo', pendiente: piedra },
         { id: 'juventud', texto: 'Devolver la juventud', lema: `Rejuvenece 3d10 años${nuevo ? ' y pierde todo el agotamiento' : ''}`, objetivos: 'aliado', dados: '3d10', tipoDados: 'otra', etiqueta: 'Años', pendiente: nuevo ? `quítale el agotamiento en su ficha; ${piedra}` : piedra },
       ];
+    },
+  },
+  {
+    // «As a bonus action, you can spend 1 ki point… or take force damage equal to two rolls of your Martial Arts die. For 10 minutes, these spectral arms»
+    nombre: /^arms of the astral self$/,
+    pon: ({ marcial, hj }) => [
+      { ...estado('Brazos astrales', 'Durante 10 minutos puedes golpear con ellos: de fuerza, con SAB y 5 pies más de alcance en tu turno', tiempo(10 * MINUTO), [nota('SAB en vez de FUE en pruebas y salvaciones de Fuerza')]), id: 'invocar', texto: 'Invocar los brazos', dados: undefined, salvacion: undefined },
+      { ...golpe(`Al invocarlos, quien elijas a 10 pies salva DES o recibe 2${marcial} de fuerza`, `2${marcial}`, 'fuerza'), id: 'sacudir', texto: 'Dañar al invocarlos', coste: 0, sinAccion: true, marca: undefined, varias: true, salvacion: { car: 'des', cd: 8 + hj().competencia.total + hj().mod.sab, exito: 'sin daño' } },
+    ],
+  },
+  {
+    // «The target takes an extra 2d6 force damage» o «restoring 2d6 hit points»; 4d6 con Improved Defender
+    nombre: /^arcane jolt$/, usos: ({ hj }) => ({ max: alMenos1(hj().mod.int), recarga: 'Descanso largo' }),
+    pon: ({ p }) => {
+      const dados = suyo(p, /^improved defender$/) ? '4d6' : '2d6';
+      return [
+        { ...golpe(`+${dados} de fuerza a quien acabas de golpear con un arma mágica, tú o tu defensor`, dados, 'fuerza'), id: 'danar', texto: 'Dañar', sinAccion: true, unaVez: 'turno' },
+        { lema: `Alguien a 30 pies del objetivo recupera ${dados} PV`, objetivos: 'aliado', dados, tipoDados: 'curacion', id: 'curar', texto: 'Curar', sinAccion: true, unaVez: 'turno' },
+      ];
+    },
+  },
+  {
+    // «If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll… an extra 1d10»; 2d10 y dos efectos desde el 17
+    nombre: /^brutal strike$/, ed: '2024', usos: () => null,
+    pon: ({ p, nivel }) => {
+      const dados = nivel >= 17 ? '2d10' : '1d10', cuantos = nivel >= 17 ? 'dos de estos efectos: el segundo, sin daño' : undefined;
+      const lanzado = p.efectos?.some((x) => x.nombre === ATAQUE_TEMERARIO) ? {} : { bloqueo: 'Solo tras un Ataque temerario, renunciando a la ventaja' };
+      const da = (id: string, texto: string, lema: string, ef?: Parche['efecto'], mas: Partial<Parche> = {}): Parche => ({
+        ...golpe(`+${dados} del tipo del arma. ${lema}`, dados, undefined, ef), id, texto, sinAccion: true, unaVez: nivel >= 17 ? undefined : 'turno', ...(cuantos ? { pendiente: `puedes usar ${cuantos}.` } : {}), ...lanzado, ...mas,
+      });
+      const hasta = hastaTurno('inicio', p.id), mia = { lanzadorId: p.id };
+      return [
+        da('empujar', 'Golpe contundente', 'Lo empujas 15 pies y puedes seguirle la mitad de tu velocidad, sin ataques de oportunidad', undefined, { empuje: { pies: 15 } }),
+        da('desjarretar', 'Golpe desjarretador', 'Su velocidad baja 15 pies hasta tu próximo turno', efecto('Desjarretado', hasta, [{ objetivo: 'velocidad', valor: -15 }], mia)),
+        ...(nivel < 13 ? [] : [
+          da('aturullar', 'Golpe tambaleante', 'Desventaja en su próxima salvación y sin ataques de oportunidad hasta tu próximo turno', efecto('Tambaleante', hasta, [{ objetivo: 'sinOportunidad' }, desventaja('su próxima salvación', 'salv:todas'), nota('La desventaja es solo para su próxima salvación')], mia)),
+          da('hender', 'Golpe demoledor', 'El próximo ataque de otro contra él suma +5', efecto('Demolido', hasta, [nota(`El próximo ataque de otro contra él, +5 (no los de ${p.nombre.trim().split(/\s+/)[0]})`)], mia)),
+        ]),
+      ];
+    },
+  },
+  {
+    // «Once on each of your turns… The attack's target takes 1d6 piercing damage from the swarm» (1d8, derribar y cobertura con Mighty Swarm)
+    nombre: /^gathered swarm$/, usos: () => null,
+    pon: ({ p, hj }) => {
+      const grande = !!suyo(p, /^mighty swarm$/), dados = grande ? '1d8' : '1d6', una = { sinAccion: true, unaVez: 'turno' as const };
+      return [
+        { ...golpe(`${dados} perforante a quien acabas de golpear`, dados, 'perforante'), id: 'picar', texto: 'Picaduras', ...una },
+        { lema: `A quien acabas de golpear: salva FUE o lo mueves 15 pies${grande ? ' y lo derribas' : ''}`, objetivos: 'enemigo', id: 'arrastrar', texto: 'Arrastrarlo', dados: undefined, salvacion: { car: 'fue', cd: hj().conjuros?.cd.total ?? 8 + hj().competencia.total + hj().mod.sab, exito: 'no le afecta' }, empuje: { pies: 15 }, ...(grande ? { condicion: 'Derribado' } : {}), ...una },
+        { ...(grande ? estado('Cubierto por el enjambre', 'El enjambre te mueve 5 pies y te da media cobertura hasta tu próximo turno', hastaTurno('inicio'), [{ objetivo: 'ca', valor: 2 }, { objetivo: 'salv:des', valor: 2 }]) : { lema: 'El enjambre te mueve 5 pies', objetivos: 'yo' as const }), id: 'moverte', texto: 'Moverte', dados: undefined, pendiente: 'muévete 5 pies en el mapa: no gasta tu movimiento.', ...una },
+      ];
+    },
+  },
+  {
+    // «When you enter your rage, you can choose one weapon… it deals an extra 1d6 damage of the chosen type»; 2d6 con Demiurgic Colossus
+    nombre: /^elemental cleaver$/, usos: () => null,
+    pon: ({ p }) => {
+      const dados = suyo(p, /^demiurgic colossus$/) ? '2d6' : '1d6', furioso = p.efectos?.some((x) => x.nombre === FURIA) ? {} : { bloqueo: 'Solo en Furia' };
+      const tipos = ['ácido', 'frío', 'fuego', 'relámpago', 'trueno'], nombre = (t: string) => `Arma elemental: ${t}`;
+      return tipos.map((t) => ({
+        id: t, texto: t.charAt(0).toUpperCase() + t.slice(1), lema: `Tu arma hace daño de ${t}, y +${dados}`, cambio: `Su arma hace daño de ${t}, y +${dados}`, objetivos: 'yo' as const, sinAccion: true, sustituye: tipos.filter((x) => x !== t).map(nombre),
+        efecto: efecto(nombre(t), tiempo(600), [{ objetivo: 'danoExtra', texto: `${dados} ${t}` }, nota(`Solo el arma imbuida: todo su daño es de ${t}, se puede lanzar (20/60 pies) y vuelve a tu mano`)], { mientras: FURIA }), ...furioso,
+      }));
+    },
+  },
+  {
+    // «The first time each turn that you hit that target with a weapon attack, it takes an extra 1d6 damage… until you finish a short or long rest»
+    nombre: /^slayer's prey$/, usos: () => null,
+    pon: ({ p }) => marca('+1d6 de daño la primera vez que le des en cada turno', efecto('Presa del cazador de monstruos', DESCANSO, [], { lanzadorId: p.id, contra: { dano: '1d6', condicion: 'una vez por turno' } })),
+  },
+  {
+    // «The next time you hit that creature on this turn with a weapon attack, all damage becomes force damage, and an extra 1d8 (2d8 at 11th level)»
+    nombre: /^planar warrior$/, usos: () => null,
+    pon: ({ p, nivel }) => {
+      const dados = nivel >= 11 ? '2d8' : '1d8';
+      return { ...marca(`Tu próximo golpe con arma de este turno contra él hace ${dados} más, y todo es de fuerza`, efecto('Guerrero planar', ESTE_TURNO, [], { lanzadorId: p.id, contra: { dano: dados, tipoDano: 'fuerza', condicion: 'tu próximo golpe de este turno, una vez por turno' } })), dados: undefined, pendiente: 'el daño del arma también es de fuerza: cuéntalo así al aplicarlo.' };
     },
   },
   {

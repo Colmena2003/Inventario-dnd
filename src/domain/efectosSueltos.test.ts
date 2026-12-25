@@ -187,6 +187,19 @@ describe('tiradas ya hechas', () => {
     const viejo = heroe('clase:bard', 7);
     expect(nombres(viejo, tirada(viejo), { salvacion: { cd: 15, car: 'sab' } })).not.toContain('Countercharm');
   });
+  it('Fanatical Focus repite una salvación fallada en Furia, una vez por Furia; en 2024 suma su bono', () => {
+    // «If you fail a saving throw while you're raging, you can reroll it, and you must use the new roll… only once per rage»
+    for (const [clase, sub, etiqueta] of [['clase:barbarian', 'subclase:barbarian-zealot-xge', 'Fanatical Focus ↻'], ['clase:barbarian-2024', 'subclase:barbarian-zealot-2024', 'Fanatical Focus ↻ +2']]) {
+      const e = heroe(clase, 6, sub), falla = { salvacion: { cd: 15, car: 'sab' as const } };
+      const lleva = (...nombres: string[]): Estado => ({ ...e, personajes: [{ ...yo(e), efectos: nombres.map((nombre) => ({ id: nombre, nombre, modificadores: [], duracion: { tipo: 'indefinida' as const } })) }, ...e.personajes.slice(1)] });
+      expect(nombres(e, tirada(e), falla)).not.toContain('Fanatical Focus');
+      const f = lleva('Furia'), a = atajosPara(f, yo(f).id, { t: tirada(f), de: yo(f).id, ...falla }).find((x) => x.nombre === 'Fanatical Focus')!;
+      expect(a.etiqueta).toBe(etiqueta);
+      expect(a.uso.deja!.efecto).toMatchObject({ nombre: 'Usado: Fanatical Focus', mientras: 'Furia' });
+      const ya = lleva('Furia', 'Usado: Fanatical Focus');
+      expect(nombres(ya, tirada(ya), falla)).not.toContain('Fanatical Focus');
+    }
+  });
   it('Chronal Shift repite la de cualquiera; Restore Balance quita la ventaja o la desventaja', () => {
     const c = de('wizard-chronurgy-egw', 5);
     expect(nombres(c, tirada(c))).toContain('Chronal Shift');
