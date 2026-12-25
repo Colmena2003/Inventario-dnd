@@ -328,9 +328,9 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
                           <Ranura objeto={comoObjeto(l.a)} aria-hidden="true" />
                           <span className="esc-linea-txt"><b>{l.a.datos.nombre}</b><small>{l.tras ? 'Trastienda · ' : ''}<Precio pc={precioConPct(l.a.precioPo, pa(l.a))} tam={11} /> c/u</small></span>
                           <span className="esc-cant">
-                            <button type="button" className="ibtn" aria-label={`Un ${l.a.datos.nombre} menos`} onClick={() => poner(l.a, l.tras, l.n - 1)}><Icono d={l.n > 1 ? UI.menos : UI.papelera} size={13} /></button>
+                            <button type="button" className="ibtn" aria-label={`${l.a.datos.nombre}: uno menos`} onClick={() => poner(l.a, l.tras, l.n - 1)}><Icono d={l.n > 1 ? UI.menos : UI.papelera} size={13} /></button>
                             <b aria-live="polite">{l.n}</b>
-                            <button type="button" className="ibtn" aria-label={`Un ${l.a.datos.nombre} más`} disabled={l.n >= maxDe(l.a)} onClick={() => poner(l.a, l.tras, l.n + 1)}><Icono d={UI.mas} size={13} /></button>
+                            <button type="button" className="ibtn" aria-label={`${l.a.datos.nombre}: uno más`} disabled={l.n >= maxDe(l.a)} onClick={() => poner(l.a, l.tras, l.n + 1)}><Icono d={UI.mas} size={13} /></button>
                           </span>
                           <Precio pc={precioConPct(l.a.precioPo, pa(l.a)) * l.n} tam={12} className="esc-linea-total" />
                         </li>

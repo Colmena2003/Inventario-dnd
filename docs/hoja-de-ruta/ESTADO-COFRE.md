@@ -47,6 +47,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 11 (Cofre).** Lo que se escribe en el diario sin guardar se guarda en memoria
+  (`aMedias`, `ui/Diario.tsx`): se recupera al volver de otra pantalla, y abrir otra página pregunta antes. Al recargar la web sí
+  se pierde. `useCerrarSinPerder` también en las piezas de Investigación, las marcas del Atlas y el editor de rasgos. Mirados sin
+  fallos: compra y trueque como jugadora, encuentros preparados y creador de PNJ a 1180 px. Sin SQL. Rama
+  `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 10 (Cofre).** Los editores que solo guardan con su botón (personaje, objeto, conjuro,
   conocido o PNJ, tienda y el creador cuando es de un PNJ) preguntan antes de cerrarse con cambios: `useCerrarSinPerder`
   (`ui/preguntar.tsx`). Un editor nuevo de ese tipo lo usa también. «Cancelar» no pregunta. Reglas de la mesa en una columna en
