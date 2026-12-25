@@ -20,6 +20,7 @@ import { economiaDe, escondido, esquiva } from './economia';
 import { edicionDeActor } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
+import { mediaCoberturaDe } from './mediaCobertura';
 import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
@@ -312,6 +313,8 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
   // Lo que sus dotes de tiro quitan de en medio (Sharpshooter, Crossbow Expert, Spell Sniper…)
   const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro, lanzada: !conjuro && (alcance?.cuerpo !== undefined || /dart|dardo/i.test(arma)) });
   let cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
+  // La que da un rasgo a su alrededor (Twilight Shroud, Fortified Position…): no se suma a la de un muro
+  if (cobertura === 0 && mediaCoberturaDe(e, objetivoId, escenaId)) cobertura = 2;
   const alc = alcance ?? { cuerpo: 5 };
   const motivos: string[] = [];
   let forma: Apunte['forma'], motivoNo: string | undefined;

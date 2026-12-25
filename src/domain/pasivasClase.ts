@@ -11,6 +11,7 @@
 
 import { sinRasgosPropios } from './transformaciones';
 import { DANO_CONJUROS } from './actor';
+import { mediaCoberturaDe } from './mediaCobertura';
 import { reglaDe, condicionDe } from './condiciones';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
@@ -189,6 +190,9 @@ export function auras(e: Estado, p: Personaje): ModClase[] {
   if (devocion) r.push({ objetivo: 'inmuneCondicion', texto: 'hechizado', origen: devocion, objetoId: 'aura:devocion' });
   // Aura of Warding: 2014, resistencia al daño de los conjuros; 2024, al necrótico, psíquico y radiante
   if (resguardo) for (const texto of resguardo.ed === '2024' ? ['necrótico', 'psíquico', 'radiante'] : [DANO_CONJUROS]) r.push({ objetivo: 'resistencia', texto, origen: resguardo.origen, objetoId: 'aura:resguardo' });
+  // [5e] La media cobertura es +2 a la CA (al apuntar) y a las salvaciones de Destreza
+  const cubierto = mediaCoberturaDe(e, p.id);
+  if (cubierto) r.push({ objetivo: 'salv:des', valor: 2, origen: `${cubierto} (media cobertura)`, objetoId: 'aura:media-cobertura' });
   return r;
 }
 

@@ -56,6 +56,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Ronda 58: rasgos de subclase cuyo botón solo gastaba el uso.** `efectosSubclase.ts` (`REGLAS_SUBCLASE`, tras `REGLAS_SUELTAS` en `reglaEfecto`), 18 rasgos: Invoke Duplicity
+  (con Improved Duplicity y Trickster's Transposition), Twilight Sanctuary, Elemental Smite, Knowledge of the Ages, Guarded Mind, Elemental Affinity 2014, Wind Soul, Universal Speech, Telepathic
+  Speech, Awakened Mind 2024, Cloak of Shadows 2024, Inspiring Movement, Hold the Line, Aura of Conquest, Smite of Protection, Deflecting Shroud, Power Surge y Modify Magic 2024. `mediaCobertura.ts`:
+  Twilight Shroud, Fortified Position y Smite of Protection dan media cobertura en `apuntar.ts` (no se suma a la de un muro) y +2 a salv. DES como aura. Land's Stride quita el terreno difícil
+  pintado y el de otras criaturas (`dificilDe`), no el de los conjuros. Una opción con `coste: 0` ya no dice «gasta 1 uso».
+  **A mano:** dónde está el duplicado (no tiene ficha), lanzar conjuros desde él, el turno en que se reparte el santuario, la prueba para soltarse del Dao, el aliado de Inspiring Movement, ganar
+  oleadas de Power Surge, la ventaja contra plantas de Land's Stride y la competencia con herramientas de Knowledge of the Ages.
+  **Vistos y sin hacer:** conjuros pagados con ki o Canalizar (War God's Blessing 2024, Searing Arc Strike, Shadow Arts), Radiant Sun Bolt, el daño de fuerza de Empowered Strikes y Exceptional
+  Training, Envenom Weapons y Moon's Inspiration. Sin SQL.
+
 - **2026-12-25 · Ronda 57: textos del compendio con el libro en el sitio del nombre.** `una()` (`scripts/5etools/texto.ts`) leía mal qué parte de `{@classFeature}`,
   `{@subclassFeature}` y `{@card}` es el texto: 14 rasgos de 2024 decían «EFA», «RHW», «FRHoF» o «XPHB» y las dos barajas (Deck of Wonder, Deck of Many More Things) no nombraban
   sus cartas. Corregido el importador y, en los JSON, **solo** esos textos, el de Smoke Grenade y el requisito de Druidic y Blessed Warrior. Los personajes ya creados lo leen bien con
