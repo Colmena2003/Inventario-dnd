@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Cinco botones fuera de la tira** (rama `claude/project-thread-0wz6zv`, sin SQL; encargo de la dueña, para Máster y jugador).
+- Quitados de `Mesa.tsx` y `EsqueletoMesa.tsx`: diario, atajos de teclado, deshacer/rehacer, reloj y código de la campaña. Los cuatro del cofre siguen
+  en su barra y su menú; los atajos, en Ajustes y con ?; Ctrl+Z y Ctrl+Y siguen valiendo en el tablero.
+- Consecuencia: en el tablero ya no se ve si se ha perdido la conexión, y en tableta o móvil no hay deshacer sin ir al cofre.
+
 **2026-12-25 · Sin imagen, se ve el token** (rama `claude/project-thread-b9y556`, sin SQL; encargo de la dueña).
 - 470 de las 1343 criaturas del compendio solo traen token, y en el bestiario salía la calavera. `Imagen.tsx`: `ImagenRetrato` (carta) y
   `RetratoFicha` (ficha) enseñan el token entero si no hay imagen o no se puede bajar. Lo usan `Bestiario.tsx` (Máster y party) y `Pnj.tsx`; también
