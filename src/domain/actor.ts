@@ -7,7 +7,7 @@
 import { recibirDano } from './automatizacion';
 import { plantillaDe } from './plantilla';
 import { conDanoCriatura } from './formaSalvaje';
-import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, efectosCondiciones, reglaDe } from './condiciones';
+import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, conDerribado, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
 import { edicionDe, edicionPj } from './ediciones';
@@ -304,24 +304,24 @@ function fijarInstancia(e: Estado, id: string, f: (i: Instancia) => Instancia): 
 const sinActor = () => new Error('Esa criatura o ese personaje ya no está');
 
 /** Daño a cualquier actor, con sus defensas si se sabe el tipo. Devuelve también cuánto ha entrado. */
-export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean; plateado?: boolean; conjuro?: boolean; ignora?: readonly string[] } = {}): { estado: Estado; dano: number; defensa: Defensa } {
+export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean; plateado?: boolean; conjuro?: boolean; ignora?: readonly string[]; /** Es un golpe crítico: a 0 PV, dos fallos. */ critico?: boolean } = {}): { estado: Estado; dano: number; defensa: Defensa } {
   const a = actorDe(e, id);
   if (!a) throw sinActor();
   const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico, o.plateado, o.conjuro, o.ignora);
   if (dano <= 0) return { estado: e, dano: 0, defensa };
-  if (a.tipo === 'personaje') return { estado: trasDano(recibirDano(e, id, dano), id), dano, defensa };
+  if (a.tipo === 'personaje') return { estado: trasDano(recibirDano(e, id, dano, !!o.critico), id), dano, defensa };
   const estado = trasDano(fijarInstancia(e, id, (i) => conDanoCriatura(i, dano)), id);
   return { estado, dano, defensa };
 }
 
 /**
  * Daño ya ajustado a sus defensas (lo ha calculado quien lo prepara, objetivo a objetivo): se aplica tal cual. En un
- * personaje pasa por lo de siempre (PV temporales, concentración, 0 PV).
+ * personaje pasa por lo de siempre (PV temporales, concentración, 0 PV; un crítico a 0 PV son dos fallos).
  */
-export function danarAjustado(e: Estado, id: string, n: number): Estado {
+export function danarAjustado(e: Estado, id: string, n: number, critico = false): Estado {
   const dano = Math.max(0, Math.floor(n));
   if (!dano) return e;
-  if (e.personajes.some((p) => p.id === id)) return trasDano(recibirDano(e, id, dano), id);
+  if (e.personajes.some((p) => p.id === id)) return trasDano(recibirDano(e, id, dano, critico), id);
   if (!instancia(e, id)) throw sinActor();
   return trasDano(fijarInstancia(e, id, (i) => conDanoCriatura(i, dano)), id);
 }
@@ -402,7 +402,7 @@ export function cambiarCondicionesActor(e: Estado, id: string, c: CambioCondicio
   const vale = (x: string) => !inmunes.has(condicionDe(x) ?? norm(x));
   return fijarInstancia(e, id, (i) => {
     const vistas = new Set<string>();
-    const condiciones = lista.filter((x) => i.condiciones.includes(x) || vale(x)).map((x) => x.trim()).filter((x) => x && !vistas.has(claveCondicion(x)) && (vistas.add(claveCondicion(x)), true));
+    const condiciones = conDerribado(i.condiciones, lista.filter((x) => i.condiciones.includes(x) || vale(x)).map((x) => x.trim()).filter((x) => x && !vistas.has(claveCondicion(x)) && (vistas.add(claveCondicion(x)), true))).filter((x) => i.condiciones.includes(x) || vale(x));
     const sig: Instancia = { ...i, condiciones };
     if (c.agotamiento !== undefined) {
       const n = Math.max(0, Math.min(AGOTAMIENTO_MAX, Math.round(c.agotamiento)));

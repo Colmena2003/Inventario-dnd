@@ -34,6 +34,8 @@ export interface ReglaReparto {
   opciones: Caracteristica[];
   puntos: number;
   maxCada?: number;
+  /** Todos los puntos, a una sola. */
+  enUna?: boolean;
   /** Con Tasha en 2014 solo valen estos repartos (de mayor a menor). */
   modos?: number[][];
   /** El reparto parte de las reglas opcionales de Tasha. */
@@ -71,7 +73,8 @@ const fijosDe = (m: EntradaRaza | EntradaTrasfondo, fuente: FuenteOrigen): BonoO
 
 const textoModos = 'un +2 y un +1 en dos características distintas, o un +1 en tres distintas';
 
-function textoReparto(el: Pick<EleccionCaracteristica, 'puntos' | 'maxCada' | 'opciones'>, tasha: boolean): string {
+function textoReparto(el: Pick<EleccionCaracteristica, 'puntos' | 'maxCada' | 'opciones' | 'enUna'>, tasha: boolean): string {
+  if (!tasha && el.enUna) return `+${el.puntos} en una`;
   if (tasha || (el.puntos === 3 && el.maxCada === 2)) return textoModos;
   return el.maxCada === 1 || el.puntos === 1 ? `+1 en ${el.puntos === 1 ? 'una' : `${el.puntos} distintas`}` : `${el.puntos} puntos a repartir`;
 }
@@ -87,7 +90,7 @@ export function origenCaracteristicas(o: EntradaOrigen): OrigenCar {
     } else {
       r.fijos.push(...fijosDe(raza, 'raza'));
       const el = raza.eleccion;
-      if (el) r.reparto = { fuente: 'raza', nombre: raza.nombre, opciones: el.opciones, puntos: el.puntos, maxCada: el.maxCada, tasha: false, valor: o.razaEleccion?.reparto ?? {}, texto: textoReparto(el, false) };
+      if (el) r.reparto = { fuente: 'raza', nombre: raza.nombre, opciones: el.opciones, puntos: el.puntos, maxCada: el.maxCada, ...(el.enUna ? { enUna: true } : {}), tasha: false, valor: o.razaEleccion?.reparto ?? {}, texto: textoReparto(el, false) };
       else if (o.edicion !== '2024' && !r.fijos.length) r.aviso = `${raza.nombre} no trae aumentos de característica fijos: es una raza de Monstruos del Multiverso, que los deja a la personalización de Tasha.`;
     }
   }
@@ -110,6 +113,7 @@ export function cabeReparto(r: ReglaReparto, v: Reparto): boolean {
   if (pares(v).some(([k, n]) => !r.opciones.includes(k) || n < 0 || !Number.isInteger(n))) return false;
   if (r.modos) return cabeTasha(v);
   if (r.maxCada && pares(v).some(([, n]) => n > r.maxCada!)) return false;
+  if (r.enUna && pares(v).length > 1) return false;
   return suma(v) <= r.puntos;
 }
 
@@ -122,6 +126,7 @@ export function ponerReparto(r: ReglaReparto, k: Caracteristica, n: number): Rep
 
 /** Los valores que se pueden dar a una característica (0 es quitarla). */
 export const valoresDeReparto = (r: ReglaReparto): number[] => {
+  if (r.enUna && !r.modos) return [0, r.puntos];
   const tope = r.modos ? Math.max(...r.modos.flat()) : Math.min(r.maxCada ?? r.puntos, r.puntos);
   return Array.from({ length: tope + 1 }, (_, i) => i);
 };
@@ -157,7 +162,7 @@ export function repartoRelleno(el: EleccionCaracteristica): Reparto {
   const v: Reparto = {};
   let falta = el.puntos;
   for (const k of el.opciones) {
-    const n = Math.min(falta, el.maxCada ?? falta);
+    const n = el.enUna ? falta : Math.min(falta, el.maxCada ?? falta);
     if (n <= 0) break;
     v[k] = n;
     falta -= n;

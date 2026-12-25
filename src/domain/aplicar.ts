@@ -127,6 +127,12 @@ export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[], ma
 }
 
 /** ¿Sale este daño de un ataque cuerpo a cuerpo hecho sin intención de matar (pasivas.ts)? Como el mágico, se mira hacia atrás. */
+/** ¿Es el daño de un crítico? (la tirada de daño lo lleva marcado: `danoCritico`). */
+function danoCriticoDe(e: Estado, tiradaId?: string): boolean {
+  const x = tiradaId ? (e.registro ?? []).find((r) => r.id === tiradaId) : undefined;
+  return x?.tipo === 'tirada' && !!x.tirada.danoCritico;
+}
+
 export function golpeNoLetal(e: Estado, entradaId?: string, vueltas = 0): boolean {
   if (!entradaId || vueltas > 5) return false;
   const x = (e.registro ?? []).find((r) => r.id === entradaId);
@@ -192,6 +198,8 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
   const conjuro = danoDeConjuro(e, pet.respondeA ?? entrada.respondeA);
   const ignora = danoIgnora(e, pet.respondeA ?? entrada.respondeA);
   const noLetal = !pet.cura && golpeNoLetal(e, pet.respondeA ?? entrada.respondeA);
+  // [5e] Un crítico a quien está a 0 PV son dos fallos de salvación de muerte: lo dice la tirada de daño
+  const critico = !pet.cura && danoCriticoDe(e, pet.tiradaId ?? entrada.tiradaId);
   let r = e;
   const objetivos: ObjetivoAplicado[] = [];
   for (const o of objetivosDe(e, pet)) {
@@ -204,10 +212,10 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     else if (o.partes?.length) {
       // Varios tipos: cada uno con sus defensas, y el golpe entra de una vez (una sola salvación de concentración)
       const x = ajustarPartes(r, o.id, o.partes, magico, plateado, conjuro, ignora)!;
-      r = danarActor(r, o.id, x.hecho).estado;
+      r = danarActor(r, o.id, x.hecho, { critico }).estado;
       partes = x.partes;
     } else {
-      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico, plateado, conjuro, ignora });
+      const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico, plateado, conjuro, ignora, critico });
       r = d.estado;
       defensa = d.defensa;
     }

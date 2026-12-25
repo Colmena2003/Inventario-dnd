@@ -66,6 +66,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   Summoner golpee como mágica. A mano: Improved Warding Flare, Dread Incarnate, Envenom Weapons, Bestial Fury, Magical Inspiration, Order's Wrath,
   Thunderbolt Strike, Guardian Spirit, Empowered Transmutation, Spellfire Burst. Arreglo: el rótulo «¡Crítico!» o «Pifia» sobre el objetivo no salía
   con conjuros de ataque (`GolpesPv.tsx`); hacía fallar a veces la e2e `mesa-objetivos`. Sin SQL.
+**2026-12-25 · Siete reglas de combate revisadas** (`cofre/reglas-combate`, sin SQL; pruebas en `reglasCombate.test.ts`)
+- **Crítico a 0 PV = dos fallos:** el daño lleva `critico` desde el ataque de criatura (`danosDe`/`esCritico`, `ventanaRespuesta.ts`) y desde la tirada de daño de un personaje (`danoCritico`, `aplicar.ts`) hasta `recibirDano`.
+- **Inconsciente cae derribado** y sigue así al despertar (`conDerribado`, `condiciones.ts`); `contraObjetivo` trata al inconsciente como derribado aunque nadie lo marque.
+- **Sorpresa 2014:** sin reacción hasta que pase su puesto en la primera ronda (`sorprendidoSinReaccion`, `economia.ts`: el máximo de reacciones es 0).
+- **Iniciativa de criaturas:** desventaja por lo que estorba a las pruebas (envenenado, asustado, agotamiento 2014) y −2 por nivel de agotamiento 2024 (`bonoIniciativa`).
+- **Regeneración a 0 PV:** el trol no se salta su turno (`regeneraACero`, `iniciativa.ts`).
+- **Un solo bando:** `hostiles` sale de `afiliacionDe` (`hudMesa.ts`, `delLadoDeLaParty`): los «no agresivos» y lo invocado pelean con la party.
+- **«Que te vea»:** `leVe` (`visionMesa.ts`) en los avisos de oportunidad, en `puedeAtaqueOportunidad` y en la desventaja por enemigo pegado.
+
 **2026-12-26 · Conjuros que un rasgo deja lanzar gratis** (repaso general, ronda 54, sin SQL)
 - `conjurosDeFrase` solo entendía «una vez» o «dos veces» y solo si la frase decía «always prepared». Lo demás va en `conjurosGratis.ts`, con sus veces y su descanso, y sube con el nivel y la característica (`ajustarUsosPorNivel`).
 - **Con espacios o gratis:** Misty Wanderer, Steps of the Fey, Star Map (2014 y 2024), Mapping Magic, Grasping Tentacles, Phantasmal Creatures (sin espacio, la criatura sale con la mitad de PV), Natural Recovery 2024 y Conjuros insignia.

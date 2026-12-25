@@ -12,7 +12,8 @@ import { sinRasgosPropios } from './transformaciones';
 import { ataquesMultiplesForma } from './formaSalvaje';
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { efectosCondiciones, esquivaCon } from './condiciones';
-import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { edicionDe, edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { secuenciaRonda } from './iniciativa';
 import { esPocionOficial } from './pociones';
 import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
@@ -22,7 +23,7 @@ import { costeDeRasgo, sustituyeAtaque } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
 import { atacaTras, ataquesPorConjuro } from './magiaDeGuerra';
 import { ATAQUE_COMUN, ataquesDeFicha, cabeEnMultiataque, quedaPorHacer, recetaMultiataque, type RecetaMultiataque } from './multiataque';
-import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod, OtroAtaque } from './tipos';
+import type { ConjuroTurno, Economia, Estado, HabilidadPj, Objeto, ObjetivoMod, OtroAtaque, TarjetaLanzamiento } from './tipos';
 import { norm } from './texto';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
@@ -106,7 +107,24 @@ export function maximoRecurso(e: Estado, id: string, r: RecursoTurno): number {
     }
   }
   const extra = economiaDe(e, id).extra?.[r] ?? 0;
+  if (r === 'reaccion' && sorprendidoSinReaccion(e, id)) return 0;
   return Math.max(0, Math.min(RECURSO_MAX, Math.max(baseRecurso(e, id, r) + suma, fija) + extra));
+}
+
+/**
+ * [2014, PHB «Surprise»] «If you're surprised, you can't move or take an action on your first turn of the combat, and you
+ * can't take a reaction until that turn ends». En 2014 el sorprendido no actúa en la primera ronda (iniciativa.ts):
+ * hasta que su puesto pase, no reacciona. En 2024 la sorpresa solo da desventaja en la iniciativa. Va con la edición
+ * de la campaña (es de la mesa).
+ */
+export function sorprendidoSinReaccion(e: Estado, id: string): boolean {
+  const enc = e.encuentro;
+  if (!enc?.activo || enc.ronda !== 1 || edicionDe(e) !== '2014') return false;
+  const lista = secuenciaRonda(enc);
+  const suyo = lista.findIndex((p) => p.id === id);
+  if (suyo < 0 || !lista[suyo].sorprendido) return false;
+  const ahora = lista.findIndex((p) => p.id === enc.turno);
+  return ahora <= suyo;
 }
 
 export interface EstadoRecurso { max: number; gastadas: number; quedan: number }
@@ -157,6 +175,42 @@ export function concederRecurso(e: Estado, id: string, r: RecursoTurno, n: numbe
   });
 }
 
+// ── Conjuros en el mismo turno ──────────────────────────────────────
+
+const suTurno = (e: Estado, id: string) => enTurnoDeCombate(e, id) && e.encuentro?.turno === id && e.personajes.some((p) => p.id === id);
+
+/** Cómo cuenta un conjuro para el turno: con su tiempo de lanzamiento, o con la adicional si va acelerado. */
+export function conjuroTurnoDe(h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>>, nivel: number, acelerado: boolean): ConjuroTurno {
+  const t = acelerado ? 'adicional' : tipoAccion(costeDeRasgo(h));
+  return { nivel, ...(t === 'accion' ? { accion: true as const } : {}), ...(t === 'adicional' ? { adicional: true as const } : {}), ...(acelerado ? { acelerado: true as const } : {}) };
+}
+
+/** Los que lleva lanzados en este turno suyo (fuera de su turno no se lleva la cuenta). */
+export const conjurosDelTurno = (e: Estado, id: string): ConjuroTurno[] => (suTurno(e, id) ? economiaDe(e, id).conjuros ?? [] : []);
+
+/** Apunta un conjuro lanzado en su turno. */
+export const apuntarConjuroTurno = (e: Estado, id: string, c: ConjuroTurno): Estado =>
+  (suTurno(e, id) ? fijar(e, id, (x) => ({ ...x, conjuros: [...(x.conjuros ?? []), c] })) : e);
+
+/**
+ * Por qué no puede lanzar ese conjuro tras los que ya lleva este turno, o null.
+ * [2014] PHB, Casting Time, Bonus Action: «You can't cast another spell during the same turn, except for a cantrip with a casting
+ * time of 1 action» (en cualquier orden). [2024] Quickened Spell: «You can't modify a spell in this way if you've already cast a
+ * level 1+ spell on this turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way.»
+ */
+export function motivoConjuroEnTurno(previos: readonly ConjuroTurno[], nuevo: ConjuroTurno, ed: '2014' | '2024'): string | null {
+  if (!previos.length) return null;
+  if (ed === '2024') {
+    if (nuevo.acelerado && previos.some((x) => x.nivel > 0)) return 'Hechizo acelerado: ya has lanzado un conjuro de nivel 1 o más este turno';
+    if (nuevo.nivel > 0 && previos.some((x) => x.acelerado)) return 'Tras un Hechizo acelerado, este turno solo puedes lanzar trucos';
+    return null;
+  }
+  const trucoDeAccion = (x: ConjuroTurno) => x.nivel === 0 && !!x.accion;
+  if (previos.some((x) => x.adicional) && !trucoDeAccion(nuevo)) return 'Ya has lanzado un conjuro con la acción adicional: este turno solo te queda un truco de 1 acción';
+  if (nuevo.adicional && !previos.every(trucoDeAccion)) return 'Con la acción adicional solo puedes lanzar un conjuro si lo demás de este turno son trucos de 1 acción';
+  return null;
+}
+
 /** Ya ha usado este turno la metamagia sin puntos (Arcane Apotheosis). */
 export const gastarMetaGratis = (e: Estado, id: string): Estado => fijar(e, id, (x) => ({ ...x, metaGratis: true }));
 
@@ -190,17 +244,34 @@ export function esquiva(e: Estado, id: string): boolean {
   return esquivaCon(efectosCondiciones(a, ed, a.inmuneCondiciones), ed);
 }
 
-/** ¿Sigue escondido? Hasta que ataca o lanza un conjuro (lo que haya en el registro desde entonces), cae o se deja ver. */
+/**
+ * ¿Ese lanzamiento le delata? Si tira ataque, siempre. Un conjuro, solo si se oye: [2024] Hide: «The condition ends
+ * immediately after … you make an attack roll, … or you cast a spell with a Verbal component»; [2014] se delata quien hace
+ * ruido, y el componente verbal se pronuncia. Sin saber sus componentes, por si acaso, sí. Un rasgo sin ataque, no.
+ */
+function delata(t: Pick<TarjetaLanzamiento, 'rasgo' | 'tiradas' | 'detalles' | 'pasivas'>): boolean {
+  if (t.tiradas.some((x) => x.tipo === 'ataque')) return true;
+  if (t.rasgo) return false;
+  if (t.pasivas?.some((p) => /^sutil\b/i.test(p))) return false;
+  // Los componentes van en `detalles` como «V, S, M (polvo de rubí)» (lanzamiento.ts, textoComponentes)
+  const comp = t.detalles?.find((d) => /^[VSM](,\s*[VSM])*(\s*\(.*\))?$/.test(d.trim()));
+  return comp === undefined || /^V\b/.test(comp.trim());
+}
+
+/** ¿Sigue escondido? Hasta que ataca o lanza un conjuro que se oye (lo que haya en el registro desde entonces), cae o se deja ver. */
 export function escondido(e: Estado, id: string): boolean {
   const x = economiaDe(e, id).escondido;
   if (!x || !e.encuentro?.activo || !e.encuentro.orden.some((o) => o.id === id) || (actorDe(e, id)?.pvActual ?? 0) <= 0) return false;
   return !(e.registro ?? []).some((r) => r.fecha > x.desde && (r.tipo === 'tirada' ? r.quien === id && !!r.ataque
-    : r.tipo === 'lanzamiento' && (r.lanzamiento.criatura ?? r.quien) === id && (!r.lanzamiento.rasgo || r.lanzamiento.tiradas.some((t) => t.tipo === 'ataque'))));
+    : r.tipo === 'lanzamiento' && (r.lanzamiento.criatura ?? r.quien) === id && delata(r.lanzamiento)));
 }
 
-/** Los pies que lleva movidos en este turno (no baja de 0). */
+/**
+ * Los pies que lleva movidos en este turno (no baja de 0), enteros: lo normal va de 5 en 5, pero levantarse con 25 de
+ * velocidad cuesta 12 (movimiento.ts, levantarse).
+ */
 export function moverse(e: Estado, id: string, pies: number): Estado {
-  const n = Math.max(0, Math.min(9999, Math.round(pies / 5) * 5));
+  const n = Math.max(0, Math.min(9999, Math.round(pies)));
   return fijar(e, id, (x) => { const { pies: _p, ...resto } = x; return n ? { ...resto, pies: n } : resto; });
 }
 

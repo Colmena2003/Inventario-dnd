@@ -7,6 +7,10 @@ import { escena as escenaPorId, type Escena } from './escenas';
 import { dentroDePoligono, tramoBloqueado, type Caja, type Punto } from './muros';
 import { campoDeVision, conLuzMovida, fichaVista, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
 import type { Estado } from './tipos';
+import { actorDe } from './actor';
+import { efectosCondiciones } from './condiciones';
+import { escondido } from './economia';
+import { edicionDeActor } from './ediciones';
 
 /** Lo que el motor necesita de la escena, si tiene la visión encendida (null: apagada, se ve todo el mapa). */
 export function visionDe(x: Escena | undefined): EscenaVision | null {
@@ -67,6 +71,23 @@ export function veA(e: Estado, observadorId: string, objetivoId: string, escenaI
     return fichaVista(campo, ev, el, casillasDe(e, el), !el.altura);
   }
   return null;
+}
+
+/**
+ * [5e] ¿Puede `observador` ver a `objetivo`? No, si está cegado, si el otro es invisible (y nada lo perfila, como Fuego
+ * feérico), si el otro está escondido o, con la visión de la escena encendida, si sus ojos no le alcanzan (`mapa`:
+ * false para no mirar las posiciones, cuando una de las dos ya ha cambiado). Para lo que pide «una criatura que ves»:
+ * el ataque de oportunidad, el enemigo pegado que estorba un ataque a distancia.
+ */
+export function leVe(e: Estado, observadorId: string, objetivoId: string, o: { escenaId?: string; mapa?: boolean } = {}): boolean {
+  if (observadorId === objetivoId) return true;
+  const yo = actorDe(e, observadorId), el = actorDe(e, objetivoId);
+  if (!yo || !el) return true;
+  if (efectosCondiciones(yo, edicionDeActor(e, observadorId), yo.inmuneCondiciones).activas.includes('cegado')) return false;
+  const perfilado = el.efectos.some((ef) => ef.contra?.sinInvisible);
+  if (!perfilado && efectosCondiciones(el, edicionDeActor(e, objetivoId), el.inmuneCondiciones).activas.includes('invisible')) return false;
+  if (escondido(e, objetivoId)) return false;
+  return o.mapa === false || veA(e, observadorId, objetivoId, o.escenaId) !== false;
 }
 
 /**

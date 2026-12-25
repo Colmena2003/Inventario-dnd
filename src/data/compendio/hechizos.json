@@ -35838,7 +35838,7 @@
   "wiki": "https://5e.tools/spells.html#prayer%20of%20healing_xphb",
   "fuente": "XPHB",
   "libro": "Player's Handbook (2024)",
-  "automatizacion": "completa",
+  "automatizacion": "parcial",
   "iconoUrl": "https://bdbdfjjblbpxsnweetcu.supabase.co/storage/v1/object/public/imagenes/compendio/conjuros/prayer-of-healing.webp",
   "iconoArchivo": "conjuros/prayer-of-healing.webp",
   "coste": "10 minutos · Nivel 2",
@@ -35859,18 +35859,18 @@
    "tipo": "curacion",
    "objetivos": {
     "tipo": "aliado",
-    "base": 6
+    "base": 5
    },
    "componentes": {
     "v": true
-   }
+   },
+   "pendiente": "Además ganan los beneficios de un descanso corto (gastar dados de golpe, rasgos que vuelven con él); no puede volver a recibirlo hasta un descanso largo"
   },
   "mecanica": "tirada",
   "tiradas": [
    {
     "tipo": "curacion",
-    "formula": "2d8",
-    "modConjuros": true
+    "formula": "2d8"
    }
   ]
  },

@@ -36,12 +36,12 @@ import type {
   Caracteristica, Estado, Habilidad, HabilidadCriatura, Movimiento5e, Objeto, ObjetivoMod, Personaje, Tamano,
 } from './tipos';
 import { norm, sinAcentos } from './texto';
-import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
+import { estilosDe, NOMBRE_ESTILO, rasgosTiroConArco } from './estilosCombate';
 import { fuerzaIndomable, modsPasivasNivel } from './pasivasNivel';
 import { tieneMejora } from './elegirRaza';
 import { armaduraMedia, concentracionDeConjuracion, critPerforante, dosArmasCualesquiera, esCimitarraDoble, modsEnsangrentado, doteDe, modsPasivasDote, precisionElfica } from './pasivasDote';
 import { brazosDeGigante, extrasDeRasgo, lanzamientoGigante, raicesDe, type ExtraGolpe, type Golpe } from './golpesDeRasgo';
-import { alasPlegadas, esRaza, rasgoRacial } from './pasivasRaza';
+import { alasPlegadas, esRaza, rasgoRacial, sinFrenoPesada } from './pasivasRaza';
 import { auraTormenta } from './opcionesSubclase';
 import { auras, CONDICION_COLOSOS, CONDICION_FURTIVO, matacolosos, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, minimoHabilidad, modsPasivasClase, velocidadClase } from './pasivasClase';
 
@@ -253,13 +253,10 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     ca = valor(datosArm.caBase, `${armadura.nombre} (${NOMBRE_TIPO_ARMADURA[datosArm.tipo].toLowerCase()})`);
     ca = sumar(ca, tope == null ? 'DES' : `DES (máx. ${conSigno(tope)})`, des);
   } else {
-    // [5e] La defensa sin armadura del monje no admite escudo. En multiclase (bárbaro y monje) solo cuenta una: la mejor
-    const posibles = p.caSinArmadura !== undefined
-      ? [p.caSinArmadura]
-      : [...new Set(todasClases.map((c) => c.sinArmadura ?? null))];
-    const extra = posibles
-      .filter((c): c is NonNullable<typeof c> => c != null && !(c === 'sab' && escudos.length > 0))
-      .sort((a, b) => mod[b] - mod[a])[0] ?? null;
+    // [5e] La defensa sin armadura del monje no admite escudo. En multiclase (bárbaro y monje) solo cuenta la de la primera
+    // clase: «If you already have the Unarmored Defense feature, you can't gain it again from another class» (PHB, Multiclassing)
+    const primera = p.caSinArmadura !== undefined ? p.caSinArmadura : todasClases.find((c) => c.sinArmadura)?.sinArmadura ?? null;
+    const extra = primera && !(primera === 'sab' && escudos.length > 0) ? primera : null;
     if (forma) {
       ca = valor(forma.ficha.ca ?? 10 + mod.des, forma.ficha.caNota ? `${bestia} (${forma.ficha.caNota})` : bestia);
       // [2024] Círculo de la Luna: «your AC equals 13 plus your Wisdom modifier if that total is higher»
@@ -286,7 +283,9 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   if (datosArm && estilosDe(p).has('defensa')) ca = sumar(ca, NOMBRE_ESTILO.defensa, 1);
   if (forma && nivel && !lanzaEnForma(p0)) avisos.push(`${forma.conjuro ? forma.conjuro.nombre : 'En forma salvaje'} (${bestia}): no puede lanzar conjuros`);
   ca = aplicar(ca, mods.filter((m) => !(m.sinArmadura && datosArm) && !(m.sinEscudo && escudos.length)), ['ca']);
-  if (datosArm?.fueMin && car.fue.total < datosArm.fueMin) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
+  // [2014] El enano: «Your speed is not reduced by wearing heavy armor» (pasivasRaza.ts)
+  const fueBaja = !!datosArm?.fueMin && car.fue.total < datosArm.fueMin && !(datosArm.tipo === 'pesada' && sinFrenoPesada(p));
+  if (fueBaja) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
 
   // Suerte del mediano: repite los 1 del d20 (pruebas, salvaciones y ataques)
   const suerte = suerteMediano(p);
@@ -332,7 +331,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // Movimiento rápido, Movimiento sin armadura y Deambular, según lo que lleve puesto
     if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') }, edicion)) v = sumar(v, x.origen, x.valor);
     if (v.total > 0) {
-      if (m === 'caminar' && datosArm?.fueMin && car.fue.total < datosArm.fueMin) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
+      if (m === 'caminar' && fueBaja) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
       if (tramo.id === 'cargado') v = sumar(v, 'Cargado', -10);
       if (sobrecargado) v = sumar(v, 'Sobrecargado', -20);
       // [5e] A la mitad, redondeando hacia abajo (round down): 25 → 12
@@ -732,7 +731,12 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     bono = sumar(bono, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     bono = sumar(bono, o.nombre, o.bonoAtaque ?? 0);
   }
-  bono = aplicar(bono, h.mods, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !distancia ? ['ataque:cac:fue' as const] : [])]);
+  // [5e] Un arma a distancia (con munición, o el dardo) no es lo mismo que un ataque a distancia: la jabalina, el hacha de mano o
+  // la daga lanzadas atacan a distancia, pero siguen siendo armas cuerpo a cuerpo (sin Tiro con arco ni Ataque furtivo si no son sutiles)
+  const armaADistancia = armaDist || (distancia && armaDeObjeto(o) === 'dart');
+  const arco = distancia && !armaADistancia ? rasgosTiroConArco(h.p) : null;
+  const modsAtaque = arco?.size ? h.mods.filter((x) => !(x.objetivo === 'ataque:dist' && x.objetoId && arco.has(x.objetoId))) : h.mods;
+  bono = aplicar(bono, modsAtaque, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !distancia ? ['ataque:cac:fue' as const] : [])]);
   if (props.has('pesada')) {
     // [5e] 2014: desventaja a las criaturas Pequeñas; 2024: FUE < 13 (cuerpo a cuerpo) o DES < 13 (a distancia)
     if (h.edicion === '2024') {
@@ -779,7 +783,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const gigante = lanzada && car === 'fue' ? lanzamientoGigante(h.p, h.edicion) : null;
   if (gigante) danoMod = sumar(danoMod, gigante.origen, gigante.valor);
   // Los interruptores de la barra: Great Weapon Master y Sharpshooter (pasivas.ts)
-  const aDistancia = armaDist || (distancia && armaDeObjeto(o) === 'dart');
+  const aDistancia = armaADistancia;
   for (const x of ajustesPasivas(h.p, h.edicion, { pesada: props.has('pesada'), distancia, aDistancia, competente }, h.competencia.total)) {
     if (x.ataque) bono = sumar(bono, x.origen, x.ataque);
     danoMod = sumar(danoMod, x.origen, x.dano);
@@ -793,11 +797,11 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     ...(distancia ? [] : danoExtraCac(h.p)),
     // Colossus Slayer: contra quien ya haya perdido PV, una vez por turno (la tarjeta solo lo ofrece entonces)
     ...(colosos ? [{ dado: '1d8', ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_COLOSOS, origen: 'Colossus Slayer' }] : []),
-    // Ataque furtivo: con un arma sutil o a distancia, a elegir al tirar (la tarjeta lo ofrece si se cumple)
-    ...(furtivo && (distancia || props.has('sutil')) ? [{ dado: furtivo.dado, ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_FURTIVO, origen: furtivo.origen }] : []),
+    // Ataque furtivo: «a finesse or a ranged weapon», a elegir al tirar (la tarjeta lo ofrece si se cumple)
+    ...(furtivo && (armaADistancia || props.has('sutil')) ? [{ dado: furtivo.dado, ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_FURTIVO, origen: furtivo.origen }] : []),
   ];
 
-  extras.push(...deRasgo(h, { con: 'arma', distancia, car, dado, pacto, furtivo: !!furtivo && (distancia || props.has('sutil')) }));
+  extras.push(...deRasgo(h, { con: 'arma', distancia, car, dado, pacto, furtivo: !!furtivo && (armaADistancia || props.has('sutil')) }));
 
   const critico = Math.max(CRITICO_MIN, (magia ? o.critico ?? 20 : 20) - rebajaCritico(h));
   if (!magia && o.requiereSintonizacion) notas.push('Sin sintonizar: no suma sus bonos mágicos');

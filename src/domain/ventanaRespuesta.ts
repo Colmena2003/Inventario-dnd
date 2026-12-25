@@ -111,15 +111,20 @@ const suma = (l: readonly ParteGolpe[]) => l.reduce((s, p) => s + p.n, 0);
 export const recibe = (d: DetalleGolpe) => (d.impacta ? suma(d.impacto) : 0) + suma(d.otro);
 
 /** El daño que llega a cada uno con lo que hay ahora (el atacante, lo que le devuelven). */
-export function danosDe(atacanteId: string, detalle: readonly DetalleGolpe[]): { actorId: string; n: number }[] {
+export function danosDe(atacanteId: string, detalle: readonly DetalleGolpe[]): { actorId: string; n: number; critico?: true }[] {
   const m = new Map<string, number>();
+  const crit = new Set<string>();
   const mas = (id: string, n: number) => { if (n > 0) m.set(id, (m.get(id) ?? 0) + n); };
   for (const d of detalle) {
     mas(d.actorId, recibe(d));
+    if (esCritico(d)) crit.add(d.actorId);
     if (d.impacta) mas(atacanteId, d.devuelto ?? 0);
   }
-  return [...m].map(([actorId, n]) => ({ actorId, n }));
+  return [...m].map(([actorId, n]) => ({ actorId, n, ...(crit.has(actorId) ? { critico: true as const } : {}) }));
 }
+
+/** ¿Sigue siendo un crítico? Lleva `normal` (el daño que haría sin serlo) mientras lo es; lo que lo vuelve un golpe normal se lo quita. */
+export const esCritico = (d: DetalleGolpe) => d.impacta && !!d.ataque && (!!d.normal || !!d.critSiempre);
 
 /** Los estados que se ponen con lo que hay ahora (los «al impactar», solo si sigue impactando). */
 export function estadosDe(estados: readonly EstadoGolpe[], detalle: readonly DetalleGolpe[]): EstadoGolpe[] {

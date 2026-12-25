@@ -25,11 +25,12 @@ import { instancia, lista, plantillaDe } from './actor';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, azar, type Tirada } from './dados';
 import { edicionDe, type Edicion } from './ediciones';
-import { marcar, valor, type Valor } from './efectos';
+import { marcar, sumar, valor, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { modificador, primerNombre } from './reglas';
 import type { DetalleIniciativa, Encuentro, Estado, PuestoIniciativa } from './tipos';
 import { alCambiarTurno } from './turnos';
+import { pendientesPorTurno } from './porTurno';
 
 export const SIN_ENCUENTRO: Encuentro = { activo: false, ronda: 0, turno: null, orden: [] };
 
@@ -47,10 +48,13 @@ export function bonoIniciativa(e: Estado, id: string): { tipo: PuestoIniciativa[
   const c = plantillaDe(e, i);
   const des = c?.caracteristicas?.des !== undefined ? modificador(c.caracteristicas.des) : 0;
   const cond = efectosCondiciones(i, edicionDe(e), lista(c?.inmunidades));
-  const v = valor(des, 'DES');
+  // La iniciativa es una prueba de Destreza: lo que estorba a las pruebas (envenenado, asustado, el agotamiento de 2014)
+  // da desventaja y el agotamiento de 2024 resta 2 por nivel, igual que a un personaje (hoja.ts). Con la edición de la campaña
+  const v = cond.penD20 ? sumar(valor(des, 'DES'), `Agotamiento ${cond.agotamiento}`, -cond.penD20) : valor(des, 'DES');
+  const desv = [...cond.desvPruebas, ...cond.desvIniciativa];
   return {
     tipo: 'criatura',
-    valor: { ...v, ...(cond.desvIniciativa.length ? { desv: cond.desvIniciativa } : {}), ...(cond.ventIniciativa.length ? { vent: cond.ventIniciativa } : {}) },
+    valor: { ...v, ...(desv.length ? { desv } : {}), ...(cond.ventIniciativa.length ? { vent: cond.ventIniciativa } : {}) },
     desempate: des, rasgos: [], consciente: i.pvActual > 0,
   };
 }
@@ -291,7 +295,15 @@ export function actua(e: Estado, p: PuestoIniciativa, ronda: number, ed: Edicion
   if (p.tipo === 'personaje') return e.personajes.some((x) => x.id === p.id);
   // Una criatura que no se conoce puede ser una escondida (con tablas, el jugador no la recibe): no se salta
   const i = instancia(e, p.id);
-  return !i || i.pvActual > 0;
+  return !i || i.pvActual > 0 || regeneraACero(e, p.id);
+}
+
+/**
+ * Una criatura a 0 PV que se cura sola al empezar su turno (Regeneration del trol: «dies only if it starts its turn with 0
+ * hit points and doesn't regenerate») no se salta: en su turno sale la tirada (porTurno.ts) y el Máster decide si regenera.
+ */
+export function regeneraACero(e: Estado, id: string): boolean {
+  return pendientesPorTurno(e, id).some((x) => x.tipo === 'por-turno' && !!x.efecto.cura && !x.efecto.temporales && x.efecto.momento !== 'fin');
 }
 
 /**

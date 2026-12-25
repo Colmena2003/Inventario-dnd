@@ -45,7 +45,7 @@ describe('los PV deciden', () => {
   it('Dormir 2014: del que menos tiene al que más, sin los muertos vivientes', () => {
     // 5d8 a 4 = 20: el de 5 cae y al de 20 ya no le llega
     const { e } = lanzar(mesa('Sleep', '2014'), 1, { criaturas: ['mediano', 'grande', 'pequeño', 'muerto'] });
-    expect(['pequeño', 'mediano', 'grande', 'muerto'].map((id) => actorDe(e, id)!.condiciones)).toEqual([['Inconsciente'], [], [], []]);
+    expect(['pequeño', 'mediano', 'grande', 'muerto'].map((id) => actorDe(e, id)!.condiciones)).toEqual([['Inconsciente', 'Derribado'], [], [], []]); // inconsciente es caer derribado
   });
 
   it('Rociada de color 2014: ciega hasta agotar los PV', () => {

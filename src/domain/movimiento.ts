@@ -10,11 +10,13 @@ import { condicionDe, reglaDe } from './condiciones';
 import { economiaDe } from './economia';
 import { edicionDeActor } from './ediciones';
 import type { ZonaDificil } from './escenas';
-import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena } from './fichas';
+import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena, fichasVivas } from './fichas';
 import { hoja } from './hoja';
+import { delLadoDeLaParty } from './hudMesa';
 import { atacadoPorMobile, correSinEstorbos, retiradaSinEstorbos } from './pasivasDote';
 import { rasgoRacial } from './pasivasRaza';
 import { puedeAtaqueOportunidad } from './reacciones';
+import { leVe } from './visionMesa';
 import { areasEnEscena, plantillaViva, sinLosSuyos, tocaCasilla, type Plantilla } from './areasMesa';
 import { piesEntreCasillas, reglasMesaDe, type ReglaDiagonal, type ReglaPlantilla } from './reglasMesa';
 import type { Estado, Movimiento5e } from './tipos';
@@ -117,7 +119,30 @@ export function dificilDe(e: Estado, escenaId: string | undefined, quien?: strin
   const pintado = (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
   const areas = areasEnEscena(e, escenaId).filter((x) => x.area.dificil && !(x.area.sigue && x.actorId === quien)
     && (x.area.dificil === 'todos' || (!!quien && sinLosSuyos(e, x.actorId, [quien]).length > 0)));
-  return areas.length ? [...pintado, ...areas.flatMap((x) => tirasDe(plantillaViva(e, x.actorId, x.area), reglasMesaDe(e).plantillas))] : pintado;
+  const criaturas = quien ? espaciosDeCriaturas(e, escenaId, quien) : [];
+  return areas.length || criaturas.length
+    ? [...pintado, ...areas.flatMap((x) => tirasDe(plantillaViva(e, x.actorId, x.area), reglasMesaDe(e).plantillas)), ...criaturas] : pintado;
+}
+
+/**
+ * Los espacios de las demás criaturas que son terreno difícil para quien se mueve (con su edición):
+ * [2014] PHB, Moving Around Other Creatures: «Remember that another creature's space is difficult terrain for you».
+ * [2024] PHB, Moving Around Other Creatures: «Another creature's space is Difficult Terrain for you unless that creature
+ * is Tiny or your ally». (Ese capítulo no está en el compendio local: es la regla del PHB.)
+ * No cuentan las que no están en el mapa (otro plano), las escondidas, las criaturas muertas (ya son un objeto) ni las
+ * que están a otra altura (una que vuela por encima no estorba).
+ */
+export function espaciosDeCriaturas(e: Estado, escenaId: string | undefined, quien: string): ZonaDificil[] {
+  const ed = edicionDeActor(e, quien);
+  const vivas = fichasVivas(e, escenaId);
+  const altura = vivas.find((f) => f.actorId === quien)?.altura ?? 0;
+  return vivas.filter((f) => {
+    if (f.actorId === quien || f.oculta || (f.altura ?? 0) !== altura) return false;
+    const i = e.instancias?.find((x) => x.id === f.actorId);
+    if (i && (i.oculta || (actorDe(e, f.actorId)?.pvActual ?? 0) <= 0)) return false;
+    if (ed === '2014') return true;
+    return actorDe(e, f.actorId)?.tamano !== 'diminuto' && hostiles(e, quien, f.actorId);
+  }).map((f) => ({ x: f.x, y: f.y, ...casillasDe(e, f) }));
 }
 
 /** La ruta de una ficha de la campaña hasta `destino`, por `intermedios`, con la regla de la mesa y su escena. */
@@ -199,7 +224,9 @@ export function levantarse(e: Estado, actorId: string, modo: Movimiento5e = 'cam
   if (!a || !quitar.length) return null;
   const base = velocidadesDe(e, actorId).find((v) => v.modo === modo)?.pies ?? 0;
   const atleta = e.personajes.find((p) => p.id === actorId)?.habilidades?.some((h) => /^(atleta|athlete|order's resilience)$/i.test(h.nombre.trim()));
-  const pies = atleta ? Math.min(5, base) : Math.floor(base / 10) * 5;
+  // [2024] Prone: «half your Speed (round down)»; [2014] «half your speed». Con 25, 12 pies: le quedan 13, que en casillas
+  // de 5 son las mismas 2 casillas que da la regla (por eso el movimiento gastado se guarda en pies enteros, no de 5 en 5)
+  const pies = atleta ? Math.min(5, base) : Math.floor(base / 2);
   const ed = edicionDeActor(e, actorId);
   const incapaz = a.pvActual <= 0 || a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
   const motivo = incapaz ? 'Ahora mismo no puede moverse' : base <= 0 ? 'Con velocidad 0 no puede levantarse'
@@ -247,8 +274,11 @@ export function distanciaEntre(a: Huella, b: Huella, regla: ReglaDiagonal): numb
   return 5 + piesEntreCasillas(Math.ceil(gx - 1e-9), Math.ceil(gy - 1e-9), regla);
 }
 
-/** ¿Son enemigos? La campaña no tiene bandos: los personajes contra las criaturas del combate. */
-export const hostiles = (e: Estado, a: string, b: string) => deLaParty(e, a) !== deLaParty(e, b);
+/**
+ * ¿Son enemigos? Dos bandos: la party con sus aliados (los «no agresivos» del Máster y lo invocado) contra el resto.
+ * El bando sale de `afiliacionDe` (hudMesa.ts), el mismo color que se ve en la iniciativa y en el mapa.
+ */
+export const hostiles = (e: Estado, a: string, b: string) => delLadoDeLaParty(e, a) !== delLadoDeLaParty(e, b);
 
 /** Los personajes y lo que han traído con un conjuro, salvo lo que ataca a todos desde el principio (invocaciones.ts). */
 export function deLaParty(e: Pick<Estado, 'personajes' | 'instancias'>, id: string): boolean {
@@ -282,7 +312,8 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
   for (const otra of fichasDeEscena(e, f.escenaId)) {
     if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId) || enOtroPlano(e, otra.actorId)) continue;
     if (!o.esDm && !fichaALaVista(e, otra)) continue;
-    if (!puedeAtaqueOportunidad(e, otra.actorId) || atacadoPorMobile(e, f.actorId, otra.actorId)) continue;
+    // [5e] «A hostile creature that you can see»: si no le ve (cegado, invisible, escondido o fuera de su vista), nada
+    if (!puedeAtaqueOportunidad(e, otra.actorId) || !leVe(e, otra.actorId, f.actorId, { escenaId: f.escenaId }) || atacadoPorMobile(e, f.actorId, otra.actorId)) continue;
     const alcance = alcanceCuerpo(e, otra.actorId);
     const suya = { x: otra.x, y: otra.y, ...casillasDe(e, otra) };
     const dentro = (p: Punto) => distanciaEntre({ x: p.x, y: p.y, ...tam }, suya, regla) <= alcance;

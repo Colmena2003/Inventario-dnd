@@ -1661,6 +1661,8 @@ export interface Economia {
   multi?: string[];
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
+  /** Los conjuros que ha lanzado en este turno suyo: su nivel y con qué (economia.ts, `motivoConjuroEnTurno`). */
+  conjuros?: ConjuroTurno[];
 }
 
 /** Un puesto en el orden de iniciativa (iniciativa.ts, A3.2). */
@@ -2108,3 +2110,6 @@ export interface FormaSalvaje {
 
 /** Los conjuros que transforman (transformaciones.ts). `objeto`: Polimorfar verdadero con un objeto; lo lleva la mesa. */
 export type IdTransformacion = 'polimorfar' | 'masa' | 'animales' | 'cambio' | 'verdadero' | 'objeto';
+
+/** Un conjuro lanzado en su turno: el nivel al que salió (0, truco) y si fue con la acción, la adicional o con Hechizo acelerado. */
+export interface ConjuroTurno { nivel: number; accion?: true; adicional?: true; acelerado?: true }

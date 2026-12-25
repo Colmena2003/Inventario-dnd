@@ -60,6 +60,11 @@ export const LANZAMIENTOS_2024: Record<string, FichaLanzamiento | null> = {
     pendiente: 'Con un espacio de nivel 3-5 el bono es +2, y +3 con uno de nivel 6 o más: cámbialo a mano',
   },
   'Mirror Image': { tipo: 'mejora', objetivos: YO, efecto: ef(min(1), nota('3 dobles: con cada impacto tira 1d6 por doble; con 3 o más, golpea a un doble')) },
+  // «Up to five creatures … gain the benefits of a Short Rest and also regain 2d8 Hit Points»: sin el modificador (el de 2014, seis y con él)
+  'Prayer of Healing': {
+    tipo: 'curacion', objetivos: aliado(5), porNivel: '1d8', tiradas: [{ tipo: 'curacion', formula: '2d8' }],
+    pendiente: 'Además ganan los beneficios de un descanso corto (gastar dados de golpe, rasgos que vuelven con él); no puede volver a recibirlo hasta un descanso largo',
+  },
   'Phantasmal Force': { tipo: 'control', objetivos: enemigo(), duracion: min(1), tiradas: [dano('2d8', 'psíquico')], salvacion: salva('int', NADA), pendiente: 'Ilusión que cree real; el daño se repite en cada uno de tus turnos' },
   'Ray of Enfeeblement': control('con', 1, undefined, min(1), 'Desventaja en pruebas d20 de FUE y −1d8 a su daño; repite al final de cada turno. Si la supera, desventaja en su siguiente ataque'),
   'Spiritual Weapon': { tipo: 'dano', objetivos: enemigo(), tiradas: [ataque, dano('1d8', 'fuerza', { modConjuros: true })], porNivel: '1d8', efecto: ef(min(1), nota('Arma espiritual: se mueve 20 pies y ataca de nuevo como acción adicional')) },

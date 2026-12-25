@@ -127,7 +127,7 @@ describe('Al moverse y al ser atacado', () => {
     const e0 = con('Fairy Trickster', '2024');
     const e = { ...e0, escenas: [{ ...e0.escenas![0], dificil: [{ x: 1, y: 1, ancho: 2, alto: 2 }] }] } as unknown as Estado;
     const retirado = hacerAccionComun(e, yo(e).id, 'retirarse', false, { id: 'r9', creada: 9, tipo: 'accion', texto: '' } as never);
-    expect([dificilDe(e, 's', yo(e).id).length, dificilDe(retirado, 's', yo(e).id).length, dificilDe(sin(retirado), 's', yo(e).id).length]).toEqual([1, 0, 1]);
+    expect([dificilDe(e, 's', yo(e).id).length, dificilDe(retirado, 's', yo(e).id).length, dificilDe(sin(retirado), 's', yo(e).id).length]).toEqual([2, 0, 2]); // lo pintado y el espacio del trasgo (en 2024 el del aliado no frena)
   });
   it('[2014] Alert: quien le ataca escondido no gana ventaja; en 2024 sí', () => {
     const vent = (v: '2014' | '2024') => { const e0 = con('Alert', v), otro = e0.personajes[1]; const e = { ...e0, encuentro: { ...e0.encuentro!, orden: [...e0.encuentro!.orden, { id: otro.id, tipo: 'personaje', iniciativa: 1 }] }, personajes: e0.personajes.map((q) => (q.id === otro.id ? { ...q, economia: { escondido: { total: 25, desde: 1 } } } : q)) } as unknown as Estado;

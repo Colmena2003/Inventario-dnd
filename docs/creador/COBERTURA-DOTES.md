@@ -148,7 +148,7 @@
 | **Arcane Safeguard** | AU, Origen |  | característica de lanzamiento | 3 a 6, descanso largo | Resistance, Ayuda que ampara | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Arcane Undertaker** | AU, Origen |  | conjuros, característica de lanzamiento | 1, descanso largo | Arcane Undertaker | conjuros en la ficha; `efectosDotes` `respuestasRasgo` | Completa |  |
 | **Arcane Warrior** | AU, Estilo de combate | Rasgo Estilo de combate | conjuros, característica de lanzamiento |  |  | conjuros en la ficha | Completa |  |
-| **Archery** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | ataque:dist | Completa |  |
+| **Archery** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | ataque:dist; `estilosCombate` | Completa |  |
 | **Athlete** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  |  | `idiomasOrigen` `movimiento` `pasivasDote` | Completa |  |
 | **Blessed Warrior** | XPHB, Estilo de combate | Rasgo Estilo de combate de paladín | conjuros |  |  | conjuros en la ficha | Completa |  |
 | **Blind Fighting** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | sentido:ciega | Completa |  |

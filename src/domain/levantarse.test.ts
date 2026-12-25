@@ -28,7 +28,7 @@ describe('en el suelo', () => {
   it('levantarse cuesta la mitad de la velocidad, o 5 pies con Atleta', () => {
     const e = con({ condiciones: ['Derribado'] });
     expect(derribado(e, id)).toBe(true);
-    expect(levantarse(e, id)).toEqual({ pies: Math.floor(vel / 10) * 5, quitar: ['Derribado'], motivo: null });
+    expect(levantarse(e, id)).toEqual({ pies: Math.floor(vel / 2), quitar: ['Derribado'], motivo: null });
     const atleta = con({ condiciones: ['Derribado'], habilidades: [{ id: 'a', nombre: 'Athlete', tipo: 'dote' } as HabilidadPj] });
     expect(levantarse(atleta, id)?.pies).toBe(5);
     expect(levantarse(con({ condiciones: [] }), id)).toBeNull();
