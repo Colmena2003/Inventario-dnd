@@ -23,6 +23,7 @@ import type { HabilidadPj, Objeto, Rareza } from '../../domain/tipos';
 import { textoDuracion } from '../../domain/uso';
 import { lineasConsumible } from '../../domain/consumibles';
 import { lineasPocion, pocionDe, textoDeObjeto } from '../../domain/pociones';
+import { textoReparado } from '../../domain/textoReparado';
 import { detalleConjuroObjeto } from '../../domain/resumenObjeto';
 import { ROMANO } from '../EspaciosConjuro';
 import { iconoBg3, recursoDeRasgo } from '../iconosBg3';
@@ -345,7 +346,7 @@ const NOMBRE_TIPO: Record<string, string> = {
 /** Un conjuro o un rasgo de la barra de mano. */
 export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado?: boolean; ayuda?: string; lema?: string; /** Nivel de quien lo lanza (los trucos). */ nivelPj?: number } = {}): FichaInfo {
   const c = h.conjuro;
-  const { texto: propio, mas } = partirDescripcion(h.descripcion);
+  const { texto: propio, mas } = partirDescripcion(textoReparado(h));
   // Sin descripción, lo que hace con los números de este personaje (el lema de su receta: rasgosAuto.ts)
   const texto = propio ?? o.lema;
   const props: PropInfo[] = [];
