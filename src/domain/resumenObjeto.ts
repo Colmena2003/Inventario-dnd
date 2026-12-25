@@ -13,7 +13,7 @@ import { rangoFormula } from './insignias';
 import { conSigno } from './reglas';
 import type { AtaqueArma } from './hoja';
 import type { ConjuroDeObjeto, EfectoAtaque, HabilidadObjeto, Modificador, Objeto, ObjetivoMod } from './tipos';
-import { conPasivas } from './pasivasObjeto';
+import { conPasivas, datosArmadura } from './pasivasObjeto';
 import { lineasConsumible } from './consumibles';
 import { lineasPocion, pocionDe } from './pociones';
 import { textoDuracion } from './uso';
@@ -173,11 +173,12 @@ export function resumenObjeto(o0: Partial<Objeto>, atq?: AtaqueArma | null, opci
   // ── Armadura y escudo ──
   const ca = datoCa(o);
   if (ca) datos.push(ca);
-  if (o.armadura?.fueMin) {
-    const falta = opciones.fue != null && opciones.fue < o.armadura.fueMin;
-    datos.push({ clave: 'fue', etiqueta: 'Requiere', valor: `FUE ${o.armadura.fueMin}`, ...(falta ? { detalle: '−10 pies de velocidad', mal: true } : {}) });
+  const arm = datosArmadura(o);
+  if (arm?.fueMin) {
+    const falta = opciones.fue != null && opciones.fue < arm.fueMin;
+    datos.push({ clave: 'fue', etiqueta: 'Requiere', valor: `FUE ${arm.fueMin}`, ...(falta ? { detalle: '−10 pies de velocidad', mal: true } : {}) });
   }
-  if (o.armadura?.sigiloDesventaja) datos.push({ clave: 'sigilo', etiqueta: 'Sigilo', valor: 'Desventaja', mal: true });
+  if (arm?.sigiloDesventaja) datos.push({ clave: 'sigilo', etiqueta: 'Sigilo', valor: 'Desventaja', mal: true });
   if (o.bonoMagico && !o.dado && !ca) datos.push({ clave: 'magia', etiqueta: 'Bono mágico', valor: `+${o.bonoMagico}` });
 
   const propiedades = [...(o.propiedades ?? []).filter((p) => !(p === 'versatil' && o.dadoVersatil)).map((p) => nombrePropiedad(o as Objeto, p)), ...(o.otrasPropiedades ?? [])];

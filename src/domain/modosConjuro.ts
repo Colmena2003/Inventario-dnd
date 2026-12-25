@@ -23,6 +23,10 @@ const FORMAS: Record<string, ModoConjuro[]> = {
     { nombre: 'Al aire libre', texto: 'Quien falle sube 30 pies' },
     { nombre: 'Contra un techo', texto: 'Quien falle recibe 6d6 y queda apresado', tiradas: [{ tipo: 'dano', formula: '6d6', etiqueta: 'contundente' }] },
   ],
+  'arcane vigor': [
+    { nombre: 'Un dado', texto: 'Gastas un dado de golpe', conjuro: { gastaDados: 1, pendiente: undefined } },
+    { nombre: 'Todos los que puedas', texto: 'Dos dados de golpe, y uno más por nivel de espacio', conjuro: { gastaDados: 'todos', pendiente: undefined } },
+  ],
   'borrowed knowledge': enHabilidad('Borrowed Knowledge', 'compHab'),
   'skill empowerment': enHabilidad('Skill Empowerment', 'pericia'),
   "tasha's otherworldly guise": [
@@ -32,7 +36,11 @@ const FORMAS: Record<string, ModoConjuro[]> = {
 };
 const conFormas = (h0: HabilidadPj): HabilidadPj => {
   const h = conTransformacion(h0), modos = h.conjuro && !h.conjuro.modos ? FORMAS[h.nombre.trim().toLowerCase()] : undefined;
-  return modos ? { ...h, conjuro: { ...h.conjuro!, modos } } : h;
+  if (!modos) return h;
+  const conjuro = { ...h.conjuro!, modos };
+  // Si todas las formas lo resuelven, lo que quedaba a mano sobra ya antes de elegir
+  if (modos.every((m) => m.conjuro && 'pendiente' in m.conjuro && !m.conjuro.pendiente)) delete conjuro.pendiente;
+  return { ...h, conjuro };
 };
 
 /** Las formas de lanzarlo, si tiene. */

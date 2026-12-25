@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Arcane Vigor, mithral y cota élfica** (repaso general, ronda 46, sin SQL)
+- `dadosVitales.ts`: Arcane Vigor (2024) se lanza con un dado de golpe o con todos los que deje el espacio, cura con el modificador y los gasta, del más grande al más pequeño. Sin dados, lo dice y no gasta el espacio.
+- `datosArmadura` (`pasivasObjeto.ts`): el mithral quita la desventaja en Sigilo y la Fuerza mínima, también en armaduras ya guardadas. `vaSinCompetencia`: Elven Chain de 2014.
+- Sigue a mano: elegir un número intermedio de dados con espacios altos, y el dado de golpe del aliado en Wither and Bloom.
+
 **2026-12-26 · El daño que espera a las salvaciones, y repaso del creador** (repaso general, ronda 45, sin SQL)
 - «Tirar el daño» sobre la barra caducaba a los 3 minutos de lanzar, aunque aún faltaran salvaciones: con salvación dura 15 (`VIGENCIA_ESPERA`).
 - Creador: nombres largos en dos líneas, enlace a la clase en Conjuros sin clase, y el Resumen ya no enseña un «1» suelto.

@@ -26,6 +26,26 @@ function mesa(nombre: string, ed: Edicion, mas: Partial<Objeto> = {}) {
 const ED = ['2014', '2024'] as const;
 
 describe('Objetos que se llevan puestos', () => {
+  it('Mithral Armor: ni pide Fuerza ni estorba al Sigilo, en las dos ediciones', () => {
+    for (const ed of ED) {
+      const placas = { armadura: { tipo: 'pesada' as const, caBase: 18, fueMin: 25, sigiloDesventaja: true }, equipadoEn: { ranura: 'armadura' as const, indice: 0 } };
+      const { e, p, o, h } = mesa('Mithral Armor', ed, placas);
+      const normal = hoja({ ...e, objetos: [{ ...o, nombre: 'Plate Armor' }] }, p);
+      expect(h.ca.total).toBe(normal.ca.total);
+      expect(h.habilidades.sigilo.desv ?? []).not.toContain('Mithral Armor');
+      expect(normal.habilidades.sigilo.desv).toContain('Plate Armor');
+      expect(h.velocidad.caminar.total - normal.velocidad.caminar.total, ed).toBe(10);
+      expect(resumenObjeto(o, null, { fue: 10 }).datos.some((d) => d.clave === 'fue' || d.clave === 'sigilo')).toBe(false);
+    }
+  });
+
+  it('Elven Chain (2014) la lleva bien quien no sabe de armaduras medias', () => {
+    const { o } = mesa('Elven Chain', '2014', { equipadoEn: { ranura: 'armadura', indice: 0 } });
+    const e = heroe('clase:wizard', 5), mago = e.personajes[0];
+    const con = (x: Objeto) => hoja({ ...e, objetos: [{ ...x, propietario: { tipo: 'personaje', id: mago.id } }] }, mago).armaduraSinComp;
+    expect([con(o), con({ ...o, nombre: 'Chain Shirt' })]).toEqual([null, 'Chain Shirt']);
+  });
+
   it('todos los de la tabla están en el compendio y sus efectos valen', () => {
     for (const n of NOMBRES) {
       const suyos = TODO.filter((x) => x.nombre.toLowerCase().replace(/’/g, "'") === n);

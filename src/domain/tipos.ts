@@ -502,6 +502,8 @@ export interface DatosConjuro {
   condiciones?: { condiciones: string[]; repiteAlFinal?: boolean };
   /** Lo que la app no puede resolver sola y queda en manos de la mesa: sale en la tarjeta. */
   pendiente?: string;
+  /** Cuántos dados de golpe gasta quien lo lanza para curarse, o todos los que deje el espacio (dadosVitales.ts). */
+  gastaDados?: number | 'todos';
   /** «60 pies», «Toque», «Personal». */
   alcance?: string;
   /** Con número (A2.7): lo copia del compendio al aprenderlo; si falta, se lee del texto (alcanceDe en alcances.ts). */

@@ -60,6 +60,7 @@ import { botonesInvocada, invocadaDe, traeCriaturas } from './invocaciones';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon, type GolpeArea, type Rayo, type ReglaConjuro } from './efectosConjuro';
 import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { conDuracionDeEspacio } from './espacioMayor';
+import { conDadosVitales, gastoVital, motivoSinDados, pagarDadosVitales, type GastoVital } from './dadosVitales';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
 import { alrededorDe, dentroDeArea, designaInafectados, esperaDentro, seRepite, tocaAlAcabar, tocaAlEntrar, tocaAlLlegar, type Plantilla } from './areasMesa';
@@ -261,7 +262,7 @@ export interface VistaLanzamiento {
 }
 
 export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivelEspacio: number, elegido?: string): VistaLanzamiento {
-  const h = conDuracionDeEspacio(conTrucoPotente(p, h0), edicionPj(e, p), nivelEspacio);
+  const h = conDuracionDeEspacio(conTrucoPotente(p, conDadosVitales(p, h0, nivelEspacio)), edicionPj(e, p), nivelEspacio);
   const c = h.conjuro;
   const nivelPj = nivelTotal(p);
   const bonos = bonosDeHoja(hoja(e, p), h);
@@ -383,6 +384,8 @@ export interface PlanLanzamiento {
   dote?: PagoDote;
   /** El nivel del espacio que recupera al lanzarlo (Expert Divination: adivino.ts). */
   recupera?: number;
+  /** Los dados de golpe con los que se cura (Arcane Vigor: dadosVitales.ts). */
+  dadosGolpe?: GastoVital[];
   /** Una criatura lo lanza con una acción de su ficha (una legendaria), que es lo que gasta: su id. */
   conAccion?: string;
   concentracion: boolean;
@@ -461,6 +464,8 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
     if (enPie.length === el.objetivos.length) return `${listaCon(enPie.map((x) => primerNombre(x.nombre)))} no ${enPie.length === 1 ? 'está' : 'están'} a 0 puntos de golpe`;
   }
   if (h.conjuro.modos?.length) return h.conjuro.modos.length === 2 ? `Elige cómo lanzarlo: ${h.conjuro.modos.map((m) => m.nombre).join(' o ')}` : 'Elige cómo lanzarlo';
+  const sinDados = motivoSinDados(p, h.conjuro);
+  if (sinDados) return sinDados;
   const tr = transformacionDe(h);
   if (tr) {
     const ids = o.tipo === 'yo' ? [p.id] : [...el.objetivos, ...otros];
@@ -515,7 +520,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   // Un área que solo daña a quien entra o empieza el turno dentro: en combate, nada al ponerla (su turno ya lo pide).
   // Fuera de combate no hay turnos: se tira al lanzarlo, como si pasara un asalto
   const espera = !!el0.area && !activa && !!e.encuentro?.activo && !regla?.area && !regla?.tabla && esperaDentro(el0.hechizo.descripcion);
-  const el = { ...el0, ...(regla?.soloAlEntrar || espera ? { objetivos: [], criaturas: [] } : {}), hechizo: conDuracionDeEspacio(conReglaConjuro(conModo(el0.hechizo, el0.modo), regla), edicionPj(e, p), el0.nivel) };
+  const el = { ...el0, ...(regla?.soloAlEntrar || espera ? { objetivos: [], criaturas: [] } : {}), hechizo: conDuracionDeEspacio(conReglaConjuro(conDadosVitales(p, conModo(el0.hechizo, el0.modo), el0.nivel), regla), edicionPj(e, p), el0.nivel) };
   // La metamagia puede cambiar el conjuro (tipo de daño, duración) y cómo se tiran las salvaciones
   const meta = aplicarMetamagia(e, p, el.hechizo, el.nivel, el.metamagia, el.transmutarA);
   if (!meta.ok) return meta;
@@ -578,6 +583,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const tiradas = conPasivas.tiradas;
   const pasivas = [...mm.notas, ...conPasivas.notas, ...(espera ? [`Al ponerlo no pasa nada: le toca a quien entre o ${tocaAlAcabar(h.descripcion) ? 'acabe' : 'empiece'} su turno dentro`] : [])];
   const vuelve = gastaEspacio ? espacioDeAdivino(p, c, nivel) : null;
+  const vitales = gastoVital(p, c, nivel);
+  if (vitales.length) plan.dadosGolpe = vitales;
   if (vuelve) { plan.recupera = vuelve; pasivas.push(`${ADIVINO}: recuperas un espacio de nivel ${vuelve}`); }
   const curaPasiva = tiradas.some((t) => t.tipo === 'curacion') || c.curaFija ? pasivasCuracion(p, cx) : null;
   const conAtaque = tiradas.some((t) => t.tipo === 'ataque');
@@ -1303,6 +1310,7 @@ export function aplicarDanoConjuro(e: Estado, entradaId: string, respuestas: Ent
 /** Aplica un lanzamiento preparado. Puro y repetible; falla si ya no queda el espacio (otro cambio lo gastó antes). */
 export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual, gratis: plan.gratis, dote: plan.dote });
+  if (plan.dadosGolpe) r = pagarDadosVitales(r, plan.lanzadorId, plan.dadosGolpe);
   if (plan.recupera) r = gastarEspacio(r, plan.lanzadorId, plan.recupera, -1);
   // La desventaja que era para su siguiente salvación contra un conjuro suyo (Eldritch Strike) se gasta con esta
   r = gastarSalvaPeor(r, plan.lanzadorId, [plan.tarjeta, plan.tarjetaTras].flatMap((t) => (t && !t.repeticion ? t.objetivos.filter((x) => x.salvacion || x.pendiente).map((x) => x.personajeId) : [])));

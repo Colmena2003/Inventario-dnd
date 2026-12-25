@@ -131,6 +131,16 @@ export const pideSoloEsta = (o: Pick<Objeto, 'nombre'>) => /^(?:berserker axe|sw
 /** «Any critical hit against you becomes a normal hit»: la armadura de adamantina. */
 export const quitaCriticos = (o: Pick<Objeto, 'nombre' | 'tipo'>) => o.tipo === 'armadura' && /^(?:adamantine |armadura de adamantina|.* de adamantina$)/.test(clave(o.nombre));
 
+/**
+ * «If the armor normally imposes disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of
+ * the armor doesn't»: los datos de la armadura, ya sin eso si es de mithral.
+ */
+export const datosArmadura = (o: Partial<Pick<Objeto, 'nombre' | 'armadura'>> | undefined): Objeto['armadura'] =>
+  (o?.armadura && /\bmith?r[ai]l\b/.test(clave(o.nombre ?? '')) ? { ...o.armadura, fueMin: undefined, sigiloDesventaja: undefined } : o?.armadura);
+
+/** «You are considered proficient with this armor even if you lack proficiency with medium armor». */
+export const vaSinCompetencia = (o: Pick<Objeto, 'nombre'> | undefined) => !!o && clave(o.nombre) === 'elven chain';
+
 export const DESPLAZAMIENTO = 'Cloak of Displacement';
 export const esDesplazamiento = (o: Pick<Objeto, 'nombre'>) => clave(o.nombre) === 'cloak of displacement';
 /** El efecto que la apaga cuando quien la lleva recibe daño, hasta el principio de su próximo turno. */
