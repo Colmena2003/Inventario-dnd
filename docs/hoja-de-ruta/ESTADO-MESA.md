@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Shillelagh, Grease y textos al día** (repaso general, ronda 39, sin SQL)
+- **Shillelagh** cambia el arma en la ficha y en la barra (`garroteDe`, `trucosArma.ts`): clava o bastón, 1d8 (2024: 1d10, 1d12 y 2d6 a los niveles 5, 11 y 17)
+  y la característica de conjuros si es mejor que la Fuerza; la del propio truco si lo da una dote o una raza. El arma se elige sola: la de la mano principal.
+- **Grease**, en 2014 y 2024: terreno difícil, y quien falla (al ponerla, al entrar o al acabar su turno) cae derribado. Antes solo lo decía el texto.
+- Cloud of Daggers, Moonbeam, Cloudkill, Incendiary Cloud, Thunderwave, Thorn Whip, Witch Bolt, Warding Bond y Heat Metal decían que había que hacer a mano lo que
+  la app ya hacía; ahora dicen solo lo que queda (mover el área).
+- Un cuadrado o un cubo se encaja con sus lados en las líneas (`aRejilla`): la ronda 37 dejaba centrarlo en una casilla y uno de 10 pies pillaba 3 × 3.
+- A mano: que el daño de Shillelagh sea de fuerza (2024), y que acabe al soltar el arma.
+
 **2026-12-25 · Áreas lanzadas sin nadie dentro** (repaso general, ronda 38, sin SQL)
 - Un conjuro cuya área se queda en el mapa (Spirit Guardians, Moonbeam…) ya no pide «tirar su daño» si al lanzarlo no hay nadie dentro: a quien entre le sale
   su aviso, y fuera de combate está «Tirar para los de dentro» en su icono. Los instantáneos y los que se lanzan sin mapa siguen como estaban.

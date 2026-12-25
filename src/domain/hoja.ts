@@ -1,6 +1,7 @@
 // Hoja derivada: las estadísticas del personaje con todo lo que le cambian sus objetos activos, su hambre
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
+import { garroteDe } from './trucosArma';
 import { conPasivas, pideSoloEsta } from './pasivasObjeto';
 import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
@@ -694,6 +695,8 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const pacto = indice === 0 && !lanzada && !armaDist && h.mods.some((x) => x.objetivo === 'armaPacto');
   const maldito = indice === 0 && h.edicion === '2014' && (pacto || !props.has('dosManos')) && !!h.p.habilidades?.some((x) => !x.conjuro && norm(x.nombre) === 'hex warrior');
   if (((pacto && h.edicion === '2024') || maldito) && h.mod.car > h.mod[car]) car = 'car';
+  const garrote = distancia || lanzada ? null : garroteDe(h.p, h.edicion, o, otra, indice, h.conjuros?.car);
+  if (garrote?.car && h.mod[garrote.car] > h.mod[car]) car = garrote.car;
   // Un truco que ataca con el arma puede cambiar su característica (True Strike 2024: trucosArma.ts)
   const delTruco = (h.p.efectos ?? []).filter((x) => x.golpe?.unAtaque && (!x.golpe.con || (x.golpe.con === 'dist') === distancia));
   const guiado = delTruco.find((x) => x.golpe!.conCar);
@@ -750,6 +753,9 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   }
   if (monje && mediaDado(monje.dado) > mediaDado(dado)) { dado = monje.dado; notas.push(`Dado de Artes marciales (${dado})`); }
   if (monje) notas.push(...monje.notas);
+  // A dos manos de verdad (Armas a dos manos): se mira antes de que un truco cambie el dado
+  const versatilADos = !!o.dadoVersatil && dado === o.dadoVersatil;
+  if (garrote && !(monje && mediaDado(dado) > mediaDado(garrote.dado))) { dado = garrote.dado; notas.push(garrote.nota); }
 
   // Mano secundaria: sin su modificador si es positivo, salvo con el estilo Dos armas
   let danoMod = secundaria && m > 0 && !estilos.has('dosArmas') ? valor(0, '') : valor(m, ABREV_CAR[car]);
@@ -800,7 +806,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const critExtra = [...(distancia ? [] : critExtraArma(h.p, h.edicion, dado)), ...critPerforante(h.p, o.tipoDano, dado)];
   for (const x of critExtra) notas.push(`${x.origen}: +${x.dado} en crítico`);
   // Armas a dos manos: a dos manos de verdad (o la versátil a dos manos), cuerpo a cuerpo
-  const aDosManos = ranura === 'cuerpoACuerpo' && !secundaria && !lanzada && (props.has('dosManos') || (!!o.dadoVersatil && dado === o.dadoVersatil));
+  const aDosManos = ranura === 'cuerpoACuerpo' && !secundaria && !lanzada && (props.has('dosManos') || versatilADos);
   const ajusteDados: AjusteDados | undefined = aDosManos && estilos.has('granArma')
     ? (h.edicion === '2024' ? { minimo: 3, origen: NOMBRE_ESTILO.granArma } : { repetir: 2, origen: NOMBRE_ESTILO.granArma }) : undefined;
   if (ajusteDados) notas.push(h.edicion === '2024' ? 'Los 1 y 2 del daño cuentan como 3' : 'Repite los 1 y 2 del daño');

@@ -101,6 +101,13 @@ it('un área que se queda puesta sin nadie dentro no pide tirar su daño; con al
   expect(r.ok && r.plan.tarjeta!.danoPendiente).toBeTruthy();
 });
 
+it.each(['2014', '2024'] as const)('Grease (%s): terreno difícil, y quien entra salva o cae derribado', (ed) => {
+  const e = mover(puesto('Grease', ed, 1), 9), [a] = avisos(e);
+  expect(efecto(e).area).toMatchObject({ dificil: 'todos', cruzar: true, cuando: 'fin' });
+  expect(a).toMatchObject({ entra: true, salvacion: { car: 'des' } });
+  expect(JSON.stringify(prepararRepeticion(e, efecto(e), ['orco'])!.tarjeta.objetivos[0].pendiente)).toContain('Derribado');
+});
+
 describe('un área que se mueve encima de alguien', () => {
   const llega = (n: string, v: string) => tocaAlLlegar(fichas.find((x) => x.nombre === n && x.version === v)!.descripcion);
   it('la mayoría, solo en 2024: lo dice su texto', () => {

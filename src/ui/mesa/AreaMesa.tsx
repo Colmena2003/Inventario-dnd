@@ -291,8 +291,9 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
   const moverPuntero = (e: PE<HTMLButtonElement>) => {
     if (!arrastre || a.area.sigue) return;
     const c = aCasilla(e);
-    // De media en media casilla: el centro de una casilla o una esquina
-    if (c) setArrastre({ ...arrastre, dx: Math.round((c.x - arrastre.x0) * 2) / 2, dy: Math.round((c.y - arrastre.y0) * 2) / 2 });
+    // De media en media casilla, el centro o una esquina; un cuadrado, de una en una, para que sus lados sigan en las líneas
+    const paso = a.area.plantilla.forma === 'cuadrado' ? 1 : 2;
+    if (c) setArrastre({ ...arrastre, dx: Math.round((c.x - arrastre.x0) * paso) / paso, dy: Math.round((c.y - arrastre.y0) * paso) / paso });
   };
   const subir = () => {
     if (!arrastre) return;
