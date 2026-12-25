@@ -39,7 +39,7 @@ import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
 import { efectosDeConjuro, pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
-import { EFECTO_EMPUJE_CONJURO, EMPUJE_AL_FALLAR } from './empuje';
+import { EFECTO_EMPUJE_CONJURO, EMPUJE_AL_FALLAR, escenaDeAmbos } from './empuje';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
@@ -62,7 +62,7 @@ import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { conDuracionDeEspacio } from './espacioMayor';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
-import { dentroDeArea, designaInafectados, tocaAlAcabar, tocaAlEntrar, tocaAlLlegar, type Plantilla } from './areasMesa';
+import { alrededorDe, dentroDeArea, designaInafectados, esperaDentro, tocaAlAcabar, tocaAlEntrar, tocaAlLlegar, type Plantilla } from './areasMesa';
 import { reglasMesaDe } from './reglasMesa';
 import { listaCon, norm as normal } from './texto';
 
@@ -512,7 +512,10 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   // Los que tiran en una tabla (Nathair's Mischief): la cara que sale dice con qué se salva y qué deja
   const sorteo = regla0?.tabla ? tirarTabla(regla0, { quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p) }, el0.hechizo.nombre, generar) : null;
   const regla = sorteo?.regla ?? regla0;
-  const el = { ...el0, ...(regla?.soloAlEntrar ? { objetivos: [], criaturas: [] } : {}), hechizo: conDuracionDeEspacio(conReglaConjuro(conModo(el0.hechizo, el0.modo), regla), edicionPj(e, p), el0.nivel) };
+  // Un área que solo daña a quien entra o empieza el turno dentro: en combate, nada al ponerla (su turno ya lo pide).
+  // Fuera de combate no hay turnos: se tira al lanzarlo, como si pasara un asalto
+  const espera = !!el0.area && !activa && !!e.encuentro?.activo && !regla?.area && !regla?.tabla && esperaDentro(el0.hechizo.descripcion);
+  const el = { ...el0, ...(regla?.soloAlEntrar || espera ? { objetivos: [], criaturas: [] } : {}), hechizo: conDuracionDeEspacio(conReglaConjuro(conModo(el0.hechizo, el0.modo), regla), edicionPj(e, p), el0.nivel) };
   // La metamagia puede cambiar el conjuro (tipo de daño, duración) y cómo se tiran las salvaciones
   const meta = aplicarMetamagia(e, p, el.hechizo, el.nivel, el.metamagia, el.transmutarA);
   if (!meta.ok) return meta;
@@ -573,7 +576,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const nAtaques = Math.max(ataquesDe(c, nivel, nivelPj), mm.gemelo ? otros.length : 0);
   const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido)).map((t) => ({ ...t, formula: herido(t.formula) })), nAtaques);
   const tiradas = conPasivas.tiradas;
-  const pasivas = [...mm.notas, ...conPasivas.notas];
+  const pasivas = [...mm.notas, ...conPasivas.notas, ...(espera ? [`Al ponerlo no pasa nada: le toca a quien entre o ${tocaAlAcabar(h.descripcion) ? 'acabe' : 'empiece'} su turno dentro`] : [])];
   const vuelve = gastaEspacio ? espacioDeAdivino(p, c, nivel) : null;
   if (vuelve) { plan.recupera = vuelve; pasivas.push(`${ADIVINO}: recuperas un espacio de nivel ${vuelve}`); }
   const curaPasiva = tiradas.some((t) => t.tipo === 'curacion') || c.curaFija ? pasivasCuracion(p, cx) : null;
@@ -1149,6 +1152,24 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       ...(termina ? { terminaConcentracion: termina } : {}),
       ...(efectosTarjeta ? { efectosAtaque: efectosTarjeta } : {}),
     };
+  }
+  // Impacte o no, estalla: es otro lanzamiento, sin ataque, sobre el objetivo y los que tiene al lado (Ice Knife)
+  if (regla?.explota && conAtaque) {
+    const { pies, car, exito, tiradas: danos } = regla.explota;
+    const escenaId = otros[0] ? escenaDeAmbos(e, p.id, otros[0]) : undefined;
+    const ids = otros.flatMap((id) => [id, ...alrededorDe(e, escenaId, id, pies, reglasMesaDe(e).plantillas)]).filter((id, i, l) => l.indexOf(id) === i);
+    const esPj = (id: string) => e.personajes.some((x) => x.id === id);
+    const { efecto: _e, pendiente: _p, elige: _l, ...resto } = c;
+    const x = prepararLanzamiento(e, {
+      ...el0, objetivos: ids.filter(esPj), criaturas: ids.filter((id) => !esPj(id)), area: undefined,
+      hechizo: { ...h, nombre: `${h.nombre} (explosión)`, tiradas: danos, salvacion: { car, cdConjuros: true, exito }, conjuro: { ...resto, tipo: 'dano', objetivos: { tipo: 'punto', base: 1 } } },
+    }, generar);
+    if (x.ok && x.plan.tarjeta) {
+      plan.dados.push(...x.plan.dados);
+      if (x.plan.consecuencias) (plan.consecuencias ??= []).push(...x.plan.consecuencias);
+      const { descripcion: _d, coste: _c, ...tras } = x.plan.tarjeta;
+      plan.tarjetaTras = { ...tras, ...comun, paso: 'salvacion' };
+    }
   }
   if (dosPasos) plan.tarjetaTras = { ...comun, tiradas: [], objetivos: [], paso: 'salvacion', ...pasoSalvacion };
   const nombres = objetivosTarjeta.map((x) => x.nombre);

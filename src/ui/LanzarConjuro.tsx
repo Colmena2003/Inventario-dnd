@@ -149,8 +149,9 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [colocando, setColocando] = useState(false);
   /** Dónde ha quedado la plantilla: si el conjuro dura, se queda ahí en el mapa. */
   const [puesta, setPuesta] = useState<{ escenaId: string; plantilla: Plantilla } | null>(null);
-  // Una emanación alrededor de quien lanza (Guardianes espirituales) va con él
-  const sigue = alc.tipo === 'personal' && !!alc.area && !saleDeQuienLanza(alc.area, true);
+  // Una emanación alrededor de quien lanza (Guardianes espirituales) va con él; el suelo que deja un temblor, no
+  const dura = !!hechizo.conjuro?.duracion || !!hechizo.conjuro?.concentracion;
+  const sigue = dura && alc.tipo === 'personal' && !!alc.area && !saleDeQuienLanza(alc.area, true);
   const soloContrarios = designaInafectados(hechizo.descripcion);
   // En una zona, la party también: si hace daño o pide salvación (Enmarañar, Patrón hipnótico), le llega como a cualquiera
   const elegibles = tipoObjetivo === 'aliado' || (enZona && (!!hechizo.tiradas?.some((t) => t.tipo === 'dano') || !!hechizo.salvacion));

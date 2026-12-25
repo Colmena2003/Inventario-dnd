@@ -10,6 +10,7 @@ import type { Edicion } from './ediciones';
 import { TAMANOS } from './agarres';
 import { SIN_RECURSO } from './describir';
 import { datosDeEspacio } from './espacioMayor';
+import { areaSuelta } from './alcances';
 import { reglaConsumible } from './consumibles';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
@@ -104,6 +105,8 @@ export interface ReglaConjuro {
   empuje?: { pies: number; atraer?: boolean };
   /** Lo que hace el área que deja a quien empieza o acaba su turno dentro, si no es lo mismo que al lanzarlo. */
   area?: { empieza?: GolpeArea; acaba?: GolpeArea };
+  /** Impacte o no su ataque, estalla en el objetivo: él y los que tiene a esos pies salvan contra este daño (Ice Knife). */
+  explota?: { pies: number; car: Caracteristica; exito: string; tiradas: TiradaHab[] };
   /** Solo le pasa a quien entra en su área: ni al ponerla ni al empezar el turno dentro (abrojos, bolas de metal, trampa de caza). */
   soloAlEntrar?: true;
   /** Su daño es por cada 5 pies que se anda dentro: con `soloAlEntrar` (Spike Growth). */
@@ -594,6 +597,7 @@ const TABLA: Record<string, Entrada> = {
   moonbeam: { queda: 'Con tu acción la mueves hasta 60 pies: arrastra su área' },
   'cloud of daggers': { 2014: { queda: null }, 2024: { queda: 'Con una acción de Magia la llevas hasta 30 pies: arrastra su área' } },
   cloudkill: { queda: 'Al empezar tu turno se aleja 10 pies de ti: arrastra su área' },
+  'ice knife': { tiradas: [ATAQUE, dano('1d10', 'perforante', { sinEscala: true })], explota: { pies: 5, car: 'des', exito: 'no le afecta', tiradas: [dano('2d6', 'frío')] }, queda: null },
   'incendiary cloud': { queda: 'Dentro no se ve. Al empezar tu turno se aleja 10 pies de ti: arrastra su área' },
   thunderwave: { queda: null }, 'thorn whip': { queda: null }, 'witch bolt': { queda: null }, 'warding bond': { queda: null },
   grease: { ...DERRIBA, dificil: 'todos' },
@@ -669,7 +673,8 @@ const clave = (nombre: string) => nombre.trim().toLowerCase().replace(/[’`]/g,
 
 /** La regla de un conjuro en esa edición (si solo está en la otra, la de la otra), o null. */
 export function reglaDeConjuro(nombre: string, ed: Edicion): ReglaConjuro | null {
-  const regla = reglaPropia(nombre, ed), mas = datosDeEspacio(nombre, ed);
+  const regla = reglaPropia(nombre, ed), espacio = datosDeEspacio(nombre, ed), alcancePies = areaSuelta(nombre, ed);
+  const mas = espacio || alcancePies ? { ...espacio, ...(alcancePies ? { alcancePies } : {}) } : null;
   return mas ? { ...regla, conjuro: { ...regla?.conjuro, ...mas } } : regla;
 }
 
