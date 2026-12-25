@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-27 · Ronda 78: rehacer y bajar niveles con dos clases
+
+Medido: unos 680 personajes de nivel 11 con dos clases al azar en las dos ediciones; cada nivel rehecho con lo mismo sale igual, y bajar
+hasta el 1 no deja nada. Un fallo, de la ronda 77: a quien tenía guardado el truco del arquero arcano o de la Senda del gigante como nota, rehacer
+un nivel anterior al 3 le pedía el conjuro y se paraba. `conTrucoDeNota` (`conjurosRasgo.ts`) lo lee como conjuro elegido. Sin SQL.
+
 ### 2026-12-27 · Ronda 77: personajes creados al azar
 
 Medido: 614 personajes rellenados al azar en el asistente (todas las razas, trasfondos y dotes de las dos ediciones, niveles 1 a 5),

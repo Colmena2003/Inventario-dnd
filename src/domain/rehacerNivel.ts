@@ -6,6 +6,7 @@
 import { hoja } from './hoja';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { nivelDeConjuro } from './conjuros';
+import { conTrucoDeNota } from './conjurosRasgo';
 import { conjurosQueDan } from './conjurosSubclase';
 import { sinGratisDe } from './conjurosGratis';
 import { sinConjurosDeMasNivel } from './conjurosOtorgados';
@@ -203,7 +204,7 @@ export function rehacerNivel(e: Estado, personajeId: string, cat: Catalogo, i: n
     const clase = claseDe(cat, x.claseId)!;
     const antes = new Set((r.habilidades ?? []).map((h) => h.id));
     let q: Personaje;
-    try { q = nivelEnFicha(r, cat, clase, k ? { ...x.d, deAntes: true } : d, ids, x.nivelMax); } catch (err) {
+    try { q = nivelEnFicha(r, cat, clase, k ? { ...conTrucoDeNota(x.d, x.nivel, cat.conjuros), deAntes: true } : d, ids, x.nivelMax); } catch (err) {
       if (!k) throw err;
       throw new Error(`Nivel ${base + i + k + 1} (${clase.nombre} ${x.nivel}): ${(err as Error).message}`);
     }
