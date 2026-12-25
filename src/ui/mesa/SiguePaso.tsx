@@ -2,7 +2,7 @@
 // aplicarlo, y al Máster lo que le proponen los jugadores. Cada paso es un clic, sin abrir el registro; hace lo mismo
 // que los botones de su tarjeta allí (Chat.tsx), así que da igual dónde se pulse. La × solo lo quita de aquí.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { actorDe } from '../../domain/actor';
 import type { Aplicacion } from '../../domain/aplicar';
 import { tiradaDano } from '../../domain/ataques';
@@ -56,7 +56,8 @@ function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: 
   );
 }
 
-export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string) => void }) {
+/** `alSalir`: ya se ha pulsado «Tirar daño» en el aviso del área, así que el del conjuro se tira solo. */
+export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clave: string) => void; alSalir?: boolean }) {
   const { estado, confirmarImpacto, tirarDanoConjuro, tirarYAnotar } = useCofre();
   const arma = useTirarArma();
   const tirarSiguiente = useTirarSiguiente();
@@ -67,12 +68,19 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
   // Si los dados no llegan al registro (sin red), el botón vuelve
   useEffect(() => { if (!tirando) return; const t = setTimeout(() => setTirando(false), 16_000); return () => clearTimeout(t); }, [tirando]);
   const quitar = () => onQuitar(`${x.id}:${x.paso}`);
+  const yaSolo = useRef(false);
+  const tirarConjuro = () => {
+    if (x.paso !== 'conjuro' || tirando) return;
+    setTirando(true);
+    void tirarDanoConjuro(x.id, x.lanzamiento.quien, x.lanzamiento.lanzamiento.danoPendiente!).finally(() => setTirando(false));
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, al salir
+  useEffect(() => { if (alSalir && !yaSolo.current) { yaSolo.current = true; tirarConjuro(); } }, [alSalir]);
 
   if (x.paso === 'conjuro') {
-    const d = x.lanzamiento.lanzamiento.danoPendiente!;
     return (
       <Tarjeta titulo={x.lanzamiento.lanzamiento.nombre} que="Falta tirar su daño" onQuitar={quitar}>
-        <button type="button" className="btn-oro" disabled={tirando} onClick={() => { setTirando(true); void tirarDanoConjuro(x.id, x.lanzamiento.quien, d).finally(() => setTirando(false)); }}>
+        <button type="button" className="btn-oro" disabled={tirando} onClick={tirarConjuro}>
           {tirando ? 'Tirando…' : 'Tirar el daño'}
         </button>
       </Tarjeta>

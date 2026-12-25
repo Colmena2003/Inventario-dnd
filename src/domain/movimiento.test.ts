@@ -4,6 +4,7 @@ import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones
 import { gastar, moverse } from './economia';
 import { prepararInstancias } from './encuentro';
 import {
+  trazadoZonas,
   alcanceCuerpo, alcanceDeTexto, avisosOportunidad, distanciaEntre, hostiles, pisaDificil, restanteDe, rutaDeFicha, rutaPor,
   ultimoPasoAlcanzable, velocidadesDe,
 } from './movimiento';
@@ -189,4 +190,11 @@ describe('acciones comunes', () => {
     expect(economiaDe(e, pj1.id)).toMatchObject({ adicional: true, retirado: true });
     expect(() => hacerAccionComun(e, pj1.id, 'ayudar', true, ent())).toThrow(/adicional/);
   });
+});
+
+it('el dibujo de unas zonas lleva solo el borde de fuera, sin rayas entre filas ni entre zonas que se pisan', () => {
+  const g = { ox: 0, oy: 0, px: 10 };
+  const { borde } = trazadoZonas([{ x: 0, y: 0, ancho: 2, alto: 1 }, { x: 0, y: 1, ancho: 2, alto: 1 }, { x: 1, y: 0, ancho: 1, alto: 2 }], g);
+  expect(borde.match(/M[^M]+/g)!.sort()).toEqual(['M0 0H20', 'M0 0V20', 'M0 20H20', 'M20 0V20']);
+  expect(trazadoZonas([{ x: 0.5, y: 0, ancho: 1, alto: 1 }], g).borde).toBe('M5 0H15V10H5Z');
 });

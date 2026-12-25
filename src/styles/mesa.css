@@ -730,9 +730,9 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mt-svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
 .mt-svg.mt-dificil { z-index: 0; }
 /* Bajo la niebla (el Máster, que la ve translúcida): apagado como lo de debajo del mapa */
-.mt-sombra .mt-zona { stroke: rgb(16 18 30 / .6); }
-.mt-zona.bajo-niebla { opacity: .45; }
-.mt-zona { stroke: rgb(224 186 98 / .45); stroke-width: calc(1px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
+.mt-sombra .mt-zona-borde { stroke: rgb(16 18 30 / .6); }
+.mt-dificil .bajo-niebla { opacity: .45; }
+.mt-zona-borde { fill: none; stroke: rgb(224 186 98 / .45); stroke-width: calc(1px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
 .mt-linea { fill: none; stroke-width: calc(4px * var(--iz)); stroke-linejoin: round; stroke-linecap: round; opacity: .92; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7)); }
 .mt-linea.mt-pasa { stroke-dasharray: calc(10px * var(--iz)) calc(6px * var(--iz)); }
 .mt-punto { r: calc(5px * var(--iz)); }
