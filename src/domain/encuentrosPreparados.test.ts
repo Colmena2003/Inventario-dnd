@@ -87,7 +87,9 @@ describe('guardar', () => {
 describe('sacarlo al mapa', () => {
   it('en su escena, cada una en su sitio, con su nombre, escondida, altura y giro; la suelta, al lado', () => {
     const { r, e } = sacar(e1);
-    expect(r.instancias.map((i) => i.nombre)).toEqual(['Goblin 1', 'Grishnak', 'Ogre 1', 'Goblin 3']);
+    // Salen con el nombre escondido, salvo la que se guardó con uno propio; su número de plantilla se guarda para revelarlas
+    expect(r.instancias.map((i) => i.nombre)).toEqual(['Criatura desconocida 1', 'Grishnak', 'Criatura desconocida 2', 'Criatura desconocida 3']);
+    expect(r.instancias.map((i) => [i.criaturaId, i.numero])).toEqual([['gob', 1], ['gob', 2], ['ogro', 1], ['gob', 3]]);
     expect(r.instancias.map((i) => !!i.oculta)).toEqual([false, true, false, false]);
     const fs = fichasDeEscena(e, 'cripta');
     expect(fs.slice(0, 3)).toMatchObject([{ x: 4, y: 4 }, { x: 6, y: 4, altura: 10 }, { x: 8, y: 4, giro: 90 }]);
@@ -97,7 +99,7 @@ describe('sacarlo al mapa', () => {
     expect(encima(suelta, fs[0], 1) || encima(suelta, fs[1], 1) || encima(suelta, fs[2], 2)).toBe(false);
     expect(enElMapa(e, 'p1', 'cripta')).toBe(4);
     expect(enElMapa(e, 'p1', 'bosque')).toBe(0);
-    expect(e.instancias!.find((i) => i.nombre === 'Ogre 1')!.pvMax).toBe(59);
+    expect(e.instancias!.find((i) => i.criaturaId === 'ogro')!.pvMax).toBe(59);
   });
   it('en otra escena, la misma formación alrededor del centro', () => {
     const { r } = sacar(e1, 'bosque');
@@ -110,7 +112,7 @@ describe('sacarlo al mapa', () => {
     const { r } = sacar(uno, 'cripta', undefined, 'b');
     const sitios = [...fichasDeEscena(uno, 'cripta'), ...r.fichas].map((f) => `${f.x},${f.y}`);
     expect(new Set(sitios).size).toBe(sitios.length);
-    expect(r.instancias[0].nombre).toBe('Goblin 4');
+    expect(r.instancias[0]).toMatchObject({ nombre: 'Criatura desconocida 4', numero: 4 });
   });
   it('las que ya no están en el bestiario no salen, y lo dice', () => {
     const sin = { ...e1, bestiario: [GOBLIN] };
