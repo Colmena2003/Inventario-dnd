@@ -183,3 +183,23 @@ describe('usos por competencia de dotes y opciones de clase', () => {
     expect(tras(conRasgo({ id: 'x', nombre: 'X', tipo: 'raza', descripcion: 'You can use this a number of times equal to your proficiency bonus.' }, 5)).usosMax).toBeUndefined();
   });
 });
+
+describe('Enano de 2014 con armadura pesada', () => {
+  // [PHB 2014] Dwarf, Speed: «Your speed is not reduced by wearing heavy armor.»
+  const placas = { id: 'placas', nombre: 'Plate Armor', tipo: 'armadura', cantidad: 1, armadura: { tipo: 'pesada', caBase: 18, fueMin: 15, sigiloDesventaja: true }, equipadoEn: { ranura: 'armadura', indice: 0 }, propietario: { tipo: 'personaje', id: otro.id } };
+  const conPlacas = (e: Estado) => ({ ...e, objetos: [...e.objetos, placas] } as unknown as Estado);
+  it('no pierde los 10 pies aunque le falte Fuerza (colina, montaña y Marca de Protección)', () => {
+    for (const id of ['raza:gold-dwarf', 'raza:shield-dwarf', 'raza:dwarf-mark-of-warding-erlw']) {
+      const e = conPlacas(conRaza(id)), h = hoja(e, pj(e));
+      const humano = conPlacas(conRaza('raza:human'));
+      expect(h.velocidad.caminar.total - hoja(humano, pj(humano)).velocidad.caminar.total, id).toBe(10);
+      expect(h.avisos.some((a) => /−10 pies/.test(a)), id).toBe(false);
+    }
+  });
+  it('los demás (y el enano de 2024, que no tiene ese rasgo) sí lo pierden', () => {
+    for (const id of ['raza:human', 'raza:dwarf-2024']) {
+      const e = conPlacas(conRaza(id)), h = hoja(e, pj(e));
+      expect(h.avisos.some((a) => /−10 pies/.test(a)), id).toBe(true);
+    }
+  });
+});

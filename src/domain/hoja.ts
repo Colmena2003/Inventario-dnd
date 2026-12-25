@@ -41,7 +41,7 @@ import { fuerzaIndomable, modsPasivasNivel } from './pasivasNivel';
 import { tieneMejora } from './elegirRaza';
 import { armaduraMedia, concentracionDeConjuracion, critPerforante, dosArmasCualesquiera, esCimitarraDoble, modsEnsangrentado, doteDe, modsPasivasDote, precisionElfica } from './pasivasDote';
 import { brazosDeGigante, extrasDeRasgo, lanzamientoGigante, raicesDe, type ExtraGolpe, type Golpe } from './golpesDeRasgo';
-import { alasPlegadas, esRaza, rasgoRacial } from './pasivasRaza';
+import { alasPlegadas, esRaza, rasgoRacial, sinFrenoPesada } from './pasivasRaza';
 import { auraTormenta } from './opcionesSubclase';
 import { auras, CONDICION_COLOSOS, CONDICION_FURTIVO, matacolosos, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
 
@@ -286,7 +286,9 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   if (datosArm && estilosDe(p).has('defensa')) ca = sumar(ca, NOMBRE_ESTILO.defensa, 1);
   if (forma && nivel && !lanzaEnForma(p0)) avisos.push(`${forma.conjuro ? forma.conjuro.nombre : 'En forma salvaje'} (${bestia}): no puede lanzar conjuros`);
   ca = aplicar(ca, mods.filter((m) => !(m.sinArmadura && datosArm) && !(m.sinEscudo && escudos.length)), ['ca']);
-  if (datosArm?.fueMin && car.fue.total < datosArm.fueMin) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
+  // [2014] El enano: «Your speed is not reduced by wearing heavy armor» (pasivasRaza.ts)
+  const fueBaja = !!datosArm?.fueMin && car.fue.total < datosArm.fueMin && !(datosArm.tipo === 'pesada' && sinFrenoPesada(p));
+  if (fueBaja) avisos.push(`${armadura!.nombre} pide FUE ${datosArm.fueMin}: −10 pies de velocidad`);
 
   // Suerte del mediano: repite los 1 del d20 (pruebas, salvaciones y ataques)
   const suerte = suerteMediano(p);
@@ -332,7 +334,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // Movimiento rápido, Movimiento sin armadura y Deambular, según lo que lleve puesto
     if (m === 'caminar') for (const x of velocidadClase(p, { armadura: datosArm?.tipo, escudo: escudos.some((o) => o.tipo === 'escudo') }, edicion)) v = sumar(v, x.origen, x.valor);
     if (v.total > 0) {
-      if (m === 'caminar' && datosArm?.fueMin && car.fue.total < datosArm.fueMin) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
+      if (m === 'caminar' && fueBaja) v = sumar(v, `FUE baja para ${armadura!.nombre}`, -10);
       if (tramo.id === 'cargado') v = sumar(v, 'Cargado', -10);
       if (sobrecargado) v = sumar(v, 'Sobrecargado', -20);
       // [5e] A la mitad, redondeando hacia abajo (round down): 25 → 12
