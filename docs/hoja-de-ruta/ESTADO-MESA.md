@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Conjuros que un rasgo deja lanzar gratis** (repaso general, ronda 54, sin SQL)
+- `conjurosDeFrase` solo entendía «una vez» o «dos veces» y solo si la frase decía «always prepared». Lo demás va en `conjurosGratis.ts`, con sus veces y su descanso, y sube con el nivel y la característica (`ajustarUsosPorNivel`).
+- **Con espacios o gratis:** Misty Wanderer, Steps of the Fey, Star Map (2014 y 2024), Mapping Magic, Grasping Tentacles, Phantasmal Creatures (sin espacio, la criatura sale con la mitad de PV), Natural Recovery 2024 y Conjuros insignia.
+- **Solo con los usos del rasgo** (conjuro aparte, `innato`): Restorative Reagents, Chemical Mastery, Superior Atlas, Refined Reanimation, Voice of Death, Telekinetic Master 2014, Shapechanger 2014, Consult the Spirits y Walker in Dreams (un uso para todos).
+- **Arreglado:** Hunter's Mark del explorador de 2024 se quedaba en 2 usos; son 3, 4, 5 y 6 a los niveles 5, 9, 13 y 17.
+- Fey Reinforcements trae a su feérico, con o sin concentración, como Dragon Companion.
+- **A mano:** Mantle of Majesty, Ethereal Step, Bewitching Magic, Dispelling Recovery, Mind Magic, Divine Intervention 2024, Waxing and Waning y el Suggestion de Read Thoughts; Shapechanger 2014 no limita la bestia a VD 1.
+
 **2026-12-26 · El daño que un rasgo suma al golpe** (repaso general, ronda 53, sin SQL)
 - **Salen en la tarjeta del golpe** («+ 1d8 radiante», `golpesDeRasgo.ts`): Divine Strike (los 9 dominios de 2014), Blessed Strikes (2014 y 2024), Elemental Fury, Divine Fury (2014 y 2024), Frenzy 2024, Dreadful Strikes (2014 y 2024), Frigid Explorer, Genie's Wrath, Dread Ambusher 2014, Circle of Mortality 2024, Ancient Might, Body of the Astral Self, Elemental Epitome, Assassinate 2024 y Grave Touched. Lifedrinker de 2014 suma siempre con el arma del pacto.
 - **Una vez por turno de verdad:** al sumarlo en combate deja su marca y no se vuelve a ofrecer (`marcasDeExtras`); también el Ataque furtivo, Colossus Slayer y los demás. Si el tipo se elige, se suma uno (`grupo`).
