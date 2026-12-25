@@ -56,6 +56,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25, repaso general, ronda 27: a quién va cada rayo.** Sin SQL.
+  - Conjuros que reparten (Scorching Ray, Eldritch Blast, Blade of Disaster y Magic Missile; `rayosDeConjuro`, `repartirRayos` en `lanzamiento.ts`): en el mapa,
+    cada toque manda uno y se puede repetir (`EleccionLanzamiento.rayos`); el sello de la ficha dice cuántos. Si se lanza antes, los que faltan se
+    reparten. Antes, con dos elegidos para tres rayos ninguno llevaba objetivo, y Eldritch Blast no dejaba elegir a más de uno.
+  - Magic Missile contra varios hacía `3d4+3` a cada uno; ahora, una parte del daño por objetivo con sus dardos (`solo`, como Prismatic Spray).
+  - Hechizo gemelo sobre un ataque (Ray of Frost) tira un ataque a cada uno; antes, uno sin objetivo. Con Eldritch Blast de nivel 5 o más ya no se ofrece.
+  - Lo que la app deja elegido sola (el único enemigo) no se quita al tocarlo: el primer toque manda.
 - **2026-12-25, repaso general, ronda 26: rasgos que suman, curan o devuelven solos.** Sin SQL.
   - Suman a una tirada de sus conjuros (`MECANICAS_SUBCLASE`, `mecanicasRasgo.ts`): Alchemical Savant y Arcane Firearm (2014 y 2024), Spiritual Focus
     (2014), Empowered Channeling (2024) y Enhanced Bond. Van por el id del rasgo: valen para personajes ya creados.

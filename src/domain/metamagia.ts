@@ -16,6 +16,7 @@ import { edicionPj } from './ediciones';
 import { enTurnoDeCombate } from './economia';
 import { hoja } from './hoja';
 import type { Duracion, Estado, HabilidadPj, Personaje } from './tipos';
+import { nivelTotal } from './reglas';
 
 export type IdMetamagia =
   | 'cuidadoso' | 'distante' | 'potenciado' | 'extendido' | 'intensificado' | 'acelerado' | 'buscador' | 'sutil' | 'transmutado' | 'gemelo';
@@ -79,7 +80,8 @@ export function metamagiasPara(e: Estado, p: Personaje, hechizo: HabilidadPj, ni
     buscador: false,
     sutil: true,
     transmutado: tiradas(hechizo).some((t) => t.tipo === 'dano' && transmutable(t.etiqueta)),
-    gemelo: (c?.objetivos?.base ?? 1) === 1 && c?.objetivos?.tipo !== 'yo' && c?.objetivos?.tipo !== 'punto',
+    // [2014] «must be incapable of targeting more than one creature at the spell's current level»: Eldritch Blast, desde el nivel 5, no
+    gemelo: (c?.objetivos?.base ?? 1) === 1 && !(c?.ataques?.porTramo && nivelTotal(p) >= 5) && c?.objetivos?.tipo !== 'yo' && c?.objetivos?.tipo !== 'punto',
   };
   const titulo: Record<IdMetamagia, string> = {
     cuidadoso: `Hasta ${car} de la party superan la salvación solos${ed === '2024' ? ' (y sin daño si era mitad)' : ''}`,

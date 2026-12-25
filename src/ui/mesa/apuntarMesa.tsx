@@ -40,7 +40,7 @@ export interface PeticionObjetivo {
   /** Por qué a ese no se puede: se dice y se sigue eligiendo, sin perder el ataque ni la acción. */
   impide?: (actorId: string) => string | null | undefined;
   /** Se eligen varios (un conjuro): sigue pidiendo tras cada clic, con los ya elegidos marcados. */
-  varios?: { elegidos: readonly string[] };
+  varios?: { elegidos: readonly string[]; /** Cuántos rayos o dardos le tocan a cada uno. */ cuantos?: (actorId: string) => number };
   /** Quien lanza también se puede elegir. */
   conmigo?: boolean;
   /** Lo que se lee sobre cada ficha mientras se elige (la probabilidad de que le entre). */
