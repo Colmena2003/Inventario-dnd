@@ -64,6 +64,7 @@ const TiendaEnMesa = lazy(() => import('./ui/mesa/TiendaEnMesa').then((m) => ({ 
 const PuertaTrastienda = lazy(() => import('./ui/tiendas/PuertaTrastienda').then((m) => ({ default: m.PuertaTrastienda }), sinPantalla('la puerta de la trastienda')));
 const AvisoTrueque = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.AvisoTrueque }), sinPantalla('el aviso del trueque')));
 const SincronizarTrueques = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.SincronizarTrueques }), sinPantalla('los trueques')));
+const ReproductorMusica = lazy(() => import('./ui/mesa/MusicaMesa').then((m) => ({ default: m.ReproductorMusica }), sinPantalla('la música')));
 const Tiendas = lazy(() => import('./ui/Tiendas').then((m) => ({ default: m.Tiendas }), sinPantalla('las tiendas')));
 const Conocidos = lazy(() => import('./ui/Conocidos').then((m) => ({ default: m.Conocidos }), sinPantalla('los personajes conocidos')));
 const Atlas = lazy(() => import('./ui/atlas/Atlas').then((m) => ({ default: m.Atlas }), sinPantalla('el atlas')));
@@ -413,6 +414,8 @@ export default function App() {
             {herramientas.cofres && <Suspense fallback={null}><CofresEnJuego /></Suspense>}
             {/* Los trueques de las tiendas: la app del Máster junta las ayudas y los cierra (las dos webs) */}
             {herramientas.tiendas && <Suspense fallback={null}><SincronizarTrueques /></Suspense>}
+            {/* La música de la mesa: suena en las dos webs, aunque se ponga desde la Mesa */}
+            {herramientas.musica && <Suspense fallback={null}><ReproductorMusica /></Suspense>}
             <AtajosCantidad />
             <Preguntas />
             {party && <DialogoParty onCerrar={cerrarParty} avisar={avisar} nueva={recien} />}
