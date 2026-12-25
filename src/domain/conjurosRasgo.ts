@@ -4,6 +4,7 @@
 // `ConConjuros` y lo elegido va en `DecisionesNivel.conjurosRasgo`, por su id. Puro.
 // Los niveles y listas salen del texto de cada rasgo en el compendio.
 
+import type { Eleccion, EntradaConjuro } from './compendio';
 import type { ConConjuros, ConjurosOtorgados, ConjuroOtorgado } from './conjurosOtorgados';
 import { huecosTercio, LANZADORES_TERCIO, NIVELES_TERCIO } from './lanzadoresTercio';
 import type { Caracteristica } from './tipos';
@@ -107,3 +108,17 @@ export function conjurosDeRasgos(claseId: string, subclaseId: string | undefined
 
 /** Si un rasgo del compendio ya tiene su menú de conjuros aquí (para la auditoría). */
 export const tieneConjurosRasgo = (sub: string, rasgo: string, nivel: number) => CONJUROS_RASGO.some((r) => r.sub === sub && r.rasgo === rasgo && r.nivel === nivel);
+
+const TRUCO_DE_NOTA: Record<string, string> = { Druidismo: 'Druidcraft', 'Prestidigitación': 'Prestidigitation', Taumaturgia: 'Thaumaturgy' };
+
+/**
+ * El truco del arquero arcano y de la Senda del gigante se guardaba como una opción de texto (hasta el 2026-12-27): lo decidido
+ * entonces, como conjuro elegido, para que rehacer otro nivel no lo dé por pendiente.
+ */
+export function conTrucoDeNota<D extends { elecciones?: Record<string, { nombre: string }[]>; conjurosRasgo?: Record<string, Pick<Eleccion, 'conjuros'>['conjuros'] & object> }>(d: D, nivel: number, conjuros: readonly EntradaConjuro[]): D {
+  const suyos = CONJUROS_RASGO.flatMap((r) => {
+    const en = r.nivel === nivel && TRUCO_DE_NOTA[d.elecciones?.[r.titulo]?.[0]?.nombre ?? ''], x = en && r.conjuros[0].elige?.de?.includes(en) && conjuros.find((y) => y.nombre === en);
+    return x && !d.conjurosRasgo?.[idConjurosRasgo(r)] ? [[idConjurosRasgo(r), { elegidos: { 0: [x.id] } }]] : [];
+  });
+  return suyos.length ? { ...d, conjurosRasgo: { ...d.conjurosRasgo, ...Object.fromEntries(suyos) } } : d;
+}
