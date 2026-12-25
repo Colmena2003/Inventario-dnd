@@ -16,7 +16,7 @@ import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
 import { ICONOS, UI } from '../iconos';
-import { useLienzo } from '../lienzo';
+import { esApaisado, useLienzo } from '../lienzo';
 import { Icono, PantallaVacia } from '../piezas';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
@@ -103,12 +103,15 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   // Al salir de la Mesa (el pie de un cajón lleva a su pantalla completa), el cajón no se queda «abierto» para la vuelta
   useEffect(() => () => CAJONES.forEach(cerrarMenu), []);
   const [grupoAbierto, alternarGrupo] = useGrupoAbierto();
-  const { compacto, ancho } = useLienzo();
+  const lienzo = useLienzo();
+  const { compacto, ancho } = lienzo;
   // El móvil en vertical: no cabe la primera fila de la barra entera
   const estrecha = compacto && ancho < 620;
+  // Y apaisado: ancho de sobra y muy poco alto, así que la barra va en una sola fila
+  const apaisada = esApaisado(lienzo);
   const quien = useQuienBarra(esDm);
   const [disposicion, setDisposicion] = useDisposicionBarra(quien.clave);
-  const barra = altoBarra(paneles, compacto, disposicion.filas);
+  const barra = altoBarra(paneles, compacto, disposicion.filas, apaisada);
   // El Registro (ui/PanelChat.tsx) vive fuera del tablero: el alto de la barra se publica en la raíz para que se pare
   // encima de ella, como el panel del Grupo (styles/hud.css), y no tape las casillas de conjuros
   useEffect(() => {
@@ -270,7 +273,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   return (
     <InfoHudProvider>
     <AreaMesaProvider control={control} escenaId={tablero.escena?.id} g={{ px: vista.pxCasilla, ox: vista.rejilla?.dx ?? 0, oy: vista.rejilla?.dy ?? 0 }}>
-    <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
+    <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''} ${apaisada ? 'apaisada' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''} ${conMano ? 'con-mano' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo} onSinMapa={setSinMapa}

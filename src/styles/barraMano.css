@@ -255,6 +255,14 @@
 .mesa-tv.estrecha .bm-quien { flex: none; }
 /* Que la última casilla no quede debajo del botón de los dados */
 .mesa-tv.estrecha .bm-bandeja { margin-right: 76px; }
+/* Móvil apaisado: todo en una fila (el token, las armas, la rejilla, el movimiento y pasar turno) para no comerse el mapa */
+.mesa-tv.apaisada .bm-cuerpo:not(.plegada) { flex-wrap: nowrap; align-items: center; padding-block: 0; padding-right: 98px; }
+.mesa-tv.apaisada .bm-cuerpo:not(.plegada)::before { content: none; }
+.mesa-tv.apaisada :is(.bm-quien, .bm-armas, .bm-gusto, .bm-mov, .bm-mando) { flex: none; }
+.mesa-tv.apaisada :is(.bm-armas, .bm-gusto) { align-self: center; margin-top: 0; }
+.mesa-tv.apaisada :is(.bm-mov, .bm-mando) { order: 3; }
+.mesa-tv.compacta.apaisada .bm-mov { width: 118px; padding-inline: 10px; }
+.mesa-tv.apaisada :is(.bm-mov-tit, .bm-controles) { display: none; }
 .mesa-tv.compacta .bm-sobre { display: contents; }
 .mesa-tv.compacta .bm-fuera { position: absolute; left: 16px; bottom: calc(100% + 54px); z-index: 3; }
 .mesa-tv.compacta .bm-apartados { left: calc(var(--riel) + 12px); right: 12px; bottom: calc(100% + 60px); }
