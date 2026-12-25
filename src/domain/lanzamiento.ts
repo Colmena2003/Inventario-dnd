@@ -1118,13 +1118,14 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     ...(el.area && !c.duracion && !c.concentracion ? { estallido: { escenaId: el.area.escenaId, plantilla: el.area.plantilla, color: el.area.color } } : {}),
   };
   const empujeAlFallar = salv ? regla?.empuje ?? EMPUJE_AL_FALLAR[h.nombre] : undefined;
+  const sigueConDano = plan.efectos.some((x) => x.efecto.area?.dano);
   const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente' | 'empujeAlFallar'> = {
     ...(empujeAlFallar ? { empujeAlFallar } : {}),
     ...(salv ? { salvacion: {
       car: salv.car, ...(cd != null ? { cd } : {}), ...(salv.exito ? { exito: salv.exito } : {}), ...(salv.alFallar ? { alFallar: salv.alFallar } : {}), ...(salv.soloSiImpacta ? { soloSiImpacta: true } : {}),
     } } : {}),
-    // Lo que solo le pasa a quien entra no se tira al ponerlo
-    ...(partes.length && !regla?.soloAlEntrar ? { danoPendiente: {
+    // Lo que solo le pasa a quien entra no se tira al ponerlo; ni lo de un área que se queda puesta sin nadie dentro: a quien entre, su aviso
+    ...(partes.length && !regla?.soloAlEntrar && !(sigueConDano && !atrapados.length && !conAtaque) ? { danoPendiente: {
       partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito), car: salv.car } : {}), ...(atrapados.length ? { atrapados } : {}),
       ...(mm.potenciado ? { potenciado: mm.potenciado } : {}),
     } } : {}),

@@ -27,14 +27,19 @@ export const MEDIO_ANGULO_CONO = Math.atan(0.5);
 const norma = (p: Punto) => Math.hypot(p.x, p.y);
 const unidad = (p: Punto): Punto => { const n = norma(p); return n > 1e-6 ? { x: p.x / n, y: p.y / n } : { x: 1, y: 0 }; };
 
-const aRejilla = (p: Punto): Punto => ({ x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 });
+/** Un círculo, en el centro o en una esquina de una casilla; un cuadrado, donde sus lados caigan en las líneas (10 pies: en una esquina; 5 o 15: en un centro). */
+const aRejilla = (p: Punto, lado?: number): Punto => {
+  if (lado === undefined) return { x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 };
+  const m = Math.round(lado) % 2 ? 0.5 : 0;
+  return { x: Math.round(p.x - m) + m, y: Math.round(p.y - m) + m };
+};
 
 /**
  * La plantilla de un área según dónde está quien lanza (`origen`, el centro de su ficha, con `radio` su medio tamaño) y
  * adónde apunta el puntero. Un área «personal» (Manos ardientes, Ola atronadora, Guardianes espirituales) sale de quien
  * lanza; las demás se ponen donde está el puntero. El cono y la línea salen siempre del borde de quien lanza hacia el
  * puntero; el cubo «personal» queda pegado a él en esa dirección. Lo que se pone suelto se encaja en la rejilla: en una
- * esquina o en el centro de una casilla, para que pille lo mismo por todos los lados.
+ * esquina o en el centro de una casilla (`aRejilla`), para que pille lo mismo por todos los lados.
  */
 export function plantillaDe(area: Area, personal: boolean, origen: Punto | null, puntero: Punto, radio = 0.5): Plantilla {
   const L = area.pies / PIES;
@@ -51,7 +56,7 @@ export function plantillaDe(area: Area, personal: boolean, origen: Punto | null,
         const dir = ejeX ? { x: Math.sign(d.x) || 1, y: 0 } : { x: 0, y: Math.sign(d.y) || 1 };
         return { forma: 'cuadrado', c: { x: origen.x + dir.x * (radio + L / 2), y: origen.y + dir.y * (radio + L / 2) }, lado: L };
       }
-      return { forma: 'cuadrado', c: aRejilla(puntero), lado: L };
+      return { forma: 'cuadrado', c: aRejilla(puntero, L), lado: L };
     }
     // Esfera, cilindro, radio y emanación: un círculo; alrededor de quien lanza si es personal (desde su borde)
     default: {
