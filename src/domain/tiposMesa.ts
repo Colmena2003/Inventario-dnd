@@ -15,7 +15,6 @@ export const TIPOS_ACCION_MESA = [
   'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces', 'explorar',
   'responder-ventana', 'resolver-ventana', 'resistencia-legendaria', 'ajustar-tirada',
   'salvar-pendiente', 'mejorar-ataque', 'poner-cosa', 'dejar-en-suelo',
-  'musica',
 ] as const;
 
 export type NombreAccionMesa = (typeof TIPOS_ACCION_MESA)[number];
