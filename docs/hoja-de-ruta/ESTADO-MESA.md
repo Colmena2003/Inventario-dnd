@@ -63,6 +63,25 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   **Por defecto, escondidas** (decisión de la dueña): las que el Máster suelta en el mapa y las de un encuentro guardado salen ya desconocidas
   (`prepararInstancias(…, { desconocida: true })`); las invocaciones de los jugadores, no. Un encuentro guardado con nombre propio lo conserva. Prueba: `criaturaDesconocida.test.ts`. Sin SQL.
   Queda: los jugadores aún pueden cruzarla con el bestiario mirando los datos del navegador, como hasta ahora con las demás.
+- **2026-12-26 · Repaso, ronda 65: devolver el golpe.** `devolverGolpe.ts` nuevo: `represaliasContra` (lo que recibe quien da a alguien) y `conRepresalias` (al atacar un personaje, los dados viajan en la tarjeta y
+  `trasGolpe.ts` los aplica si impacta). Efectos con `devuelve`: Fire Shield, Armor of Agathys (se va con sus PV temporales), Shadow of Moil, Death Armor, Llamas de Phlegethos y la Represalia de la magia salvaje de 2014;
+  Shadowmoor Hexer. Las criaturas que queman a quien las golpea (balor, azer, remorhaz, elemental de fuego, salamandra, pudin negro…) se leen de su texto en `disparosDe`. A mano: Animated Breath (según su forma), Holy Aura,
+  tocarlas sin atacar, el cuento del vengador del bardo y Reaper's Scream. Sin SQL.
+
+- **2026-12-26 · Repaso, ronda 64: zonas en las que no se ve.** `zonasOpacas.ts` nuevo: Darkness, Maddening Darkness, Dark Star, Hunger of Hadar, Fog Cloud, Cloudkill, Stinking
+  Cloud, Incendiary Cloud, Sleet Storm y los muros opacos tapan la vista por dentro y de lado a lado. Entra por `veA` (`visionMesa.ts`), así que vale para atacar, los ataques de oportunidad
+  y esconderse, también sin la visión de la escena encendida. Vista ciega, siempre; visión verdadera, Devil's Sight y los diablos, solo en la oscuridad mágica; `area.veDentro` para la de Eyes of the
+  Dark y Shadow Arts 2024. `conAreaDeEspacio` (`espacioMayor.ts`): el área que crece con el espacio. Shadow of Moil. A mano: las fichas de dentro se siguen viendo en la pantalla, el humo de
+  Pyrotechnics, Storm of Vengeance desde el quinto asalto y el daño de Shadow of Moil a quien te golpea. Sin SQL.
+
+- **2026-12-26 · Ronda 63 del repaso: la invisibilidad no hacía nada** (`claude/project-thread-q8ut4l`). `Invisibility`, `Greater Invisibility` y
+  `Mislead` solo dejaban una nota. Ahora ponen el estado, atado al conjuro (`lleva` y `aparte` en `efectosConjuro.ts`), y `acabarAl` (`uso.ts`)
+  lo quita solo a quien ataca o lanza; si era el último, acaba la concentración. `invisibles.ts` lee la de las criaturas y los objetos; la que
+  5etools apunta como rasgo («casts Invisibility on itself») pasa a acción en `plantilla.ts`, y el acechador invisible nace con ella. `dobles.ts`:
+  Mirror Image ante el ataque de una criatura. También Expeditious Retreat, Blade Ward 2024, Feign Death y el 1d4+1 de Time Stop.
+  A mano: Mirror Image y Blade Ward cuando ataca un personaje, Cloak of Invisibility 2014 (cuenta minutos), quitarse el anillo, el plano etéreo de
+  Blink, los ataques de Swift Quiver. Sin SQL.
+
 - **2026-12-25 · Ronda 62: Dispel Magic, Remove Curse y rasgos que solo dejaban texto.** `disipar.ts`: los dos conjuros gastaban el espacio y no hacían nada. Ahora se marca a uno y se acaban los conjuros que lleva
   (`conjurosSobre`): solos hasta el nivel 3 o el del espacio, y los demás con su prueba contra 10 + nivel. Solo en él: a los demás les sigue. El nivel sale de la tarjeta del registro o de la ficha de quien lo
   lanzó; si no se sabe, se dice. La prueba usa la hoja (`pruebaDeConjuro`), también en Counterspell 2014, con Improved Abjuration y Spell Breaker. `nivelEfectivo.ts`: Split Enchantment y Empowered

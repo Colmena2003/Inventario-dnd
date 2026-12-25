@@ -2,6 +2,7 @@
 // rayos o más duración. Va por el nombre en inglés y la edición, así que vale para los conjuros que ya están en las fichas.
 // Los datos entran con la regla del conjuro (efectosConjuro.ts, `reglaDeConjuro`); la duración, al saber el nivel del espacio.
 
+import type { Alcance } from './alcances';
 import type { Edicion } from './ediciones';
 import type { DatosConjuro, Duracion, ModificadorEscalado, ObjetivosConjuro } from './tipos';
 
@@ -66,4 +67,14 @@ export function conDuracionDeEspacio<H extends { nombre: string; conjuro?: Datos
   const duracion: Duracion = t[1] === null ? { tipo: 'indefinida' } : { tipo: 'tiempo', segundos: t[1] };
   const { concentracion, ...resto } = c;
   return { ...h, conjuro: { ...resto, ...(concentracion && !t[2] ? { concentracion } : {}), duracion, ...(c.efecto ? { efecto: { ...c.efecto, duracion } } : {}) } };
+}
+
+/** «the radius of the fog increases by 20 feet for each slot level above 1st»: cuántos pies crece el área, y desde qué nivel. */
+const CRECE: Record<string, [pies: number, base: number]> = {
+  'fog cloud': [20, 1], confusion: [5, 4], 'create or destroy water': [5, 1], creation: [5, 5], "mordenkainen's private sanctum": [100, 4],
+};
+/** El alcance de un conjuro con el área que le da ese nivel de espacio. */
+export function conAreaDeEspacio(nombre: string, alc: Alcance, nivel: number): Alcance {
+  const c = CRECE[clave(nombre)];
+  return c && alc.area && nivel > c[1] ? { ...alc, area: { ...alc.area, pies: alc.area.pies + c[0] * (nivel - c[1]) } } : alc;
 }

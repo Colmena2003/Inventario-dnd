@@ -3,6 +3,7 @@
 // plantilla o fijos (la media). Así herir a un goblin no hiere al bestiario ni a los demás goblins.
 // Preparar las instancias tira los dados; la acción lleva las instancias ya hechas, así que repetirla da lo mismo.
 
+import { siempreInvisible } from './invisibles';
 import { claveCondicion } from './actor';
 import { azar } from './dados';
 import { espacioDeTexto } from './distancias';
@@ -62,7 +63,7 @@ export function prepararInstancias(
     const pv = pvDePlantilla(c, o.modo ?? 'media', o.generar);
     return {
       id: `${o.idBase}:${k}`, criaturaId, nombre: `${c.nombre} ${ultimo + k + 1}`, numero: ultimo + k + 1,
-      pvActual: pv, pvMax: pv, condiciones: [], creada: ahora, ...(o.oculta ? { oculta: true } : {}),
+      pvActual: pv, pvMax: pv, condiciones: siempreInvisible(c) ? ['Invisible'] : [], creada: ahora, ...(o.oculta ? { oculta: true } : {}),
       ...(o.desconocida ? { nombre: `${NOMBRE_DESCONOCIDA} ${libres[k]}`, desconocida: libres[k] } : {}),
     };
   });

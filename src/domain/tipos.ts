@@ -117,6 +117,9 @@ export type Duracion =
   | { tipo: 'turno'; momento: 'inicio' | 'fin'; de?: string; enTurno?: number };
 
 /** Un conjuro o una poción que cambia la hoja durante un rato: Bendecir, Fuerza de gigante… */
+/** El daño que recibe quien golpea a quien lo lleva, sin reacción. `cac`: solo cuerpo a cuerpo; `pies`: solo a esa distancia; `conPvTemp`: mientras le queden PV temporales, y se va con ellos. */
+export interface DevuelveGolpe { dados: string; tipo: string; cac?: true; pies?: number; conPvTemp?: true; /** Una vez por turno. */ unaVez?: true }
+
 export interface EfectoTemporal {
   id: string;
   nombre: string;
@@ -156,6 +159,10 @@ export interface EfectoTemporal {
   guarda?: Guarda;
   /** Al acabar cada turno de quien lo lleva, este daño a cada criatura a esos pies (el Resplandor interior del aasimar). formasAasimar.ts */
   aura?: { pies: number; dano: number; tipo: string };
+  /** Quien le golpea recibe este daño (Fire Shield, Armor of Agathys): devolverGolpe.ts. */
+  devuelve?: DevuelveGolpe;
+  /** El turno (su `turnoDesde`) en el que ya lo devolvió, si solo puede una vez. */
+  devolvio?: number;
   /** Se va cuando a quien lo lleva se le acaba este otro efecto: las formas de la Furia salvaje de 2024, con la Furia (automatizacion.ts). */
   mientras?: string;
   /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
@@ -336,6 +343,8 @@ export interface AreaEnMapa {
   fin?: { salvacion?: { car: Caracteristica; cd: number }; dano: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' } };
   /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */
   nivel?: number;
+  /** Quien la lanzó ve a través de ella (la oscuridad de Eyes of the Dark y de Shadow Arts 2024). */
+  veDentro?: true;
   /** Al empezar cada turno de quien lo lanzó se tira su tabla otra vez (Nathair's Mischief); `desde`: el turno en que lo lanzó, que ya la tiró. */
   tabla?: { cd: number; desde?: number };
   /** Su suelo es terreno difícil: para todos o solo para los enemigos de quien lo lanza. */
@@ -1344,6 +1353,8 @@ export interface DisparoPasiva {
   formula?: string;
   /** Tipo del daño (sin `cura`). */
   tipo?: string;
+  /** Solo a quien esté a estos pies («while within 5 feet of it»). */
+  pies?: number;
   /** Es curación (regeneración), a sí misma. */
   cura?: boolean;
   /** Condición que pone (al impactar, al objetivo). */

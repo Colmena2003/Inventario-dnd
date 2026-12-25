@@ -15,7 +15,7 @@ import { plantillaDe, plantillaPropia } from './plantilla';
 import { modificador } from './reglas';
 import { norm } from './texto';
 import { reglasMesaDe } from './reglasMesa';
-import type {
+import type { DisparoPasiva,
   AtaqueCriatura, Caracteristica, Criatura, EfectoTemporal, GastoCriatura, Habilidad, HabilidadCriatura, Instancia,
   Estado, ParteDanoCriatura, SalvacionCriatura,
 } from './tipos';
@@ -240,8 +240,21 @@ export function modsPasivas(c?: Criatura): ModActivo[] {
     .flatMap((h) => (h.modificadores ?? []).map((m) => ({ ...m, origen: h.nombre || 'Pasiva', objetoId: `habilidad:${h.id}` })));
 }
 
+/** «A creature that touches the azer or hits it with a melee attack while within 5 feet of it takes 5 (1d10) fire damage». La que solo vale en una de sus formas («Fire Form Only») se queda a mano. */
+function quemaAlGolpear(h: Pick<HabilidadCriatura, 'nombre' | 'descripcion'>): DisparoPasiva[] {
+  const m = / only\)/i.test(h.nombre ?? '') ? null : /\bhits (?:it|the [\w ]+?) with a melee attack\b([^.]*?) takes (?:\d+ \()?(\d+d\d+(?: ?\+ ?\d+)?)\)? (\w+) damage/i.exec(h.descripcion ?? '');
+  return m ? [{ cuando: 'al-recibir-dano', formula: m[2].replace(/ /g, ''), tipo: nombreDano(tipoDePalabra(m[3]) ?? m[3]), ...(/within 5 feet/i.test(m[1]) ? { pies: 5 } : {}) }] : [];
+}
+
 /** Los disparos de sus pasivas automáticas en un momento («al impactar»…). */
 export function disparosDe(c: Criatura | undefined, cuando: NonNullable<HabilidadCriatura['disparos']>[number]['cuando']) {
+  // Las de los libros que queman a quien las golpea lo dicen solo en su texto; lo configurado a mano manda
+  if (cuando === 'al-recibir-dano') {
+    return (c?.habilidades ?? []).filter((h) => h.tipo === 'rasgo').flatMap((h) => {
+      const suyos = automatizacionDe(h) === 'auto' ? (h.disparos ?? []).filter((d) => d.cuando === cuando) : [];
+      return (h.disparos?.length ? suyos : quemaAlGolpear(h)).map((d) => ({ ...d, nombre: h.nombre || 'Pasiva', habilidadId: h.id }));
+    });
+  }
   return (c?.habilidades ?? []).filter((h) => h.tipo === 'rasgo' && automatizacionDe(h) === 'auto')
     .flatMap((h) => (h.disparos ?? []).filter((d) => d.cuando === cuando).map((d) => ({ ...d, nombre: h.nombre || 'Pasiva', habilidadId: h.id })));
 }

@@ -33,13 +33,13 @@ export interface ConjuroPagado {
 export const CONJUROS_PAGADOS: ConjuroPagado[] = [
   // «As an action, you can spend 2 ki points to cast darkness, darkvision, pass without trace, or silence»
   { de: 'subclase:monk-shadow', rasgo: 'Shadow Arts', conjuros: ['Darkness', 'Darkvision', 'Pass without Trace', 'Silence'], reserva: 'ki', cuesta: 2, car: 'sab' },
-  { de: 'subclase:monk-shadow-2024', rasgo: 'Darkness', conjuros: ['Darkness'], reserva: 'ki', cuesta: 1, car: 'sab', pendiente: 'Ves dentro de su área, y al empezar cada turno tuyo puedes moverla a un sitio a 60 pies o menos de ti' },
+  { de: 'subclase:monk-shadow-2024', rasgo: 'Darkness', conjuros: ['Darkness'], reserva: 'ki', cuesta: 1, car: 'sab', pendiente: 'Al empezar cada turno tuyo puedes moverla a un sitio a 60 pies o menos de ti' },
   // «Immediately after you take the Attack action on your turn, you can spend 2 ki points to cast the burning hands spell as a bonus action»
   { de: 'subclase:monk-sun-soul-xge', rasgo: 'Searing Arc Strike', conjuros: ['Burning Hands'], reserva: 'ki', cuesta: 2, car: 'sab', adicional: true },
   { de: 'clase:monk', rasgo: 'Empty Body', conjuros: ['Astral Projection'], reserva: 'ki', cuesta: 8, car: 'sab', pendiente: 'Solo viajas tú: así no puedes llevar a nadie', conBoton: true },
   // «When you cast either spell in this way, the spell doesn't require Concentration»
   { de: 'subclase:cleric-war-2024', rasgo: "War God's Blessing", conjuros: ['Shield of Faith', 'Spiritual Weapon'], reserva: 'canalizar', cuesta: 1, car: 'sab', sinConcentracion: true },
-  { de: 'subclase:sorcerer-shadow-xge', rasgo: 'Eyes of the Dark', conjuros: ['Darkness'], reserva: 'hechiceria', cuesta: 2, car: 'car', pendiente: 'Ves a través de esta oscuridad', conBoton: true },
+  { de: 'subclase:sorcerer-shadow-xge', rasgo: 'Eyes of the Dark', conjuros: ['Darkness'], reserva: 'hechiceria', cuesta: 2, car: 'car', conBoton: true },
 ];
 
 /** Los que esos rasgos enseñan sin más: se lanzan como cualquier otro de los suyos. */
@@ -126,3 +126,9 @@ export function topeDePrecio(p: Personaje, h: Partial<Pick<HabilidadPj, 'origen'
 /** Un rasgo que solo lanza conjuros que ya van en la ficha: no lleva botón propio (usoTexto.ts). */
 export const soloLanza = (h: Partial<Pick<HabilidadPj, 'nombre' | 'descripcion'>>) =>
   /\bto cast\b/i.test(h.descripcion ?? '') && CONJUROS_PAGADOS.some((x) => !x.conBoton && norm(x.rasgo) === norm(h.nombre ?? ''));
+
+/** «If you cast it with sorcery points, you can see through the darkness» (hechicero); «You can see within the spell's area when you cast it with this feature» (monje de 2024). */
+export function veSuOscuridad(h: HabilidadPj): boolean {
+  const x = norm(h.nombre) === 'darkness' ? precioDe(h) : null;
+  return !!x && (x.reserva === 'hechiceria' || !!x.foco);
+}

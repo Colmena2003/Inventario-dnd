@@ -64,7 +64,8 @@ import { nivelEfectivo, subeNivel } from './nivelEfectivo';
 import { acabarConjuroEn, conjurosSobre, maldicionesDe, noGastaSiFalla, pruebaDeConjuro } from './disipar';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon, type GolpeArea, type Rayo, type ReglaConjuro } from './efectosConjuro';
 import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
-import { conDuracionDeEspacio } from './espacioMayor';
+import { conAreaDeEspacio, conDuracionDeEspacio } from './espacioMayor';
+import { veSuOscuridad } from './conjurosPagados';
 import { conDadosVitales, gastoVital, motivoSinDados, pagarDadosVitales, type GastoVital } from './dadosVitales';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
@@ -409,6 +410,8 @@ export interface PlanLanzamiento {
   condiciones?: { actorId: string; condiciones: string[]; salvacion?: { car: Caracteristica; cd: number; cuando: 'fin' } }[];
   /** Lo que deja en cada uno según su salvación (efectosConjuro.ts), en los que ya la han tirado. */
   consecuencias?: { actorId: string; consecuencia: Consecuencia }[];
+  /** Quien lo lanza corre en el acto (Expeditious Retreat). */
+  corre?: true;
   /** Aliados a 0 PV que quedan estables (Spare the Dying). */
   estabilizar?: string[];
   /** Dados que salen a la mesa antes de aplicar nada. */
@@ -942,6 +945,9 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       // Heroísmo: los vuelve a ganar al empezar cada turno
       const cada = c.efecto.pvTemporales?.cadaTurno && plan.temporales.find((x) => x.personajeId === id)?.n;
       if (cada) efecto.porTurno = { momento: 'inicio', formula: String(cada), temporales: true };
+      if (regla?.lleva?.acabaAl) efecto.acabaAl = regla.lleva.acabaAl;
+      if (regla?.devuelve) efecto.devuelve = regla.devuelve({ nivel, ...(el.elegido ? { elegido: el.elegido } : {}) });
+      if (regla?.lleva?.condiciones) (plan.condiciones ??= []).push({ actorId: id, condiciones: regla.lleva.condiciones });
       plan.efectos.push({ personajeId: id, efecto, ...(c.efecto.subePvActual ? { subePv: true } : {}) });
       const q = e.personajes.find((x) => x.id === id);
       const previo = actorDe(e, id)?.efectos.find((x) => x.nombre === efecto.nombre);
@@ -970,6 +976,12 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       anotarCambio(id, `Bajo ${h.nombre}`);
     }
   }
+  if (regla?.aparte) {
+    const consecuencia = consecuenciaDe(regla.aparte.deja, { ...z, nombre: regla.aparte.nombre, lanzamientoId: `${lanzamientoId}-aparte` }, `ef-${lanzamientoId}-${p.id}-aparte`);
+    (plan.consecuencias ??= []).push({ actorId: p.id, consecuencia });
+    for (const x of consecuencia.cambios ?? []) anotarCambio(p.id, x);
+  }
+  if (regla?.corre) { plan.corre = true; anotarCambio(p.id, 'Corre: este turno se mueve otra vez su velocidad'); }
   // Sin efecto en quien lo lanza, su concentración también tiene que verse y poder acabarse
   if (c.concentracion && !plan.efectos.some((x) => x.personajeId === p.id)) {
     plan.efectos.push({
@@ -1096,7 +1108,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
 
   const termina = c.concentracion ? concentracionDe(e, p.id) : null;
   // El área que se queda en el mapa: va en el efecto de quien lo lanza (su concentración o su marca), y se va con él
-  const alc = alcanceDe(c, h.descripcion);
+  const alc = conAreaDeEspacio(h.nombre, alcanceDe(c, h.descripcion), nivel);
   const golpeDeArea = (g: GolpeArea) => ({
     ...(g.car ? { salvacion: { car: g.car, cd: z.cd! } } : {}),
     dano: { partes: [{ formula: g.dano(nivel), etiqueta: g.tipo, motivo: `${h.nombre} · daño ${g.tipo}` }], ...(g.car ? { alSuperar: g.mitad ? 'mitad' as const : 'nada' as const } : {}) },
@@ -1109,7 +1121,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       ...(alc.tipo === 'personal' ? { personal: true } : {}), ...(el.area.sigue ? { sigue: true } : {}),
       ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
       ...(designaInafectados(h.descripcion) ? { excluyeAliados: true } : {}),
-      ...(regla?.dificil ? { dificil: regla.dificil } : {}), ...(nivel ? { nivel } : {}),
+      ...(regla?.dificil ? { dificil: regla.dificil } : {}), ...(nivel ? { nivel } : {}), ...(veSuOscuridad(h) ? { veDentro: true as const } : {}),
       ...(sorteo ? { tabla: { cd: z.cd!, ...(z.turno !== undefined ? { desde: z.turno } : {}) } } : {}),
       ...(regla?.area || sorteo ? {} : {
         ...(!soloSuelo && salv && cd != null && !salv.soloSiImpacta ? { salvacion: { car: salv.car, cd } } : {}),

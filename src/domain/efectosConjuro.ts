@@ -14,7 +14,7 @@ import { areaSuelta } from './alcances';
 import { reglaConsumible } from './consumibles';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
+import type { Caracteristica, ContraMarcado, DatosConjuro, DevuelveGolpe, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
 
 /** Hasta cuándo: `suyo`, el próximo turno de quien lo recibe; `tuyo`, el de quien lo lanza; un número, segundos. */
 type Dura = 'inicio-suyo' | 'fin-suyo' | 'inicio-tuyo' | 'fin-tuyo' | 'este-turno' | 'siempre' | number;
@@ -31,7 +31,7 @@ export interface Deja {
   /** Repite la salvación; `car`, si es otra que la del conjuro. */
   repite?: Omit<SalvacionRepetida, 'car' | 'cd'> & { car?: Caracteristica };
   alDano?: 'acaba' | 'salva';
-  acabaAl?: 'atacar';
+  acabaAl?: EfectoTemporal['acabaAl'];
   porTurno?: EfectoTemporal['porTurno'];
   rompe?: true;
   /** Muere sin más (Palabra de poder: matar). */
@@ -126,6 +126,14 @@ export interface ReglaConjuro {
   tiradas?: TiradaHab[];
   /** Acaba con los conjuros que lleva el objetivo, o con sus maldiciones (disipar.ts). */
   disipa?: 'conjuros' | 'maldiciones';
+  /** Lo que lleva puesto quien recibe su mejora, además de su efecto: el estado (que se va con él) y si se acaba al atacar o al lanzar. */
+  lleva?: { condiciones?: string[]; acabaAl?: EfectoTemporal['acabaAl'] };
+  /** Lo que deja en quien lo lanza con su propio efecto, que puede acabar antes que el conjuro (la invisibilidad de Mislead). */
+  aparte?: { nombre: string; deja: Deja };
+  /** Quien lo lanza corre en el acto (Expeditious Retreat). */
+  corre?: true;
+  /** El daño que recibe quien le golpea mientras dura (devolverGolpe.ts), según el espacio y lo elegido. */
+  devuelve?: (x: { nivel: number; elegido?: string }) => DevuelveGolpe;
   /** Lo demás del conjuro que hay que cambiar: a quién va, el efecto que deja en quien lo lanza. */
   conjuro?: Partial<DatosConjuro>;
   /** Lo que queda por hacer a mano, en lugar de lo que decía el compendio; `null`, nada. */
@@ -239,7 +247,9 @@ const TABLA: Record<string, Entrada> = {
   catnap: { conjuro: aliados('Catnap', 600, 3, [nota('Inconsciente: despierta si recibe daño o alguien gasta su acción. Si aguanta los 10 minutos, descanso corto')], 1), queda: null },
   'conjure animals': { 2024: { tiradas: [], salva: null, conjuro: { tipo: 'dano', objetivos: { tipo: 'punto', base: 1 }, porNivel: '1d10', alcancePies: { tipo: 'distancia', pies: 60, area: { forma: 'esfera', pies: 10 } } }, area: { acaba: { dano: (nv) => `${Math.max(3, nv)}d10`, tipo: 'cortante', car: 'des' } }, queda: 'A 5 pies de la manada tienes ventaja en salvaciones de Fuerza. Al moverte, muévela hasta 30 pies' } },
   'control winds': { queda: 'Ráfagas: desventaja a distancia · Hacia abajo: igual, y quien vuele salva FUE o cae · Hacia arriba: caen más despacio y saltan 10 pies más' },
-  'death armor': solo('Death Armor', 3600, [], { conjuro: aliados('Death Armor', 3600, 1, [{ objetivo: 'ventaja', texto: 'salvaciones de muerte', aplicaA: ['salv:muerte'] }]) }),
+  'death armor': solo('Death Armor', 3600, [], { conjuro: aliados('Death Armor', 3600, 1, [{ objetivo: 'ventaja', texto: 'salvaciones de muerte', aplicaA: ['salv:muerte'] }, nota('Quien le golpee cuerpo a cuerpo a 5 pies recibe 2d4 necrótico, una vez por turno')]),
+    // «once per turn, when a creature within 5 feet of the target hits it with a melee attack roll, the attacker takes 2d4 Necrotic damage»
+    devuelve: () => ({ dados: '2d4', tipo: 'necrótico', cac: true, pies: 5, unaVez: true }) }),
   detonate: { queda: 'Luego estalla: quien esté a 60 pies de él salva DES (con desventaja si ha caído a 0 PV) o recibe 10d10 de fuego; la mitad si la supera' },
   "elminster's effulgent spheres": solo("Elminster's Effulgent Spheres", 3600, [nota('Seis esferas (una más por nivel de espacio): lanzarlas y absorber gastan de las mismas')]),
   "elminster's elusion": solo("Elminster's Elusion", 600, [{ objetivo: 'ventaja', texto: 'salvaciones contra conjuros y efectos mágicos' }, nota('Si supera una salvación mágica que deja en la mitad, no recibe daño')]),
@@ -294,6 +304,16 @@ const TABLA: Record<string, Entrada> = {
     queda: 'Describe la ilusión (10 pies como mucho). Si puede hacer daño, su botón lo tira una vez en cada turno tuyo',
   },
   'prismatic spray': { 2014: { tiradas: [dano('10d6', 'según el rayo')], rayos: RAYOS, queda: null }, 2024: { tiradas: [dano('12d6', 'según el rayo')], rayos: RAYOS, queda: null } },
+  // La invisibilidad: el estado de verdad. La mayor aguanta los ataques; las otras acaban al atacar o al lanzar un conjuro
+  invisibility: { lleva: { condiciones: ['Invisible'], acabaAl: 'atacar-o-lanzar' }, queda: null },
+  'greater invisibility': { conjuro: aliados('Greater Invisibility', 60, 1, [nota('Invisible: atacar no la rompe')]), lleva: { condiciones: ['Invisible'] }, queda: null },
+  mislead: {
+    conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Mislead', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [nota('Un doble ilusorio actúa por ti: con tu acción lo mueves hasta el doble de tu velocidad, y ves y oyes a través de él')] } },
+    aparte: { nombre: 'Invisible (Mislead)', deja: { condiciones: ['Invisible'], acabaAl: 'atacar-o-lanzar' } }, queda: null,
+  },
+  'feign death': { conjuro: aliados('Feign Death', 3600, 1, [PARADO, ...TIPOS.filter((t) => t !== 'psíquico').map((t) => defensa('resistencia', t)), nota('Parece muerto')]), lleva: { condiciones: ['Cegado', 'Incapacitado'] }, queda: null },
+  'time stop': { tiradas: [{ tipo: 'otra', formula: '1d4+1', etiqueta: 'turnos seguidos' }], queda: 'Juega esos turnos seguidos: el tuyo no pasa hasta acabarlos. Termina si afectas a otra criatura o a lo que lleva' },
+  'expeditious retreat': { corre: true, queda: null },
   // Sin salvación: sale con su acción, y al acabar vuelve a su sitio
   maze: {
     2014: { falla: { fuera: true, nota: 'En un laberinto, fuera de este plano', descubre: ['int'] }, queda: null },
@@ -408,7 +428,11 @@ const TABLA: Record<string, Entrada> = {
     2014: { tiradas: [dano('4d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, queda: null },
     2024: { tiradas: [dano('6d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, conjuro: { porNivel: '1d8' }, queda: null },
   },
-  'fire shield': { tiradas: [] },
+  // «whenever a creature within 5 feet of you hits you with a melee attack… 2d8 fire damage from a warm shield, or 2d8 cold damage from a cold shield»: el cálido resiste el frío
+  'fire shield': { tiradas: [], devuelve: ({ elegido }) => ({ dados: '2d8', tipo: elegido === 'fuego' ? 'frío' : 'fuego', cac: true, pies: 5 }) },
+  // «If a creature hits you with a melee attack while you have these hit points, the creature takes 5 cold damage… increase by 5 for each slot level above 1st»
+  'armor of agathys': { devuelve: ({ nivel }) => ({ dados: String(5 * Math.max(1, nivel)), tipo: 'frío', cac: true, conPvTemp: true }) },
+  'shadow of moil': solo('Shadow of Moil', 60, [defensa('resistencia', 'radiante'), nota('Los demás no te ven bien: muy oscurecido'), nota('Quien te golpee a 10 pies o menos recibe 2d8 necrótico')], { devuelve: () => ({ dados: '2d8', tipo: 'necrótico', pies: 10 }) }),
   'flame blade': {
     2014: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')]),
     2024: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')], { conjuro: { tipo: 'mejora', porNivelCada: 1, objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Flame Blade', duracion: { tipo: 'tiempo', segundos: 600 }, modificadores: [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')] } } }),
