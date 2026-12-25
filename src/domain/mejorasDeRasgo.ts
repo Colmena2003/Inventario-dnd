@@ -4,6 +4,7 @@
 // ha salido. Mismas piezas que efectosElegidos.ts y cada regla leída del compendio de su edición. Puro.
 
 import { ABREV_CAR } from './catalogo';
+import { SUBE_NIVEL } from './nivelEfectivo';
 import type { Edicion } from './ediciones';
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { alMenos1, conSuma, desventaja, efecto, ESTE_TURNO, estado, golpe, hastaTurno, marca, nota, primero, temporales, tiempo, ventaja } from './piezasRasgo';
@@ -230,7 +231,59 @@ export const REGLAS_MEJORA: Regla[] = [
     ],
   },
 
+  // ── Bardo ──
+  {
+    // «When a creature adds one of your Bardic Inspiration dice… and the roll fails, the creature can keep the Bardic Inspiration die»
+    nombre: /^unfailing inspiration$/, ed: '2014', usos: SIN_USOS,
+    pon: ({ inspiracion }) => ({ lema: `Ha sumado tu inspiración y ha fallado: conserva el 1${inspiracion}`, objetivos: 'aliado', cambio: `Conserva el 1${inspiracion}`, sinAccion: true, efecto: efecto('Inspiración bárdica', tiempo(10 * MINUTO), [nota(`Suma 1${inspiracion} a una prueba, ataque o salvación`)]) }),
+  },
+
+  // ── Druida y explorador ──
+  {
+    // «As a bonus action… teleport up to 60 feet… Alternatively, you can use your action to teleport one willing creature you touch up to 30 feet»
+    nombre: /^hidden paths$/, ed: '2014',
+    pon: ({ texto }) => [
+      { id: 'tu', texto: 'Teletransportarte', lema: 'Te teletransportas hasta 60 pies', objetivos: 'yo', recurso: 'adicional', descripcion: texto },
+      { id: 'otro', texto: 'Llevar a otro', lema: 'Tocas a alguien que quiera y se teletransporta hasta 30 pies', objetivos: 'otro', recurso: 'accion', teleporta: 30, descripcion: undefined },
+    ],
+  },
+  {
+    // «When you take the Attack action, you can teleport up to 10 feet before each attack»
+    nombre: /^distant strike$/, ed: '2014', usos: SIN_USOS,
+    pon: ({ texto }) => ({ lema: 'Antes de cada ataque: te teletransportas hasta 10 pies', objetivos: 'yo', sinAccion: true, descripcion: texto, pendiente: 'si atacas al menos a dos criaturas distintas, un ataque más contra una tercera.' }),
+  },
+  {
+    // [2014] «you can use a bonus action to command the beast to take the Dash, Disengage, or Help action»; [2024] «Dash, Disengage, Dodge, or Help action using its Bonus Action»
+    nombre: /^exceptional training$/, usos: SIN_USOS,
+    pon: ({ ed }) => [['correr', 'Correr'], ['destrabarse', 'Destrabarse'], ...(ed === '2024' ? [['esquivar', 'Esquivar']] : []), ['ayudar', 'Ayudar']].map(([id, texto]) => ({
+      id, texto, lema: ed === '2024' ? `Al dar una orden a tu bestia: además hace ${texto} con su acción adicional` : `Tu bestia no ataca: hace ${texto} en su turno`, objetivos: 'yo' as const, descripcion: undefined,
+      ...(ed === '2024' ? { sinAccion: true } : { recurso: 'adicional' as const }), pendiente: `pulsa ${texto} en su barra.`,
+    })),
+  },
+  {
+    // «You immediately learn whether the creature has any damage immunities, resistances, or vulnerabilities and what they are»
+    nombre: /^hunter's sense$/, ed: '2014',
+    pon: () => marca('Sabes qué daños le hacen menos, nada o más a quien ves a 60 pies', efecto("Hunter's Sense", { tipo: 'indefinida' }, []), { revela: true }),
+  },
+  {
+    // «you know whether that creature has any Immunities, Resistances, or Vulnerabilities, and if the creature has any, you know what they are»
+    nombre: /^know your enemy$/, ed: '2024',
+    pon: () => marca('Sabes las inmunidades, resistencias y vulnerabilidades de quien ves a 30 pies', efecto('Know Your Enemy', { tipo: 'indefinida' }, []), { revela: true }),
+  },
+
+  // ── Monje ──
+  {
+    // «Redirect Attack. When a creature misses you with a melee attack roll, you can spend 1 ki point as a reaction to cause that attack to hit one creature of your choice, other than the attacker… within 5 feet of you»
+    nombre: /^tipsy sway$/, ed: '2014', usos: SIN_USOS,
+    pon: () => ({ lema: 'Ha fallado contra ti cuerpo a cuerpo: ese ataque da a otro que tengas a 5 pies', objetivos: 'yo', recurso: 'reaccion', pendiente: 'el Máster tira el daño de ese ataque contra quien elijas, que no puede ser quien ataca.' }),
+  },
+
   // ── Mago ──
+  ...([[SUBE_NIVEL.encantamiento, 'Tu próximo encantamiento que admita más objetivos con un espacio mayor'], [SUBE_NIVEL.transmutacion, 'Tu próxima transmutación sin ataque ni salvación']] as const).map(([nombre, que]): Regla => ({
+    // [2024] «you can increase the spell's effective level by 1»: lo gasta el conjuro que lance (nivelEfectivo.ts)
+    nombre: new RegExp(`^${norm(nombre)}$`), ed: '2024', usos: ({ hj }) => ({ max: alMenos1(hj().mod.int), recarga: 'Descanso largo' }),
+    pon: () => ({ ...estado(`${nombre}: listo`, `${que} cuenta como de un nivel más`, ESTE_TURNO, [nota(`${que} cuenta como de un nivel más`)]), sinAccion: true }),
+  })),
   {
     // «teleport up to 30 feet… Alternatively, you can choose a space within range that is occupied by a Small or Medium creature… swapping places»; 60 pies con Distant Transposition
     nombre: /^benign transposition$/,

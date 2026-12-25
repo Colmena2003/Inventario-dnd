@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Ronda 62: Dispel Magic, Remove Curse y rasgos que solo dejaban texto.** `disipar.ts`: los dos conjuros gastaban el espacio y no hacían nada. Ahora se marca a uno y se acaban los conjuros que lleva
+  (`conjurosSobre`): solos hasta el nivel 3 o el del espacio, y los demás con su prueba contra 10 + nivel. Solo en él: a los demás les sigue. El nivel sale de la tarjeta del registro o de la ficha de quien lo
+  lanzó; si no se sabe, se dice. La prueba usa la hoja (`pruebaDeConjuro`), también en Counterspell 2014, con Improved Abjuration y Spell Breaker. `nivelEfectivo.ts`: Split Enchantment y Empowered
+  Transmutation (2024). Tactical Master, tres interruptores (`pasivas.ts`). `revela` en una opción: Hunter's Sense y Know Your Enemy 2024. Además Hidden Paths, Distant Strike, Exceptional Training, Unfailing
+  Inspiration y Tipsy Sway. A mano: acabar con el conjuro de un área o de un objeto, el turno perdido al acabar Haste, Dispel Magic como acción adicional (Spell Breaker) y Rage beyond Death. Sin SQL.
+
 - **2026-12-25 · Ronda 61: rasgos que mejoran a otro, y las tablas.** `mejorasDeRasgo.ts` (`REGLAS_MEJORA`), unos 27 rasgos de nivel 3 a 17 que solo dejaban su texto: Psionic Strike, Telekinetic Thrust y Adept,
   Team Tactics, Ferocious Charger, Ancestral Protectors, Master of Hexes, Order's Wrath, Thunderbolt Strike, Benign Transposition… `tabla` en una opción (`rasgosAuto.ts`): lo que sale es la fila de la tabla que
   lleva dentro el texto, y la tarjeta la enseña (Wild Magic Surge, Tales y Spirits from Beyond); con Controlled Chaos, Controlled Surge o Mystical Connection, dos tiradas que no se suman. `objetivosDeRasgo`: un

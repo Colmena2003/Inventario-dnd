@@ -3,6 +3,7 @@
 // esos tipos usan su propiedad de maestría. Cada tipo elegido es un rasgo de la ficha con `compendioId`
 // «maestria:<arma>». Qué tipo de arma es un objeto: su `armaBase` o, si no la tiene, su nombre («Longsword +1»).
 
+import { tacticaPuesta } from './pasivas';
 import { ARMAS } from './catalogo';
 import type { EleccionClase, EntradaClase, OpcionClase } from './compendio';
 import type { EfectoAtaque, HabilidadPj, Objeto, Personaje } from './tipos';
@@ -65,10 +66,10 @@ export function tipoDeArma(o: Pick<Objeto, 'nombre' | 'armaBase'>, tipos: Iterab
 }
 
 /** La propiedad de maestría que el personaje puede usar con este objeto, o null. */
-export function maestriaDeArma(p: Pick<Personaje, 'habilidades'>, o: Pick<Objeto, 'nombre' | 'armaBase'>): PropiedadMaestria | null {
+export function maestriaDeArma(p: Pick<Personaje, 'habilidades'> & Partial<Pick<Personaje, 'pasivas'>>, o: Pick<Objeto, 'nombre' | 'armaBase'>): PropiedadMaestria | null {
   const m = maestriasDe(p);
   const t = m.size ? tipoDeArma(o, m.keys()) : null;
-  return t ? m.get(t)! : null;
+  return t ? tacticaPuesta(p) ?? m.get(t)! : null;
 }
 
 /**

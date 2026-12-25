@@ -54,6 +54,7 @@ import { marcaUsado } from './piezasRasgo';
 import { norm } from './texto';
 import { escalarDadosRaza, separarUsosRaza, usosPorCompetenciaDe, usosRazaDe } from './usosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor, instancia, plantillaDe } from './actor';
+import type { Actor } from './actor';
 import { desafioNumero } from './fichaCriatura';
 import { ventajaContraCondicion } from './resistenciaMagica';
 import { tirarSalvacion, alSuperarDe } from './salvaciones';
@@ -187,6 +188,8 @@ export interface OpcionRasgo {
   gastaSuelto?: true;
   /** Da un turno entero ya (Strength before Death). */
   turnoDeMas?: true;
+  /** Dice las resistencias, inmunidades y vulnerabilidades de a quien marca, y se quedan escritas en la marca (Hunter's Sense). */
+  revela?: true;
   /** Acaba con ese efecto de conjuro (Cleansing Touch). */
   acaba?: { de: string; efectoId: string };
   /** [2014] Destroy Undead: quien falla con este valor de desafío o menos queda destruido. */
@@ -630,6 +633,15 @@ export function quedanDe(h: HabilidadPj, r: RecetaRasgo): number | null {
   return r.pagaForma ?? h.usos ?? h.usosMax ?? r.usos?.max ?? null;
 }
 
+/** Lo que se sabe de sus defensas. Una criatura «solo de vista» no trae sus datos al navegador del jugador: lo dice el Máster. */
+function defensasDe(e: Estado, a: Actor): string[] {
+  const ficha = a.tipo === 'personaje' ? undefined : e.instancias?.find((i) => i.id === a.id)?.criaturaId;
+  if (ficha && e.bestiario?.find((c) => c.id === ficha)?.acceso === 'limitado') return ['Sus defensas te las dice el Máster'];
+  const l = ([['Inmune a', a.inmunidades], ['Resiste', a.resistencias], ['Vulnerable a', a.vulnerabilidades]] as const)
+    .filter(([, xs]) => xs.length).map(([que, xs]) => `${que}: ${[...new Set(xs)].join(', ')}`);
+  return l.length ? l : ['Sin resistencias, inmunidades ni vulnerabilidades'];
+}
+
 /** Si ya no se puede usar por falta de usos. Lo que gasta espacios o no gasta nada no depende del contador. */
 export const agotado = (h: HabilidadPj, r: RecetaRasgo) =>
   !r.sinUso && !r.castigo && !r.opciones?.some((o) => o.accion === 'convertir' || o.coste === 0) && (quedanDe(h, r) ?? 1) < (r.id === 'texto' ? Math.min(...(r.opciones ?? [{}]).map((o: { coste?: number }) => o.coste ?? 1)) : 1);
@@ -941,17 +953,19 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   });
   const base = plantilla && !marcado ? nuevoEfecto() : undefined;
   const efecto = base && op?.trae && el.invoca ? conInvocada(base, el.invoca, h.nombre) : base;
-  let drenado = 0;
+  let drenado = 0, revelado = '';
   for (const marcado of marcados) {
     // Los golpes que añaden daño a quien ya se ha herido (Fire's Burn, Astral Spark): va directo, con sus resistencias
     const herida = op?.tambienDana ? ajustarDano(marcado, Math.max(0, cantidad - (op.dadoGolpe?.mas ?? 0)), op.tambienDana, true).dano
       : formula && tipoDados === 'dano' ? ajustarDano(marcado, cantidad, etiqueta, true).dano : 0;
     const quienEs = marcado.tipo === 'personaje' ? primerNombre(marcado.nombre) : marcado.nombre;
+    const sabe = op?.revela ? defensasDe(e, marcado) : undefined;
+    if (sabe) revelado = `${quienEs}. ${sabe.join('. ')}`;
     const cond = op?.condicion && !marcado.inmuneCondiciones?.some((x) => condicionDe(x) === condicionDe(op.condicion!)) ? op.condicion : undefined;
-    criaturas.push({ id: marcado.id, ...(cond ? { condicion: cond, detalle: { origen: p.id, fuente: h.nombre, desde: 0, ...(op!.duracionFallo ? { duracion: op!.duracionFallo } : {}) } } : {}), ...(plantilla ? { efecto: nuevoEfecto() } : {}), ...(herida ? { dano: herida } : {}) });
+    criaturas.push({ id: marcado.id, ...(cond ? { condicion: cond, detalle: { origen: p.id, fuente: h.nombre, desde: 0, ...(op!.duracionFallo ? { duracion: op!.duracionFallo } : {}) } } : {}), ...(plantilla ? { efecto: sabe ? { ...nuevoEfecto(), modificadores: sabe.map((texto) => ({ objetivo: 'nota' as const, texto })) } : nuevoEfecto() } : {}), ...(herida ? { dano: herida } : {}) });
     if (herida && op?.drena) drenado += herida;
     if (herida) golpes.push({ personajeId: marcado.id, nombre: quienEs, n: herida, pvAntes: marcado.pvActual, pvDespues: Math.max(0, marcado.pvActual - Math.max(0, herida - colchon(marcado))), pvMax: marcado.pvMax });
-    objetivosSalv.push({ personajeId: marcado.id, nombre: quienEs, cambios: [...(plantilla ? [plantilla.nombre] : []), ...(cond ? [cond] : []), ...(herida && op?.drena ? [`${primerNombre(p.nombre)} recupera ${herida} PV`] : []), ...(op?.resta && cantidad ? [`−${cantidad} a su próxima salvación`] : [])] });
+    objetivosSalv.push({ personajeId: marcado.id, nombre: quienEs, cambios: [...(sabe ?? (plantilla ? [plantilla.nombre] : [])), ...(cond ? [cond] : []), ...(herida && op?.drena ? [`${primerNombre(p.nombre)} recupera ${herida} PV`] : []), ...(op?.resta && cantidad ? [`−${cantidad} a su próxima salvación`] : [])] });
   }
   // Los demás a los que alcanza: a cada uno, lo mismo que al primero
   const vistasAliados: ResultadoObjetivo[] = [];
@@ -979,7 +993,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (repone) gastos.push(...textoRepone(p, repone));
   const conEtiqueta = formula ? `${formula}${etiqueta ? ` ${etiqueta}` : ''}` : undefined;
   const regala = op?.ataques && enTurnoDeCombate(e, p.id) ? `${op.ataques === 1 ? 'el siguiente ataque no gasta' : `los ${op.ataques} siguientes ataques no gastan`} la acción` : undefined;
-  const resumen = regala && !plantilla ? regala : marcado ? `${plantilla?.nombre ?? conEtiqueta ?? op!.texto} en ${marcados.length > 1 ? `${marcados.length} criaturas` : marcado.nombre}`
+  const resumen = revelado || (regala && !plantilla) ? revelado || regala! : marcado ? `${plantilla?.nombre ?? conEtiqueta ?? op!.texto} en ${marcados.length > 1 ? `${marcados.length} criaturas` : marcado.nombre}`
     : aliados.length ? `${op!.lema.split(';')[0]} (${aliados.length + 1})`
     : repone && !despues ? textoRepone(p, repone).join(', ').toLowerCase()
     : despues ? `${quien} recupera ${despues.despues - despues.antes} PV`

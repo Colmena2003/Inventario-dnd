@@ -218,7 +218,7 @@ export interface Levantarse {
 }
 
 /**
- * [5e, las dos ediciones] Levantarse del suelo cuesta la mitad de la velocidad (5 pies con Athlete u Order's Resilience). No se puede
+ * [5e, las dos ediciones] Levantarse del suelo cuesta la mitad de la velocidad (5 pies con Athlete, Order's Resilience o Tipsy Sway). No se puede
  * sin ese movimiento, con velocidad 0 o incapacitado. null si no está derribado.
  */
 export function levantarse(e: Estado, actorId: string, modo: Movimiento5e = 'caminar'): Levantarse | null {
@@ -226,7 +226,7 @@ export function levantarse(e: Estado, actorId: string, modo: Movimiento5e = 'cam
   const quitar = a?.condiciones.filter(esDerribado) ?? [];
   if (!a || !quitar.length) return null;
   const base = velocidadesDe(e, actorId).find((v) => v.modo === modo)?.pies ?? 0;
-  const atleta = e.personajes.find((p) => p.id === actorId)?.habilidades?.some((h) => /^(atleta|athlete|order's resilience)$/i.test(h.nombre.trim()));
+  const atleta = e.personajes.find((p) => p.id === actorId)?.habilidades?.some((h) => /^(atleta|athlete|order's resilience|tipsy sway)$/i.test(h.nombre.trim()));
   // [2024] Prone: «half your Speed (round down)»; [2014] «half your speed». Con 25, 12 pies: le quedan 13, que en casillas
   // de 5 son las mismas 2 casillas que da la regla (por eso el movimiento gastado se guarda en pies enteros, no de 5 en 5)
   const pies = atleta ? Math.min(5, base) : Math.floor(base / 2);

@@ -124,6 +124,8 @@ export interface ReglaConjuro {
   sacrificio?: true;
   /** Sus dados, si los del compendio juntan daños que no van a la vez (Esfera vitriólica: los 5d4 son del turno siguiente). */
   tiradas?: TiradaHab[];
+  /** Acaba con los conjuros que lleva el objetivo, o con sus maldiciones (disipar.ts). */
+  disipa?: 'conjuros' | 'maldiciones';
   /** Lo demás del conjuro que hay que cambiar: a quién va, el efecto que deja en quien lo lanza. */
   conjuro?: Partial<DatosConjuro>;
   /** Lo que queda por hacer a mano, en lugar de lo que decía el compendio; `null`, nada. */
@@ -393,6 +395,9 @@ const TABLA: Record<string, Entrada> = {
   },
   'call lightning': { tiradas: [dano('3d10', 'relámpago')], conjuro: { alcancePies: { tipo: 'distancia', pies: 120, area: { forma: 'esfera', pies: 5 } } }, queda: 'Si ya había tormenta, 1d10 más' },
   'conjure fey': { 2024: { tiradas: [ATAQUE, dano('3d12', 'psíquico', { modConjuros: true })], impacta: [{ condiciones: ['Asustado'], dura: 'inicio-tuyo' }], queda: null } },
+  // «Choose one creature, object, or magical effect within range»: sin nadie marcado, un área o un objeto, a mano
+  'dispel magic': { disipa: 'conjuros', conjuro: { objetivos: { tipo: 'enemigo', base: 1 } }, queda: null },
+  'remove curse': { disipa: 'maldiciones', queda: 'Un objeto maldito sigue maldito, pero deja de estar vinculado' },
   'conjure constructs': { 2024: { conjuro: { objetivos: { tipo: 'enemigo', base: 1 } }, queda: null } },
   'crown of stars': solo('Crown of Stars', 3600, [nota('Siete estrellas: con tu acción adicional lanzas una (4d12 radiante)')]),
   'delayed blast fireball': { tiradas: [dano('12d6', 'fuego')], queda: 'Suma 1d6 por cada turno tuyo que hayas esperado antes de que estalle' },
