@@ -44,7 +44,7 @@ const ARCANO: [number, number][] = [[11, 6], [13, 7], [15, 8], [17, 9]];
 export const CONJUROS_RASGO: ConjurosDeRasgo[] = [
   ...ARCANO.map(([nivel, n]) => ({ sub: 'clase:warlock-2024', rasgo: 'Mystic Arcanum', nivel, titulo: `Arcano místico (nivel ${n})`, car: 'car' as const, conjuros: [elige(1, [n], { clases: ['Brujo'] }, 'largo', 1)] })),
   ...ARCANO.map(([nivel, n]) => ({ sub: 'clase:warlock', rasgo: `Mystic Arcanum (${n}th level)`, nivel, titulo: `Arcano místico (nivel ${n})`, car: 'car' as const, conjuros: [elige(1, [n], { clases: ['Brujo'] }, 'largo', 1)] })),
-  // Conjuros insignia: dos de nivel 3 del libro, siempre preparados (y uno gratis por descanso: en su texto)
+  // Conjuros insignia: dos de nivel 3 del libro, siempre preparados (y cada uno gratis una vez por descanso: conjurosGratis.ts)
   { sub: 'clase:wizard', rasgo: 'Signature Spells', nivel: 20, titulo: 'Conjuros insignia', car: 'int', conjuros: [elige(2, [3], { clases: ['Mago'] }, 'preparado')] },
   { sub: 'clase:wizard-2024', rasgo: 'Signature Spells', nivel: 20, titulo: 'Conjuros insignia', car: 'int', conjuros: [elige(2, [3], { clases: ['Mago'] }, 'preparado')] },
   // Dominio de conjuros (18): uno de nivel 1 y otro de nivel 2 del libro, a voluntad a su nivel más bajo. En 2024, además,

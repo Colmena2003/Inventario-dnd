@@ -583,7 +583,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         )}
 
         {!sinForma && invoca && (
-          <ElegirInvocacion conjuro={hechizo.nombre} edicion={edicionPj(estado, p)} valor={traida} onValor={setTraida} rasgos={rasgosDeInvocador(p, edicionPj(estado, p), hechizo.nombre, hoja(estado, p), c.escuela, c.nivel > 0 && !c.innato)}
+          <ElegirInvocacion conjuro={hechizo.nombre} edicion={edicionPj(estado, p)} valor={traida} onValor={setTraida} rasgos={rasgosDeInvocador(p, edicionPj(estado, p), hechizo.nombre, hoja(estado, p), c.escuela, c.nivel > 0 && !c.innato && !opcion?.gratis)}
             datos={{ nivel: nivel || c.nivel, ataque: (bonosInv.ataque ?? 0) + (hoja(estado, p).condiciones.penD20 ?? 0), cd: bonosInv.cd ?? 10, competencia: hoja(estado, p).competencia.total, mod: bonosInv.mod ?? 0 }} />
         )}
 

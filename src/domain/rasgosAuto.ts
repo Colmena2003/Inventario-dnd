@@ -10,6 +10,7 @@ import { modsHabilidades } from './efectos';
 import { igualDatos } from './igual';
 import { recetaCasera } from './recetaCasera';
 import { modsDeCar, rasgoAlDia } from './rasgosCaseros';
+import { gratisAlDia } from './conjurosGratis';
 import { esRasgoForma, horasForma, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
 import { cambiarUsosForma } from './formasDruida';
 import { costeDeRasgo } from './circulosDruida';
@@ -1160,6 +1161,9 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
   const habilidades = p.habilidades!.map((h) => {
     // Hasta diciembre de 2026 estos rasgos salían con los usos de la Furia, como si fueran otra
     if (h.usosMax != null && /^rage (?:of the wilds|beyond death)$/.test(norm(h.nombre)) && !h.casero) { const { usosMax: _m, usos: _u, recarga: _r, ...resto } = h; cambia = true; return resto; }
+    // Lo que se gasta es su conjuro, que ya va en la ficha con sus usos (conjurosGratis.ts)
+    if (h.usosTexto && /^(?:refined reanimation|walker in dreams)$/.test(norm(h.nombre))) { const { usosMax: _m, usos: _u, recarga: _r, usosTexto: _t, ...resto } = h; cambia = true; return resto; }
+    if (h.conjuro && h.origen) { const x = gratisAlDia(p, h); if (x !== h) { cambia = true; return x; } }
     if (h.casero) { const x = rasgoAlDia(p, h, modsDeCar(p, modsHabilidades(p))); if (x.usosMax === h.usosMax && x.recarga === h.recarga && igualDatos(x.mecanicas, h.mecanicas)) return h; cambia = true; return x; }
     const dote = usosReglaDote(e, p, h);
     if (dote === null) return h;
