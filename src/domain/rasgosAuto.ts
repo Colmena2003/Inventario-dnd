@@ -42,6 +42,8 @@ import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turn
 import { cambiarSitio, conInvocada, invocadaDe } from './invocaciones';
 import { cambiarPv, estaMuerto } from './personajes';
 import { temporalesGanados } from './pasivasDote';
+import { danoFuria } from './golpesDeRasgo';
+import { rasgoDe } from './pasivasNivel';
 import { clasesDeRegla, ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { AccionPagada, Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Empuje, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
@@ -282,8 +284,6 @@ function usosFuria(n: number, ed: Edicion) {
   if (n >= 20 && ed === '2014') return 99;
   return n >= 17 ? 6 : n >= 12 ? 5 : n >= 6 ? 4 : n >= 3 ? 3 : 2;
 }
-/** [5e] Daño de Furia por nivel de bárbaro. */
-const danoFuria = (n: number) => (n >= 16 ? 4 : n >= 9 ? 3 : 2);
 
 /** [5e] La Furia suma daño solo con Fuerza: en 2014, cuerpo a cuerpo; en 2024, cualquier ataque (también lanzando). */
 function furia(n: number, ed: Edicion): PlantillaEfecto {
@@ -517,8 +517,11 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   // [5e] Ataque temerario (igual en 2014 y 2024): ventaja en sus ataques cuerpo a cuerpo con Fuerza este turno, y los
   // ataques contra él tienen ventaja hasta su próximo turno (apuntar.ts lo mira por el nombre del efecto)
   if (nombre.startsWith('ataque temerario') || nombre.startsWith('reckless attack')) {
+    // [SCAG] Reckless Abandon: «when you use Reckless Attack while raging, you also gain temporary hit points equal to your Constitution modifier»
+    const abandono = p.efectos?.some((x) => x.nombre === FURIA) && rasgoDe(p, /^reckless abandon$/);
     return {
       id: 'temerario', objetivos: 'yo', sinUso: true, usos: null,
+      ...(abandono ? { temporales: Math.max(1, hoja(e, p).mod.con) } : {}),
       lema: 'Ventaja en tus ataques cuerpo a cuerpo con Fuerza este turno; los ataques contra ti la tienen hasta tu próximo turno',
       efecto: {
         nombre: ATAQUE_TEMERARIO, duracion: { tipo: 'turno', momento: 'inicio' },
@@ -555,9 +558,11 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   }
   if (nombre === 'furia' || nombre === 'rage' || nombre.startsWith('furia ') || /^rage (?!of the (?:wilds|gods)|beyond death)/.test(nombre)) {
     const n = nivelDe(p, BARBARO) || nivelTotal(p);
+    // [2024] Vitality of the Tree: «When you activate your Rage, you gain a number of Temporary Hit Points equal to your Barbarian level»
+    const arbol = rasgoDe(p, /^vitality of the tree$/);
     return {
-      id: 'furia', objetivos: 'yo', efecto: furia(n, ed),
-      lema: `+${danoFuria(n)} al daño ${ed === '2014' ? 'cuerpo a cuerpo con Fuerza' : 'con Fuerza'}, resistencia a golpes físicos y ventaja en Fuerza durante 1 minuto. No se puede mantener concentración.`,
+      id: 'furia', objetivos: 'yo', efecto: furia(n, ed), ...(arbol ? { temporales: n } : {}),
+      lema: `+${danoFuria(n)} al daño ${ed === '2014' ? 'cuerpo a cuerpo con Fuerza' : 'con Fuerza'}, resistencia a golpes físicos y ventaja en Fuerza durante 1 minuto${arbol ? `, y ${n} PV temporales` : ''}. No se puede mantener concentración.`,
       // [5e] En 2024 el descanso corto devuelve un uso
       usos: { max: usosFuria(n, ed), recarga: ed === '2024' ? CORTO_DEVUELVE_UNO : 'Descanso largo' },
     };

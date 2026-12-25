@@ -463,9 +463,11 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
     gastos.push({ tipo: 'conjuro', habilidadId: h.id, nivel: h.conjuro.nivel });
   }
   const usado = marcaUsado(h.nombre, h.nombre);
-  if (auto?.porRonda && p.efectos?.some((x) => x.nombre === usado)) return null;
+  if ((auto?.porRonda || auto?.porFuria) && p.efectos?.some((x) => x.nombre === usado)) return null;
   const deja: Pick<UsoAtajo, 'deja'> = auto?.porRonda && enTurnoDeCombate(e, p.id)
-    ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: conTurno(hastaTurno('inicio'), e) } } } : {};
+    ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: conTurno(hastaTurno('inicio'), e) } } }
+    // «You can use this ability only once per rage»: la marca se va con la Furia
+    : auto?.porFuria ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: { tipo: 'indefinida' }, mientras: FURIA } } } : {};
   if (auto?.falta) {
     return { id: `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre}: impacta`, titulo: `${h.nombre}${auto.aviso ? ` (${auto.aviso})` : ''}`, ajuste: () => ({ tipo: 'impacta', falta: auto.falta! }), uso: { personajeId: p.id, gastos, ...deja } };
   }

@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · El daño que un rasgo suma al golpe** (repaso general, ronda 53, sin SQL)
+- **Salen en la tarjeta del golpe** («+ 1d8 radiante», `golpesDeRasgo.ts`): Divine Strike (los 9 dominios de 2014), Blessed Strikes (2014 y 2024), Elemental Fury, Divine Fury (2014 y 2024), Frenzy 2024, Dreadful Strikes (2014 y 2024), Frigid Explorer, Genie's Wrath, Dread Ambusher 2014, Circle of Mortality 2024, Ancient Might, Body of the Astral Self, Elemental Epitome, Assassinate 2024 y Grave Touched. Lifedrinker de 2014 suma siempre con el arma del pacto.
+- **Una vez por turno de verdad:** al sumarlo en combate deja su marca y no se vuelve a ofrecer (`marcasDeExtras`); también el Ataque furtivo, Colossus Slayer y los demás. Si el tipo se elige, se suma uno (`grupo`).
+- **Arreglado:** los daños de marca que se eligen (Favored Foe) no se ofrecían nunca. Con ellos van Slayer's Prey y Planar Warrior.
+- **En la barra y con efecto:** Brutal Strike (los cuatro efectos y 2d10 al 17), Arcane Jolt (4d6 al 15), Gathered Swarm con Mighty Swarm, Elemental Cleaver (2d6 al 14) y Arms of the Astral Self, que no dejaba su estado. Antes estaban fijos en `opcionesUso.ts`, sin crecer con el nivel.
+- **Furia:** alcance de Giant's Havoc y Demiurgic Colossus, y su bono al lanzar; Battering Roots; Mindless Rage; Fanatical Focus; PV temporales de Vitality of the Tree y Reckless Abandon. Además, Chemical Mastery y los PV temporales de Restorative Reagents.
+- **A mano:** Blessed Strikes de 2014 y Circle of Mortality con conjuros, el tipo de daño del arma imbuida, el segundo efecto de Brutal Strike al 17, Life-Giving Force, Instinctive Pounce y el daño doble de Death Strike.
+
 **2026-12-26 · Rasgos que solo dejaban su texto** (repaso general, ronda 52, sin SQL)
 - De 567 rasgos de clase con botón a nivel 20, 168 decían «deja su texto en el registro». Quedan unos 75: los que piden hablar con el Máster (telepatía, detectar, ilusiones) y los de «a mano».
 - **En la barra y con efecto** (`efectosSueltos.ts`): Experimental Elixir, The Third Eye, Spirit Totem, Strength of the Grave y Power of Shadow, Soul of Artifice, Insightful Fighting, Eye for Detail, Fast Hands, Tempestuous Magic, Skirmisher, Wings Unfurled, Adjust Density, Blessing of the Forge, Clockwork Cavalcade, Telekinetic Movement, Master Transmuter, Frenzy de 2014 y Arcane Charge.

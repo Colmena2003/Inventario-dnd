@@ -277,6 +277,8 @@ export interface ContraMarcado {
   critico?: number;
   /** Daño de más: «5», «1d6». Con `condicion`, se elige al tirarlo («una vez por turno»). */
   dano?: string;
+  /** Su tipo; sin él, el del arma. */
+  tipoDano?: string;
   condicion?: string;
   /** El marcado tiene desventaja contra quien lo marcó. */
   desventajaSuya?: true;

@@ -90,7 +90,11 @@ const PASIVAS: Pasiva[] = [
   { nombre: /^(?:aspecto de lo salvaje|aspect of the wilds): (?:owl|buho)$/, mods: ({ vision }) => { const ya = vision(); return [ya ? { objetivo: 'sentido:oscuridad', valor: ya + 60, fijar: true } : { objetivo: 'sentido:oscuridad', valor: 60 }]; } },
   { nombre: /^(?:aspecto de lo salvaje|aspect of the wilds): (?:panther|pantera)$/, mods: () => [{ objetivo: 'vel:trepar', texto: 'caminar' }] },
   { nombre: /^(?:aspecto de lo salvaje|aspect of the wilds): salmon$/, mods: () => [{ objetivo: 'vel:nadar', texto: 'caminar' }] },
-  { nombre: /^demiurgic colossus$/, mods: ({ activo }) => (activo(FURIA) ? [nota('En Furia: +10 pies de alcance y tamaño Grande o Enorme')] : []) },
+  // El alcance de más ya lo cuenta la hoja (golpesDeRasgo.ts)
+  { nombre: /^demiurgic colossus$/, mods: ({ activo }) => (activo(FURIA) ? [nota('En Furia: tamaño Grande o Enorme, si cabe')] : []) },
+  // [2014 y 2024] «You have Immunity to the Charmed and Frightened conditions while your Rage is active»
+  { nombre: /^mindless rage$/, mods: ({ activo }) => (activo(FURIA) ? inmuneA('hechizado', 'asustado') : []) },
+  { nombre: /^chemical mastery$/, mods: () => [...resiste('ácido', 'veneno'), ...inmuneA('envenenado')] },
 ];
 
 const deClase = (h: Pick<HabilidadPj, 'tipo' | 'conjuro'>) => !h.conjuro && h.tipo !== 'raza' && h.tipo !== 'dote';

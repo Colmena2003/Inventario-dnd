@@ -23,7 +23,8 @@ import { sinModificador } from '../domain/otroAtaque';
 import { primerNombre } from '../domain/reglas';
 import { edicionPj } from '../domain/ediciones';
 import { pasivaActiva } from '../domain/pasivas';
-import { danoDeMarcas } from '../domain/marcas';
+import { marcasDeExtras } from '../domain/furtivo';
+import { conMarcas, danoDeMarcas } from '../domain/marcas';
 import type { Estado, OtroAtaque, Personaje, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { useCofre, type ExtraTirada } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -54,12 +55,6 @@ export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueA
   if (!p || !o) return null;
   const a = hoja(e, p).ataques.find((x) => x.objeto.id === o.id && x.ranura === r.ranura && x.indice === r.indice) ?? ataqueDeObjeto(e, p, o);
   return a ? { p, a: r.sinMod ? sinModificador(a) : a } : null;
-}
-
-/** El arma con el daño de las marcas que su dueño puso al objetivo (Marca del cazador, Maleficio): marcas.ts. */
-export function conMarcas(e: Estado, p: Personaje, a: AtaqueArma, objetivoId: string | undefined): AtaqueArma {
-  const m = danoDeMarcas(e, p.id, objetivoId, true);
-  return m.length ? { ...a, extras: [...a.extras, ...m] } : a;
 }
 
 /** El daño de un ataque de conjuro o de rasgo con el de las marcas que no piden arma (Maleficio). */
@@ -134,7 +129,7 @@ const notaAjuste = (aj: AjusteDados) => (aj.caras === 20 ? notaAjusteD20(aj) : a
 
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
-  const { estado, tirarYAnotar, atacarConArma, gastarRecurso, usarHabilidad } = useCofre();
+  const { estado, tirarYAnotar, atacarConArma, gastarRecurso, usarHabilidad, aplicarEfecto } = useCofre();
   const avisar = useAvisar();
   // El ajuste de dados (Armas a dos manos) lo aplica crearTirada al sacar los números; en el motivo queda dicho
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({
@@ -172,12 +167,14 @@ export function useTirarArma() {
       // Lo que suman las marcas que puso al objetivo de ese ataque (Marca del cazador, Maleficio)
       const previa = respondeA ? (estado.registro ?? []).find((x) => x.id === respondeA) : undefined;
       const suya = previa?.tipo === 'tirada' && previa.ataque?.sinMod ? sinModificador(a) : a;
-      const prep = tiradaDano(conMarcas(estado, p, suya, objetivoDeEntrada(estado, respondeA)), { ...opciones, mesa: reglasMesaDe(estado).critico });
+      const marcada = conMarcas(estado, p.id, suya, objetivoDeEntrada(estado, respondeA));
+      const prep = tiradaDano(marcada, { ...opciones, mesa: reglasMesaDe(estado).critico });
       if (!prep) { avisar(`${a.objeto.nombre} hace un daño fijo de ${a.dano}`); return false; }
       criticos.delete(k);
       ultimoAtaque.delete(k);
       const extras = extrasCondicionales(a), cargas = (opciones.condicionales ?? []).filter((i) => extras[i]?.condicion === CONDICION_CARGA).length;
       if (cargas) usarHabilidad(p.id, idCargasGolpe(a.objeto.id), -cargas);
+      for (const ef of marcasDeExtras(estado, p.id, marcada, opciones.condicionales ?? [])) aplicarEfecto([p.id], ef);
       // El dibujo del arma sale en el mensaje (el golpe desarmado no tiene)
       void tirarYAnotar(tirada(p, prep), { ...(respondeA ? { respondeA } : {}), ...(a.objeto.id !== ID_DESARMADO && !a.objeto.id.startsWith(PREFIJO_NATURAL) ? { objetoId: a.objeto.id } : {}) });
       return true;
