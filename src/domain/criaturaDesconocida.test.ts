@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { actorDe } from './actor';
-import { camposNombreOculto, prepararInstancias } from './encuentro';
+import { camposNombreOculto, prepararInstancias, sinNombresOcultos } from './encuentro';
 import { fichasParaVer } from './fichasVista';
 import { migrar } from './objetos';
 import type { Criatura, Estado } from './tipos';
@@ -106,5 +106,27 @@ describe('criatura desconocida', () => {
 
   it('un número de desconocida que no es entero no se acepta', () => {
     expect(() => hacer(preparada(), { tipo: 'editar-instancia', instanciaId: 'i:0', campos: { desconocida: 1.5 } })).toThrow(/entero/);
+  });
+});
+
+describe('lo que el Máster tiene escondido sale en el registro como «Criatura desconocida» (la dueña, 2026-12-25)', () => {
+  it('una bola de fuego que da a una escondida no dice a quién: solo cambia el nombre con el que se prepara', () => {
+    const e = preparada();
+    // El lobo 2 con la ficha escondida y el 3 con la instancia escondida; el 1, a la vista
+    const conOcultas: Estado = {
+      ...e,
+      fichas: e.fichas!.map((f) => (f.id === 'l2' ? { ...f, oculta: true } : f)),
+      instancias: e.instancias!.map((i) => (i.id === 'i:2' ? { ...i, oculta: true } : i)),
+    };
+    const vista = sinNombresOcultos(conOcultas);
+    expect(actorDe(vista, 'i:0')?.nombre).toBe('Lobo 1');
+    expect(actorDe(vista, 'i:1')?.nombre).toBe('Criatura desconocida');
+    expect(actorDe(vista, 'i:2')?.nombre).toBe('Criatura desconocida');
+    // Lo demás, igual (los PV, sus fichas); y sin nada escondido, el mismo estado
+    expect(actorDe(vista, 'i:1')?.pvActual).toBe(actorDe(conOcultas, 'i:1')?.pvActual);
+    expect(sinNombresOcultos(e)).toBe(e);
+    // La que ya tiene el nombre escondido sigue con su número
+    const desconocida = cambiarNombre(conOcultas, 'i:1', true);
+    expect(actorDe(sinNombresOcultos(desconocida), 'i:1')?.nombre).toMatch(/^Criatura desconocida \d/);
   });
 });

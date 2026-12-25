@@ -116,17 +116,28 @@ export function tapadoEn(n: Niebla | null | undefined, x: number, y: number): bo
   return !!n.tapada;
 }
 
+/** Puntos por lado que se miran en cada casilla de una ficha: con 5, basta que asome una décima de casilla. */
+export const MUESTRAS_CASILLA = 5;
+
 /**
- * ¿Ve el jugador una ficha de `ancho` × `alto` casillas con la esquina en (x, y)? Sí si alguna de sus casillas tiene el
- * centro a la vista: una ficha que asoma por el borde de la niebla se ve entera (así nadie habla con medio ogro).
+ * ¿Cumple `f` algún punto de la ficha de `ancho` × `alto` casillas con la esquina en (x, y)? Se mira una rejilla de
+ * puntos repartidos por toda la ficha (no solo el centro de cada casilla), así una ficha que asoma un trozo cuenta.
+ */
+export function algunPuntoDeFicha(x: number, y: number, tam: { ancho: number; alto: number }, f: (px: number, py: number) => boolean): boolean {
+  const paso = Math.min(1, tam.ancho, tam.alto) / MUESTRAS_CASILLA;
+  const nx = Math.max(1, Math.round(tam.ancho / paso)), ny = Math.max(1, Math.round(tam.alto / paso));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (f(x + (i + 0.5) * paso, y + (j + 0.5) * paso)) return true;
+  return false;
+}
+
+/**
+ * ¿Ve el jugador una ficha de `ancho` × `alto` casillas con la esquina en (x, y)? Sí en cuanto asoma un trozo de la niebla
+ * (una décima de casilla basta): desde ese momento se puede usar. Lo que sigue tapado no se le pinta (el velo de
+ * CapaFichas.tsx, con `mascaraVisible`): la ficha se va descubriendo a medida que se destapa.
  */
 export function asomaDeLaNiebla(n: Niebla | null | undefined, x: number, y: number, tam: { ancho: number; alto: number } = { ancho: 1, alto: 1 }): boolean {
   if (!hayNiebla(n)) return true;
-  const paso = Math.min(1, tam.ancho, tam.alto);
-  for (let cy = y + paso / 2; cy < y + tam.alto; cy += paso) {
-    for (let cx = x + paso / 2; cx < x + tam.ancho; cx += paso) if (!tapadoEn(n, cx, cy)) return true;
-  }
-  return false;
+  return algunPuntoDeFicha(x, y, tam, (px, py) => !tapadoEn(n, px, py));
 }
 
 type Zona = { x: number; y: number; ancho: number; alto: number };

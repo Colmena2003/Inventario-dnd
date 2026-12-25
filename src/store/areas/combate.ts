@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { ataqueLanzado, marcarLanzado } from '../ataquesPropios';
 import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
 import { motivoAccion } from '../../domain/acciones';
-import { prepararInstancias, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
+import { prepararInstancias, sinNombresOcultos, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
 import { prepararIniciativa, puestoConDados, puestoFijo, type OpcionesTirada } from '../../domain/iniciativa';
 import { ajustar, intercambiar, quitarAjuste, repetir, textoDetalle } from '../../domain/iniciativaDetalle';
 import { instancia } from '../../domain/actor';
@@ -431,7 +431,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       // Basta con poder manejar a quien lanza: el conjuro sí cambia a sus objetivos, aunque sean de otro jugador
       const sin = b.mirar ? mirando() : b.sinPermiso({ personajeId: el.lanzadorId });
       if (sin) return { ok: false as const, motivo: sin };
-      const r = prepararLanzamiento(estado, el);
+      // Lo que el Máster tiene escondido sale en el registro como «Criatura desconocida»
+      const r = prepararLanzamiento(sinNombresOcultos(estado), el);
       if (!r.ok) return r;
       const { plan } = r;
       const p = estado.personajes.find((x) => x.id === plan.lanzadorId)!;
@@ -462,7 +463,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const m = b.mirar ? mirando() : b.sinPermiso(personajeId ? { personajeId } : {});
       if (m) { avisarPermiso(m); return; }
       const p = estado.personajes.find((x) => x.id === personajeId);
-      const plan = prepararDanoConjuro(estado, { quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p) }, d);
+      const plan = prepararDanoConjuro(sinNombresOcultos(estado), { quien: p?.id ?? QUIEN_DM, nombre: p ? primerNombre(p.nombre) : 'DM', estilo: estiloDe(p) }, d);
       const entradas = plan.tiradas.map(({ tirada }, i) => crearEntrada({
         autor: tirada.nombre, quien: tirada.quien, tipo: 'tirada', tirada, respondeA: entradaId,
         ...(i === plan.tiradas.length - 1 && plan.nota ? { nota: plan.nota } : {}), ...(i === plan.tiradas.length - 1 && plan.golpes.length ? { golpes: plan.golpes } : {}),
@@ -488,7 +489,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const ef = a?.efectos.find((x) => x.id === efectoId);
       if (!a || !ef?.area) return 'Esa área ya no está';
       const ids = dentroDeArea(estado, actorId, ef.area, reglasMesaDe(estado).plantillas);
-      const r = prepararRepeticion(estado, ef, ids);
+      const r = prepararRepeticion(sinNombresOcultos(estado), ef, ids);
       if (!r) return 'Esa área ya no está';
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
@@ -598,7 +599,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (m) { avisarPermiso(m); return m; }
       if (!aplicar) return b.hacer(base, { avisar: true });
       const ef = actorDe(estado, x.lanzadorId)?.efectos.find((y) => y.id === x.efectoId);
-      const r = ef && prepararRepeticion(estado, x.pies ? conPies(ef, x.pies) : ef, x.tabla && ef.area ? dentroDeArea(estado, x.actorId, ef.area, reglasMesaDe(estado).plantillas) : [x.actorId], undefined, x.clave.endsWith(CLAVE_FIN));
+      const r = ef && prepararRepeticion(sinNombresOcultos(estado), x.pies ? conPies(ef, x.pies) : ef, x.tabla && ef.area ? dentroDeArea(estado, x.actorId, ef.area, reglasMesaDe(estado).plantillas) : [x.actorId], undefined, x.clave.endsWith(CLAVE_FIN));
       if (!r) return 'Esa área ya no está';
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
