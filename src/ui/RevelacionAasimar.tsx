@@ -46,7 +46,7 @@ export function DialogoRevelacion({ p, h, receta, onCerrar }: { p: Personaje; h:
   const usar = (o: OpcionRasgo, criaturas?: string[]) => {
     const r = usarRasgo({ personajeId: p.id, habilidadId: h.id, opcion: o.id, ...(criaturas?.length ? { criaturas } : {}) });
     if (!r.ok) { avisar(r.motivo, true); return; }
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     avisar(r.texto);
     onCerrar();
   };

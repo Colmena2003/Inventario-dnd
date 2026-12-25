@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · La Mesa en el móvil y el daño que lanza el Máster** (repaso general, ronda 43, sin SQL)
+- Al Máster no le salía «Tirar el daño» sobre la barra si lanzaba por un personaje o repetía un área suya: solo en el registro. `marcarLanzado`
+  (`store/ataquesPropios.ts`) apunta también conjuros, rasgos y áreas.
+- **Registro:** lo que se abre solo tras lanzar o usar algo pasa por `chat.ensenar()`, que en la Mesa de un móvil no lo abre (ocupaba toda la pantalla).
+- Móvil en vertical: los iconos de estado iban encima del botón de la acción; ahora, en su fila. La tira de lanzar se apilaba en tres pisos en
+  tableta. Avisos y cartel del área, por debajo de la iniciativa y de los mandos del Máster.
+- Mirados sin fallos, en vertical y apaisado, los cajones del Máster (pinceles, escenas, criaturas, botín, más, vista y ajustes). Con Chromium a esos tamaños, no con un teléfono.
+
 **2026-12-26 · Cuatro conjuros que se resolvían a mano** (repaso general, ronda 42, sin SQL)
 - **Melf's Acid Arrow** ofrece la mitad del daño al fallar (`falloMitad`), con lo que suba el espacio. **Goodberry** deja diez bayas con su botón (acción en 2014,
   adicional en 2024). **Guardian of Faith** tiene su zona: avisa a los enemigos que se acercan a 10 pies (y en 2024, a los que empiezan ahí su turno).

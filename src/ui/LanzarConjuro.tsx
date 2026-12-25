@@ -292,7 +292,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     const r = criatura ? criatura.lanzar(el) : lanzarHechizo(el, gasto && !gastaSi ? { sinGasto: true } : {});
     if (!r.ok) { avisar(r.motivo, true); return; }
     // En el tablero, los pasos de un ataque (¿impacta?, el daño, aplicarlo) salen encima de la barra: no hace falta el registro
-    if (!chat.abierto && !(pedirArea && esAtaque)) chat.abrir('registro');
+    if (!(pedirArea && esAtaque)) chat.ensenar();
     avisar(r.texto);
     onCerrar();
   };
@@ -376,7 +376,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     const ids = mantiene.map((x) => x.id);
     const m = cambiarForma(p.id, Object.fromEntries(ids.flatMap((id) => (formas[id] ? [[id, formas[id]]] : []))), gasto && !gastaSi ? { sinGasto: true } : {});
     if (m) { avisar(m, true); return; }
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     onCerrar();
   };
 

@@ -111,7 +111,7 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
     } else {
       escribir({ tipo: 'habilidad', habilidad, autor, quien: p.id });
     }
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     avisar(`${h.nombre}: enviado al registro`);
   };
   const gastar = (h: HabilidadPj, delta: number) => {
@@ -137,7 +137,7 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
       coste: [h.coste, o.nivel && o.nivel !== h.conjuro?.nivel ? `lanzado a nivel ${o.nivel}` : '', o.pacto ? 'magia del pacto' : '', o.ritual ? 'como ritual' : '', o.gratis || o.dote === 'ritual' ? 'sin espacio' : '', o.dote === 'marca' ? 'espacio de su marca' : ''].filter(Boolean).join(' · '),
     };
     escribir({ tipo: 'habilidad', habilidad: tarjetaDe(conNivel, bonos), autor: primerNombre(p.nombre), quien: p.id });
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     avisar(o.nivel && !o.ritual && !o.innato && !o.gratis && !o.dote ? `${h.nombre}: gastado un espacio ${o.pacto ? 'de pacto' : `de nivel ${o.nivel}`}` : `${h.nombre}: lanzado`);
   };
   const ponerEfecto = (h: HabilidadPj) => {

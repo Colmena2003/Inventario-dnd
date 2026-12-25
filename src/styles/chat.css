@@ -301,7 +301,12 @@
 .lz-tira .lz-espacios .lz-sin b { font-size: 16px; }
 .lz-tira .lz-meta { padding: 0; max-width: 300px; }
 .lz-tira-bot { display: flex; align-items: center; gap: 6px; }
-.mesa-tv.compacta .lz-tira { flex-wrap: wrap; gap: 8px; bottom: calc(var(--barra) + 48px); }
+/* width: puesta en el 50 %, sin esto solo dispone de media pantalla y se apilaba en tres pisos encima de las fichas */
+.mesa-tv.compacta .lz-tira { flex-wrap: wrap; gap: 8px; width: max-content; left: calc(50% + var(--riel) / 2 + 18px); max-width: calc(100% - var(--riel) - 84px); bottom: calc(var(--barra) + 66px); }
+.mesa-tv.compacta .lz-tira-que { flex: 1 1 220px; }
+/* Móvil en vertical: a la derecha del riel, el icono y el nombre arriba y los espacios debajo, por encima de la cresta */
+.mesa-tv.estrecha .lz-tira { left: calc(var(--riel) + 6px); right: 8px; width: auto; max-width: none; translate: none; }
+.mesa-tv.estrecha .lz-tira-que { flex: 1 1 0; }
 /* Móvil apaisado: pegada a la barra y a la izquierda de la cresta, para no tapar las fichas del centro */
 .mesa-tv.compacta.apaisada .lz-tira { left: calc(var(--riel) + 8px); bottom: calc(var(--barra) + 6px); max-width: calc(100% - var(--riel) - 440px); translate: none; flex-wrap: nowrap; z-index: 7; }
 

@@ -1,4 +1,4 @@
-// Los ataques (de arma o de conjuro) tirados desde este navegador. La Mesa los usa para dos cosas: confirmar solo si
+// Los ataques, conjuros y áreas tirados desde este navegador. La Mesa los usa para dos cosas: confirmar solo si
 // impactan cuando se conoce la CA (ui/mesa/apuntarMesa.tsx, ResolverAtaques) y saber cuáles le toca seguir al Máster,
 // que ataca por cualquiera (ui/mesa/SiguePaso.tsx).
 
@@ -12,6 +12,8 @@ export function ataqueLanzado(id: string, conObjetivo: boolean) {
   aqui.add(id);
   if (conObjetivo) { porResolver.add(id); resolver?.(id); }
 }
+/** Un conjuro, un rasgo o un área lanzados desde aquí: al Máster, que lanza por cualquiera, también le toca tirar su daño. */
+export const marcarLanzado = <T extends { id: string }>(x: T): T => { aqui.add(x.id); return x; };
 export const lanzadoAqui = (id: string) => aqui.has(id);
 
 /** Quien los resuelve (la capa de fichas, una vez). Devuelve cómo dejar de hacerlo. */
