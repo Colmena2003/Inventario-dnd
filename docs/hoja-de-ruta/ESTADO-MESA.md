@@ -56,6 +56,19 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Niebla y oscuridad «naturales» y conjuros que no delatan** (rama `cofre/niebla-natural`, sin SQL; encargo de la dueña).
+  Antes, una ficha se veía o no según el **centro** de cada casilla: con media ficha en la niebla desaparecía entera, un punto de niebla
+  en el centro la escondía, y con la visión una ficha medio a oscuras salía entera y brillante. Ahora `algunPuntoDeFicha` (`niebla.ts`)
+  mira 5×5 puntos por casilla: basta una décima a la vista (`asomaDeLaNiebla`, `fichaVista` en `vision.ts`) y desde ahí se puede usar.
+  Lo que sigue tapado no se pinta: al velo de la niebla (`mascaraVisible`) se suma el de la visión (`mascaraVision`, `visionMesa.ts`:
+  lo que ve cada ojo sin muros, con luz, visión en la oscuridad, vista ciega y vibración), anidados en `CapaFichas.tsx` (`velos`).
+  Conjuros de área: el cartel «N criaturas dentro» y el diálogo solo cuentan y ofrecen lo que se ve (`cuantosVe` en `AreaMesa.tsx`,
+  `laVe` en `LanzarConjuro.tsx`); el área sigue dando a todos (decisión de la dueña) y lo que el Máster tiene escondido (ficha o
+  instancia `oculta`) sale en el registro y en los dados como «Criatura desconocida» (`sinNombresOcultos`, `encuentro.ts`, usado al
+  preparar lanzamiento, daño, repeticiones y salvaciones pendientes). La rueda pulsada mueve el mapa al colocar un área (antes
+  `AreaMesa` se comía el `pointerdown`). Pruebas: `niebla.test.ts`, `vision.test.ts`, `visionMesa.test.ts`, `criaturaDesconocida.test.ts`.
+  Queda: el Máster también lee «Criatura desconocida» en esas líneas del registro; los ataques sueltos (no de área) no se han tocado.
+
 - **2026-12-25 · Criatura desconocida.** Menú de la ficha (Máster): «Esconder su nombre» / «Revelar su nombre». La instancia pasa a llamarse
   «Criatura desconocida N» (`camposNombreOculto`, `encuentro.ts`; campo `desconocida` con su N) y ese nombre sale solo en el mapa, la iniciativa, el chat y la barra.
   No se guarda el de verdad: al revelar vuelve el de su plantilla con su `numero` (`nombreRevelado`), así que no hace falta esconder un campo en el servidor.

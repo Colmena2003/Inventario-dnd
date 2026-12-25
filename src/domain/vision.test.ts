@@ -114,6 +114,16 @@ describe('lo que ve cada uno', () => {
     expect(fichaVista(c, x, { x: 12, y: 15 }, { ancho: 1, alto: 1 })).toBe(true);
     expect(fichaVista(c, x, { x: 12, y: 15 }, { ancho: 1, alto: 1 }, false)).toBe(false);
   });
+
+  it('una ficha medio iluminada se ve aunque tenga el centro a oscuras (encargo de la dueña, 2026-12-25)', () => {
+    const o = { x: 2.5, y: 2.5 };
+    // Una antorcha de 6 casillas en el ojo, de noche: su borde corta la ficha en (8,2; 2) y le deja el centro a oscuras
+    const l = { id: 't', o, brillante: 2, tenue: 6, zona: poligonoVisible(o, [], 'luz', caja, 6) };
+    const c: Campo = { ambiente: 'oscuridad', luces: [l], ojos: [ojoEn(o, [])] };
+    expect(vistoEn(c, {}, { x: 8.7, y: 2.5 })).toBe('no');
+    expect(fichaVista(c, {}, { x: 8.2, y: 2 }, { ancho: 1, alto: 1 })).toBe(true);
+    expect(fichaVista(c, {}, { x: 12, y: 2 }, { ancho: 1, alto: 1 })).toBe(false);
+  });
 });
 
 describe('visión con la campaña de verdad', () => {

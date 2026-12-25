@@ -5,7 +5,7 @@ import { fichasParaVer } from './fichasVista';
 import type { Muro } from './muros';
 import { migrar } from './objetos';
 import type { Estado } from './tipos';
-import { campoMesa, casillasVistas, cruzaMuro, juntarExploradas, mismoCampo, recortarCono, recortarRadio, veA, veloExplorado, visionDe } from './visionMesa';
+import { campoMesa, casillasVistas, cruzaMuro, juntarExploradas, mascaraVision, mismoCampo, recortarCono, recortarRadio, veA, veloExplorado, visionDe } from './visionMesa';
 import { contraObjetivo } from './apuntar';
 import { aLaVistaDe } from './esconderse';
 import { fichasVivas } from './fichas';
@@ -215,5 +215,25 @@ describe('visión en la mesa: quién ve a quién, para las reglas', () => {
 
   it('esconderse: sin la visión encendida no se avisa de nadie', () => {
     expect(aLaVistaDe(base, aldric.id)).toEqual([]);
+  });
+});
+
+describe('la máscara de lo que ve un jugador (fichas medio a oscuras)', () => {
+  const g = { px: 50, ox: 0, oy: 0 }, mundo = { ancho: 1000, alto: 1000 };
+  const ojo = { actorId: 'a', o: { x: 2, y: 2 }, vista: [0, 0, 10, 0, 10, 10, 0, 10], temblor: 0 };
+  it('de día deja ver todo lo que alcanzan los ojos, recortado por los muros', () => {
+    const svg = mascaraVision({ ambiente: 'brillante', luces: [], ojos: [ojo] }, g, mundo, 100);
+    expect(svg).toContain('<clipPath id="v0"');
+    expect(svg).toMatch(/<g clip-path="url\(#v0\)"><rect [^>]*fill="white"\/><\/g>/);
+  });
+  it('de noche, solo las luces, la visión en la oscuridad y el sentido de la vibración', () => {
+    const luz = { id: 'l', o: { x: 2, y: 2 }, brillante: 1, tenue: 2, zona: [0, 0, 4, 0, 4, 4, 0, 4] };
+    const svg = mascaraVision({ ambiente: 'oscuridad', luces: [luz], ojos: [{ ...ojo, oscuridad: [1, 1, 3, 1, 3, 3], temblor: 3 }] }, g, mundo, 100);
+    expect(svg).not.toMatch(/<g clip-path="url\(#v0\)"><rect/);
+    expect(svg).toContain('<polygon points="0 0 200 0 200 200 0 200" fill="white"/>');
+    expect(svg).toContain('<polygon points="50 50 150 50 150 150" fill="white"/>');
+    expect(svg).toContain('<circle cx="100" cy="100" r="150" fill="white"/>');
+    // Sin ojos, no ve nada
+    expect(mascaraVision({ ambiente: 'oscuridad', luces: [luz], ojos: [] }, g, mundo, 100)).not.toContain('fill="white"/></g>');
   });
 });
