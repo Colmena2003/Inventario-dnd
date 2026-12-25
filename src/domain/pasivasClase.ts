@@ -207,6 +207,18 @@ export function furtivoDe(p: Pick<Personaje, 'habilidades' | 'clases'>): { dado:
 }
 
 export const CONDICION_FURTIVO = 'Ataque furtivo (una vez por turno)';
+/** El Ataque furtivo con el que además se paga un Golpe astuto: se ofrece cuando se cumple el furtivo, y se suma uno o el otro. */
+export const CONDICION_ASTUTO = 'Ataque furtivo con Golpe astuto (una vez por turno)';
+/**
+ * [2024] Cunning Strike: «the number of Sneak Attack damage dice you must forgo… You remove the die before rolling». 1 dado desde el 5;
+ * 2 con dos efectos (nivel 11, Improved Cunning Strike) o Daze; 3 y 6, Obscure y Knock Out (14, Devious Strikes).
+ */
+export function furtivoAstuto(p: Pick<Personaje, 'habilidades' | 'clases'>, ed: Edicion): { dado: string; condicion: string; origen: string; grupo: string }[] {
+  const f = furtivoDe(p), dados = f ? parseInt(f.dado, 10) : 0;
+  if (!f || ed !== '2024' || !tiene(p, ['Cunning Strike'])) return [];
+  const costes = [1, ...(tiene(p, ['Improved Cunning Strike']) || tiene(p, ['Devious Strikes']) ? [2] : []), ...(tiene(p, ['Devious Strikes']) ? [3, 6] : [])];
+  return costes.filter((n) => n < dados).map((n) => ({ dado: `${dados - n}d6`, condicion: CONDICION_ASTUTO, origen: `${f.origen} −${n}d6 (Golpe astuto)`, grupo: f.origen }));
+}
 /** [2014 y 2024] Colossus Slayer (cazador): «an extra 1d8 damage if it's below its hit point maximum… only once per turn». */
 export const CONDICION_COLOSOS = 'si le faltan PV (una vez por turno)';
 export const matacolosos = (p: Pick<Personaje, 'habilidades'>): boolean => (p.habilidades ?? []).some((h) => /^(?:presa del cazador|hunter's prey): colossus slayer$/.test(n(h.nombre)));

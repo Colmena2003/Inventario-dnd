@@ -123,7 +123,7 @@ export function conPuntos(p: Personaje, re: RegExp, max: number, n: number): { q
   return q >= n ? { q, gasto: { tipo: 'usos', habilidadId: h.id, max, n } } : null;
 }
 export const PUNTOS_HECHICERIA = /^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/;
-const PUNTOS_KI = /^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?)$/;
+export const PUNTOS_KI = /^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?)$/;
 
 const sel = (caras: number) => ({ [`d${caras}`]: 1 }) as Seleccion;
 const desventaja = (n: number): AjusteTirada => ({ tipo: 'modo', modo: 'desventaja', valor: n });

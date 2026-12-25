@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Ronda 60: lo que se elige cada vez ya hace su efecto.** `efectosElegidos.ts` (`REGLAS_ELEGIDAS`, tras `REGLAS_SUBCLASE`), 18 rasgos. Salían en cartas de `opcionesUso.ts` que solo dejaban
+  texto: Cunning Strike (con Envenom Weapons), Devious Strikes, Open Hand Technique (2014 y 2024), Wild Surge y Unstable Backlash, Bolstering Magic, Infectious Fury, Blade Flourish, Rallying Surge,
+  Elemental Rebuke, Stalker's Flurry 2024, Gravity Well, Heart of the Storm, Lunar Phenomenon y Spell Breaker 2014. Y su botón solo gastaba: Moon's Inspiration (con Eventide's Splendor), Blessing of
+  Moonlight, Destructive Wrath, One with the Blade y Radiant Sun Bolt, que además es un ataque de la hoja (`ARMAS_SUBCLASE`). El Ataque furtivo se ofrece también con los dados que deja Golpe astuto
+  (`furtivoAstuto`). En el daño ya tirado (`atajosDano.ts`): Deft Strike, Destructive Wrath y Spell Bombardment; en la prueba, Magical Guidance; al recibir un golpe, Perfected Bond. Interruptor
+  «Empowered Strikes» (monje 2024): golpes sin armas de fuerza. `efectoMio`: lo que un golpe deja en quien lo da. En la ficha, las cartas ya no salen si el botón de usar tiene esas opciones.
+  **A mano:** que Golpe astuto siga a un Ataque furtivo y su kit de venenos, el 2d6 de Envenom Weapons al repetir la salvación y su resistencia, el tamaño en Trip, lo que suma el dado al empujón de
+  Mobile Flourish, +1 a la CA de los aliados en Wild Surge, los 5 puntos de Lunar Phenomenon, partir el golpe del draco (Perfected Bond), Empowered Healing, Combat Inspiration 2024 y Magical Ammunition. Sin SQL.
+
 - **2026-12-25 · Ronda 59: conjuros que se pagan con una reserva de la clase.** `conjurosPagados.ts`: Shadow Arts (2014 y Darkness de 2024), Searing Arc Strike, Empty Body (Astral Projection), War God's
   Blessing 2024 y Eyes of the Dark 2014 dejaban su texto y un botón que solo gastaba. Ahora `conConjurosDeSubclase` pone los conjuros como innatos con su precio en el coste («2 Ki», «1 Foco», «1
   Canalizar», «2 Hechicería») y `conjuros.ts` lo cobra (`precioDe`, `reservaParaConjuro`), también en fichas de antes. `topeDePrecio`: más ki, más nivel (disciplinas de los cuatro elementos y Searing Arc

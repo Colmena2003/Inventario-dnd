@@ -17,7 +17,7 @@ import { iconoBg3DeNombre } from '../iconosBg3';
 import { IconoRasgo } from '../glifos';
 import { useInfoHud } from './InfoHud';
 
-const ICONO: Record<IdPasiva, string> = { 'gran-arma': 'Great Weapon Master', 'arma-pesada': 'Great Weapon Master', tirador: 'Sharpshooter All In', 'no-letal': 'Topple' };
+const ICONO: Record<IdPasiva, string> = { 'gran-arma': 'Great Weapon Master', 'arma-pesada': 'Great Weapon Master', tirador: 'Sharpshooter All In', 'golpe-fuerza': 'Flurry of Blows', 'no-letal': 'Topple' };
 const MODOS: { id: ModoReaccion; texto: string; ayuda: string }[] = [
   { id: 'preguntar', texto: 'Preguntar', ayuda: 'Sale el aviso y tú decides' },
   { id: 'sola', texto: 'Sola', ayuda: 'Se usa en cuanto cambia el golpe, sin preguntar' },

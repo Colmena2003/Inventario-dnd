@@ -274,7 +274,7 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
         const bg3 = o ? iconoArma(o) : natural(a) ? null : iconoBg3('glifo:desarmado');
         const costes = costesArma(estado, p.id, conArma(a));
         const icono = (tam: number) => (<Imagen src={o?.imagenUrl} alt="" siFalla={bg3 ? <img src={bg3} alt="" draggable={false} />
-          : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />} />);
+          : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? (a.ranura === 'distancia' ? UI.rayo : UI.garra) : UI.mano} size={tam - 2} />} />);
         return (
           <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} alAtacar={(modo) => apunta.atacar(a, modo)}
             onDerecho={o ? (e) => verArma(a, e.currentTarget) : undefined}

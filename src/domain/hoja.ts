@@ -20,7 +20,7 @@ import { ataquesDeForma, competenciaBestia, conCuerpoDeForma, esLuna, lanzaEnFor
 import { edicionPj, type Edicion } from './ediciones';
 import { rasgosIniciativa, type RasgoIniciativa } from './iniciativaRasgos';
 import { usa } from './herramientas';
-import { ajustesPasivas } from './pasivas';
+import { ajustesPasivas, pasivaActiva } from './pasivas';
 import { armaDeObjeto, competenciasEquipo, competenteConArma, competenteConArmadura, type CompetenciasEquipo } from './competenciasEquipo';
 import {
   activosDe, aplicar, caracteristica, marcar, modsDe, modsEfectos, modsHabilidades, sumar, valor, type Fuente, type ModActivo, type Valor,
@@ -43,7 +43,7 @@ import { armaduraMedia, concentracionDeConjuracion, critPerforante, dosArmasCual
 import { brazosDeGigante, extrasDeRasgo, lanzamientoGigante, raicesDe, type ExtraGolpe, type Golpe } from './golpesDeRasgo';
 import { alasPlegadas, esRaza, rasgoRacial, sinFrenoPesada } from './pasivasRaza';
 import { auraTormenta } from './opcionesSubclase';
-import { auras, CONDICION_COLOSOS, CONDICION_FURTIVO, matacolosos, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, minimoHabilidad, modsPasivasClase, velocidadClase } from './pasivasClase';
+import { auras, CONDICION_COLOSOS, CONDICION_FURTIVO, matacolosos, critExtraArma, danoExtraCac, furtivoAstuto, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, minimoHabilidad, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -590,7 +590,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   return {
     objeto: { id: ID_DESARMADO, nombre: NOMBRE_DESARMADO }, ranura: 'cuerpoACuerpo', indice: 0, car, bono, dado: r.dado, danoMod,
     dano: fijo ? String(Math.max(0, Number(r.dado) + n)) : r.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
-    tipo: r.tipo, extras: [...extrasActivos(h, false), ...deRasgo(h, { con: 'desarmado', distancia: false, car, dado: r.dado })], critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, alcance: `${5 + h.brazos} pies`,
+    tipo: pasivaActiva(h.p, 'golpe-fuerza', h.edicion) ? 'fuerza' : r.tipo, extras: [...extrasActivos(h, false), ...deRasgo(h, { con: 'desarmado', distancia: false, car, dado: r.dado })], critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, alcance: `${5 + h.brazos} pies`,
     ...(camorrista ? { ajusteDados: { repetir: 1, origen: camorrista.nombre } } : {}), ...(elfica ? { tresD20: elfica } : {}),
     ...(h.brazos ? { alcancePies: { cuerpo: 5 + h.brazos } } : {}),
   };
@@ -798,7 +798,9 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     // Colossus Slayer: contra quien ya haya perdido PV, una vez por turno (la tarjeta solo lo ofrece entonces)
     ...(colosos ? [{ dado: '1d8', ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_COLOSOS, origen: 'Colossus Slayer' }] : []),
     // Ataque furtivo: «a finesse or a ranged weapon», a elegir al tirar (la tarjeta lo ofrece si se cumple)
-    ...(furtivo && (armaADistancia || props.has('sutil')) ? [{ dado: furtivo.dado, ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_FURTIVO, origen: furtivo.origen }] : []),
+    ...(furtivo && (armaADistancia || props.has('sutil')) ? [{ dado: furtivo.dado, ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_FURTIVO, origen: furtivo.origen, grupo: furtivo.origen }] : []),
+    // [2024] Golpe astuto: el mismo, con menos dados
+    ...(furtivo && (armaADistancia || props.has('sutil')) ? furtivoAstuto(h.p, h.edicion).map((x) => ({ ...x, ...(o.tipoDano ? { tipo: o.tipoDano } : {}) })) : []),
   ];
 
   extras.push(...deRasgo(h, { con: 'arma', distancia, car, dado, pacto, furtivo: !!furtivo && (armaADistancia || props.has('sutil')) }));

@@ -86,7 +86,7 @@
 | **Martial Adept** | PHB |  | tus maniobras | 1, descanso corto | Otra maniobra | `maniobras` `usoTexto` | Completa |  |
 | **Medium Armor Master** | PHB | Competencia con armadura media |  |  |  | `pasivasDote` | Completa |  |
 | **Metamagic Adept** | TCE | Poder lanzar conjuros | tus opciones de metamagia | 2, descanso largo |  | `compendio` | Completa |  |
-| **Mobile** | PHB |  |  |  |  | vel:caminar; `pasivasDote` | Completa |  |
+| **Mobile** | PHB |  |  |  |  | vel:caminar; `efectosElegidos` `pasivasDote` | Completa |  |
 | **Moderately Armored** | PHB | Competencia con armadura ligera | característica |  |  | competencias o idiomas | Completa |  |
 | **Mounted Combatant** | PHB |  |  |  |  | `pasivasDote` | Parcial | la app no lleva monturas: sale como recordatorio |
 | **Observant** | PHB |  | característica |  |  | pasiva:percepcion, pasiva:investigacion; `accionesComunes` `efectosDotes` | Completa, con parte narrada | leer los labios |

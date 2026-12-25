@@ -625,8 +625,8 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
           ))}
           {furtivo && !tirando && (
             <BotonDano
-              nombre="+ Ataque furtivo" que={`Daño (${furtivo.cuando})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, [...van, furtivo.i])}
-              onClick={() => tirarDano(esCrit, [...van, furtivo.i])}
+              nombre="+ Ataque furtivo" que={`Daño (${furtivo.cuando})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, alternarExtra(van, ofrecidos, furtivo.i))}
+              onClick={() => tirarDano(esCrit, alternarExtra(van, ofrecidos, furtivo.i))}
             />
           )}
         </div>

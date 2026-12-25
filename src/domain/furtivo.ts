@@ -15,7 +15,7 @@ import type { ExtraGolpe } from './golpesDeRasgo';
 import type { AtaqueArma } from './hoja';
 import { conMarcas } from './marcas';
 import { deLaParty } from './movimiento';
-import { CONDICION_COLOSOS, CONDICION_FURTIVO, enPie, piesEntre } from './pasivasClase';
+import { CONDICION_ASTUTO, CONDICION_COLOSOS, CONDICION_FURTIVO, enPie, piesEntre } from './pasivasClase';
 import { CONDICION_CARGA } from './pasivasObjeto';
 import { ESTE_TURNO, marcaUsado } from './piezasRasgo';
 import { norm } from './texto';
@@ -105,7 +105,7 @@ export function extrasOfrecidos(e: Estado, arma: AtaqueArma, golpe: { atacanteId
   return extrasCondicionales(a).flatMap((x, i): ExtraOfrecido[] => {
     if (x.condicion === CONDICION_CARGA && cargas-- <= 0) return [];
     if (!seCumple(e, x, golpe.atacanteId, golpe.objetivoId)) return [];
-    const furtivo = x.condicion === CONDICION_FURTIVO, porque = furtivo ? motivoFurtivo(e, golpe.atacanteId, golpe.objetivoId, golpe.modo) : x.condicion;
+    const furtivo = x.condicion === CONDICION_FURTIVO, porque = furtivo || x.condicion === CONDICION_ASTUTO ? motivoFurtivo(e, golpe.atacanteId, golpe.objetivoId, golpe.modo) : x.condicion;
     return porque ? [{ i, texto: `${x.dado}${x.tipo ? ` ${x.tipo.toLowerCase()}` : ''}`, origen: x.origen, cuando: porque, ...(x.grupo ? { grupo: x.grupo } : {}), ...(furtivo ? { furtivo } : {}) }] : [];
   });
 }
