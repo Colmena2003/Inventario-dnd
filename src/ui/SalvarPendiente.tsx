@@ -16,6 +16,7 @@ import type { SalvacionTirada } from '../domain/tipos';
 import { useTirarAtajo } from './mesa/AtajosTirada';
 import { mejorasAtaque, mejorasTrasPifia, prepararMejora, type IdMejora } from '../domain/mejorasAtaque';
 import { primerNombre } from '../domain/reglas';
+import { sinNombresOcultos } from '../domain/encuentro';
 import { motivoResolver, prepararSalvacionPendiente, textoBoton, type PendienteObjetivo } from '../domain/salvacionesPendientes';
 import { esperarTirada } from '../dados/espera';
 import { useCofre } from '../store/cofre';
@@ -33,7 +34,8 @@ export function useSalvarPendiente() {
    */
   const resolver = async (entradaId: string, actorId: string, p: PendienteObjetivo, alFallar?: (f: Fallo) => boolean, extra?: ExtraSalvar) => {
     if (p.tipo === 'ataque') { const m = hacerMesa({ tipo: 'salvar-pendiente', entradaId, actorId }); if (m) avisar(m, true); return; }
-    const r = prepararSalvacionPendiente(estado, entradaId, actorId);
+    // Los dados de una criatura que el Máster tiene escondida salen como «Criatura desconocida»
+    const r = prepararSalvacionPendiente(sinNombresOcultos(estado), entradaId, actorId);
     if (!r.ok) { avisar(r.motivo, true); return; }
     lanzarDados(r.tirada);
     await esperarTirada(r.tirada.id);

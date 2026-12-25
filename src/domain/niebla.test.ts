@@ -98,6 +98,20 @@ describe('niebla: cambiarla', () => {
     expect(asomaDeLaNiebla(n, 2.5, 2.5, { ancho: 0.5, alto: 0.5 })).toBe(true);
     expect(asomaDeLaNiebla(undefined, 9, 9)).toBe(true);
   });
+
+  it('una ficha se ve en cuanto asoma un trozo, aunque tenga el centro tapado (encargo de la dueña, 2026-12-25)', () => {
+    const tam = { ancho: 1, alto: 1 };
+    // Niebla tapando desde la izquierda el 60 % de un lobo: asoma el 40 % y ya se ve (antes desaparecía entero)
+    expect(asomaDeLaNiebla({ trazos: [rect(0, 0, 5.6, 20)] }, 5, 5, tam)).toBe(true);
+    // Un punto de niebla justo en el centro no lo esconde
+    expect(asomaDeLaNiebla({ trazos: [{ f: 'circulo', x: 5.5, y: 5.5, r: 0.1 }] }, 5, 5, tam)).toBe(true);
+    // Escena tapada y un hueco destapado que solo coge una esquina: asoma
+    expect(asomaDeLaNiebla({ tapada: true, trazos: [{ f: 'circulo', x: 5.1, y: 5.1, r: 0.3, quita: true }] }, 5, 5, tam)).toBe(true);
+    // Tapado casi entero (menos de una décima fuera): no
+    expect(asomaDeLaNiebla({ trazos: [rect(0, 0, 5.95, 20)] }, 5, 5, tam)).toBe(false);
+    // Tocar el borde de lo destapado no es asomar
+    expect(asomaDeLaNiebla({ tapada: true, trazos: [rect(0, 0, 5, 20, true)] }, 5, 5, tam)).toBe(false);
+  });
 });
 
 describe('niebla: acciones del tablero', () => {

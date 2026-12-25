@@ -142,6 +142,19 @@ export function camposNombreOculto(e: Estado, id: string, ocultar: boolean): Cam
   return { nombre: `${NOMBRE_DESCONOCIDA} ${n}`, desconocida: n };
 }
 
+/**
+ * El estado con las criaturas que el Máster tiene escondidas (la instancia o su ficha) llamadas «Criatura desconocida»:
+ * se prepara con él lo que escribe en el registro un conjuro de área que les da (la dueña, 2026-12-25). El registro lo
+ * leen todos: así el jugador sabe que ha dado a algo, pero no a qué. Solo cambia los nombres; lo demás, tal cual.
+ */
+export function sinNombresOcultos(e: Estado): Estado {
+  const ocultas = new Set((e.instancias ?? []).filter((i) => i.oculta).map((i) => i.id));
+  for (const f of e.fichas ?? []) if (f.oculta) ocultas.add(f.actorId);
+  const cambia = (e.instancias ?? []).some((i) => ocultas.has(i.id) && !i.desconocida);
+  if (!cambia) return e;
+  return { ...e, instancias: e.instancias!.map((i) => (ocultas.has(i.id) && !i.desconocida ? { ...i, nombre: NOMBRE_DESCONOCIDA } : i)) };
+}
+
 /** Los `cuantos` primeros números de «Criatura desconocida N» que no lleva ya ninguna. */
 function numerosLibres(e: Estado, cuantos: number): number[] {
   const usados = new Set((e.instancias ?? []).map((x) => x.desconocida).filter(Boolean));

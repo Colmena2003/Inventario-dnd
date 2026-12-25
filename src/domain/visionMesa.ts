@@ -191,6 +191,36 @@ export function recortarCono(zona: readonly number[], o: Punto, [a0, a1]: [numbe
   return [o.x, o.y, ...dentro.flatMap((p) => [p.x, p.y])];
 }
 
+/**
+ * Lo que ve un jugador, como imagen SVG para `mask-image` (opaco: lo ve; transparente: no), en píxeles del mapa desde
+ * (-margen, -margen), como `mascaraVisible` de la niebla. Una ficha medio a oscuras o medio detrás de un muro solo
+ * enseña el trozo que se ve: lo que cada ojo ve sin muros en medio y con luz (de día, todo eso; de noche, las luces, la
+ * visión en la oscuridad y la vista ciega), más lo que nota el sentido de la vibración. Con el borde difuminado del lienzo.
+ */
+export function mascaraVision(c: Campo, g: { px: number; ox: number; oy: number }, mundo: { ancho: number; alto: number }, margen: number): string {
+  const { px, ox, oy } = g;
+  const puntos = (p: readonly number[]) => p.map((v, i) => +(i % 2 ? oy + v * px : ox + v * px).toFixed(1)).join(' ');
+  const poligono = (p: readonly number[] | undefined) => (p && p.length >= 6 ? `<polygon points="${puntos(p)}" fill="white"/>` : '');
+  const ancho = mundo.ancho + 2 * margen, alto = mundo.alto + 2 * margen;
+  // El lienzo difumina la visión 3 píxeles de su textura, que va a esta escala del mapa (Lienzo.ts, pintarVision)
+  const k = Math.min(0.35, 2048 / ancho, 2048 / alto);
+  const caja = `x="${-margen}" y="${-margen}" width="${ancho}" height="${alto}"`;
+  const oscuro = c.ambiente === 'oscuridad';
+  const luces = oscuro ? c.luces.map((l) => poligono(l.cono ? recortarCono(l.zona, l.o, l.cono) : l.zona)).join('') : '';
+  let recortes = '', formas = '';
+  c.ojos.forEach((o, i) => {
+    if (o.vista.length < 6) return;
+    recortes += `<clipPath id="v${i}" clipPathUnits="userSpaceOnUse"><polygon points="${puntos(o.vista)}"/></clipPath>`;
+    const dentro = oscuro ? `${luces}${poligono(o.oscuridad)}${poligono(o.sinLuz)}` : `<rect ${caja} fill="white"/>`;
+    formas += `<g clip-path="url(#v${i})">${dentro}</g>`;
+    if (o.temblor > 0) formas += `<circle cx="${+(ox + o.o.x * px).toFixed(1)}" cy="${+(oy + o.o.y * px).toFixed(1)}" r="${+(o.temblor * px).toFixed(1)}" fill="white"/>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="${-margen} ${-margen} ${ancho} ${alto}">`
+    + `<defs>${recortes}<filter id="d" filterUnits="userSpaceOnUse" ${caja}><feGaussianBlur stdDeviation="${+(3 / k).toFixed(1)}"/></filter></defs>`
+    + `<mask id="m" maskUnits="userSpaceOnUse" ${caja}><g filter="url(#d)"><rect ${caja} fill="black"/>${formas}</g></mask>`
+    + `<rect ${caja} fill="white" mask="url(#m)"/></svg>`;
+}
+
 // ── Lo explorado ──────────────────────────────────────────────────
 
 /** Lo oscuro que queda, en total, lo ya explorado que ahora no se ve. */
