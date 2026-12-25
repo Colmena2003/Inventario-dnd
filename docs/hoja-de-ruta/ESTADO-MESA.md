@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · «Usar dos pantallas» cuando el navegador bloquea la ventana** (rama `claude/project-thread-c16zpd`, sin SQL; a la dueña no le abría).
+- `abrirOtraVentana` (`store/ventanas.ts`) prueba con una ventana suelta y, si no sale, con una pestaña. Si tampoco, `DosPantallas.tsx` ofrece un
+  enlace y copiar la dirección. Esa dirección lleva `?abrir=<campaña>`: entra sola si este navegador ya jugaba en ella (`deOtraVentana`, `sesion.ts`).
+- La causa en su PC no está confirmada (lo más probable, una extensión). Prueba: `e2e/dos-pantallas.e2e.ts`, con `window.open` bloqueado.
+
 **2026-12-25 · Vuelve la música de la mesa** (rama `cofre/musica-vuelve`, sin SQL; encargo de la dueña: «vuelve a poner la música»).
 - `git revert` de `5fcf771`: vuelven el botón (grupo «Consultar», tras el Diario), el reproductor de `App.tsx`, la música por combate y por escena,
   la acción `musica` y la herramienta de campaña. Las listas guardadas en `party.musica` vuelven a usarse. La tira cuenta 20 botones (`mesa.css`;

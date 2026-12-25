@@ -28,7 +28,7 @@ import {
 import { abrirSala, crearSala } from './sincroTablas';
 import type { ReglasMesa } from '../domain/reglasMesa';
 import { abrirCanalMesa, CanalMesa } from './mesa';
-import { abrirVentanas, decirVentanas, oirVentanas } from './ventanas';
+import { abrirVentanas, decirVentanas, oirVentanas, PARAMETRO_ABRIR } from './ventanas';
 
 
 /** Pone al día lo guardado con un modelo anterior y da ficha de biblioteca a los objetos que no la tengan. */
@@ -48,6 +48,7 @@ function ponerCodigoEnUrl(codigo: string | null) {
   const u = new URL(window.location.href);
   if (codigo) u.searchParams.set('party', codigo);
   else u.searchParams.delete('party');
+  u.searchParams.delete(PARAMETRO_ABRIR);
   window.history.replaceState(null, '', u);
 }
 
@@ -63,7 +64,22 @@ function recordarAbierta(c: CampanaActiva | null) {
   } catch { /* sin almacenamiento: al recargar se vuelve a la pantalla de inicio */ }
 }
 function abiertaAntes(): CampanaActiva | null {
-  try { return JSON.parse(sessionStorage.getItem(CLAVE_ABIERTA) ?? 'null') as CampanaActiva | null; } catch { return null; }
+  try {
+    const antes = JSON.parse(sessionStorage.getItem(CLAVE_ABIERTA) ?? 'null') as CampanaActiva | null;
+    if (antes) return antes;
+  } catch { /* como si no hubiera ninguna */ }
+  return deOtraVentana();
+}
+
+/**
+ * La segunda ventana abierta a mano (dos pantallas) no hereda la sesión de la primera: la dirección dice a cuál entrar.
+ * Solo si este navegador ya jugaba en ella; a quien le pasen ese enlace le sale la pantalla de inicio, como siempre.
+ */
+function deOtraVentana(): CampanaActiva | null {
+  const id = new URLSearchParams(window.location.search).get(PARAMETRO_ABRIR);
+  if (!id) return null;
+  if (id === codigoDeUrl()) return leerRol(id) ? { id, local: false } : null;
+  return leerLocal(id) ? { id, local: true } : null;
 }
 
 export interface Sincronizacion {
