@@ -56,6 +56,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Áreas lanzadas sin nadie dentro** (repaso general, ronda 38, sin SQL)
+- Un conjuro cuya área se queda en el mapa (Spirit Guardians, Moonbeam…) ya no pide «tirar su daño» si al lanzarlo no hay nadie dentro: a quien entre le sale
+  su aviso, y fuera de combate está «Tirar para los de dentro» en su icono. Los instantáneos y los que se lanzan sin mapa siguen como estaban.
+
 **2026-12-25 · Avisos de área con un toque y terreno difícil limpio** (repaso general, rondas 36 y 37, sin SQL)
 - «Tirar salvación» y «Tirar daño» del aviso de un área ponían su tarjeta y pedían otro toque para lo mismo. Ahora tiran a la primera (`alSalir` en
   `BotonPendiente` y `TarjetaPaso`). Si hay algo que decidir antes (Absorber elementos), espera como hasta ahora. El daño tras una salvación sigue con su botón.

@@ -12,6 +12,7 @@ import type { Estado, Personaje } from './tipos';
 const fichas = hechizos as unknown as EntradaConjuro[];
 const quien = { rol: { tipo: 'dm' }, actor: 'DM' };
 const AREA: Plantilla = { forma: 'circulo', c: { x: 10, y: 10 }, r: 4 };
+let tarjetaPuesta: { danoPendiente?: unknown } = {};
 /** Un mago lejos, un orco en (2, 9) con el turno y el conjuro puesto entre las columnas 6 y 13. */
 function puesto(n: string, ed: Edicion, nivel: number, x = 2, turno = 'orco'): Estado {
   const e0 = estadoInicial();
@@ -23,6 +24,7 @@ function puesto(n: string, ed: Edicion, nivel: number, x = 2, turno = 'orco'): E
   } as unknown as Estado;
   const r = prepararLanzamiento(e, { lanzadorId: 'mago', hechizo: mago.habilidades![0], nivel, objetivos: [], elegido: mago.habilidades![0].conjuro?.elige?.opciones[0], area: { escenaId: 's', plantilla: AREA, color: '#ffffff' } });
   if (!r.ok) throw new Error(r.motivo);
+  tarjetaPuesta = r.plan.tarjeta!;
   expect(r.plan.tarjeta!.objetivos.filter((x) => x.personajeId !== 'mago')).toEqual([]);
   if (n === 'Spike Growth') expect(r.plan.tarjeta!.danoPendiente).toBeUndefined();
   return aplicarAccion(e, { tipo: 'lanzar-hechizo', plan: r.plan, id: 'x', fecha: 1, quien } as never);
@@ -88,6 +90,15 @@ describe('cruzar un área', () => {
     const e = puesto('Moonbeam', '2024', 2, 9);
     expect(avisos(mover({ ...e }, 20))).toEqual([]);
   });
+});
+
+it('un área que se queda puesta sin nadie dentro no pide tirar su daño; con alguien, sí', () => {
+  const vacia = puesto('Moonbeam', '2024', 2, 2);
+  expect(efecto(vacia).area!.dano).toBeTruthy();
+  expect(tarjetaPuesta.danoPendiente).toBeUndefined();
+  const mago = { ...vacia.personajes[0], efectos: [], espaciosUsados: [] }, e = { ...vacia, personajes: [mago] };
+  const r = prepararLanzamiento(e, { lanzadorId: 'mago', hechizo: mago.habilidades![0], nivel: 2, objetivos: [], criaturas: ['orco'], area: { escenaId: 's', plantilla: AREA, color: '#ffffff' } });
+  expect(r.ok && r.plan.tarjeta!.danoPendiente).toBeTruthy();
 });
 
 describe('un área que se mueve encima de alguien', () => {
