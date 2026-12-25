@@ -25,8 +25,8 @@ import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { CasillaEspacios } from './EspaciosConjuro';
 import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
-import { areaApunta, bonosDeHoja, contraConjuro, hechizoResuelto, motivoNoLanzar, reglaAlLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
-import { primerNombre } from '../domain/reglas';
+import { areaApunta, bonosDeHoja, contraConjuro, hechizoResuelto, motivoNoLanzar, rayosDeConjuro, reglaAlLanzar, repartirRayos, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
+import { nivelTotal, primerNombre } from '../domain/reglas';
 import { costeMetamagias, cuantasMetamagias, metamagiaGratis, metamagiasPara, puntosHechiceria, TIPOS_TRANSMUTABLES, type IdMetamagia } from '../domain/metamagia';
 import type { Estado, FormaDeConjuro, HabilidadPj, InvocaDe, Personaje } from '../domain/tipos';
 import { piesEntre, textoContra, textoProbabilidad } from '../domain/apuntar';
@@ -130,6 +130,10 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [marcados, setMarcados] = useState<string[]>([]);
   // Las demás criaturas elegidas (y, contra enemigos, cualquiera): lanzamiento.ts, `criaturas`
   const [criaturas, setCriaturas] = useState<string[]>([]);
+  /** Rayos, haces y dardos: a quién va cada uno, en el orden en que se han tocado. Vacío, se reparten solos. */
+  const [rayos, setRayos] = useState<string[]>([]);
+  /** Lo elegido lo ha puesto la app (el único enemigo): el primer toque manda y no lo quita. */
+  const [solo, setSolo] = useState(false);
   const [gastaSi, setGastaSi] = useState(true);
   // El área, si el alcance no la dice ya entre paréntesis («Personal (cono de 15 pies)»)
   const area = hechizo.conjuro?.alcance?.includes('(') ? undefined : alcanceDe(hechizo.conjuro, hechizo.descripcion).area;
@@ -171,6 +175,9 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     return (contraEnemigos ? [...todos].reverse() : todos).map((c, i) => ({ c, i, o: orden(c) })).sort((a, b) => (a.c.afiliacion === b.c.afiliacion ? a.o - b.o : 0) || a.i - b.i).map((x) => x.c);
   }, [estado, p.id, esDm, enZona, contraEnemigos, conPlantilla]); // eslint-disable-line react-hooks/exhaustive-deps
   const elegidos = [...marcados, ...criaturas];
+  const nRayos = contraEnemigos && !conPlantilla ? rayosDeConjuro(hechizo, nivel, nivelTotal(p)) : 0;
+  const reparto = nRayos ? repartirRayos(nRayos, criaturas, rayos) : [];
+  const suyos = (id: string) => reparto.filter((x) => x === id).length;
   // Sale ya marcado a quien se apunta: los objetivos marcados en el mapa (T); si no, el único enemigo que hay o, en un
   // conjuro que ayuda, uno mismo. Una vez por tipo de objetivo: luego manda lo que se elija
   useEffect(() => {
@@ -181,6 +188,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
       const a = apuntados.filter((c) => c.id !== p.id && c.afiliacion !== 'party' && c.afiliacion !== 'aliado').map((c) => c.id);
       const ids = a.length ? a.slice(0, vista.maximo) : enPie.length === 1 ? [enPie[0].id] : [];
       setCriaturas((x) => (x.length ? x : ids));
+      if (!a.length && ids.length) setSolo(true);
       return;
     }
     const a = apuntados.filter((c) => (c.afiliacion === 'party' || c.afiliacion === 'aliado') && !(excluyeLanzador && c.id === p.id)).slice(0, vista.maximo);
@@ -194,6 +202,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const alternar = (c: Candidato) => {
     const poner = vaAObjetivos(c) ? setMarcados : setCriaturas;
     const quitarOtro = vaAObjetivos(c) ? setCriaturas : setMarcados;
+    setSolo(false); setRayos([]);
     if (elegidos.includes(c.id)) { poner((m) => m.filter((x) => x !== c.id)); return; }
     if (elegidos.length < limite) { poner((m) => [...m, c.id]); return; }
     // Con un solo objetivo, tocar otro lo cambia
@@ -231,7 +240,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     objetivos: elegibles ? marcados : [], ...(criaturas.length && (tipoObjetivo === 'aliado' || contraEnemigos || enZona) ? { criaturas } : {}), elegido,
     ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
     ...(tr ? { formas: suForma, ...(voluntarios.length ? { voluntarios } : {}) } : {}),
-    ...(meta.length ? { metamagia: meta } : {}), ...(meta.includes('transmutado') && transmutarA ? { transmutarA } : {}),
+    ...(nRayos && rayos.length ? { rayos } : {}), ...(meta.length ? { metamagia: meta } : {}), ...(meta.includes('transmutado') && transmutarA ? { transmutarA } : {}),
   };
 
   // ---- La tira: lanzar desde el mapa, sin ventana ----
@@ -294,9 +303,18 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     const cand = candidatos.find((x) => x.id === id);
     if (!cand) return;
     if (llega !== undefined && (piesDe(id) ?? 0) > llega) { avisar(`${actorDe(estado, id)?.nombre} está a ${piesDe(id)} pies: ${hechizo.nombre} llega a ${llega}`, true); return; }
-    // Con varios, tocar a uno ya elegido lo quita; con uno solo, el clic es a quién va
-    if (limite > 1 && elegidos.includes(id)) { alternar(cand); return; }
-    const ids = limite === 1 ? [id] : [...elegidos, id];
+    // Rayos, haces y dardos: cada toque manda uno, también al mismo; con el último se lanza
+    if (nRayos) {
+      const van = [...rayos, id].slice(0, nRayos), quienes = [...new Set(van)];
+      if (van.length < nRayos) { setSolo(false); setRayos(van); setMarcados([]); setCriaturas(quienes); return; }
+      const el = { ...eleccion, objetivos: [], criaturas: quienes, rayos: van }, no = motivoNoLanzar(estado, el);
+      if (no) avisar(no, true); else lanzar(el);
+      return;
+    }
+    // Con varios, tocar a uno ya elegido lo quita, salvo si lo había puesto la app; con uno solo, el clic es a quién va
+    if (limite > 1 && elegidos.includes(id) && !solo) { alternar(cand); return; }
+    const ids = limite === 1 || solo ? [id] : [...elegidos, id];
+    setSolo(false);
     const pjs = ids.filter((x) => candidatos.some((y) => y.id === x && vaAObjetivos(y)));
     const otros = ids.filter((x) => !pjs.includes(x));
     if (ids.length < limite) { setMarcados(pjs); setCriaturas(otros); return; }
@@ -323,7 +341,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   useEffect(() => {
     if (!pideClic || !escenaId) { retirarPeticion(dueno); return; }
     pedirObjetivo({
-      dueno, atacanteId: p.id, escenaId, texto: '', varios: { elegidos }, conmigo: tipoObjetivo === 'yo' || (tipoObjetivo === 'aliado' && !excluyeLanzador),
+      dueno, atacanteId: p.id, escenaId, texto: '', varios: { elegidos, ...(nRayos ? { cuantos: suyos } : {}) }, conmigo: tipoObjetivo === 'yo' || (tipoObjetivo === 'aliado' && !excluyeLanzador),
       elegir: (id) => vivo.current.pulsarFicha(id), alDejar: () => vivo.current.onCerrar(),
       llega: (id) => (tipoObjetivo === 'yo' ? id === p.id : candidatos.some((x) => x.id === id) && (llega === undefined || (piesDe(id) ?? 0) <= llega)),
       ...(contraEnemigos ? { rotulo: (id: string) => {
@@ -331,7 +349,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         return pr ? `${textoProbabilidad(pr.p)}${pr.tipo === 'salvacion' ? '\nfalla' : ''}` : undefined;
       } } : {}),
     });
-  }, [pideClic, escenaId, dueno, estado, hechizo, elegidos.join(), llega, limite, candidatos]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pideClic, escenaId, dueno, estado, hechizo, elegidos.join(), reparto.join(), llega, limite, candidatos]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => retirarPeticion(dueno), [dueno]);
   // El área ya puesta desde la tira: se lanza con quien ha quedado dentro. Si algo lo impide, la tira lo dice
   const alPoner = useRef(false);
@@ -417,7 +435,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const mesaTv = document.querySelector('.mesa-tv');
   if (enTira && mesaTv) {
     const cuenta = (contraEnemigos || tipoObjetivo === 'aliado') && !conPlantilla && vista.maximo > 1 && vista.maximo < SIN_LIMITE;
-    const que = colocando || conPlantilla ? 'Coloca el área en el mapa' : tipoObjetivo === 'yo' ? 'Sobre ti' : enZona ? 'Lánzalo' : cuenta ? `Elige hasta ${vista.maximo} en el mapa` : 'Elige a quién en el mapa';
+    const que = colocando || conPlantilla ? 'Coloca el área en el mapa' : tipoObjetivo === 'yo' ? 'Sobre ti' : enZona ? 'Lánzalo' : nRayos ? (rayos.length || !elegidos.length ? 'Cada toque manda uno; puedes repetir' : `Todos a ${elegidos.length === 1 ? actorDe(estado, elegidos[0])?.nombre : 'los marcados'}, o toca a quién va cada uno`) : cuenta ? `Elige hasta ${vista.maximo} en el mapa` : 'Elige a quién en el mapa';
     const avisos = [
       ...(lejos.length ? [`${lejos.map((id) => actorDe(estado, id)?.nombre).join(', ')}: fuera de alcance (llega a ${llega} pies)`] : []),
       ...(vista.termina ? [`Dejará de concentrarse en ${vista.termina}`] : []),
@@ -426,7 +444,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
       <section role="dialog" aria-label={hechizo.nombre} className="lz-tira">
         <span className="lz-tira-ic" aria-hidden="true"><Imagen src={hechizo.iconoUrl} alt="" siFalla={<Icono d={UI.rayo} size={22} />} /></span>
         <div className="lz-tira-que">
-          <b>{hechizo.nombre}{cuenta && <span className="lz-tira-n" aria-label={`${elegidos.length} de ${vista.maximo} elegidos`}>{elegidos.length}/{vista.maximo}</span>}</b>
+          <b>{hechizo.nombre}{cuenta && <span className="lz-tira-n" aria-label={nRayos ? `${rayos.length} de ${nRayos} mandados` : `${elegidos.length} de ${vista.maximo} elegidos`}>{nRayos ? `${rayos.length}/${nRayos}` : `${elegidos.length}/${vista.maximo}`}</span>}</b>
           <small>{[que, ...vista.lineas].join(' · ')}</small>
           {avisos.map((x) => <small key={x} className="lz-tira-aviso">{x}</small>)}
           {textoDeContra && <small className="lz-contra">{textoDeContra}</small>}
@@ -540,7 +558,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
                               modoVida={vidaDe(c.esPersonaje)} bando={c.afiliacion} caido={a.caido} seleccionado={on} />
                             <i className="lz-obj-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
                           </span>
-                          <b>{c.id === p.id ? `${primerNombre(a.nombre)} (tú)` : c.esPersonaje ? primerNombre(a.nombre) : a.nombre}</b>
+                          <b>{c.id === p.id ? `${primerNombre(a.nombre)} (tú)` : c.esPersonaje ? primerNombre(a.nombre) : a.nombre}{suyos(c.id) > 0 && ` ×${suyos(c.id)}`}</b>
                           {q ? <small>{estadoPv(q)}</small> : pies === undefined && <small>{NOMBRE_AFILIACION[c.afiliacion]}</small>}
                           {pies !== undefined && <small className={llega !== undefined && pies > llega ? 'lejos' : ''}>a {pies} pies</small>}
                         </button>

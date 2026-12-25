@@ -1271,6 +1271,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, tienda
   const eligiendo = !fantasma && peticion && peticion.escenaId === f.escenaId && (peticion.atacanteId !== f.actorId || peticion.conmigo)
     ? (peticion.llega?.(f.actorId) === false ? 'no-llega' : 'apuntable') : '';
   const elegida = !!eligiendo && !!peticion?.varios?.elegidos.includes(f.actorId);
+  const cuantos = elegida ? peticion?.varios?.cuantos?.(f.actorId) : undefined;
   const rotulo = eligiendo === 'apuntable' ? peticion?.rotulo?.(f.actorId) : undefined;
   const ancho = v.ancho * px, alto = v.alto * px;
   // Lo que ocupa el token: todo su hueco con imagen (como el aro del disco, que sobresale), algo menos sin ella. Ancho y
@@ -1313,7 +1314,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, tienda
               <FilaInsignias actor={actor} max={INSIGNIAS_VISIBLES} lado="arriba" sinTono />
             </span>
           )}
-          {elegida && <i className="mf-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>}
+          {elegida && <i className={`mf-sello ${cuantos ? 'cuantos' : ''}`} aria-hidden="true">{cuantos ? `×${cuantos}` : <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}</i>}
           {f.altura ? <b className="mf-alto">↑ {f.altura} pies</b> : null}
           {!fantasma && v.esPersonaje && <HuecoLuz pjId={f.actorId} sel={sel} esDm={esDm} />}
           {tienda && (

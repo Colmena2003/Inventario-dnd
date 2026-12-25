@@ -111,6 +111,31 @@ export function ataquesDe(c: DatosConjuro | undefined, nivelEspacio: number, niv
 const ponerElegido = (s: string, elegido: string | undefined) => s.replace(/\{elegido\}/g, elegido ?? 'a elegir');
 
 /** Los dados de una tirada al lanzarla, con lo elegido puesto en su etiqueta. */
+/** Lo que se puede elegir contra enemigos: con varios haces, tantos como haces («you can direct the beams at the same target or at different ones»). */
+export const maximoObjetivos = (h: ConTiradas, nivelEspacio: number, nivelPersonaje: number): number =>
+  (objetivosDe(h).tipo === 'enemigo' ? Math.max(objetivosPermitidos(h, nivelEspacio), ataquesDe(h.conjuro, nivelEspacio, nivelPersonaje)) : objetivosPermitidos(h, nivelEspacio));
+
+/** Proyectil mágico: «you can direct them to hit one creature or several». Los demás que reparten tiran un ataque por cada uno. */
+const sonDardos = (h: ConTiradas & Pick<HabilidadPj, 'descripcion'>) => !!h.conjuro?.porNivel && /direct them to hit one creature or several/i.test(h.descripcion ?? '');
+
+/** «1d4+1» tres veces: «3d4+3». */
+const veces = (formula: string, k: number) => formula.replace(/(\d+)(d\d+)?/g, (_, n: string, dado = '') => `${Number(n) * k}${dado}`);
+
+/** Cuántos rayos, haces o dardos se reparten entre los objetivos, repitiendo si se quiere; 0 si no es de esos. */
+export function rayosDeConjuro(h: ConTiradas & Pick<HabilidadPj, 'descripcion'>, nivelEspacio: number, nivelPersonaje: number): number {
+  if (objetivosDe(h).tipo !== 'enemigo') return 0;
+  const n = sonDardos(h) ? objetivosPermitidos(h, nivelEspacio) : ataquesDe(h.conjuro, nivelEspacio, nivelPersonaje);
+  return n > 1 ? n : 0;
+}
+
+/** A quién va cada rayo: los que se han dicho y, los que sobran, primero a quien aún no tiene ninguno y luego por turnos. */
+export function repartirRayos(n: number, objetivos: readonly string[], dichos: readonly string[] = []): string[] {
+  const r = dichos.filter((id) => objetivos.includes(id)).slice(0, n);
+  const orden = [...objetivos.filter((id) => !r.includes(id)), ...objetivos];
+  for (let i = 0; objetivos.length && r.length < n; i++) r.push(i < orden.length ? orden[i] : objetivos[i % objetivos.length]);
+  return r;
+}
+
 function tiradaLanzada(h: HabilidadPj, t: TiradaHab, nivelEspacio: number, nivelPj: number, elegido?: string): TiradaHab {
   return { ...t, formula: formulaLanzada(h, t, nivelEspacio, nivelPj), ...(t.etiqueta ? { etiqueta: ponerElegido(t.etiqueta, elegido) } : {}) };
 }
@@ -266,7 +291,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivel
   const ef = c ? efectoLanzado(c, { id: 'vista', nombre: h.nombre, nivelEspacio, elegido, generar: null }) : null;
   const termina = c?.concentracion ? concentracionDe(e, p.id) : null;
   return {
-    tipo: tipoDe(h), objetivos: objetivosDe(h), maximo: objetivosPermitidos(h, nivelEspacio), lineas,
+    tipo: tipoDe(h), objetivos: objetivosDe(h), maximo: maximoObjetivos(h, nivelEspacio, nivelPj), lineas,
     ...(ef?.modificadores.length ? { efecto: resumenEfecto(ef) } : {}), ...(termina ? { termina } : {}), ...(pasivas.length ? { pasivas } : {}),
   };
 }
@@ -318,6 +343,8 @@ export interface EleccionLanzamiento {
    * en uno contra enemigos, sus objetivos (criaturas o personajes). Reciben su efecto y se ve sobre su token.
    */
   criaturas?: string[];
+  /** A quién va cada rayo, haz o dardo, en orden (de `criaturas`, y se puede repetir). Los que falten se reparten: `repartirRayos`. */
+  rayos?: string[];
   elegido?: string;
   /** La forma de lanzarlo, si tiene varias (modosConjuro.ts): sus datos sustituyen a los del conjuro. */
   modo?: string;
@@ -412,7 +439,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }
   const o = objetivosDe(h);
-  const max = objetivosPermitidos(h, el.nivel) + (el.metamagia?.includes('gemelo') ? 1 : 0);
+  const max = maximoObjetivos(h, el.nivel, nivelTotal(p)) + (el.metamagia?.includes('gemelo') ? 1 : 0);
   const otros = el.criaturas ?? [];
   if (o.tipo === 'aliado') {
     const n = el.objetivos.length + otros.length;
@@ -535,7 +562,9 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   // Tañido por los muertos: otros dados si a quien va ya le falta vida
   const unico = regla?.heridos && candidatos.length === 1 ? actorDe(e, candidatos[0]) : null;
   const herido = (f: string) => (regla?.heridos && unico && unico.pvActual < unico.pvMax ? f.replace(regla.heridos[0], regla.heridos[1]) : f);
-  const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido)).map((t) => ({ ...t, formula: herido(t.formula) })), ataquesDe(c, nivel, nivelPj));
+  // Hechizo gemelo sobre un conjuro de un solo ataque: uno a cada uno
+  const nAtaques = Math.max(ataquesDe(c, nivel, nivelPj), mm.gemelo ? otros.length : 0);
+  const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido)).map((t) => ({ ...t, formula: herido(t.formula) })), nAtaques);
   const tiradas = conPasivas.tiradas;
   const pasivas = [...mm.notas, ...conPasivas.notas];
   const vuelve = gastaEspacio ? espacioDeAdivino(p, c, nivel) : null;
@@ -577,9 +606,22 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     plan.dados.push(sorteo.tirada);
     tiradasTarjeta.push({ tipo: 'otra', etiqueta: sorteo.cara.texto, tirada: sorteo.tirada });
   }
+  // Proyectil mágico repartido entre varios: a cada uno, el daño de sus dardos. Lo que suma a una tirada, solo en la primera
+  const repartidas = new Map<string, number[]>();
+  if (otros.length > 1 && partes.length === 1 && sonDardos(h)) {
+    const todo = partes[0], base = tiradaLanzada(h, tiradasDe(h).find((t) => t.tipo === 'dano')!, nivel, nivelPj).formula;
+    const suma = todo.formula.startsWith(base) ? todo.formula.slice(base.length) : '';
+    const cuantos = new Map<string, number>();
+    for (const id of repartirRayos(objetivosPermitidos(h, nivel), otros, el.rayos)) cuantos.set(id, (cuantos.get(id) ?? 0) + 1);
+    partes.length = 0;
+    for (const [id, k] of cuantos) {
+      repartidas.set(id, [partes.length]);
+      partes.push({ ...todo, formula: `${veces(c.porNivel!, k)}${partes.length ? '' : suma}`, motivo: `${todo.motivo} · ${nombreDe(id)}`.slice(0, 120) });
+    }
+  }
   // A cada uno, su rayo: qué partes del daño le llegan y qué le deja
   const rayosDe = new Map<string, Rayo[]>();
-  const soloPartes = new Map<string, number[]>();
+  const soloPartes = repartidas;
   const danoRayo = tiradas.find((t) => t.tipo === 'dano');
   if (regla?.rayos && danoRayo) {
     for (const id of new Set([...elegidos, ...otros])) {
@@ -929,7 +971,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     // Los del conjuro y los que le ponen los rasgos de quien lo lanza (Explosión repulsiva): mecanicasRasgo.ts
     const propio = EFECTO_EMPUJE_CONJURO[h.nombre];
     const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre), ...falloPotente(p, edicionPj(e, p), h, tiradas)], bonos);
-    const n = ataquesDe(c, nivel, nivelPj);
+    const n = nAtaques, aQuien = repartirRayos(n, otros, el.rayos);
     const dejaAtaque = (id: string, i: number): { alImpactar?: AlImpactar[] } => {
       const deja = dejaAlImpactar(regla, contexto(id));
       const cual = (j: number) => ({ ...z, nombre: j ? `${z.nombre} (${j + 1})` : z.nombre });
@@ -941,8 +983,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       return l.length ? { alImpactar: l } : {};
     };
     for (let i = 0; prepAtq && i < n; i++) {
-      // Todos al mismo si solo hay uno, o uno a cada uno si cuadran; si no, no se sabe a quién va cada rayo
-      const id = otros.length === 1 ? otros[0] : otros.length === n ? otros[i] : undefined;
+      // Sin nadie elegido, no se sabe a quién va
+      const id: string | undefined = aQuien[i];
       const contra = id ? contraConjuro(e, p.id, id, h) : null;
       const modo = contra ? modoConMapa(undefined, bonos.valorAtaque ? fuentesDeValor(bonos.valorAtaque, prepAtq.modo) : prepAtq.modo, ...fuentesApunte({ vent: contra.vent, motivos: contra.desv })) ?? undefined : prepAtq.modo;
       const { modo: _m, seleccion, ...restoAtq } = prepAtq;
@@ -1084,7 +1126,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       ...(el.pacto ? { pacto: true } : {}), ...(h.coste ? { coste: h.coste } : {}), ...(c.concentracion ? { concentracion: true } : {}),
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(detalles.length ? { detalles } : {}),
       tiradas: tiradasTarjeta, objetivos: objetivosTarjeta,
-      ...(obj.tipo === 'enemigo' && !otros.length ? { enemigos: objetivosPermitidos(h, nivel) } : {}),
+      ...(obj.tipo === 'enemigo' && !otros.length ? { enemigos: maximoObjetivos(h, nivel, nivelPj) } : {}),
       ...(dosPasos ? {} : pasoSalvacion),
       ...(vistaEfecto ? { efecto: resumenEfecto(vistaEfecto) } : {}),
       ...(pendientes.length ? { pendiente: pendientes.join(' · ') } : {}),
