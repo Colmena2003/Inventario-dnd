@@ -610,6 +610,10 @@ export interface CantidadRasgo {
   porNivelEspacio?: number;
   /** Suma el modificador de esa característica (mínimo 0 en los daños: Lanzamiento potente). */
   mod?: Caracteristica;
+  /** Lo menos que suma (Alchemical Savant: 1). */
+  minimo?: number;
+  /** Un dado que se tira con lo demás (Arcane Firearm: «1d8»). */
+  dado?: string;
 }
 
 /**
@@ -638,6 +642,12 @@ export interface DisparadorRasgo {
     otroObjetivo?: boolean;
     /** Solo con los objetivos que están a 0 PV (Círculo de mortalidad): a los demás, la curación normal. */
     objetivoA0?: boolean;
+    /** Solo al gastar un espacio: ni trucos, ni rituales, ni los que lanza gratis (Power from Beyond). */
+    conEspacio?: boolean;
+    /** Desde ese nivel en la clase del rasgo (Spiritual Focus: 6). */
+    nivelRasgo?: number;
+    /** Mientras lleve ese efecto (Enhanced Bond: el espíritu de fuego invocado). */
+    conEfecto?: string;
   };
   /** `sumar`: a la primera tirada que encaje. `maximizar`: sus dados dan el máximo. `curar-lanzador`: cura a quien lo lanza. */
   efecto: 'sumar' | 'maximizar' | 'curar-lanzador';
@@ -1873,7 +1883,11 @@ export interface TarjetaLanzamiento {
 }
 
 /** Una parte del daño que sigue a un ataque, con cómo es su crítico. */
-export type ParteSiguiente = { formula: string; motivo: string; crit?: CritDano };
+export type ParteSiguiente = {
+  formula: string; motivo: string; crit?: CritDano;
+  /** Lo que se suma a una sola tirada de daño de un conjuro con varios ataques (Empowered Evocation en Scorching Ray): a la primera que se tire. */
+  unaVez?: { id: string; suma: string };
+};
 
 /** El daño que sigue a un ataque; `mas`: otros tipos que se tiran a la vez (1d10 perforante y 1d6 frío). */
 export type SiguienteDano = ParteSiguiente & { mas?: ParteSiguiente[] };

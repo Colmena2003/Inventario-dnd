@@ -283,7 +283,7 @@ export function faseDano(t: Pick<TiradaHab, 'fase'>, h: { tiradas: TiradaHab[]; 
 }
 
 /** Los daños de un paso, en su orden. */
-export const danosDeFase = (tiradas: TiradaHab[], conSalvacion: boolean, fase: FaseDano) =>
+export const danosDeFase = <T extends TiradaHab>(tiradas: T[], conSalvacion: boolean, fase: FaseDano) =>
   tiradas.filter((t) => t.tipo === 'dano' && faseDano(t, { tiradas, conSalvacion }) === fase);
 
 /** «1d4+3», con el modificador de lanzamiento ya sumado. */
@@ -293,11 +293,11 @@ export function formulaConMod(t: Pick<TiradaHab, 'formula' | 'modConjuros'>, bon
 }
 
 /** El daño que sigue a un ataque, para el botón de su mensaje: todos sus tipos se tiran a la vez. */
-export function siguienteAtaque(h: Pick<HabilidadPj, 'nombre' | 'salvacion'>, tiradas: TiradaHab[], bonos: BonosConjuro): SiguienteDano | undefined {
+export function siguienteAtaque(h: Pick<HabilidadPj, 'nombre' | 'salvacion'>, tiradas: (TiradaHab & { unaVez?: string })[], bonos: BonosConjuro, lanzamientoId = ''): SiguienteDano | undefined {
   const partes = danosDeFase(tiradas, !!h.salvacion, 'ataque').flatMap((t) => {
     const prep = prepararTiradaHab(h, t);
     const crit = critLimpio(t.critDano);
-    return prep ? [{ formula: formulaConMod(t, bonos), motivo: prep.motivo, ...(crit ? { crit } : {}) }] : [];
+    return prep ? [{ formula: formulaConMod(t, bonos), motivo: prep.motivo, ...(crit ? { crit } : {}), ...(t.unaVez ? { unaVez: { id: lanzamientoId, suma: t.unaVez } } : {}) }] : [];
   });
   const [primero, ...mas] = partes;
   return primero && { ...primero, ...(mas.length ? { mas } : {}) };

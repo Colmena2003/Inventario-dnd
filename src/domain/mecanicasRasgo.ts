@@ -87,9 +87,32 @@ export const MECANICAS_OPCIONES: Record<string, MecanicaRasgo[]> = {
   'opcion:lance-of-lethargy-xge': [LANZA_LETARGO],
 };
 
+/** El efecto del espíritu invocado (`EFECTO_FUEGO` de circulosDruida.ts, que no se puede importar aquí: daría la vuelta). */
+const ESPIRITU_FUEGO = 'Espíritu de fuego salvaje';
+const suma = (evento: EventoRasgo, cantidad: CantidadRasgo, si: DisparadorRasgo['si'] = {}): DisparadorRasgo => ({ tipo: 'disparador', evento, si, efecto: 'sumar', cantidad });
+/** «A bonus to one damage or healing roll of the spell»: al daño (de esos tipos) o a la curación. */
+const danoOCura = (cantidad: CantidadRasgo, si: DisparadorRasgo['si'] = {}, tiposDano?: string[]): DisparadorRasgo[] =>
+  [suma('dano-conjuro', cantidad, { ...si, ...(tiposDano ? { tiposDano } : {}) }), suma('curacion-conjuro', cantidad, si)];
+
+/**
+ * Los rasgos de subclase que suman a sus propios conjuros, por el id del rasgo: valen también en los personajes que ya los
+ * tenían. Se da por hecho que lanza con su foco (las herramientas del alquimista, el arma del artillero, el foco del bardo).
+ */
+const MECANICAS_SUBCLASE: Record<string, MecanicaRasgo[]> = {
+  // «any damage roll that deals acid, fire, necrotic, or poison damage […] your Intelligence modifier (minimum of +1)»; en 2024, sin necrótico
+  'subclase:artificer-alchemist-tce:alchemical-savant': danoOCura({ mod: 'int', minimo: 1 }, {}, ['ácido', 'fuego', 'necrótico', 'veneno']),
+  'subclase:artificer-alchemist-2024-efa:alchemical-savant': danoOCura({ mod: 'int', minimo: 1 }, {}, ['ácido', 'fuego', 'veneno']),
+  'subclase:artificer-artillerist-tce:arcane-firearm': [suma('dano-conjuro', { dado: '1d8' })],
+  'subclase:artificer-artillerist-2024-efa:arcane-firearm': [suma('dano-conjuro', { dado: '1d8' })],
+  'subclase:bard-spirits-vrgr:spiritual-focus': danoOCura({ dado: '1d6' }, { nivelRasgo: 6 }),
+  // Power from Beyond: «when you cast a Bard spell with a spell slot that deals damage or restores Hit Points, roll 1d6»
+  'subclase:bard-spirits-2024-rhw:empowered-channeling': danoOCura({ dado: '1d6' }, { conEspacio: true }),
+  'subclase:druid-wildfire-tce:enhanced-bond': danoOCura({ dado: '1d8' }, { conEfecto: ESPIRITU_FUEGO }, ['fuego']),
+};
+
 /** Lo que hace solo un rasgo: lo suyo o, si es una opción que ya tenía antes de automatizarse, lo de su id. */
 export const mecanicasDe = (h: Pick<HabilidadPj, 'mecanicas' | 'compendioId'>): MecanicaRasgo[] =>
-  h.mecanicas ?? (h.compendioId ? MECANICAS_OPCIONES[h.compendioId] ?? [] : []);
+  h.mecanicas ?? (h.compendioId ? MECANICAS_OPCIONES[h.compendioId] ?? MECANICAS_SUBCLASE[h.compendioId] ?? [] : []);
 
 /**
  * Los efectos que los rasgos ponen en los ataques de un conjuro (Explosión repulsiva en Eldritch Blast), con el id
@@ -118,7 +141,7 @@ export function disparadoresDe(p: Pick<Personaje, 'habilidades'>, evento: Evento
 /** Cuánto vale una cantidad para quien lanza con ese espacio. */
 export function cantidadDe(c: CantidadRasgo | undefined, nivelEspacio: number, mod: Partial<Record<Caracteristica, number>>): number {
   if (!c) return 0;
-  return (c.fijo ?? 0) + (c.porNivelEspacio ?? 0) * nivelEspacio + (c.mod ? mod[c.mod] ?? 0 : 0);
+  return Math.max(c.minimo ?? -Infinity, (c.fijo ?? 0) + (c.porNivelEspacio ?? 0) * nivelEspacio + (c.mod ? mod[c.mod] ?? 0 : 0));
 }
 
 const normal = (s: string | undefined) => norm(s ?? '');
@@ -129,6 +152,8 @@ export interface ContextoLanzamiento {
   /** El nivel del conjuro (0 = truco) y el del espacio con que se lanza. */
   nivelConjuro: number;
   nivelEspacio: number;
+  /** Gasta un espacio de conjuro (no un ritual, ni un uso gratis). */
+  gastaEspacio?: boolean;
   escuela?: string;
   /** Su nombre (en la ficha, el del compendio en inglés). */
   conjuro?: string;
@@ -138,8 +163,14 @@ export interface ContextoLanzamiento {
   mod: Partial<Record<Caracteristica, number>>;
 }
 
-function encaja(d: DisparadorRasgo, cx: ContextoLanzamiento, tipoDano?: string): boolean {
+/** De quién es el rasgo: sus efectos y sus clases solo hacen falta para los que dependen de ellos. */
+type Lanzador = Pick<Personaje, 'habilidades'> & Partial<Pick<Personaje, 'efectos' | 'clases'>>;
+
+function encaja(p: Lanzador, rasgo: HabilidadPj, d: DisparadorRasgo, cx: ContextoLanzamiento, tipoDano?: string): boolean {
   const si = d.si ?? {};
+  if (si.conEspacio && !cx.gastaEspacio) return false;
+  if (si.nivelRasgo && nivelDeRasgo({ clases: p.clases ?? [] }, rasgo) < si.nivelRasgo) return false;
+  if (si.conEfecto && !p.efectos?.some((x) => x.nombre === si.conEfecto)) return false;
   if (si.nivelMin != null && cx.nivelConjuro < si.nivelMin) return false;
   if (si.soloTrucos && cx.nivelConjuro !== 0) return false;
   if (si.escuela && normal(si.escuela) !== normal(cx.escuela)) return false;
@@ -158,6 +189,8 @@ export interface PasivasCuracion {
   maximizarCaidos: boolean;
   /** Lo que se suma a la curación de cada objetivo (Discípulo de la vida). */
   suma: number;
+  /** Dados que se suman a su tirada de curación (Enhanced Bond). */
+  dados: string[];
   /** Lo que se cura quien lo lanza (Sanador bendito). */
   curaLanzador: number;
   /** «Discípulo de la vida: +3 a la curación», para la tarjeta. */
@@ -165,10 +198,11 @@ export interface PasivasCuracion {
 }
 
 /** Las pasivas de quien lanza un conjuro que cura. Quien llama decide si el conjuro cura. */
-export function pasivasCuracion(p: Pick<Personaje, 'habilidades'>, cx: ContextoLanzamiento): PasivasCuracion {
-  const r: PasivasCuracion = { maximizar: false, maximizarCaidos: false, suma: 0, curaLanzador: 0, notas: [] };
+export function pasivasCuracion(p: Lanzador, cx: ContextoLanzamiento): PasivasCuracion {
+  const r: PasivasCuracion = { maximizar: false, maximizarCaidos: false, suma: 0, dados: [], curaLanzador: 0, notas: [] };
   for (const { rasgo, d } of disparadoresDe(p, 'curacion-conjuro')) {
-    if (!encaja(d, cx)) continue;
+    if (!encaja(p, rasgo, d, cx)) continue;
+    if (d.efecto === 'sumar' && d.cantidad?.dado) { r.dados.push(d.cantidad.dado); r.notas.push(`${rasgo.nombre}: +${d.cantidad.dado} a la curación`); continue; }
     const n = cantidadDe(d.cantidad, cx.nivelEspacio, cx.mod);
     if (d.efecto === 'maximizar' && d.si?.objetivoA0) { r.maximizarCaidos = true; r.notas.push(`${rasgo.nombre}: a quien estaba a 0 PV, los dados de curación le dan su máximo`); }
     else if (d.efecto === 'maximizar') { r.maximizar = true; r.notas.push(`${rasgo.nombre}: los dados de curación dan su máximo`); }
@@ -178,28 +212,32 @@ export function pasivasCuracion(p: Pick<Personaje, 'habilidades'>, cx: ContextoL
   return r;
 }
 
+/** ¿Suma en cada ataque del conjuro? Las del truco elegido (Agonizing Blast) y las de todos los trucos; las demás, a una sola tirada. */
+const enCadaAtaque = (d: DisparadorRasgo) => !!d.si?.conjuroElegido || !!d.si?.soloTrucos;
+
 /**
  * Las pasivas de daño: cada una suma a la primera tirada de daño que encaje (por tipo de daño), una sola vez por
- * conjuro, como dicen las reglas («to one damage roll»). Devuelve las tiradas ya cambiadas y las notas.
+ * conjuro, como dicen las reglas («to one damage roll»). Con varios ataques (`ataques`), lo que va a una sola tirada sale
+ * aparte, en `unaVez`: lo lleva el primer daño que se tire (unaVez.ts). Devuelve las tiradas ya cambiadas y las notas.
  */
-export function pasivasDano(p: Pick<Personaje, 'habilidades'>, cx: ContextoLanzamiento, tiradas: TiradaHab[]): { tiradas: TiradaHab[]; notas: string[] } {
-  let r = tiradas;
+export function pasivasDano(p: Lanzador, cx: ContextoLanzamiento, tiradas: TiradaHab[], ataques = 1): { tiradas: (TiradaHab & { unaVez?: string })[]; notas: string[] } {
+  let r: (TiradaHab & { unaVez?: string })[] = tiradas;
   const notas: string[] = [];
   for (const { rasgo, d } of disparadoresDe(p, 'dano-conjuro')) {
     if (d.efecto !== 'sumar') continue;
-    const i = r.findIndex((t) => t.tipo === 'dano' && encaja(d, cx, t.etiqueta));
+    const i = r.findIndex((t) => t.tipo === 'dano' && encaja(p, rasgo, d, cx, t.etiqueta));
     if (i < 0) continue;
-    const n = Math.max(0, cantidadDe(d.cantidad, cx.nivelEspacio, cx.mod));
+    const n = d.cantidad?.dado ?? Math.max(0, cantidadDe(d.cantidad, cx.nivelEspacio, cx.mod));
     if (!n) continue;
-    r = r.map((t, j) => (j === i ? { ...t, formula: `${t.formula}+${n}` } : t));
-    notas.push(`${rasgo.nombre}: +${n} al daño${r[i].etiqueta ? ` ${r[i].etiqueta}` : ''}`);
+    const aparte = ataques > 1 && !enCadaAtaque(d);
+    r = r.map((t, j) => (j !== i ? t : aparte ? { ...t, unaVez: `${t.unaVez ?? ''}+${n}` } : { ...t, formula: `${t.formula}+${n}` }));
+    notas.push(`${rasgo.nombre}: +${n} al daño${r[i].etiqueta ? ` ${r[i].etiqueta}` : ''}${aparte ? ' de un solo ataque' : ''}`);
   }
   return { tiradas: r, notas };
 }
 
-
 function textoCantidad(c: CantidadRasgo | undefined): string {
-  const partes = [c?.fijo ? String(c.fijo) : '', c?.porNivelEspacio ? (c.porNivelEspacio === 1 ? 'nivel del espacio' : `${c.porNivelEspacio} × nivel del espacio`) : '', c?.mod ? `tu mod. de ${ABREV[c.mod]}` : ''];
+  const partes = [c?.fijo ? String(c.fijo) : '', c?.porNivelEspacio ? (c.porNivelEspacio === 1 ? 'nivel del espacio' : `${c.porNivelEspacio} × nivel del espacio`) : '', c?.mod ? `tu mod. de ${ABREV[c.mod]}${c.minimo ? ` (mínimo ${c.minimo})` : ''}` : '', c?.dado ?? ''];
   return partes.filter(Boolean).join(' + ');
 }
 
@@ -245,6 +283,9 @@ export function describirMecanica(m: MecanicaRasgo): string {
     si.tiposDano?.length ? `de ${si.tiposDano.join(' o ')}` : '',
     si.otroObjetivo ? 'a otra criatura' : '',
     si.objetivoA0 ? 'a quien está a 0 PV' : '',
+    si.conEspacio ? 'gastando un espacio' : '',
+    si.nivelRasgo ? `desde el nivel ${si.nivelRasgo}` : '',
+    si.conEfecto ? `con ${si.conEfecto}` : '',
   ].filter(Boolean).join(', ');
   const que = m.efecto === 'maximizar' ? 'los dados dan su máximo' : m.efecto === 'curar-lanzador' ? `tú recuperas ${textoCantidad(m.cantidad)} PV` : `+${textoCantidad(m.cantidad)}`;
   return `${cuando}${filtro ? ` (${filtro})` : ''}: ${que}. Automático`;

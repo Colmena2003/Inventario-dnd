@@ -15,6 +15,7 @@ import type { EntradaRegistro, Estado } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { BotonesAplicar } from '../Aplicar';
 import { useChat } from '../chatCtx';
+import { conUnaVez } from '../../domain/unaVez';
 import { ataqueDeRef, formulaSiguiente, useTirarArma, useTirarSiguiente } from '../TirarArma';
 import { armasOportunidad, ataquesOportunidad, oportunidadesPendientes, type Oportunidad } from '../../domain/oportunidad';
 import { useAvisar } from '../avisos';
@@ -113,7 +114,7 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
     const extras = ref ? extrasOfrecidos(estado, ref.a, { atacanteId: ref.p.id, objetivoId: x.ataque.objetivos?.[0], modo: x.ataque.tirada.modo }) : [];
     const van = extras.filter((y) => suma.includes(y.i)).map((y) => y.i);
     const conExtras = ref && van.length ? tiradaDano(ref.a, { condicionales: van }) : null;
-    const dados = conExtras ? formula(conExtras.seleccion, conExtras.modificador).replace(/\s+/g, '') : ref ? ref.a.dano : formulaSiguiente(estado, sig!, false);
+    const dados = conExtras ? formula(conExtras.seleccion, conExtras.modificador).replace(/\s+/g, '') : ref ? ref.a.dano : formulaSiguiente(estado, conUnaVez(estado, x.id, sig!), false);
     const tirar = () => { if (ref ? arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id, ...(van.length ? { condicionales: van } : {}) }) : tirarSiguiente(x.ataque, x.critico)) setTirando(true); };
     return (
       <Tarjeta titulo={x.critico ? '¡Crítico!' : quien ? `Das a ${quien}` : 'Impacta'} que={nombre} onQuitar={quitar}>

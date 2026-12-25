@@ -31,6 +31,7 @@ import { useCofre } from '../store/cofre';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
 import { useAvisar } from './avisos';
+import { conUnaVez } from '../domain/unaVez';
 import { conMarcas, formulaSiguiente, siguienteConMarcas, useTirarSiguiente } from './TirarArma';
 import { useChat } from './chatCtx';
 import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
@@ -569,7 +570,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       return formula(d.seleccion, d.modificador).replace(/\s+/g, '');
     }
     if (!l.siguiente) return '';
-    return formulaSiguiente(estado, siguienteConMarcas(estado, l.quien, l.objetivos?.[0], l.siguiente), critico);
+    return formulaSiguiente(estado, siguienteConMarcas(estado, l.quien, l.objetivos?.[0], conUnaVez(estado, l.id, l.siguiente)), critico);
   };
 
   const tirarDano = (critico: boolean, conds?: number[]) => {

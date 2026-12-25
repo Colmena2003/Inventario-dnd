@@ -67,6 +67,7 @@ import { avanzarReloj, fijarReloj } from './reloj';
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { cambiarAutomatismo, type IdAutomatismo, type ModoAutomatismo } from './automatismos';
 import { validarCalendario } from './calendario';
+import { alCaer } from './alCaer';
 import { ganarRecursos } from './ganaRecursos';
 import { motivoCambiado, motivoDeshacer, restaurar, type CambioDeshacer } from './deshacer';
 import { esAccionMesa, motivoAccionMesa, reducirMesa, type CuerpoAccionMesa } from './accionesMesa';
@@ -1074,7 +1075,7 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
       // Quien está en forma salvaje y cae a 0, queda incapacitado o se le acaba la forma, vuelve a la suya antes de
       // que el 0 tenga consecuencias (en 2014 recupera sus PV: formaSalvaje.ts)
       const listo = sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024'))))));
-      return ganarRecursos(e, listo, a);
+      return alCaer(e, ganarRecursos(e, listo, a), a);
     }));
   } catch (err) {
     if (err instanceof ErrorAccion) throw err;
