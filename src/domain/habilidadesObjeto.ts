@@ -4,7 +4,7 @@
 // tablero, con sus tiradas, su salvación y sus usos) y al darlo o desequiparlo se va sola. Sus usos se guardan en el
 // propio objeto; si gasta cargas, las del objeto. Lo que vuelve con un descanso lo planea uso.ts. Puro.
 
-import { deIdConsumible } from './consumibles';
+import { deIdConsumible, usosPorUnidad, usosQueQuedan } from './consumibles';
 import { describirMod } from './describir';
 import { activosDe } from './efectos';
 import { limpiarHabilidad, mecanicaDe, tiradasDe, validarHabilidad } from './habilidades';
@@ -104,6 +104,14 @@ export function usarHabilidadObjeto(e: Estado, pjId: string, id: string, delta: 
   // Solo quien lo lleva (y el permiso de la acción es el de ese personaje)
   if (o.propietario.tipo !== 'personaje' || o.propietario.id !== pjId) throw new Error(`${o.nombre} ya no lo lleva ese personaje`);
   if (h.consume) {
+    // Lo que sirve varias veces (Healer's Kit): las que le quedan a la unidad abierta van en sus cargas
+    const porUnidad = deIdConsumible(id) ? usosPorUnidad(o) : 1;
+    if (porUnidad > 1) {
+      const quedan = usosQueQuedan(o) + delta;
+      if (quedan < 0) throw new Error(`No queda ${o.nombre}`);
+      const cantidad = Math.ceil(quedan / porUnidad);
+      return { ...e, objetos: quedan ? e.objetos.map((x) => (x.id === o.id ? { ...x, cantidad, cargasMax: porUnidad, cargas: quedan - (cantidad - 1) * porUnidad } : x)) : e.objetos.filter((x) => x.id !== o.id) };
+    }
     const quedan = o.cantidad + delta;
     if (quedan < 0) throw new Error(`No queda ${o.nombre}`);
     return { ...e, objetos: quedan ? e.objetos.map((x) => (x.id === o.id ? { ...x, cantidad: quedan } : x)) : e.objetos.filter((x) => x.id !== o.id) };

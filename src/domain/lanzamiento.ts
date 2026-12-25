@@ -454,6 +454,11 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   if (el.objetivos.some((id) => !e.personajes.some((x) => x.id === id))) return 'Uno de los objetivos ya no está en la party';
   if (otros.some((id) => !esActor(e, id))) return 'Uno de los objetivos ya no está en la mesa';
   if (new Set([...el.objetivos, ...otros]).size !== el.objetivos.length + otros.length) return 'Un objetivo está repetido';
+  // [5e] El Healer's Kit solo vale a 0 PV: en quien está en pie se perdían la acción y el uso
+  if (h.conjuro.estabiliza && h.conjuro.equipo && !otros.length) {
+    const enPie = el.objetivos.map((id) => e.personajes.find((x) => x.id === id)!).filter((x) => x.pvActual > 0);
+    if (enPie.length === el.objetivos.length) return `${listaCon(enPie.map((x) => primerNombre(x.nombre)))} no ${enPie.length === 1 ? 'está' : 'están'} a 0 puntos de golpe`;
+  }
   if (h.conjuro.modos?.length) return h.conjuro.modos.length === 2 ? `Elige cómo lanzarlo: ${h.conjuro.modos.map((m) => m.nombre).join(' o ')}` : 'Elige cómo lanzarlo';
   const tr = transformacionDe(h);
   if (tr) {
@@ -506,7 +511,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   // Los que tiran en una tabla (Nathair's Mischief): la cara que sale dice con qué se salva y qué deja
   const sorteo = regla0?.tabla ? tirarTabla(regla0, { quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p) }, el0.hechizo.nombre, generar) : null;
   const regla = sorteo?.regla ?? regla0;
-  const el = { ...el0, hechizo: conDuracionDeEspacio(conReglaConjuro(conModo(el0.hechizo, el0.modo), regla), edicionPj(e, p), el0.nivel) };
+  const el = { ...el0, ...(regla?.soloAlEntrar ? { objetivos: [], criaturas: [] } : {}), hechizo: conDuracionDeEspacio(conReglaConjuro(conModo(el0.hechizo, el0.modo), regla), edicionPj(e, p), el0.nivel) };
   // La metamagia puede cambiar el conjuro (tipo de daño, duración) y cómo se tiran las salvaciones
   const meta = aplicarMetamagia(e, p, el.hechizo, el.nivel, el.metamagia, el.transmutarA);
   if (!meta.ok) return meta;
@@ -1019,7 +1024,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       ...(regla?.area || sorteo ? {} : {
         ...(!soloSuelo && salv && cd != null && !salv.soloSiImpacta ? { salvacion: { car: salv.car, cd } } : {}),
         ...(!soloSuelo && partes.length ? { dano: { partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}) } } : {}),
-        ...(!soloSuelo && tocaAlAcabar(h.descripcion) ? { cuando: 'fin' as const } : {}),
+        ...(regla?.soloAlEntrar ? { cuando: 'entrar' as const } : !soloSuelo && tocaAlAcabar(h.descripcion) ? { cuando: 'fin' as const } : {}),
       }),
       ...(regla?.area?.empieza ? golpeDeArea(regla.area.empieza) : {}),
       ...(regla?.area?.acaba ? { fin: golpeDeArea(regla.area.acaba) } : {}),
@@ -1203,7 +1208,8 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
   const suyo = e.personajes.find((x) => x.id === quien.quien);
   const ignora = suyo ? resistenciasIgnoradas(suyo, d.partes[0]?.motivo?.split(' · ')[0] ?? '') : [];
   const tiradas0 = d.partes.flatMap((parte) => {
-    const f = parsearFormula(parte.formula, CASEROS);
+    // Un daño fijo, sin dados (los abrojos: 1)
+    const f = /^\d+$/.test(parte.formula.trim()) ? { seleccion: {}, modificador: Number(parte.formula) } : parsearFormula(parte.formula, CASEROS);
     const aj = ajusteDanoConjuro(suyo, parte.etiqueta);
     return f ? [{ parte, tirada: crearTirada({ ...quien, seleccion: f.seleccion, modificador: f.modificador, motivo: conAjuste(parte.motivo, aj), ...(aj ? { ajusteDados: aj } : {}) }, generar) }] : [];
   });

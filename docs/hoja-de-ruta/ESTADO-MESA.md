@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Healer's Kit, abrojos, bolas y trampa de caza** (repaso general, ronda 33, sin SQL)
+- `domain/consumibles.ts`: el Healer's Kit estabiliza y gasta uno de sus diez usos (los de la unidad abierta van en `cargas`; `usosQueQuedan`). En quien no
+  está a 0 PV avisa y no gasta. Caltrops, Ball Bearings y Hunting Trap, en 2014 y 2024, dejan su área puesta (`soloAlEntrar`, `AreaEnMapa.cuando: 'entrar'`):
+  no le pasa nada a nadie al ponerla ni al empezar el turno dentro.
+- Un daño fijo sin dados (los abrojos: 1) ya se puede tirar en lo que se lanza (`prepararTiradaHab`, `prepararDanoConjuro`).
+- **A mano:** al entrar alguien hay que pulsar el área («Tirar para los de dentro»), también en los conjuros; ir a mitad de velocidad para no salvar (2014);
+  el 1 de daño por cada intento fallido de soltarse de la trampa; recoger la trampa o los abrojos. Atar con Manacles, Rope o Chain sigue siendo texto.
+
 **2026-12-25 · La Mesa en un móvil apaisado** (repaso general, ronda 32, sin SQL)
 - A 844 × 390 el lienzo compacto se encogía al 54 % y la barra, en dos filas, ocupaba el 31 % del alto. Ahora el diseño baja hasta 560 de alto
   (`ALTO_APAISADO`, `ui/lienzo.ts`: 70 %) y, con `esApaisado`, la Mesa lleva la clase `.apaisada`: barra en una fila (`altoBarra(…, unaFila)`, 20 % del alto).

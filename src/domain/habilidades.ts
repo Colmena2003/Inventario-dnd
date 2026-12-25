@@ -246,7 +246,8 @@ export function tarjetaDe(h: HabilidadPj, bonos: BonosConjuro = {}): TarjetaHabi
 export function prepararTiradaHab(
   h: Pick<HabilidadPj, 'nombre'>, t: TiradaHab, bonos: BonosConjuro = {}, opciones: { critico?: boolean; mesa?: ReglaCritico } = {},
 ): { seleccion: Seleccion; modificador: number; motivo: string; danoCritico?: boolean; modo?: Modo; critMin?: number; ajusteDados?: AjusteDados } | null {
-  const f = parsearFormula(t.formula, CASEROS);
+  // Un daño fijo, sin dados (los abrojos: 1)
+  const f = t.tipo === 'dano' && /^\d+$/.test(t.formula.trim()) ? { seleccion: {}, modificador: Number(t.formula), modo: undefined } : parsearFormula(t.formula, CASEROS);
   if (!f) return null;
   const bono = (t.tipo === 'ataque' && t.bonoConjuros ? bonos.ataque ?? 0 : 0) + (t.modConjuros ? bonos.mod ?? 0 : 0);
   const critico = !!opciones.critico && t.tipo === 'dano';

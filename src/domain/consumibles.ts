@@ -19,6 +19,8 @@ interface Consumible {
   salva?: { car: 'des' | 'con'; cd: number | 'des'; mitad?: true };
   conjuro: Partial<DatosConjuro>;
   regla?: ReglaConjuro;
+  /** Cuántas veces sirve cada unidad (el Healer's Kit: 10). */
+  usos?: number;
 }
 
 const UNO: DatosConjuro['objetivos'] = { tipo: 'enemigo', base: 1 };
@@ -41,6 +43,15 @@ const dormido = (horas: number): Deja => ({ condiciones: ['Envenenado', 'Inconsc
 const PALIDA = veneno(16, '1d6', { condiciones: ['Envenenado'], dura: 'siempre', nota: 'Repite cada 24 horas: 1d6 si falla. Ese daño no se cura hasta superar siete' }, INGERIDO);
 const DROW = veneno(13, null, { condiciones: ['Envenenado'], dura: HORA, nota: `Si falla por 5 o más, además queda inconsciente. ${DESPIERTA}` }, HERIDA);
 
+/** Se deja en el suelo y le pasa a quien entre: salva Destreza. Se queda hasta que alguien lo recoja. */
+const enSuelo = (texto: string, lado: number, cd: number, falla: Deja, alcance: { tipo: 'distancia'; pies: number }, dano?: string): Consumible => ({
+  coste: 'Acción', texto, salva: { car: 'des', cd }, ...(dano ? { dano: [dano, 'perforante'] } : {}),
+  conjuro: { objetivos: { tipo: 'punto', base: 1 }, duracion: { tipo: 'indefinida' }, alcancePies: { ...alcance, area: { forma: 'cuadrado', pies: lado } } },
+  regla: { falla, soloAlEntrar: true, queda: null },
+});
+const abrojos = (falla: Deja, mas = '') => enSuelo(`Cubren 5 pies de lado: quien entra se los clava${mas}`, 5, 15, falla, { tipo: 'distancia', pies: 5 }, '1');
+const bolas = (mas: string, alcance: { tipo: 'distancia'; pies: number }) => enSuelo(`Cubren 10 pies de lado: quien entra puede caer derribado${mas}`, 10, 10, { condiciones: ['Derribado'], suelta: true }, alcance);
+
 const CUBIERTO: Deja = { dura: 60, nota: 'Cubierto de aceite: el próximo daño de fuego le hace 5 más' };
 type Entrada = Consumible | Partial<Record<Edicion, Consumible>>;
 
@@ -55,6 +66,13 @@ const TABLA: Record<string, Entrada> = {
   // En 2014 la red es un arma y se ataca con ella
   net: { 2024: { ...lanzado('Atrapa a una criatura Grande o más pequeña', {}, { 2024: { condiciones: ['Apresado'], dura: 'siempre', zafar: ['atletismo'], zafarCd: 10, nota: 'La red se rompe con 5 de daño (CA 10)' } }, 15)[2024]! } },
   bomb: { 2024: { coste: 'Acción', texto: 'Explota a 5 pies del punto que elijas', dano: ['3d6', 'fuego'], salva: { car: 'des', cd: 12, mitad: true }, conjuro: { objetivos: { tipo: 'punto', base: 1 }, alcancePies: { tipo: 'distancia', pies: 60, area: { forma: 'radio', pies: 5 } } } } },
+  "healer's kit": { coste: 'Acción', texto: 'Estabiliza a quien esté a 0 PV, sin tirada. Sirve diez veces', conjuro: { tipo: 'curacion', estabiliza: true, objetivos: { tipo: 'aliado', base: 1 }, alcancePies: { tipo: 'toque' } }, usos: 10 },
+  // Lo que se deja en el suelo: el área se queda en el mapa y su menú tira por quien entra
+  caltrops: abrojos({ mods: [{ objetivo: 'velocidadCero', valor: 1 }], dura: 'inicio-suyo' }),
+  'caltrops (bag of 20)': abrojos({ mods: [{ objetivo: 'velocidad', valor: -10 }], dura: 'siempre', nota: 'Deja de moverse. La velocidad vuelve al recuperar 1 PV o más' }, '. A mitad de velocidad no hace falta salvar'),
+  'ball bearings': bolas('', { tipo: 'distancia', pies: 10 }),
+  'ball bearings (bag of 1,000)': bolas('. A mitad de velocidad no hace falta salvar', { tipo: 'distancia', pies: 10 }),
+  'hunting trap': enSuelo('La trampa se cierra sobre quien la pise', 5, 13, { mods: [{ objetivo: 'velocidadCero', valor: 1 }], dura: 'siempre', descubre: ['atletismo'], zafarCd: 13, nota: 'En la trampa: la cadena le deja moverse unos 3 pies. Se suelta con su acción; si falla, 1 de daño perforante' }, { tipo: 'distancia', pies: 5 }, '1d4'),
   // Venenos
   "assassin's blood": veneno(10, '1d12', { condiciones: ['Envenenado'], dura: 24 * HORA }, INGERIDO, true),
   'burnt othur fumes': veneno(13, '3d6', { dura: 'siempre', nota: 'Repite al empezar cada turno: 1d6 de veneno si falla; con tres éxitos se acaba' }, INHALADO),
@@ -97,6 +115,15 @@ export function lineasConsumible(o: Partial<Pick<Objeto, 'nombre' | 'edicion' | 
   return [[x.texto, x.ataque ? 'ataque a distancia (arma improvisada)' : cd, x.dano && `${x.dano[0]} de ${x.dano[1]}${x.salva?.mitad ? ' (mitad si la supera)' : ''}`].filter(Boolean).join(' · ')];
 }
 
+/** Cuántas veces sirve cada unidad de ese objeto (1 si se gasta entera). */
+export const usosPorUnidad = (o: Pick<Objeto, 'nombre' | 'edicion'>): number => de(o.nombre, o.edicion ?? '2014')?.usos ?? 1;
+
+/** Las veces que se puede usar todavía, contando todas las unidades y lo gastado de la que está abierta. */
+export const usosQueQuedan = (o: Pick<Objeto, 'nombre' | 'edicion' | 'cantidad' | 'cargas'>): number => {
+  const n = usosPorUnidad(o);
+  return n === 1 ? o.cantidad : (o.cantidad - 1) * n + Math.min(n, o.cargas ?? n);
+};
+
 const ID = /^objh:(.+):lanzar$/;
 export const idConsumible = (objetoId: string) => `objh:${objetoId}:lanzar`;
 /** De qué objeto es ese botón, o null. */
@@ -115,7 +142,7 @@ export function consumible(e: Pick<Estado, 'objetos'>, p: Personaje, id: string,
   const salvacion: SalvacionHab | undefined = x.salva && { car: x.salva.car, cd: x.salva.cd === 'des' ? 8 + h.mod.des + h.competencia.total : x.salva.cd, exito: x.salva.mitad ? 'mitad de daño' : 'no le afecta' };
   return {
     id, nombre: o.nombre.replace(/\s*\((?:vial|flask)\)$/i, ''), tipo: 'conjuro', coste: x.coste, descripcion: x.texto, mecanica: x.ataque ? 'tirada' : 'salvacion', origen: `objeto:${o.id}`, fuente: { tipo: 'objeto', nombre: o.nombre },
-    ...(o.imagenUrl ? { iconoUrl: o.imagenUrl } : {}), ...(tiradas.length ? { tiradas } : {}), ...(salvacion ? { salvacion } : {}), usos: o.cantidad, usosMax: o.cantidad,
+    ...(o.imagenUrl ? { iconoUrl: o.imagenUrl } : {}), ...(tiradas.length ? { tiradas } : {}), ...(salvacion ? { salvacion } : {}), usos: usosQueQuedan(o), usosMax: o.cantidad * (x.usos ?? 1),
     conjuro: { nivel: 0, escuela: '', tipo: x.dano ? 'dano' : 'control', innato: true, equipo: true, ...x.conjuro } as DatosConjuro,
   };
 }
