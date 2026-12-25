@@ -18,6 +18,8 @@
 import { absorbe, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarAjustado, instancia, motivoActorNoPuedeActuar, modsCriatura, plantillaDe, tipoDano, type Actor } from './actor';
 import { agarradoPor, TAMANOS } from './agarres';
 import { piesDeEmbestida } from './embestida';
+import { comoAccion, leerRafaga } from './rafagaTexto';
+import { conTurno } from './duracionTurno';
 import { danoDelGolpe, danosDeRasgo, embestidaDe, type DanoCondicional } from './golpeTexto';
 import { aliadoPegado, apuntarArma, bonoCobertura, caCuerpoACuerpo, contraObjetivo, textoContra } from './apuntar';
 import { tiradaDeValor } from './ataques';
@@ -54,7 +56,7 @@ import { trasAtacar } from './trasGolpe';
 import { desvioDe, prepararDesvio } from './desviar';
 import { danosDe, esCritico, estadosDe, golpesDe, tiposEn, type DetalleGolpe, type EsperaRespuesta, type EstadoGolpe } from './ventanaRespuesta';
 import type {
-  Caracteristica, Criatura, EfectoTemporal, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
+  Caracteristica, Criatura, Duracion, EfectoTemporal, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
   ResultadoObjetivo, TarjetaLanzamiento,
 } from './tipos';
 
@@ -82,7 +84,7 @@ export interface DatosAccionCriatura {
   condicional?: DanoCondicional[];
   salvacion?: {
     car: Caracteristica; cd: number; alSuperar: 'mitad' | 'nada'; soloSiImpacta: boolean;
-    condicion?: string; alFallar?: string; danos?: ParteResuelta[];
+    condicion?: string; alFallar?: string; danos?: ParteResuelta[]; duracion?: Duracion; repite?: true;
   };
 }
 
@@ -103,6 +105,7 @@ export function datosAccionCriatura(c: Criatura, h: HabilidadCriatura): DatosAcc
       ...(golpe.condicional.length ? { condicional: golpe.condicional } : {}),
       danos: golpe.danos.map((p) => ({ formula: formulaParte(c, p), ...(p.tipo ? { tipo: tipoDano(p.tipo) } : {}), ...(p.critExtra ? { critExtra: p.critExtra } : {}) })),
       ...(s ? { salvacion: {
+        ...(s.duracion ? { duracion: s.duracion } : {}), ...(s.repite ? { repite: true as const } : {}),
         car: s.car, cd: cdSalvacion(c, s), alSuperar: s.alSuperar, soloSiImpacta: !!s.soloSiImpacta && !!a.tirada,
         ...(s.condicion ? { condicion: s.condicion } : {}), ...(s.alFallar ? { alFallar: s.alFallar } : {}),
         ...(s.danos?.length ? { danos: s.danos.map((p) => ({ formula: formulaParte(c, p), ...(p.tipo ? { tipo: tipoDano(p.tipo) } : {}) })) } : {}),
@@ -130,8 +133,6 @@ export function datosAccionCriatura(c: Criatura, h: HabilidadCriatura): DatosAcc
 
 /** ¿Hace algo que la mesa pueda resolver sola? (si no, su botón solo la anuncia). */
 export const accionResoluble = (d: DatosAccionCriatura) => d.ataque !== undefined || d.danos.length > 0 || !!d.salvacion;
-
-/** Los tamaños de menor a mayor (para «si es Mediano o menor»). */
 
 // ── Lo que gasta ───────────────────────────────────────────────────
 
@@ -209,6 +210,8 @@ export interface EleccionAtaqueCriatura {
   modo?: 'ventaja' | 'desventaja' | null;
   /** Es un ataque de oportunidad: gasta su reacción en vez de la acción. */
   reaccion?: boolean;
+  /** Un rasgo que sale solo, al morir o al cambiar el turno (rafagas.ts): no gasta nada ni pide poder actuar. */
+  rafaga?: true;
   /** Una legendaria que usa otra acción de su ficha («makes one Claw or Tail attack»): cuál (accionLegendaria.ts). */
   con?: string;
 }
@@ -232,6 +235,8 @@ export interface PlanAtaqueCriatura {
   privada: boolean;
   /** Gasta la reacción (un ataque de oportunidad). */
   reaccion?: boolean;
+  /** Un rasgo que sale solo (rafagas.ts). */
+  rafaga?: true;
   /** La otra acción de su ficha que hace esta legendaria. */
   con?: string;
   /** Cuántos dobles de Mirror Image ha roto a cada uno (dobles.ts). */
@@ -255,7 +260,8 @@ export function conOtra(h: HabilidadCriatura, otra: HabilidadCriatura): Habilida
 }
 
 /** La acción de ese plan; como ataque de oportunidad, gasta la reacción en vez de lo suyo. */
-const habilidadDePlan = (c: Criatura | undefined | null, p: { habilidadId: string; reaccion?: boolean; con?: string }): HabilidadCriatura | undefined => {
+const habilidadDePlan = (c: Criatura | undefined | null, p: { habilidadId: string; reaccion?: boolean; con?: string; rafaga?: true }): HabilidadCriatura | undefined => {
+  if (p.rafaga) { const x = c?.habilidades.find((y) => y.id === p.habilidadId), r = x && leerRafaga(x); return r ? comoAccion(x, r) : undefined; }
   const suya = c?.habilidades.find((x) => x.id === p.habilidadId), otra = p.con ? c?.habilidades.find((x) => x.id === p.con) : undefined;
   const h = suya && otra ? conOtra(suya, otra) : suya;
   return h && p.reaccion ? { ...h, gasto: 'reaccion' } : h;
@@ -310,23 +316,23 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const c = plantillaDe(e, i);
   const h = habilidadDePlan(c, el);
   if (!c || !h) return { ok: false, motivo: 'Esa acción ya no está en su ficha' };
-  const motivo = motivoNoPuede(e, i, h);
+  const motivo = el.rafaga ? null : motivoNoPuede(e, i, h);
   if (motivo) return { ok: false, motivo };
   const d = datosAccionCriatura(c, h);
   const objetivos = [...new Set(el.objetivos)].filter((id) => !!actorDe(e, id));
-  if (accionResoluble(d) && !objetivos.length) return { ok: false, motivo: 'Elige al menos un objetivo' };
+  if (accionResoluble(d) && !objetivos.length && !el.rafaga) return { ok: false, motivo: 'Elige al menos un objetivo' };
   if (d.objetivos > 0 && objetivos.length > d.objetivos) return { ok: false, motivo: `${h.nombre} afecta como mucho a ${d.objetivos} ${d.objetivos === 1 ? 'objetivo' : 'objetivos'}` };
 
   const yo = actorDe(e, i.id)!;
   const nombre = h.nombre || 'Ataque';
   const plan: PlanAtaqueCriatura = {
     id: `ac-${crypto.randomUUID().slice(0, 12)}`, instanciaId: i.id, habilidadId: h.id, nombre,
-    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta, ...(el.reaccion ? { reaccion: true } : {}), ...(el.con ? { con: el.con } : {}),
+    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta, ...(el.reaccion ? { reaccion: true } : {}), ...(el.con ? { con: el.con } : {}), ...(el.rafaga ? { rafaga: true as const } : {}),
     tarjeta: {
       rasgo: true, criatura: i.id, habilidadId: h.id, nombre, tipo: 'dano', nivel: 0, nivelEspacio: 0, tiradas: [], objetivos: [],
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
       ...(el.estallido && !i.oculta ? { estallido: el.estallido } : {}),
-      ...(gastoDe(h) ? { coste: gastoDe(h) === 'legendaria' ? `${costeLegendario(h)} ${costeLegendario(h) === 1 ? 'acción legendaria' : 'acciones legendarias'}` : NOMBRE_GASTO[gastoDe(h)!] } : {}),
+      ...(gastoDe(h) ? { coste: gastoDe(h) === 'legendaria' ? `${costeLegendario(h)} ${costeLegendario(h) === 1 ? 'acción legendaria' : 'acciones legendarias'}` : NOMBRE_GASTO[gastoDe(h)!] } : el.rafaga ? { coste: 'Rasgo' } : {}),
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, 600) } : {}),
     },
   };
@@ -557,7 +563,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         tipo: 'salvacion', car: s.car, cd: s.cd,
         falla: {
           ...(tiradasS.length ? { dano: danoSi(false), partes: baseSi(false) } : {}),
-          ...(s.condicion && !inmune ? { condiciones: { anadir: [s.condicion], detalle: { origen: i.id, fuente: nombre, desde: 0, ...(h.ataque?.salvacion?.escapeCd ? { escapeCd: h.ataque.salvacion.escapeCd } : {}) } } } : {}),
+          ...(s.condicion && !inmune ? { condiciones: { anadir: [s.condicion], detalle: { origen: i.id, fuente: nombre, desde: 0, ...(h.ataque?.salvacion?.escapeCd ? { escapeCd: h.ataque.salvacion.escapeCd } : {}), ...lapso(s) } } } : {}),
           cambios: [...(evade ? ['Evasión'] : []), ...(s.condicion ? [inmune ? `Inmune a ${s.condicion}` : `Queda ${s.condicion}`] : []), ...(s.alFallar ? [s.alFallar] : [])],
         },
         supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...(evade ? { cambios: ['Evasión'] } : {}) },
@@ -588,13 +594,18 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
           sumarDano(id, suma);
           curarse(id, s.soloSiImpacta && d.ataque !== undefined ? det.impacto : det.otro);
         }
-        if (!st.supera && s.condicion) ponerEstado(id, s.condicion, nombre, undefined, !!s.soloSiImpacta && d.ataque !== undefined, h.ataque?.salvacion?.escapeCd);
+        if (!st.supera && s.condicion) ponerEstado(id, s.condicion, nombre, undefined, !!s.soloSiImpacta && d.ataque !== undefined, h.ataque?.salvacion?.escapeCd, lapso(s));
         if (!st.supera && s.alFallar) res(id).cambios.push(s.alFallar);
       }
     }
   }
 
-  function ponerEstado(id: string, condicion: string, fuente: string, salv?: { car: Caracteristica; cd: number }, deImpacto = false, escapeCd?: number) {
+  /** Lo que dura la condición de una salvación y si se repite. */
+  function lapso(s: NonNullable<DatosAccionCriatura['salvacion']>) {
+    return { ...(s.duracion ? { duracion: conTurno(s.duracion, e) } : {}), ...(s.repite ? { salvacion: { car: s.car, cd: s.cd, cuando: 'fin' as const } } : {}) };
+  }
+
+  function ponerEstado(id: string, condicion: string, fuente: string, salv?: { car: Caracteristica; cd: number }, deImpacto = false, escapeCd?: number, dura: ReturnType<typeof lapso> = {}) {
     const a = actorDe(e, id);
     if (!a) return;
     const clave = condicionDe(condicion) ?? condicion;
@@ -603,7 +614,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const st = tirarSalvacion(e, id, salv.car, salv.cd, `Salvación de ${ABREV_CAR[salv.car]} · ${fuente} (CD ${salv.cd})`, generar, undefined, ventajaContraCondicion(e, id, [condicion]));
       if (st) { plan.dados.push(st.tirada); if (st.supera) { res(id).cambios.push(`Se libra de ${condicion}`); return; } }
     }
-    plan.estados.push({ actorId: id, condicion, fuente, ...(deImpacto ? { deImpacto: true } : {}), ...(escapeCd ? { escapeCd } : {}) });
+    plan.estados.push({ actorId: id, condicion, fuente, ...(deImpacto ? { deImpacto: true } : {}), ...(escapeCd ? { escapeCd } : {}), ...dura });
     res(id).cambios.push(`Queda ${condicion}`);
   }
 
@@ -662,8 +673,15 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
   const i = instancia(e, plan.instanciaId);
   const h = i && habilidadDePlan(plantillaDe(e, i), plan);
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
-  const m = motivoNoPuede(e, i, h);
+  const m = plan.rafaga ? null : motivoNoPuede(e, i, h);
   if (m) throw new Error(m);
+  if (plan.rafaga) {
+    // Lo que estalla al morir sale una vez por muerte; otra ventana puede haberlo sacado ya
+    const alMorir = leerRafaga({ ...h, tipo: 'rasgo' })?.cuando === 'morir';
+    if (alMorir && i.explota !== h.id) return e;
+    const sin = alMorir ? conInstancia(e, i.id, (x) => { const { explota: _x, ...resto } = x; return resto; }) : e;
+    return anotar(aplicarResultado(sin, i.id, plan.danos, plan.curas, plan.estados, entrada.fecha), entrada);
+  }
   const r = aplicarResultado(sinDobles(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha);
   return anotar(usarInvisible(r, i.id, h), entrada);
 }
@@ -673,8 +691,8 @@ function aplicarResultado(e: Estado, instanciaId: string, danos: readonly { acto
   let r = e;
   for (const { actorId, n, critico, tipos } of danos) if (actorDe(r, actorId)) r = danarAjustado(r, actorId, n, !!critico, tipos);
   for (const { actorId, n } of curas) if (actorDe(r, actorId)) r = curarActor(r, actorId, n);
-  for (const { actorId, condicion, fuente, escapeCd } of estados) {
-    if (actorDe(r, actorId)) r = cambiarCondicionesActor(r, actorId, { anadir: [condicion], detalle: { origen: instanciaId, fuente, desde, ...(escapeCd ? { escapeCd } : {}) } });
+  for (const { actorId, condicion, fuente, escapeCd, duracion, salvacion } of estados) {
+    if (actorDe(r, actorId)) r = cambiarCondicionesActor(r, actorId, { anadir: [condicion], detalle: { origen: instanciaId, fuente, desde, ...(escapeCd ? { escapeCd } : {}), ...(duracion ? { duracion } : {}), ...(salvacion ? { salvacion } : {}) } });
   }
   return r;
 }
@@ -689,7 +707,7 @@ export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entr
   const i = instancia(e, plan.instanciaId);
   const h = i && habilidadDePlan(plantillaDe(e, i), plan);
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
-  const m = motivoNoPuede(e, i, h);
+  const m = plan.rafaga ? null : motivoNoPuede(e, i, h);
   if (m) throw new Error(m);
   const espera: EsperaRespuesta = { hasta, quienes, respuestas: {}, atacanteId: plan.instanciaId, detalle: plan.detalle, estados: plan.estados, curas: plan.curas, ...(alMaster ? { alMaster: true as const } : {}) };
   // Las filas de daño aún no van en la tarjeta: mientras espera, la tarjeta las calcula de `espera` (lo que pasará si

@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-27, ronda 68 del repaso: lo que estalla al morir y las auras de las criaturas.** `domain/rafagaTexto.ts` lee el rasgo (Death
+  Burst, Death Throes, Stench, Fire Aura, Fear Aura, Barbed Hide…: 69 en los JSON) y `comoAccion` lo convierte en una acción con área y salvación, que
+  resuelve `ataqueCriatura.ts` con `rafaga: true` (no gasta nada). `domain/rafagas.ts`: a quién pilla, quién es inmune por haberla superado (se mira
+  en el registro) y cuándo toca. Al morir lo apunta `herir` en `Instancia.explota`; las auras salen al ver cambiar el turno, sin campos nuevos en el
+  encuentro (el SQL no deja a un jugador escribirlos al terminar su turno). Lo saca la ventana del Máster (`vigiaMesa.ts`): sin ella abierta, no sale.
+  Las condiciones de una salvación de criatura ya pueden durar y repetirse (`SalvacionCriatura.duracion`, `repite`). A mano: Petrifying Gaze,
+  Confusing Gaze y Stony Lethargy (la criatura elige), Horrific Appearance, las nubes de Cinder Hulk y Smoke Mephit 2014, Animated Breath,
+  Weight of Sorrow, Poison Weird y la tabla del d8 de Gibbering (sale su texto). Sin SQL.
+
 - **2026-12-27, ronda 67 del repaso: el daño de las criaturas según cómo peguen.** `domain/golpeTexto.ts` lee el «Hit: …» de cada
   ataque: `danoDelGolpe` quita de la ficha lo que era con condición (goblins 2024, a dos manos), pone lo que se perdía (Death Knight,
   Erinyes, los orcos de Gruumsh) y devuelve lo condicional, que `prepararAtaqueCriatura` suma o cambia si toca. Si el primer daño no es el
