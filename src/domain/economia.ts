@@ -22,7 +22,7 @@ import { costeDeRasgo, sustituyeAtaque } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
 import { atacaTras, ataquesPorConjuro } from './magiaDeGuerra';
 import { ATAQUE_COMUN, ataquesDeFicha, cabeEnMultiataque, quedaPorHacer, recetaMultiataque, type RecetaMultiataque } from './multiataque';
-import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod, OtroAtaque } from './tipos';
+import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod, OtroAtaque, TarjetaLanzamiento } from './tipos';
 import { norm } from './texto';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
@@ -190,17 +190,34 @@ export function esquiva(e: Estado, id: string): boolean {
   return esquivaCon(efectosCondiciones(a, ed, a.inmuneCondiciones), ed);
 }
 
-/** ¿Sigue escondido? Hasta que ataca o lanza un conjuro (lo que haya en el registro desde entonces), cae o se deja ver. */
+/**
+ * ¿Ese lanzamiento le delata? Si tira ataque, siempre. Un conjuro, solo si se oye: [2024] Hide: «The condition ends
+ * immediately after … you make an attack roll, … or you cast a spell with a Verbal component»; [2014] se delata quien hace
+ * ruido, y el componente verbal se pronuncia. Sin saber sus componentes, por si acaso, sí. Un rasgo sin ataque, no.
+ */
+function delata(t: Pick<TarjetaLanzamiento, 'rasgo' | 'tiradas' | 'detalles' | 'pasivas'>): boolean {
+  if (t.tiradas.some((x) => x.tipo === 'ataque')) return true;
+  if (t.rasgo) return false;
+  if (t.pasivas?.some((p) => /^sutil\b/i.test(p))) return false;
+  // Los componentes van en `detalles` como «V, S, M (polvo de rubí)» (lanzamiento.ts, textoComponentes)
+  const comp = t.detalles?.find((d) => /^[VSM](,\s*[VSM])*(\s*\(.*\))?$/.test(d.trim()));
+  return comp === undefined || /^V\b/.test(comp.trim());
+}
+
+/** ¿Sigue escondido? Hasta que ataca o lanza un conjuro que se oye (lo que haya en el registro desde entonces), cae o se deja ver. */
 export function escondido(e: Estado, id: string): boolean {
   const x = economiaDe(e, id).escondido;
   if (!x || !e.encuentro?.activo || !e.encuentro.orden.some((o) => o.id === id) || (actorDe(e, id)?.pvActual ?? 0) <= 0) return false;
   return !(e.registro ?? []).some((r) => r.fecha > x.desde && (r.tipo === 'tirada' ? r.quien === id && !!r.ataque
-    : r.tipo === 'lanzamiento' && (r.lanzamiento.criatura ?? r.quien) === id && (!r.lanzamiento.rasgo || r.lanzamiento.tiradas.some((t) => t.tipo === 'ataque'))));
+    : r.tipo === 'lanzamiento' && (r.lanzamiento.criatura ?? r.quien) === id && delata(r.lanzamiento)));
 }
 
-/** Los pies que lleva movidos en este turno (no baja de 0). */
+/**
+ * Los pies que lleva movidos en este turno (no baja de 0), enteros: lo normal va de 5 en 5, pero levantarse con 25 de
+ * velocidad cuesta 12 (movimiento.ts, levantarse).
+ */
 export function moverse(e: Estado, id: string, pies: number): Estado {
-  const n = Math.max(0, Math.min(9999, Math.round(pies / 5) * 5));
+  const n = Math.max(0, Math.min(9999, Math.round(pies)));
   return fijar(e, id, (x) => { const { pies: _p, ...resto } = x; return n ? { ...resto, pies: n } : resto; });
 }
 

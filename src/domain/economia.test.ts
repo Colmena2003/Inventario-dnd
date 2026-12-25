@@ -15,10 +15,10 @@ const puesto = (id: string, n: number): PuestoIniciativa => ({ id, tipo: 'person
 const combate = () => hacer(hacer(e0, { tipo: 'iniciativa', puestos: [puesto(pj1.id, 20), puesto(pj2.id, 10)] }), { tipo: 'empezar-combate' });
 
 describe('economía de acción (A2.6)', () => {
-  it('se marca y desmarca a mano; el movimiento va de 5 en 5', () => {
+  it('se marca y desmarca a mano; el movimiento, en pies enteros', () => {
     let e = hacer(combate(), { tipo: 'gastar', actorId: pj1.id, recurso: 'accion', gastado: true }, jug);
-    e = hacer(e, { tipo: 'moverse', actorId: pj1.id, pies: 17 }, jug);
-    expect(economiaDe(e, pj1.id)).toEqual({ accion: true, pies: 15 });
+    e = hacer(e, { tipo: 'moverse', actorId: pj1.id, pies: 17.4 }, jug);
+    expect(economiaDe(e, pj1.id)).toEqual({ accion: true, pies: 17 });
     e = hacer(e, { tipo: 'gastar', actorId: pj1.id, recurso: 'accion', gastado: false }, jug);
     e = hacer(e, { tipo: 'moverse', actorId: pj1.id, pies: 0 }, jug);
     expect(e.personajes[0].economia).toBeUndefined();

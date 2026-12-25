@@ -83,7 +83,8 @@ describe('la ruta y su coste (M-3)', () => {
     e = { ...e, escenas: e.escenas!.map((s) => (s.id === 'esc' ? { ...s, dificil: [{ x: 0, y: 5, ancho: 10, alto: 1 }] } : s)) };
     const r = rutaDeFicha(e, 'f1', [], { x: 4, y: 4 })!;
     expect(r.pies).toBe(15); // dos diagonales: 5 + 10
-    expect(rutaDeFicha(e, 'f1', [{ x: 2, y: 5 }], { x: 2, y: 6 })!.pies).toBe(5 + 5 + 10 + 5);
+    // Pasa por el ogro (2,4)-(3,5): su espacio también es difícil, y en (2,5) no se suma dos veces
+    expect(rutaDeFicha(e, 'f1', [{ x: 2, y: 5 }], { x: 2, y: 6 })!.pies).toBe(5 + 10 + 10 + 5);
     expect(rutaDeFicha(e, 'nada', [], { x: 0, y: 0 })).toBeNull();
   });
 });
