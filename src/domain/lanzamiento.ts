@@ -62,7 +62,8 @@ import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { conDuracionDeEspacio } from './espacioMayor';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
-import { designaInafectados, tocaAlAcabar, type Plantilla } from './areasMesa';
+import { dentroDeArea, designaInafectados, tocaAlAcabar, tocaAlEntrar, type Plantilla } from './areasMesa';
+import { reglasMesaDe } from './reglasMesa';
 import { listaCon, norm as normal } from './texto';
 
 type ConTiradas = Pick<HabilidadPj, 'conjuro' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada'>;
@@ -1025,10 +1026,12 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
         ...(!soloSuelo && salv && cd != null && !salv.soloSiImpacta ? { salvacion: { car: salv.car, cd } } : {}),
         ...(!soloSuelo && partes.length ? { dano: { partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}) } } : {}),
         ...(regla?.soloAlEntrar ? { cuando: 'entrar' as const } : !soloSuelo && tocaAlAcabar(h.descripcion) ? { cuando: 'fin' as const } : {}),
+        ...(regla?.porPies ? { porPies: true as const } : !soloSuelo && tocaAlEntrar(h.descripcion) ? { cruzar: true as const } : {}),
       }),
       ...(regla?.area?.empieza ? golpeDeArea(regla.area.empieza) : {}),
       ...(regla?.area?.acaba ? { fin: golpeDeArea(regla.area.acaba) } : {}),
     };
+    if (area.cuando === 'entrar') area.yaDentro = dentroDeArea(e, p.id, area, reglasMesaDe(e).plantillas);
     const propio = plan.efectos.find((x) => x.personajeId === p.id);
     if (propio) propio.efecto = { ...propio.efecto, area };
     else {
@@ -1116,7 +1119,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     ...(salv ? { salvacion: {
       car: salv.car, ...(cd != null ? { cd } : {}), ...(salv.exito ? { exito: salv.exito } : {}), ...(salv.alFallar ? { alFallar: salv.alFallar } : {}), ...(salv.soloSiImpacta ? { soloSiImpacta: true } : {}),
     } } : {}),
-    ...(partes.length ? { danoPendiente: {
+    // Lo que solo le pasa a quien entra no se tira al ponerlo
+    ...(partes.length && !regla?.soloAlEntrar ? { danoPendiente: {
       partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito), car: salv.car } : {}), ...(atrapados.length ? { atrapados } : {}),
       ...(mm.potenciado ? { potenciado: mm.potenciado } : {}),
     } } : {}),
@@ -1348,6 +1352,7 @@ export function prepararRepeticion(e: Estado, efecto: EfectoTemporal, ids: strin
   const objetivos: ResultadoObjetivo[] = [];
   const atrapados: NonNullable<DanoPendiente['atrapados']> = [];
   const s = area.salvacion;
+  const dentro = s ? [] : dentroDeArea(e, efecto.lanzadorId ?? '', puesta, reglasMesaDe(e).plantillas);
   // Lo que deja al fallar (Enmarañar: Apresado). Con ello, cada uno la tira con su botón: es lo que lo aplica
   const falla = (id: string, objetivo: NonNullable<ReturnType<typeof actorDe>>): Consecuencia | undefined => {
     const d = s && !alAcabar && dejaAlFallar(regla, { nivel: area.nivel ?? 0, base: area.nivel ?? 0, objetivo });
@@ -1374,7 +1379,7 @@ export function prepararRepeticion(e: Estado, efecto: EfectoTemporal, ids: strin
       dados.push(t.tirada);
       supera = t.supera;
       objetivos.push({ personajeId: id, nombre, cambios: [], salvacion: salvacionDeTirada(t.tirada, s.car, s.cd) });
-    } else objetivos.push({ personajeId: id, nombre, cambios: ['Está dentro'] });
+    } else objetivos.push({ personajeId: id, nombre, cambios: [dentro.includes(id) ? 'Está dentro' : 'Ha pasado por dentro'] });
     atrapados.push({ personajeId: id, supera });
   }
   const alSuperar = area.dano?.alSuperar;

@@ -9,11 +9,12 @@ import type { Edicion } from './ediciones';
 import { ataquesPorAccion, costeObjeto, economiaDe } from './economia';
 import { heroe } from './heroePrueba';
 import { hoja } from './hoja';
-import { areasAlEmpezarTurno } from './areasMesa';
+import { areasAlEmpezarTurno, resolverAreaEnTurno } from './areasMesa';
 import { prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from './lanzamiento';
 import { conSigno } from './reglas';
 import { estadoMuerte } from './automatizacion';
 import type { Estado, Objeto } from './tipos';
+import { pendientesTurno } from './turnos';
 import { prepararUso, sePuedeDar, usable } from './uso';
 
 type Fila = { nombre: string; version: Edicion; descripcion: string; objeto: Partial<Objeto> };
@@ -175,6 +176,7 @@ describe('Lo que se deja en el suelo', () => {
     const ef = r.personajes[0].efectos!.find((x) => x.area)!;
     expect(ef.area).toMatchObject({ cuando: 'entrar', salvacion: { car: 'des', cd }, forma: { pies: lado } });
     expect(ef.duracion).toEqual({ tipo: 'indefinida' });
+    expect(ef.area!.yaDentro).toContain('a');
     expect(areasAlEmpezarTurno(r, 'a', 'centro')).toEqual([]);
     expect(r.objetos[0].cantidad).toBe(1);
   });
@@ -196,4 +198,20 @@ it('los abrojos hacen 1 de daño fijo a quien falla', () => {
   expect(area.dano?.partes).toMatchObject([{ formula: '1', etiqueta: 'perforante' }]);
   const d = prepararDanoConjuro(e, { quien: m.p.id, nombre: 'x', estilo: {} as never }, { partes: area.dano!.partes, alSuperar: 'nada', atrapados: [{ personajeId: 'a', supera: false }] });
   expect(d.danos).toMatchObject([{ personajeId: 'a', n: 1 }]);
+});
+
+it('quien entra andando en los abrojos recibe el aviso en su turno, una sola vez aunque se quede dentro', () => {
+  const m = mesa('Caltrops', '2024'), plantilla = { forma: 'cuadrado' as const, c: { x: 5.5, y: 5.5 }, lado: 1 };
+  const e = { ...m.e, escenas: [{ id: 's', nombre: 'S', ancho: 20, alto: 20 }], mesa: { activa: 's' }, fichas: [{ id: 'f', escenaId: 's', actorId: 'a', x: 9, y: 5 }] } as unknown as Estado;
+  const plan = prepararLanzamiento(e, { lanzadorId: m.p.id, hechizo: m.h!, nivel: 0, objetivos: [], area: { escenaId: 's', plantilla, color: '#ffffff' } });
+  if (!plan.ok) throw new Error(plan.motivo);
+  const dm = { rol: { tipo: 'dm' }, actor: 'DM' };
+  const puesta = { ...aplicarAccion(e, { tipo: 'lanzar-hechizo', plan: plan.plan, id: 'x', fecha: 1, quien: dm } as never), encuentro: { activo: true, ronda: 1, turno: 'a', turnoDesde: 7, orden: [{ id: 'a' }] } } as unknown as Estado;
+  expect(pendientesTurno(puesta)).toEqual([]);
+  const entra = { ...puesta, fichas: puesta.fichas!.map((f) => ({ ...f, x: 5 })) };
+  const [aviso, ...mas] = pendientesTurno(entra);
+  expect([aviso, mas]).toMatchObject([{ tipo: 'area', actorId: 'a', nombre: 'Caltrops', entra: true, salvacion: { car: 'des', cd: 15 } }, []]);
+  const hecho = resolverAreaEnTurno(entra, 'a', (aviso as { clave: string }).clave);
+  expect(pendientesTurno(hecho)).toEqual([]);
+  expect(pendientesTurno({ ...hecho, encuentro: { ...hecho.encuentro!, turnoDesde: 8 } })).toEqual([]);
 });
