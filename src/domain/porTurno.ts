@@ -12,6 +12,7 @@ import { actorDe, curarActor, danarActor, fijarPvTemporalesActor, instancia, nor
 import { azar, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, total, type Tirada } from './dados';
 import { regeneraciones } from './pasivasNivel';
 import { plantillaDe } from './plantilla';
+import { SIN_REGENERAR } from './rasgosCriatura';
 import { anotar } from './registro';
 import { temporalesGanados } from './pasivasDote';
 import { primerNombre } from './reglas';
@@ -117,7 +118,9 @@ export function pendientesPorTurno(e: Estado, actorId: string, turnoDesde?: numb
           },
         }));
         const x = disparos.length ? null : porTurnoDeTexto(`${h.nombre ?? ''}. ${h.descripcion ?? ''}`);
-        if (x?.cura) r.push({ tipo: 'por-turno', actorId, clave: `rasgo:${h.id}`, nombre: h.nombre ?? 'Regeneración', efecto: x });
+        // «If it has at least 1 hit point», y el trol quemado, que no regenera en su próximo turno (rasgosCriatura.ts)
+        const frenada = (a.pvActual <= 0 && /at least 1 hit point/i.test(h.descripcion ?? '')) || (i.efectos ?? []).some((ef) => ef.id === SIN_REGENERAR);
+        if (x?.cura && !frenada) r.push({ tipo: 'por-turno', actorId, clave: `rasgo:${h.id}`, nombre: h.nombre ?? 'Regeneración', efecto: x });
       }
       const min = recargaDe(h);
       if (min && (i.recargando ?? []).includes(h.id)) r.push({ tipo: 'recarga', actorId, clave: `recarga:${h.id}`, nombre: h.nombre ?? 'Acción', habilidadId: h.id, minimo: min });

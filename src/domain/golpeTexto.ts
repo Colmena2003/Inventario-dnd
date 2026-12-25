@@ -137,12 +137,14 @@ function leerEmbestida(texto: string, nombre: string): Embestida | null {
 }
 
 /** Un daño de más de un rasgo, una vez por turno. */
-export interface EmboscadaLeida { nombre: string; formula: string; tipo?: string; /** Martial Advantage: con un aliado al lado; Sneak Attack: también con ventaja, y nunca con desventaja. */ con: 'aliado' | 'furtivo' | 'herido'; hasta?: number; unaVez: boolean; id: string }
+export interface EmboscadaLeida { nombre: string; formula: string; tipo?: string; /** Martial Advantage: con un aliado al lado; Sneak Attack: también con ventaja, y nunca con desventaja. */ con: 'aliado' | 'furtivo' | 'herido' | 'sorprendido'; hasta?: number; unaVez: boolean; id: string }
 
-/** [2014] Martial Advantage, Sneak Attack (1/Turn) y Wounded Fury. */
+/** [2014] Martial Advantage, Sneak Attack (1/Turn), Wounded Fury y Surprise Attack. */
 export function danosDeRasgo(rasgos: readonly Pick<HabilidadCriatura, 'id' | 'tipo' | 'nombre' | 'descripcion'>[]): EmboscadaLeida[] {
   return rasgos.flatMap((r): EmboscadaLeida[] => {
     const t = r.descripcion ?? '';
+    const sorpresa = r.tipo === 'rasgo' ? new RegExp(String.raw`surprises a creature and hits it with an attack during the first round of combat, the target takes an extra ${DADO} damage`, 'i').exec(t) : null;
+    if (sorpresa) return [{ id: r.id, nombre: r.nombre ?? 'Rasgo', formula: formula(sorpresa[1]), con: 'sorprendido', unaVez: false }];
     const m = r.tipo === 'rasgo' ? new RegExp(String.raw`deals? an extra ${DADO}(?: (\w+))? damage`, 'i').exec(t) : null;
     if (!m) return [];
     const base = { id: r.id, nombre: r.nombre ?? 'Rasgo', formula: formula(m[1]), ...conTipo(m[2]) };

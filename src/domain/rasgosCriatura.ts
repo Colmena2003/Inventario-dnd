@@ -132,3 +132,57 @@ export function sigueEnPie(hs: Rasgos, dano: number, usos: Record<string, number
   const x = conTexto(hs, /takes (\d+) damage or less that would reduce it to 0 hit points, it is reduced to 1 hit point instead/i);
   return x && dano <= Number(x.m[1]) && (usos?.[x.h.id] ?? 0) < (x.h.usosMax ?? 1) ? x.h : null;
 }
+
+/** Lo que un golpe le deja a quien lo recibe por sus rasgos, hasta el final de su próximo turno. */
+export interface TrasHerida { id: string; nombre: string; texto: string; /** Desventaja en ataques y pruebas (si no, es que no regenera). */ torpe?: true }
+
+export const SIN_REGENERAR = 'sin-regenerar';
+
+/**
+ * [5e] Regeneration: «if the troll takes acid or fire damage, this trait doesn't function at the start of its next turn».
+ * Fear of Fire, Aversion to Fire: «if the yeti takes fire damage, it has disadvantage on attack rolls and ability checks until
+ * the end of its next turn». El agua bendita del vampiro no la sabe la app: la lleva el Máster.
+ */
+export function trasHerida(hs: Rasgos, tipos: readonly (string | undefined)[]): TrasHerida[] {
+  const suyos = tipos.map((t) => tipoDano(t)).filter(Boolean), r: TrasHerida[] = [];
+  const duele = (t: string) => t.toLowerCase().split(/\W+/).some((x) => suyos.includes(tipoDano(x)));
+  const reg = conTexto(hs, /takes ([\w, ]+?) damage[^.]*, this trait doesn't function/i);
+  if (reg && duele(reg.m[1])) r.push({ id: SIN_REGENERAR, nombre: `Sin ${nombreDe(reg.h)}`, texto: 'No regenera al empezar su próximo turno' });
+  const miedo = conTexto(hs, /takes (\w+) damage, it has disadvantage on attack rolls and ability checks until the end of its next turn/i);
+  if (miedo && duele(miedo.m[1])) r.push({ id: `tras-${miedo.h.id}`, nombre: nombreDe(miedo.h), texto: 'ataques y pruebas', torpe: true });
+  return r;
+}
+
+/** [5e] Enjambres: «The swarm can't regain hit points or gain temporary hit points». */
+export const noSeCura = (hs: Rasgos): boolean => !!conTexto(hs, /can't regain hit points or gain temporary hit points/i);
+
+/** [5e] Sure-Footed: «advantage on Strength and Dexterity saving throws made against effects that would knock it prone». */
+export const pieFirme = (hs: Rasgos): string | null => {
+  const x = conTexto(hs, /advantage on strength and dexterity saving throws made against effects that would knock it prone/i);
+  return x && nombreDe(x.h);
+};
+
+/** [2014] Magic Weapons: «The golem's weapon attacks are magical». */
+export const armasMagicas = (hs: Rasgos): boolean => !!conTexto(hs, /weapon attacks are magical/i);
+
+/** [5e] Keen Smell, Keen Hearing and Sight…: con qué sentidos percibe con ventaja, para ofrecerla al tirar. */
+export function sentidoAgudo(hs: Rasgos): { nombre: string; sentidos: string } | null {
+  const x = conTexto(hs, /advantage on wisdom \(perception\) checks that rely on ([\w, ]+)/i);
+  if (!x) return null;
+  const que = [[/smell/i, 'el olfato'], [/hearing/i, 'el oído'], [/sight/i, 'la vista']].flatMap(([re, es]) => ((re as RegExp).test(x.m[1]) ? [es as string] : []));
+  return que.length ? { nombre: nombreDe(x.h), sentidos: que.join(' o ') } : null;
+}
+
+/** Cómo va el combate para quien ataca por sorpresa. */
+export interface Sorpresa { ronda: number; /** El objetivo aún no ha tenido ningún turno. */ sinTurno: boolean; sorprendido: boolean }
+
+/** [2014] Assassinate y Ambusher de las criaturas: ventaja y, el asesino contra un sorprendido, crítico. */
+export function porSorpresa(hs: Rasgos, s: Sorpresa): { vent: string[]; critico: boolean } {
+  const r = { vent: [] as string[], critico: false };
+  const asesino = conTexto(hs, /advantage on attack rolls against any creature that hasn't taken a turn/i);
+  if (asesino && s.ronda === 1 && s.sinTurno) r.vent.push(nombreDe(asesino.h));
+  if (asesino && s.sorprendido && /against a surprised creature is a critical hit/i.test(asesino.h.descripcion ?? '')) r.critico = true;
+  const embosca = conTexto(hs, /in the first round of a combat, [^.]*advantage on attack rolls against any creature it surprised/i);
+  if (embosca && s.ronda === 1 && s.sorprendido) r.vent.push(nombreDe(embosca.h));
+  return r;
+}

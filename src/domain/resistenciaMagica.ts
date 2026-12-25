@@ -8,6 +8,7 @@ import { hoja } from './hoja';
 import { MATAMAGOS } from './golpesDeClase';
 import { piesActores } from './proteger';
 import { deFrase, noLeDuermeLaMagia } from './pasivasRaza';
+import { pieFirme } from './rasgosCriatura';
 import { condicionDe } from './condiciones';
 import { norm } from './texto';
 import { CAR_INGLES } from './compendioEfectos';
@@ -65,6 +66,8 @@ export function ventajaContraCondicion(e: Estado, actorId: string, condiciones: 
   if (p) return hoja(e, p).ventajas.find((v) => vale(v.texto))?.origen;
   const i = instancia(e, actorId);
   const c = i && plantillaDe(e, i);
+  const firme = cs.includes('derribado') ? pieFirme(c?.habilidades) : null;
+  if (firme) return firme;
   // Fey Ancestry, Brave, Dwarven Resilience de los libros de criaturas: la misma frase
   return c?.habilidades.find((h) => h.tipo === 'rasgo' && (h.descripcion ?? '').split(/(?<=\.)\s+/).some((f) => deFrase(f).some((m) => vale(m.texto ?? ''))))?.nombre;
 }
