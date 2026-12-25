@@ -2,6 +2,7 @@
 // arrastre, tooltip y atenuado por búsqueda y filtros), rejilla de objetos, ranuras de equipo y silueta.
 
 import { useRef, type HTMLAttributes } from 'react';
+import { cuantos } from '../domain/texto';
 import { bolsaDe, nombreReservado, puedeVerContenido, puedeVerOculto } from '../domain/contenedores';
 import { esAjeno, soloMirar } from '../domain/roles';
 import { enSuelo, sitioDeActor } from '../domain/cosasMapa';
@@ -153,7 +154,7 @@ function useMenuObjeto() {
       texto: o.contenedor ? 'Eliminar bolsa' : 'Eliminar objeto', icono: UI.papelera, peligro: true,
       desactivada: !ve,
       onClick: () => abrir(e, o.contenedor && n ? [
-        { titulo: `${o.nombre} lleva ${n} objetos dentro` },
+        { titulo: `${o.nombre} lleva ${cuantos(n, 'objeto', 'objetos')} dentro` },
         { texto: 'Sacarlos al inventario y eliminar la bolsa', icono: UI.flecha, onClick: () => borrar('vaciar') },
         { texto: 'Eliminar la bolsa con todo lo de dentro', icono: UI.papelera, peligro: true, onClick: () => borrar('borrar') },
         { texto: 'Cancelar', onClick: () => {} },

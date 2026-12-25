@@ -4,6 +4,7 @@
 //  · Equipo y riqueza: valor del equipo, objetos mágicos, sintonización y lo que se os puede estar olvidando.
 //  · Desglose: de dónde sale cada número de un personaje y qué objeto aporta cada cosa.
 
+import { cuantos } from '../domain/texto';
 import { visiblePara } from '../domain/contenedores';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
@@ -455,7 +456,7 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
                   {rarezas.map((x) => <span key={x.r} style={{ flex: x.n / total, background: COLOR_RAREZA[x.r] }} />)}
                 </span>
                 <span className="eq-datos">
-                  {d.objetos.length} objetos · {d.objetos.filter(esMagico).length} mágicos
+                  {cuantos(d.objetos.length, 'objeto', 'objetos')} · {cuantos(d.objetos.filter(esMagico).length, 'mágico', 'mágicos')}
                   {d.id !== 'alijo' && <> · sintonía <b>{d.sint.length}/{maxSintonizados(estado, d.id)}</b></>}
                 </span>
               </div>

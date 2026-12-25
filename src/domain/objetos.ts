@@ -1,5 +1,6 @@
 // Alta, edición y borrado de objetos, y la migración de lo guardado cuando cambia el modelo.
 
+import { cuantos } from './texto';
 import { CASEROS, critLimpio, parsearFormula } from './dados';
 import { limpiarEfectos, validarEfectos } from './efectosAtaque';
 import { eliminarConContenido, repararContenedores, type QueHacerContenido } from './contenedores';
@@ -49,7 +50,7 @@ export function validarObjeto(e: Estado, o: Objeto): string | null {
   if (o.contenedor) {
     if (o.dentroDe && antes?.dentroDe === o.dentroDe) return 'Está dentro de una bolsa: sácalo antes de convertirlo en contenedor (una bolsa no puede ir dentro de otra)';
     if (o.contenedor.capacidad != null && !(o.contenedor.capacidad >= 1)) return 'La capacidad tiene que ser 1 o más (o déjala vacía)';
-    if (o.contenedor.capacidad && antes && contenidoDe(e, o.id).length > o.contenedor.capacidad) return `Ya lleva ${contenidoDe(e, o.id).length} objetos dentro: la capacidad no puede ser menor`;
+    if (o.contenedor.capacidad && antes && contenidoDe(e, o.id).length > o.contenedor.capacidad) return `Ya lleva ${cuantos(contenidoDe(e, o.id).length, 'objeto', 'objetos')} dentro: la capacidad no puede ser menor`;
     if ((o.contenedor.pesoFijoKg ?? 0) < 0) return 'El peso fijo no puede ser negativo';
   }
   // Creado directamente dentro de una bolsa

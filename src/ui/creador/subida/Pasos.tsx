@@ -4,15 +4,18 @@
 import { useMemo, useState } from 'react';
 import { cambiosLibres, hitosDeClase, type PasoNivel } from '../../../domain/avanceNivel';
 import { cambiosDeNivel, claveDe, saleDe, type CambioPosible } from '../../../domain/cambiosNivel';
-import { competenciasMulticlase, habilidadesMulti, requisitoDe } from '../../../domain/multiclase';
+import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoDe } from '../../../domain/multiclase';
 import { NOMBRE_HAB } from '../../../domain/catalogo';
 import type { EntradaClase, RasgoClase } from '../../../domain/compendio';
+import { competenciasEquipo } from '../../../domain/competenciasEquipo';
+import { herramientasDeClase } from '../../../domain/herramientasOrigen';
 import { hoja } from '../../../domain/hoja';
 import { esCambioDeConjuro, magiaDeNivel, type MagiaNivel } from '../../../domain/magiaNivel';
 import { clasesAlSubir, fichaDeOpcion, motivoOpcion, rasgosDelNivel, type Catalogo, type DecisionesNivel, type Ganancia } from '../../../domain/progresion';
 import { eligeTruco } from '../../../domain/trucoInvocacion';
 import { numerosDeNivel } from '../../../domain/rehacerNivel';
 import { conSigno, nivelTotal } from '../../../domain/reglas';
+import { cuantos } from '../../../domain/texto';
 import type { Habilidad, Personaje } from '../../../domain/tipos';
 import { useCofre } from '../../../store/cofre';
 import { Emblema } from '../../CompendioClases';
@@ -24,6 +27,7 @@ import { iconoHabilidad, IconoOpcion } from '../../iconosEleccion';
 import { UI } from '../../iconos';
 import { Icono } from '../../piezas';
 import { cosaDe, ElegirHabilidades, LoQuePideOpcion, piezasDeOpciones, Rasgo } from '../piezasCreador';
+import { ElegirHerramientas } from '../EleccionDote';
 import { Selector } from '../Selector';
 import { elegidoEn, IconoPaso, type Elegido } from './elegido';
 import { traeNivel } from './Cinta';
@@ -67,6 +71,8 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
   const car = useMemo(() => { const h = hoja(estado, antes); return { fue: h.car.fue.total, des: h.car.des.total, con: h.car.con.total, int: h.car.int.total, sab: h.car.sab.total, car: h.car.car.total }; }, [estado, antes]);
   const numeros = numerosDeNivel(elegida.clase, elegida.nivel, nivelTotal(antes) + 1, clasesAlSubir(antes, g).length > 1);
   const nueva = elegida.nueva && nivelTotal(antes) > 0 ? competenciasMulticlase(elegida.clase, elegida.clase.version) : null;
+  const instrumento = nueva && herramientasDeClase(elegida.clase, true);
+  const motivos = nueva ? motivosMulticlase(elegida.clase, propias.map((x) => x.clase), car) : [];
   const decide = pasos.filter((x) => !['clase', 'vida', 'resumen'].includes(x.tipo) && (x.tipo !== 'origen' || x.origen!.some((o) => o.car || o.elige)));
   const origen = pasos.find((x) => x.tipo === 'origen' && !x.origen!.some((o) => o.car || o.elige));
   const magia = useMemo(() => (pasos.some((x) => x.tipo === 'conjuros') ? magiaDeNivel(cat, g, antes, {}) : null), [cat, g, antes, pasos]);
@@ -109,13 +115,19 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
             <Icono d={multi ? UI.menos : UI.mas} size={13} />{multi ? 'Seguir solo con su clase' : 'Coger el nivel en otra clase (multiclase)'}
           </button>
           {multi && homebrew && <><button type="button" className="sn-multi" onClick={() => homebrew.clase()}><Icono d={UI.lapiz} size={13} />Crear una clase homebrew</button><button type="button" className="sn-multi" onClick={() => homebrew.traer()}><Icono d={UI.mas} size={13} />Traer una clase homebrew</button></>}
-          {nueva && !requisitoDe(elegida.clase, car).cumple && <p className="cr-aviso">El manual pide {requisitoDe(elegida.clase, car).texto} para entrar en {elegida.clase.nombre}, y no llega. Lo decide la mesa.</p>}
+          {motivos.length > 0 && <p className="cr-aviso">Para la multiclase, el manual pide llegar a los mínimos de la clase nueva y de las que ya tiene, y no llega: {motivos.join('; ')}. Lo decide la mesa.</p>}
         </section>
       )}
       {!!nueva?.elige && (
         <section className="se-parte">
           <h4>Habilidad de multiclase</h4>
           <ElegirHabilidades cuantas={nueva.elige} de={habilidadesMulti(elegida.clase, HABILIDADES).filter((h) => !antes.competencias?.habilidades?.includes(h))} valor={d.habilidades} onCambio={(habilidades) => onCambio({ ...d, habilidades })} />
+        </section>
+      )}
+      {instrumento && (
+        <section className="se-parte">
+          <h4>Instrumento de multiclase</h4>
+          <ElegirHerramientas x={instrumento} valor={d.herramientas} tiene={competenciasEquipo(antes, cat.edicion).herramientas} onCambio={(herramientas) => onCambio({ ...d, herramientas })} />
         </section>
       )}
       {decide.length > 0 && (
@@ -150,17 +162,16 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
 
 /** Cuántas cosas se eligen en ese paso, en corto. */
 function cuanto(x: PasoNivel, g: Ganancia, m: MagiaNivel | null): string {
-  const n = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
   if (x.tipo === 'subclase') return `Entre ${g.clase.subclases?.length ?? 0}`;
   if (x.tipo === 'conjuros' && m) {
     const nuevos = m.huecos.filter((h) => h.tipo !== 'cambio'), trucos = nuevos.filter((h) => h.truco).length, resto = nuevos.length - trucos;
-    const l = [trucos ? n(trucos, 'truco', 'trucos') : '', m.libre ? 'los que quieras preparar' : resto ? n(resto, 'conjuro', 'conjuros') : ''].filter(Boolean).join(' y ');
+    const l = [trucos ? cuantos(trucos, 'truco', 'trucos') : '', m.libre ? 'los que quieras preparar' : resto ? cuantos(resto, 'conjuro', 'conjuros') : ''].filter(Boolean).join(' y ');
     const cambia = m.tiene.some((y) => y.cambio && !y.motivo);
     const t = l && cambia ? `${l}, y cambiar uno` : l || 'Cambiar uno, si quieres';
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
-  if (x.tipo === 'eleccion') return `${n(x.eleccion!.nuevas, 'nueva', 'nuevas')}, entre ${x.eleccion!.eleccion.opciones?.length ?? 0}`;
-  if (x.tipo === 'experto') return n(g.experto!.cuantas, 'pericia', 'pericias');
+  if (x.tipo === 'eleccion') return `${cuantos(x.eleccion!.nuevas, 'nueva', 'nuevas')}, entre ${x.eleccion!.eleccion.opciones?.length ?? 0}`;
+  if (x.tipo === 'experto') return cuantos(g.experto!.cuantas, 'pericia', 'pericias');
   if (x.tipo === 'mejora') return 'Dos puntos o una dote';
   if (x.tipo === 'cambios') return 'Si quieres';
   if (x.tipo === 'origen') return x.origen!.some((o) => o.elige) ? 'Lo que te deja tu raza' : 'La característica de sus conjuros';

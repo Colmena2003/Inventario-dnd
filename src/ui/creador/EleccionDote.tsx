@@ -130,7 +130,7 @@ export function ElegirHerramientas({ x, valor, onCambio, tiene = [] }: { x: Herr
         elegidos={elegidas} onCambio={onCambio}
         piezas={x.de.map((h) => ({ ...piezaHerramienta(h), ...(conGrupos ? { grupo: grupoHerramienta(h) } : {}), ...(tiene.includes(h) ? { aviso: 'Ya la tiene por otro lado' } : {}) }))}
       />
-      {elegidas.length < x.cuantas && <p className="cw-falta-eleccion">Si no eliges ahora, podrás añadirlas después al editar el personaje.</p>}
+      {elegidas.length < x.cuantas && <p className="cw-falta-eleccion">Si no eliges ahora, podrás {instrumentos ? (x.cuantas === 1 ? 'añadirlo' : 'añadirlos') : x.cuantas === 1 ? 'añadirla' : 'añadirlas'} después al editar el personaje.</p>}
     </>
   );
 }

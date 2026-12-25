@@ -13,7 +13,7 @@ import { clave, competenciasEquipo, GRUPOS_ARMAS, NOMBRE_ARMADURA_COMP, nombreAr
 import { HERRAMIENTAS_CONOCIDAS } from '../domain/herramientasManual';
 import { espaciosMax, pacto } from '../domain/conjuros';
 import { hoja } from '../domain/hoja';
-import { cambiarConstitucion, personajeVacio, pvActualAlGuardar } from '../domain/personajes';
+import { cambiarConstitucion, personajeVacio, pvActualAlGuardar, pvFijos } from '../domain/personajes';
 import { capital, conSigno, modificador, nivelTotal, nuevoId } from '../domain/reglas';
 import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -105,7 +105,7 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, 
             <Resumen p={p} />
           </aside>
           <form className="ed-form" onSubmit={(e) => { e.preventDefault(); void guardar(); }}>
-            <Identidad p={p} cambiar={cambiar} />
+            <Identidad p={p} cambiar={cambiar} nuevo={!editando} />
             <Clases p={p} cambiar={cambiar} />
             <Espacios p={p} cambiar={cambiar} />
             <Caracteristicas p={p} cambiar={cambiar} original={inicial} />
@@ -147,7 +147,9 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, 
 
 type Sec = { p: Personaje; cambiar: (c: Partial<Personaje>) => void };
 
-function Identidad({ p, cambiar }: Sec) {
+function Identidad({ p, cambiar, nuevo }: Sec & { nuevo: boolean }) {
+  const { estado } = useCofre();
+  const fijos = nuevo ? pvFijos(p) : null;
   return (
     <Seccion titulo="Identidad">
       <Campo label="Nombre" ancho={3}><input value={p.nombre} placeholder="Tamsin Brezo" onChange={(e) => cambiar({ nombre: e.target.value })} /></Campo>
@@ -163,15 +165,16 @@ function Identidad({ p, cambiar }: Sec) {
       <Campo label="Espacio (pies)" ayuda="Solo si no es el de su tamaño (Agrandar, una forma grande): «10» son 2×2 casillas; «20 × 40», un rectángulo">
         <input value={p.espacio ?? ''} placeholder="Por su tamaño" onChange={(e) => cambiar({ espacio: e.target.value.trim() ? e.target.value : undefined })} />
       </Campo>
-      <Campo label="Velocidad (pies)" ayuda="Vacío: 30 pies, o 25 para enanos, medianos y gnomos">
+      <Campo label="Velocidad (pies)" ayuda={edicionPj(estado, p) === '2014' ? 'Vacío: 30 pies, o 25 para enanos, medianos y gnomos' : 'Vacío: 30 pies'}>
         <Numero valor={p.velocidad} min={0} paso={5} vacio="Auto" onCambio={(n) => cambiar({ velocidad: n })} />
       </Campo>
       <Campo label="PX"><Numero valor={p.px} min={0} onCambio={(n) => cambiar({ px: n })} /></Campo>
       <Campo label="PV actuales / máximos">
         <span className="par-num">
-          <Numero valor={p.pvActual} min={0} onCambio={(n) => cambiar({ pvActual: n ?? 0 })} />
-          <Numero valor={p.pvMax} min={1} onCambio={(n) => cambiar({ pvMax: n ?? 1 })} />
+          <Numero nombre="PV actuales" valor={p.pvActual} min={0} onCambio={(n) => cambiar({ pvActual: n ?? 0 })} />
+          <Numero nombre="PV máximos" valor={p.pvMax} min={1} onCambio={(n) => cambiar({ pvMax: n ?? 1 })} />
         </span>
+        {fijos != null && fijos !== p.pvMax && <button type="button" className="enlace" title="El dado entero en el nivel 1 y su valor fijo en los demás, con la CON" onClick={() => cambiar({ pvMax: fijos, pvActual: fijos })}>Poner {fijos}, los de sus clases</button>}
       </Campo>
     </Seccion>
   );
@@ -218,7 +221,7 @@ function Clases({ p, cambiar }: Sec) {
       {p.clases.map((c, i) => (
         <div key={i} className="fila-clase" style={{ gridColumn: 'span 8' }}>
           <CampoLista opciones={CLASES} aria-label="Clase" value={c.clase} onChange={(e) => fijar(i, { clase: e.target.value })} />
-          <Numero valor={c.nivel} min={1} max={20} onCambio={(n) => fijar(i, { nivel: n ?? 1 })} />
+          <Numero nombre={`Nivel de ${c.clase || 'la clase'}`} valor={c.nivel} min={1} max={20} onCambio={(n) => fijar(i, { nivel: n ?? 1 })} />
           <SelectorSubclase p={p} i={i} cambiar={cambiar} clases={compendio} />
           {p.clases.length > 1 && <button type="button" className="ibtn" aria-label="Quitar clase" onClick={() => cambiar({ clases: p.clases.filter((_, j) => j !== i) })}><Icono d={UI.cruz} /></button>}
         </div>
@@ -254,7 +257,7 @@ function Clases({ p, cambiar }: Sec) {
   );
 }
 
-/** Espacios de conjuro: salen solos de las clases; se pueden poner a mano para subclases lanzadoras. */
+/** Espacios de conjuro: salen solos de las clases y de las subclases que lanzan (Eldritch Knight, Arcane Trickster); se pueden poner a mano. */
 function Espacios({ p, cambiar }: Sec) {
   const { estado } = useCofre();
   const aMano = !!p.espaciosMax?.some((n) => n > 0);
@@ -263,7 +266,7 @@ function Espacios({ p, cambiar }: Sec) {
   const lista = aMano ? p.espaciosMax! : auto;
   const resumen = auto.length ? auto.map((n, i) => `${n} de nivel ${i + 1}`).join(', ') : 'ninguno';
   return (
-    <Seccion titulo="Espacios de conjuro" nota={`Según sus clases: ${resumen}${pc ? ` · magia del pacto: ${pc.espacios} de nivel ${pc.nivel}` : ''}. El Caballero arcano, el Embaucador arcano y otras subclases lanzadoras se ponen a mano.`}>
+    <Seccion titulo="Espacios de conjuro" nota={`Según sus clases y subclases: ${resumen}${pc ? ` · magia del pacto: ${pc.espacios} de nivel ${pc.nivel}` : ''}. Ajústalos a mano solo si tu mesa usa otros.`}>
       <label className="check" style={{ gridColumn: 'span 8' }}>
         <input
           type="checkbox" checked={aMano}

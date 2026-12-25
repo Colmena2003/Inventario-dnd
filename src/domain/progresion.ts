@@ -20,6 +20,7 @@ import { conExpertoSiYa, eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExpe
 import { idMaestria } from './maestrias';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
+import { herramientasDeClase, herramientasElegidas } from './herramientasOrigen';
 import { competenciasMulticlase } from './multiclase';
 import { modificador, nivelTotal } from './reglas';
 import { conConjurosDeSubclase, conjuroPorNombre, conjurosQueDan, siempreConEleccion } from './conjurosSubclase';
@@ -108,6 +109,8 @@ export interface NivelGanado {
   nivelMax?: number;
   /** Las habilidades que dio entrar en esta clase como multiclase. */
   habilidades?: Habilidad[];
+  /** Y las herramientas. */
+  herramientas?: string[];
   /** Lo que salió de la ficha al cambiarlo por otra cosa en este nivel (cambiosNivel.ts): vuelve si el nivel se baja. */
   quitados?: HabilidadPj[];
 }
@@ -128,6 +131,8 @@ export interface DecisionesNivel {
   conjuros?: string[];
   /** Solo en el primer nivel del personaje: las habilidades de la clase. */
   habilidades?: Habilidad[];
+  /** Al entrar en la clase como multiclase, el instrumento del bardo (herramientasOrigen.ts). No es obligatorio. */
+  herramientas?: string[];
   /** Las competencias que se duplican con Experto (habilidades, o `herramientas-ladron`). */
   experto?: string[];
   /** Los conjuros elegidos de los rasgos que los dan (conjurosRasgo.ts), por el id del rasgo. */
@@ -579,10 +584,16 @@ export function nivelEnFicha(p: Personaje, cat: Catalogo, clase: EntradaClase, d
   const multi = competenciasMulticlase(clase, clase.version);
   const rasgo: HabilidadPj = { id: ids(), nombre: `Competencias de multiclase: ${clase.nombre}`, tipo: 'clase', mecanica: 'texto', descripcion: multi.texto, compendioId: `${clase.id}:competencias-multiclase` };
   const habilidades = (d.habilidades ?? []).slice(0, multi.elige);
-  const con = habilidades.length ? { ...p, competencias: { ...p.competencias, habilidades: [...(p.competencias?.habilidades ?? []), ...habilidades] } } : p;
+  const sabia = p.competencias?.herramientas ?? [];
+  const herramientas = herramientasElegidas(herramientasDeClase(clase, true), d.herramientas).filter((h) => !sabia.includes(h));
+  const con = habilidades.length || herramientas.length ? { ...p, competencias: {
+    ...p.competencias,
+    ...(habilidades.length ? { habilidades: [...(p.competencias?.habilidades ?? []), ...habilidades] } : {}),
+    ...(herramientas.length ? { herramientas: [...sabia, ...herramientas] } : {}),
+  } } : p;
   const r = aplicarNivel({ ...con, habilidades: [...(p.habilidades ?? []), rasgo] }, cat, clase, 1, d, ids, nivelMax);
   const ultimo = r.niveles!.at(-1)!;
-  return { ...r, niveles: [...r.niveles!.slice(0, -1), { ...ultimo, nuevos: [rasgo.id, ...ultimo.nuevos], ...(habilidades.length ? { habilidades } : {}) }] };
+  return { ...r, niveles: [...r.niveles!.slice(0, -1), { ...ultimo, nuevos: [rasgo.id, ...ultimo.nuevos], ...(habilidades.length ? { habilidades } : {}), ...(herramientas.length ? { herramientas } : {}) }] };
 }
 
 /** Sube de nivel a un personaje de la party en esa clase y pone al día los usos que dependen del nivel. */

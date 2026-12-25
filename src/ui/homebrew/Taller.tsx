@@ -7,7 +7,7 @@ import { HABILIDADES, NOMBRE_CAR } from '../../domain/catalogo';
 import { aEntradaClase, exportarCasera, faltaEnCasera, rasgoCaseroVacio, subclaseCaseraVacia } from '../../domain/clasesCaseras';
 import { contextoDePrueba, numero } from '../../domain/formulaCasera';
 import type { Catalogo } from '../../domain/progresion';
-import { sinAcentos } from '../../domain/texto';
+import { cuantos, sinAcentos } from '../../domain/texto';
 import type { CarCasera, ClaseCasera, EleccionCasera, EscalaCasera, MagiaCasera, RasgoCasero, RecursoCasero, SubclaseCasera, CuandoGana } from '../../domain/tiposCasero';
 import { useEscape } from '../Dialogos';
 import { IconoRasgo } from '../glifos';
@@ -22,7 +22,6 @@ import { PartirDeClase, PartirDeSubclase, TraerRasgo } from './DelManual';
 import { EditorRasgo, ImagenCasera, nuevoIdCasero, Recarga } from './EditorRasgo';
 import '../../styles/homebrew.css';
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 type Def = ClaseCasera | SubclaseCasera;
 export const esClaseCasera = (c: Def): c is ClaseCasera => 'dadoGolpe' in c;
@@ -158,7 +157,7 @@ function Magia({ c, poner, cat }: { c: ClaseCasera; poner: (x: Partial<ClaseCase
   const van = useMemo(() => { const n = sinAcentos(q.trim()); return n && cat ? cat.conjuros.filter((x) => sinAcentos(x.nombre).includes(n)).slice(0, 10) : []; }, [cat, q]);
   const nombre = (id: string) => cat?.conjuros.find((x) => x.id === id)?.nombre ?? id;
   const espacios = m?.espacios ?? NIVELES.map(() => [] as number[]);
-  const cuantos = m && cat ? cat.conjuros.filter((x) => !m.menos?.includes(x.id) && (m.mas?.includes(x.id) || m.listas.some((l) => x.clases.includes(l)))).length : 0;
+  const enLista = m && cat ? cat.conjuros.filter((x) => !m.menos?.includes(x.id) && (m.mas?.includes(x.id) || m.listas.some((l) => x.clases.includes(l)))).length : 0;
   return (
     <div className="hb-rejilla hb-hoja">
       <Caja titulo="Cómo lanza conjuros" ancho={6} grupo><Casillas una titulo="Cómo lanza conjuros" valor={[m?.progresion ?? 'no']} opciones={PROGRESIONES} onCambio={([p]) => poner({ magia: p === 'no' ? undefined : { car: c.principal, modo: 'conocidos', trucos: '2|4:3|10:4', conjuros: 'nivel+1', listas: [], ...m, progresion: p, ...(p === 'propia' && !m?.espacios ? { espacios: NIVELES.map(() => []) } : {}) } })} /></Caja>
@@ -168,7 +167,7 @@ function Magia({ c, poner, cat }: { c: ClaseCasera; poner: (x: Partial<ClaseCase
           <Caja titulo="De dónde salen" ancho={3} grupo><Casillas una titulo="De dónde salen" valor={[m.modo]} opciones={MODOS} onCambio={([modo]) => fijar({ modo })} /></Caja>
           <Caja titulo="Trucos que conoce" ancho={3} grupo><CampoFormula numero titulo="Trucos que conoce" valor={m.trucos} ejemplo="Sin trucos" onCambio={(trucos) => fijar({ trucos: trucos || undefined })} /></Caja>
           <Caja titulo={m.modo === 'conocidos' ? 'Conjuros que conoce' : 'Conjuros que prepara'} ancho={3} grupo><CampoFormula numero titulo="Cuántos conjuros" valor={m.conjuros} ejemplo="nivel+conj" onCambio={(conjuros) => fijar({ conjuros: conjuros || undefined })} /></Caja>
-          <Caja titulo="Su lista" ancho={6} grupo ayuda={`${cuantos} conjuros en total. Puedes juntar varias listas y afinar con sueltos.`}><Casillas titulo="Su lista" valor={m.listas} opciones={listas.map((x) => ({ id: x, nombre: x }))} onCambio={(l) => fijar({ listas: l })} /></Caja>
+          <Caja titulo="Su lista" ancho={6} grupo ayuda={`${cuantos(enLista, 'conjuro', 'conjuros')} en total. Puedes juntar varias listas y afinar con sueltos.`}><Casillas titulo="Su lista" valor={m.listas} opciones={listas.map((x) => ({ id: x, nombre: x }))} onCambio={(l) => fijar({ listas: l })} /></Caja>
           <Caja titulo="Conjuros sueltos" ancho={6} grupo>
             <input value={q} placeholder="Busca uno para añadirlo o quitarlo de la lista" aria-label="Buscar un conjuro" onChange={(e) => setQ(e.target.value)} />
             <div className="hb-fichas">
@@ -291,7 +290,7 @@ function Subclases({ c, poner, cat, onAbrir }: { c: ClaseCasera; poner: (x: Part
                 <button type="button" className="hb-sub" onClick={() => onAbrir(s)}>
                   {s.imagenUrl && <img className="fondo" src={s.imagenUrl} alt="" />}
                   <span className="hb-sub-ic"><IconoRasgo h={{ nombre: s.nombre, tipo: 'subclase', iconoUrl: s.iconoUrl, icono: s.icono }} tam={76} /></span>
-                  <b>{s.nombre}</b><small>{plural(s.rasgos.length, 'rasgo', 'rasgos')}</small>
+                  <b>{s.nombre}</b><small>{cuantos(s.rasgos.length, 'rasgo', 'rasgos')}</small>
                   {(s.lema || s.descripcion) && <p>{s.lema || s.descripcion}</p>}
                 </button>
                 <button type="button" className="ibtn" aria-label={`Quitar ${s.nombre}`} title="Quitar" onClick={() => poner({ subclases: subs.filter((x) => x.id !== s.id) })}><Icono d={UI.papelera} size={13} /></button>
@@ -367,7 +366,7 @@ export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, ac
   const guardar = () => { if (falta.length) { setError(falta[0]); return; } const m = onGuardar({ ...c, nombre: c.nombre.trim() } as Def); if (m) setError(m); };
   const copiar = async () => { try { await navigator.clipboard.writeText(exportarCasera(c)); setCopiado(true); } catch { setError('El navegador no deja copiar'); } };
   const zonas: Zona[] = clase ? ['quien', 'historia', 'niveles', 'recursos', 'magia', 'subclases'] : ['quien', 'historia', 'niveles', 'recursos'];
-  const cuenta: Partial<Record<Zona, string>> = { niveles: `${c.rasgos.length} ${c.rasgos.length === 1 ? 'rasgo' : 'rasgos'}`, recursos: [c.recursos?.length && plural(c.recursos.length, 'recurso', 'recursos'), c.escalas?.length && plural(c.escalas.length, 'columna', 'columnas')].filter(Boolean).join(', ') || 'Ninguno', magia: clase?.magia ? PROGRESIONES.find((p) => p.id === clase.magia!.progresion)!.nombre : 'No lanza', subclases: !clase || clase.sinSubclases ? 'No tiene' : [...(clase.subclases ?? []).map((s) => s.nombre), ...(clase.subclasesDe ? ['las del manual'] : [])].join(', ').replace(/^l/, 'L') || 'Ninguna', historia: c.lema?.trim() || (tieneAmbiente(c) ? 'Escrita' : 'Sin escribir'), quien: clase ? `d${clase.dadoGolpe} · ${NOMBRE_CAR[clase.principal]}` : 'Nombre y emblema' };
+  const cuenta: Partial<Record<Zona, string>> = { niveles: `${c.rasgos.length} ${c.rasgos.length === 1 ? 'rasgo' : 'rasgos'}`, recursos: [c.recursos?.length && cuantos(c.recursos.length, 'recurso', 'recursos'), c.escalas?.length && cuantos(c.escalas.length, 'columna', 'columnas')].filter(Boolean).join(', ') || 'Ninguno', magia: clase?.magia ? PROGRESIONES.find((p) => p.id === clase.magia!.progresion)!.nombre : 'No lanza', subclases: !clase || clase.sinSubclases ? 'No tiene' : [...(clase.subclases ?? []).map((s) => s.nombre), ...(clase.subclasesDe ? ['las del manual'] : [])].join(', ').replace(/^l/, 'L') || 'Ninguna', historia: c.lema?.trim() || (tieneAmbiente(c) ? 'Escrita' : 'Sin escribir'), quien: clase ? `d${clase.dadoGolpe} · ${NOMBRE_CAR[clase.principal]}` : 'Nombre y emblema' };
   const minimo = 1;
 
   let centro: ReactNode;

@@ -9,6 +9,7 @@
 
 import { TipoDanoBg3 } from '../danoBg3';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type MutableRefObject, type RefObject } from 'react';
+import { cuantos } from '../../domain/texto';
 import { afiliacionDe, NOMBRE_AFILIACION, reordenarIniciativa as reordenarHuecos } from '../../domain/hudMesa';
 import { actorDe } from '../../domain/actor';
 import { estadoMuerte } from '../../domain/automatizacion';
@@ -646,7 +647,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
     return (
       <div className="mesa-tv-pend muerte">
         <b>Salvación de muerte</b>
-        <span>{nombre}{pj && estadoMuerte(pj) === 'cayendo' ? ` · ${m?.exitos ?? 0} éxitos, ${m?.fallos ?? 0} fallos` : ''}</span>
+        <span>{nombre}{pj && estadoMuerte(pj) === 'cayendo' ? ` · ${cuantos(m?.exitos ?? 0, 'éxito', 'éxitos')}, ${cuantos(m?.fallos ?? 0, 'fallo', 'fallos')}` : ''}</span>
         <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar</button>
       </div>
     );

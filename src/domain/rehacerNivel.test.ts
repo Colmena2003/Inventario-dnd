@@ -8,6 +8,7 @@ import opciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaClase, EntradaCompendio } from './compendio';
 import { nivelDeConjuro } from './conjuros';
+import { INSTRUMENTOS } from './herramientasManual';
 import { hoja } from './hoja';
 import { catalogoDe, entradaDe, nivelEnFicha, subirNivel, type Catalogo } from './progresion';
 import { nivelTotal } from './reglas';
@@ -169,4 +170,23 @@ it('los números que cambian salen de la tabla de la clase', () => {
     expect(numerosDeNivel(b, 1, 6).some((x) => x.que === 'Espacios de nivel 1')).toBe(true);
     expect(numerosDeNivel(b, 1, 6, true).some((x) => /^Espacios/.test(x.que))).toBe(false);
   }
+});
+
+describe('el bardo como multiclase elige un instrumento [5e]', () => {
+  // Manual del Jugador, «Multiclassing Proficiencies» (2014) y «As a Multiclass Character» del bardo (2024)
+  for (const ed of ['2014', '2024'] as const) it(`lo gana al entrar, y se va al bajar ese nivel, en ${ed}`, () => {
+    const cat = CAT[ed], de = (n: string) => cat.clases.find((c) => c.ingles === n)!;
+    const base = subirHasta(cat, de('Fighter'), undefined, 1).p, [laud, tambor] = INSTRUMENTOS;
+    const p = { ...base, competencias: { ...base.competencias, herramientas: ['herramientas de herrero'] } };
+    const entra = (q: Personaje, herramientas?: string[]) => nivelEnFicha(q, cat, de('Bard'), { ...alAzar(cat, de('Bard'), 1, q), habilidades: ['persuasion'], herramientas }, ids);
+    const b = entra(p, [laud, tambor]);
+    expect(b.competencias!.herramientas).toEqual(['herramientas de herrero', laud]);
+    expect(nivelesGuardados(b, cat).at(-1)!.herramientas).toEqual([laud]);
+    const baja = antesDeNivel(b, cat, nivelesGuardados(b, cat).length - 1);
+    expect(baja.competencias).toEqual(p.competencias);
+    // Sin elegirlo también se entra, y uno que ya sabía tocar no se pierde al bajar
+    expect(entra(p).competencias!.herramientas).toEqual(['herramientas de herrero']);
+    const sabia = entra({ ...p, competencias: { ...p.competencias, herramientas: [laud] } }, [laud]);
+    expect(antesDeNivel(sabia, cat, nivelesGuardados(sabia, cat).length - 1).competencias!.herramientas).toEqual([laud]);
+  });
 });

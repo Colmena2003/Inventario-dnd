@@ -441,7 +441,7 @@ function DialogoBorrar({ c, onCerrar, onBorrada }: { c: ResumenCampana; onCerrar
         <Esquinas />
         <header><h2 id="bc-t">Borrar «{c.party.nombre}»</h2></header>
         <p>
-          Se borrarán para siempre sus {c.personajes.length} personajes, todos los objetos, las monedas, el registro y las imágenes.
+          Se borrarán para siempre {c.personajes.length === 1 ? 'su personaje' : `sus ${c.personajes.length} personajes`}, todos los objetos, las monedas, el registro y las imágenes.
           {c.local ? '' : ' Desaparecerá también para el resto de la mesa.'} No se puede deshacer.
         </p>
         <label className="camp-campo">

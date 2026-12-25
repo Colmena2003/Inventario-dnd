@@ -9,7 +9,7 @@ import opciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
 import { hoja } from './hoja';
-import { cambiarConstitucion, pvActualAlGuardar } from './personajes';
+import { cambiarConstitucion, guardarPersonaje, pvActualAlGuardar, pvFijos } from './personajes';
 import { catalogoDe, subirNivel } from './progresion';
 import { bajarNivel, nivelesGuardados, rehacerNivel } from './rehacerNivel';
 import { alAzar, idsPrueba as ids, subirHasta } from './subirPrueba';
@@ -88,4 +88,16 @@ describe('cambiar la Constitución a mano', () => {
     const otra = poner(amuleto, 16, amuleto);
     expect(hoja(con(otra), otra).pvMax.total).toBe(h.pvMax.total);
   });
+});
+
+it('el nivel, las características y los PV se guardan enteros aunque se teclee un decimal', () => {
+  const p = { ...e0.personajes[0], clases: [{ clase: 'Mago', nivel: 3.9 }], fue: 14.5, pvMax: 20.7, pvActual: 18.2 };
+  expect(guardarPersonaje(con(p), p, false).personajes[0]).toMatchObject({ clases: [{ clase: 'Mago', nivel: 3 }], fue: 14, pvMax: 20, pvActual: 18 });
+});
+
+it('los PV con el valor fijo [5e]: el dado entero en el nivel 1 y su mitad más uno después, con la CON en todos', () => {
+  expect(pvFijos({ clases: [{ clase: 'Guerrero', nivel: 5 }], con: 14 })).toBe(10 + 4 * 6 + 5 * 2);
+  expect(pvFijos({ clases: [{ clase: 'Maga', nivel: 1 }, { clase: 'Bárbaro', nivel: 2 }], con: 10 })).toBe(6 + 2 * 7);
+  // Sin una clase conocida no se sabe
+  expect(pvFijos({ clases: [{ clase: 'Chef', nivel: 3 }], con: 10 })).toBeNull();
 });

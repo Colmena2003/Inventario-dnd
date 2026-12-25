@@ -37,7 +37,7 @@ const POR_TEXTO: [RegExp, string][] = [
   [/^stand against/, 'turn-the-tide'], [/^dreadnaught|^guardian/, 'heavy-armour-master'], [/^infiltrator/, 'infiltration-expertise'],
   [/^arcane conduit/, 'war-magic'], [/^ferocity/, 'unrelenting-ferocity'], [/^bloated/, 'gaseous-form'], [/^gaunt/, 'fast-movement'], [/^moist/, 'water-surface'],
   [/alquimista|cervecero/, 'alchemy'], [/caligrafo|cartografo/, 'book-parchment-b-item'], [/pintor/, 'colour-spray'], [/cocinero/, 'camp-supplies'], [/herrero|albanil/, 'light-hammers'], [/joyero/, 'rings'], [/zapatero/, 'boots'], [/peletero|tejedor/, 'clothing'], [/manitas/, 'key-iron-a'], [/carpintero|tallador|alfarero|vidrio/, 'proficiency'],
-  [/dados|ajedrez|naipes|dragones$/, 'luck-point-resource'], [/idioma/, 'speak-with-animals'], [/^no la tenia/, 'reapply-hunter-s-mark'],
+  [/^instrumento musical/, 'musical-instruments'], [/dados|ajedrez|naipes|dragones$/, 'luck-point-resource'], [/idioma/, 'speak-with-animals'], [/^no la tenia/, 'reapply-hunter-s-mark'],
   // Lo que decide los conjuros de una subclase: genio, tierra (2024), afinidad y luna
   [/^dao$/, 'conjure-elemental-earth-elemental'], [/^djinni$/, 'conjure-elemental-air-elemental'], [/^efreeti$/, 'conjure-elemental-fire-elemental'], [/^marid$/, 'conjure-elemental-water-elemental'],
   [/^arid$/, 'desert'], [/^polar$/, 'arctic'], [/^temperate$/, 'forest'], [/^tropical$/, 'swamp'],
