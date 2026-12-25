@@ -16,6 +16,8 @@ function reglas(f: string): { sel: string; cuerpo: string }[] {
 const ZONAS = [['ficha.css', 'fichaPestanas.css', 'rasgos.css', 'individual.css'], ['mesa.css', 'hud.css', 'barraMano.css', 'hudInfo.css', 'app.css']];
 const zona = (f: string) => { const i = ZONAS.findIndex((z) => z.includes(f)); return i < 0 ? f : `zona ${i}`; };
 
+const tsx = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? tsx(`${dir}/${d.name}`) : /\.tsx?$/.test(d.name) && !/\.test\./.test(d.name) ? [`${dir}/${d.name}`] : []));
+
 describe('Los estilos no se pisan', () => {
   it('ninguna clase suelta se define en dos zonas distintas', () => {
     const donde = new Map<string, Set<string>>();
@@ -65,8 +67,13 @@ describe('Los estilos no se pisan', () => {
     expect(malas).toEqual([]);
   });
 
+  it('cada botón .btn dice de qué tipo es: sin tipo, el navegador lo pinta blanco', () => {
+    const TIPOS = /(^|\s)(pri|sec|peligro|peligro-sec|comer|pv-dano|pv-cura|vida-poner-temp)(\s|$)/;
+    const malos = tsx('src/ui').flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/className=(?:"|\{`)(btn(?![-\w])[^"`]*)/g)].map((m) => m[1]).filter((c) => !c.includes('${') && !TIPOS.test(c)).map((c) => `${f}: ${c}`));
+    expect(malos).toEqual([]);
+  });
+
   it('nadie abre las ventanitas del navegador (confirm, alert, prompt): se pregunta con preguntar()', () => {
-    const tsx = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? tsx(`${dir}/${d.name}`) : /\.tsx?$/.test(d.name) && !/\.test\./.test(d.name) ? [`${dir}/${d.name}`] : []));
     const malos = tsx('src').filter((f) => /(^|[^\w.:])(window\.)?(confirm|alert|prompt)\(/m.test(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
     expect(malos).toEqual([]);
   });

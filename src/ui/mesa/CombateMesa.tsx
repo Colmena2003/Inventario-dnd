@@ -645,7 +645,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
       <div className="mesa-tv-pend muerte">
         <b>Salvación de muerte</b>
         <span>{nombre}{pj && estadoMuerte(pj) === 'cayendo' ? ` · ${m?.exitos ?? 0} éxitos, ${m?.fallos ?? 0} fallos` : ''}</span>
-        <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar</button>
+        <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar</button>
       </div>
     );
   }
@@ -654,7 +654,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
       <div className="mesa-tv-pend">
         <b>{ABREV_CAR[p.car]} · {p.condicion} (CD {p.cd})</b>
         <span>{nombre} · {p.cuando === 'lanzador' ? 'si la falla, desaparece en otro plano' : 'si la supera, se acaba'}</span>
-        <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar</button>
+        <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar</button>
       </div>
     );
   }
@@ -664,7 +664,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
         <b>{p.salvacion ? `${ABREV_CAR[p.salvacion.car]} · ${p.nombre} (CD ${p.salvacion.cd})` : p.nombre}</b>
         <span>{nombre} · {p.tabla ? 'empieza su turno: su conjuro cambia' : p.fin ? 'si acaba su turno dentro del área' : 'empieza su turno dentro del área'}</span>
         <span className="mesa-tv-pend-botones">
-          <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 {p.tabla ? 'Tirar en su tabla' : p.salvacion ? 'Tirar salvación' : 'Tirar daño'}</button>
+          <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 {p.tabla ? 'Tirar en su tabla' : p.salvacion ? 'Tirar salvación' : 'Tirar daño'}</button>
           <button type="button" className="btn sec peq" disabled={ocupado} onClick={() => onTirar(false)} title="Este turno no le afecta (ya lo recibió al entrar, está protegido…)">Sin efecto</button>
         </span>
       </div>
@@ -675,7 +675,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
       <div className="mesa-tv-pend">
         <b>Recarga · {p.nombre} ({p.minimo}-6)</b>
         <span>{nombre}</span>
-        <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar 1d6</button>
+        <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar 1d6</button>
       </div>
     );
   }
@@ -685,7 +685,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
       <b>{x.formula} {x.cura ? 'de curación' : x.tipoDano ? <>de <TipoDanoBg3 tipo={x.tipoDano} minusculas /></> : 'de daño'} · {p.nombre}</b>
       <span>{nombre} · {x.momento === 'fin' ? 'al acabar su turno' : 'al empezar su turno'}</span>
       <span className="mesa-tv-pend-botones">
-        <button type="button" className="btn peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar y aplicar</button>
+        <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar y aplicar</button>
         <button type="button" className="btn sec peq" disabled={ocupado} onClick={() => onTirar(false)} title="Este turno no le hace nada (superó la salvación, el trol recibió fuego…)">Sin efecto</button>
       </span>
     </div>
@@ -738,7 +738,7 @@ export function AnunciarConjuro({ onAnunciar }: { onAnunciar: (nombre: string, n
       <select value={nivel} aria-label="Nivel" onChange={(ev) => setNivel(Number(ev.target.value))}>
         {Array.from({ length: 10 }, (_, n) => <option key={n} value={n}>{n === 0 ? 'Truco' : `Nivel ${n}`}</option>)}
       </select>
-      <button type="button" className="btn peq" disabled={!vale} onClick={() => onAnunciar(nombre.trim(), nivel)}>Anunciar</button>
+      <button type="button" className="btn pri peq" disabled={!vale} onClick={() => onAnunciar(nombre.trim(), nivel)}>Anunciar</button>
     </span>
   );
 }
