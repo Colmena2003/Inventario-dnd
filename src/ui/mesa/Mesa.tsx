@@ -25,9 +25,7 @@ import { Icono } from '../piezas';
 import { Recursos } from '../Recursos';
 import { Reloj } from '../Reloj';
 import { BotonesDeshacer, useAtajosDeshacer } from '../Deshacer';
-import { textoReloj } from '../../domain/calendario';
-import { segundosDe } from '../../domain/reloj';
-import { BotonDiario, EsqueletoMesa, ItemIcono, Letrero, type PantallaCajon } from './EsqueletoMesa';
+import { EsqueletoMesa, ItemIcono, Letrero, type PantallaCajon } from './EsqueletoMesa';
 import { BarreraErrores } from '../BarreraErrores';
 import { hayDialogoAbierto } from '../Dialogos';
 import { BotonMusica } from './MusicaMesa';
@@ -51,12 +49,11 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
   { id: 'cofres', label: 'Cofres', titulo: 'Cofres de botín', d: JUEGO.cofre, soloDm: true, herramienta: 'cofres' },
 ];
 
-export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
+export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: {
   onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void;
-  /** Ir al diario del cofre, a escribir (desde el diario de la tira, cuando está vacío). */ onDiario?: () => void;
 }) {
-  const { estado, rol, sync } = useCofre();
-  // Ctrl+Z y Ctrl+Y en toda la Mesa, aunque la pestaña de navegación (con sus botones) esté plegada
+  const { estado, rol } = useCofre();
+  // Ctrl+Z y Ctrl+Y en toda la Mesa, que en el tablero no tiene botones
   useAtajosDeshacer();
   // Un botón pulsado con el ratón no se queda con el foco: Intro pasa el turno y Espacio mueve el mapa, no lo repiten
   useSoltarFocoTrasClic();
@@ -71,12 +68,13 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
 
   // En el tablero no hay barra de arriba ni columna: el mapa ocupa la pantalla y todo eso va en la pestaña retráctil
   // de navegación (EsqueletoMesa). Las demás herramientas del Máster son pantallas de gestión: salen encima, con su marco.
-  // La tira de la izquierda (EsqueletoMesa) solo lleva lo que se usa jugando. Las pantallas de preparación del Máster
+  // La tira de la izquierda (EsqueletoMesa) solo lleva lo que se usa jugando: el diario, los atajos (Ajustes o ?),
+  // deshacer (Ctrl+Z), el reloj y el código de la campaña no van en ella (decidido por la dueña el 2026-12-25); siguen en el cofre.
+  // Las pantallas de preparación del Máster
   // (mapas, recursos, fichas, bestiario…) van en un único botón, «Más del Máster» (mapas, bestiario y cofres, al final de su cajón), y el viaje al cofre
   // ya lo hace la moneda de abajo a la izquierda.
   const consulta = (
     <>
-      <BotonDiario esDm={esDm} onEscribir={onDiario} />
       <BotonMusica esDm={esDm} />
       <ItemIcono tip="Buscar o tirar dados" detalle="«sigilo», «2d6+3», una ficha, un conjuro…" tecla="Ctrl + K">
         <button type="button" className="mesa-boton" aria-label="Buscar o tirar dados" onClick={abrirBuscador}><Icono d={UI.lupa} size={22} /></button>
@@ -85,10 +83,6 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
   );
   const sistema = (
     <>
-      {/* Deshacer lleva su propio letrero: dice qué se deshace */}
-      <span className="mesa-ic-item"><BotonesDeshacer atajos={false} /></span>
-      <ItemIcono tip={`${textoReloj(estado.party.calendario, segundosDe(estado))}${esDm ? ' · cambiar la hora' : ''}`}><Reloj sinTitulo /></ItemIcono>
-      <ItemIcono tip={`Campaña: ${estado.party.nombre} · ${sync.codigo ?? 'solo en este navegador'}`}><BotonSync onParty={onParty} sinTitulo /></ItemIcono>
       {dos.cabe && (
         <ItemIcono tip={dos.texto} detalle={dos.detalle}>
           <button type="button" className={`mesa-boton ${dos.partida ? 'on' : ''}`} aria-label={dos.texto} onClick={dos.alternar}><IconoDosPantallas /></button>
