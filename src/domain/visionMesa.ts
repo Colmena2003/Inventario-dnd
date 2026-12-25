@@ -74,18 +74,28 @@ export function veA(e: Estado, observadorId: string, objetivoId: string, escenaI
   return null;
 }
 
+/** A cuántos pies están en el mapa; 0 si no están los dos. */
+function piesEnMapa(e: Estado, observadorId: string, objetivoId: string, escenaId?: string): number {
+  const escenas = escenaId ? [escenaId] : (e.fichas ?? []).filter((f) => f.actorId === observadorId).map((f) => f.escenaId);
+  const par = escenas.map((id) => [fichaDeActor(e, id, observadorId), fichaDeActor(e, id, objetivoId)] as const).find(([a, b]) => a && b);
+  return par ? piesEntre(e, par[0]!, par[1]!) : 0;
+}
+
+/** Si a esa distancia le valen la vista ciega o la visión verdadera: ni lo invisible ni las ilusiones le engañan. */
+export function sentidoSinOjos(e: Estado, observadorId: string, objetivoId: string, escenaId?: string): 'ciega' | 'verdadera' | null {
+  const pies = piesEnMapa(e, observadorId, objetivoId, escenaId), s = sentidosDe(e, observadorId);
+  return s.ciega && pies <= s.ciega ? 'ciega' : s.verdadera && pies <= s.verdadera ? 'verdadera' : null;
+}
+
 /**
  * Con qué lo percibe aunque sea invisible: vista ciega («can perceive its surroundings without relying on sight»; también
  * estando cegado), visión verdadera («see invisible creatures and objects») o el conjuro Ver invisibilidad. Con su alcance,
  * si los dos están en el mapa. Vacío si con nada.
  */
 export function percibeInvisible(e: Estado, observadorId: string, objetivoId: string, escenaId?: string): 'ciega' | 'ojos' | null {
-  const escenas = escenaId ? [escenaId] : (e.fichas ?? []).filter((f) => f.actorId === observadorId).map((f) => f.escenaId);
-  const par = escenas.map((id) => [fichaDeActor(e, id, observadorId), fichaDeActor(e, id, objetivoId)] as const).find(([a, b]) => a && b);
-  const pies = par ? piesEntre(e, par[0]!, par[1]!) : 0;
-  const s = sentidosDe(e, observadorId);
-  if (s.ciega && pies <= s.ciega) return 'ciega';
-  if (s.verdadera && pies <= s.verdadera) return 'ojos';
+  const sentido = sentidoSinOjos(e, observadorId, objetivoId, escenaId);
+  if (sentido) return sentido === 'ciega' ? 'ciega' : 'ojos';
+  const pies = piesEnMapa(e, observadorId, objetivoId, escenaId);
   // See Invisibility, y los rasgos que lo dicen en su efecto («Ve lo invisible a 10 pies»)
   const ve = actorDe(e, observadorId)?.efectos.some((ef) => /^see invisibility$/i.test(ef.nombre)
     || ef.modificadores.some((m) => { const x = m.objetivo === 'nota' && /^ve lo invisible(?: a (\d+) pies)?/i.exec(m.texto ?? ''); return !!x && (!x[1] || pies <= Number(x[1])); }));

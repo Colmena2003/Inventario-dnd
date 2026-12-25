@@ -28,7 +28,7 @@ import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { atacando, gastar, gastarAtaque, recursoDe, sigueMultiataque, type RecursoTurno, vaPreparada } from './economia';
 import { cabeEnMultiataque, recetaMultiataque } from './multiataque';
 import { edicionDe } from './ediciones';
-import { activosDe, aplicar, sumar, valor } from './efectos';
+import { activosDe, aplicar, sumar, valor, type ModActivo } from './efectos';
 import { quitaCriticos } from './pasivasObjeto';
 import {
   bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO, unaVezPorRonda,
@@ -36,6 +36,8 @@ import {
 import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
+import { golpeADoble, romperDobles } from './dobles';
+import { usarInvisible } from './invisibles';
 import { defensaMultiple } from './opcionesMapa';
 import { esquivaAlIrse } from './opcionesSubclase';
 import { esquivaOportunidad, reduccionArmadura } from './pasivasDote';
@@ -48,7 +50,7 @@ import { trasAtacar } from './trasGolpe';
 import { desvioDe, prepararDesvio } from './desviar';
 import { danosDe, esCritico, estadosDe, golpesDe, type DetalleGolpe, type EsperaRespuesta, type EstadoGolpe } from './ventanaRespuesta';
 import type {
-  Caracteristica, Criatura, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
+  Caracteristica, Criatura, EfectoTemporal, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
   ResultadoObjetivo, Tamano, TarjetaLanzamiento,
 } from './tipos';
 
@@ -225,6 +227,8 @@ export interface PlanAtaqueCriatura {
   reaccion?: boolean;
   /** La otra acción de su ficha que hace esta legendaria. */
   con?: string;
+  /** Cuántos dobles de Mirror Image ha roto a cada uno (dobles.ts). */
+  dobles?: Record<string, number>;
 }
 
 /** La acción de una legendaria hecha con otra de su ficha (`con`, su id). */
@@ -387,7 +391,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       if (contra.ayuda) plan.tarjeta.ayuda = contra.ayuda;
       const multiple = defensaMultiple(e, id, i.id), porGolpes = multiple?.ed === '2014' ? 4 : 0;
       const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura) + (d.cac ? caCuerpoACuerpo(objetivo) : 0) + porGolpes;
-      let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
+      let v = aplicar(valor(d.ataque, 'Ataque'), [...todosMods, ...restaAQuienAtaca(objetivo)], objetivosAtq);
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
       if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
       const vent = [...(v.vent ?? []), ...misCond.ventAtaques, ...contra.vent, ...(el.modo === 'ventaja' ? ['A mano'] : [])];
@@ -409,9 +413,14 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       // Armadura de adamantina: «any critical hit against you becomes a normal hit»
       const dura = critico ? activosDe(e, id).find(quitaCriticos) : undefined;
       if (dura) { critico = false; delete det.critSiempre; res(id).cambios.push(`${dura.nombre}: el crítico es un golpe normal`); }
+      // Los dobles de Mirror Image: el golpe se lo lleva uno (dobles.ts)
+      const doble = golpeADoble(e, i.id, id, { total: n, critico, pifia: nat === 1, da: impacta }, generar, plan.dobles?.[id], ap ? e.mesa?.activa : undefined);
+      if (doble?.desvia) { impacta = false; critico = false; delete det.critSiempre; det.fallado = true; }
+      if (doble?.rompe) plan.dobles = { ...plan.dobles, [id]: (plan.dobles?.[id] ?? 0) + 1 };
       det.ataque = { total: n, nat, ...(ca !== undefined ? { ca } : {}), distancia: !d.cac };
       det.impacta = impacta;
-      res(id).cambios.push(critico ? `¡Crítico! (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : impacta ? `Impacta (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${ca})`);
+      res(id).cambios.push(critico ? `¡Crítico! (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : impacta ? `Impacta (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : doble?.desvia ? `No le da a él (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${ca})`);
+      if (doble) res(id).cambios.push(doble.texto);
       const porque = [textoContra({ vent: contra.vent, desv: contra.desv }), ap && bonoCobertura(ap.cobertura) ? `+${bonoCobertura(ap.cobertura)} a la CA por cobertura` : '', porGolpes ? `+${porGolpes} a la CA: ${multiple!.nombre}` : ''].filter(Boolean).join(' · ');
       if (porque) res(id).cambios.push(porque);
     }
@@ -566,6 +575,12 @@ function natural(t: Tirada): number | null {
   return t.modo === 'ventaja' ? Math.max(...d20) : t.modo === 'desventaja' ? Math.min(...d20) : d20[0];
 }
 
+/** [2024] Blade Ward: «Whenever a creature makes an attack roll against you before the spell ends, the attacker subtracts 1d4 from the attack roll». */
+const restaAQuienAtaca = (a: { efectos: EfectoTemporal[] }): ModActivo[] =>
+  a.efectos.flatMap((ef) => (ef.modificadores.some((m) => /^Quien te ataque resta 1d4/.test(m.texto ?? '')) ? [{ objetivo: 'ataque' as const, dado: '-1d4', origen: ef.nombre, objetoId: ef.id }] : []));
+
+const sinDobles = (e: Estado, plan: PlanAtaqueCriatura) => Object.entries(plan.dobles ?? {}).reduce((r, [id, n]) => romperDobles(r, id, n), e);
+
 /** Lo que era para «su siguiente ataque» o «el siguiente contra él» se gasta con este (trasGolpe.ts). */
 const alAtacar = (e: Estado, id: string, entrada: EntradaRegistro): Estado => {
   const l = entrada.tipo === 'lanzamiento' ? entrada.lanzamiento.ataques : undefined;
@@ -580,8 +595,8 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
   if (!i || !h) throw new Error('Esa criatura o su acción ya no están');
   const m = motivoNoPuede(e, i, h);
   if (m) throw new Error(m);
-  const r = aplicarResultado(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha);
-  return anotar(r, entrada);
+  const r = aplicarResultado(sinDobles(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha);
+  return anotar(usarInvisible(r, i.id, h), entrada);
 }
 
 /** Baja la vida, cura y pone los estados (el daño ya lleva contadas sus defensas: se aplica tal cual). */
@@ -611,7 +626,7 @@ export function anunciarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entr
   // Las filas de daño aún no van en la tarjeta: mientras espera, la tarjeta las calcula de `espera` (lo que pasará si
   // nadie hace nada); al resolver se ponen las de verdad, sumadas a las de las salvaciones que se tiren mientras
   const { golpes: _g, ...sinGolpes } = entrada.lanzamiento;
-  return anotar(alAtacar(gastarCoste(e, i, h), i.id, entrada), { ...entrada, lanzamiento: { ...sinGolpes, espera } });
+  return anotar(sinDobles(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan), { ...entrada, lanzamiento: { ...sinGolpes, espera } });
 }
 
 /**

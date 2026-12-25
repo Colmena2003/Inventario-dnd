@@ -16,6 +16,7 @@ import { gastarCoste, motivoNoPuede } from './ataqueCriatura';
 import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento, type PlanLanzamiento, type ResultadoLanzamiento } from './lanzamiento';
 import { tipoAccion } from './habilidades';
 import { azar } from './dados';
+import { acabarAl } from './uso';
 import { SACIEDAD_MAX } from './reglas';
 import type { Criatura, EfectoTemporal, Estado, HabilidadPj, Instancia, Personaje } from './tipos';
 
@@ -160,7 +161,8 @@ export function aplicarConjuroCriatura(e: Estado, plan: PlanLanzamiento): Estado
   const x = conSombra(e, plan.lanzadorId);
   if (!x) throw new Error('Esa criatura ya no lanza conjuros');
   const h = x.sombra.habilidades?.find((y) => y.id === plan.habilidadId);
-  const r = volcarSombra(aplicarLanzamiento(x.e, plan), plan.lanzadorId);
+  // Lanzar un conjuro acaba con la invisibilidad que lo dice (menos con la que acaba de lanzar)
+  const r = acabarAl(volcarSombra(aplicarLanzamiento(x.e, plan), plan.lanzadorId), plan.lanzadorId, 'lanzar', plan.id);
   // «The dragon uses Spellcasting to cast Fear»: paga la acción legendaria, no lo que tarda el conjuro
   const tras = accion && instancia(r, plan.lanzadorId);
   return tras ? gastarCoste(r, tras, accion.h) : gastarTurno(r, plan.lanzadorId, h);

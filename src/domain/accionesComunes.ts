@@ -86,11 +86,15 @@ const ADICIONAL: { re: RegExp; ids: IdComun[]; texto?: RegExp }[] = [
 export const daAdicional = (h: { nombre?: string; descripcion?: string }, id?: IdComun) =>
   ADICIONAL.some((r) => (!id || r.ids.includes(id)) && r.re.test(normal(h.nombre ?? '')) && (!r.texto || r.texto.test(h.descripcion ?? '')));
 
+/** [5e] «As a bonus action on each of your turns until the spell ends, you can take the Dash action». */
+const CORRE = /^expeditious retreat$/i;
+
 /** ¿Puede hacer esta acción común como acción adicional? Solo si un rasgo suyo lo da. */
 export function adicionalDe(e: Estado, actorId: string, id: IdComun): boolean {
   const c = accionComun(id);
   if (!c?.adicional) return false;
   const p = e.personajes.find((x) => x.id === actorId);
+  if (id === 'correr' && (p ?? instancia(e, actorId))?.efectos?.some((ef) => CORRE.test(ef.nombre) && ef.modificadores.some((m) => /^Correr como acción adicional/.test(m.texto ?? '')))) return true;
   const i = p ? undefined : instancia(e, actorId);
   return (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).some((h) => daAdicional(h, id));
 }
