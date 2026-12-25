@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { PASOS_MAX, pasosPendientes, propuestasPendientes, VIGENCIA_PASO } from './siguePaso';
+import { PASOS_MAX, pasosPendientes, propuestasPendientes, VIGENCIA_ESPERA, VIGENCIA_PASO } from './siguePaso';
 import type { EntradaRegistro, Estado } from './tipos';
 
 const AHORA = 1_000_000_000;
@@ -62,6 +62,17 @@ describe('el paso que sigue a un ataque', () => {
     expect(pasos([lanz(true)])).toEqual([]);
     expect(pasos([lanz(false)])).toEqual(['conjuro']);
     expect(pasos([{ ...dano, respondeA: 'l1' }, lanz(false)])).toEqual([]);
+  });
+
+  it('si alguien tarda en salvar, el daño se sigue ofreciendo; sin salvaciones caduca antes', () => {
+    const lanz = (objetivos: object[]) => ({
+      id: 'l1', fecha: AHORA, autor: 'R', quien: pj, tipo: 'lanzamiento',
+      lanzamiento: { nombre: 'Bola de fuego', tiradas: [], objetivos, danoPendiente: { atrapados: [{ id: 'lobo' }] } },
+    });
+    const salvo = { personajeId: 'lobo', nombre: 'Lobo', cambios: [], salvacion: { car: 'des', cd: 14, total: 9, supera: false } };
+    expect(pasos([lanz([salvo])], AHORA + VIGENCIA_PASO + 1)).toEqual(['conjuro']);
+    expect(pasos([lanz([salvo])], AHORA + VIGENCIA_ESPERA + 1)).toEqual([]);
+    expect(pasos([lanz([])], AHORA + VIGENCIA_PASO + 1)).toEqual([]);
   });
 
   it('al Máster le llegan las propuestas sin resolver, la más antigua primero', () => {

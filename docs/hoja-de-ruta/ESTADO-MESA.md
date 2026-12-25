@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · El daño que espera a las salvaciones, y repaso del creador** (repaso general, ronda 45, sin SQL)
+- «Tirar el daño» sobre la barra caducaba a los 3 minutos de lanzar, aunque aún faltaran salvaciones: con salvación dura 15 (`VIGENCIA_ESPERA`).
+- Creador: nombres largos en dos líneas, enlace a la clase en Conjuros sin clase, y el Resumen ya no enseña un «1» suelto.
+- Recorridos a mano el creador (Mago 2024, Clérigo 2014) y la subida de nivel buscando botones que se mueven: ninguno.
+
 **2026-12-26 · Botones que se movían al pulsarlos** (repaso general, ronda 44, sin SQL)
 - **Bandeja de dados:** «Tirar» salía al elegir el primer dado y la bandeja, anclada abajo, crecía: dos clics en el d20 daban 1d20 + 1d100. Ahora está
   siempre, abajo del todo y pegado (`.dados-tirar`). En móvil apaisado medía 20 px de alto: su tope era un porcentaje del botón redondo, no del lienzo (`--alto`).
