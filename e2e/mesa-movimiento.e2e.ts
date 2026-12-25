@@ -137,3 +137,30 @@ test('mover con la ruta y medir: el coste, el punto intermedio, el fantasma y la
     await expect.poll(async () => { const d = await desvio(); return Math.hypot(d.x - antes.x, d.y - antes.y); }).toBeLessThan(40);
   });
 });
+
+test('al arrastrar, el espacio de otra criatura cuenta como terreno difícil para quien se mueve', async ({ browser }) => {
+  // [5e] PHB, Moving Around Other Creatures: el espacio de un enemigo de tu tamaño es terreno difícil en las dos ediciones.
+  // Antes la Mesa calculaba el terreno sin saber quién se movía y no lo contaba (ni las zonas «solo enemigos»).
+  const dm = await (await browser.newContext()).newPage();
+  await dm.goto('/');
+  const elegir = dm.waitForEvent('filechooser');
+  await dm.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
+  await (await elegir).setFiles({ name: 'prueba-movimiento.json', mimeType: 'application/json', buffer: Buffer.from(copiaConFichas()) });
+  await expect(dm).toHaveURL(/party=/);
+  await dm.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
+  const u = new URL(dm.url());
+  await dm.goto(`${u.pathname}${u.search}#mesa`);
+  await expect(dm.locator('.mesa-tv-lienzo')).toHaveAttribute('data-escena', 'esc-prado');
+  const suya = dm.locator('.mf:not(.fantasma)[data-ficha="ficha-blanca"]');
+  await expect(suya).toBeVisible();
+  const c = (await suya.boundingBox())!;
+  const x = c.x + c.width / 2, y = c.y + c.height / 2;
+  await dm.mouse.move(x, y);
+  await dm.mouse.down();
+  // Blancanieves (8,6) cruza al lobo (9,6) hasta (10,6): 5 + 10
+  await dm.mouse.move(x + c.width * 1.5, y, { steps: 5 });
+  await dm.mouse.move(x + c.width * 2, y, { steps: 5 });
+  await expect(dm.locator('.mt-etq').first()).toContainText('15 pies');
+  await expect(dm.locator('.mt-etq').first()).toContainText('5 de terreno difícil');
+  await dm.mouse.up();
+});

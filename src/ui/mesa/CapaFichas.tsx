@@ -206,6 +206,18 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const g: Rejilla = useMemo(() => ({ px, ox, oy }), [px, ox, oy]);
   const regla = reglasMesaDe(estado).diagonales;
   const dificil = useMemo(() => dificilDe(estado, escenaId), [estado, escenaId]);
+  /**
+   * El terreno difícil para quien se mueve: además del pintado, las zonas que solo frenan a los enemigos de quien las
+   * lanzó (Guardianes espirituales), lo que no le frena a él (Earth Walk) y el espacio de las demás criaturas. Una vez por ficha.
+   */
+  const dificilPara = useMemo(() => {
+    const hechos = new Map<string, ZonaDificil[]>();
+    return (actorId: string) => {
+      let z = hechos.get(actorId);
+      if (!z) { z = dificilDe(estado, escenaId, actorId); hechos.set(actorId, z); }
+      return z;
+    };
+  }, [estado, escenaId]);
   // Lo que queda a la sombra en una escena a pleno sol (sol.ts)
   const sombra = estado.escenas?.find((x) => x.id === escenaId)?.sombra ?? SIN_ZONAS;
   /**
@@ -281,7 +293,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   /** La ruta calculada de una ficha por unos puntos. */
   const rutaDe = useCallback((v: FichaVista, intermedios: PuntoCasilla[], destino: PuntoCasilla): Ruta =>
-    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil, ...lastreDe(estado, v.ficha.actorId) }), [regla, dificil, estado]);
+    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil: dificilPara(v.ficha.actorId), ...lastreDe(estado, v.ficha.actorId) }), [regla, dificilPara, estado]);
   /** Lo de mi arrastre que se dibuja: la ruta, hasta dónde llega, los avisos de ataque de oportunidad. */
   const miRuta = useMemo(() => {
     const v = ruta && porId.get(ruta.fichaId);
