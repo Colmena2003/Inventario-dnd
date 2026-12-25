@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25 · Repaso general, ronda 75** (rama `claude/project-thread-q8ut4l`, sin SQL). Personajes con dos o tres clases, al azar.
+  - `vaAparte` (`conjuros.ts`): el conjuro que da la raza, una dote o un rasgo sin espacios (una vez al día o solo ritual) no cuenta como ya
+    aprendido. Antes tapaba el de la subclase (81 combinaciones de raza y subclase de 2014) y no dejaba aprenderlo con la clase, ni en la
+    ficha ni al subir. Un personaje guardado recibe el de su subclase al abrirse.
+  - 299 personajes multiclase subidos, bajados y rehechos (unos 4200 niveles), sin atascos. Ojo: la ficha usa una sola característica de
+    conjuros para todas las clases (`caracteristicaConjuros`); en multiclase, la CD de la otra clase no sale. Sin hacer: cambia la ficha.
 - **2026-12-25 · Repaso general, ronda 74** (rama `claude/project-thread-q8ut4l`, sin SQL). Buscando fallos con acciones al azar.
   - `azar.test.ts` (nuevo, semilla fija): inventario, monedas, vida y descansos; nada se pierde ni se duplica, repetir da lo mismo, las
     tablas guardan lo mismo y deshacer lo deja igual. Aparte, sin quedarse en el repositorio: tiendas, trueques, Atlas, investigación, conocidos y cofres, sin fallos.
