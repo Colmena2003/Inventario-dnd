@@ -68,6 +68,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   preparar lanzamiento, daño, repeticiones y salvaciones pendientes). La rueda pulsada mueve el mapa al colocar un área (antes
   `AreaMesa` se comía el `pointerdown`). Pruebas: `niebla.test.ts`, `vision.test.ts`, `visionMesa.test.ts`, `criaturaDesconocida.test.ts`.
   Queda: el Máster también lee «Criatura desconocida» en esas líneas del registro; los ataques sueltos (no de área) no se han tocado.
+- **2026-12-27, ronda 70 del repaso: los usos de los rasgos contra la tabla de su clase.** `usosRepetidos.test.ts` compara las clases, nivel a nivel, con
+  su tabla: espacios, conjuros preparados, furias, canalizar, ki… `esSubidaDeOtro` (`usoTexto.ts`): «Bardic Inspiration (d8)» y «Action Surge (two uses)» de
+  2014 no llevan cuenta ni botón propios, y a la ficha guardada se le quitan al subir o al ajustar sus usos. El lector entiende «1d4 long rests», «he or
+  she finishes» y «or you cast…»; `reponeAlLanzar` (`conjuros.ts`) devuelve Benign Transposition de 2014 al conjurar. Las invocaciones, dotes y
+  razas se han mirado igual y no falta ninguna. También se han pulsado botones al azar en todo el Cofre sin que se rompa. Sin SQL.
+
+**2026-12-25 · «Usar dos pantallas» cuando el navegador bloquea la ventana** (rama `claude/project-thread-c16zpd`, sin SQL; a la dueña no le abría).
+- `abrirOtraVentana` (`store/ventanas.ts`) prueba con una ventana suelta y, si no sale, con una pestaña. Si tampoco, `DosPantallas.tsx` ofrece un
+  enlace y copiar la dirección. Esa dirección lleva `?abrir=<campaña>`: entra sola si este navegador ya jugaba en ella (`deOtraVentana`, `sesion.ts`).
+- La causa en su PC no está confirmada (lo más probable, una extensión). Prueba: `e2e/dos-pantallas.e2e.ts`, con `window.open` bloqueado.
 
 - **2026-12-25 · Criatura desconocida.** Menú de la ficha (Máster): «Esconder su nombre» / «Revelar su nombre». La instancia pasa a llamarse
   «Criatura desconocida N» (`camposNombreOculto`, `encuentro.ts`; campo `desconocida` con su N) y ese nombre sale solo en el mapa, la iniciativa, el chat y la barra.

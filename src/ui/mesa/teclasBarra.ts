@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import { useAvisar } from '../avisos';
+import { tapado } from './teclasMesa';
 
 /** La tecla de la columna `col` de la primera fila (1…9 y 0), o undefined si no le toca ninguna. */
 export const teclaDeColumna = (fila: number, col: number): string | undefined => (fila === 0 && col >= 0 && col < 10 ? String((col + 1) % 10) : undefined);
@@ -29,7 +30,7 @@ export function useTeclasBarra(raiz: RefObject<HTMLElement>, activa: boolean) {
       const pedida = teclaPedida(e);
       const t = e.target;
       if (!pedida || e.defaultPrevented || (t instanceof Element && t.closest('input, textarea, select, [contenteditable="true"]'))) return;
-      if (document.querySelector('[aria-modal="true"]')) return;
+      if (tapado(document, false)) return;
       const boton = pedida.arma
         ? raiz.current?.querySelectorAll<HTMLElement>('.bm-armas > .bm-casilla')[Number(pedida.n) - 1]
         : raiz.current?.querySelector<HTMLElement>(`[data-tecla="${pedida.n}"] > .bm-ic-btn`);

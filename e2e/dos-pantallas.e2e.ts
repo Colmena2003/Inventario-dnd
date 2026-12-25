@@ -181,6 +181,13 @@ test('una campaña guardada solo en el navegador: las dos ventanas no se pisan',
     return e.registro.map((x) => x.texto).filter((x) => /^(cofre|mesa) \d$/.test(x ?? '')).sort();
   });
   await expect.poll(guardado).toEqual(['cofre 1', 'cofre 2', 'cofre 3', 'mesa 1', 'mesa 2', 'mesa 3']);
+  // Con la dirección que da la web, una ventana abierta a mano entra sola también en una campaña de este navegador
+  await mesa.close();
+  const amano = await cofre.context().newPage();
+  vigilar(amano, 'a mano');
+  await amano.goto('/?abrir=local-prueba#mesa');
+  await expect(viaje(cofre)).toHaveAccessibleName('Traer delante el tablero', { timeout: 30_000 });
+  await expect(registroDe(amano).or(amano.getByRole('button', { name: 'Abrir el registro de partida' })).first()).toBeVisible();
   await cofre.context().close();
 });
 
@@ -213,5 +220,51 @@ test('el Máster con dos ventanas: su app abre el cofre de botín una sola vez, 
   await dm.getByRole('dialog').getByRole('button', { name: /Blancanieves/ }).click();
   await expect(mesa.getByRole('button', { name: 'Escenas', exact: true })).toHaveCount(0);
   for (const p of [dm, mesa]) await expect(p.getByText('Otro jugador ha cambiado eso')).toHaveCount(0);
+  await dm.context().close();
+});
+
+test('si el navegador bloquea la ventana, sale en una pestaña; y si tampoco, se abre a mano y se reconocen', async ({ browser }) => {
+  const dm = await (await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
+  vigilar(dm, 'cofre');
+  await abrirCampana(dm);
+  // Lo que hace una extensión que bloquea ventanas: window.open devuelve null aunque estén permitidas
+  await dm.evaluate(() => {
+    const abrir = window.open.bind(window);
+    window.open = (u, n, forma) => (forma ? null : abrir(u, n));
+  });
+  const mesa = await partir(dm);
+  await expect(dm.getByText(/Se ha abierto en una pestaña/)).toBeVisible();
+  await menu(dm).click();
+  await Promise.all([mesa.waitForEvent('close'), dm.getByRole('button', { name: /Volver a una ventana/ }).click()]);
+  await expect(viaje(dm)).toHaveAccessibleName('Ir al tablero');
+
+  await dm.evaluate(() => { window.open = () => null; });
+  const pedir = async () => {
+    await menu(dm).click();
+    await dm.getByRole('button', { name: /Usar dos pantallas/ }).click();
+    return dm.getByRole('alertdialog').or(dm.getByRole('dialog')).filter({ hasText: 'Abre tú la segunda ventana' });
+  };
+  await expect(await pedir()).toBeVisible();
+  await dm.keyboard.press('Escape');
+  await (await pedir()).getByRole('button', { name: 'Copiar la dirección' }).click();
+  await expect(dm.getByText('Dirección copiada')).toBeVisible();
+  const amano = await dm.context().newPage();
+  vigilar(amano, 'a mano');
+  await amano.goto(await dm.evaluate(() => navigator.clipboard.readText()));
+  await expect(viaje(dm)).toHaveAccessibleName('Traer delante el tablero', { timeout: 30_000 });
+  expect(new URL(amano.url()).searchParams.has('abrir')).toBe(false);
+  // Ese enlace, en el navegador de otro, no se salta la pantalla de inicio
+  const otro = await (await browser.newContext()).newPage();
+  await otro.goto(await dm.evaluate(() => navigator.clipboard.readText()));
+  await expect(otro.getByRole('complementary').getByRole('button', { name: 'Entrar' })).toBeVisible();
+  await otro.context().close();
+  await amano.close();
+  await expect(viaje(dm)).toHaveAccessibleName('Ir al tablero');
+
+  const v = await pedir();
+  const [enlace] = await Promise.all([dm.waitForEvent('popup'), v.getByRole('link', { name: 'este enlace' }).click()]);
+  vigilar(enlace, 'enlace');
+  await expect(viaje(enlace)).toHaveAccessibleName('Traer delante el cofre', { timeout: 30_000 });
+  await v.getByRole('button', { name: 'Cerrar' }).click();
   await dm.context().close();
 });
