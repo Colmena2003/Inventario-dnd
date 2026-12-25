@@ -356,3 +356,38 @@ export function pintarDificil(zonas: readonly ZonaDificil[], celdas: readonly Pu
   }
   return zonasDeCeldas(s);
 }
+
+/**
+ * El dibujo de unas zonas de casillas enteras como un solo trazado: `relleno`, todas juntas (lo que se pisa no se pinta dos
+ * veces), y `borde`, solo por fuera, sin las rayas de dentro. En casillas, con `g` a píxeles. Si alguna no cae en casillas
+ * enteras, `borde` es el de cada una.
+ */
+export function trazadoZonas(zonas: readonly ZonaDificil[], g: { ox: number; oy: number; px: number }): { relleno: string; borde: string } {
+  const X = (n: number) => +(g.ox + n * g.px).toFixed(2), Y = (n: number) => +(g.oy + n * g.px).toFixed(2);
+  const relleno = zonas.map((z) => `M${X(z.x)} ${Y(z.y)}H${X(z.x + z.ancho)}V${Y(z.y + z.alto)}H${X(z.x)}Z`).join('');
+  if (!zonas.every((z) => [z.x, z.y, z.ancho, z.alto].every(Number.isInteger))) return { relleno, borde: relleno };
+  const hay = new Set<string>();
+  for (const z of zonas) for (let y = z.y; y < z.y + z.alto; y++) for (let x = z.x; x < z.x + z.ancho; x++) hay.add(`${x},${y}`);
+  // Los lados sin vecina, por su línea: las seguidas se juntan en un solo trazo
+  const lados = new Map<string, number[]>();
+  const lado = (eje: 'h' | 'v', linea: number, en: number) => { const k = `${eje}${linea}`, l = lados.get(k); if (l) l.push(en); else lados.set(k, [en]); };
+  for (const c of hay) {
+    const [x, y] = c.split(',').map(Number);
+    if (!hay.has(`${x},${y - 1}`)) lado('h', y, x);
+    if (!hay.has(`${x},${y + 1}`)) lado('h', y + 1, x);
+    if (!hay.has(`${x - 1},${y}`)) lado('v', x, y);
+    if (!hay.has(`${x + 1},${y}`)) lado('v', x + 1, y);
+  }
+  let borde = '';
+  for (const [k, l] of lados) {
+    const linea = Number(k.slice(1));
+    l.sort((a, b) => a - b);
+    for (let i = 0; i < l.length;) {
+      let j = i;
+      while (j + 1 < l.length && l[j + 1] <= l[j] + 1) j++;
+      borde += k[0] === 'h' ? `M${X(l[i])} ${Y(linea)}H${X(l[j] + 1)}` : `M${X(linea)} ${Y(l[i])}V${Y(l[j] + 1)}`;
+      i = j + 1;
+    }
+  }
+  return { relleno, borde };
+}

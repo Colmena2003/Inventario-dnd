@@ -29,6 +29,9 @@ describe('plantillas', () => {
   it('la esfera de Bola de fuego va donde el puntero; Guardianes espirituales, alrededor de quien lanza', () => {
     const bola = plantillaDe({ forma: 'esfera', pies: 20 }, false, { x: 0, y: 0 }, { x: 10, y: 10 });
     expect(bola).toMatchObject({ forma: 'circulo', c: { x: 10, y: 10 }, r: 4 });
+    // Lo suelto se encaja en una esquina o en el centro de una casilla: pilla lo mismo por los cuatro lados
+    expect(plantillaDe({ forma: 'esfera', pies: 20 }, false, null, { x: 6.47, y: 4.61 })).toMatchObject({ c: { x: 6.5, y: 4.5 } });
+    expect(plantillaDe({ forma: 'cubo', pies: 10 }, false, null, { x: 6.1, y: 3.9 })).toMatchObject({ c: { x: 6, y: 4 } });
     const guardianes = plantillaDe({ forma: 'radio', pies: 15 }, true, { x: 2, y: 2 }, { x: 9, y: 9 });
     expect(guardianes).toMatchObject({ forma: 'circulo', c: { x: 2, y: 2 } });
   });

@@ -56,6 +56,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Avisos de área con un toque y terreno difícil limpio** (repaso general, rondas 36 y 37, sin SQL)
+- «Tirar salvación» y «Tirar daño» del aviso de un área ponían su tarjeta y pedían otro toque para lo mismo. Ahora tiran a la primera (`alSalir` en
+  `BotonPendiente` y `TarjetaPaso`). Si hay algo que decidir antes (Absorber elementos), espera como hasta ahora. El daño tras una salvación sigue con su botón.
+- Un área que se pone suelta (esfera, cilindro, cubo) se encaja en el centro o la esquina de una casilla (`plantillaDe`): antes quedaba donde cayera el puntero y
+  pillaba una casilla de más por un lado y no por el otro.
+- El terreno difícil se dibuja como una sola mancha con borde solo por fuera (`trazadoZonas`), sin una raya por fila ni doble rayado donde se pisan dos zonas.
+
 **2026-12-25 · Áreas que se mueven encima de alguien** (repaso general, ronda 35, sin SQL)
 - Los conjuros que dicen «whenever the Emanation enters a creature's space» o parecido (12 de 2024 y Whirlwind de 2014, `tocaAlLlegar`) avisan a quien les cae
   encima: al andar quien los lleva (Spirit Guardians, por cada casilla del camino) o al moverlos por el mapa (Moonbeam, donde acaban: el camino no se cuenta).
