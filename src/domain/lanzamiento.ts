@@ -15,14 +15,13 @@ import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, pendienteLuego, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { desventajaContraConjurosDe, gastarSalvaPeor } from './golpesDeClase';
 import type { AlImpactar } from './trasGolpe';
-import { fichaDeActor, fichasDeEscena } from './fichas';
 import { incapaz } from './pruebasActor';
 import { condicionesDe, inmuneAlSueno, ventajaContraCondicion, ventajaContraConjuros } from './resistenciaMagica';
-import { hostiles } from './movimiento';
-import { instancia, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor } from './actor';
+import { absorbe, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor, rasgosDe, tipoDano } from './actor';
+import { evitaMitad } from './rasgosCriatura';
 import { ABREV_CAR } from './catalogo';
 import { textoEnPies } from './distancias';
-import { apuntarArma, piesEntre, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, type Contra } from './apuntar';
+import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, type Contra } from './apuntar';
 import { fuentesDeValor, tiradaDeValor } from './ataques';
 import { criticoContra } from './marcas';
 import { cdPorDano, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
@@ -317,16 +316,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivel
 export function contraConjuro(e: Estado, quienLanza: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
   // El ataque de una criatura invocada se mide desde ella
   const lanzadorId = (h.conjuro?.repite?.desde && invocadaDe(e, h.conjuro.repite.efectoId)) || quienLanza;
-  const r = contraDesde(e, lanzadorId, objetivoId, h);
-  return lanzadorId !== quienLanza && manada(e, lanzadorId, objetivoId) ? { ...r, vent: [...r.vent, 'Pack Tactics'] } : r;
-}
-
-/** [5e] Pack Tactics: ventaja si un aliado suyo que puede actuar está a 5 pies del objetivo. */
-function manada(e: Estado, id: string, objetivoId: string): boolean {
-  const i = instancia(e, id);
-  const f = e.bestiario?.find((c) => c.id === i?.criaturaId)?.habilidades.some((x) => x.nombre === 'Pack Tactics') ? escenaDe(e, id) : undefined;
-  const el = f && fichaDeActor(e, f.id, objetivoId);
-  return !!el && fichasDeEscena(e, f.id).some((x) => x.actorId !== id && x.actorId !== objetivoId && !hostiles(e, id, x.actorId) && piesEntre(e, x, el) <= 5 && !incapaz(e, x.actorId));
+  return contraDesde(e, lanzadorId, objetivoId, h);
 }
 
 function contraDesde(e: Estado, lanzadorId: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
@@ -1283,7 +1273,9 @@ export const formulaPlana = (d: DanoPendiente) => d.partes.map((x) => `${x.formu
 
 export interface PlanDano {
   tiradas: { parte: ParteDano; tirada: Tirada }[];
-  danos: { personajeId: string; n: number }[];
+  danos: { personajeId: string; n: number; /** Parte del daño es radiante (Undead Fortitude no vale). */ radiante?: true }[];
+  /** Las criaturas que se curan con ese daño (Absorción: rasgosCriatura.ts). */
+  curas?: { personajeId: string; n: number }[];
   /** Lo que le pasa a cada aliado atrapado. */
   nota?: string;
   golpes: GolpeObjetivo[];
@@ -1295,7 +1287,10 @@ export interface PlanDano {
  * al que la supera, no recibe nada si la supera y la mitad si la falla. En 2024, no con la condición Incapacitado. Un
  * personaje la tiene si lleva un rasgo «Evasion» / «Evasión»; una criatura, si su ficha tiene esa habilidad.
  */
-export function evasionDe(e: Estado, actorId: string): boolean {
+export function evasionDe(e: Estado, actorId: string, car: Caracteristica = 'des'): boolean {
+  // Avoidance (demilich, bestia trémula): en cualquier salvación con mitad; en 2024, no si está incapacitada
+  if (evitaMitad(rasgosDe(e, actorId)) && !(edicionDe(e) === '2024' && incapaz(e, actorId))) return true;
+  if (car !== 'des') return false;
   // [2024] Leading Evasion (Colegio de la Danza): lo mismo
   const es = (n: string) => /^(?:(?:defensa superior del cazador: )?evasi[oó]n|leading evasion)$/i.test(n.trim());
   // La que da un conjuro (Aura of Evasion, Fizban's Platinum Shield)
@@ -1327,7 +1322,7 @@ function factorDano(d: DanoPendiente, supera: boolean, evasion: boolean, cuidado
   const nada = (ns: number[]) => ns.map(() => 0);
   // [2024] Hechizo cuidadoso: «if a creature would take half damage on a successful save, it instead takes no damage»
   if (cuidado && supera && d.alSuperar === 'mitad') return nada;
-  if (evasion && d.car === 'des' && d.alSuperar === 'mitad') return supera ? nada : mitadDelTotal;
+  if (evasion && d.alSuperar === 'mitad') return supera ? nada : mitadDelTotal;
   return !supera || d.alSuperar === 'todo' ? (ns) => ns : d.alSuperar === 'mitad' ? mitadDelTotal : nada;
 }
 
@@ -1346,6 +1341,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
   const pot = potenciar(tiradas0.map((x) => x.tirada), d.potenciado ?? 0, generar);
   const tiradas = tiradas0.map((x, i) => ({ ...x, tirada: pot.tiradas[i] }));
   const danos: PlanDano['danos'] = [];
+  let curas: PlanDano['curas'];
   const notas: string[] = pot.nota ? [pot.nota] : [];
   const golpes: GolpeObjetivo[] = [];
   for (const { personajeId, supera, cuidado, solo } of d.atrapados ?? []) {
@@ -1357,16 +1353,18 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       // Una criatura: con sus resistencias de bestiario
       const a = actorDe(e, personajeId);
       if (!a) continue;
-      const llegan = factorDano(d, supera, evasionDe(e, personajeId), cuidado)(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
+      const llegan = factorDano(d, supera, evasionDe(e, personajeId, d.car), cuidado)(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
       const n = suyas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true, false, true, ignora).dano, 0);
       golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax });
-      if (n <= 0) { notas.push(`${a.nombre}: sin daño`); continue; }
-      danos.push({ personajeId, n });
+      const cura = absorbe(e, personajeId, suyas.map(({ parte }, i) => ({ tipo: parte.etiqueta, n: llegan[i] })));
+      if (cura) { (curas ??= []).push({ personajeId, n: cura.n }); notas.push(`${a.nombre}: recupera ${cura.n} PV (${cura.nombre})`); }
+      if (n <= 0) { if (!cura) notas.push(`${a.nombre}: sin daño`); continue; }
+      danos.push({ personajeId, n, ...(suyas.some(({ parte }, i) => llegan[i] > 0 && tipoDano(parte.etiqueta) === 'radiante') ? { radiante: true as const } : {}) });
       notas.push(`${a.nombre}: ${n} de daño${supera ? ' (superó la salvación)' : ''}`);
       continue;
     }
     const hq = hoja(e, q);
-    const evade = evasionDe(e, personajeId);
+    const evade = evasionDe(e, personajeId, d.car);
     const llegan = factorDano(d, supera, evade, cuidado)(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
     const n = suyas.reduce((s, { parte }, i) => s + danoRecibido(hq, parte.etiqueta, llegan[i], ignora), 0);
     const quienEs = primerNombre(q.nombre);
@@ -1380,7 +1378,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     const conc = cdConc ? ` · tira Constitución para no perder la concentración (CD ${cdConc})` : '';
     notas.push(`${quienEs}: ${n} de daño${conEvasion} · PV ${q.pvActual} → ${Math.max(0, q.pvActual - Math.max(0, n - colchon(q)))}${conc}`);
   }
-  return { tiradas, danos, golpes, ...(notas.length ? { nota: notas.join('\n') } : {}) };
+  return { tiradas, danos, ...(curas ? { curas } : {}), golpes, ...(notas.length ? { nota: notas.join('\n') } : {}) };
 }
 
 /** Anota el daño en su tarjeta y lo aplica. Puro y repetible; si otro ya lo ha tirado, no hace nada. */
@@ -1388,9 +1386,10 @@ export function aplicarDanoConjuro(e: Estado, entradaId: string, respuestas: Ent
   // Las tiradas de sus efectos también cuelgan de la tarjeta, pero no son su daño
   if ((e.registro ?? []).some((x) => x.tipo === 'tirada' && x.respondeA === entradaId && !x.efectoId)) return e;
   // A un personaje, su daño; a una criatura, el mismo número (sus resistencias ya están contadas en el plan)
-  const conDano = plan.danos.reduce((r, { personajeId, n }) => (r.personajes.some((x) => x.id === personajeId) ? recibirDano(r, personajeId, n)
-    : esActor(r, personajeId) ? danarActor(r, personajeId, n).estado : r), e);
-  return respuestas.reduce(anotar, conDano);
+  const conDano = plan.danos.reduce((r, { personajeId, n, radiante }) => (r.personajes.some((x) => x.id === personajeId) ? recibirDano(r, personajeId, n)
+    : esActor(r, personajeId) ? danarActor(r, personajeId, n, { tipos: radiante ? ['radiante'] : [] }).estado : r), e);
+  const conCuras = (plan.curas ?? []).reduce((r, { personajeId, n }) => (esActor(r, personajeId) ? curarActor(r, personajeId, n) : r), conDano);
+  return respuestas.reduce(anotar, conCuras);
 }
 
 // ── Aplicar ────────────────────────────────────────────────────────

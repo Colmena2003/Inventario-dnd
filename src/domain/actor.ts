@@ -10,6 +10,7 @@ import { conDanoCriatura } from './formaSalvaje';
 import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, conDerribado, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
+import { absorbido, cdAguante, sigueEnPie, type ParteDano, type Rasgos } from './rasgosCriatura';
 import { edicionDe, edicionPj } from './ediciones';
 import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales, sinCuracion } from './personajes';
@@ -303,14 +304,41 @@ function fijarInstancia(e: Estado, id: string, f: (i: Instancia) => Instancia): 
 
 const sinActor = () => new Error('Esa criatura o ese personaje ya no está');
 
+/** Los rasgos del cuerpo que tiene ahora: los de su ficha si es una criatura; los de la bestia, si alguien va en su forma. */
+export function rasgosDe(e: Estado, id: string): Rasgos {
+  const i = instancia(e, id);
+  return i ? plantillaDe(e, i)?.habilidades : e.personajes.find((p) => p.id === id)?.forma?.ficha.habilidades;
+}
+
+/** Lo que recupera al recibir ese daño, si lo absorbe (rasgosCriatura.ts). `partes`: antes de sus defensas. */
+export const absorbe = (e: Estado, id: string, partes: readonly ParteDano[]) => (instancia(e, id) ? absorbido(rasgosDe(e, id), partes) : null);
+
+/**
+ * El golpe a una criatura, con lo que hace al caer: quedarse a 1 PV si el golpe es flojo (Relentless) o apuntar la CD de la
+ * salvación que le queda por tirar (Undead Fortitude: la tira la ventana del Máster, aguante.ts).
+ */
+function herir(e: Estado, id: string, dano: number, o: { tipos?: readonly (string | undefined)[]; critico?: boolean }): Estado {
+  return fijarInstancia(e, id, (i) => {
+    const { aguanta: _a, ...r } = conDanoCriatura(i, dano);
+    if (i.pvActual <= 0 || r.pvActual > 0 || i.forma) return r;
+    const hs = plantillaDe(e, i)?.habilidades;
+    const h = sigueEnPie(hs, dano, i.usosGastados);
+    if (h) return { ...r, pvActual: 1, usosGastados: { ...i.usosGastados, [h.id]: (i.usosGastados?.[h.id] ?? 0) + 1 } };
+    const cd = cdAguante(hs, dano, o);
+    return cd === null ? r : { ...r, aguanta: cd };
+  });
+}
+
 /** Daño a cualquier actor, con sus defensas si se sabe el tipo. Devuelve también cuánto ha entrado. */
-export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean; plateado?: boolean; conjuro?: boolean; ignora?: readonly string[]; /** Es un golpe crítico: a 0 PV, dos fallos. */ critico?: boolean } = {}): { estado: Estado; dano: number; defensa: Defensa } {
+export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string; magico?: boolean; plateado?: boolean; conjuro?: boolean; ignora?: readonly string[]; /** Es un golpe crítico: a 0 PV, dos fallos. */ critico?: boolean; /** De qué tipos era, si el daño ya viene con sus defensas. */ tipos?: readonly (string | undefined)[] } = {}): { estado: Estado; dano: number; defensa: Defensa } {
   const a = actorDe(e, id);
   if (!a) throw sinActor();
   const { dano, defensa } = ajustarDano(a, n, o.tipo, o.magico, o.plateado, o.conjuro, o.ignora);
+  const cura = o.tipo ? absorbe(e, id, [{ tipo: o.tipo, n }]) : null;
+  if (cura) return { estado: curarActor(e, id, cura.n), dano: 0, defensa };
   if (dano <= 0) return { estado: e, dano: 0, defensa };
   if (a.tipo === 'personaje') return { estado: trasDano(recibirDano(e, id, dano, !!o.critico), id), dano, defensa };
-  const estado = trasDano(fijarInstancia(e, id, (i) => conDanoCriatura(i, dano)), id);
+  const estado = trasDano(herir(e, id, dano, { tipos: o.tipos ?? [o.tipo], ...(o.critico ? { critico: true } : {}) }), id);
   return { estado, dano, defensa };
 }
 
@@ -318,12 +346,12 @@ export function danarActor(e: Estado, id: string, n: number, o: { tipo?: string;
  * Daño ya ajustado a sus defensas (lo ha calculado quien lo prepara, objetivo a objetivo): se aplica tal cual. En un
  * personaje pasa por lo de siempre (PV temporales, concentración, 0 PV; un crítico a 0 PV son dos fallos).
  */
-export function danarAjustado(e: Estado, id: string, n: number, critico = false): Estado {
+export function danarAjustado(e: Estado, id: string, n: number, critico = false, tipos: readonly (string | undefined)[] = []): Estado {
   const dano = Math.max(0, Math.floor(n));
   if (!dano) return e;
   if (e.personajes.some((p) => p.id === id)) return trasDano(recibirDano(e, id, dano, critico), id);
   if (!instancia(e, id)) throw sinActor();
-  return trasDano(fijarInstancia(e, id, (i) => conDanoCriatura(i, dano)), id);
+  return trasDano(herir(e, id, dano, { tipos, critico }), id);
 }
 
 /** Curación a cualquier actor (sin pasar de sus PV máximos). */

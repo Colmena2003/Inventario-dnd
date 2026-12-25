@@ -9,6 +9,7 @@
 //   4. lo que hace en `reducirMesa`, puro y repetible (los ids, de la acción; nada de Math.random ni Date.now);
 //   5. en `DESHACIBLES_MESA` de tiposMesa.ts si se puede deshacer.
 
+import { resolverAguante } from './aguante';
 import { cambiarSitio, descansarInvocadas, motivoCambiar, motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
 import { ErrorAccion } from './acciones';
 import { gastarAccionActiva } from './conjuros';
@@ -105,6 +106,8 @@ export type CuerpoAccionMesa =
   | { tipo: 'quitar-invocadas'; ids: string[] }
   /** Su dueño ha descansado: recupera sus PV (lo hace la ventana del Máster). */
   | { tipo: 'descansar-invocadas'; personajeId: string; efectoId: string }
+  /** Un zombi que ha caído tira para quedarse a 1 PV (aguante.ts): lo hace la ventana del Máster. */
+  | { tipo: 'aguantar-golpe'; actorId: string; supera: boolean; entrada: EntradaRegistro }
   /** Se cambia de sitio con su compañero (el eco, el vestigio). */
   | { tipo: 'cambiar-con-invocada'; personajeId: string; habilidadId: string; actorId: string }
   | { tipo: 'mover-invocada'; personajeId: string; actorId: string; x: number; y: number }
@@ -210,6 +213,7 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'pausar-mesa': 'Solo el Máster para el movimiento',
   'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
   'descansar-invocadas': 'Solo el Máster cura a las criaturas',
+  'aguantar-golpe': 'Solo el Máster tira por las criaturas',
   'quitar-invocadas': 'Solo el Máster quita criaturas del mapa',
   'al-combate': 'Solo el Máster mete a alguien en el combate',
   'fuera-del-combate': 'Solo el Máster saca a alguien del combate',
@@ -619,6 +623,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'traer-invocadas': return traerInvocadas(e, a.personajeId, a.efectoId, a.fecha);
     case 'quitar-invocadas': return quitarInvocadas(e, a.ids, a.fecha);
     case 'descansar-invocadas': return descansarInvocadas(e, a.personajeId, a.efectoId);
+    case 'aguantar-golpe': return resolverAguante(e, a.actorId, a.supera, a.entrada);
     case 'cambiar-con-invocada': {
       const p = e.personajes.find((x) => x.id === a.personajeId), h = p && rasgoDe(e, p, a.habilidadId);
       const motivo = motivoCambiar(e, a.personajeId, h, a.actorId);

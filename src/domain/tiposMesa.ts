@@ -8,7 +8,7 @@ export const TIPOS_ACCION_MESA = [
   'asegurar-principal', 'ensenar-mapas', 'retirar-de-escena', 'reglas-mesa',
   'guardar-preparado', 'borrar-preparado',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
-  'traer-invocadas', 'quitar-invocadas', 'mover-invocada', 'descansar-invocadas', 'cambiar-con-invocada',
+  'traer-invocadas', 'quitar-invocadas', 'mover-invocada', 'descansar-invocadas', 'cambiar-con-invocada', 'aguantar-golpe',
   'accion-comun', 'al-combate', 'fuera-del-combate', 'reloj-turno',
   'niebla-trazo', 'niebla-entera', 'figura-poner', 'figura-editar', 'figura-quitar',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
