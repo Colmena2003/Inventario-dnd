@@ -205,7 +205,15 @@ export function siempreConEleccion(cat: { clases: EntradaClase[]; conjuros: Entr
   return [...new Set([...siemprePreparados(cat.conjuros, sub, nivelClase), ...(dominio ? deTablas(cat.conjuros, [dominio], false, nivelClase) : [])])];
 }
 
-type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo; car?: Caracteristica; /** Solo se lanza con los usos de ese rasgo (conjurosGratis.ts). */ suelto?: string };
+const SOLO_RITUAL = /cast the ([^.;]+?) spells?,? but only as (?:a )?rituals?\b[^.]*\.(?: (Wisdom|Intelligence|Charisma) is your spellcasting ability)?/gi;
+const CAR_INGLES: Record<string, Caracteristica> = { wisdom: 'sab', intelligence: 'int', charisma: 'car' };
+/** Los que un rasgo deja lanzar, pero «only as a ritual» (Spirit Seeker, Nature Speaker, Knightly Envoy), con su característica. */
+export function soloRitualDeFrase(conjuros: EntradaConjuro[], texto: string): { ficha: EntradaConjuro; car?: Caracteristica }[] {
+  return [...texto.matchAll(SOLO_RITUAL)].flatMap((m) => fichas(conjuros, m[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map((x) => x.trim()))
+    .map((ficha) => ({ ficha, ...(m[2] ? { car: CAR_INGLES[m[2].toLowerCase()] } : {}) })));
+}
+
+type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo; car?: Caracteristica; /** Solo se lanza con los usos de ese rasgo (conjurosGratis.ts). */ suelto?: string; /** Solo como ritual, por ese rasgo. */ ritual?: string };
 
 /** El origen de los conjuros que dependen de lo elegido en la subclase. */
 const origenElegidos = (subId: string) => `${subId}:conjuros-elegidos`;
@@ -269,6 +277,9 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
     for (const r of sub.rasgos.filter((x) => x.nivel <= c.nivel)) {
       const { fichas, gratis } = conjurosDeFrase(cat.conjuros, r.descripcion);
       fichas.forEach((x) => poner(sub.id, deSub, x, gratis));
+      // Aparte del que tenga de otra clase, que sí se lanza con espacios
+      const origen = `${sub.id}:gratis:ritual`;
+      soloRitualDeFrase(cat.conjuros, r.descripcion).forEach((x) => { vigentes.add(origen); lista.push({ origen, fuente: deSub, ...x, ritual: r.nombre }); });
     }
     conGratis(sub.id, deSub, sub.rasgos, c.nivel);
   }
@@ -276,7 +287,7 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
 }
 
 /** Los que su clase y su subclase le dan siempre preparados a sus niveles de ahora, con los de los rasgos (Paladin's Smite, Words of Creation). */
-export const conjurosQueDan = (cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje) => concesiones(cat, p).lista.filter((x) => !x.suelto).map((x) => x.ficha);
+export const conjurosQueDan = (cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje) => concesiones(cat, p).lista.filter((x) => !x.suelto && !x.ritual).map((x) => x.ficha);
 
 const esDeClase = (h: HabilidadPj) => h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase';
 
@@ -300,7 +311,17 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
   });
   // Los que cambió por otros al subir de nivel (Psionic Spells, Clockwork Magic) no vuelven
   const cambiados = new Set(habilidades.map((h) => h.enLugarDe));
-  for (const { origen, fuente, ficha: x, gratis, car, suelto } of lista) {
+  for (const { origen, fuente, ficha: x, gratis, car, suelto, ritual } of lista) {
+    if (ritual) {
+      if (habilidades.some((h) => esDeConjuro(h) && h.origen === origen && entradaDe(cat.conjuros, h)?.id === x.id)) continue;
+      const nueva = rasgoDeEntrada(x, ids());
+      habilidades = [...habilidades, {
+        ...nueva, coste: [nueva.coste, ritual].filter(Boolean).join(' · '), origen, fuente, preparado: true,
+        conjuro: { ...nueva.conjuro!, soloRitual: true, ...(car ? { caracteristica: car } : {}) },
+      }];
+      cambia = true;
+      continue;
+    }
     if (suelto && gratis) {
       const j = habilidades.findIndex((h) => esDeConjuro(h) && h.origen === origen && entradaDe(cat.conjuros, h)?.id === x.id), h = habilidades[j];
       if (h?.usosMax === gratis.usos) continue;

@@ -309,15 +309,23 @@ function nivelGratis(p: Personaje, h: Partial<Pick<HabilidadPj, 'origen' | 'conj
 const TIENE_LIBRO_2014 = /^(mag[oa]|bard)/i;
 const PREPARADO_2014 = /^(cl[eé]rig|druid|art[ií]fic)/i;
 /**
+ * Lo tiene solo para rituales: lo dice su ficha, o viene de Ritual Caster (2014), Strixhaven Mascot o Book of Ancient Secrets
+ * («You can't cast the spells except as rituals»).
+ */
+const soloRitual = (h: Partial<Pick<HabilidadPj, 'origen' | 'conjuro'>>) =>
+  !!h.conjuro?.soloRitual || /^(?:dote:ritual-caster$|dote:strixhaven-mascot|opcion:book-of-ancient-secrets)/.test(h.origen ?? '');
+
+/**
  * ¿Puede lanzarlo como ritual? [2014] Solo con Ritual Casting: el mago desde su libro y el bardo los que conoce; clérigo,
- * druida y artífice, si lo tienen preparado; el brujo, con Book of Ancient Secrets; y la dote Ritual Caster. [2024] «If you
+ * druida y artífice, si lo tienen preparado; el brujo, con Book of Ancient Secrets; y lo que lo dice él mismo (la dote Ritual Caster, Spirit Seeker,
+ * el Find Familiar de Pact of the Chain: «can cast it as a ritual»). [2024] «If you
  * have a spell prepared that has the Ritual tag, you can cast it as a ritual»; el mago (Ritual Adept), desde su libro.
  * Preparado: marcado, o siempre preparado porque lo da algo (`origen`). Una clase casera hace rituales con lo que tenga listo.
  */
 export function puedeRitual(p: Pick<Personaje, 'clases' | 'habilidades'> & Partial<Pick<Personaje, 'clasesCaseras'>>, h: Pick<HabilidadPj, 'conjuro'> & Partial<Pick<HabilidadPj, 'origen' | 'preparado'>>, ed: Edicion): boolean {
   const c = h.conjuro;
   if (!c?.ritual || c.nivel <= 0 || c.innato) return false;
-  if (/^dote:ritual-caster/.test(h.origen ?? '')) return true;
+  if (soloRitual(h) || /^(?:dote:ritual-caster|opcion:pact-of-the-chain)/.test(h.origen ?? '')) return true;
   const listo = !!h.preparado || !!h.origen;
   const clases = clasesDeRegla(p).map((x) => x.clase.trim());
   const casera = p.clases.some((x) => x.casera && !x.cuentaComo && claseCaseraDe(p, x)?.magia?.conjuros);
@@ -340,6 +348,7 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
     const max = c.subeConUsos && c.nivel > 0 ? Math.min(c.subeConUsos, libres, 10 - base) : 1;
     return Array.from({ length: max }, (_, i) => ({ nivel: base + i, pacto: false, libres, innato: true, ...(max > 1 ? { usos: i + 1 } : {}) }));
   }
+  if (soloRitual(h)) return c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : [];
   const gratis = h.usosGratis && h.usosMax != null ? h.usos ?? h.usosMax : 0;
   return [
     ...(gratis > 0 ? [{ nivel: nivelGratis(p, h), pacto: false, libres: gratis, gratis: true }] : []),

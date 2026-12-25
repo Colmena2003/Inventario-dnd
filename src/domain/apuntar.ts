@@ -32,7 +32,7 @@ import { alertaSinVer, doteDe } from './pasivasDote';
 import { reglasMesaDe } from './reglasMesa';
 import { norm } from './texto';
 import { tipoDeActor, type TipoCriatura } from './tiposCriatura';
-import { leVe, veA } from './visionMesa';
+import { leVe, percibeInvisible, veA } from './visionMesa';
 import type { Estado } from './tipos';
 
 /** Media (+2), tres cuartos (+5) o total (no hay por dónde). */
@@ -171,7 +171,7 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   if (ids.has('derribado') || [...ids].some((id) => reglaDe(id, ed).mecanica.derribado)) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
   // Una luz que lo perfila (Fuego feérico): ser invisible no le vale
   const perfilado = a.efectos.some((ef) => ef.contra?.sinInvisible);
-  if (ids.has('invisible') && !perfilado) r.desv.push(nombre('invisible'));
+  if (ids.has('invisible') && !perfilado && !(o.atacante && percibeInvisible(e, o.atacante, objetivoId, o.escenaId))) r.desv.push(nombre('invisible'));
   for (const ef of a.efectos) if (ef.contra?.deTodos && ef.contra.ventaja) r.vent.push(ef.nombre);
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
   if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
