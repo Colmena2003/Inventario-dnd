@@ -7,6 +7,7 @@ import { ABREV_CAR, ARMAS, NOMBRE_HAB } from '../../domain/catalogo';
 import { elegidasDote, eleccionesDeNotas, herramientasAElegir, textoOpcionDote, type Eleccion, type EntradaCompendio, type EntradaOpcion } from '../../domain/compendio';
 import { periciasDeDote } from '../../domain/decisiones';
 import { HERRAMIENTAS_CONOCIDAS } from '../../domain/herramientasManual';
+import { herramientasElegidas, type HerramientasAElegir } from '../../domain/herramientasOrigen';
 import type { Habilidad, Personaje } from '../../domain/tipos';
 import { pideOpcion } from '../ElegirResistencias';
 import { iconoHabilidad, IconoOpcion } from '../iconosEleccion';
@@ -111,6 +112,25 @@ export function NotasDeEntrada({ x, valor = {}, onCambio, antes, yaTiene = [] }:
           />
         </Grupo>
       )}
+    </>
+  );
+}
+
+const grupoHerramienta = (h: string) => (h.startsWith('instrumento') ? 'Instrumentos' : h.startsWith('juego de') ? 'Juegos' : 'Herramientas');
+
+/** Las que deja elegir una clase o un trasfondo (herramientasOrigen.ts). `tiene`: las que ya le llegan por otro lado. */
+export function ElegirHerramientas({ x, valor, onCambio, tiene = [] }: { x: HerramientasAElegir; valor?: string[]; onCambio: (v: string[]) => void; tiene?: readonly string[] }) {
+  const instrumentos = x.de.every((h) => h.startsWith('instrumento'));
+  const elegidas = herramientasElegidas(x, valor);
+  const conGrupos = new Set(x.de.map(grupoHerramienta)).size > 1;
+  return (
+    <>
+      <Selector
+        max={x.cuantas} cosa={instrumentos ? ['instrumento', 'instrumentos'] : ['herramienta', 'herramientas']} sinDetalle
+        elegidos={elegidas} onCambio={onCambio}
+        piezas={x.de.map((h) => ({ ...piezaHerramienta(h), ...(conGrupos ? { grupo: grupoHerramienta(h) } : {}), ...(tiene.includes(h) ? { aviso: 'Ya la tiene por otro lado' } : {}) }))}
+      />
+      {elegidas.length < x.cuantas && <p className="cw-falta-eleccion">Si no eliges ahora, podrás añadirlas después al editar el personaje.</p>}
     </>
   );
 }

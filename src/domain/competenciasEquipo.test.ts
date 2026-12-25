@@ -22,6 +22,7 @@ import type { Estado, HabilidadPj, Objeto, Personaje } from './tipos';
 // pasa en la hoja si usa algo sin competencia.
 const todo = [clases, dotes, hechizos, objetos, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
 const c14 = catalogoDe(todo, '2014');
+const c24 = catalogoDe(todo, '2024');
 const e0 = estadoInicial();
 let n = 0;
 const ids = () => `c${n++}`;
@@ -41,7 +42,7 @@ const pj = (claseNombre: string, habilidades: HabilidadPj[], extra: Partial<Pers
 function eleccionAuto(...idsClase: string[]): EleccionEquipo {
   const e: EleccionEquipo = { opciones: {}, categorias: {} };
   const pon = (items: ItemEq[], k: string) => items.forEach((it, i) => {
-    if (it.tipo === 'cat') e.categorias[`${k}:${i}`] = Array.from({ length: it.n }, () => objetosDeCategoria(c14, it.categoria)[0].id);
+    if (it.tipo === 'cat') e.categorias[`${k}:${i}`] = Array.from({ length: it.n }, () => objetosDeCategoria(idsClase[0].endsWith('-2024') ? c24 : c14, it.categoria)[0].id);
   });
   for (const id of idsClase) {
     const d = equipoDe(id);
@@ -52,6 +53,8 @@ function eleccionAuto(...idsClase: string[]): EleccionEquipo {
   return e;
 }
 const arma = (nombre: string, extra: Partial<Objeto> = {}) => ({ nombre, ...extra });
+
+const creado = (cat: typeof c14, b: Borrador) => competenciasEquipo(construirPersonaje(e0, b, cat, ids));
 
 describe('leer competencias', () => {
   it('en español (multiclase, razas) y en inglés (rasgos), sin lo que es a elegir', () => {
@@ -124,6 +127,23 @@ describe('competencias de cada personaje', () => {
     for (const a of ['Longsword', 'Longbow', 'Scimitar']) expect(competenteConArma(c, arma(a))).toBe(true);
     expect(competenteConArma(c, arma('Rapier'))).toBe(false);
     expect(c.herramientas).toContain('útiles de calígrafo');
+  });
+
+  it('monje con trasfondo Soldado, 2014 y 2024: el juego y el instrumento elegidos llegan a la ficha, y sin elegir se crea igual', () => {
+    for (const [cat, v, raza] of [[c14, '', 'raza:human'], [c24, '-2024', 'raza:orc-2024']] as const) {
+      const claseId = `clase:monk${v}`, trasfondoId = `trasfondo:soldier${v}`;
+      const b: Borrador = {
+        ...borradorVacio(e0), edicion: cat.edicion, metodo: 'estandar', base: baseDeMetodo('estandar'), equipoListo: true, nombre: 'Laúd',
+        claseId, trasfondoId, razaId: raza, nivel: 1, inicial: eleccionAuto(claseId, trasfondoId), niveles: [{ habilidades: ['acrobacias', 'sigilo'] }],
+        ...(v ? { trasfondo: { reparto: { fue: 2, con: 1 } } } : {}),
+        herramientas: { [claseId]: ['instrumento musical (laúd)', 'herramientas de herrero'], [trasfondoId]: ['juego de dados'], 'clase:bard': ['instrumento musical (lira)'] },
+      };
+      const p = creado(cat, b);
+      expect(p.herramientas).toEqual(expect.arrayContaining(['instrumento musical (laúd)', 'juego de dados']));
+      expect(p.herramientas).not.toContain('herramientas de herrero');
+      expect(p.herramientas).not.toContain('instrumento musical (lira)');
+      expect(creado(cat, { ...b, herramientas: undefined }).herramientas).not.toContain('juego de dados');
+    }
   });
 
   it('enano de las colinas (nota de la raza) y dote Heavily Armored', () => {

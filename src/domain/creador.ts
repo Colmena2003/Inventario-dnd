@@ -14,16 +14,18 @@ import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
 import { entradaDeClase, aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type EleccionDote, type Ganancia } from './progresion';
 import { conCaracteristica, faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOtorgados';
-import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
+import { gastoEnPc, monedasDe, pesoEntradaKg, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, principalesDe } from './multiclase';
 import { conEleccionDeOrigen, eleccionDeOrigen, razaConVariante, soloConRaza } from './elegirRaza';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { leerCompetencias } from './competenciasEquipo';
+import { herramientasDeClase, herramientasDeTrasfondo, herramientasElegidas, herramientasFijas, type HerramientasAElegir } from './herramientasOrigen';
 import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
 import { tashaAplica, type BonosTasha } from './tasha';
-import { modificador, moverObjeto, RANURAS } from './reglas';
+import { cargaMaxDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS } from './reglas';
 import { claseDelCompendio } from './subclases';
 import { faltaEnTiradas, puntuacionesDeTiradas, type Asignacion, type Tirada4d6 } from './tiradasCaracteristicas';
+import { listaCon } from './texto';
 import type { Caracteristica, Estado, Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
 
 /** Una clase adicional del personaje (multiclase): su nivel y lo decidido en cada uno de ellos, con su propia progresión. */
@@ -66,6 +68,8 @@ export interface Borrador {
   niveles: DecisionesNivel[];
   /** Idiomas elegidos (C-6): los que dan a elegir la raza, el trasfondo, la clase o las dotes (idiomas.ts). */
   idiomas?: string[];
+  /** Herramientas, instrumentos y juegos elegidos, por el id de la clase o del trasfondo que los da (herramientasOrigen.ts). */
+  herramientas?: Record<string, string[]>;
   razaId?: string;
   raza?: Eleccion;
   trasfondoId?: string;
@@ -400,7 +404,7 @@ function faltaEnMulticlase(e: Estado, b: Borrador, cat: Catalogo, el: Elegido): 
       const de = habilidadesMulti(c, todas);
       if (mias.length !== multi.elige || mias.some((h) => !de.includes(h))) falta.push(`${c.nombre}: elige ${multi.elige} habilidad${multi.elige === 1 ? '' : 'es'} que da la multiclase`);
       const repetidas = mias.filter((h) => habilidadesPrevias(b, el, i + 1).includes(h));
-      if (repetidas.length) falta.push(`${c.nombre}: ya tiene ${repetidas.map((h) => NOMBRE_HAB[h]).join(' y ')}, elige otra habilidad`);
+      if (repetidas.length) falta.push(`${c.nombre}: ya tiene ${listaCon(repetidas.map((h) => NOMBRE_HAB[h]))}, elige otra habilidad`);
     }
     ya.push(c);
     ids.add(c.id);
@@ -429,7 +433,7 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
     const mias = decisionesDe(b, 1).habilidades ?? [];
     if (mias.length !== elige || new Set(mias).size !== elige || mias.some((h) => !de.includes(h))) r.clase.push(`Elige ${elige} ${elige === 1 ? 'habilidad' : 'habilidades'} de ${el.clase.nombre}`);
     const repetidas = mias.filter((h) => habilidadesDeOrigen(b, el).includes(h));
-    if (repetidas.length) r.clase.push(`Ya tiene ${repetidas.map((h) => NOMBRE_HAB[h]).join(' y ')} por su origen: elige otra habilidad de clase`);
+    if (repetidas.length) r.clase.push(`Ya tiene ${listaCon(repetidas.map((h) => NOMBRE_HAB[h]))} por su origen: elige otra habilidad de clase`);
   }
   if (!(b.nivel >= 1 && Number.isInteger(b.nivel)) || nivelTotalBorrador(b) > 20) r.clase.push('El nivel total va de 1 a 20');
 
@@ -566,6 +570,23 @@ function base(e: Estado, b: Borrador, cat: Catalogo, el: Elegido, ids: () => str
 
 const conClase = (p: Personaje, clase: EntradaClase, habilidades: Habilidad[] = []): Personaje => ({ ...p, competencias: { salvaciones: clase.salvaciones, habilidades } });
 
+/** Las herramientas fijas del trasfondo y las elegidas de cada fuente. Las fijas de la clase van en su rasgo de competencias. */
+function herramientasDelBorrador(b: Borrador, el: Elegido, cat: Catalogo): string[] {
+  const elegidas = (id: string | undefined, x: HerramientasAElegir | null) => herramientasElegidas(x, id ? b.herramientas?.[id] : undefined);
+  return [...new Set([
+    ...(el.trasfondo ? [...herramientasFijas(el.trasfondo), ...elegidas(el.trasfondo.id, herramientasDeTrasfondo(el.trasfondo))] : []),
+    ...(el.clase ? elegidas(el.clase.id, herramientasDeClase(el.clase)) : []),
+    ...(b.extras ?? []).flatMap((x) => { const c = cat.clases.find((y) => y.id === x.claseId); return c ? elegidas(c.id, herramientasDeClase(c, true)) : []; }),
+  ])];
+}
+
+/** Las herramientas que ya le llegan sin contar las que se eligen en esa clase o trasfondo: para avisar al repetir. */
+export function herramientasDeOtros(b: Borrador, cat: Catalogo, id: string): string[] {
+  const el = elegidoDe(b, cat);
+  const deClase = (el.clase?.competencias?.herramientas ?? []).flatMap((h) => leerCompetencias(h, 'herramientas').herramientas);
+  return [...deClase, ...herramientasDelBorrador({ ...b, herramientas: { ...b.herramientas, [id]: [] } }, el, cat)];
+}
+
 /** El personaje que sale del borrador, con todos sus niveles aplicados uno a uno. Lanza un error con lo primero que le falte. */
 export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: () => string): Personaje {
   const falta = pendientes(e, b, cat);
@@ -578,9 +599,9 @@ export function construirPersonaje(e: Estado, b: Borrador, cat: Catalogo, ids: (
   const inicial = resolverEquipo(cat, b.claseId, b.trasfondoId, b.inicial);
   const sobrante = saldoEnPc(inicial.oroPc, b.po, gastoEnPc(cat, b.equipo));
   let p: Personaje = conClase(base(e, b, cat, el, ids, true), clase, decisionesDe(b, 1).habilidades);
-  // [5e] Las herramientas fijas del trasfondo (las de elegir, con C-6): la ficha no guarda el trasfondo del compendio
-  const herrTrasfondo = (el.trasfondo?.herramientas ?? []).flatMap((x) => leerCompetencias(x).herramientas);
-  if (herrTrasfondo.length) p = { ...p, competencias: { ...p.competencias, herramientas: herrTrasfondo } };
+  // [5e] Las herramientas del trasfondo y las elegidas de la clase: la ficha no guarda el trasfondo del compendio
+  const herramientas = herramientasDelBorrador(b, el, cat);
+  if (herramientas.length) p = { ...p, competencias: { ...p.competencias, herramientas } };
   p = { ...p, monedas: monedasDe(sobrante), ...(inicial.textos.length ? { descripcion: [p.descripcion, `Equipo personal: ${inicial.textos.join(', ')}.`].filter(Boolean).join('\n\n') } : {}) };
   for (let n = 1; n <= b.nivel; n++) p = aplicarNivel(p, cat, clase, n, decisionesDe(b, n), ids, nivelMaxConjuro(clase, b.nivel));
   // Cada clase adicional entra con sus competencias reducidas y avanza con su propio nivel
@@ -666,7 +687,12 @@ export function crearPersonajeGuiado(e: Estado, b: Borrador, cat: Catalogo, op: 
   const inicial = resolverEquipo(cat, b.claseId, b.trasfondoId, b.inicial).objetos.map((x) => ({ compendioId: x.id, cantidad: x.cantidad }));
   for (const x of [...inicial, ...b.equipo]) {
     const objeto = cat.objetos.find((o) => o.id === x.compendioId)!;
-    for (let i = 0; i < x.cantidad; i++) r = anadirEntrada(r, op.id, objeto, { id: op.ids(), actor: op.actor });
+    for (let i = 0; i < x.cantidad; i++) {
+      // Lo que pasa de su carga máxima se queda en el alijo: el equipo inicial no puede impedir crear a alguien con poca Fuerza
+      const actual = r.personajes.find((y) => y.id === op.id)!;
+      const cabe = pesoPersonajeKg(r, actual) + pesoEntradaKg(objeto) <= cargaMaxDe(r, actual) + 1e-9;
+      r = anadirEntrada(r, op.id, objeto, { id: op.ids(), actor: op.actor, ...(cabe ? {} : { propietario: { tipo: 'alijo' } }) });
+    }
   }
   r = equiparLoQueSePueda(r, op.id, op.actor);
   r = ajustarUsosPorNivel(r, op.id);

@@ -199,6 +199,22 @@ describe('PNJ del creador', () => {
 });
 
 describe('creador guiado', () => {
+  it('con muy poca Fuerza también se crea: lo que no puede cargar se queda en el alijo, entero y sin perder nada', () => {
+    const flojo: Borrador = { ...guerrero14, metodo: 'manual', base: { ...guerrero14.base, fue: 4 } };
+    const suyos = (b: Borrador) => {
+      const r = crearPersonajeGuiado(e0, b, c14, { id: 'pj-nuevo', ids, actor: 'DM' });
+      const de = (tipo: string) => r.objetos.filter((o) => o.propietario.tipo === tipo && !e0.objetos.some((x) => x.id === o.id) && (tipo === 'alijo' || (o.propietario as { id?: string }).id === 'pj-nuevo'));
+      return { h: hoja(r, r.personajes.find((x) => x.id === 'pj-nuevo')!), suyo: de('personaje'), alijo: de('alijo') };
+    };
+    const a = suyos(guerrero14), b = suyos(flojo);
+    expect(a.alijo).toEqual([]);
+    expect(b.alijo.length).toBeGreaterThan(0);
+    expect(b.h.carga).toBeLessThanOrEqual(b.h.cargaMax);
+    expect([...b.suyo, ...b.alijo].map((o) => o.nombre).sort()).toEqual(a.suyo.map((o) => o.nombre).sort());
+    // Lo de dentro de una mochila va con ella
+    for (const o of b.alijo) if (o.dentroDe) expect(b.alijo.some((x) => x.id === o.dentroDe)).toBe(true);
+  });
+
   it('guerrero humano 2014: sin pendientes, con su equipo, salvaciones y PV llenos', () => {
     expect(Object.values(pendientes(e0, guerrero14, c14)).flat()).toEqual([]);
     const r = crearPersonajeGuiado(e0, guerrero14, c14, { id: 'pj-nuevo', ids, actor: 'DM' });

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { useEscape } from '../Dialogos';
 import type { EntradaObjeto } from '../../domain/compendio';
 import type { Borrador } from '../../domain/creador';
-import { gastoEnPc, pesoEnKg, precioPc, saldoEnPc } from '../../domain/equipoInicial';
+import { gastoEnPc, pesoEnKg, pesoEntradaKg, precioPc, saldoEnPc } from '../../domain/equipoInicial';
 import type { Catalogo } from '../../domain/progresion';
 import { Precio } from '../Dinero';
 import { UI } from '../iconos';
@@ -109,7 +109,7 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
           </div>
           {objeto && (
             <aside className="cw-tienda-detalle" aria-live="polite">
-              <header>{objeto.iconoUrl && <img src={objeto.iconoUrl} alt="" />}<div><h4>{objeto.nombre}</h4><p className="cw-ficha-sub">{objeto.grupo} · <Precio pc={precioPc(objeto)} />{objeto.objeto.pesoKg ? ` · ${textoPeso(objeto.objeto.pesoKg)}` : ''}</p></div></header>
+              <header>{objeto.iconoUrl && <img src={objeto.iconoUrl} alt="" />}<div><h4>{objeto.nombre}</h4><p className="cw-ficha-sub">{objeto.grupo} · <Precio pc={precioPc(objeto)} />{pesoEntradaKg(objeto) ? ` · ${textoPeso(pesoEntradaKg(objeto))}` : ''}</p></div></header>
               {objeto.descripcion ? partirRasgos(objeto.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />) : <p className="cr-texto-sub">Sin descripción en el compendio.</p>}
               {!!objeto.contenido?.length && <p className="cr-texto-sub">Incluye: {objeto.contenido.map((c) => `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${c.objeto.nombre}`).join(', ')}.</p>}
             </aside>

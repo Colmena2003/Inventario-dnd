@@ -7,6 +7,7 @@
 //     turno, sino quien las pulsa, con una acción aparte (`salvar-condicion`, o `salvacion-muerte`).
 // Lo que acaba se apunta en el encuentro (`avisos`) para que todos lo vean.
 
+import { listaCon } from './texto';
 import { actorDe, cambiarCondicionesActor, cambiarDetalleCondicion, claveCondicion, danarActor, instancia, pasarTiempoCondiciones } from './actor';
 import { estadoMuerte } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
@@ -245,7 +246,7 @@ function notaSalvacion(ef: EfectoTemporal, s: SalvacionRepetida, exito: boolean,
   if (h) {
     const ex = (h.exitosVan ?? 0) + (exito ? 1 : 0), fa = (h.fallosVan ?? 0) + (exito ? 0 : 1);
     if (ex >= h.exitos) return `Supera la CD ${s.cd}: se acaba ${ef.nombre}.`;
-    if (fa >= h.fallos) return `Falla la CD ${s.cd}: ${h.fuera ? 'desaparece en otro plano' : h.alFallar?.length ? `queda ${h.alFallar.join(' y ').toLowerCase()}` : `${ef.nombre} ya no se puede evitar`}.`;
+    if (fa >= h.fallos) return `Falla la CD ${s.cd}: ${h.fuera ? 'desaparece en otro plano' : h.alFallar?.length ? `queda ${listaCon(h.alFallar).toLowerCase()}` : `${ef.nombre} ya no se puede evitar`}.`;
     return `${exito ? 'Supera' : 'Falla'} la CD ${s.cd}: lleva ${ex} de ${h.exitos} superadas y ${fa} de ${h.fallos} falladas.`;
   }
   if (exito) return `Supera la CD ${s.cd}: se acaba ${ef.nombre}.`;

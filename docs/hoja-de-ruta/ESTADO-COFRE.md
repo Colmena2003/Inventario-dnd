@@ -47,6 +47,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 18 (Cofre): el resto de clases en el creador.** `herramientasOrigen.ts`: las herramientas,
+  instrumentos y juegos que dejan elegir clase (bardo, monje, artífice; bardo también en multiclase) y trasfondo (64) tienen menú y
+  llegan a `competencias.herramientas`; no bloquean, como los idiomas. House Agent (ERLW) daba todas las herramientas de las trece
+  casas: ahora se eligen dos (la lista no filtra por casa, y la tercera de Lyrandar se añade al editar). `scripts/equipoClases.ts`:
+  equipo del artífice y 5d4 PO del monje de 2014; el del artífice de 2024 sale de una wiki que cita el libro, sin cotejar con el
+  impreso. `crearPersonajeGuiado` deja en el alijo lo que pasa de la carga máxima (antes daba «Sobrepeso» y no creaba) y
+  `pesoEntradaKg` cuenta lo de dentro de los paquetes. `listaCon` (`texto.ts`) pone «e» o «y». Prueba:
+  `e2e/creador-completo.e2e.ts`. Los personajes ya creados no cambian. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 17 (Cofre): el asistente entero.** Solo 28 de los 166 trasfondos (los de los dos Manuales)
   tenían equipo inicial y los demás decían «no trae». `scripts/equipoTrasfondos.ts` lo saca del texto «Equipment: …» para otros 136
   (queda Custom Background, que toma el de otro; lo que no tiene ficha va como texto, y «Arcane Focus (Crystal or Wand)» de Spellfire

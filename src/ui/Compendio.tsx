@@ -10,6 +10,7 @@ import {
   cap, CATEGORIAS_COMPENDIO, esObjeto, soloConsulta, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
   type EntradaClase, type EntradaObjeto, type EntradaOpcion, type EntradaConjuro, type EntradaDote, type Eleccion, motivoEntrada, motivoRepetida, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
+import { textoHerramienta } from '../domain/herramientasOrigen';
 import { opcionesLanzamiento } from '../domain/conjuros';
 import { textoPrincipales } from '../domain/multiclase';
 import { aEntradaClase, caserasDeLaParty } from '../domain/clasesCaseras';
@@ -567,7 +568,7 @@ function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }
       {x.categoria === 'trasfondo' && (
         <dl className="comp-datos">
           {(x.habilidades.length > 0 || x.eligeHabilidades) && <div className="ancho"><dt>Habilidades</dt><dd>{[...x.habilidades.map((h) => NOMBRE_HAB[h]), ...(x.eligeHabilidades ? [`${x.eligeHabilidades} a elegir`] : [])].join(', ')}</dd></div>}
-          {x.herramientas && <div className="ancho"><dt>Herramientas</dt><dd>{x.herramientas.join(', ')}</dd></div>}
+          {x.herramientas && <div className="ancho"><dt>Herramientas</dt><dd>{x.herramientas.map(textoHerramienta).join(', ')}</dd></div>}
           {x.idiomas && <div className="ancho"><dt>Idiomas</dt><dd>{x.idiomas.join(', ')}</dd></div>}
           {x.eleccion && <div><dt>Mejora</dt><dd>{x.eleccion.opciones.map((c) => ABREV_CAR[c]).join(' · ')}</dd></div>}
           {x.dote && <div><dt>Dote de origen</dt><dd>{x.dote.nombre}</dd></div>}

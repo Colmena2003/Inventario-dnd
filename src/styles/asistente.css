@@ -117,6 +117,7 @@ button.cw-pie-cuenta:hover { color: var(--fx-oro-claro); }
 .cw-lateral-nombre { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-left: 3px solid var(--rc); background: var(--fx-cuero); }
 .cw-lateral-nombre b { font: 600 22px var(--f-titulo); color: var(--fx-titulo); overflow-wrap: anywhere; }
 .cw-lateral-nombre span { font: 14px var(--f-datos); color: var(--fx-apagado); }
+.cw-lateral-nombre small { font: 13px var(--f-datos); color: var(--fx-aviso, var(--fx-apagado)); }
 .cw-hoja-cars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .cw-hoja-cars span { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border: 1px solid var(--fx-borde); background: var(--fx-foso); }
 .cw-hoja-cars small { font: 600 12px var(--f-titulo); letter-spacing: .08em; color: var(--fx-oro-tenue); }

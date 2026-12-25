@@ -19,3 +19,8 @@ export const HERRAMIENTAS_ES: Record<string, string> = {
 
 /** Las herramientas del manual, en español, para elegirlas a mano. */
 export const HERRAMIENTAS_CONOCIDAS = Object.values(HERRAMIENTAS_ES).sort((a, b) => a.localeCompare(b, 'es'));
+
+/** Las de artesano, los instrumentos y los juegos del manual, por su nombre en español. */
+export const DE_ARTESANO = Object.entries(HERRAMIENTAS_ES).filter(([en]) => /(?:'s tools|supplies|utensils)$/.test(en) && !/^(?:thieves|navigator)/.test(en)).map(([, es]) => es);
+export const INSTRUMENTOS = HERRAMIENTAS_CONOCIDAS.filter((h) => h.startsWith('instrumento musical'));
+export const JUEGOS_DE_MESA = HERRAMIENTAS_CONOCIDAS.filter((h) => h.startsWith('juego de'));

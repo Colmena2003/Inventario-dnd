@@ -4,10 +4,14 @@
 
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { NOMBRE_CAR, NOMBRE_HAB } from '../../domain/catalogo';
-import { decisionesDe, decisionesDeExtra, elegidoDe, habilidadesDeClase, habilidadesPrevias, nivelTotalBorrador, puntuacionesTotales, recorridoCompleto, type PasoDeNivel, type RecorridoClase } from '../../domain/creador';
+import { decisionesDe, decisionesDeExtra, elegidoDe, habilidadesDeClase, habilidadesPrevias, herramientasDeOtros, nivelTotalBorrador, puntuacionesTotales, recorridoCompleto, type PasoDeNivel, type RecorridoClase } from '../../domain/creador';
+import type { EntradaClase } from '../../domain/compendio';
 import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoDe, textoPrincipales } from '../../domain/multiclase';
+import { herramientasDeClase, herramientasElegidas } from '../../domain/herramientasOrigen';
+import { listaCon } from '../../domain/texto';
 import type { Habilidad } from '../../domain/tipos';
-import { rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
+import { ElegirHerramientas } from './EleccionDote';
+import { nivelMaxConjuro, rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { useCofre } from '../../store/cofre';
 import { Emblema } from '../CompendioClases';
 import { Ambiente } from '../homebrew/Ambiente';
@@ -35,6 +39,17 @@ function fondoNivel(t: ReturnType<typeof tiposDeNivel>): string {
   return `linear-gradient(135deg, ${c.map((x, i) => `${x} ${i * paso}% ${(i + 1) * paso}%`).join(', ')})`;
 }
 
+/** Lo que gana de magia en ese nivel: «2 trucos y 1 conjuro (hasta nivel 1)». Vacío si no gana nada (el explorador de 2014 a nivel 1). */
+function textoMagia(clase: EntradaClase, { nivel, g }: PasoDeNivel): string {
+  const c = g.conjuros;
+  if (!c) return '';
+  const gana = listaCon([c.trucos && `${c.trucos} ${c.trucos === 1 ? 'truco' : 'trucos'}`, c.modo !== 'lista' && c.conjuros && `${c.conjuros} ${c.conjuros === 1 ? 'conjuro' : 'conjuros'}`].filter((x): x is string => !!x));
+  // `nivelMax` es el del nivel final del personaje; aquí se dice el de este
+  const max = Math.min(c.nivelMax, nivelMaxConjuro(clase, nivel) || c.nivelMax);
+  const preparaNuevos = c.modo === 'lista' && nivelMaxConjuro(clase, nivel) > 0;
+  return gana || preparaNuevos ? `${gana || 'nuevos conjuros'}${max > 0 ? ` (hasta nivel ${max})` : ''}` : '';
+}
+
 export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
   const { estado } = useCofre();
   const homebrew = useHomebrew();
@@ -60,7 +75,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
   // Las habilidades de clase no pueden repetir las que ya tiene (origen y clases anteriores): con alguna repetida el nivel 1 sigue por decidir
   const repetidas = (hs: Habilidad[] = []) => hs.filter((h) => deOrigen.includes(h));
   const habsOk = (hs: Habilidad[] | undefined, n: number, ya = deOrigen) => (hs?.length ?? 0) === n && !(hs ?? []).some((h) => ya.includes(h));
-  const notaRepetidas = (hs?: Habilidad[]) => (repetidas(hs).length ? `Ya tiene ${repetidas(hs).map((h) => NOMBRE_HAB[h]).join(' y ')}${idx === 0 ? ' por su origen' : ''}: cámbiala por otra.` : undefined);
+  const notaRepetidas = (hs?: Habilidad[]) => (repetidas(hs).length ? `Ya tiene ${listaCon(repetidas(hs).map((h) => NOMBRE_HAB[h]))}${idx === 0 ? ' por su origen' : ''}: cámbiala por otra.` : undefined);
 
   const poner = (n: number, d: DecisionesNivel) => {
     const l = [...(idx === 0 ? b.niveles : extras[idx - 1].niveles)];
@@ -102,6 +117,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
     const m = c.clase && competenciasMulticlase(c.clase, c.clase.version);
     return !!m?.elige && !habsOk(decisionesDeExtra(extras[c.indice - 1], 1).habilidades, m.elige, habilidadesPrevias(b, el, c.indice));
   };
+  const herr = clase ? herramientasDeClase(clase, idx > 0) : null;
   const existentes = [el.clase, ...todo.slice(1).map((c) => c.clase)].filter((c): c is NonNullable<typeof c> => !!c);
 
   return (
@@ -189,7 +205,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                 <dt>Dado de golpe</dt><dd>d{clase.dadoGolpe}</dd>
                 {idx === 0 ? (
                   <>
-                    <dt>Salvaciones</dt><dd>{clase.salvaciones.map((c) => NOMBRE_CAR[c]).join(' y ')}</dd>
+                    <dt>Salvaciones</dt><dd>{listaCon(clase.salvaciones.map((c) => NOMBRE_CAR[c]))}</dd>
                     {clase.competencias && <><dt>Armaduras</dt><dd>{clase.competencias.armaduras.join(', ') || 'Ninguna'}</dd><dt>Armas</dt><dd>{clase.competencias.armas.join(', ') || 'Ninguna'}</dd></>}
                     {!!clase.competencias?.herramientas.length && <><dt>Herramientas</dt><dd>{clase.competencias.herramientas.join(', ')}</dd></>}
                   </>
@@ -216,7 +232,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
               const d = decide(p.nivel);
               const rasgos = rasgosDelNivel(p.g, d);
               const ok = hecho(p);
-              const gc = p.g.conjuros;
+              const magia = textoMagia(clase, p);
               return (
                 <article key={p.nivel} id={`cw-nivel-${p.nivel}`} className={`cw-nivel ${ok ? 'ok' : 'falta'}`}>
                   <header>
@@ -233,15 +249,13 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                             <details><summary>{r.nombre}{r.deSubclase || p.g.rasgosSubclase.includes(r) ? <i> subclase</i> : null}{r.mecanicas?.length ? <b className="cw-auto" title="La app lo aplica sola en la ficha">automático</b> : null}</summary><Rasgo texto={r.descripcion} conjuros={cat.conjuros} mecanicas={r.mecanicas} /></details>
                           </li>
                         ))}
-                        {gc && (
+                        {magia && (
                           <li className="cw-magia">
-                            <b>Magia: </b>
-                            {[gc.trucos ? `${gc.trucos} ${gc.trucos === 1 ? 'truco' : 'trucos'}` : '', gc.modo !== 'lista' && gc.conjuros ? `${gc.conjuros} ${gc.conjuros === 1 ? 'conjuro' : 'conjuros'}` : ''].filter(Boolean).join(' y ') || 'nuevos conjuros'}
-                            {gc.nivelMax > 0 && ` (hasta nivel ${gc.nivelMax})`}{' '}
+                            <b>Magia: </b>{magia}{' '}
                             <button type="button" className="enlace" onClick={() => ir('conjuros')}>Elegir en Conjuros</button>
                           </li>
                         )}
-                        {!rasgos.length && !gc && <li className="cw-sin">Solo más puntos de vida.</li>}
+                        {!rasgos.length && !magia && <li className="cw-sin">Solo más puntos de vida.</li>}
                       </ul>
                       {clase.casera && homebrew && <button type="button" className="enlace" onClick={() => homebrew.clase(clase.id, p.nivel)}>Escribir lo que gana en este nivel</button>}
                     </div>
@@ -256,8 +270,13 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                           <ElegirHabilidades cuantas={multi.elige} de={habilidadesMulti(clase, todas)} valor={d.habilidades} yaTiene={deOrigen} onCambio={(habilidades) => poner(1, { ...d, habilidades })} />
                         </Bloque>
                       ) : null}
+                      {p.nivel === 1 && herr && (
+                        <Bloque titulo={herr.de.every((h) => h.startsWith('instrumento')) ? 'Instrumentos musicales' : 'Herramientas'} ok={herramientasElegidas(herr, b.herramientas?.[clase.id]).length === herr.cuantas || undefined}>
+                          <ElegirHerramientas x={herr} valor={b.herramientas?.[clase.id]} tiene={herramientasDeOtros(b, cat, clase.id)} onCambio={(v) => cambiar({ herramientas: { ...b.herramientas, [clase.id]: v } })} />
+                        </Bloque>
+                      )}
                       <DecisionesDeNivel cat={cat} g={p.g} d={d} antes={p.antes} onCambio={(x) => poner(p.nivel, x)} irAConjuros={() => ir('conjuros')} />
-                      {!p.g.eligeSubclase && !p.g.mejora && !p.g.experto && !p.g.elecciones.length && !p.g.conjurosRasgo.length && !(p.nivel === 1 && (habs?.elige || multi?.elige)) && <p className="cw-sin">Nada que decidir en este nivel.</p>}
+                      {!p.g.eligeSubclase && !p.g.mejora && !p.g.experto && !p.g.elecciones.length && !p.g.conjurosRasgo.length && !(p.nivel === 1 && (habs?.elige || multi?.elige || herr)) && <p className="cw-sin">Nada que decidir en este nivel.</p>}
                     </div>
                   </div>
                 </article>
