@@ -147,7 +147,7 @@ export type CuerpoAccion =
   | { tipo: 'condiciones'; personajeId: string; anadir?: string[]; quitar?: string[]; detalle?: DetalleCondicion }
   | { tipo: 'agotamiento'; personajeId: string; nivel: number }
   | { tipo: 'estilo-dados'; personajeId: string; estilo: EstiloDados }
-  | { tipo: 'guardar-habilidad'; personajeId: string; habilidad: HabilidadPj }
+  | { tipo: 'guardar-habilidad'; personajeId: string; habilidad: HabilidadPj; /** Solo estos campos (el editor): no pisa lo demás */ campos?: (keyof HabilidadPj)[] }
   | { tipo: 'borrar-habilidad'; personajeId: string; habilidadId: string }
   | { tipo: 'colocar-habilidad'; personajeId: string; habilidadId: string; destinoId: string; lado: 'antes' | 'despues' }
   | { tipo: 'usar-habilidad'; personajeId: string; habilidadId: string; delta: number }
@@ -418,9 +418,13 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return p ? pj(p.dueno) : null;
     }
     case 'monedas': {
-      // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje
-      const quita = a.cambios.find((c) => c.bolsa !== 'tesoro' && Object.values(c.delta).some((n) => n < 0));
-      return quita && quita.bolsa !== 'tesoro' ? pj(quita.bolsa.personajeId) : null;
+      // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje (de ninguna bolsa)
+      for (const c of a.cambios) {
+        if (c.bolsa === 'tesoro' || !Object.values(c.delta).some((n) => n < 0)) continue;
+        const m = pj(c.bolsa.personajeId);
+        if (m) return m;
+      }
+      return null;
     }
     case 'soltar-monedas': {
       const m = a.bolsa === 'tesoro' ? null : pj(a.bolsa.personajeId);
@@ -745,7 +749,7 @@ function reducir(e: Estado, a: Accion): Estado {
       if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
       return cambiarCondicionesActor(e, a.personajeId, { agotamiento: a.nivel });
     case 'estilo-dados': return cambiarEstiloDados(e, a.personajeId, a.estilo);
-    case 'guardar-habilidad': return guardarHabilidad(e, a.personajeId, a.habilidad);
+    case 'guardar-habilidad': return guardarHabilidad(e, a.personajeId, a.habilidad, a.campos);
     case 'borrar-habilidad': return borrarHabilidad(e, a.personajeId, a.habilidadId);
     case 'colocar-habilidad': return colocarHabilidad(e, a.personajeId, a.habilidadId, a.destinoId, a.lado);
     case 'usar-habilidad': {

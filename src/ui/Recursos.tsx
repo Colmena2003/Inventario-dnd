@@ -18,6 +18,7 @@ import { useAvisar } from './avisos';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 import { CampoLista } from './CampoLista';
+import { useCerrarSinPerder } from './preguntar';
 
 /** El tamaño de la imagen tal como viene en el archivo. */
 function medir(f: File): Promise<{ ancho: number; alto: number }> {
@@ -185,6 +186,10 @@ function Detalle({ d, onCerrar }: { d: DocRecurso; onCerrar: () => void }) {
   const [modo, setModo] = useState<'dpi' | 'casillas'>('casillas');
   const [rejilla, setRejilla] = useState(d.recurso.pxCasilla ? String(Math.round((d.recurso.ancho / d.recurso.pxCasilla) * 100) / 100) : '');
   const [borrar, setBorrar] = useState(false);
+  // Cerrar con cambios sin guardar pregunta antes; lo guardado pasa a ser el punto de partida
+  const formulario = { titulo, tipo, carpeta, etiquetas, compartido, modo, rejilla };
+  const [guardado, setGuardado] = useState(formulario);
+  const cerrar = useCerrarSinPerder(formulario, onCerrar, guardado);
   const carpetas = [...new Set((estado.documentos ?? []).filter(esRecurso).map((x) => x.carpeta).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'es'));
   const lista = Array.isArray(compartido) ? compartido : [];
   const n = Number(rejilla.replace(',', '.'));
@@ -198,7 +203,7 @@ function Detalle({ d, onCerrar }: { d: DocRecurso; onCerrar: () => void }) {
       ...d, titulo, carpeta, compartido: Array.isArray(compartido) && !compartido.length ? 'nadie' : compartido,
       recurso: { ...resto, tipo, ...(tipo === 'mapa' && pxCasilla ? { pxCasilla } : {}), ...(et.length ? { etiquetas: et } : {}) },
     });
-    if (!m) avisar(`«${titulo.trim()}» guardado`);
+    if (!m) { avisar(`«${titulo.trim()}» guardado`); setGuardado(formulario); }
   };
 
   return (
@@ -206,7 +211,7 @@ function Detalle({ d, onCerrar }: { d: DocRecurso; onCerrar: () => void }) {
       <Esquinas />
       <header className="rc-det-cab">
         <h2>{d.titulo}</h2>
-        <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+        <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
       </header>
       <a className="rc-grande" href={d.imagenUrl} target="_blank" rel="noreferrer" title="Abrir en grande"><img src={d.imagenUrl} alt={d.titulo} /></a>
       <p className="rc-datos">

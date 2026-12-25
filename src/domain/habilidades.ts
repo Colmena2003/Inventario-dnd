@@ -8,6 +8,7 @@ import { conDadosDe, modoDeValor } from './ataques';
 import { type AjusteDados, CASEROS, combinarModos, conModo, critLimpio, dadosCriticos, parsearFormula, type Modo, type Seleccion } from './dados';
 import { efectosParaTarjeta, limpiarEfectos, validarEfectos } from './efectosAtaque';
 import type { Valor } from './efectos';
+import { igualDatos } from './igual';
 import { DESCRIPCION_MAX } from './registro';
 import { nuevoId } from './reglas';
 import { motivoResistencia } from './resistenciaVariable';
@@ -159,8 +160,27 @@ const conHabilidades = (e: Estado, pjId: string, f: (l: HabilidadPj[], p: Person
   return { ...e, personajes: e.personajes.map((x) => (x.id === pjId ? { ...x, habilidades: f(x.habilidades ?? [], x) } : x)) };
 };
 
-/** Crea (sin id o con uno que no existe) o guarda un rasgo o habilidad. */
-export function guardarHabilidad(e: Estado, pjId: string, h: HabilidadPj): Estado {
+/** Los campos que cambian de un rasgo a otro: lo que guarda su editor, para no pisar lo que otro cambie mientras. */
+export function camposHabilidadCambiados(antes: HabilidadPj, despues: HabilidadPj): (keyof HabilidadPj)[] {
+  const a0 = antes as unknown as Record<string, unknown>, d0 = despues as unknown as Record<string, unknown>;
+  return [...new Set([...Object.keys(a0), ...Object.keys(d0)])].filter((k) => k !== 'id' && !igualDatos(a0[k], d0[k])) as (keyof HabilidadPj)[];
+}
+
+/**
+ * Crea (sin id o con uno que no existe) o guarda un rasgo o habilidad. Con `campos`, solo cambian esos campos del rasgo
+ * que hay ahora (lo que se tocó en el editor): los usos gastados o recuperados mientras estaba abierto se quedan, y si
+ * otro lo ha quitado no vuelve.
+ */
+export function guardarHabilidad(e: Estado, pjId: string, dado: HabilidadPj, campos?: (keyof HabilidadPj)[]): Estado {
+  let h = dado;
+  if (campos) {
+    const ahora = e.personajes.find((x) => x.id === pjId)?.habilidades?.find((x) => x.id === dado.id);
+    if (!ahora) throw new Error(`${dado.nombre?.trim() || 'Ese rasgo'} ya no está: alguien lo ha quitado`);
+    const r: Record<string, unknown> = { ...ahora };
+    const d0 = dado as unknown as Record<string, unknown>;
+    for (const k of campos) if (k !== 'id') { if (d0[k] === undefined) delete r[k]; else r[k] = d0[k]; }
+    h = r as unknown as HabilidadPj;
+  }
   const motivo = validarHabilidad(h);
   if (motivo) throw new Error(motivo);
   const limpia = limpiarHabilidad({ ...h, id: h.id || nuevoId('h') });

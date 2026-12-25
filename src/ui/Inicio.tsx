@@ -4,6 +4,7 @@
 // la del enlace de invitación). Desde aquí cualquiera crea una campaña, se entra con un código, se quita una
 // de la lista o se borra (solo su DM).
 
+import { conMotivo } from '../store/errorRed';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   diasParaSesion, edicionDeResumen, haceCuanto, nivelMedio, type DatosCampana, type ResumenCampana,
@@ -128,7 +129,7 @@ function Campanas() {
       setLista(l);
       setVista((v) => v ?? l.find((c) => c.id === sync.sugerida)?.id ?? l[0]?.id ?? null);
     } catch (err) {
-      setError(`No se pudieron cargar las campañas: ${(err as Error).message}`);
+      setError(conMotivo('No se pudieron cargar las campañas', err));
       setLista((l) => l ?? []);
     }
   }, [sync.sugerida]);
