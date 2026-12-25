@@ -48,6 +48,19 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-27 · Ronda 77: personajes creados al azar
+
+Medido: 614 personajes rellenados al azar en el asistente (todas las razas, trasfondos y dotes de las dos ediciones, niveles 1 a 5),
+y los rasgos de las 194 subclases con y sin niveles de otra clase. Lo que salió:
+- `opcionDeMas` (`decisiones.ts`, antes `habilidadRepetida`): mira lo que da la opción (`OpcionClase.modificadores`), no su frase.
+  Bloquea la habilidad ya elegida en otro menú del nivel (Blessings of Knowledge), el Experto sin competencia o ya tenido (Scholar,
+  Deft Explorer), la herramienta, el terreno y el enemigo repetidos, y en «si ya la tenías» (Royal Envoy, Arcane Archer Lore de 2024) deja solo
+  lo que toca. `faltaEnNivel` lo comprueba también al volver atrás. Lo guardado de antes no se toca.
+- Trucos de Arcane Archer Lore (2014 y 2024) y Giant Power: de nota a conjuro de verdad (`conjurosRasgo.ts`, filtro `de`). Quien ya
+  lo eligió conserva su nota y lo añade desde el compendio.
+- `pendientes` avisa si un conjuro elegido ya lo da la subclase, y el aviso de conjuro repetido dice cuál es.
+A mano: el arquero arcano de 2024 que ya tenía Arcanos **y** Naturaleza elige una de las dos habilidades; la otra se añade en la ficha. Sin SQL.
+
 - **2026-12-25 · Repaso general, ronda 76** (rama `claude/project-thread-q8ut4l`, sin SQL). Conjuros en multiclase, en 2014 y 2024.
   - `carDeClase.ts` (nuevo): con qué característica lanza cada clase y cada conjuro. De qué clase es lo dicen los niveles guardados y su
     `origen`; no se guarda nada. `hoja.conjurosPorCar` lleva la CD y el ataque de cada una, y `bonosDeHoja` los usa.
