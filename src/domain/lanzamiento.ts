@@ -62,7 +62,7 @@ import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { conDuracionDeEspacio } from './espacioMayor';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
-import { alrededorDe, dentroDeArea, designaInafectados, esperaDentro, tocaAlAcabar, tocaAlEntrar, tocaAlLlegar, type Plantilla } from './areasMesa';
+import { alrededorDe, dentroDeArea, designaInafectados, esperaDentro, seRepite, tocaAlAcabar, tocaAlEntrar, tocaAlLlegar, type Plantilla } from './areasMesa';
 import { reglasMesaDe } from './reglasMesa';
 import { listaCon, norm as normal } from './texto';
 
@@ -1028,7 +1028,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       ...(regla?.area || sorteo ? {} : {
         ...(!soloSuelo && salv && cd != null && !salv.soloSiImpacta ? { salvacion: { car: salv.car, cd } } : {}),
         ...(!soloSuelo && partes.length ? { dano: { partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}) } } : {}),
-        ...(regla?.soloAlEntrar ? { cuando: 'entrar' as const } : !soloSuelo && tocaAlAcabar(h.descripcion) ? { cuando: 'fin' as const } : {}),
+        ...(regla?.soloAlEntrar ? { cuando: 'entrar' as const } : !soloSuelo && tocaAlAcabar(h.descripcion) ? { cuando: 'fin' as const } : h.compendioId && !seRepite(h.descripcion) ? { cuando: 'mano' as const } : {}),
         ...(regla?.porPies ? { porPies: true as const } : !soloSuelo && tocaAlEntrar(h.descripcion) ? { cruzar: true as const } : {}),
         ...(!soloSuelo && tocaAlLlegar(h.descripcion) ? { alLlegar: true as const } : {}),
       }),

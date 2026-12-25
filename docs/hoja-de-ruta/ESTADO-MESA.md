@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Áreas que solo salvan una vez** (repaso general, ronda 41, sin SQL)
+- Hypnotic Pattern, Faerie Fire, Entangle, Confusion, Slow, Weird, Fear y otros (las dos ediciones) pedían otra salvación al empezar cada turno dentro de su área,
+  aunque su texto no lo dice. Ahora su área lleva `cuando: 'mano'` (`seRepite`, `areasMesa.ts`): no avisa sola, pero su icono sigue dejando «Tirar para los de
+  dentro» (sirve para hacer estallar Delayed Blast Fireball). Los conjuros caseros siguen como estaban: su texto no se puede leer.
+
 **2026-12-26 · Áreas que esperan y la explosión de Ice Knife** (repaso general, ronda 40, sin SQL)
 - Los conjuros cuyo texto solo da a quien entra o empieza (o acaba) el turno dentro no tocan a nadie al ponerlos en combate (`esperaDentro`, `areasMesa.ts`; la
   lista, en `areaEspera.test.ts`). Fuera de combate no hay turnos: siguen tirando al lanzarlos. Las emanaciones de 2024 se quedan como estaban: su texto no

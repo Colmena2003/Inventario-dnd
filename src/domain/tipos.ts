@@ -315,8 +315,8 @@ export interface AreaEnMapa {
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };
   dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' };
-  /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024); con «entrar», solo a quien entra (abrojos). */
-  cuando?: 'fin' | 'entrar';
+  /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024); con «entrar», solo a quien entra (abrojos); con «mano», no se repite sola (Patrón hipnótico). */
+  cuando?: 'fin' | 'entrar' | 'mano';
   /** Los que ya estaban dentro al ponerla: con «entrar», no han entrado; en las demás, ya les ha tocado en ese turno (`puestaEn`, su `turnoDesde`). */
   yaDentro?: string[];
   puestaEn?: number;

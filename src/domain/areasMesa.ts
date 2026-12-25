@@ -242,6 +242,14 @@ export const esperaDentro = (texto = '') =>
   /\b(?:starts|ends) (?:its|their) turn\b(?! while not)|\bat the start of its turn\b/i.test(texto)
   && !/\balso (?:makes?|must|takes?)\b|\bappears\b[^.]*\b(?:creature|enem)|\bcreature[^.]*\bappears\b|\beach creature in (?:that|the|a)\b|\bemanation\b|\bfor each creature\b|\bwhen you cast the spell must\b/i.test(texto);
 
+/**
+ * ¿Le vuelve a tocar a quien sigue dentro, o a quien entra? Solo si el texto lo dice: Patrón hipnótico, Enmarañar o Fuego
+ * feérico piden su salvación una vez, al lanzarlos.
+ */
+export const seRepite = (texto = '') =>
+  tocaAlEntrar(texto) || tocaAlLlegar(texto) || tocaAlAcabar(texto)
+  || /\b(?:starts|ends) (?:its|their) turn\b(?! while not| more than| in a (?:location|space))|\bat the start of its turn\b|\bat the start of each of your subsequent turns, you release\b|\bat the (?:start|end) of each (?:turn you spend|of your turns)\b[^.]*, each\b/i.test(texto);
+
 /** El efecto con el daño de esos pies: sus dados, una vez por cada 5 (2d4 a los 15 pies: 6d4). */
 export function conPies(ef: EfectoTemporal, pies: number): EfectoTemporal {
   const veces = Math.max(1, Math.floor(pies / PIES)), dano = ef.area?.dano;
@@ -260,7 +268,7 @@ export function alrededorDe(e: Estado, escenaId: string | undefined, actorId: st
 
 /** «A creature … ends its turn there»: a los que lo acaban dentro (los que también dicen que lo empiezan, al empezar). */
 export const tocaAlAcabar = (texto?: string) =>
-  /\bends its turn (?:there|in(?:side|to)?|within)\b/i.test(texto ?? '') && !/\bstarts its turn (?:there|in(?:side)?|within)\b/i.test(texto ?? '');
+  /\bends its turn (?:there|in(?:side|to)?|within)\b(?! a (?:location|space))/i.test(texto ?? '') && !/\bstarts its turn (?:there|in(?:side)?|within)\b/i.test(texto ?? '');
 
 /**
  * Las áreas que se repiten sobre ese actor al empezar su turno (Rayo de luna, Nube apestosa, Plaga de insectos…): las
@@ -277,7 +285,7 @@ export function areasAlEmpezarTurno(e: Estado, actorId: string, regla: ReglaPlan
         if (dueno.id === actorId && !hecho) r.push({ actorId, clave, lanzadorId: actorId, efectoId: ef.id, nombre: ef.nombre, tabla: true });
         continue;
       }
-      if (!ef.area || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin)) continue;
+      if (!ef.area || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin) || ef.area.cuando === 'mano') continue;
       const aviso = (clave: string): AreaEnTurno => ({ actorId, clave, lanzadorId: dueno.id, efectoId: ef.id, nombre: ef.nombre, ...(ef.area!.salvacion ? { salvacion: ef.area!.salvacion } : {}) });
       const clave0 = `area:${ef.id}`, entro = a.turnoHecho?.[claveEntra(ef.id)];
       if (ef.area.porPies) {

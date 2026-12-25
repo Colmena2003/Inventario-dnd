@@ -4,7 +4,7 @@ import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
 import { aplicarAccion } from './acciones';
 import { alcanceDe } from './alcances';
-import { designaInafectados, esperaDentro, type Plantilla } from './areasMesa';
+import { designaInafectados, esperaDentro, seRepite, type Plantilla } from './areasMesa';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import type { Edicion } from './ediciones';
 import { conReglaConjuro, reglaDeConjuro } from './efectosConjuro';
@@ -62,6 +62,23 @@ describe('las áreas que esperan', () => {
       expect(plan.tarjeta!.objetivos.some((x) => x.personajeId === 'orco')).toBe(true);
       expect(plan.tarjeta!.danoPendiente?.partes[0].formula).toBe('2d10');
     }
+  });
+});
+
+describe('las que solo piden su salvación al lanzarlas', () => {
+  it('su texto no dice nada de quien sigue dentro', () => {
+    const r = (n: string, v: string) => seRepite(fichas.find((x) => x.nombre === n && x.version === v)!.descripcion);
+    for (const v of ['2014', '2024']) {
+      for (const n of ['Hypnotic Pattern', 'Faerie Fire', 'Entangle', 'Confusion', 'Slow', 'Weird', 'Calm Emotions', 'Reverse Gravity', 'Fear', 'Call Lightning', 'Storm of Vengeance']) expect([n, v, r(n, v)]).toEqual([n, v, false]);
+      for (const n of ['Moonbeam', 'Web', 'Stinking Cloud', 'Grease', 'Earthquake', 'Wall of Fire', 'Insect Plague', 'Spirit Guardians', 'Sleet Storm']) expect([n, v, r(n, v)]).toEqual([n, v, true]);
+    }
+  });
+  it.each(['2014', '2024'] as const)('Hypnotic Pattern (%s): el turno siguiente dentro no pide nada, y desde su icono se puede repetir', (ed) => {
+    const e = mesa('Hypnotic Pattern', ed), plan = lanzar(e, 3, enArea);
+    expect(plan.tarjeta!.objetivos.some((x) => x.personajeId === 'orco')).toBe(true);
+    const puesto = aplicarAccion(e, { tipo: 'lanzar-hechizo', plan, id: 'x', fecha: 1, quien } as never);
+    expect(puesto.personajes[0].efectos!.find((x) => x.area)!.area).toMatchObject({ cuando: 'mano', salvacion: { car: 'sab' } });
+    expect(pendientesTurno({ ...puesto, encuentro: { ...puesto.encuentro!, turno: 'orco', turnoDesde: 8 } } as Estado).filter((x) => x.tipo === 'area')).toEqual([]);
   });
 });
 
