@@ -18,10 +18,11 @@
 import { absorbe, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarAjustado, instancia, motivoActorNoPuedeActuar, modsCriatura, plantillaDe, tipoDano, type Actor } from './actor';
 import { agarradoPor, TAMANOS } from './agarres';
 import { piesDeEmbestida } from './embestida';
+import { armasMagicas } from './rasgosCriatura';
 import { comoAccion, leerRafaga } from './rafagaTexto';
 import { conTurno } from './duracionTurno';
 import { danoDelGolpe, danosDeRasgo, embestidaDe, type DanoCondicional } from './golpeTexto';
-import { aliadoPegado, apuntarArma, bonoCobertura, caCuerpoACuerpo, contraObjetivo, textoContra } from './apuntar';
+import { sorpresaDe, aliadoPegado, apuntarArma, bonoCobertura, caCuerpoACuerpo, contraObjetivo, textoContra } from './apuntar';
 import { tiradaDeValor } from './ataques';
 import { cdPorDano } from './automatizacion';
 import { represaliasDe } from './pasivasNivel';
@@ -354,7 +355,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     res(id).cambios.push(`Recupera ${cura.n} PV: ${cura.nombre}`);
   };
   // El daño de un ataque de conjuro es mágico; el de un ataque con arma, no (la resistencia «de ataques no mágicos» cuenta)
-  const magico = d.magico;
+  const magico = d.magico || (d.ataque !== undefined && armasMagicas(c.habilidades));
   // Lo que le dan sus pasivas y sus efectos al atacar: bono al ataque y al daño, daño de más, ventaja
   const todosMods = modsCriatura(c, i);
   const objetivosAtq: ObjetivoMod[] = ['ataque', d.cac ? 'ataque:cac' : 'ataque:dist', ...(d.conjuro ? ['ataque:conjuro' as const] : [])];
@@ -409,7 +410,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     for (const x of d.condicional ?? []) if (pasa[x.cuando]()) { poner(x); cambios.push(x.sustituye ? `Daño ${x.formula}` : `+${x.formula}`); }
     for (const x of deRasgo) {
       if (x.unaVez && (plan.unaVez?.includes(x.id) || (turno !== undefined && i.turnoHecho?.[`extra:${x.id}`] === turno))) continue;
-      const vale = x.con === 'herido' ? d.cac && yo.pvActual <= x.hasta! : x.con === 'aliado' ? aliadoPegado(e, i.id, id) : modo !== 'desventaja' && (modo === 'ventaja' || aliadoPegado(e, i.id, id));
+      const vale = x.con === 'sorprendido' ? turno !== undefined && e.encuentro!.ronda === 1 && !!sorpresaDe(e, id)?.sorprendido : x.con === 'herido' ? d.cac && yo.pvActual <= x.hasta! : x.con === 'aliado' ? aliadoPegado(e, i.id, id) : modo !== 'desventaja' && (modo === 'ventaja' || aliadoPegado(e, i.id, id));
       if (!vale) continue;
       poner(x);
       cambios.push(`${x.nombre}: +${x.formula}`);

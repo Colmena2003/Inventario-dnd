@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { instancia } from '../domain/actor';
+import { instancia, plantillaDe } from '../domain/actor';
+import { marcar } from '../domain/efectos';
+import { sentidoAgudo } from '../domain/rasgosCriatura';
 import { tiradaDeValor } from '../domain/ataques';
 import { crearTirada, ESTILO_DM } from '../domain/dados';
 import { escenaDelGrupo } from '../domain/escenas';
@@ -20,6 +22,7 @@ export function PruebaCriatura({ oculta }: { oculta: boolean }) {
   const [prueba, elegirPrueba] = useState('');
   const [tirando, setTirando] = useState(false);
   const [conVista, setConVista] = useState(true);
+  const [conSentido, setConSentido] = useState(false);
   useEffect(() => { elegirFicha(mapa?.fichaId ?? ''); }, [escenaId, mapa?.fichaId]);
 
   const opciones = fichasDeEscena(estado, escenaId).flatMap(ficha => {
@@ -30,6 +33,7 @@ export function PruebaCriatura({ oculta }: { oculta: boolean }) {
   const pruebas = origen ? pruebasDelToken(estado, origen.criatura, tipo) : [];
   const elegida = pruebas.find(p => p.id === prueba);
   const sol = origen && tipo === 'habilidad' && prueba === 'percepcion' ? percepcionAlSol(estado, origen.criatura.id) : null;
+  const agudo = origen && tipo === 'habilidad' && prueba === 'percepcion' ? sentidoAgudo(plantillaDe(estado, origen.criatura)?.habilidades) : null;
   const escondida = !!origen && !fichaALaVista(estado, origen.ficha);
 
   const tirar = async () => {
@@ -37,7 +41,7 @@ export function PruebaCriatura({ oculta }: { oculta: boolean }) {
     const motivo = `${tipo === 'salvacion' ? 'Salvación' : 'Prueba'} de ${elegida.nombre}`;
     const t = crearTirada({
       quien: origen.criatura.id, nombre: origen.criatura.nombre, estilo: ESTILO_DM,
-      ...tiradaDeValor(conSol(elegida.valor, conVista ? sol : null), motivo), sinCritico: true, privada: oculta || escondida,
+      ...tiradaDeValor(conSol(agudo && conSentido ? marcar(elegida.valor, 'vent', agudo.nombre) : elegida.valor, conVista ? sol : null), motivo), sinCritico: true, privada: oculta || escondida,
     });
     setTirando(true);
     try { await tirarYAnotar(t); } finally { setTirando(false); }
@@ -69,6 +73,12 @@ export function PruebaCriatura({ oculta }: { oculta: boolean }) {
           </label>
           <button type="submit" className="hab-mini" disabled={!elegida || tirando}>{tirando ? 'Tirando…' : 'Tirar'}</button>
         </div>
+        {agudo && (
+          <label className="con-la-vista" title={`${agudo.nombre}: ventaja si lo percibe con ${agudo.sentidos}`}>
+            <input type="checkbox" checked={conSentido} onChange={(e) => setConSentido(e.target.checked)} />
+            <span>Con {agudo.sentidos}: ventaja</span>
+          </label>
+        )}
         {sol && <ConLaVista si={conVista} onCambio={setConVista} />}
         {escondida && <small>Token oculto · Solo tú verás esta tirada.</small>}
       </>}
