@@ -150,9 +150,13 @@ export function plantillaViva(e: Estado, actorId: string, area: AreaEnMapa): Pla
   return { ...area.plantilla, c: { x: f.x + t.ancho / 2, y: f.y + t.alto / 2 } };
 }
 
+/** Quien la lanza, si a él no le toca: el área sale de él. */
+export const excluidoDe = (actorId: string, area: AreaEnMapa): string | undefined =>
+  (area.sigue || (area.personal && saleDeQuienLanza(area.forma, true)) ? actorId : undefined);
+
 /** Quién está dentro de un área puesta (sin quien la lanza si sale de él). */
 export function dentroDeArea(e: Estado, actorId: string, area: AreaEnMapa, regla: ReglaPlantilla): string[] {
-  const excluir = area.sigue || (area.personal && saleDeQuienLanza(area.forma, true)) ? actorId : undefined;
+  const excluir = excluidoDe(actorId, area);
   const p = plantillaViva(e, actorId, area);
   // Un cilindro puesto antes de contar la altura (Rayo de luna): su alto sale de cómo es el área
   const conAlto = p.forma === 'circulo' && p.alto === undefined && area.forma.forma === 'cilindro' && area.forma.alto ? { ...p, alto: area.forma.alto / PIES } : p;
@@ -202,10 +206,25 @@ export function asaDe(p: Plantilla): Punto {
 // ── Al empezar el turno dentro de un área ─────────────────────────
 
 /** Un área en la que alguien empieza su turno: su salvación (y su daño) le tocan otra vez. */
-export interface AreaEnTurno { actorId: string; clave: string; lanzadorId: string; efectoId: string; nombre: string; salvacion?: { car: Caracteristica; cd: number }; /** Le toca si acaba su turno dentro. */ fin?: true; /** Quien lo lanzó tira en su tabla para todos los de dentro (Nathair's Mischief). */ tabla?: true }
+export interface AreaEnTurno { actorId: string; clave: string; lanzadorId: string; efectoId: string; nombre: string; salvacion?: { car: Caracteristica; cd: number }; /** Le toca si acaba su turno dentro. */ fin?: true; /** Le toca solo por haber entrado (abrojos). */ entra?: true; /** Los pies que ha hecho dentro, si su daño va por ellos (Spike Growth). */ pies?: number; /** Quien lo lanzó tira en su tabla para todos los de dentro (Nathair's Mischief). */ tabla?: true }
 
 /** Lo de quien acaba su turno dentro, cuando es otra cosa que lo de quien lo empieza. */
 export const CLAVE_FIN = ':fin';
+
+/** Lo que apunta `pisadas.ts` en quien se mueve: en qué turno entró en un área y los pies que ha hecho dentro sin cobrar. */
+export const claveEntra = (efectoId: string) => `entra:${efectoId}`;
+export const clavePies = (efectoId: string) => `pies:${efectoId}`;
+
+/** «A creature … enters the area»: también a quien la cruza y acaba fuera. */
+export const tocaAlEntrar = (texto?: string) =>
+  /\b(?:creature|that|it|or|see) (?:enters|moves into)\b/i.test(texto ?? '');
+
+/** El efecto con el daño de esos pies: sus dados, una vez por cada 5 (2d4 a los 15 pies: 6d4). */
+export function conPies(ef: EfectoTemporal, pies: number): EfectoTemporal {
+  const veces = Math.max(1, Math.floor(pies / PIES)), dano = ef.area?.dano;
+  if (!dano) return ef;
+  return { ...ef, area: { ...ef.area!, dano: { ...dano, partes: dano.partes.map((x) => ({ ...x, formula: x.formula.replace(/(\d+)d(\d+)/g, (_m, n, c) => `${Number(n) * veces}d${c}`), motivo: `${ef.nombre} · ${pies} pies` })) } } };
+}
 
 /** «A creature … ends its turn there»: a los que lo acaban dentro (los que también dicen que lo empiezan, al empezar). */
 export const tocaAlAcabar = (texto?: string) =>
@@ -226,17 +245,39 @@ export function areasAlEmpezarTurno(e: Estado, actorId: string, regla: ReglaPlan
         if (dueno.id === actorId && !hecho) r.push({ actorId, clave, lanzadorId: actorId, efectoId: ef.id, nombre: ef.nombre, tabla: true });
         continue;
       }
-      if (!ef.area || ef.area.cuando === 'entrar' || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin)) continue;
+      if (!ef.area || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin)) continue;
+      const aviso = (clave: string): AreaEnTurno => ({ actorId, clave, lanzadorId: dueno.id, efectoId: ef.id, nombre: ef.nombre, ...(ef.area!.salvacion ? { salvacion: ef.area!.salvacion } : {}) });
+      const clave0 = `area:${ef.id}`, entro = a.turnoHecho?.[claveEntra(ef.id)];
+      if (ef.area.porPies) {
+        const pies = a.turnoHecho?.[clavePies(ef.id)];
+        if (pies) r.push({ ...aviso(clavePies(ef.id)), pies });
+        continue;
+      }
+      if (ef.area.cuando === 'entrar') {
+        // Una vez por haber entrado, no cada turno que siga dentro
+        if (a.turnoHecho?.[clave0] === undefined && (entro !== undefined || (!ef.area.yaDentro?.includes(actorId) && dentroDeArea(e, dueno.id, ef.area, regla).includes(actorId)))) r.push({ ...aviso(clave0), entra: true });
+        continue;
+      }
+      // Ha entrado en este turno, siga dentro o no: una vez por turno
+      const recienEntrado = turnoDesde !== undefined && entro === turnoDesde && a.turnoHecho?.[clave0] !== turnoDesde && !!(ef.area.salvacion || ef.area.dano);
+      if (recienEntrado) r.push({ ...aviso(clave0), entra: true });
       const suyas: AreaEnTurno[] = [];
       const poner = (clave: string, s: AreaEnTurno['salvacion'], fin: boolean) => {
         if (turnoDesde === undefined || a.turnoHecho?.[clave] !== turnoDesde) suyas.push({ actorId, clave, lanzadorId: dueno.id, efectoId: ef.id, nombre: ef.nombre, ...(s ? { salvacion: s } : {}), ...(fin ? { fin: true as const } : {}) });
       };
-      if (ef.area.salvacion || ef.area.dano) poner(`area:${ef.id}`, ef.area.salvacion, ef.area.cuando === 'fin');
+      if ((ef.area.salvacion || ef.area.dano) && !recienEntrado) poner(`area:${ef.id}`, ef.area.salvacion, ef.area.cuando === 'fin');
       if (ef.area.fin) poner(`area:${ef.id}${CLAVE_FIN}`, ef.area.fin.salvacion, true);
       if (suyas.length && dentroDeArea(e, dueno.id, ef.area, regla).includes(actorId)) r.push(...suyas);
     }
   }
   return r;
+}
+
+/** Lo mismo para quien no tiene el turno: solo si lo acaban de meter o mover por dentro (empujarlo a unos pinchos). */
+export function areasPisadas(e: Estado, regla: ReglaPlantilla, turnoDesde: number | undefined, menos: string): AreaEnTurno[] {
+  return [...e.personajes, ...(e.instancias ?? [])]
+    .filter((x) => x.id !== menos && x.pvActual > 0 && Object.keys(x.turnoHecho ?? {}).some((k) => k.startsWith('pies:') || k.startsWith('entra:')))
+    .flatMap((x) => areasAlEmpezarTurno(e, x.id, regla, turnoDesde).filter((y) => y.pies || (y.entra && x.turnoHecho?.[claveEntra(y.efectoId)] !== undefined)));
 }
 
 /** Deja resuelta el área en este turno (con su tarjeta en el registro, si se ha tirado). `suelo`: si la tabla deja o quita el terreno difícil. Puro. */
@@ -247,8 +288,14 @@ export function resolverAreaEnTurno(e: Estado, actorId: string, clave: string, e
     const { dificil: _d, ...area } = ef.area;
     return { ...ef, area: { ...area, ...(suelo ? { dificil: suelo } : {}) } };
   };
+  // Los pies cobrados se van; lo demás, hecho en este turno
+  const hecho = (antes: Record<string, number> = {}) => {
+    if (!clave.startsWith('pies:')) return turno === undefined ? antes : { ...antes, [clave]: turno };
+    const { [clave]: _cobrados, ...resto } = antes;
+    return resto;
+  };
   const marcar = <T extends { id: string; turnoHecho?: Record<string, number>; efectos?: EfectoTemporal[] }>(x: T): T =>
-    (x.id !== actorId ? x : { ...x, ...(x.efectos ? { efectos: x.efectos.map(conSuelo) } : {}), ...(turno === undefined ? {} : { turnoHecho: { ...(x.turnoHecho ?? {}), [clave]: turno } }) });
+    (x.id !== actorId ? x : { ...x, ...(x.efectos ? { efectos: x.efectos.map(conSuelo) } : {}), turnoHecho: hecho(x.turnoHecho) });
   const r: Estado = { ...e, personajes: e.personajes.map(marcar), ...(e.instancias ? { instancias: e.instancias.map(marcar) } : {}) };
   return entrada ? anotar(r, entrada) : r;
 }

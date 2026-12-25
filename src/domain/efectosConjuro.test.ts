@@ -90,7 +90,8 @@ describe('la tabla', () => {
     for (const f of fichas) {
       const ed = f.version as Edicion;
       const r = reglaDeConjuro(f.nombre, ed);
-      if (!r?.falla) continue;
+      // Lo que solo le pasa a quien entra (Snare) no hace nada al lanzarlo: pisadas.test.ts
+      if (!r?.falla || r.soloAlEntrar) continue;
       const antes = orcoDe(mesa(ed, rasgo(f.nombre, ed)));
       const despues = orcoDe(lanzar(f.nombre, ed, { tipo: /beast|animal/i.test(f.nombre) ? 'beast' : undefined, modo: modosDe(rasgo(f.nombre, ed))[0]?.nombre, elegido: f.conjuro.elige?.opciones[0] }));
       if (JSON.stringify([antes.pvActual, antes.efectos, antes.condiciones, antes.agotamiento]) === JSON.stringify([despues.pvActual, despues.efectos, despues.condiciones, despues.agotamiento])) vacios.push(`${f.nombre} ${ed}`);
