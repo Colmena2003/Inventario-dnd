@@ -16,7 +16,7 @@ import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
 import { ICONOS, UI } from '../iconos';
-import { useLienzo } from '../lienzo';
+import { esApaisado, useLienzo } from '../lienzo';
 import { Icono, PantallaVacia } from '../piezas';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
@@ -49,6 +49,7 @@ import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
 import { useVigiaMesa } from './vigiaMesa';
+import { PaletaMedir } from './MedirArea';
 import { alternarMenu, cerrarMenu, useCerrarFuera, useMenuAbierto, useMenuLigado, useMenuMesa } from './menuMesa';
 
 const CLAVE = 'cofre:mesa-paneles';
@@ -103,12 +104,15 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   // Al salir de la Mesa (el pie de un cajón lleva a su pantalla completa), el cajón no se queda «abierto» para la vuelta
   useEffect(() => () => CAJONES.forEach(cerrarMenu), []);
   const [grupoAbierto, alternarGrupo] = useGrupoAbierto();
-  const { compacto, ancho } = useLienzo();
+  const lienzo = useLienzo();
+  const { compacto, ancho } = lienzo;
   // El móvil en vertical: no cabe la primera fila de la barra entera
   const estrecha = compacto && ancho < 620;
+  // Y apaisado: ancho de sobra y muy poco alto, así que la barra va en una sola fila
+  const apaisada = esApaisado(lienzo);
   const quien = useQuienBarra(esDm);
   const [disposicion, setDisposicion] = useDisposicionBarra(quien.clave);
-  const barra = altoBarra(paneles, compacto, disposicion.filas);
+  const barra = altoBarra(paneles, compacto, disposicion.filas, apaisada);
   // El Registro (ui/PanelChat.tsx) vive fuera del tablero: el alto de la barra se publica en la raíz para que se pare
   // encima de ella, como el panel del Grupo (styles/hud.css), y no tape las casillas de conjuros
   useEffect(() => {
@@ -270,7 +274,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   return (
     <InfoHudProvider>
     <AreaMesaProvider control={control} escenaId={tablero.escena?.id} g={{ px: vista.pxCasilla, ox: vista.rejilla?.dx ?? 0, oy: vista.rejilla?.dy ?? 0 }}>
-    <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
+    <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''} ${apaisada ? 'apaisada' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''} ${conMano ? 'con-mano' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo} onSinMapa={setSinMapa}
@@ -626,6 +630,9 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
   /** Para las paletas de la niebla (M-5), los muros (M-7) y las figuras. */
   escenaId?: string; escena?: Escena; comoJugador: boolean; onComoJugador: () => void;
 }) {
+  // La fila de formas de Medir sale mientras está encendido; si se abre otro menú de la tira, se aparta (Medir sigue)
+  const otroMenu = useMenuAbierto() !== null;
+  const paletaMedir = herramienta === 'regla' && !otroMenu;
   if (!hayEscena) return null;
   return (
     <>
@@ -642,11 +649,13 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
             <svg {...SVG_LINEA}><path d="M8 12.5V6.2a1.5 1.5 0 0 1 3 0V11M11 11V4.6a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v6M17 9.6a1.5 1.5 0 0 1 3 0V14c0 4-2.6 7-6.6 7-3 0-4.6-1.3-6.2-3.8L4.3 13.5c-1-1.6 1-3 2.2-1.8L8 13.4" /></svg>
           </button>
         </ItemIcono>
-        <ItemIcono tip="Medir" detalle="Arrastra por el mapa; clic derecho o P, un punto intermedio" tecla="M">
+        <ItemIcono tip="Medir" detalle="En línea o con un área (círculo, cuadrado, cono, haz); arrastra por el mapa" tecla="M"
+          className={paletaMedir ? 'con-flotante' : ''}>
           <button type="button" className={`mesa-boton ${herramienta === 'regla' ? 'on' : ''}`} aria-label="Medir" aria-pressed={herramienta === 'regla'}
             onClick={() => onHerramienta(herramienta === 'regla' ? null : 'regla')}>
             <svg {...SVG_LINEA}><path d="M3 16.5 16.5 3 21 7.5 7.5 21z" /><path d="M7 12.5l1.8 1.8M9.8 9.7l2.6 2.6M12.6 6.9l1.8 1.8M15.4 4.1l2.6 2.6" /></svg>
           </button>
+          {paletaMedir && <PaletaMedir />}
         </ItemIcono>
       </div>
       {esDm && escenaId && escena && (

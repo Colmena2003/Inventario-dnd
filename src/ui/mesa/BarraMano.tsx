@@ -6,6 +6,7 @@
 // La rejilla es la misma para una criatura del Máster (mesa/RejillaBarra.tsx, criatura/BarraCriatura.tsx).
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { lanzamientosPagados } from '../../domain/conjurosPagados';
 import { actorDe, type Actor } from '../../domain/actor';
 import { afiliacionDe } from '../../domain/hudMesa';
 import { accionesActivas, esAccionActiva } from '../../domain/accionesActivas';
@@ -20,9 +21,10 @@ import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { esRasgoForma, habilidadesDeForma } from '../../domain/formaSalvaje';
 import { mantieneForma } from '../../domain/polimorfar';
 import { sinRasgosPropios } from '../../domain/transformaciones';
-import { consumible, idConsumible } from '../../domain/consumibles';
+import { consumible, idConsumible, usosPorUnidad, usosQueQuedan } from '../../domain/consumibles';
 import { costeDeRasgo } from '../../domain/circulosDruida';
 import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
+import { lemaDeRasgo } from '../../domain/misReacciones';
 import { agotado, quedanDe, recetaDe } from '../../domain/rasgosAuto';
 import { faltaElegirRaza } from '../../domain/elegirRaza';
 import { objetivoUnico, usoDirecto } from '../../domain/recetaTexto';
@@ -272,7 +274,7 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
         const bg3 = o ? iconoArma(o) : natural(a) ? null : iconoBg3('glifo:desarmado');
         const costes = costesArma(estado, p.id, conArma(a));
         const icono = (tam: number) => (<Imagen src={o?.imagenUrl} alt="" siFalla={bg3 ? <img src={bg3} alt="" draggable={false} />
-          : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />} />);
+          : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? (a.ranura === 'distancia' ? UI.rayo : UI.garra) : UI.mano} size={tam - 2} />} />);
         return (
           <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} alAtacar={(modo) => apunta.atacar(a, modo)}
             onDerecho={o ? (e) => verArma(a, e.currentTarget) : undefined}
@@ -426,7 +428,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     // Los que salen de su texto cuentan los suyos o los de la reserva de la que se pagan (Canalizar divinidad, ki…)
     const deTexto = !conjuro ? recetaDe(estado, p, x) : null;
     const conTexto = deTexto?.id === 'texto' || deTexto?.id === 'reserva' ? deTexto : null;
-    const usos = conTexto?.sinUso ? undefined : conTexto ? quedanDe(x, conTexto) ?? undefined : x.usosMax != null ? x.usos ?? x.usosMax : pagaForma ? usosFormaDe(estado, p) : undefined;
+    const usos = conTexto?.sinUso ? undefined : conTexto ? quedanDe(x, conTexto) ?? undefined : x.usosMax != null ? x.usos ?? x.usosMax : conjuro ? lanzamientosPagados(p, x) : pagaForma ? usosFormaDe(estado, p) : undefined;
     // Transformado, Forma salvaje es volver a su forma: no se apaga aunque no le queden usos, y lleva la cara de la bestia
     const formaActiva = !conjuro && !!p.forma && !p.forma.conjuro && esRasgoForma(x.nombre);
     // [2024] Sin usos pero con Resurgimiento salvaje, su ventana deja recuperar uno con un espacio
@@ -436,7 +438,9 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length && !mantieneForma(estado, p.id, x) : conTexto ? agotado(x, conTexto) : usos === 0 && !formaActiva && !resurge && !(rc && !agotado(x, rc));
     // Como en BG3: también se oscurece si este turno ya no le queda la acción (o la adicional, o la reacción) que cuesta
     const costes = costesHabilidad(estado, p.id, x);
-    const apagado = sinRecurso || sinPagar(costes);
+    // Con algo que hacer sin gastar nada (la forma de la Furia salvaje, tras gastar la adicional en la Furia), sigue encendido
+    const gratis = !!deTexto?.opciones?.some((o) => o.sinAccion && !o.bloqueo);
+    const apagado = sinRecurso || (!gratis && sinPagar(costes));
     return {
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado: apagado, costes,
       icono: <Imagen src={formaActiva ? p.forma?.ficha.tokenUrl : undefined} alt="" draggable={false} className="bm-forma" siFalla={iconoHabilidad(x, 30)} />,
@@ -446,7 +450,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       cuenta: usos !== undefined && (!conjuro || x.usosGratis || x.conjuro?.innato) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),
       ...(conjuro ? { derecho: () => setLeyendo(x) } : {}),
-      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado: apagado, nivelPj: nivelTotal(p), ayuda: conjuro ? 'Clic: lanzar · Clic derecho: leer entero' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
+      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado: apagado, nivelPj: nivelTotal(p), ayuda: conjuro ? 'Clic: lanzar · Clic derecho: leer entero' : 'Clic: usar', ...(conjuro ? {} : { lema: deTexto ? lemaDeRasgo(estado, p, x, deTexto) : undefined }) }),
     };
   };
   const celdaObj = (o: Objeto): Celda => {
@@ -455,7 +459,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     id: idObj(o), nombre: o.nombre, agotado: (o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0) || sinPagar(costes), costes,
     icono: <Imagen src={o.imagenUrl} alt="" draggable={false} siFalla={<IconoObjeto icono={o.icono} size={28} />} />,
     pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : '', textoCostes(costes)].filter(Boolean).join(' · '),
-    cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
+    cuenta: usosPorUnidad(o) > 1 ? String(usosQueQuedan(o)) : o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
     doble: true,
     accion: (e) => usarObjeto(e, o),
     derecho: (e) => vista.abrir(o.id, e.currentTarget as Element, (cerrar) => (

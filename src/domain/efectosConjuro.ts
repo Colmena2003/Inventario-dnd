@@ -10,10 +10,11 @@ import type { Edicion } from './ediciones';
 import { TAMANOS } from './agarres';
 import { SIN_RECURSO } from './describir';
 import { datosDeEspacio } from './espacioMayor';
+import { areaSuelta } from './alcances';
 import { reglaConsumible } from './consumibles';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
+import type { Caracteristica, ContraMarcado, DatosConjuro, DevuelveGolpe, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
 
 /** Hasta cuándo: `suyo`, el próximo turno de quien lo recibe; `tuyo`, el de quien lo lanza; un número, segundos. */
 type Dura = 'inicio-suyo' | 'fin-suyo' | 'inicio-tuyo' | 'fin-tuyo' | 'este-turno' | 'siempre' | number;
@@ -30,7 +31,7 @@ export interface Deja {
   /** Repite la salvación; `car`, si es otra que la del conjuro. */
   repite?: Omit<SalvacionRepetida, 'car' | 'cd'> & { car?: Caracteristica };
   alDano?: 'acaba' | 'salva';
-  acabaAl?: 'atacar';
+  acabaAl?: EfectoTemporal['acabaAl'];
   porTurno?: EfectoTemporal['porTurno'];
   rompe?: true;
   /** Muere sin más (Palabra de poder: matar). */
@@ -104,6 +105,14 @@ export interface ReglaConjuro {
   empuje?: { pies: number; atraer?: boolean };
   /** Lo que hace el área que deja a quien empieza o acaba su turno dentro, si no es lo mismo que al lanzarlo. */
   area?: { empieza?: GolpeArea; acaba?: GolpeArea };
+  /** Si falla el ataque, la mitad de su daño (Melf's Acid Arrow). */
+  falloMitad?: true;
+  /** Impacte o no su ataque, estalla en el objetivo: él y los que tiene a esos pies salvan contra este daño (Ice Knife). */
+  explota?: { pies: number; car: Caracteristica; exito: string; tiradas: TiradaHab[] };
+  /** Solo le pasa a quien entra en su área: ni al ponerla ni al empezar el turno dentro (abrojos, bolas de metal, trampa de caza). */
+  soloAlEntrar?: true;
+  /** Su daño es por cada 5 pies que se anda dentro: con `soloAlEntrar` (Spike Growth). */
+  porPies?: true;
   /** El suelo de su área es terreno difícil; `dura`, si el conjuro es instantáneo y el suelo se queda así (Tierra en erupción). */
   dificil?: 'todos' | 'enemigos';
   dificilDura?: Dura;
@@ -115,6 +124,16 @@ export interface ReglaConjuro {
   sacrificio?: true;
   /** Sus dados, si los del compendio juntan daños que no van a la vez (Esfera vitriólica: los 5d4 son del turno siguiente). */
   tiradas?: TiradaHab[];
+  /** Acaba con los conjuros que lleva el objetivo, o con sus maldiciones (disipar.ts). */
+  disipa?: 'conjuros' | 'maldiciones';
+  /** Lo que lleva puesto quien recibe su mejora, además de su efecto: el estado (que se va con él) y si se acaba al atacar o al lanzar. */
+  lleva?: { condiciones?: string[]; acabaAl?: EfectoTemporal['acabaAl'] };
+  /** Lo que deja en quien lo lanza con su propio efecto, que puede acabar antes que el conjuro (la invisibilidad de Mislead). */
+  aparte?: { nombre: string; deja: Deja };
+  /** Quien lo lanza corre en el acto (Expeditious Retreat). */
+  corre?: true;
+  /** El daño que recibe quien le golpea mientras dura (devolverGolpe.ts), según el espacio y lo elegido. */
+  devuelve?: (x: { nivel: number; elegido?: string }) => DevuelveGolpe;
   /** Lo demás del conjuro que hay que cambiar: a quién va, el efecto que deja en quien lo lanza. */
   conjuro?: Partial<DatosConjuro>;
   /** Lo que queda por hacer a mano, en lugar de lo que decía el compendio; `null`, nada. */
@@ -167,6 +186,9 @@ const DOMINA: ReglaConjuro = {
 };
 /** Un muro: se dibuja en el mapa desde un punto a otro, hasta lo que mide (en pies). */
 const muro = (pies: number, largo: number, ancho = 5): { conjuro: Partial<DatosConjuro> } => ({ conjuro: { alcancePies: { tipo: 'distancia', pies, area: { forma: 'linea', pies: largo, ancho } } } });
+const GUARDIAN: ReglaConjuro = {
+  tiradas: [dano('20', 'radiante')], conjuro: { alcancePies: { tipo: 'distancia', pies: 30, area: { forma: 'radio', pies: 15 } } }, queda: 'Desaparece cuando ha hecho 60 de daño en total: quítalo entonces',
+};
 const HADAR = (frio: (nivel: number) => number): ReglaConjuro => ({
   tiradas: [], dificil: 'todos', area: { empieza: { dano: (nv) => `${frio(nv)}d6`, tipo: 'frío' }, acaba: { dano: () => '2d6', tipo: 'ácido', car: 'des' } }, queda: 'Dentro no hay luz: quien está entero dentro está cegado',
 });
@@ -225,7 +247,9 @@ const TABLA: Record<string, Entrada> = {
   catnap: { conjuro: aliados('Catnap', 600, 3, [nota('Inconsciente: despierta si recibe daño o alguien gasta su acción. Si aguanta los 10 minutos, descanso corto')], 1), queda: null },
   'conjure animals': { 2024: { tiradas: [], salva: null, conjuro: { tipo: 'dano', objetivos: { tipo: 'punto', base: 1 }, porNivel: '1d10', alcancePies: { tipo: 'distancia', pies: 60, area: { forma: 'esfera', pies: 10 } } }, area: { acaba: { dano: (nv) => `${Math.max(3, nv)}d10`, tipo: 'cortante', car: 'des' } }, queda: 'A 5 pies de la manada tienes ventaja en salvaciones de Fuerza. Al moverte, muévela hasta 30 pies' } },
   'control winds': { queda: 'Ráfagas: desventaja a distancia · Hacia abajo: igual, y quien vuele salva FUE o cae · Hacia arriba: caen más despacio y saltan 10 pies más' },
-  'death armor': solo('Death Armor', 3600, [], { conjuro: aliados('Death Armor', 3600, 1, [{ objetivo: 'ventaja', texto: 'salvaciones de muerte', aplicaA: ['salv:muerte'] }]) }),
+  'death armor': solo('Death Armor', 3600, [], { conjuro: aliados('Death Armor', 3600, 1, [{ objetivo: 'ventaja', texto: 'salvaciones de muerte', aplicaA: ['salv:muerte'] }, nota('Quien le golpee cuerpo a cuerpo a 5 pies recibe 2d4 necrótico, una vez por turno')]),
+    // «once per turn, when a creature within 5 feet of the target hits it with a melee attack roll, the attacker takes 2d4 Necrotic damage»
+    devuelve: () => ({ dados: '2d4', tipo: 'necrótico', cac: true, pies: 5, unaVez: true }) }),
   detonate: { queda: 'Luego estalla: quien esté a 60 pies de él salva DES (con desventaja si ha caído a 0 PV) o recibe 10d10 de fuego; la mitad si la supera' },
   "elminster's effulgent spheres": solo("Elminster's Effulgent Spheres", 3600, [nota('Seis esferas (una más por nivel de espacio): lanzarlas y absorber gastan de las mismas')]),
   "elminster's elusion": solo("Elminster's Elusion", 600, [{ objetivo: 'ventaja', texto: 'salvaciones contra conjuros y efectos mágicos' }, nota('Si supera una salvación mágica que deja en la mitad, no recibe daño')]),
@@ -280,6 +304,16 @@ const TABLA: Record<string, Entrada> = {
     queda: 'Describe la ilusión (10 pies como mucho). Si puede hacer daño, su botón lo tira una vez en cada turno tuyo',
   },
   'prismatic spray': { 2014: { tiradas: [dano('10d6', 'según el rayo')], rayos: RAYOS, queda: null }, 2024: { tiradas: [dano('12d6', 'según el rayo')], rayos: RAYOS, queda: null } },
+  // La invisibilidad: el estado de verdad. La mayor aguanta los ataques; las otras acaban al atacar o al lanzar un conjuro
+  invisibility: { lleva: { condiciones: ['Invisible'], acabaAl: 'atacar-o-lanzar' }, queda: null },
+  'greater invisibility': { conjuro: aliados('Greater Invisibility', 60, 1, [nota('Invisible: atacar no la rompe')]), lleva: { condiciones: ['Invisible'] }, queda: null },
+  mislead: {
+    conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Mislead', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [nota('Un doble ilusorio actúa por ti: con tu acción lo mueves hasta el doble de tu velocidad, y ves y oyes a través de él')] } },
+    aparte: { nombre: 'Invisible (Mislead)', deja: { condiciones: ['Invisible'], acabaAl: 'atacar-o-lanzar' } }, queda: null,
+  },
+  'feign death': { conjuro: aliados('Feign Death', 3600, 1, [PARADO, ...TIPOS.filter((t) => t !== 'psíquico').map((t) => defensa('resistencia', t)), nota('Parece muerto')]), lleva: { condiciones: ['Cegado', 'Incapacitado'] }, queda: null },
+  'time stop': { tiradas: [{ tipo: 'otra', formula: '1d4+1', etiqueta: 'turnos seguidos' }], queda: 'Juega esos turnos seguidos: el tuyo no pasa hasta acabarlos. Termina si afectas a otra criatura o a lo que lleva' },
+  'expeditious retreat': { corre: true, queda: null },
   // Sin salvación: sale con su acción, y al acabar vuelve a su sitio
   maze: {
     2014: { falla: { fuera: true, nota: 'En un laberinto, fuera de este plano', descubre: ['int'] }, queda: null },
@@ -381,6 +415,9 @@ const TABLA: Record<string, Entrada> = {
   },
   'call lightning': { tiradas: [dano('3d10', 'relámpago')], conjuro: { alcancePies: { tipo: 'distancia', pies: 120, area: { forma: 'esfera', pies: 5 } } }, queda: 'Si ya había tormenta, 1d10 más' },
   'conjure fey': { 2024: { tiradas: [ATAQUE, dano('3d12', 'psíquico', { modConjuros: true })], impacta: [{ condiciones: ['Asustado'], dura: 'inicio-tuyo' }], queda: null } },
+  // «Choose one creature, object, or magical effect within range»: sin nadie marcado, un área o un objeto, a mano
+  'dispel magic': { disipa: 'conjuros', conjuro: { objetivos: { tipo: 'enemigo', base: 1 } }, queda: null },
+  'remove curse': { disipa: 'maldiciones', queda: 'Un objeto maldito sigue maldito, pero deja de estar vinculado' },
   'conjure constructs': { 2024: { conjuro: { objetivos: { tipo: 'enemigo', base: 1 } }, queda: null } },
   'crown of stars': solo('Crown of Stars', 3600, [nota('Siete estrellas: con tu acción adicional lanzas una (4d12 radiante)')]),
   'delayed blast fireball': { tiradas: [dano('12d6', 'fuego')], queda: 'Suma 1d6 por cada turno tuyo que hayas esperado antes de que estalle' },
@@ -391,7 +428,11 @@ const TABLA: Record<string, Entrada> = {
     2014: { tiradas: [dano('4d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, queda: null },
     2024: { tiradas: [dano('6d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, conjuro: { porNivel: '1d8' }, queda: null },
   },
-  'fire shield': { tiradas: [] },
+  // «whenever a creature within 5 feet of you hits you with a melee attack… 2d8 fire damage from a warm shield, or 2d8 cold damage from a cold shield»: el cálido resiste el frío
+  'fire shield': { tiradas: [], devuelve: ({ elegido }) => ({ dados: '2d8', tipo: elegido === 'fuego' ? 'frío' : 'fuego', cac: true, pies: 5 }) },
+  // «If a creature hits you with a melee attack while you have these hit points, the creature takes 5 cold damage… increase by 5 for each slot level above 1st»
+  'armor of agathys': { devuelve: ({ nivel }) => ({ dados: String(5 * Math.max(1, nivel)), tipo: 'frío', cac: true, conPvTemp: true }) },
+  'shadow of moil': solo('Shadow of Moil', 60, [defensa('resistencia', 'radiante'), nota('Los demás no te ven bien: muy oscurecido'), nota('Quien te golpee a 10 pies o menos recibe 2d8 necrótico')], { devuelve: () => ({ dados: '2d8', tipo: 'necrótico', pies: 10 }) }),
   'flame blade': {
     2014: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')]),
     2024: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')], { conjuro: { tipo: 'mejora', porNivelCada: 1, objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Flame Blade', duracion: { tipo: 'tiempo', segundos: 600 }, modificadores: [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')] } } }),
@@ -466,7 +507,7 @@ const TABLA: Record<string, Entrada> = {
   'guiding bolt': { impacta: [{ contra: { ventaja: true, deTodos: true, unaVez: true }, dura: 'fin-tuyo', nota: 'El siguiente ataque contra él tiene ventaja' }], queda: null },
   gust: { empuje: { pies: 5 }, queda: null },
   'gust of wind': { empuje: { pies: 15 }, queda: 'Acercarse a ti dentro de la línea cuesta el doble' },
-  'heat metal': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS], dura: 'inicio-tuyo', nota: 'Si no puede soltarlo, desventaja; si puede, lo suelta' } },
+  'heat metal': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS], dura: 'inicio-tuyo', nota: 'Si no puede soltarlo, desventaja; si puede, lo suelta' }, queda: null },
   "tasha's hideous laughter": { falla: { condiciones: ['Derribado', 'Incapacitado'], repite: FIN, alDano: 'salva' }, queda: null },
   'hold monster': { falla: { condiciones: ['Paralizado'], repite: FIN }, queda: null },
   'hold person': { falla: { condiciones: ['Paralizado'], repite: FIN }, queda: null },
@@ -489,7 +530,7 @@ const TABLA: Record<string, Entrada> = {
   "maximilian's earthen grasp": { salva: { car: 'fue', exito: 'no le afecta' }, falla: preso('fue'), queda: null },
   "melf's acid arrow": {
     tiradas: [ATAQUE, dano('4d4', 'ácido')],
-    impacta: [({ nivel }) => ({ dura: 'fin-suyo', porTurno: { momento: 'fin', formula: `${Math.max(2, nivel)}d4`, tipoDano: 'acido' } })], queda: 'Si falla el ataque, hace la mitad del daño inicial',
+    impacta: [({ nivel }) => ({ dura: 'fin-suyo', porTurno: { momento: 'fin', formula: `${Math.max(2, nivel)}d4`, tipoDano: 'acido' } })], falloMitad: true, queda: null,
   },
   'mental prison': { tiradas: [dano('5d10', 'psíquico')], salva: { car: 'int', exito: 'recibe el daño igual' }, falla: { condiciones: ['Apresado'], nota: 'Si sale de la ilusión o ataca a través de ella, 10d10 psíquico y acaba' }, queda: null },
   'mind spike': { falla: { contra: { sinInvisible: true }, nota: 'Quien lo lanzó siempre sabe dónde está' }, queda: null },
@@ -584,7 +625,24 @@ const TABLA: Record<string, Entrada> = {
     falla: { mods: [MITAD, n('ca', -2), n('salv:des', -2), SIN_REACCION, UNA_COSA, nota('Como mucho un ataque por turno')], repite: FIN },
     queda: null,
   },
-  snare: { falla: { ...preso('arcanos'), repite: FIN, nota: 'Cuelga boca abajo a 3 pies del suelo' }, queda: null },
+  snare: { soloAlEntrar: true, falla: { ...preso('arcanos'), repite: FIN, nota: 'Cuelga boca abajo a 3 pies del suelo' }, queda: null },
+  shillelagh: { queda: null },
+  // Lo que decían que quedaba a mano ya lo hace la app: sus avisos de área, su botón o su empujón
+  moonbeam: { queda: 'Con tu acción la mueves hasta 60 pies: arrastra su área' },
+  'cloud of daggers': { 2014: { queda: null }, 2024: { queda: 'Con una acción de Magia la llevas hasta 30 pies: arrastra su área' } },
+  cloudkill: { queda: 'Al empezar tu turno se aleja 10 pies de ti: arrastra su área' },
+  'power word fortify': { conjuro: { tipo: 'mejora', efecto: { nombre: 'Power Word Fortify', duracion: { tipo: 'indefinida' }, modificadores: [], pvTemporales: { fijo: 120, reparte: true } } }, queda: 'Van a partes iguales: si los queréis de otra forma, cambiadlos en su vida' },
+  'ice knife': { tiradas: [ATAQUE, dano('1d10', 'perforante', { sinEscala: true })], explota: { pies: 5, car: 'des', exito: 'no le afecta', tiradas: [dano('2d6', 'frío')] }, queda: null },
+  'incendiary cloud': { queda: 'Dentro no se ve. Al empezar tu turno se aleja 10 pies de ti: arrastra su área' },
+  thunderwave: { queda: null }, 'thorn whip': { queda: null }, 'witch bolt': { queda: null }, 'warding bond': { queda: null },
+  goodberry: solo('Goodberry', 86400, [nota('Diez bayas: cada una cura 1 PV y alimenta un día entero')]),
+  // Ocupa 2 × 2 casillas: 10 pies desde su borde son 15 desde su centro
+  'guardian of faith': {
+    2014: { ...GUARDIAN, soloAlEntrar: true },
+    2024: GUARDIAN,
+  },
+  grease: { ...DERRIBA, dificil: 'todos' },
+  'spike growth': { dificil: 'todos', soloAlEntrar: true, porPies: true, queda: null },
   'spirit guardians': { dificil: 'enemigos', queda: null },
   'spray of cards': { falla: { condiciones: ['Cegado'], dura: 'fin-suyo' }, queda: null },
   'staggering smite': { 2014: alGolpear('Staggering Smite', '4d6 psíquico', { con: 'cac', car: 'sab', falla: () => ({ mods: [DESV_ATAQUE, DESV_PRUEBAS, SIN_REACCION], dura: 'fin-suyo' }) }), 2024: castigo('sab', { condiciones: ['Aturdido'], dura: 'fin-tuyo' }) },
@@ -656,7 +714,8 @@ const clave = (nombre: string) => nombre.trim().toLowerCase().replace(/[’`]/g,
 
 /** La regla de un conjuro en esa edición (si solo está en la otra, la de la otra), o null. */
 export function reglaDeConjuro(nombre: string, ed: Edicion): ReglaConjuro | null {
-  const regla = reglaPropia(nombre, ed), mas = datosDeEspacio(nombre, ed);
+  const regla = reglaPropia(nombre, ed), espacio = datosDeEspacio(nombre, ed), alcancePies = areaSuelta(nombre, ed);
+  const mas = espacio || alcancePies ? { ...espacio, ...(alcancePies ? { alcancePies } : {}) } : null;
   return mas ? { ...regla, conjuro: { ...regla?.conjuro, ...mas } } : regla;
 }
 

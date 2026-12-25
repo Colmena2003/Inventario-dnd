@@ -123,7 +123,7 @@ export function conPuntos(p: Personaje, re: RegExp, max: number, n: number): { q
   return q >= n ? { q, gasto: { tipo: 'usos', habilidadId: h.id, max, n } } : null;
 }
 export const PUNTOS_HECHICERIA = /^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/;
-const PUNTOS_KI = /^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?)$/;
+export const PUNTOS_KI = /^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?)$/;
 
 const sel = (caras: number) => ({ [`d${caras}`]: 1 }) as Seleccion;
 const desventaja = (n: number): AjusteTirada => ({ tipo: 'modo', modo: 'desventaja', valor: n });
@@ -463,9 +463,11 @@ function atajoCasero(e: Estado, p: Personaje, h: HabilidadPj, m: RespuestaRasgo,
     gastos.push({ tipo: 'conjuro', habilidadId: h.id, nivel: h.conjuro.nivel });
   }
   const usado = marcaUsado(h.nombre, h.nombre);
-  if (auto?.porRonda && p.efectos?.some((x) => x.nombre === usado)) return null;
+  if ((auto?.porRonda || auto?.porFuria) && p.efectos?.some((x) => x.nombre === usado)) return null;
   const deja: Pick<UsoAtajo, 'deja'> = auto?.porRonda && enTurnoDeCombate(e, p.id)
-    ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: conTurno(hastaTurno('inicio'), e) } } } : {};
+    ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: conTurno(hastaTurno('inicio'), e) } } }
+    // «You can use this ability only once per rage»: la marca se va con la Furia
+    : auto?.porFuria ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: { tipo: 'indefinida' }, mientras: FURIA } } } : {};
   if (auto?.falta) {
     return { id: `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre}: impacta`, titulo: `${h.nombre}${auto.aviso ? ` (${auto.aviso})` : ''}`, ajuste: () => ({ tipo: 'impacta', falta: auto.falta! }), uso: { personajeId: p.id, gastos, ...deja } };
   }
@@ -568,3 +570,6 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
 /** Los rasgos que esta tabla resuelve por su nombre, sin receta: su botón sale en la tirada que toca. */
 const CON_ATAJO = /^(?:lucky footwork|protection|defensive duelist|gift of the metallic dragon|second chance|warlike familiar)$/;
 export const tieneAtajo = (h: Pick<HabilidadPj, 'nombre'>) => CON_ATAJO.test(normalizar(h.nombre));
+
+/** Los que tienen aquí su atajo y también una receta que solo gasta la reacción: su ficha dice dónde salen (misReacciones.ts). */
+export const SALE_EN_LA_TIRADA = /^(?:warding flare|entropic ward|shadowy dodge|indomitable|indomable|warding maneuver|runic shield|arcane deflection|glorious defense)$/;

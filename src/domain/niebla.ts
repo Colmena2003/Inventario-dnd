@@ -186,6 +186,19 @@ export function mascaraVisible(n: Niebla, g: { px: number; ox: number; oy: numbe
 
 // ── Cambiarla ─────────────────────────────────────────────
 
+/**
+ * Un trazo de pincel listo para guardarse: aligerado y, si aun así pasa de VERTICES_MAX puntos, partido en trozos
+ * seguidos (cada uno empieza donde acaba el anterior), para que soltar un trazo largo nunca pierda lo dibujado.
+ */
+export function trozosPincel(p: readonly number[], r: number): number[][] {
+  const todo = simplificarPincel(p, r);
+  if (todo.length / 2 <= VERTICES_MAX) return [todo];
+  const trozos: number[][] = [];
+  const paso = (VERTICES_MAX - 1) * 2;
+  for (let i = 0; i + 2 < todo.length; i += paso) trozos.push(todo.slice(i, i + VERTICES_MAX * 2));
+  return trozos;
+}
+
 /** Quita los puntos del pincel que están a menos de un tercio del radio del anterior (el ratón manda muchos). */
 export function simplificarPincel(p: readonly number[], r: number): number[] {
   if (p.length < 4) return p.map(r2);

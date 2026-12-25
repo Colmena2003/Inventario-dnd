@@ -3,9 +3,10 @@
 // y recibir daño mientras se mantiene un conjuro pide una salvación de concentración. Son funciones puras:
 // `reaccionarPv` se repite igual cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
 
+import { esCierraHeridas } from './pasivasObjeto';
 import { sobraDeForma, volverDeForma } from './formaSalvaje';
 import { automatico } from './automatismos';
-import { condicionDe, reglaDe } from './condiciones';
+import { condicionDe, conDerribado, reglaDe } from './condiciones';
 import { conDadosDe, modoDeValor } from './ataques';
 import { combinarModos, crearTirada, criticoDe, estiloDe, total, type Tirada } from './dados';
 import { aplicar, valor } from './efectos';
@@ -64,6 +65,13 @@ export function acabarFuriaConPesada(e: Estado): Estado {
   return { ...e, personajes: e.personajes.map((p) => (acaba.has(p.id) ? { ...p, efectos: (p.efectos ?? []).filter((ef) => ef.nombre !== FURIA) } : p)) };
 }
 
+/** Lo que solo dura mientras lleve otro efecto suyo (`mientras`: la Furia salvaje con la Furia) se va con él. */
+export function acabarLoQueDepende(e: Estado): Estado {
+  const sobra = (p: Personaje) => (p.efectos ?? []).some((ef) => ef.mientras && !p.efectos!.some((x) => x.nombre === ef.mientras));
+  if (!e.personajes.some(sobra)) return e;
+  return { ...e, personajes: e.personajes.map((p) => (sobra(p) ? { ...p, efectos: p.efectos!.filter((ef) => !ef.mientras || p.efectos!.some((x) => x.nombre === ef.mientras)) } : p)) };
+}
+
 /**
  * Compara el antes y el después de un cambio, venga de donde venga (daño a mano, conjuro, objeto, descanso): solo
  * reacciona al cruzar el 0, así que quitar a mano la condición a quien sigue a 0 PV no la vuelve a poner.
@@ -91,7 +99,8 @@ export function reaccionarPv(antes: Estado, despues: Estado): Estado {
       // Las salvaciones empiezan de cero, salvo si este mismo golpe las ha cambiado (daño masivo: muerte directa)
       r = fijar(r, p.id, (x) => {
         const limpio = p.muerte === previo.muerte ? sinMuerte(x) : x;
-        return limpio.condiciones.some((c) => condicionDe(c) === INCONSCIENTE) ? limpio : { ...limpio, condiciones: [...limpio.condiciones, INCONSCIENTE] };
+        // [5e] Y cae derribado: sigue así al recuperar PV (conDerribado)
+        return limpio.condiciones.some((c) => condicionDe(c) === INCONSCIENTE) ? limpio : { ...limpio, condiciones: conDerribado(limpio.condiciones, [...limpio.condiciones, INCONSCIENTE]) };
       });
     } else if (previo.pvActual === 0 && p.pvActual > 0) {
       // [5e] Recuperar PV levanta y reinicia las salvaciones de muerte
@@ -127,22 +136,23 @@ export function estadoMuerte(p: Pick<Personaje, 'pvActual' | 'muerte'>): EstadoM
 
 /**
  * Daño a un personaje con lo que implica estar a 0 PV. [5e] A 0 PV, cada golpe es un fallo y acaba con la estabilidad;
- * si lo que sobra del golpe llega a sus PV máximos, muere en el acto. Un crítico son dos fallos: esos, en la ficha.
+ * si lo que sobra del golpe llega a sus PV máximos, muere en el acto. Un crítico son dos fallos («If the damage is from a
+ * critical hit, you suffer two failures instead», PHB 2014 y 2024): `critico` lo dice quien aplica el golpe.
  */
-export function recibirDano(e: Estado, id: string, n: number): Estado {
+export function recibirDano(e: Estado, id: string, n: number, critico = false): Estado {
   const p = e.personajes.find((x) => x.id === id);
   // El Arcane Ward recibe el golpe en su lugar; a quien lo lleva solo le llega lo que sobra (guardas.ts)
   const guarda = pvGuarda(p);
   if (guarda > 0) {
     const sin = fijarGuarda(e, id, guarda - Math.min(guarda, n));
-    return n > guarda ? recibirDano(sin, id, n - guarda) : sin;
+    return n > guarda ? recibirDano(sin, id, n - guarda, critico) : sin;
   }
   // [2014] Forma salvaje: si el golpe deja a la bestia a 0, vuelve a su forma y le llega lo que sobra («any excess
   // damage carries over to your normal form»). Lo que sigue (caer, salvaciones de muerte) ya es con sus PV de siempre
   const sobra = p ? sobraDeForma(p, n) : null;
   if (p && sobra != null) {
     const vuelto = volverDeForma(cambiarPv(e, id, -n).estado, id);
-    return sobra > 0 ? recibirDano(vuelto, id, sobra) : vuelto;
+    return sobra > 0 ? recibirDano(vuelto, id, sobra, critico) : vuelto;
   }
   const r = cambiarPv(e, id, -n);
   if (!p || r.despues > 0 || !automatico(e, 'ceroPv')) return r.estado;
@@ -174,7 +184,7 @@ export function recibirDano(e: Estado, id: string, n: number): Estado {
   }
   return fijar(r.estado, id, (x) => {
     const estable = estadoMuerte(x) === 'estable';
-    return { ...x, muerte: { exitos: estable ? 0 : x.muerte?.exitos ?? 0, fallos: Math.min(SALVACIONES_MUERTE, (x.muerte?.fallos ?? 0) + 1) } };
+    return { ...x, muerte: { exitos: estable ? 0 : x.muerte?.exitos ?? 0, fallos: Math.min(SALVACIONES_MUERTE, (x.muerte?.fallos ?? 0) + (critico ? 2 : 1)) } };
   });
 }
 
@@ -214,7 +224,9 @@ export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras:
   }, generar);
 
   const natural = criticoDe(tirada);
-  const resultado: PlanMuerte['resultado'] = natural === 'exito' ? 'levanta' : natural === 'pifia' ? 'dos-fallos' : total(tirada) >= CD_MUERTE ? 'exito' : 'fallo';
+  // [2024] Periapt of Wound Closure: «you can change a roll of 9 or lower to a 10, turning a failed save into a successful one»
+  const cierra = natural !== 'exito' && (natural === 'pifia' || total(tirada) < CD_MUERTE) && h.activos.some((o) => esCierraHeridas(o) && (o.edicion ?? h.edicion) === '2024');
+  const resultado: PlanMuerte['resultado'] = cierra ? 'exito' : natural === 'exito' ? 'levanta' : natural === 'pifia' ? 'dos-fallos' : total(tirada) >= CD_MUERTE ? 'exito' : 'fallo';
   const exitos = (p.muerte?.exitos ?? 0) + 1;
   const fallos = (p.muerte?.fallos ?? 0) + (resultado === 'dos-fallos' ? 2 : 1);
   const textoFallo = resultado === 'dos-fallos' ? '1 natural, dos fallos' : 'Fallo';
@@ -222,7 +234,7 @@ export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras:
     : resultado === 'exito' ? (exitos >= SALVACIONES_MUERTE ? `Éxito ${exitos}/3: ${quien} queda estable.` : `Éxito ${exitos}/3.`)
     : fallos >= SALVACIONES_MUERTE ? `${textoFallo}: ${quien} ha muerto.`
     : `${textoFallo} (${fallos}/3).`;
-  return { ok: true, plan: { personajeId: p.id, tirada, resultado, nota } };
+  return { ok: true, plan: { personajeId: p.id, tirada, resultado, nota: cierra ? `Periapt of Wound Closure lo convierte en un 10. ${nota}` : nota } };
 }
 
 /** Cuenta el resultado sobre el estado que haya al guardar; si entretanto le han curado, ya no cuenta. */

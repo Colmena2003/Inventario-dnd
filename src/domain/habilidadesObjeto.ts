@@ -4,7 +4,7 @@
 // tablero, con sus tiradas, su salvación y sus usos) y al darlo o desequiparlo se va sola. Sus usos se guardan en el
 // propio objeto; si gasta cargas, las del objeto. Lo que vuelve con un descanso lo planea uso.ts. Puro.
 
-import { deIdConsumible } from './consumibles';
+import { deIdConsumible, usosPorUnidad, usosQueQuedan } from './consumibles';
 import { describirMod } from './describir';
 import { activosDe } from './efectos';
 import { limpiarHabilidad, mecanicaDe, tiradasDe, validarHabilidad } from './habilidades';
@@ -36,6 +36,10 @@ export function usosHabilidad(o: Pick<Objeto, 'cargas' | 'cargasMax'> & { cantid
   if (h.usosMax == null) return null;
   return { usos: Math.max(0, Math.min(h.usosMax, h.usos ?? h.usosMax)), usosMax: h.usosMax };
 }
+
+const GOLPE = 'cargas-golpe';
+/** Las cargas que se gastan al acertar para hacer más daño (Staff of Striking): el id con el que se restan. */
+export const idCargasGolpe = (objetoId: string) => idHabilidadObjeto(objetoId, GOLPE);
 
 /** «Alcance: 30 pies», «Gasta 2 cargas»…: lo que dice cómo se usa, en líneas cortas. */
 export function lineasUso(h: HabilidadObjeto, o?: Pick<Objeto, 'nombre'>): string[] {
@@ -99,11 +103,20 @@ export function usarHabilidadObjeto(e: Estado, pjId: string, id: string, delta: 
   const ref = deIdHabilidadObjeto(id);
   const o = ref && e.objetos.find((x) => x.id === ref.objetoId);
   // Lo que se tira o se aplica a otro (consumibles.ts) no está escrito en el objeto: gasta una unidad
-  const h = ref && (deIdConsumible(id) ? { id: ref.habId, nombre: o?.nombre ?? '', consume: true } as HabilidadObjeto : o?.habilidades?.find((x) => x.id === ref.habId));
+  const h = ref && (deIdConsumible(id) ? { id: ref.habId, nombre: o?.nombre ?? '', consume: true } as HabilidadObjeto
+    : ref.habId === GOLPE ? { id: GOLPE, nombre: 'Daño de más', cargas: 1 } as HabilidadObjeto : o?.habilidades?.find((x) => x.id === ref.habId));
   if (!ref || !o || !h) throw new Error('Ese objeto ya no tiene esa habilidad');
   // Solo quien lo lleva (y el permiso de la acción es el de ese personaje)
   if (o.propietario.tipo !== 'personaje' || o.propietario.id !== pjId) throw new Error(`${o.nombre} ya no lo lleva ese personaje`);
   if (h.consume) {
+    // Lo que sirve varias veces (Healer's Kit): las que le quedan a la unidad abierta van en sus cargas
+    const porUnidad = deIdConsumible(id) ? usosPorUnidad(o) : 1;
+    if (porUnidad > 1) {
+      const quedan = usosQueQuedan(o) + delta;
+      if (quedan < 0) throw new Error(`No queda ${o.nombre}`);
+      const cantidad = Math.ceil(quedan / porUnidad);
+      return { ...e, objetos: quedan ? e.objetos.map((x) => (x.id === o.id ? { ...x, cantidad, cargasMax: porUnidad, cargas: quedan - (cantidad - 1) * porUnidad } : x)) : e.objetos.filter((x) => x.id !== o.id) };
+    }
     const quedan = o.cantidad + delta;
     if (quedan < 0) throw new Error(`No queda ${o.nombre}`);
     return { ...e, objetos: quedan ? e.objetos.map((x) => (x.id === o.id ? { ...x, cantidad: quedan } : x)) : e.objetos.filter((x) => x.id !== o.id) };

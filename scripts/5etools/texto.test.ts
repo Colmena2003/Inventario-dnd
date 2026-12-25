@@ -7,8 +7,14 @@ describe('limpiar etiquetas de 5etools', () => {
     expect(limpiar('{@spell fireball|XPHB|the fire spell}')).toBe('the fire spell');
     expect(limpiar('{@condition Prone|XPHB}')).toBe('Prone');
     expect(limpiar('{@classFeature Rage|Barbarian||1}')).toBe('Rage');
-    expect(limpiar('{@classFeature Rage|Barbarian||1|your Rage}')).toBe('your Rage');
+    // La quinta parte es el libro del rasgo, no el texto: «{@classFeature Flash of Genius|Artificer|EFA|7|EFA}» salía «EFA»
+    expect(limpiar('{@classFeature Flash of Genius|Artificer|EFA|7|EFA}')).toBe('Flash of Genius');
+    expect(limpiar('{@classFeature Spellcasting|Druid|PHB|1|PHB|Ritual Casting}')).toBe('Ritual Casting');
+    expect(limpiar('{@card Sage|Deck of Many Things|BMT}')).toBe('Sage');
+    expect(limpiar('{@card Ruin|Deck of Many Things|XDMG|Ruin card}')).toBe('Ruin card');
     expect(limpiar('{@subclassFeature Frenzy|Barbarian||Berserker||3}')).toBe('Frenzy');
+    expect(limpiar('{@subclassFeature Guardian|Artificer|EFA|Armorer|EFA|3|EFA}')).toBe('Guardian');
+    expect(limpiar('{@subclassFeature Channel Divinity: Destructive Wrath|Cleric|PHB|Tempest|PHB|2|PHB|Destructive Wrath}')).toBe('Destructive Wrath');
   });
 
   it('da forma a dados, CD, ataques y porcentajes', () => {

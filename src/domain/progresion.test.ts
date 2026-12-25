@@ -40,7 +40,7 @@ describe('progresión por niveles', () => {
     }
   });
 
-  it('guerrero 2024: nivel 1 con estilo de combate, nivel 3 subclase, nivel 4 mejora, 19 don épico', () => {
+  it('guerrero 2024: nivel 1 con estilo de combate, nivel 3 subclase, nivel 4 mejora, 19 mejora con don épico', () => {
     const g = gananciaDeNivel(clase('clase:fighter-2024'), 1);
     expect(g.rasgos.map((r) => r.nombre)).toEqual(expect.arrayContaining(['Second Wind', 'Weapon Mastery']));
     expect(g.elecciones.map((x) => [x.eleccion.nombre, x.nuevas])).toEqual([['Weapon Mastery', 3], ['Fighting Style', 1]]);
@@ -51,8 +51,14 @@ describe('progresión por niveles', () => {
     // Una maestría más a nivel 4, 10 y 16 (columna «Maestrías» de la tabla)
     expect(gananciaDeNivel(clase('clase:fighter-2024'), 4, p2).elecciones.map((x) => [x.eleccion.nombre, x.nuevas])).toEqual([['Weapon Mastery', 1]]);
     const g19 = gananciaDeNivel(clase('clase:fighter-2024'), 19, p2);
-    expect(g19.mejora).toBe(false);
-    expect(g19.elecciones.map((x) => x.eleccion.nombre)).toContain('Epic Boon');
+    // [2024] Epic Boon: «You gain an Epic Boon feat or another feat of your choice for which you qualify»: la mejora de
+    // siempre (Ability Score Improvement u otra dote), con los dones épicos entre las dotes; no un menú solo de dones
+    expect(g19.mejora).toBe(true);
+    expect(g19.donEpico).toBe(true);
+    expect(g19.elecciones.map((x) => x.eleccion.nombre)).not.toContain('Epic Boon');
+    // En 2014 el 19 es una mejora normal, sin don
+    const g14 = gananciaDeNivel(clase('clase:fighter'), 19, { ...p2, edicion: '2014' });
+    expect([g14.mejora, g14.donEpico]).toEqual([true, undefined]);
   });
 
   it('brujo 2014 aprende 2 invocaciones a nivel 2; maga 2024, 3 trucos y los 6 conjuros del libro a nivel 1', () => {

@@ -20,7 +20,8 @@ import { clasesDeRegla, bonoCompetencia, nivelTotal } from './reglas';
 import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
 import { norm } from './texto';
 import type { Caracteristica, Estado, HabilidadPj, Personaje } from './tipos';
-import { usoDe, type Cantidad, type Reserva, type UsoTexto } from './usoTexto';
+import { teletransporteDe } from './teletransporte';
+import { DUENO, usoDe, type Cantidad, type Reserva, type UsoTexto } from './usoTexto';
 
 const nivelClase = (p: Pick<Personaje, 'clases'>, re: RegExp) => clasesDeRegla(p).reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
@@ -88,12 +89,6 @@ export function usosTextoDe(e: Estado, p: Personaje, h: HabilidadPj): { max: num
 
 // ── De qué reserva sale ──────────────────────────────────────────────
 
-const DUENO: Record<Exclude<Reserva, 'forma'>, RegExp> = {
-  canalizar: /^(?:canalizar divinidad|channel divinity)$/, inspiracion: /^(?:inspiracion bardica|bardic inspiration)/,
-  ki: /^(?:ki|puntos? de (?:ki|foco|enfoque|concentracion)|(?:ki|focus) points?|monk's focus|foco del monje)$/, hechiceria: /^(?:puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/,
-  furia: /^(?:furia|rage)$/, superioridad: /^(?:combat superiority|superiority dice|superioridad en combate|dados de superioridad|martial adept$|superior technique$)/, psi: /^(?:psionic power|poder psionico|energia psionica)/,
-  aliento: /^(?:second wind|segundo aliento)/,
-};
 export const NOMBRE_RESERVA: Record<Reserva, [string, string]> = {
   canalizar: ['uso de Canalizar divinidad', 'usos de Canalizar divinidad'], inspiracion: ['Inspiración bárdica', 'Inspiraciones bárdicas'], ki: ['punto de ki', 'puntos de ki'],
   hechiceria: ['punto de hechicería', 'puntos de hechicería'], forma: ['uso de Forma salvaje', 'usos de Forma salvaje'], furia: ['uso de Furia', 'usos de Furia'],
@@ -208,15 +203,25 @@ export function parcheDeRasgo(e: Estado, p: Personaje, h: HabilidadPj, sup?: str
  * su acción adicional o su reacción. Los de otro (el familiar, el aliado que ordena atacar) no son suyos.
  */
 const ATACA = /\byou can (?:use|take|expend|spend|make|also make|immediately)\b[^.]*?\bmake (one|a|an|two)(?: [\w-]+){0,5}? (?<!spell )(?:attack(?!s? roll against you)|unarmed strike)s?\b/i;
+/** «As a Bonus Action, you can make one attack with a weapon» (War Priest de 2024). */
+const ADICIONAL_ATACA = /\bas a (?:bonus action|reaction), you can make (one|two)(?: [\w-]+){0,5}? (?:attack|unarmed strike)s?\b/i;
 const ATACA_YA = /\byou can (?:also |immediately )?make (one|a|an|two)(?: [\w-]+){0,5}? (?:attack|unarmed strike)s?\b[^.]*?\b(?:bonus action|reaction)\b/i;
 export function ataquesQueDa(u: Pick<UsoTexto, 'coste' | 'parrafo'>): number | undefined {
   if (!u.coste || !/adicional|reacci/i.test(u.coste)) return undefined;
   for (const f of u.parrafo.split(/(?<=\.)\s+/)) {
     if (!/bonus action|reaction/i.test(f) || /\b(?:companion|familiar|ally|allies|mount) (?:can|to)\b/i.test(f)) continue;
-    const m = f.match(ATACA) ?? f.match(ATACA_YA);
+    const m = f.match(ATACA) ?? f.match(ATACA_YA) ?? f.match(ADICIONAL_ATACA);
     if (m) return /two/i.test(m[1]) ? 2 : 1;
   }
   return undefined;
+}
+
+/** Lo que hace aunque su texto no lleve dados: da ataques o teletransporta. */
+function lemaDeTexto(u: UsoTexto, h: HabilidadPj): string {
+  const con = u.coste ? ` con tu ${ACCION[u.coste]}` : '', n = ataquesQueDa(u);
+  if (n) return `${n > 1 ? `${n} ataques` : 'Un ataque'}${con}`;
+  const salto = teletransporteDe(h.nombre, h.descripcion);
+  return salto ? `${salto.objetivo ? 'Teletransportas a otro' : 'Te teletransportas'} hasta ${salto.pies} pies${con}` : '';
 }
 
 export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Buscador): RecetaRasgo | null {
@@ -237,7 +242,7 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
   }
 
   const suya = usosDeDote(h, x.ed, cr);
-  const usos = suya !== undefined ? suya : usosDeTexto(u, x);
+  const usos = suya !== undefined ? suya : usosDeTexto(u, x) ?? reglaEfecto(h.nombre, x.ed)?.usos?.(cr) ?? null;
   const quedan = h.usos ?? h.usosMax ?? usos?.max ?? null;
   let paga: RecetaRasgo['paga'];
   let pagaForma: number | undefined;
@@ -261,7 +266,7 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
     dados ? `${dados}${u.dados!.etiqueta ? ` ${u.dados!.etiqueta}` : ''}${temporales ? ' PV temporales' : tipoDados === 'curacion' ? ' de curación' : tipoDados === 'dano' ? '' : ' menos de daño'}` : '',
     u.salvacion ? `salvación de ${ABREV_CAR[u.salvacion.car]}${cd != null ? ` CD ${cd}` : ''}${u.salvacion.condicion ? ` o ${u.salvacion.condicion}` : ''}` : '',
     gasto,
-  ].filter(Boolean).join('; ') || (u.coste ? `Gasta su ${ACCION[u.coste]}${usos ? ' y un uso' : ''} y deja su texto en el registro` : 'Gasta un uso y deja su texto en el registro');
+  ].filter(Boolean).join('; ') || lemaDeTexto(u, h) || (u.coste ? `Gasta su ${ACCION[u.coste]}${usos ? ' y un uso' : ''} y deja su texto en el registro` : 'Gasta un uso y deja su texto en el registro');
   const opcion: OpcionRasgo = {
     id: 'usar', texto: h.nombre, lema: lema.charAt(0).toUpperCase() + lema.slice(1), objetivos,
     // Un rasgo de raza ya es solo su texto: entero, y no el párrafo que cuenta los usos
@@ -275,7 +280,7 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
     ...(u.espacio ? { conEspacio: true } : {}), ...(ataquesQueDa(u) ? { ataques: ataquesQueDa(u) } : {}),
   };
   return conEfectoDeRasgo({
-    id: 'texto', objetivos, lema: opcion.lema, usos, opciones: [opcion],
+    id: 'texto', objetivos, lema: opcion.lema, usos, opciones: [opcion], ...(/ su texto en el registro$/.test(lema) ? { soloTexto: true } : {}),
     // Sin usos ni reserva (Acción astuta, Contragolpe…): solo gasta su acción
     ...(!usos && !paga && pagaForma == null && h.usosMax == null ? { sinUso: true } : {}),
     ...(usos ? { unidad: 'usos' } : {}), ...(paga ? { paga } : {}), ...(pagaForma != null ? { pagaForma } : {}),

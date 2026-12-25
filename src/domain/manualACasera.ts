@@ -48,7 +48,8 @@ export function claseDesdeManual(x: EntradaClase, id: Azar): ClaseCasera {
     ...(pide ? { multiclase: { cars: [...pide.cars], ...(pide.cualquiera ? { cualquiera: true } : {}), minimo: 13, competencias: competenciasMulticlase(x, x.version).texto } } : {}),
     ...(sinArmadura ? { sinArmadura } : {}), ...(magia ? { magia } : {}),
     // El don épico del 19 va como elección, no como mejora
-    mejoras: (x.rasgos ?? []).filter((r) => r.mejora && !(x.elecciones ?? []).some((e) => e.tipo.includes('dote:EB') && e.porNivel[r.nivel])).map((r) => r.nivel),
+    // [2024] El don épico del 19 es una mejora más: deja coger un don o cualquier otra dote (progresion.ts)
+    mejoras: (x.rasgos ?? []).filter((r) => r.mejora).map((r) => r.nivel),
     rasgos: rasgosPropios(x).map((r) => rasgoDelManual(r, x.nombre, id)), elecciones: (x.elecciones ?? []).map((e) => eleccion(x.ingles, e, id)),
     nivelSubclase: x.nivelSubclase ?? 3, ...(x.tituloSubclase ? { tituloSubclase: x.tituloSubclase } : {}), subclasesDe: x.ingles,
   };

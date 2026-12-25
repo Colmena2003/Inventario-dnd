@@ -553,6 +553,9 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   const avisar = useAvisar();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [ventana, setVentana] = useState<string | null>(null);
+  // El aviso de un área recién pulsado: lo que ponga en el registro se tira sin pedir otro toque
+  const [seguido, setSeguido] = useState<{ actorId: string; salva: boolean; antes: ReadonlySet<string> } | null>(null);
+  const esSeguido = (entradaId: string, salva: boolean) => !!seguido && seguido.salva === salva && !seguido.antes.has(entradaId);
   const personajes = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
   const pendientes = pendientesPara(estado, { esDm, personajes });
   const mios = esperandoDe(estado, false).filter((id) => personajes.includes(id));
@@ -606,18 +609,22 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
         <div key={`salv-${x.entradaId}-${x.actorId}`} className="mesa-tv-pend salv">
           <b>{textoPendiente(x.pendiente, true)}</b>
           <span>{x.nombre} · {x.fuente}</span>
-          <BotonPendiente entradaId={x.entradaId} actorId={x.actorId} pendiente={x.pendiente} />
+          <BotonPendiente entradaId={x.entradaId} actorId={x.actorId} pendiente={x.pendiente} alSalir={x.actorId === seguido?.actorId && esSeguido(x.entradaId, true)} />
         </div>
       ))}
       {sigue.oportunidades.map((x) => <TarjetaOportunidad key={x.id} x={x} onQuitar={sigue.quitar} />)}
       {sigue.propuestas.map((x) => <TarjetaPropuesta key={x.id} x={x} onQuitar={sigue.quitar} />)}
-      {sigue.pasos.map((x) => <TarjetaPaso key={`${x.id}:${x.paso}`} x={x} onQuitar={sigue.quitar} />)}
+      {sigue.pasos.map((x) => <TarjetaPaso key={`${x.id}:${x.paso}`} x={x} onQuitar={sigue.quitar} alSalir={x.paso === 'conjuro' && esSeguido(x.id, false)} />)}
       {pendientes.map((p) => (
         <TarjetaPendiente key={claveDe(p)} p={p} ocupado={!!ocupado}
           onTirar={(aplicar) => void hacer(claveDe(p), () => {
             if (p.tipo === 'muerte') return tirarSalvacionMuerte(p.actorId);
             if (p.tipo === 'salvacion') return tirarSalvacionCondicion(p.actorId, p.clave);
-            if (p.tipo === 'area') return resolverAreaTurno(p, aplicar);
+            if (p.tipo === 'area') {
+              setSeguido(aplicar && !p.tabla ? { actorId: p.actorId, salva: !!p.salvacion, antes: new Set((estado.registro ?? []).map((x) => x.id)) } : null);
+              // Un momento para que salga su tarjeta; lo que se lance después lleva su propio botón
+              return resolverAreaTurno(p, aplicar).finally(() => setTimeout(() => setSeguido(null), 1500));
+            }
             return resolverPendiente(p, aplicar);
           })} />
       ))}
@@ -665,7 +672,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
     return (
       <div className="mesa-tv-pend area">
         <b>{p.salvacion ? `${ABREV_CAR[p.salvacion.car]} · ${p.nombre} (CD ${p.salvacion.cd})` : p.nombre}</b>
-        <span>{nombre} · {p.tabla ? 'empieza su turno: su conjuro cambia' : p.fin ? 'si acaba su turno dentro del área' : 'empieza su turno dentro del área'}</span>
+        <span>{nombre} · {p.tabla ? 'empieza su turno: su conjuro cambia' : p.fin ? 'si acaba su turno dentro del área' : p.pies ? `ha hecho ${p.pies} pies por dentro` : p.entra ? 'ha entrado en el área' : 'está dentro del área: al entrar o al empezar su turno'}</span>
         <span className="mesa-tv-pend-botones">
           <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 {p.tabla ? 'Tirar en su tabla' : p.salvacion ? 'Tirar salvación' : 'Tirar daño'}</button>
           <button type="button" className="btn sec peq" disabled={ocupado} onClick={() => onTirar(false)} title="Este turno no le afecta (ya lo recibió al entrar, está protegido…)">Sin efecto</button>

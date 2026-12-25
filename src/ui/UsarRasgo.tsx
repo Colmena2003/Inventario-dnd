@@ -186,7 +186,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const usar = (con: Parameters<typeof usarRasgo>[0] = eleccion) => {
     const r = usarRasgo(con, gasto && !gastaSi ? { sinGasto: true } : {});
     if (!r.ok) { avisar(r.motivo, true); return; }
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     avisar(r.texto);
     onCerrar();
   };

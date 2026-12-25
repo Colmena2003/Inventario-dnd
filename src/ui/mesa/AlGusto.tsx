@@ -4,7 +4,7 @@
 
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { misReacciones } from '../../domain/misReacciones';
-import { pasivasDe, type IdPasiva } from '../../domain/pasivas';
+import { alPulsar, pasivasDe, type IdPasiva } from '../../domain/pasivas';
 import { modoReaccion, type ModoReaccion } from '../../domain/preferencias';
 import { primerNombre } from '../../domain/reglas';
 import type { Personaje } from '../../domain/tipos';
@@ -17,7 +17,7 @@ import { iconoBg3DeNombre } from '../iconosBg3';
 import { IconoRasgo } from '../glifos';
 import { useInfoHud } from './InfoHud';
 
-const ICONO: Record<IdPasiva, string> = { 'gran-arma': 'Great Weapon Master', 'arma-pesada': 'Great Weapon Master', tirador: 'Sharpshooter All In', 'no-letal': 'Topple' };
+const ICONO: Record<IdPasiva, string> = { 'gran-arma': 'Great Weapon Master', 'arma-pesada': 'Great Weapon Master', tirador: 'Sharpshooter All In', 'golpe-fuerza': 'Flurry of Blows', 'tactica-push': 'Pushing Attack', 'tactica-sap': 'Weakening Strike', 'tactica-slow': 'Hamstring Shot', 'no-letal': 'Topple' };
 const MODOS: { id: ModoReaccion; texto: string; ayuda: string }[] = [
   { id: 'preguntar', texto: 'Preguntar', ayuda: 'Sale el aviso y tú decides' },
   { id: 'sola', texto: 'Sola', ayuda: 'Se usa en cuanto cambia el golpe, sin preguntar' },
@@ -37,7 +37,7 @@ export function Interruptores({ p }: { p: Personaje }) {
     <div className="bm-gusto" role="group" aria-label="Interruptores y reacciones">
       {pasivas.map((x) => (
         <button key={x.id} type="button" role="switch" aria-checked={x.encendida} aria-label={x.nombre} className={`bm-casilla bm-ic bm-inter ${x.encendida ? 'on' : ''}`}
-          onClick={() => guardar({ pasivas: { [x.id]: !x.encendida } })}
+          onClick={() => guardar({ pasivas: alPulsar(x) })}
           {...info(() => ({ nombre: x.nombre, categoria: x.encendida ? 'Encendido' : 'Apagado', tono: x.encendida ? 'bueno' : 'neutro', descripcion: x.texto, ayuda: `Clic: ${x.encendida ? 'apagar' : 'encender'}` }), 'arriba')}>
           <img src={iconoBg3DeNombre(ICONO[x.id]) ?? undefined} alt="" draggable={false} />
         </button>

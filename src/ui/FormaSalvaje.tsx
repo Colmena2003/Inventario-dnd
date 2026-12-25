@@ -107,7 +107,7 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
     if (!forma || motivo) return;
     const m = formaSalvaje(p.id, h.id, forma, preguntar && !gastaSi ? { sinGasto: true } : {});
     if (m) { avisar(m, true); return; }
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     avisar(`${primerNombre(p.nombre)} se transforma en ${forma.ficha.nombre}`);
     onCerrar();
   };
@@ -123,7 +123,7 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
   const curarse = (nivelEsp: number, pacto: boolean) => {
     const m = formaCurar(p.id, nivelEsp, pacto, preguntar && !gastaSi ? { sinGasto: true } : {});
     if (m) { avisar(m, true); return; }
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     onCerrar();
   };
 
@@ -137,7 +137,7 @@ export function DialogoForma({ p: p0, h: h0, onCerrar, editar }: { p: Personaje;
   const canjear = (c: CanjeForma) => {
     const m = formaCanje(p.id, c);
     if (m) { avisar(m, true); return; }
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     avisar(c.tipo === 'uso' ? 'Recuperas un uso de Forma salvaje' : `Ganas un espacio de nivel ${c.tipo === 'mago' ? 2 * c.usos : 1}`);
   };
 

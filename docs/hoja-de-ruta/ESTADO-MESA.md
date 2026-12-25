@@ -61,6 +61,254 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   la acción `musica` y la herramienta de campaña. Las listas guardadas en `party.musica` vuelven a usarse. La tira cuenta 20 botones (`mesa.css`;
   ya había entrado «dos pantallas»). La entrada de abajo, «Fuera la música», queda como historia.
 
+- **2026-12-27, ronda 67 del repaso: el daño de las criaturas según cómo peguen.** `domain/golpeTexto.ts` lee el «Hit: …» de cada
+  ataque: `danoDelGolpe` quita de la ficha lo que era con condición (goblins 2024, a dos manos), pone lo que se perdía (Death Knight,
+  Erinyes, los orcos de Gruumsh) y devuelve lo condicional, que `prepararAtaqueCriatura` suma o cambia si toca. Si el primer daño no es el
+  del texto, manda lo escrito a mano. `embestidaDe`: Charge, Pounce, Trampling Charge y las de 2024, con su daño, derribo o salvación.
+  `domain/embestida.ts`: al mover en su turno se apunta `economia.recta`, el origen del tramo recto. `danosDeRasgo`: Martial Advantage, Sneak
+  Attack (una vez por turno, `turnoHecho['extra:…']`) y Wounded Fury. A mano: el ataque adicional de Pounce y Trampling Charge, el
+  empujón de la embestida del minotauro 2014, que el Dive Attack exige ir volando, y la embestida fuera de combate. Sin SQL.
+
+- **2026-12-26 · Repaso, ronda 66: los rasgos de las criaturas.** `rasgosCriatura.ts` nuevo: lee la frase del rasgo en el texto de la ficha (`rasgosDe`, `actor.ts`; vale también para la bestia de una forma). Hacen su efecto
+  Pack Tactics (57), Blood Frenzy, Bloodied Fury y Frenzy, Wounded Fury (la ventaja), Terror Frenzy, Grappler, Poor Depth Perception, Aura of Authority y Marshal Undead 2024 (`contraObjetivo` y `prepararSalvacion`), Flyby y Agile
+  (`avisosOportunidad`), Avoidance (`evasionDe`), Absorption (daño directo, por tipos, de área y de otra criatura) y Relentless 2014. Undead Fortitude: el golpe apunta la CD en `Instancia.aguanta` y la tira la ventana del Máster
+  (`aguante.ts`, acción `aguantar-golpe`). Flyby: si nadie ha elegido velocidad, vuela quien vuela más de lo que anda. A mano: los 2d6 de más de Wounded Fury, Marshal Undead 2014 (contra expulsar), Fear of Fire y Aversion to Fire,
+  Displacement, Diabolic Ward, Reckless, Charge y Pounce, Death Burst, y las auras al empezar el turno (Stench, Fire Aura). Sin SQL.
+
+- **2026-12-26 · Repaso, ronda 65: devolver el golpe.** `devolverGolpe.ts` nuevo: `represaliasContra` (lo que recibe quien da a alguien) y `conRepresalias` (al atacar un personaje, los dados viajan en la tarjeta y
+  `trasGolpe.ts` los aplica si impacta). Efectos con `devuelve`: Fire Shield, Armor of Agathys (se va con sus PV temporales), Shadow of Moil, Death Armor, Llamas de Phlegethos y la Represalia de la magia salvaje de 2014;
+  Shadowmoor Hexer. Las criaturas que queman a quien las golpea (balor, azer, remorhaz, elemental de fuego, salamandra, pudin negro…) se leen de su texto en `disparosDe`. A mano: Animated Breath (según su forma), Holy Aura,
+  tocarlas sin atacar, el cuento del vengador del bardo y Reaper's Scream. Sin SQL.
+
+- **2026-12-26 · Repaso, ronda 64: zonas en las que no se ve.** `zonasOpacas.ts` nuevo: Darkness, Maddening Darkness, Dark Star, Hunger of Hadar, Fog Cloud, Cloudkill, Stinking
+  Cloud, Incendiary Cloud, Sleet Storm y los muros opacos tapan la vista por dentro y de lado a lado. Entra por `veA` (`visionMesa.ts`), así que vale para atacar, los ataques de oportunidad
+  y esconderse, también sin la visión de la escena encendida. Vista ciega, siempre; visión verdadera, Devil's Sight y los diablos, solo en la oscuridad mágica; `area.veDentro` para la de Eyes of the
+  Dark y Shadow Arts 2024. `conAreaDeEspacio` (`espacioMayor.ts`): el área que crece con el espacio. Shadow of Moil. A mano: las fichas de dentro se siguen viendo en la pantalla, el humo de
+  Pyrotechnics, Storm of Vengeance desde el quinto asalto y el daño de Shadow of Moil a quien te golpea. Sin SQL.
+
+- **2026-12-26 · Ronda 63 del repaso: la invisibilidad no hacía nada** (`claude/project-thread-q8ut4l`). `Invisibility`, `Greater Invisibility` y
+  `Mislead` solo dejaban una nota. Ahora ponen el estado, atado al conjuro (`lleva` y `aparte` en `efectosConjuro.ts`), y `acabarAl` (`uso.ts`)
+  lo quita solo a quien ataca o lanza; si era el último, acaba la concentración. `invisibles.ts` lee la de las criaturas y los objetos; la que
+  5etools apunta como rasgo («casts Invisibility on itself») pasa a acción en `plantilla.ts`, y el acechador invisible nace con ella. `dobles.ts`:
+  Mirror Image ante el ataque de una criatura. También Expeditious Retreat, Blade Ward 2024, Feign Death y el 1d4+1 de Time Stop.
+  A mano: Mirror Image y Blade Ward cuando ataca un personaje, Cloak of Invisibility 2014 (cuenta minutos), quitarse el anillo, el plano etéreo de
+  Blink, los ataques de Swift Quiver. Sin SQL.
+
+- **2026-12-25 · Ronda 62: Dispel Magic, Remove Curse y rasgos que solo dejaban texto.** `disipar.ts`: los dos conjuros gastaban el espacio y no hacían nada. Ahora se marca a uno y se acaban los conjuros que lleva
+  (`conjurosSobre`): solos hasta el nivel 3 o el del espacio, y los demás con su prueba contra 10 + nivel. Solo en él: a los demás les sigue. El nivel sale de la tarjeta del registro o de la ficha de quien lo
+  lanzó; si no se sabe, se dice. La prueba usa la hoja (`pruebaDeConjuro`), también en Counterspell 2014, con Improved Abjuration y Spell Breaker. `nivelEfectivo.ts`: Split Enchantment y Empowered
+  Transmutation (2024). Tactical Master, tres interruptores (`pasivas.ts`). `revela` en una opción: Hunter's Sense y Know Your Enemy 2024. Además Hidden Paths, Distant Strike, Exceptional Training, Unfailing
+  Inspiration y Tipsy Sway. A mano: acabar con el conjuro de un área o de un objeto, el turno perdido al acabar Haste, Dispel Magic como acción adicional (Spell Breaker) y Rage beyond Death. Sin SQL.
+
+- **2026-12-25 · Ronda 61: rasgos que mejoran a otro, y las tablas.** `mejorasDeRasgo.ts` (`REGLAS_MEJORA`), unos 27 rasgos de nivel 3 a 17 que solo dejaban su texto: Psionic Strike, Telekinetic Thrust y Adept,
+  Team Tactics, Ferocious Charger, Ancestral Protectors, Master of Hexes, Order's Wrath, Thunderbolt Strike, Benign Transposition… `tabla` en una opción (`rasgosAuto.ts`): lo que sale es la fila de la tabla que
+  lleva dentro el texto, y la tarjeta la enseña (Wild Magic Surge, Tales y Spirits from Beyond); con Controlled Chaos, Controlled Surge o Mystical Connection, dos tiradas que no se suman. `objetivosDeRasgo`: un
+  objetivo más en el conjuro (Reaper, Split Enchantment 2014, Moon Fire). Aparte: Death Strike ×2 (`atajosDano.ts`), Protective Bond (`proteger.ts`), Psi-Bolstered Knack (`respuestasRasgo.ts`) e Improved Armorer
+  (`hoja.ts`). `DESCRIPCION_MAX` pasa de 4000 a 6000: las dos tablas de Wild Magic Surge se cortaban, y `conSubclasesAlDia` completa las fichas ya guardadas. A mano: que otros vinculados reciban el
+  daño, la resistencia de Expansive Bond, Tactical Master y Empowered Transmutation. Sin SQL.
+
+- **2026-12-25 · Ronda 60: lo que se elige cada vez ya hace su efecto.** `efectosElegidos.ts` (`REGLAS_ELEGIDAS`, tras `REGLAS_SUBCLASE`), 18 rasgos. Salían en cartas de `opcionesUso.ts` que solo dejaban
+  texto: Cunning Strike (con Envenom Weapons), Devious Strikes, Open Hand Technique (2014 y 2024), Wild Surge y Unstable Backlash, Bolstering Magic, Infectious Fury, Blade Flourish, Rallying Surge,
+  Elemental Rebuke, Stalker's Flurry 2024, Gravity Well, Heart of the Storm, Lunar Phenomenon y Spell Breaker 2014. Y su botón solo gastaba: Moon's Inspiration (con Eventide's Splendor), Blessing of
+  Moonlight, Destructive Wrath, One with the Blade y Radiant Sun Bolt, que además es un ataque de la hoja (`ARMAS_SUBCLASE`). El Ataque furtivo se ofrece también con los dados que deja Golpe astuto
+  (`furtivoAstuto`). En el daño ya tirado (`atajosDano.ts`): Deft Strike, Destructive Wrath y Spell Bombardment; en la prueba, Magical Guidance; al recibir un golpe, Perfected Bond. Interruptor
+  «Empowered Strikes» (monje 2024): golpes sin armas de fuerza. `efectoMio`: lo que un golpe deja en quien lo da. En la ficha, las cartas ya no salen si el botón de usar tiene esas opciones.
+  **A mano:** que Golpe astuto siga a un Ataque furtivo y su kit de venenos, el 2d6 de Envenom Weapons al repetir la salvación y su resistencia, el tamaño en Trip, lo que suma el dado al empujón de
+  Mobile Flourish, +1 a la CA de los aliados en Wild Surge, los 5 puntos de Lunar Phenomenon, partir el golpe del draco (Perfected Bond), Empowered Healing, Combat Inspiration 2024 y Magical Ammunition. Sin SQL.
+
+- **2026-12-25 · Ronda 59: conjuros que se pagan con una reserva de la clase.** `conjurosPagados.ts`: Shadow Arts (2014 y Darkness de 2024), Searing Arc Strike, Empty Body (Astral Projection), War God's
+  Blessing 2024 y Eyes of the Dark 2014 dejaban su texto y un botón que solo gastaba. Ahora `conConjurosDeSubclase` pone los conjuros como innatos con su precio en el coste («2 Ki», «1 Foco», «1
+  Canalizar», «2 Hechicería») y `conjuros.ts` lo cobra (`precioDe`, `reservaParaConjuro`), también en fichas de antes. `topeDePrecio`: más ki, más nivel (disciplinas de los cuatro elementos y Searing Arc
+  Strike). Minor Illusion de los monjes de la Sombra y Darkness del hechicero de las sombras faltaban en la ficha. Psionic Sorcery (2014 y 2024) es un pago más al lanzar (`pagosDote.ts`, `psionica`), detrás
+  de los espacios. La barra y el libro dicen cuántas veces quedan.
+  **A mano:** ver dentro de esa Darkness y moverla (va en la tarjeta), que Burning Hands vaya justo tras Atacar, y volver a usar Telekinetic Master con un dado psiónico. Sin SQL.
+
+- **2026-12-25 · Ronda 58: rasgos de subclase cuyo botón solo gastaba el uso.** `efectosSubclase.ts` (`REGLAS_SUBCLASE`, tras `REGLAS_SUELTAS` en `reglaEfecto`), 18 rasgos: Invoke Duplicity
+  (con Improved Duplicity y Trickster's Transposition), Twilight Sanctuary, Elemental Smite, Knowledge of the Ages, Guarded Mind, Elemental Affinity 2014, Wind Soul, Universal Speech, Telepathic
+  Speech, Awakened Mind 2024, Cloak of Shadows 2024, Inspiring Movement, Hold the Line, Aura of Conquest, Smite of Protection, Deflecting Shroud, Power Surge y Modify Magic 2024. `mediaCobertura.ts`:
+  Twilight Shroud, Fortified Position y Smite of Protection dan media cobertura en `apuntar.ts` (no se suma a la de un muro) y +2 a salv. DES como aura. Land's Stride quita el terreno difícil
+  pintado y el de otras criaturas (`dificilDe`), no el de los conjuros. Una opción con `coste: 0` ya no dice «gasta 1 uso».
+  **A mano:** dónde está el duplicado (no tiene ficha), lanzar conjuros desde él, el turno en que se reparte el santuario, la prueba para soltarse del Dao, el aliado de Inspiring Movement, ganar
+  oleadas de Power Surge, la ventaja contra plantas de Land's Stride y la competencia con herramientas de Knowledge of the Ages.
+  **Vistos y sin hacer:** Radiant Sun Bolt, el daño de fuerza de Empowered Strikes y Exceptional
+  Training, Envenom Weapons y Moon's Inspiration. Sin SQL.
+
+- **2026-12-25 · Ronda 57: textos del compendio con el libro en el sitio del nombre.** `una()` (`scripts/5etools/texto.ts`) leía mal qué parte de `{@classFeature}`,
+  `{@subclassFeature}` y `{@card}` es el texto: 14 rasgos de 2024 decían «EFA», «RHW», «FRHoF» o «XPHB» y las dos barajas (Deck of Wonder, Deck of Many More Things) no nombraban
+  sus cartas. Corregido el importador y, en los JSON, **solo** esos textos, el de Smoke Grenade y el requisito de Druidic y Blessed Warrior. Los personajes ya creados lo leen bien con
+  `textoReparado.ts`. Trinquete en `datos.test.ts`.
+  **Ojo al regenerar:** volver a escribir `hechizos`, `objetos`, `magicos` y `razas` enteros hoy cambia cientos de campos que no tocan: Prayer of Healing 2024 volvería a 6 objetivos con
+  modificador (`curado2024.ts` no le gana a `lanzamientos.ts`), las linternas mágicas saldrían con icono de espada y volvería la nota «Sabe Común» a las razas. Comparar antes de guardar. Sin SQL.
+
+- **2026-12-25 · Ronda 56: choques entre los PR 209 a 212 y los rasgos.** `puedeRitual` dejaba sin ritual a Pact of the Chain (2014) y Strixhaven Mascot:
+  arreglado por el origen del conjuro. Los que dicen «only as a ritual» se leen de la frase (`soloRitualDeFrase`, `conjurosSubclase.ts`) y llevan `soloRitual`: Spirit Seeker,
+  Spirit Walker, Animal Speaker, Nature Speaker y Knightly Envoy, que no daban ningún conjuro. Ritual Caster (2014) y Book of Ancient Secrets ya no ofrecen espacios.
+  `percibeInvisible` (`visionMesa.ts`): vista ciega, visión verdadera y Ver invisibilidad valen en `leVe` y quitan la desventaja contra un invisible. Pruebas: `rituales.test.ts` y
+  `percibir.test.ts`. A mano: la ventaja de quien ataca siendo invisible no se quita sola si su objetivo lo percibe. Sin SQL.
+
+- **2026-12-25 · Ronda 55: rasgos siempre puestos que la app no aplicaba.** Comparada la ficha con y sin cada rasgo a nivel 20. Hacen ya su
+  efecto 19 (prueba: `pasivasSueltas.test.ts`). Overchannel (2014 y 2024) es botón de la barra: el próximo conjuro de nivel 1 a 5 sale al máximo y
+  cobra su daño desde la segunda vez (`sobrecanalizar.ts`); en un conjuro de ataque también se ofrece en la tirada de daño, y ahí el daño que cuesta se
+  tira a mano. Solos: Silver Tongue, Ear for Deceit (2014), Inescapable Destruction, Grave Power, Grave Touched (2024), Song of Rest (2014),
+  Hunter's Rime (2024), Grasping Tentacles, Mighty Summoner, Fancy Footwork (2014), Leading Evasion (2024). Al atacar: Unerring Accuracy y Eye for Weakness (2014).
+  Botones sin coste: Tactical Shift, Instinctive Pounce, Relentless Avenger, Rallying Cry y Drunken Technique. La app no comprueba que vayan con lo
+  suyo (Second Wind, Furia, el ataque de oportunidad, la Ráfaga), que el conjuro de Overchannel sea de mago, ni que una criatura invocada con Mighty
+  Summoner golpee como mágica. A mano: Improved Warding Flare, Dread Incarnate, Envenom Weapons, Bestial Fury, Magical Inspiration, Order's Wrath,
+  Thunderbolt Strike, Guardian Spirit, Empowered Transmutation, Spellfire Burst. Arreglo: el rótulo «¡Crítico!» o «Pifia» sobre el objetivo no salía
+  con conjuros de ataque (`GolpesPv.tsx`); hacía fallar a veces la e2e `mesa-objetivos`. Sin SQL.
+
+**2026-12-25 · Siete reglas de combate revisadas** (`cofre/reglas-combate`, sin SQL; pruebas en `reglasCombate.test.ts`)
+- **Crítico a 0 PV = dos fallos:** el daño lleva `critico` desde el ataque de criatura (`danosDe`/`esCritico`, `ventanaRespuesta.ts`) y desde la tirada de daño de un personaje (`danoCritico`, `aplicar.ts`) hasta `recibirDano`.
+- **Inconsciente cae derribado** y sigue así al despertar (`conDerribado`, `condiciones.ts`); `contraObjetivo` trata al inconsciente como derribado aunque nadie lo marque.
+- **Sorpresa 2014:** sin reacción hasta que pase su puesto en la primera ronda (`sorprendidoSinReaccion`, `economia.ts`: el máximo de reacciones es 0).
+- **Iniciativa de criaturas:** desventaja por lo que estorba a las pruebas (envenenado, asustado, agotamiento 2014) y −2 por nivel de agotamiento 2024 (`bonoIniciativa`).
+- **Regeneración a 0 PV:** el trol no se salta su turno (`regeneraACero`, `iniciativa.ts`).
+- **Un solo bando:** `hostiles` sale de `afiliacionDe` (`hudMesa.ts`, `delLadoDeLaParty`): los «no agresivos» y lo invocado pelean con la party.
+- **«Que te vea»:** `leVe` (`visionMesa.ts`) en los avisos de oportunidad, en `puedeAtaqueOportunidad` y en la desventaja por enemigo pegado.
+
+**2026-12-26 · Conjuros que un rasgo deja lanzar gratis** (repaso general, ronda 54, sin SQL)
+- `conjurosDeFrase` solo entendía «una vez» o «dos veces» y solo si la frase decía «always prepared». Lo demás va en `conjurosGratis.ts`, con sus veces y su descanso, y sube con el nivel y la característica (`ajustarUsosPorNivel`).
+- **Con espacios o gratis:** Misty Wanderer, Steps of the Fey, Star Map (2014 y 2024), Mapping Magic, Grasping Tentacles, Phantasmal Creatures (sin espacio, la criatura sale con la mitad de PV), Natural Recovery 2024 y Conjuros insignia.
+- **Solo con los usos del rasgo** (conjuro aparte, `innato`): Restorative Reagents, Chemical Mastery, Superior Atlas, Refined Reanimation, Voice of Death, Telekinetic Master 2014, Shapechanger 2014, Consult the Spirits y Walker in Dreams (un uso para todos).
+- **Arreglado:** Hunter's Mark del explorador de 2024 se quedaba en 2 usos; son 3, 4, 5 y 6 a los niveles 5, 9, 13 y 17.
+- Fey Reinforcements trae a su feérico, con o sin concentración, como Dragon Companion.
+- **A mano:** Mantle of Majesty, Ethereal Step, Bewitching Magic, Dispelling Recovery, Mind Magic, Divine Intervention 2024, Waxing and Waning y el Suggestion de Read Thoughts; Shapechanger 2014 no limita la bestia a VD 1.
+
+**2026-12-26 · El daño que un rasgo suma al golpe** (repaso general, ronda 53, sin SQL)
+- **Salen en la tarjeta del golpe** («+ 1d8 radiante», `golpesDeRasgo.ts`): Divine Strike (los 9 dominios de 2014), Blessed Strikes (2014 y 2024), Elemental Fury, Divine Fury (2014 y 2024), Frenzy 2024, Dreadful Strikes (2014 y 2024), Frigid Explorer, Genie's Wrath, Dread Ambusher 2014, Circle of Mortality 2024, Ancient Might, Body of the Astral Self, Elemental Epitome, Assassinate 2024 y Grave Touched. Lifedrinker de 2014 suma siempre con el arma del pacto.
+- **Una vez por turno de verdad:** al sumarlo en combate deja su marca y no se vuelve a ofrecer (`marcasDeExtras`); también el Ataque furtivo, Colossus Slayer y los demás. Si el tipo se elige, se suma uno (`grupo`).
+- **Arreglado:** los daños de marca que se eligen (Favored Foe) no se ofrecían nunca. Con ellos van Slayer's Prey y Planar Warrior.
+- **En la barra y con efecto:** Brutal Strike (los cuatro efectos y 2d10 al 17), Arcane Jolt (4d6 al 15), Gathered Swarm con Mighty Swarm, Elemental Cleaver (2d6 al 14) y Arms of the Astral Self, que no dejaba su estado. Antes estaban fijos en `opcionesUso.ts`, sin crecer con el nivel.
+- **Furia:** alcance de Giant's Havoc y Demiurgic Colossus, y su bono al lanzar; Battering Roots; Mindless Rage; Fanatical Focus; PV temporales de Vitality of the Tree y Reckless Abandon. Además, Chemical Mastery y los PV temporales de Restorative Reagents.
+- **A mano:** Blessed Strikes de 2014 y Circle of Mortality con conjuros, el tipo de daño del arma imbuida, el segundo efecto de Brutal Strike al 17, Life-Giving Force, Instinctive Pounce y el daño doble de Death Strike.
+
+**2026-12-26 · Rasgos que solo dejaban su texto** (repaso general, ronda 52, sin SQL)
+- De 567 rasgos de clase con botón a nivel 20, 168 decían «deja su texto en el registro». Quedan unos 75: los que piden hablar con el Máster (telepatía, detectar, ilusiones) y los de «a mano».
+- **En la barra y con efecto** (`efectosSueltos.ts`): Experimental Elixir, The Third Eye, Spirit Totem, Strength of the Grave y Power of Shadow, Soul of Artifice, Insightful Fighting, Eye for Detail, Fast Hands, Tempestuous Magic, Skirmisher, Wings Unfurled, Adjust Density, Blessing of the Forge, Clockwork Cavalcade, Telekinetic Movement, Master Transmuter, Frenzy de 2014 y Arcane Charge.
+- **En los botones comunes:** Vanish (esconderse) y Master of Tactics (ayudar, a 30 pies). **En la tarjeta de la tirada:** Countercharm de 2024, Chronal Shift y Restore Balance.
+- `furtivo.ts`: Rakish Audacity, la marca de Insightful Fighting, y las criaturas de la party cuentan como aliadas.
+- `lemaDeRasgo` (`misReacciones.ts`): lo que la app ofrece sola dice qué hace. El ataque de War Priest de 2024 se leía mal y gastaba la acción.
+- **A mano:** maldiciones y agotamiento de Master Transmuter, el d20 de Engaño contra Insightful Fighting, las curas del unicornio, el agotamiento al acabar Frenzy, Hunter's Sense y Know Your Enemy (el jugador no recibe las defensas del enemigo), Arcane Armor, Weapon Bond, Lunar Empowerment.
+- `captura-barra.ts`: `--ligero`.
+
+**2026-12-26 · El segundo ataque de Cleave y de Horde Breaker** (repaso general, ronda 51, sin SQL)
+- `otroAtaque.ts`: con el primero resuelto, `siguePaso.ts` ofrece otro contra cada enemigo a 5 pies de él y a su alcance. No gasta nada; `Economia.otros` apunta que ya se hizo este turno. El daño de Cleave va sin el modificador positivo (`RefAtaque.sinMod`).
+- Solo en combate, en su turno y con las fichas en el mapa. Con el gasto de acciones sin automatizar, la app no recuerda que ya se usó.
+- `captura-barra.ts`: `--lobo2 x,y`, maestrías en `--rasgos` («Greataxe (Cleave)») y esperas en `--clic` («4000ms»).
+
+**2026-12-26 · Opciones de subclase que no hacían nada** (repaso general, rondas 49 y 50, sin SQL)
+- La opción elegida se guarda como «Título: Opción» (`REGLAS_TEXTO`), y muchas eran solo texto. Ahora: pasivas en `pasivasNivel.ts`, botones en `opcionesSubclase.ts`, lo que depende del mapa en `opcionesMapa.ts`.
+- **Hace su efecto:** tótem 2014 (oso, alce, águila, lobo; oso de carga; oso y águila de nivel 14), Aspect of the Wilds 2024, Storm Soul (mar), Shielding Storm, cazador en las dos ediciones (Colossus Slayer, Escape the Horde, Multiattack Defense; Steel Will y Evasion de 2014).
+- **En la barra:** Rage of the Wilds, Power of the Wilds y Rage of the Gods (2024), que se tomaban por la Furia y gastaban sus usos; Storm Aura y Raging Storm; el águila de nivel 3 y el alce, el tigre y el lobo de nivel 14; Superior Hunter's Prey (2024).
+- `EfectoTemporal.mientras`: un efecto que se va cuando acaba otro del mismo personaje (`acabarLoQueDepende`).
+- **Nota:** el salto del tigre, la vista del águila, el «Grande o menor» al derribar. **A mano:** las dos competencias del Aspecto de la bestia: tigre.
+- Ronda 49: la muestra de un rasgo homebrew empieza en el nivel del personaje, y letra y botones del editor de personaje y del taller de criaturas.
+
+**2026-12-26 · Otros 19 objetos mágicos** (repaso general, ronda 47, sin SQL)
+- En `TABLA` de `pasivasObjeto.ts`: daño de más a un botón (Staff of Striking y el de Devlin, Bloodaxe, Corpse Slayer, Lightbringer, Woodcutter's Axe, Waythe, las dos Backbiting), al sacar un 20 (Fane-Eater, Vicious +1), iniciativa (Weapon of Warning 2024, Scorpion Armor), ventajas y defensas (Dragonguard, Mind Carapace, Obsidian Flint, Bracers of Celerity, Amulet of Protection from Turning) y el aviso de Mage Breaker.
+- Periapt of Wound Closure: `tirarDadosGolpe` cura el doble; en 2024 una salvación de muerte fallida cuenta como un 10. En 2014, estabilizarse al empezar el turno queda en nota.
+- Ronda 48: cada carga del bastón es un botón de 1d6 (hasta tres, las que le queden) y se resta al tirar el daño (`CONDICION_CARGA`, `idCargasGolpe`).
+- A mano: el Sigilo de Scorpion Armor y Serpent Scale (sus datos no traen la armadura), Defender, Moonblade, escoba y alfombra voladoras, munición de Slaying.
+
+**2026-12-26 · Arcane Vigor, mithral y cota élfica** (repaso general, ronda 46, sin SQL)
+- `dadosVitales.ts`: Arcane Vigor (2024) se lanza con un dado de golpe o con todos los que deje el espacio, cura con el modificador y los gasta, del más grande al más pequeño. Sin dados, lo dice y no gasta el espacio.
+- `datosArmadura` (`pasivasObjeto.ts`): el mithral quita la desventaja en Sigilo y la Fuerza mínima, también en armaduras ya guardadas. `vaSinCompetencia`: Elven Chain de 2014.
+- Sigue a mano: elegir un número intermedio de dados con espacios altos, y el dado de golpe del aliado en Wither and Bloom.
+
+**2026-12-26 · El daño que espera a las salvaciones, y repaso del creador** (repaso general, ronda 45, sin SQL)
+- «Tirar el daño» sobre la barra caducaba a los 3 minutos de lanzar, aunque aún faltaran salvaciones: con salvación dura 15 (`VIGENCIA_ESPERA`).
+- Creador: nombres largos en dos líneas, enlace a la clase en Conjuros sin clase, y el Resumen ya no enseña un «1» suelto.
+- Recorridos a mano el creador (Mago 2024, Clérigo 2014) y la subida de nivel buscando botones que se mueven: ninguno.
+
+**2026-12-26 · Botones que se movían al pulsarlos** (repaso general, ronda 44, sin SQL)
+- **Bandeja de dados:** «Tirar» salía al elegir el primer dado y la bandeja, anclada abajo, crecía: dos clics en el d20 daban 1d20 + 1d100. Ahora está
+  siempre, abajo del todo y pegado (`.dados-tirar`). En móvil apaisado medía 20 px de alto: su tope era un porcentaje del botón redondo, no del lienzo (`--alto`).
+- `e2e/mesa-movil.e2e.ts` daba la tira de 20 px por buena: ahora pide alto, «Tirar» a la vista y que la fila no se mueva al pulsarla.
+- **Encuentros y Criaturas:** `useBuscarCompendio` congela la lista de cada búsqueda y la traída se queda en su fila, con cuántas van; el buscador de un
+  encuentro va encima de las que ya lleva. **Despensa:** los botones de saciedad, arriba de la fila.
+- Un `title` que solo son indicaciones («Clic: añadir…») salía dos veces en su ficha (`fichaDeTitulo`).
+
+**2026-12-26 · La Mesa en el móvil y el daño que lanza el Máster** (repaso general, ronda 43, sin SQL)
+- Al Máster no le salía «Tirar el daño» sobre la barra si lanzaba por un personaje o repetía un área suya: solo en el registro. `marcarLanzado`
+  (`store/ataquesPropios.ts`) apunta también conjuros, rasgos y áreas.
+- **Registro:** lo que se abre solo tras lanzar o usar algo pasa por `chat.ensenar()`, que en la Mesa de un móvil no lo abre (ocupaba toda la pantalla).
+- Móvil en vertical: los iconos de estado iban encima del botón de la acción; ahora, en su fila. La tira de lanzar se apilaba en tres pisos en
+  tableta. Avisos y cartel del área, por debajo de la iniciativa y de los mandos del Máster.
+- Mirados sin fallos, en vertical y apaisado, los cajones del Máster (pinceles, escenas, criaturas, botín, más, vista y ajustes). Con Chromium a esos tamaños, no con un teléfono.
+
+**2026-12-26 · Cuatro conjuros que se resolvían a mano** (repaso general, ronda 42, sin SQL)
+- **Melf's Acid Arrow** ofrece la mitad del daño al fallar (`falloMitad`), con lo que suba el espacio. **Goodberry** deja diez bayas con su botón (acción en 2014,
+  adicional en 2024). **Guardian of Faith** tiene su zona: avisa a los enemigos que se acercan a 10 pies (y en 2024, a los que empiezan ahí su turno).
+  **Power Word Fortify** reparte los 120 PV temporales a partes iguales entre los elegidos (`reparte`).
+- Un daño sin dados ya no espera a la mesa de dados (`lanzarDados`): tardaba hasta 15 segundos.
+- A mano: quitar al guardián cuando sume 60 de daño, repartir Fortify de otra forma, y Ray of Enfeeblement (restar un dado al daño no está en el motor).
+
+**2026-12-26 · Áreas que solo salvan una vez** (repaso general, ronda 41, sin SQL)
+- Hypnotic Pattern, Faerie Fire, Entangle, Confusion, Slow, Weird, Fear y otros (las dos ediciones) pedían otra salvación al empezar cada turno dentro de su área,
+  aunque su texto no lo dice. Ahora su área lleva `cuando: 'mano'` (`seRepite`, `areasMesa.ts`): no avisa sola, pero su icono sigue dejando «Tirar para los de
+  dentro» (sirve para hacer estallar Delayed Blast Fireball). Los conjuros caseros siguen como estaban: su texto no se puede leer.
+
+**2026-12-26 · Áreas que esperan y la explosión de Ice Knife** (repaso general, ronda 40, sin SQL)
+- Los conjuros cuyo texto solo da a quien entra o empieza (o acaba) el turno dentro no tocan a nadie al ponerlos en combate (`esperaDentro`, `areasMesa.ts`; la
+  lista, en `areaEspera.test.ts`). Fuera de combate no hay turnos: siguen tirando al lanzarlos. Las emanaciones de 2024 se quedan como estaban: su texto no
+  dice si aparecer sobre alguien es «entrar» en su casilla.
+- **Ice Knife** (las dos ediciones): 1d10 si impacta y, siempre, 2d6 de frío con salvación de DES al objetivo y a quien tenga a 5 pies (`explota`, `efectosConjuro.ts`).
+- Diez conjuros de área sin plantilla ya la tienen (`areaSuelta`, `alcances.ts`): el compendio no leía su forma de decirlo.
+- Lo que sale de quien lanza nunca le pilla a él (`AreaMesa.tsx`); los de «each creature of your choice» dejan fuera a los suyos, como Spirit Guardians
+  (`designaInafectados`). Incluir a un aliado a propósito, a mano.
+- A mano: Fire Storm y Grave Ground (sus cubos se colocan sueltos), y la explosión de Thunder Step.
+
+**2026-12-25 · Shillelagh, Grease y textos al día** (repaso general, ronda 39, sin SQL)
+- **Shillelagh** cambia el arma en la ficha y en la barra (`garroteDe`, `trucosArma.ts`): clava o bastón, 1d8 (2024: 1d10, 1d12 y 2d6 a los niveles 5, 11 y 17)
+  y la característica de conjuros si es mejor que la Fuerza; la del propio truco si lo da una dote o una raza. El arma se elige sola: la de la mano principal.
+- **Grease**, en 2014 y 2024: terreno difícil, y quien falla (al ponerla, al entrar o al acabar su turno) cae derribado. Antes solo lo decía el texto.
+- Cloud of Daggers, Moonbeam, Cloudkill, Incendiary Cloud, Thunderwave, Thorn Whip, Witch Bolt, Warding Bond y Heat Metal decían que había que hacer a mano lo que
+  la app ya hacía; ahora dicen solo lo que queda (mover el área).
+- Un cuadrado o un cubo se encaja con sus lados en las líneas (`aRejilla`): la ronda 37 dejaba centrarlo en una casilla y uno de 10 pies pillaba 3 × 3.
+- A mano: que el daño de Shillelagh sea de fuerza (2024), y que acabe al soltar el arma.
+
+**2026-12-25 · Áreas lanzadas sin nadie dentro** (repaso general, ronda 38, sin SQL)
+- Un conjuro cuya área se queda en el mapa (Spirit Guardians, Moonbeam…) ya no pide «tirar su daño» si al lanzarlo no hay nadie dentro: a quien entre le sale
+  su aviso, y fuera de combate está «Tirar para los de dentro» en su icono. Los instantáneos y los que se lanzan sin mapa siguen como estaban.
+
+**2026-12-25 · Avisos de área con un toque y terreno difícil limpio** (repaso general, rondas 36 y 37, sin SQL)
+- «Tirar salvación» y «Tirar daño» del aviso de un área ponían su tarjeta y pedían otro toque para lo mismo. Ahora tiran a la primera (`alSalir` en
+  `BotonPendiente` y `TarjetaPaso`). Si hay algo que decidir antes (Absorber elementos), espera como hasta ahora. El daño tras una salvación sigue con su botón.
+- Un área que se pone suelta (esfera, cilindro, cubo) se encaja en el centro o la esquina de una casilla (`plantillaDe`): antes quedaba donde cayera el puntero y
+  pillaba una casilla de más por un lado y no por el otro.
+- El terreno difícil se dibuja como una sola mancha con borde solo por fuera (`trazadoZonas`), sin una raya por fila ni doble rayado donde se pisan dos zonas.
+
+**2026-12-25 · Áreas que se mueven encima de alguien** (repaso general, ronda 35, sin SQL)
+- Los conjuros que dicen «whenever the Emanation enters a creature's space» o parecido (12 de 2024 y Whirlwind de 2014, `tocaAlLlegar`) avisan a quien les cae
+  encima: al andar quien los lleva (Spirit Guardians, por cada casilla del camino) o al moverlos por el mapa (Moonbeam, donde acaban: el camino no se cuenta).
+  Una vez por turno, y no a quien ya le tocó al lanzarlo en ese turno. Se apunta en el área (`AreaEnMapa.barrido`): quien la mueve solo puede escribir en lo suyo.
+- El asa de un área que va con quien la lanza está en su borde de arriba: en el centro tapaba su ficha y no se podía agarrar para andar.
+
+**2026-12-25 · Entrar y andar por un área** (repaso general, ronda 34, sin SQL)
+- Módulo nuevo `domain/pisadas.ts`: al mover una ficha en combate apunta en quien se mueve (`turnoHecho`: `entra:` y `pies:`) las áreas que pisa por el camino.
+  Va en el actor y no en su ficha del mapa porque el servidor solo deja a un jugador cambiar el sitio de esta. Teletransportarse no pisa nada.
+- **Spike Growth** (2014 y 2024) hacía 2d4 a los de dentro al lanzarlo y otra vez al empezar su turno, sin moverse. Ahora no hace nada quieto: cobra 2d4 por
+  cada 5 pies que se anda dentro (`ReglaConjuro.porPies`), de una vez y sumado, y también a quien empujan. Es terreno difícil.
+- Quien **cruza** un área que dice «enters the area» (Moonbeam, Web, Cloudkill, Insect Plague, Spirit Guardians… `tocaAlEntrar`) recibe el aviso aunque acabe fuera,
+  una vez por turno, y también a quien meten en ella fuera de su turno. Abrojos, bolas, trampa de caza y Snare avisan solos al pisarlos.
+- A mano: notar los pinchos camuflados. Las áreas puestas antes de este cambio siguen como estaban.
+
+**2026-12-25 · Healer's Kit, abrojos, bolas y trampa de caza** (repaso general, ronda 33, sin SQL)
+- `domain/consumibles.ts`: el Healer's Kit estabiliza y gasta uno de sus diez usos (los de la unidad abierta van en `cargas`; `usosQueQuedan`). En quien no
+  está a 0 PV avisa y no gasta. Caltrops, Ball Bearings y Hunting Trap, en 2014 y 2024, dejan su área puesta (`soloAlEntrar`, `AreaEnMapa.cuando: 'entrar'`):
+  no le pasa nada a nadie al ponerla ni al empezar el turno dentro.
+- Un daño fijo sin dados (los abrojos: 1) ya se puede tirar en lo que se lanza (`prepararTiradaHab`, `prepararDanoConjuro`).
+- **A mano:** al entrar alguien hay que pulsar el área («Tirar para los de dentro»), también en los conjuros; ir a mitad de velocidad para no salvar (2014);
+  el 1 de daño por cada intento fallido de soltarse de la trampa; recoger la trampa o los abrojos. Atar con Manacles, Rope o Chain sigue siendo texto.
+
+**2026-12-25 · La Mesa en un móvil apaisado** (repaso general, ronda 32, sin SQL)
+- A 844 × 390 el lienzo compacto se encogía al 54 % y la barra, en dos filas, ocupaba el 31 % del alto. Ahora el diseño baja hasta 560 de alto
+  (`ALTO_APAISADO`, `ui/lienzo.ts`: 70 %) y, con `esApaisado`, la Mesa lleva la clase `.apaisada`: barra en una fila (`altoBarra(…, unaFila)`, 20 % del alto).
+- En `.apaisada`: registro a todo el alto y sus herramientas juntas, la iniciativa y el paso siguiente se corren con el registro abierto, el total de
+  los dados a un lado, la bandeja de dados en dos columnas y la ficha a tamaño legible (arrastrando, como en vertical).
+- El candado y las filas de la barra no salen, igual que en vertical. Tableta y vertical, sin cambios.
+- Prueba: `e2e/mesa-movil.e2e.ts` (móvil apaisado). **Sin mirar:** un móvil de verdad; las pantallas completas del Máster (Bestiario, Recursos) en apaisado.
+
 - **2026-12-25, repaso general, ronda 31: objetos mágicos que solo eran texto.** Sin SQL.
   - De 1783 fichas, 597 no aplicaban nada. Repasadas las de los manuales, Tasha, Xanathar y Fizban con algo fijo: 40 van en `pasivasObjeto.ts`, por nombre. Lo que
     el objeto ya lleve manda, y no se guarda nada en él.
@@ -356,7 +604,7 @@ Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es bot�
   leía); el menú de una escena no se sale; la bandeja de dados, encima del registro; la iniciativa, en dos filas; las herramientas del Máster
   empiezan tras su barra y acaban antes de la pestaña del registro. Todo al final de `mesa.css`.
 - **Diario:** el botón de los dados tapaba «Guardar».
-- Prueba: `e2e/mesa-movil.e2e.ts`. Sin mirar: los pasos de dentro del asistente en un móvil y el móvil apaisado.
+- Prueba: `e2e/mesa-movil.e2e.ts`. Sin mirar: los pasos de dentro del asistente en un móvil.
 
 **2026-12-22 · Fuera el «±» y repaso de fallos visuales** (rama `claude/project-thread-bdfyt0`, sin SQL). Encargo de la dueña.
 - **«±»:** quitado de las tarjetas (`AjustarTirada.tsx` pasa a `AtajosTirada.tsx`, solo los atajos de rasgos, en su fila). La acción

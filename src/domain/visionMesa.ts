@@ -5,8 +5,14 @@
 import { casillasDe, fichaALaVista, fichaDeActor, fichasConActor, type Ficha } from './fichas';
 import { escena as escenaPorId, type Escena } from './escenas';
 import { dentroDePoligono, tramoBloqueado, type Caja, type Punto } from './muros';
-import { campoDeVision, conLuzMovida, fichaVista, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
+import { piesEntre } from './pasivasClase';
+import { campoDeVision, conLuzMovida, fichaVista, sentidosDe, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
 import type { Estado } from './tipos';
+import { actorDe } from './actor';
+import { efectosCondiciones } from './condiciones';
+import { escondido } from './economia';
+import { edicionDeActor } from './ediciones';
+import { zonaQueTapa } from './zonasOpacas';
 
 /** Lo que el motor necesita de la escena, si tiene la visión encendida (null: apagada, se ve todo el mapa). */
 export function visionDe(x: Escena | undefined): EscenaVision | null {
@@ -55,6 +61,7 @@ export function veA(e: Estado, observadorId: string, objetivoId: string, escenaI
   for (const id of escenas) {
     const yo = fichaDeActor(e, id, observadorId), el = fichaDeActor(e, id, objetivoId);
     if (!yo || !el) continue;
+    if (zonaQueTapa(e, yo, el)) return false;
     const x = escenaPorId(e, id);
     const ev = visionDe(x);
     if (!ev) return null;
@@ -67,6 +74,52 @@ export function veA(e: Estado, observadorId: string, objetivoId: string, escenaI
     return fichaVista(campo, ev, el, casillasDe(e, el), !el.altura);
   }
   return null;
+}
+
+/** A cuántos pies están en el mapa; 0 si no están los dos. */
+function piesEnMapa(e: Estado, observadorId: string, objetivoId: string, escenaId?: string): number {
+  const escenas = escenaId ? [escenaId] : (e.fichas ?? []).filter((f) => f.actorId === observadorId).map((f) => f.escenaId);
+  const par = escenas.map((id) => [fichaDeActor(e, id, observadorId), fichaDeActor(e, id, objetivoId)] as const).find(([a, b]) => a && b);
+  return par ? piesEntre(e, par[0]!, par[1]!) : 0;
+}
+
+/** Si a esa distancia le valen la vista ciega o la visión verdadera: ni lo invisible ni las ilusiones le engañan. */
+export function sentidoSinOjos(e: Estado, observadorId: string, objetivoId: string, escenaId?: string): 'ciega' | 'verdadera' | null {
+  const pies = piesEnMapa(e, observadorId, objetivoId, escenaId), s = sentidosDe(e, observadorId);
+  return s.ciega && pies <= s.ciega ? 'ciega' : s.verdadera && pies <= s.verdadera ? 'verdadera' : null;
+}
+
+/**
+ * Con qué lo percibe aunque sea invisible: vista ciega («can perceive its surroundings without relying on sight»; también
+ * estando cegado), visión verdadera («see invisible creatures and objects») o el conjuro Ver invisibilidad. Con su alcance,
+ * si los dos están en el mapa. Vacío si con nada.
+ */
+export function percibeInvisible(e: Estado, observadorId: string, objetivoId: string, escenaId?: string): 'ciega' | 'ojos' | null {
+  const sentido = sentidoSinOjos(e, observadorId, objetivoId, escenaId);
+  if (sentido) return sentido === 'ciega' ? 'ciega' : 'ojos';
+  const pies = piesEnMapa(e, observadorId, objetivoId, escenaId);
+  // See Invisibility, y los rasgos que lo dicen en su efecto («Ve lo invisible a 10 pies»)
+  const ve = actorDe(e, observadorId)?.efectos.some((ef) => /^see invisibility$/i.test(ef.nombre)
+    || ef.modificadores.some((m) => { const x = m.objetivo === 'nota' && /^ve lo invisible(?: a (\d+) pies)?/i.exec(m.texto ?? ''); return !!x && (!x[1] || pies <= Number(x[1])); }));
+  return ve ? 'ojos' : null;
+}
+
+/**
+ * [5e] ¿Puede `observador` ver a `objetivo`? No, si está cegado, si el otro es invisible (y nada lo perfila, como Fuego
+ * feérico, ni lo percibe con otro sentido: `percibeInvisible`), si el otro está escondido o, con la visión de la escena encendida, si sus ojos no le alcanzan (`mapa`:
+ * false para no mirar las posiciones, cuando una de las dos ya ha cambiado). Para lo que pide «una criatura que ves»:
+ * el ataque de oportunidad, el enemigo pegado que estorba un ataque a distancia.
+ */
+export function leVe(e: Estado, observadorId: string, objetivoId: string, o: { escenaId?: string; mapa?: boolean } = {}): boolean {
+  if (observadorId === objetivoId) return true;
+  const yo = actorDe(e, observadorId), el = actorDe(e, objetivoId);
+  if (!yo || !el) return true;
+  const nota = percibeInvisible(e, observadorId, objetivoId, o.escenaId);
+  if (nota !== 'ciega' && efectosCondiciones(yo, edicionDeActor(e, observadorId), yo.inmuneCondiciones).activas.includes('cegado')) return false;
+  const perfilado = el.efectos.some((ef) => ef.contra?.sinInvisible);
+  if (!perfilado && !nota && efectosCondiciones(el, edicionDeActor(e, objetivoId), el.inmuneCondiciones).activas.includes('invisible')) return false;
+  if (escondido(e, objetivoId)) return false;
+  return o.mapa === false || veA(e, observadorId, objetivoId, o.escenaId) !== false;
 }
 
 /**

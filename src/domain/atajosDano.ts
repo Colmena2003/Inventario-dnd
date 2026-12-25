@@ -3,14 +3,17 @@
 // atajos (atajosTirada.ts), mientras el daño no se haya aplicado. Lo de una vez por turno deja su marca (`marcaUsado`).
 
 import { tipoDano } from './actor';
-import type { Atajo, ContextoTirada, GastoAtajo } from './atajosTirada';
-import { carasDe, parteDeCadaDado, type Seleccion, type TipoDado } from './dados';
+import { conPuntos, nivelClase, PUNTOS_KI, type Atajo, type ContextoTirada, type GastoAtajo } from './atajosTirada';
+import { usosCanalizar } from './conjurosPagados';
+import { carasDe, parteDeCadaDado, total, type Seleccion, type TipoDado } from './dados';
+import { dadoMonje } from './desarmado';
 import { conTurno } from './duracionTurno';
 import { edicionPj } from './ediciones';
 import { enTurnoDeCombate } from './economia';
 import { hoja } from './hoja';
 import { ESTE_TURNO, marcaUsado } from './piezasRasgo';
 import { bonoCompetencia, nivelTotal } from './reglas';
+import { sobrecanalizar } from './sobrecanalizar';
 import { norm } from './texto';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 
@@ -46,23 +49,46 @@ function leerDano(e: Estado, p: Personaje, c: ContextoTirada): Dano | null {
 export const cambiaDano = (h: Pick<HabilidadPj, 'nombre' | 'tipo'>): boolean =>
   h.tipo === 'dote' && /^(?:piercer|savage attacker|orcish fury|zhentarim ruffian|arcane overload|boon of (?:exquisite radiance|poison mastery|erupting spellpower))$/.test(norm(h.nombre));
 
+/** Overchannel en un conjuro de ataque, ya tirado su daño. Si le cuesta daño, ese lo tira quien juega. */
+function sobrecanaliza(e: Estado, p: Personaje, c: ContextoTirada, h: HabilidadPj, partes: Dano['partes']): Atajo[] {
+  const fuente = norm((c.t.motivo ?? '').split(' · ')[0]);
+  const x = e.registro?.find((y) => y.tipo === 'lanzamiento' && y.quien === p.id && norm(y.lanzamiento.nombre) === fuente);
+  const nivel = x?.tipo === 'lanzamiento' ? x.lanzamiento.nivel : 0;
+  const paga = x && sobrecanalizar(p, nivel, (x.tipo === 'lanzamiento' && x.lanzamiento.lanzamientoId) || x.id);
+  if (!paga) return [];
+  const cada = partes.filter((y) => y.dados.length).map((y) => ({ i: y.i, n: y.dados.reduce((n, z) => n + carasDe(z.tipo) - z.valor, 0) }));
+  const n = cada.reduce((t, y) => t + y.n, 0);
+  if (!n || cada.length > 1) return [];
+  const { coste, marca } = paga;
+  return [{
+    id: `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre} al máximo${coste ? ` (te cuesta ${coste})` : ''}`,
+    titulo: `Los dados del conjuro cuentan su máximo: +${n}. ${coste ? `Después recibes ${coste} necrótico, sin resistencia ni inmunidad: tíralo tú` : 'Gratis la primera vez entre descansos largos'}`,
+    ajuste: () => ({ tipo: 'sumar', n, parte: cada[0].i, dados: `al máximo${coste ? `; recibe ${coste} necrótico` : ''}` }),
+    uso: { personajeId: p.id, gastos: [], ...(marca ? { deja: { id: p.id, efecto: marca } } : {}) },
+  }];
+}
+
 /** Los botones que sus dotes le dan a ese personaje en su propia tirada de daño. */
 export function atajosDano(e: Estado, p: Personaje, c: ContextoTirada): Atajo[] {
   if (c.de !== p.id) return [];
+  const suyo = (re: RegExp) => (p.habilidades ?? []).find((h) => !h.conjuro && re.test(norm(h.nombre)));
+  const canaliza = suyo(/^overchannel$/), kensei = suyo(/^one with the blade$/), ira = suyo(/^(?:channel divinity: )?destructive wrath$/), bombardeo = suyo(/^spell bombardment$/);
+  // Al que golpea sorprendido (2014) o con el Ataque furtivo (2024): solo en la primera ronda
+  const mortal = !e.encuentro?.activo || e.encuentro.ronda === 1 ? suyo(/^death strike$/) : undefined;
   const dotes = (p.habilidades ?? []).filter((h) => cambiaDano(h));
-  if (!dotes.length) return [];
+  if (!dotes.length && !canaliza && !kensei && !ira && !bombardeo && !mortal) return [];
   const d = leerDano(e, p, c);
   if (!d) return [];
   const ed = edicionPj(e, p), enCombate = enTurnoDeCombate(e, p.id);
   const r: Atajo[] = [];
   const parteDe = (tipo: string) => d.partes.filter((x) => x.tipo === tipoDano(tipo) && x.dados.length);
   const usos = (h: HabilidadPj, max: number): GastoAtajo[] | null => ((h.usos ?? h.usosMax ?? max) > 0 ? [{ tipo: 'usos', habilidadId: h.id, max: h.usosMax ?? max }] : null);
-  const poner = (h: HabilidadPj, etiqueta: string, titulo: string, ajuste: Atajo['ajuste'], mas: { seleccion?: Seleccion; gastos?: GastoAtajo[] | null; porTurno?: true } = {}) => {
+  const poner = (h: HabilidadPj, etiqueta: string, titulo: string, ajuste: Atajo['ajuste'], mas: { id?: Atajo['id']; seleccion?: Seleccion; gastos?: GastoAtajo[] | null; porTurno?: true } = {}) => {
     if (mas.gastos === null) return;
     const usado = marcaUsado(h.nombre, h.nombre);
     if (mas.porTurno && p.efectos?.some((x) => x.nombre === usado)) return;
     r.push({
-      id: `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre} ${etiqueta}`, titulo, ajuste, ...(mas.seleccion ? { seleccion: mas.seleccion } : {}),
+      id: mas.id ?? `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre} ${etiqueta}`, titulo, ajuste, ...(mas.seleccion ? { seleccion: mas.seleccion } : {}),
       uso: {
         personajeId: p.id, gastos: mas.gastos ?? [],
         ...(mas.porTurno && enCombate ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: conTurno(ESTE_TURNO, e) } } } : {}),
@@ -77,6 +103,34 @@ export function atajosDano(e: Estado, p: Personaje, c: ContextoTirada): Atajo[] 
     const n = partes.reduce((t, x) => t + x.dados.reduce((s, y) => s + valor(y) - y.valor, 0), 0);
     if (una && n > 0) poner(h, etiqueta, `${titulo}: +${n}`, () => ({ tipo: 'sumar', n, parte: una.i, dados: etiqueta }), mas);
   };
+  // [XGE] Deft Strike: «When you hit a target with a kensei weapon, you can spend 1 ki point… equal to your Martial Arts die… only once on each of your turns»
+  if (kensei && d.arma && !d.arma.natural) {
+    const pago = conPuntos(p, PUNTOS_KI, nivelClase(p, /^(?:monje|monk)$/), 1), dado = dadoMonje(nivelClase(p, /^(?:monje|monk)$/), ed).replace(/^1/, '') as TipoDado;
+    if (pago) poner(kensei, `+1${dado} (1 ki)`, `Una vez por turno, con un arma de kensei: +1${dado} de daño (te quedan ${pago.q} de ki)`, (n) => ({ tipo: 'sumar', n, parte: 0, dados: `1${dado}` }), { seleccion: { [dado]: 1 }, gastos: [pago.gasto], porTurno: true });
+  }
+  // [PHB 2014 y 2024] Death Strike: «On a failed save, double the damage of your attack against the creature». Un botón por tipo de daño
+  if (mortal && d.arma) {
+    const suelto = total(c.t) - d.partes.reduce((t, x) => t + suma(x.dados), 0);
+    d.partes.forEach((x, k) => {
+      const n = suma(x.dados) + (c.t.partes ? c.t.partes[x.i].modificador ?? 0 : suelto);
+      if (n > 0) poner(mortal, `×2${d.partes.length > 1 && x.tipo ? ` (${x.tipo})` : ''}`, `Solo si ha fallado la salvación de CON de Death Strike: +${n}`, () => ({ tipo: 'sumar', n, parte: x.i, dados: 'el doble' }), { id: `casero-${mortal.id}${k ? `-${k}` : ''}` });
+    });
+  }
+  // [PHB 2014] Destructive Wrath: «When you roll lightning or thunder damage, you can use your Channel Divinity to deal maximum damage, instead of rolling»
+  if (ira) {
+    const canal = p.habilidades!.find((h) => /^(?:canalizar divinidad|channel divinity)(?!:)/.test(norm(h.nombre)));
+    const max = canal?.usosMax ?? usosCanalizar(nivelClase(p, /^(?:clerig|cleric)/), nivelClase(p, /^paladin/), ed);
+    if (canal && (canal.usos ?? max) > 0) {
+      const partes = d.partes.filter((x) => (x.tipo === 'relampago' || x.tipo === 'trueno') && x.dados.length);
+      cambiar(ira, partes, (x) => carasDe(x.tipo), 'al máximo', 'Gasta un uso de Canalizar divinidad: los dados de relámpago y trueno cuentan su máximo', { gastos: [{ tipo: 'usos', habilidadId: canal.id, max }] });
+    }
+  }
+  // [PHB 2014] Spell Bombardment: «When you roll damage for a spell and roll the highest number possible on any of the dice, choose one of those dice, roll it again and add that roll… once per turn»
+  if (bombardeo && d.conjuro) {
+    const lleno = d.partes.flatMap((x) => x.dados.map((y) => ({ ...y, i: x.i }))).filter((y) => y.valor === carasDe(y.tipo)).sort((a, b) => b.valor - a.valor)[0];
+    if (lleno) poner(bombardeo, `+1${lleno.tipo}`, `Un ${lleno.tipo} ha sacado su máximo: tira otro y súmalo (una vez por turno)`, (n) => ({ tipo: 'sumar', n, parte: lleno.i, dados: `1${lleno.tipo}` }), { seleccion: { [lleno.tipo]: 1 }, porTurno: true });
+  }
+  if (canaliza && d.conjuro) r.push(...sobrecanaliza(e, p, c, canaliza, d.partes));
   for (const h of dotes) {
     switch (norm(h.nombre)) {
       // «Once per turn, when you hit a creature with an attack that deals piercing damage, you can reroll one of the attack's damage dice, and you must use the new roll»

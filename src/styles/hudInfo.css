@@ -140,7 +140,9 @@
 /* El registro abierto llega hasta la barra y las tapaba: se corren a su izquierda */
 .lienzo:has(.chat) .mesa-tv:not(.compacta) .bm-ins { right: 86px; }
 .mesa-tv.compacta .bm-ins { right: auto; left: calc(var(--riel) + 14px); }
-.mesa-tv.estrecha .bm-ins { left: calc(var(--riel) + 6px); }
+/* En vertical, la cresta (acción, adicional, reacción y espacios) ocupa todo el ancho: van en su propia fila, encima */
+.mesa-tv.estrecha .bm-ins { left: calc(var(--riel) + 6px); bottom: calc(100% + 62px); }
+.mesa-tv.estrecha .bm-fuera { left: calc(var(--riel) + 6px); bottom: calc(100% + 104px); }
 
 /* ── Acción, adicional y reacción con su cantidad (referencia 2) ── */
 .racc { display: flex; align-items: center; gap: 5px; }
@@ -239,6 +241,10 @@
 .area-cartel span { font: 700 15px var(--f-texto); color: var(--ac); }
 .area-cartel.fuera span { color: #ff8a73; }
 .area-cartel small { font: 600 11px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; color: #8a7a5c; }
+/* Debajo del puesto de quien actúa, que asoma más en pequeño; con el dedo no hay clic derecho ni Esc: se cancela en la tira de lanzar */
+:is(.lienzo, body):has(.mesa-tv.compacta) .area-cartel { top: 118px; width: max-content; max-width: calc(100% - 140px); }
+:is(.lienzo, body):has(.mesa-tv.estrecha .ini-mando) .area-cartel { top: 186px; }
+@media (hover: none) { .area-cartel small { display: none; } }
 .lz-area { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .lz-area p { margin: 0; }
 /* El botón en una sola línea: cede el texto de al lado, que es el que se parte */

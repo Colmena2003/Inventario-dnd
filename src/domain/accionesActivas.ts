@@ -64,6 +64,8 @@ const bigby = (puno: string, aplasta: string, ed: Edicion): Acciones => ({
 });
 const investidura = (x: Omit<Accion, 'coste'>): Acciones => ({ acciones: [{ ...x, coste: A }] });
 
+const BAYA: Partial<Accion> = { tiradas: [], porNivel: null, salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: TOQUE, usos: () => 10, regla: '', conjuro: { tipo: 'curacion', curaFija: { base: 1 } } };
+
 const TABLA: Record<string, Entrada> = {
   'banishing smite': {
     2014: igual('Desterrar', '', 'Si el golpe le ha dejado con 50 PV o menos', { tiradas: [], salvacion: null, regla: 'destierro del castigo', objetivos: ENEMIGO }),
@@ -86,7 +88,6 @@ const TABLA: Record<string, Entrada> = {
   "alustriel's mooncloak": igual('Respiro', A, 'Tú o un aliado de la zona recupera 4d10 más tu modificador, y el conjuro acaba', { salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: a(20), usos: () => 1 }),
   "ashardalon's stride": igual('Rastro de fuego', '', 'A quien pases a 5 pies: una vez por turno cada uno', { tiradas: [dano('1d6', 'fuego')], porNivel: '1d6', salvacion: null, objetivos: ENEMIGO, alcance: a(60) }),
   'conjure animals': { 2024: igual('Embestir', '', 'La manada se mueve a 10 pies de alguien: salva (una vez por turno cada uno)', { tiradas: [dano('3d10', 'cortante')], porNivel: '1d10', salvacion: salva('des', 'no le afecta'), objetivos: ENEMIGO, alcance: a(90) }) },
-  'death armor': { enObjetivo: true, acciones: [{ nombre: 'Represalia', coste: '', texto: 'Una vez por turno, a quien te dé cuerpo a cuerpo estando a 5 pies', tiradas: [dano('2d4', 'necrótico')], salvacion: null, objetivos: ENEMIGO, alcance: a(5) }] },
   "elminster's effulgent spheres": {
     acciones: [
       { nombre: 'Lanzar una esfera', coste: BA, texto: 'Ataque de conjuro a 120 pies; elige el tipo de daño', tiradas: [ATAQUE, dano('3d6', '{elegido}')], porNivel: null, salvacion: null, objetivos: ENEMIGO, alcance: a(120), usos: (n) => 6 + Math.max(0, n - 6), conjuro: { elige: { titulo: 'Tipo de daño', opciones: ENERGIAS } } },
@@ -94,6 +95,9 @@ const TABLA: Record<string, Entrada> = {
         tipo: 'mejora', elige: { titulo: 'Tipo de daño', opciones: ENERGIAS }, efecto: { nombre: 'Absorb Energy', duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [{ objetivo: 'resistencia', texto: '{elegido}' }] },
       } },
     ],
+  },
+  goodberry: {
+    2014: igual('Comer una baya', A, 'Quien la come recupera 1 PV', BAYA), 2024: igual('Comer una baya', BA, 'Quien la come recupera 1 PV', BAYA),
   },
   'healing spirit': igual('Curar', '', 'A quien entre o empiece su turno en la casilla del espíritu', { tiradas: [{ tipo: 'curacion', formula: '1d6' }], porNivel: '1d6', salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: a(120) }),
   'primordial ward': igual('Inmunidad', 'Reacción', 'Inmune a ese tipo de daño hasta el final de tu siguiente turno; las resistencias acaban', {

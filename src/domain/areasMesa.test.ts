@@ -29,6 +29,16 @@ describe('plantillas', () => {
   it('la esfera de Bola de fuego va donde el puntero; Guardianes espirituales, alrededor de quien lanza', () => {
     const bola = plantillaDe({ forma: 'esfera', pies: 20 }, false, { x: 0, y: 0 }, { x: 10, y: 10 });
     expect(bola).toMatchObject({ forma: 'circulo', c: { x: 10, y: 10 }, r: 4 });
+    // Lo suelto se encaja en una esquina o en el centro de una casilla: pilla lo mismo por los cuatro lados
+    expect(plantillaDe({ forma: 'esfera', pies: 20 }, false, null, { x: 6.47, y: 4.61 })).toMatchObject({ c: { x: 6.5, y: 4.5 } });
+    expect(plantillaDe({ forma: 'cubo', pies: 10 }, false, null, { x: 6.4, y: 3.7 })).toMatchObject({ c: { x: 6, y: 4 } });
+    // Un cuadrado de 10 pies pilla 2 × 2 casillas y uno de 15, 3 × 3, caiga donde caiga el puntero
+    for (const [pies, casillas] of [[5, 1], [10, 4], [15, 9], [20, 16]]) for (const q of [{ x: 6.5, y: 4.5 }, { x: 6, y: 4 }, { x: 6.3, y: 4.8 }]) {
+      const p = plantillaDe({ forma: 'cuadrado', pies }, false, null, q);
+      let n = 0;
+      for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (pillaFicha(p, { x, y, ancho: 1, alto: 1 }, 'centro')) n++;
+      expect([pies, n]).toEqual([pies, casillas]);
+    }
     const guardianes = plantillaDe({ forma: 'radio', pies: 15 }, true, { x: 2, y: 2 }, { x: 9, y: 9 });
     expect(guardianes).toMatchObject({ forma: 'circulo', c: { x: 2, y: 2 } });
   });

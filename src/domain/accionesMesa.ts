@@ -9,6 +9,8 @@
 //   4. lo que hace en `reducirMesa`, puro y repetible (los ids, de la acción; nada de Math.random ni Date.now);
 //   5. en `DESHACIBLES_MESA` de tiposMesa.ts si se puede deshacer.
 
+import { resolverAguante } from './aguante';
+import { apuntarRecta } from './embestida';
 import { cambiarSitio, descansarInvocadas, motivoCambiar, motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
 import { ErrorAccion } from './acciones';
 import { cambiarMusica, type CambioMusica } from './musica';
@@ -50,6 +52,7 @@ import type { PlanLanzamiento } from './lanzamiento';
 import { registrarEnBiblioteca } from './biblioteca';
 import { enSuelo, type SitioMapa, type TipoCosa } from './cosasMapa';
 import { sumar } from './monedas';
+import { apuntarPisadas, barrerAlAndar } from './pisadas';
 import { crearObjeto, validarObjeto } from './objetos';
 import { anotar } from './registro';
 import { motivoResolver, resolverPendiente } from './salvacionesPendientes';
@@ -107,6 +110,8 @@ export type CuerpoAccionMesa =
   | { tipo: 'quitar-invocadas'; ids: string[] }
   /** Su dueño ha descansado: recupera sus PV (lo hace la ventana del Máster). */
   | { tipo: 'descansar-invocadas'; personajeId: string; efectoId: string }
+  /** Un zombi que ha caído tira para quedarse a 1 PV (aguante.ts): lo hace la ventana del Máster. */
+  | { tipo: 'aguantar-golpe'; actorId: string; supera: boolean; entrada: EntradaRegistro }
   /** Se cambia de sitio con su compañero (el eco, el vestigio). */
   | { tipo: 'cambiar-con-invocada'; personajeId: string; habilidadId: string; actorId: string }
   | { tipo: 'mover-invocada'; personajeId: string; actorId: string; x: number; y: number }
@@ -213,6 +218,7 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'musica': 'Solo el Máster pone la música',
   'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
   'descansar-invocadas': 'Solo el Máster cura a las criaturas',
+  'aguantar-golpe': 'Solo el Máster tira por las criaturas',
   'quitar-invocadas': 'Solo el Máster quita criaturas del mapa',
   'al-combate': 'Solo el Máster mete a alguien en el combate',
   'fuera-del-combate': 'Solo el Máster saca a alguien del combate',
@@ -348,6 +354,9 @@ const conMesa = (e: Estado, m: MesaEscenas | undefined): Estado => {
   return m && Object.keys(m).length ? { ...sin, mesa: m } : sin;
 };
 
+/** Mover al grupo o a alguien de escena no quita «Parar el movimiento». */
+const conPausa = (antes: MesaEscenas, m: MesaEscenas): MesaEscenas => (antes.pausa ? { ...m, pausa: true } : m);
+
 /** La escena principal recién hecha: sin mapa, a la vista y con su id fijo (dos pestañas del Máster no la duplican). */
 const conPrincipal = (fecha: number): Escena => ({ id: ID_PRINCIPAL, nombre: NOMBRE_PRINCIPAL, visible: true, principal: true, creada: fecha, actualizada: fecha });
 
@@ -434,7 +443,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const m = e.mesa ?? {};
       if (!a.personajes) {
         if (!destino) throw new ErrorAccion('Elige a qué escena llevar al grupo');
-        return conMesa(conVista, { activa: destino.id });
+        return conMesa(conVista, conPausa(m, { activa: destino.id }));
       }
       const jugadores = { ...(m.jugadores ?? {}) };
       for (const pj of a.personajes) {
@@ -443,7 +452,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         if (!destino || destino.id === m.activa) delete jugadores[pj];
         else jugadores[pj] = destino.id;
       }
-      return conMesa(conVista, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) });
+      return conMesa(conVista, conPausa(m, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) }));
     }
     case 'ensenar-mapas': {
       const docs = e.documentos ?? [];
@@ -466,8 +475,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         else jugadores[pj] = principal.id;
       }
       // Si ya no queda nadie en la escena del grupo, el grupo entero está en la principal
-      if (!grupoEnPrincipal && e.personajes.length && e.personajes.every((p) => jugadores[p.id] === principal.id)) return conMesa(base, { activa: principal.id });
-      return conMesa(base, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) });
+      if (!grupoEnPrincipal && e.personajes.length && e.personajes.every((p) => jugadores[p.id] === principal.id)) return conMesa(base, conPausa(m, { activa: principal.id }));
+      return conMesa(base, conPausa(m, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) }));
     }
     case 'reglas-mesa': {
       const m = motivoReglasMesa(a.reglas);
@@ -539,7 +548,13 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const c = a.caida;
       if (c && ficha(e, c.plan.fichaId)?.altura !== c.plan.pies) throw new ErrorAccion('Ya no está a esa altura');
       const caido = c ? anotar(aplicarCaida(e, c.plan), c.entrada) : e;
-      return ponerFichas(caido, fichasDe(e).map((f) => {
+      // Las áreas que pisa por el camino (quien se teletransporta no pisa nada: lo suyo es solo dónde acaba)
+      const movidas = a.movs.map((m) => {
+        const f = ficha(e, m.fichaId)!;
+        return { ficha: f, ruta: m.ruta, hasta: { x: aMedia(m.x), y: aMedia(m.y) }, altura: m.altura === undefined ? f.altura : m.altura ?? undefined };
+      });
+      const pisado = a.teleporta ? caido : barrerAlAndar(apuntarPisadas(caido, movidas), movidas);
+      return ponerFichas(apuntarRecta(pisado, movidas, !!a.teleporta || !!a.arrastradas || !!c), fichasDe(e).map((f) => {
         const m = porId.get(f.id);
         if (!m) return f;
         const { altura: _a, ...resto } = f;
@@ -613,6 +628,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'traer-invocadas': return traerInvocadas(e, a.personajeId, a.efectoId, a.fecha);
     case 'quitar-invocadas': return quitarInvocadas(e, a.ids, a.fecha);
     case 'descansar-invocadas': return descansarInvocadas(e, a.personajeId, a.efectoId);
+    case 'aguantar-golpe': return resolverAguante(e, a.actorId, a.supera, a.entrada);
     case 'cambiar-con-invocada': {
       const p = e.personajes.find((x) => x.id === a.personajeId), h = p && rasgoDe(e, p, a.habilidadId);
       const motivo = motivoCambiar(e, a.personajeId, h, a.actorId);

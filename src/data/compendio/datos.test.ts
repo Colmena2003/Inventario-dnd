@@ -226,3 +226,23 @@ describe('datos del compendio', () => {
     }
   });
 });
+
+describe('los textos llegan enteros', () => {
+  // Las siglas de los libros salían en lugar del nombre: «choose one of the following armor models: EFA, EFA, or EFA»
+  it('ninguna sigla de libro ocupa el sitio de un nombre', () => {
+    const siglas = [...new Set(todas.map((x) => (x as { fuente?: string }).fuente ?? '').filter((f) => /^[A-Za-z]{3,}$/.test(f)))];
+    expect(siglas).toEqual(expect.arrayContaining(['EFA', 'RHW', 'FRHoF', 'XPHB', 'BMT']));
+    // Se quitan las citas de página del propio libro («DMG p143»)
+    const mala = new RegExp(`(?<![/%\\w])(?:${siglas.join('|')})\\b(?![/%]| p\\d)`);
+    const textos = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap(textos)
+      : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (k === 'descripcion' && typeof x === 'string' ? [x] : textos(x))) : []);
+    expect(todas.flatMap((x) => textos(x).filter((t) => mala.test(t)).map((t) => `${x.nombre}: ${mala.exec(t)![0]}`))).toEqual([]);
+  });
+
+  it('los modelos de armadura del artífice de 2024 y las cartas de la baraja llevan su nombre', () => {
+    const texto = JSON.stringify(clases);
+    expect(texto).toContain('armor models: Dreadnaught, Guardian, or Infiltrator');
+    expect(texto).toContain('you can expend one use of your Channel Divinity and invoke one of the following effects');
+    expect(magicos.find((x) => x.nombre === 'Deck of Wonder')!.descripcion).toContain('14 | Beginning');
+  });
+});

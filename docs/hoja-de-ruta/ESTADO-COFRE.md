@@ -48,6 +48,38 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25, Vercel sin vistas previas.** `vercel.json`: `"**": false, "main": true`. Ayer y hoy, 94 de las 150
+  publicaciones del cupo gratis (100 al día) fueron vistas previas que nadie abría, y `main` se quedó horas sin publicar.
+  Las ramas se siguen guardando en GitHub igual. Para volver a tenerlas, se quita esa línea (con el sí de la dueña).
+- **2026-12-25, Fallos de personaje (revisión de reglas).** Sin SQL. Rama `cofre/fallos-personaje`.
+  - Enano de 2014 con armadura pesada sin la FUE: sin −10 pies (`sinFrenoPesada` en `pasivasRaza.ts`, por el rasgo
+    «Your speed is not reduced by wearing heavy armor», no por el nombre). Prueba en `usosRaza.test.ts`.
+  - Nivel 19 de 2024 (Epic Boon): es la mejora de siempre con los dones dentro (`donEpico` en `gananciaDeNivel`); la
+    elección «Epic Boon» solo de dones ya no sale. Pruebas en `progresion.test.ts` y `avanceNivel.test.ts`.
+  - Custom Lineage y tieflings variantes del SCAG: `enUna` en la elección (curado en `curadoAumentosRaza.ts` y a mano en
+    `razas.json`, igual que haría el importador; no se regeneró porque no hay `fuentes/5etools` en este PC).
+  - 2014: habilidad repetida por raza y trasfondo → `repetidasDeOrigen` y `Borrador.sustitutas`, con su bloque en el
+    trasfondo; la sustituta va en el rasgo del trasfondo. Prueba en `competenciasEquipo.test.ts`.
+  - Armas cuerpo a cuerpo lanzadas: sin el +2 de Tiro con arco (`rasgosTiroConArco`) y Ataque furtivo solo si son sutiles.
+  - Bárbaro + monje: la Defensa sin armadura de la primera clase (`hoja.ts`).
+- **2026-12-25, Medir con un área (encargo de la dueña).** Sin SQL. Rama `cofre/areas-medir`.
+  - Medir (M) tiene una fila de formas al lado del botón: línea (la regla de siempre), círculo, cuadrado, cono y haz
+    (`ui/mesa/MedirArea.tsx`, la geometría en `domain/medirArea.ts`, con las plantillas de `areasMesa.ts`). Funciona como
+    la regla: se arrastra, los demás la ven por el canal efímero (`regla` con `forma` opcional; un navegador antiguo la
+    pinta como regla) y al soltar se borra. Ilumina a quien queda dentro con la regla de plantillas de la campaña; el cono
+    y el haz salen del borde de la casilla de partida y no cuentan a quien está en ella.
+  - Decidido por la dueña: igual que la regla (todos la usan, todos la ven, se borra al soltar). Dejar un área puesta en
+    el mapa: idea apuntada, sin pedir.
+  - Prueba: `medirArea.test.ts` y un paso nuevo en `e2e/mesa-movimiento.e2e.ts` (dos navegadores).
+
+- **2026-12-25, siete fallos del tablero (rama `cofre/tablero-fallos`).** Sin SQL. Cada uno reproducido antes de tocarlo (`e2e/mesa-fallos-tablero.e2e.ts`, pruebas de dominio).
+  - `activar-escena` y `retirar-de-escena` conservan `mesa.pausa` (`conPausa`, `accionesMesa.ts`).
+  - Pincel: `trozosPincel` (`niebla.ts`) aligera y parte en trozos de ≤ `VERTICES_MAX` puntos seguidos; `useDibujoForma` manda uno por trozo (niebla y figuras). El trazo deja de crecer a 2000 puntos.
+  - `Lienzo.ts`: soltar Espacio cuenta aunque el foco esté en un campo, y perder la ventana (`blur`) la da por soltada.
+  - `CapaFichas.tsx`: si la ficha arrastrada desaparece (otra escena, escondida, quitada), se acaba el arrastre (teclas, clic derecho y ruta efímera).
+  - `usoTablero.ts`: el reloj del letrero «El Máster os lleva a…» va en una referencia; antes un cambio de la escena en sus 3 s lo dejaba montado e invisible.
+  - `Deshacer.tsx`: Ctrl+Z / Ctrl+Y ignoran `e.repeat`.
+  - `useVentanaPrincipalMesa` (`store/ventanas.ts`): de las pestañas con la Mesa, solo la principal vigila (`vigiaMesa.ts`).
 - **2026-12-25, repaso general, ronda 29: las pociones hacen algo.** Sin SQL.
   - De las 85 pociones, elixires y aceites oficiales que no son de curación, ninguna hacía nada al usarla: se gastaba y ya. Ahora su efecto está en
     `pociones.ts`, por nombre y edición, así que vale para las que ya están en las mochilas. Lo puesto a mano en el objeto manda.

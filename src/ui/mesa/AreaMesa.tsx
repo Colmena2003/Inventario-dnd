@@ -11,7 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
 import type { Area } from '../../domain/alcances';
 import {
-  actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza, sinLosSuyos,
+  actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, sinLosSuyos,
   type AreaPuesta, type Plantilla, type Punto,
 } from '../../domain/areasMesa';
 import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas } from '../../domain/fichas';
@@ -71,6 +71,13 @@ const Ctx = createContext<ValorCtx | null>(null);
 export const usePedirArea = () => useContext(Ctx)?.pedir ?? null;
 /** El área que se está colocando ahora (para que las fichas se iluminen o se apaguen). */
 export const useAreaViva = () => useContext(Ctx)?.vivo ?? null;
+/** Ilumina a quien queda dentro de un área que solo se mira (la de Medir, MedirArea.tsx), o deja de hacerlo. */
+export function useResaltarArea() {
+  const r = useContext(Ctx)?.resaltar;
+  return useCallback((plantilla: Plantilla | null, dentro: string[], color: string) => {
+    r?.(plantilla ? { plantilla, dentro: new Set(dentro), color, fuera: false, nombre: '', resalte: true } : null);
+  }, [r]);
+}
 
 export function AreaMesaProvider({ children, control, escenaId, g }: {
   children: ReactNode; control: MutableRefObject<ControlTablero | null>; escenaId?: string; g: Rejilla;
@@ -120,7 +127,8 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
       : ancla ? plantillaDe({ ...pedido.area, pies: largo }, false, ancla, p, 0) : plantillaDe({ forma: 'cuadrado', pies: 5 }, false, null, p);
     // A distancia: no más lejos que su alcance (de centro a centro, en pies)
     const fuera = !(esMuro && ancla) && !personal && !!origen && pedido.alcancePies != null && Math.hypot(p.x - origen.c.x, p.y - origen.c.y) * 5 > pedido.alcancePies + 2.5;
-    const excluir = personal && saleDeQuienLanza(pedido.area, true) ? pedido.lanzadorId : undefined;
+    // Lo que sale de uno mismo no le pilla: ni un cono ni un estallido a su alrededor (Thunderclap: «other than you»)
+    const excluir = personal ? pedido.lanzadorId : undefined;
     const todos = actoresEnPlantilla(estado, escenaId, plantilla, regla, (f) => casillasDe(estado, f), excluir);
     const ids = pedido.soloContrarios ? sinLosSuyos(estado, pedido.lanzadorId, todos) : todos;
     return { plantilla, dentro: new Set(ids), color: pedido.color ?? '#e9a64a', fuera, nombre: pedido.nombre };
@@ -199,7 +207,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
 }
 
 /** La forma de una plantilla en SVG, en píxeles del mapa. */
-function FormaSvg({ p, g }: { p: Plantilla; g: Rejilla }) {
+export function FormaSvg({ p, g }: { p: Plantilla; g: Rejilla }) {
   const P = (x: number, y: number) => `${g.ox + x * g.px},${g.oy + y * g.px}`;
   if (p.forma === 'circulo') return <circle cx={g.ox + p.c.x * g.px} cy={g.oy + p.c.y * g.px} r={p.r * g.px} />;
   if (p.forma === 'cuadrado') return <rect x={g.ox + (p.c.x - p.lado / 2) * g.px} y={g.oy + (p.c.y - p.lado / 2) * g.px} width={p.lado * g.px} height={p.lado * g.px} />;
@@ -247,7 +255,7 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
     ?? estado.instancias?.find((x) => x.id === a.actorId)?.nombre ?? '';
   const base = plantillaViva(estado, a.actorId, a.area);
   const p = arrastre ? desplazar(base, arrastre.dx, arrastre.dy) : base;
-  const asa = asaDe(p);
+  const asa = asaDe(p, a.area.sigue);
   const repetible = !!a.area.salvacion || !!a.area.dano || !!a.area.tabla;
   // Al pasar por su asa: quién está dentro ahora (se iluminan) y cuántos
   const [dentro, setDentro] = useState<number | null>(null);
@@ -284,8 +292,9 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
   const moverPuntero = (e: PE<HTMLButtonElement>) => {
     if (!arrastre || a.area.sigue) return;
     const c = aCasilla(e);
-    // De media en media casilla: el centro de una casilla o una esquina
-    if (c) setArrastre({ ...arrastre, dx: Math.round((c.x - arrastre.x0) * 2) / 2, dy: Math.round((c.y - arrastre.y0) * 2) / 2 });
+    // De media en media casilla, el centro o una esquina; un cuadrado, de una en una, para que sus lados sigan en las líneas
+    const paso = a.area.plantilla.forma === 'cuadrado' ? 1 : 2;
+    if (c) setArrastre({ ...arrastre, dx: Math.round((c.x - arrastre.x0) * paso) / paso, dy: Math.round((c.y - arrastre.y0) * paso) / paso });
   };
   const subir = () => {
     if (!arrastre) return;

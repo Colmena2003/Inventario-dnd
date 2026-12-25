@@ -2,6 +2,7 @@
 // la barra con los filtros por origen y el «+», las cajas de datos, los rombos de usos y el texto en su pergamino.
 
 import { motivoSinPermiso } from '../domain/roles';
+import { textoReparado } from '../domain/textoReparado';
 import { textoEnPies } from '../domain/distancias';
 import { alcanceDe, textoArea } from '../domain/alcances';
 import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
@@ -18,6 +19,7 @@ import { agotado, recetaDe } from '../domain/rasgosAuto';
 import { ElegirDeRaza } from './ElegirDeRaza';
 import { RAZAS_CON_AUMENTO_DE_MAS } from '../domain/aumentosDeAntes';
 import { faltaElegirRaza, varianteConTruco } from '../domain/elegirRaza';
+import { lemaDeRasgo } from '../domain/misReacciones';
 import { usoDirecto } from '../domain/recetaTexto';
 import { gastoAPreguntar } from '../domain/economia';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -128,7 +130,7 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
     };
     return (
       <>
-        <button type="button" className={clase} disabled={agotado(h, receta)} title={`Usar: ${receta.lema}`} aria-label={`Usar ${h.nombre}`} onClick={pulsar}>{dentro('Usar')}</button>
+        <button type="button" className={clase} disabled={agotado(h, receta)} title={`Usar: ${lemaDeRasgo(estado, p, h, receta)}`} aria-label={`Usar ${h.nombre}`} onClick={pulsar}>{dentro('Usar')}</button>
         <Suspense fallback={null}>{usando && <DialogoRasgo p={p} h={h} receta={receta} onCerrar={() => setUsando(false)} />}</Suspense>
       </>
     );
@@ -326,13 +328,14 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 }) {
   const { estado, rol } = useCofre();
   const receta = recetaDe(estado, p, h);
+  const lema = receta ? lemaDeRasgo(estado, p, h, receta) : '';
   const est = estiloTipo(h.tipo);
   const tiradas = tiradasListas(h, nivelPj);
   const salv = tieneSalvacion(h) ? h.salvacion : undefined;
   const cd = cdDe(h, bonos);
   // El compendio no trae la acción de Forma salvaje ni la de los rasgos de círculo: sale de su regla
   const coste = costeDeRasgo(h) ?? (receta?.id === 'forma-salvaje' ? (gastoForma(p, edicionPj(estado, p)) === 'accion' ? 'Acción' : 'Acción adicional') : undefined);
-  const c = h.conjuro;
+  const c = h.conjuro, texto = textoReparado(h);
   const conZona = zona && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
   // El área (A2.7), de lo que dice la descripción, si el alcance no la dice ya («Personal (cono de 15 pies)»)
   const area = c?.alcance?.includes('(') ? undefined : alcanceDe(c, h.descripcion).area;
@@ -372,13 +375,14 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 
       <div className="rs-pergamino">
         {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
-        {h.descripcion ? (tablasDeTexto(h.descripcion).length ? <TextoRasgo texto={h.descripcion} edicion={edicionPj(estado, p)} /> : <p>{h.descripcion}</p>) : <p className="vacio">Sin descripción.{!motivoSinPermiso(estado, rol, { personajeId: p.id }) && ' Pulsa el lápiz para escribir qué hace.'}</p>}
+        {texto ? (tablasDeTexto(texto).length ? <TextoRasgo texto={texto} edicion={edicionPj(estado, p)} /> : <p>{texto}</p>) : <p className="vacio">Sin descripción.{!motivoSinPermiso(estado, rol, { personajeId: p.id }) && ' Pulsa el lápiz para escribir qué hace.'}</p>}
       </div>
 
       <SelectorResistencia h={h} acciones={acciones} />
       <SelectorCarConjuros p={p} h={h} acciones={acciones} />
       {(cambiaSuTruco(h) || varianteConTruco(h)) && <Suspense fallback={null}><TrucoDeRaza p={p} h={h} /></Suspense>}
-      <OpcionesAlUsar p={p} h={h} acciones={acciones} />
+      {/* Si sus opciones ya las hace el botón de usar, aquí no se repiten como texto */}
+      {!receta?.opciones?.[1] && <OpcionesAlUsar p={p} h={h} acciones={acciones} />}
       {receta?.id === 'forma-salvaje' && <BestiasDelRasgo p={p} h={h} puedeEditar={!!acciones} />}
 
       {!!h.modificadores?.length && (
@@ -388,7 +392,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
         </div>
       )}
 
-      {receta && <p className="rg-auto"><Icono d={UI.rayo} size={13} />{receta.id === 'texto' ? 'Al usarlo: ' : 'La app lo resuelve sola: '}{receta.lema.charAt(0).toLowerCase()}{receta.lema.slice(1)}</p>}
+      {receta && <p className="rg-auto"><Icono d={UI.rayo} size={13} />{receta.id === 'texto' ? 'Al usarlo: ' : 'La app lo resuelve sola: '}{lema.charAt(0).toLowerCase()}{lema.slice(1)}</p>}
       {pie}
     </>
   );

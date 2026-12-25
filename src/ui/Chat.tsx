@@ -14,7 +14,8 @@ import {
   type DadoEstandar, type ParteResuelta, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
 import { tiradaDano, tiradaDeValor } from '../domain/ataques';
-import { extrasOfrecidos } from '../domain/furtivo';
+import { alternarExtra, extrasOfrecidos } from '../domain/furtivo';
+import { conMarcas } from '../domain/marcas';
 import { HABILIDADES, NOMBRE_HAB } from '../domain/catalogo';
 import { hoja } from '../domain/hoja';
 import {
@@ -32,7 +33,7 @@ import { reglasMesaDe } from '../domain/reglasMesa';
 import { elegirModoSiguiente, useModoSiguiente, type ModoElegido } from '../store/modoSiguiente';
 import { useAvisar } from './avisos';
 import { conUnaVez } from '../domain/unaVez';
-import { conMarcas, formulaSiguiente, siguienteConMarcas, useTirarSiguiente } from './TirarArma';
+import { formulaSiguiente, siguienteConMarcas, useTirarSiguiente } from './TirarArma';
 import { useChat } from './chatCtx';
 import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
 import { TiradasCriaturaPublicada } from './HabilidadCriatura';
@@ -563,7 +564,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const formulaBoton = (critico: boolean, conds?: number[]) => {
     if (atq) {
       const x = l.ataque ? ataqueDeRef(estado, l.ataque) : null;
-      const d = tiradaDano(x ? conMarcas(estado, x.p, atq, l.objetivos?.[0]) : atq, { critico, mesa: reglasMesaDe(estado).critico, ...(conds ? { condicionales: conds } : {}) });
+      const d = tiradaDano(x ? conMarcas(estado, x.p.id, atq, l.objetivos?.[0]) : atq, { critico, mesa: reglasMesaDe(estado).critico, ...(conds ? { condicionales: conds } : {}) });
       if (!d) return atq.dano;
       // Con varios tipos, cada uno con lo suyo: «1d8+5 perforante + 2d6 relámpago»
       if (d.partes) return d.partes.map((x) => `${formula(x.seleccion, x.modificador).replace(/\s+/g, '')}${x.tipo ? ` ${x.tipo}` : ''}`).join(' + ');
@@ -620,12 +621,12 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
           )}
           {!tirando && otros.map((x) => (
             <button key={x.i} type="button" className={`tj-boton sec tj-extra ${suma.includes(x.i) ? 'on' : ''}`} aria-pressed={suma.includes(x.i)} title={`${x.origen}: ${x.cuando}`}
-              onClick={() => setSuma((y) => (y.includes(x.i) ? y.filter((z) => z !== x.i) : [...y, x.i]))}>+ {x.texto}</button>
+              onClick={() => setSuma((y) => alternarExtra(y, otros, x.i))}>+ {x.texto}</button>
           ))}
           {furtivo && !tirando && (
             <BotonDano
-              nombre="+ Ataque furtivo" que={`Daño (${furtivo.cuando})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, [...van, furtivo.i])}
-              onClick={() => tirarDano(esCrit, [...van, furtivo.i])}
+              nombre="+ Ataque furtivo" que={`Daño (${furtivo.cuando})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, alternarExtra(van, ofrecidos, furtivo.i))}
+              onClick={() => tirarDano(esCrit, alternarExtra(van, ofrecidos, furtivo.i))}
             />
           )}
         </div>

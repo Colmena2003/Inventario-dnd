@@ -8,9 +8,10 @@
 // convienen). Una o dos tapadas: media (+2 a la CA); tres: tres cuartos (+5); las cuatro: total (no se le puede
 // apuntar). Solo tapan los muros que paran el paso (también las ventanas: son troneras); las criaturas en medio, no.
 
+import { defensaMultiple, porLaFuria } from './opcionesMapa';
 import { desventajaAlSol } from './sol';
 import { ATAQUE_TEMERARIO } from './reglas';
-import { actorDe, claveCondicion, type Actor } from './actor';
+import { actorDe, claveCondicion, rasgosDe, type Actor } from './actor';
 import { agarradoPor } from './agarres';
 import type { AlcanceArma } from './alcances';
 import { condicionDe, defCondicion, efectosCondiciones, reglaDe, type IdCondicion } from './condiciones';
@@ -19,6 +20,8 @@ import { economiaDe, escondido, esquiva } from './economia';
 import { edicionDeActor } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
+import { mediaCoberturaDe } from './mediaCobertura';
+import { auraVentaja, enManada, modoPorRasgos } from './rasgosCriatura';
 import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
@@ -31,7 +34,7 @@ import { alertaSinVer, doteDe } from './pasivasDote';
 import { reglasMesaDe } from './reglasMesa';
 import { norm } from './texto';
 import { tipoDeActor, type TipoCriatura } from './tiposCriatura';
-import { veA } from './visionMesa';
+import { leVe, percibeInvisible, veA } from './visionMesa';
 import type { Estado } from './tipos';
 
 /** Media (+2), tres cuartos (+5) o total (no hay por dónde). */
@@ -126,6 +129,25 @@ function enPie(e: Estado, actorId: string): boolean {
 
 export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean; /** Por qué nadie le ataca con ventaja, ni con la suya propia (Elusive). */ sinVentaja?: string; /** La ayuda de un aliado que se gasta con este ataque. */ ayuda?: string }
 
+/** [5e] Pack Tactics: un aliado suyo que puede actuar está a 5 pies del objetivo. Sin los dos en el mapa no se sabe. */
+export function aliadoPegado(e: Estado, id: string, objetivoId: string, escenaId = e.mesa?.activa): boolean {
+  const el = escenaId ? fichaDeActor(e, escenaId, objetivoId) : undefined;
+  return !!el && fichasVivas(e, escenaId!).some((f) => f.actorId !== id && f.actorId !== objetivoId && !hostiles(e, id, f.actorId) && enPie(e, f.actorId) && piesEntre(e, f, el) <= 5);
+}
+
+/** [2024] Aura of Authority y Marshal Undead: la de un aliado que puede actuar, si está dentro (en sus ataques y sus salvaciones). */
+export function auraDeMando(e: Estado, actorId: string, escenaId = e.mesa?.activa): string | null {
+  const mia = escenaId ? fichaDeActor(e, escenaId, actorId) : undefined;
+  if (!mia) return null;
+  for (const f of fichasVivas(e, escenaId!)) {
+    const aura = auraVentaja(rasgosDe(e, f.actorId));
+    if (!aura || (f.actorId === actorId ? !aura.aSiMismo : hostiles(e, f.actorId, actorId)) || !enPie(e, f.actorId)) continue;
+    if (aura.noMuertos && tipoDeActor(e, actorId) !== 'muerto viviente') continue;
+    if (piesEntre(e, f, mia) <= aura.pies) return aura.nombre;
+  }
+  return null;
+}
+
 /** [5e] Quien ha Ayudado contra ese objetivo a un bando que no es el suyo, si nadie lo ha aprovechado aún (dura hasta su turno). */
 function ayudaContra(e: Estado, atacanteId: string, objetivoId: string): { id: string; de: string } | null {
   if (!e.encuentro?.activo || !hostiles(e, atacanteId, objetivoId)) return null;
@@ -164,10 +186,13 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   const ids = new Set(efectosCondiciones(a, edicionDeActor(e, objetivoId), a.inmuneCondiciones).activas);
   const nombre = (id: IdCondicion) => `${a.nombre}: ${defCondicion(id).nombre.toLowerCase()}`;
   for (const id of ['cegado', 'apresado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado'] as const) if (ids.has(id)) r.vent.push(nombre(id));
-  if (ids.has('derribado')) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
+  // Inconsciente también es estar en el suelo (su regla lo derriba), aunque nadie haya marcado Derribado a mano: a más
+  // de 5 pies, la ventaja de inconsciente y la desventaja de derribado se anulan
+  const ed = edicionDeActor(e, objetivoId);
+  if (ids.has('derribado') || [...ids].some((id) => reglaDe(id, ed).mecanica.derribado)) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
   // Una luz que lo perfila (Fuego feérico): ser invisible no le vale
   const perfilado = a.efectos.some((ef) => ef.contra?.sinInvisible);
-  if (ids.has('invisible') && !perfilado) r.desv.push(nombre('invisible'));
+  if (ids.has('invisible') && !perfilado && !(o.atacante && percibeInvisible(e, o.atacante, objetivoId, o.escenaId))) r.desv.push(nombre('invisible'));
   for (const ef of a.efectos) if (ef.contra?.deTodos && ef.contra.ventaja) r.vent.push(ef.nombre);
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
   if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
@@ -189,6 +214,15 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // Las marcas de los rasgos: ventaja contra quien uno marcó (Voto de enemistad) y la desventaja del marcado contra él
     for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja && !ef.contra.deTodos) r.vent.push(ef.nombre);
     for (const ef of yo.efectos) if (ef.lanzadorId === objetivoId && ef.contra?.desventajaSuya) r.desv.push(ef.nombre);
+    // Los rasgos de una criatura (o de la bestia de una forma): Pack Tactics, Blood Frenzy, ensangrentada… (rasgosCriatura.ts)
+    const suyos = rasgosDe(e, yo.id);
+    const manada = enManada(suyos);
+    if (manada && aliadoPegado(e, yo.id, objetivoId, o.escenaId)) r.vent.push(manada);
+    const modo = modoPorRasgos(suyos, { cac: o.cac, yo, objetivo: a, asustado: ids.has('asustado'), agarrado: agarradoPor(e, objetivoId)?.origen === yo.id, ...(o.pies !== undefined ? { pies: o.pies } : {}) });
+    r.vent.push(...modo.vent);
+    r.desv.push(...modo.desv);
+    const mando = auraDeMando(e, yo.id, o.escenaId);
+    if (mando) r.vent.push(mando);
     // [2024] Precise Hunter: «advantage on attack rolls against the creature currently marked by your Hunter's Mark»
     const caza = e.personajes.find((p) => p.id === yo.id);
     const preciso = caza && rasgoDe(caza, /^precise hunter$/);
@@ -203,6 +237,12 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // [2024] Treacherous Allure: «Advantage on attack rolls against creatures with the Charmed condition»
     const traicion = caza && ids.has('hechizado') ? doteDe(caza, /^treacherous allure$/) : undefined;
     if (traicion) r.vent.push(traicion.nombre);
+    // El lobo, el oso y el león de los bárbaros en Furia que estén al lado
+    const furia = porLaFuria(e, yo.id, objetivoId, { cac: o.cac, ...(o.escenaId ? { escenaId: o.escenaId } : {}) });
+    r.vent.push(...furia.vent);
+    r.desv.push(...furia.desv);
+    const multiple = defensaMultiple(e, objetivoId, yo.id);
+    if (multiple?.ed === '2024') r.desv.push(multiple.nombre);
     // Duelo obligado: contra cualquiera que no sea quien le retó
     for (const ef of yo.efectos) if (ef.contra?.desventajaOtros && ef.lanzadorId !== objetivoId) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se
@@ -302,6 +342,8 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
   // Lo que sus dotes de tiro quitan de en medio (Sharpshooter, Crossbow Expert, Spell Sniper…)
   const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro, lanzada: !conjuro && (alcance?.cuerpo !== undefined || /dart|dardo/i.test(arma)) });
   let cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
+  // La que da un rasgo a su alrededor (Twilight Shroud, Fortified Position…): no se suma a la de un muro
+  if (cobertura === 0 && mediaCoberturaDe(e, objetivoId, escenaId)) cobertura = 2;
   const alc = alcance ?? { cuerpo: 5 };
   const motivos: string[] = [];
   let forma: Apunte['forma'], motivoNo: string | undefined;
@@ -311,10 +353,13 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
     const largo = alc.largo ?? alc.normal;
     if (pies > largo) motivoNo = `Está a ${pies} pies y ${arma} llega a ${largo}`;
     else if (pies > alc.normal && !tiro.lejos) { motivos.push(`a más de ${alc.normal} pies`); }
-    // [5e] Atacar a distancia con un enemigo que te ve a 5 pies (y puede actuar) es con desventaja
+    // [5e] Atacar a distancia con un enemigo que te ve a 5 pies (y puede actuar) es con desventaja: 2014 «within 5 feet
+    // of a hostile creature who can see you and who isn't incapacitated»; 2024 «within 5 feet of an enemy that can see you
+    // and that doesn't have the Incapacitated condition»
     if (!motivoNo) {
-      const pegado = fichasVivas(e, escenaId).some((f) => f.id !== fa.id && f.actorId !== objetivoId && hostiles(e, atacanteId, f.actorId) && enPie(e, f.actorId) && piesEntre(e, fa, f) <= 5)
-        || (hostiles(e, atacanteId, objetivoId) && enPie(e, objetivoId) && pies <= 5);
+      const teVe = (id: string) => leVe(e, id, atacanteId, { escenaId });
+      const pegado = fichasVivas(e, escenaId).some((f) => f.id !== fa.id && f.actorId !== objetivoId && hostiles(e, atacanteId, f.actorId) && enPie(e, f.actorId) && piesEntre(e, fa, f) <= 5 && teVe(f.actorId))
+        || (hostiles(e, atacanteId, objetivoId) && enPie(e, objetivoId) && pies <= 5 && teVe(objetivoId));
       if (pegado && !tiro.pegado) { motivos.push('con un enemigo a 5 pies'); }
     }
   } else {

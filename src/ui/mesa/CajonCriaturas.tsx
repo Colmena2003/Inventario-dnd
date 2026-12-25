@@ -4,7 +4,7 @@
 // doble clic en su ficha: lo justo para jugarla sin salir del tablero.
 
 import { useMemo, useState } from 'react';
-import { fichaParaBestiario, type EntradaCriatura } from '../../domain/compendioCriaturas';
+import { fichaParaBestiario, yaEnBestiario, type EntradaCriatura } from '../../domain/compendioCriaturas';
 import { edicionDe } from '../../domain/ediciones';
 import { actorDe, normalizar } from '../../domain/actor';
 import { tiradasDe } from '../../domain/habilidades';
@@ -50,8 +50,10 @@ function ListaCriaturas({ escenaId, onPoner }: Pick<PropsCajon, 'escenaId' | 'on
   const [buscar, setBuscar] = useState('');
   // Al buscar, también en el compendio oficial: la que no está en el bestiario se añade y se pone en el mapa con un clic,
   // sin ir a la pantalla del Compendio
-  const { buscando, cargado: compendio, delCompendio } = useBuscarCompendio(estado, buscar, edicionDe(estado));
+  const { buscando, cargado: compendio, delCompendio, yaSale } = useBuscarCompendio(estado, buscar, edicionDe(estado));
   const traer = (e: EntradaCriatura) => {
+    const ya = yaEnBestiario(estado.bestiario, e);
+    if (ya) { onPoner(ya.id); return; }
     const r = guardarCriatura(fichaParaBestiario(e));
     if (!r.ok) { avisarCompendio(r.motivo, true); return; }
     // La criatura nueva entra en el estado en el siguiente pintado: entonces se pone en el mapa
@@ -59,8 +61,8 @@ function ListaCriaturas({ escenaId, onPoner }: Pick<PropsCajon, 'escenaId' | 'on
   };
   const criaturas = useMemo(() => {
     const q = normalizar(buscar);
-    return (estado.bestiario ?? []).filter((c) => !q || normalizar(c.nombre).includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }, [estado.bestiario, buscar]);
+    return (estado.bestiario ?? []).filter((c) => !yaSale(c) && (!q || normalizar(c.nombre).includes(q))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }, [estado.bestiario, buscar, yaSale]);
   // Cuántas de cada una hay ya en esta escena
   const fichas = estado.fichas;
   const instancias = estado.instancias;
@@ -103,11 +105,12 @@ function ListaCriaturas({ escenaId, onPoner }: Pick<PropsCajon, 'escenaId' | 'on
           <ul className="mesa-cri-lista comp">
             {delCompendio.map((e) => {
               const f = e.ficha;
+              const n = enMapa.get(yaEnBestiario(estado.bestiario, e)?.id ?? '') ?? 0;
               const datos = [f.tamano, f.desafio ? `VD ${f.desafio}` : '', f.ca ? `CA ${f.ca}` : ''].filter(Boolean).join(' · ');
               return (
                 <li key={e.clave} title={`${f.nombre} · ${e.libro}`}>
                   <Token nombre={f.nombre} token={f.tokenUrl} tam={36} pv={1} max={1} modoVida="oculta" bando="enemigo" />
-                  <span className="tx"><b>{f.nombre}</b><span>{datos || e.libro}</span></span>
+                  <span className="tx"><b>{f.nombre}</b><span>{datos || e.libro}{n > 0 && <> · <b className="cep-ya">{n} en el mapa</b></>}</span></span>
                   <button type="button" className="btn sec peq" onClick={() => traer(e)} aria-label={`Traer ${f.nombre} del compendio y ponerla en el mapa`}>Al mapa</button>
                 </li>
               );

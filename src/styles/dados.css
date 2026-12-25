@@ -21,7 +21,9 @@
 
 /* Bandeja */
 .bandeja {
-  position: absolute; right: 4px; bottom: 81px; width: 344px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px;
+  position: absolute; right: 4px; bottom: 81px; width: 382px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px;
+  /* --alto y no 100 %: el 100 % es el del botón redondo del que cuelga */
+  max-height: calc(var(--alto, 1080px) - 97px); box-sizing: border-box; overflow: hidden auto; scrollbar-width: thin;
   animation: subir .18s ease-out; transform-origin: bottom right;
 }
 @keyframes subir { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -54,6 +56,11 @@
   border: 1px solid var(--t-2c2419); background: linear-gradient(90deg, var(--t-120f0b), var(--t-0b0907)); color: var(--texto-2);
   cursor: pointer; user-select: none; text-align: left; transition: border-color .12s ease, background .12s ease;
 }
+/* Móvil apaisado: los dados en dos columnas, que en una no cabían de alto */
+.lienzo.compacto:has(.mesa-tv.apaisada) .bandeja { width: 440px; padding-block: 12px 14px; gap: 8px; }
+.lienzo.compacto:has(.mesa-tv.apaisada) .dados-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lienzo.compacto:has(.mesa-tv.apaisada) .dado-fila { height: 42px; }
+.lienzo.compacto:has(.mesa-tv.apaisada) .dados-lista li.on small { display: none; }
 .dado-fila:hover { border-color: var(--borde); color: var(--texto); }
 .dado-fila:active .dado-ic svg { transform: rotate(-25deg) scale(.92); }
 .dados-lista li.on .dado-fila { border-color: rgb(from var(--dc) r g b / .8); background: linear-gradient(90deg, rgb(from var(--dc) r g b / .2), var(--t-0b0907) 80%); color: var(--texto); }
@@ -79,7 +86,8 @@
 .dados-check input { accent-color: var(--t-d9b05a); width: 16px; height: 16px; margin: 0; }
 .dados-check.tenue { font-size: 13px; color: var(--texto-3); }
 
-.dados-tirar { display: flex; align-items: center; gap: 10px; animation: rise .16s ease-out; }
+/* Siempre a la vista: si la bandeja no cabe entera, lo demás se desplaza por detrás */
+.dados-tirar { position: sticky; bottom: -14px; z-index: 2; flex: none; margin-bottom: -14px; padding-block: 2px 14px; background: var(--t-0e0b09); display: flex; align-items: center; gap: 10px; }
 .dados-tirar .btn { flex: 1; height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; }
 .dados-tirar .btn span { font: 600 14px var(--f-datos); letter-spacing: 0; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -147,6 +155,8 @@
 /* Con la Mesa en móvil o tableta, el paso siguiente sale arriba: el total va debajo de él, o pegado a la barra */
 :root:has(.mesa-tv.compacta) .dados-total { top: calc(206px * var(--k)); padding-block: calc(8px * var(--k)); text-align: center; }
 :root:has(.mesa-tv.compacta) .dados-total.abajo { top: auto; bottom: calc((var(--barra-mesa, 0px) + 66px) * var(--k)); }
+/* Móvil apaisado: a un lado, que en medio están las fichas y no hay alto para las dos cosas */
+:root:has(.mesa-tv.apaisada) .dados-total { left: 28%; top: auto; bottom: calc((var(--barra-mesa, 0px) + 66px) * var(--k)); max-width: 38%; }
 :root:has(.mesa-tv.compacta) .dados-total b { font-size: calc(40px * var(--k)); }
 @keyframes total { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translateX(-50%); } }
 .dt-quien { display: flex; align-items: center; gap: calc(8px * var(--k)); font: 600 calc(15px * var(--k)) var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-2); }

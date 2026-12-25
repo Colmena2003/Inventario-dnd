@@ -9,6 +9,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { precioDe, textoPrecio } from '../../domain/conjurosPagados';
 import { ABREV_CAR } from '../../domain/catalogo';
 import { formulaLanzada, nivelDeLanzar } from '../../domain/conjuros';
 import { describirMod, nombrePropiedad } from '../../domain/describir';
@@ -23,6 +24,7 @@ import type { HabilidadPj, Objeto, Rareza } from '../../domain/tipos';
 import { textoDuracion } from '../../domain/uso';
 import { lineasConsumible } from '../../domain/consumibles';
 import { lineasPocion, pocionDe, textoDeObjeto } from '../../domain/pociones';
+import { textoReparado } from '../../domain/textoReparado';
 import { detalleConjuroObjeto } from '../../domain/resumenObjeto';
 import { ROMANO } from '../EspaciosConjuro';
 import { iconoBg3, recursoDeRasgo } from '../iconosBg3';
@@ -80,10 +82,12 @@ export interface FichaInfo {
  */
 export function fichaDeTitulo(texto: string): FichaInfo {
   const partes = texto.split(/\n+|\s·\s/).map((x) => x.trim()).filter(Boolean);
-  const ayuda = partes.filter((x) => /^(clic|doble clic|mayús|alt|arrástr|ctrl)/i.test(x));
+  const indicaciones = partes.filter((x) => /^(clic|doble clic|mayús|alt|arrástr|ctrl)/i.test(x));
+  // Un título que solo son indicaciones se queda como está: si no, salía dos veces
+  const ayuda = indicaciones.length < partes.length ? indicaciones : [];
   const resto = partes.filter((x) => !ayuda.includes(x));
-  let nombre = resto[0] ?? texto;
-  let descripcion = resto.slice(1).join(' · ');
+  let nombre = indicaciones.length < partes.length ? resto[0] : texto;
+  let descripcion = nombre === texto ? '' : resto.slice(1).join(' · ');
   const corte = /^(.{3,44}?)(?:\s\(|:\s)(.+)$/.exec(nombre);
   if (nombre.length > 44 && corte) { nombre = corte[1]; descripcion = [corte[2].replace(/\)$/, ''), descripcion].filter(Boolean).join(' · '); }
   return { nombre, compacta: true, tono: 'neutro', ...(descripcion ? { descripcion } : {}), ...(ayuda.length ? { ayuda: ayuda.join(' · ') } : {}) };
@@ -343,7 +347,7 @@ const NOMBRE_TIPO: Record<string, string> = {
 /** Un conjuro o un rasgo de la barra de mano. */
 export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado?: boolean; ayuda?: string; lema?: string; /** Nivel de quien lo lanza (los trucos). */ nivelPj?: number } = {}): FichaInfo {
   const c = h.conjuro;
-  const { texto: propio, mas } = partirDescripcion(h.descripcion);
+  const { texto: propio, mas } = partirDescripcion(textoReparado(h));
   // Sin descripción, lo que hace con los números de este personaje (el lema de su receta: rasgosAuto.ts)
   const texto = propio ?? o.lema;
   const props: PropInfo[] = [];
@@ -362,6 +366,8 @@ export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado
     if (area) props.push({ glifo: 'area', texto: textoArea(area) });
     if (c.concentracion) props.push({ img: imagenCondicion('Concentración') ?? undefined, texto: 'Concentración' });
     if (c.nivel > 0 && !c.innato) costes.push({ tipo: 'espacio', nivel: c.nivel });
+    const precio = precioDe(h);
+    if (precio) costes.push({ tipo: 'usos', texto: textoPrecio(precio.reserva, precio.cuesta, precio.foco) });
   } else {
     categoria = NOMBRE_TIPO[h.tipo ?? 'otro'] ?? 'Rasgo';
   }

@@ -730,9 +730,9 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mt-svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
 .mt-svg.mt-dificil { z-index: 0; }
 /* Bajo la niebla (el Máster, que la ve translúcida): apagado como lo de debajo del mapa */
-.mt-sombra .mt-zona { stroke: rgb(16 18 30 / .6); }
-.mt-zona.bajo-niebla { opacity: .45; }
-.mt-zona { stroke: rgb(224 186 98 / .45); stroke-width: calc(1px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
+.mt-sombra .mt-zona-borde { stroke: rgb(16 18 30 / .6); }
+.mt-dificil .bajo-niebla { opacity: .45; }
+.mt-zona-borde { fill: none; stroke: rgb(224 186 98 / .45); stroke-width: calc(1px * var(--iz)); stroke-dasharray: calc(5px * var(--iz)) calc(4px * var(--iz)); }
 .mt-linea { fill: none; stroke-width: calc(4px * var(--iz)); stroke-linejoin: round; stroke-linecap: round; opacity: .92; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7)); }
 .mt-linea.mt-pasa { stroke-dasharray: calc(10px * var(--iz)) calc(6px * var(--iz)); }
 .mt-punto { r: calc(5px * var(--iz)); }
@@ -953,6 +953,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .cep-editar .mesa-cri-buscar input { width: 100%; margin: 0; }
 .cep-ojo { flex: none; width: 28px; height: 28px; display: grid; place-items: center; color: #6e6350; background: none; border: 1px solid #33291a; cursor: pointer; }
 .cep-ojo.on { color: #f0d38a; border-color: #c8a85e; background: rgb(200 168 94 / .15); }
+.mesa-cri-lista .cep-ya { display: inline; font: inherit; font-weight: 700; color: var(--laton-claro); }
 .cep-cuantas { flex: none; display: flex; align-items: center; }
 .cep-cuantas b { min-width: 24px; text-align: center; font: 600 16px var(--f-texto); color: var(--t-eedcb0); }
 .cep-cuantas button { width: 26px; height: 28px; font: 600 16px var(--f-texto); color: var(--t-eedcb0); background: #1a130c; border: 1px solid #4a3c26; cursor: pointer; }
@@ -1056,7 +1057,9 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-tv-pend.salv .pend-botones { justify-content: flex-start; }
 .mesa-tv-tirar-ini { align-self: center; white-space: nowrap; }
 /* En tableta la barra crece hacia arriba (movimiento y acciones comunes): lo pendiente va bajo la cinta de iniciativa */
-.mesa-tv.compacta .mesa-tv-encima { top: 92px; bottom: auto; max-width: calc(100% - 140px); }
+.mesa-tv.compacta .mesa-tv-encima { top: 118px; bottom: auto; max-width: calc(100% - 140px); }
+/* En vertical, los mandos del Máster van debajo de la iniciativa: el aviso, debajo de ellos */
+.mesa-tv.estrecha:has(.ini-mando) .mesa-tv-encima { top: 186px; }
 /* La economía de la barra: lo gastado, apagado */
 .bm-eco > span { display: inline-flex; transition: filter .2s, opacity .2s; }
 .bm-eco > span.gastada { filter: grayscale(1) brightness(.55); opacity: .7; }

@@ -4,6 +4,8 @@
 //     y la regla de medir. Los punteros de los demás se quitaron el 2026-12-01 (la web iba peor).
 // Aquí están los datos y las reglas para enseñarlos; los lleva store/mesa.ts por un canal de Supabase Realtime.
 
+import type { FormaMedida } from './medirArea';
+
 /** Un navegador conectado a la campaña. */
 export interface Presente {
   /** Usuario anónimo (con cuentas) o un id de esta pestaña. */
@@ -30,8 +32,9 @@ export type Efimero =
   // ── Mover y medir (M-3). Aquí las coordenadas van en casillas (las de las fichas) ──
   /** Arrastra una ficha: los demás ven el fantasma en `destino` y la ruta por `puntos` (sin el origen). */
   | { tipo: 'arrastre'; quien: string; color: string; escena: string | null; fichaId: string; puntos: { x: number; y: number }[]; destino: { x: number; y: number } }
-  /** Mide con la regla: los puntos (casillas, centro incluido) y los pies. */
-  | { tipo: 'regla'; quien: string; nombre: string; color: string; escena: string | null; puntos: { x: number; y: number }[]; pies: number }
+  /** Mide con la regla: los puntos (casillas, centro incluido) y los pies. Con `forma`, un área (medirArea.ts): los
+   *  puntos son de dónde sale y adónde llega. Un navegador que aún no la conozca la pinta como una regla. */
+  | { tipo: 'regla'; quien: string; nombre: string; color: string; escena: string | null; puntos: { x: number; y: number }[]; pies: number; forma?: FormaMedida }
   /** Ha soltado la ficha o la regla (o lo ha dejado). */
   | { tipo: 'fin-trazo'; quien: string }
   // ── El tablero de investigación: solo al coger y al soltar un pergamino, nunca en cada movimiento del ratón ──

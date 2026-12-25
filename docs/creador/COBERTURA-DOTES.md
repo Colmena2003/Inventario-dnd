@@ -58,7 +58,7 @@
 | **Fey Teleportation** | XGE | Elf (high) | característica |  |  | competencias o idiomas; conjuros en la ficha | Completa |  |
 | **Fey Touched** | TCE |  | característica, conjuros |  |  | conjuros en la ficha | Completa |  |
 | **Fighting Initiate** | TCE | Competencia con armas marciales | tu estilo de combate |  |  |  | Completa |  |
-| **Flames of Phlegethos** | XGE | Tiefling | característica |  | Envolverte en llamas, Quemar a quien te golpea | `efectosDotes` `pasivasDote` | Completa |  |
+| **Flames of Phlegethos** | XGE | Tiefling | característica |  | Envolverte en llamas | `efectosDotes` `pasivasDote` | Completa |  |
 | **Fury of the Frost Giant** | BGG | Nivel 4, Dote Strike of the Giants (Frost Strike) | característica | 3 a 6, descanso largo | Fury of the Frost Giant | resistencia; `contraataque` | Completa |  |
 | **Gift of the Chromatic Dragon** | FTD |  |  | 3 a 6, descanso largo | Arma de ácido, Arma de frío, Arma de fuego, Arma de relámpago, Arma de veneno | `efectosDotes` `proteger` | Completa |  |
 | **Gift of the Gem Dragon** | FTD |  | característica | 3 a 6, descanso largo | Gift of the Gem Dragon | `contraataque` | Completa |  |
@@ -67,7 +67,7 @@
 | **Great Weapon Master** | PHB |  |  |  | Great Weapon Master | `efectosDotes` `pasivas` | Completa |  |
 | **Guile of the Cloud Giant** | BGG | Nivel 4, Dote Strike of the Giants (Cloud Strike) | característica | 3 a 6, descanso largo | Guile of the Cloud Giant | `efectosDotes` `proteger` | Completa |  |
 | **Gunner** | TCE |  |  |  |  | car:des; competencias o idiomas; `pasivas` | Completa |  |
-| **Healer** | PHB |  |  |  | Curar, Estabilizar | `efectosDotes` `pasivasDote` `plantillasTienda` | Completa |  |
+| **Healer** | PHB |  |  |  | Curar, Estabilizar | `consumibles` `efectosDotes` `habilidadesObjeto` `pasivasDote` `plantillasTienda` | Completa |  |
 | **Heavily Armored** | PHB | Competencia con armadura media |  |  |  | car:fue; competencias o idiomas | Completa |  |
 | **Heavy Armor Master** | PHB | Competencia con armadura pesada |  |  |  | car:fue; `pasivasDote` | Completa |  |
 | **Infernal Constitution** | XGE | Tiefling |  |  |  | car:con, resistencia; `pasivasDote` | Completa |  |
@@ -83,10 +83,10 @@
 | **Lucky** | PHB |  |  | 3, descanso largo |  | `atajosTirada` `iniciativaRasgos` `pasivasClase` | Completa |  |
 | **Mage Slayer** | PHB |  |  |  | Mage Slayer | `contraataque` `efectosDotes` `golpesDeClase` `respuestasRasgo` | Completa |  |
 | **Magic Initiate** | PHB |  | lista de conjuros, conjuros |  |  | conjuros en la ficha | Completa |  |
-| **Martial Adept** | PHB |  | tus maniobras | 1, descanso corto | Otra maniobra | `maniobras` `recetaTexto` | Completa |  |
+| **Martial Adept** | PHB |  | tus maniobras | 1, descanso corto | Otra maniobra | `maniobras` `usoTexto` | Completa |  |
 | **Medium Armor Master** | PHB | Competencia con armadura media |  |  |  | `pasivasDote` | Completa |  |
 | **Metamagic Adept** | TCE | Poder lanzar conjuros | tus opciones de metamagia | 2, descanso largo |  | `compendio` | Completa |  |
-| **Mobile** | PHB |  |  |  |  | vel:caminar; `pasivasDote` | Completa |  |
+| **Mobile** | PHB |  |  |  |  | vel:caminar; `efectosElegidos` `pasivasDote` | Completa |  |
 | **Moderately Armored** | PHB | Competencia con armadura ligera | característica |  |  | competencias o idiomas | Completa |  |
 | **Mounted Combatant** | PHB |  |  |  |  | `pasivasDote` | Parcial | la app no lleva monturas: sale como recordatorio |
 | **Observant** | PHB |  | característica |  |  | pasiva:percepcion, pasiva:investigacion; `accionesComunes` `efectosDotes` | Completa, con parte narrada | leer los labios |
@@ -148,7 +148,7 @@
 | **Arcane Safeguard** | AU, Origen |  | característica de lanzamiento | 3 a 6, descanso largo | Resistance, Ayuda que ampara | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Arcane Undertaker** | AU, Origen |  | conjuros, característica de lanzamiento | 1, descanso largo | Arcane Undertaker | conjuros en la ficha; `efectosDotes` `respuestasRasgo` | Completa |  |
 | **Arcane Warrior** | AU, Estilo de combate | Rasgo Estilo de combate | conjuros, característica de lanzamiento |  |  | conjuros en la ficha | Completa |  |
-| **Archery** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | ataque:dist | Completa |  |
+| **Archery** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | ataque:dist; `estilosCombate` | Completa |  |
 | **Athlete** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  |  | `idiomasOrigen` `movimiento` `pasivasDote` | Completa |  |
 | **Blessed Warrior** | XPHB, Estilo de combate | Rasgo Estilo de combate de paladín | conjuros |  |  | conjuros en la ficha | Completa |  |
 | **Blind Fighting** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | sentido:ciega | Completa |  |
@@ -235,7 +235,7 @@
 | **Greater Mark of Warding** | EFA, General | Nivel 4, Dote Mark of Warding | característica | 3 a 6, descanso largo | Greater Mark of Warding | `efectosDotes` `respuestasRasgo` | Completa |  |
 | **Harper Agent** | FRHoF, Origen |  | instrumento |  |  | competencias o idiomas | Completa, con parte narrada | ayudar desde 30 pies |
 | **Harper Teamwork** | FRHoF, General | Nivel 4, Dote Harper Agent | característica |  | Palabras hirientes, Voluntad: Asustado, Voluntad: Paralizado | `efectosDotes` | Completa |  |
-| **Healer** | XPHB, Origen |  |  |  | Healer | `efectosDotes` `pasivasDote` `plantillasTienda` | Completa |  |
+| **Healer** | XPHB, Origen |  |  |  | Healer | `consumibles` `efectosDotes` `habilidadesObjeto` `pasivasDote` `plantillasTienda` | Completa |  |
 | **Heavily Armored** | XPHB, General | Nivel 4, Competencia con armadura media | característica |  |  | competencias o idiomas | Completa |  |
 | **Heavy Armor Master** | XPHB, General | Nivel 4, Competencia con armadura pesada | característica |  |  | `pasivasDote` | Completa |  |
 | **Illusion Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  |  | conjuros en la ficha | Completa, con parte narrada | lanzar sin componentes |
@@ -291,7 +291,7 @@
 | **Second Skin** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento |  | Se da el detonante, La he fallado, Sin usos: aturdido | conjuros en la ficha; `efectosDotes` | Parcial | La he fallado: lanza Alter Self de esta dote; si ya no te queda, pulsa «Sin usos» |
 | **Sentinel** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  |  | `contraataque` `efectosDotes` `pasivasRaza` | Completa |  |
 | **Shadow-Touched** | XPHB, General | Nivel 4 | característica, conjuros |  |  | conjuros en la ficha | Completa |  |
-| **Shadowmoor Hexer** | LFL, Origen |  | característica de lanzamiento |  | Shadowmoor Hexer | conjuros en la ficha; `efectosDotes` | Completa |  |
+| **Shadowmoor Hexer** | LFL, Origen |  | característica de lanzamiento |  | Shadowmoor Hexer | conjuros en la ficha; `devolverGolpe` `efectosDotes` | Completa |  |
 | **Sharp Eye** | RHW, Origen |  |  | 3 a 6, descanso largo | Sharp Eye | `efectosDotes` `respuestasRasgo` | Completa |  |
 | **Sharpshooter** | XPHB, General | Nivel 4, DES 13 |  |  |  | car:des; `pasivas` | Completa |  |
 | **Shield Master** | XPHB, General | Nivel 4, Competencia con escudos |  |  | Golpe de escudo: derribar, Golpe de escudo: empujar, Interponer el escudo | car:fue; `efectosDotes` | Completa |  |

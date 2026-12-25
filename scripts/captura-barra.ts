@@ -4,7 +4,7 @@
 //   npx tsx scripts/captura-barra.ts --pj 0 --salida /tmp/barra.png
 //   npx tsx scripts/captura-barra.ts --pj 0 --vacio --ancho 1280       (un guerrero de nivel 1 sin nada, como uno recién hecho)
 //
-// Opciones: --heroica (lleva Inspiración heroica), --pulsa "texto" (con --registro, un botón de la última tarjeta), --pj N (personaje, como jugador), --vacio (le quita armas, rasgos y conjuros y lo deja Guerrero 1),
+// Opciones: --lobo x,y (su casilla; la party empieza en 6,4), --lobo2 x,y (otro lobo, ahí), --heroica (lleva Inspiración heroica), --pulsa "texto" (con --registro, un botón de la última tarjeta), --pj N (personaje, como jugador), --ligero (sin sus objetos, agotamiento ni hambre: nada que le dé desventaja), --vacio (le quita armas, rasgos y conjuros y lo deja Guerrero 1),
 // --combate (empieza un encuentro y le toca), --ancho/--alto (ventana), --escala N, --salida RUTA.
 // --tablero (una escena con las fichas de la party y un lobo; la captura es entera), --golpe N (tras cargar le cambia la
 // vida al personaje: -7 hace 7 de daño, 5 cura 5; la captura sale a mitad de la animación), --dom (lista los iconos).
@@ -41,7 +41,7 @@ try {
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho, raza, mejora, objetos }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, lobo, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho, raza, mejora, objetos, lobo2, ligero }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -54,12 +54,14 @@ try {
       Object.assign(p, { clases: [{ clase: 'Guerrero', nivel: 1 }], habilidades: [], pvActual: 10, pvMax: 10 });
       e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id));
     }
+    if (ligero) Object.assign(p, { agotamiento: 0, saciedad: 7 });
+    if (ligero) e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id));
     if (objetos.length) {
       const todos = (await Promise.all(['objetos', 'magicos'].map(async (f) => (await fetch(`/src/data/compendio/${f}.json`)).json()))).flat();
       e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id && o.tipo === 'pocion'));
       e.objetos.push(...objetos.map((n: string, i: number) => {
         const puesto = n.endsWith('*'), [nombre, version = '2014'] = n.replace('*', '').split('@'), x = todos.find((y: { nombre: string; version: string }) => y.nombre === nombre && y.version === version);
-        return { ...x.objeto, descripcion: x.descripcion, edicion: version, id: `captura-${i}`, cantidad: 2, propietario: { tipo: 'personaje' as const, id: p.id }, equipadoEn: null,
+        return { ...x.objeto, descripcion: x.descripcion, edicion: version, id: `captura-${i}`, cantidad: 2, propietario: { tipo: 'personaje' as const, id: p.id }, equipadoEn: null, ...(x.objeto.cargasMax ? { cargas: x.objeto.cargasMax } : {}),
           ...(puesto ? { sintonizado: true, cantidad: 1 } : {}),
           ...(puesto && x.objeto.tipo === 'arma' ? { tipoArma: 'cuerpo a cuerpo', dado: '1d8', tipoDano: 'cortante', ranuraEquipo: 'cuerpoACuerpo', equipadoEn: { ranura: 'cuerpoACuerpo', indice: 0 }, ...(x.objeto.dado ? x.objeto : {}) } : puesto ? { funcionaSinEquipar: true } : {}) };
       }));
@@ -74,6 +76,10 @@ try {
       const base = { ...p, edicion: c.version, clases: [{ clase: c.nombre, nivel }], fue: 14, des: 14, con: 14, int: 16, sab: 16, car: 16, condiciones: [], efectos: [], habilidades: c.rasgos.filter((r: { nivel: number; deSubclase?: boolean }) => r.nivel <= nivel && !r.deSubclase)
         .map((r: { nombre: string; descripcion: string }) => ({ id: `r${k++}`, nombre: r.nombre, tipo: 'clase', compendioId: idRasgoClase(c, r.nombre), mecanica: 'texto', descripcion: r.descripcion })) };
       Object.assign(p, s ? conSubclase(base as never, 0, s, () => `s${k++}`) : base);
+      // Los conjuros que le da su clase, como al abrir la ficha
+      const { conConjurosDeSubclase } = await import('/src/domain/conjurosSubclase.ts');
+      const hechizos = (await (await fetch('/src/data/compendio/hechizos.json')).json()).filter((x: { version: string }) => x.version === c.version);
+      Object.assign(p, conConjurosDeSubclase({ edicion: c.version, clases, conjuros: hechizos }, p, () => `k${k++}`));
     }
     if (conjuros.length) {
       const lista = await (await fetch('/src/data/compendio/hechizos.json')).json();
@@ -83,7 +89,9 @@ try {
     }
     if (rasgos.length) {
       const listas = (await Promise.all(['dotes', 'opciones', 'razas'].map(async (n) => (await fetch(`/src/data/compendio/${n}.json`)).json()))).flat() as { nombre: string; version?: string; descripcion: string }[];
-      p.habilidades = [...(p.habilidades ?? []), ...rasgos.map((n: string, i: number) => ({ ...(listas.find((x) => x.nombre === n && x.version === (p.edicion ?? '2024')) ?? listas.find((x) => x.nombre === n) ?? { descripcion: '' }), id: `x${i}`, nombre: n, tipo: listas.some((x) => x.nombre === n && (x as { categoria?: string }).categoria === 'raza') ? 'raza' : 'dote' }))] as never;
+      p.habilidades = [...(p.habilidades ?? []), ...rasgos.map((n: string, i: number) => ({ ...(listas.find((x) => x.nombre === n && x.version === (p.edicion ?? '2024')) ?? listas.find((x) => x.nombre === n) ?? { descripcion: '' }), id: `x${i}`, nombre: n, tipo: listas.some((x) => x.nombre === n && (x as { categoria?: string }).categoria === 'raza') ? 'raza' : n.includes(': ') ? 'subclase' : 'dote',
+        // «Greataxe (Cleave)»: una maestría elegida; «Presa del cazador: Horde Breaker»: la opción de una subclase
+        ...(/ \((?:Cleave|Graze|Nick|Push|Sap|Slow|Topple|Vex)\)$/.test(n) ? { tipo: 'clase', compendioId: `maestria:${n.replace(/ \(.*/, '').toLowerCase().replace(/ /g, '-')}` } : {}) }))] as never;
     }
     if (raza) {
       const r = (await (await fetch('/src/data/compendio/razas.json')).json()).find((x: { id: string }) => x.id === raza);
@@ -102,7 +110,11 @@ try {
       e.bestiario = [...(e.bestiario ?? []), { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [], botin: [], creada: 1, actualizada: 1 }] as never;
       e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 }] as never;
       const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1 });
-      e.fichas = [...e.personajes.map((q, i) => f(`ficha-${q.id}`, q.id, 6 + i, 4)), f('ficha-lobo', 'lobo-1', hayLejos ? 13 : 8, hayLejos ? 9 : 6)] as never;
+      e.fichas = [...e.personajes.map((q, i) => f(`ficha-${q.id}`, q.id, 6 + i, 4)), f('ficha-lobo', 'lobo-1', lobo?.[0] ?? (hayLejos ? 13 : 8), lobo?.[1] ?? (hayLejos ? 9 : 6))] as never;
+      if (lobo2) {
+        e.instancias = [...e.instancias!, { ...e.instancias![0], id: 'lobo-2', nombre: 'Lobo 2', numero: 2 }];
+        e.fichas = [...e.fichas!, f('ficha-lobo-2', 'lobo-2', lobo2[0], lobo2[1])] as never;
+      }
       // Un Rayo de luna puesto sobre el lobo y Tiana (con --area se pasa el ratón por su asa)
       p.efectos = [...(p.efectos ?? []), { id: 'ef-luna', nombre: 'Moonbeam', modificadores: [], duracion: { tipo: 'tiempo', segundos: 60 }, concentracion: true, lanzadorId: p.id,
         area: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8.5, y: 5.5 }, r: 1.5 }, forma: { forma: 'cilindro', pies: 5, alto: 40 }, color: '#cfe8ff', alcancePies: 120 } }] as never;
@@ -144,13 +156,13 @@ try {
       e.registro = [{ ...x, fecha: Date.now() + 5000, lanzamiento: { ...x.lanzamiento, ...(quienes.length ? { espera: { hasta: Date.now() + 60_000, quienes, respuestas: {}, atacanteId: 'lobo-1', detalle: r.plan.detalle, estados: [], curas: [] } } : {}) } }, ...(e.registro ?? [])] as never;
     }
     if (combate) {
-      e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: [...(bicho ? [{ id: 'lobo-1', iniciativa: 25 }] : []), ...e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i }))] } as never;
+      e.encuentro = { activo: true, ronda: 1, turno: p.id, turnoDesde: 1, orden: [...(bicho ? [{ id: 'lobo-1', iniciativa: 25 }] : []), ...e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i }))] } as never;
       if (bicho) e.encuentro!.turno = 'lobo-1';
     }
     const cid = crearLocal(e);
     localStorage.setItem('captura-cid', JSON.stringify(cid));
     guardarRol(cid, dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
-  }, { pj, objetos: (opcion('objetos') ?? '').split(',').filter(Boolean), vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho'), raza: opcion('raza'), mejora: opcion('mejora') });
+  }, { pj, objetos: (opcion('objetos') ?? '').split(',').filter(Boolean), vacio: hay('vacio'), ligero: hay('ligero'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), lobo: opcion('lobo')?.split(',').map(Number), lobo2: opcion('lobo2')?.split(',').map(Number), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho'), raza: opcion('raza'), mejora: opcion('mejora') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -196,9 +208,11 @@ try {
       if (!hay('quieto')) await pagina.mouse.click(en.x, en.y);
       await pagina.waitForTimeout(900);
     }
-    // Botones de lo que se ha abierto, uno tras otro: --clic "Sudario necrótico" (con «|» entre varios; «@Nombre» vuelve a la barra)
+    // Botones de lo que se ha abierto, uno tras otro: --clic "Sudario necrótico" (con «|» entre varios; «@Nombre» vuelve a la barra; «.clase», ese elemento; «4000ms», esperar)
     for (const b of (opcion('clic') ?? '').split('|').filter(Boolean)) {
-      if (b.startsWith('@')) { await pagina.waitForTimeout(4000); await pagina.locator(`.bm [aria-label^="${b.slice(1)}"]`).first().click({ timeout: 5000 }); }
+      if (/^\d+ms$/.test(b)) await pagina.waitForTimeout(parseInt(b, 10));
+      else if (b.startsWith('@')) { await pagina.waitForTimeout(4000); await pagina.locator(`.bm [aria-label^="${b.slice(1)}"]`).first().click({ timeout: 5000 }); }
+      else if (b.startsWith('.')) await pagina.locator(b).last().click({ timeout: 5000 });
       else await pagina.locator('button:visible', { hasText: b }).last().click({ timeout: 5000 });
       await pagina.waitForTimeout(900);
     }
@@ -210,6 +224,13 @@ try {
       await pagina.waitForTimeout(500);
       if (!hay('quieto')) { await pagina.mouse.click(en.x, en.y); await pagina.waitForTimeout(2500); }
     }
+    // Lo que pregunte al fijar el área, --confirma "Radiante|Lanzar"; y andar con las flechas después: --anda "ArrowRight,ArrowRight"; y el botón de lo pendiente, o si no el del registro: --cobra "Tirar daño"
+    for (const b of (opcion('confirma') ?? '').split('|').filter(Boolean)) { await pagina.locator(`button:visible:has-text("${b}"), button:visible[aria-label="${b}"]`).last().click({ timeout: 5000 }); await pagina.waitForTimeout(700); }
+    if (opcion('anda')) {
+      await pagina.locator('.mf').nth(pj).click();
+      for (const t of opcion('anda')!.split(',')) { await pagina.keyboard.press(t); await pagina.waitForTimeout(500); }
+    }
+    if (opcion('cobra')) { const t = opcion('cobra')!, pend = pagina.locator('.mesa-tv-pend button', { hasText: t }); await ((await pend.count()) ? pend.first() : pagina.locator('button:visible', { hasText: t }).last()).click({ timeout: 8000 }); await pagina.waitForTimeout(4000); }
     // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
     if (opcion('luego')) {
       await pagina.waitForTimeout(4500);

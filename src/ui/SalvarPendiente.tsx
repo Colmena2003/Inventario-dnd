@@ -3,7 +3,7 @@
 // jugador y el Máster (las criaturas, solo el Máster); a los demás, la tarjeta les dice «pendiente». Sale en el
 // registro (FilasTarjeta.tsx) y encima de la barra de mano del tablero (mesa/CombateMesa.tsx).
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ajustarTirada } from '../domain/ajustesTirada';
 import { atajosPara, type Atajo } from '../domain/atajosTirada';
 import { total, type Tirada } from '../domain/dados';
@@ -55,14 +55,16 @@ const atajosFallo = (e: Parameters<typeof atajosPara>[0], f: Fallo): Atajo[] =>
   // Una prueba enfrentada (Agarrar, 2014) no es una salvación: Indomable y compañía no valen
   f.salvacion.prueba ? [] : atajosPara(e, f.actorId, { t: f.tirada, de: f.actorId, salvacion: { cd: f.salvacion.cd, car: f.salvacion.car } }).filter((a) => a.uso.personajeId === f.actorId);
 
-/** El botón (o los botones, ante un golpe) de un objetivo que espera. */
-export function BotonPendiente({ entradaId, actorId, pendiente, conNombre }: { entradaId: string; actorId: string; pendiente: PendienteObjetivo; conNombre?: string }) {
+/** El botón (o los botones, ante un golpe) de un objetivo que espera. `alSalir`: ya se ha pulsado «Tirar salvación» en el aviso del área, así que se tira sola (salvo que haya algo que decidir antes). */
+export function BotonPendiente({ entradaId, actorId, pendiente, conNombre, alSalir }: { entradaId: string; actorId: string; pendiente: PendienteObjetivo; conNombre?: string; alSalir?: boolean }) {
   const { estado, usarReaccion, hacerMesa } = useCofre();
   const { puede, resolver } = useSalvarPendiente();
   const avisar = useAvisar();
   const tirarAtajo = useTirarAtajo();
   const [tirando, setTirando] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
+  const primera = useRef<(() => void) | null>(null);
+  useEffect(() => { if (alSalir) { primera.current?.(); } }, [alSalir]);
   if (!puede(actorId)) return <small className="pend-txt">pendiente</small>;
   // Solo quien juega el personaje decide si repite (el Máster no gasta sus recursos)
   const suyo = estado.personajes.some((x) => x.id === actorId);
@@ -76,6 +78,7 @@ export function BotonPendiente({ entradaId, actorId, pendiente, conNombre }: { e
   };
   // Absorber elementos ante un aliento o un área (ventanaRespuesta.ts): un clic, y se tira la salvación ya con ella
   const absorber = suyo && puedeAbsorberSalvacion(estado, actorId, pendiente);
+  primera.current = absorber || tirando || fallo || pendiente.tipo !== 'salvacion' ? null : () => { primera.current = null; ir(); };
   const usarAbsorber = () => {
     const p = estado.personajes.find((x) => x.id === actorId)!;
     const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'mensaje', emote: true, texto: `usa Absorber elementos como reacción (${tipoAbsorbibleSalvacion(estado, actorId, pendiente)})` });

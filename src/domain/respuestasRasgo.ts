@@ -11,10 +11,12 @@ import { dadosGolpeDe } from './descanso';
 import { contraCa } from './objetivos';
 import { edicionPj, type Edicion } from './ediciones';
 import { fichaDeActor } from './fichas';
+import { danoFuria } from './golpesDeRasgo';
 import { hoja } from './hoja';
-import { reservaSuperioridad } from './maniobras';
+import { dadoPsi, reservaSuperioridad } from './maniobras';
+import { puntosHechiceria } from './metamagia';
 import { piesActores } from './proteger';
-import { clasesDeRegla, bonoCompetencia, nivelTotal } from './reglas';
+import { clasesDeRegla, FURIA, bonoCompetencia, nivelTotal } from './reglas';
 import { norm } from './texto';
 import type { Caracteristica, Estado, Habilidad, HabilidadPj, Personaje, RespuestaRasgo } from './tipos';
 
@@ -28,6 +30,8 @@ export interface RespuestaAutomatica {
   deQue?: string;
   /** Una vez hasta el inicio de su próximo turno. */
   porRonda?: true;
+  /** Una vez por Furia. */
+  porFuria?: true;
   /** El ataque pasa a impactar: lo que le falta para la CA. */
   falta?: number;
   /** Lo que la app no puede comprobar: «solo contra un conjuro». */
@@ -59,6 +63,11 @@ const conSuperioridad = ({ p }: Ctx): RespuestaAutomatica | null => {
   if (!s || (s.h.usos ?? s.max) <= 0) return null;
   return prueba({ tirada: 'd20', cantidad: s.dado }, { gastos: [{ tipo: 'usos', habilidadId: s.h.id, max: s.max }] });
 };
+/** Un dado psiónico del Soulknife en una prueba. */
+function conPsi({ p }: Ctx): RespuestaAutomatica | null {
+  const g = deOtro(p, /^psionic power$/, 'un dado psiónico');
+  return g && prueba({ cantidad: `1${dadoPsi(nivelEn(p, /^(?:picaro|picara|rogue)$/))}` }, { ...g, aviso: 'si has fallado con algo en lo que eres competente; si aun así falla, el dado no se gasta: devuélvelo' });
+}
 /** Convergent Future: lo que tiene que valer el d20 para que un aliado la supere por los pelos o un enemigo se quede a uno. */
 function futuro({ e, c }: Ctx): number | null {
   const i = indiceD20(c.t);
@@ -138,6 +147,11 @@ const TABLA: Def[] = [
   { nombre: /^mage slayer$/, ed: '2024', cars: ['int', 'sab', 'car'], da: (x) => supera(x) },
   { nombre: /^sharp eye$/, habs: BUSCAR, da: () => prueba({ pieza: 'ventaja' }, { aviso: 'si falla, el uso no se gasta: devuélvelo' }) },
   { nombre: /^boon of fate$/, da: ({ e, c }) => { const amigo = e.personajes.some((q) => q.id === c.de); return { m: { tirada: 'd20', de: 'cualquiera', pieza: amigo ? 'sumar' : 'restar', cantidad: '2d4' } }; } },
+  // [2014, Tasha] «When you make an ability check that fails, you can spend 1 sorcery point to reroll the d20, and you must use the new roll»
+  { nombre: /^magical guidance$/, da: ({ p }) => { const x = puntosHechiceria(p, 1); return x && prueba({ pieza: 'repetir' }, { gastos: [x.gasto], deQue: 'un punto de hechicería', aviso: 'solo si has fallado; cuenta el nuevo' }); } },
+  // «if you fail an ability check using a skill or tool with which you have proficiency, you can roll one Psionic Energy die and add the number»: en 2014, dentro de Psionic Power
+  { nombre: /^psi-bolstered knack$/, ed: '2024', da: conPsi },
+  { nombre: /^psionic power$/, ed: '2014', si: ({ h }) => /psi-bolstered knack/i.test(h.descripcion ?? ''), da: conPsi },
   // Rasgos de clase de nivel 7 a 20
   { nombre: /^flash of genius$/, si: ({ e, p }) => hoja(e, p).mod.int > 0, da: (x) => ({ m: { tirada: queEs(x), de: deQuien(x), soloSiCambia: true, pieza: 'sumar', cantidad: 'int', reaccion: true } }) },
   {
@@ -148,9 +162,23 @@ const TABLA: Def[] = [
       return g && { m: { tirada: 'prueba', de: 'mia', pieza: 'sumar', cantidad: `1d${dadoBardo(nivelEn(p, /^(?:bardo|bard)$/))}` }, ...g, ...(ed === '2024' ? { aviso: 'si aun así falla, no se gasta: devuélvela' } : {}) };
     },
   },
+  // [2024] «If you or a creature within 30 feet of you fails a saving throw against an effect that applies the Charmed or Frightened condition»
+  { nombre: /^countercharm$/, ed: '2024', da: (x) => (x.c.salvacion ? salvo('', { de: deQuien(x), pieza: 'repetir-mejor', reaccion: true }, { sinUso: true, aviso: 'solo contra Hechizado o Asustado, a 30 pies' }) : null) },
+  // [EGW] «You can force the creature to reroll […] after you see whether the roll succeeds or fails»: lo de cualquiera
+  { nombre: /^chronal shift$/, da: () => ({ m: { tirada: 'd20', de: 'cualquiera', pieza: 'repetir', reaccion: true }, aviso: 'a 30 pies; cuenta el nuevo' }) },
+  // «You can use your reaction to prevent the roll from being affected by advantage and disadvantage»
+  {
+    nombre: /^restore balance$/, si: ({ c }) => c.t.modo === 'ventaja' || c.t.modo === 'desventaja',
+    da: ({ c }) => ({ m: { tirada: 'd20', de: 'cualquiera', pieza: c.t.modo === 'ventaja' ? 'desventaja' : 'ventaja', reaccion: true }, aviso: `a 60 pies: la tirada se queda sin ${c.t.modo}` }),
+  },
   { nombre: /^stroke of luck$/, ed: '2014', da: () => prueba({ pieza: 'valor', cantidad: '20' }) },
   { nombre: /^stroke of luck$/, ed: '2024', da: () => ({ m: { tirada: 'd20', de: 'mia', soloSiCambia: true, pieza: 'valor', cantidad: '20' } }) },
   { nombre: /^supernatural defense$/, da: () => salvo('1d6', {}, { sinUso: true, aviso: 'si te la pide tu presa' }) },
+  // «If you fail a saving throw while you're raging, you can reroll it, and you must use the new roll»; [2024] «with a bonus equal to your Rage Damage bonus»
+  {
+    nombre: /^fanatical focus$/, si: ({ p }) => !!p.efectos?.some((ef) => ef.nombre === FURIA),
+    da: ({ p, ed }) => salvo(ed === '2024' ? String(danoFuria(nivelEn(p, /^barbar/))) : '', { pieza: 'repetir' }, { porFuria: true, sinUso: true, aviso: 'cuenta el nuevo; una vez por Furia' }),
+  },
   { nombre: /^living legend$/, si: ({ p }) => !!p.efectos?.some((ef) => ef.nombre === 'Leyenda viva'), da: () => salvo('', { pieza: 'repetir', reaccion: true }, { sinUso: true }) },
   {
     nombre: /^shared resilience$/, si: ({ p, c }) => c.de !== p.id,

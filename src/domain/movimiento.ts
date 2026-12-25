@@ -4,17 +4,20 @@
 // de aquí impide jugar: el coste se pasa en rojo y el aviso es un aviso.
 
 import { plantillaDe } from './plantilla';
-import { actorDe, instancia } from './actor';
+import { actorDe, instancia, rasgosDe } from './actor';
+import { saleSinProvocar } from './rasgosCriatura';
 import { llevaPresa } from './agarres';
 import { condicionDe, reglaDe } from './condiciones';
 import { economiaDe } from './economia';
 import { edicionDeActor } from './ediciones';
 import type { ZonaDificil } from './escenas';
-import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena } from './fichas';
+import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena, fichasVivas } from './fichas';
 import { hoja } from './hoja';
+import { delLadoDeLaParty } from './hudMesa';
 import { atacadoPorMobile, correSinEstorbos, retiradaSinEstorbos } from './pasivasDote';
 import { rasgoRacial } from './pasivasRaza';
 import { puedeAtaqueOportunidad } from './reacciones';
+import { leVe } from './visionMesa';
 import { areasEnEscena, plantillaViva, sinLosSuyos, tocaCasilla, type Plantilla } from './areasMesa';
 import { piesEntreCasillas, reglasMesaDe, type ReglaDiagonal, type ReglaPlantilla } from './reglasMesa';
 import type { Estado, Movimiento5e } from './tipos';
@@ -114,10 +117,36 @@ export function dificilDe(e: Estado, escenaId: string | undefined, quien?: strin
   if (pj && rasgoRacial(pj, /^earth walk$/)) return [];
   if (pj && economiaDe(e, pj.id).carreras && correSinEstorbos(pj)) return [];
   if (pj && economiaDe(e, pj.id).retirado && retiradaSinEstorbos(pj)) return [];
-  const pintado = (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
+  // [2014] Land's Stride (explorador 8, druida de la tierra 6): «moving through nonmagical difficult terrain costs you no extra
+  // movement». El de las áreas de los conjuros es mágico y le sigue frenando
+  const zancada = !!pj?.habilidades?.some((h) => !h.conjuro && /^land's stride$/i.test(h.nombre));
+  const pintado = zancada ? [] : (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
   const areas = areasEnEscena(e, escenaId).filter((x) => x.area.dificil && !(x.area.sigue && x.actorId === quien)
     && (x.area.dificil === 'todos' || (!!quien && sinLosSuyos(e, x.actorId, [quien]).length > 0)));
-  return areas.length ? [...pintado, ...areas.flatMap((x) => tirasDe(plantillaViva(e, x.actorId, x.area), reglasMesaDe(e).plantillas))] : pintado;
+  const criaturas = quien && !zancada ? espaciosDeCriaturas(e, escenaId, quien) : [];
+  return areas.length || criaturas.length
+    ? [...pintado, ...areas.flatMap((x) => tirasDe(plantillaViva(e, x.actorId, x.area), reglasMesaDe(e).plantillas)), ...criaturas] : pintado;
+}
+
+/**
+ * Los espacios de las demás criaturas que son terreno difícil para quien se mueve (con su edición):
+ * [2014] PHB, Moving Around Other Creatures: «Remember that another creature's space is difficult terrain for you».
+ * [2024] PHB, Moving Around Other Creatures: «Another creature's space is Difficult Terrain for you unless that creature
+ * is Tiny or your ally». (Ese capítulo no está en el compendio local: es la regla del PHB.)
+ * No cuentan las que no están en el mapa (otro plano), las escondidas, las criaturas muertas (ya son un objeto) ni las
+ * que están a otra altura (una que vuela por encima no estorba).
+ */
+export function espaciosDeCriaturas(e: Estado, escenaId: string | undefined, quien: string): ZonaDificil[] {
+  const ed = edicionDeActor(e, quien);
+  const vivas = fichasVivas(e, escenaId);
+  const altura = vivas.find((f) => f.actorId === quien)?.altura ?? 0;
+  return vivas.filter((f) => {
+    if (f.actorId === quien || f.oculta || (f.altura ?? 0) !== altura) return false;
+    const i = e.instancias?.find((x) => x.id === f.actorId);
+    if (i && (i.oculta || (actorDe(e, f.actorId)?.pvActual ?? 0) <= 0)) return false;
+    if (ed === '2014') return true;
+    return actorDe(e, f.actorId)?.tamano !== 'diminuto' && hostiles(e, quien, f.actorId);
+  }).map((f) => ({ x: f.x, y: f.y, ...casillasDe(e, f) }));
 }
 
 /** La ruta de una ficha de la campaña hasta `destino`, por `intermedios`, con la regla de la mesa y su escena. */
@@ -190,7 +219,7 @@ export interface Levantarse {
 }
 
 /**
- * [5e, las dos ediciones] Levantarse del suelo cuesta la mitad de la velocidad (5 pies con Athlete u Order's Resilience). No se puede
+ * [5e, las dos ediciones] Levantarse del suelo cuesta la mitad de la velocidad (5 pies con Athlete, Order's Resilience o Tipsy Sway). No se puede
  * sin ese movimiento, con velocidad 0 o incapacitado. null si no está derribado.
  */
 export function levantarse(e: Estado, actorId: string, modo: Movimiento5e = 'caminar'): Levantarse | null {
@@ -198,8 +227,10 @@ export function levantarse(e: Estado, actorId: string, modo: Movimiento5e = 'cam
   const quitar = a?.condiciones.filter(esDerribado) ?? [];
   if (!a || !quitar.length) return null;
   const base = velocidadesDe(e, actorId).find((v) => v.modo === modo)?.pies ?? 0;
-  const atleta = e.personajes.find((p) => p.id === actorId)?.habilidades?.some((h) => /^(atleta|athlete|order's resilience)$/i.test(h.nombre.trim()));
-  const pies = atleta ? Math.min(5, base) : Math.floor(base / 10) * 5;
+  const atleta = e.personajes.find((p) => p.id === actorId)?.habilidades?.some((h) => /^(atleta|athlete|order's resilience|tipsy sway)$/i.test(h.nombre.trim()));
+  // [2024] Prone: «half your Speed (round down)»; [2014] «half your speed». Con 25, 12 pies: le quedan 13, que en casillas
+  // de 5 son las mismas 2 casillas que da la regla (por eso el movimiento gastado se guarda en pies enteros, no de 5 en 5)
+  const pies = atleta ? Math.min(5, base) : Math.floor(base / 2);
   const ed = edicionDeActor(e, actorId);
   const incapaz = a.pvActual <= 0 || a.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
   const motivo = incapaz ? 'Ahora mismo no puede moverse' : base <= 0 ? 'Con velocidad 0 no puede levantarse'
@@ -247,8 +278,11 @@ export function distanciaEntre(a: Huella, b: Huella, regla: ReglaDiagonal): numb
   return 5 + piesEntreCasillas(Math.ceil(gx - 1e-9), Math.ceil(gy - 1e-9), regla);
 }
 
-/** ¿Son enemigos? La campaña no tiene bandos: los personajes contra las criaturas del combate. */
-export const hostiles = (e: Estado, a: string, b: string) => deLaParty(e, a) !== deLaParty(e, b);
+/**
+ * ¿Son enemigos? Dos bandos: la party con sus aliados (los «no agresivos» del Máster y lo invocado) contra el resto.
+ * El bando sale de `afiliacionDe` (hudMesa.ts), el mismo color que se ve en la iniciativa y en el mapa.
+ */
+export const hostiles = (e: Estado, a: string, b: string) => delLadoDeLaParty(e, a) !== delLadoDeLaParty(e, b);
 
 /** Los personajes y lo que han traído con un conjuro, salvo lo que ataca a todos desde el principio (invocaciones.ts). */
 export function deLaParty(e: Pick<Estado, 'personajes' | 'instancias'>, id: string): boolean {
@@ -274,15 +308,18 @@ export interface AvisoOportunidad {
  * paso de la ruta (estaba dentro y deja de estarlo). Retirarse (Destrabarse) los quita todos. Para un jugador, las
  * fichas escondidas no avisan (no sabe que están).
  */
-export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { retirado?: boolean; esDm?: boolean } = {}): AvisoOportunidad[] {
+export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { retirado?: boolean; esDm?: boolean; /** Con qué velocidad se mueve. */ modo?: Movimiento5e } = {}): AvisoOportunidad[] {
   const f = ficha(e, fichaId);
   if (!f || o.retirado || !ruta.pasos.length) return [];
+  // Flyby y Agile (rasgosCriatura.ts)
+  if (saleSinProvocar(rasgosDe(e, f.actorId), { modo: o.modo, altura: f.altura, velocidad: actorDe(e, f.actorId)?.velocidad ?? {} })) return [];
   const regla = reglasMesaDe(e).diagonales, tam = casillasDe(e, f);
   const res: AvisoOportunidad[] = [];
   for (const otra of fichasDeEscena(e, f.escenaId)) {
     if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId) || enOtroPlano(e, otra.actorId)) continue;
     if (!o.esDm && !fichaALaVista(e, otra)) continue;
-    if (!puedeAtaqueOportunidad(e, otra.actorId) || atacadoPorMobile(e, f.actorId, otra.actorId)) continue;
+    // [5e] «A hostile creature that you can see»: si no le ve (cegado, invisible, escondido o fuera de su vista), nada
+    if (!puedeAtaqueOportunidad(e, otra.actorId) || !leVe(e, otra.actorId, f.actorId, { escenaId: f.escenaId }) || atacadoPorMobile(e, f.actorId, otra.actorId)) continue;
     const alcance = alcanceCuerpo(e, otra.actorId);
     const suya = { x: otra.x, y: otra.y, ...casillasDe(e, otra) };
     const dentro = (p: Punto) => distanciaEntre({ x: p.x, y: p.y, ...tam }, suya, regla) <= alcance;
@@ -355,4 +392,39 @@ export function pintarDificil(zonas: readonly ZonaDificil[], celdas: readonly Pu
     if (borrar) s.delete(k); else s.add(k);
   }
   return zonasDeCeldas(s);
+}
+
+/**
+ * El dibujo de unas zonas de casillas enteras como un solo trazado: `relleno`, todas juntas (lo que se pisa no se pinta dos
+ * veces), y `borde`, solo por fuera, sin las rayas de dentro. En casillas, con `g` a píxeles. Si alguna no cae en casillas
+ * enteras, `borde` es el de cada una.
+ */
+export function trazadoZonas(zonas: readonly ZonaDificil[], g: { ox: number; oy: number; px: number }): { relleno: string; borde: string } {
+  const X = (n: number) => +(g.ox + n * g.px).toFixed(2), Y = (n: number) => +(g.oy + n * g.px).toFixed(2);
+  const relleno = zonas.map((z) => `M${X(z.x)} ${Y(z.y)}H${X(z.x + z.ancho)}V${Y(z.y + z.alto)}H${X(z.x)}Z`).join('');
+  if (!zonas.every((z) => [z.x, z.y, z.ancho, z.alto].every(Number.isInteger))) return { relleno, borde: relleno };
+  const hay = new Set<string>();
+  for (const z of zonas) for (let y = z.y; y < z.y + z.alto; y++) for (let x = z.x; x < z.x + z.ancho; x++) hay.add(`${x},${y}`);
+  // Los lados sin vecina, por su línea: las seguidas se juntan en un solo trazo
+  const lados = new Map<string, number[]>();
+  const lado = (eje: 'h' | 'v', linea: number, en: number) => { const k = `${eje}${linea}`, l = lados.get(k); if (l) l.push(en); else lados.set(k, [en]); };
+  for (const c of hay) {
+    const [x, y] = c.split(',').map(Number);
+    if (!hay.has(`${x},${y - 1}`)) lado('h', y, x);
+    if (!hay.has(`${x},${y + 1}`)) lado('h', y + 1, x);
+    if (!hay.has(`${x - 1},${y}`)) lado('v', x, y);
+    if (!hay.has(`${x + 1},${y}`)) lado('v', x + 1, y);
+  }
+  let borde = '';
+  for (const [k, l] of lados) {
+    const linea = Number(k.slice(1));
+    l.sort((a, b) => a - b);
+    for (let i = 0; i < l.length;) {
+      let j = i;
+      while (j + 1 < l.length && l[j + 1] <= l[j] + 1) j++;
+      borde += k[0] === 'h' ? `M${X(l[i])} ${Y(linea)}H${X(l[j] + 1)}` : `M${X(linea)} ${Y(l[i])}V${Y(l[j] + 1)}`;
+      i = j + 1;
+    }
+  }
+  return { relleno, borde };
 }

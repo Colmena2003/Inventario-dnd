@@ -1,10 +1,15 @@
 // Lo que hacen siempre los objetos mágicos oficiales, con los datos reales de las dos ediciones.
 import { describe, expect, it } from 'vitest';
 import magicos from '../data/compendio/magicos.json';
+import { accion, aplicarAccion } from './acciones';
 import { danarActor } from './actor';
+import { prepararSalvacionMuerte } from './automatizacion';
+import { tirarDadosGolpe } from './descanso';
 import { contraObjetivo } from './apuntar';
 import type { Edicion } from './ediciones';
 import { validarEfectos } from './efectosAtaque';
+import { extrasOfrecidos } from './furtivo';
+import { idCargasGolpe } from './habilidadesObjeto';
 import { heroe } from './heroePrueba';
 import { ataqueDeObjeto, hoja } from './hoja';
 import { conPasivas, modsDeObjeto, NOMBRES, quitaCriticos } from './pasivasObjeto';
@@ -26,6 +31,42 @@ function mesa(nombre: string, ed: Edicion, mas: Partial<Objeto> = {}) {
 const ED = ['2014', '2024'] as const;
 
 describe('Objetos que se llevan puestos', () => {
+  it('Mithral Armor: ni pide Fuerza ni estorba al Sigilo, en las dos ediciones', () => {
+    for (const ed of ED) {
+      const placas = { armadura: { tipo: 'pesada' as const, caBase: 18, fueMin: 25, sigiloDesventaja: true }, equipadoEn: { ranura: 'armadura' as const, indice: 0 } };
+      const { e, p, o, h } = mesa('Mithral Armor', ed, placas);
+      const normal = hoja({ ...e, objetos: [{ ...o, nombre: 'Plate Armor' }] }, p);
+      expect(h.ca.total).toBe(normal.ca.total);
+      expect(h.habilidades.sigilo.desv ?? []).not.toContain('Mithral Armor');
+      expect(normal.habilidades.sigilo.desv).toContain('Plate Armor');
+      expect(h.velocidad.caminar.total - normal.velocidad.caminar.total, ed).toBe(10);
+      expect(resumenObjeto(o, null, { fue: 10 }).datos.some((d) => d.clave === 'fue' || d.clave === 'sigilo')).toBe(false);
+    }
+  });
+
+  it('Periapt of Wound Closure: los dados de golpe curan el doble, y en 2024 no se falla una salvación de muerte', () => {
+    for (const ed of ED) {
+      const { e, p } = mesa('Periapt of Wound Closure', ed), con = hoja(e, p).mod.con;
+      expect(tirarDadosGolpe(e, p, { 10: 2 }, () => 4)!.cura).toBe(2 * 2 * (4 + con));
+      const caido = { ...e, personajes: [{ ...p, pvActual: 0 }] };
+      const r = prepararSalvacionMuerte(caido, p.id, () => 1);
+      expect(r.ok && r.plan.resultado).toBe(ed === '2024' ? 'exito' : 'dos-fallos');
+    }
+  });
+
+  it('Scorpion Armor y Weapon of Warning (2024) cuentan en la iniciativa', () => {
+    const { e, p, o, h } = mesa('Scorpion Armor', '2014');
+    expect(h.iniciativa.total - hoja({ ...e, objetos: [{ ...o, nombre: 'Plate Armor' }] }, p).iniciativa.total).toBe(5);
+    expect(mesa('Weapon of Warning', '2024', ARMA).h.iniciativa.vent).toContain('Weapon of Warning');
+  });
+
+  it('Elven Chain (2014) la lleva bien quien no sabe de armaduras medias', () => {
+    const { o } = mesa('Elven Chain', '2014', { equipadoEn: { ranura: 'armadura', indice: 0 } });
+    const e = heroe('clase:wizard', 5), mago = e.personajes[0];
+    const con = (x: Objeto) => hoja({ ...e, objetos: [{ ...x, propietario: { tipo: 'personaje', id: mago.id } }] }, mago).armaduraSinComp;
+    expect([con(o), con({ ...o, nombre: 'Chain Shirt' })]).toEqual([null, 'Chain Shirt']);
+  });
+
   it('todos los de la tabla están en el compendio y sus efectos valen', () => {
     for (const n of NOMBRES) {
       const suyos = TODO.filter((x) => x.nombre.toLowerCase().replace(/’/g, "'") === n);
@@ -78,6 +119,21 @@ describe('Objetos que se llevan puestos', () => {
 });
 
 describe('Armas', () => {
+  it.each(ED)('Staff of Striking (%s): hasta tres cargas, las que le queden, y se restan', (ed) => {
+    const con = (cargas: number) => { const { e, p, o } = mesa('Staff of Striking', ed, { cargas }); return { e, p, n: extrasOfrecidos(e, ataqueDeObjeto(e, p, o)!, {}).length }; };
+    expect([con(10).n, con(2).n, con(0).n]).toEqual([3, 2, 0]);
+    const { e, p } = con(4), gasta = (n: number) => aplicarAccion(e, accion({ tipo: 'usar-habilidad', personajeId: p.id, habilidadId: idCargasGolpe('o1'), delta: -n }, { rol: { tipo: 'jugador', personajeId: p.id }, actor: p.nombre }));
+    expect(gasta(3).objetos[0].cargas).toBe(1);
+    expect(() => gasta(5)).toThrow(/no le quedan cargas/);
+  });
+  it.each([
+    ['Staff of Striking', '2014', '1d6'], ['Staff of Striking', '2024', '1d6'], ['Bloodaxe', '2014', '1d6'], ['Corpse Slayer', '2014', '1d8'], ['Lightbringer', '2014', '1d6'],
+    ["Woodcutter's Axe", '2014', '2d6'], ['Waythe', '2014', '2d6'], ['Spear of Backbiting', '2014', '1d6'],
+  ] as const)('%s (%s) ofrece su daño de más: %s', (n, ed, dado) => {
+    const { o } = mesa(n, ed, ARMA);
+    expect(conPasivas(o).danosExtra).toContainEqual(expect.objectContaining({ dado, condicion: expect.any(String) }));
+  });
+
   const ataque = (n: string, ed: Edicion) => { const { e, p, o } = mesa(n, ed, ARMA); return ataqueDeObjeto(e, p, o)!; };
 
   it.each([

@@ -184,7 +184,7 @@ export function Galeria({ cartas, elegido, onElegir, detalle, compacta, vacio = 
                 {cabecera && <h5 className="cw-grupo">{cabecera}</h5>}
                 <button type="button" role="option" aria-selected={on} className={`cw-carta ${on ? 'on' : ''} ${mirando === x.id ? 'visto' : ''}`} onClick={() => { setMirando(x.id); onElegir(x.id); }}>
                   <Imagen src={x.icono} alt="" siFalla={<span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>} />
-                  <span className="cw-carta-txt"><b>{x.nombre}</b>{x.sub && <small>{x.sub}</small>}</span>
+                  <span className="cw-carta-txt"><b>{x.nombre}</b>{x.sub && <small title={x.sub}>{x.sub}</small>}</span>
                   {x.etiqueta && <i className="cw-carta-fuente">{x.etiqueta}</i>}
                   {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
                 </button>
@@ -218,7 +218,7 @@ export function CartaObjeto({ o, n = 1, grande, onPulsar, on, sinValor }: { o: E
       <Imagen src={o.iconoUrl} alt="" siFalla={<span className="cw-carta-ic" aria-hidden>{o.nombre.charAt(0)}</span>} />
       <span className="cw-carta-txt">
         <b>{n > 1 ? `${n} × ` : ''}{o.nombre}</b>
-        {lineaObjeto(o) && <small>{lineaObjeto(o)}</small>}
+        {lineaObjeto(o) && <small title={lineaObjeto(o)}>{lineaObjeto(o)}</small>}
         <span className="cw-etiquetas"><i>{o.grupo}</i>{pesoEntradaKg(o) ? <i>{textoPeso(pesoEntradaKg(o))}</i> : null}{o.objeto.valorPo && !sinValor ? <i><ValorPo po={o.objeto.valorPo} /></i> : null}</span>
       </span>
       {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
@@ -266,9 +266,9 @@ export function FichaEntrada({ x, hijos, tabla }: { x: EntradaRaza | EntradaTras
   const suma = x.modificadores.filter((m) => m.objetivo !== 'nota').map(describirMod);
   // Los aumentos que se eligen (semielfo, trasfondos de 2024) no están en los modificadores fijos: se anuncian aparte
   if (x.categoria !== 'dote' && x.eleccion) {
-    const { opciones, puntos, maxCada } = x.eleccion;
+    const { opciones, puntos, maxCada, enUna } = x.eleccion;
     const entre = opciones.length === 6 ? 'cualquier característica' : opciones.map((c) => ABREV_CAR[c]).join(', ');
-    suma.push(puntos === 3 && maxCada === 2 ? `Aumento de característica: +2 y +1, o +1 en tres, entre ${entre}` : `Aumento de característica: ${puntos} ${puntos === 1 ? 'punto' : 'puntos'} entre ${entre}`);
+    suma.push(enUna ? `Aumento de característica: +${puntos} a una, entre ${entre}` : puntos === 3 && maxCada === 2 ? `Aumento de característica: +2 y +1, o +1 en tres, entre ${entre}` : `Aumento de característica: ${puntos} ${puntos === 1 ? 'punto' : 'puntos'} entre ${entre}`);
   }
   const notas = x.modificadores.filter((m) => m.objetivo === 'nota' && m.texto).map((m) => m.texto!);
   return (

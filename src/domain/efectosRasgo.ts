@@ -9,8 +9,13 @@ import { pacto } from './conjuros';
 import { guardaDe } from './guardas';
 import type { Edicion } from './ediciones';
 import type { Hoja } from './hoja';
+import { REGLAS_ELEGIDAS } from './efectosElegidos';
+import { REGLAS_MEJORA } from './mejorasDeRasgo';
 import { REGLAS_NIVEL } from './efectosNivel';
 import { REGLAS_ORIGEN } from './efectosOrigen';
+import { REGLAS_SUBCLASE } from './efectosSubclase';
+import { REGLAS_SUELTAS } from './efectosSueltos';
+import { REGLAS_OPCION } from './opcionesSubclase';
 import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, marcaUsado, nota, primero, salvaciones, tiempo, ventaja } from './piezasRasgo';
 import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
 import { norm } from './texto';
@@ -389,7 +394,6 @@ const REGLAS: Regla[] = [
   },
   { nombre: /^sun shield$/, pon: ({ hj }) => ({ lema: `Reacción si te golpean cuerpo a cuerpo con tu luz encendida: ${Math.max(0, 5 + hj().mod.sab)} de daño radiante`, objetivos: 'enemigo', dados: String(Math.max(0, 5 + hj().mod.sab)), tipoDados: 'dano', etiqueta: 'radiante' }) },
   { nombre: /^protective field$/, pon: ({ psi, hj }) => dado(conSuma(`1${psi}`, hj().mod.int), 'Reduce el daño') },
-  { nombre: /^psionic strike$/, pon: ({ psi, hj }) => ({ lema: `${conSuma(`1${psi}`, hj().mod.int)} de fuerza a quien acabas de herir`, objetivos: 'yo', dados: conSuma(`1${psi}`, hj().mod.int), tipoDados: 'dano', etiqueta: 'fuerza' }) },
   { nombre: /^wails from the grave$/, pon: ({ nivel }) => { const n = Math.ceil(Math.ceil(nivel / 2) / 2); return { lema: `${n}d6 necrótico a otra criatura a 30 pies`, objetivos: 'yo', dados: `${n}d6`, tipoDados: 'dano', etiqueta: 'necrótico' }; } },
   { nombre: /^inspiring smite$/, pon: ({ nivel }) => ({ lema: `2d8+${nivel} PV temporales a repartir a 30 pies`, objetivos: 'yo', dados: `2d8+${nivel}`, tipoDados: 'otra', etiqueta: 'PV temporales a repartir', pendiente: 'reparte los PV temporales entre quien quieras a 30 pies.' }) },
   { nombre: /^slow fall$/, pon: ({ nivel }) => ({ lema: `Resta ${5 * nivel} al daño de la caída`, objetivos: 'yo', pendiente: `resta ${5 * nivel} al daño de la caída. Con tu ficha en alto, sale en «Altura» y lo hace entero.` }) },
@@ -401,7 +405,7 @@ const ABREV = { fue: 'FUE', des: 'DES' } as const;
 const limpio = (nombre: string) => norm(nombre).replace(/^(?:channel divinity|canalizar divinidad): /, '');
 export const reglaEfecto = (nombre: string, ed: Edicion) => {
   const n = limpio(nombre), vale = (r: Regla) => r.nombre.test(n) && (!r.ed || r.ed === ed);
-  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_ORIGEN.find(vale);
+  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_OPCION.find(vale) ?? REGLAS_SUELTAS.find(vale) ?? REGLAS_SUBCLASE.find(vale) ?? REGLAS_ELEGIDAS.find(vale) ?? REGLAS_MEJORA.find(vale) ?? REGLAS_ORIGEN.find(vale);
 };
 
 /** La receta leída del texto con lo que hace de verdad. Sin regla para ese rasgo, la misma. */
@@ -412,7 +416,7 @@ export function conEfectoDeRasgo(receta: RecetaRasgo, nombre: string, x: Context
   const puesto = regla.pon(x);
   const lista = Array.isArray(puesto) ? puesto : [puesto];
   const opciones = lista.map((o): OpcionRasgo => {
-    const r: OpcionRasgo = { ...base, ...o, lema: `${o.lema}${gasto ? `; ${gasto}` : ''}` };
+    const r: OpcionRasgo = { ...base, ...o, lema: `${o.lema}${gasto && o.coste !== 0 ? `; ${gasto}` : ''}` };
     // Una salvación que solo valía para lo que decía el texto no se queda en lo que ahora va sobre sí o sobre un aliado
     if (r.objetivos !== 'enemigo' || r.marca) { delete r.salvacion; if (!o.condicion) delete r.condicion; }
     // Una vez por turno o por descanso: la marca que dejó al usarlo
@@ -424,5 +428,6 @@ export function conEfectoDeRasgo(receta: RecetaRasgo, nombre: string, x: Context
   const suyo = opciones.find((o) => o.objetivos === 'yo' && o.efecto)?.efecto?.nombre;
   const activo = suyo && x.p.efectos?.find((ef) => ef.nombre === suyo);
   const bloqueo = opciones.every((o) => o.bloqueo) ? opciones[0].bloqueo : undefined;
-  return { ...receta, objetivos: opciones[0].objetivos ?? receta.objetivos, lema: opciones[0].lema, opciones, ...(activo ? { activo: { id: activo.id, nombre: activo.nombre } } : {}), ...(bloqueo ? { bloqueo } : {}) };
+  const { soloTexto: _s, ...resto } = receta;
+  return { ...resto, objetivos: opciones[0].objetivos ?? receta.objetivos, lema: opciones[0].lema, opciones, ...(activo ? { activo: { id: activo.id, nombre: activo.nombre } } : {}), ...(bloqueo ? { bloqueo } : {}) };
 }

@@ -12,6 +12,7 @@ import { usa } from './herramientas';
 import { darHeroica, heroicaAlDescansar } from './inspiracionHeroica';
 import { permitirCambioTrasDescanso } from './elegirRaza';
 import { hoja } from './hoja';
+import { esCierraHeridas } from './pasivasObjeto';
 import { rasgoRacial } from './pasivasRaza';
 import { norm } from './texto';
 import { cambiarPv } from './personajes';
@@ -86,11 +87,13 @@ export interface CuraDados {
   modificador: number;
   /** Lo que cura de verdad, con el mínimo por dado de la edición. */
   cura: number;
+  /** De eso, lo que le ha dado la Canción de descanso de un bardo. */
+  cancion?: number;
 }
 
 /** Tira los dados de golpe que gasta (recortados a los que le quedan); null si no gasta ninguno. */
 export function tirarDadosGolpe(e: Estado, p: Personaje, gasto: GastoDados, generar: (caras: number) => number = azar): CuraDados | null {
-  const con = hoja(e, p).mod.con;
+  const h = hoja(e, p), con = h.mod.con, doble = h.activos.some(esCierraHeridas) ? 2 : 1;
   const min = MIN_POR_DADO[edicionPj(e, p)];
   const sangreNegra = !!rasgoRacial(p, /^black blood healing$/);
   const dados: CuraDados['dados'] = [];
@@ -104,10 +107,23 @@ export function tirarDadosGolpe(e: Estado, p: Personaje, gasto: GastoDados, gene
       // Durable (2014), Bloodlust, Boon of Bountiful Health (pasivasDote.ts)
       const d = dadoDeGolpe(p, edicionPj(e, p), valor, g.caras, con, min);
       dados.push({ tipo: `d${g.caras}`, valor: d.valor });
-      cura += d.cura;
+      cura += d.cura * doble;
     }
   }
   return dados.length ? { personajeId: p.id, dados, modificador: con * dados.length, cura } : null;
+}
+
+/**
+ * [2014] Song of Rest: «If you or any friendly creatures who can hear your performance regain hit points by spending Hit Dice at
+ * the end of the short rest, each of those creatures regains an extra 1d6 hit points»: 1d8 en el nivel 9, 1d10 en el 13 y 1d12 en
+ * el 17. Las caras del mejor bardo que descansa con ellos; null sin ninguno.
+ */
+export function cancionDescanso(pjs: readonly Personaje[]): number | null {
+  const caras = pjs.filter((p) => p.pvActual > 0 && p.habilidades?.some((h) => !h.conjuro && /^song of rest\b/.test(norm(h.nombre)))).map((p) => {
+    const n = clasesDeRegla(p).reduce((t, c) => (/^(?:bardo|bard)$/.test(norm(c.clase)) ? t + c.nivel : t), 0);
+    return n >= 17 ? 12 : n >= 13 ? 10 : n >= 9 ? 8 : 6;
+  });
+  return caras.length ? Math.max(...caras) : null;
 }
 
 /** Marca esos dados como gastados y cura lo que salió (sin pasar del máximo). */
@@ -218,8 +234,12 @@ export function prepararDescanso(
   const recarga = prepararRecarga(e, hechos, tipo, rng);
   const { terminados } = descansarEfectos(e, hechos, tipo);
   const pjs = e.personajes.filter((p) => hechos.includes(p.id));
+  const cancion = tipo === 'corto' ? cancionDescanso(pjs) : null;
   const curas = tipo === 'corto'
-    ? pjs.map((p) => tirarDadosGolpe(e, p, gastos[p.id] ?? {}, generar)).filter((c): c is CuraDados => !!c)
+    ? pjs.map((p) => tirarDadosGolpe(e, p, gastos[p.id] ?? {}, generar)).filter((c): c is CuraDados => !!c).map((c): CuraDados => {
+      const n = cancion && c.cura > 0 ? generar(cancion) : 0;
+      return n ? { ...c, cura: c.cura + n, cancion: n } : c;
+    })
     : [];
 
   const textos: string[] = [];
@@ -233,7 +253,7 @@ export function prepararDescanso(
       if (p.agotamiento) textos.push(`${n}: agotamiento ${p.agotamiento} → ${p.agotamiento - 1}`);
     }
     const c = curas.find((x) => x.personajeId === p.id);
-    if (c) textos.push(`${n}: +${c.cura} PV (${c.dados.length} ${c.dados.length === 1 ? 'dado' : 'dados'} de golpe)`);
+    if (c) textos.push(`${n}: +${c.cura} PV (${c.dados.length} ${c.dados.length === 1 ? 'dado' : 'dados'} de golpe${c.cancion ? ` y +${c.cancion} de la Canción de descanso` : ''})`);
     if (recuperaEspacios(p, tipo)) textos.push(`${n}: espacios de conjuro`);
   }
   textos.push(...recarga.textos);

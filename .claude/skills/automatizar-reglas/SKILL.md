@@ -61,13 +61,16 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
 | Qué hace | Dónde se apunta |
 |---|---|
 | Al usarlo: estado propio, marca en un enemigo, cura, lo que pasa a quien falla, recuperar algo | `REGLAS` de `efectosRasgo.ts` (niveles 1 a 6), `REGLAS_NIVEL` de `efectosNivel.ts` (7 a 20), `REGLAS_ORIGEN` de `efectosOrigen.ts` (razas y opciones). Se escriben con `piezasRasgo.ts` |
-| Pide elegir una opción cada vez | `REGLAS_USO` en `opcionesUso.ts` |
+| Pide elegir una opción cada vez | Varias opciones en `REGLAS_ELEGIDAS` de `efectosElegidos.ts`; si solo es texto, `REGLAS_USO` en `opcionesUso.ts` |
 | Está siempre puesto | `pasivasClase.ts` o `PASIVAS` en `pasivasNivel.ts`; un arma o un recurso, `mecanicasRasgo.ts` |
+| Es la opción elegida en un rasgo de subclase («Espíritu totémico: Bear») | Pasiva, en `PASIVAS` con su nombre entero; botón, `REGLAS_OPCION` de `opcionesSubclase.ts`; según quién esté al lado, `opcionesMapa.ts` |
 | Está siempre puesto y es de una **raza** | `TABLA` de `pasivasRaza.ts`; si la frase se repite en muchas, `deFrase` |
 | Es de una **dote**: al usarla | `REGLAS_DOTES` de `efectosDotes.ts` |
 | Es de una **dote** y está siempre puesto | `pasivasDote.ts` |
 | Una **dote** paga un conjuro de otra forma, o cambia el que da | `pagosDote.ts`; `conjurosDeDote.ts` |
 | Una **dote** lo deja elegir en la ficha o en cada descanso | `elegirDote.ts` |
+| Suma daño al golpear, una vez por turno | `golpesDeRasgo.ts` |
+| Deja lanzar un conjuro sin gastar espacio | `conjurosGratis.ts` |
 | Suma, repite o cambia un **daño** ya tirado | `atajosDano.ts` |
 | Una **raza** lo deja elegir en la ficha | `elegirRaza.ts` |
 | Se enciende y se apaga antes de atacar | `pasivas.ts` |

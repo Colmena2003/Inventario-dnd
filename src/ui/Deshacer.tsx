@@ -26,6 +26,9 @@ export function useAtajosDeshacer() {
     const tecla = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || escribiendo(e.target) || document.querySelector('[aria-modal="true"]')) return;
       const k = e.key.toLowerCase();
+      if (k !== 'z' && k !== 'y') return;
+      // Dejarla pulsada deshace un solo paso (antes, la repetición de la tecla se llevaba decenas)
+      if (e.repeat) { e.preventDefault(); return; }
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); if (h.porDeshacer) h.deshacer(); }
       else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); if (h.porRehacer) h.rehacer(); }
     };

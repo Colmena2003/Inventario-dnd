@@ -72,7 +72,7 @@ export function PasoResumen({ b, cat, ir, falta, onCrear, creando, accion = 'Cre
         <div className="cw-res-retrato"><Imagen src={b.imagenUrl} alt={`Retrato de ${b.nombre}`} siFalla={<span aria-hidden>{(b.nombre || '?').charAt(0)}</span>} /></div>
         <div className="cw-res-nombre">
           <h2>{b.nombre || 'Sin nombre'}</h2>
-          <p>{[p.raza, p.clases.map((c) => `${c.clase} ${c.nivel}${c.subclase ? ` (${c.subclase})` : ''}`).join(' / '), p.trasfondo].filter(Boolean).join(' · ')}</p>
+          <p>{[p.raza, p.clases.filter((c) => c.clase).map((c) => `${c.clase} ${c.nivel}${c.subclase ? ` (${c.subclase})` : ''}`).join(' / '), p.trasfondo].filter(Boolean).join(' · ')}</p>
           <p className="cw-res-ed">Reglas {b.edicion && nombreEdicion(b.edicion)}{b.edicionConjuros && b.edicionConjuros !== b.edicion ? ` · conjuros ${b.edicionConjuros}` : ''}</p>
           {b.descripcion && <p className="cw-res-desc">{b.descripcion}</p>}
           <button type="button" className="enlace" onClick={() => ir('origen')}>Editar identidad</button>

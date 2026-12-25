@@ -3,12 +3,13 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { NOMBRE_CAR } from '../domain/catalogo';
+import { textoPrecio } from '../domain/conjurosPagados';
 import { elegirCarConjuros } from '../domain/conjurosOtorgados';
 import { formulaLanzada, type OpcionLanzamiento } from '../domain/conjuros';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import {
   CARACTERISTICAS_SALV, COSTES, MECANICAS, mecanicaDe, nombreTirada, prepararTiradaHab, siguienteAtaque, textoRecarga,
-  tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
+  camposHabilidadCambiados, tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
 } from '../domain/habilidades';
 import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { usa } from '../domain/herramientas';
@@ -76,7 +77,7 @@ export function useTirarRasgo() {
 }
 
 /** Una forma de lanzar un conjuro, para los menús. */
-export const textoOpcion = (o: OpcionLanzamiento) => (o.dote ? (o.dote === 'marca' ? `Con el espacio de tu marca, nivel ${o.nivel}` : 'Ritual rápido, sin espacio y con su tiempo normal') : o.ritual ? 'Como ritual, sin espacio (+10 min)' : o.gratis ? `Gratis, sin espacio (quedan ${o.libres})` : o.innato ? o.usos ? `Nivel ${o.nivel}: gasta ${o.usos} de ${o.libres}` : `Innato${Number.isFinite(o.libres) ? ` (${o.libres})` : ', a voluntad'}`
+export const textoOpcion = (o: OpcionLanzamiento) => (o.pago ? `Nivel ${o.nivel}: gasta ${textoPrecio(o.pago.reserva, o.pago.cuesta, o.pago.foco)} (quedan ${o.pago.quedan})` : o.dote === 'psionica' ? `Sin espacio: gasta ${textoPrecio('hechiceria', o.nivel)}` : o.dote ? (o.dote === 'marca' ? `Con el espacio de tu marca, nivel ${o.nivel}` : 'Ritual rápido, sin espacio y con su tiempo normal') : o.ritual ? 'Como ritual, sin espacio (+10 min)' : o.gratis ? `Gratis, sin espacio (quedan ${o.libres})` : o.innato ? o.usos ? `Nivel ${o.nivel}: gasta ${o.usos} de ${o.libres}` : `Innato${Number.isFinite(o.libres) ? ` (${o.libres})` : ', a voluntad'}`
   : o.pacto ? `Magia del pacto, nivel ${o.nivel} (${o.libres})` : `Espacio de nivel ${o.nivel} (${o.libres})`);
 
 /** «Ataque 1d20+7», «Daño 8d6 fuego»: lo que pone el botón de una tirada. `corto` deja el tipo de daño para la ayuda. */
@@ -111,7 +112,7 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
     } else {
       escribir({ tipo: 'habilidad', habilidad, autor, quien: p.id });
     }
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     avisar(`${h.nombre}: enviado al registro`);
   };
   const gastar = (h: HabilidadPj, delta: number) => {
@@ -134,10 +135,10 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
     const conNivel: HabilidadPj = {
       ...h,
       tiradas: tiradasDe(h).map((t) => ({ ...t, formula: formulaLanzada(h, t, o.nivel, nivelPj) })),
-      coste: [h.coste, o.nivel && o.nivel !== h.conjuro?.nivel ? `lanzado a nivel ${o.nivel}` : '', o.pacto ? 'magia del pacto' : '', o.ritual ? 'como ritual' : '', o.gratis || o.dote === 'ritual' ? 'sin espacio' : '', o.dote === 'marca' ? 'espacio de su marca' : ''].filter(Boolean).join(' · '),
+      coste: [h.coste, o.nivel && o.nivel !== h.conjuro?.nivel ? `lanzado a nivel ${o.nivel}` : '', o.pacto ? 'magia del pacto' : '', o.ritual ? 'como ritual' : '', o.gratis || o.dote === 'ritual' || o.dote === 'psionica' ? 'sin espacio' : '', o.dote === 'marca' ? 'espacio de su marca' : ''].filter(Boolean).join(' · '),
     };
     escribir({ tipo: 'habilidad', habilidad: tarjetaDe(conNivel, bonos), autor: primerNombre(p.nombre), quien: p.id });
-    if (!chat.abierto) chat.abrir('registro');
+    chat.ensenar();
     avisar(o.nivel && !o.ritual && !o.innato && !o.gratis && !o.dote ? `${h.nombre}: gastado un espacio ${o.pacto ? 'de pacto' : `de nivel ${o.nivel}`}` : `${h.nombre}: lanzado`);
   };
   const ponerEfecto = (h: HabilidadPj) => {
@@ -348,17 +349,27 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
 
   const cerrar = useCerrarSinPerder(b, () => onHecho());
 
-  const guardar = () => {
-    if (preparandoImagen) return;
-    const limpia: HabilidadPj = { ...b, tiradas: (b.mecanica ?? 'texto') === 'texto' ? undefined : b.tiradas ?? [] };
+  // Lo que había al abrirlo, ya preparado como se guarda: lo que no se toque no se manda
+  const [inicial] = useState(b);
+  const preparar = (x: HabilidadPj): HabilidadPj => {
+    const limpia: HabilidadPj = { ...x, tiradas: (x.mecanica ?? 'texto') === 'texto' ? undefined : x.tiradas ?? [] };
     delete limpia.conjuro;
     delete limpia.preparado;
     if (!limpia.modificadores?.length) delete limpia.modificadores;
+    return limpia;
+  };
+
+  const guardar = () => {
+    if (preparandoImagen) return;
+    const limpia = preparar(b);
     const motivo = validarHabilidad(limpia);
     if (motivo) { setError(motivo); return; }
     // Uno nuevo lleva su id desde aquí para poder desplegarlo al crearlo
     const id = b.id || `h-${crypto.randomUUID().slice(0, 8)}`;
-    const m = guardarHabilidad(p.id, { ...limpia, id });
+    // Uno que ya existe guarda solo lo tocado: si el Máster hizo un descanso mientras, los usos no vuelven atrás
+    const campos = h?.id ? camposHabilidadCambiados(preparar(inicial), limpia) : undefined;
+    if (campos && !campos.length) { onHecho(id); return; }
+    const m = guardarHabilidad(p.id, { ...limpia, id }, campos);
     if (m) { setError(m); return; }
     onHecho(id);
   };

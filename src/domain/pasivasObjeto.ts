@@ -29,6 +29,16 @@ const aviso = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], des
 const salva = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], car: 'fue' | 'con' | 'sab', cd: number, alFallar: string, mas: Partial<EfectoAtaque> = {}): EfectoAtaque =>
   ({ id: `magico-${id}`, nombre, disparo, tipo: 'salvacion', salvacion: { car, cd, alFallar }, ...mas });
 
+/** El daño que se paga con una carga del arma: se resta al tirarlo (TirarArma.tsx, habilidadesObjeto.ts). */
+export const CONDICION_CARGA = 'gastando 1 carga';
+/** «You can expend up to 3 of its charges. For each charge you expend, the target takes an extra 1d6 force damage». */
+const CARGAS_FUERZA: Pasiva = { extras: [1, 2, 3].map(() => ({ dado: '1d6', tipo: 'fuerza', condicion: CONDICION_CARGA })) };
+/** «When you throw it, its normal and long ranges both increase by 30 feet, and it deals one extra die of damage on a hit». */
+const POR_LA_ESPALDA: Pasiva = {
+  mods: [SOLO_ESTA, nota('Al lanzarla llega 30 pies más y vuelve a tu mano'), nota('Maldición: con un 1 al atacar, se vuelve contra ti: otro ataque con ventaja contra tu CA')],
+  extras: [{ dado: '1d6', condicion: 'al lanzarla' }],
+};
+
 type Entrada = Pasiva | Partial<Record<Edicion, Pasiva>>;
 
 const TABLA: Record<string, Entrada> = {
@@ -48,6 +58,9 @@ const TABLA: Record<string, Entrada> = {
   'cloak of displacement': { mods: [nota('Le atacan con desventaja, hasta que reciba daño (vuelve al empezar su turno)')] },
   'belt of dwarvenkind': { 2014: { mods: [ventaja('Salvaciones contra veneno'), ventaja('Persuasión con enanos')] }, 2024: { mods: [ventaja('Salvaciones contra envenenado'), ventaja('Persuasión con enanos y duergar')] } },
   'necklace of adaptation': { 2014: { mods: [nota('Respira en cualquier sitio, con ventaja en las salvaciones contra gases y vapores')] }, 2024: { mods: [ventaja('Salvaciones contra envenenado'), nota('Respira en cualquier sitio')] } },
+  'periapt of wound closure': { 2014: { mods: [nota('Te estabilizas al empezar tu turno si estás muriendo'), nota('Tus dados de golpe curan el doble')] }, 2024: { mods: [nota('En una salvación de muerte, un 9 o menos cuenta como un 10'), nota('Tus dados de golpe curan el doble')] } },
+  'amulet of protection from turning': { mods: [ventaja('Salvaciones contra lo que expulsa a los muertos vivientes')] },
+  'bracers of celerity': { mods: [ventaja('Salvaciones para no quedar paralizado o apresado, o para librarte')] },
   'robe of the archmagi': { mods: [MAGIA] },
   'ring of spell turning': { 2014: { mods: [nota('Ventaja en la salvación contra un conjuro que solo vaya a ti; con un 20, si es de nivel 7 o menos, vuelve contra quien lo lanzó')] } },
   'ring of regeneration': { mods: [nota('Recuperas 1d6 PV cada 10 minutos si tienes al menos 1')] },
@@ -57,7 +70,27 @@ const TABLA: Record<string, Entrada> = {
   'armor of invulnerability': { 2014: { mods: resiste(...FISICO.map((t) => `${t} de ataques no mágicos`)) }, 2024: { mods: resiste(...FISICO) } },
   'demon armor': { mods: [{ objetivo: 'ataque:desarmado', valor: 1 }, { objetivo: 'dano:desarmado', valor: 1 }, nota('Tus golpes desarmados hacen 1d8 cortante'), nota('Maldición: desventaja al atacar a demonios y en las salvaciones contra ellos')] },
   'shield of missile attraction': { mods: [nota('Resistencia al daño de las armas a distancia'), nota('Maldición: los ataques a distancia contra alguien a 10 pies van a ti')] },
+  dragonguard: { mods: [ventaja('Salvaciones contra el aliento de los dragones')] },
+  'mind carapace armor': { mods: [ventaja('Salvaciones de INT, SAB y CAR', 'salv:int', 'salv:sab', 'salv:car'), { objetivo: 'inmuneCondicion', texto: 'asustado' }] },
+  'obsidian flint dragon plate': { mods: [...resiste('veneno'), ventaja('No quedar agarrado, o librarte')] },
+  'scorpion armor': { mods: [{ objetivo: 'iniciativa', valor: 5 }, nota('Maldición: al ponértela o quitártela, salvación de Constitución CD 15 o 10d10 + 45 de veneno')] },
   // Armas
+  'staff of striking': CARGAS_FUERZA,
+  "devlin's staff of striking": CARGAS_FUERZA,
+  'weapon of warning': { 2024: { mods: [ventaja('Iniciativa', 'iniciativa'), nota('Tus aliados a 30 pies también tienen ventaja en iniciativa')] } },
+  'mage breaker': { efectos: [aviso('concentracion', 'Romper la concentración', 'dano', 'Si se estaba concentrando, tiene desventaja en esa salvación')] },
+  bloodaxe: { mods: [nota('Al dejar a 0 PV a quien no sea constructo ni muerto viviente: 10 PV temporales')], extras: [{ dado: '1d6', tipo: 'necrótico', condicion: 'salvo a constructos y muertos vivientes' }] },
+  'corpse slayer': { mods: [nota('El muerto viviente al que golpeas tiene desventaja contra la expulsión hasta tu próximo turno')], extras: [{ dado: '1d8', condicion: 'contra muertos vivientes' }] },
+  lightbringer: { extras: [{ dado: '1d6', tipo: 'radiante', condicion: 'contra muertos vivientes, si brilla' }] },
+  "woodcutter's axe": { extras: [{ dado: '2d6', tipo: 'cortante', condicion: 'contra plantas' }] },
+  waythe: {
+    extras: [{ dado: '2d6', tipo: 'cortante', condicion: 'contra gigantes' }],
+    efectos: [{ id: 'magico-derriba', nombre: 'Derribar (solo gigantes)', disparo: 'impacto', tipo: 'condicion', condicion: 'Derribado', salvacion: { car: 'fue', cd: 15 } }],
+  },
+  'fane-eater': { efectos: [al20('2d8', 'necrótico', 'Te curas tanto como el daño necrótico que reciba')] },
+  'vicious +1 weapon': { efectos: [al20('7', '')] },
+  'javelin of backbiting': POR_LA_ESPALDA,
+  'spear of backbiting': POR_LA_ESPALDA,
   'frost brand': { mods: resiste('fuego') },
   'berserker axe': { mods: [{ objetivo: 'pvNivel', valor: 1 }, SOLO_ESTA] },
   'sword of vengeance': { mods: [SOLO_ESTA, nota('Al recibir daño en combate: salvación de Sabiduría CD 15 o atacas a quien te lo hizo')] },
@@ -126,10 +159,23 @@ export function conPasivas<T extends ObjetoLeido>(o: T): T {
 }
 
 /** Con esta arma encima, los ataques con cualquier otra van con desventaja (las dos hachas y espadas malditas). */
-export const pideSoloEsta = (o: Pick<Objeto, 'nombre'>) => /^(?:berserker axe|sword of vengeance)$/.test(clave(o.nombre));
+export const pideSoloEsta = (o: Pick<Objeto, 'nombre'>) => /^(?:berserker axe|sword of vengeance|(?:javelin|spear) of backbiting)$/.test(clave(o.nombre));
 
 /** «Any critical hit against you becomes a normal hit»: la armadura de adamantina. */
 export const quitaCriticos = (o: Pick<Objeto, 'nombre' | 'tipo'>) => o.tipo === 'armadura' && /^(?:adamantine |armadura de adamantina|.* de adamantina$)/.test(clave(o.nombre));
+
+/**
+ * «If the armor normally imposes disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of
+ * the armor doesn't»: los datos de la armadura, ya sin eso si es de mithral.
+ */
+export const datosArmadura = (o: Partial<Pick<Objeto, 'nombre' | 'armadura'>> | undefined): Objeto['armadura'] =>
+  (o?.armadura && /\bmith?r[ai]l\b/.test(clave(o.nombre ?? '')) ? { ...o.armadura, fueMin: undefined, sigiloDesventaja: undefined } : o?.armadura);
+
+/** «You are considered proficient with this armor even if you lack proficiency with medium armor». */
+export const vaSinCompetencia = (o: Pick<Objeto, 'nombre'> | undefined) => !!o && clave(o.nombre) === 'elven chain';
+
+/** «Whenever you roll a Hit Die to regain hit points, double the number of hit points it restores». */
+export const esCierraHeridas = (o: Pick<Objeto, 'nombre'>) => clave(o.nombre) === 'periapt of wound closure';
 
 export const DESPLAZAMIENTO = 'Cloak of Displacement';
 export const esDesplazamiento = (o: Pick<Objeto, 'nombre'>) => clave(o.nombre) === 'cloak of displacement';

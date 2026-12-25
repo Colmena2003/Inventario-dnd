@@ -2,6 +2,7 @@
 
 import { actorDe } from './actor';
 import { condicionDe } from './condiciones';
+import { edicionDeActor } from './ediciones';
 import type { DetalleCondicion, Estado, Tamano } from './tipos';
 
 export const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
@@ -31,10 +32,15 @@ export function apresadoPor(e: Estado, id: string): { condicion: string; efectoI
 export const agarrados = (e: Estado, id: string): string[] =>
   [...e.personajes, ...(e.instancias ?? [])].filter((x) => x.id !== id && agarradoPor(e, x.id)?.origen === id).map((x) => x.id);
 
-/** [5e, las dos ediciones] Moverse con alguien agarrado cuesta el doble, salvo que sea diminuto o dos tamaños menor. */
+/**
+ * Moverse con alguien agarrado cuesta el doble (la edición de quien se mueve):
+ * [2014] PHB, Moving a Grappled Creature: «your speed is halved, unless the creature is two or more sizes smaller than you».
+ * [2024] Grappled: «every foot of movement costs it 1 extra foot unless you are Tiny or two or more sizes smaller than it».
+ */
 export function llevaPresa(e: Estado, id: string): boolean {
   const presas = agarrados(e, id);
   if (!presas.length) return false;
   const mio = TAMANOS.indexOf(actorDe(e, id)?.tamano ?? 'mediano');
-  return presas.some((x) => { const t = TAMANOS.indexOf(actorDe(e, x)?.tamano ?? 'mediano'); return t > 0 && t > mio - 2; });
+  const diminutaGratis = edicionDeActor(e, id) === '2024';
+  return presas.some((x) => { const t = TAMANOS.indexOf(actorDe(e, x)?.tamano ?? 'mediano'); return !(diminutaGratis && t === 0) && t > mio - 2; });
 }

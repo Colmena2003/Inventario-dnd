@@ -49,6 +49,9 @@ import type { VistaEscena } from '../../tablero/vista';
 import { useAvisar } from '../avisos';
 import { FilaInsignias } from './Insignias';
 import { AreasFijas, DibujoArea, EstallidosArea, HacesConjuro, useAreaViva } from './AreaMesa';
+import { DibujoFormaMedida, useFormaMedida } from './MedirArea';
+import { actoresEnPlantilla } from '../../domain/areasMesa';
+import { esFormaMedida, plantillaMedida, rotuloMedida, saleDelBorde, type FormaMedida } from '../../domain/medirArea';
 import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { EscudoCa, Token } from '../Token';
@@ -203,6 +206,18 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const g: Rejilla = useMemo(() => ({ px, ox, oy }), [px, ox, oy]);
   const regla = reglasMesaDe(estado).diagonales;
   const dificil = useMemo(() => dificilDe(estado, escenaId), [estado, escenaId]);
+  /**
+   * El terreno difícil para quien se mueve: además del pintado, las zonas que solo frenan a los enemigos de quien las
+   * lanzó (Guardianes espirituales), lo que no le frena a él (Earth Walk) y el espacio de las demás criaturas. Una vez por ficha.
+   */
+  const dificilPara = useMemo(() => {
+    const hechos = new Map<string, ZonaDificil[]>();
+    return (actorId: string) => {
+      let z = hechos.get(actorId);
+      if (!z) { z = dificilDe(estado, escenaId, actorId); hechos.set(actorId, z); }
+      return z;
+    };
+  }, [estado, escenaId]);
   // Lo que queda a la sombra en una escena a pleno sol (sol.ts)
   const sombra = estado.escenas?.find((x) => x.id === escenaId)?.sombra ?? SIN_ZONAS;
   /**
@@ -237,7 +252,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   rutaViva.current = ruta;
   /** La regla o el pincel de terreno difícil, si están encendidos. */
   const [herramienta, setHerramienta] = useState<HerramientaMapa>(null);
-  const [medida, setMedida] = useState<{ puntos: PuntoCasilla[]; puntero: number } | null>(null);
+  /** Lo que mido ahora. Con `forma` (Medir con un área, medirArea.ts), `puntos` son de dónde sale y adónde llega. */
+  const [medida, setMedida] = useState<{ puntos: PuntoCasilla[]; puntero: number; forma?: Exclude<FormaMedida, 'linea'> } | null>(null);
+  const formaMedida = useFormaMedida();
   const medidaViva = useRef(medida);
   medidaViva.current = medida;
   const [pintando, setPintando] = useState<{ zonas: ZonaDificil[]; borrar: boolean; puntero: number } | null>(null);
@@ -276,7 +293,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   /** La ruta calculada de una ficha por unos puntos. */
   const rutaDe = useCallback((v: FichaVista, intermedios: PuntoCasilla[], destino: PuntoCasilla): Ruta =>
-    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil, ...lastreDe(estado, v.ficha.actorId) }), [regla, dificil, estado]);
+    rutaPor([{ x: v.ficha.x, y: v.ficha.y }, ...intermedios, destino], { regla, tam: v, dificil: dificilPara(v.ficha.actorId), ...lastreDe(estado, v.ficha.actorId) }), [regla, dificilPara, estado]);
   /** Lo de mi arrastre que se dibuja: la ruta, hasta dónde llega, los avisos de ataque de oportunidad. */
   const miRuta = useMemo(() => {
     const v = ruta && porId.get(ruta.fichaId);
@@ -284,7 +301,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     const r = rutaDe(v, ruta.intermedios, ruta.destino);
     const combate = enCombate(estado, v.ficha.actorId);
     const resto = combate ? restanteDe(estado, v.ficha.actorId, modoDe(v.ficha.actorId)) : null;
-    const avisos = combate ? avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, v.ficha.actorId), esDm }) : [];
+    const avisos = combate ? avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, v.ficha.actorId), esDm, modo: modoDe(v.ficha.actorId) }) : [];
     // Un muro en medio (M-7): lo de después, en rojo; el Máster los atraviesa
     const muro = esDm ? -1 : pasoContraMuro(escenaPorId(estado, escenaId), { x: v.ficha.x, y: v.ficha.y }, r.pasos, v);
     const porMovimiento = resto ? ultimoPasoAlcanzable(r, resto.queda) : undefined;
@@ -507,12 +524,20 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (rutaViva.current) { rutaViva.current = null; setRuta(null); avisarArrastre(null); }
     return vivo;
   };
+  // Si la ficha que se arrastra desaparece a medias (el Máster cambia de escena, la esconde o la quita), el arrastre se
+  // acaba: si no, P, Retroceso y el clic derecho seguían cogidos y la ruta se seguía mandando a los demás cada segundo
+  useEffect(() => {
+    const ids = arrastre?.ids ?? (ruta ? [ruta.fichaId] : []);
+    if (ids.length && !ids.every((id) => porId.has(id))) acabarArrastre();
+  // acabarArrastre cambia en cada pintado y solo lee referencias
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [porId, arrastre, ruta]);
   /** Al soltar una ficha por su ruta: en combate, lo movido se gasta de su movimiento y los ataques de oportunidad van al registro. */
   const apuntarRuta = (v: FichaVista, r: Ruta) => {
     const id = v.ficha.actorId;
     if (!enCombate(estado, id) || !r.pasos.length) return;
     moverseActor(id, (economiaDe(estado, id).pies ?? 0) + r.pies);
-    for (const a of avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, id), esDm })) {
+    for (const a of avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, id), esDm, modo: modoDe(id) })) {
       escribir({ tipo: 'mensaje', texto: textoOportunidad(v.nombre, a.nombre), oportunidad: { atacante: a.actorId, objetivo: id }, ...(a.oculta ? { para: QUIEN_DM } : {}) });
     }
   };
@@ -678,10 +703,27 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     return { x: Math.floor(c.x), y: Math.floor(c.y) };
   };
   const piesRegla = (puntos: PuntoCasilla[]) => rutaPor(puntos, { regla }).pies;
+  /** El área que se mide entre dos puntos (Medir con forma), con lo que dice su cartel. */
+  const areaMedida = (forma: FormaMedida, puntos: PuntoCasilla[]) =>
+    (puntos.length === 2 ? plantillaMedida(forma, puntos[0], puntos[1], piesRegla(puntos)) : null);
+  const miArea = useMemo(() => (medida?.forma ? areaMedida(medida.forma, medida.puntos) : null),
+    [medida, regla]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Las fichas que quedan dentro de mi área se iluminan, como al lanzar un conjuro (con la regla de plantillas de la mesa)
+  const reglaPlantillas = reglasMesaDe(estado).plantillas;
+  // (el cono y el haz salen de la ficha donde empiezan: esa no cuenta, como quien lanza Manos ardientes)
+  const dentroMiArea = useMemo(() => {
+    if (!miArea || !medida?.forma) return [];
+    const a = medida.puntos[0];
+    const deQuien = saleDelBorde(medida.forma)
+      ? vistas.find((v) => a.x + 0.5 >= v.ficha.x && a.x + 0.5 <= v.ficha.x + v.ancho && a.y + 0.5 >= v.ficha.y && a.y + 0.5 <= v.ficha.y + v.alto)?.ficha.actorId
+      : undefined;
+    return actoresEnPlantilla(estado, escenaId, miArea.plantilla, reglaPlantillas, (f) => casillasDe(estado, f), deQuien);
+  }, [miArea, medida, vistas, estado, escenaId, reglaPlantillas]);
   /** Fija el tramo que estoy midiendo y empieza otro desde su punta (sin repetir un punto donde ya hay uno). */
   const tramoRegla = () => {
     const m = medidaViva.current;
-    if (!m) return;
+    // Un área no tiene puntos intermedios
+    if (!m || m.forma) return;
     const ult = m.puntos[m.puntos.length - 1], prev = m.puntos[m.puntos.length - 2];
     if (prev && prev.x === ult.x && prev.y === ult.y) return;
     const n = { ...m, puntos: [...m.puntos, ult].slice(0, 30) };
@@ -689,7 +731,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     setMedida(n);
   };
   const avisarRegla = (puntos: PuntoCasilla[] | null) => {
-    trazoActual.current = puntos ? { tipo: 'regla', quien: yoPresente, nombre: nombreYo, color: miColor, escena: escenaId ?? null, puntos, pies: piesRegla(puntos) } : null;
+    const forma = medidaViva.current?.forma;
+    trazoActual.current = puntos ? { tipo: 'regla', quien: yoPresente, nombre: nombreYo, color: miColor, escena: escenaId ?? null, puntos, pies: piesRegla(puntos), ...(forma ? { forma } : {}) } : null;
     mandarTrazo(trazoActual.current);
   };
   // La niebla (M-5, NieblaMesa.tsx): solo el Máster; los puntos con decimales
@@ -720,7 +763,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       // El clic derecho a media medida lo recoge `contextmenu` (más arriba)
       if (e.button !== 0) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      setMedida({ puntos: [c, c], puntero: e.pointerId });
+      const n = { puntos: [c, c], puntero: e.pointerId, ...(formaMedida !== 'linea' ? { forma: formaMedida } : {}) };
+      medidaViva.current = n;
+      setMedida(n);
       return;
     }
     if ((herramienta === 'dificil' || herramienta === 'sombra') && e.button === 0) {
@@ -738,7 +783,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       const ult = medida.puntos[medida.puntos.length - 1];
       if (ult.x === c.x && ult.y === c.y) return;
       const puntos = [...medida.puntos.slice(0, -1), c];
-      setMedida({ ...medida, puntos });
+      medidaViva.current = { ...medida, puntos };
+      setMedida(medidaViva.current);
       avisarRegla(puntos);
     } else if (pintando && e.pointerId === pintando.puntero) {
       const z = pintarDificil(pintando.zonas, [c], pintando.borrar);
@@ -1032,6 +1078,15 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           if (!ult) return null;
           // Una regla que entra en la niebla no se ve (ni sus pies dicen hasta dónde llega)
           if (!esDm && x.puntos.some((p) => tapadoEn(nieblaEsc, p.x + 0.5, p.y + 0.5))) return null;
+          const suya = esFormaMedida(x.forma) ? areaMedida(x.forma, x.puntos) : null;
+          if (suya && x.forma) {
+            return (
+              <span key={x.quien}>
+                <DibujoFormaMedida g={g} plantilla={suya.plantilla} color={colorValido(x.color)} />
+                <Etiqueta x={ox + (ult.x + 0.5) * px} y={oy + ult.y * px} tono="azul">{rotuloMedida(x.forma, suya.pies)} <small>{x.nombre}</small></Etiqueta>
+              </span>
+            );
+          }
           return (
             <span key={x.quien}>
               <DibujoRegla g={g} puntos={x.puntos} color={colorValido(x.color)} />
@@ -1056,6 +1111,14 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       })}
       {medida && (() => {
         const ult = medida.puntos[medida.puntos.length - 1];
+        if (medida.forma && miArea) {
+          return (
+            <>
+              <DibujoFormaMedida g={g} plantilla={miArea.plantilla} color={miColor} dentro={dentroMiArea} />
+              <Etiqueta x={ox + (ult.x + 0.5) * px} y={oy + ult.y * px} tono="azul">{rotuloMedida(medida.forma, miArea.pies)}</Etiqueta>
+            </>
+          );
+        }
         return (
           <>
             <DibujoRegla g={g} puntos={medida.puntos} color={miColor} />

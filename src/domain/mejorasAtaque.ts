@@ -22,9 +22,11 @@ import { azar, CASEROS, crearTirada, criticoDe, estiloDe, parsearFormula, rango,
 import { clasesDeRegla, primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
 import { heroicaDe, textoHeroica } from './inspiracionHeroica';
-import { quitarEfecto } from './uso';
+import { aplicarEfecto, quitarEfecto } from './uso';
+import { conTurno } from './duracionTurno';
+import { ESTE_TURNO, marcaUsado } from './piezasRasgo';
 
-export type IdMejora = 'inspiracion' | 'preciso' | 'guiado' | 'favorecido' | 'punteria1' | 'punteria2' | 'punteria3' | 'certero' | 'pericia' | 'suerte' | 'leyenda' | 'duelista' | 'heroica';
+export type IdMejora = 'inspiracion' | 'preciso' | 'guiado' | 'favorecido' | 'punteria1' | 'punteria2' | 'punteria3' | 'certero' | 'pericia' | 'suerte' | 'leyenda' | 'duelista' | 'heroica' | 'certera';
 
 export interface MejoraAtaque {
   id: IdMejora;
@@ -56,6 +58,7 @@ const esPsi = (h: HabilidadPj) => /^(psionic power|poder psionico|energia psioni
 const nivelPicaro = (p: Personaje) => clasesDeRegla(p).reduce((n, c) => (/^(picaro|rogue)$/.test(normalizar(c.clase)) ? n + c.nivel : n), 0);
 /** Lo que convierte un fallo en acierto «regardless of its roll» suma de sobra para cualquier CA. */
 const ACIERTA = 30;
+const CERTERA = marcaUsado('Unerring Accuracy', 'Unerring Accuracy');
 const esInspiracion = (nombre: string) => /^(inspiracion bardica|bardic inspiration)$/.test(normalizar(nombre));
 
 /** Lo que este personaje puede sumar ahora a un ataque que acaba de tirar. */
@@ -101,12 +104,15 @@ export function mejorasAtaque(e: Estado, personajeId: string): MejoraAtaque[] {
   // [XGE] «If you miss with an attack roll, you can roll it again with advantage»: lo más que puede mejorar es de un 1 a un 20
   const duelo = tiene(/^master duelist$/);
   if (duelo && quedan(duelo, 1) > 0) r.push({ id: 'duelista', nombre: 'Duelista maestro', rotulo: 'Duelista maestro: repetir con ventaja', formula: '2d20', max: 19, repite: true, texto: 'Una vez por descanso: repite el ataque con ventaja y cuenta el nuevo' });
+  // [XGE] Unerring Accuracy: «If you miss with an attack roll using a monk weapon on your turn, you can reroll it… only once on each of your turns»
+  const certera = tiene(/^unerring accuracy$/), enc = e.encuentro?.activo ? e.encuentro : undefined;
+  if (certera && (!enc || enc.turno === p.id) && !p.efectos?.some((x) => x.nombre === CERTERA)) r.push({ id: 'certera', nombre: 'Unerring Accuracy', rotulo: 'Unerring Accuracy: otro d20', formula: '1d20', max: 19, repite: 'uno', texto: 'Una vez en cada uno de tus turnos: repite un ataque fallado con un arma de monje' });
   if (heroicaDe(p)) r.push({ id: 'heroica', nombre: 'Inspiración heroica', rotulo: 'Inspiración heroica: otro d20', formula: '1d20', max: 19, repite: 'uno', texto: `Gasta tu inspiración: ${textoHeroica(edicionPj(e, p))}` });
   return r;
 }
 
 /** «Regardless of the roll» o repetir el dado: lo único que arregla un 1 natural. */
-const TRAS_PIFIA: readonly IdMejora[] = ['suerte', 'leyenda', 'duelista', 'heroica'];
+const TRAS_PIFIA: readonly IdMejora[] = ['suerte', 'leyenda', 'duelista', 'heroica', 'certera'];
 export const mejorasTrasPifia = (e: Estado, personajeId: string) => mejorasAtaque(e, personajeId).filter((m) => TRAS_PIFIA.includes(m.id));
 
 /** ¿Podría alguna de sus mejoras convertir en acierto ese fallo (total contra CA)? */
@@ -143,6 +149,8 @@ export function aplicarMejora(e: Estado, entradaId: string, personajeId: string,
     r = quitarEfecto(r, personajeId, (p.efectos ?? []).find((y) => esInspiracion(y.nombre))!.id);
   } else if (id === 'heroica') {
     r = quitarEfecto(r, personajeId, heroicaDe(p)!.id);
+  } else if (id === 'certera') {
+    if (e.encuentro?.activo) r = aplicarEfecto(r, [personajeId], { id: `ef-certera-${entradaId}`, nombre: CERTERA, modificadores: [], duracion: conTurno(ESTE_TURNO, e) });
   } else if (id !== 'leyenda') {
     const h = id === 'preciso' ? reservaSuperioridad(p)!.h : (p.habilidades ?? []).find(id === 'guiado' ? esCanalizar : id === 'favorecido' ? esFavorecido : id === 'certero' ? esPsi : id === 'pericia' ? esInspiracionSuya : id === 'suerte' ? (y) => normalizar(y.nombre) === 'stroke of luck' : id === 'duelista' ? (y) => normalizar(y.nombre) === 'master duelist' : esKi)!;
     const max = id === 'preciso' ? reservaSuperioridad(p)!.max : h.usosMax ?? 1;

@@ -195,15 +195,21 @@ export class LienzoTablero {
   private espacio = false;
   private alTecla = (e: KeyboardEvent) => {
     if (e.code !== 'Space') return;
+    // Soltarla cuenta siempre, esté donde esté el foco: si no, se quedaba pegada y el clic en una ficha movía el mapa
+    if (e.type === 'keyup') this.ponerEspacio(false);
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     // Espacio es del mapa: ni baja la página ni vuelve a pulsar el último botón que se tocó con el ratón (quitaba la
     // pausa, «Seguid mi cámara»…). Un botón al que se ha llegado con Tab sí se sigue pulsando con Espacio.
     if (espacioEsDelMapa(t) && !e.defaultPrevented) e.preventDefault();
-    this.espacio = e.type === 'keydown';
-    if (this.espacio && !this.arrastre) this.app.canvas.style.cursor = 'grab';
-    else if (!this.espacio && !this.arrastre) this.app.canvas.style.cursor = '';
+    if (e.type === 'keydown') this.ponerEspacio(true);
   };
+  /** Al irse a otra ventana (Alt+Tab) con Espacio pulsado, la tecla se suelta fuera y aquí no llega: se da por soltada. */
+  private alPerderFoco = () => this.ponerEspacio(false);
+  private ponerEspacio(v: boolean) {
+    this.espacio = v;
+    if (!this.arrastre) this.app.canvas.style.cursor = v ? 'grab' : '';
+  }
   /** Quienes siguen la cámara tal cual (la capa de fichas, que va en HTML por encima del lienzo). */
   private observadores = new Set<(c: Camara) => void>();
 
@@ -264,6 +270,7 @@ export class LienzoTablero {
     app.canvas.addEventListener('wheel', this.alRueda, { passive: false });
     window.addEventListener('keydown', this.alTecla);
     window.addEventListener('keyup', this.alTecla);
+    window.addEventListener('blur', this.alPerderFoco);
     // El menú del navegador estorba al arrastrar con el botón derecho; el menú propio llega con la selección (M-1d)
     app.canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); this.cancelarReferencia(); });
   }
@@ -979,6 +986,7 @@ export class LienzoTablero {
     this.app.canvas.removeEventListener('wheel', this.alRueda);
     window.removeEventListener('keydown', this.alTecla);
     window.removeEventListener('keyup', this.alTecla);
+    window.removeEventListener('blur', this.alPerderFoco);
     this.observadores.clear();
     this.cancelarPulsacion();
     for (const t of this.texturas) t.destroy(true);

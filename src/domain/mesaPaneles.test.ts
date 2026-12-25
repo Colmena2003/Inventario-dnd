@@ -32,6 +32,9 @@ describe('composición del tablero (A5.1)', () => {
     expect(altoBarra(PANELES_INICIALES, false, 9)).toBe(altoBarra(PANELES_INICIALES, false, 5));
     expect(altoBarra(PANELES_INICIALES, true)).toBeGreaterThan(altoBarra(PANELES_INICIALES));
     expect(altoBarra({ ...PANELES_INICIALES, barra: false }, true)).toBe(ALTO_BARRA_COMPACTO.plegada);
+    // en un móvil apaisado va en una fila, como en escritorio, y plegada conserva el asa para el dedo
+    expect(altoBarra(PANELES_INICIALES, true, 2, true)).toBe(altoBarra(PANELES_INICIALES));
+    expect(altoBarra({ ...PANELES_INICIALES, barra: false }, true, 2, true)).toBe(ALTO_BARRA_COMPACTO.plegada);
   });
 });
 

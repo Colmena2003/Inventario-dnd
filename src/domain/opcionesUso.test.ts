@@ -38,18 +38,18 @@ describe('opciones al usar un rasgo', () => {
   });
 
   it('la tarjeta lleva la opción en el nombre, su texto y sus dados', () => {
-    const r = REGLAS_USO.find((x) => x.rasgo === 'Arcane Jolt' && x.version === '2024')!;
-    const h: HabilidadPj = { id: 'h', nombre: 'Arcane Jolt', tipo: 'subclase', mecanica: 'texto', descripcion: 'x', usosMax: 3, usos: 3 };
+    const r = REGLAS_USO.find((x) => x.rasgo === 'Elemental Rebuke' && x.version === '2024')!;
+    const h: HabilidadPj = { id: 'h', nombre: 'Elemental Rebuke', tipo: 'subclase', mecanica: 'texto', descripcion: 'x', usosMax: 3, usos: 3 };
     const t = conOpcion(h, r.opciones[0]);
-    expect(t.nombre).toBe('Arcane Jolt: Destructive Energy');
-    expect(t.tiradas).toEqual([{ tipo: 'dano', formula: '2d6', etiqueta: 'fuerza' }]);
+    expect(t.nombre).toBe('Elemental Rebuke: Ácido');
+    expect(t.tiradas).toEqual([{ tipo: 'dano', formula: '2d10', etiqueta: 'ácido' }]);
     expect(t.mecanica).toBe('tirada');
     // Una opción sin dados queda en texto, con el párrafo del rasgo
-    const lobo = REGLAS_USO.find((x) => x.rasgo === 'Rage of the Wilds')!;
-    const f = rasgoDe(lobo.id, lobo.rasgo, lobo.nivel)!;
-    const w = conOpcion({ ...h, descripcion: f.descripcion }, lobo.opciones[2]);
-    expect(w).toMatchObject({ nombre: 'Arcane Jolt: Wolf', mecanica: 'texto' });
-    expect(w.descripcion).toMatch(/allies have Advantage/i);
+    const surge = REGLAS_USO.find((x) => x.rasgo === 'Rallying Surge')!;
+    const f = rasgoDe(surge.id, surge.rasgo, surge.nivel)!;
+    const w = conOpcion({ ...h, descripcion: f.descripcion }, surge.opciones[1]);
+    expect(w).toMatchObject({ nombre: 'Elemental Rebuke: Move', mecanica: 'texto' });
+    expect(w.descripcion).toBe(textoDeOpcion(f.descripcion, 'Move'));
   });
 
   it('Strike of the Giants: el golpe se elige al coger la dote y la tarjeta solo ofrece ese, con sus dados y su CD', () => {

@@ -17,11 +17,15 @@ import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
 import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
+import { idCargasGolpe } from '../domain/habilidadesObjeto';
+import { CONDICION_CARGA } from '../domain/pasivasObjeto';
+import { sinModificador } from '../domain/otroAtaque';
 import { primerNombre } from '../domain/reglas';
 import { edicionPj } from '../domain/ediciones';
 import { pasivaActiva } from '../domain/pasivas';
-import { danoDeMarcas } from '../domain/marcas';
-import type { Estado, Personaje, RefAtaque, SiguienteDano } from '../domain/tipos';
+import { marcasDeExtras } from '../domain/furtivo';
+import { conMarcas, danoDeMarcas } from '../domain/marcas';
+import type { Estado, OtroAtaque, Personaje, RefAtaque, SiguienteDano } from '../domain/tipos';
 import { useCofre, type ExtraTirada } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { tituloAtaque } from './desglose';
@@ -50,13 +54,7 @@ export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueA
   const o = e.objetos.find((x) => x.id === r.objetoId);
   if (!p || !o) return null;
   const a = hoja(e, p).ataques.find((x) => x.objeto.id === o.id && x.ranura === r.ranura && x.indice === r.indice) ?? ataqueDeObjeto(e, p, o);
-  return a ? { p, a } : null;
-}
-
-/** El arma con el daño de las marcas que su dueño puso al objetivo (Marca del cazador, Maleficio): marcas.ts. */
-export function conMarcas(e: Estado, p: Personaje, a: AtaqueArma, objetivoId: string | undefined): AtaqueArma {
-  const m = danoDeMarcas(e, p.id, objetivoId, true);
-  return m.length ? { ...a, extras: [...a.extras, ...m] } : a;
+  return a ? { p, a: r.sinMod ? sinModificador(a) : a } : null;
 }
 
 /** El daño de un ataque de conjuro o de rasgo con el de las marcas que no piden arma (Maleficio). */
@@ -131,7 +129,7 @@ const notaAjuste = (aj: AjusteDados) => (aj.caras === 20 ? notaAjusteD20(aj) : a
 
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
-  const { estado, tirarYAnotar, atacarConArma, gastarRecurso } = useCofre();
+  const { estado, tirarYAnotar, atacarConArma, gastarRecurso, usarHabilidad, aplicarEfecto } = useCofre();
   const avisar = useAvisar();
   // El ajuste de dados (Armas a dos manos) lo aplica crearTirada al sacar los números; en el motivo queda dicho
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({
@@ -140,7 +138,7 @@ export function useTirarArma() {
   });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
-    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda' | 'noLetal'> = {}, reaccion = false) => {
+    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda' | 'noLetal'> = {}, paga?: 'reaccion' | OtroAtaque) => {
       const t = tirada(p, tiradaAtaque(a, modo));
       const k = clave(p, a);
       criticos.delete(k);
@@ -148,11 +146,12 @@ export function useTirarArma() {
       // Los efectos van copiados en el mensaje, con la CD de conjuros ya fijada
       const efectos = efectosParaTarjeta(a.efectos, bonosDeHoja(hoja(estado, p)));
       // En combate, el primer ataque del turno gasta la acción de Atacar (los del Ataque extra van dentro); uno de oportunidad, la reacción
-      if (reaccion) gastarRecurso(p.id, 'reaccion', true);
-      else atacarConArma(p.id, a.objeto.nombre, conArma(a));
+      // El segundo golpe de Cleave o de Horde Breaker no gasta nada
+      if (paga === 'reaccion') gastarRecurso(p.id, 'reaccion', true);
+      else atacarConArma(p.id, a.objeto.nombre, paga ? { arma: true, otro: paga } : conArma(a));
       // Golpe no letal (pasivas.ts): solo cuerpo a cuerpo, y se decide aquí para que valga aunque luego cambie el interruptor
       const noLetal = a.ranura !== 'distancia' && (!a.alcancePies || a.alcancePies.cuerpo !== undefined) && pasivaActiva(p, 'no-letal', edicionPj(estado, p));
-      return tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}), ...(noLetal ? { noLetal } : {}), ...extra }).then((x) => {
+      return tirarYAnotar(t, { ataque: { ...refDe(p, a), ...(paga === 'cleave' ? { sinMod: true as const } : {}) }, objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}), ...(noLetal ? { noLetal } : {}), ...extra }).then((x) => {
         if (!x || x.tipo !== 'tirada') return x;
         ultimoAtaque.set(k, { id: x.id, fecha: Date.now() });
         // El crítico se mira en lo que de verdad se tiró (el modo elegido en el registro puede haber cambiado los d20)
@@ -166,10 +165,16 @@ export function useTirarArma() {
       const previo = ultimoAtaque.get(k);
       const respondeA = opciones.respondeA ?? (previo && Date.now() - previo.fecha < VIGENCIA_CRITICO ? previo.id : undefined);
       // Lo que suman las marcas que puso al objetivo de ese ataque (Marca del cazador, Maleficio)
-      const prep = tiradaDano(conMarcas(estado, p, a, objetivoDeEntrada(estado, respondeA)), { ...opciones, mesa: reglasMesaDe(estado).critico });
+      const previa = respondeA ? (estado.registro ?? []).find((x) => x.id === respondeA) : undefined;
+      const suya = previa?.tipo === 'tirada' && previa.ataque?.sinMod ? sinModificador(a) : a;
+      const marcada = conMarcas(estado, p.id, suya, objetivoDeEntrada(estado, respondeA));
+      const prep = tiradaDano(marcada, { ...opciones, mesa: reglasMesaDe(estado).critico });
       if (!prep) { avisar(`${a.objeto.nombre} hace un daño fijo de ${a.dano}`); return false; }
       criticos.delete(k);
       ultimoAtaque.delete(k);
+      const extras = extrasCondicionales(a), cargas = (opciones.condicionales ?? []).filter((i) => extras[i]?.condicion === CONDICION_CARGA).length;
+      if (cargas) usarHabilidad(p.id, idCargasGolpe(a.objeto.id), -cargas);
+      for (const ef of marcasDeExtras(estado, p.id, marcada, opciones.condicionales ?? [])) aplicarEfecto([p.id], ef);
       // El dibujo del arma sale en el mensaje (el golpe desarmado no tiene)
       void tirarYAnotar(tirada(p, prep), { ...(respondeA ? { respondeA } : {}), ...(a.objeto.id !== ID_DESARMADO && !a.objeto.id.startsWith(PREFIJO_NATURAL) ? { objetoId: a.objeto.id } : {}) });
       return true;
@@ -215,7 +220,7 @@ export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: 
   const { estado } = useCofre();
   const arma = useTirarArma();
   const menu = useMenuContextual();
-  const condicionales = extrasCondicionales(a);
+  const condicionales = extrasCondicionales(a), quedanCargas = (estado.objetos.find((o) => o.id === a.objeto.id)?.cargas ?? 0) > 0;
 
   const danar = (opciones: { critico?: boolean; condicionales?: number[] }) => { arma.danar(p, a, opciones); };
   // Si el último ataque con esta arma fue crítico, el daño sale doblado sin pedirlo
@@ -233,6 +238,8 @@ export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: 
       ...(/^\d+$/.test(a.dado) && !a.extras.length ? [] : [{ texto: `Crítico (${textoCritico(a.critDano, reglasMesaDe(estado).critico)})`, icono: DADOS.d6, onClick: () => danar({ critico: true }) }]),
     ];
     condicionales.forEach((x, i) => {
+      // Varios iguales (uno por carga): aquí, uno; los demás se suman desde la tarjeta del golpe
+      if (condicionales.findIndex((y) => y.dado === x.dado && y.condicion === x.condicion) !== i || (x.condicion === CONDICION_CARGA && !quedanCargas)) return;
       lista.push({ texto: `+ ${x.dado}${x.tipo ? ` ${x.tipo}` : ''} (${x.condicion})`, icono: DADOS.d6, onClick: () => danar({ condicionales: [i] }) });
     });
     menu(e, lista);

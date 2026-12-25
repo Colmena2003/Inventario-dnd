@@ -28,7 +28,8 @@ function turno(clase: string, nivel: number, sub: string | undefined, conjuros: 
     e = moverObjeto(e, e.objetos[e.objetos.length - 1].id, { propietario: { tipo: 'personaje', id }, equipar: { ranura: 'cuerpoACuerpo', indice } }, 'Test');
   }
   e = hacer(hacer(e, { tipo: 'iniciativa', puestos: [{ id, tipo: 'personaje', iniciativa: 20, desempate: 0 }] }), { tipo: 'empezar-combate' });
-  const eco = () => economiaDe(e, id);
+  // Lo que gasta; los conjuros que lleva lanzados en el turno (`conjuros`) se prueban en reglasConjuros.test.ts
+  const eco = () => { const { conjuros: _c, ...x } = economiaDe(e, id); return x; };
   return {
     id, eco, e: () => e,
     atacar: (con: Parameters<typeof costesArma>[2] = { arma: true }) => { e = hacer(e, { tipo: 'atacar-arma', personajeId: id, nombre: 'Espada', con }); return eco(); },

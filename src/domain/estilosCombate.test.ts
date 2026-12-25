@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import listaDotes from '../data/compendio/dotes.json';
+import listaOpciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import { estilosDe } from './estilosCombate';
 import { generadorCon } from './dados';
 import { hoja } from './hoja';
 import { crearObjeto } from './objetos';
 import { moverObjeto } from './reglas';
-import type { Estado, HabilidadPj, Objeto, Personaje } from './tipos';
+import type { Estado, HabilidadPj, Modificador, Objeto, Personaje } from './tipos';
 
 const e0 = estadoInicial();
 const base = e0.personajes[0];
@@ -93,5 +95,32 @@ describe('Estilos de combate automáticos (antes eran una nota)', () => {
     expect(generadorCon({ repetir: 2, origen: '' }, serie([2, 5]))(6)).toBe(5);
     expect(generadorCon({ minimo: 3, origen: '' }, serie([1]))(6)).toBe(3);
     expect(generadorCon({ minimo: 3, origen: '' }, serie([4]))(6)).toBe(4);
+  });
+});
+
+describe('Armas cuerpo a cuerpo lanzadas: atacan a distancia, pero no son armas a distancia', () => {
+  // [PHB 2014] Archery: «You gain a +2 bonus to attack rolls you make with ranged weapons.» (y la dote de 2024, igual)
+  // Sneak Attack (2014 y 2024): «The attack must use a finesse or a ranged weapon.»
+  const opciones = listaOpciones as unknown as { nombre: string; version: string; id: string; modificadores: Modificador[] }[];
+  const dotes = listaDotes as unknown as typeof opciones;
+  const archery = (ed: '2014' | '2024'): HabilidadPj => {
+    const x = (ed === '2014' ? opciones : dotes).find((o) => o.nombre === 'Archery' && o.version === ed)!;
+    return { id: `arco${ed}`, nombre: x.nombre, tipo: 'clase', compendioId: x.id, modificadores: x.modificadores };
+  };
+  const ARCO: Partial<Objeto> = { nombre: 'Arco corto', tipo: 'arma', ranuraEquipo: 'distancia', dado: '1d6', tipoDano: 'perforante', propiedades: ['municion', 'dosManos'], rango: '80/320' };
+  const DAGA_LANZADA: Partial<Objeto> = { nombre: 'Daga', tipo: 'arma', ranuraEquipo: 'distancia', dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'ligera', 'arrojadiza'], rango: '20/60' };
+  it('Tiro con arco: +2 con el arco, no con la jabalina lanzada (2014 y 2024)', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const sin = conRasgos([]), con = conRasgos([archery(ed)]);
+      expect(ataque(equipar(con, ARCO), 'Arco corto').bono.total - ataque(equipar(sin, ARCO), 'Arco corto').bono.total, ed).toBe(2);
+      expect(ataque(equipar(con, JABALINA), 'Jabalina').bono.total, ed).toBe(ataque(equipar(sin, JABALINA), 'Jabalina').bono.total);
+    }
+  });
+  it('Ataque furtivo: con la daga lanzada (sutil) y el arco, no con la jabalina', () => {
+    const picaro = (e: Estado): Estado => ({ ...e, personajes: [{ ...pj(e), clases: [{ clase: 'Pícaro', nivel: 3 }], habilidades: [rasgo('Sneak Attack')] }] });
+    const furtivo = (e: Estado, nombre: string) => ataque(e, nombre).extras.some((x) => x.origen === 'Sneak Attack');
+    expect(furtivo(picaro(equipar(conRasgos([]), JABALINA)), 'Jabalina')).toBe(false);
+    expect(furtivo(picaro(equipar(conRasgos([]), DAGA_LANZADA)), 'Daga')).toBe(true);
+    expect(furtivo(picaro(equipar(conRasgos([]), ARCO)), 'Arco corto')).toBe(true);
   });
 });

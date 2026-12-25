@@ -78,6 +78,8 @@ export interface Borrador {
   doteOrigen?: Eleccion;
   /** La dote que da la raza (humano variante; humano de 2024, de origen), con lo que pida elegir. */
   doteRaza?: EleccionDote;
+  /** [2014] Las habilidades elegidas en lugar de las que la raza y el trasfondo dan dos veces (`repetidasDeOrigen`). */
+  sustitutas?: Habilidad[];
   metodo: MetodoCaracteristicas;
   /** Puntuaciones base, sin los bonos de raza o trasfondo (con el método de tiradas salen de ellas). */
   base: Puntuaciones;
@@ -227,9 +229,34 @@ export function habilidadesDeClase(clase: EntradaClase): { elige: number; de: Ha
 const fijas = (x: { modificadores: { objetivo: string; texto?: string }[] } | undefined) =>
   (x?.modificadores ?? []).filter((m) => m.objetivo === 'compHab' && m.texto).map((m) => m.texto as Habilidad);
 
-/** Las habilidades que ya le dan su raza y su trasfondo (fijas y elegidas): la clase no debería repetirlas. */
+/** Las habilidades que ya le dan su raza y su trasfondo (fijas y elegidas, y las sustitutas): la clase no debería repetirlas. */
 export function habilidadesDeOrigen(b: Borrador, el: Elegido): Habilidad[] {
-  return [...fijas(el.raza), ...(b.raza?.habilidades ?? []), ...fijas(el.trasfondo), ...(b.trasfondo?.habilidades ?? []), ...fijas(el.dote), ...(b.doteOrigen?.habilidades ?? []), ...fijas(el.doteRaza), ...(b.doteRaza?.habilidades ?? [])];
+  return [...habilidadesDeRaza(b, el), ...habilidadesDeTrasfondo(b, el), ...sustitutasDe(b, el)];
+}
+const habilidadesDeRaza = (b: Borrador, el: Elegido): Habilidad[] => [...fijas(el.raza), ...(b.raza?.habilidades ?? []), ...fijas(el.doteRaza), ...(b.doteRaza?.habilidades ?? [])];
+const habilidadesDeTrasfondo = (b: Borrador, el: Elegido): Habilidad[] => [...fijas(el.trasfondo), ...(b.trasfondo?.habilidades ?? []), ...fijas(el.dote), ...(b.doteOrigen?.habilidades ?? [])];
+
+/**
+ * [PHB 2014, cap. 4] «If a character would gain the same proficiency from two different sources, he or she can choose a
+ * different proficiency of the same kind (skill or tool) instead»: las habilidades que dan a la vez la raza y el trasfondo.
+ * El reglamento de 2024 no trae esa regla.
+ */
+export function repetidasDeOrigen(b: Borrador, el: Elegido): Habilidad[] {
+  if (b.edicion === '2024') return [];
+  const deTrasfondo = habilidadesDeTrasfondo(b, el);
+  return [...new Set(habilidadesDeRaza(b, el).filter((h) => deTrasfondo.includes(h)))];
+}
+
+/** Las sustitutas que cuentan: tantas como repetidas haya (si se cambia la raza o el trasfondo, las de más no valen). */
+export const sustitutasDe = (b: Borrador, el: Elegido): Habilidad[] => (b.sustitutas ?? []).slice(0, repetidasDeOrigen(b, el).length);
+
+/** Por qué las sustitutas aún no valen, o null si no hace falta ninguna o ya están. */
+export function motivoSustitutas(b: Borrador, el: Elegido): string | null {
+  const rep = repetidasDeOrigen(b, el);
+  if (!rep.length) return null;
+  const sust = b.sustitutas ?? [], ya = [...habilidadesDeRaza(b, el), ...habilidadesDeTrasfondo(b, el)];
+  if (sust.length === rep.length && new Set(sust).size === sust.length && !sust.some((h) => ya.includes(h))) return null;
+  return `${listaCon(rep.map((h) => NOMBRE_HAB[h]))} ya ${rep.length === 1 ? 'te la da' : 'te las da'} la raza: elige otra habilidad en su lugar`;
 }
 
 /**
@@ -259,7 +286,7 @@ export const origenDe = (b: Borrador, cat: Catalogo): OrigenCar => {
 };
 
 /** La elección con un reparto de características válido de relleno: así se comprueba el resto (habilidades) sin que el reparto, que se hace en Características, lo tape. */
-const sinReparto = (x: { eleccion?: { puntos: number; opciones: Caracteristica[]; maxCada?: number } } | undefined, e: Eleccion | undefined): Eleccion | undefined =>
+const sinReparto = (x: { eleccion?: { puntos: number; opciones: Caracteristica[]; maxCada?: number; enUna?: boolean } } | undefined, e: Eleccion | undefined): Eleccion | undefined =>
   x?.eleccion ? { ...e, reparto: repartoRelleno(x.eleccion) } : e;
 
 const motivo = (f: () => unknown): string | null => { try { f(); return null; } catch (err) { return (err as Error).message; } };
@@ -444,6 +471,8 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
     if (m) r.origen.push(`${el.trasfondo.nombre}: ${m}`);
     const d = el.dote && (motivo(() => rasgoDeEntrada(el.dote!, 'x', b.doteOrigen)) ?? motivoNotas(el.dote, b.doteOrigen));
     if (d) r.origen.push(`${el.dote!.nombre}: ${d}`);
+    const sust = motivoSustitutas(b, el);
+    if (sust) r.origen.push(`${el.trasfondo.nombre}: ${sust}`);
   }
   if (!el.raza) r.origen.push(cat.edicion === '2024' ? 'Elige una especie' : 'Elige una raza');
   else {
@@ -538,7 +567,7 @@ function rasgoParcial(x: EntradaRaza | EntradaTrasfondo | EntradaDote, id: strin
   const h = rasgoDeEntrada({ ...x, eleccion: undefined, eligeHabilidades: undefined, ...('eligeResistencia' in x ? { eligeResistencia: undefined } : {}), ...('eligeOpcion' in x ? { eligeOpcion: undefined } : {}) } as typeof x, id);
   const el = x.eleccion;
   const puestos = Object.entries(eleccion?.reparto ?? {}).filter(([k, n]) => !!el && el.opciones.includes(k as Caracteristica) && n > 0 && Number.isInteger(n) && n <= (el.maxCada ?? el.puntos)) as [Caracteristica, number][];
-  const cabe = !!el && puestos.reduce((t, [, n]) => t + n, 0) <= el.puntos;
+  const cabe = !!el && puestos.reduce((t, [, n]) => t + n, 0) <= el.puntos && !(el.enUna && puestos.length > 1);
   const propios: Modificador[] = cabe ? puestos.map(([k, n]) => ({ objetivo: `car:${k}` as Modificador['objetivo'], valor: n, hasta: el!.hasta ?? 20 })) : [];
   return { ...h, modificadores: [...(h.modificadores ?? []), ...propios] };
 }
@@ -558,9 +587,16 @@ function base(e: Estado, b: Borrador, cat: Catalogo, el: Elegido, ids: () => str
     raza: el.raza?.nombre ?? '', ...(el.raza ? { velocidad: el.raza.velocidad, tamano: tamanoDeRaza(razaEfectiva(b, el.raza) ?? el.raza, b.raza) } : {}),
     ...(el.trasfondo ? { trasfondo: el.trasfondo.nombre } : {}),
     ...(b.idiomas?.length ? { idiomas: [...b.idiomas] } : {}),
-    habilidades: conConjuros([...rasgo(razaEfectiva(b, el.raza), b.raza), ...rasgo(trasfondoEfectivo(b, el.trasfondo), b.trasfondo), ...rasgo(el.dote, conListaDelTrasfondo(el, b.doteOrigen)), ...rasgo(el.doteRaza, b.doteRaza)]),
+    habilidades: conConjuros([...rasgo(razaEfectiva(b, el.raza), b.raza), ...conSustitutas(rasgo(trasfondoEfectivo(b, el.trasfondo), b.trasfondo)), ...rasgo(el.dote, conListaDelTrasfondo(el, b.doteOrigen)), ...rasgo(el.doteRaza, b.doteRaza)]),
     monedas: { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 },
   };
+  /** [2014] Las habilidades elegidas en lugar de las repetidas van con el trasfondo, que es quien las repetía. */
+  function conSustitutas(rasgos: HabilidadPj[]): HabilidadPj[] {
+    const sust = sustitutasDe(b, el);
+    if (!sust.length || !rasgos.length) return rasgos;
+    const [t, ...resto] = rasgos;
+    return [{ ...t, modificadores: [...(t.modificadores ?? []), ...sust.map((texto): Modificador => ({ objetivo: 'compHab', texto }))] }, ...resto];
+  }
   /** Detrás de los rasgos, los conjuros que dan la raza y las dotes del origen para el nivel final (lo que falte por elegir se salta). */
   function conConjuros(rasgos: HabilidadPj[]): HabilidadPj[] {
     const nivel = nivelTotalBorrador(b);

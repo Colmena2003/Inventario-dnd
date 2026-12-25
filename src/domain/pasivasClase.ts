@@ -11,6 +11,7 @@
 
 import { sinRasgosPropios } from './transformaciones';
 import { DANO_CONJUROS } from './actor';
+import { mediaCoberturaDe } from './mediaCobertura';
 import { reglaDe, condicionDe } from './condiciones';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
@@ -189,6 +190,9 @@ export function auras(e: Estado, p: Personaje): ModClase[] {
   if (devocion) r.push({ objetivo: 'inmuneCondicion', texto: 'hechizado', origen: devocion, objetoId: 'aura:devocion' });
   // Aura of Warding: 2014, resistencia al daño de los conjuros; 2024, al necrótico, psíquico y radiante
   if (resguardo) for (const texto of resguardo.ed === '2024' ? ['necrótico', 'psíquico', 'radiante'] : [DANO_CONJUROS]) r.push({ objetivo: 'resistencia', texto, origen: resguardo.origen, objetoId: 'aura:resguardo' });
+  // [5e] La media cobertura es +2 a la CA (al apuntar) y a las salvaciones de Destreza
+  const cubierto = mediaCoberturaDe(e, p.id);
+  if (cubierto) r.push({ objetivo: 'salv:des', valor: 2, origen: `${cubierto} (media cobertura)`, objetoId: 'aura:media-cobertura' });
   return r;
 }
 
@@ -203,6 +207,21 @@ export function furtivoDe(p: Pick<Personaje, 'habilidades' | 'clases'>): { dado:
 }
 
 export const CONDICION_FURTIVO = 'Ataque furtivo (una vez por turno)';
+/** El Ataque furtivo con el que además se paga un Golpe astuto: se ofrece cuando se cumple el furtivo, y se suma uno o el otro. */
+export const CONDICION_ASTUTO = 'Ataque furtivo con Golpe astuto (una vez por turno)';
+/**
+ * [2024] Cunning Strike: «the number of Sneak Attack damage dice you must forgo… You remove the die before rolling». 1 dado desde el 5;
+ * 2 con dos efectos (nivel 11, Improved Cunning Strike) o Daze; 3 y 6, Obscure y Knock Out (14, Devious Strikes).
+ */
+export function furtivoAstuto(p: Pick<Personaje, 'habilidades' | 'clases'>, ed: Edicion): { dado: string; condicion: string; origen: string; grupo: string }[] {
+  const f = furtivoDe(p), dados = f ? parseInt(f.dado, 10) : 0;
+  if (!f || ed !== '2024' || !tiene(p, ['Cunning Strike'])) return [];
+  const costes = [1, ...(tiene(p, ['Improved Cunning Strike']) || tiene(p, ['Devious Strikes']) ? [2] : []), ...(tiene(p, ['Devious Strikes']) ? [3, 6] : [])];
+  return costes.filter((n) => n < dados).map((n) => ({ dado: `${dados - n}d6`, condicion: CONDICION_ASTUTO, origen: `${f.origen} −${n}d6 (Golpe astuto)`, grupo: f.origen }));
+}
+/** [2014 y 2024] Colossus Slayer (cazador): «an extra 1d8 damage if it's below its hit point maximum… only once per turn». */
+export const CONDICION_COLOSOS = 'si le faltan PV (una vez por turno)';
+export const matacolosos = (p: Pick<Personaje, 'habilidades'>): boolean => (p.habilidades ?? []).some((h) => /^(?:presa del cazador|hunter's prey): colossus slayer$/.test(n(h.nombre)));
 
 /** Castigo divino mejorado (2014) o Golpes radiantes (2024) del paladín: +1d8 radiante en cada golpe cuerpo a cuerpo. */
 export function danoExtraCac(p: Pick<Personaje, 'habilidades'>): { dado: string; tipo: string; origen: string }[] {
@@ -222,6 +241,16 @@ export function suerteMediano(p: Pick<Personaje, 'habilidades'>): { repetir: num
 export function talentoFiable(p: Pick<Personaje, 'habilidades'>): { valor: number; origen: string } | null {
   const h = tiene(p, NOMBRES.talentoFiable);
   return h ? { valor: 10, origen: h.nombre } : null;
+}
+
+/**
+ * El d20 que no baja de un número en una habilidad, se domine o no. [2014] Silver Tongue: «When you make a Charisma (Persuasion)
+ * or Charisma (Deception) check, you can treat a d20 roll of 9 or lower as a 10»; Ear for Deceit: «Whenever you make a Wisdom
+ * (Insight) check to determine whether a creature is lying, treat a roll of 7 or lower on the d20 as an 8».
+ */
+export function minimoHabilidad(p: Pick<Personaje, 'habilidades'>, hab: string): { valor: number; origen: string } | null {
+  if ((hab === 'persuasion' || hab === 'engano') && tiene(p, ['Silver Tongue'])) return { valor: 10, origen: 'Silver Tongue' };
+  return hab === 'perspicacia' && tiene(p, ['Ear for Deceit']) ? { valor: 8, origen: 'Ear for Deceit, al buscar mentiras' } : null;
 }
 
 /**

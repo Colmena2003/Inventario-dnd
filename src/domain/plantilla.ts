@@ -4,8 +4,26 @@
 import type { Criatura, Estado, Instancia } from './tipos';
 
 /** La suya de siempre, transformada o no. */
-export const plantillaPropia = (e: Pick<Estado, 'bestiario'>, i: Pick<Instancia, 'criaturaId'>): Criatura | undefined =>
-  (i.criaturaId ? (e.bestiario ?? []).find((c) => c.id === i.criaturaId) : undefined);
+export const plantillaPropia = (e: Pick<Estado, 'bestiario'>, i: Pick<Instancia, 'criaturaId'>): Criatura | undefined => {
+  const c = i.criaturaId ? (e.bestiario ?? []).find((x) => x.id === i.criaturaId) : undefined;
+  return c && conAcciones(c);
+};
+
+/**
+ * Lo que 5etools apunta como rasgo y se hace gastando la acción o la adicional: «The imp casts Invisibility on itself» (2024),
+ * «As a bonus action, the dragon can magically turn invisible». Como rasgo, no había forma de usarlo.
+ */
+const SE_USA = /^(?:the [\w' -]+ casts invisibility on itself|as a bonus action, the [\w' -]+ can magically turn invisible)\b/i;
+const conUsables = new WeakMap<Criatura, Criatura>();
+function conAcciones(c: Criatura): Criatura {
+  const es = (h: Criatura['habilidades'][number]) => h.tipo === 'rasgo' && SE_USA.test(h.descripcion ?? '');
+  if (!c.habilidades?.some(es)) return c;
+  const ya = conUsables.get(c);
+  if (ya) return ya;
+  const r: Criatura = { ...c, habilidades: c.habilidades.map((h) => (es(h) ? { ...h, tipo: 'accion' as const, gasto: /^as a bonus action/i.test(h.descripcion!) ? 'adicional' as const : 'accion' as const } : h)) };
+  conUsables.set(c, r);
+  return r;
+}
 
 type Ficha = NonNullable<Instancia['forma']>['ficha'];
 /** Una por forma y plantilla: quien la compara por identidad (la hoja, React) ve siempre la misma. */

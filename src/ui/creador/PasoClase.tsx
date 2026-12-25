@@ -24,8 +24,8 @@ const NIVEL_MAX = 20;
 /** Qué tipos de desbloqueo trae un nivel: rasgos de clase (dorado), de subclase (azul), mejoras y dotes (verde). */
 function tiposDeNivel(p: PasoDeNivel) {
   const sub = p.g.eligeSubclase || p.g.rasgosSubclase.length > 0 || p.g.elecciones.some((x) => x.deSubclase);
-  const mejora = p.g.mejora || p.g.elecciones.some((x) => x.eleccion.tipo.includes('dote:EB'));
-  const clase = p.g.rasgos.length > 0 || p.g.elecciones.some((x) => !x.deSubclase && !x.eleccion.tipo.includes('dote:EB')) || !!p.g.experto || !!p.g.conjuros || p.g.conjurosRasgo.length > 0 || (!sub && !mejora);
+  const mejora = p.g.mejora;
+  const clase = p.g.rasgos.length > 0 || p.g.elecciones.some((x) => !x.deSubclase) || !!p.g.experto || !!p.g.conjuros || p.g.conjurosRasgo.length > 0 || (!sub && !mejora);
   return { clase, sub, mejora };
 }
 

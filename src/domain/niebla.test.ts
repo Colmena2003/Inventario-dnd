@@ -3,7 +3,7 @@ import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES, huella } from './deshacer';
 import {
-  conTrazo, dentro, asomaDeLaNiebla, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, mascaraVisible, partirPorNiebla, simplificarPincel, tapadoEn,
+  conTrazo, dentro, asomaDeLaNiebla, hayNiebla, limpiarTrazo, motivoNiebla, motivoTrazo, nieblaEntera, mascaraVisible, partirPorNiebla, simplificarPincel, tapadoEn, trozosPincel,
   TRAZOS_NIEBLA_MAX, type Niebla, type TrazoNiebla,
 } from './niebla';
 import { migrar } from './objetos';
@@ -174,5 +174,33 @@ describe('niebla: la máscara de lo que se ve (fichas a medias)', () => {
   it('el pincel va como trazo redondo del ancho de su radio', () => {
     const svg = mascaraVisible({ trazos: [{ f: 'pincel', p: [0, 0, 2, 0], r: 0.5 }] }, g, { ancho: 500, alto: 500 }, 0);
     expect(svg).toContain('<polyline points="0 0 100 0" fill="none" stroke="black" stroke-width="50"');
+  });
+});
+
+describe('un trazo de pincel largo no se pierde al soltar', () => {
+  // Como lo manda la pantalla: un punto cada cuarto de radio, 2000 puntos (un garabato largo)
+  const largo = Array.from({ length: 2000 }, (_, i) => [i * 0.25, (i % 40) * 0.25]).flat();
+
+  it('tal cual, la regla lo rechaza entero (lo que pasaba antes)', () => {
+    expect(motivoTrazo({ f: 'pincel', p: largo, r: 1 })).toMatch('demasiado largo');
+  });
+
+  it('se parte en trozos válidos y seguidos que cubren todo el trazo', () => {
+    const trozos = trozosPincel(largo, 1);
+    expect(trozos.length).toBeGreaterThan(1);
+    for (const p of trozos) expect(motivoTrazo({ f: 'pincel', p, r: 1 })).toBeNull();
+    // Cada trozo empieza donde acaba el anterior: no queda hueco
+    for (let i = 1; i < trozos.length; i++) expect(trozos[i].slice(0, 2)).toEqual(trozos[i - 1].slice(-2));
+    // Empieza y acaba donde el trazo
+    expect(trozos[0].slice(0, 2)).toEqual(largo.slice(0, 2));
+    expect(trozos.at(-1)!.slice(-2)).toEqual(largo.slice(-2));
+    // Y la niebla acepta todos los trozos seguidos
+    let n = conTrazo(null, { f: 'pincel', p: trozos[0], r: 1 });
+    for (const p of trozos.slice(1)) n = conTrazo(n, { f: 'pincel', p, r: 1 });
+    expect(motivoNiebla(n)).toBeNull();
+  });
+
+  it('un trazo corto sigue siendo uno solo', () => {
+    expect(trozosPincel([0, 0, 1, 1, 2, 2], 1)).toHaveLength(1);
   });
 });

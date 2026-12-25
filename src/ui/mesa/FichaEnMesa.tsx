@@ -11,6 +11,10 @@ import { ALTO, ANCHO_MIN, useLienzo } from '../lienzo';
 
 /** Si para caber hay que encogerla más que esto, la letra no se lee. */
 const LEGIBLE = 0.45;
+/** Lo mismo, ya en la pantalla de verdad: en un móvil apaisado el propio lienzo sale encogido. */
+const LEGIBLE_PANTALLA = 0.44;
+/** A lo que se ve en pantalla la ficha que se arrastra: una letra de 16 px queda en 8. */
+const PANTALLA_MOVIL = 0.5;
 /** La escala en un móvil: la primera columna (datos) ocupa todo el ancho y lo demás se ve arrastrando. */
 const ESCALA_MOVIL = 0.6;
 /** Los márgenes de la ficha de escritorio (el menú y la barra de arriba), que en el móvil sobran. */
@@ -19,7 +23,7 @@ const MARGEN = { x: 112, y: 80 };
 export function FichaEnMesa({ personajeId, onCerrar, onCompendio }: { personajeId: string; onCerrar: () => void; onCompendio: () => void }) {
   const { estado } = useCofre();
   const avisar = useAvisar();
-  const { ancho, alto, compacto } = useLienzo();
+  const { ancho, alto, compacto, escala } = useLienzo();
   const p = estado.personajes.find((x) => x.id === personajeId);
   // Esc cierra la ventana, salvo que haya otra cosa abierta encima (un editor, un menú) que ya se ocupe de esa tecla
   useEffect(() => {
@@ -38,8 +42,8 @@ export function FichaEnMesa({ personajeId, onCerrar, onCompendio }: { personajeI
   // tres columnas se montaban unas sobre otras y se salían por abajo. En un móvil, encogida del todo no se leería:
   // se arrastra para ver el resto, con la cabecera fija.
   const cabe = Math.min(ancho / ANCHO_MIN, alto / ALTO);
-  const movil = compacto && cabe < LEGIBLE;
-  const k = movil ? ESCALA_MOVIL : cabe;
+  const movil = compacto && (cabe < LEGIBLE || cabe * escala < LEGIBLE_PANTALLA);
+  const k = movil ? Math.max(ESCALA_MOVIL, PANTALLA_MOVIL / Math.max(escala, 0.6)) : cabe;
   const encogida: CSSProperties | undefined = compacto
     ? { inset: 'auto', width: ANCHO_MIN, height: ALTO, left: movil ? -MARGEN.x * k : (ancho - ANCHO_MIN * k) / 2, top: movil ? -MARGEN.y * k : (alto - ALTO * k) / 2, transform: `scale(${k})`, transformOrigin: '0 0' }
     : undefined;

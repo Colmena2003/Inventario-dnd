@@ -293,6 +293,17 @@ export function efectosCondiciones(p: Pick<Personaje, 'condiciones' | 'agotamien
 // ── Cambios ────────────────────────────────────────────────────────
 
 /** Pone las condiciones y el nivel de agotamiento de un personaje (sin repetidas; agotamiento de 0 a 6). */
+/**
+ * [5e] Quien queda inconsciente cae derribado y sigue así al despertar: 2014 «falls prone»; 2024 «You have the
+ * Incapacitated and Prone conditions […] When this condition ends, you remain Prone» (condiciones.json). Si en
+ * `despues` aparece una condición que derriba y antes no estaba, añade Derribado (si no lo lleva ya).
+ */
+export function conDerribado(antes: readonly string[], despues: string[]): string[] {
+  const derriba = (l: readonly string[]) => l.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, '2014').mecanica.derribado; });
+  if (!derriba(despues) || derriba(antes) || despues.some((c) => condicionDe(c) === 'derribado')) return despues;
+  return [...despues, 'Derribado'];
+}
+
 export function cambiarCondiciones<E extends Pick<Estado, 'personajes'>>(e: E, id: string, cambio: { condiciones?: string[]; agotamiento?: number }): E {
   if (!e.personajes.some((p) => p.id === id)) throw new Error('Ese personaje ya no existe');
   return {
@@ -302,7 +313,7 @@ export function cambiarCondiciones<E extends Pick<Estado, 'personajes'>>(e: E, i
       const sig = { ...p };
       if (cambio.condiciones) {
         const vistas = new Set<string>();
-        sig.condiciones = cambio.condiciones.map((c) => c.trim()).filter((c) => c && !vistas.has(norm(c)) && (vistas.add(norm(c)), true));
+        sig.condiciones = conDerribado(p.condiciones, cambio.condiciones.map((c) => c.trim()).filter((c) => c && !vistas.has(norm(c)) && (vistas.add(norm(c)), true)));
       }
       if (cambio.agotamiento !== undefined) {
         const n = Math.max(0, Math.min(AGOTAMIENTO_MAX, Math.round(cambio.agotamiento)));

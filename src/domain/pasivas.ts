@@ -5,13 +5,15 @@
 //   · [2014] Sharpshooter: lo mismo con un arma a distancia con la que sea competente (no con una lanzada).
 //   · [2024] Great Weapon Master: + competencia al daño con un arma pesada, en la acción de Atacar de su turno. No tiene
 //     contrapartida, así que viene encendido; se apaga para un golpe que no sea de esa acción.
+//   · [2024] Empowered Strikes del monje: sus golpes sin armas, de fuerza o del tipo de siempre. Viene encendido.
+//   · [2024] Tactical Master del guerrero: Push, Sap o Slow en vez de la maestría del arma. Uno de los tres como mucho.
 //   · Golpe no letal, para todos: quien deja a 0 PV a una criatura cuerpo a cuerpo puede dejarla inconsciente (aplicar.ts).
 
 import { edicionPj, type Edicion } from './ediciones';
 import { norm } from './texto';
 import type { Estado, Personaje } from './tipos';
 
-export type IdPasiva = 'gran-arma' | 'arma-pesada' | 'tirador' | 'no-letal';
+export type IdPasiva = 'gran-arma' | 'arma-pesada' | 'tirador' | 'golpe-fuerza' | 'tactica-push' | 'tactica-sap' | 'tactica-slow' | 'no-letal';
 
 export interface Pasiva {
   id: IdPasiva;
@@ -28,10 +30,16 @@ interface DefPasiva extends Omit<Pasiva, 'encendida'> { dote?: RegExp; ed?: Edic
 const GRAN_ARMA = /^(great weapon master|maestro (?:en|de) armas (?:pesadas|grandes|a dos manos))$/;
 export const TIRADOR = /^(sharpshooter|tirador (?:de primera|experto|certero)|francotirador)$/;
 
+const MAESTRO_TACTICO = /^tactical master$/;
+
 const PASIVAS: DefPasiva[] = [
   { id: 'gran-arma', dote: GRAN_ARMA, ed: '2014', nombre: 'Great Weapon Master', corta: '−5 / +10', texto: 'Cuerpo a cuerpo con un arma pesada: −5 al ataque y, si impacta, +10 al daño.' },
   { id: 'arma-pesada', dote: GRAN_ARMA, ed: '2024', deSerie: true, nombre: 'Great Weapon Master', corta: '+ comp.', texto: 'Con un arma pesada, en la acción de Atacar de tu turno: suma tu competencia al daño. Apágalo si el ataque no es de esa acción.' },
   { id: 'tirador', dote: TIRADOR, ed: '2014', nombre: 'Sharpshooter', corta: '−5 / +10', texto: 'Con un arma a distancia: −5 al ataque y, si impacta, +10 al daño.' },
+  { id: 'golpe-fuerza', dote: /^empowered strikes$/, ed: '2024', deSerie: true, nombre: 'Empowered Strikes', corta: 'de fuerza', texto: 'Tus golpes sin armas hacen daño de fuerza en vez del suyo. Apágalo si te conviene el normal.' },
+  { id: 'tactica-push', dote: MAESTRO_TACTICO, ed: '2024', nombre: 'Tactical Master: Push', corta: 'Push', texto: 'Tus armas con maestría empujan (Push) en vez de usar su propiedad. Al encenderlo se apagan Sap y Slow.' },
+  { id: 'tactica-sap', dote: MAESTRO_TACTICO, ed: '2024', nombre: 'Tactical Master: Sap', corta: 'Sap', texto: 'Tus armas con maestría debilitan (Sap: desventaja en su siguiente ataque) en vez de usar su propiedad. Al encenderlo se apagan Push y Slow.' },
+  { id: 'tactica-slow', dote: MAESTRO_TACTICO, ed: '2024', nombre: 'Tactical Master: Slow', corta: 'Slow', texto: 'Tus armas con maestría frenan (Slow: −10 pies) en vez de usar su propiedad. Al encenderlo se apagan Push y Sap.' },
   { id: 'no-letal', nombre: 'Golpe no letal', corta: 'sin matar', texto: 'Si dejas a una criatura a 0 PV cuerpo a cuerpo, queda inconsciente en vez de morir.' },
 ];
 
@@ -80,3 +88,14 @@ export function tiroSinEstorbos(p: Personaje | undefined, ed: Edicion, con: { ar
   const pistolero = tieneDote(p, /^(gunner|pistolero|artillero)$/);
   return { lejos: tirador || (!!con.lanzada && tieneDote(p, /^bomber$/)), cobertura: tirador || francotirador, pegado: ((tirador || francotirador) && ed === '2024') || ballesta || pistolero };
 }
+
+const TACTICAS = { 'tactica-push': 'Push', 'tactica-sap': 'Sap', 'tactica-slow': 'Slow' } as const;
+/** [2024] Tactical Master: «you can replace that property with the Push, Sap, or Slow property for that attack». La que tiene puesta. */
+export function tacticaPuesta(p: Pick<Personaje, 'habilidades'> & Partial<Pick<Personaje, 'pasivas'>>): 'Push' | 'Sap' | 'Slow' | null {
+  const id = (Object.keys(TACTICAS) as (keyof typeof TACTICAS)[]).find((x) => p.pasivas?.[x]);
+  return id && tieneDote(p, MAESTRO_TACTICO) ? TACTICAS[id] : null;
+}
+
+/** Lo que cambia al pulsar un interruptor: el suyo y, si no pueden ir juntos, los otros. */
+export const alPulsar = (x: Pick<Pasiva, 'id' | 'encendida'>): Record<string, boolean> =>
+  ({ ...(x.id in TACTICAS && !x.encendida ? Object.fromEntries(Object.keys(TACTICAS).map((y) => [y, false])) : {}), [x.id]: !x.encendida });

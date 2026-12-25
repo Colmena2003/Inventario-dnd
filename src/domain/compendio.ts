@@ -112,6 +112,8 @@ export interface EleccionCaracteristica {
   hasta?: number;
   /** Lo más que se puede poner en una sola: el trasfondo de 2024 reparte 3 puntos, con +2 como mucho en una. */
   maxCada?: number;
+  /** Todos los puntos van a una sola característica: «One ability score of your choice increases by 2» (Custom Lineage). */
+  enUna?: boolean;
 }
 
 /**
@@ -583,6 +585,7 @@ export function modsDeEleccion(el: EleccionCaracteristica, reparto: Partial<Reco
   const pares = Object.entries(reparto).filter(([, n]) => n) as [Caracteristica, number][];
   if (pares.some(([c, n]) => !el.opciones.includes(c) || n < 0 || !Number.isInteger(n))) throw new Error('Esa característica no se puede elegir');
   if (el.maxCada && pares.some(([, n]) => n > el.maxCada!)) throw new Error(`Como mucho +${el.maxCada} en una característica`);
+  if (el.enUna && pares.length > 1) throw new Error(`El +${el.puntos} va entero a una característica`);
   if (pares.reduce((s, [, n]) => s + n, 0) !== el.puntos) throw new Error(`Reparte ${el.puntos} ${el.puntos === 1 ? 'punto' : 'puntos'}`);
   // [5e] Las mejoras de característica de una dote no pasan de 20 (30 con un don épico de 2024)
   return pares.flatMap(([c, n]): Modificador[] => [

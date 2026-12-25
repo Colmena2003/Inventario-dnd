@@ -17,9 +17,10 @@ import { cambiarPreferencias, motivoPreferencias, type Preferencias } from './pr
 import { aplicarCanje, cambiarConocidas, cambiarUsosForma, motivoCanje, motivoConocidas, motivoNoForma, pagaConForma, permitirCambioForma, usosQuedan, usosQueGasta, type CanjeForma } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
-import { acabarFuriaConPesada, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
+import { acabarFuriaConPesada, acabarLoQueDepende, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
 import { cambiarEstiloDados, QUIEN_DM, total, type EstiloDados, type Tirada } from './dados';
 import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
+import { rasgoDe } from './conjurosObjeto';
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
 import { aplicarDescanso, gastarDadoGolpe, type PlanDescanso } from './descanso';
@@ -44,7 +45,8 @@ import {
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Bolsa, type Cambio, type ClaveMoneda } from './monedas';
 import { acabarAl, aplicarEfecto, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
-import { colorAreaEfecto, moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
+import { colorAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
+import { moverAreaPisando } from './pisadas';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
 import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, esActor, fijarPvTemporalesActor, instancia, pasarTiempoCondiciones } from './actor';
@@ -59,7 +61,7 @@ import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
 import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
-import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, darAtaques, type ConArma, type Recurso } from './economia';
+import { apuntarConjuroTurno, conjuroTurnoDe, cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, darAtaques, hacerComunes, type ConArma, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
 import { cogerMonedas, motivoAlcance, soltarMonedas, type SitioMapa } from './cosasMapa';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
@@ -147,7 +149,7 @@ export type CuerpoAccion =
   | { tipo: 'condiciones'; personajeId: string; anadir?: string[]; quitar?: string[]; detalle?: DetalleCondicion }
   | { tipo: 'agotamiento'; personajeId: string; nivel: number }
   | { tipo: 'estilo-dados'; personajeId: string; estilo: EstiloDados }
-  | { tipo: 'guardar-habilidad'; personajeId: string; habilidad: HabilidadPj }
+  | { tipo: 'guardar-habilidad'; personajeId: string; habilidad: HabilidadPj; /** Solo estos campos (el editor): no pisa lo demás */ campos?: (keyof HabilidadPj)[] }
   | { tipo: 'borrar-habilidad'; personajeId: string; habilidadId: string }
   | { tipo: 'colocar-habilidad'; personajeId: string; habilidadId: string; destinoId: string; lado: 'antes' | 'despues' }
   | { tipo: 'usar-habilidad'; personajeId: string; habilidadId: string; delta: number }
@@ -418,9 +420,13 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return p ? pj(p.dueno) : null;
     }
     case 'monedas': {
-      // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje
-      const quita = a.cambios.find((c) => c.bolsa !== 'tesoro' && Object.values(c.delta).some((n) => n < 0));
-      return quita && quita.bolsa !== 'tesoro' ? pj(quita.bolsa.personajeId) : null;
+      // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje (de ninguna bolsa)
+      for (const c of a.cambios) {
+        if (c.bolsa === 'tesoro' || !Object.values(c.delta).some((n) => n < 0)) continue;
+        const m = pj(c.bolsa.personajeId);
+        if (m) return m;
+      }
+      return null;
     }
     case 'soltar-monedas': {
       const m = a.bolsa === 'tesoro' ? null : pj(a.bolsa.personajeId);
@@ -547,6 +553,13 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       // El resto lo puede cualquiera que juegue: daño y curación, efectos, el tiempo, el chat, el bestiario…
       return null;
   }
+}
+
+/** Apunta en su turno el conjuro lanzado (no las acciones de uno ya lanzado ni el equipo), si se lleva la cuenta de lo gastado. */
+function apuntarLanzado(antes: Estado, e: Estado, plan: PlanLanzamiento, quiere: boolean): Estado {
+  const p = antes.personajes.find((x) => x.id === plan.lanzadorId), h = p && rasgoDe(antes, p, plan.habilidadId);
+  if (!h?.conjuro || h.conjuro.repite || h.conjuro.equipo || plan.conAccion || !cuentaGasto(e, plan.lanzadorId, quiere)) return e;
+  return apuntarConjuroTurno(e, plan.lanzadorId, conjuroTurnoDe(h, h.conjuro.nivel > 0 ? plan.nivel : 0, !!plan.metamagia?.acelerado));
 }
 
 // ── Reductor ──────────────────────────────────────────────────
@@ -745,7 +758,7 @@ function reducir(e: Estado, a: Accion): Estado {
       if (!esActor(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no existe');
       return cambiarCondicionesActor(e, a.personajeId, { agotamiento: a.nivel });
     case 'estilo-dados': return cambiarEstiloDados(e, a.personajeId, a.estilo);
-    case 'guardar-habilidad': return guardarHabilidad(e, a.personajeId, a.habilidad);
+    case 'guardar-habilidad': return guardarHabilidad(e, a.personajeId, a.habilidad, a.campos);
     case 'borrar-habilidad': return borrarHabilidad(e, a.personajeId, a.habilidadId);
     case 'colocar-habilidad': return colocarHabilidad(e, a.personajeId, a.habilidadId, a.destinoId, a.lado);
     case 'usar-habilidad': {
@@ -787,7 +800,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'aplicar-efecto': return aplicarEfecto(e, a.ids, enTurnoDe(a.efecto, e));
     case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, enTurnoDe(a.cambios, e));
     case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
-    case 'mover-area': return moverAreaEfecto(e, a.actorId, a.efectoId, a.plantilla);
+    case 'mover-area': return moverAreaPisando(e, a.actorId, a.efectoId, a.plantilla);
     case 'color-area': return colorAreaEfecto(e, a.actorId, a.efectoId, a.color);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
     case 'pasar-tiempo': return avanzarReloj(pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado, a.segundos);
@@ -868,8 +881,10 @@ function reducir(e: Estado, a: Accion): Estado {
         ? (cuentaGasto(lanzado, plan.lanzadorId, !a.sinGasto) ? gastar(lanzado, plan.lanzadorId, 'adicional') : lanzado)
         : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto, e);
       // El ataque con arma de un truco como Booming Blade va incluido en él (trucosArma.ts)
-      const conSuAtaque = esTrucoDeArma(plan.nombre, edicionDeActor(e, plan.lanzadorId)) ? darAtaques(x, plan.lanzadorId, 1) : x;
-      const sinSuyos = acabarAl(conSuAtaque, plan.lanzadorId, 'lanzar');
+      const conSuAtaque0 = esTrucoDeArma(plan.nombre, edicionDeActor(e, plan.lanzadorId)) ? darAtaques(x, plan.lanzadorId, 1) : x;
+      // Queda apuntado para los conjuros que lance después en este turno (Hechizo acelerado, acción adicional de 2014)
+      const conSuAtaque = apuntarLanzado(e, conSuAtaque0, plan, !a.sinGasto);
+      const sinSuyos = acabarAl(plan.corre ? hacerComunes(conSuAtaque, plan.lanzadorId, ['correr']) : conSuAtaque, plan.lanzadorId, 'lanzar', plan.id);
       const conTarjeta = a.entrada ? anotar(sinSuyos, a.entrada) : sinSuyos;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };
@@ -1075,7 +1090,7 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
       if (despues === e) return e;
       // Quien está en forma salvaje y cae a 0, queda incapacitado o se le acaba la forma, vuelve a la suya antes de
       // que el 0 tenga consecuencias (en 2014 recupera sus PV: formaSalvaje.ts)
-      const listo = sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024'))))));
+      const listo = sincronizarBiblioteca(repararContenedores(acabarLoQueDepende(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024')))))));
       return alCaer(e, ganarRecursos(e, listo, a), a);
     }));
   } catch (err) {

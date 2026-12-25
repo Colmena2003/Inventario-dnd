@@ -3,6 +3,7 @@
 // También: el rol (con cuentas, lo confirma el servidor), los miembros, los dueños de los personajes y las tiradas
 // que llegan de los demás. Las áreas del almacén (store/areas) mandan sus acciones con `mandar`.
 
+import { conMotivo } from './errorRed';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { accion, probarAccion, type Accion } from '../domain/acciones';
 import { sincronizarBiblioteca } from '../domain/biblioteca';
@@ -323,7 +324,7 @@ export function useSesion(): Sesion {
       return null;
     } catch (err) {
       setConexion(sala.current ? 'sin-conexion' : 'local');
-      return `No se pudo conectar: ${(err as Error).message}`;
+      return conMotivo('No se pudo conectar', err);
     }
   }, [emitir, activar]);
 
@@ -369,7 +370,7 @@ export function useSesion(): Sesion {
       return null;
     } catch (err) {
       setConexion(sala.current ? 'sincronizado' : 'local');
-      return `No se pudo crear la campaña: ${(err as Error).message}`;
+      return conMotivo('No se pudo crear la campaña', err);
     }
   }, [emitir, activar]);
 
@@ -391,7 +392,7 @@ export function useSesion(): Sesion {
       return null;
     } catch (err) {
       setConexion(sala.current ? 'sincronizado' : 'local');
-      return `No se pudo importar la campaña: ${(err as Error).message}`;
+      return conMotivo('No se pudo importar la campaña', err);
     }
   }, [emitir, activar]);
 
@@ -407,7 +408,7 @@ export function useSesion(): Sesion {
       decirVentanas({ que: 'fuera', codigo: s.codigo });
       activar({ id: s.codigo, local: false }, null, s);
     } catch (err) {
-      setErrorSync(`No se pudo compartir la campaña: ${(err as Error).message}`);
+      setErrorSync(conMotivo('No se pudo compartir la campaña', err));
       setConexion('local');
     }
   }, [activa, estado, emitir, activar]);
@@ -440,7 +441,7 @@ export function useSesion(): Sesion {
       else { await borrarParty(c.id); olvidarConocida(c.id); }
       return null;
     } catch (err) {
-      return (err as Error).message;
+      return conMotivo('No se pudo borrar la campaña', err);
     }
   }, [activa, salir]);
 

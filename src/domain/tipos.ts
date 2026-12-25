@@ -119,6 +119,9 @@ export type Duracion =
   | { tipo: 'turno'; momento: 'inicio' | 'fin'; de?: string; enTurno?: number };
 
 /** Un conjuro o una poción que cambia la hoja durante un rato: Bendecir, Fuerza de gigante… */
+/** El daño que recibe quien golpea a quien lo lleva, sin reacción. `cac`: solo cuerpo a cuerpo; `pies`: solo a esa distancia; `conPvTemp`: mientras le queden PV temporales, y se va con ellos. */
+export interface DevuelveGolpe { dados: string; tipo: string; cac?: true; pies?: number; conPvTemp?: true; /** Una vez por turno. */ unaVez?: true }
+
 export interface EfectoTemporal {
   id: string;
   nombre: string;
@@ -158,6 +161,12 @@ export interface EfectoTemporal {
   guarda?: Guarda;
   /** Al acabar cada turno de quien lo lleva, este daño a cada criatura a esos pies (el Resplandor interior del aasimar). formasAasimar.ts */
   aura?: { pies: number; dano: number; tipo: string };
+  /** Quien le golpea recibe este daño (Fire Shield, Armor of Agathys): devolverGolpe.ts. */
+  devuelve?: DevuelveGolpe;
+  /** El turno (su `turnoDesde`) en el que ya lo devolvió, si solo puede una vez. */
+  devolvio?: number;
+  /** Se va cuando a quien lo lleva se le acaba este otro efecto: las formas de la Furia salvaje de 2024, con la Furia (automatizacion.ts). */
+  mientras?: string;
   /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
   acabaAl?: 'atacar' | 'atacar-o-lanzar';
   /** La salvación que repite quien lo lleva para librarse (turnos.ts); al superarla se va con las condiciones de su lanzamiento. */
@@ -277,6 +286,8 @@ export interface ContraMarcado {
   critico?: number;
   /** Daño de más: «5», «1d6». Con `condicion`, se elige al tirarlo («una vez por turno»). */
   dano?: string;
+  /** Su tipo; sin él, el del arma. */
+  tipoDano?: string;
   condicion?: string;
   /** El marcado tiene desventaja contra quien lo marcó. */
   desventajaSuya?: true;
@@ -317,12 +328,25 @@ export interface AreaEnMapa {
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };
   dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' };
-  /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024). */
-  cuando?: 'fin';
+  /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024); con «entrar», solo a quien entra (abrojos); con «mano», no se repite sola (Patrón hipnótico). */
+  cuando?: 'fin' | 'entrar' | 'mano';
+  /** Los que ya estaban dentro al ponerla: con «entrar», no han entrado; en las demás, ya les ha tocado en ese turno (`puestaEn`, su `turnoDesde`). */
+  yaDentro?: string[];
+  puestaEn?: number;
+  /** También le toca a quien entra en ella, aunque salga en el mismo movimiento («enters the area for the first time on a turn»). */
+  cruzar?: true;
+  /** También le toca a quien le cae encima al moverse («whenever the Emanation enters a creature's space»). */
+  alLlegar?: true;
+  /** A quiénes les ha caído encima, y en qué turno (`turnoDesde`). Va aquí y no en ellos: quien la mueve solo puede escribir en lo suyo. */
+  barrido?: { turno: number; ids: string[] };
+  /** Su daño es por cada 5 pies que se anda dentro (Spike Growth): lo que se anda lo cuenta `pisadas.ts`. */
+  porPies?: true;
   /** Y además, lo de quien acaba su turno dentro, si es otra cosa (Hambre de Hadar: el ácido). */
   fin?: { salvacion?: { car: Caracteristica; cd: number }; dano: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' } };
   /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */
   nivel?: number;
+  /** Quien la lanzó ve a través de ella (la oscuridad de Eyes of the Dark y de Shadow Arts 2024). */
+  veDentro?: true;
   /** Al empezar cada turno de quien lo lanzó se tira su tabla otra vez (Nathair's Mischief); `desde`: el turno en que lo lanzó, que ya la tiró. */
   tabla?: { cd: number; desde?: number };
   /** Su suelo es terreno difícil: para todos o solo para los enemigos de quien lo lanza. */
@@ -435,7 +459,7 @@ export interface ObjetivosConjuro {
 export interface EfectoConjuro extends Omit<PlantillaEfecto, 'modificadores'> {
   modificadores: ModificadorEscalado[];
   /** PV temporales que da al lanzarlo (False Life). `fijo` y `formula` se suman. */
-  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala; /** Los vuelve a ganar al empezar cada turno (Heroísmo). */ cadaTurno?: true };
+  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala; /** Los vuelve a ganar al empezar cada turno (Heroísmo). */ cadaTurno?: true; /** Se reparten a partes iguales entre los objetivos (Power Word Fortify). */ reparte?: true };
   /** Aid: los PV actuales suben lo mismo que el máximo. */
   subePvActual?: boolean;
 }
@@ -459,6 +483,8 @@ export interface DatosConjuro {
   nivel: number;
   escuela?: string;
   concentracion?: boolean;
+  /** «You can cast … but only as a ritual» (Spirit Seeker, Knightly Envoy): sin espacios, aunque los tenga de otra clase. */
+  soloRitual?: true;
   /** Dados que añade cada nivel por encima del suyo («1d6»). */
   porNivel?: string;
   /** `porNivel` se suma cada tantos niveles (Spiritual Weapon: +1d8 cada 2). */
@@ -493,6 +519,8 @@ export interface DatosConjuro {
   condiciones?: { condiciones: string[]; repiteAlFinal?: boolean };
   /** Lo que la app no puede resolver sola y queda en manos de la mesa: sale en la tarjeta. */
   pendiente?: string;
+  /** Cuántos dados de golpe gasta quien lo lanza para curarse, o todos los que deje el espacio (dadosVitales.ts). */
+  gastaDados?: number | 'todos';
   /** «60 pies», «Toque», «Personal». */
   alcance?: string;
   /** Con número (A2.7): lo copia del compendio al aprenderlo; si falta, se lee del texto (alcanceDe en alcances.ts). */
@@ -1327,6 +1355,8 @@ export interface DisparoPasiva {
   formula?: string;
   /** Tipo del daño (sin `cura`). */
   tipo?: string;
+  /** Solo a quien esté a estos pies («while within 5 feet of it»). */
+  pies?: number;
   /** Es curación (regeneración), a sí misma. */
   cura?: boolean;
   /** Condición que pone (al impactar, al objetivo). */
@@ -1523,6 +1553,8 @@ export interface Instancia {
   espaciosGastados?: number[];
   /** Usos gastados de sus acciones con usos («3/día»), por id de la habilidad. */
   usosGastados?: Record<string, number>;
+  /** Ha caído a 0 PV y le queda por tirar su salvación de Constitución para quedarse a 1 (aguante.ts): la CD. */
+  aguanta?: number;
   /** Convertida en otra criatura por un conjuro (polimorfar.ts): mientras dure, su plantilla es la de esa. */
   forma?: FormaSalvaje;
   /** Quién la ha traído y con qué efecto (invocaciones.ts): se va con él. */
@@ -1616,6 +1648,8 @@ export interface Economia {
   /** Pies que lleva movidos. */
   pies?: number;
   // ── Las acciones comunes del tablero (M-3, domain/movimiento.ts); se van con lo demás al empezar su turno ──
+  /** Una criatura: desde dónde viene en línea recta (casillas), para su embestida (embestida.ts). */
+  recta?: { x: number; y: number };
   /** Veces que ha corrido (Dash): cada una, otra vez su velocidad. */
   carreras?: number;
   /** Se ha retirado (Disengage): no provoca ataques de oportunidad. */
@@ -1630,6 +1664,8 @@ export interface Economia {
   ayuda?: { id: string; objetivo: string };
   /** Ataques que le ha dado un rasgo con su acción adicional o su reacción (Polearm Master, Ráfaga de golpes): los siguientes no gastan nada. */
   sueltos?: number;
+  /** Los segundos ataques sin coste que ya ha hecho este turno (otroAtaque.ts). */
+  otros?: OtroAtaque[];
   /** Ya ha hecho este turno el ataque extra de la propiedad Ligera dentro de Atacar (maestría Nick). */
   nick?: true;
   /** Ha lanzado un conjuro que le deja atacar con la acción adicional (War Magic 2014, Battle Magic: magiaDeGuerra.ts). */
@@ -1644,6 +1680,8 @@ export interface Economia {
   multi?: string[];
   /** Ataques con arma hechos este turno: el primero gasta la acción de Atacar; los demás van en ella (economia.ts). */
   ataques?: number;
+  /** Los conjuros que ha lanzado en este turno suyo: su nivel y con qué (economia.ts, `motivoConjuroEnTurno`). */
+  conjuros?: ConjuroTurno[];
 }
 
 /** Un puesto en el orden de iniciativa (iniciativa.ts, A3.2). */
@@ -1748,7 +1786,12 @@ export interface RefAtaque {
   objetoId: string;
   ranura: 'cuerpoACuerpo' | 'distancia';
   indice: number;
+  /** Su daño no suma el modificador positivo: el segundo golpe de Cleave (otroAtaque.ts). */
+  sinMod?: true;
 }
+
+/** El segundo ataque que regala un golpe, una vez por turno: la maestría Cleave o Horde Breaker (otroAtaque.ts). */
+export type OtroAtaque = 'cleave' | 'horda';
 
 /**
  * Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). La CD de la salvación
@@ -1774,6 +1817,8 @@ export interface DanoPendiente {
   atrapados?: { personajeId: string; supera: boolean; pendiente?: true; cuidado?: true; /** Solo le llegan estas partes, por su posición (Prismatic Spray: el rayo que le ha tocado). */ solo?: number[] }[];
   /** Hechizo potenciado (metamagia.ts): cuántos dados bajos se repiten al tirarlo. */
   potenciado?: number;
+  /** Overchannel (sobrecanalizar.ts): cada dado sale en su máximo. */
+  maximo?: true;
 }
 
 /** Lo que le ha pasado a un personaje en un lanzamiento: «PV 12 → 19», «CA mínima 16». */
@@ -2084,3 +2129,6 @@ export interface FormaSalvaje {
 
 /** Los conjuros que transforman (transformaciones.ts). `objeto`: Polimorfar verdadero con un objeto; lo lleva la mesa. */
 export type IdTransformacion = 'polimorfar' | 'masa' | 'animales' | 'cambio' | 'verdadero' | 'objeto';
+
+/** Un conjuro lanzado en su turno: el nivel al que salió (0, truco) y si fue con la acción, la adicional o con Hechizo acelerado. */
+export interface ConjuroTurno { nivel: number; accion?: true; adicional?: true; acelerado?: true }

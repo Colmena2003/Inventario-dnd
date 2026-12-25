@@ -4,8 +4,9 @@
 import { useMemo } from 'react';
 import { forzarModo, QUIEN_DM, type Tirada } from '../../domain/dados';
 import { crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada } from '../../domain/registro';
+import { conRepresalias } from '../../domain/devolverGolpe';
 import type { EntradaRegistro } from '../../domain/tipos';
-import { esperarTirada, propias } from '../../dados/espera';
+import { esperarTirada, propias, tiradaParada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
 import { gastarModoSiguiente } from '../modoSiguiente';
 import { objetivoActual } from '../objetivo';
@@ -37,6 +38,8 @@ export interface AreaRegistro {
 export function useRegistro(b: Base, difundir: (t: Tirada) => void, setRegistroLocal: (f: (l: LineaChat[]) => LineaChat[]) => void): AreaRegistro {
   return useMemo<AreaRegistro>(() => {
     const lanzarDados = (t: Tirada) => {
+      // Un número fijo (los 20 de Guardian of Faith) no rueda: quien lo espera sigue enseguida
+      if (!t.dados.length) { queueMicrotask(() => tiradaParada(t.id)); return; }
       propias.add(t.id);
       difundir(t);
     };
@@ -51,7 +54,7 @@ export function useRegistro(b: Base, difundir: (t: Tirada) => void, setRegistroL
       // Un daño fijo (el golpe desarmado sin dado) no tiene nada que lanzar a la mesa: se anota sin más
       if (t.dados.length) lanzarDados(t);
       const { objeto, rasgo, ...enRegistro } = extra;
-      const entrada = crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, ...enRegistro });
+      const entrada = conRepresalias(b.estado, crearEntrada({ autor: t.nombre, quien: t.quien, tipo: 'tirada', tirada: t, ...enRegistro }));
       // Se anota cuando los dados se paran, para no destripar el resultado en el chat. Las ocultas no cuentan
       // para los récords: los demás no las han visto.
       if (t.dados.length) await esperarTirada(t.id);

@@ -2,16 +2,18 @@
 // aplicarlo, y al Máster lo que le proponen los jugadores. Cada paso es un clic, sin abrir el registro; hace lo mismo
 // que los botones de su tarjeta allí (Chat.tsx), así que da igual dónde se pulse. La × solo lo quita de aquí.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { actorDe } from '../../domain/actor';
 import type { Aplicacion } from '../../domain/aplicar';
 import { tiradaDano } from '../../domain/ataques';
 import { estiloDe, formula, QUIEN_DM, total } from '../../domain/dados';
 import { tirarEfecto } from '../../domain/efectosAtaque';
-import { extrasOfrecidos } from '../../domain/furtivo';
+import { alternarExtra, extrasOfrecidos } from '../../domain/furtivo';
+import { conMarcas } from '../../domain/marcas';
 import { primerNombre } from '../../domain/reglas';
 import { pasosPendientes, propuestasPendientes, type Paso } from '../../domain/siguePaso';
-import type { EntradaRegistro, Estado } from '../../domain/tipos';
+import type { AtaqueArma } from '../../domain/hoja';
+import type { EntradaRegistro, Estado, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { BotonesAplicar } from '../Aplicar';
 import { useChat } from '../chatCtx';
@@ -21,7 +23,7 @@ import { armasOportunidad, ataquesOportunidad, oportunidadesPendientes, type Opo
 import { useAvisar } from '../avisos';
 import { useAccionesCriatura } from './accionesCriatura';
 import { lanzadoAqui } from '../../store/ataquesPropios';
-import { useAtaqueOportunidad } from './apuntarMesa';
+import { useAtaqueMesa, useAtaqueOportunidad } from './apuntarMesa';
 
 const nombres = (e: Estado, ids: readonly string[] | undefined) =>
   (ids ?? []).map((id) => { const n = actorDe(e, id)?.nombre; return n && e.personajes.some((p) => p.id === id) ? primerNombre(n) : n; }).filter(Boolean).join(', ');
@@ -56,7 +58,8 @@ function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: 
   );
 }
 
-export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string) => void }) {
+/** `alSalir`: ya se ha pulsado «Tirar daño» en el aviso del área, así que el del conjuro se tira solo. */
+export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clave: string) => void; alSalir?: boolean }) {
   const { estado, confirmarImpacto, tirarDanoConjuro, tirarYAnotar } = useCofre();
   const arma = useTirarArma();
   const tirarSiguiente = useTirarSiguiente();
@@ -67,12 +70,19 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
   // Si los dados no llegan al registro (sin red), el botón vuelve
   useEffect(() => { if (!tirando) return; const t = setTimeout(() => setTirando(false), 16_000); return () => clearTimeout(t); }, [tirando]);
   const quitar = () => onQuitar(`${x.id}:${x.paso}`);
+  const yaSolo = useRef(false);
+  const tirarConjuro = () => {
+    if (x.paso !== 'conjuro' || tirando) return;
+    setTirando(true);
+    void tirarDanoConjuro(x.id, x.lanzamiento.quien, x.lanzamiento.lanzamiento.danoPendiente!).finally(() => setTirando(false));
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, al salir
+  useEffect(() => { if (alSalir && !yaSolo.current) { yaSolo.current = true; tirarConjuro(); } }, [alSalir]);
 
   if (x.paso === 'conjuro') {
-    const d = x.lanzamiento.lanzamiento.danoPendiente!;
     return (
       <Tarjeta titulo={x.lanzamiento.lanzamiento.nombre} que="Falta tirar su daño" onQuitar={quitar}>
-        <button type="button" className="btn-oro" disabled={tirando} onClick={() => { setTirando(true); void tirarDanoConjuro(x.id, x.lanzamiento.quien, d).finally(() => setTirando(false)); }}>
+        <button type="button" className="btn-oro" disabled={tirando} onClick={tirarConjuro}>
           {tirando ? 'Tirando…' : 'Tirar el daño'}
         </button>
       </Tarjeta>
@@ -113,7 +123,7 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
     if (!ref && !sig) return null;
     const extras = ref ? extrasOfrecidos(estado, ref.a, { atacanteId: ref.p.id, objetivoId: x.ataque.objetivos?.[0], modo: x.ataque.tirada.modo }) : [];
     const van = extras.filter((y) => suma.includes(y.i)).map((y) => y.i);
-    const conExtras = ref && van.length ? tiradaDano(ref.a, { condicionales: van }) : null;
+    const conExtras = ref && van.length ? tiradaDano(conMarcas(estado, ref.p.id, ref.a, x.ataque.objetivos?.[0]), { condicionales: van }) : null;
     const dados = conExtras ? formula(conExtras.seleccion, conExtras.modificador).replace(/\s+/g, '') : ref ? ref.a.dano : formulaSiguiente(estado, conUnaVez(estado, x.id, sig!), false);
     const tirar = () => { if (ref ? arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id, ...(van.length ? { condicionales: van } : {}) }) : tirarSiguiente(x.ataque, x.critico)) setTirando(true); };
     return (
@@ -123,14 +133,40 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
         </button>
         {!tirando && extras.map((y) => (
           <button key={y.i} type="button" className={`btn sec peq sigue-extra ${suma.includes(y.i) ? 'on' : ''}`} aria-pressed={suma.includes(y.i)} title={`${y.origen}: ${y.cuando}`}
-            onClick={() => setSuma((l) => (l.includes(y.i) ? l.filter((z) => z !== y.i) : [...l, y.i]))}>+ {y.texto}{y.origen !== nombre && <small>{y.origen}</small>}</button>
+            onClick={() => setSuma((l) => alternarExtra(l, extras, y.i))}>+ {y.texto}{y.origen !== nombre && <small>{y.origen}</small>}</button>
         ))}
       </Tarjeta>
     );
   }
+  if (x.paso === 'otro') return <TarjetaOtro x={x} onQuitar={quitar} />;
   return (
     <Tarjeta titulo={`${total(x.dano.tirada)} de daño${quien ? ` a ${quien}` : ''}`} que={nombre} onQuitar={quitar}>
       <BotonesAplicar t={x.dano.tirada} respondeA={x.dano.id} objetivos={x.ataque.objetivos} />
+    </Tarjeta>
+  );
+}
+
+/** El segundo golpe que regala el que acaba de dar (Cleave, Horde Breaker): un botón por cada uno que tenga al lado. */
+function TarjetaOtro({ x, onQuitar }: { x: Extract<Paso, { paso: 'otro' }>; onQuitar: () => void }) {
+  const { estado } = useCofre();
+  // El arma entera, aunque el primero fuera ya el golpe sin modificador de Cleave
+  const ref = x.ataque.ataque && ataqueDeRef(estado, { ...x.ataque.ataque, sinMod: undefined });
+  return ref ? <BotonesOtro x={x} p={ref.p} a={ref.a} onQuitar={onQuitar} /> : null;
+}
+
+function BotonesOtro({ x, p, a, onQuitar }: { x: Extract<Paso, { paso: 'otro' }>; p: Personaje; a: AtaqueArma; onQuitar: () => void }) {
+  const { estado } = useCofre();
+  const { otro } = useAtaqueMesa(p);
+  return (
+    <Tarjeta titulo={x.otros.map((o) => o.nombre).join(' o ')} que={`Otro ataque con ${a.objeto.nombre}, sin gastar nada`} onQuitar={onQuitar}>
+      {x.otros.flatMap((o) => o.objetivos.slice(0, 4).map((id, i) => {
+        const nombre = nombres(estado, [id]);
+        return (
+          <button key={`${o.cual}:${id}`} type="button" className={i ? 'btn sec peq' : 'btn-oro'} title={`${o.nombre}: atacar también a ${nombre}`} onClick={() => { onQuitar(); otro(a, o.cual, id); }}>
+            {x.otros.length > 1 ? `${o.nombre}: ${nombre}` : `Atacar a ${nombre}`}
+          </button>
+        );
+      }))}
     </Tarjeta>
   );
 }

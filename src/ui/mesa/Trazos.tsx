@@ -4,7 +4,7 @@
 // escala con --iz. Y la velocidad con la que se mueve cada uno (la elige en la barra de mano), compartida aquí.
 
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import type { AvisoOportunidad, Punto, Ruta, ZonaDificil } from '../../domain/movimiento';
+import { trazadoZonas, type AvisoOportunidad, type Punto, type Ruta, type ZonaDificil } from '../../domain/movimiento';
 import { partirPorNiebla, type Niebla } from '../../domain/niebla';
 import type { Movimiento5e } from '../../domain/tipos';
 
@@ -78,6 +78,7 @@ export function DibujoDificil({ g, zonas: todas, niebla, opaca, sombra }: {
   sombra?: boolean;
 }) {
   const { vistas: zonas, tapadas } = useMemo(() => partirPorNiebla(todas, niebla), [todas, niebla]);
+  const [vista, tapada] = useMemo(() => [trazadoZonas(zonas, g), trazadoZonas(tapadas, g)], [zonas, tapadas, g]);
   if (!zonas.length && (opaca || !tapadas.length)) return null;
   const id = sombra ? 'mt-sombreado' : 'mt-rayado';
   return (
@@ -89,12 +90,14 @@ export function DibujoDificil({ g, zonas: todas, niebla, opaca, sombra }: {
           <rect width="3" height="12" fill={sombra ? 'rgb(150 162 200 / .3)' : 'rgb(214 176 98 / .32)'} />
         </pattern>
       </defs>
-      {zonas.map((z, i) => (
-        <rect key={i} className="mt-zona" x={g.ox + z.x * g.px} y={g.oy + z.y * g.px} width={z.ancho * g.px} height={z.alto * g.px} fill={`url(#${id})`} />
-      ))}
-      {!opaca && tapadas.map((z, i) => (
-        <rect key={`n${i}`} className="mt-zona bajo-niebla" x={g.ox + z.x * g.px} y={g.oy + z.y * g.px} width={z.ancho * g.px} height={z.alto * g.px} fill={`url(#${id})`} />
-      ))}
+      <path className="mt-zona" d={vista.relleno} fill={`url(#${id})`} />
+      <path className="mt-zona-borde" d={vista.borde} />
+      {!opaca && !!tapadas.length && (
+        <g className="bajo-niebla">
+          <path className="mt-zona" d={tapada.relleno} fill={`url(#${id})`} />
+          <path className="mt-zona-borde" d={tapada.borde} />
+        </g>
+      )}
     </svg>
   );
 }

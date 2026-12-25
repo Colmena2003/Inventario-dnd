@@ -13,7 +13,7 @@ import {
   PLANTILLAS, sumarDado, terminarConjuro, tiempoDe, tieneCura, TIEMPOS, TIPOS_ELEMENTALES,
 } from '../domain/creadorConjuro';
 import { CASEROS, parsearFormula } from '../domain/dados';
-import { CARACTERISTICAS_SALV, formulaConMod, nombreCar, tipoAccion, validarHabilidad, type BonosConjuro, type FaseDano } from '../domain/habilidades';
+import { camposHabilidadCambiados, CARACTERISTICAS_SALV, formulaConMod, nombreCar, tipoAccion, validarHabilidad, type BonosConjuro, type FaseDano } from '../domain/habilidades';
 import { hoja } from '../domain/hoja';
 import { bonosDeHoja, hechizoResuelto, textoComponentes } from '../domain/lanzamiento';
 import { conSigno, primerNombre } from '../domain/reglas';
@@ -265,6 +265,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
     const base = nuevoConjuro();
     return esNuevo ? { ...base, ...h, conjuro: { ...base.conjuro!, ...h.conjuro } } : { ...h, conjuro: h.conjuro ?? { nivel: 1 } };
   });
+  const [inicial] = useState(b);
   const [iconos, setIconos] = useState(false);
   const [efectosAbiertos, setEfectosAbiertos] = useState(false);
   const [borrar, setBorrar] = useState(false);
@@ -312,7 +313,10 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
     setMirado(true);
     if (motivo) { avisar(motivo, true); return; }
     const id = b.id || `h-${crypto.randomUUID().slice(0, 8)}`;
-    const m = guardarHabilidad(p.id, { ...terminado, id });
+    // Uno que ya existe guarda solo lo tocado: no pisa los usos ni lo que otro cambie mientras está abierto
+    const campos = esNuevo ? undefined : camposHabilidadCambiados(terminarConjuro(inicial), terminado);
+    if (campos && !campos.length) { onHecho(id); return; }
+    const m = guardarHabilidad(p.id, { ...terminado, id }, campos);
     if (m) { avisar(m, true); return; }
     avisar(esNuevo ? `${terminado.nombre}: en el libro de ${primerNombre(p.nombre)}` : `${terminado.nombre}: guardado`);
     onHecho(id);

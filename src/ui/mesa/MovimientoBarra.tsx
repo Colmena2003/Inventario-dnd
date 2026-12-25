@@ -4,7 +4,7 @@
 // rejilla de la barra, como en BG3 (Empujar y Agarrar, en los huecos de las armas): useAccionesComunes.
 
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { accionComun, adicionalDe, comunesDe, edicionActor, enCombate, type AccionComun, type ExtraComun } from '../../domain/accionesComunes';
+import { accionComun, piesAyuda, adicionalDe, comunesDe, edicionActor, enCombate, type AccionComun, type ExtraComun } from '../../domain/accionesComunes';
 import { agarradoPor, agarrados, apresadoPor, cdForcejeo, esForcejeo, motivoForcejeo, prepararForcejeo } from '../../domain/forcejeo';
 import { esperarTirada } from '../../dados/espera';
 import { actorDe, type Actor } from '../../domain/actor';
@@ -107,7 +107,7 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
       const r = elegirCerca(a.id, c.ataque ? `${c.nombre}: ¿a quién?` : '¿Contra quién ayudas?', (id) => {
         if (c.ataque) void forcejear(c, id, pagada?.pies);
         else anunciar(c, adicional, { ayuda: { id: crypto.randomUUID().slice(0, 8), objetivo: id } });
-      }, (id) => c.id === 'ayudar' || !esForcejeo(c.id) || !motivoForcejeo(vivo.current, a.id, id, c.id));
+      }, (id) => c.id === 'ayudar' || !esForcejeo(c.id) || !motivoForcejeo(vivo.current, a.id, id, c.id), c.id === 'ayudar' ? piesAyuda(estado, a.id) : undefined);
       if (r === 'elegido') return;
       if (r === 'nadie' && c.ataque) { avisar('No hay ningún enemigo a 5 pies', true); return; }
     }

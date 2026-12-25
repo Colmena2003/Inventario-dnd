@@ -3,6 +3,7 @@
 // a su derecha. Al pasar por un icono sale una ventana con lo esencial; el clic derecho, el resto de opciones.
 // Quien no prepara (preparadosMax) tiene todo lo aprendido listo: el clic en el libro lanza.
 
+import { lanzamientosPagados } from '../domain/conjurosPagados';
 import { mantieneForma } from '../domain/polimorfar';
 import { textoEnPies } from '../domain/distancias';
 import { lazy, Suspense, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
@@ -188,7 +189,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
   const sinEspacio = (x: HabilidadPj) => !!x.conjuro && !opcionesDe(p, x, extra, hoja.edicion).length;
   /** Los lanzamientos gratis que le quedan (Hunter's Mark, el conjuro de un objeto…), para el número del icono. */
-  const gratis = (x: HabilidadPj) => ((x.usosGratis || x.conjuro?.innato) && x.usosMax != null ? String(x.usos ?? x.usosMax) : undefined);
+  const gratis = (x: HabilidadPj) => ((x.usosGratis || x.conjuro?.innato) && x.usosMax != null ? String(x.usos ?? x.usosMax) : lanzamientosPagados(p, x)?.toString());
   const gastar = (nivelGasto: number, lleno: boolean) => { const m = gastarEspacio(p.id, nivelGasto, lleno ? 1 : -1); if (m) avisar(m, true); };
 
   /** Los espacios de un nivel, a la derecha de su fila del libro: clic en un cuadradito para gastarlo o recuperarlo. */

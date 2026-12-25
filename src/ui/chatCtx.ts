@@ -17,6 +17,8 @@ export type ApiChat = {
   /** Personaje cuyas habilidades se ven en la pestaña de habilidades (null: el del jugador). */
   personaje: string | null;
   abrir: (pestana?: PestanaChat, personaje?: string) => void;
+  /** Tras lanzar o usar algo: abre el registro para ver su tarjeta, si no estaba abierto y no taparía el mapa (en el móvil no se abre solo). */
+  ensenar: () => void;
   cerrar: () => void;
   alternar: () => void;
   /** Abre el registro con el cursor ya en el campo de escribir (tecla E). */
@@ -26,6 +28,6 @@ export type ApiChat = {
 };
 
 export const CtxChat = createContext<ApiChat>({
-  para: '', elegirDestino: () => {}, mapa: null, verMapa: () => {}, abierto: false, pestana: 'registro', personaje: null, abrir: () => {}, cerrar: () => {}, alternar: () => {}, escribir: () => {}, foco: 0,
+  para: '', elegirDestino: () => {}, mapa: null, verMapa: () => {}, abierto: false, pestana: 'registro', personaje: null, abrir: () => {}, ensenar: () => {}, cerrar: () => {}, alternar: () => {}, escribir: () => {}, foco: 0,
 });
 export const useChat = () => useContext(CtxChat);

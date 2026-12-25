@@ -200,6 +200,12 @@
 .mesa-tv.compacta .hud-pestana { top: 300px; width: 40px; }
 .mesa-tv.compacta .hud-pestana.on { left: calc(var(--riel, 0px) + min(360px, calc(100% - 50px - var(--riel, 0px)))); }
 
+/* Móvil apaisado: las pestañas de los bordes, encima de la barra y de los estados que van sobre ella */
+.mesa-tv.compacta.apaisada .hud-pestana { top: 200px; }
+/* …y con el registro abierto, la iniciativa y el paso siguiente se corren a lo que queda libre */
+.lienzo:has(.chat) .mesa-tv.compacta.apaisada :is(.mesa-tv-ini, .mesa-tv-encima) { left: calc((100% + var(--riel) - 440px) / 2); max-width: calc(100% - var(--riel) - 456px); }
+.lienzo.compacto:has(.mesa-tv.apaisada) .chat-pestana { top: 210px; }
+
 /* ── El botón de viaje (cofre ↔ tablero): siempre en la esquina de abajo a la izquierda ── */
 .viaje {
   position: absolute; left: 14px; bottom: 12px; z-index: 7; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;

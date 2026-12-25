@@ -34,6 +34,19 @@ export function estilosDe(p: Pick<Personaje, 'habilidades'>): Set<EstiloCombate>
   return r;
 }
 
+/**
+ * Los rasgos de Tiro con arco (Archery: «+2 bonus to attack rolls you make with ranged weapons»), como `habilidad:<id>`: su +2
+ * va como modificador de ataque a distancia, pero una jabalina o un hacha lanzadas siguen siendo armas cuerpo a cuerpo.
+ */
+export function rasgosTiroConArco(p: Pick<Personaje, 'habilidades'>): Set<string> {
+  const r = new Set<string>();
+  for (const h of p.habilidades ?? []) {
+    const nombre = norm(h.nombre).replace(/^(fighting style|estilo de combate)\s*:\s*/, '');
+    if ((h.compendioId && /^(opcion:archery|dote:archery-2024)$/.test(h.compendioId)) || /^(archery|tiro con arco|arqueria)$/.test(nombre)) r.add(`habilidad:${h.id}`);
+  }
+  return r;
+}
+
 export const NOMBRE_ESTILO: Record<EstiloCombate, string> = {
   defensa: 'Estilo de combate: Defensa', duelo: 'Estilo de combate: Duelo', dosArmas: 'Estilo de combate: Dos armas', arrojadizas: 'Estilo de combate: Arrojadizas', granArma: 'Estilo de combate: Armas a dos manos',
 };

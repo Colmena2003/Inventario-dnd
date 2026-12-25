@@ -43,7 +43,7 @@ async function seVeEntera(l: Locator) {
   })).toBe('entera');
 }
 
-for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 820]] as const) {
+for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 820], ['móvil apaisado', 844, 390]] as const) {
   test(`en ${nombre}, lo que se abre en la Mesa cabe y se ve`, async ({ page }) => {
     await entrar(page);
     await page.setViewportSize({ width, height });
@@ -87,6 +87,16 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
     await page.locator('.chat-pestana').click();
     await page.locator('.dados-fab').click();
     await seVeEntera(page.locator('.bandeja'));
+    // …con sitio para usarla (se quedaba en una tira de 20 px) y con «Tirar» a la vista en cuanto hay un dado
+    expect(await page.locator('.bandeja').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(200);
+    // Al elegir un dado nada se mueve: si no, el segundo clic en el mismo sitio caía en otro dado
+    const fila = page.locator('.bandeja .dado-fila').first();
+    await page.locator('.bandeja').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const antes = await fila.boundingBox();
+    await page.mouse.click(antes!.x + 40, antes!.y + antes!.height / 2);
+    await expect(page.locator('.bandeja .dado-n')).toHaveText('×1');
+    expect(await fila.boundingBox()).toEqual(antes);
+    await seVeEntera(page.locator('.dados-tirar .btn'));
     await page.reload();
     await page.getByRole('button', { name: 'Ocultar el registro', exact: true }).click(); // se recuerda abierto y tapa la ficha
 

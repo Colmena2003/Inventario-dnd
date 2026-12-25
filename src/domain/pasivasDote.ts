@@ -112,9 +112,15 @@ export function resistenciasIgnoradas(p: ConRasgos, conjuro?: string): string[] 
   if (doteDe(p, /^spellfire adept$/)) r.push('radiante');
   if (doteDe(p, /^boon of irresistible offense$/)) r.push(...FISICO);
   if (doteDe(p, /^touch of death$/) && norm(conjuro ?? '') === 'chill touch') r.push('necrótico');
+  // De clase: [2014] Inescapable Destruction, «Necrotic damage dealt by the character's cleric spells… ignores resistance»; [2024]
+  // Grave Power del nigromante, con sus conjuros, y Arcane Necrosis (Grave Touched) del brujo, también con sus ataques
+  const tiene = (nombre: RegExp, de?: RegExp) => !!p.habilidades?.some((h) => !h.conjuro && nombre.test(norm(h.nombre)) && (!de || de.test(h.compendioId ?? '')));
+  if ((conjuro !== undefined && (tiene(/^inescapable destruction$/) || tiene(/^grave power$/))) || tiene(/^grave touched$/, /2024/)) r.push('necrótico');
   return r.map((t) => tipoDano(t) ?? t);
 }
 
+/** Destructive Wrath (dominio de la Tempestad, 2014), encendida antes de lanzar: los dados de relámpago y de trueno, al máximo. */
+export const IRA_DESTRUCTORA = 'Ira destructora';
 /** Un mínimo que ningún dado alcanza: cada uno cuenta sus caras. */
 const AL_MAXIMO = 100;
 /** Lo que hacen sus dotes con los dados de daño de un conjuro de ese tipo: los 1 cuentan como 2, o se repiten. */
@@ -124,7 +130,7 @@ export function ajusteDanoConjuro(p: ConRasgos | undefined, tipo: string | undef
   const adepto = p.habilidades?.find((h) => esDote(h) && /^elemental adept\b/.test(norm(h.nombre)) && h.opcionElegida?.split(', ').some((x) => tipoDano(x) === t));
   const llamas = t === 'fuego' ? doteDe(p, /^flames of phlegethos$/) : undefined;
   // Los dones que se encienden antes de lanzar (efectosDotes.ts): los dados al máximo, o los 1 y los 2 como 3
-  const don = p.efectos?.find((x) => (t === 'radiante' && x.nombre === 'Radiancia poderosa') || (t === 'veneno' && x.nombre === 'Envenenador perfecto'))
+  const don = p.efectos?.find((x) => (t === 'radiante' && x.nombre === 'Radiancia poderosa') || (t === 'veneno' && x.nombre === 'Envenenador perfecto') || ((t === 'relampago' || t === 'trueno') && x.nombre === IRA_DESTRUCTORA))
     ?? p.efectos?.find((x) => x.nombre === 'Sobrecarga de conjuro');
   if (don) return { minimo: don.nombre === 'Sobrecarga de conjuro' ? 3 : AL_MAXIMO, ...(llamas ? { repetir: 1 } : {}), origen: don.nombre };
   if (!adepto && !llamas) return undefined;
@@ -192,7 +198,7 @@ export const esquivaOportunidad = (p: ConRasgos | undefined): string | null => (
 /** [2014] Mobile: no provoca de aquel a quien haya atacado cuerpo a cuerpo este turno, acertara o no. */
 export function atacadoPorMobile(e: Estado, actorId: string, otroId: string): boolean {
   const p = e.personajes.find((x) => x.id === actorId), desde = e.encuentro?.turnoDesde;
-  if (!p || desde === undefined || e.encuentro?.turno !== actorId || !doteDe(p, /^mobile$/)) return false;
+  if (!p || desde === undefined || e.encuentro?.turno !== actorId || (!doteDe(p, /^mobile$/) && !p.habilidades?.some((h) => !h.conjuro && norm(h.nombre) === 'fancy footwork'))) return false;
   return !!e.registro?.some((x) => x.fecha >= desde && x.tipo === 'tirada' && x.tirada.quien === actorId && !!x.ataque && x.ataque.ranura !== 'distancia' && !!x.objetivos?.includes(otroId));
 }
 

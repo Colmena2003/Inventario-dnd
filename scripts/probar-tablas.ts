@@ -373,6 +373,10 @@ async function main() {
     const movida = dm.estado.fichas?.find((f) => f.id === 'fi-pj2');
     comprobar('el jugador mueve la ficha de su personaje y el DM la ve', muevo.ok && movida?.x === 5 && movida.y === 6 && movida.altura === 10, JSON.stringify({ muevo, movida }));
     const vf = (id: string) => jug.filas.get(clave('fichas', id))?.v ?? 1;
+    // Al andar por un área, los pies que ha hecho dentro van en su personaje (domain/pisadas.ts)
+    const pisa = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'mover-fichas' }, p_cambios: [{ t: 'personajes', id: pj2.id, v: jug.filas.get(clave('personajes', pj2.id))?.v ?? 1, set: { turnoHecho: { 'pies:ef': 10 } } }] });
+    comprobar('y al moverse apunta en su personaje lo que ha pisado', !pisa.error, pisa.error ? `${pisa.error.code}: ${pisa.error.message}` : '');
+    await jug.leer(codigo);
     const ajenaF = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'mover-fichas' }, p_cambios: [{ t: 'fichas', id: 'fi-pj1', v: vf('fi-pj1'), set: { x: 9 } }] });
     comprobar('saltándose la pantalla, no mueve la de otro', ajenaF.error?.code === '42501', ajenaF.error ? `${ajenaF.error.code}: ${ajenaF.error.message}` : 'lo dejó');
     await jug.leer(codigo);

@@ -70,7 +70,7 @@ export function reponerGuarda(e: Estado, personajeId: string, n: number): Estado
 export function guardaAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { nivel: number; ritual?: boolean; gratis?: boolean; dote?: PagoDote }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   if (!p || !h.conjuro || h.conjuro.nivel < 1 || !/abjura/i.test(h.conjuro.escuela ?? '')) return e;
-  const conEspacio = !con.ritual && !con.gratis && con.dote !== 'ritual' && !h.conjuro.innato;
+  const conEspacio = !con.ritual && !con.gratis && con.dote !== 'ritual' && con.dote !== 'psionica' && !h.conjuro.innato;
   if (edicionPj(e, p) === '2024' && !conEspacio) return e;
   return reponerGuarda(e, personajeId, 2 * Math.max(h.conjuro.nivel, conEspacio ? con.nivel : 0));
 }

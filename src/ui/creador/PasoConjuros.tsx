@@ -23,7 +23,7 @@ import { EleccionConjuros } from './EleccionConjuros';
 import { escuelasDe, FichaConjuro, FiltrosConjuros, nivelTexto, Tarjeta, textoModo, useFiltroConjuros } from './piezasConjuros';
 import { Imagen } from '../Imagen';
 
-export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
+export function PasoConjuros({ b, cat, cambiar, ir }: PropsPaso) {
   const { estado } = useCofre();
   const extras = b.extras ?? [];
   const todo = useMemo(() => recorridoCompleto(estado, b, cat), [estado, b, cat]);
@@ -48,7 +48,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
     }),
   }, [], b.edicion), [p, todo, b.edicion]);
 
-  if (!todo.length) return <p className="cw-vacio-grande">Elige primero una clase.</p>;
+  if (!todo.length) return <p className="cw-vacio-grande">Los conjuros dependen de tu clase. <button type="button" className="enlace" onClick={() => ir('clase')}>Elige una clase</button>.</p>;
   if (!planes.length) return <p className="cw-vacio-grande">Ninguna de tus clases lanza conjuros todavía. Esta etapa no aplica a tu personaje.</p>;
 
   const plan = planes[Math.min(claseSel, planes.length - 1)];
