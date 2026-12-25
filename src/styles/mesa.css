@@ -580,6 +580,8 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-placa.con-n { display: flex; justify-content: center; gap: 3px; max-width: max(22px, calc(100% / var(--iz))); padding: 0 4px; }
 .mf-placa.con-n span { min-width: 0; overflow: hidden; text-overflow: clip; }
 .mf-placa.con-n b { flex: none; color: #f6e2a8; }
+/* Nombre escondido a los jugadores (encuentro.ts): el Máster lo ve a trazos y en cursiva */
+.mf-placa.escondido { border-style: dashed; font-style: italic; color: var(--t-eedcb0); opacity: .85; }
 .mf-alto { position: absolute; right: 0; bottom: 0; translate: 25% 20%; padding: 0 8px; white-space: nowrap; pointer-events: none;
   font: 700 19px/27px var(--f-texto); color: #cfe0f5; background: #10202e; border: 1.5px solid #4d7499; border-radius: 13px; }
 .mf-candado { position: absolute; left: 0; bottom: 0; translate: -30% 20%; width: 28px; height: 28px; color: #e2c27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }

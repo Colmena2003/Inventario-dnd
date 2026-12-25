@@ -1539,6 +1539,8 @@ export interface Instancia {
   efectos?: EfectoTemporal[];
   /** Oculta a los jugadores (emboscada): con cuentas, el servidor no se la manda. */
   oculta?: boolean;
+  /** Con el nombre escondido: se llama «Criatura desconocida N» hasta que el Máster la revele (encuentro.ts). */
+  desconocida?: number;
   /** Ya ha dejado su botín en el suelo (cosasMapa.ts): no se le vuelve a sacar. */
   botinSuelto?: true;
   /** Notas del DM sobre esta en concreto («la que lleva la llave»). Con cuentas, solo le llegan al DM. */
