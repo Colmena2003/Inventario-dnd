@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Otros 19 objetos mágicos** (repaso general, ronda 47, sin SQL)
+- En `TABLA` de `pasivasObjeto.ts`: daño de más a un botón (Staff of Striking y el de Devlin, Bloodaxe, Corpse Slayer, Lightbringer, Woodcutter's Axe, Waythe, las dos Backbiting), al sacar un 20 (Fane-Eater, Vicious +1), iniciativa (Weapon of Warning 2024, Scorpion Armor), ventajas y defensas (Dragonguard, Mind Carapace, Obsidian Flint, Bracers of Celerity, Amulet of Protection from Turning) y el aviso de Mage Breaker.
+- Periapt of Wound Closure: `tirarDadosGolpe` cura el doble; en 2024 una salvación de muerte fallida cuenta como un 10. En 2014, estabilizarse al empezar el turno queda en nota.
+- A mano: restar las cargas del bastón, el Sigilo de Scorpion Armor y Serpent Scale (sus datos no traen la armadura), Defender, Moonblade, escoba y alfombra voladoras, munición de Slaying.
+
 **2026-12-26 · Arcane Vigor, mithral y cota élfica** (repaso general, ronda 46, sin SQL)
 - `dadosVitales.ts`: Arcane Vigor (2024) se lanza con un dado de golpe o con todos los que deje el espacio, cura con el modificador y los gasta, del más grande al más pequeño. Sin dados, lo dice y no gasta el espacio.
 - `datosArmadura` (`pasivasObjeto.ts`): el mithral quita la desventaja en Sigilo y la Fuerza mínima, también en armaduras ya guardadas. `vaSinCompetencia`: Elven Chain de 2014.
