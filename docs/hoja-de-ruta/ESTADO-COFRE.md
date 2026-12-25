@@ -47,6 +47,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 14 (Cofre): teclado.** A los objetos solo se llegaba con el ratón. Ahora `props(o)` de
+  `useInteraccion` (`ui/interaccion.tsx`) los hace enfocables: una parada de tabulador por rejilla, flechas entre casillas
+  (`ui/flechasCasillas.ts`), Intro o espacio como el clic, tecla de menú y + / −. Solo responde con el foco puesto desde el
+  teclado. Mirados sin fallos: botones sin nombre en Cofre y Mesa, y toda la carpeta `e2e/`. Prueba:
+  `e2e/inventario-teclado.e2e.ts`. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 13 (Cofre y Mesa): lo que no carga.** Las imágenes con repuesto (inicial, icono) van con
   `Imagen` o `useImagen` (`ui/Imagen.tsx`); las sueltas que fallan se esconden (`data-rota`). El compendio de las ventanas que
   lo esperan sale de `useCompendio` (`ui/useCompendio.tsx`), con «Reintentar» y otra petición al volver la conexión. Sin
