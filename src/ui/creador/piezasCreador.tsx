@@ -40,7 +40,9 @@ import { useHomebrew } from '../homebrew/ctxHomebrew';
 import { Selector, type Pieza } from './Selector';
 import { ElegirResistencias, pideOpcion, pideResistencia } from '../ElegirResistencias';
 import { HabilidadesOHerramientas, NotasDeEntrada, OpcionDeDote } from './EleccionDote';
+import { pesoEntradaKg } from '../../domain/equipoInicial';
 import { sinAcentos as normal } from '../../domain/texto';
+import { textoHerramienta } from '../../domain/herramientasOrigen';
 import { Imagen } from '../Imagen';
 import { useCompendio } from '../useCompendio';
 
@@ -207,7 +209,7 @@ export function lineaObjeto(o: EntradaObjeto): string {
   ].filter(Boolean).join(' · ');
 }
 
-export const textoPeso = (kg: number) => `${Math.round(kg * 10) / 10} kg`;
+export const textoPeso = (kg: number) => `${(Math.round(kg * 10) / 10).toLocaleString('es')} kg`;
 
 /** La carta de un objeto del compendio: icono, nombre, estadísticas, peso y valor. */
 export function CartaObjeto({ o, n = 1, grande, onPulsar, on, sinValor }: { o: EntradaObjeto; n?: number; grande?: boolean; onPulsar?: () => void; on?: boolean; sinValor?: boolean }) {
@@ -217,7 +219,7 @@ export function CartaObjeto({ o, n = 1, grande, onPulsar, on, sinValor }: { o: E
       <span className="cw-carta-txt">
         <b>{n > 1 ? `${n} × ` : ''}{o.nombre}</b>
         {lineaObjeto(o) && <small>{lineaObjeto(o)}</small>}
-        <span className="cw-etiquetas"><i>{o.grupo}</i>{o.objeto.pesoKg ? <i>{textoPeso(o.objeto.pesoKg)}</i> : null}{o.objeto.valorPo && !sinValor ? <i><ValorPo po={o.objeto.valorPo} /></i> : null}</span>
+        <span className="cw-etiquetas"><i>{o.grupo}</i>{pesoEntradaKg(o) ? <i>{textoPeso(pesoEntradaKg(o))}</i> : null}{o.objeto.valorPo && !sinValor ? <i><ValorPo po={o.objeto.valorPo} /></i> : null}</span>
       </span>
       {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
     </>
@@ -258,7 +260,7 @@ export function FichaEntrada({ x, hijos, tabla }: { x: EntradaRaza | EntradaTras
   if (x.categoria === 'trasfondo') {
     if (x.habilidades.length) datos.push(x.habilidades.map((h) => NOMBRE_HAB[h]).join(', '));
     if (x.eligeHabilidades) datos.push(`${x.eligeHabilidades} habilidad${x.eligeHabilidades > 1 ? 'es' : ''} a elegir`);
-    if (x.herramientas?.length) datos.push(x.herramientas.join(', '));
+    if (x.herramientas?.length) datos.push(x.herramientas.map(textoHerramienta).join(', '));
     if (x.idiomas?.length) datos.push(x.idiomas.join(', '));
   }
   const suma = x.modificadores.filter((m) => m.objetivo !== 'nota').map(describirMod);

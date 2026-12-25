@@ -19,3 +19,7 @@ export const CARACTERISTICA_DE_NOMBRE: Readonly<Record<string, Caracteristica>> 
   con: 'con', constitucion: 'con', constitution: 'con', int: 'int', inteligencia: 'int', intelligence: 'int',
   sab: 'sab', sabiduria: 'sab', wis: 'sab', wisdom: 'sab', car: 'car', carisma: 'car', cha: 'car', charisma: 'car',
 };
+
+/** «Fuerza, Destreza y Carisma», con «e» delante de i («Constitución e Inteligencia», pero «nieve y hielo»). */
+export const listaCon = (l: readonly string[]): string =>
+  (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} ${/^h?[ií](?!e)/i.test(l[l.length - 1]) ? 'e' : 'y'} ${l[l.length - 1]}`);

@@ -1,8 +1,8 @@
 // Genera src/data/compendio/equipoInicial.json: el equipo inicial de cada clase y trasfondo (2014 y 2024) con sus
 // elecciones, leído de `startingEquipment` en los datos de 5etools (fuentes/5etools, que no se sube al repositorio).
 // No toca el importador del resto del compendio: es un archivo aparte, así que se puede regenerar sin pisar nada curado.
-// Uso: node scripts/5etools/equipoInicial.cjs && npx tsx scripts/equipoTrasfondos.ts
-// (reescribe el archivo entero; el segundo le añade los trasfondos de los demás libros, que lee de su texto)
+// Uso: node scripts/5etools/equipoInicial.cjs && npx tsx scripts/equipoTrasfondos.ts && npx tsx scripts/equipoClases.ts
+// (reescribe el archivo entero; el segundo añade los trasfondos de los demás libros, que lee de su texto, y el tercero, el artífice y el oro del monje)
 //
 // Formato por entrada (id de la clase o del trasfondo del compendio):
 //   { fijo: Item[], grupos: { opciones: { clave, items: Item[] }[] }[], oroAlternativo?: { dados, multiplicador } }

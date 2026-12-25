@@ -5,6 +5,7 @@
 //
 // Lo que la app no puede hacer cumplir (qué orden se le da, en qué dirección se mueve) va como nota en el efecto.
 
+import { listaCon } from './texto';
 import type { Edicion } from './ediciones';
 import { TAMANOS } from './agarres';
 import { SIN_RECURSO } from './describir';
@@ -690,7 +691,7 @@ export function duracionDeja(d: Dura | undefined, z: LanzadoCon): Duracion | und
   }
 }
 
-const enLista = (l: string[]) => l.map((x) => x.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const enLista = (l: string[]) => listaCon(l.map((x) => x.toLowerCase()));
 
 /**
  * Lo que le pasa a uno, listo para aplicar (salvacionesPendientes.ts, aplicarConsecuencia). El efecto lleva el lanzamiento:
@@ -707,7 +708,7 @@ export function consecuenciaDe(d: Deja, z: LanzadoCon, id: string): Consecuencia
   const zafar = d.descubre && z.descubreCd != null ? { cd: z.descubreCd, pruebas: d.descubre } : undefined;
   const conEfecto = !!dur && !(d.suelta && !mods.length) && !(!cs.length && !mods.length && !d.contra && !repite && !d.porTurno && !d.fuera);
   const efecto: EfectoTemporal | null = conEfecto ? {
-    id, nombre: z.nombre, modificadores: mods.length ? mods : [nota(cs.length ? `${cs.join(' y ')} por ${z.nombre}` : `Bajo ${z.nombre} de ${z.origen}`)], duracion: dur,
+    id, nombre: z.nombre, modificadores: mods.length ? mods : [nota(cs.length ? `${listaCon(cs)} por ${z.nombre}` : `Bajo ${z.nombre} de ${z.origen}`)], duracion: dur,
     ...(conc ? { concentracion: true } : {}), lanzadorId: z.lanzadorId, lanzamientoId: z.lanzamientoId, origen: z.origen, ...(z.iconoUrl ? { iconoUrl: z.iconoUrl } : {}),
     ...(d.contra ? { contra: d.contra } : {}), ...(d.porTurno ? { porTurno: d.porTurno } : {}), ...(repite ? { salvacion: repite, ...(repite.cuando === 'lanzador' && z.turno !== undefined ? { salvadaEn: z.turno } : {}) } : {}), ...(d.fuera ? { fuera: true as const } : {}), ...(zafar ? { zafar } : {}), ...(d.alDano ? { alDano: d.alDano } : {}), ...(d.acabaAl ? { acabaAl: d.acabaAl } : {}),
   } : null;

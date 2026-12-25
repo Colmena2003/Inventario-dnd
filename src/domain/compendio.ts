@@ -21,7 +21,7 @@ import type {
   TiradaHab, TipoHabilidadPj,
 } from './tipos';
 import { RAREZAS } from './reglas';
-import { HERRAMIENTAS_CONOCIDAS, HERRAMIENTAS_ES } from './herramientasManual';
+import { DE_ARTESANO, HERRAMIENTAS_CONOCIDAS, INSTRUMENTOS } from './herramientasManual';
 import { sinAcentos as normal } from './texto';
 
 export type CategoriaCompendio = 'objeto' | 'magico' | 'clase' | 'opcion' | 'conjuro' | 'dote' | 'raza' | 'trasfondo' | 'condicion';
@@ -657,9 +657,6 @@ export interface EleccionesNota {
   habilidad?: { cuantas: number; de: Habilidad[] };
 }
 
-/** Las herramientas de artesano y los instrumentos del manual, por su nombre en español. */
-const DE_ARTESANO = Object.entries(HERRAMIENTAS_ES).filter(([en]) => /(?:'s tools|supplies|utensils)$/.test(en) && !/^(?:thieves|navigator)/.test(en)).map(([, es]) => es);
-const INSTRUMENTOS = HERRAMIENTAS_CONOCIDAS.filter((h) => h.startsWith('instrumento musical'));
 /** Las herramientas entre las que elige esa nota (todas, si no dice cuáles). */
 export const herramientasAElegir = (n: EleccionesNota): string[] => n.deHerramientas ?? HERRAMIENTAS_CONOCIDAS;
 
@@ -863,6 +860,8 @@ export interface OpcionesAnadir extends Eleccion {
   /** Id del rasgo nuevo: se decide fuera una vez para que repetir el cambio no lo duplique. */
   id: string;
   actor: string;
+  /** De un objeto: dónde se deja, si no es en el propio personaje (lo que no puede cargar al crearse va al alijo). */
+  propietario?: Propietario;
   /** Las opciones de clase del compendio, para la dote que las da (Fighting Initiate…: `rasgosDeOpcionesDote`). */
   opcionesClase?: readonly EntradaOpcion[];
   /** Los conjuros fijos de esas opciones (`rasgosDeConjuros` con el catálogo de conjuros). */
@@ -884,7 +883,7 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
   if (esObjeto(x)) {
     if (x.bases?.length) throw new Error(`Elige sobre qué objeto va ${x.nombre}`);
     if (x.eligeConjuro) throw new Error(`Elige qué conjuro lleva ${x.nombre}`);
-    const propietario: Propietario = { tipo: 'personaje', id: pjId };
+    const propietario: Propietario = op.propietario ?? { tipo: 'personaje', id: pjId };
     const datos: Objeto = {
       ...(x.objeto as Objeto), ...(x.categoria === 'magico' && x.descripcion ? { descripcion: x.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(x.objeto.cargasMax ? { cargas: x.objeto.cargasMax } : {}),
       edicion: x.version, imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl, id: '', cantidad: 1, propietario, equipadoEn: null,

@@ -6,10 +6,10 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CARACTERISTICAS } from '../../domain/catalogo';
-import { borradorVacio, catalogoDeBorrador, conEdicion, cuantosPendientes, etapas, PASOS, progreso, vistaPrevia, type Borrador, type Paso } from '../../domain/creador';
+import { borradorVacio, catalogoDeBorrador, conEdicion, cuantosPendientes, etapas, nivelTotalBorrador, PASOS, progreso, vistaPrevia, type Borrador, type Paso } from '../../domain/creador';
 import { EDICIONES, edicionDe, nombreEdicion, type Edicion } from '../../domain/ediciones';
 import { hoja } from '../../domain/hoja';
-import { conSigno } from '../../domain/reglas';
+import { conSigno, nivelTotal } from '../../domain/reglas';
 import type { Estado } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import type { ClaseCasera, SubclaseCasera } from '../../domain/tiposCasero';
@@ -281,7 +281,10 @@ function Lateral({ b, cat, cambiar, onAviso }: { b: Borrador; cat: NonNullable<P
   const { estado } = useCofre();
   const p = useMemo(() => vistaPrevia(estado, b, cat), [estado, b, cat]);
   const h = useMemo(() => hoja({ ...estado, personajes: [...estado.personajes, p] }, p), [estado, p]);
-  const clase = p.clases[0]?.clase && `${p.clases[0].clase} ${p.clases[0].nivel}`;
+  // Las clases, con el nivel que se ha pedido; los números de abajo solo llegan hasta el último nivel ya decidido
+  const nombreClase = (id?: string) => cat.clases.find((c) => c.id === id)?.nombre;
+  const clase = [{ claseId: b.claseId, nivel: b.nivel }, ...(b.extras ?? [])].flatMap((c) => nombreClase(c.claseId) ? [`${nombreClase(c.claseId)} ${c.nivel}`] : []).join(' / ');
+  const hasta = nivelTotal(p), aMedias = !!clase && hasta < nivelTotalBorrador(b);
   return (
     <aside className="cw-lateral" aria-label="Tu personaje">
       <RetratoPj imagenUrl={b.imagenUrl} nombre={b.nombre} color={b.color} onCambiar={(imagenUrl) => cambiar({ imagenUrl })} onQuitar={() => cambiar({ imagenUrl: undefined })} onError={(t) => onAviso(t, true)} />
@@ -289,6 +292,7 @@ function Lateral({ b, cat, cambiar, onAviso }: { b: Borrador; cat: NonNullable<P
       <div className="cw-lateral-nombre">
         <b>{b.nombre || 'Sin nombre'}</b>
         <span>{[p.raza, clase, p.trasfondo].filter(Boolean).join(' · ') || 'Elige origen y clase…'}</span>
+        {aMedias && <small>Números del nivel {hasta}: faltan decisiones de clase</small>}
       </div>
       <div className="cw-hoja-cars">
         {CARACTERISTICAS.map(([k, a]) => <span key={k}><small>{a}</small><b>{h.car[k].total}</b><i>{conSigno(h.mod[k])}</i></span>)}

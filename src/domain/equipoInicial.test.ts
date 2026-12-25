@@ -4,7 +4,7 @@ import hechizos from '../data/compendio/hechizos.json';
 import objetos from '../data/compendio/objetos.json';
 import trasfondos from '../data/compendio/trasfondos.json';
 import type { EntradaCompendio } from './compendio';
-import { equipoDe, gastoEnPc, monedasDe, objetosDeCategoria, pesoEnKg, precioPc, resolverEquipo, saldoEnPc, SIN_ELECCION, textoDinero, type EleccionEquipo } from './equipoInicial';
+import { equipoDe, gastoEnPc, monedasDe, objetosDeCategoria, pesoEnKg, precioPc, resolverEquipo, saldoEnPc, SIN_ELECCION, textoCategoria, textoDinero, type EleccionEquipo } from './equipoInicial';
 import { catalogoDe } from './progresion';
 
 const todo = [clases, hechizos, objetos, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
@@ -21,6 +21,23 @@ describe('equipo inicial', () => {
     expect(f24.grupos[0].opciones.map((o) => o.clave)).toEqual(['A', 'B', 'C']);
     expect(equipoDe('trasfondo:soldier')).toBeDefined();
     expect(equipoDe('clase:no-existe')).toBeUndefined();
+  });
+
+  it('todas las clases tienen equipo, y las de 2014 su oro; el del monje, sin multiplicar', () => {
+    for (const c of [...c14.clases, ...c24.clases]) expect(equipoDe(c.id), c.id).toBeDefined();
+    for (const c of c14.clases) expect(equipoDe(c.id)!.oroAlternativo, c.id).toBeDefined();
+    expect(resolverEquipo(c14, 'clase:monk', undefined, { ...SIN_ELECCION, oroAlternativo: 12 }).oroPc).toBe(1200);
+    const ids = new Set([...c14.objetos, ...c24.objetos].map((o) => o.id));
+    for (const id of ['clase:artificer', 'clase:artificer-2024']) {
+      const e = equipoDe(id)!;
+      for (const x of [...e.fijo, ...e.grupos.flatMap((g) => g.opciones.flatMap((o) => o.items))]) if (x.tipo === 'obj') expect(ids.has(x.id), x.id).toBe(true);
+    }
+  });
+
+  it('las categorías se leen en plural cuando son varias', () => {
+    expect(textoCategoria('weaponSimple', 2)).toBe('2 armas sencillas');
+    expect(textoCategoria('weaponMartialMelee', 2)).toBe('2 armas marciales cuerpo a cuerpo');
+    expect(textoCategoria('setGaming')).toBe('un juego');
   });
 
   it('sin elegir falta cada grupo; al elegir salen los objetos del compendio', () => {

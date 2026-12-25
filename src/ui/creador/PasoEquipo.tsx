@@ -3,12 +3,13 @@
 // 2014 se puede renunciar al equipo por oro (se tira de verdad); en 2024 el oro viene en los paquetes. Después, el
 // presupuesto de oro y la tienda. Todo son objetos del compendio, los mismos que usa el inventario.
 
-import { useState } from 'react';
-import { elegidoDe } from '../../domain/creador';
+import { useMemo, useState } from 'react';
+import { elegidoDe, vistaPrevia } from '../../domain/creador';
 import { azar, estiloDe, type Tirada } from '../../domain/dados';
-import { nuevoId } from '../../domain/reglas';
+import { usa } from '../../domain/herramientas';
+import { cargaMaxDe, nuevoId, tramoCarga } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
-import { claseDelEquipo, equipoDe, gastoEnPc, NOMBRE_CATEGORIA, objetosDeCategoria, pesoEnKg, resolverEquipo, saldoEnPc, SIN_ELECCION, type EleccionEquipo, type ItemEq } from '../../domain/equipoInicial';
+import { claseDelEquipo, equipoDe, gastoEnPc, objetosDeCategoria, pesoEnKg, resolverEquipo, saldoEnPc, SIN_ELECCION, textoCategoria, type EleccionEquipo, type ItemEq } from '../../domain/equipoInicial';
 import { Dinero, Precio } from '../Dinero';
 import { Moneda } from '../piezas';
 import { Numero } from '../camposEditor';
@@ -23,7 +24,7 @@ function resumenOpcion(items: ItemEq[], cat: PropsPaso['cat']): string {
     if (it.tipo === 'obj') return n + (cat.objetos.find((x) => x.id === it.id)?.nombre ?? it.nombre);
     if (it.tipo === 'txt') return n + it.texto;
     if (it.tipo === 'oro') return `${Math.round(it.pc) / 100} po`;
-    return n + (NOMBRE_CATEGORIA[it.categoria] ?? 'un objeto a tu elección');
+    return textoCategoria(it.categoria, it.n);
   }).join(', ');
 }
 
@@ -33,7 +34,7 @@ function ContenidoPaquete({ items, cat, abierto, onAlternar }: { items: ItemEq[]
     if (it.tipo === 'obj') { const o = cat.objetos.find((x) => x.id === it.id); return { icono: o?.iconoUrl, nombre: o?.nombre ?? it.nombre, n: it.n }; }
     if (it.tipo === 'txt') return { nombre: it.texto, n: it.n };
     if (it.tipo === 'oro') return { nombre: <Precio pc={it.pc} />, n: 1, oro: true };
-    return { nombre: NOMBRE_CATEGORIA[it.categoria] ?? 'un objeto a tu elección', n: it.n, eleccion: true };
+    return { nombre: textoCategoria(it.categoria, it.n), n: 1, eleccion: true };
   });
   return (
     <div className={`cw-paquete ${abierto ? 'abierto' : ''}`}>
@@ -63,16 +64,17 @@ function ItemOpcion({ it, cat, claveCat, sel, onElegir, activo }: { it: ItemEq; 
   const pool = objetosDeCategoria(cat, it.categoria);
   return (
     <div className="cw-categoria">
-      <span className="cw-texto-item">{it.n > 1 ? `${it.n} × ` : ''}{NOMBRE_CATEGORIA[it.categoria] ?? 'un objeto'} <em>({elegidos.length} / {it.n})</em></span>
+      <span className="cw-texto-item">{textoCategoria(it.categoria, it.n)} <em>({elegidos.length} / {it.n})</em></span>
       {activo && (
         <div className="cw-categoria-lista">
           {pool.map((o) => {
             const veces = elegidos.filter((x) => x === o.id).length;
             return (
-              <CartaObjeto key={o.id} o={o} on={veces > 0} onPulsar={() => {
+              <CartaObjeto key={o.id} o={o} n={Math.max(1, veces)} on={veces > 0} onPulsar={() => {
                 if (it.n === 1) onElegir([o.id]);
                 else if (veces && elegidos.length === it.n) onElegir(elegidos.filter((x, i) => !(x === o.id && i === elegidos.lastIndexOf(o.id))));
-                else if (elegidos.length < it.n) onElegir([...elegidos, o.id]);
+                // Con todas puestas, la nueva sustituye a la primera
+                else onElegir([...elegidos, o.id].slice(-it.n));
               }} />
             );
           })}
@@ -88,12 +90,17 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
   const [tienda, setTienda] = useState(false);
   const [dados, setDados] = useState<number[] | null>(null);
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
-  const { lanzarDados } = useCofre();
+  const { estado, lanzarDados } = useCofre();
   const res = resolverEquipo(cat, b.claseId, b.trasfondoId, sel);
   const gasto = gastoEnPc(cat, b.equipo);
   const saldo = saldoEnPc(res.oroPc, b.po, gasto);
   const peso = pesoEnKg(cat, [...res.objetos, ...b.equipo.map((x) => ({ id: x.compendioId, cantidad: x.cantidad }))]);
+  // Lo que podrá cargar y, con la carga variante, si irá más lento
+  const max = useMemo(() => cargaMaxDe(estado, vistaPrevia(estado, b, cat)), [estado, b, cat]);
+  const tramo = usa(estado, 'carga') ? tramoCarga(peso, max) : null;
   const alt = equipoDe(claseDelEquipo(cat, b.claseId))?.oroAlternativo;
+  // El monje de 2014 tira 5d4, sin multiplicar
+  const formula = alt && (alt.multiplicador > 1 ? `${alt.dados} × ${alt.multiplicador}` : alt.dados);
   const poner = (s: EleccionEquipo) => cambiar({ inicial: s, equipoListo: false });
 
   if (!el.clase || !el.trasfondo) {
@@ -114,7 +121,7 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
     setDados(d);
     poner({ ...sel, modoOro: true, oroAlternativo: d.reduce((s, x) => s + x, 0) });
     // La misma tirada, en la bandeja de dados de la app (privada)
-    const tr: Tirada = { id: nuevoId('t'), fecha: Date.now(), quien: 'dm', nombre: b.nombre.trim() || 'Nuevo personaje', estilo: estiloDe({ color: b.color }), dados: d.map((valor) => ({ tipo: `d${caras}` as const, valor })), modificador: 0, privada: true, motivo: `Oro inicial: ${alt!.dados} × ${alt!.multiplicador} PO` };
+    const tr: Tirada = { id: nuevoId('t'), fecha: Date.now(), quien: 'dm', nombre: b.nombre.trim() || 'Nuevo personaje', estilo: estiloDe({ color: b.color }), dados: d.map((valor) => ({ tipo: `d${caras}` as const, valor })), modificador: 0, privada: true, motivo: `Oro inicial: ${formula} PO` };
     try { if (mostrarDados) lanzarDados(tr); } catch { /* la bandeja es un extra */ }
   };
   const modoOro = !!alt && !!sel.modoOro;
@@ -136,14 +143,14 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
                 <b>Equipo de {el.clase.nombre} y de {el.trasfondo.nombre}</b><small>Eliges entre sus opciones, más abajo.</small>
               </button>
               <button type="button" aria-pressed={modoOro} className={modoOro ? 'on' : ''} onClick={() => { if (!modoOro) { setDados(null); poner({ ...sel, modoOro: true, oroAlternativo: undefined }); } }}>
-                <b>Oro en lugar del equipo</b><small>{alt.dados} × {alt.multiplicador} <Moneda k="po" tam={16} />, para comprar en la tienda. No recibes el equipo de la clase ni del trasfondo.</small>
+                <b>Oro en lugar del equipo</b><small>{formula} <Moneda k="po" tam={16} />, para comprar en la tienda. No recibes el equipo de la clase ni del trasfondo.</small>
               </button>
             </div>
           {modoOro && (
               <div className="cw-oro-tirada">
-                <p>Fórmula: <b>{alt.dados} × {alt.multiplicador} <Moneda k="po" tam={18} /></b></p>
+                <p>Fórmula: <b>{formula} <Moneda k="po" tam={18} /></b></p>
                 {!conOro ? <button type="button" className="cw-suerte" onClick={tirarOro}>Tirar {alt.dados}</button> : (
-                  <p className="cw-oro-dados">{(dados ?? []).map((d, i) => <i key={i}>{d}</i>)}<em>= {sel.oroAlternativo} × {alt.multiplicador} = <strong><Dinero k="po" cantidad={sel.oroAlternativo! * alt.multiplicador} /></strong></em></p>
+                  <p className="cw-oro-dados">{(dados ?? []).map((d, i) => <i key={i}>{d}</i>)}<em>= {alt.multiplicador > 1 && `${sel.oroAlternativo} × ${alt.multiplicador} = `}<strong><Dinero k="po" cantidad={sel.oroAlternativo! * alt.multiplicador} /></strong></em></p>
                 )}
                 {!conOro && <small>Solo se tira cuando pulsas el botón.</small>}
               </div>
@@ -208,7 +215,9 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
         </dl>
         <button type="button" className="btn pri" onClick={() => setTienda(true)}>Abrir la tienda</button>
         <div className="cw-lo-que-lleva">
-          <h5>Llevas {textoPeso(peso)}</h5>
+          <h5>Llevas {textoPeso(peso)} de {textoPeso(max)}</h5>
+          {peso > max ? <p className="cw-aviso">Es más de lo que puede cargar: lo que no quepa se quedará en el alijo de la party.</p>
+            : tramo && tramo.id !== 'normal' && <p className="cw-aviso">{tramo.texto}. Puedes dejar cosas en el alijo cuando esté creado.</p>}
           <ul>
             {res.objetos.map((x) => { const o = cat.objetos.find((y) => y.id === x.id); return o && <li key={x.id}>{x.cantidad > 1 ? `${x.cantidad} × ` : ''}{o.nombre}</li>; })}
             {b.equipo.map((x) => { const o = cat.objetos.find((y) => y.id === x.compendioId); return o && <li key={x.compendioId} className="comprado">{x.cantidad > 1 ? `${x.cantidad} × ` : ''}{o.nombre}</li>; })}

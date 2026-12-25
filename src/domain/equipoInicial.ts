@@ -45,6 +45,13 @@ export const NOMBRE_CATEGORIA: Record<string, string> = {
   focusSpellcastingArcane: 'un canalizador arcano', focusSpellcastingDruidic: 'un canalizador druídico', focusSpellcastingHoly: 'un símbolo sagrado',
 };
 
+/** «un arma sencilla», «2 armas sencillas». */
+export function textoCategoria(categoria: string, n = 1): string {
+  const uno = NOMBRE_CATEGORIA[categoria] ?? 'un objeto a tu elección';
+  if (n < 2) return uno;
+  return /^un arma/.test(uno) ? uno.replace(/^un arma (sencilla|marcial)/, (_, t: string) => `${n} armas ${t}${t === 'marcial' ? 'es' : 's'}`) : `${n} × ${uno}`;
+}
+
 const FOCOS = {
   focusSpellcastingArcane: /^(crystal|orb|rod|staff|wand)$/i,
   focusSpellcastingDruidic: /^(sprig of mistletoe|totem|wooden staff|yew wand)$/i,
@@ -102,7 +109,7 @@ export function resolverEquipo(cat: Catalogo, clase: string | undefined, trasfon
         else if (it.tipo === 'oro') r.oroPc += it.pc;
         else {
           const elegidos = sel.categorias[`${clave}:${idx}`] ?? [];
-          if (elegidos.length !== it.n || elegidos.some((x) => !cat.objetos.some((o) => o.id === x))) r.falta.push(`Elige ${it.n > 1 ? it.n : (NOMBRE_CATEGORIA[it.categoria] ?? 'un objeto')}${it.n > 1 ? ` de ${NOMBRE_CATEGORIA[it.categoria]?.replace(/^un[oa]? /, '') ?? 'objetos'}` : ''} (${origen})`);
+          if (elegidos.length !== it.n || elegidos.some((x) => !cat.objetos.some((o) => o.id === x))) r.falta.push(`Elige ${textoCategoria(it.categoria, it.n)} (${origen})`);
           else elegidos.forEach((x) => sumar(x, 1));
         }
       });
@@ -127,7 +134,10 @@ export interface Compra { compendioId: string; cantidad: number }
 
 export const gastoEnPc = (cat: Catalogo, compras: Compra[]) => compras.reduce((s, c) => { const o = cat.objetos.find((x) => x.id === c.compendioId); return s + (o ? precioPc(o) * c.cantidad : 0); }, 0);
 
-export const pesoEnKg = (cat: Catalogo, lineas: { id: string; cantidad: number }[]) => lineas.reduce((s, c) => { const o = cat.objetos.find((x) => x.id === c.id); return s + (o?.objeto.pesoKg ?? 0) * c.cantidad; }, 0);
+/** Lo que pesa un objeto del compendio, con lo que lleva dentro si es un paquete (Explorer's Pack). */
+export const pesoEntradaKg = (o: EntradaObjeto) => (o.objeto.pesoKg ?? 0) + (o.contenido ?? []).reduce((s, c) => s + (c.objeto.pesoKg ?? 0) * c.cantidad, 0);
+
+export const pesoEnKg = (cat: Catalogo, lineas: { id: string; cantidad: number }[]) => lineas.reduce((s, c) => { const o = cat.objetos.find((x) => x.id === c.id); return s + (o ? pesoEntradaKg(o) : 0) * c.cantidad; }, 0);
 
 /** Lo que queda tras las compras (en PC): el oro del equipo, más el que se añada a mano, menos lo gastado. */
 export const saldoEnPc = (oroEquipoPc: number, oroExtraPo: number | undefined, gastoPc: number) => oroEquipoPc + Math.round(Math.max(0, oroExtraPo ?? 0) * 100) - gastoPc;

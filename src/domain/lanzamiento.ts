@@ -59,7 +59,7 @@ import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
 import { designaInafectados, tocaAlAcabar, type Plantilla } from './areasMesa';
-import { norm as normal } from './texto';
+import { listaCon, norm as normal } from './texto';
 
 type ConTiradas = Pick<HabilidadPj, 'conjuro' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada'>;
 
@@ -819,7 +819,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       if (cond && salv) {
         const repite = salvacionRepetida(cond, salv.car, cd);
         (plan.condiciones ??= []).push({ actorId: id, condiciones: cond.condiciones, ...(repite ? { salvacion: repite } : {}) });
-        anotarCambio(id, `Queda ${cond.condiciones.map((x) => x.toLowerCase()).join(' e ')}${repite ? ` (repite la salvación de ${ABREV_CAR[salv.car]} al final de sus turnos)` : ''}`);
+        anotarCambio(id, `Queda ${listaCon(cond.condiciones.map((x) => x.toLowerCase()))}${repite ? ` (repite la salvación de ${ABREV_CAR[salv.car]} al final de sus turnos)` : ''}`);
       }
       plan.efectos.push({
         personajeId: id,

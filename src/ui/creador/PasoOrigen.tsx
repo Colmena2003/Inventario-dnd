@@ -5,10 +5,12 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../../domain/catalogo';
 import { pideEleccionNota, tamanosAElegir, type EntradaRaza } from '../../domain/compendio';
-import { dotesDeRaza, elegidoDe, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva, vistaPrevia } from '../../domain/creador';
+import { dotesDeRaza, elegidoDe, herramientasDeOtros, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva, vistaPrevia } from '../../domain/creador';
 import { alternarDeOrigen, conEleccionDeOrigen, eleccionDeOrigen, razaConVariante, soloConRaza } from '../../domain/elegirRaza';
 import { hoja } from '../../domain/hoja';
 import { idiomasDe } from '../../domain/idiomas';
+import { herramientasDeTrasfondo } from '../../domain/herramientasOrigen';
+import { ElegirHerramientas } from './EleccionDote';
 import { useCofre } from '../../store/cofre';
 import { CartasDeRaza } from '../ElegirDeRaza';
 import { ElegirIdiomas } from '../ElegirIdiomas';
@@ -254,11 +256,18 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
             if (!t) return null;
             const doteDe = cat.dotes.find((d) => !!t.dote?.id && d.id === t.dote.id);
             const elegido = t.id === b.trasfondoId;
+            const herrTrasfondo = herramientasDeTrasfondo(t);
             return (
               <FichaEntrada x={t} hijos={(
                 <>
                   {elegido && <ResumenAumentos o={origen} fuente="trasfondo" ir={ir} />}
                   {elegido && t.eligeHabilidades && <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={t} sinReparto valor={b.trasfondo} onCambio={(trasfondo) => cambiar({ trasfondo })} /></div>}
+                  {elegido && herrTrasfondo && (
+                    <div className="cw-tu-eleccion">
+                      <h5>Herramientas</h5>
+                      <ElegirHerramientas x={herrTrasfondo} valor={b.herramientas?.[t.id]} tiene={herramientasDeOtros(b, cat, t.id)} onCambio={(v) => cambiar({ herramientas: { ...b.herramientas, [t.id]: v } })} />
+                    </div>
+                  )}
                   {elegido && idiomas && (
                     <div className="cw-tu-eleccion">
                       <h5>Idiomas</h5>
