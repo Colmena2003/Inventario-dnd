@@ -277,3 +277,25 @@ describe('C-6: elecciones de subclase que antes no tenían menú', () => {
     expect(idiomasDe(p, '2014').aElegir).toBe(3);
   });
 });
+
+describe('Competencia repetida por la raza y el trasfondo (2014)', () => {
+  // [PHB 2014, cap. 4, Backgrounds] «If a character would gain the same proficiency from two different sources, he or she can
+  // choose a different proficiency of the same kind (skill or tool) instead.»
+  const semiorco = (mas: Partial<Borrador> = {}): Borrador => ({
+    ...borradorVacio(e0), edicion: '2014', metodo: 'estandar', base: baseDeMetodo('estandar'), equipoListo: true, nombre: 'Gruñido',
+    claseId: 'clase:fighter', razaId: 'raza:half-orc', trasfondoId: 'trasfondo:soldier', nivel: 1, inicial: eleccionAuto('clase:fighter', 'trasfondo:soldier'),
+    niveles: [{ habilidades: ['percepcion', 'supervivencia'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }] } }], ...mas,
+  });
+  const falta = (b: Borrador) => Object.values(pendientes(e0, b, c14)).flat().join(' · ');
+  it('semiorco soldado: Intimidación por los dos lados; avisa y deja elegir otra', () => {
+    expect(falta(semiorco())).toContain('Soldier: Intimidación ya te la da la raza: elige otra habilidad en su lugar');
+    expect(falta(semiorco({ sustitutas: ['atletismo'] }))).toContain('Intimidación ya te la da la raza');
+    const b = semiorco({ sustitutas: ['historia'] });
+    expect(falta(b)).not.toContain('ya te la da la raza');
+    const p = construirPersonaje(e0, b, c14, ids), h = hoja({ ...e0, personajes: [p] }, p);
+    for (const k of ['historia', 'intimidacion', 'atletismo'] as const) expect(h.habilidades[k].competente, k).toBe(true);
+  });
+  it('sin repetir (humano soldado) no pide nada', () => {
+    expect(falta(semiorco({ razaId: 'raza:human' }))).not.toContain('ya te la da la raza');
+  });
+});
