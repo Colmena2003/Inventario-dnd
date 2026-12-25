@@ -43,7 +43,7 @@ describe('las áreas que esperan', () => {
     const l = fichas.filter((h) => esperaDentro(h.descripcion) && alcanceDe(conjuro(h.nombre, h.version as Edicion).conjuro, h.descripcion).area
       && (h.salvacion || h.tiradas?.some((t) => t.tipo === 'dano')) && !reglaDeConjuro(h.nombre, h.version as Edicion)?.area).map((h) => `${h.nombre} ${h.version}`);
     expect(l).toEqual([
-      'Blade Barrier 2014', 'Cloud of Daggers 2014', 'Cloudkill 2014', 'Control Winds 2014', 'Dark Star 2014', 'Dust Devil 2014', "Evard's Black Tentacles 2014", 'Gust of Wind 2014',
+      'Blade Barrier 2014', 'Cloud of Daggers 2014', 'Cloudkill 2014', 'Control Winds 2014', 'Dark Star 2014', 'Dust Devil 2014', "Evard's Black Tentacles 2014", 'Guardian of Faith 2024', 'Gust of Wind 2014',
       'Maelstrom 2014', 'Moonbeam 2014', 'Prismatic Wall 2014', 'Prismatic Wall 2024', 'Ravenous Void 2014', 'Sickening Radiance 2014', 'Sleet Storm 2014', 'Sleet Storm 2024',
       'Spirit Guardians 2014', 'Stinking Cloud 2014', 'Stinking Cloud 2024', 'Web 2014', 'Web 2024', 'Zone of Truth 2014', 'Zone of Truth 2024',
     ]);
@@ -101,8 +101,10 @@ describe.each(['2014', '2024'] as const)('Ice Knife (%s): «Hit or miss, the sha
   it('el impacto hace 1d10 y la explosión, 2d6 a él y a los que tiene a 5 pies, con su salvación', () => {
     const plan = lanzar(mesa('Ice Knife', ed), 3, { criaturas: ['orco'] }, () => 1);
     expect(plan.ataques).toHaveLength(1);
-    expect(JSON.stringify(plan.ataques[0].siguiente)).toContain('1d10');
-    expect(JSON.stringify(plan.ataques[0])).not.toContain('d6');
+    // Sin los identificadores, que son al azar y pueden llevar «d6» dentro
+    const golpe = JSON.stringify(plan.ataques[0].siguiente, (k, v) => (/id$/i.test(k) ? undefined : v));
+    expect(golpe).toContain('1d10');
+    expect(golpe).not.toContain('d6');
     const t = plan.tarjetaTras!;
     expect(t).toMatchObject({ nombre: 'Ice Knife', paso: 'salvacion', salvacion: { car: 'des' }, danoPendiente: { alSuperar: 'nada' } });
     expect(t.danoPendiente!.partes.map((x) => x.formula)).toEqual(['4d6']);

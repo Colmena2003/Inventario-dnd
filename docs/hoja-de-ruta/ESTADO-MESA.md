@@ -56,6 +56,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Cuatro conjuros que se resolvían a mano** (repaso general, ronda 42, sin SQL)
+- **Melf's Acid Arrow** ofrece la mitad del daño al fallar (`falloMitad`), con lo que suba el espacio. **Goodberry** deja diez bayas con su botón (acción en 2014,
+  adicional en 2024). **Guardian of Faith** tiene su zona: avisa a los enemigos que se acercan a 10 pies (y en 2024, a los que empiezan ahí su turno).
+  **Power Word Fortify** reparte los 120 PV temporales a partes iguales entre los elegidos (`reparte`).
+- Un daño sin dados ya no espera a la mesa de dados (`lanzarDados`): tardaba hasta 15 segundos.
+- A mano: quitar al guardián cuando sume 60 de daño, repartir Fortify de otra forma, y Ray of Enfeeblement (restar un dado al daño no está en el motor).
+
 **2026-12-26 · Áreas que solo salvan una vez** (repaso general, ronda 41, sin SQL)
 - Hypnotic Pattern, Faerie Fire, Entangle, Confusion, Slow, Weird, Fear y otros (las dos ediciones) pedían otra salvación al empezar cada turno dentro de su área,
   aunque su texto no lo dice. Ahora su área lleva `cuando: 'mano'` (`seRepite`, `areasMesa.ts`): no avisa sola, pero su icono sigue dejando «Tirar para los de

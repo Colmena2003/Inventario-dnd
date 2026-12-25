@@ -34,6 +34,12 @@ export function conTrucoPotente<T extends Pick<HabilidadPj, 'conjuro' | 'salvaci
   return { ...h, salvacion: { ...h.salvacion, exito: 'mitad de daño, sin más efecto' } };
 }
 
+/** El conjuro cuyo texto hace la mitad del daño al fallar (Melf's Acid Arrow: «on a miss… half as much of the initial damage»). */
+export function falloMitad(h: Pick<HabilidadPj, 'nombre'>, tiradas: readonly TiradaHab[]): EfectoAtaque[] {
+  const dano = tiradas.find((t) => t.tipo === 'dano');
+  return dano ? [{ id: 'fallo-mitad', nombre: h.nombre, disparo: 'fallo', tipo: 'dano', formula: dano.formula, mitad: true, ...(dano.etiqueta ? { etiqueta: dano.etiqueta } : {}), descripcion: 'Aunque falle el ataque, le hace la mitad del daño, y nada más.' }] : [];
+}
+
 /** [2024] El truco que falla el ataque hace la mitad de su daño: un efecto «al fallar» en la tarjeta del ataque. */
 export function falloPotente(p: Pick<Personaje, 'habilidades'>, ed: Edicion, h: Pick<HabilidadPj, 'conjuro'>, tiradas: readonly TiradaHab[]): EfectoAtaque[] {
   const dano = tiradas.find((t) => t.tipo === 'dano');

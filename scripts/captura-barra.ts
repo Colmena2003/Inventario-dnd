@@ -211,13 +211,13 @@ try {
       await pagina.waitForTimeout(500);
       if (!hay('quieto')) { await pagina.mouse.click(en.x, en.y); await pagina.waitForTimeout(2500); }
     }
-    // Lo que pregunte al fijar el área, --confirma "Radiante|Lanzar"; y andar con las flechas después: --anda "ArrowRight,ArrowRight"; y el botón de lo pendiente: --cobra "Tirar daño"
-    for (const b of (opcion('confirma') ?? '').split('|').filter(Boolean)) { await pagina.locator('button:visible', { hasText: b }).last().click({ timeout: 5000 }); await pagina.waitForTimeout(700); }
+    // Lo que pregunte al fijar el área, --confirma "Radiante|Lanzar"; y andar con las flechas después: --anda "ArrowRight,ArrowRight"; y el botón de lo pendiente, o si no el del registro: --cobra "Tirar daño"
+    for (const b of (opcion('confirma') ?? '').split('|').filter(Boolean)) { await pagina.locator(`button:visible:has-text("${b}"), button:visible[aria-label="${b}"]`).last().click({ timeout: 5000 }); await pagina.waitForTimeout(700); }
     if (opcion('anda')) {
       await pagina.locator('.mf').nth(pj).click();
       for (const t of opcion('anda')!.split(',')) { await pagina.keyboard.press(t); await pagina.waitForTimeout(500); }
     }
-    if (opcion('cobra')) { await pagina.locator('.mesa-tv-pend button', { hasText: opcion('cobra')! }).first().click({ timeout: 8000 }); await pagina.waitForTimeout(4000); }
+    if (opcion('cobra')) { const t = opcion('cobra')!, pend = pagina.locator('.mesa-tv-pend button', { hasText: t }); await ((await pend.count()) ? pend.first() : pagina.locator('button:visible', { hasText: t }).last()).click({ timeout: 8000 }); await pagina.waitForTimeout(4000); }
     // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
     if (opcion('luego')) {
       await pagina.waitForTimeout(4500);

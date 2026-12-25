@@ -64,6 +64,8 @@ const bigby = (puno: string, aplasta: string, ed: Edicion): Acciones => ({
 });
 const investidura = (x: Omit<Accion, 'coste'>): Acciones => ({ acciones: [{ ...x, coste: A }] });
 
+const BAYA: Partial<Accion> = { tiradas: [], porNivel: null, salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: TOQUE, usos: () => 10, regla: '', conjuro: { tipo: 'curacion', curaFija: { base: 1 } } };
+
 const TABLA: Record<string, Entrada> = {
   'banishing smite': {
     2014: igual('Desterrar', '', 'Si el golpe le ha dejado con 50 PV o menos', { tiradas: [], salvacion: null, regla: 'destierro del castigo', objetivos: ENEMIGO }),
@@ -94,6 +96,9 @@ const TABLA: Record<string, Entrada> = {
         tipo: 'mejora', elige: { titulo: 'Tipo de daño', opciones: ENERGIAS }, efecto: { nombre: 'Absorb Energy', duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [{ objetivo: 'resistencia', texto: '{elegido}' }] },
       } },
     ],
+  },
+  goodberry: {
+    2014: igual('Comer una baya', A, 'Quien la come recupera 1 PV', BAYA), 2024: igual('Comer una baya', BA, 'Quien la come recupera 1 PV', BAYA),
   },
   'healing spirit': igual('Curar', '', 'A quien entre o empiece su turno en la casilla del espíritu', { tiradas: [{ tipo: 'curacion', formula: '1d6' }], porNivel: '1d6', salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: a(120) }),
   'primordial ward': igual('Inmunidad', 'Reacción', 'Inmune a ese tipo de daño hasta el final de tu siguiente turno; las resistencias acaban', {

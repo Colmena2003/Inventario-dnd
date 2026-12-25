@@ -105,6 +105,8 @@ export interface ReglaConjuro {
   empuje?: { pies: number; atraer?: boolean };
   /** Lo que hace el área que deja a quien empieza o acaba su turno dentro, si no es lo mismo que al lanzarlo. */
   area?: { empieza?: GolpeArea; acaba?: GolpeArea };
+  /** Si falla el ataque, la mitad de su daño (Melf's Acid Arrow). */
+  falloMitad?: true;
   /** Impacte o no su ataque, estalla en el objetivo: él y los que tiene a esos pies salvan contra este daño (Ice Knife). */
   explota?: { pies: number; car: Caracteristica; exito: string; tiradas: TiradaHab[] };
   /** Solo le pasa a quien entra en su área: ni al ponerla ni al empezar el turno dentro (abrojos, bolas de metal, trampa de caza). */
@@ -174,6 +176,9 @@ const DOMINA: ReglaConjuro = {
 };
 /** Un muro: se dibuja en el mapa desde un punto a otro, hasta lo que mide (en pies). */
 const muro = (pies: number, largo: number, ancho = 5): { conjuro: Partial<DatosConjuro> } => ({ conjuro: { alcancePies: { tipo: 'distancia', pies, area: { forma: 'linea', pies: largo, ancho } } } });
+const GUARDIAN: ReglaConjuro = {
+  tiradas: [dano('20', 'radiante')], conjuro: { alcancePies: { tipo: 'distancia', pies: 30, area: { forma: 'radio', pies: 15 } } }, queda: 'Desaparece cuando ha hecho 60 de daño en total: quítalo entonces',
+};
 const HADAR = (frio: (nivel: number) => number): ReglaConjuro => ({
   tiradas: [], dificil: 'todos', area: { empieza: { dano: (nv) => `${frio(nv)}d6`, tipo: 'frío' }, acaba: { dano: () => '2d6', tipo: 'ácido', car: 'des' } }, queda: 'Dentro no hay luz: quien está entero dentro está cegado',
 });
@@ -496,7 +501,7 @@ const TABLA: Record<string, Entrada> = {
   "maximilian's earthen grasp": { salva: { car: 'fue', exito: 'no le afecta' }, falla: preso('fue'), queda: null },
   "melf's acid arrow": {
     tiradas: [ATAQUE, dano('4d4', 'ácido')],
-    impacta: [({ nivel }) => ({ dura: 'fin-suyo', porTurno: { momento: 'fin', formula: `${Math.max(2, nivel)}d4`, tipoDano: 'acido' } })], queda: 'Si falla el ataque, hace la mitad del daño inicial',
+    impacta: [({ nivel }) => ({ dura: 'fin-suyo', porTurno: { momento: 'fin', formula: `${Math.max(2, nivel)}d4`, tipoDano: 'acido' } })], falloMitad: true, queda: null,
   },
   'mental prison': { tiradas: [dano('5d10', 'psíquico')], salva: { car: 'int', exito: 'recibe el daño igual' }, falla: { condiciones: ['Apresado'], nota: 'Si sale de la ilusión o ataca a través de ella, 10d10 psíquico y acaba' }, queda: null },
   'mind spike': { falla: { contra: { sinInvisible: true }, nota: 'Quien lo lanzó siempre sabe dónde está' }, queda: null },
@@ -597,9 +602,16 @@ const TABLA: Record<string, Entrada> = {
   moonbeam: { queda: 'Con tu acción la mueves hasta 60 pies: arrastra su área' },
   'cloud of daggers': { 2014: { queda: null }, 2024: { queda: 'Con una acción de Magia la llevas hasta 30 pies: arrastra su área' } },
   cloudkill: { queda: 'Al empezar tu turno se aleja 10 pies de ti: arrastra su área' },
+  'power word fortify': { conjuro: { tipo: 'mejora', efecto: { nombre: 'Power Word Fortify', duracion: { tipo: 'indefinida' }, modificadores: [], pvTemporales: { fijo: 120, reparte: true } } }, queda: 'Van a partes iguales: si los queréis de otra forma, cambiadlos en su vida' },
   'ice knife': { tiradas: [ATAQUE, dano('1d10', 'perforante', { sinEscala: true })], explota: { pies: 5, car: 'des', exito: 'no le afecta', tiradas: [dano('2d6', 'frío')] }, queda: null },
   'incendiary cloud': { queda: 'Dentro no se ve. Al empezar tu turno se aleja 10 pies de ti: arrastra su área' },
   thunderwave: { queda: null }, 'thorn whip': { queda: null }, 'witch bolt': { queda: null }, 'warding bond': { queda: null },
+  goodberry: solo('Goodberry', 86400, [nota('Diez bayas: cada una cura 1 PV y alimenta un día entero')]),
+  // Ocupa 2 × 2 casillas: 10 pies desde su borde son 15 desde su centro
+  'guardian of faith': {
+    2014: { ...GUARDIAN, soloAlEntrar: true },
+    2024: GUARDIAN,
+  },
   grease: { ...DERRIBA, dificil: 'todos' },
   'spike growth': { dificil: 'todos', soloAlEntrar: true, porPies: true, queda: null },
   'spirit guardians': { dificil: 'enemigos', queda: null },
