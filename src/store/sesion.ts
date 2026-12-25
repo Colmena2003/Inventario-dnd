@@ -27,6 +27,7 @@ import {
 import { abrirSala, crearSala } from './sincroTablas';
 import type { ReglasMesa } from '../domain/reglasMesa';
 import { abrirCanalMesa, CanalMesa } from './mesa';
+import { abrirVentanas, decirVentanas, oirVentanas } from './ventanas';
 
 
 /** Pone al día lo guardado con un modelo anterior y da ficha de biblioteca a los objetos que no la tengan. */
@@ -208,10 +209,23 @@ export function useSesion(): Sesion {
   const difundir = useCallback((t: Tirada) => {
     apuntarTirada(t);
     if (!t.privada) sala.current?.difundirTirada(t);
+    // A la otra ventana de este navegador (dos pantallas) no le llegan por el servidor las ocultas ni las de una campaña local
+    if (t.privada || !sala.current) decirVentanas({ que: 'tirada', t });
   }, [apuntarTirada]);
 
   // Tiradas ocultas de este navegador: son de la campaña abierta, no pasan a la siguiente
-  const [registroLocal, setRegistroLocal] = useState<LineaChat[]>([]);
+  const [registroLocal, setLineas] = useState<LineaChat[]>([]);
+  const registroVivo = useRef(registroLocal);
+  registroVivo.current = registroLocal;
+  /** Lo que cambia aquí, también en la otra ventana. */
+  const setRegistroLocal = useCallback((f: (l: LineaChat[]) => LineaChat[]) => {
+    const antes = registroVivo.current;
+    const l = f(antes);
+    registroVivo.current = l;
+    setLineas(l);
+    if (!l.length) decirVentanas({ que: 'vaciar-lineas' });
+    else for (const x of l) if (!antes.some((y) => y.id === x.id)) decirVentanas({ que: 'linea', l: x });
+  }, []);
 
   // Con cuentas, el rol de cada campaña lo guarda el servidor; localStorage queda como copia para abrir rápido
   const [cuentas, setCuentas] = useState<MiRol | null>(null);
@@ -291,7 +305,7 @@ export function useSesion(): Sesion {
     setActiva(c);
     setRolGuardado(leerRol(c.id));
     setTiradas([]);
-    setRegistroLocal([]);
+    setLineas([]);
     setErrorSync(null);
     // La sala ya ha dicho cómo está (puede abrir con acciones pendientes de la última vez)
     if (!s) setConexion('local');
@@ -390,6 +404,7 @@ export function useSesion(): Sesion {
       const r = leerRol(activa.id);
       if (r) guardarRol(s.codigo, r);
       borrarLocal(activa.id);
+      decirVentanas({ que: 'fuera', codigo: s.codigo });
       activar({ id: s.codigo, local: false }, null, s);
     } catch (err) {
       setErrorSync(`No se pudo compartir la campaña: ${(err as Error).message}`);
@@ -405,7 +420,7 @@ export function useSesion(): Sesion {
     sala.current = null;
     setActiva(null);
     setRolGuardado(null);
-    setRegistroLocal([]);
+    setLineas([]);
     setConexion('local');
     setErrorSync(null);
     setEstado(estadoVacio());
@@ -415,7 +430,11 @@ export function useSesion(): Sesion {
 
   const borrar = useCallback(async (c: CampanaActiva): Promise<string | null> => {
     if (!esDmEn(c.id)) return 'Solo el DM de la campaña puede borrarla';
-    if (activa?.id === c.id) salir();
+    if (activa?.id === c.id) {
+      // La otra ventana también la deja: si no, volvería a guardar la de este navegador
+      decirVentanas({ que: 'fuera' });
+      salir();
+    }
     try {
       if (c.local) borrarLocal(c.id);
       else { await borrarParty(c.id); olvidarConocida(c.id); }
@@ -445,15 +464,20 @@ export function useSesion(): Sesion {
   const rolVivo = useRef(rol);
   rolVivo.current = rol;
   const actor = actorDe(estado, rol);
-  const setRol = useCallback((r: Rol) => {
+  const ponerRol = useCallback((r: Rol) => {
     turnoRol.current++;
-    const antes = rolGuardado;
     setRolGuardado(r);
     // Las tiradas ocultas y los mensajes de este navegador eran del rol de antes (el DM que pasa a jugador para enseñar
     // la pantalla no debe dejarlas a la vista)
-    if (!igualRol(antes, r)) { setTiradas([]); setRegistroLocal([]); }
+    if (!igualRol(rolGuardado, r)) { setTiradas([]); setLineas([]); }
+  }, [rolGuardado]);
+  const setRol = useCallback((r: Rol) => {
+    const antes = rolGuardado;
+    ponerRol(r);
     if (!activa) return;
     guardarRol(activa.id, r);
+    // Quien está delante es la misma persona: su otra ventana cambia con esta
+    decirVentanas({ que: 'rol', rol: r });
     // Con cuentas lo confirma el servidor; si no lo deja (ser DM sin el permiso), se vuelve a lo de antes
     if (activa.local || !cuentas) return;
     const id = activa.id;
@@ -461,7 +485,7 @@ export function useSesion(): Sesion {
       if (!res || abiertaId.current !== id) return;
       if ('motivo' in res) {
         setRolGuardado(antes);
-        if (antes) guardarRol(id, antes);
+        if (antes) { guardarRol(id, antes); decirVentanas({ que: 'rol', rol: antes }); }
         avisarPermiso(res.motivo);
         return;
       }
@@ -472,7 +496,7 @@ export function useSesion(): Sesion {
       // Con la campaña en tablas, lo que se ve depende de quién eres: se vuelve a leer
       sala.current?.refrescar();
     });
-  }, [activa, cuentas, rolGuardado, traerPropiedad]);
+  }, [activa, cuentas, rolGuardado, ponerRol, traerPropiedad]);
 
   /** Tras cambiar algo de miembros en el servidor: se vuelve a leer y se avisa al resto para que lo lean. */
   const trasCambioMiembros = useCallback((motivo: string | null) => {
@@ -542,9 +566,22 @@ export function useSesion(): Sesion {
   }, []);
 
   const mandar = useCallback((a: Accion) => {
-    if (sala.current) sala.current.aplicar(a);
-    else setEstado((e) => probarAccion(e, a));
+    if (sala.current) { sala.current.aplicar(a); return; }
+    setEstado((e) => probarAccion(e, a));
+    decirVentanas({ que: 'accion', a });
   }, []);
+
+  // ── Dos pantallas: la otra ventana de este navegador con la misma campaña (ventanas.ts) ──
+  const idActiva = activa?.id;
+  useEffect(() => (idActiva ? abrirVentanas(idActiva) : undefined), [idActiva]);
+  useEffect(() => oirVentanas((a) => {
+    if (a.que === 'accion') { if (!sala.current) setEstado((e) => probarAccion(e, a.a)); }
+    else if (a.que === 'tirada') apuntarTirada(a.t);
+    else if (a.que === 'linea') setLineas((l) => (l.some((x) => x.id === a.l.id) ? l : [...l, a.l].slice(-50)));
+    else if (a.que === 'vaciar-lineas') setLineas([]);
+    else if (a.que === 'rol') ponerRol(a.rol);
+    else if (a.que === 'fuera') { if (a.codigo) void abrir({ id: a.codigo, local: false }); else salir(); }
+  }), [apuntarTirada, ponerRol, abrir, salir]);
 
   const enTablas = sala.current?.enTablas ?? false;
   const sync = useMemo<Sincronizacion>(

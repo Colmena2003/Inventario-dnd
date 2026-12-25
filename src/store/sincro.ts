@@ -38,8 +38,14 @@ export function leerCola(codigo: string): Accion[] {
   }
 }
 
-/** Guarda la cola (vacía: la borra). false si no cabe: siguen en memoria mientras la pestaña esté abierta. */
-export function guardarCola(codigo: string, cola: Accion[]): boolean {
+/**
+ * Guarda la cola (vacía: la borra). false si no cabe: siguen en memoria mientras la pestaña esté abierta. Con `mias`
+ * (los ids que ha llevado esta ventana), respeta las que haya apuntado otra ventana de este navegador: guardando solo
+ * las propias se borraban las suyas, y si se cerraba sin conexión se perdían.
+ */
+export function guardarCola(codigo: string, propias: Accion[], mias?: Set<string>): boolean {
+  propias.forEach((a) => mias?.add(a.id));
+  const cola = mias ? [...leerCola(codigo).filter((a) => !mias.has(a.id)), ...propias] : propias;
   try {
     if (cola.length) localStorage.setItem(PREFIJO_COLA + codigo, JSON.stringify(cola));
     else localStorage.removeItem(PREFIJO_COLA + codigo);
@@ -198,6 +204,8 @@ export interface SalaAbierta {
 export class Sala implements SalaAbierta {
   readonly enTablas = false;
   private pendientes: Accion[] = [];
+  /** Las acciones que han pasado por esta ventana (guardarCola). */
+  private mias = new Set<string>();
   private enviando = false;
   private ultimaVista: number;
   private canal?: RealtimeChannel;
@@ -231,6 +239,7 @@ export class Sala implements SalaAbierta {
     this.ultimaVista = version;
     // Lo que quedó sin enviar la última vez (recarga sin conexión) se envía ahora
     this.pendientes = leerCola(codigo);
+    this.pendientes.forEach((a) => this.mias.add(a.id));
     this.escuchar();
     document.addEventListener('visibilitychange', this.alVolver);
     window.addEventListener('online', this.alConectar);
@@ -287,7 +296,7 @@ export class Sala implements SalaAbierta {
   }
 
   private guardarPendientes() {
-    guardarCola(this.codigo, this.pendientes);
+    guardarCola(this.codigo, this.pendientes, this.mias);
   }
 
   cerrar() {

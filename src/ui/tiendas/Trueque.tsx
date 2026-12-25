@@ -17,6 +17,7 @@ import {
 } from '../../domain/tiendas';
 import type { Estado, Objeto, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
+import { useVentanaPrincipal } from '../../store/ventanas';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
@@ -468,14 +469,16 @@ export function AvisoTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
 export function SincronizarTrueques() {
   const { estado, rol, hacerTiendas } = useCofre();
   const esDm = rol?.tipo === 'dm';
+  // Con dos ventanas abiertas, solo una
+  const principal = useVentanaPrincipal();
   const sincronizado = useRef<Estado | null>(null);
   useEffect(() => {
-    if (!esDm || sincronizado.current === estado) return;
+    if (!esDm || !principal || sincronizado.current === estado) return;
     sincronizado.current = estado;
     if (sincronizarTrueques(estado, 0) !== estado || truequesPorCerrar(estado).length) hacerTiendas({ tipo: 'sincronizar-trueques' });
     // Día nuevo en el reloj: se reponen los artículos con reposición diaria
     const dia = leerReloj(segundosDe(estado)).dia;
     if (tocaReponer(estado.tiendas, dia)) hacerTiendas({ tipo: 'reponer-tiendas', dia });
-  }, [esDm, estado, hacerTiendas]);
+  }, [esDm, principal, estado, hacerTiendas]);
   return <></>;
 }

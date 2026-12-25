@@ -77,7 +77,11 @@ function aplicar(t: Tema) {
 }
 
 /** Se llama antes de pintar la app para que no se vea un instante el oro. */
-export const aplicarTemaGuardado = () => aplicar(leer());
+export const aplicarTemaGuardado = () => {
+  aplicar(leer());
+  // Con el cofre y el tablero en dos ventanas, el tema que se elige en una vale en la otra
+  window.addEventListener('storage', (e) => { if (e.key === CLAVE) aplicar(leer()); });
+};
 
 /** Id de la última novedad que este jugador ha abierto en el registro (vacío: ninguna). */
 function leerVisto() {

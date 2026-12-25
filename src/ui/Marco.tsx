@@ -21,6 +21,7 @@ import { useEditorPersonaje } from './editorPersonajeCtx';
 import { DOCUMENTO, useExportarIA } from './exportarIACtx';
 import { Reloj } from './Reloj';
 import { BotonesDeshacer } from './Deshacer';
+import { IconoDosPantallas, useDosPantallas } from './DosPantallas';
 import { useFiltros } from './filtrosCtx';
 import { ICONOS, UI } from './iconos';
 import { JUEGO } from './iconosJuego';
@@ -173,6 +174,7 @@ export function BotonSync({ onParty, sinTitulo = false }: { onParty: () => void;
 function Cajon({ activa, onPestana, onMesa, onCerrar, boton }: { activa: Pestana; onPestana: (p: Pestana) => void; onMesa: () => void; onCerrar: () => void; boton: RefObject<HTMLButtonElement> }) {
   const { estado } = useCofre();
   const sel = herramientasDe(estado);
+  const dos = useDosPantallas('cofre');
   const ref = useRef<HTMLElement>(null);
   useCerrarFuera(ref, true, onCerrar, boton);
   useEffect(() => { ref.current?.querySelector<HTMLButtonElement>('[aria-current="page"], button')?.focus(); }, []);
@@ -202,6 +204,12 @@ function Cajon({ activa, onPestana, onMesa, onCerrar, boton }: { activa: Pestana
           <span className="dot"><Icono d={UI.tablero} /></span>
           <span className="cajon-txt"><b>Tablero virtual</b><small>Mapas, fichas y combate</small></span>
           <Icono d={UI.flecha} size={16} style={{ transform: 'rotate(-90deg)' }} />
+        </button>
+      )}
+      {sel.tablero && dos.cabe && (
+        <button type="button" className="cajon-mesa dos" onClick={() => { onCerrar(); dos.alternar(); }}>
+          <span className="dot"><IconoDosPantallas size={19} /></span>
+          <span className="cajon-txt"><b>{dos.texto}</b><small>{dos.detalle}</small></span>
         </button>
       )}
     </nav>

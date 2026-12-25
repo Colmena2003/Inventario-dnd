@@ -16,13 +16,24 @@ export const RITMOS_DADOS: { id: RitmoDados; texto: string; ayuda: string }[] = 
   { id: 'rapido', texto: 'Rápido', ayuda: 'Ruedan el doble de deprisa y el resultado se quita antes' },
   { id: 'sin', texto: 'Al momento', ayuda: 'Sin dados: sale el resultado directamente' },
 ];
-let ritmo: RitmoDados = (() => {
+const leerRitmo = (): RitmoDados => {
   try { const x = localStorage.getItem(CLAVE_RITMO); return RITMOS_DADOS.some((r) => r.id === x) ? (x as RitmoDados) : 'normal'; } catch { return 'normal'; }
-})();
+};
+let ritmo = leerRitmo();
 
 let animaciones = leerBooleano(CLAVE_ANIMACIONES, true);
 const oyentes = new Set<() => void>();
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
+
+// Se cambia en una ventana y vale en la otra (jugar en dos pantallas)
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === CLAVE_RITMO) ritmo = leerRitmo();
+    else if (e.key === CLAVE_ANIMACIONES) animaciones = leerBooleano(CLAVE_ANIMACIONES, true);
+    else return;
+    oyentes.forEach((f) => f());
+  });
+}
 
 /** Lo deprisa que caen los dados en este navegador. */
 export const ritmoDados = () => ritmo;

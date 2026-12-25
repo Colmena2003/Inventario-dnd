@@ -200,6 +200,25 @@ describe('Sala', () => {
     s2.cerrar();
   });
 
+  it('dos ventanas del mismo navegador no se borran una a otra lo que tienen sin enviar (dos pantallas)', async () => {
+    const mesa = await abrir(), cofre = await abrir();
+    t.fallar(true);
+    mesa.aplicar(op(suma(4)));
+    cofre.aplicar(op(suma(1)));
+    const cola = () => JSON.parse(almacenLocal.getItem('cofre:pendientes:ABC') ?? '[]') as unknown[];
+    expect(cola()).toHaveLength(2);
+    // Se cierra el tablero sin conexión: lo suyo sigue a salvo aunque el cofre guarde lo propio
+    mesa.cerrar();
+    t.fallar(false);
+    await esperarQue(() => n(t.fila.estado) === 1 && !cofre.porEnviar);
+    expect(cola()).toHaveLength(1);
+    cofre.cerrar();
+    const despues = await abrir();
+    await esperarQue(() => n(t.fila.estado) === 5 && !despues.porEnviar);
+    expect(almacenLocal.getItem('cofre:pendientes:ABC')).toBeNull();
+    despues.cerrar();
+  }, 15000);
+
   it('un cambio que el servidor rechaza se descarta con su motivo, sin reintentar sin fin ni perder los demás', async () => {
     const motivos: (true | string)[] = [];
     const s = await abrir((_e, _c, d) => { if (d) motivos.push(d); });

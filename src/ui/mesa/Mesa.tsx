@@ -14,6 +14,7 @@ import { BotonConfiguracion } from '../Configuracion';
 import { Pnj } from '../Pnj';
 import { Cofres } from '../Cofres';
 import { abrirBuscador } from '../BuscadorRapido';
+import { IconoDosPantallas, useDosPantallas } from '../DosPantallas';
 import { Estadisticas } from '../Estadisticas';
 import { UI } from '../iconos';
 import { ICONOS, JUEGO } from '../iconosJuego';
@@ -61,6 +62,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
   const esDm = rol?.tipo === 'dm';
   const [herr, setHerr] = useState<HerramientaMesa>('tablero');
   const [busqueda, setBusqueda] = useState('');
+  const dos = useDosPantallas('mesa');
   const visibles = HERRAMIENTAS_MESA.filter((h) => (!h.soloDm || esDm) && (!h.herramienta || sel[h.herramienta]));
   const actual = visibles.find((h) => h.id === herr) ?? visibles[0];
   const elegir = (h: HerramientaMesa) => { setHerr(h); setBusqueda(''); };
@@ -86,6 +88,11 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
         <span className="mesa-ic-item"><BotonesDeshacer atajos={false} /></span>
         <ItemIcono tip={`${textoReloj(estado.party.calendario, segundosDe(estado))}${esDm ? ' · cambiar la hora' : ''}`}><Reloj sinTitulo /></ItemIcono>
         <ItemIcono tip={`Campaña: ${estado.party.nombre} · ${sync.codigo ?? 'solo en este navegador'}`}><BotonSync onParty={onParty} sinTitulo /></ItemIcono>
+        {dos.cabe && (
+          <ItemIcono tip={dos.texto} detalle={dos.detalle}>
+            <button type="button" className={`mesa-boton ${dos.partida ? 'on' : ''}`} aria-label={dos.texto} onClick={dos.alternar}><IconoDosPantallas /></button>
+          </ItemIcono>
+        )}
         <ItemIcono tip="Ajustes y novedades" className="ajustes"><BotonConfiguracion sinTitulo /></ItemIcono>
       </>
     );
