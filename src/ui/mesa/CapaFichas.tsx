@@ -894,7 +894,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const ponerCriaturas = () => {
     const p = pendiente;
     if (!p || !escenaId) return;
-    const prep = prepararInstancias(estado, p.criaturaId, p.cuantas, { idBase: nuevoId('inst'), ahora: Date.now(), oculta: p.escondidas });
+    const prep = prepararInstancias(estado, p.criaturaId, p.cuantas, { idBase: nuevoId('inst'), ahora: Date.now(), oculta: p.escondidas, desconocida: true });
     if (!prep.ok) { avisar(prep.motivo, true); return; }
     const conNuevas = { ...estado, instancias: [...(estado.instancias ?? []), ...prep.instancias] };
     const ocupadas = vistas.map((v) => ({ x: v.ficha.x, y: v.ficha.y, ancho: v.ancho, alto: v.alto }));

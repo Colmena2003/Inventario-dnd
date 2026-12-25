@@ -43,10 +43,11 @@ export const instanciasDe = (e: Estado, criaturaId: string) => (e.instancias ?? 
 
 /**
  * Prepara `cantidad` instancias de una criatura, numeradas tras las que ya haya («Goblin 3» si ya hay dos). Los ids
- * salen de `idBase` (el id de la acción), así que prepararlas dos veces con el mismo da las mismas.
+ * salen de `idBase` (el id de la acción), así que prepararlas dos veces con el mismo da las mismas. Con `desconocida`,
+ * salen con el nombre escondido («Criatura desconocida N», más abajo): así las pone el Máster en el mapa, y las revela él.
  */
 export function prepararInstancias(
-  e: Estado, criaturaId: string, cantidad: number, o: { modo?: ModoPv; idBase: string; ahora?: number; oculta?: boolean; generar?: (caras: number) => number },
+  e: Estado, criaturaId: string, cantidad: number, o: { modo?: ModoPv; idBase: string; ahora?: number; oculta?: boolean; desconocida?: boolean; generar?: (caras: number) => number },
 ): { ok: true; instancias: Instancia[] } | { ok: false; motivo: string } {
   const c = (e.bestiario ?? []).find((x) => x.id === criaturaId);
   if (!c) return { ok: false, motivo: 'Esa criatura ya no está en el bestiario' };
@@ -56,11 +57,13 @@ export function prepararInstancias(
   if (n > INSTANCIAS_MAX) return { ok: false, motivo: `Como mucho ${INSTANCIAS_MAX} de golpe` };
   const ultimo = Math.max(0, ...instanciasDe(e, criaturaId).map((i) => i.numero ?? 0));
   const ahora = o.ahora ?? Date.now();
+  const libres = o.desconocida ? numerosLibres(e, n) : [];
   const instancias = Array.from({ length: n }, (_, k): Instancia => {
     const pv = pvDePlantilla(c, o.modo ?? 'media', o.generar);
     return {
       id: `${o.idBase}:${k}`, criaturaId, nombre: `${c.nombre} ${ultimo + k + 1}`, numero: ultimo + k + 1,
       pvActual: pv, pvMax: pv, condiciones: [], creada: ahora, ...(o.oculta ? { oculta: true } : {}),
+      ...(o.desconocida ? { nombre: `${NOMBRE_DESCONOCIDA} ${libres[k]}`, desconocida: libres[k] } : {}),
     };
   });
   return { ok: true, instancias };
@@ -134,10 +137,16 @@ export function camposNombreOculto(e: Estado, id: string, ocultar: boolean): Cam
     return nombre ? { nombre, desconocida: null } : null;
   }
   if (!nombreRevelado(e, i)) return null;
-  const usados = new Set((e.instancias ?? []).map((x) => x.desconocida).filter(Boolean));
-  let n = 1;
-  while (usados.has(n)) n++;
+  const [n] = numerosLibres(e, 1);
   return { nombre: `${NOMBRE_DESCONOCIDA} ${n}`, desconocida: n };
+}
+
+/** Los `cuantos` primeros números de «Criatura desconocida N» que no lleva ya ninguna. */
+function numerosLibres(e: Estado, cuantos: number): number[] {
+  const usados = new Set((e.instancias ?? []).map((x) => x.desconocida).filter(Boolean));
+  const r: number[] = [];
+  for (let n = 1; r.length < cuantos; n++) if (!usados.has(n)) r.push(n);
+  return r;
 }
 
 /** Las derrotadas (a 0 PV) salen del combate; cuentan como abatidas en el bestiario. */

@@ -59,7 +59,9 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **2026-12-25 · Criatura desconocida.** Menú de la ficha (Máster): «Esconder su nombre» / «Revelar su nombre». La instancia pasa a llamarse
   «Criatura desconocida N» (`camposNombreOculto`, `encuentro.ts`; campo `desconocida` con su N) y ese nombre sale solo en el mapa, la iniciativa, el chat y la barra.
   No se guarda el de verdad: al revelar vuelve el de su plantilla con su `numero` (`nombreRevelado`), así que no hace falta esconder un campo en el servidor.
-  El Máster ve el nombre real en la placa, a trazos (`FichaVista.nombreReal`). Duplicar una desconocida da otra. Prueba: `criaturaDesconocida.test.ts`. Sin SQL.
+  El Máster ve el nombre real en la placa, a trazos (`FichaVista.nombreReal`). Duplicar una desconocida da otra.
+  **Por defecto, escondidas** (decisión de la dueña): las que el Máster suelta en el mapa y las de un encuentro guardado salen ya desconocidas
+  (`prepararInstancias(…, { desconocida: true })`); las invocaciones de los jugadores, no. Un encuentro guardado con nombre propio lo conserva. Prueba: `criaturaDesconocida.test.ts`. Sin SQL.
   Queda: los jugadores aún pueden cruzarla con el bestiario mirando los datos del navegador, como hasta ahora con las demás.
 - **2026-12-25 · Ronda 62: Dispel Magic, Remove Curse y rasgos que solo dejaban texto.** `disipar.ts`: los dos conjuros gastaban el espacio y no hacían nada. Ahora se marca a uno y se acaban los conjuros que lleva
   (`conjurosSobre`): solos hasta el nivel 3 o el del espacio, y los demás con su prueba contra 10 + nivel. Solo en él: a los demás les sigue. El nivel sale de la tarjeta del registro o de la ficha de quien lo

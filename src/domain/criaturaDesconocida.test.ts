@@ -92,6 +92,18 @@ describe('criatura desconocida', () => {
     expect(camposNombreOculto(sinBestiario, 'i:1', true)).toBeNull();
   });
 
+  it('las que pone el Máster salen ya desconocidas, cada una con su número, y se revelan con el suyo', () => {
+    let e = cambiarNombre(preparada(), 'i:1', true); // ya hay una «Criatura desconocida 1»
+    const p = prepararInstancias(e, 'lobo', 2, { idBase: 'n', ahora: 2000, desconocida: true });
+    if (!p.ok) throw new Error(p.motivo);
+    expect(p.instancias.map((i) => i.nombre)).toEqual(['Criatura desconocida 2', 'Criatura desconocida 3']);
+    e = hacer(e, { tipo: 'crear-instancias', instancias: p.instancias });
+    expect(actorDe(cambiarNombre(e, 'n:1', false), 'n:1')!.nombre).toBe('Lobo 5');
+    // Sin pedirlo (las invocaciones de un jugador), con su nombre de siempre
+    const q = prepararInstancias(e, 'lobo', 1, { idBase: 'm', ahora: 2000 });
+    expect(q.ok && q.instancias[0].nombre).toBe('Lobo 6');
+  });
+
   it('un número de desconocida que no es entero no se acepta', () => {
     expect(() => hacer(preparada(), { tipo: 'editar-instancia', instanciaId: 'i:0', campos: { desconocida: 1.5 } })).toThrow(/entero/);
   });
