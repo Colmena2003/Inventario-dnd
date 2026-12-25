@@ -11,7 +11,8 @@ import { tirarEfecto } from '../../domain/efectosAtaque';
 import { extrasOfrecidos } from '../../domain/furtivo';
 import { primerNombre } from '../../domain/reglas';
 import { pasosPendientes, propuestasPendientes, type Paso } from '../../domain/siguePaso';
-import type { EntradaRegistro, Estado } from '../../domain/tipos';
+import type { AtaqueArma } from '../../domain/hoja';
+import type { EntradaRegistro, Estado, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { BotonesAplicar } from '../Aplicar';
 import { useChat } from '../chatCtx';
@@ -21,7 +22,7 @@ import { armasOportunidad, ataquesOportunidad, oportunidadesPendientes, type Opo
 import { useAvisar } from '../avisos';
 import { useAccionesCriatura } from './accionesCriatura';
 import { lanzadoAqui } from '../../store/ataquesPropios';
-import { useAtaqueOportunidad } from './apuntarMesa';
+import { useAtaqueMesa, useAtaqueOportunidad } from './apuntarMesa';
 
 const nombres = (e: Estado, ids: readonly string[] | undefined) =>
   (ids ?? []).map((id) => { const n = actorDe(e, id)?.nombre; return n && e.personajes.some((p) => p.id === id) ? primerNombre(n) : n; }).filter(Boolean).join(', ');
@@ -136,9 +137,35 @@ export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clav
       </Tarjeta>
     );
   }
+  if (x.paso === 'otro') return <TarjetaOtro x={x} onQuitar={quitar} />;
   return (
     <Tarjeta titulo={`${total(x.dano.tirada)} de daño${quien ? ` a ${quien}` : ''}`} que={nombre} onQuitar={quitar}>
       <BotonesAplicar t={x.dano.tirada} respondeA={x.dano.id} objetivos={x.ataque.objetivos} />
+    </Tarjeta>
+  );
+}
+
+/** El segundo golpe que regala el que acaba de dar (Cleave, Horde Breaker): un botón por cada uno que tenga al lado. */
+function TarjetaOtro({ x, onQuitar }: { x: Extract<Paso, { paso: 'otro' }>; onQuitar: () => void }) {
+  const { estado } = useCofre();
+  // El arma entera, aunque el primero fuera ya el golpe sin modificador de Cleave
+  const ref = x.ataque.ataque && ataqueDeRef(estado, { ...x.ataque.ataque, sinMod: undefined });
+  return ref ? <BotonesOtro x={x} p={ref.p} a={ref.a} onQuitar={onQuitar} /> : null;
+}
+
+function BotonesOtro({ x, p, a, onQuitar }: { x: Extract<Paso, { paso: 'otro' }>; p: Personaje; a: AtaqueArma; onQuitar: () => void }) {
+  const { estado } = useCofre();
+  const { otro } = useAtaqueMesa(p);
+  return (
+    <Tarjeta titulo={x.otros.map((o) => o.nombre).join(' o ')} que={`Otro ataque con ${a.objeto.nombre}, sin gastar nada`} onQuitar={onQuitar}>
+      {x.otros.flatMap((o) => o.objetivos.slice(0, 4).map((id, i) => {
+        const nombre = nombres(estado, [id]);
+        return (
+          <button key={`${o.cual}:${id}`} type="button" className={i ? 'btn sec peq' : 'btn-oro'} title={`${o.nombre}: atacar también a ${nombre}`} onClick={() => { onQuitar(); otro(a, o.cual, id); }}>
+            {x.otros.length > 1 ? `${o.nombre}: ${nombre}` : `Atacar a ${nombre}`}
+          </button>
+        );
+      }))}
     </Tarjeta>
   );
 }

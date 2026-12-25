@@ -74,7 +74,8 @@ export function maestriaDeArma(p: Pick<Personaje, 'habilidades'>, o: Pick<Objeto
 /**
  * El efecto de una maestría en la tarjeta del ataque (efectosAtaque.ts), con lo que se puede calcular ya: la CD de
  * Topple (8 + el modificador del ataque + competencia) y el daño de Graze (el modificador del ataque, del tipo del
- * arma). Push lleva su empuje (empuje.ts: la Mesa enseña adónde y el Máster lo aplica); Cleave va como texto.
+ * arma). Push lleva su empuje (empuje.ts: la Mesa enseña adónde y el Máster lo aplica); el segundo golpe de Cleave lo ofrece la Mesa
+ * (otroAtaque.ts).
  */
 export function efectoMaestria(prop: PropiedadMaestria, c: { mod: number; competencia: number; tipoDano?: string }): EfectoAtaque | null {
   const base = { id: `maestria-${prop.toLowerCase()}`, nombre: `Maestría: ${prop}` };

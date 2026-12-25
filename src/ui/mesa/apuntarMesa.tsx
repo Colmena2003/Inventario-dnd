@@ -18,7 +18,7 @@ import type { AtaqueArma } from '../../domain/hoja';
 import { hostiles } from '../../domain/movimiento';
 import { contraCa } from '../../domain/objetivos';
 import { reaccionesCriatura, reaccionesDe, sirveReaccionCriatura } from '../../domain/reacciones';
-import type { EntradaRegistro, Estado, Personaje } from '../../domain/tipos';
+import type { EntradaRegistro, Estado, OtroAtaque, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { marcarObjetivo, objetivosActuales, useObjetivos } from '../../store/objetivo';
 import { ataqueLanzado, porResolver, resolverAtaquesCon } from '../../store/ataquesPropios';
@@ -195,7 +195,7 @@ export function useAtaqueMesa(p: Personaje) {
 
   /** El arma con el rango de crítico que le dé su marca en ese objetivo (Maldición del filo: 19–20). */
   const conCritico = (e: Estado, a: AtaqueArma, id: string): AtaqueArma => ({ ...a, critico: Math.min(a.critico, criticoContra(e, p.id, id)) });
-  const lanzar = (a: AtaqueArma, modo: Modo | null | undefined, escenaId: string, objetivoId: string) => {
+  const lanzar = (a: AtaqueArma, modo: Modo | null | undefined, escenaId: string, objetivoId: string, otro?: OtroAtaque) => {
     const e = vivo.current;
     const ap = apuntarArma(e, escenaId, p.id, objetivoId, a.alcancePies, a.objeto.nombre);
     if (ap?.motivoNo) { avisar(ap.motivoNo, true); return; }
@@ -206,7 +206,7 @@ export function useAtaqueMesa(p: Personaje) {
       objetivos: [objetivoId], ...(cob ? { cobertura: { [objetivoId]: cob } } : {}), ...(motivos ? { nota: motivos } : {}), ...(ap?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(ap?.ayuda ? { ayuda: ap.ayuda } : {}),
       // Lanzada desde lejos no es cuerpo a cuerpo: el golpe no letal no vale
       ...(ap && ap.pies > (a.alcancePies?.cuerpo ?? 0) && a.alcancePies ? { noLetal: undefined } : {}),
-    })
+    }, otro)
       .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };
 
@@ -257,7 +257,13 @@ export function useAtaqueMesa(p: Personaje) {
     return pr ? { titular: `${pr} de acertar`, lineas } : { lineas };
   };
 
-  return { atacar, fichaContra };
+  /** El segundo golpe de Cleave o de Horde Breaker, a quien se haya elegido en su tarjeta. */
+  const otro = (a: AtaqueArma, cual: OtroAtaque, objetivoId: string) => {
+    const escenaId = escenaDe(vivo.current, p.id)?.id;
+    if (escenaId) lanzar(cual === 'cleave' ? { ...a, alcancePies: { cuerpo: a.alcancePies?.cuerpo ?? 5 } } : a, undefined, escenaId, objetivoId, cual);
+  };
+
+  return { atacar, fichaContra, otro };
 }
 
 /**
@@ -272,7 +278,7 @@ export function useAtaqueOportunidad() {
     const nota = textoContra(c);
     void arma.atacar(p, { ...a, critico: Math.min(a.critico, criticoContra(estado, p.id, objetivoId)) }, modoConMapa(undefined, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte({ vent: c.vent, motivos: c.desv })), {
       objetivos: [objetivoId], ...(nota ? { nota } : {}), ...(c.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(c.ayuda ? { ayuda: c.ayuda } : {}),
-    }, true)
+    }, 'reaccion')
       .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };
 }
