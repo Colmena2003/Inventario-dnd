@@ -266,9 +266,9 @@ export function FichaEntrada({ x, hijos, tabla }: { x: EntradaRaza | EntradaTras
   const suma = x.modificadores.filter((m) => m.objetivo !== 'nota').map(describirMod);
   // Los aumentos que se eligen (semielfo, trasfondos de 2024) no están en los modificadores fijos: se anuncian aparte
   if (x.categoria !== 'dote' && x.eleccion) {
-    const { opciones, puntos, maxCada } = x.eleccion;
+    const { opciones, puntos, maxCada, enUna } = x.eleccion;
     const entre = opciones.length === 6 ? 'cualquier característica' : opciones.map((c) => ABREV_CAR[c]).join(', ');
-    suma.push(puntos === 3 && maxCada === 2 ? `Aumento de característica: +2 y +1, o +1 en tres, entre ${entre}` : `Aumento de característica: ${puntos} ${puntos === 1 ? 'punto' : 'puntos'} entre ${entre}`);
+    suma.push(enUna ? `Aumento de característica: +${puntos} a una, entre ${entre}` : puntos === 3 && maxCada === 2 ? `Aumento de característica: +2 y +1, o +1 en tres, entre ${entre}` : `Aumento de característica: ${puntos} ${puntos === 1 ? 'punto' : 'puntos'} entre ${entre}`);
   }
   const notas = x.modificadores.filter((m) => m.objetivo === 'nota' && m.texto).map((m) => m.texto!);
   return (

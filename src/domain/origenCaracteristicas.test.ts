@@ -8,7 +8,7 @@ import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
 import { estadoInicial } from '../data/semilla';
 import { CARACTERISTICAS } from './catalogo';
-import type { EntradaCompendio } from './compendio';
+import { modsDeEleccion, type EntradaCompendio } from './compendio';
 import { baseDeMetodo, borradorVacio, conEdicion, origenDe, pendientes, puntuaciones, vistaPrevia, type Borrador, type MetodoCaracteristicas } from './creador';
 import { hoja } from './hoja';
 import { bonosDeOrigen, guardarReparto, motivoReparto, ponerReparto } from './origenCaracteristicas';
@@ -150,5 +150,23 @@ describe('aumentos de origen', () => {
     // Trasfondo de 2024 con solo medio reparto: lo puesto ya cuenta
     const t = { ...conMetodo(bor24(), 'estandar'), trasfondo: { reparto: { int: 2 } } };
     expect(car(t, c24).int.total - puntuaciones(t).int).toBe(2);
+  });
+});
+
+describe('El +2 que va entero a una característica (2014)', () => {
+  // [TCE] Custom Lineage: «One ability score of your choice increases by 2.»
+  // [SCAG] Tiefling variant: «Your Intelligence score increases by 1, and your Charisma score increases by 2» (o Dexterity, la de Winged… como el salvaje)
+  it('Custom Lineage y los tieflings variantes no dejan +1/+1', () => {
+    for (const nombre of ['Custom Lineage (Darkvision)', 'Custom Lineage (Skill Proficiency)', 'Tiefling (Variant; Infernal Legacy)', 'Tiefling (Variant; Winged)']) {
+      const r = origenDe(bor14(nombre), c14).reparto!;
+      expect(r.texto, nombre).toBe('+2 en una');
+      expect(ponerReparto({ ...r, valor: { car: 1 } }, 'des', 1), nombre).toBeNull();
+      expect(ponerReparto(r, 'car', 2), nombre).toEqual({ car: 2 });
+      expect(() => modsDeEleccion(c14.razas.find((x) => x.nombre === nombre)!.eleccion!, { car: 1, des: 1 }), nombre).toThrow();
+    }
+  });
+  it('el semielfo sigue repartiendo +1 en dos distintas', () => {
+    const r = origenDe(bor14('Half-Elf'), c14).reparto!;
+    expect(ponerReparto({ ...r, valor: { fue: 1 } }, 'des', 1)).toEqual({ fue: 1, des: 1 });
   });
 });

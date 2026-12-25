@@ -259,7 +259,7 @@ export const origenDe = (b: Borrador, cat: Catalogo): OrigenCar => {
 };
 
 /** La elección con un reparto de características válido de relleno: así se comprueba el resto (habilidades) sin que el reparto, que se hace en Características, lo tape. */
-const sinReparto = (x: { eleccion?: { puntos: number; opciones: Caracteristica[]; maxCada?: number } } | undefined, e: Eleccion | undefined): Eleccion | undefined =>
+const sinReparto = (x: { eleccion?: { puntos: number; opciones: Caracteristica[]; maxCada?: number; enUna?: boolean } } | undefined, e: Eleccion | undefined): Eleccion | undefined =>
   x?.eleccion ? { ...e, reparto: repartoRelleno(x.eleccion) } : e;
 
 const motivo = (f: () => unknown): string | null => { try { f(); return null; } catch (err) { return (err as Error).message; } };
@@ -538,7 +538,7 @@ function rasgoParcial(x: EntradaRaza | EntradaTrasfondo | EntradaDote, id: strin
   const h = rasgoDeEntrada({ ...x, eleccion: undefined, eligeHabilidades: undefined, ...('eligeResistencia' in x ? { eligeResistencia: undefined } : {}), ...('eligeOpcion' in x ? { eligeOpcion: undefined } : {}) } as typeof x, id);
   const el = x.eleccion;
   const puestos = Object.entries(eleccion?.reparto ?? {}).filter(([k, n]) => !!el && el.opciones.includes(k as Caracteristica) && n > 0 && Number.isInteger(n) && n <= (el.maxCada ?? el.puntos)) as [Caracteristica, number][];
-  const cabe = !!el && puestos.reduce((t, [, n]) => t + n, 0) <= el.puntos;
+  const cabe = !!el && puestos.reduce((t, [, n]) => t + n, 0) <= el.puntos && !(el.enUna && puestos.length > 1);
   const propios: Modificador[] = cabe ? puestos.map(([k, n]) => ({ objetivo: `car:${k}` as Modificador['objetivo'], valor: n, hasta: el!.hasta ?? 20 })) : [];
   return { ...h, modificadores: [...(h.modificadores ?? []), ...propios] };
 }
