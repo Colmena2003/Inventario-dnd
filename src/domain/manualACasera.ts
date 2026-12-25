@@ -42,7 +42,7 @@ function magiaDe(x: EntradaClase): MagiaCasera | undefined {
 export function claseDesdeManual(x: EntradaClase, id: Azar): ClaseCasera {
   const c = x.competencias, magia = magiaDe(x), pide = requisitoCrudo(x.ingles), sinArmadura = datosClase(x.nombre)?.sinArmadura;
   return {
-    id: `${PREFIJO_CASERA}${id()}`, nombre: '', modo: 'entera', copiaDe: x.id, cuentaComo: x.nombre, ...(x.iconoUrl ? { iconoUrl: x.iconoUrl } : {}),
+    id: `${PREFIJO_CASERA}${id()}`, nombre: '', modo: 'entera', copiaDe: x.id, cuentaComo: x.nombre, equipoComo: x.ingles, ...(x.iconoUrl ? { iconoUrl: x.iconoUrl } : {}),
     dadoGolpe: x.dadoGolpe as ClaseCasera['dadoGolpe'], principal: x.principal, salvaciones: [...x.salvaciones],
     competencias: { armaduras: [...(c?.armaduras ?? [])], armas: [...(c?.armas ?? [])], herramientas: [...(c?.herramientas ?? [])], habilidades: { elige: c?.habilidades.elige ?? 0, de: [...(c?.habilidades.de ?? [])] } },
     ...(pide ? { multiclase: { cars: [...pide.cars], ...(pide.cualquiera ? { cualquiera: true } : {}), minimo: 13, competencias: competenciasMulticlase(x, x.version).texto } } : {}),

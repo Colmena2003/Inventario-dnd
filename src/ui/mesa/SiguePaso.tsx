@@ -5,7 +5,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { actorDe } from '../../domain/actor';
 import type { Aplicacion } from '../../domain/aplicar';
-import { QUIEN_DM, total } from '../../domain/dados';
+import { tiradaDano } from '../../domain/ataques';
+import { formula, QUIEN_DM, total } from '../../domain/dados';
+import { extrasOfrecidos } from '../../domain/furtivo';
 import { primerNombre } from '../../domain/reglas';
 import { pasosPendientes, propuestasPendientes, type Paso } from '../../domain/siguePaso';
 import type { EntradaRegistro, Estado } from '../../domain/tipos';
@@ -58,6 +60,8 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
   const tirarSiguiente = useTirarSiguiente();
   const chat = useChat();
   const [tirando, setTirando] = useState(false);
+  // Los daños que solo cuentan si toca (una vez por turno, Ataque furtivo…), marcados para este golpe
+  const [suma, setSuma] = useState<readonly number[]>([]);
   // Si los dados no llegan al registro (sin red), el botón vuelve
   useEffect(() => { if (!tirando) return; const t = setTimeout(() => setTirando(false), 16_000); return () => clearTimeout(t); }, [tirando]);
   const quitar = () => onQuitar(`${x.id}:${x.paso}`);
@@ -89,12 +93,20 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
     const ref = x.ataque.ataque && ataqueDeRef(estado, x.ataque.ataque);
     const sig = x.ataque.siguiente;
     if (!ref && !sig) return null;
-    const tirar = () => { if (ref ? arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id }) : tirarSiguiente(x.ataque, x.critico)) setTirando(true); };
+    const extras = ref ? extrasOfrecidos(estado, ref.a, { atacanteId: ref.p.id, objetivoId: x.ataque.objetivos?.[0], modo: x.ataque.tirada.modo }) : [];
+    const van = extras.filter((y) => suma.includes(y.i)).map((y) => y.i);
+    const conExtras = ref && van.length ? tiradaDano(ref.a, { condicionales: van }) : null;
+    const dados = conExtras ? formula(conExtras.seleccion, conExtras.modificador).replace(/\s+/g, '') : ref ? ref.a.dano : formulaSiguiente(estado, sig!, false);
+    const tirar = () => { if (ref ? arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id, ...(van.length ? { condicionales: van } : {}) }) : tirarSiguiente(x.ataque, x.critico)) setTirando(true); };
     return (
       <Tarjeta titulo={x.critico ? '¡Crítico!' : quien ? `Das a ${quien}` : 'Impacta'} que={nombre} onQuitar={quitar}>
         <button type="button" className="btn-oro" disabled={tirando} onClick={tirar}>
-          {tirando ? 'Tirando…' : x.critico ? 'Tirar daño crítico' : `Tirar daño · ${ref ? ref.a.dano : formulaSiguiente(estado, sig!, false)}`}
+          {tirando ? 'Tirando…' : x.critico ? 'Tirar daño crítico' : `Tirar daño · ${dados}`}
         </button>
+        {!tirando && extras.map((y) => (
+          <button key={y.i} type="button" className={`btn sec peq sigue-extra ${suma.includes(y.i) ? 'on' : ''}`} aria-pressed={suma.includes(y.i)} title={`${y.origen}: ${y.cuando}`}
+            onClick={() => setSuma((l) => (l.includes(y.i) ? l.filter((z) => z !== y.i) : [...l, y.i]))}>+ {y.texto}<small>{y.origen}</small></button>
+        ))}
       </Tarjeta>
     );
   }

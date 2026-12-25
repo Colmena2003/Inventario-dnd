@@ -13,9 +13,8 @@ import {
   carasDe, CASEROS, crearTirada, critico, criticoDe, descartados, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, parsearFormula, partesDe, QUIEN_DM, textoRango, total,
   type DadoEstandar, type ParteResuelta, type Seleccion, type TipoDado, type Tirada,
 } from '../domain/dados';
-import { extrasCondicionales, tiradaDano, tiradaDeValor } from '../domain/ataques';
-import { motivoFurtivo } from '../domain/furtivo';
-import { CONDICION_FURTIVO } from '../domain/pasivasClase';
+import { tiradaDano, tiradaDeValor } from '../domain/ataques';
+import { extrasOfrecidos } from '../domain/furtivo';
 import { HABILIDADES, NOMBRE_HAB } from '../domain/catalogo';
 import { hoja } from '../domain/hoja';
 import {
@@ -541,9 +540,11 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const atq = l.ataque ? ataqueDeRef(estado, l.ataque)?.a : undefined;
   const sinDados = !!atq && /^\d+$/.test(atq.dado) && !atq.extras.length;
   // Ataque furtivo (furtivo.ts): si el arma lo admite y se cumple la condición, un botón más con sus dados
-  const condicionales = atq ? extrasCondicionales(atq) : [];
-  const iFurtivo = condicionales.findIndex((x) => x.condicion === CONDICION_FURTIVO);
-  const porQueFurtivo = iFurtivo >= 0 ? motivoFurtivo(estado, l.quien, l.objetivos?.[0], t.modo) : null;
+  const ofrecidos = atq ? extrasOfrecidos(estado, atq, { atacanteId: l.quien, objetivoId: l.objetivos?.[0], modo: t.modo }) : [];
+  const furtivo = ofrecidos.find((x) => x.furtivo), otros = ofrecidos.filter((x) => !x.furtivo);
+  // Los demás daños que solo cuentan si toca (una vez por turno, contra no muertos…): se marcan antes de tirar
+  const [suma, setSuma] = useState<readonly number[]>([]);
+  const van = otros.filter((x) => suma.includes(x.i)).map((x) => x.i);
   // Castigo divino: tras un golpe cuerpo a cuerpo, su ventana (gasta el espacio) sale desde la tarjeta, con el crítico ya puesto
   const pjAtaque = l.ataque ? ataqueDeRef(estado, l.ataque)?.p : undefined;
   const castigo = atq?.ranura === 'cuerpoACuerpo' && pjAtaque ? (pjAtaque.habilidades ?? []).find((h) => recetaDe(estado, pjAtaque, h)?.id === 'castigo') : undefined;
@@ -609,15 +610,19 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <p className="tj-nota">Ha fallado: no hay daño que tirar.</p>
       ) : (
         <div className="tj-botones">
-          <BotonDano nombre={titulo} formulaTxt={formulaBoton(esCrit && !sinDados)} critico={esCrit && !sinDados} tirando={tirando} onClick={() => tirarDano(esCrit)} />
-          {!esCrit && !tirando && !sinDados && <button type="button" className="tj-boton sec" title={`Daño de crítico: ${formulaBoton(true)}`} onClick={() => tirarDano(true)}>Crítico</button>}
+          <BotonDano nombre={titulo} formulaTxt={formulaBoton(esCrit && !sinDados, van)} critico={esCrit && !sinDados} tirando={tirando} onClick={() => tirarDano(esCrit, van)} />
+          {!esCrit && !tirando && !sinDados && <button type="button" className="tj-boton sec" title={`Daño de crítico: ${formulaBoton(true, van)}`} onClick={() => tirarDano(true, van)}>Crítico</button>}
           {castigo && puedo && !tirando && (
             <button type="button" className="tj-boton sec castigo" title="Gasta un espacio de conjuro: daño radiante de más" onClick={() => setCastigando(true)}>+ {castigo.nombre}</button>
           )}
-          {porQueFurtivo && !tirando && (
+          {!tirando && otros.map((x) => (
+            <button key={x.i} type="button" className={`tj-boton sec tj-extra ${suma.includes(x.i) ? 'on' : ''}`} aria-pressed={suma.includes(x.i)} title={`${x.origen}: ${x.cuando}`}
+              onClick={() => setSuma((y) => (y.includes(x.i) ? y.filter((z) => z !== x.i) : [...y, x.i]))}>+ {x.texto}</button>
+          ))}
+          {furtivo && !tirando && (
             <BotonDano
-              nombre="+ Ataque furtivo" que={`Daño (${porQueFurtivo})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, [iFurtivo])}
-              onClick={() => tirarDano(esCrit, [iFurtivo])}
+              nombre="+ Ataque furtivo" que={`Daño (${furtivo.cuando})`} clase="furtivo" formulaTxt={formulaBoton(esCrit && !sinDados, [...van, furtivo.i])}
+              onClick={() => tirarDano(esCrit, [...van, furtivo.i])}
             />
           )}
         </div>
@@ -732,7 +737,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
   const colgadas = danos;
   // Su daño, sin las tiradas de sus efectos
   danos = danos.filter((x) => x.tipo === 'tirada' && !x.efectoId);
-  const nivel = z.repeticion ? (z.habilidadId.startsWith('activa:') ? 'Sigue activo' : 'Se repite en su área') : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const nivel = l.id.endsWith('-impacto') ? 'Al impactar' : z.repeticion ? (z.habilidadId.startsWith('activa:') ? 'Sigue activo' : 'Se repite en su área') : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   const [entera, setEntera] = useState(false);
   const [tirando, setTirando] = useState(false);
   const largo = (z.descripcion?.length ?? 0) > LARGO;

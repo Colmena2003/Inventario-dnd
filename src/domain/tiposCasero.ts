@@ -305,6 +305,8 @@ export interface ClaseCasera extends ConRasgos {
   dificultad?: 1 | 2 | 3;
   /** El id de la clase del manual de la que se copió: los menús de sus rasgos («Divine Order», «Expertise») siguen valiendo. */
   copiaDe?: string;
+  /** Clase del manual (en inglés) cuyo equipo inicial recibe al crear el personaje. */
+  equipoComo?: string;
   /**
    * Cuenta como esta clase del manual («Guerrero») para los rasgos oficiales que lleve: con ella, Oleada de acción o Ataque
    * furtivo saben a qué nivel van. Sin ella, no hereda nada aunque se llame parecido.

@@ -5,13 +5,15 @@
 // Lo de quien recibe daño (despertar, repetir la salvación) está en uso.ts, trasDano. Puro y repetible.
 
 import { actorDe } from './actor';
+import { condicionDe, defCondicion } from './condiciones';
 import { criticoDe } from './dados';
 import { resolucionDe } from './efectosAtaque';
 import { dejaElGolpe } from './golpesDeClase';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
 import { aplicarConsecuencia, type Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, EfectoTemporal, EntradaRegistro, Estado, GolpeEspera, ResultadoObjetivo } from './tipos';
+import type { Caracteristica, EfectoAtaque, EfectoTemporal, Empuje, EntradaRegistro, Estado, GolpeEspera, ResultadoObjetivo } from './tipos';
+import { PREFIJO_GOLPE_CASERO } from './rasgosCaseros';
 import { acabarAl, quitarEfectosSi } from './uso';
 
 /** Tras tirar un ataque: se gasta lo que era para este (el de quien ataca y lo que llevaban encima sus objetivos). */
@@ -26,7 +28,7 @@ export interface AlImpactar {
   iconoUrl?: string;
   consecuencia?: Consecuencia;
   /** Empuja a quien falla la salvación (Castigo atronador). */
-  empuje?: { pies: number };
+  empuje?: Empuje;
   salva?: { car: Caracteristica; cd: number; falla: Consecuencia };
 }
 
@@ -77,11 +79,37 @@ const valeCon = (g: GolpeEspera, x: Ataque) => !!x.ataque && (!g.con || (g.con =
 
 const golpesDe = (e: Estado, id: string | undefined) => (id ? e.personajes.find((p) => p.id === id)?.efectos ?? [] : []).filter((ef) => ef.golpe);
 
+/**
+ * Lo que dejan al impactar los rasgos homebrew (rasgosCaseros.ts): la condición o el empujón van solos, tras su salvación si
+ * la piden, y salen de la tarjeta del ataque para no pedirlos dos veces. En ella se queda su daño, que se tira aparte. Solo
+ * se espera una salvación por golpe: si hay más, las otras siguen en la tarjeta.
+ */
+function golpesHomebrew(x: Ataque, haySalva: boolean): { deja: AlImpactar[]; efectos?: EfectoAtaque[] } {
+  const deja: AlImpactar[] = [];
+  if (x.objetivos?.length !== 1) return { deja };
+  const critico = criticoDe(x.tirada) === 'exito';
+  const efectos = (x.efectos ?? []).flatMap((ef): EfectoAtaque[] => {
+    const cond = ef.condicion && condicionDe(ef.condicion), s = ef.salvacion, van = cond || (s && ef.empuje);
+    if (!ef.id.startsWith(PREFIJO_GOLPE_CASERO) || !van || (ef.disparo === 'critico' ? !critico : ef.disparo !== 'impacto') || (s && (s.cd == null || haySalva))) return [ef];
+    const nombre = cond ? defCondicion(cond).nombre : '';
+    const c: Consecuencia = cond ? { condiciones: { anadir: [nombre], detalle: { fuente: ef.nombre, desde: x.fecha, ...(x.quien ? { origen: x.quien } : {}) } }, cambios: [`Queda ${nombre}`] } : {};
+    deja.push({ nombre: ef.nombre, ...(s ? { salva: { car: s.car, cd: s.cd!, falla: c }, ...(ef.empuje ? { empuje: ef.empuje } : {}) } : { consecuencia: c }) });
+    if (s) haySalva = true;
+    const { salvacion: _s, condicion: _c, empuje, ...resto } = ef;
+    if (!ef.formula) return empuje && !s ? [{ ...resto, tipo: 'otro', empuje }] : [];
+    return [{ ...resto, tipo: 'dano', ...(empuje && !s ? { empuje } : {}), ...(s ? { descripcion: `Si supera la salvación, ${s.mitad ? 'la mitad del daño' : 'no le afecta'}.` } : {}) }];
+  });
+  return { deja, efectos };
+}
+
 /** Un ataque con arma se lleva escrito lo que dejará si da: así vale aunque luego cambie el efecto. */
 export function conGolpeEspera(e: Estado, x: EntradaRegistro): EntradaRegistro {
   if (x.tipo !== 'tirada' || !x.ataque || x.respondeA) return x;
   const l = [...golpesDe(e, x.quien ?? undefined).flatMap((ef) => (ef.golpe!.deja && !ef.golpe!.en && valeCon(ef.golpe!, x) ? [ef.golpe!.deja] : [])), ...dejaElGolpe(e, x)];
-  return l.length ? { ...x, alImpactar: [...(x.alImpactar ?? []), ...l] } : x;
+  const ya = [...(x.alImpactar ?? []), ...l], suyos = golpesHomebrew(x, ya.some((y) => y.salva));
+  if (!suyos.deja.length) return l.length ? { ...x, alImpactar: ya } : x;
+  const { efectos: _, ...resto } = x;
+  return { ...resto, alImpactar: [...ya, ...suyos.deja], ...(suyos.efectos?.length ? { efectos: suyos.efectos } : {}) };
 }
 
 /** Tras tirar un ataque con arma, la ventaja que era solo para él ya no está; si se sabe que falla, se va todo lo suyo. */

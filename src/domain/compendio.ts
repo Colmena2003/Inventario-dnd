@@ -364,6 +364,8 @@ export interface EntradaClase extends BaseEntrada {
   casera?: ClaseCasera;
   /** Homebrew copiada del manual: el id de aquella, con el que se buscan las reglas de sus rasgos. */
   reglasDe?: string;
+  /** Homebrew: el id de la clase del manual cuyo equipo inicial recibe. */
+  equipoDe?: string;
 }
 
 /** Un trasfondo: competencias, idiomas y, en 2024, mejora de característica y dote de origen. */

@@ -73,6 +73,9 @@ function Quien({ c, poner, cat, onPreparando, onCopia }: { c: ClaseCasera; onCop
       <Caja titulo="Usa rasgos de una clase del manual" ancho={3} ayuda="Si le pones un rasgo oficial por su nombre en inglés (Action Surge, Sneak Attack…), funciona como en esa clase, a tu nivel.">
         <select value={c.cuentaComo ?? ''} onChange={(e) => poner({ cuentaComo: e.target.value || undefined })}><option value="">Ninguna: todo es suyo</option>{cat?.clases.filter((x) => !x.casera).map((x) => <option key={x.id} value={x.nombre}>{x.nombre}</option>)}</select>
       </Caja>
+      <Caja titulo="Equipo inicial" ancho={3} ayuda="Lo que recibe al crear el personaje, con sus opciones.">
+        <select value={c.equipoComo ?? ''} onChange={(e) => poner({ equipoComo: e.target.value || undefined })}><option value="">Ninguno: solo el del trasfondo</option>{cat?.clases.filter((x) => !x.casera && x.ingles !== 'Artificer').map((x) => <option key={x.id} value={x.ingles}>El de {x.nombre}</option>)}</select>
+      </Caja>
       {!c.rasgos.length && !c.elecciones?.length && <PartirDeClase c={c} cat={cat} onCopia={onCopia} />}
     </div>
   );

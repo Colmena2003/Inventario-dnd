@@ -38,9 +38,9 @@ const lemaDeEfecto = (x: EfectoCasero, c: ContextoFormula) => {
 
 /** Lo que hace la acción en una línea, con los números de ahora. */
 export function lemaDeAccion(a: AccionCasera, c: ContextoFormula): string {
-  const d = a.porPunto ? `1${a.porPunto.dado.replace(/^1/, '')} por punto` : tirable(a.dados, c);
+  const d = a.porPunto ? `1${a.porPunto.dado.replace(/^1/, '')}` : tirable(a.dados, c);
   const partes = [
-    d ? `${d}${a.tipoDados === 'dano' || a.tipoDados === 'otra' || !a.tipoDados ? (a.etiqueta ? ` ${a.etiqueta}` : '') : ''}${VERBO[a.tipoDados ?? 'dano']}` : '',
+    d ? `${d}${a.tipoDados === 'dano' || a.tipoDados === 'otra' || !a.tipoDados ? (a.etiqueta ? ` ${a.etiqueta}` : '') : ''}${VERBO[a.tipoDados ?? 'dano']}${a.porPunto ? ' por cada punto' : ''}` : '',
     a.salvacion ? `salvación de ${ABREV_CAR[a.salvacion.car]} CD ${numero(a.salvacion.cd, c)}${a.salvacion.mitad ? ' para la mitad' : ''}` : '',
     a.condicion ? `deja ${a.condicion.toLowerCase()}` : '',
     a.efecto ? lemaDeEfecto(a.efecto, c) : '',
@@ -69,7 +69,7 @@ function aOpcion(a: AccionCasera, h: HabilidadPj, c: ContextoFormula, costeBase:
     ...(dados || a.porPunto ? { ...(dados ? { dados } : {}), tipoDados: tipo === 'temporales' ? 'otra' as const : tipo, ...(tipo === 'temporales' ? { temporales: true, etiqueta: 'PV temporales' } : a.etiqueta ? { etiqueta: a.etiqueta } : {}) } : {}),
     ...(enemigo && a.salvacion ? { salvacion: { car: a.salvacion.car, cd: numero(a.salvacion.cd, c), exito: a.salvacion.mitad ? 'mitad de daño' : 'no le afecta' } } : {}),
     // Sin salvación, va directo a quien se elija
-    ...(enemigo && !a.salvacion && (dados || a.condicion || plantilla) ? { marca: true as const } : {}),
+    ...(enemigo && !a.salvacion && (dados || a.porPunto || a.condicion || plantilla) ? { marca: true as const } : {}),
     ...(enemigo && a.condicion ? { condicion: a.condicion, ...(a.duracionCondicion ? { duracionFallo: a.duracionCondicion } : {}), ...(a.repiteSalvacion ? { repiteSalvacion: true as const } : {}) } : {}),
     ...(plantilla ? (enemigo && a.salvacion ? { efectoFallo: plantilla } : { efecto: plantilla, cambio: `${plantilla.nombre}${plantilla.modificadores.length ? '' : ' en marcha'}`, unico: true, ...(a.condicionYo ? { condicionYo: a.condicionYo } : {}), ...(a.efecto!.acabaAl ? { acabaAl: a.efecto!.acabaAl } : {}) }) : {}),
     ...(enemigo ? { ...(muchas ? { varias: true } : {}), ...(cuantos ? { maxCriaturas: cuantos } : {}) } : cuantos && cuantos > 1 ? { varios: cuantos } : {}),

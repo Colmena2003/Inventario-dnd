@@ -93,6 +93,18 @@ Repaso en bucle, ronda 2 (rama `claude/project-thread-q8ut4l`, sin SQL).
   creador reparten el hueco (`cw-progreso`); el zoom del Atlas, en el mismo orden que el de Investigación.
 - Queda: la web dice «DM» y «Máster» a partes iguales en sus textos; elegir uno es decisión de la dueña.
 
+### 2026-12-25 · Homebrew: personaje entero en el creador y cada pieza probada en el mapa
+Rama `claude/project-thread-4ahne0`. **Sin SQL.** Un «Mago de sangre» de nivel 5 creado hasta el final en 2014 y en 2024, y las piezas de
+`piezasCaseras` que se usan, probadas en la Mesa (en combate las de golpe).
+- **Dado de golpe:** al cambiarlo, `conDadoGolpe` (`clasesCaseras.ts`) rehace PV máximos, actuales y los de cada nivel; respeta lo tirado, lo retocado y a quien está a 0.
+- **Equipo inicial** (`equipoComo`): el de la clase del manual que se elija, por `claseDelEquipo` (`equipoInicial.ts`). Las copiadas del manual lo traen puesto.
+- **Al impactar:** los `golpes` van también con los ataques propios (`ataquesNaturales`) y su condición o empujón pasa por `alImpactar`
+  (`golpesHomebrew`, `trasGolpe.ts`): pide la salvación y la deja sola. Una por golpe; si hay más de una salvación, las otras se quedan en la tarjeta.
+- **Daños condicionales:** `extrasOfrecidos` (`furtivo.ts`) los ofrece como casillas junto a «Tirar daño», en la Mesa (`SiguePaso`) y en el registro. Antes solo salían con el clic derecho de la ficha.
+- «Gastar los puntos que quieras» no iba contra nadie: ahora marca a su objetivo.
+- **Queda a mano:** la condición de los objetos con salvación y la de la maestría Topple (que es «si quieres») sigue siendo texto en la tarjeta. Que un daño
+  sea «una vez por turno» lo lleva quien juega: la app no cuenta si ya lo usó.
+
 ### 2026-12-24 · Clases, subclases y rasgos homebrew del jugador
 Rama `claude/project-thread-4ahne0`. **Sin SQL** (va en `Personaje.clasesCaseras` y `subclasesCaseras`, con `cambiar-ficha`). La pantalla se hizo
 sin hoja previa en `diseno/`: la dueña la ve en las capturas del PR.
@@ -109,7 +121,7 @@ sin hoja previa en `diseno/`: la dueña la ve en las capturas del PR.
   `aplicarAccion`. Sin azar, y lo apunta en el registro. Un jugador solo llena lo de otro si la acción ya lo tocaba o es `terminar-turno`, que es lo que deja el servidor.
 - **Partir del manual, discreto por encargo** (`manualACasera.ts`, `DelManual.tsx`): los rasgos copiados conservan su nombre en inglés, que es por donde la app los
   automatiza; si se renombran, dejan de hacer lo suyo y el editor lo avisa.
-- **Queda a mano:** cambiar el dado de golpe de una clase con la que ya se juega no rehace los PV; un rasgo que no encaje en ninguna pieza se queda en su texto;
+- **Queda a mano:** un rasgo que no encaje en ninguna pieza se queda en su texto;
   las razas, los trasfondos y los conjuros homebrew no tienen taller (el conjuro ya se crea a mano en su editor).
 
 ### 2026-12-24 · Una insignia para cada subclase
