@@ -4,6 +4,7 @@
 // registro de partida: el mensaje del ataque lleva un botón para tirar su daño (Chat.tsx), y el daño que se
 // tire poco después con esa arma se cuelga de ese mismo mensaje.
 
+import { conArma } from '../domain/costesBarra';
 import { ajusteDanoConjuro, conAjuste } from '../domain/pasivasDote';
 import { normalizar } from '../domain/actor';
 import type { DOMAttributes, MouseEvent, ReactNode } from 'react';
@@ -147,7 +148,7 @@ export function useTirarArma() {
       const efectos = efectosParaTarjeta(a.efectos, bonosDeHoja(hoja(estado, p)));
       // En combate, el primer ataque del turno gasta la acción de Atacar (los del Ataque extra van dentro); uno de oportunidad, la reacción
       if (reaccion) gastarRecurso(p.id, 'reaccion', true);
-      else atacarConArma(p.id, a.objeto.nombre);
+      else atacarConArma(p.id, a.objeto.nombre, conArma(a));
       // Golpe no letal (pasivas.ts): solo cuerpo a cuerpo, y se decide aquí para que valga aunque luego cambie el interruptor
       const noLetal = a.ranura !== 'distancia' && (!a.alcancePies || a.alcancePies.cuerpo !== undefined) && pasivaActiva(p, 'no-letal', edicionPj(estado, p));
       return tirarYAnotar(t, { ataque: refDe(p, a), objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}), ...(noLetal ? { noLetal } : {}), ...extra }).then((x) => {

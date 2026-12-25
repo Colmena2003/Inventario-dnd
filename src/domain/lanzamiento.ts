@@ -4,6 +4,7 @@
 // nuevo sin que cambien los números. Los enemigos no tienen PV en la app: su resultado queda en la tarjeta del
 // registro, con el total y la CD, y lo aplica la mesa.
 
+import { esTrucoDeArma, reglaTrucoArma } from './trucosArma';
 import { conModo } from './modosConjuro';
 import { lanzaEnForma } from './formaSalvaje';
 import { motivoFormas, motivoNoAfecta, notaForma, textoForma } from './polimorfar';
@@ -28,7 +29,7 @@ import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { colchon, pvGuarda } from './guardas';
 import { azar, CASEROS, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, tirar, total, type Tirada } from './dados';
-import { describirMod } from './describir';
+import { describirEfecto } from './describir';
 import { edicionDe, edicionDeActor, edicionPj } from './ediciones';
 import { escenaDe } from './escenas';
 import { conAjusteD20, conVentaja, sumar, valor } from './efectos';
@@ -211,8 +212,8 @@ export function detallesConjuro(c: DatosConjuro): string[] {
 }
 
 
-export const resumenEfecto = (ef: Pick<EfectoTemporal, 'modificadores' | 'duracion'>) =>
-  [ef.modificadores.map(describirMod).join(' · '), textoDuracion(ef.duracion)].filter(Boolean).join(' · ');
+export const resumenEfecto = (ef: Pick<EfectoTemporal, 'modificadores' | 'duracion' | 'golpe'>) =>
+  [describirEfecto(ef).join(' · '), textoDuracion(ef.duracion)].filter(Boolean).join(' · ');
 
 // ── Vista previa ───────────────────────────────────────────────────
 
@@ -386,11 +387,19 @@ export type ResultadoLanzamiento = { ok: true; plan: PlanLanzamiento } | { ok: f
  */
 export const areaApunta = (area: { forma: string } | undefined | null): boolean => !!area && area.forma !== 'radio' && area.forma !== 'emanacion';
 
+/** La regla de ese conjuro en la edición de quien lo lanza; la de los trucos con arma, con sus números (trucosArma.ts). */
+export function reglaAlLanzar(e: Estado, p: Personaje, h: Pick<HabilidadPj, 'nombre' | 'conjuro'>): ReglaConjuro | null {
+  const ed = edicionPj(e, p);
+  if (!esTrucoDeArma(h.nombre, ed)) return reglaDeConjuro(h.nombre, ed);
+  const hj = hoja(e, p), car = h.conjuro?.caracteristica ?? hj.conjuros?.car;
+  return reglaTrucoArma(h.nombre, ed, { nivel: nivelTotal(p), mod: bonosDeHoja(hj, h).mod ?? 0, ...(car ? { car } : {}) });
+}
+
 /** Por qué no se puede lanzar así (o null). */
 export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | null {
   const p = e.personajes.find((x) => x.id === el.lanzadorId);
   const h0 = conModo(el.hechizo, el.modo);
-  const h = p ? conReglaConjuro(h0, reglaDeConjuro(h0.nombre, edicionPj(e, p))) : h0;
+  const h = p ? conReglaConjuro(h0, reglaAlLanzar(e, p, h0)) : h0;
   if (!p || !h.conjuro) return 'Ese conjuro ya no está en la ficha';
   // [5e] Forma salvaje (2014 y 2024): «You can't cast spells»
   // salvo desde el nivel 18 de druida (Beast Spells)
@@ -433,7 +442,7 @@ export function salvacionDeTirada(t: Tirada, car: Caracteristica, cd: number): S
   return { car, cd, total: n, supera: n >= cd, dados: t.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: t.modificador, ...(t.modo ? { modo: t.modo } : {}) };
 }
 
-const describirEfecto = (ef: EfectoTemporal) => `${ef.modificadores.map(describirMod).join(' · ') || ef.nombre} (${textoDuracion(ef.duracion)})`;
+const textoEfecto = (ef: EfectoTemporal) => `${describirEfecto(ef).join(' · ') || ef.nombre} (${textoDuracion(ef.duracion)})`;
 
 /** Tira en la tabla de un conjuro: el dado y la regla con lo que dice la cara que ha salido. */
 function tirarTabla(regla: ReglaConjuro, quien: { quien: string; nombre: string; estilo: ReturnType<typeof estiloDe> }, nombre: string, generar: (caras: number) => number) {
@@ -462,7 +471,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const p = e.personajes.find((x) => x.id === el0.lanzadorId)!;
   // Lo que deja además del daño (condiciones, terreno difícil…), en la edición de quien lo lanza
   const activa = el0.hechizo.conjuro?.repite;
-  const regla0 = reglaDeConjuro(activa?.conjuro ?? el0.hechizo.nombre, edicionPj(e, p));
+  const regla0 = activa ? reglaDeConjuro(activa.conjuro ?? el0.hechizo.nombre, edicionPj(e, p)) : reglaAlLanzar(e, p, el0.hechizo);
   // Los que tiran en una tabla (Nathair's Mischief): la cara que sale dice con qué se salva y qué deja
   const sorteo = regla0?.tabla ? tirarTabla(regla0, { quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p) }, el0.hechizo.nombre, generar) : null;
   const regla = sorteo?.regla ?? regla0;
@@ -823,7 +832,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       const q = e.personajes.find((x) => x.id === id);
       const previo = actorDe(e, id)?.efectos.find((x) => x.nombre === efecto.nombre);
       const sube = q && c.efecto.subePvActual ? Math.max(0, pvMaxDe(efecto) - pvMaxDe(previo)) : 0;
-      anotarCambio(id, describirEfecto(efecto));
+      anotarCambio(id, textoEfecto(regla?.golpe && !regla.golpe.aparte ? { ...efecto, golpe: {} } : efecto));
       if (q && sube) anotarCambio(id, `PV ${q.pvActual} → ${q.pvActual + sube}`);
     }
   } else if (c.concentracion && !conRegla && (afectados.length || partyFalla.length)) {
@@ -983,7 +992,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   if (golpe && !activa) {
     const d = golpe.falla?.(contexto(p.id));
     const espera: GolpeEspera = {
-      ...(golpe.con ? { con: golpe.con } : {}), ...(golpe.sigue ? { sigue: golpe.sigue } : {}),
+      ...(golpe.con ? { con: golpe.con } : {}), ...(golpe.sigue ? { sigue: golpe.sigue } : {}), ...(golpe.unAtaque ? { unAtaque: true as const } : {}),
+      ...(golpe.conCar ? { conCar: golpe.conCar } : {}), ...(golpe.efectos?.length ? { efectos: golpe.efectos } : {}),
       ...(d ? { deja: { nombre: h.nombre, ...icono, ...(golpe.empuje ? { empuje: golpe.empuje } : {}), ...(golpe.car ? { salva: { car: golpe.car, cd: z.cd!, falla: consecuenciaDe(d, { ...z, car: golpe.car }, `ef-${lanzamientoId}-golpe`) } } : { consecuencia: consecuenciaDe(d, z, `ef-${lanzamientoId}-golpe`) }) } } : {}),
     };
     if (golpe.aparte) {

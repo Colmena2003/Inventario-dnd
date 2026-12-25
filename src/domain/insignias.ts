@@ -10,7 +10,7 @@
 
 import type { Actor } from './actor';
 import { condicionDe, reglaDe, textoAgotamiento } from './condiciones';
-import { describirMod } from './describir';
+import { describirEfecto } from './describir';
 import { economiaDe, escondido, esquiva } from './economia';
 import { edicionDeActor } from './ediciones';
 import { tonoEfecto, type TonoEfecto } from './hudMesa';
@@ -112,7 +112,7 @@ export function insigniasDe(e: Estado, a: Pick<Actor, 'id' | 'condiciones' | 'ag
     const lanzador = ef.concentracion && ef.lanzadorId && ef.lanzadorId !== a.id ? nombreDe(ef.lanzadorId) : undefined;
     const lineas = marca
       ? [`Lo mantiene con su concentración${sobre.length ? ` sobre ${sobre.join(', ')}` : ''}.`]
-      : ef.modificadores.map(describirMod).filter(Boolean);
+      : describirEfecto(ef);
     if (ef.porTurno) {
       const pt = ef.porTurno;
       lineas.push(`${pt.formula} ${pt.cura ? 'de curación' : pt.tipoDano ? `de ${pt.tipoDano}` : 'de daño'} ${pt.momento === 'fin' ? 'al acabar' : 'al empezar'} su turno`);

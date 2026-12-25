@@ -6,10 +6,11 @@
 
 import { costeDeRasgo } from './circulosDruida';
 import { enCombate } from './accionesComunes';
-import { atacando, costeObjeto, pagoOrden, recursoDe, sigueMultiataque, vaPreparada, type RecursoTurno } from './economia';
+import { atacando, costeObjeto, pagoAparte, pagoConjuro, pagoOrden, recursoDe, sigueMultiataque, vaPreparada, type ConArma, type RecursoTurno } from './economia';
 import { idConjuro } from './multiataque';
 import { gastoDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
+import type { AtaqueArma } from './hoja';
 import type { Estado, HabilidadCriatura, HabilidadPj, Objeto } from './tipos';
 
 export interface CosteBarra {
@@ -34,6 +35,8 @@ export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj,
   const pago = pagoOrden(e, actorId, h);
   if (pago) return pago === 'nada' ? [] : pago === 'ataque' ? costesArma(e, actorId) : con(e, actorId, [pago]);
   const tipo = tipoAccion(costeDeRasgo(h));
+  // En lugar de un ataque de la acción de Atacar que ya ha gastado (magiaDeGuerra.ts)
+  if (tipo === 'accion' && h.conjuro && pagoConjuro(e, actorId, { coste: h.coste, conjuro: h.conjuro }) === 'dentro') return [{ tipo, falta: false }];
   // El conjuro que una criatura puede lanzar dentro de su Ataque múltiple ya empezado (multiataque.ts)
   if (tipo === 'accion' && h.conjuro && h.nombre && sigueMultiataque(e, actorId, idConjuro(h.nombre))) return [{ tipo, falta: false }];
   return con(e, actorId, [tipo]);
@@ -45,11 +48,18 @@ export function costesObjeto(e: Estado, actorId: string, o: Pick<Objeto, 'descri
   return r === 'objeto' ? [] : con(e, actorId, [r]);
 }
 
+/** Con qué ataca esa arma: la secundaria solo si vale para luchar con dos armas. */
+export const conArma = (a: Pick<AtaqueArma, 'indice' | 'valido' | 'efectos'>): ConArma =>
+  ({ arma: true, ...(a.indice === 1 && a.valido ? { secundaria: true as const, ...(a.efectos?.some((x) => x.id === 'maestria-nick') ? { nick: true as const } : {}) } : {}) });
+
 /**
  * Un arma (o Empujar y Agarrar, que van dentro de la acción de Atacar): la acción. Si está a mitad de una acción de
- * Atacar (Ataque extra), los ataques que le quedan no la necesitan, así que no falta aunque ya esté gastada.
+ * Atacar (Ataque extra), los ataques que le quedan no la necesitan, así que no falta aunque ya esté gastada. El de la mano
+ * secundaria y el de después de un conjuro van con la adicional (economia.ts, `pagoAparte`); con Nick, sin gastar nada.
  */
-export function costesArma(e: Estado, actorId: string): CosteBarra[] {
+export function costesArma(e: Estado, actorId: string, con: ConArma = {}): CosteBarra[] {
+  const aparte = pagoAparte(e, actorId, con);
+  if (aparte) return aparte === 'nick' ? [] : [{ tipo: 'adicional', falta: false }];
   if (vaPreparada(e, actorId)) return [PREPARADA];
   return [{ tipo: 'accion', falta: !atacando(e, actorId) && faltaRecurso(e, actorId, 'accion') }];
 }
