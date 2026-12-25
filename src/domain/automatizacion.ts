@@ -6,7 +6,7 @@
 import { esCierraHeridas } from './pasivasObjeto';
 import { sobraDeForma, volverDeForma } from './formaSalvaje';
 import { automatico } from './automatismos';
-import { condicionDe, reglaDe } from './condiciones';
+import { condicionDe, conDerribado, reglaDe } from './condiciones';
 import { conDadosDe, modoDeValor } from './ataques';
 import { combinarModos, crearTirada, criticoDe, estiloDe, total, type Tirada } from './dados';
 import { aplicar, valor } from './efectos';
@@ -99,7 +99,8 @@ export function reaccionarPv(antes: Estado, despues: Estado): Estado {
       // Las salvaciones empiezan de cero, salvo si este mismo golpe las ha cambiado (daño masivo: muerte directa)
       r = fijar(r, p.id, (x) => {
         const limpio = p.muerte === previo.muerte ? sinMuerte(x) : x;
-        return limpio.condiciones.some((c) => condicionDe(c) === INCONSCIENTE) ? limpio : { ...limpio, condiciones: [...limpio.condiciones, INCONSCIENTE] };
+        // [5e] Y cae derribado: sigue así al recuperar PV (conDerribado)
+        return limpio.condiciones.some((c) => condicionDe(c) === INCONSCIENTE) ? limpio : { ...limpio, condiciones: conDerribado(limpio.condiciones, [...limpio.condiciones, INCONSCIENTE]) };
       });
     } else if (previo.pvActual === 0 && p.pvActual > 0) {
       // [5e] Recuperar PV levanta y reinicia las salvaciones de muerte
@@ -135,22 +136,23 @@ export function estadoMuerte(p: Pick<Personaje, 'pvActual' | 'muerte'>): EstadoM
 
 /**
  * Daño a un personaje con lo que implica estar a 0 PV. [5e] A 0 PV, cada golpe es un fallo y acaba con la estabilidad;
- * si lo que sobra del golpe llega a sus PV máximos, muere en el acto. Un crítico son dos fallos: esos, en la ficha.
+ * si lo que sobra del golpe llega a sus PV máximos, muere en el acto. Un crítico son dos fallos («If the damage is from a
+ * critical hit, you suffer two failures instead», PHB 2014 y 2024): `critico` lo dice quien aplica el golpe.
  */
-export function recibirDano(e: Estado, id: string, n: number): Estado {
+export function recibirDano(e: Estado, id: string, n: number, critico = false): Estado {
   const p = e.personajes.find((x) => x.id === id);
   // El Arcane Ward recibe el golpe en su lugar; a quien lo lleva solo le llega lo que sobra (guardas.ts)
   const guarda = pvGuarda(p);
   if (guarda > 0) {
     const sin = fijarGuarda(e, id, guarda - Math.min(guarda, n));
-    return n > guarda ? recibirDano(sin, id, n - guarda) : sin;
+    return n > guarda ? recibirDano(sin, id, n - guarda, critico) : sin;
   }
   // [2014] Forma salvaje: si el golpe deja a la bestia a 0, vuelve a su forma y le llega lo que sobra («any excess
   // damage carries over to your normal form»). Lo que sigue (caer, salvaciones de muerte) ya es con sus PV de siempre
   const sobra = p ? sobraDeForma(p, n) : null;
   if (p && sobra != null) {
     const vuelto = volverDeForma(cambiarPv(e, id, -n).estado, id);
-    return sobra > 0 ? recibirDano(vuelto, id, sobra) : vuelto;
+    return sobra > 0 ? recibirDano(vuelto, id, sobra, critico) : vuelto;
   }
   const r = cambiarPv(e, id, -n);
   if (!p || r.despues > 0 || !automatico(e, 'ceroPv')) return r.estado;
@@ -182,7 +184,7 @@ export function recibirDano(e: Estado, id: string, n: number): Estado {
   }
   return fijar(r.estado, id, (x) => {
     const estable = estadoMuerte(x) === 'estable';
-    return { ...x, muerte: { exitos: estable ? 0 : x.muerte?.exitos ?? 0, fallos: Math.min(SALVACIONES_MUERTE, (x.muerte?.fallos ?? 0) + 1) } };
+    return { ...x, muerte: { exitos: estable ? 0 : x.muerte?.exitos ?? 0, fallos: Math.min(SALVACIONES_MUERTE, (x.muerte?.fallos ?? 0) + (critico ? 2 : 1)) } };
   });
 }
 

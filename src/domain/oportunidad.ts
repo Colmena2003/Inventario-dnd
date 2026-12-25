@@ -43,7 +43,7 @@ export function oportunidadesPendientes(e: Estado, quien: { esDm: boolean; perso
     vistas.add(clave);
     const suya = quien.esDm ? !!instancia(e, atacante) : quien.personajes.includes(atacante);
     // En su propio turno ya no es una reacción a nada
-    if (!suya || enc.turno === atacante || !puedeAtaqueOportunidad(e, atacante)) continue;
+    if (!suya || enc.turno === atacante || !puedeAtaqueOportunidad(e, atacante, objetivo)) continue;
     const a = actorDe(e, objetivo);
     if (!a || a.pvActual <= 0) continue;
     if (aSuAlcance(e, atacante, objetivo)) continue;

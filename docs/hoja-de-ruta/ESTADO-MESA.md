@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Siete reglas de combate revisadas** (`cofre/reglas-combate`, sin SQL; pruebas en `reglasCombate.test.ts`)
+- **Crítico a 0 PV = dos fallos:** el daño lleva `critico` desde el ataque de criatura (`danosDe`/`esCritico`, `ventanaRespuesta.ts`) y desde la tirada de daño de un personaje (`danoCritico`, `aplicar.ts`) hasta `recibirDano`.
+- **Inconsciente cae derribado** y sigue así al despertar (`conDerribado`, `condiciones.ts`); `contraObjetivo` trata al inconsciente como derribado aunque nadie lo marque.
+- **Sorpresa 2014:** sin reacción hasta que pase su puesto en la primera ronda (`sorprendidoSinReaccion`, `economia.ts`: el máximo de reacciones es 0).
+- **Iniciativa de criaturas:** desventaja por lo que estorba a las pruebas (envenenado, asustado, agotamiento 2014) y −2 por nivel de agotamiento 2024 (`bonoIniciativa`).
+- **Regeneración a 0 PV:** el trol no se salta su turno (`regeneraACero`, `iniciativa.ts`).
+- **Un solo bando:** `hostiles` sale de `afiliacionDe` (`hudMesa.ts`, `delLadoDeLaParty`): los «no agresivos» y lo invocado pelean con la party.
+- **«Que te vea»:** `leVe` (`visionMesa.ts`) en los avisos de oportunidad, en `puedeAtaqueOportunidad` y en la desventaja por enemigo pegado.
+
 **2026-12-26 · El daño que un rasgo suma al golpe** (repaso general, ronda 53, sin SQL)
 - **Salen en la tarjeta del golpe** («+ 1d8 radiante», `golpesDeRasgo.ts`): Divine Strike (los 9 dominios de 2014), Blessed Strikes (2014 y 2024), Elemental Fury, Divine Fury (2014 y 2024), Frenzy 2024, Dreadful Strikes (2014 y 2024), Frigid Explorer, Genie's Wrath, Dread Ambusher 2014, Circle of Mortality 2024, Ancient Might, Body of the Astral Self, Elemental Epitome, Assassinate 2024 y Grave Touched. Lifedrinker de 2014 suma siempre con el arma del pacto.
 - **Una vez por turno de verdad:** al sumarlo en combate deja su marca y no se vuelve a ofrecer (`marcasDeExtras`); también el Ataque furtivo, Colossus Slayer y los demás. Si el tipo se elige, se suma uno (`grupo`).

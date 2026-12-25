@@ -26,6 +26,7 @@ import { hoja } from './hoja';
 import { primerNombre } from './reglas';
 import { tirarSalvacion } from './salvaciones';
 import { condicionDe, reglaDe } from './condiciones';
+import { leVe } from './visionMesa';
 
 export type Disparo = 'te-atacan' | 'te-danan' | 'lanzan-conjuro';
 
@@ -237,8 +238,13 @@ export const ATAQUE_OPORTUNIDAD = {
   texto: 'Una criatura hostil que ves sale de tu alcance: un ataque cuerpo a cuerpo contra ella.',
 };
 
-/** Puede hacer un ataque de oportunidad: está en pie, le queda la reacción y nada le incapacita. */
-export function puedeAtaqueOportunidad(e: Estado, actorId: string): boolean {
+/**
+ * Puede hacer un ataque de oportunidad: está en pie, le queda la reacción y nada le incapacita. Con `objetivoId`, además
+ * tiene que verlo («a hostile creature that you can see»): ni cegado, ni el otro invisible o escondido (leVe; sin mirar
+ * el mapa, que el otro ya se ha movido: eso lo mira el aviso al moverse, movimiento.ts).
+ */
+export function puedeAtaqueOportunidad(e: Estado, actorId: string, objetivoId?: string): boolean {
+  if (objetivoId && !leVe(e, actorId, objetivoId, { mapa: false })) return false;
   const a = actorDe(e, actorId);
   if (!a || a.pvActual <= 0 || agotadoRecurso(e, actorId, 'reaccion') || nuncaReacciona(e, actorId, 'oportunidad')) return false;
   // [2024] Shocking Grasp: sin ataques de oportunidad, aunque le quede la reacción
