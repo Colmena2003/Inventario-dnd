@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-27, ronda 67 del repaso: el daño de las criaturas según cómo peguen.** `domain/golpeTexto.ts` lee el «Hit: …» de cada
+  ataque: `danoDelGolpe` quita de la ficha lo que era con condición (goblins 2024, a dos manos), pone lo que se perdía (Death Knight,
+  Erinyes, los orcos de Gruumsh) y devuelve lo condicional, que `prepararAtaqueCriatura` suma o cambia si toca. Si el primer daño no es el
+  del texto, manda lo escrito a mano. `embestidaDe`: Charge, Pounce, Trampling Charge y las de 2024, con su daño, derribo o salvación.
+  `domain/embestida.ts`: al mover en su turno se apunta `economia.recta`, el origen del tramo recto. `danosDeRasgo`: Martial Advantage, Sneak
+  Attack (una vez por turno, `turnoHecho['extra:…']`) y Wounded Fury. A mano: el ataque adicional de Pounce y Trampling Charge, el
+  empujón de la embestida del minotauro 2014, que el Dive Attack exige ir volando, y la embestida fuera de combate. Sin SQL.
+
 - **2026-12-26 · Repaso, ronda 66: los rasgos de las criaturas.** `rasgosCriatura.ts` nuevo: lee la frase del rasgo en el texto de la ficha (`rasgosDe`, `actor.ts`; vale también para la bestia de una forma). Hacen su efecto
   Pack Tactics (57), Blood Frenzy, Bloodied Fury y Frenzy, Wounded Fury (la ventaja), Terror Frenzy, Grappler, Poor Depth Perception, Aura of Authority y Marshal Undead 2024 (`contraObjetivo` y `prepararSalvacion`), Flyby y Agile
   (`avisosOportunidad`), Avoidance (`evasionDe`), Absorption (daño directo, por tipos, de área y de otra criatura) y Relentless 2014. Undead Fortitude: el golpe apunta la CD en `Instancia.aguanta` y la tira la ventana del Máster

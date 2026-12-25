@@ -10,6 +10,7 @@
 //   5. en `DESHACIBLES_MESA` de tiposMesa.ts si se puede deshacer.
 
 import { resolverAguante } from './aguante';
+import { apuntarRecta } from './embestida';
 import { cambiarSitio, descansarInvocadas, motivoCambiar, motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
 import { ErrorAccion } from './acciones';
 import { gastarAccionActiva } from './conjuros';
@@ -549,7 +550,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         return { ficha: f, ruta: m.ruta, hasta: { x: aMedia(m.x), y: aMedia(m.y) }, altura: m.altura === undefined ? f.altura : m.altura ?? undefined };
       });
       const pisado = a.teleporta ? caido : barrerAlAndar(apuntarPisadas(caido, movidas), movidas);
-      return ponerFichas(pisado, fichasDe(e).map((f) => {
+      return ponerFichas(apuntarRecta(pisado, movidas, !!a.teleporta || !!a.arrastradas || !!c), fichasDe(e).map((f) => {
         const m = porId.get(f.id);
         if (!m) return f;
         const { altura: _a, ...resto } = f;

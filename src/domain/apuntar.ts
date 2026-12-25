@@ -130,7 +130,7 @@ function enPie(e: Estado, actorId: string): boolean {
 export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean; /** Por qué nadie le ataca con ventaja, ni con la suya propia (Elusive). */ sinVentaja?: string; /** La ayuda de un aliado que se gasta con este ataque. */ ayuda?: string }
 
 /** [5e] Pack Tactics: un aliado suyo que puede actuar está a 5 pies del objetivo. Sin los dos en el mapa no se sabe. */
-function aliadoPegado(e: Estado, id: string, objetivoId: string, escenaId = e.mesa?.activa): boolean {
+export function aliadoPegado(e: Estado, id: string, objetivoId: string, escenaId = e.mesa?.activa): boolean {
   const el = escenaId ? fichaDeActor(e, escenaId, objetivoId) : undefined;
   return !!el && fichasVivas(e, escenaId!).some((f) => f.actorId !== id && f.actorId !== objetivoId && !hostiles(e, id, f.actorId) && enPie(e, f.actorId) && piesEntre(e, f, el) <= 5);
 }
