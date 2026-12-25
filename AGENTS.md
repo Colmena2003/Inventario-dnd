@@ -113,6 +113,8 @@ pública de Supabase. Para mirar y hacer clic, siempre sin nube (la línea de ar
 - «Sigue» o «continúa», sin más: lo primero sin marcar de `docs/HOJA-DE-RUTA.md`, mirando antes en el código si ya está hecho.
 - **Nunca en `main`.** `main` se publica sola y los jugadores lo ven al momento. **Fusionar necesita el sí de la dueña**;
   uno puede cubrir un encargo entero si lo dice así.
+- **Vercel solo publica `main`: las ramas no sacan vista previa** (`vercel.json`), para no gastar el cupo diario gratuito.
+  Decidido por la dueña el 2026-12-25; no se vuelve a encender sin su sí. Se prueba en local, no con enlaces de Vercel.
 - **También necesitan su sí, para ese paso concreto:** aplicar SQL en Supabase, tocar una campaña real, borrar datos o ramas,
   y publicar en Discord algo que no esté ya en `main`.
 - Commits en español; la primera línea dice qué cambia para la mesa. Un PR por parte que funcione sola.
