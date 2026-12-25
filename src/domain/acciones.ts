@@ -418,9 +418,13 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return p ? pj(p.dueno) : null;
     }
     case 'monedas': {
-      // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje
-      const quita = a.cambios.find((c) => c.bolsa !== 'tesoro' && Object.values(c.delta).some((n) => n < 0));
-      return quita && quita.bolsa !== 'tesoro' ? pj(quita.bolsa.personajeId) : null;
+      // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje (de ninguna bolsa)
+      for (const c of a.cambios) {
+        if (c.bolsa === 'tesoro' || !Object.values(c.delta).some((n) => n < 0)) continue;
+        const m = pj(c.bolsa.personajeId);
+        if (m) return m;
+      }
+      return null;
     }
     case 'soltar-monedas': {
       const m = a.bolsa === 'tesoro' ? null : pj(a.bolsa.personajeId);
