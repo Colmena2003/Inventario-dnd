@@ -15,7 +15,7 @@ import { norm } from './texto';
 import type { Caracteristica, DanoExtra, HabilidadPj, Personaje } from './tipos';
 
 /** Lo que tiene que cumplirse en ese momento, además de haber dado: quién es el objetivo o en qué ronda se está. */
-export type SiGolpe = 'herido' | 'asustado' | 'primera-ronda' | 'furtivo-primera-ronda';
+export type SiGolpe = 'herido' | 'asustado' | 'primera-ronda' | 'furtivo-primera-ronda' | 'perspicaz';
 
 export type ExtraGolpe = DanoExtra & {
   origen: string;
@@ -102,6 +102,11 @@ const REGLAS: Regla[] = [
   { nombre: /^body of the astral self$/, ed: '2014', con: ['desarmado'], da: ({ g, nivel, ed }) => (g.astral ? { dado: dadoMonje(nivel(MONJE), ed), condicion: 'una vez en tu turno' } : null) },
   // [2024] «While your Elemental Attunement is active… when you hit it with an Unarmed Strike»
   { nombre: /^elemental epitome$/, ed: '2024', con: ['desarmado'], da: ({ activo, nivel, ed }) => (activo(/^sintonia elemental$/) ? { dado: dadoMonje(nivel(MONJE), ed), condicion: 'una vez en tu turno' } : null) },
+  {
+    // [2014] «While your Insightful Fighting feature applies to a creature, your Sneak Attack damage against that creature increases by 3d6»
+    nombre: /^eye for weakness$/, ed: '2014', con: ['arma'],
+    da: ({ g }) => (g.furtivo ? { dado: '3d6', condicion: 'si sumas el Ataque furtivo contra quien has leído, una vez por turno', si: 'perspicaz' } : null),
+  },
   {
     // [2024] Surprising Strikes: «If your Sneak Attack hits any target during [the first round], extra damage of the weapon's type equal to your Rogue level»
     nombre: /^assassinate$/, ed: '2024', con: ['arma'],

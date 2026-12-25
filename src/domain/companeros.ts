@@ -396,6 +396,13 @@ export function rasgosDeInvocador(p: Personaje, ed: Edicion, conjuro: string, hj
   if (ed === '2024' && !conEspacio && /^summon (?:beast|fey)$/.test(norm(conjuro)) && tiene(p, 'phantasmal creatures')) {
     return { ...r, ajusta: (x) => { const y = r.ajusta(x); return y.ficha.pv ? { ...y, ficha: { ...y.ficha, pv: Math.floor(y.ficha.pv / 2), pvDados: undefined } } : y; } };
   }
+  // [2014] Mighty Summoner: «Any beast or fey summoned or created by a spell that you cast… 2 extra hit points per Hit Die it has»
+  if (ed === '2014' && tiene(p, 'mighty summoner')) {
+    return { ...r, ajusta: (x) => {
+      const y = r.ajusta(x), dados = Number(/^(\d+)d/.exec(y.ficha.pvDados ?? '')?.[1] ?? 0);
+      return /^(?:bestia|feerico)/.test(norm(y.ficha.tipo ?? '')) && dados && y.ficha.pv ? { ...y, ficha: { ...y.ficha, pv: y.ficha.pv + 2 * dados, pvDados: undefined } } : y;
+    } };
+  }
   // Durable Summons: [2014] 30 PV temporales; [2024] con un espacio, el doble del nivel de mago
   if (!norm(escuela).startsWith('conjuracion') || !tiene(p, 'durable summons') || (ed === '2024' && !conEspacio)) return r;
   const temporales = ed === '2014' ? 30 : 2 * nivelDe(p, /mago|wizard/);

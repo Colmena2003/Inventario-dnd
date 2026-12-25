@@ -5,6 +5,7 @@
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { alMenos1, conSuma, dado, efecto, ESTE_TURNO, estado, golpe, hastaTurno, marca, nota, tiempo, ventaja, desventaja } from './piezasRasgo';
 import { ATAQUE_TEMERARIO, FURIA } from './reglas';
+import { SOBRECANAL_LISTO } from './sobrecanalizar';
 import { norm } from './texto';
 import type { Duracion, HabilidadPj, Modificador, Personaje } from './tipos';
 import { HORA, MINUTO } from './uso';
@@ -123,6 +124,33 @@ export const REGLAS_SUELTAS: Regla[] = [
       { ...dado(conSuma('1d20', hj().habilidades.juegoDeManos.total), 'Juego de manos'), id: 'manos', texto: 'Juego de manos', lema: ed === '2024' ? 'Abres una cerradura, desarmas una trampa o robas un bolsillo' : 'Juego de manos, o tus herramientas de ladrón con una trampa o una cerradura' },
       { id: 'objeto', texto: ed === '2024' ? 'Utilizar un objeto' : 'Usar un objeto', lema: ed === '2024' ? 'Utilizas un objeto, o uno mágico que pida la acción de Magia' : 'Usas un objeto que pida la acción de Usar un objeto', objetivos: 'yo' },
     ],
+  },
+  // Los que van con otra cosa y solo mueven: no gastan acción ni movimiento
+  ...([
+    [/^tactical shift$/, 'Al usar Second Wind con tu acción adicional'], [/^instinctive pounce$/, 'Con la acción adicional de entrar en Furia'],
+    [/^relentless avenger$/, 'Al impactar con un ataque de oportunidad'],
+  ] as const).map(([nombre, cuando]): Regla => ({
+    nombre, usos: () => null,
+    pon: ({ hj, ed }) => {
+      const n = Math.floor(hj().velocidad.caminar.total / 2), venga = /relentless/.test(nombre.source), provoca = /pounce/.test(nombre.source);
+      return { lema: `${cuando}: te mueves ${n} pies${provoca ? '' : ' sin ataques de oportunidad'}`, objetivos: 'yo', mueve: n, sinAccion: true, ...(venga && ed === '2024' ? { pendiente: 'la velocidad del objetivo es 0 hasta el final del turno.' } : {}) };
+    },
+  })),
+  {
+    // Lo gasta el conjuro que lance (sobrecanalizar.ts)
+    nombre: /^overchannel$/, usos: () => null,
+    pon: () => estado(SOBRECANAL_LISTO, 'Tu próximo conjuro de nivel 1 a 5 este turno hace el máximo de daño. La primera vez entre descansos largos es gratis; después recibes 2d12 necrótico por nivel del conjuro, y 1d12 más cada vez', ESTE_TURNO,
+      [nota('Tu próximo conjuro de nivel 1 a 5 hace el máximo de daño')], { sinAccion: true, cambio: 'Tu próximo conjuro de nivel 1 a 5 hace el máximo de daño' }),
+  },
+  {
+    // «When you use your Second Wind feature, you can choose up to three creatures within 60 feet… Each one regains hit points equal to your fighter level»
+    nombre: /^rallying cry$/, ed: '2014', usos: () => null,
+    pon: ({ nivel }) => ({ lema: `Al usar Second Wind: hasta tres aliados a 60 pies recuperan ${nivel} PV`, objetivos: 'otro', varios: 3, dados: String(nivel), tipoDados: 'curacion', sinAccion: true }),
+  },
+  {
+    // «Whenever you use Flurry of Blows, you gain the benefit of the Disengage action, and your walking speed increases by 10 feet until the end of the current turn»
+    nombre: /^drunken technique$/, ed: '2014', usos: () => null,
+    pon: () => estado('Técnica del borracho', 'Al usar Flurry of Blows: no provocas ataques de oportunidad y +10 pies hasta el final del turno', ESTE_TURNO, [{ objetivo: 'noProvoca', valor: 1 }, { objetivo: 'vel:caminar', valor: 10 }], { sinAccion: true }),
   },
   { nombre: /^tempestuous magic$/, usos: () => null, pon: () => ({ lema: 'Antes o después de lanzar un conjuro de nivel 1 o más: vuelas 10 pies sin ataques de oportunidad', objetivos: 'yo', mueve: 10 }) },
   {

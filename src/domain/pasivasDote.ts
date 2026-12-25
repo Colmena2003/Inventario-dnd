@@ -112,6 +112,10 @@ export function resistenciasIgnoradas(p: ConRasgos, conjuro?: string): string[] 
   if (doteDe(p, /^spellfire adept$/)) r.push('radiante');
   if (doteDe(p, /^boon of irresistible offense$/)) r.push(...FISICO);
   if (doteDe(p, /^touch of death$/) && norm(conjuro ?? '') === 'chill touch') r.push('necrótico');
+  // De clase: [2014] Inescapable Destruction, «Necrotic damage dealt by the character's cleric spells… ignores resistance»; [2024]
+  // Grave Power del nigromante, con sus conjuros, y Arcane Necrosis (Grave Touched) del brujo, también con sus ataques
+  const tiene = (nombre: RegExp, de?: RegExp) => !!p.habilidades?.some((h) => !h.conjuro && nombre.test(norm(h.nombre)) && (!de || de.test(h.compendioId ?? '')));
+  if ((conjuro !== undefined && (tiene(/^inescapable destruction$/) || tiene(/^grave power$/))) || tiene(/^grave touched$/, /2024/)) r.push('necrótico');
   return r.map((t) => tipoDano(t) ?? t);
 }
 
@@ -192,7 +196,7 @@ export const esquivaOportunidad = (p: ConRasgos | undefined): string | null => (
 /** [2014] Mobile: no provoca de aquel a quien haya atacado cuerpo a cuerpo este turno, acertara o no. */
 export function atacadoPorMobile(e: Estado, actorId: string, otroId: string): boolean {
   const p = e.personajes.find((x) => x.id === actorId), desde = e.encuentro?.turnoDesde;
-  if (!p || desde === undefined || e.encuentro?.turno !== actorId || !doteDe(p, /^mobile$/)) return false;
+  if (!p || desde === undefined || e.encuentro?.turno !== actorId || (!doteDe(p, /^mobile$/) && !p.habilidades?.some((h) => !h.conjuro && norm(h.nombre) === 'fancy footwork'))) return false;
   return !!e.registro?.some((x) => x.fecha >= desde && x.tipo === 'tirada' && x.tirada.quien === actorId && !!x.ataque && x.ataque.ranura !== 'distancia' && !!x.objetivos?.includes(otroId));
 }
 

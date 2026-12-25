@@ -228,6 +228,16 @@ export function talentoFiable(p: Pick<Personaje, 'habilidades'>): { valor: numbe
 }
 
 /**
+ * El d20 que no baja de un número en una habilidad, se domine o no. [2014] Silver Tongue: «When you make a Charisma (Persuasion)
+ * or Charisma (Deception) check, you can treat a d20 roll of 9 or lower as a 10»; Ear for Deceit: «Whenever you make a Wisdom
+ * (Insight) check to determine whether a creature is lying, treat a roll of 7 or lower on the d20 as an 8».
+ */
+export function minimoHabilidad(p: Pick<Personaje, 'habilidades'>, hab: string): { valor: number; origen: string } | null {
+  if ((hab === 'persuasion' || hab === 'engano') && tiene(p, ['Silver Tongue'])) return { valor: 10, origen: 'Silver Tongue' };
+  return hab === 'perspicacia' && tiene(p, ['Ear for Deceit']) ? { valor: 8, origen: 'Ear for Deceit, al buscar mentiras' } : null;
+}
+
+/**
  * [2014] Los dados de arma de más en un crítico cuerpo a cuerpo: Crítico brutal del bárbaro (1 dado en el nivel 9, 2
  * en el 13 y 3 en el 17) y Ataques salvajes del semiorco (1). Se suman; el dado es uno de los del arma («2d6» → d6).
  */
