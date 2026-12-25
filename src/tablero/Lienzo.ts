@@ -107,6 +107,21 @@ function formaNiebla(g: Graphics, t: FormaNiebla, px: number, ox: number, oy: nu
 const CAMARAS = new Map<string, Camara>();
 const claveMundo = (v: VistaEscena) => `${v.ancho}x${v.alto}|${v.mapa?.url ?? ''}`;
 
+/** La imagen de un mapa, o null si no hay manera. Un corte de red se reintenta solo dos veces; un archivo que no está, no. */
+async function bajarImagen(url: string, sobra: () => boolean): Promise<ImageBitmap | null> {
+  for (const espera of [800, 2500, 0]) {
+    try {
+      const resp = await fetch(url);
+      if (resp.ok) return await createImageBitmap(await resp.blob()).catch(() => null);
+      if (resp.status < 500) return null;
+    } catch { /* sin red: se vuelve a probar */ }
+    if (!espera) break;
+    await new Promise((r) => setTimeout(r, espera));
+    if (sobra()) return null;
+  }
+  return null;
+}
+
 export class LienzoTablero {
   private app: Application;
   private mundo = new Container();
@@ -138,6 +153,8 @@ export class LienzoTablero {
   private mosaicosGris = new Container({ label: 'mosaicos-gris' });
   /** Para descartar un mapa que termina de cargar cuando ya se ha pedido otro. */
   private carga = 0;
+  /** La imagen del mapa de ahora no se ha podido cargar: el tablero sigue, sin ella (`reintentarMapa`). */
+  mapaFallido = false;
   private opciones: OpcionesLienzo;
   private punteros = new Map<number, Punto>();
   private arrastre: { ultimo: Punto } | null = null;
@@ -477,6 +494,11 @@ export class LienzoTablero {
     await this.cargarMapa(v);
   }
 
+  /** Vuelve a pedir la imagen que falló (el botón del aviso, o al volver la conexión). */
+  async reintentarMapa() {
+    if (this.mapaFallido && this.vista) await this.cargarMapa(this.vista);
+  }
+
   /**
    * El fondo del tablero: el paño de debajo del mapa (lo que el mapa no tapa, si el lienzo es más grande) y lo de
    * alrededor del mundo. Sin color elegido, el de siempre: el paño semitransparente y alrededor, la Mesa.
@@ -493,6 +515,7 @@ export class LienzoTablero {
 
   private async cargarMapa(v: VistaEscena) {
     const n = ++this.carga;
+    this.mapaFallido = false;
     const capa = this.imagen;
     const viejas = this.texturas;
     const limpiar = () => {
@@ -507,9 +530,15 @@ export class LienzoTablero {
       return;
     }
     // Se baja la imagen una vez y se corta en trozos que cualquier tarjeta gráfica acepta
-    const resp = await fetch(v.mapa.url);
-    if (!resp.ok) throw new Error(`No se pudo bajar el mapa (${resp.status})`);
-    const entera = await createImageBitmap(await resp.blob());
+    const entera = await bajarImagen(v.mapa.url, () => n !== this.carga || this.destruido);
+    if (n !== this.carga || this.destruido) { entera?.close(); return; }
+    if (!entera) {
+      // Sin la imagen no se queda el mapa de la escena anterior debajo de las fichas de esta
+      limpiar();
+      this.texturas = [];
+      this.mapaFallido = true;
+      return;
+    }
     // Las medidas, antes de cerrar la imagen (cerrada mide 0)
     const { width: w, height: h } = entera;
     const trozos = await Promise.all(mosaicos(w, h).map(async (r) => ({

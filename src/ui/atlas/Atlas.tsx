@@ -76,6 +76,7 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
   const control = useRef<ControlTablero | null>(null);
   const [zoom, setZoom] = useState(1);
   const [fallo, setFallo] = useState<string | null>(null);
+  const [sinMapa, setSinMapa] = useState(false);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [moviendo, setMoviendo] = useState<MarcaAtlas | null>(null);
   const [encima, setEncima] = useState<string | null>(abrir ?? null);
@@ -270,7 +271,7 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
         <Esquinas />
         {mapa && imagen ? (
           <div className="at-lienzo" onContextMenu={clicDerecho} onPointerDown={alBajar} onPointerUp={alSubir}>
-            <TableroLienzo vista={vista} escenaId={mapa.id} esDm={esDm} cuadricula={false} oyentes={oyentes} control={control} onFallo={setFallo} capa={capa} />
+            <TableroLienzo vista={vista} escenaId={mapa.id} esDm={esDm} cuadricula={false} oyentes={oyentes} control={control} onFallo={setFallo} onSinMapa={setSinMapa} capa={capa} />
           </div>
         ) : (
           <div className="at-vacio">
@@ -281,6 +282,12 @@ export function Atlas({ abrir }: { abrir?: string } = {}) {
           </div>
         )}
         {fallo && <p className="at-fallo">Este navegador no puede dibujar el mapa ({fallo}).</p>}
+        {sinMapa && !fallo && mapa && imagen && (
+          <div className="mesa-tv-sinmapa" role="alert">
+            No ha cargado la imagen del mapa.
+            <button type="button" className="btn sec peq" onClick={() => control.current?.reintentarMapa()}>Reintentar</button>
+          </div>
+        )}
 
         {mapa && imagen && (
           <>

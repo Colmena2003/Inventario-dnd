@@ -233,6 +233,7 @@ export default function App() {
         <CtxLienzo.Provider value={medidas}>
           <div ref={lienzo} className={`lienzo ${compacto ? 'compacto' : ''}`} style={estiloLienzo}>
             <Suspense fallback={null}><PantallaInicio /></Suspense>
+            <Preguntas />
           </div>
         </CtxLienzo.Provider>
       </div>

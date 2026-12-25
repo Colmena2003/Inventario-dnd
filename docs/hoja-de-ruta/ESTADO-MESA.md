@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Un mapa que no carga ya no quita el tablero** (repaso general, ronda 12; rama `claude/project-thread-q8ut4l`, sin SQL).
+- `Lienzo.ts`: `bajarImagen` reintenta un corte de red dos veces; si no hay manera, `mapaFallido` y el tablero sigue sin imagen.
+  `onFallo` queda solo para cuando no se puede crear el lienzo (sin WebGL). `TableroLienzo` avisa con `onSinMapa` y reintenta al
+  volver la conexión; el aviso con «Reintentar» (`.mesa-tv-sinmapa`) sale en la Mesa y en el Atlas. Prueba: `e2e/mesa-mapa-caido.e2e.ts`.
+- `ui/Inicio.tsx`: crear campaña pregunta antes de cerrarse con algo escrito (`Preguntas` también está en la pantalla de inicio).
+
 **2026-12-24 · Tira de la Mesa ordenada** (rama `cofre/mesa-orden`, sin SQL; propuesta con maqueta, la dueña eligió la opción B «compacta» y sin teclas nuevas).
 - **Grupos por momento** (`EsqueletoMesa.tsx`): «Mover y medir» (todos) · «Pintar el mapa» · «Montar la escena» · «Los jugadores» (Máster) · «Consultar» · pie
   (Vista del mapa, Atajos de teclado, deshacer, hora, campaña, ajustes). Jugador: tres grupos.
