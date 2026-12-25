@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · El tablero en una pantalla y el cofre en otra** (encargo de la dueña; rama `claude/project-thread-c16zpd`, sin SQL).
+- «Usar dos pantallas» (`ui/DosPantallas.tsx`), en el menú del cofre y al pie de la tira de la Mesa: abre el otro lado en su ventana. Con las dos
+  abiertas, el botón de viaje trae delante la otra en vez de cambiar esta, y lo del diario o el compendio se abre en la del cofre (`irA`, `App.tsx`).
+- `store/ventanas.ts` y `domain/ventanas.ts`: las ventanas del mismo navegador se hablan por un `BroadcastChannel`; un Web Lock dice cuándo se cierra
+  una (el aviso de despedida se pierde a veces). Pasan por ahí el objetivo, el modo de la tirada, las tiradas ocultas, el rol y, sin nube, cada acción.
+- Lo que la app del Máster hace sola (abrir cofres, cerrar trueques) y el sonido, solo en la ventana principal (`useVentanaPrincipal`).
+- `guardarCola` (`sincro.ts`) ya no borra lo que otra ventana tenía sin enviar. Pruebas: `ventanas.test.ts`, `sincro.test.ts`, `e2e/dos-pantallas.e2e.ts`.
+- Falta: probarlo con dos monitores de verdad y en Firefox y Safari. La ventana hay que arrastrarla a mano. Deshacer es de cada ventana.
+
 **2026-12-25 · Fuera la música de la mesa** (rama `claude/project-thread-4vkpd0`, sin SQL; encargo de la dueña: «lo de la música quítalo todo»).
 - **Qué se quitó:** el botón de la tira, las listas de YouTube, la música automática (combate y escenas), el reproductor de `App.tsx`, la acción
   `musica` y la herramienta de campaña. Entró con el PR 150 (y retoques posteriores). La tira cuenta 18 botones (`mesa.css`). Se queda `--riel-abajo`, que

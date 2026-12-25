@@ -94,6 +94,8 @@ export class SalaTablas implements SalaAbierta {
   private version = 0;
   private ultimaVista = 0;
   private pendientes: Accion[] = [];
+  /** Las acciones que han pasado por esta ventana (guardarCola). */
+  private mias = new Set<string>();
   private enviando = false;
   private cerrada = false;
   private conexion: Conexion = 'sincronizado';
@@ -114,6 +116,7 @@ export class SalaTablas implements SalaAbierta {
   private constructor(readonly codigo: string, lote: Lote, private emitir: Emitir, private migrar: (e: Estado) => Estado) {
     this.ponerTodo(lote);
     this.pendientes = leerCola(codigo);
+    this.pendientes.forEach((a) => this.mias.add(a.id));
     this.escuchar();
     document.addEventListener('visibilitychange', this.alVolver);
     window.addEventListener('online', this.alConectar);
@@ -139,7 +142,7 @@ export class SalaTablas implements SalaAbierta {
   aplicar(a: Accion) {
     if (this.cerrada) return;
     this.pendientes.push(a);
-    guardarCola(this.codigo, this.pendientes);
+    guardarCola(this.codigo, this.pendientes, this.mias);
     this.emitirActual();
     void this.bombear();
   }
@@ -194,7 +197,7 @@ export class SalaTablas implements SalaAbierta {
 
   private quitarPrimera(descartado?: true | string) {
     this.pendientes = this.pendientes.slice(1);
-    guardarCola(this.codigo, this.pendientes);
+    guardarCola(this.codigo, this.pendientes, this.mias);
     this.emitirActual(undefined, descartado);
   }
 
@@ -252,7 +255,7 @@ export class SalaTablas implements SalaAbierta {
         if (!saltaOtros) this.version = r.version;
         this.recomponer();
         this.pendientes = this.pendientes.slice(1);
-        guardarCola(this.codigo, this.pendientes);
+        guardarCola(this.codigo, this.pendientes, this.mias);
         this.emitirActual('sincronizado');
         this.avisarVersion(r.version);
         if (saltaOtros) await this.descargar();

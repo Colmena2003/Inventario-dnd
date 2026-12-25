@@ -15,6 +15,7 @@ import {
 import { CLAVES } from '../domain/monedas';
 import { COLOR_RAREZA, primerNombre, RAREZAS } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
+import { useVentanaPrincipal } from '../store/ventanas';
 import { alAbrir } from './abrirCofre';
 import { Capa } from './Capa';
 import { DibujoCofre } from './DibujoCofre';
@@ -55,11 +56,13 @@ export function CofresEnJuego() {
   const { estado, rol, hacerCofres } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const cofres = estado.cofres ?? [];
+  const principal = useVentanaPrincipal();
 
   // ── La app del Máster abre lo que pide la party (una vez por petición) ──
   const resueltas = useRef(new Set<string>());
   useEffect(() => {
-    if (!esDm) return;
+    // Con dos ventanas abiertas, solo una: si no, el cofre se abriría dos veces
+    if (!esDm || !principal) return;
     for (const c of cofres) {
       if (!c.pide || c.abierto) continue;
       const k = `${c.id}:${c.pide.fecha}`;
@@ -70,7 +73,7 @@ export function CofresEnJuego() {
       if (!r.abre) hacerCofres({ tipo: 'rechazar-cofre', cofreId: c.id, motivo: r.motivo });
       else hacerCofres({ tipo: 'abrir-cofre', cofreId: c.id, ...alAbrir(estado, c) });
     }
-  }, [esDm, cofres, estado, hacerCofres]);
+  }, [esDm, principal, cofres, estado, hacerCofres]);
 
   // ── Qué apertura se enseña: la que se está pidiendo o la que acaba de abrirse ──
   const vistas = useRef<Set<string> | null>(null);
@@ -190,10 +193,12 @@ function AperturaCofre({ c, fallo, onCerrar }: { c: Cofre; fallo?: IntentoCofre;
   // El sonido: la tapa, cada carta (la última, con remate) y las monedas; una vez por paso
   const [sonido, setSonido] = useState(sonidoActivo);
   const sonado = useRef('');
+  const principal = useVentanaPrincipal();
   useEffect(() => {
     const k = `${fase}:${vistos}`;
     if (sonado.current === k) return;
     sonado.current = k;
+    if (!principal) return;
     if (fase === 'tapa') sonarTapa();
     else if (fase === 'cartas') {
       const o = objetos[vistos];

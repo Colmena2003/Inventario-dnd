@@ -3,18 +3,21 @@
 // Es una moneda: dos caras con el dibujo y un canto de capas finas. Quieta se ve solo la cara, como un círculo; al poner
 // el ratón encima da una vuelta sobre su eje vertical y entonces se le ve el canto (hud.css). Sale su letrero dorado, y
 // sin `title`, para que el navegador no saque además su cartel blanco. Un solo elemento que cambia de cara según
-// dónde se esté (App.tsx lo pinta en el cofre y EsqueletoMesa.tsx en el tablero).
+// dónde se esté (App.tsx lo pinta en el cofre y EsqueletoMesa.tsx en el tablero). Con las dos webs abiertas en dos
+// ventanas (DosPantallas.tsx) no cambia esta: trae delante la otra, y lo dice.
 
 import type { CSSProperties } from 'react';
 import { UI } from './iconos';
 import { Icono } from './piezas';
 import { JUEGO } from './iconosJuego';
+import { useOtraVentana } from '../store/ventanas';
 
 /** Las capas del canto, de 1 px cada una: el grosor de la moneda. */
 const CANTO = [1, 2, 3, 4, 5, 6, 7];
 
 export function BotonViaje({ en, onIr }: { en: 'mesa' | 'cofre'; onIr: () => void }) {
-  const texto = en === 'mesa' ? 'Ir al cofre' : 'Ir al tablero';
+  const enOtra = useOtraVentana()?.lado === (en === 'mesa' ? 'cofre' : 'mesa');
+  const texto = `${enOtra ? 'Traer delante el' : 'Ir al'} ${en === 'mesa' ? 'cofre' : 'tablero'}`;
   const dibujo = en === 'mesa' ? <Icono d={JUEGO.cofre} size={26} /> : <Icono d={UI.tableroMoneda} size={26} />;
   return (
     <button type="button" className={`viaje en-${en}`} onClick={onIr} aria-label={texto}>

@@ -130,9 +130,9 @@
 }
 .mesa-riel-pie { margin-top: auto; }
 .mesa-riel {
-  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 18 botones, deshacer
+  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 19 botones, deshacer
      (48 px) y unos 160 px de separaciones. Al añadir uno, sube la cuenta (e2e/mesa-tira.e2e.ts). En compacto no: allí se desplaza. */
-  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 208px) / 18), 40px);
+  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 208px) / 19), 40px);
 }
 .mesa-riel .mesa-boton { width: 40px; height: var(--boton); border-radius: 2px; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
 .mesa-riel .mesa-boton.on { color: #fff1c8; border-color: #e2c27a; background: radial-gradient(circle at 50% 40%, #4a3720, #1c150e 80%); box-shadow: inset 3px 0 0 #e2c27a, inset 0 0 12px rgba(240, 211, 138, .3); }

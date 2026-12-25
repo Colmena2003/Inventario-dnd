@@ -28,7 +28,8 @@ import { FichaEnMesa } from './ui/mesa/FichaEnMesa';
 import { MenuProvider } from './ui/Menu';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
-import { useWeb } from './ui/web';
+import { useWeb, type Web } from './ui/web';
+import { decirVentanas, oirVentanas, ponerLado, traerDelante, useOtraVentana } from './store/ventanas';
 import { BotonViaje } from './ui/BotonViaje';
 import { TooltipProvider } from './ui/Tooltip';
 import { AvisosPeticiones } from './ui/Peticiones';
@@ -217,6 +218,24 @@ export default function App() {
   useEffect(() => { if (!disponible) setPestana('grupal'); }, [disponible]);
   // Si la campaña no usa el tablero, la Mesa no se abre: se queda en el cofre
   const enMesa = web === 'mesa' && herramientas.tablero;
+  // Dos pantallas (ui/DosPantallas.tsx): si el otro lado está en otra ventana, se enseña allí y esta se queda como está
+  const aqui: Web = enMesa ? 'mesa' : 'cofre';
+  useEffect(() => { ponerLado(aqui); }, [aqui]);
+  const otra = useOtraVentana();
+  const irA = (w: Web, p?: Pestana) => {
+    if (otra && otra.lado === w && w !== aqui) {
+      decirVentanas({ que: 'ir', lado: w, ...(p ? { pestana: p } : {}) });
+      traerDelante(otra);
+      return;
+    }
+    if (p) setPestana(p);
+    irAWeb(w);
+  };
+  useEffect(() => oirVentanas((a) => {
+    if (a.que === 'ir' && a.lado === aqui && a.pestana && PESTANAS.some((t) => t.id === a.pestana)) irAPestana(a.pestana as Pestana);
+    // Ha dicho quién es en la otra ventana: aquí ya no se pregunta
+    else if (a.que === 'rol') setQuien(false);
+  }), [aqui, irAPestana]);
   // La Mesa y la lista de campañas saben ponerse en modo compacto en una pantalla pequeña (A5.3, tableta); el cofre, no
   const medidas = useMedidasLienzo(enMesa || !sync.activa);
   const { escala, ancho, alto, compacto } = medidas;
@@ -266,23 +285,23 @@ export default function App() {
             {enMesa ? (
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
               <>
-                <Mesa onCofre={() => { setFichaMesa(null); irAWeb('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={setFichaMesa}
-                  onDiario={() => { setFichaMesa(null); setPestana('diario'); irAWeb('cofre'); }} />
+                <Mesa onCofre={() => { setFichaMesa(null); irA('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={setFichaMesa}
+                  onDiario={() => { setFichaMesa(null); irA('cofre', 'diario'); }} />
                 {/* La tienda del vendedor que se pulsa en el mapa, y sus avisos */}
                 {herramientas.tiendas && <TiendaEnMesa />}
                 {/* La ficha que se abre desde el tablero sale encima, sin irse al cofre */}
                 {fichaMesa && (
                   <FichaEnMesa personajeId={fichaMesa} onCerrar={cerrarFichaMesa}
-                    onCompendio={() => { setFichaMesa(null); setPestana('compendio'); irAWeb('cofre'); }} />
+                    onCompendio={() => { setFichaMesa(null); irA('cofre', 'compendio'); }} />
                 )}
                 {flotante()}
               </>
             </Suspense>
             ) : (
             <>
-            <Topbar activa={pestana} onPestana={irAPestana} onMesa={() => irAWeb('mesa')} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
+            <Topbar activa={pestana} onPestana={irAPestana} onMesa={() => irA('mesa')} busqueda={busqueda} onBusqueda={setBusqueda} onParty={() => setParty(true)} onQuien={() => setQuien(true)} />
             <Retratos activo={personajeActivo} onActivo={verPersonaje} />
-            {herramientas.tablero && <BotonViaje en="cofre" onIr={() => irAWeb('mesa')} />}
+            {herramientas.tablero && <BotonViaje en="cofre" onIr={() => irA('mesa')} />}
             {/* El trato de tienda en curso, en directo, en cualquier pantalla del cofre (C-7) */}
             {herramientas.tiendas && <Suspense fallback={null}><TratoEnDirecto /><PuertaTrastienda /><AvisoTrueque onIr={(id: string) => { setAbrirEn({ pestana: 'tiendas', id }); setPestana('tiendas'); }} /></Suspense>}
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
@@ -401,7 +420,7 @@ export default function App() {
           </TooltipProvider>
         </div>
         <MesaDados />
-        {!enMesa && <AvisoMovil onMesa={herramientas.tablero ? () => irAWeb('mesa') : undefined} />}
+        {!enMesa && <AvisoMovil onMesa={herramientas.tablero ? () => irA('mesa') : undefined} />}
       </ArrastreProvider>
       </FiltrosProvider>
       </CtxAvisar.Provider>

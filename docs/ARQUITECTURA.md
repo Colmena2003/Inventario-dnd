@@ -19,6 +19,9 @@ pantalla (src/ui) → useCofre() → área del store (src/store/areas) → b.hac
 - **Tres canales:** el persistente (tablas), la presencia (quién está, con qué personaje y en qué escena) y lo efímero
   (arrastres, señales). Los dos últimos van por `store/mesa.ts` y `domain/presencia.ts`, y no se guardan.
 - Sin Supabase, las campañas viven en `localStorage` (`cofre:local:<id>`).
+- **Dos ventanas del mismo navegador** (jugar en dos pantallas: `ui/DosPantallas.tsx`) se hablan por `store/ventanas.ts`, sin servidor.
+  Lo que la app hace sola, y lo que suena, va solo en la principal (`useVentanaPrincipal`); lo que se guarda en un módulo y la persona
+  espera ver igual en las dos (el objetivo, el modo de la tirada) se copia por ahí.
 - **Roles** (`roles.ts`), **dueños de personaje** (`propiedad.ts`) y **niveles de acceso** (`acceso.ts`: ninguno, limitado,
   observador, dueño).
 
@@ -41,7 +44,7 @@ Cada archivo empieza explicando qué hace: `head -5` antes de abrirlo. Aquí est
 | Combate | `actor` (personaje o criatura, por igual) · `encuentro` (instancias), `encuentrosPreparados` (los que monta el Máster antes de jugar), `combateMesa`, `dificultad` · `iniciativa*`, `turnos`, `porTurno`, `duracionTurno`, `resumenTurno` · `economia`, `accionesComunes` · `aplicar`, `guardas` (lo que para el daño antes que los PV) · `salvaciones`, `salvacionesPendientes`, `pedidas` · `oportunidad`, `forcejeo`, `agarres`, `pruebasActor`, `empuje`, `esconderse` · `siguePaso` |
 | Responder a una tirada | `ventanaRespuesta` (el golpe que espera) · `reacciones`, `misReacciones` · `proteger` (restar daño, hacer que falle, quitar el crítico) · `desviar` (el golpe que acaba en otro) · `contraataque` · `respuestasRasgo`, `atajosTirada`, `atajosDano` (los botones sobre el daño ya tirado), `ajustesTirada`, `mejorasAtaque` (cambiar una tirada hecha) · `efectosAtaque`, `trasGolpe`, `golpesDeClase` (lo que pasa al impactar o fallar) |
 | Criaturas | `fichaCriatura`, `ataqueCriatura`, `lanzadorCriatura`, `plantilla`, `monstruo`, `ataqueEscrito` (el ataque que dice un texto) · `multiataque` (qué ataques combina, leído de su texto) y `serieMultiataque` (cómo va el que está haciendo) · `bestiario`, `compendioCriaturas` · `resistenciaLegendaria` · `companeroReanimado` |
-| Tablero | `escenas`, `fichas`, `fichasVista`, `figuras`, `mesaPaneles` · `cosasMapa` (cofres, vendedores y botín puestos en el mapa) · `movimiento`, `alcanceMovimiento`, `caida` (daño por altura, planear y frenarla) · `apuntar`, `objetivos` · `niebla`, `muros`, `vision`, `visionMesa`, `explorado`, `luzMano` · `barraMano`, `costesBarra` · `hudMesa`, `insignias`, `vidaToken` · `presencia` |
+| Tablero | `escenas`, `fichas`, `fichasVista`, `figuras`, `mesaPaneles` · `cosasMapa` (cofres, vendedores y botín puestos en el mapa) · `movimiento`, `alcanceMovimiento`, `caida` (daño por altura, planear y frenarla) · `apuntar`, `objetivos` · `niebla`, `muros`, `vision`, `visionMesa`, `explorado`, `luzMano` · `barraMano`, `costesBarra` · `hudMesa`, `insignias`, `vidaToken` · `presencia`, `ventanas` (el tablero y el cofre en dos ventanas del mismo navegador) |
 | Objetos | `reglas` (mover, carga, sintonía) · `objetos` (y `VERSION_MODELO`) · `uso` · `habilidadesObjeto`, `poderesObjeto`, `objetosMagicos` · `resumenObjeto`, `compararEquipo` · `contenedores`, `peticiones` · `monedas` · `biblioteca*`, `cofres` · `tiendas*`, `plantillasTienda`, `cestaTienda` |
 | Mundo y registro | `diario`, `recursos`, `pnj`, `conocidos`, `atlas`, `investigacion`, `tablasAleatorias` · `registro` (el chat y las tiradas), `records` |
 | Compendio | `compendio` (fichas y añadirlas), `compendioEfectos` · `auditoriaCompendio` |

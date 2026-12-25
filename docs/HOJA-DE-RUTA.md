@@ -51,6 +51,7 @@ Sin orden cerrado; se pregunta al llegar. Antes de empezar una, mira en el códi
 | Atlas | Fases 2 a 5 de `hoja-de-ruta/ATLAS.md` |
 | Botín | Colecciones guardadas, cola de la sesión y lo demás de la fase 3 de `hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md` §10 |
 | Homebrew | ~~Clases, subclases y rasgos del jugador, con botones~~ (2026-12-24, en `ESTADO-COFRE.md`) · razas y trasfondos propios |
+| Dos pantallas | ~~El tablero en una ventana y el cofre en otra~~ (2026-12-25, en `ESTADO-MESA.md`) |
 | Jugar desde el móvil | Cofre compacto (cambia la decisión 6 de `DECISIONES.md`: se pregunta) · web instalable |
 | Calidad | Pruebas de punta a punta del Cofre · partir los archivos de más de 1000 líneas al tocarlos |
 
