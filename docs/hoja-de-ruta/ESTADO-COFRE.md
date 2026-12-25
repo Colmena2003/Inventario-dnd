@@ -48,6 +48,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25, Medir con un área (encargo de la dueña).** Sin SQL. Rama `cofre/areas-medir`.
+  - Medir (M) tiene una fila de formas al lado del botón: línea (la regla de siempre), círculo, cuadrado, cono y haz
+    (`ui/mesa/MedirArea.tsx`, la geometría en `domain/medirArea.ts`, con las plantillas de `areasMesa.ts`). Funciona como
+    la regla: se arrastra, los demás la ven por el canal efímero (`regla` con `forma` opcional; un navegador antiguo la
+    pinta como regla) y al soltar se borra. Ilumina a quien queda dentro con la regla de plantillas de la campaña; el cono
+    y el haz salen del borde de la casilla de partida y no cuentan a quien está en ella.
+  - Decidido por la dueña: igual que la regla (todos la usan, todos la ven, se borra al soltar). Dejar un área puesta en
+    el mapa: idea apuntada, sin pedir.
+  - Prueba: `medirArea.test.ts` y un paso nuevo en `e2e/mesa-movimiento.e2e.ts` (dos navegadores).
+
 - **2026-12-25, siete fallos del tablero (rama `cofre/tablero-fallos`).** Sin SQL. Cada uno reproducido antes de tocarlo (`e2e/mesa-fallos-tablero.e2e.ts`, pruebas de dominio).
   - `activar-escena` y `retirar-de-escena` conservan `mesa.pausa` (`conPausa`, `accionesMesa.ts`).
   - Pincel: `trozosPincel` (`niebla.ts`) aligera y parte en trozos de ≤ `VERTICES_MAX` puntos seguidos; `useDibujoForma` manda uno por trozo (niebla y figuras). El trazo deja de crecer a 2000 puntos.
