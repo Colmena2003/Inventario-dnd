@@ -19,6 +19,7 @@ import type { ReglasMesa } from '../domain/reglasMesa';
 import { useCofre } from '../store/cofre';
 import { CamposCampana, Portada } from './Campana';
 import { useEscape } from './Dialogos';
+import { useCerrarSinPerder } from './preguntar';
 import { SelectorEdicion } from './Edicion';
 import { IconosHerramientas, SelectorHerramientas } from './Herramientas';
 import { UI } from './iconos';
@@ -357,7 +358,8 @@ function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
   const [herramientas, setHerramientas] = useState<SeleccionHerramientas>(HERRAMIENTAS_DEFECTO);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  useEscape(ocupado ? () => {} : onCerrar);
+  const cerrar = useCerrarSinPerder([datos, edicion, herramientas, reglasMesa], onCerrar);
+  useEscape(ocupado ? () => {} : cerrar);
   const conNombre = !!datos.nombre.trim();
   const crear = async () => {
     setOcupado(true);
@@ -367,7 +369,7 @@ function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
   };
   return (
     <>
-      <div className="velo" onClick={ocupado ? undefined : onCerrar} />
+      <div className="velo" onClick={ocupado ? undefined : cerrar} />
       <form
         role="dialog" aria-modal="true" aria-labelledby="nc-t" className={`panel dialogo camp-dialogo ${paso === 2 ? 'herr-dialogo' : ''} ${paso === 3 ? 'herr-dialogo rm-dialogo' : ''}`}
         onSubmit={(e) => { e.preventDefault(); if (paso === 1) setPaso(2); else if (paso === 2) setPaso(3); else void crear(); }}

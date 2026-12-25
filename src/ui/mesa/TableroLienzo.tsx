@@ -29,6 +29,8 @@ export interface ControlTablero {
   centro: () => { x: number; y: number };
   /** Botón de en medio (o Espacio + izquierdo, o el izquierdo con la mano) sobre algo encima del mapa: lo mueve. true si lo ha cogido. */
   arrastrar: (e: PointerEvent, mano?: boolean) => boolean;
+  /** Volver a pedir la imagen del mapa que no cargó. */
+  reintentarMapa: () => void;
 }
 
 interface Props {
@@ -41,6 +43,8 @@ interface Props {
   control?: MutableRefObject<ControlTablero | null>;
   /** Si no se pudo crear (sin WebGL, o falló la carga): la Mesa enseña su aviso. */
   onFallo?: (motivo: string) => void;
+  /** Si la imagen del mapa que se ve no ha cargado (true) o ya está (false): el tablero sigue funcionando sin ella. */
+  onSinMapa?: (falta: boolean) => void;
   /**
    * Lo que va en HTML encima del mapa y se mueve con él (las fichas, M-2): se pinta en píxeles del mapa y esta capa
    * sigue la cámara (`--z` es el zoom, para lo que debe medir lo mismo en pantalla a cualquier zoom).
@@ -57,13 +61,15 @@ interface Props {
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
 
-export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, capa, niebla, nieblaOpaca = false, vision = null, figuras }: Props) {
+export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, onSinMapa, capa, niebla, nieblaOpaca = false, vision = null, figuras }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const capaRef = useRef<HTMLDivElement>(null);
   const [lienzo, setLienzo] = useState<LienzoTablero | null>(null);
   const { escala } = useLienzo();
   // Lo de la primera vez; los cambios llegan por los efectos de abajo
   const inicio = useRef({ esDm, cuadricula, escala, onFallo });
+  const sinMapa = useRef(onSinMapa);
+  sinMapa.current = onSinMapa;
 
   useEffect(() => {
     let vivo = true;
@@ -89,7 +95,12 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
 
   useEffect(() => {
     if (!lienzo) return;
-    lienzo.ponerEscena(vista).catch((e: unknown) => inicio.current.onFallo?.(e instanceof Error ? e.message : String(e)));
+    const avisar = () => sinMapa.current?.(lienzo.mapaFallido);
+    void lienzo.ponerEscena(vista).then(avisar, (e: unknown) => inicio.current.onFallo?.(e instanceof Error ? e.message : String(e)));
+    avisar();
+    const volver = () => void lienzo.reintentarMapa().then(avisar);
+    window.addEventListener('online', volver);
+    return () => window.removeEventListener('online', volver);
   }, [lienzo, vista]);
 
   useEffect(() => { lienzo?.ponerOpciones({ esDm, cuadricula }); }, [lienzo, esDm, cuadricula]);
@@ -115,6 +126,7 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
         return r ? lienzo.aMundoCliente(r.left + r.width / 2, r.top + r.height / 2) : { x: 0, y: 0 };
       },
       arrastrar: (e, mano) => lienzo.arrastrarDesde(e, mano),
+      reintentarMapa: () => void lienzo.reintentarMapa().then(() => sinMapa.current?.(lienzo.mapaFallido)),
     } : null;
     return () => { control.current = null; };
   }, [lienzo, control]);

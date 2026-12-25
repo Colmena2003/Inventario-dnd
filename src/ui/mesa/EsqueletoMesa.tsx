@@ -122,6 +122,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   // El lienzo (B1): la escena de cada uno (sin escena, el tablero vacío), punteros, pings y la cámara del Máster
   const control = useRef<ControlTablero | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
+  const [sinMapa, setSinMapa] = useState(false);
   const tablero = useTablero(esDm, control);
   const { vista } = tablero;
   // «Cuadrícula de la escena»: el panel de preparación de la escena abierta (solo el Máster)
@@ -272,7 +273,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
     <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''} ${conMano ? 'con-mano' : ''}`} {...propsSoltar}>
         {!fallo && (
-          <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo}
+          <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo} onSinMapa={setSinMapa}
             oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
             niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador} vision={vision} figuras={tablero.escena?.figuras}
             capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{fichas.capa}</BarreraErrores>} />
@@ -292,6 +293,12 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
           <div className="mesa-tv-cinta" role="status">
             Estás viendo <b>{tablero.escena.nombre}</b>{tablero.delGrupo ? <> · el grupo está en <b>{tablero.delGrupo.nombre}</b></> : ' · los jugadores no la ven'}
             <button type="button" className="btn sec peq" onClick={() => tablero.ver(null)}>{tablero.delGrupo ? 'Volver con el grupo' : 'Cerrar'}</button>
+          </div>
+        )}
+        {sinMapa && !fallo && tablero.escena && (
+          <div className="mesa-tv-sinmapa" role="alert">
+            No ha cargado la imagen del mapa. Se puede seguir jugando.
+            <button type="button" className="btn sec peq" onClick={() => control.current?.reintentarMapa()}>Reintentar</button>
           </div>
         )}
         {tablero.letrero && <p className="mesa-tv-letrero" role="status">El Máster os lleva a <b>{tablero.letrero}</b></p>}

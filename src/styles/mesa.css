@@ -359,6 +359,10 @@
 .mesa-tv-cinta { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px; white-space: nowrap;
   padding: 6px 10px 6px 20px; font: 15px var(--f-datos); color: var(--t-d8ccb3); background: rgb(12 10 8 / .88); border: 1px solid var(--t-5e4c2c); }
 .mesa-tv-cinta b { color: var(--t-eedcb0); }
+/* La imagen del mapa no ha cargado: el tablero sigue, con este aviso (también en el Atlas) */
+.mesa-tv-sinmapa { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
+  width: max-content; max-width: calc(100% - 140px); padding: 6px 10px 6px 20px; font: 15px var(--f-datos); color: var(--t-d8ccb3); background: rgb(12 10 8 / .88); border: 1px solid #8a4a3c; }
+.mesa-tv:has(.mesa-tv-ini) .mesa-tv-sinmapa { top: 182px; }
 .mesa-tv-letrero { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 6; margin: 0; padding: 10px 24px; pointer-events: none;
   font: italic 19px var(--f-texto); color: var(--t-eedcb0); background: rgb(12 10 8 / .88); border: 1px solid var(--t-5e4c2c); animation: mesa-letrero 3s ease forwards; }
 .mesa-tv-letrero b { font-style: normal; }
