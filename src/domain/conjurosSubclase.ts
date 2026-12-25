@@ -11,6 +11,7 @@ import { deDonde, opcionElegida, rasgoElegido, reglaDeConjuros, subConEleccion, 
 import { conjurosDeCelda, tablasDeTexto, tituloDeTabla } from './tablasTexto';
 import { rasgoDeEntrada, type EntradaClase, type EntradaConjuro, type SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
+import { CONJUROS_GRATIS, conMaximo, origenGratis, usosGratisDe } from './conjurosGratis';
 import { claseDelCompendio } from './subclases';
 import { conVariante, EXPLORADOR_2014 } from './variantesTasha';
 import type { Caracteristica, FuenteConjuro, HabilidadPj, Personaje } from './tipos';
@@ -204,7 +205,7 @@ export function siempreConEleccion(cat: { clases: EntradaClase[]; conjuros: Entr
   return [...new Set([...siemprePreparados(cat.conjuros, sub, nivelClase), ...(dominio ? deTablas(cat.conjuros, [dominio], false, nivelClase) : [])])];
 }
 
-type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo; car?: Caracteristica };
+type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo; car?: Caracteristica; /** Solo se lanza con los usos de ese rasgo (conjurosGratis.ts). */ suelto?: string };
 
 /** El origen de los conjuros que dependen de lo elegido en la subclase. */
 const origenElegidos = (subId: string) => `${subId}:conjuros-elegidos`;
@@ -221,6 +222,19 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
   const poner = (origen: string, fuente: FuenteConjuro, ficha: EntradaConjuro, gratis?: GratisRasgo, car?: Caracteristica) => {
     if (!lista.some((x) => x.ficha.id === ficha.id)) lista.push({ origen, fuente, ficha, ...(gratis ? { gratis } : {}), ...(car ? { car } : {}) });
   };
+  /** Los que un rasgo deja lanzar sin espacio (conjurosGratis.ts): los suyos aparte, y los que ya da la tabla, con sus usos. */
+  const conGratis = (de: string, fuente: FuenteConjuro, rasgos: { nombre: string; nivel: number }[], nivel: number) => {
+    for (const g of CONJUROS_GRATIS.filter((y) => y.de === de && rasgos.some((r) => r.nombre === y.rasgo && r.nivel <= nivel))) {
+      const origen = origenGratis(g), usos = usosGratisDe(p, g, nivel), gratis: GratisRasgo | undefined = usos ? { usos, descanso: g.descanso } : undefined;
+      vigentes.add(origen);
+      const suyos = g.conjuros === 'elegidos' ? lista.filter((y) => y.origen === origen).map((y) => y.ficha) : fichas(cat.conjuros, g.conjuros);
+      for (const ficha of suyos) {
+        const ya = g.suelto ? undefined : lista.find((y) => y.ficha.id === ficha.id);
+        if (!ya) lista.push({ origen, fuente, ficha, gratis, ...(g.car ? { car: g.car } : {}), ...(g.suelto ? { suelto: g.rasgo } : {}) });
+        else if (ya.origen === origen) Object.assign(ya, { gratis }, g.car ? { car: g.car } : {});
+      }
+    }
+  };
   for (const c of p.clases) {
     const clase = claseDelCompendio(cat.clases, c, cat.edicion);
     if (!clase) continue;
@@ -235,6 +249,7 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
       const tablas = tablasDeConjuros(clase.rasgos?.find((r) => r.nombre === 'Primal Awareness')?.descripcion ?? '');
       deTablas(cat.conjuros, tablas, false, c.nivel).forEach((x) => poner(clase.id, deClase, x, { usos: 1, descanso: 'largo' }));
     }
+    conGratis(clase.id, deClase, clase.rasgos ?? [], c.nivel);
     const sub = c.subclaseId ? clase.subclases?.find((s) => s.id === c.subclaseId) : undefined;
     if (!sub) continue;
     vigentes.add(sub.id);
@@ -255,12 +270,13 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
       const { fichas, gratis } = conjurosDeFrase(cat.conjuros, r.descripcion);
       fichas.forEach((x) => poner(sub.id, deSub, x, gratis));
     }
+    conGratis(sub.id, deSub, sub.rasgos, c.nivel);
   }
   return { lista, vigentes };
 }
 
 /** Los que su clase y su subclase le dan siempre preparados a sus niveles de ahora, con los de los rasgos (Paladin's Smite, Words of Creation). */
-export const conjurosQueDan = (cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje) => concesiones(cat, p).lista.map((x) => x.ficha);
+export const conjurosQueDan = (cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje) => concesiones(cat, p).lista.filter((x) => !x.suelto).map((x) => x.ficha);
 
 const esDeClase = (h: HabilidadPj) => h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase';
 
@@ -284,14 +300,26 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
   });
   // Los que cambió por otros al subir de nivel (Psionic Spells, Clockwork Magic) no vuelven
   const cambiados = new Set(habilidades.map((h) => h.enLugarDe));
-  for (const { origen, fuente, ficha: x, gratis, car } of lista) {
+  for (const { origen, fuente, ficha: x, gratis, car, suelto } of lista) {
+    if (suelto && gratis) {
+      const j = habilidades.findIndex((h) => esDeConjuro(h) && h.origen === origen && entradaDe(cat.conjuros, h)?.id === x.id), h = habilidades[j];
+      if (h?.usosMax === gratis.usos) continue;
+      const nueva = h ?? rasgoDeEntrada(x, ids());
+      const puesto: HabilidadPj = {
+        ...nueva, ...(h ? {} : { coste: [nueva.coste, suelto].filter(Boolean).join(' · '), conjuro: { ...nueva.conjuro!, innato: true, ...(car ? { caracteristica: car } : {}) } }),
+        origen, fuente, usosMax: gratis.usos, usos: conMaximo(h, gratis.usos), recarga: gratis.descanso === 'corto' ? 'Descanso corto' : 'Descanso largo',
+      };
+      habilidades = h ? habilidades.map((y, k) => (k === j ? puesto : y)) : [...habilidades, puesto];
+      cambia = true;
+      continue;
+    }
     if (cambiados.has(x.id)) continue;
-    const i = habilidades.findIndex((h) => esDeConjuro(h) && entradaDe(cat.conjuros, h)?.id === x.id);
+    const i = habilidades.findIndex((h) => esDeConjuro(h) && !h.origen?.includes(':gratis:') && entradaDe(cat.conjuros, h)?.id === x.id);
     const h = i >= 0 ? habilidades[i] : undefined;
     // Ya lo da otra cosa (la raza, una dote, otra clase): se queda como está
     if (h?.origen && h.origen !== origen) continue;
     const usos = gratis && x.conjuro.nivel > 0
-      ? { usosMax: gratis.usos, usos: Math.min(gratis.usos, h?.usosMax != null ? h.usos ?? h.usosMax : gratis.usos), recarga: gratis.descanso === 'corto' ? 'Descanso corto' : 'Descanso largo', usosGratis: true }
+      ? { usosMax: gratis.usos, usos: conMaximo(h, gratis.usos), recarga: gratis.descanso === 'corto' ? 'Descanso corto' : 'Descanso largo', usosGratis: true }
       : {};
     const marca = { origen, fuente, ...(x.conjuro.nivel > 0 ? { preparado: true } : {}), ...usos };
     if (!h) {
@@ -300,7 +328,7 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
       cambia = true;
       continue;
     }
-    const nuevo: HabilidadPj = { ...h, ...marca };
+    const nuevo: HabilidadPj = { ...h, ...marca, ...(car && h.conjuro && !h.conjuro.caracteristica ? { conjuro: { ...h.conjuro, caracteristica: car } } : {}) };
     // Ya no se lanza gratis (otra fase lunar): sin sus usos
     if (!gratis && h.usosGratis) { delete nuevo.usosGratis; delete nuevo.usosMax; delete nuevo.usos; delete nuevo.recarga; }
     if (JSON.stringify(nuevo) === JSON.stringify(h)) continue;

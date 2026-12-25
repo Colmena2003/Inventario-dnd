@@ -76,6 +76,10 @@ try {
       const base = { ...p, edicion: c.version, clases: [{ clase: c.nombre, nivel }], fue: 14, des: 14, con: 14, int: 16, sab: 16, car: 16, condiciones: [], efectos: [], habilidades: c.rasgos.filter((r: { nivel: number; deSubclase?: boolean }) => r.nivel <= nivel && !r.deSubclase)
         .map((r: { nombre: string; descripcion: string }) => ({ id: `r${k++}`, nombre: r.nombre, tipo: 'clase', compendioId: idRasgoClase(c, r.nombre), mecanica: 'texto', descripcion: r.descripcion })) };
       Object.assign(p, s ? conSubclase(base as never, 0, s, () => `s${k++}`) : base);
+      // Los conjuros que le da su clase, como al abrir la ficha
+      const { conConjurosDeSubclase } = await import('/src/domain/conjurosSubclase.ts');
+      const hechizos = (await (await fetch('/src/data/compendio/hechizos.json')).json()).filter((x: { version: string }) => x.version === c.version);
+      Object.assign(p, conConjurosDeSubclase({ edicion: c.version, clases, conjuros: hechizos }, p, () => `k${k++}`));
     }
     if (conjuros.length) {
       const lista = await (await fetch('/src/data/compendio/hechizos.json')).json();

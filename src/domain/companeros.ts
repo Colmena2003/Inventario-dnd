@@ -221,6 +221,7 @@ export const COMPANEROS = {
     mods: () => [nota('Solo va a por su objetivo. A 5 pies de él, el objetivo tiene desventaja en las salvaciones contra tus conjuros')],
   },
   augurio: { vale: deConjuro('Summon Beast'), clase: /hechicero|sorcerer/, car: 'car', nivelConjuro: () => 2, mods: () => [nota('Los enemigos a 5 pies de la bestia tienen desventaja en las salvaciones contra tus conjuros')] },
+  hada: { vale: deConjuro('Summon Fey'), clase: /explorador|ranger/, car: 'sab', nivelConjuro: () => 3 },
   dragon: { vale: deConjuro('Summon Dragon'), clase: /hechicero|sorcerer/, car: 'car', nivelConjuro: () => 5 },
 } satisfies Record<string, Companero>;
 export type IdCompanero = keyof typeof COMPANEROS;
@@ -357,6 +358,13 @@ export const REGLAS_COMPANERO: Regla[] = [
     ],
   },
   {
+    nombre: /^fey reinforcements$/, usos: () => DIA,
+    pon: ({ p }) => [
+      trae('hada', 'Fey Reinforcements', tiempo(MINUTO), 'Summon Fey sin espacio ni concentración, durante 1 minuto', { texto: 'Sin concentración' }),
+      trae('hada', 'Fey Reinforcements', tiempo(HORA), 'Summon Fey sin espacio, con concentración, hasta 1 hora', { id: 'concentrado', texto: 'Con concentración' }, { concentracion: true, lanzadorId: p.id }),
+    ],
+  },
+  {
     nombre: /^dragon companion$/, ed: '2024', usos: () => DIA,
     pon: ({ p }) => [
       trae('dragon', 'Dragon Companion', tiempo(MINUTO), 'Summon Dragon sin espacio ni concentración, durante 1 minuto', { texto: 'Sin concentración' }),
@@ -384,6 +392,10 @@ export interface RasgosDeInvocador { opciones: (ops: OpcionInvocacion[]) => Opci
 /** Pacto de la cadena (y su inversión) en Encontrar familiar, y Undead Thralls en la nigromancia. */
 export function rasgosDeInvocador(p: Personaje, ed: Edicion, conjuro: string, hj: Hoja, escuela = '', conEspacio = true): RasgosDeInvocador {
   const r = rasgosPorConjuro(p, ed, conjuro, hj);
+  // [2024] Phantasmal Creatures: «casting it without a slot halves the creature's Hit Points»
+  if (ed === '2024' && !conEspacio && /^summon (?:beast|fey)$/.test(norm(conjuro)) && tiene(p, 'phantasmal creatures')) {
+    return { ...r, ajusta: (x) => { const y = r.ajusta(x); return y.ficha.pv ? { ...y, ficha: { ...y.ficha, pv: Math.floor(y.ficha.pv / 2), pvDados: undefined } } : y; } };
+  }
   // Durable Summons: [2014] 30 PV temporales; [2024] con un espacio, el doble del nivel de mago
   if (!norm(escuela).startsWith('conjuracion') || !tiene(p, 'durable summons') || (ed === '2024' && !conEspacio)) return r;
   const temporales = ed === '2014' ? 30 : 2 * nivelDe(p, /mago|wizard/);
