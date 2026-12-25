@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25, siete fallos del tablero (rama `cofre/tablero-fallos`).** Sin SQL. Cada uno reproducido antes de tocarlo (`e2e/mesa-fallos-tablero.e2e.ts`, pruebas de dominio).
+  - `activar-escena` y `retirar-de-escena` conservan `mesa.pausa` (`conPausa`, `accionesMesa.ts`).
+  - Pincel: `trozosPincel` (`niebla.ts`) aligera y parte en trozos de ≤ `VERTICES_MAX` puntos seguidos; `useDibujoForma` manda uno por trozo (niebla y figuras). El trazo deja de crecer a 2000 puntos.
+  - `Lienzo.ts`: soltar Espacio cuenta aunque el foco esté en un campo, y perder la ventana (`blur`) la da por soltada.
+  - `CapaFichas.tsx`: si la ficha arrastrada desaparece (otra escena, escondida, quitada), se acaba el arrastre (teclas, clic derecho y ruta efímera).
+  - `usoTablero.ts`: el reloj del letrero «El Máster os lleva a…» va en una referencia; antes un cambio de la escena en sus 3 s lo dejaba montado e invisible.
+  - `Deshacer.tsx`: Ctrl+Z / Ctrl+Y ignoran `e.repeat`.
+  - `useVentanaPrincipalMesa` (`store/ventanas.ts`): de las pestañas con la Mesa, solo la principal vigila (`vigiaMesa.ts`).
 - **2026-12-25, repaso general, ronda 29: las pociones hacen algo.** Sin SQL.
   - De las 85 pociones, elixires y aceites oficiales que no son de curación, ninguna hacía nada al usarla: se gastaba y ya. Ahora su efecto está en
     `pociones.ts`, por nombre y edición, así que vale para las que ya están en las mochilas. Lo puesto a mano en el objeto manda.

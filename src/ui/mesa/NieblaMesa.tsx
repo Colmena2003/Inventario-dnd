@@ -4,7 +4,7 @@
 // acción que llega a todos al soltar.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as PE, type ReactNode } from 'react';
-import { PINCEL_MAX, PINCEL_MIN, type TrazoNiebla } from '../../domain/niebla';
+import { PINCEL_MAX, PINCEL_MIN, trozosPincel, type TrazoNiebla } from '../../domain/niebla';
 import { useCofre } from '../../store/cofre';
 import type { Rejilla } from './Trazos';
 import { preguntar } from '../preguntar';
@@ -28,6 +28,8 @@ type P = { x: number; y: number };
 interface Dibujo { forma: FormaPincel; quita: boolean; puntos: P[]; puntero: number | null; cursor?: P }
 
 const ORO = '#e0ba62', AZUL = '#8fb3c9';
+/** Lo más largo que crece un trazo de pincel (se guarda en varios trozos si hace falta). */
+const PINCEL_PUNTOS_MAX = 2000;
 
 /** El dibujo de la niebla sobre el mapa. `aCasilla` pasa un punto de la pantalla a casillas (con decimales). */
 export function useDibujoNiebla({ escenaId, g, aCasilla, activa }: {
@@ -67,7 +69,11 @@ export function useDibujoForma({ escenaId, g, aCasilla, activa, o, alTerminar, c
     if (d.forma === 'rect' && Math.abs(b.x - a.x) > 0.05 && Math.abs(b.y - a.y) > 0.05) trazo = { f: 'rect', x: a.x, y: a.y, ancho: b.x - a.x, alto: b.y - a.y, ...q };
     else if (d.forma === 'circulo' && Math.hypot(b.x - a.x, b.y - a.y) > 0.05) trazo = { f: 'circulo', x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y), ...q };
     else if (d.forma === 'poligono' && d.puntos.length >= 3) trazo = { f: 'poligono', p: d.puntos.flatMap((p) => [p.x, p.y]), ...q };
-    else if (d.forma === 'pincel') trazo = { f: 'pincel', p: d.puntos.slice(0, 2000).flatMap((p) => [p.x, p.y]), r: o.r, ...q };
+    else if (d.forma === 'pincel') {
+      // Un trazo largo se guarda en varios trozos seguidos: nunca se pierde lo dibujado
+      for (const p of trozosPincel(d.puntos.slice(0, PINCEL_PUNTOS_MAX).flatMap((p) => [p.x, p.y]), o.r)) alTerminar({ f: 'pincel', p, r: o.r, ...q });
+      return;
+    }
     if (trazo) alTerminar(trazo);
   }, [escenaId, alTerminar, o.r]);
 
@@ -125,7 +131,8 @@ export function useDibujoForma({ escenaId, g, aCasilla, activa, o, alTerminar, c
     if (e.pointerId !== d.puntero) return;
     if (d.forma === 'pincel') {
       const u = d.puntos[d.puntos.length - 1];
-      if (Math.hypot(c.x - u.x, c.y - u.y) < o.r / 4) return;
+      // Pasado el tope, el trazo deja de crecer (lo que se ve es lo que se guarda)
+      if (d.puntos.length >= PINCEL_PUNTOS_MAX || Math.hypot(c.x - u.x, c.y - u.y) < o.r / 4) return;
       setDibujo({ ...d, puntos: [...d.puntos, c] });
     } else setDibujo({ ...d, puntos: [d.puntos[0], c] });
   };
