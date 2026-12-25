@@ -10,7 +10,7 @@ import { lanzaEnForma } from './formaSalvaje';
 import { motivoFormas, motivoNoAfecta, notaForma, textoForma } from './polimorfar';
 import { transformacionDe } from './transformaciones';
 import { ADIVINO, espacioDeAdivino } from './adivino';
-import { conTrucoPotente, ESCULPIR, esculpe, esculpidos, falloPotente } from './evocador';
+import { conTrucoPotente, ESCULPIR, esculpe, esculpidos, falloMitad, falloPotente } from './evocador';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, pendienteLuego, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { desventajaContraConjurosDe, gastarSalvaPeor } from './golpesDeClase';
@@ -702,7 +702,10 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     }
     n = Math.max(0, n);
     const destinatarios = fueraDeParty ? [p.id] : [...new Set([...elegidos, ...(obj.tipo === 'aliado' ? otros : [])])];
-    for (const id of destinatarios) {
+    const entre = temp.reparte ? destinatarios.length : 1, todos = n;
+    for (const [i, id] of destinatarios.entries()) {
+      // Lo que sobra al repartir, un punto a cada uno de los primeros
+      n = Math.floor(todos / entre) + (i < todos % entre ? 1 : 0);
       plan.temporales.push({ personajeId: id, n });
       const antes = actorDe(e, id)?.pvTemporales ?? 0;
       anotarCambio(id, antes >= n ? `Se queda con sus ${antes} PV temporales` : `${n} PV temporales`);
@@ -980,7 +983,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     const siguiente = siguienteAtaque(h, tiradas, bonos, lanzamientoId);
     // Los del conjuro y los que le ponen los rasgos de quien lo lanza (Explosión repulsiva): mecanicasRasgo.ts
     const propio = EFECTO_EMPUJE_CONJURO[h.nombre];
-    const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre), ...falloPotente(p, edicionPj(e, p), h, tiradas)], bonos);
+    const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre), ...falloPotente(p, edicionPj(e, p), h, tiradas), ...(regla?.falloMitad ? falloMitad(h, tiradas) : [])], bonos);
     const n = nAtaques, aQuien = repartirRayos(n, otros, el.rayos);
     const dejaAtaque = (id: string, i: number): { alImpactar?: AlImpactar[] } => {
       const deja = dejaAlImpactar(regla, contexto(id));

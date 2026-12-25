@@ -174,7 +174,7 @@ export function dentroDeArea(e: Estado, actorId: string, area: AreaEnMapa, regla
 
 /** [5e] «You can designate creatures to be unaffected by it» (Guardianes espirituales) o «each creature of your choice in…» (Slow, Destructive Wave). */
 export const designaInafectados = (descripcion: string | undefined) =>
-  /designate (?:any number of )?creatures[^.]*unaffected|\beach creature (?:of your choice|you choose)\b|\baround up to \w+ creatures of your choice\b/i.test(descripcion ?? '');
+  /designate (?:any number of )?creatures[^.]*unaffected|\beach creature (?:of your choice|you choose)\b|\baround up to \w+ creatures of your choice\b|\bhostile to you that moves\b|\bany enemy (?:that moves|in that area)\b/i.test(descripcion ?? '');
 
 /** Guardianes espirituales: quien lo lanza deja fuera a los suyos (la party y sus aliados, o las criaturas de su bando). */
 export function sinLosSuyos(e: Estado, actorId: string, ids: string[]): string[] {
@@ -227,7 +227,7 @@ export const clavePies = (efectoId: string) => `pies:${efectoId}`;
 
 /** «A creature … enters the area»: también a quien la cruza y acaba fuera. */
 export const tocaAlEntrar = (texto?: string) =>
-  /\b(?:creature|that|it|or|see) (?:enters|moves into)\b/i.test(texto ?? '');
+  /\b(?:creature|that|it|or|see) (?:enters|moves into|moves to a space within)\b/i.test(texto ?? '');
 
 /** «Whenever the Emanation enters a creature's space»: también a quien le cae encima cuando se mueve. */
 export const tocaAlLlegar = (texto?: string) =>

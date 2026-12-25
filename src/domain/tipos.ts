@@ -444,7 +444,7 @@ export interface ObjetivosConjuro {
 export interface EfectoConjuro extends Omit<PlantillaEfecto, 'modificadores'> {
   modificadores: ModificadorEscalado[];
   /** PV temporales que da al lanzarlo (False Life). `fijo` y `formula` se suman. */
-  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala; /** Los vuelve a ganar al empezar cada turno (Heroísmo). */ cadaTurno?: true };
+  pvTemporales?: { formula?: string; fijo?: number; modConjuros?: boolean; escala?: Escala; /** Los vuelve a ganar al empezar cada turno (Heroísmo). */ cadaTurno?: true; /** Se reparten a partes iguales entre los objetivos (Power Word Fortify). */ reparte?: true };
   /** Aid: los PV actuales suben lo mismo que el máximo. */
   subePvActual?: boolean;
 }

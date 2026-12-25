@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { forzarModo, QUIEN_DM, type Tirada } from '../../domain/dados';
 import { crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada } from '../../domain/registro';
 import type { EntradaRegistro } from '../../domain/tipos';
-import { esperarTirada, propias } from '../../dados/espera';
+import { esperarTirada, propias, tiradaParada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
 import { gastarModoSiguiente } from '../modoSiguiente';
 import { objetivoActual } from '../objetivo';
@@ -37,6 +37,8 @@ export interface AreaRegistro {
 export function useRegistro(b: Base, difundir: (t: Tirada) => void, setRegistroLocal: (f: (l: LineaChat[]) => LineaChat[]) => void): AreaRegistro {
   return useMemo<AreaRegistro>(() => {
     const lanzarDados = (t: Tirada) => {
+      // Un número fijo (los 20 de Guardian of Faith) no rueda: quien lo espera sigue enseguida
+      if (!t.dados.length) { queueMicrotask(() => tiradaParada(t.id)); return; }
       propias.add(t.id);
       difundir(t);
     };
