@@ -9,19 +9,17 @@
 // Lo que recuerda cada navegador (barra plegada, cuadrícula) está en domain/mesaPaneles.ts.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { esMapa, puedeVerDocumento } from '../../domain/diario';
-import { herramientasDe } from '../../domain/herramientas';
+import { esMapa } from '../../domain/diario';
 import { altoBarra, alternarPanel, leerPaneles, type Paneles } from '../../domain/mesaPaneles';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { useChat } from '../chatCtx';
-import { ICONOS, UI } from '../iconos';
+import { UI } from '../iconos';
 import { esApaisado, useLienzo } from '../lienzo';
-import { Icono, PantallaVacia } from '../piezas';
+import { Icono } from '../piezas';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
 import { TableroLienzo, type ControlTablero } from './TableroLienzo';
 import { cancelarPeticion, usePeticionObjetivo } from './apuntarMesa';
-import { VentanaAtajos } from '../Atajos';
 import { ponerMando } from './mandoMesa';
 import { dejarDeSenalar, senalar } from '../../store/senalado';
 import { TokenAmpliado, useEnsenarToken } from './TokenAmpliado';
@@ -388,7 +386,6 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
         <div className="mesa-riel-grupo mesa-riel-pie" role="group" aria-label="Campaña">
           <VistaMapa paneles={paneles} escena={esDm && !fallo ? tablero.escena : undefined} onAlternar={(id) => setPaneles((p) => alternarPanel(p, id))}
             onSombra={() => fichas.setHerramienta('sombra')} onEncuadrar={fallo ? undefined : () => control.current?.encuadrar()} />
-          <BotonAtajos />
           {sistema}
         </div>
       </nav>
@@ -480,21 +477,6 @@ export function ItemIcono({ tip, detalle, tecla, children, className = '' }: {
   tip: string; detalle?: string; /** La tecla que hace lo mismo, tal cual sale en la lista de atajos. */ tecla?: string; children: ReactNode; className?: string;
 }) {
   return <span className={`mesa-ic-item ${className}`}>{children}<Letrero tip={tip} detalle={detalle} tecla={tecla} /></span>;
-}
-
-/** «Atajos de teclado», al pie de la tira (también con la tecla ?). */
-function BotonAtajos() {
-  const [abierta, setAbierta] = useState(false);
-  return (
-    <ItemIcono tip="Atajos de teclado" detalle="Todas las teclas, con los mismos nombres que la tira" tecla="?">
-      <button type="button" className={`mesa-boton ${abierta ? 'on' : ''}`} aria-label="Atajos de teclado" aria-haspopup="dialog" onClick={() => setAbierta(true)}>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="2.5" y="6" width="19" height="12" rx="1.5" /><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6.5 14h11" />
-        </svg>
-      </button>
-      {abierta && <VentanaAtajos onCerrar={() => setAbierta(false)} />}
-    </ItemIcono>
-  );
 }
 
 /** «Vista del mapa» (cuadrícula, pantalla completa, ver el mapa entero y, el Máster, visión y luz), al pie de la tira, con su desplegable. */
@@ -664,47 +646,5 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
         </div>
       )}
     </>
-  );
-}
-
-/** El diario, como un icono más de la navegación: abre al lado la lista para leer sin salir de la Mesa. Se cierra con
- *  Escape, con un clic fuera o al abrir otro menú de la tira. Vacío, lleva a escribir en el diario del cofre. */
-export function BotonDiario({ esDm, onEscribir }: { esDm: boolean; /** Ir al diario del cofre, a escribir. */ onEscribir?: () => void }) {
-  const { estado, rol } = useCofre();
-  const { abierto, alternar, cerrar } = useMenuMesa('diario');
-  const ancla = useRef<HTMLSpanElement>(null);
-  useCerrarFuera(abierto, ancla, cerrar);
-  const [ver, setVer] = useState<string | null>(null);
-  if (!herramientasDe(estado).diario) return null;
-  const mios = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
-  const docs = (estado.documentos ?? []).filter((d) => !d.recurso && puedeVerDocumento(d, esDm, mios));
-  // Escribe el Máster y quien lleva un personaje (como en el diario del cofre); quien solo mira, no
-  const escribe = esDm || rol?.tipo === 'jugador';
-  return (
-    <span ref={ancla} className={`mesa-ic-item ${abierto ? 'con-flotante' : ''}`} data-tip="Diario">
-      <button type="button" className={`mesa-boton ${abierto ? 'on' : ''}`} aria-label="Diario" aria-haspopup="dialog" aria-expanded={abierto} onClick={alternar}>
-        <Icono d={ICONOS.scroll} size={22} />
-      </button>
-      {abierto && (
-        <section className="mesa-nav-flotante" role="dialog" aria-label="Diario">
-          <span className="mesa-eyebrow">Diario</span>
-          {docs.length === 0 ? (
-            <PantallaVacia icono={ICONOS.scroll} titulo="El diario está en blanco"
-              accion={escribe && onEscribir && { texto: esDm ? 'Escribir el primero' : 'Escribir la primera nota', hacer: () => { cerrar(); onEscribir(); } }}>
-              {esDm ? 'Escribe en el diario del cofre un lugar, un PNJ o una carta, y elige quién lo ve.' : 'Aquí salen tus notas, las de la party y lo que el Máster comparta contigo.'}
-            </PantallaVacia>
-          ) : (
-            <ul className="mesa-diario">
-              {docs.map((d) => (
-                <li key={d.id}>
-                  <button type="button" aria-expanded={ver === d.id} onClick={() => setVer((v) => (v === d.id ? null : d.id))}>{d.titulo || 'Sin título'}</button>
-                  {ver === d.id && <p>{d.texto.length > 600 ? `${d.texto.slice(0, 600)}…` : d.texto}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-    </span>
   );
 }

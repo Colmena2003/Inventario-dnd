@@ -17,8 +17,8 @@ function Flecha({ espejo }: { espejo?: boolean }) {
 const escribiendo = (t: EventTarget | null) => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable="true"]');
 
 /**
- * Los atajos de deshacer y rehacer. Van aparte de los botones porque en el tablero los botones viven en la pestaña de
- * navegación, que se pliega: el atajo tiene que valer igual con ella cerrada (la Mesa lo pone una vez, siempre).
+ * Los atajos de deshacer y rehacer. Van aparte de los botones porque en el tablero no hay botones: solo el atajo
+ * (la Mesa lo pone una vez, siempre).
  */
 export function useAtajosDeshacer() {
   const { historial: h } = useCofre();
