@@ -20,6 +20,7 @@ import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca
 import { acabarFuriaConPesada, acabarLoQueDepende, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
 import { cambiarEstiloDados, QUIEN_DM, total, type EstiloDados, type Tirada } from './dados';
 import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
+import { rasgoDe } from './conjurosObjeto';
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
 import { aplicarDescanso, gastarDadoGolpe, type PlanDescanso } from './descanso';
@@ -60,7 +61,7 @@ import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
 import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
-import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, darAtaques, type ConArma, type Recurso } from './economia';
+import { apuntarConjuroTurno, conjuroTurnoDe, cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, darAtaques, type ConArma, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
 import { cogerMonedas, motivoAlcance, soltarMonedas, type SitioMapa } from './cosasMapa';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
@@ -554,6 +555,13 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
   }
 }
 
+/** Apunta en su turno el conjuro lanzado (no las acciones de uno ya lanzado ni el equipo), si se lleva la cuenta de lo gastado. */
+function apuntarLanzado(antes: Estado, e: Estado, plan: PlanLanzamiento, quiere: boolean): Estado {
+  const p = antes.personajes.find((x) => x.id === plan.lanzadorId), h = p && rasgoDe(antes, p, plan.habilidadId);
+  if (!h?.conjuro || h.conjuro.repite || h.conjuro.equipo || plan.conAccion || !cuentaGasto(e, plan.lanzadorId, quiere)) return e;
+  return apuntarConjuroTurno(e, plan.lanzadorId, conjuroTurnoDe(h, h.conjuro.nivel > 0 ? plan.nivel : 0, !!plan.metamagia?.acelerado));
+}
+
 // ── Reductor ──────────────────────────────────────────────────
 
 /** Para los resultados de las reglas que devuelven { ok, estado } o { ok: false, motivo }. */
@@ -873,7 +881,9 @@ function reducir(e: Estado, a: Accion): Estado {
         ? (cuentaGasto(lanzado, plan.lanzadorId, !a.sinGasto) ? gastar(lanzado, plan.lanzadorId, 'adicional') : lanzado)
         : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto, e);
       // El ataque con arma de un truco como Booming Blade va incluido en él (trucosArma.ts)
-      const conSuAtaque = esTrucoDeArma(plan.nombre, edicionDeActor(e, plan.lanzadorId)) ? darAtaques(x, plan.lanzadorId, 1) : x;
+      const conSuAtaque0 = esTrucoDeArma(plan.nombre, edicionDeActor(e, plan.lanzadorId)) ? darAtaques(x, plan.lanzadorId, 1) : x;
+      // Queda apuntado para los conjuros que lance después en este turno (Hechizo acelerado, acción adicional de 2014)
+      const conSuAtaque = apuntarLanzado(e, conSuAtaque0, plan, !a.sinGasto);
       const sinSuyos = acabarAl(conSuAtaque, plan.lanzadorId, 'lanzar');
       const conTarjeta = a.entrada ? anotar(sinSuyos, a.entrada) : sinSuyos;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));

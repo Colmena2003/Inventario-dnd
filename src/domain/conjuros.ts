@@ -220,6 +220,8 @@ export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Person
       continue;
     }
     const parte = PREPARAN_2014.find(([re]) => re.test(c.clase.trim()))?.[1];
+    // [5e] El paladín de 2014 no tiene Spellcasting hasta el nivel 2: antes, 0 preparados
+    if (parte && /^palad/i.test(c.clase.trim()) && nivel < 2) { total = total ?? 0; continue; }
     if (parte) total = (total ?? 0) + Math.max(1, modificador + Math.floor(nivel * parte));
   }
   return total;
@@ -303,6 +305,28 @@ function nivelGratis(p: Personaje, h: Partial<Pick<HabilidadPj, 'origen' | 'conj
   return m && p.habilidades?.some((x) => x.tipo === 'dote' && m[1].test(x.nombre.toLowerCase())) ? 3 : n;
 }
 
+const TIENE_LIBRO_2014 = /^(mag[oa]|bard)/i;
+const PREPARADO_2014 = /^(cl[eé]rig|druid|art[ií]fic)/i;
+/**
+ * ¿Puede lanzarlo como ritual? [2014] Solo con Ritual Casting: el mago desde su libro y el bardo los que conoce; clérigo,
+ * druida y artífice, si lo tienen preparado; el brujo, con Book of Ancient Secrets; y la dote Ritual Caster. [2024] «If you
+ * have a spell prepared that has the Ritual tag, you can cast it as a ritual»; el mago (Ritual Adept), desde su libro.
+ * Preparado: marcado, o siempre preparado porque lo da algo (`origen`). Una clase casera hace rituales con lo que tenga listo.
+ */
+export function puedeRitual(p: Pick<Personaje, 'clases' | 'habilidades'> & Partial<Pick<Personaje, 'clasesCaseras'>>, h: Pick<HabilidadPj, 'conjuro'> & Partial<Pick<HabilidadPj, 'origen' | 'preparado'>>, ed: Edicion): boolean {
+  const c = h.conjuro;
+  if (!c?.ritual || c.nivel <= 0 || c.innato) return false;
+  if (/^dote:ritual-caster/.test(h.origen ?? '')) return true;
+  const listo = !!h.preparado || !!h.origen;
+  const clases = clasesDeRegla(p).map((x) => x.clase.trim());
+  const casera = p.clases.some((x) => x.casera && !x.cuentaComo && claseCaseraDe(p, x)?.magia?.conjuros);
+  if (casera && listo) return true;
+  if (ed === '2024') return listo || clases.some((x) => /^mag[oa]/i.test(x));
+  if (clases.some((x) => TIENE_LIBRO_2014.test(x))) return true;
+  if (listo && clases.some((x) => PREPARADO_2014.test(x))) return true;
+  return clases.some((x) => /^bruj/i.test(x)) && !!p.habilidades?.some((x) => !x.conjuro && norm(x.nombre) === 'book of ancient secrets');
+}
+
 export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'> & Partial<Pick<HabilidadPj, 'coste' | 'nombre' | 'origen' | 'preparado'>>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
   const c = h.conjuro;
   if (!c) return [];
@@ -319,7 +343,7 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
   return [
     ...(gratis > 0 ? [{ nivel: nivelGratis(p, h), pacto: false, libres: gratis, gratis: true }] : []),
     ...pagosDeDote(p, h, !h.preparado && !h.origen && preparadosMax(p, '2024', 0) != null).map((x) => ({ nivel: x.nivel, pacto: false, libres: 1, dote: x.dote })),
-    ...opcionesLanzamiento(p, c.nivel, extra, ed), ...(c.ritual && c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : []),
+    ...opcionesLanzamiento(p, c.nivel, extra, ed), ...(puedeRitual(p, h, edDe(p, ed)) ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : []),
   ];
 }
 
@@ -372,7 +396,7 @@ function gastarLanzamiento(e: Estado, personajeId: string, habilidadId: string, 
     return fijar(e, personajeId, (q) => gastarPagoDote(q, con.dote!));
   }
   if (con.ritual) {
-    if (!h.conjuro.ritual) throw new Error(`${h.nombre} no se puede lanzar como ritual`);
+    if (!puedeRitual(p, h, edicionPj(e, p))) throw new Error(`${h.nombre}: no puedes lanzarlo como ritual`);
     return e;
   }
   const nivelConjuro = h.conjuro.nivel;
