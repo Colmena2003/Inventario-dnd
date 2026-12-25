@@ -119,6 +119,8 @@ export function resistenciasIgnoradas(p: ConRasgos, conjuro?: string): string[] 
   return r.map((t) => tipoDano(t) ?? t);
 }
 
+/** Destructive Wrath (dominio de la Tempestad, 2014), encendida antes de lanzar: los dados de relámpago y de trueno, al máximo. */
+export const IRA_DESTRUCTORA = 'Ira destructora';
 /** Un mínimo que ningún dado alcanza: cada uno cuenta sus caras. */
 const AL_MAXIMO = 100;
 /** Lo que hacen sus dotes con los dados de daño de un conjuro de ese tipo: los 1 cuentan como 2, o se repiten. */
@@ -128,7 +130,7 @@ export function ajusteDanoConjuro(p: ConRasgos | undefined, tipo: string | undef
   const adepto = p.habilidades?.find((h) => esDote(h) && /^elemental adept\b/.test(norm(h.nombre)) && h.opcionElegida?.split(', ').some((x) => tipoDano(x) === t));
   const llamas = t === 'fuego' ? doteDe(p, /^flames of phlegethos$/) : undefined;
   // Los dones que se encienden antes de lanzar (efectosDotes.ts): los dados al máximo, o los 1 y los 2 como 3
-  const don = p.efectos?.find((x) => (t === 'radiante' && x.nombre === 'Radiancia poderosa') || (t === 'veneno' && x.nombre === 'Envenenador perfecto'))
+  const don = p.efectos?.find((x) => (t === 'radiante' && x.nombre === 'Radiancia poderosa') || (t === 'veneno' && x.nombre === 'Envenenador perfecto') || ((t === 'relampago' || t === 'trueno') && x.nombre === IRA_DESTRUCTORA))
     ?? p.efectos?.find((x) => x.nombre === 'Sobrecarga de conjuro');
   if (don) return { minimo: don.nombre === 'Sobrecarga de conjuro' ? 3 : AL_MAXIMO, ...(llamas ? { repetir: 1 } : {}), origen: don.nombre };
   if (!adepto && !llamas) return undefined;

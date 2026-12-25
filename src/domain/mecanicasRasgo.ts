@@ -32,11 +32,16 @@ const ARMAS_RAZA: { nombre: RegExp; arma: ArmaRasgo; si?: (p: ConRasgos) => bool
   { nombre: /^shifting \(longtooth\)$/, arma: { tipo: 'arma', id: 'colmillos', nombre: 'Colmillos', dado: '1d6', dano: 'perforante' }, si: (p) => !!p.efectos?.some((x) => x.nombre === FORMA_BESTIAL) },
   { nombre: /^animal enhancement$/, arma: { tipo: 'arma', id: 'apendice', nombre: 'Apéndice', dado: '1d6', dano: 'contundente', notas: ['Al impactar, puede agarrar con su acción adicional'] }, si: (p) => tieneMejora(p, 'Grappling Appendage') },
 ];
+/** Las de una subclase. [XGE] «A ranged spell attack with a range of 30 feet… add your Dexterity modifier to its attack and damage rolls. Its damage is radiant, and its damage die is a d4», el de Artes marciales. */
+const ARMAS_SUBCLASE: { nombre: RegExp; arma: ArmaRasgo }[] = [
+  { nombre: /^radiant sun bolt$/, arma: { tipo: 'arma', id: 'rayo-solar', nombre: 'Rayo solar', dado: 'artes-marciales', dano: 'radiante', cars: ['des'], distancia: true, rango: '30 pies', notas: ['Ataque de conjuro: vale para cualquier ataque de la acción de Atacar'] } },
+];
+const armaDeNombre = (p: ConRasgos, h: Pick<HabilidadPj, 'nombre' | 'tipo' | 'conjuro'>) => (h.conjuro ? undefined : armaDeRaza(p, h) ?? ARMAS_SUBCLASE.find((x) => x.nombre.test(norm(h.nombre)))?.arma);
 const armaDeRaza = (p: ConRasgos, h: Pick<HabilidadPj, 'nombre' | 'tipo'>) => (h.tipo === 'raza' ? ARMAS_RAZA.find((x) => x.nombre.test(norm(h.nombre)) && (!x.si || x.si(p)))?.arma : undefined);
 
 /** Las armas que dan los rasgos del personaje, cada una con el rasgo que la da. */
 export function armasDeRasgos(p: ConRasgos): { rasgo: HabilidadPj; arma: ArmaRasgo }[] {
-  return (p.habilidades ?? []).flatMap((rasgo) => [...(rasgo.mecanicas ?? []).filter((m): m is ArmaRasgo => m.tipo === 'arma'), ...[armaDeRaza(p, rasgo)].filter((x): x is ArmaRasgo => !!x)].map((arma) => ({ rasgo, arma })));
+  return (p.habilidades ?? []).flatMap((rasgo) => [...(rasgo.mecanicas ?? []).filter((m): m is ArmaRasgo => m.tipo === 'arma'), ...[armaDeNombre(p, rasgo)].filter((x): x is ArmaRasgo => !!x)].map((arma) => ({ rasgo, arma })));
 }
 
 /** El valor de `ArmaRasgo.dado` que pide el dado de Artes marciales del monje. */

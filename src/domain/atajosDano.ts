@@ -3,8 +3,10 @@
 // atajos (atajosTirada.ts), mientras el daño no se haya aplicado. Lo de una vez por turno deja su marca (`marcaUsado`).
 
 import { tipoDano } from './actor';
-import type { Atajo, ContextoTirada, GastoAtajo } from './atajosTirada';
+import { conPuntos, nivelClase, PUNTOS_KI, type Atajo, type ContextoTirada, type GastoAtajo } from './atajosTirada';
+import { usosCanalizar } from './conjurosPagados';
 import { carasDe, parteDeCadaDado, type Seleccion, type TipoDado } from './dados';
+import { dadoMonje } from './desarmado';
 import { conTurno } from './duracionTurno';
 import { edicionPj } from './ediciones';
 import { enTurnoDeCombate } from './economia';
@@ -69,9 +71,10 @@ function sobrecanaliza(e: Estado, p: Personaje, c: ContextoTirada, h: HabilidadP
 /** Los botones que sus dotes le dan a ese personaje en su propia tirada de daño. */
 export function atajosDano(e: Estado, p: Personaje, c: ContextoTirada): Atajo[] {
   if (c.de !== p.id) return [];
-  const canaliza = (p.habilidades ?? []).find((h) => !h.conjuro && norm(h.nombre) === 'overchannel');
+  const suyo = (re: RegExp) => (p.habilidades ?? []).find((h) => !h.conjuro && re.test(norm(h.nombre)));
+  const canaliza = suyo(/^overchannel$/), kensei = suyo(/^one with the blade$/), ira = suyo(/^(?:channel divinity: )?destructive wrath$/), bombardeo = suyo(/^spell bombardment$/);
   const dotes = (p.habilidades ?? []).filter((h) => cambiaDano(h));
-  if (!dotes.length && !canaliza) return [];
+  if (!dotes.length && !canaliza && !kensei && !ira && !bombardeo) return [];
   const d = leerDano(e, p, c);
   if (!d) return [];
   const ed = edicionPj(e, p), enCombate = enTurnoDeCombate(e, p.id);
@@ -98,6 +101,25 @@ export function atajosDano(e: Estado, p: Personaje, c: ContextoTirada): Atajo[] 
     const n = partes.reduce((t, x) => t + x.dados.reduce((s, y) => s + valor(y) - y.valor, 0), 0);
     if (una && n > 0) poner(h, etiqueta, `${titulo}: +${n}`, () => ({ tipo: 'sumar', n, parte: una.i, dados: etiqueta }), mas);
   };
+  // [XGE] Deft Strike: «When you hit a target with a kensei weapon, you can spend 1 ki point… equal to your Martial Arts die… only once on each of your turns»
+  if (kensei && d.arma && !d.arma.natural) {
+    const pago = conPuntos(p, PUNTOS_KI, nivelClase(p, /^(?:monje|monk)$/), 1), dado = dadoMonje(nivelClase(p, /^(?:monje|monk)$/), ed).replace(/^1/, '') as TipoDado;
+    if (pago) poner(kensei, `+1${dado} (1 ki)`, `Una vez por turno, con un arma de kensei: +1${dado} de daño (te quedan ${pago.q} de ki)`, (n) => ({ tipo: 'sumar', n, parte: 0, dados: `1${dado}` }), { seleccion: { [dado]: 1 }, gastos: [pago.gasto], porTurno: true });
+  }
+  // [PHB 2014] Destructive Wrath: «When you roll lightning or thunder damage, you can use your Channel Divinity to deal maximum damage, instead of rolling»
+  if (ira) {
+    const canal = p.habilidades!.find((h) => /^(?:canalizar divinidad|channel divinity)(?!:)/.test(norm(h.nombre)));
+    const max = canal?.usosMax ?? usosCanalizar(nivelClase(p, /^(?:clerig|cleric)/), nivelClase(p, /^paladin/), ed);
+    if (canal && (canal.usos ?? max) > 0) {
+      const partes = d.partes.filter((x) => (x.tipo === 'relampago' || x.tipo === 'trueno') && x.dados.length);
+      cambiar(ira, partes, (x) => carasDe(x.tipo), 'al máximo', 'Gasta un uso de Canalizar divinidad: los dados de relámpago y trueno cuentan su máximo', { gastos: [{ tipo: 'usos', habilidadId: canal.id, max }] });
+    }
+  }
+  // [PHB 2014] Spell Bombardment: «When you roll damage for a spell and roll the highest number possible on any of the dice, choose one of those dice, roll it again and add that roll… once per turn»
+  if (bombardeo && d.conjuro) {
+    const lleno = d.partes.flatMap((x) => x.dados.map((y) => ({ ...y, i: x.i }))).filter((y) => y.valor === carasDe(y.tipo)).sort((a, b) => b.valor - a.valor)[0];
+    if (lleno) poner(bombardeo, `+1${lleno.tipo}`, `Un ${lleno.tipo} ha sacado su máximo: tira otro y súmalo (una vez por turno)`, (n) => ({ tipo: 'sumar', n, parte: lleno.i, dados: `1${lleno.tipo}` }), { seleccion: { [lleno.tipo]: 1 }, porTurno: true });
+  }
   if (canaliza && d.conjuro) r.push(...sobrecanaliza(e, p, c, canaliza, d.partes));
   for (const h of dotes) {
     switch (norm(h.nombre)) {

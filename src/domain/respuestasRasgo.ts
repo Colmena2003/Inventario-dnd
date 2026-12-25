@@ -14,6 +14,7 @@ import { fichaDeActor } from './fichas';
 import { danoFuria } from './golpesDeRasgo';
 import { hoja } from './hoja';
 import { reservaSuperioridad } from './maniobras';
+import { puntosHechiceria } from './metamagia';
 import { piesActores } from './proteger';
 import { clasesDeRegla, FURIA, bonoCompetencia, nivelTotal } from './reglas';
 import { norm } from './texto';
@@ -141,6 +142,8 @@ const TABLA: Def[] = [
   { nombre: /^mage slayer$/, ed: '2024', cars: ['int', 'sab', 'car'], da: (x) => supera(x) },
   { nombre: /^sharp eye$/, habs: BUSCAR, da: () => prueba({ pieza: 'ventaja' }, { aviso: 'si falla, el uso no se gasta: devuélvelo' }) },
   { nombre: /^boon of fate$/, da: ({ e, c }) => { const amigo = e.personajes.some((q) => q.id === c.de); return { m: { tirada: 'd20', de: 'cualquiera', pieza: amigo ? 'sumar' : 'restar', cantidad: '2d4' } }; } },
+  // [2014, Tasha] «When you make an ability check that fails, you can spend 1 sorcery point to reroll the d20, and you must use the new roll»
+  { nombre: /^magical guidance$/, da: ({ p }) => { const x = puntosHechiceria(p, 1); return x && prueba({ pieza: 'repetir' }, { gastos: [x.gasto], deQue: 'un punto de hechicería', aviso: 'solo si has fallado; cuenta el nuevo' }); } },
   // Rasgos de clase de nivel 7 a 20
   { nombre: /^flash of genius$/, si: ({ e, p }) => hoja(e, p).mod.int > 0, da: (x) => ({ m: { tirada: queEs(x), de: deQuien(x), soloSiCambia: true, pieza: 'sumar', cantidad: 'int', reaccion: true } }) },
   {

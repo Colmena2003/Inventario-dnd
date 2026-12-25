@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { extrasCondicionales, tiradaDano } from './ataques';
 import { hoja } from './hoja';
-import { extrasOfrecidos, motivoFurtivo } from './furtivo';
+import { alternarExtra, extrasOfrecidos, motivoFurtivo } from './furtivo';
 import { CONDICION_FURTIVO } from './pasivasClase';
 import { crearObjeto } from './objetos';
 import { moverObjeto } from './reglas';
@@ -48,6 +48,16 @@ describe('Ataque furtivo al estilo BG3', () => {
     expect(motivoFurtivo(lejos, 'p0', 'lobo', undefined)).toBeNull();
     const caido = estado([{ ...lobo, x: 5, y: 5 }, { actorId: 'p1', x: 6, y: 5 }], { pvActual: 0 });
     expect(motivoFurtivo(caido, 'p0', 'lobo', undefined)).toBeNull();
+  });
+
+  it('[2024] con Golpe astuto se elige entre el entero y el de un dado menos, solo si se cumple, y nunca los dos', () => {
+    const e = estado(), p = { ...e.personajes[0], edicion: '2024' as const, habilidades: [...e.personajes[0].habilidades!, { id: 'g', nombre: 'Cunning Strike' }] } as Personaje;
+    const e2 = { ...e, personajes: [p, e.personajes[1]] }, daga = conArma(e2, { nombre: 'Daga', ranuraEquipo: 'cuerpoACuerpo', dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'ligera'] });
+    const golpe = { atacanteId: 'p0', objetivoId: 'lobo' };
+    expect(extrasOfrecidos(e2, daga, golpe)).toEqual([]);
+    const l = extrasOfrecidos(e2, daga, { ...golpe, modo: 'ventaja' });
+    expect(l.map((x) => [x.texto, !!x.furtivo])).toEqual([['3d6 perforante', true], ['2d6 perforante', false]]);
+    expect(alternarExtra([l[1].i], l, l[0].i)).toEqual([l[0].i]);
   });
 
   it('al dar se ofrecen los daños que solo cuentan si toca; el furtivo, solo si se cumple', () => {

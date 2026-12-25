@@ -28,7 +28,7 @@ import type { DetalleGolpe, ParteGolpe } from './ventanaRespuesta';
 
 export type IdProteccion =
   | 'espiritus' | 'intercepcion' | 'tentaculo' | 'campo-psi' | 'parada' | 'amortiguar' | 'umbral' | 'aura-guardian' | 'lealtad' | 'enganosas' | 'reprension'
-  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo' | 'chispa';
+  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo' | 'chispa' | 'vinculo';
 
 /** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. `normal`: le quita el crítico. `desvia`: va a otro. */
 type Hace = 'resta' | 'mitad' | 'resistencia' | 'asume' | 'guarda' | 'falla' | 'normal' | 'desvia';
@@ -116,6 +116,8 @@ const TABLA: Def[] = [
   { id: 'deflectar', nombre: /^body of the astral self$/, a: 'mi', hace: 'resta', tipos: [...ELEMENTOS, ...tipos('fuerza')], resta: ({ hj }) => ({ dados: '1d10', fijo: hj.mod.sab, minimo: 1 }) },
   // [2024, FRHoF] «Once per turn, when you take damage from a spell or magical effect, you reduce the total damage taken by 1d4»
   { id: 'chispa', nombre: /^spellfire spark$/, a: 'mi', hace: 'resta', sinReaccion: true, resta: () => ({ dados: '1d4', fijo: 0 }), si: (_, d) => [...d.impacto, ...d.otro].some((x) => x.magico) },
+  // [FToD] «When either you or the drake takes damage while you're within 30 feet of each other… resistance»: el golpe del draco, a mano
+  { id: 'vinculo', nombre: /^perfected bond$/, a: 'mi', hace: 'resistencia', si: ({ p }) => conEfecto(p, /^drake companion$/) },
   { id: 'proyectada', nombre: /^projected ward$/, a: 'aliado', pies: 30, hace: 'guarda', si: ({ p }) => pvGuarda(p) > 0 },
   { id: 'ilusoria', nombre: /^illusory self$/, a: 'mi', hace: 'falla', ataque: true },
   // [TCE] «The chosen creature becomes the target of the attack, using the same roll»: a quien protege no le da; el otro, a mano

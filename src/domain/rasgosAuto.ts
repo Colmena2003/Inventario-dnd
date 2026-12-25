@@ -109,6 +109,8 @@ export interface OpcionRasgo {
   sustituye?: string[];
   /** Con otro objetivo, el efecto también se lo pone a sí mismo. */
   tambienYo?: boolean;
+  /** Además de lo que hace a un enemigo, esto queda en quien lo usa; `suma`: lo que ha salido en los dados (la CA de Defensive Flourish). */
+  efectoMio?: { plantilla: PlantillaEfecto; suma?: ObjetivoMod };
   /** Nombre (como en la wiki de BG3) del que sale su icono: con él, las opciones se eligen en cartas. */
   icono?: string;
   /** No gasta la acción del rasgo (cambiar de constelación, curar con el Cáliz). */
@@ -994,7 +996,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       ...(op?.gastaSuelto ? { gastaSuelto: true as const } : {}), ...(op?.turnoDeMas ? { turnoDeMas: true as const } : {}), ...(op?.quitaAgotamiento ? { quitaAgotamiento: true as const } : {}), ...(familiar && cambiaCon ? { cambiaCon } : {}), ...(op?.acaba ? { acaba: op.acaba } : {}),
       ...(op?.comunes ? { comunes: op.comunes } : {}), ...(dadoGolpe ? { dadoGolpe } : {}), ...(op?.quita ? { quita: op.quita } : {}), ...(op?.resucita ? { resucita: true as const } : {}),
       ...(r.pagaForma != null ? { pagaForma: true as const } : {}), ...(temporales ? { temporales } : {}), ...(op?.sustituye ? { sustituye: op.sustituye } : {}),
-      ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(op?.recurso ? { recurso: op.recurso } : {}), ...(curaA ? { curaA } : {}),
+      ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.efectoMio ? { efectoYo: efectoMioDe(p, op.efectoMio, cantidad) } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(op?.recurso ? { recurso: op.recurso } : {}), ...(curaA ? { curaA } : {}),
       ...(espacio ? { espacio } : {}), ...(recuperaEspacio ? { recuperaEspacio } : {}),
       ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ` (crítico: ${textoCritico(undefined, reglasMesaDe(e).critico)})` : ''}` } : {}),
       tarjeta: {
@@ -1022,6 +1024,10 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     },
   };
 }
+
+/** Lo que le queda a quien lo usa, con lo que ha salido en los dados si lo suma. */
+const efectoMioDe = (p: Personaje, { plantilla, suma }: NonNullable<OpcionRasgo['efectoMio']>, cantidad: number): EfectoTemporal =>
+  ({ ...plantilla, id: nuevoId('ef'), origen: primerNombre(p.nombre), modificadores: [...(suma && cantidad ? [{ objetivo: suma, valor: cantidad }] : []), ...plantilla.modificadores] });
 
 /** «Recupera un espacio de nivel 2, 3 puntos». */
 const textoRepone = (p: Personaje, r: Reposicion): string[] => [

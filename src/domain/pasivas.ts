@@ -5,13 +5,14 @@
 //   · [2014] Sharpshooter: lo mismo con un arma a distancia con la que sea competente (no con una lanzada).
 //   · [2024] Great Weapon Master: + competencia al daño con un arma pesada, en la acción de Atacar de su turno. No tiene
 //     contrapartida, así que viene encendido; se apaga para un golpe que no sea de esa acción.
+//   · [2024] Empowered Strikes del monje: sus golpes sin armas, de fuerza o del tipo de siempre. Viene encendido.
 //   · Golpe no letal, para todos: quien deja a 0 PV a una criatura cuerpo a cuerpo puede dejarla inconsciente (aplicar.ts).
 
 import { edicionPj, type Edicion } from './ediciones';
 import { norm } from './texto';
 import type { Estado, Personaje } from './tipos';
 
-export type IdPasiva = 'gran-arma' | 'arma-pesada' | 'tirador' | 'no-letal';
+export type IdPasiva = 'gran-arma' | 'arma-pesada' | 'tirador' | 'golpe-fuerza' | 'no-letal';
 
 export interface Pasiva {
   id: IdPasiva;
@@ -32,6 +33,7 @@ const PASIVAS: DefPasiva[] = [
   { id: 'gran-arma', dote: GRAN_ARMA, ed: '2014', nombre: 'Great Weapon Master', corta: '−5 / +10', texto: 'Cuerpo a cuerpo con un arma pesada: −5 al ataque y, si impacta, +10 al daño.' },
   { id: 'arma-pesada', dote: GRAN_ARMA, ed: '2024', deSerie: true, nombre: 'Great Weapon Master', corta: '+ comp.', texto: 'Con un arma pesada, en la acción de Atacar de tu turno: suma tu competencia al daño. Apágalo si el ataque no es de esa acción.' },
   { id: 'tirador', dote: TIRADOR, ed: '2014', nombre: 'Sharpshooter', corta: '−5 / +10', texto: 'Con un arma a distancia: −5 al ataque y, si impacta, +10 al daño.' },
+  { id: 'golpe-fuerza', dote: /^empowered strikes$/, ed: '2024', deSerie: true, nombre: 'Empowered Strikes', corta: 'de fuerza', texto: 'Tus golpes sin armas hacen daño de fuerza en vez del suyo. Apágalo si te conviene el normal.' },
   { id: 'no-letal', nombre: 'Golpe no letal', corta: 'sin matar', texto: 'Si dejas a una criatura a 0 PV cuerpo a cuerpo, queda inconsciente en vez de morir.' },
 ];
 

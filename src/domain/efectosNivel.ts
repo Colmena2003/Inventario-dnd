@@ -3,13 +3,14 @@
 // están siempre puestos van en pasivasNivel.ts. Lo que la app no puede hacer cumplir se queda como nota en el efecto.
 
 import { pacto } from './conjuros';
+import { conjurosPuestos } from './conjurosPuestos';
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { FISICO } from './pasivasNivel';
 import { alMenos1, conSuma, dado, efecto, ESTE_TURNO, estado, hastaTurno, marca, nota, primero, tiempo, ventaja } from './piezasRasgo';
 import { enTurnoDeCombate } from './economia';
 import { FURIA } from './reglas';
 import { norm } from './texto';
-import type { EfectoTemporal, Modificador, Personaje } from './tipos';
+import type { Modificador, Personaje } from './tipos';
 import { HORA, MINUTO } from './uso';
 
 const TIPOS = [...FISICO, 'ácido', 'frío', 'fuego', 'fuerza', 'necrótico', 'psíquico', 'radiante', 'relámpago', 'trueno', 'veneno'];
@@ -24,14 +25,6 @@ const cdConjuros = ({ hj }: ContextoRasgo) => hj().conjuros?.cd.total ?? 8 + hj(
 
 /** Una cura fija: el número ya hecho, sin tirar. */
 const cura = (n: number, lema: string, mas: Partial<Parche> = {}): Parche => ({ lema, objetivos: 'yo', dados: String(n), tipoDados: 'curacion', ...mas });
-
-/** Los conjuros que hay sobre la party, para acabar con uno: cada efecto que dejó un lanzamiento. */
-function conjurosPuestos({ e }: ContextoRasgo): Parche[] {
-  const deRasgo = (ef: EfectoTemporal) => !!e.personajes.find((q) => q.id === ef.lanzadorId)?.habilidades?.some((h) => !h.conjuro && norm(h.nombre) === norm(ef.nombre));
-  return e.personajes.flatMap((q) => (q.efectos ?? []).filter((ef) => ef.lanzamientoId && !deRasgo(ef)).map((ef): Parche => ({
-    id: `acaba-${q.id}-${ef.id}`, texto: `${ef.nombre} (${primero(q)})`, lema: `Acaba con ${ef.nombre}, que lleva ${primero(q)}`, objetivos: 'yo', acaba: { de: q.id, efectoId: ef.id }, pendiente: `se acaba ${ef.nombre} en ${primero(q)}.`,
-  })));
-}
 
 export const REGLAS_NIVEL: Regla[] = [
   // ── Lo que se hace con un golpe, un floreo o un paso ──
@@ -85,7 +78,7 @@ export const REGLAS_NIVEL: Regla[] = [
   },
   {
     nombre: /^cleansing touch$/, ed: '2014',
-    pon: (x) => { const l = conjurosPuestos(x); return l.length ? l : { lema: 'Acaba con un conjuro sobre ti o sobre quien tocas', objetivos: 'yo', bloqueo: 'No hay ningún conjuro sobre la party' }; },
+    pon: (x) => { const l = conjurosPuestos(x.e); return l.length ? l : { lema: 'Acaba con un conjuro sobre ti o sobre quien tocas', objetivos: 'yo', bloqueo: 'No hay ningún conjuro sobre la party' }; },
   },
   {
     nombre: /^echo avatar$/,

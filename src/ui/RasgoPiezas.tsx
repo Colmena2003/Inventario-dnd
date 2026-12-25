@@ -381,7 +381,8 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
       <SelectorResistencia h={h} acciones={acciones} />
       <SelectorCarConjuros p={p} h={h} acciones={acciones} />
       {(cambiaSuTruco(h) || varianteConTruco(h)) && <Suspense fallback={null}><TrucoDeRaza p={p} h={h} /></Suspense>}
-      <OpcionesAlUsar p={p} h={h} acciones={acciones} />
+      {/* Si sus opciones ya las hace el botón de usar, aquí no se repiten como texto */}
+      {!receta?.opciones?.[1] && <OpcionesAlUsar p={p} h={h} acciones={acciones} />}
       {receta?.id === 'forma-salvaje' && <BestiasDelRasgo p={p} h={h} puedeEditar={!!acciones} />}
 
       {!!h.modificadores?.length && (
