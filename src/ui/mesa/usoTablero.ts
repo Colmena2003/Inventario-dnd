@@ -126,14 +126,18 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   // El jugador al que el Máster lleva a otra escena: fundido y un letrero que se va solo
   const [letrero, setLetrero] = useState<string | null>(null);
   const antes = useRef(escenaId);
+  // El reloj del letrero va aparte del efecto: si la escena cambia mientras se ve (el Máster la toca), el efecto vuelve a
+  // pasar y no debe cortarlo, o el letrero se quedaba puesto (ya invisible) y en el viaje siguiente no se veía
+  const quitarLetrero = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (quitarLetrero.current) clearTimeout(quitarLetrero.current); }, []);
   useEffect(() => {
     if (antes.current === escenaId) return;
     const habia = antes.current;
     antes.current = escenaId;
     if (esDm || !habia || !escena) return;
     setLetrero(escena.nombre);
-    const t = setTimeout(() => setLetrero(null), 3000);
-    return () => clearTimeout(t);
+    if (quitarLetrero.current) clearTimeout(quitarLetrero.current);
+    quitarLetrero.current = setTimeout(() => { quitarLetrero.current = null; setLetrero(null); }, 3000);
   }, [escenaId, escena, esDm]);
 
   const alternarComoJugador = useCallback(() => setComoJugador((v) => !v), []);

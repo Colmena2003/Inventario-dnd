@@ -155,3 +155,26 @@ describe('ayudas de las escenas', () => {
     expect(nombreCopia('Cripta', ['Cripta', 'Cripta (copia)', 'Cripta (copia 2)'])).toBe('Cripta (copia 3)');
   });
 });
+
+describe('cambiar de escena no quita «Parar el movimiento»', () => {
+  const dos = () => {
+    let e = hacer(e0, { tipo: 'crear-escena', escenaId: 'a', nombre: 'Cripta', visible: true });
+    e = hacer(e, { tipo: 'crear-escena', escenaId: 'b', nombre: 'Taberna', visible: true });
+    e = hacer(e, { tipo: 'activar-escena', escenaId: 'a' });
+    return hacer(e, { tipo: 'pausar-mesa', pausa: true });
+  };
+
+  it('llevar al grupo a otra escena la mantiene parada', () => {
+    const e = hacer(dos(), { tipo: 'activar-escena', escenaId: 'b' });
+    expect(e.mesa).toEqual({ activa: 'b', pausa: true });
+  });
+
+  it('separar o devolver a un personaje la mantiene parada', () => {
+    let e = hacer(dos(), { tipo: 'activar-escena', escenaId: 'b', personajes: [pj1.id] });
+    expect(e.mesa).toEqual({ activa: 'a', jugadores: { [pj1.id]: 'b' }, pausa: true });
+    e = hacer(e, { tipo: 'retirar-de-escena', personajes: [pj2.id] });
+    expect(e.mesa?.pausa).toBe(true);
+    e = hacer(e, { tipo: 'retirar-de-escena', personajes: [pj1.id] });
+    expect(e.mesa?.pausa).toBe(true);
+  });
+});

@@ -512,6 +512,14 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (rutaViva.current) { rutaViva.current = null; setRuta(null); avisarArrastre(null); }
     return vivo;
   };
+  // Si la ficha que se arrastra desaparece a medias (el Máster cambia de escena, la esconde o la quita), el arrastre se
+  // acaba: si no, P, Retroceso y el clic derecho seguían cogidos y la ruta se seguía mandando a los demás cada segundo
+  useEffect(() => {
+    const ids = arrastre?.ids ?? (ruta ? [ruta.fichaId] : []);
+    if (ids.length && !ids.every((id) => porId.has(id))) acabarArrastre();
+  // acabarArrastre cambia en cada pintado y solo lee referencias
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [porId, arrastre, ruta]);
   /** Al soltar una ficha por su ruta: en combate, lo movido se gasta de su movimiento y los ataques de oportunidad van al registro. */
   const apuntarRuta = (v: FichaVista, r: Ruta) => {
     const id = v.ficha.actorId;

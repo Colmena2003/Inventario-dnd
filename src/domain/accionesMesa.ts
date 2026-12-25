@@ -345,6 +345,9 @@ const conMesa = (e: Estado, m: MesaEscenas | undefined): Estado => {
   return m && Object.keys(m).length ? { ...sin, mesa: m } : sin;
 };
 
+/** Mover al grupo o a alguien de escena no quita «Parar el movimiento». */
+const conPausa = (antes: MesaEscenas, m: MesaEscenas): MesaEscenas => (antes.pausa ? { ...m, pausa: true } : m);
+
 /** La escena principal recién hecha: sin mapa, a la vista y con su id fijo (dos pestañas del Máster no la duplican). */
 const conPrincipal = (fecha: number): Escena => ({ id: ID_PRINCIPAL, nombre: NOMBRE_PRINCIPAL, visible: true, principal: true, creada: fecha, actualizada: fecha });
 
@@ -431,7 +434,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       const m = e.mesa ?? {};
       if (!a.personajes) {
         if (!destino) throw new ErrorAccion('Elige a qué escena llevar al grupo');
-        return conMesa(conVista, { activa: destino.id });
+        return conMesa(conVista, conPausa(m, { activa: destino.id }));
       }
       const jugadores = { ...(m.jugadores ?? {}) };
       for (const pj of a.personajes) {
@@ -440,7 +443,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         if (!destino || destino.id === m.activa) delete jugadores[pj];
         else jugadores[pj] = destino.id;
       }
-      return conMesa(conVista, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) });
+      return conMesa(conVista, conPausa(m, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) }));
     }
     case 'ensenar-mapas': {
       const docs = e.documentos ?? [];
@@ -463,8 +466,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         else jugadores[pj] = principal.id;
       }
       // Si ya no queda nadie en la escena del grupo, el grupo entero está en la principal
-      if (!grupoEnPrincipal && e.personajes.length && e.personajes.every((p) => jugadores[p.id] === principal.id)) return conMesa(base, { activa: principal.id });
-      return conMesa(base, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) });
+      if (!grupoEnPrincipal && e.personajes.length && e.personajes.every((p) => jugadores[p.id] === principal.id)) return conMesa(base, conPausa(m, { activa: principal.id }));
+      return conMesa(base, conPausa(m, { ...(m.activa ? { activa: m.activa } : {}), ...(Object.keys(jugadores).length ? { jugadores } : {}) }));
     }
     case 'reglas-mesa': {
       const m = motivoReglasMesa(a.reglas);
