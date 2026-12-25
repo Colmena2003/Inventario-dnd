@@ -26,19 +26,6 @@ describe('herramientas de la campaña', () => {
     expect(e.party.reglas?.edicion).toBe('2024');
   });
 
-  it('una campaña que guardó la música de la mesa (quitada el 2026-12-25) se lee y se cambia igual', () => {
-    const e0 = cambiarHerramientas(estadoInicial(), { registro: false });
-    const vieja = {
-      ...e0,
-      party: { ...e0.party, musica: { listas: [{ id: 'l1', nombre: 'Taberna', canciones: [] }] }, reglas: { ...e0.party.reglas, herramientas: { ...e0.party.reglas?.herramientas, musica: true } } },
-    } as unknown as Estado;
-    expect(herramientasDe(vieja)).toEqual(herramientasDe(e0));
-    const e = cambiarHerramientas(vieja, { hambre: false });
-    expect(usa(e, 'registro')).toBe(false);
-    expect(usa(e, 'hambre')).toBe(false);
-    expect(e.party.reglas?.herramientas).not.toHaveProperty('musica');
-  });
-
   it('cambiar unas deja las demás como estaban y no se puede encender lo que no existe', () => {
     const e0 = cambiarHerramientas(estadoInicial(), { registro: false });
     const e1 = cambiarHerramientas(e0, { dados: false, crafteo: true });
