@@ -15,6 +15,7 @@ import { HistorialTiendas } from './tiendas/Historial';
 import { Trueque } from './tiendas/Trueque';
 import { TarjetaTrato } from './TratoEnDirecto';
 import '../styles/tiendas.css';
+import { Imagen } from './Imagen';
 
 /** `abrir`: el id de una tienda para entrar directo en su trueque (desde el aviso de un trueque nuevo). */
 export function Tiendas({ abrir }: { abrir?: string } = {}) {
@@ -117,7 +118,7 @@ function TarjetaTienda({ t, esDm, onEntrar }: { t: Tienda; esDm: boolean; onEntr
         {esDm && <span className={`ti-sello ${t.abierta ? 'on' : ''}`}>{t.abierta ? 'Abierta' : 'Cerrada'}</span>}
       </span>
       <span className="ti-cuerpo-t">
-        <span className="ti-medallon">{v?.imagenUrl ? <img src={v.imagenUrl} alt="" /> : <b>{ini}</b>}</span>
+        <span className="ti-medallon"><Imagen src={v?.imagenUrl} alt="" siFalla={<b>{ini}</b>} /></span>
         <span className="ti-txt">
           <b>{t.nombre}</b>
           <small>{v ? `${v.nombre}${v.oficio ? ` · ${v.oficio}` : ''}` : 'Sin vendedor'}</small>

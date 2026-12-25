@@ -15,6 +15,7 @@ import { UI } from './iconos';
 import { useInteraccion } from './interaccion';
 import { Esquinas, iniciales, Icono, Ranura } from './piezas';
 import { useDescanso } from './descansoCtx';
+import { Imagen } from './Imagen';
 
 const GRUPOS: { id: string; titulo: string; subtipos: string[] }[] = [
   { id: 'racion', titulo: 'Raciones', subtipos: ['ración'] },
@@ -152,7 +153,7 @@ function FilaHambre({ p, onComer, puedeComer, onAjustar }: { p: Personaje; onCom
   const marca = apuntada ? (arrastre!.objeto.categoria === 'Comida' && (arrastre!.objeto.saciedad ?? 0) > 0 && p.saciedad < SACIEDAD_MAX ? 'drop-ok' : 'drop-no') : '';
   return (
     <li className={`fila-hambre ${s.nivel <= 1 ? 'grave' : ''} ${marca}`} style={{ '--c': s.color, '--pj': p.color } as CSSProperties} data-drop={`comer:${p.id}`}>
-      <div className="fh-retrato">{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</div>
+      <div className="fh-retrato"><Imagen src={p.imagenUrl} alt="" siFalla={iniciales(p.nombre)} /></div>
       <div className="fh-centro">
         <div className="fh-cab">
           <b>{p.nombre}</b>

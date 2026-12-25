@@ -41,7 +41,7 @@ export const IconoObjeto = ({ icono, size }: { icono?: string; size?: number }) 
 
 /** El dibujo de un objeto: su imagen si la tiene; si no, su icono. */
 export function ImagenObjeto({ o, alt = '' }: { o?: { imagenUrl?: string; icono?: string }; alt?: string }) {
-  return o?.imagenUrl ? <img src={o.imagenUrl} alt={alt} /> : <IconoObjeto icono={o?.icono} />;
+  return <Imagen src={o?.imagenUrl} alt={alt} siFalla={<IconoObjeto icono={o?.icono} />} />;
 }
 
 export function Esquinas({ solo }: { solo?: 'arriba' }) {
@@ -118,6 +118,7 @@ import oro from '../assets/monedas/po.webp';
 import electro from '../assets/monedas/pe.webp';
 import plata from '../assets/monedas/pp.webp';
 import cobre from '../assets/monedas/pc.webp';
+import { Imagen } from './Imagen';
 
 /** Las monedas de la app: su rótulo corto y su dibujo (los únicos iconos de moneda que hay; nada de monedas pintadas aparte). */
 export const MONEDAS: { k: keyof Monedas; t: string; nombre: string; img: string }[] = [

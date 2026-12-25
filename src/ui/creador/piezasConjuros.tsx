@@ -7,6 +7,7 @@ import type { EntradaConjuro } from '../../domain/compendio';
 import type { ModoConjuros } from '../../domain/progresion';
 import { sinAcentos as normal } from '../../domain/texto';
 import { partirRasgos, Rasgo } from './piezasCreador';
+import { Imagen } from '../Imagen';
 
 export const nivelTexto = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
 const tiempo = (x: EntradaConjuro) => x.coste.split(' · ')[0] || '—';
@@ -32,7 +33,7 @@ export function Tarjeta({ x, on, bloqueo, abierta, onAbrir, onAlternar, accion, 
     <article className={`cw-c2 ${on ? 'on' : ''} ${abierta ? 'abierta' : ''} ${bloqueo && !on ? 'cerrada' : ''} ${clase ?? ''}`}>
       <button type="button" className="cw-c2-abrir" onClick={onAbrir} aria-label={`Ver ${x.nombre}`}>
         <header>
-          {x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>}
+          <Imagen src={x.iconoUrl} alt="" siFalla={<span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>} />
           <div><b>{x.nombre}</b><small>{nivelTexto(x.conjuro.nivel)} · {x.conjuro.escuela ?? '—'}</small></div>
         </header>
         <dl>

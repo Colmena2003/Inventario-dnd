@@ -28,6 +28,7 @@ import { DADOS } from './iconosJuego';
 import { PESTANAS, pestanaDisponible, type Pestana } from './Marco';
 import { mandoMesa } from './mesa/mandoMesa';
 import { Esquinas, Icono } from './piezas';
+import { Imagen } from './Imagen';
 
 interface Hallazgo extends Buscable {
   grupo: string;
@@ -153,7 +154,7 @@ function Ventana({ enMesa, irAPestana, onPersonaje, onCerrar, onLeer }: Props & 
     const vistos = new Set<string>();
     return hallados.filter(({ x }) => { const k = `${x.categoria}:${x.nombre}`; return !vistos.has(k) && !!vistos.add(k); }).slice(0, POR_GRUPO).map(({ x, id }) => ({
       id, grupo: 'Compendio', texto: x.nombre, detalle: `${CATEGORIAS_COMPENDIO.find((c) => c.id === x.categoria)?.texto ?? ''}${x.version === edicion ? '' : ` · ${x.version}`}`,
-      icono: x.iconoUrl ? <img src={x.iconoUrl} alt="" width={24} height={24} /> : <Icono d={ICONOS.book} size={20} />, hacer: () => onLeer(x),
+      icono: <Imagen src={x.iconoUrl} alt="" width={24} height={24} siFalla={<Icono d={ICONOS.book} size={20} />} />, hacer: () => onLeer(x),
     }));
   }, [compendio, texto, edicion, onLeer]);
 

@@ -14,6 +14,7 @@ import { UI } from '../iconos';
 import { Icono } from '../piezas';
 import { CartaObjeto, Rasgo, partirRasgos, textoPeso } from './piezasCreador';
 import { sinAcentos as normal } from '../../domain/texto';
+import { Imagen } from '../Imagen';
 
 /** Cantidad con − y +: la misma en el catálogo y en la selección, siempre de la misma altura. */
 function Cantidad({ nombre, n, masOff, onMenos, onMas }: { nombre: string; n: number; masOff?: boolean; onMenos: () => void; onMas: () => void }) {
@@ -121,7 +122,7 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
             <ul>
               {carrito.map(({ x, o }) => (
                 <li key={o.id}>
-                  {o.iconoUrl ? <img className="cw-linea-ic" src={o.iconoUrl} alt="" /> : <span className="cw-linea-ic letra" aria-hidden>{o.nombre.charAt(0)}</span>}
+                  <Imagen className="cw-linea-ic" src={o.iconoUrl} alt="" siFalla={<span className="cw-linea-ic letra" aria-hidden>{o.nombre.charAt(0)}</span>} />
                   <span className="cw-linea-nombre" title={o.nombre}>{o.nombre}</span>
                   <button type="button" className="cw-linea-quitar" aria-label={`Quitar ${o.nombre} de la selección`} title="Quitar de la selección" onClick={() => poner(o, 0)}><Icono d={UI.papelera} size={15} /></button>
                   <Cantidad nombre={o.nombre} n={x.cantidad} masOff={precioPc(o) > saldo} onMenos={() => poner(o, x.cantidad - 1)} onMas={() => poner(o, x.cantidad + 1)} />

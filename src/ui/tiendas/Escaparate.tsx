@@ -23,6 +23,7 @@ import { UI } from '../iconos';
 import { CANDADO, Esquinas, Icono, Moneda, Ranura } from '../piezas';
 import { useTooltip } from '../Tooltip';
 import { Escena, nombreZona, type Zona } from './Escena';
+import { Imagen } from '../Imagen';
 
 /** Un precio en monedas de oro, plata y cobre, con su icono y la cifra en Alegreya. */
 export function Precio({ pc, tam = 14, className = '' }: { pc: number; tam?: number; className?: string }) {
@@ -215,7 +216,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
             <div className="esc-zona-escena">
               <Escena diseno={diseno} vendedor={vendedor} cuantos={cuantos} activa={activa === 'todo' ? null : activa} trastienda={conPuerta ? { texto: textoPuerta } : undefined} onZona={cambiarZona} />
               <section className="esc-vendedor" aria-label="El vendedor">
-                <span className="esc-cara">{vendedor?.imagenUrl ? <img src={vendedor.imagenUrl} alt="" /> : <b>{(vendedor?.nombre ?? '?').split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</b>}</span>
+                <span className="esc-cara"><Imagen src={vendedor?.imagenUrl} alt="" siFalla={<b>{(vendedor?.nombre ?? '?').split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</b>} /></span>
                 <div className="esc-dice">
                   <h3>{vendedor?.nombre ?? 'Sin vendedor'}{vendedor?.oficio && <small>{vendedor.oficio}</small>}</h3>
                   {t.frase && <p className="esc-bocadillo">{t.frase}</p>}

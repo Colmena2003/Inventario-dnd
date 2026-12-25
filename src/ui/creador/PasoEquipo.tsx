@@ -14,6 +14,7 @@ import { Moneda } from '../piezas';
 import { Numero } from '../camposEditor';
 import { CartaObjeto, textoPeso, type PropsPaso } from './piezasCreador';
 import { Tienda } from './Tienda';
+import { Imagen } from '../Imagen';
 
 /** Lo que trae una opción de equipo en una línea («Light Crossbow, 20 × Crossbow Bolt»): se ve sin desplegar nada. */
 function resumenOpcion(items: ItemEq[], cat: PropsPaso['cat']): string {
@@ -43,7 +44,7 @@ function ContenidoPaquete({ items, cat, abierto, onAlternar }: { items: ItemEq[]
         <ul className="cw-paquete-lista">
           {lineas.map((l, i) => (
             <li key={i} className={l.oro ? 'oro' : l.eleccion ? 'eleccion' : ''}>
-              {l.icono ? <img src={l.icono} alt="" /> : <span className="cw-carta-ic" aria-hidden>{l.oro ? '¤' : typeof l.nombre === 'string' ? l.nombre.charAt(0) : '·'}</span>}
+              <Imagen src={l.icono} alt="" siFalla={<span className="cw-carta-ic" aria-hidden>{l.oro ? '¤' : typeof l.nombre === 'string' ? l.nombre.charAt(0) : '·'}</span>} />
               <span>{l.nombre}</span>
               {l.n > 1 && <b>× {l.n}</b>}
             </li>

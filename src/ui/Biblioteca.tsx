@@ -42,7 +42,7 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
   const detalle = useDetalle();
   const { filtros } = useFiltros();
   const [vista, setVistaGuardada] = useState<Vista>(() => (localStorage.getItem(CLAVE_VISTA) as Vista | null) ?? (dm ? 'tabla' : 'estanteria'));
-  const setVista = (v: Vista) => { setVistaGuardada(v); localStorage.setItem(CLAVE_VISTA, v); };
+  const setVista = (v: Vista) => { setVistaGuardada(v); try { localStorage.setItem(CLAVE_VISTA, v); } catch { /* sin sitio: vale hasta recargar */ } };
   const [q, setQ] = useState('');
   const [quien, setQuien] = useState<Quien>('todos');
   const [rarezas, setRarezas] = useState<Rareza[]>([]);

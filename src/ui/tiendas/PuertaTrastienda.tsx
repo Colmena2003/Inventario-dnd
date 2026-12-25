@@ -14,6 +14,7 @@ import { Capa } from '../Capa';
 import { UI } from '../iconos';
 import { Esquinas, Icono } from '../piezas';
 import '../../styles/tiendas.css';
+import { Imagen } from '../Imagen';
 
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
 const nombreHab = (h?: string) => NOMBRE_HAB[h as Habilidad] ?? h ?? 'la tirada';
@@ -76,7 +77,7 @@ export function PuertaTrastienda() {
       <aside className="panel ti-directo ti-puerta" role="status" aria-label="La puerta de la trastienda">
         <Esquinas />
         <header>
-          <span className="ti-directo-cara">{vendedor?.imagenUrl ? <img src={vendedor.imagenUrl} alt="" /> : <Icono d={UI.cofre} />}</span>
+          <span className="ti-directo-cara"><Imagen src={vendedor?.imagenUrl} alt="" siFalla={<Icono d={UI.cofre} />} /></span>
           <div>
             <h2>{esDm ? `${primero(pj?.nombre)} llama a la trastienda` : `${primero(vendedor?.nombre)} te pide una tirada`}</h2>
             <small>{t.nombre}{esDm && abiertas.length > 1 ? ` · y ${abiertas.length - 1} más` : ''}</small>

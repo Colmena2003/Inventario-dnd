@@ -12,6 +12,7 @@ import { useEscape } from './Dialogos';
 import { useCerrarSinPerder } from './preguntar';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
+import { Imagen } from './Imagen';
 
 /** Otra persona del mismo registro, para elegirla en una relación. */
 export interface PersonaRegistro { id: string; nombre: string }
@@ -78,7 +79,7 @@ export function EditorRegistro({ titulo, inicial, personas, regiones, facciones,
             <Seccion titulo="Quién es">
               <div className="rpnj-retrato" style={{ gridColumn: 'span 2' }}>
                 <button type="button" className={`rpnj-foto ${v.imagenUrl ? '' : 'vacia'}`} onClick={() => fichero.current?.click()} aria-label={v.imagenUrl ? 'Cambiar retrato' : 'Subir retrato'} disabled={ocupado}>
-                  {v.imagenUrl ? <img src={v.imagenUrl} alt="" /> : <><Icono d={UI.camara} /><span>Retrato</span></>}
+                  <Imagen src={v.imagenUrl} alt="" siFalla={<><Icono d={UI.camara} /><span>Retrato</span></>} />
                 </button>
                 {v.imagenUrl && <button type="button" className="pbtn" onClick={() => setV((x) => ({ ...x, imagenUrl: undefined }))}><Icono d={UI.papelera} />Quitar</button>}
                 <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { void imagen(e.target.files?.[0]); e.target.value = ''; }} />

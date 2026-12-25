@@ -4,10 +4,9 @@
 // aplican todos de una vez (una sola acción para deshacer). «Mostrar todos» quita el filtro para los conjuros de una
 // dote, un objeto o de la casa. Va en el paquete del creador: se carga al abrirla.
 
-import { useEffect, useMemo, useState } from 'react';
-import { cargarCompendio } from '../../data/compendio';
+import { useMemo, useState } from 'react';
 import { NOMBRE_CAR } from '../../domain/catalogo';
-import type { EntradaCompendio, EntradaConjuro } from '../../domain/compendio';
+import type { EntradaConjuro } from '../../domain/compendio';
 import { espaciosDe, preparadosMax } from '../../domain/conjuros';
 import { espaciosDeObjetos, listaDeObjetos } from '../../domain/conjurosObjeto';
 import { CasillaEspacios } from '../EspaciosConjuro';
@@ -29,6 +28,7 @@ import { opcionElegida, reglaDeConjuros } from '../../domain/eleccionConjuros';
 import { eleccionesTexto } from '../../domain/decisiones';
 import { nuevoId } from '../../domain/reglas';
 import { preguntar } from '../preguntar';
+import { EsperaCompendio, useCompendio } from '../useCompendio';
 
 type Ambito = 'todos' | 'libres' | 'tiene' | 'marcados';
 
@@ -45,13 +45,7 @@ const alDia = (pl: PlanConjuros) => pl.trucos.hay >= pl.trucos.cap && (pl.conjur
 
 export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje; h: Hoja; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, aprenderConjuros, ponerFichaCalculada } = useCofre();
-  const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
-  const [fallo, setFallo] = useState(false);
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendio().then((l) => { if (vivo) setLista(l); }).catch(() => { if (vivo) setFallo(true); });
-    return () => { vivo = false; };
-  }, []);
+  const { lista } = useCompendio();
   const edicion = edicionPj(estado, p);
   const cat = useMemo(() => (lista ? catalogoDeBorrador(lista, { edicion, edicionConjuros: p.edicionConjuros }) : null), [lista, edicion, p.edicionConjuros]);
 
@@ -107,7 +101,7 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
       <>
         <div className="velo" onClick={cerrar} />
         <section role="dialog" aria-modal="true" aria-labelledby="ecf-t" className="panel cw ecf">
-          <Esquinas />{cabecera}<p className="cr-cargando">{fallo ? 'No se pudo abrir el compendio. Comprueba la conexión y vuelve a intentarlo.' : 'Abriendo el compendio…'}</p>
+          <Esquinas />{cabecera}<EsperaCompendio />
         </section>
       </>
     );

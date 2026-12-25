@@ -9,6 +9,7 @@ import { Capa } from './Capa';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 import '../styles/tiendas.css';
+import { Imagen } from './Imagen';
 
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
 
@@ -127,7 +128,7 @@ export function TratoEnDirecto() {
       <aside className="panel ti-directo" role="status" aria-label="Trato en curso">
         <Esquinas />
         <header>
-          <span className="ti-directo-cara">{v?.imagenUrl ? <img src={v.imagenUrl} alt="" /> : <Icono d={UI.cofre} />}</span>
+          <span className="ti-directo-cara"><Imagen src={v?.imagenUrl} alt="" siFalla={<Icono d={UI.cofre} />} /></span>
           <div>
             <h2>Trato con {v?.nombre ?? tienda?.nombre ?? 'la tienda'}</h2>
             {otros > 0 && <small>{otros === 1 ? 'Otro trato espera tu respuesta' : `Otros ${otros} tratos esperan tu respuesta`}</small>}

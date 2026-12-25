@@ -11,6 +11,7 @@ import { IconoRasgo } from './glifos';
 import { ICONO_CLASE } from './iconosJuego';
 import { iconoSubclase } from './iconosSubclase';
 import { Icono } from './piezas';
+import { Imagen } from './Imagen';
 
 type ConClases = Pick<Personaje, 'clases' | 'clasesCaseras' | 'subclasesCaseras'>;
 const CLASES = ['Bárbaro', 'Bardo', 'Brujo', 'Clérigo', 'Druida', 'Explorador', 'Guerrero', 'Hechicero', 'Mago', 'Monje', 'Paladín', 'Pícaro', 'Artífice'] as const;
@@ -80,9 +81,9 @@ export function EmblemasClases({ p }: { p: ConClases }) {
   );
 }
 
-const Insignia = ({ url, tam }: { url: string | null; tam: number }) => (url ? <img className="clases-insignia" src={url} alt="" width={tam} height={tam} draggable={false} /> : null);
+const Insignia = ({ url, tam }: { url: string | null; tam: number }) => (<Imagen className="clases-insignia" src={url} alt="" width={tam} height={tam} draggable={false} siFalla={null} />);
 
-const IconoCasero = ({ c, tam }: { c?: ClaseCasera; tam: number }) => { const url = c?.iconoUrl ?? iconoElegido(c?.icono); return url ? <img className="icono-clase" src={url} alt="" width={tam + 3} height={tam + 3} /> : null; };
+const IconoCasero = ({ c, tam }: { c?: ClaseCasera; tam: number }) => { const url = c?.iconoUrl ?? iconoElegido(c?.icono); return <Imagen className="icono-clase" src={url} alt="" width={tam + 3} height={tam + 3} siFalla={null} />; };
 
 /** «🪄 Mago 3 / 🗡 Pícaro 2» */
 export function ClasesConIcono({ p, tam = 15 }: { p: ConClases; tam?: number }) {

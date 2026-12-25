@@ -25,6 +25,7 @@ import { Esquinas, Icono, Ranura } from '../piezas';
 import { useTooltip } from '../Tooltip';
 import { PestanasTienda, Precio } from './Escaparate';
 import { preguntar } from '../preguntar';
+import { Imagen } from '../Imagen';
 
 const comoObjeto = (a: Articulo, cantidad = 1): Objeto => ({ ...(a.datos as Objeto), id: `art:${a.id}`, cantidad, propietario: { tipo: 'alijo' }, equipadoEn: null });
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
@@ -34,7 +35,7 @@ function Dueno({ p }: { p?: Personaje }) {
   if (!p) return null;
   return (
     <span className="tq-dueno" style={{ '--dueno': p.color } as CSSProperties} aria-hidden="true">
-      {p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : p.nombre.charAt(0)}
+      <Imagen src={p.imagenUrl} alt="" siFalla={p.nombre.charAt(0)} />
     </span>
   );
 }

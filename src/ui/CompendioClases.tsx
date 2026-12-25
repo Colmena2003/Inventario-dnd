@@ -24,6 +24,7 @@ import { ICONO_CLASE } from './iconosJuego';
 import { iconoSubclase } from './iconosSubclase';
 import { Esquinas, Icono, iniciales } from './piezas';
 import { TextoRasgo } from './TablasRasgo';
+import { Imagen } from './Imagen';
 
 const PROGRESION = { completo: 'Lanzador completo', medio: 'Medio lanzador', tercio: 'Un tercio de lanzador', pacto: 'Magia de pacto', artifice: 'Medio lanzador', propia: 'espacios propios' };
 
@@ -388,7 +389,7 @@ function Niveles({ rasgos, elecciones, tabla, columnas, clase, soloConRasgos, on
 /** La insignia de una subclase (iconosSubclase.ts); nada si no tiene. */
 function Insignia({ s, tam }: { s: SubclaseCompendio; tam: number }) {
   const url = s.casera ? s.iconoUrl ?? iconoElegido(s.icono) : iconoSubclase(s.nombre);
-  return url ? <img className="cv-insignia" src={url} alt="" width={tam} height={tam} loading="lazy" draggable={false} /> : null;
+  return <Imagen className="cv-insignia" src={url} alt="" width={tam} height={tam} loading="lazy" draggable={false} siFalla={null} />;
 }
 
 function Subclases({ x }: { x: EntradaClase }) {
@@ -447,7 +448,7 @@ function AnadirClase({ x, personajeActivo }: { x: EntradaClase; personajeActivo:
         <div className="comp-para" role="radiogroup" aria-label="Personaje al que se añade">
           {estado.personajes.map((q) => (
             <button key={q.id} type="button" role="radio" aria-checked={q.id === pjId} className={q.id === pjId ? 'on' : ''} title={q.nombre} onClick={() => setPjDm(q.id)}>
-              <span className="comp-retrato" style={{ '--pj': q.color } as CSSProperties}>{q.imagenUrl ? <img src={q.imagenUrl} alt="" /> : iniciales(q.nombre)}</span>{primerNombre(q.nombre)}
+              <span className="comp-retrato" style={{ '--pj': q.color } as CSSProperties}><Imagen src={q.imagenUrl} alt="" siFalla={iniciales(q.nombre)} /></span>{primerNombre(q.nombre)}
             </button>
           ))}
         </div>

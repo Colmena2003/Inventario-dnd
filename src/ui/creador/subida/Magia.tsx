@@ -18,6 +18,7 @@ import { UI } from '../../iconos';
 import { Icono } from '../../piezas';
 import { escuelasDe, FichaConjuro, FiltrosConjuros, nivelTexto, Tarjeta, textoModo, useFiltroConjuros } from '../piezasConjuros';
 import { Numeros } from './Vista';
+import { Imagen } from '../../Imagen';
 
 interface Props { cat: Catalogo; g: Ganancia; antes: Personaje; m: MagiaNivel; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void }
 
@@ -109,7 +110,7 @@ export function PasoMagia({ nivel, onNivel, mirando, onMirar, ...p }: Props & { 
   );
 }
 
-const icono = (x?: EntradaConjuro, nombre = x?.nombre ?? '') => <span className="se-ic">{x?.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <IconoRasgo h={{ nombre, tipo: 'conjuro' }} />}</span>;
+const icono = (x?: EntradaConjuro, nombre = x?.nombre ?? '') => <span className="se-ic"><Imagen src={x?.iconoUrl} alt="" siFalla={<IconoRasgo h={{ nombre, tipo: 'conjuro' }} />} /></span>;
 
 export function TuMagia({ cat, g, antes, m, d, onCambio, estado, previa, a, b, onNivel, onMirar }: Props & { estado: Estado; previa: Personaje; a: FotoPersonaje; b: FotoPersonaje; onNivel: (n: number) => void; onMirar: (id: string | null) => void }) {
   // La subclase recién elegida cuenta ya para los espacios, aunque quede algo por decidir

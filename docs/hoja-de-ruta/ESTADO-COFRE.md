@@ -47,6 +47,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 13 (Cofre y Mesa): lo que no carga.** Las imágenes con repuesto (inicial, icono) van con
+  `Imagen` o `useImagen` (`ui/Imagen.tsx`); las sueltas que fallan se esconden (`data-rota`). El compendio de las ventanas que
+  lo esperan sale de `useCompendio` (`ui/useCompendio.tsx`), con «Reintentar» y otra petición al volver la conexión. Sin
+  conexión no se recarga la página por «versión nueva». Los cofres de botín aguantan el almacenamiento lleno. La música ya
+  avisaba bien. Prueba: `e2e/sin-carga.e2e.ts`. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 11 (Cofre).** Lo que se escribe en el diario sin guardar se guarda en memoria
   (`aMedias`, `ui/Diario.tsx`): se recupera al volver de otra pantalla, y abrir otra página pregunta antes. Al recargar la web sí
   se pierde. `useCerrarSinPerder` también en las piezas de Investigación, las marcas del Atlas y el editor de rasgos. Mirados sin

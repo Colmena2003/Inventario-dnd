@@ -14,6 +14,7 @@ import { conSigno } from '../../domain/reglas';
 import type { HabilidadPj, TipoHabilidadPj } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { Rasgo, type PropsPaso } from './piezasCreador';
+import { Imagen } from '../Imagen';
 
 const GRUPOS_RASGO: { tipos: (TipoHabilidadPj | undefined)[]; titulo: (esp: string) => string }[] = [
   { tipos: ['raza'], titulo: (esp) => `Rasgos de ${esp.toLowerCase()}` },
@@ -60,7 +61,7 @@ export function PasoResumen({ b, cat, ir, falta, onCrear, creando, accion = 'Cre
   return (
     <div className="cw-resumen" style={{ '--rc': b.color } as CSSProperties}>
       <header className="cw-res-cab">
-        <div className="cw-res-retrato">{b.imagenUrl ? <img src={b.imagenUrl} alt={`Retrato de ${b.nombre}`} /> : <span aria-hidden>{(b.nombre || '?').charAt(0)}</span>}</div>
+        <div className="cw-res-retrato"><Imagen src={b.imagenUrl} alt={`Retrato de ${b.nombre}`} siFalla={<span aria-hidden>{(b.nombre || '?').charAt(0)}</span>} /></div>
         <div className="cw-res-nombre">
           <h2>{b.nombre || 'Sin nombre'}</h2>
           <p>{[p.raza, p.clases.map((c) => `${c.clase} ${c.nivel}${c.subclase ? ` (${c.subclase})` : ''}`).join(' / '), p.trasfondo].filter(Boolean).join(' · ')}</p>

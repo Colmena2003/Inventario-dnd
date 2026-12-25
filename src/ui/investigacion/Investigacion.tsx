@@ -37,6 +37,7 @@ import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { Esquinas, Icono } from '../piezas';
 import { DIBUJO_SELLO } from './iconosInvestigacion';
 import '../../styles/investigacion.css';
+import { Imagen } from '../Imagen';
 
 /** Lo escondido por el Máster: la capucha (lorc/hood, la del pícaro). */
 const CAPUCHA = ICONO_CLASE['Pícaro'];
@@ -1363,7 +1364,7 @@ const Pergamino = memo(function Pergamino({ pieza: p, estado, mira, sitio, arras
             ficha ? (
               <>
                 <div className={`retrato${ficha.estado ? ` ${ficha.estado}` : ''}${ficha.fuera ? ' fuera' : ''}`}>
-                  {ficha.imagenUrl ? <img src={ficha.imagenUrl} alt="" draggable={false} /> : <span>{ficha.fuera ? '?' : ficha.nombre.charAt(0)}</span>}
+                  <Imagen src={ficha.imagenUrl} alt="" draggable={false} siFalla={<span>{ficha.fuera ? '?' : ficha.nombre.charAt(0)}</span>} />
                 </div>
                 <div className="quien">
                   <h3>{ficha.nombre}</h3>
@@ -1514,7 +1515,7 @@ function DialogoPieza({ estado, tipo, inicial, archivo, subir, onGuardar, onCanc
         <div className="inv-campo">
           <span className="k">La imagen <small>· un retrato, una carta, un documento… también puedes pegarla con Ctrl+V</small></span>
           <button type="button" className={`inv-subir${imagen ? ' con' : ''}`} onClick={() => elegir.current?.click()} disabled={subiendo}>
-            {imagen ? <img src={imagen} alt="" /> : <span>{subiendo ? 'Subiendo…' : 'Elegir una imagen'}</span>}
+            <Imagen src={imagen} alt="" siFalla={<span>{subiendo ? 'Subiendo…' : 'Elegir una imagen'}</span>} />
           </button>
           <input ref={elegir} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void cargar(f); }} />
         </div>
@@ -1586,7 +1587,7 @@ function DialogoTraer({ estado, mira, onElegir, onCancelar }: { estado: Estado; 
       <div className="inv-traibles">
         {lista.length ? lista.map((x) => (
           <button key={x.id} type="button" className="inv-traible" onClick={() => onElegir({ tipo, id: x.id }, def.sello)}>
-            <span className="retrato">{x.imagenUrl ? <img src={x.imagenUrl} alt="" /> : x.nombre.charAt(0)}</span>
+            <span className="retrato"><Imagen src={x.imagenUrl} alt="" siFalla={x.nombre.charAt(0)} /></span>
             <span><b>{x.nombre}</b>{x.sub && <small>{x.sub}</small>}</span>
           </button>
         )) : <p className="inv-nota">{q ? 'Nada con ese nombre.' : 'Aquí no hay nada todavía.'}</p>}

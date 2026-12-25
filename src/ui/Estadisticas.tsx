@@ -33,6 +33,7 @@ import { useEditor } from './editorCtx';
 import { UI } from './iconos';
 import { Dinero } from './Dinero';
 import { Esquinas, iniciales, Icono, ImagenObjeto } from './piezas';
+import { Imagen } from './Imagen';
 
 type Vista = 'resumen' | 'records' | 'quien' | 'equipo' | 'desglose';
 
@@ -187,7 +188,7 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
     <button type="button" className="panel est-tarjeta" style={{ '--pj': p.color } as CSSProperties} onClick={onElegir} title="Ver el desglose completo">
       <Esquinas />
       <header>
-        <span className="est-ini">{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>
+        <span className="est-ini"><Imagen src={p.imagenUrl} alt="" siFalla={iniciales(p.nombre)} /></span>
         <span className="est-nombre"><b>{p.nombre}</b><span>{p.raza} · <ClasesConIcono p={p} tam={14} /></span></span>
         <span className="est-ca" title={desglose(h.ca)}><span>CA</span><Num v={h.ca} titulo={desglose(h.ca)} /></span>
       </header>

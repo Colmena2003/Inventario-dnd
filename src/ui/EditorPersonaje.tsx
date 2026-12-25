@@ -2,8 +2,7 @@
 // habilidades se escriben en la ficha (Habilidades.tsx).
 // La columna de la derecha enseña la hoja resultante (CA, PV, salvaciones…) con su equipo actual.
 
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { cargarCompendio } from '../data/compendio';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import type { EntradaClase } from '../domain/compendio';
 import { edicionPj } from '../domain/ediciones';
 import { claseDelCompendio, conSubclase, rasgosQueFaltan } from '../domain/subclases';
@@ -25,6 +24,7 @@ import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 import { CampoLista } from './CampoLista';
 import { preguntar, useCerrarSinPerder } from './preguntar';
+import { useCompendio } from './useCompendio';
 
 // El creador, la subida de nivel y el panel de rasgos pesan mucho (el compendio de clases): se cargan al abrirlos
 // (A5.2, peso de la web), no al entrar en la app
@@ -179,13 +179,8 @@ function Identidad({ p, cambiar }: Sec) {
 
 /** Las clases del compendio, que se cargan aparte al abrir el editor. */
 function useClasesCompendio(): EntradaClase[] {
-  const [clases, setClases] = useState<EntradaClase[]>([]);
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendio().then((l) => { if (vivo) setClases(l.filter((x): x is EntradaClase => x.categoria === 'clase')); }).catch(() => {});
-    return () => { vivo = false; };
-  }, []);
-  return clases;
+  const { lista } = useCompendio();
+  return useMemo(() => (lista ?? []).filter((x): x is EntradaClase => x.categoria === 'clase'), [lista]);
 }
 
 /** La subclase de una de las clases: las de la edición del personaje (si no la trae, la de la party), desde el nivel al que se elige. */

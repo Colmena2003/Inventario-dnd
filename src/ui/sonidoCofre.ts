@@ -8,7 +8,7 @@ import type { Rareza } from '../domain/tipos';
 const CLAVE = 'cofre:apertura-sonido';
 
 export const sonidoActivo = () => localStorage.getItem(CLAVE) !== '0';
-export const guardarSonido = (si: boolean) => localStorage.setItem(CLAVE, si ? '1' : '0');
+export const guardarSonido = (si: boolean) => { try { localStorage.setItem(CLAVE, si ? '1' : '0'); } catch { /* sin sitio: vale hasta recargar */ } };
 
 let ctx: AudioContext | null = null;
 function audio(): AudioContext | null {

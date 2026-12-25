@@ -37,6 +37,7 @@ import { comoRasgo } from '../../domain/bestiario';
 import { useAccionesCriatura } from '../mesa/accionesCriatura';
 import { IconoCriatura, nombreCar, SECCIONES, seccionDe, type SeccionCriatura } from './piezasCriatura';
 import '../../styles/criatura.css';
+import { Imagen } from '../Imagen';
 
 type Datos = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 type Pestana = 'general' | 'caracteristicas' | 'defensas' | 'acciones' | 'pasivas' | 'recursos' | 'conjuros' | 'botin';
@@ -808,7 +809,7 @@ export function FichaVisual({ c, i, foco, onAnadir, onElegir, onConjuros }: {
   return (
     <article className="tc-ficha" aria-label={`Ficha de ${c.nombre || 'la criatura'}`}>
       <header className="tc-f-cab">
-        <div className="tc-f-retrato">{c.tokenUrl || c.imagenUrl ? <img src={c.tokenUrl ?? c.imagenUrl} alt="" /> : <Icono d={UI.calavera} size={40} />}</div>
+        <div className="tc-f-retrato"><Imagen src={c.tokenUrl || c.imagenUrl} siFalla={<Icono d={UI.calavera} size={40} />} /></div>
         <div className="tc-f-titulo">
           <h3>{c.nombre || 'Sin nombre'}</h3>
           <span>{sub || 'Tipo y tamaño sin apuntar'}</span>

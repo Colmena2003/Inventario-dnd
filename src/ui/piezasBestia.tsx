@@ -7,6 +7,7 @@ import type { EntradaCriatura } from '../domain/compendioCriaturas';
 import type { Movimiento5e } from '../domain/tipos';
 import { UI } from './iconos';
 import { Icono } from './piezas';
+import { Imagen } from './Imagen';
 
 export const porDesafio = (a: EntradaCriatura, b: EntradaCriatura) => valorDesafio(b.ficha.desafio) - valorDesafio(a.ficha.desafio) || a.ficha.nombre.localeCompare(b.ficha.nombre);
 
@@ -33,7 +34,7 @@ export const rasgosDe = (en: EntradaCriatura) => (en.ficha.habilidades ?? []).fi
 export function TokenBestia({ ficha, grande }: { ficha: Pick<EntradaCriatura['ficha'], 'tokenUrl'>; grande?: boolean }) {
   return (
     <span className={`fs-token ${grande ? 'grande' : ''}`}>
-      {ficha.tokenUrl ? <img src={ficha.tokenUrl} alt="" loading="lazy" draggable={false} /> : <Icono d={UI.garra} size={grande ? 34 : 26} />}
+      <Imagen src={ficha.tokenUrl} alt="" loading="lazy" draggable={false} siFalla={<Icono d={UI.garra} size={grande ? 34 : 26} />} />
     </span>
   );
 }

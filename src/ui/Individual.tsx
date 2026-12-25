@@ -45,6 +45,7 @@ import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas
 import { TiroAtaque, TiroDano } from './TirarArma';
 import { BarraVida } from './Vida';
 import { AyudaAgotamiento } from './Agotamiento';
+import { Imagen } from './Imagen';
 
 // Pone la ficha al día con el compendio (rasgos de subclase separados, conjuros siempre preparados): va con el creador
 const FichaAlDia = lazy(() => import('./creador/FichaAlDia').then((m) => ({ default: m.FichaAlDia })));
@@ -480,7 +481,7 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
 
       {p.forma && (
         <div className="equipo-forma" role="status">
-          <span>{p.forma.ficha.tokenUrl ? <img src={p.forma.ficha.tokenUrl} alt="" draggable={false} /> : <Icono d={UI.garra} />}</span>
+          <span><Imagen src={p.forma.ficha.tokenUrl} alt="" draggable={false} siFalla={<Icono d={UI.garra} />} /></span>
           <div>
             <b>{p.forma.ficha.nombre}</b>
             <small>{p.forma.conjuro?.nombre ?? 'Forma salvaje'}{p.pvTemporales ? ` · ${p.pvTemporales} PV temporales` : ''}{p.forma.pvPropio != null ? ` · al volver, ${p.forma.pvPropio} PV` : ''}</small>

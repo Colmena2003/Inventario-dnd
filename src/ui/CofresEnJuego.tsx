@@ -47,7 +47,7 @@ function conFatiga(v: Velocidad): { v: Velocidad; cansado: boolean } {
   const ahora = Date.now();
   let l: number[] = [];
   try { l = (JSON.parse(sessionStorage.getItem(CLAVE_RECIENTES) ?? '[]') as number[]).filter((t) => ahora - t < 5 * 60_000); } catch { /* nada */ }
-  sessionStorage.setItem(CLAVE_RECIENTES, JSON.stringify([...l, ahora]));
+  try { sessionStorage.setItem(CLAVE_RECIENTES, JSON.stringify([...l, ahora])); } catch { /* sin sitio: solo se pierde la cuenta */ }
   return v === 'completa' && l.length >= 2 ? { v: 'rapida', cansado: true } : { v, cansado: false };
 }
 
@@ -178,7 +178,7 @@ function AperturaCofre({ c, fallo, onCerrar }: { c: Cofre; fallo?: IntentoCofre;
     return () => window.removeEventListener('keydown', k);
   });
 
-  const cambiarVelocidad = (v: Velocidad) => { localStorage.setItem(CLAVE_VELOCIDAD, v); setVel(v); setTocada(true); if (v === 'instantanea') saltar(); };
+  const cambiarVelocidad = (v: Velocidad) => { try { localStorage.setItem(CLAVE_VELOCIDAD, v); } catch { /* sin sitio: vale hasta recargar */ } setVel(v); setTocada(true); if (v === 'instantanea') saltar(); };
   const enCartas = fase === 'cartas' || fase === 'resumen';
   const mostradas = fase === 'resumen' ? objetos.length : Math.min(vistos + (fase === 'cartas' ? 1 : 0), objetos.length);
   const monedasVisibles = fase === 'resumen' || (fase === 'cartas' && vistos + 1 > objetos.length);

@@ -61,6 +61,7 @@ import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
 import { AtajosTirada } from './mesa/AtajosTirada';
 import { puedeResistir, resistenciaLegendaria } from '../domain/resistenciaLegendaria';
+import { Imagen } from './Imagen';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
 function colorDe(e: Estado, quien?: string) {
@@ -139,7 +140,7 @@ function ListaLineas({ lineas, todas, yo, soloChat }: { lineas: LineaChat[]; tod
 
 /** Retrato redondo con el color del personaje (o sus iniciales, o «DM»). */
 function Retrato({ p, autor }: { p?: Personaje; autor: string }) {
-  return <span className="tj-retrato">{p?.imagenUrl ? <img src={p.imagenUrl} alt="" /> : p ? iniciales(p.nombre) : autor === 'DM' ? 'DM' : iniciales(autor) || '?'}</span>;
+  return <span className="tj-retrato"><Imagen src={p?.imagenUrl} alt="" siFalla={p ? iniciales(p.nombre) : autor === 'DM' ? 'DM' : iniciales(autor) || '?'} /></span>;
 }
 
 function Cabecera({ l, p, titulo, extra, icono }: { l: LineaChat; p?: Personaje; titulo: ReactNode; extra?: ReactNode; icono?: ReactNode }) {
@@ -324,7 +325,7 @@ function ResultadoSuma({ t, pequeno }: { t: Tirada; pequeno?: boolean }) {
                   className="tj-tipo"
                   ayuda={<AyudaTirada titulo={e.nombre} icono={e.d} formulaTxt={f} dados={x.dados} modificador={x.modificador} resultado={x.total} nota={x.origen ? `De ${x.origen}` : undefined} />}
                 >
-                  <span className="tj-tipo-k">{e.icono ? <img className="ic-dano" src={e.icono} alt="" width={18} height={18} draggable={false} /> : e.d && <IconoLinea d={e.d} size={14} />}{e.nombre}</span>
+                  <span className="tj-tipo-k"><Imagen className="ic-dano" src={e.icono} alt="" width={18} height={18} draggable={false} siFalla={e.d && <IconoLinea d={e.d} size={14} />} />{e.nombre}</span>
                   <b className="tj-tipo-n">{x.total}</b>
                 </ConAyuda>
               </li>
@@ -998,7 +999,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
       {!soloChat && <SelectorModo deshabilitado={mirando} />}
       <DestinoRegistro etiqueta="A quién va el mensaje" />
       <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-        <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}>{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : 'DM'}</span>
+        <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}><Imagen src={pj?.imagenUrl} alt="" siFalla={pj ? iniciales(pj.nombre) : 'DM'} /></span>
         <input
           ref={campo} value={texto} maxLength={MENSAJE_MAX} disabled={mirando} onChange={(e) => { enHistoria.current = null; cambiarTexto(e.target.value); }}
           onKeyDown={(e) => {

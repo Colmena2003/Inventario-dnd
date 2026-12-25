@@ -12,6 +12,7 @@ import { avisarUso } from './avisos';
 import { useEditorPersonaje } from './editorPersonajeCtx';
 import { UI } from './iconos';
 import { Esquinas, fmt1, Icono, iniciales, Ranura } from './piezas';
+import { Imagen } from './Imagen';
 
 function Separador() {
   return (
@@ -125,7 +126,7 @@ export function DividirPila({ objeto, destino, onCancelar, onMover }: {
               <span>recibirá {n}</span>
             </div>
             <div className="dp-dest" style={{ '--c': pj?.color ?? '#b89a55' } as React.CSSProperties}>
-              {pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : <Icono d={UI.cofre} size={26} />}
+              <Imagen src={pj?.imagenUrl} alt="" siFalla={pj ? iniciales(pj.nombre) : <Icono d={UI.cofre} size={26} />} />
             </div>
           </div>
         </div>
@@ -380,7 +381,7 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
                   disabled={!accion || pidiendo === p.id} onClick={accion}
                   title={est === 'ajeno' && !comoDm ? `Pedírselo a ${quien}` : undefined}
                 >
-                  <span className="quien-retrato">{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>
+                  <span className="quien-retrato"><Imagen src={p.imagenUrl} alt="" siFalla={iniciales(p.nombre)} /></span>
                   <b>{p.nombre}</b>
                   <small>{p.raza} · {p.clases.map((c) => `${c.clase} ${c.nivel}`).join(' / ')}</small>
                   {etiqueta && <span className="quien-estado">{etiqueta}</span>}

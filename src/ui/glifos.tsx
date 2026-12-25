@@ -18,6 +18,7 @@ import { ICONOS, type ClaveIcono } from './iconos';
 import { iconoBg3, iconoBg3DeNombre, iconoElegido } from './iconosBg3';
 import { iconoSubclase } from './iconosSubclase';
 import { Icono } from './piezas';
+import { Imagen } from './Imagen';
 
 /** Un círculo como trazo de ruta (para meterlo en la misma lista que el resto). */
 const o = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
@@ -257,8 +258,8 @@ export const sinIlustracion = <T extends ConIcono>(h: T): T => (esIlustracion(h)
  * clase, dote, reacción…). Nunca sus iniciales.
  */
 export function IconoRasgo({ h, tam: t }: { h: ConIcono; tam?: number }) {
-  // Con imagen y sin tamaño, lo mide su casilla (como antes)
-  if (h.iconoUrl) return <img src={h.iconoUrl} alt="" width={t} height={t} loading="lazy" draggable={false} />;
+  // Con imagen y sin tamaño, lo mide su casilla (como antes). Si no se puede bajar, el dibujo que tendría sin ella
+  if (h.iconoUrl) return <Imagen src={h.iconoUrl} alt="" width={t} height={t} loading="lazy" draggable={false} siFalla={<IconoRasgo h={{ ...h, iconoUrl: undefined }} tam={t} />} />;
   const tam = t ?? 24;
   // Icono general elegido a mano en el editor del rasgo: manda sobre el de BG3
   if (h.icono && h.icono in ICONOS) return <Icono d={ICONOS[h.icono as ClaveIcono]} size={tam} />;

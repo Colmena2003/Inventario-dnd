@@ -23,9 +23,10 @@ const LEMA: Record<CategoriaCompendio, string> = {
 };
 
 
-export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
+export function PortadaCompendio({ lista, onReintentar, fijadas, onAbrir, onElegir }: {
   lista: EntradaCompendio[] | null;
-  error: boolean;
+  /** Solo si no se ha podido bajar. */
+  onReintentar?: () => void;
   fijadas: EntradaCompendio[];
   onAbrir: (c: CategoriaCompendio) => void;
   /** Abre el apartado de la entrada con ella elegida. */
@@ -80,8 +81,8 @@ export function PortadaCompendio({ lista, error, fijadas, onAbrir, onElegir }: {
         </div>
       </header>
 
-      {error ? (
-        <div className="bib-vacia"><h2>No se pudo cargar</h2><p>Comprueba la conexión y vuelve a abrir esta pestaña.</p></div>
+      {onReintentar ? (
+        <div className="bib-vacia"><h2>No se pudo cargar</h2><p>Comprueba la conexión.</p><button type="button" className="btn sec" onClick={onReintentar}>Reintentar</button></div>
       ) : (
         <nav className="cp-cartas" aria-label="Apartados del compendio">
           {CATEGORIAS_PORTADA.map((c) => {

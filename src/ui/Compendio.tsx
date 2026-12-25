@@ -5,7 +5,6 @@
 
 import { TipoDanoBg3 } from './danoBg3';
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { cargarCompendio } from '../data/compendio';
 import { ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../domain/catalogo';
 import {
   cap, CATEGORIAS_COMPENDIO, esObjeto, soloConsulta, filtrarCompendio, mejoraDeDote, ordenarCompendio, tieneEntrada, type CategoriaCompendio, type EntradaCompendio,
@@ -40,6 +39,8 @@ import { BloqueConjuro } from './BloqueConjuro';
 import { Esquinas, Icono, IconoObjeto, iniciales } from './piezas';
 import { EdicionDelTexto, TextoRasgo } from './TablasRasgo';
 import { CLASE_RAREZA } from '../domain/reglas';
+import { Imagen } from './Imagen';
+import { useCompendio } from './useCompendio';
 
 // El menú de lo que se elige es el del creador; solo se baja al abrir algo que pida elegir
 const EleccionDeEntrada = lazy(() => import('./creador/piezasCreador').then((m) => ({ default: m.EleccionDeEntrada })));
@@ -209,8 +210,7 @@ type Vista =
 
 export function Compendio({ personajeActivo }: { personajeActivo: string | null }) {
   const { estado, rol } = useCofre();
-  const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
-  const [error, setError] = useState(false);
+  const { lista, fallo, reintentar } = useCompendio();
   const [pila, setPila] = useState<Vista[]>([{ tipo: 'portada' }]);
   const [busqueda, setBusqueda] = useState('');
   const [filtros, setFiltros] = useState<FiltrosColumna>({});
@@ -226,11 +226,6 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   const [creando, setCreando] = useState(false);
   const texto = useDeferredValue(busqueda);
 
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendio().then((x) => { if (vivo) setLista(x); }).catch(() => { if (vivo) setError(true); });
-    return () => { vivo = false; };
-  }, []);
 
   const vista = pila[pila.length - 1];
   const categoria = vista.tipo === 'seccion' ? vista.categoria : null;
@@ -313,7 +308,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
   if (!categoria) {
     return (
       <main className="biblioteca compendio portada">
-        <PortadaCompendio lista={lista} error={error} fijadas={entradasFijadas} onAbrir={(c) => abrir(c)} onElegir={(x, baseId) => abrir(x.categoria, x, baseId)} />
+        <PortadaCompendio lista={lista} onReintentar={fallo ? reintentar : undefined} fijadas={entradasFijadas} onAbrir={(c) => abrir(c)} onElegir={(x, baseId) => abrir(x.categoria, x, baseId)} />
       </main>
     );
   }
@@ -460,7 +455,7 @@ function FilasCompendio({ filas, elegida, fijados, onElegir, onFijar }: {
 }
 
 function Retratito({ p }: { p: Personaje }) {
-  return <span className="comp-retrato" style={{ '--pj': p.color } as CSSProperties}>{p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}</span>;
+  return <span className="comp-retrato" style={{ '--pj': p.color } as CSSProperties}><Imagen src={p.imagenUrl} alt="" siFalla={iniciales(p.nombre)} /></span>;
 }
 
 function Detalle({ x: entrada, lista, baseInicial, pjId, onPj, fijada, onFijar }: { x: EntradaCompendio; lista: EntradaCompendio[]; baseInicial?: string; pjId: string; onPj: (id: string) => void; fijada: boolean; onFijar: (id: string) => void }) {
@@ -643,7 +638,7 @@ function Poderes({ x }: { x: EntradaObjeto }) {
       <ul className="comp-poderes">
         {x.objeto.habilidades!.map((h) => (
           <li key={h.id}>
-            <span className="comp-ic">{h.iconoUrl ? <img src={h.iconoUrl} alt="" loading="lazy" /> : <IconoObjeto icono="scroll" />}</span>
+            <span className="comp-ic"><Imagen src={h.iconoUrl} alt="" loading="lazy" siFalla={<IconoObjeto icono="scroll" />} /></span>
             <b>{h.nombre}</b>
             <small>{h.consume ? 'Se gasta al usarlo' : h.cargas ? `${h.cargas} ${h.cargas === 1 ? 'carga' : 'cargas'}` : h.usosMax ? `${h.usosMax} ${h.usosMax === 1 ? 'uso' : 'usos'}${h.recarga && h.recarga !== 'Nunca' ? ` · ${h.recarga.toLowerCase()}` : ''}` : h.coste ?? 'A voluntad'}</small>
           </li>

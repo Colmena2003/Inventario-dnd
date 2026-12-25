@@ -66,6 +66,7 @@ import { costesArma, costesHabilidad, costesObjeto, sinPagar } from '../../domai
 import { CostesIcono, textoCostes } from './CostesIcono';
 import { useLienzo } from '../lienzo';
 import { CasillaComun, CtxColumnas, fichaBoton, RejillaBarra, useMedirColumnas, type Celda, type CeldaEnGrupo } from './RejillaBarra';
+import { Imagen } from '../Imagen';
 
 export { useColumnasBarra } from './RejillaBarra';
 
@@ -267,8 +268,8 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
         // Una imagen propia del objeto manda; si no, el icono de BG3 de su arma base; si no, el genérico
         const bg3 = o ? iconoArma(o) : natural(a) ? null : iconoBg3('glifo:desarmado');
         const costes = costesArma(estado, p.id);
-        const icono = (tam: number) => (o?.imagenUrl ? <img src={o.imagenUrl} alt="" /> : bg3 ? <img src={bg3} alt="" draggable={false} />
-          : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />);
+        const icono = (tam: number) => (<Imagen src={o?.imagenUrl} alt="" siFalla={bg3 ? <img src={bg3} alt="" draggable={false} />
+          : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />} />);
         return (
           <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} alAtacar={(modo) => apunta.atacar(a, modo)}
             onDerecho={o ? (e) => verArma(a, e.currentTarget) : undefined}
@@ -431,7 +432,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const apagado = sinRecurso || sinPagar(costes);
     return {
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado: apagado, costes,
-      icono: formaActiva && p.forma?.ficha.tokenUrl ? <img src={p.forma.ficha.tokenUrl} alt="" draggable={false} className="bm-forma" /> : iconoHabilidad(x, 30),
+      icono: <Imagen src={formaActiva ? p.forma?.ficha.tokenUrl : undefined} alt="" draggable={false} className="bm-forma" siFalla={iconoHabilidad(x, 30)} />,
       pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, costeDeRasgo(x), conjuro ? (!nivel ? 'truco' : /nivel \d/i.test(costeDeRasgo(x) ?? '') ? '' : `nivel ${nivel}`) : '', usos !== undefined ? (pagaForma ? `gasta Forma salvaje (quedan ${usos})` : conTexto?.paga ? `gasta ${conTexto.paga.coste} (quedan ${usos} ${conTexto.paga.unidad})` : `${usos}/${x.usosMax ?? conTexto?.usos?.max} usos`) : '', sinRecurso ? (conjuro && !x.conjuro?.innato ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
       // «↻»: no se lanza otra vez, es de un conjuro que ya está en marcha
       numeral: activa ? '↻' : conjuro && nivel ? ROMANO[nivel] : undefined,
@@ -445,7 +446,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const costes = costesObjeto(estado, p.id, o);
     return {
     id: idObj(o), nombre: o.nombre, agotado: (o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0) || sinPagar(costes), costes,
-    icono: o.imagenUrl ? <img src={o.imagenUrl} alt="" draggable={false} /> : <IconoObjeto icono={o.icono} size={28} />,
+    icono: <Imagen src={o.imagenUrl} alt="" draggable={false} siFalla={<IconoObjeto icono={o.icono} size={28} />} />,
     pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : '', textoCostes(costes)].filter(Boolean).join(' · '),
     cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
     doble: true,
@@ -453,7 +454,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     derecho: (e) => vista.abrir(o.id, e.currentTarget as Element, (cerrar) => (
       <button type="button" className="btn pri" onClick={(ev) => { cerrar(); usarObjeto(ev, o); }}>{o.categoria === 'Comida' ? 'Comer' : 'Usar'}</button>
     )),
-    ficha: () => fichaObjeto(o, o.imagenUrl ? <img src={o.imagenUrl} alt="" /> : <IconoObjeto icono={o.icono} size={72} />),
+    ficha: () => fichaObjeto(o, <Imagen src={o.imagenUrl} alt="" siFalla={<IconoObjeto icono={o.icono} size={72} />} />),
     };
   };
   // Las acciones comunes (Correr, Retirarse, Esquivar…), detrás de sus rasgos, con el icono de BG3

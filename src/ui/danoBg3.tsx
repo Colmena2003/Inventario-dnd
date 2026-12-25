@@ -8,6 +8,7 @@ import { COLOR, DANO } from './glifos';
 import { iconoBg3, iconoDano } from './iconosBg3';
 import { DADOS } from './iconosJuego';
 import { Icono } from './piezas';
+import { Imagen } from './Imagen';
 
 export interface EstiloDano { clave: string; nombre: string; color: string; icono: string | null }
 
@@ -172,7 +173,7 @@ export function SelectorDano({ valor, onCambio, vacio = 'Sin tipo', className = 
   const otro = valor && !e ? valor : null;
   return (
     <span className={`sel-dano ${e ? 'con' : ''} ${className}`} style={e ? ({ '--dc': e.color } as CSSProperties) : undefined}>
-      {e?.icono ? <img src={e.icono} alt="" width={18} height={18} draggable={false} /> : <span className="sel-dano-hueco" />}
+      <Imagen src={e?.icono} alt="" width={18} height={18} draggable={false} siFalla={<span className="sel-dano-hueco" />} />
       <select aria-label={titulo} title={titulo} disabled={disabled} value={e?.clave ?? otro ?? ''}
         onChange={(ev) => onCambio(ev.target.value || undefined)}>
         <option value="">{vacio}</option>

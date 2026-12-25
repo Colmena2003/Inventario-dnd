@@ -13,6 +13,7 @@ import { esObjeto, type CategoriaCompendio, type EntradaCompendio } from '../dom
 import { UI } from './iconos';
 import { Icono, IconoObjeto } from './piezas';
 import { imagenCondicion } from './IconoCondicion';
+import { Imagen } from './Imagen';
 
 export const ICONO_CATEGORIA: Record<CategoriaCompendio, string> = {
   conjuro: icoConjuro, dote: icoDote, raza: icoRaza, clase: icoClase, objeto: icoObjeto, magico: icoMagico, trasfondo: icoTrasfondo, condicion: icoCondicion, opcion: icoClase,
@@ -21,7 +22,7 @@ export const UNO: Record<CategoriaCompendio, string> = { conjuro: 'Conjuro', dot
 
 /** El dibujo de la entrada: su icono o, si aún no está, el de la app. */
 export function Dibujo({ x }: { x: EntradaCompendio }) {
-  if (x.iconoUrl) return <img src={x.iconoUrl} alt="" loading="lazy" />;
+  if (x.iconoUrl) return <Imagen src={x.iconoUrl} loading="lazy" siFalla={<Dibujo x={{ ...x, iconoUrl: undefined }} />} />;
   if (x.categoria === 'clase' && EMBLEMA_LOCAL[x.nombre]) return <img src={EMBLEMA_LOCAL[x.nombre]} alt="" />;
   if (x.categoria === 'condicion') { const img = imagenCondicion(x.nombre); if (img) return <img src={img} alt="" />; }
   if (x.categoria === 'trasfondo' || x.categoria === 'condicion') return <img src={ICONO_CATEGORIA[x.categoria]} alt="" />;

@@ -18,6 +18,8 @@ paths:
 | Conjuros | su `iconoUrl` (hojas de la dueña, skill `integrar-iconos`) |
 | Monedas | `Moneda` y `Dinero` / `Precio` / `ValorPo`; nunca «PO» escrito ni emojis |
 | Espacios de conjuro | `CasillaEspacios` (`ui/EspaciosConjuro.tsx`) |
+| Una imagen que puede faltar o no llegar (retrato, token, icono de conjuro) | `Imagen` (`ui/Imagen.tsx`) con su `siFalla`; nunca `url ? <img> : inicial` |
+| Una ventana que necesita el compendio | `useCompendio` y `EsperaCompendio` (`ui/useCompendio.tsx`): avisa si no llega y deja reintentar |
 | Token de alguien | `ui/Token.tsx`, el único |
 | Una pantalla que aún no tiene nada | `PantallaVacia` (`ui/piezas.tsx`), con el botón para empezar |
 | Texto de un rasgo, dote o raza | `TextoRasgo` (`ui/TablasRasgo.tsx`): pinta sus tablas y los conjuros con icono; nunca `split('\n')` |

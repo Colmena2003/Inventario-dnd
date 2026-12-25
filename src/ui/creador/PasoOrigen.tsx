@@ -18,6 +18,7 @@ import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/o
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { TablaConjurosRaza } from './TablaConjurosRaza';
 import { EleccionDeEntrada, FichaEntrada, pideOpcion, pideResistencia, ElegirDoteDeRaza, Galeria, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
+import { Imagen } from '../Imagen';
 
 /** La raza de la que es variante: las subrazas de 2014 van bajo su raza y los linajes de 2024 bajo su especie. */
 const grupoDe = (r: EntradaRaza) => r.padre ?? r.nombre.replace(/ \(.*\)$/, '');
@@ -77,7 +78,7 @@ function Variantes({ razas, elegida, onElegir }: { razas: EntradaRaza[]; elegida
               return (
                 <button key={r.id} type="button" role="option" aria-selected={on} className={`cw-en-carta ${on ? 'on' : ''}`} onClick={() => onElegir(r.id)} title={r.nombre}>
                   {color ? <span className="cw-en-escama" style={{ '--escama': color } as CSSProperties} aria-hidden />
-                    : r.iconoUrl ? <img src={r.iconoUrl} alt="" /> : <span className="cw-en-escama" aria-hidden>{corto.charAt(0)}</span>}
+                    : <Imagen src={r.iconoUrl} alt="" siFalla={<span className="cw-en-escama" aria-hidden>{corto.charAt(0)}</span>} />}
                   <b>{corto}</b>
                   {resist.length > 0 && (
                     <small className="cw-en-resist">

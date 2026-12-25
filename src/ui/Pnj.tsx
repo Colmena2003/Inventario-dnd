@@ -23,6 +23,7 @@ import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { BloqueRegistro, EditorRegistro, type PersonaRegistro } from './registroPnj';
 import { preguntar } from './preguntar';
 import '../styles/pnj.css';
+import { Imagen } from './Imagen';
 
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
 const EditorFicha = lazy(() => import('./EditorPersonaje').then((m) => ({ default: m.Editor })));
@@ -162,7 +163,7 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
           {vistos.map((x) => (
             <li key={x.id}>
               <button type="button" className="cr-carta pnj-carta" onClick={() => setVer(x.id)}>
-                <span className="cr-arte">{x.imagenUrl ? <img src={x.imagenUrl} alt="" /> : <Icono d={UI.persona} />}</span>
+                <span className="cr-arte"><Imagen src={x.imagenUrl} alt="" siFalla={<Icono d={UI.persona} />} /></span>
                 <span className="cr-nombre">{x.nombre}</span>
                 <span className="cr-sub">{subtituloDe(x) || 'Sin ficha de juego'}</span>
                 {(x.region || x.faccion) && <span className="cr-sub rpnj-donde">{[x.region, x.faccion].filter(Boolean).join(' · ')}</span>}
