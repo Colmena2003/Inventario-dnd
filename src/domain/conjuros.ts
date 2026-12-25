@@ -13,6 +13,7 @@ import type { DatosConjuro, Estado, HabilidadPj, Personaje, TiradaHab } from './
 import { conPersonaje as fijar } from './conPersonaje';
 import { quitarEfecto } from './uso';
 import { guardaAlLanzar } from './guardas';
+import { gastaJuntos } from './conjurosGratis';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
 const TABLA: number[][] = [
@@ -386,11 +387,14 @@ function gastarLanzamiento(e: Estado, personajeId: string, habilidadId: string, 
   return gastarEspacio(e, personajeId, con.nivel, 1);
 }
 
+/** Lo que comparte el uso con el que ha lanzado gratis se gasta con él (conjurosGratis.ts). */
+const conJuntos = (e: Estado, personajeId: string, h: HabilidadPj, con: { gratis?: boolean }): Estado => (h.conjuro?.innato || con.gratis ? fijar(e, personajeId, (q) => gastaJuntos(q, h)) : e);
+
 /** Lanza un conjuro: gasta lo suyo y, si es una abjuración, levanta o repone el Arcane Ward de quien lo tenga (guardas.ts). */
 export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: string, con: { nivel: number; pacto?: boolean; ritual?: boolean; gratis?: boolean; dote?: PagoDote }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
   const h = p && rasgoDe(e, p, habilidadId);
-  const r = gastarLanzamiento(e, personajeId, habilidadId, con);
+  const gastado = gastarLanzamiento(e, personajeId, habilidadId, con), r = h ? conJuntos(gastado, personajeId, h, con) : gastado;
   return h ? encantoAlLanzar(guardaAlLanzar(r, personajeId, h, con), personajeId, h, con) : r;
 }
 
