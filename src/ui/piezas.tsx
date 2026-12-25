@@ -139,4 +139,5 @@ export function Moneda({ k, tam, titulo }: { k: keyof Monedas; tam?: number; tit
 }
 
 export { fmtNum, fmtKg as fmt1 } from '../domain/reglas';
-export const iniciales = (nombre: string) => nombre.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+/** «Aurora Rosalinda» → «AR»; un número va entero, que «Lobo 1» y «Lobo 12» no se confundan. */
+export const iniciales = (nombre: string) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => (/^\d+$/.test(p) ? p : p[0])).join('').toUpperCase();
