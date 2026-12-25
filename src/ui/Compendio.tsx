@@ -11,6 +11,7 @@ import {
   type EntradaClase, type EntradaObjeto, type EntradaOpcion, type EntradaConjuro, type EntradaDote, type Eleccion, motivoEntrada, motivoRepetida, type FiltrosColumna, type OrdenCompendio,
 } from '../domain/compendio';
 import { opcionesLanzamiento } from '../domain/conjuros';
+import { textoPrincipales } from '../domain/multiclase';
 import { aEntradaClase, caserasDeLaParty } from '../domain/clasesCaseras';
 import { edicionDe, edicionPj, type Edicion } from '../domain/ediciones';
 import { describirMod } from '../domain/describir';
@@ -149,7 +150,7 @@ function celdas(x: EntradaCompendio): ReactNode[] {
       const vision = x.modificadores.find((m) => m.objetivo === 'sentido:oscuridad')?.valor;
       return [x.padre ?? nada, cap(x.tamano), `${x.velocidad} pies`, vision ? `${vision} pies` : nada];
     }
-    case 'clase': return [<b key="d" className="comp-nv">d{x.dadoGolpe}</b>, ABREV_CAR[x.principal], salvacionesDe(x.salvaciones)];
+    case 'clase': return [<b key="d" className="comp-nv">d{x.dadoGolpe}</b>, textoPrincipales(x), salvacionesDe(x.salvaciones)];
     case 'trasfondo': return [
       x.habilidades.length ? x.habilidades.map((h) => NOMBRE_HAB[h]).join(', ') : x.eligeHabilidades ? `${x.eligeHabilidades} a elegir` : nada,
       x.dote?.nombre ?? nada, x.eleccion ? x.eleccion.opciones.map((c) => ABREV_CAR[c]).join(' · ') : nada,

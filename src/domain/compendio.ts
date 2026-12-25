@@ -7,6 +7,7 @@ import type { Ambientacion, ClaseCasera, RasgoCasero } from './tiposCasero';
 import type { Alcance } from './alcances';
 import type { Automatizacion } from './compendioEfectos';
 import type { MecanicaRasgo, ResistenciaVariable } from './tipos';
+import { principalesDe } from './multiclase';
 import type { ConjurosOtorgados, EleccionConjuros } from './conjurosOtorgados';
 import { registrarEnBiblioteca } from './biblioteca';
 import { ABREV_CAR, CONDICIONES, datosClase, HABILIDAD_INGLES, NOMBRE_HAB, PROPIEDADES } from './catalogo';
@@ -463,7 +464,7 @@ function valoresDeColumnas(x: EntradaCompendio): Record<string, (string | undefi
       const vision = x.modificadores.find((m) => m.objetivo === 'sentido:oscuridad')?.valor;
       return { base: [x.padre], tamano: [cap(x.tamano)], velocidad: [`${x.velocidad} pies`], vision: [vision ? `${vision} pies` : undefined] };
     }
-    case 'clase': return { dado: [`d${x.dadoGolpe}`], principal: [ABREV_CAR[x.principal]], salvaciones: x.salvaciones.map((c) => ABREV_CAR[c]) };
+    case 'clase': return { dado: [`d${x.dadoGolpe}`], principal: principalesDe(x).cars.map((c) => ABREV_CAR[c]), salvaciones: x.salvaciones.map((c) => ABREV_CAR[c]) };
     case 'trasfondo': return {
       habilidades: x.habilidades.map((h) => NOMBRE_HAB[h]), dote: [x.dote?.nombre.replace(/ \(.*\)$/, '')], caracteristicas: (x.eleccion?.opciones ?? []).map((c) => ABREV_CAR[c]),
       herramientas: [x.herramientas?.length ? 'Sí' : 'No'],

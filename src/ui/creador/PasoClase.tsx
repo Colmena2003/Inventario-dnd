@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { NOMBRE_CAR, NOMBRE_HAB } from '../../domain/catalogo';
 import { decisionesDe, decisionesDeExtra, elegidoDe, habilidadesDeClase, habilidadesPrevias, nivelTotalBorrador, puntuacionesTotales, recorridoCompleto, type PasoDeNivel, type RecorridoClase } from '../../domain/creador';
-import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoDe } from '../../domain/multiclase';
+import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoDe, textoPrincipales } from '../../domain/multiclase';
 import type { Habilidad } from '../../domain/tipos';
 import { rasgosDelNivel, type DecisionesNivel } from '../../domain/progresion';
 import { useCofre } from '../../store/cofre';
@@ -156,7 +156,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
             <button key={c.id} type="button" aria-pressed={c.id === b.claseId} className={`cw-clase ${c.id === b.claseId ? 'on' : ''}`} onClick={() => elegirInicial(c.id)}>
               <Emblema x={c} tam={52} />
               <b>{c.nombre}</b>
-              <small>{c.casera ? 'Homebrew' : `d${c.dadoGolpe}`} · {NOMBRE_CAR[c.principal]}</small>
+              <small>{c.casera ? 'Homebrew' : `d${c.dadoGolpe}`} · {textoPrincipales(c)}</small>
             </button>
           ))}
           {homebrew && <button type="button" className="cw-clase hb-nueva" onClick={() => homebrew.clase()}><img src={iconoBg3Archivo('generic-feature') ?? ''} alt="" /><b>Crear la tuya</b><small>Clase homebrew</small></button>}

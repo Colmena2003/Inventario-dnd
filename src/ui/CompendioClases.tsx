@@ -5,6 +5,7 @@
 
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../domain/catalogo';
+import { textoPrincipales } from '../domain/multiclase';
 import { tieneEntrada, type EleccionClase, type EntradaClase, type EntradaCompendio, type OpcionClase, type RasgoClase, type SubclaseCompendio } from '../domain/compendio';
 import type { Edicion } from '../domain/ediciones';
 import { primerNombre } from '../domain/reglas';
@@ -105,7 +106,7 @@ export function ListaClases({ clases, edicion, onElegir, onVolver, onEdicion, au
             <small>{x.casera ? `Homebrew${autores?.[x.id] ? ` de ${autores[x.id]}` : ''}` : x.ingles}</small>
             <span className="cc-carta-datos">
               <span title="Dado de golpe"><i>Dado</i>d{x.dadoGolpe}</span>
-              <span title="Característica principal"><i>Principal</i>{ABREV_CAR[x.principal]}</span>
+              <span title="Característica principal"><i>Principal</i>{textoPrincipales(x)}</span>
               <span title="Salvaciones"><i>Salv.</i>{x.salvaciones.map((c) => ABREV_CAR[c]).join(' ')}</span>
             </span>
             <span className="cc-carta-pie">{x.subclases?.length ? `${x.subclases.length} ${x.subclases.length === 1 ? 'subclase' : 'subclases'}` : 'Sin subclases'}{x.conjuros ? ` · ${PROGRESION[x.conjuros.progresion].toLowerCase()}` : ''}</span>
@@ -491,7 +492,7 @@ export function VistaClase({ x, onVolver, volver = 'Volver a las clases', fijada
         </div>
         <dl className="cv-datos">
           <div><dt>Dado de golpe</dt><dd>d{x.dadoGolpe}</dd></div>
-          <div><dt>Principal</dt><dd>{ABREV_CAR[x.principal]}</dd></div>
+          <div><dt>Principal</dt><dd>{textoPrincipales(x)}</dd></div>
           <div><dt>Salvaciones</dt><dd>{x.salvaciones.map((c) => ABREV_CAR[c]).join(' · ')}</dd></div>
           {x.nivelSubclase && !!x.subclases?.length && <div><dt>Subclase</dt><dd>Nivel {x.nivelSubclase}</dd></div>}
           {x.conjuros && <div className="ancho"><dt>Conjuros</dt><dd>{ABREV_CAR[x.conjuros.caracteristica]} · {PROGRESION[x.conjuros.progresion]}</dd></div>}

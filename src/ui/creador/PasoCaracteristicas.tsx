@@ -6,6 +6,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { ABREV_CAR, CARACTERISTICAS, NOMBRE_CAR } from '../../domain/catalogo';
+import { principalesDe } from '../../domain/multiclase';
 import { baseDeMetodo, costePuntos, ESTANDAR, origenDe, puntosGastados, PUNTOS_COMPRA, puntuaciones, vistaPrevia, type MetodoCaracteristicas } from '../../domain/creador';
 import { bonosDeOrigen, guardarReparto, motivoReparto, ponerReparto, progresoReparto, valoresDeReparto, type FuenteOrigen, type Reparto } from '../../domain/origenCaracteristicas';
 import { estiloDe, type Tirada } from '../../domain/dados';
@@ -60,6 +61,8 @@ export function PasoCaracteristicas({ b, cat, cambiar, mostrarDados = true }: Pr
   const etiquetaFuente = (f: FuenteOrigen) => (f === 'trasfondo' ? 'trasfondo' : cat.edicion === '2024' ? 'especie' : 'raza');
   const repartir = (v: Reparto) => cambiar(guardarReparto(origen, b.edicion, { raza: b.raza, trasfondo: b.trasfondo }, v));
   const enTiradas = b.metodo === 'tiradas';
+  const clase = cat.clases.find((c) => c.id === b.claseId);
+  const principales = clase ? principalesDe(clase).cars : [];
   const hechas = b.tiradas.length;
   const ultima: Tirada4d6 | undefined = b.tiradas[verUna ?? hechas - 1];
   const duenoDe = (i: number) => CARACTERISTICAS.find(([k]) => b.asignadas[k] === i)?.[0];
@@ -101,7 +104,7 @@ export function PasoCaracteristicas({ b, cat, cambiar, mostrarDados = true }: Pr
     <div className="cw-cars">
       <div className="cw-metodos" role="tablist" aria-label="Cómo generar las características">
         {METODOS.map((m) => (
-          <button key={m.id} type="button" role="tab" aria-selected={b.metodo === m.id} className={b.metodo === m.id ? 'on' : ''} onClick={() => b.metodo !== m.id && cambiar(m.id === 'tiradas' ? { metodo: 'tiradas' } : { metodo: m.id, base: baseDeMetodo(m.id) })}>
+          <button key={m.id} type="button" role="tab" aria-selected={b.metodo === m.id} className={b.metodo === m.id ? 'on' : ''} onClick={() => b.metodo !== m.id && cambiar(m.id === 'tiradas' ? { metodo: 'tiradas' } : { metodo: m.id, base: baseDeMetodo(m.id, clase) })}>
             <b>{m.nombre}</b><small>{m.lema}</small>
           </button>
         ))}
@@ -162,7 +165,7 @@ export function PasoCaracteristicas({ b, cat, cambiar, mostrarDados = true }: Pr
 
       {!enTiradas && (
         <p className={`cr-cuenta ${b.metodo === 'puntos' ? (gastados <= PUNTOS_COMPRA ? 'ok' : 'mal') : ''}`}>
-          {b.metodo === 'puntos' ? `Puntos: ${gastados} / ${PUNTOS_COMPRA}` : b.metodo === 'estandar' ? `Reparte ${ESTANDAR.join(', ')}: dar un valor ya usado lo intercambia.` : 'Escribe las puntuaciones base (de 3 a 20).'}
+          {b.metodo === 'puntos' ? `Puntos: ${gastados} / ${PUNTOS_COMPRA}` : b.metodo === 'estandar' ? `Reparte ${ESTANDAR.join(', ')}: dar un valor ya usado lo intercambia.${clase ? ' Empieza repartida para tu clase; cámbiala como quieras.' : ''}` : 'Escribe las puntuaciones base (de 3 a 20).'}
         </p>
       )}
 
@@ -200,7 +203,7 @@ export function PasoCaracteristicas({ b, cat, cambiar, mostrarDados = true }: Pr
               onDrop={(e) => { if (!enTiradas) return; e.preventDefault(); const t = Number(e.dataTransfer.getData('text/plain')); if (Number.isInteger(t)) darA(k, t); }}
               onClick={() => enTiradas && pulsarCar(k)}
             >
-              <header><b>{a}</b><span>{n}</span></header>
+              <header><b>{a}</b><span>{n}</span>{principales.includes(k) && <i className="cw-car-principal">Principal</i>}</header>
               <div className="cw-car-valor">
                 {enTiradas ? (
                   i !== undefined ? <output>{base[k]}</output> : <span className="cw-car-hueco">Suelta aquí una tirada</span>

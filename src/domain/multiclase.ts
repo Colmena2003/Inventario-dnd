@@ -36,6 +36,19 @@ const REQUISITOS: Record<string, Requisito> = {
 /** Lo que pide una clase del manual para entrar en ella, por su nombre en inglés. */
 export const requisitoCrudo = (ingles: string): Requisito | undefined => REQUISITOS[ingles];
 
+/**
+ * [5e] Las características principales de una clase, las del Manual: el monje, DES y SAB; el guerrero, FUE o DES
+ * (`cualquiera`). El dato `principal` del compendio solo guarda una, y en 2014 no siempre es la buena. Una homebrew, la suya.
+ */
+export function principalesDe(c: Pick<EntradaClase, 'ingles' | 'casera' | 'principal'>): Requisito {
+  return (!c.casera && REQUISITOS[c.ingles]) || { cars: [c.principal] };
+}
+/** «DES y SAB», «FUE o DES». */
+export const textoPrincipales = (c: Pick<EntradaClase, 'ingles' | 'casera' | 'principal'>) => {
+  const r = principalesDe(c);
+  return r.cars.map((k) => ABREV[k]).join(r.cualquiera ? ' o ' : ' y ');
+};
+
 export interface EstadoRequisito {
   cumple: boolean;
   /** «FUE 13 o DES 13», «DES 13 y SAB 13». */
