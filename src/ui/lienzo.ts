@@ -14,6 +14,8 @@ export const ANCHO_MIN = 1920;
 export const ANCHO_MAX = 2560;
 /** El diseño mínimo del modo compacto: cabe un móvil en vertical y una tableta en las dos posiciones. */
 export const COMPACTO = { ancho: 480, alto: 720 } as const;
+/** Un móvil apaisado no llega ni con mucho a 720 de alto: la letra saldría a la mitad. Ahí el diseño baja hasta este alto. */
+export const ALTO_APAISADO = 560;
 /** Por debajo de este ancho de ventana (en px de CSS) la Mesa pasa a compacta; con pantalla táctil, un poco antes. */
 export const CORTE_COMPACTO = 1280;
 export const CORTE_COMPACTO_TACTIL = 1400;
@@ -31,13 +33,17 @@ export interface Lienzo {
 export const esPantallaCompacta = (anchoVentana: number, tactil: boolean) =>
   anchoVentana < (tactil ? CORTE_COMPACTO_TACTIL : CORTE_COMPACTO);
 
+/** Un móvil apaisado: ancho de sobra y muy poco alto. La barra de mano va en una sola fila para no comerse el mapa. */
+export const esApaisado = (l: Pick<Lienzo, 'compacto' | 'ancho' | 'alto'>) => l.compacto && l.alto < 660 && l.ancho >= 900;
+
 /** Las medidas para una ventana de w × h px; `compacto`, si se usa el modo compacto. */
 export function medirLienzo(w: number, h: number, compacto: boolean): Lienzo {
   // Una ventana minimizada u oculta al cargar mide 0: la escala saldría NaN
   const vw = w || ANCHO_MIN, vh = h || ALTO;
   if (compacto) {
-    const escala = Math.min(vw / COMPACTO.ancho, vh / COMPACTO.alto);
-    return { escala, ancho: Math.max(COMPACTO.ancho, Math.floor(vw / escala)), alto: Math.max(COMPACTO.alto, Math.floor(vh / escala)), compacto: true };
+    // Entre los dos altos, a tamaño natural; por debajo del apaisado, encoge
+    const escala = Math.min(vw / COMPACTO.ancho, Math.max(vh / COMPACTO.alto, Math.min(1, vh / ALTO_APAISADO)));
+    return { escala, ancho: Math.max(COMPACTO.ancho, Math.floor(vw / escala)), alto: Math.max(ALTO_APAISADO, Math.floor(vh / escala)), compacto: true };
   }
   const escala = Math.min(vh / ALTO, vw / ANCHO_MIN);
   const ancho = Math.round(Math.min(ANCHO_MAX, Math.max(ANCHO_MIN, vw / escala)));

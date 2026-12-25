@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALTO, ANCHO_MAX, ANCHO_MIN, COMPACTO, esPantallaCompacta, medirLienzo } from './lienzo';
+import { ALTO, ALTO_APAISADO, ANCHO_MAX, ANCHO_MIN, COMPACTO, esApaisado, esPantallaCompacta, medirLienzo } from './lienzo';
 
 describe('medidas del lienzo', () => {
   it('en escritorio, como siempre: 1080 de alto y al menos 1920 de ancho', () => {
@@ -28,6 +28,20 @@ describe('medidas del lienzo', () => {
     expect(m.ancho).toBe(COMPACTO.ancho);
     expect(m.alto).toBeGreaterThan(COMPACTO.alto);
     expect(m.escala).toBeCloseTo(375 / COMPACTO.ancho);
+  });
+
+  it('móvil apaisado: la letra no sale a la mitad y la barra va en una fila', () => {
+    for (const [w, h] of [[844, 390], [667, 375], [932, 430]] as const) {
+      const m = medirLienzo(w, h, true);
+      expect(m.alto).toBe(ALTO_APAISADO);
+      expect(m.escala).toBeCloseTo(h / ALTO_APAISADO);
+      expect(m.ancho * m.escala).toBeLessThanOrEqual(w);
+      expect(esApaisado(m)).toBe(true);
+    }
+    // entre un alto y otro, a tamaño natural: nunca más grande que la pantalla
+    expect(medirLienzo(1100, 640, true)).toEqual({ escala: 1, ancho: 1100, alto: 640, compacto: true });
+    for (const [w, h] of [[390, 844], [1024, 768], [1180, 820]] as const) expect(esApaisado(medirLienzo(w, h, true))).toBe(false);
+    expect(esApaisado(medirLienzo(1920, 500, false))).toBe(false);
   });
 
   it('cuándo pasa a compacto', () => {

@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · La Mesa en un móvil apaisado** (repaso general, ronda 32, sin SQL)
+- A 844 × 390 el lienzo compacto se encogía al 54 % y la barra, en dos filas, ocupaba el 31 % del alto. Ahora el diseño baja hasta 560 de alto
+  (`ALTO_APAISADO`, `ui/lienzo.ts`: 70 %) y, con `esApaisado`, la Mesa lleva la clase `.apaisada`: barra en una fila (`altoBarra(…, unaFila)`, 20 % del alto).
+- En `.apaisada`: registro a todo el alto y sus herramientas juntas, la iniciativa y el paso siguiente se corren con el registro abierto, el total de
+  los dados a un lado, la bandeja de dados en dos columnas y la ficha a tamaño legible (arrastrando, como en vertical).
+- El candado y las filas de la barra no salen, igual que en vertical. Tableta y vertical, sin cambios.
+- Prueba: `e2e/mesa-movil.e2e.ts` (móvil apaisado). **Sin mirar:** un móvil de verdad; las pantallas completas del Máster (Bestiario, Recursos) en apaisado.
+
 - **2026-12-25, repaso general, ronda 31: objetos mágicos que solo eran texto.** Sin SQL.
   - De 1783 fichas, 597 no aplicaban nada. Repasadas las de los manuales, Tasha, Xanathar y Fizban con algo fijo: 40 van en `pasivasObjeto.ts`, por nombre. Lo que
     el objeto ya lleve manda, y no se guarda nada en él.
@@ -351,7 +359,7 @@ Pruebas: `rasgosRaza.test.ts` (con el trinquete: cada rasgo de cada raza es bot�
   leía); el menú de una escena no se sale; la bandeja de dados, encima del registro; la iniciativa, en dos filas; las herramientas del Máster
   empiezan tras su barra y acaban antes de la pestaña del registro. Todo al final de `mesa.css`.
 - **Diario:** el botón de los dados tapaba «Guardar».
-- Prueba: `e2e/mesa-movil.e2e.ts`. Sin mirar: los pasos de dentro del asistente en un móvil y el móvil apaisado.
+- Prueba: `e2e/mesa-movil.e2e.ts`. Sin mirar: los pasos de dentro del asistente en un móvil.
 
 **2026-12-22 · Fuera el «±» y repaso de fallos visuales** (rama `claude/project-thread-bdfyt0`, sin SQL). Encargo de la dueña.
 - **«±»:** quitado de las tarjetas (`AjustarTirada.tsx` pasa a `AtajosTirada.tsx`, solo los atajos de rasgos, en su fila). La acción

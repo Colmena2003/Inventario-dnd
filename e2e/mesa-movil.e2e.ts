@@ -43,7 +43,7 @@ async function seVeEntera(l: Locator) {
   })).toBe('entera');
 }
 
-for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 820]] as const) {
+for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 820], ['móvil apaisado', 844, 390]] as const) {
   test(`en ${nombre}, lo que se abre en la Mesa cabe y se ve`, async ({ page }) => {
     await entrar(page);
     await page.setViewportSize({ width, height });
