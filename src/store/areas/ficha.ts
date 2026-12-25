@@ -55,7 +55,8 @@ export interface AreaFicha {
    */
   cambiarCondiciones: (personajeId: string, cambio: { condiciones?: string[]; agotamiento?: number }) => void;
   cambiarEstiloDados: (personajeId: string, estilo: EstiloDados) => void;
-  guardarHabilidad: (personajeId: string, h: HabilidadPj) => string | null;
+  /** Con `campos` (lo tocado en el editor), solo cambian esos: no pisa usos ni cambios de otros mientras. */
+  guardarHabilidad: (personajeId: string, h: HabilidadPj, campos?: (keyof HabilidadPj)[]) => string | null;
   borrarHabilidad: (personajeId: string, id: string) => void;
   colocarHabilidad: (personajeId: string, id: string, destinoId: string, lado: 'antes' | 'despues') => void;
   usarHabilidad: (personajeId: string, id: string, delta: number) => string | null;
@@ -187,7 +188,8 @@ export function useFicha(b: Base, codigo: string | null, tomarNuevo: (id: string
     const cambiarEstiloDados = (personajeId: string, estilo: EstiloDados) => { b.hacer({ tipo: 'estilo-dados', personajeId, estilo }, { avisar: true }); };
 
     // El id de una habilidad nueva se decide una vez, para que repetir la acción no la duplique
-    const guardarHabilidad = (personajeId: string, h: HabilidadPj) => b.hacer({ tipo: 'guardar-habilidad', personajeId, habilidad: { ...h, id: h.id || nuevoId('h') } });
+    const guardarHabilidad = (personajeId: string, h: HabilidadPj, campos?: (keyof HabilidadPj)[]) =>
+      b.hacer({ tipo: 'guardar-habilidad', personajeId, habilidad: { ...h, id: h.id || nuevoId('h') }, ...(campos ? { campos } : {}) });
     const borrarHabilidad = (personajeId: string, id: string) => { b.hacer({ tipo: 'borrar-habilidad', personajeId, habilidadId: id }, { avisar: true }); };
     const colocarHabilidad = (personajeId: string, id: string, destinoId: string, lado: 'antes' | 'despues') => {
       b.hacer({ tipo: 'colocar-habilidad', personajeId, habilidadId: id, destinoId, lado }, { avisar: true });

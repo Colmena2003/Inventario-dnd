@@ -7,8 +7,10 @@
 
 import { ErrorAccion } from './acciones';
 import { datosFicha, registrarEnBiblioteca } from './biblioteca';
+import { hoja } from './hoja';
 import { aplicarMonedas, monedasActivas } from './monedas';
 import { cambiarCantidad, crearObjeto, eliminarObjeto, validarObjeto } from './objetos';
+import { cambiarPv, estaMuerto, sinCuracion } from './personajes';
 import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
 import { cambiarVisibilidad } from './visibilidad';
@@ -18,7 +20,7 @@ import {
   type LineaAyuda, type NivelReputacion, type RequisitoTrastienda, type Servicio, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
-import type { EntradaRegistro, Estado, Objeto } from './tipos';
+import type { EntradaRegistro, Estado, Objeto, Personaje } from './tipos';
 
 export type DatosTienda = Omit<Tienda, 'id' | 'creada' | 'actualizada'>;
 /** Lo que se compra al precio marcado (escaparate). */
@@ -320,11 +322,23 @@ function reponer(t: Tienda, vendido: { o: Objeto; n: number }[], idBase: string)
 }
 
 /** Cierra el trato a ese precio: monedas, objetos y existencias en el mismo paso. Lanza ErrorAccion si ya no se puede. */
-/** Lo que hace un servicio al cerrarse: la curación deja al personaje con todos sus PV; identificar destapa el objeto. */
+/** [5e] Una curación normal no levanta a un muerto ni cura a quien un efecto se lo impide (como `cambiarPv`): no se cobra. */
+function sinCurar(p: Personaje): string | null {
+  if (estaMuerto(p)) return `${p.nombre.split(' ')[0]} ha muerto: una curación no devuelve la vida`;
+  if (sinCuracion(p)) return `${p.nombre.split(' ')[0]} no puede curarse ahora`;
+  return null;
+}
+
+/**
+ * Lo que hace un servicio al cerrarse: la curación deja al personaje con todos sus PV (el máximo de su ficha, con objetos y
+ * efectos) por el mismo camino que cualquier curación; identificar destapa el objeto.
+ */
 function hacerServicio(e: Estado, x: Trato): Estado {
   const s = x.servicio!;
   if (s.tipo === 'curacion') {
-    return { ...e, personajes: e.personajes.map((p) => (p.id === x.personajeId ? { ...p, pvActual: p.pvMax } : p)) };
+    const p = e.personajes.find((y) => y.id === x.personajeId);
+    const falta = p ? hoja(e, p).pvMax.total - p.pvActual : 0;
+    return falta > 0 ? cambiarPv(e, x.personajeId, falta).estado : e;
   }
   if (s.tipo === 'identificar') {
     const o = s.objetoId ? e.objetos.find((y) => y.id === s.objetoId) : undefined;
@@ -339,6 +353,8 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   if (!t) throw new ErrorAccion('Esa tienda ya no existe');
   const pj = e.personajes.find((p) => p.id === x.personajeId);
   if (!pj) throw new ErrorAccion('Ese personaje ya no existe');
+  const noCura = x.servicio?.tipo === 'curacion' && sinCurar(pj);
+  if (noCura) throw new ErrorAccion(noCura);
   // Lo que se compra: que siga en la tienda y queden bastantes (sumando las líneas del mismo artículo)
   const pedido = (id: string) => x.compra.filter((z) => z.articuloId === id).reduce((s, z) => s + z.cantidad, 0);
   for (const c of x.compra) {
@@ -537,7 +553,10 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
       if (!t) throw new ErrorAccion('Esa tienda ya no existe');
       const s = t.servicios?.find((y) => y.id === a.servicioId);
       if (!s) throw new ErrorAccion('Ese servicio ya no se ofrece');
-      if (!e.personajes.some((p) => p.id === a.personajeId)) throw new ErrorAccion('Ese personaje ya no está en la party');
+      const pj = e.personajes.find((p) => p.id === a.personajeId);
+      if (!pj) throw new ErrorAccion('Ese personaje ya no está en la party');
+      const noCura = s.tipo === 'curacion' && sinCurar(pj);
+      if (noCura) throw new ErrorAccion(noCura);
       if (s.tipo === 'identificar') {
         const o = a.objetoId ? e.objetos.find((y) => y.id === a.objetoId) : undefined;
         if (!o) throw new ErrorAccion('Elige qué objeto quieres identificar');
