@@ -367,11 +367,7 @@ describe('ningún rasgo de ninguna raza sin clasificar', () => {
       const e = de(r.id);
       for (const h of yo(e).habilidades!.filter((x) => x.tipo === 'raza' && x.id.includes('~'))) if (!recetaDe(e, yo(e), h)) vacios.add(`${r.version} ${h.nombre}`);
     }
-    expect([...vacios].sort()).toMatchInlineSnapshot(`
-      [
-        "2024 Lethargy Resilience",
-      ]
-    `);
+    expect([...vacios].sort()).toEqual([]);
   });
 });
 
