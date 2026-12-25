@@ -55,6 +55,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 20:** apuntar a alguien fuera de alcance ya no cancela el ataque. Contado en `ESTADO-COFRE.md`.
 
 **2026-12-25 · El tablero en una pantalla y el cofre en otra** (encargo de la dueña; rama `claude/project-thread-c16zpd`, sin SQL).
 - «Usar dos pantallas» (`ui/DosPantallas.tsx`), en el menú del cofre y al pie de la tira de la Mesa: abre el otro lado en su ventana. Con las dos

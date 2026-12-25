@@ -351,7 +351,7 @@ function FichaPnjVentana({ campana, id, personas, regiones, facciones, onAbrir, 
                   <>
                     <div className="cr-combate">
                       <Dato titulo="Clase de armadura" icono={UI.escudoCa} valor={c.ca} extra={c.caNota} />
-                      <Dato titulo="Puntos de vida" icono={UI.corazon} valor={c.pv} />
+                      <Dato titulo="Puntos de golpe" icono={UI.corazon} valor={c.pv} />
                       <Dato titulo="Velocidad" valor={c.velocidad} texto />
                       <Dato titulo="Tamaño" valor={c.tamano} texto />
                     </div>

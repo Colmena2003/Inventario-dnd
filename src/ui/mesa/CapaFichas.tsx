@@ -392,7 +392,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     e.stopPropagation();
     // Eligiendo a quién atacar (M-6): el clic en una ficha la elige, no la mueve
     if (peticion) {
-      if (peticion.atacanteId !== v.ficha.actorId || peticion.conmigo) responderPeticion(v.ficha.actorId);
+      const no = responderPeticion(v.ficha.actorId);
+      if (no) avisar(no, true);
       return;
     }
     setMenu(null);
@@ -1371,7 +1372,7 @@ function VidaFichas({ elegidas, esDm, onHecho }: { elegidas: FichaVista[]; esDm:
   return (
     <form className="mf-vida" onSubmit={(e) => { e.preventDefault(); if (n) aplicar(n); }}>
       <span className="mf-vida-t">{uno ? <>Vida <b>{Math.max(0, uno.pvActual)}</b> / {uno.pvMax}{uno.pvTemporales ? ` (+${uno.pvTemporales})` : ''}</> : `Vida de ${actores.length} fichas`}</span>
-      <input type="text" inputMode="numeric" autoComplete="off" value={texto} placeholder="Cuánto" aria-label={`Puntos de vida${esDm ? '' : ' de tu personaje'}: 7 hace daño, +7 cura`}
+      <input type="text" inputMode="numeric" autoComplete="off" value={texto} placeholder="Cuánto" aria-label={`Puntos de golpe${esDm ? '' : ' de tu personaje'}: 7 hace daño, +7 cura`}
         title="Intro: daño. Con un + delante, cura" autoFocus onChange={(e) => setTexto(e.target.value)} />
       <button type="submit" className="dano" disabled={!n}>Daño</button>
       <button type="button" className="dano" disabled={!n || Math.abs(n) < 2} title="La mitad, hacia abajo: quien ha superado la salvación o tiene resistencia" onClick={() => n && aplicar(-Math.floor(Math.abs(n) / 2))}>Mitad</button>

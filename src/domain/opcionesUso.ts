@@ -47,7 +47,7 @@ const SALV_PICARO = 'CD 8 + DES + competencia';
 
 export const REGLAS_USO: ReglaUso[] = [
   // ── Bárbaro ──
-  // Furia (2024): si sigue activa al empezar tu turno, la alargas un asalto haciendo una de estas tres cosas (hasta 10 minutos)
+  // Furia (2024): si sigue activa al empezar tu turno, la alargas una ronda haciendo una de estas tres cosas (hasta 10 minutos)
   { version: '2024', id: 'clase:barbarian-2024', rasgo: 'Rage', nivel: 1, opciones: [
     { nombre: 'Alargar: ataque', texto: 'Alargas la Furia hasta el final de tu próximo turno: haces una tirada de ataque contra un enemigo.' },
     { nombre: 'Alargar: salvación', texto: 'Alargas la Furia hasta el final de tu próximo turno: obligas a un enemigo a hacer una tirada de salvación.' },

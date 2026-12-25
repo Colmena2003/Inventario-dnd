@@ -16,6 +16,7 @@ import type { Hoja } from '../domain/hoja';
 import { usa } from '../domain/herramientas';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { conSigno, nivelTotal } from '../domain/reglas';
+import { motivoSinPermiso } from '../domain/roles';
 import type { HabilidadPj, Personaje, TiradaHab } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -106,7 +107,9 @@ function VentanaAyuda({ a, bonos, nivelPj }: { a: Ayuda; bonos: BonosConjuro; ni
 }
 
 export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: Hoja; onCompendio: () => void }) {
-  const { estado, gastarEspacio, prepararConjuro } = useCofre();
+  const { estado, rol, gastarEspacio, prepararConjuro } = useCofre();
+  // Los de otro se leen: elegirlos y crearlos es de su jugador (y del DM)
+  const ajena = !!motivoSinPermiso(estado, rol, { personajeId: p.id });
   const bonos = useMemo(() => bonosDeHoja(hoja), [hoja]);
   const acciones = useAccionesRasgo(p, bonos);
   const tirar = useTirarRasgo();
@@ -256,12 +259,12 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
       <section className="cj-libro" aria-label="Conjuros aprendidos y espacios de conjuro">
         <header>
           <h4>{limite != null ? 'Aprendidos' : 'Conocidos'}<small>{deNivel.length}</small></h4>
-          <span>{limite != null ? 'Clic para preparar o quitar' : 'Clic para lanzar'}</span>
-          <div>
+          <span>{ajena ? 'Clic derecho para leerlos' : limite != null ? 'Clic para preparar o quitar' : 'Clic para lanzar'}</span>
+          {!ajena && <div>
             <button type="button" className="hab-mini cj-elegir" title="El catálogo del creador, filtrado por sus clases, subclase y nivel de ahora" onClick={() => setEligiendo(true)}><Icono d={ICONOS.book} size={13} />Elegir conjuros disponibles</button>
             {usa(estado, 'compendio') && <button type="button" className="hab-mini" onClick={onCompendio}><Icono d={UI.lupa} size={12} />Del compendio</button>}
-            <button type="button" className="hab-mini on" onClick={() => setEditando('nuevo')}><Icono d={UI.mas} size={12} />Crear hechizo</button>
-          </div>
+            <button type="button" className="hab-mini on" onClick={() => setEditando('nuevo')}><Icono d={UI.mas} size={12} />Crear conjuro</button>
+          </div>}
         </header>
         {filas.length > 0 ? (
           <div className="cj-filas">
@@ -281,7 +284,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
             ))}
           </div>
         ) : (
-          <p className="cj-vacio">Aún no hay conjuros. Búscalos en el compendio o crea uno a mano; los espacios de conjuro salen de la clase y se ajustan en la ficha del personaje.</p>
+          <p className="cj-vacio">Aún no hay conjuros.{!ajena && ' Búscalos en el compendio o crea uno a mano; los espacios de conjuro salen de la clase y se ajustan en la ficha del personaje.'}</p>
         )}
       </section>
 

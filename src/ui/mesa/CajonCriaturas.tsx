@@ -144,7 +144,7 @@ export function PanelCriatura({ instanciaId, onCerrar }: { instanciaId: string; 
       {taller && i.criaturaId && <TallerCriatura criaturaId={i.criaturaId} instanciaId={i.id} onCerrar={() => setTaller(false)} />}
       <dl className="mesa-cri-datos">
         {fila('Clase de armadura', a.ca)}
-        {fila('Puntos de vida', `${Math.max(0, a.pvActual)} de ${a.pvMax}${a.pvTemporales ? ` (+${a.pvTemporales})` : ''}`)}
+        {fila('Puntos de golpe', `${Math.max(0, a.pvActual)} de ${a.pvMax}${a.pvTemporales ? ` (+${a.pvTemporales})` : ''}`)}
         {fila('Velocidad', vel)}
         {fila('Condiciones', [...a.condiciones, ...(a.agotamiento ? [`Agotamiento ${a.agotamiento}`] : [])].join(', '))}
         {fila('Resistencias', a.resistencias.join(', '))}

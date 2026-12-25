@@ -47,6 +47,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 20 (Cofre y Mesa): apuntar y fichas ajenas.** `PeticionObjetivo.impide` (`apuntarMesa.tsx`): el
+  clic en alguien que no vale dice por qué y se sigue eligiendo (antes el arma cancelaba el ataque, y Agarrar, Empujar, Derribar y
+  Ayudar aceptaban a cualquiera del mapa). Los rasgos y las criaturas del Máster siguen dejando elegir a cualquiera: `llega` solo
+  colorea. La ficha de otro, para un jugador o un espectador, no ofrece editar, subir de nivel, imagen, crear conjuros ni homebrew
+  (`motivoSinPermiso`; `editorPersonajeCtx.tsx` avisa si se llega por otro lado). Un solo nombre: ronda, conjuro y puntos de golpe,
+  también en los importadores. `totalEnPo` redondea a céntimos. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 19 (Cofre): subir de nivel y editar la ficha.** Entrar en bardo como multiclase pide su
   instrumento (`DecisionesNivel.herramientas`, se guarda en `NivelGanado.herramientas` y se quita al bajar); no bloquea. El aviso de
   requisitos usa `motivosMulticlase` (también las clases que ya tiene). `CLASES_EQUIPO` lleva las herramientas fijas de pícaro, druida

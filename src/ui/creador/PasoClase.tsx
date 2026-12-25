@@ -255,7 +255,7 @@ export function PasoClase({ b, cat, cambiar, ir }: PropsPaso) {
                             <button type="button" className="enlace" onClick={() => ir('conjuros')}>Elegir en Conjuros</button>
                           </li>
                         )}
-                        {!rasgos.length && !magia && <li className="cw-sin">Solo más puntos de vida.</li>}
+                        {!rasgos.length && !magia && <li className="cw-sin">Solo más puntos de golpe.</li>}
                       </ul>
                       {clase.casera && homebrew && <button type="button" className="enlace" onClick={() => homebrew.clase(clase.id, p.nivel)}>Escribir lo que gana en este nivel</button>}
                     </div>

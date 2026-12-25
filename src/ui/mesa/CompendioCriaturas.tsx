@@ -236,7 +236,7 @@ function Fila({ e, activa, enBestiario, onVer, onAnadir }: { e: EntradaCriatura;
         <EtiquetaEdicion edicion={e.edicion} />
         <span className="comp-cr-num" title="Desafío">VD <b>{f.desafio ?? '—'}</b></span>
         <span className="comp-cr-num" title="Clase de armadura">CA <b>{f.ca ?? '?'}</b></span>
-        <span className="comp-cr-num" title="Puntos de vida">PV <b>{f.pv ?? '?'}</b></span>
+        <span className="comp-cr-num" title="Puntos de golpe">PV <b>{f.pv ?? '?'}</b></span>
         <span className="comp-cr-auto" title={e.invocacion ? `Sale de ${e.invocacion.conjuro ?? e.invocacion.clase}: elige quién la trae` : 'Acciones que la mesa resuelve sola'}>{e.invocacion ? (e.invocacion.conjuro ? `${e.invocacion.conjuro} (${e.invocacion.nivelBase}+)` : `Compañero de ${e.invocacion.clase}`) : auto ? `${auto} automática${auto === 1 ? '' : 's'}` : 'solo texto'}</span>
       </button>
       {enBestiario

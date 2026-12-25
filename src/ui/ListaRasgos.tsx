@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { esConjuro } from '../domain/conjuros';
 import { habilidadesDeObjetos } from '../domain/habilidadesObjeto';
 import { nivelTotal } from '../domain/reglas';
+import { motivoSinPermiso } from '../domain/roles';
 import type { HabilidadPj, Personaje, TipoHabilidadPj } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { EditorConjuro } from './EditorConjuroDiferido';
@@ -41,7 +42,9 @@ export function vecinosDe(visibles: HabilidadPj[], id: string) {
 }
 
 export function ListaRasgos({ p }: { p: Personaje }) {
-  const { estado, colocarHabilidad } = useCofre();
+  const { estado, rol, colocarHabilidad } = useCofre();
+  // Los de otro se leen: añadirlos y editarlos es de su jugador (y del DM)
+  const ajena = !!motivoSinPermiso(estado, rol, { personajeId: p.id });
   const bonos = useMemo(() => bonosDe(estado, p), [estado, p]);
   const acciones = useAccionesRasgo(p, bonos);
   const nivelPj = nivelTotal(p);
@@ -56,7 +59,7 @@ export function ListaRasgos({ p }: { p: Personaje }) {
 
   return (
     <div className="rs-registro">
-      <BarraRasgos lista={lista} tipo={tipo} onTipo={setTipo} onNuevo={() => setEditando('nueva')} />
+      <BarraRasgos lista={lista} tipo={tipo} onTipo={setTipo} onNuevo={ajena ? undefined : () => setEditando('nueva')} />
       {editando === 'nueva' && <EditorHabilidad p={p} onHecho={(id) => { setEditando(null); if (id) fijar(id, true); }} />}
       {enEdicion && esConjuro(enEdicion) && <EditorConjuro p={p} h={enEdicion} onHecho={() => setEditando(null)} />}
       <ul className="rs-lista" data-orden-lista>
@@ -75,7 +78,7 @@ export function ListaRasgos({ p }: { p: Personaje }) {
                             <Icono d={UI.estrella} size={12} />Ponerme el efecto
                           </button>
                         )}
-                        <button type="button" className="hab-mini" onClick={() => setEditando(h.id)}><Icono d={UI.lapiz} size={12} />Editar</button>
+                        {!ajena && <button type="button" className="hab-mini" onClick={() => setEditando(h.id)}><Icono d={UI.lapiz} size={12} />Editar</button>}
                       </div>
                     )}
                   />
@@ -89,7 +92,7 @@ export function ListaRasgos({ p }: { p: Personaje }) {
             {abiertas.has(h.id) && <div className="rs-cuerpo"><CuerpoRasgo p={p} h={h} bonos={bonos} acciones={acciones} nivelPj={nivelPj} /></div>}
           </FilaRasgo>
         ))}
-        {!lista.length && !deObjetos.length && editando !== 'nueva' && <li className="rs-vacio">Sin rasgos ni habilidades. Añade con el «+» los de raza, clase, dotes o conjuros con su texto completo.</li>}
+        {!lista.length && !deObjetos.length && editando !== 'nueva' && <li className="rs-vacio">Sin rasgos ni habilidades.{!ajena && ' Añade con el «+» los de raza, clase, dotes o conjuros con su texto completo.'}</li>}
       </ul>
     </div>
   );

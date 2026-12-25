@@ -18,7 +18,7 @@ import { crearTirada, estiloDe, formula } from '../domain/dados';
 import { hoja, type Hoja, type Valor } from '../domain/hoja';
 import { usa } from '../domain/herramientas';
 import {
-  capital, CLASE_RAREZA, primerNombre, COLOR_RAREZA, conSigno, fmtKg, fmtNum, objetosDe, RAREZAS, SACIEDAD_MAX,
+  capital, CLASE_RAREZA, primerNombre, COLOR_RAREZA, conSigno, fmtKg, objetosDe, RAREZAS, SACIEDAD_MAX,
   sintonizadosDe,
 } from '../domain/reglas';
 import { maxSintonizados } from '../domain/pasivasNivel';
@@ -33,7 +33,7 @@ import { claseCambio, desglose, tituloAtaque } from './desglose';
 import { useEditor } from './editorCtx';
 import { UI } from './iconos';
 import { Dinero } from './Dinero';
-import { Esquinas, iniciales, Icono, ImagenObjeto } from './piezas';
+import { Esquinas, fmt1, iniciales, Icono, ImagenObjeto } from './piezas';
 import { Imagen } from './Imagen';
 import { SinPersonajes } from './SinPersonajes';
 
@@ -299,7 +299,7 @@ function Comparativa({ hojas }: { hojas: Hoja[] }) {
     { t: 'PV máximos', v: ({ h }) => h.pvMax.total, titulo: ({ h }) => desglose(h.pvMax) },
     { t: 'Mejor ataque (bono)', v: ({ mejorBono }) => mejorBono.bono.total, fmt: conSigno, titulo: ({ mejorBono }) => tituloAtaque(mejorBono) },
     {
-      t: 'Daño medio por golpe', v: ({ mejorDano }) => mejorDano?.media ?? null, fmt: fmtNum,
+      t: 'Daño medio por golpe', v: ({ mejorDano }) => mejorDano?.media ?? null, fmt: fmt1,
       titulo: ({ mejorDano }) => mejorDano
         ? `${mejorDano.ataque.objeto.nombre}: ${formula(mejorDano.tirada.seleccion, mejorDano.tirada.modificador) || '0'}`
         : 'Sin daño calculable',

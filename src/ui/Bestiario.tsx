@@ -282,7 +282,7 @@ function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: L
           <div className="cr-cuerpo">
             <div className="cr-combate">
               {dato('Clase de armadura', UI.escudoCa, c.ca, c.caNota)}
-              {dato('Puntos de vida', UI.corazon, c.pv, c.pvDados)}
+              {dato('Puntos de golpe', UI.corazon, c.pv, c.pvDados)}
               {dato('Velocidad', null, c.velocidad, undefined, true)}
               {dato('Desafío', null, c.desafio, px !== undefined ? `${px} PX` : undefined)}
             </div>

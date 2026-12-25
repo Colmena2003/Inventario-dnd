@@ -37,6 +37,8 @@ export interface PeticionObjetivo {
   elegir: (actorId: string) => void;
   /** Para pintar en el mapa a quién llega (y a quién no) mientras se elige. */
   llega?: (actorId: string) => boolean;
+  /** Por qué a ese no se puede: se dice y se sigue eligiendo, sin perder el ataque ni la acción. */
+  impide?: (actorId: string) => string | null | undefined;
   /** Se eligen varios (un conjuro): sigue pidiendo tras cada clic, con los ya elegidos marcados. */
   varios?: { elegidos: readonly string[] };
   /** Quien lanza también se puede elegir. */
@@ -62,12 +64,15 @@ export const pedirObjetivo = (p: PeticionObjetivo) => {
 export const cancelarPeticion = () => { const p = peticion; if (!p) return; fijar(null); p.alDejar?.(); };
 /** Quien la pidió ya no la necesita (ha lanzado, se ha cerrado): se quita sin avisarle. */
 export const retirarPeticion = (dueno: string) => { if (peticion?.dueno === dueno) fijar(null); };
-/** La capa de fichas avisa de la ficha elegida. */
-export function responderPeticion(actorId: string) {
+/** La capa de fichas avisa de la ficha elegida. Devuelve por qué no vale, si no vale: entonces se sigue eligiendo. */
+export function responderPeticion(actorId: string): string | null {
   const p = peticion;
-  if (!p || (actorId === p.atacanteId && !p.conmigo)) return;
+  if (!p || (actorId === p.atacanteId && !p.conmigo)) return null;
+  const no = p.impide?.(actorId);
+  if (no) return no;
   if (!p.varios) fijar(null);
   p.elegir(actorId);
+  return null;
 }
 export const usePeticionObjetivo = () => useSyncExternalStore(suscribir, () => peticion, () => peticion);
 
@@ -140,7 +145,13 @@ export function useElegirCerca() {
     const unico = marcado ?? (enemigos.length === 1 ? enemigos[0] : undefined);
     if (unico) { hacer(unico); return 'elegido'; }
     if (!enemigos.length) return 'nadie';
-    pedirObjetivo({ atacanteId: actorId, escenaId, texto, elegir: hacer, llega: (id) => cerca.includes(id) && sirve(id) });
+    pedirObjetivo({ atacanteId: actorId, escenaId, texto, elegir: hacer, llega: (id) => cerca.includes(id) && sirve(id),
+      impide: (id) => {
+        const ahora = vivo.current, mia = fichaDeActor(ahora, escenaId, actorId), suya = fichaDeActor(ahora, escenaId, id);
+        const pies = mia && suya ? piesEntre(ahora, mia, suya) : 0;
+        return pies > 5 ? `${actorDe(ahora, id)?.nombre ?? 'Esa criatura'} está a ${pies} pies: tiene que estar a 5` : null;
+      },
+    });
     return 'elegido';
   };
 }
@@ -209,6 +220,7 @@ export function useAtaqueMesa(p: Personaje) {
     pedirObjetivo({
       atacanteId: p.id, escenaId, texto: `¿A quién atacas con ${a.objeto.nombre}?`,
       llega: (id) => !apuntarArma(vivo.current, escenaId, p.id, id, a.alcancePies)?.motivoNo,
+      impide: (id) => apuntarArma(vivo.current, escenaId, p.id, id, a.alcancePies, a.objeto.nombre)?.motivoNo,
       rotulo: (id) => probabilidadDe(vivo.current, escenaId, a, id, modo),
       elegir: (id) => { marcarObjetivo(id); lanzar(a, modo, escenaId, id); },
     });

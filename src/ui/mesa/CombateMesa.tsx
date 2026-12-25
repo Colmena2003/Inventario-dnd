@@ -417,7 +417,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
             <li>el orden de iniciativa ({orden.length} {orden.length === 1 ? 'participante' : 'participantes'}{esperan.length ? ` y ${esperan.length} sin tirar` : ''}) con sus tiradas y ajustes;</li>
             <li>{enc.activo ? `la ronda (${enc.ronda}) y de quién era el turno` : 'el combate preparado (aún no había empezado)'}{enc.reloj ? ', y el reloj del turno' : ''}.</li>
           </ul>
-          <p>No se pierde nada más: los puntos de vida, las condiciones y efectos, las criaturas y fichas del mapa y el registro se quedan como están. Si cancelas, el combate sigue igual.</p>
+          <p>No se pierde nada más: los puntos de golpe, las condiciones y efectos, las criaturas y fichas del mapa y el registro se quedan como están. Si cancelas, el combate sigue igual.</p>
         </Confirmar>
       )}
     </div>

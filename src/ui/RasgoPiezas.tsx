@@ -1,6 +1,7 @@
 // Las piezas de un rasgo, las mismas en la pestaña de la ficha y en la del registro: la fila con sus tiradas a un clic,
 // la barra con los filtros por origen y el «+», las cajas de datos, los rombos de usos y el texto en su pergamino.
 
+import { motivoSinPermiso } from '../domain/roles';
 import { textoEnPies } from '../domain/distancias';
 import { alcanceDe, textoArea } from '../domain/alcances';
 import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
@@ -188,7 +189,7 @@ export function FilaRasgo({ p, h, bonos, acciones, nivelPj, orden, activa, abier
 }
 
 /** Arriba de la lista: un filtro por cada origen que tenga (con su color y su cuenta) y el «+» siempre a la derecha. */
-export function BarraRasgos({ lista, tipo, onTipo, onNuevo, onHomebrew }: { lista: HabilidadPj[]; tipo: TipoHabilidadPj | null; onTipo: (t: TipoHabilidadPj | null) => void; onNuevo: () => void; onHomebrew?: () => void }) {
+export function BarraRasgos({ lista, tipo, onTipo, onNuevo, onHomebrew }: { lista: HabilidadPj[]; tipo: TipoHabilidadPj | null; onTipo: (t: TipoHabilidadPj | null) => void; onNuevo?: () => void; onHomebrew?: () => void }) {
   const tipos = TIPOS_HABILIDAD.filter((t) => lista.some((x) => (x.tipo ?? 'otro') === t.id));
   return (
     <div className="rs-barra">
@@ -208,7 +209,7 @@ export function BarraRasgos({ lista, tipo, onTipo, onNuevo, onHomebrew }: { list
         </div>
       )}
       {onHomebrew && <button type="button" className="rs-homebrew" title="Clases, subclases y rasgos propios" onClick={onHomebrew}>Homebrew</button>}
-      <button type="button" className="rs-mas" aria-label="Añadir un rasgo" title="Añadir un rasgo" onClick={onNuevo}><Icono d={UI.mas} size={14} /></button>
+      {onNuevo && <button type="button" className="rs-mas" aria-label="Añadir un rasgo" title="Añadir un rasgo" onClick={onNuevo}><Icono d={UI.mas} size={14} /></button>}
     </div>
   );
 }
@@ -323,7 +324,7 @@ function PildoraMod({ m }: { m: Modificador }) {
 export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   p: Personaje; h: HabilidadPj; bonos: BonosConjuro; acciones: AccionesRasgo; zona?: boolean; nivelPj: number; pie?: ReactNode;
 }) {
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
   const receta = recetaDe(estado, p, h);
   const est = estiloTipo(h.tipo);
   const tiradas = tiradasListas(h, nivelPj);
@@ -371,7 +372,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 
       <div className="rs-pergamino">
         {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
-        {h.descripcion ? (tablasDeTexto(h.descripcion).length ? <TextoRasgo texto={h.descripcion} edicion={edicionPj(estado, p)} /> : <p>{h.descripcion}</p>) : <p className="vacio">Sin descripción. Pulsa el lápiz para escribir qué hace.</p>}
+        {h.descripcion ? (tablasDeTexto(h.descripcion).length ? <TextoRasgo texto={h.descripcion} edicion={edicionPj(estado, p)} /> : <p>{h.descripcion}</p>) : <p className="vacio">Sin descripción.{!motivoSinPermiso(estado, rol, { personajeId: p.id }) && ' Pulsa el lápiz para escribir qué hace.'}</p>}
       </div>
 
       <SelectorResistencia h={h} acciones={acciones} />
