@@ -230,7 +230,10 @@ function PanelIconos({ actual, onElegir, onCerrar }: { actual?: string; onElegir
   useEffect(() => {
     let vivo = true;
     void cargarCompendio().then((l) => {
-      if (vivo) setLista(l.flatMap((x) => (x.categoria === 'conjuro' && x.iconoUrl ? [{ nombre: x.nombre, url: x.iconoUrl }] : [])));
+      // El mismo conjuro de 2014 y de 2024 comparte dibujo: uno por imagen, que se encuentra por cualquiera de sus nombres
+      const nombres = new Map<string, Set<string>>();
+      for (const x of l) if (x.categoria === 'conjuro' && x.iconoUrl) nombres.set(x.iconoUrl, (nombres.get(x.iconoUrl) ?? new Set()).add(x.nombre));
+      if (vivo) setLista([...nombres].map(([url, n]) => ({ nombre: [...n].join(' · '), url })));
     }).catch(() => { if (vivo) setLista([]); });
     return () => { vivo = false; };
   }, []);

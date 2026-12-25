@@ -429,14 +429,23 @@ export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: strin
   const p = e.personajes.find((x) => x.id === personajeId);
   const h = p && rasgoDe(e, p, habilidadId);
   const gastado = gastarLanzamiento(e, personajeId, habilidadId, con), r = h ? conJuntos(gastado, personajeId, h, con) : gastado;
-  return h ? encantoAlLanzar(guardaAlLanzar(r, personajeId, h, con), personajeId, h, con) : r;
+  return h ? reponeAlLanzar(guardaAlLanzar(r, personajeId, h, con), personajeId, h, con) : r;
 }
 
-/** [2024] Instinctive Charm: «You can also restore your use of it by casting an Enchantment spell with a spell slot». */
-function encantoAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { ritual?: boolean; gratis?: boolean; dote?: PagoDote }): Estado {
+/** Los rasgos que se reponen al lanzar un conjuro de su escuela. */
+const REPONE_ESCUELA: { nombre: RegExp; ed: Edicion; escuela: RegExp; conEspacio?: true }[] = [
+  // «You can also restore your use of it by casting an Enchantment spell with a spell slot»
+  { nombre: /^(?:instinctive charm|encanto instintivo)$/, ed: '2024', escuela: /encantamiento|enchant/i, conEspacio: true },
+  // «…until you finish a long rest or you cast a conjuration spell of 1st level or higher»
+  { nombre: /^benign transposition$/, ed: '2014', escuela: /conjuraci|conjuration/i },
+];
+
+function reponeAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { ritual?: boolean; gratis?: boolean; dote?: PagoDote }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
-  if (!p || !h.conjuro?.nivel || h.conjuro.innato || con.ritual || con.gratis || con.dote === 'ritual' || con.dote === 'psionica' || !/encantamiento|enchant/i.test(h.conjuro.escuela ?? '') || edicionPj(e, p) !== '2024') return e;
-  const x = p.habilidades?.find((y) => /^(?:instinctive charm|encanto instintivo)$/.test(norm(y.nombre)) && y.usosMax && (y.usos ?? y.usosMax) < y.usosMax);
+  if (!p || !h.conjuro?.nivel) return e;
+  const sinEspacio = h.conjuro.innato || con.ritual || con.gratis || con.dote === 'ritual' || con.dote === 'psionica';
+  const reglas = REPONE_ESCUELA.filter((r) => r.escuela.test(h.conjuro!.escuela ?? '') && r.ed === edicionPj(e, p) && !(r.conEspacio && sinEspacio));
+  const x = p.habilidades?.find((y) => y.usosMax && (y.usos ?? y.usosMax) < y.usosMax && reglas.some((r) => r.nombre.test(norm(y.nombre))));
   return x ? fijar(e, personajeId, (q) => ({ ...q, habilidades: q.habilidades!.map((y) => (y.id === x.id ? { ...y, usos: y.usosMax } : y)) })) : e;
 }
 
