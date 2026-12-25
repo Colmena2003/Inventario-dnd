@@ -12,9 +12,9 @@ describe('menuMesa: uno solo abierto en la tira', () => {
   });
 
   it('cerrar uno que ya no es el abierto no cierra el otro', () => {
-    abrirMenu('diario');
+    abrirMenu('botin');
     abrirMenu('musica');
-    cerrarMenu('diario');
+    cerrarMenu('botin');
     expect(menuAbierto()).toBe('musica');
     cerrarMenu('musica');
   });

@@ -50,9 +50,11 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
 
     // Lo que abre la tira de la izquierda, que se desplaza por dentro: nada queda recortado
     const riel = page.locator('.mesa-riel');
-    await riel.getByRole('button', { name: 'Diario', exact: true }).click();
-    await seVeEntera(page.locator('.mesa-nav-flotante'));
-    await riel.getByRole('button', { name: 'Diario', exact: true }).click();
+    // Fuera de la tira por encargo de la dueña (2026-12-25): siguen en el cofre, en Ajustes o con su tecla
+    for (const fuera of [/^Diario$/, /^Atajos de teclado$/, /^(Deshacer|Rehacer)/, /^Party compartida/]) {
+      await expect(riel.getByRole('button', { name: fuera })).toHaveCount(0);
+    }
+    await expect(riel.locator('.marca-reloj')).toHaveCount(0);
     // La música salía recortada dentro de la tira en tableta y móvil
     await riel.getByRole('button', { name: 'Música de la mesa' }).click();
     await seVeEntera(page.locator('.mus-pop'));
