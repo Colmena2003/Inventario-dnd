@@ -19,6 +19,7 @@ import { tipoAccion } from './habilidades';
 import { modoAutomatismo } from './automatismos';
 import { costeDeRasgo, sustituyeAtaque } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
+import { atacaTras, ataquesPorConjuro } from './magiaDeGuerra';
 import { ATAQUE_COMUN, ataquesDeFicha, cabeEnMultiataque, quedaPorHacer, recetaMultiataque, type RecetaMultiataque } from './multiataque';
 import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod } from './tipos';
 import { norm } from './texto';
@@ -249,6 +250,7 @@ export function costeHabilidad(e: Estado, personajeId: string, habilidadId: stri
   const pago = p && pagoOrden(e, p.id, rasgoDe(e, p, habilidadId));
   if (pago) return pago === 'nada' ? null : pago === 'ataque' ? (atacando(e, personajeId) ? null : 'accion') : pago;
   const h = p && rasgoDe(e, p, habilidadId);
+  if (pagoConjuro(e, personajeId, h) === 'dentro') return null;
   return tipoAccion(costeDeRasgo(h)) ?? (sustituyeAtaque(h) && !atacando(e, personajeId) ? 'accion' : null);
 }
 
@@ -272,9 +274,31 @@ export function gastarPorHabilidad(e: Estado, personajeId: string, habilidadId: 
     const otro = tipoAccion(costeDeRasgo(h)), x = gastarAtaque(e, personajeId);
     return otro ? gastar(x, personajeId, otro) : x;
   }
+  const enAtaque = pagoConjuro(antes, personajeId, h);
   const r = costeHabilidad(antes, personajeId, habilidadId);
-  return r ? gastar(e, personajeId, r) : e;
+  const x = enAtaque ? cambiarAtaques(e, personajeId, ataquesPorConjuro(p!, h!)) : r ? gastar(e, personajeId, r) : e;
+  // War Magic (2014), Battle Magic, Song of Victory (2024): tras lanzarlo puede atacar con la adicional. Solo en su turno
+  return p && h && e.encuentro?.turno === personajeId && atacaTras(p, h) ? fijar(x, personajeId, (eco) => ({ ...eco, trasConjuro: true })) : x;
 }
+
+/**
+ * Lanzar un conjuro en lugar de uno o dos ataques de la acción de Atacar (magiaDeGuerra.ts), una vez en cada una: `empieza` si
+ * con él empieza la acción de Atacar y `dentro` si ya la ha gastado. null si no puede: cuesta lo de siempre.
+ */
+export function pagoConjuro(e: Estado, id: string, h: Pick<HabilidadPj, 'coste' | 'conjuro'> | undefined): 'empieza' | 'dentro' | null {
+  const p = h?.conjuro && e.encuentro?.activo && e.encuentro.turno === id ? e.personajes.find((x) => x.id === id) : undefined;
+  const n = p ? ataquesPorConjuro(p, h!) : 0;
+  if (!n || p!.forma) return null;
+  const { ataques = 0, conjuroEnAtaque } = economiaDe(e, id), caben = ataquesPorAccion(e, id), van = ataques % caben;
+  if (caben - van < n) return null;
+  if (!van) return agotadoRecurso(e, id, 'accion') ? null : 'empieza';
+  return conjuroEnAtaque === Math.ceil(ataques / caben) ? null : 'dentro';
+}
+
+const cambiarAtaques = (e: Estado, id: string, n: number): Estado => {
+  const { ataques = 0 } = economiaDe(e, id), caben = ataquesPorAccion(e, id);
+  return fijar(ataques % caben ? e : gastar(e, id, 'accion'), id, (eco) => ({ ...eco, ataques: Math.min(99, ataques + n), conjuroEnAtaque: Math.floor(ataques / caben) + 1 }));
+};
 
 /**
  * Lo que cuesta usar un objeto (beber una poción, usar una varita): lo que diga su texto («As a Bonus Action, you can
@@ -347,13 +371,38 @@ export function atacando(e: Estado, id: string): boolean {
   return hechos > 0 && hechos % ataquesPorAccion(e, id) !== 0;
 }
 
+/** Con qué ataca, para saber si va con la acción adicional: con un arma, con la de la mano secundaria, y si esa tiene la maestría Nick. */
+export interface ConArma { arma?: true; secundaria?: true; nick?: true }
+
+/**
+ * El ataque con arma que no va en la acción de Atacar:
+ * - `secundaria` [2014: Two-Weapon Fighting; 2024: propiedad Ligera]: tras atacar en su turno, el de la otra mano gasta la
+ *   acción adicional; `nick`, la primera vez en el turno, nada («you can make it as part of the Attack action»).
+ * - `tras`: con la adicional tras un conjuro (magiaDeGuerra.ts), cuando ya no le queda acción.
+ * Sin adicional, null: es otro ataque de los suyos.
+ */
+export function pagoAparte(e: Estado, id: string, con: ConArma): 'secundaria' | 'nick' | 'tras' | null {
+  if (!con.arma || !e.encuentro?.activo || e.encuentro.turno !== id) return null;
+  const eco = economiaDe(e, id);
+  if ((eco.sueltos ?? 0) > 0) return null;
+  const libre = !agotadoRecurso(e, id, 'adicional');
+  if (con.secundaria && (eco.ataques ?? 0) > 0) {
+    if (con.nick && !eco.nick) return 'nick';
+    if (libre) return 'secundaria';
+  }
+  return eco.trasConjuro && libre && !atacando(e, id) && agotadoRecurso(e, id, 'accion') ? 'tras' : null;
+}
+
 /**
  * Un ataque dentro de la acción de Atacar (con un arma, o Empujar y Agarrar, que sustituyen a uno de sus ataques): el
  * primero gasta la acción y los siguientes van dentro de ella hasta los que dé su Ataque extra; al pasarse, otra acción
  * de Atacar. Se lleva la cuenta en `economia.ataques`. Sin mirar si está en combate (lo mira quien la llama). Una criatura
  * dice con `que` cuál de sus acciones es: solo sigue dentro si le queda en su Ataque múltiple.
  */
-export function gastarAtaque(e: Estado, id: string, que: string = ATAQUE_COMUN): Estado {
+export function gastarAtaque(e: Estado, id: string, que: string = ATAQUE_COMUN, con: ConArma = {}): Estado {
+  const aparte = pagoAparte(e, id, con);
+  if (aparte === 'nick') return fijar(e, id, (eco) => ({ ...eco, nick: true }));
+  if (aparte) return fijar(gastar(e, id, 'adicional'), id, ({ trasConjuro, ...eco }) => (aparte === 'tras' || !trasConjuro ? eco : { ...eco, trasConjuro }));
   const sueltos = economiaDe(e, id).sueltos ?? 0;
   if (sueltos > 0) return fijar(e, id, ({ sueltos: _s, ...eco }) => (sueltos > 1 ? { ...eco, sueltos: sueltos - 1 } : eco));
   const previos = economiaDe(e, id).ataques ?? 0;
@@ -369,8 +418,8 @@ export function gastarAtaque(e: Estado, id: string, que: string = ATAQUE_COMUN):
 }
 
 /** En combate, atacar con un arma (gastarAtaque). Fuera de combate, nada. */
-export function gastarPorAtaque(e: Estado, id: string, quiere = true): Estado {
-  return cuentaGasto(e, id, quiere) ? gastarAtaque(e, id) : e;
+export function gastarPorAtaque(e: Estado, id: string, quiere = true, con: ConArma = {}): Estado {
+  return cuentaGasto(e, id, quiere) ? gastarAtaque(e, id, ATAQUE_COMUN, con) : e;
 }
 
 /** Con «pedir confirmación» (A5.7): lo que gastaría esa habilidad ahora, para preguntarlo al usarla (si no, null). */

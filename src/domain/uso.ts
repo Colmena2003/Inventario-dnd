@@ -305,6 +305,8 @@ export const HORA = 3600;
 export function textoDuracion(d: Duracion, nombreDe?: (id: string) => string | undefined): string {
   if (d.tipo === 'indefinida') return 'hasta quitarlo';
   if (d.tipo === 'turno') {
+    // Puesto en un turno que no es el de ahora: acaba en el primer final que llegue (turnos.ts)
+    if (d.enTurno === -1 && d.momento === 'fin') return 'hasta el final de este turno';
     const de = d.de ? nombreDe?.(d.de) : undefined;
     return `hasta ${d.momento === 'inicio' ? 'el inicio' : 'el final'} ${de ? `del próximo turno de ${de}` : d.de ? 'de otro turno' : 'de su próximo turno'}`;
   }

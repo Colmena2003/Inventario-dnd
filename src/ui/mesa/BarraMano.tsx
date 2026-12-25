@@ -62,7 +62,7 @@ import { Interruptores } from './AlGusto';
 import { MedallonClase } from './MedallonClase';
 import { useVistaObjeto } from './VistaObjetoMesa';
 import { deIdHabilidadObjeto, habilidadesDeObjetos } from '../../domain/habilidadesObjeto';
-import { costesArma, costesHabilidad, costesObjeto, sinPagar } from '../../domain/costesBarra';
+import { conArma, costesArma, costesHabilidad, costesObjeto, sinPagar } from '../../domain/costesBarra';
 import { CostesIcono, textoCostes } from './CostesIcono';
 import { useLienzo } from '../lienzo';
 import { CasillaComun, CtxColumnas, fichaBoton, RejillaBarra, useMedirColumnas, type Celda, type CeldaEnGrupo } from './RejillaBarra';
@@ -269,7 +269,7 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
         const o = estado.objetos.find((x) => x.id === a.objeto.id);
         // Una imagen propia del objeto manda; si no, el icono de BG3 de su arma base; si no, el genérico
         const bg3 = o ? iconoArma(o) : natural(a) ? null : iconoBg3('glifo:desarmado');
-        const costes = costesArma(estado, p.id);
+        const costes = costesArma(estado, p.id, conArma(a));
         const icono = (tam: number) => (<Imagen src={o?.imagenUrl} alt="" siFalla={bg3 ? <img src={bg3} alt="" draggable={false} />
           : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? UI.garra : UI.mano} size={tam - 2} />} />);
         return (

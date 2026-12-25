@@ -4,7 +4,7 @@ import { textoEnPies } from './distancias';
 import { ABREV_CAR, DEF_OBJETIVO, NOMBRE_CAR, NOMBRE_HAB, PROPIEDADES } from './catalogo';
 import { conSigno } from './reglas';
 import type { Valor } from './efectos';
-import type { Caracteristica, Habilidad, Modificador, Objeto } from './tipos';
+import type { Caracteristica, EfectoTemporal, Habilidad, Modificador, Objeto } from './tipos';
 
 /** El valor con el que un efecto quita del todo las acciones, adicionales o reacciones (Lentitud, Sacudida eléctrica). */
 export const SIN_RECURSO = -9;
@@ -42,6 +42,10 @@ export function describirMod(m: Modificador): string {
   const sin = [m.sinArmadura ? 'armadura' : '', m.sinEscudo ? 'escudo' : ''].filter(Boolean).join(' ni ');
   return `${conSigno(v)}${u} ${nombre}${sin ? ` (sin ${sin})` : ''}`;
 }
+
+/** Lo que hace un efecto, línea a línea. El que espera a un solo golpe (los castigos, Booming Blade) lo dice así. */
+export const describirEfecto = (ef: Pick<EfectoTemporal, 'modificadores' | 'golpe'>): string[] =>
+  ef.modificadores.map((m) => (ef.golpe && m.objetivo === 'danoExtra' ? describirMod(m).replace('en cada impacto', 'en el próximo impacto') : describirMod(m))).filter(Boolean);
 
 /** Nombre de una propiedad con su parámetro: «Versátil (1d10)», «Arrojadiza (6/18 m)». */
 export function nombrePropiedad(o: Objeto, p: keyof typeof PROPIEDADES): string {

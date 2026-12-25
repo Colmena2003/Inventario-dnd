@@ -693,9 +693,13 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const pacto = indice === 0 && !lanzada && !armaDist && h.mods.some((x) => x.objetivo === 'armaPacto');
   const maldito = indice === 0 && h.edicion === '2014' && (pacto || !props.has('dosManos')) && !!h.p.habilidades?.some((x) => !x.conjuro && norm(x.nombre) === 'hex warrior');
   if (((pacto && h.edicion === '2024') || maldito) && h.mod.car > h.mod[car]) car = 'car';
+  // Un truco que ataca con el arma puede cambiar su característica (True Strike 2024: trucosArma.ts)
+  const delTruco = (h.p.efectos ?? []).filter((x) => x.golpe?.unAtaque && (!x.golpe.con || (x.golpe.con === 'dist') === distancia));
+  const guiado = delTruco.find((x) => x.golpe!.conCar);
+  if (guiado) car = guiado.golpe!.conCar!;
   const m = h.mod[car];
   const magia = magiaActiva(o);
-  const notas: string[] = [];
+  const notas: string[] = guiado ? [`${guiado.nombre}: ataca con ${ABREV_CAR[car]}`] : [];
 
   // Mano secundaria [5e]: dos armas ligeras; el daño no suma el modificador si es positivo
   const secundaria = indice === 1;
@@ -781,7 +785,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   // [2024] Maestría con armas: su efecto en la tarjeta si ha elegido este tipo de arma (maestrias.ts)
   const prop = competente ? maestriaDeArma(h.p, o) : null;
   const efMaestria = prop ? efectoMaestria(prop, { mod: m, competencia: h.competencia.total, tipoDano: o.tipoDano }) : null;
-  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? []), ...golpesCaseros(h.p, h.mod, distancia)];
+  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? []), ...golpesCaseros(h.p, h.mod, distancia), ...delTruco.flatMap((x) => x.golpe!.efectos ?? [])];
   if (prop) notas.push(`Maestría: ${prop}`);
 
   const elfica = precisionElfica(h.p, car);

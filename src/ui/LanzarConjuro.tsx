@@ -25,7 +25,7 @@ import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { CasillaEspacios } from './EspaciosConjuro';
 import type { EntradaConjuro } from '../domain/compendio';
 import { hoja } from '../domain/hoja';
-import { areaApunta, bonosDeHoja, contraConjuro, hechizoResuelto, motivoNoLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
+import { areaApunta, bonosDeHoja, contraConjuro, hechizoResuelto, motivoNoLanzar, reglaAlLanzar, vistaLanzamiento, type EleccionLanzamiento } from '../domain/lanzamiento';
 import { primerNombre } from '../domain/reglas';
 import { costeMetamagias, cuantasMetamagias, metamagiaGratis, metamagiasPara, puntosHechiceria, TIPOS_TRANSMUTABLES, type IdMetamagia } from '../domain/metamagia';
 import type { Estado, FormaDeConjuro, HabilidadPj, InvocaDe, Personaje } from '../domain/tipos';
@@ -47,7 +47,7 @@ import { Esquinas, Icono } from './piezas';
 import { gratisDeDote } from '../domain/conjurosDeDote';
 import { alcanceConDotes } from '../domain/pasivasDote';
 import { edicionPj } from '../domain/ediciones';
-import { conReglaConjuro, reglaDeConjuro } from '../domain/efectosConjuro';
+import { conReglaConjuro } from '../domain/efectosConjuro';
 import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
 import { conModo, modosDe } from '../domain/modosConjuro';
 import { puedeCambiar, transformadosPor } from '../domain/polimorfar';
@@ -91,7 +91,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const base = useMemo(() => {
     const x = deObjeto && entrada ? { ...h, descripcion: entrada.descripcion } : hechizoResuelto(h, entrada);
     // Los que ya estaban en la ficha, con lo que la app sabe ahora de ellos (efectosConjuro.ts)
-    return conReglaConjuro(x, reglaDeConjuro(x.nombre, edicionPj(estado, p)));
+    return conReglaConjuro(x, reglaAlLanzar(estado, p, x));
   }, [h, entrada, deObjeto, estado, p]);
   // La forma de lanzarlo, si tiene varias (Agrandar o Reducir…): todo lo demás ya es el de esa forma (modosConjuro.ts).
   // Lo elegido la última vez sale ya marcado

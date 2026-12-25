@@ -16,7 +16,7 @@ import { condicionDe, defCondicion, nivelAgotamiento, reglaDe, textoAgotamiento 
 import { espaciosDe, esConjuro, nivelDeConjuro, preparadosMax } from './conjuros';
 import { conjurosDeObjetos, espaciosDeObjetos } from './conjurosObjeto';
 import { puedeVerContenido } from './contenedores';
-import { describirMod, desglose } from './describir';
+import { describirEfecto, describirMod, desglose } from './describir';
 import { dadosGolpeDe } from './descanso';
 import { calcularEncuentro, multiplicador2014 } from './dificultad';
 import { textoEnPies } from './distancias';
@@ -116,7 +116,7 @@ function estadoActual(e: Estado, p: Personaje, h: Hoja): string {
     ...condiciones.map((c) => `Condición: ${c}`),
     agot ? `Agotamiento ${agot}: ${textoAgotamiento(agot, h.edicion).join('; ')}` : '',
     ...(p.efectos ?? []).map((ef) => `Efecto activo: ${junta([
-      ef.nombre, ef.concentracion && 'con concentración', textoDuracion(ef.duracion, nombreDe), ef.modificadores.map(describirMod).filter(Boolean).join(', '),
+      ef.nombre, ef.concentracion && 'con concentración', textoDuracion(ef.duracion, nombreDe), describirEfecto(ef).join(', '),
       ef.invoca && 'trae criaturas al combate',
     ])}`),
     usa(e, 'hambre') && h.saciedad.efectos.length ? `Hambre (${p.saciedad}/7): ${h.saciedad.efectos.join('; ')}` : '',

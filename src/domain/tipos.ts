@@ -243,6 +243,10 @@ export interface GolpeEspera {
   sigue?: string;
   /** Es de un solo ataque: si falla, se pierde (Golpe del céfiro). Su ventaja se va al tirarlo. */
   unAtaque?: true;
+  /** Ese ataque y su daño van con esta característica (True Strike 2024). */
+  conCar?: Caracteristica;
+  /** Lo que ofrece la tarjeta de ese ataque (la llama de Green-Flame Blade). */
+  efectos?: EfectoAtaque[];
   /** El ataque que ya ha impactado con él: solo falta su daño. */
   en?: string;
 }
@@ -1612,6 +1616,12 @@ export interface Economia {
   ayuda?: { id: string; objetivo: string };
   /** Ataques que le ha dado un rasgo con su acción adicional o su reacción (Polearm Master, Ráfaga de golpes): los siguientes no gastan nada. */
   sueltos?: number;
+  /** Ya ha hecho este turno el ataque extra de la propiedad Ligera dentro de Atacar (maestría Nick). */
+  nick?: true;
+  /** Ha lanzado un conjuro que le deja atacar con la acción adicional (War Magic 2014, Battle Magic: magiaDeGuerra.ts). */
+  trasConjuro?: true;
+  /** En qué acción de Atacar de este turno ha cambiado ya ataques por un conjuro (la primera es la 1). */
+  conjuroEnAtaque?: number;
   /** Ha usado la metamagia sin puntos de este turno (Arcane Apotheosis, metamagia.ts). */
   metaGratis?: true;
   /** Órdenes a un compañero ya pagadas este turno, por el id de su efecto (companeros.ts). */

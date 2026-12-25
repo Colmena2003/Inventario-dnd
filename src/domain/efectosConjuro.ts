@@ -11,7 +11,7 @@ import { TAMANOS } from './agarres';
 import { SIN_RECURSO } from './describir';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion } from './tipos';
+import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
 
 /** Hasta cuándo: `suyo`, el próximo turno de quien lo recibe; `tuyo`, el de quien lo lanza; un número, segundos. */
 type Dura = 'inicio-suyo' | 'fin-suyo' | 'inicio-tuyo' | 'fin-tuyo' | 'este-turno' | 'siempre' | number;
@@ -77,6 +77,12 @@ export interface ReglaConjuro {
     empuje?: { pies: number };
     /** Lo que dice el efecto tras el golpe, si el conjuro no se acaba con él. */
     sigue?: string;
+    /** Es de un solo ataque: si falla, se pierde (los trucos con arma: trucosArma.ts). */
+    unAtaque?: true;
+    /** Ese ataque y su daño van con esta característica (True Strike 2024). */
+    conCar?: Caracteristica;
+    /** Lo que ofrece la tarjeta de ese ataque (la llama de Green-Flame Blade). */
+    efectos?: EfectoAtaque[];
     /** Va en un efecto propio, que dura otra cosa que el del conjuro (Absorber elementos). */
     aparte?: { duracion: Duracion; modificadores: ModificadorEscalado[] };
   };

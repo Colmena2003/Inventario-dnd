@@ -23,7 +23,8 @@ import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararCo
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
 import { ajustarUsosPorNivel, aplicarRasgo, cambiarEdicionYUsos, type PlanRasgo } from './rasgosAuto';
 import { aplicarDescanso, gastarDadoGolpe, type PlanDescanso } from './descanso';
-import { edicionPj, type Edicion } from './ediciones';
+import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { esTrucoDeArma } from './trucosArma';
 import { condicionDe, reglaDe } from './condiciones';
 import { cambiarHerramientas, usa, type SeleccionHerramientas } from './herramientas';
 import {
@@ -58,7 +59,7 @@ import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
 import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
-import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, type Recurso } from './economia';
+import { cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, darAtaques, type ConArma, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
 import { cogerMonedas, motivoAlcance, soltarMonedas, type SitioMapa } from './cosasMapa';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
@@ -215,7 +216,7 @@ export type CuerpoAccion =
   // ── Economía de acción (economia.ts) ──
   | { tipo: 'gastar'; actorId: string; recurso: Recurso; gastado: boolean }
   // Atacar con un arma en combate: el primer ataque del turno gasta la acción de Atacar (economia.ts, gastarPorAtaque)
-  | { tipo: 'atacar-arma'; personajeId: string; nombre: string }
+  | { tipo: 'atacar-arma'; personajeId: string; nombre: string; con?: ConArma }
   // Una reacción del catálogo (reacciones.ts): la gasta, con su espacio y su efecto, y lo anota
   | { tipo: 'usar-reaccion'; personajeId: string; habilidadId: string; entrada: EntradaRegistro; efectoId: string }
   /** A2.9: Contrahechizo contra el conjuro de la entrada `entradaId`, ya resuelto (reacciones.ts, prepararContrahechizo). */
@@ -762,7 +763,7 @@ function reducir(e: Estado, a: Accion): Estado {
     }
     case 'atacar-arma': {
       if (!personaje(e, a.personajeId)) throw new ErrorAccion('Ese personaje ya no está en la party');
-      return gastarPorAtaque(e, a.personajeId);
+      return gastarPorAtaque(e, a.personajeId, true, a.con);
     }
     case 'preparar-conjuro': return prepararConjuro(e, a.personajeId, a.habilidadId, a.si);
     case 'aprender-conjuros': return aprenderConjuros(e, a.personajeId, a.anadir, a.quitar);
@@ -864,7 +865,9 @@ function reducir(e: Estado, a: Accion): Estado {
       const x = plan.metamagia?.acelerado
         ? (cuentaGasto(lanzado, plan.lanzadorId, !a.sinGasto) ? gastar(lanzado, plan.lanzadorId, 'adicional') : lanzado)
         : gastarPorHabilidad(lanzado, plan.lanzadorId, plan.habilidadId, !a.sinGasto, e);
-      const sinSuyos = acabarAl(x, plan.lanzadorId, 'lanzar');
+      // El ataque con arma de un truco como Booming Blade va incluido en él (trucosArma.ts)
+      const conSuAtaque = esTrucoDeArma(plan.nombre, edicionDeActor(e, plan.lanzadorId)) ? darAtaques(x, plan.lanzadorId, 1) : x;
+      const sinSuyos = acabarAl(conSuAtaque, plan.lanzadorId, 'lanzar');
       const conTarjeta = a.entrada ? anotar(sinSuyos, a.entrada) : sinSuyos;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };

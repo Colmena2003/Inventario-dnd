@@ -2,7 +2,7 @@
 // de juego y un diálogo para aplicar conjuros o pociones habituales (o uno a mano) a uno o varios personajes.
 
 import { useState } from 'react';
-import { describirMod } from '../domain/describir';
+import { describirEfecto } from '../domain/describir';
 import type { Duracion, EfectoTemporal, Personaje, PlantillaEfecto } from '../domain/tipos';
 import { EFECTOS_COMUNES, HORA, MINUTO, RONDA, textoDuracion } from '../domain/uso';
 import { useCofre } from '../store/cofre';
@@ -17,7 +17,7 @@ import { primerNombre } from '../domain/reglas';
 const PASOS: [string, number][] = [['1 ronda', RONDA], ['1 min', MINUTO], ['10 min', 10 * MINUTO], ['1 h', HORA]];
 
 const resumen = (ef: PlantillaEfecto) =>
-  [ef.modificadores.map(describirMod).join(' · '), ef.concentracion ? 'Concentración' : '', ef.origen ? `De: ${ef.origen}` : '']
+  [describirEfecto(ef).join(' · '), ef.concentracion ? 'Concentración' : '', ef.origen ? `De: ${ef.origen}` : '']
     .filter(Boolean).join('\n');
 
 export function BloqueEfectos({ p, avisar }: { p: Personaje; avisar: (texto: string, error?: boolean) => void }) {

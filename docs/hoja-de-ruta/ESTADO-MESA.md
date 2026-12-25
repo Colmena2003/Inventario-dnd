@@ -55,6 +55,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+
+- **2026-12-25, repaso general, ronda 25: atacar y lanzar en el mismo turno.** Sin SQL.
+  - Mano secundaria: gastaba un ataque de la acción de Atacar u otra acción, aunque la ficha decía «acción adicional». Ahora, tras atacar
+    en su turno, gasta la adicional; con la maestría Nick, nada, una vez por turno (`economia.ts`, `pagoAparte`; `costesBarra.ts`, `conArma`).
+  - Booming Blade, Green-Flame Blade y True Strike de 2024 tiraban un ataque de conjuro. Ahora el siguiente ataque con arma va incluido y
+    lleva sus dados, la nota de moverse, la llama o la característica de lanzar (`trucosArma.ts`).
+  - Un truco en lugar de un ataque (Bladesinging en las dos ediciones, College of Valor, Eldritch Knight y Mystic Arts de 2024; Improved War
+    Magic, un conjuro de nivel 1 o 2 por dos) y atacar con la adicional tras lanzar (War Magic, Improved War Magic y Battle Magic de
+    2014; Battle Magic y Song of Victory de 2024): `magiaDeGuerra.ts`.
+  - A mano: el segundo ataque de Cleave; que el conjuro sea de la lista que pide el rasgo si hay multiclase; Improved Mystic Fighting Style
+    (conjuro en lugar de dos golpes de la Ráfaga); Telekinetic Master; el daño radiante a elegir de True Strike.
+  - Un efecto de un solo golpe dice «en el próximo impacto», y lo que dura este turno, «hasta el final de este turno».
 **2026-12-25 · Repaso general, ronda 24** (sin SQL).
 - **Preparar** (`vaPreparada`, `economia.ts`): fuera de su turno, `gastar(…, 'accion')` se paga con la reacción y quita lo preparado; la barra lo
   enseña con el punto de la reacción. Un arma es un solo ataque (el Ataque extra es «on your turn»). A una criatura ya no la frena «ya ha gastado su acción».
@@ -62,7 +74,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   (mitad al superar; en 2024, también al fallar el ataque, con `EfectoAtaque.mitad`). Va por el nombre del rasgo: vale para personajes ya creados.
 - **Paso «fallo»** (`siguePaso.ts`): el daño de un ataque fallado (Graze, Potent Cantrip) sale sobre la barra.
 - **Sin efecto todavía** (medido buscando su nombre en `src/domain`): Overchannel, Alchemical Savant, Arcane Firearm, Enhanced Bond, Empowered
-  Channeling, Spiritual Focus, Expert Divination, War Magic, Grim Harvest, Share Spells, Psychic Spells, Split Enchantment y Tenacious Spell.
+  Channeling, Spiritual Focus, Expert Divination, Grim Harvest, Share Spells, Psychic Spells, Split Enchantment y Tenacious Spell.
 **2026-12-25 · Repaso general, ronda 23** (sin SQL).
 - **Reacciones de criatura de 2024** (`disparoDeTexto`, `reacciones.ts`): se lee la parte «Trigger: … Response:»; antes casi ninguna avisaba.
 - **Parry y parecidas** («adds N to its AC against»): solo se ofrecen si con +N el ataque falla (cuerpo a cuerpo y sin 20 natural), y al usarlas
