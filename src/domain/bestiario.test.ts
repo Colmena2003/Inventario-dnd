@@ -74,6 +74,12 @@ describe('pasar una criatura del Máster a la party', () => {
     expect(datosParaParty(delDm, ['notas'], { ...apuntada, notas: d.notas }).notas).toBe(d.notas);
   });
 
+  it('el token pasa con lo básico: es lo que se enseña de la que no tiene imagen', () => {
+    const d = datosParaParty({ ...delDm, imagenUrl: undefined, tokenUrl: 'https://x/ape.webp' }, []);
+    expect(d.imagenUrl).toBeUndefined();
+    expect(d.tokenUrl).toBe('https://x/ape.webp');
+  });
+
   it('la copia la ven los jugadores entera', () => {
     const e2 = crear(e1, datosParaParty(delDm, ['combate', 'caracteristicas']));
     const filas = filasPara(repartir(e2).filter((f) => f.t === 'bestiario'), { esDm: false, personajes: [pj1.id] });

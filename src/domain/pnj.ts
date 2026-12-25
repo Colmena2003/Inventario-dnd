@@ -75,6 +75,8 @@ export type FichaPnj = RegistroPnj & ({
 /** La ficha de juego de un PNJ, si la tiene. */
 export const juegoDe = (f: FichaPnj) => (f.via === 'simple' ? undefined : { personaje: f.personaje, equipo: f.equipo });
 export const retratoDe = (f: FichaPnj) => (f.via === 'simple' ? f.imagenUrl : f.personaje.imagenUrl);
+/** Su token: lo que se enseña de él si no tiene retrato. */
+export const tokenDe = (f: FichaPnj) => (f.via === 'simple' ? undefined : f.personaje.tokenUrl);
 
 /** Un PNJ sin ficha de juego, con lo que sabe el Máster. */
 export function pnjSimple(nombre: string, extra: { imagenUrl?: string; descripcion?: string } & RegistroPnj = {}): { ficha: FichaPnj } | { motivo: string } {
@@ -99,7 +101,7 @@ export const conRegistro = <F extends FichaPnj>(f: F, de: RegistroPnj | undefine
 export const lineaJuego = (f: FichaPnj) => (f.via === 'simple' ? undefined : [f.personaje.raza, lineaClases(f.personaje)].filter(Boolean).join(' · ') || undefined);
 
 /** Lo que se lleva al registro de la party (conocidos.ts, `conocidoDesdePnj`): nunca las notas secretas. */
-export const pnjParaPasar = (id: string, f: FichaPnj, imagenUrl = retratoDe(f)): PnjParaPasar =>
+export const pnjParaPasar = (id: string, f: FichaPnj, imagenUrl = retratoDe(f) ?? tokenDe(f)): PnjParaPasar =>
   ({ id, nombre: f.nombre, ...(imagenUrl ? { imagenUrl } : {}), ...(f.datos ?? {}), ...(lineaJuego(f) ? { juego: lineaJuego(f) } : {}) });
 
 /** Un PNJ rellenado a mano en el editor de fichas, comprobado con las mismas reglas que un personaje de la party. */
