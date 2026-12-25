@@ -56,6 +56,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Ronda 59: conjuros que se pagan con una reserva de la clase.** `conjurosPagados.ts`: Shadow Arts (2014 y Darkness de 2024), Searing Arc Strike, Empty Body (Astral Projection), War God's
+  Blessing 2024 y Eyes of the Dark 2014 dejaban su texto y un botón que solo gastaba. Ahora `conConjurosDeSubclase` pone los conjuros como innatos con su precio en el coste («2 Ki», «1 Foco», «1
+  Canalizar», «2 Hechicería») y `conjuros.ts` lo cobra (`precioDe`, `reservaParaConjuro`), también en fichas de antes. `topeDePrecio`: más ki, más nivel (disciplinas de los cuatro elementos y Searing Arc
+  Strike). Minor Illusion de los monjes de la Sombra y Darkness del hechicero de las sombras faltaban en la ficha. Psionic Sorcery (2014 y 2024) es un pago más al lanzar (`pagosDote.ts`, `psionica`), detrás
+  de los espacios. La barra y el libro dicen cuántas veces quedan.
+  **A mano:** ver dentro de esa Darkness y moverla (va en la tarjeta), que Burning Hands vaya justo tras Atacar, y volver a usar Telekinetic Master con un dado psiónico. Sin SQL.
+
 - **2026-12-25 · Ronda 58: rasgos de subclase cuyo botón solo gastaba el uso.** `efectosSubclase.ts` (`REGLAS_SUBCLASE`, tras `REGLAS_SUELTAS` en `reglaEfecto`), 18 rasgos: Invoke Duplicity
   (con Improved Duplicity y Trickster's Transposition), Twilight Sanctuary, Elemental Smite, Knowledge of the Ages, Guarded Mind, Elemental Affinity 2014, Wind Soul, Universal Speech, Telepathic
   Speech, Awakened Mind 2024, Cloak of Shadows 2024, Inspiring Movement, Hold the Line, Aura of Conquest, Smite of Protection, Deflecting Shroud, Power Surge y Modify Magic 2024. `mediaCobertura.ts`:
@@ -63,7 +70,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   pintado y el de otras criaturas (`dificilDe`), no el de los conjuros. Una opción con `coste: 0` ya no dice «gasta 1 uso».
   **A mano:** dónde está el duplicado (no tiene ficha), lanzar conjuros desde él, el turno en que se reparte el santuario, la prueba para soltarse del Dao, el aliado de Inspiring Movement, ganar
   oleadas de Power Surge, la ventaja contra plantas de Land's Stride y la competencia con herramientas de Knowledge of the Ages.
-  **Vistos y sin hacer:** conjuros pagados con ki o Canalizar (War God's Blessing 2024, Searing Arc Strike, Shadow Arts), Radiant Sun Bolt, el daño de fuerza de Empowered Strikes y Exceptional
+  **Vistos y sin hacer:** Radiant Sun Bolt, el daño de fuerza de Empowered Strikes y Exceptional
   Training, Envenom Weapons y Moon's Inspiration. Sin SQL.
 
 - **2026-12-25 · Ronda 57: textos del compendio con el libro en el sitio del nombre.** `una()` (`scripts/5etools/texto.ts`) leía mal qué parte de `{@classFeature}`,

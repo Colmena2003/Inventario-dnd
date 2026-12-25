@@ -6,12 +6,20 @@
 // para que lo pueda leer cualquiera (la economía, la barra).
 
 import { DANO_INGLES } from './compendioEfectos';
+import { soloLanza } from './conjurosPagados';
 import { norm } from './texto';
 import type { Caracteristica, HabilidadPj } from './tipos';
 
 export type CosteUso = 'Acción' | 'Acción adicional' | 'Reacción';
 /** De quién es la reserva que se gasta. */
 export type Reserva = 'canalizar' | 'inspiracion' | 'ki' | 'hechiceria' | 'forma' | 'furia' | 'superioridad' | 'psi' | 'aliento';
+/** Cómo se llama en la ficha el rasgo que lleva cada reserva. */
+export const DUENO: Record<Exclude<Reserva, 'forma'>, RegExp> = {
+  canalizar: /^(?:canalizar divinidad|channel divinity)$/, inspiracion: /^(?:inspiracion bardica|bardic inspiration)/,
+  ki: /^(?:ki|puntos? de (?:ki|foco|enfoque|concentracion)|(?:ki|focus) points?|monk's focus|foco del monje)$/, hechiceria: /^(?:puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/,
+  furia: /^(?:furia|rage)$/, superioridad: /^(?:combat superiority|superiority dice|superioridad en combate|dados de superioridad|martial adept$|superior technique$)/, psi: /^(?:psionic power|poder psionico|energia psionica)/,
+  aliento: /^(?:second wind|segundo aliento)/,
+};
 /** Un dado que depende del nivel de clase: el de Inspiración bárdica, el de Artes marciales o el psiónico. */
 export type DadoClase = 'inspiracion' | 'marcial' | 'psi';
 
@@ -375,6 +383,7 @@ const CON_RECETA = /^(?:ki|focus|focus points?|monk's focus|font of magic|sorcer
 export function usoDe(h: Partial<Pick<HabilidadPj, 'nombre' | 'tipo' | 'descripcion' | 'conjuro' | 'compendioId' | 'id'>>): UsoTexto | null {
   if (h.conjuro || !h.descripcion || !h.nombre) return null;
   // «You can spend 2 ki points to cast burning hands»: el conjuro ya va en la ficha y gasta el ki al lanzarlo (conjuros.ts)
+  if (soloLanza(h)) return null;
   if (/^You can spend \d+ ki points? to cast [^.]+\.\s*$/i.test(h.descripcion.trim())) return null;
   if (h.tipo !== 'clase' && h.tipo !== 'subclase' && h.tipo !== 'dote' && h.tipo !== 'raza') return null;
   // El rasgo de raza lleva dentro todos los suyos: los que se usan van aparte (usosRaza.ts)

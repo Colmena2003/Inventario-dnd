@@ -122,7 +122,7 @@ describe('el uso de un rasgo, leído de su texto', () => {
 
 describe('todo lo que se usa está en la barra (trinquete)', () => {
   // Los que nombran una acción y no se usan por sí mismos: mejoran otro rasgo, reparten opciones que van aparte o cambian
-  // cómo se lanza un conjuro que ya está en la barra. Si aparece uno nuevo, léelo: o se lee mal, o se apunta aquí con motivo.
+  // cómo se lanza un conjuro que ya está en la barra (Shadow Arts, Searing Arc Strike y War God's Blessing: conjurosPagados.ts). Si aparece uno nuevo, léelo: o se lee mal, o se apunta aquí con motivo.
   const USA = /\bas an? (?:magic |utilize |bonus )?action\b|\b(?:use|take|using|taking) (?:your|an?) (?:magic |bonus )?(?:reaction|action)\b|\bas a reaction\b|\bexpend (?:one|a) use\b/i;
   it('como mucho, los que ya se han mirado', () => {
     const fuera = new Set<string>();

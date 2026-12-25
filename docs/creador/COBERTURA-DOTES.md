@@ -83,7 +83,7 @@
 | **Lucky** | PHB |  |  | 3, descanso largo |  | `atajosTirada` `iniciativaRasgos` `pasivasClase` | Completa |  |
 | **Mage Slayer** | PHB |  |  |  | Mage Slayer | `contraataque` `efectosDotes` `golpesDeClase` `respuestasRasgo` | Completa |  |
 | **Magic Initiate** | PHB |  | lista de conjuros, conjuros |  |  | conjuros en la ficha | Completa |  |
-| **Martial Adept** | PHB |  | tus maniobras | 1, descanso corto | Otra maniobra | `maniobras` `recetaTexto` | Completa |  |
+| **Martial Adept** | PHB |  | tus maniobras | 1, descanso corto | Otra maniobra | `maniobras` `usoTexto` | Completa |  |
 | **Medium Armor Master** | PHB | Competencia con armadura media |  |  |  | `pasivasDote` | Completa |  |
 | **Metamagic Adept** | TCE | Poder lanzar conjuros | tus opciones de metamagia | 2, descanso largo |  | `compendio` | Completa |  |
 | **Mobile** | PHB |  |  |  |  | vel:caminar; `pasivasDote` | Completa |  |

@@ -11,6 +11,7 @@ import { deDonde, opcionElegida, rasgoElegido, reglaDeConjuros, subConEleccion, 
 import { conjurosDeCelda, tablasDeTexto, tituloDeTabla } from './tablasTexto';
 import { rasgoDeEntrada, type EntradaClase, type EntradaConjuro, type SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
+import { comoPagado, CONJUROS_CONOCIDOS, CONJUROS_PAGADOS, nivelDePagado, origenPagado, type ConjuroPagado } from './conjurosPagados';
 import { CONJUROS_GRATIS, conMaximo, origenGratis, usosGratisDe } from './conjurosGratis';
 import { claseDelCompendio } from './subclases';
 import { conVariante, EXPLORADOR_2014 } from './variantesTasha';
@@ -213,7 +214,7 @@ export function soloRitualDeFrase(conjuros: EntradaConjuro[], texto: string): { 
     .map((ficha) => ({ ficha, ...(m[2] ? { car: CAR_INGLES[m[2].toLowerCase()] } : {}) })));
 }
 
-type Concesion = { origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo; car?: Caracteristica; /** Solo se lanza con los usos de ese rasgo (conjurosGratis.ts). */ suelto?: string; /** Solo como ritual, por ese rasgo. */ ritual?: string };
+type Concesion = { /** Se paga con una reserva de la clase. */ pagado?: ConjuroPagado; origen: string; fuente: FuenteConjuro; ficha: EntradaConjuro; gratis?: GratisRasgo; car?: Caracteristica; /** Solo se lanza con los usos de ese rasgo (conjurosGratis.ts). */ suelto?: string; /** Solo como ritual, por ese rasgo. */ ritual?: string };
 
 /** El origen de los conjuros que dependen de lo elegido en la subclase. */
 const origenElegidos = (subId: string) => `${subId}:conjuros-elegidos`;
@@ -243,6 +244,14 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
       }
     }
   };
+  /** Los que un rasgo enseña sin más y los que deja pagar con ki, hechicería o Canalizar divinidad (conjurosPagados.ts). */
+  const conPagados = (de: string, fuente: FuenteConjuro, rasgos: { nombre: string; nivel: number }[], nivel: number) => {
+    for (const k of CONJUROS_CONOCIDOS.filter((y) => y.de === de && y.nivel <= nivel && rasgos.some((r) => r.nombre === y.rasgo))) fichas(cat.conjuros, [k.conjuro]).forEach((x) => poner(de, fuente, x, undefined, k.car));
+    for (const g of CONJUROS_PAGADOS.filter((y) => y.de === de && rasgos.some((r) => r.nombre === y.rasgo && nivelDePagado(y, r.nivel) <= nivel))) {
+      vigentes.add(origenPagado(g));
+      for (const ficha of fichas(cat.conjuros, g.conjuros)) lista.push({ origen: origenPagado(g), fuente, ficha, pagado: g });
+    }
+  };
   for (const c of p.clases) {
     const clase = claseDelCompendio(cat.clases, c, cat.edicion);
     if (!clase) continue;
@@ -258,6 +267,8 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
       deTablas(cat.conjuros, tablas, false, c.nivel).forEach((x) => poner(clase.id, deClase, x, { usos: 1, descanso: 'largo' }));
     }
     conGratis(clase.id, deClase, clase.rasgos ?? [], c.nivel);
+    // Una clase casera que parte de una del manual lanza lo mismo que ella
+    conPagados(clase.reglasDe ?? clase.id, deClase, clase.rasgos ?? [], c.nivel);
     const sub = c.subclaseId ? clase.subclases?.find((s) => s.id === c.subclaseId) : undefined;
     if (!sub) continue;
     vigentes.add(sub.id);
@@ -282,12 +293,13 @@ function concesiones(cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: 
       soloRitualDeFrase(cat.conjuros, r.descripcion).forEach((x) => { vigentes.add(origen); lista.push({ origen, fuente: deSub, ...x, ritual: r.nombre }); });
     }
     conGratis(sub.id, deSub, sub.rasgos, c.nivel);
+    conPagados(sub.id, deSub, sub.rasgos, c.nivel);
   }
   return { lista, vigentes };
 }
 
 /** Los que su clase y su subclase le dan siempre preparados a sus niveles de ahora, con los de los rasgos (Paladin's Smite, Words of Creation). */
-export const conjurosQueDan = (cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje) => concesiones(cat, p).lista.filter((x) => !x.suelto && !x.ritual).map((x) => x.ficha);
+export const conjurosQueDan = (cat: { edicion: Edicion; clases: EntradaClase[]; conjuros: EntradaConjuro[] }, p: Personaje) => concesiones(cat, p).lista.filter((x) => !x.suelto && !x.ritual && !x.pagado).map((x) => x.ficha);
 
 const esDeClase = (h: HabilidadPj) => h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase';
 
@@ -311,7 +323,13 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
   });
   // Los que cambió por otros al subir de nivel (Psionic Spells, Clockwork Magic) no vuelven
   const cambiados = new Set(habilidades.map((h) => h.enLugarDe));
-  for (const { origen, fuente, ficha: x, gratis, car, suelto, ritual } of lista) {
+  for (const { origen, fuente, ficha: x, gratis, car, suelto, ritual, pagado } of lista) {
+    if (pagado) {
+      if (habilidades.some((h) => esDeConjuro(h) && h.origen === origen && entradaDe(cat.conjuros, h)?.id === x.id)) continue;
+      habilidades = [...habilidades, { ...comoPagado(rasgoDeEntrada(x, ids()), pagado), origen, fuente, preparado: true }];
+      cambia = true;
+      continue;
+    }
     if (ritual) {
       if (habilidades.some((h) => esDeConjuro(h) && h.origen === origen && entradaDe(cat.conjuros, h)?.id === x.id)) continue;
       const nueva = rasgoDeEntrada(x, ids());

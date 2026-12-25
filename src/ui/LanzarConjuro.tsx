@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { actorDe } from '../domain/actor';
+import { textoPrecio } from '../domain/conjurosPagados';
 import { candidatosObjetivo, NOMBRE_AFILIACION, type Afiliacion, type Candidato } from '../domain/hudMesa';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { modoVida } from '../domain/vidaToken';
@@ -392,8 +393,8 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     <div className="lz-espacios" role="radiogroup" aria-label="Espacio de conjuro">
       {opciones.filter((o) => o.ritual || o.innato || o.gratis || o.dote).map((o) => (
         <button key={clave(o)} type="button" role="radio" aria-checked={clave(o) === clave(opcion)} className={`lz-sin ${o.gratis || o.dote ? 'gratis' : ''} ${clave(o) === clave(opcion) ? 'on' : ''}`} onClick={() => setEspacio(clave(o))}>
-          <b>{o.dote ? (o.dote === 'marca' ? 'Marca' : 'Ritual rápido') : o.ritual ? 'Ritual' : o.gratis ? 'Gratis' : o.usos ? `Nivel ${o.nivel}` : '✦'}</b>
-          <small>{o.dote ? (o.dote === 'marca' ? `Su espacio · nivel ${o.nivel}` : 'Sin espacio · tiempo normal') : o.ritual ? 'Sin espacio · +10 min' : o.usos ? `Gasta ${o.usos} de ${o.libres}` : Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}${o.gratis ? ' sin espacio' : ''}` : 'A voluntad'}</small>
+          <b>{o.dote ? (o.dote === 'marca' ? 'Marca' : o.dote === 'psionica' ? 'Psiónica' : 'Ritual rápido') : o.ritual ? 'Ritual' : o.gratis ? 'Gratis' : o.usos || o.pago ? `Nivel ${o.nivel}` : '✦'}</b>
+          <small>{o.pago ? `Gasta ${textoPrecio(o.pago.reserva, o.pago.cuesta, o.pago.foco)} (quedan ${o.pago.quedan})` : o.dote === 'psionica' ? `Gasta ${textoPrecio('hechiceria', o.nivel)}` : o.dote ? (o.dote === 'marca' ? `Su espacio · nivel ${o.nivel}` : 'Sin espacio · tiempo normal') : o.ritual ? 'Sin espacio · +10 min' : o.usos ? `Gasta ${o.usos} de ${o.libres}` : Number.isFinite(o.libres) ? `${o.libres} ${o.libres === 1 ? 'uso' : 'usos'}${o.gratis ? ' sin espacio' : ''}` : 'A voluntad'}</small>
         </button>
       ))}
       {/* Los espacios, como en la ficha: cada nivel que alcanza es una casilla; las agotadas no se eligen */}
