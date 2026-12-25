@@ -44,10 +44,11 @@ export const instanciasDe = (e: Estado, criaturaId: string) => (e.instancias ?? 
 
 /**
  * Prepara `cantidad` instancias de una criatura, numeradas tras las que ya haya («Goblin 3» si ya hay dos). Los ids
- * salen de `idBase` (el id de la acción), así que prepararlas dos veces con el mismo da las mismas.
+ * salen de `idBase` (el id de la acción), así que prepararlas dos veces con el mismo da las mismas. Con `desconocida`,
+ * salen con el nombre escondido («Criatura desconocida N», más abajo): así las pone el Máster en el mapa, y las revela él.
  */
 export function prepararInstancias(
-  e: Estado, criaturaId: string, cantidad: number, o: { modo?: ModoPv; idBase: string; ahora?: number; oculta?: boolean; generar?: (caras: number) => number },
+  e: Estado, criaturaId: string, cantidad: number, o: { modo?: ModoPv; idBase: string; ahora?: number; oculta?: boolean; desconocida?: boolean; generar?: (caras: number) => number },
 ): { ok: true; instancias: Instancia[] } | { ok: false; motivo: string } {
   const c = (e.bestiario ?? []).find((x) => x.id === criaturaId);
   if (!c) return { ok: false, motivo: 'Esa criatura ya no está en el bestiario' };
@@ -57,11 +58,13 @@ export function prepararInstancias(
   if (n > INSTANCIAS_MAX) return { ok: false, motivo: `Como mucho ${INSTANCIAS_MAX} de golpe` };
   const ultimo = Math.max(0, ...instanciasDe(e, criaturaId).map((i) => i.numero ?? 0));
   const ahora = o.ahora ?? Date.now();
+  const libres = o.desconocida ? numerosLibres(e, n) : [];
   const instancias = Array.from({ length: n }, (_, k): Instancia => {
     const pv = pvDePlantilla(c, o.modo ?? 'media', o.generar);
     return {
       id: `${o.idBase}:${k}`, criaturaId, nombre: `${c.nombre} ${ultimo + k + 1}`, numero: ultimo + k + 1,
       pvActual: pv, pvMax: pv, condiciones: siempreInvisible(c) ? ['Invisible'] : [], creada: ahora, ...(o.oculta ? { oculta: true } : {}),
+      ...(o.desconocida ? { nombre: `${NOMBRE_DESCONOCIDA} ${libres[k]}`, desconocida: libres[k] } : {}),
     };
   });
   return { ok: true, instancias };
@@ -78,11 +81,12 @@ export const quitarInstancias = (e: Estado, ids: string[]): Estado =>
   ({ ...e, instancias: (e.instancias ?? []).filter((i) => !ids.includes(i.id)) });
 
 /** Lo que el DM puede cambiar de una instancia a mano. `null` quita el campo. */
-export type CamposInstancia = Partial<Record<'nombre' | 'pvMax' | 'ca' | 'oculta' | 'notasDm' | 'espacio', string | number | boolean | null>>;
+export type CamposInstancia = Partial<Record<'nombre' | 'pvMax' | 'ca' | 'oculta' | 'notasDm' | 'espacio' | 'desconocida', string | number | boolean | null>>;
 
 export function validarCamposInstancia(c: CamposInstancia): string | null {
   if (c.nombre !== undefined && !String(c.nombre ?? '').trim()) return 'Ponle un nombre';
   if (typeof c.espacio === 'string' && c.espacio.trim() && !espacioDeTexto(c.espacio)) return 'El espacio va en pies: «30» o «20 × 40»';
+  if (c.desconocida !== undefined && c.desconocida !== null && (!Number.isInteger(c.desconocida) || (c.desconocida as number) < 1)) return 'El número de la criatura desconocida tiene que ser un entero';
   for (const k of ['pvMax', 'ca'] as const) {
     const v = c[k];
     if (v !== undefined && v !== null && (!Number.isInteger(v) || (v as number) < (k === 'pvMax' ? 1 : 0))) return `${k === 'pvMax' ? 'Los PV máximos' : 'La CA'} tiene que ser un número entero`;
@@ -105,6 +109,45 @@ export function editarInstancia(e: Estado, id: string, campos: CamposInstancia):
       return { ...sig, pvActual: Math.min(sig.pvActual, sig.pvMax) };
     }),
   };
+}
+
+// ── Criatura desconocida ─────────────────────────────────────────────────────────────────────────────────────────────
+// Como en Roll20, donde el Máster le cambia el nombre al token, pero con un clic: la criatura pasa a llamarse
+// «Criatura desconocida 1» (2, 3… entre las que haya), y ese es su nombre en el mapa, la iniciativa, el chat y la barra.
+// No se guarda el nombre de verdad: al revelarla vuelve el de su plantilla con su número («Goblin 2»), que se conserva.
+// Así no hace falta esconderle a nadie un campo nuevo en el servidor.
+
+export const NOMBRE_DESCONOCIDA = 'Criatura desconocida';
+
+/** El nombre que tendría la instancia sin esconder: el de su plantilla y su número. */
+export function nombreRevelado(e: Estado, i: Instancia): string | null {
+  const c = i.criaturaId ? (e.bestiario ?? []).find((x) => x.id === i.criaturaId) : undefined;
+  if (!c) return null;
+  return i.numero ? `${c.nombre} ${i.numero}` : c.nombre;
+}
+
+/**
+ * Los campos que esconden (`ocultar`) o revelan el nombre de una instancia, para `editarInstancia`. null si no hay nada
+ * que hacer: ya está así, o no viene del bestiario y no se sabría devolverle el nombre.
+ */
+export function camposNombreOculto(e: Estado, id: string, ocultar: boolean): CamposInstancia | null {
+  const i = (e.instancias ?? []).find((x) => x.id === id);
+  if (!i || !!i.desconocida === ocultar) return null;
+  if (!ocultar) {
+    const nombre = nombreRevelado(e, i);
+    return nombre ? { nombre, desconocida: null } : null;
+  }
+  if (!nombreRevelado(e, i)) return null;
+  const [n] = numerosLibres(e, 1);
+  return { nombre: `${NOMBRE_DESCONOCIDA} ${n}`, desconocida: n };
+}
+
+/** Los `cuantos` primeros números de «Criatura desconocida N» que no lleva ya ninguna. */
+function numerosLibres(e: Estado, cuantos: number): number[] {
+  const usados = new Set((e.instancias ?? []).map((x) => x.desconocida).filter(Boolean));
+  const r: number[] = [];
+  for (let n = 1; r.length < cuantos; n++) if (!usados.has(n)) r.push(n);
+  return r;
 }
 
 /** Las derrotadas (a 0 PV) salen del combate; cuentan como abatidas en el bestiario. */

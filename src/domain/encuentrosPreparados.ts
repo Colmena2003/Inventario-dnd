@@ -78,7 +78,8 @@ export function criaturasDelMapa(e: Estado, escenaId: string | undefined, fichaI
     const i = (e.instancias ?? []).find((x) => x.id === f.actorId);
     const c = deBestiario(e, i?.criaturaId);
     if (!i || !c || i.pvActual <= 0 || i.invocada) continue;
-    const suyo = i.nombre !== c.nombre && i.nombre !== `${c.nombre} ${i.numero}`;
+    // «Criatura desconocida N» no es un nombre propio: al sacarla de nuevo saldrá escondida otra vez
+    const suyo = !i.desconocida && i.nombre !== c.nombre && i.nombre !== `${c.nombre} ${i.numero}`;
     r.push({
       criaturaId: c.id, x: f.x, y: f.y,
       ...(f.oculta || i.oculta ? { oculta: true as const } : {}), ...(suyo ? { nombre: i.nombre } : {}),
@@ -164,7 +165,8 @@ export function sacarPreparado(e: Estado, d: DatosEncuentro, o: {
   let x = e;
   const instancias: Instancia[] = [];
   for (const [k, c] of vivas.entries()) {
-    const p = prepararInstancias(x, c.criaturaId, 1, { idBase: `${o.idBase}:${k}`, ahora: o.ahora, oculta: !!c.oculta });
+    // Salen con el nombre escondido, como las que el Máster pone a mano (encuentro.ts), salvo la que se guardó con uno propio
+    const p = prepararInstancias(x, c.criaturaId, 1, { idBase: `${o.idBase}:${k}`, ahora: o.ahora, oculta: !!c.oculta, desconocida: !c.nombre });
     if (!p.ok) return p;
     const i = c.nombre ? { ...p.instancias[0], nombre: c.nombre } : p.instancias[0];
     instancias.push(i);
