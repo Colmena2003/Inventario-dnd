@@ -11,6 +11,7 @@ import type { Edicion } from './ediciones';
 import type { Hoja } from './hoja';
 import { REGLAS_NIVEL } from './efectosNivel';
 import { REGLAS_ORIGEN } from './efectosOrigen';
+import { REGLAS_SUBCLASE } from './efectosSubclase';
 import { REGLAS_SUELTAS } from './efectosSueltos';
 import { REGLAS_OPCION } from './opcionesSubclase';
 import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, marcaUsado, nota, primero, salvaciones, tiempo, ventaja } from './piezasRasgo';
@@ -403,7 +404,7 @@ const ABREV = { fue: 'FUE', des: 'DES' } as const;
 const limpio = (nombre: string) => norm(nombre).replace(/^(?:channel divinity|canalizar divinidad): /, '');
 export const reglaEfecto = (nombre: string, ed: Edicion) => {
   const n = limpio(nombre), vale = (r: Regla) => r.nombre.test(n) && (!r.ed || r.ed === ed);
-  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_OPCION.find(vale) ?? REGLAS_SUELTAS.find(vale) ?? REGLAS_ORIGEN.find(vale);
+  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_OPCION.find(vale) ?? REGLAS_SUELTAS.find(vale) ?? REGLAS_SUBCLASE.find(vale) ?? REGLAS_ORIGEN.find(vale);
 };
 
 /** La receta leída del texto con lo que hace de verdad. Sin regla para ese rasgo, la misma. */
@@ -414,7 +415,7 @@ export function conEfectoDeRasgo(receta: RecetaRasgo, nombre: string, x: Context
   const puesto = regla.pon(x);
   const lista = Array.isArray(puesto) ? puesto : [puesto];
   const opciones = lista.map((o): OpcionRasgo => {
-    const r: OpcionRasgo = { ...base, ...o, lema: `${o.lema}${gasto ? `; ${gasto}` : ''}` };
+    const r: OpcionRasgo = { ...base, ...o, lema: `${o.lema}${gasto && o.coste !== 0 ? `; ${gasto}` : ''}` };
     // Una salvación que solo valía para lo que decía el texto no se queda en lo que ahora va sobre sí o sobre un aliado
     if (r.objetivos !== 'enemigo' || r.marca) { delete r.salvacion; if (!o.condicion) delete r.condicion; }
     // Una vez por turno o por descanso: la marca que dejó al usarlo

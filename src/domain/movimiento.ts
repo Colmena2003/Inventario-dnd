@@ -116,10 +116,13 @@ export function dificilDe(e: Estado, escenaId: string | undefined, quien?: strin
   if (pj && rasgoRacial(pj, /^earth walk$/)) return [];
   if (pj && economiaDe(e, pj.id).carreras && correSinEstorbos(pj)) return [];
   if (pj && economiaDe(e, pj.id).retirado && retiradaSinEstorbos(pj)) return [];
-  const pintado = (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
+  // [2014] Land's Stride (explorador 8, druida de la tierra 6): «moving through nonmagical difficult terrain costs you no extra
+  // movement». El de las áreas de los conjuros es mágico y le sigue frenando
+  const zancada = !!pj?.habilidades?.some((h) => !h.conjuro && /^land's stride$/i.test(h.nombre));
+  const pintado = zancada ? [] : (escenaId ? (e.escenas ?? []).find((s) => s.id === escenaId)?.dificil : undefined) ?? [];
   const areas = areasEnEscena(e, escenaId).filter((x) => x.area.dificil && !(x.area.sigue && x.actorId === quien)
     && (x.area.dificil === 'todos' || (!!quien && sinLosSuyos(e, x.actorId, [quien]).length > 0)));
-  const criaturas = quien ? espaciosDeCriaturas(e, escenaId, quien) : [];
+  const criaturas = quien && !zancada ? espaciosDeCriaturas(e, escenaId, quien) : [];
   return areas.length || criaturas.length
     ? [...pintado, ...areas.flatMap((x) => tirasDe(plantillaViva(e, x.actorId, x.area), reglasMesaDe(e).plantillas)), ...criaturas] : pintado;
 }
