@@ -59,7 +59,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 **2026-12-25 · Vuelve la música de la mesa** (rama `cofre/musica-vuelve`, sin SQL; encargo de la dueña: «vuelve a poner la música»).
 - `git revert` de `5fcf771`: vuelven el botón (grupo «Consultar», tras el Diario), el reproductor de `App.tsx`, la música por combate y por escena,
   la acción `musica` y la herramienta de campaña. Las listas guardadas en `party.musica` vuelven a usarse. La tira cuenta 20 botones (`mesa.css`;
+  Se fusiona el 2026-12-25: la dueña primero pidió quitarla (PR 171) y luego se arrepintió; la novedad lleva id nuevo para salir la primera.
   ya había entrado «dos pantallas»). La entrada de abajo, «Fuera la música», queda como historia.
+
+- **2026-12-27, ronda 68 del repaso: lo que estalla al morir y las auras de las criaturas.** `domain/rafagaTexto.ts` lee el rasgo (Death
+  Burst, Death Throes, Stench, Fire Aura, Fear Aura, Barbed Hide…: 69 en los JSON) y `comoAccion` lo convierte en una acción con área y salvación, que
+  resuelve `ataqueCriatura.ts` con `rafaga: true` (no gasta nada). `domain/rafagas.ts`: a quién pilla, quién es inmune por haberla superado (se mira
+  en el registro) y cuándo toca. Al morir lo apunta `herir` en `Instancia.explota`; las auras salen al ver cambiar el turno, sin campos nuevos en el
+  encuentro (el SQL no deja a un jugador escribirlos al terminar su turno). Lo saca la ventana del Máster (`vigiaMesa.ts`): sin ella abierta, no sale.
+  Las condiciones de una salvación de criatura ya pueden durar y repetirse (`SalvacionCriatura.duracion`, `repite`). A mano: Petrifying Gaze,
+  Confusing Gaze y Stony Lethargy (la criatura elige), Horrific Appearance, las nubes de Cinder Hulk y Smoke Mephit 2014, Animated Breath,
+  Weight of Sorrow, Poison Weird y la tabla del d8 de Gibbering (sale su texto). Sin SQL.
 
 - **2026-12-27, ronda 67 del repaso: el daño de las criaturas según cómo peguen.** `domain/golpeTexto.ts` lee el «Hit: …» de cada
   ataque: `danoDelGolpe` quita de la ficha lo que era con condición (goblins 2024, a dos manos), pone lo que se perdía (Death Knight,

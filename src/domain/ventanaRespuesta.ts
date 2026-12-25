@@ -26,7 +26,7 @@ import { TIPOS_DANO } from './catalogo';
 import { edicionDe, edicionPj } from './ediciones';
 import { reaccionesDe, usarReaccion } from './reacciones';
 import { primerNombre } from './reglas';
-import type { EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
+import type { DetalleCondicion, Duracion, EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import type { Consecuencia, PendienteObjetivo } from './salvacionesPendientes';
 import { conTurno } from './turnos';
 import { rasgoDe } from './pasivasNivel';
@@ -88,7 +88,7 @@ export interface DetalleGolpe {
 }
 
 /** Un estado que pone el ataque; `deImpacto`, si solo es porque impacta. */
-export interface EstadoGolpe { actorId: string; condicion: string; fuente: string; deImpacto?: boolean; /** CD fija para escapar si es un agarre. */ escapeCd?: number }
+export interface EstadoGolpe { actorId: string; condicion: string; fuente: string; deImpacto?: boolean; /** CD fija para escapar si es un agarre. */ escapeCd?: number; duracion?: Duracion; salvacion?: DetalleCondicion['salvacion'] }
 
 /** El golpe a la espera: lo ya tirado, quién puede responder y lo que ha respondido cada uno. */
 export interface EsperaRespuesta {

@@ -10,6 +10,7 @@ import { conDanoCriatura } from './formaSalvaje';
 import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, conDerribado, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
+import { alMorir } from './rafagaTexto';
 import { absorbido, cdAguante, sigueEnPie, type ParteDano, type Rasgos } from './rasgosCriatura';
 import { edicionDe, edicionPj } from './ediciones';
 import { hoja } from './hoja';
@@ -319,13 +320,15 @@ export const absorbe = (e: Estado, id: string, partes: readonly ParteDano[]) => 
  */
 function herir(e: Estado, id: string, dano: number, o: { tipos?: readonly (string | undefined)[]; critico?: boolean }): Estado {
   return fijarInstancia(e, id, (i) => {
-    const { aguanta: _a, ...r } = conDanoCriatura(i, dano);
+    const { aguanta: _a, explota: _x, ...r } = conDanoCriatura(i, dano);
     if (i.pvActual <= 0 || r.pvActual > 0 || i.forma) return r;
     const hs = plantillaDe(e, i)?.habilidades;
     const h = sigueEnPie(hs, dano, i.usosGastados);
     if (h) return { ...r, pvActual: 1, usosGastados: { ...i.usosGastados, [h.id]: (i.usosGastados?.[h.id] ?? 0) + 1 } };
     const cd = cdAguante(hs, dano, o);
-    return cd === null ? r : { ...r, aguanta: cd };
+    if (cd !== null) return { ...r, aguanta: cd };
+    const estalla = alMorir(hs);
+    return estalla ? { ...r, explota: estalla.id } : r;
   });
 }
 
