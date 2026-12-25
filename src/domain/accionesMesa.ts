@@ -49,7 +49,7 @@ import type { PlanLanzamiento } from './lanzamiento';
 import { registrarEnBiblioteca } from './biblioteca';
 import { enSuelo, type SitioMapa, type TipoCosa } from './cosasMapa';
 import { sumar } from './monedas';
-import { apuntarPisadas } from './pisadas';
+import { apuntarPisadas, barrerAlAndar } from './pisadas';
 import { crearObjeto, validarObjeto } from './objetos';
 import { anotar } from './registro';
 import { motivoResolver, resolverPendiente } from './salvacionesPendientes';
@@ -537,10 +537,11 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       if (c && ficha(e, c.plan.fichaId)?.altura !== c.plan.pies) throw new ErrorAccion('Ya no está a esa altura');
       const caido = c ? anotar(aplicarCaida(e, c.plan), c.entrada) : e;
       // Las áreas que pisa por el camino (quien se teletransporta no pisa nada: lo suyo es solo dónde acaba)
-      const pisado = a.teleporta ? caido : apuntarPisadas(caido, a.movs.map((m) => {
+      const movidas = a.movs.map((m) => {
         const f = ficha(e, m.fichaId)!;
         return { ficha: f, ruta: m.ruta, hasta: { x: aMedia(m.x), y: aMedia(m.y) }, altura: m.altura === undefined ? f.altura : m.altura ?? undefined };
-      }));
+      });
+      const pisado = a.teleporta ? caido : barrerAlAndar(apuntarPisadas(caido, movidas), movidas);
       return ponerFichas(pisado, fichasDe(e).map((f) => {
         const m = porId.get(f.id);
         if (!m) return f;

@@ -317,10 +317,15 @@ export interface AreaEnMapa {
   dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' };
   /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024); con «entrar», solo a quien entra (abrojos). */
   cuando?: 'fin' | 'entrar';
-  /** Con «entrar»: los que ya estaban dentro al ponerla, que no han entrado. */
+  /** Los que ya estaban dentro al ponerla: con «entrar», no han entrado; en las demás, ya les ha tocado en ese turno (`puestaEn`, su `turnoDesde`). */
   yaDentro?: string[];
+  puestaEn?: number;
   /** También le toca a quien entra en ella, aunque salga en el mismo movimiento («enters the area for the first time on a turn»). */
   cruzar?: true;
+  /** También le toca a quien le cae encima al moverse («whenever the Emanation enters a creature's space»). */
+  alLlegar?: true;
+  /** A quiénes les ha caído encima, y en qué turno (`turnoDesde`). Va aquí y no en ellos: quien la mueve solo puede escribir en lo suyo. */
+  barrido?: { turno: number; ids: string[] };
   /** Su daño es por cada 5 pies que se anda dentro (Spike Growth): lo que se anda lo cuenta `pisadas.ts`. */
   porPies?: true;
   /** Y además, lo de quien acaba su turno dentro, si es otra cosa (Hambre de Hadar: el ácido). */

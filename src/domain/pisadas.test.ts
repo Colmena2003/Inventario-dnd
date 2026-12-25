@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import hechizos from '../data/compendio/hechizos.json';
 import { estadoInicial } from '../data/semilla';
 import { aplicarAccion } from './acciones';
-import { conPies, resolverAreaEnTurno, tocaAlEntrar, type AreaEnTurno, type Plantilla } from './areasMesa';
+import { conPies, resolverAreaEnTurno, tocaAlEntrar, tocaAlLlegar, type AreaEnTurno, type Plantilla } from './areasMesa';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import type { Edicion } from './ediciones';
 import { prepararLanzamiento, prepararRepeticion } from './lanzamiento';
@@ -21,9 +21,9 @@ function puesto(n: string, ed: Edicion, nivel: number, x = 2, turno = 'orco'): E
     escenas: [{ id: 's', nombre: 'S', ancho: 30, alto: 30 }], mesa: { activa: 's' }, encuentro: { activo: true, ronda: 1, turno, turnoDesde: 7, orden: [{ id: 'orco', tipo: 'criatura' }, { id: 'mago', tipo: 'personaje' }] },
     fichas: [{ id: 'f', escenaId: 's', actorId: 'orco', x, y: 9 }, { id: 'g', escenaId: 's', actorId: 'mago', x: 25, y: 25 }],
   } as unknown as Estado;
-  const r = prepararLanzamiento(e, { lanzadorId: 'mago', hechizo: mago.habilidades![0], nivel, objetivos: [], area: { escenaId: 's', plantilla: AREA, color: '#ffffff' } });
+  const r = prepararLanzamiento(e, { lanzadorId: 'mago', hechizo: mago.habilidades![0], nivel, objetivos: [], elegido: mago.habilidades![0].conjuro?.elige?.opciones[0], area: { escenaId: 's', plantilla: AREA, color: '#ffffff' } });
   if (!r.ok) throw new Error(r.motivo);
-  expect(r.plan.tarjeta!.objetivos).toEqual([]);
+  expect(r.plan.tarjeta!.objetivos.filter((x) => x.personajeId !== 'mago')).toEqual([]);
   if (n === 'Spike Growth') expect(r.plan.tarjeta!.danoPendiente).toBeUndefined();
   return aplicarAccion(e, { tipo: 'lanzar-hechizo', plan: r.plan, id: 'x', fecha: 1, quien } as never);
 }
@@ -78,8 +78,40 @@ describe('cruzar un área', () => {
     expect(avisos(e)).toEqual([]);
     expect(avisos(mover(e, 9))).toMatchObject([{ nombre: 'Snare', entra: true, salvacion: { car: 'des' } }]);
   });
+  it('a quien ya le tocó al lanzarlo no le vuelve a tocar en ese turno, y sí en el siguiente', () => {
+    const e = mover(mover(puesto('Moonbeam', '2024', 2, 9, 'mago'), 20), 9);
+    expect(avisos(e)).toEqual([]);
+    const luego = puesto('Moonbeam', '2024', 2, 9, 'mago');
+    expect(avisos(mover(mover({ ...luego, encuentro: { ...luego.encuentro!, turnoDesde: 8 } }, 20), 9))).toHaveLength(1);
+  });
   it('salir de donde ya estaba no es entrar', () => {
     const e = puesto('Moonbeam', '2024', 2, 9);
     expect(avisos(mover({ ...e }, 20))).toEqual([]);
+  });
+});
+
+describe('un área que se mueve encima de alguien', () => {
+  const llega = (n: string, v: string) => tocaAlLlegar(fichas.find((x) => x.nombre === n && x.version === v)!.descripcion);
+  it('la mayoría, solo en 2024: lo dice su texto', () => {
+    for (const n of ['Spirit Guardians', 'Moonbeam', 'Cloudkill', 'Cloud of Daggers', 'Incendiary Cloud', 'Conjure Woodland Beings', 'Conjure Celestial', 'Lightning Ring', 'Dirge', 'Doomtide', 'Cacophonic Shield', "Yolande's Regal Presence"]) expect([n, llega(n, '2024')]).toEqual([n, true]);
+    for (const n of ['Spirit Guardians', 'Moonbeam', 'Cloudkill', 'Cloud of Daggers']) expect([n, llega(n, '2014')]).toEqual([n, false]);
+    expect(llega('Whirlwind', '2014')).toBe(true);
+  });
+  const mueve = (e: Estado, x: number) => aplicarAccion(e, { tipo: 'mover-area', actorId: 'mago', efectoId: efecto(e).id, plantilla: { ...AREA, c: { x, y: 10 } }, id: `a${x}`, fecha: 3, quien } as never);
+  it('Moonbeam (2024): a quien le cae encima le toca una vez en ese turno; en 2014, no', () => {
+    const e = puesto('Moonbeam', '2024', 2, 2, 'mago'), ya = mueve(e, 4), [a, ...mas] = avisos(ya);
+    expect([a, mas]).toMatchObject([{ actorId: 'orco', entra: true, salvacion: { car: 'con' } }, []]);
+    const hecho = resolverAreaEnTurno(ya, 'orco', a.clave);
+    expect(avisos(mueve(mueve(hecho, 10), 4))).toEqual([]);
+    expect(avisos(mueve(puesto('Moonbeam', '2014', 2, 2, 'mago'), 4))).toEqual([]);
+    expect(avisos(mueve(puesto('Moonbeam', '2024', 2, 9, 'mago'), 11))).toEqual([]);
+  });
+  it('Spirit Guardians (2024): al andar quien la lleva, a los enemigos por los que pasa', () => {
+    const e0 = puesto('Spirit Guardians', '2024', 3, 9, 'mago');
+    const e = { ...e0, personajes: e0.personajes.map((p) => ({ ...p, efectos: p.efectos!.map((ef) => (ef.area ? { ...ef, area: { ...ef.area, sigue: true as const, yaDentro: [], plantilla: { forma: 'circulo' as const, c: { x: 25.5, y: 25.5 }, r: 3 } } } : ef)) })) };
+    const anda = (x: number, y: number, mas = {}) => aplicarAccion(e, { tipo: 'mover-fichas', movs: [{ fichaId: 'g', x, y, ruta: [{ x: 25, y: 9 }] }], ...mas, id: 'g', fecha: 3, quien } as never);
+    expect(avisos(anda(12, 9))).toMatchObject([{ actorId: 'orco', entra: true }]);
+    expect(avisos(anda(0, 9))).toHaveLength(1);
+    expect(avisos(anda(20, 9))).toEqual([]);
   });
 });

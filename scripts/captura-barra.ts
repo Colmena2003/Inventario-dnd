@@ -4,7 +4,7 @@
 //   npx tsx scripts/captura-barra.ts --pj 0 --salida /tmp/barra.png
 //   npx tsx scripts/captura-barra.ts --pj 0 --vacio --ancho 1280       (un guerrero de nivel 1 sin nada, como uno recién hecho)
 //
-// Opciones: --heroica (lleva Inspiración heroica), --pulsa "texto" (con --registro, un botón de la última tarjeta), --pj N (personaje, como jugador), --vacio (le quita armas, rasgos y conjuros y lo deja Guerrero 1),
+// Opciones: --lobo x,y (su casilla; la party empieza en 6,4), --heroica (lleva Inspiración heroica), --pulsa "texto" (con --registro, un botón de la última tarjeta), --pj N (personaje, como jugador), --vacio (le quita armas, rasgos y conjuros y lo deja Guerrero 1),
 // --combate (empieza un encuentro y le toca), --ancho/--alto (ventana), --escala N, --salida RUTA.
 // --tablero (una escena con las fichas de la party y un lobo; la captura es entera), --golpe N (tras cargar le cambia la
 // vida al personaje: -7 hace 7 de daño, 5 cura 5; la captura sale a mitad de la animación), --dom (lista los iconos).
@@ -41,7 +41,7 @@ try {
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho, raza, mejora, objetos }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, lobo, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho, raza, mejora, objetos }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -102,7 +102,7 @@ try {
       e.bestiario = [...(e.bestiario ?? []), { id: 'c-lobo', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 13, pv: 11, habilidades: [], botin: [], creada: 1, actualizada: 1 }] as never;
       e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo', nombre: 'Lobo 1', numero: 1, pvActual: 11, pvMax: 11, condiciones: [], creada: 1 }] as never;
       const f = (id: string, actorId: string, x: number, y: number) => ({ id, escenaId: 'esc-prado', actorId, x, y, creada: 1, actualizada: 1 });
-      e.fichas = [...e.personajes.map((q, i) => f(`ficha-${q.id}`, q.id, 6 + i, 4)), f('ficha-lobo', 'lobo-1', hayLejos ? 13 : 8, hayLejos ? 9 : 6)] as never;
+      e.fichas = [...e.personajes.map((q, i) => f(`ficha-${q.id}`, q.id, 6 + i, 4)), f('ficha-lobo', 'lobo-1', lobo?.[0] ?? (hayLejos ? 13 : 8), lobo?.[1] ?? (hayLejos ? 9 : 6))] as never;
       // Un Rayo de luna puesto sobre el lobo y Tiana (con --area se pasa el ratón por su asa)
       p.efectos = [...(p.efectos ?? []), { id: 'ef-luna', nombre: 'Moonbeam', modificadores: [], duracion: { tipo: 'tiempo', segundos: 60 }, concentracion: true, lanzadorId: p.id,
         area: { escenaId: 'esc-prado', plantilla: { forma: 'circulo', c: { x: 8.5, y: 5.5 }, r: 1.5 }, forma: { forma: 'cilindro', pies: 5, alto: 40 }, color: '#cfe8ff', alcancePies: 120 } }] as never;
@@ -150,7 +150,7 @@ try {
     const cid = crearLocal(e);
     localStorage.setItem('captura-cid', JSON.stringify(cid));
     guardarRol(cid, dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
-  }, { pj, objetos: (opcion('objetos') ?? '').split(',').filter(Boolean), vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho'), raza: opcion('raza'), mejora: opcion('mejora') });
+  }, { pj, objetos: (opcion('objetos') ?? '').split(',').filter(Boolean), vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), lobo: opcion('lobo')?.split(',').map(Number), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho'), raza: opcion('raza'), mejora: opcion('mejora') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -211,7 +211,8 @@ try {
       await pagina.waitForTimeout(500);
       if (!hay('quieto')) { await pagina.mouse.click(en.x, en.y); await pagina.waitForTimeout(2500); }
     }
-    // Andar con las flechas, después de lanzar o usar algo: --anda "ArrowRight,ArrowRight"; y el botón de lo pendiente: --cobra "Tirar daño"
+    // Lo que pregunte al fijar el área, --confirma "Radiante|Lanzar"; y andar con las flechas después: --anda "ArrowRight,ArrowRight"; y el botón de lo pendiente: --cobra "Tirar daño"
+    for (const b of (opcion('confirma') ?? '').split('|').filter(Boolean)) { await pagina.locator('button:visible', { hasText: b }).last().click({ timeout: 5000 }); await pagina.waitForTimeout(700); }
     if (opcion('anda')) {
       await pagina.locator('.mf').nth(pj).click();
       for (const t of opcion('anda')!.split(',')) { await pagina.keyboard.press(t); await pagina.waitForTimeout(500); }
