@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-26 · Repaso, ronda 64: zonas en las que no se ve.** `zonasOpacas.ts` nuevo: Darkness, Maddening Darkness, Dark Star, Hunger of Hadar, Fog Cloud, Cloudkill, Stinking
+  Cloud, Incendiary Cloud, Sleet Storm y los muros opacos tapan la vista por dentro y de lado a lado. Entra por `veA` (`visionMesa.ts`), así que vale para atacar, los ataques de oportunidad
+  y esconderse, también sin la visión de la escena encendida. Vista ciega, siempre; visión verdadera, Devil's Sight y los diablos, solo en la oscuridad mágica; `area.veDentro` para la de Eyes of the
+  Dark y Shadow Arts 2024. `conAreaDeEspacio` (`espacioMayor.ts`): el área que crece con el espacio. Shadow of Moil. A mano: las fichas de dentro se siguen viendo en la pantalla, el humo de
+  Pyrotechnics, Storm of Vengeance desde el quinto asalto y el daño de Shadow of Moil a quien te golpea. Sin SQL.
+
 - **2026-12-26 · Ronda 63 del repaso: la invisibilidad no hacía nada** (`claude/project-thread-q8ut4l`). `Invisibility`, `Greater Invisibility` y
   `Mislead` solo dejaban una nota. Ahora ponen el estado, atado al conjuro (`lleva` y `aparte` en `efectosConjuro.ts`), y `acabarAl` (`uso.ts`)
   lo quita solo a quien ataca o lanza; si era el último, acaba la concentración. `invisibles.ts` lee la de las criaturas y los objetos; la que

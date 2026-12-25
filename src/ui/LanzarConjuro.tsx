@@ -43,6 +43,7 @@ import { useEscape } from './Dialogos';
 import { UI } from './iconos';
 import { CosteConIcono, PreguntaGasto } from './IconoAccion';
 import { alcanceDe, textoArea } from '../domain/alcances';
+import { conAreaDeEspacio } from '../domain/espacioMayor';
 import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
@@ -140,11 +141,11 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const [solo, setSolo] = useState(false);
   const [gastaSi, setGastaSi] = useState(true);
   // El área, si el alcance no la dice ya entre paréntesis («Personal (cono de 15 pies)»)
-  const area = hechizo.conjuro?.alcance?.includes('(') ? undefined : alcanceDe(hechizo.conjuro, hechizo.descripcion).area;
+  const area = hechizo.conjuro?.alcance?.includes('(') ? undefined : conAreaDeEspacio(hechizo.nombre, alcanceDe(hechizo.conjuro, hechizo.descripcion), cuenta).area;
 
   const enZona = tipoObjetivo === 'punto';
   // Un conjuro de área en el tablero: la plantilla se pone en el mapa y marca sola a quien pilla (mesa/AreaMesa.tsx)
-  const alc = alcanceConDotes(p, edicionPj(estado, p), hechizo, alcanceDe(hechizo.conjuro, hechizo.descripcion), opcion?.gratis);
+  const alc = alcanceConDotes(p, edicionPj(estado, p), hechizo, conAreaDeEspacio(hechizo.nombre, alcanceDe(hechizo.conjuro, hechizo.descripcion), cuenta), opcion?.gratis);
   const pedirArea = usePedirArea();
   // Contra enemigos, solo si el área es a quién apunta (no la luz de Producir llama ni el estallido de una hoja)
   // A aliados, una esfera o un cilindro a distancia (Curar heridas en masa): marca a los que pilla, hasta su límite
