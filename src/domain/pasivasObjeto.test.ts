@@ -67,6 +67,41 @@ describe('Objetos que se llevan puestos', () => {
     expect([con(o), con({ ...o, nombre: 'Chain Shirt' })]).toEqual([null, 'Chain Shirt']);
   });
 
+  it('Badge of the Watch: +2 a la CA sin escudo («if you aren\'t using a shield»)', () => {
+    const { e, p, o, h } = mesa('Badge of the Watch', '2014');
+    expect(h.ca.total - hoja({ ...e, objetos: [] }, p).ca.total).toBe(2);
+    const escudo = { ...o, id: 'esc', nombre: 'Shield', tipo: 'escudo', bonoCa: 2, equipadoEn: { ranura: 'escudo', indice: 0 } } as unknown as Objeto;
+    const x = hoja({ ...e, objetos: [o, escudo] }, p);
+    expect(x.ca.total).toBe(hoja({ ...e, objetos: [escudo] }, p).ca.total);
+  });
+  it('lo que suman, resisten o dejan volar los que se llevan puestos', () => {
+    const baraja = mesa("+2 Fate Dealer's Deck", '2014');
+    expect(modsDeObjeto(baraja.o)).toEqual([{ objetivo: 'ataque:conjuro', valor: 2 }, { objetivo: 'cdConjuros', valor: 2 }]);
+    expect(modsDeObjeto(mesa('Calimemnon Crystal', '2024').o)).toContainEqual({ objetivo: 'vel:volar', valor: 30, fijar: true });
+    // En 2014 su ficha trae una nota («Velocidad de nado igual a la de caminar») que no hacía nada
+    for (const [n, ed] of [["Mariner's Armor", '2014'], ["Mariner's Armor", '2024'], ['Ruidium Weapon', '2014']] as const) { const { h } = mesa(n, ed); expect(h.velocidad.nadar.total, n).toBe(h.velocidad.caminar.total); }
+    expect(mesa('Rod of Alertness', '2014').h.iniciativa.vent).toContain('Rod of Alertness');
+    expect(mesa('Rod of Alertness', '2024').h.habilidades.percepcion.vent).toContain('Rod of Alertness');
+    expect(mesa('Zephyr Armor', '2014').h.salvaciones.des.vent).toContain('Zephyr Armor');
+  });
+  it('el libro y la espada que no te dejan hechizar ni asustar: las dos condiciones, no solo una', () => {
+    for (const n of ['Blackrazor', 'Book of Exalted Deeds']) expect(modsDeObjeto(mesa(n, '2024').o).filter((m) => m.objetivo === 'inmuneCondicion').map((m) => m.texto), n).toEqual(['hechizado', 'asustado']);
+  });
+  it('los que dan inmunidad, resistencia, ventaja o velocidad siempre la llevan', () => {
+    // Lo que depende de otra cosa (una carga, una forma, una elección) no es suyo siempre
+    const A_RATOS = /^(?:Blackrazor|Claw of the Wyrm Rune|Deck of|Demon Armor|Donjon's|Dread Helm|Dream Weaver|Elemental Essence|Amethyst Lodestone|Cape of Enlargement|Jester Card|Mythallar|Nimbus Coronet|Teeth of Dahlver-Nar|Ghost Step|Glimmering|Maddgoth's|Moon Card|Orb of the Stein|Perfume|Potion|Cloak of Billowing|Crown of Whirling|Medal of the Conch|Stonebreaker's|Stormgirdle|Ring of (?:Fire|Air|Earth|Water) Elemental|Ring of Red Fury|Shield of Missile|Wyrmreaver|Brooch of Shielding|Goggles of Object Reading)/;
+    const REGLAS: [RegExp, RegExp][] = [
+      [/(?:you have|you gain|grants? you) resistance to (?!nonmagical)[^.]*damage/i, /"resistencia"/], [/you (?:are immune|have immunity) to [^.]*(?:damage|condition)/i, /"inm/],
+      [/you have advantage on [^.]*(?:checks|saving throws|saves|Initiative)/i, /"ventaja"|ventaja/i], [/you (?:have|gain) a (?:flying|swimming|climbing|fly|swim|climb) speed/i, /"vel:/], [/\+\d bonus to (?:the )?spell attack/i, /conjuro/],
+    ];
+    const faltan = TODO.filter((x) => !A_RATOS.test(x.nombre)).flatMap((x) => {
+      const t = JSON.stringify(conPasivas({ ...x.objeto, nombre: x.nombre, edicion: x.version }));
+      const suyo = JSON.stringify(JSON.parse(t).modificadores ?? []);
+      return REGLAS.filter(([lee, tiene]) => lee.test(x.descripcion) && !tiene.test(suyo)).map(([lee]) => `${x.nombre} ${x.version}: ${lee.exec(x.descripcion)![0].slice(0, 90)}`);
+    });
+    expect(faltan).toEqual([]);
+  });
+
   it('todos los de la tabla están en el compendio y sus efectos valen', () => {
     for (const n of NOMBRES) {
       const suyos = TODO.filter((x) => x.nombre.toLowerCase().replace(/’/g, "'") === n);

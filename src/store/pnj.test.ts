@@ -24,6 +24,13 @@ describe('PNJ en una campaña de este navegador', () => {
     await expect(leerPnj(otra, 'b')).rejects.toThrow('Ficha no disponible');
   });
 
+  it('en la lista, quien no tiene retrato lleva su token', async () => {
+    const con = (nombre: string, personaje: object) => ({ ...ficha(nombre), personaje }) as unknown as FichaPnj;
+    await guardarPnj(local, 'a', con('Capitana', { tokenUrl: 'https://x/t.webp' }));
+    await guardarPnj(local, 'b', con('Herrero', { tokenUrl: 'https://x/t.webp', imagenUrl: 'https://x/i.webp' }));
+    expect(await listarPnj(local)).toEqual([{ id: 'a', nombre: 'Capitana', tokenUrl: 'https://x/t.webp' }, { id: 'b', nombre: 'Herrero', imagenUrl: 'https://x/i.webp' }]);
+  });
+
   it('solo actualiza desde la versión leída y no deja crear dos veces el mismo id', async () => {
     const f = ficha('Vigía');
     await guardarPnj(local, 'x', f);

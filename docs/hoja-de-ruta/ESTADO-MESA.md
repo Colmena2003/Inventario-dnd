@@ -61,6 +61,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   en su barra y su menú; los atajos, en Ajustes y con ?; Ctrl+Z y Ctrl+Y siguen valiendo en el tablero.
 - Consecuencia: en el tablero ya no se ve si se ha perdido la conexión, y en tableta o móvil no hay deshacer sin ir al cofre.
 
+**2026-12-25 · Sin imagen, se ve el token** (rama `claude/project-thread-b9y556`, sin SQL; encargo de la dueña).
+- 470 de las 1343 criaturas del compendio solo traen token, y en el bestiario salía la calavera. `Imagen.tsx`: `ImagenRetrato` (carta) y
+  `RetratoFicha` (ficha) enseñan el token entero si no hay imagen o no se puede bajar. Lo usan `Bestiario.tsx` (Máster y party) y `Pnj.tsx`; también
+  el tablero de investigación. El token pasa ahora a la party con lo básico (`CAMPOS_BASICOS`); las criaturas pasadas antes lo reciben al
+  volver a pasarlas. Prueba: `e2e/bestiario-token.e2e.ts`.
+
 - **2026-12-27, ronda 70 del repaso: los usos de los rasgos contra la tabla de su clase.** `usosRepetidos.test.ts` compara las clases, nivel a nivel, con
   su tabla: espacios, conjuros preparados, furias, canalizar, ki… `esSubidaDeOtro` (`usoTexto.ts`): «Bardic Inspiration (d8)» y «Action Surge (two uses)» de
   2014 no llevan cuenta ni botón propios, y a la ficha guardada se le quitan al subir o al ajustar sus usos. El lector entiende «1d4 long rests», «he or

@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-27, ronda 71 del repaso: los objetos mágicos contra su texto.** Sin SQL. Unos 70 no daban algo que dicen siempre (CA, ataques y CD de conjuro,
+  resistencias, inmunidades, ventajas, velocidades): están en la `TABLA` de `pasivasObjeto.ts`, así que cambian también los ya repartidos.
+  «Velocidad de nado igual a la de caminar» no se entendía y no hacía nada. Dos inmunidades distintas ya no se toman por la misma. Una prueba
+  nueva lee los textos de todos y avisa si falta uno; los que lo dan a ratos (con carga, transformado, según se elija) van en `A_RATOS`.
+  A mano: las cargas de Soul Coin y la última carga de Staff of Fate.
+
 - **2026-12-25, Las pantallas del Máster salen encima del tablero.** Sin SQL. Rama `cofre/mesa-ventanas`. Antes, abrir
   Mapas, Recursos, Fichas, Bestiario, Compendio, PNJ o Cofres desde la tira de la Mesa quitaba el tablero y solo se volvía
   con el botón «Tablero». Ahora `Mesa.tsx` deja `EsqueletoMesa` siempre montado y pinta la pantalla encima
