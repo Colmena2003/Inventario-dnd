@@ -7,7 +7,7 @@ import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { CARACTERISTICAS, HABILIDADES, NOMBRE_CAR } from '../../domain/catalogo';
 import { crearPersonajeGuiado, PASOS, vistaPrevia, type Paso } from '../../domain/creador';
 import { nombreEdicion } from '../../domain/ediciones';
-import { resolverEquipo } from '../../domain/equipoInicial';
+import { gastoEnPc, resolverEquipo, saldoEnPc } from '../../domain/equipoInicial';
 import { Precio } from '../Dinero';
 import { hoja } from '../../domain/hoja';
 import { conSigno } from '../../domain/reglas';
@@ -53,8 +53,12 @@ export function PasoResumen({ b, cat, ir, falta, onCrear, creando, accion = 'Cre
   const pendientes = PASOS.flatMap((x) => falta[x.id].map((t) => ({ paso: x.id, t })));
   const rasgos = (p.habilidades ?? []).filter((x) => !x.conjuro);
   const conjuros = (p.habilidades ?? []).filter((x) => x.conjuro);
-  const objetos = sim.e.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === '__resumen');
-  const llevados = [...new Map(objetos.map((o) => [o.nombre, 0])).keys()].map((nombre) => ({ nombre, n: objetos.filter((o) => o.nombre === nombre).reduce((s, o) => s + (o.cantidad ?? 1), 0) }));
+  // A medias todavía no hay objetos creados: se enseña lo elegido en Equipo
+  const objetos = sim.completo
+    ? sim.e.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === '__resumen').map((o) => ({ nombre: o.nombre, n: o.cantidad ?? 1 }))
+    : [...inicial.objetos.map((x) => ({ id: x.id, n: x.cantidad })), ...b.equipo.map((x) => ({ id: x.compendioId, n: x.cantidad }))].flatMap((x) => { const o = cat.objetos.find((y) => y.id === x.id); return o ? [{ nombre: o.nombre, n: x.n }] : []; });
+  const llevados = [...new Set(objetos.map((o) => o.nombre))].map((nombre) => ({ nombre, n: objetos.filter((o) => o.nombre === nombre).reduce((s, o) => s + o.n, 0) }));
+  const dineroPc = sim.completo ? p.monedas.po * 100 + p.monedas.pp * 10 + p.monedas.pc : Math.max(0, saldoEnPc(inicial.oroPc, b.po, gastoEnPc(cat, b.equipo)));
   const compe = HABILIDADES.filter(([k]) => h.habilidades[k].competente);
 
   return (
@@ -117,7 +121,7 @@ export function PasoResumen({ b, cat, ir, falta, onCrear, creando, accion = 'Cre
             {inicial.textos.map((t) => <li key={t} className="texto">{t}</li>)}
             {!llevados.length && !inicial.textos.length && <li className="vacio">Empieza sin objetos.</li>}
           </ul>
-          <p className="cw-res-monedas">Monedas: <b><Precio pc={p.monedas.po * 100 + p.monedas.pp * 10 + p.monedas.pc} /></b></p>
+          <p className="cw-res-monedas">Monedas: <b><Precio pc={dineroPc} /></b></p>
         </Seccion>
       </div>
 

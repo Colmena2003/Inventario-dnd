@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { extrasCondicionales, tiradaDano } from './ataques';
 import { hoja } from './hoja';
-import { motivoFurtivo } from './furtivo';
+import { extrasOfrecidos, motivoFurtivo } from './furtivo';
 import { CONDICION_FURTIVO } from './pasivasClase';
 import { crearObjeto } from './objetos';
 import { moverObjeto } from './reglas';
@@ -48,5 +48,16 @@ describe('Ataque furtivo al estilo BG3', () => {
     expect(motivoFurtivo(lejos, 'p0', 'lobo', undefined)).toBeNull();
     const caido = estado([{ ...lobo, x: 5, y: 5 }, { actorId: 'p1', x: 6, y: 5 }], { pvActual: 0 });
     expect(motivoFurtivo(caido, 'p0', 'lobo', undefined)).toBeNull();
+  });
+
+  it('al dar se ofrecen los daños que solo cuentan si toca; el furtivo, solo si se cumple', () => {
+    const e = estado([], {}), daga = conArma({ ...e, personajes: [{ ...e.personajes[0], efectos: [{ id: 'x', nombre: 'Colmillo', modificadores: [{ objetivo: 'danoExtra', texto: '1d6 radiante', condicion: 'una vez por turno' }], duracion: { tipo: 'indefinida' } }] }, e.personajes[1]] }, { nombre: 'Daga', ranuraEquipo: 'cuerpoACuerpo', dado: '1d4', tipoDano: 'perforante', propiedades: ['sutil', 'ligera'] });
+    const golpe = { atacanteId: 'p0', objetivoId: 'lobo' };
+    const sin = extrasOfrecidos(e, daga, golpe);
+    expect(sin).toMatchObject([{ texto: '1d6 radiante', origen: 'Colmillo', cuando: 'una vez por turno' }]);
+    expect(tiradaDano(daga, { condicionales: sin.map((x) => x.i) })!.seleccion).toEqual({ d4: 1, d6: 1 });
+    const con = extrasOfrecidos(e, daga, { ...golpe, modo: 'ventaja' });
+    expect(con.map((x) => !!x.furtivo).sort()).toEqual([false, true]);
+    expect(tiradaDano(daga, { condicionales: con.map((x) => x.i) })!.seleccion).toEqual({ d4: 1, d6: 4 });
   });
 });

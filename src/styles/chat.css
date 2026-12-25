@@ -145,6 +145,8 @@
 /* Ataque furtivo (furtivo.ts): el botón de más, en el violeta de la sombra */
 .tj-boton-dano.furtivo { border-color: #8f6bbf; background: rgba(143, 107, 191, .2); }
 .tj-boton-dano.furtivo small { color: #cdb6ee; }
+/* Un daño que solo cuenta si toca: se marca y se suma a la tirada */
+.tj-boton.tj-extra.on { border-color: #c9a45c; background: rgba(201, 164, 92, .18); color: var(--t-eedcb0); }
 
 /* Tirada de d20 a lo Roll20 (Chat.tsx, ResultadoD20): cada d20 con su total en grande; con ventaja o desventaja, los
    dos, el que no cuenta apagado. Un 20 natural brilla en verde y un 1 en rojo aunque sea el que no cuenta. */

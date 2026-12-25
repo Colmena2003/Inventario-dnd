@@ -602,6 +602,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
     const n = danoMod.total;
     const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
+    const efectos = [...(arma.efectos ?? []), ...golpesCaseros(h.p, h.mod, dist)];
     const notas = [
       ...(arma.requisito ? [arma.requisito] : []),
       ...(arma.alcance && arma.alcance > 5 ? [`Alcance ${arma.alcance} pies`] : []),
@@ -612,7 +613,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     return {
       objeto: { id: idArmaRasgo(rasgo, arma), nombre: arma.nombre }, ranura: dist ? 'distancia' : 'cuerpoACuerpo', indice: i, car, bono, dado, danoMod,
       dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)), tipo: arma.dano, extras: extrasActivos(h, dist),
-      critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, ...(arma.efectos?.length ? { efectos: arma.efectos } : {}),
+      critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, ...(efectos.length ? { efectos } : {}),
       ...(arma.rango ? { alcance: textoEnPies(arma.rango) } : dist ? {} : { alcance: `${Math.max(5, arma.alcance ?? 5) + h.brazos} pies` }),
       alcancePies: conBrazos(h, alcanceArma({ rango: arma.rango, distancia: dist, alcance: arma.alcance })),
     } satisfies AtaqueArma;

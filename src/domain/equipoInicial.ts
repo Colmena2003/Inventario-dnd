@@ -74,8 +74,15 @@ export interface EquipoResuelto {
   falta: string[];
 }
 
+/** De qué clase es el equipo inicial: el de una homebrew, el de la clase del manual que haya dicho. */
+export function claseDelEquipo(cat: Pick<Catalogo, 'clases'>, claseId: string | undefined): string | undefined {
+  const c = cat.clases.find((x) => x.id === claseId);
+  return c?.casera ? c.equipoDe : claseId;
+}
+
 /** El equipo inicial que sale de las elecciones hechas con la clase y el trasfondo. */
-export function resolverEquipo(cat: Catalogo, claseId: string | undefined, trasfondoId: string | undefined, sel: EleccionEquipo = SIN_ELECCION): EquipoResuelto {
+export function resolverEquipo(cat: Catalogo, clase: string | undefined, trasfondoId: string | undefined, sel: EleccionEquipo = SIN_ELECCION): EquipoResuelto {
+  const claseId = claseDelEquipo(cat, clase);
   const r: EquipoResuelto = { objetos: [], textos: [], oroPc: 0, falta: [] };
   const sumar = (id: string, n: number) => { const x = r.objetos.find((o) => o.id === id); if (x) x.cantidad += n; else r.objetos.push({ id, cantidad: n }); };
   const fuentes = [['clase', claseId], ['trasfondo', trasfondoId]] as const;
@@ -104,7 +111,7 @@ export function resolverEquipo(cat: Catalogo, claseId: string | undefined, trasf
     d.grupos.forEach((g, i) => {
       const k = `${id}:${i}`;
       const op = g.opciones.find((o) => o.clave === sel.opciones[k]);
-      if (!op) { r.falta.push(`Elige una opción del equipo de ${origen === 'clase' ? 'la clase' : 'el trasfondo'} (${i + 1} de ${d.grupos.length})`); return; }
+      if (!op) { r.falta.push(`Elige una opción del equipo ${origen === 'clase' ? 'de la clase' : 'del trasfondo'} (${i + 1} de ${d.grupos.length})`); return; }
       poner(op.items, `${k}:${op.clave}`);
     });
   }

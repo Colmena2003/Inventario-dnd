@@ -8,7 +8,7 @@ import { elegidoDe } from '../../domain/creador';
 import { azar, estiloDe, type Tirada } from '../../domain/dados';
 import { nuevoId } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
-import { equipoDe, gastoEnPc, NOMBRE_CATEGORIA, objetosDeCategoria, pesoEnKg, resolverEquipo, saldoEnPc, SIN_ELECCION, type EleccionEquipo, type ItemEq } from '../../domain/equipoInicial';
+import { claseDelEquipo, equipoDe, gastoEnPc, NOMBRE_CATEGORIA, objetosDeCategoria, pesoEnKg, resolverEquipo, saldoEnPc, SIN_ELECCION, type EleccionEquipo, type ItemEq } from '../../domain/equipoInicial';
 import { Dinero, Precio } from '../Dinero';
 import { Moneda } from '../piezas';
 import { Numero } from '../camposEditor';
@@ -92,7 +92,7 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
   const gasto = gastoEnPc(cat, b.equipo);
   const saldo = saldoEnPc(res.oroPc, b.po, gasto);
   const peso = pesoEnKg(cat, [...res.objetos, ...b.equipo.map((x) => ({ id: x.compendioId, cantidad: x.cantidad }))]);
-  const alt = equipoDe(b.claseId)?.oroAlternativo;
+  const alt = equipoDe(claseDelEquipo(cat, b.claseId))?.oroAlternativo;
   const poner = (s: EleccionEquipo) => cambiar({ inicial: s, equipoListo: false });
 
   if (!el.clase || !el.trasfondo) {
@@ -120,7 +120,7 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
   const conOro = modoOro && sel.oroAlternativo !== undefined;
 
   const fuentes = [
-    { origen: 'Clase', id: b.claseId!, nombre: el.clase.nombre },
+    { origen: 'Clase', id: claseDelEquipo(cat, b.claseId) ?? b.claseId!, nombre: el.clase.nombre },
     { origen: 'Trasfondo', id: b.trasfondoId!, nombre: el.trasfondo.nombre },
   ];
 
@@ -154,8 +154,8 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
           const d = equipoDe(id);
           return (
             <section key={id} className="cw-bloque-eq">
-              <header><h3>Equipo de {origen === 'Clase' ? 'la clase' : 'el trasfondo'}: {nombre}</h3></header>
-              {!d ? <p className="cr-nota">El compendio no trae equipo inicial para {nombre}. Puedes comprar lo que necesites en la tienda.</p> : (
+              <header><h3>Equipo {origen === 'Clase' ? 'de la clase' : 'del trasfondo'}: {nombre}</h3></header>
+              {!d ? <p className="cr-nota">{nombre} no trae equipo inicial. Puedes comprar lo que necesites en la tienda.</p> : (
                 <>
                   {d.fijo.length > 0 && (
                     <div className="cw-fijo">

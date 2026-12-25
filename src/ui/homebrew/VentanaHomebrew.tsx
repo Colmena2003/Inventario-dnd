@@ -36,8 +36,9 @@ export function VentanaHomebrew({ p: abierto, abre, onCerrar, onAviso }: { p: Pe
   const [adopta, setAdopta] = useState<number | null>(null);
   const guardar = (c: ClaseCasera | SubclaseCasera, nueva: boolean): string | null => {
     if (!cat) return 'Espera a que se abra el compendio';
-    const m = ponerFichaCalculada(p.id, nueva && adopta != null && esClaseCasera(c) ? adoptarCasera(cat, p, adopta, c, ids) : guardarCasera(cat, p, c, ids));
-    if (!m) { setAdopta(null); onAviso(`${c.nombre} guardada`); }
+    const q = nueva && adopta != null && esClaseCasera(c) ? adoptarCasera(cat, p, adopta, c, ids) : guardarCasera(cat, p, c, ids);
+    const m = ponerFichaCalculada(p.id, q), pv = q.pvMax - p.pvMax;
+    if (!m) { setAdopta(null); onAviso(`${c.nombre} guardada${pv ? `: ${Math.abs(pv)} PV ${pv > 0 ? 'más' : 'menos'} por el dado de golpe` : ''}`); }
     return m;
   };
   const suelto = rasgo === 'nuevo' ? undefined : p.habilidades?.find((h) => h.id === rasgo);

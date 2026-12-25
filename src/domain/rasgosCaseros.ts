@@ -108,12 +108,15 @@ export function efectoAPlantilla(x: EfectoCasero, nombre: string, c: ContextoFor
 
 const TEXTO_CAR: Record<Caracteristica, string> = { fue: 'FUE', des: 'DES', con: 'CON', int: 'INT', sab: 'SAB', car: 'CAR' };
 
+/** Así empieza el id de lo que un rasgo homebrew añade a un ataque: trasGolpe.ts lo deja puesto al impactar. */
+export const PREFIJO_GOLPE_CASERO = 'casero:';
+
 function golpeAEfecto(g: GolpeCasero, h: HabilidadPj, c: ContextoFormula): EfectoAtaque[] {
   if (!toca(g, c)) return [];
   const formula = tirable(g.dados, c), nombre = g.nombre?.trim() || h.nombre;
   if (!formula && !g.salvacion && !g.condicion && !g.empuje) return [];
   return [{
-    id: `casero:${h.id}:${g.id}`, nombre, disparo: g.cuando, tipo: g.salvacion ? 'salvacion' : g.condicion ? 'condicion' : formula ? 'dano' : 'otro',
+    id: `${PREFIJO_GOLPE_CASERO}${h.id}:${g.id}`, nombre, disparo: g.cuando, tipo: g.salvacion ? 'salvacion' : g.condicion ? 'condicion' : formula ? 'dano' : 'otro',
     ...(formula ? { formula } : {}), ...(g.tipoDano ? { etiqueta: g.tipoDano } : {}), ...(g.condicion ? { condicion: g.condicion } : {}),
     ...(g.salvacion ? { salvacion: { car: g.salvacion.car, cd: numero(g.salvacion.cd, c), ...(g.salvacion.mitad ? { mitad: true } : {}), ...(g.condicion ? { alFallar: g.condicion } : {}) } } : {}),
     ...(g.empuje ? { empuje: { pies: Math.abs(g.empuje), ...(g.empuje < 0 ? { atraer: true } : {}) } } : {}),

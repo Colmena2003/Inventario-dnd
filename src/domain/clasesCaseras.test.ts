@@ -15,17 +15,19 @@ import { dadosGolpeDe } from './descanso';
 import type { Edicion } from './ediciones';
 import { modsHabilidades } from './efectos';
 import { evaluar, contextoDePrueba, deTramos, motivoFormula, tirable, tramosDe } from './formulaCasera';
+import { claseDelEquipo, resolverEquipo } from './equipoInicial';
 import { hoja } from './hoja';
-import { fichaCambiada } from './acciones';
+import { aplicarAccion, fichaCambiada, type Accion } from './acciones';
 import { reglasDesarmado } from './desarmado';
 import { conPieza, PIEZAS_CASERAS } from './piezasCaseras';
 import { guardarPersonaje } from './personajes';
 import { catalogoDe, entradaDe, faltaEnNivel, gananciaDeNivel, nivelEnFicha, subirNivel, type Catalogo } from './progresion';
 import { agotado, ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, recetaDe } from './rasgosAuto';
 import { bajarNivel, rehacerNivel } from './rehacerNivel';
+import { resolverPendiente } from './salvacionesPendientes';
 import { alAzar, idsPrueba, subirHasta } from './subirPrueba';
-import type { Estado, HabilidadPj, Personaje } from './tipos';
-import type { ClaseCasera, RasgoCasero, SubclaseCasera } from './tiposCasero';
+import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
+import type { ClaseCasera, GolpeCasero, RasgoCasero, SubclaseCasera } from './tiposCasero';
 
 const todo = [clases, dotes, hechizos, objetos, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
 const CAT: Record<Edicion, Catalogo> = { '2014': catalogoDe(todo, '2014'), '2024': catalogoDe(todo, '2024') };
@@ -189,7 +191,38 @@ describe.each<Edicion>(['2014', '2024'])('una clase casera en %s', (ed) => {
   });
 });
 
+describe('el equipo inicial de una clase homebrew', () => {
+  it.each(['2014', '2024'] as Edicion[])('recibe el de la clase del manual que diga, con sus opciones, o ninguno (%s)', (ed) => {
+    const con = sangre({ equipoComo: 'Wizard' }), cat = conCaseras(CAT[ed], { clasesCaseras: [con] }), mago = CAT[ed].clases.find((x) => x.ingles === 'Wizard')!;
+    expect(claseDelEquipo(cat, con.id)).toBe(mago.id);
+    expect(resolverEquipo(cat, con.id, undefined)).toEqual(resolverEquipo(cat, mago.id, undefined));
+    expect(resolverEquipo(cat, con.id, undefined).falta.length).toBeGreaterThan(0);
+    const sin = sangre(), cat2 = conCaseras(CAT[ed], { clasesCaseras: [sin] });
+    expect(resolverEquipo(cat2, sin.id, undefined)).toEqual({ objetos: [], textos: [], oroPc: 0, falta: [] });
+    expect(claseDelEquipo(CAT[ed], mago.id)).toBe(mago.id);
+    // Y viaja al copiarla para otro
+    expect(importarCasera(exportarCasera(con), id)).toMatchObject({ equipoComo: 'Wizard' });
+  });
+});
+
 describe('cambiar la clase cuando ya se juega', () => {
+  it.each(['2014', '2024'] as Edicion[])('al cambiar el dado de golpe, los PV quedan como si siempre hubiera tenido ese dado (%s)', (ed) => {
+    const con12 = subido(ed, sangre({ dadoGolpe: 12 }), 5), con6 = subido(ed, sangre({ dadoGolpe: 6 }), 5), p = { ...con12.p, pvActual: con12.p.pvMax - 7 };
+    const q = guardarCasera(con12.cat, p, sangre({ dadoGolpe: 6 }), id);
+    expect([con12.p.pvMax - con6.p.pvMax, q.pvMax, q.pvActual]).toEqual([6 + 4 * 3, con6.p.pvMax, con6.p.pvMax - 7]);
+    // Y bajar de nivel quita lo que ese nivel da ahora
+    expect(q.niveles!.map((n) => n.pv)).toEqual(con6.p.niveles!.map((n) => n.pv));
+    expect(guardarCasera(con12.cat, q, sangre({ dadoGolpe: 12 }), id).pvMax).toBe(con12.p.pvMax);
+  });
+  it('el dado de golpe nuevo respeta lo que se tiró, lo retocado a mano y a quien está a 0', () => {
+    const { p, cat } = subido('2024', sangre({ dadoGolpe: 12 }), 3);
+    const tirado = { ...p, pvMax: p.pvMax + 10, pvActual: 0, niveles: p.niveles!.map((n) => (n.nivel === 1 ? n : { ...n, d: { ...n.d, pv: n.nivel === 2 ? 3 : 12 }, pv: (n.nivel === 2 ? 3 : 12) + 3 })) };
+    const q = guardarCasera(cat, tirado, sangre({ dadoGolpe: 8 }), id);
+    // Nivel 1: 12 a 8; nivel 2: su 3 se queda; nivel 3: el 12 baja a 8
+    expect([q.pvMax - tirado.pvMax, q.pvActual, q.niveles!.map((n) => n.d.pv)]).toEqual([-8, 0, [undefined, 3, 8].map((x, i) => (i ? x : tirado.niveles[0].d.pv))]);
+    // Sin niveles apuntados (una ficha escrita a mano), por la media
+    expect(guardarCasera(cat, { ...p, niveles: undefined }, sangre({ dadoGolpe: 8 }), id).pvMax).toBe(p.pvMax - 4 - 2 * 2);
+  });
   it('pone al día lo que cambió, añade lo nuevo de niveles pasados y respeta lo editado a mano', () => {
     const c = sangre(), { p: p0, cat } = subido('2024', c, 5);
     const p = { ...p0, habilidades: p0.habilidades!.map((h) => (h.nombre === 'Garras' ? { ...h, descripcion: 'La mía' } : h.nombre === 'Gotas de sangre' ? { ...h, usos: 2 } : h)) };
@@ -282,6 +315,46 @@ describe('rasgos caseros sueltos y copias', () => {
     expect(de(p, 'Colmillos').mecanicas).toMatchObject([{ tipo: 'arma', nombre: 'Colmillos', dado: '1d8' }]);
     const eq = { conArmadura: false, conEscudo: false, manosLibres: true };
     expect(reglasDesarmado(p, '2014', eq)).toEqual(reglasDesarmado({ ...p, habilidades: [] }, '2014', eq));
+  });
+  it.each(['2014', '2024'] as Edicion[])('gastar los puntos que quieras va contra quien se elija, un dado por punto (%s)', (ed) => {
+    const r = conPieza(rasgo({ id: 'p', nivel: 1, nombre: 'P', usos: { max: '5', recarga: 'largo' } }), PIEZAS_CASERAS.find((x) => x.id === 'puntos')!, 'a');
+    const { p } = subido(ed, sangre({ rasgos: [r], recursos: [] }), 1), e = con(p), h = de(p, 'P'), otro = e.personajes[1];
+    expect(recetaDe(e, p, h)!.opciones![0]).toMatchObject({ marca: true, libre: true, lema: '1d6 radiante por cada punto' });
+    const x = prepararRasgo(e, { personajeId: p.id, habilidadId: h.id, criaturas: [otro.id], puntos: 3 }, {}, () => 4);
+    expect(x.ok && x.plan.tirada?.dados.map((d) => d.valor)).toEqual([4, 4, 4]);
+    const d = x.ok ? aplicarRasgo(e, x.plan) : e;
+    expect([de(d.personajes[0], 'P').usos, d.personajes[1].pvActual]).toEqual([2, otro.pvActual - 12]);
+    expect(prepararRasgo(e, { personajeId: p.id, habilidadId: h.id, puntos: 3 }, {}, () => 4).ok).toBe(false);
+  });
+  it('lo que hace al impactar va también con sus ataques propios, no solo con armas', () => {
+    const pon = (id: string) => conPieza(rasgo({ id, nivel: 1, nombre: id }), PIEZAS_CASERAS.find((x) => x.id === id)!, id);
+    const { p } = subido('2024', sangre({ rasgos: [pon('ataque'), pon('golpe')], recursos: [] }), 1);
+    expect(hoja(con(p), p).naturales[0].efectos).toMatchObject([{ nombre: 'golpe', disparo: 'impacto', salvacion: { car: 'fue', alFallar: 'derribado' } }]);
+  });
+  it.each(['2014', '2024'] as Edicion[])('si da, pide sola su salvación y deja la condición a quien la falla; sin salvación, la deja ya (%s)', (ed) => {
+    const golpea = (g: GolpeCasero, valor = 11, da = true) => {
+      const { p } = subido(ed, sangre({ rasgos: [conPieza(rasgo({ id: 'ataque', nivel: 1, nombre: 'Garras' }), PIEZAS_CASERAS.find((x) => x.id === 'ataque')!, 'a'), rasgo({ id: 'g', nivel: 1, nombre: 'Derribo', golpes: [g] })], recursos: [] }), 1);
+      const e = con(p), otro = e.personajes[1], a = hoja(e, p).naturales[0], quien = { rol: { tipo: 'dm' as const }, actor: 'DM' };
+      const tirada = { id: 't', fecha: 1, quien: p.id, nombre: p.nombre, estilo: {}, dados: [{ tipo: 'd20', valor }], modificador: 5, motivo: 'Garras · ataque' };
+      const entrada = { id: 'atq', fecha: 1, autor: p.nombre, quien: p.id, tipo: 'tirada', tirada, objetivos: [otro.id], ataque: { personajeId: p.id, objetoId: a.objeto.id, ranura: a.ranura, indice: a.indice }, efectos: a.efectos };
+      const r = aplicarAccion(e, { tipo: 'anotar-tirada', entrada, tirada, id: 'a1', fecha: 1, quien } as unknown as Accion);
+      const f = valor === 20 ? r : aplicarAccion(r, { tipo: 'confirmar-impacto', entrada: { id: 'imp', fecha: 2, autor: 'DM', tipo: 'impacto', respondeA: 'atq', impacta: da }, id: 'a2', fecha: 2, quien } as unknown as Accion);
+      const x = f.registro!.find((y) => y.id === 'atq') as Extract<EntradaRegistro, { tipo: 'tirada' }>, y = f.registro!.find((z) => z.id === 'atq-impacto') as Extract<EntradaRegistro, { tipo: 'lanzamiento' }> | undefined;
+      return { f, otro, efectos: x.efectos ?? [], pendiente: y?.lanzamiento.objetivos[0].pendiente, condiciones: f.personajes[1].condiciones ?? [] };
+    };
+    const salva: GolpeCasero = { id: 'x', cuando: 'impacto', salvacion: { car: 'fue', cd: '14' }, condicion: 'derribado' };
+    const r = golpea(salva);
+    expect(r.pendiente).toMatchObject({ tipo: 'salvacion', car: 'fue', cd: 14 });
+    expect([r.efectos, r.condiciones.includes('Derribado')]).toEqual([[], false]);
+    const falla = resolverPendiente(r.f, 'atq-impacto', r.otro.id, { salvacion: { total: 3, supera: false } } as unknown as Parameters<typeof resolverPendiente>[3]);
+    expect(falla.personajes[1].condiciones).toContain('Derribado');
+    expect(golpea(salva, 11, false).pendiente).toBeUndefined();
+    // Sin salvación, ya; con daño, sus dados siguen en la tarjeta del ataque
+    expect(golpea({ ...salva, salvacion: undefined }).condiciones).toContain('Derribado');
+    expect(golpea({ ...salva, dados: '1d6', tipoDano: 'veneno' }).efectos).toMatchObject([{ tipo: 'dano', formula: '1d6', descripcion: 'Si supera la salvación, no le afecta.' }]);
+    // Lo de un crítico, solo con un crítico
+    expect(golpea({ ...salva, cuando: 'critico' }).pendiente).toBeUndefined();
+    expect(golpea({ ...salva, cuando: 'critico' }, 20).pendiente).toBeDefined();
   });
   it.each(PIEZAS_CASERAS.map((x) => [x.nombre, x] as const))('la pieza «%s» vale tal cual', (_n, x) => {
     const r = conPieza(rasgo({ id: 'p', nivel: 1, nombre: 'P' }), x, 'a');

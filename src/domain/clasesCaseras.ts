@@ -74,7 +74,7 @@ export function aEntradaClase(c: ClaseCasera, cat: Pick<Catalogo, 'clases' | 'ed
     ...(c.iconoUrl ? { iconoUrl: c.iconoUrl } : {}),
     dadoGolpe: c.dadoGolpe, principal: c.principal, salvaciones: c.salvaciones,
     competencias: { ...c.competencias, habilidades: c.competencias.habilidades as NonNullable<EntradaClase['competencias']>['habilidades'] },
-    ...(c.copiaDe ? { reglasDe: c.copiaDe } : {}),
+    ...(c.copiaDe ? { reglasDe: c.copiaDe } : {}), ...(c.equipoComo ? { equipoDe: cat.clases.find((x) => !x.casera && x.ingles === c.equipoComo)?.id } : {}),
     ...(c.sinSubclases ? {} : { nivelSubclase: c.nivelSubclase ?? 3 }), ...(c.tituloSubclase ? { tituloSubclase: c.tituloSubclase } : {}),
     rasgos: [...c.rasgos.map(aRasgo), ...c.mejoras.map((nivel): RasgoClase => ({ nombre: 'Mejora de característica', nivel, descripcion: 'Mejora una característica o elige una dote.', mejora: true }))].sort((a, b) => a.nivel - b.nivel),
     subclases: c.sinSubclases ? [] : [...(c.subclases ?? []).map((s) => aSubclase(s, cat)), ...(c.subclasesDe ? cat.clases.find((x) => !x.casera && x.ingles === c.subclasesDe)?.subclases?.filter((s) => !s.casera) ?? [] : [])],
@@ -228,7 +228,7 @@ function rasgoCambiado(h: HabilidadPj, viejo: RasgoCasero | undefined, nuevo: Ra
 
 /**
  * Guarda una clase o subclase casera en un personaje. Si ya la lleva, sus rasgos se ponen al día: los que cambian, cambian en
- * la ficha; los de niveles ya pasados que son nuevos, entran; y los que se quitan, salen. Los PV y lo elegido no se tocan.
+ * la ficha; los de niveles ya pasados que son nuevos, entran; y los que se quitan, salen. Lo elegido no se toca, y los PV solo si cambia el dado de golpe.
  */
 export function guardarCasera(cat: Pick<Catalogo, 'conjuros'>, p: Personaje, nueva: ClaseCasera | SubclaseCasera, ids: () => string): Personaje {
   const esClase = 'dadoGolpe' in nueva, clave = esClase ? 'clasesCaseras' : 'subclasesCaseras';
@@ -270,7 +270,32 @@ export function guardarCasera(cat: Pick<Catalogo, 'conjuros'>, p: Personaje, nue
     }
   }
   r = { ...r, habilidades: habs, ...(niveles ? { niveles } : {}) };
+  if (esClase && vieja && 'dadoGolpe' in vieja) r = conDadoGolpe(r, nueva.id, vieja.dadoGolpe, nueva.dadoGolpe);
   return conCaserasAlDia(cat, r, ids);
+}
+
+/**
+ * Los PV al cambiar el dado de golpe de una clase con la que ya se juega: cada nivel gana o pierde lo que va de un dado al otro
+ * (el primero del personaje, el dado entero; los demás, la media). Lo que se tiró se respeta, sin pasar del dado nuevo. Solo se
+ * suma la diferencia, así que unos PV retocados a mano conservan el retoque.
+ */
+function conDadoGolpe(p: Personaje, claseId: string, antes: number, ahora: number): Personaje {
+  const i = p.clases.findIndex((c) => c.casera === claseId);
+  if (antes === ahora || i < 0) return p;
+  const base = (dado: number, nivel: number, tirado?: number | null) => (tirado != null ? Math.min(tirado, dado) : i === 0 && nivel === 1 ? dado : dado / 2 + 1);
+  let cambio = 0;
+  const apuntados = new Set<number>();
+  const niveles = p.niveles?.map((n) => {
+    if (n.claseId !== claseId) return n;
+    apuntados.add(n.nivel);
+    const pv = Math.max(1, n.pv + base(ahora, n.nivel, n.d.pv) - base(antes, n.nivel, n.d.pv));
+    cambio += pv - n.pv;
+    return { ...n, pv, ...(n.d.pv != null ? { d: { ...n.d, pv: Math.min(n.d.pv, ahora) } } : {}) };
+  });
+  // De los niveles puestos a mano no se sabe si se tiró: cuentan por la media
+  for (let n = 1; n <= p.clases[i].nivel; n++) if (!apuntados.has(n)) cambio += base(ahora, n) - base(antes, n);
+  const pvMax = Math.max(1, p.pvMax + cambio);
+  return { ...p, ...(niveles ? { niveles } : {}), pvMax, pvActual: p.pvActual > 0 ? Math.max(1, p.pvActual + pvMax - p.pvMax) : p.pvActual };
 }
 
 /**
@@ -332,7 +357,7 @@ export function importarCasera(t: string, id: Azar): ClaseCasera | SubclaseCaser
 }
 
 /** Lo que siempre es texto, fórmulas incluidas: con otra cosa ahí la ficha no sabría pintarse. */
-const DE_TEXTO = new Set(['nombre', 'descripcion', 'iconoUrl', 'icono', 'dados', 'valor', 'cd', 'dado', 'max', 'clave', 'etiqueta', 'cantidad', 'texto', 'color', 'lema', 'sabor', 'historia', 'comoSeJuega', 'imagenUrl', 'cuanto', 'cuentaComo', 'subclasesDe', 'copiaDe', 'tituloSubclase']);
+const DE_TEXTO = new Set(['nombre', 'descripcion', 'iconoUrl', 'icono', 'dados', 'valor', 'cd', 'dado', 'max', 'clave', 'etiqueta', 'cantidad', 'texto', 'color', 'lema', 'sabor', 'historia', 'comoSeJuega', 'imagenUrl', 'cuanto', 'cuentaComo', 'subclasesDe', 'copiaDe', 'equipoComo', 'tituloSubclase']);
 
 const textos = (l: unknown, max = 60) => (Array.isArray(l) ? l.filter((y): y is string => typeof y === 'string').map((y) => y.slice(0, max)) : []);
 
