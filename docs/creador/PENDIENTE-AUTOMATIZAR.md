@@ -8,7 +8,7 @@
 
 ## Después: lo demás (0)
 
-## Aparte: se eligen en la mesa al usarlos (113)
+## Aparte: se eligen en la mesa al usarlos (114)
 
 > No cuentan como huecos (decidido el 2026-11-30 y el 2026-12-02): el rasgo pide elegir a quién afecta o qué opción usar en el momento (o al descansar), y eso se decide en la mesa (A2.8; ELIGE_AL_USAR en auditoriaCompendio.ts).
 
@@ -25,6 +25,7 @@
 - **Mighty Impel 10 (subclase:barbarian-giant-bgg)** [2014] — As a bonus action while raging, you can choose one Medium or smaller creature within your reach and move it to an unoccupied space you can see within 30 feet of yourself. An unwill
 - **Shielding Storm 10 (subclase:barbarian-storm-herald-xge)** [2014] — Each creature of your choice has the damage resistance you gained from the Storm Soul feature while the creature is in your Storm Aura.
 - **Power of the Wilds 14 (subclase:barbarian-wild-heart-2024)** [2024] — Whenever you activate your Rage, you gain one of the following options of your choice. Falcon. While your Rage is active, you have a Fly Speed equal to your Speed if you aren't weari
+- **Rage of the Wilds 3 (subclase:barbarian-wild-heart-2024)** [2024] — Whenever you activate your Rage, you gain one of the following options of your choice. Bear. While your Rage is active, you have Resistance to every damage type except Force, Necroti
 - **Travel Along the Tree 14 (subclase:barbarian-world-tree-2024)** [2024] — Each creature teleports to an unoccupied space of your choice within 10 feet of your destination space.
 - **Zealous Presence 10 (subclase:barbarian-zealot-2024)** [2024] — Up to ten other creatures of your choice within 60 feet of you gain Advantage on attack rolls and saving throws until the start of your next turn. Once you use this f
 - **Zealous Presence 10 (subclase:barbarian-zealot-xge)** [2014] — Up to ten other creatures of your choice within 60 feet of you that can hear you gain advantage on attack rolls and saving throws until the start of your next turn. O

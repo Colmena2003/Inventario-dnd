@@ -65,6 +65,13 @@ export function acabarFuriaConPesada(e: Estado): Estado {
   return { ...e, personajes: e.personajes.map((p) => (acaba.has(p.id) ? { ...p, efectos: (p.efectos ?? []).filter((ef) => ef.nombre !== FURIA) } : p)) };
 }
 
+/** Lo que solo dura mientras lleve otro efecto suyo (`mientras`: la Furia salvaje con la Furia) se va con él. */
+export function acabarLoQueDepende(e: Estado): Estado {
+  const sobra = (p: Personaje) => (p.efectos ?? []).some((ef) => ef.mientras && !p.efectos!.some((x) => x.nombre === ef.mientras));
+  if (!e.personajes.some(sobra)) return e;
+  return { ...e, personajes: e.personajes.map((p) => (sobra(p) ? { ...p, efectos: p.efectos!.filter((ef) => !ef.mientras || p.efectos!.some((x) => x.nombre === ef.mientras)) } : p)) };
+}
+
 /**
  * Compara el antes y el después de un cambio, venga de donde venga (daño a mano, conjuro, objeto, descanso): solo
  * reacciona al cruzar el 0, así que quitar a mano la condición a quien sigue a 0 PV no la vuelve a poner.

@@ -156,6 +156,8 @@ export interface EfectoTemporal {
   guarda?: Guarda;
   /** Al acabar cada turno de quien lo lleva, este daño a cada criatura a esos pies (el Resplandor interior del aasimar). formasAasimar.ts */
   aura?: { pies: number; dano: number; tipo: string };
+  /** Se va cuando a quien lo lleva se le acaba este otro efecto: las formas de la Furia salvaje de 2024, con la Furia (automatizacion.ts). */
+  mientras?: string;
   /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
   acabaAl?: 'atacar' | 'atacar-o-lanzar';
   /** La salvación que repite quien lo lleva para librarse (turnos.ts); al superarla se va con las condiciones de su lanzamiento. */

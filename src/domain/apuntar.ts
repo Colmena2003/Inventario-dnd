@@ -8,6 +8,7 @@
 // convienen). Una o dos tapadas: media (+2 a la CA); tres: tres cuartos (+5); las cuatro: total (no se le puede
 // apuntar). Solo tapan los muros que paran el paso (también las ventanas: son troneras); las criaturas en medio, no.
 
+import { defensaMultiple, porLaFuria } from './opcionesMapa';
 import { desventajaAlSol } from './sol';
 import { ATAQUE_TEMERARIO } from './reglas';
 import { actorDe, claveCondicion, type Actor } from './actor';
@@ -203,6 +204,12 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // [2024] Treacherous Allure: «Advantage on attack rolls against creatures with the Charmed condition»
     const traicion = caza && ids.has('hechizado') ? doteDe(caza, /^treacherous allure$/) : undefined;
     if (traicion) r.vent.push(traicion.nombre);
+    // El lobo, el oso y el león de los bárbaros en Furia que estén al lado
+    const furia = porLaFuria(e, yo.id, objetivoId, { cac: o.cac, ...(o.escenaId ? { escenaId: o.escenaId } : {}) });
+    r.vent.push(...furia.vent);
+    r.desv.push(...furia.desv);
+    const multiple = defensaMultiple(e, objetivoId, yo.id);
+    if (multiple?.ed === '2024') r.desv.push(multiple.nombre);
     // Duelo obligado: contra cualquiera que no sea quien le retó
     for (const ef of yo.efectos) if (ef.contra?.desventajaOtros && ef.lanzadorId !== objetivoId) r.desv.push(ef.nombre);
     // [5e] Con la visión de la escena: atacar a quien no ves, con desventaja; a quien no te ve, con ventaja (no se

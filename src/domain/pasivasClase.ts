@@ -203,6 +203,9 @@ export function furtivoDe(p: Pick<Personaje, 'habilidades' | 'clases'>): { dado:
 }
 
 export const CONDICION_FURTIVO = 'Ataque furtivo (una vez por turno)';
+/** [2014 y 2024] Colossus Slayer (cazador): «an extra 1d8 damage if it's below its hit point maximum… only once per turn». */
+export const CONDICION_COLOSOS = 'si le faltan PV (una vez por turno)';
+export const matacolosos = (p: Pick<Personaje, 'habilidades'>): boolean => (p.habilidades ?? []).some((h) => /^(?:presa del cazador|hunter's prey): colossus slayer$/.test(n(h.nombre)));
 
 /** Castigo divino mejorado (2014) o Golpes radiantes (2024) del paladín: +1d8 radiante en cada golpe cuerpo a cuerpo. */
 export function danoExtraCac(p: Pick<Personaje, 'habilidades'>): { dado: string; tipo: string; origen: string }[] {

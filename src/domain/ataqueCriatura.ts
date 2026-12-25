@@ -36,6 +36,8 @@ import {
 import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
+import { defensaMultiple } from './opcionesMapa';
+import { esquivaAlIrse } from './opcionesSubclase';
 import { esquivaOportunidad, reduccionArmadura } from './pasivasDote';
 import { primerNombre } from './reglas';
 import { evasionDe, mitadDelTotal, salvacionDeTirada } from './lanzamiento';
@@ -379,10 +381,12 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const ap = el.reaccion || !alc ? null : apuntarArma(e, e.mesa?.activa, i.id, id, alc);
       const contra = ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ayuda: ap.ayuda }
         : contraObjetivo(e, id, { cac: d.cac, atacante: i.id, ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
-      const veloz = el.reaccion ? esquivaOportunidad(e.personajes.find((q) => q.id === id)) : null;
+      const quienHuye = el.reaccion ? e.personajes.find((q) => q.id === id) : undefined;
+      const veloz = esquivaOportunidad(quienHuye) ?? esquivaAlIrse(e, quienHuye);
       if (veloz) contra.desv = [...contra.desv, `${veloz}: ataque de oportunidad`];
       if (contra.ayuda) plan.tarjeta.ayuda = contra.ayuda;
-      const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura) + (d.cac ? caCuerpoACuerpo(objetivo) : 0);
+      const multiple = defensaMultiple(e, id, i.id), porGolpes = multiple?.ed === '2014' ? 4 : 0;
+      const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura) + (d.cac ? caCuerpoACuerpo(objetivo) : 0) + porGolpes;
       let v = aplicar(valor(d.ataque, 'Ataque'), todosMods, objetivosAtq);
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
       if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
@@ -408,7 +412,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       det.ataque = { total: n, nat, ...(ca !== undefined ? { ca } : {}), distancia: !d.cac };
       det.impacta = impacta;
       res(id).cambios.push(critico ? `¡Crítico! (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : impacta ? `Impacta (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${ca})`);
-      const porque = [textoContra({ vent: contra.vent, desv: contra.desv }), ap && bonoCobertura(ap.cobertura) ? `+${bonoCobertura(ap.cobertura)} a la CA por cobertura` : ''].filter(Boolean).join(' · ');
+      const porque = [textoContra({ vent: contra.vent, desv: contra.desv }), ap && bonoCobertura(ap.cobertura) ? `+${bonoCobertura(ap.cobertura)} a la CA por cobertura` : '', porGolpes ? `+${porGolpes} a la CA: ${multiple!.nombre}` : ''].filter(Boolean).join(' · ');
       if (porque) res(id).cambios.push(porque);
     }
     // 3 y 4. El daño del ataque, con sus defensas (el de la salvación va aparte si la acción lo tiene propio)

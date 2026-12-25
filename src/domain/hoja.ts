@@ -41,7 +41,8 @@ import { fuerzaIndomable, modsPasivasNivel } from './pasivasNivel';
 import { tieneMejora } from './elegirRaza';
 import { armaduraMedia, concentracionDeConjuracion, critPerforante, dosArmasCualesquiera, esCimitarraDoble, modsEnsangrentado, doteDe, modsPasivasDote, precisionElfica } from './pasivasDote';
 import { alasPlegadas, esRaza, rasgoRacial } from './pasivasRaza';
-import { auras, CONDICION_FURTIVO, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
+import { auraTormenta } from './opcionesSubclase';
+import { auras, CONDICION_COLOSOS, CONDICION_FURTIVO, matacolosos, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -192,7 +193,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // Los pasivos de clase (Crítico mejorado, Alma de diamante…) y las auras de paladín cercanas (pasivasClase.ts)
   // En forma salvaje, también las pasivas de la bestia que la ficha sabe aplicar (Olfato agudo, Tácticas de manada…)
   const deObjetos = [...modsDe(activos), ...modsEfectos(conEfectos)];
-  const mods = [...deObjetos, ...modsHabilidades(p, deObjetos), ...modsPasivasClase(p, edicion), ...modsPasivasNivel(e, p, edicion), ...modsPasivasDote(e, p, edicion), ...auras(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
+  const mods = [...deObjetos, ...modsHabilidades(p, deObjetos), ...modsPasivasClase(p, edicion), ...modsPasivasNivel(e, p, edicion), ...modsPasivasDote(e, p, edicion), ...auras(e, p), ...auraTormenta(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosDeClase(p, p.clases[0]);
@@ -772,13 +773,15 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     if (x.ataque) bono = sumar(bono, x.origen, x.ataque);
     danoMod = sumar(danoMod, x.origen, x.dano);
   }
-  const furtivo = furtivoDe(h.p);
+  const furtivo = furtivoDe(h.p), colosos = matacolosos(h.p);
 
   const extras = [
     ...(magia ? (suyo.danosExtra ?? []).map((x) => ({ ...x, origen: o.nombre })) : []),
     ...extrasActivos(h, distancia, o.id),
     // Castigo divino mejorado / Golpes radiantes: +1d8 radiante cuerpo a cuerpo (pasivasClase.ts)
     ...(distancia ? [] : danoExtraCac(h.p)),
+    // Colossus Slayer: contra quien ya haya perdido PV, una vez por turno (la tarjeta solo lo ofrece entonces)
+    ...(colosos ? [{ dado: '1d8', ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_COLOSOS, origen: 'Colossus Slayer' }] : []),
     // Ataque furtivo: con un arma sutil o a distancia, a elegir al tirar (la tarjeta lo ofrece si se cumple)
     ...(furtivo && (distancia || props.has('sutil')) ? [{ dado: furtivo.dado, ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_FURTIVO, origen: furtivo.origen }] : []),
   ];

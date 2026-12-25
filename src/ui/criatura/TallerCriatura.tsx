@@ -581,7 +581,7 @@ function PartesDano({ c, partes, onPartes }: { c: Criatura; partes: ParteDanoCri
           <button type="button" className="ibtn" aria-label="Quitar este daño" onClick={() => onPartes(partes.filter((_, j) => j !== n))}><Icono d={UI.cruz} /></button>
         </div>
       ))}
-      <button type="button" className="chip on anadir-fila" onClick={() => onPartes([...partes, { cantidad: 1, caras: 6 }])}><Icono d={UI.mas} size={13} />Añadir daño</button>
+      <button type="button" className="chip on chip-i anadir-fila" onClick={() => onPartes([...partes, { cantidad: 1, caras: 6 }])}><Icono d={UI.mas} size={13} />Añadir daño</button>
     </div>
   );
 }
@@ -626,7 +626,7 @@ function PestanaPasivas({ c, foco, setFoco, fijar, quitar, anadir }: PropsHabs) 
                       onQuitar={() => fijar(h.id, { disparos: (h.disparos ?? []).filter((_, j) => j !== n) })} />
                   ))}
                   <div className="chips">
-                    <button type="button" className="chip on anadir-fila" onClick={() => fijar(h.id, { disparos: [...(h.disparos ?? []), { cuando: 'inicio-turno', cura: true, formula: '10' }] })}><Icono d={UI.mas} size={13} />Regenera al empezar su turno</button>
+                    <button type="button" className="chip on chip-i anadir-fila" onClick={() => fijar(h.id, { disparos: [...(h.disparos ?? []), { cuando: 'inicio-turno', cura: true, formula: '10' }] })}><Icono d={UI.mas} size={13} />Regenera al empezar su turno</button>
                     <button type="button" className="chip" onClick={() => fijar(h.id, { disparos: [...(h.disparos ?? []), { cuando: 'al-impactar', formula: '1d6', tipo: 'fuego' }] })}>Daño de más al impactar</button>
                     <button type="button" className="chip" onClick={() => fijar(h.id, { disparos: [...(h.disparos ?? []), { cuando: 'al-recibir-dano', formula: '1d10', tipo: 'fuego' }] })}>Daña a quien la golpea</button>
                   </div>

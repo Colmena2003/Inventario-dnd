@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Opciones de subclase que no hacían nada** (repaso general, rondas 49 y 50, sin SQL)
+- La opción elegida se guarda como «Título: Opción» (`REGLAS_TEXTO`), y muchas eran solo texto. Ahora: pasivas en `pasivasNivel.ts`, botones en `opcionesSubclase.ts`, lo que depende del mapa en `opcionesMapa.ts`.
+- **Hace su efecto:** tótem 2014 (oso, alce, águila, lobo; oso de carga; oso y águila de nivel 14), Aspect of the Wilds 2024, Storm Soul (mar), Shielding Storm, cazador en las dos ediciones (Colossus Slayer, Escape the Horde, Multiattack Defense; Steel Will y Evasion de 2014).
+- **En la barra:** Rage of the Wilds, Power of the Wilds y Rage of the Gods (2024), que se tomaban por la Furia y gastaban sus usos; Storm Aura y Raging Storm; el águila de nivel 3 y el alce, el tigre y el lobo de nivel 14; Superior Hunter's Prey (2024).
+- `EfectoTemporal.mientras`: un efecto que se va cuando acaba otro del mismo personaje (`acabarLoQueDepende`).
+- **Nota:** el salto del tigre, la vista del águila, el «Grande o menor» al derribar. **A mano:** las dos competencias del Aspecto de la bestia: tigre, y el segundo ataque de Horde Breaker y Cleave.
+- Ronda 49: la muestra de un rasgo homebrew empieza en el nivel del personaje, y letra y botones del editor de personaje y del taller de criaturas.
+
 **2026-12-26 · Otros 19 objetos mágicos** (repaso general, ronda 47, sin SQL)
 - En `TABLA` de `pasivasObjeto.ts`: daño de más a un botón (Staff of Striking y el de Devlin, Bloodaxe, Corpse Slayer, Lightbringer, Woodcutter's Axe, Waythe, las dos Backbiting), al sacar un 20 (Fane-Eater, Vicious +1), iniciativa (Weapon of Warning 2024, Scorpion Armor), ventajas y defensas (Dragonguard, Mind Carapace, Obsidian Flint, Bracers of Celerity, Amulet of Protection from Turning) y el aviso de Mage Breaker.
 - Periapt of Wound Closure: `tirarDadosGolpe` cura el doble; en 2024 una salvación de muerte fallida cuenta como un 10. En 2014, estabilizarse al empezar el turno queda en nota.

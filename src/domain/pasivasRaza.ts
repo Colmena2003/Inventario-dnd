@@ -260,3 +260,6 @@ export function alasPlegadas(p: Pick<Personaje, 'habilidades'>, armadura: TipoAr
   }
   return null;
 }
+
+/** [2014] Aspect of the Beast, el oso: «Your carrying capacity… is doubled». Está aquí porque se mira junto a lo de arriba. */
+export const osoFuerte = (p: Pick<Personaje, 'habilidades'>): boolean => !!p.habilidades?.some((h) => /^(?:aspecto de la bestia|aspect of the beast): (?:bear|oso)$/.test(norm(h.nombre)));
