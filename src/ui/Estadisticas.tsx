@@ -5,6 +5,7 @@
 //  · Desglose: de dónde sale cada número de un personaje y qué objeto aporta cada cosa.
 
 import { cuantos } from '../domain/texto';
+import { lanzaCon } from '../domain/carDeClase';
 import { visiblePara } from '../domain/contenedores';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
@@ -221,7 +222,7 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
         </div>
       ))}
       <div className="est-fila"><span>Iniciativa · Velocidad</span><span><Num v={h.iniciativa} signo /> · <b title={desglose(h.velocidad.caminar)} className={claseCambio(h.velocidad.caminar)}>{m(h.velocidad.caminar.total)} pies</b></span></div>
-      {h.conjuros && <div className="est-fila"><span>Conjuros · CD / ataque</span><span><Num v={h.conjuros.cd} /> / <Num v={h.conjuros.ataque} signo /></span></div>}
+      {lanzaCon(h).map((x, _, l) => <div key={x.car} className="est-fila"><span>{l.length > 1 ? `Conjuros de ${x.clases.join(' y ')}` : 'Conjuros'} · CD / ataque</span><span><Num v={x.cd} /> / <Num v={x.ataque} signo /></span></div>)}
       <div className="est-fila">
         <span>Estado</span>
         <span className="txt" style={{ color: h.saciedad.efectos.length || h.tramo.id !== 'normal' ? '#f0b07a' : undefined }}>

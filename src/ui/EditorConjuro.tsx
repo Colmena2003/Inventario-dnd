@@ -273,7 +273,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
   const [efectosAbiertos, setEfectosAbiertos] = useState(false);
   const [borrar, setBorrar] = useState(false);
   const [mirado, setMirado] = useState(false);
-  const bonos = useMemo(() => bonosDeHoja(hoja(estado, p)), [estado, p]);
+  const bonos = useMemo(() => bonosDeHoja(hoja(estado, p), h), [estado, p, h]);
   const cerrar = useCerrarSinPerder(b, () => onHecho());
   useEscape(() => { if (iconos) setIconos(false); else cerrar(); });
   const nombre = useRef<HTMLInputElement>(null);

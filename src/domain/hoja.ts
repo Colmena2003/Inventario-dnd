@@ -2,6 +2,7 @@
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
 import { garroteDe } from './trucosArma';
+import { carDeConjuro, carsDeClases, lanzaConInt, lanzaConSab } from './carDeClase';
 import { conPasivas, datosArmadura, pideSoloEsta, vaSinCompetencia } from './pasivasObjeto';
 import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
@@ -116,6 +117,8 @@ export interface Hoja {
   pruebas: Record<Caracteristica, Valor>;
   pasivas: Record<'percepcion' | 'investigacion' | 'perspicacia', Valor>;
   conjuros: { car: Caracteristica; cd: Valor; ataque: Valor } | null;
+  /** Lo mismo con cada característica con la que lanza algo: la de cada clase y la de los conjuros de su raza y sus dotes. */
+  conjurosPorCar?: Partial<Record<Caracteristica, { cd: Valor; ataque: Valor }>>;
   cargaMax: number;
   carga: number;
   tramo: TramoCarga;
@@ -448,16 +451,19 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const carConj = p.caracteristicaConjuros !== undefined
     ? p.caracteristicaConjuros
     : todasClases.find((c) => c.conjuros)?.conjuros ?? (p.clases.some(lanzaConInt) ? 'int' : p.clases.some(lanzaConSab) ? 'sab' : null);
-  let conjuros: Hoja['conjuros'] = null;
-  if (carConj) {
-    const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[carConj], mod[carConj]), mods, ['cdConjuros']);
-    let ataque = aplicar(sumar(valor(prof, 'Competencia'), ABREV_CAR[carConj], mod[carConj]), mods, ['ataque', 'ataque:conjuro']);
+  const lanzaCon = (car: Caracteristica) => {
+    const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[car], mod[car]), mods, ['cdConjuros']);
+    let ataque = aplicar(sumar(valor(prof, 'Competencia'), ABREV_CAR[car], mod[car]), mods, ['ataque', 'ataque:conjuro']);
     if (sac.desvAtaquesSalv) ataque = marcar(ataque, 'desv', 'Hambre');
     // [5e] La carga variante solo afecta a las tiradas de FUE, DES o CON
-    if (sobrecargado && FISICAS.includes(carConj)) ataque = marcar(ataque, 'desv', 'Sobrecargado');
+    if (sobrecargado && FISICAS.includes(car)) ataque = marcar(ataque, 'desv', 'Sobrecargado');
     ataque = penD20(marcarTodas(marcarTodas(ataque, 'desv', cond.desvAtaques), 'vent', cond.ventAtaques));
-    conjuros = { car: carConj, cd, ataque: conMinimo(ataque) };
-  }
+    return { cd, ataque: conMinimo(ataque) };
+  };
+  const conjuros: Hoja['conjuros'] = carConj ? { car: carConj, ...lanzaCon(carConj) } : null;
+  // Con varias clases que lanzan, y con los conjuros de raza y de dote, cada uno va con la suya
+  const otrasCar = new Set([...carsDeClases(p).map((x) => x.car), ...(p.habilidades ?? []).flatMap((h) => (h.conjuro ? carDeConjuro(p, h) ?? [] : []))]);
+  const conjurosPorCar = Object.fromEntries([...otrasCar].map((car) => [car, car === conjuros?.car ? { cd: conjuros.cd, ataque: conjuros.ataque } : lanzaCon(car)]));
 
   // Sentidos
   const sentForma = forma ? sentidosForma(forma.ficha) : {};
@@ -492,7 +498,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
 
   const h: Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'> = {
     p: p0, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
-    pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
+    pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, conjurosPorCar, cargaMax, carga, tramo, sentidos,
     resistencias,
     inmunidades: unicos([...textos(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => ({ texto: x.tipo, origen: x.origen }))]),
     vulnerabilidades: unicos(textos(mods, 'vulnerabilidad')),
@@ -863,9 +869,3 @@ export function ataqueDeObjeto(e: Estado, p: Personaje, o: Objeto): AtaqueArma |
 
 /** Texto corto de un modificador: «+2 FUE», «FUE 19», «Resistencia: fuego». */
 export { describirMod } from './describir';
-
-/** Subclases de Guerrero y Pícaro que lanzan conjuros de mago con INT (por id del compendio o por nombre). */
-const SUBCLASE_INT = /eldritch[- ]knight|arcane[- ]trickster|caballero (arcano|sobrenatural|m[ií]stico)|embaucador arcano|bribón arcano/i;
-const lanzaConInt = (c: { subclase?: string; subclaseId?: string }) => SUBCLASE_INT.test(`${c.subclaseId ?? ''} ${c.subclase ?? ''}`);
-/** [AU] El Guerrero de las artes místicas lanza conjuros de hechicero con SAB. */
-const lanzaConSab = (c: { subclase?: string; subclaseId?: string }) => /mystic[- ]arts|artes m[ií]sticas/i.test(`${c.subclaseId ?? ''} ${c.subclase ?? ''}`);

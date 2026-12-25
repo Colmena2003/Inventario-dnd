@@ -205,15 +205,17 @@ const PREPARAN_2014: [RegExp, number][] = [[/^(cl[eé]rig|druid|mag[oa])/i, 1], 
 
 /**
  * Cuántos conjuros puede tener preparados, sumando sus clases, o null si no prepara (un bardo de 2014: sus
- * conjuros aprendidos están siempre listos). Es una guía: la ficha avisa al pasarse, no lo impide.
+ * conjuros aprendidos están siempre listos). Es una guía: la ficha avisa al pasarse, no lo impide. `modificador`, uno para todas o el
+ * de cada clase (`modDeClase`).
  */
-export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Personaje, 'clasesCaseras'>>, edicion: Edicion, modificador: number): number | null {
+export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Personaje, 'clasesCaseras'>>, edicion: Edicion, modificador: number | ((c: Personaje['clases'][number]) => number)): number | null {
+  const modDe = typeof modificador === 'number' ? () => modificador : modificador;
   let total: number | null = null;
   for (const c of p.clases) {
     const nivel = Math.max(1, Math.min(20, c.nivel));
     if (c.casera) {
       const x = claseCaseraDe(p, c), m = x?.magia;
-      if (m && m.modo !== 'conocidos' && m.conjuros) total = (total ?? 0) + preparadosCaseros(x, nivel, modificador);
+      if (m && m.modo !== 'conocidos' && m.conjuros) total = (total ?? 0) + preparadosCaseros(x, nivel, modDe(c));
       continue;
     }
     if (edicion === '2024') {
@@ -224,7 +226,7 @@ export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Person
     const parte = PREPARAN_2014.find(([re]) => re.test(c.clase.trim()))?.[1];
     // [5e] El paladín de 2014 no tiene Spellcasting hasta el nivel 2: antes, 0 preparados
     if (parte && /^palad/i.test(c.clase.trim()) && nivel < 2) { total = total ?? 0; continue; }
-    if (parte) total = (total ?? 0) + Math.max(1, modificador + Math.floor(nivel * parte));
+    if (parte) total = (total ?? 0) + Math.max(1, modDe(c) + Math.floor(nivel * parte));
   }
   return total;
 }

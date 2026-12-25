@@ -6,6 +6,7 @@
 //   · Un efecto no guarda a qué nivel se lanzó: lo dice su tarjeta del registro o, si ya no está, el nivel del conjuro en la ficha de
 //     quien lo lanzó. Si no se sabe ninguno de los dos, no se inventa: queda dicho para quitarlo a mano.
 
+import { carDeConjuro } from './carDeClase';
 import { edicionPj } from './ediciones';
 import { sumar, valor, type Valor } from './efectos';
 import { hoja } from './hoja';
@@ -76,8 +77,8 @@ const conRasgo = (p: Pick<Personaje, 'habilidades'>, nombre: string) => p.habili
  * La prueba con la característica de conjuros que piden Dispel Magic y Counterspell (2014), con lo que la hoja le sume.
  * [2014] Improved Abjuration: «you add your proficiency bonus to that ability check»; [2024] Spell Breaker, solo en Dispel Magic.
  */
-export function pruebaDeConjuro(e: Estado, p: Personaje, h: Pick<HabilidadPj, 'nombre' | 'conjuro'>): Valor {
-  const hj = hoja(e, p), car = h.conjuro?.caracteristica ?? hj.conjuros?.car;
+export function pruebaDeConjuro(e: Estado, p: Personaje, h: Pick<HabilidadPj, 'nombre' | 'conjuro'> & Partial<Pick<HabilidadPj, 'id' | 'origen'>>): Valor {
+  const hj = hoja(e, p), car = carDeConjuro(p, h) ?? hj.conjuros?.car;
   const base = car ? hj.pruebas[car] : valor(0, 'Prueba');
   const de = edicionPj(e, p) === '2014' ? conRasgo(p, 'improved abjuration') : norm(h.nombre) === 'dispel magic' ? conRasgo(p, 'spell breaker') : undefined;
   if (!de) return base;

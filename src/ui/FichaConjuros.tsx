@@ -8,6 +8,7 @@ import { mantieneForma } from '../domain/polimorfar';
 import { textoEnPies } from '../domain/distancias';
 import { lazy, Suspense, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { lanzaCon, modDeClase } from '../domain/carDeClase';
 import { esConjuro, espaciosDe, formulaLanzada, nivelDeLanzar, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
 import { conjurosDeObjetos, deIdConjuroObjeto, espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { deIdHabilidadObjeto, habilidadesDeObjetos } from '../domain/habilidadesObjeto';
@@ -132,8 +133,10 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const conjuros = lista.filter(esConjuro);
   const trucos = conjuros.filter((x) => nivelDeConjuro(x) === 0);
   const deNivel = conjuros.filter((x) => nivelDeConjuro(x) > 0);
-  const car = hoja.conjuros?.car;
-  const limite = preparadosMax(p, hoja.edicion, car ? hoja.mod[car] : 0);
+  // Con varias clases que lanzan, cada una con lo suyo: «INT/SAB», «15/13»
+  const lanza = lanzaCon(hoja), varias = lanza.length > 1;
+  const deClases = (v: (x: (typeof lanza)[number]) => string | number) => lanza.map((x) => (varias ? `${v(x)} (${x.clases.join(' y ')})` : v(x))).join(' · ');
+  const limite = preparadosMax(p, hoja.edicion, modDeClase(hoja));
   // En el estante, primero los que da algo (siempre preparados, sin ocupar cupo) y luego los que prepara él
   const preparados = deNivel.filter((x) => x.preparado && !siempre(x)).sort((a, b) => nivelDeConjuro(a) - nivelDeConjuro(b));
   const fijos = deNivel.filter((x) => x.preparado && siempre(x)).sort((a, b) => nivelDeConjuro(a) - nivelDeConjuro(b));
@@ -161,7 +164,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
       { texto: 'Leer completo', icono: ICONOS.book, onClick: () => setLeyendo(x) },
       { texto: 'Lanzar', icono: UI.rayo, onClick: () => lanzarDesde(e, x) },
       ...(limite != null && nivel > 0 && !siempre(x) ? [{ texto: x.preparado ? 'Quitar de preparados' : 'Preparar', icono: ICONOS.book, onClick: () => prepararConjuro(p.id, x.id, !x.preparado) }] : []),
-      ...tiradas.map((t) => ({ texto: `Tirar ${textoBoton(t, bonos)}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
+      ...tiradas.map((t) => ({ texto: `Tirar ${textoBoton(t, bonosDeHoja(hoja, x))}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
       ...(x.conjuro?.efecto && !acciones.automatico ? [{ texto: 'Ponerme el efecto', icono: UI.estrella, onClick: () => acciones.ponerEfecto(x) }] : []),
       'separador',
       { texto: 'Enseñar en el registro', icono: UI.ojo, onClick: () => acciones.enviar(x) },
@@ -220,9 +223,9 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
               <Icono d={ICONOS.book} size={15} />{preparados.length}<small>/{limite}</small>
             </span>
           )}
-          <span className="cj-dato" title={car ? `Característica de lanzamiento: ${nombreCar(car)}` : 'No lanza conjuros'}><IconoLinea d={LINEA.estrella} size={14} />{car?.toUpperCase() ?? '—'}</span>
-          <span className="cj-dato" title="CD de salvación de conjuros"><IconoLinea d={LINEA.escudo} size={15} />{hoja.conjuros?.cd.total ?? '—'}</span>
-          <span className="cj-dato" title="Bonificador de ataque de conjuros"><Icono d={DADOS.d20} size={15} />{hoja.conjuros ? conSigno(hoja.conjuros.ataque.total) : '—'}</span>
+          <span className="cj-dato" title={lanza.length ? `Característica de lanzamiento: ${deClases((x) => nombreCar(x.car))}` : 'No lanza conjuros'}><IconoLinea d={LINEA.estrella} size={14} />{lanza.map((x) => x.car.toUpperCase()).join('/') || '—'}</span>
+          <span className="cj-dato" title={`CD de salvación de conjuros${varias ? `: ${deClases((x) => x.cd.total)}` : ''}`}><IconoLinea d={LINEA.escudo} size={15} />{lanza.map((x) => x.cd.total).join('/') || '—'}</span>
+          <span className="cj-dato" title={`Bonificador de ataque de conjuros${varias ? `: ${deClases((x) => conSigno(x.ataque.total))}` : ''}`}><Icono d={DADOS.d20} size={15} />{lanza.map((x) => conSigno(x.ataque.total)).join('/') || '—'}</span>
           <button type="button" className={`cj-lupa ${buscando ? 'on' : ''}`} aria-pressed={buscando} aria-label="Buscar conjuro" title="Buscar conjuro" onClick={() => { setBuscando((x) => !x); setQ(''); }}>
             <Icono d={UI.lupa} size={15} />
           </button>
@@ -289,10 +292,10 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
         )}
       </section>
 
-      {ayuda && <VentanaAyuda a={ayuda} bonos={bonos} nivelPj={nivelPj} />}
+      {ayuda && <VentanaAyuda a={ayuda} bonos={bonosDeHoja(hoja, ayuda.h)} nivelPj={nivelPj} />}
       <Suspense fallback={null}>{lanzando && <DialogoLanzar p={p} h={lanzando} onCerrar={() => setLanzando(null)} />}</Suspense>
       {eligiendo && <Capa><Suspense fallback={null}><ElegirConjurosFicha p={p} h={hoja} onCerrar={() => setEligiendo(false)} onAviso={avisar} /></Suspense></Capa>}
-      {leyendo && <DialogoLeerConjuro h={leyendo} bonos={bonos} nivelPj={nivelPj} onCerrar={() => setLeyendo(null)} />}
+      {leyendo && <DialogoLeerConjuro h={leyendo} bonos={bonosDeHoja(hoja, leyendo)} nivelPj={nivelPj} onCerrar={() => setLeyendo(null)} />}
       {editando && <EditorConjuro p={p} h={editando === 'nuevo' ? undefined : editando} onHecho={() => setEditando(null)} />}
     </div>
   );
