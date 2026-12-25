@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { nivelEfectivo } from '../domain/nivelEfectivo';
 import { actorDe } from '../domain/actor';
 import { textoPrecio } from '../domain/conjurosPagados';
 import { candidatosObjetivo, NOMBRE_AFILIACION, type Afiliacion, type Candidato } from '../domain/hudMesa';
@@ -125,7 +126,9 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const conMeta = (xs: IdMetamagia[], id: IdMetamagia): IdMetamagia[] => (id === 'potenciado' ? [...xs, id]
     : [...xs.filter((x) => x === 'potenciado'), ...xs.filter((x) => x !== 'potenciado').slice(caben > 1 ? 1 - caben : xs.length), id]);
   const alternarMeta = (id: IdMetamagia) => setMeta((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : conMeta(xs, id)));
-  const vista0 = vistaLanzamiento(estado, p, gratisDeDote(hechizo, opcion?.gratis), nivel, elegido);
+  // Con Split Enchantment o Empowered Transmutation preparados, un nivel más (nivelEfectivo.ts)
+  const cuenta = nivelEfectivo(p, hechizo, nivel, !!opcion && !opcion.ritual && !opcion.gratis && !opcion.dote);
+  const vista0 = vistaLanzamiento(estado, p, gratisDeDote(hechizo, opcion?.gratis), cuenta, elegido);
   const vista = meta.includes('gemelo') ? { ...vista0, maximo: vista0.maximo + 1 } : vista0;
   const { tipo: tipoObjetivo, excluyeLanzador } = vista.objetivos;
   const [marcados, setMarcados] = useState<string[]>([]);
@@ -177,7 +180,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     return (contraEnemigos ? [...todos].reverse() : todos).map((c, i) => ({ c, i, o: orden(c) })).sort((a, b) => (a.c.afiliacion === b.c.afiliacion ? a.o - b.o : 0) || a.i - b.i).map((x) => x.c);
   }, [estado, p.id, esDm, enZona, contraEnemigos, conPlantilla]); // eslint-disable-line react-hooks/exhaustive-deps
   const elegidos = [...marcados, ...criaturas];
-  const nRayos = contraEnemigos && !conPlantilla ? rayosDeConjuro(hechizo, nivel, nivelTotal(p)) : 0;
+  const nRayos = contraEnemigos && !conPlantilla ? rayosDeConjuro(hechizo, cuenta, nivelTotal(p)) : 0;
   const reparto = nRayos ? repartirRayos(nRayos, criaturas, rayos) : [];
   const suyos = (id: string) => reparto.filter((x) => x === id).length;
   // Sale ya marcado a quien se apunta: los objetivos marcados en el mapa (T); si no, el único enemigo que hay o, en un

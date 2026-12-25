@@ -23,6 +23,8 @@ import { contraCa } from './objetivos';
 import { azar, criticoDe, crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
 import { bonosDeHoja } from './lanzamiento';
 import { hoja } from './hoja';
+import { tiradaDeValor } from './ataques';
+import { noGastaSiFalla, pruebaDeConjuro } from './disipar';
 import { primerNombre } from './reglas';
 import { tirarSalvacion } from './salvaciones';
 import { condicionDe, reglaDe } from './condiciones';
@@ -185,8 +187,8 @@ export function prepararContrahechizo(e: Estado, personajeId: string, habilidadI
     if (nivel <= espacio.nivel) return { ok: true, plan: { espacio, edicion: ed, exito: true, texto: `${nombre} falla: el espacio de nivel ${espacio.nivel} lo anula` } };
     const cd = 10 + nivel;
     const tirada = crearTirada({
-      quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: { d20: 1 },
-      modificador: bonos.mod ?? 0, motivo: `Contrahechizo · prueba de característica de conjuros (CD ${cd})`, sinCritico: true,
+      quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p),
+      ...tiradaDeValor(pruebaDeConjuro(e, p, h), `Contrahechizo · prueba de característica de conjuros (CD ${cd})`, { salvacion: true }),
     }, generar);
     const exito = total(tirada) >= cd;
     return { ok: true, plan: { espacio, edicion: ed, exito, tirada, texto: `${nombre} ${exito ? 'falla' : 'sigue: no supera la prueba'}` } };
@@ -221,6 +223,9 @@ export function usarContrahechizo(e: Estado, personajeId: string, habilidadId: s
   if (plan.exito && plan.edicion === '2024' && dueno && l.nivelEspacio > 0 && !l.criatura) {
     try { r = l.pacto ? gastarPacto(r, dueno, -1) : gastarEspacio(r, dueno, l.nivelEspacio, -1); } catch { /* ya no tenía gastado */ }
   }
+  // [2024] Spell Breaker del abjurador: si no lo para, su espacio no se gasta
+  const suyo = !plan.exito && !plan.espacio.pacto && noGastaSiFalla(e, p);
+  if (suyo) { try { r = gastarEspacio(r, personajeId, plan.espacio.nivel, -1); } catch { /* no salió de un espacio */ } }
   const nota = `Contrahechizo (espacio ${plan.espacio.nivel}${plan.espacio.pacto ? ', de pacto' : ''}): ${plan.texto}`;
   return anotar(r, plan.tirada
     ? { ...base, quien: personajeId, tipo: 'tirada', tirada: plan.tirada, nota, respondeA: entradaId } as EntradaRegistro
