@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-27 · Ronda 79: tiendas y ficha con acciones al azar
+
+- `azarTiendas.test.ts`: compras, tratos, trueques con ayudas, servicios y reposición al azar. El dinero, las existencias y los objetos cuadran; repetir,
+  deshacer y pasar por tablas da lo mismo. De paso, `responder-trato` ya no acepta poner precio a una llamada a la trastienda ni a una ayuda.
+- Ficha al azar (PV, espacios, efectos, descansos, reloj, peticiones; guion temporal): un fallo. Con el máximo rebajado, `cambiarPv` restaba de los PV
+  guardados (52) y no de los que se ven (26): los primeros 26 de daño no hacían nada. Ahora resta de los que se ven. Los guardados se siguen
+  conservando si nadie te pega, para no perderlos al quitarte un objeto un momento. `actorDe` y el descanso enseñan ya los mismos. Sin SQL.
+
 ### 2026-12-27 · Ronda 78: rehacer y bajar niveles con dos clases
 
 Medido: unos 680 personajes de nivel 11 con dos clases al azar en las dos ediciones; cada nivel rehecho con lo mismo sale igual, y bajar

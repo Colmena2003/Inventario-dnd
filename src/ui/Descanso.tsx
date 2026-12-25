@@ -105,8 +105,8 @@ export function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descan
                   <span className="desc-nombre">{primerNombre(p.nombre)}</span>
                 </label>
                 <div className="desc-pv">
-                  <BarraVida actual={p.pvActual} max={max} temp={p.pvTemporales ?? 0} alto={8} etiqueta={`PV de ${p.nombre}`} />
-                  <span><b>{p.pvActual}</b> / {max}</span>
+                  <BarraVida actual={Math.min(p.pvActual, max)} max={max} temp={p.pvTemporales ?? 0} alto={8} etiqueta={`PV de ${p.nombre}`} />
+                  <span><b>{Math.min(p.pvActual, max)}</b> / {max}</span>
                 </div>
                 <div className="desc-dados">
                   {dadosGolpeDe(p).map((g) => {
