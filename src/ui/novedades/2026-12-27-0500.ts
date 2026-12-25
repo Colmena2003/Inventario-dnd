@@ -1,7 +1,7 @@
 import type { Novedad } from '../novedades';
 
 export default {
-  id: '2026-12-27-0400',
+  id: '2026-12-27-0500',
   titulo: 'Las condiciones que dejan las criaturas duran lo que toca',
   cambios: [
     { tipo: 'arreglo', texto: 'Lo que deja un monstruo se acaba cuando dice su texto: al minuto, al final del turno o al soltarte. Si puedes repetir la salvación cada turno, la app te la pide. También con las criaturas homebrew, en español o en inglés.' },
