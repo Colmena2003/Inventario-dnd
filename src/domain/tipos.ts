@@ -472,6 +472,8 @@ export interface DatosConjuro {
   nivel: number;
   escuela?: string;
   concentracion?: boolean;
+  /** «You can cast … but only as a ritual» (Spirit Seeker, Knightly Envoy): sin espacios, aunque los tenga de otra clase. */
+  soloRitual?: true;
   /** Dados que añade cada nivel por encima del suyo («1d6»). */
   porNivel?: string;
   /** `porNivel` se suma cada tantos niveles (Spiritual Weapon: +1d8 cada 2). */

@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Ronda 56: choques entre los PR 209 a 212 y los rasgos.** `puedeRitual` dejaba sin ritual a Pact of the Chain (2014) y Strixhaven Mascot:
+  arreglado por el origen del conjuro. Los que dicen «only as a ritual» se leen de la frase (`soloRitualDeFrase`, `conjurosSubclase.ts`) y llevan `soloRitual`: Spirit Seeker,
+  Spirit Walker, Animal Speaker, Nature Speaker y Knightly Envoy, que no daban ningún conjuro. Ritual Caster (2014) y Book of Ancient Secrets ya no ofrecen espacios.
+  `percibeInvisible` (`visionMesa.ts`): vista ciega, visión verdadera y Ver invisibilidad valen en `leVe` y quitan la desventaja contra un invisible. Pruebas: `rituales.test.ts` y
+  `percibir.test.ts`. A mano: la ventaja de quien ataca siendo invisible no se quita sola si su objetivo lo percibe. Sin SQL.
+
 - **2026-12-25 · Ronda 55: rasgos siempre puestos que la app no aplicaba.** Comparada la ficha con y sin cada rasgo a nivel 20. Hacen ya su
   efecto 19 (prueba: `pasivasSueltas.test.ts`). Overchannel (2014 y 2024) es botón de la barra: el próximo conjuro de nivel 1 a 5 sale al máximo y
   cobra su daño desde la segunda vez (`sobrecanalizar.ts`); en un conjuro de ataque también se ofrece en la tirada de daño, y ahí el daño que cuesta se
