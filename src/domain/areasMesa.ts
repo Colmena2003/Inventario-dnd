@@ -172,8 +172,9 @@ export function dentroDeArea(e: Estado, actorId: string, area: AreaEnMapa, regla
   return area.excluyeAliados ? sinLosSuyos(e, actorId, ids) : ids;
 }
 
-/** [5e] «You can designate creatures to be unaffected by it» (Guardianes espirituales, en 2014 y en 2024). */
-export const designaInafectados = (descripcion: string | undefined) => /designate (?:any number of )?creatures[^.]*unaffected/i.test(descripcion ?? '');
+/** [5e] «You can designate creatures to be unaffected by it» (Guardianes espirituales) o «each creature of your choice in…» (Slow, Destructive Wave). */
+export const designaInafectados = (descripcion: string | undefined) =>
+  /designate (?:any number of )?creatures[^.]*unaffected|\beach creature (?:of your choice|you choose)\b|\baround up to \w+ creatures of your choice\b/i.test(descripcion ?? '');
 
 /** Guardianes espirituales: quien lo lanza deja fuera a los suyos (la party y sus aliados, o las criaturas de su bando). */
 export function sinLosSuyos(e: Estado, actorId: string, ids: string[]): string[] {
@@ -232,6 +233,23 @@ export const tocaAlEntrar = (texto?: string) =>
 export const tocaAlLlegar = (texto?: string) =>
   /\b(?:emanation|sphere|cylinder|cube|area|whirlwind) (?:enters|moves into) (?:its|a creature's|the) space\b/i.test(texto ?? '');
 
+/**
+ * «When a creature enters the area … or starts its turn there», y nada de quien ya está cuando aparece: al ponerla no
+ * le hace nada a nadie (Rayo de luna 2014, Nube aniquiladora 2014, Telaraña). Las emanaciones de 2024 que «entran» en su
+ * casilla se quedan como están: el texto no dice si aparecer es entrar.
+ */
+export const esperaDentro = (texto = '') =>
+  /\b(?:starts|ends) (?:its|their) turn\b(?! while not)|\bat the start of its turn\b/i.test(texto)
+  && !/\balso (?:makes?|must|takes?)\b|\bappears\b[^.]*\b(?:creature|enem)|\bcreature[^.]*\bappears\b|\beach creature in (?:that|the|a)\b|\bemanation\b|\bfor each creature\b|\bwhen you cast the spell must\b/i.test(texto);
+
+/**
+ * ¿Le vuelve a tocar a quien sigue dentro, o a quien entra? Solo si el texto lo dice: Patrón hipnótico, Enmarañar o Fuego
+ * feérico piden su salvación una vez, al lanzarlos.
+ */
+export const seRepite = (texto = '') =>
+  tocaAlEntrar(texto) || tocaAlLlegar(texto) || tocaAlAcabar(texto)
+  || /\b(?:starts|ends) (?:its|their) turn\b(?! while not| more than| in a (?:location|space))|\bat the start of its turn\b|\bat the start of each of your subsequent turns, you release\b|\bat the (?:start|end) of each (?:turn you spend|of your turns)\b[^.]*, each\b/i.test(texto);
+
 /** El efecto con el daño de esos pies: sus dados, una vez por cada 5 (2d4 a los 15 pies: 6d4). */
 export function conPies(ef: EfectoTemporal, pies: number): EfectoTemporal {
   const veces = Math.max(1, Math.floor(pies / PIES)), dano = ef.area?.dano;
@@ -239,9 +257,18 @@ export function conPies(ef: EfectoTemporal, pies: number): EfectoTemporal {
   return { ...ef, area: { ...ef.area!, dano: { ...dano, partes: dano.partes.map((x) => ({ ...x, formula: x.formula.replace(/(\d+)d(\d+)/g, (_m, n, c) => `${Number(n) * veces}d${c}`), motivo: `${ef.nombre} · ${pies} pies` })) } } };
 }
 
+/** A quién más le llega lo que estalla en ese actor («each creature within 5 feet of it»), sin él. */
+export function alrededorDe(e: Estado, escenaId: string | undefined, actorId: string, pies: number, regla: ReglaPlantilla): string[] {
+  const f = escenaId && fichaDeActor(e, escenaId, actorId);
+  if (!f) return [];
+  const t = casillasDe(e, f), c = { x: f.x + t.ancho / 2, y: f.y + t.alto / 2 };
+  const p = plantillaDe({ forma: 'emanacion', pies }, true, c, c, Math.max(t.ancho, t.alto) / 2);
+  return actoresEnPlantilla(e, escenaId, p, regla, (x) => casillasDe(e, x), actorId);
+}
+
 /** «A creature … ends its turn there»: a los que lo acaban dentro (los que también dicen que lo empiezan, al empezar). */
 export const tocaAlAcabar = (texto?: string) =>
-  /\bends its turn (?:there|in(?:side|to)?|within)\b/i.test(texto ?? '') && !/\bstarts its turn (?:there|in(?:side)?|within)\b/i.test(texto ?? '');
+  /\bends its turn (?:there|in(?:side|to)?|within)\b(?! a (?:location|space))/i.test(texto ?? '') && !/\bstarts its turn (?:there|in(?:side)?|within)\b/i.test(texto ?? '');
 
 /**
  * Las áreas que se repiten sobre ese actor al empezar su turno (Rayo de luna, Nube apestosa, Plaga de insectos…): las
@@ -258,7 +285,7 @@ export function areasAlEmpezarTurno(e: Estado, actorId: string, regla: ReglaPlan
         if (dueno.id === actorId && !hecho) r.push({ actorId, clave, lanzadorId: actorId, efectoId: ef.id, nombre: ef.nombre, tabla: true });
         continue;
       }
-      if (!ef.area || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin)) continue;
+      if (!ef.area || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin) || ef.area.cuando === 'mano') continue;
       const aviso = (clave: string): AreaEnTurno => ({ actorId, clave, lanzadorId: dueno.id, efectoId: ef.id, nombre: ef.nombre, ...(ef.area!.salvacion ? { salvacion: ef.area!.salvacion } : {}) });
       const clave0 = `area:${ef.id}`, entro = a.turnoHecho?.[claveEntra(ef.id)];
       if (ef.area.porPies) {

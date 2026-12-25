@@ -25,6 +25,28 @@ export interface Alcance {
   area?: Area;
 }
 
+/**
+ * Las áreas que su texto dice de otra forma («in a cube 5 feet on each side», «each creature within range») y el
+ * compendio no trae: sin ellas, el conjuro no se podía apuntar en el mapa. Sin edición, la misma en las dos.
+ */
+const AREA_SUELTA: Record<string, Alcance | { 2014: Alcance; 2024?: Alcance }> = {
+  "aganazzar's scorcher": { tipo: 'personal', area: { forma: 'linea', pies: 30, ancho: 5 } },
+  'cloud of daggers': { tipo: 'distancia', pies: 60, area: { forma: 'cubo', pies: 5 } },
+  'dark star': { tipo: 'distancia', pies: 150, area: { forma: 'esfera', pies: 40 } },
+  'earth tremor': { tipo: 'personal', area: { forma: 'radio', pies: 10 } },
+  earthquake: { tipo: 'distancia', pies: 500, area: { forma: 'radio', pies: 100 } },
+  'reverse gravity': { tipo: 'distancia', pies: 100, area: { forma: 'cilindro', pies: 50, alto: 100 } },
+  sleep: { 2014: { tipo: 'distancia', pies: 90, area: { forma: 'esfera', pies: 20 } } },
+  'storm of vengeance': { 2014: { tipo: 'vista', area: { forma: 'radio', pies: 360 } }, 2024: { tipo: 'distancia', pies: 5280, area: { forma: 'radio', pies: 300 } } },
+  thunderclap: { 2014: { tipo: 'personal', area: { forma: 'radio', pies: 5 } } },
+  // Una ola de 30 pies de largo y 10 de ancho: se dibuja como un muro
+  'tidal wave': { tipo: 'distancia', pies: 120, area: { forma: 'linea', pies: 30, ancho: 10 } },
+};
+export function areaSuelta(nombre: string, ed: '2014' | '2024'): Alcance | undefined {
+  const x = AREA_SUELTA[nombre.trim().toLowerCase().replace(/[’`]/g, "'")];
+  return x && ('2014' in x ? x[ed] : x);
+}
+
 export const PIES_MILLA = 5280;
 
 const FORMAS: Record<string, FormaArea> = {

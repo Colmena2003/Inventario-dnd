@@ -56,6 +56,21 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Áreas que solo salvan una vez** (repaso general, ronda 41, sin SQL)
+- Hypnotic Pattern, Faerie Fire, Entangle, Confusion, Slow, Weird, Fear y otros (las dos ediciones) pedían otra salvación al empezar cada turno dentro de su área,
+  aunque su texto no lo dice. Ahora su área lleva `cuando: 'mano'` (`seRepite`, `areasMesa.ts`): no avisa sola, pero su icono sigue dejando «Tirar para los de
+  dentro» (sirve para hacer estallar Delayed Blast Fireball). Los conjuros caseros siguen como estaban: su texto no se puede leer.
+
+**2026-12-26 · Áreas que esperan y la explosión de Ice Knife** (repaso general, ronda 40, sin SQL)
+- Los conjuros cuyo texto solo da a quien entra o empieza (o acaba) el turno dentro no tocan a nadie al ponerlos en combate (`esperaDentro`, `areasMesa.ts`; la
+  lista, en `areaEspera.test.ts`). Fuera de combate no hay turnos: siguen tirando al lanzarlos. Las emanaciones de 2024 se quedan como estaban: su texto no
+  dice si aparecer sobre alguien es «entrar» en su casilla.
+- **Ice Knife** (las dos ediciones): 1d10 si impacta y, siempre, 2d6 de frío con salvación de DES al objetivo y a quien tenga a 5 pies (`explota`, `efectosConjuro.ts`).
+- Diez conjuros de área sin plantilla ya la tienen (`areaSuelta`, `alcances.ts`): el compendio no leía su forma de decirlo.
+- Lo que sale de quien lanza nunca le pilla a él (`AreaMesa.tsx`); los de «each creature of your choice» dejan fuera a los suyos, como Spirit Guardians
+  (`designaInafectados`). Incluir a un aliado a propósito, a mano.
+- A mano: Fire Storm y Grave Ground (sus cubos se colocan sueltos), y la explosión de Thunder Step.
+
 **2026-12-25 · Shillelagh, Grease y textos al día** (repaso general, ronda 39, sin SQL)
 - **Shillelagh** cambia el arma en la ficha y en la barra (`garroteDe`, `trucosArma.ts`): clava o bastón, 1d8 (2024: 1d10, 1d12 y 2d6 a los niveles 5, 11 y 17)
   y la característica de conjuros si es mejor que la Fuerza; la del propio truco si lo da una dote o una raza. El arma se elige sola: la de la mano principal.

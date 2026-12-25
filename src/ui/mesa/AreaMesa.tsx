@@ -11,7 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
 import type { Area } from '../../domain/alcances';
 import {
-  actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, saleDeQuienLanza, sinLosSuyos,
+  actoresEnPlantilla, areasEnEscena, asaDe, dentroDeArea, desplazar, plantillaDe, plantillaViva, sinLosSuyos,
   type AreaPuesta, type Plantilla, type Punto,
 } from '../../domain/areasMesa';
 import { casillasDe, fichaALaVista, fichaDeActor, fichasVivas } from '../../domain/fichas';
@@ -127,7 +127,8 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
       : ancla ? plantillaDe({ ...pedido.area, pies: largo }, false, ancla, p, 0) : plantillaDe({ forma: 'cuadrado', pies: 5 }, false, null, p);
     // A distancia: no más lejos que su alcance (de centro a centro, en pies)
     const fuera = !(esMuro && ancla) && !personal && !!origen && pedido.alcancePies != null && Math.hypot(p.x - origen.c.x, p.y - origen.c.y) * 5 > pedido.alcancePies + 2.5;
-    const excluir = personal && saleDeQuienLanza(pedido.area, true) ? pedido.lanzadorId : undefined;
+    // Lo que sale de uno mismo no le pilla: ni un cono ni un estallido a su alrededor (Thunderclap: «other than you»)
+    const excluir = personal ? pedido.lanzadorId : undefined;
     const todos = actoresEnPlantilla(estado, escenaId, plantilla, regla, (f) => casillasDe(estado, f), excluir);
     const ids = pedido.soloContrarios ? sinLosSuyos(estado, pedido.lanzadorId, todos) : todos;
     return { plantilla, dentro: new Set(ids), color: pedido.color ?? '#e9a64a', fuera, nombre: pedido.nombre };
