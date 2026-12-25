@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Botones que se movían al pulsarlos** (repaso general, ronda 44, sin SQL)
+- **Bandeja de dados:** «Tirar» salía al elegir el primer dado y la bandeja, anclada abajo, crecía: dos clics en el d20 daban 1d20 + 1d100. Ahora está
+  siempre, abajo del todo y pegado (`.dados-tirar`). En móvil apaisado medía 20 px de alto: su tope era un porcentaje del botón redondo, no del lienzo (`--alto`).
+- `e2e/mesa-movil.e2e.ts` daba la tira de 20 px por buena: ahora pide alto, «Tirar» a la vista y que la fila no se mueva al pulsarla.
+- **Encuentros y Criaturas:** `useBuscarCompendio` congela la lista de cada búsqueda y la traída se queda en su fila, con cuántas van; el buscador de un
+  encuentro va encima de las que ya lleva. **Despensa:** los botones de saciedad, arriba de la fila.
+- Un `title` que solo son indicaciones («Clic: añadir…») salía dos veces en su ficha (`fichaDeTitulo`).
+
 **2026-12-26 · La Mesa en el móvil y el daño que lanza el Máster** (repaso general, ronda 43, sin SQL)
 - Al Máster no le salía «Tirar el daño» sobre la barra si lanzaba por un personaje o repetía un área suya: solo en el registro. `marcarLanzado`
   (`store/ataquesPropios.ts`) apunta también conjuros, rasgos y áreas.

@@ -151,7 +151,7 @@ export function BandejaDados() {
                     <li key={tipo} className={n ? 'on' : ''}>
                       <button
                         type="button" className="dado-fila" onClick={() => sumar(tipo, 1)} onContextMenu={(e) => restar(e, tipo)}
-                        aria-label={`${tipo}: ${n}. Clic para añadir uno, clic derecho para quitarlo`} title="Clic: añadir · clic derecho: quitar"
+                        aria-label={`${tipo}: ${n}. Clic para añadir uno, clic derecho para quitarlo`}
                       >
                         <span className="dado-ic"><IconoDado tipo={tipo} /></span>
                         <span className="dado-nom">{tipo}<small>1–{CARAS[tipo]}</small></span>
@@ -178,15 +178,6 @@ export function BandejaDados() {
                 <input type="checkbox" checked={privada} onChange={(e) => setPrivada(e.target.checked)} />
                 Tirada oculta: solo la ves tú
               </label>
-
-              {hay && (
-                <div className="dados-tirar">
-                  <button type="button" className="btn pri" onClick={lanzar}>
-                    Tirar <span>{formula(seleccion, modificador)}</span>
-                  </button>
-                  <button type="button" className="ibtn" title="Quitar todos los dados" aria-label="Quitar todos los dados" onClick={limpiar}><Icono d={UI.cruz} /></button>
-                </div>
-              )}
             </>
           )}
 
@@ -208,6 +199,15 @@ export function BandejaDados() {
             <input type="checkbox" checked={ajenas} onChange={(e) => { setAjenas(e.target.checked); guardar(CLAVE_AJENAS, e.target.checked); }} />
             Ver caer los dados del resto de la party
           </label>
+          {/* Abajo y siempre en su sitio: si apareciera al elegir un dado, la bandeja crecería y el siguiente clic caería en otro */}
+          {!editando && (
+            <div className="dados-tirar">
+              <button type="button" className="btn pri" disabled={!hay} onClick={lanzar}>
+                {hay ? <>Tirar <span>{formula(seleccion, modificador)}</span></> : 'Elige los dados'}
+              </button>
+              <button type="button" className="ibtn" title="Quitar todos los dados" aria-label="Quitar todos los dados" disabled={!hay} onClick={limpiar}><Icono d={UI.cruz} /></button>
+            </div>
+          )}
         </section>
       )}
       <button

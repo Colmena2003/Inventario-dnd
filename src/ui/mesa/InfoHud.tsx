@@ -80,10 +80,12 @@ export interface FichaInfo {
  */
 export function fichaDeTitulo(texto: string): FichaInfo {
   const partes = texto.split(/\n+|\s·\s/).map((x) => x.trim()).filter(Boolean);
-  const ayuda = partes.filter((x) => /^(clic|doble clic|mayús|alt|arrástr|ctrl)/i.test(x));
+  const indicaciones = partes.filter((x) => /^(clic|doble clic|mayús|alt|arrástr|ctrl)/i.test(x));
+  // Un título que solo son indicaciones se queda como está: si no, salía dos veces
+  const ayuda = indicaciones.length < partes.length ? indicaciones : [];
   const resto = partes.filter((x) => !ayuda.includes(x));
-  let nombre = resto[0] ?? texto;
-  let descripcion = resto.slice(1).join(' · ');
+  let nombre = indicaciones.length < partes.length ? resto[0] : texto;
+  let descripcion = nombre === texto ? '' : resto.slice(1).join(' · ');
   const corte = /^(.{3,44}?)(?:\s\(|:\s)(.+)$/.exec(nombre);
   if (nombre.length > 44 && corte) { nombre = corte[1]; descripcion = [corte[2].replace(/\)$/, ''), descripcion].filter(Boolean).join(' · '); }
   return { nombre, compacta: true, tono: 'neutro', ...(descripcion ? { descripcion } : {}), ...(ayuda.length ? { ayuda: ayuda.join(' · ') } : {}) };
