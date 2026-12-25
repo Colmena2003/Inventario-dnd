@@ -1,0 +1,100 @@
+// Lo que hacen siempre los objetos mágicos oficiales, con los datos reales de las dos ediciones.
+import { describe, expect, it } from 'vitest';
+import magicos from '../data/compendio/magicos.json';
+import { danarActor } from './actor';
+import { contraObjetivo } from './apuntar';
+import type { Edicion } from './ediciones';
+import { validarEfectos } from './efectosAtaque';
+import { heroe } from './heroePrueba';
+import { ataqueDeObjeto, hoja } from './hoja';
+import { conPasivas, modsDeObjeto, NOMBRES, quitaCriticos } from './pasivasObjeto';
+import { resumenObjeto } from './resumenObjeto';
+import type { Estado, Objeto } from './tipos';
+
+type Fila = { nombre: string; version: Edicion; descripcion: string; objeto: Partial<Objeto> };
+const TODO = magicos as unknown as Fila[];
+const ARMA = { tipo: 'arma', tipoArma: 'cuerpo a cuerpo', dado: '1d8', tipoDano: 'cortante', ranuraEquipo: 'cuerpoACuerpo' } as unknown as Partial<Objeto>;
+
+function mesa(nombre: string, ed: Edicion, mas: Partial<Objeto> = {}) {
+  const e0 = heroe(ed === '2024' ? 'clase:fighter-2024' : 'clase:fighter', 5), p = e0.personajes[0];
+  const f = TODO.find((x) => x.nombre === nombre && x.version === ed)!;
+  expect(f, `${nombre} ${ed}`).toBeTruthy();
+  const o = { id: 'o1', cantidad: 1, ...f.objeto, ...mas, nombre, edicion: ed, sintonizado: true, funcionaSinEquipar: true, propietario: { tipo: 'personaje', id: p.id } } as unknown as Objeto;
+  const e = { ...e0, objetos: [o] } as Estado;
+  return { e, p, o, h: hoja(e, p), sin: hoja(e0, p) };
+}
+const ED = ['2014', '2024'] as const;
+
+describe('Objetos que se llevan puestos', () => {
+  it('todos los de la tabla están en el compendio y sus efectos valen', () => {
+    for (const n of NOMBRES) {
+      const suyos = TODO.filter((x) => x.nombre.toLowerCase().replace(/’/g, "'") === n);
+      expect(suyos.length, n).toBeGreaterThan(0);
+      for (const x of suyos) expect(validarEfectos(conPasivas({ ...x.objeto, nombre: x.nombre, edicion: x.version, tipoDano: 'cortante' }).efectosAtaque), n).toBeNull();
+    }
+  });
+
+  it.each(ED.flatMap((ed) => [['Boots of Elvenkind', ed], ['Cloak of Elvenkind', ed]] as const))('%s (%s): ventaja en Sigilo, una sola vez', (n, ed) => {
+    expect(mesa(n, ed).h.ventajas.filter((v) => v.texto === 'Sigilo')).toHaveLength(1);
+  });
+
+  it.each(ED)('Gloves of Thievery (%s): +5 en Juego de manos', (ed) => {
+    const { h, sin } = mesa('Gloves of Thievery', ed);
+    expect(h.habilidades.juegoDeManos.total - sin.habilidades.juegoDeManos.total).toBe(5);
+  });
+
+  it.each(ED)('Slippers of Spider Climbing (%s): trepa como camina, también las que ya lo tenían de nota', (ed) => {
+    const { h } = mesa('Slippers of Spider Climbing', ed);
+    expect(h.velocidad.trepar.total).toBe(h.velocidad.caminar.total);
+  });
+
+  it.each(ED)('Berserker Axe (%s): 1 PV más por nivel', (ed) => {
+    const { h, sin } = mesa('Berserker Axe', ed, ARMA);
+    expect(h.pvMax.total - sin.pvMax.total).toBe(5);
+  });
+
+  it('con el hacha encima, otra arma ataca con desventaja y ella no', () => {
+    const { e, p, o } = mesa('Berserker Axe', '2024', { ...ARMA, equipadoEn: { ranura: 'cuerpoACuerpo', indice: 0 } as never });
+    const otra = { ...o, id: 'o2', nombre: 'Longsword' } as Objeto, x = { ...e, objetos: [o, otra] };
+    expect(ataqueDeObjeto(x, p, otra)!.bono.desv?.join()).toContain('Berserker Axe');
+    expect(ataqueDeObjeto(x, p, o)!.bono.desv ?? []).toEqual([]);
+  });
+
+  it('lo que el objeto ya lleva no se repite, y lo escrito a mano manda', () => {
+    expect(modsDeObjeto({ nombre: 'Frost Brand', edicion: '2014', modificadores: [{ objetivo: 'resistencia', texto: 'fuego' }] })).toHaveLength(1);
+    expect(modsDeObjeto({ nombre: 'Gloves of Thievery', edicion: '2024', modificadores: [{ objetivo: 'hab:juegoDeManos', valor: 2 }] })).toEqual([{ objetivo: 'hab:juegoDeManos', valor: 2 }]);
+  });
+
+  it.each(ED)('Cloak of Displacement (%s): le atacan con desventaja hasta que recibe daño', (ed) => {
+    const { e, p } = mesa('Cloak of Displacement', ed);
+    const x = { ...e, encuentro: { activo: true, ronda: 1, turno: p.id, orden: [{ id: p.id }] } } as unknown as Estado;
+    expect(contraObjetivo(x, p.id, { cac: true }).desv).toContain('Cloak of Displacement');
+    expect(contraObjetivo(danarActor(x, p.id, 3).estado, p.id, { cac: true }).desv).toEqual([]);
+  });
+
+  it('la armadura de adamantina quita los críticos; el arma, no', () => {
+    expect([quitaCriticos({ nombre: 'Adamantine Armor', tipo: 'armadura' }), quitaCriticos({ nombre: 'Adamantine Weapon', tipo: 'arma' })]).toEqual([true, false]);
+  });
+});
+
+describe('Armas', () => {
+  const ataque = (n: string, ed: Edicion) => { const { e, p, o } = mesa(n, ed, ARMA); return ataqueDeObjeto(e, p, o)!; };
+
+  it.each([
+    ['Vicious Weapon', '2014', '7', 'cortante'], ['Sword of Sharpness', '2014', '14', 'cortante'], ['Sword of Sharpness', '2024', '14', 'cortante'], ['Sword of Life Stealing', '2014', '10', 'necrótico'],
+    ['Sword of Life Stealing', '2024', '15', 'necrótico'], ['Mace of Smiting', '2014', '7', 'contundente'], ['Vorpal Sword', '2014', '6d8', 'cortante'], ['Vorpal Sword', '2024', '30', 'cortante'],
+  ] as const)('%s (%s) hace %s %s más con un 20', (n, ed, formula, etiqueta) => {
+    expect(ataque(n, ed).efectos).toContainEqual(expect.objectContaining({ disparo: 'critico', formula, etiqueta }));
+  });
+
+  it.each(ED)('Giant Slayer (%s): 2d6 contra gigantes y salvación de Fuerza CD 15', (ed) => {
+    const a = ataque('Giant Slayer', ed);
+    expect(a.extras).toContainEqual(expect.objectContaining({ dado: '2d6', condicion: 'contra gigantes' }));
+    expect(a.efectos).toContainEqual(expect.objectContaining({ condicion: 'Derribado', salvacion: { car: 'fue', cd: 15 } }));
+  });
+
+  it('la ficha del objeto lo cuenta', () => {
+    const f = TODO.find((x) => x.nombre === 'Vicious Weapon' && x.version === '2014')!;
+    expect(JSON.stringify(resumenObjeto({ ...f.objeto, ...ARMA, nombre: f.nombre, edicion: '2014' }).alAtacar)).toContain('Al sacar un 20');
+  });
+});

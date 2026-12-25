@@ -6,6 +6,7 @@ import type { Caracteristica, Estado, Modificador, Objeto, ObjetivoMod, Personaj
 import type { AjusteDados } from './dados';
 import { modsVariables } from './resistenciaVariable';
 import { modsElegidosRaza, vaDeOtraVariante } from './elegirRaza';
+import { modsDeObjeto } from './pasivasObjeto';
 import { modsPasivasRaza } from './pasivasRaza';
 import { modsCaDeRaza } from './usosRaza';
 
@@ -28,7 +29,7 @@ export const activosDe = (e: Estado, pjId: string) =>
 export type ModActivo = Modificador & { origen: string; objetoId: string; nivelClase?: number };
 
 export const modsDe = (activos: Objeto[]): ModActivo[] =>
-  activos.flatMap((o) => (o.modificadores ?? []).map((m) => ({ ...m, origen: o.nombre, objetoId: o.id })));
+  activos.flatMap((o) => modsDeObjeto(o).map((m) => ({ ...m, origen: o.nombre, objetoId: o.id })));
 
 /** Modificadores de los efectos temporales; `objetoId` lleva el id del efecto con el prefijo «efecto:». */
 export const modsEfectos = (p: Pick<Personaje, 'efectos'>): ModActivo[] =>

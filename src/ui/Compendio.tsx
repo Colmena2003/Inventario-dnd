@@ -19,6 +19,7 @@ import { describirMod } from '../domain/describir';
 import { tipoAccion } from '../domain/habilidades';
 import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto, hallarConBase } from '../domain/objetosMagicos';
 import { textoDuracion } from '../domain/uso';
+import { modsDeObjeto } from '../domain/pasivasObjeto';
 import { lineasConsumible } from '../domain/consumibles';
 import { lineasPocion, pocionDe } from '../domain/pociones';
 import { caracteristicasPropias, noCumple } from '../domain/avanceNivel';
@@ -170,7 +171,7 @@ function celdas(x: EntradaCompendio): ReactNode[] {
 }
 
 const modsDe = (x: EntradaCompendio): Modificador[] => {
-  if (esObjeto(x)) return x.objeto.modificadores ?? [];
+  if (esObjeto(x)) return modsDeObjeto({ ...x.objeto, nombre: x.nombre, edicion: x.version });
   if (x.categoria === 'conjuro') return x.conjuro.efecto?.modificadores ?? [];
   return x.categoria === 'clase' || x.categoria === 'condicion' ? [] : x.modificadores;
 };

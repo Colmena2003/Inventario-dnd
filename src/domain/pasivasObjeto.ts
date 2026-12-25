@@ -1,0 +1,137 @@
+// Lo que hacen siempre los objetos mágicos oficiales y su copia de la mochila no trae, porque el importador solo encuentra lo
+// que 5etools da ya separado: la ventaja de unas botas élficas de 2014, el 20 de una espada de filo, el derribo de una
+// matagigantes… Va por su nombre en inglés, así que vale para los que ya tienen los personajes. Lo que el objeto ya lleve
+// puesto (o el Máster haya escrito a mano) manda: aquí solo se añade lo que falta. Puro.
+
+import type { Edicion } from './ediciones';
+import type { DanoExtra, EfectoAtaque, Modificador, Objeto } from './tipos';
+
+interface Pasiva {
+  mods?: Modificador[];
+  extras?: DanoExtra[];
+  /** Lo que acompaña a sus ataques: sale en la tarjeta (efectosAtaque.ts). */
+  efectos?: EfectoAtaque[];
+}
+type ObjetoLeido = Partial<Pick<Objeto, 'nombre' | 'edicion' | 'modificadores' | 'danosExtra' | 'efectosAtaque' | 'tipoDano'>>;
+
+const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
+const ventaja = (texto: string, ...aplicaA: NonNullable<Modificador['aplicaA']>): Modificador => ({ objetivo: 'ventaja', texto, ...(aplicaA.length ? { aplicaA } : {}) });
+const resiste = (...tipos: string[]): Modificador[] => tipos.map((texto) => ({ objetivo: 'resistencia', texto }));
+const FISICO = ['contundente', 'perforante', 'cortante'];
+const SIGILO = ventaja('Sigilo', 'hab:sigilo');
+const VISTA = ventaja('Percepción que dependa de la vista');
+const MAGIA = ventaja('Salvaciones contra conjuros');
+const SOLO_ESTA = nota('Maldición: desventaja en los ataques con otras armas');
+
+/** Al sacar un 20: daño fijo de más. `tipo` vacío: el del arma. */
+const al20 = (n: string, tipo: string, descripcion?: string): EfectoAtaque => ({ id: 'magico-20', nombre: 'Al sacar un 20', disparo: 'critico', tipo: 'dano', formula: n, etiqueta: tipo, ...(descripcion ? { descripcion } : {}) });
+const aviso = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], descripcion: string): EfectoAtaque => ({ id: `magico-${id}`, nombre, disparo, tipo: 'otro', descripcion });
+const salva = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], car: 'fue' | 'con' | 'sab', cd: number, alFallar: string, mas: Partial<EfectoAtaque> = {}): EfectoAtaque =>
+  ({ id: `magico-${id}`, nombre, disparo, tipo: 'salvacion', salvacion: { car, cd, alFallar }, ...mas });
+
+type Entrada = Pasiva | Partial<Record<Edicion, Pasiva>>;
+
+const TABLA: Record<string, Entrada> = {
+  // Lo que se lleva puesto
+  'boots of elvenkind': { mods: [SIGILO] },
+  'cloak of elvenkind': { mods: [SIGILO] },
+  'piwafwi (cloak of elvenkind)': { mods: [SIGILO] },
+  'piwafwi of fire resistance': { mods: [SIGILO, ...resiste('fuego')] },
+  'eyes of the eagle': { mods: [VISTA] },
+  'robe of eyes': { mods: [VISTA] },
+  'eyes of minute seeing': { mods: [ventaja('Investigación de algo a 1 pie o menos')] },
+  'gloves of thievery': {
+    2014: { mods: [{ objetivo: 'hab:juegoDeManos', valor: 5 }, nota('+5 también al forzar cerraduras')] },
+    2024: { mods: [{ objetivo: 'hab:juegoDeManos', valor: 5 }] },
+  },
+  'gloves of swimming and climbing': { mods: [{ objetivo: 'vel:trepar', texto: 'caminar' }, { objetivo: 'vel:nadar', texto: 'caminar' }, nota('+5 en Atletismo para trepar o nadar')] },
+  'cloak of displacement': { mods: [nota('Le atacan con desventaja, hasta que reciba daño (vuelve al empezar su turno)')] },
+  'belt of dwarvenkind': { 2014: { mods: [ventaja('Salvaciones contra veneno'), ventaja('Persuasión con enanos')] }, 2024: { mods: [ventaja('Salvaciones contra envenenado'), ventaja('Persuasión con enanos y duergar')] } },
+  'necklace of adaptation': { 2014: { mods: [nota('Respira en cualquier sitio, con ventaja en las salvaciones contra gases y vapores')] }, 2024: { mods: [ventaja('Salvaciones contra envenenado'), nota('Respira en cualquier sitio')] } },
+  'robe of the archmagi': { mods: [MAGIA] },
+  'ring of spell turning': { 2014: { mods: [nota('Ventaja en la salvación contra un conjuro que solo vaya a ti; con un 20, si es de nivel 7 o menos, vuelve contra quien lo lanzó')] } },
+  'ring of regeneration': { mods: [nota('Recuperas 1d6 PV cada 10 minutos si tienes al menos 1')] },
+  'periapt of health': { 2014: { mods: [nota('Inmune a las enfermedades')] } },
+  'slumbering scaled ornament': { mods: [ventaja('Salvaciones contra hechizado y asustado')] },
+  // Armaduras y escudos
+  'armor of invulnerability': { 2014: { mods: resiste(...FISICO.map((t) => `${t} de ataques no mágicos`)) }, 2024: { mods: resiste(...FISICO) } },
+  'demon armor': { mods: [{ objetivo: 'ataque:desarmado', valor: 1 }, { objetivo: 'dano:desarmado', valor: 1 }, nota('Tus golpes desarmados hacen 1d8 cortante'), nota('Maldición: desventaja al atacar a demonios y en las salvaciones contra ellos')] },
+  'shield of missile attraction': { mods: [nota('Resistencia al daño de las armas a distancia'), nota('Maldición: los ataques a distancia contra alguien a 10 pies van a ti')] },
+  // Armas
+  'frost brand': { mods: resiste('fuego') },
+  'berserker axe': { mods: [{ objetivo: 'pvNivel', valor: 1 }, SOLO_ESTA] },
+  'sword of vengeance': { mods: [SOLO_ESTA, nota('Al recibir daño en combate: salvación de Sabiduría CD 15 o atacas a quien te lo hizo')] },
+  'holy avenger': { mods: [MAGIA, nota('Tus aliados a 10 pies (30 con nivel 17 de paladín) también tienen esa ventaja')] },
+  'giant slayer': {
+    extras: [{ dado: '2d6', condicion: 'contra gigantes' }],
+    efectos: [{ id: 'magico-derriba', nombre: 'Derribar (solo gigantes)', disparo: 'impacto', tipo: 'condicion', condicion: 'Derribado', salvacion: { car: 'fue', cd: 15 } }],
+  },
+  dragonlance: { extras: [{ dado: '3d6', tipo: 'fuerza', condicion: 'contra dragones' }] },
+  'dwarven thrower': { 2014: { extras: [{ dado: '1d8', condicion: 'al lanzarlo' }] }, 2024: { extras: [{ dado: '1d8', tipo: 'fuerza', condicion: 'al lanzarlo' }] } },
+  oathbow: { mods: [nota('Contra tu enemigo jurado: ventaja y sin cobertura parcial ni desventaja por distancia. Mientras viva, desventaja con otras armas')], extras: [{ dado: '3d6', tipo: 'perforante', condicion: 'contra tu enemigo jurado' }] },
+  'mace of disruption': { efectos: [salva('destruye', 'Destruir (infernal o muerto viviente con 25 PV o menos)', 'dano', 'sab', 15, 'destruido', { salvacion: { car: 'sab', cd: 15, alFallar: 'destruido', exito: 'asustado hasta el final de tu próximo turno' } })] },
+  'mace of smiting': { mods: [nota('Contra constructos, su bono es +3')], efectos: [al20('7', 'contundente', '14 si es un constructo; si le quedan 25 PV o menos, queda destruido')] },
+  'nine lives stealer': { efectos: [salva('vidas', 'Robar la vida (menos de 100 PV)', 'critico', 'con', 15, 'muere, y la espada gasta una carga', { descripcion: 'No afecta a constructos ni a muertos vivientes' })] },
+  'sword of life stealing': {
+    2014: { efectos: [al20('10', 'necrótico', 'Ganas 10 PV temporales. No afecta a constructos ni a muertos vivientes')] },
+    2024: { efectos: [al20('15', 'necrótico', 'Ganas otros tantos PV temporales. No afecta a constructos ni a muertos vivientes')] },
+  },
+  'sword of sharpness': {
+    2014: { efectos: [al20('14', 'cortante', 'Tira otro d20: con un 20, le cortas un miembro')] },
+    2024: { efectos: [al20('14', 'cortante', 'Y gana un nivel de agotamiento')] },
+  },
+  'sword of wounding': {
+    2014: { efectos: [aviso('herida', 'Herir', 'impacto', 'Una vez por turno: 1d4 necrótico al empezar cada turno suyo; después salva Constitución CD 15 para acabarlo. Lo que pierde solo se recupera descansando')] },
+    2024: { extras: [{ dado: '2d6', tipo: 'necrótico' }], efectos: [salva('herida', 'Herida que no cierra', 'impacto', 'con', 15, 'no puede recuperar PV durante 1 hora; repite al acabar cada turno')] },
+  },
+  'vicious weapon': { 2014: { efectos: [al20('7', '')] } },
+  'vorpal sword': {
+    2014: { mods: [nota('Ignora la resistencia al daño cortante')], efectos: [{ id: 'magico-20', nombre: 'Si no pierde la cabeza', disparo: 'critico', tipo: 'dano', formula: '6d8', etiqueta: 'cortante', descripcion: 'Con un 20 le corta la cabeza. Este daño es para quien no la tiene, es inmune o tiene acciones legendarias' }] },
+    2024: { mods: [nota('Ignora la resistencia al daño cortante')], efectos: [{ ...al20('30', 'cortante', 'Con un 20 le corta la cabeza. Este daño es para quien no la tiene o es inmune'), nombre: 'Si no pierde la cabeza' }] },
+  },
+  ...Object.fromEntries(['slumbering', 'stirring', 'wakened', 'ascendant'].map((x) => [`${x} dragon's wrath weapon`, { efectos: [aviso('20', 'Al sacar un 20', 'critico', 'Quien elijas a 5 pies del objetivo recibe 5 de daño del tipo del aliento')] }])),
+};
+
+const clave = (s: string) => s.trim().toLowerCase().replace(/[’`]/g, "'");
+const de = (o: ObjetoLeido): Pasiva | null => {
+  const n = clave(o.nombre ?? ''), x = Object.hasOwn(TABLA, n) ? TABLA[n] : null;
+  return !x ? null : '2014' in x || '2024' in x ? (x as Partial<Record<Edicion, Pasiva>>)[o.edicion ?? '2014'] ?? null : (x as Pasiva);
+};
+export const NOMBRES = Object.keys(TABLA);
+
+/** «Velocidad de volar igual a la de caminar»: hasta el 2026-12-25 el importador lo dejaba como una nota que no hacía nada. */
+const VELOCIDAD = /^velocidad de (volar|vuelo|trepar|nadar|excavar) igual a la de caminar$/i;
+const alDia = (m: Modificador): Modificador => {
+  const v = m.objetivo === 'nota' ? VELOCIDAD.exec(m.texto ?? '')?.[1].toLowerCase() : undefined;
+  return v ? { objetivo: `vel:${v === 'vuelo' ? 'volar' : v}` as Modificador['objetivo'], texto: 'caminar' } : m;
+};
+const esLoMismo = (a: Modificador, b: Modificador) => a.objetivo === b.objetivo && (!['nota', 'ventaja', 'resistencia'].includes(a.objetivo) || (a.texto ?? '').toLowerCase() === (b.texto ?? '').toLowerCase());
+
+/** Sus modificadores, con los que le faltan. */
+export function modsDeObjeto(o: ObjetoLeido): Modificador[] {
+  const suyos = (o.modificadores ?? []).map(alDia);
+  return [...suyos, ...(de(o)?.mods ?? []).filter((m) => !suyos.some((x) => esLoMismo(x, m)))];
+}
+
+/** El objeto con todo lo que hace siempre: lo suyo y lo que dice su nombre. El mismo si no hay nada que añadir. */
+export function conPasivas<T extends ObjetoLeido>(o: T): T {
+  const x = de(o), mods = modsDeObjeto(o);
+  if (!x && mods.every((m, i) => m === o.modificadores?.[i])) return o;
+  const extras = (x?.extras ?? []).filter((d) => !o.danosExtra?.some((y) => y.dado === d.dado && y.condicion === d.condicion));
+  const efectos = o.efectosAtaque?.length ? [] : (x?.efectos ?? []).map((ef) => (ef.etiqueta === '' ? { ...ef, etiqueta: o.tipoDano ?? '' } : ef));
+  return {
+    ...o, ...(mods.length ? { modificadores: mods } : {}),
+    ...(extras.length ? { danosExtra: [...(o.danosExtra ?? []), ...extras] } : {}), ...(efectos.length ? { efectosAtaque: efectos } : {}),
+  };
+}
+
+/** Con esta arma encima, los ataques con cualquier otra van con desventaja (las dos hachas y espadas malditas). */
+export const pideSoloEsta = (o: Pick<Objeto, 'nombre'>) => /^(?:berserker axe|sword of vengeance)$/.test(clave(o.nombre));
+
+/** «Any critical hit against you becomes a normal hit»: la armadura de adamantina. */
+export const quitaCriticos = (o: Pick<Objeto, 'nombre' | 'tipo'>) => o.tipo === 'armadura' && /^(?:adamantine |armadura de adamantina|.* de adamantina$)/.test(clave(o.nombre));
+
+export const DESPLAZAMIENTO = 'Cloak of Displacement';
+export const esDesplazamiento = (o: Pick<Objeto, 'nombre'>) => clave(o.nombre) === 'cloak of displacement';
+/** El efecto que la apaga cuando quien la lleva recibe daño, hasta el principio de su próximo turno. */
+export const idApagada = (pjId: string) => `ef-desplazamiento-${pjId}`;

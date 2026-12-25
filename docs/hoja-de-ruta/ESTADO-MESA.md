@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25, repaso general, ronda 31: objetos mágicos que solo eran texto.** Sin SQL.
+  - De 1783 fichas, 597 no aplicaban nada. Repasadas las de los manuales, Tasha, Xanathar y Fizban con algo fijo: 40 van en `pasivasObjeto.ts`, por nombre. Lo que
+    el objeto ya lleve manda, y no se guarda nada en él.
+  - Modificadores (`modsDeObjeto`, dentro de `modsDe`), daño de más y efectos al atacar (`conPasivas`, en la hoja y en la ficha del objeto).
+  - «Velocidad de … igual a la de caminar» era una nota en 20 objetos: ahora es una velocidad.
+  - Cloak of Displacement se apaga al recibir daño en combate y vuelve al empezar el turno (`trasDano`). La armadura de adamantina, solo contra críticos de criaturas.
+  - A mano: Ring of Regeneration, Staff of Striking, Arrow of Slaying, Defender, Moonblade, el aura del Holy Avenger en los aliados, el enemigo jurado del Oathbow, y si
+    el objetivo es de los que no valen (constructo, muerto viviente).
+
 - **2026-12-25, repaso general, ronda 30: el equipo que se tira o se aplica.** Sin SQL.
   - Medido: Acid, Alchemist's Fire, Holy Water, Oil, Net y Bomb (2024), Antitoxin, Basic Poison, los venenos del DMG y los 22 pergaminos de protección no hacían nada.
   - Lo que va contra otro, en `consumibles.ts`, por nombre y edición: se lanza como un conjuro que gasta una unidad (`DatosConjuro.equipo`: no cuenta

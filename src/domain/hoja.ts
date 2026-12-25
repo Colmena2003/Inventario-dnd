@@ -1,6 +1,7 @@
 // Hoja derivada: las estadísticas del personaje con todo lo que le cambian sus objetos activos, su hambre
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
+import { conPasivas, pideSoloEsta } from './pasivasObjeto';
 import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
@@ -699,6 +700,8 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (guiado) car = guiado.golpe!.conCar!;
   const m = h.mod[car];
   const magia = magiaActiva(o);
+  // Lo que hace siempre por ser la que es: su 20, su daño contra gigantes… (pasivasObjeto.ts)
+  const suyo = magia ? conPasivas(o) : o;
   const notas: string[] = guiado ? [`${guiado.nombre}: ataca con ${ABREV_CAR[car]}`] : [];
 
   // Mano secundaria [5e]: dos armas ligeras; el daño no suma el modificador si es positivo
@@ -725,6 +728,8 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
       if (h.car[c].total < 13) bono = marcar(bono, 'desv', `Pesada con ${ABREV_CAR[c]} menor de 13`);
     } else if (h.tamano === 'pequeño' || h.tamano === 'diminuto') bono = marcar(bono, 'desv', 'Pesada en criatura Pequeña');
   }
+  const maldita = h.activos.find((x) => x.id !== o.id && x.equipadoEn && pideSoloEsta(x));
+  if (maldita) bono = marcar(bono, 'desv', `${maldita.nombre}: solo quiere que ataques con ella`);
   bono = conEstado(h, bono, car);
 
   // Estilos de combate que cambian el daño (estilosCombate.ts)
@@ -764,7 +769,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const furtivo = furtivoDe(h.p);
 
   const extras = [
-    ...(magia ? (o.danosExtra ?? []).map((x) => ({ ...x, origen: o.nombre })) : []),
+    ...(magia ? (suyo.danosExtra ?? []).map((x) => ({ ...x, origen: o.nombre })) : []),
     ...extrasActivos(h, distancia, o.id),
     // Castigo divino mejorado / Golpes radiantes: +1d8 radiante cuerpo a cuerpo (pasivasClase.ts)
     ...(distancia ? [] : danoExtraCac(h.p)),
@@ -785,7 +790,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   // [2024] Maestría con armas: su efecto en la tarjeta si ha elegido este tipo de arma (maestrias.ts)
   const prop = competente ? maestriaDeArma(h.p, o) : null;
   const efMaestria = prop ? efectoMaestria(prop, { mod: m, competencia: h.competencia.total, tipoDano: o.tipoDano }) : null;
-  const efectos = [...(o.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? []), ...golpesCaseros(h.p, h.mod, distancia), ...delTruco.flatMap((x) => x.golpe!.efectos ?? [])];
+  const efectos = [...(suyo.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? []), ...golpesCaseros(h.p, h.mod, distancia), ...delTruco.flatMap((x) => x.golpe!.efectos ?? [])];
   if (prop) notas.push(`Maestría: ${prop}`);
 
   const elfica = precisionElfica(h.p, car);

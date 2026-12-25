@@ -71,7 +71,7 @@ export function danoMagico(e: Estado, entradaId?: string, vueltas = 0): boolean 
   if (!entradaId || vueltas > 5) return false;
   const x = (e.registro ?? []).find((r) => r.id === entradaId);
   if (!x) return false;
-  if (x.tipo === 'lanzamiento') return true;
+  if (x.tipo === 'lanzamiento') return !x.lanzamiento.equipo;
   if (x.tipo !== 'tirada') return false;
   const id = x.ataque?.objetoId ?? x.objetoId;
   const o = id ? e.objetos.find((y) => y.id === id) : undefined;
