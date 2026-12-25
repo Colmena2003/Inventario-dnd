@@ -10,6 +10,7 @@ import type { Afiliacion } from '../domain/hudMesa';
 import { vidaDelToken, type ModoVida } from '../domain/vidaToken';
 import { estadoVida } from './vidaCombate';
 import { useImagen } from './Imagen';
+import { iniciales } from './piezas';
 
 export interface PropsToken {
   nombre: string;
@@ -53,7 +54,6 @@ export interface PropsToken {
   className?: string;
 }
 
-const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
 export function Token({ nombre, token: imagen, color, tam = 64, ancho, alto, llena, giro, pv, max, temp = 0, modoVida, ca, sinEscudo, bando = 'aliado', turno, caido, muerte, seleccionado, actorId, marca, className = '' }: PropsToken) {
   // Si su imagen no se puede bajar, el disco con la inicial, como si no la tuviera

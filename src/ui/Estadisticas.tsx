@@ -156,7 +156,7 @@ function Panel({ titulo, ayuda, className = '', children }: { titulo: string; ay
 function Resumen({ hojas, onElegir }: { hojas: Hoja[]; onElegir: (id: string) => void }) {
   return (
     <div className="est-resumen">
-      <div className="est-tarjetas" style={{ gridTemplateColumns: `repeat(${Math.max(hojas.length, 2)}, minmax(0, 1fr))` }}>
+      <div className={`est-tarjetas ${hojas.length > 5 ? 'muchos' : ''}`} style={{ gridTemplateColumns: `repeat(${Math.max(hojas.length, 2)}, minmax(0, 1fr))` }}>
         {hojas.map((x) => <Tarjeta key={x.p.id} h={x} onElegir={() => onElegir(x.p.id)} />)}
       </div>
       <div className="est-graficos">

@@ -35,6 +35,10 @@
 .est-ini img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .est-nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .est-nombre b { font: 600 21px var(--f-titulo); color: var(--t-eedcb0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Con seis o más, el escudo de la CA dejaba el nombre en tres letras: letra menor y sin el retrato */
+.est-tarjetas.muchos .est-ini { display: none; }
+.est-tarjetas.muchos .est-tarjeta { padding: 16px 14px; }
+.est-tarjetas.muchos .est-nombre b { font-size: 18px; }
 .est-nombre > span { font: 15px var(--f-datos); color: var(--texto-2); }
 .est-ca { width: 56px; height: 62px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--t-b89a55); border-radius: 4px 4px 24px 24px; background: var(--t-0f0c0a); }
 .est-ca > span { font: 600 12px var(--f-titulo); color: var(--texto-2); }
@@ -62,8 +66,8 @@
 .hex-eje { font: 600 17px var(--f-titulo); fill: var(--t-d8c38f); letter-spacing: .06em; }
 .hex-max { font: 13px var(--f-datos); fill: var(--t-8a7f6c); }
 .hex-ref { font: 12px var(--f-datos); fill: var(--t-6b5631); }
-.est-leyenda-hex { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.est-leyenda-hex .leg { width: 100%; height: auto; padding: 8px 12px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--t-3e321f); background: var(--t-0e0b09); cursor: pointer; text-align: left; color: var(--texto); }
+.est-leyenda-hex { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
+.est-leyenda-hex .leg { width: 100%; height: auto; padding: 5px 12px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--t-3e321f); background: var(--t-0e0b09); cursor: pointer; text-align: left; color: var(--texto); }
 .est-leyenda-hex .leg:hover { border-color: var(--t-6b5631); }
 .est-leyenda-hex .leg.off { opacity: .4; }
 .est-leyenda-hex .leg > span:last-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; }

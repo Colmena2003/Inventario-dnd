@@ -41,6 +41,7 @@ import type { VistaEscena } from '../../tablero/vista';
 import { pendientesPara as salvacionesQueEsperan, textoPendiente } from '../../domain/salvacionesPendientes';
 import { BotonPendiente } from '../SalvarPendiente';
 import { callarAtajo } from './teclasMesa';
+import { MasAlLado } from '../MasAlLado';
 
 const CLAVE_SEGUIR = 'cofre:mesa:seguir-turno';
 const RELOJES = [30, 60, 120, 180, 300];
@@ -358,6 +359,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
           );
         })}
       </ol>
+      <MasAlLado fila={lista} quienes="en la iniciativa" />
       {esDm && (
         <div className="ini-mando" role="group" aria-label="Mandos del Máster">
           {reorden ? (

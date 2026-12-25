@@ -25,6 +25,7 @@ import { useLienzo } from './lienzo';
 import { TiroAtaque, TiroDano } from './TirarArma';
 import { DanoCorto } from './danoBg3';
 import { VidaColumna } from './Vida';
+import { MasAlLado } from './MasAlLado';
 
 // ── Pantalla ───────────────────────────────────────────────────────
 
@@ -98,7 +99,12 @@ function FilaPjs({ ancho, children }: { ancho: number; children: ReactNode }) {
     el.addEventListener('wheel', rueda, { passive: false });
     return () => el.removeEventListener('wheel', rueda);
   }, []);
-  return <div ref={ref} className="grupal-pjs" style={{ width: ancho }}>{children}</div>;
+  return (
+    <div className="grupal-fila">
+      <div ref={ref} className="grupal-pjs" style={{ width: ancho }}>{children}</div>
+      <MasAlLado fila={ref} quienes="personajes a la derecha" />
+    </div>
+  );
 }
 
 // ── Columna de personaje ──────────────────────────────────────────

@@ -96,6 +96,18 @@
    alijo, sin taparlo. La barra va abajo, fina, en el hueco que queda bajo las columnas. */
 .grupal-pjs { flex: none; display: flex; gap: 16px; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; scrollbar-width: thin; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
 .grupal-pjs > .columna { flex: none; }
+.grupal-fila { position: relative; flex: none; }
+/* «+2 ›»: cuántos quedan fuera a la derecha de una fila que se desplaza (ui/MasAlLado.tsx) */
+.mas-lado {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px; cursor: pointer;
+  color: var(--t-f6ead0); background: linear-gradient(180deg, #2c2116, #110c08); border: 1px solid var(--t-b89a55); border-radius: var(--corte); corner-shape: bevel;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .7);
+}
+.mas-lado b { font: 700 16px var(--f-datos); }
+.mas-lado i { font: normal 700 20px/1 var(--f-texto); }
+.mas-lado:hover, .mas-lado:focus-visible { border-color: var(--oro-claro); color: #fff1c8; }
+.grupal-fila > .mas-lado { position: absolute; right: -6px; top: 36%; z-index: 3; }
+.ini-lista + .mas-lado { align-self: center; }
 .marco-drop { position: absolute; inset: -1px; pointer-events: none; z-index: 2; border: 2px solid var(--c); box-shadow: inset 0 0 30px var(--g); }
 .marco-drop.fuerte { box-shadow: inset 0 0 60px var(--g2), 0 0 26px var(--g); }
 .marco-drop.ok { --c: var(--ok); --g: rgba(115, 226, 129, .16); --g2: rgba(115, 226, 129, .28); }
@@ -109,7 +121,7 @@
 .insignia.mal { color: #ffd6d3; background: #2b0e0d; border: 1px solid var(--no); box-shadow: 0 8px 20px rgba(0, 0, 0, .7); }
 
 /* Los dos lados crecen igual: el nombre queda centrado en la columna y usa lo que no ocupe el oro */
-.col-cab { display: grid; grid-template-columns: minmax(56px, 1fr) minmax(0, max-content) minmax(56px, 1fr); align-items: center; gap: 6px; height: 40px; padding: 0 6px; }
+.col-cab { display: grid; grid-template-columns: minmax(28px, 1fr) minmax(0, max-content) minmax(max-content, 1fr); align-items: center; gap: 6px; height: 40px; padding: 0 6px; }
 .col-cab h2 { margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 600 19px var(--f-titulo); letter-spacing: .02em; color: var(--t-eedcb0); text-shadow: 0 0 12px rgb(from var(--t-e2c27a) r g b / .25); }
 .oro { display: flex; align-items: center; justify-content: flex-end; gap: 5px; font: 500 16px var(--f-datos); color: #e8c46c; }
 .oro svg { color: #e8c46c; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
