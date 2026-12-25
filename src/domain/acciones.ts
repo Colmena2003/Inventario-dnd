@@ -61,7 +61,7 @@ import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
 import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
-import { apuntarConjuroTurno, conjuroTurnoDe, cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, darAtaques, type ConArma, type Recurso } from './economia';
+import { apuntarConjuroTurno, conjuroTurnoDe, cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, darAtaques, hacerComunes, type ConArma, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
 import { cogerMonedas, motivoAlcance, soltarMonedas, type SitioMapa } from './cosasMapa';
 import { borrarDocumento, guardarDocumento, motivoBorrarDocumento, motivoDocumento, validarDocumento } from './diario';
@@ -884,7 +884,7 @@ function reducir(e: Estado, a: Accion): Estado {
       const conSuAtaque0 = esTrucoDeArma(plan.nombre, edicionDeActor(e, plan.lanzadorId)) ? darAtaques(x, plan.lanzadorId, 1) : x;
       // Queda apuntado para los conjuros que lance después en este turno (Hechizo acelerado, acción adicional de 2014)
       const conSuAtaque = apuntarLanzado(e, conSuAtaque0, plan, !a.sinGasto);
-      const sinSuyos = acabarAl(conSuAtaque, plan.lanzadorId, 'lanzar');
+      const sinSuyos = acabarAl(plan.corre ? hacerComunes(conSuAtaque, plan.lanzadorId, ['correr']) : conSuAtaque, plan.lanzadorId, 'lanzar', plan.id);
       const conTarjeta = a.entrada ? anotar(sinSuyos, a.entrada) : sinSuyos;
       const records = plan.dados.reduce((rec, t) => sumarTirada(rec, t, { rasgo: plan.nombre }), sumarUso(conTarjeta.records, plan.lanzadorId, 'rasgo', plan.nombre));
       return { ...conTarjeta, records };

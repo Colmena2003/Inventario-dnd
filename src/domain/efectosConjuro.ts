@@ -31,7 +31,7 @@ export interface Deja {
   /** Repite la salvación; `car`, si es otra que la del conjuro. */
   repite?: Omit<SalvacionRepetida, 'car' | 'cd'> & { car?: Caracteristica };
   alDano?: 'acaba' | 'salva';
-  acabaAl?: 'atacar';
+  acabaAl?: EfectoTemporal['acabaAl'];
   porTurno?: EfectoTemporal['porTurno'];
   rompe?: true;
   /** Muere sin más (Palabra de poder: matar). */
@@ -126,6 +126,12 @@ export interface ReglaConjuro {
   tiradas?: TiradaHab[];
   /** Acaba con los conjuros que lleva el objetivo, o con sus maldiciones (disipar.ts). */
   disipa?: 'conjuros' | 'maldiciones';
+  /** Lo que lleva puesto quien recibe su mejora, además de su efecto: el estado (que se va con él) y si se acaba al atacar o al lanzar. */
+  lleva?: { condiciones?: string[]; acabaAl?: EfectoTemporal['acabaAl'] };
+  /** Lo que deja en quien lo lanza con su propio efecto, que puede acabar antes que el conjuro (la invisibilidad de Mislead). */
+  aparte?: { nombre: string; deja: Deja };
+  /** Quien lo lanza corre en el acto (Expeditious Retreat). */
+  corre?: true;
   /** Lo demás del conjuro que hay que cambiar: a quién va, el efecto que deja en quien lo lanza. */
   conjuro?: Partial<DatosConjuro>;
   /** Lo que queda por hacer a mano, en lugar de lo que decía el compendio; `null`, nada. */
@@ -294,6 +300,16 @@ const TABLA: Record<string, Entrada> = {
     queda: 'Describe la ilusión (10 pies como mucho). Si puede hacer daño, su botón lo tira una vez en cada turno tuyo',
   },
   'prismatic spray': { 2014: { tiradas: [dano('10d6', 'según el rayo')], rayos: RAYOS, queda: null }, 2024: { tiradas: [dano('12d6', 'según el rayo')], rayos: RAYOS, queda: null } },
+  // La invisibilidad: el estado de verdad. La mayor aguanta los ataques; las otras acaban al atacar o al lanzar un conjuro
+  invisibility: { lleva: { condiciones: ['Invisible'], acabaAl: 'atacar-o-lanzar' }, queda: null },
+  'greater invisibility': { conjuro: aliados('Greater Invisibility', 60, 1, [nota('Invisible: atacar no la rompe')]), lleva: { condiciones: ['Invisible'] }, queda: null },
+  mislead: {
+    conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Mislead', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [nota('Un doble ilusorio actúa por ti: con tu acción lo mueves hasta el doble de tu velocidad, y ves y oyes a través de él')] } },
+    aparte: { nombre: 'Invisible (Mislead)', deja: { condiciones: ['Invisible'], acabaAl: 'atacar-o-lanzar' } }, queda: null,
+  },
+  'feign death': { conjuro: aliados('Feign Death', 3600, 1, [PARADO, ...TIPOS.filter((t) => t !== 'psíquico').map((t) => defensa('resistencia', t)), nota('Parece muerto')]), lleva: { condiciones: ['Cegado', 'Incapacitado'] }, queda: null },
+  'time stop': { tiradas: [{ tipo: 'otra', formula: '1d4+1', etiqueta: 'turnos seguidos' }], queda: 'Juega esos turnos seguidos: el tuyo no pasa hasta acabarlos. Termina si afectas a otra criatura o a lo que lleva' },
+  'expeditious retreat': { corre: true, queda: null },
   // Sin salvación: sale con su acción, y al acabar vuelve a su sitio
   maze: {
     2014: { falla: { fuera: true, nota: 'En un laberinto, fuera de este plano', descubre: ['int'] }, queda: null },

@@ -445,8 +445,29 @@ export function quitarEfectosSi(e: Estado, si: (p: { id: string }, ef: EfectoTem
 }
 
 /** Lo que acaba al atacar o al lanzar un conjuro (Puntería firme, la invisibilidad de un rasgo): `acabaAl`. */
-export const acabarAl = (e: Estado, id: string | undefined, que: 'atacar' | 'lanzar'): Estado =>
-  quitarEfectosSi(e, (q, ef) => q.id === id && (ef.acabaAl === 'atacar-o-lanzar' || (ef.acabaAl === 'atacar' && que === 'atacar')));
+export function acabarAl(e: Estado, id: string | undefined, que: 'atacar' | 'lanzar', salvo?: string): Estado {
+  // `salvo`: el conjuro que se acaba de lanzar no acaba consigo mismo (Invisibility sobre uno mismo)
+  const toca = (q: { id: string }, ef: EfectoTemporal) => q.id === id && !(salvo && deLanzamiento(ef, salvo))
+    && (ef.acabaAl === 'atacar-o-lanzar' || (ef.acabaAl === 'atacar' && que === 'atacar'));
+  const actores = (x: Estado) => [...x.personajes, ...(x.instancias ?? [])];
+  const suyos = (actores(e).find((x) => x.id === id)?.efectos ?? []).filter((ef) => toca({ id: id! }, ef) && ef.concentracion && ef.lanzamientoId && ef.lanzadorId);
+  let r = quitarEfectosSi(e, toca);
+  // [5e] «The spell ends for a target that attacks or casts a spell»: solo para él. Si no le queda a nadie, quien lo lanzó deja
+  // de concentrarse; si le queda a otro, sigue
+  for (const ef of suyos) {
+    const quedan = actores(r).flatMap((x) => (x.efectos ?? []).filter((y) => y.lanzamientoId === ef.lanzamientoId).map((y) => ({ de: x.id, y })));
+    if (quedan.every(({ y }) => soloMarca(y))) r = quitarEfectosSi(r, (_q, y) => y.lanzamientoId === ef.lanzamientoId);
+    else if (ef.lanzadorId === id && !quedan.some((x) => x.de === id)) {
+      const { acabaAl: _a, ...marca } = ef;
+      r = aplicarEfecto(r, [id!], { ...marca, modificadores: [{ objetivo: 'nota', texto: `Concentrado en ${ef.nombre}` }] });
+    }
+  }
+  return r;
+}
+/** El efecto que solo dice que se concentra en un conjuro que lleva otro. */
+const soloMarca = (ef: EfectoTemporal) => ef.modificadores.length === 1 && /^Concentrado en /.test(ef.modificadores[0].texto ?? '');
+/** Es de ese lanzamiento, o de una parte suya que va aparte (la invisibilidad de Mislead). */
+const deLanzamiento = (ef: EfectoTemporal, lanzamientoId: string) => ef.lanzamientoId === lanzamientoId || !!ef.lanzamientoId?.startsWith(`${lanzamientoId}-`);
 
 /** Tras quitarle efectos a un actor, las condiciones que pusieron sus lanzamientos se van con ellos. */
 function conSusCondiciones<T extends { efectos?: EfectoTemporal[]; condiciones: string[]; detalleCondiciones?: Record<string, DetalleCondicion> }>(antes: T, despues: T): T {
@@ -469,7 +490,7 @@ export function sinCondicionesDe<T extends { condiciones: string[]; detalleCondi
 export function quitarEfecto(e: Estado, personajeId: string, efectoId: string): Estado {
   const ef = [...e.personajes, ...(e.instancias ?? [])].find((p) => p.id === personajeId)?.efectos?.find((x) => x.id === efectoId);
   const enTodos = ef?.concentracion && ef.lanzamientoId && ef.lanzadorId === personajeId ? ef.lanzamientoId : null;
-  return quitarEfectosSi(e, (p, x) => (p.id === personajeId && x.id === efectoId) || (!!enTodos && x.lanzamientoId === enTodos));
+  return quitarEfectosSi(e, (p, x) => (p.id === personajeId && x.id === efectoId) || (!!enTodos && deLanzamiento(x, enTodos)));
 }
 
 /**

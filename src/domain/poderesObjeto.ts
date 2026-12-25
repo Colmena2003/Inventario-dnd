@@ -10,15 +10,17 @@ import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import type { Estado, HabilidadObjeto, Objeto, Personaje } from './tipos';
 import { cambiarCondicionesActor, danarActor } from './actor';
 import { fijarPvTemporales } from './personajes';
+import { efectoInvisible, invisibilidadDe, ponerInvisible } from './invisibles';
 import { norm } from './texto';
 import { aplicarEfecto, aplicarUso, textoDuracion, type PlanUso } from './uso';
 
 /** El objeto y la habilidad de ese id de rasgo, si aún le hace efecto a ese personaje. */
-export function poderDe(e: Estado, pjId: string, id: string): { o: Objeto; h: HabilidadObjeto } | undefined {
+export function poderDe(e: Estado, pjId: string, id: string): { o: Objeto; h: HabilidadObjeto; /** Lo vuelve invisible (invisibles.ts). */ invisible?: true } | undefined {
   const ref = deIdHabilidadObjeto(id);
   const o = ref ? activosDe(e, pjId).find((x) => x.id === ref.objetoId) : undefined;
   const h = o?.habilidades?.find((x) => x.id === ref!.habId);
-  return o && h ? { o, h } : undefined;
+  const invisible = h && !h.alUsar ? invisibilidadDe(h.descripcion) : null;
+  return o && h ? { o, h: invisible ? { ...h, alUsar: efectoInvisible(h.nombre, invisible) } : h, ...(invisible ? { invisible: true as const } : {}) } : undefined;
 }
 
 /** El espacio gastado que devuelve: el del pacto si llega (Rod of the Pact Keeper) o el más alto hasta ese nivel. */
@@ -45,7 +47,10 @@ export function usarPoderObjeto(e: Estado, pjId: string, id: string, delta: numb
   let r = usarHabilidadObjeto(e, pjId, id, delta);
   if (vuelve) r = vuelve.pacto ? gastarPacto(r, pjId, -1) : gastarEspacio(r, pjId, vuelve.nivel, -1);
   // El id sale del objeto: repetir el cambio al sincronizar deja lo mismo
-  if (h.alUsar) r = aplicarEfecto(r, [pjId], { ...h.alUsar, id: `ef:${id}`, origen: o.nombre, ...(h.iconoUrl ?? o.imagenUrl ? { iconoUrl: h.iconoUrl ?? o.imagenUrl } : {}) });
+  if (h.alUsar) {
+    const efecto = { ...h.alUsar, id: `ef:${id}`, origen: o.nombre, ...(h.iconoUrl ?? o.imagenUrl ? { iconoUrl: h.iconoUrl ?? o.imagenUrl } : {}) };
+    r = poder.invisible ? ponerInvisible(r, pjId, efecto) : aplicarEfecto(r, [pjId], efecto);
+  }
   if (h.paraSiempre?.length) {
     r = {
       ...r,

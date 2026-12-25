@@ -409,6 +409,8 @@ export interface PlanLanzamiento {
   condiciones?: { actorId: string; condiciones: string[]; salvacion?: { car: Caracteristica; cd: number; cuando: 'fin' } }[];
   /** Lo que deja en cada uno según su salvación (efectosConjuro.ts), en los que ya la han tirado. */
   consecuencias?: { actorId: string; consecuencia: Consecuencia }[];
+  /** Quien lo lanza corre en el acto (Expeditious Retreat). */
+  corre?: true;
   /** Aliados a 0 PV que quedan estables (Spare the Dying). */
   estabilizar?: string[];
   /** Dados que salen a la mesa antes de aplicar nada. */
@@ -942,6 +944,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       // Heroísmo: los vuelve a ganar al empezar cada turno
       const cada = c.efecto.pvTemporales?.cadaTurno && plan.temporales.find((x) => x.personajeId === id)?.n;
       if (cada) efecto.porTurno = { momento: 'inicio', formula: String(cada), temporales: true };
+      if (regla?.lleva?.acabaAl) efecto.acabaAl = regla.lleva.acabaAl;
+      if (regla?.lleva?.condiciones) (plan.condiciones ??= []).push({ actorId: id, condiciones: regla.lleva.condiciones });
       plan.efectos.push({ personajeId: id, efecto, ...(c.efecto.subePvActual ? { subePv: true } : {}) });
       const q = e.personajes.find((x) => x.id === id);
       const previo = actorDe(e, id)?.efectos.find((x) => x.nombre === efecto.nombre);
@@ -970,6 +974,12 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       anotarCambio(id, `Bajo ${h.nombre}`);
     }
   }
+  if (regla?.aparte) {
+    const consecuencia = consecuenciaDe(regla.aparte.deja, { ...z, nombre: regla.aparte.nombre, lanzamientoId: `${lanzamientoId}-aparte` }, `ef-${lanzamientoId}-${p.id}-aparte`);
+    (plan.consecuencias ??= []).push({ actorId: p.id, consecuencia });
+    for (const x of consecuencia.cambios ?? []) anotarCambio(p.id, x);
+  }
+  if (regla?.corre) { plan.corre = true; anotarCambio(p.id, 'Corre: este turno se mueve otra vez su velocidad'); }
   // Sin efecto en quien lo lanza, su concentración también tiene que verse y poder acabarse
   if (c.concentracion && !plan.efectos.some((x) => x.personajeId === p.id)) {
     plan.efectos.push({

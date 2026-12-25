@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-26 · Ronda 63 del repaso: la invisibilidad no hacía nada** (`claude/project-thread-q8ut4l`). `Invisibility`, `Greater Invisibility` y
+  `Mislead` solo dejaban una nota. Ahora ponen el estado, atado al conjuro (`lleva` y `aparte` en `efectosConjuro.ts`), y `acabarAl` (`uso.ts`)
+  lo quita solo a quien ataca o lanza; si era el último, acaba la concentración. `invisibles.ts` lee la de las criaturas y los objetos; la que
+  5etools apunta como rasgo («casts Invisibility on itself») pasa a acción en `plantilla.ts`, y el acechador invisible nace con ella. `dobles.ts`:
+  Mirror Image ante el ataque de una criatura. También Expeditious Retreat, Blade Ward 2024, Feign Death y el 1d4+1 de Time Stop.
+  A mano: Mirror Image y Blade Ward cuando ataca un personaje, Cloak of Invisibility 2014 (cuenta minutos), quitarse el anillo, el plano etéreo de
+  Blink, los ataques de Swift Quiver. Sin SQL.
+
 - **2026-12-25 · Ronda 62: Dispel Magic, Remove Curse y rasgos que solo dejaban texto.** `disipar.ts`: los dos conjuros gastaban el espacio y no hacían nada. Ahora se marca a uno y se acaban los conjuros que lleva
   (`conjurosSobre`): solos hasta el nivel 3 o el del espacio, y los demás con su prueba contra 10 + nivel. Solo en él: a los demás les sigue. El nivel sale de la tarjeta del registro o de la ficha de quien lo
   lanzó; si no se sabe, se dice. La prueba usa la hoja (`pruebaDeConjuro`), también en Counterspell 2014, con Improved Abjuration y Spell Breaker. `nivelEfectivo.ts`: Split Enchantment y Empowered
