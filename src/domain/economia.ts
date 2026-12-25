@@ -23,7 +23,7 @@ import { costeDeRasgo, sustituyeAtaque } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
 import { atacaTras, ataquesPorConjuro } from './magiaDeGuerra';
 import { ATAQUE_COMUN, ataquesDeFicha, cabeEnMultiataque, quedaPorHacer, recetaMultiataque, type RecetaMultiataque } from './multiataque';
-import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod, OtroAtaque } from './tipos';
+import type { ConjuroTurno, Economia, Estado, HabilidadPj, Objeto, ObjetivoMod, OtroAtaque } from './tipos';
 import { norm } from './texto';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
@@ -173,6 +173,42 @@ export function concederRecurso(e: Estado, id: string, r: RecursoTurno, n: numbe
     const { extra: _e, ...resto } = x;
     return Object.keys(extra).length ? { ...resto, extra } : resto;
   });
+}
+
+// ── Conjuros en el mismo turno ──────────────────────────────────────
+
+const suTurno = (e: Estado, id: string) => enTurnoDeCombate(e, id) && e.encuentro?.turno === id && e.personajes.some((p) => p.id === id);
+
+/** Cómo cuenta un conjuro para el turno: con su tiempo de lanzamiento, o con la adicional si va acelerado. */
+export function conjuroTurnoDe(h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>>, nivel: number, acelerado: boolean): ConjuroTurno {
+  const t = acelerado ? 'adicional' : tipoAccion(costeDeRasgo(h));
+  return { nivel, ...(t === 'accion' ? { accion: true as const } : {}), ...(t === 'adicional' ? { adicional: true as const } : {}), ...(acelerado ? { acelerado: true as const } : {}) };
+}
+
+/** Los que lleva lanzados en este turno suyo (fuera de su turno no se lleva la cuenta). */
+export const conjurosDelTurno = (e: Estado, id: string): ConjuroTurno[] => (suTurno(e, id) ? economiaDe(e, id).conjuros ?? [] : []);
+
+/** Apunta un conjuro lanzado en su turno. */
+export const apuntarConjuroTurno = (e: Estado, id: string, c: ConjuroTurno): Estado =>
+  (suTurno(e, id) ? fijar(e, id, (x) => ({ ...x, conjuros: [...(x.conjuros ?? []), c] })) : e);
+
+/**
+ * Por qué no puede lanzar ese conjuro tras los que ya lleva este turno, o null.
+ * [2014] PHB, Casting Time, Bonus Action: «You can't cast another spell during the same turn, except for a cantrip with a casting
+ * time of 1 action» (en cualquier orden). [2024] Quickened Spell: «You can't modify a spell in this way if you've already cast a
+ * level 1+ spell on this turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way.»
+ */
+export function motivoConjuroEnTurno(previos: readonly ConjuroTurno[], nuevo: ConjuroTurno, ed: '2014' | '2024'): string | null {
+  if (!previos.length) return null;
+  if (ed === '2024') {
+    if (nuevo.acelerado && previos.some((x) => x.nivel > 0)) return 'Hechizo acelerado: ya has lanzado un conjuro de nivel 1 o más este turno';
+    if (nuevo.nivel > 0 && previos.some((x) => x.acelerado)) return 'Tras un Hechizo acelerado, este turno solo puedes lanzar trucos';
+    return null;
+  }
+  const trucoDeAccion = (x: ConjuroTurno) => x.nivel === 0 && !!x.accion;
+  if (previos.some((x) => x.adicional) && !trucoDeAccion(nuevo)) return 'Ya has lanzado un conjuro con la acción adicional: este turno solo te queda un truco de 1 acción';
+  if (nuevo.adicional && !previos.every(trucoDeAccion)) return 'Con la acción adicional solo puedes lanzar un conjuro si lo demás de este turno son trucos de 1 acción';
+  return null;
 }
 
 /** Ya ha usado este turno la metamagia sin puntos (Arcane Apotheosis). */

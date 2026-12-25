@@ -13,8 +13,10 @@ import { conPuntos, HECHICERO, nivelClase, PUNTOS_HECHICERIA, type UsoAtajo } fr
 import { normalizar } from './actor';
 import { costeMetamagia, esMetamagia } from './disparosArcanos';
 import { edicionPj } from './ediciones';
-import { enTurnoDeCombate } from './economia';
+import { conjurosDelTurno, enTurnoDeCombate, motivoConjuroEnTurno } from './economia';
+import { tipoAccion } from './habilidades';
 import { hoja } from './hoja';
+import { maximoObjetivos, objetivosDe } from './lanzamiento';
 import type { Duracion, Estado, HabilidadPj, Personaje } from './tipos';
 import { nivelTotal } from './reglas';
 
@@ -62,6 +64,18 @@ export function puntosHechiceria(p: Personaje, n = 0) {
 const tiradas = (h: HabilidadPj) => h.tiradas ?? [];
 const transmutable = (t?: string) => !!t && TIPOS_TRANSMUTABLES.some((x) => normalizar(t).includes(normalizar(x)));
 
+/**
+ * ¿Vale el Hechizo gemelo con ese espacio? [2024] «a spell … that can be cast with a higher-level spell slot to target an
+ * additional creature» (sube su nivel efectivo en 1: hasta el 9). [2014] «must be incapable of targeting more than one creature at
+ * the spell's current level»: Hold Person a nivel 3 ya no, ni Eldritch Blast con más de un haz.
+ */
+export function gemeloVale(h: HabilidadPj, nivelEspacio: number, ed: '2014' | '2024', nivelPj: number): boolean {
+  const o = objetivosDe(h), c = h.conjuro;
+  if (!c || o.tipo === 'yo' || o.tipo === 'punto') return false;
+  if (ed === '2024') return c.nivel > 0 && nivelEspacio < 9 && ((o.escala?.suma ?? 0) > 0);
+  return maximoObjetivos(h, Math.max(nivelEspacio, c.nivel), nivelPj) === 1;
+}
+
 /** Las opciones de metamagia que conoce y valen para lanzar ese conjuro (sin mirar si le llegan los puntos). */
 export function metamagiasPara(e: Estado, p: Personaje, hechizo: HabilidadPj, nivelConjuro: number): OpcionMetamagia[] {
   if (!puntosHechiceria(p) || hechizo.conjuro?.equipo) return [];
@@ -76,12 +90,12 @@ export function metamagiasPara(e: Estado, p: Personaje, hechizo: HabilidadPj, ni
     potenciado: tiradas(hechizo).some((t) => t.tipo === 'dano'),
     extendido: dur?.tipo === 'tiempo',
     intensificado: salv,
-    acelerado: /^(1 )?acci[oó]n$|^action$/i.test((hechizo.coste ?? '').trim()),
+    // «a casting time of 1 action»: también los de nivel («Acción · Nivel 2»)
+    acelerado: tipoAccion(hechizo.coste) === 'accion' && !motivoConjuroEnTurno(conjurosDelTurno(e, p.id), { nivel: c?.nivel ? nivelConjuro : 0, adicional: true, acelerado: true }, ed),
     buscador: false,
     sutil: true,
     transmutado: tiradas(hechizo).some((t) => t.tipo === 'dano' && transmutable(t.etiqueta)),
-    // [2014] «must be incapable of targeting more than one creature at the spell's current level»: Eldritch Blast, desde el nivel 5, no
-    gemelo: (c?.objetivos?.base ?? 1) === 1 && !(c?.ataques?.porTramo && nivelTotal(p) >= 5) && c?.objetivos?.tipo !== 'yo' && c?.objetivos?.tipo !== 'punto',
+    gemelo: gemeloVale(hechizo, nivelConjuro, ed, nivelTotal(p)),
   };
   const titulo: Record<IdMetamagia, string> = {
     cuidadoso: `Hasta ${car} de la party superan la salvación solos${ed === '2024' ? ' (y sin daño si era mitad)' : ''}`,
