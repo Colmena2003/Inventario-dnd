@@ -13,6 +13,7 @@ import { rangoFormula } from './insignias';
 import { conSigno } from './reglas';
 import type { AtaqueArma } from './hoja';
 import type { ConjuroDeObjeto, EfectoAtaque, HabilidadObjeto, Modificador, Objeto, ObjetivoMod } from './tipos';
+import { lineasPocion, pocionDe } from './pociones';
 import { textoDuracion } from './uso';
 
 export interface ParteDanoResumen { formula: string; tipo?: string }
@@ -56,7 +57,7 @@ export interface ResumenObjeto {
   conjuros: { nombre: string; detalle: string; c: ConjuroDeObjeto }[];
   espaciosExtra?: string;
   habilidades: HabilidadObjeto[];
-  alUsar?: { tirada?: string; efecto?: { nombre: string; duracion: string; lineas: string[] } };
+  alUsar?: { tirada?: string; efecto?: { nombre: string; duracion: string; lineas: string[] }; /** Lo demás que hace una poción oficial (pociones.ts). */ mas?: string[] };
   cargas?: { n: number; max: number; recarga?: string };
 }
 
@@ -185,10 +186,12 @@ export function resumenObjeto(o: Partial<Objeto>, atq?: AtaqueArma | null, opcio
 
   // ── Al usarlo ──
   const t = o.tiradaUso;
-  const ef = o.alUsar;
-  const alUsar = t || ef ? {
+  const pocion = pocionDe({ ...o, nombre: o.nombre ?? '' });
+  const ef = o.alUsar ?? pocion?.efecto, mas = pocion ? lineasPocion(pocion) : [];
+  const alUsar = t || ef || mas.length ? {
     ...(t ? { tirada: `${t.formula}${t.efecto === 'curacion' ? ' PV de curación' : t.efecto === 'dano' ? ' de daño' : ''}` } : {}),
-    ...(ef ? { efecto: { nombre: ef.nombre, duracion: textoDuracion(ef.duracion), lineas: ef.modificadores.map(describirMod).filter(Boolean) } } : {}),
+    ...(ef ? { efecto: { nombre: ef.nombre, duracion: pocion?.horas ? `${pocion.horas} horas` : textoDuracion(ef.duracion), lineas: ef.modificadores.map(describirMod).filter(Boolean) } } : {}),
+    ...(mas.length ? { mas } : {}),
   } : undefined;
 
   const extra = (o.espaciosExtra ?? []).map((n, i) => (n > 0 ? `${n} de nivel ${i + 1}` : '')).filter(Boolean);

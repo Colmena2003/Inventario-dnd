@@ -116,7 +116,7 @@ describe('recursos que se llenan jugando', () => {
     const e = hacer(enCombate(otro), { tipo: 'terminar-turno', actorId: otro }, { tipo: 'jugador', personajeId: otro } as Rol);
     expect(e.encuentro!.turno).toBe('pj-x');
     expect(ecos(e)).toBe(1);
-    expect((e.registro![0] as { texto?: string }).texto).toContain('+1 Ecos (1 de 5)');
+    expect((e.registro![0] as { texto?: string }).texto).toContain('gana 1 Ecos (1 de 5)');
   });
   it('gana al recibir daño, sin pasar del máximo, y la misma acción da siempre lo mismo', () => {
     let e = enCombate(otro);

@@ -32,7 +32,7 @@ import {
 } from './contenedores';
 import { borrarHabilidad, colocarHabilidad, guardarHabilidad, usarHabilidad } from './habilidades';
 import { deIdHabilidadObjeto } from './habilidadesObjeto';
-import { usarPoderObjeto } from './poderesObjeto';
+import { aplicarUsoEntero, usarPoderObjeto } from './poderesObjeto';
 import { cancelarPeticion, pedirObjeto, resolverPeticion } from './peticiones';
 import { sumarCombate, sumarTirada, sumarUso } from './records';
 import { motivoSinPermiso, type Rol } from './roles';
@@ -43,7 +43,7 @@ import {
   alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, nuevoId, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Bolsa, type Cambio, type ClaveMoneda } from './monedas';
-import { acabarAl, aplicarEfecto, aplicarUso, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
+import { acabarAl, aplicarEfecto, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
 import { colorAreaEfecto, moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
@@ -687,8 +687,9 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'ordenar': return ordenarInventario(e, a.propietario, a.orden, a.dentroDe);
     case 'usar-objeto': {
       // En combate, usarlo gasta su acción (o su adicional, si lo dice su texto): se mira antes de gastarlo
-      const x = gastarPorObjeto(aplicarUso(e, a.plan), a.plan.personajeId, objeto(e, a.plan.objetoId));
-      if (!a.tirada || !a.entrada) return { ...x, records: sumarUso(x.records, a.plan.personajeId, 'objeto', a.nombre) };
+      const x = gastarPorObjeto(aplicarUsoEntero(e, a.plan), a.plan.personajeId, objeto(e, a.plan.objetoId));
+      // Sin dados que caigan también queda dicho en el registro
+      if (!a.tirada || !a.entrada) return { ...(a.entrada ? anotar(x, a.entrada) : x), records: sumarUso(x.records, a.plan.personajeId, 'objeto', a.nombre) };
       const y = anotar(x, a.entrada);
       return { ...y, records: sumarTirada(y.records, a.tirada, { objeto: a.nombre }) };
     }

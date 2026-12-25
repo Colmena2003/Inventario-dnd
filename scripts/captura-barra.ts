@@ -15,6 +15,7 @@
 // lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
 // --bicho "Adult Black Dragon@2014" (con --tablero y --dm, el lobo pasa a ser esa criatura del compendio y es la que se maneja),
 // --golpea 19 (con --tablero, el lobo le ataca de verdad con ese d20), --marca "Maldición del filo" (se la pone al lobo), --responde "Armor of Hexes" (pulsa ese botón del aviso),
+// --objetos "Potion of Speed@2024,Potion of Flying" (esos objetos del compendio en la mochila; sin año, los de 2014; --usar los usa con doble clic),
 // --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa; varias, 0,1,1, con --pausa ms entre ellas), --quieto (no la pulsa: solo
 // se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --forma "Contra un techo" (cómo lanzarlo, si pregunta), --bajo (todos los dados sacan un 1), --y-jugador RUTA (al final, otra captura con lo que ve el jugador), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
 
@@ -38,7 +39,7 @@ try {
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
   pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
   await pagina.goto(URL_APP, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho, raza, mejora }) => {
+  await pagina.evaluate(async ({ pj, vacio, combate, tablero, hayLejos, clase, sub, nivel, dm, conjuros, rasgos, ataque, heroica, golpea, marca, bicho, raza, mejora, objetos }) => {
     localStorage.clear();
     const { estadoInicial } = await import('/src/data/semilla.ts');
     const { crearLocal, guardarRol } = await import('/src/store/campanas.ts');
@@ -50,6 +51,14 @@ try {
     if (vacio) {
       Object.assign(p, { clases: [{ clase: 'Guerrero', nivel: 1 }], habilidades: [], pvActual: 10, pvMax: 10 });
       e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id));
+    }
+    if (objetos.length) {
+      const todos = (await Promise.all(['objetos', 'magicos'].map(async (f) => (await fetch(`/src/data/compendio/${f}.json`)).json()))).flat();
+      e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id && o.tipo === 'pocion'));
+      e.objetos.push(...objetos.map((n: string, i: number) => {
+        const [nombre, version = '2014'] = n.split('@'), x = todos.find((y: { nombre: string; version: string }) => y.nombre === nombre && y.version === version);
+        return { ...x.objeto, descripcion: x.descripcion, edicion: version, id: `captura-${i}`, cantidad: 2, propietario: { tipo: 'personaje' as const, id: p.id }, equipadoEn: null };
+      }));
     }
     if (clase) {
       const clases = await (await fetch('/src/data/compendio/clases.json')).json();
@@ -136,7 +145,7 @@ try {
     const cid = crearLocal(e);
     localStorage.setItem('captura-cid', JSON.stringify(cid));
     guardarRol(cid, dm ? { tipo: 'dm' } : { tipo: 'jugador', personajeId: p.id });
-  }, { pj, vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho'), raza: opcion('raza'), mejora: opcion('mejora') });
+  }, { pj, objetos: (opcion('objetos') ?? '').split(',').filter(Boolean), vacio: hay('vacio'), combate: hay('combate'), tablero: hay('tablero'), hayLejos: hay('haz'), clase: opcion('clase'), sub: opcion('sub'), nivel: Number(opcion('nivel') ?? 6), dm: hay('dm'), conjuros: (opcion('conjuros') ?? '').split(',').filter(Boolean), rasgos: (opcion('rasgos') ?? '').split(',').filter(Boolean), ataque: opcion('ataque'), heroica: hay('heroica'), golpea: Number(opcion('golpea') ?? 0), marca: opcion('marca'), bicho: opcion('bicho'), raza: opcion('raza'), mejora: opcion('mejora') });
   await pagina.goto(`${URL_APP}#mesa`, { waitUntil: 'domcontentloaded' });
   await pagina.locator('button', { hasText: 'Prueba Rapunzel' }).first().click({ timeout: 20000 }).catch(() => {});
   await pagina.getByRole('button', { name: /^Entrar$/ }).first().click({ timeout: 4000 }).catch(() => {});
@@ -147,7 +156,7 @@ try {
   // El Máster lleva en la barra la ficha que elige en el mapa
   if (hay('dm') && hay('tablero')) { await pagina.locator('.mf').nth(opcion('bicho') ? 4 : pj).click({ timeout: 5000 }); await pagina.waitForTimeout(500); }
   if (opcion('usar')) {
-    await pagina.locator(`.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000 });
+    await pagina.locator(`.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000, clickCount: opcion('objetos') ? 2 : 1 });
     await pagina.waitForTimeout(900);
     if (opcion('forma')) { await pagina.locator('.lz button, .lz label', { hasText: opcion('forma')! }).first().click({ timeout: 5000 }); await pagina.waitForTimeout(400); }
     if (opcion('sobre') && !opcion('elige')) {

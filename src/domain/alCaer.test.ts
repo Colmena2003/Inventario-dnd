@@ -47,7 +47,7 @@ describe('al dejar a un enemigo a 0 PV', () => {
   it.each([['clase:warlock', 'subclase:warlock-fiend', 5], ['clase:warlock-2024', 'subclase:warlock-fiend-2024', 5]] as const)("Dark One's Blessing (%s): CAR + nivel de brujo", (c, s, nivel) => {
     const e = mesa(c, nivel, s), r = golpear(e, ['orco']);
     expect(yo(r).pvTemporales).toBe(8);
-    expect(r.registro!.some((x) => x.tipo === 'accion' && /8 PV temporales/.test(x.texto))).toBe(true);
+    expect(r.registro!.some((x) => x.tipo === 'mensaje' && /8 PV temporales/.test(x.texto))).toBe(true);
     expect(yo(golpear(e, ['orco'], { cantidad: 3 })).pvTemporales).toBe(0);
     expect(yo(golpear(e, ['lobo'])).pvTemporales).toBe(0);
     // No se suman ni bajan los que ya tenía

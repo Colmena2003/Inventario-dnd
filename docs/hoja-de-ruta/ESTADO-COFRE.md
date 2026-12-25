@@ -47,6 +47,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+
+- **2026-12-25, repaso general, ronda 29: las pociones hacen algo.** Sin SQL.
+  - De las 85 pociones, elixires y aceites oficiales que no son de curación, ninguna hacía nada al usarla: se gastaba y ya. Ahora su efecto está en
+    `pociones.ts`, por nombre y edición, así que vale para las que ya están en las mochilas. Lo puesto a mano en el objeto manda.
+  - Hacen su efecto: fuerza de gigante, resistencias, invulnerabilidad, velocidad, heroísmo, volar, trepar, invisibilidad, crecer y encoger, forma gaseosa, pugilismo,
+    tamaño gigante, los dos alientos (con botón en la barra), curar condiciones y agotamiento, y el daño del veneno. Se pueden dar a otro.
+  - En nota: la salvación del veneno, los conjuros que lanzan (Animal Friendship, Dominate…), el aceite de afilado y las que son solo narrativas.
+  - Beber una poción cuesta la adicional en 2024 y la acción en 2014 (`costeObjeto`); antes se leía del texto y fallaba en muchas.
+  - El chat no enseña las entradas `accion` (`seEnsena`): lo automático que se apuntaba así (al caer un enemigo, recursos caseros, vida robada, auras, Forma salvaje)
+    no se veía. Ahora son `mensaje` con `emote`, como las reacciones.
+  - Las pociones de resistencia y la granada de humo enseñaban una marca del importador en vez de su texto. Corregido en los datos y en `importar-5etools.ts`.
 - **2026-12-25, repaso general, ronda 20 (Cofre y Mesa): apuntar y fichas ajenas.** `PeticionObjetivo.impide` (`apuntarMesa.tsx`): el
   clic en alguien que no vale dice por qué y se sigue eligiendo (antes el arma cancelaba el ataque, y Agarrar, Empujar, Derribar y
   Ayudar aceptaban a cualquiera del mapa). Los rasgos y las criaturas del Máster siguen dejando elegir a cualquiera: `llega` solo

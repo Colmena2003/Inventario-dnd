@@ -9,10 +9,12 @@ import { hoja } from './hoja';
 import { efectoHeroica } from './inspiracionHeroica';
 import { estaMuerto } from './personajes';
 import { nuevoId, primerNombre } from './reglas';
-import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, Objeto, PlantillaEfecto } from './tipos';
+import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto } from './tipos';
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { norm } from './texto';
 import { conTurno } from './duracionTurno';
+import { pocionDe, type ReglaPocion } from './pociones';
+import { edicionPj } from './ediciones';
 
 // ── Dados ──────────────────────────────────────────────────────────
 
@@ -72,6 +74,13 @@ export interface PlanUso {
    */
   objetivoId?: string;
   efecto?: EfectoTemporal;
+  // ── Lo de las pociones oficiales (pociones.ts); lo aplica poderesObjeto.ts ──
+  /** La condición que pone el efecto y se va con él (Invisible). */
+  condicion?: string;
+  temporales?: number;
+  quita?: string[];
+  sinAgotamiento?: true;
+  dano?: { n: number; tipo: string };
 }
 
 export type ResultadoPlan = { ok: true; plan: PlanUso; texto: string } | { ok: false; motivo: string };
@@ -85,6 +94,9 @@ export type ResultadoPlan = { ok: true; plan: PlanUso; texto: string } | { ok: f
 export function objetoCura(o: Pick<Objeto, 'tiradaUso' | 'efectos'>): boolean {
   return o.tiradaUso ? o.tiradaUso.efecto === 'curacion' : RE_CURA.test(o.efectos?.trim() ?? '');
 }
+
+/** Si se le puede dar a otro: lo que cura, lo que deja un efecto y las pociones oficiales. */
+export const sePuedeDar = (o: Objeto): boolean => objetoCura(o) || !!o.alUsar || !!pocionDe(o);
 
 export function prepararUso(e: Estado, objetoId: string, personajeId?: string, rng?: () => number, objetivoId?: string): ResultadoPlan {
   const o = e.objetos.find((x) => x.id === objetoId);
@@ -104,14 +116,16 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
   // A quién se le da: por defecto, a quien lo usa
   const q = objetivoId && objetivoId !== p.id ? e.personajes.find((x) => x.id === objetivoId) : p;
   if (!q) return { ok: false, motivo: 'Ese personaje ya no está' };
-  if (q !== p && !objetoCura(o) && !o.alUsar) return { ok: false, motivo: `${o.nombre} no se le da a otro: úsalo tú` };
+  if (q !== p && !sePuedeDar(o)) return { ok: false, motivo: `${o.nombre} no se le da a otro: úsalo tú` };
   const plan: PlanUso = { objetoId: o.id, personajeId: p.id, gasta, ...(q !== p ? { objetivoId: q.id } : {}) };
   const partes: string[] = [];
-  const texto = o.efectos?.trim() ?? '';
+  const pocion = pocionDe(o, edicionPj(e, p));
+  if (pocion && estaMuerto(q)) return { ok: false, motivo: `${primerNombre(q.nombre)} ha muerto: no puede beber nada` };
+  const texto = pocion ? '' : o.efectos?.trim() ?? '';
   // Los dados del objeto, o los que diga el texto de sus efectos
   const curaTexto = o.tiradaUso ? null : RE_CURA.exec(texto);
   const cura = o.tiradaUso ? o.tiradaUso.efecto === 'curacion' : !!curaTexto;
-  const t = tirarExpr(o.tiradaUso?.formula ?? curaTexto?.[1] ?? texto, rng);
+  const t = tirarExpr(o.tiradaUso?.formula ?? curaTexto?.[1] ?? (pocion ? pocion.dados?.formula ?? pocion.horas ?? '' : texto), rng);
   if (t) { plan.tirada = t.tirada; if (t.dados) plan.dados = t.dados; }
   if (cura) {
     // [5e] Una poción no levanta a un muerto (tres fallos o daño masivo): se avisa en vez de gastarla en balde
@@ -121,18 +135,41 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
     const despues = Math.min(max, q.pvActual + plan.cura);
     partes.push(`${q !== p ? `${primerNombre(q.nombre)} ` : ''}recupera ${plan.cura} PV${t ? ` (${t.tirada.expr}: ${t.tirada.detalle})` : ''} · PV ${q.pvActual} → ${despues}${q.pvActual === 0 && despues > 0 ? ' · ¡se levanta!' : ''}`);
   } else {
-    if (t) partes.push(`${t.tirada.expr} = ${t.tirada.total}${o.tiradaUso?.efecto === 'dano' ? ' de daño' : ''} ${t.tirada.detalle}`);
+    if (t) partes.push(`${t.tirada.expr} = ${t.tirada.total}${o.tiradaUso?.efecto === 'dano' ? ' de daño' : pocion?.dados?.tipo ? ` de ${pocion.dados.tipo}` : pocion?.horas ? ' horas' : ''} ${t.tirada.detalle}`);
     if (texto) partes.unshift(texto.split(/(?<=\.)\s/)[0].replace(/\.$/, ''));
   }
-  if (o.alUsar) {
-    plan.efecto = { ...o.alUsar, id: nuevoId('ef'), origen: o.nombre, modificadores: o.alUsar.modificadores.map((m) => ({ ...m })) };
-    partes.push(`${o.alUsar.nombre} (${textoDuracion(o.alUsar.duracion)})`);
+  const deja = o.alUsar ?? pocion?.efecto;
+  if (deja) {
+    const id = nuevoId('ef');
+    plan.efecto = { ...deja, id, origen: o.nombre, modificadores: deja.modificadores.map((m) => ({ ...m })) };
+    if (pocion) Object.assign(plan.efecto, dePocion(e, q, pocion, id, t?.tirada.total), o.imagenUrl ? { iconoUrl: o.imagenUrl } : {});
+    partes.push(`${deja.nombre} (${textoDuracion(plan.efecto.duracion)})`);
+  }
+  if (pocion) {
+    if (pocion.condicion) plan.condicion = pocion.condicion;
+    if (pocion.temporales) { plan.temporales = pocion.temporales; partes.push(`${pocion.temporales} PV temporales`); }
+    if (pocion.quita) { plan.quita = pocion.quita; const fuera = q.condiciones.filter((c) => pocion.quita!.some((x) => norm(x) === norm(c))); if (fuera.length) partes.push(`deja de estar ${fuera.join(', ').toLowerCase()}`); }
+    if (pocion.sinAgotamiento) { plan.sinAgotamiento = true; if (q.agotamiento) partes.push('se le va el agotamiento'); }
+    if (pocion.dados?.tipo && t) plan.dano = { n: t.tirada.total, tipo: pocion.dados.tipo };
+    if (pocion.nota) partes.push(pocion.nota);
   }
   if (gasta === 'carga') partes.push(`quedan ${(o.cargas ?? 0) - 1}/${o.cargasMax} cargas`);
   else if (o.cantidad > 1) partes.push(`quedan ${o.cantidad - 1}`);
 
   const verbo = q !== p ? `le da ${o.nombre} a ${primerNombre(q.nombre)}` : `usa ${o.nombre}`;
   return { ok: true, plan, texto: `${primerNombre(p.nombre)} ${verbo}${partes.length ? `: ${partes.join(' · ')}` : ''}` };
+}
+
+/** Lo que hay que calcular del efecto de una poción al beberla: cuánto dura, el doble de PV y su botón. */
+function dePocion(e: Estado, q: Personaje, x: ReglaPocion, id: string, horas?: number): Partial<EfectoTemporal> {
+  const ef = x.efecto!;
+  return {
+    ...(x.horas && horas ? { duracion: { tipo: 'tiempo', segundos: horas * HORA } } : {}),
+    ...(x.doblaPv ? { subePvActual: true, modificadores: [...ef.modificadores, { objetivo: 'pvMax', valor: hoja(e, q).pvMax.total }] } : {}),
+    // La invisibilidad que se rompe al atacar; la mayor, no
+    ...(x.condicion ? { lanzamientoId: `uso-${id}`, ...(ef.nombre === 'Invisible' ? { acabaAl: 'atacar-o-lanzar' as const } : {}) } : {}),
+    ...(x.accion ? { acciones: [{ ...x.accion, id: `activa:${id}:0`, conjuro: { ...x.accion.conjuro!, repite: { efectoId: id, conjuro: '', base: 0 } } }] } : {}),
+  };
 }
 
 /**

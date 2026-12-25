@@ -21,6 +21,7 @@ import { alcanceDe, textoArea } from '../../domain/alcances';
 import type { AccionComun } from '../../domain/accionesComunes';
 import type { HabilidadPj, Objeto, Rareza } from '../../domain/tipos';
 import { textoDuracion } from '../../domain/uso';
+import { lineasPocion, pocionDe, textoDeObjeto } from '../../domain/pociones';
 import { detalleConjuroObjeto } from '../../domain/resumenObjeto';
 import { ROMANO } from '../EspaciosConjuro';
 import { iconoBg3, recursoDeRasgo } from '../iconosBg3';
@@ -430,12 +431,16 @@ export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
   const props: PropInfo[] = [];
   if (o.cargasMax != null) props.push({ glifo: 'usos', texto: `${o.cargas ?? o.cargasMax} de ${o.cargasMax} cargas${o.recarga ? ` · ${o.recarga.toLowerCase()}` : ''}` });
   if (o.cantidad > 1) props.push({ glifo: 'deObjeto', texto: `${o.cantidad} en la bolsa`, color: COLOR.objeto });
-  const mods = (o.modificadores ?? []).map(describirMod).filter(Boolean);
+  const pocion = pocionDe(o), deja = o.alUsar ?? pocion?.efecto;
+  // Lo que lleva puesto y lo que hace al usarla
+  const mods = [
+    ...(o.modificadores ?? []).map(describirMod), ...(deja ? [`${deja.nombre} · ${pocion?.horas ? `${pocion.horas} horas` : textoDuracion(deja.duracion)}`, ...deja.modificadores.map(describirMod)] : []), ...(pocion ? lineasPocion(pocion) : []),
+  ].filter(Boolean);
   const cura = t?.efecto === 'curacion';
   return {
     icono, nombre: o.nombre, categoria: `Objeto · ${o.categoria}`, tono: 'objeto',
     ...(t && r && (cura || t.efecto === 'dano') ? { dano: { etiqueta: cura ? 'Curación' : 'Daño', min: r.min, max: r.max, partes: [{ formula: espaciada(t.formula) }], ...(cura ? { cura: true } : {}) } } : {}),
-    ...(o.efectos || o.descripcion ? { descripcion: recortar(o.efectos || o.descripcion || '', 320) } : {}),
+    ...(o.efectos || o.descripcion ? { descripcion: recortar(o.efectos || textoDeObjeto(o), 320) } : {}),
     ...(mods.length || o.habilidades?.length ? { lineas: [...mods, ...(o.habilidades?.length ? [`Habilidades: ${o.habilidades.map((h) => h.nombre).join(', ')}`] : [])] } : {}), props,
     // Lo que cuesta usarlo: una acción, o la adicional si lo dice su texto (pociones de 2024)
     costes: [costeObjeto(o) === 'adicional' ? { tipo: 'adicional', texto: 'Acción adicional (usar un objeto)' } : { tipo: 'accion', texto: 'Acción (usar un objeto)' }],

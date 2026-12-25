@@ -82,7 +82,7 @@ describe('Revelación celestial del aasimar', () => {
       expect(e.personajes[1].pvActual).toBe(17);
       expect(e.instancias!.map((i) => i.pvActual)).toEqual([27, 30]);
       expect(yo(e).pvActual).toBe(antes);
-      expect(e.registro!.some((x) => x.tipo === 'accion' && /Resplandor interior: .*Trasgo i1 recibe 3 radiante/.test(x.texto))).toBe(true);
+      expect(e.registro!.some((x) => x.tipo === 'mensaje' && /Resplandor interior: .*Trasgo i1 recibe 3 radiante/.test(x.texto))).toBe(true);
     }
   });
 

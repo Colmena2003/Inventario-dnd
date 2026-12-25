@@ -27,7 +27,7 @@ export function trasDanoConjuro(antes: Estado, e: Estado, o: { entradaId?: strin
   if (antes === e) return e;
   let r = e;
   const perdido = (id: string) => Math.max(0, vida(antes, id) - vida(e, id));
-  const decir = (id: string, k: string, texto: string) => { r = anotar(r, { id: `${o.clave}-${k}`, fecha: o.fecha, autor: nombre(r, id), quien: id, tipo: 'accion', texto, icono: 'efecto' } as EntradaRegistro); };
+  const decir = (id: string, k: string, texto: string) => { r = anotar(r, { id: `${o.clave}-${k}`, fecha: o.fecha, autor: nombre(r, id), quien: id, tipo: 'mensaje', emote: true, texto } as EntradaRegistro); };
   const de = origenDe(e, o.entradaId);
 
   if (de?.quien && ROBAN.has(de.nombre)) {
@@ -36,7 +36,7 @@ export function trasDanoConjuro(antes: Estado, e: Estado, o: { entradaId?: strin
     if (n > 0 && a && a.pvActual > 0) {
       r = curarActor(r, de.quien, n);
       const cura = actorDe(r, de.quien)!.pvActual - a.pvActual;
-      if (cura > 0) decir(de.quien, 'roba', `Recupera ${cura} PV (${de.nombre})`);
+      if (cura > 0) decir(de.quien, 'roba', `recupera ${cura} PV (${de.nombre})`);
     }
   }
   if (de?.nombre === 'Harm') {
@@ -56,7 +56,7 @@ export function trasDanoConjuro(antes: Estado, e: Estado, o: { entradaId?: strin
     const ef = n ? actorDe(antes, id)?.efectos.find((x) => x.nombre === 'Warding Bond' && x.lanzadorId && x.lanzadorId !== id) : undefined;
     if (!ef || o.ids.includes(ef.lanzadorId!) || !(actorDe(r, ef.lanzadorId!)?.pvActual)) continue;
     r = danarAjustado(r, ef.lanzadorId!, n);
-    decir(ef.lanzadorId!, `vinculo-${id}`, `Recibe ${n} de daño por su vínculo con ${nombre(r, id)}`);
+    decir(ef.lanzadorId!, `vinculo-${id}`, `recibe ${n} de daño por su vínculo con ${nombre(r, id)}`);
   }
   return r;
 }
