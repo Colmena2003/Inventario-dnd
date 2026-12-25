@@ -1291,3 +1291,11 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   .lienzo.compacto :is(.co-tiers, .co-tintes) { flex-wrap: wrap; }
   .lienzo.compacto .co-scroll { padding: 16px 14px 84px; }
 }
+
+/* Una pantalla del Máster (mapas, bestiario, fichas…) abierta encima del tablero, que sigue debajo tal como estaba
+   (Mesa.tsx, PantallaEncima). Tapa el mapa entero con el fondo del lienzo; se cierra con «Volver al tablero» o Esc. */
+.mesa-pantalla {
+  position: absolute; inset: 0; z-index: 30;
+  background: radial-gradient(ellipse 75% 70% at 55% 45%, var(--t-1b1611) 0%, var(--t-0d0b09) 58%, #050404 100%);
+}
+.mesa-pantalla-cerrar { display: inline-flex; align-items: center; gap: 8px; height: 40px; white-space: nowrap; }
