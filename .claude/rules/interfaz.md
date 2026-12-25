@@ -21,7 +21,7 @@ paths:
 | Una imagen que puede faltar o no llegar (retrato, token, icono de conjuro) | `Imagen` (`ui/Imagen.tsx`) con su `siFalla`; nunca `url ? <img> : inicial` |
 | Una ventana que necesita el compendio | `useCompendio` y `EsperaCompendio` (`ui/useCompendio.tsx`): avisa si no llega y deja reintentar |
 | Token de alguien | `ui/Token.tsx`, el único |
-| Una pantalla que aún no tiene nada | `PantallaVacia` (`ui/piezas.tsx`), con el botón para empezar |
+| Una pantalla que aún no tiene nada | `PantallaVacia` (`ui/piezas.tsx`), con el botón para empezar; si lo que falta es un personaje, `SinPersonajes` (`ui/SinPersonajes.tsx`) |
 | Texto de un rasgo, dote o raza | `TextoRasgo` (`ui/TablasRasgo.tsx`): pinta sus tablas y los conjuros con icono; nunca `split('\n')` |
 | Elegir entre opciones | `ui/CartasEleccion.tsx`; al crear o subir de nivel, `creador/Selector.tsx` con el icono de `iconosEleccion.tsx` |
 | Las seis características, si llevan icono | `iconoCar` (`ui/iconosEleccion.tsx`): los oficiales, con su marco |

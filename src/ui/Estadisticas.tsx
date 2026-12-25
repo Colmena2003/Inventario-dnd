@@ -34,6 +34,7 @@ import { UI } from './iconos';
 import { Dinero } from './Dinero';
 import { Esquinas, iniciales, Icono, ImagenObjeto } from './piezas';
 import { Imagen } from './Imagen';
+import { SinPersonajes } from './SinPersonajes';
 
 type Vista = 'resumen' | 'records' | 'quien' | 'equipo' | 'desglose';
 
@@ -47,7 +48,7 @@ const VISTAS: { id: Vista; texto: string; icono: string; ayuda: string }[] = [
 
 const m = (n: number) => fmtKg(n).replace(',0', '');
 
-export function Estadisticas() {
+export function Estadisticas({ onInvitar }: { onInvitar?: () => void }) {
   const { estado } = useCofre();
   const hojas = estado.personajes.map((p) => hoja(estado, p));
   const [elegido, setElegido] = useState(hojas[0]?.p.id);
@@ -56,7 +57,7 @@ export function Estadisticas() {
   if (!h) {
     return (
       <main className="estadisticas">
-        <div className="bib-vacia"><h2>Aún no hay personajes</h2><p>Añade uno con el botón + de la barra de retratos.</p></div>
+        <SinPersonajes onInvitar={onInvitar} />
       </main>
     );
   }
