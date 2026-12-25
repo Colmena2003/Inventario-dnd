@@ -18,6 +18,7 @@ import { costeDeRasgo } from './circulosDruida';
 import { esRevelacion, recetaRevelacion } from './formasAasimar';
 import type { Area } from './alcances';
 import { recetaCirculo } from './recetasCirculo';
+import { esSubidaDeOtro } from './usoTexto';
 import { parcheDeRasgo, recetaTexto, usosReglaDote, usosTextoDe } from './recetaTexto';
 import { conPersonaje } from './conPersonaje';
 import { dadoMonje } from './desarmado';
@@ -462,6 +463,7 @@ function recetaHechiceria(p: Personaje, ed: Edicion): RecetaRasgo {
 export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo | null {
   if (h.conjuro || !automatico(e, 'recetas')) return null;
   if (h.casero) return recetaCasera(e, p, h, recetaDe);
+  if (esSubidaDeOtro(h, p.habilidades)) return null;
   // Los rasgos de clase son del personaje: cuentan con su edición (si no la trae, la de la campaña)
   const ed = edicionPj(e, p);
   const nombre = norm(h.nombre);
@@ -1189,6 +1191,8 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
   const habilidades = p.habilidades!.map((h) => {
     // Hasta diciembre de 2026 estos rasgos salían con los usos de la Furia, como si fueran otra
     if (h.usosMax != null && /^rage (?:of the wilds|beyond death)$/.test(norm(h.nombre)) && !h.casero) { const { usosMax: _m, usos: _u, recarga: _r, ...resto } = h; cambia = true; return resto; }
+    // Hasta diciembre de 2026 «Bardic Inspiration (d8)» llevaba sus propios usos, aparte de los de Bardic Inspiration
+    if (esSubidaDeOtro(h, p.habilidades)) { if (h.usosMax == null) return h; const { usosMax: _m, usos: _u, recarga: _r, ...resto } = h; cambia = true; return resto; }
     // Lo que se gasta es su conjuro, que ya va en la ficha con sus usos (conjurosGratis.ts)
     if (h.usosTexto && /^(?:refined reanimation|walker in dreams)$/.test(norm(h.nombre))) { const { usosMax: _m, usos: _u, recarga: _r, usosTexto: _t, ...resto } = h; cambia = true; return resto; }
     if (h.conjuro && h.origen) { const x = gratisAlDia(p, h); if (x !== h) { cambia = true; return x; } }
