@@ -2,7 +2,7 @@
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
 import { garroteDe } from './trucosArma';
-import { conPasivas, pideSoloEsta } from './pasivasObjeto';
+import { conPasivas, datosArmadura, pideSoloEsta, vaSinCompetencia } from './pasivasObjeto';
 import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
@@ -225,7 +225,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // CA
   // [5e] En forma salvaje no lleva puesto lo suyo: la CA es la de la bestia
   const armadura = forma ? undefined : equipadoEn(e, p.id, 'armadura', 0);
-  const datosArm = armadura?.armadura && armadura.armadura.tipo !== 'ropa' ? armadura.armadura : undefined;
+  const datosArm = armadura?.armadura && armadura.armadura.tipo !== 'ropa' ? datosArmadura(armadura) : undefined;
   // [GGR] Simic Hybrid, Carapace: «You gain a +1 bonus to AC when you're not wearing heavy armor»
   if (datosArm?.tipo !== 'pesada' && tieneMejora(p, 'Carapace')) mods.push({ objetivo: 'ca', valor: 1, origen: 'Carapace', objetoId: 'habilidad:carapace' });
   const escudos = forma ? [] : activos.filter((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
@@ -233,7 +233,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // en 2014 es una armadura más; en 2024 solo pierde su bonificador a la CA
   const compEquipo = competenciasEquipo(p, edicion);
   const escudoAjeno = escudos.find((o) => o.tipo === 'escudo' && !competenteConArmadura(compEquipo, 'escudo'));
-  const armaduraSinComp = (datosArm && !competenteConArmadura(compEquipo, datosArm.tipo) ? armadura!.nombre : null)
+  const armaduraSinComp = (datosArm && !vaSinCompetencia(armadura) && !competenteConArmadura(compEquipo, datosArm.tipo) ? armadura!.nombre : null)
     ?? (escudoAjeno && edicion === '2014' ? escudoAjeno.nombre : null);
   const causaArm = armaduraSinComp ? `${armaduraSinComp} sin competencia` : null;
   if (causaArm) avisos.push(`${causaArm}: desventaja en FUE y DES y no puede lanzar conjuros`);

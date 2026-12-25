@@ -26,6 +26,9 @@ export type Paso =
 
 /** Lo que tarda en dejar de ofrecerse un paso que no se da (sigue en el registro). */
 export const VIGENCIA_PASO = 3 * 60_000;
+/** El de un conjuro o rasgo cuyo daño espera a las salvaciones de otros: cuenta desde que se lanza y alguien puede tardar. */
+export const VIGENCIA_ESPERA = 15 * 60_000;
+const vigencia = (x: EntradaRegistro) => (x.tipo === 'lanzamiento' && x.lanzamiento.objetivos.some((o) => o.salvacion || o.pendiente) ? VIGENCIA_ESPERA : VIGENCIA_PASO);
 /** Como mucho, los últimos. */
 export const PASOS_MAX = 3;
 
@@ -38,7 +41,7 @@ export function pasosPendientes(e: Estado, mio: (x: EntradaRegistro) => boolean,
   const r: Paso[] = [];
   for (const x of lista) {
     if (r.length >= PASOS_MAX) break;
-    if (ahora - x.fecha > VIGENCIA_PASO || !mio(x)) continue;
+    if (ahora - x.fecha > vigencia(x) || !mio(x)) continue;
     if (x.tipo === 'lanzamiento') {
       const tirado = lista.some((y) => y.tipo === 'tirada' && y.respondeA === x.id && !y.efectoId);
       if (x.lanzamiento.danoPendiente && !tirado && faltanParaDano(x.lanzamiento) === 0) r.push({ paso: 'conjuro', id: x.id, lanzamiento: x });
