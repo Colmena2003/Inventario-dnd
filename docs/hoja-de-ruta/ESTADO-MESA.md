@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25, repaso general, ronda 28: los conjuros con un espacio mayor.** Sin SQL.
+  - Comparados todos los conjuros a su nivel y a nivel 9 con su texto, en 2014 y 2024. Lo que no subía está en `espacioMayor.ts`, por nombre y edición.
+  - Daño: Frost Fingers, Chaos Bolt y Spirit Shroud (2014); Festering Blast, Grave Ground, Negative Energy Flood, Transfix, Wither and Bloom y
+    Conjure Minor Elementals (2024). Chaos Bolt fallaba en `formulaLanzada`, que no subía fórmulas con dos clases de dado.
+  - Objetivos (2024): Tasha's Hideous Laughter, Freedom of Movement, Gaseous Form y Spider Climb. Rayos: Spellfire Flare y Jim's Magic Missile.
+  - Duración: Hex, Hunter's Mark, Bestow Curse, Dominate Beast, Person y Monster, Major Image, Mass Suggestion, Planar Binding, Magic Circle y
+    Animal Messenger. Bestow Curse desde el nivel 5 y Major Image (6 en 2014, 4 en 2024) dejan de pedir concentración.
+  - A mano: Geas e Immovable Object (sin duración en los datos), Etherealness, Dueling Ground y los que crecen de radio (Fog Cloud, Confusion…).
+
 - **2026-12-25, repaso general, ronda 27: a quién va cada rayo.** Sin SQL.
   - Conjuros que reparten (Scorching Ray, Eldritch Blast, Blade of Disaster y Magic Missile; `rayosDeConjuro`, `repartirRayos` en `lanzamiento.ts`): en el mapa,
     cada toque manda uno y se puede repetir (`EleccionLanzamiento.rayos`); el sello de la ficha dice cuántos. Si se lanza antes, los que faltan se

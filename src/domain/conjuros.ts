@@ -404,6 +404,16 @@ function encantoAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { 
 
 const DADOS_FORMULA = /^(\d+)d(\d+)([+-]\d+)?$/;
 
+/** «2d8+1d6» (Chaos Bolt): sube el dado que dice su texto. */
+function conDadosDeMas(formula: string, c: DatosConjuro, nivelEspacio: number): string {
+  const veces = Math.floor(Math.max(0, nivelEspacio - c.nivel) / (c.porNivelCada ?? 1)), extra = c.porNivel?.match(/^(\d+)(d\d+)$/);
+  if (!c.nivel || !veces || !extra || !/^\d+d\d+(\+\d+d\d+)+$/.test(formula)) return formula;
+  const partes = formula.split('+'), mas = Number(extra[1]) * veces, i = partes.findIndex((x) => x.slice(x.indexOf('d')) === extra[2]);
+  if (i < 0) return `${formula}+${mas}${extra[2]}`;
+  partes[i] = `${parseInt(partes[i], 10) + mas}${extra[2]}`;
+  return partes.join('+');
+}
+
 /**
  * Los dados de una tirada con el espacio usado: suma `porNivel` por cada nivel de más, y en los trucos que
  * escalan multiplica por el tramo del personaje ([5e] niveles 5, 11 y 17). Lo que no sea una fórmula sencilla
@@ -413,7 +423,7 @@ export function formulaLanzada(h: { conjuro?: DatosConjuro }, t: Pick<TiradaHab,
   const c = h.conjuro;
   if (!c || t.tipo === 'ataque' || t.sinEscala) return t.formula;
   const f = t.formula.match(DADOS_FORMULA);
-  if (!f) return t.formula;
+  if (!f) return conDadosDeMas(t.formula, c, nivelEspacio);
   let n = Number(f[1]);
   if (c.nivel === 0) {
     if (c.escalaTruco) n *= nivelPersonaje >= 17 ? 4 : nivelPersonaje >= 11 ? 3 : nivelPersonaje >= 5 ? 2 : 1;

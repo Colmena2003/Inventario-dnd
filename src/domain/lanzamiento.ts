@@ -59,6 +59,7 @@ import { accionesDe, montarAcciones } from './accionesActivas';
 import { botonesInvocada, invocadaDe, traeCriaturas } from './invocaciones';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon, type GolpeArea, type Rayo, type ReglaConjuro } from './efectosConjuro';
 import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
+import { conDuracionDeEspacio } from './espacioMayor';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
 import { designaInafectados, tocaAlAcabar, type Plantilla } from './areasMesa';
@@ -108,7 +109,7 @@ export function ataquesDe(c: DatosConjuro | undefined, nivelEspacio: number, niv
   return conEscala(a.base, a.escala, nivelEspacio, c!.nivel) + tramo;
 }
 
-const ponerElegido = (s: string, elegido: string | undefined) => s.replace(/\{elegido\}/g, elegido ?? 'a elegir');
+const ponerElegido = (s: string, elegido: string | undefined) => (elegido ? s : s.replace(/\bde \{elegido\}/g, 'de lo que elijas')).replace(/\{elegido\}/g, elegido ?? 'a elegir');
 
 /** Los dados de una tirada al lanzarla, con lo elegido puesto en su etiqueta. */
 /** Lo que se puede elegir contra enemigos: con varios haces, tantos como haces («you can direct the beams at the same target or at different ones»). */
@@ -259,7 +260,7 @@ export interface VistaLanzamiento {
 }
 
 export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivelEspacio: number, elegido?: string): VistaLanzamiento {
-  const h = conTrucoPotente(p, h0);
+  const h = conDuracionDeEspacio(conTrucoPotente(p, h0), edicionPj(e, p), nivelEspacio);
   const c = h.conjuro;
   const nivelPj = nivelTotal(p);
   const bonos = bonosDeHoja(hoja(e, p), h);
@@ -505,7 +506,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   // Los que tiran en una tabla (Nathair's Mischief): la cara que sale dice con qué se salva y qué deja
   const sorteo = regla0?.tabla ? tirarTabla(regla0, { quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p) }, el0.hechizo.nombre, generar) : null;
   const regla = sorteo?.regla ?? regla0;
-  const el = { ...el0, hechizo: conReglaConjuro(conModo(el0.hechizo, el0.modo), regla) };
+  const el = { ...el0, hechizo: conDuracionDeEspacio(conReglaConjuro(conModo(el0.hechizo, el0.modo), regla), edicionPj(e, p), el0.nivel) };
   // La metamagia puede cambiar el conjuro (tipo de daño, duración) y cómo se tiran las salvaciones
   const meta = aplicarMetamagia(e, p, el.hechizo, el.nivel, el.metamagia, el.transmutarA);
   if (!meta.ok) return meta;
