@@ -29,6 +29,7 @@ import { EditorModificadores } from './camposEditor';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import { Icono } from './piezas';
 import { CampoLista } from './CampoLista';
+import { useCerrarSinPerder } from './preguntar';
 import { EditorRespuesta } from './EditorRespuesta';
 
 /** Icono y color de cada origen, como esmaltes de un blasón: se reconocen de un vistazo en la ficha y en el registro. */
@@ -345,6 +346,8 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
   useEffect(() => { nombre.current?.focus(); }, []);
   const cambiar = (c: Partial<HabilidadPj>) => { setError(null); setB((x) => ({ ...x, ...c })); };
 
+  const cerrar = useCerrarSinPerder(b, () => onHecho());
+
   const guardar = () => {
     if (preparandoImagen) return;
     const limpia: HabilidadPj = { ...b, tiradas: (b.mecanica ?? 'texto') === 'texto' ? undefined : b.tiradas ?? [] };
@@ -374,7 +377,7 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
   }
 
   return (
-    <form className="hab-editor" onSubmit={(e) => { e.preventDefault(); guardar(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onHecho(); } }}>
+    <form className="hab-editor" onSubmit={(e) => { e.preventDefault(); guardar(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } }}>
       <CamposHabilidad p={p} b={b} cambiar={cambiar} nombreRef={nombre} onPreparandoImagen={setPreparandoImagen} />
       {error && <p className="ed-error" role="alert" style={{ gridColumn: 'span 2' }}>{error}</p>}
       <div className="hab-acciones">

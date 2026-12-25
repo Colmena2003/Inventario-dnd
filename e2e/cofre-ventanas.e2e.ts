@@ -71,3 +71,21 @@ test('un editor con algo escrito pregunta antes de cerrarse; sin tocar nada, se 
   await pregunta.getByRole('button', { name: 'Cerrar sin guardar' }).click();
   await expect(editor).toBeHidden();
 });
+
+test('lo que se escribe en el diario sigue ahí al volver de otra pantalla', async ({ page }) => {
+  await entrarComoDm(page);
+  const ir = async (seccion: string) => { await page.getByRole('button', { name: 'Secciones del cofre' }).click(); await page.locator('.cajon-item', { hasText: seccion }).click(); };
+  await ir('Diario');
+  await page.getByRole('button', { name: 'Nuevo documento' }).click();
+  const texto = page.locator('.di-campo-texto textarea');
+  await texto.fill('Lo que pasó hoy');
+  await ir('Tiendas');
+  await expect(texto).toBeHidden();
+  await ir('Diario');
+  await expect(texto).toHaveValue('Lo que pasó hoy');
+  // «Cancelar» lo deja de verdad
+  await page.locator('.di-editor').getByRole('button', { name: 'Cancelar' }).click();
+  await ir('Tiendas');
+  await ir('Diario');
+  await expect(texto).toBeHidden();
+});

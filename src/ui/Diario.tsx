@@ -3,7 +3,7 @@
 // uno (toda la party, algunos personajes o nadie). Los jugadores leen lo que es para ellos y apuntan sus notas, para
 // ellos o para toda la party (diario.ts). Con tablas, lo que no es para un jugador no le llega.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { COMPARTIR_NOTA, compartidoNota, notaNueva, porCarpetas, puedeEditarDocumento, puedeVerDocumento, TEXTO_MAX, TITULO_MAX } from '../domain/diario';
 import { ESTILO_DM, estiloDe, QUIEN_DM, total } from '../domain/dados';
 import { leerTabla, textoDeTabla, tirarEnTabla } from '../domain/tablasAleatorias';
@@ -15,17 +15,29 @@ import { useAvisar } from './avisos';
 import { ICONOS } from './iconosJuego';
 import { UI } from './iconos';
 import { Esquinas, Icono, PantallaVacia } from './piezas';
+import { preguntar } from './preguntar';
 import { CampoLista } from './CampoLista';
 
 const nuevoDoc = (): Documento => ({ id: crypto.randomUUID(), titulo: '', texto: '', compartido: 'nadie', creado: 0, actualizado: 0 });
 
+/** Lo que se está escribiendo sin guardar: si se va a otra pantalla y se vuelve, sigue ahí. `quien`, la campaña y quién escribe. */
+interface AMedias { quien: string; inicial: Documento; d: Documento; esTabla: boolean; filas: string; dado: string }
+let aMedias: AMedias | null = null;
+
 /** `abrir`: la página que se abre al entrar (desde el tablero de investigación). */
 export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }) {
-  const { estado, rol } = useCofre();
+  const { estado, rol, sync } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const mios = rol?.tipo === 'jugador' ? [rol.personajeId] : [];
   const [ver, setVer] = useState<string | null>(abrir ?? null);
-  const [editando, setEditando] = useState<Documento | null>(null);
+  const quien = `${sync.activa?.id ?? ''}:${esDm ? 'dm' : mios[0] ?? ''}`;
+  const [editando, setEditando] = useState<Documento | null>(() => (!abrir && aMedias?.quien === quien ? aMedias.inicial : null));
+  /** Abrir otra página con una a medio escribir: se pregunta antes de perderla. */
+  const dejar = async (seguir: () => void) => {
+    if (editando && aMedias && !(await preguntar({ titulo: '¿Dejarlo sin guardar?', texto: `Lo que has cambiado en «${aMedias.d.titulo.trim() || 'Sin título'}» se pierde.`, confirmar: 'Dejarlo sin guardar', cancelar: 'Seguir escribiendo' }))) return;
+    aMedias = null;
+    seguir();
+  };
   const q = busqueda.trim().toLocaleLowerCase('es');
   // Los recursos (mapas, fichas, retratos) van en su biblioteca (Recursos.tsx)
   const docs = (estado.documentos ?? [])
@@ -34,7 +46,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
   const actual = docs.find((d) => d.id === ver) ?? (editando ? null : docs[0]);
   const pj = rol?.tipo === 'jugador' ? rol.personajeId : null;
   const escribe = esDm || !!pj;
-  const nuevo = () => setEditando(pj ? notaNueva(pj, crypto.randomUUID()) : nuevoDoc());
+  const nuevo = () => void dejar(() => setEditando(pj ? notaNueva(pj, crypto.randomUUID()) : nuevoDoc()));
   const autor = (d: Documento) => (d.autor ? primerNombre(estado.personajes.find((p) => p.id === d.autor)?.nombre ?? '?') : null);
 
   return (
@@ -68,7 +80,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
               <ul>
                 {g.docs.map((d) => (
                   <li key={d.id}>
-                    <button type="button" className={`di-item ${actual?.id === d.id && !editando ? 'on' : ''}`} onClick={() => { setVer(d.id); setEditando(null); }}>
+                    <button type="button" className={`di-item ${actual?.id === d.id && !editando ? 'on' : ''}`} onClick={() => void dejar(() => { setVer(d.id); setEditando(null); })}>
                       <span>{d.titulo}</span>
                       {d.autor && <small className="di-autor">{autor(d)}</small>}
                       {(esDm || (pj && d.autor === pj)) && <small className={`di-comp ${Array.isArray(d.compartido) ? 'algunos' : d.compartido}`}>{textoCompartido(d, estado.personajes, false, !!d.autor)}</small>}
@@ -85,7 +97,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
         <article className="panel di-doc">
           <Esquinas />
           {editando ? (
-            <Editor inicial={editando} pj={pj} onCerrar={(id) => { setEditando(null); if (id) setVer(id); }} />
+            <Editor key={editando.id} inicial={editando} quien={quien} pj={pj} onCerrar={(id) => { aMedias = null; setEditando(null); if (id) setVer(id); }} />
           ) : actual ? (
             <>
               <header className="di-doc-cab">
@@ -94,7 +106,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
                   <h2>{actual.titulo}</h2>
                   {actual.autor && <small className="di-firma">Nota de {autor(actual)}</small>}
                 </div>
-                {puedeEditarDocumento(actual, rol) && <button type="button" className="pbtn" onClick={() => setEditando(actual)}><Icono d={UI.lapiz} />Editar</button>}
+                {puedeEditarDocumento(actual, rol) && <button type="button" className="pbtn" onClick={() => { aMedias = null; setEditando(actual); }}><Icono d={UI.lapiz} />Editar</button>}
               </header>
               {(esDm || (pj && actual.autor === pj)) && <p className="di-para">Lo ven: {textoCompartido(actual, estado.personajes, true, !!actual.autor)}</p>}
               {actual.imagenUrl && <img className="di-imagen" src={actual.imagenUrl} alt="" />}
@@ -160,15 +172,21 @@ function textoCompartido(d: Documento, pjs: { id: string; nombre: string }[], la
 }
 
 /** El formulario del DM (documentos) y de los jugadores (sus notas: `pj`). */
-function Editor({ inicial, pj, onCerrar }: { inicial: Documento; pj: string | null; onCerrar: (id?: string) => void }) {
+function Editor({ inicial, quien, pj, onCerrar }: { inicial: Documento; quien: string; pj: string | null; onCerrar: (id?: string) => void }) {
   const { estado, guardarDocumento, borrarDocumento, prepararImagen } = useCofre();
   const avisar = useAvisar();
-  const [d, setD] = useState<Documento>(inicial);
+  const [antes] = useState(() => (aMedias?.quien === quien && aMedias.inicial.id === inicial.id ? aMedias : null));
+  const [d, setD] = useState<Documento>(antes?.d ?? inicial);
   const [subiendo, setSubiendo] = useState(false);
   const [borrar, setBorrar] = useState(false);
-  const [esTabla, setEsTabla] = useState(!!inicial.tabla);
-  const [filas, setFilas] = useState(inicial.tabla ? textoDeTabla(inicial.tabla) : '');
-  const [dado, setDado] = useState(inicial.tabla?.dado ?? '');
+  const [esTabla, setEsTabla] = useState(antes?.esTabla ?? !!inicial.tabla);
+  const deInicio = inicial.tabla ? textoDeTabla(inicial.tabla) : '';
+  const [filas, setFilas] = useState(antes?.filas ?? deInicio);
+  const [dado, setDado] = useState(antes?.dado ?? inicial.tabla?.dado ?? '');
+  useEffect(() => {
+    const igual = JSON.stringify([d, esTabla, filas, dado]) === JSON.stringify([inicial, !!inicial.tabla, deInicio, inicial.tabla?.dado ?? '']);
+    aMedias = igual ? null : { quien, inicial, d, esTabla, filas, dado };
+  }, [quien, inicial, deInicio, d, esTabla, filas, dado]);
   const [errTabla, setErrTabla] = useState<string | null>(null);
   const existe = (estado.documentos ?? []).some((x) => x.id === inicial.id);
   const carpetas = [...new Set((estado.documentos ?? []).filter((x) => !x.recurso).map((x) => x.carpeta).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'es'));

@@ -27,7 +27,7 @@ import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { TableroLienzo, type ControlTablero } from '../mesa/TableroLienzo';
 import { Esquinas, Icono } from '../piezas';
 import { BRUJULA, ICONO_MARCA } from './iconosAtlas';
-import { preguntar } from '../preguntar';
+import { preguntar, useCerrarSinPerder } from '../preguntar';
 import '../../styles/atlas.css';
 
 /** El mapa que se dejó abierto, por campaña y en este navegador. */
@@ -350,11 +350,12 @@ function DialogoMarca({ titulo, inicial, esDm, onGuardar, onCancelar }: {
   const [colorAMano, setColorAMano] = useState(!!inicial);
   const vale = !!d.nombre.trim();
   const guardar = () => { if (vale) onGuardar(d, secreta); };
-  useEscape(onCancelar);
+  const cerrar = useCerrarSinPerder([d, secreta], onCancelar);
+  useEscape(cerrar);
 
   return (
     <Capa>
-      <div className="velo" onClick={onCancelar} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="atm-t" className="panel dialogo at-ventana">
         <Esquinas />
         <header><h2 id="atm-t">{titulo}</h2></header>

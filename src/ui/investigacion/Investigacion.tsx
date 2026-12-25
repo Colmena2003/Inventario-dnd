@@ -27,6 +27,7 @@ import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
+import { useCerrarSinPerder } from '../preguntar';
 import { useDetalle } from '../detalleCtx';
 import { UI } from '../iconos';
 import { ICONOS, JUEGO } from '../iconosJuego';
@@ -1490,6 +1491,8 @@ function DialogoPieza({ estado, tipo, inicial, archivo, subir, onGuardar, onCanc
   const pegada = useRef(archivo);
   useEffect(() => { if (pegada.current) { void cargar(pegada.current); pegada.current = undefined; } }, [cargar]);
 
+  const cerrar = useCerrarSinPerder([titulo, texto, sello, imagen, tamano, dia], onCancelar);
+
   const conTexto = tipo === 'nota' || tipo === 'pista' || tipo === 'imagen' || tipo === 'enlace';
   const vale = !subiendo && (tipo === 'imagen' ? !!imagen : tipo === 'nota' || tipo === 'pista' ? !!(titulo.trim() || texto.trim()) : true);
   const guardar = () => {
@@ -1506,7 +1509,7 @@ function DialogoPieza({ estado, tipo, inicial, archivo, subir, onGuardar, onCanc
   const nombre = { imagen: 'imagen', nota: 'nota', pista: 'pista', enlace: 'ficha', sello: 'sello' }[tipo];
 
   return (
-    <Dialogo titulo={inicial ? (tipo === 'sello' ? 'El sello suelto' : `Editar la ${nombre}`) : tipo === 'imagen' ? 'Clavar una imagen' : `Una ${nombre} nueva`} ancho={760} onCancelar={onCancelar}>
+    <Dialogo titulo={inicial ? (tipo === 'sello' ? 'El sello suelto' : `Editar la ${nombre}`) : tipo === 'imagen' ? 'Clavar una imagen' : `Una ${nombre} nueva`} ancho={760} onCancelar={cerrar}>
       {tipo === 'imagen' && (
         <div className="inv-campo">
           <span className="k">La imagen <small>· un retrato, una carta, un documento… también puedes pegarla con Ctrl+V</small></span>
