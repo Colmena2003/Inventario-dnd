@@ -21,12 +21,14 @@ export interface Pulsacion {
 type ConClosest = { closest?: (s: string) => unknown };
 type Buscador = { querySelector: (s: string) => unknown };
 
-/** Una ventana (las de `useEscape`) o un cajón de la tira abiertos encima del mapa. */
-export const ENCIMA = '[aria-modal="true"], .mesa-tv-cajon';
+/** Una ventana (las de `useEscape`) o una pantalla del Máster (mapas, bestiario…: Mesa.tsx) abiertas encima del mapa. */
+export const VENTANA = '[aria-modal="true"], .mesa-pantalla';
+/** Lo mismo, o un cajón de la tira abierto. */
+export const ENCIMA = `${VENTANA}, .mesa-tv-cajon`;
 
 /** ¿Hay algo encima del mapa? `cajones: false` solo cuenta las ventanas (los cajones dejan el mapa a la vista). */
 export function tapado(doc: Buscador = document, cajones = true): boolean {
-  return !!doc.querySelector(cajones ? ENCIMA : '[aria-modal="true"]');
+  return !!doc.querySelector(cajones ? ENCIMA : VENTANA);
 }
 
 /**

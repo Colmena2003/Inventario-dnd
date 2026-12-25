@@ -41,6 +41,11 @@ describe('cuándo se calla un atajo de la Mesa', () => {
     expect(callarAtajo(tecla('n'), { cajones: false }, doc('.mesa-tv-cajon'))).toBe(false);
     expect(callarAtajo(tecla('n'), { cajones: false }, doc('[aria-modal="true"]'))).toBe(true);
   });
+  it('con una pantalla del Máster encima (bestiario, mapas…), el tablero de debajo no oye las teclas', () => {
+    expect(callarAtajo(tecla('Delete'), {}, doc('.mesa-pantalla'))).toBe(true);
+    expect(callarAtajo(tecla('n'), { cajones: false }, doc('.mesa-pantalla'))).toBe(true);
+    expect(tapado(doc('.mesa-pantalla'), false)).toBe(true);
+  });
   it('al alinear la cuadrícula (dentro de su cajón), Intro no pasa el turno ni las flechas mueven la ficha elegida', () => {
     expect(tapado(doc('.mesa-tv-cajon'))).toBe(true);
     expect(callarAtajo(tecla('Enter'), {}, doc('.mesa-tv-cajon'))).toBe(true);
