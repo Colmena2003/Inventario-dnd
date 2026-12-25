@@ -2,7 +2,7 @@
 // alguien lanza un conjuro (Contrahechizo), a quien tiene una reacción del catálogo disponible le sale su botón. Solo lo
 // ven su jugador y el DM. Al DM, además, las reacciones del bloque de las criaturas en combate.
 
-import { espacioPara, pagoDeConjuro, reaccionesCriatura, reaccionesDe, type Disparo } from '../domain/reacciones';
+import { espacioPara, pagoDeConjuro, reaccionesCriatura, reaccionesDe, sirveReaccionCriatura, sumaCaDe, type Disparo } from '../domain/reacciones';
 import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { edicionPj } from '../domain/ediciones';
 import { primerNombre } from '../domain/reglas';
@@ -11,7 +11,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { IconoAccion } from './IconoAccion';
 
-export function Reacciones({ ids, disparo }: { ids: string[]; disparo: Exclude<Disparo, 'lanzan-conjuro'> }) {
+export function Reacciones({ ids, disparo, ataque }: { ids: string[]; disparo: Exclude<Disparo, 'lanzan-conjuro'>; /** El ataque al que se responde. */ ataque?: EntradaRegistro }) {
   const { estado, rol, usarReaccion } = useCofre();
   const avisar = useAvisar();
   const puede = (id: string) => rol?.tipo === 'dm' || (rol?.tipo === 'jugador' && rol.personajeId === id);
@@ -31,24 +31,25 @@ export function Reacciones({ ids, disparo }: { ids: string[]; disparo: Exclude<D
           })}
         </div>
       )}
-      <ReaccionesCriaturas ids={ids} disparo={disparo} />
+      <ReaccionesCriaturas ids={ids} disparo={disparo} ataque={ataque} />
     </>
   );
 }
 
 /** Al DM: las reacciones del bloque de las criaturas en combate de esa lista (o de todas) que ese disparo despierta. */
-export function ReaccionesCriaturas({ ids, disparo }: { ids?: string[]; disparo: string }) {
+export function ReaccionesCriaturas({ ids, disparo, ataque }: { ids?: string[]; disparo: string; ataque?: EntradaRegistro }) {
   const { estado, rol, reaccionCriatura } = useCofre();
   if (rol?.tipo !== 'dm') return null;
   const quienes = (estado.instancias ?? []).filter((i) => !ids || ids.includes(i.id));
-  const filas = quienes.flatMap((i) => reaccionesCriatura(estado, i.id, disparo).map((r) => ({ i, r })));
+  const filas = quienes.flatMap((i) => reaccionesCriatura(estado, i.id, disparo)
+    .filter((r) => sirveReaccionCriatura(estado, i.id, r.habilidad, ataque)).map((r) => ({ i, r, suma: ataque ? sumaCaDe(r.habilidad) : null })));
   if (!filas.length) return null;
   return (
     <div className="tj-reacciones">
-      {filas.map(({ i, r }) => (
+      {filas.map(({ i, r, suma }) => (
         <button key={`${i.id}:${r.habilidad.id}`} type="button" className="apl-btn tj-reaccion criatura" title={r.texto}
-          onClick={() => reaccionCriatura(i.id, r.habilidad.id)}>
-          <IconoAccion tipo="reaccion" tam={15} />{i.nombre}: {r.habilidad.nombre}
+          onClick={() => reaccionCriatura(i.id, r.habilidad.id, ataque?.id)}>
+          <IconoAccion tipo="reaccion" tam={15} />{i.nombre}: {r.habilidad.nombre}{suma ? ` (+${suma.n} CA: falla)` : ''}
         </button>
       ))}
     </div>

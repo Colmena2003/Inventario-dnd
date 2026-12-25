@@ -14,6 +14,7 @@ import {
   type Casilla, type Colocacion, type DisposicionBarra, type GrupoBarra,
 } from '../../domain/barraMano';
 import { sinPagar, type CosteBarra } from '../../domain/costesBarra';
+import { useAvisar } from '../avisos';
 import { useLienzo } from '../lienzo';
 import { EconomiaActor } from './CombateMesa';
 import { CostesIcono, textoCostes } from './CostesIcono';
@@ -28,6 +29,8 @@ export const fichaBoton = (nombre: string, descripcion?: string, ayuda?: string)
 /** Lo que ocupa todo lo que no es la rejilla en una pantalla de 1920 (token, armas, cápsula, botones y márgenes). */
 const RESTO_ANCHO = 860;
 const PASO = 48;
+/** Lo que se espera el segundo toque de un objeto. */
+const SEGUNDO_TOQUE_MS = 3000;
 
 /** Las columnas que caben de verdad en la barra, medidas en pantalla (null hasta medirlas): el tope de las previstas. */
 export const CtxColumnas = createContext<number | null>(null);
@@ -193,6 +196,9 @@ export function RejillaBarra({ a, todas, d, onD, cresta, controles, children }: 
   const [sobre, setSobre] = useState<string | null>(null);
   const arrastrado = useRef<string | null>(null);
   const rejilla = useRef<HTMLDivElement>(null);
+  const dedo = useRef(false);
+  const tocado = useRef<{ id: string; t: number } | null>(null);
+  const avisar = useAvisar();
   const porId = new Map(todas.map((x) => [x.celda.id, x.celda]));
   const c = colocarBarra(todas.map((x) => ({ id: x.celda.id, grupo: x.grupo })), d, columnas);
   const { plantilla, pistaDe, divisorEn } = pistas(c);
@@ -233,6 +239,15 @@ export function RejillaBarra({ a, todas, d, onD, cresta, controles, children }: 
     el.addEventListener('pointermove', mover);
     el.addEventListener('pointerup', fin);
     el.addEventListener('pointercancel', fin);
+  };
+
+  // Con el dedo no hay ficha al pasar por encima que diga que un objeto se usa con doble clic, y Safari no siempre manda
+  // el `dblclick`: el primer toque lo dice y el segundo lo usa
+  const tocar = (e: MouseEvent, x: Celda) => {
+    const otraVez = tocado.current?.id === x.id && e.timeStamp - tocado.current.t < SEGUNDO_TOQUE_MS;
+    tocado.current = otraVez ? null : { id: x.id, t: e.timeStamp };
+    if (otraVez) x.accion(e);
+    else avisar(`Toca otra vez para usar: ${x.nombre}`);
   };
 
   return (
@@ -279,8 +294,9 @@ export function RejillaBarra({ a, todas, d, onD, cresta, controles, children }: 
                 data-tecla={editando ? undefined : teclaDeColumna(f, col)} draggable={editando} onDragStart={(e) => empezar(e, idE)} onDragEnd={() => { arrastrado.current = null; setSobre(null); }} {...destino}>
                 <button type="button" className="bm-ic-btn" data-nombre={x.nombre} data-doble={x.doble ? '' : undefined} aria-keyshortcuts={editando ? undefined : teclaDeColumna(f, col)} aria-label={editando ? `${x.nombre} · arrástralo a otra casilla` : x.pista} aria-pressed={x.on === undefined ? undefined : x.on} tabIndex={editando ? -1 : undefined}
                   {...(editando ? {} : info(x.ficha, 'arriba'))}
-                  onClick={(e) => { if (!editando && (!x.doble || e.detail === 0)) x.accion(e); }}
-                  onDoubleClick={(e) => { if (!editando && x.doble) x.accion(e); }}
+                  onPointerDownCapture={(e) => { dedo.current = e.pointerType === 'touch'; }}
+                  onClick={(e) => { if (editando) return; if (!x.doble || e.detail === 0) x.accion(e); else if (dedo.current) tocar(e, x); }}
+                  onDoubleClick={(e) => { if (!editando && x.doble && !dedo.current) x.accion(e); }}
                   onContextMenu={(e) => { e.preventDefault(); if (editando) return; if (x.derecho) x.derecho(e); else if (!x.doble) x.accion(e); }}>
                   {x.icono}
                   {x.numeral && <i className="bm-numeral">{x.numeral}</i>}

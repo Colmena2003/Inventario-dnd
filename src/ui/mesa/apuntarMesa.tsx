@@ -17,8 +17,8 @@ import { fichaDeActor } from '../../domain/fichas';
 import type { AtaqueArma } from '../../domain/hoja';
 import { hostiles } from '../../domain/movimiento';
 import { contraCa } from '../../domain/objetivos';
-import { reaccionesCriatura, reaccionesDe } from '../../domain/reacciones';
-import type { Estado, Personaje } from '../../domain/tipos';
+import { reaccionesCriatura, reaccionesDe, sirveReaccionCriatura } from '../../domain/reacciones';
+import type { EntradaRegistro, Estado, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { marcarObjetivo, objetivosActuales, useObjetivos } from '../../store/objetivo';
 import { ataqueLanzado, porResolver, resolverAtaquesCon } from '../../store/ataquesPropios';
@@ -79,8 +79,8 @@ export const usePeticionObjetivo = () => useSyncExternalStore(suscribir, () => p
 // ---- Lo que se resuelve solo ----
 
 /** ¿Puede el objetivo reaccionar a que le ataquen (Escudo, Esquiva asombrosa, la reacción de una criatura)? */
-const puedeReaccionar = (e: Estado, id: string) =>
-  reaccionesDe(e, id, 'te-atacan').length > 0 || reaccionesCriatura(e, id, 'te-atacan').length > 0;
+const puedeReaccionar = (e: Estado, id: string, ataque: EntradaRegistro) =>
+  reaccionesDe(e, id, 'te-atacan').length > 0 || reaccionesCriatura(e, id, 'te-atacan').some((r) => sirveReaccionCriatura(e, id, r.habilidad, ataque));
 
 /**
  * Confirma solo «Impacta» o «Falla» en los ataques del tablero de este navegador: si se conoce la CA (con su cobertura)
@@ -102,8 +102,10 @@ export function ResolverAtaques() {
     if (crit === 'pifia' && r.quien && mejorasTrasPifia(e, r.quien).length) porResolver.add(id);
     if (crit) return;
     if ((e.registro ?? []).some((x) => x.tipo === 'impacto' && x.respondeA === id)) return;
-    const [c] = contraCa(e, r.tirada, r.objetivos.slice(0, 1), r.cobertura);
-    if (!c || c.impacta === null || puedeReaccionar(e, c.id)) return;
+    const [c] = contraCa(e, r.tirada, r.objetivos.slice(0, 1), r.cobertura, r.masCa);
+    if (!c || c.impacta === null) return;
+    // Sigue esperando: cuando reaccione, se vuelve a mirar con la CA que tenga
+    if (puedeReaccionar(e, c.id, r)) { porResolver.add(id); return; }
     // Falla, pero quien ataca puede gastar algo que lo haga acertar (Ataque preciso…): lo decide él en la tarjeta
     // (sigue esperando: tras gastarlo, se vuelve a mirar con el ataque nuevo)
     if (!c.impacta && c.ca !== undefined && r.quien && podriaAcertar(e, r.quien, total(r.tirada), c.ca)) { porResolver.add(id); return; }

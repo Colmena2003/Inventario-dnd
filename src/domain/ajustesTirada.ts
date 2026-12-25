@@ -127,7 +127,7 @@ export function ajustarEnRegistro(e: Estado, a: AjusteEnRegistro): Estado {
   const conf = lista.find((y) => y.tipo === 'impacto' && y.respondeA === x.id);
   const conDano = lista.some((y) => y.tipo === 'tirada' && y.respondeA === x.id && !y.efectoId);
   if (conf?.tipo === 'impacto' && !conDano && x.objetivos?.length === 1 && !criticoDe(t)) {
-    const r = contraCa(e, t, x.objetivos, x.cobertura)[0];
+    const r = contraCa(e, t, x.objetivos, x.cobertura, x.masCa)[0];
     if (r && r.impacta !== null && r.impacta !== conf.impacta) registro = registro.map((y) => (y.id === conf.id ? { ...conf, impacta: r.impacta! } : y));
   }
   return { ...e, registro };

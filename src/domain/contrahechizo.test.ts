@@ -8,8 +8,11 @@ import { economiaDe } from './economia';
 import { edicionDe } from './ediciones';
 import { prepararInstancias } from './encuentro';
 import { migrar } from './objetos';
-import { disparoDeTexto, prepararContrahechizo, puedeAtaqueOportunidad, reaccionesCriatura, reaccionesDe } from './reacciones';
-import type { Estado, HabilidadPj } from './tipos';
+import { disparoDeTexto, prepararContrahechizo, puedeAtaqueOportunidad, reaccionesCriatura, reaccionesDe, sirveReaccionCriatura, sumaCaDe } from './reacciones';
+import { actorDe } from './actor';
+import { crearTirada, ESTILO_DM } from './dados';
+import { contraCa } from './objetivos';
+import type { EntradaRegistro, Estado, HabilidadPj } from './tipos';
 
 const fijo = (n: number) => () => n;
 const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
@@ -134,6 +137,45 @@ describe('reacciones de las criaturas, de su bloque (A2.9)', () => {
     expect(reaccionesCriatura(d, inst(e))).toEqual([]);
     expect(ultimo(d)).toMatchObject({ tipo: 'mensaje', texto: expect.stringContaining('usa Parry') });
     expect(motivoAccion(e, accion({ tipo: 'reaccion-criatura', instanciaId: inst(e), habilidadId: 'r-parada' }, jug))).toMatch(/DM/);
+  });
+});
+
+describe('Parry de una criatura contra un ataque del registro', () => {
+  const ataque = (e: Estado, total: number, x: Partial<Extract<EntradaRegistro, { tipo: 'tirada' }>> = {}): Estado => ({
+    ...e, registro: [{
+      id: 'l-atq', fecha: 1, autor: 'Alguien', quien: otro.id, tipo: 'tirada', objetivos: [inst(e)], alcance: '5 pies',
+      tirada: crearTirada({ quien: otro.id, nombre: 'Alguien', estilo: ESTILO_DM, seleccion: { d20: 1 }, modificador: total - 10, motivo: 'Ataque' }, fijo(10)), ...x,
+    } as EntradaRegistro, ...(e.registro ?? [])],
+  });
+  const parry = (e: Estado) => reaccionesCriatura(e, inst(e), 'te-atacan')[0].habilidad;
+  const sirve = (e: Estado) => sirveReaccionCriatura(e, inst(e), parry(e), e.registro![0]);
+
+  it('solo se ofrece si le cambia el resultado: impacta por poco y es cuerpo a cuerpo', () => {
+    const e = escena(), ca = actorDe(e, inst(e))!.ca!;
+    expect(sumaCaDe(parry(e))).toEqual({ n: 2, cac: true });
+    expect(sirve(ataque(e, ca))).toBe(true);
+    expect(sirve(ataque(e, ca + 1))).toBe(true);
+    expect(sirve(ataque(e, ca + 2))).toBe(false);
+    expect(sirve(ataque(e, ca - 1))).toBe(false);
+    expect(sirve(ataque(e, ca, { alcance: '80/320 pies' }))).toBe(false);
+  });
+
+  it('al usarla, ese ataque pasa a fallar aunque ya estuviera confirmado, y su CA de siempre no cambia', () => {
+    const e0 = escena(), ca = actorDe(e0, inst(e0))!.ca!;
+    const e = { ...ataque(e0, ca) };
+    e.registro = [{ id: 'l-imp', fecha: 2, autor: 'Alguien', tipo: 'impacto', respondeA: 'l-atq', impacta: true } as EntradaRegistro, ...e.registro!];
+    const d = aplicarAccion(e, accion({ tipo: 'reaccion-criatura', instanciaId: inst(e), habilidadId: 'r-parada', ataqueId: 'l-atq' }, dm));
+    const x = d.registro!.find((y) => y.id === 'l-atq')!;
+    expect(x.tipo === 'tirada' && contraCa(d, x.tirada, x.objetivos, x.cobertura, x.masCa)[0]).toMatchObject({ ca: ca + 2, masCa: 2, impacta: false });
+    expect(d.registro!.find((y) => y.id === 'l-imp')).toMatchObject({ impacta: false });
+    expect(actorDe(d, inst(d))!.ca).toBe(ca);
+  });
+
+  it('lee el desencadenante de 2024', () => {
+    expect(disparoDeTexto('Parry Trigger: The bandit is hit by a melee attack roll while holding a weapon. Response: The bandit adds 2 to its AC against that attack.')).toBe('te-atacan');
+    expect(disparoDeTexto('Uncanny Dodge Trigger: The scout is hit by an attack roll. Response: The scout halves the damage (round down) it takes from that attack.')).toBe('te-atacan');
+    expect(disparoDeTexto('Trigger: The cultist takes Acid, Cold, Fire, Lightning, or Thunder damage. Response: The cultist gains 10 Temporary Hit Points.')).toBe('te-danan');
+    expect(disparoDeTexto("Trigger: An attack roll hits the wearer of the guardian's amulet while the wearer is within 5 feet. Response: The wearer gains a +5 bonus to AC.")).toBeNull();
   });
 });
 

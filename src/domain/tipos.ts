@@ -1902,6 +1902,8 @@ export type EntradaRegistro = {
     objetivos?: string[];
     /** Lo que suma a la CA de cada objetivo su cobertura en el tablero al atacar (2 o 5; apuntar.ts, M-6). */
     cobertura?: Record<string, number>;
+    /** Lo que ha sumado a la CA de su objetivo, solo contra este ataque, una reacción suya (el Parry de una criatura). */
+    masCa?: Record<string, number>;
     /** En un ataque: si impacta es crítico, sea cual sea el dado (paralizado o inconsciente a 5 pies). */
     criticoSiImpacta?: true;
     /** En un ataque: la ayuda de un aliado que ha aprovechado (Economia.ayuda). */

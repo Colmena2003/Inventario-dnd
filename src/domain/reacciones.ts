@@ -19,7 +19,8 @@ import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
 import { aplicarEfecto, quitarEfectosSi } from './uso';
 import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
-import { azar, crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
+import { contraCa } from './objetivos';
+import { azar, criticoDe, crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
 import { bonosDeHoja } from './lanzamiento';
 import { hoja } from './hoja';
 import { primerNombre } from './reglas';
@@ -250,12 +251,48 @@ export function puedeAtaqueOportunidad(e: Estado, actorId: string): boolean {
 
 /** Lo que desencadena una reacción de criatura, por lo que dice su texto (en español o en el inglés de 5etools). */
 export function disparoDeTexto(texto: string): Disparo | 'sale-de-alcance' | 'lanzan-conjuro' | null {
-  const t = normalizar(texto);
+  // 2024 lo dice aparte: «Trigger: The bandit is hit by a melee attack roll… Response: …»
+  const t = normalizar(texto.match(/Trigger:(.*?)Response:/is)?.[1] ?? texto);
   if (/casts? a spell|lanza un conjuro|counterspell|contrahechizo/.test(t)) return 'lanzan-conjuro';
-  if (/takes? damage|is damaged|recibe dano|sufre dano/.test(t)) return 'te-danan';
-  if (/attack (?:that )?would hit|hits? (?:it|him|her|them) with|makes? an? (?:melee |ranged )?attack (?:roll )?against|is targeted by an attack|te ataca|le ataca|ataque contra/.test(t)) return 'te-atacan';
+  if (/\btakes [a-z, ]{0,60}damage|taking damage|deal(?:s|ing) damage to (?:it|the)|is damaged|recibe dano|sufre dano/.test(t)) return 'te-danan';
+  // Lo que protege a otro (el Protection de un Shield Guardian, el Loyal Bodyguard) no es un ataque contra ella
+  if (!/\bwearer\b|\bother than\b|\banother\b/.test(t) && /attack (?:that )?would hit|is hit by an? (?:melee |ranged )?attack|being hit by an? |attack roll hits|hits the [a-z ]+ with an attack|hits? (?:it|him|her|them) with|makes? an? (?:melee |ranged )?attack (?:roll )?against|attack made against it|targets? it with an attack|is targeted by an attack|te ataca|le ataca|ataque contra/.test(t)) return 'te-atacan';
   if (/moves? (?:out of|within)|leaves? (?:its|his|her) reach|sale de su alcance|se mueve/.test(t)) return 'sale-de-alcance';
   return null;
+}
+
+/** «Adds 2 to its AC against that attack» (Parry, Riposte): cuánto suma y si solo vale cuerpo a cuerpo. */
+export function sumaCaDe(h: Pick<HabilidadCriatura, 'descripcion' | 'detalle'>): { n: number; cac: boolean } | null {
+  const t = `${h.detalle ?? ''} ${h.descripcion ?? ''}`, m = t.match(/\badds (\d+) to its AC against\b/i);
+  return m ? { n: Number(m[1]), cac: /\bmelee attack\b/i.test(t) } : null;
+}
+
+type AtaqueTirado = Extract<EntradaRegistro, { tipo: 'tirada' }>;
+
+/** ¿Es cuerpo a cuerpo? El arma dice con cuál se tira; un conjuro, hasta dónde llega. Si no se sabe, que sí. */
+const esCuerpo = (x: AtaqueTirado) => (x.ataque ? x.ataque.ranura === 'cuerpoACuerpo' : Math.max(0, ...(x.alcance?.match(/\d+/g) ?? []).map(Number)) <= 15);
+
+/** ¿Le cambia algo a este ataque? La que sube la CA, solo si así pasa a fallar (un 20 natural impacta igual); las demás, siempre. */
+export function sirveReaccionCriatura(e: Estado, instanciaId: string, h: HabilidadCriatura, x: EntradaRegistro | undefined): boolean {
+  const suma = sumaCaDe(h);
+  if (!suma || x?.tipo !== 'tirada') return true;
+  if (suma.cac && !esCuerpo(x)) return false;
+  const [c] = contraCa(e, x.tirada, [instanciaId], x.cobertura, x.masCa);
+  if (!c || c.impacta === null || c.ca === undefined) return true;
+  return c.impacta && criticoDe(x.tirada) !== 'exito' && total(x.tirada) < c.ca + suma.n;
+}
+
+/** Suma a la CA de la criatura contra ese ataque y, si ya estaba confirmado y sin daño tirado, corrige el resultado. */
+function conMasCa(e: Estado, instanciaId: string, entradaId: string, n: number): Estado {
+  const lista = e.registro ?? [], x = lista.find((y) => y.id === entradaId);
+  if (x?.tipo !== 'tirada' || !x.objetivos?.includes(instanciaId)) return e;
+  const con = { ...x, masCa: { ...x.masCa, [instanciaId]: (x.masCa?.[instanciaId] ?? 0) + n } };
+  const [c] = contraCa(e, x.tirada, [instanciaId], x.cobertura, con.masCa);
+  const conDano = lista.some((y) => y.tipo === 'tirada' && y.respondeA === x.id && !y.efectoId);
+  return {
+    ...e, registro: lista.map((y) => (y.id === x.id ? con
+      : y.tipo === 'impacto' && y.respondeA === x.id && !conDano && x.objetivos!.length === 1 && typeof c?.impacta === 'boolean' ? { ...y, impacta: c.impacta } : y)),
+  };
 }
 
 export interface ReaccionCriatura { habilidad: HabilidadCriatura; disparo: ReturnType<typeof disparoDeTexto>; texto: string }
@@ -270,11 +307,18 @@ export function reaccionesCriatura(e: Estado, instanciaId: string, disparo?: str
     .filter((r) => !disparo || r.disparo === disparo);
 }
 
-/** La criatura usa una reacción de su bloque: gasta su reacción y queda en el registro (solo para el DM si está escondida). */
-export function usarReaccionCriatura(e: Estado, instanciaId: string, habilidadId: string, base: Pick<EntradaRegistro, 'id' | 'fecha' | 'autor'>): Estado {
+/**
+ * La criatura usa una reacción de su bloque: gasta su reacción y queda en el registro (solo para el DM si está escondida).
+ * `ataqueId`: el ataque al que responde; si la reacción le sube la CA contra él, se le suma.
+ */
+export function usarReaccionCriatura(e: Estado, instanciaId: string, habilidadId: string, base: Pick<EntradaRegistro, 'id' | 'fecha' | 'autor'>, ataqueId?: string): Estado {
   const i = instancia(e, instanciaId);
   const r = i && reaccionesCriatura(e, instanciaId).find((x) => x.habilidad.id === habilidadId);
   if (!i || !r) throw new Error('Esa criatura no puede usar esa reacción ahora');
-  const texto = `${i.nombre} usa ${r.habilidad.nombre}${r.texto ? `: ${r.texto}` : ''}`.slice(0, 500);
-  return anotar(gastar(e, instanciaId, 'reaccion'), { ...base, quien: QUIEN_DM, tipo: 'mensaje', texto, ...(i.oculta ? { para: QUIEN_DM } : {}) } as EntradaRegistro);
+  const suma = ataqueId ? sumaCaDe(r.habilidad) : null;
+  // De la de 2024, lo que hace: «Trigger: …» ya ha pasado
+  const hace = suma ? `+${suma.n} a la CA contra ese ataque` : r.texto.replace(/^.*?Response:\s*/is, '');
+  const texto = `${i.nombre} usa ${r.habilidad.nombre}${hace ? `: ${hace}` : ''}`.slice(0, 500);
+  const tras = suma ? conMasCa(e, instanciaId, ataqueId!, suma.n) : e;
+  return anotar(gastar(tras, instanciaId, 'reaccion'), { ...base, quien: QUIEN_DM, tipo: 'mensaje', texto, ...(i.oculta ? { para: QUIEN_DM } : {}) } as EntradaRegistro);
 }
