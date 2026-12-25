@@ -14,6 +14,7 @@ import { conPersonaje as fijar } from './conPersonaje';
 import { quitarEfecto } from './uso';
 import { guardaAlLanzar } from './guardas';
 import { gastaJuntos } from './conjurosGratis';
+import { gastarReserva, precioDe, reservaParaConjuro, topeDePrecio, type ReservaConjuro } from './conjurosPagados';
 
 /** Espacios por nivel de conjuro de un lanzador completo, por nivel de lanzador (1–20). */
 const TABLA: number[][] = [
@@ -266,7 +267,7 @@ export function aprenderConjuros(e: Estado, personajeId: string, anadir: Habilid
  * Con qué se puede lanzar: `pacto` gasta magia del pacto (que siempre va a su único nivel), `ritual` no gasta
  * nada y `innato` gasta los usos del rasgo (`usos`: cuántos, si con más sube de nivel).
  */
-export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number; ritual?: boolean; innato?: boolean; gratis?: boolean; usos?: number; /** Lo paga una dote (pagosDote.ts). */ dote?: PagoDote };
+export type OpcionLanzamiento = { nivel: number; pacto: boolean; libres: number; ritual?: boolean; innato?: boolean; gratis?: boolean; usos?: number; /** Lo paga una dote (pagosDote.ts). */ dote?: PagoDote; /** Lo paga una reserva de la clase (conjurosPagados.ts). */ pago?: { reserva: ReservaConjuro; cuesta: number; quedan: number; foco?: true } };
 
 /**
  * [5e] Los espacios libres de su nivel o superior (con los que dan sus objetos, `extra`), y el pacto si llega a ese
@@ -285,19 +286,6 @@ export function opcionesLanzamiento(p: Personaje, nivelConjuro: number, extra: r
 /** El nivel al que sale como poco: el suyo o, si es un innato que se lanza a más, ese. */
 export const nivelDeLanzar = (h: Pick<HabilidadPj, 'conjuro'>) => Math.max(h.conjuro?.nivel ?? 0, h.conjuro?.innato ? h.conjuro.aNivel ?? 0 : 0);
 
-/**
- * Con qué puede lanzar ESE conjuro: sus usos si es innato; si no, sus lanzamientos gratis (los de un objeto), sus
- * espacios (con los de sus objetos, `extra`) y, si lo admite, como ritual.
- */
-/** Lo que cuesta en ki un conjuro que da una disciplina elemental («Acción · 2 Ki · Sweeping Cinder Strike»). */
-const costeKi = (h: Pick<HabilidadPj, 'usosMax'> & Partial<Pick<HabilidadPj, 'coste'>>) => (h.usosMax == null ? Number(h.coste?.match(/(?:^|· )(\d+) ki\b/i)?.[1] ?? 0) : 0);
-/** Su reserva de ki y lo que le queda; sin ella en la ficha, no se lleva la cuenta. */
-function reservaKi(p: Personaje): { id: string; max: number; quedan: number } | null {
-  const h = p.habilidades?.find((x) => !x.conjuro && /^(?:ki|puntos? de (?:ki|foco)|ki points?|monk's focus|focus points?)$/.test(norm(x.nombre)));
-  if (!h) return null;
-  const max = h.usosMax ?? clasesDeRegla(p).reduce((n, c) => (/^(?:monje|monk)/.test(norm(c.clase)) ? n + c.nivel : n), 0);
-  return { id: h.id, max, quedan: h.usos ?? max };
-}
 
 const MARCA_MAYOR: [RegExp, RegExp][] = [[/^dote:mark-of-making/, /^greater mark of making$/], [/^dote:mark-of-shadow/, /^greater mark of shadow$/]];
 /** [2024] Greater Mark of Making (Magic Weapon) y of Shadow (Invisibility): «you cast the spell as its level 3 version» al lanzarlo gratis. */
@@ -336,12 +324,22 @@ export function puedeRitual(p: Pick<Personaje, 'clases' | 'habilidades'> & Parti
   return clases.some((x) => /^bruj/i.test(x)) && !!p.habilidades?.some((x) => !x.conjuro && norm(x.nombre) === 'book of ancient secrets');
 }
 
+/**
+ * Con qué puede lanzar ESE conjuro: sus usos o la reserva que lo paga si es innato; si no, sus lanzamientos gratis (los de
+ * un objeto), sus espacios (con los de sus objetos, `extra`) y, si lo admite, como ritual.
+ */
 export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos' | 'usosMax' | 'usosGratis'> & Partial<Pick<HabilidadPj, 'coste' | 'nombre' | 'origen' | 'preparado'>>, extra: readonly number[] = [], ed?: Edicion): OpcionLanzamiento[] {
   const c = h.conjuro;
   if (!c) return [];
   if (c.innato) {
-    const ki = costeKi(h), reserva = ki ? reservaKi(p) : null;
-    const libres = reserva ? Math.floor(reserva.quedan / ki) : h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
+    const precio = precioDe(h), reserva = precio && reservaParaConjuro(p, precio.reserva);
+    // Se paga con ki, Canalizar o hechicería: cada punto de más, un nivel más si el rasgo lo permite
+    if (precio && reserva) {
+      const base = nivelDeLanzar(h), libres = Math.floor(reserva.quedan / precio.cuesta);
+      const max = c.nivel > 0 ? Math.min(topeDePrecio(p, h, precio.cuesta), reserva.quedan) - precio.cuesta + 1 : 1;
+      return libres < 1 ? [] : Array.from({ length: Math.min(max, 10 - base) }, (_, i) => ({ nivel: base + i, pacto: false, libres, innato: true, pago: { reserva: precio.reserva, cuesta: precio.cuesta + i, quedan: reserva.quedan, ...(precio.foco ? { foco: true as const } : {}) } }));
+    }
+    const libres = h.usosMax == null ? Infinity : h.usos ?? h.usosMax;
     if (libres <= 0) return [];
     // Una varita: cada carga de más, un nivel más (hasta el 9)
     const base = nivelDeLanzar(h);
@@ -350,10 +348,12 @@ export function opcionesDe(p: Personaje, h: Pick<HabilidadPj, 'conjuro' | 'usos'
   }
   if (soloRitual(h)) return c.nivel > 0 ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : [];
   const gratis = h.usosGratis && h.usosMax != null ? h.usos ?? h.usosMax : 0;
+  const conDote = pagosDeDote(p, h, !h.preparado && !h.origen && preparadosMax(p, '2024', 0) != null).map((x) => ({ nivel: x.nivel, pacto: false, libres: 1, dote: x.dote }));
   return [
     ...(gratis > 0 ? [{ nivel: nivelGratis(p, h), pacto: false, libres: gratis, gratis: true }] : []),
-    ...pagosDeDote(p, h, !h.preparado && !h.origen && preparadosMax(p, '2024', 0) != null).map((x) => ({ nivel: x.nivel, pacto: false, libres: 1, dote: x.dote })),
-    ...opcionesLanzamiento(p, c.nivel, extra, ed), ...(puedeRitual(p, h, edDe(p, ed)) ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : []),
+    ...conDote.filter((x) => x.dote !== 'psionica'),
+    // Los puntos de hechicería, detrás de sus espacios: por defecto se gasta un espacio, como siempre
+    ...opcionesLanzamiento(p, c.nivel, extra, ed), ...conDote.filter((x) => x.dote === 'psionica'), ...(puedeRitual(p, h, edDe(p, ed)) ? [{ nivel: c.nivel, pacto: false, libres: Infinity, ritual: true }] : []),
   ];
 }
 
@@ -387,10 +387,11 @@ function gastarLanzamiento(e: Estado, personajeId: string, habilidadId: string, 
   }
   if (h.conjuro.innato) {
     if (h.usosMax == null) {
-      const ki = costeKi(h), reserva = ki ? reservaKi(p) : null;
-      if (!reserva) return e;
-      if (reserva.quedan < ki) throw new Error(`${h.nombre} cuesta ${ki} de ki y quedan ${reserva.quedan}`);
-      return fijar(e, personajeId, (q) => ({ ...q, habilidades: (q.habilidades ?? []).map((x) => (x.id === reserva.id ? { ...x, usosMax: reserva.max, usos: reserva.quedan - ki, recarga: x.recarga ?? 'Descanso corto' } : x)) }));
+      const precio = precioDe(h);
+      if (!precio) return e;
+      const cuesta = precio.cuesta + Math.max(0, con.nivel - nivelDeLanzar(h));
+      if (cuesta > topeDePrecio(p, h, precio.cuesta)) throw new Error(`${h.nombre} no puede subir tanto de nivel`);
+      return fijar(e, personajeId, (q) => gastarReserva(q, precio.reserva, cuesta));
     }
     const gasta = h.conjuro.subeConUsos ? Math.max(1, con.nivel - h.conjuro.nivel + 1) : 1;
     if (gasta > (h.conjuro.subeConUsos ?? 1)) throw new Error(`${h.nombre} no puede subir tanto de nivel`);
@@ -403,7 +404,7 @@ function gastarLanzamiento(e: Estado, personajeId: string, habilidadId: string, 
   }
   if (con.dote) {
     if (!pagosDeDote(p, h, false).some((x) => x.dote === con.dote && x.nivel === con.nivel)) throw new Error(`${h.nombre}: esa dote no puede pagarlo ahora`);
-    return fijar(e, personajeId, (q) => gastarPagoDote(q, con.dote!));
+    return fijar(e, personajeId, (q) => gastarPagoDote(q, con.dote!, con.nivel));
   }
   if (con.ritual) {
     if (!puedeRitual(p, h, edicionPj(e, p))) throw new Error(`${h.nombre}: no puedes lanzarlo como ritual`);
@@ -434,7 +435,7 @@ export function lanzarConjuro(e: Estado, personajeId: string, habilidadId: strin
 /** [2024] Instinctive Charm: «You can also restore your use of it by casting an Enchantment spell with a spell slot». */
 function encantoAlLanzar(e: Estado, personajeId: string, h: HabilidadPj, con: { ritual?: boolean; gratis?: boolean; dote?: PagoDote }): Estado {
   const p = e.personajes.find((x) => x.id === personajeId);
-  if (!p || !h.conjuro?.nivel || h.conjuro.innato || con.ritual || con.gratis || con.dote === 'ritual' || !/encantamiento|enchant/i.test(h.conjuro.escuela ?? '') || edicionPj(e, p) !== '2024') return e;
+  if (!p || !h.conjuro?.nivel || h.conjuro.innato || con.ritual || con.gratis || con.dote === 'ritual' || con.dote === 'psionica' || !/encantamiento|enchant/i.test(h.conjuro.escuela ?? '') || edicionPj(e, p) !== '2024') return e;
   const x = p.habilidades?.find((y) => /^(?:instinctive charm|encanto instintivo)$/.test(norm(y.nombre)) && y.usosMax && (y.usos ?? y.usosMax) < y.usosMax);
   return x ? fijar(e, personajeId, (q) => ({ ...q, habilidades: q.habilidades!.map((y) => (y.id === x.id ? { ...y, usos: y.usosMax } : y)) })) : e;
 }

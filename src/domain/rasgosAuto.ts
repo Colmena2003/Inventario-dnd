@@ -10,6 +10,7 @@ import { modsHabilidades } from './efectos';
 import { igualDatos } from './igual';
 import { recetaCasera } from './recetaCasera';
 import { modsDeCar, rasgoAlDia } from './rasgosCaseros';
+import { usosCanalizar } from './conjurosPagados';
 import { gratisAlDia } from './conjurosGratis';
 import { esRasgoForma, horasForma, nivelDruida, recargaForma, usosForma } from './formaSalvaje';
 import { cambiarUsosForma } from './formasDruida';
@@ -302,9 +303,7 @@ function furia(n: number, ed: Edicion): PlantillaEfecto {
 /** [5e] Canalizar divinidad: las opciones comunes de clérigo y paladín, más la de cada subclase. */
 function recetaCanalizar(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
   const cl = nivelDe(p, CLERIGO), pa = nivelDe(p, PALADIN);
-  const usosCl = ed === '2014' ? (cl >= 18 ? 3 : cl >= 6 ? 2 : cl >= 2 ? 1 : 0) : (cl >= 18 ? 4 : cl >= 6 ? 3 : cl >= 2 ? 2 : 0);
-  const usosPa = ed === '2014' ? (pa >= 3 ? 1 : 0) : (pa >= 11 ? 3 : pa >= 3 ? 2 : 0);
-  const max = Math.max(usosCl, usosPa);
+  const max = usosCanalizar(cl, pa, ed);
   const hj = hoja(e, p);
   const cd = hj.conjuros?.cd.total ?? cdCar(hj, cl ? 'sab' : 'car');
   const sab = hj.mod.sab;

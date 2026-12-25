@@ -9,6 +9,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { precioDe, textoPrecio } from '../../domain/conjurosPagados';
 import { ABREV_CAR } from '../../domain/catalogo';
 import { formulaLanzada, nivelDeLanzar } from '../../domain/conjuros';
 import { describirMod, nombrePropiedad } from '../../domain/describir';
@@ -365,6 +366,8 @@ export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado
     if (area) props.push({ glifo: 'area', texto: textoArea(area) });
     if (c.concentracion) props.push({ img: imagenCondicion('Concentración') ?? undefined, texto: 'Concentración' });
     if (c.nivel > 0 && !c.innato) costes.push({ tipo: 'espacio', nivel: c.nivel });
+    const precio = precioDe(h);
+    if (precio) costes.push({ tipo: 'usos', texto: textoPrecio(precio.reserva, precio.cuesta, precio.foco) });
   } else {
     categoria = NOMBRE_TIPO[h.tipo ?? 'otro'] ?? 'Rasgo';
   }

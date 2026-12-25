@@ -21,7 +21,7 @@ import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
 import { norm } from './texto';
 import type { Caracteristica, Estado, HabilidadPj, Personaje } from './tipos';
 import { teletransporteDe } from './teletransporte';
-import { usoDe, type Cantidad, type Reserva, type UsoTexto } from './usoTexto';
+import { DUENO, usoDe, type Cantidad, type Reserva, type UsoTexto } from './usoTexto';
 
 const nivelClase = (p: Pick<Personaje, 'clases'>, re: RegExp) => clasesDeRegla(p).reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0);
 
@@ -89,12 +89,6 @@ export function usosTextoDe(e: Estado, p: Personaje, h: HabilidadPj): { max: num
 
 // ── De qué reserva sale ──────────────────────────────────────────────
 
-const DUENO: Record<Exclude<Reserva, 'forma'>, RegExp> = {
-  canalizar: /^(?:canalizar divinidad|channel divinity)$/, inspiracion: /^(?:inspiracion bardica|bardic inspiration)/,
-  ki: /^(?:ki|puntos? de (?:ki|foco|enfoque|concentracion)|(?:ki|focus) points?|monk's focus|foco del monje)$/, hechiceria: /^(?:puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/,
-  furia: /^(?:furia|rage)$/, superioridad: /^(?:combat superiority|superiority dice|superioridad en combate|dados de superioridad|martial adept$|superior technique$)/, psi: /^(?:psionic power|poder psionico|energia psionica)/,
-  aliento: /^(?:second wind|segundo aliento)/,
-};
 export const NOMBRE_RESERVA: Record<Reserva, [string, string]> = {
   canalizar: ['uso de Canalizar divinidad', 'usos de Canalizar divinidad'], inspiracion: ['Inspiración bárdica', 'Inspiraciones bárdicas'], ki: ['punto de ki', 'puntos de ki'],
   hechiceria: ['punto de hechicería', 'puntos de hechicería'], forma: ['uso de Forma salvaje', 'usos de Forma salvaje'], furia: ['uso de Furia', 'usos de Furia'],

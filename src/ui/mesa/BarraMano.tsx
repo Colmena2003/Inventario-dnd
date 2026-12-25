@@ -6,6 +6,7 @@
 // La rejilla es la misma para una criatura del Máster (mesa/RejillaBarra.tsx, criatura/BarraCriatura.tsx).
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { lanzamientosPagados } from '../../domain/conjurosPagados';
 import { actorDe, type Actor } from '../../domain/actor';
 import { afiliacionDe } from '../../domain/hudMesa';
 import { accionesActivas, esAccionActiva } from '../../domain/accionesActivas';
@@ -427,7 +428,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     // Los que salen de su texto cuentan los suyos o los de la reserva de la que se pagan (Canalizar divinidad, ki…)
     const deTexto = !conjuro ? recetaDe(estado, p, x) : null;
     const conTexto = deTexto?.id === 'texto' || deTexto?.id === 'reserva' ? deTexto : null;
-    const usos = conTexto?.sinUso ? undefined : conTexto ? quedanDe(x, conTexto) ?? undefined : x.usosMax != null ? x.usos ?? x.usosMax : pagaForma ? usosFormaDe(estado, p) : undefined;
+    const usos = conTexto?.sinUso ? undefined : conTexto ? quedanDe(x, conTexto) ?? undefined : x.usosMax != null ? x.usos ?? x.usosMax : conjuro ? lanzamientosPagados(p, x) : pagaForma ? usosFormaDe(estado, p) : undefined;
     // Transformado, Forma salvaje es volver a su forma: no se apaga aunque no le queden usos, y lleva la cara de la bestia
     const formaActiva = !conjuro && !!p.forma && !p.forma.conjuro && esRasgoForma(x.nombre);
     // [2024] Sin usos pero con Resurgimiento salvaje, su ventana deja recuperar uno con un espacio
