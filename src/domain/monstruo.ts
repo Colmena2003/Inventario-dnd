@@ -161,14 +161,15 @@ export function legendariasMax(e: Estado, i: Instancia): number {
   return recursosDe(plantillaDe(e, i)).legendarias;
 }
 
-/** Gasta `n` acciones legendarias de golpe (una que cuesta 2). */
-export function gastarLegendarias(e: Estado, instanciaId: string, n: number): Estado {
+/** Gasta `n` acciones legendarias de golpe (una que cuesta 2). `unaVez`: la acción que no puede repetir hasta su turno. */
+export function gastarLegendarias(e: Estado, instanciaId: string, n: number, unaVez?: string): Estado {
   const i = instancia(e, instanciaId);
   if (!i) throw new Error('Esa criatura ya no está en el combate');
   const max = legendariasMax(e, i);
   const usadas = (i.legendarias?.usadas ?? 0) + n;
   if (usadas > max) throw new Error(`No le quedan acciones legendarias: le quedan ${Math.max(0, max - (i.legendarias?.usadas ?? 0))} y cuesta ${n}`);
-  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === instanciaId ? { ...x, legendarias: { ...x.legendarias, usadas } } : x)) };
+  const hechas = unaVez ? { hechas: [...(i.legendarias?.hechas ?? []), unaVez] } : {};
+  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === instanciaId ? { ...x, legendarias: { ...x.legendarias, usadas, ...hechas } } : x)) };
 }
 
 /** Gasta (1) o devuelve (−1) una acción legendaria. */
@@ -179,12 +180,16 @@ export function usarLegendaria(e: Estado, instanciaId: string, delta: 1 | -1): E
   const usadas = (i.legendarias?.usadas ?? 0) + delta;
   if (usadas < 0) return e;
   if (usadas > max) throw new Error(`Ya ha gastado sus ${max} acciones legendarias de esta ronda`);
-  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === instanciaId ? { ...x, legendarias: { ...x.legendarias, usadas } } : x)) };
+  // Devolver una a mano es corregir: también deja repetir la última que solo valía una vez
+  const { hechas, ...leg } = i.legendarias ?? {};
+  const quedan = delta < 0 ? hechas?.slice(0, -1) : hechas;
+  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === instanciaId ? { ...x, legendarias: { ...leg, usadas, ...(quedan?.length ? { hechas: quedan } : {}) } } : x)) };
 }
 
 /** [5e] Al empezar su turno recupera las acciones legendarias gastadas. */
 export function recuperarLegendarias(e: Estado, id: string): Estado {
   const i = instancia(e, id);
-  if (!i?.legendarias?.usadas) return e;
-  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === id ? { ...x, legendarias: { ...x.legendarias, usadas: 0 } } : x)) };
+  if (!i?.legendarias?.usadas && !i?.legendarias?.hechas) return e;
+  const { hechas: _h, ...leg } = i.legendarias;
+  return { ...e, instancias: (e.instancias ?? []).map((x) => (x.id === id ? { ...x, legendarias: { ...leg, usadas: 0 } } : x)) };
 }

@@ -181,12 +181,14 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
                 {a.velocidad.caminar !== undefined && !enCombate(estado, a.id) && <span className="bm-vel" aria-label="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
             ) : null}
-            {a && <MovimientoBarra a={a} />}
-            {fueraDeTurno && actua && (
-              <button type="button" className="bm-fuera" onClick={() => llevarEnMano(null)} title={`${a?.nombre ?? 'Esta ficha'} no actúa ahora: es el turno de ${actua.nombre}`}>
-                Fuera de su turno · <b>volver a {actua.nombre}</b>
-              </button>
-            )}
+            <div className="bm-sobre">
+              {fueraDeTurno && actua && (
+                <button type="button" className="bm-fuera" onClick={() => llevarEnMano(null)} title={`${a?.nombre ?? 'Esta ficha'} no actúa ahora: es el turno de ${actua.nombre}`}>
+                  Fuera de su turno · <b>volver a {actua.nombre}</b>
+                </button>
+              )}
+              {a && <MovimientoBarra a={a} />}
+            </div>
             {!a && (
               <p className="mesa-vacio bm-sin">{esDm ? 'Pulsa una ficha del mapa para llevarla desde aquí. En combate, sale sola la de quien actúa.' : rol?.tipo === 'espectador' ? 'Estás mirando la partida: la barra es de quien juega.' : 'Elige tu personaje para tener su barra de mano.'}</p>
             )}

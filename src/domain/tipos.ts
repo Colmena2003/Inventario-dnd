@@ -494,6 +494,8 @@ export interface DatosConjuro {
   ritual?: boolean;
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
+  /** Una criatura solo lo lanza con esa acción de su ficha («The dragon casts Fear», una legendaria): no sale entre sus conjuros. */
+  soloAccion?: true;
   /** Es algo que deja hacer un conjuro ya lanzado (accionesActivas.ts): el efecto del que sale, su regla y su nivel. */
   repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true; /** Lo que cuesta mandarle (companeros.ts). */ orden?: OrdenCompanero; /** Se queda en la barra aunque se gasten sus usos: vuelven con un descanso. */ fijo?: true };
   /**
@@ -1490,7 +1492,7 @@ export interface Instancia {
   /** Lo que lleva gastado en el turno (economia.ts). */
   economia?: Economia;
   /** Acciones legendarias (monstruo.ts): las gastadas esta ronda y, si no son las 3 de siempre, cuántas tiene. */
-  legendarias?: { usadas?: number; max?: number };
+  legendarias?: { usadas?: number; max?: number; /** Las que no puede repetir hasta su próximo turno (ids de su ficha). */ hechas?: string[] };
   /** Lo que el DM le marca a mano en cada turno (porTurno.ts): sangra, arde… */
   porTurno?: PorTurno[];
   /** Acciones de su bloque que ha usado y esperan a recargarse con el d6 («Recharge 5–6»). */

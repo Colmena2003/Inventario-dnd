@@ -12,6 +12,7 @@ import { gastar, gastarAtaque, recetaDeCriatura } from './economia';
 import { cabeEnMultiataque, idConjuro } from './multiataque';
 import { ataqueConjurosCriatura, cdConjurosCriatura, CARS, nivelLanzador } from './fichaCriatura';
 import { hoja } from './hoja';
+import { gastarCoste, motivoNoPuede } from './ataqueCriatura';
 import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento, type PlanLanzamiento, type ResultadoLanzamiento } from './lanzamiento';
 import { tipoAccion } from './habilidades';
 import { azar } from './dados';
@@ -116,16 +117,27 @@ function volcarSombra(r: Estado, instanciaId: string): Estado {
   return { ...r, personajes, instancias };
 }
 
+/** La acción de su ficha con la que lanza el conjuro (una legendaria). */
+function accionDe(e: Estado, instanciaId: string, habilidadId: string) {
+  const i = instancia(e, instanciaId), h = i && plantillaDe(e, i)?.habilidades.find((x) => x.id === habilidadId);
+  return i && h ? { i, h } : undefined;
+}
+
 /** Prepara el conjuro de una criatura: el lanzamiento de siempre, con `lanzadorId` = la instancia. */
-export function prepararConjuroCriatura(e: Estado, el: EleccionLanzamiento, generar: (caras: number) => number = azar): ResultadoLanzamiento {
-  const motivo = motivoActorNoPuedeActuar(e, el.lanzadorId);
+export function prepararConjuroCriatura(e: Estado, el: EleccionLanzamiento, generar: (caras: number) => number = azar, conAccion?: string): ResultadoLanzamiento {
+  const accion = conAccion ? accionDe(e, el.lanzadorId, conAccion) : undefined;
+  if (conAccion && !accion) return { ok: false, motivo: 'Esa acción ya no está en su ficha' };
+  const motivo = accion ? motivoNoPuede(e, accion.i, accion.h) : motivoActorNoPuedeActuar(e, el.lanzadorId);
   if (motivo) return { ok: false, motivo };
   const x = conSombra(e, el.lanzadorId);
   if (!x) return { ok: false, motivo: 'Esa criatura no lanza conjuros' };
   // Los objetivos «personajes» de un conjuro incluyen a la sombra (un conjuro sobre sí misma): lo demás, criaturas.
   // El conjuro, el de la sombra: lleva los usos que le quedan a esta criatura
-  const hechizo = x.sombra.habilidades?.find((h) => h.id === el.hechizo.id) ?? el.hechizo;
-  return prepararLanzamiento(x.e, { ...el, hechizo }, generar);
+  const suyo = x.sombra.habilidades?.find((h) => h.id === el.hechizo.id);
+  // Con una acción de su ficha, al nivel que dice esa acción
+  const hechizo = suyo ? { ...suyo, ...(conAccion && el.hechizo.conjuro ? { conjuro: el.hechizo.conjuro } : {}) } : el.hechizo;
+  const r = prepararLanzamiento(x.e, { ...el, hechizo }, generar);
+  return r.ok && conAccion ? { ...r, plan: { ...r.plan, conAccion } } : r;
 }
 
 /** Lo que gasta del turno un conjuro según su tiempo de lanzamiento (en combate, si está en el orden). */
@@ -141,13 +153,17 @@ function gastarTurno(e: Estado, instanciaId: string, h: HabilidadPj | undefined)
 
 /** Aplica el conjuro preparado de una criatura: espacios, efectos, daño… y lo que gasta del turno. */
 export function aplicarConjuroCriatura(e: Estado, plan: PlanLanzamiento): Estado {
-  const motivo = motivoActorNoPuedeActuar(e, plan.lanzadorId);
+  const accion = plan.conAccion ? accionDe(e, plan.lanzadorId, plan.conAccion) : undefined;
+  if (plan.conAccion && !accion) throw new Error('Esa acción ya no está en su ficha');
+  const motivo = accion ? motivoNoPuede(e, accion.i, accion.h) : motivoActorNoPuedeActuar(e, plan.lanzadorId);
   if (motivo) throw new Error(motivo);
   const x = conSombra(e, plan.lanzadorId);
   if (!x) throw new Error('Esa criatura ya no lanza conjuros');
   const h = x.sombra.habilidades?.find((y) => y.id === plan.habilidadId);
   const r = volcarSombra(aplicarLanzamiento(x.e, plan), plan.lanzadorId);
-  return gastarTurno(r, plan.lanzadorId, h);
+  // «The dragon uses Spellcasting to cast Fear»: paga la acción legendaria, no lo que tarda el conjuro
+  const tras = accion && instancia(r, plan.lanzadorId);
+  return tras ? gastarCoste(r, tras, accion.h) : gastarTurno(r, plan.lanzadorId, h);
 }
 
 /** Marca o desmarca a mano un espacio de un nivel (las casillas azules de su barra). */

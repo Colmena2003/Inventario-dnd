@@ -187,6 +187,19 @@ export function costeLegendario(h: Pick<HabilidadCriatura, 'gastoLegendario' | '
   return m ? Math.max(1, Number(m[1])) : 1;
 }
 
+/** «The dragon can't take this action again until the start of its next turn»: una vez por ronda. */
+export const unaVezPorRonda = (h: Pick<HabilidadCriatura, 'descripcion'>) => /can(?:'|’)t take this action again until the start of its next turn/i.test(h.descripcion ?? '');
+
+/** Los conjuros que nombra un texto («Dimension Door or Hypnotic Pattern», «Command (level 2 version)»), con su nivel si lo dice. */
+export function conjurosNombrados(texto: string): { nombre: string; nivel?: number }[] {
+  const m = texto.match(/\b(?:uses Spellcasting to cast|casts) ([A-Z].*?)(?:\.|, (?:using|requiring|and it)|$)/);
+  if (!m) return [];
+  return m[1].split(/,? or |, /).map((x) => {
+    const nivel = x.match(/\(level (\d) version\)/i)?.[1];
+    return { nombre: x.replace(/\s*\([^)]*\)/g, '').replace(/ on itself$/, '').replace(/^the | spell$/g, '').trim(), ...(nivel ? { nivel: Number(nivel) } : {}) };
+  }).filter((x) => x.nombre);
+}
+
 export const NOMBRE_GASTO: Record<GastoCriatura, string> = {
   accion: 'Acción', adicional: 'Acción adicional', reaccion: 'Reacción', legendaria: 'Acción legendaria', libre: 'Sin coste',
 };

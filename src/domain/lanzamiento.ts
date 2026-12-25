@@ -347,6 +347,8 @@ export interface PlanLanzamiento {
   ritual?: boolean;
   gratis?: boolean;
   dote?: PagoDote;
+  /** Una criatura lo lanza con una acción de su ficha (una legendaria), que es lo que gasta: su id. */
+  conAccion?: string;
   concentracion: boolean;
   curas: { personajeId: string; n: number; soloCaidos?: boolean }[];
   temporales: { personajeId: string; n: number }[];

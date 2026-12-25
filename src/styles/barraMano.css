@@ -108,7 +108,9 @@
 }
 .bm-vel b { font: 700 13px var(--f-texto); color: #f6e7c0; }
 /* El Máster lleva en la barra a alguien que no actúa ahora: se dice y, con un clic, se vuelve a quien le toca */
-.bm-fuera { position: absolute; left: 0; bottom: calc(100% + 54px); z-index: 3; padding: 4px 12px; white-space: nowrap; cursor: pointer;
+/* Encima de la barra, de abajo arriba: el movimiento (más alto si tiene varias velocidades) y el aviso de fuera de turno */
+.bm-sobre { position: absolute; left: 130px; bottom: calc(100% + 5px); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bm-fuera { padding: 4px 12px; white-space: nowrap; cursor: pointer;
   font: 13px var(--f-datos); color: #d8ccb3; background: linear-gradient(180deg, #2c2116, #140f0a); border: 1px solid var(--laton); }
 .bm-fuera b { color: #f6e2a8; }
 .bm-fuera:hover, .bm-fuera:focus-visible { border-color: var(--laton-claro); color: #fff5dc; }
@@ -253,13 +255,14 @@
 .mesa-tv.estrecha .bm-quien { flex: none; }
 /* Que la última casilla no quede debajo del botón de los dados */
 .mesa-tv.estrecha .bm-bandeja { margin-right: 76px; }
-.mesa-tv.compacta .bm-fuera { left: 16px; }
+.mesa-tv.compacta .bm-sobre { display: contents; }
+.mesa-tv.compacta .bm-fuera { position: absolute; left: 16px; bottom: calc(100% + 54px); z-index: 3; }
 .mesa-tv.compacta .bm-apartados { left: calc(var(--riel) + 12px); right: 12px; bottom: calc(100% + 60px); }
 
 /* El movimiento en combate (M-3, diseno/Movimiento.dc.html §4): lo que queda, la tira y la velocidad. Flota encima de las
    armas, como la cresta encima de la rejilla, para no quitarle columnas a la barra (las acciones comunes van en ella) */
 .bm-mov {
-  position: absolute; left: 130px; bottom: calc(100% + 5px); z-index: 2; width: 230px;
+  width: 230px;
   display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 5px 16px 6px;
   background: linear-gradient(180deg, #2c2116, #140f0a); border: 1px solid var(--laton);
   clip-path: polygon(0 100%, 10px 0, calc(100% - 10px) 0, 100% 100%);
@@ -281,7 +284,7 @@
 .bm-levanta:hover:enabled { filter: brightness(1.12); }
 .bm-levanta:disabled { color: #8f846f; background: none; border-color: #4a3c26; cursor: default; }
 .bm-mov-estado { font: italic 12px var(--f-texto); color: #cfe0f5; }
-.mesa-tv.compacta .bm-mov { position: static; align-self: center; width: 200px; clip-path: none; }
+.mesa-tv.compacta .bm-mov { align-self: center; width: 200px; clip-path: none; }
 
 /* Los costes de cada icono (CostesIcono.tsx): los iconos de BG3 de acción, adicional y reacción, pequeños abajo a la
    izquierda; apagado el que no se puede pagar. El icono entero se oscurece con .agotado (arriba). */
