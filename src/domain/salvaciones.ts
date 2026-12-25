@@ -2,7 +2,9 @@
 // (docs/vtt/ANALISIS.md, A2.8): un conjuro de área, cada objetivo tira la suya y quien la supera recibe la mitad (o
 // nada). La tirada sale aquí, con el azar del navegador; lo que viaja en la acción es su resultado (acciones puras).
 
-import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
+import { actorDe, instancia, modsCriatura, plantillaDe, rasgosDe } from './actor';
+import { auraDeMando } from './apuntar';
+import { salvaHerida } from './rasgosCriatura';
 import { tiradaDeValor } from './ataques';
 import { ABREV_CAR } from './catalogo';
 import { efectosCondiciones } from './condiciones';
@@ -50,6 +52,8 @@ export function prepararSalvacion(e: Estado, actorId: string, car: Caracteristic
     v = aplicar(valor(a.salvaciones[car] ?? 0, ABREV_CAR[car]), modsCriatura(plantillaDe(e, i), i), ['salv:todas', `salv:${car}`]);
     // [2024] «the roll is reduced by 2 times your Exhaustion level» (la edición de la campaña, como sus condiciones)
     if (car === 'des' && esquiva(e, actorId)) v = { ...v, vent: [...(v.vent ?? []), 'Esquivar'] };
+    const propia = salvaHerida(rasgosDe(e, actorId), a) ?? auraDeMando(e, actorId);
+    if (propia) v = { ...v, vent: [...(v.vent ?? []), propia] };
     if (ventaja) v = { ...v, vent: [...(v.vent ?? []), ventaja] };
     if (cond.penD20) v = sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20);
     const todas = [...desv, ...(desventaja ? [desventaja] : [])];

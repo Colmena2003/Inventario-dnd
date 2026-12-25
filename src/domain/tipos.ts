@@ -1551,6 +1551,8 @@ export interface Instancia {
   espaciosGastados?: number[];
   /** Usos gastados de sus acciones con usos («3/día»), por id de la habilidad. */
   usosGastados?: Record<string, number>;
+  /** Ha caído a 0 PV y le queda por tirar su salvación de Constitución para quedarse a 1 (aguante.ts): la CD. */
+  aguanta?: number;
   /** Convertida en otra criatura por un conjuro (polimorfar.ts): mientras dure, su plantilla es la de esa. */
   forma?: FormaSalvaje;
   /** Quién la ha traído y con qué efecto (invocaciones.ts): se va con él. */

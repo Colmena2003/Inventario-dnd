@@ -4,7 +4,8 @@
 // de aquí impide jugar: el coste se pasa en rojo y el aviso es un aviso.
 
 import { plantillaDe } from './plantilla';
-import { actorDe, instancia } from './actor';
+import { actorDe, instancia, rasgosDe } from './actor';
+import { saleSinProvocar } from './rasgosCriatura';
 import { llevaPresa } from './agarres';
 import { condicionDe, reglaDe } from './condiciones';
 import { economiaDe } from './economia';
@@ -307,9 +308,11 @@ export interface AvisoOportunidad {
  * paso de la ruta (estaba dentro y deja de estarlo). Retirarse (Destrabarse) los quita todos. Para un jugador, las
  * fichas escondidas no avisan (no sabe que están).
  */
-export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { retirado?: boolean; esDm?: boolean } = {}): AvisoOportunidad[] {
+export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { retirado?: boolean; esDm?: boolean; /** Con qué velocidad se mueve. */ modo?: Movimiento5e } = {}): AvisoOportunidad[] {
   const f = ficha(e, fichaId);
   if (!f || o.retirado || !ruta.pasos.length) return [];
+  // Flyby y Agile (rasgosCriatura.ts)
+  if (saleSinProvocar(rasgosDe(e, f.actorId), { modo: o.modo, altura: f.altura, velocidad: actorDe(e, f.actorId)?.velocidad ?? {} })) return [];
   const regla = reglasMesaDe(e).diagonales, tam = casillasDe(e, f);
   const res: AvisoOportunidad[] = [];
   for (const otra of fichasDeEscena(e, f.escenaId)) {

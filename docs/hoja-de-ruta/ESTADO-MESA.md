@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-26 · Repaso, ronda 66: los rasgos de las criaturas.** `rasgosCriatura.ts` nuevo: lee la frase del rasgo en el texto de la ficha (`rasgosDe`, `actor.ts`; vale también para la bestia de una forma). Hacen su efecto
+  Pack Tactics (57), Blood Frenzy, Bloodied Fury y Frenzy, Wounded Fury (la ventaja), Terror Frenzy, Grappler, Poor Depth Perception, Aura of Authority y Marshal Undead 2024 (`contraObjetivo` y `prepararSalvacion`), Flyby y Agile
+  (`avisosOportunidad`), Avoidance (`evasionDe`), Absorption (daño directo, por tipos, de área y de otra criatura) y Relentless 2014. Undead Fortitude: el golpe apunta la CD en `Instancia.aguanta` y la tira la ventana del Máster
+  (`aguante.ts`, acción `aguantar-golpe`). Flyby: si nadie ha elegido velocidad, vuela quien vuela más de lo que anda. A mano: los 2d6 de más de Wounded Fury, Marshal Undead 2014 (contra expulsar), Fear of Fire y Aversion to Fire,
+  Displacement, Diabolic Ward, Reckless, Charge y Pounce, Death Burst, y las auras al empezar el turno (Stench, Fire Aura). Sin SQL.
+
 - **2026-12-26 · Repaso, ronda 65: devolver el golpe.** `devolverGolpe.ts` nuevo: `represaliasContra` (lo que recibe quien da a alguien) y `conRepresalias` (al atacar un personaje, los dados viajan en la tarjeta y
   `trasGolpe.ts` los aplica si impacta). Efectos con `devuelve`: Fire Shield, Armor of Agathys (se va con sus PV temporales), Shadow of Moil, Death Armor, Llamas de Phlegethos y la Represalia de la magia salvaje de 2014;
   Shadowmoor Hexer. Las criaturas que queman a quien las golpea (balor, azer, remorhaz, elemental de fuego, salamandra, pudin negro…) se leen de su texto en `disparosDe`. A mano: Animated Breath (según su forma), Holy Aura,

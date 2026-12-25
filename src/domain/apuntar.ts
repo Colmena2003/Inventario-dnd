@@ -11,7 +11,7 @@
 import { defensaMultiple, porLaFuria } from './opcionesMapa';
 import { desventajaAlSol } from './sol';
 import { ATAQUE_TEMERARIO } from './reglas';
-import { actorDe, claveCondicion, type Actor } from './actor';
+import { actorDe, claveCondicion, rasgosDe, type Actor } from './actor';
 import { agarradoPor } from './agarres';
 import type { AlcanceArma } from './alcances';
 import { condicionDe, defCondicion, efectosCondiciones, reglaDe, type IdCondicion } from './condiciones';
@@ -21,6 +21,7 @@ import { edicionDeActor } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { mediaCoberturaDe } from './mediaCobertura';
+import { auraVentaja, enManada, modoPorRasgos } from './rasgosCriatura';
 import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
@@ -128,6 +129,25 @@ function enPie(e: Estado, actorId: string): boolean {
 
 export interface Contra { vent: string[]; desv: string[]; autoCrit: boolean; /** Por qué nadie le ataca con ventaja, ni con la suya propia (Elusive). */ sinVentaja?: string; /** La ayuda de un aliado que se gasta con este ataque. */ ayuda?: string }
 
+/** [5e] Pack Tactics: un aliado suyo que puede actuar está a 5 pies del objetivo. Sin los dos en el mapa no se sabe. */
+function aliadoPegado(e: Estado, id: string, objetivoId: string, escenaId = e.mesa?.activa): boolean {
+  const el = escenaId ? fichaDeActor(e, escenaId, objetivoId) : undefined;
+  return !!el && fichasVivas(e, escenaId!).some((f) => f.actorId !== id && f.actorId !== objetivoId && !hostiles(e, id, f.actorId) && enPie(e, f.actorId) && piesEntre(e, f, el) <= 5);
+}
+
+/** [2024] Aura of Authority y Marshal Undead: la de un aliado que puede actuar, si está dentro (en sus ataques y sus salvaciones). */
+export function auraDeMando(e: Estado, actorId: string, escenaId = e.mesa?.activa): string | null {
+  const mia = escenaId ? fichaDeActor(e, escenaId, actorId) : undefined;
+  if (!mia) return null;
+  for (const f of fichasVivas(e, escenaId!)) {
+    const aura = auraVentaja(rasgosDe(e, f.actorId));
+    if (!aura || (f.actorId === actorId ? !aura.aSiMismo : hostiles(e, f.actorId, actorId)) || !enPie(e, f.actorId)) continue;
+    if (aura.noMuertos && tipoDeActor(e, actorId) !== 'muerto viviente') continue;
+    if (piesEntre(e, f, mia) <= aura.pies) return aura.nombre;
+  }
+  return null;
+}
+
 /** [5e] Quien ha Ayudado contra ese objetivo a un bando que no es el suyo, si nadie lo ha aprovechado aún (dura hasta su turno). */
 function ayudaContra(e: Estado, atacanteId: string, objetivoId: string): { id: string; de: string } | null {
   if (!e.encuentro?.activo || !hostiles(e, atacanteId, objetivoId)) return null;
@@ -194,6 +214,15 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // Las marcas de los rasgos: ventaja contra quien uno marcó (Voto de enemistad) y la desventaja del marcado contra él
     for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja && !ef.contra.deTodos) r.vent.push(ef.nombre);
     for (const ef of yo.efectos) if (ef.lanzadorId === objetivoId && ef.contra?.desventajaSuya) r.desv.push(ef.nombre);
+    // Los rasgos de una criatura (o de la bestia de una forma): Pack Tactics, Blood Frenzy, ensangrentada… (rasgosCriatura.ts)
+    const suyos = rasgosDe(e, yo.id);
+    const manada = enManada(suyos);
+    if (manada && aliadoPegado(e, yo.id, objetivoId, o.escenaId)) r.vent.push(manada);
+    const modo = modoPorRasgos(suyos, { cac: o.cac, yo, objetivo: a, asustado: ids.has('asustado'), agarrado: agarradoPor(e, objetivoId)?.origen === yo.id, ...(o.pies !== undefined ? { pies: o.pies } : {}) });
+    r.vent.push(...modo.vent);
+    r.desv.push(...modo.desv);
+    const mando = auraDeMando(e, yo.id, o.escenaId);
+    if (mando) r.vent.push(mando);
     // [2024] Precise Hunter: «advantage on attack rolls against the creature currently marked by your Hunter's Mark»
     const caza = e.personajes.find((p) => p.id === yo.id);
     const preciso = caza && rasgoDe(caza, /^precise hunter$/);
