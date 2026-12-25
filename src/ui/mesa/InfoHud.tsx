@@ -10,6 +10,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ABREV_CAR } from '../../domain/catalogo';
+import { formulaLanzada, nivelDeLanzar } from '../../domain/conjuros';
 import { describirMod, nombrePropiedad } from '../../domain/describir';
 import { textoEnPies } from '../../domain/distancias';
 import { costeObjeto, type EstadoRecurso, type RecursoTurno } from '../../domain/economia';
@@ -309,8 +310,9 @@ function costeDeTexto(coste?: string): CosteInfo[] {
 const espaciada = (f: string) => f.replace(/\s+/g, '').replace(/([+−-])/g, ' $1 ').replace(/^\s*\+\s*/, '').trim();
 
 /** Daño o curación de un rasgo o conjuro, con el modificador ya sumado. */
-function danoDe(h: HabilidadPj, bonos: BonosConjuro): FichaInfo['dano'] {
-  const ts = tiradasDe(h);
+/** Lo que tira al lanzarlo: un truco, con los dados del nivel de quien lo lanza; un innato a más nivel, con los de ese nivel. */
+function danoDe(h: HabilidadPj, bonos: BonosConjuro, nivelPj: number): FichaInfo['dano'] {
+  const ts = tiradasDe(h).map((t) => (h.conjuro ? { ...t, formula: formulaLanzada(h, t, nivelDeLanzar(h), nivelPj) } : t));
   const danos = ts.filter((t) => t.tipo === 'dano');
   const curas = ts.filter((t) => t.tipo === 'curacion');
   const lista = danos.length ? danos : curas;
@@ -337,7 +339,7 @@ const NOMBRE_TIPO: Record<string, string> = {
 };
 
 /** Un conjuro o un rasgo de la barra de mano. */
-export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado?: boolean; ayuda?: string; lema?: string } = {}): FichaInfo {
+export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado?: boolean; ayuda?: string; lema?: string; /** Nivel de quien lo lanza (los trucos). */ nivelPj?: number } = {}): FichaInfo {
   const c = h.conjuro;
   const { texto: propio, mas } = partirDescripcion(h.descripcion);
   // Sin descripción, lo que hace con los números de este personaje (el lema de su receta: rasgosAuto.ts)
@@ -347,7 +349,7 @@ export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado
   let categoria: string;
   if (c) {
     const escuela = c.escuela ? c.escuela.toLowerCase() : '';
-    categoria = c.nivel ? `Conjuro${escuela ? ` de ${escuela}` : ''} de nivel ${c.nivel}` : `Truco${escuela ? ` de ${escuela}` : ''}`;
+    categoria = c.nivel ? `Conjuro${escuela ? ` de ${escuela}` : ''} de nivel ${c.nivel}${nivelDeLanzar(h) > c.nivel ? `, a nivel ${nivelDeLanzar(h)}` : ''}` : `Truco${escuela ? ` de ${escuela}` : ''}`;
     if (c.ritual) categoria += ' · ritual';
     // La acción de una criatura que ha traído (companeros.ts, invocaciones.ts) no es un conjuro suyo
     if (c.repite?.desde) categoria = 'Acción de tu criatura';
@@ -371,7 +373,7 @@ export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado
   const mods = !c ? (h.modificadores ?? []).map(describirMod).filter(Boolean) : [];
   const pie = mas ?? (c?.porNivel && c.nivel ? `${c.porNivel} más por cada nivel de espacio por encima del ${c.nivel}.` : undefined);
   return {
-    icono: iconoHabilidad(h, 88), nombre: h.nombre, categoria, tono: c ? 'conjuro' : 'rasgo', dano: danoDe(h, bonos),
+    icono: iconoHabilidad(h, 88), nombre: h.nombre, categoria, tono: c ? 'conjuro' : 'rasgo', dano: danoDe(h, bonos, o.nivelPj ?? 1),
     ...(texto ? { descripcion: texto } : {}), ...(mods.length ? { lineas: mods } : {}), props, costes, ...(pie ? { pie } : {}),
     ...(o.agotado ? { aviso: c ? (c.innato ? 'Sin usos' : 'No te quedan espacios para lanzarlo') : 'Sin usos' } : {}),
     ...(o.ayuda ? { ayuda: o.ayuda } : {}),

@@ -178,7 +178,12 @@ export function usarRecarga(e: Estado, instanciaId: string, habilidadId: string)
   const h = i && plantillaDe(e, i)?.habilidades.find((x) => x.id === habilidadId);
   if (!i || !h || !recargaDe(h)) throw new Error('Esa acción no se recarga');
   if ((i.recargando ?? []).includes(habilidadId)) return e;
-  return fijarInstancia(e, instanciaId, (x) => ({ ...x, recargando: [...(x.recargando ?? []), habilidadId] }));
+  // «At the start of each of the monster's turns»: el d6 se tira en su próximo turno, no en este en que la acaba de usar
+  const desde = e.encuentro?.activo ? e.encuentro.turnoDesde : undefined;
+  return fijarInstancia(e, instanciaId, (x) => ({
+    ...x, recargando: [...(x.recargando ?? []), habilidadId],
+    ...(desde !== undefined ? { turnoHecho: { ...(x.turnoHecho ?? {}), [`recarga:${habilidadId}`]: desde } } : {}),
+  }));
 }
 
 /** El DM marca a mano en una criatura lo que le pasa en cada turno (sangra, arde…), o lo quita (null). */

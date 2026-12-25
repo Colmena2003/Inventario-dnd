@@ -117,7 +117,7 @@ interface Props {
 }
 
 export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, onDisposicion }: Props) {
-  const { estado, pasarTurno, terminarTurno } = useCofre();
+  const { estado, pasarTurno, terminarTurno, rol } = useCofre();
   const avisar = useAvisar();
   const { a, pj, propio, teToca, turno, enc, id } = useQuienBarra(esDm);
   const info = useInfoHud();
@@ -188,7 +188,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
               </button>
             )}
             {!a && (
-              <p className="mesa-vacio bm-sin">{esDm ? 'Pulsa una ficha del mapa para llevarla desde aquí. En combate, sale sola la de quien actúa.' : 'Elige tu personaje para tener su barra de mano.'}</p>
+              <p className="mesa-vacio bm-sin">{esDm ? 'Pulsa una ficha del mapa para llevarla desde aquí. En combate, sale sola la de quien actúa.' : rol?.tipo === 'espectador' ? 'Estás mirando la partida: la barra es de quien juega.' : 'Elige tu personaje para tener su barra de mano.'}</p>
             )}
             {pj && <Armas p={pj} a={a} />}
             {pj && <Interruptores p={pj} />}
@@ -196,7 +196,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
           </div>
           {pj ? <Centro p={pj} a={a} d={disposicion} onD={onDisposicion} />
             : criatura ? <CentroCriatura a={criatura} d={disposicion} onD={onDisposicion} />
-            : <RejillaBarra a={a} todas={[]} d={disposicion} onD={onDisposicion} />}
+            : rol?.tipo === 'espectador' ? null : <RejillaBarra a={a} todas={[]} d={disposicion} onD={onDisposicion} />}
           {mando}
         </div>
         </CtxColumnas.Provider>
@@ -439,7 +439,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       cuenta: usos !== undefined && (!conjuro || x.usosGratis || x.conjuro?.innato) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),
       ...(conjuro ? { derecho: () => setLeyendo(x) } : {}),
-      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado: apagado, ayuda: conjuro ? 'Clic: lanzar · Clic derecho: leer entero' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
+      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado: apagado, nivelPj: nivelTotal(p), ayuda: conjuro ? 'Clic: lanzar · Clic derecho: leer entero' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
     };
   };
   const celdaObj = (o: Objeto): Celda => {

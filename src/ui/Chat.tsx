@@ -59,6 +59,7 @@ import { conSol, percepcionAlSol } from '../domain/sol';
 import { sinAcentos as normal } from '../domain/texto';
 import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
 import { AtajosTirada } from './mesa/AtajosTirada';
+import { instancia } from '../domain/actor';
 import { puedeResistir, resistenciaLegendaria } from '../domain/resistenciaLegendaria';
 import { Imagen } from './Imagen';
 
@@ -142,12 +143,12 @@ function Retrato({ p, autor }: { p?: Personaje; autor: string }) {
   return <span className="tj-retrato"><Imagen src={p?.imagenUrl} alt="" siFalla={p ? iniciales(p.nombre) : autor === 'DM' ? 'DM' : iniciales(autor) || '?'} /></span>;
 }
 
-function Cabecera({ l, p, titulo, extra, icono }: { l: LineaChat; p?: Personaje; titulo: ReactNode; extra?: ReactNode; icono?: ReactNode }) {
+function Cabecera({ l, p, nombre, titulo, extra, icono }: { l: LineaChat; p?: Personaje; /** Quién lo hace, si no es quien firma (una criatura del Máster). */ nombre?: string; titulo: ReactNode; extra?: ReactNode; icono?: ReactNode }) {
   return (
     <header className="tj-cab">
       <Retrato p={p} autor={l.autor} />
       <div className="tj-quien">
-        <b>{l.autor}</b>
+        <b>{nombre ?? l.autor}</b>
         <span className="tj-titulo">{titulo}</span>
       </div>
       {icono}
@@ -728,17 +729,20 @@ const NOMBRE_TIRADA: Record<string, string> = { curacion: 'Curación', dano: 'Da
 
 /** Lo que ha hecho un conjuro: sus dados, qué le ha pasado a cada objetivo y lo que queda para la mesa. */
 function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamiento' }>; p?: Personaje; danos: EntradaRegistro[] }) {
-  const { tirarDanoConjuro, rol } = useCofre();
+  const { estado, tirarDanoConjuro, rol } = useCofre();
   const salvar = useSalvarPendiente();
   // Quienes aún no han tirado su salvación: el daño del conjuro les espera
   const faltan = faltanParaDano(l.lanzamiento);
   const puedo = usePuedo(l.quien);
   const z = l.lanzamiento;
+  // De quién es: la mesa ve el nombre de la criatura, salvo si está escondida (solo el Máster)
+  const cri = z.criatura ? instancia(estado, z.criatura) : undefined;
+  const bicho = cri && (!cri.oculta || rol?.tipo === 'dm') ? cri.nombre : undefined;
   const est = estiloTipo(z.rasgo ? 'clase' : 'conjuro');
   const colgadas = danos;
   // Su daño, sin las tiradas de sus efectos
   danos = danos.filter((x) => x.tipo === 'tirada' && !x.efectoId);
-  const nivel = l.id.endsWith('-impacto') ? 'Al impactar' : z.repeticion ? (z.habilidadId.startsWith('activa:') ? 'Sigue activo' : 'Se repite en su área') : z.paso ? 'Tras el ataque' : z.rasgo ? 'Rasgo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const nivel = l.id.endsWith('-impacto') ? 'Al impactar' : z.repeticion ? (z.habilidadId.startsWith('activa:') ? 'Sigue activo' : 'Se repite en su área') : z.paso ? 'Tras el ataque' : z.rasgo ? (!z.criatura ? 'Rasgo' : z.coste ? '' : 'Acción') : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   const [entera, setEntera] = useState(false);
   const [tirando, setTirando] = useState(false);
   const largo = (z.descripcion?.length ?? 0) > LARGO;
@@ -751,7 +755,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
   };
   return (
     <article className="tj hab lanz" style={{ '--t': est.c } as CSSProperties}>
-      <Cabecera l={l} p={p} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
+      <Cabecera l={l} p={p} nombre={bicho} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
         {(z.iconoUrl || z.rasgo) && <span className="tj-hab-ic"><IconoRasgo h={{ nombre: z.nombre, iconoUrl: z.iconoUrl, tipo: z.rasgo ? 'clase' : 'conjuro' }} tam={z.iconoUrl ? undefined : 20} /></span>}
         <h3>{z.nombre}{z.concentracion && <span className="conc" title="Concentración"> ◆</span>}</h3>

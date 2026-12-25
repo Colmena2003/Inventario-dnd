@@ -551,7 +551,7 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
 // ── Inventario ─────────────────────────────────────────────────────
 
 function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
-  const { estado, validar } = useCofre();
+  const { estado, validar, rol } = useCofre();
   const editor = useEditor();
   const { ordenar } = useCofre();
   const doble = useDobleClic();
@@ -577,9 +577,11 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
         <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
           <Icono d={UI.ordenar} />Ordenar
         </BotonMenu>
-        <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ propietario: { tipo: 'personaje', id: p.id } })}>
-          <Icono d={UI.mas} />Añadir objeto
-        </button>
+        {rol?.tipo !== 'espectador' && (
+          <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ propietario: { tipo: 'personaje', id: p.id } })}>
+            <Icono d={UI.mas} />Añadir objeto
+          </button>
+        )}
       </header>
       <RejillaObjetos
         className="rejilla ind" aria-label={`Objetos de ${p.nombre}`} objetos={inventario} dueno={dueno} minimo={84} porFila={6}

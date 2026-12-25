@@ -8,23 +8,24 @@
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Actor } from '../../domain/actor';
 import { actorDe } from '../../domain/actor';
+import { alrededorDe, areaDeAccion, type AreaAccion } from '../../domain/areaCriatura';
 import { accionResoluble, datosAccionCriatura, motivoNoPuede } from '../../domain/ataqueCriatura';
 import type { DisposicionBarra } from '../../domain/barraMano';
-import { nivelDeConjuro } from '../../domain/conjuros';
+import { nivelDeLanzar } from '../../domain/conjuros';
 import { costesCriatura, costesHabilidad, faltaRecurso, sinPagar } from '../../domain/costesBarra';
 import { ataquesDeFicha, recetaMultiataque } from '../../domain/multiataque';
 import { hechosEnTurno, motivoMultiataque, serieMultiataque } from '../../domain/serieMultiataque';
 import { casillasDe, fichaDeActor } from '../../domain/fichas';
-import { automatizacionDe, costeLegendario, espaciosLibres, pasivaEncendida } from '../../domain/fichaCriatura';
+import { automatizacionDe, costeLegendario, espaciosLibres, nivelLanzador, pasivaEncendida } from '../../domain/fichaCriatura';
 import { hoja as hojaDe } from '../../domain/hoja';
 import { candidatosObjetivo } from '../../domain/hudMesa';
 import { bonosDeHoja } from '../../domain/lanzamiento';
-import { conSombra, conjurosCriatura } from '../../domain/lanzadorCriatura';
+import { conSombra, conjurosCriatura, usosInnato } from '../../domain/lanzadorCriatura';
 import { legendariasMax } from '../../domain/monstruo';
 import { distanciaEntre } from '../../domain/movimiento';
 import { nivelTotal } from '../../domain/reglas';
 import { reglasMesaDe } from '../../domain/reglasMesa';
-import type { Criatura, HabilidadCriatura, HabilidadPj, Instancia } from '../../domain/tipos';
+import type { Criatura, HabilidadCriatura, HabilidadPj, Instancia, TarjetaLanzamiento } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useObjetivo } from '../../store/objetivo';
 import { useAvisar } from '../avisos';
@@ -37,7 +38,9 @@ import { useMenuContextual } from '../Menu';
 import { Esquinas } from '../piezas';
 import { useAccionesCriatura } from '../mesa/accionesCriatura';
 import { apuntarArma, unicoEnemigoAlAlcance } from '../../domain/apuntar';
+import { DANO } from '../glifos';
 import { pedirObjetivo } from '../mesa/apuntarMesa';
+import { usePedirArea } from '../mesa/AreaMesa';
 import { AnunciarConjuro } from '../mesa/CombateMesa';
 import { CostesIcono, textoCostes } from '../mesa/CostesIcono';
 import { fichaHabilidad, iconoHabilidad, useInfoHud } from '../mesa/InfoHud';
@@ -75,6 +78,7 @@ function useUsoCriatura(a: Actor) {
   const menu = useMenuContextual();
   const objetivo = useObjetivo();
   const [eligiendo, setEligiendo] = useState<HabilidadCriatura | null>(null);
+  const pedirArea = usePedirArea();
   const i = (estado.instancias ?? []).find((x) => x.id === a.id);
   const c = a.plantilla;
 
@@ -83,9 +87,19 @@ function useUsoCriatura(a: Actor) {
     avisar(r.texto);
     r.tras?.catch((e: unknown) => avisar((e as Error).message, true));
   };
-  const usar = (h: HabilidadCriatura, objetivos: string[], modo?: 'ventaja' | 'desventaja' | null) => {
+  const usar = (h: HabilidadCriatura, objetivos: string[], modo?: 'ventaja' | 'desventaja' | null, estallido?: TarjetaLanzamiento['estallido']) => {
     if (!i) return;
-    resultado(acc.usar({ instanciaId: i.id, habilidadId: h.id, objetivos, objetivosA5: objetivosA5EnTablero(estado, i.id, objetivos), ...(modo ? { modo } : {}) }));
+    resultado(acc.usar({ instanciaId: i.id, habilidadId: h.id, objetivos, objetivosA5: objetivosA5EnTablero(estado, i.id, objetivos), ...(modo ? { modo } : {}), ...(estallido ? { estallido } : {}) }));
+  };
+  /** Un aliento o una explosión: se pone en el mapa y el clic que la fija ya la usa contra quien quede dentro. */
+  const apuntarArea = async (h: HabilidadCriatura, x: AreaAccion) => {
+    if (!i || !c || !pedirArea) return;
+    const d = datosAccionCriatura(c, h);
+    const color = DANO[d.salvacion?.danos?.[0]?.tipo ?? d.danos[0]?.tipo ?? '']?.color ?? '#e9a64a';
+    const puesta = await pedirArea({ nombre: h.nombre ?? '', area: x.area, personal: x.personal, lanzadorId: i.id, color, ...(x.alcancePies ? { alcancePies: x.alcancePies } : {}) });
+    if (!puesta) return;
+    if (!puesta.ids.length) { avisar('No hay nadie dentro: no se ha usado', true); return; }
+    usarVivo.current(h, puesta.ids, null, { escenaId: puesta.escenaId, plantilla: puesta.plantilla, color });
   };
   const pulsar = (h: HabilidadCriatura, modo?: 'ventaja' | 'desventaja' | null) => {
     if (!i || !c) return;
@@ -110,6 +124,9 @@ function useUsoCriatura(a: Actor) {
       });
       return;
     }
+    // De área: se apunta en el mapa. Lo que la rodea entera no se apunta: salen ya marcados los que están cerca
+    const zona = escenaId && fichaDeActor(estado, escenaId, i.id) ? areaDeAccion(h) : null;
+    if (zona && !zona.alrededor && pedirArea) { void apuntarArea(h, zona); return; }
     setEligiendo(h);
   };
   // Al elegir en el mapa puede haber pasado un rato: se usa con el estado de ese momento
@@ -121,6 +138,10 @@ function useUsoCriatura(a: Actor) {
   // Clic derecho en un ataque: con ventaja o con desventaja, como en las armas de un personaje
   const opciones = (e: MouseEvent, h: HabilidadCriatura) => {
     e.preventDefault();
+    if (c && areaDeAccion(h)) {
+      menu(e, [{ titulo: h.nombre ?? '' }, { texto: 'Usar', onClick: () => pulsar(h) }, { texto: 'Elegir de la lista…', onClick: () => setEligiendo(h) }]);
+      return;
+    }
     if (!c || datosAccionCriatura(c, h).ataque === undefined) { pulsar(h); return; }
     menu(e, [
       { titulo: h.nombre ?? '' },
@@ -134,8 +155,9 @@ function useUsoCriatura(a: Actor) {
 }
 
 /** La casilla de una acción de su ficha: si no puede, por qué; sus usos y, en una legendaria, lo que cuesta. */
-function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCriatura, pulsar: (h: HabilidadCriatura) => void): Celda {
+function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCriatura, pulsar: (h: HabilidadCriatura) => void, opciones?: (e: MouseEvent, h: HabilidadCriatura) => void): Celda {
   const s = seccionDe(h);
+  const zona = areaDeAccion(h);
   const motivo = motivoNoPuede(estado, i, h);
   const usos = h.usosMax ? Math.max(0, h.usosMax - (i.usosGastados?.[h.id] ?? 0)) : undefined;
   const costes = costesCriatura(estado, i.id, h);
@@ -147,7 +169,8 @@ function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCria
     ...(leg > 1 ? { numeral: String(leg) } : {}),
     ...(usos !== undefined ? { cuenta: String(usos) } : {}),
     accion: () => pulsar(h),
-    ficha: () => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: s === 'ataque' ? 'Clic: al único enemigo a su alcance o, si hay varios, al que elijas en el mapa · Clic derecho: ventaja, desventaja o elegir de la lista' : 'Clic: usar' }),
+    ...(opciones && zona ? { derecho: (e: MouseEvent) => opciones(e, h) } : {}),
+    ficha: () => fichaAccionCriatura(c, h, { i, aviso: motivo, ayuda: s === 'ataque' ? 'Clic: al único enemigo a su alcance o, si hay varios, al que elijas en el mapa · Clic derecho: ventaja, desventaja o elegir de la lista' : zona ? `Clic: ${zona.alrededor ? 'usar, con los de cerca ya marcados' : 'apuntar en el mapa'} · Clic derecho: elegir de la lista` : 'Clic: usar' }),
   };
 }
 
@@ -217,7 +240,7 @@ const svg = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={
 export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; onD: (f: (d: DisposicionBarra) => DisposicionBarra) => void }) {
   const { estado, anunciarConjuro } = useCofre();
   const menu = useMenuContextual();
-  const { i, c, pulsar, dialogo, acc, avisar } = useUsoCriatura(a);
+  const { i, c, pulsar, opciones, dialogo, acc, avisar } = useUsoCriatura(a);
   const comunes = useAccionesComunes(a);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
   const [leyendo, setLeyendo] = useState<HabilidadPj | null>(null);
@@ -244,17 +267,21 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
     };
   };
   const celdaConjuro = (h: HabilidadPj): Celda => {
-    const nivel = nivelDeConjuro(h);
-    const sinEspacio = !!nivel && !slots.some((x) => x.nivel >= nivel && x.quedan > 0);
+    // Al que lo lanza su ficha: «Cone of Cold (level 9 version)»
+    const nivel = nivelDeLanzar(h);
+    // Un innato no gasta espacios, sino sus usos (o nada, si es a voluntad)
+    const innato = !!h.conjuro?.innato, usos = usosInnato(i, h);
+    const sinEspacio = innato ? usos === 0 : !!nivel && !slots.some((x) => x.nivel >= nivel && x.quedan > 0);
     const costes = costesHabilidad(estado, i.id, h);
     return {
       id: `cri-conj:${h.id}`, nombre: h.nombre, tinte: TINTE.conjuro, agotado: sinEspacio || sinPagar(costes), costes,
       icono: iconoHabilidad(h, 30),
-      pista: [h.nombre, nivel ? `nivel ${nivel}` : 'truco', sinEspacio ? 'sin espacios' : '', textoCostes(costes)].filter(Boolean).join(' · '),
+      pista: [h.nombre, nivel ? `nivel ${nivel}` : 'truco', sinEspacio ? (innato ? 'sin usos' : 'sin espacios') : usos !== undefined ? `${usos}/${h.usosMax} usos` : innato && nivel ? 'a voluntad' : '', textoCostes(costes)].filter(Boolean).join(' · '),
       ...(nivel ? { numeral: ROMANO[nivel] } : {}),
+      ...(usos !== undefined ? { cuenta: String(usos) } : {}),
       accion: () => setLanzando(h),
       derecho: () => setLeyendo(h),
-      ficha: () => fichaHabilidad(h, bonosDeHoja(hojaSombra, h), { agotado: sinEspacio, ayuda: 'Clic: lanzar · Clic derecho: leer entero' }),
+      ficha: () => fichaHabilidad(h, bonosDeHoja(hojaSombra, h), { agotado: sinEspacio, nivelPj: nivelLanzador(c), ayuda: 'Clic: lanzar · Clic derecho: leer entero' }),
     };
   };
   // Las acciones comunes (Correr, Retirarse, Esquivar…), como en la de un personaje
@@ -265,9 +292,9 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
     accion: (e) => x.hacer(e.type === 'contextmenu' && x.conAdicional),
     ficha: x.ficha,
   });
-  const conjuros = sombra ? conjurosCriatura(c).map((h, n) => ({ h, n })).sort((p, q) => nivelDeConjuro(p.h) - nivelDeConjuro(q.h) || p.n - q.n).map((x) => x.h) : [];
+  const conjuros = sombra ? conjurosCriatura(c).map((h, n) => ({ h, n })).sort((p, q) => nivelDeLanzar(p.h) - nivelDeLanzar(q.h) || p.n - q.n).map((x) => x.h) : [];
   const todas: CeldaEnGrupo[] = [
-    ...acciones.map((h) => ({ celda: celdaAccion(estado, c, i, h, pulsar), grupo: 'acciones' as const })),
+    ...acciones.map((h) => ({ celda: celdaAccion(estado, c, i, h, pulsar, opciones), grupo: 'acciones' as const })),
     ...enRejilla.map((x) => ({ celda: celdaComun(x), grupo: 'acciones' as const })),
     ...pasivas.map((h) => ({ celda: celdaPasiva(h), grupo: 'acciones' as const })),
     ...conjuros.map((h) => ({ celda: celdaConjuro(h), grupo: 'conjuros' as const })),
@@ -344,7 +371,9 @@ export function DialogoObjetivos({ c, i, h, onCerrar, onUsar }: {
   const d = datosAccionCriatura(c, h);
   const max = d.objetivos;
   const candidatos = candidatosObjetivo(estado, i.id, true).filter((x) => x.id !== i.id || max === 0);
-  const [elegidos, setElegidos] = useState<string[]>(() => (marcado && candidatos.some((x) => x.id === marcado) ? [marcado] : []));
+  // «Each creature within 10 feet»: los que están cerca, ya marcados
+  const zona = areaDeAccion(h);
+  const [elegidos, setElegidos] = useState<string[]>(() => (zona?.alrededor ? alrededorDe(estado, estado.mesa?.activa, i.id, zona).filter((id) => candidatos.some((x) => x.id === id)) : marcado && candidatos.some((x) => x.id === marcado) ? [marcado] : []));
   const [modo, setModo] = useState<'ventaja' | 'desventaja' | null>(null);
   const alternar = (id: string) => setElegidos((l) => (l.includes(id) ? l.filter((x) => x !== id) : max === 1 ? [id] : max > 0 && l.length >= max ? l : [...l, id]));
   return (
@@ -353,7 +382,7 @@ export function DialogoObjetivos({ c, i, h, onCerrar, onUsar }: {
       <section role="dialog" aria-modal="true" aria-labelledby="bcr-ob-t" className="panel dialogo bcr-objetivos" style={{ position: 'absolute', left: 'calc(50% - 200px)', top: 260, width: 400, padding: '20px 24px', zIndex: 40 }}>
         <Esquinas />
         <h2 id="bcr-ob-t" style={{ margin: 0, font: '600 22px var(--f-titulo)' }}>{h.nombre}</h2>
-        <span className="ed-nota">{max === 0 ? 'Todos los que estén en el área' : max === 1 ? 'Un objetivo' : `Hasta ${max} objetivos`}</span>
+        <span className="ed-nota">{max === 0 ? (zona?.alrededor ? `Marcados: ${zona.elige ? 'sus enemigos' : 'los que están'} a ${zona.area.pies} pies o menos` : 'Todos los que estén en el área') : max === 1 ? 'Un objetivo' : `Hasta ${max} objetivos`}</span>
         {candidatos.map((x) => {
           const act = actorDe(estado, x.id);
           return (

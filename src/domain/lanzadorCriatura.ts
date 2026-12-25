@@ -27,8 +27,22 @@ export const esLanzadorCriatura = (e: Estado, id: string) => {
   return !!(i && plantillaDe(e, i)?.lanzador);
 };
 
+/**
+ * «Cone of Cold (level 9 version)», «Charm Person (as a 3rd-level spell)»: su ficha lo lanza siempre a ese nivel. La nota
+ * va delante de su descripción (`conjuroDeRef`), así que vale también para las criaturas guardadas de antes.
+ */
+function conSuNivel(h: HabilidadPj): HabilidadPj {
+  if (!h.conjuro?.innato || h.conjuro.aNivel) return h;
+  const m = h.descripcion?.match(/^\((?:level (\d) version|as a (\d)(?:st|nd|rd|th)-level spell)\b/i), n = Number(m?.[1] ?? m?.[2]);
+  return n > h.conjuro.nivel ? { ...h, conjuro: { ...h.conjuro, aNivel: n } } : h;
+}
+
 /** Sus conjuros (los de su ficha), tal como se lanzan. */
-export const conjurosCriatura = (c: Criatura | undefined): HabilidadPj[] => c?.lanzador?.conjuros ?? [];
+export const conjurosCriatura = (c: Criatura | undefined): HabilidadPj[] => (c?.lanzador?.conjuros ?? []).map(conSuNivel);
+
+/** Cuántas veces le queda ese conjuro innato («2/día»); undefined si es a voluntad o gasta espacios. */
+export const usosInnato = (i: Pick<Instancia, 'usosGastados'>, h: HabilidadPj): number | undefined =>
+  (h.conjuro?.innato && h.usosMax ? Math.max(0, h.usosMax - (i.usosGastados?.[h.id] ?? 0)) : undefined);
 
 function sombraBase(c: Criatura, i: Instancia): Personaje {
   const l = c.lanzador!;
@@ -47,7 +61,7 @@ function sombraBase(c: Criatura, i: Instancia): Personaje {
     efectos: i.efectos ?? [],
     ...(i.economia ? { economia: i.economia } : {}),
     // Los innatos con usos («3/día») llevan la cuenta en la instancia, como sus otras acciones con usos
-    habilidades: l.conjuros.map((h) => (h.conjuro?.innato && h.usosMax ? { ...h, usos: Math.max(0, h.usosMax - (i.usosGastados?.[h.id] ?? 0)) } : h)),
+    habilidades: conjurosCriatura(c).map((h) => { const usos = usosInnato(i, h); return usos === undefined ? h : { ...h, usos }; }),
   };
 }
 

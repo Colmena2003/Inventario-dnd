@@ -74,7 +74,10 @@ describe('en el turno', () => {
     let e = escena();
     const trol = e.instancias![0].id;
     e = aplicarAccion(e, accion({ tipo: 'usar-recarga', instanciaId: trol, habilidadId: 'h-aliento' }, dm));
-    const rec = pendientesPorTurno(e, trol, 7).find((x) => x.tipo === 'recarga')!;
+    // «At the start of each of the monster's turns»: en el turno en que lo usa todavía no
+    expect(pendientesPorTurno(e, trol, 7).filter((x) => x.tipo === 'recarga')).toEqual([]);
+    e = { ...e, encuentro: { ...e.encuentro!, turnoDesde: 8 } };
+    const rec = pendientesPorTurno(e, trol, 8).find((x) => x.tipo === 'recarga')!;
     expect(rec).toMatchObject({ minimo: 5 });
     const tres = crearTirada({ quien: 'dm', nombre: 'DM', estilo: ESTILO_DM, seleccion: { d6: 1 }, modificador: 0, motivo: 'x' }, fijo(3));
     const no = aplicarAccion(e, accion({ tipo: 'resolver-turno', actorId: trol, clave: rec.clave, tirada: tres, aplicar: true }, dm));

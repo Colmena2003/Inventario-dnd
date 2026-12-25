@@ -306,8 +306,19 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     if (no) { avisar(no, true); return; }
     lanzar(el);
   };
-  const vivo = useRef({ pulsarFicha, onCerrar, lanzar, motivo });
-  vivo.current = { pulsarFicha, onCerrar, lanzar, motivo };
+  // Lanzar (o Intro) sin haber elegido a nadie gastaba el espacio para nada: se avisa una vez. A la segunda, se lanza
+  // (contra un objeto, o contra alguien que no está en el mapa)
+  const avisadoSinNadie = useRef(false);
+  const lanzarElegidos = () => {
+    if (pideClic && tipoObjetivo !== 'yo' && !elegidos.length && !avisadoSinNadie.current) {
+      avisadoSinNadie.current = true;
+      avisar('No has elegido a nadie. Vuelve a pulsar Lanzar para lanzarlo así', true);
+      return;
+    }
+    lanzar();
+  };
+  const vivo = useRef({ pulsarFicha, onCerrar, lanzarElegidos, motivo });
+  vivo.current = { pulsarFicha, onCerrar, lanzarElegidos, motivo };
   const dueno = `conjuro:${p.id}:${h.id}`;
   useEffect(() => {
     if (!pideClic || !escenaId) { retirarPeticion(dueno); return; }
@@ -336,7 +347,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
       const t = e.target as HTMLElement | null;
       if (e.key !== 'Enter' || (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('.lz-tira')))) return;
       e.preventDefault(); e.stopPropagation();
-      if (vivo.current.motivo) avisar(vivo.current.motivo, true); else vivo.current.lanzar();
+      if (vivo.current.motivo) avisar(vivo.current.motivo, true); else vivo.current.lanzarElegidos();
     };
     window.addEventListener('keydown', f, true);
     return () => window.removeEventListener('keydown', f, true);
@@ -426,7 +437,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         <div className="lz-tira-bot">
           {!colocando && (conPlantilla
             ? <button type="button" className="btn sec peq" onClick={() => { alPoner.current = false; setPuesta(null); void ponerArea(); }}>Colocar</button> : null)}
-          {!colocando && <button type="button" className="btn pri peq" disabled={!!motivo} title={motivo ?? 'Lanzar (Intro)'} onClick={() => lanzar()}>Lanzar</button>}
+          {!colocando && <button type="button" className="btn pri peq" disabled={!!motivo} title={motivo ?? 'Lanzar (Intro)'} onClick={lanzarElegidos}>Lanzar</button>}
           {!colocando && <button type="button" className="btn sec peq" title="Ver el conjuro entero y elegir en una lista" onClick={() => setEntero(true)}>Más</button>}
           <button type="button" className="ibtn" aria-label="Dejarlo" title="Dejarlo (Esc)" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         </div>

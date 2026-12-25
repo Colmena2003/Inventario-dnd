@@ -55,6 +55,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+**2026-12-25 · Repaso general, ronda 21** (sin SQL).
+- **Alientos y explosiones de criatura en el mapa:** `areaCriatura.ts` lee forma, tamaño y alcance de la acción; `BarraCriatura.tsx` los apunta con
+  `usePedirArea`. Los que la rodean abren la lista con los de cerca marcados. Clic derecho: usar o elegir de la lista.
+- **Daño una vez para todos** en lo que no lleva tirada de ataque (`danosContra`, `ataqueCriatura.ts`); antes, una tirada por objetivo.
+- **Recarga** (`usarRecarga`, `porTurno.ts`): el d6 se pide al empezar su turno siguiente, nunca en el mismo.
+- **Conjuros de criatura a su nivel** (`conSuNivel`, `lanzadorCriatura.ts`): 56 conjuros del compendio dicen «level 9 version» y tiraban a nivel base.
+  Vale para criaturas guardadas. Los innatos enseñan sus usos y ya no salen «sin espacios».
+- La tarjeta del registro lleva el nombre de la criatura (escondida, solo para el Máster). Lanzar sin nadie elegido avisa una vez (`LanzarConjuro.tsx`).
+- **Espectador:** sin rejilla vacía en la Mesa ni botones de añadir y descansar en el Cofre.
+
 - **2026-12-25, repaso general, ronda 20:** apuntar a alguien fuera de alcance ya no cancela el ataque. Contado en `ESTADO-COFRE.md`.
 
 **2026-12-25 · El tablero en una pantalla y el cofre en otra** (encargo de la dueña; rama `claude/project-thread-c16zpd`, sin SQL).
