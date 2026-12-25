@@ -12,6 +12,7 @@ import { actorDe } from './actor';
 import { efectosCondiciones } from './condiciones';
 import { escondido } from './economia';
 import { edicionDeActor } from './ediciones';
+import { zonaQueTapa } from './zonasOpacas';
 
 /** Lo que el motor necesita de la escena, si tiene la visión encendida (null: apagada, se ve todo el mapa). */
 export function visionDe(x: Escena | undefined): EscenaVision | null {
@@ -60,6 +61,7 @@ export function veA(e: Estado, observadorId: string, objetivoId: string, escenaI
   for (const id of escenas) {
     const yo = fichaDeActor(e, id, observadorId), el = fichaDeActor(e, id, objetivoId);
     if (!yo || !el) continue;
+    if (zonaQueTapa(e, yo, el)) return false;
     const x = escenaPorId(e, id);
     const ev = visionDe(x);
     if (!ev) return null;

@@ -336,6 +336,8 @@ export interface AreaEnMapa {
   fin?: { salvacion?: { car: Caracteristica; cd: number }; dano: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' } };
   /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */
   nivel?: number;
+  /** Quien la lanzó ve a través de ella (la oscuridad de Eyes of the Dark y de Shadow Arts 2024). */
+  veDentro?: true;
   /** Al empezar cada turno de quien lo lanzó se tira su tabla otra vez (Nathair's Mischief); `desde`: el turno en que lo lanzó, que ya la tiró. */
   tabla?: { cd: number; desde?: number };
   /** Su suelo es terreno difícil: para todos o solo para los enemigos de quien lo lanza. */

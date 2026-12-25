@@ -425,6 +425,7 @@ const TABLA: Record<string, Entrada> = {
     2024: { tiradas: [dano('6d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, conjuro: { porNivel: '1d8' }, queda: null },
   },
   'fire shield': { tiradas: [] },
+  'shadow of moil': solo('Shadow of Moil', 60, [defensa('resistencia', 'radiante'), nota('Los demás no te ven bien: muy oscurecido'), nota('A quien te golpee a 10 pies o menos: 2d8 necrótico')]),
   'flame blade': {
     2014: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')]),
     2024: solo('Flame Blade', 600, [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')], { conjuro: { tipo: 'mejora', porNivelCada: 1, objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Flame Blade', duracion: { tipo: 'tiempo', segundos: 600 }, modificadores: [nota('Hoja de fuego: ataque cuerpo a cuerpo de conjuro con tu acción')] } } }),
