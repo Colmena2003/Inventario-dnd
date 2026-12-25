@@ -34,7 +34,6 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   crafteo: { d: UI.engranaje, color: '#a59a86' },
   dados: { d: DADOS.d20, color: '#6ad37a' },
   registro: { d: UI.menu, color: '#4fbfd2' },
-  musica: { d: UI.musica, color: '#d6a35c' },
 };
 
 /** El icono de una herramienta. */

@@ -65,6 +65,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - `guardarCola` (`sincro.ts`) ya no borra lo que otra ventana tenía sin enviar. Pruebas: `ventanas.test.ts`, `sincro.test.ts`, `e2e/dos-pantallas.e2e.ts`.
 - Falta: probarlo con dos monitores de verdad y en Firefox y Safari. La ventana hay que arrastrarla a mano. Deshacer es de cada ventana.
 
+**2026-12-25 · Fuera la música de la mesa** (rama `claude/project-thread-4vkpd0`, sin SQL; encargo de la dueña: «lo de la música quítalo todo»).
+- **Qué se quitó:** el botón de la tira, las listas de YouTube, la música automática (combate y escenas), el reproductor de `App.tsx`, la acción
+  `musica` y la herramienta de campaña. Entró con el PR 150 (y retoques posteriores). La tira cuenta 18 botones (`mesa.css`). Se queda `--riel-abajo`, que
+  arreglaba otra cosa. El sonido de abrir cofres (`sonidoCofre.ts`) no era parte de esto y sigue.
+- **Datos:** las listas ya guardadas siguen en `party.musica`, sin uso; no se han borrado. Prueba en `herramientas.test.ts`: una campaña que las tenga
+  se abre igual.
+
 **2026-12-25 · Un mapa que no carga ya no quita el tablero** (repaso general, ronda 12; rama `claude/project-thread-q8ut4l`, sin SQL).
 - `Lienzo.ts`: `bajarImagen` reintenta un corte de red dos veces; si no hay manera, `mapaFallido` y el tablero sigue sin imagen.
   `onFallo` queda solo para cuando no se puede crear el lienzo (sin WebGL). `TableroLienzo` avisa con `onSinMapa` y reintenta al
@@ -126,7 +133,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Probado** sin nube en «Prueba Bella» (4 princesas + 2 lobos, en combate) como Máster y como jugadora: pausa y «Seguid mi cámara» + Espacio/Intro, Supr/H/flechas
   con Criaturas abierto, Supr + Ctrl+Z, M mantenida, Intro mantenida, lista. **Sin probar en el navegador:** N tras crear la primera escena y alinear la cuadrícula (solo código y prueba).
 
-**2026-12-24 · Música de la mesa** (rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
+**2026-12-24 · Música de la mesa** (QUITADA el 2026-12-25; rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
 - **Qué hace:** botón con dos corcheas en la tira (grupo «Consultar», `BotonMusica`, `ui/mesa/MusicaMesa.tsx`). El Máster crea listas, pega enlaces de
   YouTube (el nombre lo pregunta a YouTube, oEmbed), las ordena arrastrando y pone, pausa, sigue, salta o para. La canción que suena lleva «parar» en su fila y pulsar «Sonando ahora» vuelve a su lista (pedido de la dueña). El jugador solo ve el botón cuando suena
   algo: canción, silencio y su volumen (localStorage `cofre:musica:volumen`).

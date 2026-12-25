@@ -22,8 +22,6 @@ export const claseDe = (o: { subtipo?: string; icono?: string; categoria?: strin
 
 /** Iconos de interfaz (game-icons.net, viewBox 512×512): se pintan rellenos con <Icono>. */
 export const UI = {
-  /** Dos corcheas unidas: la música de la mesa (dibujo propio). */
-  musica: 'M180 92 L452 40 V104 L180 156 Z M180 120 h40 v270 h-40 Z M412 72 h40 v262 h-40 Z M118 396 a72 54 -18 1 0 144 0 a72 54 -18 1 0 -144 0 Z M350 340 a72 54 -18 1 0 144 0 a72 54 -18 1 0 -144 0 Z',
   // delapouite/hamburger-menu
   menu: 'M32 96v64h448V96H32zm0 128v64h448v-64H32zm0 128v64h448v-64H32z',
   // delapouite/photo-camera

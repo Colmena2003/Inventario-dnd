@@ -130,9 +130,9 @@
 }
 .mesa-riel-pie { margin-top: auto; }
 .mesa-riel {
-  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 20 botones, deshacer
+  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 19 botones, deshacer
      (48 px) y unos 160 px de separaciones. Al añadir uno, sube la cuenta (e2e/mesa-tira.e2e.ts). En compacto no: allí se desplaza. */
-  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 208px) / 20), 40px);
+  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 208px) / 19), 40px);
 }
 .mesa-riel .mesa-boton { width: 40px; height: var(--boton); border-radius: 2px; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
 .mesa-riel .mesa-boton.on { color: #fff1c8; border-color: #e2c27a; background: radial-gradient(circle at 50% 40%, #4a3720, #1c150e 80%); box-shadow: inset 3px 0 0 #e2c27a, inset 0 0 12px rgba(240, 211, 138, .3); }
@@ -268,7 +268,7 @@
 .mesa-tv.compacta .mesa-riel::-webkit-scrollbar { display: none; }
 .mesa-tv.compacta .mesa-riel-pie { margin-top: 0; }
 .mesa-riel .mesa-tv-ajustes > .mesa-tv-menu { right: auto; top: auto; left: calc(100% + 14px); bottom: -8px; z-index: 30; }
-.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .mesa-pinceles, .mus-pop, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
+.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .mesa-pinceles, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
   position: fixed; left: calc(var(--riel) + 8px) !important; right: auto !important; top: 12px !important; bottom: auto !important;
   max-width: calc(100% - var(--riel) - 16px); max-height: calc(100% - var(--barra) - 24px) !important; box-sizing: border-box; overflow-y: auto;
 }

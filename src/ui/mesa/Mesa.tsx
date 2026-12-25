@@ -28,7 +28,6 @@ import { textoReloj } from '../../domain/calendario';
 import { segundosDe } from '../../domain/reloj';
 import { BotonDiario, EsqueletoMesa, ItemIcono, Letrero, type PantallaCajon } from './EsqueletoMesa';
 import { BarreraErrores } from '../BarreraErrores';
-import { BotonMusica } from './MusicaMesa';
 import { useCerrarFuera, useMenuMesa } from './menuMesa';
 import { useSoltarFocoTrasClic } from './teclasMesa';
 
@@ -76,7 +75,6 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, onDiario }: {
     const consulta = (
       <>
         <BotonDiario esDm={esDm} onEscribir={onDiario} />
-        <BotonMusica esDm={esDm} />
         <ItemIcono tip="Buscar o tirar dados" detalle="«sigilo», «2d6+3», una ficha, un conjuro…" tecla="Ctrl + K">
           <button type="button" className="mesa-boton" aria-label="Buscar o tirar dados" onClick={abrirBuscador}><Icono d={UI.lupa} size={22} /></button>
         </ItemIcono>
