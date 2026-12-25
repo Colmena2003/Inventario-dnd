@@ -55,6 +55,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+**2026-12-25 · Repaso general, ronda 22** (sin SQL).
+- **Acciones legendarias que remiten a otra cosa** (`accionLegendaria.ts`): 2024 «uses Spellcasting to cast Fear» abre el conjuro a su nivel;
+  «makes one Claw or Tail attack» y «uses Dreadful Glare» usan esa acción (menú si hay varias); 2014 «Detect» tira Percepción. Antes solo salía su
+  nombre en el registro. Pagan la legendaria, no la acción (`conAccion` en el plan del conjuro, `con` en el del ataque). Vale para criaturas guardadas.
+- **«Can't take this action again until the start of its next turn»** se cumple (`legendarias.hechas`). Devolver la casilla a mano la deja repetir.
+- Seis legendarias que 5etools guarda con su magia (Fear del dragón blanco, Dread Command…) salían como pasivas; `resolverConjuros` las pone en su
+  sitio con su conjuro. Solo en las que se añadan desde ahora.
+- **Queda en nota:** las que se mueven, se teletransportan o hacen daño sin ataque ni salvación escritos (Psychic Drain, Deathly Teleport) y dos
+  ataques a la vez (Chomp del contemplador). Y unas 15 de 2024 con recarga que lanzan un conjuro (Slow del gólem): el dato no dice si gastan acción o adicional.
+- «Fuera de su turno» ya no tapa el movimiento (`.bm-sobre`); «falla» va debajo del porcentaje para no pisar la ficha de al lado.
+
 **2026-12-25 · Repaso general, ronda 21** (sin SQL).
 - **Alientos y explosiones de criatura en el mapa:** `areaCriatura.ts` lee forma, tamaño y alcance de la acción; `BarraCriatura.tsx` los apunta con
   `usePedirArea`. Los que la rodean abren la lista con los de cerca marcados. Clic derecho: usar o elegir de la lista.

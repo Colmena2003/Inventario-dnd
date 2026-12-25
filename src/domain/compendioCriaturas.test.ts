@@ -426,7 +426,8 @@ describe('el texto de una invocación con sus números', () => {
 describe('conjuros por referencia', () => {
   it('cada referencia está en el compendio y llega entera a la ficha', () => {
     for (const e of lista.filter((x) => x.conjuros?.length)) {
-      expect(e.ficha.lanzador!.conjuros.length, e.clave).toBe(e.conjuros!.length);
+      // Los de sus legendarias van aparte (accionLegendaria.ts)
+      expect(e.ficha.lanzador!.conjuros.filter((h) => !h.conjuro?.soloAccion).length, e.clave).toBe(e.conjuros!.length);
       for (const h of e.ficha.lanzador!.conjuros) expect(h.conjuro?.nivel, `${e.clave} ${h.nombre}`).toBeTypeOf('number');
     }
   });

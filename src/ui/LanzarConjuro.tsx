@@ -328,7 +328,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
       llega: (id) => (tipoObjetivo === 'yo' ? id === p.id : candidatos.some((x) => x.id === id) && (llega === undefined || (piesDe(id) ?? 0) <= llega)),
       ...(contraEnemigos ? { rotulo: (id: string) => {
         const pr = probabilidadConjuro(estado, p, id, hechizo, { esDm });
-        return pr ? `${textoProbabilidad(pr.p)}${pr.tipo === 'salvacion' ? ' falla' : ''}` : undefined;
+        return pr ? `${textoProbabilidad(pr.p)}${pr.tipo === 'salvacion' ? '\nfalla' : ''}` : undefined;
       } } : {}),
     });
   }, [pideClic, escenaId, dueno, estado, hechizo, elegidos.join(), llega, limite, candidatos]); // eslint-disable-line react-hooks/exhaustive-deps

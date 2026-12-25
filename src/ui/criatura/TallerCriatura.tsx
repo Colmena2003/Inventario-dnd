@@ -902,7 +902,7 @@ export function FichaVisual({ c, i, foco, onAnadir, onElegir, onConjuros }: {
             </div>
           )}
           <div className="tc-f-conjuros">
-            {(c.lanzador?.conjuros ?? []).map((h) => <span key={h.id} title={`${h.nombre} · ${h.conjuro?.nivel ? `nivel ${h.conjuro.nivel}` : 'truco'}`}><IconoRasgo h={h} tam={30} /></span>)}
+            {(c.lanzador?.conjuros ?? []).filter((h) => !h.conjuro?.soloAccion).map((h) => <span key={h.id} title={`${h.nombre} · ${h.conjuro?.nivel ? `nivel ${h.conjuro.nivel}` : 'truco'}`}><IconoRasgo h={h} tam={30} /></span>)}
           </div>
         </section>
       )}

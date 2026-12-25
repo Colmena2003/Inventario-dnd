@@ -30,7 +30,7 @@ import { cabeEnMultiataque, recetaMultiataque } from './multiataque';
 import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor } from './efectos';
 import {
-  bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO,
+  bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO, unaVezPorRonda,
 } from './fichaCriatura';
 import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
@@ -154,6 +154,7 @@ export function motivoNoPuede(e: Estado, i: Instancia, h: HabilidadCriatura): st
     const quedan = max - (i.legendarias?.usadas ?? 0);
     const cuesta = costeLegendario(h);
     if (quedan < cuesta) return `Le quedan ${Math.max(0, quedan)} de ${max} acciones legendarias y ${h.nombre ?? 'esta'} cuesta ${cuesta}`;
+    if (i.legendarias?.hechas?.includes(h.id)) return `${h.nombre ?? 'Esa acción'}: no puede repetirla hasta su próximo turno`;
   } else if (g && RECURSO[g] && enCombate) {
     // A mitad de su Ataque múltiple, el siguiente ataque va dentro de la misma acción
     if (!(g === 'accion' && dentroDeSuAtaque(e, i, h)) && recursoDe(e, i.id, RECURSO[g]!).quedan <= 0) return g === 'accion' && atacando(e, i.id) ? `${h.nombre ?? 'Eso'} ya no le queda en este Ataque múltiple` : `Ya ha gastado su ${NOMBRE_GASTO[g].toLowerCase()} de este turno`;
@@ -169,11 +170,11 @@ export function motivoNoPuede(e: Estado, i: Instancia, h: HabilidadCriatura): st
 }
 
 /** Gasta lo que cuesta. Fuera de combate solo cuentan los usos y la recarga. */
-function gastarCoste(e: Estado, i: Instancia, h: HabilidadCriatura): Estado {
+export function gastarCoste(e: Estado, i: Instancia, h: HabilidadCriatura): Estado {
   let r = e;
   const g = gastoDe(h);
   const enCombate = !!e.encuentro?.activo && e.encuentro.orden.some((x) => x.id === i.id);
-  if (g === 'legendaria') r = gastarLegendarias(r, i.id, costeLegendario(h));
+  if (g === 'legendaria') r = gastarLegendarias(r, i.id, costeLegendario(h), unaVezPorRonda(h) ? h.id : undefined);
   // [5e] Un ataque con su acción cuenta dentro de su Ataque múltiple: el primero gasta la acción y los demás no
   else if (g === 'accion' && enCombate && entraEnMultiataque(plantillaDe(e, i), h)) r = gastarAtaque(r, i.id, h.id);
   else if (g && RECURSO[g] && enCombate) r = gastar(r, i.id, RECURSO[g]!);
@@ -196,6 +197,8 @@ export interface EleccionAtaqueCriatura {
   modo?: 'ventaja' | 'desventaja' | null;
   /** Es un ataque de oportunidad: gasta su reacción en vez de la acción. */
   reaccion?: boolean;
+  /** Una legendaria que usa otra acción de su ficha («makes one Claw or Tail attack»): cuál (accionLegendaria.ts). */
+  con?: string;
 }
 
 export interface PlanAtaqueCriatura {
@@ -217,11 +220,26 @@ export interface PlanAtaqueCriatura {
   privada: boolean;
   /** Gasta la reacción (un ataque de oportunidad). */
   reaccion?: boolean;
+  /** La otra acción de su ficha que hace esta legendaria. */
+  con?: string;
+}
+
+/** La acción de una legendaria hecha con otra de su ficha (`con`, su id). */
+export type HabilidadConOtra = HabilidadCriatura & { con: string };
+
+/** Una legendaria hecha con otra acción de su ficha: lo que hace, de la otra; el nombre, el id y lo que cuesta, suyos. */
+export function conOtra(h: HabilidadCriatura, otra: HabilidadCriatura): HabilidadConOtra {
+  const { recarga: _r, recargaGrupo: _g, coste: _c, usosMax: _u, ...hace } = otra;
+  return {
+    ...hace, id: h.id, con: otra.id, nombre: `${h.nombre}: ${otra.nombre}`, tipo: 'legendaria', gasto: 'legendaria', gastoLegendario: costeLegendario(h),
+    ...(unaVezPorRonda(h) ? { descripcion: `${otra.descripcion ?? ''} ${h.descripcion}` } : {}),
+  };
 }
 
 /** La acción de ese plan; como ataque de oportunidad, gasta la reacción en vez de lo suyo. */
-const habilidadDePlan = (c: Criatura | undefined | null, p: { habilidadId: string; reaccion?: boolean }): HabilidadCriatura | undefined => {
-  const h = c?.habilidades.find((x) => x.id === p.habilidadId);
+const habilidadDePlan = (c: Criatura | undefined | null, p: { habilidadId: string; reaccion?: boolean; con?: string }): HabilidadCriatura | undefined => {
+  const suya = c?.habilidades.find((x) => x.id === p.habilidadId), otra = p.con ? c?.habilidades.find((x) => x.id === p.con) : undefined;
+  const h = suya && otra ? conOtra(suya, otra) : suya;
   return h && p.reaccion ? { ...h, gasto: 'reaccion' } : h;
 };
 
@@ -285,7 +303,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const nombre = h.nombre || 'Ataque';
   const plan: PlanAtaqueCriatura = {
     id: `ac-${crypto.randomUUID().slice(0, 12)}`, instanciaId: i.id, habilidadId: h.id, nombre,
-    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta, ...(el.reaccion ? { reaccion: true } : {}),
+    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta, ...(el.reaccion ? { reaccion: true } : {}), ...(el.con ? { con: el.con } : {}),
     tarjeta: {
       rasgo: true, criatura: i.id, habilidadId: h.id, nombre, tipo: 'dano', nivel: 0, nivelEspacio: 0, tiradas: [], objetivos: [],
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),

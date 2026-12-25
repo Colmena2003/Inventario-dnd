@@ -6,6 +6,7 @@
 // druida elija su forma desde su habilidad y se transforme.
 
 import { valorDesafio } from './bestiario';
+import { conjurosNombrados, unaVezPorRonda } from './fichaCriatura';
 import type { Edicion } from './ediciones';
 import { velocidadesDeTexto } from './actor';
 import { norm } from './texto';
@@ -122,9 +123,23 @@ export function conjuroDeRef(x: ConjuroDeCriatura, entrada: EntradaConjuro): Hab
 
 /** Copia en su ficha los conjuros que trae por referencia (los que no estén en el compendio se quedan fuera). */
 export function resolverConjuros(e: EntradaCriatura, porId: ReadonlyMap<string, EntradaConjuro>): EntradaCriatura {
-  if (!e.conjuros?.length || !e.ficha.lanzador) return e;
-  const conjuros = e.conjuros.flatMap((x) => { const c = porId.get(x.ref); return c ? [conjuroDeRef(x, c)] : []; });
-  return { ...e, ficha: { ...e.ficha, lanzador: { ...e.ficha.lanzador, conjuros } } };
+  if (!e.ficha.lanzador) return e;
+  const conjuros = (e.conjuros ?? []).flatMap((x) => { const c = porId.get(x.ref); return c ? [conjuroDeRef(x, c)] : []; });
+  // «The lich casts Fear… can't take this action again until the start of its next turn» (2024): es una legendaria que 5etools guarda
+  // con su magia, y su conjuro no está entre los suyos
+  const habilidades = e.ficha.habilidades.map((h) => {
+    if (h.tipo !== 'rasgo' || !unaVezPorRonda(h)) return h;
+    const nuevos = conjurosNombrados(h.descripcion ?? '').flatMap(({ nombre, nivel }, n) => {
+      if (conjuros.some((x) => x.nombre === nombre)) return [];
+      const c = porId.get(`conjuro:${nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${e.edicion}`);
+      return c ? [conjuroDeRef({ id: `${h.id}-cj${n + 1}`, ref: c.id, innato: true, ...(nivel ? { nota: `level ${nivel} version` } : {}) }, c)] : [];
+    });
+    if (!nuevos.length) return h;
+    conjuros.push(...nuevos.map((x) => ({ ...x, conjuro: { ...x.conjuro!, soloAccion: true as const } })));
+    return { ...h, tipo: 'legendaria' as const, gasto: 'legendaria' as const };
+  });
+  if (!conjuros.length) return e;
+  return { ...e, ficha: { ...e.ficha, habilidades, lanzador: { ...e.ficha.lanzador, conjuros } } };
 }
 
 /** Los bloques de datos, por si se quiere cargar solo uno. */

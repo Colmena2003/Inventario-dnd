@@ -3,11 +3,15 @@
 // dados se tiran aquí), la mesa 3D enseña los dados y, cuando se paran, va la acción con todo ya tirado.
 
 import { ataqueLanzado } from '../../store/ataquesPropios';
-import { prepararAtaqueCriatura, type EleccionAtaqueCriatura } from '../../domain/ataqueCriatura';
+import { motivoNoPuede, prepararAtaqueCriatura, type EleccionAtaqueCriatura } from '../../domain/ataqueCriatura';
 import { ESPERA_MS, quienesPueden } from '../../domain/ventanaRespuesta';
 import { modoAutomatismo } from '../../domain/automatismos';
 import { crearEntrada } from '../../domain/registro';
-import { QUIEN_DM } from '../../domain/dados';
+import { crearTirada, ESTILO_DM, QUIEN_DM } from '../../domain/dados';
+import { tiradaDeValor } from '../../domain/ataques';
+import { pruebasDelToken } from '../../domain/monstruo';
+import { conSol, percepcionAlSol } from '../../domain/sol';
+import type { HabilidadCriatura, Instancia } from '../../domain/tipos';
 import type { EleccionLanzamiento } from '../../domain/lanzamiento';
 import { prepararConjuroCriatura } from '../../domain/lanzadorCriatura';
 import { esperarTirada } from '../../dados/espera';
@@ -16,7 +20,7 @@ import { useCofre } from '../../store/cofre';
 export type Resultado = { ok: true; texto: string; tras: Promise<void> } | { ok: false; motivo: string };
 
 export function useAccionesCriatura() {
-  const { estado, hacerMesa, lanzarDados, tirarYAnotar, escribir, rol } = useCofre();
+  const { estado, usarLegendaria, hacerMesa, lanzarDados, tirarYAnotar, escribir, rol } = useCofre();
   const esDm = rol?.tipo === 'dm';
 
   /** Usa una acción de su ficha contra esos objetivos. */
@@ -41,10 +45,10 @@ export function useAccionesCriatura() {
     return { ok: true, texto: plan.texto, tras };
   };
 
-  /** Lanza uno de sus conjuros (el lanzamiento de siempre, gastando los espacios de esta criatura). */
-  const lanzar = (el: EleccionLanzamiento): Resultado => {
+  /** Lanza uno de sus conjuros (el lanzamiento de siempre, gastando los espacios de esta criatura). `conAccion`: con esa legendaria. */
+  const lanzar = (el: EleccionLanzamiento, conAccion?: string): Resultado => {
     if (!esDm) return { ok: false, motivo: 'Las criaturas las lleva el Máster' };
-    const r = prepararConjuroCriatura(estado, el);
+    const r = prepararConjuroCriatura(estado, el, undefined, conAccion);
     if (!r.ok) return r;
     const { plan } = r;
     const entrada = plan.tarjeta ? crearEntrada({
@@ -64,9 +68,24 @@ export function useAccionesCriatura() {
     return { ok: true, texto: plan.texto, tras };
   };
 
+  /** «Detect: the dragon makes a Wisdom (Perception) check»: la tira y gasta lo que cuesta esa legendaria. */
+  const percepcion = (i: Instancia, h: HabilidadCriatura): Resultado => {
+    if (!esDm) return { ok: false, motivo: 'Las criaturas las lleva el Máster' };
+    const motivo = motivoNoPuede(estado, i, h);
+    if (motivo) return { ok: false, motivo };
+    const p = pruebasDelToken(estado, i, 'habilidad').find((x) => x.id === 'percepcion')!;
+    const error = usarLegendaria(i.id, 1);
+    if (error) return { ok: false, motivo: error };
+    const t = crearTirada({
+      quien: i.id, nombre: i.nombre, estilo: ESTILO_DM, ...tiradaDeValor(conSol(p.valor, percepcionAlSol(estado, i.id)), `${h.nombre} · Prueba de ${p.nombre}`),
+      sinCritico: true, ...(i.oculta ? { privada: true } : {}),
+    });
+    return { ok: true, texto: `${i.nombre}: ${h.nombre}`, tras: tirarYAnotar(t).then(() => undefined) };
+  };
+
   const pasiva = (instanciaId: string, habilidadId: string, encendida: boolean) => hacerMesa({ tipo: 'pasiva-criatura', instanciaId, habilidadId, encendida });
   const espacios = (instanciaId: string, nivel: number, gastados: number) => hacerMesa({ tipo: 'espacios-criatura', instanciaId, nivel, gastados });
   const reponer = (instanciaId: string) => hacerMesa({ tipo: 'reponer-criatura', instanciaId });
 
-  return { usar, lanzar, pasiva, espacios, reponer, esDm };
+  return { usar, lanzar, percepcion, pasiva, espacios, reponer, esDm };
 }
