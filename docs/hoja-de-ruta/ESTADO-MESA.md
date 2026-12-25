@@ -62,6 +62,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   she finishes» y «or you cast…»; `reponeAlLanzar` (`conjuros.ts`) devuelve Benign Transposition de 2014 al conjurar. Las invocaciones, dotes y
   razas se han mirado igual y no falta ninguna. También se han pulsado botones al azar en todo el Cofre sin que se rompa. Sin SQL.
 
+**2026-12-25 · «Usar dos pantallas» cuando el navegador bloquea la ventana** (rama `claude/project-thread-c16zpd`, sin SQL; a la dueña no le abría).
+- `abrirOtraVentana` (`store/ventanas.ts`) prueba con una ventana suelta y, si no sale, con una pestaña. Si tampoco, `DosPantallas.tsx` ofrece un
+  enlace y copiar la dirección. Esa dirección lleva `?abrir=<campaña>`: entra sola si este navegador ya jugaba en ella (`deOtraVentana`, `sesion.ts`).
+- La causa en su PC no está confirmada (lo más probable, una extensión). Prueba: `e2e/dos-pantallas.e2e.ts`, con `window.open` bloqueado.
+
 - **2026-12-25 · Criatura desconocida.** Menú de la ficha (Máster): «Esconder su nombre» / «Revelar su nombre». La instancia pasa a llamarse
   «Criatura desconocida N» (`camposNombreOculto`, `encuentro.ts`; campo `desconocida` con su N) y ese nombre sale solo en el mapa, la iniciativa, el chat y la barra.
   No se guarda el de verdad: al revelar vuelve el de su plantilla con su `numero` (`nombreRevelado`), así que no hace falta esconder un campo en el servidor.

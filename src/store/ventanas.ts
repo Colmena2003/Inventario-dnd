@@ -8,6 +8,8 @@ import { anotarVentana, laOtraVentana, quitarVentana, ventanaPrincipal, type Avi
 import { alCambiarModo, modoSiguiente, ponerModo } from './modoSiguiente';
 import { alCambiarObjetivos, objetivosActuales, ponerObjetivos } from './objetivo';
 
+/** En la dirección de la segunda ventana: la campaña a la que entra sola, sin pasar por la pantalla de inicio (sesion.ts). */
+export const PARAMETRO_ABRIR = 'abrir';
 const NOMBRE_HIJA = 'cofre-otra-pantalla';
 
 const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
@@ -16,6 +18,7 @@ const nombreVentana = () => (typeof window === 'undefined' ? '' : window.name ??
 let yo: Ventana = { id: crypto.randomUUID(), lado: 'cofre', desde: Date.now(), visible: visible(), nombre: nombreVentana(), hija: nombreVentana().startsWith(NOMBRE_HIJA) };
 let otras: readonly Ventana[] = [];
 let canal: BroadcastChannel | null = null;
+let campanaAbierta = '';
 /** Ya ha saludado a las demás. */
 let dentro = false;
 
@@ -79,6 +82,7 @@ export function abrirVentanas(campana: string): () => void {
   // Cada entrada, con su id: el cerrojo de la anterior ya se soltó
   yo = { ...yo, id: crypto.randomUUID() };
   canal = c;
+  campanaAbierta = campana;
   const vigilar = (id: string) => {
     if (!navigator.locks || vigiladas.has(id)) return;
     vigiladas.add(id);
@@ -121,17 +125,34 @@ export function abrirVentanas(campana: string): () => void {
 
 // ── Abrir, traer delante y juntar ──
 
-/** Abre el otro lado en su propia ventana, que se arrastra a la otra pantalla. false si el navegador no la deja salir. */
-export function abrirOtraVentana(lado: Lado, hash: string): boolean {
+export interface Apertura {
+  /** `pestana`: el navegador no deja sacar una ventana suelta, pero sí una pestaña. `nada`: ninguna de las dos. */
+  como: 'ventana' | 'pestana' | 'nada';
+  /** La dirección del otro lado y el nombre de su ventana, para un enlace que se abra a mano. */
+  url: string;
+  nombre: string;
+}
+
+/**
+ * Abre el otro lado en su propia ventana, que se arrastra a la otra pantalla. Con las ventanas emergentes permitidas
+ * todavía puede no salir (extensiones que las bloquean, navegadores metidos en otra app): entonces se prueba con una
+ * pestaña, y si tampoco, quien llama ofrece la dirección. Las ventanas abiertas a mano se reconocen igual.
+ */
+export function abrirOtraVentana(lado: Lado, hash: string): Apertura {
   // Con nombre, la otra puede traer esta delante
   if (!window.name) window.name = `cofre-principal-${yo.id}`;
-  const url = `${window.location.pathname}${window.location.search}${lado === 'mesa' ? hash : ''}`;
+  const u = new URL(window.location.href);
+  if (campanaAbierta) u.searchParams.set(PARAMETRO_ABRIR, campanaAbierta);
+  u.hash = lado === 'mesa' ? hash : '';
+  const url = u.href;
+  const nombre = `${NOMBRE_HIJA}-${yo.id}`;
   const { availWidth: w, availHeight: h, availLeft = 0, availTop = 0 } = window.screen as Screen & { availLeft?: number; availTop?: number };
   const ancho = Math.round(w * 0.85), alto = Math.round(h * 0.85);
   const izq = Math.round(availLeft + (w - ancho) / 2), arriba = Math.round(availTop + (h - alto) / 2);
-  const v = window.open(url, `${NOMBRE_HIJA}-${yo.id}`, `popup=yes,width=${ancho},height=${alto},left=${izq},top=${arriba}`);
+  const suelta = window.open(url, nombre, `popup=yes,width=${ancho},height=${alto},left=${izq},top=${arriba}`);
+  const como = suelta ? 'ventana' : window.open(url, nombre) ? 'pestana' : 'nada';
   actualizarme({ nombre: window.name });
-  return !!v;
+  return { como, url, nombre };
 }
 
 /** Trae delante la otra ventana, si el navegador deja (con dos pantallas ya se ve). */

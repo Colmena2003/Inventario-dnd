@@ -1326,3 +1326,11 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-nav-flotante .bib-vacia > svg { width: 40px; height: 40px; }
 .mesa-nav-flotante .bib-vacia h2 { font-size: 19px; text-align: center; }
 .mesa-nav-flotante .bib-vacia p { font-size: 15px; }
+
+/* Una pantalla del Máster (mapas, bestiario, fichas…) abierta encima del tablero, que sigue debajo tal como estaba
+   (Mesa.tsx, PantallaEncima). Tapa el mapa entero con el fondo del lienzo; se cierra con «Volver al tablero» o Esc. */
+.mesa-pantalla {
+  position: absolute; inset: 0; z-index: 30;
+  background: radial-gradient(ellipse 75% 70% at 55% 45%, var(--t-1b1611) 0%, var(--t-0d0b09) 58%, #050404 100%);
+}
+.mesa-pantalla-cerrar { display: inline-flex; align-items: center; gap: 8px; height: 40px; white-space: nowrap; }

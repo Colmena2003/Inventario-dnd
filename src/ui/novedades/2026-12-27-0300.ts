@@ -2,11 +2,8 @@ import type { Novedad } from '../novedades';
 
 export default {
   id: '2026-12-27-0300',
-  titulo: 'Usos de los rasgos, en su sitio',
+  titulo: '«Usar dos pantallas» también si el navegador bloquea la ventana',
   cambios: [
-    { tipo: 'arreglo', texto: 'El bardo de 2014 tenía desde el nivel 5 varios botones de Inspiración bárdica, cada uno con sus usos. Ahora hay uno, con el dado de su nivel. Igual con la Oleada de acción del guerrero de 2014 desde el 17.' },
-    { tipo: 'arreglo', texto: 'Limited Wish, Necrotic Husk (2014), Dread Lord, Mantle of Whispers, Spirit Session y Benign Transposition (2014) se podían usar sin límite: ahora gastan su uso y vuelven con el descanso que dice su texto.' },
-    { tipo: 'arreglo', texto: 'Embodiment of the Law, del clérigo del Orden, lleva la cuenta de sus usos.' },
-    { tipo: 'arreglo', texto: 'Al elegir el icono de un conjuro propio ya no salen dibujos repetidos.' },
+    { tipo: 'arreglo', texto: 'Si tu navegador no deja sacar la segunda ventana, ahora se abre en una pestaña que puedes arrastrar a la otra pantalla. Y si tampoco deja, te da un enlace para abrirla tú: las dos se reconocen solas.' },
   ],
 } satisfies Novedad;
