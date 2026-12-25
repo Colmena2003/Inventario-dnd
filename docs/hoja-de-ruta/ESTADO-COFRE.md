@@ -48,6 +48,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25, Fallos de personaje (revisión de reglas).** Sin SQL. Rama `cofre/fallos-personaje`.
+  - Enano de 2014 con armadura pesada sin la FUE: sin −10 pies (`sinFrenoPesada` en `pasivasRaza.ts`, por el rasgo
+    «Your speed is not reduced by wearing heavy armor», no por el nombre). Prueba en `usosRaza.test.ts`.
+  - Nivel 19 de 2024 (Epic Boon): es la mejora de siempre con los dones dentro (`donEpico` en `gananciaDeNivel`); la
+    elección «Epic Boon» solo de dones ya no sale. Pruebas en `progresion.test.ts` y `avanceNivel.test.ts`.
+  - Custom Lineage y tieflings variantes del SCAG: `enUna` en la elección (curado en `curadoAumentosRaza.ts` y a mano en
+    `razas.json`, igual que haría el importador; no se regeneró porque no hay `fuentes/5etools` en este PC).
+  - 2014: habilidad repetida por raza y trasfondo → `repetidasDeOrigen` y `Borrador.sustitutas`, con su bloque en el
+    trasfondo; la sustituta va en el rasgo del trasfondo. Prueba en `competenciasEquipo.test.ts`.
+  - Armas cuerpo a cuerpo lanzadas: sin el +2 de Tiro con arco (`rasgosTiroConArco`) y Ataque furtivo solo si son sutiles.
+  - Bárbaro + monje: la Defensa sin armadura de la primera clase (`hoja.ts`).
 - **2026-12-25, Medir con un área (encargo de la dueña).** Sin SQL. Rama `cofre/areas-medir`.
   - Medir (M) tiene una fila de formas al lado del botón: línea (la regla de siempre), círculo, cuadrado, cono y haz
     (`ui/mesa/MedirArea.tsx`, la geometría en `domain/medirArea.ts`, con las plantillas de `areasMesa.ts`). Funciona como

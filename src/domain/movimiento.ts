@@ -12,9 +12,11 @@ import { edicionDeActor } from './ediciones';
 import type { ZonaDificil } from './escenas';
 import { casillasDe, enOtroPlano, ficha, fichaALaVista, fichasDeEscena, fichasVivas } from './fichas';
 import { hoja } from './hoja';
+import { delLadoDeLaParty } from './hudMesa';
 import { atacadoPorMobile, correSinEstorbos, retiradaSinEstorbos } from './pasivasDote';
 import { rasgoRacial } from './pasivasRaza';
 import { puedeAtaqueOportunidad } from './reacciones';
+import { leVe } from './visionMesa';
 import { areasEnEscena, plantillaViva, sinLosSuyos, tocaCasilla, type Plantilla } from './areasMesa';
 import { piesEntreCasillas, reglasMesaDe, type ReglaDiagonal, type ReglaPlantilla } from './reglasMesa';
 import type { Estado, Movimiento5e } from './tipos';
@@ -272,8 +274,11 @@ export function distanciaEntre(a: Huella, b: Huella, regla: ReglaDiagonal): numb
   return 5 + piesEntreCasillas(Math.ceil(gx - 1e-9), Math.ceil(gy - 1e-9), regla);
 }
 
-/** ¿Son enemigos? La campaña no tiene bandos: los personajes contra las criaturas del combate. */
-export const hostiles = (e: Estado, a: string, b: string) => deLaParty(e, a) !== deLaParty(e, b);
+/**
+ * ¿Son enemigos? Dos bandos: la party con sus aliados (los «no agresivos» del Máster y lo invocado) contra el resto.
+ * El bando sale de `afiliacionDe` (hudMesa.ts), el mismo color que se ve en la iniciativa y en el mapa.
+ */
+export const hostiles = (e: Estado, a: string, b: string) => delLadoDeLaParty(e, a) !== delLadoDeLaParty(e, b);
 
 /** Los personajes y lo que han traído con un conjuro, salvo lo que ataca a todos desde el principio (invocaciones.ts). */
 export function deLaParty(e: Pick<Estado, 'personajes' | 'instancias'>, id: string): boolean {
@@ -307,7 +312,8 @@ export function avisosOportunidad(e: Estado, fichaId: string, ruta: Ruta, o: { r
   for (const otra of fichasDeEscena(e, f.escenaId)) {
     if (otra.id === f.id || !hostiles(e, f.actorId, otra.actorId) || enOtroPlano(e, otra.actorId)) continue;
     if (!o.esDm && !fichaALaVista(e, otra)) continue;
-    if (!puedeAtaqueOportunidad(e, otra.actorId) || atacadoPorMobile(e, f.actorId, otra.actorId)) continue;
+    // [5e] «A hostile creature that you can see»: si no le ve (cegado, invisible, escondido o fuera de su vista), nada
+    if (!puedeAtaqueOportunidad(e, otra.actorId) || !leVe(e, otra.actorId, f.actorId, { escenaId: f.escenaId }) || atacadoPorMobile(e, f.actorId, otra.actorId)) continue;
     const alcance = alcanceCuerpo(e, otra.actorId);
     const suya = { x: otra.x, y: otra.y, ...casillasDe(e, otra) };
     const dentro = (p: Punto) => distanciaEntre({ x: p.x, y: p.y, ...tam }, suya, regla) <= alcance;

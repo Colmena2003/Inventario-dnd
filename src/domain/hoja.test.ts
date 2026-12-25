@@ -225,11 +225,14 @@ describe('multiclase', () => {
     expect(h.conjuros?.car).toBe('int');
   });
 
-  it('bárbaro y monje: solo cuenta una defensa sin armadura, la mejor', () => {
+  it('bárbaro y monje: solo cuenta la defensa sin armadura de la primera clase, aunque la otra saliera mejor', () => {
+    // [PHB 2014 y 2024, Multiclassing] «If you already have the Unarmored Defense feature, you can't gain it again from another class.»
     const h = con({ clases: [{ clase: 'Bárbaro', nivel: 1 }, { clase: 'Monje', nivel: 1 }], des: 10, con: 12, sab: 16 });
-    // 10 + DES 0 + SAB 3; no suma también la CON
-    expect(h.ca.total).toBe(13);
+    // 10 + DES 0 + CON 1 (la del bárbaro); ni suma también la SAB ni la cambia por ella
+    expect(h.ca.total).toBe(11);
     const h2 = con({ clases: [{ clase: 'Monje', nivel: 1 }, { clase: 'Bárbaro', nivel: 1 }], des: 10, con: 18, sab: 12 });
-    expect(h2.ca.total).toBe(14);
+    expect(h2.ca.total).toBe(11);
+    // Y el bárbaro solo, con la suya de siempre
+    expect(con({ clases: [{ clase: 'Bárbaro', nivel: 1 }], des: 10, con: 16 }).ca.total).toBe(13);
   });
 });

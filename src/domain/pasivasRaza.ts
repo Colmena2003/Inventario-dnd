@@ -261,5 +261,15 @@ export function alasPlegadas(p: Pick<Personaje, 'habilidades'>, armadura: TipoAr
   return null;
 }
 
+/** [2014] El enano: «Your speed is not reduced by wearing heavy armor». Devuelve el nombre del rasgo, si lo tiene. */
+export function sinFrenoPesada(p: Pick<Personaje, 'habilidades'>): string | null {
+  for (const h of p.habilidades ?? []) {
+    if (!esRaza(h)) continue;
+    const b = bloques(h.descripcion).find((x) => /speed is not reduced by wearing heavy armor/i.test(x.texto));
+    if (b) return b.nombre;
+  }
+  return null;
+}
+
 /** [2014] Aspect of the Beast, el oso: «Your carrying capacity… is doubled». Está aquí porque se mira junto a lo de arriba. */
 export const osoFuerte = (p: Pick<Personaje, 'habilidades'>): boolean => !!p.habilidades?.some((h) => /^(?:aspecto de la bestia|aspect of the beast): (?:bear|oso)$/.test(norm(h.nombre)));

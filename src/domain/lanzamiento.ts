@@ -42,6 +42,7 @@ import { efectosDeConjuro, pasivasCuracion, pasivasDano, type ContextoLanzamient
 import { EFECTO_EMPUJE_CONJURO, EMPUJE_AL_FALLAR, escenaDeAmbos } from './empuje';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
+import { conjuroTurnoDe, conjurosDelTurno, motivoConjuroEnTurno } from './economia';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
 import type { UsoAtajo } from './atajosTirada';
 import { alLanzarGratis, gratisDeDote, hablaConMonstruos, monstruosidadTonta } from './conjurosDeDote';
@@ -443,8 +444,15 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
     if (h.conjuro.innato || el.gratis || el.dote) return `${h.nombre}: sin usos`;
     return el.pacto ? 'No te queda magia del pacto' : `No te quedan espacios de nivel ${el.nivel}`;
   }
+  // Lo que ya ha lanzado este turno: la acción adicional en 2014 y el Hechizo acelerado en 2024 (economia.ts)
+  if (!h.conjuro.repite && !h.conjuro.equipo) {
+    const enTurno = motivoConjuroEnTurno(conjurosDelTurno(e, p.id), conjuroTurnoDe(h, h.conjuro.nivel > 0 ? el.nivel : 0, !!el.metamagia?.includes('acelerado')), edicionPj(e, p));
+    if (enTurno) return enTurno;
+  }
   const o = objetivosDe(h);
-  const max = maximoObjetivos(h, el.nivel, nivelTotal(p)) + (el.metamagia?.includes('gemelo') ? 1 : 0);
+  // Gemelo: [2014] un objetivo más; [2024] el nivel efectivo sube 1, y con él los objetivos (Bless a nivel 1, como a nivel 2)
+  const gemelo = !!el.metamagia?.includes('gemelo'), ed = edicionPj(e, p);
+  const max = gemelo && ed === '2024' ? maximoObjetivos(h, el.nivel + 1, nivelTotal(p)) : maximoObjetivos(h, el.nivel, nivelTotal(p)) + (gemelo ? 1 : 0);
   const otros = el.criaturas ?? [];
   if (o.tipo === 'aliado') {
     const n = el.objetivos.length + otros.length;

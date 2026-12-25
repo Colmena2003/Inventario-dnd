@@ -33,7 +33,7 @@ describe('los pasos de cada nivel', () => {
     expect(pasos('clase:sorcerer-2024', 10)).toContain('Metamagia');
     expect(pasos('clase:fighter', 7, 'subclase:fighter-battle-master')).toContain('Maniobras');
     expect(pasos('clase:rogue-2024', 6)).toContain('Pericias');
-    expect(pasos('clase:warlock-2024', 19)).toContain('Don épico');
+    expect(pasos('clase:warlock-2024', 19)).toContain('Don épico o dote');
     // Un nivel sin nada que elegir es directo
     expect(pasos('clase:barbarian', 5)).toEqual(['Lo que ganas', 'Puntos de golpe', 'Confirmar']);
   });
@@ -115,5 +115,19 @@ describe('mejora y dotes', () => {
     expect(de('Nivel 4, Poder lanzar conjuros')).toBe('Pide Poder lanzar conjuros');
     expect(de('Campaña de Eberron')).toBeNull();
     expect(de('Nivel 4, Dote Squire of solamnia')).toBe('Pide Dote Squire of solamnia');
+  });
+});
+
+describe('Nivel 19 en 2024 (Epic Boon)', () => {
+  // [2024, todas las clases] Epic Boon: «You gain an Epic Boon feat or another feat of your choice for which you qualify»
+  it('deja coger el don épico, la mejora de características u otra dote general', () => {
+    const { cat, clase, p } = heroe('clase:fighter-2024', 18);
+    const sube = (mejora: { doteId: string; reparto?: Record<string, number> }) => subirNivel(con(p), p.id, cat, clase.id, { ...alAzar(cat, clase, 19, p), mejora }, ids).personajes[0];
+    const asi = sube({ doteId: 'dote:ability-score-improvement-2024', reparto: { con: 2 } });
+    expect(asi.habilidades?.filter((h) => h.nombre === 'Ability Score Improvement').length).toBeGreaterThan(p.habilidades!.filter((h) => h.nombre === 'Ability Score Improvement').length);
+    const general = sube({ doteId: 'dote:alert-2024' });
+    expect(general.habilidades?.some((h) => h.nombre === 'Alert')).toBe(true);
+    const don = sube({ doteId: 'dote:boon-of-irresistible-offense-2024', reparto: { fue: 1 } });
+    expect(don.habilidades?.some((h) => h.nombre === 'Boon of Irresistible Offense')).toBe(true);
   });
 });

@@ -5,7 +5,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ABREV_CAR, NOMBRE_HAB } from '../../domain/catalogo';
 import { pideEleccionNota, tamanosAElegir, type EntradaRaza } from '../../domain/compendio';
-import { dotesDeRaza, elegidoDe, herramientasDeOtros, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva, vistaPrevia } from '../../domain/creador';
+import { dotesDeRaza, elegidoDe, habilidadesDeOrigen, herramientasDeOtros, listaDelTrasfondo, nivelTotalBorrador, origenDe, razaEfectiva, repetidasDeOrigen, sustitutasDe, vistaPrevia } from '../../domain/creador';
 import { alternarDeOrigen, conEleccionDeOrigen, eleccionDeOrigen, razaConVariante, soloConRaza } from '../../domain/elegirRaza';
 import { hoja } from '../../domain/hoja';
 import { idiomasDe } from '../../domain/idiomas';
@@ -19,8 +19,9 @@ import { DANO, Glifo } from '../glifos';
 import { motivoReparto, type FuenteOrigen, type OrigenCar } from '../../domain/origenCaracteristicas';
 import { ConjurosDeEntrada } from './ConjurosOtorgados';
 import { TablaConjurosRaza } from './TablaConjurosRaza';
-import { EleccionDeEntrada, FichaEntrada, pideOpcion, pideResistencia, ElegirDoteDeRaza, Galeria, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
+import { EleccionDeEntrada, ElegirHabilidades, FichaEntrada, pideOpcion, pideResistencia, ElegirDoteDeRaza, Galeria, Rasgo, partirRasgos, type Carta, type PropsPaso } from './piezasCreador';
 import { Imagen } from '../Imagen';
+import type { Habilidad } from '../../domain/tipos';
 
 /** La raza de la que es variante: las subrazas de 2014 van bajo su raza y los linajes de 2024 bajo su especie. */
 const grupoDe = (r: EntradaRaza) => r.padre ?? r.nombre.replace(/ \(.*\)$/, '');
@@ -122,6 +123,8 @@ function ResumenAumentos({ o, fuente, ir }: { o: OrigenCar; fuente: FuenteOrigen
 }
 
 /** Lo que la raza deja elegir en su texto: las mejoras del Simic Hybrid, el dragón del Draconblood, el rasgo de un linaje de semielfo. */
+const TODAS_HAB = Object.keys(NOMBRE_HAB) as Habilidad[];
+
 function DeTuRaza({ raza, nivel, especie, valor, onCambio }: { raza: EntradaRaza; nivel: number; especie: string; valor?: string[]; onCambio: (v: string[]) => void }) {
   const p = useMemo(() => soloConRaza(raza, nivel), [raza, nivel]);
   const x = eleccionDeOrigen(conEleccionDeOrigen(p, valor))?.x;
@@ -131,6 +134,10 @@ function DeTuRaza({ raza, nivel, especie, valor, onCambio }: { raza: EntradaRaza
 export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
   const { estado } = useCofre();
   const el = elegidoDe(b, cat);
+  // [2014] Lo que dan la raza y el trasfondo a la vez se cambia por otra habilidad (creador.ts)
+  const repetidas = repetidasDeOrigen(b, el);
+  const sust = new Set(sustitutasDe(b, el));
+  const sinSustitutas = habilidadesDeOrigen(b, el).filter((h) => !sust.has(h));
   const origen = origenDe(b, cat);
   // Los idiomas (C-6): los fijos y los que dan a elegir la raza, el trasfondo, la clase y las dotes
   const previa = useMemo(() => (el.raza ? vistaPrevia(estado, b, cat) : undefined), [estado, b, cat, el.raza]);
@@ -262,6 +269,13 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
                 <>
                   {elegido && <ResumenAumentos o={origen} fuente="trasfondo" ir={ir} />}
                   {elegido && t.eligeHabilidades && <div className="cw-tu-eleccion"><h5>Tu elección</h5><EleccionDeEntrada x={t} sinReparto valor={b.trasfondo} onCambio={(trasfondo) => cambiar({ trasfondo })} /></div>}
+                  {elegido && repetidas.length > 0 && (
+                    <div className="cw-tu-eleccion">
+                      <h5>Competencia repetida</h5>
+                      <p className="cr-nota">{repetidas.map((h) => NOMBRE_HAB[h]).join(', ')} ya {repetidas.length === 1 ? 'te la da' : 'te las da'} la raza. Elige otra habilidad en su lugar.</p>
+                      <ElegirHabilidades cuantas={repetidas.length} de={TODAS_HAB} valor={b.sustitutas} yaTiene={sinSustitutas} onCambio={(sustitutas) => cambiar({ sustitutas })} />
+                    </div>
+                  )}
                   {elegido && herrTrasfondo && (
                     <div className="cw-tu-eleccion">
                       <h5>Herramientas</h5>

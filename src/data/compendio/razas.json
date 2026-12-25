@@ -472,7 +472,8 @@
     "sab",
     "car"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "enUna": true
   },
   "dote": {}
  },
@@ -508,7 +509,8 @@
     "sab",
     "car"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "enUna": true
   },
   "eligeHabilidades": 1,
   "dote": {}
@@ -7673,7 +7675,8 @@
     "des",
     "car"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "enUna": true
   },
   "conjuros": [
    {
@@ -7739,7 +7742,8 @@
     "des",
     "car"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "enUna": true
   },
   "conjuros": [
    {
@@ -7805,7 +7809,8 @@
     "des",
     "car"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "enUna": true
   },
   "conjuros": [
    {
@@ -7876,7 +7881,8 @@
     "des",
     "car"
    ],
-   "puntos": 2
+   "puntos": 2,
+   "enUna": true
   }
  },
  {
