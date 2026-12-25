@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25 · Repaso general, ronda 74** (rama `claude/project-thread-q8ut4l`, sin SQL). Buscando fallos con acciones al azar.
+  - `azar.test.ts` (nuevo, semilla fija): inventario, monedas, vida y descansos; nada se pierde ni se duplica, repetir da lo mismo, las
+    tablas guardan lo mismo y deshacer lo deja igual. Aparte, sin quedarse en el repositorio: tiendas, trueques, Atlas, investigación, conocidos y cofres, sin fallos.
+  - Las 194 subclases con elecciones, del 1 al 20 y bajando cada nivel: ninguna se atasca. Arreglado en `rehacerNivel.ts` y `conjurosGratis.ts`
+    (`sinGratisDe`): Magic Initiate dos veces, lanzamientos gratis de un rasgo que se pierde y el Raise Dead de Refined Reanimation.
+  - `prepararDescanso`: los PV del aviso salen de la ficha después de descansar (el largo puede dejar la saciedad a 0, que parte los PV).
+  - Criaturas: las 1343 cotejadas con 5etools (vida, CA, velocidad, sentidos, salvaciones, competencias), sin diferencias. Ojo: regenerarlas hoy
+    perdería el daño de Homunculus Servant, Steel Defender (EFA) y Reanimated Companion (RHW), y añadiría un Cat Skeleton: el importador va por detrás de los JSON.
 - **2026-12-27, ronda 73 del repaso: equipo inicial, conjuros y razas contra 5etools.** Sin SQL. Regenerado el compendio entero en una carpeta aparte y
   comparado con el del repositorio: solo faltaban las herramientas que eligen los enanos de 2014, el humano de la Marca de Creación y el sátiro. El
   monje de 2024 no elegía herramienta ni instrumento (`artesanoOInstrumento` en `equipoInicial.ts`). El equipo del artífice de 2024, cotejado: está

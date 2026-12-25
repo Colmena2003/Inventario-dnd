@@ -91,6 +91,18 @@ export function gratisAlDia(p: Personaje, h: HabilidadPj): HabilidadPj {
   return max === h.usosMax ? h : { ...h, usosMax: max, usos: conMaximo(h, max) };
 }
 
+/** Al bajar un nivel: sin el rasgo que los daba (Misty Wanderer), el conjuro sigue en la ficha y sus lanzamientos gratis se van. */
+export function sinGratisDe(antes: Personaje, p: Personaje): Personaje {
+  const tiene = (q: Personaje, rasgo: string) => !!q.habilidades?.some((h) => !h.conjuro && norm(h.nombre) === norm(rasgo));
+  const perdido = (h: HabilidadPj) => { const x = h.usosGratis ? reglaDe(h) : undefined; return !!x && !x.suelto && tiene(antes, x.rasgo) && !tiene(p, x.rasgo); };
+  if (!p.habilidades?.some(perdido)) return p;
+  return { ...p, habilidades: p.habilidades.map((h) => {
+    if (!perdido(h)) return h;
+    const { usosGratis: _g, usosMax: _m, usos: _u, recarga: _r, ...sin } = h;
+    return sin;
+  }) };
+}
+
 /** Los demás conjuros que comparten el uso con ese («one of the following spells»): se gastan a la vez. */
 export function gastaJuntos(p: Personaje, h: HabilidadPj): Personaje {
   const x = reglaDe(h);
