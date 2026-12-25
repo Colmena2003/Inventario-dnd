@@ -415,7 +415,7 @@ function duracionDe(frase: string): string | undefined {
   if (/until the start of (?:the [\w' ]+?'s|its) next turn/i.test(t)) return /start of its next turn/i.test(t) ? 'hasta el inicio de su siguiente turno' : 'hasta el inicio del siguiente turno de la criatura';
   if (/until the end of (?:the [\w' ]+?'s|its) next turn/i.test(t)) return /end of its next turn/i.test(t) ? 'hasta el final de su siguiente turno' : 'hasta el final del siguiente turno de la criatura';
   const m = t.match(/for (1|\d+) (minute|hour|round)s?/i);
-  if (m) return `${m[1]} ${({ minute: 'minuto', hour: 'hora', round: 'asalto' } as Record<string, string>)[m[2].toLowerCase()]}${m[1] === '1' ? '' : 's'}`;
+  if (m) return `${m[1]} ${({ minute: 'minuto', hour: 'hora', round: 'ronda' } as Record<string, string>)[m[2].toLowerCase()]}${m[1] === '1' ? '' : 's'}`;
   if (/until the web is destroyed|bursting the webbing/i.test(t)) return 'hasta que se rompa la telaraña';
   return undefined;
 }

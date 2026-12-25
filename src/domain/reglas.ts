@@ -208,7 +208,7 @@ export const saciedadDesde100 = (v: number) => Math.max(0, Math.min(SACIEDAD_MAX
 
 // ── Monedas [5e] ───────────────────────────────────────────────────
 
-export const totalEnPo = (m: Monedas) => m.ppt * 10 + m.po + m.pe / 2 + m.pp / 10 + m.pc / 100;
+export const totalEnPo = (m: Monedas) => Math.round(m.ppt * 1000 + m.po * 100 + m.pe * 50 + m.pp * 10 + m.pc) / 100;
 
 // ── Equipo ─────────────────────────────────────────────────────────
 

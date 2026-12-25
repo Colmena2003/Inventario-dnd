@@ -29,7 +29,7 @@ import { Imagen } from './Imagen';
 export const ICONO_BOLSA = 'M186 52c30 30 110 30 140 0l-30 84H216zM214 150C116 190 62 284 76 360c14 78 88 122 180 122s166-44 180-122c14-76-40-170-138-210zm42 132c-40 0-62 22-62 46 0 30 30 38 62 44 26 5 32 10 32 18 0 9-12 16-32 16-18 0-34-6-46-14l-14 26c14 9 30 14 46 16v24h28v-24c34-6 52-26 52-50 0-30-28-40-62-46-24-4-30-9-30-16 0-8 10-14 28-14 16 0 30 4 40 10l12-26c-12-6-26-10-40-12v-22h-28v22c-34 6-48 26-48 46z';
 
 const EQUIVALE: Record<ClaveMoneda, string> = { ppt: '1 ppt = 10 po', po: '1 po = 10 pp', pe: '1 pe = 5 pp', pp: '1 pp = 10 pc', pc: 'la más pequeña' };
-const fmtPo = (n: number) => fmtKg(n);
+const fmtPo = (n: number) => fmtNum(n);
 const solo = (k: ClaveMoneda, n: number): Monedas => ({ ...CERO, [k]: n });
 const iguales = (a: Bolsa, b: Bolsa) => (a === 'tesoro' ? b === 'tesoro' : b !== 'tesoro' && a.personajeId === b.personajeId);
 

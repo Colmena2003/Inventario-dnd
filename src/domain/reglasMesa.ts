@@ -83,7 +83,7 @@ export const OPCIONES_REGLAS_MESA = {
   ],
   vidaMonstruos: [
     { id: 'barra', nombre: 'Solo la barra', texto: 'El velo a cuartos, sin cifras: se ve si está herido o casi muerto, no cuánto.' },
-    { id: 'cifras', nombre: 'La barra y los puntos de vida', texto: 'El velo exacto y las cifras: se sabe lo que le queda.' },
+    { id: 'cifras', nombre: 'La barra y los puntos de golpe', texto: 'El velo exacto y las cifras: se sabe lo que le queda.' },
     { id: 'oculta', nombre: 'Nada', texto: 'Ni velo ni cifras: el Máster lo cuenta. Caído sí se ve.' },
   ],
   defensasMonstruos: [

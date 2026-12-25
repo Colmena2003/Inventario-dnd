@@ -61,7 +61,7 @@ export function alcanceDe(r: { type: string; distance?: { type: string; amount?:
 
 type Tiempo = { number: number; unit: string; condition?: string };
 
-const UNIDAD: Record<string, [string, string]> = { minute: ['minuto', 'minutos'], hour: ['hora', 'horas'], round: ['asalto', 'asaltos'] };
+const UNIDAD: Record<string, [string, string]> = { minute: ['minuto', 'minutos'], hour: ['hora', 'horas'], round: ['ronda', 'rondas'] };
 
 export function costeDe(time: Tiempo[], nivel: number): string {
   const t = time[0];

@@ -41,6 +41,7 @@ import { ChipCondicion } from './PopCondicion';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { motivoRehacer } from '../domain/reglasMesa';
+import { motivoSinPermiso } from '../domain/roles';
 import { iconoBg3Archivo } from './iconosBg3';
 import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas';
 import { TiroAtaque, TiroDano } from './TirarArma';
@@ -147,6 +148,8 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
   const px = p.px ?? pxIni;
   const progreso = pxSig ? Math.max(0, Math.min(1, (px - pxIni) / (pxSig - pxIni))) : 1;
 
+  // La ficha de otro se mira: editarla y subirla de nivel es de su jugador (y del DM)
+  const ajena = !!motivoSinPermiso(estado, rol, { personajeId: p.id });
   const sinRehacer = !!motivoRehacer(estado, rol?.tipo === 'dm');
   const puedeSubir = !!pxSig && px >= pxSig && automatico(estado, 'avisoNivel');
 
@@ -158,9 +161,11 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
             <IconoLinea d={DOCUMENTO} />
           </button>
         )}
-        <button type="button" className="fx-editar" aria-label={`Editar la ficha de ${p.nombre}`} title="Editar ficha" onClick={() => editorPj.editar(p)}>
-          <IconoLinea d={LINEA.lapiz} />
-        </button>
+        {!ajena && (
+          <button type="button" className="fx-editar" aria-label={`Editar la ficha de ${p.nombre}`} title="Editar ficha" onClick={() => editorPj.editar(p)}>
+            <IconoLinea d={LINEA.lapiz} />
+          </button>
+        )}
         <header className="fx-cabecera">
           <div className="fx-escudo" data-inicial={p.nombre.charAt(0)}><EmblemasClases p={p} /></div>
           <div className="fx-identidad">
@@ -173,7 +178,7 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
             </div>
           </div>
         </header>
-        {(puedeSubir || (usa(estado, 'creador') && !(nivel >= 20 && sinRehacer))) && (
+        {!ajena && (puedeSubir || (usa(estado, 'creador') && !(nivel >= 20 && sinRehacer))) && (
           // Las mesas que suben por hitos, sin PX, también suben desde aquí
           <button type="button" className={`fx-subir ${puedeSubir ? 'listo' : ''}`} onClick={() => editorPj.subir(p)}>
             <img src={iconoBg3Archivo('level-up') ?? ''} alt="" />
@@ -406,9 +411,9 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
         {temp > 0 && <span className="fx-pv-temp" title={`${temp} PV temporales: el daño los gasta primero`}><IconoLinea d={LINEA.escudo} size={20} />+{temp}</span>}
       </div>
       <div className="fx-pv-barra">
-        <button type="button" className="fx-pv-rapido menos" aria-label="Quitar 1 PV" title="Restar 1 PG" onClick={() => aplicar(-1, 1)}><IconoLinea d={LINEA.menos} /></button>
+        <button type="button" className="fx-pv-rapido menos" aria-label="Quitar 1 PV" title="Restar 1 PV" onClick={() => aplicar(-1, 1)}><IconoLinea d={LINEA.menos} /></button>
         <BarraVida actual={h.pvActual} max={max} temp={temp} alto={14} etiqueta={`PV de ${p.nombre}`} />
-        <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PG" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>
+        <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PV" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>
       </div>
       {p.pvActual === 0 && automatico(estado, 'ceroPv') && <SalvacionesMuerte p={p} avisar={avisar} />}
       <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
@@ -440,7 +445,7 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
 const claseVel = (h: Hoja) => (h.velocidad.caminar.total < h.velocidad.caminar.base ? 'baja' : h.velocidad.caminar.total > h.velocidad.caminar.base ? 'sube' : '');
 
 function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
-  const { estado, cambiarImagen, prepararImagen } = useCofre();
+  const { estado, rol, cambiarImagen, prepararImagen } = useCofre();
   const sintonia = useSintonia();
   const doble = useDobleClic();
   const { props } = useInteraccion(busqueda, sintonia);
@@ -491,9 +496,11 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
         </div>
       )}
 
-      <button type="button" className="pbtn equipo-cam" title="Cambiar la imagen del personaje" onClick={() => fichero.current?.click()}>
-        <Icono d={UI.camara} />Cambiar imagen
-      </button>
+      {!motivoSinPermiso(estado, rol, { personajeId: p.id }) && (
+        <button type="button" className="pbtn equipo-cam" title="Cambiar la imagen del personaje" onClick={() => fichero.current?.click()}>
+          <Icono d={UI.camara} />Cambiar imagen
+        </button>
+      )}
       <input
         ref={fichero} type="file" accept="image/*" hidden
         onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cambiarImagen(p.id, await prepararImagen(f)); }}

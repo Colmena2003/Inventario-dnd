@@ -105,7 +105,7 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
         </button>
         {!tirando && extras.map((y) => (
           <button key={y.i} type="button" className={`btn sec peq sigue-extra ${suma.includes(y.i) ? 'on' : ''}`} aria-pressed={suma.includes(y.i)} title={`${y.origen}: ${y.cuando}`}
-            onClick={() => setSuma((l) => (l.includes(y.i) ? l.filter((z) => z !== y.i) : [...l, y.i]))}>+ {y.texto}<small>{y.origen}</small></button>
+            onClick={() => setSuma((l) => (l.includes(y.i) ? l.filter((z) => z !== y.i) : [...l, y.i]))}>+ {y.texto}{y.origen !== nombre && <small>{y.origen}</small>}</button>
         ))}
       </Tarjeta>
     );

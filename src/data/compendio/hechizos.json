@@ -73,7 +73,7 @@
   "alcancePies": {
    "tipo": "personal"
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Artífice",
    "Druida",
@@ -4569,7 +4569,7 @@
   "alcancePies": {
    "tipo": "personal"
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Bardo",
    "Brujo",
@@ -5423,7 +5423,7 @@
     "pies": 5
    }
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Artífice",
    "Brujo",
@@ -6621,7 +6621,7 @@
    "tipo": "distancia",
    "pies": 120
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Brujo",
    "Hechicero",
@@ -7532,7 +7532,7 @@
     "pies": 15
    }
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Bardo",
    "Hechicero",
@@ -7630,7 +7630,7 @@
    "tipo": "distancia",
    "pies": 60
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -22916,7 +22916,7 @@
    "tipo": "distancia",
    "pies": 120
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Clérigo"
   ],
@@ -22966,7 +22966,7 @@
    "tipo": "distancia",
    "pies": 120
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Clérigo"
   ],
@@ -30426,7 +30426,7 @@
     "pies": 10
    }
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [],
   "conjuro": {
    "nivel": 1,
@@ -31601,7 +31601,7 @@
    "tipo": "distancia",
    "pies": 120
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Artífice",
    "Bardo",
@@ -31644,7 +31644,7 @@
    "tipo": "distancia",
    "pies": 120
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Artífice",
    "Bardo",
@@ -31961,7 +31961,7 @@
    "tipo": "distancia",
    "pies": 60
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Brujo",
    "Hechicero",
@@ -39746,7 +39746,7 @@
   "alcancePies": {
    "tipo": "ilimitado"
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Bardo",
    "Clérigo",
@@ -40296,7 +40296,7 @@
   "alcancePies": {
    "tipo": "personal"
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Hechicero",
    "Mago"
@@ -40350,7 +40350,7 @@
   "alcancePies": {
    "tipo": "personal"
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Hechicero",
    "Mago"
@@ -46034,7 +46034,7 @@
    "tipo": "distancia",
    "pies": 90
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Hechicero",
    "Mago"
@@ -46428,7 +46428,7 @@
    "tipo": "distancia",
    "pies": 10
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Bardo",
    "Brujo",
@@ -46448,7 +46448,7 @@
     "m": true,
     "material": "rare chalks and inks infused with precious gems worth 50 gp, which the spell consumes"
    },
-   "pendiente": "Abre un portal durante 1 asalto a un círculo de teletransporte que conozcas"
+   "pendiente": "Abre un portal durante 1 ronda a un círculo de teletransporte que conozcas"
   },
   "mecanica": "texto"
  },
@@ -46470,7 +46470,7 @@
    "tipo": "distancia",
    "pies": 10
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Bardo",
    "Brujo",
@@ -46490,7 +46490,7 @@
     "m": true,
     "material": "rare inks worth 50+ GP, which the spell consumes"
    },
-   "pendiente": "Abre un portal durante 1 asalto a un círculo de teletransporte que conozcas"
+   "pendiente": "Abre un portal durante 1 ronda a un círculo de teletransporte que conozcas"
   },
   "mecanica": "texto"
  },
@@ -46557,7 +46557,7 @@
    "tipo": "distancia",
    "pies": 120
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [],
   "conjuro": {
    "nivel": 5,
@@ -47961,7 +47961,7 @@
    "tipo": "distancia",
    "pies": 10
   },
-  "duracionTexto": "1 asalto",
+  "duracionTexto": "1 ronda",
   "clases": [
    "Druida"
   ],
@@ -47977,7 +47977,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Unes dos plantas grandes durante 1 asalto: entrar por una es salir por la otra"
+   "pendiente": "Unes dos plantas grandes durante 1 ronda: entrar por una es salir por la otra"
   },
   "mecanica": "texto"
  },
@@ -48015,7 +48015,7 @@
     "v": true,
     "s": true
    },
-   "pendiente": "Unes dos plantas grandes durante 1 asalto: entrar por una es salir por la otra"
+   "pendiente": "Unes dos plantas grandes durante 1 ronda: entrar por una es salir por la otra"
   },
   "mecanica": "texto"
  },
@@ -48441,7 +48441,7 @@
    "tipo": "distancia",
    "pies": 30
   },
-  "duracionTexto": "Hasta 1 asalto",
+  "duracionTexto": "Hasta 1 ronda",
   "clases": [
    "Bardo",
    "Brujo",
@@ -48540,7 +48540,7 @@
   "alcancePies": {
    "tipo": "vista"
   },
-  "duracionTexto": "Hasta 6 asaltos",
+  "duracionTexto": "Hasta 6 rondas",
   "clases": [
    "Druida"
   ],
@@ -48595,7 +48595,7 @@
    "tipo": "distancia",
    "pies": 5280
   },
-  "duracionTexto": "Hasta 6 asaltos",
+  "duracionTexto": "Hasta 6 rondas",
   "clases": [
    "Druida"
   ],

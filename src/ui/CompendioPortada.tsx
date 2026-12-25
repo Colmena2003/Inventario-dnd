@@ -14,7 +14,7 @@ const LEMA: Record<CategoriaCompendio, string> = {
   clase: 'Rasgos nivel a nivel, subclases y lo que se elige por el camino',
   raza: 'Especies y linajes, con su velocidad, tamaño y rasgos',
   dote: 'Dotes de origen, generales, estilos de combate y dones épicos',
-  conjuro: 'Hechizos y trucos de todas las clases',
+  conjuro: 'Conjuros y trucos de todas las clases',
   objeto: 'Armas, armaduras, equipo, kits de oficio y pociones',
   magico: 'Armas, anillos, varitas, capas, artefactos… con su dibujo, sus cargas y sus poderes',
   opcion: 'Invocaciones, metamagia, maniobras, runas y otras opciones de clase para añadir a la ficha',

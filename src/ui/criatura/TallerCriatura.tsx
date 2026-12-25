@@ -814,7 +814,7 @@ export function FichaVisual({ c, i, foco, onAnadir, onElegir, onConjuros }: {
           <h3>{c.nombre || 'Sin nombre'}</h3>
           <span>{sub || 'Tipo y tamaño sin apuntar'}</span>
           {pv && (
-            <div className="tc-f-pv" role="meter" aria-label="Puntos de vida" aria-valuenow={pv.actual} aria-valuemin={0} aria-valuemax={pv.max}>
+            <div className="tc-f-pv" role="meter" aria-label="Puntos de golpe" aria-valuenow={pv.actual} aria-valuemin={0} aria-valuemax={pv.max}>
               <span style={{ width: `${Math.max(0, Math.min(100, (pv.actual / Math.max(1, pv.max)) * 100))}%` }} />
               <b className="tc-num">{pv.actual}/{pv.max}{pv.temp ? ` +${pv.temp}` : ''}</b>
             </div>

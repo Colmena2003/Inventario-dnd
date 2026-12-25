@@ -154,7 +154,7 @@ function VistaPrevia({ h, p, bonos }: { h: HabilidadPj; p: Personaje; bonos: Bon
   const hace = !!ataque || !!s || !!danoDirecto || tieneCura(h) || !!c?.efecto || !!c?.quita;
   const atk = ataque?.bonoConjuros ? bonos.ataque ?? 0 : Number(ataque?.formula.match(/[+-]\d+$/)?.[0] ?? 0);
   return (
-    <aside className="ec-vista" aria-label="Vista previa del hechizo" style={{ '--c': p.color, '--t': '#b874ff' } as CSSProperties}>
+    <aside className="ec-vista" aria-label="Vista previa del conjuro" style={{ '--c': p.color, '--t': '#b874ff' } as CSSProperties}>
       <h3>Así saldrá al lanzarlo</h3>
       <article className="tj hab lanz ec-tj">
         <div className="tj-hab-nombre">
@@ -239,7 +239,7 @@ function PanelIconos({ actual, onElegir, onCerrar }: { actual?: string; onElegir
   return (
     <div className="ec-iconos" role="dialog" aria-label="Elegir icono">
       <header>
-        <label className="ec-buscar"><Icono d={UI.lupa} size={14} /><input autoFocus value={q} placeholder="Buscar icono por hechizo…" aria-label="Buscar icono" onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="ec-buscar"><Icono d={UI.lupa} size={14} /><input autoFocus value={q} placeholder="Buscar icono por conjuro…" aria-label="Buscar icono" onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="ec-mas" onClick={() => fichero.current?.click()}><Icono d={UI.camara} size={13} />Subir imagen</button>
         <input ref={fichero} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onElegir(await prepararImagen(f, 256)); }} />
         <button type="button" className="ec-mas" disabled={!actual} onClick={() => onElegir(undefined)}>Sin icono</button>
@@ -328,9 +328,9 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
             <Imagen src={b.iconoUrl} alt="" siFalla={<><Icono d={UI.camara} size={22} /><small>Icono</small></>} />
           </button>
           <div className="ec-titulo">
-            <h2 id="ec-t" className="sr-only">{esNuevo ? 'Crear hechizo' : `Editar ${h?.nombre}`}</h2>
-            <input ref={nombre} className="ec-nombre" value={b.nombre} maxLength={80} placeholder="Nombre del hechizo" aria-label="Nombre del hechizo" aria-invalid={mirado && !b.nombre.trim()} onChange={(e) => setB((a) => ({ ...a, nombre: e.target.value }))} />
-            <div className="ec-niveles" role="radiogroup" aria-label="Nivel del hechizo">
+            <h2 id="ec-t" className="sr-only">{esNuevo ? 'Crear conjuro' : `Editar ${h?.nombre}`}</h2>
+            <input ref={nombre} className="ec-nombre" value={b.nombre} maxLength={80} placeholder="Nombre del conjuro" aria-label="Nombre del conjuro" aria-invalid={mirado && !b.nombre.trim()} onChange={(e) => setB((a) => ({ ...a, nombre: e.target.value }))} />
+            <div className="ec-niveles" role="radiogroup" aria-label="Nivel del conjuro">
               {NIVELES.map((n) => (
                 <button key={n} type="button" role="radio" aria-checked={c.nivel === n} className={c.nivel === n ? 'on' : ''} title={n ? `Nivel ${n}` : 'Truco'} onClick={() => fijarC({ nivel: n })}>{n || 'T'}</button>
               ))}
@@ -631,7 +631,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
           ) : <button type="button" className="btn sec" onClick={() => setBorrar(true)}><Icono d={UI.papelera} size={15} />Borrar</button>)}
           <span className="ec-falta" role="status">{motivo}</span>
           <button type="button" className="btn sec" onClick={() => onHecho()}>Cancelar</button>
-          <button type="button" className="btn pri" aria-disabled={!!motivo} onClick={guardar}>{esNuevo ? 'Crear hechizo' : 'Guardar cambios'}</button>
+          <button type="button" className="btn pri" aria-disabled={!!motivo} onClick={guardar}>{esNuevo ? 'Crear conjuro' : 'Guardar cambios'}</button>
         </footer>
       </section>
     </Capa>

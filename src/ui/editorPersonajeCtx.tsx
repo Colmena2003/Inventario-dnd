@@ -3,6 +3,7 @@
 
 import { createContext, lazy, Suspense, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usa } from '../domain/herramientas';
+import { motivoSinPermiso } from '../domain/roles';
 import type { Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 
@@ -27,18 +28,21 @@ type Abierto = { modo: 'editor'; p?: Personaje; propio?: boolean } | { modo: 'cr
  * asistente por pestañas (creador/Creador.tsx) y se sube de nivel con el compendio; si no, con el formulario.
  */
 export function EditorPersonajeProvider({ onAviso, children }: { onAviso: (texto: string, error?: boolean) => void; children: ReactNode }) {
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
   const conCreador = usa(estado, 'creador');
   const [abierto, setAbierto] = useState<Abierto | null>(null);
   const alCerrar = useRef<OpcionesNuevo['alCerrar']>(undefined);
+  // Lo de otro no se abre: antes se rellenaba entero y se rechazaba al guardar
+  const permiso = useRef<(p: Personaje) => boolean>(() => true);
+  permiso.current = (p) => { const m = motivoSinPermiso(estado, rol, { personajeId: p.id }); if (m) onAviso(m, true); return !m; };
   const api = useMemo<ApiPersonaje>(() => ({
     nuevo: (o) => {
       alCerrar.current = o?.alCerrar;
       setAbierto(conCreador ? { modo: 'creador', propio: o?.propio, elegir: true } : { modo: 'editor', propio: o?.propio });
     },
-    editar: (p) => setAbierto({ modo: 'editor', p }),
-    homebrew: (p, abre) => setAbierto({ modo: 'homebrew', p, abre }),
-    subir: (p) => setAbierto(conCreador ? { modo: 'subir', p } : { modo: 'editor', p }),
+    editar: (p) => permiso.current(p) && setAbierto({ modo: 'editor', p }),
+    homebrew: (p, abre) => permiso.current(p) && setAbierto({ modo: 'homebrew', p, abre }),
+    subir: (p) => permiso.current(p) && setAbierto(conCreador ? { modo: 'subir', p } : { modo: 'editor', p }),
   }), [conCreador]);
   // Los botones de cerrar pasan su evento: solo un `true` explícito cuenta como creado
   const cerrar = (creado?: unknown) => {

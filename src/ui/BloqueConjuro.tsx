@@ -24,7 +24,7 @@ export interface DatosBloqueConjuro {
 /** «V, S, M». */
 const componentesDe = (c: NonNullable<DatosConjuro['componentes']>) => [c.v && 'V', c.s && 'S', c.m && 'M'].filter(Boolean).join(', ');
 
-const SEGUNDOS_DUR: [number, string, string][] = [[86400, 'día', 'días'], [3600, 'hora', 'horas'], [60, 'minuto', 'minutos'], [6, 'asalto', 'asaltos']];
+const SEGUNDOS_DUR: [number, string, string][] = [[86400, 'día', 'días'], [3600, 'hora', 'horas'], [60, 'minuto', 'minutos'], [6, 'ronda', 'rondas']];
 
 /** La duración del manual; en los conjuros hechos a mano, la que se deduce de sus datos. */
 function duracionDe(x: DatosBloqueConjuro): string | undefined {

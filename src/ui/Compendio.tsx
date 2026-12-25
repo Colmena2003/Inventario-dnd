@@ -367,8 +367,8 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
                 <ul className="comp-leyenda" aria-label="Leyenda del tiempo de lanzamiento">
                   {ACCIONES.map((a) => <li key={a.id}><IconoAccion tipo={a.id} tam={18} />{a.texto}</li>)}
                 </ul>
-                <button type="button" className="hab-mini on" disabled={!pjCrear} title={pjCrear ? `Crear un hechizo que no esté en el compendio para ${primerNombre(pjCrear.nombre)}` : 'Elige antes un personaje'} onClick={() => setCreando(true)}>
-                  <Icono d={UI.mas} size={12} />Crear hechizo
+                <button type="button" className="hab-mini on" disabled={!pjCrear} title={pjCrear ? `Crear un conjuro que no esté en el compendio para ${primerNombre(pjCrear.nombre)}` : 'Elige antes un personaje'} onClick={() => setCreando(true)}>
+                  <Icono d={UI.mas} size={12} />Crear conjuro
                 </button>
               </>
             )}

@@ -9,7 +9,7 @@
 export type ModoVida = 'cifras' | 'barra' | 'oculta';
 
 export const MODOS_VIDA: { id: ModoVida; nombre: string }[] = [
-  { id: 'cifras', nombre: 'La barra de vida y los puntos de vida' },
+  { id: 'cifras', nombre: 'La barra de vida y los puntos de golpe' },
   { id: 'barra', nombre: 'Solo la barra de vida' },
   { id: 'oculta', nombre: 'Nada' },
 ];
