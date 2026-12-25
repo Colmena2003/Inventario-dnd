@@ -953,6 +953,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .cep-editar .mesa-cri-buscar input { width: 100%; margin: 0; }
 .cep-ojo { flex: none; width: 28px; height: 28px; display: grid; place-items: center; color: #6e6350; background: none; border: 1px solid #33291a; cursor: pointer; }
 .cep-ojo.on { color: #f0d38a; border-color: #c8a85e; background: rgb(200 168 94 / .15); }
+.mesa-cri-lista .cep-ya { display: inline; font: inherit; font-weight: 700; color: var(--laton-claro); }
 .cep-cuantas { flex: none; display: flex; align-items: center; }
 .cep-cuantas b { min-width: 24px; text-align: center; font: 600 16px var(--f-texto); color: var(--t-eedcb0); }
 .cep-cuantas button { width: 26px; height: 28px; font: 600 16px var(--f-texto); color: var(--t-eedcb0); background: #1a130c; border: 1px solid #4a3c26; cursor: pointer; }

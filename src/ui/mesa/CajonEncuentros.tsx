@@ -3,7 +3,7 @@
 // lo difíciles que son para quien va a jugar, en 2014 o en 2024. La lógica: domain/encuentrosPreparados.ts.
 import { useMemo, useState } from 'react';
 import { actorDe, normalizar } from '../../domain/actor';
-import { fichaParaBestiario, type EntradaCriatura } from '../../domain/compendioCriaturas';
+import { fichaParaBestiario, yaEnBestiario, type EntradaCriatura } from '../../domain/compendioCriaturas';
 import type { ResultadoEncuentro } from '../../domain/dificultad';
 import { edicionDe, type Edicion } from '../../domain/ediciones';
 import {
@@ -126,11 +126,11 @@ function EditarEncuentro({ x, escenaId, edicion, onEdicion, onVolver }: { x: Esc
   const r = dificultadPreparado(estado, d, edicion);
   const suya = escena(estado, d.escenaId);
   const delMapa = criaturasDelMapa(estado, escenaId);
-  const { buscando, cargado, delCompendio } = useBuscarCompendio(estado, buscar, edicion);
+  const { buscando, cargado, delCompendio, yaSale } = useBuscarCompendio(estado, buscar, edicion);
   const delBestiario = useMemo(() => {
     const q = normalizar(buscar.trim());
-    return q ? (estado.bestiario ?? []).filter((c) => normalizar(c.nombre).includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).slice(0, DEL_BESTIARIO) : [];
-  }, [estado.bestiario, buscar]);
+    return q ? (estado.bestiario ?? []).filter((c) => !yaSale(c) && normalizar(c.nombre).includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).slice(0, DEL_BESTIARIO) : [];
+  }, [estado.bestiario, buscar, yaSale]);
   const cuantas = (id: string, n: number) => {
     const nuevo = conCuantas(d, id, n);
     if (n > 0 && nuevo.criaturas.length === d.criaturas.length) { avisar(`Como mucho ${PREPARADAS_MAX} criaturas en un encuentro`, true); return; }
@@ -138,9 +138,13 @@ function EditarEncuentro({ x, escenaId, edicion, onEdicion, onVolver }: { x: Esc
   };
   const sumar = (id: string) => cuantas(id, d.criaturas.filter((c) => c.criaturaId === id).length + 1);
   const traer = (e: EntradaCriatura) => {
+    const ya = yaEnBestiario(estado.bestiario, e);
+    if (ya) { sumar(ya.id); return; }
     const g = guardarCriatura(fichaParaBestiario(e));
     if (g.ok) sumar(g.id); else avisar(g.motivo, true);
   };
+  /** Cuántas lleva ya, en su fila del buscador. */
+  const van = (id: string | undefined) => { const n = d.criaturas.filter((c) => c.criaturaId === id).length; return n > 0 && <> · <b className="cep-ya">{n} en él</b></>; };
   const acabarNombre = () => {
     const n = nombre.trim();
     if (n === x.nombre) return;
@@ -173,6 +177,31 @@ function EditarEncuentro({ x, escenaId, edicion, onEdicion, onVolver }: { x: Esc
         </div>
       </section>
 
+      {/* El buscador, encima de las que ya lleva: debajo, cada una que se añade lo bajaba una fila y el siguiente clic caía en otra */}
+      <label className="mesa-cri-buscar">
+        <span className="sr-only">Añadir una criatura del bestiario o del compendio</span>
+        <input type="search" placeholder="Añadir criatura (bestiario y compendio)…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+      </label>
+      {buscando && !delBestiario.length && !delCompendio.length && <p className="mesa-vacio">{cargado ? 'Ninguna se llama así.' : 'Buscando en el compendio…'}</p>}
+      {(delBestiario.length > 0 || delCompendio.length > 0) && (
+        <ul className="mesa-cri-lista comp cep-busca">
+          {delBestiario.map((c) => (
+            <li key={c.id}>
+              <Token nombre={c.nombre} token={c.tokenUrl} tam={32} pv={1} max={1} modoVida="oculta" bando={bandoDe(c)} />
+              <span className="tx"><b>{c.nombre}</b><span>{datosDe(c)}{van(c.id)}</span></span>
+              <button type="button" className="btn sec peq" aria-label={`Añadir ${c.nombre}`} onClick={() => sumar(c.id)}>Añadir</button>
+            </li>
+          ))}
+          {delCompendio.map((e) => (
+            <li key={e.clave} title={e.libro}>
+              <Token nombre={e.ficha.nombre} token={e.ficha.tokenUrl} tam={32} pv={1} max={1} modoVida="oculta" bando="enemigo" />
+              <span className="tx"><b>{e.ficha.nombre}</b><span>{datosDe(e.ficha)} · {edicion}{van(yaEnBestiario(estado.bestiario, e)?.id)}</span></span>
+              <button type="button" className="btn sec peq" aria-label={`Añadir ${e.ficha.nombre} del compendio`} onClick={() => traer(e)}>Añadir</button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <ul className="mesa-cri-lista comp cep-grupos">
         {grupos.map((g) => {
           const n = g.criatura?.nombre ?? 'Ya no está en el bestiario';
@@ -193,30 +222,6 @@ function EditarEncuentro({ x, escenaId, edicion, onEdicion, onVolver }: { x: Esc
           );
         })}
       </ul>
-
-      <label className="mesa-cri-buscar">
-        <span className="sr-only">Añadir una criatura del bestiario o del compendio</span>
-        <input type="search" placeholder="Añadir criatura (bestiario y compendio)…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
-      </label>
-      {buscando && !delBestiario.length && !delCompendio.length && <p className="mesa-vacio">{cargado ? 'Ninguna se llama así.' : 'Buscando en el compendio…'}</p>}
-      {(delBestiario.length > 0 || delCompendio.length > 0) && (
-        <ul className="mesa-cri-lista comp cep-busca">
-          {delBestiario.map((c) => (
-            <li key={c.id}>
-              <Token nombre={c.nombre} token={c.tokenUrl} tam={32} pv={1} max={1} modoVida="oculta" bando={bandoDe(c)} />
-              <span className="tx"><b>{c.nombre}</b><span>{datosDe(c)}</span></span>
-              <button type="button" className="btn sec peq" aria-label={`Añadir ${c.nombre}`} onClick={() => sumar(c.id)}>Añadir</button>
-            </li>
-          ))}
-          {delCompendio.map((e) => (
-            <li key={e.clave} title={e.libro}>
-              <Token nombre={e.ficha.nombre} token={e.ficha.tokenUrl} tam={32} pv={1} max={1} modoVida="oculta" bando="enemigo" />
-              <span className="tx"><b>{e.ficha.nombre}</b><span>{datosDe(e.ficha)} · {edicion}</span></span>
-              <button type="button" className="btn sec peq" aria-label={`Añadir ${e.ficha.nombre} del compendio`} onClick={() => traer(e)}>Añadir</button>
-            </li>
-          ))}
-        </ul>
-      )}
 
       <div className="cep-sitio">
         <span>{suya ? <>Sitios de <b>{suya.nombre}</b></> : 'Sin sitio: salen juntas en el centro de la vista'}</span>

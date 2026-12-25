@@ -1,10 +1,10 @@
 // Buscar criaturas en el compendio oficial desde los cajones del Máster (Criaturas y Encuentros): se carga la primera vez
 // que se escribe y salen las que aún no están en el bestiario de la campaña.
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { normalizar } from '../../domain/actor';
 import { cargarCompendioCriaturas, filtrarCompendio, yaEnBestiario, type EntradaCriatura } from '../../domain/compendioCriaturas';
 import type { Edicion } from '../../domain/ediciones';
-import type { Estado } from '../../domain/tipos';
+import type { Criatura, Estado } from '../../domain/tipos';
 
 /** Cuántas del compendio se enseñan como mucho. */
 const DEL_COMPENDIO = 8;
@@ -27,6 +27,11 @@ export function useBuscarCompendio(estado: Estado, buscar: string, edicion: Edic
       .map((e) => { const n = normalizar(e.ficha.nombre), q = normalizar(buscar.trim()); return { e, r: n === q ? 0 : n.startsWith(q) ? 1 : 2 }; })
       .sort((a, b) => a.r - b.r || a.e.ficha.nombre.localeCompare(b.e.ficha.nombre, 'en'))
       .map((x) => x.e).slice(0, DEL_COMPENDIO);
-  }, [buscando, compendio, buscar, bestiario, edicion]);
-  return { buscando, cargado: !!compendio, delCompendio };
+    // El bestiario, el de cuando se buscó: la que se trae se queda en su fila, y el siguiente clic no cae en otra
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buscando, compendio, buscar, edicion]);
+  const enLista = useMemo(() => new Set(delCompendio.map((e) => e.clave)), [delCompendio]);
+  /** Ya sale en la lista del compendio (se ha traído con esta búsqueda): no se repite entre las del bestiario. */
+  const yaSale = useCallback((c: Criatura) => !!c.compendio && (c.libro ?? 'dm') === 'dm' && enLista.has(c.compendio), [enLista]);
+  return { buscando, cargado: !!compendio, delCompendio, yaSale };
 }
