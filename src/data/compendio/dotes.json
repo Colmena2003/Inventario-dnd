@@ -10,7 +10,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [
    {
     "objetivo": "compHab",
@@ -3542,7 +3542,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [
    {
     "objetivo": "nota",
@@ -4248,7 +4248,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [],
   "conjuros": [
    {
@@ -5524,7 +5524,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [],
   "conjuros": [
    {
@@ -6825,7 +6825,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [
    {
     "objetivo": "nota",
@@ -8145,7 +8145,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [],
   "conjuros": [
    {
@@ -9356,7 +9356,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [
    {
     "objetivo": "nota",
@@ -9586,7 +9586,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [],
   "conjuros": [
    {
@@ -10041,7 +10041,7 @@
   "libro": "Ravenloft: The Horrors Within",
   "automatizacion": "parcial",
   "prerrequisito": "Campaña de Ravenloft",
-  "tipoDote": "Dracomarca",
+  "tipoDote": "Don oscuro",
   "modificadores": [],
   "conjuros": [
    {

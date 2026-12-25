@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-27, ronda 72 del repaso: razas, trasfondos y equipo contra su texto.** Sin SQL. Los trasfondos de Ravenloft con «A Dark Gift feat of
+  your choice» no daban ninguna dote: ahora se elige (`dotesDeTrasfondo` en `creador.ts`; la elegida, en `Borrador.doteOrigen.doteId`). Los Dark
+  Gifts tienen su propio tipo, «Don oscuro»; antes salían como dracomarcas. Genie Touched no traía su dote en 5etools: se lee del texto. Las
+  habilidades a elegir de un trasfondo de 2014, solo las de su lista (`habilidadesAElegir`). Armas, armaduras y las 187 razas, cotejadas sin
+  fallos. A quien ya tenga uno de esos trasfondos, la dote se le añade a mano desde el compendio.
+
 - **2026-12-27, ronda 71 del repaso: los objetos mágicos contra su texto.** Sin SQL. Unos 70 no daban algo que dicen siempre (CA, ataques y CD de conjuro,
   resistencias, inmunidades, ventajas, velocidades): están en la `TABLA` de `pasivasObjeto.ts`, así que cambian también los ya repartidos.
   «Velocidad de nado igual a la de caminar» no se entendía y no hacía nada. Dos inmunidades distintas ya no se toman por la misma. Una prueba

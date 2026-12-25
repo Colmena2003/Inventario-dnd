@@ -134,7 +134,7 @@
 
 | Dote | Fuente y tipo | Requisitos | Se elige | Usos | Botones | Dónde actúa | Estado | Qué queda a mano |
 |---|---|---|---|---|---|---|---|---|
-| **Aberrant Anatomy** | RHW, Dracomarca | Campaña de Ravenloft |  |  | He sacado un 1, La he fallado | compHab, pericia, sentido:ciega; `efectosDotes` | Completa, con parte narrada | aguantar la respiración |
+| **Aberrant Anatomy** | RHW, Don oscuro | Campaña de Ravenloft |  |  | He sacado un 1, La he fallado | compHab, pericia, sentido:ciega; `efectosDotes` | Completa, con parte narrada | aguantar la respiración |
 | **Aberrant Dragonmark** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | conjuros | 1, descanso largo | Oleada: tirar el dado, Par: PV temporales, Impar: daño | conjuros en la ficha; `avanceNivel` `efectosDotes` `respuestasRasgo` | Completa |  |
 | **Ability Score Improvement** | XPHB, General | Nivel 4 | característica |  |  | `progresion` | Completa |  |
 | **Abjuration Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  | Abjuration Adept | conjuros en la ficha; `efectosDotes` | Completa |  |
@@ -205,7 +205,7 @@
 | **Dual Wielder** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  | Dual Wielder | `efectosDotes` `pasivasDote` | Completa |  |
 | **Dueling** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | `estilosCombate` | Completa |  |
 | **Durable** | XPHB, General | Nivel 4 |  |  | Durable | car:con, ventaja; `efectosDotes` `pasivasDote` | Completa |  |
-| **Echoing Soul** | RHW, Dracomarca | Campaña de Ravenloft | 2 habilidades, pericia, idioma |  | He sacado un 1, La he fallado | competencias o idiomas; `efectosDotes` `elegirDote` | Completa |  |
+| **Echoing Soul** | RHW, Don oscuro | Campaña de Ravenloft | 2 habilidades, pericia, idioma |  | He sacado un 1, La he fallado | competencias o idiomas; `efectosDotes` `elegirDote` | Completa |  |
 | **Elemental Adept** | XPHB, General | Nivel 4, Poder lanzar conjuros | característica, tu tipo de daño |  |  | `compendio` `pasivasDote` | Completa |  |
 | **Elemental Familiar** | AU, General | Nivel 4, Dote Familiar Friend | característica |  | Elemental Familiar | `efectosDotes` `elegirDote` | Completa |  |
 | **Emerald Enclave Fledgling** | FRHoF, Origen |  | característica de lanzamiento |  | Emerald Enclave Fledgling | conjuros en la ficha; `efectosDotes` | Completa |  |
@@ -215,7 +215,7 @@
 | **Fairy Trickster** | FRHoF, General | Nivel 4 | característica | 3 a 6, descanso largo | Fairy Trickster | `efectosDotes` `pasivasDote` | Completa |  |
 | **Familiar Friend** | AU, Origen |  | característica de lanzamiento | 3 a 6, descanso largo |  | conjuros en la ficha; `companeros` `efectosDotes` `respuestasRasgo` | Parcial | que el familiar esté a 5 pies lo comprueba quien pulsa |
 | **Fey-Touched** | XPHB, General | Nivel 4 | característica, conjuros |  |  | conjuros en la ficha | Completa |  |
-| **Gathered Whispers** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento | 3 a 6, descanso largo | He sacado un 1, La he fallado | conjuros en la ficha; `atajosTirada` `efectosDotes` | Completa, con parte narrada | lanzar sin componentes |
+| **Gathered Whispers** | RHW, Don oscuro | Campaña de Ravenloft | característica de lanzamiento | 3 a 6, descanso largo | He sacado un 1, La he fallado | conjuros en la ficha; `atajosTirada` `efectosDotes` | Completa, con parte narrada | lanzar sin componentes |
 | **Genie Magic** | FRHoF, General | Nivel 4 | característica | 1, descanso largo | Genie Magic | `efectosDotes` | Parcial | Genie Magic: elige el conjuro en el compendio (hechicero, nivel 1) y resuélvelo a nivel 3 con CD 17 y ataque +9 |
 | **Grappler** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  | Grappler | `apuntar` `efectosDotes` | Completa |  |
 | **Great Weapon Fighting** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | `estilosCombate` | Completa |  |
@@ -244,7 +244,7 @@
 | **Keen Mind** | XPHB, General | Nivel 4, INT 13 | 1 habilidades |  | Keen Mind | car:int; `accionesComunes` `efectosDotes` | Completa |  |
 | **Light Bringer** | ABH, General | Nivel 4 | característica, lista de conjuros, conjuros | 1, descanso corto | Curarte al sol, Luz solar | conjuros en la ficha; `efectosDotes` | Parcial | Luz solar: la luz de Light es luz solar |
 | **Lightly Armored** | XPHB, General | Nivel 4 | característica |  |  | competencias o idiomas | Completa |  |
-| **Living Shadow** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento | 3 a 6, descanso largo | Golpe alargado, He sacado un 1, La he fallado, Voluntad de la sombra | conjuros en la ficha; `efectosDotes` | Completa, con parte narrada | lanzar sin componentes |
+| **Living Shadow** | RHW, Don oscuro | Campaña de Ravenloft | característica de lanzamiento | 3 a 6, descanso largo | Golpe alargado, He sacado un 1, La he fallado, Voluntad de la sombra | conjuros en la ficha; `efectosDotes` | Completa, con parte narrada | lanzar sin componentes |
 | **Lordly Resolve** | FRHoF, General | Nivel 4, Dote Lords' Alliance Agent | característica | 1, descanso largo | Lordly Resolve | `efectosDotes` | Completa |  |
 | **Lords' Alliance Agent** | FRHoF, Origen |  |  |  | Lords' Alliance Agent | `efectosDotes` | Completa |  |
 | **Love Bites** | ABH, General | Nivel 4 | característica | 1, descanso corto | Love Bites | `efectosDotes` | Completa |  |
@@ -266,7 +266,7 @@
 | **Mark of Warding** | EFA, Dracomarca | Campaña de Eberron, Ninguna otra dracomarca | característica de lanzamiento |  |  | conjuros en la ficha; `idiomasOrigen` | Completa |  |
 | **Martial Weapon Training** | XPHB, General | Nivel 4 | característica |  |  | competencias o idiomas | Completa |  |
 | **Medium Armor Master** | XPHB, General | Nivel 4, Competencia con armadura media | característica |  |  | `pasivasDote` | Completa |  |
-| **Mist Walker** | RHW, Dracomarca | Campaña de Ravenloft |  | 3 a 6, descanso largo | Paso de niebla, Raíces envenenadas | `efectosDotes` | Parcial | las Raíces envenenadas se pulsan: la app no cuenta los días en un sitio |
+| **Mist Walker** | RHW, Don oscuro | Campaña de Ravenloft |  | 3 a 6, descanso largo | Paso de niebla, Raíces envenenadas | `efectosDotes` | Parcial | las Raíces envenenadas se pulsan: la app no cuenta los días en un sitio |
 | **Moderately Armored** | XPHB, General | Nivel 4, Competencia con armadura ligera | característica |  |  | competencias o idiomas | Completa |  |
 | **Mounted Combatant** | XPHB, General | Nivel 4 | característica |  |  | `pasivasDote` | Parcial | la app no lleva monturas: sale como recordatorio |
 | **Musician** | XPHB, Origen |  | instrumento |  | Musician | competencias o idiomas; `compendio` `efectosDotes` | Completa |  |
@@ -288,7 +288,7 @@
 | **Resilient** | XPHB, General | Nivel 4 | característica |  |  | `compendio` | Completa |  |
 | **Ritual Caster** | XPHB, General | Nivel 4, INT 13; o Nivel 4, SAB 13; o Nivel 4, CAR 13 | característica, conjuros | 1, descanso largo | Ritual Caster | conjuros en la ficha; `efectosDotes` `pagosDote` | Completa |  |
 | **Savage Attacker** | XPHB, Origen |  |  |  |  | `atajosDano` | Completa |  |
-| **Second Skin** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento |  | Se da el detonante, La he fallado, Sin usos: aturdido | conjuros en la ficha; `efectosDotes` | Parcial | La he fallado: lanza Alter Self de esta dote; si ya no te queda, pulsa «Sin usos» |
+| **Second Skin** | RHW, Don oscuro | Campaña de Ravenloft | característica de lanzamiento |  | Se da el detonante, La he fallado, Sin usos: aturdido | conjuros en la ficha; `efectosDotes` | Parcial | La he fallado: lanza Alter Self de esta dote; si ya no te queda, pulsa «Sin usos» |
 | **Sentinel** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  |  | `contraataque` `efectosDotes` `pasivasRaza` | Completa |  |
 | **Shadow-Touched** | XPHB, General | Nivel 4 | característica, conjuros |  |  | conjuros en la ficha | Completa |  |
 | **Shadowmoor Hexer** | LFL, Origen |  | característica de lanzamiento |  | Shadowmoor Hexer | conjuros en la ficha; `devolverGolpe` `efectosDotes` | Completa |  |
@@ -308,13 +308,13 @@
 | **Spellfire Spark** | FRHoF, Origen |  | característica de lanzamiento | 3 a 6, descanso largo | Spellfire Spark | conjuros en la ficha; `efectosDotes` `proteger` | Completa |  |
 | **Street Justice** | FRHoF, General | Nivel 4 | característica |  |  | `apuntar` | Parcial | la CD de escapar de cadenas y cuerdas |
 | **Survivor** | RHW, Origen |  |  | 1, descanso largo | Survivor | `efectosDotes` `iniciativaRasgos` `pasivasNivel` `respuestasRasgo` | Completa |  |
-| **Symbiotic Being** | RHW, Dracomarca | Campaña de Ravenloft | 1 habilidades, idioma | 3 a 6, descanso largo | He sacado un 1, La he fallado | competencias o idiomas; `efectosDotes` `respuestasRasgo` | Parcial | La he fallado: quítaselo cuando pasen esas horas |
+| **Symbiotic Being** | RHW, Don oscuro | Campaña de Ravenloft | 1 habilidades, idioma | 3 a 6, descanso largo | He sacado un 1, La he fallado | competencias o idiomas; `efectosDotes` `respuestasRasgo` | Parcial | La he fallado: quítaselo cuando pasen esas horas |
 | **Tavern Brawler** | XPHB, Origen |  |  |  | Tavern Brawler | competencias o idiomas; `consumibles` `efectosDotes` `hoja` | Completa |  |
 | **Telekinetic** | XPHB, General | Nivel 4 | característica |  | Telekinetic | conjuros en la ficha; `efectosDotes` `pasivasDote` | Completa |  |
 | **Telepathic** | XPHB, General | Nivel 4 | característica |  |  | conjuros en la ficha; `pasivasDote` | Completa |  |
 | **Thrown Weapon Fighting** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | `estilosCombate` | Completa |  |
 | **Tireless Reveler** | ABH, Origen |  |  | 3 a 6, descanso corto | Tireless Reveler | `efectosDotes` | Completa |  |
-| **Touch of Death** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento |  |  | conjuros en la ficha; `alCaer` `pasivasDote` | Completa |  |
+| **Touch of Death** | RHW, Don oscuro | Campaña de Ravenloft | característica de lanzamiento |  |  | conjuros en la ficha; `alCaer` `pasivasDote` | Completa |  |
 | **Tough** | XPHB, Origen |  |  |  |  | pvNivel | Completa |  |
 | **Transmutation Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  | Transmutation Adept | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Transmuted Anatomy** | AU, Origen |  |  | 3 a 6, descanso largo | Transmuted Anatomy | vel:caminar, ventaja; `efectosDotes` `respuestasRasgo` | Completa |  |
@@ -327,7 +327,7 @@
 | **Vampire's Plaything** | ABH, Origen |  |  | 3 a 6, descanso largo | Correr, Retirarse | `efectosDotes` | Parcial | la poción o el antitoxina de cada descanso se añade desde el compendio |
 | **War Caster** | XPHB, General | Nivel 4, Poder lanzar conjuros | característica |  | War Caster | ventaja; `efectosDotes` | Completa, con parte narrada | lanzar con las manos ocupadas |
 | **Warlike Familiar** | AU, General | Nivel 4, Dote Familiar Friend | característica, característica de lanzamiento |  | Warlike Familiar | conjuros en la ficha; `atajosTirada` `efectosDotes` | Completa |  |
-| **Watchers** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento |  | He sacado un 1, La he fallado | conjuros en la ficha; `efectosDotes` | Completa |  |
+| **Watchers** | RHW, Don oscuro | Campaña de Ravenloft | característica de lanzamiento |  | He sacado un 1, La he fallado | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Weapon Master** | XPHB, General | Nivel 4 | característica |  |  | `elegirDote` | Completa |  |
 | **Zhentarim Ruffian** | FRHoF, Origen |  |  |  |  | `atajosDano` `iniciativaRasgos` | Parcial | la ventaja de los aliados en la iniciativa la marca cada uno |
 | **Zhentarim Tactics** | FRHoF, General | Nivel 4, Dote Zhentarim Ruffian | característica |  |  | `contraataque` `elegirDote` | Completa |  |

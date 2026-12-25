@@ -364,7 +364,7 @@ const subeDote = (x: EntradaDote) => (x.eleccion ? `+${x.eleccion.puntos} a ${x.
   : x.modificadores.filter((m) => m.objetivo.startsWith('car:') && m.valor).map((m) => `+${m.valor} a ${ABREV_CAR[m.objetivo.slice(4) as Caracteristica]}`).join(' y '));
 
 /** En qué grupo sale una dote de 2024; en 2014 no hay tipos y se agrupan por si suben una característica. */
-const GRUPO_DOTE: Record<string, string> = { General: 'Generales', Origen: 'De origen', 'Estilo de combate': 'Estilos de combate', Dracomarca: 'Dracomarcas', 'Don épico': 'Dones épicos' };
+const GRUPO_DOTE: Record<string, string> = { General: 'Generales', Origen: 'De origen', 'Estilo de combate': 'Estilos de combate', Dracomarca: 'Dracomarcas', 'Don oscuro': 'Dones oscuros', 'Don épico': 'Dones épicos' };
 const ORDEN_GRUPO = Object.values(GRUPO_DOTE);
 
 /**
