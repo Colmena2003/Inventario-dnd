@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Áreas que se mueven encima de alguien** (repaso general, ronda 35, sin SQL)
+- Los conjuros que dicen «whenever the Emanation enters a creature's space» o parecido (12 de 2024 y Whirlwind de 2014, `tocaAlLlegar`) avisan a quien les cae
+  encima: al andar quien los lleva (Spirit Guardians, por cada casilla del camino) o al moverlos por el mapa (Moonbeam, donde acaban: el camino no se cuenta).
+  Una vez por turno, y no a quien ya le tocó al lanzarlo en ese turno. Se apunta en el área (`AreaEnMapa.barrido`): quien la mueve solo puede escribir en lo suyo.
+- El asa de un área que va con quien la lanza está en su borde de arriba: en el centro tapaba su ficha y no se podía agarrar para andar.
+
 **2026-12-25 · Entrar y andar por un área** (repaso general, ronda 34, sin SQL)
 - Módulo nuevo `domain/pisadas.ts`: al mover una ficha en combate apunta en quien se mueve (`turnoHecho`: `entra:` y `pies:`) las áreas que pisa por el camino.
   Va en el actor y no en su ficha del mapa porque el servidor solo deja a un jugador cambiar el sitio de esta. Teletransportarse no pisa nada.
@@ -63,7 +69,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   cada 5 pies que se anda dentro (`ReglaConjuro.porPies`), de una vez y sumado, y también a quien empujan. Es terreno difícil.
 - Quien **cruza** un área que dice «enters the area» (Moonbeam, Web, Cloudkill, Insect Plague, Spirit Guardians… `tocaAlEntrar`) recibe el aviso aunque acabe fuera,
   una vez por turno, y también a quien meten en ella fuera de su turno. Abrojos, bolas, trampa de caza y Snare avisan solos al pisarlos.
-- A mano: que el área se mueva encima de alguien (las emanaciones de 2024), notar los pinchos camuflados. Las áreas puestas antes de este cambio siguen como estaban.
+- A mano: notar los pinchos camuflados. Las áreas puestas antes de este cambio siguen como estaban.
 
 **2026-12-25 · Healer's Kit, abrojos, bolas y trampa de caza** (repaso general, ronda 33, sin SQL)
 - `domain/consumibles.ts`: el Healer's Kit estabiliza y gasta uno de sus diez usos (los de la unidad abierta van en `cargas`; `usosQueQuedan`). En quien no

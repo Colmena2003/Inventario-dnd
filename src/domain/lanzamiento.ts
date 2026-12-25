@@ -62,7 +62,7 @@ import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { conDuracionDeEspacio } from './espacioMayor';
 import { conPersonaje as conPj } from './conPersonaje';
 import { motivoTipo, requisitoTipo } from './tiposCriatura';
-import { dentroDeArea, designaInafectados, tocaAlAcabar, tocaAlEntrar, type Plantilla } from './areasMesa';
+import { dentroDeArea, designaInafectados, tocaAlAcabar, tocaAlEntrar, tocaAlLlegar, type Plantilla } from './areasMesa';
 import { reglasMesaDe } from './reglasMesa';
 import { listaCon, norm as normal } from './texto';
 
@@ -1027,11 +1027,15 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
         ...(!soloSuelo && partes.length ? { dano: { partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito) } : {}) } } : {}),
         ...(regla?.soloAlEntrar ? { cuando: 'entrar' as const } : !soloSuelo && tocaAlAcabar(h.descripcion) ? { cuando: 'fin' as const } : {}),
         ...(regla?.porPies ? { porPies: true as const } : !soloSuelo && tocaAlEntrar(h.descripcion) ? { cruzar: true as const } : {}),
+        ...(!soloSuelo && tocaAlLlegar(h.descripcion) ? { alLlegar: true as const } : {}),
       }),
       ...(regla?.area?.empieza ? golpeDeArea(regla.area.empieza) : {}),
       ...(regla?.area?.acaba ? { fin: golpeDeArea(regla.area.acaba) } : {}),
     };
-    if (area.cuando === 'entrar') area.yaDentro = dentroDeArea(e, p.id, area, reglasMesaDe(e).plantillas);
+    if (area.cuando === 'entrar' || area.cruzar || area.alLlegar) {
+      area.yaDentro = dentroDeArea(e, p.id, area, reglasMesaDe(e).plantillas);
+      if (e.encuentro?.activo && e.encuentro.turnoDesde !== undefined) area.puestaEn = e.encuentro.turnoDesde;
+    }
     const propio = plan.efectos.find((x) => x.personajeId === p.id);
     if (propio) propio.efecto = { ...propio.efecto, area };
     else {

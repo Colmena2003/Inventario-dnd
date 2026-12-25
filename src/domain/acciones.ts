@@ -44,7 +44,8 @@ import {
 } from './reglas';
 import { aplicarMonedas, cambiarMonedasCampana, type Bolsa, type Cambio, type ClaveMoneda } from './monedas';
 import { acabarAl, aplicarEfecto, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
-import { colorAreaEfecto, moverAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
+import { colorAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
+import { moverAreaPisando } from './pisadas';
 import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
 import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, esActor, fijarPvTemporalesActor, instancia, pasarTiempoCondiciones } from './actor';
@@ -791,7 +792,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'aplicar-efecto': return aplicarEfecto(e, a.ids, enTurnoDe(a.efecto, e));
     case 'editar-efecto': return editarEfecto(e, a.personajeId, a.efectoId, enTurnoDe(a.cambios, e));
     case 'quitar-efecto': return quitarEfecto(e, a.personajeId, a.efectoId);
-    case 'mover-area': return moverAreaEfecto(e, a.actorId, a.efectoId, a.plantilla);
+    case 'mover-area': return moverAreaPisando(e, a.actorId, a.efectoId, a.plantilla);
     case 'color-area': return colorAreaEfecto(e, a.actorId, a.efectoId, a.color);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
     case 'pasar-tiempo': return avanzarReloj(pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado, a.segundos);
