@@ -4,6 +4,7 @@
 // y qué se puede olvidar lo decide domain/magiaNivel.ts.
 
 import { useState } from 'react';
+import { cuantos } from '../../../domain/texto';
 import type { FotoPersonaje } from '../../../domain/avanceNivel';
 import type { EntradaConjuro } from '../../../domain/compendio';
 import { espaciosDe } from '../../../domain/conjuros';
@@ -26,12 +27,11 @@ const elegidosDe = (m: MagiaNivel) => [...m.huecos.flatMap((h) => (h.puesto ? [h
 /** Los que este nivel deja olvidar y siguen en su sitio. */
 const olvidables = (m: MagiaNivel) => m.tiene.filter((y) => y.cambio && !y.motivo && !y.olvidado);
 const lista = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] ?? '');
-const n = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
 
 /** Lo que se hace en este paso, en una frase. */
 export function lemaMagia(m: MagiaNivel, g: Ganancia): string {
   const nuevos = m.huecos.filter((h) => h.tipo !== 'cambio'), trucos = nuevos.filter((h) => h.truco).length, resto = nuevos.length - trucos;
-  const aprende = [trucos ? n(trucos, 'truco', 'trucos') : '', resto ? n(resto, 'conjuro', 'conjuros') : ''].filter(Boolean);
+  const aprende = [trucos ? cuantos(trucos, 'truco', 'trucos') : '', resto ? cuantos(resto, 'conjuro', 'conjuros') : ''].filter(Boolean);
   const cambia = m.tiene.some((y) => y.cambio && !y.motivo);
   return [
     aprende.length ? `Aprendes ${lista(aprende)}.` : m.libre ? '' : `${g.clase.nombre} ${g.nivel} no trae conjuros nuevos.`,

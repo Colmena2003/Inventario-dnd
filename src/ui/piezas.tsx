@@ -1,6 +1,7 @@
 // Piezas comunes del sistema visual: icono, esquinas de panel, orla, ranura y monedas.
 
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import { cuantos } from '../domain/texto';
 import { CLASE_RAREZA } from '../domain/reglas';
 import type { Monedas, Objeto } from '../domain/tipos';
 import { ESQUINA, ICONOS, UI, type ClaveIcono } from './iconos';
@@ -96,7 +97,7 @@ export function Ranura({ objeto, fantasma, extra = '', etiqueta, bolsa, children
   }
   const nombre = objeto.nombre + (objeto.cantidad > 1 ? ` ×${objeto.cantidad}` : '');
   const c = objeto.contenedor;
-  const enBolsa = c ? `${nombre}: bolsa${bolsa?.n != null ? ` con ${bolsa.n} objetos` : bolsa?.privada ? ' privada' : ''}` : nombre;
+  const enBolsa = c ? `${nombre}: bolsa${bolsa?.n != null ? ` con ${cuantos(bolsa.n, 'objeto', 'objetos')}` : bolsa?.privada ? ' privada' : ''}` : nombre;
   const estilo = c?.color ? { ...resto.style, '--bolsa': c.color } as CSSProperties : resto.style;
   return (
     <div className={`slot has ${CLASE_RAREZA[objeto.rareza]} ${c ? 'bolsa' : ''} ${bolsa?.coincide ? 'coincide' : ''} ${extra}`} aria-label={etiqueta ?? enBolsa} {...resto} style={estilo}>

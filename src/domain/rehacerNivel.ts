@@ -128,10 +128,15 @@ function sinNivel(p: Personaje, b: Bajada, otros: readonly string[]): Personaje 
   });
   const guardados = b.registro ? p.niveles!.slice(0, -1) : [];
   const habsMulti = new Set(b.registro?.habilidades ?? []);
+  const herrMulti = new Set(b.registro?.herramientas ?? []);
   const { niveles: _n, ...sin } = p;
   return {
     ...sin, clases, pvMax: Math.max(1, p.pvMax - b.pv), ...(guardados.length ? { niveles: guardados } : {}),
-    ...(habsMulti.size ? { competencias: { ...p.competencias, habilidades: (p.competencias?.habilidades ?? []).filter((h) => !habsMulti.has(h)) } } : {}),
+    ...(habsMulti.size || herrMulti.size ? { competencias: {
+      ...p.competencias,
+      ...(habsMulti.size ? { habilidades: (p.competencias?.habilidades ?? []).filter((h) => !habsMulti.has(h)) } : {}),
+      ...(herrMulti.size ? { herramientas: (p.competencias?.herramientas ?? []).filter((h) => !herrMulti.has(h)) } : {}),
+    } } : {}),
     // Lo que en ese nivel se cambió por otra cosa vuelve a la ficha
     habilidades: [...(p.habilidades ?? []).filter((h) => !fuera.has(h.id) && !(h.origen && origenes.has(h.origen))), ...(b.registro?.quitados ?? [])],
   };

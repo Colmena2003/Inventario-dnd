@@ -225,7 +225,7 @@ export function motivoCanje(e: Estado, p: Personaje, c: CanjeForma): string | nu
     if (n < 20) return 'Mago de la naturaleza pide nivel 20 de druida';
     if (hechos.includes('mago')) return 'Mago de la naturaleza: ya lo has usado (vuelve con un descanso largo)';
     if (!Number.isInteger(c.usos) || c.usos < 1 || c.usos > 4) return 'Elige de 1 a 4 usos (un espacio de nivel 2 a 8)';
-    if (c.usos > quedan) return `Solo te quedan ${quedan} usos de Forma salvaje`;
+    if (c.usos > quedan) return `Solo te ${quedan === 1 ? 'queda 1 uso' : `quedan ${quedan} usos`} de Forma salvaje`;
     return null;
   }
   if (n < 5) return 'Resurgimiento salvaje pide nivel 5 de druida';

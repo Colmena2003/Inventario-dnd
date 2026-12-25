@@ -1,5 +1,6 @@
 // Alta, edición y baja de personajes desde el editor de la interfaz.
 
+import { datosClase } from './catalogo';
 import { fijarGuarda, pvGuarda } from './guardas';
 import { hoja } from './hoja';
 import { curaDeMas, FORTITUD_USADA } from './pasivasDote';
@@ -27,6 +28,13 @@ export function validarPersonaje(e: Estado, p: Personaje): string | null {
   for (const k of ['fue', 'des', 'con', 'int', 'sab', 'car'] as const) if (!(p[k] >= 1 && p[k] <= 30)) return 'Las características van de 1 a 30';
   if (!(p.pvMax >= 1)) return 'Los PV máximos tienen que ser 1 o más';
   return null;
+}
+
+/** [5e y 5.5e] Los PV máximos con el valor fijo: el dado entero en el nivel 1 y la mitad más uno en los demás, con la CON en todos. */
+export function pvFijos(p: Pick<Personaje, 'clases' | 'con'>): number | null {
+  const dados = p.clases.flatMap((c) => Array.from({ length: Math.min(20, Math.max(0, Math.floor(c.nivel))) }, () => datosClase(c.clase)?.dadoGolpe));
+  if (!dados.length || dados.some((d) => !d)) return null;
+  return dados.reduce<number>((s, d, i) => s + Math.max(1, (i ? d! / 2 + 1 : d!) + modificador(p.con)), 0);
 }
 
 /** Los PV actuales se mueven lo mismo que el máximo; quien estaba en pie se queda, como poco, con 1. */
@@ -58,10 +66,12 @@ function limpiar(p: Personaje): Personaje {
   const r: Personaje = {
     ...p,
     nombre: p.nombre.trim(), raza: p.raza.trim(), trasfondo: p.trasfondo?.trim() || undefined,
-    clases: p.clases.map((c) => ({ clase: c.clase.trim(), nivel: c.nivel, ...(c.casera ? { casera: c.casera, ...(c.cuentaComo ? { cuentaComo: c.cuentaComo } : {}) } : {}), ...(c.subclase?.trim() ? { subclase: c.subclase.trim(), ...(c.subclaseId ? { subclaseId: c.subclaseId } : {}) } : {}) })),
+    clases: p.clases.map((c) => ({ clase: c.clase.trim(), nivel: Math.floor(c.nivel), ...(c.casera ? { casera: c.casera, ...(c.cuentaComo ? { cuentaComo: c.cuentaComo } : {}) } : {}), ...(c.subclase?.trim() ? { subclase: c.subclase.trim(), ...(c.subclaseId ? { subclaseId: c.subclaseId } : {}) } : {}) })),
     condiciones: p.condiciones.map((x) => x.trim()).filter(Boolean),
     resistencias: p.resistencias.map((x) => x.trim()).filter(Boolean),
-    pvActual: Math.max(0, Math.min(p.pvActual, p.pvMax * 2)),
+    // Todo esto son números enteros, aunque el campo deje teclear «14,5»
+    fue: Math.floor(p.fue), des: Math.floor(p.des), con: Math.floor(p.con), int: Math.floor(p.int), sab: Math.floor(p.sab), car: Math.floor(p.car),
+    pvMax: Math.floor(p.pvMax), pvActual: Math.floor(Math.max(0, Math.min(p.pvActual, p.pvMax * 2))),
   };
   // Los rasgos van con las habilidades (versión 7)
   delete r.rasgos;

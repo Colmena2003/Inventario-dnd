@@ -47,6 +47,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 19 (Cofre): subir de nivel y editar la ficha.** Entrar en bardo como multiclase pide su
+  instrumento (`DecisionesNivel.herramientas`, se guarda en `NivelGanado.herramientas` y se quita al bajar); no bloquea. El aviso de
+  requisitos usa `motivosMulticlase` (también las clases que ya tiene). `CLASES_EQUIPO` lleva las herramientas fijas de pícaro, druida
+  y artífice, comprobadas contra el compendio: valen para fichas ya creadas. `guardarPersonaje` redondea hacia abajo nivel,
+  características y PV. `pvFijos` propone los PV al crear a mano. `cuantos(n, uno, varios)` en `texto.ts` para los plurales («1 objeto»).
+  Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 18 (Cofre): el resto de clases en el creador.** `herramientasOrigen.ts`: las herramientas,
   instrumentos y juegos que dejan elegir clase (bardo, monje, artífice; bardo también en multiclase) y trasfondo (64) tienen menú y
   llegan a `competencias.herramientas`; no bloquean, como los idiomas. House Agent (ERLW) daba todas las herramientas de las trece

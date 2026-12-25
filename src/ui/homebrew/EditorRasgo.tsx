@@ -8,7 +8,7 @@ import { DEF_OBJETIVO } from '../../domain/catalogo';
 import { conPieza, GRUPOS_CASEROS, PIEZAS_CASERAS } from '../../domain/piezasCaseras';
 import { lemaDeAccion, RECURSOS_OFICIALES } from '../../domain/recetaCasera';
 import { modoDeRasgo } from '../../domain/rasgosCaseros';
-import { sinAcentos } from '../../domain/texto';
+import { cuantos, sinAcentos } from '../../domain/texto';
 import type { Catalogo } from '../../domain/progresion';
 import type { ObjetivoMod } from '../../domain/tipos';
 import type { AccionCasera, AtaqueCasero, ConjuroCasero, GolpeCasero, PasivaCasera, RasgoCasero, RecursoCasero, RespuestaCasera } from '../../domain/tiposCasero';
@@ -298,7 +298,7 @@ function EnLaMesa({ r, recursos }: { r: RasgoCasero; recursos: RecursoCasero[] }
     <aside className="hb-mesa" aria-label="Cómo queda">
       <header>
         <span className="hb-mesa-ic"><IconoRasgo h={{ nombre: r.nombre, tipo: 'homebrew', iconoUrl: r.iconoUrl, icono: r.icono }} tam={64} /></span>
-        <div><b>{r.nombre || 'Sin nombre'}</b><small>{[r.coste, r.usos ? `${tirable(r.usos.max, c) ?? 0} usos${r.usos.recarga ? ` por ${r.usos.recarga.toLowerCase()}` : ''}` : '', recurso ? `${r.recurso!.coste} de ${recurso}` : ''].filter(Boolean).join(' · ') || 'Sin coste'}</small></div>
+        <div><b>{r.nombre || 'Sin nombre'}</b><small>{[r.coste, r.usos ? `${cuantos(tirable(r.usos.max, c) ?? 0, 'uso', 'usos')}${r.usos.recarga ? ` por ${r.usos.recarga.toLowerCase()}` : ''}` : '', recurso ? `${r.recurso!.coste} de ${recurso}` : ''].filter(Boolean).join(' · ') || 'Sin coste'}</small></div>
       </header>
       <label className="hb-mesa-nivel">A nivel <b>{nivel}</b><input type="range" min={1} max={20} value={nivel} aria-label="Nivel de la muestra" onChange={(e) => setNivel(Number(e.target.value))} /></label>
       <ul>

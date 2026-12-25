@@ -140,7 +140,7 @@ export const CLASES_EQUIPO: { re: RegExp; ingles: string; '2014': string; '2024'
   { re: /^b[aá]rbar/i, ingles: 'Barbarian', '2014': 'armadura ligera y media, escudos, armas sencillas y marciales', '2024': 'armadura ligera y media, escudos, armas sencillas y marciales' },
   { re: /^bard/i, ingles: 'Bard', '2014': 'armadura ligera, armas sencillas, hand crossbows, longswords, rapiers, shortswords', '2024': 'armadura ligera, armas sencillas' },
   { re: /^cl[eé]rig/i, ingles: 'Cleric', '2014': 'armadura ligera y media, escudos, armas sencillas', '2024': 'armadura ligera y media, escudos, armas sencillas' },
-  { re: /^druid/i, ingles: 'Druid', '2014': 'armadura ligera y media, escudos, clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears', '2024': 'armadura ligera, escudos, armas sencillas' },
+  { re: /^druid/i, ingles: 'Druid', '2014': 'armadura ligera y media, escudos, clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears, útiles de herborista', '2024': 'armadura ligera, escudos, armas sencillas, útiles de herborista' },
   { re: /^explorador|^guardabosque/i, ingles: 'Ranger', '2014': 'armadura ligera y media, escudos, armas sencillas y marciales', '2024': 'armadura ligera y media, escudos, armas sencillas y marciales' },
   { re: /^guerrer/i, ingles: 'Fighter', '2014': 'armadura ligera, media y pesada, escudos, armas sencillas y marciales', '2024': 'armadura ligera, media y pesada, escudos, armas sencillas y marciales' },
   { re: /^brujo|^bruja/i, ingles: 'Warlock', '2014': 'armadura ligera, armas sencillas', '2024': 'armadura ligera, armas sencillas' },
@@ -148,8 +148,8 @@ export const CLASES_EQUIPO: { re: RegExp; ingles: string; '2014': string; '2024'
   { re: /^mag[oa]/i, ingles: 'Wizard', '2014': 'daggers, darts, slings, quarterstaffs, light crossbows', '2024': 'armas sencillas' },
   { re: /^monj/i, ingles: 'Monk', '2014': 'armas sencillas, shortswords', '2024': 'armas sencillas, Martial weapons that have the Light property' },
   { re: /^palad/i, ingles: 'Paladin', '2014': 'armadura ligera, media y pesada, escudos, armas sencillas y marciales', '2024': 'armadura ligera, media y pesada, escudos, armas sencillas y marciales' },
-  { re: /^p[ií]car/i, ingles: 'Rogue', '2014': 'armadura ligera, armas sencillas, hand crossbows, longswords, rapiers, shortswords', '2024': 'armadura ligera, armas sencillas, Martial weapons that have the Finesse or Light property' },
-  { re: /^art[ií]fic/i, ingles: 'Artificer', '2014': 'armadura ligera y media, escudos, armas sencillas', '2024': 'armadura ligera y media, escudos, armas sencillas' },
+  { re: /^p[ií]car/i, ingles: 'Rogue', '2014': 'armadura ligera, armas sencillas, hand crossbows, longswords, rapiers, shortswords, herramientas de ladrón', '2024': 'armadura ligera, armas sencillas, Martial weapons that have the Finesse or Light property, herramientas de ladrón' },
+  { re: /^art[ií]fic/i, ingles: 'Artificer', '2014': 'armadura ligera y media, escudos, armas sencillas, herramientas de ladrón, herramientas de manitas', '2024': 'armadura ligera y media, escudos, armas sencillas, herramientas de ladrón, herramientas de manitas' },
 ];
 
 /**

@@ -39,7 +39,7 @@ import { conSigno, NOMBRE_RANURA, nivelTotal, objetosDe, pxNivelActual, sintoniz
 import { beneficioActivo, resistenciaActiva } from './resistenciaVariable';
 import { detalleEfecto, resumenObjeto } from './resumenObjeto';
 import { idRasgoSubclase } from './subclases';
-import { sinAcentos } from './texto';
+import { cuantos, sinAcentos } from './texto';
 import type { Estado, HabilidadPj, Objeto, Personaje } from './tipos';
 import { textoDuracion } from './uso';
 
@@ -110,7 +110,7 @@ function estadoActual(e: Estado, p: Personaje, h: Hoja): string {
   });
   return lista([
     `PV: ${h.pvActual} de ${h.pvMax.total}${p.pvTemporales ? `, más ${p.pvTemporales} temporales` : ''}`,
-    muerte === 'consciente' ? '' : `A 0 PV: ${muerte === 'muerto' ? 'muerto' : muerte === 'estable' ? 'estable' : `cayendo, ${p.muerte?.exitos ?? 0} éxitos y ${p.muerte?.fallos ?? 0} fallos de muerte`}`,
+    muerte === 'consciente' ? '' : `A 0 PV: ${muerte === 'muerto' ? 'muerto' : muerte === 'estable' ? 'estable' : `cayendo, ${cuantos(p.muerte?.exitos ?? 0, 'éxito', 'éxitos')} y ${cuantos(p.muerte?.fallos ?? 0, 'fallo', 'fallos')} de muerte`}`,
     `Dados de golpe: ${dadosGolpeDe(p).map((d) => `${d.total - d.usados} de ${d.total} d${d.caras}`).join(', ')}`,
     p.forma ? `Transformado ahora en ${p.forma.ficha.nombre} (${p.forma.conjuro?.nombre ?? 'Forma salvaje'}): los números de este documento son los de esa forma, no los suyos de siempre` : '',
     ...condiciones.map((c) => `Condición: ${c}`),
@@ -246,7 +246,7 @@ function textoConjuros(e: Estado, p: Personaje, h: Hoja, textos: IndiceTextos): 
       h.conjuros ? `Lanza con ${ABREV_CAR[h.conjuros.car]}: CD ${h.conjuros.cd.total}, ataque de conjuro ${conSigno(h.conjuros.ataque.total)}` : '',
       niveles.length ? `Espacios que le quedan: ${niveles.map((s) => `nivel ${s.nivel}: ${s.max - s.usados} de ${s.max}`).join(', ')}` : '',
       pacto ? `Magia del pacto: ${pacto.max - pacto.usados} de ${pacto.max} espacios de nivel ${pacto.nivel} (vuelven con un descanso corto)` : '',
-      limite != null ? `Puede preparar ${limite} conjuros` : '',
+      limite != null ? `Puede preparar ${cuantos(limite, 'conjuro', 'conjuros')}` : '',
       'Los daños son lanzándolo a su nivel más bajo. Los conjuros oficiales van sin su texto: usa el del manual de su edición',
     ].filter(Boolean)),
     ...porNivel.map((n) => seccion(n ? `Nivel ${n}` : 'Trucos', conjuros.filter((x) => nivelDeConjuro(x) === n).map((x) => lineaConjuro(x, h, nivel, limite != null, textos)).join('\n'), 3)),

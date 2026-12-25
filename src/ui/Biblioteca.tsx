@@ -5,6 +5,7 @@
 // Todo se deshace con Ctrl+Z. Los jugadores ven lo mismo sin carpetas, etiquetas ni edición.
 
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as KeyboardEventReact, type ReactNode } from 'react';
+import { cuantos } from '../domain/texto';
 import type { CambiosFichas } from '../domain/accionesBiblioteca';
 import { objetosDeFicha } from '../domain/biblioteca';
 import {
@@ -192,7 +193,7 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
           <div>
             <h1>Biblioteca de objetos</h1>
             <span>
-              {fichas.length} objetos · {perdidas} que no tiene nadie
+              {cuantos(fichas.length, 'objeto', 'objetos')} · {perdidas} que no tiene nadie
               {dm ? ' · lo que creas aquí es secreto hasta que lo des · Ctrl+Z deshace' : ' · se guardan solos al crearlos o editarlos'}
             </span>
           </div>

@@ -30,7 +30,10 @@ export function elegidoEn(paso: PasoNivel, cat: Catalogo, g: Ganancia, d: Decisi
     return x ? [{ id, nombre: x.nombre, icono: x.iconoUrl ? img(x.iconoUrl) : <IconoRasgo h={{ nombre: x.nombre, tipo: 'conjuro' }} /> }] : [];
   };
   switch (paso.tipo) {
-    case 'clase': return (d.habilidades ?? []).map((h) => ({ id: h, nombre: NOMBRE_HAB[h], icono: img(iconoHabilidad(h)) }));
+    case 'clase': return [
+      ...(d.habilidades ?? []).map((h) => ({ id: h, nombre: NOMBRE_HAB[h], icono: img(iconoHabilidad(h)) })),
+      ...(d.herramientas ?? []).map((h) => ({ id: h, nombre: h.charAt(0).toLocaleUpperCase('es') + h.slice(1), icono: <IconoOpcion o={{ nombre: h }} /> })),
+    ];
     case 'subclase': return g.subclase ? [{ id: g.subclase.id, nombre: g.subclase.nombre, icono: <IconoRasgo h={{ nombre: g.subclase.nombre, tipo: 'subclase', esSubclase: true }} /> }] : [];
     case 'origen': return paso.origen!.flatMap((x) => [
       ...(x.elige ? (d.deRaza ?? []).map((nombre) => ({ id: `${x.id}:elige:${nombre}`, nombre, icono: <IconoRasgo h={{ nombre, tipo: 'raza' }} /> })) : []),

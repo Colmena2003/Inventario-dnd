@@ -4,6 +4,7 @@
 // se guarda también en la Biblioteca (a la vista). Se puede crear un objeto nuevo (a la vista o secreto) y volcar una
 // carpeta o etiqueta entera. Lo secreto solo va a la trastienda, que se guarda en su propia fila (tiendas.ts).
 import { useEffect, useMemo, useState } from 'react';
+import { cuantos } from '../../domain/texto';
 import { datosFicha } from '../../domain/biblioteca';
 import { conCategoria, datosFichaNueva } from '../../domain/bibliotecaMaster';
 import { HABILIDADES, NOMBRE_HAB } from '../../domain/catalogo';
@@ -144,13 +145,13 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     const [tipo, valor] = [v.slice(0, 2), v.slice(2)];
     const ids = (estado.biblioteca ?? []).filter((f) => (tipo === 'c:' ? f.carpeta === valor || f.carpeta?.startsWith(`${valor}/`) : f.etiquetas?.includes(valor))).map((f) => f.id);
     const n = desdeBiblioteca(ids);
-    avisar(n ? `${n} objetos añadidos` : 'Ya estaban todos');
+    avisar(n ? cuantos(n, 'objeto añadido', 'objetos añadidos') : 'Ya estaban todos');
   };
   const plantilla = (id: string) => {
     const p = PLANTILLAS_TIENDA.find((x) => x.id === id);
     if (!p || !compendio) return;
     const n = desdeCompendio(entradasPlantilla(p, compendio, edicionDe(estado)));
-    avisar(n ? `${p.nombre}: ${n} objetos añadidos` : `${p.nombre}: ya estaban todos`);
+    avisar(n ? `${p.nombre}: ${cuantos(n, 'objeto añadido', 'objetos añadidos')}` : `${p.nombre}: ya estaban todos`);
   };
   const cambiar = (id: string, c: Partial<Linea>) => setLineas((l) => l.map((a) => (a.id === id ? { ...a, ...c } : a)));
   const subir = async (f: File) => {

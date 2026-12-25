@@ -23,3 +23,6 @@ export const CARACTERISTICA_DE_NOMBRE: Readonly<Record<string, Caracteristica>> 
 /** «Fuerza, Destreza y Carisma», con «e» delante de i («Constitución e Inteligencia», pero «nieve y hielo»). */
 export const listaCon = (l: readonly string[]): string =>
   (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} ${/^h?[ií](?!e)/i.test(l[l.length - 1]) ? 'e' : 'y'} ${l[l.length - 1]}`);
+
+/** «1 objeto», «3 objetos». */
+export const cuantos = (n: number | string, uno: string, varios: string): string => `${n} ${String(n) === '1' ? uno : varios}`;

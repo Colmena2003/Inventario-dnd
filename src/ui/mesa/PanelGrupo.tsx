@@ -6,6 +6,7 @@
 // No es una ficha: solo lo que importa en combate.
 
 import { useEffect, useState } from 'react';
+import { cuantos } from '../../domain/texto';
 import { actorDe } from '../../domain/actor';
 import { estadoMuerte, SALVACIONES_MUERTE } from '../../domain/automatizacion';
 import { escena } from '../../domain/escenas';
@@ -101,7 +102,7 @@ function Muerte({ p }: { p: Personaje }) {
   const ex = p.muerte?.exitos ?? 0, fa = p.muerte?.fallos ?? 0;
   const texto = est === 'muerto' ? 'Muerto' : est === 'estable' ? 'Estable' : 'Cayendo';
   return (
-    <span className={`mesa-tv-muerte ${est}`} role="status" aria-label={`${texto}: ${ex} éxitos y ${fa} fallos en las salvaciones de muerte`}>
+    <span className={`mesa-tv-muerte ${est}`} role="status" aria-label={`${texto}: ${cuantos(ex, 'éxito', 'éxitos')} y ${cuantos(fa, 'fallo', 'fallos')} en las salvaciones de muerte`}>
       <b>{texto}</b>
       {est === 'cayendo' && (
         <span className="mesa-tv-muerte-pips" aria-hidden="true">

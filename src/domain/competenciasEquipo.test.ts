@@ -169,13 +169,13 @@ describe('competencias de cada personaje', () => {
     expect(mago.armaduras).toEqual([]);
   });
 
-  it('la tabla de clases dice lo mismo que el compendio (armaduras y armas, las dos ediciones)', () => {
+  it('la tabla de clases dice lo mismo que el compendio (armaduras, armas y herramientas fijas, las dos ediciones)', () => {
     for (const c of clases as unknown as EntradaClase[]) {
       const t = CLASES_EQUIPO.find((x) => x.re.test(c.nombre))!;
       const ed = c.version === '2024' ? '2024' : '2014';
       const deTabla = leerCompetencias(t[ed]);
-      const delCompendio = { armaduras: leerCompetencias(c.competencias!.armaduras.join(', '), 'armadura').armaduras, armas: leerCompetencias(c.competencias!.armas.join(', '), 'armas').armas.filter((x) => x !== 'armas-de-fuego') };
-      expect([c.nombre, ed, deTabla.armaduras.sort(), deTabla.armas.sort()]).toEqual([c.nombre, ed, delCompendio.armaduras.sort(), delCompendio.armas.sort()]);
+      const delCompendio = { armaduras: leerCompetencias(c.competencias!.armaduras.join(', '), 'armadura').armaduras, armas: leerCompetencias(c.competencias!.armas.join(', '), 'armas').armas.filter((x) => x !== 'armas-de-fuego'), herramientas: leerCompetencias(c.competencias!.herramientas.join(', '), 'herramientas').herramientas };
+      expect([c.nombre, ed, deTabla.armaduras.sort(), deTabla.armas.sort(), deTabla.herramientas.sort()]).toEqual([c.nombre, ed, delCompendio.armaduras.sort(), delCompendio.armas.sort(), delCompendio.herramientas.sort()]);
     }
   });
 

@@ -3,6 +3,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { SelectorImagen } from './SelectorImagen';
+import { cuantos } from '../domain/texto';
 import {
   ARMADURAS, ARMAS, CARACTERISTICAS, DADOS, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA,
   ORDEN_PROPIEDADES, OTRAS_ARMAS_MAESTRIA, PROPIEDADES, TIPOS_DANO, TIPOS_OBJETO,
@@ -187,7 +188,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
           {editando && (borrar ? (
             nDentro ? (
               <span className="ed-borrar">
-                Lleva {nDentro} objetos dentro:
+                Lleva {cuantos(nDentro, 'objeto', 'objetos')} dentro:
                 <button type="button" className="btn sec" onClick={() => { eliminarObjeto(o.id, 'vaciar'); onAviso(`${o.nombre} eliminada; su contenido pasa al inventario`); onCerrar(); }}>Sacarlos y eliminar</button>
                 <button type="button" className="btn peligro" onClick={() => { eliminarObjeto(o.id, 'borrar'); onAviso(`${o.nombre} eliminada con todo lo de dentro`); onCerrar(); }}>Eliminar todo</button>
                 <button type="button" className="btn sec" onClick={() => setBorrar(false)}>No</button>
@@ -799,7 +800,7 @@ function SeccionContenedor({ o, cambiar }: Sec) {
         />
         Es un contenedor (bolsa, alforja, saquito, cofre pequeño…)
       </label>
-      {!c && n > 0 && <p className="ed-error" style={{ gridColumn: 'span 8' }}>Al guardar, sus {n} objetos pasarán sueltos al inventario.</p>}
+      {!c && n > 0 && <p className="ed-error" style={{ gridColumn: 'span 8' }}>Al guardar, {n === 1 ? 'su objeto pasará suelto' : `sus ${n} objetos pasarán sueltos`} al inventario.</p>}
       {c && (
         <>
           <div className="campo" style={{ gridColumn: 'span 5' }}>

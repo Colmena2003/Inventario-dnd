@@ -1,5 +1,6 @@
 // Pantalla 4 del diseño: vista individual con ficha, equipo e inventario filtrable.
 
+import { cuantos } from '../domain/texto';
 import { conjurosDeObjetos } from '../domain/conjurosObjeto';
 import { habilidadesDeObjetos } from '../domain/habilidadesObjeto';
 import { automatico } from '../domain/automatismos';
@@ -565,7 +566,7 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
     <section className="panel inventario" aria-label={`Inventario de ${p.nombre}`}>
       <Esquinas />
       <header>
-        <h2>Inventario <span>· {inventario.length} objetos{enBolsas ? ` · ${enBolsas} en bolsas` : ''}</span></h2>
+        <h2>Inventario <span>· {cuantos(inventario.length, 'objeto', 'objetos')}{enBolsas ? ` · ${enBolsas} en bolsas` : ''}</span></h2>
         <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
           <Icono d={UI.ordenar} />Ordenar
         </BotonMenu>

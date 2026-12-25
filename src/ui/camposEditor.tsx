@@ -19,10 +19,10 @@ export function Campo({ label, ancho, children, ayuda }: { label: string; ancho?
   );
 }
 
-export function Numero({ valor, onCambio, min, max, paso = 1, vacio }: { valor: number | undefined; onCambio: (n: number | undefined) => void; min?: number; max?: number; paso?: number; vacio?: string }) {
+export function Numero({ valor, onCambio, min, max, paso = 1, vacio, nombre }: { valor: number | undefined; onCambio: (n: number | undefined) => void; min?: number; max?: number; paso?: number; /** Solo si no lleva un rótulo propio al lado. */ nombre?: string; vacio?: string }) {
   return (
     <input
-      type="number" inputMode="decimal" step={paso} min={min} max={max} placeholder={vacio}
+      type="number" inputMode="decimal" step={paso} min={min} max={max} placeholder={vacio} aria-label={nombre}
       value={valor ?? ''} onChange={(e) => onCambio(e.target.value === '' ? undefined : Number(e.target.value))}
     />
   );
