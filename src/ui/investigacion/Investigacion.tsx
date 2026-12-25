@@ -103,7 +103,7 @@ function fichaDe(e: Estado, en: EnlaceInv, m: Mira): Ficha | null {
     }
     case 'criatura': {
       const c = (e.bestiario ?? []).find((x) => x.id === en.id);
-      return c ? { nombre: c.nombre, sub: 'Bestiario', imagenUrl: c.imagenUrl } : null;
+      return c ? { nombre: c.nombre, sub: 'Bestiario', imagenUrl: c.imagenUrl ?? c.tokenUrl } : null;
     }
     case 'objeto': {
       const f = (e.biblioteca ?? []).find((x) => x.id === en.id);
@@ -132,7 +132,7 @@ function traibles(e: Estado, tipo: TipoEnlace, m: Mira): { id: string; nombre: s
     case 'personaje': return e.personajes.map((p) => ({ id: p.id, nombre: p.nombre, imagenUrl: p.imagenUrl }));
     case 'conocido': return (e.conocidos ?? []).map((c) => ({ id: c.id, nombre: c.nombre, sub: c.cargo, imagenUrl: c.imagenUrl }));
     // Del bestiario, el de la party (el del Máster no se trae a la mesa de todos)
-    case 'criatura': return (e.bestiario ?? []).filter((c) => libroDe(c) === 'party').map((c) => ({ id: c.id, nombre: c.nombre, imagenUrl: c.imagenUrl }));
+    case 'criatura': return (e.bestiario ?? []).filter((c) => libroDe(c) === 'party').map((c) => ({ id: c.id, nombre: c.nombre, imagenUrl: c.imagenUrl ?? c.tokenUrl }));
     case 'objeto': return (e.biblioteca ?? []).filter((f) => f.nombre && veFicha(f, m)).map((f) => ({ id: f.id, nombre: f.nombre, imagenUrl: f.imagenUrl }));
     // Las páginas del Diario que quien mira puede leer (sin los recursos: mapas, fichas, retratos)
     case 'documento': return (e.documentos ?? []).filter((d) => !d.recurso && puedeVerDocumento(d, m.esDm, m.mios))
