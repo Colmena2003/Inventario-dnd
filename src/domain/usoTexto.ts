@@ -192,10 +192,11 @@ function dadosDe(parrafo: string, entero: string): UsoTexto['dados'] {
 
 const descanso = (s: string) => (/short/i.test(s) ? 'Descanso corto' : 'Descanso largo');
 // «can't use this feature on that creature again until…» no gasta el rasgo: solo lo cierra contra esa (Hypnotic Gaze, Instinctive Charm de 2014)
-const UNA_VEZ = /(?:can't|cannot|can not) (?!use this \w+ on (?:it|that \w+|the attacker) again\b)(?:(?:use|take|do|enter|create|benefit|make|manifest|summon|activate|roll|invoke|assume|call|unleash)\b)[^.]*?until you (?:finish|complete) an? (short or long|short|long) rest|you must (?:then )?(?:finish|complete) an? (short or long|short|long) rest (?:before you can (?:use|do|take)|to use)|\bonce per (short or long|short|long) rest/i;
+const UNA_VEZ = /(?:can't|cannot|can not) (?!use this \w+ on (?:it|that \w+|the attacker) again\b)(?:(?:use|take|do|enter|create|benefit|make|manifest|summon|activate|roll|invoke|assume|call|unleash|capture)\b)[^.]*?until (?:you|he or she) (?:finish(?:es)?|complete|start) (?:an?|\d+d\d+) (short or long|short|long) rest|you must (?:then )?(?:finish|complete) an? (short or long|short|long) rest (?:before you can (?:use|do|take)|to use)|\bonce per (short or long|short|long) rest/i;
 
 function usosDe(texto: string): UsoTexto['usos'] {
-  const fs = frases(texto).filter((f) => !/\b(?:cast (?:it|the|this|a|[A-Z])|the spell)\b/.test(f));
+  // «…until you finish a long rest or you cast a conjuration spell» (Benign Transposition de 2014): lo del conjuro lo repone `lanzarConjuro`
+  const fs = frases(texto).map((f) => f.replace(/(\brest) or you cast an? [^.]*/i, '$1')).filter((f) => !/\b(?:cast (?:it|the|this|a|[A-Z])|the spell)\b/.test(f));
   const recargaEn = (i: number): string => {
     const zona = fs.slice(i, i + 3).join(' ');
     if (/regain (?:one|1) (?:expended )?use[^.]*short rest/i.test(zona)) return 'Descanso corto (recupera 1)';
@@ -361,6 +362,10 @@ const CURADO: Record<string, Partial<UsoTexto>> = {
   // Sus usos son los de sus conjuros, que van en la ficha aparte (conjurosGratis.ts)
   'refined reanimation': { usos: undefined }, 'walker in dreams': { usos: undefined },
   'fey reinforcements': { coste: 'Acción' },
+  // «You can use this feature a number of times equal to your Wisdom modifier»: cambia lo que tarda un conjuro, no lanza ninguno suyo
+  'embodiment of the law': { usos: { max: { car: 'sab' }, recarga: 'Descanso largo' } },
+  // Sus «2d4 Long Rests» son los de Divine Intervention, que lleva su cuenta
+  'greater divine intervention': { usos: undefined },
   // El importador deja una referencia rota donde pone «Channel Divinity»
   'elemental smite': { paga: { reserva: 'canalizar', n: 1 } },
   // La reacción es de una de sus opciones (Mobile Flourish), no del rasgo
@@ -380,6 +385,15 @@ const memoria = new Map<string, UsoTexto | null>();
 
 /** Los que son una reserva con varias cosas dentro o se gastan desde otra ventana: su receta manda (rasgosAuto.ts). */
 const CON_RECETA = /^(?:ki|focus|focus points?|monk's focus|font of magic|sorcery points?|metamagic|channel divinity|combat superiority|superiority dice|arcane shot|canalizar divinidad|spellcasting|pact magic|weapon mastery|sneak attack|extra attack|wild shape|circle forms|combat wild shape|cunning strike|devious strikes|mystic arcanum.*|signature spells|improved cunning strike|heightened focus|arcane apotheosis)$/;
+
+/**
+ * En 2014 lo que sube un rasgo es otro rasgo: «Bardic Inspiration (d8)», «Action Surge (two uses)». Si la ficha tiene el primero, este no es
+ * otra reserva ni otro botón: el dado y los usos del primero ya cuentan el nivel.
+ */
+export function esSubidaDeOtro(h: Pick<HabilidadPj, 'nombre' | 'conjuro' | 'casero'>, habilidades: readonly HabilidadPj[] = []): boolean {
+  const m = !h.conjuro && !h.casero && /^(bardic inspiration|action surge|indomitable) \((?:d\d+|(?:two|three) uses)\)$/.exec(norm(h.nombre));
+  return !!m && habilidades.some((x) => norm(x.nombre) === m[1]);
+}
 
 /** El uso de un rasgo de la ficha, leído de su texto; null si es pasivo, un conjuro o algo escrito en español a mano. */
 export function usoDe(h: Partial<Pick<HabilidadPj, 'nombre' | 'tipo' | 'descripcion' | 'conjuro' | 'compendioId' | 'id'>>): UsoTexto | null {

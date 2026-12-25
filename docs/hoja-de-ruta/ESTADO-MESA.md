@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-27, ronda 70 del repaso: los usos de los rasgos contra la tabla de su clase.** `usosRepetidos.test.ts` compara las clases, nivel a nivel, con
+  su tabla: espacios, conjuros preparados, furias, canalizar, ki… `esSubidaDeOtro` (`usoTexto.ts`): «Bardic Inspiration (d8)» y «Action Surge (two uses)» de
+  2014 no llevan cuenta ni botón propios, y a la ficha guardada se le quitan al subir o al ajustar sus usos. El lector entiende «1d4 long rests», «he or
+  she finishes» y «or you cast…»; `reponeAlLanzar` (`conjuros.ts`) devuelve Benign Transposition de 2014 al conjurar. Las invocaciones, dotes y
+  razas se han mirado igual y no falta ninguna. También se han pulsado botones al azar en todo el Cofre sin que se rompa. Sin SQL.
+
 - **2026-12-27, ronda 69 del repaso: más rasgos del bestiario y la sorpresa.** En `rasgosCriatura.ts`: `trasHerida` (Regeneration frenada y Fear
   of Fire, como efecto de la criatura hasta el final de su próximo turno; lo pone `herir` en combate), `noSeCura` (enjambres), `pieFirme` (Sure-Footed),
   `armasMagicas`, `sentidoAgudo` (Keen…, casilla en «Tirar por una criatura», sin marcar) y `porSorpresa` (Assassinate y Ambusher de 2014).
