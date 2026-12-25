@@ -95,4 +95,16 @@ describe('descansos', () => {
     expect(pj(aplicarDescanso(e1, prepararDescanso(e1, [id], 'largo')), id).saciedad).toBe(3);
     expect(pj(aplicarDescanso(e1, prepararDescanso(e1, [id], 'corto')), id).saciedad).toBe(6);
   });
+
+  it('el aviso dice los PV con los que se despierta de verdad: el hambre y el agotamiento de después cuentan', () => {
+    const p = pj(e0, id), entero = hoja(e0, { ...p, saciedad: 7 }).pvMax.total;
+    for (const cambio of [{ saciedad: 4 }, { saciedad: 7, agotamiento: 4 }, { saciedad: 7 }] as Partial<Personaje>[]) {
+      const e = con(e0, id, { ...cambio, pvActual: 1, efectos: [] });
+      const plan = prepararDescanso(e, [id], 'largo');
+      const fin = pj(aplicarDescanso(e, plan), id).pvActual;
+      expect(plan.textos.some((t) => t.endsWith(`PV 1 → ${fin}`))).toBe(true);
+      expect(fin).toBe(cambio.saciedad === 4 ? Math.floor(entero / 2) : entero);
+      expect(plan.textos.some((t) => /sin saciedad/.test(t))).toBe(cambio.saciedad === 4);
+    }
+  });
 });

@@ -480,7 +480,7 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
                 <ImagenObjeto o={o} />
               </div>
             ) : (
-              <div key={`l${i}`} className="slot ghost rombo-s" aria-label="Ranura de sintonización libre"><Icono d={ESTRELLA} /></div>
+              <div key={`l${i}`} className="slot ghost rombo-s" role="img" aria-label="Ranura de sintonización libre"><Icono d={ESTRELLA} /></div>
             );
           })}
         </div>

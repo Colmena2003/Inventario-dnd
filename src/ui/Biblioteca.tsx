@@ -437,9 +437,9 @@ function Tabla(p: {
 
       {p.dm && (
         <div className="bib-fila bib-nueva" role="row">
-          <span className="c-sel" />
-          <span className="c-icono"><Icono d={UI.mas} size={18} /></span>
-          <input
+          <span className="c-sel" aria-hidden="true" />
+          <span className="c-icono" aria-hidden="true"><Icono d={UI.mas} size={18} /></span>
+          <span role="cell" style={{ display: 'contents' }}><input
             ref={p.refNueva}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
@@ -449,7 +449,7 @@ function Tabla(p: {
             }}
             placeholder={`Nuevo objeto: escribe el nombre y pulsa Enter (N)${p.pistaNueva ? ` · nace en ${p.pistaNueva}` : ''}`}
             aria-label="Nombre del objeto nuevo"
-          />
+          /></span>
         </div>
       )}
 

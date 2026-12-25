@@ -89,7 +89,7 @@ type RanuraProps = HTMLAttributes<HTMLDivElement> & {
 export function Ranura({ objeto, fantasma, extra = '', etiqueta, bolsa, children, ...resto }: RanuraProps) {
   if (!objeto) {
     return (
-      <div className={`slot ${fantasma ? 'ghost' : ''} ${extra}`} aria-label={etiqueta ?? 'Ranura vacía'} {...resto}>
+      <div className={`slot ${fantasma ? 'ghost' : ''} ${extra}`} role="img" aria-label={etiqueta ?? 'Ranura vacía'} {...resto}>
         {fantasma && <IconoObjeto icono={fantasma} />}
         {children}
       </div>

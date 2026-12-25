@@ -243,10 +243,15 @@ export function prepararDescanso(
     : [];
 
   const textos: string[] = [];
+  // Los PV máximos con los que se despierta: sin el agotamiento y los efectos que se acaban, y con el hambre de después
+  const dormidos = descansarEfectos(descansarHambre(e, hechos, tipo, hambre).estado, hechos, tipo).estado;
+  const tras = tipo === 'largo' ? descansarAgotamiento(dormidos, hechos) : dormidos;
   for (const p of pjs) {
     const n = primerNombre(p.nombre);
+    const alDespertar = hoja(tras, tras.personajes.find((x) => x.id === p.id)!);
+    const max = alDespertar.pvMax.total;
+    if (alDespertar.saciedad.pvMitad && !hoja(e, p).saciedad.pvMitad) textos.push(`${n}: se queda sin saciedad, PV máximos ${max} hasta que coma`);
     if (tipo === 'largo') {
-      const max = hoja(e, p).pvMax.total;
       if (p.pvActual < max) textos.push(`${n}: PV ${p.pvActual} → ${max}`);
       const dados = recuperarDados(p, edicionPj(e, p)).recuperados;
       if (dados) textos.push(`${n}: ${dados} ${dados === 1 ? 'dado' : 'dados'} de golpe`);
