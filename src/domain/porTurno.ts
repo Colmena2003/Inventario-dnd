@@ -130,6 +130,21 @@ export function pendientesPorTurno(e: Estado, actorId: string, turnoDesde?: numb
   return r.filter((x) => !hecho(x.clave) && (a.pvActual > 0 || (x.tipo === 'por-turno' && !!x.efecto.cura)));
 }
 
+/**
+ * El daño de cada turno de lo que tienen puesto, en el turno de `turno`: el suyo («at the start of each of the target's
+ * turns») y el que toca en el de quien se lo puso (el ácido del estómago, «at the start of each of the behir's turns»).
+ */
+export function porTurnoDeCondiciones(e: Estado, turno: string, turnoDesde?: number): PendientePorTurno[] {
+  return [...e.personajes, ...(e.instancias ?? [])].flatMap((x) => Object.entries(x.detalleCondiciones ?? {}).flatMap(([k, d]) => {
+    const p = d.porTurno, clave = `cond:${k}`;
+    if (!p || (p.deQuien === 'criatura' ? d.origen : x.id) !== turno || (turnoDesde !== undefined && x.turnoHecho?.[clave] === turnoDesde)) return [];
+    // A 0 PV el daño le sigue llegando a un personaje (fallos de muerte); una criatura ya ha caído
+    if (x.pvActual <= 0 && (instancia(e, x.id) || (x as Personaje).muerte?.fallos === 3)) return [];
+    const { deQuien: _q, ...efecto } = p;
+    return [{ tipo: 'por-turno' as const, actorId: x.id, clave, nombre: d.fuente ?? k, efecto }];
+  }));
+}
+
 /** Tira lo de un pendiente (el daño o la curación, o el d6 de la recarga). La acción lleva la tirada. */
 export function tirarPorTurno(e: Estado, x: PendientePorTurno, generar: (caras: number) => number = azar): Tirada {
   const p = e.personajes.find((y) => y.id === x.actorId);
@@ -152,7 +167,7 @@ export function tirarPorTurno(e: Estado, x: PendientePorTurno, generar: (caras: 
  */
 export function resolverPorTurno(e: Estado, actorId: string, clave: string, tirada: Tirada | null, aplicar: boolean, base: Pick<EntradaRegistro, 'id' | 'fecha' | 'autor'>): Estado {
   const enc = e.encuentro;
-  const x = pendientesPorTurno(e, actorId, enc?.turnoDesde).find((y) => y.clave === clave);
+  const x = [...pendientesPorTurno(e, actorId, enc?.turnoDesde), ...porTurnoDeCondiciones(e, enc?.turno ?? actorId, enc?.turnoDesde).filter((y) => y.actorId === actorId)].find((y) => y.clave === clave);
   if (!x) throw new Error('Eso ya está resuelto en este turno');
   let r = e;
   let nota: string;

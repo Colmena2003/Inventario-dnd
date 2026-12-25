@@ -13,7 +13,8 @@ import { estadoMuerte } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
 import { azar, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, total, type Tirada } from './dados';
 import { primerNombre } from './reglas';
-export { conTurno } from './duracionTurno';
+import { conTurno } from './duracionTurno';
+export { conTurno };
 import type { Caracteristica, Duracion, EfectoTemporal, Encuentro, Estado, SalvacionRepetida } from './tipos';
 import { aplicarEfecto, pasarTiempo, quitarEfectosSi, RONDA } from './uso';
 import { recuperarLegendarias } from './monstruo';
@@ -26,7 +27,7 @@ import { aurasAlAcabarTurno } from './formasAasimar';
 import { anotar } from './registro';
 import { tirarSalvacion } from './salvaciones';
 import { ventajaContraCondicion } from './resistenciaMagica';
-import { pendientesPorTurno, type PendientePorTurno } from './porTurno';
+import { pendientesPorTurno, porTurnoDeCondiciones, type PendientePorTurno } from './porTurno';
 import { areasAlEmpezarTurno, areasPisadas, type AreaEnTurno } from './areasMesa';
 import { reglasMesaDe } from './reglasMesa';
 
@@ -203,7 +204,7 @@ export function pendientesTurno(e: Estado): Pendiente[] {
   }
   // Daño continuo, regeneración y recargas (porTurno.ts)
   if (automatico(e, 'porTurno')) {
-    r.push(...pendientesPorTurno(e, id, enc.turnoDesde));
+    r.push(...pendientesPorTurno(e, id, enc.turnoDesde), ...porTurnoDeCondiciones(e, id, enc.turnoDesde));
     // Las áreas que dejan los conjuros en el mapa y lo pillan al empezar su turno (areasMesa.ts)
     if (a && a.pvActual > 0) r.push(...areasAlEmpezarTurno(e, id, reglasMesaDe(e).plantillas, enc.turnoDesde).map((x) => ({ tipo: 'area' as const, ...x })));
     r.push(...areasPisadas(e, reglasMesaDe(e).plantillas, enc.turnoDesde, id).map((x) => ({ tipo: 'area' as const, ...x })));
@@ -239,6 +240,7 @@ export function prepararSalvacionCondicion(
   const s = tirarSalvacion(e, actorId, car, cd, `Salvación de ${ABREV_CAR[car]} · ${condicion} (CD ${cd})`, generar, undefined, ventajaContraCondicion(e, actorId, [condicion]))!;
   const tirada = s.tirada;
   const exito = total(tirada) >= cd;
+  if (!exito && d.alFallar?.length) return { ok: true, tirada, exito, condicion, cd, nota: `Falla la CD ${cd}: queda ${listaCon(d.alFallar.map((x) => x.condicion)).toLowerCase()}.` };
   return { ok: true, tirada, exito, condicion, cd, nota: exito ? `Supera la CD ${cd}: se acaba ${condicion}.` : `Falla la CD ${cd}: sigue ${condicion}.` };
 }
 
@@ -298,6 +300,14 @@ export function aplicarSalvacionCondicion(e: Estado, actorId: string, clave: str
     // que le puso (Risa horrible: Derribado e Incapacitado)
     const lanz = a.detalleCondiciones[clave]?.lanzamientoId;
     return lanz ? quitarEfectosSi(r, (p, ef) => p.id === actorId && ef.lanzamientoId === lanz) : r;
+  }
+  // «On a failure, the target is petrified»: lo que viene detrás, en su lugar
+  const d = a.detalleCondiciones[clave];
+  if (d?.alFallar?.length) {
+    return d.alFallar.reduce((r, { condicion, duracion, ...x }) => cambiarCondicionesActor(r, actorId, { anadir: [condicion], detalle: {
+      desde: d.desde, ...(d.origen ? { origen: d.origen } : {}), ...(d.fuente ? { fuente: d.fuente } : {}), ...(duracion ? { duracion: conTurno(duracion, e) } : {}), ...x,
+      ...(x.salvacion && turno !== undefined ? { salvadaEn: turno } : {}),
+    } }), cambiarCondicionesActor(e, actorId, { quitar: condiciones }));
   }
   return turno === undefined ? e : cambiarDetalleCondicion(e, actorId, clave, (d) => ({ ...d, salvadaEn: turno }));
 }

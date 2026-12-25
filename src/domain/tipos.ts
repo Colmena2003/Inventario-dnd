@@ -1484,6 +1484,9 @@ export interface Criatura {
 
 // ── Combate: actores e instancias ──────────────────────────────────
 
+/** La condición que viene detrás de otra. */
+export interface CondicionQueSigue { condicion: string; duracion?: Duracion; salvacion?: DetalleCondicion['salvacion']; alDano?: 'acaba' }
+
 /**
  * Lo que se sabe de una condición puesta (docs/vtt/ANALISIS.md, A2.4): quién o qué la puso, desde cuándo, cuánto dura
  * y si se repite una salvación para quitársela. La condición en sí sigue en `condiciones` (su texto); esto va aparte,
@@ -1508,6 +1511,14 @@ export interface DetalleCondicion {
    * contra ella en vez de contra la de la fórmula (forcejeo.ts).
    */
   escapeCd?: number;
+  /** Se acaba con esta otra (su clave): apresado mientras lo tengan agarrado, paralizado mientras dure el veneno. */
+  mientras?: string;
+  /** Si falla la salvación que repite, esto en su lugar: el gorgón apresa y, a la segunda, petrifica. */
+  alFallar?: CondicionQueSigue[];
+  /** Recibir daño la acaba («wakes up if it takes damage»). */
+  alDano?: 'acaba';
+  /** Lo que le hace en cada turno mientras la tenga (el ácido del estómago); con `deQuien`, en los turnos de quien se la puso. */
+  porTurno?: PorTurno & { deQuien?: 'criatura' };
   /** [5e] Lo que se tira, con una acción, para librarse de lo que puso un conjuro (Telaraña: Fuerza contra su CD). Vacío: sale solo. */
   zafar?: { cd: number; pruebas: ('atletismo' | 'arcanos' | 'investigacion' | 'fue' | 'des' | 'int')[] };
 }
