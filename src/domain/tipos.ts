@@ -1289,6 +1289,10 @@ export interface SalvacionCriatura {
   alFallar?: string;
   /** Si la condición es un agarre, la CD fija para escapar («escape DC 12»). */
   escapeCd?: number;
+  /** Lo que dura la condición; sin ella, hasta que se quite. */
+  duracion?: Duracion;
+  /** Repite la salvación al final de cada uno de sus turnos. */
+  repite?: true;
   /** Daño propio de la salvación; sin él, el de la acción. */
   danos?: ParteDanoCriatura[];
 }
@@ -1553,6 +1557,8 @@ export interface Instancia {
   usosGastados?: Record<string, number>;
   /** Ha caído a 0 PV y le queda por tirar su salvación de Constitución para quedarse a 1 (aguante.ts): la CD. */
   aguanta?: number;
+  /** Ha caído y estalla al morir: el rasgo que aún no ha salido (rafagas.ts). */
+  explota?: string;
   /** Convertida en otra criatura por un conjuro (polimorfar.ts): mientras dure, su plantilla es la de esa. */
   forma?: FormaSalvaje;
   /** Quién la ha traído y con qué efecto (invocaciones.ts): se va con él. */
