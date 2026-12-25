@@ -20,7 +20,7 @@ import { seLanza } from './consumibles';
 import type { Edicion } from './ediciones';
 import { usable } from './uso';
 import { reglaUsoDe } from './opcionesUso';
-import { usoDe } from './usoTexto';
+import { esSubidaDeOtro, usoDe } from './usoTexto';
 
 export type GrupoBarra = 'acciones' | 'conjuros' | 'objetos';
 export const GRUPOS_BARRA: { id: GrupoBarra; nombre: string }[] = [
@@ -121,7 +121,7 @@ export function contenidoBarra(habilidades: HabilidadPj[], conjurosObjeto: Habil
   const conjuros = [...habilidades, ...conjurosObjeto].filter(esConjuroDeBarra);
   return {
     // Lo elegido que está siempre puesto (las mejoras del Simic Hybrid) no ocupa sitio
-    acciones: habilidades.filter((h) => !mejoraSinUso(h) && (esAccionDeBarra(h) || (!esConjuro(h) && conReceta(h)))),
+    acciones: habilidades.filter((h) => !mejoraSinUso(h) && !esSubidaDeOtro(h, habilidades) && (esAccionDeBarra(h) || (!esConjuro(h) && conReceta(h)))),
     conjuros: conjuros.map((h, i) => ({ h, i })).sort((a, b) => orden(a.h) - orden(b.h) || a.i - b.i).map((x) => x.h),
     objetos: objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === personajeId && !o.equipadoEn && (usable(o) || seLanza(o, edicion))),
   };
