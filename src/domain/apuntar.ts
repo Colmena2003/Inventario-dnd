@@ -21,7 +21,7 @@ import { edicionDeActor } from './ediciones';
 import { escena as escenaPorId } from './escenas';
 import { casillasDe, fichaDeActor, fichasVivas, type Ficha } from './fichas';
 import { mediaCoberturaDe } from './mediaCobertura';
-import { auraVentaja, enManada, modoPorRasgos } from './rasgosCriatura';
+import { auraVentaja, enManada, modoPorRasgos, porSorpresa, type Sorpresa } from './rasgosCriatura';
 import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
@@ -135,6 +135,12 @@ export function aliadoPegado(e: Estado, id: string, objetivoId: string, escenaId
   return !!el && fichasVivas(e, escenaId!).some((f) => f.actorId !== id && f.actorId !== objetivoId && !hostiles(e, id, f.actorId) && enPie(e, f.actorId) && piesEntre(e, f, el) <= 5);
 }
 
+/** Si el objetivo aún no ha tenido un turno en el combate y si le han sorprendido (en 2014 lo está hasta que acaba la primera ronda). */
+export function sorpresaDe(e: Estado, objetivoId: string): Sorpresa | null {
+  const enc = e.encuentro, puesto = enc?.activo ? enc.orden.find((x) => x.id === objetivoId) : undefined;
+  return puesto ? { ronda: enc!.ronda, sinTurno: enc!.inicios?.[objetivoId] === undefined && enc!.turno !== objetivoId, sorprendido: !!puesto.sorprendido && enc!.ronda === 1 } : null;
+}
+
 /** [2024] Aura of Authority y Marshal Undead: la de un aliado que puede actuar, si está dentro (en sus ataques y sus salvaciones). */
 export function auraDeMando(e: Estado, actorId: string, escenaId = e.mesa?.activa): string | null {
   const mia = escenaId ? fichaDeActor(e, escenaId, actorId) : undefined;
@@ -181,6 +187,7 @@ function protegeDe(e: Estado, texto: string, atacante: string | undefined): bool
  */
 export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean; pies?: number; atacante?: string; escenaId?: string }): Contra {
   const r: Contra = { vent: [], desv: [], autoCrit: false };
+  let critico = false;
   const a = actorDe(e, objetivoId);
   if (!a) return r;
   const ids = new Set(efectosCondiciones(a, edicionDeActor(e, objetivoId), a.inmuneCondiciones).activas);
@@ -221,6 +228,20 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     const modo = modoPorRasgos(suyos, { cac: o.cac, yo, objetivo: a, asustado: ids.has('asustado'), agarrado: agarradoPor(e, objetivoId)?.origen === yo.id, ...(o.pies !== undefined ? { pies: o.pies } : {}) });
     r.vent.push(...modo.vent);
     r.desv.push(...modo.desv);
+    // Quien golpea antes de que nadie reaccione: Assassinate y Ambusher de las criaturas, y el asesino
+    const sorpresa = sorpresaDe(e, objetivoId);
+    if (sorpresa) {
+      const x = porSorpresa(suyos, sorpresa);
+      r.vent.push(...x.vent);
+      critico = x.critico;
+      const asesino = e.personajes.find((p) => p.id === yo.id), h = asesino && rasgoDe(asesino, /^assassinate$/);
+      if (h) {
+        // [2014] «any creature that hasn't taken a turn in the combat yet… any hit you score against a creature that is surprised is a critical hit» · [2024] solo la primera ronda, sin crítico
+        const de2014 = edicionDeActor(e, yo.id) !== '2024';
+        if (sorpresa.sinTurno && (de2014 || sorpresa.ronda === 1)) r.vent.push(h.nombre);
+        if (de2014 && sorpresa.sorprendido) critico = true;
+      }
+    }
     const mando = auraDeMando(e, yo.id, o.escenaId);
     if (mando) r.vent.push(mando);
     // [2024] Precise Hunter: «advantage on attack rolls against the creature currently marked by your Hunter's Mark»
@@ -262,7 +283,7 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   // [5e] Elusive, Trance of Order: nadie le ataca con ventaja (la desventaja sigue contando)
   const esquivo = pj ? sinVentajaContra(pj, incapaz(e, objetivoId)) : null;
   if (esquivo) { r.vent = []; r.sinVentaja = `${a.nombre}: ${esquivo}`; }
-  r.autoCrit = o.pies !== undefined && o.pies <= 5 && (ids.has('paralizado') || ids.has('inconsciente'));
+  r.autoCrit = critico || o.pies !== undefined && o.pies <= 5 && (ids.has('paralizado') || ids.has('inconsciente'));
   return r;
 }
 

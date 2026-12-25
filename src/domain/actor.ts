@@ -10,8 +10,9 @@ import { conDanoCriatura } from './formaSalvaje';
 import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, conDerribado, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
 import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
+import { conTurno } from './duracionTurno';
 import { alMorir } from './rafagaTexto';
-import { absorbido, cdAguante, sigueEnPie, type ParteDano, type Rasgos } from './rasgosCriatura';
+import { absorbido, cdAguante, noSeCura, sigueEnPie, trasHerida, type ParteDano, type Rasgos } from './rasgosCriatura';
 import { edicionDe, edicionPj } from './ediciones';
 import { hoja } from './hoja';
 import { cambiarPv, fijarPvTemporales, sinCuracion } from './personajes';
@@ -314,12 +315,23 @@ export function rasgosDe(e: Estado, id: string): Rasgos {
 /** Lo que recupera al recibir ese daño, si lo absorbe (rasgosCriatura.ts). `partes`: antes de sus defensas. */
 export const absorbe = (e: Estado, id: string, partes: readonly ParteDano[]) => (instancia(e, id) ? absorbido(rasgosDe(e, id), partes) : null);
 
+/** El trol quemado que no regenera y el yeti con miedo al fuego: un efecto suyo hasta el final de su próximo turno. Solo en combate. */
+function conTrasHerida(e: Estado, i: Instancia, tipos: readonly (string | undefined)[]): Instancia {
+  if (!e.encuentro?.activo || !e.encuentro.orden.some((x) => x.id === i.id) || i.forma) return i;
+  const nuevos = trasHerida(plantillaDe(e, i)?.habilidades, tipos).map((x): EfectoTemporal => ({
+    id: x.id, nombre: x.nombre, duracion: conTurno({ tipo: 'turno', momento: 'fin' }, e),
+    modificadores: [x.torpe ? { objetivo: 'desventaja', texto: x.texto, aplicaA: ['ataque', 'pruebas:todas'] } : { objetivo: 'nota', texto: x.texto }],
+  }));
+  return nuevos.length ? { ...i, efectos: [...(i.efectos ?? []).filter((x) => !nuevos.some((y) => y.id === x.id)), ...nuevos] } : i;
+}
+
 /**
  * El golpe a una criatura, con lo que hace al caer: quedarse a 1 PV si el golpe es flojo (Relentless) o apuntar la CD de la
  * salvación que le queda por tirar (Undead Fortitude: la tira la ventana del Máster, aguante.ts).
  */
 function herir(e: Estado, id: string, dano: number, o: { tipos?: readonly (string | undefined)[]; critico?: boolean }): Estado {
-  return fijarInstancia(e, id, (i) => {
+  return fijarInstancia(e, id, (i0) => {
+    const i = conTrasHerida(e, i0, o.tipos ?? []);
     const { aguanta: _a, explota: _x, ...r } = conDanoCriatura(i, dano);
     if (i.pvActual <= 0 || r.pvActual > 0 || i.forma) return r;
     const hs = plantillaDe(e, i)?.habilidades;
@@ -361,14 +373,14 @@ export function danarAjustado(e: Estado, id: string, n: number, critico = false,
 export function curarActor(e: Estado, id: string, n: number): Estado {
   if (e.personajes.some((p) => p.id === id)) return cambiarPv(e, id, Math.max(0, n)).estado;
   if (!instancia(e, id)) throw sinActor();
-  return fijarInstancia(e, id, (i) => (sinCuracion(i) ? i : { ...i, pvActual: Math.min(i.pvMax, i.pvActual + Math.max(0, Math.floor(n))) }));
+  return fijarInstancia(e, id, (i) => (sinCuracion(i) || (!i.forma && noSeCura(plantillaDe(e, i)?.habilidades)) ? i : { ...i, pvActual: Math.min(i.pvMax, i.pvActual + Math.max(0, Math.floor(n))) }));
 }
 
 /** PV temporales a cualquier actor [5e: no se suman, se quedan los nuevos]. */
 export function fijarPvTemporalesActor(e: Estado, id: string, n: number): Estado {
   if (e.personajes.some((p) => p.id === id)) return fijarPvTemporales(e, id, n);
   if (!instancia(e, id)) throw sinActor();
-  const temp = Math.max(0, Math.floor(n || 0));
+  const temp = noSeCura(rasgosDe(e, id)) ? 0 : Math.max(0, Math.floor(n || 0));
   return fijarInstancia(e, id, (i) => { const { pvTemporales: _t, ...resto } = i; return temp ? { ...resto, pvTemporales: temp } : resto; });
 }
 

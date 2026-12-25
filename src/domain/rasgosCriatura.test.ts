@@ -6,7 +6,11 @@ import companeros from '../data/criaturas/companeros.json';
 import conjuradas from '../data/criaturas/conjuradas.json';
 import manual from '../data/criaturas/manual.json';
 import { aplicarAccion } from './acciones';
-import { actorDe, danarActor, instancia, rasgosDe } from './actor';
+import { actorDe, curarActor, danarActor, fijarPvTemporalesActor, instancia, rasgosDe } from './actor';
+import { prepararAtaqueCriatura } from './ataqueCriatura';
+import { pendientesPorTurno } from './porTurno';
+import { ventajaContraCondicion } from './resistenciaMagica';
+import { alCambiarTurno } from './turnos';
 import { aguantesPorTirar } from './aguante';
 import { aplicar } from './aplicar';
 import { contraObjetivo } from './apuntar';
@@ -14,7 +18,7 @@ import { heroe } from './heroePrueba';
 import { hoja } from './hoja';
 import { aplicarDanoConjuro, evasionDe, type PlanDano } from './lanzamiento';
 import { avisosOportunidad, rutaPor } from './movimiento';
-import { absorbido, auraVentaja, cdAguante, enManada, evitaMitad, modoPorRasgos, saleSinProvocar, sigueEnPie } from './rasgosCriatura';
+import { armasMagicas, noSeCura, pieFirme, sentidoAgudo, trasHerida, absorbido, auraVentaja, cdAguante, enManada, evitaMitad, modoPorRasgos, saleSinProvocar, sigueEnPie } from './rasgosCriatura';
 import { crearEntrada } from './registro';
 import { prepararSalvacion } from './salvaciones';
 import type { Criatura, Estado, HabilidadCriatura } from './tipos';
@@ -56,6 +60,11 @@ describe('el lector reconoce la frase en todos los que la llevan', () => {
     [/^(acid|fire|lightning) absorption$/i, 10, (h) => absorbido([h], [{ tipo: /^\w+/.exec(h.nombre!)![0].toLowerCase(), n: 10 }])],
     [/^undead fortitude$/i, 6, (h) => cdAguante([h], 7, {}) === 12],
     [/^relentless$/i, 3, (h) => sigueEnPie([h], 7, undefined)],
+    [/^fear of fire$|^aversion (?:of|to) fire$/i, 5, (h) => trasHerida([h], ['fuego'])[0]?.torpe],
+    [/^sure-footed$/i, 9, (h) => pieFirme([h])],
+    [/^magic weapons$/i, 15, (h) => armasMagicas([h])],
+    [/^keen /i, 80, (h) => sentidoAgudo([h])?.sentidos],
+    [/^swarm$/i, 20, (h) => noSeCura([h])],
     [/^aura of authority$/i, 2, (h) => auraVentaja([h])?.aSiMismo],
   ];
   it.each(casos)('%s', (nombre, minimo, lee) => {
@@ -171,4 +180,74 @@ it('Aura of Authority y Marshal Undead [2024]: a los suyos que estén dentro', (
   const m = mesa('2024', [{ de: 'Death Knight', x: 1 }, { de: 'Zombie', x: 4 }, { de: 'Wolf', x: 3 }]);
   expect(['a', 'b', 'c'].map((id) => !!prepararSalvacion(m, id, 'sab', 'x')!.valor.vent?.includes('Marshal Undead'))).toEqual([false, true, false]);
   expect(rasgosDe(m, 'pj')).toBeUndefined();
+});
+
+describe('en combate, lo que le deja un golpe', () => {
+  const pelea = (e: Estado, turno: string, turnoDesde: number, mas: object = {}): Estado => ({ ...e, encuentro: { activo: true, ronda: 1, turno, turnoDesde, orden: [{ id: 'a', iniciativa: 20, tipo: 'criatura' }, { id: 'pj', iniciativa: 10, tipo: 'personaje' }], ...mas } } as unknown as Estado);
+  const cura = (e: Estado) => pendientesPorTurno(e, 'a', e.encuentro?.turnoDesde).filter((x) => x.tipo === 'por-turno');
+  const alTurno = (e: Estado, turno: string, ahora: number) => alCambiarTurno(e, e.encuentro!, { turno, ronda: 1 }, ahora);
+
+  it.each(EDS)('[%s] el trol quemado no regenera en su próximo turno, y al siguiente sí', (ed) => {
+    // «If the troll takes acid or fire damage, this trait doesn't function at the start of the troll's next turn»
+    const e = pelea(mesa(ed, [{ de: 'Troll', x: 1, pv: 50 }]), 'pj', 1);
+    expect(cura(alTurno(e, 'a', 2))).toHaveLength(1);
+    expect(cura(alTurno(danarActor(e, 'a', 5, { tipo: 'cortante' }).estado, 'a', 2))).toHaveLength(1);
+    const quemado = alTurno(danarActor(e, 'a', 5, { tipo: 'fuego' }).estado, 'a', 2);
+    expect(cura(quemado)).toEqual([]);
+    expect(cura(alTurno(alTurno(quemado, 'pj', 3), 'a', 4))).toHaveLength(1);
+    // Quemado en su propio turno (una reacción): cuenta para el siguiente
+    const enElSuyo = danarActor(alTurno(e, 'a', 2), 'a', 5, { tipo: 'acido' }).estado;
+    expect(cura(alTurno(alTurno(enElSuyo, 'pj', 3), 'a', 4))).toEqual([]);
+  });
+  it('el trol regenera a 0 PV; el oni, que pide al menos 1, no', () => {
+    expect(cura(pelea(mesa('2014', [{ de: 'Troll', x: 1, pv: 0 }]), 'a', 1))).toHaveLength(1);
+    expect(cura(pelea(mesa('2014', [{ de: 'Oni', x: 1, pv: 0 }]), 'a', 1))).toEqual([]);
+  });
+  it.each(EDS)('[%s] el yeti abominable quemado ataca con desventaja hasta el final de su próximo turno', (ed) => {
+    const e = danarActor(pelea(mesa(ed, [{ de: 'Abominable Yeti', x: 1 }]), 'pj', 1), 'a', 5, { tipo: 'fuego' }).estado;
+    const h = e.bestiario![0].habilidades.find((x) => x.nombre === 'Claw' || x.nombre === 'Claws')!;
+    const ataque = (s: Estado) => { const r = prepararAtaqueCriatura(s, { instanciaId: 'a', habilidadId: h.id, objetivos: ['pj'] }, () => 3); return r.ok && r.plan.tarjeta.tiradas[0].tirada.modo; };
+    const suyo = alTurno(e, 'a', 2);
+    expect(ataque(suyo)).toBe('desventaja');
+    expect(ataque(alTurno(alTurno(suyo, 'pj', 3), 'a', 4))).toBeUndefined();
+  });
+  it('un enjambre no se cura ni gana PV temporales', () => {
+    const e = mesa('2014', [{ de: 'Swarm of Rats', x: 1, pv: 10 }]);
+    expect(actorDe(curarActor(e, 'a', 8), 'a')).toMatchObject({ pvActual: 10 });
+    expect(actorDe(fijarPvTemporalesActor(e, 'a', 8), 'a')!.pvTemporales).toBe(0);
+  });
+  it('la cabra gigante, con ventaja si puede caer derribada', () => {
+    const e = mesa('2014', [{ de: 'Giant Goat', x: 1 }]);
+    expect(ventajaContraCondicion(e, 'a', ['derribado'])).toBe('Sure-Footed');
+    expect(ventajaContraCondicion(e, 'a', ['asustado'])).toBeUndefined();
+  });
+});
+
+describe('golpear por sorpresa', () => {
+  const pelea = (e: Estado, mas: object = {}, sorprendido = false): Estado => ({ ...e, encuentro: { activo: true, ronda: 1, turno: 'a', turnoDesde: 1, inicios: { a: 1 }, orden: [{ id: 'a', iniciativa: 20, tipo: 'criatura' }, { id: 'pj', iniciativa: 10, tipo: 'personaje', ...(sorprendido ? { sorprendido } : {}) }], ...mas } } as unknown as Estado);
+  it('[2014] el asesino: ventaja contra quien no ha tenido turno, y crítico si está sorprendido', () => {
+    const e = mesa('2014', [{ de: 'Assassin', x: 1 }]);
+    expect(ataca(pelea(e), 'a', 'pj')).toMatchObject({ vent: ['Assassinate'], autoCrit: false });
+    expect(ataca(pelea(e, {}, true), 'a', 'pj').autoCrit).toBe(true);
+    expect(ataca(pelea(e, { inicios: { a: 1, pj: 2 } }), 'a', 'pj').vent).toEqual([]);
+    expect(ataca(pelea(e, { ronda: 2 }), 'a', 'pj').vent).toEqual([]);
+    expect(ataca(e, 'a', 'pj').vent).toEqual([]);
+  });
+  it('[2014] doppelganger: Ambusher y 3d6 más, solo contra un sorprendido', () => {
+    const e = mesa('2014', [{ de: 'Doppelganger', x: 1 }]), h = e.bestiario![0].habilidades.find((x) => x.nombre === 'Slam')!;
+    const dano = (s: Estado) => { const r = prepararAtaqueCriatura(s, { instanciaId: 'a', habilidadId: h.id, objetivos: ['pj'] }, (c) => (c === 20 ? 19 : 3)); return r.ok ? r.plan.danos[0].n : 0; };
+    expect(ataca(pelea(e), 'a', 'pj').vent).toEqual([]);
+    expect(ataca(pelea(e, {}, true), 'a', 'pj').vent).toEqual(['Ambusher']);
+    expect(dano(pelea(e, {}, true)) - dano(pelea(e))).toBe(9);
+  });
+  it.each(EDS)('[%s] el pícaro asesino también', (ed) => {
+    const b = heroe(ed === '2024' ? 'clase:rogue-2024' : 'clase:rogue', 5, ed === '2024' ? 'subclase:rogue-assassin-2024' : 'subclase:rogue-assassin');
+    const e = mesa(ed, [{ de: 'Ogre', x: 1 }]);
+    const con: Estado = { ...e, personajes: [{ ...b.personajes[0], id: 'pj', condiciones: [], efectos: [] }] };
+    const s = pelea(con, { turno: 'pj', inicios: { pj: 1 }, orden: [{ id: 'pj', iniciativa: 20, tipo: 'personaje' }, { id: 'a', iniciativa: 10, tipo: 'criatura', sorprendido: true }] });
+    expect(ataca(s, 'pj', 'a').vent).toContain('Assassinate');
+    // [2014] «any hit you score against a creature that is surprised is a critical hit»; en 2024 ya no lo dice
+    expect(ataca(s, 'pj', 'a').autoCrit).toBe(ed === '2014');
+    expect(ataca({ ...s, encuentro: { ...s.encuentro!, inicios: { pj: 1, a: 2 } } }, 'pj', 'a').vent).toEqual([]);
+  });
 });

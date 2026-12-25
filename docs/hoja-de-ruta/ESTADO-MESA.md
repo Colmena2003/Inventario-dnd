@@ -62,6 +62,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   ya había entrado «dos pantallas»). La entrada de abajo, «Fuera la música», queda como historia.
   Se fusiona el 2026-12-25: la dueña primero pidió quitarla (PR 171) y luego se arrepintió; la novedad lleva id nuevo para salir la primera.
 
+- **2026-12-27, ronda 69 del repaso: más rasgos del bestiario y la sorpresa.** En `rasgosCriatura.ts`: `trasHerida` (Regeneration frenada y Fear
+  of Fire, como efecto de la criatura hasta el final de su próximo turno; lo pone `herir` en combate), `noSeCura` (enjambres), `pieFirme` (Sure-Footed),
+  `armasMagicas`, `sentidoAgudo` (Keen…, casilla en «Tirar por una criatura», sin marcar) y `porSorpresa` (Assassinate y Ambusher de 2014).
+  `sorpresaDe` (`apuntar.ts`) dice si el objetivo no ha tenido turno o está sorprendido, y vale también para el Assassinate del pícaro en las dos
+  ediciones. Surprise Attack suma su daño (`danosDeRasgo`). La regeneración que pide al menos 1 PV ya no se ofrece a 0. A mano: el agua bendita y el
+  sol del vampiro, Slippery, Axiomatic Mind. Sin SQL.
+
 - **2026-12-27, ronda 68 del repaso: lo que estalla al morir y las auras de las criaturas.** `domain/rafagaTexto.ts` lee el rasgo (Death
   Burst, Death Throes, Stench, Fire Aura, Fear Aura, Barbed Hide…: 69 en los JSON) y `comoAccion` lo convierte en una acción con área y salvación, que
   resuelve `ataqueCriatura.ts` con `rafaga: true` (no gasta nada). `domain/rafagas.ts`: a quién pilla, quién es inmune por haberla superado (se mira
