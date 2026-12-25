@@ -27,6 +27,7 @@ import type {
 import { useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEscape } from './Dialogos';
+import { useCerrarSinPerder } from './preguntar';
 import { CampoEdicion } from './Edicion';
 import { claseDe, NOMBRE_ICONO, UI, type ClaveIcono } from './iconos';
 import { Esquinas, fmtNum, Icono, IconoObjeto, Ranura } from './piezas';
@@ -94,7 +95,8 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
   const bolsaDestino = peticion.dentroDe ? estado.objetos.find((x) => x.id === peticion.dentroDe) : undefined;
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
-  useEscape(onCerrar);
+  const cerrar = useCerrarSinPerder(o, onCerrar);
+  useEscape(cerrar);
 
   const cambiar = useCallback((c: Partial<Objeto>) => { setError(null); setO((x) => (x ? { ...x, ...c } : x)); }, []);
 
@@ -144,7 +146,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
 
   return (
     <>
-      <div className="velo" onClick={onCerrar} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="ed-t" className="panel editor">
         <Esquinas />
         <header className="ed-cab">
@@ -154,7 +156,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
             {!editando && <button type="button" className="enlace" onClick={() => setO(null)}>Cambiar tipo</button>}
           </span>
           {o.creadoPor && <span className="ed-autor">Creado por {o.creadoPor}</span>}
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+          <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
         </header>
 
         <div className="ed-cuerpo">

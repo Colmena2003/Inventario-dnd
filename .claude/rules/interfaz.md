@@ -44,6 +44,7 @@ paths:
 - Menos clics: lo que tiene una sola opción se hace; la ventana se abre solo si hay algo que elegir; se recuerda la última
   elección. Nada de `alert`, `confirm` ni `prompt` del navegador: `await preguntar({ titulo, texto, confirmar, peligro })`
   (`ui/preguntar.tsx`), o un campo en la propia pantalla si hay que escribir algo. Lo vigila `src/estilos.test.ts`.
+  Un editor que solo guarda con su botón se cierra (Escape, cruz, velo) con `useCerrarSinPerder`, del mismo archivo.
 - Animación corta, que se pueda saltar, y respetando `prefers-reduced-motion`.
 - **Una pantalla nueva entera** pide antes su hoja en `diseno/` y el visto bueno de la dueña. Mejorar una que ya existe, no.
 - Míralo de verdad: `npx tsx scripts/captura.ts` (Cofre) y `npx tsx scripts/captura-barra.ts` (Mesa) dan una captura con la party de

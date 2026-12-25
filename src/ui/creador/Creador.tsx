@@ -32,7 +32,7 @@ import { crearPersonajeGuiado as crearGuiado } from '../../domain/creador';
 import { subirNivel as subirNivelMotor } from '../../domain/progresion';
 import { bajarNivel, rehacerNivel } from '../../domain/rehacerNivel';
 import { registrarMotorCreador } from '../../store/motorCreador';
-import { preguntar } from '../preguntar';
+import { preguntar, useCerrarSinPerder } from '../preguntar';
 
 // El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
 registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor, bajarNivel, rehacerNivel });
@@ -164,7 +164,9 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
   const [reinicios, setReinicios] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
-  useEscape(onCerrar);
+  // Con `destino` (un PNJ) no hay borrador guardado: cerrar lo perdería
+  const cerrar = useCerrarSinPerder(destino ? b : null, onCerrar);
+  useEscape(cerrar);
   useEffect(() => { let vivo = true; cargarCompendio().then((l) => { if (vivo) setLista(l); }).catch(() => {}); return () => { vivo = false; }; }, []);
   useEffect(() => { if (!destino) guardar(campana, b); }, [b, destino, campana]);
   const cambiar = (c: Partial<Borrador>) => { setError(null); setB((x) => ({ ...x, ...c })); };
@@ -209,7 +211,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
 
   return (
     <ConHomebrew suyas={b} cat={cat} onGuardar={guardarHomebrew}>
-      <div className="velo" onClick={onCerrar} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="cw-t" className="panel cw" style={{ '--rc': b.color } as CSSProperties}>
         <Esquinas />
         <header className="cw-cab">
@@ -235,7 +237,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
               <div className="cw-barra" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progreso"><span style={{ width: `${pct}%` }} /></div>
             </div>
           )}
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+          <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
         </header>
 
         {eligiendo && onAMano ? (

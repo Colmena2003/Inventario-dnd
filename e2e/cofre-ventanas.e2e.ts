@@ -50,3 +50,24 @@ test('el compendio pinta los objetos mágicos por tandas y al bajar del todo sal
   }).toPass();
   await expect(filas.last()).toBeInViewport();
 });
+
+test('un editor con algo escrito pregunta antes de cerrarse; sin tocar nada, se cierra', async ({ page }) => {
+  await entrarComoDm(page);
+  await page.getByRole('button', { name: 'Secciones del cofre' }).click();
+  await page.locator('.cajon-item', { hasText: 'Tiendas' }).click();
+  const nueva = page.getByRole('button', { name: 'Nueva tienda' }), editor = page.getByRole('dialog', { name: 'Crear tienda' });
+  const pregunta = page.getByRole('alertdialog', { name: '¿Cerrar sin guardar?' });
+  await nueva.click();
+  await expect(editor).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(editor).toBeHidden();
+  await nueva.click();
+  await editor.getByLabel('Nombre de la tienda').fill('La forja');
+  await page.keyboard.press('Escape');
+  await expect(pregunta).toBeVisible();
+  await pregunta.getByRole('button', { name: 'Seguir editando' }).click();
+  await expect(editor.getByLabel('Nombre de la tienda')).toHaveValue('La forja');
+  await editor.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await pregunta.getByRole('button', { name: 'Cerrar sin guardar' }).click();
+  await expect(editor).toBeHidden();
+});

@@ -440,6 +440,7 @@
 
 /* ── Reglas de la mesa (M-1f; diseno/Tablero.dc.html §3): asistente y Ajustes ── */
 .rm { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .rm { grid-template-columns: minmax(0, 1fr); } }
 .rm-regla { margin: 0; padding: 12px 14px; border: 1px solid #4a3c26; background: #0e0a06; min-width: 0; }
 .rm-regla legend { padding: 0 6px; font: 600 15px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
 .rm-q { margin: 0 0 8px !important; text-align: left !important; font: 14px var(--f-datos) !important; color: var(--t-d8ccb3) !important; }

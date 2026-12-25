@@ -47,6 +47,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 10 (Cofre).** Los editores que solo guardan con su botón (personaje, objeto, conjuro,
+  conocido o PNJ, tienda y el creador cuando es de un PNJ) preguntan antes de cerrarse con cambios: `useCerrarSinPerder`
+  (`ui/preguntar.tsx`). Un editor nuevo de ese tipo lo usa también. «Cancelar» no pregunta. Reglas de la mesa en una columna en
+  el móvil; título del editor de tiendas fijo, con la cruz fuera de la lista. Mirados sin fallos: entrada, espectador, Mesa en
+  móvil, Ataque múltiple de un dragón de 2014 y exportar el grupo en texto. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 9 (Cofre y Mesa).** El aviso flotante sube con la tarjeta de lo pendiente cuando se
   apunta un conjuro (`monedas.css`, `.lz-tira`); la casilla de un conjuro ya no dice su nivel dos veces al lector de pantalla;
   textos al día en Configuración y en Herramientas. Mirados sin fallos: Ajustes entero, taller homebrew, bestiario, criaturas,
