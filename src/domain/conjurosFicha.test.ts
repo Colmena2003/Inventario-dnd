@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import clases from '../data/compendio/clases.json';
+import razas from '../data/compendio/razas.json';
 import hechizos from '../data/compendio/hechizos.json';
 import { rasgoDeEntrada, type EntradaCompendio } from './compendio';
-import { aprenderConjuros } from './conjuros';
+import { aprenderConjuros, opcionesDe } from './conjuros';
+import { rasgosDeConjuros } from './conjurosOtorgados';
+import { conConjurosDeSubclase } from './conjurosSubclase';
 import { conjurosEnFicha, planesDeFicha, rasgosDeConjurosNuevos, salenPreparados } from './conjurosFicha';
 import { estadoVacio } from './objetos';
-import { catalogoDe } from './progresion';
+import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel } from './progresion';
+import { magiaDeNivel, motivoAprender } from './magiaNivel';
 import type { HabilidadPj, Personaje } from './tipos';
 
 const todo = [...(clases as unknown as EntradaCompendio[]), ...(hechizos as unknown as EntradaCompendio[])];
@@ -90,5 +94,46 @@ describe('elegir conjuros desde la ficha', () => {
     const aMano: HabilidadPj = { id: 'a', nombre: 'bless', tipo: 'conjuro', conjuro: { nivel: 1 } as HabilidadPj['conjuro'] };
     const [plan] = planesDeFicha(cat24, pj({ clases: [{ clase: 'Clérigo', nivel: 1 }], habilidades: [aMano] }));
     expect(plan.ids).toEqual([conjuro(cat24, 'Bless').id]);
+  });
+});
+
+// Drow Magic (2014): «you can cast the faerie fire spell once with this trait and regain the ability to do so when you finish a
+// long rest». No deja gastar espacios: si la clase o la subclase también lo dan, es otro. En 2024: «You can also cast the spell using any spell slots».
+describe('el conjuro que la raza da una vez al día no quita el de la clase', () => {
+  const deRaza = (cat: typeof cat14, id: string, nivel: number) => rasgosDeConjuros((razas as unknown as Parameters<typeof rasgosDeConjuros>[0][]).find((r) => r.id === id)!, undefined, nivel, cat.conjuros, ids());
+  const conEspacios = (p: Personaje, nombre: string) => p.habilidades!.filter((h) => h.nombre === nombre && opcionesDe(p, h).some((o) => !o.innato && !o.gratis && !o.ritual));
+
+  it('2014: el tiefling Oathbreaker lanza Darkness con espacios, y conserva el de su raza', () => {
+    const s = sub(cat14, 'clase:paladin', /Oathbreaker/), base = pj({ clases: [{ clase: 'Paladín', nivel: 5, subclase: s.nombre, subclaseId: s.id }], habilidades: deRaza(cat14, 'raza:asmodeus-tiefling', 5) });
+    const p = conConjurosDeSubclase(cat14, base, ids());
+    expect(p.habilidades!.filter((h) => h.nombre === 'Darkness')).toHaveLength(2);
+    expect(conEspacios(p, 'Darkness')).toMatchObject([{ origen: s.id, preparado: true }]);
+    expect(p.habilidades!.find((h) => h.nombre === 'Darkness' && h.conjuro!.innato)).toMatchObject({ usosMax: 1 });
+    // Repetirlo no pone otro
+    expect(conConjurosDeSubclase(cat14, p, ids())).toBe(p);
+  });
+
+  it('2014: el drow druida aprende Faerie Fire desde la ficha, y solo una vez', () => {
+    const p = pj({ clases: [{ clase: 'Druida', nivel: 5 }], habilidades: deRaza(cat14, 'raza:lolth-sworn-drow', 5) }), x = conjuro(cat14, 'Faerie Fire');
+    expect(conjurosEnFicha(cat14, p).has(x.id)).toBe(false);
+    const e = aprenderConjuros({ ...estadoVacio(), personajes: [p] }, 'pj', rasgosDeConjurosNuevos(cat14, p, [x.id], () => true, () => 'nuevo'), []);
+    expect(conEspacios(e.personajes[0], 'Faerie Fire')).toHaveLength(1);
+    expect(() => aprenderConjuros(e, 'pj', [rasgoDeEntrada(x, 'otro')], [])).toThrow('No hay cambios');
+  });
+
+  it('2014: también al subir de nivel', () => {
+    const clase = cat14.clases.find((c) => c.id === 'clase:bard')!, x = conjuro(cat14, 'Faerie Fire');
+    const p = pj({ clases: [{ clase: 'Bardo', nivel: 4, subclase: 'College of Lore', subclaseId: sub(cat14, 'clase:bard', /Lore/).id }], habilidades: deRaza(cat14, 'raza:lolth-sworn-drow', 5), fue: 10, des: 10, con: 10, int: 10, sab: 10, car: 16 } as Partial<Personaje>);
+    const g = gananciaDeNivel(clase, 5, p), d = { conjuros: [x.id] };
+    expect(motivoAprender(magiaDeNivel(cat14, g, p, {}), x)).toBeNull();
+    expect(faltaEnNivel(cat14, g, d, p)).toEqual([]);
+    expect(conEspacios(aplicarNivel(p, cat14, clase, 5, d, ids()), 'Faerie Fire')).toHaveLength(1);
+  });
+
+  it('2024: el del linaje ya se lanza con espacios, así que no se repite', () => {
+    const drow = (razas as { id: string; nombre: string; version: string }[]).find((r) => r.version === '2024' && /drow/i.test(r.nombre))!;
+    const p = pj({ clases: [{ clase: 'Druida', nivel: 5 }], habilidades: deRaza(cat24, drow.id, 5) }), x = conjuro(cat24, 'Faerie Fire');
+    expect(conEspacios(p, 'Faerie Fire')).toHaveLength(1);
+    expect(conjurosEnFicha(cat24, p).has(x.id)).toBe(true);
   });
 });

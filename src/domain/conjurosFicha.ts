@@ -6,6 +6,7 @@
 
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import type { PasoDeNivel, RecorridoClase } from './creador';
+import { vaAparte } from './conjuros';
 import type { Catalogo } from './progresion';
 import { gananciaDeNivel, nivelMaxConjuro } from './progresion';
 import { conjurosElegibles, planDeConjuros, type PlanConjuros } from './seleccionConjuros';
@@ -20,9 +21,9 @@ export function entradaDeConjuro(cat: Pick<Catalogo, 'conjuros'>, h: Pick<Habili
   return cat.conjuros.find((x) => x.id === h.compendioId) ?? cat.conjuros.find((x) => normal(x.nombre) === normal(h.nombre));
 }
 
-/** Los ids del compendio de todos los conjuros que ya están en la ficha, vengan de donde vengan. */
+/** Los ids del compendio de los conjuros que ya están en la ficha, vengan de donde vengan, menos los que solo se lanzan sin espacios (`vaAparte`). */
 export function conjurosEnFicha(cat: Pick<Catalogo, 'conjuros'>, p: Pick<Personaje, 'habilidades'>): Set<string> {
-  return new Set((p.habilidades ?? []).filter(esDeConjuro).map((h) => entradaDeConjuro(cat, h)?.id).filter((id): id is string => !!id));
+  return new Set((p.habilidades ?? []).filter((h) => esDeConjuro(h) && !vaAparte(h)).map((h) => entradaDeConjuro(cat, h)?.id).filter((id): id is string => !!id));
 }
 
 /** El recorrido de una clase del personaje hasta su nivel actual, con lo que da cada nivel (solo cuenta lo de conjuros y la subclase). */

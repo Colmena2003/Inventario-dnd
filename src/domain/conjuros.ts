@@ -255,7 +255,7 @@ export function aprenderConjuros(e: Estado, personajeId: string, anadir: Habilid
   const fuera = new Set(quitar);
   const antes = p.habilidades ?? [];
   const quedan = antes.filter((h) => !fuera.has(h.id) || !esDeConjuro(h));
-  const tiene = new Set(quedan.map((h) => h.compendioId).filter(Boolean));
+  const tiene = new Set(quedan.filter((h) => !vaAparte(h)).map((h) => h.compendioId).filter(Boolean));
   const nuevos = anadir.filter((h, i) => !h.compendioId || (!tiene.has(h.compendioId) && anadir.findIndex((y) => y.compendioId === h.compendioId) === i));
   if (!nuevos.length && quedan.length === antes.length) throw new Error('No hay cambios en los conjuros');
   return fijar(e, personajeId, (x) => ({ ...x, habilidades: [...quedan, ...nuevos] }));
@@ -302,6 +302,12 @@ const PREPARADO_2014 = /^(cl[eé]rig|druid|art[ií]fic)/i;
  */
 const soloRitual = (h: Partial<Pick<HabilidadPj, 'origen' | 'conjuro'>>) =>
   !!h.conjuro?.soloRitual || /^(?:dote:ritual-caster$|dote:strixhaven-mascot|opcion:book-of-ancient-secrets)/.test(h.origen ?? '');
+
+/**
+ * Ese conjuro no se lanza con espacios: el que da la raza, una dote o un rasgo una vez al día (el Darkness del tiefling de 2014) o
+ * solo como ritual. Aprenderlo con la clase, o que lo dé la subclase, no es repetirlo: va aparte, y ese sí gasta espacios.
+ */
+export const vaAparte = (h: Pick<HabilidadPj, 'origen' | 'conjuro'>) => !!h.origen && !!h.conjuro?.nivel && (!!h.conjuro.innato || soloRitual(h));
 
 /**
  * ¿Puede lanzarlo como ritual? [2014] Solo con Ritual Casting: el mago desde su libro y el bardo los que conoce; clérigo,

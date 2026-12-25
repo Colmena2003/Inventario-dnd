@@ -11,7 +11,7 @@ import { conjurosDeRasgos, esDeSavant } from './conjurosRasgo';
 import { conPlanos } from './planesArtifice';
 import { conMejorasDeft, segunVariante } from './variantesTasha';
 import { cambiosDeNivel, carDeDote, claveDe, rasgosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
-import { preparadosMax } from './conjuros';
+import { preparadosMax, vaAparte } from './conjuros';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { conEleccionDeOrigen, soloLoDeSuNivel } from './elegirRaza';
@@ -385,7 +385,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
   if (g.conjuros) {
     const ids = d.conjuros ?? [];
     const elegidos = ids.map((id) => cat.conjuros.find((x) => x.id === id));
-    const tiene = new Set((p?.habilidades ?? []).map((h) => h.compendioId));
+    const tiene = new Set((p?.habilidades ?? []).filter((h) => !vaAparte(h)).map((h) => h.compendioId));
     if (elegidos.some((x) => !x) || new Set(ids).size !== ids.length) falta.push('Hay un conjuro repetido o que no es de esta edición');
     else if (ids.some((id) => tiene.has(id))) falta.push('Uno de esos conjuros ya está en la ficha');
     else {

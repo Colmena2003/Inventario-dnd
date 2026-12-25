@@ -7,7 +7,7 @@
 
 import { cambiosDeNivel, claveDe, saleDe, type CambioPosible } from './cambiosNivel';
 import type { EntradaConjuro } from './compendio';
-import { esConjuro } from './conjuros';
+import { esConjuro, vaAparte } from './conjuros';
 import { cumpleFiltro, type ConConjuros } from './conjurosOtorgados';
 import { conjuroPorNombre } from './conjurosSubclase';
 import { nivelMaxTercio } from './lanzadoresTercio';
@@ -106,7 +106,7 @@ export function magiaDeNivel(cat: Catalogo, g: Ganancia, p: Personaje, d: Decisi
   const gc = g.conjuros;
   const cambios = cambiosDeNivel(cat, g, p), deConjuro = cambios.filter(esCambioDeConjuro);
   const habs = (p.habilidades ?? []).filter(esConjuro);
-  const enFicha = new Set(habs.map((h) => fichaDe(cat, h)?.id));
+  const enFicha = new Set(habs.filter((h) => !vaAparte(h)).map((h) => fichaDe(cat, h)?.id));
   const da = conjurosDados(cat, g, p, d);
   const dados = new Set(da.map((x) => x.id));
   const enOtroPaso = new Set(g.conjurosRasgo.filter((x) => !vaConLosConjuros(x) && !delLibro(x)).flatMap((x) => Object.values(d.conjurosRasgo?.[x.id]?.elegidos ?? {}).flat()));
@@ -153,7 +153,8 @@ export function magiaDeNivel(cat: Catalogo, g: Ganancia, p: Personaje, d: Decisi
 
   // De los que comparten grupo solo se hace uno, también con una invocación o una metamagia de «Cambiar algo»
   const ocupados = new Map(cambios.filter((c) => c.grupo && d.cambios?.[c.id]).map((c) => [c.grupo!, c]));
-  const tiene = habs.map((h): ConjuroPropio => {
+  // El que la raza da una vez al día se puede aprender también con la clase: aquí cuenta como nuevo
+  const tiene = habs.filter((h) => !vaAparte(h) || !lista.includes(fichaDe(cat, h)!)).map((h): ConjuroPropio => {
     const cambio = deConjuro.find((c) => c.salen.some((s) => s.h.id === h.id));
     const otro = cambio?.grupo ? ocupados.get(cambio.grupo) : undefined;
     const motivo = cambio?.salen.find((s) => s.h.id === h.id)?.motivo ?? (otro && otro !== cambio ? `Este nivel deja un solo cambio de este tipo, y ya has elegido «${otro.titulo}»` : undefined);
@@ -178,7 +179,7 @@ const delLibro = (x: Pick<ConConjuros, 'id'>) => /:(spell-mastery|signature-spel
 
 /** Qué conviene saber de un conjuro al elegirlo para un rasgo de este nivel: si ya lo tiene o si no está en su libro. */
 export function marcaDeRasgo(cat: Catalogo, x: ConConjuros, s: EntradaConjuro, p: Personaje, d: DecisionesNivel): { bloqueado?: string; aviso?: string; extra?: string } {
-  const tiene = (p.habilidades ?? []).some((h) => esConjuro(h) && fichaDe(cat, h)?.id === s.id), ahora = !!d.conjuros?.includes(s.id) || Object.values(d.cambios ?? {}).some((c) => c.conjuro === s.id);
+  const tiene = (p.habilidades ?? []).some((h) => esConjuro(h) && !vaAparte(h) && fichaDe(cat, h)?.id === s.id), ahora = !!d.conjuros?.includes(s.id) || Object.values(d.cambios ?? {}).some((c) => c.conjuro === s.id);
   if (!delLibro(x)) return tiene ? { bloqueado: 'Ya lo tienes' } : ahora ? { bloqueado: 'Lo aprendes en el paso Conjuros' } : {};
   // [5.5e] Spell Mastery: «that have a casting time of an action»; en 2014 vale cualquiera
   if (cat.edicion === '2024' && x.id.endsWith(':spell-mastery') && !/^Acción(?! adicional)/.test(s.coste)) return { bloqueado: 'Tiene que lanzarse con una acción' };
