@@ -56,9 +56,12 @@ import type {
   FormaDeConjuro, SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro, AreaEnMapa, SalvacionTirada, GolpeObjetivo, Caracteristica,
 } from './tipos';
 import { alcanceDe } from './alcances';
+import { objetivosDeRasgo } from './mejorasDeRasgo';
 import { salvacionRepetida } from './condicionesConjuro';
 import { accionesDe, montarAcciones } from './accionesActivas';
 import { botonesInvocada, invocadaDe, traeCriaturas } from './invocaciones';
+import { nivelEfectivo, subeNivel } from './nivelEfectivo';
+import { acabarConjuroEn, conjurosSobre, maldicionesDe, noGastaSiFalla, pruebaDeConjuro } from './disipar';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon, type GolpeArea, type Rayo, type ReglaConjuro } from './efectosConjuro';
 import { condicionDe, efectosCondiciones, reglaDe } from './condiciones';
 import { conDuracionDeEspacio } from './espacioMayor';
@@ -119,6 +122,9 @@ const ponerElegido = (s: string, elegido: string | undefined) => (elegido ? s : 
 /** Lo que se puede elegir contra enemigos: con varios haces, tantos como haces («you can direct the beams at the same target or at different ones»). */
 export const maximoObjetivos = (h: ConTiradas, nivelEspacio: number, nivelPersonaje: number): number =>
   (objetivosDe(h).tipo === 'enemigo' ? Math.max(objetivosPermitidos(h, nivelEspacio), ataquesDe(h.conjuro, nivelEspacio, nivelPersonaje)) : objetivosPermitidos(h, nivelEspacio));
+
+/** Con lo que dejen sus rasgos (Reaper, Moon Fire…): uno más en los de un solo objetivo. */
+const conObjetivosDeRasgo = (e: Estado, p: Personaje, h: HabilidadPj, maximo: number): number => maximo + objetivosDeRasgo(p, edicionPj(e, p), h, maximo);
 
 /** Proyectil mágico: «you can direct them to hit one creature or several». Los demás que reparten tiran un ataque por cada uno. */
 const sonDardos = (h: ConTiradas & Pick<HabilidadPj, 'descripcion'>) => !!h.conjuro?.porNivel && /direct them to hit one creature or several/i.test(h.descripcion ?? '');
@@ -296,7 +302,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivel
   const ef = c ? efectoLanzado(c, { id: 'vista', nombre: h.nombre, nivelEspacio, elegido, generar: null }) : null;
   const termina = c?.concentracion ? concentracionDe(e, p.id) : null;
   return {
-    tipo: tipoDe(h), objetivos: objetivosDe(h), maximo: maximoObjetivos(h, nivelEspacio, nivelPj), lineas,
+    tipo: tipoDe(h), objetivos: objetivosDe(h), maximo: conObjetivosDeRasgo(e, p, h, maximoObjetivos(h, nivelEspacio, nivelPj)), lineas,
     ...(ef?.modificadores.length ? { efecto: resumenEfecto(ef) } : {}), ...(termina ? { termina } : {}), ...(pasivas.length ? { pasivas } : {}),
   };
 }
@@ -384,6 +390,10 @@ export interface PlanLanzamiento {
   ritual?: boolean;
   gratis?: boolean;
   dote?: PagoDote;
+  /** El efecto que le sube el nivel y se gasta al lanzarlo (nivelEfectivo.ts). */
+  subeNivel?: string;
+  /** Los conjuros y maldiciones que acaba en cada uno (Dispel Magic, Remove Curse: disipar.ts). */
+  disipa?: { personajeId: string; lanzamientoId?: string; efectoId?: string }[];
   /** El nivel del espacio que recupera al lanzarlo (Expert Divination: adivino.ts). */
   recupera?: number;
   /** Los dados de golpe con los que se cura (Arcane Vigor: dadosVitales.ts). */
@@ -455,7 +465,8 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   const o = objetivosDe(h);
   // Gemelo: [2014] un objetivo más; [2024] el nivel efectivo sube 1, y con él los objetivos (Bless a nivel 1, como a nivel 2)
   const gemelo = !!el.metamagia?.includes('gemelo'), ed = edicionPj(e, p);
-  const max = gemelo && ed === '2024' ? maximoObjetivos(h, el.nivel + 1, nivelTotal(p)) : maximoObjetivos(h, el.nivel, nivelTotal(p)) + (gemelo ? 1 : 0);
+  const cuenta = nivelEfectivo(p, h, el.nivel, !el.ritual && !el.gratis && !el.dote);
+  const max = gemelo && ed === '2024' ? maximoObjetivos(h, cuenta + 1, nivelTotal(p)) : conObjetivosDeRasgo(e, p, h, maximoObjetivos(h, cuenta, nivelTotal(p))) + (gemelo ? 1 : 0);
   const otros = el.criaturas ?? [];
   if (o.tipo === 'aliado') {
     const n = el.objetivos.length + otros.length;
@@ -538,7 +549,9 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const mm = meta.r;
   const h = conTrucoPotente(p, mm.hechizo);
   const c = h.conjuro!;
-  const nivel = c.nivel ? el.nivel : 0;
+  // Split Enchantment y Empowered Transmutation (2024): cuenta como uno más, y el espacio es el mismo (nivelEfectivo.ts)
+  const sube = c.nivel && !activa ? subeNivel(p, h, el.nivel, !el.ritual && !el.gratis && !el.dote) : null;
+  const nivel = c.nivel ? el.nivel + (sube ? 1 : 0) : 0;
   /** Cuántos de la party quedan por cuidar (Hechizo cuidadoso). */
   let cuidar = mm.cuidados;
   /** Quién le protege a él, y si así no recibe daño cuando superar es la mitad. */
@@ -570,7 +583,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const icono = h.iconoUrl ? { iconoUrl: h.iconoUrl } : {};
 
   const plan: PlanLanzamiento = {
-    id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel, ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), ...(el.gratis ? { gratis: true } : {}), ...(el.dote ? { dote: el.dote } : {}), concentracion: !!c.concentracion,
+    id: lanzamientoId, lanzadorId: p.id, habilidadId: h.id, nombre: h.nombre, nivel: c.nivel ? el.nivel : 0, ...(sube ? { subeNivel: sube.efectoId } : {}), ...(el.pacto ? { pacto: true } : {}), ...(el.ritual ? { ritual: true } : {}), ...(el.gratis ? { gratis: true } : {}), ...(el.dote ? { dote: el.dote } : {}), concentracion: !!c.concentracion,
     curas: [], temporales: [], efectos: [], quitar: [], dados: [], ataques: [], tarjeta: null, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), texto: '',
     ...(mm.uso ? { metamagia: { uso: mm.uso, ...(mm.acelerado ? { acelerado: true as const } : {}), ...(mm.gratis ? { gratis: true as const } : {}) } } : {}),
   };
@@ -592,7 +605,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const nAtaques = Math.max(ataquesDe(c, nivel, nivelPj), mm.gemelo ? otros.length : 0);
   const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido)).map((t) => ({ ...t, formula: herido(t.formula) })), nAtaques);
   const tiradas = conPasivas.tiradas;
-  const pasivas = [...mm.notas, ...conPasivas.notas, ...(espera ? [`Al ponerlo no pasa nada: le toca a quien entre o ${tocaAlAcabar(h.descripcion) ? 'acabe' : 'empiece'} su turno dentro`] : [])];
+  const pasivas = [...(sube ? [`${sube.nombre}: cuenta como de nivel ${nivel}`] : []), ...mm.notas, ...conPasivas.notas, ...(espera ? [`Al ponerlo no pasa nada: le toca a quien entre o ${tocaAlAcabar(h.descripcion) ? 'acabe' : 'empiece'} su turno dentro`] : [])];
   const vuelve = gastaEspacio ? espacioDeAdivino(p, c, nivel) : null;
   const vitales = gastoVital(p, c, nivel);
   if (vitales.length) plan.dadosGolpe = vitales;
@@ -988,6 +1001,37 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     });
   }
 
+  // Dispel Magic y Remove Curse: lo que lleva encima cada uno (disipar.ts)
+  if (regla?.disipa) {
+    let acabados = 0;
+    const disipa: NonNullable<PlanLanzamiento['disipa']> = [];
+    for (const id of [...elegidos, ...otros]) {
+      if (regla.disipa === 'maldiciones') {
+        const suyas = maldicionesDe(e, id);
+        disipa.push(...suyas.map((ef) => ({ personajeId: id, ...(ef.lanzamientoId ? { lanzamientoId: ef.lanzamientoId } : { efectoId: ef.id }) })));
+        anotarCambio(id, suyas.length ? `Se acaba ${listaCon(suyas.map((ef) => ef.nombre))}` : 'No lleva ninguna maldición');
+        continue;
+      }
+      const lleva = conjurosSobre(e, id);
+      if (!lleva.length) anotarCambio(id, 'No lleva ningún conjuro');
+      for (const x of lleva) {
+        if (x.nivel === undefined) { anotarCambio(id, `${x.nombre}: no se sabe a qué nivel se lanzó; quítalo a mano si es de nivel ${Math.max(3, nivel)} o menos`); continue; }
+        let acaba = x.nivel <= Math.max(3, nivel);
+        if (!acaba) {
+          const cd = 10 + x.nivel, tirada = crearTirada({ ...quien, ...tiradaDeValor(pruebaDeConjuro(e, p, h), `${h.nombre} · ${x.nombre} (CD ${cd})`, { salvacion: true }) }, generar);
+          acaba = total(tirada) >= cd;
+          plan.dados.push(tirada);
+          tiradasTarjeta.push({ tipo: 'otra', etiqueta: `${x.nombre}, nivel ${x.nivel} (CD ${cd})`, tirada });
+        }
+        if (acaba) { acabados++; disipa.push({ personajeId: id, lanzamientoId: x.lanzamientoId }); }
+        anotarCambio(id, acaba ? `Se acaba ${x.nombre}` : `${x.nombre} sigue: no supera la prueba`);
+      }
+    }
+    if (!elegidos.length && !otros.length) pasivas.push('Sin nadie marcado: el conjuro de un área o de un objeto lo quita el Máster');
+    if (disipa.length) plan.disipa = disipa;
+    if (regla.disipa === 'conjuros' && gastaEspacio && !el.pacto && !acabados && elegidos.length + otros.length && noGastaSiFalla(e, p)) { plan.recupera = el.nivel; pasivas.push('Spell Breaker: no gasta el espacio'); }
+  }
+
   // Lo que quita: la primera condición que tenga y, si no, un nivel de agotamiento
   if (c.quita) {
     for (const id of elegidos) {
@@ -1186,7 +1230,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       ...(el.pacto ? { pacto: true } : {}), ...(h.coste ? { coste: h.coste } : {}), ...(c.concentracion ? { concentracion: true } : {}),
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(detalles.length ? { detalles } : {}),
       tiradas: tiradasTarjeta, objetivos: objetivosTarjeta,
-      ...(obj.tipo === 'enemigo' && !otros.length ? { enemigos: maximoObjetivos(h, nivel, nivelPj) } : {}),
+      ...(obj.tipo === 'enemigo' && !otros.length ? { enemigos: conObjetivosDeRasgo(e, p, h, maximoObjetivos(h, nivel, nivelPj)) } : {}),
       ...(dosPasos ? {} : pasoSalvacion),
       ...(vistaEfecto ? { efecto: resumenEfecto(vistaEfecto) } : {}),
       ...(pendientes.length ? { pendiente: pendientes.join(' · ') } : {}),
@@ -1350,6 +1394,8 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   // [5e] Una concentración nueva acaba con la anterior, en todos sus objetivos
   if (plan.concentracion) r = terminarConcentracion(r, plan.lanzadorId);
 
+  if (plan.subeNivel) r = quitarEfecto(r, plan.lanzadorId, plan.subeNivel);
+  for (const x of plan.disipa ?? []) r = x.lanzamientoId ? acabarConjuroEn(r, x.personajeId, x.lanzamientoId) : quitarEfecto(r, x.personajeId, x.efectoId!);
   for (const { personajeId, condicion, agotamiento } of plan.quitar) {
     r = conPj(r, personajeId, (p) => ({
       ...p,

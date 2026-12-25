@@ -28,7 +28,7 @@ import type { DetalleGolpe, ParteGolpe } from './ventanaRespuesta';
 
 export type IdProteccion =
   | 'espiritus' | 'intercepcion' | 'tentaculo' | 'campo-psi' | 'parada' | 'amortiguar' | 'umbral' | 'aura-guardian' | 'lealtad' | 'enganosas' | 'reprension'
-  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo' | 'chispa' | 'vinculo';
+  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo' | 'chispa' | 'vinculados' | 'vinculo';
 
 /** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. `normal`: le quita el crítico. `desvia`: va a otro. */
 type Hace = 'resta' | 'mitad' | 'resistencia' | 'asume' | 'guarda' | 'falla' | 'normal' | 'desvia';
@@ -118,6 +118,13 @@ const TABLA: Def[] = [
   { id: 'chispa', nombre: /^spellfire spark$/, a: 'mi', hace: 'resta', sinReaccion: true, resta: () => ({ dados: '1d4', fijo: 0 }), si: (_, d) => [...d.impacto, ...d.otro].some((x) => x.magico) },
   // [FToD] «When either you or the drake takes damage while you're within 30 feet of each other… resistance»: el golpe del draco, a mano
   { id: 'vinculo', nombre: /^perfected bond$/, a: 'mi', hace: 'resistencia', si: ({ p }) => conEfecto(p, /^drake companion$/) },
+  // [TCE] «When a creature affected by your Emboldening Bond is about to take damage, a second bonded creature within 30 feet… can use its reaction to teleport… takes all the damage instead»;
+  // 60 pies con Expansive Bond, y resistencia (a mano). Los demás vinculados, a mano: el rasgo es de quien los une
+  {
+    id: 'vinculados', nombre: /^protective bond$/, a: 'aliado', pies: 60, hace: 'asume', sinUso: true,
+    si: ({ e, p }, d) => conEfecto(p, /^vinculo alentador$/) && !!actorDe(e, d.actorId)?.efectos.some((x) => norm(x.nombre) === 'vinculo alentador')
+      && (piesActores(e, p.id, d.actorId) ?? 0) <= (p.habilidades?.some((h) => norm(h.nombre) === 'expansive bond') ? 60 : 30),
+  },
   { id: 'proyectada', nombre: /^projected ward$/, a: 'aliado', pies: 30, hace: 'guarda', si: ({ p }) => pvGuarda(p) > 0 },
   { id: 'ilusoria', nombre: /^illusory self$/, a: 'mi', hace: 'falla', ataque: true },
   // [TCE] «The chosen creature becomes the target of the attack, using the same roll»: a quien protege no le da; el otro, a mano

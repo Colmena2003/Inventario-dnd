@@ -63,6 +63,30 @@ const pv = (e: Estado, id: string) => (e.personajes.find((p) => p.id === id) ?? 
 const marca = (e: Estado, nombre: string): Estado => ({ ...e, instancias: e.instancias!.map((i) => (i.id === 'orco' ? { ...i, efectos: [{ id: 'm', nombre, lanzadorId: yo(e).id, duracion: { tipo: 'indefinida' }, modificadores: [] }] } : i)) });
 const dote = (version: string): HabilidadPj => { const x = (dotes as unknown as (HabilidadPj & { version: string })[]).find((y) => y.nombre === 'Mage Slayer' && y.version === version)!; return { ...x, id: 'ms', tipo: 'dote' }; };
 
+// [TCE] «When a creature affected by your Emboldening Bond is about to take damage, a second bonded creature within 30 feet of the
+// first can use its reaction to teleport … The second creature then takes all the damage instead»; con Expansive Bond, 60 pies
+describe('Protective Bond: recibe el daño por otro vinculado', () => {
+  const vinculo = { id: 'v', nombre: 'Vínculo alentador', modificadores: [], duracion: { tipo: 'indefinida' } } as never;
+  const unidos = (e: Estado): Estado => ({ ...e, personajes: e.personajes.map((p) => ({ ...p, efectos: [vinculo] })) });
+  const puede = (nivel: number, amigo: number, atados = true) => {
+    const e0 = mesa('cleric', nivel, 'cleric-peace-tce', {}, { amigo }), e = atados ? unidos(e0) : e0;
+    return { x: ataca(e, otro(e).id, dados(15)), e };
+  };
+  it('a 30 pies y los dos vinculados: el daño entero pasa al clérigo', () => {
+    const { x } = puede(6, 11), [pr] = de(x.e, x.d, 'vinculados');
+    expect(pr.hace).toBe('asume');
+    const r = resuelve(responde(x, pr));
+    expect(pv(r, otro(r).id)).toBe(100);
+    expect(pv(r, yo(r).id)).toBe(100 - recibe(x.d));
+  });
+  it('sin vínculo o a más de 30 pies, no; con Expansive Bond, hasta 60', () => {
+    const cuantas = (n: number, amigo: number, atados?: boolean) => { const { x } = puede(n, amigo, atados); return de(x.e, x.d, 'vinculados').length; };
+    expect(cuantas(6, 11, false)).toBe(0);
+    expect(cuantas(6, 20)).toBe(0);
+    expect(cuantas(17, 20)).toBe(1);
+  });
+});
+
 describe("Sentinel at Death's Door (2014): el crítico pasa a golpe normal", () => {
   const e = mesa('cleric', 6, 'cleric-grave-xge');
   it('quita los dados del crítico y gasta un uso', () => {

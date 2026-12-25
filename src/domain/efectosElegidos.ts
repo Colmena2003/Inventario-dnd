@@ -8,6 +8,7 @@ import { TODO_EL_DANO } from './actor';
 import { conjurosPuestos } from './conjurosPuestos';
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { IRA_DESTRUCTORA } from './pasivasDote';
+import { tiraEnTabla } from './mejorasDeRasgo';
 import { alMenos1, conSuma, efecto, ESTE_TURNO, estado, golpe, hastaTurno, invisible, marca, nota, temporales, tiempo } from './piezasRasgo';
 import { FURIA } from './reglas';
 import { norm } from './texto';
@@ -80,7 +81,7 @@ function magiaSalvaje(x: ContextoRasgo): Parche[] {
   });
   const repite = 'mientras dure tu Furia puedes repetirlo en cada turno con la acción adicional.';
   return [
-    { id: 'tirar', texto: 'Tirar en la tabla (d8)', lema: otra ? 'Con tu reacción: tira 1d8 y elige abajo lo que salga, en lugar de lo que tenías' : 'Al entrar en Furia: tira 1d8 y elige abajo lo que salga', objetivos: 'yo', dados: '1d8', tipoDados: 'otra', etiqueta: 'magia salvaje', ...mia, ...furia },
+    { id: 'tirar', texto: 'Tirar en la tabla (d8)', lema: otra ? 'Con tu reacción: tira 1d8 y elige abajo lo que salga, en lugar de lo que tenías' : 'Al entrar en Furia: tira 1d8 y elige abajo lo que salga', objetivos: 'yo', ...tiraEnTabla(x.p, 'd8'), etiqueta: 'magia salvaje', ...mia, ...furia },
     enemigo('zarcillos', '1 · Zarcillos de sombra', 'Los que elijas a 30 pies salvan CON o reciben 1d12 necrótico', { salvacion: salva('con', cd), varias: true, radio: 30, soloContrarios: true, dados: '1d12', tipoDados: 'dano', etiqueta: 'necrótico', pendiente: 'usa también «1 · PV temporales».', ...furia }),
     { ...temporales('1d12'), id: 'zarcillos-pv', texto: '1 · PV temporales', lema: 'Los zarcillos te dan 1d12 PV temporales', objetivos: 'yo', sinAccion: true, ...furia },
     { id: 'teletransporte', texto: '2 · Teletransporte', lema: 'Te teletransportas 30 pies', objetivos: 'yo', mueve: 30, sinAccion: true, pendiente: repite, ...furia },

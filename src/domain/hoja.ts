@@ -596,6 +596,9 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   };
 }
 
+/** Las de los modelos de la armadura arcana (decisiones.ts). */
+const ARMAS_ARMORER = new Set(['demoledor', 'pulso', 'lanzador']);
+
 /**
  * [5e] Las armas que dan los rasgos: siempre con competencia (cuentan como armas sencillas para quien las tiene) y
  * con la mejor característica de las que admiten (Fuerza si el rasgo no dice otra). Suman lo que sumen los ataques
@@ -608,8 +611,11 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     const dist = !!arma.distancia;
     // [2014] Vampiric Bite: «While you are missing half or more of your hit points, you have advantage on attack rolls you make with this bite»
     const conSed = h.edicion === '2014' && arma.id === 'mordisco' && norm(rasgo.nombre) === 'vampiric bite' && h.pvActual <= h.pvMax.total / 2;
-    const bono = conVentaja(conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !dist ? ['ataque:cac:fue' as const] : [])]), car), conSed ? 'Con la mitad de tus PV o menos' : undefined);
-    const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
+    // [2024] Improved Armorer: «a +1 bonus to attack and damage rolls made with the special weapon of your Arcane Armor model»
+    const arsenal = ARMAS_ARMORER.has(arma.id) && h.p.habilidades?.some((x) => norm(x.nombre) === 'improved armorer') ? 1 : 0;
+    const base = sumar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), 'Improved Armorer', arsenal);
+    const bono = conVentaja(conEstado(h, aplicar(base, h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !dist ? ['ataque:cac:fue' as const] : [])]), car), conSed ? 'Con la mitad de tus PV o menos' : undefined);
+    const danoMod = aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Improved Armorer', arsenal), h.mods, objetivosDano(dist, car));
     const n = danoMod.total;
     const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
     const efectos = [...(arma.efectos ?? []), ...golpesCaseros(h.p, h.mod, dist)];

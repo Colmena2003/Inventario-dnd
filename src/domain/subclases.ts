@@ -8,7 +8,7 @@ import { datosClase } from './catalogo';
 import { esRasgoDeOpcion } from './decisiones';
 import type { EntradaClase, RasgoClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
-import { DESCRIPCION_MAX } from './registro';
+import { DESCRIPCION_ANTES, DESCRIPCION_MAX } from './registro';
 import type { HabilidadPj, Personaje } from './tipos';
 
 export const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -79,12 +79,14 @@ export function conSubclasesAlDia(clases: EntradaClase[], edicion: Edicion, p: P
       if (!x) return h;
       const nueva = x.descripcion.slice(0, DESCRIPCION_MAX);
       const recortar = !!x.descripcion && !!h.descripcion && h.descripcion !== nueva && h.descripcion.startsWith(nueva);
+      // Los que se guardaron cortados (la tabla de Wild Magic Surge) se completan
+      const completar = h.descripcion?.length === DESCRIPCION_ANTES && nueva.length > DESCRIPCION_ANTES && nueva.startsWith(h.descripcion);
       const mecanicas = !h.mecanicas && x.mecanicas?.length;
       const modificadores = !h.modificadores?.length && x.modificadores?.length;
       const resistencia = !h.resistenciaVariable && x.resistenciaVariable;
-      if (!recortar && !mecanicas && !modificadores && !resistencia) return h;
+      if (!recortar && !completar && !mecanicas && !modificadores && !resistencia) return h;
       cambia = true;
-      return { ...h, ...(recortar ? { descripcion: nueva } : {}), ...(mecanicas ? { mecanicas: x.mecanicas } : {}), ...(modificadores ? { modificadores: x.modificadores } : {}), ...(resistencia ? { resistenciaVariable: x.resistenciaVariable } : {}) };
+      return { ...h, ...(recortar || completar ? { descripcion: nueva } : {}), ...(mecanicas ? { mecanicas: x.mecanicas } : {}), ...(modificadores ? { modificadores: x.modificadores } : {}), ...(resistencia ? { resistenciaVariable: x.resistenciaVariable } : {}) };
     });
     if (cambia) r = { ...r, habilidades };
     if (rasgosQueFaltan(r, sub, c.nivel).length) r = conSubclase(r, i, sub, ids);
