@@ -46,7 +46,7 @@ import { ventajaContraCondicion } from './resistenciaMagica';
 import { salvacionesPedidas } from './salvacionesPendientes';
 import { trasAtacar } from './trasGolpe';
 import { desvioDe, prepararDesvio } from './desviar';
-import { danosDe, estadosDe, golpesDe, type DetalleGolpe, type EsperaRespuesta, type EstadoGolpe } from './ventanaRespuesta';
+import { danosDe, esCritico, estadosDe, golpesDe, type DetalleGolpe, type EsperaRespuesta, type EstadoGolpe } from './ventanaRespuesta';
 import type {
   Caracteristica, Criatura, EntradaRegistro, Estado, GastoCriatura, GolpeObjetivo, HabilidadCriatura, Instancia, ObjetivoMod,
   ResultadoObjetivo, Tamano, TarjetaLanzamiento,
@@ -211,8 +211,8 @@ export interface PlanAtaqueCriatura {
   nombre: string;
   /** Todos los dados, para la mesa 3D, en orden. */
   dados: Tirada[];
-  /** Daño ya ajustado a las defensas de cada uno (puede haber varias líneas por actor). */
-  danos: { actorId: string; n: number }[];
+  /** Daño ya ajustado a las defensas de cada uno (puede haber varias líneas por actor); `critico`, si le ha llegado con un crítico. */
+  danos: { actorId: string; n: number; critico?: true }[];
   /** Estados que se ponen (a quien falla la salvación o recibe el impacto). */
   estados: EstadoGolpe[];
   curas: { actorId: string; n: number }[];
@@ -543,7 +543,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     const despues = Math.max(0, a.pvActual - Math.max(0, n - colchon(a)));
     const conc = cdPorDano(e, id, n - pvGuarda(a));
     golpes.push({ personajeId: id, nombre: nombreDe(e, id), n, pvAntes: a.pvActual, pvDespues: despues, pvMax: a.pvMax, ...(conc ? { concentracion: conc } : {}) });
-    if (n > 0) plan.danos.push({ actorId: id, n });
+    if (n > 0) plan.danos.push({ actorId: id, n, ...(plan.detalle.some((d) => d.actorId === id && esCritico(d)) ? { critico: true as const } : {}) });
   }
   // Una acción sin nada que resolver (un rugido, una orden): solo se anuncia y gasta lo suyo
   plan.tarjeta.objetivos = [...resultados.values()];
@@ -585,9 +585,9 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
 }
 
 /** Baja la vida, cura y pone los estados (el daño ya lleva contadas sus defensas: se aplica tal cual). */
-function aplicarResultado(e: Estado, instanciaId: string, danos: readonly { actorId: string; n: number }[], curas: readonly { actorId: string; n: number }[], estados: readonly EstadoGolpe[], desde: number): Estado {
+function aplicarResultado(e: Estado, instanciaId: string, danos: readonly { actorId: string; n: number; critico?: true }[], curas: readonly { actorId: string; n: number }[], estados: readonly EstadoGolpe[], desde: number): Estado {
   let r = e;
-  for (const { actorId, n } of danos) if (actorDe(r, actorId)) r = danarAjustado(r, actorId, n);
+  for (const { actorId, n, critico } of danos) if (actorDe(r, actorId)) r = danarAjustado(r, actorId, n, !!critico);
   for (const { actorId, n } of curas) if (actorDe(r, actorId)) r = curarActor(r, actorId, n);
   for (const { actorId, condicion, fuente, escapeCd } of estados) {
     if (actorDe(r, actorId)) r = cambiarCondicionesActor(r, actorId, { anadir: [condicion], detalle: { origen: instanciaId, fuente, desde, ...(escapeCd ? { escapeCd } : {}) } });

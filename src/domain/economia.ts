@@ -12,7 +12,8 @@ import { sinRasgosPropios } from './transformaciones';
 import { ataquesMultiplesForma } from './formaSalvaje';
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { efectosCondiciones, esquivaCon } from './condiciones';
-import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { edicionDe, edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { secuenciaRonda } from './iniciativa';
 import { esPocionOficial } from './pociones';
 import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
@@ -106,7 +107,24 @@ export function maximoRecurso(e: Estado, id: string, r: RecursoTurno): number {
     }
   }
   const extra = economiaDe(e, id).extra?.[r] ?? 0;
+  if (r === 'reaccion' && sorprendidoSinReaccion(e, id)) return 0;
   return Math.max(0, Math.min(RECURSO_MAX, Math.max(baseRecurso(e, id, r) + suma, fija) + extra));
+}
+
+/**
+ * [2014, PHB «Surprise»] «If you're surprised, you can't move or take an action on your first turn of the combat, and you
+ * can't take a reaction until that turn ends». En 2014 el sorprendido no actúa en la primera ronda (iniciativa.ts):
+ * hasta que su puesto pase, no reacciona. En 2024 la sorpresa solo da desventaja en la iniciativa. Va con la edición
+ * de la campaña (es de la mesa).
+ */
+export function sorprendidoSinReaccion(e: Estado, id: string): boolean {
+  const enc = e.encuentro;
+  if (!enc?.activo || enc.ronda !== 1 || edicionDe(e) !== '2014') return false;
+  const lista = secuenciaRonda(enc);
+  const suyo = lista.findIndex((p) => p.id === id);
+  if (suyo < 0 || !lista[suyo].sorprendido) return false;
+  const ahora = lista.findIndex((p) => p.id === enc.turno);
+  return ahora <= suyo;
 }
 
 export interface EstadoRecurso { max: number; gastadas: number; quedan: number }

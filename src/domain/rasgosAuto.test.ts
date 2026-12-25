@@ -452,7 +452,8 @@ describe('reacciones a los PV', () => {
     expect(pj(caido, otro.id).condiciones).toContain('inconsciente');
     expect(concentracionDe(caido, otro.id)).toBeNull();
     const curado = reaccionarPv(caido, cambiarPv(caido, otro.id, 3).estado);
-    expect(pj(curado, otro.id).condiciones).toEqual([]);
+    // Sigue en el suelo: 2014 «falls prone»; 2024 «When this condition ends, you remain Prone»
+    expect(pj(curado, otro.id).condiciones).toEqual(['Derribado']);
   });
 
   it('quitar a mano la condición a 0 PV no la vuelve a poner', () => {
@@ -510,10 +511,10 @@ describe('salvaciones de muerte', () => {
     expect(plan.nota).toContain('dos fallos');
   });
 
-  it('un 20 natural levanta a 1 PV, sin condición y sin salvaciones', () => {
+  it('un 20 natural levanta a 1 PV, consciente (aún derribado) y sin salvaciones', () => {
     const r = tirar(tirar(caido(), 5).estado, 20);
     expect(pj(r.estado, otro.id).pvActual).toBe(1);
-    expect(pj(r.estado, otro.id).condiciones).toEqual([]);
+    expect(pj(r.estado, otro.id).condiciones).toEqual(['Derribado']);
     expect(muerte(r.estado)).toBeUndefined();
     expect(r.plan.nota).toContain('1 PV');
   });
@@ -536,7 +537,7 @@ describe('salvaciones de muerte', () => {
     const e = tirar(tirar(caido(), 5).estado, 15).estado;
     const curado = reaccionarPv(e, cambiarPv(e, otro.id, 3).estado);
     expect(muerte(curado)).toBeUndefined();
-    expect(pj(curado, otro.id).condiciones).toEqual([]);
+    expect(pj(curado, otro.id).condiciones).toEqual(['Derribado']);
     const otraVez = reaccionarPv(curado, cambiarPv(curado, otro.id, -3).estado);
     expect(muerte(otraVez)).toBeUndefined();
   });

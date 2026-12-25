@@ -32,7 +32,7 @@ import { alertaSinVer, doteDe } from './pasivasDote';
 import { reglasMesaDe } from './reglasMesa';
 import { norm } from './texto';
 import { tipoDeActor, type TipoCriatura } from './tiposCriatura';
-import { veA } from './visionMesa';
+import { leVe, veA } from './visionMesa';
 import type { Estado } from './tipos';
 
 /** Media (+2), tres cuartos (+5) o total (no hay por dónde). */
@@ -165,7 +165,10 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   const ids = new Set(efectosCondiciones(a, edicionDeActor(e, objetivoId), a.inmuneCondiciones).activas);
   const nombre = (id: IdCondicion) => `${a.nombre}: ${defCondicion(id).nombre.toLowerCase()}`;
   for (const id of ['cegado', 'apresado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado'] as const) if (ids.has(id)) r.vent.push(nombre(id));
-  if (ids.has('derribado')) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
+  // Inconsciente también es estar en el suelo (su regla lo derriba), aunque nadie haya marcado Derribado a mano: a más
+  // de 5 pies, la ventaja de inconsciente y la desventaja de derribado se anulan
+  const ed = edicionDeActor(e, objetivoId);
+  if (ids.has('derribado') || [...ids].some((id) => reglaDe(id, ed).mecanica.derribado)) ((o.pies === undefined ? o.cac : o.pies <= 5) ? r.vent : r.desv).push(nombre('derribado'));
   // Una luz que lo perfila (Fuego feérico): ser invisible no le vale
   const perfilado = a.efectos.some((ef) => ef.contra?.sinInvisible);
   if (ids.has('invisible') && !perfilado) r.desv.push(nombre('invisible'));
@@ -318,10 +321,13 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
     const largo = alc.largo ?? alc.normal;
     if (pies > largo) motivoNo = `Está a ${pies} pies y ${arma} llega a ${largo}`;
     else if (pies > alc.normal && !tiro.lejos) { motivos.push(`a más de ${alc.normal} pies`); }
-    // [5e] Atacar a distancia con un enemigo que te ve a 5 pies (y puede actuar) es con desventaja
+    // [5e] Atacar a distancia con un enemigo que te ve a 5 pies (y puede actuar) es con desventaja: 2014 «within 5 feet
+    // of a hostile creature who can see you and who isn't incapacitated»; 2024 «within 5 feet of an enemy that can see you
+    // and that doesn't have the Incapacitated condition»
     if (!motivoNo) {
-      const pegado = fichasVivas(e, escenaId).some((f) => f.id !== fa.id && f.actorId !== objetivoId && hostiles(e, atacanteId, f.actorId) && enPie(e, f.actorId) && piesEntre(e, fa, f) <= 5)
-        || (hostiles(e, atacanteId, objetivoId) && enPie(e, objetivoId) && pies <= 5);
+      const teVe = (id: string) => leVe(e, id, atacanteId, { escenaId });
+      const pegado = fichasVivas(e, escenaId).some((f) => f.id !== fa.id && f.actorId !== objetivoId && hostiles(e, atacanteId, f.actorId) && enPie(e, f.actorId) && piesEntre(e, fa, f) <= 5 && teVe(f.actorId))
+        || (hostiles(e, atacanteId, objetivoId) && enPie(e, objetivoId) && pies <= 5 && teVe(objetivoId));
       if (pegado && !tiro.pegado) { motivos.push('con un enemigo a 5 pies'); }
     }
   } else {

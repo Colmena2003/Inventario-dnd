@@ -14,16 +14,25 @@ export const NOMBRE_AFILIACION: Record<Afiliacion, string> = {
 };
 
 /**
- * De qué lado está un actor. Los personajes son la party; una criatura, según la actitud de su plantilla del bestiario
- * («agresiva» → enemiga, «no agresiva» → aliada, «desconocida» o sin plantilla → neutral).
+ * De qué lado está un actor: la única definición de bando de la mesa (también la de `hostiles`, movimiento.ts). Los
+ * personajes son la party; lo que ha traído uno con un conjuro, aliado (salvo lo que ataca a todos: enemigo); una
+ * criatura, según la actitud de su plantilla del bestiario («agresiva» → enemiga, «no agresiva» → aliada,
+ * «desconocida» o sin plantilla → neutral).
  */
 export function afiliacionDe(e: Pick<Estado, 'personajes' | 'instancias' | 'bestiario'>, actorId: string): Afiliacion {
   if (e.personajes.some((p) => p.id === actorId)) return 'party';
   const i = (e.instancias ?? []).find((x) => x.id === actorId);
+  if (i?.invocada) return i.invocada.enemiga ? 'enemigo' : 'aliado';
   const c = i?.criaturaId ? (e.bestiario ?? []).find((x) => x.id === i.criaturaId) : undefined;
   if (!c) return 'neutral';
   return c.actitud === 'agresiva' ? 'enemigo' : c.actitud === 'no agresiva' ? 'aliado' : 'neutral';
 }
+
+/** Pelea del lado de la party: la party y sus aliados (los del Máster «no agresivos» y lo invocado por ellos). */
+export const delLadoDeLaParty = (e: Pick<Estado, 'personajes' | 'instancias' | 'bestiario'>, actorId: string) => {
+  const a = afiliacionDe(e, actorId);
+  return a === 'party' || a === 'aliado';
+};
 
 /** Límites de la iniciativa puesta a mano (los mismos que el menú «Poner a mano»). */
 export const INICIATIVA_MIN = -10;
