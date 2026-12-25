@@ -144,7 +144,7 @@ try {
       e.registro = [{ ...x, fecha: Date.now() + 5000, lanzamiento: { ...x.lanzamiento, ...(quienes.length ? { espera: { hasta: Date.now() + 60_000, quienes, respuestas: {}, atacanteId: 'lobo-1', detalle: r.plan.detalle, estados: [], curas: [] } } : {}) } }, ...(e.registro ?? [])] as never;
     }
     if (combate) {
-      e.encuentro = { activo: true, ronda: 1, turno: p.id, orden: [...(bicho ? [{ id: 'lobo-1', iniciativa: 25 }] : []), ...e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i }))] } as never;
+      e.encuentro = { activo: true, ronda: 1, turno: p.id, turnoDesde: 1, orden: [...(bicho ? [{ id: 'lobo-1', iniciativa: 25 }] : []), ...e.personajes.map((x, i) => ({ id: x.id, tipo: 'personaje', iniciativa: 20 - i }))] } as never;
       if (bicho) e.encuentro!.turno = 'lobo-1';
     }
     const cid = crearLocal(e);
@@ -211,6 +211,12 @@ try {
       await pagina.waitForTimeout(500);
       if (!hay('quieto')) { await pagina.mouse.click(en.x, en.y); await pagina.waitForTimeout(2500); }
     }
+    // Andar con las flechas, después de lanzar o usar algo: --anda "ArrowRight,ArrowRight"; y el botón de lo pendiente: --cobra "Tirar daño"
+    if (opcion('anda')) {
+      await pagina.locator('.mf').nth(pj).click();
+      for (const t of opcion('anda')!.split(',')) { await pagina.keyboard.press(t); await pagina.waitForTimeout(500); }
+    }
+    if (opcion('cobra')) { await pagina.locator('.mesa-tv-pend button', { hasText: opcion('cobra')! }).first().click({ timeout: 8000 }); await pagina.waitForTimeout(4000); }
     // Lo que deja hacer lo que se acaba de usar (Witch Bolt: Mantener el arco), sobre la misma ficha
     if (opcion('luego')) {
       await pagina.waitForTimeout(4500);

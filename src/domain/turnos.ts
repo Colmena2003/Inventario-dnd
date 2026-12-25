@@ -27,7 +27,7 @@ import { anotar } from './registro';
 import { tirarSalvacion } from './salvaciones';
 import { ventajaContraCondicion } from './resistenciaMagica';
 import { pendientesPorTurno, type PendientePorTurno } from './porTurno';
-import { areasAlEmpezarTurno, type AreaEnTurno } from './areasMesa';
+import { areasAlEmpezarTurno, areasPisadas, type AreaEnTurno } from './areasMesa';
 import { reglasMesaDe } from './reglasMesa';
 
 type Momento = 'inicio' | 'fin';
@@ -206,6 +206,7 @@ export function pendientesTurno(e: Estado): Pendiente[] {
     r.push(...pendientesPorTurno(e, id, enc.turnoDesde));
     // Las áreas que dejan los conjuros en el mapa y lo pillan al empezar su turno (areasMesa.ts)
     if (a && a.pvActual > 0) r.push(...areasAlEmpezarTurno(e, id, reglasMesaDe(e).plantillas, enc.turnoDesde).map((x) => ({ tipo: 'area' as const, ...x })));
+    r.push(...areasPisadas(e, reglasMesaDe(e).plantillas, enc.turnoDesde, id).map((x) => ({ tipo: 'area' as const, ...x })));
   }
   return r;
 }

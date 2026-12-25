@@ -317,6 +317,12 @@ export interface AreaEnMapa {
   dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' };
   /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024); con «entrar», solo a quien entra (abrojos). */
   cuando?: 'fin' | 'entrar';
+  /** Con «entrar»: los que ya estaban dentro al ponerla, que no han entrado. */
+  yaDentro?: string[];
+  /** También le toca a quien entra en ella, aunque salga en el mismo movimiento («enters the area for the first time on a turn»). */
+  cruzar?: true;
+  /** Su daño es por cada 5 pies que se anda dentro (Spike Growth): lo que se anda lo cuenta `pisadas.ts`. */
+  porPies?: true;
   /** Y además, lo de quien acaba su turno dentro, si es otra cosa (Hambre de Hadar: el ácido). */
   fin?: { salvacion?: { car: Caracteristica; cd: number }; dano: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' } };
   /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */

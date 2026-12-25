@@ -24,7 +24,7 @@ import { concentracionFirme } from '../../domain/pasivasNivel';
 import { autorDelDano, rompeConcentracion } from '../../domain/golpesDeClase';
 import { hoja, salvacionConcentracion } from '../../domain/hoja';
 import { bonosDeHoja, prepararDanoConjuro, prepararLanzamiento, prepararRepeticion, type EleccionLanzamiento } from '../../domain/lanzamiento';
-import { CLAVE_FIN, dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
+import { CLAVE_FIN, conPies, dentroDeArea, type AreaEnTurno, type Plantilla } from '../../domain/areasMesa';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { cambiarPv, estaMuerto } from '../../domain/personajes';
 import { prepararRasgo, type EleccionRasgo } from '../../domain/rasgosAuto';
@@ -598,7 +598,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (m) { avisarPermiso(m); return m; }
       if (!aplicar) return b.hacer(base, { avisar: true });
       const ef = actorDe(estado, x.lanzadorId)?.efectos.find((y) => y.id === x.efectoId);
-      const r = ef && prepararRepeticion(estado, ef, x.tabla && ef.area ? dentroDeArea(estado, x.actorId, ef.area, reglasMesaDe(estado).plantillas) : [x.actorId], undefined, x.clave.endsWith(CLAVE_FIN));
+      const r = ef && prepararRepeticion(estado, x.pies ? conPies(ef, x.pies) : ef, x.tabla && ef.area ? dentroDeArea(estado, x.actorId, ef.area, reglasMesaDe(estado).plantillas) : [x.actorId], undefined, x.clave.endsWith(CLAVE_FIN));
       if (!r) return 'Esa área ya no está';
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));

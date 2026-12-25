@@ -106,6 +106,8 @@ export interface ReglaConjuro {
   area?: { empieza?: GolpeArea; acaba?: GolpeArea };
   /** Solo le pasa a quien entra en su área: ni al ponerla ni al empezar el turno dentro (abrojos, bolas de metal, trampa de caza). */
   soloAlEntrar?: true;
+  /** Su daño es por cada 5 pies que se anda dentro: con `soloAlEntrar` (Spike Growth). */
+  porPies?: true;
   /** El suelo de su área es terreno difícil; `dura`, si el conjuro es instantáneo y el suelo se queda así (Tierra en erupción). */
   dificil?: 'todos' | 'enemigos';
   dificilDura?: Dura;
@@ -586,7 +588,8 @@ const TABLA: Record<string, Entrada> = {
     falla: { mods: [MITAD, n('ca', -2), n('salv:des', -2), SIN_REACCION, UNA_COSA, nota('Como mucho un ataque por turno')], repite: FIN },
     queda: null,
   },
-  snare: { falla: { ...preso('arcanos'), repite: FIN, nota: 'Cuelga boca abajo a 3 pies del suelo' }, queda: null },
+  snare: { soloAlEntrar: true, falla: { ...preso('arcanos'), repite: FIN, nota: 'Cuelga boca abajo a 3 pies del suelo' }, queda: null },
+  'spike growth': { dificil: 'todos', soloAlEntrar: true, porPies: true, queda: null },
   'spirit guardians': { dificil: 'enemigos', queda: null },
   'spray of cards': { falla: { condiciones: ['Cegado'], dura: 'fin-suyo' }, queda: null },
   'staggering smite': { 2014: alGolpear('Staggering Smite', '4d6 psíquico', { con: 'cac', car: 'sab', falla: () => ({ mods: [DESV_ATAQUE, DESV_PRUEBAS, SIN_REACCION], dura: 'fin-suyo' }) }), 2024: castigo('sab', { condiciones: ['Aturdido'], dura: 'fin-tuyo' }) },
