@@ -56,6 +56,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Criatura desconocida.** Menú de la ficha (Máster): «Esconder su nombre» / «Revelar su nombre». La instancia pasa a llamarse
+  «Criatura desconocida N» (`camposNombreOculto`, `encuentro.ts`; campo `desconocida` con su N) y ese nombre sale solo en el mapa, la iniciativa, el chat y la barra.
+  No se guarda el de verdad: al revelar vuelve el de su plantilla con su `numero` (`nombreRevelado`), así que no hace falta esconder un campo en el servidor.
+  El Máster ve el nombre real en la placa, a trazos (`FichaVista.nombreReal`). Duplicar una desconocida da otra. Prueba: `criaturaDesconocida.test.ts`. Sin SQL.
+  Queda: los jugadores aún pueden cruzarla con el bestiario mirando los datos del navegador, como hasta ahora con las demás.
 - **2026-12-25 · Ronda 60: lo que se elige cada vez ya hace su efecto.** `efectosElegidos.ts` (`REGLAS_ELEGIDAS`, tras `REGLAS_SUBCLASE`), 18 rasgos. Salían en cartas de `opcionesUso.ts` que solo dejaban
   texto: Cunning Strike (con Envenom Weapons), Devious Strikes, Open Hand Technique (2014 y 2024), Wild Surge y Unstable Backlash, Bolstering Magic, Infectious Fury, Blade Flourish, Rallying Surge,
   Elemental Rebuke, Stalker's Flurry 2024, Gravity Well, Heart of the Storm, Lunar Phenomenon y Spell Breaker 2014. Y su botón solo gastaba: Moon's Inspiration (con Eventide's Splendor), Blessing of

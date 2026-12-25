@@ -8,6 +8,7 @@ import { actorDe } from './actor';
 import { estadoMuerte } from './automatizacion';
 import { condicionDe } from './condiciones';
 import { casillasDe, enOtroPlano, fichaALaVista, fichasConActor, motivoMover, type Ficha } from './fichas';
+import { nombreRevelado } from './encuentro';
 import { escena } from './escenas';
 import { asomaDeLaNiebla } from './niebla';
 import { fichaVista, type Campo } from './vision';
@@ -20,6 +21,8 @@ import { modoVida, type ModoVida } from './vidaToken';
 export interface FichaVista {
   ficha: Ficha;
   nombre: string;
+  /** Solo para el Máster, si la criatura tiene el nombre escondido: el de verdad («Goblin 2»). */
+  nombreReal?: string;
   /** La imagen de su token (nunca el retrato). */
   token?: string;
   /** El color del jugador (tiñe el disco sin imagen). */
@@ -83,8 +86,10 @@ export function fichasParaVer(e: Estado, escenaId: string | undefined, quien: Qu
     const esPersonaje = !!pj;
     const { ancho, alto } = casillasDe(e, f);
     const concentra = concentraDe(e, f.actorId, esPersonaje);
+    const inst = !esPersonaje && quien.esDm ? (e.instancias ?? []).find((x) => x.id === f.actorId) : undefined;
+    const nombreReal = inst?.desconocida ? nombreRevelado(e, inst) ?? undefined : undefined;
     vistas.push({
-      ficha: f, nombre: a.nombre, token: a.tokenUrl, color: pj?.color, esPersonaje, ancho, alto,
+      ficha: f, nombre: a.nombre, ...(nombreReal ? { nombreReal } : {}), token: a.tokenUrl, color: pj?.color, esPersonaje, ancho, alto,
       pv: a.pvActual, max: a.pvMax, temp: a.pvTemporales,
       modoVida: modoVida(regla, { esDm: quien.esDm, esPersonaje }),
       ...(quien.esDm || esPersonaje ? { ca: a.ca } : {}),
