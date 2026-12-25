@@ -282,7 +282,7 @@ export function prepararTiradaHab(
   return {
     seleccion: dados.seleccion,
     modificador: f.modificador + bono + extra.modificador + dados.modificador,
-    motivo: `${h.nombre} · ${nombreTirada(t.tipo).toLowerCase()}${t.etiqueta ? ` ${t.etiqueta}` : ''}${critico ? ' (crítico)' : ''}`.slice(0, 120),
+    motivo: `${h.nombre} · ${[...(t.tipo === 'otra' && t.etiqueta ? [] : [nombreTirada(t.tipo).toLowerCase()]), ...(t.etiqueta ? [t.etiqueta] : [])].join(' ')}${critico ? ' (crítico)' : ''}`.slice(0, 120),
     ...(critico ? { danoCritico: true } : {}),
     ...(modo ? { modo } : {}),
     ...(critMin ? { critMin } : {}),

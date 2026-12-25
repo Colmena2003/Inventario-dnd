@@ -56,6 +56,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Ronda 61: rasgos que mejoran a otro, y las tablas.** `mejorasDeRasgo.ts` (`REGLAS_MEJORA`), unos 27 rasgos de nivel 3 a 17 que solo dejaban su texto: Psionic Strike, Telekinetic Thrust y Adept,
+  Team Tactics, Ferocious Charger, Ancestral Protectors, Master of Hexes, Order's Wrath, Thunderbolt Strike, Benign Transposition… `tabla` en una opción (`rasgosAuto.ts`): lo que sale es la fila de la tabla que
+  lleva dentro el texto, y la tarjeta la enseña (Wild Magic Surge, Tales y Spirits from Beyond); con Controlled Chaos, Controlled Surge o Mystical Connection, dos tiradas que no se suman. `objetivosDeRasgo`: un
+  objetivo más en el conjuro (Reaper, Split Enchantment 2014, Moon Fire). Aparte: Death Strike ×2 (`atajosDano.ts`), Protective Bond (`proteger.ts`), Psi-Bolstered Knack (`respuestasRasgo.ts`) e Improved Armorer
+  (`hoja.ts`). `DESCRIPCION_MAX` pasa de 4000 a 6000: las dos tablas de Wild Magic Surge se cortaban, y `conSubclasesAlDia` completa las fichas ya guardadas. A mano: que otros vinculados reciban el
+  daño, la resistencia de Expansive Bond, Tactical Master y Empowered Transmutation. Sin SQL.
+
 - **2026-12-25 · Ronda 60: lo que se elige cada vez ya hace su efecto.** `efectosElegidos.ts` (`REGLAS_ELEGIDAS`, tras `REGLAS_SUBCLASE`), 18 rasgos. Salían en cartas de `opcionesUso.ts` que solo dejaban
   texto: Cunning Strike (con Envenom Weapons), Devious Strikes, Open Hand Technique (2014 y 2024), Wild Surge y Unstable Backlash, Bolstering Magic, Infectious Fury, Blade Flourish, Rallying Surge,
   Elemental Rebuke, Stalker's Flurry 2024, Gravity Well, Heart of the Storm, Lunar Phenomenon y Spell Breaker 2014. Y su botón solo gastaba: Moon's Inspiration (con Eventide's Splendor), Blessing of

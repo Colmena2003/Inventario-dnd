@@ -219,6 +219,10 @@ describe('Armorer y yo astral', () => {
     const demoledor = hoja(conFicha(e, a15), a15).naturales[0];
     expect(demoledor.dado).toBe('2d6');
     expect(demoledor.notas).toContain('Alcance 10 pies');
+    // Improved Armorer: «a +1 bonus to attack and damage rolls made with the special weapon of your Arcane Armor model»
+    expect(demoledor.dano).toBe('2d6+5');
+    expect(demoledor.bono.fuentes.some((f) => f.origen === 'Improved Armorer' && f.valor === 1)).toBe(true);
+    expect(hoja(conFicha(e, a3), a3).naturales[0].bono.fuentes.some((f) => f.origen === 'Improved Armorer')).toBe(false);
   });
 
   it('los brazos astrales usan el dado de Artes marciales y la SAB', () => {

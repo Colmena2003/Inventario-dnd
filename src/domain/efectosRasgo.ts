@@ -10,6 +10,7 @@ import { guardaDe } from './guardas';
 import type { Edicion } from './ediciones';
 import type { Hoja } from './hoja';
 import { REGLAS_ELEGIDAS } from './efectosElegidos';
+import { REGLAS_MEJORA } from './mejorasDeRasgo';
 import { REGLAS_NIVEL } from './efectosNivel';
 import { REGLAS_ORIGEN } from './efectosOrigen';
 import { REGLAS_SUBCLASE } from './efectosSubclase';
@@ -393,7 +394,6 @@ const REGLAS: Regla[] = [
   },
   { nombre: /^sun shield$/, pon: ({ hj }) => ({ lema: `Reacción si te golpean cuerpo a cuerpo con tu luz encendida: ${Math.max(0, 5 + hj().mod.sab)} de daño radiante`, objetivos: 'enemigo', dados: String(Math.max(0, 5 + hj().mod.sab)), tipoDados: 'dano', etiqueta: 'radiante' }) },
   { nombre: /^protective field$/, pon: ({ psi, hj }) => dado(conSuma(`1${psi}`, hj().mod.int), 'Reduce el daño') },
-  { nombre: /^psionic strike$/, pon: ({ psi, hj }) => ({ lema: `${conSuma(`1${psi}`, hj().mod.int)} de fuerza a quien acabas de herir`, objetivos: 'yo', dados: conSuma(`1${psi}`, hj().mod.int), tipoDados: 'dano', etiqueta: 'fuerza' }) },
   { nombre: /^wails from the grave$/, pon: ({ nivel }) => { const n = Math.ceil(Math.ceil(nivel / 2) / 2); return { lema: `${n}d6 necrótico a otra criatura a 30 pies`, objetivos: 'yo', dados: `${n}d6`, tipoDados: 'dano', etiqueta: 'necrótico' }; } },
   { nombre: /^inspiring smite$/, pon: ({ nivel }) => ({ lema: `2d8+${nivel} PV temporales a repartir a 30 pies`, objetivos: 'yo', dados: `2d8+${nivel}`, tipoDados: 'otra', etiqueta: 'PV temporales a repartir', pendiente: 'reparte los PV temporales entre quien quieras a 30 pies.' }) },
   { nombre: /^slow fall$/, pon: ({ nivel }) => ({ lema: `Resta ${5 * nivel} al daño de la caída`, objetivos: 'yo', pendiente: `resta ${5 * nivel} al daño de la caída. Con tu ficha en alto, sale en «Altura» y lo hace entero.` }) },
@@ -405,7 +405,7 @@ const ABREV = { fue: 'FUE', des: 'DES' } as const;
 const limpio = (nombre: string) => norm(nombre).replace(/^(?:channel divinity|canalizar divinidad): /, '');
 export const reglaEfecto = (nombre: string, ed: Edicion) => {
   const n = limpio(nombre), vale = (r: Regla) => r.nombre.test(n) && (!r.ed || r.ed === ed);
-  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_OPCION.find(vale) ?? REGLAS_SUELTAS.find(vale) ?? REGLAS_SUBCLASE.find(vale) ?? REGLAS_ELEGIDAS.find(vale) ?? REGLAS_ORIGEN.find(vale);
+  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_OPCION.find(vale) ?? REGLAS_SUELTAS.find(vale) ?? REGLAS_SUBCLASE.find(vale) ?? REGLAS_ELEGIDAS.find(vale) ?? REGLAS_MEJORA.find(vale) ?? REGLAS_ORIGEN.find(vale);
 };
 
 /** La receta leída del texto con lo que hace de verdad. Sin regla para ese rasgo, la misma. */

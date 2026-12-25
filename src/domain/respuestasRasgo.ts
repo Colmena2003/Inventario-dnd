@@ -13,7 +13,7 @@ import { edicionPj, type Edicion } from './ediciones';
 import { fichaDeActor } from './fichas';
 import { danoFuria } from './golpesDeRasgo';
 import { hoja } from './hoja';
-import { reservaSuperioridad } from './maniobras';
+import { dadoPsi, reservaSuperioridad } from './maniobras';
 import { puntosHechiceria } from './metamagia';
 import { piesActores } from './proteger';
 import { clasesDeRegla, FURIA, bonoCompetencia, nivelTotal } from './reglas';
@@ -63,6 +63,11 @@ const conSuperioridad = ({ p }: Ctx): RespuestaAutomatica | null => {
   if (!s || (s.h.usos ?? s.max) <= 0) return null;
   return prueba({ tirada: 'd20', cantidad: s.dado }, { gastos: [{ tipo: 'usos', habilidadId: s.h.id, max: s.max }] });
 };
+/** Un dado psiónico del Soulknife en una prueba. */
+function conPsi({ p }: Ctx): RespuestaAutomatica | null {
+  const g = deOtro(p, /^psionic power$/, 'un dado psiónico');
+  return g && prueba({ cantidad: `1${dadoPsi(nivelEn(p, /^(?:picaro|picara|rogue)$/))}` }, { ...g, aviso: 'si has fallado con algo en lo que eres competente; si aun así falla, el dado no se gasta: devuélvelo' });
+}
 /** Convergent Future: lo que tiene que valer el d20 para que un aliado la supere por los pelos o un enemigo se quede a uno. */
 function futuro({ e, c }: Ctx): number | null {
   const i = indiceD20(c.t);
@@ -144,6 +149,9 @@ const TABLA: Def[] = [
   { nombre: /^boon of fate$/, da: ({ e, c }) => { const amigo = e.personajes.some((q) => q.id === c.de); return { m: { tirada: 'd20', de: 'cualquiera', pieza: amigo ? 'sumar' : 'restar', cantidad: '2d4' } }; } },
   // [2014, Tasha] «When you make an ability check that fails, you can spend 1 sorcery point to reroll the d20, and you must use the new roll»
   { nombre: /^magical guidance$/, da: ({ p }) => { const x = puntosHechiceria(p, 1); return x && prueba({ pieza: 'repetir' }, { gastos: [x.gasto], deQue: 'un punto de hechicería', aviso: 'solo si has fallado; cuenta el nuevo' }); } },
+  // «if you fail an ability check using a skill or tool with which you have proficiency, you can roll one Psionic Energy die and add the number»: en 2014, dentro de Psionic Power
+  { nombre: /^psi-bolstered knack$/, ed: '2024', da: conPsi },
+  { nombre: /^psionic power$/, ed: '2014', si: ({ h }) => /psi-bolstered knack/i.test(h.descripcion ?? ''), da: conPsi },
   // Rasgos de clase de nivel 7 a 20
   { nombre: /^flash of genius$/, si: ({ e, p }) => hoja(e, p).mod.int > 0, da: (x) => ({ m: { tirada: queEs(x), de: deQuien(x), soloSiCambia: true, pieza: 'sumar', cantidad: 'int', reaccion: true } }) },
   {

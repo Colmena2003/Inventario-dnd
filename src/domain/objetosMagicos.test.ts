@@ -14,6 +14,7 @@ import { aplicarLanzamiento, prepararLanzamiento } from './lanzamiento';
 import { validarObjeto } from './objetos';
 import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto, entradaHallada, hallarConBase, hallarObjetos, nombreConBase } from './objetosMagicos';
 import { datosDeCompendio } from './plantillasTienda';
+import { DESCRIPCION_MAX } from './registro';
 import type { Estado, Objeto } from './tipos';
 
 const DM: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
@@ -233,7 +234,7 @@ describe('objetos mágicos del compendio', () => {
   });
 
   it('todos, también los de texto largo, valen como ficha de la biblioteca', () => {
-    for (const x of magicos.filter((y) => !y.bases)) expect((datosDeCompendio(x).descripcion ?? '').length, x.nombre).toBeLessThanOrEqual(4000);
+    for (const x of magicos.filter((y) => !y.bases)) expect((datosDeCompendio(x).descripcion ?? '').length, x.nombre).toBeLessThanOrEqual(DESCRIPCION_MAX);
     let e = estadoInicial();
     const sueltos = magicos.filter((y) => !y.bases);
     for (let i = 0; i < sueltos.length; i += 500) e = accion(e, { tipo: 'bib-crear', fichas: sueltos.slice(i, i + 500).map((x, k) => ({ id: `m${i + k}`, datos: datosDeCompendio(x) })) }, DM);
