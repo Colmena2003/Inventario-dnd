@@ -13,6 +13,7 @@ import { resolverAguante } from './aguante';
 import { apuntarRecta } from './embestida';
 import { cambiarSitio, descansarInvocadas, motivoCambiar, motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
 import { ErrorAccion } from './acciones';
+import { cambiarMusica, type CambioMusica } from './musica';
 import { gastarAccionActiva } from './conjuros';
 import { rasgoDe } from './conjurosObjeto';
 import { economiaDe, enTurnoDeCombate, gastarPorHabilidad, moverse } from './economia';
@@ -29,7 +30,7 @@ import { conFigura, editarFigura, quitarFiguras, type CambiosFigura, type Figura
 import { actorDe } from './actor';
 import { aplicarCaida, type PlanCaida } from './caida';
 import { esMapa } from './diario';
-import { anadirInstancias, prepararInstancias } from './encuentro';
+import { anadirInstancias, camposNombreOculto, editarInstancia, prepararInstancias } from './encuentro';
 import {
   aMedia, ficha, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, giroNormal, motivoPosicion,
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
@@ -102,6 +103,8 @@ export type CuerpoAccionMesa =
   | { tipo: 'duplicar-fichas'; copias: { fichaId: string; copiaId: string; x: number; y: number }[] }
   /** Para el movimiento de los jugadores (o lo vuelve a dejar). */
   | { tipo: 'pausar-mesa'; pausa: boolean }
+  /** La música de la mesa (musica.ts): listas, canciones y lo que suena para todos. */
+  | { tipo: 'musica'; cambio: CambioMusica }
   /** Las criaturas de un conjuro (invocaciones.ts): salen al mapa, se van, y quien las trajo pide moverlas. */
   | { tipo: 'traer-invocadas'; personajeId: string; efectoId: string }
   | { tipo: 'quitar-invocadas'; ids: string[] }
@@ -212,6 +215,7 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'quitar-fichas': 'Solo el Máster quita fichas del mapa',
   'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
   'pausar-mesa': 'Solo el Máster para el movimiento',
+  'musica': 'Solo el Máster pone la música',
   'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
   'descansar-invocadas': 'Solo el Máster cura a las criaturas',
   'aguantar-golpe': 'Solo el Máster tira por las criaturas',
@@ -603,6 +607,9 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         const p = prepararInstancias(x, original.criaturaId, 1, { idBase: c.copiaId, ahora: a.fecha, oculta: !!original.oculta });
         if (!p.ok) throw new ErrorAccion(p.motivo);
         x = anadirInstancias(x, p.instancias);
+        // La copia de una desconocida también lo es: duplicarla no destapa su nombre
+        const oculto = original.desconocida && camposNombreOculto(x, p.instancias[0].id, true);
+        if (oculto) x = editarInstancia(x, p.instancias[0].id, oculto);
         const { bloqueada: _b, ...resto } = f;
         fichas.push({ ...resto, id: c.copiaId, actorId: p.instancias[0].id, x: aMedia(c.x), y: aMedia(c.y), creada: a.fecha, actualizada: a.fecha });
       }
@@ -637,6 +644,13 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'mover-invocada': {
       comprobarPosicion(a.x, a.y);
       return pedirMover(e, a.actorId, { x: aMedia(a.x), y: aMedia(a.y) }, a.fecha);
+    }
+    case 'musica': {
+      try {
+        return { ...e, party: { ...e.party, musica: cambiarMusica(e.party.musica, a.cambio, a.fecha) } };
+      } catch (err) {
+        throw new ErrorAccion((err as Error).message);
+      }
     }
     case 'pausar-mesa': {
       const m = e.mesa ?? {};

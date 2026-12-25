@@ -21,7 +21,7 @@ import {
   useCallback, useEffect, useMemo, useRef, useState,
   type CSSProperties, type DragEvent, type MouseEvent as ME, type MutableRefObject, type PointerEvent as PE, type ReactNode,
 } from 'react';
-import { prepararInstancias } from '../../domain/encuentro';
+import { camposNombreOculto, editarInstancia as conCambiosInstancia, prepararInstancias } from '../../domain/encuentro';
 import { criaturasDelMapa, idBaseDe, preparadosDe, sacarPreparado, type EscenaEncuentro } from '../../domain/encuentrosPreparados';
 import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas, type MovimientoFicha } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
@@ -894,7 +894,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const ponerCriaturas = () => {
     const p = pendiente;
     if (!p || !escenaId) return;
-    const prep = prepararInstancias(estado, p.criaturaId, p.cuantas, { idBase: nuevoId('inst'), ahora: Date.now(), oculta: p.escondidas });
+    const prep = prepararInstancias(estado, p.criaturaId, p.cuantas, { idBase: nuevoId('inst'), ahora: Date.now(), oculta: p.escondidas, desconocida: true });
     if (!prep.ok) { avisar(prep.motivo, true); return; }
     const conNuevas = { ...estado, instancias: [...(estado.instancias ?? []), ...prep.instancias] };
     const ocupadas = vistas.map((v) => ({ x: v.ficha.x, y: v.ficha.y, ancho: v.ancho, alto: v.alto }));
@@ -935,6 +935,19 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const todasOcultas = elegidas.length > 0 && elegidas.every(estaEscondida);
   const todasBloqueadas = elegidas.length > 0 && elegidas.every((v) => v.ficha.bloqueada);
   const hayCriaturas = elegidas.some((v) => !v.esPersonaje);
+  // El nombre escondido (encuentro.ts): las criaturas elegidas que se pueden esconder o revelar
+  const conNombre = elegidas.filter((v) => !v.esPersonaje && (v.nombreReal || camposNombreOculto(estado, v.ficha.actorId, true)));
+  const todasDesconocidas = conNombre.length > 0 && conNombre.every((v) => v.nombreReal);
+  const alternarNombre = () => {
+    // Una tras otra sobre el estado que va quedando: así cada desconocida se lleva su propio número
+    let x = estado;
+    for (const v of conNombre) {
+      const campos = camposNombreOculto(x, v.ficha.actorId, !todasDesconocidas);
+      if (!campos) continue;
+      x = conCambiosInstancia(x, v.ficha.actorId, campos);
+      editarInstancia(v.ficha.actorId, campos);
+    }
+  };
   // ---- Las asas (Roll20): esquinas y lados estiran; la de arriba a la derecha gira ----
   const centroDe = (v: FichaVista) => ({ x: v.ficha.x + v.ancho / 2, y: v.ficha.y + v.alto / 2 });
   const angulo = (v: FichaVista, m: Punto) => { const c = centroDe(v); return (Math.atan2(m.y - c.y, m.x - c.x) * 180) / Math.PI; };
@@ -1202,7 +1215,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       {editando && bajoSel && !arrastre && !menu && !altura && !forma && (esDm || elegidas.some((v) => v.movible)) && (
         <div ref={refBarrita} className="mf-flotante mf-barrita" style={mundo(bajoSel.x, bajoSel.y)} role="toolbar" aria-label="Fichas elegidas"
           onPointerDown={(e) => e.stopPropagation()}>
-          <span className="mf-cuenta">{elegidas.length === 1 ? elegidas[0].nombre : `${elegidas.length} elegidas`}</span>
+          <span className="mf-cuenta">{elegidas.length === 1 ? elegidas[0].nombreReal ?? elegidas[0].nombre : `${elegidas.length} elegidas`}</span>
           {esDm && <>
             <button type="button" title={todasOcultas ? 'Enseñar a los jugadores (H)' : 'Esconder a los jugadores (H)'}
               aria-label={todasOcultas ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'} aria-pressed={todasOcultas}
@@ -1229,6 +1242,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
           onCerrar={() => setMenu(null)} onAbrir={() => { setMenu(null); abrir(elegidas[0]); }}
           onEsconder={() => { setMenu(null); alternarEscondidas(elegidas); }}
           onBloquear={() => { setMenu(null); editar([...sel], { bloqueada: !todasBloqueadas }); }}
+          nombre={esDm && conNombre.length ? { ocultos: todasDesconocidas, onCambiar: () => { setMenu(null); alternarNombre(); } } : undefined}
           onAltura={abrirAltura}
           onSuTamano={elegidas.some((v) => v.ficha.tam) ? () => { setMenu(null); editar([...sel], { tam: null }); } : undefined}
           onEnderezar={elegidas.some((v) => v.ficha.giro) ? () => { setMenu(null); editar([...sel], { giro: null }); } : undefined}
@@ -1392,7 +1406,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, tienda
       </span>
       {rotulo && <b className="mf-prob">{rotulo}</b>}
       {defensas && <span className="mf-def" aria-label="Defensas"><DefensasBg3 {...defensas} tam={20} /></span>}
-      {!fantasma && <Placa nombre={v.nombre} />}
+      {!fantasma && <Placa nombre={v.nombreReal ?? v.nombre} escondido={!!v.nombreReal} />}
     </div>
   );
 }
@@ -1401,9 +1415,10 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, tienda
  * La placa con el nombre. El número de las criaturas repetidas («Lobo 2») va aparte: si el nombre no cabe (mapa alejado),
  * se recorta el nombre y el número se sigue leyendo, que es lo que las distingue.
  */
-function Placa({ nombre }: { nombre: string }) {
+function Placa({ nombre, escondido }: { nombre: string; escondido?: boolean }) {
   const m = /^(.*\S)\s+(\d{1,3})$/.exec(nombre);
-  return <span className={`mf-placa ${m ? 'con-n' : ''}`}>{m ? <><span>{m[1]}</span> <b>{m[2]}</b></> : nombre}</span>;
+  // `escondido`: el Máster ve el nombre de verdad, con el borde a trazos (los jugadores leen «Criatura desconocida»)
+  return <span className={`mf-placa ${m ? 'con-n' : ''} ${escondido ? 'escondido' : ''}`}>{m ? <><span>{m[1]}</span> <b>{m[2]}</b></> : nombre}</span>;
 }
 
 /** Lo que se escribe en el campo de la vida: «7» o «-7», daño; «+7», curar. null: aún no es un número. */
@@ -1471,9 +1486,11 @@ function CondicionesFichas({ elegidas }: { elegidas: FichaVista[] }) {
   );
 }
 
-function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onEncuentro, onBotin, tiendas, onQuitar }: {
+function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, nombre, onCerrar, onAbrir, onEsconder, onBloquear, onAltura, onSuTamano, onEnderezar, onDuplicar, onAlCombate, onEncuentro, onBotin, tiendas, onQuitar }: {
   pos: { left: number; top: number }; esDm: boolean; elegidas: FichaVista[]; todasOcultas: boolean; todasBloqueadas: boolean;
   onCerrar: () => void; onAbrir: () => void; onEsconder: () => void; onBloquear: () => void; onAltura: () => void; onSuTamano?: () => void; onEnderezar?: () => void; onDuplicar: () => void; onAlCombate: () => void; onEncuentro?: () => void; onBotin?: () => void; onQuitar: () => void;
+  /** Esconder o revelar el nombre de las criaturas elegidas (`ocultos`: todas lo tienen ya escondido). */
+  nombre?: { ocultos: boolean; onCambiar: () => void };
   /** Las que puede llevar esa criatura y la que lleva. */
   tiendas?: { lista: Tienda[]; suya?: Tienda; onElegir: (t: Tienda, quitar: boolean) => void };
 }) {
@@ -1503,6 +1520,7 @@ function MenuFicha({ pos, esDm, elegidas, todasOcultas, todasBloqueadas, onCerra
       {abrir && <button type="button" role="menuitem" className="mf-pri" onClick={onAbrir}>{abrir}<small>doble clic</small></button>}
       {abrir && <hr />}
       {esDm && <button type="button" role="menuitem" onClick={onEsconder}>{todasOcultas ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'}<small>H</small></button>}
+      {nombre && <button type="button" role="menuitem" onClick={nombre.onCambiar}>{nombre.ocultos ? 'Revelar su nombre' : 'Esconder su nombre'}<small>{nombre.ocultos ? 'a los jugadores' : '«Criatura desconocida»'}</small></button>}
       {esDm && <button type="button" role="menuitem" onClick={onBloquear}>{todasBloqueadas ? 'Desbloquear' : 'Bloquear'}</button>}
       <button type="button" role="menuitem" onClick={onAltura}>Altura…<small>pies</small></button>
       {esDm && onSuTamano && <button type="button" role="menuitem" onClick={onSuTamano}>Volver a su tamaño</button>}

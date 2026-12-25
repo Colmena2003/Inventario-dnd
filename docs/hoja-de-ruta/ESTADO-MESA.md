@@ -56,6 +56,25 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · «Usar dos pantallas» cuando el navegador bloquea la ventana** (rama `claude/project-thread-c16zpd`, sin SQL; a la dueña no le abría).
+- `abrirOtraVentana` (`store/ventanas.ts`) prueba con una ventana suelta y, si no sale, con una pestaña. Si tampoco, `DosPantallas.tsx` ofrece un
+  enlace y copiar la dirección. Esa dirección lleva `?abrir=<campaña>`: entra sola si este navegador ya jugaba en ella (`deOtraVentana`, `sesion.ts`).
+- La causa en su PC no está confirmada (lo más probable, una extensión). Prueba: `e2e/dos-pantallas.e2e.ts`, con `window.open` bloqueado.
+
+- **2026-12-25 · Criatura desconocida.** Menú de la ficha (Máster): «Esconder su nombre» / «Revelar su nombre». La instancia pasa a llamarse
+  «Criatura desconocida N» (`camposNombreOculto`, `encuentro.ts`; campo `desconocida` con su N) y ese nombre sale solo en el mapa, la iniciativa, el chat y la barra.
+  No se guarda el de verdad: al revelar vuelve el de su plantilla con su `numero` (`nombreRevelado`), así que no hace falta esconder un campo en el servidor.
+  El Máster ve el nombre real en la placa, a trazos (`FichaVista.nombreReal`). Duplicar una desconocida da otra.
+  **Por defecto, escondidas** (decisión de la dueña): las que el Máster suelta en el mapa y las de un encuentro guardado salen ya desconocidas
+  (`prepararInstancias(…, { desconocida: true })`); las invocaciones de los jugadores, no. Un encuentro guardado con nombre propio lo conserva. Prueba: `criaturaDesconocida.test.ts`. Sin SQL.
+  Queda: los jugadores aún pueden cruzarla con el bestiario mirando los datos del navegador, como hasta ahora con las demás.
+
+**2026-12-25 · Vuelve la música de la mesa** (rama `cofre/musica-vuelve`, sin SQL; encargo de la dueña: «vuelve a poner la música»).
+- `git revert` de `5fcf771`: vuelven el botón (grupo «Consultar», tras el Diario), el reproductor de `App.tsx`, la música por combate y por escena,
+  la acción `musica` y la herramienta de campaña. Las listas guardadas en `party.musica` vuelven a usarse. La tira cuenta 20 botones (`mesa.css`;
+  ya había entrado «dos pantallas»). La entrada de abajo, «Fuera la música», queda como historia.
+  Se fusiona el 2026-12-25: la dueña primero pidió quitarla (PR 171) y luego se arrepintió; la novedad lleva id nuevo para salir la primera.
+
 - **2026-12-27, ronda 69 del repaso: más rasgos del bestiario y la sorpresa.** En `rasgosCriatura.ts`: `trasHerida` (Regeneration frenada y Fear
   of Fire, como efecto de la criatura hasta el final de su próximo turno; lo pone `herir` en combate), `noSeCura` (enjambres), `pieFirme` (Sure-Footed),
   `armasMagicas`, `sentidoAgudo` (Keen…, casilla en «Tirar por una criatura», sin marcar) y `porSorpresa` (Assassinate y Ambusher de 2014).
@@ -421,7 +440,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - `guardarCola` (`sincro.ts`) ya no borra lo que otra ventana tenía sin enviar. Pruebas: `ventanas.test.ts`, `sincro.test.ts`, `e2e/dos-pantallas.e2e.ts`.
 - Falta: probarlo con dos monitores de verdad y en Firefox y Safari. La ventana hay que arrastrarla a mano. Deshacer es de cada ventana.
 
-**2026-12-25 · Fuera la música de la mesa** (rama `claude/project-thread-4vkpd0`, sin SQL; encargo de la dueña: «lo de la música quítalo todo»).
+**2026-12-25 · Fuera la música de la mesa** (DESHECHO el mismo día: ver «Vuelve la música») (rama `claude/project-thread-4vkpd0`, sin SQL; encargo de la dueña: «lo de la música quítalo todo»).
 - **Qué se quitó:** el botón de la tira, las listas de YouTube, la música automática (combate y escenas), el reproductor de `App.tsx`, la acción
   `musica` y la herramienta de campaña. Entró con el PR 150 (y retoques posteriores). La tira cuenta 18 botones (`mesa.css`). Se queda `--riel-abajo`, que
   arreglaba otra cosa. El sonido de abrir cofres (`sonidoCofre.ts`) no era parte de esto y sigue.
@@ -489,7 +508,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Probado** sin nube en «Prueba Bella» (4 princesas + 2 lobos, en combate) como Máster y como jugadora: pausa y «Seguid mi cámara» + Espacio/Intro, Supr/H/flechas
   con Criaturas abierto, Supr + Ctrl+Z, M mantenida, Intro mantenida, lista. **Sin probar en el navegador:** N tras crear la primera escena y alinear la cuadrícula (solo código y prueba).
 
-**2026-12-24 · Música de la mesa** (QUITADA el 2026-12-25; rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
+**2026-12-24 · Música de la mesa** (rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
 - **Qué hace:** botón con dos corcheas en la tira (grupo «Consultar», `BotonMusica`, `ui/mesa/MusicaMesa.tsx`). El Máster crea listas, pega enlaces de
   YouTube (el nombre lo pregunta a YouTube, oEmbed), las ordena arrastrando y pone, pausa, sigue, salta o para. La canción que suena lleva «parar» en su fila y pulsar «Sonando ahora» vuelve a su lista (pedido de la dueña). El jugador solo ve el botón cuando suena
   algo: canción, silencio y su volumen (localStorage `cofre:musica:volumen`).

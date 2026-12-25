@@ -258,6 +258,7 @@
 }
 /* «¿Seguro?» (Confirmar.tsx, preguntar.tsx) */
 /* Se pregunta por encima de lo que haya: también de otra ventana, que queda a oscuras detrás */
+.dos-enlace { color: var(--oro-claro); text-decoration: underline; }
 .confirmar-velo { z-index: 62; }
 .dialogo.confirmar-dialogo { width: 620px; gap: 18px; z-index: 63; }
 .confirmar-dialogo h2 { text-align: center; text-wrap: balance; }

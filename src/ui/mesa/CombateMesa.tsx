@@ -42,7 +42,7 @@ import type { ControlTablero } from './TableroLienzo';
 import type { VistaEscena } from '../../tablero/vista';
 import { pendientesPara as salvacionesQueEsperan, textoPendiente } from '../../domain/salvacionesPendientes';
 import { BotonPendiente } from '../SalvarPendiente';
-import { callarAtajo } from './teclasMesa';
+import { callarAtajo, tapado } from './teclasMesa';
 import { MasAlLado } from '../MasAlLado';
 
 const CLAVE_SEGUIR = 'cofre:mesa:seguir-turno';
@@ -575,7 +575,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
     const f = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'd' || e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (document.querySelector('[aria-modal="true"]')) return;
+      if (tapado(document, false)) return;
       const b = raiz.current?.querySelector<HTMLButtonElement>(BOTON_QUE_TOCA);
       if (b) { e.preventDefault(); b.click(); }
     };

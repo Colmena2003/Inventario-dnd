@@ -130,9 +130,9 @@
 }
 .mesa-riel-pie { margin-top: auto; }
 .mesa-riel {
-  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 19 botones, deshacer
+  /* Los botones encogen lo justo para que la tira entera quepa encima de la barra, aunque tenga cinco filas: 20 botones, deshacer
      (48 px) y unos 160 px de separaciones. Al añadir uno, sube la cuenta (e2e/mesa-tira.e2e.ts). En compacto no: allí se desplaza. */
-  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 208px) / 19), 40px);
+  --boton: clamp(28px, calc((var(--alto, 1080px) - var(--riel-abajo) - 208px) / 20), 40px);
 }
 .mesa-riel .mesa-boton { width: 40px; height: var(--boton); border-radius: 2px; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
 .mesa-riel .mesa-boton.on { color: #fff1c8; border-color: #e2c27a; background: radial-gradient(circle at 50% 40%, #4a3720, #1c150e 80%); box-shadow: inset 3px 0 0 #e2c27a, inset 0 0 12px rgba(240, 211, 138, .3); }
@@ -268,7 +268,7 @@
 .mesa-tv.compacta .mesa-riel::-webkit-scrollbar { display: none; }
 .mesa-tv.compacta .mesa-riel-pie { margin-top: 0; }
 .mesa-riel .mesa-tv-ajustes > .mesa-tv-menu { right: auto; top: auto; left: calc(100% + 14px); bottom: -8px; z-index: 30; }
-.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .mesa-pinceles, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
+.mesa-tv.compacta .mesa-riel :is(.mn-paleta, .mesa-nav-flotante, .mesa-riel-menu, .mesa-pinceles, .mus-pop, .filtros-panel, .mesa-tv-ajustes > .mesa-tv-menu) {
   position: fixed; left: calc(var(--riel) + 8px) !important; right: auto !important; top: 12px !important; bottom: auto !important;
   max-width: calc(100% - var(--riel) - 16px); max-height: calc(100% - var(--barra) - 24px) !important; box-sizing: border-box; overflow-y: auto;
 }
@@ -580,6 +580,8 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mf-placa.con-n { display: flex; justify-content: center; gap: 3px; max-width: max(22px, calc(100% / var(--iz))); padding: 0 4px; }
 .mf-placa.con-n span { min-width: 0; overflow: hidden; text-overflow: clip; }
 .mf-placa.con-n b { flex: none; color: #f6e2a8; }
+/* Nombre escondido a los jugadores (encuentro.ts): el Máster lo ve a trazos y en cursiva */
+.mf-placa.escondido { border-style: dashed; font-style: italic; color: var(--t-eedcb0); opacity: .85; }
 .mf-alto { position: absolute; right: 0; bottom: 0; translate: 25% 20%; padding: 0 8px; white-space: nowrap; pointer-events: none;
   font: 700 19px/27px var(--f-texto); color: #cfe0f5; background: #10202e; border: 1.5px solid #4d7499; border-radius: 13px; }
 .mf-candado { position: absolute; left: 0; bottom: 0; translate: -30% 20%; width: 28px; height: 28px; color: #e2c27a; filter: drop-shadow(0 1px 1px #000); pointer-events: none; }
@@ -1324,3 +1326,11 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-nav-flotante .bib-vacia > svg { width: 40px; height: 40px; }
 .mesa-nav-flotante .bib-vacia h2 { font-size: 19px; text-align: center; }
 .mesa-nav-flotante .bib-vacia p { font-size: 15px; }
+
+/* Una pantalla del Máster (mapas, bestiario, fichas…) abierta encima del tablero, que sigue debajo tal como estaba
+   (Mesa.tsx, PantallaEncima). Tapa el mapa entero con el fondo del lienzo; se cierra con «Volver al tablero» o Esc. */
+.mesa-pantalla {
+  position: absolute; inset: 0; z-index: 30;
+  background: radial-gradient(ellipse 75% 70% at 55% 45%, var(--t-1b1611) 0%, var(--t-0d0b09) 58%, #050404 100%);
+}
+.mesa-pantalla-cerrar { display: inline-flex; align-items: center; gap: 8px; height: 40px; white-space: nowrap; }

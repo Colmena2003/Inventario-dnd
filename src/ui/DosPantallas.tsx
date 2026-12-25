@@ -3,6 +3,7 @@
 // con las dos abiertas, vuelve a una sola.
 
 import { useAvisar } from './avisos';
+import { preguntar } from './preguntar';
 import { abrirOtraVentana, juntarVentanas, useOtraVentana } from '../store/ventanas';
 import type { Lado } from '../domain/ventanas';
 import { HASH_MESA } from './web';
@@ -12,6 +13,19 @@ const NOMBRE: Record<Lado, string> = { cofre: 'El cofre', mesa: 'El tablero' };
 /** En un móvil no hay otra pantalla a la que llevarse una ventana: hace falta un ratón. */
 const conRaton = () => window.matchMedia('(any-pointer: fine)').matches;
 
+/** El navegador no deja abrirla desde el botón: por un enlace o pegando la dirección sí sale, y se reconoce igual. */
+const abrirAMano = (url: string, nombre: string) => preguntar({
+  titulo: 'Abre tú la segunda ventana',
+  texto: (
+    <>
+      Tu navegador ha bloqueado la ventana. Si ya permites las emergentes de esta web, suele ser una extensión que las bloquea.
+      Haz clic derecho en <a className="dos-enlace" href={url} target={nombre}>este enlace</a> y elige «Abrir en una ventana nueva»,
+      o copia la dirección y pégala en otra ventana de este mismo navegador. Las dos se reconocen solas.
+    </>
+  ),
+  confirmar: 'Copiar la dirección', cancelar: 'Cerrar',
+});
+
 export function useDosPantallas(aqui: Lado) {
   const avisar = useAvisar();
   const otra = useOtraVentana();
@@ -19,9 +33,13 @@ export function useDosPantallas(aqui: Lado) {
   const alternar = () => {
     if (otra) {
       if (!juntarVentanas(otra)) avisar('La otra ventana la abriste tú: ciérrala desde el navegador');
-    } else if (!abrirOtraVentana(lado, HASH_MESA)) {
-      avisar('El navegador no ha dejado abrir la ventana: permite las ventanas emergentes de esta web y vuelve a pulsar', true);
+      return;
     }
+    const { como, url, nombre } = abrirOtraVentana(lado, HASH_MESA);
+    if (como === 'pestana') avisar('Se ha abierto en una pestaña: arrástrala fuera del navegador para llevarla a la otra pantalla');
+    if (como === 'nada') void abrirAMano(url, nombre).then((copiar) => {
+      if (copiar) navigator.clipboard.writeText(url).then(() => avisar('Dirección copiada')).catch(() => avisar('No se pudo copiar la dirección', true));
+    });
   };
   return {
     cabe: !!otra || conRaton(), partida: !!otra, alternar,

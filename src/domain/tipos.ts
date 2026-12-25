@@ -88,6 +88,8 @@ export interface Party {
     /** Tiendas (tiendas.ts): porcentajes de la reputación y la reputación de la party en cada ciudad. */
     tiendas?: import('./tiendas').ReglasTiendas;
   };
+  /** La música de la mesa (musica.ts): listas de YouTube del Máster y lo que suena para todos. */
+  musica?: import('./musica').MusicaMesa;
 }
 
 export type IconoRasgo = 'corazon' | 'rayo' | 'ojo' | 'espada' | 'escudo' | 'estrella' | 'libro' | 'mano';
@@ -1548,6 +1550,8 @@ export interface Instancia {
   efectos?: EfectoTemporal[];
   /** Oculta a los jugadores (emboscada): con cuentas, el servidor no se la manda. */
   oculta?: boolean;
+  /** Con el nombre escondido: se llama «Criatura desconocida N» hasta que el Máster la revele (encuentro.ts). */
+  desconocida?: number;
   /** Ya ha dejado su botín en el suelo (cosasMapa.ts): no se le vuelve a sacar. */
   botinSuelto?: true;
   /** Notas del DM sobre esta en concreto («la que lleva la llave»). Con cuentas, solo le llegan al DM. */
