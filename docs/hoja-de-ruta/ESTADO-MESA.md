@@ -66,6 +66,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   Summoner golpee como mágica. A mano: Improved Warding Flare, Dread Incarnate, Envenom Weapons, Bestial Fury, Magical Inspiration, Order's Wrath,
   Thunderbolt Strike, Guardian Spirit, Empowered Transmutation, Spellfire Burst. Arreglo: el rótulo «¡Crítico!» o «Pifia» sobre el objetivo no salía
   con conjuros de ataque (`GolpesPv.tsx`); hacía fallar a veces la e2e `mesa-objetivos`. Sin SQL.
+
 **2026-12-25 · Siete reglas de combate revisadas** (`cofre/reglas-combate`, sin SQL; pruebas en `reglasCombate.test.ts`)
 - **Crítico a 0 PV = dos fallos:** el daño lleva `critico` desde el ataque de criatura (`danosDe`/`esCritico`, `ventanaRespuesta.ts`) y desde la tirada de daño de un personaje (`danoCritico`, `aplicar.ts`) hasta `recibirDano`.
 - **Inconsciente cae derribado** y sigue así al despertar (`conDerribado`, `condiciones.ts`); `contraObjetivo` trata al inconsciente como derribado aunque nadie lo marque.

@@ -106,7 +106,9 @@ describe('En combate', () => {
     expect([!!si, !!no]).toEqual([true, false]);
   });
   it('[2014] Eye for Weakness: 3d6 más solo si suma el furtivo', () => {
-    const e = de('subclase:rogue-inquisitive-xge', 17), otro = e.personajes[1].id;
+    const e0 = de('subclase:rogue-inquisitive-xge', 17), otro = e0.personajes[1].id;
+    // Con armas sutiles: sin eso no hay Ataque furtivo
+    const e: Estado = { ...e0, objetos: e0.objetos.map((o) => (o.tipo === 'arma' ? { ...o, propiedades: ['sutil'] } : o)) };
     const arma = hoja(e, yo(e)).ataques.find((x) => x.extras.some((y) => /furtivo|sneak/i.test(y.origen)))!;
     const sale = (x: Estado) => extrasOfrecidos(x, arma, { atacanteId: yo(e).id, objetivoId: otro }).filter((y) => y.origen === 'Eye for Weakness').map((y) => y.texto);
     expect(sale(e)).toEqual([]);
