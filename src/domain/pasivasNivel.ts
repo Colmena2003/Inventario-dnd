@@ -9,6 +9,7 @@ import { EFECTO_ESTELAR } from './circulosDruida';
 import { edicionPj, type Edicion } from './ediciones';
 import { caracteristica, modsPersonaje, type ModActivo } from './efectos';
 import { nivelDeRasgo } from './mecanicasRasgo';
+import { todoMenos } from './opcionesSubclase';
 import { menteDeHierro } from './pasivasDote';
 import { nota, ventaja } from './piezasRasgo';
 import { equipadoEn, FURIA, MAX_SINTONIZADOS, modificador } from './reglas';
@@ -19,6 +20,8 @@ interface Contexto {
   mod: (k: Caracteristica) => number;
   /** ¿Lleva puesto ese efecto? */
   activo: (...nombres: string[]) => boolean;
+  /** Los pies de visión en la oscuridad que ya le dan su raza o lo que lleva. */
+  vision: () => number;
   /** El tipo de su armadura puesta. */
   armadura?: string;
   sintonizados: number;
@@ -35,6 +38,9 @@ const FISICO_NO_MAGICO = FISICO.map((t) => `${t} (no mágico)`);
 
 /** Purity of Spirit (2014), con las palabras que entiende apuntar.ts. */
 export const PUREZA = 'Te atacan con desventaja aberraciones, celestiales, elementales, feéricos, infernales y muertos vivientes; no pueden hechizarle, asustarle ni poseerle';
+
+/** En Furia y sin armadura pesada, que en 2014 la deja sin efecto. */
+const furioso = ({ activo, armadura }: Contexto) => activo(FURIA) && armadura !== 'pesada';
 
 const PASIVAS: Pasiva[] = [
   // Siempre
@@ -72,6 +78,18 @@ const PASIVAS: Pasiva[] = [
   { nombre: /^durable magic$/, mods: ({ concentrado }) => (concentrado ? [{ objetivo: 'ca', valor: 2 }, { objetivo: 'salv:todas', valor: 2 }] : []) },
   { nombre: /^superior dread$/, mods: ({ activo }) => (activo('Forma de pavor') ? [...resiste(...FISICO), { objetivo: 'vel:volar', texto: 'caminar' }] : []) },
   { nombre: /^stride of the elements$/, mods: ({ activo }) => (activo('Sintonía elemental') ? (['vel:volar', 'vel:nadar'] as const).map((objetivo) => ({ objetivo, texto: 'caminar' })) : []) },
+  // Las opciones elegidas en un rasgo de subclase («Título: Opción», opcionesSubclase.ts)
+  { nombre: /^(?:espiritu totemico|totem spirit): (?:bear|oso)$/, mods: (x) => (furioso(x) ? todoMenos('psíquico') : []) },
+  { nombre: /^(?:espiritu totemico|totem spirit): (?:elk|alce)$/, mods: (x) => (furioso(x) ? [{ objetivo: 'vel:caminar', valor: 15 }] : []) },
+  { nombre: /^(?:espiritu totemico|totem spirit): (?:tiger|tigre)$/, mods: (x) => (furioso(x) ? [nota('Salta 10 pies más de largo y 3 más de alto')] : []) },
+  { nombre: /^(?:aspecto de la bestia|aspect of the beast): (?:bear|oso)$/, mods: () => [ventaja('pruebas de FUE para empujar, tirar, levantar o romper'), nota('Carga el doble')] },
+  { nombre: /^(?:aspecto de la bestia|aspect of the beast): (?:eagle|aguila)$/, mods: () => [nota('Ve con detalle a 1 milla, y la luz tenue no le da desventaja en Percepción')] },
+  { nombre: /^(?:vinculo totemico|totemic attunement): (?:eagle|aguila)$/, mods: (x) => (furioso(x) ? [{ objetivo: 'vel:volar', texto: 'caminar' }, nota('Cae si acaba el turno en el aire')] : []) },
+  { nombre: /^(?:alma de la tormenta|storm soul): sea$/, mods: () => [...resiste('relámpago'), { objetivo: 'vel:nadar', valor: 30, fijar: true }, nota('Respira bajo el agua')] },
+  { nombre: /^(?:tacticas defensivas|defensive tactics): steel will$/, mods: () => [ventaja('salvaciones contra Asustado')] },
+  { nombre: /^(?:aspecto de lo salvaje|aspect of the wilds): (?:owl|buho)$/, mods: ({ vision }) => { const ya = vision(); return [ya ? { objetivo: 'sentido:oscuridad', valor: ya + 60, fijar: true } : { objetivo: 'sentido:oscuridad', valor: 60 }]; } },
+  { nombre: /^(?:aspecto de lo salvaje|aspect of the wilds): (?:panther|pantera)$/, mods: () => [{ objetivo: 'vel:trepar', texto: 'caminar' }] },
+  { nombre: /^(?:aspecto de lo salvaje|aspect of the wilds): salmon$/, mods: () => [{ objetivo: 'vel:nadar', texto: 'caminar' }] },
   { nombre: /^demiurgic colossus$/, mods: ({ activo }) => (activo(FURIA) ? [nota('En Furia: +10 pies de alcance y tamaño Grande o Enorme')] : []) },
 ];
 
@@ -91,6 +109,7 @@ export function modsPasivasNivel(e: Estado, p: Personaje, ed: Edicion): ModActiv
     if (!x) continue;
     const lista = x.mods({
       mod: (k) => modificador(caracteristica(p, (mods ??= modsPersonaje(e, p)), k).total),
+      vision: () => Math.max(0, ...(mods ??= modsPersonaje(e, p)).flatMap((m) => (m.objetivo === 'sentido:oscuridad' && m.fijar ? [m.valor ?? 0] : []))),
       activo: (...nombres) => !!p.efectos?.some((ef) => nombres.includes(ef.nombre)),
       armadura: equipadoEn(e, p.id, 'armadura', 0)?.armadura?.tipo,
       sintonizados: e.objetos.filter((o) => o.sintonizado && o.propietario.tipo === 'personaje' && o.propietario.id === p.id).length,

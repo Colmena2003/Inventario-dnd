@@ -82,6 +82,7 @@ export const ELIGE_AL_USAR: ReadonlySet<string> = new Set([
   'clase:rogue-2024|2|cunning action',
   'subclase:barbarian-beast-tce|6|bestial soul',
   'subclase:barbarian-giant-bgg|10|mighty impel',
+  'subclase:barbarian-wild-heart-2024|3|rage of the wilds',
   'subclase:barbarian-wild-heart-2024|14|power of the wilds',
   'subclase:barbarian-world-tree-2024|14|travel along the tree',
   'subclase:bard-creation-tce|3|performance of creation',

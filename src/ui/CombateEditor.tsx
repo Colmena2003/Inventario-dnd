@@ -113,7 +113,7 @@ export function EditorEfectos({ lista, onCambio, cdConjuros, ayuda }: { lista?: 
         );
       })}
       {l.length < EFECTOS_MAX && (
-        <button type="button" className="chip anadir-fila" onClick={anadir}><Icono d={UI.mas} size={13} />Añadir efecto</button>
+        <button type="button" className="chip chip-i anadir-fila" onClick={anadir}><Icono d={UI.mas} size={13} />Añadir efecto</button>
       )}
     </div>
   );

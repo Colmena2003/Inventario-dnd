@@ -17,7 +17,7 @@ import { cambiarPreferencias, motivoPreferencias, type Preferencias } from './pr
 import { aplicarCanje, cambiarConocidas, cambiarUsosForma, motivoCanje, motivoConocidas, motivoNoForma, pagaConForma, permitirCambioForma, usosQuedan, usosQueGasta, type CanjeForma } from './formasDruida';
 import { crearCriatura, editarCriatura, eliminarCriatura, registrarEncuentro } from './bestiario';
 import { cambiarImagenFicha, olvidarFicha, recuperarFicha, registrarEnBiblioteca, sincronizarBiblioteca } from './biblioteca';
-import { acabarFuriaConPesada, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
+import { acabarFuriaConPesada, acabarLoQueDepende, aplicarSalvacionMuerte, fijarSalvacionesMuerte, reaccionarPv, type PlanMuerte } from './automatizacion';
 import { cambiarEstiloDados, QUIEN_DM, total, type EstiloDados, type Tirada } from './dados';
 import { aprenderConjuros, gastarEspacio, gastarPacto, lanzarConjuro, prepararConjuro } from './conjuros';
 import { aplicarDanoConjuro, aplicarLanzamiento, type PlanDano, type PlanLanzamiento } from './lanzamiento';
@@ -1080,7 +1080,7 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
       if (despues === e) return e;
       // Quien está en forma salvaje y cae a 0, queda incapacitado o se le acaba la forma, vuelve a la suya antes de
       // que el 0 tenga consecuencias (en 2014 recupera sus PV: formaSalvaje.ts)
-      const listo = sincronizarBiblioteca(repararContenedores(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024'))))));
+      const listo = sincronizarBiblioteca(repararContenedores(acabarLoQueDepende(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024')))))));
       return alCaer(e, ganarRecursos(e, listo, a), a);
     }));
   } catch (err) {

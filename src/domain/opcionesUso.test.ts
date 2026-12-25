@@ -45,11 +45,11 @@ describe('opciones al usar un rasgo', () => {
     expect(t.tiradas).toEqual([{ tipo: 'dano', formula: '2d6', etiqueta: 'fuerza' }]);
     expect(t.mecanica).toBe('tirada');
     // Una opción sin dados queda en texto, con el párrafo del rasgo
-    const lobo = REGLAS_USO.find((x) => x.rasgo === 'Rage of the Wilds')!;
-    const f = rasgoDe(lobo.id, lobo.rasgo, lobo.nivel)!;
-    const w = conOpcion({ ...h, descripcion: f.descripcion }, lobo.opciones[2]);
-    expect(w).toMatchObject({ nombre: 'Arcane Jolt: Wolf', mecanica: 'texto' });
-    expect(w.descripcion).toMatch(/allies have Advantage/i);
+    const surge = REGLAS_USO.find((x) => x.rasgo === 'Rallying Surge')!;
+    const f = rasgoDe(surge.id, surge.rasgo, surge.nivel)!;
+    const w = conOpcion({ ...h, descripcion: f.descripcion }, surge.opciones[1]);
+    expect(w).toMatchObject({ nombre: 'Arcane Jolt: Move', mecanica: 'texto' });
+    expect(w.descripcion).toBe(textoDeOpcion(f.descripcion, 'Move'));
   });
 
   it('Strike of the Giants: el golpe se elige al coger la dote y la tarjeta solo ofrece ese, con sus dados y su CD', () => {

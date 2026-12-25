@@ -549,7 +549,7 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       usos: { max: n >= 17 ? 2 : 1, recarga: 'Descanso corto' },
     };
   }
-  if (nombre === 'furia' || nombre === 'rage' || nombre.startsWith('furia ') || nombre.startsWith('rage ')) {
+  if (nombre === 'furia' || nombre === 'rage' || nombre.startsWith('furia ') || /^rage (?!of the (?:wilds|gods)|beyond death)/.test(nombre)) {
     const n = nivelDe(p, BARBARO) || nivelTotal(p);
     return {
       id: 'furia', objetivos: 'yo', efecto: furia(n, ed),
@@ -1149,6 +1149,8 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
   const p = escalarDadosRaza(separarUsosRaza(antes));
   let cambia = p !== antes;
   const habilidades = p.habilidades!.map((h) => {
+    // Hasta diciembre de 2026 estos rasgos salían con los usos de la Furia, como si fueran otra
+    if (h.usosMax != null && /^rage (?:of the wilds|beyond death)$/.test(norm(h.nombre)) && !h.casero) { const { usosMax: _m, usos: _u, recarga: _r, ...resto } = h; cambia = true; return resto; }
     if (h.casero) { const x = rasgoAlDia(p, h, modsDeCar(p, modsHabilidades(p))); if (x.usosMax === h.usosMax && x.recarga === h.recarga && igualDatos(x.mecanicas, h.mecanicas)) return h; cambia = true; return x; }
     const dote = usosReglaDote(e, p, h);
     if (dote === null) return h;

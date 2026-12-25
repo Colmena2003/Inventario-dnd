@@ -287,9 +287,9 @@ function MenuPiezas({ onElegir }: { onElegir: (id: string) => void }) {
 }
 
 /** Cómo saldrá en la mesa a ese nivel. */
-function EnLaMesa({ r, recursos }: { r: RasgoCasero; recursos: RecursoCasero[] }) {
+function EnLaMesa({ r, recursos, desde }: { r: RasgoCasero; recursos: RecursoCasero[]; desde?: number }) {
   const tabla = useContext(Escalas);
-  const [nivel, setNivel] = useState(Math.max(1, r.nivel));
+  const [nivel, setNivel] = useState(Math.max(1, desde ?? r.nivel));
   const c = contextoDePrueba(nivel, deEscalas(tabla)), modos = modoDeRasgo(r);
   const vale = (x: { desde?: number; hasta?: number }) => (x.desde ?? 1) <= nivel && nivel <= (x.hasta ?? 20);
   const recurso = r.recurso && (recursos.find((x) => x.id === r.recurso!.id)?.nombre ?? RECURSOS_OFICIALES.find((x) => x.id === r.recurso!.id)?.nombre);
@@ -315,11 +315,13 @@ function EnLaMesa({ r, recursos }: { r: RasgoCasero; recursos: RecursoCasero[] }
   );
 }
 
-export function EditorRasgo({ r, onCambio, recursos = [], cat, minimo = 1, sinNivel, pie, onPreparando }: {
+export function EditorRasgo({ r, onCambio, recursos = [], cat, minimo = 1, sinNivel, nivelPj, pie, onPreparando }: {
   r: RasgoCasero; onCambio: (r: RasgoCasero) => void; recursos?: RecursoCasero[]; cat: Catalogo | null;
   minimo?: number;
   /** Un rasgo suelto no se gana a un nivel. */
   sinNivel?: boolean;
+  /** El nivel de quien lo lleva: «Así queda» empieza por él. */
+  nivelPj?: number;
   /** Botones de debajo de la muestra (borrar, duplicar). */
   pie?: ReactNode;
   onPreparando?: (si: boolean) => void;
@@ -349,7 +351,7 @@ export function EditorRasgo({ r, onCambio, recursos = [], cat, minimo = 1, sinNi
         {r.conjuros && <Pieza icono="book-of-ancient-secrets" titulo="Conjuros que da" onQuitar={() => poner({ conjuros: undefined })}><CamposConjuros l={r.conjuros} cat={cat} onCambio={(conjuros) => poner({ conjuros })} /></Pieza>}
 
         {hay && !menu ? <button type="button" className="btn sec hb-anadir" onClick={() => setMenu(true)}><Icono d={UI.mas} size={14} />Que haga algo más</button> : (
-          <section className="hb-que"><h4>¿Qué hace?{hay && <button type="button" className="enlace" onClick={() => setMenu(false)}>Cerrar</button>}</h4><MenuPiezas onElegir={elegir} /></section>
+          <section className="hb-que"><h4>Añádele una pieza{hay && <button type="button" className="enlace" onClick={() => setMenu(false)}>Cerrar</button>}</h4><MenuPiezas onElegir={elegir} /></section>
         )}
         {hay && (
           <section className="hb-rejilla hb-gasto">
@@ -364,7 +366,7 @@ export function EditorRasgo({ r, onCambio, recursos = [], cat, minimo = 1, sinNi
           </section>
         )}
       </div>
-      <div className="hb-rasgo-lado"><EnLaMesa r={r} recursos={recursos} />{pie}</div>
+      <div className="hb-rasgo-lado"><EnLaMesa r={r} recursos={recursos} desde={nivelPj} />{pie}</div>
     </div>
   );
 }

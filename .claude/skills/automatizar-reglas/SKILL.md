@@ -63,6 +63,7 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
 | Al usarlo: estado propio, marca en un enemigo, cura, lo que pasa a quien falla, recuperar algo | `REGLAS` de `efectosRasgo.ts` (niveles 1 a 6), `REGLAS_NIVEL` de `efectosNivel.ts` (7 a 20), `REGLAS_ORIGEN` de `efectosOrigen.ts` (razas y opciones). Se escriben con `piezasRasgo.ts` |
 | Pide elegir una opción cada vez | `REGLAS_USO` en `opcionesUso.ts` |
 | Está siempre puesto | `pasivasClase.ts` o `PASIVAS` en `pasivasNivel.ts`; un arma o un recurso, `mecanicasRasgo.ts` |
+| Es la opción elegida en un rasgo de subclase («Espíritu totémico: Bear») | Pasiva, en `PASIVAS` con su nombre entero; botón, `REGLAS_OPCION` de `opcionesSubclase.ts`; según quién esté al lado, `opcionesMapa.ts` |
 | Está siempre puesto y es de una **raza** | `TABLA` de `pasivasRaza.ts`; si la frase se repite en muchas, `deFrase` |
 | Es de una **dote**: al usarla | `REGLAS_DOTES` de `efectosDotes.ts` |
 | Es de una **dote** y está siempre puesto | `pasivasDote.ts` |

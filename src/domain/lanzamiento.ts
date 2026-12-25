@@ -1208,7 +1208,7 @@ export interface PlanDano {
  * personaje la tiene si lleva un rasgo «Evasion» / «Evasión»; una criatura, si su ficha tiene esa habilidad.
  */
 export function evasionDe(e: Estado, actorId: string): boolean {
-  const es = (n: string) => /^evasi[oó]n$/i.test(n.trim());
+  const es = (n: string) => /^(?:defensa superior del cazador: )?evasi[oó]n$/i.test(n.trim());
   // La que da un conjuro (Aura of Evasion, Fizban's Platinum Shield)
   const deConjuro = (l?: { nombre: string }[]) => !!l?.some((x) => /^(aura of evasion|fizban's platinum shield)$/i.test(x.nombre));
   const p = e.personajes.find((x) => x.id === actorId);

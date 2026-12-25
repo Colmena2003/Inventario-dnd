@@ -4,11 +4,12 @@
 // que no esté incapacitado. El aliado se mira en el mapa (otro personaje con su ficha junto a la del objetivo).
 // Puro.
 
+import { actorDe } from './actor';
 import { extrasCondicionales } from './ataques';
 import type { Modo } from './dados';
 import { fichasDe } from './fichas';
 import type { AtaqueArma } from './hoja';
-import { CONDICION_FURTIVO, enPie, piesEntre } from './pasivasClase';
+import { CONDICION_COLOSOS, CONDICION_FURTIVO, enPie, piesEntre } from './pasivasClase';
 import { CONDICION_CARGA } from './pasivasObjeto';
 import type { Estado } from './tipos';
 
@@ -45,6 +46,7 @@ export function extrasOfrecidos(e: Estado, a: AtaqueArma, golpe: { atacanteId?: 
   let cargas = e.objetos.find((o) => o.id === a.objeto.id)?.cargas ?? 0;
   return extrasCondicionales(a).flatMap((x, i): ExtraOfrecido[] => {
     if (x.condicion === CONDICION_CARGA && cargas-- <= 0) return [];
+    if (x.condicion === CONDICION_COLOSOS && golpe.objetivoId) { const o = actorDe(e, golpe.objetivoId); if (o && o.pvActual >= o.pvMax) return []; }
     const furtivo = x.condicion === CONDICION_FURTIVO, porque = furtivo ? motivoFurtivo(e, golpe.atacanteId, golpe.objetivoId, golpe.modo) : x.condicion;
     return porque ? [{ i, texto: `${x.dado}${x.tipo ? ` ${x.tipo.toLowerCase()}` : ''}`, origen: x.origen, cuando: porque, ...(furtivo ? { furtivo } : {}) }] : [];
   });

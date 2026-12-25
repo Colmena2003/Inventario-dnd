@@ -436,7 +436,9 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     const sinRecurso = conjuro ? !!x.conjuro && !opcionesDe(p, x, extra, h.edicion).length && !mantieneForma(estado, p.id, x) : conTexto ? agotado(x, conTexto) : usos === 0 && !formaActiva && !resurge && !(rc && !agotado(x, rc));
     // Como en BG3: también se oscurece si este turno ya no le queda la acción (o la adicional, o la reacción) que cuesta
     const costes = costesHabilidad(estado, p.id, x);
-    const apagado = sinRecurso || sinPagar(costes);
+    // Con algo que hacer sin gastar nada (la forma de la Furia salvaje, tras gastar la adicional en la Furia), sigue encendido
+    const gratis = !!deTexto?.opciones?.some((o) => o.sinAccion && !o.bloqueo);
+    const apagado = sinRecurso || (!gratis && sinPagar(costes));
     return {
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado: apagado, costes,
       icono: <Imagen src={formaActiva ? p.forma?.ficha.tokenUrl : undefined} alt="" draggable={false} className="bm-forma" siFalla={iconoHabilidad(x, 30)} />,

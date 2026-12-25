@@ -54,7 +54,6 @@ export const REGLAS_USO: ReglaUso[] = [
     { nombre: 'Alargar: acción adicional', texto: 'Alargas la Furia hasta el final de tu próximo turno gastando una acción adicional.' }] },
   { version: '2024', id: 'clase:barbarian-2024', rasgo: 'Brutal Strike', nivel: 9, opciones: [
     { nombre: 'Forceful Blow', tiradas: [dano('1d10')] }, { nombre: 'Hamstring Blow', tiradas: [dano('1d10')] }] },
-  { version: '2024', id: 'subclase:barbarian-wild-heart-2024', rasgo: 'Rage of the Wilds', nivel: 3, opciones: parrafos('Bear', 'Eagle', 'Wolf') },
   { version: '2014', id: 'subclase:barbarian-giant-bgg', rasgo: 'Elemental Cleaver', nivel: 6, opciones: tipos(['ácido', 'frío', 'fuego', 'trueno', 'relámpago'],
     (t) => `El arma imbuida hace daño de ${t} y 1d6 de ${t} extra al impactar, y se puede lanzar (20/60 pies) y vuelve a la mano.`).map((o) => ({ ...o, tiradas: [dano('1d6', o.nombre.toLowerCase())] })) },
   { version: '2014', id: 'subclase:barbarian-beast-tce', rasgo: 'Infectious Fury', nivel: 10, opciones: [

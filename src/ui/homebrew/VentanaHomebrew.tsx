@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { adoptarCasera, faltaEnCasera, guardarCasera, motivoQuitarCasera, motivoRasgoCasero, quitarCasera } from '../../domain/clasesCaseras';
 import { claseDelCompendio } from '../../domain/subclases';
 import { duenoCasero, mecanicaDeRasgo, rasgoEnFicha } from '../../domain/rasgosCaseros';
-import { nuevoId } from '../../domain/reglas';
+import { nivelTotal, nuevoId } from '../../domain/reglas';
 import { validarHabilidad } from '../../domain/habilidades';
 import { ajustarUsosPorNivel } from '../../domain/rasgosAuto';
 import { conCaserasAlDia } from '../../domain/clasesCaseras';
@@ -134,7 +134,7 @@ function RasgoSuelto({ p, h, cat, onCerrar, onAviso }: { p: Personaje; h?: Habil
       <section role="dialog" aria-modal="true" aria-labelledby="hb-suelto" className="panel cw hb">
         <Esquinas />
         <header className="cw-cab"><h2 id="hb-suelto">{h ? h.nombre : `Rasgo homebrew para ${p.nombre}`}</h2><button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button></header>
-        <main className="hb-centro"><EditorRasgo r={r} cat={cat} sinNivel onPreparando={setPreparando} onCambio={(x) => { setError(null); setR(x); }} pie={h && (borrar ? <div className="hb-acciones"><span>¿Borrarlo de la ficha?</span><button type="button" className="btn sec hb-peligro" onClick={quitar}>Sí, borrar</button><button type="button" className="btn sec" onClick={() => setBorrar(false)}>No</button></div> : <div className="hb-acciones"><button type="button" className="btn sec hb-peligro" onClick={() => setBorrar(true)}>Borrar</button></div>)} /></main>
+        <main className="hb-centro"><EditorRasgo r={r} cat={cat} sinNivel nivelPj={nivelTotal(p)} onPreparando={setPreparando} onCambio={(x) => { setError(null); setR(x); }} pie={h && (borrar ? <div className="hb-acciones"><span>¿Borrarlo de la ficha?</span><button type="button" className="btn sec hb-peligro" onClick={quitar}>Sí, borrar</button><button type="button" className="btn sec" onClick={() => setBorrar(false)}>No</button></div> : <div className="hb-acciones"><button type="button" className="btn sec hb-peligro" onClick={() => setBorrar(true)}>Borrar</button></div>)} /></main>
         <footer className="cw-pie">
           {saliendo ? <><span className="cw-pie-cuenta" role="alert">Si sales ahora se pierde lo que has escrito.</span><span style={{ flex: 1 }} /><button type="button" className="btn sec" onClick={onCerrar}>Salir sin guardar</button><button type="button" className="btn pri" autoFocus onClick={() => setSaliendo(false)}>Seguir</button></>
             : <><span style={{ flex: 1 }} />{error && <span className="ed-error" role="alert">{error}</span>}<button type="button" className="btn sec" onClick={cerrar}>Cancelar</button><button type="button" className="btn pri" disabled={preparando} onClick={guardar}>{h ? 'Guardar' : 'Añadir a la ficha'}</button></>}
