@@ -12,6 +12,7 @@ import { usa } from './herramientas';
 import { darHeroica, heroicaAlDescansar } from './inspiracionHeroica';
 import { permitirCambioTrasDescanso } from './elegirRaza';
 import { hoja } from './hoja';
+import { esCierraHeridas } from './pasivasObjeto';
 import { rasgoRacial } from './pasivasRaza';
 import { norm } from './texto';
 import { cambiarPv } from './personajes';
@@ -90,7 +91,7 @@ export interface CuraDados {
 
 /** Tira los dados de golpe que gasta (recortados a los que le quedan); null si no gasta ninguno. */
 export function tirarDadosGolpe(e: Estado, p: Personaje, gasto: GastoDados, generar: (caras: number) => number = azar): CuraDados | null {
-  const con = hoja(e, p).mod.con;
+  const h = hoja(e, p), con = h.mod.con, doble = h.activos.some(esCierraHeridas) ? 2 : 1;
   const min = MIN_POR_DADO[edicionPj(e, p)];
   const sangreNegra = !!rasgoRacial(p, /^black blood healing$/);
   const dados: CuraDados['dados'] = [];
@@ -104,7 +105,7 @@ export function tirarDadosGolpe(e: Estado, p: Personaje, gasto: GastoDados, gene
       // Durable (2014), Bloodlust, Boon of Bountiful Health (pasivasDote.ts)
       const d = dadoDeGolpe(p, edicionPj(e, p), valor, g.caras, con, min);
       dados.push({ tipo: `d${g.caras}`, valor: d.valor });
-      cura += d.cura;
+      cura += d.cura * doble;
     }
   }
   return dados.length ? { personajeId: p.id, dados, modificador: con * dados.length, cura } : null;

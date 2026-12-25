@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import magicos from '../data/compendio/magicos.json';
 import { danarActor } from './actor';
+import { prepararSalvacionMuerte } from './automatizacion';
+import { tirarDadosGolpe } from './descanso';
 import { contraObjetivo } from './apuntar';
 import type { Edicion } from './ediciones';
 import { validarEfectos } from './efectosAtaque';
@@ -37,6 +39,22 @@ describe('Objetos que se llevan puestos', () => {
       expect(h.velocidad.caminar.total - normal.velocidad.caminar.total, ed).toBe(10);
       expect(resumenObjeto(o, null, { fue: 10 }).datos.some((d) => d.clave === 'fue' || d.clave === 'sigilo')).toBe(false);
     }
+  });
+
+  it('Periapt of Wound Closure: los dados de golpe curan el doble, y en 2024 no se falla una salvación de muerte', () => {
+    for (const ed of ED) {
+      const { e, p } = mesa('Periapt of Wound Closure', ed), con = hoja(e, p).mod.con;
+      expect(tirarDadosGolpe(e, p, { 10: 2 }, () => 4)!.cura).toBe(2 * 2 * (4 + con));
+      const caido = { ...e, personajes: [{ ...p, pvActual: 0 }] };
+      const r = prepararSalvacionMuerte(caido, p.id, () => 1);
+      expect(r.ok && r.plan.resultado).toBe(ed === '2024' ? 'exito' : 'dos-fallos');
+    }
+  });
+
+  it('Scorpion Armor y Weapon of Warning (2024) cuentan en la iniciativa', () => {
+    const { e, p, o, h } = mesa('Scorpion Armor', '2014');
+    expect(h.iniciativa.total - hoja({ ...e, objetos: [{ ...o, nombre: 'Plate Armor' }] }, p).iniciativa.total).toBe(5);
+    expect(mesa('Weapon of Warning', '2024', ARMA).h.iniciativa.vent).toContain('Weapon of Warning');
   });
 
   it('Elven Chain (2014) la lleva bien quien no sabe de armaduras medias', () => {
@@ -98,6 +116,14 @@ describe('Objetos que se llevan puestos', () => {
 });
 
 describe('Armas', () => {
+  it.each([
+    ['Staff of Striking', '2014', '3d6'], ['Staff of Striking', '2024', '1d6'], ['Bloodaxe', '2014', '1d6'], ['Corpse Slayer', '2014', '1d8'], ['Lightbringer', '2014', '1d6'],
+    ["Woodcutter's Axe", '2014', '2d6'], ['Waythe', '2014', '2d6'], ['Spear of Backbiting', '2014', '1d6'],
+  ] as const)('%s (%s) ofrece su daño de más: %s', (n, ed, dado) => {
+    const { o } = mesa(n, ed, ARMA);
+    expect(conPasivas(o).danosExtra).toContainEqual(expect.objectContaining({ dado, condicion: expect.any(String) }));
+  });
+
   const ataque = (n: string, ed: Edicion) => { const { e, p, o } = mesa(n, ed, ARMA); return ataqueDeObjeto(e, p, o)!; };
 
   it.each([

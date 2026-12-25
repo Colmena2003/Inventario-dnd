@@ -3,6 +3,7 @@
 // y recibir daño mientras se mantiene un conjuro pide una salvación de concentración. Son funciones puras:
 // `reaccionarPv` se repite igual cuando la sincronización vuelve a aplicar un cambio sobre un estado más nuevo.
 
+import { esCierraHeridas } from './pasivasObjeto';
 import { sobraDeForma, volverDeForma } from './formaSalvaje';
 import { automatico } from './automatismos';
 import { condicionDe, reglaDe } from './condiciones';
@@ -214,7 +215,9 @@ export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras:
   }, generar);
 
   const natural = criticoDe(tirada);
-  const resultado: PlanMuerte['resultado'] = natural === 'exito' ? 'levanta' : natural === 'pifia' ? 'dos-fallos' : total(tirada) >= CD_MUERTE ? 'exito' : 'fallo';
+  // [2024] Periapt of Wound Closure: «you can change a roll of 9 or lower to a 10, turning a failed save into a successful one»
+  const cierra = natural !== 'exito' && (natural === 'pifia' || total(tirada) < CD_MUERTE) && h.activos.some((o) => esCierraHeridas(o) && (o.edicion ?? h.edicion) === '2024');
+  const resultado: PlanMuerte['resultado'] = cierra ? 'exito' : natural === 'exito' ? 'levanta' : natural === 'pifia' ? 'dos-fallos' : total(tirada) >= CD_MUERTE ? 'exito' : 'fallo';
   const exitos = (p.muerte?.exitos ?? 0) + 1;
   const fallos = (p.muerte?.fallos ?? 0) + (resultado === 'dos-fallos' ? 2 : 1);
   const textoFallo = resultado === 'dos-fallos' ? '1 natural, dos fallos' : 'Fallo';
@@ -222,7 +225,7 @@ export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras:
     : resultado === 'exito' ? (exitos >= SALVACIONES_MUERTE ? `Éxito ${exitos}/3: ${quien} queda estable.` : `Éxito ${exitos}/3.`)
     : fallos >= SALVACIONES_MUERTE ? `${textoFallo}: ${quien} ha muerto.`
     : `${textoFallo} (${fallos}/3).`;
-  return { ok: true, plan: { personajeId: p.id, tirada, resultado, nota } };
+  return { ok: true, plan: { personajeId: p.id, tirada, resultado, nota: cierra ? `Periapt of Wound Closure lo convierte en un 10. ${nota}` : nota } };
 }
 
 /** Cuenta el resultado sobre el estado que haya al guardar; si entretanto le han curado, ya no cuenta. */
