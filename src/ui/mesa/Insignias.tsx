@@ -15,16 +15,17 @@ import { useMenuContextual } from '../Menu';
 import { useAnimaciones } from '../preferencias';
 import { UI } from '../iconos';
 import { useInfoHud, type FichaInfo, type PropInfo } from './InfoHud';
+import { Imagen } from '../Imagen';
 
 /** El dibujo de una insignia, sin marco. `grande`: el de la ficha informativa. */
 export function IconoInsignia({ i, tam, grande }: { i: Insignia; tam: number; grande?: boolean }) {
   if (i.tipo === 'concentracion') {
     const img = imagenCondicion('Concentración');
     // En la ficha, el conjuro que mantiene; en el token, el icono de la concentración
-    if (grande && i.iconoUrl) return <img src={i.iconoUrl} alt="" width={tam} height={tam} draggable={false} />;
-    return img ? <img src={img} alt="" width={tam} height={tam} draggable={false} /> : <Glifo id="canalizar" color={COLOR.divino} tam={tam} />;
+    if (grande && i.iconoUrl) return <Imagen src={i.iconoUrl} width={tam} height={tam} draggable={false} siFalla={<IconoInsignia i={i} tam={tam} />} />;
+    return <Imagen src={img} alt="" width={tam} height={tam} draggable={false} siFalla={<Glifo id="canalizar" color={COLOR.divino} tam={tam} />} />;
   }
-  if (i.iconoUrl) return <img src={i.iconoUrl} alt="" width={tam} height={tam} draggable={false} />;
+  if (i.iconoUrl) return <Imagen src={i.iconoUrl} width={tam} height={tam} draggable={false} siFalla={<IconoInsignia i={{ ...i, iconoUrl: undefined }} tam={tam} />} />;
   if (i.tipo === 'condicion' || i.tipo === 'agotamiento') {
     const img = imagenCondicion(i.nombre);
     if (img) return <img src={img} alt="" width={tam} height={tam} draggable={false} />;

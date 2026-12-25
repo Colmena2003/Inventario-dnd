@@ -24,6 +24,7 @@ import { ICONOS } from '../iconosJuego';
 import { Esquinas, Icono } from '../piezas';
 import '../../styles/criatura.css';
 import '../../styles/compendioCriaturas.css';
+import { Imagen } from '../Imagen';
 
 /** Etiquetas que no son un conjuro o un rasgo de donde sale (se filtran de otra forma). */
 const OCULTAS = new Set(['conjurada', 'enjambre', 'forma elemental']);
@@ -50,11 +51,11 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
   const [ver, setVer] = useState<string | null>(null);
   const [cuantas, setCuantas] = useState(TANDA);
 
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendioCriaturas().then((l) => { if (vivo) setLista(l); }).catch(() => { if (vivo) setError('No se ha podido cargar el compendio de criaturas'); });
-    return () => { vivo = false; };
-  }, []);
+  const pedir = () => {
+    setError(null);
+    cargarCompendioCriaturas().then(setLista, () => setError('No se ha podido cargar el compendio de criaturas'));
+  };
+  useEffect(pedir, []);
 
   // La Forma salvaje mira una edición concreta: con «Las dos», la de la campaña
   const edForma: Edicion = ed === 'todas' ? edicionDe(estado) : ed;
@@ -125,7 +126,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
       </header>
 
       <div className="comp-cr-cuerpo">
-        {error ? <div className="bib-vacia"><h2>{error}</h2><p>Prueba a recargar la página.</p></div>
+        {error ? <div className="bib-vacia"><h2>{error}</h2><p>Comprueba la conexión.</p><button type="button" className="btn sec" onClick={pedir}>Reintentar</button></div>
           : !lista ? <div className="bib-vacia"><h2>Abriendo el compendio…</h2></div>
             : visibles.length === 0 ? <div className="bib-vacia"><h2>Ninguna coincide</h2><p>Prueba con otro nombre (en inglés, como en el libro) o quita algún filtro.</p></div>
               : (
@@ -227,7 +228,7 @@ function Fila({ e, activa, enBestiario, onVer, onAnadir }: { e: EntradaCriatura;
   return (
     <div className={`comp-cr-fila ${activa ? 'on' : ''}`}>
       <button type="button" className="comp-cr-ver" onClick={onVer} aria-pressed={activa}>
-        <span className="comp-cr-token">{f.tokenUrl ? <img src={f.tokenUrl} alt="" loading="lazy" decoding="async" /> : <Icono d={UI.calavera} size={22} />}</span>
+        <span className="comp-cr-token"><Imagen src={f.tokenUrl} alt="" loading="lazy" decoding="async" siFalla={<Icono d={UI.calavera} size={22} />} /></span>
         <span className="comp-cr-nombre">
           <b>{f.nombre}</b>
           <small>{[f.tamano, f.tipo, f.subtipo].filter(Boolean).join(' · ')}</small>

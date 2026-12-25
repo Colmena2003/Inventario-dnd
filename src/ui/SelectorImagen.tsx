@@ -4,6 +4,7 @@ import { variantesDe, type IconosSecundarios } from '../domain/compendio';
 import { useCofre } from '../store/cofre';
 import { ICONOS, NOMBRE_ICONO, UI, type ClaveIcono } from './iconos';
 import { Icono, IconoObjeto } from './piezas';
+import { Imagen } from './Imagen';
 
 /** Las variantes vienen del compendio: se reconocen para no borrar una imagen subida a mano. */
 const esIconoCompendio = (url?: string) => !!url && url.includes('/imagenes/compendio/');
@@ -86,7 +87,7 @@ export function SelectorImagen({ etiqueta, url, icono, claseActiva = '', onImage
     <fieldset className="ed-imagen" aria-label={etiqueta} disabled={ocupado} aria-busy={ocupado}>
       <div className="ed-archivo">
         <button type="button" className={`subir ${url ? 'con' : ''}`} aria-label={url ? 'Cambiar imagen' : 'Subir imagen'} onClick={() => fichero.current?.click()}>
-          {url ? <img src={url} alt={etiqueta} /> : <><Icono d={UI.camara} size={22} /><span>Subir imagen</span></>}
+          <Imagen src={url} alt={etiqueta} siFalla={<><Icono d={UI.camara} size={22} /><span>Subir imagen</span></>} />
         </button>
         {url && <button type="button" className="enlace" onClick={() => onImagen(undefined)}>Quitar imagen</button>}
         {!url && icono && onQuitarIcono && <button type="button" className="enlace" onClick={() => { onQuitarIcono(); setAbierto(null); }}>Quitar icono</button>}

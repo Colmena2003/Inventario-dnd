@@ -37,6 +37,7 @@ import { Vista } from './subida/Vista';
 import { crearPersonajeGuiado as crearGuiado } from '../../domain/creador';
 import { subirNivel as subirNivelMotor } from '../../domain/progresion';
 import { registrarMotorCreador } from '../../store/motorCreador';
+import { EsperaCompendio } from '../useCompendio';
 
 // El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
 registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor, bajarNivel: bajarNivelMotor, rehacerNivel: rehacerNivelMotor });
@@ -237,7 +238,7 @@ export function SubirNivel({ p: abierto, onCerrar, onAviso }: { p: Personaje; on
               <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
             </header>
             {!vacio && nodos.length > 0 && <Cinta nodos={nodos} rotulo={modo === 'rehacer' ? 'Niveles del personaje' : `Niveles de ${clase?.nombre}`} />}
-            {vacio ? <p className="cr-cargando">{vacio}</p> : (
+            {!cat ? <EsperaCompendio /> : vacio ? <p className="cr-cargando">{vacio}</p> : (
               <div className={`sn-tres ${modo === 'bajar' ? 'bajar' : ''}`}>
                 {modo !== 'bajar' && (
                   <nav className="sn-pasos" aria-label="Pasos de este nivel">

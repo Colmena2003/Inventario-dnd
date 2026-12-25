@@ -8,6 +8,7 @@ import type { EntradaClase, EntradaConjuro, OpcionClase, SubclaseCompendio } fro
 import { conjuroDeTabla, tablaDeEleccion } from '../../domain/conjurosSubclase';
 import { IconoOpcion } from '../iconosEleccion';
 import { TablaConjurosVisual } from '../TablasRasgo';
+import { Imagen } from '../Imagen';
 
 export function EleccionConjuros({ cat, sub, titulo, opciones, elegida, onElegir, nota, plegable }: {
   cat: { clases: EntradaClase[]; conjuros: EntradaConjuro[] }; sub: SubclaseCompendio; titulo: string;
@@ -41,7 +42,7 @@ export function EleccionConjuros({ cat, sub, titulo, opciones, elegida, onElegir
                   <IconoOpcion o={o} />
                   <b>{o.nombre}</b>
                   {suyos.length === 1 && <small>{suyos[0].nombre}</small>}
-                  <span className="cw-elec-iconos" aria-hidden>{suyos.slice(0, 5).map((x) => (x.iconoUrl ? <img key={x.id} src={x.iconoUrl} alt="" /> : null))}{suyos.length > 5 && <i>+{suyos.length - 5}</i>}</span>
+                  <span className="cw-elec-iconos" aria-hidden>{suyos.slice(0, 5).map((x) => (<Imagen key={x.id} src={x.iconoUrl} alt="" siFalla={null} />))}{suyos.length > 5 && <i>+{suyos.length - 5}</i>}</span>
                   {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
                 </button>
               );

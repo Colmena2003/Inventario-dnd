@@ -25,6 +25,7 @@ import { IconosHerramientas, SelectorHerramientas } from './Herramientas';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
 import { Esquinas, fmtNum, Icono, iniciales, Moneda } from './piezas';
+import { Imagen } from './Imagen';
 
 /** La presentación sale una vez por pestaña: al volver de una campaña se va directo a la lista. */
 const CLAVE_INTRO = 'cofre:intro-vista';
@@ -261,7 +262,7 @@ type Mini = ResumenCampana['personajes'][number];
 function Mini({ p, grande }: { p: Mini; grande?: boolean }) {
   return (
     <span className={`camp-mini ${grande ? 'grande' : ''}`} style={{ '--c': p.color } as CSSProperties} title={p.nombre}>
-      {p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : iniciales(p.nombre)}
+      <Imagen src={p.imagenUrl} alt="" siFalla={iniciales(p.nombre)} />
     </span>
   );
 }

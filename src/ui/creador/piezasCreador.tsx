@@ -2,7 +2,6 @@
 // el reparto de puntos de característica, las habilidades a elegir y lo que se decide en un nivel de clase.
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cargarCompendio } from '../../data/compendio';
 import { ABREV_CAR, NOMBRE_HAB, PROPIEDADES } from '../../domain/catalogo';
 import { doteDeOpcion, habilidadesAElegir, listasUsadas, pideEleccionNota, tamanoDeRaza, tamanosAElegir } from '../../domain/compendio';
 import type { Eleccion, EleccionClase, EntradaCompendio, EntradaConjuro, EntradaDote, EntradaObjeto, EntradaOpcion, EntradaRaza, EntradaTrasfondo, OpcionClase } from '../../domain/compendio';
@@ -42,6 +41,8 @@ import { Selector, type Pieza } from './Selector';
 import { ElegirResistencias, pideOpcion, pideResistencia } from '../ElegirResistencias';
 import { HabilidadesOHerramientas, NotasDeEntrada, OpcionDeDote } from './EleccionDote';
 import { sinAcentos as normal } from '../../domain/texto';
+import { Imagen } from '../Imagen';
+import { useCompendio } from '../useCompendio';
 
 /**
  * El compendio que se carga aparte al abrir el creador: el de la edición del personaje (cada uno usa la suya, aunque
@@ -51,12 +52,8 @@ export function useCatalogo(p?: Pick<Personaje, 'edicion' | 'edicionConjuros' | 
   const { estado } = useCofre();
   const edicion = p ? edicionPj(estado, p) : edicionDe(estado);
   const edicionConjuros = p ? edicionConjurosPj(estado, p) : edicion;
-  const [cat, setCat] = useState<Catalogo | null>(null);
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendio().then((l) => { if (vivo) setCat(catalogoDeBorrador(l, { edicion, edicionConjuros })); }).catch(() => {});
-    return () => { vivo = false; };
-  }, [edicion, edicionConjuros]);
+  const { lista } = useCompendio();
+  const cat = useMemo(() => (lista ? catalogoDeBorrador(lista, { edicion, edicionConjuros }) : null), [lista, edicion, edicionConjuros]);
   // Su homebrew va aparte: al escribir en él no hay que volver a leer el compendio
   const clasesCaseras = p?.clasesCaseras, subclasesCaseras = p?.subclasesCaseras;
   return useMemo(() => cat && conCaseras(cat, { clasesCaseras, subclasesCaseras }), [cat, clasesCaseras, subclasesCaseras]);
@@ -184,7 +181,7 @@ export function Galeria({ cartas, elegido, onElegir, detalle, compacta, vacio = 
               <Fragment key={x.id}>
                 {cabecera && <h5 className="cw-grupo">{cabecera}</h5>}
                 <button type="button" role="option" aria-selected={on} className={`cw-carta ${on ? 'on' : ''} ${mirando === x.id ? 'visto' : ''}`} onClick={() => { setMirando(x.id); onElegir(x.id); }}>
-                  {x.icono ? <img src={x.icono} alt="" /> : <span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>}
+                  <Imagen src={x.icono} alt="" siFalla={<span className="cw-carta-ic" aria-hidden>{x.nombre.charAt(0)}</span>} />
                   <span className="cw-carta-txt"><b>{x.nombre}</b>{x.sub && <small>{x.sub}</small>}</span>
                   {x.etiqueta && <i className="cw-carta-fuente">{x.etiqueta}</i>}
                   {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
@@ -216,7 +213,7 @@ export const textoPeso = (kg: number) => `${Math.round(kg * 10) / 10} kg`;
 export function CartaObjeto({ o, n = 1, grande, onPulsar, on, sinValor }: { o: EntradaObjeto; n?: number; grande?: boolean; onPulsar?: () => void; on?: boolean; sinValor?: boolean }) {
   const cuerpo = (
     <>
-      {o.iconoUrl ? <img src={o.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{o.nombre.charAt(0)}</span>}
+      <Imagen src={o.iconoUrl} alt="" siFalla={<span className="cw-carta-ic" aria-hidden>{o.nombre.charAt(0)}</span>} />
       <span className="cw-carta-txt">
         <b>{n > 1 ? `${n} × ` : ''}{o.nombre}</b>
         {lineaObjeto(o) && <small>{lineaObjeto(o)}</small>}
@@ -616,7 +613,7 @@ function EleccionConVentana({ eleccion, clase, nivel, max, elegidos, bloqueado, 
 
 /** Un conjuro como pieza del selector: su icono, su escuela y sus datos. */
 export const piezaConjuro = (x: EntradaConjuro): Pieza => ({
-  id: x.id, nombre: x.nombre, icono: x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <IconoRasgo h={{ nombre: x.nombre, tipo: 'conjuro' }} />, sub: x.conjuro.escuela, texto: x.descripcion,
+  id: x.id, nombre: x.nombre, icono: <Imagen src={x.iconoUrl} alt="" siFalla={<IconoRasgo h={{ nombre: x.nombre, tipo: 'conjuro' }} />} />, sub: x.conjuro.escuela, texto: x.descripcion,
   grupo: x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Trucos',
   etiquetas: [x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Truco', x.coste.split(' · ')[0], x.alcance, x.duracionTexto, x.conjuro.concentracion ? 'Concentración' : '', x.conjuro.ritual ? 'Ritual' : '',
     x.salvacion ? `Salvación de ${ABREV_CAR[x.salvacion.car]}` : '', x.tiradas?.[0]?.formula].filter((t): t is string => !!t && t !== 'Concentración').concat(x.conjuro.concentracion ? ['Concentración'] : []),

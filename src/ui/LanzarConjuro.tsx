@@ -57,6 +57,7 @@ import { invocadaDe, traeCriaturas } from '../domain/invocaciones';
 import { ElegirInvocacion } from './ElegirInvocacion';
 import { ElegirForma } from './ElegirForma';
 import { CartasEleccion, useUltimaEleccion } from './CartasEleccion';
+import { Imagen } from './Imagen';
 
 const clave = (o: OpcionLanzamiento) => `${o.dote ? o.dote : o.pacto ? 'p' : o.ritual ? 'r' : o.gratis ? 'g' : o.innato ? 'i' : 'e'}${o.nivel}`;
 /** Con tantos, es que vale para toda la party. */
@@ -412,7 +413,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     ];
     return createPortal(
       <section role="dialog" aria-label={hechizo.nombre} className="lz-tira">
-        <span className="lz-tira-ic" aria-hidden="true">{hechizo.iconoUrl ? <img src={hechizo.iconoUrl} alt="" /> : <Icono d={UI.rayo} size={22} />}</span>
+        <span className="lz-tira-ic" aria-hidden="true"><Imagen src={hechizo.iconoUrl} alt="" siFalla={<Icono d={UI.rayo} size={22} />} /></span>
         <div className="lz-tira-que">
           <b>{hechizo.nombre}{cuenta && <span className="lz-tira-n" aria-label={`${elegidos.length} de ${vista.maximo} elegidos`}>{elegidos.length}/{vista.maximo}</span>}</b>
           <small>{[que, ...vista.lineas].join(' · ')}</small>
@@ -441,7 +442,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
       <section role="dialog" aria-modal="true" aria-labelledby="lz-t" className={`panel lz ${tr ? 'fs' : ''}`}>
         <Esquinas />
         <header className="lz-cab">
-          <span className="lz-ic" aria-hidden="true">{hechizo.iconoUrl ? <img src={hechizo.iconoUrl} alt="" /> : <Icono d={UI.rayo} size={26} />}</span>
+          <span className="lz-ic" aria-hidden="true"><Imagen src={hechizo.iconoUrl} alt="" siFalla={<Icono d={UI.rayo} size={26} />} /></span>
           <div>
             <h2 id="lz-t">{hechizo.nombre}</h2>
             <small>

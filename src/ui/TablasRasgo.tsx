@@ -9,6 +9,7 @@ import type { EntradaConjuro } from '../domain/compendio';
 import { conjuroDeTabla, notaDeConjuro, tablasDeConjuros, type TablaConjuros } from '../domain/conjurosSubclase';
 import type { Edicion } from '../domain/ediciones';
 import { columnasDeConjuros, conjurosDeCelda, tablasDeTexto, type TablaTexto } from '../domain/tablasTexto';
+import { Imagen } from './Imagen';
 
 /** La edición de los textos que se pintan dentro: un conjuro que está en las dos se enseña con la suya. */
 export const EdicionDelTexto = createContext<Edicion | undefined>(undefined);
@@ -34,7 +35,7 @@ export function ConjuroMini({ n, conjuros, abierto, onAbrir, uso }: { n: string;
   const x = conjuroDeTabla(conjuros, n);
   return (
     <button type="button" className={`cw-conj-mini ${abierto ? 'on' : ''} ${x ? '' : 'sin'}`} aria-expanded={abierto} onClick={onAbrir}>
-      {x?.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span className="cw-carta-ic" aria-hidden>{n.charAt(0).toUpperCase()}</span>}
+      <Imagen src={x?.iconoUrl} alt="" siFalla={<span className="cw-carta-ic" aria-hidden>{n.charAt(0).toUpperCase()}</span>} />
       <span><b>{x?.nombre ?? capitalizar(n)}</b><small>{x ? [notaDeConjuro(n), x.conjuro.escuela, x.coste.split(' · ')[0], x.conjuro.concentracion ? 'Concentración' : ''].filter(Boolean).join(' · ') : 'No está en el compendio'}</small>{uso && <small className="cw-conj-uso">{uso}</small>}</span>
     </button>
   );

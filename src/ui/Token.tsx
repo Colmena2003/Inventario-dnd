@@ -9,6 +9,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import type { Afiliacion } from '../domain/hudMesa';
 import { vidaDelToken, type ModoVida } from '../domain/vidaToken';
 import { estadoVida } from './vidaCombate';
+import { useImagen } from './Imagen';
 
 export interface PropsToken {
   nombre: string;
@@ -54,7 +55,9 @@ export interface PropsToken {
 
 const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
-export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro, pv, max, temp = 0, modoVida, ca, sinEscudo, bando = 'aliado', turno, caido, muerte, seleccionado, actorId, marca, className = '' }: PropsToken) {
+export function Token({ nombre, token: imagen, color, tam = 64, ancho, alto, llena, giro, pv, max, temp = 0, modoVida, ca, sinEscudo, bando = 'aliado', turno, caido, muerte, seleccionado, actorId, marca, className = '' }: PropsToken) {
+  // Si su imagen no se puede bajar, el disco con la inicial, como si no la tuviera
+  const [token, alFallar] = useImagen(imagen);
   const v = vidaDelToken(modoVida, pv, max, temp);
   const vida = modoVida === 'cifras' ? `${Math.max(0, pv)} de ${max} PV${v.extra ? `, ${v.extra} temporales` : ''}` : modoVida === 'barra' ? estadoVida(pv, max).texto : '';
   const etiqueta = [nombre, vida, ca !== undefined ? `CA ${ca}` : ''].filter(Boolean).join(' · ');
@@ -67,7 +70,7 @@ export function Token({ nombre, token, color, tam = 64, ancho, alto, llena, giro
   return (
     <span className={clases} style={estilo} role="img" aria-label={etiqueta} data-actor={actorId}>
       <span className="token-cuerpo">
-        {token ? <img className="token-img" src={token} alt="" draggable={false} /> : <span className="token-ini">{iniciales(nombre)}</span>}
+        {token ? <img className="token-img" src={token} alt="" draggable={false} onError={alFallar} /> : <span className="token-ini">{iniciales(nombre)}</span>}
         {v.perdida !== null && v.perdida > 0 && <span className="token-velo" style={{ "--p": v.perdida } as CSSProperties} />}
       </span>
       {muerte && (

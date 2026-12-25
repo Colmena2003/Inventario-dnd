@@ -9,6 +9,7 @@ import { normalizarBg3 } from '../domain/nombresBg3';
 import { IconoRasgo } from './glifos';
 import { IconoObjeto } from './piezas';
 import { iconoArma, iconoBg3Archivo, iconoBg3DeNombre } from './iconosBg3';
+import { Imagen } from './Imagen';
 
 /** Las seis características: su icono oficial con marco (bg3.wiki, Category:Ability_score_icons). */
 export const iconoCar = (c: Caracteristica) => iconoBg3Archivo(`car-${c}`);
@@ -64,5 +65,5 @@ export function urlDeOpcion(o: Pick<OpcionClase, 'nombre' | 'arma'>): string | n
 export function IconoOpcion({ o, tam }: { o: Pick<OpcionClase, 'nombre' | 'arma' | 'iconoUrl' | 'objeto'>; tam?: number }) {
   if (o.objeto) return <IconoObjeto icono={o.objeto} />;
   const url = o.iconoUrl ?? urlDeOpcion(o);
-  return url ? <img src={url} alt="" width={tam} height={tam} loading="lazy" draggable={false} /> : <IconoRasgo h={{ nombre: o.nombre, tipo: 'clase' }} tam={tam} />;
+  return <Imagen src={url} alt="" width={tam} height={tam} loading="lazy" draggable={false} siFalla={<IconoRasgo h={{ nombre: o.nombre, tipo: 'clase' }} tam={tam} />} />;
 }

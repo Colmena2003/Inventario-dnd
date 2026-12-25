@@ -20,6 +20,7 @@ import { claveIconoBg3, galeriaBg3, iconoBg3Archivo } from '../iconosBg3';
 import { Icono } from '../piezas';
 import { SelectorImagen } from '../SelectorImagen';
 import { abrev, Caja, CampoFormula, Casillas, CasillasCar, deEscalas, DesdeNivel, Duracion, Escalas, FilaPasiva, mayus, SelectorCar, SelectorCondicion } from './camposCaseros';
+import { Imagen } from '../Imagen';
 
 export const nuevoIdCasero = () => crypto.randomUUID().slice(0, 8);
 const LADO_ICONO = 256;
@@ -250,7 +251,7 @@ function CamposConjuros({ l, onCambio, cat }: { l: ConjuroCasero[]; onCambio: (l
         const x = cat?.conjuros.find((y) => y.id === c.id), poner = (d: Partial<ConjuroCasero>) => onCambio(l.map((y, j) => (j === i ? { ...y, ...d } : y)));
         return (
           <div key={c.id} className="hb-conjuro">
-            {x?.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <span />}<b>{c.nombre}</b>
+            <Imagen src={x?.iconoUrl} alt="" siFalla={<span />} /><b>{c.nombre}</b>
             <select aria-label="Cómo lo tiene" value={c.modo} onChange={(e) => poner({ modo: e.target.value as ConjuroCasero['modo'], ...(e.target.value === 'usos' ? { usos: c.usos ?? '1', recarga: c.recarga ?? 'Descanso largo' } : {}) })}><option value="preparado">Siempre preparado</option><option value="voluntad">A voluntad, sin gastar</option><option value="usos">Sin gastar, unas veces</option></select>
             {c.modo === 'usos' && <><CampoFormula numero titulo="Veces" valor={c.usos} onCambio={(usos) => poner({ usos })} /><Recarga valor={c.recarga} onCambio={(recarga) => poner({ recarga })} /></>}
             <DesdeNivel valor={c.desde} onCambio={(desde) => poner({ desde })} />

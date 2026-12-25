@@ -14,6 +14,8 @@ export function esFalloDeCarga(e: unknown): boolean {
 
 /** Recarga la página si no se ha recargado por esto hace poco. Devuelve si lo ha hecho. */
 export function recargarPorVersion(): boolean {
+  // Sin conexión no hay versión nueva: recargar solo dejaría a la persona sin la partida delante
+  if (!navigator.onLine) return false;
   let ultima = 0;
   try { ultima = Number(sessionStorage.getItem(CLAVE)) || 0; } catch { /* sin almacenamiento */ }
   if (Date.now() - ultima < ESPERA_MS) return false;

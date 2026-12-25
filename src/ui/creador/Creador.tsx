@@ -5,9 +5,7 @@
 // compendio de esa edición (domain/creador.ts y progresion.ts). El borrador vive en la sesión del navegador.
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { cargarCompendio } from '../../data/compendio';
 import { CARACTERISTICAS } from '../../domain/catalogo';
-import type { EntradaCompendio } from '../../domain/compendio';
 import { borradorVacio, catalogoDeBorrador, conEdicion, cuantosPendientes, etapas, PASOS, progreso, vistaPrevia, type Borrador, type Paso } from '../../domain/creador';
 import { EDICIONES, edicionDe, nombreEdicion, type Edicion } from '../../domain/ediciones';
 import { hoja } from '../../domain/hoja';
@@ -33,6 +31,7 @@ import { subirNivel as subirNivelMotor } from '../../domain/progresion';
 import { bajarNivel, rehacerNivel } from '../../domain/rehacerNivel';
 import { registrarMotorCreador } from '../../store/motorCreador';
 import { preguntar, useCerrarSinPerder } from '../preguntar';
+import { EsperaCompendio, useCompendio } from '../useCompendio';
 
 // El store usa el motor del creador desde aquí, para que no vaya en el paquete principal (store/motorCreador.ts)
 registrarMotorCreador({ crearPersonajeGuiado: crearGuiado, subirNivel: subirNivelMotor, bajarNivel, rehacerNivel });
@@ -156,7 +155,7 @@ export interface DestinoCreador {
 export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAviso }: { propio?: boolean; destino?: DestinoCreador; elegirModo?: boolean; onCerrar: (creado?: unknown) => void; onAMano?: () => void; onAviso: (t: string, error?: boolean) => void }) {
   const { estado, crearPersonajeGuiado, publicarImagen, sync } = useCofre();
   const campana = sync.activa?.id ?? '';
-  const [lista, setLista] = useState<EntradaCompendio[] | null>(null);
+  const { lista } = useCompendio();
   const [b, setB] = useState<Borrador>(() => destino ? destino.inicial ?? borradorVacio(estado) : leer(estado, campana));
   const [paso, setPaso] = useState<Paso>('origen');
   const [eligiendo, setEligiendo] = useState(!!(elegirModo && onAMano && !destino));
@@ -167,7 +166,6 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
   // Con `destino` (un PNJ) no hay borrador guardado: cerrar lo perdería
   const cerrar = useCerrarSinPerder(destino ? b : null, onCerrar);
   useEscape(cerrar);
-  useEffect(() => { let vivo = true; cargarCompendio().then((l) => { if (vivo) setLista(l); }).catch(() => {}); return () => { vivo = false; }; }, []);
   useEffect(() => { if (!destino) guardar(campana, b); }, [b, destino, campana]);
   const cambiar = (c: Partial<Borrador>) => { setError(null); setB((x) => ({ ...x, ...c })); };
 
@@ -244,7 +242,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
           <div className="cw-cuerpo solo"><PantallaModo onPasos={() => setEligiendo(false)} onAMano={onAMano} /></div>
         ) : !b.edicion ? (
           <div className="cw-cuerpo solo"><PantallaEdicion key={reinicios} defecto={edicionDe(estado)} onElegir={(ed, tasha) => cambiar({ ...conEdicion(b, ed), tasha, bonosTasha: undefined })} /></div>
-        ) : !props || !cat ? <p className="cr-cargando">Abriendo el compendio…</p> : (
+        ) : !props || !cat ? <EsperaCompendio /> : (
           <EdicionDelTexto.Provider value={b.edicion}><div className="cw-cuerpo">
             <Lateral b={b} cat={cat} cambiar={cambiar} onAviso={onAviso} />
             <main className="cw-paso" key={paso}>
@@ -263,7 +261,7 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
           <button type="button" className="btn sec" onClick={async () => { if (await preguntar({ titulo: '¿Empezar de cero?', texto: 'Se borra todo lo que has elegido.', confirmar: 'Empezar de cero', cancelar: 'Seguir aquí' })) { setB(borradorVacio(estado)); setPaso('origen'); setReinicios((n) => n + 1); } }}>Empezar de cero</button>
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
-          {b.edicion && <span className="cw-pie-cuenta">{faltan ? `${faltan} ${faltan === 1 ? 'decisión pendiente' : 'decisiones pendientes'}` : 'Todo decidido'}</span>}
+          {b.edicion && cat && <span className="cw-pie-cuenta">{faltan ? `${faltan} ${faltan === 1 ? 'decisión pendiente' : 'decisiones pendientes'}` : 'Todo decidido'}</span>}
           <button type="button" className="btn sec" disabled={!b.edicion || !anterior} onClick={() => anterior && setPaso(anterior.id)}>Anterior</button>
           {paso !== 'resumen'
             ? <button type="button" className="btn pri" disabled={!b.edicion || !siguiente} onClick={() => siguiente && setPaso(siguiente.id)}>Siguiente</button>

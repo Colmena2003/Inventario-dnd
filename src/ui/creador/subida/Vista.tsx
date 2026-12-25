@@ -8,10 +8,11 @@ import type { Personaje } from '../../../domain/tipos';
 import { iconoBg3Archivo } from '../../iconosBg3';
 import { iconoCar } from '../../iconosEleccion';
 import type { Elegido } from './elegido';
+import { Imagen } from '../../Imagen';
 
 export function Retrato({ p }: { p: Personaje }) {
   const url = p.imagenUrl ?? p.tokenUrl;
-  return <div className="sn-retrato">{url ? <img src={url} alt="" draggable={false} /> : <span aria-hidden>{p.nombre.charAt(0)}</span>}</div>;
+  return <div className="sn-retrato"><Imagen src={url} alt="" draggable={false} siFalla={<span aria-hidden>{p.nombre.charAt(0)}</span>} /></div>;
 }
 
 const ICONO_NUMERO: [RegExp, string][] = [

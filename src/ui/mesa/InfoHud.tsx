@@ -28,6 +28,7 @@ import { BloqueDano, fraseDano, TextoDanos } from '../danoBg3';
 import { ACCIONES } from '../IconoAccion';
 import { imagenCondicion } from '../IconoCondicion';
 import { useLienzo } from '../lienzo';
+import { Imagen } from '../Imagen';
 
 // ── Lo que enseña ────────────────────────────────────────────────
 
@@ -233,9 +234,9 @@ function Coste({ c }: { c: CosteInfo }) {
   }
   if (c.tipo === 'espacio') {
     const ic = iconoBg3(c.pacto ? 'recurso:pacto' : 'recurso:espacio');
-    return <span className={`ih-coste espacio ${c.pacto ? 'pacto' : ''}`}>{ic ? <img src={ic} alt="" width={16} height={16} /> : <i className="ih-cuadro" aria-hidden="true"><b>{ROMANO[c.nivel] ?? c.nivel}</b></i>}{c.pacto ? `Magia del pacto (nivel ${c.nivel})` : `Espacio de nivel ${c.nivel}`}</span>;
+    return <span className={`ih-coste espacio ${c.pacto ? 'pacto' : ''}`}><Imagen src={ic} alt="" width={16} height={16} siFalla={<i className="ih-cuadro" aria-hidden="true"><b>{ROMANO[c.nivel] ?? c.nivel}</b></i>} />{c.pacto ? `Magia del pacto (nivel ${c.nivel})` : `Espacio de nivel ${c.nivel}`}</span>;
   }
-  if (c.tipo === 'usos') return <span className="ih-coste usos">{c.icono ? <img src={c.icono} alt="" width={16} height={16} /> : <Glifo id="usos" color={COLOR.neutro} tam={16} />}{c.texto}</span>;
+  if (c.tipo === 'usos') return <span className="ih-coste usos"><Imagen src={c.icono} alt="" width={16} height={16} siFalla={<Glifo id="usos" color={COLOR.neutro} tam={16} />} />{c.texto}</span>;
   return <span className="ih-coste">{c.texto}</span>;
 }
 
@@ -264,7 +265,7 @@ export function PanelInfo({ f }: { f: FichaInfo }) {
           <div className="ih-props">
             {f.props.map((p, i) => (
               <span key={i} className="ih-prop">
-                {p.img ? <img src={p.img} alt="" width={18} height={18} /> : p.glifo ? <Glifo id={p.glifo} color={p.color ?? '#d9c79c'} tam={18} /> : null}
+                <Imagen src={p.img} alt="" width={18} height={18} siFalla={p.glifo ? <Glifo id={p.glifo} color={p.color ?? '#d9c79c'} tam={18} /> : null} />
                 {p.texto}
               </span>
             ))}

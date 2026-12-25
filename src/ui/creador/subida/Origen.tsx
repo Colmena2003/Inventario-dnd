@@ -13,6 +13,7 @@ import { CartasDeRaza } from '../../ElegirDeRaza';
 import { IconoRasgo } from '../../glifos';
 import { iconoCar } from '../../iconosEleccion';
 import { TextoRasgo } from '../../TablasRasgo';
+import { Imagen } from '../../Imagen';
 
 export function PasoOrigenNivel({ l, antes, d, onCambio }: { l: AvanceOrigen[]; antes: Personaje; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void }) {
   const { estado } = useCofre();
@@ -46,7 +47,7 @@ export function PasoOrigenNivel({ l, antes, d, onCambio }: { l: AvanceOrigen[]; 
           {x.dados.length > 0 && <ul className="sn-medallas">{x.dados.map((r) => <li key={r.nombre}><span>{r.nombre}</span><s>{r.antes}</s><b>{r.ahora}</b></li>)}</ul>}
           {x.conjuros.map(({ x: s, uso }) => (
             <article key={s.id + uso} className="sn-origen-carta">
-              <span className="se-ic">{s.iconoUrl ? <img src={s.iconoUrl} alt="" /> : <IconoRasgo h={{ nombre: s.nombre, tipo: 'conjuro' }} />}</span>
+              <span className="se-ic"><Imagen src={s.iconoUrl} alt="" siFalla={<IconoRasgo h={{ nombre: s.nombre, tipo: 'conjuro' }} />} /></span>
               <div><h5>{s.nombre}<small>{s.conjuro.nivel ? `Conjuro de nivel ${s.conjuro.nivel}` : 'Truco'} · {uso}</small></h5><TextoRasgo texto={s.descripcion} /></div>
             </article>
           ))}

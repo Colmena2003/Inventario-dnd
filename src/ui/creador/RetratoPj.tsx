@@ -8,6 +8,7 @@ import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { LADO_IMAGEN, reducirImagen } from '../interaccion';
 import { Esquinas, Icono } from '../piezas';
+import { Imagen } from '../Imagen';
 
 /** El token se ve, como mucho, a unos 400 px (ampliado con Mayús + Z): con 600 de lado sobra y pesa poco. */
 const LADO_TOKEN = 600;
@@ -40,9 +41,8 @@ export function RetratoPj({ imagenUrl, nombre, color, onCambiar, onQuitar, onErr
       {/* La caja junta el marco y sus botones: en el creador guiado los botones van encima de la imagen (asistente.css). */}
       <div className="cw-retrato-caja">
       <button type="button" className="cw-retrato-marco" aria-label={token ? (imagenUrl ? 'Cambiar la imagen del token' : 'Añadir la imagen del token') : imagenUrl ? 'Cambiar la imagen del personaje' : 'Añadir una imagen del personaje'} onClick={() => fichero.current?.click()}>
-        {imagenUrl
-          ? <img src={imagenUrl} alt={token ? `Token de ${nombre || 'tu personaje'}` : nombre ? `Retrato de ${nombre}` : 'Retrato del personaje'} />
-          : <span className="cw-retrato-vacio"><Icono d={UI.camara} size={token ? 30 : 44} />{token ? 'Añadir token' : 'Añadir imagen'}<small>{token ? 'con su marco; se verá entero' : 'o suelta un archivo aquí'}</small></span>}
+        <Imagen src={imagenUrl} alt={token ? `Token de ${nombre || 'tu personaje'}` : nombre ? `Retrato de ${nombre}` : 'Retrato del personaje'}
+          siFalla={<span className="cw-retrato-vacio"><Icono d={UI.camara} size={token ? 30 : 44} />{token ? 'Añadir token' : 'Añadir imagen'}<small>{token ? 'con su marco; se verá entero' : 'o suelta un archivo aquí'}</small></span>} />
       </button>
       {imagenUrl && (
         <figcaption>

@@ -4,11 +4,10 @@
 // se guarda también en la Biblioteca (a la vista). Se puede crear un objeto nuevo (a la vista o secreto) y volcar una
 // carpeta o etiqueta entera. Lo secreto solo va a la trastienda, que se guarda en su propia fila (tiendas.ts).
 import { useEffect, useMemo, useState } from 'react';
-import { cargarCompendio } from '../../data/compendio';
 import { datosFicha } from '../../domain/biblioteca';
 import { conCategoria, datosFichaNueva } from '../../domain/bibliotecaMaster';
 import { HABILIDADES, NOMBRE_HAB } from '../../domain/catalogo';
-import { esObjeto, type EntradaCompendio, type EntradaObjeto } from '../../domain/compendio';
+import { esObjeto, type EntradaObjeto } from '../../domain/compendio';
 import { edicionDe, type Edicion } from '../../domain/ediciones';
 import { entradaHallada, hallarObjetos, porElegir } from '../../domain/objetosMagicos';
 import { datosDeCompendio, entradasPlantilla, PLANTILLAS_TIENDA } from '../../domain/plantillasTienda';
@@ -29,6 +28,8 @@ import { VentanaBase } from '../ElegirBase';
 import { UI } from '../iconos';
 import { CANDADO, Esquinas, Icono, ImagenObjeto } from '../piezas';
 import { preguntar, useCerrarSinPerder } from '../preguntar';
+import { Imagen } from '../Imagen';
+import { useCompendio } from '../useCompendio';
 
 /** Una línea del género mientras se edita: el artículo, si es secreto (solo trastienda) y dónde va. */
 interface Linea extends Articulo { secreto?: boolean; dentro?: boolean }
@@ -86,15 +87,11 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   const sinVacios = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as T;
 
   // Buscador
-  const [compendio, setCompendio] = useState<EntradaObjeto[]>();
+  const { lista, fallo, reintentar } = useCompendio();
+  const compendio = useMemo(() => lista?.filter((x): x is EntradaObjeto => esObjeto(x)), [lista]);
   const [ed, setEd] = useState<Edicion>(edicionDe(estado));
   const [buscar, setBuscar] = useState('');
   const [nuevo, setNuevo] = useState<{ zona: CategoriaTienda; rareza: Rareza; precio: number; secreto: boolean } | null>(null);
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendio().then((l: EntradaCompendio[]) => { if (vivo) setCompendio(l.filter((x): x is EntradaObjeto => esObjeto(x))); }).catch(() => { if (vivo) setCompendio([]); });
-    return () => { vivo = false; };
-  }, []);
   const q = buscar.trim().toLocaleLowerCase('es');
   const deBiblioteca = useMemo(() => (q.length < 2 ? [] : (estado.biblioteca ?? []).filter((f) => f.nombre.toLocaleLowerCase('es').includes(q)).slice(0, 12)), [q, estado.biblioteca]);
   const deCompendio = useMemo(() => hallarObjetos(compendio ?? [], q, ed), [q, compendio, ed]);
@@ -220,7 +217,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
             {enCiudad > 0 && <small className="tn-nota">Hay {enCiudad} {enCiudad === 1 ? 'tienda más' : 'tiendas más'} en esta ciudad: comparten la reputación.</small>}
             <div className="tn-vendedor">
               <button type="button" className={`tn-retrato ${vImagen ? 'con' : ''}`} aria-label={vImagen ? 'Cambiar la imagen del vendedor' : 'Subir imagen del vendedor'} disabled={subiendo} onClick={() => document.getElementById('tn-img')?.click()}>
-                {vImagen ? <img src={vImagen} alt="" /> : <span>{subiendo ? 'Preparando…' : 'Imagen\n(opcional)'}</span>}
+                <Imagen src={vImagen} alt="" siFalla={<span>{subiendo ? 'Preparando…' : 'Imagen\n(opcional)'}</span>} />
               </button>
               <input id="tn-img" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void subir(f); }} />
               <div className="tn-col">
@@ -268,7 +265,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 <div className="tn-grupo"><span>Del compendio</span>
                   <span className="tn-eds" role="radiogroup" aria-label="Edición del compendio">{(['2014', '2024'] as const).map((x) => <button key={x} type="button" role="radio" aria-checked={ed === x} className={`tn-chip ${ed === x ? 'on' : ''}`} onClick={() => setEd(x)}>{x}</button>)}</span>
                 </div>
-                {!compendio && <p className="tn-vacio">Cargando el compendio…</p>}
+                {!compendio && (fallo ? <p className="tn-vacio" role="alert">No se pudo abrir el compendio. <button type="button" className="pbtn" onClick={reintentar}>Reintentar</button></p> : <p className="tn-vacio">Cargando el compendio…</p>)}
                 {compendio && deCompendio.length === 0 && <p className="tn-vacio">Nada con ese nombre en {ed}.</p>}
                 {deCompendio.map(({ x, base, nombre: n }) => (
                   <div key={x.id + (base?.id ?? '')} className="tn-fila">

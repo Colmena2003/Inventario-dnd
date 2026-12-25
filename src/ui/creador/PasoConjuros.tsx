@@ -21,6 +21,7 @@ import { CasillaEspacios } from '../EspaciosConjuro';
 import type { PropsPaso } from './piezasCreador';
 import { EleccionConjuros } from './EleccionConjuros';
 import { escuelasDe, FichaConjuro, FiltrosConjuros, nivelTexto, Tarjeta, textoModo, useFiltroConjuros } from './piezasConjuros';
+import { Imagen } from '../Imagen';
 
 export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
   const { estado } = useCofre();
@@ -242,7 +243,7 @@ export function PasoConjuros({ b, cat, cambiar }: PropsPaso) {
                   {siempre.map((x) => (
                     <li key={x.id}>
                       <button type="button" className="cw-sel-nombre" onClick={() => setMirando(x.id)}>
-                        {x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : null}{x.nombre}<small>{nivelTexto(x.conjuro.nivel)}</small>
+                        <Imagen src={x.iconoUrl} alt="" siFalla={null} />{x.nombre}<small>{nivelTexto(x.conjuro.nivel)}</small>
                       </button>
                     </li>
                   ))}

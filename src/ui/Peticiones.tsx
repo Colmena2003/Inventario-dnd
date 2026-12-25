@@ -9,6 +9,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { UI } from './iconos';
 import { Icono, IconoObjeto, iniciales } from './piezas';
+import { Imagen } from './Imagen';
 
 /** Botón de la barra con quién eres (para cambiarlo) y cuántas peticiones te esperan. */
 export function ChipIdentidad({ onCambiar }: { onCambiar: () => void }) {
@@ -19,7 +20,7 @@ export function ChipIdentidad({ onCambiar }: { onCambiar: () => void }) {
   return (
     <button type="button" className={`identidad ${rol?.tipo ?? 'nadie'}`} style={{ '--c': color } as CSSProperties} onClick={onCambiar} title="Cambiar quién eres">
       <span className="identidad-ic">
-        {pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : pj ? iniciales(pj.nombre) : <Icono d={rol?.tipo === 'dm' ? UI.corona : UI.ojo} size={16} />}
+        <Imagen src={pj?.imagenUrl} alt="" siFalla={pj ? iniciales(pj.nombre) : <Icono d={rol?.tipo === 'dm' ? UI.corona : UI.ojo} size={16} />} />
       </span>
       <span className="identidad-t">
         <b>{texto}</b>
@@ -92,7 +93,7 @@ export function AvisosPeticiones() {
             const pj = estado.personajes.find((x) => x.id === s.personajeId);
             return (
               <li key={s.id} className="pet recibida pet-personaje" style={{ '--c': pj?.color ?? '#c9a65a' } as CSSProperties}>
-                <span className="pet-retrato">{pj?.imagenUrl ? <img src={pj.imagenUrl} alt="" /> : iniciales(pj?.nombre ?? '?')}</span>
+                <span className="pet-retrato"><Imagen src={pj?.imagenUrl} alt="" siFalla={iniciales(pj?.nombre ?? '?')} /></span>
                 <p>
                   <b className="pet-quien">{s.nombre?.trim() || 'Alguien'}</b> quiere llevar a <b>{pj?.nombre ?? 'un personaje'}</b>
                   {' '}(otro jugador u otro dispositivo tuyo). Si aceptas, lo llevaréis los dos.

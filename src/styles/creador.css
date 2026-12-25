@@ -3,6 +3,8 @@
 
 .editor.creador { display: flex; flex-direction: column; }
 .cr-cargando { flex: 1; display: grid; place-items: center; margin: 0; font: italic 18px var(--f-texto); color: var(--texto-2); }
+.cr-fallo { max-width: 520px; padding: 0 20px; text-align: center; }
+.cr-fallo p { margin: 0 0 16px; }
 
 
 /* Paso central */

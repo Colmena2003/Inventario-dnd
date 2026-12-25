@@ -10,6 +10,7 @@ import { UI } from './iconos';
 import { DADOS } from './iconosJuego';
 import { Icono, iniciales } from './piezas';
 import { preguntar } from './preguntar';
+import { Imagen } from './Imagen';
 
 type Fila = { id: string; nombre: string; color: string; imagen?: string; r: RecordsPj };
 
@@ -92,7 +93,7 @@ export function Records() {
 const nota = (m: Marca) => `${m.motivo ?? 'Tirada'} · ${fecha(m.fecha)}`;
 
 function Retrato({ f }: { f: Fila }) {
-  return <span className="rec-retrato">{f.imagen ? <img src={f.imagen} alt="" /> : f.id === 'dm' ? 'DM' : iniciales(f.nombre)}</span>;
+  return <span className="rec-retrato"><Imagen src={f.imagen} alt="" siFalla={f.id === 'dm' ? 'DM' : iniciales(f.nombre)} /></span>;
 }
 
 function Destacado({ titulo, f, valor, nota: texto, icono, grande }: { titulo: string; f: Fila; valor: ReactNode; nota: string; icono: string; grande?: boolean }) {

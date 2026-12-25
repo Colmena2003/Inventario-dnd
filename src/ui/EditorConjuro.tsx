@@ -31,6 +31,7 @@ import { IconoLinea, LINEA } from './iconosFicha';
 import { DADOS } from './iconosJuego';
 import { Esquinas, Icono } from './piezas';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
+import { Imagen } from './Imagen';
 
 const NIVELES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const CARAS = [4, 6, 8, 10, 12] as const;
@@ -324,7 +325,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
         <Esquinas />
         <header className="ec-cab">
           <button type="button" className={`ec-icono ${b.iconoUrl ? 'con' : ''}`} title="Elegir icono" aria-label="Elegir icono" aria-expanded={iconos} onClick={() => setIconos((x) => !x)}>
-            {b.iconoUrl ? <img src={b.iconoUrl} alt="" /> : <><Icono d={UI.camara} size={22} /><small>Icono</small></>}
+            <Imagen src={b.iconoUrl} alt="" siFalla={<><Icono d={UI.camara} size={22} /><small>Icono</small></>} />
           </button>
           <div className="ec-titulo">
             <h2 id="ec-t" className="sr-only">{esNuevo ? 'Crear hechizo' : `Editar ${h?.nombre}`}</h2>

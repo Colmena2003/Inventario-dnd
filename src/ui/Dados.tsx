@@ -18,6 +18,7 @@ import { Esquinas, Icono, iniciales } from './piezas';
 import { AnimacionCritico, type Celebracion } from './Critico';
 import { COLOR_DADO_DANO, estiloTipoDano } from './iconosFicha';
 import { animacionesActivas, cambiarRitmoDados, RITMOS_DADOS, ritmoDados, useRitmoDados } from './preferencias';
+import { Imagen } from './Imagen';
 
 const CLAVE_DM = 'cofre:dados-dm';
 const CLAVE_AJENAS = 'cofre:dados-ajenas';
@@ -121,7 +122,7 @@ export function BandejaDados() {
                   key={p.id} type="button" role="radio" aria-checked={quien === p.id} title={`Tira ${p.nombre}`}
                   className={`tirador ${quien === p.id ? 'on' : ''}`} style={{ '--c': e.color } as CSSProperties} onClick={() => setElegido(p.id)}
                 >
-                  {p.imagenUrl ? <img src={p.imagenUrl} alt="" /> : <span>{iniciales(p.nombre)}</span>}
+                  <Imagen src={p.imagenUrl} alt="" siFalla={<span>{iniciales(p.nombre)}</span>} />
                   <i aria-hidden="true" />
                   <b>{primerNombre(p.nombre)}</b>
                 </button>

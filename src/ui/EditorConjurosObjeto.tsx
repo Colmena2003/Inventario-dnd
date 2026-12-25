@@ -3,15 +3,16 @@
 // conjuros»), con lanzamientos gratis por descanso, y espacios de conjuro de más por nivel. Los conjuros se buscan en
 // el compendio y se copian tal cual, así que el objeto funciona igual aunque luego cambie el catálogo.
 
-import { useEffect, useMemo, useState } from 'react';
-import { cargarCompendio } from '../data/compendio';
-import { rasgoDeEntrada, type EntradaCompendio, type EntradaConjuro } from '../domain/compendio';
+import { useMemo, useState } from 'react';
+import { rasgoDeEntrada, type EntradaConjuro } from '../domain/compendio';
 import type { ConjuroDeObjeto, Objeto } from '../domain/tipos';
 import { Numero, Seccion } from './camposEditor';
 import { ROMANO } from './EspaciosConjuro';
 import { UI } from './iconos';
 import { Icono } from './piezas';
 import { sinAcentos as normal } from '../domain/texto';
+import { Imagen } from './Imagen';
+import { useCompendio } from './useCompendio';
 
 type Sec = { o: Objeto; cambiar: (c: Partial<Objeto>) => void };
 
@@ -19,24 +20,21 @@ const nivelTexto = (n: number) => (n === 0 ? 'Truco' : `Nivel ${n}`);
 
 /** Buscar un conjuro del compendio por su nombre: los 8 primeros que coinciden. */
 function BuscarConjuro({ onElegir }: { onElegir: (x: EntradaConjuro) => void }) {
-  const [lista, setLista] = useState<EntradaConjuro[] | null>(null);
   const [q, setQ] = useState('');
-  useEffect(() => {
-    let vivo = true;
-    cargarCompendio().then((l: EntradaCompendio[]) => { if (vivo) setLista(l.filter((x): x is EntradaConjuro => x.categoria === 'conjuro')); }).catch(() => { if (vivo) setLista([]); });
-    return () => { vivo = false; };
-  }, []);
+  const { lista: todo, fallo, reintentar } = useCompendio();
+  const lista = useMemo(() => todo && todo.filter((x): x is EntradaConjuro => x.categoria === 'conjuro'), [todo]);
   const t = normal(q.trim());
   const hallados = useMemo(() => (t.length < 2 || !lista ? [] : lista.filter((x) => normal(x.nombre).includes(t)).sort((a, b) => Number(!normal(a.nombre).startsWith(t)) - Number(!normal(b.nombre).startsWith(t)) || a.nombre.localeCompare(b.nombre)).slice(0, 8)), [t, lista]);
   return (
     <div className="eco-buscar">
-      <input type="search" value={q} placeholder={lista ? 'Busca un conjuro del compendio: Misty Step, Fireball…' : 'Abriendo el compendio…'} disabled={!lista} aria-label="Buscar un conjuro para el objeto" onChange={(e) => setQ(e.target.value)} />
+      <input type="search" value={q} placeholder={lista ? 'Busca un conjuro del compendio: Misty Step, Fireball…' : fallo ? 'No se pudo abrir el compendio' : 'Abriendo el compendio…'} disabled={!lista} aria-label="Buscar un conjuro para el objeto" onChange={(e) => setQ(e.target.value)} />
+      {fallo && <button type="button" className="pbtn" onClick={reintentar}>Reintentar</button>}
       {hallados.length > 0 && (
         <ul role="listbox" aria-label="Conjuros encontrados">
           {hallados.map((x) => (
             <li key={x.id}>
               <button type="button" role="option" aria-selected={false} onClick={() => { onElegir(x); setQ(''); }}>
-                {x.iconoUrl ? <img src={x.iconoUrl} alt="" /> : <Icono d={UI.rayo} size={18} />}
+                <Imagen src={x.iconoUrl} alt="" siFalla={<Icono d={UI.rayo} size={18} />} />
                 <b>{x.nombre}</b><small>{nivelTexto(x.conjuro.nivel)} · {x.version}</small>
               </button>
             </li>
@@ -70,7 +68,7 @@ export function SeccionConjurosObjeto({ o, cambiar }: Sec) {
           const nivel = h.conjuro?.nivel ?? 0;
           return (
             <div key={i} className="eco-fila">
-              <span className="eco-ic">{h.iconoUrl ? <img src={h.iconoUrl} alt="" /> : <Icono d={UI.rayo} size={18} />}</span>
+              <span className="eco-ic"><Imagen src={h.iconoUrl} alt="" siFalla={<Icono d={UI.rayo} size={18} />} /></span>
               <span className="eco-nombre"><b>{h.nombre}</b><small>{nivelTexto(nivel)}</small></span>
               <div className="chips" role="radiogroup" aria-label={`Qué hace ${h.nombre}`}>
                 <button type="button" role="radio" aria-checked={c.modo === 'aprender'} className={`chip ${c.modo === 'aprender' ? 'on' : ''}`} title="Lo tiene en la ficha, siempre preparado, mientras lleve el objeto" onClick={() => fijar(i, { modo: 'aprender' })}>Lo aprende</button>

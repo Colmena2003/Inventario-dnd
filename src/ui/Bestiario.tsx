@@ -33,6 +33,7 @@ import type { DestinoCreador } from './creador/Creador';
 import { EditorHabilidadesCriatura, TiradasCriatura } from './HabilidadCriatura';
 import { CampoLista } from './CampoLista';
 import { TallerCriatura } from './criatura/TallerCriatura';
+import { Imagen } from './Imagen';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
@@ -181,7 +182,7 @@ function Carta({ c, onAbrir }: { c: Criatura; onAbrir: () => void }) {
   return (
     <button type="button" className={`cr-carta ${claseActitud(c.actitud)}`} onClick={onAbrir}>
       <span className="cr-arte">
-        {c.imagenUrl ? <img src={c.imagenUrl} alt="" /> : <Icono d={UI.calavera} />}
+        <Imagen src={c.imagenUrl} alt="" siFalla={<Icono d={UI.calavera} />} />
         <span className="cr-actitud"><Icono d={ICONO_ACTITUD[c.actitud]} size={13} />{textoActitud(c.actitud)}</span>
         {c.desafio && <span className="cr-vd">VD {c.desafio}</span>}
       </span>
@@ -563,7 +564,7 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
           <aside className="ed-previa" aria-label="Imagen">
             <span className="k">Imagen</span>
             <button type="button" className={`subir crf-imagen ${c.imagenUrl ? 'con' : ''}`} onClick={() => fichero.current?.click()}>
-              {c.imagenUrl ? <img src={c.imagenUrl} alt="" /> : <><Icono d={UI.camara} size={28} />Subir imagen</>}
+              <Imagen src={c.imagenUrl} alt="" siFalla={<><Icono d={UI.camara} size={28} />Subir imagen</>} />
             </button>
             {c.imagenUrl && <button type="button" className="enlace" onClick={() => cambiar({ imagenUrl: undefined })}>Quitar imagen</button>}
             <input ref={fichero} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cambiar({ imagenUrl: await prepararImagen(f) }); }} />

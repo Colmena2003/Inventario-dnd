@@ -9,6 +9,7 @@ import { UI } from './iconos';
 import { CosteConIcono } from './IconoAccion';
 import { imagenCondicion } from './IconoCondicion';
 import { Icono } from './piezas';
+import { Imagen } from './Imagen';
 
 /** Lo que pide el bloque: una entrada del compendio lo tiene todo; un conjuro de la ficha, casi todo. */
 export interface DatosBloqueConjuro {
@@ -62,7 +63,7 @@ export function BloqueConjuro({ x }: { x: DatosBloqueConjuro }) {
       {c?.material && <p className="conj-material"><b>M</b> {c.material}</p>}
       <div className="conj-sellos">
         <span className={`conj-sello${conc ? ' on' : ''}`} title={conc ? 'Hay que mantener la concentración' : 'No requiere concentración'}>
-          {concUrl ? <img src={concUrl} alt="" width={26} height={26} /> : <b>C</b>}
+          <Imagen src={concUrl} alt="" width={26} height={26} siFalla={<b>C</b>} />
           {conc ? 'Concentración' : 'Sin concentración'}
         </span>
         <span className={`conj-sello${ritual ? ' on' : ''}`} title={ritual ? 'Puede lanzarse como ritual (+10 minutos, sin gastar espacio)' : 'No puede lanzarse como ritual'}>
