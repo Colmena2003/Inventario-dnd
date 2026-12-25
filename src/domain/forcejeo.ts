@@ -11,6 +11,7 @@
 //
 // Como los conjuros: aquí se tiran los dados una vez y el plan lleva el resultado; `aplicarForcejeo` es puro y repetible.
 
+import { TRAGADO } from './accionTexto';
 import { agarradoPor, agarrados, apresadoPor, TAMANOS } from './agarres';
 import { actorDe, cambiarCondicionesActor, claveCondicion, instancia, plantillaDe } from './actor';
 import { piesEntre } from './apuntar';
@@ -265,6 +266,9 @@ export function presasTrasMover(antes: readonly Ficha[], e: Estado): PresasTrasM
   const previa = new Map(antes.map((f) => [f.id, f]));
   const seMovio = (f: Ficha) => { const a = previa.get(f.id); return !!a && (a.x !== f.x || a.y !== f.y || (a.altura ?? 0) !== (f.altura ?? 0)); };
   for (const { id } of [...e.personajes, ...(e.instancias ?? [])]) {
+    const dentro = actorDe(e, id)?.detalleCondiciones[TRAGADO]?.origen;
+    // «If the behir dies, a swallowed creature is no longer restrained by it»
+    if (dentro && (actorDe(e, dentro)?.pvActual ?? 0) <= 0) r.sueltas.push({ id, condicion: TRAGADO, motivo: `${nombreCorto(e, dentro)} ha caído` });
     const presa = agarradoPor(e, id);
     if (!presa?.origen) continue;
     const quien = presa.origen, nombre = nombreCorto(e, quien);

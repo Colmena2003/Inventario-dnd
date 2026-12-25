@@ -173,6 +173,14 @@ export function velocidadesDe(e: Estado, actorId: string): { modo: Movimiento5e;
     .map((m) => ({ modo: m, pies: v[m] ?? (m === 'caminar' ? 30 : 0) }));
 }
 
+/** Con cuál se mueve si nadie ha dicho otra: andando, salvo que apenas ande (el contemplador, 0 pies y volar 20; el murciélago, 5 y volar 30). */
+export function modoHabitual(e: Estado, actorId: string | undefined): Movimiento5e {
+  if (!actorId) return 'caminar';
+  const vs = velocidadesDe(e, actorId), anda = vs[0].pies;
+  const mejor = vs.filter((v) => v.modo === 'volar' || anda === 0).reduce((a, b) => (b.pies > a.pies ? b : a), vs[0]);
+  return anda <= 5 ? mejor.modo : 'caminar';
+}
+
 export interface Restante {
   /** Lo que tiene en este turno: su velocidad, una vez más por cada vez que ha corrido. */
   velocidad: number;

@@ -12,6 +12,7 @@ import { nuevoId, primerNombre } from './reglas';
 import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, Objeto, Personaje, PlantillaEfecto } from './tipos';
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { norm } from './texto';
+import { cambiarCondicionesActor, claveCondicion } from './actor';
 import { conTurno } from './duracionTurno';
 import { activosDe } from './efectos';
 import { DESPLAZAMIENTO, esDesplazamiento, idApagada } from './pasivasObjeto';
@@ -403,6 +404,10 @@ export function trasDano(e: Estado, id: string): Estado {
       (x.id !== id ? x : { ...x, efectos: x.efectos?.map((ef) => (ef.alDano === 'salva' && ef.salvacion ? { ...ef, debeSalvar: true as const } : ef)) });
     r = { ...r, personajes: r.personajes.map(deber), ...(r.instancias ? { instancias: r.instancias.map(deber) } : {}) };
   }
+  // Lo que duerme o hechiza «until it takes damage»
+  const suyo = r.personajes.find((x) => x.id === id) ?? r.instancias?.find((x) => x.id === id);
+  const despierta = suyo?.condiciones.filter((c) => suyo.detalleCondiciones?.[claveCondicion(c)]?.alDano === 'acaba') ?? [];
+  if (despierta.length) r = cambiarCondicionesActor(r, id, { quitar: despierta });
   // Cloak of Displacement: «If you take damage, the property ceases to function until the start of your next turn»
   if (e.encuentro?.activo && e.personajes.some((p) => p.id === id) && activosDe(e, id).some(esDesplazamiento) && !efectos.some((ef) => ef.id === idApagada(id))) {
     r = aplicarEfecto(r, [id], { id: idApagada(id), nombre: `${DESPLAZAMIENTO}: apagada`, modificadores: [], duracion: { tipo: 'turno', momento: 'inicio' } });

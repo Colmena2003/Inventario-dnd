@@ -43,7 +43,7 @@ const esAtaque = (h: HabilidadCriatura) => (h.ataque ? !!h.ataque.tirada : ataqu
 const cuerpoACuerpo = (h: HabilidadCriatura) => (h.ataque?.tirada ? h.ataque.tirada.alcance !== 'distancia' : !ataqueEscrito(h).alcance?.distancia);
 const aDistancia = (h: HabilidadCriatura) => (h.ataque?.tirada ? h.ataque.tirada.alcance === 'distancia' || !!h.ataque.rango : !!ataqueEscrito(h).alcance?.distancia);
 
-export const esMultiataque = (h: Pick<HabilidadCriatura, 'nombre'>) => /^(?:multiattack|ataque múltiple|multiataque)\b/i.test(h.nombre ?? '');
+export const esMultiataque = (h: Pick<HabilidadCriatura, 'nombre'>) => /^(?:multiattack|ataques? m[úu]ltiples?|multiataque)(?![\p{L}])/iu.test(h.nombre ?? '');
 
 /** Las acciones de su ficha que se llaman así: «claws» es Claw, «fist» es Rotting Fist y «Eye Rays», sus diez rayos. */
 function conNombre(acciones: HabilidadCriatura[], nombre: string): string[] {
@@ -202,6 +202,24 @@ function aplicarCambio(l: Lectura, variantes: HuecoMultiataque[][], c: { quita: 
   return out;
 }
 
+const NUM_ES: Record<string, string> = { un: 'one', una: 'one', uno: 'one', dos: 'two', tres: 'three', cuatro: 'four', cinco: 'five', seis: 'six' };
+const N_EN = 'one|two|three|four|five|six';
+/** Lo que se escribe en español («hace tres ataques: uno con el mordisco y dos con las garras»), en las palabras del manual. */
+function comoElManual(t: string): string {
+  if (!/\b(?:hace|realiza|efectúa|ataca|usa|utiliza|puede)\b/i.test(t) || /\b(?:makes|uses|attacks)\b/i.test(t)) return t;
+  return t
+    .replace(/\b(un|una|uno|dos|tres|cuatro|cinco|seis)\b(?! vez)/gi, (x) => NUM_ES[x.toLowerCase()])
+    .replace(/\b(?:puede )?(?:sustituir|reemplazar|cambiar) (one|two) (?:de (?:sus|los|esos) )?ataques? (?:por|con) (?:el |la |su |sus |un uso de |one uso de )?/gi, 'can replace $1 attack with ')
+    .replace(/\bpuede (?:usar|utilizar)\b/gi, 'can use').replace(/\b(?:usa|utiliza)\b/gi, 'uses').replace(/\b(?:hace|realiza|efectúa)\b/gi, 'makes')
+    .replace(/\bataca (one|two|three|four) veces\b/gi, (_m, n: string) => `attacks ${n === 'two' ? 'twice' : `${n} times`}`)
+    .replace(new RegExp(`\\b(${N_EN}) ataques? cuerpo a cuerpo\\b`, 'gi'), '$1 melee attacks').replace(new RegExp(`\\b(${N_EN}) ataques? a distancia\\b`, 'gi'), '$1 ranged attacks')
+    .replace(new RegExp(`\\b(${N_EN}) (?:ataques? )?de (?:la |el |las |los |su |sus )?(.+?)(?= (?:y|o|and|or) |[,.;:]|$)`, 'gi'), '$1 $2 attacks')
+    .replace(/\bataques?\b/gi, 'attacks').replace(/\bcon (?:el|la|los|las|su|sus)\b/gi, 'with its').replace(/\bcon\b/gi, 'with')
+    .replace(/ y (?=(?:one|two|three|four|five|six|uses|can|makes)\b)/gi, ' and ').replace(/ [ou] (?=(?:one|two|three|four|five|six|uses|makes)\b)/gi, ' or ').replace(/ [ou] /gi, ' or ')
+    .replace(/\bsu (?=\p{L})/giu, 'its ')
+    .replace(/(?<=\.\s+)\p{Ll}/gu, (x) => x.toUpperCase());
+}
+
 function leerReceta(c: Ficha): RecetaMultiataque | null {
   const h = c.habilidades.find(esMultiataque);
   if (!h?.descripcion) return null;
@@ -211,7 +229,7 @@ function leerReceta(c: Ficha): RecetaMultiataque | null {
   const l: Lectura = { acciones, ataques, n: Math.max(1, (c.ataquesPorAccion ?? 1) - extras) };
   let v: HuecoMultiataque[][] = [];
   const suma = (x: HuecoMultiataque[][]) => { v = v.length ? v.flatMap((a) => x.map((b) => [...a, ...b])) : x; };
-  const texto = h.descripcion.replace(/[’]/g, "'").replace(/\s+/g, ' ').trim()
+  const texto = comoElManual(h.descripcion).replace(/[’]/g, "'").replace(/\s+/g, ' ').trim()
     // «three tentacle attacks, each of which it can replace with one use of Fling»
     .replace(/, each of which it can replace with /i, '. It can replace any attack with ').replace(/,? if it can, uses /i, ' can use ');
   for (const frase of texto.split(/(?<=\.)\s+(?=[A-Z])/)) {

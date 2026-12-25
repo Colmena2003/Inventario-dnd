@@ -212,7 +212,10 @@ describe('en combate, con fichas del compendio', () => {
     const h = habilidad(e, coco, 'Bite');
     const r = prepararAtaqueCriatura(e, { instanciaId: coco, habilidadId: h.id, objetivos: [pj] }, fijo(19));
     if (!r.ok) throw new Error(r.motivo);
-    expect(r.plan.estados).toEqual([{ actorId: pj, condicion: 'agarrado', fuente: 'Bite (escapar CD 12)', deImpacto: true, escapeCd: 12 }]);
+    // [2014] «the target is grappled (escape DC 12). Until this grapple ends, the target is restrained»
+    expect(r.plan.estados).toEqual([
+      { actorId: pj, condicion: 'agarrado', fuente: 'Bite (escapar CD 12)', deImpacto: true, escapeCd: 12 }, { actorId: pj, condicion: 'apresado', fuente: 'Bite', deImpacto: true, mientras: 'agarrado' },
+    ]);
     e = hacer(e, { tipo: 'ataque-criatura', plan: r.plan, entrada: entradaDe(r.plan) });
     expect(e.personajes[0].condiciones).toContain('agarrado');
   });

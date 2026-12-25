@@ -5,11 +5,15 @@ import { CARACTERISTICAS } from '../../domain/catalogo';
 import {
   automatizacionDe, bonoAtaque, cdSalvacion, costeLegendario, formulaParte, gastoDe, lineaAtaque, NOMBRE_GASTO, nombreDano, rangoPartes,
 } from '../../domain/fichaCriatura';
-import { datosAccionCriatura } from '../../domain/ataqueCriatura';
+import { textoCondicionLeida } from '../../domain/accionTexto';
+import { condicionDe } from '../../domain/condiciones';
+import { datosAccionCriatura, esAtaque } from '../../domain/ataqueCriatura';
 import { danoDelGolpe } from '../../domain/golpeTexto';
 import type { Caracteristica, Criatura, HabilidadCriatura, Instancia } from '../../domain/tipos';
-import { iconoBg3DeNombre, iconoDano } from '../iconosBg3';
+import { iconoBg3Archivo, iconoBg3DeNombre, iconoDano } from '../iconosBg3';
+import { IconoCondicion } from '../IconoCondicion';
 import { IconoRasgo } from '../glifos';
+import { iconoDeAccion } from './iconosAccion';
 import type { CosteInfo, FichaInfo, PropInfo } from '../mesa/InfoHud';
 import { conSigno } from '../../domain/reglas';
 
@@ -38,7 +42,7 @@ export function seccionDe(h: HabilidadCriatura): SeccionCriatura {
   if (h.tipo === 'legendaria' || g === 'legendaria') return 'legendaria';
   if (h.tipo === 'reaccion' || g === 'reaccion') return 'reaccion';
   if (g === 'adicional') return 'adicional';
-  if (h.ataque?.tirada || (!h.ataque && /to hit|al ataque|ataque (cuerpo a cuerpo|a distancia)|attack:/i.test(`${h.detalle ?? ''} ${h.descripcion ?? ''}`))) return 'ataque';
+  if (esAtaque(h) || (!h.ataque && /attack:/i.test(`${h.detalle ?? ''} ${h.descripcion ?? ''}`))) return 'ataque';
   return 'accion';
 }
 
@@ -47,18 +51,36 @@ export const nombreCar = (k: Caracteristica) => CARACTERISTICAS.find(([x]) => x 
 /** El primer tipo de daño de una acción (para su icono y su color). */
 export function tipoPrincipal(c: Criatura, h: HabilidadCriatura): string | undefined {
   if (h.ataque) return h.ataque.danos.find((p) => p.tipo)?.tipo ?? h.ataque.salvacion?.danos?.find((p) => p.tipo)?.tipo;
-  try { return datosAccionCriatura(c, h).danos.find((p) => p.tipo)?.tipo; } catch { return undefined; }
+  try { const d = datosAccionCriatura(c, h); return [...d.danos, ...(d.salvacion?.danos ?? [])].find((p) => p.tipo)?.tipo; } catch { return undefined; }
 }
 
-/** El icono de una habilidad de criatura: el suyo, el de BG3 por su nombre o el de su primer tipo de daño. */
+/** La primera condición que deja una acción (para su icono, si no hace daño). */
+function condicionPrincipal(c: Criatura, h: HabilidadCriatura) {
+  try { const d = datosAccionCriatura(c, h); return condicionDe((d.salvacion?.falla ?? d.siempre)?.[0]?.condicion ?? '') ?? undefined; } catch { return undefined; }
+}
+
+/** El icono de una habilidad de criatura: el suyo, el de BG3 por su nombre, el de lo que es (garras, mordisco, espada), el de su primer tipo de daño o el de la condición que deja. */
 export function IconoCriatura({ c, h, tam = 40 }: { c: Criatura; h: HabilidadCriatura; tam?: number }) {
   const nombre = h.nombre || 'Habilidad';
   if (!h.iconoUrl && !iconoBg3DeNombre(nombre)) {
+    const suyo = seccionDe(h) !== 'pasiva' && iconoBg3Archivo(iconoDeAccion(nombre) ?? '');
+    if (suyo) return <img className="glifo-bg3" src={suyo} alt="" width={tam} height={tam} draggable={false} />;
     const t = tipoPrincipal(c, h);
     const src = t ? iconoDano(t) : null;
+    // Sin daño, el de lo que deja: el rayo que paraliza, el que asusta
+    const deja = !src && seccionDe(h) !== 'pasiva' ? condicionPrincipal(c, h) : undefined;
+    if (deja) return <IconoCondicion id={deja} tam={tam} />;
     if (src && seccionDe(h) !== 'pasiva') return <img className="glifo-bg3" src={src} alt="" width={tam} height={tam} draggable={false} />;
   }
   return <IconoRasgo h={{ nombre, iconoUrl: h.iconoUrl, tipo: 'criatura', coste: seccionDe(h) === 'reaccion' ? 'reacción' : undefined }} tam={tam} />;
+}
+
+/** Lo que deja, con lo que dura y cómo se acaba: «Si la falla: paralizado (1 min, repite la salvación al final de cada turno)». */
+function dejaLeido(c: Criatura, h: HabilidadCriatura): string[] {
+  try {
+    const d = datosAccionCriatura(c, h), une = (xs: readonly Parameters<typeof textoCondicionLeida>[0][]) => xs.map(textoCondicionLeida).join(' · ');
+    return [...(d.siempre?.length ? [`${d.ataque !== undefined ? 'Al impactar' : 'Deja'}: ${une(d.siempre)}`] : []), ...(d.salvacion?.falla?.length ? [`Si la falla: ${une(d.salvacion.falla)}`] : [])];
+  } catch { return []; }
 }
 
 /** «Daño», con sus partes y lo menos y lo más que hace. */
@@ -86,8 +108,7 @@ export function fichaAccionCriatura(c: Criatura, h: HabilidadCriatura, o: { i?: 
     if (a.salvacion) {
       const sv = a.salvacion;
       props.push({ texto: `Salvación de ${nombreCar(sv.car)} CD ${cdSalvacion(c, sv)}${sv.alSuperar === 'mitad' ? ' · mitad si la supera' : ''}` });
-      if (sv.condicion) props.push({ texto: `Si la falla: ${sv.condicion}` });
-      if (sv.alFallar) lineas.push(sv.alFallar);
+      if (sv.alFallar && !dejaLeido(c, h).length) lineas.push(sv.alFallar);
     }
   } else if (s !== 'pasiva') {
     try {
@@ -97,6 +118,7 @@ export function fichaAccionCriatura(c: Criatura, h: HabilidadCriatura, o: { i?: 
       if (d.danos.length) lineas.push(d.danos.map((x) => `${x.formula}${x.tipo ? ` ${nombreDano(x.tipo)}` : ''}`).join(' + '));
     } catch { /* solo texto */ }
   }
+  if (s !== 'pasiva') lineas.push(...dejaLeido(c, h));
   if (s === 'pasiva') {
     const au = automatizacionDe(h);
     props.push({ texto: au === 'auto' ? 'Hace efecto sola' : au === 'manual' ? 'El Máster la enciende y la apaga' : 'Solo se lee' });

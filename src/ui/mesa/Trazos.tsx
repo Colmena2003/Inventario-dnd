@@ -4,9 +4,9 @@
 // escala con --iz. Y la velocidad con la que se mueve cada uno (la elige en la barra de mano), compartida aquí.
 
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { trazadoZonas, type AvisoOportunidad, type Punto, type Ruta, type ZonaDificil } from '../../domain/movimiento';
+import { modoHabitual, trazadoZonas, type AvisoOportunidad, type Punto, type Ruta, type ZonaDificil } from '../../domain/movimiento';
 import { partirPorNiebla, type Niebla } from '../../domain/niebla';
-import type { Movimiento5e } from '../../domain/tipos';
+import type { Estado, Movimiento5e } from '../../domain/tipos';
 
 /** La cuadrícula de la escena: lado de la casilla y desplazamiento, en píxeles del mapa. */
 export interface Rejilla { px: number; ox: number; oy: number }
@@ -107,11 +107,12 @@ export function DibujoDificil({ g, zonas: todas, niebla, opaca, sombra }: {
 const modos = new Map<string, Movimiento5e>();
 const oyentes = new Set<() => void>();
 export function elegirModo(actorId: string, m: Movimiento5e) {
-  if (m === 'caminar') modos.delete(actorId); else modos.set(actorId, m);
+  modos.set(actorId, m);
   for (const f of oyentes) f();
 }
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
-export const modoDe = (actorId: string | undefined): Movimiento5e => (actorId && modos.get(actorId)) || 'caminar';
-export function useModoMovimiento(actorId: string | undefined): Movimiento5e {
-  return useSyncExternalStore(suscribir, () => modoDe(actorId));
+const elegido = (actorId: string | undefined) => (actorId ? modos.get(actorId) : undefined);
+export const modoDe = (e: Estado, actorId: string | undefined): Movimiento5e => elegido(actorId) ?? modoHabitual(e, actorId);
+export function useModoMovimiento(e: Estado, actorId: string | undefined): Movimiento5e {
+  return useSyncExternalStore(suscribir, () => elegido(actorId)) ?? modoHabitual(e, actorId);
 }

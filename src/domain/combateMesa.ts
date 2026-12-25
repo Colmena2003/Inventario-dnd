@@ -9,6 +9,7 @@
 
 import { plantillaDe } from './plantilla';
 import { actorDe, instancia } from './actor';
+import { ABREV_CAR } from './catalogo';
 import { casillasDe, fichaALaVista, fichaDeActor, fichasDe } from './fichas';
 import { afiliacionDe } from './hudMesa';
 import { siguienteTurno } from './iniciativa';
@@ -159,4 +160,9 @@ export function cruzaGuarida(orden: readonly Pick<PuestoIniciativa, 'id' | 'inic
 export function tiempoRestante(turnoDesde: number | undefined, ahora: number, segundos: number | null | undefined): number | null {
   if (!segundos || segundos <= 0 || turnoDesde === undefined) return null;
   return Math.ceil(segundos - (ahora - turnoDesde) / 1000);
+}
+
+/** Las salvaciones que repite al acabar su turno quien actúa y aún no ha tirado: al pasar el turno se perdían sin que nadie lo notara. */
+export function salvacionesAlAcabar(e: Estado): string[] {
+  return pendientesTurno(e).flatMap((p) => (p.tipo === 'salvacion' && p.cuando === 'fin' && p.actorId === e.encuentro?.turno ? [`${ABREV_CAR[p.car]} contra ${p.condicion.toLowerCase()}`] : []));
 }

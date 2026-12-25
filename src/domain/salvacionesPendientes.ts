@@ -7,9 +7,9 @@
 //
 // Con el automatismo «Cada uno tira su salvación» apagado, todo se tira al momento, como antes.
 
-import { absorbe, actorDe, cambiarCondicionesActor, curarActor, danarAjustado, fijarPvActor } from './actor';
+import { absorbe, actorDe, cambiarCondicionesActor, claveCondicion, curarActor, danarAjustado, fijarPvActor } from './actor';
 import { automatico } from './automatismos';
-import { cdPorDano, fijarSalvacionesMuerte, SALVACIONES_MUERTE } from './automatizacion';
+import { cdPorDano, estadoMuerte, fijarSalvacionesMuerte, SALVACIONES_MUERTE } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
 import { colchon, pvGuarda } from './guardas';
 import { azar, total, type Tirada } from './dados';
@@ -25,8 +25,8 @@ export interface Consecuencia {
   dano?: number;
   /** El mismo daño por tipos, antes de sus defensas: para rehacerlo si cambian (Absorber elementos, ventanaRespuesta.ts). */
   partes?: { tipo?: string; base: number }[];
-  /** Condiciones que se le ponen, con su detalle (de quién, de qué, si repite la salvación). */
-  condiciones?: { anadir: string[]; detalle?: DetalleCondicion };
+  /** Condiciones que se le ponen, con su detalle (de quién, de qué, si repite la salvación), y las que se van con ellas. */
+  condiciones?: { anadir: string[]; quitar?: string[]; detalle?: DetalleCondicion };
   /** Marcas o efectos que se le ponen (Expulsado, Bajo Hold Person…). */
   efectos?: EfectoTemporal[];
   /** Pierde la concentración (Aguanieve, Terremoto). */
@@ -45,6 +45,10 @@ export interface Consecuencia {
   luego?: { car: Caracteristica; cd: number; falla: Consecuencia };
   /** Lo que va aparte, con su propio efecto (Prismatic Spray: dos rayos a la vez). */
   mas?: Consecuencia[];
+  /** Además, si falla por 5 o más (el veneno de los drow: también inconsciente). */
+  porCinco?: Consecuencia;
+  /** Solo si con esto cae a 0 PV: queda estable y además esto (el veneno de la araña gigante). */
+  siCae?: Consecuencia;
   /** Lo que la tarjeta dice que le ha pasado: «Queda Paralizado», «Evasión». */
   cambios?: string[];
 }
@@ -140,7 +144,9 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
   // El daño que absorbe (un gólem de hierro, el fuego): se cura
   const cura = c.partes && absorbe(e, id, c.partes.map((x) => ({ tipo: x.tipo, n: x.base })));
   if (cura) r = curarActor(r, id, cura.n);
-  if (c.condiciones?.anadir.length) r = cambiarCondicionesActor(r, id, { anadir: c.condiciones.anadir, ...(c.condiciones.detalle ? { detalle: c.condiciones.detalle } : {}) });
+  // Lo que cuelga de otra no pisa la que ya tenía por su cuenta (apresado en una telaraña y luego agarrado)
+  const nuevas = (c.condiciones?.anadir ?? []).filter((x) => !(c.condiciones?.detalle?.mientras && !c.condiciones.quitar && actorDe(r, id)?.condiciones.some((y) => claveCondicion(y) === claveCondicion(x))));
+  if (c.condiciones && nuevas.length) r = cambiarCondicionesActor(r, id, { anadir: nuevas, ...(c.condiciones.quitar ? { quitar: c.condiciones.quitar } : {}), ...(c.condiciones.detalle ? { detalle: c.condiciones.detalle } : {}) });
   if (c.quitar?.length) r = cambiarCondicionesActor(r, id, { quitar: c.quitar });
   for (const ef of c.efectos ?? []) r = aplicarEfecto(r, [id], ef);
   if (c.rompe) r = terminarConcentracion(r, id);
@@ -153,7 +159,15 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
   if (m && r.fichas) r = { ...r, fichas: r.fichas.map((f) => (f.id === m.fichaId && f.x === m.de.x && f.y === m.de.y ? { ...f, ...m.a } : f)) };
   if (c.altura && r.fichas) r = { ...r, fichas: r.fichas.map((f) => (f.actorId === id ? { ...f, altura: c.altura } : f)) };
   for (const x of c.mas ?? []) r = aplicarConsecuencia(r, id, x);
+  if (c.siCae && actorDe(e, id)!.pvActual > 0) r = alCaer(r, id, c.siCae);
   return r;
+}
+
+/** «If the poison damage reduces the target to 0 hit points, the target is stable but poisoned for 1 hour»: si acaba de caer. */
+export function alCaer(e: Estado, id: string, c: Consecuencia): Estado {
+  const p = e.personajes.find((x) => x.id === id);
+  if (!p || estadoMuerte(p) !== 'cayendo') return e;
+  return aplicarConsecuencia(fijarSalvacionesMuerte(e, id, { exitos: SALVACIONES_MUERTE, fallos: 0 }), id, c);
 }
 
 /** La fila del daño que le ha llegado (con su vida antes y después), para la tarjeta. */
@@ -190,6 +204,7 @@ export function resolverPendiente(e: Estado, entradaId: string, actorId: string,
     if (!('salvacion' in res)) return e;
     supera = res.salvacion.supera;
     rama = supera ? p.supera : p.falla;
+    if (rama?.porCinco && res.salvacion.total <= p.cd - 5) rama = { ...rama, mas: [...(rama.mas ?? []), rama.porCinco], cambios: [...(rama.cambios ?? []), ...(rama.porCinco.cambios ?? [])] };
     const luego = pendienteLuego(rama);
     nuevo = { ...sinPendiente(o, [...(luego ? [`Falla la de ${ABREV_CAR[p.car]} (${res.salvacion.total})`] : p.segunda && supera ? [`Supera la de ${ABREV_CAR[p.car]}`] : []), ...(rama?.cambios ?? [])]), salvacion: res.salvacion, ...(luego ? { pendiente: luego } : {}) };
   } else {

@@ -11,7 +11,7 @@ import { CARACTERISTICA_DE_NOMBRE } from './texto';
 import { bonoHabilidadFicha, recursosDe } from './fichaCriatura';
 import { modificador } from './reglas';
 import { tiradaDeValor } from './ataques';
-import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, HABILIDAD_INGLES } from './catalogo';
+import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, HABILIDAD_INGLES, TIPOS_DANO } from './catalogo';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, QUIEN_DM, azar, CASEROS, parsearFormula, type Tirada } from './dados';
 import { edicionDe } from './ediciones';
@@ -26,6 +26,7 @@ export interface DatosAccion extends AtaqueEscrito {
 
 const CAR_DE = CARACTERISTICA_DE_NOMBRE;
 const norm = normalizar;
+const TIPOS = new Set(TIPOS_DANO.map((x) => tipoDano(x)));
 
 /** Lo que se puede tirar de una acción, leído de su detalle y de su descripción. */
 export function leerAccion(h: Pick<HabilidadCriatura, 'detalle' | 'descripcion'>): DatosAccion {
@@ -34,13 +35,17 @@ export function leerAccion(h: Pick<HabilidadCriatura, 'detalle' | 'descripcion'>
   // Salvación: «CD 13 DES», «DC 13 Dexterity», «salvación de Destreza CD 13»
   const s1 = texto.match(/\b(?:cd|dc)\s*(\d+)\s*(?:de\s+)?([a-z]+)/);
   const s2 = texto.match(/salvacion de ([a-z]+)[^\d]{0,20}(?:cd|dc)\s*(\d+)/);
+  // «Constitution saving throw (DC 13)»
+  const s3 = texto.match(/\b([a-z]+) sav(?:e|ing throw)[^\d.]{0,12}dc\s*(\d+)/);
   if (s1 && CAR_DE[s1[2]]) r.salvacion = { car: CAR_DE[s1[2]], cd: Number(s1[1]) };
   else if (s2 && CAR_DE[s2[1]]) r.salvacion = { car: CAR_DE[s2[1]], cd: Number(s2[2]) };
+  else if (s3 && CAR_DE[s3[1]]) r.salvacion = { car: CAR_DE[s3[1]], cd: Number(s3[2]) };
   // Daños: «2d6+3 perforante», «7 (2d6) slashing», «(1d6 + 4) piercing damage»; la fórmula, sin la media de delante
-  for (const m of texto.matchAll(/\(?\s*(\d+\s*d\s*\d+(?:\s*[+-]\s*\d+)?)\s*\)?\s*(?:de\s+(?:dano\s+)?)?([a-z]+)?/g)) {
+  for (const m of texto.matchAll(/\(?\s*(\d+\s*d\s*\d+(?:\s*[+-]\s*\d+)?)\s*\)?\s*(?:puntos\s+)?(?:de\s+)?(?:dano\s+)?(?:de\s+)?([a-z]+)?/g)) {
     const formula = m[1].replace(/\s+/g, '');
     if (!parsearFormula(formula, CASEROS)) continue;
-    const t = m[2] && !['de', 'y', 'and', 'plus', 'mas', 'o', 'or', 'damage', 'dano'].includes(m[2]) ? tipoDano(m[2]) : undefined;
+    // Lo que va detrás solo es el tipo si es uno de los del manual («10d6 de daño si falla» no lo dice)
+    const leido = m[2] ? tipoDano(m[2]) : undefined, t = leido && TIPOS.has(leido) ? leido : undefined;
     if (!r.danos.some((d) => d.formula === formula && d.tipo === t)) r.danos.push({ formula, ...(t ? { tipo: t } : {}) });
   }
   return r;
