@@ -61,6 +61,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   2014 no llevan cuenta ni botón propios, y a la ficha guardada se le quitan al subir o al ajustar sus usos. El lector entiende «1d4 long rests», «he or
   she finishes» y «or you cast…»; `reponeAlLanzar` (`conjuros.ts`) devuelve Benign Transposition de 2014 al conjurar. Las invocaciones, dotes y
   razas se han mirado igual y no falta ninguna. También se han pulsado botones al azar en todo el Cofre sin que se rompa. Sin SQL.
+
+- **2026-12-25 · Criatura desconocida.** Menú de la ficha (Máster): «Esconder su nombre» / «Revelar su nombre». La instancia pasa a llamarse
+  «Criatura desconocida N» (`camposNombreOculto`, `encuentro.ts`; campo `desconocida` con su N) y ese nombre sale solo en el mapa, la iniciativa, el chat y la barra.
+  No se guarda el de verdad: al revelar vuelve el de su plantilla con su `numero` (`nombreRevelado`), así que no hace falta esconder un campo en el servidor.
+  El Máster ve el nombre real en la placa, a trazos (`FichaVista.nombreReal`). Duplicar una desconocida da otra.
+  **Por defecto, escondidas** (decisión de la dueña): las que el Máster suelta en el mapa y las de un encuentro guardado salen ya desconocidas
+  (`prepararInstancias(…, { desconocida: true })`); las invocaciones de los jugadores, no. Un encuentro guardado con nombre propio lo conserva. Prueba: `criaturaDesconocida.test.ts`. Sin SQL.
+  Queda: los jugadores aún pueden cruzarla con el bestiario mirando los datos del navegador, como hasta ahora con las demás.
+
 **2026-12-25 · Vuelve la música de la mesa** (rama `cofre/musica-vuelve`, sin SQL; encargo de la dueña: «vuelve a poner la música»).
 - `git revert` de `5fcf771`: vuelven el botón (grupo «Consultar», tras el Diario), el reproductor de `App.tsx`, la música por combate y por escena,
   la acción `musica` y la herramienta de campaña. Las listas guardadas en `party.musica` vuelven a usarse. La tira cuenta 20 botones (`mesa.css`;

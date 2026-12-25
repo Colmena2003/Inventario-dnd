@@ -30,7 +30,7 @@ import { conFigura, editarFigura, quitarFiguras, type CambiosFigura, type Figura
 import { actorDe } from './actor';
 import { aplicarCaida, type PlanCaida } from './caida';
 import { esMapa } from './diario';
-import { anadirInstancias, prepararInstancias } from './encuentro';
+import { anadirInstancias, camposNombreOculto, editarInstancia, prepararInstancias } from './encuentro';
 import {
   aMedia, ficha, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, giroNormal, motivoPosicion,
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
@@ -607,6 +607,9 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         const p = prepararInstancias(x, original.criaturaId, 1, { idBase: c.copiaId, ahora: a.fecha, oculta: !!original.oculta });
         if (!p.ok) throw new ErrorAccion(p.motivo);
         x = anadirInstancias(x, p.instancias);
+        // La copia de una desconocida también lo es: duplicarla no destapa su nombre
+        const oculto = original.desconocida && camposNombreOculto(x, p.instancias[0].id, true);
+        if (oculto) x = editarInstancia(x, p.instancias[0].id, oculto);
         const { bloqueada: _b, ...resto } = f;
         fichas.push({ ...resto, id: c.copiaId, actorId: p.instancias[0].id, x: aMedia(c.x), y: aMedia(c.y), creada: a.fecha, actualizada: a.fecha });
       }
