@@ -47,6 +47,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 17 (Cofre): el asistente entero.** Solo 28 de los 166 trasfondos (los de los dos Manuales)
+  tenían equipo inicial y los demás decían «no trae». `scripts/equipoTrasfondos.ts` lo saca del texto «Equipment: …» para otros 136
+  (queda Custom Background, que toma el de otro; lo que no tiene ficha va como texto, y «Arcane Focus (Crystal or Wand)» de Spellfire
+  Initiate también). `principalesDe` (`multiclase.ts`) da las características del Manual: el dato `principal` de 2014 decía FUE para el
+  monje. `baseDeMetodo` reparte la matriz según la clase. Trasfondos por libro y «N decisiones pendientes» como botón. Prueba:
+  `e2e/creador-completo.e2e.ts`. Los personajes ya creados no cambian. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 16 (Cofre): la primera vez.** Con la campaña sin personajes, Individual salía en blanco y
   el inventario grupal era solo el alijo a toda pantalla: `SinPersonajes` (`ui/SinPersonajes.tsx`) ofrece crear uno e invitar
   (también en Estadísticas). En un móvil el Cofre sale ilegible; `AvisoMovil` (`ui/AvisoMovil.tsx`), fuera del lienzo, lo dice y

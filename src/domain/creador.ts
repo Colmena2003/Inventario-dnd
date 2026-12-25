@@ -15,7 +15,7 @@ import { personajeVacio } from './personajes';
 import { entradaDeClase, aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel, nivelMaxConjuro, type Catalogo, type DecisionesNivel, type EleccionDote, type Ganancia } from './progresion';
 import { conCaracteristica, faltaConjuros, rasgosDeConjuros, type ConConjuros } from './conjurosOtorgados';
 import { gastoEnPc, monedasDe, resolverEquipo, saldoEnPc, type EleccionEquipo } from './equipoInicial';
-import { competenciasMulticlase, habilidadesMulti, motivosMulticlase } from './multiclase';
+import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, principalesDe } from './multiclase';
 import { conEleccionDeOrigen, eleccionDeOrigen, razaConVariante, soloConRaza } from './elegirRaza';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { leerCompetencias } from './competenciasEquipo';
@@ -127,7 +127,14 @@ const CARS = CARACTERISTICAS.map(([k]) => k);
 const repartir = (valores: number[]) => Object.fromEntries(CARS.map((k, i) => [k, valores[i]])) as Puntuaciones;
 
 /** Las puntuaciones con las que arranca cada método. */
-export const baseDeMetodo = (m: MetodoCaracteristicas): Puntuaciones => repartir(m === 'estandar' ? ESTANDAR : m === 'puntos' ? [8, 8, 8, 8, 8, 8] : [10, 10, 10, 10, 10, 10]);
+export const baseDeMetodo = (m: MetodoCaracteristicas, clase?: EntradaClase): Puntuaciones => (m === 'estandar' && clase ? estandarPara(clase) : repartir(m === 'estandar' ? ESTANDAR : m === 'puntos' ? [8, 8, 8, 8, 8, 8] : [10, 10, 10, 10, 10, 10]));
+
+/** La matriz estándar repartida para empezar: lo más alto, a lo principal de la clase; después CON y DES. El jugador la cambia. */
+function estandarPara(clase: EntradaClase): Puntuaciones {
+  const { cars, cualquiera } = principalesDe(clase);
+  const orden = [...new Set<Caracteristica>([...(cualquiera ? cars.slice(0, 1) : cars), 'con', 'des', 'sab', 'int', 'car', 'fue'])];
+  return Object.fromEntries(orden.map((k, i) => [k, ESTANDAR[i]])) as Puntuaciones;
+}
 
 /** Las puntuaciones base que valen ahora: las de las tiradas repartidas, o las del método elegido. */
 export const puntuaciones = (b: Borrador): Puntuaciones => (b.metodo === 'tiradas' ? puntuacionesDeTiradas(b.tiradas, b.asignadas) : b.base);

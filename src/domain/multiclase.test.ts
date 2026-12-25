@@ -13,7 +13,7 @@ import { HERRAMIENTAS_LADRON } from './decisiones';
 import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from './equipoInicial';
 import { hoja } from './hoja';
 import { espaciosMax, pacto } from './conjuros';
-import { competenciasMulticlase, motivosMulticlase, requisitoDe } from './multiclase';
+import { competenciasMulticlase, motivosMulticlase, principalesDe, requisitoDe, textoPrincipales } from './multiclase';
 import { catalogoDe } from './progresion';
 import { nivelTotal } from './reglas';
 import type { Personaje } from './tipos';
@@ -126,5 +126,24 @@ describe('espacios de conjuro en multiclase [5e]', () => {
     expect(espaciosMax(pj(['Guerrero', 3, 'Eldritch Knight']))).toEqual([2]);
     expect(espaciosMax(pj(['Guerrero', 7, 'Eldritch Knight'], ['Mago', 3]))).toEqual([4, 3, 2]);
     expect(espaciosMax(pj(['Guerrero', 7, 'Champion']))).toEqual([]);
+  });
+});
+
+describe('características principales de la clase [5e]', () => {
+  const de = (cat: typeof c14, ingles: string) => cat.clases.find((c) => c.ingles === ingles)!;
+  it('las del Manual, en las dos ediciones: el monje no es de Fuerza', () => {
+    for (const cat of [c14, catalogoDe(clases as unknown as EntradaCompendio[], '2024')]) {
+      expect(textoPrincipales(de(cat, 'Monk'))).toBe('DES y SAB');
+      expect(textoPrincipales(de(cat, 'Fighter'))).toBe('FUE o DES');
+      expect(textoPrincipales(de(cat, 'Wizard'))).toBe('INT');
+    }
+    // En 2014 el compendio trae el mismo dato como texto: «DES 13 y SAB 13»
+    for (const c of c14.clases) expect(principalesDe(c).cars.map((k) => k.toUpperCase()), c.nombre).toEqual(c.multiclase!.match(/[A-Z]{3}/g));
+  });
+  it('la matriz estándar empieza con lo más alto en lo principal de la clase', () => {
+    expect(baseDeMetodo('estandar', de(c14, 'Wizard'))).toEqual({ int: 15, con: 14, des: 13, sab: 12, car: 10, fue: 8 });
+    expect(baseDeMetodo('estandar', de(c14, 'Monk'))).toMatchObject({ des: 15, sab: 14, con: 13 });
+    expect(baseDeMetodo('estandar', de(c14, 'Fighter'))).toMatchObject({ fue: 15, con: 14, des: 13 });
+    expect(baseDeMetodo('estandar')).toMatchObject({ fue: 15, des: 14 });
   });
 });

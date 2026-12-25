@@ -90,4 +90,29 @@ describe('dinero, peso y presupuesto', () => {
     // Un objeto de 0,5 PO cuesta 50 PC exactos
     expect(Math.round(0.5 * 100)).toBe(50);
   });
+
+  it('ningún trasfondo de ningún libro se queda sin el equipo que da su texto (scripts/equipoTrasfondos.ts)', () => {
+    const con = trasfondos.filter((t) => /quipment:/.test(t.descripcion));
+    expect(con.length).toBeGreaterThan(150);
+    expect(con.filter((t) => !equipoDe(t.id)).map((t) => t.nombre)).toEqual(['Custom Background']);
+    // Y todo lo que nombra existe en el compendio de su edición
+    for (const t of con) {
+      const cat = t.version === '2024' ? c24 : c14, d = equipoDe(t.id);
+      for (const it of [...(d?.fijo ?? []), ...(d?.grupos.flatMap((g) => g.opciones.flatMap((o) => o.items)) ?? [])]) {
+        if (it.tipo === 'obj') expect(cat.objetos.some((o) => o.id === it.id), `${t.nombre}: ${it.nombre}`).toBe(true);
+        if (it.tipo === 'cat') expect(objetosDeCategoria(cat, it.categoria).length, `${t.nombre}: ${it.categoria}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('City Watch (2014): «a set of manacles, and a pouch containing 10 gp»; House Kundarak Heir (2024): 10 PO o 50 PO', () => {
+    const id = (v: string, n: string) => trasfondos.find((t) => t.version === v && t.nombre === n)!.id;
+    const g = resolverEquipo(c14, undefined, id('2014', 'City Watch'));
+    expect(g.falta).toEqual([]);
+    expect(g.oroPc).toBe(1000);
+    expect(g.objetos.map((o) => o.id)).toEqual([objeto(c14, 'Manacles').id, objeto(c14, 'Pouch').id]);
+    const k = id('2024', 'House Kundarak Heir');
+    expect(resolverEquipo(c24, undefined, k, { opciones: { [`${k}:0`]: 'A' }, categorias: {} })).toMatchObject({ oroPc: 1000, objetos: [{ id: objeto(c24, "Thieves' Tools").id }, { id: objeto(c24, 'Fine Clothes').id }] });
+    expect(resolverEquipo(c24, undefined, k, { opciones: { [`${k}:0`]: 'B' }, categorias: {} }).oroPc).toBe(5000);
+  });
 });

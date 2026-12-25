@@ -177,6 +177,8 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
   const anterior = et && [...et.slice(0, i)].reverse().find((x) => x.estado !== 'noAplica');
   const pct = et ? Math.round(progreso(et) * 100) : 0;
   const faltan = falta ? cuantosPendientes(falta) : 0;
+  // Adónde lleva «N decisiones pendientes»: a la siguiente etapa con algo sin decidir, y tras la última, a la primera
+  const pendiente = falta && [...PASOS.slice(i + 1), ...PASOS.slice(0, i + 1)].find((p) => falta[p.id].length)?.id;
 
   const crear = async () => {
     if (!cat || creando) return;
@@ -261,7 +263,9 @@ export function Creador({ propio, destino, elegirModo, onCerrar, onAMano, onAvis
           <button type="button" className="btn sec" onClick={async () => { if (await preguntar({ titulo: '¿Empezar de cero?', texto: 'Se borra todo lo que has elegido.', confirmar: 'Empezar de cero', cancelar: 'Seguir aquí' })) { setB(borradorVacio(estado)); setPaso('origen'); setReinicios((n) => n + 1); } }}>Empezar de cero</button>
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
-          {b.edicion && cat && <span className="cw-pie-cuenta">{faltan ? `${faltan} ${faltan === 1 ? 'decisión pendiente' : 'decisiones pendientes'}` : 'Todo decidido'}</span>}
+          {b.edicion && cat && (pendiente
+            ? <button type="button" className="cw-pie-cuenta" title={falta?.[pendiente][0]} onClick={() => setPaso(pendiente)}>{faltan} {faltan === 1 ? 'decisión pendiente' : 'decisiones pendientes'}</button>
+            : <span className="cw-pie-cuenta">Todo decidido</span>)}
           <button type="button" className="btn sec" disabled={!b.edicion || !anterior} onClick={() => anterior && setPaso(anterior.id)}>Anterior</button>
           {paso !== 'resumen'
             ? <button type="button" className="btn pri" disabled={!b.edicion || !siguiente} onClick={() => siguiente && setPaso(siguiente.id)}>Siguiente</button>

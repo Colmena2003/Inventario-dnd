@@ -33,6 +33,8 @@ const LIBROS: Record<string, string> = {
   ERLW: 'Eberron', EFA: 'Eberron: Forja del Artífice', SCAG: 'Costa de la Espada', MTF: 'Tomo de enemigos de Mordenkainen',
   AAG: 'Spelljammer', EGW: 'Wildemount', VRGR: 'Ravenloft', RHW: 'Ravenloft', TCE: 'Caldero de Tasha', GGR: 'Rávnica',
   DMG: 'Guía del Dungeon Master', DSotDQ: 'Dragonlance', MOT: 'Theros', SCC: 'Strixhaven', AI: 'Acquisitions Incorporated', LFL: 'Lorwyn',
+  ToA: 'Tomb of Annihilation', BGDIA: "Baldur's Gate: Descent Into Avernus", ABH: "Astarion's Book of Hungers", FRHoF: 'Heroes of Faerûn', AU: 'Arcana Unleashed',
+  WBtW: 'The Wild Beyond the Witchlight', GoS: 'Ghosts of Saltmarsh', SatO: 'Sigil and the Outlands', BGG: 'Glory of the Giants', BMT: 'The Book of Many Things',
 };
 const BASICOS = new Set(['PHB', 'XPHB']);
 const libroDe = (fuente = '') => (LIBROS[fuente] ? `${LIBROS[fuente]} · ${fuente}` : fuente);
@@ -131,7 +133,6 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
   // Los idiomas (C-6): los fijos y los que dan a elegir la raza, el trasfondo, la clase y las dotes
   const previa = useMemo(() => (el.raza ? vistaPrevia(estado, b, cat) : undefined), [estado, b, cat, el.raza]);
   const idiomas = useMemo(() => previa && idiomasDe(previa, cat.edicion), [previa, cat.edicion]);
-  const [sub, setSub] = useState<'raza' | 'trasfondo'>(() => (b.razaId && !b.trasfondoId ? 'trasfondo' : 'raza'));
   const especie = cat.edicion === '2024' ? 'Especie' : 'Raza';
   // Las razas con variantes salen como una sola carta; la variante se elige en su detalle
   const grupos = useMemo(() => {
@@ -155,11 +156,13 @@ export function PasoOrigen({ b, cat, cambiar, falta, ir }: PropsPaso) {
   const cartaElegida = el.raza && (grupos.get(grupoDe(el.raza))?.length ?? 0) > 1 ? `${ID_GRUPO}${grupoDe(el.raza)}` : b.razaId;
   const nivelPj = nivelTotalBorrador(b);
   const doteRazaElegida = el.doteRaza;
-  const trasfondos = useMemo<Carta[]>(() => [...cat.trasfondos].sort((a, c) => a.nombre.localeCompare(c.nombre, 'en')).map((t) => ({
-    id: t.id, nombre: t.nombre, icono: t.iconoUrl, sub: t.dote?.nombre ?? t.habilidades.map((h) => NOMBRE_HAB[h]).join(', '), etiqueta: t.fuente,
+  const trasfondos = useMemo<Carta[]>(() => [...cat.trasfondos].sort((a, c) => ordenLibro(a.fuente, c.fuente) || a.nombre.localeCompare(c.nombre, 'en')).map((t) => ({
+    id: t.id, nombre: t.nombre, icono: t.iconoUrl, sub: t.dote?.nombre ?? t.habilidades.map((h) => NOMBRE_HAB[h]).join(', '), grupo: libroDe(t.fuente),
   })), [cat]);
   const faltaRaza = falta.origen.find((t) => /^Elige una (raza|especie)/.test(t) || (el.raza && t.startsWith(`${el.raza.nombre}:`)));
   const faltaTras = falta.origen.find((t) => t === 'Elige un trasfondo' || (el.trasfondo && t.startsWith(`${el.trasfondo.nombre}:`)) || (el.dote && t.startsWith(`${el.dote.nombre}:`)));
+  // Se abre por donde falte algo: con la raza ya decidida, en el trasfondo
+  const [sub, setSub] = useState<'raza' | 'trasfondo'>(() => (b.razaId && !faltaRaza && faltaTras ? 'trasfondo' : 'raza'));
   const faltaNombre = falta.origen.find((t) => /nombre/i.test(t));
 
   return (

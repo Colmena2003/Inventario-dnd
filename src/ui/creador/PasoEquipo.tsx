@@ -156,7 +156,7 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
           return (
             <section key={id} className="cw-bloque-eq">
               <header><h3>Equipo {origen === 'Clase' ? 'de la clase' : 'del trasfondo'}: {nombre}</h3></header>
-              {!d ? <p className="cr-nota">{nombre} no trae equipo inicial. Puedes comprar lo que necesites en la tienda.</p> : (
+              {!d ? <p className="cr-nota">{id === 'trasfondo:custom-background' ? 'Un trasfondo a medida lleva el equipo de cualquier otro: acuérdalo con el DM y cógelo en la tienda.' : `${nombre} no trae equipo inicial. Puedes comprar lo que necesites en la tienda.`}</p> : (
                 <>
                   {d.fijo.length > 0 && (
                     <div className="cw-fijo">
