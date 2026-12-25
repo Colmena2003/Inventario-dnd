@@ -1643,6 +1643,8 @@ export interface Economia {
   ayuda?: { id: string; objetivo: string };
   /** Ataques que le ha dado un rasgo con su acción adicional o su reacción (Polearm Master, Ráfaga de golpes): los siguientes no gastan nada. */
   sueltos?: number;
+  /** Los segundos ataques sin coste que ya ha hecho este turno (otroAtaque.ts). */
+  otros?: OtroAtaque[];
   /** Ya ha hecho este turno el ataque extra de la propiedad Ligera dentro de Atacar (maestría Nick). */
   nick?: true;
   /** Ha lanzado un conjuro que le deja atacar con la acción adicional (War Magic 2014, Battle Magic: magiaDeGuerra.ts). */
@@ -1761,7 +1763,12 @@ export interface RefAtaque {
   objetoId: string;
   ranura: 'cuerpoACuerpo' | 'distancia';
   indice: number;
+  /** Su daño no suma el modificador positivo: el segundo golpe de Cleave (otroAtaque.ts). */
+  sinMod?: true;
 }
+
+/** El segundo ataque que regala un golpe, una vez por turno: la maestría Cleave o Horde Breaker (otroAtaque.ts). */
+export type OtroAtaque = 'cleave' | 'horda';
 
 /**
  * Copia de una habilidad tal como se envió al chat (aunque luego se edite o se borre). La CD de la salvación

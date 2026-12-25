@@ -22,7 +22,7 @@ import { costeDeRasgo, sustituyeAtaque } from './circulosDruida';
 import { rasgoDe } from './conjurosObjeto';
 import { atacaTras, ataquesPorConjuro } from './magiaDeGuerra';
 import { ATAQUE_COMUN, ataquesDeFicha, cabeEnMultiataque, quedaPorHacer, recetaMultiataque, type RecetaMultiataque } from './multiataque';
-import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod } from './tipos';
+import type { Economia, Estado, HabilidadPj, Objeto, ObjetivoMod, OtroAtaque } from './tipos';
 import { norm } from './texto';
 
 export type Recurso = 'accion' | 'adicional' | 'reaccion' | 'objeto';
@@ -376,7 +376,7 @@ export function atacando(e: Estado, id: string): boolean {
 }
 
 /** Con qué ataca, para saber si va con la acción adicional: con un arma, con la de la mano secundaria, y si esa tiene la maestría Nick. */
-export interface ConArma { arma?: true; secundaria?: true; nick?: true }
+export interface ConArma { arma?: true; secundaria?: true; nick?: true; /** Es el segundo ataque de Cleave o de Horde Breaker: no gasta nada, pero solo hay uno por turno. */ otro?: OtroAtaque }
 
 /**
  * El ataque con arma que no va en la acción de Atacar:
@@ -404,6 +404,8 @@ export function pagoAparte(e: Estado, id: string, con: ConArma): 'secundaria' | 
  * dice con `que` cuál de sus acciones es: solo sigue dentro si le queda en su Ataque múltiple.
  */
 export function gastarAtaque(e: Estado, id: string, que: string = ATAQUE_COMUN, con: ConArma = {}): Estado {
+  const otro = con.otro;
+  if (otro) return fijar(e, id, (eco) => ({ ...eco, otros: [...new Set([...(eco.otros ?? []), otro])] }));
   const aparte = pagoAparte(e, id, con);
   if (aparte === 'nick') return fijar(e, id, (eco) => ({ ...eco, nick: true }));
   if (aparte) return fijar(gastar(e, id, 'adicional'), id, ({ trasConjuro, ...eco }) => (aparte === 'tras' || !trasConjuro ? eco : { ...eco, trasConjuro }));

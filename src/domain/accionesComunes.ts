@@ -40,7 +40,7 @@ export const ACCIONES_COMUNES: readonly AccionComun[] = [
   { id: 'retirarse', nombre: 'Retirarse', texto: 'Se retira: su movimiento no provoca ataques de oportunidad este turno.', adicional: true },
   { id: 'esquivar', nombre: 'Esquivar', texto: 'Esquiva: hasta su próximo turno, los ataques contra él tienen desventaja y sus salvaciones de Destreza, ventaja.' },
   { id: 'esconderse', nombre: 'Esconderse', texto: 'Intenta esconderse (Sigilo). Escondido, ataca con ventaja y a él le atacan con desventaja, hasta que ataque, lance un conjuro o le vean.', tirada: 'sigilo', adicional: true },
-  { id: 'ayudar', nombre: 'Ayudar', texto: 'Ayuda a un aliado: su próxima prueba o ataque tiene ventaja. Con un enemigo a 5 pies, el próximo ataque de un aliado contra él lleva la ventaja sola.' },
+  { id: 'ayudar', nombre: 'Ayudar', texto: 'Ayuda a un aliado: su próxima prueba o ataque tiene ventaja. Con un enemigo a 5 pies, el próximo ataque de un aliado contra él lleva la ventaja sola.', adicional: true },
   // [2014] Un ataque especial cuerpo a cuerpo dentro de la acción de Atacar: Atletismo contra Atletismo o Acrobacias.
   // [2024] Una opción del Golpe desarmado, dentro de la acción de Atacar: el otro salva Fuerza o Destreza (CD 8 + FUE + competencia).
   { id: 'empujar', nombre: 'Empujar', texto: 'Intenta apartar 5 pies a alguien. Sustituye a uno de los ataques de su acción de Atacar.', tirada: 'atletismo', ataque: true },
@@ -75,6 +75,8 @@ const normal = norm;
 const ADICIONAL: { re: RegExp; ids: IdComun[]; texto?: RegExp }[] = [
   { re: /^(cunning action|accion astuta)\b/, ids: ['correr', 'retirarse', 'esconderse'] },
   { re: /^(nimble escape|huida agil|escape agil)\b/, ids: ['retirarse', 'esconderse'] },
+  { re: /^vanish$/, ids: ['esconderse'] },
+  { re: /^master of tactics$/, ids: ['ayudar'] },
   // [2024] Las dotes de 2014 con el mismo nombre no lo dan
   { re: /^keen mind$/, ids: ['estudiar'], texto: /study action as a bonus action/i },
   { re: /^observant$/, ids: ['buscar'], texto: /search action as a bonus action/i },
@@ -92,6 +94,9 @@ export function adicionalDe(e: Estado, actorId: string, id: IdComun): boolean {
   const i = p ? undefined : instancia(e, actorId);
   return (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).some((h) => daAdicional(h, id));
 }
+
+/** A cuántos pies puede estar el enemigo contra el que se ayuda: 5, o 30 con Master of Tactics («rather than within 5 feet of you»). */
+export const piesAyuda = (e: Estado, actorId: string) => (adicionalDe(e, actorId, 'ayudar') ? 30 : 5);
 
 export const accionComun = (id: string) => ACCIONES_COMUNES.find((x) => x.id === id);
 
