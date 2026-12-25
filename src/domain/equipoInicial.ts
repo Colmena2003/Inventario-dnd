@@ -41,7 +41,7 @@ export const SIN_ELECCION: EleccionEquipo = { opciones: {}, categorias: {} };
 
 export const NOMBRE_CATEGORIA: Record<string, string> = {
   weaponSimple: 'un arma sencilla', weaponMartial: 'un arma marcial', weaponSimpleMelee: 'un arma sencilla cuerpo a cuerpo', weaponMartialMelee: 'un arma marcial cuerpo a cuerpo',
-  setGaming: 'un juego', instrumentMusical: 'un instrumento musical', toolArtisan: 'unas herramientas de artesano',
+  setGaming: 'un juego', instrumentMusical: 'un instrumento musical', toolArtisan: 'unas herramientas de artesano', artesanoOInstrumento: 'unas herramientas de artesano o un instrumento musical',
   focusSpellcastingArcane: 'un canalizador arcano', focusSpellcastingDruidic: 'un canalizador druídico', focusSpellcastingHoly: 'un símbolo sagrado',
 };
 
@@ -63,7 +63,7 @@ export function objetosDeCategoria(cat: Catalogo, categoria: string): EntradaObj
   const arma = (tipo: string, cuerpo?: boolean) => (o: EntradaObjeto) => o.clase === 'arma' && o.objeto.tipoArma === tipo && (cuerpo === undefined || (o.objeto.subtipo === 'Arma cuerpo a cuerpo') === cuerpo);
   const filtro: Record<string, (o: EntradaObjeto) => boolean> = {
     weaponSimple: arma('sencilla'), weaponMartial: arma('marcial'), weaponSimpleMelee: arma('sencilla', true), weaponMartialMelee: arma('marcial', true),
-    setGaming: (o) => o.grupo === 'Juegos', instrumentMusical: (o) => o.grupo === 'Instrumentos musicales', toolArtisan: (o) => o.grupo === 'Kit de oficio',
+    setGaming: (o) => o.grupo === 'Juegos', instrumentMusical: (o) => o.grupo === 'Instrumentos musicales', toolArtisan: (o) => o.grupo === 'Kit de oficio', artesanoOInstrumento: (o) => o.grupo === 'Kit de oficio' || o.grupo === 'Instrumentos musicales',
     ...Object.fromEntries(Object.entries(FOCOS).map(([k, re]) => [k, (o: EntradaObjeto) => o.grupo === 'Canalizadores mágicos' && re.test(o.nombre)])),
   };
   const f = filtro[categoria];

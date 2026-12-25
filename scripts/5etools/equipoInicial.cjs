@@ -36,6 +36,8 @@ function item(x, version) {
   if (typeof x === 'string') x = { item: x };
   const n = x.quantity ?? 1;
   if (x.value !== undefined) return { tipo: 'oro', pc: x.value };
+  // [XPHB] El monje: «Artisan's Tools or Musical Instrument chosen for the tool proficiency above»
+  if (x.equipmentTypes) return { tipo: 'cat', categoria: 'artesanoOInstrumento', n };
   if (x.equipmentType) return { tipo: 'cat', categoria: x.equipmentType, n };
   if (x.special) return { tipo: 'txt', texto: x.special, n };
   if (x.item) {

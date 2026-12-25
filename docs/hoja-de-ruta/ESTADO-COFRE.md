@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-27, ronda 73 del repaso: equipo inicial, conjuros y razas contra 5etools.** Sin SQL. Regenerado el compendio entero en una carpeta aparte y
+  comparado con el del repositorio: solo faltaban las herramientas que eligen los enanos de 2014, el humano de la Marca de Creación y el sátiro. El
+  monje de 2024 no elegía herramienta ni instrumento (`artesanoOInstrumento` en `equipoInicial.ts`). El equipo del artífice de 2024, cotejado: está
+  bien. Etherealness, Geas, Gate Seal e Immovable Object con un espacio mayor, en `espacioMayor.ts`.
+  A mano: Dueling Ground (2024) con más participantes y la CD y el peso de Immovable Object, que siguen en el texto.
+
 - **2026-12-27, ronda 72 del repaso: razas, trasfondos y equipo contra su texto.** Sin SQL. Los trasfondos de Ravenloft con «A Dark Gift feat of
   your choice» no daban ninguna dote: ahora se elige (`dotesDeTrasfondo` en `creador.ts`; la elegida, en `Borrador.doteOrigen.doteId`). Los Dark
   Gifts tienen su propio tipo, «Don oscuro»; antes salían como dracomarcas. Genie Touched no traía su dote en 5etools: se lee del texto. Las
