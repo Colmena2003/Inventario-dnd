@@ -7,6 +7,7 @@ import { tareasInvocacion } from '../../domain/invocaciones';
 import { nombreCorto } from '../../domain/pruebasActor';
 import { crearEntrada } from '../../domain/registro';
 import { useCofre } from '../../store/cofre';
+import { useVentanaPrincipalMesa } from '../../store/ventanas';
 import { useAvisar } from '../avisos';
 
 /**
@@ -14,8 +15,12 @@ import { useAvisar } from '../avisos';
  * - los agarres: quien agarra arrastra a su presa, y si no puede seguir o se separan, queda suelta (presasTrasMover);
  * - a quien se ha escondido y un enemigo ve (esconderse.ts, `descubiertos`).
  */
-export function useVigiaMesa(activo: boolean) {
+export function useVigiaMesa(conMesa: boolean) {
   const { estado, hacerMesa, condicionesActor } = useCofre();
+  // Con la Mesa abierta en dos pestañas del Máster, solo una vigila: si no, cada agarre y cada «deja de estar a
+  // escondidas» salían dos veces
+  const principal = useVentanaPrincipalMesa();
+  const activo = conMesa && principal;
   const avisar = useAvisar();
   const antes = useRef(estado.fichas);
   // Las criaturas de un conjuro salen, se van y se mueven desde aquí (invocaciones.ts)
