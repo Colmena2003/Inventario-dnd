@@ -58,6 +58,9 @@
 .buscar input:focus { border-color: var(--oro); }
 .rbtn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--borde-suave); border-radius: 50%; background: var(--t-0b0907); color: var(--t-c9b88f); cursor: pointer; }
 .rbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+/* Con un desplegable de la barra abierto (ajustes, filtros), la barra pasa por encima de la pantalla: si no, el «+2 ›»
+   de la fila de personajes (mismo nivel, pintado después) salía encima de los ajustes */
+.topbar:has(.filtros-panel) { z-index: 25; }
 .topbar-orla { position: absolute; left: calc(50% - 300px); bottom: -7px; }
 [aria-disabled='true'] { cursor: not-allowed !important; opacity: .55; }
 
