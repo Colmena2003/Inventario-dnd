@@ -28,6 +28,7 @@ import type { ControlTablero } from './TableroLienzo';
 import type { Rejilla } from './Trazos';
 import { ColorAlCerrar } from './FigurasMesa';
 import { COLORES_FIGURA } from '../../domain/figuras';
+import { mandoMesa } from './mandoMesa';
 
 /** Los colores a mano para un área: el ámbar de siempre y los de las figuras. */
 const COLORES_AREA = ['#e9a64a', ...COLORES_FIGURA.filter((c) => c !== '#14110f')];
@@ -53,6 +54,18 @@ export interface PedidoArea {
 export interface AreaColocada { ids: string[]; plantilla: Plantilla; escenaId: string }
 
 interface Colocando extends PedidoArea { resolver: (r: AreaColocada | null) => void }
+
+/**
+ * A cuántos de `ids` ve quien mira: la criatura escondida, en la niebla o a oscuras también recibe el área, pero al
+ * jugador no se le cuenta (no sabe que está ahí). El Máster las ve todas.
+ */
+function cuantosVe(ids: Iterable<string>): number {
+  const vistas = mandoMesa()?.fichas();
+  const lista = [...ids];
+  if (!vistas) return lista.length;
+  const ve = new Set(vistas.map((v) => v.ficha.actorId));
+  return lista.filter((id) => ve.has(id)).length;
+}
 
 interface Vivo { plantilla: Plantilla; dentro: Set<string>; color: string; fuera: boolean; nombre: string; /** La casilla de destino: a cuántos pies y si está ocupada. */ destino?: { pies: number; ocupada: boolean }; /** Un área ya puesta bajo el ratón: ilumina a los de dentro, sin dibujarla otra vez. */ resalte?: boolean }
 
@@ -149,7 +162,8 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
     };
     const acabar = (r: AreaColocada | null) => { pedido.resolver(r); setPedido(null); setPuntero(null); setAncla(null); };
     const pulsar = (ev: PointerEvent) => {
-      if (!enMapa(ev.target)) return;
+      // La rueda pulsada sigue moviendo el mapa mientras se coloca
+      if (!enMapa(ev.target) || ev.button === 1) return;
       ev.preventDefault();
       ev.stopPropagation();
       if (ev.button === 2) { acabar(null); return; }
@@ -198,7 +212,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
       {vivo && (
         <div className={`area-cartel ${vivo.fuera ? 'fuera' : ''}`} role="status" style={{ '--ac': vivo.color } as CSSProperties}>
           <b>{vivo.nombre}</b>
-          <span>{vivo.destino ? (vivo.destino.ocupada ? 'Ocupada' : `A ${vivo.destino.pies} pies${pedido?.alcancePies ? ` de ${pedido.alcancePies}` : ''}`) : vivo.fuera ? 'Fuera de alcance' : `${vivo.dentro.size} ${vivo.dentro.size === 1 ? 'criatura dentro' : 'criaturas dentro'}`}</span>
+          <span>{vivo.destino ? (vivo.destino.ocupada ? 'Ocupada' : `A ${vivo.destino.pies} pies${pedido?.alcancePies ? ` de ${pedido.alcancePies}` : ''}`) : vivo.fuera ? 'Fuera de alcance' : ((n) => `${n} ${n === 1 ? 'criatura dentro' : 'criaturas dentro'}`)(cuantosVe(vivo.dentro))}</span>
           <small>{esMuro ? (ancla ? 'Clic: hasta aquí' : 'Clic: empieza aquí') : vivo.destino ? pedido?.andando ? 'Clic: ir aquí' : 'Clic: aparecer aquí' : 'Clic: fijar'} · Esc o clic derecho: cancelar</small>
         </div>
       )}
@@ -261,7 +275,7 @@ function AreaFija({ a, g, ctx }: { a: AreaPuesta; g: Rejilla; ctx: ValorCtx }) {
   const [dentro, setDentro] = useState<number | null>(null);
   const encima = () => {
     const ids = dentroDeArea(estado, a.actorId, a.area, reglasMesaDe(estado).plantillas);
-    setDentro(ids.length);
+    setDentro(cuantosVe(ids));
     ctx.resaltar({ plantilla: p, dentro: new Set(ids), color: a.area.color, fuera: false, nombre: a.efecto.nombre, resalte: true });
   };
   const fuera = () => { setDentro(null); ctx.resaltar(null); };

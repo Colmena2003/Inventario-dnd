@@ -172,15 +172,26 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   const distante = meta.includes('distante');
   const llega = alc.tipo === 'toque' ? (distante ? 30 : alc.pies ?? 5) : alc.tipo === 'distancia' && alc.pies ? alc.pies * (distante ? 2 : 1) : undefined;
   // Quién puede ser objetivo: la party y las criaturas del combate o de su escena (en una zona, solo la party)
+  /**
+   * ¿Sabe quien lanza que esta criatura está ahí? Un jugador no ve la que tiene la ficha en la niebla, a oscuras o
+   * escondida: no se le ofrece ni se le cuenta, aunque el área le dé igual (la dueña, 2026-12-25). El Máster, todas.
+   */
+  const laVe = (id: string) => {
+    if (esDm || estado.personajes.some((q) => q.id === id) || !escenaId || !fichaDeActor(estado, escenaId, id)) return true;
+    const vistas = mandoMesa()?.fichas();
+    return !vistas || vistas.some((v) => v.ficha.actorId === id);
+  };
   const candidatos = useMemo(() => {
     // La criatura que lanza sale una vez (como sombra), no también como criatura
-    const todos = candidatosObjetivo(estado, p.id, esDm).filter((c) => (!enZona || c.esPersonaje || conPlantilla) && !(criatura && !c.esPersonaje && c.id === p.id));
+    const todos = candidatosObjetivo(estado, p.id, esDm).filter((c) => (!enZona || c.esPersonaje || conPlantilla) && !(criatura && !c.esPersonaje && c.id === p.id) && laVe(c.id));
     // Contra enemigos, primero los enemigos
     // Con las fichas en el mapa, en cada grupo primero los que están en pie y más cerca
     const orden = (c: Candidato) => (actorDe(estado, c.id)?.caido ? 1e6 : 0) + (piesDe(c.id) ?? 1e5);
     return (contraEnemigos ? [...todos].reverse() : todos).map((c, i) => ({ c, i, o: orden(c) })).sort((a, b) => (a.c.afiliacion === b.c.afiliacion ? a.o - b.o : 0) || a.i - b.i).map((x) => x.c);
   }, [estado, p.id, esDm, enZona, contraEnemigos, conPlantilla]); // eslint-disable-line react-hooks/exhaustive-deps
   const elegidos = [...marcados, ...criaturas];
+  /** Los elegidos que se le enseñan: la criatura que no ve recibe el área, pero no se cuenta. */
+  const vistosElegidos = elegidos.filter(laVe);
   const nRayos = contraEnemigos && !conPlantilla ? rayosDeConjuro(hechizo, cuenta, nivelTotal(p)) : 0;
   const reparto = nRayos ? repartirRayos(nRayos, criaturas, rayos) : [];
   const suyos = (id: string) => reparto.filter((x) => x === id).length;
@@ -537,7 +548,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
           {enZona && !conPlantilla && <p>{elegibles ? 'Marca a los aliados atrapados: tirarán su salvación y recibirán el daño. A los demás los aplica la mesa.' : 'Afecta a quien esté dentro: lo aplica la mesa.'}</p>}
           {conPlantilla && (
             <div className="lz-area">
-              <p>{elegidos.length ? `Dentro del área: ${elegidos.length}. Cada uno tirará su salvación al lanzarlo y recibirá lo que le toque.` : 'Nadie dentro del área todavía.'}</p>
+              <p>{vistosElegidos.length ? `Dentro del área: ${vistosElegidos.length}. Cada uno tirará su salvación al lanzarlo y recibirá lo que le toque.` : 'Nadie dentro del área todavía.'}</p>
               <button type="button" className="btn sec peq" onClick={() => void ponerArea()}>Colocar el área en el mapa</button>
             </div>
           )}

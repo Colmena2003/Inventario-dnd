@@ -11,6 +11,7 @@
 //
 // Todo en casillas (1 casilla = 5 pies). Puro: el lienzo (tablero/Lienzo.ts) pinta lo que esto calcula.
 
+import { algunPuntoDeFicha } from './niebla';
 import { actorDe } from './actor';
 import { hoja } from './hoja';
 import { leerReloj, segundosDe } from './reloj';
@@ -385,17 +386,14 @@ function radioDe(poli: readonly number[], o: Punto): number {
 }
 
 /**
- * ¿Ve (o nota) un jugador una ficha de estas casillas? Sí si ve el centro de alguna de sus casillas, o la nota con el
- * sentido de la vibración (si está en el suelo). Como con la niebla, una ficha que asoma se ve entera.
+ * ¿Ve (o nota) un jugador una ficha de estas casillas? Sí en cuanto ve un trozo de ella (como con la niebla: una décima
+ * de casilla basta), o la nota con el sentido de la vibración (si está en el suelo). Lo que queda a oscuras no se le
+ * pinta (`mascaraVision`, visionMesa.ts).
  */
 export function fichaVista(c: Campo, x: EscenaVision, esquina: Punto, tam: { ancho: number; alto: number }, enElSuelo = true): boolean {
-  const paso = Math.min(1, tam.ancho, tam.alto);
-  for (let cy = esquina.y + paso / 2; cy < esquina.y + tam.alto; cy += paso) {
-    for (let cx = esquina.x + paso / 2; cx < esquina.x + tam.ancho; cx += paso) {
-      const p = { x: cx, y: cy };
-      if (vistoEn(c, x, p) !== 'no') return true;
-      if (enElSuelo && c.ojos.some((o) => o.temblor && Math.hypot(p.x - o.o.x, p.y - o.o.y) <= o.temblor)) return true;
-    }
-  }
-  return false;
+  return algunPuntoDeFicha(esquina.x, esquina.y, tam, (px, py) => {
+    const p = { x: px, y: py };
+    if (vistoEn(c, x, p) !== 'no') return true;
+    return enElSuelo && c.ojos.some((o) => o.temblor && Math.hypot(p.x - o.o.x, p.y - o.o.y) <= o.temblor);
+  });
 }

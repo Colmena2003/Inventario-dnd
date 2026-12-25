@@ -61,7 +61,7 @@ import { CosasMesa } from './CosasMesa';
 import { useDentroDelMapa } from './dentroDelMapa';
 import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
 import { useExploradas } from './VisionMesa';
-import { campoMesa, mismoCampo, pasoContraMuro } from '../../domain/visionMesa';
+import { campoMesa, mascaraVision, mismoCampo, pasoContraMuro } from '../../domain/visionMesa';
 import type { Campo } from '../../domain/vision';
 import { useDibujoFiguras } from './FigurasMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
@@ -226,24 +226,28 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
    */
   const nieblaEsc = escenaPorId(estado, escenaId)?.niebla;
   /**
-   * Las fichas que se ven a medias (asoman de la niebla) solo enseñan lo que queda fuera: van dentro de un velo con la
-   * forma de lo que deja ver la niebla. Solo para quien la ve opaca, y nunca su propio personaje.
+   * Las fichas que se ven a medias (asoman de la niebla, o medio a oscuras o tras un muro con la visión encendida) solo
+   * enseñan lo que queda a la vista: van dentro de un velo por cada cosa que tapa, con la forma de lo que deja ver. Solo
+   * para quien la ve opaca, y nunca su propio personaje.
    */
-  const velo = useMemo(() => {
-    if (esDm || !hayNiebla(nieblaEsc)) return null;
+  const velos = useMemo(() => {
+    if (esDm) return [];
     const margen = px * 2;
-    const svg = mascaraVisible(nieblaEsc, { px, ox, oy }, { ancho: vista.ancho, alto: vista.alto }, margen);
-    const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     const ancho = vista.ancho + 2 * margen, alto = vista.alto + 2 * margen;
-    return {
-      margen,
-      estilo: {
+    const estilo = (svg: string) => {
+      const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      return {
         left: -margen, top: -margen, width: ancho, height: alto,
         maskImage: url, WebkitMaskImage: url, maskSize: `${ancho}px ${alto}px`, WebkitMaskSize: `${ancho}px ${alto}px`,
         maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat',
-      } satisfies CSSProperties,
+      } satisfies CSSProperties;
     };
-  }, [esDm, nieblaEsc, px, ox, oy, vista.ancho, vista.alto]);
+    const mundo = { ancho: vista.ancho, alto: vista.alto };
+    return [
+      ...(hayNiebla(nieblaEsc) ? [{ margen, estilo: estilo(mascaraVisible(nieblaEsc, { px, ox, oy }, mundo, margen)) }] : []),
+      ...(campo ? [{ margen, estilo: estilo(mascaraVision(campo, { px, ox, oy }, mundo, margen)) }] : []),
+    ];
+  }, [esDm, nieblaEsc, campo, px, ox, oy, vista.ancho, vista.alto]);
   const miColor = colorValido(estado.personajes.find((p) => p.id === personajes[0])?.color ?? COLOR_MASTER);
   const nombreYo = actor || (esDm ? 'Máster' : 'Alguien');
   /** La ruta de la ficha que arrastro (solo cuando arrastro una): los puntos intermedios y adónde cae ahora. */
@@ -1188,15 +1192,18 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
             }} />
         );
         });
-        if (!velo) return fichas(vistas);
-        // Mi personaje se ve entero; las demás, solo lo que deja ver la niebla
+        if (!velos.length) return fichas(vistas);
+        // Mi personaje se ve entero; las demás, solo lo que dejan ver la niebla y la oscuridad
         const mias = vistas.filter((v) => personajes.includes(v.ficha.actorId));
         const otras = vistas.filter((v) => !personajes.includes(v.ficha.actorId));
+        const tapadas = velos.reduceRight<ReactNode>((dentro, v) => (
+          <div className="mf-velo" style={v.estilo}>
+            <div className="mf-velo-dentro" style={{ left: v.margen, top: v.margen }}>{dentro}</div>
+          </div>
+        ), fichas(otras));
         return (
           <>
-            <div className="mf-velo" style={velo.estilo}>
-              <div className="mf-velo-dentro" style={{ left: velo.margen, top: velo.margen }}>{fichas(otras)}</div>
-            </div>
+            {tapadas}
             {fichas(mias)}
           </>
         );
