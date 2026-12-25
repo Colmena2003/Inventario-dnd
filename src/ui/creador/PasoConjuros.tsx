@@ -11,6 +11,7 @@ import { CANDADO, Icono } from '../piezas';
 import { NOMBRE_CAR } from '../../domain/catalogo';
 import type { EntradaConjuro } from '../../domain/compendio';
 import { decisionesDe, decisionesDeExtra, recorridoCompleto, vistaPrevia } from '../../domain/creador';
+import { lanzaDe } from '../../domain/carDeClase';
 import { espaciosDe } from '../../domain/conjuros';
 import { EDICIONES } from '../../domain/ediciones';
 import { hoja } from '../../domain/hoja';
@@ -111,6 +112,7 @@ export function PasoConjuros({ b, cat, cambiar, ir }: PropsPaso) {
 
   const elegidosPorNivel = Array.from({ length: 10 }, (_, n) => plan.ids.map((id) => cat.conjuros.find((x) => x.id === id)).filter((x): x is EntradaConjuro => !!x && x.conjuro.nivel === n));
   const siempre = plan.siempre;
+  const lanza = lanzaDe(h, p.clases[plan.indice]);
   const automaticos = (p.habilidades ?? []).filter((x) => x.conjuro && !planes.some((pl) => pl.ids.includes(x.compendioId ?? '')) && !siempre.some((c) => c.id === x.compendioId || c.nombre === x.nombre));
   const bloqueoDe = (x: EntradaConjuro) => (otros.has(x.id) ? 'Ya la tienes por otra de tus clases' : plan.siempre.some((c) => c.id === x.id) ? 'Ya lo tienes siempre preparado por tu clase' : motivoNoAnadir(plan, x));
 
@@ -132,9 +134,9 @@ export function PasoConjuros({ b, cat, cambiar, ir }: PropsPaso) {
           </div>
         )}
         <dl className="cw-conj-datos">
-          <div><dt>Característica</dt><dd>{NOMBRE_CAR[plan.clase.conjuros?.caracteristica ?? h.conjuros?.car ?? 'int']}</dd></div>
-          <div><dt>CD de salvación</dt><dd>{h.conjuros?.cd.total ?? '—'}</dd></div>
-          <div><dt>Ataque de conjuro</dt><dd>{h.conjuros ? conSigno(h.conjuros.ataque.total) : '—'}</dd></div>
+          <div><dt>Característica</dt><dd>{NOMBRE_CAR[plan.clase.conjuros?.caracteristica ?? lanza?.car ?? 'int']}</dd></div>
+          <div><dt>CD de salvación</dt><dd>{lanza?.cd.total ?? '—'}</dd></div>
+          <div><dt>Ataque de conjuro</dt><dd>{lanza ? conSigno(lanza.ataque.total) : '—'}</dd></div>
         </dl>
       </section>
 

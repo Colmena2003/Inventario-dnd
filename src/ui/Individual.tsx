@@ -10,6 +10,7 @@ import {
   type IdCondicion,
 } from '../domain/condiciones';
 import { estadoMuerte, SALVACIONES_MUERTE } from '../domain/automatizacion';
+import { lanzaCon } from '../domain/carDeClase';
 import { esConjuro } from '../domain/conjuros';
 import { nombreEdicion } from '../domain/ediciones';
 import { usa } from '../domain/herramientas';
@@ -139,6 +140,7 @@ function Ficha({ p, h, avisar, onCompendio }: { p: Personaje; h: Hoja; avisar: A
 }
 
 function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
+  const lanza = lanzaCon(h);
   const { estado, rol } = useCofre();
   const editorPj = useEditorPersonaje();
   const paraIA = useExportarIA();
@@ -193,7 +195,7 @@ function DatosFicha({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar })
             <div className="fx-derivados">
               <div title={desglose(h.iniciativa)}><span>Iniciativa</span><b className={`verde ${h.iniciativa.desv?.length ? 'desv' : ''}`}>{conSigno(h.iniciativa.total)}</b></div>
               <div title={desglose(h.velocidad.caminar)}><span>Velocidad</span><b className={`vel ${claseVel(h)}`}>{fmtKg(h.velocidad.caminar.total).replace(',0', '')}<small>pies</small></b></div>
-              <div title={h.conjuros ? desglose(h.conjuros.cd) : 'No lanza conjuros'}><span>CD Salv.</span><b>{h.conjuros?.cd.total ?? '—'}</b></div>
+              <div title={lanza.map((x) => (lanza.length > 1 ? `${x.clases.join(' y ')}: ${desglose(x.cd)}` : desglose(x.cd))).join('\n') || 'No lanza conjuros'}><span>CD Salv.</span><b>{lanza.map((x) => x.cd.total).join('/') || '—'}</b></div>
               <div title={desglose(h.competencia)}><span>Competencia</span><b className="ambar">{conSigno(h.competencia.total)}</b></div>
             </div>
             <DadosGolpe p={p} avisar={avisar} />

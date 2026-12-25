@@ -48,12 +48,19 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25 · Repaso general, ronda 76** (rama `claude/project-thread-q8ut4l`, sin SQL). Conjuros en multiclase, en 2014 y 2024.
+  - `carDeClase.ts` (nuevo): con qué característica lanza cada clase y cada conjuro. De qué clase es lo dicen los niveles guardados y su
+    `origen`; no se guarda nada. `hoja.conjurosPorCar` lleva la CD y el ataque de cada una, y `bonosDeHoja` los usa.
+  - Conjuros apuntados a mano o de antes de guardar los niveles: `conCarDeLista` (al abrir la ficha) apunta la de la única clase que lo
+    tiene en su lista. Si pueden ser de dos, se quedan con la de la ficha; al elegirlos en «Elegir conjuros» van con la clase de la pestaña.
+  - Preparados: cada clase con su modificador (`modDeClase`). Una `caracteristicaConjuros` puesta a mano sigue mandando.
+  - Los conjuros de raza y de dote cuentan ya lo que suman objetos y efectos a la CD y al ataque. Ojo: las varas «of your warlock spells»
+    suman a todos los conjuros, no solo a los de su clase (como antes).
 - **2026-12-25 · Repaso general, ronda 75** (rama `claude/project-thread-q8ut4l`, sin SQL). Personajes con dos o tres clases, al azar.
   - `vaAparte` (`conjuros.ts`): el conjuro que da la raza, una dote o un rasgo sin espacios (una vez al día o solo ritual) no cuenta como ya
     aprendido. Antes tapaba el de la subclase (81 combinaciones de raza y subclase de 2014) y no dejaba aprenderlo con la clase, ni en la
     ficha ni al subir. Un personaje guardado recibe el de su subclase al abrirse.
-  - 299 personajes multiclase subidos, bajados y rehechos (unos 4200 niveles), sin atascos. Ojo: la ficha usa una sola característica de
-    conjuros para todas las clases (`caracteristicaConjuros`); en multiclase, la CD de la otra clase no sale. Sin hacer: cambia la ficha.
+  - 299 personajes multiclase subidos, bajados y rehechos (unos 4200 niveles), sin atascos.
 - **2026-12-25 · Repaso general, ronda 74** (rama `claude/project-thread-q8ut4l`, sin SQL). Buscando fallos con acciones al azar.
   - `azar.test.ts` (nuevo, semilla fija): inventario, monedas, vida y descansos; nada se pierde ni se duplica, repetir da lo mismo, las
     tablas guardan lo mismo y deshacer lo deja igual. Aparte, sin quedarse en el repositorio: tiendas, trueques, Atlas, investigación, conocidos y cofres, sin fallos.

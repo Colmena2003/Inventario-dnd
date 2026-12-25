@@ -35,7 +35,7 @@ import { useAvisar } from './avisos';
 import { conUnaVez } from '../domain/unaVez';
 import { formulaSiguiente, siguienteConMarcas, useTirarSiguiente } from './TirarArma';
 import { useChat } from './chatCtx';
-import { bonosDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
+import { bonosDe, conjuroDe, estiloTipo, textoBoton, useTirarRasgo } from './Habilidades';
 import { TiradasCriaturaPublicada } from './HabilidadCriatura';
 import { PruebaCriatura } from './PruebaCriatura';
 import { ListaRasgos } from './ListaRasgos';
@@ -695,7 +695,7 @@ function TarjetaHab({ l, p, colgadas }: { l: Extract<LineaChat, { tipo: 'habilid
   const [entera, setEntera] = useState(false);
   const mecanica = mecanicaDe(h);
   const tiradas = tiradasDe(h);
-  const bonos = bonosDe(estado, p);
+  const bonos = bonosDe(estado, p, conjuroDe(p, h));
   const cd = h.salvacion ? cdDe(h, bonos) : undefined;
   return (
     <article className="tj hab" style={{ '--t': est.c } as CSSProperties}>

@@ -6,6 +6,7 @@
 
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import type { PasoDeNivel, RecorridoClase } from './creador';
+import { carDeClase, carsDeClases, claseDeConjuro, lanzaConInt, lanzaConSab } from './carDeClase';
 import { vaAparte } from './conjuros';
 import type { Catalogo } from './progresion';
 import { gananciaDeNivel, nivelMaxConjuro } from './progresion';
@@ -71,4 +72,33 @@ export function rasgosDeConjurosNuevos(cat: Pick<Catalogo, 'conjuros'>, p: Perso
   const ya = conjurosEnFicha(cat, p);
   return [...new Set(ids)].filter((id) => !ya.has(id)).map((id) => cat.conjuros.find((x) => x.id === id)).filter((x): x is EntradaConjuro => !!x)
     .map((x) => ({ ...rasgoDeEntrada(x, nuevoId()), ...(preparados(x) && x.conjuro.nivel > 0 ? { preparado: true } : {}) }));
+}
+
+/** Con varias clases que lanzan con distinta característica, la de la clase en cuya lista se eligió; si no, como estaba. */
+export function conCarDe(p: Personaje, h: HabilidadPj, indice: number | undefined): HabilidadPj {
+  const c = indice === undefined ? undefined : p.clases[indice], car = c && carsDeClases(p).length > 1 ? carDeClase(p, c) : undefined;
+  return car && h.conjuro && !h.conjuro.caracteristica ? { ...h, conjuro: { ...h.conjuro, caracteristica: car } } : h;
+}
+
+/**
+ * Los conjuros de un personaje con varias clases de los que no se sabe de cuál son (se apuntaron a mano o antes de guardar los niveles):
+ * si solo están en la lista de una, son de esa. Los que podrían ser de dos se quedan con la característica de la ficha. Puro.
+ */
+export function conCarDeLista(cat: Pick<Catalogo, 'clases' | 'conjuros' | 'edicion'>, p: Personaje): Personaje {
+  if (carsDeClases(p).length < 2) return p;
+  const listas = p.clases.flatMap((c, i) => {
+    if (!carDeClase(p, c)) return [];
+    // El Caballero arcano y el Embaucador arcano lanzan de la lista del mago
+    const nombre = lanzaConInt(c) ? 'Mago' : lanzaConSab(c) ? 'Hechicero' : claseDelCompendio(cat.clases, c, cat.edicion)?.nombre;
+    return nombre ? [{ i, nombre }] : [];
+  });
+  let cambia = false;
+  const habilidades = p.habilidades?.map((h) => {
+    if (!h.conjuro || h.origen || h.fuente || h.conjuro.caracteristica || claseDeConjuro(p, h)) return h;
+    const x = entradaDeConjuro(cat, h), suyas = listas.filter((l) => x?.clases.includes(l.nombre));
+    if (suyas.length !== 1) return h;
+    cambia = true;
+    return conCarDe(p, h, suyas[0].i);
+  });
+  return cambia ? { ...p, habilidades } : p;
 }
