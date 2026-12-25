@@ -63,6 +63,43 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   **Por defecto, escondidas** (decisión de la dueña): las que el Máster suelta en el mapa y las de un encuentro guardado salen ya desconocidas
   (`prepararInstancias(…, { desconocida: true })`); las invocaciones de los jugadores, no. Un encuentro guardado con nombre propio lo conserva. Prueba: `criaturaDesconocida.test.ts`. Sin SQL.
   Queda: los jugadores aún pueden cruzarla con el bestiario mirando los datos del navegador, como hasta ahora con las demás.
+
+**2026-12-25 · Vuelve la música de la mesa** (rama `cofre/musica-vuelve`, sin SQL; encargo de la dueña: «vuelve a poner la música»).
+- `git revert` de `5fcf771`: vuelven el botón (grupo «Consultar», tras el Diario), el reproductor de `App.tsx`, la música por combate y por escena,
+  la acción `musica` y la herramienta de campaña. Las listas guardadas en `party.musica` vuelven a usarse. La tira cuenta 20 botones (`mesa.css`;
+  ya había entrado «dos pantallas»). La entrada de abajo, «Fuera la música», queda como historia.
+  Se fusiona el 2026-12-25: la dueña primero pidió quitarla (PR 171) y luego se arrepintió; la novedad lleva id nuevo para salir la primera.
+
+- **2026-12-27, ronda 69 del repaso: más rasgos del bestiario y la sorpresa.** En `rasgosCriatura.ts`: `trasHerida` (Regeneration frenada y Fear
+  of Fire, como efecto de la criatura hasta el final de su próximo turno; lo pone `herir` en combate), `noSeCura` (enjambres), `pieFirme` (Sure-Footed),
+  `armasMagicas`, `sentidoAgudo` (Keen…, casilla en «Tirar por una criatura», sin marcar) y `porSorpresa` (Assassinate y Ambusher de 2014).
+  `sorpresaDe` (`apuntar.ts`) dice si el objetivo no ha tenido turno o está sorprendido, y vale también para el Assassinate del pícaro en las dos
+  ediciones. Surprise Attack suma su daño (`danosDeRasgo`). La regeneración que pide al menos 1 PV ya no se ofrece a 0. A mano: el agua bendita y el
+  sol del vampiro, Slippery, Axiomatic Mind. Sin SQL.
+
+- **2026-12-27, ronda 68 del repaso: lo que estalla al morir y las auras de las criaturas.** `domain/rafagaTexto.ts` lee el rasgo (Death
+  Burst, Death Throes, Stench, Fire Aura, Fear Aura, Barbed Hide…: 69 en los JSON) y `comoAccion` lo convierte en una acción con área y salvación, que
+  resuelve `ataqueCriatura.ts` con `rafaga: true` (no gasta nada). `domain/rafagas.ts`: a quién pilla, quién es inmune por haberla superado (se mira
+  en el registro) y cuándo toca. Al morir lo apunta `herir` en `Instancia.explota`; las auras salen al ver cambiar el turno, sin campos nuevos en el
+  encuentro (el SQL no deja a un jugador escribirlos al terminar su turno). Lo saca la ventana del Máster (`vigiaMesa.ts`): sin ella abierta, no sale.
+  Las condiciones de una salvación de criatura ya pueden durar y repetirse (`SalvacionCriatura.duracion`, `repite`). A mano: Petrifying Gaze,
+  Confusing Gaze y Stony Lethargy (la criatura elige), Horrific Appearance, las nubes de Cinder Hulk y Smoke Mephit 2014, Animated Breath,
+  Weight of Sorrow, Poison Weird y la tabla del d8 de Gibbering (sale su texto). Sin SQL.
+
+- **2026-12-27, ronda 67 del repaso: el daño de las criaturas según cómo peguen.** `domain/golpeTexto.ts` lee el «Hit: …» de cada
+  ataque: `danoDelGolpe` quita de la ficha lo que era con condición (goblins 2024, a dos manos), pone lo que se perdía (Death Knight,
+  Erinyes, los orcos de Gruumsh) y devuelve lo condicional, que `prepararAtaqueCriatura` suma o cambia si toca. Si el primer daño no es el
+  del texto, manda lo escrito a mano. `embestidaDe`: Charge, Pounce, Trampling Charge y las de 2024, con su daño, derribo o salvación.
+  `domain/embestida.ts`: al mover en su turno se apunta `economia.recta`, el origen del tramo recto. `danosDeRasgo`: Martial Advantage, Sneak
+  Attack (una vez por turno, `turnoHecho['extra:…']`) y Wounded Fury. A mano: el ataque adicional de Pounce y Trampling Charge, el
+  empujón de la embestida del minotauro 2014, que el Dive Attack exige ir volando, y la embestida fuera de combate. Sin SQL.
+
+- **2026-12-26 · Repaso, ronda 66: los rasgos de las criaturas.** `rasgosCriatura.ts` nuevo: lee la frase del rasgo en el texto de la ficha (`rasgosDe`, `actor.ts`; vale también para la bestia de una forma). Hacen su efecto
+  Pack Tactics (57), Blood Frenzy, Bloodied Fury y Frenzy, Wounded Fury (la ventaja), Terror Frenzy, Grappler, Poor Depth Perception, Aura of Authority y Marshal Undead 2024 (`contraObjetivo` y `prepararSalvacion`), Flyby y Agile
+  (`avisosOportunidad`), Avoidance (`evasionDe`), Absorption (daño directo, por tipos, de área y de otra criatura) y Relentless 2014. Undead Fortitude: el golpe apunta la CD en `Instancia.aguanta` y la tira la ventana del Máster
+  (`aguante.ts`, acción `aguantar-golpe`). Flyby: si nadie ha elegido velocidad, vuela quien vuela más de lo que anda. A mano: los 2d6 de más de Wounded Fury, Marshal Undead 2014 (contra expulsar), Fear of Fire y Aversion to Fire,
+  Displacement, Diabolic Ward, Reckless, Charge y Pounce, Death Burst, y las auras al empezar el turno (Stench, Fire Aura). Sin SQL.
+
 - **2026-12-26 · Repaso, ronda 65: devolver el golpe.** `devolverGolpe.ts` nuevo: `represaliasContra` (lo que recibe quien da a alguien) y `conRepresalias` (al atacar un personaje, los dados viajan en la tarjeta y
   `trasGolpe.ts` los aplica si impacta). Efectos con `devuelve`: Fire Shield, Armor of Agathys (se va con sus PV temporales), Shadow of Moil, Death Armor, Llamas de Phlegethos y la Represalia de la magia salvaje de 2014;
   Shadowmoor Hexer. Las criaturas que queman a quien las golpea (balor, azer, remorhaz, elemental de fuego, salamandra, pudin negro…) se leen de su texto en `disparosDe`. A mano: Animated Breath (según su forma), Holy Aura,
@@ -398,7 +435,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - `guardarCola` (`sincro.ts`) ya no borra lo que otra ventana tenía sin enviar. Pruebas: `ventanas.test.ts`, `sincro.test.ts`, `e2e/dos-pantallas.e2e.ts`.
 - Falta: probarlo con dos monitores de verdad y en Firefox y Safari. La ventana hay que arrastrarla a mano. Deshacer es de cada ventana.
 
-**2026-12-25 · Fuera la música de la mesa** (rama `claude/project-thread-4vkpd0`, sin SQL; encargo de la dueña: «lo de la música quítalo todo»).
+**2026-12-25 · Fuera la música de la mesa** (DESHECHO el mismo día: ver «Vuelve la música») (rama `claude/project-thread-4vkpd0`, sin SQL; encargo de la dueña: «lo de la música quítalo todo»).
 - **Qué se quitó:** el botón de la tira, las listas de YouTube, la música automática (combate y escenas), el reproductor de `App.tsx`, la acción
   `musica` y la herramienta de campaña. Entró con el PR 150 (y retoques posteriores). La tira cuenta 18 botones (`mesa.css`). Se queda `--riel-abajo`, que
   arreglaba otra cosa. El sonido de abrir cofres (`sonidoCofre.ts`) no era parte de esto y sigue.
@@ -466,7 +503,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Probado** sin nube en «Prueba Bella» (4 princesas + 2 lobos, en combate) como Máster y como jugadora: pausa y «Seguid mi cámara» + Espacio/Intro, Supr/H/flechas
   con Criaturas abierto, Supr + Ctrl+Z, M mantenida, Intro mantenida, lista. **Sin probar en el navegador:** N tras crear la primera escena y alinear la cuadrícula (solo código y prueba).
 
-**2026-12-24 · Música de la mesa** (QUITADA el 2026-12-25; rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
+**2026-12-24 · Música de la mesa** (rama `cofre/musica-mesa`, sin SQL; encargo de la dueña, que vio antes la maqueta).
 - **Qué hace:** botón con dos corcheas en la tira (grupo «Consultar», `BotonMusica`, `ui/mesa/MusicaMesa.tsx`). El Máster crea listas, pega enlaces de
   YouTube (el nombre lo pregunta a YouTube, oEmbed), las ordena arrastrando y pone, pausa, sigue, salta o para. La canción que suena lleva «parar» en su fila y pulsar «Sonando ahora» vuelve a su lista (pedido de la dueña). El jugador solo ve el botón cuando suena
   algo: canción, silencio y su volumen (localStorage `cofre:musica:volumen`).

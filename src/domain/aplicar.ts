@@ -8,7 +8,7 @@ import { ataqueFormaMagico } from './formaSalvaje';
 import type { SalvacionObjetivo } from './salvaciones';
 import { edicionDeActor } from './ediciones';
 import { fijarGuarda, pvGuarda } from './guardas';
-import { actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
+import { absorbe, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, fijarPvActor, instancia, tipoDano } from './actor';
 import { MAX_PARTES } from './dados';
 import type { EntradaRegistro, Estado, Objeto, ObjetivoAplicado, ParteAplicada } from './tipos';
 import { anotar } from './registro';
@@ -212,7 +212,9 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     else if (o.partes?.length) {
       // Varios tipos: cada uno con sus defensas, y el golpe entra de una vez (una sola salvación de concentración)
       const x = ajustarPartes(r, o.id, o.partes, magico, plateado, conjuro, ignora)!;
-      r = danarActor(r, o.id, x.hecho, { critico }).estado;
+      const cura = absorbe(r, o.id, o.partes.map((y) => ({ tipo: y.tipoDano, n: y.cantidad })));
+      r = danarActor(r, o.id, x.hecho, { critico, tipos: x.partes.filter((y) => y.hecho).map((y) => y.tipoDano) }).estado;
+      if (cura) r = curarActor(r, o.id, cura.n);
       partes = x.partes;
     } else {
       const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico, plateado, conjuro, ignora, critico });

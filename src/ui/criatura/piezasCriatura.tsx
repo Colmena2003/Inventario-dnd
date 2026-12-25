@@ -6,6 +6,7 @@ import {
   automatizacionDe, bonoAtaque, cdSalvacion, costeLegendario, formulaParte, gastoDe, lineaAtaque, NOMBRE_GASTO, nombreDano, rangoPartes,
 } from '../../domain/fichaCriatura';
 import { datosAccionCriatura } from '../../domain/ataqueCriatura';
+import { danoDelGolpe } from '../../domain/golpeTexto';
 import type { Caracteristica, Criatura, HabilidadCriatura, Instancia } from '../../domain/tipos';
 import { iconoBg3DeNombre, iconoDano } from '../iconosBg3';
 import { IconoRasgo } from '../glifos';
@@ -62,7 +63,7 @@ export function IconoCriatura({ c, h, tam = 40 }: { c: Criatura; h: HabilidadCri
 
 /** «Daño», con sus partes y lo menos y lo más que hace. */
 function danoInfo(c: Criatura, h: HabilidadCriatura): FichaInfo['dano'] | undefined {
-  const ps = h.ataque?.danos.length ? h.ataque.danos : h.ataque?.salvacion?.danos;
+  const ps = h.ataque?.danos.length ? danoDelGolpe(h).danos : h.ataque?.salvacion?.danos;
   if (ps?.length) {
     const r = rangoPartes(c, ps);
     return { etiqueta: 'Daño', min: r.min, max: r.max, partes: ps.map((p) => ({ formula: formulaParte(c, p), ...(p.tipo ? { tipo: p.tipo } : {}) })) };

@@ -29,7 +29,7 @@ export const AUTOMATISMOS: { id: IdAutomatismo; nombre: string; texto: string; c
   { id: 'salvacionesArea', nombre: 'Salvaciones de todos en un área', texto: 'Al aplicar el daño de un conjuro o rasgo con salvación, el DM tira de una vez las de todos los objetivos y cada uno recibe entero, la mitad o nada.' },
   { id: 'reacciones', nombre: 'Reacciones y Contrahechizo', texto: 'Solo si alguien puede: el golpe de una criatura espera unos segundos a quien pueda reaccionar (Escudo, Esquiva asombrosa…); si nadie, se aplica en el acto. En las tarjetas salen Contrahechizo y las reacciones de las criaturas.',
     confirmar: 'Siempre: cada golpe de criatura espera a que el Máster pulse «Aplicar ya», para meter a mano rasgos caseros o reacciones raras. Quien pueda reaccionar ve su aviso igual.' },
-  { id: 'porTurno', nombre: 'Daño continuo, regeneración y recarga', texto: 'Al empezar o acabar el turno, sale el daño de sus efectos, la regeneración de las criaturas y la tirada de recarga de lo que usaron.' },
+  { id: 'porTurno', nombre: 'Daño continuo, regeneración y recarga', texto: 'Al empezar o acabar el turno, sale el daño de sus efectos, la regeneración y las auras de las criaturas (hedor, fuego, miedo) y la tirada de recarga de lo que usaron.' },
   {
     id: 'cadaUnoSuSalvacion', nombre: 'Cada uno tira su salvación',
     texto: 'Un área, un aliento o un rasgo con salvación no la tira solo: a cada jugador le sale un botón dorado para tirar la suya (y al DM, las de sus criaturas). Los ataques contra quien puede reaccionar los lleva «Reacciones». Apagado, la app lo tira todo al momento.',

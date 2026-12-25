@@ -7,7 +7,7 @@
 //
 // Con el automatismo «Cada uno tira su salvación» apagado, todo se tira al momento, como antes.
 
-import { actorDe, cambiarCondicionesActor, danarAjustado, fijarPvActor } from './actor';
+import { absorbe, actorDe, cambiarCondicionesActor, curarActor, danarAjustado, fijarPvActor } from './actor';
 import { automatico } from './automatismos';
 import { cdPorDano, fijarSalvacionesMuerte, SALVACIONES_MUERTE } from './automatizacion';
 import { ABREV_CAR } from './catalogo';
@@ -136,7 +136,10 @@ export const pendienteLuego = (c: Consecuencia | undefined): PendienteObjetivo |
 export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | undefined): Estado {
   if (!c || !actorDe(e, id)) return e;
   let r = e;
-  if (c.dano) r = danarAjustado(r, id, c.dano);
+  if (c.dano) r = danarAjustado(r, id, c.dano, false, c.partes?.filter((x) => x.base).map((x) => x.tipo));
+  // El daño que absorbe (un gólem de hierro, el fuego): se cura
+  const cura = c.partes && absorbe(e, id, c.partes.map((x) => ({ tipo: x.tipo, n: x.base })));
+  if (cura) r = curarActor(r, id, cura.n);
   if (c.condiciones?.anadir.length) r = cambiarCondicionesActor(r, id, { anadir: c.condiciones.anadir, ...(c.condiciones.detalle ? { detalle: c.condiciones.detalle } : {}) });
   if (c.quitar?.length) r = cambiarCondicionesActor(r, id, { quitar: c.quitar });
   for (const ef of c.efectos ?? []) r = aplicarEfecto(r, [id], ef);

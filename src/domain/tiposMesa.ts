@@ -8,13 +8,14 @@ export const TIPOS_ACCION_MESA = [
   'asegurar-principal', 'ensenar-mapas', 'retirar-de-escena', 'reglas-mesa',
   'guardar-preparado', 'borrar-preparado',
   'poner-fichas', 'mover-fichas', 'editar-fichas', 'quitar-fichas', 'duplicar-fichas', 'pausar-mesa',
-  'traer-invocadas', 'quitar-invocadas', 'mover-invocada', 'descansar-invocadas', 'cambiar-con-invocada',
+  'traer-invocadas', 'quitar-invocadas', 'mover-invocada', 'descansar-invocadas', 'cambiar-con-invocada', 'aguantar-golpe',
   'accion-comun', 'al-combate', 'fuera-del-combate', 'reloj-turno',
   'niebla-trazo', 'niebla-entera', 'figura-poner', 'figura-editar', 'figura-quitar',
   'ataque-criatura', 'conjuro-criatura', 'pasiva-criatura', 'espacios-criatura', 'reponer-criatura',
   'poner-muros', 'quitar-muros', 'puerta', 'poner-luces', 'quitar-luces', 'explorar',
   'responder-ventana', 'resolver-ventana', 'resistencia-legendaria', 'ajustar-tirada',
   'salvar-pendiente', 'mejorar-ataque', 'poner-cosa', 'dejar-en-suelo',
+  'musica',
 ] as const;
 
 export type NombreAccionMesa = (typeof TIPOS_ACCION_MESA)[number];

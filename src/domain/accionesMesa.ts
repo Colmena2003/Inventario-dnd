@@ -9,8 +9,11 @@
 //   4. lo que hace en `reducirMesa`, puro y repetible (los ids, de la acción; nada de Math.random ni Date.now);
 //   5. en `DESHACIBLES_MESA` de tiposMesa.ts si se puede deshacer.
 
+import { resolverAguante } from './aguante';
+import { apuntarRecta } from './embestida';
 import { cambiarSitio, descansarInvocadas, motivoCambiar, motivoPedirMover, pedirMover, quitarInvocadas, traerInvocadas } from './invocaciones';
 import { ErrorAccion } from './acciones';
+import { cambiarMusica, type CambioMusica } from './musica';
 import { gastarAccionActiva } from './conjuros';
 import { rasgoDe } from './conjurosObjeto';
 import { economiaDe, enTurnoDeCombate, gastarPorHabilidad, moverse } from './economia';
@@ -100,11 +103,15 @@ export type CuerpoAccionMesa =
   | { tipo: 'duplicar-fichas'; copias: { fichaId: string; copiaId: string; x: number; y: number }[] }
   /** Para el movimiento de los jugadores (o lo vuelve a dejar). */
   | { tipo: 'pausar-mesa'; pausa: boolean }
+  /** La música de la mesa (musica.ts): listas, canciones y lo que suena para todos. */
+  | { tipo: 'musica'; cambio: CambioMusica }
   /** Las criaturas de un conjuro (invocaciones.ts): salen al mapa, se van, y quien las trajo pide moverlas. */
   | { tipo: 'traer-invocadas'; personajeId: string; efectoId: string }
   | { tipo: 'quitar-invocadas'; ids: string[] }
   /** Su dueño ha descansado: recupera sus PV (lo hace la ventana del Máster). */
   | { tipo: 'descansar-invocadas'; personajeId: string; efectoId: string }
+  /** Un zombi que ha caído tira para quedarse a 1 PV (aguante.ts): lo hace la ventana del Máster. */
+  | { tipo: 'aguantar-golpe'; actorId: string; supera: boolean; entrada: EntradaRegistro }
   /** Se cambia de sitio con su compañero (el eco, el vestigio). */
   | { tipo: 'cambiar-con-invocada'; personajeId: string; habilidadId: string; actorId: string }
   | { tipo: 'mover-invocada'; personajeId: string; actorId: string; x: number; y: number }
@@ -208,8 +215,10 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'quitar-fichas': 'Solo el Máster quita fichas del mapa',
   'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
   'pausar-mesa': 'Solo el Máster para el movimiento',
+  'musica': 'Solo el Máster pone la música',
   'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
   'descansar-invocadas': 'Solo el Máster cura a las criaturas',
+  'aguantar-golpe': 'Solo el Máster tira por las criaturas',
   'quitar-invocadas': 'Solo el Máster quita criaturas del mapa',
   'al-combate': 'Solo el Máster mete a alguien en el combate',
   'fuera-del-combate': 'Solo el Máster saca a alguien del combate',
@@ -545,7 +554,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
         return { ficha: f, ruta: m.ruta, hasta: { x: aMedia(m.x), y: aMedia(m.y) }, altura: m.altura === undefined ? f.altura : m.altura ?? undefined };
       });
       const pisado = a.teleporta ? caido : barrerAlAndar(apuntarPisadas(caido, movidas), movidas);
-      return ponerFichas(pisado, fichasDe(e).map((f) => {
+      return ponerFichas(apuntarRecta(pisado, movidas, !!a.teleporta || !!a.arrastradas || !!c), fichasDe(e).map((f) => {
         const m = porId.get(f.id);
         if (!m) return f;
         const { altura: _a, ...resto } = f;
@@ -622,6 +631,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'traer-invocadas': return traerInvocadas(e, a.personajeId, a.efectoId, a.fecha);
     case 'quitar-invocadas': return quitarInvocadas(e, a.ids, a.fecha);
     case 'descansar-invocadas': return descansarInvocadas(e, a.personajeId, a.efectoId);
+    case 'aguantar-golpe': return resolverAguante(e, a.actorId, a.supera, a.entrada);
     case 'cambiar-con-invocada': {
       const p = e.personajes.find((x) => x.id === a.personajeId), h = p && rasgoDe(e, p, a.habilidadId);
       const motivo = motivoCambiar(e, a.personajeId, h, a.actorId);
@@ -634,6 +644,13 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
     case 'mover-invocada': {
       comprobarPosicion(a.x, a.y);
       return pedirMover(e, a.actorId, { x: aMedia(a.x), y: aMedia(a.y) }, a.fecha);
+    }
+    case 'musica': {
+      try {
+        return { ...e, party: { ...e.party, musica: cambiarMusica(e.party.musica, a.cambio, a.fecha) } };
+      } catch (err) {
+        throw new ErrorAccion((err as Error).message);
+      }
     }
     case 'pausar-mesa': {
       const m = e.mesa ?? {};

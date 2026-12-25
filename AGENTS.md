@@ -142,7 +142,7 @@ supuesto, y no digas «todo automatizado» ni «arreglado» sin haberlo medido.
 
 ## 9. Descartado: no proponer
 
-Reglas de BG3 · ventana de combate · voz y vídeo · música en la web (se quitó el 2026-12-25) · traducir los textos de 5etools · tirar los dados en el servidor (se confía
+Reglas de BG3 · ventana de combate · voz y vídeo · traducir los textos de 5etools · tirar los dados en el servidor (se confía
 entre amigos) · punteros de los demás en vivo (la web iba peor) · hexágonos, pisos y generador de mapas mientras nadie los
 pida · días de la semana, lunas y recordatorios en el calendario.
 

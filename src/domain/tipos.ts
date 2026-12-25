@@ -88,6 +88,8 @@ export interface Party {
     /** Tiendas (tiendas.ts): porcentajes de la reputación y la reputación de la party en cada ciudad. */
     tiendas?: import('./tiendas').ReglasTiendas;
   };
+  /** La música de la mesa (musica.ts): listas de YouTube del Máster y lo que suena para todos. */
+  musica?: import('./musica').MusicaMesa;
 }
 
 export type IconoRasgo = 'corazon' | 'rayo' | 'ojo' | 'espada' | 'escudo' | 'estrella' | 'libro' | 'mano';
@@ -1289,6 +1291,10 @@ export interface SalvacionCriatura {
   alFallar?: string;
   /** Si la condición es un agarre, la CD fija para escapar («escape DC 12»). */
   escapeCd?: number;
+  /** Lo que dura la condición; sin ella, hasta que se quite. */
+  duracion?: Duracion;
+  /** Repite la salvación al final de cada uno de sus turnos. */
+  repite?: true;
   /** Daño propio de la salvación; sin él, el de la acción. */
   danos?: ParteDanoCriatura[];
 }
@@ -1553,6 +1559,10 @@ export interface Instancia {
   espaciosGastados?: number[];
   /** Usos gastados de sus acciones con usos («3/día»), por id de la habilidad. */
   usosGastados?: Record<string, number>;
+  /** Ha caído a 0 PV y le queda por tirar su salvación de Constitución para quedarse a 1 (aguante.ts): la CD. */
+  aguanta?: number;
+  /** Ha caído y estalla al morir: el rasgo que aún no ha salido (rafagas.ts). */
+  explota?: string;
   /** Convertida en otra criatura por un conjuro (polimorfar.ts): mientras dure, su plantilla es la de esa. */
   forma?: FormaSalvaje;
   /** Quién la ha traído y con qué efecto (invocaciones.ts): se va con él. */
@@ -1646,6 +1656,8 @@ export interface Economia {
   /** Pies que lleva movidos. */
   pies?: number;
   // ── Las acciones comunes del tablero (M-3, domain/movimiento.ts); se van con lo demás al empezar su turno ──
+  /** Una criatura: desde dónde viene en línea recta (casillas), para su embestida (embestida.ts). */
+  recta?: { x: number; y: number };
   /** Veces que ha corrido (Dash): cada una, otra vez su velocidad. */
   carreras?: number;
   /** Se ha retirado (Disengage): no provoca ataques de oportunidad. */
