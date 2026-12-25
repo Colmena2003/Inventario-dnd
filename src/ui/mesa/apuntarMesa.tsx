@@ -135,13 +135,13 @@ export function useElegirCerca() {
   const { estado } = useCofre();
   const vivo = useRef(estado);
   vivo.current = estado;
-  return (actorId: string, texto: string, hacer: (id: string) => void, sirve: (id: string) => boolean): 'elegido' | 'nadie' | 'sin-mapa' => {
+  return (actorId: string, texto: string, hacer: (id: string) => void, sirve: (id: string) => boolean, hasta = 5): 'elegido' | 'nadie' | 'sin-mapa' => {
     const e = vivo.current;
     const escenaId = e.personajes.some((p) => p.id === actorId) ? escenaDe(e, actorId)?.id : e.mesa?.activa;
     const yo = escenaId ? fichaDeActor(e, escenaId, actorId) : undefined;
     if (!escenaId || !yo) return 'sin-mapa';
     const cerca = (mandoMesa()?.fichas() ?? []).map((v) => v.ficha)
-      .filter((f) => f.escenaId === escenaId && f.actorId !== actorId && piesEntre(e, yo, f) <= 5 && (actorDe(e, f.actorId)?.pvActual ?? 0) > 0).map((f) => f.actorId);
+      .filter((f) => f.escenaId === escenaId && f.actorId !== actorId && piesEntre(e, yo, f) <= hasta && (actorDe(e, f.actorId)?.pvActual ?? 0) > 0).map((f) => f.actorId);
     const marcado = objetivosActuales().find((id) => cerca.includes(id) && hostiles(e, actorId, id));
     const enemigos = cerca.filter((id) => hostiles(e, actorId, id));
     const unico = marcado ?? (enemigos.length === 1 ? enemigos[0] : undefined);
@@ -151,7 +151,7 @@ export function useElegirCerca() {
       impide: (id) => {
         const ahora = vivo.current, mia = fichaDeActor(ahora, escenaId, actorId), suya = fichaDeActor(ahora, escenaId, id);
         const pies = mia && suya ? piesEntre(ahora, mia, suya) : 0;
-        return pies > 5 ? `${actorDe(ahora, id)?.nombre ?? 'Esa criatura'} está a ${pies} pies: tiene que estar a 5` : null;
+        return pies > hasta ? `${actorDe(ahora, id)?.nombre ?? 'Esa criatura'} está a ${pies} pies: tiene que estar a ${hasta}` : null;
       },
     });
     return 'elegido';

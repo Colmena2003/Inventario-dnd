@@ -56,6 +56,15 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-26 · Rasgos que solo dejaban su texto** (repaso general, ronda 52, sin SQL)
+- De 567 rasgos de clase con botón a nivel 20, 168 decían «deja su texto en el registro». Quedan unos 75: los que piden hablar con el Máster (telepatía, detectar, ilusiones) y los de «a mano».
+- **En la barra y con efecto** (`efectosSueltos.ts`): Experimental Elixir, The Third Eye, Spirit Totem, Strength of the Grave y Power of Shadow, Soul of Artifice, Insightful Fighting, Eye for Detail, Fast Hands, Tempestuous Magic, Skirmisher, Wings Unfurled, Adjust Density, Blessing of the Forge, Clockwork Cavalcade, Telekinetic Movement, Master Transmuter, Frenzy de 2014 y Arcane Charge.
+- **En los botones comunes:** Vanish (esconderse) y Master of Tactics (ayudar, a 30 pies). **En la tarjeta de la tirada:** Countercharm de 2024, Chronal Shift y Restore Balance.
+- `furtivo.ts`: Rakish Audacity, la marca de Insightful Fighting, y las criaturas de la party cuentan como aliadas.
+- `lemaDeRasgo` (`misReacciones.ts`): lo que la app ofrece sola dice qué hace. El ataque de War Priest de 2024 se leía mal y gastaba la acción.
+- **A mano:** maldiciones y agotamiento de Master Transmuter, el d20 de Engaño contra Insightful Fighting, las curas del unicornio, el agotamiento al acabar Frenzy, Hunter's Sense y Know Your Enemy (el jugador no recibe las defensas del enemigo), Arcane Armor, Weapon Bond, Lunar Empowerment.
+- `captura-barra.ts`: `--ligero`.
+
 **2026-12-26 · El segundo ataque de Cleave y de Horde Breaker** (repaso general, ronda 51, sin SQL)
 - `otroAtaque.ts`: con el primero resuelto, `siguePaso.ts` ofrece otro contra cada enemigo a 5 pies de él y a su alcance. No gasta nada; `Economia.otros` apunta que ya se hizo este turno. El daño de Cleave va sin el modificador positivo (`RefAtaque.sinMod`).
 - Solo en combate, en su turno y con las fichas en el mapa. Con el gasto de acciones sin automatizar, la app no recuerda que ya se usó.

@@ -182,6 +182,8 @@ export interface OpcionRasgo {
   acaba?: { de: string; efectoId: string };
   /** [2014] Destroy Undead: quien falla con este valor de desafío o menos queda destruido. */
   destruye?: number;
+  /** Cura esa parte de los PV máximos de quien elija: 1, todos (Panacea). */
+  curaParte?: number;
   /** Devuelve la vida a un muerto (Hand of Ultimate Mercy). */
   resucita?: true;
   /** Trae un compañero (companeros.ts): se elige su ficha y va en el efecto que deja. */
@@ -208,6 +210,8 @@ export interface RecetaRasgo {
   lema: string;
   /** Sus usos o su reserva según el nivel; null si no depende del nivel o no se sabe. */
   usos: { max: number; recarga: string } | null;
+  /** El botón solo gasta y deja su texto: si la app lo resuelve en otro sitio, lo cuenta `lemaDeRasgo` (misReacciones.ts). */
+  soloTexto?: true;
   /** Se gastan los puntos que se elijan, y cada uno cura 1 PV. */
   reserva?: boolean;
   /** Cómo se llama lo que gasta en la tarjeta; sin él, la tarjeta no lo cuenta. */
@@ -795,7 +799,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   // Los dados: los de la opción o la receta, los del espacio gastado y lo que se añada o se quite
   const tipoDados = op?.tipoDados ?? r.tipoDados ?? 'curacion';
   const etiqueta = op?.etiqueta ?? r.etiqueta;
-  let formula = r.castigo ? dadosCastigo(espacio?.nivel ?? 1, r.castigo.tope) : op?.dadoPorPunto ? (puntos ? `${puntos}${op.dadoPorPunto}` : undefined) : op ? op.dados : r.dados;
+  let formula = r.castigo ? dadosCastigo(espacio?.nivel ?? 1, r.castigo.tope) : op?.dadoPorPunto ? (puntos ? `${puntos}${op.dadoPorPunto}` : undefined) : op?.curaParte ? String(Math.floor(hoja(e, objetivo).pvMax.total * op.curaParte)) : op ? op.dados : r.dados;
   let dadoGolpe: PlanRasgo['dadoGolpe'];
   if (op?.dadoGolpe) {
     const paga = op.dadoGolpe.de === 'yo' ? p : objetivo;

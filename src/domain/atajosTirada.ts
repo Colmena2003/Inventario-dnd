@@ -568,3 +568,6 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
 /** Los rasgos que esta tabla resuelve por su nombre, sin receta: su botón sale en la tirada que toca. */
 const CON_ATAJO = /^(?:lucky footwork|protection|defensive duelist|gift of the metallic dragon|second chance|warlike familiar)$/;
 export const tieneAtajo = (h: Pick<HabilidadPj, 'nombre'>) => CON_ATAJO.test(normalizar(h.nombre));
+
+/** Los que tienen aquí su atajo y también una receta que solo gasta la reacción: su ficha dice dónde salen (misReacciones.ts). */
+export const SALE_EN_LA_TIRADA = /^(?:warding flare|entropic ward|shadowy dodge|indomitable|indomable|warding maneuver|runic shield|arcane deflection|glorious defense)$/;

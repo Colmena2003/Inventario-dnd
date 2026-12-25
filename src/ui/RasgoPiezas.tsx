@@ -18,6 +18,7 @@ import { agotado, recetaDe } from '../domain/rasgosAuto';
 import { ElegirDeRaza } from './ElegirDeRaza';
 import { RAZAS_CON_AUMENTO_DE_MAS } from '../domain/aumentosDeAntes';
 import { faltaElegirRaza, varianteConTruco } from '../domain/elegirRaza';
+import { lemaDeRasgo } from '../domain/misReacciones';
 import { usoDirecto } from '../domain/recetaTexto';
 import { gastoAPreguntar } from '../domain/economia';
 import type { HabilidadPj, Modificador, Personaje, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
@@ -128,7 +129,7 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
     };
     return (
       <>
-        <button type="button" className={clase} disabled={agotado(h, receta)} title={`Usar: ${receta.lema}`} aria-label={`Usar ${h.nombre}`} onClick={pulsar}>{dentro('Usar')}</button>
+        <button type="button" className={clase} disabled={agotado(h, receta)} title={`Usar: ${lemaDeRasgo(estado, p, h, receta)}`} aria-label={`Usar ${h.nombre}`} onClick={pulsar}>{dentro('Usar')}</button>
         <Suspense fallback={null}>{usando && <DialogoRasgo p={p} h={h} receta={receta} onCerrar={() => setUsando(false)} />}</Suspense>
       </>
     );
@@ -326,6 +327,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 }) {
   const { estado, rol } = useCofre();
   const receta = recetaDe(estado, p, h);
+  const lema = receta ? lemaDeRasgo(estado, p, h, receta) : '';
   const est = estiloTipo(h.tipo);
   const tiradas = tiradasListas(h, nivelPj);
   const salv = tieneSalvacion(h) ? h.salvacion : undefined;
@@ -388,7 +390,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
         </div>
       )}
 
-      {receta && <p className="rg-auto"><Icono d={UI.rayo} size={13} />{receta.id === 'texto' ? 'Al usarlo: ' : 'La app lo resuelve sola: '}{receta.lema.charAt(0).toLowerCase()}{receta.lema.slice(1)}</p>}
+      {receta && <p className="rg-auto"><Icono d={UI.rayo} size={13} />{receta.id === 'texto' ? 'Al usarlo: ' : 'La app lo resuelve sola: '}{lema.charAt(0).toLowerCase()}{lema.slice(1)}</p>}
       {pie}
     </>
   );

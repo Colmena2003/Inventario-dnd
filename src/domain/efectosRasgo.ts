@@ -11,6 +11,7 @@ import type { Edicion } from './ediciones';
 import type { Hoja } from './hoja';
 import { REGLAS_NIVEL } from './efectosNivel';
 import { REGLAS_ORIGEN } from './efectosOrigen';
+import { REGLAS_SUELTAS } from './efectosSueltos';
 import { REGLAS_OPCION } from './opcionesSubclase';
 import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, marcaUsado, nota, primero, salvaciones, tiempo, ventaja } from './piezasRasgo';
 import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
@@ -402,7 +403,7 @@ const ABREV = { fue: 'FUE', des: 'DES' } as const;
 const limpio = (nombre: string) => norm(nombre).replace(/^(?:channel divinity|canalizar divinidad): /, '');
 export const reglaEfecto = (nombre: string, ed: Edicion) => {
   const n = limpio(nombre), vale = (r: Regla) => r.nombre.test(n) && (!r.ed || r.ed === ed);
-  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_OPCION.find(vale) ?? REGLAS_ORIGEN.find(vale);
+  return reglaCompanero(nombre, ed) ?? REGLAS.find(vale) ?? REGLAS_NIVEL.find(vale) ?? REGLAS_OPCION.find(vale) ?? REGLAS_SUELTAS.find(vale) ?? REGLAS_ORIGEN.find(vale);
 };
 
 /** La receta leída del texto con lo que hace de verdad. Sin regla para ese rasgo, la misma. */
@@ -425,5 +426,6 @@ export function conEfectoDeRasgo(receta: RecetaRasgo, nombre: string, x: Context
   const suyo = opciones.find((o) => o.objetivos === 'yo' && o.efecto)?.efecto?.nombre;
   const activo = suyo && x.p.efectos?.find((ef) => ef.nombre === suyo);
   const bloqueo = opciones.every((o) => o.bloqueo) ? opciones[0].bloqueo : undefined;
-  return { ...receta, objetivos: opciones[0].objetivos ?? receta.objetivos, lema: opciones[0].lema, opciones, ...(activo ? { activo: { id: activo.id, nombre: activo.nombre } } : {}), ...(bloqueo ? { bloqueo } : {}) };
+  const { soloTexto: _s, ...resto } = receta;
+  return { ...resto, objetivos: opciones[0].objetivos ?? receta.objetivos, lema: opciones[0].lema, opciones, ...(activo ? { activo: { id: activo.id, nombre: activo.nombre } } : {}), ...(bloqueo ? { bloqueo } : {}) };
 }

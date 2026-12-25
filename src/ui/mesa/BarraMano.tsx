@@ -23,6 +23,7 @@ import { sinRasgosPropios } from '../../domain/transformaciones';
 import { consumible, idConsumible, usosPorUnidad, usosQueQuedan } from '../../domain/consumibles';
 import { costeDeRasgo } from '../../domain/circulosDruida';
 import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
+import { lemaDeRasgo } from '../../domain/misReacciones';
 import { agotado, quedanDe, recetaDe } from '../../domain/rasgosAuto';
 import { faltaElegirRaza } from '../../domain/elegirRaza';
 import { objetivoUnico, usoDirecto } from '../../domain/recetaTexto';
@@ -448,7 +449,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       cuenta: usos !== undefined && (!conjuro || x.usosGratis || x.conjuro?.innato) ? String(usos) : undefined,
       accion: (e) => (conjuro ? lanzar(e, x) : usarRasgo(e, x)),
       ...(conjuro ? { derecho: () => setLeyendo(x) } : {}),
-      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado: apagado, nivelPj: nivelTotal(p), ayuda: conjuro ? 'Clic: lanzar · Clic derecho: leer entero' : 'Clic: usar', ...(conjuro ? {} : { lema: recetaDe(estado, p, x)?.lema }) }),
+      ficha: () => fichaHabilidad(x, bonosDeHoja(h, x), { agotado: apagado, nivelPj: nivelTotal(p), ayuda: conjuro ? 'Clic: lanzar · Clic derecho: leer entero' : 'Clic: usar', ...(conjuro ? {} : { lema: deTexto ? lemaDeRasgo(estado, p, x, deTexto) : undefined }) }),
     };
   };
   const celdaObj = (o: Objeto): Celda => {

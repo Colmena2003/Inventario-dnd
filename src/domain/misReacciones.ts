@@ -2,14 +2,18 @@
 // que protegen, los atajos sobre la tirada, los contraataques y el ataque de oportunidad. Salen de los mismos catálogos que
 // las ofrecen, así que una reacción nueva aparece aquí sin apuntarla en otro sitio.
 
-import { atajosPara } from './atajosTirada';
+import { daAdicional } from './accionesComunes';
+import { atajosPara, SALE_EN_LA_TIRADA, tieneAtajo } from './atajosTirada';
 import { contraataqueDeRasgo } from './contraataque';
 import { rasgosConObjetos } from './conjurosObjeto';
 import { ESTILO_DM, QUIEN_DM, type Tirada } from './dados';
 import { edicionPj } from './ediciones';
 import { guardaDados } from './guardas';
 import { proteccionDeRasgo, textoProteccion } from './proteger';
+import type { RecetaRasgo } from './rasgosAuto';
 import { definicionReaccion } from './reacciones';
+import { cambiaTirada } from './respuestasRasgo';
+import { norm } from './texto';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 import { REACCIONES_VENTANA } from './ventanaRespuesta';
 
@@ -55,4 +59,21 @@ export function misReacciones(e: Estado, p: Personaje): MiReaccion[] {
   }
   mas({ id: 'oportunidad', nombre: 'Ataque de oportunidad', texto: 'Cuando un enemigo sale de tu alcance.', sola: false });
   return [...m.values()];
+}
+
+/**
+ * Lo que se dice de un rasgo en su ficha y en la barra: su receta o, si su botón solo dejaría el texto porque la app lo ofrece
+ * cuando toca (Uncanny Dodge al recibir un golpe, Indomitable al fallar una salvación), qué hace y que sale solo.
+ */
+export function lemaDeRasgo(e: Estado, p: Personaje, h: HabilidadPj, r: RecetaRasgo): string {
+  if (!r.soloTexto) return r.lema;
+  const ed = edicionPj(e, p), n = norm(h.nombre), pr = proteccionDeRasgo(h, ed);
+  const que = definicionReaccion(h.nombre)?.texto ?? (pr ? textoProteccion(pr, ed) : contraataqueDeRasgo(h, ed)?.lema);
+  if (que) return `${que.replace(/\.$/, '')}. Se te ofrece solo cuando pasa`;
+  if (daAdicional(h)) return 'Va en los botones de las acciones comunes, con tu acción adicional';
+  if (tieneAtajo(h) || SALE_EN_LA_TIRADA.test(n) || cambiaTirada(p, h, ed)) return 'Se te ofrece en la tarjeta de la tirada que puede cambiar';
+  if (n === 'master duelist') return 'Se te ofrece al fallar el ataque';
+  if (/^(?:undying sentinel|ancient might)$/.test(n)) return 'Salta solo al caer a 0 PV';
+  if (/^(?:persistent rage|archdruid|legion of one)$/.test(n)) return 'Se te ofrece al tirar iniciativa';
+  return r.lema;
 }

@@ -148,6 +148,15 @@ const TABLA: Def[] = [
       return g && { m: { tirada: 'prueba', de: 'mia', pieza: 'sumar', cantidad: `1d${dadoBardo(nivelEn(p, /^(?:bardo|bard)$/))}` }, ...g, ...(ed === '2024' ? { aviso: 'si aun así falla, no se gasta: devuélvela' } : {}) };
     },
   },
+  // [2024] «If you or a creature within 30 feet of you fails a saving throw against an effect that applies the Charmed or Frightened condition»
+  { nombre: /^countercharm$/, ed: '2024', da: (x) => (x.c.salvacion ? salvo('', { de: deQuien(x), pieza: 'repetir-mejor', reaccion: true }, { sinUso: true, aviso: 'solo contra Hechizado o Asustado, a 30 pies' }) : null) },
+  // [EGW] «You can force the creature to reroll […] after you see whether the roll succeeds or fails»: lo de cualquiera
+  { nombre: /^chronal shift$/, da: () => ({ m: { tirada: 'd20', de: 'cualquiera', pieza: 'repetir', reaccion: true }, aviso: 'a 30 pies; cuenta el nuevo' }) },
+  // «You can use your reaction to prevent the roll from being affected by advantage and disadvantage»
+  {
+    nombre: /^restore balance$/, si: ({ c }) => c.t.modo === 'ventaja' || c.t.modo === 'desventaja',
+    da: ({ c }) => ({ m: { tirada: 'd20', de: 'cualquiera', pieza: c.t.modo === 'ventaja' ? 'desventaja' : 'ventaja', reaccion: true }, aviso: `a 60 pies: la tirada se queda sin ${c.t.modo}` }),
+  },
   { nombre: /^stroke of luck$/, ed: '2014', da: () => prueba({ pieza: 'valor', cantidad: '20' }) },
   { nombre: /^stroke of luck$/, ed: '2024', da: () => ({ m: { tirada: 'd20', de: 'mia', soloSiCambia: true, pieza: 'valor', cantidad: '20' } }) },
   { nombre: /^supernatural defense$/, da: () => salvo('1d6', {}, { sinUso: true, aviso: 'si te la pide tu presa' }) },
