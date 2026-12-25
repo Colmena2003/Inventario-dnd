@@ -3,6 +3,7 @@
 // firmadas. El Máster lo ve todo y decide quién ve a cada uno. Dominio en domain/conocidos.ts y accionesConocidos.ts.
 import { useState } from 'react';
 import { autorDe, destinoRelacion, puedeBorrarConocido, relacionesHacia, relacionesVisibles, sugerencias, type Conocido, type RelacionPnj } from '../domain/conocidos';
+import { camposConocidoCambiados } from '../domain/accionesConocidos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
@@ -118,6 +119,9 @@ function FichaConocido({ c, lista, onAbrir, onCerrar }: { c: Conocido; lista: Co
   const { estado, rol, hacerConocidos: hacer } = useCofre();
   const avisar = useAvisar();
   const [editando, setEditando] = useState(false);
+  // Lo que había al abrir el editor: al guardar se manda solo lo que difiere
+  const ahora = () => ({ nombre: c.nombre, imagenUrl: c.imagenUrl, datos: { cargo: c.cargo, region: c.region, faccion: c.faccion, estado: c.estado, actitud: c.actitud, relaciones: c.relaciones?.filter((r) => destinoRelacion(r, lista)), notas: c.notas } });
+  const [inicial, setInicial] = useState<ReturnType<typeof ahora> | null>(null);
   const [quienVe, setQuienVe] = useState(false);
   const [nota, setNota] = useState('');
   useEscape(() => { if (!editando && !quienVe) onCerrar(); });
@@ -128,13 +132,16 @@ function FichaConocido({ c, lista, onAbrir, onCerrar }: { c: Conocido; lista: Co
   const colorDe = (id: string) => estado.personajes.find((p) => p.id === id)?.color;
   const sinMi = lista.filter((x) => x.id !== c.id);
 
-  if (editando) {
+  if (editando && inicial) {
     return (
       <EditorRegistro titulo={`Lo que sabéis de ${c.nombre}`} regiones={sugerencias(lista.map((x) => x.region))} facciones={sugerencias(lista.map((x) => x.faccion))}
         personas={personasDe(sinMi)}
-        inicial={{ nombre: c.nombre, imagenUrl: c.imagenUrl, datos: { cargo: c.cargo, region: c.region, faccion: c.faccion, estado: c.estado, actitud: c.actitud, relaciones: c.relaciones?.filter((r) => destinoRelacion(r, lista)), notas: c.notas } }}
+        inicial={inicial}
         onGuardar={(v) => {
-          const motivo = hacer({ tipo: 'editar-conocido', conocidoId: c.id, datos: { nombre: v.nombre, imagenUrl: v.imagenUrl, ...v.datos, relaciones: conOcultas(v.datos.relaciones, c, lista), ...(esDm ? { origen: c.origen, juego: c.juego, loVen: c.loVen } : {}) } });
+          // Solo lo tocado: si otro cambia otro campo mientras está abierto, no se pierde
+          const datos = { nombre: v.nombre, imagenUrl: v.imagenUrl, ...v.datos, relaciones: conOcultas(v.datos.relaciones, c, lista) };
+          const campos = camposConocidoCambiados({ nombre: inicial.nombre, imagenUrl: inicial.imagenUrl, ...inicial.datos, relaciones: conOcultas(inicial.datos.relaciones, c, lista) }, datos);
+          const motivo = campos.length ? hacer({ tipo: 'editar-conocido', conocidoId: c.id, datos, campos }) : null;
           if (!motivo) { avisar(`${v.nombre.trim()}: cambios guardados`); setEditando(false); }
           return motivo;
         }}
@@ -163,7 +170,7 @@ function FichaConocido({ c, lista, onAbrir, onCerrar }: { c: Conocido; lista: Co
               : <span className="cr-imagen-subir"><Icono d={UI.persona} /><span>Sin retrato</span></span>}
           </div>
           <div className="pnj-acciones">
-            {puedeEscribir && <button type="button" className="btn pri" onClick={() => setEditando(true)}><Icono d={UI.lapiz} size={16} /> Cambiar lo que sabéis</button>}
+            {puedeEscribir && <button type="button" className="btn pri" onClick={() => { setInicial(ahora()); setEditando(true); }}><Icono d={UI.lapiz} size={16} /> Cambiar lo que sabéis</button>}
             {esDm && <button type="button" className="btn sec" onClick={() => setQuienVe(true)}><Icono d={UI.ojo} size={16} /> Quién lo ve</button>}
             {puedeBorrarConocido(c, autor) && <button type="button" className="btn sec" onClick={borrar}><Icono d={UI.papelera} size={16} /> Quitar del registro</button>}
           </div>
