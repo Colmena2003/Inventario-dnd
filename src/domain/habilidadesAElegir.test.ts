@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { cargarCompendio } from '../data/compendio';
 import { estadoInicial } from '../data/semilla';
-import { anadirEntrada, habilidadesAElegir, rasgoDeEntrada, type EntradaDote, type EntradaRaza } from './compendio';
+import { anadirEntrada, eleccionesDeNotas, habilidadesAElegir, herramientasAElegir, rasgoDeEntrada, type EntradaDote, type EntradaRaza } from './compendio';
 import { conExpertoSiYa, conPericia, eleccionesTexto, habilidadRepetida, periciasDeDote } from './decisiones';
 import { aplicarNivel, catalogoDe, gananciaDeNivel } from './progresion';
 import { alAzar, idsPrueba as ids, subirHasta } from './subirPrueba';
@@ -30,6 +30,15 @@ describe('entre qué habilidades se elige', () => {
     expect(mal.map((x) => `${x.nombre} ${x.version}`)).toEqual([]);
     for (const x of eligen) expect(habilidadesAElegir(x).length, x.nombre).toBeGreaterThan(x.eligeHabilidades!);
   });
+});
+
+it('las herramientas que da una raza de 2014 son las de su texto', () => {
+  const pide = (id: string) => { const n = eleccionesDeNotas(todo.find((x) => x.id === `raza:${id}`) as EntradaRaza); return { cuantas: n.herramientas, de: herramientasAElegir(n) }; };
+  // «proficiency with the artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools»
+  for (const id of ['gold-dwarf', 'shield-dwarf', 'dwarf-mark-of-warding-erlw']) expect(pide(id), id).toEqual({ cuantas: 1, de: ['herramientas de herrero', 'útiles de cervecero', 'herramientas de albañil'] });
+  // «one type of artisan's tools of your choice» y «a musical instrument of your choice»
+  expect(pide('human-mark-of-making-erlw').de).not.toContain('herramientas de ladrón');
+  expect(pide('satyr-mpmm').de.every((h) => h.startsWith('instrumento'))).toBe(true);
 });
 
 describe('dotes que dan Experto', () => {
