@@ -37,6 +37,10 @@ export function usosHabilidad(o: Pick<Objeto, 'cargas' | 'cargasMax'> & { cantid
   return { usos: Math.max(0, Math.min(h.usosMax, h.usos ?? h.usosMax)), usosMax: h.usosMax };
 }
 
+const GOLPE = 'cargas-golpe';
+/** Las cargas que se gastan al acertar para hacer más daño (Staff of Striking): el id con el que se restan. */
+export const idCargasGolpe = (objetoId: string) => idHabilidadObjeto(objetoId, GOLPE);
+
 /** «Alcance: 30 pies», «Gasta 2 cargas»…: lo que dice cómo se usa, en líneas cortas. */
 export function lineasUso(h: HabilidadObjeto, o?: Pick<Objeto, 'nombre'>): string[] {
   return [
@@ -99,7 +103,8 @@ export function usarHabilidadObjeto(e: Estado, pjId: string, id: string, delta: 
   const ref = deIdHabilidadObjeto(id);
   const o = ref && e.objetos.find((x) => x.id === ref.objetoId);
   // Lo que se tira o se aplica a otro (consumibles.ts) no está escrito en el objeto: gasta una unidad
-  const h = ref && (deIdConsumible(id) ? { id: ref.habId, nombre: o?.nombre ?? '', consume: true } as HabilidadObjeto : o?.habilidades?.find((x) => x.id === ref.habId));
+  const h = ref && (deIdConsumible(id) ? { id: ref.habId, nombre: o?.nombre ?? '', consume: true } as HabilidadObjeto
+    : ref.habId === GOLPE ? { id: GOLPE, nombre: 'Daño de más', cargas: 1 } as HabilidadObjeto : o?.habilidades?.find((x) => x.id === ref.habId));
   if (!ref || !o || !h) throw new Error('Ese objeto ya no tiene esa habilidad');
   // Solo quien lo lleva (y el permiso de la acción es el de ese personaje)
   if (o.propietario.tipo !== 'personaje' || o.propietario.id !== pjId) throw new Error(`${o.nombre} ya no lo lleva ese personaje`);

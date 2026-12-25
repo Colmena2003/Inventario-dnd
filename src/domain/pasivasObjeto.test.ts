@@ -1,12 +1,15 @@
 // Lo que hacen siempre los objetos mágicos oficiales, con los datos reales de las dos ediciones.
 import { describe, expect, it } from 'vitest';
 import magicos from '../data/compendio/magicos.json';
+import { accion, aplicarAccion } from './acciones';
 import { danarActor } from './actor';
 import { prepararSalvacionMuerte } from './automatizacion';
 import { tirarDadosGolpe } from './descanso';
 import { contraObjetivo } from './apuntar';
 import type { Edicion } from './ediciones';
 import { validarEfectos } from './efectosAtaque';
+import { extrasOfrecidos } from './furtivo';
+import { idCargasGolpe } from './habilidadesObjeto';
 import { heroe } from './heroePrueba';
 import { ataqueDeObjeto, hoja } from './hoja';
 import { conPasivas, modsDeObjeto, NOMBRES, quitaCriticos } from './pasivasObjeto';
@@ -116,8 +119,15 @@ describe('Objetos que se llevan puestos', () => {
 });
 
 describe('Armas', () => {
+  it.each(ED)('Staff of Striking (%s): hasta tres cargas, las que le queden, y se restan', (ed) => {
+    const con = (cargas: number) => { const { e, p, o } = mesa('Staff of Striking', ed, { cargas }); return { e, p, n: extrasOfrecidos(e, ataqueDeObjeto(e, p, o)!, {}).length }; };
+    expect([con(10).n, con(2).n, con(0).n]).toEqual([3, 2, 0]);
+    const { e, p } = con(4), gasta = (n: number) => aplicarAccion(e, accion({ tipo: 'usar-habilidad', personajeId: p.id, habilidadId: idCargasGolpe('o1'), delta: -n }, { rol: { tipo: 'jugador', personajeId: p.id }, actor: p.nombre }));
+    expect(gasta(3).objetos[0].cargas).toBe(1);
+    expect(() => gasta(5)).toThrow(/no le quedan cargas/);
+  });
   it.each([
-    ['Staff of Striking', '2014', '3d6'], ['Staff of Striking', '2024', '1d6'], ['Bloodaxe', '2014', '1d6'], ['Corpse Slayer', '2014', '1d8'], ['Lightbringer', '2014', '1d6'],
+    ['Staff of Striking', '2014', '1d6'], ['Staff of Striking', '2024', '1d6'], ['Bloodaxe', '2014', '1d6'], ['Corpse Slayer', '2014', '1d8'], ['Lightbringer', '2014', '1d6'],
     ["Woodcutter's Axe", '2014', '2d6'], ['Waythe', '2014', '2d6'], ['Spear of Backbiting', '2014', '1d6'],
   ] as const)('%s (%s) ofrece su daño de más: %s', (n, ed, dado) => {
     const { o } = mesa(n, ed, ARMA);

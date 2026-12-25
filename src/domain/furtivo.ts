@@ -9,6 +9,7 @@ import type { Modo } from './dados';
 import { fichasDe } from './fichas';
 import type { AtaqueArma } from './hoja';
 import { CONDICION_FURTIVO, enPie, piesEntre } from './pasivasClase';
+import { CONDICION_CARGA } from './pasivasObjeto';
 import type { Estado } from './tipos';
 
 /** Por qué vale el Ataque furtivo en ese golpe («con ventaja», «Rapunzel junto al objetivo»), o null si no vale. */
@@ -40,7 +41,10 @@ export interface ExtraOfrecido {
 
 /** Los daños condicionales que se ofrecen al dar un golpe con esa arma. El Ataque furtivo, solo si se cumple. */
 export function extrasOfrecidos(e: Estado, a: AtaqueArma, golpe: { atacanteId?: string; objetivoId?: string; modo?: Modo }): ExtraOfrecido[] {
+  // Los que se pagan con cargas del arma, tantos como le queden
+  let cargas = e.objetos.find((o) => o.id === a.objeto.id)?.cargas ?? 0;
   return extrasCondicionales(a).flatMap((x, i): ExtraOfrecido[] => {
+    if (x.condicion === CONDICION_CARGA && cargas-- <= 0) return [];
     const furtivo = x.condicion === CONDICION_FURTIVO, porque = furtivo ? motivoFurtivo(e, golpe.atacanteId, golpe.objetivoId, golpe.modo) : x.condicion;
     return porque ? [{ i, texto: `${x.dado}${x.tipo ? ` ${x.tipo.toLowerCase()}` : ''}`, origen: x.origen, cuando: porque, ...(furtivo ? { furtivo } : {}) }] : [];
   });

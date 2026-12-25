@@ -17,6 +17,8 @@ import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
 import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
+import { idCargasGolpe } from '../domain/habilidadesObjeto';
+import { CONDICION_CARGA } from '../domain/pasivasObjeto';
 import { primerNombre } from '../domain/reglas';
 import { edicionPj } from '../domain/ediciones';
 import { pasivaActiva } from '../domain/pasivas';
@@ -131,7 +133,7 @@ const notaAjuste = (aj: AjusteDados) => (aj.caras === 20 ? notaAjusteD20(aj) : a
 
 /** Tirar el ataque o el daño de un arma: dados 3D con el color del personaje y mensaje en el registro. */
 export function useTirarArma() {
-  const { estado, tirarYAnotar, atacarConArma, gastarRecurso } = useCofre();
+  const { estado, tirarYAnotar, atacarConArma, gastarRecurso, usarHabilidad } = useCofre();
   const avisar = useAvisar();
   // El ajuste de dados (Armas a dos manos) lo aplica crearTirada al sacar los números; en el motivo queda dicho
   const tirada = (p: Personaje, prep: PreparadaArma) => crearTirada({
@@ -170,6 +172,8 @@ export function useTirarArma() {
       if (!prep) { avisar(`${a.objeto.nombre} hace un daño fijo de ${a.dano}`); return false; }
       criticos.delete(k);
       ultimoAtaque.delete(k);
+      const extras = extrasCondicionales(a), cargas = (opciones.condicionales ?? []).filter((i) => extras[i]?.condicion === CONDICION_CARGA).length;
+      if (cargas) usarHabilidad(p.id, idCargasGolpe(a.objeto.id), -cargas);
       // El dibujo del arma sale en el mensaje (el golpe desarmado no tiene)
       void tirarYAnotar(tirada(p, prep), { ...(respondeA ? { respondeA } : {}), ...(a.objeto.id !== ID_DESARMADO && !a.objeto.id.startsWith(PREFIJO_NATURAL) ? { objetoId: a.objeto.id } : {}) });
       return true;
@@ -215,7 +219,7 @@ export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: 
   const { estado } = useCofre();
   const arma = useTirarArma();
   const menu = useMenuContextual();
-  const condicionales = extrasCondicionales(a);
+  const condicionales = extrasCondicionales(a), quedanCargas = (estado.objetos.find((o) => o.id === a.objeto.id)?.cargas ?? 0) > 0;
 
   const danar = (opciones: { critico?: boolean; condicionales?: number[] }) => { arma.danar(p, a, opciones); };
   // Si el último ataque con esta arma fue crítico, el daño sale doblado sin pedirlo
@@ -233,6 +237,8 @@ export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: 
       ...(/^\d+$/.test(a.dado) && !a.extras.length ? [] : [{ texto: `Crítico (${textoCritico(a.critDano, reglasMesaDe(estado).critico)})`, icono: DADOS.d6, onClick: () => danar({ critico: true }) }]),
     ];
     condicionales.forEach((x, i) => {
+      // Varios iguales (uno por carga): aquí, uno; los demás se suman desde la tarjeta del golpe
+      if (condicionales.findIndex((y) => y.dado === x.dado && y.condicion === x.condicion) !== i || (x.condicion === CONDICION_CARGA && !quedanCargas)) return;
       lista.push({ texto: `+ ${x.dado}${x.tipo ? ` ${x.tipo}` : ''} (${x.condicion})`, icono: DADOS.d6, onClick: () => danar({ condicionales: [i] }) });
     });
     menu(e, lista);
