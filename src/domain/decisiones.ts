@@ -8,7 +8,7 @@
 // descanso o en cada uso (Rage of the Wilds, Power of the Wilds) y los
 // idiomas/herramientas elegibles (la ficha no los modela).
 
-import { ARMAS, HABILIDADES, NOMBRE_HAB } from './catalogo';
+import { ARMAS, NOMBRE_HAB } from './catalogo';
 import type { EleccionClase, EntradaClase, OpcionClase, SubclaseCompendio } from './compendio';
 import type { Edicion } from './ediciones';
 import { slug } from './subclases';
@@ -240,8 +240,6 @@ const siYaLaTenia = (fija: string, opciones: OpcionFija[]): OpcionFija[] => [
 ];
 /** Un idioma a elegir en vez de la habilidad (Caballero y Samurái de Xanathar): lo cuenta idiomas.ts por su nota. */
 const UN_IDIOMA: OpcionFija = { nombre: 'Un idioma', descripcion: 'En lugar de la habilidad, aprendes un idioma a elegir (se elige en la ficha).', modificadores: [{ objetivo: 'nota', texto: 'Aprende 1 idioma a elegir' }] };
-/** Un truco entre dos: queda apuntado en el rasgo (para lanzarlo, añádelo desde el compendio). */
-const trucoOpc = (es: string, en: string): OpcionFija => ({ nombre: es, descripcion: `Aprendes el truco ${es} (${en}). Para lanzarlo desde la ficha, añádelo desde el compendio.` });
 const artesanoOpc = (extra = ''): OpcionFija[] => HERRAMIENTAS_ARTESANO.map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con ${es.toLowerCase()} (${en}).${extra}`, modificadores: [compCon(es)] }));
 const JUEGOS: OpcionFija[] = [['Dice Set', 'Dados'], ['Dragonchess Set', 'Ajedrez de dragones'], ['Playing Card Set', 'Naipes'], ['Three-Dragon Ante Set', 'Tres dragones']]
   .map(([en, es]) => ({ nombre: es, descripcion: `Ganas competencia con el juego de ${es.toLowerCase()} (${en}).`, modificadores: [compCon(`juego de ${es}`)] }));
@@ -348,8 +346,6 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
   ...[1, 2].map((n) => conFijas({ version: '2024', sub: 'subclase:cleric-knowledge-2024-frhof', rasgo: 'Blessings of Knowledge', nivel: 3, titulo: `Habilidad del conocimiento ${n} de 2` },
     (['arcanos', 'historia', 'naturaleza', 'religion'] as Habilidad[]).map(habOpc(true)))),
   conFijas({ version: '2014', sub: 'subclase:fighter-arcane-archer-xge', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: habilidad' }, (['arcanos', 'naturaleza'] as Habilidad[]).map(habOpc())),
-  conFijas({ version: '2014', sub: 'subclase:fighter-arcane-archer-xge', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: truco' }, [trucoOpc('Prestidigitación', 'Prestidigitation'), trucoOpc('Druidismo', 'Druidcraft')]),
-  conFijas({ version: '2024', sub: 'subclase:fighter-arcane-archer-2024-au', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: truco' }, [trucoOpc('Druidismo', 'Druidcraft'), trucoOpc('Prestidigitación', 'Prestidigitation')]),
   conFijas({ version: '2024', sub: 'subclase:fighter-arcane-archer-2024-au', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: otra habilidad' }, siYaLaTenia('Arcanos o Naturaleza', HAB_GUERRERO_2024.map(habOpc()))),
   conFijas({ version: '2024', sub: 'subclase:fighter-banneret-2024-frhof', rasgo: 'Knightly Envoy', nivel: 3, titulo: 'Enviado caballeresco' }, (['perspicacia', 'intimidacion', 'persuasion', 'interpretacion'] as Habilidad[]).map(habOpc())),
   conFijas({ version: '2014', sub: 'subclase:fighter-battle-master', rasgo: 'Student of War', nivel: 3, titulo: 'Estudiante de la guerra' }, artesanoOpc()),
@@ -373,7 +369,6 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
     (['tratoConAnimales', 'naturaleza', 'supervivencia'] as Habilidad[]).map(habOpc())),
   conFijas({ version: '2024', sub: 'subclase:cleric-arcana-2024-au', rasgo: 'Student of Arcana', nivel: 3, titulo: 'Estudiante de lo arcano: habilidad' },
     (['arcanos', 'historia', 'perspicacia', 'medicina', 'persuasion', 'religion'] as Habilidad[]).map(habOpc())),
-  conFijas({ version: '2014', sub: 'subclase:barbarian-giant-bgg', rasgo: 'Giant Power', nivel: 3, titulo: 'Poder del gigante: truco' }, [trucoOpc('Druidismo', 'Druidcraft'), trucoOpc('Taumaturgia', 'Thaumaturgy')]),
   // Linaje dracónico (2014): el color del antepasado decide el daño de la Afinidad elemental del nivel 6
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Dragon Ancestor', antes: 'Draconic Bloodline', nivel: 1, titulo: 'Antepasado dracónico' }, ANTEPASADO),
   conFijas({ version: '2014', sub: 'subclase:sorcerer-draconic', rasgo: 'Elemental Affinity', nivel: 6, titulo: 'Afinidad elemental', sigue: { rasgo: 'Dragon Ancestor', nivel: 1 } }, AFINIDAD_2014),
@@ -462,8 +457,8 @@ export function eleccionesTexto(sub: SubclaseCompendio | null, nivel: number, de
     if (!rasgo) return [];
     const opciones: OpcionClase[] = r.opciones.flatMap((nombre) => {
       const texto = textoDe(sub!, r, rasgo.descripcion, nombre);
-      const color = r.fijas?.find((f) => f.nombre === nombre)?.color;
-      return texto ? [{ nombre, descripcion: texto, ...(r.opcional || r.fijas?.find((f) => f.nombre === nombre)?.deTasha ? TASHA : { fuente: sub!.fuente, libro: sub!.libro }), ...(color ? { color } : {}) }] : [];
+      const { color, modificadores } = r.fijas?.find((f) => f.nombre === nombre) ?? {};
+      return texto ? [{ nombre, descripcion: texto, ...(r.opcional || r.fijas?.find((f) => f.nombre === nombre)?.deTasha ? TASHA : { fuente: sub!.fuente, libro: sub!.libro }), ...(color ? { color } : {}), ...(modificadores ? { modificadores } : {}) }] : [];
     });
     return opciones.length ? [{ nombre: r.titulo, tipo: ['texto'], porNivel: { [r.nivel]: 1 }, opciones, ...(r.enConjuros ? { enConjuros: true as const } : {}), ...(r.opcional ? { opcional: true as const } : {}) }] : [];
   });
@@ -538,14 +533,28 @@ const compMods = (p: Personaje, objetivo: 'compHab' | 'pericia') =>
 export const competentesEn = (p: Personaje): Habilidad[] => [...new Set([...(p.competencias?.habilidades ?? []), ...compMods(p, 'compHab')])];
 
 /**
- * Por qué no sirve una opción que solo da competencia en una habilidad (las tres del Colegio del saber…): ya se tiene o se ha
- * cogido en otro menú de este nivel. Si no queda ninguna que aporte algo, valen todas: nunca deja sin salida.
+ * Por qué no sirve una opción de un menú de texto que solo da competencias, Experto o un terreno o enemigo más: ya se tiene
+ * todo lo que da, se ha cogido en otro menú de este nivel o es Experto en algo en lo que no se es competente («Choose one of
+ * your skill proficiencies»). Si no queda ninguna que aporte algo, valen todas: nunca deja sin salida.
  */
-export function habilidadRepetida(e: EleccionClase, o: OpcionClase, p: Personaje | undefined, elegidas: Record<string, { nombre: string }[]> | undefined): string | null {
-  const de = (x: OpcionClase) => HABILIDADES.find(([, nombre]) => x.descripcion.startsWith(`Ganas competencia en ${nombre}.`))?.[0];
-  if (!e.tipo.includes('texto') || !de(o)) return null;
-  const tiene = new Set(p ? competentesEn(p) : []), otras = new Set(Object.entries(elegidas ?? {}).flatMap(([titulo, l]) => (titulo === e.nombre ? [] : l.map((x) => x.nombre))));
-  const motivo = (x: OpcionClase) => { const h = de(x); return !h ? null : otras.has(x.nombre) ? 'La has elegido en este nivel' : tiene.has(h) ? 'Ya eres competente' : null; };
+export function opcionDeMas(e: EleccionClase, o: OpcionClase, p: Personaje | undefined, d: { elecciones?: Record<string, { nombre: string }[]>; habilidades?: Habilidad[] } | undefined): string | null {
+  const mods = (x: OpcionClase) => (x.modificadores ?? []).filter((m) => m.objetivo === 'compHab' || m.objetivo === 'pericia' || (m.objetivo === 'nota' && !m.texto?.startsWith('Aprende')));
+  if (!e.tipo.includes('texto') || !(mods(o).length || o.nombre === SIN_OTRA)) return null;
+  const competente = new Set([...(p ? competentesEn(p) : []), ...(d?.habilidades ?? [])]), experto = new Set(p ? conPericia(p) : []);
+  const notas = new Set((p?.habilidades ?? []).flatMap((h) => (h.modificadores ?? []).filter((m) => m.objetivo === 'nota').map((m) => m.texto)));
+  const otras = new Set(Object.entries(d?.elecciones ?? {}).flatMap(([titulo, l]) => (titulo === e.nombre ? [] : l.map((x) => x.nombre))));
+  const loTiene = (m: Modificador) => (m.objetivo === 'nota' ? notas.has(m.texto) : (m.objetivo === 'pericia' ? experto : competente).has(m.texto as Habilidad));
+  // «If you already have one of these proficiencies, you instead gain…»: la app sabe si la tenía
+  const sinOtra = e.opciones?.find((x) => x.nombre === SIN_OTRA), fijas = sinOtra ? TODAS_HAB.filter((h) => sinOtra.descripcion.includes(NOMBRE_HAB[h])) : [];
+  const yaLaTenia = fijas.some((h) => competente.has(h));
+  const motivo = (x: OpcionClase) => {
+    if (fijas.length && (x === sinOtra) === yaLaTenia) return yaLaTenia ? 'Ya la tenías: elige otra' : 'Solo si ya la tenías';
+    const l = mods(x), exp = l.find((m) => m.objetivo === 'pericia');
+    if (!l.length) return null;
+    if (otras.has(x.nombre)) return 'La has elegido en este nivel';
+    if (exp && !l.some((m) => m.objetivo === 'compHab') && !competente.has(exp.texto as Habilidad)) return 'No eres competente en ella';
+    return !l.every(loTiene) ? null : exp ? 'Ya tienes Experto' : l[0].objetivo === 'nota' ? 'Ya la tienes' : 'Ya eres competente';
+  };
   return (e.opciones ?? []).some((x) => !motivo(x)) ? motivo(o) : null;
 }
 

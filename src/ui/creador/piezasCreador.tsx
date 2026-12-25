@@ -17,7 +17,7 @@ import { siempreConEleccion } from '../../domain/conjurosSubclase';
 import { subConEleccion } from '../../domain/eleccionConjuros';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
-import { competentesEn, expertoSiYa, habilidadRepetida, HERRAMIENTAS_LADRON, motivoExperto, opcionesExperto, periciasDeDote, tituloEleccion } from '../../domain/decisiones';
+import { competentesEn, expertoSiYa, HERRAMIENTAS_LADRON, motivoExperto, opcionDeMas, opcionesExperto, periciasDeDote, tituloEleccion } from '../../domain/decisiones';
 import { describirMecanica } from '../../domain/mecanicasRasgo';
 import type { Caracteristica, Habilidad, MecanicaRasgo, Personaje } from '../../domain/tipos';
 import { nivelTotal } from '../../domain/reglas';
@@ -479,7 +479,7 @@ export function DecisionEleccion({ cat, g, x, d, onCambio, antes, nivelPj, ampli
   const tiene = new Set((antes?.habilidades ?? []).map((h) => h.nombre));
   const poner = (v: OpcionElegida[]) => onCambio({ ...d, elecciones: { ...d.elecciones, [eleccion.nombre]: v } });
   const elegir = (nombres: string[]) => poner(nombres.map((nombre) => elegidas.find((o) => o.nombre === nombre) ?? { nombre }));
-  const bloqueado = (o: OpcionClase) => (tiene.has(o.nombre) && !eleccion.tipo.includes('texto') && !fichaDeOpcion(cat, eleccion, o.nombre)?.repetible ? 'Ya la tienes' : motivoOpcion(cat, o, g.nivel, antes, d) ?? habilidadRepetida(eleccion, o, antes, d.elecciones));
+  const bloqueado = (o: OpcionClase) => (tiene.has(o.nombre) && !eleccion.tipo.includes('texto') && !fichaDeOpcion(cat, eleccion, o.nombre)?.repetible ? 'Ya la tienes' : motivoOpcion(cat, o, g.nivel, antes, d) ?? opcionDeMas(eleccion, o, antes, d));
   const n = eleccion.opciones?.length ?? 0;
   // Lo que decide los conjuros de la subclase: con la tabla de cada opción. Los elegidos en este nivel que ya da, o que ya no puede coger, se sueltan
   if (eleccion.enConjuros && g.subclase) {

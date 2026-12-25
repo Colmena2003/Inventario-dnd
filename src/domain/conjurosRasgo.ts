@@ -25,7 +25,7 @@ export interface ConjurosDeRasgo {
   porNivel?: boolean;
 }
 
-const elige = (cuantos: number, niveles: number[], extra: { clases?: string[]; escuelas?: string[] } = {}, uso: ConjuroOtorgado['uso'] = 'conocido', usos?: number): ConjuroOtorgado =>
+const elige = (cuantos: number, niveles: number[], extra: { clases?: string[]; escuelas?: string[]; de?: string[] } = {}, uso: ConjuroOtorgado['uso'] = 'conocido', usos?: number): ConjuroOtorgado =>
   ({ elige: { cuantos, niveles, ...extra }, desde: 1, uso, ...(usos ? { usos } : {}) });
 
 // Mago 2024: dos conjuros de su escuela, de nivel 1 o 2, gratis en el libro, y otro más cada vez que alcanza un nivel nuevo de
@@ -64,6 +64,10 @@ export const CONJUROS_RASGO: ConjurosDeRasgo[] = [
   { sub: 'subclase:cleric-arcana-scag', rasgo: 'Arcane Initiate', nivel: 1, titulo: 'Iniciado arcano: trucos', car: 'sab', conjuros: [elige(2, [0], { clases: ['Mago'] })] },
   { sub: 'subclase:cleric-nature', rasgo: 'Acolyte of Nature', nivel: 1, titulo: 'Acólito de la naturaleza: truco', car: 'sab', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
   { sub: 'subclase:druid-land', rasgo: 'Bonus Cantrip', nivel: 2, titulo: 'Truco extra', car: 'sab', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
+  // Un truco entre dos. En 2014 el del arquero no dice con qué característica: la de sus disparos, Inteligencia
+  { sub: 'subclase:fighter-arcane-archer-xge', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: truco', car: 'int', conjuros: [elige(1, [0], { de: ['Prestidigitation', 'Druidcraft'] })] },
+  { sub: 'subclase:fighter-arcane-archer-2024-au', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: truco', car: 'int', conjuros: [elige(1, [0], { de: ['Druidcraft', 'Prestidigitation'] })] },
+  { sub: 'subclase:barbarian-giant-bgg', rasgo: 'Giant Power', nivel: 3, titulo: 'Poder del gigante: truco', car: 'sab', conjuros: [elige(1, [0], { de: ['Druidcraft', 'Thaumaturgy'] })] },
   // Lanzadores de un tercio (Caballero sobrenatural, Embaucador arcano…): sus trucos y conjuros por nivel de clase
   ...LANZADORES_TERCIO.flatMap((l) => NIVELES_TERCIO.map((nivel) => ({
     sub: l.sub, rasgo: 'Spellcasting', nivel, titulo: `${l.titulo}: ${nivel === 3 ? 'trucos y conjuros' : `conjuros del nivel ${nivel}`}`, car: l.car, conjuros: huecosTercio(l, nivel), porNivel: true,

@@ -8,7 +8,7 @@ import razas from '../data/compendio/razas.json';
 import trasfondos from '../data/compendio/trasfondos.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
-import { borradorVacio, decisionesDe, recorridoCompleto, type Borrador } from './creador';
+import { borradorVacio, decisionesDe, pendientes, recorridoCompleto, type Borrador } from './creador';
 import { catalogoDe, faltaEnNivel } from './progresion';
 import { conjurosElegibles, motivoNoAnadir, planDeConjuros, repartirConjuros } from './seleccionConjuros';
 
@@ -29,6 +29,18 @@ describe('selección de conjuros como compendio', () => {
     expect(plan.niveles[1].estado).toBe('pendiente');
     const nueve = conjurosElegibles(cat, plan).filter((x) => x.conjuro.nivel > 2);
     expect(nueve).toEqual([]);
+  });
+
+  it('al volver atrás y cambiar la subclase, un conjuro elegido que ahora da ella se avisa', () => {
+    // El dominio de la Vida de 2024 da Bless («always have certain spells ready»); la Mente aberrante de 2014, Arms of Hadar
+    for (const ed of ['2014', '2024'] as const) {
+      const c = catalogoDe(todo, ed);
+      const [clase, sub, da, nivel] = ed === '2024' ? ['clase:cleric-2024', 'subclase:cleric-life-2024', 'Bless', 3] : ['clase:sorcerer', 'subclase:sorcerer-aberrant-mind-tce', 'Arms of Hadar', 1];
+      const id = c.conjuros.find((x) => x.nombre === da)!.id;
+      const falta = (subclaseId?: string) => pendientes(e0, { ...borradorVacio(e0), edicion: ed, claseId: clase as string, nivel: nivel as number, niveles: Array.from({ length: nivel as number }, (_, i) => ({ ...(i === 0 ? { conjuros: [id] } : {}), ...(i === (nivel as number) - 1 && subclaseId ? { subclaseId } : {}) })) }, c).conjuros.filter((x) => x.startsWith(da as string));
+      expect(falta(), ed).toEqual([]);
+      expect(falta(sub as string), ed).toEqual([`${da} ya te lo da ${c.clases.find((x) => x.id === clase)!.nombre}: quítalo y elige otro`]);
+    }
   });
 
   it('el reparto automático cumple las reglas por nivel, y al llenarse el cupo no deja añadir más', () => {
