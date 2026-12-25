@@ -59,7 +59,7 @@ try {
       e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id && o.tipo === 'pocion'));
       e.objetos.push(...objetos.map((n: string, i: number) => {
         const puesto = n.endsWith('*'), [nombre, version = '2014'] = n.replace('*', '').split('@'), x = todos.find((y: { nombre: string; version: string }) => y.nombre === nombre && y.version === version);
-        return { ...x.objeto, descripcion: x.descripcion, edicion: version, id: `captura-${i}`, cantidad: 2, propietario: { tipo: 'personaje' as const, id: p.id }, equipadoEn: null,
+        return { ...x.objeto, descripcion: x.descripcion, edicion: version, id: `captura-${i}`, cantidad: 2, propietario: { tipo: 'personaje' as const, id: p.id }, equipadoEn: null, ...(x.objeto.cargasMax ? { cargas: x.objeto.cargasMax } : {}),
           ...(puesto ? { sintonizado: true, cantidad: 1 } : {}),
           ...(puesto && x.objeto.tipo === 'arma' ? { tipoArma: 'cuerpo a cuerpo', dado: '1d8', tipoDano: 'cortante', ranuraEquipo: 'cuerpoACuerpo', equipadoEn: { ranura: 'cuerpoACuerpo', indice: 0 }, ...(x.objeto.dado ? x.objeto : {}) } : puesto ? { funcionaSinEquipar: true } : {}) };
       }));

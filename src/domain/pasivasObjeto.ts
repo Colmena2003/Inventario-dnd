@@ -29,8 +29,10 @@ const aviso = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], des
 const salva = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], car: 'fue' | 'con' | 'sab', cd: number, alFallar: string, mas: Partial<EfectoAtaque> = {}): EfectoAtaque =>
   ({ id: `magico-${id}`, nombre, disparo, tipo: 'salvacion', salvacion: { car, cd, alFallar }, ...mas });
 
-/** «For each charge you expend, the target takes an extra 1d6 force damage», hasta tres. */
-const CARGAS_FUERZA: Pasiva = { extras: [1, 2, 3].map((n) => ({ dado: `${n}d6`, tipo: 'fuerza', condicion: n === 1 ? 'por 1 carga' : `por ${n} cargas` })) };
+/** El daño que se paga con una carga del arma: se resta al tirarlo (TirarArma.tsx, habilidadesObjeto.ts). */
+export const CONDICION_CARGA = 'gastando 1 carga';
+/** «You can expend up to 3 of its charges. For each charge you expend, the target takes an extra 1d6 force damage». */
+const CARGAS_FUERZA: Pasiva = { extras: [1, 2, 3].map(() => ({ dado: '1d6', tipo: 'fuerza', condicion: CONDICION_CARGA })) };
 /** «When you throw it, its normal and long ranges both increase by 30 feet, and it deals one extra die of damage on a hit». */
 const POR_LA_ESPALDA: Pasiva = {
   mods: [SOLO_ESTA, nota('Al lanzarla llega 30 pies más y vuelve a tu mano'), nota('Maldición: con un 1 al atacar, se vuelve contra ti: otro ataque con ventaja contra tu CA')],
