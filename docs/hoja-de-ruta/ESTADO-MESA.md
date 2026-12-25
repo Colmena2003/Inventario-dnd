@@ -56,6 +56,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Ronda 57: textos del compendio con el libro en el sitio del nombre.** `una()` (`scripts/5etools/texto.ts`) leía mal qué parte de `{@classFeature}`,
+  `{@subclassFeature}` y `{@card}` es el texto: 14 rasgos de 2024 decían «EFA», «RHW», «FRHoF» o «XPHB» y las dos barajas (Deck of Wonder, Deck of Many More Things) no nombraban
+  sus cartas. Corregido el importador y, en los JSON, **solo** esos textos, el de Smoke Grenade y el requisito de Druidic y Blessed Warrior. Los personajes ya creados lo leen bien con
+  `textoReparado.ts`. Trinquete en `datos.test.ts`.
+  **Ojo al regenerar:** volver a escribir `hechizos`, `objetos`, `magicos` y `razas` enteros hoy cambia cientos de campos que no tocan: Prayer of Healing 2024 volvería a 6 objetivos con
+  modificador (`curado2024.ts` no le gana a `lanzamientos.ts`), las linternas mágicas saldrían con icono de espada y volvería la nota «Sabe Común» a las razas. Comparar antes de guardar. Sin SQL.
+
 - **2026-12-25 · Ronda 56: choques entre los PR 209 a 212 y los rasgos.** `puedeRitual` dejaba sin ritual a Pact of the Chain (2014) y Strixhaven Mascot:
   arreglado por el origen del conjuro. Los que dicen «only as a ritual» se leen de la frase (`soloRitualDeFrase`, `conjurosSubclase.ts`) y llevan `soloRitual`: Spirit Seeker,
   Spirit Walker, Animal Speaker, Nature Speaker y Knightly Envoy, que no daban ningún conjuro. Ritual Caster (2014) y Book of Ancient Secrets ya no ofrecen espacios.

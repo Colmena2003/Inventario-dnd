@@ -2,6 +2,7 @@
 // la barra con los filtros por origen y el «+», las cajas de datos, los rombos de usos y el texto en su pergamino.
 
 import { motivoSinPermiso } from '../domain/roles';
+import { textoReparado } from '../domain/textoReparado';
 import { textoEnPies } from '../domain/distancias';
 import { alcanceDe, textoArea } from '../domain/alcances';
 import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
@@ -334,7 +335,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   const cd = cdDe(h, bonos);
   // El compendio no trae la acción de Forma salvaje ni la de los rasgos de círculo: sale de su regla
   const coste = costeDeRasgo(h) ?? (receta?.id === 'forma-salvaje' ? (gastoForma(p, edicionPj(estado, p)) === 'accion' ? 'Acción' : 'Acción adicional') : undefined);
-  const c = h.conjuro;
+  const c = h.conjuro, texto = textoReparado(h);
   const conZona = zona && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
   // El área (A2.7), de lo que dice la descripción, si el alcance no la dice ya («Personal (cono de 15 pies)»)
   const area = c?.alcance?.includes('(') ? undefined : alcanceDe(c, h.descripcion).area;
@@ -374,7 +375,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
 
       <div className="rs-pergamino">
         {esIlustracion(h) && <img className="ilustracion-rasgo" src={h.iconoUrl} alt={h.nombre} />}
-        {h.descripcion ? (tablasDeTexto(h.descripcion).length ? <TextoRasgo texto={h.descripcion} edicion={edicionPj(estado, p)} /> : <p>{h.descripcion}</p>) : <p className="vacio">Sin descripción.{!motivoSinPermiso(estado, rol, { personajeId: p.id }) && ' Pulsa el lápiz para escribir qué hace.'}</p>}
+        {texto ? (tablasDeTexto(texto).length ? <TextoRasgo texto={texto} edicion={edicionPj(estado, p)} /> : <p>{texto}</p>) : <p className="vacio">Sin descripción.{!motivoSinPermiso(estado, rol, { personajeId: p.id }) && ' Pulsa el lápiz para escribir qué hace.'}</p>}
       </div>
 
       <SelectorResistencia h={h} acciones={acciones} />
