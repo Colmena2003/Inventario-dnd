@@ -759,7 +759,7 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
     <article className="tj hab lanz" style={{ '--t': est.c } as CSSProperties}>
       <Cabecera l={l} p={p} nombre={bicho} titulo={<>{nivel}{z.pacto ? ' · pacto' : ''}{z.coste && <small><CosteConIcono coste={z.coste} /></small>}</>} />
       <div className="tj-hab-nombre">
-        {(z.iconoUrl || z.rasgo) && <span className="tj-hab-ic"><IconoRasgo h={{ nombre: z.nombre, iconoUrl: z.iconoUrl, tipo: z.rasgo ? 'clase' : 'conjuro' }} tam={z.iconoUrl ? undefined : 20} /></span>}
+        {(z.iconoUrl || z.rasgo) && <span className="tj-hab-ic"><IconoRasgo h={{ nombre: z.nombre, iconoUrl: z.iconoUrl, tipo: !z.rasgo ? 'conjuro' : z.criatura ? 'criatura' : 'clase' }} tam={z.iconoUrl ? undefined : 20} /></span>}
         <h3>{z.nombre}{z.concentracion && <span className="conc" title="Concentración"> ◆</span>}</h3>
       </div>
       {!!z.detalles?.length && <p className="tj-detalles">{z.detalles.join(' · ')}</p>}

@@ -162,7 +162,7 @@ export type Pendiente =
   | { tipo: 'muerte'; actorId: string }
   /** Empieza su turno dentro del área de un conjuro (Rayo de luna, Nube apestosa…): le toca su salvación otra vez. */
   | ({ tipo: 'area' } & AreaEnTurno)
-  | { tipo: 'salvacion'; actorId: string; clave: string; condicion: string; car: Caracteristica; cd: number; cuando: Momento | 'dano' | 'lanzador' };
+  | { tipo: 'salvacion'; actorId: string; clave: string; condicion: string; car: Caracteristica; cd: number; cuando: Momento | 'dano' | 'lanzador'; /** Lo que le espera si la falla («petrificado»). */ siFalla?: string };
 
 /** La clave de la salvación de un efecto (la de una condición es su nombre). */
 const PREFIJO_EFECTO = 'efecto:';
@@ -188,7 +188,7 @@ export function pendientesTurno(e: Estado): Pendiente[] {
     const clave = claveCondicion(c);
     const d = a!.detalleCondiciones[clave];
     if (!d?.salvacion || (enc.turnoDesde !== undefined && d.salvadaEn === enc.turnoDesde)) continue;
-    r.push({ tipo: 'salvacion', actorId: id, clave, condicion: c, ...d.salvacion });
+    r.push({ tipo: 'salvacion', actorId: id, clave, condicion: c, ...d.salvacion, ...(d.alFallar?.length ? { siFalla: d.alFallar.map((x) => x.condicion).join(' y ') } : {}) });
   }
   if (automatico(e, 'pendientesTurno')) {
     // Las de los efectos de un conjuro (Lentitud, Carne a piedra) y las que le toca repetir a cualquiera por haber recibido daño

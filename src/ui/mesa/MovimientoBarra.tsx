@@ -152,7 +152,7 @@ export const IconoComun = ({ c, tam }: { c: AccionComun; tam: number }) => <Glif
 export function MovimientoBarra({ a }: { a: Actor }) {
   const { estado, moverseActor, condicionesActor } = useCofre();
   const avisar = useAvisar();
-  const modo = useModoMovimiento(a.id);
+  const modo = useModoMovimiento(estado, a.id);
   const info = useInfoHud();
   const comunes = useAccionesComunes(a);
   if (!enCombate(estado, a.id)) return null;

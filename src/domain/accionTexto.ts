@@ -329,6 +329,19 @@ function conRepeticion(x: CondicionLeida, t: string): CondicionLeida {
   return { ...x, ...rep, ...(!x.duracion && minuto ? { duracion: { tipo: 'tiempo' as const, segundos: Number(minuto[1]) * 60 } } : {}) };
 }
 
+const cuanto = (d: Duracion | undefined, deQuien?: 'criatura'): string => (!d ? ''
+  : d.tipo === 'turno' ? `hasta ${d.momento === 'fin' ? 'el final' : 'el inicio'} del próximo turno ${deQuien ? 'de la criatura' : 'del objetivo'}`
+  : d.tipo === 'tiempo' && d.segundos ? (d.segundos >= 86400 ? `${d.segundos / 86400} días` : d.segundos >= 3600 ? `${d.segundos / 3600} h` : d.segundos >= 60 ? `${d.segundos / 60} min` : `${d.segundos / 6} rondas`).replace(/^1 (día|ronda)s$/, '1 $1') : '');
+/** «paralizado (1 min, repite la salvación al final de cada turno)», para la ficha informativa. */
+export function textoCondicionLeida(x: Omit<CondicionLeida, 'condicion' | 'despues'> & { condicion: string; despues?: { condicion: string }[] }): string {
+  const mas = [
+    cuanto(x.duracion, x.deQuien), x.mientras ? `mientras esté ${x.mientras}` : '', x.repite ? `repite la salvación al ${x.repite === 'fin' ? 'final' : 'inicio'} de cada turno` : '',
+    x.despues?.length ? `si vuelve a fallar, ${x.despues.map((y) => y.condicion).join(' y ')}` : '', x.alDano ? 'se acaba si recibe daño' : '',
+    x.porTurno ? `${x.porTurno.formula}${x.porTurno.tipoDano ? ` de ${x.porTurno.tipoDano}` : ''} cada turno` : '', x.porCinco ? 'si falla por 5 o más' : '', x.escapeCd ? `escapar CD ${x.escapeCd}` : '', x.tamanoMax ? `hasta tamaño ${x.tamanoMax}` : '',
+  ].filter(Boolean);
+  return `${x.condicion}${mas.length ? ` (${mas.join(', ')})` : ''}`;
+}
+
 /** Una de las que trae una acción «a elegir»: «• 1. Charm Ray. The targeted creature must…». */
 export function opcionesDeAccion(descripcion: string | undefined): { nombre: string; texto: string }[] {
   const t = descripcion ?? '';
