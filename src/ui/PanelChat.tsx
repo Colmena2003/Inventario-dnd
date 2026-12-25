@@ -34,6 +34,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const api = useMemo<ApiChat>(() => ({
     abierto, pestana, personaje, mapa, verMapa, para, elegirDestino,
     abrir: (p, pj) => { setAbierto(true); if (p) setPestana(p); if (pj) setPersonaje(pj); },
+    // En la Mesa de un móvil el registro ocupa la pantalla: se abre solo cuando alguien lo pide (la clase la pone EsqueletoMesa.tsx)
+    ensenar: () => { if (!abierto && !document.querySelector('.mesa-tv:is(.estrecha, .apaisada)')) { setAbierto(true); setPestana('registro'); } },
     cerrar: () => setAbierto(false),
     alternar: () => setAbierto((x) => !x),
     foco, escribir: () => { setAbierto(true); setPestana((x) => (x === 'habilidades' ? 'registro' : x)); setFoco((n) => n + 1); },

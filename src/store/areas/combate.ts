@@ -6,7 +6,7 @@ import { teletransporteDe } from '../../domain/teletransporte';
 import { teletransportar } from '../teletransporte';
 import { pedirAccionPagada } from '../accionPagada';
 import { useMemo } from 'react';
-import { ataqueLanzado } from '../ataquesPropios';
+import { ataqueLanzado, marcarLanzado } from '../ataquesPropios';
 import { actorDe, ajustarDano, type Defensa } from '../../domain/actor';
 import { motivoAccion } from '../../domain/acciones';
 import { prepararInstancias, type CamposInstancia, type ModoPv } from '../../domain/encuentro';
@@ -326,7 +326,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const r = prepararRasgo(estado, el, bonosDeHoja(hoja(estado, p)));
       if (!r.ok) return r;
       const { plan } = r;
-      const entrada = crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta });
+      const entrada = marcarLanzado(crearEntrada({ autor: primerNombre(p.nombre), quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }));
       // Los dados del rasgo y las salvaciones de las criaturas
       const dados = [...(plan.tirada ? [plan.tirada] : []), ...(plan.dados ?? [])];
       if (!dados.length) {
@@ -436,7 +436,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const { plan } = r;
       const p = estado.personajes.find((x) => x.id === plan.lanzadorId)!;
       const autor = primerNombre(p.nombre);
-      const entrada = plan.tarjeta ? crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta }) : undefined;
+      const entrada = plan.tarjeta ? marcarLanzado(crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjeta })) : undefined;
       // Si al pararse los dados ya no se puede (sin espacios: se lanzó dos veces seguidas), no salen sus ataques
       const aplicar = () => exigir(b.hacer({ tipo: 'lanzar-hechizo', plan, ...(entrada ? { entrada } : {}), ...(op.sinGasto ? { sinGasto: true as const } : {}) }, { avisar: true }));
       // Los números ya están en el plan: la mesa los enseña y, al pararse, se aplica todo de una vez
@@ -451,7 +451,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
         }
         // Con ataque y salvación, la salvación sale después del ataque
         if (plan.tarjetaTras) {
-          const trasAtaque: EntradaRegistro = crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjetaTras });
+          const trasAtaque: EntradaRegistro = marcarLanzado(crearEntrada({ autor, quien: p.id, tipo: 'lanzamiento', lanzamiento: plan.tarjetaTras }));
           b.hacer({ tipo: 'anotar', entrada: trasAtaque });
         }
       });
@@ -492,7 +492,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (!r) return 'Esa área ya no está';
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
-      const entrada = crearEntrada({ autor: p ? primerNombre(p.nombre) : a.nombre, quien: p?.id ?? QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.tarjeta });
+      const entrada = marcarLanzado(crearEntrada({ autor: p ? primerNombre(p.nombre) : a.nombre, quien: p?.id ?? QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.tarjeta }));
       // La tabla (Nathair's Mischief) puede cambiar el suelo, y cuenta como la de este turno
       if (r.suelo !== undefined) return b.hacer({ tipo: 'area-en-turno', actorId, clave: `area:${efectoId}`, entrada, suelo: r.suelo }, { avisar: true });
       b.hacer({ tipo: 'anotar', entrada });
@@ -603,7 +603,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       r.dados.forEach(lanzarDados);
       await Promise.all(r.dados.map((t) => esperarTirada(t.id)));
       const p = estado.personajes.find((y) => y.id === x.actorId);
-      const entrada = crearEntrada({ autor: p ? primerNombre(p.nombre) : 'DM', quien: p?.id ?? QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.tarjeta });
+      const entrada = marcarLanzado(crearEntrada({ autor: p ? primerNombre(p.nombre) : 'DM', quien: p?.id ?? QUIEN_DM, tipo: 'lanzamiento', lanzamiento: r.tarjeta }));
       return b.hacer({ ...base, entrada, ...(r.suelo !== undefined ? { suelo: r.suelo } : {}) }, { avisar: true });
     };
     const meterCriaturas = (criaturaId: string, cantidad: number, o: { modo: ModoPv; oculta: boolean }) => {

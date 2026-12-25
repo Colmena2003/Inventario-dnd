@@ -1056,7 +1056,9 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mesa-tv-pend.salv .pend-botones { justify-content: flex-start; }
 .mesa-tv-tirar-ini { align-self: center; white-space: nowrap; }
 /* En tableta la barra crece hacia arriba (movimiento y acciones comunes): lo pendiente va bajo la cinta de iniciativa */
-.mesa-tv.compacta .mesa-tv-encima { top: 92px; bottom: auto; max-width: calc(100% - 140px); }
+.mesa-tv.compacta .mesa-tv-encima { top: 118px; bottom: auto; max-width: calc(100% - 140px); }
+/* En vertical, los mandos del Máster van debajo de la iniciativa: el aviso, debajo de ellos */
+.mesa-tv.estrecha:has(.ini-mando) .mesa-tv-encima { top: 186px; }
 /* La economía de la barra: lo gastado, apagado */
 .bm-eco > span { display: inline-flex; transition: filter .2s, opacity .2s; }
 .bm-eco > span.gastada { filter: grayscale(1) brightness(.55); opacity: .7; }
