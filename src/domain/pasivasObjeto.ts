@@ -17,6 +17,10 @@ type ObjetoLeido = Partial<Pick<Objeto, 'nombre' | 'edicion' | 'modificadores' |
 const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
 const ventaja = (texto: string, ...aplicaA: NonNullable<Modificador['aplicaA']>): Modificador => ({ objetivo: 'ventaja', texto, ...(aplicaA.length ? { aplicaA } : {}) });
 const resiste = (...tipos: string[]): Modificador[] => tipos.map((texto) => ({ objetivo: 'resistencia', texto }));
+const noPuede = (...condiciones: string[]): Modificador[] => condiciones.map((texto) => ({ objetivo: 'inmuneCondicion', texto }));
+/** Un artefacto de Exandria o de los Vestigios: lo mismo dormido, despierto y exaltado. */
+const vestigio = (nombre: string, mods: Modificador[], estados = ['dormant', 'awakened', 'exalted']): Record<string, Entrada> => Object.fromEntries(estados.map((x) => [`${nombre} (${x})`, { mods }]));
+const INTIMIDA = ventaja('Intimidación', 'hab:intimidacion');
 const FISICO = ['contundente', 'perforante', 'cortante'];
 const SIGILO = ventaja('Sigilo', 'hab:sigilo');
 const VISTA = ventaja('Percepción que dependa de la vista');
@@ -64,9 +68,55 @@ const TABLA: Record<string, Entrada> = {
   'robe of the archmagi': { mods: [MAGIA] },
   'ring of spell turning': { 2014: { mods: [nota('Ventaja en la salvación contra un conjuro que solo vaya a ti; con un 20, si es de nivel 7 o menos, vuelve contra quien lo lanzó')] } },
   'ring of regeneration': { mods: [nota('Recuperas 1d6 PV cada 10 minutos si tienes al menos 1')] },
-  'periapt of health': { 2014: { mods: [nota('Inmune a las enfermedades')] } },
+  'periapt of health': { 2014: { mods: [nota('Inmune a las enfermedades')] }, 2024: { mods: [ventaja('Salvaciones contra envenenado')] } },
   'slumbering scaled ornament': { mods: [ventaja('Salvaciones contra hechizado y asustado')] },
+  // «you gain a +2 bonus to AC if you aren't using a shield»
+  'badge of the watch': { mods: [{ objetivo: 'ca', valor: 2, sinEscudo: true }] },
+  // «+1 bonus to spell attack rolls and to your spell save DC»
+  ...Object.fromEntries([1, 2, 3].map((n): [string, Entrada] => [`+${n} fate dealer's deck`, { mods: [{ objetivo: 'ataque:conjuro', valor: n }, { objetivo: 'cdConjuros', valor: n }] }])),
+  'talisman of pure good': { 2014: { mods: [nota('Clérigo o paladín bueno: +2 a tus ataques de conjuro')] } },
+  'talisman of ultimate evil': { 2014: { mods: [nota('Clérigo o paladín malvado: +2 a tus ataques de conjuro')] } },
+  'boots of striding and springing': { 2014: { mods: [{ objetivo: 'vel:caminar', valor: 30, fijar: true }] } },
+  'calimemnon crystal': { 2024: { mods: [{ objetivo: 'vel:volar', valor: 30, fijar: true }] } },
+  'brooch of shielding': { mods: [nota('Magic Missile no te hace daño')] },
+  'crown of horns': { 2024: { mods: [{ objetivo: 'inmunidad', texto: 'necrótico' }] } },
+  'book of exalted deeds': { 2024: { mods: [...noPuede('hechizado', 'asustado'), ...resiste('psíquico')] } },
+  'book of vile darkness': { 2024: { mods: noPuede('agotamiento') } },
+  "goggles of object reading": { mods: [ventaja('Arcanos sobre una criatura u objeto que veas')] },
+  'helm of perfect potential': { mods: [ventaja('Engaño', 'hab:engano'), ventaja('Perspicacia', 'hab:perspicacia')] },
+  'kagonesti forest shroud': { mods: [SIGILO] },
+  "knave's eye patch": { mods: [VISTA, nota('No pueden leerte la mente ni saber con magia si mientes')] },
+  'lost crown of besilmer': { mods: [ventaja('Salvaciones contra hechizado')] },
+  'mindguard crown': { mods: [ventaja('Salvaciones de INT, SAB y CAR', 'salv:int', 'salv:sab', 'salv:car')] },
+  'orb of the veil': { mods: [ventaja('Sabiduría para encontrar puertas y caminos ocultos')] },
+  'ring of truth telling': { mods: [ventaja('Perspicacia para saber si te mienten')] },
+  'orb of damara': { mods: [{ objetivo: 'vel:volar', valor: 60, fijar: true }] },
+  'shrieking greaves': { mods: [{ objetivo: 'desventaja', texto: 'Salvaciones contra asustado' }] },
+  ...Object.fromEntries(['air', 'earth', 'fire', 'water'].map((x): [string, Entrada] => [`ring of elemental command (${x})`, { 2024: { mods: [
+    ventaja('Al atacar a elementales'), nota('Los elementales te atacan con desventaja'), ...(x === 'water' ? [{ objetivo: 'vel:nadar', valor: 60, fijar: true } as Modificador] : []),
+  ] } }])),
+  'shard of the ise rune': { mods: [ventaja('Sigilo en la nieve')] },
+  'claw of the wyrm rune': { mods: [nota('Resistencia al aliento de los dragones')] },
+  'ventilating lungs': { mods: [nota('Respiras en cualquier sitio'), ventaja('Salvaciones contra gases y venenos inhalados')] },
+  'watchful helm': { mods: [VISTA] },
+  ...vestigio("danoth's visor", [VISTA, ventaja('Investigación que dependa de la vista')]),
+  ...vestigio("infiltrator's key", [ventaja('Sigilo para moverte sin ruido'), ventaja('Abrir cerraduras')]),
+  ...vestigio('verminshroud', [ventaja('Percepción que dependa del olfato'), nota('Inmune a las enfermedades')]),
+  // Lo que se empuña
+  'rod of alertness': { mods: [ventaja('Percepción', 'hab:percepcion'), ventaja('Iniciativa', 'iniciativa')] },
+  'dragonstaff of ahghairon': { mods: [ventaja('Salvaciones contra los conjuros y el aliento de los dragones')] },
+  ...Object.fromEntries(['chattering', 'ominous', 'pulverizing'].map((x): [string, Entrada] => [`${x} staff of skulls`, { mods: [INTIMIDA] }])),
+  ...vestigio('grovelthrash', [ventaja('Perspicacia para notar una mentira')]),
+  ...vestigio('will of the talon', resiste('ácido', 'frío', 'fuego', 'relámpago', 'veneno'), ['awakened', 'exalted']),
   // Armaduras y escudos
+  "mariner's armor": { 2024: { mods: [{ objetivo: 'vel:nadar', texto: 'caminar' }] } },
+  // «advantage on saving throws against the Frightful Presence and breath weapons of dragons»; en 2024, solo el aliento
+  ...Object.fromEntries(['black', 'blue', 'brass', 'bronze', 'copper', 'gold', 'green', 'red', 'silver', 'white'].map((x): [string, Entrada] => [`${x} dragon scale mail`, {
+    2014: { mods: [ventaja('Salvaciones contra el aliento y la Presencia aterradora de los dragones')] }, 2024: { mods: [ventaja('Salvaciones contra el aliento de los dragones')] },
+  }])),
+  'feywrought armor': { mods: [ventaja('Salvaciones contra hechizado')] },
+  'gloomwrought armor': { mods: [ventaja('Salvaciones contra asustado')] },
+  'zephyr armor': { mods: [ventaja('Acrobacias', 'hab:acrobacias'), ventaja('Salvaciones de DES', 'salv:des')] },
   'armor of invulnerability': { 2014: { mods: resiste(...FISICO.map((t) => `${t} de ataques no mágicos`)) }, 2024: { mods: resiste(...FISICO) } },
   'demon armor': { mods: [{ objetivo: 'ataque:desarmado', valor: 1 }, { objetivo: 'dano:desarmado', valor: 1 }, nota('Tus golpes desarmados hacen 1d8 cortante'), nota('Maldición: desventaja al atacar a demonios y en las salvaciones contra ellos')] },
   'shield of missile attraction': { mods: [nota('Resistencia al daño de las armas a distancia'), nota('Maldición: los ataques a distancia contra alguien a 10 pies van a ti')] },
@@ -75,6 +125,9 @@ const TABLA: Record<string, Entrada> = {
   'obsidian flint dragon plate': { mods: [...resiste('veneno'), ventaja('No quedar agarrado, o librarte')] },
   'scorpion armor': { mods: [{ objetivo: 'iniciativa', valor: 5 }, nota('Maldición: al ponértela o quitártela, salvación de Constitución CD 15 o 10d10 + 45 de veneno')] },
   // Armas
+  blackrazor: { 2024: { mods: noPuede('hechizado', 'asustado') } },
+  'greater silver sword': { mods: [ventaja('Salvaciones de INT, SAB y CAR', 'salv:int', 'salv:sab', 'salv:car')] },
+  'sword of kas': { 2024: { mods: resiste('necrótico') } },
   'staff of striking': CARGAS_FUERZA,
   "devlin's staff of striking": CARGAS_FUERZA,
   'weapon of warning': { 2024: { mods: [ventaja('Iniciativa', 'iniciativa'), nota('Tus aliados a 30 pies también tienen ventaja en iniciativa')] } },
@@ -133,12 +186,12 @@ const de = (o: ObjetoLeido): Pasiva | null => {
 export const NOMBRES = Object.keys(TABLA);
 
 /** «Velocidad de volar igual a la de caminar»: hasta el 2026-12-25 el importador lo dejaba como una nota que no hacía nada. */
-const VELOCIDAD = /^velocidad de (volar|vuelo|trepar|nadar|excavar) igual a la de caminar$/i;
+const VELOCIDAD = /^velocidad de (volar|vuelo|trepar|nadar|nado|excavar) igual a la de caminar$/i;
 const alDia = (m: Modificador): Modificador => {
   const v = m.objetivo === 'nota' ? VELOCIDAD.exec(m.texto ?? '')?.[1].toLowerCase() : undefined;
-  return v ? { objetivo: `vel:${v === 'vuelo' ? 'volar' : v}` as Modificador['objetivo'], texto: 'caminar' } : m;
+  return v ? { objetivo: `vel:${v === 'vuelo' ? 'volar' : v === 'nado' ? 'nadar' : v}` as Modificador['objetivo'], texto: 'caminar' } : m;
 };
-const esLoMismo = (a: Modificador, b: Modificador) => a.objetivo === b.objetivo && (!['nota', 'ventaja', 'resistencia'].includes(a.objetivo) || (a.texto ?? '').toLowerCase() === (b.texto ?? '').toLowerCase());
+const esLoMismo = (a: Modificador, b: Modificador) => a.objetivo === b.objetivo && (!['nota', 'ventaja', 'resistencia', 'inmunidad', 'inmuneCondicion'].includes(a.objetivo) || (a.texto ?? '').toLowerCase() === (b.texto ?? '').toLowerCase());
 
 /** Sus modificadores, con los que le faltan. */
 export function modsDeObjeto(o: ObjetoLeido): Modificador[] {
