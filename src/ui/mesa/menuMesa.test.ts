@@ -13,10 +13,10 @@ describe('menuMesa: uno solo abierto en la tira', () => {
 
   it('cerrar uno que ya no es el abierto no cierra el otro', () => {
     abrirMenu('diario');
-    abrirMenu('musica');
+    abrirMenu('ajustes');
     cerrarMenu('diario');
-    expect(menuAbierto()).toBe('musica');
-    cerrarMenu('musica');
+    expect(menuAbierto()).toBe('ajustes');
+    cerrarMenu('ajustes');
   });
 
   it('alternar abre y cierra el mismo, y cambia de uno a otro', () => {
