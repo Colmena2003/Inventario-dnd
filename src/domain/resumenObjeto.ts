@@ -13,6 +13,7 @@ import { rangoFormula } from './insignias';
 import { conSigno } from './reglas';
 import type { AtaqueArma } from './hoja';
 import type { ConjuroDeObjeto, EfectoAtaque, HabilidadObjeto, Modificador, Objeto, ObjetivoMod } from './tipos';
+import { lineasConsumible } from './consumibles';
 import { lineasPocion, pocionDe } from './pociones';
 import { textoDuracion } from './uso';
 
@@ -187,7 +188,7 @@ export function resumenObjeto(o: Partial<Objeto>, atq?: AtaqueArma | null, opcio
   // ── Al usarlo ──
   const t = o.tiradaUso;
   const pocion = pocionDe({ ...o, nombre: o.nombre ?? '' });
-  const ef = o.alUsar ?? pocion?.efecto, mas = pocion ? lineasPocion(pocion) : [];
+  const ef = o.alUsar ?? pocion?.efecto, mas = pocion ? lineasPocion(pocion) : lineasConsumible(o);
   const alUsar = t || ef || mas.length ? {
     ...(t ? { tirada: `${t.formula}${t.efecto === 'curacion' ? ' PV de curación' : t.efecto === 'dano' ? ' de daño' : ''}` } : {}),
     ...(ef ? { efecto: { nombre: ef.nombre, duracion: pocion?.horas ? `${pocion.horas} horas` : textoDuracion(ef.duracion), lineas: ef.modificadores.map(describirMod).filter(Boolean) } } : {}),

@@ -4,6 +4,7 @@
 // tablero, con sus tiradas, su salvación y sus usos) y al darlo o desequiparlo se va sola. Sus usos se guardan en el
 // propio objeto; si gasta cargas, las del objeto. Lo que vuelve con un descanso lo planea uso.ts. Puro.
 
+import { deIdConsumible } from './consumibles';
 import { describirMod } from './describir';
 import { activosDe } from './efectos';
 import { limpiarHabilidad, mecanicaDe, tiradasDe, validarHabilidad } from './habilidades';
@@ -97,7 +98,8 @@ export function rasgoHabilidadObjeto(e: Pick<Estado, 'objetos'>, pjId: string, i
 export function usarHabilidadObjeto(e: Estado, pjId: string, id: string, delta: number): Estado {
   const ref = deIdHabilidadObjeto(id);
   const o = ref && e.objetos.find((x) => x.id === ref.objetoId);
-  const h = ref && o?.habilidades?.find((x) => x.id === ref.habId);
+  // Lo que se tira o se aplica a otro (consumibles.ts) no está escrito en el objeto: gasta una unidad
+  const h = ref && (deIdConsumible(id) ? { id: ref.habId, nombre: o?.nombre ?? '', consume: true } as HabilidadObjeto : o?.habilidades?.find((x) => x.id === ref.habId));
   if (!ref || !o || !h) throw new Error('Ese objeto ya no tiene esa habilidad');
   // Solo quien lo lleva (y el permiso de la acción es el de ese personaje)
   if (o.propietario.tipo !== 'personaje' || o.propietario.id !== pjId) throw new Error(`${o.nombre} ya no lo lleva ese personaje`);

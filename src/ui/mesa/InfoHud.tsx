@@ -21,6 +21,7 @@ import { alcanceDe, textoArea } from '../../domain/alcances';
 import type { AccionComun } from '../../domain/accionesComunes';
 import type { HabilidadPj, Objeto, Rareza } from '../../domain/tipos';
 import { textoDuracion } from '../../domain/uso';
+import { lineasConsumible } from '../../domain/consumibles';
 import { lineasPocion, pocionDe, textoDeObjeto } from '../../domain/pociones';
 import { detalleConjuroObjeto } from '../../domain/resumenObjeto';
 import { ROMANO } from '../EspaciosConjuro';
@@ -434,7 +435,7 @@ export function fichaObjeto(o: Objeto, icono?: ReactNode): FichaInfo {
   const pocion = pocionDe(o), deja = o.alUsar ?? pocion?.efecto;
   // Lo que lleva puesto y lo que hace al usarla
   const mods = [
-    ...(o.modificadores ?? []).map(describirMod), ...(deja ? [`${deja.nombre} · ${pocion?.horas ? `${pocion.horas} horas` : textoDuracion(deja.duracion)}`, ...deja.modificadores.map(describirMod)] : []), ...(pocion ? lineasPocion(pocion) : []),
+    ...(o.modificadores ?? []).map(describirMod), ...(deja ? [`${deja.nombre} · ${pocion?.horas ? `${pocion.horas} horas` : textoDuracion(deja.duracion)}`, ...deja.modificadores.map(describirMod)] : []), ...lineasConsumible(o), ...(pocion ? lineasPocion(pocion) : []),
   ].filter(Boolean);
   const cura = t?.efecto === 'curacion';
   return {

@@ -19,6 +19,7 @@ import { describirMod } from '../domain/describir';
 import { tipoAccion } from '../domain/habilidades';
 import { basesDeMagico, conBase, conConjuro, conjurosParaObjeto, hallarConBase } from '../domain/objetosMagicos';
 import { textoDuracion } from '../domain/uso';
+import { lineasConsumible } from '../domain/consumibles';
 import { lineasPocion, pocionDe } from '../domain/pociones';
 import { caracteristicasPropias, noCumple } from '../domain/avanceNivel';
 import { hoja } from '../domain/hoja';
@@ -678,6 +679,7 @@ function DatosObjeto({ x }: { x: EntradaObjeto }) {
         {o.maldito && <div><dt>Maldito</dt><dd>Sí</dd></div>}
         {x.clase === 'pocion' && <div><dt>Rareza</dt><dd className={`comp-rareza ${CLASE_RAREZA[o.rareza]}`}>{cap(o.rareza)}</dd></div>}
         {o.tiradaUso && <div><dt>Al beberla</dt><dd>{o.tiradaUso.formula} {o.tiradaUso.efecto === 'curacion' ? 'PV' : ''}</dd></div>}
+        {lineasConsumible({ nombre: x.nombre, edicion: x.version, habilidades: o.habilidades }).map((l) => <div key={l}><dt>Al usarlo</dt><dd>{l}</dd></div>)}
         {pocion && <div><dt>Al usarla</dt><dd>{[...(pocion.efecto ? [`${pocion.efecto.nombre} (${pocion.horas ? `${pocion.horas} horas` : textoDuracion(pocion.efecto.duracion)})`] : []), ...lineasPocion(pocion)].join(' · ')}</dd></div>}
         <div><dt>Peso</dt><dd>{fmtKg(o.pesoKg)}</dd></div>
         <div title={x.categoria === 'magico' ? 'Orientativo, según su rareza' : undefined}><dt>Valor</dt><dd>{x.categoria === 'magico' && !o.valorPo ? 'Sin precio' : <ValorPo po={o.valorPo} />}</dd></div>

@@ -16,7 +16,7 @@ type Suyos = Pick<Personaje, 'habilidades'>;
 type Lanzado = Pick<HabilidadPj, 'coste' | 'conjuro'>;
 
 /** ¿Es un conjuro que se lanza con una acción (no el botón de uno que sigue activo)? */
-const deAccion = (h: Lanzado) => !!h.conjuro && !h.conjuro.repite && tipoAccion(h.coste) === 'accion';
+const deAccion = (h: Lanzado) => !!h.conjuro && !h.conjuro.repite && !h.conjuro.equipo && tipoAccion(h.coste) === 'accion';
 const textos = (p: Suyos) => (p.habilidades ?? []).filter((h) => !h.conjuro && h.descripcion).map((h) => h.descripcion!);
 
 const UN_TRUCO = /cast one of your (?:\w+ )?cantrips(?: that has a casting time of an action)? in place of one of those attacks|replace one (?:of the attacks|unarmed strike) with a casting of one of your (?:\w+ )?cantrips/i;

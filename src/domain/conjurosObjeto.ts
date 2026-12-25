@@ -6,6 +6,8 @@
 import { accionesActivas } from './accionesActivas';
 import { conjurosDeCirculo } from './circulosDruida';
 import { activosDe } from './efectos';
+import { consumible, deIdConsumible } from './consumibles';
+import { edicionPj } from './ediciones';
 import { habilidadesDeObjetos, rasgoHabilidadObjeto } from './habilidadesObjeto';
 import type { ConjuroDeObjeto, Estado, HabilidadPj, Objeto, Personaje } from './tipos';
 
@@ -73,6 +75,7 @@ export function rasgoDe(e: Pick<Estado, 'objetos'>, p: Personaje, id: string): H
   if (activa) return activa;
   const deCirculo = conjurosDeCirculo(p).find((h) => h.id === id);
   if (deCirculo) return deCirculo;
+  if (deIdConsumible(id)) return consumible(e, p, id, edicionPj(e as Estado, p));
   const deObjeto = rasgoHabilidadObjeto(e, p.id, id);
   if (deObjeto) return deObjeto;
   const ref = deIdConjuroObjeto(id);

@@ -739,11 +739,11 @@ function TarjetaLanz({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'lanzamien
   // De quién es: la mesa ve el nombre de la criatura, salvo si está escondida (solo el Máster)
   const cri = z.criatura ? instancia(estado, z.criatura) : undefined;
   const bicho = cri && (!cri.oculta || rol?.tipo === 'dm') ? cri.nombre : undefined;
-  const est = estiloTipo(z.rasgo ? 'clase' : 'conjuro');
+  const est = estiloTipo(z.rasgo ? 'clase' : z.equipo ? 'otro' : 'conjuro');
   const colgadas = danos;
   // Su daño, sin las tiradas de sus efectos
   danos = danos.filter((x) => x.tipo === 'tirada' && !x.efectoId);
-  const nivel = l.id.endsWith('-impacto') ? 'Al impactar' : z.repeticion ? (z.habilidadId.startsWith('activa:') ? 'Sigue activo' : 'Se repite en su área') : z.paso ? 'Tras el ataque' : z.rasgo ? (!z.criatura ? 'Rasgo' : z.coste ? '' : 'Acción') : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
+  const nivel = l.id.endsWith('-impacto') ? 'Al impactar' : z.repeticion ? (z.habilidadId.startsWith('activa:') ? 'Sigue activo' : 'Se repite en su área') : z.paso ? 'Tras el ataque' : z.rasgo ? (!z.criatura ? 'Rasgo' : z.coste ? '' : 'Acción') : z.equipo ? 'Equipo' : z.nivel === 0 ? 'Truco' : z.nivelEspacio !== z.nivel ? `Nivel ${z.nivel}, lanzado a ${z.nivelEspacio}` : `Nivel ${z.nivel}`;
   const [entera, setEntera] = useState(false);
   const [tirando, setTirando] = useState(false);
   const largo = (z.descripcion?.length ?? 0) > LARGO;
