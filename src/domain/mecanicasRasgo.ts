@@ -293,3 +293,19 @@ export function describirMecanica(m: MecanicaRasgo): string {
   const que = m.efecto === 'maximizar' ? 'los dados dan su máximo' : m.efecto === 'curar-lanzador' ? `tú recuperas ${textoCantidad(m.cantidad)} PV` : `+${textoCantidad(m.cantidad)}`;
   return `${cuando}${filtro ? ` (${filtro})` : ''}: ${que}. Automático`;
 }
+
+/**
+ * PV temporales que gana quien lanza cierto conjuro. [2024] Hunter's Rime: «When you cast Hunter's Mark, you gain Temporary Hit
+ * Points equal to 1d10 plus your Ranger level»; [2014] Grasping Tentacles: «Whenever you cast [Evard's black tentacles]… a number
+ * of temporary hit points equal to your warlock level».
+ */
+const TEMPORALES_AL_LANZAR: { rasgo: string; conjuro: string; clase: RegExp; dado?: string }[] = [
+  { rasgo: "Hunter's Rime", conjuro: "hunter's mark", clase: /^(?:explorador|ranger)/, dado: '1d10' },
+  { rasgo: 'Grasping Tentacles', conjuro: "evard's black tentacles", clase: /^(?:brujo|warlock)/ },
+];
+export function temporalesAlLanzar(p: Pick<Personaje, 'habilidades' | 'clases'>, conjuro: string): { formula: string; origen: string } | null {
+  const x = TEMPORALES_AL_LANZAR.find((y) => y.conjuro === norm(conjuro) && p.habilidades?.some((h) => !h.conjuro && norm(h.nombre) === norm(y.rasgo)));
+  if (!x) return null;
+  const nivel = clasesDeRegla(p).reduce((n, c) => (x.clase.test(norm(c.clase)) ? n + c.nivel : n), 0);
+  return { formula: [x.dado, nivel].filter(Boolean).join('+'), origen: x.rasgo };
+}

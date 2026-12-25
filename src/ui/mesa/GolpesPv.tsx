@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { criticoDe, total } from '../../domain/dados';
+import { claseDe } from '../../domain/records';
 import type { EntradaRegistro } from '../../domain/tipos';
 import type { ModoVida } from '../../domain/vidaToken';
 import { useAnimaciones } from '../preferencias';
@@ -112,9 +113,9 @@ export function RotulosSalvacion({ registro }: { registro: EntradaRegistro[] | u
         }
         continue;
       }
-      // El ataque con arma de un personaje contra su objetivo (M-6): el crítico y la pifia, al tirarlo; si impacta o
+      // El ataque con arma o con conjuro de un personaje contra su objetivo (M-6): el crítico y la pifia, al tirarlo; si impacta o
       // falla, cuando se confirma (solo o a mano)
-      if (r.tipo === 'tirada' && r.ataque && r.objetivos?.length && !r.respondeA) {
+      if (r.tipo === 'tirada' && (r.ataque || claseDe(r.tirada) === 'ataque') && r.objetivos?.length && !r.respondeA) {
         const crit = criticoDe(r.tirada);
         if (crit) emitirRotulo({ actorId: r.objetivos[0], texto: crit === 'exito' ? '¡Crítico!' : 'Pifia', tipo: crit === 'exito' ? 'critico' : 'fallo' });
         continue;

@@ -11,6 +11,7 @@ import { enTurnoDeCombate } from './economia';
 import { hoja } from './hoja';
 import { ESTE_TURNO, marcaUsado } from './piezasRasgo';
 import { bonoCompetencia, nivelTotal } from './reglas';
+import { sobrecanalizar } from './sobrecanalizar';
 import { norm } from './texto';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
 
@@ -46,11 +47,31 @@ function leerDano(e: Estado, p: Personaje, c: ContextoTirada): Dano | null {
 export const cambiaDano = (h: Pick<HabilidadPj, 'nombre' | 'tipo'>): boolean =>
   h.tipo === 'dote' && /^(?:piercer|savage attacker|orcish fury|zhentarim ruffian|arcane overload|boon of (?:exquisite radiance|poison mastery|erupting spellpower))$/.test(norm(h.nombre));
 
+/** Overchannel en un conjuro de ataque, ya tirado su daño. Si le cuesta daño, ese lo tira quien juega. */
+function sobrecanaliza(e: Estado, p: Personaje, c: ContextoTirada, h: HabilidadPj, partes: Dano['partes']): Atajo[] {
+  const fuente = norm((c.t.motivo ?? '').split(' · ')[0]);
+  const x = e.registro?.find((y) => y.tipo === 'lanzamiento' && y.quien === p.id && norm(y.lanzamiento.nombre) === fuente);
+  const nivel = x?.tipo === 'lanzamiento' ? x.lanzamiento.nivel : 0;
+  const paga = x && sobrecanalizar(p, nivel, (x.tipo === 'lanzamiento' && x.lanzamiento.lanzamientoId) || x.id);
+  if (!paga) return [];
+  const cada = partes.filter((y) => y.dados.length).map((y) => ({ i: y.i, n: y.dados.reduce((n, z) => n + carasDe(z.tipo) - z.valor, 0) }));
+  const n = cada.reduce((t, y) => t + y.n, 0);
+  if (!n || cada.length > 1) return [];
+  const { coste, marca } = paga;
+  return [{
+    id: `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre} al máximo${coste ? ` (te cuesta ${coste})` : ''}`,
+    titulo: `Los dados del conjuro cuentan su máximo: +${n}. ${coste ? `Después recibes ${coste} necrótico, sin resistencia ni inmunidad: tíralo tú` : 'Gratis la primera vez entre descansos largos'}`,
+    ajuste: () => ({ tipo: 'sumar', n, parte: cada[0].i, dados: `al máximo${coste ? `; recibe ${coste} necrótico` : ''}` }),
+    uso: { personajeId: p.id, gastos: [], ...(marca ? { deja: { id: p.id, efecto: marca } } : {}) },
+  }];
+}
+
 /** Los botones que sus dotes le dan a ese personaje en su propia tirada de daño. */
 export function atajosDano(e: Estado, p: Personaje, c: ContextoTirada): Atajo[] {
   if (c.de !== p.id) return [];
+  const canaliza = (p.habilidades ?? []).find((h) => !h.conjuro && norm(h.nombre) === 'overchannel');
   const dotes = (p.habilidades ?? []).filter((h) => cambiaDano(h));
-  if (!dotes.length) return [];
+  if (!dotes.length && !canaliza) return [];
   const d = leerDano(e, p, c);
   if (!d) return [];
   const ed = edicionPj(e, p), enCombate = enTurnoDeCombate(e, p.id);
@@ -77,6 +98,7 @@ export function atajosDano(e: Estado, p: Personaje, c: ContextoTirada): Atajo[] 
     const n = partes.reduce((t, x) => t + x.dados.reduce((s, y) => s + valor(y) - y.valor, 0), 0);
     if (una && n > 0) poner(h, etiqueta, `${titulo}: +${n}`, () => ({ tipo: 'sumar', n, parte: una.i, dados: etiqueta }), mas);
   };
+  if (canaliza && d.conjuro) r.push(...sobrecanaliza(e, p, c, canaliza, d.partes));
   for (const h of dotes) {
     switch (norm(h.nombre)) {
       // «Once per turn, when you hit a creature with an attack that deals piercing damage, you can reroll one of the attack's damage dice, and you must use the new roll»

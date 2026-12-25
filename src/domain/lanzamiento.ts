@@ -38,7 +38,7 @@ import { suerteMediano } from './pasivasClase';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
-import { efectosDeConjuro, pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
+import { efectosDeConjuro, temporalesAlLanzar, pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
 import { EFECTO_EMPUJE_CONJURO, EMPUJE_AL_FALLAR, escenaDeAmbos } from './empuje';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
@@ -48,7 +48,8 @@ import { alLanzarGratis, gratisDeDote, hablaConMonstruos, monstruosidadTonta } f
 import type { PagoDote } from './pagosDote';
 import { ajusteCura, alcanceConDotes, ajusteDanoConjuro, conAjuste, precisionElfica, resistenciasIgnoradas, temporalesGanados } from './pasivasDote';
 import { nivelTotal, primerNombre } from './reglas';
-import { aplicarEfecto, concentracionDe, MINUTO, terminarConcentracion, textoDuracion } from './uso';
+import { gastarSobrecanal, type Sobrecanalizado } from './sobrecanalizar';
+import { aplicarEfecto, concentracionDe, quitarEfecto, MINUTO, terminarConcentracion, textoDuracion } from './uso';
 import type {
   DanoPendiente, DatosConjuro, EfectoAtaque, EfectoTemporal, GolpeEspera, InvocaDe, EntradaRegistro, Escala, Estado, HabilidadPj, Modificador, ObjetivosConjuro, ParteDano, Personaje, ResultadoObjetivo,
   FormaDeConjuro, SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro, AreaEnMapa, SalvacionTirada, GolpeObjetivo, Caracteristica,
@@ -411,6 +412,8 @@ export interface PlanLanzamiento {
   texto: string;
   /** Los puntos de hechicería que gasta su metamagia y si va con la acción adicional (Acelerado). */
   metamagia?: { uso: UsoAtajo; acelerado?: true; gratis?: true };
+  /** Overchannel: gasta lo preparado, cuenta el uso y cobra su daño. */
+  sobrecanal?: Sobrecanalizado;
 }
 
 export type ResultadoLanzamiento = { ok: true; plan: PlanLanzamiento } | { ok: false; motivo: string };
@@ -717,6 +720,27 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       const antes = actorDe(e, id)?.pvTemporales ?? 0;
       anotarCambio(id, antes >= n ? `Se queda con sus ${antes} PV temporales` : `${n} PV temporales`);
     }
+  }
+
+  // Los que gana quien lo lanza por un rasgo suyo (Hunter's Rime, Grasping Tentacles)
+  const deRasgo = !activa ? temporalesAlLanzar(p, h.nombre) : null;
+  if (deRasgo) {
+    // Uno es un número a secas, sin dados
+    const f = parsearFormula(deRasgo.formula, CASEROS);
+    const tirada = crearTirada({ ...quien, seleccion: f?.seleccion ?? {}, modificador: f ? f.modificador : Number(deRasgo.formula), motivo: `${deRasgo.origen} · PV temporales`, sinCritico: true }, generar);
+    if (f) { plan.dados.push(tirada); tiradasTarjeta.push({ tipo: 'otra', etiqueta: `PV temporales, ${deRasgo.origen}`, tirada }); }
+    const n = total(tirada), antes = p.pvTemporales ?? 0;
+    plan.temporales.push({ personajeId: p.id, n });
+    anotarCambio(p.id, antes >= n ? `Se queda con sus ${antes} PV temporales` : `${n} PV temporales (${deRasgo.origen})`);
+  }
+
+  // Overchannel preparado en la barra: este conjuro de daño lo gasta
+  const sobrecanal = !activa && h.tiradas?.some((t) => t.tipo === 'dano') ? gastarSobrecanal(p, nivel, lanzamientoId, generar) : null;
+  if (sobrecanal) {
+    plan.sobrecanal = sobrecanal;
+    if (sobrecanal.tirada) { plan.dados.push(sobrecanal.tirada); tiradasTarjeta.push({ tipo: 'otra', etiqueta: 'Overchannel, daño que recibe', tirada: sobrecanal.tirada }); }
+    const conc = sobrecanal.dano ? cdPorDano(e, p.id, sobrecanal.dano - pvGuarda(p)) : null;
+    pasivas.push(`Overchannel: daño al máximo${sobrecanal.dano ? `; recibe ${sobrecanal.dano} necrótico${conc && !c.concentracion ? ` y tira Constitución para no perder la concentración (CD ${conc})` : ''}` : ''}`);
   }
 
   // Las criaturas elegidas (y, contra enemigos, cualquiera) tiran ya su salvación con su propio bono, el de su token: la
@@ -1140,7 +1164,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     // Lo que solo le pasa a quien entra no se tira al ponerlo; ni lo de un área que se queda puesta sin nadie dentro: a quien entre, su aviso
     ...(partes.length && !regla?.soloAlEntrar && !(sigueConDano && !atrapados.length && !conAtaque) ? { danoPendiente: {
       partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito), car: salv.car } : {}), ...(atrapados.length ? { atrapados } : {}),
-      ...(mm.potenciado ? { potenciado: mm.potenciado } : {}),
+      ...(mm.potenciado ? { potenciado: mm.potenciado } : {}), ...(sobrecanal ? { maximo: true as const } : {}),
     } } : {}),
   };
   // Con ataque y salvación van por orden: primero el ataque y, en otra tarjeta, la salvación con su daño
@@ -1208,7 +1232,8 @@ export interface PlanDano {
  * personaje la tiene si lleva un rasgo «Evasion» / «Evasión»; una criatura, si su ficha tiene esa habilidad.
  */
 export function evasionDe(e: Estado, actorId: string): boolean {
-  const es = (n: string) => /^(?:defensa superior del cazador: )?evasi[oó]n$/i.test(n.trim());
+  // [2024] Leading Evasion (Colegio de la Danza): lo mismo
+  const es = (n: string) => /^(?:(?:defensa superior del cazador: )?evasi[oó]n|leading evasion)$/i.test(n.trim());
   // La que da un conjuro (Aura of Evasion, Fizban's Platinum Shield)
   const deConjuro = (l?: { nombre: string }[]) => !!l?.some((x) => /^(aura of evasion|fizban's platinum shield)$/i.test(x.nombre));
   const p = e.personajes.find((x) => x.id === actorId);
@@ -1251,7 +1276,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
     // Un daño fijo, sin dados (los abrojos: 1)
     const f = /^\d+$/.test(parte.formula.trim()) ? { seleccion: {}, modificador: Number(parte.formula) } : parsearFormula(parte.formula, CASEROS);
     const aj = ajusteDanoConjuro(suyo, parte.etiqueta);
-    return f ? [{ parte, tirada: crearTirada({ ...quien, seleccion: f.seleccion, modificador: f.modificador, motivo: conAjuste(parte.motivo, aj), ...(aj ? { ajusteDados: aj } : {}) }, generar) }] : [];
+    return f ? [{ parte, tirada: crearTirada({ ...quien, seleccion: f.seleccion, modificador: f.modificador, motivo: conAjuste(parte.motivo, aj), ...(aj ? { ajusteDados: aj } : {}) }, d.maximo ? (caras) => caras : generar) }] : [];
   });
   // Hechizo potenciado: los dados más bajos se repiten antes de que lleguen a la mesa
   const pot = potenciar(tiradas0.map((x) => x.tirada), d.potenciado ?? 0, generar);
@@ -1365,6 +1390,12 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
     const p = r.personajes.find((x) => x.id === personajeId);
     if (p) r = fijarPvTemporales(r, personajeId, Math.max(p.pvTemporales ?? 0, temporalesGanados(p, n)));
     else if (esActor(r, personajeId)) r = fijarPvTemporalesActor(r, personajeId, Math.max(actorDe(r, personajeId)?.pvTemporales ?? 0, n));
+  }
+  if (plan.sobrecanal) {
+    const { listo, marca, dano } = plan.sobrecanal;
+    r = quitarEfecto(r, plan.lanzadorId, listo);
+    if (marca) r = aplicarEfecto(r, [plan.lanzadorId], marca);
+    if (dano) r = recibirDano(r, plan.lanzadorId, dano);
   }
   return r;
 }

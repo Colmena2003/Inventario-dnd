@@ -43,7 +43,7 @@ import { armaduraMedia, concentracionDeConjuracion, critPerforante, dosArmasCual
 import { brazosDeGigante, extrasDeRasgo, lanzamientoGigante, raicesDe, type ExtraGolpe, type Golpe } from './golpesDeRasgo';
 import { alasPlegadas, esRaza, rasgoRacial } from './pasivasRaza';
 import { auraTormenta } from './opcionesSubclase';
-import { auras, CONDICION_COLOSOS, CONDICION_FURTIVO, matacolosos, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, modsPasivasClase, velocidadClase } from './pasivasClase';
+import { auras, CONDICION_COLOSOS, CONDICION_FURTIVO, matacolosos, critExtraArma, danoExtraCac, furtivoDe, mitadCompetencia, suerteMediano, talentoFiable, minimoHabilidad, modsPasivasClase, velocidadClase } from './pasivasClase';
 
 export type { Fuente, Valor };
 export type Efecto = { texto: string; origen: string };
@@ -419,6 +419,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     // Talento fiable: con competencia, el d20 no baja de 10
     if (competente && fiable) v = conAjusteD20(v, { minimo: fiable.valor, origen: fiable.origen });
     else if (dragon && (c === 'int' || c === 'sab')) v = conAjusteD20(v, DRAGON);
+    const deRasgo = minimoHabilidad(p, k);
+    if (deRasgo && deRasgo.valor > (v.ajusteD20?.minimo ?? 0)) v = conAjusteD20(v, { minimo: deRasgo.valor, origen: deRasgo.origen });
     if (c === 'fue') v = conFuerza(v);
     return [k, { ...conMinimo(v), competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];

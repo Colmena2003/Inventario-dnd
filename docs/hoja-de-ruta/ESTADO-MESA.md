@@ -56,6 +56,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25 · Ronda 55: rasgos siempre puestos que la app no aplicaba.** Comparada la ficha con y sin cada rasgo a nivel 20. Hacen ya su
+  efecto 19 (prueba: `pasivasSueltas.test.ts`). Overchannel (2014 y 2024) es botón de la barra: el próximo conjuro de nivel 1 a 5 sale al máximo y
+  cobra su daño desde la segunda vez (`sobrecanalizar.ts`); en un conjuro de ataque también se ofrece en la tirada de daño, y ahí el daño que cuesta se
+  tira a mano. Solos: Silver Tongue, Ear for Deceit (2014), Inescapable Destruction, Grave Power, Grave Touched (2024), Song of Rest (2014),
+  Hunter's Rime (2024), Grasping Tentacles, Mighty Summoner, Fancy Footwork (2014), Leading Evasion (2024). Al atacar: Unerring Accuracy y Eye for Weakness (2014).
+  Botones sin coste: Tactical Shift, Instinctive Pounce, Relentless Avenger, Rallying Cry y Drunken Technique. La app no comprueba que vayan con lo
+  suyo (Second Wind, Furia, el ataque de oportunidad, la Ráfaga), que el conjuro de Overchannel sea de mago, ni que una criatura invocada con Mighty
+  Summoner golpee como mágica. A mano: Improved Warding Flare, Dread Incarnate, Envenom Weapons, Bestial Fury, Magical Inspiration, Order's Wrath,
+  Thunderbolt Strike, Guardian Spirit, Empowered Transmutation, Spellfire Burst. Arreglo: el rótulo «¡Crítico!» o «Pifia» sobre el objetivo no salía
+  con conjuros de ataque (`GolpesPv.tsx`); hacía fallar a veces la e2e `mesa-objetivos`. Sin SQL.
 **2026-12-26 · Conjuros que un rasgo deja lanzar gratis** (repaso general, ronda 54, sin SQL)
 - `conjurosDeFrase` solo entendía «una vez» o «dos veces» y solo si la frase decía «always prepared». Lo demás va en `conjurosGratis.ts`, con sus veces y su descanso, y sube con el nivel y la característica (`ajustarUsosPorNivel`).
 - **Con espacios o gratis:** Misty Wanderer, Steps of the Fey, Star Map (2014 y 2024), Mapping Magic, Grasping Tentacles, Phantasmal Creatures (sin espacio, la criatura sale con la mitad de PV), Natural Recovery 2024 y Conjuros insignia.

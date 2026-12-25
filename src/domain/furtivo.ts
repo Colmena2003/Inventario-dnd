@@ -75,6 +75,7 @@ function seCumple(e: Estado, x: ExtraGolpe, atacanteId: string | undefined, obje
   const o = objetivoId ? actorDe(e, objetivoId) : undefined, c = e.encuentro?.activo ? e.encuentro : undefined;
   if (o && (x.condicion === CONDICION_COLOSOS || x.si === 'herido') && o.pvActual >= o.pvMax) return false;
   if (o && x.si === 'asustado' && !o.condiciones.some((y) => condicionDe(y) === 'asustado')) return false;
+  if (o && x.si === 'perspicaz' && !o.efectos.some((y) => y.nombre === PERSPICAZ && y.lanzadorId === atacanteId)) return false;
   if (x.si?.endsWith('primera-ronda') && c?.ronda !== 1) return false;
   if (!c || !atacanteId || !c.orden.some((y) => y.id === atacanteId)) return true;
   if (enSuTurno.test(x.condicion ?? '') && c.turno !== atacanteId) return false;

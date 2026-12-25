@@ -1796,6 +1796,8 @@ export interface DanoPendiente {
   atrapados?: { personajeId: string; supera: boolean; pendiente?: true; cuidado?: true; /** Solo le llegan estas partes, por su posición (Prismatic Spray: el rayo que le ha tocado). */ solo?: number[] }[];
   /** Hechizo potenciado (metamagia.ts): cuántos dados bajos se repiten al tirarlo. */
   potenciado?: number;
+  /** Overchannel (sobrecanalizar.ts): cada dado sale en su máximo. */
+  maximo?: true;
 }
 
 /** Lo que le ha pasado a un personaje en un lanzamiento: «PV 12 → 19», «CA mínima 16». */
