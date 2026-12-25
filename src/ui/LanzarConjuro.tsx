@@ -475,7 +475,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
           <div>
             <h2 id="lz-t">{hechizo.nombre}</h2>
             <small>
-              {!c.nivel && 'Truco · '}{hechizo.coste ? <CosteConIcono coste={hechizo.coste} /> : c.nivel ? `Nivel ${c.nivel}` : null}
+              {!c.nivel && !c.equipo && 'Truco · '}{hechizo.coste ? <CosteConIcono coste={hechizo.coste} /> : c.nivel ? `Nivel ${c.nivel}` : null}
               {c.alcance && ` · ${textoEnPies(c.alcance)}`}{area && ` · ${textoArea(area)}`}
             </small>
           </div>

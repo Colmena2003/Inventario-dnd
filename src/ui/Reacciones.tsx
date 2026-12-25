@@ -67,7 +67,7 @@ export function Contrahechizos({ l }: { l: Extract<EntradaRegistro, { tipo: 'lan
   if (z.contrarrestado) {
     return <p className={`tj-contra ${z.contrarrestado.exito ? 'falla' : 'sigue'}`}>{z.contrarrestado.por} lo contrarresta: {z.contrarrestado.exito ? 'el conjuro falla' : 'el conjuro sigue'}</p>;
   }
-  if (z.rasgo || !rol || rol.tipo === 'espectador') return null;
+  if (z.rasgo || z.equipo || !rol || rol.tipo === 'espectador') return null;
   const puede = (id: string) => rol.tipo === 'dm' || (rol.tipo === 'jugador' && rol.personajeId === id);
   const filas = estado.personajes.filter((p) => p.id !== l.quien && puede(p.id))
     .flatMap((p) => reaccionesDe(estado, p.id, 'lanzan-conjuro').map((r) => ({ p, r })));

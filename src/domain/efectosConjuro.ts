@@ -10,6 +10,7 @@ import type { Edicion } from './ediciones';
 import { TAMANOS } from './agarres';
 import { SIN_RECURSO } from './describir';
 import { datosDeEspacio } from './espacioMayor';
+import { reglaConsumible } from './consumibles';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
 import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
@@ -37,6 +38,8 @@ export interface Deja {
   agotamiento?: number;
   /** Con qué se libra quien lo sufre, gastando su acción, contra la CD del conjuro (vacío: sin tirar). */
   zafar?: NonNullable<DetalleCondicion['zafar']>['pruebas'];
+  /** La CD para librarse, si es fija (la red: 10) y no la del conjuro. */
+  zafarCd?: number;
   /** Es un agarre que se suelta contra la CD del conjuro. */
   escape?: true;
   /** Se va a otro plano: su ficha deja el mapa mientras dure. */
@@ -659,7 +662,7 @@ export function reglaDeConjuro(nombre: string, ed: Edicion): ReglaConjuro | null
 
 function reglaPropia(nombre: string, ed: Edicion): ReglaConjuro | null {
   const x = TABLA[clave(nombre)] ?? DE_ACCIONES[nombre];
-  if (!x) return null;
+  if (!x) return reglaConsumible(nombre, ed);
   if ('2014' in x || '2024' in x) {
     const y = x as { 2014?: ReglaConjuro; 2024?: ReglaConjuro };
     return y[ed] ?? null;
@@ -717,7 +720,7 @@ export function consecuenciaDe(d: Deja, z: LanzadoCon, id: string): Consecuencia
   const repite = d.repite && car && z.cd != null ? { ...d.repite, car, cd: z.cd } : undefined;
   // Lo que dura menos que el conjuro no depende de su concentración (Rayo solar: cegado hasta tu turno)
   const conc = !!z.concentracion && d.dura === undefined;
-  const zafar = d.descubre && z.descubreCd != null ? { cd: z.descubreCd, pruebas: d.descubre } : undefined;
+  const zafar = d.descubre && (d.zafarCd ?? z.descubreCd) != null ? { cd: (d.zafarCd ?? z.descubreCd)!, pruebas: d.descubre } : undefined;
   const conEfecto = !!dur && !(d.suelta && !mods.length) && !(!cs.length && !mods.length && !d.contra && !repite && !d.porTurno && !d.fuera);
   const efecto: EfectoTemporal | null = conEfecto ? {
     id, nombre: z.nombre, modificadores: mods.length ? mods : [nota(cs.length ? `${listaCon(cs)} por ${z.nombre}` : `Bajo ${z.nombre} de ${z.origen}`)], duracion: dur,
@@ -728,7 +731,7 @@ export function consecuenciaDe(d: Deja, z: LanzadoCon, id: string): Consecuencia
   return {
     ...(efecto ? { efectos: [efecto] } : {}),
     ...(cs.length ? { condiciones: { anadir: cs, detalle: { origen: z.lanzadorId, fuente: z.nombre, desde: 0, ...(ligada ? { lanzamientoId: z.lanzamientoId } : {}),
-      ...(d.zafar && z.cd != null ? { zafar: { cd: z.cd, pruebas: d.zafar } } : {}), ...(d.escape && z.cd != null ? { escapeCd: z.cd } : {}),
+      ...(d.zafar && (d.zafarCd ?? z.cd) != null ? { zafar: { cd: (d.zafarCd ?? z.cd)!, pruebas: d.zafar } } : {}), ...(d.escape && z.cd != null ? { escapeCd: z.cd } : {}),
     } } } : {}),
     ...(d.rompe ? { rompe: true as const } : {}), ...(d.muere ? { muere: true as const } : {}), ...(d.agotamiento ? { agotamiento: d.agotamiento } : {}),
     ...(d.altura ? { altura: d.altura } : {}),

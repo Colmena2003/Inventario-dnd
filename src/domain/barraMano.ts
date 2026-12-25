@@ -16,6 +16,8 @@ import { esRasgoForma } from './formaSalvaje';
 import { esConjuro, nivelDeConjuro } from './conjuros';
 import { tiradasDe } from './habilidades';
 import type { HabilidadPj, Objeto } from './tipos';
+import { seLanza } from './consumibles';
+import type { Edicion } from './ediciones';
 import { usable } from './uso';
 import { reglaUsoDe } from './opcionesUso';
 import { usoDe } from './usoTexto';
@@ -113,7 +115,7 @@ export interface ContenidoBarra {
  * que lleva y se pueden usar. `conjurosObjeto` son los de sus objetos (conjurosObjeto.ts). `conReceta`: los que la
  * app resuelve por su nombre (recetaDe), aunque la ficha aún no les haya puesto contador (Canalizar divinidad en una de antes).
  */
-export function contenidoBarra(habilidades: HabilidadPj[], conjurosObjeto: HabilidadPj[], objetos: Objeto[], personajeId: string, conReceta: (h: HabilidadPj) => boolean = () => false): ContenidoBarra {
+export function contenidoBarra(habilidades: HabilidadPj[], conjurosObjeto: HabilidadPj[], objetos: Objeto[], personajeId: string, conReceta: (h: HabilidadPj) => boolean = () => false, edicion: Edicion = '2014'): ContenidoBarra {
   // Lo que deja hacer un conjuro en marcha va delante
   const orden = (h: HabilidadPj) => (esAccionActiva(h) ? -1 : nivelDeConjuro(h));
   const conjuros = [...habilidades, ...conjurosObjeto].filter(esConjuroDeBarra);
@@ -121,7 +123,7 @@ export function contenidoBarra(habilidades: HabilidadPj[], conjurosObjeto: Habil
     // Lo elegido que está siempre puesto (las mejoras del Simic Hybrid) no ocupa sitio
     acciones: habilidades.filter((h) => !mejoraSinUso(h) && (esAccionDeBarra(h) || (!esConjuro(h) && conReceta(h)))),
     conjuros: conjuros.map((h, i) => ({ h, i })).sort((a, b) => orden(a.h) - orden(b.h) || a.i - b.i).map((x) => x.h),
-    objetos: objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === personajeId && !o.equipadoEn && usable(o)),
+    objetos: objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === personajeId && !o.equipadoEn && (usable(o) || seLanza(o, edicion))),
   };
 }
 

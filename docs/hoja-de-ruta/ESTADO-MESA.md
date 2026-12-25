@@ -56,6 +56,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25, repaso general, ronda 30: el equipo que se tira o se aplica.** Sin SQL.
+  - Medido: Acid, Alchemist's Fire, Holy Water, Oil, Net y Bomb (2024), Antitoxin, Basic Poison, los venenos del DMG y los 22 pergaminos de protección no hacían nada.
+  - Lo que va contra otro, en `consumibles.ts`, por nombre y edición: se lanza como un conjuro que gasta una unidad (`DatosConjuro.equipo`: no cuenta
+    como truco, ni para la metamagia, ni se contrarresta). En 2014, ataque con Destreza sin competencia y acción; en 2024, salvación y en lugar de un ataque.
+  - Lo que se usa uno mismo (Antitoxin, Basic Poison, pergaminos, Keoghtom's Ointment de 2014), en `pociones.ts`.
+  - A mano: el +5 de fuego del aceite, que el agua bendita solo dañe a infernales y muertos vivientes, quitar el veneno básico al hacer su daño, las 4d6 horas de
+    Torpor, el inhalado de Burnt Othur, verter aceite en el suelo, bolas, abrojos y trampas de caza, y el Healer's Kit (10 usos).
+
 - **2026-12-25, repaso general, ronda 28: los conjuros con un espacio mayor.** Sin SQL.
   - Comparados todos los conjuros a su nivel y a nivel 9 con su texto, en 2014 y 2024. Lo que no subía está en `espacioMayor.ts`, por nombre y edición.
   - Daño: Frost Fingers, Chaos Bolt y Spirit Shroud (2014); Festering Blast, Grave Ground, Negative Energy Flood, Transfix, Wither and Bloom y

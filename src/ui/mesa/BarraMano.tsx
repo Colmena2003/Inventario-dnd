@@ -20,6 +20,7 @@ import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { esRasgoForma, habilidadesDeForma } from '../../domain/formaSalvaje';
 import { mantieneForma } from '../../domain/polimorfar';
 import { sinRasgosPropios } from '../../domain/transformaciones';
+import { consumible, idConsumible } from '../../domain/consumibles';
 import { costeDeRasgo } from '../../domain/circulosDruida';
 import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
 import { agotado, quedanDe, recetaDe } from '../../domain/rasgosAuto';
@@ -335,7 +336,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const deForma = useMemo(() => (p.forma ? habilidadesDeForma(p.forma.ficha) : []), [p.forma]);
   // Polimorfado no tiene ni sus rasgos ni sus objetos (transformaciones.ts)
   const ajeno = sinRasgosPropios(p);
-  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? accionesActivas(p) : [...accionesActivas(p), ...deObjetos], ajeno ? [] : estado.objetos, p.id, (x) => !!recetaDe(estado, p, x)), [p, estado, ajeno, habsObjetos, deForma, deObjetos]);
+  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? accionesActivas(p) : [...accionesActivas(p), ...deObjetos], ajeno ? [] : estado.objetos, p.id, (x) => !!recetaDe(estado, p, x), h.edicion), [h.edicion, p, estado, ajeno, habsObjetos, deForma, deObjetos]);
   const vista = useVistaObjeto();
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);
@@ -397,7 +398,11 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
       { texto: 'Enseñar en el registro', icono: UI.ojo, onClick: () => acciones.enviar(x) },
     ]);
   };
+  // El ácido, una red, un veneno: se apunta y se lanza como un conjuro (consumibles.ts)
+  const lanzable = (o: Objeto) => consumible(estado, p, idConsumible(o.id), h.edicion);
   const usarObjeto = (e: MouseEvent, o: Objeto) => {
+    const tira = lanzable(o);
+    if (tira) { lanzar(e, tira); return; }
     const hacer = (objetivo?: string) => { const r = usar(o.id, p.id, objetivo); if (r.ok) avisar(r.texto); else avisar(r.motivo, true); };
     // Una poción se puede dar a un compañero (a uno caído, sobre todo): se elige a quién
     const otros = estado.personajes.filter((x) => x.id !== p.id);
@@ -445,7 +450,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     };
   };
   const celdaObj = (o: Objeto): Celda => {
-    const costes = costesObjeto(estado, p.id, o);
+    const tira = lanzable(o), costes = tira ? costesHabilidad(estado, p.id, tira) : costesObjeto(estado, p.id, o);
     return {
     id: idObj(o), nombre: o.nombre, agotado: (o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0) || sinPagar(costes), costes,
     icono: <Imagen src={o.imagenUrl} alt="" draggable={false} siFalla={<IconoObjeto icono={o.icono} size={28} />} />,

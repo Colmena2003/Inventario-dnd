@@ -22,6 +22,8 @@ export interface ReglaPocion {
   doblaPv?: true;
   /** Un botón mientras dura (accionesActivas.ts). */
   accion?: Omit<HabilidadPj, 'id'>;
+  /** Solo vale para quien la usa: no se le da a otro. */
+  soloTuya?: true;
   /** Lo que se dice al usarla y la app no hace sola. */
   nota?: string;
 }
@@ -98,6 +100,16 @@ const TABLA: Record<string, Entrada> = {
     2014: efecto('Aceite de afilado', HORA, nota('El arma untada (o 5 municiones) es mágica: +3 al ataque y al daño')),
     2024: { nota: 'El arma cuerpo a cuerpo untada pasa a ser +3 para siempre (o 20 municiones): cámbiale el bono en su ficha' },
   },
+  // Lo que no es una poción pero se usa igual
+  antitoxin: {
+    2014: efecto('Antitoxina', HORA, { objetivo: 'ventaja', texto: 'salvaciones contra veneno' }),
+    2024: efecto('Antitoxina', HORA, { objetivo: 'ventaja', texto: 'salvaciones contra envenenado' }),
+  },
+  'basic poison': {
+    2014: { ...efecto('Arma envenenada', MIN, { objetivo: 'danoExtra', texto: '1d4 veneno', condicion: 'con el arma untada, si falla la salvación' }, nota('A quien golpee: salvación de Constitución CD 10 o 1d4 de veneno. Vale para un arma cortante o perforante, o tres municiones')), soloTuya: true },
+    2024: { ...efecto('Arma envenenada', MIN, { objetivo: 'danoExtra', texto: '1d4 veneno', condicion: 'con el arma untada, una vez' }, nota('Se gasta al hacer su daño: quítalo entonces. Vale para un arma cortante o perforante, o tres municiones')), soloTuya: true },
+  },
+  "keoghtom's ointment": { 2014: { dados: { formula: '2d8+2', tipo: 'curacion' }, quita: ['Envenenado'], nota: 'También cura cualquier enfermedad' } },
   // Otros libros
   'potion of advantage': efecto('Ventaja guardada', HORA, nota('Ventaja en un ataque, prueba o salvación: quítalo al usarlo')),
   'potion of aqueous form': efecto('Forma acuosa', 10 * MIN, { objetivo: 'vel:nadar', valor: 30, fijar: true }, { objetivo: 'ventaja', texto: 'salvaciones de FUE, DES y CON', aplicaA: FISICAS }, nota('Resistencia al daño no mágico; no puede atacar ni lanzar')),
@@ -127,7 +139,12 @@ function agrandar(segundos: number): ReglaPocion {
   return efecto('Agrandar', segundos, { objetivo: 'ventaja', texto: 'pruebas y salvaciones de Fuerza', aplicaA: ['salv:fue', 'prueba:fue'] }, { objetivo: 'danoExtra', texto: '1d4' }, nota('Una categoría más grande'));
 }
 
-const clave = (s: string) => s.trim().toLowerCase().replace(/[’`]/g, "'");
+const PROTEGE: Record<string, string> = {
+  aberrations: 'las aberraciones', beasts: 'las bestias', celestials: 'los celestiales', constructs: 'los constructos', dragons: 'los dragones', elementals: 'los elementales', fey: 'los feéricos', fiends: 'los infernales',
+  giants: 'los gigantes', humanoids: 'los humanoides', monstrosities: 'las monstruosidades', oozes: 'los cienos', plants: 'las plantas', undead: 'los muertos vivientes',
+};
+
+const clave = (s: string) => s.replace(/\s*\(vial\)$/i, '').trim().toLowerCase().replace(/[’`]/g, "'");
 
 /** Lo que hace esa poción al usarla; null si no es de estas o si ya tiene puesto a mano lo que hace. */
 export function pocionDe(o: Pick<Objeto, 'nombre' | 'edicion' | 'alUsar' | 'tiradaUso'>, edicion?: Edicion): ReglaPocion | null {
@@ -137,6 +154,8 @@ export function pocionDe(o: Pick<Objeto, 'nombre' | 'edicion' | 'alUsar' | 'tira
   if (gigante) return efecto(`Fuerza de gigante de ${gigante[0]}`, HORA, { objetivo: 'car:fue', valor: gigante[1], fijar: true });
   const dano = DANOS[/^potion of (\w+) resistance$/.exec(n)?.[1] ?? ''];
   if (dano) return efecto(`Resistencia a ${dano}`, HORA, { objetivo: 'resistencia', texto: dano });
+  const contra = PROTEGE[/^scroll of protection (?:from |\()(\w+)\)?$/.exec(n)?.[1] ?? ''];
+  if (contra) return { ...efecto(`Protección contra ${contra}`, 5 * MIN, nota(`A 5 pies de ti, ${contra} no pueden entrar ni afectar a nada. Se acaba si te mueves y dejas a uno dentro. Con su acción, ${ed === '2024' ? 'salvación' : 'prueba'} de Carisma CD 15 para librarse`)), soloTuya: true };
   const x = Object.hasOwn(TABLA, n) ? TABLA[n] : null;
   return !x ? null : '2014' in x || '2024' in x ? (x as Partial<Record<Edicion, ReglaPocion>>)[ed] ?? null : (x as ReglaPocion);
 }

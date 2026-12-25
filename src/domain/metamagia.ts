@@ -64,7 +64,7 @@ const transmutable = (t?: string) => !!t && TIPOS_TRANSMUTABLES.some((x) => norm
 
 /** Las opciones de metamagia que conoce y valen para lanzar ese conjuro (sin mirar si le llegan los puntos). */
 export function metamagiasPara(e: Estado, p: Personaje, hechizo: HabilidadPj, nivelConjuro: number): OpcionMetamagia[] {
-  if (!puntosHechiceria(p)) return [];
+  if (!puntosHechiceria(p) || hechizo.conjuro?.equipo) return [];
   const ed = edicionPj(e, p);
   const c = hechizo.conjuro;
   const car = Math.max(1, hoja(e, p).mod.car);

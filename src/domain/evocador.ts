@@ -30,14 +30,14 @@ export function esculpidos(e: Pick<Estado, 'personajes' | 'instancias' | 'bestia
 /** El truco con su «si la supera»: con Potent Cantrip, la mitad de un daño que si no se perdería. */
 export function conTrucoPotente<T extends Pick<HabilidadPj, 'conjuro' | 'salvacion' | 'tiradas'>>(p: Pick<Personaje, 'habilidades'>, h: T): T {
   const dana = (h.tiradas ?? []).some((t) => t.tipo === 'dano');
-  if (h.conjuro?.nivel !== 0 || !h.salvacion || !dana || /mitad|half/i.test(h.salvacion.exito ?? '') || !tiene(p, POTENTE)) return h;
+  if (h.conjuro?.nivel !== 0 || h.conjuro.equipo || !h.salvacion || !dana || /mitad|half/i.test(h.salvacion.exito ?? '') || !tiene(p, POTENTE)) return h;
   return { ...h, salvacion: { ...h.salvacion, exito: 'mitad de daño, sin más efecto' } };
 }
 
 /** [2024] El truco que falla el ataque hace la mitad de su daño: un efecto «al fallar» en la tarjeta del ataque. */
 export function falloPotente(p: Pick<Personaje, 'habilidades'>, ed: Edicion, h: Pick<HabilidadPj, 'conjuro'>, tiradas: readonly TiradaHab[]): EfectoAtaque[] {
   const dano = tiradas.find((t) => t.tipo === 'dano');
-  if (ed !== '2024' || h.conjuro?.nivel !== 0 || !dano || !tiene(p, POTENTE)) return [];
+  if (ed !== '2024' || h.conjuro?.nivel !== 0 || h.conjuro.equipo || !dano || !tiene(p, POTENTE)) return [];
   return [{
     id: 'potent-cantrip', nombre: POTENTE, disparo: 'fallo', tipo: 'dano', formula: dano.formula, mitad: true, ...(dano.etiqueta ? { etiqueta: dano.etiqueta } : {}),
     descripcion: 'Aunque falles el ataque, le haces la mitad del daño del truco, sin más efecto.',

@@ -267,7 +267,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivel
   const lineas: string[] = [];
   const n = ataquesDe(c, nivelEspacio, nivelPj);
   // Las mismas pasivas que al lanzarlo (sin objetivos aún: Sanador bendito se ve en la tarjeta)
-  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c?.nivel ?? 0, nivelEspacio: c?.nivel ? nivelEspacio : 0, gastaEspacio: !!c?.nivel && !c.innato, escuela: c?.escuela, conjuro: h.nombre, objetivos: [], mod: hoja(e, p).mod };
+  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c?.nivel ?? 0, ...(c?.equipo ? { equipo: true } : {}), nivelEspacio: c?.nivel ? nivelEspacio : 0, gastaEspacio: !!c?.nivel && !c.innato, escuela: c?.escuela, conjuro: h.nombre, objetivos: [], mod: hoja(e, p).mod };
   const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivelEspacio, nivelPj, elegido)), n);
   const cura = tiradasDe(h).some((t) => t.tipo === 'curacion') || c?.curaFija ? pasivasCuracion(p, cx).notas : [];
   const pasivas = [...conPasivas.notas, ...cura];
@@ -559,7 +559,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   // Los dados, una sola vez. El daño no se tira aquí: lleva su botón en el registro, tras el ataque o la salvación
   // Las pasivas de quien lo lanza (Discípulo de la vida, Lanzamiento potente…) cambian sus tiradas: mecanicasRasgo.ts
   const gastaEspacio = nivel > 0 && !activa && !c.innato && !el.ritual && !el.gratis && !el.dote;
-  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c.nivel, nivelEspacio: nivel, gastaEspacio, escuela: c.escuela, conjuro: h.nombre, objetivos: elegidos, mod: hj.mod };
+  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c.nivel, ...(c.equipo ? { equipo: true } : {}), nivelEspacio: nivel, gastaEspacio, escuela: c.escuela, conjuro: h.nombre, objetivos: elegidos, mod: hj.mod };
   // Tañido por los muertos: otros dados si a quien va ya le falta vida
   const unico = regla?.heridos && candidatos.length === 1 ? actorDe(e, candidatos[0]) : null;
   const herido = (f: string) => (regla?.heridos && unico && unico.pvActual < unico.pvMax ? f.replace(regla.heridos[0], regla.heridos[1]) : f);
@@ -1099,7 +1099,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     }));
   const sinMasQueContar = conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
   const comun = {
-    habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel, ...(activa ? { repeticion: true as const } : {}),
+    habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel, ...(activa ? { repeticion: true as const } : {}), ...(c.equipo ? { equipo: true as const } : {}),
     lanzamientoId,
     // Un área instantánea (Bola de fuego) no se queda en el mapa: la tarjeta lleva dónde fue, para que el tablero de
     // todos la enseñe estallar un momento

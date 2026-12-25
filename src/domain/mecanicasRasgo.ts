@@ -151,6 +151,8 @@ export interface ContextoLanzamiento {
   lanzadorId: string;
   /** El nivel del conjuro (0 = truco) y el del espacio con que se lanza. */
   nivelConjuro: number;
+  /** No es un conjuro sino equipo que se tira: nada de esto lo mejora. */
+  equipo?: true;
   nivelEspacio: number;
   /** Gasta un espacio de conjuro (no un ritual, ni un uso gratis). */
   gastaEspacio?: boolean;
@@ -168,6 +170,7 @@ type Lanzador = Pick<Personaje, 'habilidades'> & Partial<Pick<Personaje, 'efecto
 
 function encaja(p: Lanzador, rasgo: HabilidadPj, d: DisparadorRasgo, cx: ContextoLanzamiento, tipoDano?: string): boolean {
   const si = d.si ?? {};
+  if (cx.equipo) return false;
   if (si.conEspacio && !cx.gastaEspacio) return false;
   if (si.nivelRasgo && nivelDeRasgo({ clases: p.clases ?? [] }, rasgo) < si.nivelRasgo) return false;
   if (si.conEfecto && !p.efectos?.some((x) => x.nombre === si.conEfecto)) return false;

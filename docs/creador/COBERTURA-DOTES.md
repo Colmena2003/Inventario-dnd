@@ -121,7 +121,7 @@
 | **Strixhaven Initiate** | SCC |  | lista de conjuros, conjuros, característica de lanzamiento |  |  | conjuros en la ficha | Completa |  |
 | **Strixhaven Mascot** | SCC | Nivel 4, Dote Strixhaven Initiate |  | 1, descanso largo | Cambiarte por la mascota, Cambiarte con un espacio, Ataca la mascota | conjuros en la ficha; `efectosDotes` `teletransporte` | Parcial | Ataca la mascota: haz el ataque desde la ficha de la mascota |
 | **Svirfneblin Magic** | MTF | Gnome (deep) |  |  |  | conjuros en la ficha | Completa |  |
-| **Tavern Brawler** | PHB |  | característica |  | Tavern Brawler | `efectosDotes` `hoja` | Completa |  |
+| **Tavern Brawler** | PHB |  | característica |  | Tavern Brawler | `consumibles` `efectosDotes` `hoja` | Completa |  |
 | **Telekinetic** | TCE |  | característica |  | Telekinetic | conjuros en la ficha; `efectosDotes` `pasivasDote` | Completa |  |
 | **Telepathic** | TCE |  | característica |  |  | conjuros en la ficha; `pasivasDote` | Completa, con parte narrada | hablar por telepatía |
 | **Tough** | PHB |  |  |  |  | pvNivel | Completa |  |
@@ -309,7 +309,7 @@
 | **Street Justice** | FRHoF, General | Nivel 4 | característica |  |  | `apuntar` | Parcial | la CD de escapar de cadenas y cuerdas |
 | **Survivor** | RHW, Origen |  |  | 1, descanso largo | Survivor | `efectosDotes` `iniciativaRasgos` `pasivasNivel` `respuestasRasgo` | Completa |  |
 | **Symbiotic Being** | RHW, Dracomarca | Campaña de Ravenloft | 1 habilidades, idioma | 3 a 6, descanso largo | He sacado un 1, La he fallado | competencias o idiomas; `efectosDotes` `respuestasRasgo` | Parcial | La he fallado: quítaselo cuando pasen esas horas |
-| **Tavern Brawler** | XPHB, Origen |  |  |  | Tavern Brawler | competencias o idiomas; `efectosDotes` `hoja` | Completa |  |
+| **Tavern Brawler** | XPHB, Origen |  |  |  | Tavern Brawler | competencias o idiomas; `consumibles` `efectosDotes` `hoja` | Completa |  |
 | **Telekinetic** | XPHB, General | Nivel 4 | característica |  | Telekinetic | conjuros en la ficha; `efectosDotes` `pasivasDote` | Completa |  |
 | **Telepathic** | XPHB, General | Nivel 4 | característica |  |  | conjuros en la ficha; `pasivasDote` | Completa |  |
 | **Thrown Weapon Fighting** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | `estilosCombate` | Completa |  |

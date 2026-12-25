@@ -56,6 +56,8 @@ export function usable(o: Objeto): boolean {
   if (o.cargasMax) return true;
   if (o.alUsar || o.tiradaUso) return true;
   if (o.categoria === 'Comida') return !!o.saciedad;
+  // La antitoxina, el veneno básico (pociones.ts)
+  if (pocionDe(o)) return true;
   return o.tipo === 'pocion' || o.tipo === 'pergamino' || o.categoria === 'Pociones' || o.categoria === 'Pergaminos';
 }
 
@@ -96,7 +98,7 @@ export function objetoCura(o: Pick<Objeto, 'tiradaUso' | 'efectos'>): boolean {
 }
 
 /** Si se le puede dar a otro: lo que cura, lo que deja un efecto y las pociones oficiales. */
-export const sePuedeDar = (o: Objeto): boolean => objetoCura(o) || !!o.alUsar || !!pocionDe(o);
+export const sePuedeDar = (o: Objeto): boolean => { const x = pocionDe(o); return objetoCura(o) || !!o.alUsar || (!!x && !x.soloTuya); };
 
 export function prepararUso(e: Estado, objetoId: string, personajeId?: string, rng?: () => number, objetivoId?: string): ResultadoPlan {
   const o = e.objetos.find((x) => x.id === objetoId);
@@ -124,7 +126,7 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
   const texto = pocion ? '' : o.efectos?.trim() ?? '';
   // Los dados del objeto, o los que diga el texto de sus efectos
   const curaTexto = o.tiradaUso ? null : RE_CURA.exec(texto);
-  const cura = o.tiradaUso ? o.tiradaUso.efecto === 'curacion' : !!curaTexto;
+  const cura = o.tiradaUso ? o.tiradaUso.efecto === 'curacion' : pocion?.dados?.tipo === 'curacion' || !!curaTexto;
   const t = tirarExpr(o.tiradaUso?.formula ?? curaTexto?.[1] ?? (pocion ? pocion.dados?.formula ?? pocion.horas ?? '' : texto), rng);
   if (t) { plan.tirada = t.tirada; if (t.dados) plan.dados = t.dados; }
   if (cura) {
@@ -150,7 +152,7 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
     if (pocion.temporales) { plan.temporales = pocion.temporales; partes.push(`${pocion.temporales} PV temporales`); }
     if (pocion.quita) { plan.quita = pocion.quita; const fuera = q.condiciones.filter((c) => pocion.quita!.some((x) => norm(x) === norm(c))); if (fuera.length) partes.push(`deja de estar ${fuera.join(', ').toLowerCase()}`); }
     if (pocion.sinAgotamiento) { plan.sinAgotamiento = true; if (q.agotamiento) partes.push('se le va el agotamiento'); }
-    if (pocion.dados?.tipo && t) plan.dano = { n: t.tirada.total, tipo: pocion.dados.tipo };
+    if (pocion.dados?.tipo && t && !cura) plan.dano = { n: t.tirada.total, tipo: pocion.dados.tipo };
     if (pocion.nota) partes.push(pocion.nota);
   }
   if (gasta === 'carga') partes.push(`quedan ${(o.cargas ?? 0) - 1}/${o.cargasMax} cargas`);
