@@ -46,16 +46,17 @@ import { TiroAtaque, TiroDano } from './TirarArma';
 import { BarraVida } from './Vida';
 import { AyudaAgotamiento } from './Agotamiento';
 import { Imagen } from './Imagen';
+import { SinPersonajes } from './SinPersonajes';
 
 // Pone la ficha al día con el compendio (rasgos de subclase separados, conjuros siempre preparados): va con el creador
 const FichaAlDia = lazy(() => import('./creador/FichaAlDia').then((m) => ({ default: m.FichaAlDia })));
 
 type Avisar = (texto: string, error?: boolean) => void;
 
-export function Individual({ personajeId, busqueda, avisar, onCompendio }: { personajeId: string | null; busqueda: string; avisar: Avisar; onCompendio: () => void }) {
+export function Individual({ personajeId, busqueda, avisar, onCompendio, onInvitar }: { personajeId: string | null; busqueda: string; avisar: Avisar; onCompendio: () => void; onInvitar?: () => void }) {
   const { estado } = useCofre();
   const p = estado.personajes.find((x) => x.id === personajeId) ?? estado.personajes[0];
-  if (!p) return null;
+  if (!p) return <main className="estadisticas"><SinPersonajes onInvitar={onInvitar} /></main>;
   const h = hoja(estado, p);
   return (
     <>

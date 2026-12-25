@@ -47,6 +47,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   `cofre/cajon-alternar`, `funcion/a-huecos-combate-3`.
 
 ## Diario
+- **2026-12-25, repaso general, ronda 16 (Cofre): la primera vez.** Con la campaña sin personajes, Individual salía en blanco y
+  el inventario grupal era solo el alijo a toda pantalla: `SinPersonajes` (`ui/SinPersonajes.tsx`) ofrece crear uno e invitar
+  (también en Estadísticas). En un móvil el Cofre sale ilegible; `AvisoMovil` (`ui/AvisoMovil.tsx`), fuera del lienzo, lo dice y
+  lleva al tablero. Recorrido con dos navegadores: crear campaña, entrar por el enlace, crear a mano y verlo en la Mesa. Prueba:
+  `e2e/campana-vacia.e2e.ts`. Sin SQL. Rama `claude/project-thread-q8ut4l`.
 - **2026-12-25, repaso general, ronda 15 (Cofre y Mesa): campañas grandes.** `MasAlLado` (`ui/MasAlLado.tsx`) cuenta los que
   quedan fuera en una fila que se desplaza de lado: inventario grupal con 5 o más personajes e iniciativa larga. `iniciales`
   (`ui/piezas.tsx`) deja los números enteros (L12) y el token usa la misma. Cabecera de la columna y Estadísticas con 6 o más.

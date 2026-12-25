@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { AvisoMovil } from './ui/AvisoMovil';
 import { cargarIconos } from './ui/iconosJuego';
 import { herramientasDe } from './domain/herramientas';
 import type { Destino } from './domain/reglas';
@@ -288,12 +289,12 @@ export default function App() {
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {pestana === 'grupal' || !disponible ? (
               <>
-                <Grupal busqueda={busqueda} onVerFicha={verPersonaje} />
+                <Grupal busqueda={busqueda} onVerFicha={verPersonaje} onInvitar={() => setParty(true)} />
                 <PieGrupal aviso={aviso} />
               </>
             ) : pestana === 'individual' ? (
               <>
-                <Individual personajeId={personajeActivo} busqueda={busqueda} avisar={avisar} onCompendio={() => setPestana('compendio')} />
+                <Individual personajeId={personajeActivo} busqueda={busqueda} avisar={avisar} onCompendio={() => setPestana('compendio')} onInvitar={() => setParty(true)} />
                 {flotante('')}
               </>
             ) : pestana === 'despensa' ? (
@@ -303,7 +304,7 @@ export default function App() {
               </>
             ) : pestana === 'estadisticas' ? (
               <>
-                <Estadisticas />
+                <Estadisticas onInvitar={() => setParty(true)} />
                 {flotante()}
               </>
             ) : pestana === 'compendio' ? (
@@ -403,6 +404,7 @@ export default function App() {
           </TooltipProvider>
         </div>
         <MesaDados />
+        {!enMesa && <AvisoMovil onMesa={herramientas.tablero ? () => irAWeb('mesa') : undefined} />}
       </ArrastreProvider>
       </FiltrosProvider>
       </CtxAvisar.Provider>

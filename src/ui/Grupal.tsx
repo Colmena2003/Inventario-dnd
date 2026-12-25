@@ -26,6 +26,7 @@ import { TiroAtaque, TiroDano } from './TirarArma';
 import { DanoCorto } from './danoBg3';
 import { VidaColumna } from './Vida';
 import { MasAlLado } from './MasAlLado';
+import { SinPersonajes } from './SinPersonajes';
 
 // ── Pantalla ───────────────────────────────────────────────────────
 
@@ -42,7 +43,7 @@ const anchoPara = (cols: number, s: number) => cols * (s + 4) - 4 + 20 + BARRA;
 /** Casillas que caben en un panel de ese ancho. */
 const casillasEn = (ancho: number, s: number) => Math.floor((ancho - 20 - BARRA + 4) / (s + 4));
 
-export function Grupal({ busqueda, onVerFicha }: { busqueda: string; onVerFicha: (personajeId: string) => void }) {
+export function Grupal({ busqueda, onVerFicha, onInvitar }: { busqueda: string; onVerFicha: (personajeId: string) => void; onInvitar?: () => void }) {
   const { estado } = useCofre();
   const n = estado.personajes.length;
   const util = useLienzo().ancho - 148;
@@ -63,6 +64,16 @@ export function Grupal({ busqueda, onVerFicha }: { busqueda: string; onVerFicha:
   const anchoCol = visibles ? Math.min(anchoPara(POR_FILA_MAX, slot), anchoPara(POR_FILA_MIN, slot) + Math.max(0, Math.floor(sobra / visibles))) : 0;
   const anchoAlijo = util - visibles * (anchoCol + 16);
   const porFilaCol = casillasEn(anchoCol, slot);
+
+  if (!n) {
+    const alijo = anchoPara(POR_FILA_MIN, slot);
+    return (
+      <main className="grupal" style={{ '--slot': `${slot}px`, width: util } as CSSProperties}>
+        <section className="panel grupal-vacio"><Esquinas /><SinPersonajes onInvitar={onInvitar} /></section>
+        <Alijo busqueda={busqueda} ancho={alijo} porFila={POR_FILA_MIN} />
+      </main>
+    );
+  }
 
   const columnas = estado.personajes.map((p, i) => (
     <Columna key={p.id} p={p} indice={i} ancho={anchoCol} porFila={porFilaCol} busqueda={busqueda} onVerFicha={onVerFicha} />

@@ -15,13 +15,14 @@ export function Icono({ d, size, className = '', style }: { d: string; size?: nu
 }
 
 /** Una pantalla que aún no tiene nada: su icono, qué va ahí y, si se puede, el botón para empezar (el mismo de la cabecera). */
-export function PantallaVacia({ icono, titulo, children, accion }: { icono: string; titulo: string; children: ReactNode; accion?: { texto: string; hacer: () => void } | false }) {
+export function PantallaVacia({ icono, titulo, children, accion, otra }: { icono: string; titulo: string; children: ReactNode; accion?: { texto: string; hacer: () => void } | false; /** Un segundo camino, menos destacado. */ otra?: { texto: string; hacer: () => void } | false }) {
   return (
     <div className="bib-vacia primera">
       <Icono d={icono} size={56} />
       <h2>{titulo}</h2>
       <p>{children}</p>
       {accion && <button type="button" className="btn pri" onClick={accion.hacer}>{accion.texto}</button>}
+      {otra && <button type="button" className="btn sec" onClick={otra.hacer}>{otra.texto}</button>}
     </div>
   );
 }
