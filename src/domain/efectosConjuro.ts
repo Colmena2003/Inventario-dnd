@@ -104,6 +104,8 @@ export interface ReglaConjuro {
   empuje?: { pies: number; atraer?: boolean };
   /** Lo que hace el área que deja a quien empieza o acaba su turno dentro, si no es lo mismo que al lanzarlo. */
   area?: { empieza?: GolpeArea; acaba?: GolpeArea };
+  /** Solo le pasa a quien entra en su área: ni al ponerla ni al empezar el turno dentro (abrojos, bolas de metal, trampa de caza). */
+  soloAlEntrar?: true;
   /** El suelo de su área es terreno difícil; `dura`, si el conjuro es instantáneo y el suelo se queda así (Tierra en erupción). */
   dificil?: 'todos' | 'enemigos';
   dificilDura?: Dura;

@@ -67,7 +67,7 @@
 | **Great Weapon Master** | PHB |  |  |  | Great Weapon Master | `efectosDotes` `pasivas` | Completa |  |
 | **Guile of the Cloud Giant** | BGG | Nivel 4, Dote Strike of the Giants (Cloud Strike) | característica | 3 a 6, descanso largo | Guile of the Cloud Giant | `efectosDotes` `proteger` | Completa |  |
 | **Gunner** | TCE |  |  |  |  | car:des; competencias o idiomas; `pasivas` | Completa |  |
-| **Healer** | PHB |  |  |  | Curar, Estabilizar | `efectosDotes` `pasivasDote` `plantillasTienda` | Completa |  |
+| **Healer** | PHB |  |  |  | Curar, Estabilizar | `consumibles` `efectosDotes` `habilidadesObjeto` `pasivasDote` `plantillasTienda` | Completa |  |
 | **Heavily Armored** | PHB | Competencia con armadura media |  |  |  | car:fue; competencias o idiomas | Completa |  |
 | **Heavy Armor Master** | PHB | Competencia con armadura pesada |  |  |  | car:fue; `pasivasDote` | Completa |  |
 | **Infernal Constitution** | XGE | Tiefling |  |  |  | car:con, resistencia; `pasivasDote` | Completa |  |
@@ -235,7 +235,7 @@
 | **Greater Mark of Warding** | EFA, General | Nivel 4, Dote Mark of Warding | característica | 3 a 6, descanso largo | Greater Mark of Warding | `efectosDotes` `respuestasRasgo` | Completa |  |
 | **Harper Agent** | FRHoF, Origen |  | instrumento |  |  | competencias o idiomas | Completa, con parte narrada | ayudar desde 30 pies |
 | **Harper Teamwork** | FRHoF, General | Nivel 4, Dote Harper Agent | característica |  | Palabras hirientes, Voluntad: Asustado, Voluntad: Paralizado | `efectosDotes` | Completa |  |
-| **Healer** | XPHB, Origen |  |  |  | Healer | `efectosDotes` `pasivasDote` `plantillasTienda` | Completa |  |
+| **Healer** | XPHB, Origen |  |  |  | Healer | `consumibles` `efectosDotes` `habilidadesObjeto` `pasivasDote` `plantillasTienda` | Completa |  |
 | **Heavily Armored** | XPHB, General | Nivel 4, Competencia con armadura media | característica |  |  | competencias o idiomas | Completa |  |
 | **Heavy Armor Master** | XPHB, General | Nivel 4, Competencia con armadura pesada | característica |  |  | `pasivasDote` | Completa |  |
 | **Illusion Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  |  | conjuros en la ficha | Completa, con parte narrada | lanzar sin componentes |
