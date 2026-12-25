@@ -372,6 +372,8 @@ export interface EfectoAtaque {
   tipo: TipoEfectoAtaque;
   /** Dados del efecto: daño, curación u otra tirada. En `salvacion`, el daño que hace (opcional). */
   formula?: string;
+  /** Solo la mitad de lo que salga, hacia abajo (Potent Cantrip al fallar). */
+  mitad?: true;
   /** Tipo de daño o nota corta: «veneno», «fuego». */
   etiqueta?: string;
   /** Cómo es su daño si el ataque fue crítico; sin él, el doble de dados. */

@@ -8,6 +8,7 @@ import { conModo } from './modosConjuro';
 import { lanzaEnForma } from './formaSalvaje';
 import { motivoFormas, motivoNoAfecta, notaForma, textoForma } from './polimorfar';
 import { transformacionDe } from './transformaciones';
+import { conTrucoPotente, ESCULPIR, esculpe, esculpidos, falloPotente } from './evocador';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, pendienteLuego, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
 import { desventajaContraConjurosDe, gastarSalvaPeor } from './golpesDeClase';
@@ -230,7 +231,8 @@ export interface VistaLanzamiento {
   pasivas?: string[];
 }
 
-export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelEspacio: number, elegido?: string): VistaLanzamiento {
+export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivelEspacio: number, elegido?: string): VistaLanzamiento {
+  const h = conTrucoPotente(p, h0);
   const c = h.conjuro;
   const nivelPj = nivelTotal(p);
   const bonos = bonosDeHoja(hoja(e, p), h);
@@ -258,6 +260,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h: HabilidadPj, nivelE
     const cd = h.salvacion.cdConjuros ? bonos.cd : h.salvacion.cd;
     lineas.push(`Salvación de ${ABREV_CAR[h.salvacion.car]} · CD ${cd ?? '?'}${h.salvacion.alFallar ? ` · si la falla: ${h.salvacion.alFallar}` : ''}${h.salvacion.exito ? ` · si la supera: ${h.salvacion.exito}` : ''}`);
   }
+  if (c && esculpe(p, h)) lineas.push(`${ESCULPIR}: hasta ${1 + (c.nivel ? nivelEspacio : 0)} de los tuyos, a salvo`);
   const ef = c ? efectoLanzado(c, { id: 'vista', nombre: h.nombre, nivelEspacio, elegido, generar: null }) : null;
   const termina = c?.concentracion ? concentracionDe(e, p.id) : null;
   return {
@@ -468,12 +471,18 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const meta = aplicarMetamagia(e, p, el.hechizo, el.nivel, el.metamagia, el.transmutarA);
   if (!meta.ok) return meta;
   const mm = meta.r;
-  const h = mm.hechizo;
+  const h = conTrucoPotente(p, mm.hechizo);
   const c = h.conjuro!;
   const nivel = c.nivel ? el.nivel : 0;
   /** Cuántos de la party quedan por cuidar (Hechizo cuidadoso). */
   let cuidar = mm.cuidados;
-  const cuida = (id: string) => (cuidar > 0 && e.personajes.some((x) => x.id === id) ? (cuidar--, true) : false);
+  /** Quién le protege a él, y si así no recibe daño cuando superar es la mitad. */
+  const cuida = (id: string): { por: string; sinDano: boolean } | null => {
+    if (protegidos.has(id)) return { por: ESCULPIR, sinDano: true };
+    if (cuidar <= 0 || !e.personajes.some((x) => x.id === id)) return null;
+    cuidar--;
+    return { por: 'Hechizo cuidadoso', sinDano: mm.cuidadoSinDano };
+  };
   const nivelPj = nivelTotal(p);
   const hj = hoja(e, p);
   const bonos = bonosDeHoja(hj, h);
@@ -489,6 +498,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const tr = transformacionDe(h);
   const sinEfecto = candidatos.map((id) => [id, (monstruos && monstruosidadTonta(e, id) ? null : motivoTipo(e, id, requisito)) ?? (tr ? motivoNoAfecta(e, tr, id) : null)] as const).filter(([, m]) => !!m);
   const otros = candidatos.filter((id) => !sinEfecto.some(([x]) => x === id));
+  // Solo al lanzarlo («when you cast»), no en los turnos siguientes
+  const protegidos = activa ? new Set<string>() : esculpidos(e, p, h, nivel, [...elegidos, ...otros]);
   // De un personaje, su nombre de pila; de una criatura, el entero («Lobo 2»), que si no se confunden
   const nombreDe = (id: string) => { const a = actorDe(e, id); return a?.tipo === 'personaje' ? primerNombre(a.nombre) : a?.nombre ?? '?'; };
   const icono = h.iconoUrl ? { iconoUrl: h.iconoUrl } : {};
@@ -637,8 +648,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   // Con «Cada uno tira su salvación», no se tira ninguna: cada objetivo queda pendiente (salvacionesPendientes.ts)
   const pedir = salvacionesPedidas(e) && !!salv && cd != null && !salv.soloSiImpacta && !conAtaque;
   const pend = new Set<string>();
-  /** Los de la party que el Hechizo cuidadoso protege: superan solos. */
-  const cuidados = new Set<string>();
+  /** Los que protege el Hechizo cuidadoso o Sculpt Spells (superan solos) y no reciben daño si superar era la mitad. */
+  const ilesos = new Set<string>();
   let intensificar = mm.intensificado;
   /** Con las salvaciones pendientes, a quién le toca tirarla con desventaja. */
   const peor = new Map<string, string>();
@@ -661,10 +672,12 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       }
       // Polimorfar a quien se deja («an unwilling creature must make…»): no hay salvación que tirar
       if (tr && (id === p.id || el.voluntarios?.includes(id))) { salvaron.set(id, false); anotarCambio(id, 'Se deja transformar'); continue; }
-      if (cuida(id)) {
-        cuidados.add(id); salvaron.set(id, true);
+      const cuidado = cuida(id);
+      if (cuidado) {
+        if (cuidado.sinDano) ilesos.add(id);
+        salvaron.set(id, true);
         salvs.set(id, { car: salv.car, cd, total: cd, supera: true, dados: [], mod: 0 });
-        anotarCambio(id, 'Hechizo cuidadoso: la supera sola');
+        anotarCambio(id, `${cuidado.por}: la supera sola`);
         continue;
       }
       const desv = intensificar ? 'Hechizo intensificado' : activa ? undefined : desventajaContraConjurosDe(e, p.id, id);
@@ -686,11 +699,11 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       const q = dePj(id);
       const hq = hoja(e, q);
       let supera = false;
-      if (salv && cd != null && cuida(id)) {
-        cuidados.add(id);
+      const cuidado = salv && cd != null ? cuida(id) : null;
+      if (salv && cd != null && cuidado) {
         salvs.set(id, { car: salv.car, cd, total: cd, supera: true, dados: [], mod: 0 });
-        anotarCambio(id, 'Hechizo cuidadoso: la supera sola');
-        atrapados.push({ personajeId: id, supera: true, ...(mm.cuidadoSinDano ? { cuidado: true as const } : {}) });
+        anotarCambio(id, `${cuidado.por}: la supera sola`);
+        atrapados.push({ personajeId: id, supera: true, ...(cuidado.sinDano ? { cuidado: true as const } : {}) });
         continue;
       }
       const despierto = salv && cd != null ? sinSueno(id) : null;
@@ -888,7 +901,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   }
 
   // Las criaturas (las del área o los enemigos elegidos) reciben el daño de la tarjeta según su salvación
-  if (partes.length) for (const id of otros) if (!muertos.has(id)) atrapados.push({ personajeId: id, supera: salvaron.get(id) ?? false, ...(pend.has(id) ? { pendiente: true as const } : {}), ...(cuidados.has(id) && mm.cuidadoSinDano ? { cuidado: true as const } : {}) });
+  if (partes.length) for (const id of otros) if (!muertos.has(id)) atrapados.push({ personajeId: id, supera: salvaron.get(id) ?? false, ...(pend.has(id) ? { pendiente: true as const } : {}), ...(ilesos.has(id) ? { cuidado: true as const } : {}) });
 
   for (const x of atrapados) { const solo = soloPartes.get(x.personajeId); if (solo) x.solo = solo; }
 
@@ -899,7 +912,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     const siguiente = siguienteAtaque(h, tiradas, bonos);
     // Los del conjuro y los que le ponen los rasgos de quien lo lanza (Explosión repulsiva): mecanicasRasgo.ts
     const propio = EFECTO_EMPUJE_CONJURO[h.nombre];
-    const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre)], bonos);
+    const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre), ...falloPotente(p, edicionPj(e, p), h, tiradas)], bonos);
     const n = ataquesDe(c, nivel, nivelPj);
     const dejaAtaque = (id: string, i: number): { alImpactar?: AlImpactar[] } => {
       const deja = dejaAlImpactar(regla, contexto(id));
@@ -1149,7 +1162,7 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
       // Una criatura: con sus resistencias de bestiario
       const a = actorDe(e, personajeId);
       if (!a) continue;
-      const llegan = factorDano(d, supera, evasionDe(e, personajeId))(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
+      const llegan = factorDano(d, supera, evasionDe(e, personajeId), cuidado)(suyas.map(({ tirada }) => Math.max(0, total(tirada))));
       const n = suyas.reduce((s, { parte }, i) => s + ajustarDano(a, llegan[i], parte.etiqueta, true, false, true, ignora).dano, 0);
       golpes.push({ personajeId, nombre: a.nombre, n: Math.max(0, n), ...(supera ? { supera } : {}), pvAntes: a.pvActual, pvDespues: Math.max(0, a.pvActual - Math.max(0, n - colchon(a))), pvMax: a.pvMax });
       if (n <= 0) { notas.push(`${a.nombre}: sin daño`); continue; }

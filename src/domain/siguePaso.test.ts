@@ -36,6 +36,16 @@ describe('el paso que sigue a un ataque', () => {
     expect(pasos([impacto(false), ataque()])).toEqual([]);
   });
 
+  it('un fallo que hace daño igual (Graze, Potent Cantrip) lo ofrece, y luego aplicarlo', () => {
+    const efectos = [{ id: 'g', nombre: 'Maestría: Graze', disparo: 'fallo', tipo: 'dano', formula: '3' }];
+    const suyo = { ...dano, efectoId: 'g' };
+    expect(pasos([impacto(false), ataque({ efectos })])).toEqual(['fallo']);
+    expect(pasos([ataque({ efectos, tirada: d20(1) })])).toEqual(['fallo']);
+    expect(pasos([suyo, impacto(false), ataque({ efectos })])).toEqual(['aplicar']);
+    expect(pasos([aplicacion('hecha'), suyo, impacto(false), ataque({ efectos })])).toEqual([]);
+    expect(pasos([impacto(true), ataque({ efectos })])).toEqual(['dano']);
+  });
+
   it('solo lo mío, reciente y como mucho los últimos', () => {
     expect(pasos([ataque({ quien: 'otro' })])).toEqual([]);
     expect(pasos([ataque()], AHORA + VIGENCIA_PASO + 1)).toEqual([]);

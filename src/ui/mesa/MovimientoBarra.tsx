@@ -10,7 +10,7 @@ import { esperarTirada } from '../../dados/espera';
 import { actorDe, type Actor } from '../../domain/actor';
 import { tiradaDeValor } from '../../domain/ataques';
 import { azar, crearTirada, estiloDe, QUIEN_DM, total } from '../../domain/dados';
-import { economiaDe, escondido } from '../../domain/economia';
+import { agotadoRecurso, economiaDe, escondido } from '../../domain/economia';
 import { aLaVistaDe, valeSigilo } from '../../domain/esconderse';
 import { NOMBRE_PRUEBA, tirarPrueba } from '../../domain/pruebasActor';
 import { conSol, percepcionAlSol } from '../../domain/sol';
@@ -133,7 +133,7 @@ export function useAccionesComunes(a: Actor | undefined): ComunBarra[] {
   };
   pagada.current = (p) => hacer(accionComun(p.comun)!, false, p);
   const presa = agarradoPor(estado, a.id), tiene = agarrados(estado, a.id);
-  const sueltas = [...(presa || apresadoPor(estado, a.id) ? ['soltarse'] : []), ...(tiene.length ? ['soltar'] : []), ...(escondido(estado, a.id) ? ['dejarse-ver'] : []), ...(eco.preparada ? ['hacer-preparada'] : [])].map((id) => accionComun(id)!);
+  const sueltas = [...(presa || apresadoPor(estado, a.id) ? ['soltarse'] : []), ...(tiene.length ? ['soltar'] : []), ...(escondido(estado, a.id) ? ['dejarse-ver'] : []), ...(eco.preparada && !agotadoRecurso(estado, a.id, 'reaccion') ? ['hacer-preparada'] : [])].map((id) => accionComun(id)!);
   return [...comunesDe(estado, a.id), ...sueltas].map((c) => {
     const conAdicional = adicionalDe(estado, a.id, c.id);
     return {
@@ -210,8 +210,8 @@ export function MovimientoBarra({ a }: { a: Actor }) {
       {tiene.length > 0 && (
         <button type="button" className="bm-levanta" onClick={() => pulsar('soltar')} title="No cuesta nada">Soltar a {tiene.map((id) => actorDe(estado, id)?.nombre).join(' y ')}</button>
       )}
-      {eco.preparada && (
-        <button type="button" className="bm-levanta" onClick={() => pulsar('hacer-preparada')} title="Ha pasado lo que esperaba: gasta su reacción">Hacer lo preparado · reacción</button>
+      {eco.preparada && !agotadoRecurso(estado, a.id, 'reaccion') && (
+        <button type="button" className="bm-levanta" onClick={() => pulsar('hacer-preparada')} title="Ha pasado lo que esperaba. Si es atacar, un conjuro o un objeto, úsalo directamente: gasta la reacción solo">Hacer lo preparado · reacción</button>
       )}
       {escondido(estado, a.id) && (
         <button type="button" className="bm-levanta" onClick={() => pulsar('dejarse-ver')} title="Ataca con ventaja y le atacan con desventaja, hasta que ataque o lance un conjuro. Si le ven, púlsalo">Escondido · dejarse ver</button>

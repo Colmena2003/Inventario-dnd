@@ -55,6 +55,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+**2026-12-25 · Repaso general, ronda 24** (sin SQL).
+- **Preparar** (`vaPreparada`, `economia.ts`): fuera de su turno, `gastar(…, 'accion')` se paga con la reacción y quita lo preparado; la barra lo
+  enseña con el punto de la reacción. Un arma es un solo ataque (el Ataque extra es «on your turn»). A una criatura ya no la frena «ya ha gastado su acción».
+- **Mago evocador** (`evocador.ts`, 2014 y 2024): Sculpt Spells (los de su lado que pilla el área, hasta 1 + nivel, nunca él mismo) y Potent Cantrip
+  (mitad al superar; en 2024, también al fallar el ataque, con `EfectoAtaque.mitad`). Va por el nombre del rasgo: vale para personajes ya creados.
+- **Paso «fallo»** (`siguePaso.ts`): el daño de un ataque fallado (Graze, Potent Cantrip) sale sobre la barra.
+- **Sin efecto todavía** (medido buscando su nombre en `src/domain`): Overchannel, Alchemical Savant, Arcane Firearm, Enhanced Bond, Empowered
+  Channeling, Spiritual Focus, Expert Divination, War Magic, Grim Harvest, Share Spells, Psychic Spells, Split Enchantment y Tenacious Spell.
 **2026-12-25 · Repaso general, ronda 23** (sin SQL).
 - **Reacciones de criatura de 2024** (`disparoDeTexto`, `reacciones.ts`): se lee la parte «Trigger: … Response:»; antes casi ninguna avisaba.
 - **Parry y parecidas** («adds N to its AC against»): solo se ofrecen si con +N el ataque falla (cuerpo a cuerpo y sin 20 natural), y al usarlas

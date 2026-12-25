@@ -8,7 +8,7 @@
 // llevan `respondeA` (el ataque) y `efectoId` (el efecto): repetir el cambio en otro navegador no las duplica.
 
 import type { ReglaCritico } from './reglasMesa';
-import { CASEROS, critLimpio, dadosCriticos, parsearFormula, total, type Seleccion, type Tirada } from './dados';
+import { CASEROS, crearTirada, critLimpio, dadosCriticos, parsearFormula, total, type Seleccion, type Tirada } from './dados';
 import { anotar } from './registro';
 import type { DisparoEfecto, EfectoAtaque, EntradaRegistro, Estado, TipoEfectoAtaque } from './tipos';
 import { ABREV_CAR as ABREV } from './catalogo';
@@ -185,11 +185,22 @@ export function tiradaDeEfecto(ef: EfectoAtaque, opciones: { critico?: boolean; 
   const clase = ef.tipo === 'curacion' ? 'curación' : ef.tipo === 'dano' || ef.tipo === 'salvacion' ? 'daño' : 'tirada';
   return {
     ...r,
-    motivo: `${ef.nombre} · ${clase}${ef.etiqueta ? ` ${ef.etiqueta}` : ''}${critico ? ' (crítico)' : ''}`.slice(0, 120),
+    motivo: `${ef.nombre} · ${ef.mitad ? 'mitad del ' : ''}${clase}${ef.etiqueta ? ` ${ef.etiqueta}` : ''}${critico ? ' (crítico)' : ''}`.slice(0, 120),
     ...(critico ? { danoCritico: true } : {}),
   };
 }
 
+
+/** La tirada de un efecto que solo hace la mitad (`mitad`): lo que sobra se resta en su modificador, a la vista. */
+export const aLaMitad = <T extends Parameters<typeof total>[0]>(t: T): T => ({ ...t, modificador: t.modificador - Math.ceil(Math.max(0, total(t)) / 2) });
+
+/** Tira un efecto con los dados de quien ataca (el registro y la tarjeta de la Mesa usan esta misma). null si no se tira. */
+export function tirarEfecto(quien: Pick<Tirada, 'quien' | 'nombre' | 'estilo'>, ef: EfectoAtaque, opciones: Parameters<typeof tiradaDeEfecto>[1] = {}): Tirada | null {
+  const prep = tiradaDeEfecto(ef, opciones);
+  if (!prep) return null;
+  const t = crearTirada({ ...quien, ...prep });
+  return ef.mitad ? aLaMitad(t) : t;
+}
 
 /** La salvación del objetivo contra un efecto: 1d20 + su bono, sin críticos [5e]. */
 export function salvacionDeEfecto(ef: EfectoAtaque, bono: number): { seleccion: Seleccion; modificador: number; motivo: string; sinCritico: true } | null {

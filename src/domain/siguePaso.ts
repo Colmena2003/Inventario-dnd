@@ -5,9 +5,9 @@
 
 import { aplicacionesDe, type Aplicacion } from './aplicar';
 import { criticoDe } from './dados';
-import { resolucionDe } from './efectosAtaque';
+import { resolucionDe, tiradasDeEfecto } from './efectosAtaque';
 import { faltanParaDano } from './salvacionesPendientes';
-import type { EntradaRegistro, Estado } from './tipos';
+import type { EfectoAtaque, EntradaRegistro, Estado } from './tipos';
 
 type Tirada = Extract<EntradaRegistro, { tipo: 'tirada' }>;
 type Lanzamiento = Extract<EntradaRegistro, { tipo: 'lanzamiento' }>;
@@ -17,6 +17,8 @@ export type Paso =
   | { paso: 'impacto'; id: string; ataque: Tirada }
   /** Ha dado: falta tirar el daño. */
   | { paso: 'dano'; id: string; ataque: Tirada; critico: boolean }
+  /** Ha fallado, pero hace daño igual (Graze, Potent Cantrip): falta tirarlo. */
+  | { paso: 'fallo'; id: string; ataque: Tirada; efecto: EfectoAtaque }
   /** El daño está tirado y falta que le llegue a alguien. */
   | { paso: 'aplicar'; id: string; ataque: Tirada; dano: Tirada }
   /** Un conjuro o rasgo con el daño por tirar (se aplica solo al tirarlo). */
@@ -46,7 +48,14 @@ export function pasosPendientes(e: Estado, mio: (x: EntradaRegistro) => boolean,
     if (x.tipo !== 'tirada' || x.respondeA || !(x.ataque || (x.siguiente && x.tirada.dados.some((d) => d.tipo === 'd20')))) continue;
     const crit = criticoDe(x.tirada);
     const resol = resolucionDe(lista, x.id, crit);
-    if (resol && !resol.impacta) continue;
+    if (resol && !resol.impacta) {
+      const efecto = x.efectos?.find((y) => y.disparo === 'fallo' && y.tipo === 'dano');
+      if (!efecto) continue;
+      const [hecho] = tiradasDeEfecto(lista, x.id, efecto.id);
+      if (!hecho) r.push({ paso: 'fallo', id: x.id, ataque: x, efecto });
+      else if (!aplicacionesDe(e, hecho.tirada.id).length) r.push({ paso: 'aplicar', id: x.id, ataque: x, dano: hecho });
+      continue;
+    }
     const dano = lista.find((y): y is Tirada => y.tipo === 'tirada' && y.respondeA === x.id && !y.efectoId);
     if (dano) {
       if (!aplicacionesDe(e, dano.tirada.id).length) r.push({ paso: 'aplicar', id: x.id, ataque: x, dano });

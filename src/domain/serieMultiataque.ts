@@ -4,7 +4,7 @@
 
 import { plantillaDe } from './actor';
 import { accionResoluble, datosAccionCriatura, motivoNoPuede } from './ataqueCriatura';
-import { atacando, economiaDe, enTurnoDeCombate, recursoDe } from './economia';
+import { atacando, economiaDe, enTurnoDeCombate, recursoDe, vaPreparada } from './economia';
 import { quedaPorHacer, recetaMultiataque } from './multiataque';
 import type { Estado, HabilidadCriatura, Instancia } from './tipos';
 
@@ -36,7 +36,7 @@ export const hechosEnTurno = (e: Estado, id: string): string[] => (atacando(e, i
 export function motivoMultiataque(e: Estado, i: Instancia): string | null {
   const s = serieMultiataque(e, i, hechosEnTurno(e, i.id));
   if (!s) return 'No tiene Ataque múltiple';
-  if (enTurnoDeCombate(e, i.id) && !atacando(e, i.id) && recursoDe(e, i.id, 'accion').quedan <= 0) return 'Ya ha gastado su acción de este turno';
+  if (enTurnoDeCombate(e, i.id) && !atacando(e, i.id) && !vaPreparada(e, i.id) && recursoDe(e, i.id, 'accion').quedan <= 0) return 'Ya ha gastado su acción de este turno';
   return s.toca ? null : s.pasos.find((x) => x.motivo)?.motivo ?? 'No le queda nada que hacer en él';
 }
 

@@ -18,7 +18,7 @@ import { extrasOfrecidos } from '../domain/furtivo';
 import { HABILIDADES, NOMBRE_HAB } from '../domain/catalogo';
 import { hoja } from '../domain/hoja';
 import {
-  claveSalvacion, estadoEfecto, resolucionDe, salvacionDeEfecto, supera, textoDisparo, textoTipoEfecto, tiradaDeEfecto, tiradasDeEfecto, type ContextoEfecto, type Resolucion,
+  claveSalvacion, estadoEfecto, resolucionDe, salvacionDeEfecto, supera, textoDisparo, textoTipoEfecto, tiradasDeEfecto, tirarEfecto, type ContextoEfecto, type Resolucion,
 } from '../domain/efectosAtaque';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/habilidades';
 import { formulaPlana } from '../domain/lanzamiento';
@@ -435,10 +435,10 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
   const base = { quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj) };
   const critico = ctx.esAtaque && ctx.crit === 'exito';
   const tirar = (ef: EfectoAtaque) => {
-    const prep = tiradaDeEfecto(ef, { critico, mesa: reglasMesaDe(estado).critico });
-    if (!prep) return;
+    const t = tirarEfecto(base, ef, { critico, mesa: reglasMesaDe(estado).critico });
+    if (!t) return;
     setPendiente(ef.id);
-    void tirarYAnotar(crearTirada({ ...base, ...prep }), { respondeA: l.id, efectoId: ef.id }).finally(() => setPendiente(null));
+    void tirarYAnotar(t, { respondeA: l.id, efectoId: ef.id }).finally(() => setPendiente(null));
   };
   // La salvación del objetivo la suele tirar el DM: sale con sus dados y sin críticos
   const salvar = (ef: EfectoAtaque) => {
