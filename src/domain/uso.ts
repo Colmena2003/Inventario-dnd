@@ -13,6 +13,8 @@ import type { DetalleCondicion, Duracion, EfectoTemporal, Estado, HabilidadPj, O
 import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { norm } from './texto';
 import { conTurno } from './duracionTurno';
+import { activosDe } from './efectos';
+import { DESPLAZAMIENTO, esDesplazamiento, idApagada } from './pasivasObjeto';
 import { pocionDe, type ReglaPocion } from './pociones';
 import { edicionPj } from './ediciones';
 
@@ -400,6 +402,10 @@ export function trasDano(e: Estado, id: string): Estado {
     const deber = <T extends { id: string; efectos?: EfectoTemporal[] }>(x: T): T =>
       (x.id !== id ? x : { ...x, efectos: x.efectos?.map((ef) => (ef.alDano === 'salva' && ef.salvacion ? { ...ef, debeSalvar: true as const } : ef)) });
     r = { ...r, personajes: r.personajes.map(deber), ...(r.instancias ? { instancias: r.instancias.map(deber) } : {}) };
+  }
+  // Cloak of Displacement: «If you take damage, the property ceases to function until the start of your next turn»
+  if (e.encuentro?.activo && e.personajes.some((p) => p.id === id) && activosDe(e, id).some(esDesplazamiento) && !efectos.some((ef) => ef.id === idApagada(id))) {
+    r = aplicarEfecto(r, [id], { id: idApagada(id), nombre: `${DESPLAZAMIENTO}: apagada`, modificadores: [], duracion: { tipo: 'turno', momento: 'inicio' } });
   }
   return r;
 }

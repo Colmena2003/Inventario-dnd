@@ -25,6 +25,8 @@ import { primerNombre } from './reglas';
 import { incapaz } from './pruebasActor';
 import { PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
 import { tiroSinEstorbos } from './pasivas';
+import { activosDe } from './efectos';
+import { esDesplazamiento, idApagada } from './pasivasObjeto';
 import { alertaSinVer, doteDe } from './pasivasDote';
 import { reglasMesaDe } from './reglasMesa';
 import { norm } from './texto';
@@ -172,6 +174,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   // Lo que hace que le ataquen con desventaja (Blur, Foresight, el aura de vorágine) o solo a ciertos tipos (Protection from Evil and Good)
   for (const ef of a.efectos) if (ef.modificadores.some((m) => m.objetivo === 'nota' && protegeDe(e, m.texto ?? '', o.atacante))) r.desv.push(ef.nombre);
   const pj = e.personajes.find((p) => p.id === objetivoId);
+  // Cloak of Displacement: hasta que recibe daño; no si no puede moverse
+  const capa = pj && !['incapacitado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado', 'apresado', 'agarrado'].some((c) => ids.has(c as IdCondicion)) && !a.efectos.some((ef) => ef.id === idApagada(pj.id)) ? activosDe(e, pj.id).find(esDesplazamiento) : undefined;
+  if (capa) r.desv.push(capa.nombre);
   const pureza = pj && rasgoDe(pj, /^purity of spirit$/);
   if (pureza && protegeDe(e, PUREZA, o.atacante)) r.desv.push(pureza.nombre);
   // Ataque temerario: quien lo usó recibe los ataques con ventaja hasta su próximo turno

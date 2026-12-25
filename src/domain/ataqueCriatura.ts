@@ -28,7 +28,8 @@ import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
 import { atacando, gastar, gastarAtaque, recursoDe, sigueMultiataque, type RecursoTurno, vaPreparada } from './economia';
 import { cabeEnMultiataque, recetaMultiataque } from './multiataque';
 import { edicionDe } from './ediciones';
-import { aplicar, sumar, valor } from './efectos';
+import { activosDe, aplicar, sumar, valor } from './efectos';
+import { quitaCriticos } from './pasivasObjeto';
 import {
   bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO, unaVezPorRonda,
 } from './fichaCriatura';
@@ -401,6 +402,9 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       critico = nat !== null && nat >= (d.critMin ?? 20);
       impacta = critico || (nat !== 1 && ca !== undefined ? n >= ca : nat !== 1);
       if (impacta && contra.autoCrit) { if (!critico) det.critSiempre = true; critico = true; }
+      // Armadura de adamantina: «any critical hit against you becomes a normal hit»
+      const dura = critico ? activosDe(e, id).find(quitaCriticos) : undefined;
+      if (dura) { critico = false; delete det.critSiempre; res(id).cambios.push(`${dura.nombre}: el crítico es un golpe normal`); }
       det.ataque = { total: n, nat, ...(ca !== undefined ? { ca } : {}), distancia: !d.cac };
       det.impacta = impacta;
       res(id).cambios.push(critico ? `¡Crítico! (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : impacta ? `Impacta (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${ca})`);

@@ -13,6 +13,7 @@ import { rangoFormula } from './insignias';
 import { conSigno } from './reglas';
 import type { AtaqueArma } from './hoja';
 import type { ConjuroDeObjeto, EfectoAtaque, HabilidadObjeto, Modificador, Objeto, ObjetivoMod } from './tipos';
+import { conPasivas } from './pasivasObjeto';
 import { lineasConsumible } from './consumibles';
 import { lineasPocion, pocionDe } from './pociones';
 import { textoDuracion } from './uso';
@@ -130,7 +131,8 @@ function datoCa(o: Partial<Objeto>): DatoResumen | null {
  * el daño y el bono son los de verdad; sin él (en el alijo o en la biblioteca), los del arma sola.
  * `fue`: la Fuerza de quien lo lleva, para avisar si no llega a la que pide la armadura.
  */
-export function resumenObjeto(o: Partial<Objeto>, atq?: AtaqueArma | null, opciones: { fue?: number; cdConjuros?: number } = {}): ResumenObjeto {
+export function resumenObjeto(o0: Partial<Objeto>, atq?: AtaqueArma | null, opciones: { fue?: number; cdConjuros?: number } = {}): ResumenObjeto {
+  const o = conPasivas(o0);
   const datos: DatoResumen[] = [];
   const contras: string[] = [];
   const pros: string[] = [];

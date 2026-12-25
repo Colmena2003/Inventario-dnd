@@ -15,9 +15,9 @@
 // lobo acaba de golpearle, fallarle o golpear a un aliado; «espera»: el golpe al aliado aún se puede responder) y
 // --bicho "Adult Black Dragon@2014" (con --tablero y --dm, el lobo pasa a ser esa criatura del compendio y es la que se maneja),
 // --golpea 19 (con --tablero, el lobo le ataca de verdad con ese d20), --marca "Maldición del filo" (se la pone al lobo), --responde "Armor of Hexes" (pulsa ese botón del aviso),
-// --objetos "Potion of Speed@2024,Potion of Flying" (esos objetos del compendio en la mochila; sin año, los de 2014; --usar los usa con doble clic),
+// --objetos "Potion of Speed@2024,Potion of Flying" (esos objetos del compendio en la mochila; sin año, los de 2014; --usar los usa con doble clic; con «*» detrás, puesto: un arma, en la mano como espada larga; «--usar arma» ataca con ella),
 // --conjuros "Fire Bolt,Bless" (se los pone preparados), --sobre 4 (después pulsa esa ficha del mapa; varias, 0,1,1, con --pausa ms entre ellas), --quieto (no la pulsa: solo
-// se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --forma "Contra un techo" (cómo lanzarlo, si pregunta), --bajo (todos los dados sacan un 1), --y-jugador RUTA (al final, otra captura con lo que ve el jugador), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
+// se pone encima), --luego "Witch Bolt" (otro botón después, sobre la misma ficha), --elige "Bestial Spirit (Land)" (la criatura que trae), --forma "Contra un techo" (cómo lanzarlo, si pregunta), --bajo (todos los dados sacan un 1), --maximo (todos sacan el máximo), --y-jugador RUTA (al final, otra captura con lo que ve el jugador), --lanzar (confirma los que van a uno mismo) y --registro (y abre el registro para ver su tarjeta).
 
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -34,6 +34,8 @@ try {
   const ctx = await navegador.newContext({ viewport: { width: Number(opcion('ancho') ?? 1600), height: Number(opcion('alto') ?? 900) }, deviceScaleFactor: Number(opcion('escala') ?? 1) });
   // tsx envuelve las funciones con nombre en __name, que no existe dentro de la página
   await ctx.addInitScript('globalThis.__name = (f) => f');
+  // 119 deja el máximo en cualquier dado de D&D (120 es múltiplo de 4, 6, 8, 10, 12 y 20)
+  if (hay('maximo')) await ctx.addInitScript('Math.random = () => 0.9999; crypto.getRandomValues = ((f) => (a) => (a instanceof Uint32Array && a.length === 1 ? a.fill(119) : f(a)))(crypto.getRandomValues.bind(crypto));');
   if (hay('bajo')) await ctx.addInitScript('Math.random = () => 0; crypto.getRandomValues = ((f) => (a) => (a instanceof Uint32Array && a.length === 1 ? a.fill(0) : f(a)))(crypto.getRandomValues.bind(crypto));');
   const pagina = await ctx.newPage();
   pagina.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.error('Consola:', m.text().slice(0, 300)); });
@@ -56,9 +58,12 @@ try {
       const todos = (await Promise.all(['objetos', 'magicos'].map(async (f) => (await fetch(`/src/data/compendio/${f}.json`)).json()))).flat();
       e.objetos = e.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === p.id && o.tipo === 'pocion'));
       e.objetos.push(...objetos.map((n: string, i: number) => {
-        const [nombre, version = '2014'] = n.split('@'), x = todos.find((y: { nombre: string; version: string }) => y.nombre === nombre && y.version === version);
-        return { ...x.objeto, descripcion: x.descripcion, edicion: version, id: `captura-${i}`, cantidad: 2, propietario: { tipo: 'personaje' as const, id: p.id }, equipadoEn: null };
+        const puesto = n.endsWith('*'), [nombre, version = '2014'] = n.replace('*', '').split('@'), x = todos.find((y: { nombre: string; version: string }) => y.nombre === nombre && y.version === version);
+        return { ...x.objeto, descripcion: x.descripcion, edicion: version, id: `captura-${i}`, cantidad: 2, propietario: { tipo: 'personaje' as const, id: p.id }, equipadoEn: null,
+          ...(puesto ? { sintonizado: true, cantidad: 1 } : {}),
+          ...(puesto && x.objeto.tipo === 'arma' ? { tipoArma: 'cuerpo a cuerpo', dado: '1d8', tipoDano: 'cortante', ranuraEquipo: 'cuerpoACuerpo', equipadoEn: { ranura: 'cuerpoACuerpo', indice: 0 }, ...(x.objeto.dado ? x.objeto : {}) } : puesto ? { funcionaSinEquipar: true } : {}) };
       }));
+      if (e.objetos.some((o) => o.id.startsWith('captura-') && o.equipadoEn)) e.objetos = e.objetos.map((o) => (o.propietario.tipo === 'personaje' && o.propietario.id === p.id && o.equipadoEn?.ranura === 'cuerpoACuerpo' && !o.id.startsWith('captura-') ? { ...o, equipadoEn: null } : o));
     }
     if (clase) {
       const clases = await (await fetch('/src/data/compendio/clases.json')).json();
@@ -156,7 +161,7 @@ try {
   // El Máster lleva en la barra la ficha que elige en el mapa
   if (hay('dm') && hay('tablero')) { await pagina.locator('.mf').nth(opcion('bicho') ? 4 : pj).click({ timeout: 5000 }); await pagina.waitForTimeout(500); }
   if (opcion('usar')) {
-    await pagina.locator(`.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000, clickCount: opcion('objetos') ? 2 : 1 });
+    await pagina.locator(opcion('usar') === 'arma' ? '.bm-casilla.arma' : `.bm [aria-label^="${opcion('usar')}"]`).first().click({ timeout: 5000, clickCount: opcion('objetos') && !opcion('objetos')!.includes('*') ? 2 : 1 });
     await pagina.waitForTimeout(900);
     if (opcion('forma')) { await pagina.locator('.lz button, .lz label', { hasText: opcion('forma')! }).first().click({ timeout: 5000 }); await pagina.waitForTimeout(400); }
     if (opcion('sobre') && !opcion('elige')) {

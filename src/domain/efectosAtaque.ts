@@ -40,7 +40,7 @@ export function validarEfecto(ef: EfectoAtaque): string | null {
   const quien = ef.nombre.trim() || 'Un efecto';
   if (!ef.nombre.trim()) return 'Ponle nombre a cada efecto';
   if (ef.nombre.length > NOMBRE_MAX) return `${quien}: el nombre es demasiado largo`;
-  if (ef.formula?.trim() && ef.tipo !== 'condicion' && !parsearFormula(ef.formula, CASEROS)) return `${quien}: «${ef.formula}» no se entiende como dados`;
+  if (ef.formula?.trim() && ef.tipo !== 'condicion' && !/^\d{1,2}$/.test(ef.formula.trim()) && !parsearFormula(ef.formula, CASEROS)) return `${quien}: «${ef.formula}» no se entiende como dados`;
   if ((ef.tipo === 'dano' || ef.tipo === 'curacion') && !ef.formula?.trim()) return `${quien}: escribe sus dados`;
   if (ef.tipo === 'dano' && ef.critDano?.modo === 'extra' && !parsearFormula(ef.critDano.formula ?? '', CASEROS)) return `${quien}: escribe los dados de su crítico`;
   const s = ef.salvacion;
