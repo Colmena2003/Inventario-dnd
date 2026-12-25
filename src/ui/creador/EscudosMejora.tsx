@@ -39,6 +39,8 @@ export function EscudosMejora({ el, valor = {}, onCambio, propias }: {
   const sumar = (c: Caracteristica) => {
     const n = valor[c] ?? 0;
     if (n >= cabe(c)) return;
+    // Todos los puntos en una (Custom Lineage): pulsar otra los mueve
+    if (el.enUna) { if (cabe(c) >= el.puntos) onCambio({ [c]: el.puntos }); return; }
     if (quedan > 0) { poner(c, n + 1); return; }
     // Con un solo punto que repartir, pulsar otra lo mueve
     if (el.puntos === 1) onCambio({ [c]: 1 });

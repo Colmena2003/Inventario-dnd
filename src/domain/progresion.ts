@@ -84,6 +84,8 @@ export interface Ganancia {
   /** Los rasgos de subclase que tocan: con una recién elegida, todos hasta este nivel. */
   rasgosSubclase: RasgoClase[];
   mejora: boolean;
+  /** [2024] Nivel 19 (Epic Boon): la mejora es «an Epic Boon feat or another feat of your choice for which you qualify». */
+  donEpico?: true;
   elecciones: EleccionGanada[];
   conjuros: GananciaConjuros | null;
   /** [5e] Experto: cuántas competencias se duplican y si pueden ser las herramientas de ladrón. Depende de las competencias ya elegidas. */
@@ -204,8 +206,11 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
     ...variante.menus.map((eleccion) => ({ eleccion, nuevas: 1, deSubclase: false })),
   ];
   const reglasClase = reglasDe(subDeClase(clase));
-  const elecciones = [...ganadas(clase.elecciones, false, nivel - 1), ...ganadas(subclase?.elecciones, true, eligeSubclase ? 0 : nivel - 1), ...deTexto];
-  const esDon = elecciones.some((x) => x.eleccion.tipo.includes('dote:EB'));
+  const todas = [...ganadas(clase.elecciones, false, nivel - 1), ...ganadas(subclase?.elecciones, true, eligeSubclase ? 0 : nivel - 1), ...deTexto];
+  // [2024] Epic Boon: «You gain an Epic Boon feat or another feat of your choice for which you qualify». No es un menú aparte
+  // solo de dones: es la mejora de siempre (subir características o una dote), con los dones épicos entre las dotes
+  const esDon = todas.some((x) => x.eleccion.tipo.includes('dote:EB'));
+  const elecciones = esDon ? todas.filter((x) => !x.eleccion.tipo.includes('dote:EB')) : todas;
   return {
     clase, nivel, primerNivel, pvDado: clase.dadoGolpe, pvFijo: primerNivel ? clase.dadoGolpe : clase.dadoGolpe / 2 + 1,
     // El rasgo de clase con menú va sin las opciones: la elegida va aparte, como su propio rasgo
@@ -218,8 +223,7 @@ export function gananciaDeNivel(clase: EntradaClase, nivel: number, p?: Personaj
       const regla = reglasDe(subclase).find((x) => x.rasgo === r.nombre && x.nivel === r.nivel);
       return regla ? { ...r, descripcion: textoSinOpciones(r.descripcion, regla) || r.descripcion } : r;
     }),
-    // [5.5e] En el nivel 19 la mejora es el don épico, que ya va como elección
-    mejora: delNivel.some((r) => r.mejora) && !esDon,
+    mejora: delNivel.some((r) => r.mejora) || esDon, ...(esDon ? { donEpico: true as const } : {}),
     elecciones,
     conjuros: conjurosDe(clase, nivel, nivelMaxForzado), ...(nivelMaxForzado ? { alCrear: true as const } : {}),
     experto: expertoDe(clase, nivel),

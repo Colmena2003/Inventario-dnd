@@ -44,10 +44,19 @@ const HABILIDADES: Record<string, number> = {
 /** «Two different ability scores of your choice increase by 1»: los dos puntos no caben en la misma. */
 const DOS_DISTINTAS = /^(?:Half-Elf|Human \(Variant\))/;
 
+/** «One ability score of your choice increases by 2» (Custom Lineage, Tasha) y «+2 a CAR o DES» del tiefling del SCAG: los dos puntos van juntos. */
+const EN_UNA = /^(?:Custom Lineage|Tiefling \(Variant;)/;
+const enUna = <T extends ConAumentos>(nombre: string, edicion: string, r: T): T =>
+  edicion === '2014' && r.eleccion?.puntos === 2 && EN_UNA.test(nombre) ? { ...r, eleccion: { ...r.eleccion, enUna: true } } : r;
+
 interface ConAumentos { modificadores: Modificador[]; eleccion?: EleccionCaracteristica; eligeHabilidades?: number }
 
 /** La raza con su aumento y sus competencias, sin los de la raza a la que sustituye. Aplicarla dos veces da lo mismo. */
 export function corregirAumentos<T extends ConAumentos>(nombre: string, edicion: string, raza: T): T {
+  return enUna(nombre, edicion, corregirSinUna(nombre, edicion, raza));
+}
+
+function corregirSinUna<T extends ConAumentos>(nombre: string, edicion: string, raza: T): T {
   const a = ARREGLOS[`${nombre}@${edicion}`], hab = HABILIDADES[`${nombre}@${edicion}`];
   const r = hab ? { ...raza, eligeHabilidades: hab } : raza;
   if (!a) return edicion === '2014' && r.eleccion?.puntos === 2 && DOS_DISTINTAS.test(nombre) ? { ...r, eleccion: { ...r.eleccion, maxCada: 1 } } : r;

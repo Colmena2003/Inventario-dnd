@@ -71,7 +71,7 @@ export function pasosDeNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p: 
   for (const x of g.conjurosRasgo) if (!vaConLosConjuros(x) && x.conjuros?.some((l) => l.conjuros.some((c) => c.elige))) r.push({ id: `rasgo:${x.id}`, tipo: 'rasgo-conjuros', titulo: x.nombre, falta: solo({ conjurosRasgo: [x] }), conjurosRasgo: x });
   for (const x of g.elecciones) if (!x.eleccion.enConjuros) eleccion(x);
   if (g.experto) r.push({ id: 'experto', tipo: 'experto', titulo: 'Pericias', falta: solo({ experto: g.experto }) });
-  if (g.mejora) r.push({ id: 'mejora', tipo: 'mejora', titulo: 'Mejora o dote', falta: solo({ mejora: true }) });
+  if (g.mejora) r.push({ id: 'mejora', tipo: 'mejora', titulo: g.donEpico ? 'Don épico o dote' : 'Mejora o dote', falta: solo({ mejora: true }) });
   if (cambios.some((c) => !esCambioDeConjuro(c))) r.push({ id: 'cambios', tipo: 'cambios', titulo: tituloCambios(cambios), falta: faltaAlCambiar(cat, g, { ...d, cambios: elegidosDe(false) }, p), opcional: true });
   r.push({ id: 'resumen', tipo: 'resumen', titulo: 'Confirmar', falta: [] });
   return r;

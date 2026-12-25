@@ -233,7 +233,8 @@ export function PasoCaracteristicas({ b, cat, cambiar, mostrarDados = true }: Pr
                 <div className="cw-aumento" role="group" aria-label={`Aumento de ${reparto.nombre} en ${n}`} onClick={(e) => e.stopPropagation()}>
                   <span>Aumento</span>
                   {valoresDeReparto(reparto).map((v) => {
-                    const prueba = ponerReparto(reparto, k, v);
+                    // «+2 en una» (Custom Lineage): pulsar otra lo mueve
+                    const prueba = ponerReparto(reparto.enUna && v ? { ...reparto, valor: {} } : reparto, k, v);
                     return <button key={v} type="button" disabled={!prueba} aria-pressed={(reparto.valor[k] ?? 0) === v} title={prueba ? undefined : 'Ya has usado los aumentos permitidos'} onClick={() => prueba && repartir(prueba)}>{v ? `+${v}` : '0'}</button>;
                   })}
                 </div>
