@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { filasPara } from './acceso';
+import { hoja } from './hoja';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES_TIENDAS, esAccionTiendas } from './accionesTiendas';
 import { registrarEnBiblioteca } from './biblioteca';
@@ -154,7 +155,7 @@ describe('Tiendas y trueque (C-7)', () => {
     expect(motivoAccion(e, accion({ tipo: 'responder-trato', tratoId: 'sv1', respuesta: 'aceptar' }, ald, 1))).toMatch(/Máster/);
     e = hacer(e, { tipo: 'responder-trato', tratoId: 'sv1', respuesta: 'aceptar' });
     const al = e.personajes.find((p) => p.id === aldric.id)!;
-    expect(al.pvActual).toBe(al.pvMax);
+    expect(al.pvActual).toBe(hoja(e, al).pvMax.total);
     expect(monedas()).toBe(antes - 1000);
     expect(historialTratos(e)[0]).toMatchObject({ comprado: [], servicio: 'Curación' });
     // Identificar: hay que decir qué; uno ya identificado no vale
@@ -165,6 +166,26 @@ describe('Tiendas y trueque (C-7)', () => {
     expect(e.objetos.find((o) => o.id === misterio.id)!.acceso).toBeUndefined();
     expect(monedas()).toBe(antes - 2500);
     expect(() => hacer(e, { tipo: 'contratar-servicio', tratoId: 'sv3', tiendaId: 't2', personajeId: aldric.id, servicioId: 's-id', pagaCon: 'personaje', objetoId: misterio.id }, ald)).toThrow(/ya está identificado/);
+  });
+
+  it('la curación del templo cura hasta el máximo real de la ficha y no levanta a un muerto', () => {
+    let e = hacer(e0, { tipo: 'guardar-tienda', tiendaId: 't2', datos: { nombre: 'Templo', vendedorId: 'v1', abierta: true, articulos: [], servicios: [{ id: 's-cur', nombre: 'Curación', tipo: 'curacion', precioPo: 10 }] } });
+    // Nerys: 31 PV guardados, pero su ficha (CON de objetos, dotes…) da más; con 40 no puede perder ninguno
+    const real = hoja(e, nerys).pvMax.total;
+    expect(real).toBeGreaterThan(nerys.pvMax);
+    const pv = (x: Estado) => x.personajes.find((p) => p.id === nerys.id)!.pvActual;
+    const conPv = (x: Estado, n: number, muerte?: { exitos: number; fallos: number }) => ({ ...x, personajes: x.personajes.map((p) => (p.id === nerys.id ? { ...p, pvActual: n, muerte } : p)) });
+    const curar = (x: Estado, id: string) => {
+      x = hacer(x, { tipo: 'contratar-servicio', tratoId: id, tiendaId: 't2', personajeId: nerys.id, servicioId: 's-cur', pagaCon: 'personaje' }, ner);
+      return hacer(x, { tipo: 'responder-trato', tratoId: id, respuesta: 'aceptar' });
+    };
+    expect(pv(curar(conPv(e, 40), 'c1'))).toBe(real);
+    expect(pv(curar(conPv(e, 0, { exitos: 0, fallos: 2 }), 'c2'))).toBe(real);
+    // Muerto (3 fallos): ni se contrata ni, si murió después de pedirlo, se cobra al aceptar
+    expect(() => curar(conPv(e, 0, { exitos: 0, fallos: 3 }), 'c3')).toThrow(/ha muerto/);
+    e = hacer(conPv(e, 5), { tipo: 'contratar-servicio', tratoId: 'c4', tiendaId: 't2', personajeId: nerys.id, servicioId: 's-cur', pagaCon: 'personaje' }, ner);
+    const muerta = conPv(e, 0, { exitos: 0, fallos: 3 });
+    expect(() => hacer(muerta, { tipo: 'responder-trato', tratoId: 'c4', respuesta: 'aceptar' })).toThrow(/ha muerto/);
   });
 
   it('rebajas: por categoría, por personaje o de todo, sumadas a la reputación', () => {

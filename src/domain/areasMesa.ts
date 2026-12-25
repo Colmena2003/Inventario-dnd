@@ -226,7 +226,7 @@ export function areasAlEmpezarTurno(e: Estado, actorId: string, regla: ReglaPlan
         if (dueno.id === actorId && !hecho) r.push({ actorId, clave, lanzadorId: actorId, efectoId: ef.id, nombre: ef.nombre, tabla: true });
         continue;
       }
-      if (!ef.area || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin)) continue;
+      if (!ef.area || ef.area.cuando === 'entrar' || (!ef.area.salvacion && !ef.area.dano && !ef.area.fin)) continue;
       const suyas: AreaEnTurno[] = [];
       const poner = (clave: string, s: AreaEnTurno['salvacion'], fin: boolean) => {
         if (turnoDesde === undefined || a.turnoHecho?.[clave] !== turnoDesde) suyas.push({ actorId, clave, lanzadorId: dueno.id, efectoId: ef.id, nombre: ef.nombre, ...(s ? { salvacion: s } : {}), ...(fin ? { fin: true as const } : {}) });

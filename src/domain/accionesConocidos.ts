@@ -13,6 +13,7 @@ import {
   AUTOR_DM, autorDe, CONOCIDOS_MAX, LARGO_NOTAS, limpiarDatosPnj, motivoNombre, NOTAS_MAX, puedeBorrarConocido, veConocido,
   type Conocido, type DatosPnj,
 } from './conocidos';
+import { igualDatos } from './igual';
 import type { Rol } from './roles';
 import { DESHACIBLES_CONOCIDOS, TIPOS_CONOCIDOS, type NombreAccionConocidos } from './tiposConocidos';
 import type { Estado } from './tipos';
@@ -29,7 +30,7 @@ export interface DatosConocido extends DatosPnj {
 export type CuerpoAccionConocidos =
   | { tipo: 'crear-conocido'; conocidoId: string; datos: DatosConocido }
   /** Sustituye todo lo que se sabe (el editor manda la ficha entera); las notas de la party no se tocan. */
-  | { tipo: 'editar-conocido'; conocidoId: string; datos: DatosConocido }
+  | { tipo: 'editar-conocido'; conocidoId: string; datos: DatosConocido; /** Solo estos campos (el editor): no pisa lo que otro cambie mientras */ campos?: (keyof DatosConocido)[] }
   | { tipo: 'borrar-conocido'; conocidoId: string }
   /** Solo el Máster: a quién se enseña (vacío: a toda la party). */
   | { tipo: 'quien-ve-conocido'; conocidoId: string; loVen: string[] }
@@ -88,6 +89,20 @@ function datosDe(d: DatosConocido, esDm: boolean, antes?: Conocido): Omit<Conoci
   return Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)) as ReturnType<typeof datosDe>;
 }
 
+/** Los campos que cambian entre dos versiones de lo que se sabe de alguien: lo que guarda el editor. */
+export function camposConocidoCambiados(antes: DatosConocido, despues: DatosConocido): (keyof DatosConocido)[] {
+  const a0 = antes as unknown as Record<string, unknown>, d0 = despues as unknown as Record<string, unknown>;
+  return [...new Set([...Object.keys(a0), ...Object.keys(d0)])].filter((k) => !igualDatos(a0[k], d0[k])) as (keyof DatosConocido)[];
+}
+
+/** Lo que hay ahora con solo esos campos cambiados: dos que editan a la vez campos distintos no se pisan. */
+function conCamposConocido(x: Conocido, d: DatosConocido, campos: (keyof DatosConocido)[]): DatosConocido {
+  const r: Record<string, unknown> = { ...x };
+  const d0 = d as unknown as Record<string, unknown>;
+  for (const k of campos) { if (d0[k] === undefined) delete r[k]; else r[k] = d0[k]; }
+  return r as unknown as DatosConocido;
+}
+
 /** Aplica la acción al estado. Lanza ErrorAccion si ya no vale. */
 export function reducirConocidos(e: Estado, a: CuerpoAccionConocidos & { id: string; fecha: number; quien: { actor: string; rol: Rol | null } }): Estado {
   const lista = e.conocidos ?? [];
@@ -107,7 +122,7 @@ export function reducirConocidos(e: Estado, a: CuerpoAccionConocidos & { id: str
     }
     case 'editar-conocido':
       return cambiar(a.conocidoId, (x) => {
-        const d = datosDe(a.datos, esDm, x);
+        const d = datosDe(a.campos ? conCamposConocido(x, a.datos, a.campos) : a.datos, esDm, x);
         if (d.origen && lista.some((y) => y.id !== x.id && y.origen === d.origen)) throw new ErrorAccion('Ese PNJ ya está en el registro de la party');
         return { ...d, id: x.id, creada: x.creada, actualizada: x.actualizada, ...(x.creadoPor ? { creadoPor: x.creadoPor } : {}), ...(x.notasParty ? { notasParty: x.notasParty } : {}) };
       });

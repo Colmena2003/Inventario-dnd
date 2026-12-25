@@ -196,9 +196,10 @@ try {
       if (!hay('quieto')) await pagina.mouse.click(en.x, en.y);
       await pagina.waitForTimeout(900);
     }
-    // Botones de lo que se ha abierto, uno tras otro: --clic "Sudario necrótico" (con «|» entre varios; «@Nombre» vuelve a la barra)
+    // Botones de lo que se ha abierto, uno tras otro: --clic "Sudario necrótico" (con «|» entre varios; «@Nombre» vuelve a la barra; «.clase», ese elemento)
     for (const b of (opcion('clic') ?? '').split('|').filter(Boolean)) {
       if (b.startsWith('@')) { await pagina.waitForTimeout(4000); await pagina.locator(`.bm [aria-label^="${b.slice(1)}"]`).first().click({ timeout: 5000 }); }
+      else if (b.startsWith('.')) await pagina.locator(b).last().click({ timeout: 5000 });
       else await pagina.locator('button:visible', { hasText: b }).last().click({ timeout: 5000 });
       await pagina.waitForTimeout(900);
     }

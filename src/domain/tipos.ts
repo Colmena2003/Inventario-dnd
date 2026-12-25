@@ -315,8 +315,8 @@ export interface AreaEnMapa {
   /** Para repetirlo sobre quien esté dentro (al entrar o al empezar su turno): su salvación y su daño. */
   salvacion?: { car: Caracteristica; cd: number };
   dano?: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' };
-  /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024). */
-  cuando?: 'fin';
+  /** Le toca a quien acaba su turno dentro, no a quien lo empieza (Rayo de luna 2024); con «entrar», solo a quien entra (abrojos). */
+  cuando?: 'fin' | 'entrar';
   /** Y además, lo de quien acaba su turno dentro, si es otra cosa (Hambre de Hadar: el ácido). */
   fin?: { salvacion?: { car: Caracteristica; cd: number }; dano: { partes: ParteDano[]; alSuperar?: 'mitad' | 'nada' | 'todo' } };
   /** Con qué espacio se lanzó: lo que deja al repetirse sube con él. */

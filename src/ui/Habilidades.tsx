@@ -8,7 +8,7 @@ import { formulaLanzada, type OpcionLanzamiento } from '../domain/conjuros';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import {
   CARACTERISTICAS_SALV, COSTES, MECANICAS, mecanicaDe, nombreTirada, prepararTiradaHab, siguienteAtaque, textoRecarga,
-  tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
+  camposHabilidadCambiados, tarjetaDe, TIPOS_HABILIDAD, TIPOS_TIRADA, tiradasDe, validarHabilidad, type BonosConjuro,
 } from '../domain/habilidades';
 import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { usa } from '../domain/herramientas';
@@ -348,17 +348,27 @@ export function EditorHabilidad({ p, h, onHecho, vecinos }: { p: Personaje; h?: 
 
   const cerrar = useCerrarSinPerder(b, () => onHecho());
 
-  const guardar = () => {
-    if (preparandoImagen) return;
-    const limpia: HabilidadPj = { ...b, tiradas: (b.mecanica ?? 'texto') === 'texto' ? undefined : b.tiradas ?? [] };
+  // Lo que había al abrirlo, ya preparado como se guarda: lo que no se toque no se manda
+  const [inicial] = useState(b);
+  const preparar = (x: HabilidadPj): HabilidadPj => {
+    const limpia: HabilidadPj = { ...x, tiradas: (x.mecanica ?? 'texto') === 'texto' ? undefined : x.tiradas ?? [] };
     delete limpia.conjuro;
     delete limpia.preparado;
     if (!limpia.modificadores?.length) delete limpia.modificadores;
+    return limpia;
+  };
+
+  const guardar = () => {
+    if (preparandoImagen) return;
+    const limpia = preparar(b);
     const motivo = validarHabilidad(limpia);
     if (motivo) { setError(motivo); return; }
     // Uno nuevo lleva su id desde aquí para poder desplegarlo al crearlo
     const id = b.id || `h-${crypto.randomUUID().slice(0, 8)}`;
-    const m = guardarHabilidad(p.id, { ...limpia, id });
+    // Uno que ya existe guarda solo lo tocado: si el Máster hizo un descanso mientras, los usos no vuelven atrás
+    const campos = h?.id ? camposHabilidadCambiados(preparar(inicial), limpia) : undefined;
+    if (campos && !campos.length) { onHecho(id); return; }
+    const m = guardarHabilidad(p.id, { ...limpia, id }, campos);
     if (m) { setError(m); return; }
     onHecho(id);
   };

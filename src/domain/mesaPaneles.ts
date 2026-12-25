@@ -40,11 +40,11 @@ export const ALTO_BARRA = { borde: 24, casilla: 44, hueco: 4, plegada: 34 } as c
 /** En tableta y móvil (A5.3): una fila más arriba para el token y los botones, y el asa de 44 para el dedo. */
 export const ALTO_BARRA_COMPACTO = { borde: 128, casilla: 44, hueco: 4, plegada: 44 } as const;
 
-/** Lo que ocupa la barra de mano en el borde de abajo; el mapa llega hasta ella. */
-export function altoBarra(p: Paneles, compacto = false, filas = 2): number {
+/** Lo que ocupa la barra de mano en el borde de abajo; el mapa llega hasta ella. `unaFila`: en un móvil apaisado, el token y los botones van al lado de la rejilla. */
+export function altoBarra(p: Paneles, compacto = false, filas = 2, unaFila = false): number {
   const m = compacto ? ALTO_BARRA_COMPACTO : ALTO_BARRA;
   const n = Math.max(1, Math.min(5, Math.round(filas)));
-  return p.barra ? m.borde + n * m.casilla + (n - 1) * m.hueco : m.plegada;
+  return p.barra ? (unaFila ? ALTO_BARRA.borde : m.borde) + n * m.casilla + (n - 1) * m.hueco : m.plegada;
 }
 
 /**

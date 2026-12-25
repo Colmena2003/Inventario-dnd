@@ -18,6 +18,7 @@
 // en cuando la versión (`version_party`), que apenas pesa.
 // Por el mismo canal viajan las tiradas de dados, que no se guardan: solo las ve quien está conectado.
 
+import { esErrorDeRed, SIN_CONEXION, textoError } from './errorRed';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import { aplicarAccion, ErrorAccion, esAccion, probarAccion, type Accion } from '../domain/acciones';
 import type { Propiedad } from '../domain/propiedad';
@@ -178,6 +179,7 @@ export function motivoRechazo(error: ErrorGuardar): string {
   if (error.status === 413 || code.startsWith('54')) return 'La campaña ocupa demasiado para guardarla: prueba a quitar imágenes grandes o vaciar el registro.';
   if (code === '42501') return 'El servidor no deja guardar esta campaña (permiso denegado).';
   if (code.startsWith('23')) return 'El servidor ha rechazado el cambio porque rompe una regla de la campaña.';
+  if (esErrorDeRed(error)) return `No se ha guardado: ${SIN_CONEXION}.`;
   return `El servidor ha rechazado el cambio${error.message ? `: ${error.message}` : ''}.`;
 }
 
@@ -620,7 +622,7 @@ export async function leerMiRol(codigo: string): Promise<MiRol | null> {
  */
 const motivoMiembros = (error: { code?: string; message?: string }) => {
   const propio = ['42501', '23514', 'P0002', '22023'].includes(error.code ?? '') && error.message;
-  if (!propio) return `No se ha podido: ${error.message ?? 'error del servidor'}`;
+  if (!propio) return `No se ha podido: ${error.message ? textoError(error) : 'error del servidor'}`;
   return error.message!.charAt(0).toUpperCase() + error.message!.slice(1);
 };
 

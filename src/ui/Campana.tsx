@@ -8,6 +8,7 @@ import { herramientasDe, mismasHerramientas } from '../domain/herramientas';
 import type { Party } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useEscape } from './Dialogos';
+import { useCerrarSinPerder } from './preguntar';
 import { SelectorHerramientas } from './Herramientas';
 import { UI } from './iconos';
 import { JUEGO } from './iconosJuego';
@@ -117,7 +118,9 @@ export function DialogoDatosCampana({ onCerrar, inicial = 'datos' }: { onCerrar:
   const [datos, setDatos] = useState(() => datosDe(estado.party));
   const [herramientas, setHerramientas] = useState(() => herramientasDe(estado));
   const [error, setError] = useState<string | null>(null);
-  useEscape(onCerrar);
+  // Escape o un clic fuera no tiran lo escrito sin preguntar (como los demás editores)
+  const cerrar = useCerrarSinPerder([datos, herramientas], onCerrar);
+  useEscape(cerrar);
   const esDm = rol?.tipo === 'dm';
   const lienzo = document.querySelector<HTMLElement>('.lienzo');
   if (!lienzo) return null;
@@ -131,7 +134,7 @@ export function DialogoDatosCampana({ onCerrar, inicial = 'datos' }: { onCerrar:
   };
   return createPortal(
     <>
-      <div className="velo" onClick={onCerrar} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="dc-t" className={`panel dialogo camp-dialogo ${pestana === 'herramientas' ? 'herr-dialogo' : ''}`}>
         <Esquinas />
         <header>

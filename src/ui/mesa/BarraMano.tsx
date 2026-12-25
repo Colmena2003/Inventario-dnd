@@ -20,7 +20,7 @@ import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
 import { esRasgoForma, habilidadesDeForma } from '../../domain/formaSalvaje';
 import { mantieneForma } from '../../domain/polimorfar';
 import { sinRasgosPropios } from '../../domain/transformaciones';
-import { consumible, idConsumible } from '../../domain/consumibles';
+import { consumible, idConsumible, usosPorUnidad, usosQueQuedan } from '../../domain/consumibles';
 import { costeDeRasgo } from '../../domain/circulosDruida';
 import { pagaConForma, usosFormaDe } from '../../domain/formasDruida';
 import { agotado, quedanDe, recetaDe } from '../../domain/rasgosAuto';
@@ -455,7 +455,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     id: idObj(o), nombre: o.nombre, agotado: (o.cargasMax != null && (o.cargas ?? o.cargasMax) <= 0) || sinPagar(costes), costes,
     icono: <Imagen src={o.imagenUrl} alt="" draggable={false} siFalla={<IconoObjeto icono={o.icono} size={28} />} />,
     pista: [o.nombre, o.cargasMax != null ? `${o.cargas ?? o.cargasMax}/${o.cargasMax} cargas` : '', o.cantidad > 1 ? `×${o.cantidad}` : '', textoCostes(costes)].filter(Boolean).join(' · '),
-    cuenta: o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
+    cuenta: usosPorUnidad(o) > 1 ? String(usosQueQuedan(o)) : o.cargasMax != null ? String(o.cargas ?? o.cargasMax) : o.cantidad > 1 ? String(o.cantidad) : undefined,
     doble: true,
     accion: (e) => usarObjeto(e, o),
     derecho: (e) => vista.abrir(o.id, e.currentTarget as Element, (cerrar) => (
