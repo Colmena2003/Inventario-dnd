@@ -253,13 +253,10 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     ca = valor(datosArm.caBase, `${armadura.nombre} (${NOMBRE_TIPO_ARMADURA[datosArm.tipo].toLowerCase()})`);
     ca = sumar(ca, tope == null ? 'DES' : `DES (máx. ${conSigno(tope)})`, des);
   } else {
-    // [5e] La defensa sin armadura del monje no admite escudo. En multiclase (bárbaro y monje) solo cuenta una: la mejor
-    const posibles = p.caSinArmadura !== undefined
-      ? [p.caSinArmadura]
-      : [...new Set(todasClases.map((c) => c.sinArmadura ?? null))];
-    const extra = posibles
-      .filter((c): c is NonNullable<typeof c> => c != null && !(c === 'sab' && escudos.length > 0))
-      .sort((a, b) => mod[b] - mod[a])[0] ?? null;
+    // [5e] La defensa sin armadura del monje no admite escudo. En multiclase (bárbaro y monje) solo cuenta la de la primera
+    // clase: «If you already have the Unarmored Defense feature, you can't gain it again from another class» (PHB, Multiclassing)
+    const primera = p.caSinArmadura !== undefined ? p.caSinArmadura : todasClases.find((c) => c.sinArmadura)?.sinArmadura ?? null;
+    const extra = primera && !(primera === 'sab' && escudos.length > 0) ? primera : null;
     if (forma) {
       ca = valor(forma.ficha.ca ?? 10 + mod.des, forma.ficha.caNota ? `${bestia} (${forma.ficha.caNota})` : bestia);
       // [2024] Círculo de la Luna: «your AC equals 13 plus your Wisdom modifier if that total is higher»
