@@ -203,7 +203,7 @@ function ReglasPartida() {
       <SelectorEdicion valor={ed} onCambio={(v) => cambiarEdicion(v)} deshabilitado={!esDm} etiqueta="Edición de las reglas" />
       <p>
         Jugáis con <b>{nombreEdicion(ed)}</b>. Cambia cómo funcionan el agotamiento y las condiciones en las fichas,
-        y es la edición que proponen los buscadores (biblioteca, bestiario y, más adelante, el compendio).
+        y es la edición que proponen los buscadores (biblioteca, bestiario y compendio).
       </p>
       <ul>
         <li><b>Agotamiento:</b> {ed === '2014' ? 'seis niveles con efectos que se acumulan (desventajas, velocidad a la mitad, PV a la mitad…).' : '−2 por nivel a todas las pruebas d20 y −5 pies de velocidad por nivel.'}</li>
