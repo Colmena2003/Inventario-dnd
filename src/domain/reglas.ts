@@ -135,7 +135,7 @@ export type EstadoSaciedad = {
 };
 
 const NIVELES: { texto: string; color: string }[] = [
-  { texto: 'Desfallecido', color: '#b8322d' },
+  { texto: 'Desfallecido', color: '#d8443d' },
   { texto: 'Famélico', color: '#e0534d' },
   { texto: 'Muy hambriento', color: '#e06a3a' },
   { texto: 'Hambriento', color: '#e0883a' },

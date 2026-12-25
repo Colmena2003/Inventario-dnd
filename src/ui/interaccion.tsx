@@ -24,6 +24,7 @@ import { useBolsas } from './bolsasCtx';
 import { bajoRaton, Contador } from './Contador';
 import { CANDADO, type InfoBolsa, Ranura } from './piezas';
 import { useTooltip } from './Tooltip';
+import { esFlecha, irACasilla } from './flechasCasillas';
 
 /** Espera para distinguir un clic (abre la ficha) del primero de un doble clic. */
 const ESPERA_DOBLE = 230;
@@ -215,18 +216,28 @@ export function useInteraccion(busqueda: string, onDoble?: (o: Objeto) => void, 
     };
   };
 
+  const tocar = (o: Objeto) => (alTocar ? alTocar(o) : o.contenedor ? bolsas.alternar(o.id) : detalle.verObjeto(o));
+
   return {
     arrastre,
     info,
     props: (o: Objeto) => ({
+      // Con el teclado: Intro o espacio hacen lo del clic, las flechas van a la casilla de al lado y la tecla de menú abre el suyo
+      tabIndex: 0,
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey || !e.currentTarget.matches(':focus-visible')) return;
+        if (e.key === 'Enter' || e.key === ' ') { ocultar(); tocar(o); } else if (esFlecha(e.key)) irACasilla(e.currentTarget, e.key); else return;
+        e.preventDefault(); e.stopPropagation();
+      },
+      onFocus: (e: React.FocusEvent) => { if (!e.currentTarget.matches(':focus-visible')) return; bajoRaton.id = o.id; bajoRaton.el = e.currentTarget; mostrar(o, e.currentTarget); },
+      onBlur: () => { if (bajoRaton.id === o.id) { bajoRaton.id = null; bajoRaton.el = null; } salir(); },
       onPointerDown: (e: React.PointerEvent) => {
         ocultar();
         if (e.button === 0 && (e.ctrlKey || e.metaKey)) { e.preventDefault(); rapido(o); return; }
-        const tocar = () => (alTocar ? alTocar(o) : o.contenedor ? bolsas.alternar(o.id) : detalle.verObjeto(o));
         empezar(e, o, () => {
           window.clearTimeout(espera.current);
-          if (onDoble) espera.current = window.setTimeout(tocar, ESPERA_DOBLE);
-          else tocar();
+          if (onDoble) espera.current = window.setTimeout(() => tocar(o), ESPERA_DOBLE);
+          else tocar(o);
         });
       },
       onPointerEnter: (e: React.PointerEvent) => { bajoRaton.id = o.id; bajoRaton.el = e.currentTarget; if (!arrastre) mostrar(o, e.currentTarget); },
@@ -277,6 +288,9 @@ export function RejillaObjetos({ objetos, dueno, dentroDe, minimo, porFila, busq
   const base = dentroDe ? `bolsa:${dentroDe}` : claveDe(dueno);
   const lista = porCelda ? rejilla(objetos, minimo, porFila) : celdas(objetos, minimo, porFila);
 
+  // El tabulador para una vez en cada rejilla; dentro se va con las flechas
+  const primera = lista.findIndex(Boolean);
+
   let destacada = -1;
   const objetivo = arrastre?.objetivo;
   if (arrastre && objetivo && baseDe(objetivo.clave) === base) {
@@ -304,7 +318,7 @@ export function RejillaObjetos({ objetos, dueno, dentroDe, minimo, porFila, busq
         const m = meter
           ? (objetivo?.clave === drop ? (validar(arrastre!.objeto.id, { propietario: o.propietario, dentroDe: o.id }).ok ? 'drop-ok' : 'drop-no') : 'meter')
           : i === destacada ? marca : '';
-        return <Ranura key={o.id} role="listitem" data-drop={drop} objeto={o} bolsa={info(o)} extra={`${clase(o)} ${m}`} {...props(o)} />;
+        return <Ranura key={o.id} role="listitem" data-drop={drop} objeto={o} bolsa={info(o)} extra={`${clase(o)} ${m}`} {...props(o)} tabIndex={i === primera ? 0 : -1} />;
       })}
     </div>
   );
@@ -338,7 +352,7 @@ export function RanuraEquipo({ p, ranura, indice, fantasma, etiqueta, busqueda, 
       marca = compatible && validar(arrastre.objeto.id, { propietario: { tipo: 'personaje', id: p.id }, equipar: { ranura, indice } }).ok ? 'drop-ok' : 'drop-no';
     } else if (!compatible) marca = 'no';
   }
-  if (o) return <Ranura data-drop={k} objeto={o} bolsa={info(o)} extra={`${extra} ${clase(o)} ${marca}`} {...props(o)} />;
+  if (o) return <Ranura role="button" data-drop={k} objeto={o} bolsa={info(o)} extra={`${extra} ${clase(o)} ${marca}`} {...props(o)} />;
   return <Ranura data-drop={k} fantasma={fantasma} etiqueta={`${etiqueta ?? nombreRanura(ranura)}: vacío`} extra={`${extra} ${marca}`} />;
 }
 
