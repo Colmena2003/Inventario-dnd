@@ -36,7 +36,7 @@ import type {
   Caracteristica, Estado, Habilidad, HabilidadCriatura, Movimiento5e, Objeto, ObjetivoMod, Personaje, Tamano,
 } from './tipos';
 import { norm, sinAcentos } from './texto';
-import { estilosDe, NOMBRE_ESTILO } from './estilosCombate';
+import { estilosDe, NOMBRE_ESTILO, rasgosTiroConArco } from './estilosCombate';
 import { fuerzaIndomable, modsPasivasNivel } from './pasivasNivel';
 import { tieneMejora } from './elegirRaza';
 import { armaduraMedia, concentracionDeConjuracion, critPerforante, dosArmasCualesquiera, esCimitarraDoble, modsEnsangrentado, doteDe, modsPasivasDote, precisionElfica } from './pasivasDote';
@@ -732,7 +732,12 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     bono = sumar(bono, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     bono = sumar(bono, o.nombre, o.bonoAtaque ?? 0);
   }
-  bono = aplicar(bono, h.mods, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !distancia ? ['ataque:cac:fue' as const] : [])]);
+  // [5e] Un arma a distancia (con munición, o el dardo) no es lo mismo que un ataque a distancia: la jabalina, el hacha de mano o
+  // la daga lanzadas atacan a distancia, pero siguen siendo armas cuerpo a cuerpo (sin Tiro con arco ni Ataque furtivo si no son sutiles)
+  const armaADistancia = armaDist || (distancia && armaDeObjeto(o) === 'dart');
+  const arco = distancia && !armaADistancia ? rasgosTiroConArco(h.p) : null;
+  const modsAtaque = arco?.size ? h.mods.filter((x) => !(x.objetivo === 'ataque:dist' && x.objetoId && arco.has(x.objetoId))) : h.mods;
+  bono = aplicar(bono, modsAtaque, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !distancia ? ['ataque:cac:fue' as const] : [])]);
   if (props.has('pesada')) {
     // [5e] 2014: desventaja a las criaturas Pequeñas; 2024: FUE < 13 (cuerpo a cuerpo) o DES < 13 (a distancia)
     if (h.edicion === '2024') {
@@ -779,7 +784,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const gigante = lanzada && car === 'fue' ? lanzamientoGigante(h.p, h.edicion) : null;
   if (gigante) danoMod = sumar(danoMod, gigante.origen, gigante.valor);
   // Los interruptores de la barra: Great Weapon Master y Sharpshooter (pasivas.ts)
-  const aDistancia = armaDist || (distancia && armaDeObjeto(o) === 'dart');
+  const aDistancia = armaADistancia;
   for (const x of ajustesPasivas(h.p, h.edicion, { pesada: props.has('pesada'), distancia, aDistancia, competente }, h.competencia.total)) {
     if (x.ataque) bono = sumar(bono, x.origen, x.ataque);
     danoMod = sumar(danoMod, x.origen, x.dano);
@@ -793,11 +798,11 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     ...(distancia ? [] : danoExtraCac(h.p)),
     // Colossus Slayer: contra quien ya haya perdido PV, una vez por turno (la tarjeta solo lo ofrece entonces)
     ...(colosos ? [{ dado: '1d8', ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_COLOSOS, origen: 'Colossus Slayer' }] : []),
-    // Ataque furtivo: con un arma sutil o a distancia, a elegir al tirar (la tarjeta lo ofrece si se cumple)
-    ...(furtivo && (distancia || props.has('sutil')) ? [{ dado: furtivo.dado, ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_FURTIVO, origen: furtivo.origen }] : []),
+    // Ataque furtivo: «a finesse or a ranged weapon», a elegir al tirar (la tarjeta lo ofrece si se cumple)
+    ...(furtivo && (armaADistancia || props.has('sutil')) ? [{ dado: furtivo.dado, ...(o.tipoDano ? { tipo: o.tipoDano } : {}), condicion: CONDICION_FURTIVO, origen: furtivo.origen }] : []),
   ];
 
-  extras.push(...deRasgo(h, { con: 'arma', distancia, car, dado, pacto, furtivo: !!furtivo && (distancia || props.has('sutil')) }));
+  extras.push(...deRasgo(h, { con: 'arma', distancia, car, dado, pacto, furtivo: !!furtivo && (armaADistancia || props.has('sutil')) }));
 
   const critico = Math.max(CRITICO_MIN, (magia ? o.critico ?? 20 : 20) - rebajaCritico(h));
   if (!magia && o.requiereSintonizacion) notas.push('Sin sintonizar: no suma sus bonos mágicos');
