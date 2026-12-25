@@ -36,6 +36,7 @@ import {
 import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
+import { gastarRepresalia, represaliasContra } from './devolverGolpe';
 import { golpeADoble, romperDobles } from './dobles';
 import { usarInvisible } from './invisibles';
 import { defensaMultiple } from './opcionesMapa';
@@ -229,6 +230,8 @@ export interface PlanAtaqueCriatura {
   con?: string;
   /** Cuántos dobles de Mirror Image ha roto a cada uno (dobles.ts). */
   dobles?: Record<string, number>;
+  /** Los efectos que han devuelto el golpe y solo pueden una vez por turno (devolverGolpe.ts). */
+  devueltos?: { actorId: string; efectoId: string }[];
 }
 
 /** La acción de una legendaria hecha con otra de su ficha (`con`, su id). */
@@ -459,13 +462,14 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         det.devuelto = (det.devuelto ?? 0) + aj.dano;
         res(i.id).cambios.push(`${x.nombre} de ${nombreDe(e, id)}: ${aj.dano} de daño ${x.tipo}`);
       }
-      const io = instancia(e, id);
-      const devuelve = d.cac && suma > 0 && io ? disparosDe(plantillaDe(e, io), 'al-recibir-dano').filter((x) => x.formula && !x.cura) : [];
+      // Y lo que quema a quien le golpea: su cuerpo o un conjuro (devolverGolpe.ts)
+      const devuelve = represaliasContra(e, i.id, id, { cac: d.cac }).filter((x) => !x.gasta || !plan.devueltos?.some((y) => y.efectoId === x.gasta!.efectoId));
       for (const x of devuelve) {
-        const t = tirarFormula(io!, x.formula!, `${x.nombre} · contra ${i.nombre}`, generar);
+        const t = tirarFormula(i, x.dados, `${x.nombre} · contra ${i.nombre}`, generar);
         if (!t) continue;
         plan.dados.push(t);
-        const tipo = x.tipo ? tipoDano(x.tipo) : undefined;
+        const tipo = x.tipo;
+        if (x.gasta) (plan.devueltos ??= []).push(x.gasta);
         plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${x.nombre} → ${i.nombre}`, tirada: t });
         const aj = ajustarDano(yo, Math.max(0, total(t)), tipo, true);
         sumarDano(i.id, aj.dano);
@@ -579,7 +583,7 @@ function natural(t: Tirada): number | null {
 const restaAQuienAtaca = (a: { efectos: EfectoTemporal[] }): ModActivo[] =>
   a.efectos.flatMap((ef) => (ef.modificadores.some((m) => /^Quien te ataque resta 1d4/.test(m.texto ?? '')) ? [{ objetivo: 'ataque' as const, dado: '-1d4', origen: ef.nombre, objetoId: ef.id }] : []));
 
-const sinDobles = (e: Estado, plan: PlanAtaqueCriatura) => Object.entries(plan.dobles ?? {}).reduce((r, [id, n]) => romperDobles(r, id, n), e);
+const sinDobles = (e: Estado, plan: PlanAtaqueCriatura) => (plan.devueltos ?? []).reduce(gastarRepresalia, Object.entries(plan.dobles ?? {}).reduce((r, [id, n]) => romperDobles(r, id, n), e));
 
 /** Lo que era para «su siguiente ataque» o «el siguiente contra él» se gasta con este (trasGolpe.ts). */
 const alAtacar = (e: Estado, id: string, entrada: EntradaRegistro): Estado => {

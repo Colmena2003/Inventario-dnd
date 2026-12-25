@@ -8,6 +8,7 @@ import { actorDe } from './actor';
 import { condicionDe, defCondicion } from './condiciones';
 import { criticoDe } from './dados';
 import { resolucionDe } from './efectosAtaque';
+import { gastarRepresalia } from './devolverGolpe';
 import { dejaElGolpe } from './golpesDeClase';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
@@ -30,6 +31,10 @@ export interface AlImpactar {
   /** Empuja a quien falla la salvación (Castigo atronador). */
   empuje?: Empuje;
   salva?: { car: Caracteristica; cd: number; falla: Consecuencia };
+  /** No es para el objetivo: es lo que recibe quien ataca por haberle dado (devolverGolpe.ts). */
+  alAtacante?: true;
+  /** El efecto que devuelve el golpe una vez por turno. */
+  gasta?: { actorId: string; efectoId: string };
 }
 
 /** Un efecto que aún no es de nadie, con el id de quien lo recibe (dos objetivos de un mismo lanzamiento no lo comparten). */
@@ -49,9 +54,15 @@ export function aplicarAlImpactar(e: Estado, ataqueId: string | undefined, fecha
   if (!a || lista.some((y) => y.id === entradaId)) return e;
   if (!resolucionDe(lista, x.id, criticoDe(x.tirada))?.impacta) return e;
   let r = e;
-  const cambios: string[] = [];
+  const cambios: string[] = [], vuelve: string[] = [];
   let pendiente: ResultadoObjetivo['pendiente'];
   for (const y of x.alImpactar) {
+    if (y.alAtacante) {
+      if (!x.quien || !y.consecuencia) continue;
+      r = aplicarConsecuencia(y.gasta ? gastarRepresalia(r, y.gasta) : r, x.quien, y.consecuencia);
+      vuelve.push(...(y.consecuencia.cambios ?? []));
+      continue;
+    }
     if (y.consecuencia) {
       r = aplicarConsecuencia(r, id, consecuenciaPara(y.consecuencia, id));
       cambios.push(...(y.consecuencia.cambios ?? []));
@@ -63,7 +74,10 @@ export function aplicarAlImpactar(e: Estado, ataqueId: string | undefined, fecha
     id: entradaId, fecha, autor: x.autor, ...(x.quien ? { quien: x.quien } : {}), tipo: 'lanzamiento',
     lanzamiento: {
       habilidadId: x.id, nombre: [...new Set(x.alImpactar.map((z) => z.nombre))].join(' · '), ...(y.iconoUrl ? { iconoUrl: y.iconoUrl } : {}), tipo: 'control', nivel: 0, nivelEspacio: 0, repeticion: true, tiradas: [],
-      objetivos: [{ personajeId: id, nombre: a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre, cambios, ...(pendiente ? { pendiente } : {}) }],
+      objetivos: [
+        ...(cambios.length || pendiente || !vuelve.length ? [{ personajeId: id, nombre: a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre, cambios, ...(pendiente ? { pendiente } : {}) }] : []),
+        ...(vuelve.length ? [{ personajeId: x.quien!, nombre: primerNombre(actorDe(e, x.quien!)!.nombre), cambios: vuelve }] : []),
+      ],
       ...(y.empuje && pendiente ? { empujeAlFallar: y.empuje } : {}), ...(pendiente ? { salvacion: { car: pendiente.tipo === 'salvacion' ? pendiente.car : 'con', ...(pendiente.tipo === 'salvacion' ? { cd: pendiente.cd } : {}) } } : {}),
     },
   };

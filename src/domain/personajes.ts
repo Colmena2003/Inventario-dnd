@@ -124,7 +124,7 @@ export function cambiarPv(e: Estado, id: string, delta: number, opciones: { resu
   const despues = resto < 0 ? Math.max(0, p.pvActual + resto) : Math.max(p.pvActual, Math.min(max, p.pvActual + resto));
   return {
     antes: p.pvActual, despues, tempAntes, temp,
-    estado: { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, pvActual: despues, pvTemporales: temp || undefined } : x)) },
+    estado: { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, pvActual: despues, pvTemporales: temp || undefined, ...(tempAntes && !temp && x.efectos?.some((ef) => ef.devuelve?.conPvTemp) ? { efectos: x.efectos.filter((ef) => !ef.devuelve?.conPvTemp) } : {}) } : x)) },
   };
 }
 

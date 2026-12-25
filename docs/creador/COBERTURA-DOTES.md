@@ -58,7 +58,7 @@
 | **Fey Teleportation** | XGE | Elf (high) | característica |  |  | competencias o idiomas; conjuros en la ficha | Completa |  |
 | **Fey Touched** | TCE |  | característica, conjuros |  |  | conjuros en la ficha | Completa |  |
 | **Fighting Initiate** | TCE | Competencia con armas marciales | tu estilo de combate |  |  |  | Completa |  |
-| **Flames of Phlegethos** | XGE | Tiefling | característica |  | Envolverte en llamas, Quemar a quien te golpea | `efectosDotes` `pasivasDote` | Completa |  |
+| **Flames of Phlegethos** | XGE | Tiefling | característica |  | Envolverte en llamas | `efectosDotes` `pasivasDote` | Completa |  |
 | **Fury of the Frost Giant** | BGG | Nivel 4, Dote Strike of the Giants (Frost Strike) | característica | 3 a 6, descanso largo | Fury of the Frost Giant | resistencia; `contraataque` | Completa |  |
 | **Gift of the Chromatic Dragon** | FTD |  |  | 3 a 6, descanso largo | Arma de ácido, Arma de frío, Arma de fuego, Arma de relámpago, Arma de veneno | `efectosDotes` `proteger` | Completa |  |
 | **Gift of the Gem Dragon** | FTD |  | característica | 3 a 6, descanso largo | Gift of the Gem Dragon | `contraataque` | Completa |  |
@@ -291,7 +291,7 @@
 | **Second Skin** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento |  | Se da el detonante, La he fallado, Sin usos: aturdido | conjuros en la ficha; `efectosDotes` | Parcial | La he fallado: lanza Alter Self de esta dote; si ya no te queda, pulsa «Sin usos» |
 | **Sentinel** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  |  | `contraataque` `efectosDotes` `pasivasRaza` | Completa |  |
 | **Shadow-Touched** | XPHB, General | Nivel 4 | característica, conjuros |  |  | conjuros en la ficha | Completa |  |
-| **Shadowmoor Hexer** | LFL, Origen |  | característica de lanzamiento |  | Shadowmoor Hexer | conjuros en la ficha; `efectosDotes` | Completa |  |
+| **Shadowmoor Hexer** | LFL, Origen |  | característica de lanzamiento |  | Shadowmoor Hexer | conjuros en la ficha; `devolverGolpe` `efectosDotes` | Completa |  |
 | **Sharp Eye** | RHW, Origen |  |  | 3 a 6, descanso largo | Sharp Eye | `efectosDotes` `respuestasRasgo` | Completa |  |
 | **Sharpshooter** | XPHB, General | Nivel 4, DES 13 |  |  |  | car:des; `pasivas` | Completa |  |
 | **Shield Master** | XPHB, General | Nivel 4, Competencia con escudos |  |  | Golpe de escudo: derribar, Golpe de escudo: empujar, Interponer el escudo | car:fue; `efectosDotes` | Completa |  |

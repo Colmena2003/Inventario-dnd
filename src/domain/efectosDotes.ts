@@ -514,7 +514,7 @@ export const REGLAS_DOTES: Regla[] = [
     nombre: /^cold caster$/, usos: SIN_USOS,
     pon: ({ p }) => ({ ...marca('Una vez por turno, al herir con frío en un ataque: −1d4 a su próxima salvación hasta el final de tu próximo turno', efecto('Congelación', hastaTurno('fin', p.id), [nota('Solo la próxima salvación: quítaselo después')], { lanzadorId: p.id })), dados: '1d4', tipoDados: 'otra', etiqueta: 'Menos en su próxima salvación', resta: 'salv:todas', sinAccion: true, unaVez: 'turno' }),
   },
-  { nombre: /^shadowmoor hexer$/, usos: SIN_USOS, pon: ({ pb }) => ({ ...golpe(`Cuando te golpea quien has maldecido con Hex: ${pb} de daño psíquico (una vez por turno)`, String(pb), 'psíquico'), sinAccion: true, unaVez: 'turno' }) },
+  { nombre: /^shadowmoor hexer$/, usos: SIN_USOS, pon: ({ pb }) => ({ ...golpe(`Va solo: cuando te golpea quien has maldecido con Hex, ${pb} de daño psíquico (una vez por turno). El botón, por si el golpe se llevó a mano`, String(pb), 'psíquico'), sinAccion: true, unaVez: 'turno' }) },
   {
     nombre: /^poisoner$/,
     usos: ({ pb }) => ({ max: pb, recarga: 'Manual' }),
@@ -570,7 +570,6 @@ export const REGLAS_DOTES: Regla[] = [
     nombre: /^flames of phlegethos$/, usos: SIN_USOS,
     pon: () => [
       { ...estado('Llamas de Phlegethos', 'Al lanzar un conjuro de fuego: te envuelven llamas hasta el final de tu próximo turno', hastaTurno('fin'), [nota('Quien te golpee cuerpo a cuerpo a 5 pies recibe 1d4 de fuego'), nota('Luz brillante a 30 pies y tenue a 60')]), id: 'llamas', texto: 'Envolverte en llamas', sinAccion: true },
-      { ...golpe('A quien te golpea cuerpo a cuerpo con las llamas encendidas: 1d4 de fuego', '1d4', 'fuego'), id: 'quema', texto: 'Quemar a quien te golpea', sinAccion: true },
     ],
   },
   { nombre: /^elemental familiar$/, pon: (x) => ({ lema: 'Tu familiar, a 120 pies o menos, estalla con su reacción: los que estén a 5 pies de él salvan DES o reciben 2d4 de su energía y, si son Medianos o menores, caen', objetivos: 'enemigo', varias: true, dados: '2d4', tipoDados: 'dano', etiqueta: resistenciasDeFamiliar((x.p.habilidades ?? []).filter((h) => norm(h.nombre) === 'elemental familiar'))[0] ?? 'del familiar', salvacion: { car: 'des', cd: x.hj().conjuros?.cd.total ?? 8 + x.pb + mejorMental(x), exito: 'no le afecta' }, condicion: 'Derribado', recurso: 'adicional' }) },

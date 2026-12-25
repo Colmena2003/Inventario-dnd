@@ -946,6 +946,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       const cada = c.efecto.pvTemporales?.cadaTurno && plan.temporales.find((x) => x.personajeId === id)?.n;
       if (cada) efecto.porTurno = { momento: 'inicio', formula: String(cada), temporales: true };
       if (regla?.lleva?.acabaAl) efecto.acabaAl = regla.lleva.acabaAl;
+      if (regla?.devuelve) efecto.devuelve = regla.devuelve({ nivel, ...(el.elegido ? { elegido: el.elegido } : {}) });
       if (regla?.lleva?.condiciones) (plan.condiciones ??= []).push({ actorId: id, condiciones: regla.lleva.condiciones });
       plan.efectos.push({ personajeId: id, efecto, ...(c.efecto.subePvActual ? { subePv: true } : {}) });
       const q = e.personajes.find((x) => x.id === id);
