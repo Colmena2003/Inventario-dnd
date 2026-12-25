@@ -75,7 +75,7 @@ export interface Borrador {
   trasfondoId?: string;
   trasfondo?: Eleccion;
   /** [5.5e] La dote de origen que da el trasfondo, si pide repartir algo (o los conjuros que da). */
-  doteOrigen?: Eleccion;
+  doteOrigen?: Eleccion & { /** La dote, si el trasfondo la deja elegir (`dotesDeTrasfondo`). */ doteId?: string };
   /** La dote que da la raza (humano variante; humano de 2024, de origen), con lo que pida elegir. */
   doteRaza?: EleccionDote;
   /** [2014] Las habilidades elegidas en lugar de las que la raza y el trasfondo dan dos veces (`repetidasDeOrigen`). */
@@ -183,10 +183,23 @@ export function elegidoDe(b: Borrador, cat: Catalogo): Elegido {
   const raza = razaConVariante(cat.razas.find((r) => r.id === b.razaId), b.raza?.deRaza);
   const doteRaza = raza?.dote ? dotesDeRaza(cat, raza).find((d) => d.id === b.doteRaza?.doteId) : undefined;
   return {
-    clase, trasfondo, raza, dote: cat.dotes.find((d) => !!trasfondo?.dote?.id && d.id === trasfondo.dote.id), ...(doteRaza ? { doteRaza } : {}),
+    clase, trasfondo, raza, dote: doteDeTrasfondo(cat, trasfondo, b.doteOrigen?.doteId), ...(doteRaza ? { doteRaza } : {}),
     ganancia: clase && gananciaDeNivel(clase, 1, undefined, decisionesDe(b, 1).subclaseId),
   };
 }
+
+/**
+ * [5.5e] Las dotes entre las que elige un trasfondo que no da una fija: «Feat: A Dark Gift feat of your choice» (Mist Wanderer) o
+ * «Survivor or a Dark Gift feat of your choice» (Haunted One). La que nombra, la primera. Vacía si no se elige.
+ */
+export function dotesDeTrasfondo(cat: Pick<Catalogo, 'dotes'>, t: EntradaTrasfondo | undefined): EntradaDote[] {
+  if (!t || !/Feat: [^\n]*Dark Gift feat of your choice/.test(t.descripcion)) return [];
+  return [...cat.dotes.filter((d) => d.id === t.dote?.id), ...cat.dotes.filter((d) => d.tipoDote === 'Don oscuro').sort((a, c) => a.nombre.localeCompare(c.nombre, 'en'))];
+}
+
+/** La dote de un trasfondo: la elegida, si deja elegir, o la que nombra. */
+export const doteDeTrasfondo = (cat: Pick<Catalogo, 'dotes'>, t: EntradaTrasfondo | undefined, elegida?: string): EntradaDote | undefined =>
+  dotesDeTrasfondo(cat, t).find((d) => d.id === elegida) ?? cat.dotes.find((d) => !!t?.dote?.id && d.id === t.dote.id);
 
 /** Las dotes entre las que elige una raza que da una: las de origen en 2024; en 2014, cualquiera menos la mejora de característica. */
 export function dotesDeRaza(cat: Catalogo, raza: EntradaRaza | undefined): EntradaDote[] {
@@ -471,6 +484,7 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
     if (m) r.origen.push(`${el.trasfondo.nombre}: ${m}`);
     const d = el.dote && (motivo(() => rasgoDeEntrada(el.dote!, 'x', b.doteOrigen)) ?? motivoNotas(el.dote, b.doteOrigen));
     if (d) r.origen.push(`${el.dote!.nombre}: ${d}`);
+    if (!el.dote && dotesDeTrasfondo(cat, el.trasfondo).length) r.origen.push(`${el.trasfondo.nombre}: elige un don oscuro`);
     const sust = motivoSustitutas(b, el);
     if (sust) r.origen.push(`${el.trasfondo.nombre}: ${sust}`);
   }

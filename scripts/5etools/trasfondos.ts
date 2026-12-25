@@ -12,7 +12,7 @@ import { slug } from './conjuros';
 import { HABILIDAD_INGLES } from './dotes';
 import { aTexto, limpiar } from './texto';
 
-const cap = (s: string) => s.replace(/(^|[\s(-])\p{L}/gu, (m) => m.toUpperCase());
+const cap = (s: string) => s.replace(/(^|[\s(-])\p{L}/gu, (m) => m.toUpperCase()).replace(/ (?:Of|The)\b/g, (m) => m.toLowerCase());
 
 const IDIOMA_ES: Record<string, string> = { anyStandard: 'estándar a elegir', any: 'cualquiera a elegir', anyExotic: 'exótico a elegir' };
 const HERRAMIENTA_ES: Record<string, string> = {
@@ -57,10 +57,13 @@ export function trasfondoDe5e(x: Con, ctx: CtxTrasfondo): EntradaTrasfondo {
   const herramientas = listaDe(x.toolProficiencies, HERRAMIENTA_ES);
   const idiomas = listaDe(x.languageProficiencies, IDIOMA_ES);
   const caracteristicas = caracteristicasDe(x);
-  const claveDote = Object.keys(((x.feats as Record<string, boolean>[] | undefined) ?? [])[0] ?? {})[0];
+  // Genie Touched no trae `feats`: la dote se lee de su texto («Feat: Magic Initiate (Wizard)»)
+  const enTexto = x.edicion === '2024' ? /Feat: ([\w' ]+?)(?: \((\w+)\))?$/m.exec(aTexto(x.entries as never)) : null;
+  const claveDote = Object.keys(((x.feats as Record<string, boolean>[] | undefined) ?? [])[0] ?? {})[0]
+    ?? (enTexto ? enTexto.slice(1, 3).filter(Boolean).join('; ').toLowerCase() : undefined);
   // «magic initiate; cleric|xphb» → «Magic Initiate (Cleric)»
   const [base, variante] = (claveDote?.split('|')[0] ?? '').split(';').map((s) => s.trim());
-  const dote = claveDote === 'anyFromCategory' ? { nombre: 'Una dote de origen a elegir' } : claveDote ? { nombre: cap(base) + (variante ? ` (${cap(variante)})` : ''), ...(ctx.dote(base, x.edicion) ? { id: ctx.dote(base, x.edicion) } : {}) } : undefined;
+  const dote = claveDote === 'anyFromCategory' ? { nombre: 'Un don oscuro a elegir' } : claveDote ? { nombre: cap(base) + (variante ? ` (${cap(variante)})` : ''), ...(ctx.dote(base, x.edicion) ? { id: ctx.dote(base, x.edicion) } : {}) } : undefined;
   const modificadores: Modificador[] = fijas.map((h) => ({ objetivo: 'compHab', texto: h }));
   const otraFuente = ['PHB', 'XPHB'].includes(x.source) ? '' : `-${x.source.toLowerCase()}`;
   return {

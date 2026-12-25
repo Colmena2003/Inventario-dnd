@@ -5,12 +5,12 @@
 
 import type { Ambientacion, ClaseCasera, RasgoCasero } from './tiposCasero';
 import type { Alcance } from './alcances';
-import type { Automatizacion } from './compendioEfectos';
+import { CAR_INGLES, type Automatizacion } from './compendioEfectos';
 import type { MecanicaRasgo, ResistenciaVariable } from './tipos';
 import { principalesDe } from './multiclase';
 import type { ConjurosOtorgados, EleccionConjuros } from './conjurosOtorgados';
 import { registrarEnBiblioteca } from './biblioteca';
-import { ABREV_CAR, CONDICIONES, datosClase, HABILIDAD_INGLES, NOMBRE_HAB, PROPIEDADES } from './catalogo';
+import { ABREV_CAR, CONDICIONES, datosClase, HABILIDAD_INGLES, HABILIDADES, NOMBRE_HAB, PROPIEDADES } from './catalogo';
 import { conExpertoSiYa } from './decisiones';
 import { EDICIONES, type Edicion } from './ediciones';
 import { tipoAccion } from './habilidades';
@@ -131,7 +131,7 @@ export interface EntradaDote extends BaseEntrada {
   categoria: 'dote';
   /** Lo que hay que cumplir para cogerla: «DES 13». */
   prerrequisito?: string;
-  /** Categoría de 2024: «Origen», «General», «Estilo de combate», «Don épico» (o «Dracomarca»). */
+  /** Categoría de 2024: «Origen», «General», «Estilo de combate», «Don épico» (o «Dracomarca», o «Don oscuro», los Dark Gifts de Ravenloft). */
   tipoDote?: string;
   /** Se puede coger más de una vez. */
   repetible?: boolean;
@@ -700,6 +700,15 @@ export function habilidadesAElegir(x: Pick<EntradaCompendio, 'descripcion'> & { 
   const nota = eleccionesDeNotas(x).habilidad?.de;
   if (nota) return nota;
   const m = DE_ESTAS.exec(x.descripcion), lista = m?.[1] ?? m?.[2] ?? '';
+  // Un trasfondo las trae en su primera línea: «History, plus your choice of one from among Arcana, Nature, and Religion»,
+  // «one Intelligence, Wisdom, or Charisma skill of your choice»; «… or one skill of your choice» son todas
+  const linea = /^• Skill Proficiencies: (.*)$/m.exec(x.descripcion)?.[1];
+  if (linea) {
+    const deCar = /one ([\w, ]+) skill of your choice/.exec(linea)?.[1];
+    if (deCar) { const cars = deCar.split(/, (?:or )?/).map((c) => CAR_INGLES[c.slice(0, 3).toLowerCase()]); return HABILIDADES.filter(([, , c]) => cars.includes(c)).map(([h]) => h); }
+    const entre = /from among (.*)$/.exec(linea)?.[1].toLowerCase();
+    if (entre) return [...entre.matchAll(new RegExp(LISTA_HAB, 'g'))].map((y) => HABILIDAD_INGLES[y[0]]);
+  }
   const de = [...lista.toLowerCase().matchAll(new RegExp(LISTA_HAB, 'g'))].map((y) => HABILIDAD_INGLES[y[0]]);
   return de.length > 1 ? de : (Object.keys(NOMBRE_HAB) as Habilidad[]);
 }

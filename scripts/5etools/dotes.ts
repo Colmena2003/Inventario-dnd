@@ -27,7 +27,7 @@ const CLASE_ES: Record<string, string> = {
 
 /** Categorías de dote de 2024 (y las dracomarcas de Eberron). */
 export const CATEGORIA_DOTE: Record<string, string> = {
-  O: 'Origen', G: 'General', FS: 'Estilo de combate', 'FS:P': 'Estilo de combate', 'FS:R': 'Estilo de combate', EB: 'Don épico', D: 'Dracomarca', DG: 'Dracomarca',
+  O: 'Origen', G: 'General', FS: 'Estilo de combate', 'FS:P': 'Estilo de combate', 'FS:R': 'Estilo de combate', EB: 'Don épico', D: 'Dracomarca', DG: 'Don oscuro',
 };
 
 const ARMADURA: Record<string, string> = { light: 'armadura ligera', medium: 'armadura media', heavy: 'armadura pesada', shield: 'escudos' };
