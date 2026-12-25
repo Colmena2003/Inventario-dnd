@@ -55,6 +55,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   `EleccionLanzamiento.criaturas` (efectos a criaturas) y `EfectoTemporal.iconoUrl`. Receta `oleada` en `rasgosAuto.ts`.
 
 ## Diario
+**2026-12-25 · Repaso general, ronda 23** (sin SQL).
+- **Reacciones de criatura de 2024** (`disparoDeTexto`, `reacciones.ts`): se lee la parte «Trigger: … Response:»; antes casi ninguna avisaba.
+- **Parry y parecidas** («adds N to its AC against»): solo se ofrecen si con +N el ataque falla (cuerpo a cuerpo y sin 20 natural), y al usarlas
+  la CA extra queda en ese ataque (`masCa` en la entrada `tirada`) y su impacto se corrige si aún no hay daño. Las demás dejan su Response en el registro.
+- **Barra con el dedo** (`RejillaBarra.tsx`): un objeto se usa con dos toques en 3 s, y el primero lo dice. No depende de `dblclick`.
+- Revisado sin fallos: un turno de jugadora (atacar, rasgos, pociones, Preparar), y que incapacitar o matar a quien se concentra le corta el conjuro.
 **2026-12-25 · Repaso general, ronda 22** (sin SQL).
 - **Acciones legendarias que remiten a otra cosa** (`accionLegendaria.ts`): 2024 «uses Spellcasting to cast Fear» abre el conjuro a su nivel;
   «makes one Claw or Tail attack» y «uses Dreadful Glare» usan esa acción (menú si hay varias); 2014 «Detect» tira Percepción. Antes solo salía su

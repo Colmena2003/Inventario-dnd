@@ -174,7 +174,7 @@ export interface AreaCombate {
   /** A2.9: Contrahechizo contra el conjuro de esa entrada (con un espacio de ese nivel o el más bajo que le quede). */
   contrahechizo: (personajeId: string, habilidadId: string, entradaId: string, nivelEspacio?: number) => string | null;
   /** El DM usa una reacción del bloque de una criatura en combate. */
-  reaccionCriatura: (instanciaId: string, habilidadId: string) => string | null;
+  reaccionCriatura: (instanciaId: string, habilidadId: string, ataqueId?: string) => string | null;
   /** El DM anuncia el conjuro que lanza una criatura (sale su tarjeta y, a quien pueda, el Contrahechizo). */
   anunciarConjuro: (instanciaId: string, nombre: string, nivel: number) => string | null;
   /** El DM suma PX a los personajes (dificultad.ts). */
@@ -631,7 +631,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (!r.ok) { avisarPermiso(r.motivo); return r.motivo; }
       return b.hacer({ tipo: 'contrahechizo', personajeId, habilidadId, entradaId, plan: r.plan }, { avisar: true });
     };
-    const reaccionCriatura = (instanciaId: string, habilidadId: string) => b.hacer({ tipo: 'reaccion-criatura', instanciaId, habilidadId }, { avisar: true });
+    const reaccionCriatura = (instanciaId: string, habilidadId: string, ataqueId?: string) => b.hacer({ tipo: 'reaccion-criatura', instanciaId, habilidadId, ...(ataqueId ? { ataqueId } : {}) }, { avisar: true });
     const anunciarConjuro = (instanciaId: string, nombre: string, nivel: number) => b.hacer({ tipo: 'anunciar-conjuro', instanciaId, nombre, nivel }, { avisar: true });
     const repartirPx = (porPersonaje: Record<string, number>) => b.hacer({ tipo: 'repartir-px', porPersonaje }, { avisar: true });
 

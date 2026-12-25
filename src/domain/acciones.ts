@@ -221,7 +221,7 @@ export type CuerpoAccion =
   /** A2.9: Contrahechizo contra el conjuro de la entrada `entradaId`, ya resuelto (reacciones.ts, prepararContrahechizo). */
   | { tipo: 'contrahechizo'; personajeId: string; habilidadId: string; entradaId: string; plan: PlanContrahechizo }
   /** Una criatura en combate usa una reacción de su bloque (solo el DM). */
-  | { tipo: 'reaccion-criatura'; instanciaId: string; habilidadId: string }
+  | { tipo: 'reaccion-criatura'; instanciaId: string; habilidadId: string; /** El ataque al que responde (Parry). */ ataqueId?: string }
   /** A3.4 (porTurno.ts): resuelve lo de su turno (daño continuo, regeneración, recarga) con la tirada ya hecha. */
   | { tipo: 'resolver-turno'; actorId: string; clave: string; tirada: Tirada | null; aplicar: boolean }
   /** Resuelve el área en la que empieza su turno: con su tarjeta (salvación y daño) o «sin efecto». */
@@ -948,7 +948,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'resolver-turno': return resolverPorTurno(e, a.actorId, a.clave, a.tirada, a.aplicar, { id: `t-${a.id}`, fecha: a.fecha, autor: a.quien.actor });
     case 'usar-recarga': return usarRecarga(e, a.instanciaId, a.habilidadId);
     case 'marcar-por-turno': return marcarPorTurno(e, a.instanciaId, a.lista);
-    case 'reaccion-criatura': return usarReaccionCriatura(e, a.instanciaId, a.habilidadId, { id: `r-${a.id}`, fecha: a.fecha, autor: 'DM' });
+    case 'reaccion-criatura': return usarReaccionCriatura(e, a.instanciaId, a.habilidadId, { id: `r-${a.id}`, fecha: a.fecha, autor: 'DM' }, a.ataqueId);
     case 'anunciar-conjuro': {
       const i = instancia(e, a.instanciaId);
       if (!i) throw new ErrorAccion('Esa criatura ya no está en el combate');
