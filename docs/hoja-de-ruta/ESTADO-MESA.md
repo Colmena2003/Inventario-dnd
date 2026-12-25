@@ -85,6 +85,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   she finishes» y «or you cast…»; `reponeAlLanzar` (`conjuros.ts`) devuelve Benign Transposition de 2014 al conjurar. Las invocaciones, dotes y
   razas se han mirado igual y no falta ninguna. También se han pulsado botones al azar en todo el Cofre sin que se rompa. Sin SQL.
 
+**2026-12-25 · Combates simulados contra criaturas del compendio y homebrew** (rama `claude/project-thread-oblfjx`, sin SQL; encargo de la dueña).
+- Se han jugado 355 combates con el reductor (60 de los últimos 195, con criaturas homebrew) y varios en el navegador, como Máster y como jugador.
+- `accionTexto.ts` (nuevo) lee del texto, en inglés o en español, qué condición deja una acción, cuánto dura, si la salvación se repite, de qué
+  otra cuelga, el daño por turno y el área. Lo usan `ataqueCriatura.ts`, `actor.ts`, `turnos.ts` y `porTurno.ts`, así que vale para las fichas ya guardadas.
+- Petrificar en dos pasos (gorgón, basilisco): `Consecuencia.siCae` en `salvacionesPendientes.ts`. El tragado queda libre al caer quien traga (`forcejeo.ts`).
+- Veneno con salvación, aparte del golpe. Rayos del contemplador de 2014 uno a uno y Multiattack de las homebrew (`plantilla.ts`, `multiataque.ts`).
+- Mesa: iconos por nombre de acción (`criatura/iconosAccion.ts`), volar por defecto si apenas anda (`modoHabitual`), aviso al pasar turno con una
+  salvación sin tirar (`mesa/avisoPasar.ts`) y duración de la condición en la ficha informativa.
+- Queda a mano: el ataque adicional de Pounce y Trampling Charge, que Dive Attack compruebe el vuelo, Reckless, Rampage, Aggressive, Petrifying Gaze,
+  Confusing Gaze, el Berserk de los gólems, el sol y el agua bendita del vampiro; y Mirror Image o Blade Ward cuando quien ataca es otro personaje.
+
 **2026-12-25 · «Usar dos pantallas» cuando el navegador bloquea la ventana** (rama `claude/project-thread-c16zpd`, sin SQL; a la dueña no le abría).
 - `abrirOtraVentana` (`store/ventanas.ts`) prueba con una ventana suelta y, si no sale, con una pestaña. Si tampoco, `DosPantallas.tsx` ofrece un
   enlace y copiar la dirección. Esa dirección lleva `?abrir=<campaña>`: entra sola si este navegador ya jugaba en ella (`deOtraVentana`, `sesion.ts`).

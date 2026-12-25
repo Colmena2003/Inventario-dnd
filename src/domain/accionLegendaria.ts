@@ -26,6 +26,8 @@ export function queHaceLegendaria(c: Criatura, h: HabilidadCriatura): HaceLegend
   });
   if (conjuros.length) return conjuros;
   if (/\bmakes a Wisdom \(Perception\) check\b/i.test(texto)) return [{ que: 'percepcion', nombre: 'Percepción' }];
+  // «Uses one random eye ray»: el que salga (o el que elija el Máster)
+  if (/\buses (?:one random eye ray|(?:its )?eye rays?)\b/i.test(texto)) return c.habilidades.filter((x) => /^eye rays?: /i.test(x.nombre ?? '')).map((x) => ({ que: 'accion' as const, nombre: x.nombre!.replace(/^eye rays?: (?:\d+: )?/i, ''), con: x }));
   // «makes one Claw or Tail attack», «makes one attack with its rotting fist or uses its Dreadful Glare», «uses Dreadful Glare»
   const frase = texto.match(/\b(?:makes? (?:a|an|one) .*?(?:attack|strike)\b[^.]*|uses (?:its )?(?!Spellcasting)[A-Z][^.]*)/)?.[0];
   if (!frase) return [];

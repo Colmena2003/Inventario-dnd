@@ -415,6 +415,15 @@ export function fijarPvActor(e: Estado, id: string, pv: number, temp: number): E
   return fijarInstancia(e, id, poner);
 }
 
+/** Las que se van con esas: «Until this grapple ends, the target is restrained». */
+function conLoQueCuelga(detalle: Record<string, DetalleCondicion> | undefined, fuera: Set<string>): Set<string> {
+  for (let n = -1; n !== fuera.size;) {
+    n = fuera.size;
+    for (const [k, d] of Object.entries(detalle ?? {})) if (d.mientras && fuera.has(claveCondicion(d.mientras))) fuera.add(k);
+  }
+  return fuera;
+}
+
 export interface CambioCondiciones {
   anadir?: string[];
   quitar?: string[];
@@ -430,7 +439,7 @@ export interface CambioCondiciones {
 export function cambiarCondicionesActor(e: Estado, id: string, c: CambioCondiciones): Estado {
   const a = actorDe(e, id);
   if (!a) throw sinActor();
-  const fuera = new Set((c.quitar ?? []).map(claveCondicion));
+  const fuera = conLoQueCuelga(a.detalleCondiciones, new Set((c.quitar ?? []).map(claveCondicion)));
   const lista = [...a.condiciones.filter((x) => !fuera.has(claveCondicion(x))), ...(c.anadir ?? [])];
   const detalle = { ...a.detalleCondiciones };
   for (const k of fuera) delete detalle[k];
@@ -479,6 +488,7 @@ export function pasarTiempoCondiciones(e: Estado, segundos: number): { estado: E
       if (quedan <= 0) acaban.add(k);
       else detalle[k] = { ...d, duracion: { tipo: 'tiempo', segundos: quedan } };
     }
+    for (const k of conLoQueCuelga(x.detalleCondiciones, acaban)) delete detalle[k];
     if (segundos <= 0 || Object.values(x.detalleCondiciones).every((d) => d.duracion?.tipo !== 'tiempo')) return x;
     for (const c of x.condiciones) if (acaban.has(claveCondicion(c))) { terminadas.push(`${c} (${x.nombre})`); de.push(x.id); }
     return conDetalle({ ...x, condiciones: x.condiciones.filter((c) => !acaban.has(claveCondicion(c))) }, detalle);
@@ -490,8 +500,8 @@ export function pasarTiempoCondiciones(e: Estado, segundos: number): { estado: E
 export function descansarCondiciones(e: Estado, ids: string[], descanso: 'corto' | 'largo'): Estado {
   return enTodos(e, (x) => {
     if (!ids.includes(x.id) || !x.detalleCondiciones) return x;
-    const acaban = new Set(Object.entries(x.detalleCondiciones)
-      .filter(([, d]) => d.duracion?.tipo === 'descanso' && (descanso === 'largo' || d.duracion.descanso === 'corto')).map(([k]) => k));
+    const acaban = conLoQueCuelga(x.detalleCondiciones, new Set(Object.entries(x.detalleCondiciones)
+      .filter(([, d]) => d.duracion?.tipo === 'descanso' && (descanso === 'largo' || d.duracion.descanso === 'corto')).map(([k]) => k)));
     if (!acaban.size) return x;
     const condiciones = x.condiciones.filter((c) => !acaban.has(claveCondicion(c)));
     return conDetalle({ ...x, condiciones }, podar(x.detalleCondiciones, condiciones));

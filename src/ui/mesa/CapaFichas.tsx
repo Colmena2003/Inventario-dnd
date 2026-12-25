@@ -304,8 +304,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     if (!ruta || !v) return null;
     const r = rutaDe(v, ruta.intermedios, ruta.destino);
     const combate = enCombate(estado, v.ficha.actorId);
-    const resto = combate ? restanteDe(estado, v.ficha.actorId, modoDe(v.ficha.actorId)) : null;
-    const avisos = combate ? avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, v.ficha.actorId), esDm, modo: modoDe(v.ficha.actorId) }) : [];
+    const resto = combate ? restanteDe(estado, v.ficha.actorId, modoDe(estado, v.ficha.actorId)) : null;
+    const avisos = combate ? avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, v.ficha.actorId), esDm, modo: modoDe(estado, v.ficha.actorId) }) : [];
     // Un muro en medio (M-7): lo de después, en rojo; el Máster los atraviesa
     const muro = esDm ? -1 : pasoContraMuro(escenaPorId(estado, escenaId), { x: v.ficha.x, y: v.ficha.y }, r.pasos, v);
     const porMovimiento = resto ? ultimoPasoAlcanzable(r, resto.queda) : undefined;
@@ -541,7 +541,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     const id = v.ficha.actorId;
     if (!enCombate(estado, id) || !r.pasos.length) return;
     moverseActor(id, (economiaDe(estado, id).pies ?? 0) + r.pies);
-    for (const a of avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, id), esDm, modo: modoDe(id) })) {
+    for (const a of avisosOportunidad(estado, v.ficha.id, r, { retirado: retirado(estado, id), esDm, modo: modoDe(estado, id) })) {
       escribir({ tipo: 'mensaje', texto: textoOportunidad(v.nombre, a.nombre), oportunidad: { atacante: a.actorId, objetivo: id }, ...(a.oculta ? { para: QUIEN_DM } : {}) });
     }
   };

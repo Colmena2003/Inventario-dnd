@@ -67,7 +67,7 @@ export function AlcanceMovimiento({ escenaId, esDm, vistas, g, lim, arrastrada, 
   const turno = estado.encuentro?.activo ? estado.encuentro.turno : null;
   const v = arrastrada ?? (s?.en === 'mapa' && s.actorId === turno ? vistas.find((x) => x.ficha.actorId === turno && x.movible) : undefined);
   const actorId = v?.ficha.actorId;
-  const modo = useModoMovimiento(actorId);
+  const modo = useModoMovimiento(estado, actorId);
   const mancha = useMemo(() => {
     if (!v || !actorId || !enCombate(estado, actorId)) return null;
     const esc = escena(estado, escenaId);

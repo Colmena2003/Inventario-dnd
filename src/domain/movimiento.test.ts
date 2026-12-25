@@ -5,7 +5,7 @@ import { gastar, moverse } from './economia';
 import { prepararInstancias } from './encuentro';
 import {
   trazadoZonas,
-  alcanceCuerpo, alcanceDeTexto, avisosOportunidad, distanciaEntre, hostiles, pisaDificil, restanteDe, rutaDeFicha, rutaPor,
+  alcanceCuerpo, alcanceDeTexto, avisosOportunidad, distanciaEntre, hostiles, modoHabitual, pisaDificil, restanteDe, rutaDeFicha, rutaPor,
   ultimoPasoAlcanzable, velocidadesDe,
 } from './movimiento';
 import { migrar } from './objetos';
@@ -198,4 +198,20 @@ it('el dibujo de unas zonas lleva solo el borde de fuera, sin rayas entre filas 
   const { borde } = trazadoZonas([{ x: 0, y: 0, ancho: 2, alto: 1 }, { x: 0, y: 1, ancho: 2, alto: 1 }, { x: 1, y: 0, ancho: 1, alto: 2 }], g);
   expect(borde.match(/M[^M]+/g)!.sort()).toEqual(['M0 0H20', 'M0 0V20', 'M0 20H20', 'M20 0V20']);
   expect(trazadoZonas([{ x: 0.5, y: 0, ancho: 1, alto: 1 }], g).borde).toBe('M5 0H15V10H5Z');
+});
+
+describe('con qué se mueve si nadie elige', () => {
+  const modo = (velocidad: Criatura['velocidad']) => {
+    const e = preparada();
+    return modoHabitual({ ...e, bestiario: e.bestiario!.map((c) => (c.id === 'lobo' ? { ...c, velocidad } : c)) }, 'l:0');
+  };
+  it('andando, aunque también vuele', () => expect(modo('40 ft., fly 80 ft.')).toBe('caminar'));
+  it('volando, si no anda (contemplador) o apenas anda (murciélago)', () => {
+    expect(modo('0 ft., fly 20 ft. (hover)')).toBe('volar');
+    expect(modo('5 ft., fly 30 ft.')).toBe('volar');
+  });
+  it('nadando, si es lo único que hace; no trepa ni nada si aún puede dar un paso', () => {
+    expect(modo('0 ft., swim 40 ft.')).toBe('nadar');
+    expect(modo('5 ft., swim 40 ft.')).toBe('caminar');
+  });
 });

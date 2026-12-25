@@ -28,6 +28,7 @@ import { muerteDeActor } from '../../domain/fichasVista';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { ACCIONES } from '../IconoAccion';
+import { puedePasarYa } from './avisoPasar';
 import { fichaRecurso, useInfoHud, type FichaInfo } from './InfoHud';
 import { FilaInsignias } from './Insignias';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
@@ -130,6 +131,7 @@ export function useTurnoEnMesa(esDm: boolean, seguir: boolean, centrar: (id: str
         return;
       }
       if (ev.key !== 'Enter' || !tu) return;
+      if (!ev.shiftKey && (esDm || tu === propio) && !puedePasarYa(e, avisar)) { ev.preventDefault(); return; }
       let error: string | null = null;
       if (esDm) error = pasarTurno(ev.shiftKey ? -1 : 1);
       else if (propio && tu === propio && !ev.shiftKey) error = terminarTurno(propio);
@@ -396,7 +398,7 @@ export function CintaIniciativa({ esDm, onCentrar, seguir, onSeguir }: {
                 </button>
               )}
               {enc.activo && (
-                <button type="button" className="ini-btn grande" onClick={() => fallo(pasarTurno(1))} title="Avanzar el turno (Intro)" aria-label="Avanzar el turno">
+                <button type="button" className="ini-btn grande" onClick={() => { if (puedePasarYa(estado, avisar)) fallo(pasarTurno(1)); }} title="Avanzar el turno (Intro)" aria-label="Avanzar el turno">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M12 6l6 6-6 6" /></svg>
                 </button>
               )}
@@ -663,7 +665,7 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
     return (
       <div className="mesa-tv-pend">
         <b>{ABREV_CAR[p.car]} · {p.condicion} (CD {p.cd})</b>
-        <span>{nombre} · {p.cuando === 'lanzador' ? 'si la falla, desaparece en otro plano' : 'si la supera, se acaba'}</span>
+        <span>{nombre} · {p.cuando === 'lanzador' ? 'si la falla, desaparece en otro plano' : `si la supera, se acaba${p.siFalla ? `; si la falla, ${p.siFalla}` : ''}`}</span>
         <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar</button>
       </div>
     );

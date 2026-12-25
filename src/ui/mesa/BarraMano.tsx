@@ -36,6 +36,7 @@ import { turnosHasta } from '../../domain/combateMesa';
 import { modoVida } from '../../domain/vidaToken';
 import { agotadoRecurso, atacando } from '../../domain/economia';
 import { restanteDe } from '../../domain/movimiento';
+import { puedePasarYa } from './avisoPasar';
 import { modoDe } from './Trazos';
 import { reglasMesaDe } from '../../domain/reglasMesa';
 import { muerteDeActor } from '../../domain/fichasVista';
@@ -135,6 +136,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
   const criatura = !pj && esDm && a?.plantilla ? a : undefined;
   const puedePasar = esDm ? !!enc?.activo : teToca;
   const pasar = () => {
+    if (!puedePasarYa(estado, avisar)) return;
     const error = esDm ? pasarTurno(1) : propio ? terminarTurno(propio.id) : null;
     if (error) avisar(error, true);
   };
@@ -145,7 +147,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
   // Mientras espera, el reloj del jugador cuenta los turnos que le faltan
   const espera = propio && !teToca ? turnosHasta(estado, propio.id) : null;
   // Ya ha gastado la acción (y sus ataques) y el movimiento: el reloj lo dice, para que nadie se quede esperando
-  const listo = !!turno && id === turno && puedePasar && agotadoRecurso(estado, turno, 'accion') && !atacando(estado, turno) && restanteDe(estado, turno, modoDe(turno)).queda < 5;
+  const listo = !!turno && id === turno && puedePasar && agotadoRecurso(estado, turno, 'accion') && !atacando(estado, turno) && restanteDe(estado, turno, modoDe(estado, turno)).queda < 5;
   const { compacto: lienzoCompacto } = useLienzo();
   const [cuerpo, columnasMedidas] = useMedirColumnas(abierta && !lienzoCompacto);
   const tituloPasar = !enc?.activo ? 'Pasar turno (sin combate)'

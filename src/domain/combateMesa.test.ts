@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { DESHACIBLES } from './deshacer';
-import { actoresParaCombate, centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, tiempoRestante, turnosHasta } from './combateMesa';
+import { actoresParaCombate, centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, salvacionesAlAcabar, tiempoRestante, turnosHasta } from './combateMesa';
 import { prepararInstancias } from './encuentro';
 import { migrar } from './objetos';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
@@ -140,5 +140,16 @@ describe('combate en el tablero (M-4)', () => {
     expect(tiempoRestante(1000, 71_500, 60)).toBe(-10);
     expect(tiempoRestante(1000, 31_000, 0)).toBeNull();
     expect(tiempoRestante(undefined, 31_000, 60)).toBeNull();
+  });
+});
+
+describe('antes de pasar el turno', () => {
+  it('dice las salvaciones que se repiten al acabarlo y no se han tirado, solo las de quien actúa', () => {
+    const det = { paralizado: { desde: 0, duracion: { tipo: 'tiempo' as const, segundos: 60 }, salvacion: { car: 'con' as const, cd: 10, cuando: 'fin' as const } } };
+    const con = (id: string): Estado => ({ ...e0, personajes: e0.personajes.map((p) => (p.id === id ? { ...p, condiciones: ['paralizado'], detalleCondiciones: det } : p)), encuentro: { activo: true, ronda: 1, turno: pj1.id, turnoDesde: 1, orden: [puesto(pj1.id, 12), puesto(pj2.id, 5)] } });
+    expect(salvacionesAlAcabar(con(pj1.id))).toEqual(['CON contra paralizado']);
+    expect(salvacionesAlAcabar(con(pj2.id))).toEqual([]);
+    const tirada = hacer(con(pj1.id), { tipo: 'salvar-condicion', actorId: pj1.id, clave: 'paralizado', exito: false, turno: 1 });
+    expect(salvacionesAlAcabar(tirada)).toEqual([]);
   });
 });
