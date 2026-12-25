@@ -48,6 +48,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25, Medir con un área (encargo de la dueña).** Sin SQL. Rama `cofre/areas-medir`.
+  - Medir (M) tiene una fila de formas al lado del botón: línea (la regla de siempre), círculo, cuadrado, cono y haz
+    (`ui/mesa/MedirArea.tsx`, la geometría en `domain/medirArea.ts`, con las plantillas de `areasMesa.ts`). Funciona como
+    la regla: se arrastra, los demás la ven por el canal efímero (`regla` con `forma` opcional; un navegador antiguo la
+    pinta como regla) y al soltar se borra. Ilumina a quien queda dentro con la regla de plantillas de la campaña; el cono
+    y el haz salen del borde de la casilla de partida y no cuentan a quien está en ella.
+  - Decidido por la dueña: igual que la regla (todos la usan, todos la ven, se borra al soltar). Dejar un área puesta en
+    el mapa: idea apuntada, sin pedir.
+  - Prueba: `medirArea.test.ts` y un paso nuevo en `e2e/mesa-movimiento.e2e.ts` (dos navegadores).
+
 - **2026-12-25, repaso general, ronda 29: las pociones hacen algo.** Sin SQL.
   - De las 85 pociones, elixires y aceites oficiales que no son de curación, ninguna hacía nada al usarla: se gastaba y ya. Ahora su efecto está en
     `pociones.ts`, por nombre y edición, así que vale para las que ya están en las mochilas. Lo puesto a mano en el objeto manda.

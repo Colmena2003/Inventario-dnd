@@ -49,6 +49,7 @@ import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
 import { useVigiaMesa } from './vigiaMesa';
+import { PaletaMedir } from './MedirArea';
 import { alternarMenu, cerrarMenu, useCerrarFuera, useMenuAbierto, useMenuLigado, useMenuMesa } from './menuMesa';
 
 const CLAVE = 'cofre:mesa-paneles';
@@ -629,6 +630,9 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
   /** Para las paletas de la niebla (M-5), los muros (M-7) y las figuras. */
   escenaId?: string; escena?: Escena; comoJugador: boolean; onComoJugador: () => void;
 }) {
+  // La fila de formas de Medir sale mientras está encendido; si se abre otro menú de la tira, se aparta (Medir sigue)
+  const otroMenu = useMenuAbierto() !== null;
+  const paletaMedir = herramienta === 'regla' && !otroMenu;
   if (!hayEscena) return null;
   return (
     <>
@@ -645,11 +649,13 @@ function HerramientasMapa({ esDm, herramienta, onHerramienta, hayEscena, escenaI
             <svg {...SVG_LINEA}><path d="M8 12.5V6.2a1.5 1.5 0 0 1 3 0V11M11 11V4.6a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v6M17 9.6a1.5 1.5 0 0 1 3 0V14c0 4-2.6 7-6.6 7-3 0-4.6-1.3-6.2-3.8L4.3 13.5c-1-1.6 1-3 2.2-1.8L8 13.4" /></svg>
           </button>
         </ItemIcono>
-        <ItemIcono tip="Medir" detalle="Arrastra por el mapa; clic derecho o P, un punto intermedio" tecla="M">
+        <ItemIcono tip="Medir" detalle="En línea o con un área (círculo, cuadrado, cono, haz); arrastra por el mapa" tecla="M"
+          className={paletaMedir ? 'con-flotante' : ''}>
           <button type="button" className={`mesa-boton ${herramienta === 'regla' ? 'on' : ''}`} aria-label="Medir" aria-pressed={herramienta === 'regla'}
             onClick={() => onHerramienta(herramienta === 'regla' ? null : 'regla')}>
             <svg {...SVG_LINEA}><path d="M3 16.5 16.5 3 21 7.5 7.5 21z" /><path d="M7 12.5l1.8 1.8M9.8 9.7l2.6 2.6M12.6 6.9l1.8 1.8M15.4 4.1l2.6 2.6" /></svg>
           </button>
+          {paletaMedir && <PaletaMedir />}
         </ItemIcono>
       </div>
       {esDm && escenaId && escena && (
