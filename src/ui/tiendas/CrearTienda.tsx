@@ -28,7 +28,7 @@ import { useEscape } from '../Dialogos';
 import { VentanaBase } from '../ElegirBase';
 import { UI } from '../iconos';
 import { CANDADO, Esquinas, Icono, ImagenObjeto } from '../piezas';
-import { preguntar } from '../preguntar';
+import { preguntar, useCerrarSinPerder } from '../preguntar';
 
 /** Una línea del género mientras se edita: el artículo, si es secreto (solo trastienda) y dónde va. */
 interface Linea extends Articulo { secreto?: boolean; dentro?: boolean }
@@ -46,7 +46,6 @@ function datosNuevo(nombre: string, zona: CategoriaTienda, rareza: Rareza, preci
 export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void }) {
   const { estado, hacerTiendas, hacerBiblioteca, prepararImagen } = useCofre();
   const avisar = useAvisar();
-  useEscape(onCerrar);
   const tiendas = estado.tiendas ?? [];
   const trasAntes = t ? trastiendaDe(tiendas, t) : undefined;
   const v0 = t ? vendedorDe(estado, t) : undefined;
@@ -81,6 +80,8 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   }]);
 
   const [rebajas, setRebajas] = useState<Rebaja[]>(t?.rebajas ?? []);
+  const cerrar = useCerrarSinPerder({ nombre, ciudad, nivel, vNombre, vOficio, vImagen, frase, diseno, ventaPct, req, pct, lineas, servicios, rebajas }, onCerrar);
+  useEscape(cerrar);
   const cambiarRebaja = (id: string, c: Partial<Rebaja>) => setRebajas((l) => l.map((r) => (r.id === id ? { ...r, ...c } : r)));
   const sinVacios = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as T;
 
@@ -196,14 +197,14 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   return (
     <Capa>
       {sinBase && <VentanaBase x={sinBase} compendio={compendio ?? []} onCerrar={() => setSinBase(null)} onElegir={(entrada) => { desdeCompendio([{ entrada }]); setSinBase(null); }} />}
-      <div className="velo" onClick={onCerrar} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="tn-t" className="panel dialogo tn">
         <Esquinas />
-        <button type="button" className="ibtn vo-cerrar" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+        <button type="button" className="ibtn vo-cerrar" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
+        <h2 id="tn-t" className="tn-titulo">{t ? `Editar ${t.nombre}` : 'Crear tienda'}</h2>
         <div className="tn-cuerpo">
           {/* ── La tienda ── */}
           <div className="tn-col tn-izq">
-            <h2 id="tn-t" className="tn-titulo">{t ? `Editar ${t.nombre}` : 'Crear tienda'}</h2>
             <label className="tn-campo"><span>Nombre de la tienda</span><input value={nombre} maxLength={80} placeholder="La Forja de Brunilda" onChange={(e) => setNombre(e.target.value)} /></label>
             <div className="tn-dos">
               <label className="tn-campo"><span>Ciudad</span>

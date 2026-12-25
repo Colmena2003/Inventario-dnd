@@ -104,7 +104,7 @@
 .dialogo.tn { width: min(1440px, 97vw); max-height: calc(var(--alto, 1080px) * .94); padding: 22px 26px 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--f-datos); }
 .tn-cuerpo { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: 28px; }
 .tn-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.tn-titulo { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
+.tn-titulo { margin: 0 44px 0 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
 .tn-sec { display: flex; align-items: center; gap: 12px; margin: 4px 0 0; font: 600 14px var(--f-titulo); letter-spacing: .06em; color: var(--t-d8c38f, #d8c38f); }
 .tn-sec::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--t-5e4c2c), transparent); }
 .tn-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }

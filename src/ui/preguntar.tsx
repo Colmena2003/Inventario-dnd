@@ -1,7 +1,7 @@
 // «¿Seguro?» desde cualquier sitio, en lugar del confirm del navegador: `if (!(await preguntar({ … }))) return;`. La
 // ventana es siempre la misma (Confirmar.tsx) y la pinta <Preguntas/>, puesta una sola vez en App.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Confirmar } from './Confirmar';
 
 export interface Pregunta {
@@ -36,6 +36,20 @@ export function preguntar(pregunta: Pregunta): Promise<boolean> {
     abierta = yo;
     pintar(yo);
   });
+}
+
+/**
+ * El cierre de un editor que solo guarda con su botón: si ya se ha tocado algo, Escape, la cruz y el clic fuera preguntan
+ * antes. `valor`, todo lo que se puede perder (null mientras aún no hay nada que editar); `deInicio`, si el punto de partida
+ * no es el primer valor. «Cancelar» no pregunta: ya dice lo que hace.
+ */
+export function useCerrarSinPerder(valor: unknown, onCerrar: () => void, deInicio?: unknown): () => void {
+  const primero = useRef(valor);
+  primero.current ??= valor;
+  return () => {
+    if (JSON.stringify(valor) === JSON.stringify(deInicio ?? primero.current)) { onCerrar(); return; }
+    void preguntar({ titulo: '¿Cerrar sin guardar?', texto: 'Lo que has cambiado se pierde.', confirmar: 'Cerrar sin guardar', cancelar: 'Seguir editando' }).then((si) => { if (si) onCerrar(); });
+  };
 }
 
 export function Preguntas() {

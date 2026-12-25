@@ -23,6 +23,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
+import { useCerrarSinPerder } from './preguntar';
 import { CamposDuracion, EditorModificadores } from './camposEditor';
 import { IconoAccion } from './IconoAccion';
 import { UI } from './iconos';
@@ -268,7 +269,8 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
   const [borrar, setBorrar] = useState(false);
   const [mirado, setMirado] = useState(false);
   const bonos = useMemo(() => bonosDeHoja(hoja(estado, p)), [estado, p]);
-  useEscape(() => { if (iconos) setIconos(false); else onHecho(); });
+  const cerrar = useCerrarSinPerder(b, () => onHecho());
+  useEscape(() => { if (iconos) setIconos(false); else cerrar(); });
   const nombre = useRef<HTMLInputElement>(null);
   useEffect(() => { if (esNuevo) nombre.current?.focus(); }, [esNuevo]);
 
@@ -317,7 +319,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
 
   return (
     <Capa>
-      <div className="velo" onClick={() => onHecho()} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="ec-t" className="panel ec">
         <Esquinas />
         <header className="ec-cab">
@@ -334,7 +336,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
               <span>{c.nivel ? `Nivel ${c.nivel}` : 'Truco: no gasta espacios'}</span>
             </div>
           </div>
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={() => onHecho()}><Icono d={UI.cruz} /></button>
+          <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
         </header>
         {iconos && <PanelIconos actual={b.iconoUrl} onCerrar={() => setIconos(false)} onElegir={(iconoUrl) => { setB((a) => { const { iconoUrl: _i, ...r } = a; return iconoUrl ? { ...r, iconoUrl } : r; }); setIconos(false); }} />}
 

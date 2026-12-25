@@ -24,7 +24,7 @@ import { Campo, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 import { CampoLista } from './CampoLista';
-import { preguntar } from './preguntar';
+import { preguntar, useCerrarSinPerder } from './preguntar';
 
 // El creador, la subida de nivel y el panel de rasgos pesan mucho (el compendio de clases): se cargan al abrirlos
 // (A5.2, peso de la web), no al entrar en la app
@@ -57,7 +57,8 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, 
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  useEscape(onCerrar);
+  const cerrar = useCerrarSinPerder(p, onCerrar, deInicio);
+  useEscape(cerrar);
   const cambiar = useCallback((c: Partial<Personaje>) => { setError(null); setP((x) => ({ ...x, ...c })); }, []);
 
   const guardar = async () => {
@@ -88,13 +89,13 @@ export function Editor({ inicial, semilla, propio, destino, onCerrar, onAPasos, 
 
   return (
     <>
-      <div className="velo" onClick={onCerrar} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="pj-t" className="panel editor editor-pj cw-mano">
         <Esquinas />
         <header className="ed-cab">
           <h2 id="pj-t">{destino ? destino.titulo : editando ? 'Editar personaje' : 'Nuevo personaje'}</h2>
           <span className="ed-paso">{p.nombre || 'Sin nombre'} · nivel {nivelTotal(p)}{p.edicion ? ` · reglas ${p.edicion}${p.edicionConjuros && p.edicionConjuros !== p.edicion ? ` · conjuros ${p.edicionConjuros}` : ''}` : ''}</span>
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+          <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
         </header>
 
         <div className="cw-mano-cuerpo">

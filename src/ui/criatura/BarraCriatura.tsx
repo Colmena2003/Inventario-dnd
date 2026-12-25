@@ -167,7 +167,7 @@ export function ArmasCriatura({ a }: { a: Actor }) {
   return (
     <div className="bm-armas" role="group" aria-label="Ataques">
       {multi && (
-        <button type="button" className={`bm-casilla bm-ic arma ${motivoMulti ? 'agotado' : ''}`} aria-label={[multi.nombre, motivoMulti ?? `${cuentaMulti} ataques en una acción`].join(' · ')} onClick={() => { if (motivoMulti) avisar(motivoMulti, true); else setSerie(true); }}
+        <button type="button" className={`bm-casilla bm-ic arma ${motivoMulti ? 'agotado' : ''}`} aria-label={[multi.nombre, motivoMulti ?? `${cuentaMulti} ${cuentaMulti === 1 ? 'ataque' : 'ataques'} en una acción`].join(' · ')} onClick={() => { if (motivoMulti) avisar(motivoMulti, true); else setSerie(true); }}
           {...info(() => fichaAccionCriatura(c, multi, { i, aviso: motivoMulti, ayuda: 'Clic: va pidiendo a quién va cada ataque, todo con una acción' }), 'arriba')}>
           <IconoCriatura c={c} h={multi} tam={44} />
           <b className="bm-cuenta">{cuentaMulti}</b>

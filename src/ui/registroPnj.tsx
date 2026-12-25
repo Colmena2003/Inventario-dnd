@@ -9,6 +9,7 @@ import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
 import { Campo, Seccion } from './camposEditor';
 import { useEscape } from './Dialogos';
+import { useCerrarSinPerder } from './preguntar';
 import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 
@@ -36,7 +37,8 @@ export function EditorRegistro({ titulo, inicial, personas, regiones, facciones,
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const fichero = useRef<HTMLInputElement>(null);
-  useEscape(onCerrar);
+  const cerrar = useCerrarSinPerder(v, onCerrar);
+  useEscape(cerrar);
   const datos = (d: Partial<DatosPnj>) => setV((x) => ({ ...x, datos: { ...x.datos, ...d } }));
   const relaciones = v.datos.relaciones ?? [];
   const fijarRelacion = (i: number, r: Partial<RelacionPnj>) => datos({ relaciones: relaciones.map((x, j) => (j === i ? { ...x, ...r } : x)) });
@@ -60,13 +62,13 @@ export function EditorRegistro({ titulo, inicial, personas, regiones, facciones,
 
   return (
     <Capa>
-      <div className="velo" onClick={onCerrar} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="rpnj-t" className="panel editor editor-criatura rpnj-editor">
         <Esquinas />
         <header className="ed-cab">
           <h2 id="rpnj-t">{titulo}</h2>
           <span className="ed-paso">{nota ?? 'Solo el nombre es obligatorio'}</span>
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+          <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
         </header>
         <div className="ed-cuerpo">
           <form className="ed-form" onSubmit={(e) => { e.preventDefault(); void guardar(); }}>
