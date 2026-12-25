@@ -127,6 +127,7 @@ const cuenta = (n: number): true | number | undefined => (n <= 0 ? undefined : n
  * las que tiene (es un recordatorio, no una barrera), hasta RECURSO_MAX.
  */
 export function gastar(e: Estado, id: string, recurso: Recurso, gastado = true): Estado {
+  if (recurso === 'accion' && gastado && vaPreparada(e, id)) return fijar(gastar(e, id, 'reaccion'), id, ({ preparada: _p, ...eco }) => eco);
   return fijar(e, id, (x) => {
     const { [recurso]: _r, ...resto } = x;
     if (recurso === 'objeto') return gastado ? { ...resto, objeto: true } : resto;
@@ -135,6 +136,13 @@ export function gastar(e: Estado, id: string, recurso: Recurso, gastado = true):
     return v === undefined ? resto : { ...resto, [recurso]: v };
   });
 }
+
+/**
+ * [5e] Preparar, en las dos ediciones: lo que haga con su acción fuera de su turno es lo que tenía preparado y se paga con
+ * la reacción. Sin reacción que gastar ya no puede hacerlo.
+ */
+export const vaPreparada = (e: Estado, id: string): boolean =>
+  !!e.encuentro?.activo && e.encuentro.turno !== id && !!economiaDe(e, id).preparada && !agotadoRecurso(e, id, 'reaccion');
 
 /** Le da `n` de más solo este turno (Oleada de acción); con `n` negativo se las quita. Se van al empezar su turno. */
 export function concederRecurso(e: Estado, id: string, r: RecursoTurno, n: number): Estado {
@@ -354,6 +362,8 @@ export function gastarAtaque(e: Estado, id: string, que: string = ATAQUE_COMUN):
     const sigue = sigueMultiataque(e, id, que), multi = sigue ? [...economiaDe(e, id).multi!, que] : cabeEnMultiataque(receta, [], que) ? [que] : [];
     return fijar(sigue ? e : gastar(e, id, 'accion'), id, ({ multi: _m, ...eco }) => ({ ...eco, ...(multi.length ? { multi } : {}), ataques: Math.min(99, previos + 1) }));
   }
+  // El Ataque extra es solo «en tu turno» (2014 y 2024): lo preparado es un solo ataque
+  if (vaPreparada(e, id)) return gastar(e, id, 'accion');
   const x = previos % ataquesPorAccion(e, id) === 0 ? gastar(e, id, 'accion') : e;
   return fijar(x, id, (eco) => ({ ...eco, ataques: Math.min(99, previos + 1) }));
 }

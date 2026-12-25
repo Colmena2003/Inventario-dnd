@@ -51,7 +51,7 @@ export const ACCIONES_COMUNES: readonly AccionComun[] = [
   { id: 'dejarse-ver', nombre: 'Dejarse ver', texto: 'Deja de estar escondido.', suelta: 'gratis' },
   { id: 'hacer-preparada', nombre: 'Hacer lo preparado', texto: 'Hace la acción que tenía preparada (gasta su reacción).', suelta: 'gratis' },
   { id: 'buscar', nombre: 'Buscar', texto: 'Busca algo con atención (Percepción).', tirada: 'percepcion', adicional: true },
-  { id: 'preparar', nombre: 'Preparar', texto: 'Prepara una acción para cuando pase algo; al hacerla, gasta su reacción. Se pierde al empezar su próximo turno.' },
+  { id: 'preparar', nombre: 'Preparar', texto: 'Prepara una acción para cuando pase algo. Fuera de su turno, lo que use de la barra gasta su reacción en vez de la acción. Se pierde al empezar su próximo turno.' },
   { id: 'objeto', nombre: 'Usar un objeto', texto: 'Usa un objeto que necesita su acción.', ediciones: ['2014'] },
   { id: 'objeto', nombre: 'Utilizar', texto: 'Utiliza un objeto que no es mágico (abrir una puerta atrancada, encender una lámpara…).', ediciones: ['2024'] },
   { id: 'estudiar', nombre: 'Estudiar', texto: 'Estudia algo (Inteligencia: Arcanos, Historia, Investigación, Naturaleza o Religión).', ediciones: ['2024'], adicional: true },

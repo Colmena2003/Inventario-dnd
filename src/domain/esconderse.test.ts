@@ -3,14 +3,16 @@ import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { hacerAccionComun } from './accionesComunes';
 import { contraObjetivo } from './apuntar';
-import { escondido, recuperar } from './economia';
+import { gastarCoste, motivoNoPuede } from './ataqueCriatura';
+import { costesArma } from './costesBarra';
+import { escondido, gastarAtaque, recuperar, vaPreparada } from './economia';
 import { prepararInstancias } from './encuentro';
 import { descubiertos, valeSigilo } from './esconderse';
 import { insigniasDe } from './insignias';
 import { actorDe } from './actor';
 import { migrar } from './objetos';
 import { crearEntrada } from './registro';
-import type { Criatura, EntradaRegistro, Estado } from './tipos';
+import type { Criatura, EntradaRegistro, Estado, HabilidadCriatura } from './tipos';
 
 const base = migrar(estadoInicial());
 const a = base.personajes[0];
@@ -73,5 +75,32 @@ describe('preparar', () => {
     const eco = hacerAccionComun(e, a.id, 'hacer-preparada', false, msj()).personajes[0].economia;
     expect(eco).toMatchObject({ accion: true, reaccion: true });
     expect(eco?.preparada).toBeUndefined();
+  });
+
+  it('fuera de su turno, lo que haga con su acción es lo preparado: un ataque, con la reacción (2014 y 2024)', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const suTurno = hacerAccionComun(mesa(ed), a.id, 'preparar', false, msj());
+      expect(vaPreparada(suTurno, a.id)).toBe(false);
+      const e: Estado = { ...suTurno, encuentro: { ...suTurno.encuentro!, turno: 'l:0' } };
+      expect(costesArma(e, a.id)).toEqual([{ tipo: 'reaccion', falta: false }]);
+      const tras = gastarAtaque(e, a.id);
+      expect(tras.personajes[0].economia).toEqual({ accion: true, reaccion: true });
+      // Ya no tiene nada preparado: otro ataque vuelve a ser una acción de más
+      expect(costesArma(tras, a.id)).toEqual([{ tipo: 'accion', falta: true }]);
+    }
+  });
+
+  it('una criatura también puede hacerlo aunque ya haya gastado la acción', () => {
+    const h = { id: 'm', nombre: 'Mordisco', tipo: 'accion' } as HabilidadCriatura;
+    let e = mesa('2014');
+    e = { ...e, bestiario: [{ ...lobo, habilidades: [h] }], encuentro: { ...e.encuentro!, turno: 'l:0' } };
+    e = hacerAccionComun(e, 'l:0', 'preparar', false, msj());
+    const l = () => e.instancias!.find((i) => i.id === 'l:0')!;
+    expect(motivoNoPuede(e, l(), h)).toContain('acción');
+    e = { ...e, encuentro: { ...e.encuentro!, turno: a.id } };
+    expect(motivoNoPuede(e, l(), h)).toBeNull();
+    e = gastarCoste(e, l(), h);
+    expect(l().economia?.reaccion).toBe(true);
+    expect(l().economia?.preparada).toBeUndefined();
   });
 });

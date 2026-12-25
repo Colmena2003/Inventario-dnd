@@ -6,7 +6,7 @@
 
 import { costeDeRasgo } from './circulosDruida';
 import { enCombate } from './accionesComunes';
-import { atacando, costeObjeto, pagoOrden, recursoDe, sigueMultiataque, type RecursoTurno } from './economia';
+import { atacando, costeObjeto, pagoOrden, recursoDe, sigueMultiataque, vaPreparada, type RecursoTurno } from './economia';
 import { idConjuro } from './multiataque';
 import { gastoDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
@@ -23,8 +23,11 @@ export function faltaRecurso(e: Estado, actorId: string, r: RecursoTurno): boole
   return enCombate(e, actorId) && recursoDe(e, actorId, r).quedan <= 0;
 }
 
+/** Fuera de su turno, con una acción preparada: se paga con la reacción. */
+const PREPARADA: CosteBarra = { tipo: 'reaccion', falta: false };
+
 const con = (e: Estado, actorId: string, tipos: (RecursoTurno | null | undefined)[]): CosteBarra[] =>
-  tipos.filter((t): t is RecursoTurno => !!t).map((tipo) => ({ tipo, falta: faltaRecurso(e, actorId, tipo) }));
+  tipos.filter((t): t is RecursoTurno => !!t).map((tipo) => (tipo === 'accion' && vaPreparada(e, actorId) ? PREPARADA : { tipo, falta: faltaRecurso(e, actorId, tipo) }));
 
 /** Un rasgo o un conjuro: lo que diga su coste («Acción adicional», «1 reacción»). */
 export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>>): CosteBarra[] => {
@@ -47,6 +50,7 @@ export function costesObjeto(e: Estado, actorId: string, o: Pick<Objeto, 'descri
  * Atacar (Ataque extra), los ataques que le quedan no la necesitan, así que no falta aunque ya esté gastada.
  */
 export function costesArma(e: Estado, actorId: string): CosteBarra[] {
+  if (vaPreparada(e, actorId)) return [PREPARADA];
   return [{ tipo: 'accion', falta: !atacando(e, actorId) && faltaRecurso(e, actorId, 'accion') }];
 }
 

@@ -6,7 +6,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { actorDe } from '../../domain/actor';
 import type { Aplicacion } from '../../domain/aplicar';
 import { tiradaDano } from '../../domain/ataques';
-import { formula, QUIEN_DM, total } from '../../domain/dados';
+import { estiloDe, formula, QUIEN_DM, total } from '../../domain/dados';
+import { tirarEfecto } from '../../domain/efectosAtaque';
 import { extrasOfrecidos } from '../../domain/furtivo';
 import { primerNombre } from '../../domain/reglas';
 import { pasosPendientes, propuestasPendientes, type Paso } from '../../domain/siguePaso';
@@ -55,7 +56,7 @@ function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: 
 }
 
 export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string) => void }) {
-  const { estado, confirmarImpacto, tirarDanoConjuro } = useCofre();
+  const { estado, confirmarImpacto, tirarDanoConjuro, tirarYAnotar } = useCofre();
   const arma = useTirarArma();
   const tirarSiguiente = useTirarSiguiente();
   const chat = useChat();
@@ -86,6 +87,22 @@ export function TarjetaPaso({ x, onQuitar }: { x: Paso; onQuitar: (clave: string
         <button type="button" className="btn sec peq" onClick={() => confirmarImpacto(x.id, false)}>Falla</button>
         {/* Lo que puede cambiar la tirada (reacciones, Ataque preciso, Inspiración…) está en su tarjeta */}
         <button type="button" className="btn sec peq" title="Ver su tarjeta en el registro, con lo que puede cambiar la tirada" onClick={() => chat.abrir('registro')}>Más…</button>
+      </Tarjeta>
+    );
+  }
+  if (x.paso === 'fallo') {
+    const p = estado.personajes.find((y) => y.id === x.ataque.quien);
+    const tirar = () => {
+      const t = tirarEfecto({ quien: x.ataque.tirada.quien, nombre: x.ataque.tirada.nombre, estilo: p ? estiloDe(p) : x.ataque.tirada.estilo }, x.efecto);
+      if (!t) return;
+      setTirando(true);
+      void tirarYAnotar(t, { respondeA: x.id, efectoId: x.efecto.id }).finally(() => setTirando(false));
+    };
+    return (
+      <Tarjeta titulo={quien ? `Fallas contra ${quien}` : 'Fallas'} que={`${nombre} · ${x.efecto.nombre}`} onQuitar={quitar}>
+        <button type="button" className="btn-oro" disabled={tirando} title={x.efecto.descripcion} onClick={tirar}>
+          {tirando ? 'Tirando…' : `Aun así, daño · ${x.efecto.mitad ? `mitad de ${x.efecto.formula}` : x.efecto.formula}`}
+        </button>
       </Tarjeta>
     );
   }

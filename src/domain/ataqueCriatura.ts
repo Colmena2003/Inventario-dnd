@@ -25,7 +25,7 @@ import { condicionDe, efectosCondiciones } from './condiciones';
 import { colchon, pvGuarda } from './guardas';
 import { azar, CASEROS, crearTirada, ESTILO_DM, parsearFormula, QUIEN_DM, rango, total, type Seleccion, type Tirada } from './dados';
 import { reglasMesaDe, type ReglaCritico } from './reglasMesa';
-import { atacando, gastar, gastarAtaque, recursoDe, sigueMultiataque, type RecursoTurno } from './economia';
+import { atacando, gastar, gastarAtaque, recursoDe, sigueMultiataque, type RecursoTurno, vaPreparada } from './economia';
 import { cabeEnMultiataque, recetaMultiataque } from './multiataque';
 import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor } from './efectos';
@@ -156,8 +156,8 @@ export function motivoNoPuede(e: Estado, i: Instancia, h: HabilidadCriatura): st
     if (quedan < cuesta) return `Le quedan ${Math.max(0, quedan)} de ${max} acciones legendarias y ${h.nombre ?? 'esta'} cuesta ${cuesta}`;
     if (i.legendarias?.hechas?.includes(h.id)) return `${h.nombre ?? 'Esa acción'}: no puede repetirla hasta su próximo turno`;
   } else if (g && RECURSO[g] && enCombate) {
-    // A mitad de su Ataque múltiple, el siguiente ataque va dentro de la misma acción
-    if (!(g === 'accion' && dentroDeSuAtaque(e, i, h)) && recursoDe(e, i.id, RECURSO[g]!).quedan <= 0) return g === 'accion' && atacando(e, i.id) ? `${h.nombre ?? 'Eso'} ya no le queda en este Ataque múltiple` : `Ya ha gastado su ${NOMBRE_GASTO[g].toLowerCase()} de este turno`;
+    // A mitad de su Ataque múltiple, el siguiente ataque va dentro de la misma acción; lo preparado se paga con la reacción
+    if (!(g === 'accion' && (dentroDeSuAtaque(e, i, h) || vaPreparada(e, i.id))) && recursoDe(e, i.id, RECURSO[g]!).quedan <= 0) return g === 'accion' && atacando(e, i.id) ? `${h.nombre ?? 'Eso'} ya no le queda en este Ataque múltiple` : `Ya ha gastado su ${NOMBRE_GASTO[g].toLowerCase()} de este turno`;
   }
   if ((i.recargando ?? []).includes(h.id)) return `${h.nombre ?? 'Esa acción'} se está recargando`;
   // La que comparte recarga con otra que se está recargando (el otro aliento del dragón)
