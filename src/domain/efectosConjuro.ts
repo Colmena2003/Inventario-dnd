@@ -9,6 +9,7 @@ import { listaCon } from './texto';
 import type { Edicion } from './ediciones';
 import { TAMANOS } from './agarres';
 import { SIN_RECURSO } from './describir';
+import { datosDeEspacio } from './espacioMayor';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
 import type { Caracteristica, ContraMarcado, DatosConjuro, Duracion, EfectoTemporal, Modificador, ModificadorEscalado, ObjetivoMod, SalvacionHab, SalvacionRepetida, TiradaHab, DetalleCondicion, EfectoAtaque } from './tipos';
@@ -652,6 +653,11 @@ const clave = (nombre: string) => nombre.trim().toLowerCase().replace(/[’`]/g,
 
 /** La regla de un conjuro en esa edición (si solo está en la otra, la de la otra), o null. */
 export function reglaDeConjuro(nombre: string, ed: Edicion): ReglaConjuro | null {
+  const regla = reglaPropia(nombre, ed), mas = datosDeEspacio(nombre, ed);
+  return mas ? { ...regla, conjuro: { ...regla?.conjuro, ...mas } } : regla;
+}
+
+function reglaPropia(nombre: string, ed: Edicion): ReglaConjuro | null {
   const x = TABLA[clave(nombre)] ?? DE_ACCIONES[nombre];
   if (!x) return null;
   if ('2014' in x || '2024' in x) {
