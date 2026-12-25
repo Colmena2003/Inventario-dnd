@@ -270,7 +270,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
 
 function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; porFila: number }) {
   // Tantas ranuras por fila como quepan en el ancho que le queda
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
   const editor = useEditor();
   const { arrastre } = useInteraccion(busqueda);
   const onDoble = useDobleClic();
@@ -303,9 +303,11 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
             <span className="alijo-bolsa-t">Bolsa común</span>
             <span className="moneda-v">{fmtNum(totalEnPo(estado.party.tesoro))}<Moneda k="po" tam={18} titulo={false} /></span>
           </BotonBolsaMonedas>
-          <button type="button" className="chip anadir-alijo" aria-label="Añadir objeto al alijo" title="Añadir objeto al alijo" onClick={() => editor.nuevo({ propietario: { tipo: 'alijo' } })}>
-            <Icono d={UI.mas} size={13} />
-          </button>
+          {rol?.tipo !== 'espectador' && (
+            <button type="button" className="chip anadir-alijo" aria-label="Añadir objeto al alijo" title="Añadir objeto al alijo" onClick={() => editor.nuevo({ propietario: { tipo: 'alijo' } })}>
+              <Icono d={UI.mas} size={13} />
+            </button>
+          )}
         </div>
       </header>
       <RejillaObjetos

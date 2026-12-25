@@ -190,6 +190,8 @@ export interface EleccionAtaqueCriatura {
   objetivos: string[];
   /** Objetivos a 5 pies medidos en el tablero; se usa para los críticos automáticos. */
   objetivosA5?: string[];
+  /** El área que se puso en el mapa (un aliento): destella en el tablero de todos, como la de un conjuro. */
+  estallido?: TarjetaLanzamiento['estallido'];
   /** Ventaja o desventaja elegida a mano (se suma a las de las reglas). */
   modo?: 'ventaja' | 'desventaja' | null;
   /** Es un ataque de oportunidad: gasta su reacción en vez de la acción. */
@@ -287,6 +289,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     tarjeta: {
       rasgo: true, criatura: i.id, habilidadId: h.id, nombre, tipo: 'dano', nivel: 0, nivelEspacio: 0, tiradas: [], objetivos: [],
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),
+      ...(el.estallido && !i.oculta ? { estallido: el.estallido } : {}),
       ...(gastoDe(h) ? { coste: gastoDe(h) === 'legendaria' ? `${costeLegendario(h)} ${costeLegendario(h) === 1 ? 'acción legendaria' : 'acciones legendarias'}` : NOMBRE_GASTO[gastoDe(h)!] } : {}),
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, 600) } : {}),
     },
@@ -318,6 +321,23 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     const t = tirarFormula(i, conBono, `${nombre} · ${etiqueta}${p.tipo ? ` ${p.tipo}` : ''}${critico ? ' (crítico)' : ''}`, generar);
     return t ? { t, tipo: p.tipo, ...(critico ? { normal: sinCritico(t, k === 0 && bonoDano ? `${p.formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : p.formula) } : {}) } : null;
   }).filter((x) => !!x);
+  /**
+   * El daño contra uno, con sus dados en la tarjeta. Lo que no lleva tirada de ataque (un aliento, una explosión) se tira
+   * una sola vez y vale para todos: los dos manuales, «if a spell or other effect deals damage to more than one target at
+   * the same time, roll the damage once for all of them».
+   */
+  let paraTodos: ReturnType<typeof tirarDanos> | null = null;
+  const danosContra = (id: string, partes: ParteResuelta[], critico: boolean) => {
+    if (paraTodos) return paraTodos;
+    const tirados = tirarDanos(partes, critico, 'daño');
+    const deCadaUno = d.ataque !== undefined && objetivos.length > 1;
+    for (const { t, tipo } of tirados) {
+      plan.dados.push(t);
+      plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${deCadaUno ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
+    }
+    if (d.ataque === undefined) paraTodos = tirados;
+    return tirados;
+  };
 
   const sinEncanto = !!yo.inmuneCondiciones?.includes('hechizado') || yo.condiciones.some((x) => condicionDe(x) === 'ensordecido');
   const s = d.salvacion;
@@ -374,9 +394,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     if (impacta && danoPropio && (d.ataque !== undefined || !s)) {
       const partes = [...d.danos, ...extrasDano, ...alImpactar.filter((x) => x.formula && !x.cura).map((x) => ({ formula: x.formula!, ...(x.tipo ? { tipo: tipoDano(x.tipo) } : {}) }))];
       let suma = 0, frenado = 0;
-      for (const { t, tipo, normal } of tirarDanos(partes, critico, 'daño')) {
-        plan.dados.push(t);
-        plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
+      for (const { t, tipo, normal } of danosContra(id, partes, critico)) {
         // Heavy Armor Master quita antes de las resistencias, y una vez por golpe (pasivasDote.ts)
         const quita = reduccionArmadura(e, id, tipo, magico);
         const n = quita ? Math.min(quita.n - frenado, Math.max(0, total(t))) : 0;
@@ -432,11 +450,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     if (s && (!s.soloSiImpacta || impacta) && pedirSalv) {
       // Cada uno tira la suya con su botón (salvacionesPendientes.ts): el daño se tira ya y cada rama queda calculada
       const partes = s.danos?.length ? s.danos : !d.ataque && d.danos.length ? d.danos : [];
-      const tiradasS = partes.length ? tirarDanos(partes, false, 'daño') : [];
-      for (const { t, tipo } of tiradasS) {
-        plan.dados.push(t);
-        plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
-      }
+      const tiradasS = partes.length ? danosContra(id, partes, false) : [];
       const evade = s.car === 'des' && s.alSuperar === 'mitad' && evasionDe(e, id);
       const baseSi = (supera: boolean) => {
         const bases = quitarMitad(tiradasS.map(({ t }) => Math.max(0, total(t))), supera, s.alSuperar, evade);
@@ -462,12 +476,10 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         const partes = s.danos?.length ? s.danos : !d.ataque && d.danos.length ? d.danos : [];
         if (partes.length) {
           let suma = 0;
-          const tiradasD = tirarDanos(partes, false, 'daño');
+          const tiradasD = danosContra(id, partes, false);
           const evade = s.car === 'des' && s.alSuperar === 'mitad' && evasionDe(e, id);
           const bases = quitarMitad(tiradasD.map(({ t }) => Math.max(0, total(t))), st.supera, s.alSuperar, evade);
-          for (const [k, { t, tipo }] of tiradasD.entries()) {
-            plan.dados.push(t);
-            plan.tarjeta.tiradas.push({ tipo: 'dano', etiqueta: `${tipo ?? ''}${objetivos.length > 1 ? ` · ${nombreDe(e, id)}` : ''}`.trim() || undefined, tirada: t });
+          for (const [k, { tipo }] of tiradasD.entries()) {
             // Lo que pide salvación no es un ataque: la resistencia «de ataques no mágicos» no la para
             // [5e] Evasión (el aliento de un dragón, con salvación de Destreza a mitad): nada si la supera, la mitad si no
             const base = bases[k];

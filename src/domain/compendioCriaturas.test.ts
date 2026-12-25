@@ -11,7 +11,8 @@ import invocaciones from '../data/criaturas/invocaciones.json';
 import conjuradas from '../data/criaturas/conjuradas.json';
 import companeros from '../data/criaturas/companeros.json';
 import manual from '../data/criaturas/manual.json';
-import { prepararConjuroCriatura } from './lanzadorCriatura';
+import { nivelDeLanzar } from './conjuros';
+import { conjurosCriatura, prepararConjuroCriatura } from './lanzadorCriatura';
 import { prepararForcejeo } from './forcejeo';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
@@ -339,6 +340,22 @@ describe('las que traen otros conjuros (Conjure…, Summon Lesser/Greater Demon,
     expect(prepararConjuroCriatura(e, { lanzadorId: dri, hechizo: enredar, nivel: 1, objetivos: [], criaturas: [] }).ok).toBe(false);
     e = hacer(e, { tipo: 'reponer-criatura', instanciaId: dri });
     expect(prepararConjuroCriatura(e, { lanzadorId: dri, hechizo: enredar, nivel: 1, objetivos: [], criaturas: [] }).ok).toBe(true);
+  });
+
+  it('«Cone of Cold (level 9 version)»: el archimago de 2024 lo lanza a nivel 9, 12d8 y no 8d8', () => {
+    const { e, ids: [mago] } = mesa(de('Archmage', '2024'));
+    const cono = conjurosCriatura(e.bestiario![0]).find((h) => h.nombre === 'Cone of Cold')!;
+    expect(nivelDeLanzar(cono)).toBe(9);
+    const r = prepararConjuroCriatura(e, { lanzadorId: mago, hechizo: cono, nivel: 9, objetivos: [e.personajes[0].id], criaturas: [] }, fijo(1));
+    if (!r.ok) throw new Error(r.motivo);
+    expect(JSON.stringify(r.plan.tarjeta)).toContain('12d8');
+    // Los 56 conjuros con su nivel en la ficha, de las dos ediciones
+    const conNivel = lista.flatMap((x) => (x.ficha.lanzador?.conjuros ?? []).filter((h) => /^\((?:level \d version|as a \d)/.test(h.descripcion ?? '')).map((h) => ({ x, h })));
+    expect(conNivel.length).toBeGreaterThan(50);
+    for (const { x, h } of conNivel) {
+      const suyo = conjurosCriatura(x.ficha as Criatura).find((y) => y.id === h.id)!;
+      expect(nivelDeLanzar(suyo), `${x.ficha.nombre}: ${h.nombre}`).toBe(Number(h.descripcion!.match(/\d/)![0]));
+    }
   });
 });
 

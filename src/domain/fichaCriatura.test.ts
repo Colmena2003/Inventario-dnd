@@ -195,6 +195,13 @@ describe('en combate', () => {
     expect(motivoNoPuede(e, e.instancias!.find((i) => i.id === b1)!, aliento)).toMatch(/recargando/);
   });
 
+  it('el daño de un aliento se tira una vez para todos los que pilla', () => {
+    const e = mesa(), [b1, b2] = ids(e);
+    const r = prepararAtaqueCriatura(e, { instanciaId: b1, habilidadId: 'aliento', objetivos: [b2, e.personajes[0].id] });
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.plan.tarjeta.tiradas.filter((x) => x.tipo === 'dano')).toHaveLength(1);
+  });
+
   it('Evasión contra un aliento de Destreza: la pícara no recibe nada si salva y la mitad si falla', () => {
     const e0 = mesa();
     const [b1] = ids(e0);

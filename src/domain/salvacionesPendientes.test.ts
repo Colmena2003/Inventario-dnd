@@ -140,6 +140,17 @@ function usar(e: Estado, b: string, hab: string, objetivo: string, dado: number)
 }
 
 describe('criaturas contra la party', () => {
+  it('un aliento contra varios: los mismos dados para todos, cada uno con su salvación', () => {
+    const { e, b, pj } = guarida();
+    let n = 0;
+    const r = prepararAtaqueCriatura(e, { instanciaId: b, habilidadId: 'aliento', objetivos: [pj.id, e.personajes[1].id] }, () => (n++ % 6) + 1);
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.plan.tarjeta.tiradas.filter((x) => x.tipo === 'dano')).toHaveLength(1);
+    const partes = r.plan.tarjeta.objetivos.map((o) => (o.pendiente?.tipo === 'salvacion' ? o.pendiente.falla?.partes : undefined));
+    expect(partes[0]?.[0].base).toBe(21);
+    expect(partes[0]).toEqual(partes[1]);
+  });
+
   it('el aliento tira su daño, pero la salvación la tira la jugadora: entero si falla, la mitad si la supera', () => {
     const { e, b, pj } = guarida();
     const { entrada, estado } = usar(e, b, 'aliento', pj.id, 4);

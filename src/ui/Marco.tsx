@@ -296,7 +296,9 @@ function MarcaCondiciones({ p }: { p: Personaje }) {
 }
 
 export function Retratos({ activo, onActivo }: { activo: string | null; onActivo: (id: string) => void }) {
-  const { estado, validar } = useCofre();
+  const { estado, validar, rol } = useCofre();
+  // Un espectador no ve los botones que se le iban a negar
+  const mira = rol?.tipo === 'espectador';
   const { arrastre } = useArrastre();
   const editorPj = useEditorPersonaje();
   // Soltar un objeto sobre un retrato se lo da a ese personaje
@@ -351,16 +353,18 @@ export function Retratos({ activo, onActivo }: { activo: string | null; onActivo
           </div>
         );
       })}
-      <button type="button" className="anadir" aria-label="Añadir personaje" title="Añadir personaje" onClick={() => editorPj.nuevo()}>
-        <Icono d={UI.mas} />
-      </button>
+      {!mira && (
+        <button type="button" className="anadir" aria-label="Añadir personaje" title="Añadir personaje" onClick={() => editorPj.nuevo()}>
+          <Icono d={UI.mas} />
+        </button>
+      )}
       </div>
       {paraIA.puede('grupo') && (
         <button type="button" className="anadir" aria-label="Exportar el grupo en texto" title="Exportar el grupo entero y su poder en texto, para una IA" onClick={() => paraIA.abrir('grupo')}>
           <IconoLinea d={DOCUMENTO} />
         </button>
       )}
-      {estado.personajes.length > 0 && <BotonDescansos hambre={hambre} />}
+      {!mira && estado.personajes.length > 0 && <BotonDescansos hambre={hambre} />}
     </nav>
   );
 }
