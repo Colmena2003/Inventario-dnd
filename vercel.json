@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "claude/project-thread-q8ut4l": false } },
   "headers": [
     {
       "source": "/assets/(.*)",
