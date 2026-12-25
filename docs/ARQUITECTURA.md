@@ -104,8 +104,8 @@ localStorage.setItem('cofre:rol:prueba', JSON.stringify({ tipo: 'dm' }));   // o
 
 ## 5. Peso y publicación
 
-- Vercel tiene un tope diario de publicaciones y cada push a cualquier rama gasta una. La del repaso general no saca vista previa
-  (`git.deploymentEnabled` en `vercel.json`) para que el hueco le quede a `main`.
+- Vercel tiene un tope diario de publicaciones y cada push a cualquier rama gastaba una. Desde el 2026-12-25 solo publica `main`:
+  ninguna rama saca vista previa (`git.deploymentEnabled` en `vercel.json`), para que el hueco le quede a la web. Se prueba en local.
 - Vercel construye `main`. Los trozos del código están repartidos por lo que cambia junto (`vite.config.ts`): lo nuevo de `domain/`,
   `store/` o las tablas de iconos cae solo en el suyo. Si Rollup avisa de «Circular chunk», la web puede romperse al abrir.
 - Pantallas grandes, el creador y el compendio se cargan aparte con `import()`.

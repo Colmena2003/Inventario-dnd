@@ -48,6 +48,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-25, Vercel sin vistas previas.** `vercel.json`: `"**": false, "main": true`. Ayer y hoy, 94 de las 150
+  publicaciones del cupo gratis (100 al día) fueron vistas previas que nadie abría, y `main` se quedó horas sin publicar.
+  Las ramas se siguen guardando en GitHub igual. Para volver a tenerlas, se quita esa línea (con el sí de la dueña).
 - **2026-12-25, Fallos de personaje (revisión de reglas).** Sin SQL. Rama `cofre/fallos-personaje`.
   - Enano de 2014 con armadura pesada sin la FUE: sin −10 pies (`sinFrenoPesada` en `pasivasRaza.ts`, por el rasgo
     «Your speed is not reduced by wearing heavy armor», no por el nombre). Prueba en `usosRaza.test.ts`.
