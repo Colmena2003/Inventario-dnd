@@ -432,7 +432,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     return {
       id: idHab(x), nombre: x.nombre, tinte: est.c, agotado: apagado, costes,
       icono: formaActiva && p.forma?.ficha.tokenUrl ? <img src={p.forma.ficha.tokenUrl} alt="" draggable={false} className="bm-forma" /> : iconoHabilidad(x, 30),
-      pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, costeDeRasgo(x), conjuro ? (nivel ? `nivel ${nivel}` : 'truco') : '', usos !== undefined ? (pagaForma ? `gasta Forma salvaje (quedan ${usos})` : conTexto?.paga ? `gasta ${conTexto.paga.coste} (quedan ${usos} ${conTexto.paga.unidad})` : `${usos}/${x.usosMax ?? conTexto?.usos?.max} usos`) : '', sinRecurso ? (conjuro && !x.conjuro?.innato ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
+      pista: [formaActiva ? `${x.nombre}: volver a tu forma (eres ${p.forma!.ficha.nombre})` : '', x.nombre, costeDeRasgo(x), conjuro ? (!nivel ? 'truco' : /nivel \d/i.test(costeDeRasgo(x) ?? '') ? '' : `nivel ${nivel}`) : '', usos !== undefined ? (pagaForma ? `gasta Forma salvaje (quedan ${usos})` : conTexto?.paga ? `gasta ${conTexto.paga.coste} (quedan ${usos} ${conTexto.paga.unidad})` : `${usos}/${x.usosMax ?? conTexto?.usos?.max} usos`) : '', sinRecurso ? (conjuro && !x.conjuro?.innato ? 'sin espacios' : 'sin usos') : '', textoCostes(costes)].filter(Boolean).join(' · '),
       // «↻»: no se lanza otra vez, es de un conjuro que ya está en marcha
       numeral: activa ? '↻' : conjuro && nivel ? ROMANO[nivel] : undefined,
       cuenta: usos !== undefined && (!conjuro || x.usosGratis || x.conjuro?.innato) ? String(usos) : undefined,

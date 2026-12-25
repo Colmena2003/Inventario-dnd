@@ -22,3 +22,5 @@
 .avisos-flot.abajo { left: 124px; width: calc(1180px + var(--extra) * .68); bottom: max(30px, calc(var(--barra-mesa, -100px) + 58px)); }
 /* Con una tarjeta encima de la barra de mano (tirar el daño, el ataque de oportunidad…), el aviso va por encima: si no, tapa su botón */
 body:has(.mesa-tv:not(.compacta) .mesa-tv-encima) .avisos-flot.abajo { bottom: calc(var(--barra-mesa, -100px) + 172px); }
+/* Al apuntar un conjuro la tarjeta sube por encima de su tira (.lz-tira, mesa.css) y el aviso con ella */
+body:has(.mesa-tv:not(.compacta) .lz-tira):has(.mesa-tv:not(.compacta) .mesa-tv-encima) .avisos-flot.abajo { bottom: calc(var(--barra-mesa, -100px) + 172px + 84px); }
