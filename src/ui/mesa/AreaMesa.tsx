@@ -71,6 +71,13 @@ const Ctx = createContext<ValorCtx | null>(null);
 export const usePedirArea = () => useContext(Ctx)?.pedir ?? null;
 /** El área que se está colocando ahora (para que las fichas se iluminen o se apaguen). */
 export const useAreaViva = () => useContext(Ctx)?.vivo ?? null;
+/** Ilumina a quien queda dentro de un área que solo se mira (la de Medir, MedirArea.tsx), o deja de hacerlo. */
+export function useResaltarArea() {
+  const r = useContext(Ctx)?.resaltar;
+  return useCallback((plantilla: Plantilla | null, dentro: string[], color: string) => {
+    r?.(plantilla ? { plantilla, dentro: new Set(dentro), color, fuera: false, nombre: '', resalte: true } : null);
+  }, [r]);
+}
 
 export function AreaMesaProvider({ children, control, escenaId, g }: {
   children: ReactNode; control: MutableRefObject<ControlTablero | null>; escenaId?: string; g: Rejilla;
@@ -199,7 +206,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
 }
 
 /** La forma de una plantilla en SVG, en píxeles del mapa. */
-function FormaSvg({ p, g }: { p: Plantilla; g: Rejilla }) {
+export function FormaSvg({ p, g }: { p: Plantilla; g: Rejilla }) {
   const P = (x: number, y: number) => `${g.ox + x * g.px},${g.oy + y * g.px}`;
   if (p.forma === 'circulo') return <circle cx={g.ox + p.c.x * g.px} cy={g.oy + p.c.y * g.px} r={p.r * g.px} />;
   if (p.forma === 'cuadrado') return <rect x={g.ox + (p.c.x - p.lado / 2) * g.px} y={g.oy + (p.c.y - p.lado / 2) * g.px} width={p.lado * g.px} height={p.lado * g.px} />;
