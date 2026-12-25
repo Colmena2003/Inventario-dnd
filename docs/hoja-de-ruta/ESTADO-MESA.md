@@ -56,6 +56,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-25, repaso general, ronda 26: rasgos que suman, curan o devuelven solos.** Sin SQL.
+  - Suman a una tirada de sus conjuros (`MECANICAS_SUBCLASE`, `mecanicasRasgo.ts`): Alchemical Savant y Arcane Firearm (2014 y 2024), Spiritual Focus
+    (2014), Empowered Channeling (2024) y Enhanced Bond. Van por el id del rasgo: valen para personajes ya creados.
+  - Lo que suma a «una tirada de daño» iba en cada rayo de Scorching Ray (Empowered Evocation y parecidos): ahora lo lleva el primer daño que se
+    tire (`unaVez.ts`, `ParteSiguiente.unaVez`). Eldritch Blast con Agonizing Blast sigue sumando en cada uno, como dice su texto.
+  - Expert Divination (`adivino.ts`): devuelve el espacio gastado más alto que permita.
+  - Al dejar a un enemigo a 0 PV (`alCaer.ts`, tras cada acción, como `ganaRecursos.ts`): Dark One's Blessing (en 2024, también si cae a 10 pies por
+    otro), Touch of Death, Grim Harvest, la cura de Hexblade's Curse y Boon of Bloodshed. No cuenta lo invocado por la party ni corregir la ficha.
+  - Límite: si el golpe lo aplica un jugador y gana algo **otro** personaje, solo se le da con las acciones que el servidor deja tocar a otros;
+    con el daño que aplica el Máster, siempre.
+  - A mano: Overchannel (decidir antes de tirar y daño que crece con cada uso), y al caer un enemigo, los que gastan reacción o eligen: Keeper of
+    Souls, Divine Reaper, Soul Drinker, Master of Hexes y Tokens of the Departed.
 - **2026-12-25, repaso general, ronda 25: atacar y lanzar en el mismo turno.** Sin SQL.
   - Mano secundaria: gastaba un ataque de la acción de Atacar u otra acción, aunque la ficha decía «acción adicional». Ahora, tras atacar
     en su turno, gasta la adicional; con la maestría Nick, nada, una vez por turno (`economia.ts`, `pagoAparte`; `costesBarra.ts`, `conArma`).
@@ -73,8 +85,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 - **Mago evocador** (`evocador.ts`, 2014 y 2024): Sculpt Spells (los de su lado que pilla el área, hasta 1 + nivel, nunca él mismo) y Potent Cantrip
   (mitad al superar; en 2024, también al fallar el ataque, con `EfectoAtaque.mitad`). Va por el nombre del rasgo: vale para personajes ya creados.
 - **Paso «fallo»** (`siguePaso.ts`): el daño de un ataque fallado (Graze, Potent Cantrip) sale sobre la barra.
-- **Sin efecto todavía** (medido buscando su nombre en `src/domain`): Overchannel, Alchemical Savant, Arcane Firearm, Enhanced Bond, Empowered
-  Channeling, Spiritual Focus, Expert Divination, Grim Harvest, Share Spells, Psychic Spells, Split Enchantment y Tenacious Spell.
+- **Sin efecto todavía** (medido buscando su nombre en `src/domain`): Overchannel, Share Spells, Psychic Spells, Split Enchantment y Tenacious Spell.
 **2026-12-25 · Repaso general, ronda 23** (sin SQL).
 - **Reacciones de criatura de 2024** (`disparoDeTexto`, `reacciones.ts`): se lee la parte «Trigger: … Response:»; antes casi ninguna avisaba.
 - **Parry y parecidas** («adds N to its AC against»): solo se ofrecen si con +N el ataque falla (cuerpo a cuerpo y sin 20 natural), y al usarlas

@@ -9,6 +9,7 @@ import { conModo } from './modosConjuro';
 import { lanzaEnForma } from './formaSalvaje';
 import { motivoFormas, motivoNoAfecta, notaForma, textoForma } from './polimorfar';
 import { transformacionDe } from './transformaciones';
+import { ADIVINO, espacioDeAdivino } from './adivino';
 import { conTrucoPotente, ESCULPIR, esculpe, esculpidos, falloPotente } from './evocador';
 import { alSuperarDe, tirarSalvacion } from './salvaciones';
 import { aplicarConsecuencia, pendienteLuego, salvacionesPedidas, type Consecuencia } from './salvacionesPendientes';
@@ -25,7 +26,7 @@ import { apuntarArma, piesEntre, bonoCobertura, contraObjetivo, fuentesApunte, m
 import { fuentesDeValor, tiradaDeValor } from './ataques';
 import { criticoContra } from './marcas';
 import { cdPorDano, estadoMuerte, fijarSalvacionesMuerte, recibirDano, SALVACIONES_MUERTE } from './automatizacion';
-import { formulaLanzada, lanzarConjuro, opcionesDe } from './conjuros';
+import { formulaLanzada, gastarEspacio, lanzarConjuro, opcionesDe } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { colchon, pvGuarda } from './guardas';
 import { azar, CASEROS, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_DM, tirar, total, type Tirada } from './dados';
@@ -240,8 +241,8 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivel
   const lineas: string[] = [];
   const n = ataquesDe(c, nivelEspacio, nivelPj);
   // Las mismas pasivas que al lanzarlo (sin objetivos aún: Sanador bendito se ve en la tarjeta)
-  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c?.nivel ?? 0, nivelEspacio: c?.nivel ? nivelEspacio : 0, escuela: c?.escuela, conjuro: h.nombre, objetivos: [], mod: hoja(e, p).mod };
-  const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivelEspacio, nivelPj, elegido)));
+  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c?.nivel ?? 0, nivelEspacio: c?.nivel ? nivelEspacio : 0, gastaEspacio: !!c?.nivel && !c.innato, escuela: c?.escuela, conjuro: h.nombre, objetivos: [], mod: hoja(e, p).mod };
+  const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivelEspacio, nivelPj, elegido)), n);
   const cura = tiradasDe(h).some((t) => t.tipo === 'curacion') || c?.curaFija ? pasivasCuracion(p, cx).notas : [];
   const pasivas = [...conPasivas.notas, ...cura];
   for (const l of conPasivas.tiradas) {
@@ -351,6 +352,8 @@ export interface PlanLanzamiento {
   ritual?: boolean;
   gratis?: boolean;
   dote?: PagoDote;
+  /** El nivel del espacio que recupera al lanzarlo (Expert Divination: adivino.ts). */
+  recupera?: number;
   /** Una criatura lo lanza con una acción de su ficha (una legendaria), que es lo que gasta: su id. */
   conAccion?: string;
   concentracion: boolean;
@@ -527,13 +530,16 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
 
   // Los dados, una sola vez. El daño no se tira aquí: lleva su botón en el registro, tras el ataque o la salvación
   // Las pasivas de quien lo lanza (Discípulo de la vida, Lanzamiento potente…) cambian sus tiradas: mecanicasRasgo.ts
-  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c.nivel, nivelEspacio: nivel, escuela: c.escuela, conjuro: h.nombre, objetivos: elegidos, mod: hj.mod };
+  const gastaEspacio = nivel > 0 && !activa && !c.innato && !el.ritual && !el.gratis && !el.dote;
+  const cx: ContextoLanzamiento = { lanzadorId: p.id, nivelConjuro: c.nivel, nivelEspacio: nivel, gastaEspacio, escuela: c.escuela, conjuro: h.nombre, objetivos: elegidos, mod: hj.mod };
   // Tañido por los muertos: otros dados si a quien va ya le falta vida
   const unico = regla?.heridos && candidatos.length === 1 ? actorDe(e, candidatos[0]) : null;
   const herido = (f: string) => (regla?.heridos && unico && unico.pvActual < unico.pvMax ? f.replace(regla.heridos[0], regla.heridos[1]) : f);
-  const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido)).map((t) => ({ ...t, formula: herido(t.formula) })));
+  const conPasivas = pasivasDano(p, cx, tiradasDe(h).map((t) => tiradaLanzada(h, t, nivel, nivelPj, el.elegido)).map((t) => ({ ...t, formula: herido(t.formula) })), ataquesDe(c, nivel, nivelPj));
   const tiradas = conPasivas.tiradas;
   const pasivas = [...mm.notas, ...conPasivas.notas];
+  const vuelve = gastaEspacio ? espacioDeAdivino(p, c, nivel) : null;
+  if (vuelve) { plan.recupera = vuelve; pasivas.push(`${ADIVINO}: recuperas un espacio de nivel ${vuelve}`); }
   const curaPasiva = tiradas.some((t) => t.tipo === 'curacion') || c.curaFija ? pasivasCuracion(p, cx) : null;
   const conAtaque = tiradas.some((t) => t.tipo === 'ataque');
   const salv = h.salvacion;
@@ -543,7 +549,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const pendientes: string[] = c.pendiente ? [c.pendiente] : [];
   for (const t of tiradas) {
     if (t.tipo === 'ataque' || t.tipo === 'dano') continue;
-    const prep = prepararTiradaHab(h, t, bonos);
+    const masDados = t.tipo === 'curacion' && !cura ? curaPasiva?.dados ?? [] : [];
+    const prep = prepararTiradaHab(h, masDados.length ? { ...t, formula: [t.formula, ...masDados].join('+') } : t, bonos);
     if (!prep) { pendientes.push(`Tira ${t.formula} a mano: no cabe en la mesa`); continue; }
     // Curación suprema: los dados de curación salen con su máximo
     const maximo = t.tipo === 'curacion' && !!curaPasiva?.maximizar;
@@ -918,7 +925,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   if (conAtaque) {
     const atq = tiradas.find((t) => t.tipo === 'ataque')!;
     const prepAtq = prepararTiradaHab(h, atq, bonos);
-    const siguiente = siguienteAtaque(h, tiradas, bonos);
+    const siguiente = siguienteAtaque(h, tiradas, bonos, lanzamientoId);
     // Los del conjuro y los que le ponen los rasgos de quien lo lanza (Explosión repulsiva): mecanicasRasgo.ts
     const propio = EFECTO_EMPUJE_CONJURO[h.nombre];
     const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre), ...falloPotente(p, edicionPj(e, p), h, tiradas)], bonos);
@@ -1214,6 +1221,7 @@ export function aplicarDanoConjuro(e: Estado, entradaId: string, respuestas: Ent
 /** Aplica un lanzamiento preparado. Puro y repetible; falla si ya no queda el espacio (otro cambio lo gastó antes). */
 export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   let r = lanzarConjuro(e, plan.lanzadorId, plan.habilidadId, { nivel: plan.nivel, pacto: plan.pacto, ritual: plan.ritual, gratis: plan.gratis, dote: plan.dote });
+  if (plan.recupera) r = gastarEspacio(r, plan.lanzadorId, plan.recupera, -1);
   // La desventaja que era para su siguiente salvación contra un conjuro suyo (Eldritch Strike) se gasta con esta
   r = gastarSalvaPeor(r, plan.lanzadorId, [plan.tarjeta, plan.tarjetaTras].flatMap((t) => (t && !t.repeticion ? t.objetivos.filter((x) => x.salvacion || x.pendiente).map((x) => x.personajeId) : [])));
   // [5e] Una concentración nueva acaba con la anterior, en todos sus objetivos

@@ -4,6 +4,7 @@
 // registro de partida: el mensaje del ataque lleva un botón para tirar su daño (Chat.tsx), y el daño que se
 // tire poco después con esa arma se cuelga de ese mismo mensaje.
 
+import { conUnaVez } from '../domain/unaVez';
 import { conArma } from '../domain/costesBarra';
 import { ajusteDanoConjuro, conAjuste } from '../domain/pasivasDote';
 import { normalizar } from '../domain/actor';
@@ -82,7 +83,7 @@ export function useTirarSiguiente() {
   const { estado, tirarYAnotar } = useCofre();
   return (l: { id: string; quien?: string; autor: string; siguiente?: SiguienteDano; objetivos?: string[] }, critico: boolean): boolean => {
     if (!l.siguiente) return false;
-    const siguiente = siguienteConMarcas(estado, l.quien, l.objetivos?.[0], l.siguiente);
+    const siguiente = siguienteConMarcas(estado, l.quien, l.objetivos?.[0], conUnaVez(estado, l.id, l.siguiente));
     const pj = estado.personajes.find((x) => x.id === l.quien);
     const quien = { quien: pj?.id ?? QUIEN_DM, nombre: pj ? primerNombre(pj.nombre) : l.autor, estilo: estiloDe(pj) };
     const fuente = normalizar(siguiente.motivo.split(' · ')[0]);

@@ -155,7 +155,7 @@
 | **Bloodlust** | ABH, General | Nivel 4 | característica | 3 a 6, descanso largo | Bloodlust | `efectosDotes` `pasivasDote` | Completa |  |
 | **Bomber** | ABH, General | Nivel 4 |  |  |  | car:des; `pasivas` | Completa |  |
 | **Boon of Blazing Dawn** | ABH, Don épico | Nivel 19 | característica |  | Boon of Blazing Dawn | inmunidad; `efectosDotes` | Completa |  |
-| **Boon of Bloodshed** | FRHoF, Don épico | Nivel 19 | característica |  | Boon of Bloodshed | `efectosDotes` `pasivasDote` | Completa |  |
+| **Boon of Bloodshed** | FRHoF, Don épico | Nivel 19 | característica |  | Boon of Bloodshed | `alCaer` `efectosDotes` `pasivasDote` | Completa |  |
 | **Boon of Bountiful Health** | FRHoF, Don épico | Nivel 19 | característica |  |  | `pasivasDote` | Completa |  |
 | **Boon of Combat Prowess** | XPHB, Don épico | Nivel 19 | característica |  |  | `ajustesTirada` `respuestasRasgo` | Completa |  |
 | **Boon of Communication** | FRHoF, Don épico | Nivel 19 | característica |  |  | `pasivasDote` | Completa, con parte narrada | entender idiomas y la telepatía |
@@ -314,7 +314,7 @@
 | **Telepathic** | XPHB, General | Nivel 4 | característica |  |  | conjuros en la ficha; `pasivasDote` | Completa |  |
 | **Thrown Weapon Fighting** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | `estilosCombate` | Completa |  |
 | **Tireless Reveler** | ABH, Origen |  |  | 3 a 6, descanso corto | Tireless Reveler | `efectosDotes` | Completa |  |
-| **Touch of Death** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento |  |  | conjuros en la ficha; `pasivasDote` | Completa |  |
+| **Touch of Death** | RHW, Dracomarca | Campaña de Ravenloft | característica de lanzamiento |  |  | conjuros en la ficha; `alCaer` `pasivasDote` | Completa |  |
 | **Tough** | XPHB, Origen |  |  |  |  | pvNivel | Completa |  |
 | **Transmutation Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  | Transmutation Adept | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Transmuted Anatomy** | AU, Origen |  |  | 3 a 6, descanso largo | Transmuted Anatomy | vel:caminar, ventaja; `efectosDotes` `respuestasRasgo` | Completa |  |
