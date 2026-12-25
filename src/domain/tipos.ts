@@ -1646,6 +1646,8 @@ export interface Economia {
   /** Pies que lleva movidos. */
   pies?: number;
   // ── Las acciones comunes del tablero (M-3, domain/movimiento.ts); se van con lo demás al empezar su turno ──
+  /** Una criatura: desde dónde viene en línea recta (casillas), para su embestida (embestida.ts). */
+  recta?: { x: number; y: number };
   /** Veces que ha corrido (Dash): cada una, otra vez su velocidad. */
   carreras?: number;
   /** Se ha retirado (Disengage): no provoca ataques de oportunidad. */
