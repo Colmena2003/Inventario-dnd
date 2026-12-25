@@ -16,6 +16,7 @@ import { ataqueDeObjeto, hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { capital, CLASE_RAREZA, fmtKg, NOMBRE_RANURA, nombreDe, SACIEDAD_MAX, sintonizadosDe } from '../domain/reglas';
 import { maxSintonizados } from '../domain/pasivasNivel';
+import { textoDeObjeto } from '../domain/pociones';
 import { detalleEfecto, resumenObjeto, type ResumenObjeto } from '../domain/resumenObjeto';
 import type { Estado, HabilidadObjeto, Objeto, Personaje, TiradaHab } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -256,6 +257,7 @@ export function CuerpoObjeto({ datos, objeto, ctx, solo, extra, habilidades }: {
               <ul className="to-lista">
                 {r.alUsar.tirada && <li><b>Tira {r.alUsar.tirada}</b></li>}
                 {r.alUsar.efecto && <li><b>{r.alUsar.efecto.nombre}</b> · {r.alUsar.efecto.duracion}{r.alUsar.efecto.lineas.length ? `: ${r.alUsar.efecto.lineas.join(', ')}` : ''}</li>}
+                {r.alUsar.mas?.map((x) => <li key={x}>{x}</li>)}
               </ul>
             </Bloque>
           )}
@@ -283,7 +285,7 @@ export function CuerpoObjeto({ datos, objeto, ctx, solo, extra, habilidades }: {
       )}
       {ver('texto') && (
         <>
-          {datos.descripcion?.trim() && <Bloque titulo="Descripción"><p className="to-prosa"><TextoDanos texto={datos.descripcion} /></p></Bloque>}
+          {datos.descripcion?.trim() && <Bloque titulo="Descripción"><p className="to-prosa"><TextoDanos texto={textoDeObjeto(datos)} /></p></Bloque>}
           {datos.notas?.trim() && <Bloque titulo="Notas de la party"><p className="to-prosa notas">{datos.notas}</p></Bloque>}
         </>
       )}

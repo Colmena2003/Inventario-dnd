@@ -58,7 +58,7 @@ export interface CtxMagico {
 const lista = (v: unknown): string => (Array.isArray(v) ? v.map(String).join(', ') : String(v ?? ''));
 
 /** Rellena `{=bonusWeapon}` y `{#itemEntry …}` con los datos del propio objeto. */
-function resolverTexto(v: unknown, x: Con, ctx: CtxMagico): unknown {
+export function resolverTexto(v: unknown, x: Con, ctx: Pick<CtxMagico, 'plantillas'>): unknown {
   if (typeof v === 'string') {
     const m = v.match(/^\{#itemEntry ([^|}]+)(?:\|([^}]+))?\}$/);
     if (m) {

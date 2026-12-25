@@ -27,7 +27,7 @@ import { faltaElegirRaza } from '../../domain/elegirRaza';
 import { objetivoUnico, usoDirecto } from '../../domain/recetaTexto';
 import { gastoAPreguntar } from '../../domain/economia';
 import type { HabilidadPj, Objeto, Personaje } from '../../domain/tipos';
-import { objetoCura } from '../../domain/uso';
+import { sePuedeDar } from '../../domain/uso';
 import { nivelTotal, primerNombre } from '../../domain/reglas';
 import { turnosHasta } from '../../domain/combateMesa';
 import { modoVida } from '../../domain/vidaToken';
@@ -399,9 +399,9 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   };
   const usarObjeto = (e: MouseEvent, o: Objeto) => {
     const hacer = (objetivo?: string) => { const r = usar(o.id, p.id, objetivo); if (r.ok) avisar(r.texto); else avisar(r.motivo, true); };
-    // Lo que cura se puede dar a un compañero (a uno caído, sobre todo): como en BG3, se elige a quién
+    // Una poción se puede dar a un compañero (a uno caído, sobre todo): se elige a quién
     const otros = estado.personajes.filter((x) => x.id !== p.id);
-    if (!objetoCura(o) || !otros.length) { hacer(); return; }
+    if (!sePuedeDar(o) || !otros.length) { hacer(); return; }
     menu(e, [
       { titulo: o.nombre },
       { texto: p.pvActual <= 0 ? 'Usarla tú (estás caído)' : 'Bebértela tú', icono: UI.mas, onClick: () => hacer() },

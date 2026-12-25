@@ -185,7 +185,9 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       if (!r.ok) return r;
       const p = estado.personajes.find((x) => x.id === r.plan.personajeId);
       if (!r.plan.dados || !p || !o) {
-        const m = b.hacer({ tipo: 'usar-objeto', plan: r.plan, nombre: o?.nombre ?? '' });
+        const autor = p ? primerNombre(p.nombre) : '', dicho = r.texto.startsWith(`${autor} `) ? r.texto.slice(autor.length + 1) : r.texto;
+        const entrada = p ? crearEntrada({ autor, quien: p.id, tipo: 'mensaje', emote: true, texto: dicho.slice(0, 400) }) : undefined;
+        const m = b.hacer({ tipo: 'usar-objeto', plan: r.plan, nombre: o?.nombre ?? '', ...(entrada ? { entrada } : {}) });
         return m ? fallo(m) : { ok: true as const, texto: r.texto };
       }
       // Los números ya están sacados en el plan: la mesa solo los enseña

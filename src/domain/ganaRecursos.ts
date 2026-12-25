@@ -51,12 +51,12 @@ export function ganarRecursos(antes: Estado, despues: Estado, a: Accion): Estado
       const n = (k.gana ?? []).filter((g) => pasa.has(g.cuando)).reduce((s, g) => s + Math.max(0, numero(g.cuanto, contextoCasero(d, k.dueno, mod ??= modsDeCar(d, modsHabilidades(d))))), 0);
       const van = Math.min(max, hay + n);
       if (van <= hay) return h;
-      textos.push(`+${van - hay} ${h.nombre} (${van} de ${max})`);
+      textos.push(`${van - hay} ${h.nombre} (${van} de ${max})`);
       return { ...h, usos: van };
     });
     if (habilidades.every((h, i) => h === d.habilidades![i])) continue;
     r = { ...r, personajes: r.personajes.map((x) => (x.id === d.id ? { ...x, habilidades } : x)) };
-    if (textos.length) r = anotar(r, { id: `gana-${a.id}-${d.id}`, fecha: a.fecha, autor: primerNombre(d.nombre), quien: d.id, tipo: 'accion', icono: 'uso', texto: textos.join(', ') });
+    if (textos.length) r = anotar(r, { id: `gana-${a.id}-${d.id}`, fecha: a.fecha, autor: primerNombre(d.nombre), quien: d.id, tipo: 'mensaje', emote: true, texto: `gana ${textos.join(', ')}` });
   }
   return r;
 }

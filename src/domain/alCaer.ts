@@ -75,7 +75,7 @@ export function alCaer(antes: Estado, despues: Estado, a: Accion): Estado {
       const n = temporalesGanados(p, alMenos1(hoja(r, p).mod[car] + nivelDelRasgo(p, h)));
       if (n <= (r.personajes.find((x) => x.id === id)!.pvTemporales ?? 0)) return; // no se suman: se queda con los que ya tenía
       r = fijarPvTemporales(r, id, n);
-      dicho.push(`${n} PV temporales (${h.nombre})`);
+      dicho.push(`gana ${n} PV temporales (${h.nombre})`);
     };
     const curar = (n: number, nombre: string) => {
       const x = r.personajes.find((q) => q.id === id)!.pvActual;
@@ -104,11 +104,10 @@ export function alCaer(antes: Estado, despues: Estado, a: Accion): Estado {
     // estado que deja su botón (efectosDotes.ts), por si cae uno que no está en el mapa
     if (doteDe(p, /^boon of bloodshed$/) && (suyo || (enTurnoDeCombate(r, id) && caidos.some((c) => pies(antes, c.id, id) !== null)))) {
       r = aplicarEfecto(r, [id], { id: `sangre-${a.id}-${id}`, nombre: 'Fortuna del asesino', modificadores: [ventaja('tu próximo ataque', 'ataque:cac', 'ataque:dist')], duracion: hastaTurno('fin', id), acabaAl: 'atacar' });
-      dicho.push('ventaja en su siguiente ataque (Boon of Bloodshed)');
+      dicho.push('tiene ventaja en su siguiente ataque (Boon of Bloodshed)');
     }
     if (dicho.length) {
-      const texto = dicho.join(' y ');
-      r = anotar(r, { id: `cae-${a.id}-${id}`, fecha: a.fecha, autor: primerNombre(p.nombre), quien: id, tipo: 'accion', icono: 'efecto', texto: `${texto[0].toUpperCase()}${texto.slice(1)}` });
+      r = anotar(r, { id: `cae-${a.id}-${id}`, fecha: a.fecha, autor: primerNombre(p.nombre), quien: id, tipo: 'mensaje', emote: true, texto: dicho.join(' y ') });
     }
   }
   return r;

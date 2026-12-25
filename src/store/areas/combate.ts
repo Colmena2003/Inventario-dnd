@@ -346,8 +346,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const p = estado.personajes.find((x) => x.id === personajeId);
       if (!p) return 'Ese personaje ya no está';
       const quien = primerNombre(p.nombre);
-      const texto = forma ? `${quien} se transforma en ${forma.ficha.nombre}` : `${quien} vuelve a su forma${p.forma ? ` (deja de ser ${p.forma.ficha.nombre})` : ''}`;
-      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
+      const texto = forma ? `se transforma en ${forma.ficha.nombre}` : `vuelve a su forma${p.forma ? ` (deja de ser ${p.forma.ficha.nombre})` : ''}`;
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'mensaje', emote: true, texto });
       return b.hacer({ tipo: 'forma-salvaje', personajeId, habilidadId, forma, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) }) || null;
     };
     /** Otra forma con el conjuro que ya mantiene (Cambio de forma, Formas animales), sin gastar otro espacio. */
@@ -358,7 +358,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (!p) return 'Ese personaje ya no está';
       const quien = primerNombre(p.nombre);
       const cuales = Object.entries(formas).map(([id, f]) => `${id === p.id ? quien : primerNombre(actorDe(estado, id)?.nombre ?? '')}, ${f.ficha.nombre}`).join('; ');
-      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto: `Cambia de forma: ${cuales}`, icono: 'efecto' });
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'mensaje', emote: true, texto: `cambia de forma: ${cuales}` });
       return b.hacer({ tipo: 'cambiar-forma', lanzadorId, formas, entrada, ...(op.sinGasto ? { sinGasto: true as const } : {}) }) || null;
     };
     const formaCurar = (personajeId: string, nivel: number, pacto: boolean, op: { sinGasto?: boolean } = {}) => {
@@ -382,10 +382,10 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       const p = estado.personajes.find((x) => x.id === personajeId);
       if (!p) return 'Ese personaje ya no está';
       const quien = primerNombre(p.nombre);
-      const texto = canje.tipo === 'uso' ? `${quien} gasta un espacio de nivel ${canje.nivel}${canje.pacto ? ' (pacto)' : ''} y recupera un uso de Forma salvaje (Resurgimiento salvaje)`
-        : canje.tipo === 'espacio' ? `${quien} gasta un uso de Forma salvaje y gana un espacio de nivel 1 (Resurgimiento salvaje)`
-        : `${quien} gasta ${canje.usos} ${canje.usos === 1 ? 'uso' : 'usos'} de Forma salvaje y gana un espacio de nivel ${2 * canje.usos} (Mago de la naturaleza)`;
-      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
+      const texto = canje.tipo === 'uso' ? `gasta un espacio de nivel ${canje.nivel}${canje.pacto ? ' (pacto)' : ''} y recupera un uso de Forma salvaje (Resurgimiento salvaje)`
+        : canje.tipo === 'espacio' ? `gasta un uso de Forma salvaje y gana un espacio de nivel 1 (Resurgimiento salvaje)`
+        : `gasta ${canje.usos} ${canje.usos === 1 ? 'uso' : 'usos'} de Forma salvaje y gana un espacio de nivel ${2 * canje.usos} (Mago de la naturaleza)`;
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'mensaje', emote: true, texto });
       return b.hacer({ tipo: 'forma-canje', personajeId, canje, entrada }) || null;
     };
     const luzMano = (personajeId: string, objetoId: string, modo: ModoLuz) => {
@@ -410,7 +410,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (!p) return 'Ese personaje ya no está';
       // Lo que se salta su nivel queda en el registro, para que el Máster lo vea
       const quien = primerNombre(p.nombre);
-      const entrada = op.nuevas?.length ? crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto: `${quien} añade a su Forma salvaje, fuera de su nivel: ${op.nuevas.join(', ')}`.slice(0, 400), icono: 'efecto' }) : undefined;
+      const entrada = op.nuevas?.length ? crearEntrada({ autor: quien, quien: p.id, tipo: 'mensaje', emote: true, texto: `añade a su Forma salvaje, fuera de su nivel: ${op.nuevas.join(', ')}`.slice(0, 400) }) : undefined;
       return b.hacer({ tipo: 'formas-conocidas', personajeId, ...l, ...(op.libre ? { libre: true as const } : {}), ...(entrada ? { entrada } : {}) }) || null;
     };
 

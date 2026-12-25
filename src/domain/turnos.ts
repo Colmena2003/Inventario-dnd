@@ -98,7 +98,7 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     // En el registro, sin las que el Máster tiene escondidas
     const vistas = aura.golpes.filter((g) => !instancia(r, g.id)?.oculta);
     if (vistas.length) {
-      r = anotar(r, { id: `aura-${antes.turno}-${antes.turnoDesde ?? antes.ronda}`, fecha: ahora, autor: nombreDe(e, antes.turno), quien: antes.turno, tipo: 'accion', icono: 'pv', texto: `${vistas[0].aura}: ${vistas.map((g) => `${g.nombre} recibe ${g.dano} ${g.tipo}`).join(', ')}` });
+      r = anotar(r, { id: `aura-${antes.turno}-${antes.turnoDesde ?? antes.ronda}`, fecha: ahora, autor: nombreDe(e, antes.turno), quien: antes.turno, tipo: 'mensaje', emote: true, texto: `hace daño con ${vistas[0].aura}: ${vistas.map((g) => `${g.nombre} recibe ${g.dano} ${g.tipo}`).join(', ')}` });
     }
     const f = frontera(r, antes.turno, 'fin', antes.turnoDesde);
     r = f.estado; avisos.push(...f.avisos);

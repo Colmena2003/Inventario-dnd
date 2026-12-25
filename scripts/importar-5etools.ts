@@ -27,7 +27,7 @@ import { conColorDraconido, sinResistenciaHeredada, curadaDraconido2024, curadaD
 import { edicionFuente, fuenteAdmitida } from './5etools/fuentes';
 import { aTexto } from './5etools/texto';
 import { objetoDe5e } from './5etools/objetos';
-import { basesDe, magicoDe5e, type CtxMagico } from './5etools/magicos';
+import { basesDe, magicoDe5e, type CtxMagico, resolverTexto } from './5etools/magicos';
 import { conMaestrias } from './5etools/maestrias';
 import { condicionDe5e, trasfondoDe5e } from './5etools/trasfondos';
 import { esOpcionDeClase, opcionDe5e } from './5etools/opciones';
@@ -243,7 +243,7 @@ if (escribir.has('objetos')) {
   const bg3 = new Map((JSON.parse(readFileSync(join(import.meta.dirname, 'bg3', 'objetos-bg3.json'), 'utf8')) as Previo[]).map((x) => [x.nombre.toLowerCase(), x]));
   const nombreFuente = (s: string) => d.meta.nombre[s] ?? s;
   const vistos = new Set<string>();
-  const objetos = d.objetos.map((x) => objetoDe5e(x, {
+  const objetos = d.objetos.map((x) => objetoDe5e({ ...x, entries: resolverTexto(x.entries ?? [], x, { plantillas: d.plantillasObjeto }) }, {
     nombreFuente, maestrias: d.maestrias, icono: bg3.get(String(x.name).toLowerCase()),
     // «backpack|phb»; sin fuente, del PHB de 2014
     buscar: (ref) => { const [n, f = 'phb'] = ref.toLowerCase().split('|'); return d.objetosPorRef.get(`${n}|${f}`); },

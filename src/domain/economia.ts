@@ -12,7 +12,8 @@ import { sinRasgosPropios } from './transformaciones';
 import { ataquesMultiplesForma } from './formaSalvaje';
 import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { efectosCondiciones, esquivaCon } from './condiciones';
-import { edicionDeActor } from './ediciones';
+import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { esPocionOficial } from './pociones';
 import { modsPersonaje, type ModActivo } from './efectos';
 import { recursosDe } from './fichaCriatura';
 import { tipoAccion } from './habilidades';
@@ -304,7 +305,9 @@ const cambiarAtaques = (e: Estado, id: string, n: number): Estado => {
  * Lo que cuesta usar un objeto (beber una poción, usar una varita): lo que diga su texto («As a Bonus Action, you can
  * drink it», pociones de 2024) y, si no dice nada, una acción (2014: usar un objeto mágico es una acción).
  */
-export function costeObjeto(o: Pick<Objeto, 'descripcion' | 'notas'> | undefined): Recurso {
+export function costeObjeto(o: Partial<Pick<Objeto, 'nombre' | 'edicion' | 'descripcion' | 'notas'>> | undefined, edicion?: Edicion): Recurso {
+  // [2024] Beber o dar una poción es una acción adicional; [2014] una acción. Su texto habla de lo que hace, no de lo que cuesta beberla
+  if (o?.nombre && esPocionOficial({ nombre: o.nombre }) && !/acci[oó]n/i.test(o.notas ?? '')) return (o.edicion ?? edicion) === '2024' ? 'adicional' : 'accion';
   const t = `${o?.descripcion ?? ''} ${o?.notas ?? ''}`.toLocaleLowerCase('es');
   if (/\bas a bonus action\b|\bcomo (una )?acci[oó]n adicional\b/.test(t)) return 'adicional';
   if (/\bas a reaction\b|\bcomo (una )?reacci[oó]n\b/.test(t)) return 'reaccion';
@@ -314,7 +317,8 @@ export function costeObjeto(o: Pick<Objeto, 'descripcion' | 'notas'> | undefined
 /** En combate, usar un objeto gasta su acción (o su adicional). Fuera de combate, nada. */
 export function gastarPorObjeto(e: Estado, personajeId: string, o: Objeto | undefined, quiere = true): Estado {
   if (!cuentaGasto(e, personajeId, quiere)) return e;
-  return gastar(e, personajeId, costeObjeto(o));
+  const p = e.personajes.find((x) => x.id === personajeId);
+  return gastar(e, personajeId, costeObjeto(o, p && edicionPj(e, p)));
 }
 
 const normal = norm;

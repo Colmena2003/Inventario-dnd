@@ -8,7 +8,10 @@ import { espaciosDeObjetos } from './conjurosObjeto';
 import { activosDe } from './efectos';
 import { deIdHabilidadObjeto, usarHabilidadObjeto } from './habilidadesObjeto';
 import type { Estado, HabilidadObjeto, Objeto, Personaje } from './tipos';
-import { aplicarEfecto, textoDuracion } from './uso';
+import { cambiarCondicionesActor, danarActor } from './actor';
+import { fijarPvTemporales } from './personajes';
+import { norm } from './texto';
+import { aplicarEfecto, aplicarUso, textoDuracion, type PlanUso } from './uso';
 
 /** El objeto y la habilidad de ese id de rasgo, si aún le hace efecto a ese personaje. */
 export function poderDe(e: Estado, pjId: string, id: string): { o: Objeto; h: HabilidadObjeto } | undefined {
@@ -70,4 +73,19 @@ export function textoPoder(e: Estado, pjId: string, id: string): string {
     h.alUsar ? `te hace efecto (${textoDuracion(h.alUsar.duracion)})` : '',
     h.paraSiempre?.length ? 'queda en tu ficha para siempre' : '',
   ].filter(Boolean).join(' · ');
+}
+
+/** Usar un objeto y, si es una poción oficial, lo que hace además de su efecto y su curación (pociones.ts). */
+export function aplicarUsoEntero(e: Estado, plan: PlanUso): Estado {
+  let r = aplicarUso(e, plan);
+  const id = plan.objetivoId ?? plan.personajeId, p = r.personajes.find((x) => x.id === id);
+  if (!p) return r;
+  if (plan.temporales && plan.temporales > (p.pvTemporales ?? 0)) r = fijarPvTemporales(r, id, plan.temporales);
+  const quitar = p.condiciones.filter((c) => plan.quita?.some((x) => norm(x) === norm(c)));
+  if (quitar.length || (plan.sinAgotamiento && p.agotamiento)) r = cambiarCondicionesActor(r, id, { quitar, ...(plan.sinAgotamiento ? { agotamiento: 0 } : {}) });
+  if (plan.condicion && plan.efecto) {
+    r = cambiarCondicionesActor(r, id, { anadir: [plan.condicion], detalle: { fuente: plan.efecto.origen, desde: 0, duracion: plan.efecto.duracion, lanzamientoId: plan.efecto.lanzamientoId } });
+  }
+  if (plan.dano) r = danarActor(r, id, plan.dano.n, { tipo: plan.dano.tipo, magico: true }).estado;
+  return r;
 }

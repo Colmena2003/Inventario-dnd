@@ -6,6 +6,7 @@
 
 import { costeDeRasgo } from './circulosDruida';
 import { enCombate } from './accionesComunes';
+import { edicionDeActor } from './ediciones';
 import { atacando, costeObjeto, pagoAparte, pagoConjuro, pagoOrden, recursoDe, sigueMultiataque, vaPreparada, type ConArma, type RecursoTurno } from './economia';
 import { idConjuro } from './multiataque';
 import { gastoDe } from './fichaCriatura';
@@ -43,8 +44,8 @@ export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj,
 };
 
 /** Un objeto: una acción, o lo que diga su texto (las pociones de 2024, adicional). */
-export function costesObjeto(e: Estado, actorId: string, o: Pick<Objeto, 'descripcion' | 'notas'>): CosteBarra[] {
-  const r = costeObjeto(o);
+export function costesObjeto(e: Estado, actorId: string, o: Partial<Pick<Objeto, 'nombre' | 'edicion' | 'descripcion' | 'notas'>>): CosteBarra[] {
+  const r = costeObjeto(o, edicionDeActor(e, actorId));
   return r === 'objeto' ? [] : con(e, actorId, [r]);
 }
 
