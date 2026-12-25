@@ -19,6 +19,7 @@ paths:
 | Monedas | `Moneda` y `Dinero` / `Precio` / `ValorPo`; nunca «PO» escrito ni emojis |
 | Espacios de conjuro | `CasillaEspacios` (`ui/EspaciosConjuro.tsx`) |
 | Una imagen que puede faltar o no llegar (retrato, token, icono de conjuro) | `Imagen` (`ui/Imagen.tsx`) con su `siFalla`; nunca `url ? <img> : inicial` |
+| La imagen de una criatura o un PNJ | `ImagenRetrato` (carta) o `RetratoFicha` (ficha), en `ui/Imagen.tsx`: sin imagen, su token |
 | Una ventana que necesita el compendio | `useCompendio` y `EsperaCompendio` (`ui/useCompendio.tsx`): avisa si no llega y deja reintentar |
 | Token de alguien | `ui/Token.tsx`, el único |
 | Una pantalla que aún no tiene nada | `PantallaVacia` (`ui/piezas.tsx`), con el botón para empezar; si lo que falta es un personaje, `SinPersonajes` (`ui/SinPersonajes.tsx`) |

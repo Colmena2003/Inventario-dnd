@@ -164,7 +164,7 @@ export const deLibro = <C extends Omit<Criatura, 'id' | 'creada' | 'actualizada'
 
 export type ParteCriatura = 'combate' | 'caracteristicas' | 'defensas' | 'vulnerabilidades' | 'habilidades' | 'botin' | 'notas';
 
-/** Lo que el Máster puede pasar a la party, además de lo básico (nombre, imagen, tipo, tamaño y actitud), que va siempre. */
+/** Lo que el Máster puede pasar a la party, además de lo básico (nombre, imagen, token, tipo, tamaño y actitud), que va siempre. */
 export const PARTES_CRIATURA: { id: ParteCriatura; texto: string; detalle: string }[] = [
   { id: 'combate', texto: 'Combate', detalle: 'CA, PV, velocidad y desafío' },
   { id: 'caracteristicas', texto: 'Características', detalle: 'FUE, DES, CON, INT, SAB y CAR' },
@@ -175,7 +175,7 @@ export const PARTES_CRIATURA: { id: ParteCriatura; texto: string; detalle: strin
   { id: 'notas', texto: 'Notas', detalle: 'Las notas de la criatura (nunca las del DM)' },
 ];
 
-const CAMPOS_BASICOS = ['nombre', 'imagenUrl', 'tipo', 'tamano', 'alineamiento', 'edicion', 'actitud'] as const;
+const CAMPOS_BASICOS = ['nombre', 'imagenUrl', 'tokenUrl', 'tipo', 'tamano', 'alineamiento', 'edicion', 'actitud'] as const;
 const CAMPOS_PARTE: Record<Exclude<ParteCriatura, 'notas'>, readonly (keyof Criatura)[]> = {
   combate: ['ca', 'caNota', 'pv', 'pvDados', 'velocidad', 'desafio', 'px', 'competencia', 'recursos'],
   caracteristicas: ['caracteristicas'],

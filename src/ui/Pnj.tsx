@@ -7,7 +7,7 @@ import { TIPOS_HABILIDAD } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
 import { copiaDe, conocidoDesdePnj, PARTES_POR_DEFECTO, PARTES_PNJ, sugerencias, type PartePnj } from '../domain/conocidos';
 import { borradorVacio } from '../domain/creador';
-import { conRegistro, criaturaDePersonaje, juegoDe, lineaClases, pnjAMano, pnjDelCreador, pnjParaPasar, pnjSimple, retratoDe, type FichaPnj } from '../domain/pnj';
+import { conRegistro, criaturaDePersonaje, juegoDe, lineaClases, pnjAMano, pnjDelCreador, pnjParaPasar, pnjSimple, retratoDe, tokenDe, type FichaPnj } from '../domain/pnj';
 import { conSigno, modificador } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
 import { borrarPnj, guardarPnj, leerPnj, listarPnj, type FilaPnj, type NombrePnj } from '../store/pnj';
@@ -23,7 +23,7 @@ import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { BloqueRegistro, EditorRegistro, type PersonaRegistro } from './registroPnj';
 import { preguntar } from './preguntar';
 import '../styles/pnj.css';
-import { Imagen } from './Imagen';
+import { ImagenRetrato, RetratoFicha } from './Imagen';
 
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
 const EditorFicha = lazy(() => import('./EditorPersonaje').then((m) => ({ default: m.Editor })));
@@ -163,7 +163,7 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
           {vistos.map((x) => (
             <li key={x.id}>
               <button type="button" className="cr-carta pnj-carta" onClick={() => setVer(x.id)}>
-                <span className="cr-arte"><Imagen src={x.imagenUrl} alt="" siFalla={<Icono d={UI.persona} />} /></span>
+                <span className="cr-arte"><ImagenRetrato de={x} siFalla={<Icono d={UI.persona} />} /></span>
                 <span className="cr-nombre">{x.nombre}</span>
                 <span className="cr-sub">{subtituloDe(x) || 'Sin ficha de juego'}</span>
                 {(x.region || x.faccion) && <span className="cr-sub rpnj-donde">{[x.region, x.faccion].filter(Boolean).join(' · ')}</span>}
@@ -270,7 +270,6 @@ function FichaPnjVentana({ campana, id, personas, regiones, facciones, onAbrir, 
   const juego = f ? juegoDe(f) : undefined;
   const p = juego?.personaje;
   const c = juego && p ? criaturaDePersonaje(estado, p, juego.equipo) : undefined;
-  const retrato = f ? retratoDe(f) : undefined;
   const nombreDe = (pid: string) => personas.find((x) => x.id === pid)?.nombre;
   const relaciones = (f?.datos?.relaciones ?? []).flatMap((r) => (nombreDe(r.con) ? [{ tipo: r.tipo, quien: { id: r.con, nombre: nombreDe(r.con)! } }] : []));
   const enParty = copiaDe(estado.conocidos, id);
@@ -307,10 +306,8 @@ function FichaPnjVentana({ campana, id, personas, regiones, facciones, onAbrir, 
         ) : (
           <>
             <div className="cr-izq">
-              <div className={`cr-imagen ${retrato ? '' : 'vacia'}`}>
-                {retrato ? <><img className="cr-imagen-fondo" src={retrato} alt="" aria-hidden="true" /><img src={retrato} alt={f.nombre} /></>
-                  : <span className="cr-imagen-subir"><Icono d={UI.persona} /><span>Sin retrato: ponlo al editar</span></span>}
-              </div>
+              <RetratoFicha de={{ imagenUrl: retratoDe(f), tokenUrl: tokenDe(f) }} alt={f.nombre}
+                siFalla={<span className="cr-imagen-subir"><Icono d={UI.persona} /><span>Sin retrato: ponlo al editar</span></span>} />
               {(p?.descripcion ?? (f.via === 'simple' ? f.descripcion : undefined)) && <p className="pnj-descripcion">{p?.descripcion ?? (f.via === 'simple' ? f.descripcion : undefined)}</p>}
               <div className="pnj-acciones">
                 <button type="button" className="btn pri" disabled={ocupado} onClick={() => setEditando('registro')}><Icono d={UI.lapiz} size={16} /> Lo que sabes</button>
@@ -415,7 +412,7 @@ function PasarPnj({ id, ficha, onCerrar }: { id: string; ficha: FichaPnj; onCerr
     setOcupado(true);
     try {
       // El retrato va al almacenamiento de la campaña, como las demás imágenes que ve la party
-      const retrato = retratoDe(ficha);
+      const retrato = retratoDe(ficha) ?? tokenDe(ficha);
       const imagenUrl = retrato ? await publicarImagen(retrato) : undefined;
       const datos = { ...conocidoDesdePnj(pnjParaPasar(id, ficha, imagenUrl), partes, antes), loVen: algunos ? loVen : [] };
       const motivo = antes

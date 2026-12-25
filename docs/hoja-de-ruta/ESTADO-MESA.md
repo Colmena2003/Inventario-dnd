@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+**2026-12-25 · Sin imagen, se ve el token** (rama `claude/project-thread-b9y556`, sin SQL; encargo de la dueña).
+- 470 de las 1343 criaturas del compendio solo traen token, y en el bestiario salía la calavera. `Imagen.tsx`: `ImagenRetrato` (carta) y
+  `RetratoFicha` (ficha) enseñan el token entero si no hay imagen o no se puede bajar. Lo usan `Bestiario.tsx` (Máster y party) y `Pnj.tsx`; también
+  el tablero de investigación. El token pasa ahora a la party con lo básico (`CAMPOS_BASICOS`); las criaturas pasadas antes lo reciben al
+  volver a pasarlas. Prueba: `e2e/bestiario-token.e2e.ts`.
+
 **2026-12-25 · «Usar dos pantallas» cuando el navegador bloquea la ventana** (rama `claude/project-thread-c16zpd`, sin SQL; a la dueña no le abría).
 - `abrirOtraVentana` (`store/ventanas.ts`) prueba con una ventana suelta y, si no sale, con una pestaña. Si tampoco, `DosPantallas.tsx` ofrece un
   enlace y copiar la dirección. Esa dirección lleva `?abrir=<campaña>`: entra sola si este navegador ya jugaba en ella (`deOtraVentana`, `sesion.ts`).

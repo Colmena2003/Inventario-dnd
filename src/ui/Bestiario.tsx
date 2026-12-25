@@ -33,7 +33,7 @@ import type { DestinoCreador } from './creador/Creador';
 import { EditorHabilidadesCriatura, TiradasCriatura } from './HabilidadCriatura';
 import { CampoLista } from './CampoLista';
 import { TallerCriatura } from './criatura/TallerCriatura';
-import { Imagen } from './Imagen';
+import { Imagen, ImagenRetrato, RetratoFicha } from './Imagen';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
 const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
@@ -182,7 +182,7 @@ function Carta({ c, onAbrir }: { c: Criatura; onAbrir: () => void }) {
   return (
     <button type="button" className={`cr-carta ${claseActitud(c.actitud)}`} onClick={onAbrir}>
       <span className="cr-arte">
-        <Imagen src={c.imagenUrl} alt="" siFalla={<Icono d={UI.calavera} />} />
+        <ImagenRetrato de={c} siFalla={<Icono d={UI.calavera} />} />
         <span className="cr-actitud"><Icono d={ICONO_ACTITUD[c.actitud]} size={13} />{textoActitud(c.actitud)}</span>
         {c.desafio && <span className="cr-vd">VD {c.desafio}</span>}
       </span>
@@ -245,19 +245,12 @@ function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: L
         <Esquinas />
         <button type="button" className="ibtn vo-cerrar" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
         <div className="cr-izq">
-          <div className={`cr-imagen ${c.imagenUrl ? '' : 'vacia'}`}>
-            {c.imagenUrl ? (
-              <>
-                <img className="cr-imagen-fondo" src={c.imagenUrl} alt="" aria-hidden="true" />
-                <img src={c.imagenUrl} alt={c.nombre} />
-              </>
-            ) : (
-              <button type="button" className="cr-imagen-subir" onClick={() => fichero.current?.click()}>
-                <Icono d={UI.calavera} />
-                <span>Sube una imagen de la criatura</span>
-              </button>
-            )}
-          </div>
+          <RetratoFicha de={c} alt={c.nombre} siFalla={
+            <button type="button" className="cr-imagen-subir" onClick={() => fichero.current?.click()}>
+              <Icono d={UI.calavera} />
+              <span>Sube una imagen de la criatura</span>
+            </button>
+          } />
           <div className="vo-imagen-acc">
             <button type="button" className="pbtn" onClick={() => fichero.current?.click()}><Icono d={UI.camara} />{c.imagenUrl ? 'Cambiar imagen' : 'Subir imagen'}</button>
             {c.imagenUrl && <button type="button" className="pbtn" onClick={() => guardarCriatura({ ...c, imagenUrl: undefined }, c.id)}><Icono d={UI.papelera} />Quitar</button>}
