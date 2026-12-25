@@ -5,7 +5,7 @@
 import { tipoDano } from './actor';
 import { conPuntos, nivelClase, PUNTOS_KI, type Atajo, type ContextoTirada, type GastoAtajo } from './atajosTirada';
 import { usosCanalizar } from './conjurosPagados';
-import { carasDe, parteDeCadaDado, type Seleccion, type TipoDado } from './dados';
+import { carasDe, parteDeCadaDado, total, type Seleccion, type TipoDado } from './dados';
 import { dadoMonje } from './desarmado';
 import { conTurno } from './duracionTurno';
 import { edicionPj } from './ediciones';
@@ -73,20 +73,22 @@ export function atajosDano(e: Estado, p: Personaje, c: ContextoTirada): Atajo[] 
   if (c.de !== p.id) return [];
   const suyo = (re: RegExp) => (p.habilidades ?? []).find((h) => !h.conjuro && re.test(norm(h.nombre)));
   const canaliza = suyo(/^overchannel$/), kensei = suyo(/^one with the blade$/), ira = suyo(/^(?:channel divinity: )?destructive wrath$/), bombardeo = suyo(/^spell bombardment$/);
+  // Al que golpea sorprendido (2014) o con el Ataque furtivo (2024): solo en la primera ronda
+  const mortal = !e.encuentro?.activo || e.encuentro.ronda === 1 ? suyo(/^death strike$/) : undefined;
   const dotes = (p.habilidades ?? []).filter((h) => cambiaDano(h));
-  if (!dotes.length && !canaliza && !kensei && !ira && !bombardeo) return [];
+  if (!dotes.length && !canaliza && !kensei && !ira && !bombardeo && !mortal) return [];
   const d = leerDano(e, p, c);
   if (!d) return [];
   const ed = edicionPj(e, p), enCombate = enTurnoDeCombate(e, p.id);
   const r: Atajo[] = [];
   const parteDe = (tipo: string) => d.partes.filter((x) => x.tipo === tipoDano(tipo) && x.dados.length);
   const usos = (h: HabilidadPj, max: number): GastoAtajo[] | null => ((h.usos ?? h.usosMax ?? max) > 0 ? [{ tipo: 'usos', habilidadId: h.id, max: h.usosMax ?? max }] : null);
-  const poner = (h: HabilidadPj, etiqueta: string, titulo: string, ajuste: Atajo['ajuste'], mas: { seleccion?: Seleccion; gastos?: GastoAtajo[] | null; porTurno?: true } = {}) => {
+  const poner = (h: HabilidadPj, etiqueta: string, titulo: string, ajuste: Atajo['ajuste'], mas: { id?: Atajo['id']; seleccion?: Seleccion; gastos?: GastoAtajo[] | null; porTurno?: true } = {}) => {
     if (mas.gastos === null) return;
     const usado = marcaUsado(h.nombre, h.nombre);
     if (mas.porTurno && p.efectos?.some((x) => x.nombre === usado)) return;
     r.push({
-      id: `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre} ${etiqueta}`, titulo, ajuste, ...(mas.seleccion ? { seleccion: mas.seleccion } : {}),
+      id: mas.id ?? `casero-${h.id}`, nombre: h.nombre, etiqueta: `${h.nombre} ${etiqueta}`, titulo, ajuste, ...(mas.seleccion ? { seleccion: mas.seleccion } : {}),
       uso: {
         personajeId: p.id, gastos: mas.gastos ?? [],
         ...(mas.porTurno && enCombate ? { deja: { id: p.id, efecto: { id: `ef-usado-${h.id}-${c.t.id}`, nombre: usado, modificadores: [], duracion: conTurno(ESTE_TURNO, e) } } } : {}),
@@ -105,6 +107,14 @@ export function atajosDano(e: Estado, p: Personaje, c: ContextoTirada): Atajo[] 
   if (kensei && d.arma && !d.arma.natural) {
     const pago = conPuntos(p, PUNTOS_KI, nivelClase(p, /^(?:monje|monk)$/), 1), dado = dadoMonje(nivelClase(p, /^(?:monje|monk)$/), ed).replace(/^1/, '') as TipoDado;
     if (pago) poner(kensei, `+1${dado} (1 ki)`, `Una vez por turno, con un arma de kensei: +1${dado} de daño (te quedan ${pago.q} de ki)`, (n) => ({ tipo: 'sumar', n, parte: 0, dados: `1${dado}` }), { seleccion: { [dado]: 1 }, gastos: [pago.gasto], porTurno: true });
+  }
+  // [PHB 2014 y 2024] Death Strike: «On a failed save, double the damage of your attack against the creature». Un botón por tipo de daño
+  if (mortal && d.arma) {
+    const suelto = total(c.t) - d.partes.reduce((t, x) => t + suma(x.dados), 0);
+    d.partes.forEach((x, k) => {
+      const n = suma(x.dados) + (c.t.partes ? c.t.partes[x.i].modificador ?? 0 : suelto);
+      if (n > 0) poner(mortal, `×2${d.partes.length > 1 && x.tipo ? ` (${x.tipo})` : ''}`, `Solo si ha fallado la salvación de CON de Death Strike: +${n}`, () => ({ tipo: 'sumar', n, parte: x.i, dados: 'el doble' }), { id: `casero-${mortal.id}${k ? `-${k}` : ''}` });
+    });
   }
   // [PHB 2014] Destructive Wrath: «When you roll lightning or thunder damage, you can use your Channel Divinity to deal maximum damage, instead of rolling»
   if (ira) {

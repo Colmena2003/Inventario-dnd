@@ -35,7 +35,7 @@ import { cuantas, texto as textoMonedas } from './monedas';
 import { maxSintonizados } from './pasivasNivel';
 import { mediaGolpe, numerosDe, poderGrupo } from './poderGrupo';
 import { idRasgoClase } from './progresion';
-import { DESCRIPCION_MAX } from './registro';
+import { DESCRIPCION_ANTES, DESCRIPCION_MAX } from './registro';
 import { conSigno, NOMBRE_RANURA, nivelTotal, objetosDe, pxNivelActual, sintonizadosDe } from './reglas';
 import { beneficioActivo, resistenciaActiva } from './resistenciaVariable';
 import { detalleEfecto, resumenObjeto } from './resumenObjeto';
@@ -89,7 +89,7 @@ function textoDe(h: HabilidadPj, textos: IndiceTextos): string {
   const suyo = limpio(h.descripcion);
   const oficial = h.compendioId ? textos.get(h.compendioId) : undefined;
   if (!oficial) return suyo;
-  const cortado = !!h.descripcion && h.descripcion.length >= DESCRIPCION_MAX && oficial.texto.startsWith(h.descripcion);
+  const cortado = !!h.descripcion && h.descripcion.length >= DESCRIPCION_ANTES && oficial.texto.startsWith(h.descripcion);
   return !suyo || cortado ? limpio(oficial.texto) : suyo;
 }
 
@@ -215,7 +215,7 @@ function textoConjuroPropio(x: HabilidadPj, textos: IndiceTextos): string {
   const suyo = limpio(x.descripcion);
   if (!suyo || !x.compendioId) return suyo;
   const oficial = textos.get(x.compendioId);
-  return oficial && limpio(oficial.texto.slice(0, DESCRIPCION_MAX)) !== suyo ? `Texto cambiado en esta campaña: ${suyo}` : '';
+  return oficial && ![DESCRIPCION_ANTES, DESCRIPCION_MAX].some((n) => limpio(oficial.texto.slice(0, n)) === suyo) ? `Texto cambiado en esta campaña: ${suyo}` : '';
 }
 
 function lineaConjuro(x: HabilidadPj, h: Hoja, nivel: number, prepara: boolean, textos: IndiceTextos): string {

@@ -9,6 +9,7 @@ import { enTurnoDeCombate } from './economia';
 import { edicionPj } from './ediciones';
 import { fichaDeActor, fichasDe } from './fichas';
 import { hoja } from './hoja';
+import { MALDICION_FILO } from './mejorasDeRasgo';
 import { deLaParty } from './movimiento';
 import { doteDe, temporalesGanados } from './pasivasDote';
 import { rasgoDe } from './pasivasNivel';
@@ -26,8 +27,7 @@ const NO_CUENTAN = /ficha|deshacer|rehacer|personaje|importar|retroceder|instanc
 /** Con lo que un jugador ya cambia a otros: lo demás se lo rechazaría el servidor. */
 const TOCAN_OTROS: ReadonlySet<string> = new Set<Accion['tipo']>(['dano-conjuro', 'lanzar-hechizo', 'usar-rasgo', 'terminar-turno']);
 
-/** El efecto que deja Hexblade's Curse en el maldito (efectosRasgo.ts). */
-export const MALDICION_FILO = 'Maldición del filo';
+export { MALDICION_FILO };
 
 interface Origen { quien?: string; conjuro?: { nivel: number; habilidadId: string } }
 

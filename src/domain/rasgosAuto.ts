@@ -33,6 +33,7 @@ import { incapaz } from './pruebasActor';
 import { darEspacio, gastarEspacio, gastarPacto, opcionesLanzamiento } from './conjuros';
 import { espaciosDeObjetos } from './conjurosObjeto';
 import { colchon, notaDados, reponerGuarda } from './guardas';
+import { filaDeTabla } from './mejorasDeRasgo';
 import { crearTirada, estiloDe, parsearFormula, CASEROS, textoCritico, total, type Tirada } from './dados';
 import { reglasMesaDe } from './reglasMesa';
 import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
@@ -83,6 +84,8 @@ export interface OpcionRasgo {
   etiqueta?: string;
   salvacion?: { car: Caracteristica; cd?: number; exito?: string };
   pendiente?: string;
+  /** Lo que sale en los dados es la fila de la tabla que lleva dentro el texto del rasgo: la tarjeta la enseña. */
+  tabla?: true;
   /** Mueve su ficha hasta estos pies, sin gastar movimiento ni dar ataques de oportunidad. */
   mueve?: number;
   /** Empuja o atrae: a quien falla la salvación o, sin ella (`marca`), a quien se elija. Sin él, se lee de su texto (empuje.ts). */
@@ -832,12 +835,17 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (plantilla && !op?.marca && !op?.varios && !op?.sustituye?.includes(plantilla.nombre) && objetivo.efectos?.some((x) => x.nombre === plantilla.nombre)) return { ok: false, motivo: `${primerNombre(objetivo.nombre)} ya tiene ${plantilla.nombre}` };
 
   let tirada: Tirada | undefined;
+  // Las dos veces que se tira en una tabla no se suman: cada una es su tirada
+  const vecesTabla = op?.tabla ? Number(/^(\d+)d/.exec(formula ?? '')?.[1] ?? 1) : 1;
+  const otrasTabla: Tirada[] = [];
   // «PV temporales iguales a tu nivel»: una cantidad fija no tira nada
   const fijo = formula && /^\d+$/.test(formula) ? Number(formula) : undefined;
   if (formula && fijo == null) {
-    const prep = prepararTiradaHab(h, { tipo: tipoDados, formula, ...(etiqueta ? { etiqueta } : {}), ...(r.id === 'curacion' && tiradasDe(h)[0]?.modConjuros ? { modConjuros: true } : {}) }, bonos, { critico: !!el.critico && !!r.critico, mesa: reglasMesaDe(e).critico });
+    const prep = prepararTiradaHab(h, { tipo: tipoDados, formula: vecesTabla > 1 ? formula.replace(/^\d+/, '1') : formula, ...(etiqueta ? { etiqueta } : {}), ...(r.id === 'curacion' && tiradasDe(h)[0]?.modConjuros ? { modConjuros: true } : {}) }, bonos, { critico: !!el.critico && !!r.critico, mesa: reglasMesaDe(e).critico });
     if (!prep) return { ok: false, motivo: `${h.nombre}: la tirada «${formula}» no se entiende` };
-    tirada = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep }, generar);
+    const una = () => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep }, generar);
+    tirada = una();
+    while (otrasTabla.length < vecesTabla - 1) otrasTabla.push(una());
   }
   const cantidad = (tirada ? Math.max(0, total(tirada)) : fijo ?? 0) * (op?.doble ? 2 : 1) + (op?.masNivelObjetivo ? nivelTotal(objetivo) : 0);
   // Contra enemigos con salvación: cada criatura elegida tira la suya con su bono y le pasa lo que le toque
@@ -981,6 +989,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     : plantilla ? `${quien}: ${(cambio ?? r.lema).replace(/^\p{Lu}(?!\p{Lu})/u, (x) => x.toLowerCase())}`
     : conEtiqueta ?? (r.id === 'texto' ? 'usado' : op?.texto) ?? 'usado';
   // Una opción puede gastar otra cosa que el rasgo (salir del caparazón, volver a su aspecto) o nada
+  const filas = op?.tabla && tirada ? [tirada, ...otrasTabla].flatMap((t) => t.dados).map((d) => `${d.valor}: ${filaDeTabla(h.descripcion, d.valor) ?? 'mira la fila en el texto del rasgo'}`).join('\n') : '';
   const costeTarjeta = op?.sinAccion ? undefined : op?.recurso ? RECURSO_TEXTO[op.recurso] : costeDeRasgo(h);
   return {
     ok: true,
@@ -1006,20 +1015,20 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
         tipo: efecto || marcado ? 'mejora' : cura ? 'curacion' : formula ? 'dano' : 'utilidad', nivel: 0, nivelEspacio: espacio?.nivel ?? 0,
         ...(espacio?.pacto ? { pacto: true } : {}),
         ...(costeTarjeta ? { coste: costeTarjeta } : {}), ...(gastos.length ? { gasto: gastos.join(' · ') } : {}),
-        tiradas: [...(tirada ? [{ tipo: tipoDados, ...(etiqueta ? { etiqueta } : {}), tirada }] : []), ...(tiradaCura ? [{ tipo: 'curacion' as const, tirada: tiradaCura }] : [])],
+        tiradas: [...(tirada ? [tirada, ...otrasTabla].map((t) => ({ tipo: tipoDados, ...(etiqueta ? { etiqueta } : {}), tirada: t })) : []), ...(tiradaCura ? [{ tipo: 'curacion' as const, tirada: tiradaCura }] : [])],
         objetivos: [...(cambios.length ? [{ personajeId: objetivo.id, nombre: quien, cambios }] : []), ...(curado && trasCura ? [{ personajeId: curado.id, nombre: primerNombre(curado.nombre), cambios: [`Recupera ${trasCura.despues - trasCura.antes} PV (${trasCura.antes} → ${trasCura.despues})`] }] : []), ...vistasAliados, ...objetivosSalv],
         ...(salvR ? { salvacion: salvR } : {}),
         ...(op?.area && el.estallido ? { estallido: el.estallido } : {}),
         ...(golpes.length ? { golpes } : {}),
         ...(op && !cambios.length && !objetivosSalv.length && !op.descripcion ? { efecto: op.lema } : {}),
-        ...(op?.descripcion ? { descripcion: op.descripcion } : {}),
+        ...(filas || op?.descripcion ? { descripcion: filas || op!.descripcion } : {}),
         ...(op?.pendiente && !objetivosSalv.some((o) => o.salvacion) ? { pendiente: op.pendiente } : {}),
         ...(op?.mueve ? { mueve: op.mueve } : {}),
         ...(empuje ? { [salvR ? 'empujeAlFallar' : 'empuje']: empuje } : {}), ...(op?.teleporta ? { teleporta: op.teleporta } : {}),
         ...(cambiaCon && !familiar ? { cambiaSitio: cambiaCon } : {}), ...(op?.pide ? { pide: op.pide } : {}),
       },
       texto: `${h.nombre}: ${resumen}`,
-      ...(dadosSalv.length || tiradaCura ? { dados: [...(tiradaCura ? [tiradaCura] : []), ...dadosSalv] } : {}),
+      ...(dadosSalv.length || tiradaCura || otrasTabla.length ? { dados: [...otrasTabla, ...(tiradaCura ? [tiradaCura] : []), ...dadosSalv] } : {}),
       ...(criaturas.length ? { criaturas } : {}),
     },
   };

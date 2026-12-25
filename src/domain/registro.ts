@@ -10,7 +10,10 @@ import type { EntradaRegistro, Estado } from './tipos';
 /** Se guardan las últimas; el resto se olvida (el estado viaja entero en cada guardado). */
 export const REGISTRO_MAX = 150;
 export const MENSAJE_MAX = 500;
-export const DESCRIPCION_MAX = 4000;
+/** Lo que cabe en el texto de un rasgo o un objeto: la tabla de Wild Magic Surge pasa de 5500 letras. */
+export const DESCRIPCION_MAX = 6000;
+/** El de antes: lo guardado entonces puede estar cortado justo ahí. */
+export const DESCRIPCION_ANTES = 4000;
 
 export type NuevaEntrada = EntradaRegistro extends infer T ? (T extends EntradaRegistro ? Omit<T, 'id' | 'fecha'> : never) : never;
 

@@ -56,6 +56,7 @@ import type {
   FormaDeConjuro, SiguienteDano, TarjetaLanzamiento, TiradaHab, TipoConjuro, AreaEnMapa, SalvacionTirada, GolpeObjetivo, Caracteristica,
 } from './tipos';
 import { alcanceDe } from './alcances';
+import { objetivosDeRasgo } from './mejorasDeRasgo';
 import { salvacionRepetida } from './condicionesConjuro';
 import { accionesDe, montarAcciones } from './accionesActivas';
 import { botonesInvocada, invocadaDe, traeCriaturas } from './invocaciones';
@@ -119,6 +120,9 @@ const ponerElegido = (s: string, elegido: string | undefined) => (elegido ? s : 
 /** Lo que se puede elegir contra enemigos: con varios haces, tantos como haces («you can direct the beams at the same target or at different ones»). */
 export const maximoObjetivos = (h: ConTiradas, nivelEspacio: number, nivelPersonaje: number): number =>
   (objetivosDe(h).tipo === 'enemigo' ? Math.max(objetivosPermitidos(h, nivelEspacio), ataquesDe(h.conjuro, nivelEspacio, nivelPersonaje)) : objetivosPermitidos(h, nivelEspacio));
+
+/** Con lo que dejen sus rasgos (Reaper, Moon Fire…): uno más en los de un solo objetivo. */
+const conObjetivosDeRasgo = (e: Estado, p: Personaje, h: HabilidadPj, maximo: number): number => maximo + objetivosDeRasgo(p, edicionPj(e, p), h, maximo);
 
 /** Proyectil mágico: «you can direct them to hit one creature or several». Los demás que reparten tiran un ataque por cada uno. */
 const sonDardos = (h: ConTiradas & Pick<HabilidadPj, 'descripcion'>) => !!h.conjuro?.porNivel && /direct them to hit one creature or several/i.test(h.descripcion ?? '');
@@ -296,7 +300,7 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivel
   const ef = c ? efectoLanzado(c, { id: 'vista', nombre: h.nombre, nivelEspacio, elegido, generar: null }) : null;
   const termina = c?.concentracion ? concentracionDe(e, p.id) : null;
   return {
-    tipo: tipoDe(h), objetivos: objetivosDe(h), maximo: maximoObjetivos(h, nivelEspacio, nivelPj), lineas,
+    tipo: tipoDe(h), objetivos: objetivosDe(h), maximo: conObjetivosDeRasgo(e, p, h, maximoObjetivos(h, nivelEspacio, nivelPj)), lineas,
     ...(ef?.modificadores.length ? { efecto: resumenEfecto(ef) } : {}), ...(termina ? { termina } : {}), ...(pasivas.length ? { pasivas } : {}),
   };
 }
@@ -455,7 +459,7 @@ export function motivoNoLanzar(e: Estado, el: EleccionLanzamiento): string | nul
   const o = objetivosDe(h);
   // Gemelo: [2014] un objetivo más; [2024] el nivel efectivo sube 1, y con él los objetivos (Bless a nivel 1, como a nivel 2)
   const gemelo = !!el.metamagia?.includes('gemelo'), ed = edicionPj(e, p);
-  const max = gemelo && ed === '2024' ? maximoObjetivos(h, el.nivel + 1, nivelTotal(p)) : maximoObjetivos(h, el.nivel, nivelTotal(p)) + (gemelo ? 1 : 0);
+  const max = gemelo && ed === '2024' ? maximoObjetivos(h, el.nivel + 1, nivelTotal(p)) : conObjetivosDeRasgo(e, p, h, maximoObjetivos(h, el.nivel, nivelTotal(p))) + (gemelo ? 1 : 0);
   const otros = el.criaturas ?? [];
   if (o.tipo === 'aliado') {
     const n = el.objetivos.length + otros.length;
@@ -1186,7 +1190,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       ...(el.pacto ? { pacto: true } : {}), ...(h.coste ? { coste: h.coste } : {}), ...(c.concentracion ? { concentracion: true } : {}),
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(detalles.length ? { detalles } : {}),
       tiradas: tiradasTarjeta, objetivos: objetivosTarjeta,
-      ...(obj.tipo === 'enemigo' && !otros.length ? { enemigos: maximoObjetivos(h, nivel, nivelPj) } : {}),
+      ...(obj.tipo === 'enemigo' && !otros.length ? { enemigos: conObjetivosDeRasgo(e, p, h, maximoObjetivos(h, nivel, nivelPj)) } : {}),
       ...(dosPasos ? {} : pasoSalvacion),
       ...(vistaEfecto ? { efecto: resumenEfecto(vistaEfecto) } : {}),
       ...(pendientes.length ? { pendiente: pendientes.join(' · ') } : {}),

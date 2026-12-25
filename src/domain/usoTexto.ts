@@ -368,6 +368,8 @@ const CURADO: Record<string, Partial<UsoTexto>> = {
   // Son gratis: el ki o la inspiración que nombran es lo que se ahorra; el toque va con la acción de Imposición de manos
   'flurry of healing and harm': { paga: undefined }, 'master\'s flourish': { paga: undefined },
   'restoring touch': { coste: 'Acción adicional' },
+  // Las acciones que nombra son de las filas de su tabla
+  'wild magic surge': { coste: undefined, usos: undefined, paga: undefined, salvacion: undefined, dados: undefined },
   // Gasta la acción adicional del Paso sombrío
   'improved shadow step': { coste: 'Acción adicional' },
 };
