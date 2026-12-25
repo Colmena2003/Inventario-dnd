@@ -205,7 +205,7 @@ function limpiarTienda(d: DatosTienda, trastienda: boolean): DatosTienda {
     nombre, articulos, ...(servicios.length ? { servicios } : {}), ...(rebajas.length ? { rebajas } : {}), ...(Number.isFinite(d.repuestaDia) ? { repuestaDia: Math.floor(d.repuestaDia!) } : {}), ...(d.vendedorId ? { vendedorId: d.vendedorId } : {}), ...(vendedor ? { vendedor } : {}), ...(d.abierta ? { abierta: true } : {}),
     ...(ventaPct !== VENTA_PCT ? { ventaPct } : {}), ...(d.notas?.trim() ? { notas: d.notas.trim().slice(0, 2000) } : {}),
     ...(texto(d.ciudad, 80) ? { ciudad: texto(d.ciudad, 80) } : {}), ...(d.diseno && DISENOS.includes(d.diseno) && d.diseno !== 'taller' ? { diseno: d.diseno } : {}),
-    ...(texto(d.frase, 400) ? { frase: texto(d.frase, 400) } : {}), ...(requisito ? { requisito } : {}), ...(d.de ? { de: d.de } : {}),
+    ...(texto(d.frase, 400) ? { frase: texto(d.frase, 400) } : {}), ...(texto(d.fondoUrl, 2000) ? { fondoUrl: texto(d.fondoUrl, 2000) } : {}), ...(requisito ? { requisito } : {}), ...(d.de ? { de: d.de } : {}),
   };
 }
 

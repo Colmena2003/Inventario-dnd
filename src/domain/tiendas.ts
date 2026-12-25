@@ -118,6 +118,8 @@ export interface Tienda {
   diseno?: DisenoTienda;
   /** Lo que dice el vendedor al entrar. */
   frase?: string;
+  /** Imagen de fondo del escaparate y del trueque (2026-12-25): la pone el Máster y la ven todos. */
+  fondoUrl?: string;
   /** El vendedor escrito aquí (las tiendas de antes lo tienen en `vendedorId`). */
   vendedor?: Vendedor;
   /** Tiene trastienda (lo pone la acción al guardar): el jugador ve la puerta aunque no le llegue lo de dentro. */
