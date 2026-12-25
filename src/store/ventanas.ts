@@ -163,3 +163,6 @@ const leerPrincipal = () => ventanaPrincipal([yo, ...otras])?.id === yo.id;
 export const useOtraVentana = (): Ventana | null => useSyncExternalStore(suscribir, leerOtra, leerOtra);
 /** Esta ventana es la que hace lo automático y la que suena (siempre, si solo hay una). */
 export const useVentanaPrincipal = (): boolean => useSyncExternalStore(suscribir, leerPrincipal, leerPrincipal);
+const leerPrincipalMesa = () => yo.lado !== 'mesa' || ventanaPrincipal([yo, ...otras].filter((v) => v.lado === 'mesa'))?.id === yo.id;
+/** De las ventanas que enseñan la Mesa, esta es la que hace lo automático del tablero (vigiaMesa.ts): si no, cada pestaña lo haría. */
+export const useVentanaPrincipalMesa = (): boolean => useSyncExternalStore(suscribir, leerPrincipalMesa, leerPrincipalMesa);
