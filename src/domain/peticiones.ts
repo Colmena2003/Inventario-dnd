@@ -38,7 +38,9 @@ export function pedirObjeto(e: Estado, p: Omit<Peticion, 'id' | 'fecha' | 'estad
   if (o.propietario.tipo === 'suelo') throw new Error(`${o.nombre} está en el suelo: cógelo en el mapa`);
   if (o.propietario.tipo !== 'personaje') throw new Error(`${o.nombre} está en el alijo: no hace falta pedirlo`);
   if (o.propietario.id === p.solicitante) throw new Error(`${o.nombre} ya es tuyo`);
-  const lista = e.peticiones ?? [];
+  // Las que se quedaron sin objeto (su dueño lo dio a otro) no cuentan: se cierran al pedirlo de nuevo a quien lo tiene
+  const lista = (e.peticiones ?? []).map((x) => (x.estado === 'pendiente' && x.objetoId === o.id && x.solicitante === p.solicitante && motivoPeticionCaducada(e, x)
+    ? { ...x, estado: 'cancelada' as const, resuelta: ahora } : x));
   if (lista.some((x) => x.estado === 'pendiente' && x.objetoId === o.id && x.solicitante === p.solicitante)) throw new Error(`Ya has pedido ${o.nombre}: espera la respuesta`);
   const nueva: Peticion = {
     ...p, id: p.id ?? crypto.randomUUID(), fecha: ahora, estado: 'pendiente', cantidad: Math.max(1, Math.min(p.cantidad, o.cantidad)),
@@ -51,17 +53,30 @@ export function pedirObjeto(e: Estado, p: Omit<Peticion, 'id' | 'fecha' | 'estad
   return { ...e, peticiones: [nueva, ...lista].slice(0, PETICIONES_MAX) };
 }
 
-/** Acepta (mueve el objeto) o rechaza una petición pendiente. Si al aceptar ya no se puede, falla con el motivo. */
+/** ¿Sigue el objeto pedido en el inventario de su dueño? Si no, por qué (se lo ha dado a otro, lo ha vendido…). */
+export function motivoPeticionCaducada(e: Estado, p: Peticion): string | null {
+  const o = e.objetos.find((x) => x.id === p.objetoId);
+  return !o || o.propietario.tipo !== 'personaje' || o.propietario.id !== p.dueno
+    ? `${p.objetoNombre} ya no está en el inventario de ${primerNombre(nombreDe(e, { tipo: 'personaje', id: p.dueno }))}`
+    : null;
+}
+
+/**
+ * Acepta (mueve el objeto) o rechaza una petición pendiente. Si al aceptar el objeto ya no está en el inventario de su
+ * dueño, la petición se cierra como rechazada con el motivo (antes fallaba y se quedaba pendiente para siempre en las
+ * dos pantallas: auditoría 2026-12-26).
+ */
 export function resolverPeticion(e: Estado, id: string, aceptar: boolean, actor: string, ahora = Date.now()): Estado {
   const p = (e.peticiones ?? []).find((x) => x.id === id);
   if (!p || p.estado !== 'pendiente') throw new Error('Esa petición ya está resuelta');
   let r = e;
-  if (aceptar) {
-    const o = e.objetos.find((x) => x.id === p.objetoId);
-    if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== p.dueno) throw new Error(`${p.objetoNombre} ya no está en el inventario de ${primerNombre(nombreDe(e, { tipo: 'personaje', id: p.dueno }))}`);
+  const caducada = aceptar ? motivoPeticionCaducada(e, p) : null;
+  if (aceptar && !caducada) {
+    const o = e.objetos.find((x) => x.id === p.objetoId)!;
     r = moverObjeto(e, o.id, p.destino, actor, Math.min(p.cantidad, o.cantidad));
   }
-  return { ...r, peticiones: (r.peticiones ?? []).map((x) => (x.id === id ? { ...x, estado: aceptar ? 'aceptada' : 'rechazada', resuelta: ahora, resueltaPor: actor } : x)) };
+  const estado: EstadoPeticion = aceptar && !caducada ? 'aceptada' : 'rechazada';
+  return { ...r, peticiones: (r.peticiones ?? []).map((x) => (x.id === id ? { ...x, estado, resuelta: ahora, resueltaPor: actor, ...(caducada ? { motivo: caducada } : {}) } : x)) };
 }
 
 export function cancelarPeticion(e: Estado, id: string, ahora = Date.now()): Estado {

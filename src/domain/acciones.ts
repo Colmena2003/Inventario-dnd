@@ -624,7 +624,9 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'mover-objeto': {
       // Si otro jugador ya lo ha movido, el movimiento se descarta: no se le quita a quien lo cogió
       if (a.desde && !igualDatos(objeto(e, a.objetoId)?.propietario, a.desde)) throw new ErrorAccion('Otro jugador lo ha movido antes');
-      return moverObjeto(e, a.objetoId, a.destino, actor, a.cantidad);
+      // Un jugador no junta lo que da con las pilas de otro personaje (no puede cambiar sus filas): llega aparte
+      const rolM = a.quien.rol;
+      return moverObjeto(e, a.objetoId, a.destino, actor, a.cantidad, rolM?.tipo === 'jugador' ? (x) => motivoSinPermiso(e, rolM, { objeto: x }) !== null : undefined);
     }
     case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));
     case 'luz-mano': {

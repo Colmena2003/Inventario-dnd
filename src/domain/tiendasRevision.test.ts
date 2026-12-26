@@ -6,6 +6,8 @@ import { repartir, valorPc, CERO } from './monedas';
 import { migrar } from './objetos';
 import { validarMovimiento } from './reglas';
 import type { Estado } from './tipos';
+import { cerrarTrato } from './accionesTiendas';
+import { sueltoDeOferta, valorTrueque, type Tienda, type Trato } from './tiendas';
 
 let reloj = 1000;
 const e0: Estado = (() => { const e = migrar(estadoInicial()); return registrarEnBiblioteca(e, 's2', 0); })();
@@ -50,5 +52,22 @@ describe('repartos y tratos sin perder ni crear nada', () => {
     e = hacer(e, { tipo: 'proponer-trato', tratoId: 'tr', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad: 1 }], vende: [], ofertaPc: 250 }, ald);
     e = hacer(e, { tipo: 'responder-trato', tratoId: 'tr', respuesta: 'aceptar' });
     expect(e.personajes.find((p) => p.id === aldric.id)!.monedas).toEqual({ ...CERO, po: 7 });
+  });
+});
+
+// Auditoría jugable 2026-12-26: ofrecer algo en un trueque y dárselo a otra después
+describe('trueque con algo que ya no lleva quien lo ofreció', () => {
+  it('no vale nada en la oferta y el cierre dice quién lo tiene que quitar', () => {
+    const e0 = migrar(estadoInicial());
+    const [pj1, pj2] = e0.personajes;
+    const o = e0.objetos.find((x) => x.propietario.tipo === 'personaje' && x.propietario.id === pj1.id && !x.contenedor && !x.dentroDe)!;
+    const t = { id: 't1', nombre: 'El Zapato de Cristal', articulos: [], creada: 0, actualizada: 0 } as unknown as Tienda;
+    const x = { id: 'x1', tiendaId: 't1', personajeId: pj1.id, pagaCon: 'personaje', compra: [], vende: [{ objetoId: o.id, cantidad: 1 }], justoPc: 0, ofertaPc: 0, trueque: { pcDm: 0, pcJug: 0 }, estado: 'propuesto', creada: 0, actualizada: 0 } as unknown as Trato;
+    const e = { ...e0, tiendas: [t], tratos: [x] };
+    expect(valorTrueque(t, e.objetos, x).jugador).toBeGreaterThan(0);
+    const dado = { ...e, objetos: e.objetos.map((y) => (y.id === o.id ? { ...y, propietario: { tipo: 'personaje' as const, id: pj2.id } } : y)) };
+    expect(sueltoDeOferta(dado.objetos.find((y) => y.id === o.id), pj1.id)).toBe(true);
+    expect(valorTrueque(t, dado.objetos, x).jugador).toBe(0);
+    expect(() => cerrarTrato(dado, x, 0, 1, 'DM')).toThrow(`${pj1.nombre.split(' ')[0]} ya no lleva ${o.nombre}`);
   });
 });

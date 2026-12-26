@@ -415,11 +415,19 @@ export const truequeDe = (tratos: Trato[], tiendaId: string, personajeId: string
   tratos.find((t) => t.trueque && t.tiendaId === tiendaId && t.personajeId === personajeId && t.estado === 'propuesto');
 
 /** Lo que vale cada oferta de un trueque, en pc: la del Máster, con la reputación; la del jugador, lo que paga la tienda. */
+/**
+ * ¿Ha dejado de llevarlo quien lo ofreció en un trueque? (Se lo dio a otro o lo metió en otro trato después de ofrecerlo.)
+ * Sigue en la oferta, pero no vale nada y el trato no se cierra hasta quitarlo (auditoría 2026-12-26).
+ */
+export const sueltoDeOferta = (o: Objeto | undefined, personajeId: string) =>
+  !o || o.propietario.tipo !== 'personaje' || o.propietario.id !== personajeId;
+
 export function valorTrueque(t: Tienda, objetos: Objeto[], x: Trato, pct: Pct = 0): { dm: number; jugador: number } {
   const dm = x.compra.reduce((s, c) => s + precioLinea(t, c.articuloId, pct) * c.cantidad, 0) + (x.trueque?.pcDm ?? 0);
-  const vale = (id: string, n: number) => { const o = objetos.find((y) => y.id === id); return o ? precioVentaPc(t, o) * n : 0; };
-  const jugador = x.vende.reduce((s, v) => s + vale(v.objetoId, v.cantidad), 0) + (x.trueque?.pcJug ?? 0)
-    + (x.trueque?.ayudas ?? []).filter((y) => y.modo === 'trato').reduce((s, y) => s + vale(y.objetoId, y.cantidad), 0);
+  // Lo que ya no lleva quien lo ofreció (lo dio o lo vendió después) no vale nada en la oferta (sueltoDeOferta)
+  const vale = (id: string, n: number, de: string) => { const o = objetos.find((y) => y.id === id); return o && !sueltoDeOferta(o, de) ? precioVentaPc(t, o) * n : 0; };
+  const jugador = x.vende.reduce((s, v) => s + vale(v.objetoId, v.cantidad, x.personajeId), 0) + (x.trueque?.pcJug ?? 0)
+    + (x.trueque?.ayudas ?? []).filter((y) => y.modo === 'trato').reduce((s, y) => s + vale(y.objetoId, y.cantidad, y.personajeId), 0);
   return { dm, jugador };
 }
 

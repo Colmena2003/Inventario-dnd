@@ -11,7 +11,7 @@ import { valorPc } from '../../domain/monedas';
 import { atrapado } from '../../domain/reglas';
 import { sincronizarTrueques, truequesPorCerrar } from '../../domain/accionesTiendas';
 import {
-  categoriaTienda, CATEGORIAS_TIENDA, idAyuda, pagosAyuda, type Ayudado, type LineaAyuda, type ModoAyuda, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, tocaReponer, precioVentaPc, reputacionEn, valorTrueque, vendedorDe,
+  categoriaTienda, CATEGORIAS_TIENDA, idAyuda, pagosAyuda, type Ayudado, type LineaAyuda, type ModoAyuda, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, tocaReponer, precioVentaPc, reputacionEn, sueltoDeOferta, valorTrueque, vendedorDe,
   textoPc, type Articulo, type CategoriaTienda, type Tienda, type Trato,
   truequeVacio,
 } from '../../domain/tiendas';
@@ -144,6 +144,8 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const ofrecer = (o: Objeto, d: number) => {
     if (!x || esDm) return;
     if (d > 0 && ofrecido(o.id) >= o.cantidad) return;
+    // Lo que ya no lleva sale entero de la oferta (si quedara una parte, el trato seguiría sin poder cerrarse)
+    if (d < 0 && sueltoDeOferta(o, x.personajeId)) { cambiar({ vende: x.vende.filter((v) => v.objetoId !== o.id) }); return; }
     cambiar({ vende: sumar(x.vende, (v) => v.objetoId === o.id, { objetoId: o.id, cantidad: 1 }, d) });
   };
 
@@ -162,6 +164,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const inventario = mios.filter((o) => !filtroI || categoriaTienda(o) === filtroI);
   const dif = valor.jugador - valor.dm;
   const vacio = !!x && truequeVacio(x);
+  const conSueltos = !!x && x.vende.some((v) => sueltoDeOferta(estado.objetos.find((o) => o.id === v.objetoId), x.personajeId));
   const pagos = x ? pagosAyuda(t, estado.objetos, x.trueque?.ayudas) : new Map<string, number>();
 
   return (
@@ -233,7 +236,9 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
               <div className="tq-rejilla">
                 {x.vende.map((v) => {
                   const o = estado.objetos.find((y) => y.id === v.objetoId);
-                  return o ? <Ranura key={v.objetoId} objeto={{ ...o, cantidad: v.cantidad }} etiqueta={`${o.nombre} ×${v.cantidad}`} onClick={() => { tooltip.ocultar(); ofrecer(o, -1); }}
+                  // Si ya no lo lleva (lo dio a otro después de ofrecerlo), sale tachado: no vale nada hasta quitarlo
+                  const suelto = sueltoDeOferta(o, x.personajeId);
+                  return o ? <Ranura key={v.objetoId} objeto={{ ...o, cantidad: v.cantidad }} extra={suelto ? 'tq-agotado' : ''} etiqueta={`${o.nombre} ×${v.cantidad}${suelto ? ' (ya no lo lleva: quítalo)' : ''}`} onClick={() => { tooltip.ocultar(); ofrecer(o, -1); }}
                     onPointerEnter={(ev: MouseEvent) => tip(o, ev.currentTarget, esDm ? 'Lo ofrece el jugador' : 'Clic: quitar de tu oferta', precioVentaPc(t, o))} onPointerLeave={tooltip.salir} /> : null;
                 })}
                 {(x.trueque?.ayudas ?? []).map((y) => (
@@ -277,8 +282,9 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
           <footer className="tq-pie">
             <div className="tq-dif"><small>Diferencia</small><b>{vacio ? 'Aún no hay nada en las ofertas' : dif === 0 ? 'Las ofertas valen lo mismo' : <>El jugador ofrece <Precio pc={Math.abs(dif)} /> {dif > 0 ? 'más' : 'menos'}</>}</b></div>
             <span style={{ flex: 1 }} />
+            {!esDm && conSueltos && <button type="button" className="btn sec" onClick={() => cambiar({ vende: x.vende.filter((v) => !sueltoDeOferta(estado.objetos.find((o) => o.id === v.objetoId), x.personajeId)) })}>Quitar lo que ya no llevas</button>}
             {!esDm && <button type="button" className="btn sec" onClick={() => void tirarPersuasion()}>Tirar Persuasión</button>}
-            <button type="button" className="btn pri" disabled={!!yoAcepto || vacio} onClick={() => hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'aceptar' })}>{yoAcepto ? 'Aceptado' : 'Aceptar el trato'}</button>
+            <button type="button" className="btn pri" disabled={!!yoAcepto || vacio || conSueltos} title={conSueltos ? 'En la oferta del jugador hay algo que ya no lleva: hay que quitarlo' : undefined} onClick={() => hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'aceptar' })}>{yoAcepto ? 'Aceptado' : 'Aceptar el trato'}</button>
             <button type="button" className="btn sec" onClick={async () => { if (await preguntar({ titulo: '¿Cancelar el trueque?', texto: 'Cada uno se queda con lo suyo: nadie pierde nada.', confirmar: 'No hay trato', cancelar: 'Seguir tratando' })) hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'cancelar' }); }}>No hay trato</button>
             <small className="tq-nota">Si alguien cambia una oferta, se quitan las dos aceptaciones. Al aceptar los dos, todo cambia de manos a la vez.{x.trueque?.ayudas?.length ? ' Con objetos de compañeros, el trato lo cierra la web del Máster en cuanto aceptáis los dos.' : ''}</small>
           </footer>
