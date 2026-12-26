@@ -154,7 +154,8 @@
 .tn-secreto { font: 700 12px var(--f-datos); color: #e9b8ff; }
 .tn-crear { width: 100%; grid-template-columns: 30px 1fr; border: 0; border-top: 1px dashed var(--t-5e4c2c); background: transparent; color: var(--t-e2c27a); cursor: pointer; text-align: left; font: 15px var(--f-datos); }
 .tn-crear b { font-size: 20px; text-align: center; }
-.tn-nuevo { grid-template-columns: 30px minmax(0, 1fr) auto auto auto auto auto; cursor: default; }
+.tn-nuevo { grid-template-columns: 30px minmax(0, 1fr) auto auto auto auto auto auto; cursor: default; }
+.tn-nuevo .enlace { white-space: nowrap; font-size: 14px; }
 .tn-nuevo select, .tn-nuevo input { padding: 4px 8px; font-size: 14px; }
 .tn-vacio { margin: 0; padding: 10px; font: italic 14px var(--f-datos); color: var(--t-8f846f); }
 .tn-caja { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--t-3e3322, #3e3322); background: var(--t-0b0907); }
@@ -420,7 +421,32 @@
 
 /* Servicios de la tienda (CrearTienda.tsx y Escaparate.tsx) */
 .tn-lista.tn-servicios { flex: none; min-height: 0; }
-.tn-lista.tn-servicios .tn-fila { grid-template-columns: minmax(0, 1fr) 170px 100px 30px; }
+.tn-lista.tn-servicios .tn-fila { grid-template-columns: minmax(0, 1fr) 170px 100px 30px 30px; row-gap: 6px; }
+/* La descripción de un servicio: debajo de su fila, a todo lo ancho; crece con lo que se escribe */
+.tn-servicios .tn-desc { grid-column: 1 / -1; min-height: 52px; max-height: 180px; padding: 6px 8px; resize: vertical; field-sizing: content; font: 14px/1.35 var(--f-datos); }
+.tn-desc-ver { grid-column: 1 / -2; min-width: 0; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; color: var(--t-9d917b); font: italic 13px var(--f-datos); text-align: left; cursor: pointer; }
+.tn-desc-ver:hover { color: var(--t-e2c27a); }
+.tn-desc-btn { opacity: .55; }
+.tn-desc-btn.con, .tn-desc-btn[aria-expanded='true'] { opacity: 1; color: var(--t-e2c27a); }
+/* Vaciar el género (al lado del título de «En la tienda») */
+.tn-sec-fila { display: flex; align-items: center; gap: 12px; }
+.tn-sec-fila .tn-sec { flex: 1; min-width: 0; }
+.tn-vaciar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+.tn-vaciar .tn-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; font-size: 13px; }
+.tn-chip-peligro { color: #e7a08f; }
+.tn-chip-peligro:hover:not(:disabled) { border-color: #c0614d; }
+.tn-objeto-nuevo { white-space: nowrap; }
+/* Fondo del escaparate: miniatura apaisada */
+.tn-fondo { display: grid; grid-template-columns: 176px 1fr; gap: 14px; align-items: start; }
+.tn-fondo .tn-col { gap: 6px; align-items: flex-start; }
+.tn-fondo-mini { width: 176px; height: 99px; padding: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px dashed var(--t-5e4c2c); background: var(--t-0b0907); color: var(--t-8f846f); font: 13px var(--f-datos); white-space: pre-line; cursor: pointer; }
+.tn-fondo-mini.con { border: 2px solid var(--t-c69b48, #c69b48); }
+.tn-fondo-mini img { width: 100%; height: 100%; object-fit: cover; }
+/* El editor completo de objetos abierto desde la tienda: por encima de su diálogo (.dialogo.tn, z 31) */
+.tn-obj-capa { display: contents; }
+.tn-obj-capa > .velo { z-index: 40; }
+.tn-obj-capa > .editor { z-index: 41; }
+.tn-obj-sugerido > span:last-child { display: flex; align-items: center; height: 38px; font-size: 17px; color: var(--t-e2c27a); }
 .tn-servicios input[type='text'] { min-width: 0; }
 .tn-lista.tn-rebajas { flex: none; min-height: 0; }
 .tn-lista.tn-rebajas .tn-fila { grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr) 30px; }

@@ -3,6 +3,9 @@
 // sale de un buscador: primero la Biblioteca del Máster y debajo el compendio 2014/2024; lo que se coge del compendio
 // se guarda también en la Biblioteca (a la vista). Se puede crear un objeto nuevo (a la vista o secreto) y volcar una
 // carpeta o etiqueta entera. Lo secreto solo va a la trastienda, que se guarda en su propia fila (tiendas.ts).
+// El objeto nuevo se hace rápido (nombre, zona, rareza, precio) o con el editor completo de objetos (CrearObjetoTienda).
+// El género se puede vaciar entero o por sitios, los servicios llevan descripción y la tienda, una imagen de fondo.
+// Nada se guarda hasta «Guardar» (que se deshace con el «Deshacer» del Máster).
 import { useEffect, useMemo, useState } from 'react';
 import { cuantos } from '../../domain/texto';
 import { datosFicha } from '../../domain/biblioteca';
@@ -20,6 +23,7 @@ import {
   NOMBRE_TIPO_SERVICIO, SERVICIOS_MAX, TIPOS_SERVICIO, type Servicio, type TipoServicio, CATEGORIAS_TIENDA, REBAJAS_MAX, type Rebaja,
 } from '../../domain/tiendas';
 import { leerReloj, segundosDe } from '../../domain/reloj';
+import { contarSitios, vaciarLineas, type Vaciado } from '../../domain/tiendaEditor';
 import type { DatosFicha, Rareza } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
@@ -31,6 +35,8 @@ import { CANDADO, Esquinas, Icono, ImagenObjeto } from '../piezas';
 import { preguntar, useCerrarSinPerder } from '../preguntar';
 import { Imagen } from '../Imagen';
 import { useCompendio } from '../useCompendio';
+import { CrearObjetoTienda } from './CrearObjetoTienda';
+import { LADO_FONDO_TIENDA, useSubirImagen } from './subirImagen';
 
 /** Una línea del género mientras se edita: el artículo, si es secreto (solo trastienda) y dónde va. */
 interface Linea extends Articulo { secreto?: boolean; dentro?: boolean }
@@ -46,7 +52,7 @@ function datosNuevo(nombre: string, zona: CategoriaTienda, rareza: Rareza, preci
 }
 
 export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void }) {
-  const { estado, hacerTiendas, hacerBiblioteca, prepararImagen } = useCofre();
+  const { estado, hacerTiendas, hacerBiblioteca } = useCofre();
   const avisar = useAvisar();
   const tiendas = estado.tiendas ?? [];
   const trasAntes = t ? trastiendaDe(tiendas, t) : undefined;
@@ -59,7 +65,8 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   const [vNombre, setVNombre] = useState(v0?.nombre ?? '');
   const [vOficio, setVOficio] = useState(v0?.oficio ?? '');
   const [vImagen, setVImagen] = useState(v0?.imagenUrl);
-  const [subiendo, setSubiendo] = useState(false);
+  const [fondo, setFondo] = useState(t?.fondoUrl);
+  const { subiendo, subir } = useSubirImagen();
   const [frase, setFrase] = useState(t?.frase ?? '');
   const [diseno, setDiseno] = useState<DisenoTienda>(t?.diseno ?? 'taller');
   const [ventaPct, setVentaPct] = useState(t?.ventaPct ?? VENTA_PCT);
@@ -82,7 +89,10 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   }]);
 
   const [rebajas, setRebajas] = useState<Rebaja[]>(t?.rebajas ?? []);
-  const cerrar = useCerrarSinPerder({ nombre, ciudad, nivel, vNombre, vOficio, vImagen, frase, diseno, ventaPct, req, pct, lineas, servicios, rebajas }, onCerrar);
+  /** Servicios con la descripción abierta para escribirla. */
+  const [conDescripcion, setConDescripcion] = useState<Set<string>>(new Set());
+  const verDescripcion = (id: string, si: boolean) => setConDescripcion((x) => { const r = new Set(x); if (si) r.add(id); else r.delete(id); return r; });
+  const cerrar = useCerrarSinPerder({ nombre, ciudad, nivel, vNombre, vOficio, vImagen, fondo, frase, diseno, ventaPct, req, pct, lineas, servicios, rebajas }, onCerrar);
   useEscape(cerrar);
   const cambiarRebaja = (id: string, c: Partial<Rebaja>) => setRebajas((l) => l.map((r) => (r.id === id ? { ...r, ...c } : r)));
   const sinVacios = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as T;
@@ -93,6 +103,8 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   const [ed, setEd] = useState<Edicion>(edicionDe(estado));
   const [buscar, setBuscar] = useState('');
   const [nuevo, setNuevo] = useState<{ zona: CategoriaTienda; rareza: Rareza; precio: number; secreto: boolean } | null>(null);
+  /** El editor completo de objetos abierto, con el nombre con el que empieza. */
+  const [completo, setCompleto] = useState<{ nombre: string } | null>(null);
   const q = buscar.trim().toLocaleLowerCase('es');
   const deBiblioteca = useMemo(() => (q.length < 2 ? [] : (estado.biblioteca ?? []).filter((f) => f.nombre.toLocaleLowerCase('es').includes(q)).slice(0, 12)), [q, estado.biblioteca]);
   const deCompendio = useMemo(() => hallarObjetos(compendio ?? [], q, ed), [q, compendio, ed]);
@@ -154,9 +166,19 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     avisar(n ? `${p.nombre}: ${cuantos(n, 'objeto añadido', 'objetos añadidos')}` : `${p.nombre}: ya estaban todos`);
   };
   const cambiar = (id: string, c: Partial<Linea>) => setLineas((l) => l.map((a) => (a.id === id ? { ...a, ...c } : a)));
-  const subir = async (f: File) => {
-    setSubiendo(true);
-    try { setVImagen(await prepararImagen(f)); } catch { avisar('No se ha podido abrir la imagen', true); } finally { setSubiendo(false); }
+  const subirVendedor = async (f: File) => { const url = await subir(f); if (url) setVImagen(url); };
+  const subirFondo = async (f: File) => { const url = await subir(f, { lado: LADO_FONDO_TIENDA }); if (url) setFondo(url); };
+  /** Quita todo el género, o lo de un sitio, después de preguntar (hasta «Guardar» no se pierde nada). */
+  const vaciar = async (que: Vaciado) => {
+    const quitan = lineas.length - vaciarLineas(lineas, que).length;
+    if (!quitan) return;
+    const donde = que === 'todo' ? 'de la tienda' : que === 'estanteria' ? 'de la estantería' : 'de la trastienda';
+    if (!(await preguntar({
+      titulo: `¿Quitar ${cuantos(quitan, 'objeto', 'objetos')} ${donde}?`,
+      texto: 'Salen de la venta (lo que ya está en tu Biblioteca sigue allí). Hasta que pulses «Guardar» no cambia nada, y después se deshace con «Deshacer».',
+      confirmar: `Quitar ${cuantos(quitan, 'objeto', 'objetos')}`, peligro: true,
+    }))) return;
+    setLineas((l) => vaciarLineas(l, que));
   };
 
   const guardar = () => {
@@ -169,7 +191,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     const dentro = lineas.filter((l) => l.dentro || l.secreto).map(limpia);
     const datos = {
       nombre, articulos: fuera, ...(servicios.some((s) => s.nombre.trim()) ? { servicios: servicios.filter((s) => s.nombre.trim()) } : {}), ventaPct, ...(t?.vendedorId ? { vendedorId: t.vendedorId } : {}),
-      vendedor: { nombre: vNombre, ...(vOficio.trim() ? { oficio: vOficio } : {}), ...(vImagen ? { imagenUrl: vImagen } : {}) },
+      vendedor: { nombre: vNombre, ...(vOficio.trim() ? { oficio: vOficio } : {}), ...(vImagen ? { imagenUrl: vImagen } : {}) }, ...(fondo ? { fondoUrl: fondo } : {}),
       ...(t?.abierta ? { abierta: true } : {}), ...(t?.notas ? { notas: t.notas } : {}), ...(ciudad.trim() ? { ciudad } : {}), diseno,
       ...(frase.trim() ? { frase } : {}), ...(req && dentro.length ? { requisito: req } : {}),
       ...(rebajas.length ? { rebajas: rebajas.map(sinVacios) } : {}),
@@ -188,12 +210,22 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     if (!hacerTiendas({ tipo: 'borrar-tienda', tiendaId: t.id })) onCerrar();
   };
 
-  const nFuera = lineas.filter((l) => !l.dentro && !l.secreto).length;
-  const nDentro = lineas.length - nFuera;
+  const { estanteria: nFuera, trastienda: nDentro } = contarSitios(lineas);
   const listo = !!nombre.trim() && !!vNombre.trim() && !subiendo;
 
   return (
     <Capa>
+      {completo && (
+        <CrearObjetoTienda
+          nombre={completo.nombre} onCerrar={() => setCompleto(null)}
+          onCreado={({ articulo, ficha }) => {
+            setPendientes((p) => ({ ...p, [ficha.id]: { datos: ficha.datos, aLaVista: ficha.aLaVista } }));
+            ponerLineas([articulo]);
+            setBuscar(''); setNuevo(null);
+            avisar(`${ficha.datos.nombre}: en la tienda (se guarda con «Guardar»)`);
+          }}
+        />
+      )}
       {sinBase && <VentanaBase x={sinBase} compendio={compendio ?? []} onCerrar={() => setSinBase(null)} onElegir={(entrada) => { desdeCompendio([{ entrada }]); setSinBase(null); }} />}
       <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="tn-t" className="panel dialogo tn">
@@ -220,7 +252,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
               <button type="button" className={`tn-retrato ${vImagen ? 'con' : ''}`} aria-label={vImagen ? 'Cambiar la imagen del vendedor' : 'Subir imagen del vendedor'} disabled={subiendo} onClick={() => document.getElementById('tn-img')?.click()}>
                 <Imagen src={vImagen} alt="" siFalla={<span>{subiendo ? 'Preparando…' : 'Imagen\n(opcional)'}</span>} />
               </button>
-              <input id="tn-img" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void subir(f); }} />
+              <input id="tn-img" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void subirVendedor(f); }} />
               <div className="tn-col">
                 <label className="tn-campo"><span>Nombre del vendedor</span><input value={vNombre} maxLength={80} placeholder="Brunilda Martillo-Ancho" onChange={(e) => setVNombre(e.target.value)} /></label>
                 <label className="tn-campo"><span>Oficio</span><input value={vOficio} maxLength={60} placeholder="herrera" onChange={(e) => setVOficio(e.target.value)} /></label>
@@ -236,6 +268,19 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 {DISENOS.map((d) => <button key={d} type="button" role="radio" aria-checked={diseno === d} className={`tn-diseno d-${d} ${diseno === d ? 'on' : ''}`} onClick={() => setDiseno(d)}><span className="tn-mini" />{NOMBRE_DISENO[d]}</button>)}
               </div>
             </div>
+            <div className="tn-campo"><span>Fondo del escaparate</span>
+              <div className="tn-fondo">
+                <button type="button" className={`tn-fondo-mini ${fondo ? 'con' : ''}`} aria-label={fondo ? 'Cambiar la imagen de fondo' : 'Poner una imagen de fondo'} disabled={subiendo} onClick={() => document.getElementById('tn-fondo-img')?.click()}>
+                  <Imagen src={fondo} alt="" siFalla={<span>{subiendo ? 'Preparando…' : 'Sin fondo:\nel del diseño'}</span>} />
+                </button>
+                <input id="tn-fondo-img" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void subirFondo(f); }} />
+                <div className="tn-col">
+                  <button type="button" className="tn-chip" disabled={subiendo} onClick={() => document.getElementById('tn-fondo-img')?.click()}>{fondo ? 'Cambiar fondo' : 'Poner fondo'}</button>
+                  {fondo && <button type="button" className="enlace" onClick={() => setFondo(undefined)}>Quitar fondo</button>}
+                  <small className="tn-nota">Lo ven todos detrás del escaparate y del trueque.</small>
+                </div>
+              </div>
+            </div>
             <label className="tn-campo tn-corto"><span>Compra lo que le venden a</span><span className="tn-pct"><input type="number" min={0} max={200} value={ventaPct} onChange={(e) => setVentaPct(Number(e.target.value) || 0)} /> % de su valor</span></label>
           </div>
 
@@ -244,6 +289,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
             <h3 className="tn-sec">Género</h3>
             <div className="tn-busca">
               <input type="search" value={buscar} placeholder="Busca en tu Biblioteca o en el compendio…" aria-label="Buscar objeto para añadir" onChange={(e) => setBuscar(e.target.value)} />
+              <button type="button" className="btn sec tn-objeto-nuevo" title="Con el editor completo: daño, propiedades, cargas, descripción, icono…" onClick={() => setCompleto({ nombre: buscar.trim() })}>＋ Objeto nuevo</button>
               <select value="" aria-label="Volcar una carpeta o etiqueta de la Biblioteca" onChange={(e) => volcar(e.target.value)}>
                 <option value="">Volcar carpeta o etiqueta…</option>
                 {carpetas.length > 0 && <optgroup label="Carpetas">{carpetas.map((c) => <option key={c} value={`c:${c}`}>{c}</option>)}</optgroup>}
@@ -290,13 +336,25 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                       <button type="button" role="radio" aria-checked={nuevo.secreto} className={`tn-chip ${nuevo.secreto ? 'on' : ''}`} onClick={() => setNuevo({ ...nuevo, secreto: true })}>Secreto</button>
                     </span>
                     <button type="button" className="btn pri" onClick={crearNuevo}>Crear</button>
+                    <button type="button" className="enlace" title="Daño, propiedades, cargas, descripción, icono…" onClick={() => setCompleto({ nombre: buscar.trim() })}>Editor completo</button>
                   </div>
                 )}
               </div>
             )}
             <small className="tn-nota">Lo que añades del compendio se guarda también en tu Biblioteca. Los objetos secretos solo pueden ir a la trastienda.</small>
 
-            <h3 className="tn-sec">En la tienda · {nFuera} en los estantes{nDentro ? ` · ${nDentro} en la trastienda` : ''}</h3>
+            <div className="tn-sec-fila">
+              <h3 className="tn-sec">En la tienda · {nFuera} en los estantes{nDentro ? ` · ${nDentro} en la trastienda` : ''}</h3>
+              {lineas.length > 0 && (
+                <span className="tn-vaciar" role="group" aria-label="Quitar objetos de la venta">
+                  {nFuera > 0 && nDentro > 0 && <>
+                    <button type="button" className="tn-chip" onClick={() => void vaciar('estanteria')}>Vaciar estantería</button>
+                    <button type="button" className="tn-chip" onClick={() => void vaciar('trastienda')}>Vaciar trastienda</button>
+                  </>}
+                  <button type="button" className="tn-chip tn-chip-peligro" onClick={() => void vaciar('todo')}><Icono d={UI.papelera} size={13} /> Quitar todo</button>
+                </span>
+              )}
+            </div>
             <div className="tn-lista" role="table" aria-label="Lo que vende la tienda">
               <div className="tn-fila tn-cab" role="row"><span /><span>Objeto</span><span>Precio (po)</span><span>Existencias</span><span title="Cada día nuevo del reloj vuelve a haber al menos tantos">Repone</span><span>Dónde</span><span /></div>
               {lineas.length === 0 && <p className="tn-vacio">Aún no vende nada: usa el buscador, una plantilla o vuelca una carpeta.</p>}
@@ -319,7 +377,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
 
             <h3 className="tn-sec">Servicios · {servicios.length}</h3>
             <div className="tn-lista tn-servicios" role="table" aria-label="Servicios de la tienda">
-              <div className="tn-fila tn-cab" role="row"><span>Servicio</span><span>Tipo</span><span>Precio (po)</span><span /></div>
+              <div className="tn-fila tn-cab" role="row"><span>Servicio</span><span>Tipo</span><span>Precio (po)</span><span /><span /></div>
               {servicios.length === 0 && <p className="tn-vacio">Sin servicios. Curación e identificar se hacen solos cuando aceptas el trato; los demás los resuelves tú.</p>}
               {servicios.map((s) => (
                 <div key={s.id} className="tn-fila" role="row">
@@ -328,7 +386,17 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                     {TIPOS_SERVICIO.map((k) => <option key={k} value={k}>{NOMBRE_TIPO_SERVICIO[k]}</option>)}
                   </select>
                   <input type="number" min={0} step="0.1" aria-label={`Precio de ${s.nombre}`} value={s.precioPo} onChange={(e) => cambiarServicio(s.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
+                  <button type="button" className={`ibtn tn-desc-btn ${s.descripcion?.trim() ? 'con' : ''}`} aria-expanded={conDescripcion.has(s.id)} aria-label={`${s.descripcion?.trim() ? 'Editar' : 'Añadir'} la descripción de ${s.nombre}`} title={s.descripcion?.trim() ? 'Editar la descripción' : 'Añadir una descripción'} onClick={() => verDescripcion(s.id, !conDescripcion.has(s.id))}><Icono d={UI.lapiz} size={14} /></button>
                   <button type="button" className="ibtn" aria-label={`Quitar ${s.nombre}`} onClick={() => setServicios((l) => l.filter((x) => x.id !== s.id))}><Icono d={UI.cruz} size={14} /></button>
+                  {conDescripcion.has(s.id) ? (
+                    <textarea
+                      className="tn-desc" rows={2} maxLength={400} autoFocus placeholder="Lo que verá la party en el escaparate: qué incluye, cuánto tarda…"
+                      aria-label={`Descripción de ${s.nombre}`} value={s.descripcion ?? ''}
+                      onChange={(e) => cambiarServicio(s.id, { descripcion: e.target.value || undefined })}
+                    />
+                  ) : s.descripcion?.trim() ? (
+                    <button type="button" className="tn-desc-ver" title="Editar la descripción" onClick={() => verDescripcion(s.id, true)}>{s.descripcion}</button>
+                  ) : null}
                 </div>
               ))}
             </div>
