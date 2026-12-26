@@ -361,7 +361,7 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
   const pies = piesEntre(e, fa, fb);
   const x = escenaPorId(e, escenaId);
   // Lo que sus dotes de tiro quitan de en medio (Sharpshooter, Crossbow Expert, Spell Sniper…)
-  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro, lanzada: !conjuro && (alcance?.cuerpo !== undefined || /dart|dardo/i.test(arma)) });
+  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro, lanzada: !conjuro && (alcance?.cuerpo !== undefined || /dart|dardo/i.test(arma)), armaCac: !conjuro && alcance?.cuerpo !== undefined });
   let cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
   // La que da un rasgo a su alrededor (Twilight Shroud, Fortified Position…): no se suma a la de un muro
   if (cobertura === 0 && mediaCoberturaDe(e, objetivoId, escenaId)) cobertura = 2;

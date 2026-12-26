@@ -74,19 +74,21 @@ export function ajustesPasivas(p: Personaje, ed: Edicion, arma: { pesada: boolea
 /**
  * Lo que las dotes de tiro quitan de en medio al atacar con un arma, leído en cada edición:
  *   · Sharpshooter: sin desventaja a larga distancia y sin cobertura media ni de tres cuartos; en 2024, tampoco por tener
- *     un enemigo a 5 pies.
+ *     un enemigo a 5 pies, y las desventajas solo se quitan con armas a distancia (no con una jabalina lanzada).
  *   · Crossbow Expert: sin desventaja a 5 pies (en 2014, con cualquier ataque a distancia; en 2024, con ballestas).
  *   · Gunner: sin desventaja a 5 pies (cualquier ataque a distancia; solo está en 2014).
  *   · Bomber: las armas arrojadizas, sin desventaja a larga distancia (solo está en 2024).
  *   · Spell Sniper: los conjuros, sin cobertura media ni de tres cuartos; en 2024, tampoco desventaja a 5 pies.
  */
-export function tiroSinEstorbos(p: Personaje | undefined, ed: Edicion, con: { arma?: string; conjuro?: boolean; lanzada?: boolean } = {}): { lejos: boolean; cobertura: boolean; pegado: boolean } {
+export function tiroSinEstorbos(p: Personaje | undefined, ed: Edicion, con: { arma?: string; conjuro?: boolean; lanzada?: boolean; /** Un arma cuerpo a cuerpo (lanzada). */ armaCac?: boolean } = {}): { lejos: boolean; cobertura: boolean; pegado: boolean } {
   if (!p) return { lejos: false, cobertura: false, pegado: false };
   const tirador = !con.conjuro && tieneDote(p, TIRADOR);
+  // [2024] Long Shots y Firing in Melee: «on your attack rolls with Ranged weapons»; la jabalina lanzada no es un arma a distancia
+  const sinDesventaja = tirador && !(ed === '2024' && con.armaCac);
   const francotirador = !!con.conjuro && tieneDote(p, /^(spell sniper|francotirador (?:de conjuros|arcano|magico)|tirador de conjuros)$/);
   const ballesta = tieneDote(p, /^(crossbow expert|experto (?:en|con) ballestas?)$/) && (ed === '2014' || /crossbow|ballesta/i.test(con.arma ?? ''));
   const pistolero = tieneDote(p, /^(gunner|pistolero|artillero)$/);
-  return { lejos: tirador || (!!con.lanzada && tieneDote(p, /^bomber$/)), cobertura: tirador || francotirador, pegado: ((tirador || francotirador) && ed === '2024') || ballesta || pistolero };
+  return { lejos: sinDesventaja || (!!con.lanzada && tieneDote(p, /^bomber$/)), cobertura: tirador || francotirador, pegado: ((sinDesventaja || francotirador) && ed === '2024') || ballesta || pistolero };
 }
 
 const TACTICAS = { 'tactica-push': 'Push', 'tactica-sap': 'Sap', 'tactica-slow': 'Slow' } as const;

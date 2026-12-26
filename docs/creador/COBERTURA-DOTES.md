@@ -95,7 +95,7 @@
 | **Piercer** | TCE |  | característica |  |  | `atajosDano` `pasivasDote` | Completa |  |
 | **Planar Wanderer** | SatO | Nivel 4, Dote Scion of the Outer Planes | tipo de daño |  | Forzar un portal, Falla: 3d8 psíquico, Sentir portales | `compendio` `efectosDotes` | Completa, con parte narrada | dónde están los portales |
 | **Poisoner** | TCE |  |  | 3 a 6, manual | Untar una dosis, Ha herido | competencias o idiomas; `efectosDotes` `herramientasManual` `pasivasDote` `plantillasTienda` | Completa |  |
-| **Polearm Master** | PHB |  |  |  | Polearm Master | `efectosDotes` | Completa |  |
+| **Polearm Master** | PHB |  |  |  | Polearm Master | `efectosDotes` `hoja` | Completa |  |
 | **Prodigy** | XGE | Half-elf o Half-orc o Human | 1 habilidades, pericia, herramienta, idioma |  |  | competencias o idiomas | Completa |  |
 | **Resilient** | PHB |  | característica |  |  | `compendio` | Completa |  |
 | **Revenant Blade** | ERLW | Elf | característica |  |  | `hoja` `pasivasDote` | Completa |  |
@@ -277,7 +277,7 @@
 | **Otherworldly Familiar** | AU, General | Nivel 4, Dote Familiar Friend | característica |  |  | `companeros` `elegirDote` | Parcial | el paso entre objetos del familiar (Phase Walk): sale en su ficha y se mueve a mano |
 | **Piercer** | XPHB, General | Nivel 4 | característica |  |  | `atajosDano` `pasivasDote` | Completa |  |
 | **Poisoner** | XPHB, General | Nivel 4 | característica | 3 a 6, manual | Untar una dosis, Ha herido | competencias o idiomas; `efectosDotes` `herramientasManual` `pasivasDote` `plantillasTienda` | Completa |  |
-| **Polearm Master** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  | Polearm Master | `efectosDotes` | Completa |  |
+| **Polearm Master** | XPHB, General | Nivel 4, FUE 13; o Nivel 4, DES 13 | característica |  | Polearm Master | `efectosDotes` `hoja` | Completa |  |
 | **Portal Jumper** | AU, Origen |  | tipo de daño | 3 a 6, descanso largo | Portal Jumper | `efectosDotes` `rasgosAuto` | Completa |  |
 | **Potent Dragonmark** | EFA, General | Nivel 4 | característica | 1, descanso corto | Potent Dragonmark | `efectosDotes` `pagosDote` | Completa |  |
 | **Protection** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  | Protection | `atajosTirada` `efectosDotes` | Completa |  |

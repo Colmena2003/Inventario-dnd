@@ -699,9 +699,31 @@ function ataquesDe(e: Estado, h: BaseAtaque): AtaqueArma[] {
     for (const [indice, o] of [[0, principal], [1, secundaria]] as const) {
       if (!o?.dado) continue;
       r.push(ataqueCon(h, o, ranura, indice, indice === 0 ? secundaria : principal));
+      const extremo = ranura === 'cuerpoACuerpo' && indice === 0 ? otroExtremo(h, o, secundaria) : null;
+      if (extremo) r.push(ataqueCon(h, extremo, ranura, indice));
     }
   }
   return r;
+}
+
+/**
+ * Polearm Master: el arma con la que se golpea con el otro extremo, si la lleva. [2014] «attack with only a glaive, halberd,
+ * quarterstaff, or spear… The weapon's damage die for this attack is a d4, and the attack deals bludgeoning damage».
+ * [2024] Pole Strike: «a Quarterstaff, a Spear, or a weapon that has the Heavy and Reach properties», igual de 1d4
+ * contundente. Es la misma arma (su magia y su característica), con otro dado y otro tipo de daño.
+ */
+const SUFIJO_EXTREMO = ':extremo';
+/** El id del objeto de un ataque de la hoja: el del golpe con el otro extremo (Polearm Master) es el de su arma. */
+export const idObjetoDeAtaque = (id: string) => (id.endsWith(SUFIJO_EXTREMO) ? id.slice(0, -SUFIJO_EXTREMO.length) : id);
+
+function otroExtremo(h: BaseAtaque, o: Objeto, otra: Objeto | undefined): Objeto | null {
+  if (!doteDe(h.p, /^polearm master$/)) return null;
+  const base = armaDeObjeto(o), props = o.propiedades ?? [];
+  const vale = h.edicion === '2014'
+    ? ['glaive', 'halberd', 'quarterstaff', 'spear'].includes(base ?? '') && !otra?.dado
+    : ['quarterstaff', 'spear'].includes(base ?? '') || (props.includes('pesada') && props.includes('alcance'));
+  if (!vale) return null;
+  return { ...o, id: `${o.id}${SUFIJO_EXTREMO}`, nombre: `${o.nombre} (otro extremo)`, dado: '1d4', tipoDano: 'contundente', propiedades: props.filter((x) => x !== 'versatil'), dadoVersatil: undefined };
 }
 
 function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distancia', indice: number, otra?: Objeto): AtaqueArma {
