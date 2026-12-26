@@ -503,7 +503,7 @@ const TABLA: Record<string, Entrada> = {
   'fractured awareness': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], repite: FIN }, queda: null },
   friends: { 2024: { falla: hechizado({ alDano: 'acaba' }), queda: 'Acaba si atacas o haces daño a alguien; al acabar sabe que le has hechizado' } },
   frostbite: { falla: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'fin-suyo' }, queda: null },
-  geas: { falla: hechizado({ dura: 30 * 86400, nota: '5d10 psíquico, una vez al día, si hace lo contrario de lo que le has ordenado' }), queda: null },
+  geas: { falla: hechizado({ nota: '5d10 psíquico, una vez al día, si hace lo contrario de lo que le has ordenado' }), queda: null },
   'grasping vine': { 2014: { empuje: { pies: 20, atraer: true }, queda: null }, 2024: { impacta: [{ ...cond('Agarrado'), escape: true }] } },
   'grave ground': { dificil: 'enemigos', falla: { dura: 'fin-suyo', nota: 'Resta 1d6 a su daño' }, queda: 'Resta tú el 1d6 a su daño' },
   'guiding bolt': { impacta: [{ contra: { ventaja: true, deTodos: true, unaVez: true }, dura: 'fin-tuyo', nota: 'El siguiente ataque contra él tiene ventaja' }], queda: null },

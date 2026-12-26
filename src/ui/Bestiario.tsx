@@ -5,7 +5,7 @@
 // Cartas con lo esencial, ficha completa al pulsar y un formulario donde solo el nombre es obligatorio: lo que no se sabe
 // sale como «sin descubrir».
 
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useRef, useState, type ReactNode } from 'react';
 import {
   ACTITUDES, conocido, copiaEnParty, criaturaVacia, datosParaParty, deLibro, fichaDeBotin, habilidadOculta, libroDe,
   PARTES_CRIATURA, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio, type Libro, type ParteCriatura,
@@ -34,9 +34,10 @@ import { EditorHabilidadesCriatura, TiradasCriatura } from './HabilidadCriatura'
 import { CampoLista } from './CampoLista';
 import { TallerCriatura } from './criatura/TallerCriatura';
 import { Imagen, ImagenRetrato, RetratoFicha } from './Imagen';
+import { ventanaDiferida } from './pantallaDiferida';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
-const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
+const Creador = ventanaDiferida('el creador', () => import('./creador/Creador').then((m) => m.Creador));
 
 type Datos = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 type Orden = 'recientes' | 'nombre' | 'desafio' | 'encuentros';
@@ -186,7 +187,7 @@ function Carta({ c, onAbrir }: { c: Criatura; onAbrir: () => void }) {
         <span className="cr-actitud"><Icono d={ICONO_ACTITUD[c.actitud]} size={13} />{textoActitud(c.actitud)}</span>
         {c.desafio && <span className="cr-vd">VD {c.desafio}</span>}
       </span>
-      <span className="cr-nombre">{c.nombre}</span>
+      <span className="cr-nombre" title={c.nombre}>{c.nombre}</span>
       <span className="cr-sub">{subtitulo(c)}</span>
       <span className="cr-mini">
         <span><Icono d={UI.escudoCa} size={14} />CA <b>{c.ca ?? '?'}</b></span>

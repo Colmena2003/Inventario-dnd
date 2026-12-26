@@ -1,11 +1,12 @@
 // Cualquier pantalla puede abrir el editor de objetos (useEditor). El editor en sí pesa mucho y solo se abre a ratos:
 // se carga la primera vez que se abre (EditorObjeto.tsx; A5.2, peso de la web).
 
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { CtxEditor, type ApiEditor } from './editorCtx';
 import type { Peticion } from './EditorObjeto';
+import { ventanaDiferida } from './pantallaDiferida';
 
-const Editor = lazy(() => import('./EditorObjeto').then((m) => ({ default: m.Editor })));
+const Editor = ventanaDiferida('el editor de objetos', () => import('./EditorObjeto').then((m) => m.Editor));
 
 export function EditorProvider({ onAviso, children }: { onAviso: (texto: string, error?: boolean) => void; children: ReactNode }) {
   const [peticion, setPeticion] = useState<Peticion | null>(null);

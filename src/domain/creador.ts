@@ -9,6 +9,7 @@ import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
 import { conTamanoDeNivel } from './usosRaza';
 import { anadirEntrada, motivoNotas, motivoRepetida, rasgoDeEntrada, rasgosDeOpcionesDote, tamanoDeRaza, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
+import { planDeConjuros } from './seleccionConjuros';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
@@ -467,6 +468,10 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
         r.clase.push(...x.falta.map((t) => prefijo(x.nivel, t)));
         r.conjuros.push(...x.faltaConjuros.map((t) => prefijo(x.nivel, t)));
       }
+      // Si vuelve atrás y cambia la subclase, uno que ya había elegido puede ser ahora de los suyos: ocuparía un hueco de más
+      const extra = c.indice > 0 ? b.extras?.[c.indice - 1] : undefined;
+      const plan = planDeConjuros(cat, c, (n) => (extra ? decisionesDeExtra(extra, n) : decisionesDe(b, n)));
+      r.conjuros.push(...(plan?.siempre ?? []).filter((x) => plan!.ids.includes(x.id)).map((x) => `${x.nombre} ya te lo da ${plan!.clase.nombre}: quítalo y elige otro`));
     }
     r.clase.push(...faltaEnMulticlase(e, b, cat, el));
     const { elige, de } = habilidadesDeClase(el.clase);

@@ -1,7 +1,7 @@
 // Dentro del rasgo Forma salvaje, en la ficha: qué bestias le deja su nivel y su círculo, qué gana al subir y un botón para
 // quitar o añadir las suyas (la misma ventana de transformarse, abierta en su lista: FormaSalvaje.tsx).
 
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { edicionPj } from '../domain/ediciones';
 import { esLuna, formasConocidasMax, nivelDruida } from '../domain/formaSalvaje';
 import { formasConocidasDe, limiteDruida, siguienteLimite, textoLimite } from '../domain/formasDruida';
@@ -9,8 +9,9 @@ import type { HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { UI } from './iconos';
 import { Icono } from './piezas';
+import { ventanaDiferida } from './pantallaDiferida';
 
-const DialogoForma = lazy(() => import('./FormaSalvaje').then((m) => ({ default: m.DialogoForma })));
+const DialogoForma = ventanaDiferida('la Forma salvaje', () => import('./FormaSalvaje').then((m) => m.DialogoForma));
 
 export function BestiasDelRasgo({ p, h, puedeEditar }: { p: Personaje; h: HabilidadPj; puedeEditar: boolean }) {
   const { estado } = useCofre();

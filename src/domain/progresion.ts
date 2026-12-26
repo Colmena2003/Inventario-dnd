@@ -11,12 +11,12 @@ import { conjurosDeRasgos, esDeSavant } from './conjurosRasgo';
 import { conPlanos } from './planesArtifice';
 import { conMejorasDeft, segunVariante } from './variantesTasha';
 import { cambiosDeNivel, carDeDote, claveDe, rasgosDeCambios, faltaEnCambios, quitadosPorCambios, saleDe, type CambioElegido } from './cambiosNivel';
-import { preparadosMax } from './conjuros';
+import { preparadosMax, vaAparte } from './conjuros';
 import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { conEleccionDeOrigen, soloLoDeSuNivel } from './elegirRaza';
 import { hoja } from './hoja';
-import { conExpertoSiYa, eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones, tituloEleccion } from './decisiones';
+import { conExpertoSiYa, eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, opcionDeMas, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones, tituloEleccion } from './decisiones';
 import { idMaestria } from './maestrias';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
@@ -379,15 +379,18 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
     const elegidas = d.elecciones?.[eleccion.nombre] ?? [];
     if (eleccion.opcional && !elegidas.length) continue;
     if (elegidas.length !== nuevas || new Set(elegidas.map((o) => o.nombre)).size !== nuevas) { falta.push(`${tituloEleccion(eleccion)}: elige ${elegidas.length && elegidas.length < nuevas ? `${nuevas - elegidas.length} más` : nuevas}`); continue; }
+    // Al volver atrás y cambiar el trasfondo o la clase, una competencia ya elegida puede quedar repetida: se perdería sin avisar
+    const deMas = d.deAntes ? [] : elegidas.flatMap((o) => { const x = eleccion.opciones?.find((y) => y.nombre === o.nombre), m = x && opcionDeMas(eleccion, x, p, d); return m ? [`${tituloEleccion(eleccion)}: ${o.nombre}, ${m.charAt(0).toLowerCase()}${m.slice(1)}`] : []; });
+    if (deMas.length) { falta.push(...deMas); continue; }
     for (const o of elegidas) falta.push(...faltaEnOpcion(cat, eleccion, o, g.nivel, nivelPj, yaTiene, p, d));
   }
   falta.push(...faltaAlCambiar(cat, g, d, p));
   if (g.conjuros) {
     const ids = d.conjuros ?? [];
     const elegidos = ids.map((id) => cat.conjuros.find((x) => x.id === id));
-    const tiene = new Set((p?.habilidades ?? []).map((h) => h.compendioId));
+    const tiene = new Set((p?.habilidades ?? []).filter((h) => !vaAparte(h)).map((h) => h.compendioId));
     if (elegidos.some((x) => !x) || new Set(ids).size !== ids.length) falta.push('Hay un conjuro repetido o que no es de esta edición');
-    else if (ids.some((id) => tiene.has(id))) falta.push('Uno de esos conjuros ya está en la ficha');
+    else if (ids.some((id) => tiene.has(id))) falta.push(...elegidos.filter((x) => tiene.has(x!.id)).map((x) => `${x!.nombre} ya está en la ficha: elige otro`));
     else {
       const trucos = elegidos.filter((x) => x!.conjuro.nivel === 0).length;
       const conNivel = elegidos.filter((x) => x!.conjuro.nivel > 0);

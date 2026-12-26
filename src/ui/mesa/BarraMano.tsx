@@ -395,7 +395,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     if (deIdHabilidadObjeto(x.id)) { acciones.usarPoder(x); return; }
     menu(e, [
       { titulo: x.nombre },
-      ...tiradasDe(x).map((t) => ({ texto: `Tirar ${textoBoton(t, bonos)}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
+      ...tiradasDe(x).map((t) => ({ texto: `Tirar ${textoBoton(t, bonosDeHoja(h, x))}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
       ...(x.usosMax != null ? [{ texto: `Gastar un uso (quedan ${x.usos ?? x.usosMax})`, icono: UI.menos, onClick: () => { if (acciones.gastar(x, -1)) acciones.enviar(x); } }] : []),
       // Forma estelar, Compañero salvaje…: se pagan con un uso de Forma salvaje
       ...(pagaConForma(x) ? [{ texto: `Gastar un uso de Forma salvaje (quedan ${usosFormaDe(estado, p)})`, icono: UI.menos, onClick: () => { if (acciones.gastar(x, -1)) acciones.enviar(x); } }] : []),

@@ -155,7 +155,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     return {
       tipo: 'personaje', id, nombre: p.nombre, imagenUrl: p.imagenUrl, tokenUrl: f?.tokenUrl ?? p.tokenUrl,
       ...(inmunesForma.length ? { inmuneCondiciones: inmunesForma } : {}),
-      pvActual: p.pvActual, pvMax: h.pvMax.total, pvTemporales: p.pvTemporales ?? 0, ca: h.ca.total,
+      pvActual: h.pvActual, pvMax: h.pvMax.total, pvTemporales: p.pvTemporales ?? 0, ca: h.ca.total,
       condiciones: p.condiciones, detalleCondiciones: p.detalleCondiciones ?? {}, agotamiento: p.agotamiento ?? 0, efectos: p.efectos ?? [], ...(p.turnoHecho ? { turnoHecho: p.turnoHecho } : {}),
       salvaciones: Object.fromEntries(CARS.map((k) => [k, h.salvaciones[k].total])), velocidad,
       tamano: h.tamano, espacio: espacioDe(h.tamano, espacioDeTexto(p.espacio)),

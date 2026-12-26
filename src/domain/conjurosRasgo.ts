@@ -4,6 +4,7 @@
 // `ConConjuros` y lo elegido va en `DecisionesNivel.conjurosRasgo`, por su id. Puro.
 // Los niveles y listas salen del texto de cada rasgo en el compendio.
 
+import type { Eleccion, EntradaConjuro } from './compendio';
 import type { ConConjuros, ConjurosOtorgados, ConjuroOtorgado } from './conjurosOtorgados';
 import { huecosTercio, LANZADORES_TERCIO, NIVELES_TERCIO } from './lanzadoresTercio';
 import type { Caracteristica } from './tipos';
@@ -25,7 +26,7 @@ export interface ConjurosDeRasgo {
   porNivel?: boolean;
 }
 
-const elige = (cuantos: number, niveles: number[], extra: { clases?: string[]; escuelas?: string[] } = {}, uso: ConjuroOtorgado['uso'] = 'conocido', usos?: number): ConjuroOtorgado =>
+const elige = (cuantos: number, niveles: number[], extra: { clases?: string[]; escuelas?: string[]; de?: string[] } = {}, uso: ConjuroOtorgado['uso'] = 'conocido', usos?: number): ConjuroOtorgado =>
   ({ elige: { cuantos, niveles, ...extra }, desde: 1, uso, ...(usos ? { usos } : {}) });
 
 // Mago 2024: dos conjuros de su escuela, de nivel 1 o 2, gratis en el libro, y otro más cada vez que alcanza un nivel nuevo de
@@ -64,6 +65,10 @@ export const CONJUROS_RASGO: ConjurosDeRasgo[] = [
   { sub: 'subclase:cleric-arcana-scag', rasgo: 'Arcane Initiate', nivel: 1, titulo: 'Iniciado arcano: trucos', car: 'sab', conjuros: [elige(2, [0], { clases: ['Mago'] })] },
   { sub: 'subclase:cleric-nature', rasgo: 'Acolyte of Nature', nivel: 1, titulo: 'Acólito de la naturaleza: truco', car: 'sab', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
   { sub: 'subclase:druid-land', rasgo: 'Bonus Cantrip', nivel: 2, titulo: 'Truco extra', car: 'sab', conjuros: [elige(1, [0], { clases: ['Druida'] })] },
+  // Un truco entre dos. En 2014 el del arquero no dice con qué característica: la de sus disparos, Inteligencia
+  { sub: 'subclase:fighter-arcane-archer-xge', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: truco', car: 'int', conjuros: [elige(1, [0], { de: ['Prestidigitation', 'Druidcraft'] })] },
+  { sub: 'subclase:fighter-arcane-archer-2024-au', rasgo: 'Arcane Archer Lore', nivel: 3, titulo: 'Saber del arquero arcano: truco', car: 'int', conjuros: [elige(1, [0], { de: ['Druidcraft', 'Prestidigitation'] })] },
+  { sub: 'subclase:barbarian-giant-bgg', rasgo: 'Giant Power', nivel: 3, titulo: 'Poder del gigante: truco', car: 'sab', conjuros: [elige(1, [0], { de: ['Druidcraft', 'Thaumaturgy'] })] },
   // Lanzadores de un tercio (Caballero sobrenatural, Embaucador arcano…): sus trucos y conjuros por nivel de clase
   ...LANZADORES_TERCIO.flatMap((l) => NIVELES_TERCIO.map((nivel) => ({
     sub: l.sub, rasgo: 'Spellcasting', nivel, titulo: `${l.titulo}: ${nivel === 3 ? 'trucos y conjuros' : `conjuros del nivel ${nivel}`}`, car: l.car, conjuros: huecosTercio(l, nivel), porNivel: true,
@@ -103,3 +108,17 @@ export function conjurosDeRasgos(claseId: string, subclaseId: string | undefined
 
 /** Si un rasgo del compendio ya tiene su menú de conjuros aquí (para la auditoría). */
 export const tieneConjurosRasgo = (sub: string, rasgo: string, nivel: number) => CONJUROS_RASGO.some((r) => r.sub === sub && r.rasgo === rasgo && r.nivel === nivel);
+
+const TRUCO_DE_NOTA: Record<string, string> = { Druidismo: 'Druidcraft', 'Prestidigitación': 'Prestidigitation', Taumaturgia: 'Thaumaturgy' };
+
+/**
+ * El truco del arquero arcano y de la Senda del gigante se guardaba como una opción de texto (hasta el 2026-12-27): lo decidido
+ * entonces, como conjuro elegido, para que rehacer otro nivel no lo dé por pendiente.
+ */
+export function conTrucoDeNota<D extends { elecciones?: Record<string, { nombre: string }[]>; conjurosRasgo?: Record<string, Pick<Eleccion, 'conjuros'>['conjuros'] & object> }>(d: D, nivel: number, conjuros: readonly EntradaConjuro[]): D {
+  const suyos = CONJUROS_RASGO.flatMap((r) => {
+    const en = r.nivel === nivel && TRUCO_DE_NOTA[d.elecciones?.[r.titulo]?.[0]?.nombre ?? ''], x = en && r.conjuros[0].elige?.de?.includes(en) && conjuros.find((y) => y.nombre === en);
+    return x && !d.conjurosRasgo?.[idConjurosRasgo(r)] ? [[idConjurosRasgo(r), { elegidos: { 0: [x.id] } }]] : [];
+  });
+  return suyos.length ? { ...d, conjurosRasgo: { ...d.conjurosRasgo, ...Object.fromEntries(suyos) } } : d;
+}

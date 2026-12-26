@@ -228,8 +228,9 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     // Al cerrar el taller se abre su ficha en el bestiario
     await dm.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await dm.getByRole('button', { name: 'Tablero', exact: true }).click();
-    await dm.getByRole('button', { name: 'Criaturas', exact: true }).click();
+    // Las pantallas del Máster van encima del tablero: al volver, el cajón sigue abierto como estaba
     const cajon = dm.getByRole('dialog', { name: 'Criaturas' });
+    await expect(cajon).toBeVisible();
     const pestana = dm.locator('.mesa-riel [aria-controls="mesa-cajon-cri"]');
     const viewportOriginal = dm.viewportSize()!;
     const comprobarCajon = async (width: number, height: number) => {
@@ -269,6 +270,9 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     await colocar.getByRole('button', { name: 'Una más' }).click();
     await colocar.getByRole('button', { name: 'Ponerlas' }).click();
     await expect(cajon.locator('li').filter({ hasText: 'Mantícora' }).getByText('2 en el mapa', { exact: true })).toBeVisible();
+    // Llegan con el nombre escondido (encuentro.ts): el Máster lo revela con el clic derecho
+    await dm.locator('[data-ficha][aria-label^="Criatura desconocida 2"]').click({ button: 'right' });
+    await dm.getByRole('menuitem', { name: /Revelar su nombre/ }).click();
     await mostrarHabilidad(dm, jug, dm.locator('[data-ficha][aria-label^="Mantícora 2"]'), 'Mantícora 2', 'Rugido de piedra', 'Los muros tiemblan.');
   });
 });
@@ -277,7 +281,7 @@ const tiradasDelLobo = [
   { habilidad: 'Mordisco preciso', boton: 'Ataque 1d20+5', dados: ['d20'], modificador: 5, motivo: 'ataque' },
   { habilidad: 'Mordisco preciso', boton: 'Daño 3d6+5 veneno', dados: ['d6', 'd6', 'd6'], modificador: 5, motivo: 'daño veneno' },
   { habilidad: 'Alarido', boton: 'Daño 2d8 fuerza', dados: ['d8', 'd8'], modificador: 0, motivo: 'daño fuerza' },
-  { habilidad: 'Alarido', boton: '1d20+7 Fuerza enfrentada', dados: ['d20'], modificador: 7, motivo: 'otra Fuerza enfrentada' },
+  { habilidad: 'Alarido', boton: '1d20+7 Fuerza enfrentada', dados: ['d20'], modificador: 7, motivo: 'Fuerza enfrentada' },
 ];
 
 for (const desde of ['el bloque', 'la tarjeta'] as const) {
