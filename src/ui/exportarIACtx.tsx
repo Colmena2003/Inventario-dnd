@@ -1,11 +1,12 @@
 // Sacar un personaje, o el grupo entero, en un texto para una IA, desde cualquier pantalla. Aquí solo va el contexto y
 // quién puede: la ventana y lo que escribe el texto (ExportarIA.tsx, domain/exportarIA.ts) se cargan al abrirla.
 
-import { createContext, lazy, Suspense, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, Suspense, useContext, useMemo, useState, type ReactNode } from 'react';
 import { motivoSinPermiso } from '../domain/roles';
 import { useCofre } from '../store/cofre';
+import { ventanaDiferida } from './pantallaDiferida';
 
-const ExportarIA = lazy(() => import('./ExportarIA').then((m) => ({ default: m.ExportarIA })));
+const ExportarIA = ventanaDiferida('la exportación', () => import('./ExportarIA').then((m) => m.ExportarIA));
 
 /** De quién: un personaje, o todos con su poder delante (solo el Máster). */
 export type QueExportar = { personajeId: string } | 'grupo';

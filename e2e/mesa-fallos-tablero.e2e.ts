@@ -103,6 +103,8 @@ test('fallos del tablero: espacio, arrastre cortado, cartel del viaje, Ctrl+Z y 
       (window as unknown as { teclasPrueba: string[] }).teclasPrueba = [];
       document.addEventListener('keydown', (e) => { if (e.defaultPrevented) (window as unknown as { teclasPrueba: string[] }).teclasPrueba.push(e.key); });
     });
+    // React suelta las teclas en el pintado siguiente al cambio de escena
+    await jug.evaluate(() => new Promise((listo) => requestAnimationFrame(() => setTimeout(listo, 50))));
     await jug.keyboard.press('p');
     await jug.keyboard.press('Backspace');
     expect.soft(await jug.evaluate(() => (window as unknown as { teclasPrueba: string[] }).teclasPrueba)).toEqual([]);

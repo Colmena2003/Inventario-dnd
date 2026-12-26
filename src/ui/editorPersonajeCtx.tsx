@@ -1,16 +1,17 @@
 // Alta, edición y subida de nivel de personajes desde cualquier pantalla: el contexto va con la app; el formulario
 // (EditorPersonaje.tsx), el creador y la subida de nivel se cargan al abrirlos (A5.2, peso de la web).
 
-import { createContext, lazy, Suspense, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, Suspense, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usa } from '../domain/herramientas';
 import { motivoSinPermiso } from '../domain/roles';
 import type { Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { ventanaDiferida } from './pantallaDiferida';
 
-const Editor = lazy(() => import('./EditorPersonaje').then((m) => ({ default: m.Editor })));
-const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
-const VentanaHomebrew = lazy(() => import('./homebrew/VentanaHomebrew').then((m) => ({ default: m.VentanaHomebrew })));
-const SubirNivel = lazy(() => import('./creador/SubirNivel').then((m) => ({ default: m.SubirNivel })));
+const Editor = ventanaDiferida('el editor de la ficha', () => import('./EditorPersonaje').then((m) => m.Editor));
+const Creador = ventanaDiferida('el creador', () => import('./creador/Creador').then((m) => m.Creador));
+const VentanaHomebrew = ventanaDiferida('el homebrew', () => import('./homebrew/VentanaHomebrew').then((m) => m.VentanaHomebrew));
+const SubirNivel = ventanaDiferida('la subida de nivel', () => import('./creador/SubirNivel').then((m) => m.SubirNivel));
 
 /**
  * `propio`: lo crea quien entra en la campaña para jugar con él (aún sin rol); al crearlo pasa a llevarlo.
