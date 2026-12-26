@@ -22,6 +22,15 @@ export const MB_ARCHIVO_MAX = 40;
 export const CUOTA_CAMPANA_MB = 200;
 /** Calidad WebP: la de siempre para retratos y objetos; algo menos para mapas, que pesan mucho y se ven de lejos. */
 export const CALIDAD_IMAGEN = 0.85;
+
+export type FormatoImagen = 'image/webp' | 'image/jpeg' | 'image/png';
+
+/** En qué se guarda una imagen: WebP; si el navegador no sabe hacerlo, JPEG, o PNG si tiene huecos (`rgba`: sus píxeles). */
+export function formatoGuardado(sabeWebp: boolean, rgba: ArrayLike<number>): FormatoImagen {
+  if (sabeWebp) return 'image/webp';
+  for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < 250) return 'image/png';
+  return 'image/jpeg';
+}
 export const CALIDAD_MAPA = 0.8;
 
 const MB = 1024 * 1024;

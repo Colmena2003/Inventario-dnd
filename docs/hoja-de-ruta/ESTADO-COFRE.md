@@ -48,9 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-26 · Repaso general, ronda 83.** Imágenes subidas desde Safari: su `toBlob`/`toDataURL` no sabe hacer WebP y daba un PNG
+  sin comprimir. Ahora `formatoGuardado` (`domain/imagenes.ts`) elige JPEG, o PNG si la imagen tiene huecos transparentes
+  (`ui/interaccion.tsx`). Retroceso quita la selección de la Biblioteca (la tecla «Supr» del Mac). Tres frases con el singular mal.
+  Probado imitando en Chromium lo que hace Safari; en un Safari de verdad, no. Las imágenes ya subidas no cambian. Sin SQL.
+
 ### 2026-12-27 · Ronda 82: toda la carpeta e2e y tiendas con servicios
 
-- `e2e/` entera pasada sobre `main` (51 pruebas). Tres de `mesa-fichas` estaban anticuadas, no la web: las criaturas llegan al mapa con el nombre
+- `e2e/` entera pasada sobre `main` (50 pruebas). Tres de `mesa-fichas` estaban anticuadas, no la web: las criaturas llegan al mapa con el nombre
   escondido, el cajón sigue abierto al volver de una pantalla del Máster y el motivo de una tirada suelta ya no lleva «otra» delante.
 - Escaparate: con cuatro servicios o más van en columnas; en una sola, los objetos a la venta quedaban fuera de la vista.
 - Mirado sin fallos: fichas de nivel 20 con 70 conjuros, la Mesa con 30 escenas y 50 criaturas (escritorio y tableta), partidas guardadas a las que les
