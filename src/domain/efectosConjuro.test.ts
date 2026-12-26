@@ -128,7 +128,8 @@ describe('al fallar', () => {
     expect(pendientesTurno(herido)).toMatchObject([{ actorId: 'orco', cuando: 'dano' }]);
     const clave = (pendientesTurno(herido)[0] as { clave: string }).clave;
     expect(pendientesTurno(aplicarSalvacionCondicion(herido, 'orco', clave, false, 100))).toMatchObject([{ cuando: 'fin' }]);
-    expect(orcoDe(aplicarSalvacionCondicion(herido, 'orco', clave, true, 100)).condiciones).toEqual([]);
+    // [2014] Al acabar sigue derribado: «fall prone … unable to stand up for the duration»
+    expect(orcoDe(aplicarSalvacionCondicion(herido, 'orco', clave, true, 100)).condiciones).toEqual(['Derribado']);
   });
 
   it('Hypnotic Pattern: acaba al recibir daño', () => {
@@ -240,5 +241,34 @@ describe('el suelo de su área', () => {
     const area = plan.efectos.find((x) => x.efecto.area)!.efecto;
     expect(area).toMatchObject({ duracion: { tipo: 'indefinida' }, area: { dificil: 'todos' } });
     expect(area.area!.dano).toBeUndefined();
+  });
+});
+
+describe("Tasha's Hideous Laughter", () => {
+  it('la salvación por recibir daño se tira con ventaja (2014 y 2024); la del final de su turno, no', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const e = lanzar("Tasha's Hideous Laughter", ed);
+      const clave = `efecto:${orcoDe(e).efectos[0].id}`;
+      const fin = prepararSalvacionCondicion(e, 'orco', clave, () => 1);
+      if (!fin.ok) throw new Error(fin.motivo);
+      expect(fin.tirada.modo ?? 'normal').toBe('normal');
+      const herido = danarActor(e, 'orco', 3).estado;
+      expect(pendientesTurno(herido).some((p) => p.tipo === 'salvacion' && p.cuando === 'dano')).toBe(true);
+      const dano = prepararSalvacionCondicion(herido, 'orco', clave, () => 1);
+      if (!dano.ok) throw new Error(dano.motivo);
+      expect(dano.tirada.modo).toBe('ventaja');
+    }
+  });
+
+  it('en 2014, al acabar sigue derribado (se levanta con su movimiento); en 2024 se va todo', () => {
+    const e14 = lanzar("Tasha's Hideous Laughter", '2014');
+    expect(orcoDe(e14).condiciones).toEqual(expect.arrayContaining(['Derribado', 'Incapacitado']));
+    const clave14 = `efecto:${orcoDe(e14).efectos[0].id}`;
+    expect(orcoDe(aplicarSalvacionCondicion(e14, 'orco', clave14, true, 100)).condiciones).toEqual(['Derribado']);
+    expect(orcoDe(terminarConcentracion(e14, 'mago')).condiciones).toEqual(['Derribado']);
+    const e24 = lanzar("Tasha's Hideous Laughter", '2024');
+    const clave24 = `efecto:${orcoDe(e24).efectos[0].id}`;
+    expect(orcoDe(aplicarSalvacionCondicion(e24, 'orco', clave24, true, 100)).condiciones).toEqual([]);
+    expect(orcoDe(terminarConcentracion(e24, 'mago')).condiciones).toEqual([]);
   });
 });

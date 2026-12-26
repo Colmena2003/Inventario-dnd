@@ -271,13 +271,17 @@ export const MARCA_CD = 888;
 export const MARCA_NIVEL = 1000;
 export const MARCA_PB = 10000;
 export const MARCA_MOD = 100000;
+/** Un dado más por cada nivel del conjuro por encima del más bajo («(summonSpellLevel - 3)d12»). */
+export const MARCA_DADOS = 1000000;
 
 /** Lo que dice una cifra con marcas: la parte fija y qué se le suma. */
-export function leerMarcas(n: number): { fijo: number; nivel: boolean; pb: boolean; mod: boolean } {
+export function leerMarcas(n: number): { fijo: number; nivel: boolean; pb: boolean; mod: boolean; dados: boolean } {
+  const dados = Math.floor(n / MARCA_DADOS) === 1;
+  n %= MARCA_DADOS;
   const mod = Math.floor(n / MARCA_MOD);
   const pb = Math.floor((n % MARCA_MOD) / MARCA_PB);
   const nivel = Math.floor((n % MARCA_PB) / MARCA_NIVEL);
-  return { fijo: n % MARCA_NIVEL, nivel: nivel === 1, pb: pb === 1, mod: mod === 1 };
+  return { fijo: n % MARCA_NIVEL, nivel: nivel === 1, pb: pb === 1, mod: mod === 1, dados };
 }
 const conMarcas = (n: number) => n >= MARCA_NIVEL - 100;
 
@@ -302,6 +306,10 @@ export function paraLeer(s: string): string {
     .replace(/(\{@actSave \w+\})\s*(?:DC equals your spell save DC|Your spell save DC|your spell save DC)/g, `$1 {@dc ${MARCA_CD}}`)
     .replace(/(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw against your spell save DC/g, `{@dc ${MARCA_CD}} $1 saving throw`)
     .replace(/escape DC equals? (?:to )?your (?:spellcasting |spell )?save DC/g, `escape {@dc ${MARCA_CD}}`)
+    // [2024] Animate Objects: «Force damage equal to {@damage (summonSpellLevel - 3)d12 + 3|2d12 + 3} + your spellcasting
+    // ability modifier»: los dados del nivel más bajo, uno más por nivel, y el modificador
+    .replace(/(\w+) damage equal to \{@damage \(summonSpellLevel - \d+\)d(\d+) \+ (\d+)\|(\d+)d\d+ \+ \d+\} \+ your spellcasting ability modifier/g,
+      (_m, tipo: string, caras: string, bono: string, n: string) => `0 ({@damage ${n}d${caras} + ${Number(bono) + MARCA_MOD + MARCA_DADOS}}) ${tipo.toLowerCase()} damage`)
     // Lo que suma al daño: el nivel del conjuro, la competencia y el modificador (en el tag o detrás, «plus PB»)
     .replace(/\{@damage ([^}|]+?)\}(\s+plus (?:PB|your (?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) modifier))?/g, (_m, f: string, mas?: string) => {
       let marca = 0;
@@ -994,7 +1002,7 @@ function marcasInvocacion(ctx: Contexto, origen: { conjuro?: string; clase?: str
         if (!conMarcas(p.bono ?? 0)) continue;
         const r = leerMarcas(p.bono!);
         if (r.fijo) p.bono = r.fijo; else delete p.bono;
-        (x.ajustes ??= []).push({ en, i, ...(r.nivel ? { nivel: true } : {}), ...(r.pb ? { pb: true } : {}), ...(r.mod ? { mod: true } : {}) });
+        (x.ajustes ??= []).push({ en, i, ...(r.nivel ? { nivel: true } : {}), ...(r.pb ? { pb: true } : {}), ...(r.mod ? { mod: true } : {}), ...(r.dados ? { dados: true } : {}) });
       }
     };
     recoger(a.danos, 'danos');

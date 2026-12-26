@@ -476,8 +476,11 @@ function enTodos(e: Estado, f: <T extends ConCondiciones>(x: T) => T): Estado {
  * cuáles han acabado («Envenenado (Goblin 2)»).
  */
 export function pasarTiempoCondiciones(e: Estado, segundos: number): { estado: Estado; terminadas: string[]; de: string[] } {
-  const terminadas: string[] = [];
-  const de: string[] = [];
+  // [5e] Fuera de combate, una ronda (6 s) o más acaba también lo de «hasta su próximo turno»: ese turno ya ha pasado
+  const previo = segundos >= 6 && !e.encuentro?.activo ? acabarCondicionesDeTurno(e) : { estado: e, terminadas: [], de: [] };
+  e = previo.estado;
+  const terminadas: string[] = [...previo.terminadas];
+  const de: string[] = [...previo.de];
   const estado = enTodos(e, (x) => {
     if (!x.detalleCondiciones) return x;
     const acaban = new Set<string>();
@@ -492,6 +495,25 @@ export function pasarTiempoCondiciones(e: Estado, segundos: number): { estado: E
     if (segundos <= 0 || Object.values(x.detalleCondiciones).every((d) => d.duracion?.tipo !== 'tiempo')) return x;
     for (const c of x.condiciones) if (acaban.has(claveCondicion(c))) { terminadas.push(`${c} (${x.nombre})`); de.push(x.id); }
     return conDetalle({ ...x, condiciones: x.condiciones.filter((c) => !acaban.has(claveCondicion(c))) }, detalle);
+  });
+  return { estado, terminadas, de };
+}
+
+/**
+ * Acaba las condiciones que duran turnos («hasta el final de su próximo turno»): al terminar el combate, o al pasar
+ * una ronda o más fuera de él, ese turno ya no llega (una ronda son 6 s).
+ */
+export function acabarCondicionesDeTurno(e: Estado): { estado: Estado; terminadas: string[]; de: string[] } {
+  const terminadas: string[] = [];
+  const de: string[] = [];
+  const estado = enTodos(e, (x) => {
+    if (!x.detalleCondiciones) return x;
+    const acaban = conLoQueCuelga(x.detalleCondiciones, new Set(Object.entries(x.detalleCondiciones)
+      .filter(([, d]) => d.duracion?.tipo === 'turno').map(([k]) => k)));
+    if (!acaban.size) return x;
+    for (const c of x.condiciones) if (acaban.has(claveCondicion(c))) { terminadas.push(`${c} (${x.nombre})`); de.push(x.id); }
+    const condiciones = x.condiciones.filter((c) => !acaban.has(claveCondicion(c)));
+    return conDetalle({ ...x, condiciones }, podar(x.detalleCondiciones, condiciones));
   });
   return { estado, terminadas, de };
 }

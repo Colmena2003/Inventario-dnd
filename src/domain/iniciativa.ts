@@ -21,7 +21,9 @@ import { tiradaDeValor } from './ataques';
 import { detalleAMano, detalleDeTirada, validarDetalle } from './iniciativaDetalle';
 import type { RasgoIniciativa } from './iniciativaRasgos';
 import { reglasMesaDe, type ReglaEmpate } from './reglasMesa';
-import { instancia, lista, plantillaDe } from './actor';
+import { acabarCondicionesDeTurno, instancia, lista, plantillaDe } from './actor';
+import { automatico } from './automatismos';
+import { acabarEfectosDeTurno } from './uso';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, azar, type Tirada } from './dados';
 import { edicionDe, type Edicion } from './ediciones';
@@ -400,11 +402,14 @@ export function quitarDeIniciativa(e: Estado, ids: string[], ahora = Date.now())
   return { ...r, encuentro: { ...nuevo, orden: nuevo.orden.filter((p) => !ids.includes(p.id)) } };
 }
 
-/** Termina el combate: se olvidan la iniciativa y las rondas. */
+/**
+ * Termina el combate: se olvidan la iniciativa y las rondas. [5e] Lo que duraba «hasta su próximo turno» acaba: fuera
+ * de combate no hay turnos que lo terminen (si la mesa lleva los turnos a mano, se deja como está).
+ */
 export function terminarCombate(e: Estado): Estado {
   if (!e.encuentro) return e;
   const { encuentro: _fuera, ...resto } = e;
-  return resto;
+  return automatico(e, 'turnos') ? acabarCondicionesDeTurno(acabarEfectosDeTurno(resto).estado).estado : resto;
 }
 
 /** El orden tal como lo ve quien mira: sin los que no existen y, si no es el DM, sin las criaturas escondidas. */

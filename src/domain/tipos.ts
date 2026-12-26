@@ -193,6 +193,8 @@ export interface InvocaDe {
   hostil?: true;
   /** Ataca a todos desde que llega (Summon Lesser Demons): la lleva el Máster. */
   enemiga?: true;
+  /** [5e] Tiran su propia iniciativa (las de un grupo, una vez para todas): «Roll initiative for the summoned creatures as a group». Sin él, comparten la de quien las trae y van detrás. */
+  iniciativaPropia?: true;
   /** Ya han salido al mapa: no vuelven a salir aunque caigan. */
   puesta?: true;
   /** Adónde pide moverlas quien las trajo, por instancia. */
@@ -272,6 +274,8 @@ export interface SalvacionRepetida {
   dano?: { formula: string; tipo?: string };
   /** Al fallar gana un nivel de agotamiento (Visión de eones). */
   agotamiento?: true;
+  /** La que le toca por recibir daño se tira con ventaja (Tasha's Hideous Laughter). */
+  ventajaAlDano?: true;
   /** Cuántas tiene que superar o fallar para que se decida (Carne a piedra: 3 y 3); sin él, una superada basta y no deja de repetirse. */
   hacen?: { exitos: number; fallos: number; /** Lo que le queda al llegar a los fallos. */ alFallar?: string[]; /** Al llegar a los fallos deja lo que tenía y se va a otro plano (Prismatic Spray: violeta). */ fuera?: true; exitosVan?: number; fallosVan?: number };
 }

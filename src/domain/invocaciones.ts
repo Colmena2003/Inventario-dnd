@@ -1,7 +1,7 @@
 // Las criaturas que trae un conjuro (Summon Beast, Conjure Animals, Find Familiar, Animate Dead…). Quien lo lanza elige qué
 // aparece, de las fichas del compendio (src/data/criaturas), y la ficha viaja en su efecto (EfectoTemporal.invoca):
 //   · quien lanza tiene en su barra los ataques de la criatura, mientras dure el conjuro;
-//   · la ventana del Máster (vigiaMesa.ts) la pone sola en el mapa junto a él, aliada y con su turno justo después, y la quita
+//   · la ventana del Máster (vigiaMesa.ts) la pone sola en el mapa junto a él, aliada y con su turno justo después (o con su propia iniciativa, si el conjuro lo dice), y la quita
 //     cuando se acaba el conjuro o se queda a 0 PV. Solo el Máster puede meter criaturas (acciones.ts y el servidor), así
 //     que quien juega no necesita ningún permiso nuevo; lo que mueve su criatura es un pedido que esa ventana cumple.
 // Cuántas y de qué desafío, según el espacio, está leído en src/data/compendio/hechizos.json (2014: PHB, XGE, TCE, FTD; 2024: XPHB).
@@ -14,7 +14,8 @@ import type { Edicion } from './ediciones';
 import { prepararInstancias } from './encuentro';
 import { casillasDe, colocarCerca, fichaDeActor, fichasDe, fichasDeEscena, type Ficha } from './fichas';
 import { piesEntre } from './apuntar';
-import { ponerIniciativa, quitarDeIniciativa } from './iniciativa';
+import { ponerIniciativa, prepararIniciativa, quitarDeIniciativa } from './iniciativa';
+import { azarFijo } from './cofres';
 import { primerNombre } from './reglas';
 import { norm } from './texto';
 import type { Criatura, EfectoTemporal, Estado, HabilidadCriatura, HabilidadPj, Instancia, InvocaDe, OrdenCompanero, PuestoIniciativa, TiradaHab } from './tipos';
@@ -30,6 +31,8 @@ export interface OpcionInvocacion {
   hostil?: true;
   /** Ataca a todos desde que llega: la lleva el Máster. */
   enemiga?: true;
+  /** Tira su propia iniciativa (las de un grupo, una vez para todas). */
+  iniciativaPropia?: true;
 }
 
 const cr = (e: EntradaCriatura) => valorDesafio(e.ficha.desafio);
@@ -51,6 +54,12 @@ const hasta = (clase: string[], base: number, nivelBase: number, mas: Partial<Op
 };
 const deNombre = (nombre: string, cuantas: number, ...nombres: string[]): OpcionInvocacion => ({ nombre, cuantas, vale: (e) => llamada(e, ...nombres) });
 const HOSTIL = { hostil: true } as const;
+/**
+ * [5e] Las que tiran su propia iniciativa: «Roll initiative for the summoned creatures as a group, which has its own turns»
+ * (los Conjure de 2014, Infernal Calling, Summon Greater/Lesser Demon[s]) y «rolls its own initiative» (Find Familiar,
+ * 2014 y 2024). Las de Tasha y 2024 comparten la tuya («shares your initiative count»).
+ */
+const propia = (r: Regla): Regla => (n) => r(n).map((o) => ({ ...o, iniciativaPropia: true as const }));
 
 const FAMILIAR: Regla = () => [{ nombre: 'Tu familiar', cuantas: 1, vale: (e) => etiqueta(e, 'Find Familiar') && cr(e) === 0 && tipo(e, 'bestia') }];
 const muertos: Regla = (n) => { const k = 1 + 2 * Math.max(0, n - 3); return [deNombre(k === 1 ? 'Un muerto viviente' : `Hasta ${k}`, k, 'Skeleton', 'Zombie')]; };
@@ -62,24 +71,24 @@ const noMuertos: Regla = (n) => [
 const TABLA: Record<string, Regla | { 2014?: Regla; 2024?: Regla }> = {
   'animate dead': muertos,
   'create undead': noMuertos,
-  'conjure animals': { 2014: grupos('Bestia', (n) => (n >= 9 ? 4 : n >= 7 ? 3 : n >= 5 ? 2 : 1)) },
-  'conjure celestial': { 2014: (n) => hasta(['Celestial'], n >= 9 ? 5 : 4, 9)(7) },
-  'conjure elemental': { 2014: hasta(['Elemental'], 5, 5, HOSTIL) },
-  'conjure fey': { 2014: hasta(['Feérico', 'Bestia'], 6, 6, HOSTIL) },
-  'conjure minor elementals': { 2014: grupos('Elemental', (n) => (n >= 8 ? 3 : n >= 6 ? 2 : 1)) },
-  'conjure woodland beings': { 2014: grupos('Feérico', (n) => (n >= 8 ? 3 : n >= 6 ? 2 : 1)) },
+  'conjure animals': { 2014: propia(grupos('Bestia', (n) => (n >= 9 ? 4 : n >= 7 ? 3 : n >= 5 ? 2 : 1))) },
+  'conjure celestial': { 2014: propia((n) => hasta(['Celestial'], n >= 9 ? 5 : 4, 9)(7)) },
+  'conjure elemental': { 2014: propia(hasta(['Elemental'], 5, 5, HOSTIL)) },
+  'conjure fey': { 2014: propia(hasta(['Feérico', 'Bestia'], 6, 6, HOSTIL)) },
+  'conjure minor elementals': { 2014: propia(grupos('Elemental', (n) => (n >= 8 ? 3 : n >= 6 ? 2 : 1))) },
+  'conjure woodland beings': { 2014: propia(grupos('Feérico', (n) => (n >= 8 ? 3 : n >= 6 ? 2 : 1))) },
   'danse macabre': (n) => { const k = 5 + 2 * Math.max(0, n - 5); return [deNombre(`Hasta ${k}`, k, 'Skeleton', 'Zombie')]; },
-  'find familiar': FAMILIAR,
+  'find familiar': propia(FAMILIAR),
   'find greater steed': () => [{ nombre: 'Tu montura', cuantas: 1, vale: (e) => etiqueta(e, 'Find Greater Steed') }],
   'find steed': { 2014: () => [{ nombre: 'Tu montura', cuantas: 1, vale: (e) => etiqueta(e, 'Find Steed (2014)') }] },
   'giant insect': { 2014: () => [deNombre('10 ciempiés', 10, 'Giant Centipede'), deNombre('3 arañas', 3, 'Giant Spider'), deNombre('5 avispas', 5, 'Giant Wasp'), deNombre('1 escorpión', 1, 'Giant Scorpion')] },
-  'infernal calling': hasta(['Infernal'], 6, 5, HOSTIL, 'Infernal Calling'),
+  'infernal calling': propia(hasta(['Infernal'], 6, 5, HOSTIL, 'Infernal Calling')),
   'phantom steed': () => [deNombre('Tu corcel', 1, 'Riding Horse')],
-  'summon greater demon': hasta(['Infernal'], 5, 4, HOSTIL, 'Summon Greater Demon'),
+  'summon greater demon': propia(hasta(['Infernal'], 5, 4, HOSTIL, 'Summon Greater Demon')),
   'summon lesser demons': (n) => {
     const v = n >= 8 ? 3 : n >= 6 ? 2 : 1;
     return ([['1 o 2 en el d6', 2, 1], ['3 o 4 en el d6', 4, 0.5], ['5 o 6 en el d6', 8, 0.25]] as const).map(([d6, k, d]) => ({
-      nombre: `${d6}: ${k * v} de desafío ${TEXTO_CR[d] ?? d}`, cuantas: k * v, hostil: true, enemiga: true, vale: (e) => etiqueta(e, 'Summon Lesser Demon') && cr(e) >= 0 && cr(e) <= d,
+      nombre: `${d6}: ${k * v} de desafío ${TEXTO_CR[d] ?? d}`, cuantas: k * v, hostil: true, enemiga: true, iniciativaPropia: true, vale: (e) => etiqueta(e, 'Summon Lesser Demon') && cr(e) >= 0 && cr(e) <= d,
     }));
   },
 };
@@ -135,7 +144,7 @@ export const conjurosQueInvocan = () => [...new Set([...CON_FICHA, ...Object.key
 export function invocaDe(e: EntradaCriatura, op: OpcionInvocacion, l: DatosLanzamiento, conjuro: string): InvocaDe {
   const ficha = e.invocacion ? fichaInvocada(e, { ...l, lanzador: undefined }) : structuredClone(e.ficha);
   if (norm(conjuro) === 'phantom steed') { ficha.nombre = 'Phantom Steed'; ficha.velocidad = '100 pies'; }
-  return { clave: e.clave, ficha: { ...ficha, nombre: ficha.nombre.replace(/ · nivel \d+$/, ''), actitud: op.enemiga ? 'agresiva' : 'no agresiva' }, cuantas: op.cuantas, ...(op.enemiga ? { enemiga: true as const } : {}), ...(op.hostil ? { hostil: true as const } : {}) };
+  return { clave: e.clave, ficha: { ...ficha, nombre: ficha.nombre.replace(/ · nivel \d+$/, ''), actitud: op.enemiga ? 'agresiva' : 'no agresiva' }, cuantas: op.cuantas, ...(op.enemiga ? { enemiga: true as const } : {}), ...(op.hostil ? { hostil: true as const } : {}), ...(op.iniciativaPropia ? { iniciativaPropia: true as const } : {}) };
 }
 
 // ── Sus ataques en la barra de quien la trae ─────────────────────────
@@ -244,6 +253,9 @@ export function tareasInvocacion(e: Estado): TareaInvocacion[] {
   return r;
 }
 
+/** Un número fijo para un texto (FNV-1a): la semilla del azar repetible. */
+const semillaDe = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+
 const fichaDe = (e: Estado, actorId: string): Ficha | undefined => {
   const activa = e.mesa?.activa;
   return (activa && fichaDeActor(e, activa, actorId)) || fichasDe(e).find((f) => f.actorId === actorId);
@@ -296,9 +308,16 @@ export function traerInvocadas(e: Estado, personajeId: string, efectoId: string,
   r = { ...r, instancias: [...(r.instancias ?? []), ...nuevas] };
   r = { ...r, fichas: [...fichasDe(r), ...fichasJuntoA(r, f, nuevas, fecha)] };
   r = conInvoca(r, personajeId, efectoId, (y) => ({ ...y, puesta: true }));
-  // [TCE, 2024] Comparte tu iniciativa y actúa justo detrás de ti
   const suyo = r.encuentro?.orden.find((y) => y.id === personajeId);
   if (!suyo) return r;
+  // [5e] «Roll initiative for the summoned creatures as a group»: una tirada para todas (son la misma ficha). El azar sale
+  // del efecto y de la hora de la acción, para que la acción dé lo mismo en todas las pantallas
+  if (x.iniciativaPropia) {
+    const azarDe = azarFijo(semillaDe(`${efectoId}:${fecha}`));
+    const plan = prepararIniciativa(r, nuevas.map((i) => i.id), { agrupar: true, generar: (caras) => 1 + Math.floor(azarDe() * caras) });
+    return plan.puestos.length ? ponerIniciativa(r, plan.puestos) : r;
+  }
+  // [TCE, 2024] Comparte tu iniciativa y actúa justo detrás de ti
   return ponerIniciativa(r, nuevas.map((i, k): PuestoIniciativa => ({ id: i.id, tipo: 'criatura', iniciativa: suyo.iniciativa, desempate: suyo.desempate - (k + 1) / 1000 })));
 }
 
