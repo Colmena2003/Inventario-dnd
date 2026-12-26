@@ -184,6 +184,17 @@ export function modsElegidosRaza(h: HabilidadPj): Modificador[] {
 }
 
 /** El semielfo que eligió otro rasgo de su linaje no tiene las dos habilidades de Skill Versatility ni las armas de elfo. */
+/**
+ * Erratas de visión que el compendio ya corrige (scripts/5etools/razas.ts, `visionDelTexto`) y que las fichas de antes
+ * guardan copiadas: [2024] Tiefling de legado abisal, «Darkvision with a range of 60 feet» (no 120); el kithkin de Lorwyn
+ * no tiene Darkvision (los 120 son del de Shadowmoor). null: se quita.
+ */
+const VISION_CORREGIDA: Record<string, number | null> = { 'raza:tiefling-abyssal-legacy-2024': 60, 'raza:kithkin-lorwyn-2024-lfl': null };
+export function conVisionCorregida(h: HabilidadPj, m: Modificador): Modificador | null {
+  const bien = m.objetivo === 'sentido:oscuridad' && h.compendioId ? VISION_CORREGIDA[h.compendioId] : undefined;
+  return bien === undefined || m.valor !== 120 ? m : bien === null ? null : { ...m, valor: bien };
+}
+
 export function vaDeOtraVariante(h: HabilidadPj, m: Modificador): boolean {
   if (h.tipo === 'dote') return sustituidoEnDote(h, m);
   // El githyanki que ya ha vuelto a elegir: lo del creador deja de contar

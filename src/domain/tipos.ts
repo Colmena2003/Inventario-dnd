@@ -980,8 +980,8 @@ export type ObjetivoMod =
   | `car:${Caracteristica}`
   | 'ca' | 'caBase' | 'iniciativa' | 'competencia' | 'pvMax' | 'pvNivel' | 'carga'
   | 'ataque' | 'ataque:cac' | 'ataque:dist' | 'ataque:conjuro'
-  // Solo cuerpo a cuerpo con Fuerza (Ataque temerario)
-  | 'ataque:cac:fue'
+  // Solo cuerpo a cuerpo con Fuerza (Ataque temerario de 2014); con Fuerza, también lanzando (el de 2024)
+  | 'ataque:cac:fue' | 'ataque:fue'
   // Solo el golpe desarmado (Wraps of Unarmed Power)
   | 'ataque:desarmado' | 'dano:desarmado'
   | 'dano' | 'dano:cac' | 'dano:dist' | 'danoExtra' | 'critico'
@@ -991,6 +991,8 @@ export type ObjetivoMod =
   | 'salv:todas' | `salv:${Caracteristica}`
   // [5e] Las salvaciones de muerte (la ventaja de Durable o Faro de esperanza va con `aplicaA: ['salv:muerte']`)
   | 'salv:muerte'
+  // [5e] Solo la salvación de CON para mantener la concentración (War Caster, Eldritch Mind)
+  | 'salv:concentracion'
   | 'pruebas:todas' | `prueba:${Caracteristica}` | `hab:${Habilidad}`
   | 'pasiva:percepcion' | 'pasiva:investigacion' | 'pasiva:perspicacia'
   | `vel:${Movimiento5e}`

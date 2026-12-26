@@ -16,7 +16,7 @@ import { ID_DESARMADO } from '../domain/desarmado';
 import { PREFIJO_NATURAL } from '../domain/mecanicasRasgo';
 import { efectosParaTarjeta } from '../domain/efectosAtaque';
 import { bonosDeHoja } from '../domain/lanzamiento';
-import { ataqueDeObjeto, hoja, type AtaqueArma } from '../domain/hoja';
+import { ataqueDeObjeto, hoja, idObjetoDeAtaque, type AtaqueArma } from '../domain/hoja';
 import { idCargasGolpe } from '../domain/habilidadesObjeto';
 import { CONDICION_CARGA } from '../domain/pasivasObjeto';
 import { sinModificador } from '../domain/otroAtaque';
@@ -51,9 +51,9 @@ export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueA
     const a = hoja(e, p).naturales.find((x) => x.objeto.id === r.objetoId);
     return a ? { p, a } : null;
   }
-  const o = e.objetos.find((x) => x.id === r.objetoId);
+  const o = e.objetos.find((x) => x.id === idObjetoDeAtaque(r.objetoId));
   if (!p || !o) return null;
-  const a = hoja(e, p).ataques.find((x) => x.objeto.id === o.id && x.ranura === r.ranura && x.indice === r.indice) ?? ataqueDeObjeto(e, p, o);
+  const a = hoja(e, p).ataques.find((x) => x.objeto.id === r.objetoId && x.ranura === r.ranura && x.indice === r.indice) ?? ataqueDeObjeto(e, p, o);
   return a ? { p, a: r.sinMod ? sinModificador(a) : a } : null;
 }
 
@@ -173,10 +173,10 @@ export function useTirarArma() {
       criticos.delete(k);
       ultimoAtaque.delete(k);
       const extras = extrasCondicionales(a), cargas = (opciones.condicionales ?? []).filter((i) => extras[i]?.condicion === CONDICION_CARGA).length;
-      if (cargas) usarHabilidad(p.id, idCargasGolpe(a.objeto.id), -cargas);
+      if (cargas) usarHabilidad(p.id, idCargasGolpe(idObjetoDeAtaque(a.objeto.id)), -cargas);
       for (const ef of marcasDeExtras(estado, p.id, marcada, opciones.condicionales ?? [])) aplicarEfecto([p.id], ef);
       // El dibujo del arma sale en el mensaje (el golpe desarmado no tiene)
-      void tirarYAnotar(tirada(p, prep), { ...(respondeA ? { respondeA } : {}), ...(a.objeto.id !== ID_DESARMADO && !a.objeto.id.startsWith(PREFIJO_NATURAL) ? { objetoId: a.objeto.id } : {}) });
+      void tirarYAnotar(tirada(p, prep), { ...(respondeA ? { respondeA } : {}), ...(a.objeto.id !== ID_DESARMADO && !a.objeto.id.startsWith(PREFIJO_NATURAL) ? { objetoId: idObjetoDeAtaque(a.objeto.id) } : {}) });
       return true;
     },
   };
@@ -220,7 +220,7 @@ export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: 
   const { estado } = useCofre();
   const arma = useTirarArma();
   const menu = useMenuContextual();
-  const condicionales = extrasCondicionales(a), quedanCargas = (estado.objetos.find((o) => o.id === a.objeto.id)?.cargas ?? 0) > 0;
+  const condicionales = extrasCondicionales(a), quedanCargas = (estado.objetos.find((o) => o.id === idObjetoDeAtaque(a.objeto.id))?.cargas ?? 0) > 0;
 
   const danar = (opciones: { critico?: boolean; condicionales?: number[] }) => { arma.danar(p, a, opciones); };
   // Si el último ataque con esta arma fue crítico, el daño sale doblado sin pedirlo

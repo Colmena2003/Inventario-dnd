@@ -14,7 +14,7 @@ import { contenidoBarra, idHab, idObj, leerDisposicion, type DisposicionBarra } 
 import { espaciosDe, nivelDeConjuro, opcionesDe } from '../../domain/conjuros';
 import { conjurosDeObjetos, espaciosDeObjetos } from '../../domain/conjurosObjeto';
 import { textoRecarga, tiradasDe } from '../../domain/habilidades';
-import { hoja as hojaDe, type AtaqueArma } from '../../domain/hoja';
+import { hoja as hojaDe, idObjetoDeAtaque, type AtaqueArma } from '../../domain/hoja';
 import { bonosDeHoja } from '../../domain/lanzamiento';
 import { paraCambiar } from '../../domain/invocaciones';
 import { PREFIJO_NATURAL } from '../../domain/mecanicasRasgo';
@@ -271,7 +271,7 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
           const x = enArmas.shift();
           return x ? <CasillaComun key={i} x={x} /> : <span key={i} className="bm-casilla vacia" aria-label={vacia || undefined} />;
         }
-        const o = estado.objetos.find((x) => x.id === a.objeto.id);
+        const o = estado.objetos.find((x) => x.id === idObjetoDeAtaque(a.objeto.id));
         // Una imagen propia del objeto manda; si no, el icono de BG3 de su arma base; si no, el genérico
         const bg3 = o ? iconoArma(o) : natural(a) ? null : iconoBg3('glifo:desarmado');
         const costes = costesArma(estado, p.id, conArma(a));

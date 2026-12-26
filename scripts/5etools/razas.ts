@@ -115,11 +115,25 @@ const CUBIERTO = /^(age|size|speed|alignment|languages?|creature type|ability sc
 
 const VELOCIDAD: Record<string, Modificador['objetivo']> = { fly: 'vel:volar', swim: 'vel:nadar', climb: 'vel:trepar', burrow: 'vel:excavar' };
 
+/**
+ * La visión en la oscuridad que dice el texto. 5etools a veces deja en una variante el número de otra (el Tiefling de
+ * legado abisal de 2024 con 120 cuando su texto dice 60; el kithkin de Lorwyn con los 120 del de Shadowmoor, sin
+ * Darkvision en su texto): si el texto da otro alcance, manda el texto; si no la menciona, no tiene.
+ */
+export function visionDelTexto(texto: string, dato: number | undefined): number | undefined {
+  if (typeof dato !== 'number') return undefined;
+  const parrafos = texto.split(/\n+/).filter((p) => /\bdarkvision\b/i.test(p));
+  if (!parrafos.length) return undefined;
+  const alcances = [...new Set(parrafos.flatMap((p) => [...p.matchAll(/(\d+)[- ](?:feet|foot|ft)\b/g)].map((m) => Number(m[1]))))];
+  return alcances.length === 1 && alcances[0] !== dato ? alcances[0] : dato;
+}
+
 export function razaDe5e(x: Con, ctx: ContextoRaza): EntradaRaza {
   const e = efectosDe(x);
   const c = ctx.curada;
   const modificadores: Modificador[] = [...e.modificadores];
-  if (typeof x.darkvision === 'number') modificadores.push({ objetivo: 'sentido:oscuridad', valor: x.darkvision, fijar: true });
+  const vision = visionDelTexto(arreglarTexto(aTexto(x.entries as never)), x.darkvision as number | undefined);
+  if (vision) modificadores.push({ objetivo: 'sentido:oscuridad', valor: vision, fijar: true });
   for (const k of (x.conditionImmune as string[] | undefined) ?? []) modificadores.push({ objetivo: 'inmuneCondicion', texto: CONDICION_ES[k] ?? k });
   const vel = x.speed as number | Record<string, number | boolean> | undefined;
   const andar = typeof vel === 'number' ? vel : typeof vel?.walk === 'number' ? vel.walk : 30;

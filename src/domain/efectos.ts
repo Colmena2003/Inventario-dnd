@@ -5,7 +5,7 @@ import { modsCaseros } from './rasgosCaseros';
 import type { Caracteristica, Estado, Modificador, Objeto, ObjetivoMod, Personaje } from './tipos';
 import type { AjusteDados } from './dados';
 import { modsVariables } from './resistenciaVariable';
-import { modsElegidosRaza, vaDeOtraVariante } from './elegirRaza';
+import { conVisionCorregida, modsElegidosRaza, vaDeOtraVariante } from './elegirRaza';
 import { modsDeObjeto } from './pasivasObjeto';
 import { modsPasivasRaza } from './pasivasRaza';
 import { modsCaDeRaza } from './usosRaza';
@@ -47,7 +47,7 @@ const modsPropios = (p: Personaje): ModActivo[] =>
     const clase = p.clases.find((c) => c.subclaseId && h.compendioId?.startsWith(`${c.subclaseId}:`));
     // La resistencia o el beneficio que se elige y se cambia (Fiendish Resilience, Transmuter's Stone…), si hay uno
     // y la armadura natural de la raza, leída de su texto (usosRaza.ts)
-    const mods: Modificador[] = [...(h.modificadores ?? []).filter((m) => !vaDeOtraVariante(h, m)), ...modsVariables(h), ...modsElegidosRaza(h), ...modsCaDeRaza(h)];
+    const mods: Modificador[] = [...(h.modificadores ?? []).filter((m) => !vaDeOtraVariante(h, m)).flatMap((m) => conVisionCorregida(h, m) ?? []), ...modsVariables(h), ...modsElegidosRaza(h), ...modsCaDeRaza(h)];
     return [
       ...mods.map((m) => ({ ...m, origen: h.nombre, objetoId: `habilidad:${h.id}`, ...(clase ? { nivelClase: clase.nivel } : {}) })),
       // Lo que su raza hace siempre y solo dice en su texto (pasivasRaza.ts), con el nombre del rasgo

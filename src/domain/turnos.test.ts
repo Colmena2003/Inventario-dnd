@@ -50,6 +50,22 @@ describe('duraciones ligadas al turno (A3.4)', () => {
     expect(e.encuentro!.avisos!.map((a) => a.texto).join()).toContain('Esquivar');
   });
 
+  it('«hasta el final de este turno» puesto en el turno de otro acaba al final de ESE turno (Ataque furtivo en una reacción)', () => {
+    let e = siguiente(combate()); // turno del goblin 1: pj1 usa su furtivo en un ataque de oportunidad
+    e = hacer(e, { tipo: 'aplicar-efecto', ids: [pj1.id], efecto: efecto('Usado: Sneak Attack', { tipo: 'turno', momento: 'fin', enTurno: -1 }) });
+    expect(efectos(e, pj1.id)).toContain('Usado: Sneak Attack');
+    expect(textoDuracion(e.personajes.find((p) => p.id === pj1.id)!.efectos!.find((x) => x.nombre === 'Usado: Sneak Attack')!.duracion)).toBe('hasta el final de este turno');
+    e = siguiente(e); // acaba el turno del goblin
+    expect(efectos(e, pj1.id)).not.toContain('Usado: Sneak Attack');
+  });
+
+  it('«hasta el final de este turno» puesto en su propio turno acaba al terminarlo', () => {
+    let e = combate();
+    e = hacer(e, { tipo: 'aplicar-efecto', ids: [pj1.id], efecto: efecto('Usado: Sneak Attack', { tipo: 'turno', momento: 'fin', enTurno: -1 }) });
+    e = siguiente(e);
+    expect(efectos(e, pj1.id)).not.toContain('Usado: Sneak Attack');
+  });
+
   it('«hasta el inicio de su próximo turno» acaba cuando empieza su turno', () => {
     let e = siguiente(combate()); // turno del goblin 1
     e = hacer(e, { tipo: 'aplicar-efecto', ids: [pj2.id], efecto: efecto('Guía', { tipo: 'turno', momento: 'inicio' }) });

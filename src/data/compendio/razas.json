@@ -5970,13 +5970,7 @@
   "padre": "Kithkin",
   "velocidad": 30,
   "tamano": "pequeño",
-  "modificadores": [
-   {
-    "objetivo": "sentido:oscuridad",
-    "valor": 120,
-    "fijar": true
-   }
-  ]
+  "modificadores": []
  },
  {
   "id": "raza:kithkin-shadowmoor-2024-lfl",
@@ -6966,7 +6960,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 120,
+    "valor": 60,
     "fijar": true
    },
    {

@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-26 · Rasgos de clase, dotes y especies (rama `cofre/rasgos-dotes`).** Siete fallos de la revisión de reglas:
+  lo «una vez por turno» gastado en el turno de otro (Ataque furtivo en una reacción, Colossus Slayer, Forma lunar) ya acaba al
+  final de ese turno: `conTurno` (`duracionTurno.ts`) ata `ESTE_TURNO` al turno en curso. Ataque temerario por edición
+  (`rasgosAuto.ts`; nuevo objetivo `ataque:fue`). War Caster y Eldritch Mind dan ventaja en la salvación de concentración
+  (`salv:concentracion`, también en fichas antiguas por su texto). Suerte del mediano en las salvaciones de muerte. Visión del
+  tiefling abisal 2024 (60) y del kithkin de Lorwyn (ninguna): `visionDelTexto` en `scripts/5etools/razas.ts` y corrección al leer
+  fichas guardadas (`elegirRaza.ts`). Sharpshooter 2024 ya no quita desventajas a una jabalina lanzada. Polearm Master: el golpe
+  con el otro extremo sale como ataque propio de 1d4 contundente (`hoja.ts`, id `…:extremo`). Sin SQL.
+
 - **2026-12-26 · Repaso general, ronda 87.** Lo que quedaba de la 86: el creador, subir de nivel, el homebrew y las demás ventanas que se
   bajan al abrirlas (15 sitios) tumbaban la página entera si se abrían por primera vez sin conexión. Ahora van con `ventanaDiferida`
   (`ui/pantallaDiferida.tsx`): avisa, se puede cerrar y se abre sola al volver. El chat se baja por adelantado. Ojo: `pantallaDiferida.tsx`
