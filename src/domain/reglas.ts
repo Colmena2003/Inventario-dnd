@@ -2,6 +2,7 @@
 
 import { claseEnRegla } from './catalogo';
 import { maxSintonizados } from './pasivasNivel';
+import { motivoRequisitoSintonia } from './requisitoSintonia';
 import { caracteristica, modsPersonaje } from './efectos';
 import { cuentaComoMayor, osoFuerte } from './pasivasRaza';
 import { CAMPOS_FICHA } from './tipos';
@@ -287,6 +288,10 @@ export function alternarSintonia(e: Estado, objetoId: string, sustituir?: string
   // [5e] La sintonía con un objeto maldito no se rompe por voluntad propia
   if (o.sintonizado && o.maldito) return { ok: false, motivo: `${o.nombre} está maldito: no puedes romper la sintonía` };
   if (o.sintonizado) return { ok: true, estado: { ...e, objetos: e.objetos.map(fijar(o.id, false)) } };
+  // [5e] «Requires attunement by a sorcerer, warlock, or wizard»
+  const quien = e.personajes.find((p) => p.id === o.propietario.id);
+  const pide = quien && motivoRequisitoSintonia(e, quien, o);
+  if (pide) return { ok: false, motivo: pide };
 
   const actuales = sintonizadosDe(e, o.propietario.id);
   if (actuales.length >= maxSintonizados(e, o.propietario.id)) {

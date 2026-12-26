@@ -2,7 +2,7 @@
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
 import { garroteDe } from './trucosArma';
-import { conPasivas, datosArmadura, pideSoloEsta, vaSinCompetencia } from './pasivasObjeto';
+import { conPasivas, datosArmadura, pideSoloEsta, soloADistancia, vaSinCompetencia } from './pasivasObjeto';
 import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
@@ -94,6 +94,10 @@ export interface Hoja {
   nivel: number;
   tamano: Tamano;
   activos: Objeto[];
+  /** Los escudos que lleva en la mano, también los mágicos sin sintonizar (que solo pierden su magia). */
+  escudos: Objeto[];
+  /** CA de más solo contra ataques a distancia (Arrow-Catching Shield): no va en `ca`. */
+  caDistancia?: { valor: number; origen: string };
   mods: ModActivo[];
   car: Record<Caracteristica, Valor>;
   mod: Record<Caracteristica, number>;
@@ -232,7 +236,10 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const datosArm = armadura?.armadura && armadura.armadura.tipo !== 'ropa' ? datosArmadura(armadura) : undefined;
   // [GGR] Simic Hybrid, Carapace: «You gain a +1 bonus to AC when you're not wearing heavy armor»
   if (datosArm?.tipo !== 'pesada' && tieneMejora(p, 'Carapace')) mods.push({ objetivo: 'ca', valor: 1, origen: 'Carapace', objetoId: 'habilidad:carapace' });
-  const escudos = forma ? [] : activos.filter((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
+  // [5e] El escudo en la mano cuenta como escudo aunque sea mágico y no esté sintonizado: sin sintonía solo pierde la magia
+  // (como la armadura). Así lo ven también las Bracers of Defense, la Defensa sin armadura y las Artes marciales
+  const escudos = forma || ajeno ? [] : e.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === p.id && !!o.equipadoEn
+    && (o.tipo === 'escudo' || (!!o.bonoCa && o.equipadoEn.ranura === 'cuerpoACuerpo')));
   // [5e] Armadura sin competencia (2014 y 2024: desventaja en lo de FUE y DES y sin conjuros). El escudo sin competencia:
   // en 2014 es una armadura más; en 2024 solo pierde su bonificador a la CA
   const compEquipo = competenciasEquipo(p, edicion);
@@ -274,9 +281,18 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   }
   if (armadura && magiaActiva(armadura)) ca = sumar(ca, `${armadura.nombre} (mágica)`, armadura.bonoMagico ?? 0);
   for (const o of forma ? [] : activos) {
+    if (escudos.includes(o)) continue;
+    if (o.bonoCa) ca = sumar(ca, o.nombre, o.bonoCa);
+    if (o.tipo === 'armadura' && o.bonoMagico && o !== armadura && magiaActiva(o)) ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico);
+  }
+  // [5e] Arrow-Catching Shield: «+2 bonus to AC against ranged attacks», no a la CA de siempre (apuntar.ts, `caADistancia`)
+  let caDistancia: Hoja['caDistancia'];
+  for (const o of escudos) {
     if (o === escudoAjeno && edicion === '2024') continue;
     if (o.bonoCa) ca = sumar(ca, o.nombre, o.bonoCa);
-    if ((o.tipo === 'escudo' || (o.tipo === 'armadura' && o.bonoMagico)) && o !== armadura && magiaActiva(o)) ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico ?? 0);
+    if (!magiaActiva(o) || !o.bonoMagico) continue;
+    if (soloADistancia(o)) caDistancia = { valor: (caDistancia?.valor ?? 0) + o.bonoMagico, origen: o.nombre };
+    else ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico);
   }
   ca = sumar(ca, 'Rasgos', p.caExtra ?? 0);
   // Estilo de combate Defensa: +1 con armadura puesta (estilosCombate.ts)
@@ -491,7 +507,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   ];
 
   const h: Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'> = {
-    p: p0, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
+    p: p0, nivel, tamano, activos, escudos, ...(caDistancia ? { caDistancia } : {}), mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
     resistencias,
     inmunidades: unicos([...textos(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => ({ texto: x.tipo, origen: x.origen }))]),
@@ -572,7 +588,7 @@ const rebajaCritico = (h: BaseAtaque) => h.mods.filter((x) => x.objetivo === 'cr
 
 /** [5e] Golpe desarmado: siempre con competencia, con las reglas que le dan su clase, raza y rasgos (desarmado.ts). */
 function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
-  const conEscudo = h.activos.some((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
+  const conEscudo = h.escudos.length > 0;
   const manosOcupadas = !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 0) || !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 1);
   const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo });
   // En un empate, la primera: la Fuerza
@@ -702,7 +718,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (esCimitarraDoble(o) && doteDe(h.p, /^revenant blade$/)) props.add('sutil');
   if (props.has('sutil')) car = h.mod.fue >= h.mod.des ? 'fue' : 'des';
   // [5e] Arma de monje (o kensei) sin armadura ni escudo: puede usar DES y el dado de Artes marciales (armasMonje.ts)
-  const monje = o.dado ? armaDeMonje(h.p, o, o.dado, h.edicion, { conArmadura: !!h.armadura, conEscudo: h.activos.some((x) => x.tipo === 'escudo') }) : null;
+  const monje = o.dado ? armaDeMonje(h.p, o, o.dado, h.edicion, { conArmadura: !!h.armadura, conEscudo: h.escudos.some((x) => x.tipo === 'escudo') }) : null;
   if (monje && h.mod.des > h.mod[car]) car = 'des';
   // Pacto de la hoja: es competente con el arma del pacto y, en 2024, «you can use your Charisma modifier for the attack and
   // damage rolls instead of using Strength or Dexterity». Hex Warrior (Hexblade, 2014): lo mismo con un arma de una mano
@@ -756,7 +772,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
 
   // Estilos de combate que cambian el daño (estilosCombate.ts)
   const estilos = estilosDe(h.p);
-  const conEscudo = h.activos.some((x) => x.tipo === 'escudo');
+  const conEscudo = h.escudos.some((x) => x.tipo === 'escudo');
   // Duelo: en una mano y sin otra arma (sin «a dos manos» y sin la versátil a dos manos, que con Duelo sale peor)
   const duelo = estilos.has('duelo') && ranura === 'cuerpoACuerpo' && !secundaria && !otra?.dado && !props.has('dosManos');
 
