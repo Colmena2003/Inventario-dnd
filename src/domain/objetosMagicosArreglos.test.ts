@@ -6,10 +6,13 @@ import { esObjeto, type EntradaCompendio, type EntradaObjeto } from './compendio
 import { basesDeMagico, conBase } from './objetosMagicos';
 import { conPasivas, modsDeObjeto, NOMBRES, pideSoloEsta, vaSinCompetencia } from './pasivasObjeto';
 import { actorDe } from './actor';
+import { caPorAlcance } from './apuntar';
 import { heroe } from './heroePrueba';
 import { hoja } from './hoja';
-import { alternarSintonia } from './reglas';
+import { migrar } from './objetos';
+import { alternarSintonia, moverObjeto, RANURAS, ranuraDe } from './reglas';
 import { requisitoSintonia } from './requisitoSintonia';
+import { precioSugeridoPo, precioVentaPc } from './tiendas';
 import type { Estado, Objeto } from './tipos';
 
 let todo: EntradaCompendio[] = [];
@@ -155,7 +158,8 @@ describe('3 y 4. Escudos mágicos', () => {
       const h = hoja(e, e0.personajes[0]);
       expect(h.ca.total).toBe(sin + 2);
       expect(h.caDistancia).toEqual({ valor: 2, origen: 'Arrow-Catching Shield' });
-      expect(actorDe(e, e0.personajes[0].id)?.caDistancia).toBe(2);
+      const a = actorDe(e, e0.personajes[0].id)!;
+      expect([caPorAlcance(a, false), caPorAlcance(a, true)]).toEqual([2, 0]);
       // Sin sintonizar: solo el escudo
       const e2 = conObjetos(e0, puesto(e0, 'Arrow-Catching Shield', ed, MANO));
       expect(hoja(e2, e0.personajes[0]).ca.total).toBe(sin + 2);
@@ -168,5 +172,45 @@ describe('3 y 4. Escudos mágicos', () => {
     const x = de('+1 Shield'), b = basesDeMagico(x, todo)[0];
     const o = { ...conBase(x, b).objeto, edicion: '2014', id: 'esc', cantidad: 1, propietario: { tipo: 'personaje', id: e0.personajes[0].id }, ...MANO } as unknown as Objeto;
     expect(hoja(conObjetos(e0, o), e0.personajes[0]).ca.total).toBe(sin + 3);
+  });
+});
+
+describe('5. Vender pociones y aceites sin precio en el compendio', () => {
+  const ficha = (nombre: string) => todo.filter(esObjeto).find((x) => x.nombre === nombre && x.objeto.valorPo === 0)!;
+  it('Oil of Sharpness (muy rara) y una poción poco común valen lo de su rareza, a la mitad por ser pociones', () => {
+    const aceite = ficha('Oil of Sharpness');
+    expect(aceite).toBeTruthy();
+    expect(precioVentaPc({ ventaPct: 50 }, aceite.objeto as Objeto)).toBe(Math.floor((precioSugeridoPo(aceite.objeto) * 100 * 50) / 100));
+    expect(precioVentaPc({ ventaPct: 50 }, aceite.objeto as Objeto)).toBeGreaterThan(0);
+  });
+  it('lo normal no cambia: con precio, el suyo; un objeto común sin precio, nada', () => {
+    expect(precioVentaPc({ ventaPct: 50 }, { valorPo: 10, rareza: 'raro', tipo: 'pocion', categoria: 'Pociones' } as Objeto)).toBe(500);
+    expect(precioVentaPc({ ventaPct: 50 }, { valorPo: 0, rareza: 'común', tipo: 'varios', categoria: 'Varios' } as Objeto)).toBe(0);
+  });
+});
+
+describe('6. Guantes y brazales, cada uno en su hueco (DMG 2014, «Multiple Items of the Same Kind»)', () => {
+  it('Bracers of Defense van a los brazales y dejan sitio a unos Gauntlets of Ogre Power', () => {
+    const e0 = heroe('clase:monk', 5);
+    const id = e0.personajes[0].id;
+    const nuevo = (nombre: string, oid: string) => ({ ...(de(nombre).objeto as Objeto), id: oid, cantidad: 1, edicion: '2014', propietario: { tipo: 'personaje', id }, equipadoEn: null } as Objeto);
+    const brazales = nuevo('Bracers of Defense', 'b1'), guanteletes = nuevo('Gauntlets of Ogre Power', 'g1');
+    expect(ranuraDe(brazales)).toBe('brazales');
+    expect(ranuraDe(guanteletes)).toBe('guantes');
+    expect(RANURAS.brazales).toBe(1);
+    let e: Estado = { ...e0, objetos: [...e0.objetos.filter((o) => !(o.propietario.tipo === 'personaje' && o.propietario.id === id)), brazales, guanteletes] };
+    e = moverObjeto(e, 'b1', { propietario: { tipo: 'personaje', id }, equipar: { ranura: 'brazales', indice: 0 } }, 'DM');
+    e = moverObjeto(e, 'g1', { propietario: { tipo: 'personaje', id }, equipar: { ranura: 'guantes', indice: 0 } }, 'DM');
+    expect(e.objetos.find((o) => o.id === 'b1')?.equipadoEn).toEqual({ ranura: 'brazales', indice: 0 });
+    expect(e.objetos.find((o) => o.id === 'g1')?.equipadoEn).toEqual({ ranura: 'guantes', indice: 0 });
+  });
+  it('unos brazales guardados de antes en el hueco de guantes pasan solos al suyo', () => {
+    const e0 = heroe('clase:fighter', 5), id = e0.personajes[0].id;
+    const viejo = { ...(de('Bracers of Archery').objeto as Objeto), id: 'v', cantidad: 1, propietario: { tipo: 'personaje', id }, equipadoEn: { ranura: 'guantes', indice: 0 } } as Objeto;
+    const guantes = { ...(de('Gloves of Thievery').objeto as Objeto), id: 'w', cantidad: 1, propietario: { tipo: 'personaje', id }, equipadoEn: null } as Objeto;
+    const m = migrar({ ...e0, objetos: [viejo, guantes] });
+    expect(m.objetos.find((o) => o.id === 'v')).toMatchObject({ ranuraEquipo: 'brazales', equipadoEn: { ranura: 'brazales', indice: 0 } });
+    expect(m.objetos.find((o) => o.id === 'w')?.ranuraEquipo).toBe('guantes');
+    expect(migrar(m)).toBe(m);
   });
 });

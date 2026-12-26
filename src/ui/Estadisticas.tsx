@@ -38,6 +38,9 @@ import { Esquinas, fmt1, iniciales, Icono, ImagenObjeto } from './piezas';
 import { Imagen } from './Imagen';
 import { SinPersonajes } from './SinPersonajes';
 
+/** «+2 CA». */
+const conSignoCa = (n: number) => `${n >= 0 ? '+' : ''}${n} CA`;
+
 type Vista = 'resumen' | 'records' | 'quien' | 'equipo' | 'desglose';
 
 const VISTAS: { id: Vista; texto: string; icono: string; ayuda: string }[] = [
@@ -193,7 +196,7 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
       <header>
         <span className="est-ini"><Imagen src={p.imagenUrl} alt="" siFalla={iniciales(p.nombre)} /></span>
         <span className="est-nombre"><b>{p.nombre}</b><span>{p.raza} · <ClasesConIcono p={p} tam={14} /></span></span>
-        <span className="est-ca" title={desglose(h.ca)}><span>CA</span><Num v={h.ca} titulo={desglose(h.ca)} /></span>
+        <span className="est-ca" title={desglose(h.ca)}><span>CA</span><Num v={h.ca} titulo={`${desglose(h.ca)}${h.caDistancia ? ` · ${conSignoCa(h.caDistancia.valor)} contra ataques a distancia (${h.caDistancia.origen})` : ''}`} /></span>
       </header>
       <div className="est-pv" title={desglose(h.pvMax)}>
         <span className="k">PV</span>
@@ -563,6 +566,7 @@ function Detalle({ h }: { h: Hoja }) {
         <h3 className="sec">Defensa y movimiento</h3>
         <div className="est-fila"><span>CA</span><Num v={h.ca} /></div>
         <p className="desglose">{desglose(h.ca)}</p>
+        {h.caDistancia && <p className="desglose">{conSignoCa(h.caDistancia.valor)} contra ataques a distancia ({h.caDistancia.origen})</p>}
         <div className="est-fila"><span>PV máximos</span><Num v={h.pvMax} /></div>
         {MOVIMIENTOS.filter(([k]) => h.velocidad[k].total > 0).map(([k, n]) => (
           <div key={k} className="est-fila"><span>Velocidad · {n.toLowerCase()}</span><b className={claseCambio(h.velocidad[k])} title={desglose(h.velocidad[k])}>{m(h.velocidad[k].total)} pies</b></div>

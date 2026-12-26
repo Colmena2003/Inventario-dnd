@@ -23,7 +23,7 @@ import { leerCompetencias } from './competenciasEquipo';
 import { herramientasDeClase, herramientasDeTrasfondo, herramientasElegidas, herramientasFijas, type HerramientasAElegir } from './herramientasOrigen';
 import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
 import { tashaAplica, type BonosTasha } from './tasha';
-import { cargaMaxDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS } from './reglas';
+import { cargaMaxDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS, ranuraDe } from './reglas';
 import { claseDelCompendio } from './subclases';
 import { faltaEnTiradas, puntuacionesDeTiradas, type Asignacion, type Tirada4d6 } from './tiradasCaracteristicas';
 import { listaCon } from './texto';
@@ -725,7 +725,7 @@ function equiparLoQueSePueda(e: Estado, pjId: string, actor: string): Estado {
   let r = e;
   const suyo = (x: { propietario: { tipo: string; id?: string } }) => x.propietario.tipo === 'personaje' && x.propietario.id === pjId;
   for (const o of e.objetos.filter((x) => suyo(x) && !x.dentroDe && x.ranuraEquipo)) {
-    const ranura = o.ranuraEquipo!;
+    const ranura = ranuraDe(o)!;
     const usados = new Set(r.objetos.filter((x) => suyo(x) && x.equipadoEn?.ranura === ranura).map((x) => x.equipadoEn!.indice));
     const indice = Array.from({ length: RANURAS[ranura] }, (_, i) => i).find((i) => !usados.has(i));
     if (indice === undefined) continue;

@@ -8,7 +8,7 @@ import { esAjeno, soloMirar } from '../domain/roles';
 import { enSuelo, sitioDeActor } from '../domain/cosasMapa';
 import { escenaDe } from '../domain/escenas';
 import { cuantosFiltros, cumpleFiltros } from '../domain/filtros';
-import { contenidoDe, equipadoEn, mismoPropietario, nombreDe, personajeDelJugador, primerNombre, ranuraDe, rejilla } from '../domain/reglas';
+import { contenidoDe, equipadoEn, mismoPropietario, NOMBRE_RANURA, nombreDe, personajeDelJugador, primerNombre, ranuraDe, rejilla } from '../domain/reglas';
 import { usable } from '../domain/uso';
 import type { Objeto, Personaje, Propietario, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -326,10 +326,9 @@ export function RejillaObjetos({ objetos, dueno, dentroDe, minimo, porFila, busq
 }
 
 export const IZQ: [TipoRanura, ClaveIcono][] = [['cabeza', 'helm'], ['capa', 'cloak'], ['armadura', 'armor'], ['guantes', 'gloves'], ['botas', 'boots']];
-export const DCHA: [TipoRanura, number, ClaveIcono][] = [['amuleto', 0, 'amulet'], ['anillo', 0, 'ring'], ['anillo', 1, 'ring']];
+export const DCHA: [TipoRanura, number, ClaveIcono][] = [['amuleto', 0, 'amulet'], ['brazales', 0, 'gloves'], ['anillo', 0, 'ring'], ['anillo', 1, 'ring']];
 
-export const nombreRanura = (r: TipoRanura) =>
-  ({ cabeza: 'Cabeza', capa: 'Capa', armadura: 'Armadura', guantes: 'Guantes', botas: 'Botas', amuleto: 'Amuleto', anillo: 'Anillo', cuerpoACuerpo: 'Cuerpo a cuerpo', distancia: 'A distancia' })[r];
+export const nombreRanura = (r: TipoRanura) => NOMBRE_RANURA[r];
 
 /** Ranura de equipo: destino de arrastre que se ilumina si el objeto que se arrastra encaja. */
 export function RanuraEquipo({ p, ranura, indice, fantasma, etiqueta, busqueda, extra = '', onDoble }: {

@@ -318,7 +318,7 @@ function lecturaDe(nombre: string, texto: string): HabilidadObjeto[] {
 
 /** Prendas que el nombre delata, además de las de `ranuraPorNombre`. */
 const PRENDAS: [RegExp, TipoRanura][] = [
-  [/\b(bracers?|gauntlets?|gloves?|bracelet)\b/i, 'guantes'], [/\b(mantle|wings of flying|piwafwi|shroud)\b/i, 'capa'], [/\b(slippers|greaves|shoes)\b/i, 'botas'],
+  [/\b(bracers?|bracelet)\b/i, 'brazales'], [/\b(gauntlets?|gloves?)\b/i, 'guantes'], [/\b(mantle|wings of flying|piwafwi|shroud)\b/i, 'capa'], [/\b(slippers|greaves|shoes)\b/i, 'botas'],
   [/\b(crown|circlet|headband|cap|goggles|mask|visor|lenses|eyes of|coronet|wreath)\b/i, 'cabeza'],
   [/\b(necklace|periapt|medallion|brooch|scarab|pendant|talisman|medal)\b/i, 'amuleto'],
 ];

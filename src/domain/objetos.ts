@@ -8,7 +8,7 @@ import { separarAgotamiento } from './condiciones';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
 import { limpiarHabilidadesObjeto, validarHabilidadesObjeto } from './habilidadesObjeto';
 import { recordsDesdeRegistro } from './records';
-import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
+import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, esBrazal, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
 import { piesDe, textoEnPies } from './distancias';
 import type { Estado, HabilidadPj, Modificador, Objeto, Personaje, TipoObjeto } from './tipos';
 
@@ -252,7 +252,7 @@ export const VERSION_MODELO = 10;
 export function migrar(guardado: Estado): Estado {
   const original = normalizar(guardado);
   const version = original.version ?? 2;
-  if (version >= VERSION_MODELO) return original;
+  if (version >= VERSION_MODELO) return brazalesAparte(original);
   let e = original;
   if (version < 3) e = saciedadDe0a7(e);
   if (version < 5) e = velocidadEnPies(e);
@@ -265,7 +265,20 @@ export function migrar(guardado: Estado): Estado {
   // La 10 pasa a pies todas las distancias: sentidos, alcances de conjuros y distancias de armas
   if (version < 10) e = distanciasEnPies(e);
   // La 6 añade bolsas (contenedor, dentroDe, privadaPara, ocultoPara): todo es opcional y lo anterior vale tal cual
-  return repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) });
+  return brazalesAparte(repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) }));
+}
+
+/**
+ * Desde el 2026-12-26 los brazales tienen su hueco, aparte del de los guantes (reglas.ts, `RANURAS`). Los guardados de antes
+ * van a «guantes»: pasan al suyo, también si estaban puestos (en ese hueco no podía haber otra cosa). Sin versión nueva: es
+ * barato, no pierde nada y lo mismo vale para lo que llegue de otro cliente. El mismo estado si no hay nada que mover.
+ */
+function brazalesAparte(e: Estado): Estado {
+  const mover = (o: Objeto) => o.ranuraEquipo === 'guantes' && esBrazal(o.nombre);
+  if (!e.objetos.some(mover)) return e;
+  return { ...e, objetos: e.objetos.map((o) => (!mover(o) ? o : {
+    ...o, ranuraEquipo: 'brazales', ...(o.equipadoEn?.ranura === 'guantes' ? { equipadoEn: { ranura: 'brazales', indice: 0 } } : {}),
+  })) };
 }
 
 const SIN_MONEDAS = { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 };
