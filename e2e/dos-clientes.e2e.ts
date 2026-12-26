@@ -47,6 +47,8 @@ const registroDe = (p: Page) => p.getByRole('complementary', { name: 'Registro d
 
 const abrirRegistro = async (p: Page) => {
   const b = p.getByRole('button', { name: 'Abrir el registro de partida' });
+  // Tras recargar empieza cerrado: se espera a que esté el botón (o el registro ya abierto) antes de mirar
+  await expect(b.or(registroDe(p))).toBeVisible();
   if (await b.isVisible()) await b.click();
   await expect(registroDe(p)).toBeVisible();
 };
