@@ -1349,3 +1349,5 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   background: radial-gradient(ellipse 75% 70% at 55% 45%, var(--t-1b1611) 0%, var(--t-0d0b09) 58%, #050404 100%);
 }
 .mesa-pantalla-cerrar { display: inline-flex; align-items: center; gap: 8px; height: 40px; white-space: nowrap; }
+.cb-nuevo { margin: 0 14px 8px; height: 34px; padding: 0 8px; font: 15px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
+@media (pointer: coarse) { .cb-nuevo { height: 44px; } }

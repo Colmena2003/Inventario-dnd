@@ -56,6 +56,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-26 · Repaso de los cofres personalizables** (rama `claude/project-thread-q39vdn`, sin SQL; encargo de la dueña: «pule lo que acabas de hacer»).
+  - Fallo: «siempre una poción» salía vacío si la biblioteca no tenía pociones, y traerlas después no llegaba a los cofres ya hechos. Ahora el tipo que falta
+    se trae solo (`useSurtir`, `cofresLineas.tsx`), llega a los cofres (`sorteosDeTipo`, `tambien`) y, si aun así una línea fija se quedó sin nada, se tira al abrir (`seQuedoSinNada` en `alDia`).
+  - Fallo: tras «Traer del compendio», cambiar el tipo de esa línea dejaba el aviso y quitaba el botón. Y «Abrir para todos» del taller no usaba `alAbrir`, como el mapa y el aviso.
+  - Rendimiento: `cofres.ts` guarda la biblioteca indexada por fuente y rareza (`indiceDe`, `fuenteDe`); 300 tiradas con 2.000 fichas, de 316 a 25 ms. El cálculo ya no se repite con cada cambio de la partida.
+  - Pantalla: cofre nuevo de una categoría desde el cajón del mapa (`useCrearCofre`), «Sale el» en la misma fila, y el aviso de cofres a la vista ya no tapa el taller.
+  - Visto con una campaña guardada de antes (cofre a la vista, abierto, con llave y plantilla). El compendio sigue sin materiales, comida ni llaves.
 - **2026-12-26 · Momentos de una escena** (rama `claude/project-thread-8beffg`, sin SQL). Segunda parte de «mapas que cambian»: el mismo sitio
   en varios estados, que el Máster cambia con un clic. Cada momento lleva imagen, cuadrícula, muros, luces, terreno, sombra, sol, figuras y
   visión; las fichas, la niebla, lo explorado y las puertas abiertas son de la escena. `domain/momentos.ts`: el que está puesto vive en la

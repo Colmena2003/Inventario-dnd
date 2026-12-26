@@ -25,6 +25,9 @@ export const CARPETA_NUEVOS = 'Creados en cofres';
 const CARPETA_COMPENDIO = 'Del compendio';
 export const nuevoIdLinea = () => `l${crypto.randomUUID().slice(0, 8)}`;
 
+/** Un número entero entre dos, para `Campo`. */
+export const entre = (min: number, max: number) => (v: string) => /^\d+$/.test(v) && +v >= min && +v <= max;
+
 /** Una línea de contenido, editable en su sitio. */
 export function LineaEditor(p: PropsLinea) {
   const { l, onCambiar } = p;
@@ -32,7 +35,7 @@ export function LineaEditor(p: PropsLinea) {
     <div className="co-l-todo">
       <ContenidoLinea {...p} />
       <label className="co-l-prob" title="En cuántos cofres de cada cien sale esta línea. Con 100, siempre">Sale el
-        <Campo className="co-num" valor={String(l.prob ?? 100)} etiqueta="Probabilidad de que salga, en %" valida={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 100}
+        <Campo className="co-num" valor={String(l.prob ?? 100)} etiqueta="Probabilidad de que salga, en %" valida={entre(1, 100)}
           onGuardar={(v) => onCambiar({ ...l, prob: +v < 100 ? +v : undefined })} />%
       </label>
     </div>
@@ -40,7 +43,9 @@ export function LineaEditor(p: PropsLinea) {
 }
 
 interface PropsLinea {
-  l: LineaCofre; bib: FichaObjeto[]; /** De quién son los porcentajes si la línea no tiene los suyos. */ cat: Pick<CategoriaCofre, 'nombre' | 'pesos'>; onCambiar: (l: LineaCofre) => void;
+  l: LineaCofre; bib: FichaObjeto[]; /** De quién son los porcentajes si la línea no tiene los suyos. */ cat: Pick<CategoriaCofre, 'nombre' | 'pesos'>;
+  /** `con`: la biblioteca con lo recién traído del compendio. */
+  onCambiar: (l: LineaCofre, con?: FichaObjeto[]) => void;
 }
 
 function ContenidoLinea({ l, bib, cat, onCambiar }: PropsLinea) {
@@ -50,8 +55,7 @@ function ContenidoLinea({ l, bib, cat, onCambiar }: PropsLinea) {
       <div className="co-l-cuerpo">
         <span className="co-l-ic"><ImagenObjeto o={f} /></span>
         <span className="co-l-nombre">{f ? <><GemaRareza rareza={f.rareza} size={14} />{f.nombre}</> : 'Ficha quitada de la biblioteca'}</span>
-        <label className="co-l-num">×<input type="number" min={1} max={999} value={l.cantidad} aria-label="Cantidad"
-          onChange={(e) => { const n = Math.floor(Number(e.target.value)); if (n >= 1) onCambiar({ ...l, cantidad: Math.min(999, n) }); }} /></label>
+        <label className="co-l-num">×<Campo className="co-num" valor={String(l.cantidad)} etiqueta="Cantidad" valida={entre(1, 999)} onGuardar={(v) => onCambiar({ ...l, cantidad: +v })} /></label>
       </div>
     );
   }
@@ -94,8 +98,8 @@ function LineaAzar({ l, bib, cat, onCambiar }: PropsLinea & { l: Extract<LineaCo
           {etiquetas.length > 0 && <optgroup label="Etiquetas">{etiquetas.map((x) => <option key={x.etiqueta} value={`e:${x.etiqueta}`}>#{x.etiqueta} ({x.total})</option>)}</optgroup>}
           <optgroup label="Categorías">{CATEGORIAS.map((k) => <option key={k} value={`k:${k}`}>{k}</option>)}</optgroup>
         </select>
-        <span className={`co-l-posibles ${posibles ? '' : 'vacio'}`}>{posibles ? `${posibles} posibles` : 'no hay ninguno en tu biblioteca'}</span>
-        {l.fuente.categoria && <Surtir categoria={l.fuente.categoria} bib={bib} onTraidas={() => onCambiar(l)} />}
+        <span className={`co-l-posibles ${posibles ? '' : 'vacio'}`}>{posibles ? `${posibles} ${posibles === 1 ? 'posible' : 'posibles'}` : 'no hay ninguno en tu biblioteca'}</span>
+        {l.fuente.categoria && <Surtir key={l.fuente.categoria} categoria={l.fuente.categoria} bib={bib} onTraidas={(con) => onCambiar(l, con)} />}
       </div>
       <div className="co-l-pesos">
         {/* La barra de pesos: cuánto sale cada rareza (con su gema, no solo su color) */}
@@ -139,7 +143,7 @@ export function PesosRareza({ pesos, onCambiar, children }: { pesos: Record<Rare
       {RAREZAS.map((r) => (
         <label key={r} className="co-peso">
           <GemaRareza rareza={r} size={14} texto />
-          <Campo className="co-num" valor={String(pesos[r])} etiqueta={`Porcentaje de ${r}`} valida={(v) => /^\d+$/.test(v) && +v <= 100} onGuardar={(v) => onCambiar({ ...pesos, [r]: +v })} />%
+          <Campo className="co-num" valor={String(pesos[r])} etiqueta={`Porcentaje de ${r}`} valida={entre(0, 100)} onGuardar={(v) => onCambiar({ ...pesos, [r]: +v })} />%
         </label>
       ))}
       {suma !== 100 && <span className="co-suma">Suman {suma}: se reparten en proporción ({RAREZAS.filter((r) => pesos[r] > 0).map((r) => `${r} ${parte(pesos, r)} %`).join(', ')})</span>}
@@ -151,24 +155,42 @@ export function PesosRareza({ pesos, onCambiar, children }: { pesos: Record<Rare
   );
 }
 
-/** Llena la biblioteca con objetos de esa categoría del compendio (de la edición de la campaña). */
-function Surtir({ categoria, bib, onTraidas }: { categoria: Categoria; bib: FichaObjeto[]; onTraidas: () => void }) {
+/**
+ * Llena la biblioteca con objetos de un tipo del compendio (de la edición de la campaña). `traer` devuelve la biblioteca con
+ * ellos, o null si no hay ninguno o no ha podido; `aviso` lo cuenta.
+ */
+function useSurtir(bib: FichaObjeto[]) {
   const { estado, hacerBiblioteca } = useCofre();
   const [aviso, setAviso] = useState('');
-  // La línea se vuelve a tirar cuando las fichas nuevas ya han llegado
-  const espera = useRef(0);
+  const [trayendo, setTrayendo] = useState(false);
+  // El compendio tarda: se parte de la biblioteca de cuando llega
+  const alLlegar = useRef({ bib, hacerBiblioteca });
+  alLlegar.current = { bib, hacerBiblioteca };
+  const traer = async (categoria: Categoria): Promise<FichaObjeto[] | null> => {
+    setAviso('Trayendo del compendio…'); setTrayendo(true);
+    try {
+      const compendio = await cargarCompendio();
+      const { bib: ahora, hacerBiblioteca: hacer } = alLlegar.current;
+      const fichas = surtidoDeCompendio(compendio, ahora, categoria, edicionDe(estado))
+        .map((datos) => ({ id: `f${crypto.randomUUID().slice(0, 10)}`, datos: { ...datos, carpeta: `${CARPETA_COMPENDIO}/${categoria.replace('/', ' y ')}` } }));
+      if (!fichas.length) { setAviso(`El compendio no tiene ${fichasDeFuente(ahora, { categoria }).length ? 'más' : 'nada'} de «${categoria}»`); return null; }
+      if (hacer({ tipo: 'bib-crear', fichas })) { setAviso(''); return null; }
+      setAviso(`${fichas.length} de «${categoria}» más en tu biblioteca`);
+      return [...ahora, ...fichas.map(({ id, datos }) => ({ ...datos, id }) as FichaObjeto)];
+    } catch { setAviso('No ha llegado el compendio: prueba otra vez'); return null; } finally { setTrayendo(false); }
+  };
+  return { traer, aviso, trayendo };
+}
+
+/** «Traer del compendio», junto a una línea al azar. La línea solo se vuelve a tirar si antes no tenía de dónde salir. */
+function Surtir({ categoria, bib, onTraidas }: { categoria: Categoria; bib: FichaObjeto[]; onTraidas: (con: FichaObjeto[]) => void }) {
+  const { traer: traerDe, aviso } = useSurtir(bib);
   const traidas = useRef(onTraidas);
   traidas.current = onTraidas;
-  useEffect(() => { if (espera.current && bib.length >= espera.current) { espera.current = 0; traidas.current(); } }, [bib.length]);
   const traer = async () => {
-    setAviso('Trayendo…');
-    try {
-      const fichas = surtidoDeCompendio(await cargarCompendio(), bib, categoria, edicionDe(estado))
-        .map((datos) => ({ id: `f${crypto.randomUUID().slice(0, 10)}`, datos: { ...datos, carpeta: `${CARPETA_COMPENDIO}/${categoria.replace('/', ' y ')}` } }));
-      if (!fichas.length) { setAviso('El compendio no tiene más de este tipo'); return; }
-      espera.current = bib.length + fichas.length;
-      setAviso(hacerBiblioteca({ tipo: 'bib-crear', fichas }) ? '' : `${fichas.length} más en tu biblioteca`);
-    } catch { setAviso('No ha llegado el compendio: prueba otra vez'); }
+    const vacia = !fichasDeFuente(bib, { categoria }).length;
+    const con = await traerDe(categoria);
+    if (con && vacia) traidas.current(con);
   };
   return aviso ? <span className="co-l-posibles" role="status">{aviso}</span>
     : <button type="button" className="enlace" title={`Añade a tu biblioteca hasta ${SURTIDO_MAX} del compendio, de todas las rarezas`} onClick={() => void traer()}>Traer del compendio</button>;
@@ -181,6 +203,15 @@ function Surtir({ categoria, bib, onTraidas }: { categoria: Categoria; bib: Fich
 export function AnadirLinea({ bib, onLinea }: { bib: FichaObjeto[]; onLinea: (l: LineaCofre, bib: FichaObjeto[]) => void }) {
   const { hacerBiblioteca } = useCofre();
   const [tipos, setTipos] = useState(false);
+  const { traer, aviso, trayendo } = useSurtir(bib);
+  const anadir = useRef(onLinea);
+  anadir.current = onLinea;
+  /** «Siempre una poción» tiene que poder cumplirse: si no hay ninguna en la biblioteca, se traen del compendio. */
+  const unTipo = async (categoria: Categoria) => {
+    setTipos(false);
+    const con = fichasDeFuente(bib, { categoria }).length ? bib : await traer(categoria);
+    anadir.current({ id: nuevoIdLinea(), tipo: 'azar', fuente: { categoria }, cuantos: '1' }, con ?? bib);
+  };
   const fija = (fichaId: string, con = bib) => onLinea({ id: nuevoIdLinea(), tipo: 'fija', fichaId, cantidad: 1 }, con);
   const crear = (datos: ReturnType<typeof datosFichaNueva>) => {
     const id = `f${crypto.randomUUID().slice(0, 10)}`;
@@ -196,14 +227,15 @@ export function AnadirLinea({ bib, onLinea }: { bib: FichaObjeto[]; onLinea: (l:
     <>
       <div className="co-anadir">
         <BuscarFicha bib={bib} onElegir={(id) => fija(id)} onCrear={(nombre) => crear(datosFichaNueva(nombre, { carpeta: CARPETA_NUEVOS }))} onCompendio={deCompendio} />
-        <button type="button" className={`btn ${tipos ? 'pri' : 'sec'}`} aria-expanded={tipos} onClick={() => setTipos(!tipos)}><Icono d={UI.mas} size={15} />Un tipo de objeto</button>
+        <button type="button" className={`btn ${tipos ? 'pri' : 'sec'}`} aria-expanded={tipos} disabled={trayendo} onClick={() => setTipos(!tipos)}><Icono d={UI.mas} size={15} />Un tipo de objeto</button>
         <button type="button" className="btn sec" onClick={() => onLinea({ id: nuevoIdLinea(), tipo: 'azar', fuente: {}, cuantos: '1' }, bib)}><Icono d={UI.dado} size={15} />Al azar</button>
         <button type="button" className="btn sec" onClick={() => onLinea({ id: nuevoIdLinea(), tipo: 'monedas', moneda: 'po', formula: '2d6 × 10' }, bib)}>Monedas</button>
       </div>
+      {aviso && !tipos && <p className="co-ayuda" role="status">{aviso}</p>}
       {tipos && (
         <div className="co-tipos-obj" role="group" aria-label="Qué tipo de objeto">
           {CATEGORIAS.map((k) => (
-            <button key={k} type="button" className="co-tipo-obj" onClick={() => { setTipos(false); onLinea({ id: nuevoIdLinea(), tipo: 'azar', fuente: { categoria: k }, cuantos: '1' }, bib); }}>
+            <button key={k} type="button" className="co-tipo-obj" onClick={() => void unTipo(k)}>
               <span className="co-l-ic"><ImagenObjeto o={{ icono: datosFichaNueva('x', { categoria: k }).icono }} /></span>{k}<small>{fichasDeFuente(bib, { categoria: k }).length}</small>
             </button>
           ))}
