@@ -37,7 +37,9 @@ export type TipoObjeto =
   | 'mision' | 'varios';
 
 export type TipoRanura =
-  | 'cabeza' | 'capa' | 'armadura' | 'guantes' | 'botas' | 'amuleto' | 'anillo' | 'cuerpoACuerpo' | 'distancia';
+  | 'cabeza' | 'capa' | 'armadura' | 'guantes' | 'botas' | 'amuleto' | 'anillo' | 'cuerpoACuerpo' | 'distancia'
+  /** Brazales y pulseras, aparte de los guantes (DMG 2014, «Multiple Items of the Same Kind»: «one pair of bracers»). */
+  | 'brazales';
 
 /** De quién es un objeto: de un personaje, del alijo o de nadie (en el suelo, en una casilla de una escena: cosasMapa.ts). */
 export type Propietario = { tipo: 'personaje'; id: string } | { tipo: 'alijo' } | { tipo: 'suelo'; escenaId: string; x: number; y: number };

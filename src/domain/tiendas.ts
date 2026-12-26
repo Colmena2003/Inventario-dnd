@@ -202,7 +202,18 @@ export const LINEAS_MAX = 40;
 export const pcDePo = (po: number) => Math.round(po * VALOR_PC.po);
 
 /** Lo que paga la tienda por un objeto (por unidad), en pc. */
-export const precioVentaPc = (t: Pick<Tienda, 'ventaPct'>, o: Pick<Objeto, 'valorPo'>) => Math.floor((pcDePo(o.valorPo ?? 0) * (t.ventaPct ?? VENTA_PCT)) / 100);
+export const precioVentaPc = (t: Pick<Tienda, 'ventaPct'>, o: Pick<Objeto, 'valorPo'> & Partial<Pick<Objeto, 'rareza' | 'tipo' | 'categoria'>>) =>
+  Math.floor((pcDePo(valorDeVentaPo(o)) * (t.ventaPct ?? VENTA_PCT)) / 100);
+
+/**
+ * Lo que vale para venderlo, en po: su precio o, si el compendio no lo trae (82 pociones y aceites a 0), el de su rareza, como
+ * al ponerlo en una tienda (`precioSugeridoPo`). Lo común que no es poción ni pergamino y no tiene precio sigue sin valer nada.
+ */
+function valorDeVentaPo(o: Pick<Objeto, 'valorPo'> & Partial<Pick<Objeto, 'rareza' | 'tipo' | 'categoria'>>): number {
+  if (o.valorPo && o.valorPo > 0) return o.valorPo;
+  const consumible = o.tipo === 'pocion' || o.tipo === 'pergamino' || o.categoria === 'Pociones' || o.categoria === 'Pergaminos';
+  return o.rareza && (consumible || o.rareza !== 'común') ? precioSugeridoPo(o) : 0;
+}
 
 /** Lo que cuesta un artículo (por unidad, en pc) con el recargo o descuento de la reputación (`pct`). */
 export const precioConPct = (precioPo: number, pct = 0) => Math.round((pcDePo(precioPo) * (100 + pct)) / 100);

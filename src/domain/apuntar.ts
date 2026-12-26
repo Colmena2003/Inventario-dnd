@@ -289,6 +289,8 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
 
 /** La CA de más que tiene solo contra ataques cuerpo a cuerpo (la Parada de Duelista defensivo en 2024). */
 export const caCuerpoACuerpo = (a: Pick<Actor, 'efectos'>) => a.efectos.flatMap((ef) => ef.modificadores).reduce((s, m) => s + (m.objetivo === 'ca:cac' ? m.valor ?? 0 : 0), 0);
+/** La CA de más según el ataque: cuerpo a cuerpo (Parada de 2024) o a distancia (Arrow-Catching Shield). */
+export const caPorAlcance = (a: Pick<Actor, 'efectos' | 'caDistancia'>, cac: boolean) => (cac ? caCuerpoACuerpo(a) : a.caDistancia ?? 0);
 
 /** «Ventaja (Lobo: derribado)», lo que se apunta en la tirada y en la ficha del arma. Vacío si no cambia nada. */
 export function textoContra(c: { vent: readonly string[]; desv: readonly string[]; autoCrit?: boolean }): string {

@@ -84,6 +84,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   (`ui/interaccion.tsx`). Retroceso quita la selección de la Biblioteca (la tecla «Supr» del Mac). Tres frases con el singular mal.
   Probado imitando en Chromium lo que hace Safari; en un Safari de verdad, no. Las imágenes ya subidas no cambian. Sin SQL.
 
+### 2026-12-26 · Objetos mágicos: 6 fallos de la revisión de reglas
+- `pasivasObjeto.ts`: `nombreOriginal` reconoce los «sobre base» por su `forma` (antes/después + arma o armadura de la lista `BASES`): «Berserker Battleaxe» → `berserker axe`. Lo usan `de`, `pideSoloEsta` y `vaSinCompetencia`. Sin campo nuevo: vale con los objetos de antes.
+- `requisitoSintonia.ts` (nuevo): lee «Requires attunement by…» de la descripción; `alternarSintonia` bloquea con motivo si no cumple clase, lanzador, raza o Belt of Dwarvenkind. Alineamiento, gremios, marcas… no bloquean (la ficha no los sabe). Magic Item Savant (artífice 14) y Use Magic Device (pícaro 2014) se lo saltan.
+- `hoja.ts`: `escudos` (los de la mano, también sin sintonizar) y `caDistancia` (Arrow-Catching Shield). `Actor.caDistancia` y `caPorAlcance` (apuntar.ts) para los ataques a distancia de criaturas (`ataqueCriatura.ts`, `desviar.ts`). El ataque de un PJ contra otro PJ (`contraCa`) no sabe si es a distancia: no lo suma.
+- `tiendas.ts`: `precioVentaPc` usa el precio por rareza si falta (pociones, pergaminos y lo mágico).
+- Ranura nueva `brazales` (DMG 2014, «one pair of bracers»): `ranuraDe` y `migrar` (`brazalesAparte`, sin subir `VERSION_MODELO`) pasan a ella lo que lleva «guantes» y se llama bracers/bracelet. El importador ya la pone; el compendio se regenerará en otro momento (no hay `fuentes/5etools` aquí).
+- Prueba: `objetosMagicosArreglos.test.ts`. Rama `cofre/objetos-magicos`.
+
 ### 2026-12-27 · Ronda 82: toda la carpeta e2e y tiendas con servicios
 
 - `e2e/` entera pasada sobre `main` (50 pruebas). Tres de `mesa-fichas` estaban anticuadas, no la web: las criaturas llegan al mapa con el nombre
