@@ -56,6 +56,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-26 · Repaso de los momentos y los objetos del mapa** (rama `claude/project-thread-8beffg`, sin SQL; encargo de la dueña). Fallos: cambiarle la
+  imagen a un momento ya enseñado se la dejaba ver a la party en Recursos (`sinEstrenar`); la cuadrícula a medio ajustar se guardaba en el otro
+  momento si se cambiaba enseguida (`asentar`, en `usoTablero.ts`); cancelar «Otro momento» mientras subía la imagen lo creaba igual; el que sale de
+  copia no traía los objetos que solo salían en el de ahora (`fichasConCopia`); lo que asomaba por el borde del lienzo no lo tapaba la niebla.
+  Nuevo: «Traer al frente» y «Enviar al fondo» (`pieza.orden`). Fluidez: lo que se arrastra va fuera del estado de React (`crearMano`, en
+  `PiezasMesa.tsx`), mover una ficha ya no recoloca los objetos, y las flechas mantenidas se guardan y se deshacen de una vez.
 - **2026-12-26 · Momentos de una escena** (rama `claude/project-thread-8beffg`, sin SQL). Segunda parte de «mapas que cambian»: el mismo sitio
   en varios estados, que el Máster cambia con un clic. Cada momento lleva imagen, cuadrícula, muros, luces, terreno, sombra, sol, figuras y
   visión; las fichas, la niebla, lo explorado y las puertas abiertas son de la escena. `domain/momentos.ts`: el que está puesto vive en la

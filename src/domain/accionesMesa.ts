@@ -30,13 +30,13 @@ import { conFigura, editarFigura, quitarFiguras, type CambiosFigura, type Figura
 import { actorDe } from './actor';
 import { aplicarCaida, type PlanCaida } from './caida';
 import { esMapa, guardarDocumento, validarDocumento } from './diario';
-import { conImagen, fichasSinMomento, guardarEn, momento, MOMENTOS_MAX, momentosDe, momentosTodos, motivoNombreMomento, NOMBRE_INICIAL, ponerMomento, type Momento } from './momentos';
+import { conImagen, fichasConCopia, fichasSinMomento, guardarEn, momento, MOMENTOS_MAX, momentosDe, momentosTodos, motivoNombreMomento, NOMBRE_INICIAL, ponerMomento, sinEstrenar, type Momento } from './momentos';
 import { anadirInstancias, camposNombreOculto, editarInstancia, prepararInstancias } from './encuentro';
 import {
   aMedia, ficha, fichaALaVista, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, giroNormal, motivoPosicion,
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
 } from './fichas';
-import { armarPieza, conCambiosPieza, datosPieza, motivoPieza, pieza, PIEZAS_POR_ESCENA, piezasDeEscena, type CambiosPieza, type NuevaPieza } from './piezas';
+import { armarPieza, conCambiosPieza, datosPieza, motivoPieza, ordenNuevo, pieza, PIEZAS_POR_ESCENA, piezasDeEscena, type CambiosPieza, type NuevaPieza } from './piezas';
 import { conTrazo, hayNiebla, motivoNiebla, motivoTrazo, nieblaEntera, type TrazoNiebla } from './niebla';
 import { motivoReglasMesa, reglasMesaDe, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
@@ -486,7 +486,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       if (a.cambios.visible === false && (m2.activa === x.id || Object.values(m2.jugadores ?? {}).includes(x.id))) {
         throw new ErrorAccion('Hay jugadores en esa escena: llévalos a otra antes de esconderla');
       }
-      return conEscena(e, conCambios(x, a.cambios, a.fecha));
+      const otraImagen = !!x.momentoDe && a.cambios.mapaId !== undefined && (a.cambios.mapaId || undefined) !== x.mapaId;
+      return conEscena(e, conCambios(otraImagen ? sinEstrenar(x) : x, a.cambios, a.fecha));
     }
     case 'duplicar-escena': {
       const x = existe(e, a.escenaId);
@@ -685,7 +686,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       const m = motivoPieza(a.pieza);
       if (m) throw new ErrorAccion(m);
       comprobarMomentos(e, a.escenaId, a.pieza.momentos);
-      return ponerFichas(e, [...fichasDe(e), armarPieza(a.escenaId, a.pieza, a.fecha)]);
+      return ponerFichas(e, [...fichasDe(e), armarPieza(a.escenaId, { ...a.pieza, orden: a.pieza.orden ?? ordenNuevo(e, a.escenaId) }, a.fecha)]);
     }
     case 'editar-pieza': {
       const f = pieza(e, a.piezaId);
@@ -716,7 +717,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       const inicial = ya.length ? [] : [guardarEn({ ...base(a.inicialId, NOMBRE_INICIAL), ...(x.visible ? { estrenado: true as const } : {}) }, x, a.fecha)];
       const nuevo = guardarEn(base(a.momentoId, a.nombre), conImagen(x, mapaId, recursoDe(con)), a.fecha);
       const escenas = [...(con.escenas ?? []).map((y) => (y.id === x.id && inicial.length ? { ...y, momento: a.inicialId, actualizada: a.fecha } : y)), ...inicial, nuevo];
-      return { ...con, escenas };
+      const deCopia = { ...con, escenas };
+      return x.momento ? ponerFichas(deCopia, fichasConCopia(con, x.momento, a.momentoId)) : deCopia;
     }
     case 'editar-momento': {
       const f = existeMomento(e, a.momentoId), x = existe(e, f.momentoDe);
@@ -728,7 +730,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       const conNombre = a.nombre !== undefined ? conEscena(con, { ...f, nombre: a.nombre.trim(), actualizada: a.fecha }) : con;
       if (mapaId === undefined) return conNombre;
       // La imagen del que está puesto es la de la escena
-      const destino = x.momento === f.id ? x : momento(conNombre, f.id)!;
+      const fila = momento(conNombre, f.id)!;
+      const destino = x.momento === f.id ? x : mapaId === fila.mapaId ? fila : sinEstrenar(fila);
       return conEscena(conNombre, { ...conImagen(destino, mapaId, recursoDe(con)), actualizada: a.fecha });
     }
     case 'cambiar-momento': {
