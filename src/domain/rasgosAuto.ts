@@ -51,7 +51,7 @@ import { rasgoDe } from './pasivasNivel';
 import { clasesDeRegla, ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
 import type { AccionPagada, Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Empuje, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
-import { marcaUsado } from './piezasRasgo';
+import { marcaUsado, ventaja } from './piezasRasgo';
 import { norm } from './texto';
 import { escalarDadosRaza, separarUsosRaza, usosPorCompetenciaDe, usosRazaDe } from './usosRaza';
 import { actorDe, ajustarDano, cambiarCondicionesActor, danarActor, esActor, instancia, plantillaDe } from './actor';
@@ -236,6 +236,8 @@ export interface RecetaRasgo {
   /** Puntos que cuesta quitar Envenenado; sin él, no puede. */
   costeVeneno?: number;
   efecto?: PlantillaEfecto;
+  /** Otro efecto para quien lo usa, con su propia duración (Ataque temerario de 2014: la ventaja, solo este turno). */
+  efectoYo?: PlantillaEfecto;
   /** Lo que cuenta la tarjeta de quien recibe el efecto; sin él, el lema. */
   cambio?: string;
   /** No gasta nada, aunque la ficha le haya puesto un contador. */
@@ -524,22 +526,25 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       }],
     };
   }
-  // [5e] Ataque temerario (igual en 2014 y 2024): ventaja en sus ataques cuerpo a cuerpo con Fuerza este turno, y los
-  // ataques contra él tienen ventaja hasta su próximo turno (apuntar.ts lo mira por el nombre del efecto)
+  // [5e] Ataque temerario. [2014] «advantage on melee weapon attack rolls using Strength during this turn, but attack rolls
+  // against you have advantage until your next turn»: la ventaja propia, aparte y solo este turno. [2024] «Advantage on
+  // attack rolls using Strength until the start of your next turn» (lanzando también), con los ataques contra él igual.
+  // Los ataques contra él los mira apuntar.ts por el nombre del efecto.
   if (nombre.startsWith('ataque temerario') || nombre.startsWith('reckless attack')) {
     // [SCAG] Reckless Abandon: «when you use Reckless Attack while raging, you also gain temporary hit points equal to your Constitution modifier»
     const abandono = p.efectos?.some((x) => x.nombre === FURIA) && rasgoDe(p, /^reckless abandon$/);
+    const contra = { objetivo: 'nota' as const, texto: 'Los ataques contra ti tienen ventaja hasta el inicio de tu próximo turno' };
     return {
       id: 'temerario', objetivos: 'yo', sinUso: true, usos: null,
       ...(abandono ? { temporales: Math.max(1, hoja(e, p).mod.con) } : {}),
-      lema: 'Ventaja en tus ataques cuerpo a cuerpo con Fuerza este turno; los ataques contra ti la tienen hasta tu próximo turno',
-      efecto: {
-        nombre: ATAQUE_TEMERARIO, duracion: { tipo: 'turno', momento: 'inicio' },
-        modificadores: [
-          { objetivo: 'ventaja', texto: 'ataques cuerpo a cuerpo con Fuerza', aplicaA: ['ataque:cac:fue'] },
-          { objetivo: 'nota', texto: 'Los ataques contra ti tienen ventaja hasta el inicio de tu próximo turno' },
-        ],
-      },
+      ...(ed === '2014' ? {
+        lema: 'Ventaja en tus ataques cuerpo a cuerpo con Fuerza este turno; los ataques contra ti la tienen hasta tu próximo turno',
+        efecto: { nombre: ATAQUE_TEMERARIO, duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [contra] },
+        efectoYo: { nombre: `${ATAQUE_TEMERARIO} (ventaja)`, duracion: { tipo: 'turno', momento: 'fin', enTurno: -1 }, modificadores: [ventaja('ataques cuerpo a cuerpo con Fuerza este turno', 'ataque:cac:fue')] },
+      } : {
+        lema: 'Ventaja en tus ataques con Fuerza hasta tu próximo turno; los ataques contra ti también la tienen',
+        efecto: { nombre: ATAQUE_TEMERARIO, duracion: { tipo: 'turno', momento: 'inicio' }, modificadores: [ventaja('ataques con Fuerza', 'ataque:fue'), contra] },
+      }),
     };
   }
   if (esRevelacion(h.nombre)) return recetaRevelacion(e, p, h, ed);
@@ -785,7 +790,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     const pies = f && g ? piesEntre(e, f, g) : 0;
     if (pies > op!.cambiaSitio!.hasta) return { ok: false, motivo: `Está a ${pies} pies: tiene que estar a ${op!.cambiaSitio!.hasta} o menos` };
   }
-  if (op?.maxCriaturas && (el.criaturas?.length ?? 0) > op.maxCriaturas) return { ok: false, motivo: `Como mucho, a ${op.maxCriaturas} criaturas` };
+  if (op?.maxCriaturas && (el.criaturas?.length ?? 0) > op.maxCriaturas) return { ok: false, motivo: `Como mucho, a ${op.maxCriaturas === 1 ? 'una criatura' : `${op.maxCriaturas} criaturas`}` };
   const tambien = op?.varios ? [...new Set(el.tambien ?? [])].filter((id) => id !== objetivo.id && !(alcance === 'otro' && id === p.id)).flatMap((id) => e.personajes.find((x) => x.id === id) ?? []) : [];
   if (op?.varios && tambien.length + 1 > op.varios) return { ok: false, motivo: `Como mucho, a ${op.varios}` };
 
@@ -1021,7 +1026,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       ...(op?.gastaSuelto ? { gastaSuelto: true as const } : {}), ...(op?.turnoDeMas ? { turnoDeMas: true as const } : {}), ...(op?.quitaAgotamiento ? { quitaAgotamiento: true as const } : {}), ...(familiar && cambiaCon ? { cambiaCon } : {}), ...(op?.acaba ? { acaba: op.acaba } : {}),
       ...(op?.comunes ? { comunes: op.comunes } : {}), ...(dadoGolpe ? { dadoGolpe } : {}), ...(op?.quita ? { quita: op.quita } : {}), ...(op?.resucita ? { resucita: true as const } : {}),
       ...(r.pagaForma != null ? { pagaForma: true as const } : {}), ...(temporales ? { temporales } : {}), ...(op?.sustituye ? { sustituye: op.sustituye } : {}),
-      ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.efectoMio ? { efectoYo: efectoMioDe(p, op.efectoMio, cantidad) } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(op?.recurso ? { recurso: op.recurso } : {}), ...(curaA ? { curaA } : {}),
+      ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.efectoMio ? { efectoYo: efectoMioDe(p, op.efectoMio, cantidad) } : r.efectoYo ? { efectoYo: { ...r.efectoYo, id: nuevoId('ef') } } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(op?.recurso ? { recurso: op.recurso } : {}), ...(curaA ? { curaA } : {}),
       ...(espacio ? { espacio } : {}), ...(recuperaEspacio ? { recuperaEspacio } : {}),
       ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ` (crítico: ${textoCritico(undefined, reglasMesaDe(e).critico)})` : ''}` } : {}),
       tarjeta: {

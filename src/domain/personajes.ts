@@ -121,9 +121,12 @@ export function cambiarPv(e: Estado, id: string, delta: number, opciones: { resu
   const tempAntes = p.pvTemporales ?? 0;
   const absorbe = delta < 0 ? Math.min(tempAntes, -delta) : 0;
   const temp = tempAntes - absorbe, resto = delta + absorbe;
-  const despues = resto < 0 ? Math.max(0, p.pvActual + resto) : Math.max(p.pvActual, Math.min(max, p.pvActual + resto));
+  // Con el máximo rebajado (Agotamiento, hambre, un objeto quitado) el golpe cuenta desde los PV que enseña la ficha, no desde los
+  // guardados de antes: si no, los primeros puntos de daño no quitaban nada
+  const desde = Math.min(p.pvActual, max);
+  const despues = resto < 0 ? Math.max(0, desde + resto) : Math.max(p.pvActual, Math.min(max, p.pvActual + resto));
   return {
-    antes: p.pvActual, despues, tempAntes, temp,
+    antes: resto < 0 ? desde : p.pvActual, despues, tempAntes, temp,
     estado: { ...e, personajes: e.personajes.map((x) => (x.id === id ? { ...x, pvActual: despues, pvTemporales: temp || undefined, ...(tempAntes && !temp && x.efectos?.some((ef) => ef.devuelve?.conPvTemp) ? { efectos: x.efectos.filter((ef) => !ef.devuelve?.conPvTemp) } : {}) } : x)) },
   };
 }

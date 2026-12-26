@@ -10,6 +10,7 @@
 // - True Strike [2024]: «The attack uses your spellcasting ability for the attack and damage rolls […] the attack deals extra
 //   Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17 (3d6)».
 
+import { carDeConjuro } from './carDeClase';
 import { armaDeObjeto } from './competenciasEquipo';
 import type { Edicion } from './ediciones';
 import type { ReglaConjuro } from './efectosConjuro';
@@ -64,5 +65,5 @@ export function garroteDe(p: Personaje, edicion: Edicion, o: Objeto, otra: Objet
   const truco = p.habilidades?.find((x) => x.conjuro && x.nombre.toLowerCase() === 'shillelagh');
   const nivel = nivelTotal(p);
   const dado = edicion === '2014' || nivel < 5 ? '1d8' : nivel < 11 ? '1d10' : nivel < 17 ? '1d12' : '2d6';
-  return { car: truco?.conjuro?.caracteristica ?? carConjuros, dado, nota: edicion === '2014' ? `Shillelagh: ${dado} y cuenta como mágica` : `Shillelagh: ${dado}; puede hacer fuerza en vez de su daño` };
+  return { car: (truco && carDeConjuro(p, truco)) ?? carConjuros, dado, nota: edicion === '2014' ? `Shillelagh: ${dado} y cuenta como mágica` : `Shillelagh: ${dado}; puede hacer fuerza en vez de su daño` };
 }

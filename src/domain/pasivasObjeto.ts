@@ -179,8 +179,40 @@ const TABLA: Record<string, Entrada> = {
 };
 
 const clave = (s: string) => s.trim().toLowerCase().replace(/[’`]/g, "'");
+
+/**
+ * Los que se hacen sobre un arma o armadura cualquiera y cambian de nombre al elegirla (objetosMagicos.ts, `forma` del
+ * compendio): «Berserker Battleaxe», «Greatsword of Sharpness», «Elven Chain Shirt». [antes, después, nombre original].
+ * Va por el nombre y no por un campo nuevo para que valga también con los que ya tienen los personajes.
+ */
+const SOBRE_BASE: readonly (readonly [string, string, string])[] = ([
+  ["ascendant dragon's wrath ", '', "ascendant dragon's wrath weapon"], ['berserker ', '', 'berserker axe'], ['corpse slayer ', '', 'corpse slayer'],
+  ['demon ', '', 'demon armor'], ['dragonlance ', '', 'dragonlance'], ['elven ', '', 'elven chain'], ['feywrought ', '', 'feywrought armor'],
+  ['frost brand ', '', 'frost brand'], ['giant slayer ', '', 'giant slayer'], ['gloomwrought ', '', 'gloomwrought armor'],
+  ['holy avenger ', '', 'holy avenger'], ["mariner's ", '', "mariner's armor"], ['mind carapace ', '', 'mind carapace armor'],
+  ['nine lives stealer ', '', 'nine lives stealer'], ['oath ', '', 'oathbow'], ["slumbering dragon's wrath ", '', "slumbering dragon's wrath weapon"],
+  ["stirring dragon's wrath ", '', "stirring dragon's wrath weapon"], ['', ' of life stealing', 'sword of life stealing'],
+  ['', ' of sharpness', 'sword of sharpness'], ['', ' of vengeance', 'sword of vengeance'], ['', ' of wounding', 'sword of wounding'],
+  ['vicious +1 ', '', 'vicious +1 weapon'], ['vicious ', '', 'vicious weapon'], ['vorpal ', '', 'vorpal sword'],
+  ["wakened dragon's wrath ", '', "wakened dragon's wrath weapon"], ['', ' of warning', 'weapon of warning'], ['zephyr ', '', 'zephyr armor'],
+] as const).slice().sort((a, b) => b[0].length + b[1].length - a[0].length - a[1].length);
+
+/** Las armas y armaduras sobre las que se hacen (las `bases` del compendio): así «Oil of Sharpness» no pasa por una espada. */
+const BASES = new Set(('battleaxe|blowgun|breastplate|chain mail|chain shirt|club|dagger|dart|flail|glaive|greataxe|greatclub|greatsword|halberd|'
+  + 'half plate armor|hand crossbow|handaxe|heavy crossbow|hide armor|javelin|lance|leather armor|light crossbow|light hammer|longbow|longsword|'
+  + 'mace|maul|morningstar|musket|net|padded armor|pike|pistol|plate armor|quarterstaff|rapier|ring mail|scale mail|scimitar|shortbow|shortsword|'
+  + 'sickle|sling|spear|splint armor|staff|studded leather armor|trident|war pick|warhammer|whip|wooden staff').split('|'));
+
+/** Su nombre del compendio, en minúsculas: «Berserker Battleaxe» → «berserker axe». El suyo si no se hizo sobre una base. */
+export function nombreOriginal(nombre: string): string {
+  const n = clave(nombre);
+  if (Object.hasOwn(TABLA, n)) return n;
+  const f = SOBRE_BASE.find(([a, d]) => n.startsWith(a) && n.endsWith(d) && BASES.has(n.slice(a.length, n.length - d.length)));
+  return f ? f[2] : n;
+}
+
 const de = (o: ObjetoLeido): Pasiva | null => {
-  const n = clave(o.nombre ?? ''), x = Object.hasOwn(TABLA, n) ? TABLA[n] : null;
+  const n = nombreOriginal(o.nombre ?? ''), x = Object.hasOwn(TABLA, n) ? TABLA[n] : null;
   return !x ? null : '2014' in x || '2024' in x ? (x as Partial<Record<Edicion, Pasiva>>)[o.edicion ?? '2014'] ?? null : (x as Pasiva);
 };
 export const NOMBRES = Object.keys(TABLA);
@@ -212,7 +244,7 @@ export function conPasivas<T extends ObjetoLeido>(o: T): T {
 }
 
 /** Con esta arma encima, los ataques con cualquier otra van con desventaja (las dos hachas y espadas malditas). */
-export const pideSoloEsta = (o: Pick<Objeto, 'nombre'>) => /^(?:berserker axe|sword of vengeance|(?:javelin|spear) of backbiting)$/.test(clave(o.nombre));
+export const pideSoloEsta = (o: Pick<Objeto, 'nombre'>) => /^(?:berserker axe|sword of vengeance|(?:javelin|spear) of backbiting)$/.test(nombreOriginal(o.nombre));
 
 /** «Any critical hit against you becomes a normal hit»: la armadura de adamantina. */
 export const quitaCriticos = (o: Pick<Objeto, 'nombre' | 'tipo'>) => o.tipo === 'armadura' && /^(?:adamantine |armadura de adamantina|.* de adamantina$)/.test(clave(o.nombre));
@@ -224,8 +256,11 @@ export const quitaCriticos = (o: Pick<Objeto, 'nombre' | 'tipo'>) => o.tipo === 
 export const datosArmadura = (o: Partial<Pick<Objeto, 'nombre' | 'armadura'>> | undefined): Objeto['armadura'] =>
   (o?.armadura && /\bmith?r[ai]l\b/.test(clave(o.nombre ?? '')) ? { ...o.armadura, fueMin: undefined, sigiloDesventaja: undefined } : o?.armadura);
 
+/** [5e] Arrow-Catching Shield: su bono mágico es «+2 bonus to AC against ranged attacks», no a la CA de siempre. */
+export const soloADistancia = (o: Pick<Objeto, 'nombre'>) => clave(o.nombre) === 'arrow-catching shield';
+
 /** «You are considered proficient with this armor even if you lack proficiency with medium armor». */
-export const vaSinCompetencia = (o: Pick<Objeto, 'nombre'> | undefined) => !!o && clave(o.nombre) === 'elven chain';
+export const vaSinCompetencia = (o: Pick<Objeto, 'nombre'> | undefined) => !!o && nombreOriginal(o.nombre) === 'elven chain';
 
 /** «Whenever you roll a Hit Die to regain hit points, double the number of hit points it restores». */
 export const esCierraHeridas = (o: Pick<Objeto, 'nombre'>) => clave(o.nombre) === 'periapt of wound closure';

@@ -2342,7 +2342,11 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Competencia con hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, 1 herramienta a elegir"
+    "texto": "Competencia con hacha de batalla, hacha de mano, martillo ligero, martillo de guerra"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con 1 herramienta a elegir: herramientas de herrero, útiles de cervecero, herramientas de albañil"
    },
    {
     "objetivo": "sentido:oscuridad",
@@ -2395,7 +2399,11 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Competencia con hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, 1 herramienta a elegir"
+    "texto": "Competencia con hacha de batalla, hacha de mano, martillo ligero, martillo de guerra"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con 1 herramienta a elegir: herramientas de herrero, útiles de cervecero, herramientas de albañil"
    },
    {
     "objetivo": "sentido:oscuridad",
@@ -2471,7 +2479,11 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra, 1 herramienta a elegir"
+    "texto": "Competencia con armadura ligera, armadura media, hacha de batalla, hacha de mano, martillo ligero, martillo de guerra"
+   },
+   {
+    "objetivo": "nota",
+    "texto": "Competencia con 1 herramienta a elegir: herramientas de herrero, útiles de cervecero, herramientas de albañil"
    },
    {
     "objetivo": "sentido:oscuridad",
@@ -3763,7 +3775,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "Competencia con firearms"
+    "texto": "Competencia con armas de fuego"
    },
    {
     "objetivo": "vel:nadar",
@@ -4127,7 +4139,7 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Competencia con tinker's tools"
+    "texto": "Competencia con herramientas de manitas"
    },
    {
     "objetivo": "sentido:oscuridad",
@@ -5577,7 +5589,7 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Competencia con 1 herramienta a elegir"
+    "texto": "Competencia con 1 herramienta de artesano a elegir"
    },
    {
     "objetivo": "nota",
@@ -5958,13 +5970,7 @@
   "padre": "Kithkin",
   "velocidad": 30,
   "tamano": "pequeño",
-  "modificadores": [
-   {
-    "objetivo": "sentido:oscuridad",
-    "valor": 120,
-    "fijar": true
-   }
-  ]
+  "modificadores": []
  },
  {
   "id": "raza:kithkin-shadowmoor-2024-lfl",
@@ -6516,7 +6522,7 @@
    },
    {
     "objetivo": "nota",
-    "texto": "Competencia con anyMusicalInstrument"
+    "texto": "Competencia con 1 instrumento musical a elegir"
    }
   ]
  },
@@ -6954,7 +6960,7 @@
    },
    {
     "objetivo": "sentido:oscuridad",
-    "valor": 120,
+    "valor": 60,
     "fijar": true
    },
    {

@@ -402,7 +402,7 @@ export function Taller({ inicial, cat, otras = [], nivel, rasgo: abre, madre, ac
           <div className="hb-cuerpo">
             <nav className="hb-zonas" aria-label="Partes de la clase">
               {zonas.map((z) => <button key={z} type="button" aria-current={z === zona ? 'page' : undefined} className={z === zona ? 'on' : ''} onClick={() => { setAbierto(null); setZona(z); }}><img src={iconoBg3Archivo(ZONAS[z].icono) ?? ''} alt="" /><span><b>{ZONAS[z].nombre}</b><small>{cuenta[z]}</small></span></button>)}
-              <div className="hb-falta" aria-live="polite">{falta.length ? <><b>Le falta</b><ul>{falta.slice(0, 5).map((x) => <li key={x}>{x}</li>)}</ul></> : <b className="ok">Lista para jugar</b>}</div>
+              <div className="hb-falta" aria-live="polite">{falta.length ? <><b>Le falta</b><ul>{[...new Set(falta)].slice(0, 5).map((x) => <li key={x}>{x}</li>)}</ul></> : <b className="ok">Lista para jugar</b>}</div>
             </nav>
             <main className="hb-centro" key={`${zona}|${abierto?.id ?? ''}`}>
               {camino.length > 0 && <div className="hb-camino"><button type="button" className="btn sec" onClick={volver}><Icono d={UI.flecha} size={13} />Volver</button><b>{camino.join(' › ')}</b></div>}

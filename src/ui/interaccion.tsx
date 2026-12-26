@@ -8,11 +8,11 @@ import { esAjeno, soloMirar } from '../domain/roles';
 import { enSuelo, sitioDeActor } from '../domain/cosasMapa';
 import { escenaDe } from '../domain/escenas';
 import { cuantosFiltros, cumpleFiltros } from '../domain/filtros';
-import { contenidoDe, equipadoEn, mismoPropietario, nombreDe, personajeDelJugador, primerNombre, ranuraDe, rejilla } from '../domain/reglas';
+import { contenidoDe, equipadoEn, mismoPropietario, NOMBRE_RANURA, nombreDe, personajeDelJugador, primerNombre, ranuraDe, rejilla } from '../domain/reglas';
 import { usable } from '../domain/uso';
 import type { Objeto, Personaje, Propietario, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
-import { CALIDAD_IMAGEN, tamanoSeguro } from '../domain/imagenes';
+import { CALIDAD_IMAGEN, formatoGuardado, tamanoSeguro, type FormatoImagen } from '../domain/imagenes';
 import { baseDe, celdaDe, useArrastre } from './arrastre';
 import { avisarUso, useAvisar } from './avisos';
 import { useDetalle } from './detalleCtx';
@@ -326,10 +326,9 @@ export function RejillaObjetos({ objetos, dueno, dentroDe, minimo, porFila, busq
 }
 
 export const IZQ: [TipoRanura, ClaveIcono][] = [['cabeza', 'helm'], ['capa', 'cloak'], ['armadura', 'armor'], ['guantes', 'gloves'], ['botas', 'boots']];
-export const DCHA: [TipoRanura, number, ClaveIcono][] = [['amuleto', 0, 'amulet'], ['anillo', 0, 'ring'], ['anillo', 1, 'ring']];
+export const DCHA: [TipoRanura, number, ClaveIcono][] = [['amuleto', 0, 'amulet'], ['brazales', 0, 'gloves'], ['anillo', 0, 'ring'], ['anillo', 1, 'ring']];
 
-export const nombreRanura = (r: TipoRanura) =>
-  ({ cabeza: 'Cabeza', capa: 'Capa', armadura: 'Armadura', guantes: 'Guantes', botas: 'Botas', amuleto: 'Amuleto', anillo: 'Anillo', cuerpoACuerpo: 'Cuerpo a cuerpo', distancia: 'A distancia' })[r];
+export const nombreRanura = (r: TipoRanura) => NOMBRE_RANURA[r];
 
 /** Ranura de equipo: destino de arrastre que se ilumina si el objeto que se arrastra encaja. */
 export function RanuraEquipo({ p, ranura, indice, fantasma, etiqueta, busqueda, extra = '', onDoble }: {
@@ -416,15 +415,33 @@ function lienzoDe(f: File, lado: number): Promise<HTMLCanvasElement> {
   });
 }
 
-/** Reduce la imagen subida para que quepa en el almacenamiento local (WebP, como texto). */
-export async function reducirImagen(f: File, lado: number, calidad = CALIDAD_IMAGEN): Promise<string> {
-  return (await lienzoDe(f, lado)).toDataURL('image/webp', calidad);
+let sabeWebp: boolean | undefined;
+/** En qué se guarda ese lienzo: Safari (y el iPad entero) no sabe hacer WebP y devuelve un PNG que pesa diez veces más. */
+function formatoDe(c: HTMLCanvasElement): FormatoImagen {
+  if (sabeWebp === undefined) {
+    const uno = document.createElement('canvas');
+    uno.width = uno.height = 1;
+    sabeWebp = uno.toDataURL('image/webp').startsWith('data:image/webp');
+  }
+  if (sabeWebp) return 'image/webp';
+  // Los huecos transparentes se buscan en una copia pequeña: basta para distinguir un token recortado de una foto
+  const m = document.createElement('canvas');
+  m.width = m.height = 64;
+  const ctx = m.getContext('2d')!;
+  ctx.drawImage(c, 0, 0, 64, 64);
+  return formatoGuardado(false, ctx.getImageData(0, 0, 64, 64).data);
 }
 
-/** La imagen convertida a WebP en el navegador (A1.10), lista para subir, con lo que mide de verdad. */
+/** Reduce la imagen subida para que quepa en el almacenamiento local (WebP si el navegador sabe, como texto). */
+export async function reducirImagen(f: File, lado: number, calidad = CALIDAD_IMAGEN): Promise<string> {
+  const c = await lienzoDe(f, lado);
+  return c.toDataURL(formatoDe(c), calidad);
+}
+
+/** La imagen convertida en el navegador (A1.10; a WebP si sabe), lista para subir, con lo que mide de verdad. */
 export async function convertirImagen(f: File, lado: number, calidad = CALIDAD_IMAGEN): Promise<{ blob: Blob; ancho: number; alto: number }> {
   const c = await lienzoDe(f, lado);
-  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/webp', calidad));
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, formatoDe(c), calidad));
   if (!blob) throw new Error('El navegador no ha podido convertir la imagen');
   return { blob, ancho: c.width, alto: c.height };
 }

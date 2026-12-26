@@ -48,6 +48,128 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-26 · Rasgos de clase, dotes y especies (rama `cofre/rasgos-dotes`).** Siete fallos de la revisión de reglas:
+  lo «una vez por turno» gastado en el turno de otro (Ataque furtivo en una reacción, Colossus Slayer, Forma lunar) ya acaba al
+  final de ese turno: `conTurno` (`duracionTurno.ts`) ata `ESTE_TURNO` al turno en curso. Ataque temerario por edición
+  (`rasgosAuto.ts`; nuevo objetivo `ataque:fue`). War Caster y Eldritch Mind dan ventaja en la salvación de concentración
+  (`salv:concentracion`, también en fichas antiguas por su texto). Suerte del mediano en las salvaciones de muerte. Visión del
+  tiefling abisal 2024 (60) y del kithkin de Lorwyn (ninguna): `visionDelTexto` en `scripts/5etools/razas.ts` y corrección al leer
+  fichas guardadas (`elegirRaza.ts`). Sharpshooter 2024 ya no quita desventajas a una jabalina lanzada. Polearm Master: el golpe
+  con el otro extremo sale como ataque propio de 1d4 contundente (`hoja.ts`, id `…:extremo`). Sin SQL.
+
+- **2026-12-26 · Repaso general, ronda 87.** Lo que quedaba de la 86: el creador, subir de nivel, el homebrew y las demás ventanas que se
+  bajan al abrirlas (15 sitios) tumbaban la página entera si se abrían por primera vez sin conexión. Ahora van con `ventanaDiferida`
+  (`ui/pantallaDiferida.tsx`): avisa, se puede cerrar y se abre sola al volver. El chat se baja por adelantado. Ojo: `pantallaDiferida.tsx`
+  no puede importar `Confirmar` de forma normal (ciclo: la web en blanco), por eso lo pide con `import()`. Sin SQL.
+
+- **2026-12-26 · Repaso general, ronda 86.** Cortes de conexión con Máster y jugador a la vez (Supabase local, tres parejas): lo cambiado
+  no se pierde ni se duplica. Fallo encontrado: una pantalla abierta por primera vez sin conexión se quedaba en «No se pudo abrir»
+  hasta recargar (`React.lazy` guarda el fallo). Ahora se abre sola al volver (`ui/pantallaDiferida.tsx`). Las ventanas más usadas
+  (detalle y editor de objeto, lanzar, usar rasgo, descanso, ficha, tiendas, conocidos) se bajan por adelantado: 61 kB más, en
+  segundo plano. `BarreraErrores` ya no ofrece «Volver a intentarlo» cuando solo vale recargar. Sin SQL.
+
+- **2026-12-26 · Repaso general, ronda 85.** Clics al azar en homebrew, taller de criaturas, Mesa fuera del combate, creador y secciones
+  (unos 2.000): un arreglo, en homebrew «Le falta» repetía la misma línea con dos rasgos sin nombre (`homebrew/Taller.tsx`). Máster y
+  jugador tocando a la vez contra el Supabase local (cuatro parejas, unos 1.000 pasos): nada pendiente de guardar y las pantallas
+  del Cofre iguales antes y después de recargar. Sin SQL.
+
+- **2026-12-26 · Repaso general, ronda 84.** Unos 2.500 clics al azar en el Cofre (DM y jugador, ocho personajes): un fallo. Escribir un
+  nivel con decimales (1,5) en un lanzador rompía la ficha en pantalla: `espaciosMax` buscaba una fila que no existe. Ahora
+  `Numero` (`ui/camposEditor.tsx`) se queda con el entero si no lleva `paso`, y `espaciosMax` y `preparadosMax` redondean abajo.
+  Después, 0, −3, 1,5, 999999 y vacío en unos 340 campos (ficha, creador, objetos, criaturas, tiendas): sin fallos. Sin mirar: los
+  editores de homebrew y el taller de criaturas del Máster. Sin SQL.
+
+- **2026-12-26 · Repaso general, ronda 83.** Imágenes subidas desde Safari: su `toBlob`/`toDataURL` no sabe hacer WebP y daba un PNG
+  sin comprimir. Ahora `formatoGuardado` (`domain/imagenes.ts`) elige JPEG, o PNG si la imagen tiene huecos transparentes
+  (`ui/interaccion.tsx`). Retroceso quita la selección de la Biblioteca (la tecla «Supr» del Mac). Tres frases con el singular mal.
+  Probado imitando en Chromium lo que hace Safari; en un Safari de verdad, no. Las imágenes ya subidas no cambian. Sin SQL.
+
+### 2026-12-26 · Objetos mágicos: 6 fallos de la revisión de reglas
+- `pasivasObjeto.ts`: `nombreOriginal` reconoce los «sobre base» por su `forma` (antes/después + arma o armadura de la lista `BASES`): «Berserker Battleaxe» → `berserker axe`. Lo usan `de`, `pideSoloEsta` y `vaSinCompetencia`. Sin campo nuevo: vale con los objetos de antes.
+- `requisitoSintonia.ts` (nuevo): lee «Requires attunement by…» de la descripción; `alternarSintonia` bloquea con motivo si no cumple clase, lanzador, raza o Belt of Dwarvenkind. Alineamiento, gremios, marcas… no bloquean (la ficha no los sabe). Magic Item Savant (artífice 14) y Use Magic Device (pícaro 2014) se lo saltan.
+- `hoja.ts`: `escudos` (los de la mano, también sin sintonizar) y `caDistancia` (Arrow-Catching Shield). `Actor.caDistancia` y `caPorAlcance` (apuntar.ts) para los ataques a distancia de criaturas (`ataqueCriatura.ts`, `desviar.ts`). El ataque de un PJ contra otro PJ (`contraCa`) no sabe si es a distancia: no lo suma.
+- `tiendas.ts`: `precioVentaPc` usa el precio por rareza si falta (pociones, pergaminos y lo mágico).
+- Ranura nueva `brazales` (DMG 2014, «one pair of bracers»): `ranuraDe` y `migrar` (`brazalesAparte`, sin subir `VERSION_MODELO`) pasan a ella lo que lleva «guantes» y se llama bracers/bracelet. El importador ya la pone; el compendio se regenerará en otro momento (no hay `fuentes/5etools` aquí).
+- Prueba: `objetosMagicosArreglos.test.ts`. Rama `cofre/objetos-magicos`.
+
+### 2026-12-27 · Ronda 82: toda la carpeta e2e y tiendas con servicios
+
+- `e2e/` entera pasada sobre `main` (50 pruebas). Tres de `mesa-fichas` estaban anticuadas, no la web: las criaturas llegan al mapa con el nombre
+  escondido, el cajón sigue abierto al volver de una pantalla del Máster y el motivo de una tirada suelta ya no lleva «otra» delante.
+- Escaparate: con cuatro servicios o más van en columnas; en una sola, los objetos a la venta quedaban fuera de la vista.
+- Mirado sin fallos: fichas de nivel 20 con 70 conjuros, la Mesa con 30 escenas y 50 criaturas (escritorio y tableta), partidas guardadas a las que les
+  falta un campo, y lo que tarda cada pantalla con 450 objetos.
+- Sin hacer: `primerNombre` llama «Doña» a «Doña Escolástica». Las bolsas privadas guardan ese nombre, así que cambiarlo pide una migración.
+
+### 2026-12-27 · Ronda 81: grupos grandes y nombres largos
+
+- Mirado el Cofre con ocho personajes, nombres de 40 letras, 140 objetos de más y monedas de seis cifras. Estadísticas: con siete o más, `main` lleva
+  `multitud` (barras y tablas más juntas; antes se pisaban y se salían). Despensa: la lista de hambre se desplaza; los últimos quedaban fuera del
+  lienzo, sin forma de llegar. «¿Quién eres?» parte los nombres largos.
+- El aviso de cofres a la vista se esconde con cualquier ventana abierta (`body:has(.velo)`), no solo con una tienda.
+- Ficha, inventario, escenas y turnos con unas 8.000 acciones al azar (guion temporal): sin fallos al repetir, deshacer o recargar.
+
+### 2026-12-27 · Ronda 80: deshacer con más gente jugando
+
+- `motivoCambiado` (`deshacer.ts`) solo miraba si había cambiado lo mismo que se deshace. Si entretanto se tocaba otra cosa, deshacer podía dejar dos
+  armas en la misma ranura, un arma a dos manos con secundaria, cuatro sintonías, o marcas, piezas y cordeles sin su mapa, tablero o pieza.
+  Ahora `motivoSinSitio` y `motivoColgado` lo paran con su motivo. Vale para la barra y para el reductor, porque los dos pasan por ahí. Sin SQL.
+- Encontrado deshaciendo al azar y fuera de orden en el inventario, el Atlas, la Investigación, los conocidos, los documentos y los cofres (guion temporal).
+
+### 2026-12-27 · Ronda 79: tiendas y ficha con acciones al azar
+
+- `azarTiendas.test.ts`: compras, tratos, trueques con ayudas, servicios y reposición al azar. El dinero, las existencias y los objetos cuadran; repetir,
+  deshacer y pasar por tablas da lo mismo. De paso, `responder-trato` ya no acepta poner precio a una llamada a la trastienda ni a una ayuda.
+- Ficha al azar (PV, espacios, efectos, descansos, reloj, peticiones; guion temporal): un fallo. Con el máximo rebajado, `cambiarPv` restaba de los PV
+  guardados (52) y no de los que se ven (26): los primeros 26 de daño no hacían nada. Ahora resta de los que se ven. Los guardados se siguen
+  conservando si nadie te pega, para no perderlos al quitarte un objeto un momento. `actorDe` y el descanso enseñan ya los mismos. Sin SQL.
+
+### 2026-12-27 · Ronda 78: rehacer y bajar niveles con dos clases
+
+Medido: unos 680 personajes de nivel 11 con dos clases al azar en las dos ediciones; cada nivel rehecho con lo mismo sale igual, y bajar
+hasta el 1 no deja nada. Un fallo, de la ronda 77: a quien tenía guardado el truco del arquero arcano o de la Senda del gigante como nota, rehacer
+un nivel anterior al 3 le pedía el conjuro y se paraba. `conTrucoDeNota` (`conjurosRasgo.ts`) lo lee como conjuro elegido. Sin SQL.
+
+### 2026-12-27 · Ronda 77: personajes creados al azar
+
+Medido: 614 personajes rellenados al azar en el asistente (todas las razas, trasfondos y dotes de las dos ediciones, niveles 1 a 5),
+y los rasgos de las 194 subclases con y sin niveles de otra clase. Lo que salió:
+- `opcionDeMas` (`decisiones.ts`, antes `habilidadRepetida`): mira lo que da la opción (`OpcionClase.modificadores`), no su frase.
+  Bloquea la habilidad ya elegida en otro menú del nivel (Blessings of Knowledge), el Experto sin competencia o ya tenido (Scholar,
+  Deft Explorer), la herramienta, el terreno y el enemigo repetidos, y en «si ya la tenías» (Royal Envoy, Arcane Archer Lore de 2024) deja solo
+  lo que toca. `faltaEnNivel` lo comprueba también al volver atrás. Lo guardado de antes no se toca.
+- Trucos de Arcane Archer Lore (2014 y 2024) y Giant Power: de nota a conjuro de verdad (`conjurosRasgo.ts`, filtro `de`). Quien ya
+  lo eligió conserva su nota y lo añade desde el compendio.
+- `pendientes` avisa si un conjuro elegido ya lo da la subclase, y el aviso de conjuro repetido dice cuál es.
+A mano: el arquero arcano de 2024 que ya tenía Arcanos **y** Naturaleza elige una de las dos habilidades; la otra se añade en la ficha. Sin SQL.
+
+- **2026-12-25 · Repaso general, ronda 76** (rama `claude/project-thread-q8ut4l`, sin SQL). Conjuros en multiclase, en 2014 y 2024.
+  - `carDeClase.ts` (nuevo): con qué característica lanza cada clase y cada conjuro. De qué clase es lo dicen los niveles guardados y su
+    `origen`; no se guarda nada. `hoja.conjurosPorCar` lleva la CD y el ataque de cada una, y `bonosDeHoja` los usa.
+  - Conjuros apuntados a mano o de antes de guardar los niveles: `conCarDeLista` (al abrir la ficha) apunta la de la única clase que lo
+    tiene en su lista. Si pueden ser de dos, se quedan con la de la ficha; al elegirlos en «Elegir conjuros» van con la clase de la pestaña.
+  - Preparados: cada clase con su modificador (`modDeClase`). Una `caracteristicaConjuros` puesta a mano sigue mandando.
+  - Los conjuros de raza y de dote cuentan ya lo que suman objetos y efectos a la CD y al ataque. Ojo: las varas «of your warlock spells»
+    suman a todos los conjuros, no solo a los de su clase (como antes).
+- **2026-12-25 · Repaso general, ronda 75** (rama `claude/project-thread-q8ut4l`, sin SQL). Personajes con dos o tres clases, al azar.
+  - `vaAparte` (`conjuros.ts`): el conjuro que da la raza, una dote o un rasgo sin espacios (una vez al día o solo ritual) no cuenta como ya
+    aprendido. Antes tapaba el de la subclase (81 combinaciones de raza y subclase de 2014) y no dejaba aprenderlo con la clase, ni en la
+    ficha ni al subir. Un personaje guardado recibe el de su subclase al abrirse.
+  - 299 personajes multiclase subidos, bajados y rehechos (unos 4200 niveles), sin atascos.
+- **2026-12-25 · Repaso general, ronda 74** (rama `claude/project-thread-q8ut4l`, sin SQL). Buscando fallos con acciones al azar.
+  - `azar.test.ts` (nuevo, semilla fija): inventario, monedas, vida y descansos; nada se pierde ni se duplica, repetir da lo mismo, las
+    tablas guardan lo mismo y deshacer lo deja igual. Aparte, sin quedarse en el repositorio: tiendas, trueques, Atlas, investigación, conocidos y cofres, sin fallos.
+  - Las 194 subclases con elecciones, del 1 al 20 y bajando cada nivel: ninguna se atasca. Arreglado en `rehacerNivel.ts` y `conjurosGratis.ts`
+    (`sinGratisDe`): Magic Initiate dos veces, lanzamientos gratis de un rasgo que se pierde y el Raise Dead de Refined Reanimation.
+  - `prepararDescanso`: los PV del aviso salen de la ficha después de descansar (el largo puede dejar la saciedad a 0, que parte los PV).
+  - Criaturas: las 1343 cotejadas con 5etools (vida, CA, velocidad, sentidos, salvaciones, competencias), sin diferencias. Ojo: regenerarlas hoy
+    perdería el daño de Homunculus Servant, Steel Defender (EFA) y Reanimated Companion (RHW), y añadiría un Cat Skeleton: el importador va por detrás de los JSON.
+- **2026-12-27, ronda 73 del repaso: equipo inicial, conjuros y razas contra 5etools.** Sin SQL. Regenerado el compendio entero en una carpeta aparte y
+  comparado con el del repositorio: solo faltaban las herramientas que eligen los enanos de 2014, el humano de la Marca de Creación y el sátiro. El
+  monje de 2024 no elegía herramienta ni instrumento (`artesanoOInstrumento` en `equipoInicial.ts`). El equipo del artífice de 2024, cotejado: está
+  bien. Etherealness, Geas, Gate Seal e Immovable Object con un espacio mayor, en `espacioMayor.ts`.
+  A mano: Dueling Ground (2024) con más participantes y la CD y el peso de Immovable Object, que siguen en el texto.
+
 - **2026-12-27, ronda 72 del repaso: razas, trasfondos y equipo contra su texto.** Sin SQL. Los trasfondos de Ravenloft con «A Dark Gift feat of
   your choice» no daban ninguna dote: ahora se elige (`dotesDeTrasfondo` en `creador.ts`; la elegida, en `Borrador.doteOrigen.doteId`). Los Dark
   Gifts tienen su propio tipo, «Don oscuro»; antes salían como dracomarcas. Genie Touched no traía su dote en 5etools: se lee del texto. Las

@@ -44,13 +44,14 @@ describe('condiciones de los conjuros al fallar la salvación', () => {
     expect(actorDe(sin, 'torpe')!.condiciones).not.toContain('Paralizado');
   });
 
-  it('al superar la salvación del final de su turno se libra de todo lo del conjuro (Risa horrible: Derribado e Incapacitado)', () => {
+  it('al superar la salvación del final de su turno se libra de lo del conjuro (Risa horrible 2014: deja de estar incapacitado, sigue derribado)', () => {
     const { e, mago } = mesa();
     const { estado } = lanzar(e, mago, rasgo("Tasha's Hideous Laughter"));
     expect(actorDe(estado, 'torpe')!.condiciones).toEqual(expect.arrayContaining(['Derribado', 'Incapacitado']));
     const libre = aplicarSalvacionCondicion(estado, 'torpe', `efecto:${actorDe(estado, 'torpe')!.efectos[0].id}`, true, undefined);
     const orco = actorDe(libre, 'torpe')!;
-    expect(orco.condiciones).toEqual([]);
+    // [2014] «fall prone … unable to stand up for the duration»: al acabar se levanta con su movimiento
+    expect(orco.condiciones).toEqual(['Derribado']);
     expect(orco.efectos.some((x) => x.nombre.includes('Hideous'))).toBe(false);
   });
 

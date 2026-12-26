@@ -54,6 +54,25 @@ describe('Con un espacio mayor', () => {
     expect(con(5).efectos.some((x) => x.efecto.concentracion)).toBe(false);
   });
 
+  it.each(['2014', '2024'] as const)('Geas (%s): 30 días, un año a nivel 7 y sin fin a nivel 9', (ed) => {
+    const m = mesa('Geas', ed), dura = (nivel: number) => {
+      const y = m.lanzar(nivel, { criaturas: ['a'] });
+      return JSON.stringify(y).match(/"duracion":\{[^}]*\}/)?.[0];
+    };
+    expect(dura(5)).toContain('2592000');
+    expect(dura(7)).toContain(String(365 * 86400));
+    expect(dura(9)).toContain('indefinida');
+  });
+
+  it.each(['2014', '2024'] as const)('Etherealness (%s): solo tú a nivel 7; tres a nivel 8 y seis a nivel 9', (ed) => {
+    const m = mesa('Etherealness', ed), ids = m.e.personajes.map((x) => x.id);
+    expect(m.vista(8).maximo).toBe(3);
+    expect(m.vista(9).maximo).toBe(6);
+    const pj = (nivel: number, objetivos: string[]) => m.lanzar(nivel, { objetivos }).efectos.map((x) => (x as unknown as { personajeId: string }).personajeId);
+    expect(pj(7, [])).toEqual([ids[0]]);
+    expect(pj(8, ids.slice(0, 3))).toHaveLength(3);
+  });
+
   it('los nombres de las tablas están en el compendio', async () => {
     const texto = (await import('node:fs')).readFileSync('src/domain/espacioMayor.ts', 'utf8');
     const claves = [...texto.matchAll(/^ {2}(?:'([^']+)'|"([^"]+)"|([a-z]+)): (?:\{|igual)/gm)].map((m) => m[1] ?? m[2] ?? m[3]);

@@ -26,6 +26,8 @@ export interface Deja {
   dura?: Dura;
   /** Las condiciones se quedan puestas y ya: caer derribado no acaba con el conjuro. */
   suelta?: true;
+  /** De `condiciones`, las que se quedan al acabar el conjuro (Tasha 2014: sigue derribado y se levanta con su movimiento). */
+  sueltas?: string[];
   mods?: Modificador[];
   contra?: ContraMarcado;
   /** Repite la salvación; `car`, si es otra que la del conjuro. */
@@ -501,14 +503,19 @@ const TABLA: Record<string, Entrada> = {
   'fractured awareness': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS, DESV_SALV], repite: FIN }, queda: null },
   friends: { 2024: { falla: hechizado({ alDano: 'acaba' }), queda: 'Acaba si atacas o haces daño a alguien; al acabar sabe que le has hechizado' } },
   frostbite: { falla: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'fin-suyo' }, queda: null },
-  geas: { falla: hechizado({ dura: 30 * 86400, nota: '5d10 psíquico, una vez al día, si hace lo contrario de lo que le has ordenado' }), queda: null },
+  geas: { falla: hechizado({ nota: '5d10 psíquico, una vez al día, si hace lo contrario de lo que le has ordenado' }), queda: null },
   'grasping vine': { 2014: { empuje: { pies: 20, atraer: true }, queda: null }, 2024: { impacta: [{ ...cond('Agarrado'), escape: true }] } },
   'grave ground': { dificil: 'enemigos', falla: { dura: 'fin-suyo', nota: 'Resta 1d6 a su daño' }, queda: 'Resta tú el 1d6 a su daño' },
   'guiding bolt': { impacta: [{ contra: { ventaja: true, deTodos: true, unaVez: true }, dura: 'fin-tuyo', nota: 'El siguiente ataque contra él tiene ventaja' }], queda: null },
   gust: { empuje: { pies: 5 }, queda: null },
   'gust of wind': { empuje: { pies: 15 }, queda: 'Acercarse a ti dentro de la línea cuesta el doble' },
   'heat metal': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS], dura: 'inicio-tuyo', nota: 'Si no puede soltarlo, desventaja; si puede, lo suelta' }, queda: null },
-  "tasha's hideous laughter": { falla: { condiciones: ['Derribado', 'Incapacitado'], repite: FIN, alDano: 'salva' }, queda: null },
+  // [5e] «advantage on the saving throw if it's triggered by damage» (2014 y 2024). 2014: «fall prone … unable to stand up for
+  // the duration»: al acabar sigue en el suelo; 2024: «can't end the Prone condition on itself» mientras dura, y se va con él
+  "tasha's hideous laughter": {
+    2014: { falla: { condiciones: ['Derribado', 'Incapacitado'], sueltas: ['Derribado'], repite: { cuando: 'fin', ventajaAlDano: true }, alDano: 'salva', nota: 'No puede levantarse mientras dure; al acabar sigue derribado' }, queda: null },
+    2024: { falla: { condiciones: ['Derribado', 'Incapacitado'], repite: { cuando: 'fin', ventajaAlDano: true }, alDano: 'salva' }, queda: null },
+  },
   'hold monster': { falla: { condiciones: ['Paralizado'], repite: FIN }, queda: null },
   'hold person': { falla: { condiciones: ['Paralizado'], repite: FIN }, queda: null },
   'hunger of hadar': { 2014: HADAR(() => 2), 2024: HADAR((nv) => nv - 1) },
@@ -787,9 +794,14 @@ export function consecuenciaDe(d: Deja, z: LanzadoCon, id: string): Consecuencia
     ...(d.contra ? { contra: d.contra } : {}), ...(d.porTurno ? { porTurno: d.porTurno } : {}), ...(repite ? { salvacion: repite, ...(repite.cuando === 'lanzador' && z.turno !== undefined ? { salvadaEn: z.turno } : {}) } : {}), ...(d.fuera ? { fuera: true as const } : {}), ...(zafar ? { zafar } : {}), ...(d.alDano ? { alDano: d.alDano } : {}), ...(d.acabaAl ? { acabaAl: d.acabaAl } : {}),
   } : null;
   const ligada = !!efecto && !d.suelta;
+  // Las que se quedan al acabar van aparte, sin su lanzamiento
+  const sueltas = ligada ? cs.filter((c) => d.sueltas?.includes(c)) : [];
+  const ligadas = cs.filter((c) => !sueltas.includes(c));
+  const masSueltas: Consecuencia[] = sueltas.length ? [{ condiciones: { anadir: sueltas, detalle: { origen: z.lanzadorId, fuente: z.nombre, desde: 0 } } }] : [];
   return {
     ...(efecto ? { efectos: [efecto] } : {}),
-    ...(cs.length ? { condiciones: { anadir: cs, detalle: { origen: z.lanzadorId, fuente: z.nombre, desde: 0, ...(ligada ? { lanzamientoId: z.lanzamientoId } : {}),
+    ...(masSueltas.length ? { mas: masSueltas } : {}),
+    ...(ligadas.length ? { condiciones: { anadir: ligadas, detalle: { origen: z.lanzadorId, fuente: z.nombre, desde: 0, ...(ligada ? { lanzamientoId: z.lanzamientoId } : {}),
       ...(d.zafar && (d.zafarCd ?? z.cd) != null ? { zafar: { cd: (d.zafarCd ?? z.cd)!, pruebas: d.zafar } } : {}), ...(d.escape && z.cd != null ? { escapeCd: z.cd } : {}),
     } } } : {}),
     ...(d.rompe ? { rompe: true as const } : {}), ...(d.muere ? { muere: true as const } : {}), ...(d.agotamiento ? { agotamiento: d.agotamiento } : {}),

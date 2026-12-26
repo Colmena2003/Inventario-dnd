@@ -5,6 +5,7 @@
 //  · Desglose: de dónde sale cada número de un personaje y qué objeto aporta cada cosa.
 
 import { cuantos } from '../domain/texto';
+import { lanzaCon } from '../domain/carDeClase';
 import { visiblePara } from '../domain/contenedores';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from '../domain/catalogo';
@@ -37,6 +38,9 @@ import { Esquinas, fmt1, iniciales, Icono, ImagenObjeto } from './piezas';
 import { Imagen } from './Imagen';
 import { SinPersonajes } from './SinPersonajes';
 
+/** «+2 CA». */
+const conSignoCa = (n: number) => `${n >= 0 ? '+' : ''}${n} CA`;
+
 type Vista = 'resumen' | 'records' | 'quien' | 'equipo' | 'desglose';
 
 const VISTAS: { id: Vista; texto: string; icono: string; ayuda: string }[] = [
@@ -64,7 +68,7 @@ export function Estadisticas({ onInvitar }: { onInvitar?: () => void }) {
   }
   const verDesglose = (id: string) => { setElegido(id); setVista('desglose'); };
   return (
-    <main className="estadisticas">
+    <main className={`estadisticas ${hojas.length > 6 ? 'multitud' : ''}`}>
       <nav className="est-vistas" aria-label="Vistas de estadísticas">
         {VISTAS.map((v) => (
           <button key={v.id} type="button" className={`est-vista ${vista === v.id ? 'on' : ''}`} aria-pressed={vista === v.id} title={v.ayuda} onClick={() => setVista(v.id)}>
@@ -74,8 +78,8 @@ export function Estadisticas({ onInvitar }: { onInvitar?: () => void }) {
         {vista === 'desglose' && (
           <div className="est-quien" role="group" aria-label="Personaje">
             {hojas.map((x) => (
-              <button key={x.p.id} type="button" className={`chip ${x.p.id === h.p.id ? 'on' : ''}`} style={{ borderColor: x.p.id === h.p.id ? x.p.color : undefined }} aria-pressed={x.p.id === h.p.id} onClick={() => setElegido(x.p.id)}>
-                <span className="punto" style={{ background: x.p.color }} />{x.p.nombre}
+              <button key={x.p.id} type="button" className={`chip ${x.p.id === h.p.id ? 'on' : ''}`} style={{ borderColor: x.p.id === h.p.id ? x.p.color : undefined }} aria-pressed={x.p.id === h.p.id} title={x.p.nombre} onClick={() => setElegido(x.p.id)}>
+                <span className="punto" style={{ background: x.p.color }} />{primerNombre(x.p.nombre)}
               </button>
             ))}
             <ColorPersonaje key={h.p.id} p={h.p} />
@@ -192,7 +196,7 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
       <header>
         <span className="est-ini"><Imagen src={p.imagenUrl} alt="" siFalla={iniciales(p.nombre)} /></span>
         <span className="est-nombre"><b>{p.nombre}</b><span>{p.raza} · <ClasesConIcono p={p} tam={14} /></span></span>
-        <span className="est-ca" title={desglose(h.ca)}><span>CA</span><Num v={h.ca} titulo={desglose(h.ca)} /></span>
+        <span className="est-ca" title={desglose(h.ca)}><span>CA</span><Num v={h.ca} titulo={`${desglose(h.ca)}${h.caDistancia ? ` · ${conSignoCa(h.caDistancia.valor)} contra ataques a distancia (${h.caDistancia.origen})` : ''}`} /></span>
       </header>
       <div className="est-pv" title={desglose(h.pvMax)}>
         <span className="k">PV</span>
@@ -221,7 +225,7 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
         </div>
       ))}
       <div className="est-fila"><span>Iniciativa · Velocidad</span><span><Num v={h.iniciativa} signo /> · <b title={desglose(h.velocidad.caminar)} className={claseCambio(h.velocidad.caminar)}>{m(h.velocidad.caminar.total)} pies</b></span></div>
-      {h.conjuros && <div className="est-fila"><span>Conjuros · CD / ataque</span><span><Num v={h.conjuros.cd} /> / <Num v={h.conjuros.ataque} signo /></span></div>}
+      {lanzaCon(h).map((x, _, l) => <div key={x.car} className="est-fila"><span>{l.length > 1 ? `Conjuros de ${x.clases.join(' y ')}` : 'Conjuros'} · CD / ataque</span><span><Num v={x.cd} /> / <Num v={x.ataque} signo /></span></div>)}
       <div className="est-fila">
         <span>Estado</span>
         <span className="txt" style={{ color: h.saciedad.efectos.length || h.tramo.id !== 'normal' ? '#f0b07a' : undefined }}>
@@ -349,7 +353,7 @@ function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: Re
   return (
     <table className="est-tabla">
       <thead>
-        <tr><th />{hojas.map((h) => <th key={h.p.id} style={{ color: h.p.color }}>{primerNombre(h.p.nombre)}</th>)}</tr>
+        <tr><th />{hojas.map((h) => <th key={h.p.id} style={{ color: h.p.color }} title={h.p.nombre}>{primerNombre(h.p.nombre)}</th>)}</tr>
       </thead>
       <tbody>
         {filas.map((f) => {
@@ -449,7 +453,7 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
             const total = rarezas.reduce((s, x) => s + x.n, 0);
             return (
               <div key={d.id} className="eq-fila">
-                <span className="eq-quien"><span className="punto" style={{ background: d.color }} />{d.nombre}</span>
+                <span className="eq-quien" title={d.nombre}><span className="punto" style={{ background: d.color }} /><span>{d.nombre}</span></span>
                 <span className="cmp-pista grande"><span style={{ width: `${(v / maxValor) * 100}%`, background: d.color }} /></span>
                 <b className="eq-valor"><Dinero k="po" cantidad={Math.round(v)} /></b>
                 <span className="eq-rarezas" title={rarezas.map((x) => `${x.n} ${x.r}`).join(' · ')}>
@@ -562,6 +566,7 @@ function Detalle({ h }: { h: Hoja }) {
         <h3 className="sec">Defensa y movimiento</h3>
         <div className="est-fila"><span>CA</span><Num v={h.ca} /></div>
         <p className="desglose">{desglose(h.ca)}</p>
+        {h.caDistancia && <p className="desglose">{conSignoCa(h.caDistancia.valor)} contra ataques a distancia ({h.caDistancia.origen})</p>}
         <div className="est-fila"><span>PV máximos</span><Num v={h.pvMax} /></div>
         {MOVIMIENTOS.filter(([k]) => h.velocidad[k].total > 0).map(([k, n]) => (
           <div key={k} className="est-fila"><span>Velocidad · {n.toLowerCase()}</span><b className={claseCambio(h.velocidad[k])} title={desglose(h.velocidad[k])}>{m(h.velocidad[k].total)} pies</b></div>

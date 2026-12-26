@@ -11,6 +11,7 @@
 
 import { NOMBRE_HAB } from './catalogo';
 import { rasgoDeEntrada, type EleccionClase, type EntradaConjuro, type EntradaDote, type EntradaOpcion } from './compendio';
+import { vaAparte } from './conjuros';
 import { cumpleFiltro, rasgosDeConjuros, type ConConjuros, type FiltroConjuros } from './conjurosOtorgados';
 import { comoConConjuros, CONJUROS_RASGO, idConjurosRasgo } from './conjurosRasgo';
 import { conjuroPorNombre } from './conjurosSubclase';
@@ -295,7 +296,7 @@ export function faltaEnCambios(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p
   const falta: string[] = [];
   const posibles = cambiosDeNivel(cat, g, p);
   const grupos = new Set<string>();
-  const tiene = new Set((p?.habilidades ?? []).map((h) => h.compendioId));
+  const tiene = new Set((p?.habilidades ?? []).filter((h) => !vaAparte(h)).map((h) => h.compendioId));
   const entran = new Set(d.conjuros ?? []);
   for (const [id, e] of elegidos(d)) {
     const c = posibles.find((x) => x.id === id);

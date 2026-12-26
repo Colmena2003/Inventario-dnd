@@ -6,7 +6,7 @@ import { estadoInicial } from '../data/semilla';
 import { accionesActivas } from './accionesActivas';
 import { aplicarAccion, type Accion } from './acciones';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
-import { cargarCompendioCriaturas, type DatosLanzamiento, type EntradaCriatura } from './compendioCriaturas';
+import { cargarCompendioCriaturas, fichaInvocada, type DatosLanzamiento, type EntradaCriatura } from './compendioCriaturas';
 import { conReglaConjuro, reglaDeConjuro } from './efectosConjuro';
 import type { Edicion } from './ediciones';
 import { fichasDe } from './fichas';
@@ -154,5 +154,60 @@ describe('en la mesa', () => {
     expect(bonosDeHoja(hoja(e, e.personajes[0]), b)).toEqual({ ataque: Number(b.tiradas![0].formula.slice(4)) });
     expect(contraConjuro(pon(dru.x, dru.y + 1), 'dru', 'lobo', b).vent).toContain('Pack Tactics');
     expect(contraConjuro(pon(dru.x + 5, dru.y + 5), 'dru', 'lobo', b).vent).not.toContain('Pack Tactics');
+  });
+});
+
+describe('la iniciativa de lo que se trae', () => {
+  /** Los puestos de las invocadas, en el orden. */
+  const puestosDe = (e: Estado) => e.encuentro!.orden.filter((x) => e.instancias!.some((i) => i.id === x.id));
+
+  it('Conjurar animales 2014: tiran su iniciativa, una vez para todo el grupo', () => {
+    const e = vigia(lanzar('2014', 'Conjure Animals', 'Wolf', 3, 2));
+    const ps = puestosDe(e);
+    expect(ps).toHaveLength(4);
+    expect(new Set(ps.map((x) => x.iniciativa)).size).toBe(1);
+    expect(ps[0].detalle?.d20).toHaveLength(1);
+    // Con su DES para desempatar, no pegadas detrás de quien las trae
+    expect(ps.every((x) => Number.isInteger(x.desempate))).toBe(true);
+  });
+
+  it('Buscar familiar (2014 y 2024) tira la suya; Convocar bestia 2024 comparte la tuya', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const op = opcionesInvocacion('Find Familiar', ed, 1, lista)![0];
+      const fam = lista.find((y) => op.vale(y) && y.edicion === ed)!;
+      const [p] = puestosDe(vigia(lanzar(ed, 'Find Familiar', fam.ficha.nombre, 1)));
+      expect(p.detalle?.d20, ed).toHaveLength(1);
+      expect(Number.isInteger(p.desempate)).toBe(true);
+    }
+    const [b] = puestosDe(vigia(lanzar('2024', 'Summon Beast', 'Bestial Spirit (Land)', 4)));
+    expect(b).toMatchObject({ iniciativa: 15 });
+    expect(b.detalle).toBeUndefined();
+  });
+});
+
+describe('Animar objetos 2024', () => {
+  it('el golpe hace 2d12 + 3 + tu modificador (Enorme) y sube un dado por nivel; 1d4 los medianos, 2d6 los grandes', () => {
+    const golpe = (tam: string, nivel: number) => {
+      const x = lista.find((y) => y.clave === `animated object (${tam})|xphb`)!;
+      return fichaInvocada(x, { ...datos, nivel, mod: 4 }).habilidades.find((h) => h.nombre === 'Slam')!.ataque!.danos[0];
+    };
+    expect(golpe('huge', 5)).toMatchObject({ cantidad: 2, caras: 12, tipo: 'fuerza', bono: 7 });
+    expect(golpe('huge', 7)).toMatchObject({ cantidad: 4, caras: 12, bono: 7 });
+    expect(golpe('large', 6)).toMatchObject({ cantidad: 3, caras: 6, bono: 7 });
+    expect(golpe('medium or smaller', 5)).toMatchObject({ cantidad: 1, caras: 4, bono: 7 });
+    expect(golpe('medium or smaller', 9)).toMatchObject({ cantidad: 5, caras: 4 });
+  });
+});
+
+describe('Animar muertos y Crear muertos vivientes: el control dura 24 horas', () => {
+  it.each([['2014', 'Animate Dead', 'Zombie', 3], ['2024', 'Animate Dead', 'Skeleton', 3], ['2014', 'Create Undead', 'Ghoul', 6], ['2024', 'Create Undead', 'Ghoul', 6]] as const)('%s %s: a las 24 h deja de obedecer y se vuelve hostil', (ed, nombre, criatura, nivel) => {
+    const e = vigia(lanzar(ed, nombre, criatura, nivel));
+    expect(e.personajes[0].efectos!.find((x) => x.invoca)?.duracion).toEqual({ tipo: 'tiempo', segundos: 24 * 3600 });
+    const casi = vigia(aplicarAccion(e, { tipo: 'pasar-tiempo', segundos: 23 * 3600, id: 't1', fecha: 2000, quien: DM } as unknown as Accion), 2000);
+    expect(casi.instancias!.every((i) => i.invocada)).toBe(true);
+    const r = vigia(aplicarAccion(casi, { tipo: 'pasar-tiempo', segundos: 3600, id: 't2', fecha: 3000, quien: DM } as unknown as Accion), 3000);
+    expect(r.instancias!.length).toBeGreaterThan(0);
+    expect(r.instancias!.every((i) => !i.invocada)).toBe(true);
+    expect(r.bestiario![0].actitud).toBe('agresiva');
   });
 });

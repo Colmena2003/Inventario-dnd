@@ -37,7 +37,9 @@ export type TipoObjeto =
   | 'mision' | 'varios';
 
 export type TipoRanura =
-  | 'cabeza' | 'capa' | 'armadura' | 'guantes' | 'botas' | 'amuleto' | 'anillo' | 'cuerpoACuerpo' | 'distancia';
+  | 'cabeza' | 'capa' | 'armadura' | 'guantes' | 'botas' | 'amuleto' | 'anillo' | 'cuerpoACuerpo' | 'distancia'
+  /** Brazales y pulseras, aparte de los guantes (DMG 2014, «Multiple Items of the Same Kind»: «one pair of bracers»). */
+  | 'brazales';
 
 /** De quién es un objeto: de un personaje, del alijo o de nadie (en el suelo, en una casilla de una escena: cosasMapa.ts). */
 export type Propietario = { tipo: 'personaje'; id: string } | { tipo: 'alijo' } | { tipo: 'suelo'; escenaId: string; x: number; y: number };
@@ -193,6 +195,8 @@ export interface InvocaDe {
   hostil?: true;
   /** Ataca a todos desde que llega (Summon Lesser Demons): la lleva el Máster. */
   enemiga?: true;
+  /** [5e] Tiran su propia iniciativa (las de un grupo, una vez para todas): «Roll initiative for the summoned creatures as a group». Sin él, comparten la de quien las trae y van detrás. */
+  iniciativaPropia?: true;
   /** Ya han salido al mapa: no vuelven a salir aunque caigan. */
   puesta?: true;
   /** Adónde pide moverlas quien las trajo, por instancia. */
@@ -272,6 +276,8 @@ export interface SalvacionRepetida {
   dano?: { formula: string; tipo?: string };
   /** Al fallar gana un nivel de agotamiento (Visión de eones). */
   agotamiento?: true;
+  /** La que le toca por recibir daño se tira con ventaja (Tasha's Hideous Laughter). */
+  ventajaAlDano?: true;
   /** Cuántas tiene que superar o fallar para que se decida (Carne a piedra: 3 y 3); sin él, una superada basta y no deja de repetirse. */
   hacen?: { exitos: number; fallos: number; /** Lo que le queda al llegar a los fallos. */ alFallar?: string[]; /** Al llegar a los fallos deja lo que tenía y se va a otro plano (Prismatic Spray: violeta). */ fuera?: true; exitosVan?: number; fallosVan?: number };
 }
@@ -535,7 +541,7 @@ export interface DatosConjuro {
   /** Una criatura solo lo lanza con esa acción de su ficha («The dragon casts Fear», una legendaria): no sale entre sus conjuros. */
   soloAccion?: true;
   /** Es algo que deja hacer un conjuro ya lanzado (accionesActivas.ts): el efecto del que sale, su regla y su nivel. */
-  repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true; /** Lo que cuesta mandarle (companeros.ts). */ orden?: OrdenCompanero; /** Se queda en la barra aunque se gasten sus usos: vuelven con un descanso. */ fijo?: true };
+  repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true; /** Lo que cuesta mandarle (companeros.ts). */ orden?: OrdenCompanero; /** Se queda en la barra aunque se gasten sus usos: vuelven con un descanso. */ fijo?: true; /** Pasa la marca del conjuro a otro (Hunter's Mark, Hex). */ mueveMarca?: true };
   /**
    * Solo en los innatos: cada uso de más lo lanza un nivel más alto, hasta estos usos de una vez (las cargas de una
    * Wand of Fireballs: 1 carga, nivel 3; 2 cargas, nivel 4…).
@@ -980,8 +986,8 @@ export type ObjetivoMod =
   | `car:${Caracteristica}`
   | 'ca' | 'caBase' | 'iniciativa' | 'competencia' | 'pvMax' | 'pvNivel' | 'carga'
   | 'ataque' | 'ataque:cac' | 'ataque:dist' | 'ataque:conjuro'
-  // Solo cuerpo a cuerpo con Fuerza (Ataque temerario)
-  | 'ataque:cac:fue'
+  // Solo cuerpo a cuerpo con Fuerza (Ataque temerario de 2014); con Fuerza, también lanzando (el de 2024)
+  | 'ataque:cac:fue' | 'ataque:fue'
   // Solo el golpe desarmado (Wraps of Unarmed Power)
   | 'ataque:desarmado' | 'dano:desarmado'
   | 'dano' | 'dano:cac' | 'dano:dist' | 'danoExtra' | 'critico'
@@ -991,6 +997,8 @@ export type ObjetivoMod =
   | 'salv:todas' | `salv:${Caracteristica}`
   // [5e] Las salvaciones de muerte (la ventaja de Durable o Faro de esperanza va con `aplicaA: ['salv:muerte']`)
   | 'salv:muerte'
+  // [5e] Solo la salvación de CON para mantener la concentración (War Caster, Eldritch Mind)
+  | 'salv:concentracion'
   | 'pruebas:todas' | `prueba:${Caracteristica}` | `hab:${Habilidad}`
   | 'pasiva:percepcion' | 'pasiva:investigacion' | 'pasiva:perspicacia'
   | `vel:${Movimiento5e}`

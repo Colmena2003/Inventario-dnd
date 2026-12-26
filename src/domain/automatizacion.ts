@@ -16,6 +16,7 @@ import { fijarGuarda, pvGuarda } from './guardas';
 import { hoja } from './hoja';
 import { concentracionFirme, noCaeCon, noCaeDeEfecto, PROTECTORES, PROTECTORES_USADO } from './pasivasNivel';
 import { cambiarPv } from './personajes';
+import { suerteMediano } from './pasivasClase';
 import { conArmaduraPesada, FURIA, primerNombre } from './reglas';
 import type { Estado, Instancia, Personaje } from './tipos';
 import { aplicarEfecto, concentracionDe, quitarEfecto, terminarConcentracion } from './uso';
@@ -218,9 +219,11 @@ export function prepararSalvacionMuerte(e: Estado, id: string, generar?: (caras:
   const desv = cond.desvSalv.length > 0;
   const modo = combinarModos(desv ? 'desventaja' : undefined, modoDeValor(bonos));
   const { seleccion, modificador } = conDadosDe({ d20: modo ? 2 : 1 }, bonos);
+  // Suerte del mediano: [2014] «When you roll a 1 on … saving throw, you can reroll»; [2024] «on the d20 of a D20 Test»
+  const suerte = suerteMediano(p);
   const tirada = crearTirada({
     quien: p.id, nombre: quien, estilo: estiloDe(p), seleccion, modificador: bonos.total + modificador - (cond.penD20 ?? 0),
-    motivo: 'Salvación de muerte', ...(modo ? { modo } : {}),
+    motivo: 'Salvación de muerte', ...(modo ? { modo } : {}), ...(suerte ? { ajusteDados: { ...suerte, caras: 20 } } : {}),
   }, generar);
 
   const natural = criticoDe(tirada);

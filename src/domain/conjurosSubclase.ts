@@ -13,6 +13,7 @@ import { rasgoDeEntrada, type EntradaClase, type EntradaConjuro, type SubclaseCo
 import type { Edicion } from './ediciones';
 import { comoPagado, CONJUROS_CONOCIDOS, CONJUROS_PAGADOS, nivelDePagado, origenPagado, type ConjuroPagado } from './conjurosPagados';
 import { CONJUROS_GRATIS, conMaximo, origenGratis, usosGratisDe } from './conjurosGratis';
+import { vaAparte } from './conjuros';
 import { claseDelCompendio } from './subclases';
 import { conVariante, EXPLORADOR_2014 } from './variantesTasha';
 import type { Caracteristica, FuenteConjuro, HabilidadPj, Personaje } from './tipos';
@@ -353,9 +354,9 @@ export function conConjurosDeSubclase(cat: { edicion: Edicion; clases: EntradaCl
       continue;
     }
     if (cambiados.has(x.id)) continue;
-    const i = habilidades.findIndex((h) => esDeConjuro(h) && !h.origen?.includes(':gratis:') && entradaDe(cat.conjuros, h)?.id === x.id);
+    const i = habilidades.findIndex((h) => esDeConjuro(h) && (h.origen === origen || !vaAparte(h)) && !h.origen?.includes(':gratis:') && entradaDe(cat.conjuros, h)?.id === x.id);
     const h = i >= 0 ? habilidades[i] : undefined;
-    // Ya lo da otra cosa (la raza, una dote, otra clase): se queda como está
+    // Ya lo da otra cosa (la raza, una dote, otra clase) y se lanza con espacios: se queda como está
     if (h?.origen && h.origen !== origen) continue;
     const usos = gratis && x.conjuro.nivel > 0
       ? { usosMax: gratis.usos, usos: conMaximo(h, gratis.usos), recarga: gratis.descanso === 'corto' ? 'Descanso corto' : 'Descanso largo', usosGratis: true }

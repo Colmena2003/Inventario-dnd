@@ -20,6 +20,7 @@ import { condicionesDe, inmuneAlSueno, ventajaContraCondicion, ventajaContraConj
 import { absorbe, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor, rasgosDe, tipoDano } from './actor';
 import { evitaMitad } from './rasgosCriatura';
 import { ABREV_CAR } from './catalogo';
+import { carDeConjuro } from './carDeClase';
 import { textoEnPies } from './distancias';
 import { apuntarArma, bonoCobertura, contraObjetivo, fuentesApunte, modoConMapa, textoContra, type Contra } from './apuntar';
 import { fuentesDeValor, tiradaDeValor } from './ataques';
@@ -58,7 +59,7 @@ import { alcanceDe } from './alcances';
 import { objetivosDeRasgo } from './mejorasDeRasgo';
 import { salvacionRepetida } from './condicionesConjuro';
 import { accionesDe, montarAcciones } from './accionesActivas';
-import { botonesInvocada, invocadaDe, traeCriaturas } from './invocaciones';
+import { botonesInvocada, controlInstantaneo, invocadaDe, traeCriaturas } from './invocaciones';
 import { nivelEfectivo, subeNivel } from './nivelEfectivo';
 import { acabarConjuroEn, conjurosSobre, maldicionesDe, noGastaSiFalla, pruebaDeConjuro } from './disipar';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon, type GolpeArea, type Rayo, type ReglaConjuro } from './efectosConjuro';
@@ -196,9 +197,9 @@ const pvMaxDe = (ef: Pick<EfectoTemporal, 'modificadores'> | undefined) => (ef?.
 
 /**
  * Ataque, CD y modificador de conjuros de una hoja. Con un conjuro que tiene su propia característica (los de raza o
- * de dote: el yuan-ti lanza con INT, SAB o CAR aunque sea guerrero), se calculan con ella.
+ * de dote: el yuan-ti lanza con INT, SAB o CAR aunque sea guerrero; con varias clases, la de la suya), se calculan con ella.
  */
-export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'> & Partial<Pick<HabilidadPj, 'tiradas' | 'salvacion'>>): BonosConjuro {
+export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'> & Partial<Pick<HabilidadPj, 'id' | 'origen' | 'tiradas' | 'salvacion'>>): BonosConjuro {
   // El ataque de una criatura invocada lleva sus propios números: ni el Agotamiento ni la suerte de quien la trajo le tocan
   if (conjuro?.conjuro?.repite?.desde) {
     const n = conjuro.tiradas?.find((t) => t.tipo === 'ataque')?.formula.match(/[+−-]\d+$/)?.[0];
@@ -210,10 +211,12 @@ export function bonosDeHoja(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro
   return suerte && r.valorAtaque ? { ...r, valorAtaque: conAjusteD20(r.valorAtaque, suerte) } : r;
 }
 
-function bonosSinSuerte(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'>): BonosConjuro {
+function bonosSinSuerte(h: Hoja | null, conjuro?: Pick<HabilidadPj, 'conjuro'> & Partial<Pick<HabilidadPj, 'id' | 'origen'>>): BonosConjuro {
   const c = h?.conjuros;
-  const propia = conjuro?.conjuro?.caracteristica;
+  const propia = h && conjuro && carDeConjuro(h.p, conjuro);
   if (h && propia && propia !== c?.car) {
+    const suyos = h.conjurosPorCar?.[propia];
+    if (suyos) return { ataque: suyos.ataque.total, cd: suyos.cd.total, mod: h.mod[propia], valorAtaque: suyos.ataque };
     const prof = h.competencia.total;
     const mod = h.mod[propia];
     return { ataque: prof + mod, cd: 8 + prof + mod, mod, valorAtaque: sumar(valor(prof, 'Competencia'), ABREV_CAR[propia], mod) };
@@ -430,10 +433,10 @@ export type ResultadoLanzamiento = { ok: true; plan: PlanLanzamiento } | { ok: f
 export const areaApunta = (area: { forma: string } | undefined | null): boolean => !!area && area.forma !== 'radio' && area.forma !== 'emanacion';
 
 /** La regla de ese conjuro en la edición de quien lo lanza; la de los trucos con arma, con sus números (trucosArma.ts). */
-export function reglaAlLanzar(e: Estado, p: Personaje, h: Pick<HabilidadPj, 'nombre' | 'conjuro'>): ReglaConjuro | null {
+export function reglaAlLanzar(e: Estado, p: Personaje, h: Pick<HabilidadPj, 'nombre' | 'conjuro'> & Partial<Pick<HabilidadPj, 'id' | 'origen'>>): ReglaConjuro | null {
   const ed = edicionPj(e, p);
   if (!esTrucoDeArma(h.nombre, ed)) return reglaDeConjuro(h.nombre, ed);
-  const hj = hoja(e, p), car = h.conjuro?.caracteristica ?? hj.conjuros?.car;
+  const hj = hoja(e, p), car = carDeConjuro(p, h) ?? hj.conjuros?.car;
   return reglaTrucoArma(h.nombre, ed, { nivel: nivelTotal(p), mod: bonosDeHoja(hj, h).mod ?? 0, ...(car ? { car } : {}) });
 }
 
@@ -966,6 +969,21 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       anotarCambio(id, `Bajo ${h.nombre}`);
     }
   }
+  // [5e] Mover la marca (Hunter's Mark, Hex): la de quien ha caído pasa al nuevo, igual que estaba (la característica de Hex),
+  // y se sigue yendo con la concentración
+  if (activa?.mueveMarca && origen?.lanzamientoId) {
+    const viejas = [...e.personajes, ...(e.instancias ?? [])].flatMap((a) => (a.id === p.id ? [] : (a.efectos ?? []).filter((x) => x.lanzamientoId === origen.lanzamientoId).map((ef) => ({ a, ef }))));
+    const nuevo = [...elegidos, ...otros].find((id) => id !== p.id);
+    if (viejas.some(({ a }) => a.pvActual > 0)) return { ok: false, motivo: `${origen.nombre}: solo pasa a otro cuando quien la lleva cae a 0 PV` };
+    // Si la ficha del caído ya no está, la marca se rehace con lo que lleva quien se concentra
+    const { acciones: _a, ...conc } = origen;
+    const molde = viejas[0]?.ef ?? { ...conc, modificadores: [{ objetivo: 'nota' as const, texto: `Marcado con ${origen.nombre}` }] };
+    if (nuevo) {
+      plan.efectos.push({ personajeId: nuevo, efecto: { ...molde, id: `ef-${lanzamientoId}-${nuevo}` } });
+      plan.disipa = [...(plan.disipa ?? []), ...viejas.map(({ a, ef }) => ({ personajeId: a.id, efectoId: ef.id }))];
+      anotarCambio(nuevo, `Lleva ${origen.nombre}`);
+    }
+  }
   if (regla?.aparte) {
     const consecuencia = consecuenciaDe(regla.aparte.deja, { ...z, nombre: regla.aparte.nombre, lanzamientoId: `${lanzamientoId}-aparte` }, `ef-${lanzamientoId}-${p.id}-aparte`);
     (plan.consecuencias ??= []).push({ actorId: p.id, consecuencia });
@@ -1086,7 +1104,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       const contra = id ? contraConjuro(e, p.id, id, h) : null;
       const modo = contra ? modoConMapa(undefined, bonos.valorAtaque ? fuentesDeValor(bonos.valorAtaque, prepAtq.modo) : prepAtq.modo, ...fuentesApunte({ vent: contra.vent, motivos: contra.desv })) ?? undefined : prepAtq.modo;
       const { modo: _m, seleccion, ...restoAtq } = prepAtq;
-      const conD20 = seleccion.d20 ? { ...seleccion, d20: modo === 'ventaja' && precisionElfica(p, c.caracteristica ?? hj.conjuros?.car) ? 3 : modo ? 2 : 1 } : seleccion;
+      const conD20 = seleccion.d20 ? { ...seleccion, d20: modo === 'ventaja' && precisionElfica(p, carDeConjuro(p, h) ?? hj.conjuros?.car) ? 3 : modo ? 2 : 1 } : seleccion;
       plan.ataques.push({
         ...(id ? { objetivos: [id] } : {}), ...(id && regla ? dejaAtaque(id, i) : {}), ...(id && contra?.cobertura ? { cobertura: { [id]: contra.cobertura } } : {}),
         ...(contra && textoContra(contra) ? { nota: textoContra(contra) } : {}), ...(contra?.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(contra?.ayuda ? { ayuda: contra.ayuda } : {}),
@@ -1165,7 +1183,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     if (!suyo) {
       suyo = {
         personajeId: p.id,
-        efecto: { id: `ef-${lanzamientoId}-${p.id}`, nombre: h.nombre, modificadores: [], duracion: c.duracion ?? { tipo: 'indefinida' }, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono },
+        efecto: { id: `ef-${lanzamientoId}-${p.id}`, nombre: h.nombre, modificadores: [], duracion: c.duracion ?? controlInstantaneo(h.nombre) ?? { tipo: 'indefinida' }, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono },
       };
       plan.efectos.push(suyo);
     }

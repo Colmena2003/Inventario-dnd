@@ -2,7 +2,7 @@
 // sin entrar en la party. Una herramienta del Máster en la Mesa (ui/mesa/Mesa.tsx). Las cartas y la ficha usan los
 // estilos del bestiario, y los números salen de `criaturaDePersonaje`: lo mismo que se lleva al bestiario si el PNJ
 // acaba siendo un enemigo.
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { TIPOS_HABILIDAD } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
 import { copiaDe, conocidoDesdePnj, PARTES_POR_DEFECTO, PARTES_PNJ, sugerencias, type PartePnj } from '../domain/conocidos';
@@ -24,9 +24,10 @@ import { BloqueRegistro, EditorRegistro, type PersonaRegistro } from './registro
 import { preguntar } from './preguntar';
 import '../styles/pnj.css';
 import { ImagenRetrato, RetratoFicha } from './Imagen';
+import { ventanaDiferida } from './pantallaDiferida';
 
-const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
-const EditorFicha = lazy(() => import('./EditorPersonaje').then((m) => ({ default: m.Editor })));
+const Creador = ventanaDiferida('el creador', () => import('./creador/Creador').then((m) => m.Creador));
+const EditorFicha = ventanaDiferida('el editor de la ficha', () => import('./EditorPersonaje').then((m) => m.Editor));
 
 export const mensajePnj = (err: unknown) => {
   if (err && typeof err === 'object' && 'code' in err) {
@@ -164,7 +165,7 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
             <li key={x.id}>
               <button type="button" className="cr-carta pnj-carta" onClick={() => setVer(x.id)}>
                 <span className="cr-arte"><ImagenRetrato de={x} siFalla={<Icono d={UI.persona} />} /></span>
-                <span className="cr-nombre">{x.nombre}</span>
+                <span className="cr-nombre" title={x.nombre}>{x.nombre}</span>
                 <span className="cr-sub">{subtituloDe(x) || 'Sin ficha de juego'}</span>
                 {(x.region || x.faccion) && <span className="cr-sub rpnj-donde">{[x.region, x.faccion].filter(Boolean).join(' · ')}</span>}
               </button>

@@ -9948,7 +9948,10 @@
   "modificadores": [
    {
     "objetivo": "ventaja",
-    "texto": "salvaciones de CON para mantener la concentración"
+    "texto": "salvaciones de CON para mantener la concentración",
+    "aplicaA": [
+     "salv:concentracion"
+    ]
    },
    {
     "objetivo": "nota",
@@ -9971,7 +9974,10 @@
   "modificadores": [
    {
     "objetivo": "ventaja",
-    "texto": "salvaciones de CON para mantener la concentración"
+    "texto": "salvaciones de CON para mantener la concentración",
+    "aplicaA": [
+     "salv:concentracion"
+    ]
    },
    {
     "objetivo": "nota",

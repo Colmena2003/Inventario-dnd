@@ -34,7 +34,7 @@ export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
 
   // ── Invocaciones sobrenaturales ──
   "Devil's Sight": { modificadores: [{ objetivo: 'sentido:oscuridad', valor: 120, fijar: true }, nota('Ve con normalidad en la oscuridad mágica')] },
-  'Eldritch Mind': { modificadores: [vent('salvaciones de CON para mantener la concentración')] },
+  'Eldritch Mind': { modificadores: [ventEn('salvaciones de CON para mantener la concentración', ['salv:concentracion'])] },
   'Agonizing Blast@2014': { modificadores: [nota('Suma su CAR al daño de cada rayo de Eldritch Blast (automático al lanzarlo)')], mecanicas: [EXPLOSION_AGONIZANTE] },
   'Agonizing Blast@2024': { modificadores: [nota('Suma su CAR al daño del truco elegido (automático con Eldritch Blast)')], mecanicas: [EXPLOSION_AGONIZANTE], parcial: true },
   'Repelling Blast@2014': { modificadores: [nota('Al impactar con Eldritch Blast, la tarjeta del ataque enseña adónde lo empujaría (10 pies) y el Máster lo aplica')], mecanicas: [EXPLOSION_REPULSIVA] },

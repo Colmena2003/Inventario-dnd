@@ -9,7 +9,8 @@ import opciones from '../data/compendio/opciones.json';
 import { estadoInicial } from '../data/semilla';
 import type { EntradaCompendio } from './compendio';
 import { hoja } from './hoja';
-import { cambiarConstitucion, guardarPersonaje, pvActualAlGuardar, pvFijos } from './personajes';
+import { actorDe } from './actor';
+import { cambiarConstitucion, cambiarPv, guardarPersonaje, pvActualAlGuardar, pvFijos } from './personajes';
 import { catalogoDe, subirNivel } from './progresion';
 import { bajarNivel, nivelesGuardados, rehacerNivel } from './rehacerNivel';
 import { alAzar, idsPrueba as ids, subirHasta } from './subirPrueba';
@@ -100,4 +101,18 @@ it('los PV con el valor fijo [5e]: el dado entero en el nivel 1 y su mitad más 
   expect(pvFijos({ clases: [{ clase: 'Maga', nivel: 1 }, { clase: 'Bárbaro', nivel: 2 }], con: 10 })).toBe(6 + 2 * 7);
   // Sin una clase conocida no se sabe
   expect(pvFijos({ clases: [{ clase: 'Chef', nivel: 3 }], con: 10 })).toBeNull();
+});
+
+describe('con los PV máximos rebajados', () => {
+  // [2014] Agotamiento 4: «Hit point maximum halved». Los PV guardados se quedan por si vuelve el máximo, pero no hacen de colchón
+  it('el daño cuenta desde los PV que enseña la ficha, y curarse no pasa del máximo', () => {
+    const e0 = estadoInicial(), base: Personaje = { ...e0.personajes[0], edicion: '2014', habilidades: [], efectos: [], condiciones: [], forma: undefined, pvTemporales: undefined, saciedad: 5, pvMax: 40 };
+    const sano = { ...e0, personajes: [{ ...base, agotamiento: 0 }] }, max = hoja(sano, sano.personajes[0]).pvMax.total;
+    const e: Estado = { ...e0, personajes: [{ ...base, pvActual: max, agotamiento: 4 }] }, mitad = Math.floor(max / 2);
+    expect([hoja(e, e.personajes[0]).pvMax.total, actorDe(e, base.id)!.pvActual]).toEqual([mitad, mitad]);
+    const r = cambiarPv(e, base.id, -10);
+    expect([r.antes, r.despues, r.estado.personajes[0].pvActual]).toEqual([mitad, mitad - 10, mitad - 10]);
+    expect(cambiarPv(r.estado, base.id, 100).despues).toBe(mitad);
+    expect(cambiarPv(e, base.id, 5).despues).toBe(max);
+  });
 });

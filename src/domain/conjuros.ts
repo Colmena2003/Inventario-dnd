@@ -82,8 +82,8 @@ export function espaciosMax(p: Personaje, ed?: Edicion): number[] {
   if (p.espaciosMax?.some((n) => n > 0)) return p.espaciosMax.map((n) => Math.max(0, Math.floor(n || 0)));
   // Un único lanzador de un tercio usa su tabla propia; si comparte magia con otras clases, suman sus niveles entre tres
   const lanza = p.clases.filter((c) => { const t = tipoLanzador(p, c); return t && t !== 'pacto' && t !== 'propia'; });
-  if (lanza.length === 1 && tipoLanzador(p, lanza[0]) === 'tercio') return conPropios(p, TABLA_TERCIO[Math.min(20, lanza[0].nivel) - 1] ?? []);
-  const nivel = Math.min(20, nivelLanzador(p, edDe(p, ed)));
+  if (lanza.length === 1 && tipoLanzador(p, lanza[0]) === 'tercio') return conPropios(p, TABLA_TERCIO[Math.min(20, Math.floor(lanza[0].nivel)) - 1] ?? []);
+  const nivel = Math.min(20, Math.floor(nivelLanzador(p, edDe(p, ed))));
   return conPropios(p, nivel > 0 ? TABLA[nivel - 1] : []);
 }
 
@@ -205,15 +205,17 @@ const PREPARAN_2014: [RegExp, number][] = [[/^(cl[eé]rig|druid|mag[oa])/i, 1], 
 
 /**
  * Cuántos conjuros puede tener preparados, sumando sus clases, o null si no prepara (un bardo de 2014: sus
- * conjuros aprendidos están siempre listos). Es una guía: la ficha avisa al pasarse, no lo impide.
+ * conjuros aprendidos están siempre listos). Es una guía: la ficha avisa al pasarse, no lo impide. `modificador`, uno para todas o el
+ * de cada clase (`modDeClase`).
  */
-export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Personaje, 'clasesCaseras'>>, edicion: Edicion, modificador: number): number | null {
+export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Personaje, 'clasesCaseras'>>, edicion: Edicion, modificador: number | ((c: Personaje['clases'][number]) => number)): number | null {
+  const modDe = typeof modificador === 'number' ? () => modificador : modificador;
   let total: number | null = null;
   for (const c of p.clases) {
-    const nivel = Math.max(1, Math.min(20, c.nivel));
+    const nivel = Math.max(1, Math.min(20, Math.floor(c.nivel)));
     if (c.casera) {
       const x = claseCaseraDe(p, c), m = x?.magia;
-      if (m && m.modo !== 'conocidos' && m.conjuros) total = (total ?? 0) + preparadosCaseros(x, nivel, modificador);
+      if (m && m.modo !== 'conocidos' && m.conjuros) total = (total ?? 0) + preparadosCaseros(x, nivel, modDe(c));
       continue;
     }
     if (edicion === '2024') {
@@ -224,7 +226,7 @@ export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Person
     const parte = PREPARAN_2014.find(([re]) => re.test(c.clase.trim()))?.[1];
     // [5e] El paladín de 2014 no tiene Spellcasting hasta el nivel 2: antes, 0 preparados
     if (parte && /^palad/i.test(c.clase.trim()) && nivel < 2) { total = total ?? 0; continue; }
-    if (parte) total = (total ?? 0) + Math.max(1, modificador + Math.floor(nivel * parte));
+    if (parte) total = (total ?? 0) + Math.max(1, modDe(c) + Math.floor(nivel * parte));
   }
   return total;
 }
@@ -255,7 +257,7 @@ export function aprenderConjuros(e: Estado, personajeId: string, anadir: Habilid
   const fuera = new Set(quitar);
   const antes = p.habilidades ?? [];
   const quedan = antes.filter((h) => !fuera.has(h.id) || !esDeConjuro(h));
-  const tiene = new Set(quedan.map((h) => h.compendioId).filter(Boolean));
+  const tiene = new Set(quedan.filter((h) => !vaAparte(h)).map((h) => h.compendioId).filter(Boolean));
   const nuevos = anadir.filter((h, i) => !h.compendioId || (!tiene.has(h.compendioId) && anadir.findIndex((y) => y.compendioId === h.compendioId) === i));
   if (!nuevos.length && quedan.length === antes.length) throw new Error('No hay cambios en los conjuros');
   return fijar(e, personajeId, (x) => ({ ...x, habilidades: [...quedan, ...nuevos] }));
@@ -302,6 +304,12 @@ const PREPARADO_2014 = /^(cl[eé]rig|druid|art[ií]fic)/i;
  */
 const soloRitual = (h: Partial<Pick<HabilidadPj, 'origen' | 'conjuro'>>) =>
   !!h.conjuro?.soloRitual || /^(?:dote:ritual-caster$|dote:strixhaven-mascot|opcion:book-of-ancient-secrets)/.test(h.origen ?? '');
+
+/**
+ * Ese conjuro no se lanza con espacios: el que da la raza, una dote o un rasgo una vez al día (el Darkness del tiefling de 2014) o
+ * solo como ritual. Aprenderlo con la clase, o que lo dé la subclase, no es repetirlo: va aparte, y ese sí gasta espacios.
+ */
+export const vaAparte = (h: Pick<HabilidadPj, 'origen' | 'conjuro'>) => !!h.origen && !!h.conjuro?.nivel && (!!h.conjuro.innato || soloRitual(h));
 
 /**
  * ¿Puede lanzarlo como ritual? [2014] Solo con Ritual Casting: el mago desde su libro y el bardo los que conoce; clérigo,

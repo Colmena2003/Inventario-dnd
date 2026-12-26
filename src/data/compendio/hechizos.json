@@ -25319,7 +25319,7 @@
     "modificadores": [
      {
       "objetivo": "nota",
-      "texto": "Cada impacto con arma al objetivo marcado: +1d6 (se suma solo al tirar el daño contra él)"
+      "texto": "Cada impacto al objetivo marcado (en 2014, solo con armas): +1d6 (se suma solo al tirar el daño contra él)"
      }
     ]
    }
@@ -25373,7 +25373,7 @@
     "modificadores": [
      {
       "objetivo": "nota",
-      "texto": "Cada impacto con arma al objetivo marcado: +1d6 (se suma solo al tirar el daño contra él)"
+      "texto": "Cada impacto al objetivo marcado (en 2014, solo con armas): +1d6 (se suma solo al tirar el daño contra él)"
      }
     ]
    }

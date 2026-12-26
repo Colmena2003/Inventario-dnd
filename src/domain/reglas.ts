@@ -2,6 +2,7 @@
 
 import { claseEnRegla } from './catalogo';
 import { maxSintonizados } from './pasivasNivel';
+import { motivoRequisitoSintonia } from './requisitoSintonia';
 import { caracteristica, modsPersonaje } from './efectos';
 import { cuentaComoMayor, osoFuerte } from './pasivasRaza';
 import { CAMPOS_FICHA } from './tipos';
@@ -214,11 +215,11 @@ export const totalEnPo = (m: Monedas) => Math.round(m.ppt * 1000 + m.po * 100 + 
 
 /** Cuántas ranuras de cada tipo tiene un personaje. */
 export const RANURAS: Record<TipoRanura, number> = {
-  cabeza: 1, capa: 1, armadura: 1, guantes: 1, botas: 1, amuleto: 1, anillo: 2, cuerpoACuerpo: 2, distancia: 2,
+  cabeza: 1, capa: 1, armadura: 1, guantes: 1, brazales: 1, botas: 1, amuleto: 1, anillo: 2, cuerpoACuerpo: 2, distancia: 2,
 };
 
 export const NOMBRE_RANURA: Record<TipoRanura, string> = {
-  cabeza: 'Cabeza', capa: 'Capa', armadura: 'Armadura', guantes: 'Guantes', botas: 'Botas',
+  cabeza: 'Cabeza', capa: 'Capa', armadura: 'Armadura', guantes: 'Guantes', brazales: 'Brazales', botas: 'Botas',
   amuleto: 'Amuleto', anillo: 'Anillo', cuerpoACuerpo: 'Cuerpo a cuerpo', distancia: 'A distancia',
 };
 
@@ -235,20 +236,26 @@ export function ranuraPorNombre(nombre: string): TipoRanura | null {
   if (/\b(amulet|amuleto|collar)\b/.test(n)) return 'amuleto';
   if (/\b(signet ring|ring|anillo)\b/.test(n)) return 'anillo';
   if (/\b(boots|botas)\b/.test(n)) return 'botas';
+  if (esBrazal(n)) return 'brazales';
   if (/\b(gloves|guantes)\b/.test(n)) return 'guantes';
   if (/\b(hat|helm|hood|sombrero|yelmo|casco|capucha)\b/.test(n)) return 'cabeza';
   return null;
 }
 
+/** Brazales o pulsera: «Bracers of Defense», «Bigby's Beneficent Bracelet», «Brazales de…». */
+export const esBrazal = (nombre: string) => /\b(bracers?|bracelet|brazal(es)?|pulsera)\b/i.test(nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+
 /** Dónde se equipa: su ranura o, en una prenda sencilla que no la trae (ropa, amuleto…), la que dice su nombre. */
 export function ranuraDe(o: Pick<Objeto, 'ranuraEquipo' | 'nombre' | 'tipo'>): TipoRanura | null {
+  // [5e] Los brazales no ocupan el sitio de los guantes; el compendio y los guardados de antes los traen en «guantes»
+  if (o.ranuraEquipo === 'guantes' && esBrazal(o.nombre)) return 'brazales';
   if (o.ranuraEquipo) return o.ranuraEquipo;
   return !o.tipo || o.tipo === 'varios' || o.tipo === 'equipable' ? ranuraPorNombre(o.nombre) : null;
 }
 
 /** [5e] Las armas a dos manos solo van en la mano principal y dejan libre la secundaria. */
 export const aDosManos = (o: Objeto | undefined) => !!o?.propiedades?.includes('dosManos');
-const esPar = (r: TipoRanura) => r === 'cuerpoACuerpo' || r === 'distancia';
+export const esPar = (r: TipoRanura) => r === 'cuerpoACuerpo' || r === 'distancia';
 
 export const equipadoEn = (e: Estado, personajeId: string, ranura: TipoRanura, indice: number) =>
   e.objetos.find(
@@ -282,14 +289,19 @@ export function alternarSintonia(e: Estado, objetoId: string, sustituir?: string
   const o = e.objetos.find((x) => x.id === objetoId);
   if (!o) return { ok: false, motivo: 'El objeto ya no existe' };
   if (!o.requiereSintonizacion) return { ok: false, motivo: `${o.nombre} no requiere sintonización` };
-  if (o.propietario.tipo !== 'personaje') return { ok: false, motivo: 'Solo un personaje puede sintonizarse con un objeto' };
+  const dueno = o.propietario;
+  if (dueno.tipo !== 'personaje') return { ok: false, motivo: 'Solo un personaje puede sintonizarse con un objeto' };
   const fijar = (id: string, v: boolean) => (x: Objeto) => (x.id === id ? { ...x, sintonizado: v } : x);
   // [5e] La sintonía con un objeto maldito no se rompe por voluntad propia
   if (o.sintonizado && o.maldito) return { ok: false, motivo: `${o.nombre} está maldito: no puedes romper la sintonía` };
   if (o.sintonizado) return { ok: true, estado: { ...e, objetos: e.objetos.map(fijar(o.id, false)) } };
+  // [5e] «Requires attunement by a sorcerer, warlock, or wizard»
+  const quien = e.personajes.find((p) => p.id === dueno.id);
+  const pide = quien && motivoRequisitoSintonia(e, quien, o);
+  if (pide) return { ok: false, motivo: pide };
 
-  const actuales = sintonizadosDe(e, o.propietario.id);
-  if (actuales.length >= maxSintonizados(e, o.propietario.id)) {
+  const actuales = sintonizadosDe(e, dueno.id);
+  if (actuales.length >= maxSintonizados(e, dueno.id)) {
     const quitar = actuales.find((x) => x.id === sustituir);
     if (!quitar) return { ok: false, motivo: 'Límite de sintonización alcanzado', lleno: actuales };
     if (quitar.maldito) return { ok: false, motivo: `${quitar.nombre} está maldito: no puedes romper la sintonía` };

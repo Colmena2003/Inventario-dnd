@@ -134,6 +134,42 @@ describe('cambiar lo elegido', () => {
     }
   });
 
+  it('la misma dote cogida dos veces: al bajar o rehacer un nivel solo se van los conjuros de esa vez', () => {
+    // La de 2024 se puede repetir con otra lista; la de 2014, si el Máster se la pone a mano
+    for (const ed of ['2014', '2024'] as const) {
+      const cat = CAT[ed], dote = cat.dotes.find((d) => d.nombre === 'Magic Initiate')!, clase = cat.clases.find((c) => c.ingles === 'Fighter')!;
+      const sub = clase.subclases!.find((x) => /champion/.test(x.id))!;
+      const { p: p3 } = subirHasta(cat, clase, sub.id, 3);
+      const p = { ...p3, habilidades: [...p3.habilidades!,
+        { id: 'mi', nombre: dote.nombre, tipo: 'dote' as const, compendioId: dote.id },
+        { ...p3.habilidades![0], id: 'mi-1', nombre: 'Guidance', tipo: 'conjuro' as const, compendioId: 'conjuro:x', origen: dote.id, conjuro: { nivel: 0 } as never },
+        { id: 'mi2', nombre: dote.nombre, tipo: 'dote' as const, compendioId: dote.id },
+        { ...p3.habilidades![0], id: 'mi2-1', nombre: 'Light', tipo: 'conjuro' as const, compendioId: 'conjuro:y', origen: dote.id, conjuro: { nivel: 0 } as never },
+      ], niveles: p3.niveles!.map((n, i, l) => (i === l.length - 1 ? { ...n, nuevos: [...n.nuevos, 'mi2', 'mi2-1'] } : n)) };
+      const b = yo(bajarNivel(con(p), p.id, cat));
+      expect(b.habilidades!.filter((h) => h.id.startsWith('mi')).map((h) => h.id)).toEqual(['mi', 'mi-1']);
+    }
+  });
+
+  it('los lanzamientos gratis se van con el rasgo que los daba, y los de otro rasgo se quedan', () => {
+    // Misty Wanderer (explorador feérico, 15), en las dos ediciones: «You can cast Misty Step without expending a spell slot»
+    for (const [ed, id] of [['2014', 'subclase:ranger-fey-wanderer-tce'], ['2024', 'subclase:ranger-fey-wanderer-2024']] as const) {
+      const cat = CAT[ed], clase = cat.clases.find((c) => c.ingles === 'Ranger')!;
+      const { p } = subirHasta(cat, clase, id, 15);
+      const paso = (q: Personaje) => q.habilidades!.find((h) => h.nombre === 'Misty Step' && h.origen === id);
+      expect(paso(p)?.usosGratis).toBe(true);
+      const b = paso(yo(bajarNivel(con(p), p.id, cat)));
+      expect(b).toBeDefined();
+      expect(b).not.toHaveProperty('usosGratis');
+      expect(b).not.toHaveProperty('usosMax');
+    }
+    // Refined Reanimation (15) da Raise Dead aparte; al 17 su lista también lo prepara, y bajar del 17 no lo suelta del rasgo
+    const cat = CAT['2024'], clase = cat.clases.find((c) => c.ingles === 'Artificer')!;
+    const { p } = subirHasta(cat, clase, 'subclase:artificer-reanimator-2024-rhw', 17);
+    const gratis = yo(bajarNivel(con(p), p.id, cat)).habilidades!.find((h) => h.origen?.endsWith(':gratis:refined-reanimation'));
+    expect(gratis).toMatchObject({ nombre: 'Raise Dead', fuente: { tipo: 'subclase' } });
+  });
+
   it('un conjuro que después se cambió por otro no vuelve', () => {
     const cat = CAT['2024'], w = cat.clases.find((c) => c.id === 'clase:wizard-2024')!;
     const { p } = subirHasta(cat, w, w.subclases![0].id, 5);
@@ -142,6 +178,19 @@ describe('cambiar lo elegido', () => {
     const q = yo(rehacerNivel(con(sin), p.id, cat, 3, p.niveles![3].d, ids));
     expect(q.habilidades!.some((h) => h.compendioId === fuera)).toBe(false);
     expect(nombres(q)).toEqual(nombres(sin));
+  });
+
+  it('lo que se guardó antes de que el truco del arquero y del gigante fuera un conjuro, o con un Experto que hoy no se deja elegir, se puede rehacer', () => {
+    for (const [ed, clase, sub, titulo, nota, truco] of [['2014', 'clase:fighter', 'subclase:fighter-arcane-archer-xge', 'Saber del arquero arcano: truco', 'Druidismo', 'Druidcraft'], ['2024', 'clase:fighter-2024', 'subclase:fighter-arcane-archer-2024-au', 'Saber del arquero arcano: truco', 'Prestidigitación', 'Prestidigitation'], ['2014', 'clase:barbarian', 'subclase:barbarian-giant-bgg', 'Poder del gigante: truco', 'Taumaturgia', 'Thaumaturgy']] as const) {
+      const cat = CAT[ed], c = cat.clases.find((x) => x.id === clase)!, { p } = subirHasta(cat, c, sub, 4);
+      const vieja = { ...p, habilidades: p.habilidades!.filter((h) => !h.conjuro), niveles: p.niveles!.map((n) => (n.nivel === 3 ? { ...n, d: { ...n.d, conjurosRasgo: undefined, elecciones: { ...n.d.elecciones, [titulo]: [{ nombre: nota }] } } } : n)) } as Personaje;
+      const r = yo(rehacerNivel(con(vieja), vieja.id, cat, 1, vieja.niveles![1].d, ids));
+      expect(nivelTotal(r), sub).toBe(4);
+      expect(r.habilidades!.filter((h) => h.nombre === truco).length, sub).toBe(1);
+    }
+    const cat = CAT['2024'], mago = cat.clases.find((x) => x.id === 'clase:wizard-2024')!, { p } = subirHasta(cat, mago, 'subclase:wizard-evoker-2024', 4);
+    const mala = { ...p, niveles: p.niveles!.map((n) => (n.nivel === 2 ? { ...n, d: { ...n.d, elecciones: { ...n.d.elecciones, Erudito: [{ nombre: 'Medicina' }] } } } : n)) } as Personaje;
+    expect(nivelTotal(yo(rehacerNivel(con(mala), mala.id, cat, 2, mala.niveles![2].d, ids)))).toBe(4);
   });
 
   it('si algo de después ya no encaja, dice en qué nivel y no cambia nada', () => {

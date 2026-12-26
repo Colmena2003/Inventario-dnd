@@ -289,6 +289,8 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
 
 /** La CA de más que tiene solo contra ataques cuerpo a cuerpo (la Parada de Duelista defensivo en 2024). */
 export const caCuerpoACuerpo = (a: Pick<Actor, 'efectos'>) => a.efectos.flatMap((ef) => ef.modificadores).reduce((s, m) => s + (m.objetivo === 'ca:cac' ? m.valor ?? 0 : 0), 0);
+/** La CA de más según el ataque: cuerpo a cuerpo (Parada de 2024) o a distancia (Arrow-Catching Shield). */
+export const caPorAlcance = (a: Pick<Actor, 'efectos' | 'caDistancia'>, cac: boolean) => (cac ? caCuerpoACuerpo(a) : a.caDistancia ?? 0);
 
 /** «Ventaja (Lobo: derribado)», lo que se apunta en la tirada y en la ficha del arma. Vacío si no cambia nada. */
 export function textoContra(c: { vent: readonly string[]; desv: readonly string[]; autoCrit?: boolean }): string {
@@ -361,7 +363,7 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
   const pies = piesEntre(e, fa, fb);
   const x = escenaPorId(e, escenaId);
   // Lo que sus dotes de tiro quitan de en medio (Sharpshooter, Crossbow Expert, Spell Sniper…)
-  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro, lanzada: !conjuro && (alcance?.cuerpo !== undefined || /dart|dardo/i.test(arma)) });
+  const tiro = tiroSinEstorbos(e.personajes.find((p) => p.id === atacanteId), edicionDeActor(e, atacanteId), { arma, conjuro, lanzada: !conjuro && (alcance?.cuerpo !== undefined || /dart|dardo/i.test(arma)), armaCac: !conjuro && alcance?.cuerpo !== undefined });
   let cobertura = coberturaEntre(x?.muros, x?.abiertas, huella(e, fa), huella(e, fb));
   // La que da un rasgo a su alrededor (Twilight Shroud, Fortified Position…): no se suma a la de un muro
   if (cobertura === 0 && mediaCoberturaDe(e, objetivoId, escenaId)) cobertura = 2;

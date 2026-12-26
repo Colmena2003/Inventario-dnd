@@ -3,10 +3,10 @@
 // el más herido de la party y lo que le falta. Al confirmar, se gasta, se cura o se aplica el efecto y queda la
 // tarjeta en el registro.
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
-const DialogoForma = lazy(() => import('./FormaSalvaje').then((m) => ({ default: m.DialogoForma })));
-const DialogoRevelacion = lazy(() => import('./RevelacionAasimar').then((m) => ({ default: m.DialogoRevelacion })));
+const DialogoForma = ventanaDiferida('la Forma salvaje', () => import('./FormaSalvaje').then((m) => m.DialogoForma));
+const DialogoRevelacion = ventanaDiferida('la revelación', () => import('./RevelacionAasimar').then((m) => m.DialogoRevelacion));
 import { actorDe, tipoDano } from '../domain/actor';
 import { reglasMesaDe } from '../domain/reglasMesa';
 import { modoVida } from '../domain/vidaToken';
@@ -43,6 +43,7 @@ import '../styles/formaSalvaje.css';
 import { edicionPj } from '../domain/ediciones';
 import { eleccionesDeRaza } from '../domain/elegirRaza';
 import { candidatosObjetivo } from '../domain/hudMesa';
+import { ventanaDiferida } from './pantallaDiferida';
 
 const faltaDe = (e: Estado, p: Personaje) => Math.max(0, hoja(e, p).pvMax.total - p.pvActual);
 

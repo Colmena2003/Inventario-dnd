@@ -128,6 +128,8 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       if (!x) return null;
       if (!suyo(rol, x.personajeId) && !dm) return 'Ese trato es de otro personaje';
       if (x.trueque) return x.estado !== 'propuesto' ? 'Ese trueque ya terminó' : a.respuesta === 'aceptar' || a.respuesta === 'cancelar' ? null : 'En el trueque solo se acepta o se cancela';
+      // La llamada a la trastienda y la ayuda a un trueque van en filas de trato, pero no llevan precio: solo se cancelan
+      if ((x.puerta || x.ayuda) && a.respuesta !== 'cancelar') return 'Eso no es un trato con precio';
       if (a.respuesta === 'cancelar') return dm || x.estado === 'propuesto' || x.estado === 'contraoferta' ? null : 'Ese trato ya terminó';
       if (x.estado === 'propuesto') return !dm ? 'Ahora le toca responder al Máster' : a.respuesta === 'aceptar' && x.sinPrecio ? 'Di tú el precio: espera tu oferta' : null;
       if (x.estado === 'contraoferta') return a.respuesta === 'contraofertar' && !dm ? 'Para regatear otra vez, propón otro precio' : null;

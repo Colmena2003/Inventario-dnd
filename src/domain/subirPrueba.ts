@@ -33,7 +33,7 @@ export function alAzar(cat: Catalogo, clase: EntradaClase, nivel: number, p: Per
     const van: { nombre: string }[] = [];
     for (const o of eleccion.opciones ?? []) {
       if (van.length === nuevas) break;
-      const falta = faltaEnNivel(cat, { ...g, elecciones: [{ eleccion, nuevas: van.length + 1, deSubclase: false }] }, { ...d, elecciones: { [eleccion.nombre]: [...van, { nombre: o.nombre }] } }, p);
+      const falta = faltaEnNivel(cat, { ...g, elecciones: [{ eleccion, nuevas: van.length + 1, deSubclase: false }] }, { ...d, elecciones: { ...d.elecciones, [eleccion.nombre]: [...van, { nombre: o.nombre }] } }, p);
       if (!falta.length) van.push({ nombre: o.nombre });
     }
     d.elecciones = { ...d.elecciones, [eleccion.nombre]: van };

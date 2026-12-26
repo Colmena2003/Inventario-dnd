@@ -2,7 +2,8 @@
 // y su carga. Cada número lleva el desglose de dónde sale para enseñarlo en la interfaz.
 
 import { garroteDe } from './trucosArma';
-import { conPasivas, datosArmadura, pideSoloEsta, vaSinCompetencia } from './pasivasObjeto';
+import { carDeConjuro, carsDeClases, lanzaConInt, lanzaConSab } from './carDeClase';
+import { conPasivas, datosArmadura, pideSoloEsta, soloADistancia, vaSinCompetencia } from './pasivasObjeto';
 import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
@@ -94,6 +95,10 @@ export interface Hoja {
   nivel: number;
   tamano: Tamano;
   activos: Objeto[];
+  /** Los escudos que lleva en la mano, también los mágicos sin sintonizar (que solo pierden su magia). */
+  escudos: Objeto[];
+  /** CA de más solo contra ataques a distancia (Arrow-Catching Shield): no va en `ca`. */
+  caDistancia?: { valor: number; origen: string };
   mods: ModActivo[];
   car: Record<Caracteristica, Valor>;
   mod: Record<Caracteristica, number>;
@@ -116,6 +121,8 @@ export interface Hoja {
   pruebas: Record<Caracteristica, Valor>;
   pasivas: Record<'percepcion' | 'investigacion' | 'perspicacia', Valor>;
   conjuros: { car: Caracteristica; cd: Valor; ataque: Valor } | null;
+  /** Lo mismo con cada característica con la que lanza algo: la de cada clase y la de los conjuros de su raza y sus dotes. */
+  conjurosPorCar?: Partial<Record<Caracteristica, { cd: Valor; ataque: Valor }>>;
   cargaMax: number;
   carga: number;
   tramo: TramoCarga;
@@ -232,7 +239,10 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const datosArm = armadura?.armadura && armadura.armadura.tipo !== 'ropa' ? datosArmadura(armadura) : undefined;
   // [GGR] Simic Hybrid, Carapace: «You gain a +1 bonus to AC when you're not wearing heavy armor»
   if (datosArm?.tipo !== 'pesada' && tieneMejora(p, 'Carapace')) mods.push({ objetivo: 'ca', valor: 1, origen: 'Carapace', objetoId: 'habilidad:carapace' });
-  const escudos = forma ? [] : activos.filter((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
+  // [5e] El escudo en la mano cuenta como escudo aunque sea mágico y no esté sintonizado: sin sintonía solo pierde la magia
+  // (como la armadura). Así lo ven también las Bracers of Defense, la Defensa sin armadura y las Artes marciales
+  const escudos = forma || ajeno ? [] : e.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === p.id && !!o.equipadoEn
+    && (o.tipo === 'escudo' || (!!o.bonoCa && o.equipadoEn.ranura === 'cuerpoACuerpo')));
   // [5e] Armadura sin competencia (2014 y 2024: desventaja en lo de FUE y DES y sin conjuros). El escudo sin competencia:
   // en 2014 es una armadura más; en 2024 solo pierde su bonificador a la CA
   const compEquipo = competenciasEquipo(p, edicion);
@@ -274,9 +284,18 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   }
   if (armadura && magiaActiva(armadura)) ca = sumar(ca, `${armadura.nombre} (mágica)`, armadura.bonoMagico ?? 0);
   for (const o of forma ? [] : activos) {
+    if (escudos.includes(o)) continue;
+    if (o.bonoCa) ca = sumar(ca, o.nombre, o.bonoCa);
+    if (o.tipo === 'armadura' && o.bonoMagico && o !== armadura && magiaActiva(o)) ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico);
+  }
+  // [5e] Arrow-Catching Shield: «+2 bonus to AC against ranged attacks», no a la CA de siempre (apuntar.ts, `caADistancia`)
+  let caDistancia: Hoja['caDistancia'];
+  for (const o of escudos) {
     if (o === escudoAjeno && edicion === '2024') continue;
     if (o.bonoCa) ca = sumar(ca, o.nombre, o.bonoCa);
-    if ((o.tipo === 'escudo' || (o.tipo === 'armadura' && o.bonoMagico)) && o !== armadura && magiaActiva(o)) ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico ?? 0);
+    if (!magiaActiva(o) || !o.bonoMagico) continue;
+    if (soloADistancia(o)) caDistancia = { valor: (caDistancia?.valor ?? 0) + o.bonoMagico, origen: o.nombre };
+    else ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico);
   }
   ca = sumar(ca, 'Rasgos', p.caExtra ?? 0);
   // Estilo de combate Defensa: +1 con armadura puesta (estilosCombate.ts)
@@ -448,16 +467,19 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const carConj = p.caracteristicaConjuros !== undefined
     ? p.caracteristicaConjuros
     : todasClases.find((c) => c.conjuros)?.conjuros ?? (p.clases.some(lanzaConInt) ? 'int' : p.clases.some(lanzaConSab) ? 'sab' : null);
-  let conjuros: Hoja['conjuros'] = null;
-  if (carConj) {
-    const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[carConj], mod[carConj]), mods, ['cdConjuros']);
-    let ataque = aplicar(sumar(valor(prof, 'Competencia'), ABREV_CAR[carConj], mod[carConj]), mods, ['ataque', 'ataque:conjuro']);
+  const lanzaCon = (car: Caracteristica) => {
+    const cd = aplicar(sumar(sumar(valor(8, 'Base'), 'Competencia', prof), ABREV_CAR[car], mod[car]), mods, ['cdConjuros']);
+    let ataque = aplicar(sumar(valor(prof, 'Competencia'), ABREV_CAR[car], mod[car]), mods, ['ataque', 'ataque:conjuro']);
     if (sac.desvAtaquesSalv) ataque = marcar(ataque, 'desv', 'Hambre');
     // [5e] La carga variante solo afecta a las tiradas de FUE, DES o CON
-    if (sobrecargado && FISICAS.includes(carConj)) ataque = marcar(ataque, 'desv', 'Sobrecargado');
+    if (sobrecargado && FISICAS.includes(car)) ataque = marcar(ataque, 'desv', 'Sobrecargado');
     ataque = penD20(marcarTodas(marcarTodas(ataque, 'desv', cond.desvAtaques), 'vent', cond.ventAtaques));
-    conjuros = { car: carConj, cd, ataque: conMinimo(ataque) };
-  }
+    return { cd, ataque: conMinimo(ataque) };
+  };
+  const conjuros: Hoja['conjuros'] = carConj ? { car: carConj, ...lanzaCon(carConj) } : null;
+  // Con varias clases que lanzan, y con los conjuros de raza y de dote, cada uno va con la suya
+  const otrasCar = new Set([...carsDeClases(p).map((x) => x.car), ...(p.habilidades ?? []).flatMap((h) => (h.conjuro ? carDeConjuro(p, h) ?? [] : []))]);
+  const conjurosPorCar = Object.fromEntries([...otrasCar].map((car) => [car, car === conjuros?.car ? { cd: conjuros.cd, ataque: conjuros.ataque } : lanzaCon(car)]));
 
   // Sentidos
   const sentForma = forma ? sentidosForma(forma.ficha) : {};
@@ -491,8 +513,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   ];
 
   const h: Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'> = {
-    p: p0, nivel, tamano, activos, mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
-    pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, cargaMax, carga, tramo, sentidos,
+    p: p0, nivel, tamano, activos, escudos, ...(caDistancia ? { caDistancia } : {}), mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
+    pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, conjurosPorCar, cargaMax, carga, tramo, sentidos,
     resistencias,
     inmunidades: unicos([...textos(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => ({ texto: x.tipo, origen: x.origen }))]),
     vulnerabilidades: unicos(textos(mods, 'vulnerabilidad')),
@@ -541,12 +563,16 @@ function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
   return bono;
 }
 
+/** El texto con que se guardaba la ventaja para mantener la concentración, antes de `salv:concentracion`. */
+const ANTIGUA_CONCENTRACION = /mantener la concentracion/;
 /** Forma estelar, Dragón (circulosDruida.ts): en sus pruebas de INT y SAB, un d20 de 9 o menos cuenta como 10. */
 const DRAGON = { minimo: 10, origen: 'Dragón' };
 /** Su salvación de CON para mantener la concentración: la de siempre, con el Dragón si brilla; `conjuro`: en el que se concentra. */
 export function salvacionConcentracion(p: Personaje, h: Hoja, conjuro?: string | null): Valor {
   const x = concentracionDeConjuracion(p, h.mod, conjuro);
-  const v = x ? sumar(h.salvaciones.con, x.origen, x.valor) : h.salvaciones.con;
+  let v = aplicar(x ? sumar(h.salvaciones.con, x.origen, x.valor) : h.salvaciones.con, h.mods, ['salv:concentracion']);
+  // Una ficha de antes guarda la ventaja de War Caster o Eldritch Mind sin `aplicaA`: se reconoce por su texto
+  for (const m of h.mods) if (m.objetivo === 'ventaja' && !m.aplicaA && m.texto && ANTIGUA_CONCENTRACION.test(norm(m.texto)) && !v.vent?.includes(m.origen)) v = marcar(v, 'vent', m.origen);
   return conDragon(p) ? conAjusteD20(v, DRAGON) : v;
 }
 
@@ -572,12 +598,12 @@ const rebajaCritico = (h: BaseAtaque) => h.mods.filter((x) => x.objetivo === 'cr
 
 /** [5e] Golpe desarmado: siempre con competencia, con las reglas que le dan su clase, raza y rasgos (desarmado.ts). */
 function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
-  const conEscudo = h.activos.some((o) => o.tipo === 'escudo' || (o.bonoCa && o.equipadoEn?.ranura === 'cuerpoACuerpo'));
+  const conEscudo = h.escudos.length > 0;
   const manosOcupadas = !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 0) || !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 1);
   const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo });
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
-  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac', 'ataque:desarmado', ...(car === 'fue' ? ['ataque:cac:fue' as const] : [])]), car);
+  const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac', 'ataque:desarmado', ...conFuerza(car, false)]), car);
   const danoMod = aplicar(valor(h.mod[car], ABREV_CAR[car]), h.mods, [...objetivosDano(false, car), 'dano:desarmado']);
   const n = danoMod.total;
   const fijo = /^\d+$/.test(r.dado);
@@ -597,6 +623,8 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
 }
 
 /** Las de los modelos de la armadura arcana (decisiones.ts). */
+/** Los objetivos de los ataques con Fuerza: `ataque:fue` en cualquiera (lanzando también), `ataque:cac:fue` solo cuerpo a cuerpo. */
+const conFuerza = (car: Caracteristica, dist: boolean): ObjetivoMod[] => (car !== 'fue' ? [] : dist ? ['ataque:fue'] : ['ataque:fue', 'ataque:cac:fue']);
 const ARMAS_ARMORER = new Set(['demoledor', 'pulso', 'lanzador']);
 
 /**
@@ -614,7 +642,7 @@ function ataquesNaturales(h: BaseAtaque): AtaqueArma[] {
     // [2024] Improved Armorer: «a +1 bonus to attack and damage rolls made with the special weapon of your Arcane Armor model»
     const arsenal = ARMAS_ARMORER.has(arma.id) && h.p.habilidades?.some((x) => norm(x.nombre) === 'improved armorer') ? 1 : 0;
     const base = sumar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), 'Improved Armorer', arsenal);
-    const bono = conVentaja(conEstado(h, aplicar(base, h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !dist ? ['ataque:cac:fue' as const] : [])]), car), conSed ? 'Con la mitad de tus PV o menos' : undefined);
+    const bono = conVentaja(conEstado(h, aplicar(base, h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...conFuerza(car, dist)]), car), conSed ? 'Con la mitad de tus PV o menos' : undefined);
     const danoMod = aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Improved Armorer', arsenal), h.mods, objetivosDano(dist, car));
     const n = danoMod.total;
     const dado = dadoDeArma(h.p, rasgo, arma, h.edicion);
@@ -655,7 +683,7 @@ function ataquesDeBestia(h: BaseAtaque): AtaqueArma[] {
   const armas = ataquesDeForma(f.ficha).map((x, i) => {
     const { car, distancia: dist } = x;
     const base = sumar(valor(h.mod[car], ABREV_CAR[car]), `${nombre} (competencia)`, x.bonoAtaque);
-    const bono = conEstado(h, aplicar(base, h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !dist ? ['ataque:cac:fue' as const] : [])]), car);
+    const bono = conEstado(h, aplicar(base, h.mods, ['ataque', dist ? 'ataque:dist' : 'ataque:cac', ...conFuerza(car, dist)]), car);
     let danoMod = aplicar(valor(x.sumaCar ? h.mod[car] : 0, ABREV_CAR[car]), h.mods, objetivosDano(dist, car));
     if (x.bonoDano) danoMod = sumar(danoMod, nombre, x.bonoDano);
     const n = danoMod.total;
@@ -687,9 +715,31 @@ function ataquesDe(e: Estado, h: BaseAtaque): AtaqueArma[] {
     for (const [indice, o] of [[0, principal], [1, secundaria]] as const) {
       if (!o?.dado) continue;
       r.push(ataqueCon(h, o, ranura, indice, indice === 0 ? secundaria : principal));
+      const extremo = ranura === 'cuerpoACuerpo' && indice === 0 ? otroExtremo(h, o, secundaria) : null;
+      if (extremo) r.push(ataqueCon(h, extremo, ranura, indice));
     }
   }
   return r;
+}
+
+/**
+ * Polearm Master: el arma con la que se golpea con el otro extremo, si la lleva. [2014] «attack with only a glaive, halberd,
+ * quarterstaff, or spear… The weapon's damage die for this attack is a d4, and the attack deals bludgeoning damage».
+ * [2024] Pole Strike: «a Quarterstaff, a Spear, or a weapon that has the Heavy and Reach properties», igual de 1d4
+ * contundente. Es la misma arma (su magia y su característica), con otro dado y otro tipo de daño.
+ */
+const SUFIJO_EXTREMO = ':extremo';
+/** El id del objeto de un ataque de la hoja: el del golpe con el otro extremo (Polearm Master) es el de su arma. */
+export const idObjetoDeAtaque = (id: string) => (id.endsWith(SUFIJO_EXTREMO) ? id.slice(0, -SUFIJO_EXTREMO.length) : id);
+
+function otroExtremo(h: BaseAtaque, o: Objeto, otra: Objeto | undefined): Objeto | null {
+  if (!doteDe(h.p, /^polearm master$/)) return null;
+  const base = armaDeObjeto(o), props = o.propiedades ?? [];
+  const vale = h.edicion === '2014'
+    ? ['glaive', 'halberd', 'quarterstaff', 'spear'].includes(base ?? '') && !otra?.dado
+    : ['quarterstaff', 'spear'].includes(base ?? '') || (props.includes('pesada') && props.includes('alcance'));
+  if (!vale) return null;
+  return { ...o, id: `${o.id}${SUFIJO_EXTREMO}`, nombre: `${o.nombre} (otro extremo)`, dado: '1d4', tipoDano: 'contundente', propiedades: props.filter((x) => x !== 'versatil'), dadoVersatil: undefined };
 }
 
 function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distancia', indice: number, otra?: Objeto): AtaqueArma {
@@ -702,7 +752,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (esCimitarraDoble(o) && doteDe(h.p, /^revenant blade$/)) props.add('sutil');
   if (props.has('sutil')) car = h.mod.fue >= h.mod.des ? 'fue' : 'des';
   // [5e] Arma de monje (o kensei) sin armadura ni escudo: puede usar DES y el dado de Artes marciales (armasMonje.ts)
-  const monje = o.dado ? armaDeMonje(h.p, o, o.dado, h.edicion, { conArmadura: !!h.armadura, conEscudo: h.activos.some((x) => x.tipo === 'escudo') }) : null;
+  const monje = o.dado ? armaDeMonje(h.p, o, o.dado, h.edicion, { conArmadura: !!h.armadura, conEscudo: h.escudos.some((x) => x.tipo === 'escudo') }) : null;
   if (monje && h.mod.des > h.mod[car]) car = 'des';
   // Pacto de la hoja: es competente con el arma del pacto y, en 2024, «you can use your Charisma modifier for the attack and
   // damage rolls instead of using Strength or Dexterity». Hex Warrior (Hexblade, 2014): lo mismo con un arma de una mano
@@ -742,7 +792,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const armaADistancia = armaDist || (distancia && armaDeObjeto(o) === 'dart');
   const arco = distancia && !armaADistancia ? rasgosTiroConArco(h.p) : null;
   const modsAtaque = arco?.size ? h.mods.filter((x) => !(x.objetivo === 'ataque:dist' && x.objetoId && arco.has(x.objetoId))) : h.mods;
-  bono = aplicar(bono, modsAtaque, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac', ...(car === 'fue' && !distancia ? ['ataque:cac:fue' as const] : [])]);
+  bono = aplicar(bono, modsAtaque, ['ataque', distancia ? 'ataque:dist' : 'ataque:cac', ...conFuerza(car, distancia)]);
   if (props.has('pesada')) {
     // [5e] 2014: desventaja a las criaturas Pequeñas; 2024: FUE < 13 (cuerpo a cuerpo) o DES < 13 (a distancia)
     if (h.edicion === '2024') {
@@ -756,7 +806,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
 
   // Estilos de combate que cambian el daño (estilosCombate.ts)
   const estilos = estilosDe(h.p);
-  const conEscudo = h.activos.some((x) => x.tipo === 'escudo');
+  const conEscudo = h.escudos.some((x) => x.tipo === 'escudo');
   // Duelo: en una mano y sin otra arma (sin «a dos manos» y sin la versátil a dos manos, que con Duelo sale peor)
   const duelo = estilos.has('duelo') && ranura === 'cuerpoACuerpo' && !secundaria && !otra?.dado && !props.has('dosManos');
 
@@ -863,9 +913,3 @@ export function ataqueDeObjeto(e: Estado, p: Personaje, o: Objeto): AtaqueArma |
 
 /** Texto corto de un modificador: «+2 FUE», «FUE 19», «Resistencia: fuego». */
 export { describirMod } from './describir';
-
-/** Subclases de Guerrero y Pícaro que lanzan conjuros de mago con INT (por id del compendio o por nombre). */
-const SUBCLASE_INT = /eldritch[- ]knight|arcane[- ]trickster|caballero (arcano|sobrenatural|m[ií]stico)|embaucador arcano|bribón arcano/i;
-const lanzaConInt = (c: { subclase?: string; subclaseId?: string }) => SUBCLASE_INT.test(`${c.subclaseId ?? ''} ${c.subclase ?? ''}`);
-/** [AU] El Guerrero de las artes místicas lanza conjuros de hechicero con SAB. */
-const lanzaConSab = (c: { subclase?: string; subclaseId?: string }) => /mystic[- ]arts|artes m[ií]sticas/i.test(`${c.subclaseId ?? ''} ${c.subclase ?? ''}`);

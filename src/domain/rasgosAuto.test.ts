@@ -511,6 +511,18 @@ describe('salvaciones de muerte', () => {
     expect(plan.nota).toContain('dos fallos');
   });
 
+  it('Suerte del mediano: un 1 en la salvación de muerte se repite (2014 «saving throw», 2024 «D20 Test»)', () => {
+    for (const [ed, nombre] of [['2014', 'Lucky'], ['2024', 'Suerte']] as const) {
+      const dados = [1, 15];
+      const e = caido(ed, { habilidades: [{ id: 'h-suerte', nombre, tipo: 'raza' }] });
+      const r = prepararSalvacionMuerte(e, otro.id, () => dados.shift()!);
+      if (!r.ok) throw new Error(r.motivo);
+      expect(r.plan.resultado).toBe('exito');
+    }
+    // Sin el rasgo, el 1 sigue siendo dos fallos
+    expect(tirar(caido(), 1).plan.resultado).toBe('dos-fallos');
+  });
+
   it('un 20 natural levanta a 1 PV, consciente (aún derribado) y sin salvaciones', () => {
     const r = tirar(tirar(caido(), 5).estado, 20);
     expect(pj(r.estado, otro.id).pvActual).toBe(1);

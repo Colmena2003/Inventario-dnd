@@ -21,6 +21,8 @@ describe('Marcas que suman daño (Marca del cazador, Maleficio)', () => {
   it('Marca del cazador de 2024 es de fuerza', () => {
     const e = con([marca("Hunter's Mark", a.id)], cambiarEdicion({ ...base, personajes: base.personajes.map((p) => ({ ...p, edicion: undefined })) }, '2024'));
     expect(danoDeMarcas(e, a.id, b.id, true)).toEqual([{ dado: '1d6', tipo: 'fuerza', origen: "Hunter's Mark" }]);
+    // [2024] «whenever you hit it with an attack roll»: también con un ataque de conjuro (2014: «weapon attack»)
+    expect(danoDeMarcas(e, a.id, b.id, false)).toEqual([{ dado: '1d6', tipo: 'fuerza', origen: "Hunter's Mark" }]);
   });
 
   it('Maleficio: +1d6 necrótico con cualquier ataque, también en castellano', () => {

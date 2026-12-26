@@ -89,9 +89,9 @@ const borradorBolsa = (propietario: Propietario): Objeto => ({
 
 const CON_MAGIA: TipoObjeto[] = ['arma', 'armadura', 'escudo', 'equipable', 'varios', 'mision', 'municion'];
 const CON_USO: TipoObjeto[] = ['pocion', 'pergamino', 'comida', 'varios', 'equipable', 'mision'];
-const RANURAS_EQUIPABLE: TipoRanura[] = ['cabeza', 'capa', 'guantes', 'botas', 'amuleto', 'anillo'];
+const RANURAS_EQUIPABLE: TipoRanura[] = ['cabeza', 'capa', 'guantes', 'brazales', 'botas', 'amuleto', 'anillo'];
 const CATEGORIA_EQUIPABLE: Partial<Record<TipoRanura, Categoria>> = { cabeza: 'Armaduras', guantes: 'Armaduras', botas: 'Armaduras' };
-const ICONO_RANURA: Partial<Record<TipoRanura, ClaveIcono>> = { cabeza: 'helm', capa: 'cloak', guantes: 'gloves', botas: 'boots', amuleto: 'amulet', anillo: 'ring' };
+const ICONO_RANURA: Partial<Record<TipoRanura, ClaveIcono>> = { cabeza: 'helm', capa: 'cloak', guantes: 'gloves', brazales: 'gloves', botas: 'boots', amuleto: 'amulet', anillo: 'ring' };
 const SUBTIPOS: Partial<Record<TipoObjeto, string[]>> = {
   comida: ['ración', 'plato', 'bebida', 'ingrediente'],
   material: ['hierba', 'mineral', 'parte de criatura', 'reactivo'],

@@ -9,6 +9,7 @@ import { idMaestria } from './maestrias';
 import { CARACTERISTICAS, NOMBRE_HAB } from './catalogo';
 import { conTamanoDeNivel } from './usosRaza';
 import { anadirEntrada, motivoNotas, motivoRepetida, rasgoDeEntrada, rasgosDeOpcionesDote, tamanoDeRaza, type Eleccion, type EntradaClase, type EntradaCompendio, type EntradaDote, type EntradaRaza, type EntradaTrasfondo } from './compendio';
+import { planDeConjuros } from './seleccionConjuros';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { personajeVacio } from './personajes';
@@ -22,7 +23,7 @@ import { leerCompetencias } from './competenciasEquipo';
 import { herramientasDeClase, herramientasDeTrasfondo, herramientasElegidas, herramientasFijas, type HerramientasAElegir } from './herramientasOrigen';
 import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
 import { tashaAplica, type BonosTasha } from './tasha';
-import { cargaMaxDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS } from './reglas';
+import { cargaMaxDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS, ranuraDe } from './reglas';
 import { claseDelCompendio } from './subclases';
 import { faltaEnTiradas, puntuacionesDeTiradas, type Asignacion, type Tirada4d6 } from './tiradasCaracteristicas';
 import { listaCon } from './texto';
@@ -467,6 +468,10 @@ export function pendientes(e: Estado, b: Borrador, cat: Catalogo): Record<Paso, 
         r.clase.push(...x.falta.map((t) => prefijo(x.nivel, t)));
         r.conjuros.push(...x.faltaConjuros.map((t) => prefijo(x.nivel, t)));
       }
+      // Si vuelve atrás y cambia la subclase, uno que ya había elegido puede ser ahora de los suyos: ocuparía un hueco de más
+      const extra = c.indice > 0 ? b.extras?.[c.indice - 1] : undefined;
+      const plan = planDeConjuros(cat, c, (n) => (extra ? decisionesDeExtra(extra, n) : decisionesDe(b, n)));
+      r.conjuros.push(...(plan?.siempre ?? []).filter((x) => plan!.ids.includes(x.id)).map((x) => `${x.nombre} ya te lo da ${plan!.clase.nombre}: quítalo y elige otro`));
     }
     r.clase.push(...faltaEnMulticlase(e, b, cat, el));
     const { elige, de } = habilidadesDeClase(el.clase);
@@ -720,7 +725,7 @@ function equiparLoQueSePueda(e: Estado, pjId: string, actor: string): Estado {
   let r = e;
   const suyo = (x: { propietario: { tipo: string; id?: string } }) => x.propietario.tipo === 'personaje' && x.propietario.id === pjId;
   for (const o of e.objetos.filter((x) => suyo(x) && !x.dentroDe && x.ranuraEquipo)) {
-    const ranura = o.ranuraEquipo!;
+    const ranura = ranuraDe(o)!;
     const usados = new Set(r.objetos.filter((x) => suyo(x) && x.equipadoEn?.ranura === ranura).map((x) => x.equipadoEn!.indice));
     const indice = Array.from({ length: RANURAS[ranura] }, (_, i) => i).find((i) => !usados.has(i));
     if (indice === undefined) continue;

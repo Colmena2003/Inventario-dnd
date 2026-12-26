@@ -7,7 +7,7 @@
 // hace falta saber ni sus bonos ni la CA de nadie. Quien responde solo elige (proteger.ts y ventanaRespuesta.ts).
 
 import { actorDe, ajustarDano, tipoDano } from './actor';
-import { apuntarArma, bonoCobertura, caCuerpoACuerpo } from './apuntar';
+import { apuntarArma, bonoCobertura, caPorAlcance } from './apuntar';
 import { estadoMuerte } from './automatizacion';
 import { agotadoRecurso } from './economia';
 import { edicionPj, type Edicion } from './ediciones';
@@ -81,7 +81,7 @@ function muerto(e: Estado, id: string): boolean {
 /** El mismo ataque, con la misma tirada, contra otro: su CA, su cobertura y sus defensas. */
 function contraOtro(e: Estado, d: DetalleGolpe, x: DatosDesvio, id: string, cobertura: number): DetalleGolpe {
   const o = actorDe(e, id)!, { total, nat } = d.ataque!;
-  const ca = o.ca === undefined ? undefined : o.ca + cobertura + (x.cac ? caCuerpoACuerpo(o) : 0);
+  const ca = o.ca === undefined ? undefined : o.ca + cobertura + caPorAlcance(o, x.cac);
   // El crítico por el dado va con la tirada; el que salía por estar paralizado el primero, no
   const critico = !!d.normal && !d.critSiempre;
   const impacta = critico || (nat !== 1 && (ca === undefined || total >= ca));

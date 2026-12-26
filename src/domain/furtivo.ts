@@ -12,7 +12,7 @@ import type { Modo } from './dados';
 import { PERSPICAZ } from './efectosSueltos';
 import { fichasDe } from './fichas';
 import type { ExtraGolpe } from './golpesDeRasgo';
-import type { AtaqueArma } from './hoja';
+import { idObjetoDeAtaque, type AtaqueArma } from './hoja';
 import { conMarcas } from './marcas';
 import { deLaParty } from './movimiento';
 import { CONDICION_ASTUTO, CONDICION_COLOSOS, CONDICION_FURTIVO, enPie, piesEntre } from './pasivasClase';
@@ -101,7 +101,7 @@ export function extrasOfrecidos(e: Estado, arma: AtaqueArma, golpe: { atacanteId
   // Con las marcas que ha puesto al objetivo (Favored Foe, Slayer's Prey), que van detrás de los suyos
   const a = conMarcas(e, golpe.atacanteId, arma, golpe.objetivoId);
   // Los que se pagan con cargas del arma, tantos como le queden
-  let cargas = e.objetos.find((o) => o.id === a.objeto.id)?.cargas ?? 0;
+  let cargas = e.objetos.find((o) => o.id === idObjetoDeAtaque(a.objeto.id))?.cargas ?? 0;
   return extrasCondicionales(a).flatMap((x, i): ExtraOfrecido[] => {
     if (x.condicion === CONDICION_CARGA && cargas-- <= 0) return [];
     if (!seCumple(e, x, golpe.atacanteId, golpe.objetivoId)) return [];

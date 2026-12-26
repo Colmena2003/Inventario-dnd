@@ -24,7 +24,7 @@ import { armasMagicas } from './rasgosCriatura';
 import { comoAccion, leerRafaga } from './rafagaTexto';
 import { conTurno } from './duracionTurno';
 import { danoDelGolpe, danosDeRasgo, embestidaDe, type DanoCondicional } from './golpeTexto';
-import { sorpresaDe, aliadoPegado, apuntarArma, bonoCobertura, caCuerpoACuerpo, contraObjetivo, textoContra } from './apuntar';
+import { sorpresaDe, aliadoPegado, apuntarArma, bonoCobertura, caPorAlcance, contraObjetivo, textoContra } from './apuntar';
 import { tiradaDeValor } from './ataques';
 import { cdPorDano } from './automatizacion';
 import { represaliasDe } from './pasivasNivel';
@@ -516,7 +516,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       if (veloz) contra.desv = [...contra.desv, `${veloz}: ataque de oportunidad`];
       if (contra.ayuda) plan.tarjeta.ayuda = contra.ayuda;
       const multiple = defensaMultiple(e, id, i.id), porGolpes = multiple?.ed === '2014' ? 4 : 0;
-      const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura) + (d.cac ? caCuerpoACuerpo(objetivo) : 0) + porGolpes;
+      const ca = objetivo.ca === undefined ? undefined : objetivo.ca + bonoCobertura(ap?.cobertura) + caPorAlcance(objetivo, d.cac) + porGolpes;
       let v = aplicar(valor(d.ataque, 'Ataque'), [...todosMods, ...restaAQuienAtaca(objetivo)], objetivosAtq);
       // [2024] El agotamiento resta 2 por nivel a cada prueba d20 (también a las criaturas)
       if (misCond.penD20) v = sumar(v, `Agotamiento ${misCond.agotamiento}`, -misCond.penD20);
