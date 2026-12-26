@@ -13,7 +13,7 @@ import { useAvisar } from '../avisos';
 import { ventanasAbiertas } from './TiradasTienda';
 
 /** La app del Máster: resuelve las tiradas que esperan. No pinta nada. */
-export function ResolverTiradasTienda() {
+export function ResolverTiradasTienda(): JSX.Element | null {
   const { estado, rol, hacerTiendas } = useCofre();
   const esDm = rol?.tipo === 'dm';
   // Con dos ventanas abiertas, solo una
@@ -28,7 +28,7 @@ export function ResolverTiradasTienda() {
 }
 
 /** Avisos de las tiradas que se resuelven mientras se juega. No pinta nada. */
-export function AvisoTiradas() {
+export function AvisoTiradas(): JSX.Element | null {
   const { estado, rol } = useCofre();
   const avisar = useAvisar();
   const esDm = rol?.tipo === 'dm';
