@@ -4,6 +4,12 @@ export default {
   id: '2026-12-26-1232',
   titulo: 'Repaso jugando con el Máster y cinco jugadoras a la vez',
   cambios: [
+    { tipo: 'cambio', texto: 'Mesa: si el Máster quita del mapa a una criatura en pleno combate, sale también de la cinta de iniciativa (y si era su turno, pasa al siguiente). Se deshace con Ctrl+Z.' },
+    { tipo: 'cambio', texto: 'Mesa: al encender «Visión y luz», el Máster elige primero la luz (día, penumbra, oscuridad o según la hora). Así nadie ve de paso el mapa entero con luz del día.' },
+    { tipo: 'cambio', texto: 'Con un arma a dos manos ya puedes coger una antorcha o una lámpara en la otra mano; mientras la lleves, esa arma no ataca. Guarda la luz para volver a atacar.' },
+    { tipo: 'cambio', texto: 'Las raciones se comen: en la Despensa cada ración da 4 de saciedad, también las que ya llevabais.' },
+    { tipo: 'cambio', texto: '«Recuperar» de la Biblioteca y el «+» de las bolsas de monedas son ahora solo del Máster. Pasar, gastar, cambiar y repartir monedas sigue igual.' },
+    { tipo: 'cambio', texto: 'El registro de partida empieza cerrado al abrir la página, y Escape lo cierra.' },
     { tipo: 'arreglo', texto: 'Si vuelves a la campaña desde otro ordenador, tu personaje ya no sale «Libre» para luego decirte que lo lleva otro: se le pide al Máster (o a ti misma desde el otro ordenador) y, en cuanto lo acepta, sigues jugando con él.' },
     { tipo: 'arreglo', texto: 'Si varias pulsáis «Tirar iniciativa» a la vez, ya entran todas en la cinta. Antes a alguna se le perdía la tirada sin avisar.' },
     { tipo: 'arreglo', texto: 'Dar o arrastrar a una compañera algo que ya tiene (virotes, garrotes…) ya no falla: le llega como un montón aparte.' },
