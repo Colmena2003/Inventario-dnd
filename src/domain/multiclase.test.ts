@@ -127,6 +127,11 @@ describe('espacios de conjuro en multiclase [5e]', () => {
     expect(espaciosMax(pj(['Guerrero', 7, 'Eldritch Knight'], ['Mago', 3]))).toEqual([4, 3, 2]);
     expect(espaciosMax(pj(['Guerrero', 7, 'Champion']))).toEqual([]);
   });
+
+  it('un nivel a medio escribir en la ficha (1,5) cuenta como el entero, sin romperse', () => {
+    expect(espaciosMax(pj(['Mago', 1.5]))).toEqual(espaciosMax(pj(['Mago', 1])));
+    expect(espaciosMax(pj(['Guerrero', 7.5, 'Eldritch Knight']))).toEqual([4, 2]);
+  });
 });
 
 describe('características principales de la clase [5e]', () => {
