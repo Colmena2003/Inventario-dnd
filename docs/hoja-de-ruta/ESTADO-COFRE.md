@@ -48,6 +48,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-27 · Ronda 80: deshacer con más gente jugando
+
+- `motivoCambiado` (`deshacer.ts`) solo miraba si había cambiado lo mismo que se deshace. Si entretanto se tocaba otra cosa, deshacer podía dejar dos
+  armas en la misma ranura, un arma a dos manos con secundaria, cuatro sintonías, o marcas, piezas y cordeles sin su mapa, tablero o pieza.
+  Ahora `motivoSinSitio` y `motivoColgado` lo paran con su motivo. Vale para la barra y para el reductor, porque los dos pasan por ahí. Sin SQL.
+- Encontrado deshaciendo al azar y fuera de orden en el inventario, el Atlas, la Investigación, los conocidos, los documentos y los cofres (guion temporal).
+
 ### 2026-12-27 · Ronda 79: tiendas y ficha con acciones al azar
 
 - `azarTiendas.test.ts`: compras, tratos, trueques con ayudas, servicios y reposición al azar. El dinero, las existencias y los objetos cuadran; repetir,
