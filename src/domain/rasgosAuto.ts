@@ -785,7 +785,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     const pies = f && g ? piesEntre(e, f, g) : 0;
     if (pies > op!.cambiaSitio!.hasta) return { ok: false, motivo: `Está a ${pies} pies: tiene que estar a ${op!.cambiaSitio!.hasta} o menos` };
   }
-  if (op?.maxCriaturas && (el.criaturas?.length ?? 0) > op.maxCriaturas) return { ok: false, motivo: `Como mucho, a ${op.maxCriaturas} criaturas` };
+  if (op?.maxCriaturas && (el.criaturas?.length ?? 0) > op.maxCriaturas) return { ok: false, motivo: `Como mucho, a ${op.maxCriaturas === 1 ? 'una criatura' : `${op.maxCriaturas} criaturas`}` };
   const tambien = op?.varios ? [...new Set(el.tambien ?? [])].filter((id) => id !== objetivo.id && !(alcance === 'otro' && id === p.id)).flatMap((id) => e.personajes.find((x) => x.id === id) ?? []) : [];
   if (op?.varios && tambien.length + 1 > op.varios) return { ok: false, motivo: `Como mucho, a ${op.varios}` };
 
