@@ -429,7 +429,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
             </div>
             {rebajas.length < REBAJAS_MAX && <span className="tn-eds"><button type="button" className="tn-chip" onClick={() => setRebajas((l) => [...l, { id: crypto.randomUUID(), pct: 10 }])}>+ Rebaja</button></span>}
 
-            <h3 className="tn-sec">Tiradas de habilidad</h3>
+            <h3 className="tn-sec">Tiradas de habilidad <small>· se guardan al momento, sin «Guardar»</small></h3>
             {t ? <ConfigTiradas t={tiendas.find((x) => x.id === t.id) ?? t} /> : <p className="tn-vacio">Guarda la tienda para poder ponerle tiradas (Persuasión, Intimidación…).</p>}
 
             <div className="tn-dos tn-pie-reglas">
