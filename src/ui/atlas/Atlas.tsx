@@ -56,7 +56,7 @@ type Dialogo =
   | null;
 
 /** `abrir`: una marca que se enseña al entrar (desde el tablero de investigación): se abre su mapa y se ilumina. */
-export function Atlas({ abrir }: { abrir?: string } = {}) {
+export function Atlas({ abrir }: { abrir?: string }) {
   const { estado, rol, sync, hacerAtlas, prepararRecurso, guardarDocumento, usoImagenes } = useCofre();
   const avisar = useAvisar();
   const menu = useMenuContextual();

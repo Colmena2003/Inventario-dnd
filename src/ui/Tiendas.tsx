@@ -18,7 +18,7 @@ import '../styles/tiendas.css';
 import { Imagen } from './Imagen';
 
 /** `abrir`: el id de una tienda para entrar directo en su trueque (desde el aviso de un trueque nuevo). */
-export function Tiendas({ abrir }: { abrir?: string } = {}) {
+export function Tiendas({ abrir }: { abrir?: string }) {
   const { estado, rol } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const tiendas = tiendasDeLista(estado.tiendas ?? []);
