@@ -2,15 +2,17 @@
 // para todos; un jugador lo pide con su personaje (con la llave, o forzándolo con su tirada) y lo resuelve la app del
 // Máster, la única que sabe qué hay dentro.
 import { useState } from 'react';
-import { fichasDeLaParty, prepararCofre, type Cofre } from '../domain/cofres';
+import { alDia, contextoSorteo, prepararCofre, type Cofre } from '../domain/cofres';
 import { total as totalTirada } from '../domain/dados';
 import { prepararForzar } from '../domain/pedidas';
 import type { Estado } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 
-/** Lo que se sortea al abrirlo ya (sorpresa, o sin nada preparado), con lo que ya tiene la party y si sube de tier. */
-export const alAbrir = (e: Estado, c: Cofre) =>
-  c.sorpresa || !c.preparado?.length ? prepararCofre(c, e.biblioteca ?? [], Math.random, [], { tiene: fichasDeLaParty(e) }) : {};
+/** Lo que se sortea al abrirlo ya (sorpresa, o sin nada preparado), con lo que ya tiene la party y si sube de tier; de lo preparado, lo que falte. */
+export const alAbrir = (e: Estado, c: Cofre) => {
+  const bib = e.biblioteca ?? [], ctx = contextoSorteo(e);
+  return c.sorpresa || !c.preparado?.length ? prepararCofre(c, bib, Math.random, [], ctx) : { preparado: alDia(c, bib, c.preparado, ctx) };
+};
 
 export function useAbrirCofre() {
   const { estado, rol, hacerCofres, tirarYAnotar } = useCofre();

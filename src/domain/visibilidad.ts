@@ -8,7 +8,7 @@
 // La biblioteca no puede enseñar lo que se esconde así: sincronizarBiblioteca reserva la ficha (`reservaFicha`).
 
 import { CAMPOS_DM, CAMPOS_LIMITADOS, filaPara, type Lector } from './acceso';
-import type { Cofre } from './cofres';
+import { esTipoCofre, type ElementoCofre } from './cofres';
 import type { Fila } from './tablas';
 import type { AspectoObjeto, Estado, FichaObjeto, Objeto } from './tipos';
 import { igualDatos } from './igual';
@@ -38,8 +38,8 @@ export const conSitio = (o: Objeto, aLaVista: ReadonlySet<string>): Objeto =>
   (o.propietario.tipo === 'suelo' && o.acceso !== 'ninguno' && !aLaVista.has(o.propietario.escenaId) ? { ...o, acceso: 'ninguno' } : o);
 
 /** Si la party ve un cofre: enseñado o ya abierto y, si está en el mapa, en una escena a la vista. */
-export const cofreALaVista = (c: Pick<Cofre, 'visible' | 'abierto' | 'mapa'>, aLaVista: ReadonlySet<string>) =>
-  !!(c.visible || c.abierto) && (!c.mapa || aLaVista.has(c.mapa.escenaId));
+export const cofreALaVista = (c: ElementoCofre, aLaVista: ReadonlySet<string>) =>
+  !esTipoCofre(c) && !!(c.visible || c.abierto) && (!c.mapa || aLaVista.has(c.mapa.escenaId));
 
 /** Las de una ficha de la biblioteca: la oculta a mano o reservada a un jugador (`s`) y la reservada al DM. */
 export const columnasFicha = (f: FichaObjeto): Pick<Fila, 's' | 'acceso'> =>
@@ -103,7 +103,7 @@ export function vistaPara(e: Estado, l: Lector): Estado {
   let cofres = e.cofres;
   if (e.cofres?.length) {
     const ocultos: readonly string[] = CAMPOS_DM.cofres;
-    cofres = e.cofres.filter((c) => !c.plantilla && cofreALaVista(c, vista))
+    cofres = e.cofres.filter((c) => !esTipoCofre(c) && !c.plantilla && cofreALaVista(c, vista))
       .map((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !ocultos.includes(k))) as typeof c);
     cambia = true;
   }

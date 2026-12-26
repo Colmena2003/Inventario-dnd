@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
+import { cofresDe } from './cofres';
 import { sincronizarBiblioteca } from './biblioteca';
 import { datosFichaNueva } from './bibliotecaMaster';
 import { botinDeInstancia, cosasDeEscena, enSuelo, monedaEscrita, montonesDe, motivoAlcance, objetoDeFicha, objetoMonedas, sitioDeActor, tiendasEnCriaturas } from './cosasMapa';
@@ -130,13 +131,13 @@ describe('cofres y vendedores', () => {
   const puesto = hacer(e0, { tipo: 'poner-cosa', cosa: 'cofre', cosaId: 'c1', sitio: sitio(9.4, 5) });
 
   it('el cofre se pone, se mueve y se quita sin perder lo que lleva; editarlo no lo quita del mapa', () => {
-    expect(puesto.cofres![0].mapa).toEqual(sitio(9, 5));
-    const { id: _i, creada: _c, actualizada: _a, ...datos } = puesto.cofres![0];
+    expect(cofresDe(puesto)[0].mapa).toEqual(sitio(9, 5));
+    const { id: _i, creada: _c, actualizada: _a, ...datos } = cofresDe(puesto)[0];
     const e = hacer(puesto, { tipo: 'guardar-cofre', cofreId: 'c1', datos: { ...datos, nombre: 'Otro' } });
-    expect(e.cofres![0]).toMatchObject({ nombre: 'Otro', mapa: sitio(9, 5) });
+    expect(cofresDe(e)[0]).toMatchObject({ nombre: 'Otro', mapa: sitio(9, 5) });
     const q = hacer(e, { tipo: 'poner-cosa', cosa: 'cofre', cosaId: 'c1', sitio: null });
-    expect('mapa' in q.cofres![0]).toBe(false);
-    expect(q.cofres![0].lineas).toHaveLength(1);
+    expect('mapa' in cofresDe(q)[0]).toBe(false);
+    expect(cofresDe(q)[0].lineas).toHaveLength(1);
   });
 
   it('en combate se abre al lado', () => {
@@ -165,10 +166,10 @@ describe('cofres y vendedores', () => {
     const b = aplicarAccion(e, a);
     expect(b.objetos.find((o) => o.id === 'p1')).toMatchObject({ propietario: { tipo: 'alijo' } });
     expect(b.objetos.find((o) => o.id === 'p1')!.acceso).toBeUndefined();
-    expect(b.cofres![0].mapa).toBeUndefined();
+    expect(cofresDe(b)[0].mapa).toBeUndefined();
     const v = restaurar(b, huella(e, b)!);
     expect(v.objetos.find((o) => o.id === 'p1')!.propietario).toEqual(enSuelo(sitio(6, 5)));
-    expect(v.cofres![0].mapa).toEqual(sitio(9, 5));
+    expect(cofresDe(v)[0].mapa).toEqual(sitio(9, 5));
     // De una escena que la party no veía, al alijo escondido
     const s = hacer(dejar(e0, sitio(2, 2, 'secreta')), { tipo: 'borrar-escena', escenaId: 'secreta' });
     expect(s.objetos.find((o) => o.id === 'p1')).toMatchObject({ propietario: { tipo: 'alijo' }, acceso: 'ninguno' });
