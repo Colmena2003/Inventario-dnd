@@ -17,6 +17,10 @@ export interface Actor {
   page: Page;
   errores: string[];
   bytes: { total: number; porTipo: Record<string, number>; peticiones: number; fallidas: string[] };
+  /** Llamadas al servidor (rpc): cuándo salió (Date.now), cuánto tardó y cómo acabó. */
+  rpc: { fn: string; t: number; ms: number; estado: number }[];
+  /** Cuándo llegó cada mensaje del tiempo real (Date.now) y un trozo de su texto. */
+  ws: { t: number; txt: string }[];
 }
 
 const estadoDe = (nombre: string) => join(DATOS, `sesion-${nombre}.json`);
@@ -26,7 +30,15 @@ export async function abrirActor(browser: Browser, nombre: string, viewport = { 
   const f = estadoDe(nombre);
   const ctx = await browser.newContext({ viewport, locale: 'es-ES', ...(existsSync(f) ? { storageState: f } : {}) });
   const page = await ctx.newPage();
-  const a: Actor = { nombre, ctx, page, errores: [], bytes: { total: 0, porTipo: {}, peticiones: 0, fallidas: [] } };
+  const a: Actor = { nombre, ctx, page, errores: [], bytes: { total: 0, porTipo: {}, peticiones: 0, fallidas: [] }, rpc: [], ws: [] };
+  page.on('websocket', (w) => w.on('framereceived', (f) => { const txt = typeof f.payload === 'string' ? f.payload : ''; if (!/phx_reply|heartbeat|presence/.test(txt)) a.ws.push({ t: Date.now(), txt: txt.slice(0, 120) }); }));
+  const salida = new Map<unknown, number>();
+  page.on('request', (r) => { if (r.url().includes('/rpc/')) salida.set(r, Date.now()); });
+  page.on('requestfinished', async (r) => {
+    const t = salida.get(r); if (t === undefined) return;
+    const res = await r.response().catch(() => null);
+    a.rpc.push({ fn: r.url().split('/rpc/')[1], t, ms: Date.now() - t, estado: res?.status() ?? 0 });
+  });
   page.on('console', (m) => { if (m.type() === 'error') a.errores.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => a.errores.push(`pageerror: ${e.message.slice(0, 300)}`));
   page.on('requestfailed', (r) => { if (!/youtube|ytimg|google/.test(r.url())) a.bytes.fallidas.push(`${r.failure()?.errorText} ${r.url().slice(0, 120)}`); });

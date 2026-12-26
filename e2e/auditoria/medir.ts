@@ -72,6 +72,10 @@ export async function partida(browser: Browser, n: number, nombre: string, tag: 
     const a = await abrirActor(browser, `${tag}-${quien}`);
     await a.ctx.route('http://mapas.test/**', async (rt) => rt.fulfill({ contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: await mapa() }));
     a.page.on('dialog', (d) => { void d.accept(); });
+    // La presentación (3,2 s, una vez por pestaña) es a propósito: se mide sin ella
+    await a.ctx.addInitScript(() => { try { sessionStorage.setItem('cofre:intro-vista', '1'); } catch { /* nada */ } });
+    await a.ctx.addInitScript(() => { const w = window as unknown as { largas: number[] }; w.largas = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) w.largas.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true }); } catch { /* nada */ } });
+    if (process.env.AUD_RITMO) await a.ctx.addInitScript((r) => { try { localStorage.setItem('cofre:dados-ritmo', r); } catch { /* nada */ } }, process.env.AUD_RITMO);
     actores.push(a); return a;
   };
   const dm = await nuevo('dm');
@@ -140,7 +144,7 @@ export async function partida(browser: Browser, n: number, nombre: string, tag: 
   // B) Jugando a la vez: cada jugadora mueve su ficha mientras el Máster cambia la niebla y el mapa
   const locB: number[] = [], remB: number[] = [], esc: number[] = [], escDm: number[] = [];
   for (let ronda = 0; ronda < 3; ronda++) {
-    const ids = jugs.map((_, k) => `f-claro-${k}`);
+    const ids = jugs.map((j) => `f-claro-${NOMBRES.indexOf(j.nombre.split("-").pop()!)}`);
     const antesDm = await Promise.all(ids.map((id) => izq(dm.page, id)));
     const antesYo = await Promise.all(jugs.map((j, k) => izq(j.page, ids[k])));
     const t0 = performance.now();
@@ -158,9 +162,17 @@ export async function partida(browser: Browser, n: number, nombre: string, tag: 
     await Promise.all([...jugs.map((j, k) => arrastrar(j.page, ids[k], ronda % 2 ? -1 : 1).catch(() => {})), pinceles]);
     await Promise.all(esperas);
     // El Máster cambia el mapa a la Mazmorra y vuelve
+    await Promise.all(jugs.map((j) => j.page.evaluate(() => { (window as unknown as { largas: number[] }).largas = []; })));
     const t2 = await llevarGrupo(dm.page, 'Mazmorra');
     const [yo, ...ellas] = await Promise.all([enEscena(dm.page, 'esc-mazmorra', t2), ...jugs.map((j) => enEscena(j.page, 'esc-mazmorra', t2))]);
     escDm.push(yo); esc.push(...ellas);
+    if (process.env.AUD_DEPURAR) {
+      const d0 = Date.now() - Math.round(performance.now() - t2);
+      console.log('cambio de mapa: Máster', yo, 'ms; jugadoras', ellas.join(','), '; primer aviso por tiempo real (ms):', jugs.map((j) => { const f = j.ws.find((x) => x.t >= d0); return f ? f.t - d0 : -1; }).join(','));
+      await dm.page.waitForTimeout(1500);
+      console.log('    tareas largas (ms) por jugadora:', (await Promise.all(jugs.map((j) => j.page.evaluate(() => (window as unknown as { largas: number[] }).largas.slice(0, 6).join('+'))))).join(' | '));
+      for (const j of jugs.slice(0, 1)) console.log('   ', j.nombre, j.rpc.filter((x) => x.t >= d0 && x.t < d0 + 6000).map((x) => `${x.fn}@+${x.t - d0}(${x.ms}ms)`).join(' '));
+    }
     await dm.page.waitForTimeout(800);
     await llevarGrupo(dm.page, 'Claro');
     await Promise.all(jugs.map((j) => enEscena(j.page, 'esc-claro', performance.now())));
@@ -185,10 +197,12 @@ export async function partida(browser: Browser, n: number, nombre: string, tag: 
       const cuantas = await rDm.getByRole('article').filter({ hasText: nombreJ }).filter({ hasText: 'Percepción' }).count();
       try {
         await reg.getByRole('combobox', { name: 'Prueba de habilidad' }).selectOption({ index: 12 });
-        const t0 = performance.now();
+        const t0 = performance.now(); const d0 = Date.now(); const k = j.rpc.length;
         await reg.getByRole('button', { name: 'Tirar', exact: true }).click();
+        const tClic = Math.round(performance.now() - t0);
         await rDm.getByRole('article').filter({ hasText: nombreJ }).nth(cuantas).waitFor({ timeout: 20_000 });
         tir.push(Math.round(performance.now() - t0));
+        if (process.env.AUD_DEPURAR) console.log(nombreJ, tir.at(-1), 'ms; clic', tClic, '; rpc de ella:', j.rpc.slice(k).map((x) => `${x.fn}@+${x.t - d0}(${x.ms}ms,${x.estado})`).join(' '));
       } catch { tir.push(-1); }
     }
     r.tiradaEnDmMs = `${mediana(tir)} (${rango(tir)}, n=${tir.length})`;
@@ -199,7 +213,8 @@ export async function partida(browser: Browser, n: number, nombre: string, tag: 
     const j = jugs[0];
     const t0 = performance.now();
     await j.page.reload();
-    await ficha(j.page, 'f-claro-0').waitFor({ timeout: 60_000 });
+    // Su propia ficha: las de las demás pueden estar bajo la niebla que tapó el Máster
+    await ficha(j.page, `f-claro-${NOMBRES.indexOf(j.nombre.split('-').pop()!)}`).waitFor({ timeout: 60_000 });
     r.reconectarMs = Math.round(performance.now() - t0);
   }
   r.memoriaDmMB = Math.round((await memoria(dm.page)) / 1e6);
