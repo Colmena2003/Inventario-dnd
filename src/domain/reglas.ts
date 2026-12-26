@@ -530,8 +530,12 @@ function fijarPosiciones(objetos: Objeto[], p: Propietario, dentroDe?: string): 
  * va a esa celda: se junta con lo que haya si es igual, se intercambia si lo mueve su dueño entero, y si
  * no, busca hueco. Si se equipa en una ranura ocupada, lo que había vuelve al inventario del mismo
  * personaje. Cambiar de dueño quita la sintonización.
+ *
+ * `intocable`: lo que quien mueve no puede cambiar (lo de otro personaje, para un jugador). Lo que da no se junta con
+ * esas pilas ni recoloca su rejilla: llega como pila aparte al primer hueco, porque el servidor no deja a un jugador
+ * cambiar las filas de otro (auditoría 2026-12-26: dar flechas a quien ya tenía fallaba con «pídeselo»).
  */
-export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, actor: string, cantidad?: number): Estado {
+export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, actor: string, cantidad?: number, intocable?: (o: Objeto) => boolean): Estado {
   const v = validarMovimiento(e, objetoId, destino0, cantidad);
   if (!v.ok) throw new Error(v.motivo);
   const destino = resolverDestino(e, destino0);
@@ -540,7 +544,8 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
   const cambiaDueno = !mismoPropietario(o.propietario, destino.propietario);
   const dentro = destino.equipar ? undefined : destino.dentroDe;
   const cambiaSitio = (o.dentroDe ?? undefined) !== dentro;
-  const pos = destino.equipar ? undefined : destino.posicion;
+  const ajenaLaRejilla = !!intocable && e.objetos.some((x) => x.id !== o.id && enRejilla(x, destino.propietario, dentro) && intocable(x));
+  const pos = destino.equipar || ajenaLaRejilla ? undefined : destino.posicion;
   let objetos = e.objetos.slice();
 
   // Quita lo que ocupaba la ranura de destino
@@ -590,9 +595,9 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
   if (!movido.equipadoEn) {
     pila = pos !== undefined
       ? (ocupante && apilables(ocupante, movido) ? ocupante : undefined)
-      : objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
+      : objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido) && !intocable?.(x));
     // En una bolsa llena solo cabe si se junta con una pila igual (motivoNoCabe): aunque se suelte en otra casilla
-    if (!pila && dentro && bolsaLlena(objetos, dentro, movido.id)) pila = objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
+    if (!pila && dentro && bolsaLlena(objetos, dentro, movido.id)) pila = objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido) && !intocable?.(x));
   }
   if (pila) {
     objetos = objetos.map((x) => (x.id === pila!.id ? { ...x, cantidad: x.cantidad + n } : x));
