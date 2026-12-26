@@ -25,8 +25,11 @@ if (paso === 'todo' || paso === 'a') {
   // a) Visión encendida y de noche
   await dm.getByRole('button', { name: 'Vista del mapa' }).click();
   const sw = dm.getByRole('switch', { name: /Cada jugador ve lo que ven sus fichas/ });
-  if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click();
-  await dm.getByRole('radio', { name: /^Oscuridad/ }).click();
+  if ((await sw.getAttribute('aria-checked')) !== 'true') {
+    // D-1: se elige la luz antes y se enciende ya a oscuras
+    await sw.click();
+    await dm.getByRole('group', { name: 'Encender con esta luz' }).getByRole('button', { name: /^Oscuridad/ }).click();
+  } else await dm.getByRole('radio', { name: /^Oscuridad/ }).click();
   await dm.keyboard.press('Escape');
   await estado('a-noche');
 

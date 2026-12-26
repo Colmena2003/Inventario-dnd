@@ -211,6 +211,8 @@ export function useAtaqueMesa(p: Personaje) {
   };
 
   const atacar = (a: AtaqueArma, modo?: Modo | null) => {
+    // Sin pedir objetivo: con una luz en la otra mano, el arma a dos manos no ataca (hoja.ts, `bloqueo`)
+    if (a.bloqueo) { avisar(a.bloqueo, true); return; }
     const e = vivo.current;
     const escenaId = escenaDe(e, p.id)?.id;
     if (!escenaId || !fichaDeActor(e, escenaId, p.id)) { void arma.atacar(p, a, modo).then((x) => { if (x) ataqueLanzado(x.id, false); }); return; }
@@ -241,6 +243,7 @@ export function useAtaqueMesa(p: Personaje) {
 
   /** Lo que se suma a la ficha del arma: contra quién, a cuántos pies, la probabilidad y lo que la cambia. */
   const fichaContra = (a: AtaqueArma): Pick<FichaInfo, 'lineas' | 'aviso' | 'titular'> => {
+    if (a.bloqueo) return { aviso: a.bloqueo };
     const escenaId = escenaDe(estado, p.id)?.id;
     if (!escenaId || !fichaDeActor(estado, escenaId, p.id)) return {};
     const id = objetivoEnMapa(estado, escenaId, p.id, marcados);

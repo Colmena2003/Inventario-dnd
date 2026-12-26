@@ -282,6 +282,13 @@ export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
   };
 }
 
+/**
+ * Encender la visión de una escena ya con su luz (D-1, decidido por la dueña el 2026-12-26): el Máster elige antes la luz
+ * y todo va en una sola acción. Encenderla primero a pleno día y bajar la luz después dejaba a las jugadoras, en ese
+ * segundo, explorando el mapa entero.
+ */
+export const encenderVision = (ambiente: Ambiente): CambiosEscena => ({ vision: { ambiente } });
+
 /** Sin campos vacíos: la luz «de día» es la de siempre y no se guarda. Encendida sin nada más, `{}`. */
 function limpiarVision(v: CambiosVision): AjustesVision {
   return { ...(v.ambiente && v.ambiente !== 'dia' ? { ambiente: v.ambiente } : {}), ...(v.compartida ? { compartida: true as const } : {}), ...(v.reinicio ? { reinicio: v.reinicio } : {}) };
