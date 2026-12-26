@@ -35,6 +35,7 @@ import {
   aMedia, ficha, fichaALaVista, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, giroNormal, motivoPosicion,
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
 } from './fichas';
+import { armarPieza, conCambiosPieza, datosPieza, motivoPieza, pieza, PIEZAS_POR_ESCENA, piezasDeEscena, type CambiosPieza, type NuevaPieza } from './piezas';
 import { conTrazo, hayNiebla, motivoNiebla, motivoTrazo, nieblaEntera, type TrazoNiebla } from './niebla';
 import { motivoReglasMesa, reglasMesaDe, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
@@ -101,6 +102,10 @@ export type CuerpoAccionMesa =
   /** Quita las fichas del mapa; las criaturas siguen en la campaña (se retiran desde el combate). */
   | { tipo: 'quitar-fichas'; fichaIds: string[] }
   /** Alt + arrastrar: copias de criaturas del bestiario, cada una con su instancia nueva («Lobo 4»). */
+  // ── Objetos del mapa (piezas.ts) ──
+  | { tipo: 'poner-pieza'; escenaId: string; pieza: NuevaPieza }
+  | { tipo: 'editar-pieza'; piezaId: string; cambios: CambiosPieza }
+  | { tipo: 'quitar-pieza'; piezaId: string }
   | { tipo: 'duplicar-fichas'; copias: { fichaId: string; copiaId: string; x: number; y: number }[] }
   /** Para el movimiento de los jugadores (o lo vuelve a dejar). */
   | { tipo: 'pausar-mesa'; pausa: boolean }
@@ -215,6 +220,9 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'editar-fichas': 'Solo el Máster esconde, bloquea, estira y gira las fichas',
   'quitar-fichas': 'Solo el Máster quita fichas del mapa',
   'duplicar-fichas': 'Solo el Máster pone fichas en el mapa',
+  'poner-pieza': 'Solo el Máster pone objetos en el mapa',
+  'editar-pieza': 'Solo el Máster mueve y cambia los objetos del mapa',
+  'quitar-pieza': 'Solo el Máster quita objetos del mapa',
   'pausar-mesa': 'Solo el Máster para el movimiento',
   'musica': 'Solo el Máster pone la música',
   'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
@@ -311,7 +319,8 @@ export function motivoAccionMesa(e: Estado, a: CuerpoAccionMesa, rol: Rol): stri
 
 const fichaQueExiste = (e: Estado, id: string): Ficha => {
   const f = ficha(e, id);
-  if (!f) throw new ErrorAccion('Esa ficha ya no está en el mapa');
+  // Los objetos del mapa tienen sus acciones (piezas.ts): estas redondean a media casilla y miran al actor
+  if (!f || f.pieza) throw new ErrorAccion('Esa ficha ya no está en el mapa');
   return f;
 };
 
@@ -447,7 +456,9 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       const { visible: _v, principal: _p, ...resto } = x;
       const copia: Escena = { ...resto, id: a.copiaId, nombre: nombreCopia(x.nombre, lista.map((y) => y.nombre)), creada: a.fecha, actualizada: a.fecha };
       const i = lista.findIndex((y) => y.id === x.id);
-      return poner([...lista.slice(0, i + 1), copia, ...lista.slice(i + 1)]);
+      // Las criaturas y los personajes no se copian (están donde están); los objetos del mapa son del decorado: sí
+      const piezas = piezasDeEscena(e, x.id).map((p, n) => armarPieza(copia.id, { ...datosPieza(p), piezaId: `${copia.id}-pieza-${n + 1}` }, a.fecha));
+      return ponerFichas(poner([...lista.slice(0, i + 1), copia, ...lista.slice(i + 1)]), [...fichasDe(e), ...piezas]);
     }
     case 'borrar-escena': {
       if (existe(e, a.escenaId).principal) throw new ErrorAccion('La escena principal no se puede borrar: es adonde vuelven los jugadores');
@@ -622,6 +633,28 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       // D-2: la criatura que se queda sin ficha en ningún mapa sale también del combate (si era su turno, pasa al siguiente)
       const salen = salenDelCombate(e, a.fichaIds);
       return salen.length ? sacarAlQuitar(e, sinFichas, salen, a) : sinFichas;
+    }
+    case 'poner-pieza': {
+      existe(e, a.escenaId);
+      if (fichasDe(e).some((f) => f.id === a.pieza.piezaId)) throw new ErrorAccion('Ese objeto ya está en el mapa');
+      if (piezasDeEscena(e, a.escenaId).length >= PIEZAS_POR_ESCENA) throw new ErrorAccion(`Una escena aguanta ${PIEZAS_POR_ESCENA} objetos: quita alguno antes`);
+      const m = motivoPieza(a.pieza);
+      if (m) throw new ErrorAccion(m);
+      return ponerFichas(e, [...fichasDe(e), armarPieza(a.escenaId, a.pieza, a.fecha)]);
+    }
+    case 'editar-pieza': {
+      const f = pieza(e, a.piezaId);
+      if (!f) throw new ErrorAccion('Ese objeto ya no está en el mapa');
+      const { x, y, ancho, alto, giro } = a.cambios;
+      if (f.bloqueada && a.cambios.bloqueada !== false && [x, y, ancho, alto, giro].some((v) => v !== undefined)) throw new ErrorAccion(`${f.pieza.nombre} está bloqueado`);
+      const nueva = conCambiosPieza(f, a.cambios, a.fecha);
+      const m = motivoPieza(datosPieza(nueva));
+      if (m) throw new ErrorAccion(m);
+      return ponerFichas(e, fichasDe(e).map((z) => (z.id === f.id ? nueva : z)));
+    }
+    case 'quitar-pieza': {
+      if (!pieza(e, a.piezaId)) throw new ErrorAccion('Ese objeto ya no está en el mapa');
+      return ponerFichas(e, fichasDe(e).filter((f) => f.id !== a.piezaId));
     }
     case 'duplicar-fichas': {
       comprobarCuantas(a.copias.length);

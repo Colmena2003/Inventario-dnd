@@ -45,7 +45,7 @@ Sin orden cerrado; se pregunta al llegar. Antes de empezar una, mira en el códi
 
 | Zona | Qué falta |
 |---|---|
-| Tablero | Dibujo, texto y notas enlazadas al Diario · medir en una tableta de verdad · ~~música de la mesa, también por escena y al empezar el combate~~ (2026-12-24, en `ESTADO-MESA.md`) |
+| Tablero | ~~Objetos del mapa: imágenes que se mueven, se estiran y se esconden~~ (2026-12-26, en `ESTADO-MESA.md`) · momentos de una escena: versiones del mapa que se cambian con un clic (elegido por la dueña el 2026-12-26) · Dibujo, texto y notas enlazadas al Diario · medir en una tableta de verdad · ~~música de la mesa, también por escena y al empezar el combate~~ (2026-12-24, en `ESTADO-MESA.md`) |
 | Máster | ~~Encuentros preparados~~ (2026-12-24, en `ESTADO-MESA.md`) · ~~el grupo en texto para que una IA diseñe encuentros~~ (2026-12-24, en `ESTADO-COFRE.md`) · generador de tesoro por desafío |
 | Entre sesiones | Sesiones con resumen sacado del registro · misiones · PX o hitos · tiempo libre y **crafteo** (la herramienta está con `pronto: true`; hoja en `diseno/Crafteo.dc.html`) |
 | Atlas | Fases 2 a 5 de `hoja-de-ruta/ATLAS.md` |

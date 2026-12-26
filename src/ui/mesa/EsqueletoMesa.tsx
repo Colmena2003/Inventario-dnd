@@ -45,7 +45,9 @@ import { AreaMesaProvider } from './AreaMesa';
 import { AvisoTuTurno, CintaIniciativa, EncimaBarra, useCentrarActor, useSeguirTurno, useTurnoEnMesa } from './CombateMesa';
 import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
-import { PanelAlinear, PanelEscena, useSoltarMapa, type Alineando } from './AjustesCuadricula';
+import { PanelAlinear, PanelEscena, type Alineando } from './AjustesCuadricula';
+import { CajonObjetos } from './CajonObjetos';
+import { PreguntaImagen, useImagenNueva, usePiezasMesa, useSoltarImagenes } from './PiezasMesa';
 import { useVigiaMesa } from './vigiaMesa';
 import { PaletaMedir } from './MedirArea';
 import { alternarMenu, cerrarMenu, useCerrarFuera, useMenuAbierto, useMenuLigado, useMenuMesa } from './menuMesa';
@@ -55,8 +57,8 @@ const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return 
 const guardar = (v: Paneles) => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch { /* solo esta sesión */ } };
 
 
-type Cajon = 'escenas' | 'criaturas' | 'botin' | null;
-const CAJONES = ['escenas', 'criaturas', 'botin'] as const;
+type Cajon = 'escenas' | 'objetos' | 'criaturas' | 'botin' | null;
+const CAJONES = ['escenas', 'objetos', 'criaturas', 'botin'] as const;
 
 /** Las campañas en las que ya se ha intentado crear la escena principal en esta sesión (hasta recargar la página). */
 const PRINCIPAL_INTENTADA = new Set<string>();
@@ -171,9 +173,6 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
     MAPAS_INTENTADOS.add(campanaId);
     hacerMesa({ tipo: 'ensenar-mapas' });
   }, [esDm, cargada, mapasEscondidos, campanaId, hacerMesa]);
-  // Soltar un mapa sobre el tablero: se guarda en Recursos y se abre «Escena nueva» con él (M-1c)
-  const [mapaSoltado, setMapaSoltado] = useState<string | null>(null);
-  const soltar = useSoltarMapa(esDm, setMapaSoltado);
   const estadoMesa = estadoCampana;
   // Las fichas del mapa (M-2): la capa encima del lienzo, la caja de selección y soltar personajes y criaturas
   const [bloque, setBloque] = useState<string | null>(null);
@@ -181,6 +180,22 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
     esDm: esDm && !tablero.comoJugador, escenaId: tablero.escena?.id, vista, control, onVerFicha,
     onBloque: (id) => setBloque(id),
   });
+  // Los objetos del mapa (PiezasMesa.tsx): del suelo, en el lienzo; los que tapan las fichas, en la capa
+  const piezas = usePiezasMesa({
+    esDm: esDm && !tablero.comoJugador, escenaId: tablero.escena?.id, vista, control, mano: fichas.herramienta === 'mano',
+    quieto: !!fichas.herramienta && fichas.herramienta !== 'mano', velos: fichas.velos, hayFichas: fichas.elegidas.length > 0, onElegir: fichas.soltarElegidas,
+  });
+  // Soltar una imagen de fuera sobre el tablero: un objeto, o un mapa, que se guarda en Recursos y abre «Escena nueva» (M-1c)
+  const [mapaSoltado, setMapaSoltado] = useState<string | null>(null);
+  const avisarImagen = useAvisar();
+  const imagenNueva = useImagenNueva(esDm, avisarImagen);
+  const soltar = useSoltarImagenes(esDm, piezas.soltar.casilla);
+  const comoEscena = async (f: File) => { soltar.cerrar(); const r = await imagenNueva.guardar(f, true); if (r) setMapaSoltado(r.recursoId); };
+  // Sin escena abierta no hay dónde poner un objeto: es un mapa
+  const conEscena = !!tablero.escena;
+  const soltadas = soltar.soltadas;
+  useEffect(() => { if (soltadas && !conEscena) void comoEscena(soltadas.archivos[0]); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [soltadas, conEscena]);
+  const guardandoImagen = imagenNueva.guardando || piezas.soltar.guardando;
   // El bloque de una criatura sale donde los cajones: abrir otro menú lo cierra, y cambiar de escena también (era de otra)
   useMenuLigado('bloque', !!bloque, () => setBloque(null));
   useEffect(() => { setBloque(null); }, [escenaAbierta]);
@@ -208,7 +223,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   const propsSoltar: Soltar = {
     ...sp,
     onDragOver: (e) => { if (fichas.soltar.acepta(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; return; } sp.onDragOver?.(e); },
-    onDrop: (e) => { if (fichas.soltar.onDrop(e)) return; sp.onDrop?.(e); },
+    onDrop: (e) => { if (piezas.soltar.onDrop(e) || fichas.soltar.onDrop(e)) return; sp.onDrop?.(e); },
   };
   const pausa = !!estadoMesa.mesa?.pausa;
   // El combate en el tablero (M-4): la cámara sigue a quien actúa; clic en la cinta centra su ficha
@@ -277,8 +292,13 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo} onSinMapa={setSinMapa}
             oyentes={oyentes} escenaId={tablero.escena?.id ?? null}
-            niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador} vision={vision} figuras={tablero.escena?.figuras}
-            capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{fichas.capa}</BarreraErrores>} />
+            niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador} vision={vision} figuras={tablero.escena?.figuras} piezas={piezas.suelo}
+            capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{piezas.debajo}{fichas.capa}{piezas.encima}
+              {soltadas && conEscena && (
+                <PreguntaImagen s={soltadas} vista={vista} onCerrar={soltar.cerrar} onEscena={soltadas.archivos.length === 1 ? () => void comoEscena(soltadas.archivos[0]) : undefined}
+                  onObjeto={(oculta) => { soltar.cerrar(); void piezas.soltar.ponerArchivos(soltadas.archivos, soltadas.en, oculta); }} />
+              )}
+            </BarreraErrores>} />
         )}
         {fallo ? (
           <div className="mesa-tv-aviso" role="alert">
@@ -308,8 +328,8 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
           <p className="mesa-tv-pausa" role="status">⌛ {esDm ? 'Has parado el movimiento de los jugadores' : 'El Máster ha parado el movimiento'}</p>
         )}
         <PreguntaObjetivo />
-        {(soltar.encima || soltar.guardando) && (
-          <p className="mesa-tv-soltar" aria-live="polite">{soltar.guardando ? 'Guardando el mapa en Recursos…' : 'Suelta el mapa para crear una escena'}</p>
+        {(soltar.encima || guardandoImagen) && (
+          <p className="mesa-tv-soltar" aria-live="polite">{guardandoImagen ? 'Guardando la imagen en Recursos…' : conEscena ? 'Suelta la imagen: un objeto del mapa o una escena nueva' : 'Suelta el mapa para crear una escena'}</p>
         )}
         {mapaSoltado && (
           <DialogoEscena mapaInicial={mapaSoltado} carpetas={porCarpetas(escenasDe(estadoMesa)).map((g) => g.carpeta).filter(Boolean)}
@@ -340,6 +360,16 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
               <button type="button" className={`mesa-boton ${cajon === 'escenas' ? 'on' : ''}`} aria-label="Escenas" aria-expanded={cajon === 'escenas'} aria-controls="mesa-cajon-esc"
                 onClick={() => alternarCajon('escenas')}>
                 <Icono d={UI.mapa} size={22} />
+              </button>
+            </ItemIcono>
+            <ItemIcono tip="Objetos del mapa" detalle="Imágenes que se mueven, se estiran y se esconden">
+              <button type="button" className={`mesa-boton ${cajon === 'objetos' ? 'on' : ''}`} aria-label="Objetos del mapa" aria-expanded={cajon === 'objetos'} aria-controls="mesa-cajon-obj"
+                onClick={() => alternarCajon('objetos')}>
+                {/* Una imagen con sus asas de estirar */}
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                  <path d="M5 5h14v14H5z" /><path d="M7.5 16.5 11 11l2.6 3.4 1.6-1.9 1.8 4z" fill="currentColor" stroke="none" /><circle cx="15" cy="9" r="1.3" fill="currentColor" stroke="none" />
+                  <path d="M3 3h4v4H3zM17 3h4v4h-4zM3 17h4v4H3zM17 17h4v4h-4z" fill="#0d0b09" />
+                </svg>
               </button>
             </ItemIcono>
             <ItemIcono tip="Criaturas" detalle="Ponerlas en el mapa y preparar encuentros">
@@ -389,6 +419,14 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
           {sistema}
         </div>
       </nav>
+      {cajon === 'objetos' && esDm && (
+        <div id="mesa-cajon-obj" className="mesa-tv-cajon cri" role="dialog" aria-label="Objetos del mapa">
+          <BarreraErrores donde="los objetos del mapa" compacta>
+            <CajonObjetos escenaId={tablero.escena?.id} piezas={piezas.piezas} onPoner={piezas.ponerEnCentro} onIr={piezas.ir} onEditar={piezas.editar} onQuitar={piezas.quitar} />
+          </BarreraErrores>
+          <PieCajon enlaces={[['Recursos', pantallas.mapas]]} />
+        </div>
+      )}
       {cajon === 'criaturas' && esDm && (
         <div id="mesa-cajon-cri" className="mesa-tv-cajon cri" role="dialog" aria-label="Criaturas">
           <BarreraErrores donde="las criaturas" compacta>

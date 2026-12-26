@@ -9,11 +9,12 @@
 // diseño y su resolución es `escala × devicePixelRatio`, así cada píxel de la textura cae en uno de la pantalla.
 // PixiJS ya pasa las coordenadas del ratón a píxeles de diseño (divide por el tamaño en pantalla del canvas).
 
-import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, RenderTexture, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
+import { Application, BlurFilter, ColorMatrixFilter, Container, Graphics, ImageSource, RenderTexture, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { hayNiebla, type FormaNiebla, type Niebla } from '../domain/niebla';
 import { COLOR_LUZ_DEFECTO, type Campo, type Nivel } from '../domain/vision';
 import { recortarCono, recortarRadio, veloExplorado } from '../domain/visionMesa';
 import type { FiguraMesa } from '../domain/figuras';
+import type { FormaPieza } from '../domain/piezas';
 import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, type Camara, type Punto, type Rect } from './camara';
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
 import { mosaicos } from './mosaicos';
@@ -69,6 +70,9 @@ const OSCURO_GRIS = 0.6;
 const ALFA_VISION_MASTER = 0.4;
 /** Lo que tiñe el color de una luz, de noche (en penumbra, la mitad; de día, nada): se suma a lo que alumbra. */
 const ALFA_TINTE = 0.2;
+
+/** Un objeto del mapa que se pinta en el suelo (domain/piezas.ts), en casillas. */
+export interface PiezaLienzo extends FormaPieza { id: string; url: string; alfa: number }
 
 type CapaVision = 'luz' | 'tinte' | 'gris' | 'velo';
 const ORDEN_VISION: readonly CapaVision[] = ['luz', 'tinte', 'velo'];
@@ -132,6 +136,8 @@ export class LienzoTablero {
   /** El paño del fondo, debajo del mapa, y la máscara que corta el mapa en el borde del lienzo. */
   private pano = new Graphics({ label: 'fondo' });
   private recorte = new Graphics({ label: 'recorte' });
+  /** Los objetos del mapa que van en el suelo: encima del mapa y debajo de la cuadrícula, la luz, la niebla y las fichas. */
+  private capaPiezas = new Container({ label: 'piezas' });
   private camara: Camara = { x: 0, y: 0, zoom: 1 };
   private vista: VistaEscena | null = null;
   private texturas: Texture[] = [];
@@ -251,7 +257,7 @@ export class LienzoTablero {
       this.capas.set(c.id, capa);
       this.mundo.addChild(capa);
     }
-    this.capas.get('mapa')!.addChild(this.pano, this.imagen, this.imagenGris, this.recorte, this.marco);
+    this.capas.get('mapa')!.addChild(this.pano, this.imagen, this.imagenGris, this.recorte, this.capaPiezas, this.marco);
     const sinColor = new ColorMatrixFilter();
     sinColor.desaturate();
     this.mosaicosGris.filters = [sinColor];
@@ -489,6 +495,7 @@ export class LienzoTablero {
     const mismoMundo = !!antes && antes.ancho === v.ancho && antes.alto === v.alto && antes.mapa?.url === v.mapa?.url;
     this.pintarCuadricula();
     this.pintarFondo();
+    this.colocarPiezas();
     this.pintarFiguras();
     this.pintarNiebla();
     this.pintarVision();
@@ -609,6 +616,72 @@ export class LienzoTablero {
         capa.addChild(g);
       }
     }
+    this.pintar();
+  }
+
+  // ---- Objetos del mapa (domain/piezas.ts) ----
+
+  private piezas: readonly PiezaLienzo[] = [];
+  private spritesPieza = new Map<string, Sprite>();
+  /** La imagen de cada objeto, una vez aunque salga repetido. Null: se está bajando o no ha podido ser. */
+  private texturasPieza = new Map<string, Texture | null>();
+
+  /** Los objetos que van en el suelo, en su orden (el último, encima). */
+  ponerPiezas(piezas: readonly PiezaLienzo[]) {
+    this.piezas = piezas;
+    const usadas = new Set(piezas.map((p) => p.url));
+    for (const [url, t] of this.texturasPieza) {
+      if (usadas.has(url)) continue;
+      // Los sprites antes que su textura
+      for (const [id, s] of this.spritesPieza) if (s.texture === t) { s.destroy(); this.spritesPieza.delete(id); }
+      t?.destroy(true);
+      this.texturasPieza.delete(url);
+    }
+    for (const url of usadas) if (!this.texturasPieza.has(url)) void this.cargarPieza(url);
+    this.colocarPiezas();
+  }
+
+  private async cargarPieza(url: string) {
+    this.texturasPieza.set(url, null);
+    const sobra = () => this.destruido || this.texturasPieza.get(url) !== null;
+    const img = await bajarImagen(url, sobra);
+    if (!img) { if (!sobra()) this.texturasPieza.delete(url); return; }
+    if (sobra()) { img.close(); return; }
+    // Una foto grande en una casilla pequeña: con mipmaps no parpadea ni sale dentada al alejarse
+    this.texturasPieza.set(url, new Texture({ source: new ImageSource({ resource: img, autoGenerateMipmaps: true, scaleMode: 'linear' }) }));
+    this.colocarPiezas();
+  }
+
+  private colocarPiezas() {
+    const quedan = new Set(this.piezas.map((p) => p.id));
+    for (const [id, s] of this.spritesPieza) if (!quedan.has(id)) { s.destroy(); this.spritesPieza.delete(id); }
+    this.piezas.forEach((p, i) => {
+      const t = this.texturasPieza.get(p.url);
+      if (!t) return;
+      let s = this.spritesPieza.get(p.id);
+      if (!s) {
+        s = new Sprite(t);
+        s.anchor.set(0.5);
+        this.spritesPieza.set(p.id, s);
+        this.capaPiezas.addChild(s);
+      } else if (s.texture !== t) s.texture = t;
+      s.alpha = p.alfa;
+      s.zIndex = i;
+      this.formaPieza(p.id, p);
+    });
+    this.capaPiezas.sortChildren();
+    this.pintar();
+  }
+
+  /** Un objeto en otro sitio o con otra forma, sin guardarla: mientras el Máster lo arrastra, lo estira o lo gira. */
+  formaPieza(id: string, f: FormaPieza) {
+    const s = this.spritesPieza.get(id), v = this.vista;
+    if (!s || !v) return;
+    const px = v.pxCasilla;
+    s.position.set((v.rejilla?.dx ?? 0) + (f.x + f.ancho / 2) * px, (v.rejilla?.dy ?? 0) + (f.y + f.alto / 2) * px);
+    s.width = f.ancho * px;
+    s.height = f.alto * px;
+    s.angle = f.giro;
     this.pintar();
   }
 
@@ -974,6 +1047,7 @@ export class LienzoTablero {
       resolucion: this.app.renderer.resolution, pantalla: this.tamano(),
       capas: CAPAS.map((c) => ({ id: c.id, visible: this.capas.get(c.id)!.visible, alfa: this.capas.get(c.id)!.alpha })),
       vision: this.vision ? { ojos: this.vision.campo.ojos.length, luces: this.vision.campo.luces.length, ambiente: this.vision.campo.ambiente, opaca: this.vision.opaca, exploradas: this.vision.exploradas?.size ?? 0, texturas: Object.keys(this.texturasVision).length, pintadas: { ...this.pintadasVision } } : null,
+      piezas: this.capaPiezas.children.map((s) => ({ x: s.x, y: s.y, ancho: s.width, alto: s.height, giro: s.angle, alfa: s.alpha })),
       niebla: { pintada: !!this.texturaNiebla, opaca: this.niebla.opaca, trazos: this.niebla.niebla?.trazos.length ?? 0, tapada: !!this.niebla.niebla?.tapada },
     };
   }
@@ -990,6 +1064,10 @@ export class LienzoTablero {
     this.observadores.clear();
     this.cancelarPulsacion();
     for (const t of this.texturas) t.destroy(true);
+    for (const s of this.spritesPieza.values()) s.destroy();
+    for (const t of this.texturasPieza.values()) t?.destroy(true);
+    this.spritesPieza.clear();
+    this.texturasPieza.clear();
     this.texturaNiebla?.destroy(true);
     for (const h of Object.values(this.texturasVision)) { h.s.destroy(); h.t.destroy(true); }
     this.texturasVision = {};

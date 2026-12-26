@@ -1,4 +1,4 @@
-// Lo que se abre desde la tira de la izquierda de la Mesa (cajones de escenas, criaturas y botín, el bloque de una
+// Lo que se abre desde la tira de la izquierda de la Mesa (cajones de escenas, objetos, criaturas y botín, el bloque de una
 // criatura, «Más del Máster», la vista del mapa, la música, la fila de pinceles y sus paletas)
 // sale en el mismo sitio, al lado de la tira: solo puede haber uno abierto. Esta es la única cuenta de cuál es; abrir
 // uno cierra el que hubiera. Los desplegables pequeños se cierran además con Escape y con un clic fuera (useCerrarFuera).
@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore, 
 import { hayDialogoAbierto } from '../Dialogos';
 
 export type IdMenuMesa =
-  | 'escenas' | 'criaturas' | 'botin' | 'bloque'
+  | 'escenas' | 'criaturas' | 'botin' | 'objetos' | 'bloque'
   | 'preparar' | 'ajustes' | 'musica' | 'pinceles' | 'paleta';
 
 let actual: IdMenuMesa | null = null;

@@ -56,6 +56,17 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-26 · Objetos del mapa** (rama `claude/project-thread-8beffg`, sin SQL; encargo de la dueña). Primera parte de «mapas que
+  cambian»; eligió «objetos y momentos» en vez de capas clásicas. El Máster suelta una imagen sobre el mapa y elige si es un objeto o una
+  escena nueva. El objeto se arrastra libre (Mayús lo centra en su casilla), se estira y se gira con las asas (Mayús: sin proporción, de 45
+  en 45), y con clic derecho se esconde, se bloquea, se renombra, se duplica, se quita o pasa a tapar las fichas (un tejado).
+  Reglas en `domain/piezas.ts`: es una fila de `e_fichas` con `pieza` y un actor que no existe (`pieza:<id>`), así que el servidor ya no deja
+  moverlo a un jugador ni le manda el escondido, y las reglas no lo ven (`fichasDeEscena` lo aparta). Acciones `poner-pieza`, `editar-pieza` y
+  `quitar-pieza`, que se deshacen; duplicar una escena copia sus objetos. Los del suelo los pinta el lienzo (`ponerPiezas`, bajo la
+  cuadrícula, la luz y la niebla); los que tapan, `PiezasMesa.tsx`, con los velos de las fichas. Cajón «Objetos del mapa» (`CajonObjetos.tsx`).
+  La imagen se guarda en Recursos como «Otro», que solo ve el Máster. Bloqueado, el ratón lo atraviesa: se suelta desde el cajón.
+  Pruebas: `piezas.test.ts` y `e2e/mesa-objetos.e2e.ts` (Máster y jugadora). Queda: probarlo en una tableta de verdad; con visión en la
+  oscuridad (en gris), los objetos salen en color. Falta la segunda parte, los momentos.
 - **2026-12-25 · Niebla y oscuridad «naturales» y conjuros que no delatan** (rama `cofre/niebla-natural`, sin SQL; encargo de la dueña).
   Antes, una ficha se veía o no según el **centro** de cada casilla: con media ficha en la niebla desaparecía entera, un punto de niebla
   en el centro la escondía, y con la visión una ficha medio a oscuras salía entera y brillante. Ahora `algunPuntoDeFicha` (`niebla.ts`)

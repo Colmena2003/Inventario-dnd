@@ -58,6 +58,7 @@ import { EscudoCa, Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
 import { CosasMesa } from './CosasMesa';
+import type { ImagenSuelta } from './PiezasMesa';
 import { useDentroDelMapa } from './dentroDelMapa';
 import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
 import { useExploradas } from './VisionMesa';
@@ -86,7 +87,12 @@ export type HerramientaMapa = 'mano' | 'regla' | 'dificil' | 'sombra' | 'niebla'
 export const MIME_FICHA = 'application/x-mesa-ficha';
 /** `objeto`: una ficha de la biblioteca, que cae al suelo (cosasMapa.ts). */
 export type SoltarFicha = { personaje: string } | { criatura: string } | { cofre: string } | { tienda: string }
-  | { objeto: string; cantidad: number; escondido?: boolean } | { monedas: Monedas; escondido?: boolean };
+  | { objeto: string; cantidad: number; escondido?: boolean } | { monedas: Monedas; escondido?: boolean }
+  /** Una imagen de Recursos, que se pone como objeto del mapa (PiezasMesa.tsx). */
+  | { imagen: ImagenSuelta };
+
+/** Un recorte de lo que deja ver la niebla o la visión, para lo que va en HTML encima del lienzo. */
+export interface Velo { margen: number; estilo: CSSProperties }
 
 /** Lo que ocupa el token dentro de su hueco (el resto, aire entre fichas vecinas). */
 const LLENO = 0.92;
@@ -230,7 +236,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
    * enseñan lo que queda a la vista: van dentro de un velo por cada cosa que tapa, con la forma de lo que deja ver. Solo
    * para quien la ve opaca, y nunca su propio personaje.
    */
-  const velos = useMemo(() => {
+  const velos = useMemo<Velo[]>(() => {
     if (esDm) return [];
     const margen = px * 2;
     const ancho = vista.ancho + 2 * margen, alto = vista.alto + 2 * margen;
@@ -835,7 +841,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   // ---- Soltar en el mapa ----
   const soltarEn = useCallback((d: SoltarFicha, mundo: Punto) => {
-    if (!esDm || !escenaId) return;
+    if (!esDm || !escenaId || 'imagen' in d) return;
     const c = aCasilla(mundo);
     if ('criatura' in d) {
       tecleado.current = '';
@@ -1335,7 +1341,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     </>
   );
 
-  return { capa, caja, soltar, soltarEn, sacarEncuentro, vistas, elegidas, herramienta, setHerramienta, campo, exploradas };
+  const soltarElegidas = useCallback(() => { setSel(new Set()); setMenu(null); setAltura(null); }, []);
+  return { capa, caja, velos, soltarElegidas, soltar, soltarEn, sacarEncuentro, vistas, elegidas, herramienta, setHerramienta, campo, exploradas };
 }
 
 /** Una ficha en el mapa. */
