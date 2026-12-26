@@ -19,7 +19,7 @@ import { aMundo, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda
 import { CAPAS, visibilidadCapa, type IdCapa } from './capas';
 import { mosaicos } from './mosaicos';
 import { espacioEsDelMapa } from './teclas';
-import { lineasCuadricula, type VistaEscena } from './vista';
+import { encajeDe, lineasCuadricula, type VistaEscena } from './vista';
 
 export interface OpcionesLienzo {
   resolucion: number;
@@ -47,6 +47,8 @@ export interface MarcaAlinear extends Rect { nx: number; ny: number }
 /** Mantener el dedo quieto este tiempo hace un ping (en tableta no hay Alt). */
 const PING_TACTIL_MS = 600;
 const PING_MS = 1600;
+/** Lo que tarda en fundirse la imagen de un momento de la escena con la del siguiente. */
+const FUNDIDO_MS = 700;
 const colorNum = (c: string) => Number.parseInt(c.slice(1), 16) || 0xe0ba62;
 
 /** El color de la cuadrícula: oscura sobre un mapa, de latón sobre el tablero vacío. */
@@ -141,6 +143,10 @@ export class LienzoTablero {
   private camara: Camara = { x: 0, y: 0, zoom: 1 };
   private vista: VistaEscena | null = null;
   private texturas: Texture[] = [];
+  /** La imagen del momento anterior, que se desvanece encima de la nueva (domain/momentos.ts). */
+  private fundido: { c: Container; desde: number; texturas: Texture[] } | null = null;
+  /** La imagen que viene es otro momento de lo que se ve: al llegar, se funde. */
+  private fundir = false;
   /** La niebla que se pinta y su textura (M-5). */
   private niebla: { niebla: Niebla | null; opaca: boolean } = { niebla: null, opaca: false };
   private texturaNiebla: RenderTexture | null = null;
@@ -183,8 +189,9 @@ export class LienzoTablero {
       this.fotograma = 0;
       if (this.destruido) return;
       this.animarPings();
+      this.animarFundido();
       this.app.render();
-      if (this.pings.length) this.pintar();
+      if (this.pings.length || this.fundido) this.pintar();
     });
   }
   /**
@@ -488,10 +495,12 @@ export class LienzoTablero {
 
   // ---- Escena ----
 
-  /** Pinta otra escena: el fondo, el mapa (en mosaicos) y la cuadrícula. Encuadra si es otro mundo. */
+  /** Pinta otra escena: el fondo, el mapa (en mosaicos) y la cuadrícula. Encuadra si es otro mundo (otro momento del mismo, no). */
   async ponerEscena(v: VistaEscena) {
     const antes = this.vista;
     this.vista = v;
+    const encaje = encajeDe(antes, v);
+    if (encaje) this.encajar(encaje);
     const mismoMundo = !!antes && antes.ancho === v.ancho && antes.alto === v.alto && antes.mapa?.url === v.mapa?.url;
     this.pintarCuadricula();
     this.pintarFondo();
@@ -503,9 +512,37 @@ export class LienzoTablero {
     // Al volver a la Mesa (desde el Cofre) el lienzo es nuevo: vuelve a la vista que tenía en ese mapa
     const recordada = !antes ? CAMARAS.get(claveMundo(v)) : undefined;
     if (recordada) this.ponerCamara(recordada, false);
-    else if (!mismoMundo) this.encuadrar();
+    else if (!mismoMundo && !encaje) this.encuadrar();
     if (antes?.mapa?.url === v.mapa?.url && antes?.mapa?.ancho === v.mapa?.ancho && antes?.mapa?.alto === v.mapa?.alto) return;
+    this.fundir = !!encaje && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     await this.cargarMapa(v);
+  }
+
+  /**
+   * Otro momento de la misma escena, quizá con otra resolución: lo que se ve no se mueve. La imagen de antes, mientras
+   * llega la nueva, y la cámara se llevan a las medidas de ahora.
+   */
+  private encajar({ k, x, y }: { k: number; x: number; y: number }) {
+    for (const c of [this.imagen, this.mosaicosGris]) {
+      c.position.set(c.position.x * k + x, c.position.y * k + y);
+      c.scale.set(c.scale.x * k);
+    }
+    const { zoom } = this.camara;
+    this.ponerCamara({ x: this.camara.x - (x * zoom) / k, y: this.camara.y - (y * zoom) / k, zoom: zoom / k }, false);
+  }
+
+  private animarFundido() {
+    const f = this.fundido;
+    if (!f) return;
+    const k = (performance.now() - f.desde) / FUNDIDO_MS;
+    if (k >= 1) this.acabarFundido(); else f.c.alpha = 1 - k;
+  }
+  private acabarFundido() {
+    const f = this.fundido;
+    if (!f) return;
+    this.fundido = null;
+    f.c.destroy({ children: true, context: true });
+    for (const t of f.texturas) t.destroy(true);
   }
 
   /** Vuelve a pedir la imagen que falló (el botón del aviso, o al volver la conexión). */
@@ -532,8 +569,18 @@ export class LienzoTablero {
     this.mapaFallido = false;
     const capa = this.imagen;
     const viejas = this.texturas;
-    const limpiar = () => {
+    const limpiar = (fundir = false) => {
+      this.acabarFundido();
       for (const h of this.mosaicosGris.removeChildren()) h.destroy();
+      this.mosaicosGris.position.set(0); this.mosaicosGris.scale.set(1);
+      if (fundir && capa.children.length) {
+        const c = new Container({ label: 'momento-anterior' });
+        c.position.copyFrom(capa.position); c.scale.copyFrom(capa.scale);
+        c.addChild(...capa.removeChildren());
+        this.fundido = { c, desde: performance.now(), texturas: viejas };
+      }
+      capa.position.set(0); capa.scale.set(1);
+      if (this.fundido) return;
       for (const h of capa.removeChildren()) h.destroy();
       for (const t of viejas) t.destroy(true);
       this.pintar();
@@ -560,7 +607,8 @@ export class LienzoTablero {
     })));
     entera.close();
     if (n !== this.carga || this.destruido) { for (const t of trozos) t.img.close(); return; }
-    limpiar();
+    limpiar(this.fundir);
+    this.fundir = false;
     // Si la imagen guardada no mide lo que dice el recurso, se lleva a lo que dice (el lienzo puede ser más grande)
     const fx = v.mapa.ancho / w, fy = v.mapa.alto / h;
     this.texturas = trozos.map(({ r, img }) => {
@@ -571,6 +619,8 @@ export class LienzoTablero {
       capa.addChild(s);
       return t;
     });
+    // La de antes, encima, desvaneciéndose
+    if (this.fundido) capa.addChild(this.fundido.c);
     this.copiarMapaGris();
     this.pintar();
   }
@@ -1063,6 +1113,7 @@ export class LienzoTablero {
     window.removeEventListener('blur', this.alPerderFoco);
     this.observadores.clear();
     this.cancelarPulsacion();
+    this.acabarFundido();
     for (const t of this.texturas) t.destroy(true);
     for (const s of this.spritesPieza.values()) s.destroy();
     for (const t of this.texturasPieza.values()) t?.destroy(true);

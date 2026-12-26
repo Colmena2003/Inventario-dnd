@@ -43,7 +43,7 @@ export interface Ficha {
    * Es un objeto del mapa (piezas.ts), no un personaje ni una criatura: una imagen que solo mueve el Máster. `encima`:
    * tapa a las fichas. `tam` es siempre suyo y va, como su sitio, en centésimas de casilla.
    */
-  pieza?: { url: string; nombre: string; encima?: true };
+  pieza?: { url: string; nombre: string; encima?: true; /** Solo sale en estos momentos de la escena (momentos.ts); sin lista, en todos. */ momentos?: string[] };
   creada: number;
   actualizada: number;
 }
@@ -204,8 +204,9 @@ export function casillasDe(e: Estado, f: Pick<Ficha, 'actorId'> & { tam?: Ficha[
  */
 export function fichaALaVista(e: Estado, f: Ficha): boolean {
   if (f.oculta) return false;
-  if (!escena(e, f.escenaId)?.visible) return false;
-  const i = (e.instancias ?? []).find((x) => x.id === f.actorId);
+  const x = escena(e, f.escenaId);
+  if (!x?.visible || (f.pieza?.momentos && !f.pieza.momentos.includes(x.momento ?? ''))) return false;
+  const i = (e.instancias ?? []).find((y) => y.id === f.actorId);
   return !i?.oculta;
 }
 

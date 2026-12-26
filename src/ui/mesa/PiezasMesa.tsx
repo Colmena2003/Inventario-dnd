@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import { CuotaLlena, motivoArchivo } from '../../domain/imagenes';
 import { PIES_CASILLA, giroNormal } from '../../domain/fichas';
 import { aCentesima, alCentroDeCasilla, datosPieza, estirarPieza, formaDe, NOMBRE_PIEZA_MAX, piezasDeEscena, tamInicial, type CambiosPieza, type FormaPieza, type Pieza } from '../../domain/piezas';
+import { momentosVistos, saleEn, type MomentoVisto } from '../../domain/momentos';
+import { escena as escenaPorId } from '../../domain/escenas';
 import { nombreDeArchivo, nuevoRecurso, tipoSugerido } from '../../domain/recursos';
 import { useCofre } from '../../store/cofre';
 import type { PiezaLienzo } from '../../tablero/Lienzo';
@@ -37,9 +39,9 @@ const GIRAR = 'M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z';
 
 interface Agarre { id: string; asa: Asa | null; puntero: number; desde: Punto; f: FormaPieza; copiar: boolean; /** Cómo va quedando (null: aún es un clic). */ ahora: FormaPieza | null }
 
-export function usePiezasMesa({ esDm, escenaId, vista, control, mano, quieto, velos, hayFichas, onElegir }: {
+export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano, quieto, velos, hayFichas, onElegir }: {
   /** El Máster como Máster: mirando como jugador, no. */
-  esDm: boolean; escenaId: string | undefined; vista: VistaEscena; control: MutableRefObject<ControlTablero | null>;
+  esDm: boolean; escenaId: string | undefined; /** El momento que se prepara (momentos.ts): lo que se pone sale solo en él. */ preparando?: string; vista: VistaEscena; control: MutableRefObject<ControlTablero | null>;
   /** La herramienta de mano: arrastrar mueve el mapa. */ mano: boolean;
   /** Hay una herramienta del mapa encendida: se ven, pero no se tocan. */ quieto: boolean;
   velos: readonly Velo[];
@@ -51,7 +53,10 @@ export function usePiezasMesa({ esDm, escenaId, vista, control, mano, quieto, ve
   const area = useAreaViva();
   const px = vista.pxCasilla, ox = vista.rejilla?.dx ?? 0, oy = vista.rejilla?.dy ?? 0;
   const todas = useMemo(() => piezasDeEscena({ fichas: estado.fichas } as typeof estado, escenaId), [estado.fichas, escenaId]);
-  const piezas = useMemo(() => (esDm ? todas : todas.filter((p) => !p.oculta)), [todas, esDm]);
+  const momentos = useMemo(() => momentosVistos(estado, escenaPorId(estado, escenaId)), [estado, escenaId]);
+  /** El momento que se mira: el que se prepara o el que está puesto. */
+  const momentoId = preparando ?? momentos.find((m) => m.puesto)?.id;
+  const piezas = useMemo(() => todas.filter((p) => saleEn(p, momentoId) && (esDm || !p.oculta)), [todas, esDm, momentoId]);
   const suelo = useMemo<PiezaLienzo[]>(() => piezas.filter((p) => !p.pieza.encima)
     .map((p) => ({ id: p.id, url: p.pieza.url, ...formaDe(p), alfa: p.oculta ? ALFA_ESCONDIDA : 1 })), [piezas]);
 
@@ -62,7 +67,7 @@ export function usePiezasMesa({ esDm, escenaId, vista, control, mano, quieto, ve
   const agarre = useRef<Agarre | null>(null);
   const elegida = esDm ? piezas.find((p) => p.id === sel) : undefined;
   const soltarla = useCallback(() => { setSel(null); setMenu(null); }, []);
-  useEffect(() => { soltarla(); agarre.current = null; setViva(null); }, [escenaId, soltarla]);
+  useEffect(() => { soltarla(); agarre.current = null; setViva(null); }, [escenaId, momentoId, soltarla]);
   useEffect(() => { if (hayFichas) soltarla(); }, [hayFichas, soltarla]);
 
   const elegir = useCallback((id: string) => { setSel(id); onElegir(); }, [onElegir]);
@@ -71,9 +76,9 @@ export function usePiezasMesa({ esDm, escenaId, vista, control, mano, quieto, ve
   const poner = useCallback((x: ImagenSuelta, c: Punto) => {
     if (!escenaId) return;
     const t = tamInicial(x.ancho, x.alto), piezaId = `pieza-${crypto.randomUUID()}`;
-    const m = hacerMesa({ tipo: 'poner-pieza', escenaId, pieza: { piezaId, url: x.url, nombre: x.nombre, x: c.x - t.ancho / 2, y: c.y - t.alto / 2, ...t, ...(x.oculta ? { oculta: true } : {}) } });
+    const m = hacerMesa({ tipo: 'poner-pieza', escenaId, pieza: { piezaId, url: x.url, nombre: x.nombre, x: c.x - t.ancho / 2, y: c.y - t.alto / 2, ...t, ...(x.oculta ? { oculta: true } : {}), ...(preparando ? { momentos: [preparando] } : {}) } });
     if (!m) elegir(piezaId);
-  }, [escenaId, hacerMesa, elegir]);
+  }, [escenaId, hacerMesa, elegir, preparando]);
   const duplicar = useCallback((p: Pieza, donde?: Punto) => {
     const piezaId = `pieza-${crypto.randomUUID()}`;
     const m = hacerMesa({ tipo: 'poner-pieza', escenaId: p.escenaId, pieza: { ...datosPieza(p), bloqueada: false, piezaId, ...(donde ?? { x: p.x + 0.5, y: p.y + 0.5 }) } });
@@ -237,16 +242,16 @@ export function usePiezasMesa({ esDm, escenaId, vista, control, mano, quieto, ve
         );
       })()}
       {elegida && menu && (
-        <MenuPieza p={elegida} pos={{ left: ox + menu.x * px, top: oy + menu.y * px }} onCerrar={() => setMenu(null)}
+        <MenuPieza p={elegida} momentos={momentos} pos={{ left: ox + menu.x * px, top: oy + menu.y * px }} onCerrar={() => setMenu(null)}
           onEditar={(c) => editar(elegida.id, c)} onDuplicar={() => duplicar(elegida)} onQuitar={() => quitar(elegida.id)} />
       )}
     </>
   );
-  return { suelo, debajo, encima, soltar, ponerEnCentro, ir, piezas: todas, editar, quitar };
+  return { suelo, debajo, encima, soltar, ponerEnCentro, ir, piezas: todas, momentoId, editar, quitar };
 }
 
-function MenuPieza({ p, pos, onCerrar, onEditar, onDuplicar, onQuitar }: {
-  p: Pieza; pos: { left: number; top: number }; onCerrar: () => void; onEditar: (c: CambiosPieza) => void; onDuplicar: () => void; onQuitar: () => void;
+function MenuPieza({ p, momentos, pos, onCerrar, onEditar, onDuplicar, onQuitar }: {
+  p: Pieza; momentos: readonly MomentoVisto[]; pos: { left: number; top: number }; onCerrar: () => void; onEditar: (c: CambiosPieza) => void; onDuplicar: () => void; onQuitar: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [nombre, setNombre] = useState(p.pieza.nombre);
@@ -263,6 +268,7 @@ function MenuPieza({ p, pos, onCerrar, onEditar, onDuplicar, onQuitar }: {
   }, []);
   useDentroDelMapa(ref);
   const hacer = (f: () => void) => () => { cerrar.current(); f(); };
+  const unico = momentos.filter((m) => saleEn(p, m.id)).length === 1;
   return (
     <div ref={ref} className="mf-flotante mf-menu pz" style={pos} role="menu" aria-label={p.pieza.nombre} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
       <input className="pz-nombre" aria-label="Nombre del objeto" value={nombre} maxLength={NOMBRE_PIEZA_MAX} onChange={(e) => setNombre(e.target.value)}
@@ -272,6 +278,21 @@ function MenuPieza({ p, pos, onCerrar, onEditar, onDuplicar, onQuitar }: {
       <button type="button" role="menuitem" onClick={hacer(() => onEditar({ bloqueada: !p.bloqueada }))}>{p.bloqueada ? 'Desbloquear' : 'Bloquear'}<small>{p.bloqueada ? '' : 'se suelta en Objetos'}</small></button>
       {!!p.giro && !p.bloqueada && <button type="button" role="menuitem" onClick={hacer(() => onEditar({ giro: 0 }))}>Quitar el giro</button>}
       <button type="button" role="menuitem" onClick={hacer(onDuplicar)}>Duplicar<small>Alt + arrastrar</small></button>
+      {momentos.length > 0 && <>
+        <hr />
+        <p className="pz-sale" id="pz-sale">Sale en</p>
+        <div role="group" aria-labelledby="pz-sale">
+          {momentos.map((m) => {
+            const sale = saleEn(p, m.id);
+            return (
+              <button key={m.id} type="button" role="menuitemcheckbox" aria-checked={sale} title={sale && unico ? 'Tiene que salir en alguno: para que no salga, escóndelo o quítalo' : undefined}
+                onClick={() => { if (sale && unico) return; const l = momentos.filter((x) => (x.id === m.id ? !sale : saleEn(p, x.id))).map((x) => x.id); onEditar({ momentos: l.length === momentos.length ? [] : l }); }}>
+                <span><span className={`mesa-tv-check ${sale ? 'on' : ''}`} aria-hidden="true" />{m.nombre}</span>{m.puesto && <small>el de ahora</small>}
+              </button>
+            );
+          })}
+        </div>
+      </>}
       <hr />
       <button type="button" role="menuitem" className="mf-peligro" onClick={hacer(onQuitar)}>Quitar del mapa<small>Supr</small></button>
     </div>
@@ -280,7 +301,7 @@ function MenuPieza({ p, pos, onCerrar, onEditar, onDuplicar, onQuitar }: {
 
 const esImagen = (f: File) => f.type.startsWith('image/');
 
-function medir(f: File): Promise<{ ancho: number; alto: number }> {
+export function medir(f: File): Promise<{ ancho: number; alto: number }> {
   return new Promise((ok, mal) => {
     const url = URL.createObjectURL(f);
     const img = new Image();
@@ -297,7 +318,8 @@ function medir(f: File): Promise<{ ancho: number; alto: number }> {
 export function useImagenNueva(esDm: boolean, avisar: (t: string, mal?: boolean) => void) {
   const { prepararRecurso, guardarDocumento } = useCofre();
   const [guardando, setGuardando] = useState(false);
-  const guardar = async (f: File, mapa = false): Promise<(ImagenSuelta & { recursoId: string }) | null> => {
+  /** La imagen ya subida y su documento, sin meterlo en Recursos (un momento lo lleva en su acción: momentos.ts). */
+  const preparar = async (f: File, mapa = false) => {
     if (!esDm) return null;
     const motivo = motivoArchivo(f.size, f.type);
     if (motivo) { avisar(`«${f.name}»: ${motivo}`, true); return null; }
@@ -308,8 +330,7 @@ export function useImagenNueva(esDm: boolean, avisar: (t: string, mal?: boolean)
       const doc = nuevoRecurso(crypto.randomUUID(), f.name, r.url, orig, { ancho: r.ancho, alto: r.alto }, { ...(r.miniatura ? { miniatura: r.miniatura } : {}), bytes: r.bytes });
       doc.recurso.tipo = mapa ? 'mapa' : 'otro';
       doc.compartido = mapa ? 'todos' : 'nadie';
-      if (guardarDocumento(doc)) return null;
-      return { recursoId: doc.id, url: r.url, nombre: nombreDeArchivo(f.name).slice(0, NOMBRE_PIEZA_MAX), ancho: r.ancho, alto: r.alto };
+      return doc;
     } catch (err) {
       if (!(err instanceof CuotaLlena)) avisar(`No se pudo leer «${f.name}»`, true);
       return null;
@@ -317,7 +338,12 @@ export function useImagenNueva(esDm: boolean, avisar: (t: string, mal?: boolean)
       setGuardando(false);
     }
   };
-  return { guardar, guardando };
+  const guardar = async (f: File, mapa = false): Promise<(ImagenSuelta & { recursoId: string }) | null> => {
+    const doc = await preparar(f, mapa);
+    if (!doc || guardarDocumento(doc)) return null;
+    return { recursoId: doc.id, url: doc.imagenUrl!, nombre: nombreDeArchivo(f.name).slice(0, NOMBRE_PIEZA_MAX), ancho: doc.recurso.ancho, alto: doc.recurso.alto };
+  };
+  return { guardar, preparar, guardando };
 }
 
 /** Lo que se ha soltado sobre el mapa y aún no se sabe qué es. */
@@ -348,8 +374,8 @@ export function useSoltarImagenes(esDm: boolean, casilla: (e: { clientX: number;
 }
 
 /** «¿Qué es esta imagen?», en el punto donde ha caído. */
-export function PreguntaImagen({ s, vista, onObjeto, onEscena, onCerrar }: {
-  s: Soltadas; vista: VistaEscena; onObjeto: (oculta: boolean) => void; onEscena?: () => void; onCerrar: () => void;
+export function PreguntaImagen({ s, vista, onObjeto, onMomento, onEscena, onCerrar }: {
+  s: Soltadas; vista: VistaEscena; onObjeto: (oculta: boolean) => void; onMomento?: () => void; onEscena?: () => void; onCerrar: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [oculta, setOculta] = useState(false);
@@ -371,6 +397,11 @@ export function PreguntaImagen({ s, vista, onObjeto, onEscena, onCerrar }: {
         <button type="button" autoFocus={!escenaPri} className={`btn ${escenaPri ? 'sec' : 'pri'}`} onClick={() => onObjeto(oculta)}>
           <b>{varias ? 'Objetos del mapa' : 'Objeto del mapa'}</b><small>se mueve, se estira y se quita</small>
         </button>
+        {onMomento && (
+          <button type="button" className="btn sec" onClick={onMomento}>
+            <b>Otro momento</b><small>esta escena, cambiada</small>
+          </button>
+        )}
         {onEscena && (
           <button type="button" autoFocus={escenaPri} className={`btn ${escenaPri ? 'pri' : 'sec'}`} onClick={onEscena}>
             <b>Escena nueva</b><small>es un mapa entero</small>

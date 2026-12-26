@@ -4,6 +4,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { esRecurso, filtrarRecursos } from '../../domain/recursos';
 import { NOMBRE_PIEZA_MAX, type CambiosPieza, type Pieza } from '../../domain/piezas';
+import { saleEn } from '../../domain/momentos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import { UI } from '../iconos';
@@ -18,8 +19,8 @@ const OJO_NO = 'M2 5.3 3.3 4 20 20.7 18.7 22l-3.1-3.1A11 11 0 0 1 12 19.5C6 19.5
 const CANDADO = 'M6 10V7a6 6 0 0 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V7a4 4 0 0 0-8 0z';
 const Ic = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="mf-ic" aria-hidden="true"><path d={d} /></svg>;
 
-export function CajonObjetos({ escenaId, piezas, onPoner, onIr, onEditar, onQuitar }: {
-  escenaId: string | undefined; piezas: readonly Pieza[]; onPoner: (x: ImagenSuelta) => void; onIr: (p: Pieza) => void;
+export function CajonObjetos({ escenaId, momentoId, piezas, onPoner, onIr, onEditar, onQuitar }: {
+  escenaId: string | undefined; /** El momento que se mira (momentos.ts). */ momentoId: string | undefined; piezas: readonly Pieza[]; onPoner: (x: ImagenSuelta) => void; onIr: (p: Pieza) => void;
   onEditar: (id: string, c: CambiosPieza) => void; onQuitar: (id: string) => void;
 }) {
   const { estado } = useCofre();
@@ -44,13 +45,15 @@ export function CajonObjetos({ escenaId, piezas, onPoner, onIr, onEditar, onQuit
           <h3 className="mesa-cri-sub">En esta escena</h3>
           <ul className="mesa-cri-lista pz-lista" aria-label="Objetos de la escena">
             {[...piezas].reverse().map((p) => {
-              const n = p.pieza.nombre;
+              const n = p.pieza.nombre, aqui = saleEn(p, momentoId);
               return (
-                <li key={p.id} className={p.oculta ? 'escondida' : ''}>
-                  <button type="button" className="pz-ir" onClick={() => onIr(p)} title={`Ver ${n} en el mapa`}>
+                <li key={p.id} className={p.oculta || !aqui ? 'escondida' : ''}>
+                  <button type="button" className="pz-ir" disabled={!aqui} onClick={() => onIr(p)} title={`Ver ${n} en el mapa`}>
                     <span className="cm-img"><img src={p.pieza.url} alt="" loading="lazy" /></span>
-                    <span className="tx"><b>{n}</b><span>{[p.oculta ? 'escondido' : 'a la vista', p.pieza.encima && 'encima de las fichas', p.bloqueada && 'bloqueado'].filter(Boolean).join(' · ')}</span></span>
+                    <span className="tx"><b>{n}</b><span>{[!aqui ? 'en otro momento' : p.oculta ? 'escondido' : 'a la vista', p.pieza.encima && 'encima de las fichas', p.bloqueada && 'bloqueado'].filter(Boolean).join(' · ')}</span></span>
                   </button>
+                  {!aqui && momentoId && <button type="button" className="btn sec peq" title="Que salga también en este momento" aria-label={`Traer ${n} a este momento`}
+                    onClick={() => onEditar(p.id, { momentos: [...(p.pieza.momentos ?? []), momentoId] })}>Traer</button>}
                   <button type="button" className="pz-bot" aria-pressed={!p.oculta} aria-label={`${p.oculta ? 'Enseñar' : 'Esconder'} ${n}`} title={p.oculta ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'}
                     onClick={() => onEditar(p.id, { oculta: !p.oculta })}><Ic d={p.oculta ? OJO_NO : OJO} /></button>
                   <button type="button" className="pz-bot" aria-pressed={!!p.bloqueada} aria-label={`${p.bloqueada ? 'Desbloquear' : 'Bloquear'} ${n}`} title={p.bloqueada ? 'Desbloquear: se puede volver a mover' : 'Bloquear: el ratón lo atraviesa'}

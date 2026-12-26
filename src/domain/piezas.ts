@@ -32,6 +32,8 @@ export interface NuevaPieza {
   bloqueada?: boolean;
   /** Tapa a las fichas (un tejado, la copa de un árbol). Sin él, va en el suelo, debajo de ellas. */
   encima?: boolean;
+  /** Solo sale en estos momentos de la escena (momentos.ts); sin lista, en todos. */
+  momentos?: string[];
 }
 
 export type CambiosPieza = Partial<Omit<NuevaPieza, 'piezaId' | 'url'>>;
@@ -67,7 +69,7 @@ export function armarPieza(escenaId: string, p: NuevaPieza, fecha: number): Piez
   return {
     id: p.piezaId, escenaId, actorId: `pieza:${p.piezaId}`, x: aCentesima(p.x), y: aCentesima(p.y),
     tam: { ancho: aCentesima(p.ancho), alto: aCentesima(p.alto) }, ...(giro ? { giro } : {}),
-    pieza: { url: p.url, nombre: nombreLimpio(p.nombre), ...(p.encima ? { encima: true as const } : {}) },
+    pieza: { url: p.url, nombre: nombreLimpio(p.nombre), ...(p.encima ? { encima: true as const } : {}), ...(p.momentos?.length ? { momentos: [...new Set(p.momentos)] } : {}) },
     ...(p.oculta ? { oculta: true as const } : {}), ...(p.bloqueada ? { bloqueada: true as const } : {}), creada: fecha, actualizada: fecha,
   };
 }
@@ -75,7 +77,7 @@ export function armarPieza(escenaId: string, p: NuevaPieza, fecha: number): Piez
 /** Lo que haría falta para volver a ponerla igual (duplicarla, llevarla a la copia de una escena). */
 export const datosPieza = (f: Pieza): NuevaPieza => ({
   piezaId: f.id, url: f.pieza.url, nombre: f.pieza.nombre, x: f.x, y: f.y, ancho: f.tam.ancho, alto: f.tam.alto,
-  giro: f.giro, oculta: f.oculta, bloqueada: f.bloqueada, encima: f.pieza.encima,
+  giro: f.giro, oculta: f.oculta, bloqueada: f.bloqueada, encima: f.pieza.encima, momentos: f.pieza.momentos,
 });
 
 /** La pieza con esos cambios. */

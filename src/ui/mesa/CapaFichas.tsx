@@ -66,6 +66,7 @@ import { campoMesa, mascaraVision, mismoCampo, pasoContraMuro } from '../../doma
 import type { Campo } from '../../domain/vision';
 import { useDibujoFiguras } from './FigurasMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
+import { escenaOMomentoDe } from '../../domain/momentos';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
 import { DefensasBg3 } from '../danoBg3';
 import { condicionDe, DEF_CONDICIONES, type IdCondicion } from '../../domain/condiciones';
@@ -165,7 +166,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const rdx = vista.rejilla?.dx ?? 0, rdy = vista.rejilla?.dy ?? 0;
   const limVision = useMemo(() => limitesLienzo({ ancho: vista.ancho, alto: vista.alto, pxCasilla: vista.pxCasilla, dx: rdx, dy: rdy }),
     [vista.ancho, vista.alto, vista.pxCasilla, rdx, rdy]);
-  const escenaAbierta = escenaPorId(estado, escenaId);
+  const escenaAbierta = escenaOMomentoDe(estado, escenaId);
   // La luz que arrastra el Máster (MurosMesa.tsx): alumbra ya donde va, antes de soltarla
   const [luzEnMano, setLuzEnMano] = useState<{ id: string; p: Punto } | null>(null);
   const campoNuevo = useMemo(() => campoMesa(estado, escenaId, { esDm, personajes }, limVision, luzEnMano), [estado, escenaId, esDm, personajes, limVision, luzEnMano]);

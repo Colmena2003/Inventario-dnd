@@ -13,6 +13,7 @@ import { PETICIONES_MAX } from './peticiones';
 import { privadaPara, REGISTRO_MAX } from './registro';
 import { bolsasDe, cofreALaVista, columnasFicha, columnasObjeto, completarObjeto, conSitio, escenasALaVista } from './visibilidad';
 import { columnasDocumento } from './diario';
+import { mapasSinEstrenar, saleEn } from './momentos';
 import { columnasConocido } from './conocidos';
 import { columnasTienda, columnasTrato } from './tiendas';
 import { HISTORIAL_MAX } from './reglas';
@@ -106,16 +107,21 @@ export function repartir(e: Estado): Fila[] {
   for (const m of e.movimientos ?? []) filas.push({ t: 'movimientos', id: m.id, d: limpio(m) as never });
   (e.instancias ?? []).forEach((x, i) => filas.push({ t: 'instancias', id: x.id, d: limpio(x) as never, o: i, acceso: x.oculta ? 'ninguno' : 'observador' }));
   // El diario (diario.ts; supabase/11-documentos.sql): a quién se enseña cada documento va en sus columnas
-  (e.documentos ?? []).forEach((x, i) => filas.push({ t: 'documentos', id: x.id, d: limpio(x) as never, o: i, ...columnasDocumento(x) }));
+  // (el mapa de un momento que la party no ha visto, a nadie hasta que se enseñe)
+  const sinEstrenar = mapasSinEstrenar(e);
+  (e.documentos ?? []).forEach((x, i) => filas.push({
+    t: 'documentos', id: x.id, d: limpio(x) as never, o: i, ...(sinEstrenar.has(x.id) ? { acceso: 'ninguno', para: null } : columnasDocumento(x)),
+  }));
   // El tablero (escenas.ts; supabase/16-escenas.sql): las escenas preparadas solo las ve el DM; la escena activa, en su fila
   (e.escenas ?? []).forEach((x, i) => filas.push({ t: 'escenas', id: x.id, d: limpio(x) as never, o: i, acceso: x.visible ? 'observador' : 'ninguno' }));
   if (e.mesa) filas.push({ t: 'party', id: 'mesa', d: limpio(e.mesa) as never });
   // Las fichas del tablero (fichas.ts; supabase/17-fichas.sql): la escondida, la de una escena preparada o la de una
   // criatura oculta solo la ve el DM (la misma regla que fichaALaVista)
   const ocultas = new Set((e.instancias ?? []).filter((x) => x.oculta).map((x) => x.id));
+  const momentoPuesto = new Map((e.escenas ?? []).map((x) => [x.id, x.momento]));
   (e.fichas ?? []).forEach((x, i) => filas.push({
     t: 'fichas', id: x.id, d: limpio(x) as never, o: i,
-    acceso: !x.oculta && aLaVista.has(x.escenaId) && !ocultas.has(x.actorId) ? 'observador' : 'ninguno',
+    acceso: !x.oculta && aLaVista.has(x.escenaId) && !ocultas.has(x.actorId) && saleEn(x, momentoPuesto.get(x.escenaId)) ? 'observador' : 'ninguno',
   }));
   // El Atlas (atlas.ts; supabase/19-atlas.sql): mapas y marcas, una fila cada uno. Lo secreto se esconde en pantalla
   (e.atlas ?? []).forEach((x, i) => filas.push({ t: 'atlas', id: x.id, d: limpio(x) as never, o: i }));

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aMundo, aPantalla, centrarEn, desplazar, encuadrar, limitarZoom, zoomEn, zoomRueda, ZOOM_MAX, ZOOM_MIN } from './camara';
 import { CAPAS, visibilidadCapa } from './capas';
 import { LADO_MOSAICO, mosaicos } from './mosaicos';
-import { lineasCuadricula, mismaVista, PX_CASILLA, VISTA_VACIA, vistaDeEscena, vistaDeMapa, type VistaEscena } from './vista';
+import { encajeDe, lineasCuadricula, mismaVista, PX_CASILLA, VISTA_VACIA, vistaDeEscena, vistaDeMapa, type VistaEscena } from './vista';
 
 describe('cámara del tablero', () => {
   it('pasa de la pantalla al mundo y vuelve', () => {
@@ -148,5 +148,20 @@ describe('mismaVista: el lienzo no repinta si la escena cambia en algo que no se
     expect(mismaVista(base, { ...base, rejilla: { ...base.rejilla!, dx: 3 } })).toBe(false);
     expect(mismaVista(base, { ...base, fondo: 0x101010 })).toBe(false);
     expect(mismaVista(base, { ...base, mapa: undefined })).toBe(false);
+  });
+});
+
+describe('encajeDe: de un momento de la escena a otro, cada casilla se queda donde estaba', () => {
+  const vista = (url: string, k = 1, escena = 's'): VistaEscena => ({
+    escena, ancho: 1400 * k, alto: 1000 * k, pxCasilla: 70 * k, mapa: { url, ancho: 1400 * k, alto: 1000 * k }, rejilla: { dx: 7 * k, dy: 0, color: 1, grosor: 1, opacidad: 1 } });
+  it('con el doble de resolución, el doble; con la misma, nada que mover', () => {
+    expect(encajeDe(vista('a'), vista('b', 2))).toEqual({ k: 2, x: 0, y: 0 });
+    expect(encajeDe(vista('a'), vista('b'))).toEqual({ k: 1, x: 0, y: 0 });
+  });
+  it('otra escena, la misma imagen u otro tamaño: se encuadra como siempre', () => {
+    expect(encajeDe(vista('a'), vista('b', 1, 'otra'))).toBeNull();
+    expect(encajeDe(vista('a'), vista('a'))).toBeNull();
+    expect(encajeDe(vista('a'), { ...vista('b'), ancho: 2800 })).toBeNull();
+    expect(encajeDe(null, vista('b'))).toBeNull();
   });
 });

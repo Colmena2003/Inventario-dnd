@@ -29,7 +29,8 @@ import { decodificar, juntarExplorado, motivoExplorado } from './explorado';
 import { conFigura, editarFigura, quitarFiguras, type CambiosFigura, type FiguraMesa } from './figuras';
 import { actorDe } from './actor';
 import { aplicarCaida, type PlanCaida } from './caida';
-import { esMapa } from './diario';
+import { esMapa, guardarDocumento, validarDocumento } from './diario';
+import { conImagen, fichasSinMomento, guardarEn, momento, MOMENTOS_MAX, momentosDe, momentosTodos, motivoNombreMomento, NOMBRE_INICIAL, ponerMomento, type Momento } from './momentos';
 import { anadirInstancias, camposNombreOculto, editarInstancia, prepararInstancias } from './encuentro';
 import {
   aMedia, ficha, fichaALaVista, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, giroNormal, motivoPosicion,
@@ -40,7 +41,7 @@ import { conTrazo, hayNiebla, motivoNiebla, motivoTrazo, nieblaEntera, type Traz
 import { motivoReglasMesa, reglasMesaDe, type ReglasMesa } from './reglasMesa';
 import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
-import type { EntradaRegistro, Estado, Instancia, Objeto } from './tipos';
+import type { Documento, EntradaRegistro, Estado, Instancia, Objeto } from './tipos';
 import { accionComun, hacerAccionComun, type ExtraComun, type IdComun } from './accionesComunes';
 import { quitarDeIniciativa, reordenarConRegla, SIN_ENCUENTRO } from './iniciativa';
 import { salenDelCombate } from './combateMesa';
@@ -106,6 +107,16 @@ export type CuerpoAccionMesa =
   | { tipo: 'poner-pieza'; escenaId: string; pieza: NuevaPieza }
   | { tipo: 'editar-pieza'; piezaId: string; cambios: CambiosPieza }
   | { tipo: 'quitar-pieza'; piezaId: string }
+  // ── Momentos de una escena (momentos.ts) ──
+  /**
+   * Uno nuevo, copia de lo que hay puesto y con esa imagen; no se enseña. El primero que se crea guarda además lo que ya
+   * había, con `inicialId`. Un mapa recién subido va aquí (`documento`) y no aparte: suelto, la party lo vería un instante.
+   */
+  | { tipo: 'crear-momento'; escenaId: string; momentoId: string; inicialId: string; nombre: string; mapaId?: string; documento?: Documento }
+  | { tipo: 'editar-momento'; momentoId: string; nombre?: string; mapaId?: string; documento?: Documento }
+  /** Pone ese momento en la escena: lo ven todos los que estén en ella. */
+  | { tipo: 'cambiar-momento'; momentoId: string }
+  | { tipo: 'borrar-momento'; momentoId: string }
   | { tipo: 'duplicar-fichas'; copias: { fichaId: string; copiaId: string; x: number; y: number }[] }
   /** Para el movimiento de los jugadores (o lo vuelve a dejar). */
   | { tipo: 'pausar-mesa'; pausa: boolean }
@@ -223,6 +234,10 @@ const SOLO_DM_MESA: Partial<Record<TipoAccionMesa, string>> = {
   'poner-pieza': 'Solo el Máster pone objetos en el mapa',
   'editar-pieza': 'Solo el Máster mueve y cambia los objetos del mapa',
   'quitar-pieza': 'Solo el Máster quita objetos del mapa',
+  'crear-momento': 'Los momentos de una escena los prepara el Máster',
+  'editar-momento': 'Los momentos de una escena los prepara el Máster',
+  'cambiar-momento': 'Solo el Máster cambia el momento de la escena',
+  'borrar-momento': 'Los momentos de una escena los prepara el Máster',
   'pausar-mesa': 'Solo el Máster para el movimiento',
   'musica': 'Solo el Máster pone la música',
   'traer-invocadas': 'Solo el Máster pone criaturas en el mapa',
@@ -373,9 +388,30 @@ function comprobarCabenEn(e: Estado, escenaId: string, mas: number) {
 
 const existe = (e: Estado, id: string): Escena => {
   const x = escena(e, id);
-  if (!x) throw new ErrorAccion('Esa escena ya no existe');
+  if (!x) throw new ErrorAccion(momento(e, id) ? 'Eso es de toda la escena: hazlo con el momento puesto, no mientras lo preparas' : 'Esa escena ya no existe');
   return x;
 };
+/** La escena, o el momento que se prepara: lo que es de cada uno (imagen, cuadrícula, muros, luces…) se cambia igual. */
+const escenaOMomento = (e: Estado, id: string): Escena => momento(e, id) ?? existe(e, id);
+const existeMomento = (e: Estado, id: string): Momento => {
+  const x = momento(e, id);
+  if (!x || !escena(e, x.momentoDe)) throw new ErrorAccion('Ese momento ya no existe');
+  return x;
+};
+/** Con el mapa que llega en la misma acción ya en Recursos. */
+function conDocumento(e: Estado, d: Documento | undefined, fecha: number): Estado {
+  if (!d) return e;
+  const m = validarDocumento(e, d);
+  if (m) throw new ErrorAccion(m);
+  return guardarDocumento(e, d, fecha);
+}
+/** Los momentos en los que sale un objeto son de su escena. */
+function comprobarMomentos(e: Estado, escenaId: string, ids: string[] | undefined) {
+  if (!ids?.length) return;
+  const hay = new Set(momentosDe(e, escenaId).map((m) => m.id));
+  if (!ids.every((id) => hay.has(id))) throw new ErrorAccion('Ese momento ya no existe');
+}
+const recursoDe = (e: Estado) => (id: string | undefined) => (id ? (e.documentos ?? []).find((d) => d.id === id) : undefined);
 
 /** El mapa de una escena tiene que ser una imagen de Recursos que siga ahí. */
 function comprobarMapa(e: Estado, mapaId: string | undefined) {
@@ -417,10 +453,10 @@ function vaciarMapa(e: Estado, escenaId: string, seVeia: boolean): Estado {
 /** Aplica la acción del tablero al estado. Lanza ErrorAccion si ya no vale. */
 export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id?: string; quien?: { actor: string } }): Estado {
   const lista = escenasDe(e);
-  // Los encuentros preparados van detrás, en la misma lista: cambiar las escenas no los toca, ni al revés
-  const poner = (soloEscenas: Escena[], encuentros: Escena[] = preparadosDe(e)): Estado => {
+  // Los encuentros preparados y los momentos guardados van detrás, en la misma lista: cambiar las escenas no los toca, ni al revés
+  const poner = (soloEscenas: Escena[], encuentros: Escena[] = preparadosDe(e), momentos: Escena[] = momentosTodos(e)): Estado => {
     const { escenas: _fuera, ...sin } = e;
-    const escenas = [...soloEscenas, ...encuentros];
+    const escenas = [...soloEscenas, ...encuentros, ...momentos];
     return escenas.length ? { ...sin, escenas } : sin;
   };
   switch (a.tipo) {
@@ -433,7 +469,9 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       return poner([...lista, conCambios(base, { nombre: a.nombre, carpeta: a.carpeta, mapaId: a.mapaId, visible: !!a.visible }, a.fecha)]);
     }
     case 'editar-escena': {
-      const x = existe(e, a.escenaId);
+      const x = escenaOMomento(e, a.escenaId);
+      // Un momento nunca está a la vista por su cuenta: se enseña con `cambiar-momento`
+      if (x.momentoDe && (a.cambios.visible !== undefined || a.cambios.carpeta !== undefined)) throw new ErrorAccion('Un momento va siempre con su escena');
       // La principal está siempre a la vista y suelta, arriba del todo
       if (x.principal && a.cambios.visible === false) throw new ErrorAccion('La escena principal está siempre a la vista: es adonde vuelven los jugadores');
       if (x.principal && a.cambios.carpeta) throw new ErrorAccion('La escena principal va siempre arriba, fuera de las carpetas');
@@ -447,7 +485,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       if (a.cambios.visible === false && (m2.activa === x.id || Object.values(m2.jugadores ?? {}).includes(x.id))) {
         throw new ErrorAccion('Hay jugadores en esa escena: llévalos a otra antes de esconderla');
       }
-      return poner(lista.map((y) => (y.id === x.id ? conCambios(y, a.cambios, a.fecha) : y)));
+      return conEscena(e, conCambios(x, a.cambios, a.fecha));
     }
     case 'duplicar-escena': {
       const x = existe(e, a.escenaId);
@@ -457,14 +495,19 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       const copia: Escena = { ...resto, id: a.copiaId, nombre: nombreCopia(x.nombre, lista.map((y) => y.nombre)), creada: a.fecha, actualizada: a.fecha };
       const i = lista.findIndex((y) => y.id === x.id);
       // Las criaturas y los personajes no se copian (están donde están); los objetos del mapa son del decorado: sí
-      const piezas = piezasDeEscena(e, x.id).map((p, n) => armarPieza(copia.id, { ...datosPieza(p), piezaId: `${copia.id}-pieza-${n + 1}` }, a.fecha));
-      return ponerFichas(poner([...lista.slice(0, i + 1), copia, ...lista.slice(i + 1)]), [...fichasDe(e), ...piezas]);
+      const suyos = momentosDe(e, x.id), nuevoId = new Map(suyos.map((m, n) => [m.id, `${copia.id}-momento-${n + 1}`]));
+      const momentos = suyos.map((m) => ({ ...m, id: nuevoId.get(m.id)!, momentoDe: copia.id }));
+      if (copia.momento) copia.momento = nuevoId.get(copia.momento);
+      const piezas = piezasDeEscena(e, x.id).map((p, n) => armarPieza(copia.id, {
+        ...datosPieza(p), piezaId: `${copia.id}-pieza-${n + 1}`, momentos: p.pieza.momentos?.flatMap((id) => nuevoId.get(id) ?? []),
+      }, a.fecha));
+      return ponerFichas(poner([...lista.slice(0, i + 1), copia, ...lista.slice(i + 1)], undefined, [...momentosTodos(e), ...momentos]), [...fichasDe(e), ...piezas]);
     }
     case 'borrar-escena': {
       if (existe(e, a.escenaId).principal) throw new ErrorAccion('La escena principal no se puede borrar: es adonde vuelven los jugadores');
       const quedan = lista.filter((y) => y.id !== a.escenaId);
       // Sus fichas se van con ella (los personajes y las criaturas siguen en la campaña)
-      const sinFichas = ponerFichas(poner(quedan), fichasDe(e).filter((f) => f.escenaId !== a.escenaId));
+      const sinFichas = ponerFichas(poner(quedan, undefined, momentosTodos(e).filter((m) => m.momentoDe !== a.escenaId)), fichasDe(e).filter((f) => f.escenaId !== a.escenaId));
       const sinEscena = vaciarMapa(sinFichas, a.escenaId, !!existe(e, a.escenaId).visible);
       return conMesa(sinEscena, limpiarMesa(e.mesa, new Set(quedan.map((y) => y.id))));
     }
@@ -640,6 +683,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       if (piezasDeEscena(e, a.escenaId).length >= PIEZAS_POR_ESCENA) throw new ErrorAccion(`Una escena aguanta ${PIEZAS_POR_ESCENA} objetos: quita alguno antes`);
       const m = motivoPieza(a.pieza);
       if (m) throw new ErrorAccion(m);
+      comprobarMomentos(e, a.escenaId, a.pieza.momentos);
       return ponerFichas(e, [...fichasDe(e), armarPieza(a.escenaId, a.pieza, a.fecha)]);
     }
     case 'editar-pieza': {
@@ -647,6 +691,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       if (!f) throw new ErrorAccion('Ese objeto ya no está en el mapa');
       const { x, y, ancho, alto, giro } = a.cambios;
       if (f.bloqueada && a.cambios.bloqueada !== false && [x, y, ancho, alto, giro].some((v) => v !== undefined)) throw new ErrorAccion(`${f.pieza.nombre} está bloqueado`);
+      comprobarMomentos(e, f.escenaId, a.cambios.momentos);
       const nueva = conCambiosPieza(f, a.cambios, a.fecha);
       const m = motivoPieza(datosPieza(nueva));
       if (m) throw new ErrorAccion(m);
@@ -655,6 +700,54 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
     case 'quitar-pieza': {
       if (!pieza(e, a.piezaId)) throw new ErrorAccion('Ese objeto ya no está en el mapa');
       return ponerFichas(e, fichasDe(e).filter((f) => f.id !== a.piezaId));
+    }
+    case 'crear-momento': {
+      const x = existe(e, a.escenaId);
+      const m = motivoNombreMomento(a.nombre);
+      if (m) throw new ErrorAccion(m);
+      const ya = momentosDe(e, x.id), nuevos = ya.length ? [a.momentoId] : [a.inicialId, a.momentoId];
+      if (ya.length + nuevos.length > MOMENTOS_MAX) throw new ErrorAccion(`Una escena aguanta ${MOMENTOS_MAX} momentos: borra alguno antes`);
+      if (new Set(nuevos).size !== nuevos.length || nuevos.some((id) => (e.escenas ?? []).some((y) => y.id === id))) throw new ErrorAccion('Ese momento ya existe');
+      const con = conDocumento(e, a.documento, a.fecha);
+      const mapaId = a.documento?.id ?? a.mapaId ?? x.mapaId;
+      comprobarMapa(con, mapaId);
+      const base = (id: string, nombre: string): Momento => ({ id, nombre: nombre.trim(), momentoDe: x.id, creada: a.fecha, actualizada: a.fecha });
+      const inicial = ya.length ? [] : [guardarEn({ ...base(a.inicialId, NOMBRE_INICIAL), ...(x.visible ? { estrenado: true as const } : {}) }, x, a.fecha)];
+      const nuevo = guardarEn(base(a.momentoId, a.nombre), conImagen(x, mapaId, recursoDe(con)), a.fecha);
+      const escenas = [...(con.escenas ?? []).map((y) => (y.id === x.id && inicial.length ? { ...y, momento: a.inicialId, actualizada: a.fecha } : y)), ...inicial, nuevo];
+      return { ...con, escenas };
+    }
+    case 'editar-momento': {
+      const f = existeMomento(e, a.momentoId), x = existe(e, f.momentoDe);
+      const m = a.nombre !== undefined && motivoNombreMomento(a.nombre);
+      if (m) throw new ErrorAccion(m);
+      const con = conDocumento(e, a.documento, a.fecha);
+      const mapaId = a.documento?.id ?? a.mapaId;
+      if (mapaId) comprobarMapa(con, mapaId);
+      const conNombre = a.nombre !== undefined ? conEscena(con, { ...f, nombre: a.nombre.trim(), actualizada: a.fecha }) : con;
+      if (mapaId === undefined) return conNombre;
+      // La imagen del que está puesto es la de la escena
+      const destino = x.momento === f.id ? x : momento(conNombre, f.id)!;
+      return conEscena(conNombre, { ...conImagen(destino, mapaId, recursoDe(con)), actualizada: a.fecha });
+    }
+    case 'cambiar-momento': {
+      const f = existeMomento(e, a.momentoId), x = existe(e, f.momentoDe);
+      if (x.momento === f.id) return e;
+      const antes = momento(e, x.momento);
+      const visto = x.visible ? { estrenado: true as const } : {};
+      const r = conEscena(conEscena(e, ponerMomento(x, f, a.fecha)), { ...f, ...visto });
+      return antes ? conEscena(r, { ...guardarEn(antes, x, a.fecha), ...visto }) : r;
+    }
+    case 'borrar-momento': {
+      const f = existeMomento(e, a.momentoId), x = existe(e, f.momentoDe);
+      if (x.momento === f.id) throw new ErrorAccion('Es el que está puesto: cambia a otro antes de borrarlo');
+      const quedan = momentosDe(e, x.id).filter((m) => m.id !== f.id);
+      // Con uno solo ya no hay nada que cambiar: la escena vuelve a ser una escena normal
+      const ultimo = quedan.length < 2;
+      const fichas = fichasSinMomento(e, f.id, ultimo);
+      const { momento: _m, ...normal } = x;
+      const escenas = (e.escenas ?? []).filter((y) => (ultimo ? y.momentoDe !== x.id : y.id !== f.id)).map((y) => (ultimo && y.id === x.id ? { ...normal, actualizada: a.fecha } : y));
+      return ponerFichas({ ...e, escenas }, fichas);
     }
     case 'duplicar-fichas': {
       comprobarCuantas(a.copias.length);
@@ -763,7 +856,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
     case 'figura-poner':
     case 'figura-editar':
     case 'figura-quitar': {
-      const x = existe(e, a.escenaId);
+      const x = escenaOMomento(e, a.escenaId);
       const figuras = conError(() => (a.tipo === 'figura-poner' ? conFigura(x.figuras, a.figura)
         : a.tipo === 'figura-editar' ? editarFigura(x.figuras, a.figuraId, a.cambios)
         : quitarFiguras(x.figuras, a.figuraIds)));
@@ -772,7 +865,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
     }
     case 'poner-muros':
     case 'quitar-muros': {
-      const x = existe(e, a.escenaId);
+      const x = escenaOMomento(e, a.escenaId);
       let muros: Muro[];
       if (a.tipo === 'poner-muros') {
         if (!Array.isArray(a.muros) || !a.muros.length) throw new ErrorAccion('No hay ningún muro');
@@ -796,7 +889,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
       return { ...e, personajes: e.personajes.map((p) => (p.id === pj.id ? { ...p, explorado } : p)) };
     }
     case 'puerta': {
-      const x = existe(e, a.escenaId);
+      const x = escenaOMomento(e, a.escenaId);
       const m = x.muros?.find((y) => y.id === a.muroId);
       if (!m?.puerta) throw new ErrorAccion('Ahí no hay ninguna puerta');
       const ya = new Set(x.abiertas ?? []);
@@ -848,7 +941,7 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
     }
     case 'poner-luces':
     case 'quitar-luces': {
-      const x = existe(e, a.escenaId);
+      const x = escenaOMomento(e, a.escenaId);
       let luces: LuzEscena[];
       if (a.tipo === 'poner-luces') {
         if (!Array.isArray(a.luces) || !a.luces.length) throw new ErrorAccion('No hay ninguna luz');

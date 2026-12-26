@@ -19,6 +19,8 @@ export interface RejillaVista {
 }
 
 export interface VistaEscena {
+  /** La escena que se pinta: si cambia su imagen (otro momento, domain/momentos.ts), la cámara no se mueve y se funde. */
+  escena?: string;
   /** El mundo, en píxeles: el del mapa o, sin mapa, el del tablero vacío. */
   ancho: number;
   alto: number;
@@ -51,6 +53,7 @@ export function vistaDeEscena(x: Escena | undefined, mapa: Documento | undefined
   // El tamaño del mundo: el que eligió el Máster (en casillas enteras) o el del mapa; el mapa va a su tamaño, sin estirarse
   const t = tableroDe(x, conMapa ? mapa : undefined);
   return {
+    ...(x ? { escena: x.momentoDe ?? x.id } : {}),
     ancho: t.ancho, alto: t.alto, pxCasilla: g.px,
     ...(conMapa?.mapa ? { mapa: conMapa.mapa } : {}),
     rejilla: { dx: g.dx, dy: g.dy, color: hexANumero(colorHex(g.color)), grosor: g.grosor, opacidad: g.opacidad },
@@ -65,9 +68,21 @@ export function vistaDeEscena(x: Escena | undefined, mapa: Documento | undefined
 export function mismaVista(a: VistaEscena, b: VistaEscena): boolean {
   if (a === b) return true;
   const ra = a.rejilla, rb = b.rejilla;
-  return a.ancho === b.ancho && a.alto === b.alto && a.pxCasilla === b.pxCasilla && a.fondo === b.fondo
+  return a.escena === b.escena && a.ancho === b.ancho && a.alto === b.alto && a.pxCasilla === b.pxCasilla && a.fondo === b.fondo
     && a.mapa?.url === b.mapa?.url && a.mapa?.ancho === b.mapa?.ancho && a.mapa?.alto === b.mapa?.alto
     && ra?.dx === rb?.dx && ra?.dy === rb?.dy && ra?.color === rb?.color && ra?.grosor === rb?.grosor && ra?.opacidad === rb?.opacidad;
+}
+
+/**
+ * De una vista a otra de la misma escena con otra imagen del mismo sitio (dos momentos): por cuánto se multiplica un punto
+ * del mapa y cuánto se corre para caer en la misma casilla. Null si no son la misma escena o no miden las mismas casillas.
+ */
+export function encajeDe(a: VistaEscena | null, b: VistaEscena): { k: number; x: number; y: number } | null {
+  if (!a?.escena || a.escena !== b.escena || !a.mapa || !b.mapa || a.mapa.url === b.mapa.url) return null;
+  const igual = (x: number, y: number) => Math.abs(x / a.pxCasilla / (y / b.pxCasilla) - 1) <= 0.02;
+  if (!igual(a.ancho, b.ancho) || !igual(a.alto, b.alto)) return null;
+  const k = b.pxCasilla / a.pxCasilla;
+  return { k, x: (b.rejilla?.dx ?? 0) - (a.rejilla?.dx ?? 0) * k, y: (b.rejilla?.dy ?? 0) - (a.rejilla?.dy ?? 0) * k };
 }
 
 /**

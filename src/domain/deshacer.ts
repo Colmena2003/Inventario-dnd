@@ -375,6 +375,7 @@ const VERBOS: Partial<Record<TipoAccion, string>> = {
   'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
   'guardar-preparado': 'Cambios en el encuentro', 'borrar-preparado': 'Borrar el encuentro',
   'poner-pieza': 'Poner en el mapa', 'editar-pieza': 'Cambios en', 'quitar-pieza': 'Quitar del mapa',
+  'crear-momento': 'Crear el momento', 'editar-momento': 'Cambios en el momento', 'cambiar-momento': 'Cambiar el mapa a', 'borrar-momento': 'Borrar el momento',
   'poner-cosa': 'Colocar en el mapa', 'dejar-en-suelo': 'Dejar en el suelo', 'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
   'vaciar-bolsa': 'Vaciar', 'bolsa-privada': 'Privacidad de', 'ocultar-ficha': 'Ocultar o mostrar', cantidad: 'Cantidad de',
   ordenar: 'Ordenar el inventario', 'usar-objeto': 'Usar', comer: 'Comer', saciedad: 'Cambiar el hambre', 'recuperar-ficha': 'Recuperar',
@@ -411,6 +412,7 @@ export function nombreDeshacer(e: Estado, a: { tipo: TipoAccion; [campo: string]
     ?? texto((x.datos as { nombre?: string } | undefined)?.nombre) ?? texto((x.nuevo as { nombre?: string } | undefined)?.nombre)
     ?? (typeof x.conocidoId === 'string' ? (e.conocidos ?? []).find((c) => c.id === x.conocidoId)?.nombre : undefined)
     ?? texto((x.pieza as { nombre?: string } | undefined)?.nombre) ?? (typeof x.piezaId === 'string' ? e.fichas?.find((f) => f.id === x.piezaId)?.pieza?.nombre : undefined)
+    ?? (typeof x.momentoId === 'string' ? e.escenas?.find((m) => m.id === x.momentoId)?.nombre : undefined)
     ?? de(x.personajeId) ?? de(x.actorId) ?? de(x.instanciaId) ?? de(plan.personajeId) ?? de(plan.lanzadorId);
   return cual ? `${verbo} ${cual}` : verbo;
 }

@@ -47,6 +47,7 @@ import type { DragEvent as DE } from 'react';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
 import { PanelAlinear, PanelEscena, type Alineando } from './AjustesCuadricula';
 import { CajonObjetos } from './CajonObjetos';
+import { DialogoMomento, TiraMomentos } from './MomentosMesa';
 import { PreguntaImagen, useImagenNueva, usePiezasMesa, useSoltarImagenes } from './PiezasMesa';
 import { useVigiaMesa } from './vigiaMesa';
 import { PaletaMedir } from './MedirArea';
@@ -128,7 +129,11 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   const [fallo, setFallo] = useState<string | null>(null);
   const [sinMapa, setSinMapa] = useState(false);
   const tablero = useTablero(esDm, control);
-  const { vista } = tablero;
+  const { vista, preparando } = tablero;
+  /** La escena que se mira; mientras se prepara uno de sus momentos (domain/momentos.ts), sigue siendo ella. */
+  const suEscena = preparando?.escena ?? tablero.escena;
+  const verEscena = (id: string) => tablero.ver(id === tablero.delGrupo?.id ? null : id);
+  const [momentoAbierto, setMomentoAbierto] = useState<{ momentoId?: string; archivo?: File } | null>(null);
   // «Cuadrícula de la escena»: el panel de preparación de la escena abierta (solo el Máster)
   const [ajustando, setAjustando] = useState(false);
   // «Alinear con el mapa» (M-1c, con varias referencias: domain/alineacion.ts): lo marcado, en píxeles del mapa
@@ -182,7 +187,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   });
   // Los objetos del mapa (PiezasMesa.tsx): del suelo, en el lienzo; los que tapan las fichas, en la capa
   const piezas = usePiezasMesa({
-    esDm: esDm && !tablero.comoJugador, escenaId: tablero.escena?.id, vista, control, mano: fichas.herramienta === 'mano',
+    esDm: esDm && !tablero.comoJugador, escenaId: suEscena?.id, preparando: preparando?.momento.id, vista, control, mano: fichas.herramienta === 'mano',
     quieto: !!fichas.herramienta && fichas.herramienta !== 'mano', velos: fichas.velos, hayFichas: fichas.elegidas.length > 0, onElegir: fichas.soltarElegidas,
   });
   // Soltar una imagen de fuera sobre el tablero: un objeto, o un mapa, que se guarda en Recursos y abre «Escena nueva» (M-1c)
@@ -248,7 +253,8 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
     window.addEventListener('pointerdown', parar, true);
     window.addEventListener('wheel', parar, true);
     return () => { parar(); window.removeEventListener('pointerdown', parar, true); window.removeEventListener('wheel', parar, true); };
-  }, [esDm, propioId, escenaId, vista.ancho, vista.alto]);
+    // En casillas: otro momento de la escena con más resolución mide lo mismo y no mueve la cámara de nadie
+  }, [esDm, propioId, escenaId, Math.round(vista.ancho / vista.pxCasilla), Math.round(vista.alto / vista.pxCasilla)]);
   const avisarCinta = useAvisar();
   const avisarSinFicha = (id: string) => {
     const nombre = estadoMesa.personajes.find((p) => p.id === id)?.nombre ?? (estadoMesa.instancias ?? []).find((i) => i.id === id)?.nombre;
@@ -295,7 +301,8 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
             niebla={tablero.escena?.niebla} nieblaOpaca={!esDm || tablero.comoJugador} vision={vision} figuras={tablero.escena?.figuras} piezas={piezas.suelo}
             capa={<BarreraErrores donde="las fichas del mapa" clave={tablero.escena?.id} compacta>{piezas.debajo}{fichas.capa}{piezas.encima}
               {soltadas && conEscena && (
-                <PreguntaImagen s={soltadas} vista={vista} onCerrar={soltar.cerrar} onEscena={soltadas.archivos.length === 1 ? () => void comoEscena(soltadas.archivos[0]) : undefined}
+                <PreguntaImagen s={soltadas} vista={vista} onCerrar={soltar.cerrar} onMomento={soltadas.archivos.length === 1 ? () => { soltar.cerrar(); setMomentoAbierto({ archivo: soltadas.archivos[0] }); } : undefined}
+                  onEscena={soltadas.archivos.length === 1 ? () => void comoEscena(soltadas.archivos[0]) : undefined}
                   onObjeto={(oculta) => { soltar.cerrar(); void piezas.soltar.ponerArchivos(soltadas.archivos, soltadas.en, oculta); }} />
               )}
             </BarreraErrores>} />
@@ -311,7 +318,21 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
             {esDm ? 'Aún no hay ninguna escena: créala en la pestaña de escenas, a la izquierda.' : 'Cuando el Máster monte el tablero, la partida se verá aquí.'}
           </p>
         )}
-        {esDm && tablero.escena && tablero.escena.id !== tablero.delGrupo?.id && (
+        {preparando && (
+          <div className="mesa-tv-cinta" role="status">
+            Preparas <b>{preparando.momento.nombre}</b> · la party no lo ve
+            <button type="button" className="btn pri peq" onClick={() => { if (!hacerMesa({ tipo: 'cambiar-momento', momentoId: preparando.momento.id })) verEscena(preparando.escena.id); }}>Enseñarlo</button>
+            <button type="button" className="btn sec peq" onClick={() => verEscena(preparando.escena.id)}>Volver</button>
+          </div>
+        )}
+        {esDm && suEscena && !fallo && !tablero.comoJugador && (
+          <TiraMomentos escena={suEscena} preparando={preparando?.momento.id ?? null} onPreparar={(id) => (id ? tablero.ver(id) : verEscena(suEscena.id))}
+            onNuevo={() => setMomentoAbierto({})} onEditar={(momentoId) => setMomentoAbierto({ momentoId })} />
+        )}
+        {momentoAbierto && suEscena && (
+          <DialogoMomento key={momentoAbierto.momentoId ?? 'nuevo'} escena={suEscena} {...momentoAbierto} onCerrar={(creado) => { setMomentoAbierto(null); if (creado) tablero.ver(creado); }} />
+        )}
+        {esDm && tablero.escena && !preparando && tablero.escena.id !== tablero.delGrupo?.id && (
           <div className="mesa-tv-cinta" role="status">
             Estás viendo <b>{tablero.escena.nombre}</b>{tablero.delGrupo ? <> · el grupo está en <b>{tablero.delGrupo.nombre}</b></> : ' · los jugadores no la ven'}
             <button type="button" className="btn sec peq" onClick={() => tablero.ver(null)}>{tablero.delGrupo ? 'Volver con el grupo' : 'Cerrar'}</button>
@@ -422,7 +443,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
       {cajon === 'objetos' && esDm && (
         <div id="mesa-cajon-obj" className="mesa-tv-cajon cri" role="dialog" aria-label="Objetos del mapa">
           <BarreraErrores donde="los objetos del mapa" compacta>
-            <CajonObjetos escenaId={tablero.escena?.id} piezas={piezas.piezas} onPoner={piezas.ponerEnCentro} onIr={piezas.ir} onEditar={piezas.editar} onQuitar={piezas.quitar} />
+            <CajonObjetos escenaId={suEscena?.id} momentoId={piezas.momentoId} piezas={piezas.piezas} onPoner={piezas.ponerEnCentro} onIr={piezas.ir} onEditar={piezas.editar} onQuitar={piezas.quitar} />
           </BarreraErrores>
           <PieCajon enlaces={[['Recursos', pantallas.mapas]]} />
         </div>
@@ -454,10 +475,12 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
       {cajon === 'escenas' && esDm && (
         <div id="mesa-cajon-esc" className="mesa-tv-cajon escenas" role="dialog" aria-label="Escenas">
           <BarreraErrores donde="las escenas" compacta>
-          <CajonEscenas viendo={tablero.escena?.id ?? null} onVer={(id) => tablero.ver(id === tablero.delGrupo?.id ? null : id)}
-            ajustando={ajustando ? tablero.escena?.id ?? null : null}
+          <CajonEscenas viendo={suEscena?.id ?? null} onVer={verEscena}
+            ajustando={ajustando ? suEscena?.id ?? null : null}
+            onMomento={(id) => { if (id !== suEscena?.id) verEscena(id); cerrarCajon(); setMomentoAbierto({}); }}
             onAjustes={(id) => {
-              tablero.ver(id === tablero.delGrupo?.id ? null : id);
+              // La cuadrícula del momento que se prepara es suya: no se sale de él
+              if (id !== suEscena?.id) verEscena(id);
               setAjustando(true);
               // En tableta no caben los dos uno junto a otro: el cajón se recoge
               if (compacto) cerrarCajon();
@@ -592,6 +615,8 @@ const PINCELES: { id: Pincel; nombre: string; detalle: string; tecla?: string; i
   { id: 'sombra', nombre: 'Pintar la sombra', detalle: 'Donde no da el sol (Mayús: borra)',
     icono: <svg {...SVG_LINEA}><circle cx="8" cy="8" r="3.5" /><path d="M8 1.5v1M1.5 8h1M3.4 3.4l.7.7M12.6 3.4l-.7.7M3.4 12.6l.7-.7" /><path d="M10 21a3.5 3.5 0 0 1 .4-7 4.5 4.5 0 0 1 8.5 1.2A3 3 0 0 1 18.5 21z" fill="currentColor" fillOpacity=".35" /></svg> },
 ];
+/** La niebla no cambia con el momento (domain/momentos.ts). */
+const NIEBLA_DE_TODOS = 'Es la misma en todos los momentos: píntala con la escena puesta';
 const SIN_SOL = 'Apagado: enciende el sol en Vista del mapa › Visión y luz';
 
 /**
@@ -625,9 +650,10 @@ function PincelesMaster({ herramienta, onHerramienta, escenaId, escena, comoJuga
         <div className="mesa-pinceles" role="group" aria-label="Pinceles del Máster">
           {PINCELES.map((p) => {
             // Sin el sol (Visión y luz), la sombra no hace nada: sale apagada y dice cómo encenderlo
-            const apagado = p.id === 'sombra' && !escena.sol;
+            const porque = p.id === 'sombra' && !escena.sol ? SIN_SOL : p.id === 'niebla' && escena.momentoDe ? NIEBLA_DE_TODOS : null;
+            const apagado = !!porque;
             return (
-              <ItemIcono key={p.id} tip={p.nombre} detalle={apagado ? SIN_SOL : p.detalle} tecla={p.tecla}>
+              <ItemIcono key={p.id} tip={p.nombre} detalle={porque ?? p.detalle} tecla={p.tecla}>
                 <button type="button" className="mesa-boton" aria-label={p.nombre} aria-disabled={apagado || undefined}
                   onClick={() => { if (apagado) return; cerrar(); onHerramienta(p.id); }}>
                   {p.icono}
