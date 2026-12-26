@@ -151,14 +151,14 @@ export function Biblioteca({ busqueda }: { busqueda: string }) {
     ancla.current = id;
   };
 
-  // Atajos: / buscar, N nuevo, Supr quitar, Ctrl+D copiar, Esc soltar la selección
+  // Atajos: / buscar, N nuevo, Supr (en Mac, la tecla de borrar) quitar, Ctrl+D copiar, Esc soltar la selección
   const atajos = useRef<(e: KeyboardEvent) => void>(() => {});
   atajos.current = (e) => {
     if (escribiendo(e.target) || document.querySelector('[aria-modal="true"]')) return;
     if (e.key === '/') { e.preventDefault(); refBuscar.current?.focus(); return; }
     if (!dm) return;
     if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && vista === 'tabla') { e.preventDefault(); refNueva.current?.focus(); }
-    else if (e.key === 'Delete' && elegidas.length) { e.preventDefault(); quitar(elegidas); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && elegidas.length) { e.preventDefault(); quitar(elegidas); }
     else if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D') && elegidas.length) { e.preventDefault(); duplicar(elegidas); }
     else if (e.key === 'Escape' && sel.size) setSel(new Set());
   };
@@ -437,9 +437,9 @@ function Tabla(p: {
 
       {p.dm && (
         <div className="bib-fila bib-nueva" role="row">
-          <span className="c-sel" />
-          <span className="c-icono"><Icono d={UI.mas} size={18} /></span>
-          <input
+          <span className="c-sel" aria-hidden="true" />
+          <span className="c-icono" aria-hidden="true"><Icono d={UI.mas} size={18} /></span>
+          <span role="cell" style={{ display: 'contents' }}><input
             ref={p.refNueva}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
@@ -449,7 +449,7 @@ function Tabla(p: {
             }}
             placeholder={`Nuevo objeto: escribe el nombre y pulsa Enter (N)${p.pistaNueva ? ` · nace en ${p.pistaNueva}` : ''}`}
             aria-label="Nombre del objeto nuevo"
-          />
+          /></span>
         </div>
       )}
 

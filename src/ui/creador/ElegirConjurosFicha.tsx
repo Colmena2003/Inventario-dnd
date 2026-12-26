@@ -7,10 +7,11 @@
 import { useMemo, useState } from 'react';
 import { NOMBRE_CAR } from '../../domain/catalogo';
 import type { EntradaConjuro } from '../../domain/compendio';
+import { lanzaDe, modDeClase } from '../../domain/carDeClase';
 import { espaciosDe, preparadosMax } from '../../domain/conjuros';
 import { espaciosDeObjetos, listaDeObjetos } from '../../domain/conjurosObjeto';
 import { CasillaEspacios } from '../EspaciosConjuro';
-import { conjurosEnFicha, entradaDeConjuro, planesDeFicha, rasgosDeConjurosNuevos, salenPreparados } from '../../domain/conjurosFicha';
+import { conCarDe, conjurosEnFicha, entradaDeConjuro, planesDeFicha, rasgosDeConjurosNuevos, salenPreparados } from '../../domain/conjurosFicha';
 import { catalogoDeBorrador } from '../../domain/creador';
 import { edicionPj } from '../../domain/ediciones';
 import type { Hoja } from '../../domain/hoja';
@@ -108,9 +109,10 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
   }
 
   const sp = espaciosDe(p, espaciosDeObjetos(estado, p), edicion);
-  const car = h.conjuros?.car;
-  const limitePrep = preparadosMax(p, h.edicion, car ? h.mod[car] : 0);
+  const limitePrep = preparadosMax(p, h.edicion, modDeClase(h));
   const base: PlanConjuros | undefined = planes[Math.min(claseSel, planes.length - 1)];
+  // Los números de la clase que se mira: cada una lanza con su característica
+  const lanza = lanzaDe(h, base && p.clases[base.indice]);
   const marcadasEn = (pl: PlanConjuros) => [...anadir].filter(([, i]) => i === pl.indice).map(([id]) => id);
   const plan = base && conMarcas(cat, base, marcadasEn(base), quitar);
   const sinFiltro = todos || !plan;
@@ -169,6 +171,7 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
     if (!cambios) return;
     // Los que vienen de la lista de un objeto llevan su marca, para pintarlos aparte en la ficha
     const nuevos = rasgosDeConjurosNuevos(cat, p, [...anadir.keys()], salePreparado, () => '')
+      .map((r) => conCarDe(p, r, anadir.get(r.compendioId!)))
       .map((r) => (r.compendioId && idsObjeto.has(r.compendioId) ? { ...r, fuente: { tipo: 'objeto' as const, nombre: deObjetos.get(r.compendioId)!.objeto } } : r));
     const fuera = [...quitar].flatMap((id) => (rasgosDe.get(id) ?? []).filter((r) => !r.origen).map((r) => r.id));
     const m = aprenderConjuros(p.id, nuevos, fuera);
@@ -227,9 +230,9 @@ export function ElegirConjurosFicha({ p, h, onCerrar, onAviso }: { p: Personaje;
               Mostrar todos los conjuros
             </label>
             <dl className="cw-conj-datos">
-              <div><dt>Característica</dt><dd>{car ? NOMBRE_CAR[car] : '—'}</dd></div>
-              <div><dt>CD de salvación</dt><dd>{h.conjuros?.cd.total ?? '—'}</dd></div>
-              <div><dt>Ataque de conjuro</dt><dd>{h.conjuros ? conSigno(h.conjuros.ataque.total) : '—'}</dd></div>
+              <div><dt>Característica</dt><dd>{lanza ? NOMBRE_CAR[lanza.car] : '—'}</dd></div>
+              <div><dt>CD de salvación</dt><dd>{lanza?.cd.total ?? '—'}</dd></div>
+              <div><dt>Ataque de conjuro</dt><dd>{lanza ? conSigno(lanza.ataque.total) : '—'}</dd></div>
             </dl>
           </section>
 

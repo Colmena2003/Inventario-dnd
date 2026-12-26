@@ -249,7 +249,7 @@ export function ranuraDe(o: Pick<Objeto, 'ranuraEquipo' | 'nombre' | 'tipo'>): T
 
 /** [5e] Las armas a dos manos solo van en la mano principal y dejan libre la secundaria. */
 export const aDosManos = (o: Objeto | undefined) => !!o?.propiedades?.includes('dosManos');
-const esPar = (r: TipoRanura) => r === 'cuerpoACuerpo' || r === 'distancia';
+export const esPar = (r: TipoRanura) => r === 'cuerpoACuerpo' || r === 'distancia';
 
 export const equipadoEn = (e: Estado, personajeId: string, ranura: TipoRanura, indice: number) =>
   e.objetos.find(

@@ -29,6 +29,7 @@ import { MenuProvider } from './ui/Menu';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
 import { useWeb, type Web } from './ui/web';
+import { pantallaDiferida } from './ui/pantallaDiferida';
 import { decirVentanas, oirVentanas, ponerLado, traerDelante, useOtraVentana } from './store/ventanas';
 import { BotonViaje } from './ui/BotonViaje';
 import { TooltipProvider } from './ui/Tooltip';
@@ -37,11 +38,6 @@ import { AtajosCantidad } from './ui/Contador';
 import { Preguntas } from './ui/preguntar';
 import { primerNombre } from './domain/reglas';
 import { igualDatos } from './domain/igual';
-
-/** Sin conexión o tras publicar una versión nueva: se avisa aquí sin tumbar el resto de la app. */
-const sinPantalla = (titulo: string) => () => ({
-  default: () => <section className="pronto"><h2>No se pudo abrir {titulo}</h2><p>Comprueba la conexión y recarga la página.</p><button type="button" className="btn sec" onClick={() => window.location.reload()}>Recargar</button></section>,
-});
 
 // Las pantallas que no son el inventario se cargan al abrirlas: la app arranca con menos código
 const cargarCompendio = () => import('./ui/Compendio');
@@ -53,29 +49,35 @@ const cargarBiblioteca = () => import('./ui/Biblioteca');
 const cargarDespensa = () => import('./ui/Despensa');
 // La pantalla de elegir campaña solo se ve sin campaña abierta (A5.2, peso de la web)
 const PantallaInicio = lazy(() => import('./ui/Inicio').then((m) => ({ default: m.PantallaInicio })));
-const Compendio = lazy(() => cargarCompendio().then((m) => ({ default: m.Compendio }), sinPantalla('el compendio')));
-const Estadisticas = lazy(() => cargarEstadisticas().then((m) => ({ default: m.Estadisticas }), sinPantalla('las estadísticas')));
-const Bestiario = lazy(() => cargarBestiario().then((m) => ({ default: m.Bestiario }), sinPantalla('el bestiario')));
-const Diario = lazy(() => cargarDiario().then((m) => ({ default: m.Diario }), sinPantalla('el diario')));
+const Compendio = pantallaDiferida('el compendio', () => cargarCompendio().then((m) => m.Compendio));
+const Estadisticas = pantallaDiferida('las estadísticas', () => cargarEstadisticas().then((m) => m.Estadisticas));
+const Bestiario = pantallaDiferida('el bestiario', () => cargarBestiario().then((m) => m.Bestiario));
+const Diario = pantallaDiferida('el diario', () => cargarDiario().then((m) => m.Diario));
 // El Atlas lleva el lienzo del tablero (PixiJS, diferido dentro): solo se baja al abrirlo
-const CofresEnJuego = lazy(() => import('./ui/CofresEnJuego').then((m) => ({ default: m.CofresEnJuego }), sinPantalla('los cofres de botín')));
-const TratoEnDirecto = lazy(() => import('./ui/TratoEnDirecto').then((m) => ({ default: m.TratoEnDirecto }), sinPantalla('el trato en directo')));
-const TiendaEnMesa = lazy(() => import('./ui/mesa/TiendaEnMesa').then((m) => ({ default: m.TiendaEnMesa }), sinPantalla('la tienda')));
-const PuertaTrastienda = lazy(() => import('./ui/tiendas/PuertaTrastienda').then((m) => ({ default: m.PuertaTrastienda }), sinPantalla('la puerta de la trastienda')));
-const AvisoTrueque = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.AvisoTrueque }), sinPantalla('el aviso del trueque')));
-const SincronizarTrueques = lazy(() => import('./ui/tiendas/Trueque').then((m) => ({ default: m.SincronizarTrueques }), sinPantalla('los trueques')));
-const ReproductorMusica = lazy(() => import('./ui/mesa/MusicaMesa').then((m) => ({ default: m.ReproductorMusica }), sinPantalla('la música')));
-const Tiendas = lazy(() => import('./ui/Tiendas').then((m) => ({ default: m.Tiendas }), sinPantalla('las tiendas')));
-const Conocidos = lazy(() => import('./ui/Conocidos').then((m) => ({ default: m.Conocidos }), sinPantalla('los personajes conocidos')));
-const Atlas = lazy(() => import('./ui/atlas/Atlas').then((m) => ({ default: m.Atlas }), sinPantalla('el atlas')));
-const Investigacion = lazy(() => import('./ui/investigacion/Investigacion').then((m) => ({ default: m.Investigacion }), sinPantalla('el tablero de investigación')));
-const Mesa = lazy(() => cargarMesa().then((m) => ({ default: m.Mesa }), sinPantalla('la mesa de juego')));
-const Biblioteca = lazy(() => cargarBiblioteca().then((m) => ({ default: m.Biblioteca }), sinPantalla('la biblioteca')));
-const Despensa = lazy(() => cargarDespensa().then((m) => ({ default: m.Despensa }), sinPantalla('la despensa')));
+const CofresEnJuego = pantallaDiferida('los cofres de botín', () => import('./ui/CofresEnJuego').then((m) => m.CofresEnJuego));
+const TratoEnDirecto = pantallaDiferida('el trato en directo', () => import('./ui/TratoEnDirecto').then((m) => m.TratoEnDirecto));
+const TiendaEnMesa = pantallaDiferida('la tienda', () => import('./ui/mesa/TiendaEnMesa').then((m) => m.TiendaEnMesa));
+const PuertaTrastienda = pantallaDiferida('la puerta de la trastienda', () => import('./ui/tiendas/PuertaTrastienda').then((m) => m.PuertaTrastienda));
+const AvisoTrueque = pantallaDiferida('el aviso del trueque', () => import('./ui/tiendas/Trueque').then((m) => m.AvisoTrueque));
+const SincronizarTrueques = pantallaDiferida('los trueques', () => import('./ui/tiendas/Trueque').then((m) => m.SincronizarTrueques));
+const ReproductorMusica = pantallaDiferida('la música', () => import('./ui/mesa/MusicaMesa').then((m) => m.ReproductorMusica));
+const Tiendas = pantallaDiferida('las tiendas', () => import('./ui/Tiendas').then((m) => m.Tiendas));
+const Conocidos = pantallaDiferida('los personajes conocidos', () => import('./ui/Conocidos').then((m) => m.Conocidos));
+const Atlas = pantallaDiferida('el atlas', () => import('./ui/atlas/Atlas').then((m) => m.Atlas));
+const Investigacion = pantallaDiferida('el tablero de investigación', () => import('./ui/investigacion/Investigacion').then((m) => m.Investigacion));
+const Mesa = pantallaDiferida('la mesa de juego', () => cargarMesa().then((m) => m.Mesa));
+const Biblioteca = pantallaDiferida('la biblioteca', () => cargarBiblioteca().then((m) => m.Biblioteca));
+const Despensa = pantallaDiferida('la despensa', () => cargarDespensa().then((m) => m.Despensa));
+
+/** Las ventanas que se abren a media partida: ya bajadas, un corte de conexión no las deja sin abrir. */
+const VENTANAS: (() => Promise<unknown>)[] = [
+  () => import('./ui/DetalleObjeto'), () => import('./ui/EditorObjeto'), () => import('./ui/LanzarConjuro'), () => import('./ui/UsarRasgo'),
+  () => import('./ui/Descanso'), () => import('./ui/EditorPersonaje'), () => import('./ui/Tiendas'), () => import('./ui/Conocidos'), () => import('./ui/Chat'),
+];
 
 /** Con la app ya pintada y el navegador libre, se traen en segundo plano: al pulsar una pestaña, abre al momento. */
 function precargarPantallas() {
-  const traer = () => { for (const f of [cargarEstadisticas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarDiario, cargarMesa, cargarCompendio]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
+  const traer = () => { for (const f of [cargarEstadisticas, cargarDespensa, cargarBiblioteca, cargarBestiario, cargarDiario, cargarMesa, cargarCompendio, ...VENTANAS]) (f() as Promise<unknown>).catch(() => { /* ya avisará al abrirla */ }); };
   if ('requestIdleCallback' in window) window.requestIdleCallback(traer, { timeout: 4000 });
   else setTimeout(traer, 1500);
 }

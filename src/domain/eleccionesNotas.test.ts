@@ -10,7 +10,8 @@ const dote = (nombre: string, version: string) => (dotes as unknown as EntradaDo
 
 describe('Elecciones de las notas (C-6, parte 3)', () => {
   it('lee lo que piden las notas de razas y dotes', () => {
-    expect(eleccionesDeNotas(raza('Dwarf (Hill)'))).toEqual({ herramientas: 1 });
+    // [PHB 2014] «smith's tools, brewer's supplies, or mason's tools»
+    expect(eleccionesDeNotas(raza('Dwarf (Hill)'))).toEqual({ herramientas: 1, deHerramientas: ['herramientas de herrero', 'útiles de cervecero', 'herramientas de albañil'] });
     expect(eleccionesDeNotas(dote('Weapon Master', '2014'))).toEqual({ armas: 4 });
     expect(eleccionesDeNotas(dote('Skill Expert', '2014')).pericias).toBe(1);
     expect(eleccionesDeNotas(raza('raza:elf-wood-elf-lineage-2024')).habilidad).toEqual({ cuantas: 1, de: ['perspicacia', 'percepcion', 'supervivencia'] });

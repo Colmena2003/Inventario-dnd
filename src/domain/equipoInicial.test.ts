@@ -34,6 +34,14 @@ describe('equipo inicial', () => {
     }
   });
 
+  it('[XPHB] el monje empieza con unas herramientas de artesano o un instrumento, a elegir', () => {
+    const item = equipoDe('clase:monk-2024')!.grupos[0].opciones[0].items.find((x) => x.tipo === 'cat')!;
+    expect(item).toEqual({ tipo: 'cat', categoria: 'artesanoOInstrumento', n: 1 });
+    const nombres = objetosDeCategoria(c24, 'artesanoOInstrumento').map((o) => o.nombre);
+    expect(nombres).toEqual(expect.arrayContaining(['Flute', "Smith's Tools"]));
+    expect(nombres).not.toContain("Thieves' Tools");
+  });
+
   it('las categorías se leen en plural cuando son varias', () => {
     expect(textoCategoria('weaponSimple', 2)).toBe('2 armas sencillas');
     expect(textoCategoria('weaponMartialMelee', 2)).toBe('2 armas marciales cuerpo a cuerpo');

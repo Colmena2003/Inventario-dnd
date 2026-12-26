@@ -14,9 +14,10 @@ import { DADOS } from './iconosJuego';
 import { BotonMenu, type OpcionMenu } from './Menu';
 import { Esquinas, Icono } from './piezas';
 import { preguntar } from './preguntar';
+import { ventanaDiferida } from './pantallaDiferida';
 
 const CuerpoChat = lazy(() => import('./Chat').then((m) => ({ default: m.CuerpoChat })));
-const DialogoPedirTirada = lazy(() => import('./Pedidas').then((m) => ({ default: m.DialogoPedirTirada })));
+const DialogoPedirTirada = ventanaDiferida('la petición de tiradas', () => import('./Pedidas').then((m) => m.DialogoPedirTirada));
 
 const CLAVE_ABIERTO = 'cofre:chat-abierto';
 const CLAVE_VISTO = 'cofre:chat-visto';

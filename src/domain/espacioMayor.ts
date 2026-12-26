@@ -29,6 +29,8 @@ const DATOS: Record<string, PorEdicion<Partial<DatosConjuro>>> = {
   'freedom of movement': { 2024: { objetivos: aliado() } },
   'gaseous form': { 2024: { objetivos: aliado() } },
   'spider climb': { 2024: { objetivos: aliado() } },
+  // Dura 30 días si no se lanza con más nivel (DURA)
+  geas: { 2014: { duracion: { tipo: 'tiempo', segundos: 30 * 86400 } }, 2024: { duracion: { tipo: 'tiempo', segundos: 30 * 86400 } } },
   // «You create an additional blast for each spell slot level above 1»
   'spellfire flare': { 2024: { ataques: { base: 1, escala: { suma: 1 } } } },
   // «You create three […] darts […]. Make a ranged spell attack for each missile»
@@ -54,6 +56,9 @@ const DURA: Record<string, PorEdicion<Tramo[]>> = {
   'dominate monster': igual([9, 8 * HORA]),
   'major image': { 2014: [[6, null, 'libre']], 2024: [[4, null, 'libre']] },
   'mass suggestion': igual([7, 10 * DIA], [8, 30 * DIA], [9, 366 * DIA]),
+  geas: igual([7, 365 * DIA], [9, null]),
+  'gate seal': { 2014: [[6, null]] },
+  'immovable object': { 2014: [[4, DIA], [6, null]] },
   'planar binding': igual([6, 10 * DIA], [7, 30 * DIA], [8, 180 * DIA], [9, 366 * DIA]),
   'magic circle': igual(...[4, 5, 6, 7, 8, 9].map((n): Tramo => [n, (n - 2) * HORA])),
   'animal messenger': igual(...[3, 4, 5, 6, 7, 8, 9].map((n): Tramo => [n, DIA + (n - 2) * 2 * DIA])),
@@ -63,6 +68,8 @@ const DURA: Record<string, PorEdicion<Tramo[]>> = {
 export function conDuracionDeEspacio<H extends { nombre: string; conjuro?: DatosConjuro }>(h: H, ed: Edicion, nivelEspacio: number): H {
   const c = h.conjuro;
   const t = c && !c.repite ? DURA[clave(h.nombre)]?.[ed]?.filter(([n]) => n <= nivelEspacio).at(-1) : undefined;
+  // Etherealness: «you can target up to three willing creatures (including you) for each slot level above 7th»
+  if (c && clave(h.nombre) === 'etherealness' && nivelEspacio > 7) return { ...h, conjuro: { ...c, objetivos: { tipo: 'aliado', base: 3 * (nivelEspacio - 7) } } };
   if (!c || !t) return h;
   const duracion: Duracion = t[1] === null ? { tipo: 'indefinida' } : { tipo: 'tiempo', segundos: t[1] };
   const { concentracion, ...resto } = c;

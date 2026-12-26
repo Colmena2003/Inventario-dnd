@@ -17,6 +17,7 @@
 .quien-dialogo { width: 760px; gap: 18px; }
 .quien-cartas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .quien-carta { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px; border: 1px solid rgb(from var(--c) r g b / .45); border-radius: 6px; background: radial-gradient(120% 80% at 50% 0%, rgb(from var(--c) r g b / .18), transparent 70%), var(--t-0d0b09); color: var(--texto); cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+.quien-carta > * { max-width: 100%; overflow-wrap: anywhere; }
 .quien-carta:hover, .quien-carta.on { border-color: var(--c); box-shadow: 0 0 16px rgb(from var(--c) r g b / .45); transform: translateY(-2px); }
 .quien-carta b { font: 600 16px var(--f-titulo); color: var(--t-f1dfb0); text-align: center; }
 .quien-carta small { font: 12px var(--f-datos); color: var(--texto-3); text-align: center; }

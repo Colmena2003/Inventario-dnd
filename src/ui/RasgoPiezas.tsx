@@ -41,10 +41,11 @@ import { OpcionesAlUsar } from './OpcionesRasgo';
 import { BestiasDelRasgo } from './BestiasDelRasgo';
 import { tablasDeTexto } from '../domain/tablasTexto';
 import { TextoRasgo } from './TablasRasgo';
+import { ventanaDiferida } from './pantallaDiferida';
 
 // Los diálogos de lanzar y de usar se cargan al abrirlos (A5.2, peso de la web)
-const DialogoLanzar = lazy(() => import('./LanzarConjuro').then((m) => ({ default: m.DialogoLanzar })));
-const DialogoRasgo = lazy(() => import('./UsarRasgo').then((m) => ({ default: m.DialogoRasgo })));
+const DialogoLanzar = ventanaDiferida('el lanzamiento', () => import('./LanzarConjuro').then((m) => m.DialogoLanzar));
+const DialogoRasgo = ventanaDiferida('el rasgo', () => import('./UsarRasgo').then((m) => m.DialogoRasgo));
 
 /** Sus tiradas tal como salen: un truco lleva los dados que le tocan por el nivel del personaje. */
 export const tiradasListas = (h: HabilidadPj, nivelPj: number): TiradaHab[] =>
