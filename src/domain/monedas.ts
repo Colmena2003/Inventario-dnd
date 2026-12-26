@@ -27,6 +27,12 @@ export const valorPc = (m: Monedas) => CLAVES.reduce((s, k) => s + m[k] * VALOR_
 export const cuantas = (m: Monedas) => CLAVES.reduce((s, k) => s + m[k], 0);
 export const vacia = (m: Monedas) => cuantas(m) === 0;
 
+/**
+ * Los cambios dejan en la party más valor del que había: salen monedas de la nada (el «+» de una bolsa). Pasar, gastar,
+ * juntar, repartir o cambiar a la par no suman; un cambio que pierde lo suelto, tampoco.
+ */
+export const creaMonedas = (cambios: readonly { delta: Monedas }[]) => valorPc(cambios.reduce((s, c) => sumar(s, c.delta), CERO)) > 0;
+
 /** Monedas que existen en la campaña (las decide el DM en Ajustes); si no ha dicho nada, las cinco. */
 export function monedasActivas(e: Pick<Estado, 'party'>): ClaveMoneda[] {
   const l = e.party.reglas?.monedas;

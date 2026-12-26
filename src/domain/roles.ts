@@ -59,3 +59,11 @@ export const esAjeno = (rol: Rol | null, o: Objeto) =>
   rol?.tipo === 'jugador' && o.propietario.tipo === 'personaje' && o.propietario.id !== rol.personajeId;
 
 export const soloMirar = (rol: Rol | null) => !rol || rol.tipo === 'espectador';
+
+/**
+ * Crear objetos o monedas que no salen de ningún sitio («Recuperar» de la biblioteca, el «+» de una bolsa de monedas)
+ * solo lo hace el Máster (decisión D1 de la dueña, 2026-12-26). Las jugadoras pasan, gastan, cambian, juntan y reparten
+ * lo que ya tienen; lo que el Máster da en voz lo pone él. Lo miran la pantalla (para no ofrecerlo) y `motivoAccion`.
+ */
+export const SOLO_DM_CREAR = 'Solo el Máster crea objetos o monedas de la nada: pídeselo';
+export const motivoCrearDeLaNada = (rol: Rol | null): string | null => (rol?.tipo === 'dm' ? null : SOLO_DM_CREAR);

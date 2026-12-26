@@ -10,6 +10,7 @@ import { limpiarHabilidadesObjeto, validarHabilidadesObjeto } from './habilidade
 import { recordsDesdeRegistro } from './records';
 import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, esBrazal, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
 import { piesDe, textoEnPies } from './distancias';
+import { racionesComoComida } from './raciones';
 import type { Estado, HabilidadPj, Modificador, Objeto, Personaje, TipoObjeto } from './tipos';
 
 /** Deduce el tipo de formulario de un objeto antiguo que no lo tiene guardado. */
@@ -252,7 +253,7 @@ export const VERSION_MODELO = 10;
 export function migrar(guardado: Estado): Estado {
   const original = normalizar(guardado);
   const version = original.version ?? 2;
-  if (version >= VERSION_MODELO) return brazalesAparte(original);
+  if (version >= VERSION_MODELO) return racionesComoComida(brazalesAparte(original));
   let e = original;
   if (version < 3) e = saciedadDe0a7(e);
   if (version < 5) e = velocidadEnPies(e);
@@ -265,7 +266,7 @@ export function migrar(guardado: Estado): Estado {
   // La 10 pasa a pies todas las distancias: sentidos, alcances de conjuros y distancias de armas
   if (version < 10) e = distanciasEnPies(e);
   // La 6 añade bolsas (contenedor, dentroDe, privadaPara, ocultoPara): todo es opcional y lo anterior vale tal cual
-  return brazalesAparte(repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) }));
+  return racionesComoComida(brazalesAparte(repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) })));
 }
 
 /**
