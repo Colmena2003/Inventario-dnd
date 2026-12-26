@@ -47,7 +47,7 @@
 .est-pv b { color: var(--texto); }
 .est-pv > div { grid-column: span 2; height: 8px; background: var(--t-120f0c); border: 1px solid var(--t-3a2f1d); }
 .est-pv > div > div { height: 6px; background: linear-gradient(90deg, #8e2420, #c8403a); }
-.est-cars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.est-cars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .est-cars > div { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border: 1px solid var(--t-2f271b); background: var(--t-0d0b09); }
 .est-cars span:first-child { font: 600 13px var(--f-titulo); color: var(--texto-2); }
 .est-cars b { font: 700 22px var(--f-titulo); color: var(--t-f2e6c8); }
@@ -107,6 +107,7 @@
 .eq-filas { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; }
 .eq-fila { display: grid; grid-template-columns: 200px 1fr 130px; grid-template-rows: auto auto; align-items: center; gap: 6px 14px; padding: 12px 14px; border: 1px solid var(--t-2c2419); background: rgba(0, 0, 0, .22); }
 .eq-quien { display: flex; align-items: center; gap: 10px; font: 600 17px var(--f-titulo); color: var(--t-e3d9c4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-quien > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .eq-valor { text-align: right; font: 700 19px var(--f-titulo); color: #e8c46c; }
 .eq-rarezas { grid-column: 2; height: 8px; display: flex; gap: 2px; }
 .eq-rarezas > span { min-width: 4px; }
@@ -155,3 +156,24 @@
 .est-colores .k { font: 600 13px var(--f-datos); letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
 /* C-6: aviso de idiomas por elegir, bajo la fila de idiomas */
 .est-aviso-idiomas { margin: 4px 0 0; font: italic 14px var(--f-datos); color: var(--t-d9b05a); }
+
+/* Siete personajes o más: todo más junto para que quepan en el lienzo sin pisarse */
+.multitud .est-vista { padding: 0 14px; white-space: nowrap; }
+.multitud .est-vista svg { flex: none; }
+.multitud .est-quien { min-width: 0; gap: 5px; }
+.multitud .est-quien .chip { min-width: 0; padding: 0 9px; gap: 6px; font-size: 14px; white-space: nowrap; }
+.multitud .est-colores .k { display: none; }
+.multitud .est-cars { gap: 2px; }
+.multitud .est-cars span:first-child { font-size: 11px; }
+.multitud .est-cars b { font-size: 19px; }
+.multitud .est-tarjetas .est-tarjeta { gap: 6px; }
+.multitud .est-fila { font-size: 15px; }
+.multitud .est-comparativa { gap: 8px; }
+.multitud .cmp-fila { min-height: 0; padding: 7px 10px; gap: 3px; }
+.multitud .cmp-barras { min-height: 0; gap: 0; overflow-y: auto; scrollbar-width: thin; }
+.multitud .cmp-barra { flex: none; font-size: 13px; line-height: 17px; }
+.multitud .cmp-barra b { font-size: 14px; line-height: 17px; }
+.multitud .est-tabla { table-layout: fixed; }
+.multitud .est-tabla thead th { padding: 6px 4px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.multitud .est-tabla thead th:first-child { width: 168px; }
+.multitud .est-tabla td { padding-left: 2px; padding-right: 2px; }

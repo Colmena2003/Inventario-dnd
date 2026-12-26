@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-27 · Ronda 81: grupos grandes y nombres largos
+
+- Mirado el Cofre con ocho personajes, nombres de 40 letras, 140 objetos de más y monedas de seis cifras. Estadísticas: con siete o más, `main` lleva
+  `multitud` (barras y tablas más juntas; antes se pisaban y se salían). Despensa: la lista de hambre se desplaza; los últimos quedaban fuera del
+  lienzo, sin forma de llegar. «¿Quién eres?» parte los nombres largos.
+- El aviso de cofres a la vista se esconde con cualquier ventana abierta (`body:has(.velo)`), no solo con una tienda.
+- Ficha, inventario, escenas y turnos con unas 8.000 acciones al azar (guion temporal): sin fallos al repetir, deshacer o recargar.
+
 ### 2026-12-27 · Ronda 80: deshacer con más gente jugando
 
 - `motivoCambiado` (`deshacer.ts`) solo miraba si había cambiado lo mismo que se deshace. Si entretanto se tocaba otra cosa, deshacer podía dejar dos

@@ -118,8 +118,8 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .co-nota-sorpresa { margin: 0; font: italic 15px var(--f-datos); color: var(--texto-2); }
 
 /* ── El aviso (las dos webs) ───────────────────────────────── */
-/* Con una tienda o la hoja de un personaje abierta, el aviso taparía justo lo que se está mirando: espera a que se cierre */
-:is(body:has(.esc), body:has(.mesa-ficha)) :is(.co-avisos, .co-aviso-chip) { visibility: hidden; }
+/* Con una tienda, una ventana o la hoja de un personaje abierta, el aviso taparía justo lo que se está mirando: espera a que se cierre */
+:is(body:has(.esc), body:has(.velo), body:has(.mesa-ficha)) :is(.co-avisos, .co-aviso-chip) { visibility: hidden; }
 .co-avisos { position: absolute; z-index: 60; top: 108px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; padding: 10px 40px 10px 12px;
   background: linear-gradient(180deg, #1a1510f2, #0d0b09f2); border: 1px solid var(--t-5e4c2c); border-radius: 6px; box-shadow: 0 12px 34px #000c, inset 0 0 0 2px var(--t-0b0907);
   animation: co-llega .35s ease-out; font-family: var(--f-datos); color: var(--texto); }
