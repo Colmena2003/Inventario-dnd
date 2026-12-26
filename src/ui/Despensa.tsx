@@ -26,7 +26,9 @@ const GRUPOS: { id: string; titulo: string; subtipos: string[] }[] = [
 const FILTROS = [{ id: 'todo', t: 'Todo' }, { id: 'racion', t: 'Raciones' }, { id: 'plato', t: 'Platos' }, { id: 'bebida', t: 'Bebidas' }, { id: 'ingrediente', t: 'Ingredientes' }];
 
 export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?: boolean) => void; busqueda: string }) {
-  const { estado, actor, comer, cambiarSaciedad, pasarTiempo } = useCofre();
+  const { estado, actor, rol, comer, cambiarSaciedad, pasarTiempo } = useCofre();
+  // Un espectador no ve los botones que se le iban a negar: «Pasa el tiempo» avisaba de un cambio que no se hacía
+  const mira = rol?.tipo === 'espectador';
   const descanso = useDescanso();
   const editor = useEditor();
   // Lo de las bolsas privadas ajenas no se ve
@@ -68,7 +70,7 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
           {estado.personajes.map((p) => <FilaHambre key={p.id} p={p} onComer={() => hacerComer(p)} puedeComer={!!sel} onAjustar={(d) => cambiarSaciedad([p.id], d)} />)}
         </ul>
 
-        <div className="tiempo">
+        {!mira && <div className="tiempo">
           <span className="k">Paso del tiempo · a toda la party</span>
           <div>
             <button
@@ -84,7 +86,7 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
             <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'corto' })}>Descanso corto · −1</button>
             <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'largo' })} title={`Hace falta empezar con ${SACIEDAD_DESCANSO_LARGO} o más`}>Descanso largo · −{SACIEDAD_DESCANSO_LARGO}</button>
           </div>
-        </div>
+        </div>}
 
         <div className="reglas-hambre">
           <span className="k">Hambre de mazmorra</span>
@@ -105,9 +107,11 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
             {FILTROS.map((f) => (
               <button key={f.id} type="button" className={`chip ${filtro === f.id ? 'on' : ''}`} aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.t}</button>
             ))}
-            <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ tipo: 'comida', propietario: { tipo: 'alijo' } })}>
-              <Icono d={UI.mas} />Añadir comida
-            </button>
+            {!mira && (
+              <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ tipo: 'comida', propietario: { tipo: 'alijo' } })}>
+                <Icono d={UI.mas} />Añadir comida
+              </button>
+            )}
           </div>
         </header>
         <div className="despensa-cuerpo">
