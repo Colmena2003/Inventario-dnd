@@ -41,6 +41,8 @@ interface Accion {
   conjuro?: Partial<DatosConjuro>;
   /** El conjuro sigue aunque se gasten sus usos. */
   sigue?: true;
+  /** Pasa la marca del conjuro de quien la lleva a otro (Hunter's Mark, Hex): lanzamiento.ts. */
+  mueve?: true;
 }
 interface Acciones {
   /** Las lleva el objetivo, no quien lo lanza (Aliento de dragón). */
@@ -64,6 +66,7 @@ const bigby = (puno: string, aplasta: string, ed: Edicion): Acciones => ({
 });
 const investidura = (x: Omit<Accion, 'coste'>): Acciones => ({ acciones: [{ ...x, coste: A }] });
 
+const MARCA: Partial<Accion> = { tiradas: [], porNivel: null, salvacion: null, objetivos: ENEMIGO, alcance: a(90), regla: '', mueve: true };
 const BAYA: Partial<Accion> = { tiradas: [], porNivel: null, salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: TOQUE, usos: () => 10, regla: '', conjuro: { tipo: 'curacion', curaFija: { base: 1 } } };
 
 const TABLA: Record<string, Entrada> = {
@@ -146,6 +149,11 @@ const TABLA: Record<string, Entrada> = {
   },
   'flaming sphere': igual('Embestir', BA, 'Mueve la esfera 30 pies; si choca, salva quien reciba el golpe', { objetivos: ENEMIGO, alcance: a(60) }),
   'grasping vine': igual('Otra vez', BA, 'La enredadera vuelve a lanzarse'),
+  // [5e] «If the target drops to 0 hit points before this spell ends, you can use a bonus action on a subsequent turn of yours
+  // to mark a new creature» (2014); «you can take a Bonus Action to move the mark to a new creature you can see within range»
+  // (2024). Hex: igual, «to curse a new creature»
+  "hunter's mark": igual('Mover la marca', BA, 'Si el marcado ha caído a 0 PV: la marca pasa a otra criatura que veas a 90 pies', MARCA),
+  hex: igual('Maldecir a otro', BA, 'Si el maldito ha caído a 0 PV: la maldición pasa a otra criatura que veas a 90 pies', MARCA),
   'heat metal': igual('Quemar otra vez', BA, 'El mismo daño al que toca el objeto'),
   'holy star of mystra': igual('Otro rayo', BA, 'A una criatura a 120 pies', { alcance: a(120) }),
   'holy weapon': igual('Estallar', BA, 'Acaba el conjuro: cada criatura que elijas a 30 pies salva', { tiradas: [dano('4d8', 'radiante')], salvacion: salva('con'), objetivos: ZONA, alcance: desde('radio', 30), usos: () => 1, regla: 'estallido de arma sagrada' }),
@@ -218,7 +226,7 @@ export function montarAcciones(h: HabilidadPj, ed: Edicion, x: { efectoId: strin
       id: `${PREFIJO}${x.efectoId}:${i}`, nombre: `${h.nombre}: ${q.nombre}`, tipo: 'conjuro', coste: q.coste, descripcion: q.texto, mecanica: salvacion ? 'salvacion' : tiradas.length ? 'tirada' : 'texto',
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), ...(tiradas.length ? { tiradas } : {}), ...(salvacion ? { salvacion } : {}), ...(usos !== undefined ? { usos, usosMax: usos } : {}),
       conjuro: {
-        ...resto, nivel: c.nivel ? x.nivel : 0, innato: true, repite: { efectoId: x.efectoId, conjuro: q.regla ?? h.nombre, base: c.nivel, ...(q.sigue ? { sigue: true as const } : {}) }, objetivos: q.objetivos ?? c.objetivos ?? ENEMIGO,
+        ...resto, nivel: c.nivel ? x.nivel : 0, innato: true, repite: { efectoId: x.efectoId, conjuro: q.regla ?? h.nombre, base: c.nivel, ...(q.sigue ? { sigue: true as const } : {}), ...(q.mueve ? { mueveMarca: true as const } : {}) }, objetivos: q.objetivos ?? c.objetivos ?? ENEMIGO,
         ...(q.alcance ? { alcancePies: q.alcance } : {}), ...q.conjuro,
       },
     } satisfies HabilidadPj;

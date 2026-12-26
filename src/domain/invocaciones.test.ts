@@ -198,3 +198,16 @@ describe('Animar objetos 2024', () => {
     expect(golpe('medium or smaller', 9)).toMatchObject({ cantidad: 5, caras: 4 });
   });
 });
+
+describe('Animar muertos y Crear muertos vivientes: el control dura 24 horas', () => {
+  it.each([['2014', 'Animate Dead', 'Zombie', 3], ['2024', 'Animate Dead', 'Skeleton', 3], ['2014', 'Create Undead', 'Ghoul', 6], ['2024', 'Create Undead', 'Ghoul', 6]] as const)('%s %s: a las 24 h deja de obedecer y se vuelve hostil', (ed, nombre, criatura, nivel) => {
+    const e = vigia(lanzar(ed, nombre, criatura, nivel));
+    expect(e.personajes[0].efectos!.find((x) => x.invoca)?.duracion).toEqual({ tipo: 'tiempo', segundos: 24 * 3600 });
+    const casi = vigia(aplicarAccion(e, { tipo: 'pasar-tiempo', segundos: 23 * 3600, id: 't1', fecha: 2000, quien: DM } as unknown as Accion), 2000);
+    expect(casi.instancias!.every((i) => i.invocada)).toBe(true);
+    const r = vigia(aplicarAccion(casi, { tipo: 'pasar-tiempo', segundos: 3600, id: 't2', fecha: 3000, quien: DM } as unknown as Accion), 3000);
+    expect(r.instancias!.length).toBeGreaterThan(0);
+    expect(r.instancias!.every((i) => !i.invocada)).toBe(true);
+    expect(r.bestiario![0].actitud).toBe('agresiva');
+  });
+});

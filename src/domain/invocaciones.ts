@@ -18,7 +18,7 @@ import { ponerIniciativa, prepararIniciativa, quitarDeIniciativa } from './inici
 import { azarFijo } from './cofres';
 import { primerNombre } from './reglas';
 import { norm } from './texto';
-import type { Criatura, EfectoTemporal, Estado, HabilidadCriatura, HabilidadPj, Instancia, InvocaDe, OrdenCompanero, PuestoIniciativa, TiradaHab } from './tipos';
+import type { Criatura, Duracion, EfectoTemporal, Estado, HabilidadCriatura, HabilidadPj, Instancia, InvocaDe, OrdenCompanero, PuestoIniciativa, TiradaHab } from './tipos';
 
 // ── Qué puede traer cada conjuro ─────────────────────────────────────
 
@@ -62,11 +62,16 @@ const HOSTIL = { hostil: true } as const;
 const propia = (r: Regla): Regla => (n) => r(n).map((o) => ({ ...o, iniciativaPropia: true as const }));
 
 const FAMILIAR: Regla = () => [{ nombre: 'Tu familiar', cuantas: 1, vale: (e) => etiqueta(e, 'Find Familiar') && cr(e) === 0 && tipo(e, 'bestia') }];
-const muertos: Regla = (n) => { const k = 1 + 2 * Math.max(0, n - 3); return [deNombre(k === 1 ? 'Un muerto viviente' : `Hasta ${k}`, k, 'Skeleton', 'Zombie')]; };
+// [5e] Animate Dead y Create Undead: «The creature is under your control for 24 hours, after which it stops obeying any
+// command you've given it» (2014 y 2024). Pasadas, se queda y deja de ser vuestra (hostil)
+const muertos: Regla = (n) => { const k = 1 + 2 * Math.max(0, n - 3); return [{ ...deNombre(k === 1 ? 'Un muerto viviente' : `Hasta ${k}`, k, 'Skeleton', 'Zombie'), ...HOSTIL }]; };
 const noMuertos: Regla = (n) => [
   deNombre(`${Math.max(3, n - 3)} necrófagos`, Math.max(3, n - 3), 'Ghoul'),
   ...(n >= 8 ? [deNombre(`${n - 6} ghasts o wights`, n - 6, 'Ghast', 'Wight')] : []), ...(n >= 9 ? [deNombre('2 momias', 2, 'Mummy')] : []),
-];
+].map((o) => ({ ...o, ...HOSTIL }));
+/** Cuánto dura el control de lo que trae un conjuro instantáneo (Animate Dead, Create Undead: 24 horas); null si hasta quitarlo. */
+export const controlInstantaneo = (nombre: string): Duracion | null =>
+  (['animate dead', 'create undead'].includes(norm(nombre)) ? { tipo: 'tiempo', segundos: 24 * 3600 } : null);
 
 const TABLA: Record<string, Regla | { 2014?: Regla; 2024?: Regla }> = {
   'animate dead': muertos,
