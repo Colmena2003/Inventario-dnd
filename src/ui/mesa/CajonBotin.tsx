@@ -3,14 +3,14 @@
 // una vez puestos está en CosasMesa.tsx.
 import { useMemo, useState } from 'react';
 import { normalizar } from '../../domain/actor';
-import { tierDe, tierVisto } from '../../domain/cofres';
+import { cofresDe, vistaCofre } from '../../domain/cofres';
 import type { SitioMapa } from '../../domain/cosasMapa';
 import { herramientasDe } from '../../domain/herramientas';
 import { CERO, monedasActivas, vacia } from '../../domain/monedas';
 import { CLASE_RAREZA } from '../../domain/reglas';
 import { tiendasDeLista, vendedorDe } from '../../domain/tiendas';
 import { useCofre } from '../../store/cofre';
-import { DibujoCofre } from '../DibujoCofre';
+import { ImagenCofre } from '../ImagenCofre';
 import { ImagenObjeto, Moneda } from '../piezas';
 import { Token } from '../Token';
 import { propsArrastrar, type SoltarFicha } from './CapaFichas';
@@ -32,7 +32,7 @@ export function CajonBotin({ escenaId, onPoner }: { escenaId: string | undefined
   const q = normalizar(buscar);
   const casa = (n: string) => !q || normalizar(n).includes(q);
   const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre, 'es');
-  const cofres = (estado.cofres ?? []).filter((c) => !c.plantilla && casa(c.nombre)).sort(porNombre);
+  const cofres = cofresDe(estado).filter((c) => !c.plantilla && casa(c.nombre)).sort(porNombre);
   const tiendas = tiendasDeLista(estado.tiendas ?? []).filter((t) => casa(t.nombre) || casa(vendedorDe(estado, t)?.nombre ?? '')).sort(porNombre);
   const objetos = useMemo(() => (estado.biblioteca ?? []).filter((f) => !q || normalizar(f.nombre).includes(q)).sort(porNombre), [estado.biblioteca, q]);
   const donde = (s: SitioMapa | undefined) => (s ? <span className="ya">{s.escenaId === escenaId ? 'En el mapa' : `En ${estado.escenas?.find((x) => x.id === s.escenaId)?.nombre ?? 'otra escena'}`}</span> : null);
@@ -40,7 +40,7 @@ export function CajonBotin({ escenaId, onPoner }: { escenaId: string | undefined
     <button type="button" className="btn sec peq" aria-label={`Quitar ${nombre} del mapa`}
       onClick={() => hacerMesa({ tipo: 'poner-cosa', cosa: 'cofre' in d ? 'cofre' : 'tienda', cosaId: 'cofre' in d ? d.cofre : 'tienda' in d ? d.tienda : '', sitio: null })}>Quitar</button>
   ) : <button type="button" className="btn sec peq" onClick={() => onPoner(d)} aria-label={`Poner ${nombre} en el centro del mapa`}>Al mapa</button>);
-  const vacio = que === 'cofres' ? (estado.cofres?.length ? 'Ninguno se llama así.' : 'No hay cofres: prepáralos en Cofres de botín.')
+  const vacio = que === 'cofres' ? (cofresDe(estado).length ? 'Ninguno se llama así.' : 'No hay cofres: prepáralos en Cofres de botín.')
     : que === 'tiendas' ? (estado.tiendas?.length ? 'Ninguna se llama así.' : 'No hay tiendas: móntalas en Tiendas, en el cofre.')
     : (estado.biblioteca?.length ? 'Ninguno se llama así.' : 'La biblioteca está vacía.');
   const hay = { cofres, tiendas, objetos }[que].length;
@@ -74,11 +74,11 @@ export function CajonBotin({ escenaId, onPoner }: { escenaId: string | undefined
       )}
       <ul className="mesa-cri-lista">
         {escenaId && que === 'cofres' && cofres.map((c) => {
-          const t = tierDe(tierVisto(c));
+          const v = vistaCofre(c);
           return (
             <li key={c.id} {...propsArrastrar({ cofre: c.id })} title={`Arrastra ${c.nombre} al mapa`}>
-              <DibujoCofre tier={t.n} color={c.color} abierto={!!c.abierto} size={42} />
-              <span className="tx"><b>{c.nombre}</b><span>{t.nombre} · {c.abierto ? 'abierto' : c.visible ? 'a la vista' : 'la party no lo ve'}</span>{donde(c.mapa)}</span>
+              <ImagenCofre v={v} abierto={!!c.abierto} size={42} />
+              <span className="tx"><b>{c.nombre}</b><span>{v.nombre} · {c.abierto ? 'abierto' : c.visible ? 'a la vista' : 'la party no lo ve'}</span>{donde(c.mapa)}</span>
               {boton({ cofre: c.id }, c.nombre, c.mapa)}
             </li>
           );

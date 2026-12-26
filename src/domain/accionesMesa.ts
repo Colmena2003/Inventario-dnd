@@ -54,6 +54,7 @@ import { aplicarConjuroCriatura, fijarEspaciosCriatura } from './lanzadorCriatur
 import type { PlanLanzamiento } from './lanzamiento';
 import { registrarEnBiblioteca } from './biblioteca';
 import { enSuelo, type SitioMapa, type TipoCosa } from './cosasMapa';
+import { cofresDe } from './cofres';
 import { sumar } from './monedas';
 import { apuntarPisadas, barrerAlAndar } from './pisadas';
 import { crearObjeto, validarObjeto } from './objetos';
@@ -919,7 +920,8 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id
         if (e.tiendas?.some((t) => t.id === a.cosaId && t.de)) throw new ErrorAccion('Una trastienda no va en el mapa: pon su tienda');
         return { ...e, tiendas: cambia(e.tiendas, 'Esa tienda') };
       }
-      if (e.cofres?.some((c) => c.id === a.cosaId && c.plantilla)) throw new ErrorAccion('Es una plantilla: crea un cofre con ella');
+      if (!cofresDe(e).some((c) => c.id === a.cosaId)) throw new ErrorAccion('Ese cofre ya no existe');
+      if (cofresDe(e).some((c) => c.id === a.cosaId && c.plantilla)) throw new ErrorAccion('Es una plantilla: crea un cofre con ella');
       return { ...e, cofres: cambia(e.cofres, 'Ese cofre') };
     }
     case 'dejar-en-suelo': {

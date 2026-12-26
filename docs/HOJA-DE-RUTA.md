@@ -49,7 +49,7 @@ Sin orden cerrado; se pregunta al llegar. Antes de empezar una, mira en el códi
 | Máster | ~~Encuentros preparados~~ (2026-12-24, en `ESTADO-MESA.md`) · ~~el grupo en texto para que una IA diseñe encuentros~~ (2026-12-24, en `ESTADO-COFRE.md`) · generador de tesoro por desafío |
 | Entre sesiones | Sesiones con resumen sacado del registro · misiones · PX o hitos · tiempo libre y **crafteo** (la herramienta está con `pronto: true`; hoja en `diseno/Crafteo.dc.html`) |
 | Atlas | Fases 2 a 5 de `hoja-de-ruta/ATLAS.md` |
-| Botín | Colecciones guardadas, cola de la sesión y lo demás de la fase 3 de `hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md` §10 |
+| Botín | ~~Categorías de cofre del Máster, con su imagen, sus porcentajes y lo que llevan siempre~~ (2026-12-26, en `ESTADO-MESA.md`) · Colecciones guardadas, cola de la sesión y lo demás de la fase 3 de `hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md` §10 |
 | Homebrew | ~~Clases, subclases y rasgos del jugador, con botones~~ (2026-12-24, en `ESTADO-COFRE.md`) · razas y trasfondos propios |
 | Dos pantallas | ~~El tablero en una ventana y el cofre en otra~~ (2026-12-25, en `ESTADO-MESA.md`) |
 | Jugar desde el móvil | Cofre compacto (cambia la decisión 6 de `DECISIONES.md`: se pregunta) · web instalable |

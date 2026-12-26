@@ -8,9 +8,9 @@
 // Fase 3: los cofres cerrados se abren con la llave (si alguien de la party la lleva) o forzándolos con una tirada
 // de la hoja (la app del Máster mira la CD); el que sube de tier se ve cambiar al abrirse; suena (sonidoCofre.ts); y en
 // el resumen cada uno dice «Me lo quedo» (el Máster, «Dárselo a…»): lo que nadie coge se queda en el alijo.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  mejorRareza, resolverPeticion, tierDe, type Cofre, type IntentoCofre,
+  cofresDe, mejorRareza, resolverPeticion, textoCategoria, vistaCofre, type Cofre, type IntentoCofre,
 } from '../domain/cofres';
 import { CLAVES } from '../domain/monedas';
 import { COLOR_RAREZA, primerNombre, RAREZAS } from '../domain/reglas';
@@ -18,7 +18,7 @@ import { useCofre } from '../store/cofre';
 import { useVentanaPrincipal } from '../store/ventanas';
 import { alAbrir } from './abrirCofre';
 import { Capa } from './Capa';
-import { DibujoCofre } from './DibujoCofre';
+import { ImagenCofre } from './ImagenCofre';
 import { TarjetaCofre } from './TarjetaCofre';
 import { Dinero } from './Dinero';
 import { GemaRareza } from './GemaRareza';
@@ -55,7 +55,7 @@ function conFatiga(v: Velocidad): { v: Velocidad; cansado: boolean } {
 export function CofresEnJuego() {
   const { estado, rol, hacerCofres } = useCofre();
   const esDm = rol?.tipo === 'dm';
-  const cofres = estado.cofres ?? [];
+  const cofres = useMemo(() => cofresDe(estado), [estado]);
   const principal = useVentanaPrincipal();
 
   // ── La app del Máster abre lo que pide la party (una vez por petición) ──
@@ -113,7 +113,7 @@ function AvisoCofres({ cofres }: { cofres: Cofre[] }) {
   if (plegado) {
     return (
       <button type="button" className="co-aviso-chip" onClick={() => setPlegado(false)} aria-label={`${cofres.length} cofres a la vista: desplegar`}>
-        <DibujoCofre tier={cofres[0].tier} color={cofres[0].color} size={34} />
+        <ImagenCofre v={vistaCofre(cofres[0])} size={34} />
         {cofres.length > 1 && <b>{cofres.length}</b>}
       </button>
     );
@@ -188,7 +188,7 @@ function AperturaCofre({ c, fallo, onCerrar }: { c: Cofre; fallo?: IntentoCofre;
   const ultimo = objetos[mostradas - 1];
   const quien = c.abierto?.actor ?? c.pide?.actor ?? fallo?.actor;
   const yaSubio = !!subio && fase !== 'espera' && fase !== 'brillo';
-  const t = tierDe(yaSubio ? subio : c.tier);
+  const v = vistaCofre(c, { antes: !yaSubio });
 
   // El sonido: la tapa, cada carta (la última, con remate) y las monedas; una vez por paso
   const [sonido, setSonido] = useState(sonidoActivo);
@@ -216,14 +216,14 @@ function AperturaCofre({ c, fallo, onCerrar }: { c: Cofre; fallo?: IntentoCofre;
         onClick={(e) => { if ((e.target as HTMLElement).closest('button,select,a')) return; if (fase !== 'resumen' && fase !== 'espera') avanzar(); }}>
         <header className="ap-cab">
           <h2 id="ap-t">{c.nombre}</h2>
-          {yaSubio && <strong className="ap-sube">¡Era un {t.nombre.toLocaleLowerCase('es')}!</strong>}
-          <span>{t.nombre} · {t.romano}{quien ? ` · ${fallo || (fase === 'espera' && c.pide?.metodo === 'forzar') ? `${quien} intenta forzarlo` : fase === 'espera' ? `${quien} lo abre` : `lo abrió ${quien}`}` : ''}</span>
+          {yaSubio && <strong className="ap-sube">¡Era un {v.nombre.toLocaleLowerCase('es')}!</strong>}
+          <span>{[textoCategoria(v) !== c.nombre && textoCategoria(v), quien && (fallo || (fase === 'espera' && c.pide?.metodo === 'forzar') ? `${quien} intenta forzarlo` : fase === 'espera' ? `${quien} lo abre` : `lo abrió ${quien}`)].filter(Boolean).join(' · ')}</span>
         </header>
 
         <div className={`ap-escena ${enCartas ? 'arriba' : ''} ${yaSubio && fase === 'tapa' ? 'sube' : ''}`}>
           <div className="ap-haz" style={{ background: `radial-gradient(ellipse at 50% 70%, ${luz ?? '#ffd98a'}66, transparent 65%)` }} aria-hidden="true" />
-          <DibujoCofre tier={yaSubio ? subio : c.tier} color={c.color} luz={luz} abierto={fase === 'tapa' || enCartas} size={enCartas ? 150 : 300}
-            className={(fase === 'espera' && !fallo) || fase === 'brillo' ? 'tiembla' : ''} titulo={`${t.nombre}, tier ${t.romano}`} />
+          <ImagenCofre v={v} luz={luz} abierto={fase === 'tapa' || enCartas} size={enCartas ? 150 : 300}
+            className={(fase === 'espera' && !fallo) || fase === 'brillo' ? 'tiembla' : ''} titulo={textoCategoria(v)} />
         </div>
 
         {fase === 'espera' && (fallo

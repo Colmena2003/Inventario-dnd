@@ -77,6 +77,16 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
   La imagen se guarda en Recursos como «Otro», que solo ve el Máster. Bloqueado, el ratón lo atraviesa: se suelta desde el cajón.
   Pruebas: `piezas.test.ts` y `e2e/mesa-objetos.e2e.ts` (Máster y jugadora). Queda: probarlo en una tableta de verdad; con visión en la
   oscuridad (en gris), los objetos salen en color. La segunda parte, los momentos, justo encima.
+- **2026-12-26 · Categorías de cofre del Máster** (rama `claude/project-thread-q39vdn`, sin SQL; encargo de la dueña). Los cinco cofres de serie siguen como
+  predeterminados; el Máster crea los suyos o retoca aquellos: nombre, imagen (cerrado y abierto), porcentaje de cada rareza y lo que llevan
+  siempre. Lo que se añade a una categoría llega a sus cofres sin abrir (`sorteosDeTipo`: solo se tiran las líneas nuevas o cambiadas). Un cofre suelto
+  también puede tener su imagen, y cada línea su probabilidad (`prob`).
+  - Dominio: `cofres.ts` (`TipoCofre`, `categoriaDe`, `vistaCofre`, `alDia`), `accionesCofres.ts` (`guardar-tipo-cofre`, `borrar-tipo-cofre`),
+    `surtidoCompendio.ts`. Pantalla: `CategoriasCofre.tsx`, `cofresLineas.tsx` (piezas comunes), `ImagenCofre.tsx`. Pruebas en `categoriasCofre.test.ts` y `probar:tablas`.
+  - Las categorías van en `Estado.cofres` y en `e_cofres` con `clase: 'tipo'`, siempre solo para el Máster: léelas con `cofresDe` y `tiposCofreDe`, nunca
+    `estado.cofres` a pelo. A la party le llega `aspecto` (nombre e imagen), que el reductor copia en cada cofre.
+  - El sorteo reparte el porcentaje de cada rareza entre sus objetos: antes pesaba cada objeto, y con muchos legendarios salían de más.
+  - Falta: los objetos al azar salen de la biblioteca, no directamente del compendio (hay un botón que trae hasta 40 de un tipo). Una categoría propia no tiene «mejora sorpresa».
 - **2026-12-25 · Niebla y oscuridad «naturales» y conjuros que no delatan** (rama `cofre/niebla-natural`, sin SQL; encargo de la dueña).
   Antes, una ficha se veía o no según el **centro** de cada casilla: con media ficha en la niebla desaparecía entera, un punto de niebla
   en el centro la escondía, y con la visión una ficha medio a oscuras salía entera y brillante. Ahora `algunPuntoDeFicha` (`niebla.ts`)
