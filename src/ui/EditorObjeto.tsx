@@ -1,7 +1,7 @@
 // Alta y edición de objetos (diseno/Objeto-editar.dc.html), en dos pasos: primero qué tipo de objeto es y
 // después un formulario con lo que ese tipo necesita. La vista previa enseña cómo cambia al personaje.
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SelectorImagen } from './SelectorImagen';
 import { cuantos } from '../domain/texto';
 import {
@@ -13,7 +13,7 @@ import { describirMod } from '../domain/describir';
 import { usa } from '../domain/herramientas';
 import { hoja, type Hoja, type Valor } from '../domain/hoja';
 import { COLORES_BOLSA, nombreReservado, puedeVerContenido, puedeVerOculto, reservarPara } from '../domain/contenedores';
-import { inferirTipo } from '../domain/objetos';
+import { inferirTipo, validarObjeto } from '../domain/objetos';
 import { aspectoPorDefecto } from '../domain/visibilidad';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
@@ -35,7 +35,23 @@ import { Esquinas, fmtNum, Icono, IconoObjeto, Ranura } from './piezas';
 
 // ── Contexto: cualquier pantalla puede abrir el editor ─────────────
 
-export type Peticion = { objeto?: Objeto; propietario?: Propietario; tipo?: TipoObjeto; dentroDe?: string; contenedor?: boolean };
+export type Peticion = { objeto?: Objeto; propietario?: Propietario; tipo?: TipoObjeto; dentroDe?: string; contenedor?: boolean; ficha?: ModoFicha };
+
+/**
+ * El editor para hacer solo la ficha de un objeto, sin dárselo a nadie (p. ej. algo nuevo para vender en una tienda,
+ * ui/tiendas/CrearObjetoTienda.tsx): los mismos campos y validaciones, sin «Lo tiene», cantidad ni lo que es de un
+ * objeto concreto (oculto para un jugador, qué ve la party). Al guardar se valida y se llama a `onGuardar`, que
+ * devuelve por qué no se puede (o null).
+ */
+export interface ModoFicha {
+  titulo: string;
+  /** El nombre con el que empieza (lo que se buscaba). */
+  nombre?: string;
+  /** Una sección más al final del formulario (precio, dónde va…), que ve el objeto tal como va quedando. */
+  extra?: (o: Objeto) => ReactNode;
+  textoGuardar: string;
+  onGuardar: (o: Objeto) => string | null;
+}
 
 export { useEditor } from './editorCtx';
 // El proveedor (quien abre el editor) está en EditorObjetoProvider.tsx: este archivo se carga al abrirlo
@@ -87,10 +103,13 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
   const { estado, actor, rol, guardarObjeto, eliminarObjeto, usar } = useCofre();
   const editando = !!peticion.objeto;
   const propietarioInicial = peticion.propietario ?? { tipo: 'alijo' as const };
+  const ficha = peticion.ficha;
+  // En modo ficha, el borrador empieza con el nombre que se buscaba
+  const conNombre = (x: Objeto): Objeto => (ficha?.nombre?.trim() ? { ...x, nombre: ficha.nombre.trim() } : x);
   const [o, setO] = useState<Objeto | null>(() =>
     peticion.objeto ? { ...peticion.objeto, tipo: inferirTipo(peticion.objeto) }
-      : peticion.contenedor ? borradorBolsa(propietarioInicial)
-      : peticion.tipo ? borradorDe(peticion.tipo, propietarioInicial, peticion.dentroDe) : null);
+      : peticion.contenedor ? conNombre(borradorBolsa(propietarioInicial))
+      : peticion.tipo ? conNombre(borradorDe(peticion.tipo, propietarioInicial, peticion.dentroDe)) : null);
   // Cómo estaba al abrirlo: al guardar solo se manda lo que se ha tocado desde entonces
   const inicial = useRef(o).current;
   const bolsaDestino = peticion.dentroDe ? estado.objetos.find((x) => x.id === peticion.dentroDe) : undefined;
@@ -108,13 +127,13 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
         <section role="dialog" aria-modal="true" aria-labelledby="ed-t" className="panel editor tipos-paso">
           <Esquinas />
           <header className="ed-cab">
-            <h2 id="ed-t">Añadir objeto</h2>
+            <h2 id="ed-t">{ficha?.titulo ?? 'Añadir objeto'}</h2>
             <span className="ed-paso">Paso 1 de 2 · ¿Qué tipo de objeto es?{bolsaDestino && ` · irá dentro de ${bolsaDestino.nombre}`}</span>
             <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
           </header>
           <div className="tipos-rejilla">
             {TIPOS_OBJETO.map((t) => (
-              <button key={t.id} type="button" className="tipo-tarjeta" onClick={() => setO(borradorDe(t.id, propietarioInicial, peticion.dentroDe))}>
+              <button key={t.id} type="button" className="tipo-tarjeta" onClick={() => setO(conNombre(borradorDe(t.id, propietarioInicial, peticion.dentroDe)))}>
                 <span className="slot has r-c"><IconoObjeto icono={t.icono} /></span>
                 <b>{t.nombre}</b>
                 <span>{t.detalle}</span>
@@ -122,7 +141,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
             ))}
             {/* Una bolsa no puede ir dentro de otra */}
             {!peticion.dentroDe && (
-              <button type="button" className="tipo-tarjeta" onClick={() => setO(borradorBolsa(propietarioInicial))}>
+              <button type="button" className="tipo-tarjeta" onClick={() => setO(conNombre(borradorBolsa(propietarioInicial)))}>
                 <span className="slot has r-c bolsa" style={{ '--bolsa': COLORES_BOLSA[0] } as React.CSSProperties}><IconoObjeto icono="bag" /></span>
                 <b>Contenedor</b>
                 <span>Bolsa, alforja, saquito o cofre con su propia rejilla</span>
@@ -139,6 +158,11 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
   const nDentro = editando && peticion.objeto?.contenedor ? contenidoDe(estado, o.id).length : 0;
 
   const guardar = () => {
+    if (ficha) {
+      const motivo = validarObjeto(estado, o) ?? ficha.onGuardar(o);
+      if (motivo) setError(motivo);
+      return;
+    }
     const motivo = guardarObjeto(o, !editando, editando ? inicial ?? undefined : undefined);
     if (motivo) { setError(motivo); return; }
     onAviso(editando ? `${o.nombre.trim()}: cambios guardados` : `${o.nombre.trim()} creado`);
@@ -151,7 +175,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
       <section role="dialog" aria-modal="true" aria-labelledby="ed-t" className="panel editor">
         <Esquinas />
         <header className="ed-cab">
-          <h2 id="ed-t">{editando ? 'Editar objeto' : 'Añadir objeto'}</h2>
+          <h2 id="ed-t">{editando ? 'Editar objeto' : ficha?.titulo ?? 'Añadir objeto'}</h2>
           <span className="ed-paso">
             {editando ? '' : 'Paso 2 de 2 · '}{defTipo.nombre}
             {!editando && <button type="button" className="enlace" onClick={() => setO(null)}>Cambiar tipo</button>}
@@ -162,8 +186,8 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
 
         <div className="ed-cuerpo">
           <form className="ed-form" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
-            <Identidad o={o} cambiar={cambiar} />
-            <SeccionContenedor o={o} cambiar={cambiar} />
+            <Identidad o={o} cambiar={cambiar} soloFicha={!!ficha} />
+            <SeccionContenedor o={o} cambiar={cambiar} soloFicha={!!ficha} />
             {tipo === 'arma' && <SeccionArma o={o} cambiar={cambiar} />}
             {tipo === 'arma' && <SeccionCombate o={o} cambiar={cambiar} />}
             {tipo === 'armadura' && <SeccionArmadura o={o} cambiar={cambiar} />}
@@ -177,8 +201,9 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
             {CON_MAGIA.includes(tipo) && <SeccionConjurosObjeto o={o} cambiar={cambiar} />}
             {CON_USO.includes(tipo) && <SeccionAlUsar o={o} cambiar={cambiar} />}
             <SeccionTextos o={o} cambiar={cambiar} tipo={tipo} />
-            {usa(estado, 'biblioteca') && <SeccionVisibilidad o={o} cambiar={cambiar} />}
-            {rol?.tipo === 'dm' && <SeccionParaLaParty o={o} cambiar={cambiar} />}
+            {!ficha && usa(estado, 'biblioteca') && <SeccionVisibilidad o={o} cambiar={cambiar} />}
+            {!ficha && rol?.tipo === 'dm' && <SeccionParaLaParty o={o} cambiar={cambiar} />}
+            {ficha?.extra?.(o)}
             <button type="submit" hidden />
           </form>
           <VistaPrevia o={o} />
@@ -217,7 +242,7 @@ export function Editor({ peticion, onCerrar, onAviso }: { peticion: Peticion; on
           {error && <span className="ed-error" role="alert">{error}</span>}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
-          <button type="button" className="btn pri" onClick={guardar}>{editando ? 'Guardar cambios' : 'Crear objeto'}</button>
+          <button type="button" className="btn pri" onClick={guardar}>{editando ? 'Guardar cambios' : ficha?.textoGuardar ?? 'Crear objeto'}</button>
         </footer>
       </section>
     </>
@@ -265,7 +290,7 @@ const EJEMPLO_NOMBRE: Record<TipoObjeto, string> = {
   comida: 'Estofado de jabalí', material: 'Escama de dragón verde', mision: 'Llave de la cripta', varios: 'Varita de las chispas',
 };
 
-function Identidad({ o, cambiar }: Sec) {
+function Identidad({ o, cambiar, soloFicha }: Sec & { soloFicha?: boolean }) {
   const { estado } = useCofre();
   const duenos: { p: Propietario; nombre: string; color?: string }[] = [
     ...estado.personajes.map((p) => ({ p: { tipo: 'personaje' as const, id: p.id }, nombre: primerNombre(p.nombre), color: p.color })),
@@ -296,10 +321,10 @@ function Identidad({ o, cambiar }: Sec) {
           onIcono={(icono, quitarVariante) => cambiar({ icono, ...ranuraDelIcono(o, icono), ...(quitarVariante ? { imagenUrl: undefined } : {}) })}
         />
       </div>
-      <Campo label="Cantidad"><Numero valor={o.cantidad} min={1} onCambio={(n) => cambiar({ cantidad: Math.max(1, Math.floor(n ?? 1)) })} /></Campo>
+      {!soloFicha && <Campo label="Cantidad"><Numero valor={o.cantidad} min={1} onCambio={(n) => cambiar({ cantidad: Math.max(1, Math.floor(n ?? 1)) })} /></Campo>}
       <Campo label="Peso por unidad (kg)"><Numero valor={o.pesoKg} min={0} paso={0.05} onCambio={(n) => cambiar({ pesoKg: n ?? 0 })} /></Campo>
       <Campo label="Valor por unidad (piezas de oro)"><Numero valor={o.valorPo} min={0} paso={0.01} onCambio={(n) => cambiar({ valorPo: n ?? 0 })} /></Campo>
-      <div className="campo" style={{ gridColumn: 'span 5' }}>
+      {!soloFicha && <div className="campo" style={{ gridColumn: 'span 5' }}>
         <span className="k">Lo tiene</span>
         <div className="chips">
           {duenos.map((d) => (
@@ -308,7 +333,7 @@ function Identidad({ o, cambiar }: Sec) {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
     </Seccion>
   );
 }
@@ -776,7 +801,7 @@ function SeccionTextos({ o, cambiar, tipo }: Sec & { tipo: TipoObjeto }) {
 
 // ── Contenedor y visibilidad ──────────────────────────────────────
 
-function SeccionContenedor({ o, cambiar }: Sec) {
+function SeccionContenedor({ o, cambiar, soloFicha }: Sec & { soloFicha?: boolean }) {
   const { estado, actor } = useCofre();
   const c = o.contenedor;
   const n = o.id ? contenidoDe(estado, o.id).length : 0;
@@ -824,6 +849,7 @@ function SeccionContenedor({ o, cambiar }: Sec) {
               <Numero valor={c.pesoFijoKg} min={0} paso={0.5} vacio="0 · no pesa" onCambio={(x) => fijar({ pesoFijoKg: x || undefined })} />
             </Campo>
           )}
+          {!soloFicha && (
           <label className="check" style={{ gridColumn: 'span 8' }} title={ajena ? 'Solo su jugador puede cambiarlo' : undefined}>
             <input
               type="checkbox" checked={!!o.privadaPara} disabled={ajena || (!o.privadaPara && !para)}
@@ -832,6 +858,7 @@ function SeccionContenedor({ o, cambiar }: Sec) {
             Privada: los demás ven la bolsa, pero solo {o.privadaPara ? nombreReservado(estado, o.privadaPara) : para ? nombreReservado(estado, para) : 'su dueño'} ve lo que hay dentro
             {!o.privadaPara && !para && <span className="ayuda"> · dásela a un personaje o entra como uno de ellos</span>}
           </label>
+          )}
         </>
       )}
     </Seccion>

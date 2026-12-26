@@ -59,6 +59,8 @@ const TratoEnDirecto = pantallaDiferida('el trato en directo', () => import('./u
 const TiendaEnMesa = pantallaDiferida('la tienda', () => import('./ui/mesa/TiendaEnMesa').then((m) => m.TiendaEnMesa));
 const PuertaTrastienda = pantallaDiferida('la puerta de la trastienda', () => import('./ui/tiendas/PuertaTrastienda').then((m) => m.PuertaTrastienda));
 const AvisoTrueque = pantallaDiferida('el aviso del trueque', () => import('./ui/tiendas/Trueque').then((m) => m.AvisoTrueque));
+const ResolverTiradasTienda = pantallaDiferida('las tiradas de las tiendas', () => import('./ui/tiendas/AvisoTiradas').then((m) => m.ResolverTiradasTienda));
+const AvisoTiradas = pantallaDiferida('los avisos de tiradas de las tiendas', () => import('./ui/tiendas/AvisoTiradas').then((m) => m.AvisoTiradas));
 const SincronizarTrueques = pantallaDiferida('los trueques', () => import('./ui/tiendas/Trueque').then((m) => m.SincronizarTrueques));
 const ReproductorMusica = pantallaDiferida('la música', () => import('./ui/mesa/MusicaMesa').then((m) => m.ReproductorMusica));
 const Tiendas = pantallaDiferida('las tiendas', () => import('./ui/Tiendas').then((m) => m.Tiendas));
@@ -305,7 +307,7 @@ export default function App() {
             <Retratos activo={personajeActivo} onActivo={verPersonaje} />
             {herramientas.tablero && <BotonViaje en="cofre" onIr={() => irA('mesa')} />}
             {/* El trato de tienda en curso, en directo, en cualquier pantalla del cofre (C-7) */}
-            {herramientas.tiendas && <Suspense fallback={null}><TratoEnDirecto /><PuertaTrastienda /><AvisoTrueque onIr={(id: string) => { setAbrirEn({ pestana: 'tiendas', id }); setPestana('tiendas'); }} /></Suspense>}
+            {herramientas.tiendas && <Suspense fallback={null}><TratoEnDirecto /><PuertaTrastienda /><AvisoTiradas /><AvisoTrueque onIr={(id: string) => { setAbrirEn({ pestana: 'tiendas', id }); setPestana('tiendas'); }} /></Suspense>}
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
             {pestana === 'grupal' || !disponible ? (
               <>
@@ -414,7 +416,7 @@ export default function App() {
             {/* Los cofres de botín: el aviso, la apertura que ven todos y la app del Máster que los abre (las dos webs) */}
             {herramientas.cofres && <Suspense fallback={null}><CofresEnJuego /></Suspense>}
             {/* Los trueques de las tiendas: la app del Máster junta las ayudas y los cierra (las dos webs) */}
-            {herramientas.tiendas && <Suspense fallback={null}><SincronizarTrueques /></Suspense>}
+            {herramientas.tiendas && <Suspense fallback={null}><SincronizarTrueques /><ResolverTiradasTienda /></Suspense>}
             {/* La música de la mesa: suena en las dos webs, aunque se ponga desde la Mesa */}
             {herramientas.musica && <Suspense fallback={null}><ReproductorMusica /></Suspense>}
             <AtajosCantidad />

@@ -19,6 +19,7 @@ import { repararContenedores } from '../src/domain/contenedores';
 import { prepararInstancias } from '../src/domain/encuentro';
 import { ordenVisible, puestoFijo } from '../src/domain/iniciativa';
 import { migrar } from '../src/domain/objetos';
+import { idSecretoTiradas, prepararTiradaTienda } from '../src/domain/tiradasTienda';
 import { clave, completar, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
 import type { Estado } from '../src/domain/tipos';
 
@@ -631,6 +632,25 @@ async function main() {
       && !dm.estado.objetos.some((o) => o.id === cede.id || o.id === vendeJ1.id)
       && pc1(dm.estado.personajes.find((p) => p.id === pj1.id)!.monedas) >= antes1
       && jug1.estado.tratos?.find((t) => t.ayuda?.truequeId === 'tr-q2')?.estado === 'cerrado', JSON.stringify({ aDa, aJa, aS3, sigueQ2 }));
+
+    // ── Tiradas de habilidad en la tienda (2026-12-25; domain/tiradasTienda.ts): sin SQL nuevo ──
+    await dm.bajar(codigo);
+    const cfgT = await dm.hacer(codigo, { tipo: 'configurar-tiradas-tienda', tiendaId: 'ti-a', tiradas: [{ id: 'reg', nombre: 'Regatear', habilidad: 'persuasion', criterio: 'cd', cd: 33, intentos: 1, habilitada: true, exito: { descuento: 10, texto: 'TEXTO-SECRETO-EXITO' }, fallo: { descuento: -5, texto: 'TEXTO-SECRETO-FALLO' } }] });
+    await jug.leer(codigo);
+    comprobar('la CD y lo que pasa en las tiradas no llegan al jugador; la tirada habilitada sí', cfgT.ok && !jug.ultimoJson.includes('TEXTO-SECRETO') && !jug.ultimoJson.includes('"cd":33')
+      && !jug.estado.tiendas?.some((t) => t.id === idSecretoTiradas('ti-a')) && jug.estado.tiendas?.find((t) => t.id === 'ti-a')?.tiradas?.[0]?.habilitada === true, JSON.stringify(cfgT));
+    const cuerpoT = prepararTiradaTienda(jug.estado, jug.estado.tiendas!.find((t) => t.id === 'ti-a')!, 'reg', pj2.id, 'tr-tir', () => 5)!;
+    const tiraJ = await jug.hacer(codigo, cuerpoT);
+    const otraJ = await jug.hacer(codigo, { ...cuerpoT, tratoId: 'tr-tir2' }).catch((e: unknown) => ({ ok: false, error: String(e) }));
+    await dm.bajar(codigo);
+    const resT = await dm.hacer(codigo, { tipo: 'resolver-tiradas-tienda' });
+    await jug.leer(codigo);
+    const tirJ = jug.estado.tratos?.find((t) => t.id === 'tr-tir');
+    comprobar('el jugador tira en su fila, no pasa del límite y la app del Máster la resuelve con su recargo', tiraJ.ok && !otraJ.ok && resT.ok && tirJ?.estado === 'cerrado'
+      && tirJ.tiradaTienda?.resultado?.exito === false && jug.estado.tiendas?.find((t) => t.id === 'ti-a')?.efectos?.[0]?.descuento === -5, JSON.stringify({ tiraJ, otraJ, resT, tirJ }));
+    const cambiaTir = await tiRpc('tiendas', 'tirar-en-tienda', { id: 'ti-a', v: vt('tiendas', 'ti-a'), set: { tiradas: [], efectos: [] } });
+    const creaSec = await tiRpc('tiendas', 'tirar-en-tienda', { id: 'ti-x~tiradas', v: null, acceso: 'ninguno', set: { id: 'ti-x~tiradas', de: 'ti-x', nombre: 'x', articulos: [] } });
+    comprobar('saltándose la pantalla, el jugador no cambia las tiradas ni sus efectos, ni crea filas de tienda', cambiaTir.error?.code === '42501' && creaSec.error?.code === '42501', `${err(cambiaTir)} / ${err(creaSec)}`);
 
     // ── Cofres de botín (25-cofres.sql; domain/cofres.ts): lo de dentro no sale del servidor hasta abrirlo ──
     await dm.bajar(codigo);

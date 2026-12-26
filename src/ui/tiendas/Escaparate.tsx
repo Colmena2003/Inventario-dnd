@@ -17,13 +17,16 @@ import type { Habilidad, Monedas, Objeto } from '../../domain/tipos';
 import { valorPc } from '../../domain/monedas';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
-import { Capa } from '../Capa';
-import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
-import { CANDADO, Esquinas, Icono, Moneda, Ranura } from '../piezas';
+import { CANDADO, Icono, Moneda, Ranura } from '../piezas';
 import { useTooltip } from '../Tooltip';
 import { Escena, nombreZona, type Zona } from './Escena';
 import { Imagen } from '../Imagen';
+import { resumenTrato } from '../../domain/resumenTrato';
+import { mostrarResumen } from './ResumenTrueque';
+import { EtiquetaRareza } from './RarezaTienda';
+import { TiradasTienda } from './TiradasTienda';
+import { CrearObjetoTienda } from './CrearObjetoTienda';
 
 /** Un precio en monedas de oro, plata y cobre, con su icono y la cifra en Alegreya. */
 export function Precio({ pc, tam = 14, className = '' }: { pc: number; tam?: number; className?: string }) {
@@ -56,16 +59,16 @@ export function PestanasTienda({ en, onEscaparate, onTrueque }: { en: 'escaparat
 type Pestana = CategoriaTienda | 'todo' | 'trastienda';
 type Orden = 'categoria' | 'barato' | 'caro' | 'nombre';
 
+/** El tipo del artículo (la rareza va aparte, en su etiqueta). */
 const tipoDe = (a: Articulo) => {
   const d = a.datos as Partial<Objeto>;
-  return [d.subtipo || d.categoria, d.rareza].filter(Boolean).join(' · ');
+  return d.subtipo || d.categoria || '';
 };
 
 export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; onCerrar: () => void; onEditar: () => void; onTrueque: () => void }) {
   const { estado, rol, hacerTiendas, hacerConocidos } = useCofre();
   const avisar = useAvisar();
   const tooltip = useTooltip();
-  useEscape(onCerrar);
   const esDm = rol?.tipo === 'dm';
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
   const pj = estado.personajes.find((p) => p.id === pjId);
@@ -109,6 +112,8 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   // ── La cesta (domain/cestaTienda.ts) ──
   const [cesta, setCesta] = useState<LineaCesta[]>([]);
   const [pagaCon, setPagaCon] = useState<Trato['pagaCon']>('personaje');
+  /** El Máster crea un objeto nuevo con el editor completo y lo pone a la venta aquí mismo. */
+  const [creando, setCreando] = useState(false);
   const lineas = lineasVivas(cesta, t.articulos, tras?.articulos);
   const enCesta = (a: Articulo, deTras: boolean) => cesta.find((l) => l.id === a.id && l.tras === deTras)?.n ?? 0;
   const maxDe = maxDeArticulo;
@@ -135,8 +140,15 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
     const hechas: string[] = [];
     for (const g of grupos) {
       const de = g.deTras && tras ? tras : t;
-      const motivo = hacerTiendas({ tipo: 'responder-trato', tratoId: crypto.randomUUID(), respuesta: 'comprar', comprar: { tiendaId: de.id, personajeId: pj.id, pagaCon, compra: g.ls.map((l) => ({ articuloId: l.id, cantidad: l.n })) } });
-      if (motivo) break;
+      const tratoId = crypto.randomUUID();
+      const compra = g.ls.map((l) => ({ articuloId: l.id, cantidad: l.n }));
+      const motivo = hacerTiendas({ tipo: 'responder-trato', tratoId, respuesta: 'comprar', comprar: { tiendaId: de.id, personajeId: pj.id, pagaCon, compra } });
+      if (motivo) {
+        // No se ha comprado nada de este grupo: se cuenta en la animación del final (que no mueve nada)
+        const precio = totalCesta(g.ls, pa);
+        mostrarResumen(resumenTrato(estado, { id: tratoId, tiendaId: de.id, personajeId: pj.id, pagaCon, compra, vende: [], justoPc: precio, ofertaPc: precio, alPrecio: true, estado: 'propuesto', creada: 0, actualizada: 0 }, motivo));
+        break;
+      }
       hechas.push(...g.ls.map((l) => (l.n > 1 ? `${l.a.datos.nombre} ×${l.n}` : l.a.datos.nombre)));
       setCesta((c) => c.filter((l) => l.tras !== g.deTras));
     }
@@ -186,10 +198,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   const tachar = (a: Articulo) => pa(a) !== 0;
 
   return (
-    <Capa>
-      <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="esc-t" className={`panel dialogo esc esc-${diseno}`}>
-        <Esquinas />
+    <>
         <header className="esc-cab">
           <div className="esc-titulo">
             <h2 id="esc-t">{t.nombre}</h2>
@@ -252,6 +261,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
             </div>
 
             <section className="esc-genero" aria-label={tituloLista}>
+              {!esDm && <TiradasTienda t={t} />}
               {!enTras && !!t.servicios?.length && <ServiciosTienda t={t} pct={pa(undefined)} pagaCon={pagaCon} />}
               {enTras && <p className="esc-nota esc-nota-tras">{tras?.abierta ? 'La trastienda está abierta para la party.' : 'Cerrada: solo la ves tú.'}</p>}
               {lista.length === 0 ? (enTras || !t.servicios?.length) && (
@@ -271,7 +281,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
                           <Ranura objeto={obj} aria-hidden="true" />
                           <span className="esc-art-txt">
                             <b>{a.datos.nombre}</b>
-                            <small>{tipoDe(a)}</small>
+                            <span className="esc-art-tipo"><EtiquetaRareza rareza={obj.rareza} />{tipoDe(a) && <small>{tipoDe(a)}</small>}</span>
                           </span>
                           <span className="esc-art-pie">
                             <span className={`esc-quedan ${agotado ? 'no' : ''}`}>{agotado ? 'Agotado' : a.quedan == null ? 'Sin límite' : `Quedan ${a.quedan}`}</span>
@@ -303,6 +313,9 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
                     {!!t.rebajas?.length && <li><span>Rebajas</span><b className="bien">{t.rebajas.length}</b></li>}
                     {pct !== 0 && <li><span>Precios en {t.ciudad}</span><b className={pct < 0 ? 'bien' : 'mal'}>{pct > 0 ? '+' : ''}{pct} %</b></li>}
                   </ul>
+                  <button type="button" className="btn sec esc-crear-obj" onClick={() => setCreando(true)}><Icono d={UI.mas} size={14} />Objeto nuevo</button>
+                  {creando && <CrearObjetoTienda tienda={t} onCerrar={() => setCreando(false)} />}
+                  <FondoMaster t={t} />
                   {!t.abierta && <p className="esc-aviso">Cerrada: los jugadores no la ven hasta que la abras.</p>}
                   <p className="esc-nota">Los jugadores meten lo que quieren en su cesta y lo compran al precio marcado. Los tratos y el regateo, en el trueque.</p>
                 </>
@@ -362,9 +375,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
             </section>
           </aside>
         </div>
-
-      </section>
-    </Capa>
+    </>
   );
 }
 
@@ -410,3 +421,39 @@ function ServiciosTienda({ t, pct, pagaCon }: { t: Tienda; pct: number; pagaCon:
     </section>
   );
 }
+
+/** En la vista del Máster: cambiar o quitar el fondo de la ventana de la tienda sin abrir el editor. Sube la imagen como
+ *  las demás de la campaña (prepararImagen, la misma del retrato del vendedor en CrearTienda.tsx) y la guarda con la
+ *  tienda tal cual (guardar-tienda). Sin almacén de imágenes (la app sin nube) la imagen no cabe en la tienda: se avisa. */
+function FondoMaster({ t }: { t: Tienda }) {
+  const { hacerTiendas, prepararImagen } = useCofre();
+  const avisar = useAvisar();
+  const [subiendo, setSubiendo] = useState(false);
+  const guardar = (fondoUrl?: string) => {
+    const { fondoUrl: _f, ...resto } = t;
+    return hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t.id, datos: { ...resto, ...(fondoUrl ? { fondoUrl } : {}) } });
+  };
+  const subir = async (f: File) => {
+    setSubiendo(true);
+    try {
+      const url = await prepararImagen(f, LADO_FONDO);
+      if (url.startsWith('data:') && url.length > FONDO_MAX) { avisar('No se puede guardar el fondo sin el almacén de imágenes de la campaña', true); return; }
+      if (!guardar(url)) avisar('Fondo cambiado');
+    } catch { avisar('No se ha podido abrir la imagen', true); } finally { setSubiendo(false); }
+  };
+  return (
+    <div className="esc-fondo-master">
+      <span>Fondo</span>
+      <b>{t.fondoUrl ? 'Imagen propia' : 'El de siempre'}</b>
+      <label className={`btn sec ${subiendo ? 'off' : ''}`}>
+        {subiendo ? 'Subiendo…' : t.fondoUrl ? 'Cambiar' : 'Poner'}
+        <input type="file" accept="image/*" hidden disabled={subiendo} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void subir(f); }} />
+      </label>
+      {t.fondoUrl && <button type="button" className="btn sec" onClick={() => { if (!guardar()) avisar('Fondo quitado'); }}>Quitar</button>}
+    </div>
+  );
+}
+/** El lado mayor del fondo, como la portada de la campaña (Campana.tsx). */
+const LADO_FONDO = 1600;
+/** Lo que cabe en `fondoUrl` (domain/accionesTiendas.ts, guardar-tienda). */
+const FONDO_MAX = 2000;

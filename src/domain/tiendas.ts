@@ -17,6 +17,7 @@ import { norm } from './texto';
 import { aMonedaAlta, CERO, CLAVES, valorPc, VALOR_PC, type Bolsa, type ClaveMoneda } from './monedas';
 import type { SitioMapa } from './cosasMapa';
 import type { DatosFicha, Estado, Monedas, Objeto } from './tipos';
+import type { EfectoTirada, HechaTirada, SecretoTirada, TiradaHecha, TiradaTienda } from './tiradasTienda';
 
 export interface Articulo {
   id: string;
@@ -118,6 +119,8 @@ export interface Tienda {
   diseno?: DisenoTienda;
   /** Lo que dice el vendedor al entrar. */
   frase?: string;
+  /** Imagen de fondo del escaparate y del trueque (2026-12-25): la pone el Máster y la ven todos. */
+  fondoUrl?: string;
   /** El vendedor escrito aquí (las tiendas de antes lo tienen en `vendedorId`). */
   vendedor?: Vendedor;
   /** Tiene trastienda (lo pone la acción al guardar): el jugador ve la puerta aunque no le llegue lo de dentro. */
@@ -134,6 +137,15 @@ export interface Tienda {
   mapa?: SitioMapa;
   /** O la lleva una criatura del mapa (el id de la instancia): su ficha es la vendedora y la tienda va con ella. */
   enCriatura?: string;
+  // ── Tiradas de habilidad (2026-12-25, tiradasTienda.ts) ──
+  /** Las tiradas que el Máster pone en la tienda, lo público (la CD y lo que pasa van en la fila secreta). Solo las cambian
+   *  sus acciones: guardar la tienda desde el editor las deja como estaban. */
+  tiradas?: TiradaTienda[];
+  /** Descuentos o recargos ganados con esas tiradas, por personaje (los cuenta `pctPara`). */
+  efectos?: EfectoTirada[];
+  /** Solo en la fila secreta de las tiradas (`idSecretoTiradas`): la CD o el %, lo que pasa, y las ya resueltas. */
+  secretoTiradas?: SecretoTirada[];
+  hechas?: HechaTirada[];
   creada: number;
   actualizada: number;
 }
@@ -176,6 +188,9 @@ export interface Trato {
   contraofertaPc?: number;
   /** Lo que sacó en Persuasión al regatear, si tiró. */
   persuasion?: number;
+  /** No es un trato: es una tirada de habilidad en la tienda (tiradasTienda.ts). La escribe el jugador en su fila y la
+   *  resuelve la app del Máster (`resultado`); propuesto = esperando al Máster, cerrado = resuelta, rechazado = no cuenta. */
+  tiradaTienda?: TiradaHecha;
   estado: EstadoTrato;
   /** Lo vendido, tal como se llamaba al cerrar (los objetos ya no están para leer su nombre). */
   vendido?: string[];
@@ -282,7 +297,7 @@ export const columnasTienda = (t: Pick<Tienda, 'abierta'>) => ({ acceso: t.abier
 export const columnasTrato = (t: Pick<Trato, 'personajeId'>) => ({ acceso: 'ninguno', para: t.personajeId });
 
 /** Lo que espera respuesta de quién: el Máster contesta a lo propuesto; el jugador, a la contraoferta. */
-export const esperaA = (t: Pick<Trato, 'estado' | 'puerta' | 'trueque' | 'ayuda'>): 'dm' | 'jugador' | null => (t.puerta || t.trueque || t.ayuda ? null : t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
+export const esperaA = (t: Pick<Trato, 'estado' | 'puerta' | 'trueque' | 'ayuda' | 'tiradaTienda'>): 'dm' | 'jugador' | null => (t.puerta || t.trueque || t.ayuda || t.tiradaTienda ? null : t.estado === 'propuesto' ? 'dm' : t.estado === 'contraoferta' ? 'jugador' : null);
 
 // ── Escaparate (2026-12-12) ──
 
@@ -320,7 +335,9 @@ export function pctPara(e: Pick<Estado, 'party' | 'tiendas'> & Partial<Pick<Esta
   const base = pctTienda(e, madre);
   // [2024] Crafter: «Whenever you buy a nonmagical item, you receive a 20 percent discount on it»
   const artesano = e.personajes?.find((p) => p.id === personajeId)?.habilidades?.some((h) => h.tipo === 'dote' && norm(h.nombre) === 'crafter');
-  return (a) => Math.max(-90, base - rebajasDe(madre, a, personajeId).reduce((s, r) => s + r.pct, 0) - (artesano && a && !esMagico(a.datos) ? 20 : 0));
+  // Lo ganado (o perdido) con las tiradas de la tienda (tiradasTienda.ts): + descuento, − recargo
+  const tiradas = personajeId ? (madre.efectos ?? []).filter((x) => x.personajeId === personajeId).reduce((s, x) => s + x.descuento, 0) : 0;
+  return (a) => Math.max(-90, base - rebajasDe(madre, a, personajeId).reduce((s, r) => s + r.pct, 0) - tiradas - (artesano && a && !esMagico(a.datos) ? 20 : 0));
 }
 
 /** Repone las tiendas al empezar un día nuevo del reloj: cada artículo con `repone` vuelve a tener al menos tantos.
@@ -342,8 +359,9 @@ export const tocaReponer = (l: Tienda[] | undefined, dia: number) => !!l?.length
 /** Las tiendas que salen en la lista: todas menos las trastiendas (van con su tienda). */
 export const tiendasDeLista = (l: Tienda[]) => l.filter((t) => !t.de);
 
-/** La trastienda de una tienda, si tiene (el jugador solo la recibe cuando está abierta). */
-export const trastiendaDe = (l: Tienda[], t: Pick<Tienda, 'id'>) => l.find((x) => x.de === t.id);
+/** La trastienda de una tienda, si tiene (el jugador solo la recibe cuando está abierta). La fila secreta de las tiradas
+ *  también lleva `de`, pero no es una trastienda. */
+export const trastiendaDe = (l: Tienda[], t: Pick<Tienda, 'id'>) => l.find((x) => x.de === t.id && x.id !== `${t.id}~tiradas`);
 
 /** La CD de la trastienda cuando no hay una puesta (y la de pedir tirada con un requisito de reputación). */
 export const CD_TRASTIENDA = 15;
@@ -398,7 +416,7 @@ export function precioSugeridoPo(d: Partial<DatosFicha>): number {
 }
 
 /** Los tratos de verdad (sin las llamadas a la puerta de la trastienda). */
-export const esTrato = (t: Trato) => !t.puerta && !t.trueque && !t.ayuda;
+export const esTrato = (t: Trato) => !t.puerta && !t.trueque && !t.ayuda && !t.tiradaTienda;
 
 /** La llamada a la puerta que tiene en marcha un personaje en una tienda (si hay). */
 export const llamadaDe = (tratos: Trato[], tiendaId: string, personajeId: string) =>
@@ -485,7 +503,7 @@ export function historialTratos(e: Estado, personajeId?: string): LineaHistorial
   const tiendas = new Map((e.tiendas ?? []).map((t) => [t.id, t]));
   const lineas: LineaHistorial[] = [];
   for (const x of e.tratos ?? []) {
-    if (x.estado !== 'cerrado' || x.puerta) continue;
+    if (x.estado !== 'cerrado' || x.puerta || x.tiradaTienda) continue;
     if (personajeId && x.personajeId !== personajeId) continue;
     const t = tiendas.get(x.tiendaId);
     const comprado = x.comprado ?? x.compra.map((c) => {

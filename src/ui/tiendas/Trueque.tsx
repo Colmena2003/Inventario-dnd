@@ -20,13 +20,16 @@ import { useCofre } from '../../store/cofre';
 import { useVentanaPrincipal } from '../../store/ventanas';
 import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
-import { useEscape } from '../Dialogos';
 import { UI } from '../iconos';
 import { Esquinas, Icono, Ranura } from '../piezas';
 import { useTooltip } from '../Tooltip';
 import { PestanasTienda, Precio } from './Escaparate';
+import { TiradasTienda } from './TiradasTienda';
 import { preguntar } from '../preguntar';
 import { Imagen } from '../Imagen';
+import { resumenTrato } from '../../domain/resumenTrato';
+import { mostrarResumen, VigiaResumenes } from './ResumenTrueque';
+import { CasillaRareza, rarezaVisible } from './RarezaTienda';
 
 const comoObjeto = (a: Articulo, cantidad = 1): Objeto => ({ ...(a.datos as Objeto), id: `art:${a.id}`, cantidad, propietario: { tipo: 'alijo' }, equipadoEn: null });
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
@@ -92,7 +95,6 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const { estado, rol, hacerTiendas, tirarYAnotar } = useCofre();
   const avisar = useAvisar();
   const tooltip = useTooltip();
-  useEscape(onCerrar);
   const ocultarTip = tooltip.ocultar;
   useEffect(() => () => ocultarTip(), [ocultarTip]);
   const esDm = rol?.tipo === 'dm';
@@ -152,6 +154,12 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const yoAcepto = x ? (esDm ? x.trueque?.aceptaDm : x.trueque?.aceptaJug) : false;
   const dinero = x?.pagaCon === 'tesoro' ? estado.party.tesoro : pj?.monedas;
   const tip = (o: Objeto, el: Element, ayuda: string, precio?: number) => tooltip.mostrar(o, el, { ayuda, ...(o.id.startsWith('art:') ? { enVenta: true } : {}), ...(precio != null ? { extra: <div className="esc-tip-precio"><span>{ayuda.startsWith('Clic: ofrecer') || ayuda.startsWith('Clic: quitar de tu') ? 'La tienda paga' : 'Precio'}</span><Precio pc={precio} /></div> } : {}) });
+  /** Aceptar; si al cerrarse no se puede (sin existencias, un objeto que ya no está…), la animación lo cuenta. */
+  const aceptar = () => {
+    if (!x) return;
+    const motivo = hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'aceptar' });
+    if (motivo) mostrarResumen(resumenTrato(estado, x, motivo));
+  };
   const tirarPersuasion = async () => {
     if (!pj) return;
     const tr: Tirada = { id: crypto.randomUUID(), fecha: Date.now(), quien: pj.id, nombre: primero(pj.nombre), estilo: estiloDe(pj), dados: tirar({ d20: 1 }), modificador: hoja(estado, pj).habilidades.persuasion.total, motivo: `Persuasión · regatear en ${t.nombre}` };
@@ -165,10 +173,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   const pagos = x ? pagosAyuda(t, estado.objetos, x.trueque?.ayudas) : new Map<string, number>();
 
   return (
-    <Capa>
-      <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="tq-t" className="panel dialogo esc tq">
-        <Esquinas />
+    <>
         <header className="esc-cab">
           <h2 id="tq-t">Trueque con {vendedor?.nombre ?? t.nombre}</h2>
           <span className="esc-ciudad">{t.nombre}{t.ciudad ? ` · ${t.ciudad}` : ''}</span>
@@ -206,8 +211,10 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
                 {existencias.map((a) => {
                   const quedan = a.quedan == null ? null : a.quedan - enOferta(a.id);
                   return (
-                    <Ranura key={a.id} objeto={comoObjeto(a, quedan ?? 1)} extra={quedan === 0 ? 'tq-agotado' : ''} etiqueta={a.datos.nombre}
-                      onClick={() => pedir(a, 1)} onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: pedirlo (va a la oferta del Máster)', precioConPct(a.precioPo, pctPara(estado, t, pj?.id)(a)))} onPointerLeave={tooltip.salir} />
+                    <CasillaRareza key={a.id} rareza={rarezaVisible(comoObjeto(a), true)}>
+                      <Ranura objeto={comoObjeto(a, quedan ?? 1)} extra={quedan === 0 ? 'tq-agotado' : ''} etiqueta={a.datos.nombre}
+                        onClick={() => pedir(a, 1)} onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: pedirlo (va a la oferta del Máster)', precioConPct(a.precioPo, pctPara(estado, t, pj?.id)(a)))} onPointerLeave={tooltip.salir} />
+                    </CasillaRareza>
                   );
                 })}
               </div>
@@ -219,8 +226,12 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
               <div className="tq-rejilla">
                 {x.compra.map((c) => {
                   const a = t.articulos.find((y) => y.id === c.articuloId);
-                  return a ? <Ranura key={c.articuloId} objeto={comoObjeto(a, c.cantidad)} etiqueta={`${a.datos.nombre} ×${c.cantidad}`} onClick={() => { tooltip.ocultar(); pedir(a, -1); }}
-                    onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: quitar uno de la oferta', precioConPct(a.precioPo, pctPara(estado, t, pj?.id)(a)))} onPointerLeave={tooltip.salir} /> : null;
+                  return a ? (
+                    <CasillaRareza key={c.articuloId} rareza={rarezaVisible(comoObjeto(a), true)}>
+                      <Ranura objeto={comoObjeto(a, c.cantidad)} etiqueta={`${a.datos.nombre} ×${c.cantidad}`} onClick={() => { tooltip.ocultar(); pedir(a, -1); }}
+                        onPointerEnter={(ev: MouseEvent) => tip(comoObjeto(a), ev.currentTarget, 'Clic: quitar uno de la oferta', precioConPct(a.precioPo, pctPara(estado, t, pj?.id)(a)))} onPointerLeave={tooltip.salir} />
+                    </CasillaRareza>
+                  ) : null;
                 })}
               </div>
               <Monedas pc={x.trueque?.pcDm ?? 0} editable={esDm} etiqueta="Monedas que da la tienda" onCambiar={(n) => cambiar({ pcDm: n })} />
@@ -233,13 +244,22 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
               <div className="tq-rejilla">
                 {x.vende.map((v) => {
                   const o = estado.objetos.find((y) => y.id === v.objetoId);
-                  return o ? <Ranura key={v.objetoId} objeto={{ ...o, cantidad: v.cantidad }} etiqueta={`${o.nombre} ×${v.cantidad}`} onClick={() => { tooltip.ocultar(); ofrecer(o, -1); }}
-                    onPointerEnter={(ev: MouseEvent) => tip(o, ev.currentTarget, esDm ? 'Lo ofrece el jugador' : 'Clic: quitar de tu oferta', precioVentaPc(t, o))} onPointerLeave={tooltip.salir} /> : null;
+                  return o ? (
+                    <CasillaRareza key={v.objetoId} rareza={rarezaVisible(o, esDm)}>
+                      <Ranura objeto={{ ...o, cantidad: v.cantidad }} etiqueta={`${o.nombre} ×${v.cantidad}`} onClick={() => { tooltip.ocultar(); ofrecer(o, -1); }}
+                        onPointerEnter={(ev: MouseEvent) => tip(o, ev.currentTarget, esDm ? 'Lo ofrece el jugador' : 'Clic: quitar de tu oferta', precioVentaPc(t, o))} onPointerLeave={tooltip.salir} />
+                    </CasillaRareza>
+                  ) : null;
                 })}
-                {(x.trueque?.ayudas ?? []).map((y) => (
-                  <CasillaAyuda key={`${y.personajeId}:${y.objetoId}:${y.modo}`} y={y} estado={estado} onLeave={tooltip.salir}
-                    onEnter={(o, el) => tip(o, el, y.modo === 'vende' ? `${primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)} lo vende: la tienda le paga a él` : `Lo pone ${primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)} para el trato`, precioVentaPc(t, o))} />
-                ))}
+                {(x.trueque?.ayudas ?? []).map((y) => {
+                  const o = estado.objetos.find((z) => z.id === y.objetoId);
+                  return (
+                    <CasillaRareza key={`${y.personajeId}:${y.objetoId}:${y.modo}`} rareza={o ? rarezaVisible(o, esDm) : undefined}>
+                      <CasillaAyuda y={y} estado={estado} onLeave={tooltip.salir}
+                        onEnter={(o, el) => tip(o, el, y.modo === 'vende' ? `${primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)} lo vende: la tienda le paga a él` : `Lo pone ${primero(estado.personajes.find((p) => p.id === y.personajeId)?.nombre)} para el trato`, precioVentaPc(t, o))} />
+                    </CasillaRareza>
+                  );
+                })}
               </div>
               {pagos.size > 0 && (
                 <div className="tq-pagos">
@@ -256,6 +276,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
                 </label>
               )}
               <p className="tq-estado">{x.trueque?.aceptaJug ? `✓ ${primero(pj?.nombre)} acepta` : `… ${primero(pj?.nombre)} aún no acepta`}</p>
+              {!esDm && <TiradasTienda t={t} />}
             </section>
 
             <section className="tq-col" aria-label="Inventario del jugador">
@@ -264,8 +285,12 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
               <div className="tq-rejilla">
                 {inventario.map((o) => {
                   const queda = o.cantidad - ofrecido(o.id);
-                  return <Ranura key={o.id} objeto={{ ...o, cantidad: queda }} extra={queda === 0 ? 'tq-agotado' : ''} etiqueta={o.nombre} onClick={() => ofrecer(o, 1)}
-                    onPointerEnter={(ev: MouseEvent) => tip(o, ev.currentTarget, esDm ? 'Del inventario del jugador' : 'Clic: ofrecerlo', precioVentaPc(t, o))} onPointerLeave={tooltip.salir} />;
+                  return (
+                    <CasillaRareza key={o.id} rareza={rarezaVisible(o, esDm)}>
+                      <Ranura objeto={{ ...o, cantidad: queda }} extra={queda === 0 ? 'tq-agotado' : ''} etiqueta={o.nombre} onClick={() => ofrecer(o, 1)}
+                        onPointerEnter={(ev: MouseEvent) => tip(o, ev.currentTarget, esDm ? 'Del inventario del jugador' : 'Clic: ofrecerlo', precioVentaPc(t, o))} onPointerLeave={tooltip.salir} />
+                    </CasillaRareza>
+                  );
                 })}
               </div>
               {dinero && <div className="tq-monedas"><span>{x.pagaCon === 'tesoro' ? 'Bolsa común' : 'Lleva'}</span><Precio pc={valorPc(dinero)} /></div>}
@@ -278,13 +303,12 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
             <div className="tq-dif"><small>Diferencia</small><b>{vacio ? 'Aún no hay nada en las ofertas' : dif === 0 ? 'Las ofertas valen lo mismo' : <>El jugador ofrece <Precio pc={Math.abs(dif)} /> {dif > 0 ? 'más' : 'menos'}</>}</b></div>
             <span style={{ flex: 1 }} />
             {!esDm && <button type="button" className="btn sec" onClick={() => void tirarPersuasion()}>Tirar Persuasión</button>}
-            <button type="button" className="btn pri" disabled={!!yoAcepto || vacio} onClick={() => hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'aceptar' })}>{yoAcepto ? 'Aceptado' : 'Aceptar el trato'}</button>
+            <button type="button" className="btn pri" disabled={!!yoAcepto || vacio} onClick={aceptar}>{yoAcepto ? 'Aceptado' : 'Aceptar el trato'}</button>
             <button type="button" className="btn sec" onClick={async () => { if (await preguntar({ titulo: '¿Cancelar el trueque?', texto: 'Cada uno se queda con lo suyo: nadie pierde nada.', confirmar: 'No hay trato', cancelar: 'Seguir tratando' })) hacerTiendas({ tipo: 'responder-trato', tratoId: x.id, respuesta: 'cancelar' }); }}>No hay trato</button>
             <small className="tq-nota">Si alguien cambia una oferta, se quitan las dos aceptaciones. Al aceptar los dos, todo cambia de manos a la vez.{x.trueque?.ayudas?.length ? ' Con objetos de compañeros, el trato lo cierra la web del Máster en cuanto aceptáis los dos.' : ''}</small>
           </footer>
         )}
-      </section>
-    </Capa>
+    </>
   );
 }
 
@@ -365,6 +389,11 @@ function Ayuda({ t, truequeId, de, pjId, onMiTrueque }: { t: Tienda; truequeId: 
  * cuando se cierra o se cancela el trueque al que ayudan. Montado en App, junto al trato en directo.
  */
 export function AvisoTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
+  // Con los avisos, la animación del final de los tratos (ResumenTrueque.tsx), en las dos webs
+  return <><VigiaResumenes /><AvisosTrueque onIr={onIr} /></>;
+}
+
+function AvisosTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
   const { estado, rol } = useCofre();
   const avisar = useAvisar();
   const esDm = rol?.tipo === 'dm';
