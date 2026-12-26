@@ -150,6 +150,6 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
 
   const ver = useCallback((id: string | null) => { setPropia(id); guardarPropia(campanaId, id); }, [campanaId]);
   return {
-    vista, escena: conBorrador, preparando, mapa, delGrupo, ver, letrero, cambiarCuadricula, probarCuadricula: setPrueba, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
+    vista, escena: conBorrador, /** Guarda ya la cuadrícula a medio ajustar: antes de cambiar de momento, o caería en el otro. */ asentar: guardarBorrador, preparando, mapa, delGrupo, ver, letrero, cambiarCuadricula, probarCuadricula: setPrueba, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
   };
 }

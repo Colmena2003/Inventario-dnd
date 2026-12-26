@@ -147,6 +147,27 @@ describe('la imagen de un momento', () => {
   });
 });
 
+describe('lo que se repasó', () => {
+  it('cambiar la imagen de un momento ya enseñado no la destripa: la nueva espera a que se enseñe', () => {
+    const vuelto = hacer(dos, cambiar('b'), cambiar('a'));
+    expect(llegan(vuelto, 'documentos')).toContain('caido');
+    const e = hacer(vuelto, { tipo: 'editar-momento', momentoId: 'b', documento: mapa('ardiendo') });
+    expect(llegan(e, 'documentos')).not.toContain('ardiendo');
+    expect(llegan(hacer(e, cambiar('b')), 'documentos')).toContain('ardiendo');
+    // También por el camino de la escena, y sin tocar los que solo cambian de nombre
+    const f = hacer(vuelto, { tipo: 'guardar-documento', documento: mapa('hundido') }, { tipo: 'editar-escena', escenaId: 'b', cambios: { mapaId: 'hundido' } });
+    expect(llegan(f, 'documentos')).not.toContain('hundido');
+    expect(llegan(hacer(vuelto, { tipo: 'editar-momento', momentoId: 'b', nombre: 'Roto' }), 'documentos')).toContain('caido');
+  });
+  it('el que sale de copia se lleva los objetos que solo salían en el de ahora', () => {
+    const p = { piezaId: 'huevo', url: 'https://x/h.webp', nombre: 'Huevo', x: 1, y: 1, ancho: 1, alto: 1 };
+    const e = hacer(dos, { tipo: 'poner-pieza', escenaId: 's', pieza: { ...p, momentos: ['a'] } }, { tipo: 'poner-pieza', escenaId: 's', pieza: { ...p, piezaId: 'roca', momentos: ['b'] } },
+      { tipo: 'crear-momento', escenaId: 's', momentoId: 'c', inicialId: 'i', nombre: 'C' });
+    expect(e.fichas?.find((f) => f.id === 'huevo')?.pieza?.momentos).toEqual(['a', 'c']);
+    expect(e.fichas?.find((f) => f.id === 'roca')?.pieza?.momentos).toEqual(['b']);
+  });
+});
+
 describe('quién y hasta dónde', () => {
   it('solo el Máster, y se deshace con su nombre', () => {
     for (const c of [{ tipo: 'crear-momento', escenaId: 's', momentoId: 'c', inicialId: 'i', nombre: 'C' }, cambiar('b'), { tipo: 'editar-momento', momentoId: 'b', nombre: 'X' }, { tipo: 'borrar-momento', momentoId: 'b' }] as CuerpoAccion[]) {

@@ -43,7 +43,7 @@ export interface Ficha {
    * Es un objeto del mapa (piezas.ts), no un personaje ni una criatura: una imagen que solo mueve el Máster. `encima`:
    * tapa a las fichas. `tam` es siempre suyo y va, como su sitio, en centésimas de casilla.
    */
-  pieza?: { url: string; nombre: string; encima?: true; /** Solo sale en estos momentos de la escena (momentos.ts); sin lista, en todos. */ momentos?: string[] };
+  pieza?: { url: string; nombre: string; encima?: true; /** Solo sale en estos momentos de la escena (momentos.ts); sin lista, en todos. */ momentos?: string[]; /** Cuál tapa a cuál: el más alto, encima; sin él, 0 y manda el orden en que se pusieron. */ orden?: number };
   creada: number;
   actualizada: number;
 }

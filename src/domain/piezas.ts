@@ -34,13 +34,26 @@ export interface NuevaPieza {
   encima?: boolean;
   /** Solo sale en estos momentos de la escena (momentos.ts); sin lista, en todos. */
   momentos?: string[];
+  /** Cuál tapa a cuál, entre los de su capa. Sin él, el que se pone queda encima de los que hay. */
+  orden?: number;
 }
 
 export type CambiosPieza = Partial<Omit<NuevaPieza, 'piezaId' | 'url'>>;
 
 export const esPieza = (f: Ficha | undefined): f is Pieza => !!f?.pieza && !!f.tam;
-export const piezasDeEscena = (e: Estado, escenaId: string | undefined): Pieza[] =>
-  (escenaId ? fichasDe(e).filter((f): f is Pieza => f.escenaId === escenaId && esPieza(f)) : []);
+const ordenDe = (f: Pieza) => f.pieza.orden ?? 0;
+/** Los objetos de una escena, de abajo arriba: el último tapa a los demás. */
+export const piezasDeEscena = (e: Pick<Estado, 'fichas'>, escenaId: string | undefined): Pieza[] =>
+  (escenaId ? (e.fichas ?? []).filter((f): f is Pieza => f.escenaId === escenaId && esPieza(f)).sort((a, b) => ordenDe(a) - ordenDe(b)) : []);
+const ORDEN_MAX = 1_000_000;
+/** El orden que la pone encima (o debajo) de todos los demás de su capa; null si ya lo está. */
+export function ordenAlExtremo(e: Pick<Estado, 'fichas'>, f: Pieza, extremo: 'frente' | 'fondo'): number | null {
+  const suyas = piezasDeEscena(e, f.escenaId).filter((p) => !!p.pieza.encima === !!f.pieza.encima);
+  const otra = extremo === 'frente' ? suyas[suyas.length - 1] : suyas[0];
+  return !otra || otra.id === f.id ? null : ordenDe(otra) + (extremo === 'frente' ? 1 : -1);
+}
+/** El que lleva uno recién puesto, para que no salga debajo de otro que se trajo al frente. */
+export const ordenNuevo = (e: Pick<Estado, 'fichas'>, escenaId: string): number => Math.max(0, ...piezasDeEscena(e, escenaId).map(ordenDe));
 export const pieza = (e: Estado, id: string): Pieza | undefined => fichasDe(e).find((f): f is Pieza => f.id === id && esPieza(f));
 
 /** A centésimas de casilla: lo que se guarda. */
@@ -58,6 +71,7 @@ const URL_IMAGEN = /^(https?:\/\/|data:image\/|\/)/i;
 export function motivoPieza(p: NuevaPieza): string | null {
   if (!p.piezaId) return 'A ese objeto le falta el id';
   if (typeof p.url !== 'string' || !URL_IMAGEN.test(p.url) || p.url.length > URL_MAX) return 'Un objeto del mapa necesita su imagen';
+  if (p.orden !== undefined && !(Number.isInteger(p.orden) && Math.abs(p.orden) <= ORDEN_MAX)) return 'Ese orden no vale';
   return motivoPosicion(p.x, p.y) ?? motivoLado(p.ancho) ?? motivoLado(p.alto);
 }
 
@@ -69,7 +83,7 @@ export function armarPieza(escenaId: string, p: NuevaPieza, fecha: number): Piez
   return {
     id: p.piezaId, escenaId, actorId: `pieza:${p.piezaId}`, x: aCentesima(p.x), y: aCentesima(p.y),
     tam: { ancho: aCentesima(p.ancho), alto: aCentesima(p.alto) }, ...(giro ? { giro } : {}),
-    pieza: { url: p.url, nombre: nombreLimpio(p.nombre), ...(p.encima ? { encima: true as const } : {}), ...(p.momentos?.length ? { momentos: [...new Set(p.momentos)] } : {}) },
+    pieza: { url: p.url, nombre: nombreLimpio(p.nombre), ...(p.encima ? { encima: true as const } : {}), ...(p.momentos?.length ? { momentos: [...new Set(p.momentos)] } : {}), ...(p.orden ? { orden: p.orden } : {}) },
     ...(p.oculta ? { oculta: true as const } : {}), ...(p.bloqueada ? { bloqueada: true as const } : {}), creada: fecha, actualizada: fecha,
   };
 }
@@ -77,7 +91,7 @@ export function armarPieza(escenaId: string, p: NuevaPieza, fecha: number): Piez
 /** Lo que haría falta para volver a ponerla igual (duplicarla, llevarla a la copia de una escena). */
 export const datosPieza = (f: Pieza): NuevaPieza => ({
   piezaId: f.id, url: f.pieza.url, nombre: f.pieza.nombre, x: f.x, y: f.y, ancho: f.tam.ancho, alto: f.tam.alto,
-  giro: f.giro, oculta: f.oculta, bloqueada: f.bloqueada, encima: f.pieza.encima, momentos: f.pieza.momentos,
+  giro: f.giro, oculta: f.oculta, bloqueada: f.bloqueada, encima: f.pieza.encima, momentos: f.pieza.momentos, orden: f.pieza.orden,
 });
 
 /** La pieza con esos cambios. */

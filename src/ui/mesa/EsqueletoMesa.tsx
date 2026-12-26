@@ -194,7 +194,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   const [mapaSoltado, setMapaSoltado] = useState<string | null>(null);
   const avisarImagen = useAvisar();
   const imagenNueva = useImagenNueva(esDm, avisarImagen);
-  const soltar = useSoltarImagenes(esDm, piezas.soltar.casilla);
+  const soltar = useSoltarImagenes(esDm && !tablero.comoJugador, piezas.soltar.casilla);
   const comoEscena = async (f: File) => { soltar.cerrar(); const r = await imagenNueva.guardar(f, true); if (r) setMapaSoltado(r.recursoId); };
   // Sin escena abierta no hay dónde poner un objeto: es un mapa
   const conEscena = !!tablero.escena;
@@ -321,13 +321,13 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
         {preparando && (
           <div className="mesa-tv-cinta" role="status">
             Preparas <b>{preparando.momento.nombre}</b> · la party no lo ve
-            <button type="button" className="btn pri peq" onClick={() => { if (!hacerMesa({ tipo: 'cambiar-momento', momentoId: preparando.momento.id })) verEscena(preparando.escena.id); }}>Enseñarlo</button>
+            <button type="button" className="btn pri peq" onClick={() => { tablero.asentar(); if (!hacerMesa({ tipo: 'cambiar-momento', momentoId: preparando.momento.id })) verEscena(preparando.escena.id); }}>Enseñarlo</button>
             <button type="button" className="btn sec peq" onClick={() => verEscena(preparando.escena.id)}>Volver</button>
           </div>
         )}
         {esDm && suEscena && !fallo && !tablero.comoJugador && (
           <TiraMomentos escena={suEscena} preparando={preparando?.momento.id ?? null} onPreparar={(id) => (id ? tablero.ver(id) : verEscena(suEscena.id))}
-            onNuevo={() => setMomentoAbierto({})} onEditar={(momentoId) => setMomentoAbierto({ momentoId })} />
+            onAntes={tablero.asentar} onNuevo={() => { tablero.asentar(); setMomentoAbierto({}); }} onEditar={(momentoId) => setMomentoAbierto({ momentoId })} />
         )}
         {momentoAbierto && suEscena && (
           <DialogoMomento key={momentoAbierto.momentoId ?? 'nuevo'} escena={suEscena} {...momentoAbierto} onCerrar={(creado) => { setMomentoAbierto(null); if (creado) tablero.ver(creado); }} />

@@ -100,6 +100,12 @@ export function conImagen(x: Escena, mapaId: string | undefined, mapaDe: (id: st
   return { ...resto, ...(mapaId ? { mapaId } : {}), ...(cuadricula ? { cuadricula } : {}) };
 }
 
+/** Un momento guardado al que se le cambia la imagen: la nueva no la ha visto nadie, aunque él ya se enseñara. */
+export function sinEstrenar(x: Escena): Escena {
+  const { estrenado: _e, ...resto } = x;
+  return resto;
+}
+
 export function motivoNombreMomento(nombre: string): string | null {
   if (!nombre.trim()) return 'Ponle un nombre al momento';
   return nombre.trim().length > NOMBRE_ESCENA_MAX ? `El nombre, como mucho de ${NOMBRE_ESCENA_MAX} letras` : null;
@@ -110,6 +116,10 @@ export function motivoNombreMomento(nombre: string): string | null {
 /** Si ese objeto sale en ese momento (sin lista, en todos). `momentoId`, el que se mira: el puesto o el que se prepara. */
 export const saleEn = (f: Pick<Ficha, 'pieza'>, momentoId: string | undefined): boolean =>
   !f.pieza?.momentos || (!!momentoId && f.pieza.momentos.includes(momentoId));
+
+/** Al sacar un momento de copia de otro: los objetos que solo salían en aquel, también en el nuevo. */
+export const fichasConCopia = (e: Estado, deId: string, nuevoId: string): Ficha[] => fichasDe(e).map((f) =>
+  (f.pieza?.momentos?.includes(deId) ? { ...f, pieza: { ...f.pieza, momentos: [...f.pieza.momentos, nuevoId] } } : f));
 
 /** Los objetos sin ese momento: el que solo salía en él se va; si ya no quedan momentos (`ultimo`), los demás salen siempre. */
 export function fichasSinMomento(e: Estado, momentoId: string, ultimo: boolean): Ficha[] {

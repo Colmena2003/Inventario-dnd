@@ -16,15 +16,16 @@ import { useLienzo } from '../lienzo';
 import { Esquinas, Icono } from '../piezas';
 import { medir, useImagenNueva } from './PiezasMesa';
 
-export function TiraMomentos({ escena, preparando, onPreparar, onNuevo, onEditar }: {
+export function TiraMomentos({ escena, preparando, onAntes, onPreparar, onNuevo, onEditar }: {
   /** La escena (no el momento que se prepara). */ escena: Escena;
   /** El que se está preparando, si hay. */ preparando: string | null;
   /** Abrirlo solo para el Máster; null: volver a la escena. */ onPreparar: (id: string | null) => void;
+  /** Antes de cambiar el mapa: lo que esté a medio guardar. */ onAntes: () => void;
   onNuevo: () => void; onEditar: (id: string) => void;
 }) {
   const { estado, hacerMesa } = useCofre();
   const { escala } = useLienzo();
-  const momentos = useMemo(() => momentosVistos(estado, escena), [estado, escena]);
+  const momentos = useMemo(() => momentosVistos({ escenas: estado.escenas }, escena), [estado.escenas, escena]);
   const [menu, setMenu] = useState<{ id: string; pos: CSSProperties } | null>(null);
   if (!momentos.length) return null;
   const docs = new Map((estado.documentos ?? []).map((d) => [d.id, d]));
@@ -33,7 +34,7 @@ export function TiraMomentos({ escena, preparando, onPreparar, onNuevo, onEditar
     const r = e.currentTarget.closest('.mo-uno')!.getBoundingClientRect(), l = document.querySelector('.lienzo')?.getBoundingClientRect();
     if (l) setMenu((m) => (m?.id === id ? null : { id, pos: { left: (r.left - l.left) / escala, top: (r.bottom - l.top) / escala + 6 } }));
   };
-  const ensenar = (m: MomentoVisto) => { if (m.puesto || !hacerMesa({ tipo: 'cambiar-momento', momentoId: m.id })) onPreparar(null); };
+  const ensenar = (m: MomentoVisto) => { onAntes(); if (m.puesto || !hacerMesa({ tipo: 'cambiar-momento', momentoId: m.id })) onPreparar(null); };
   const elegido = menu && momentos.find((m) => m.id === menu.id);
   return (
     <section className="mo-tira" aria-label="Momentos de la escena">
@@ -105,7 +106,10 @@ export function DialogoMomento({ escena, momentoId, archivo, onCerrar }: {
   const [nueva, setNueva] = useState<{ f: File; url: string; ancho: number; alto: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
-  useEscape(() => onCerrar());
+  // Cancelar mientras se sube la imagen: ya no se crea nada
+  const cancelado = useRef(false);
+  const cancelar = () => { cancelado.current = true; onCerrar(); };
+  useEscape(cancelar);
   const ponerArchivo = async (f: File) => {
     try {
       const t = await medir(f);
@@ -122,7 +126,7 @@ export function DialogoMomento({ escena, momentoId, archivo, onCerrar }: {
   const otraForma = !!actual?.recurso && !!elegida && !mismaProporcion(actual, elegida);
   const guardar = async () => {
     const documento = nueva ? await preparar(nueva.f, true) : undefined;
-    if (documento === null) return;
+    if (documento === null || cancelado.current) return;
     const imagen = documento ? { documento } : mapaId && mapaId !== suyo ? { mapaId } : {};
     const id = momentoId ?? crypto.randomUUID();
     const m = momentoId ? hacerMesa({ tipo: 'editar-momento', momentoId, nombre, ...imagen })
@@ -138,7 +142,7 @@ export function DialogoMomento({ escena, momentoId, archivo, onCerrar }: {
   };
   return (
     <Capa>
-      <div className="velo" onClick={() => onCerrar()} />
+      <div className="velo" onClick={cancelar} />
       <section role="dialog" aria-modal="true" aria-labelledby="mo-d-t" className="panel dialogo esc-dialogo">
         <Esquinas />
         <header><h2 id="mo-d-t">{momentoId ? 'Cambiar el momento' : 'Otro momento de la escena'}</h2></header>
@@ -157,11 +161,11 @@ export function DialogoMomento({ escena, momentoId, archivo, onCerrar }: {
           </div>
           <input ref={entrada} type="file" accept="image/*" hidden aria-label="Imagen nueva del momento" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void ponerArchivo(f); }} />
           {otraForma && <p className="esc-apunte mo-ojo">Esta imagen no tiene la misma forma que la de ahora: las casillas no caerán en el mismo sitio y habrá que ajustar la cuadrícula.</p>}
-          {elegida && !otraForma && <p className="esc-apunte">La party no la verá en Recursos hasta que enseñes el momento.</p>}
+          {elegida && !otraForma && <p className="esc-apunte">{este?.puesto ? 'Este momento está puesto: al guardar, el mapa cambia para todos.' : 'La party no la verá en Recursos hasta que enseñes el momento.'}</p>}
         </div>
         {error && <p className="esc-error" role="alert">{error}</p>}
         <div className="acciones">
-          <button type="button" className="btn sec" onClick={() => onCerrar()}>Cancelar</button>
+          <button type="button" className="btn sec" onClick={cancelar}>Cancelar</button>
           <button type="button" className="btn pri" disabled={!nombre.trim() || guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : momentoId ? 'Guardar' : 'Crear y prepararlo'}</button>
         </div>
       </section>

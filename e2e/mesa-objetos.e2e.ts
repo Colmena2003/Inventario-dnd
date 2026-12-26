@@ -164,6 +164,19 @@ test('objetos del mapa: soltar una imagen, moverla, estirarla, girarla, esconder
     await dm.getByRole('button', { name: 'Objetos del mapa', exact: true }).click();
   });
 
+  await test.step('las flechas mantenidas lo empujan, y se deshacen de una vez', async () => {
+    await pieza.click();
+    const a = await centro();
+    for (let i = 0; i < 12; i++) await dm.keyboard.down('ArrowRight');
+    await dm.keyboard.up('ArrowRight');
+    const b = await centro();
+    expect(b.x - a.x).toBeGreaterThan(lado * 1.1);
+    // Sin esperar a que se guarde: Ctrl + Z deshace el empujón entero, y no lo de antes
+    await dm.keyboard.press('Control+z');
+    await expect.poll(async () => Math.abs((await centro()).x - a.x)).toBeLessThan(2);
+    await expect(pieza).toHaveCount(1);
+  });
+
   await test.step('Supr lo quita, Ctrl + Z lo devuelve', async () => {
     await pieza.click();
     await dm.keyboard.press('Delete');

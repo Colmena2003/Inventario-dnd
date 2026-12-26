@@ -140,6 +140,8 @@ export class LienzoTablero {
   private recorte = new Graphics({ label: 'recorte' });
   /** Los objetos del mapa que van en el suelo: encima del mapa y debajo de la cuadrícula, la luz, la niebla y las fichas. */
   private capaPiezas = new Container({ label: 'piezas' });
+  /** Los corta en el borde del lienzo, como al mapa: la niebla no llega más allá y lo que asomara se vería. */
+  private recortePiezas = new Graphics({ label: 'recorte-piezas' });
   private camara: Camara = { x: 0, y: 0, zoom: 1 };
   private vista: VistaEscena | null = null;
   private texturas: Texture[] = [];
@@ -264,7 +266,8 @@ export class LienzoTablero {
       this.capas.set(c.id, capa);
       this.mundo.addChild(capa);
     }
-    this.capas.get('mapa')!.addChild(this.pano, this.imagen, this.imagenGris, this.recorte, this.capaPiezas, this.marco);
+    this.capas.get('mapa')!.addChild(this.pano, this.imagen, this.imagenGris, this.recorte, this.capaPiezas, this.recortePiezas, this.marco);
+    this.capaPiezas.mask = this.recortePiezas;
     const sinColor = new ColorMatrixFilter();
     sinColor.desaturate();
     this.mosaicosGris.filters = [sinColor];
@@ -561,7 +564,7 @@ export class LienzoTablero {
     this.app.renderer.background.color = v.fondo ?? 0x000000;
     this.app.renderer.background.alpha = v.fondo != null ? 1 : 0;
     // Si el lienzo es más pequeño que el mapa, el mapa se corta en el borde
-    this.recorte.clear().rect(0, 0, v.ancho, v.alto).fill({ color: 0xffffff });
+    for (const r of [this.recorte, this.recortePiezas]) r.clear().rect(0, 0, v.ancho, v.alto).fill({ color: 0xffffff });
   }
 
   private async cargarMapa(v: VistaEscena) {
