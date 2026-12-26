@@ -78,7 +78,7 @@ export function Conocidos({ busqueda = '', abrir }: { busqueda?: string; abrir?:
             <li key={x.id}>
               <button type="button" className="cr-carta pnj-carta" onClick={() => setVer(x.id)}>
                 <span className="cr-arte"><Imagen src={x.imagenUrl} alt="" siFalla={<Icono d={UI.persona} />} /></span>
-                <span className="cr-nombre">{x.nombre}</span>
+                <span className="cr-nombre" title={x.nombre}>{x.nombre}</span>
                 <span className="cr-sub">{x.cargo || x.juego || 'Sin cargo conocido'}</span>
                 {(x.region || x.faccion) && <span className="cr-sub rpnj-donde">{[x.region, x.faccion].filter(Boolean).join(' · ')}</span>}
                 {rol?.tipo === 'dm' && x.loVen?.length ? <span className="rpnj-marca" title="Solo lo ven algunos personajes"><Icono d={UI.ojo} size={14} /></span> : null}
@@ -180,7 +180,7 @@ function FichaConocido({ c, lista, onAbrir, onCerrar }: { c: Conocido; lista: Co
             <h2 id="kc-t">{c.nombre}</h2>
             <span className="cr-ficha-sub">{c.cargo || 'Sin cargo conocido'}</span>
             <span className="cr-ficha-sub rpnj-en-party">
-              {c.origen ? 'Os lo pasó el Máster' : `Lo apuntó ${nombreDe(c.creadoPor ?? 'dm')}`}
+              {c.origen ? 'Os lo pasó el Máster' : `Lo apuntó ${(c.creadoPor ?? 'dm') === 'dm' ? 'el Máster' : nombreDe(c.creadoPor!)}`}
               {esDm && c.loVen?.length ? ` · solo lo ven ${c.loVen.map(nombreDe).join(', ')}` : ''}
             </span>
           </header>

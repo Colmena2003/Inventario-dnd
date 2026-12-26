@@ -3,9 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { cargarCompendio } from '../data/compendio';
 import { estadoInicial } from '../data/semilla';
-import { anadirEntrada, habilidadesAElegir, rasgoDeEntrada, type EntradaDote, type EntradaRaza } from './compendio';
-import { conExpertoSiYa, conPericia, eleccionesTexto, habilidadRepetida, periciasDeDote } from './decisiones';
-import { aplicarNivel, catalogoDe, gananciaDeNivel } from './progresion';
+import { anadirEntrada, eleccionesDeNotas, habilidadesAElegir, herramientasAElegir, rasgoDeEntrada, type EntradaDote, type EntradaRaza } from './compendio';
+import { conExpertoSiYa, conPericia, eleccionesTexto, opcionDeMas, periciasDeDote, SIN_OTRA, subDeClase } from './decisiones';
+import { aplicarNivel, catalogoDe, faltaEnNivel, gananciaDeNivel } from './progresion';
 import { alAzar, idsPrueba as ids, subirHasta } from './subirPrueba';
 import type { Personaje } from './tipos';
 
@@ -30,6 +30,15 @@ describe('entre qué habilidades se elige', () => {
     expect(mal.map((x) => `${x.nombre} ${x.version}`)).toEqual([]);
     for (const x of eligen) expect(habilidadesAElegir(x).length, x.nombre).toBeGreaterThan(x.eligeHabilidades!);
   });
+});
+
+it('las herramientas que da una raza de 2014 son las de su texto', () => {
+  const pide = (id: string) => { const n = eleccionesDeNotas(todo.find((x) => x.id === `raza:${id}`) as EntradaRaza); return { cuantas: n.herramientas, de: herramientasAElegir(n) }; };
+  // «proficiency with the artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools»
+  for (const id of ['gold-dwarf', 'shield-dwarf', 'dwarf-mark-of-warding-erlw']) expect(pide(id), id).toEqual({ cuantas: 1, de: ['herramientas de herrero', 'útiles de cervecero', 'herramientas de albañil'] });
+  // «one type of artisan's tools of your choice» y «a musical instrument of your choice»
+  expect(pide('human-mark-of-making-erlw').de).not.toContain('herramientas de ladrón');
+  expect(pide('satyr-mpmm').de.every((h) => h.startsWith('instrumento'))).toBe(true);
 });
 
 describe('dotes que dan Experto', () => {
@@ -62,10 +71,62 @@ describe('las competencias que da una subclase', () => {
     for (const ed of ['2014', '2024'] as const) {
       const sub = catalogoDe(todo, ed).clases.flatMap((c) => c.subclases ?? []).find((s) => s.id === (ed === '2014' ? 'subclase:bard-lore' : 'subclase:bard-lore-2024'))!;
       const [una, dos] = eleccionesTexto(sub, 3), p = { ...estadoInicial().personajes[0], habilidades: [], competencias: { habilidades: ['sigilo'] } } as unknown as Personaje;
-      const motivo = (nombre: string) => habilidadRepetida(dos, dos.opciones!.find((o) => o.nombre === nombre)!, p, { [una.nombre]: [{ nombre: 'Arcanos' }], [dos.nombre]: [{ nombre: 'Historia' }] });
+      const motivo = (nombre: string) => opcionDeMas(dos, dos.opciones!.find((o) => o.nombre === nombre)!, p, { elecciones: { [una.nombre]: [{ nombre: 'Arcanos' }], [dos.nombre]: [{ nombre: 'Historia' }] } });
       expect([motivo('Arcanos'), motivo('Sigilo'), motivo('Historia'), motivo('Medicina')], ed).toEqual(['La has elegido en este nivel', 'Ya eres competente', null, null]);
       const todas = { ...p, competencias: { habilidades: dos.opciones!.map((_, i) => ['acrobacias', 'arcanos', 'atletismo', 'engano', 'historia', 'interpretacion', 'intimidacion', 'investigacion', 'juegoDeManos', 'medicina', 'naturaleza', 'percepcion', 'perspicacia', 'persuasion', 'religion', 'sigilo', 'supervivencia', 'tratoConAnimales'][i]) } } as unknown as Personaje;
-      expect(habilidadRepetida(dos, dos.opciones![0], todas, {}), ed).toBeNull();
+      expect(opcionDeMas(dos, dos.opciones![0], todas, {}), ed).toBeNull();
+    }
+  });
+
+  const regla = (ed: '2014' | '2024', sub: string, titulo: string, nivel: number) => {
+    const s = catalogoDe(todo, ed).clases.flatMap((c) => [subDeClase(c), ...(c.subclases ?? [])]).find((x) => x?.id === sub)!;
+    return eleccionesTexto(s, nivel).find((e) => e.nombre === titulo)!;
+  };
+  const con = (habilidades: string[], mas: object[] = [], pericia: string[] = []) => ({ ...estadoInicial().personajes[0], habilidades: mas, competencias: { habilidades, pericia } }) as unknown as Personaje;
+  const libres = (e: ReturnType<typeof regla>, p: Personaje, d = {}) => e.opciones!.filter((o) => !opcionDeMas(e, o, p, d)).map((o) => o.nombre);
+
+  it('Blessings of Knowledge: «proficient in your choice of two of the following skills», dos distintas; la que ya tiene vale, por el Experto', () => {
+    for (const [ed, sub, n] of [['2014', 'subclase:cleric-knowledge', 1], ['2024', 'subclase:cleric-knowledge-2024-frhof', 3]] as const) {
+      const e = regla(ed, sub, 'Habilidad del conocimiento 2 de 2', n);
+      expect(libres(e, con(['historia']), { elecciones: { 'Habilidad del conocimiento 1 de 2': [{ nombre: 'Arcanos' }] } }), ed).toEqual(['Historia', 'Naturaleza', 'Religión']);
+      expect(libres(e, con(['historia'], [], ['historia'])), ed).toEqual(['Arcanos', 'Naturaleza', 'Religión']);
+    }
+  });
+
+  it('Scholar y Deft Explorer: «skills in which you have proficiency», «with which you lack Expertise»', () => {
+    const erudito = regla('2024', 'clase:wizard-2024', 'Erudito', 2), habil = regla('2024', 'clase:ranger-2024', 'Explorador hábil: Experto', 2);
+    expect(libres(erudito, con(['arcanos', 'religion', 'sigilo']))).toEqual(['Arcanos', 'Religión']);
+    expect(libres(habil, con(['sigilo', 'supervivencia'], [], ['sigilo']))).toEqual(['Supervivencia']);
+    // La que elige en este mismo nivel, al coger la clase, también cuenta
+    expect(libres(habil, con(['sigilo']), { habilidades: ['naturaleza'] }).sort()).toEqual(['Naturaleza', 'Sigilo']);
+  });
+
+  it('el segundo terreno y el segundo enemigo predilecto de 2014 no repiten el primero («one additional»)', () => {
+    for (const [uno, dos] of [['Terreno predilecto', 'Segundo terreno predilecto'], ['Enemigo predilecto', 'Segundo enemigo predilecto']]) {
+      const primera = regla('2014', 'clase:ranger', uno, 1).opciones![0], e = regla('2014', 'clase:ranger', dos, 6);
+      expect(opcionDeMas(e, e.opciones!.find((o) => o.nombre === primera.nombre)!, con([], [{ id: 'x', nombre: uno, modificadores: primera.modificadores }]), {}), uno).toBe('Ya la tienes');
+      expect(libres(e, con([])).length).toBe(e.opciones!.length);
+    }
+  });
+
+  it('una repetida al volver atrás deja el nivel pendiente', () => {
+    const cat = catalogoDe(todo, '2024'), mago = cat.clases.find((c) => c.id === 'clase:wizard-2024')!, p = { ...con(['arcanos', 'historia']), clases: [{ claseId: mago.id, clase: 'Mago', nivel: 1 }] } as unknown as Personaje;
+    const falta = (nombre: string) => faltaEnNivel(cat, gananciaDeNivel(mago, 2, p), { elecciones: { Erudito: [{ nombre }] } }, p).filter((x) => x.startsWith('Erudito'));
+    expect(falta('Historia')).toEqual([]);
+    expect(falta('Medicina')).toEqual(['Erudito: Medicina, no eres competente en ella']);
+  });
+
+  it('Royal Envoy: otra habilidad, solo «if you are already proficient» en Persuasión', () => {
+    const e = regla('2014', 'subclase:fighter-purple-dragon-knight-banneret-scag', 'Enviado real', 7);
+    expect(libres(e, con(['atletismo']))).toEqual([SIN_OTRA]);
+    expect(libres(e, con(['persuasion', 'intimidacion']))).toEqual(['Trato con animales', 'Perspicacia', 'Interpretación']);
+  });
+
+  it('Giant Power y Arcane Archer Lore: el truco elegido llega a la ficha listo para lanzarlo', () => {
+    for (const [ed, clase, sub, truco, car] of [['2014', 'clase:barbarian', 'subclase:barbarian-giant-bgg', 'Druidcraft', 'sab'], ['2014', 'clase:fighter', 'subclase:fighter-arcane-archer-xge', 'Druidcraft', 'int'], ['2024', 'clase:fighter-2024', 'subclase:fighter-arcane-archer-2024-au', 'Druidcraft', 'int']] as const) {
+      const cat = catalogoDe(todo, ed), c = cat.clases.find((x) => x.id === clase)!, { p } = subirHasta(cat, { ...con([]), clases: [], habilidades: [], niveles: [] } as unknown as Personaje, c, sub, 3);
+      const h = p.habilidades!.find((x) => x.nombre === truco);
+      expect([h?.conjuro?.nivel, h?.conjuro?.caracteristica], sub).toEqual([0, car]);
     }
   });
 });

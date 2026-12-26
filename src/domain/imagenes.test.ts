@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CUOTA_CAMPANA_MB, estadoCuota, LADO_MAPA, MB_ARCHIVO_MAX, motivoArchivo, motivoCuota, PIXELES_MAX, tamanoSeguro } from './imagenes';
+import { CUOTA_CAMPANA_MB, estadoCuota, LADO_MAPA, MB_ARCHIVO_MAX, motivoArchivo, motivoCuota, PIXELES_MAX, tamanoSeguro, formatoGuardado } from './imagenes';
 import { tamanoGuardado } from './recursos';
 
 const MB = 1024 * 1024;
@@ -58,5 +58,14 @@ describe('cuota de imágenes con bloqueo (A.6: 200 MB por campaña)', () => {
   });
   it('la cuota se puede cambiar', () => {
     expect(motivoCuota(9 * MB, 2 * MB, 10)).not.toBeNull();
+  });
+});
+
+describe('en qué se guarda una imagen', () => {
+  const lleno = [10, 20, 30, 255, 40, 50, 60, 255];
+  it('WebP si el navegador sabe; si no, JPEG, y PNG solo si tiene huecos', () => {
+    expect(formatoGuardado(true, [0, 0, 0, 0])).toBe('image/webp');
+    expect(formatoGuardado(false, lleno)).toBe('image/jpeg');
+    expect(formatoGuardado(false, [...lleno, 0, 0, 0, 0])).toBe('image/png');
   });
 });

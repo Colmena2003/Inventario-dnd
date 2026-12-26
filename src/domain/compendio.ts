@@ -307,6 +307,8 @@ export interface OpcionClase {
   enFicha?: string;
   /** El filtro en el que sale en el selector («Replicate Magic Item»). */
   grupo?: string;
+  /** Lo que da a la ficha una opción escrita en decisiones.ts: para no ofrecer lo que ya se tiene. */
+  modificadores?: Modificador[];
   /** Homebrew: lo que hace la opción. */
   casero?: RasgoCasero;
 }

@@ -6,7 +6,9 @@
 import { hoja } from './hoja';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { nivelDeConjuro } from './conjuros';
+import { conTrucoDeNota } from './conjurosRasgo';
 import { conjurosQueDan } from './conjurosSubclase';
+import { sinGratisDe } from './conjurosGratis';
 import { sinConjurosDeMasNivel } from './conjurosOtorgados';
 import { conCarOrigen, gananciaDeNivel, entradaDe, idRasgoClase, nivelEnFicha, type Catalogo, type DecisionesNivel, type NivelGanado } from './progresion';
 import { modificador, nivelTotal } from './reglas';
@@ -96,7 +98,7 @@ function sueltos(p: Personaje, ya: ReadonlySet<string>): HabilidadPj[] {
 }
 
 /** La ficha sin ese nivel ni lo que su raza y sus dotes daban con él. */
-const quitarNivel = (p: Personaje, cat: Catalogo, b: Bajada, otros: readonly string[]) => sinConjurosDeMasNivel(conTamanoDeNivel(sinDadosDeNivel(p, sinNivel(p, b, otros), cat, !!b.registro)), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros);
+const quitarNivel = (p: Personaje, cat: Catalogo, b: Bajada, otros: readonly string[]) => sinConjurosDeMasNivel(conTamanoDeNivel(sinGratisDe(p, sinDadosDeNivel(p, sinNivel(p, b, otros), cat, !!b.registro))), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros);
 
 /**
  * Los conjuros que la clase daba siempre preparados en el nivel que se baja. Con el nivel guardado, los suyos ya se han ido:
@@ -105,7 +107,8 @@ const quitarNivel = (p: Personaje, cat: Catalogo, b: Bajada, otros: readonly str
 function sinDadosDeNivel(antes: Personaje, p: Personaje, cat: Catalogo, guardado: boolean): Personaje {
   const quedan = new Set(conjurosQueDan(cat, p).map((x) => x.id));
   const seVan = new Set(conjurosQueDan(cat, antes).map((x) => x.id).filter((id) => !quedan.has(id)));
-  const suyo = (h: HabilidadPj) => (h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase') && !!h.conjuro && seVan.has(h.compendioId ?? '');
+  // El que va aparte, solo para lanzarlo gratis (Refined Reanimation), es de su rasgo y no se toca
+  const suyo = (h: HabilidadPj) => (h.fuente?.tipo === 'clase' || h.fuente?.tipo === 'subclase') && !!h.conjuro && !h.origen?.includes(':gratis:') && seVan.has(h.compendioId ?? '');
   if (!p.habilidades?.some(suyo)) return p;
   const suelto = ({ origen: _o, fuente: _f, ...h }: HabilidadPj): HabilidadPj => {
     if (!h.usosGratis) return h;
@@ -117,8 +120,9 @@ function sinDadosDeNivel(antes: Personaje, p: Personaje, cat: Catalogo, guardado
 
 function sinNivel(p: Personaje, b: Bajada, otros: readonly string[]): Personaje {
   const fuera = new Set([...b.quita.map((h) => h.id), ...otros]);
-  // Lo que cuelga de lo quitado (los conjuros de una dote) se va con ello
-  const origenes = new Set((p.habilidades ?? []).filter((h) => fuera.has(h.id) && h.compendioId).map((h) => h.compendioId!));
+  // Lo que cuelga de lo quitado (los conjuros de una dote) se va con ello; si la dote se cogió dos veces, lo de la otra se queda
+  const queda = new Set((p.habilidades ?? []).filter((h) => !fuera.has(h.id) && !h.conjuro && h.compendioId).map((h) => h.compendioId!));
+  const origenes = new Set((p.habilidades ?? []).filter((h) => fuera.has(h.id) && h.compendioId && !queda.has(h.compendioId)).map((h) => h.compendioId!));
   const de = entradaDe(p, b.clase)!;
   const clases = p.clases.flatMap((c) => {
     if (c !== de) return [c];
@@ -200,7 +204,7 @@ export function rehacerNivel(e: Estado, personajeId: string, cat: Catalogo, i: n
     const clase = claseDe(cat, x.claseId)!;
     const antes = new Set((r.habilidades ?? []).map((h) => h.id));
     let q: Personaje;
-    try { q = nivelEnFicha(r, cat, clase, k ? { ...x.d, deAntes: true } : d, ids, x.nivelMax); } catch (err) {
+    try { q = nivelEnFicha(r, cat, clase, k ? { ...conTrucoDeNota(x.d, x.nivel, cat.conjuros), deAntes: true } : d, ids, x.nivelMax); } catch (err) {
       if (!k) throw err;
       throw new Error(`Nivel ${base + i + k + 1} (${clase.nombre} ${x.nivel}): ${(err as Error).message}`);
     }

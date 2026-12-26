@@ -100,7 +100,7 @@ export function metamagiasPara(e: Estado, p: Personaje, hechizo: HabilidadPj, ni
   const titulo: Record<IdMetamagia, string> = {
     cuidadoso: `Hasta ${car} de la party superan la salvación solos${ed === '2024' ? ' (y sin daño si era mitad)' : ''}`,
     distante: 'Alcance doble (de toque, 30 pies)',
-    potenciado: `Al tirar el daño, repite hasta ${car} dados bajos`,
+    potenciado: `Al tirar el daño, repite ${car === 1 ? 'un dado bajo' : `hasta ${car} dados bajos`}`,
     extendido: 'Dura el doble',
     intensificado: 'El primer objetivo tira la salvación con desventaja',
     acelerado: 'Se lanza con la acción adicional',

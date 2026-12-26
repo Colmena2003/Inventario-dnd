@@ -1,10 +1,11 @@
 // El descanso que se abre desde cualquier pantalla (la ficha, la hoguera de la barra de retratos, la despensa): el
 // contexto y el icono van con la app; el diálogo (Descanso.tsx) se carga al abrirlo (A5.2, peso de la web).
 
-import { createContext, lazy, Suspense, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, Suspense, useCallback, useContext, useState, type ReactNode } from 'react';
 import type { Descanso } from '../domain/descanso';
+import { ventanaDiferida } from './pantallaDiferida';
 
-const DialogoDescanso = lazy(() => import('./Descanso').then((m) => ({ default: m.DialogoDescanso })));
+const DialogoDescanso = ventanaDiferida('el descanso', () => import('./Descanso').then((m) => m.DialogoDescanso));
 
 type Abrir = (opciones?: { tipo?: Descanso; ids?: string[] }) => void;
 

@@ -6,6 +6,7 @@
 // porque necesita el compendio.
 
 import { useEffect, useRef, useState } from 'react';
+import { conCarDeLista } from '../../domain/conjurosFicha';
 import { cargarCompendio } from '../../data/compendio';
 import type { EntradaCompendio } from '../../domain/compendio';
 import { conCaserasAlDia } from '../../domain/clasesCaseras';
@@ -64,7 +65,7 @@ export function FichaAlDia({ p }: { p: Personaje }) {
     const ids = () => nuevoId('h');
     // Sin nivel todavía (una ficha a medias) no se sabe qué conjuros de su raza le tocan
     const conRaza = nivelTotal(p) ? conjurosAlDia(conTamanoDeNivel(p), [...cat.razas, ...cat.dotes, ...cat.opciones], cat.conjuros, ids) : p;
-    const nuevo = conCaserasAlDia(cat, conConjurosDeSubclase(cat, conSubclasesAlDia(cat.clases, edicion, conRaza, ids), ids), ids);
+    const nuevo = conCarDeLista(cat, conCaserasAlDia(cat, conConjurosDeSubclase(cat, conSubclasesAlDia(cat.clases, edicion, conRaza, ids), ids), ids));
     if (nuevo !== p) ponerFichaCalculada(p.id, nuevo);
     // Nada que poner: se apunta para no volver a bajar el compendio hasta que cambie el personaje o la web
     else apuntarAlDia(p);

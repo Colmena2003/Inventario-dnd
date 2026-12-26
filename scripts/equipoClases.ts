@@ -22,7 +22,7 @@ datos['clase:artificer'] = {
   grupos: [{ opciones: [{ clave: 'A', items: [obj('studded-leather-armor')] }, { clave: 'B', items: [obj('scale-mail')] }] }],
   oroAlternativo: { dados: '5d4', multiplicador: 10 },
 };
-// [EFA] El compendio no trae su texto. Sale de new.dnd-wiki.org/wiki/Artificer_(5e24), que cita el libro; sin cotejar con el impreso
+// [EFA] El compendio no trae su texto. Cotejado con 5etools (class-artificer.json) el 2026-12-25
 datos['clase:artificer-2024'] = {
   fijo: [],
   grupos: [{ opciones: [
@@ -33,5 +33,9 @@ datos['clase:artificer-2024'] = {
 // [PHB] El monje es el único que tira sin multiplicar: 5d4 PO
 datos['clase:monk'].oroAlternativo = { dados: '5d4', multiplicador: 1 };
 
+// [XPHB] «Spear, 5 Daggers, Artisan's Tools or Musical Instrument chosen for the tool proficiency above, Explorer's Pack, and 11 GP»
+const monje = datos['clase:monk-2024'].grupos[0].opciones[0].items;
+if (!monje.some((x) => x.tipo === 'cat')) monje.splice(2, 0, { tipo: 'cat', categoria: 'artesanoOInstrumento', n: 1 });
+
 writeFileSync(`${COMP}/equipoInicial.json`, JSON.stringify(datos));
-console.log('Artífice (2014 y 2024) y oro del monje, al día');
+console.log('Artífice (2014 y 2024) y monje, al día');

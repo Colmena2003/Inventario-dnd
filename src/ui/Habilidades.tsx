@@ -46,10 +46,13 @@ export const ESTILO_TIPO: Record<TipoHabilidadPj, { d: string; c: string }> = {
 };
 export const estiloTipo = (t?: string) => ESTILO_TIPO[(t && t in ESTILO_TIPO ? t : 'otro') as TipoHabilidadPj];
 
-/** Ataque y CD de conjuros del personaje, para las tiradas y salvaciones que los usan. */
-export function bonosDe(e: Estado, p: Personaje | undefined): BonosConjuro {
-  return bonosDeHoja(p ? hoja(e, p) : null);
+/** Ataque y CD de conjuros del personaje, para las tiradas y salvaciones que los usan; con un conjuro, los de su característica. */
+export function bonosDe(e: Estado, p: Personaje | undefined, conjuro?: Parameters<typeof bonosDeHoja>[1]): BonosConjuro {
+  return bonosDeHoja(p ? hoja(e, p) : null, conjuro);
 }
+
+/** El conjuro de su ficha al que corresponde una tarjeta del registro, que no lleva de qué clase es. */
+export const conjuroDe = (p: Personaje | undefined, h: { nombre: string; id?: string }) => p?.habilidades?.find((x) => x.conjuro && x.nombre === h.nombre && (!h.id || x.id === h.id));
 
 /**
  * Tira una tirada de un rasgo como ese personaje y la anota en el registro. Un ataque deja en su mensaje el
@@ -60,7 +63,7 @@ export function useTirarRasgo() {
   const avisar = useAvisar();
   return (p: Personaje | undefined, h: Pick<TarjetaHabilidad, 'nombre' | 'mecanica' | 'tiradas' | 'tirada' | 'efectoTirada' | 'salvacion' | 'iconoUrl' | 'efectosAtaque'>, t: TiradaHab, criatura?: Pick<Instancia, 'id' | 'nombre'>) => {
     if (criatura && rol?.tipo !== 'dm') return;
-    const bonos = bonosDe(estado, p);
+    const bonos = bonosDe(estado, p, conjuroDe(p, h));
     const prep = prepararTiradaHab(h, t, bonos);
     if (!prep) { avisar(`${h.nombre}: la tirada «${t.formula}» no se entiende`, true); return; }
     const tirada = crearTirada({ quien: criatura?.id ?? p?.id ?? QUIEN_DM, nombre: criatura?.nombre ?? (p ? primerNombre(p.nombre) : 'DM'), estilo: estiloDe(p), ...prep });
@@ -96,8 +99,9 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
   const avisar = useAvisar();
   const chat = useChat();
   const nivelPj = nivelTotal(p);
+  const suyos = (h: HabilidadPj) => (h.conjuro ? bonosDe(estado, p, h) : bonos);
   const enviar = (h: HabilidadPj) => {
-    const habilidad = tarjetaDe(h, bonos);
+    const habilidad = tarjetaDe(h, suyos(h));
     const autor = primerNombre(p.nombre);
     if (chat.para) {
       if (sync.codigo && !sync.enTablas) {
@@ -137,7 +141,7 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
       tiradas: tiradasDe(h).map((t) => ({ ...t, formula: formulaLanzada(h, t, o.nivel, nivelPj) })),
       coste: [h.coste, o.nivel && o.nivel !== h.conjuro?.nivel ? `lanzado a nivel ${o.nivel}` : '', o.pacto ? 'magia del pacto' : '', o.ritual ? 'como ritual' : '', o.gratis || o.dote === 'ritual' || o.dote === 'psionica' ? 'sin espacio' : '', o.dote === 'marca' ? 'espacio de su marca' : ''].filter(Boolean).join(' · '),
     };
-    escribir({ tipo: 'habilidad', habilidad: tarjetaDe(conNivel, bonos), autor: primerNombre(p.nombre), quien: p.id });
+    escribir({ tipo: 'habilidad', habilidad: tarjetaDe(conNivel, suyos(h)), autor: primerNombre(p.nombre), quien: p.id });
     chat.ensenar();
     avisar(o.nivel && !o.ritual && !o.innato && !o.gratis && !o.dote ? `${h.nombre}: gastado un espacio ${o.pacto ? 'de pacto' : `de nivel ${o.nivel}`}` : `${h.nombre}: lanzado`);
   };

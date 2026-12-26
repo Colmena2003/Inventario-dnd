@@ -14,6 +14,7 @@ import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, MOVIMIENTOS } from './catalogo
 import { textosCompetencias } from './competenciasEquipo';
 import type { EntradaClase, EntradaCompendio } from './compendio';
 import { condicionDe, defCondicion, nivelAgotamiento, reglaDe, textoAgotamiento } from './condiciones';
+import { lanzaCon, modDeClase } from './carDeClase';
 import { espaciosDe, esConjuro, nivelDeConjuro, preparadosMax } from './conjuros';
 import { conjurosDeObjetos, espaciosDeObjetos } from './conjurosObjeto';
 import { puedeVerContenido } from './contenedores';
@@ -30,7 +31,7 @@ import { habilidadesDeObjetos, lineasUso, usosHabilidad } from './habilidadesObj
 import { usa } from './herramientas';
 import { ataqueDeObjeto, hoja, type AtaqueArma, type Hoja } from './hoja';
 import { idiomasDe } from './idiomas';
-import { textoComponentes } from './lanzamiento';
+import { bonosDeHoja, textoComponentes } from './lanzamiento';
 import { cuantas, texto as textoMonedas } from './monedas';
 import { maxSintonizados } from './pasivasNivel';
 import { mediaGolpe, numerosDe, poderGrupo } from './poderGrupo';
@@ -230,7 +231,7 @@ function lineaConjuro(x: HabilidadPj, h: Hoja, nivel: number, prepara: boolean, 
     prepara && nivelDeConjuro(x) > 0 && !c?.innato && (x.preparado ? 'PREPARADO' : 'sin preparar'),
     c?.escuela, x.coste, conc && 'concentración', c?.ritual && 'ritual', c?.alcance && `alcance ${textoEnPies(c.alcance)}`, comp, duracion && `duración: ${duracion}`,
     c?.innato && !x.usosMax && !precioDe(x) && 'a voluntad', usosDe(x), x.usosGratis && 'esos usos no gastan espacio', x.fuente && `lo da: ${x.fuente.nombre}`,
-    ...numerosDe(x, h, nivel), ...efectosDe(x, h.conjuros?.cd.total),
+    ...numerosDe(x, h, nivel), ...efectosDe(x, c ? bonosDeHoja(h, x).cd : h.conjuros?.cd.total),
   ]);
   return `- ${x.nombre}${datos ? `: ${datos}` : ''}${propio ? `\n  ${propio.replace(/\n+/g, '\n  ')}` : ''}`;
 }
@@ -239,12 +240,12 @@ function textoConjuros(e: Estado, p: Personaje, h: Hoja, textos: IndiceTextos): 
   const conjuros = [...(p.habilidades ?? []).filter(esConjuro), ...conjurosDeObjetos(e, p), ...habilidadesDeObjetos(e, p).filter((x) => x.conjuro)];
   const { niveles, pacto } = espaciosDe(p, espaciosDeObjetos(e, p), h.edicion);
   if (!conjuros.length && !niveles.length && !pacto) return '';
-  const limite = preparadosMax(p, h.edicion, h.conjuros ? h.mod[h.conjuros.car] : 0);
+  const limite = preparadosMax(p, h.edicion, modDeClase(h));
   const nivel = nivelTotal(p);
   const porNivel = [...new Set(conjuros.map(nivelDeConjuro))].sort((a, b) => a - b);
   return seccion('Conjuros', bloques([
     lista([
-      h.conjuros ? `Lanza con ${ABREV_CAR[h.conjuros.car]}: CD ${h.conjuros.cd.total}, ataque de conjuro ${conSigno(h.conjuros.ataque.total)}` : '',
+      ...lanzaCon(h).map((x, _, l) => `Lanza ${l.length > 1 ? `los de ${x.clases.join(' y ')} ` : ''}con ${ABREV_CAR[x.car]}: CD ${x.cd.total}, ataque de conjuro ${conSigno(x.ataque.total)}`),
       niveles.length ? `Espacios que le quedan: ${niveles.map((s) => `nivel ${s.nivel}: ${s.max - s.usados} de ${s.max}`).join(', ')}` : '',
       pacto ? `Magia del pacto: ${pacto.max - pacto.usados} de ${pacto.max} espacios de nivel ${pacto.nivel} (vuelven con un descanso corto)` : '',
       limite != null ? `Puede preparar ${cuantos(limite, 'conjuro', 'conjuros')}` : '',

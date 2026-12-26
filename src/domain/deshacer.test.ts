@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { sincronizarBiblioteca } from './biblioteca';
-import { DESHACIBLES, huella, invertir, nombreDeshacer, YA_CAMBIADO, type CambioDeshacer } from './deshacer';
+import { DESHACIBLES, huella, invertir, motivoCambiado, nombreDeshacer, YA_CAMBIADO, type CambioDeshacer } from './deshacer';
 import { migrar } from './objetos';
 import type { EntradaRegistro, Estado } from './tipos';
 
@@ -97,5 +97,40 @@ describe('deshacer y rehacer lo propio (A5.5)', () => {
     const e1 = hacer(e0, { tipo: 'mover-objeto', objetoId: o.id, destino: { propietario: { tipo: 'personaje', id: pj2.id } } });
     const a = accion({ tipo: 'deshacer', cambios: huella(e0, e1), entrada: nota() }, dm);
     expect(lo(aplicarAccion(e1, JSON.parse(JSON.stringify(a))))).toEqual(lo(aplicarAccion(e1, a)));
+  });
+});
+
+describe('deshacer cuando otro ha seguido jugando', () => {
+  const yelmo = (id: string, mas = {}) => ({ ...objetoDe(e0, pj1.id), id, nombre: id, cantidad: 1, tipo: undefined, propiedades: [], equipadoEn: null, sintonizado: false, posicion: undefined, ranuras: undefined, propietario: { tipo: 'personaje', id: pj1.id }, ...mas }) as Estado['objetos'][number];
+  const con = (...l: Estado['objetos']): Estado => ({ ...e0, objetos: [...e0.objetos.filter((o) => o.propietario.tipo !== 'personaje' || o.propietario.id !== pj1.id), ...l] });
+
+  it('no pone dos cosas en la misma ranura', () => {
+    const en = { ranura: 'cabeza' as const, indice: 0 }, a = con(yelmo('viejo', { equipadoEn: en }), yelmo('nuevo'));
+    const b = { ...a, objetos: a.objetos.map((o) => (o.id === 'viejo' ? { ...o, equipadoEn: null } : o)) }, h = huella(a, b);
+    const c = { ...b, objetos: b.objetos.map((o) => (o.id === 'nuevo' ? { ...o, equipadoEn: en } : o)) };
+    expect(motivoCambiado(b, h)).toBeNull();
+    expect(motivoCambiado(c, h)).toBe('Ahora lleva nuevo en ese sitio: quítaselo antes de deshacer');
+  });
+
+  it('ni un arma a dos manos con algo en la otra', () => {
+    const mano = (indice: number) => ({ ranura: 'cuerpoACuerpo' as const, indice }), a = con(yelmo('mandoble', { propiedades: ['dosManos'], equipadoEn: mano(0) }), yelmo('escudo'));
+    const b = { ...a, objetos: a.objetos.map((o) => (o.id === 'mandoble' ? { ...o, equipadoEn: null } : o)) }, h = huella(a, b);
+    expect(motivoCambiado({ ...b, objetos: b.objetos.map((o) => (o.id === 'escudo' ? { ...o, equipadoEn: mano(1) } : o)) }, h)).toMatch(/^Ahora lleva escudo/);
+  });
+
+  it('ni pasa del máximo de sintonías', () => {
+    const s = { requiereSintonizacion: true, sintonizado: true }, a = con(yelmo('a', s), yelmo('b', s), yelmo('c', s), yelmo('d', { ...s, sintonizado: false }));
+    const poner = (e: Estado, id: string, sintonizado: boolean) => ({ ...e, objetos: e.objetos.map((o) => (o.id === id ? { ...o, sintonizado } : o)) });
+    const b = poner(a, 'a', false), h = huella(a, b);
+    expect(motivoCambiado(b, h)).toBeNull();
+    expect(motivoCambiado(poner(b, 'd', true), h)).toMatch(/máximo de objetos/);
+  });
+
+  it('ni quita el tablero de investigación en el que otro ya ha puesto algo', () => {
+    const a = hacer(e0, { tipo: 'crear-tablero-inv', tableroId: 't', nombre: 'Caso', color: 'rojo' }), h = huella(e0, a);
+    expect(motivoCambiado(a, h)).toBeNull();
+    const b = hacer(a, { tipo: 'poner-zona-inv', zonaId: 'z', tableroId: 't', x: 0, y: 0, ancho: 300, alto: 300, nombre: 'Puerto', color: 'azul' });
+    expect(motivoCambiado(b, h)).toMatch(/puesto encima/);
+    expect(() => deshacer(b, h)).toThrow(/puesto encima/);
   });
 });
