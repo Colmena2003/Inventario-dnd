@@ -14,7 +14,7 @@ export function EtiquetaRareza({ rareza, mini }: { rareza?: Rareza; mini?: boole
   if (!rareza) return null;
   return (
     <span className={`ti-rareza ${CLASE_RAREZA[rareza]} ${mini ? 'mini' : ''}`} title={mini ? rareza : undefined}>
-      <GemaRareza rareza={rareza} size={mini ? 9 : 12} texto />
+      <GemaRareza rareza={rareza} size={mini ? 8 : 12} texto />
     </span>
   );
 }

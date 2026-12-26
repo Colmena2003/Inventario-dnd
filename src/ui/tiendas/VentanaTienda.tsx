@@ -3,7 +3,7 @@
 // pierde la búsqueda, la cesta, la pestaña ni lo desplazado. El trueque se monta la primera vez que se entra en él:
 // al montarse, el jugador empieza su trueque (Trueque.tsx), y eso no debe pasar solo por mirar el escaparate.
 // La usan la pestaña de tiendas del cofre (Tiendas.tsx) y la tienda encima del tablero (mesa/TiendaEnMesa.tsx).
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { trastiendaDe, type Tienda } from '../../domain/tiendas';
 import { useCofre } from '../../store/cofre';
 import { Capa } from '../Capa';
@@ -32,18 +32,37 @@ export function VentanaTienda({ t, en, onEn, onEditar, onCerrar }: { t: Tienda; 
         {t.fondoUrl && <FondoTienda key={t.fondoUrl} url={t.fondoUrl} />}
         <Esquinas />
         {(vistas.escaparate || en === 'escaparate') && (
-          <div className="esc-cara-ventana" hidden={en !== 'escaparate'}>
+          <Cara visible={en === 'escaparate'}>
             <Escaparate t={t} onEditar={onEditar} onCerrar={onCerrar} onTrueque={() => onEn('trueque')} />
-          </div>
+          </Cara>
         )}
         {(vistas.trueque || en === 'trueque') && (
-          <div className="esc-cara-ventana" hidden={en !== 'trueque'}>
+          <Cara visible={en === 'trueque'}>
             <Trueque t={t} onVolver={() => onEn('escaparate')} onCerrar={onCerrar} />
-          </div>
+          </Cara>
         )}
       </section>
     </Capa>
   );
+}
+
+/** Una cara de la tienda: escondida sigue montada. El navegador olvida lo desplazado de lo que se esconde, así que se
+ *  apunta al desplazarse y se repone al volver a verla. */
+function Cara({ visible, children }: { visible: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const pos = useRef(new Map<Element, number>());
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const apuntar = (e: Event) => { if (e.target instanceof Element) pos.current.set(e.target, e.target.scrollTop); };
+    el.addEventListener('scroll', apuntar, true);
+    return () => el.removeEventListener('scroll', apuntar, true);
+  }, []);
+  useLayoutEffect(() => {
+    if (!visible) return;
+    for (const [el, y] of pos.current) { if (el.isConnected) el.scrollTop = y; else pos.current.delete(el); }
+  }, [visible]);
+  return <div ref={ref} className="esc-cara-ventana" hidden={!visible}>{children}</div>;
 }
 
 /** La imagen de fondo que pone el Máster, a toda la ventana y con una capa de pergamino oscuro encima para que todo se
