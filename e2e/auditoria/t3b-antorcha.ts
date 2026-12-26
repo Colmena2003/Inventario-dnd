@@ -1,0 +1,14 @@
+import { lanzar, cerrarActor, captura } from './arnes';
+import { abrirEnMesa } from './t-comun';
+const b = await lanzar();
+const a = await abrirEnMesa(b, [process.argv[2] ?? 'Cenicienta']);
+const p = Object.values(a)[0].page;
+await p.locator(`.mf:not(.fantasma)[aria-label^="${process.argv[2] ?? 'Cenicienta'}"]`).click();
+await p.locator('.mf-luzbtn').first().click();
+await p.getByRole('menuitem').filter({ hasText: /Torch|Lamp|Lantern/ }).first().click();
+await p.waitForTimeout(300);
+await captura(p, 't3b-antorcha');
+console.log('avisos:', (await p.locator('[role=status], [role=alert], .aviso, .avisos').allInnerTexts()).join(' | '));
+console.log('luz:', await p.locator('.mf-luzbtn').first().getAttribute('aria-label'));
+for (const x of Object.values(a)) await cerrarActor(x);
+await b.close();

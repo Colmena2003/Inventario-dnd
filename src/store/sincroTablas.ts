@@ -227,13 +227,16 @@ export class SalaTablas implements SalaAbierta {
             continue;
           }
           // El servidor no la deja (permiso, datos que no valen): se quita y se dice por qué. Pero el servidor mira el
-          // permiso con la fila ya cambiada por quien se adelantó (dos «Me lo quedo» a la vez): se baja lo nuevo y, si
-          // la acción ya no vale, se dice el motivo de la regla en vez de un «pídeselo» que no viene a cuento
+          // permiso con la fila ya cambiada por quien se adelantó (dos «Me lo quedo» o dos iniciativas a la vez): se baja
+          // lo nuevo; si la acción ya no vale, se dice el motivo de la regla en vez de un «pídeselo» que no viene a
+          // cuento, y si sigue valiendo y había cambios, se repite encima (el reductor y el servidor la vuelven a mirar)
           const motivoServidor = motivoAccionRechazada(error);
+          const antes = this.version;
           if (await this.descargar()) {
             try { aplicarAccion(this.base, a); } catch (err) {
               if (err instanceof ErrorAccion) { this.quitarPrimera(err.permiso ? err.message : `Alguien se te ha adelantado: ${err.message}`); continue; }
             }
+            if (error.code === '42501' && this.version > antes) continue;
           }
           this.quitarPrimera(motivoServidor);
           continue;

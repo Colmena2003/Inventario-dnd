@@ -1,0 +1,11 @@
+import { lanzar, cerrarActor } from './arnes';
+import { abrirEnMesa, fotos, errores } from './t-comun';
+const quien = (process.argv[2] ?? 'dm,Blancanieves').split(',');
+const b = await lanzar();
+const a = await abrirEnMesa(b, quien);
+await a[quien[0]].page.waitForTimeout(2000);
+await fotos(a, process.argv[3] ?? 't0');
+for (const [n, x] of Object.entries(a)) console.log(n, (await x.page.locator('.mesa-riel').innerText().catch(() => '-')).replace(/\n/g, ' | ').slice(0, 400));
+await errores(a);
+for (const x of Object.values(a)) await cerrarActor(x);
+await b.close();
