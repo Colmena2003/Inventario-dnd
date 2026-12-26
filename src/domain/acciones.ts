@@ -36,14 +36,14 @@ import { deIdHabilidadObjeto } from './habilidadesObjeto';
 import { aplicarUsoEntero, usarPoderObjeto } from './poderesObjeto';
 import { cancelarPeticion, pedirObjeto, resolverPeticion } from './peticiones';
 import { sumarCombate, sumarTirada, sumarUso } from './records';
-import { motivoSinPermiso, type Rol } from './roles';
+import { motivoCrearDeLaNada, motivoSinPermiso, SOLO_DM_CREAR, type Rol } from './roles';
 import { anotar, vaciarRegistro } from './registro';
 import { cambiarCantidad, conCambiosObjeto, crearObjeto, editarObjeto, eliminarObjeto, validarObjeto } from './objetos';
 import { cambiarPv, eliminarPersonaje, guardarPersonaje, validarPersonaje } from './personajes';
 import {
   alternarSintonia, atrapado, cambiarSaciedad, comer, conIdsDe, moverObjeto, nuevoId, motivoMaldito, ordenarInventario, type Destino, type OrdenInventario,
 } from './reglas';
-import { aplicarMonedas, cambiarMonedasCampana, type Bolsa, type Cambio, type ClaveMoneda } from './monedas';
+import { aplicarMonedas, cambiarMonedasCampana, creaMonedas, type Bolsa, type Cambio, type ClaveMoneda } from './monedas';
 import { acabarAl, aplicarEfecto, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
 import { colorAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
 import { moverAreaPisando } from './pisadas';
@@ -346,6 +346,8 @@ const SOLO_DM: Partial<Record<TipoAccion, string>> = {
   'marcar-por-turno': 'Las criaturas las lleva el DM',
   'anunciar-conjuro': 'Las criaturas las lleva el DM',
   'identificar-objeto': 'Solo el DM identifica los objetos',
+  // D1: lo que no sale de ningún sitio lo crea el Máster (roles.ts)
+  'recuperar-ficha': SOLO_DM_CREAR,
 };
 
 const objeto = (e: Estado, id: string) => e.objetos.find((o) => o.id === id);
@@ -420,6 +422,8 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return p ? pj(p.dueno) : null;
     }
     case 'monedas': {
+      // Añadir monedas que no salen de ningún sitio, solo el Máster (D1)
+      if (rol.tipo !== 'dm' && creaMonedas(a.cambios)) return motivoCrearDeLaNada(rol);
       // Se puede dar a cualquiera y sacar del tesoro común, pero no sacar monedas de otro personaje (de ninguna bolsa)
       for (const c of a.cambios) {
         if (c.bolsa === 'tesoro' || !Object.values(c.delta).some((n) => n < 0)) continue;
