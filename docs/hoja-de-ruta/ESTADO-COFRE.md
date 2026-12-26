@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2026-12-27 · Ronda 82: toda la carpeta e2e y tiendas con servicios
+
+- `e2e/` entera pasada sobre `main` (51 pruebas). Tres de `mesa-fichas` estaban anticuadas, no la web: las criaturas llegan al mapa con el nombre
+  escondido, el cajón sigue abierto al volver de una pantalla del Máster y el motivo de una tirada suelta ya no lleva «otra» delante.
+- Escaparate: con cuatro servicios o más van en columnas; en una sola, los objetos a la venta quedaban fuera de la vista.
+- Mirado sin fallos: fichas de nivel 20 con 70 conjuros, la Mesa con 30 escenas y 50 criaturas (escritorio y tableta), partidas guardadas a las que les
+  falta un campo, y lo que tarda cada pantalla con 450 objetos.
+- Sin hacer: `primerNombre` llama «Doña» a «Doña Escolástica». Las bolsas privadas guardan ese nombre, así que cambiarlo pide una migración.
+
 ### 2026-12-27 · Ronda 81: grupos grandes y nombres largos
 
 - Mirado el Cofre con ocho personajes, nombres de 40 letras, 140 objetos de más y monedas de seis cifras. Estadísticas: con siete o más, `main` lleva
