@@ -3,7 +3,10 @@
 // fallo para siempre: había que recargar la página aunque ya hubiera internet.
 
 import { lazy, useCallback, useEffect, useState, type ComponentType } from 'react';
-import { Confirmar } from './Confirmar';
+
+// Confirmar trae a módulos que llaman a `ventanaDiferida` al cargarse: con un import normal sería un ciclo y la web se quedaba en
+// blanco. Ya está bajado (las preguntas de App lo usan), así que esto no pide nada por la red.
+const Confirmar = lazy(() => import('./Confirmar').then((m) => ({ default: m.Confirmar })));
 
 /** `lazy` que, si no puede bajar el componente, enseña `Aviso` y lo vuelve a pedir al volver la conexión. */
 function diferida<P extends object>(traer: () => Promise<ComponentType<P>>, Aviso: ComponentType<P>) {
@@ -23,9 +26,6 @@ function diferida<P extends object>(traer: () => Promise<ComponentType<P>>, Avis
 
 const recargar = () => window.location.reload();
 const CONSEJO = 'Comprueba la conexión: se abrirá al volver. Si no, recarga la página.';
-
-// Las dos de abajo se llaman al cargar cada módulo, y Confirmar acaba trayendo a algunos de ellos: tienen que ser `function`
-// (ya existen antes de que este archivo se ejecute). Con `const`, la web entera se quedaba en blanco.
 
 /** Una pantalla entera. `titulo`: con su artículo, para el aviso («las tiendas»). */
 export function pantallaDiferida<P extends object>(titulo: string, traer: () => Promise<ComponentType<P>>) {

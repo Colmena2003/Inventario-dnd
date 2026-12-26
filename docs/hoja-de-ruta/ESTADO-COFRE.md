@@ -51,8 +51,7 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 - **2026-12-26 · Repaso general, ronda 87.** Lo que quedaba de la 86: el creador, subir de nivel, el homebrew y las demás ventanas que se
   bajan al abrirlas (15 sitios) tumbaban la página entera si se abrían por primera vez sin conexión. Ahora van con `ventanaDiferida`
   (`ui/pantallaDiferida.tsx`): avisa, se puede cerrar y se abre sola al volver. El chat se baja por adelantado. Ojo: `pantallaDiferida.tsx`
-  está en un ciclo de imports con `Confirmar`; sus dos funciones tienen que ser `function` y eso solo lo cazan las pruebas de navegador
-  (`e2e/sin-carga`), ni Vitest ni el build. Sin SQL.
+  no puede importar `Confirmar` de forma normal (ciclo: la web en blanco), por eso lo pide con `import()`. Sin SQL.
 
 - **2026-12-26 · Repaso general, ronda 86.** Cortes de conexión con Máster y jugador a la vez (Supabase local, tres parejas): lo cambiado
   no se pierde ni se duplica. Fallo encontrado: una pantalla abierta por primera vez sin conexión se quedaba en «No se pudo abrir»
