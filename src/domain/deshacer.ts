@@ -20,6 +20,8 @@ import { DESHACIBLES_BIBLIOTECA } from './tiposBiblioteca';
 import { DESHACIBLES_COFRES } from './tiposCofres';
 import { DESHACIBLES_INVESTIGACION } from './tiposInvestigacion';
 import { motivoDocumento } from './diario';
+import { maxSintonizados } from './pasivasNivel';
+import { aDosManos, esPar, sintonizadosDe } from './reglas';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
 import type { Documento, Estado, Objeto } from './tipos';
@@ -174,6 +176,46 @@ function escribirFila(e: Estado, t: NombreTabla, id: string, d: Record<string, u
 
 export const YA_CAMBIADO = 'Alguien lo ha cambiado después: ya no se puede deshacer';
 
+/**
+ * Lo que vuelve a su sitio puede encontrárselo ocupado aunque nadie haya tocado ese objeto: otra espada en la mano, otros tres
+ * objetos en sintonía. No se lo quita a nadie: se dice y se deshace cuando haya sitio. (En la rejilla no hace falta: va a otro hueco.)
+ */
+function motivoSinSitio(e: Estado, cambios: CambioDeshacer[]): string | null {
+  const vuelven = cambios.filter((c) => c.t === 'objetos' && c.antes && (c.antes.equipadoEn || c.antes.sintonizado));
+  if (!vuelven.length) return null;
+  const r = restaurar(e, cambios);
+  for (const c of vuelven) {
+    const o = r.objetos.find((x) => x.id === c.fila);
+    if (o?.propietario.tipo !== 'personaje') continue;
+    const de = o.propietario.id, en = o.equipadoEn;
+    if (en && c.antes!.equipadoEn) {
+      const enSitio = (i: number) => r.objetos.find((x) => x.id !== o.id && x.propietario.tipo === 'personaje' && x.propietario.id === de && x.equipadoEn?.ranura === en.ranura && x.equipadoEn.indice === i);
+      const principal = en.indice === 1 ? enSitio(0) : undefined;
+      const otro = enSitio(en.indice) ?? (esPar(en.ranura) && en.indice === 0 && aDosManos(o) ? enSitio(1) : principal && esPar(en.ranura) && aDosManos(principal) ? principal : undefined);
+      if (otro) return `Ahora lleva ${otro.nombre} en ese sitio: quítaselo antes de deshacer`;
+    }
+    const n = sintonizadosDe(r, de).length;
+    if (c.antes!.sintonizado && n > maxSintonizados(r, de) && n > sintonizadosDe(e, de).length) return 'Ya está en sintonía con el máximo de objetos: rompe una antes de deshacer';
+  }
+  return null;
+}
+
+/** Lo que está puesto sobre algo que ya no existe: marcas sin su mapa, piezas y cordeles sin su tablero o sin su otra pieza, fichas sin su escena. */
+function colgados(e: Estado): number {
+  const ids = (l: readonly { id: string }[] | undefined) => new Set((l ?? []).map((x) => x.id));
+  const atlas = ids(e.atlas), mesa = ids(e.investigacion), escenas = ids(e.escenas);
+  return (e.atlas ?? []).filter((x) => x.clase === 'marca' && !atlas.has(x.mapaId)).length
+    + (e.investigacion ?? []).filter((x) => x.clase !== 'tablero' && (!mesa.has(x.tableroId) || (x.clase === 'cordel' && !(mesa.has(x.desde) && mesa.has(x.hasta))))).length
+    + (e.fichas ?? []).filter((x) => !escenas.has(x.escenaId)).length;
+}
+
+/** Quitar un mapa, un tablero o una pieza en la que alguien ha puesto algo después lo dejaría colgando; y volver a poner una marca cuyo mapa ya no está, también. */
+function motivoColgado(e: Estado, cambios: CambioDeshacer[]): string | null {
+  if (!cambios.some((c) => (!c.antes || !c.despues || c.campos.some((k) => k === 'desde' || k === 'hasta')) && ['atlas', 'investigacion', 'escenas', 'fichas'].includes(c.t))) return null;
+  if (colgados(restaurar(e, cambios)) <= colgados(e)) return null;
+  return cambios.some((c) => !c.antes) ? 'Hay algo puesto encima desde entonces: quítalo antes de deshacer' : 'El sitio donde estaba ya no existe: no se puede deshacer';
+}
+
 /** Por qué ya no se puede deshacer (null si todo sigue como lo dejó la acción). */
 export function motivoCambiado(e: Estado, cambios: CambioDeshacer[]): string | null {
   for (const c of cambios) {
@@ -182,7 +224,7 @@ export function motivoCambiado(e: Estado, cambios: CambioDeshacer[]): string | n
     if (!ahora) return YA_CAMBIADO;
     for (const k of c.campos) if (!igual(ahora[k], c.despues[k])) return YA_CAMBIADO;
   }
-  return null;
+  return motivoSinSitio(e, cambios) ?? motivoColgado(e, cambios);
 }
 
 /**
