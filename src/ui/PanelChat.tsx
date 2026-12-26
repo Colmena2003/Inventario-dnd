@@ -19,19 +19,19 @@ import { ventanaDiferida } from './pantallaDiferida';
 const CuerpoChat = lazy(() => import('./Chat').then((m) => ({ default: m.CuerpoChat })));
 const DialogoPedirTirada = ventanaDiferida('la petición de tiradas', () => import('./Pedidas').then((m) => m.DialogoPedirTirada));
 
-const CLAVE_ABIERTO = 'cofre:chat-abierto';
 const CLAVE_VISTO = 'cofre:chat-visto';
 const leer = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* solo esta sesión */ } };
 
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const [abierto, setAbierto] = useState(() => leer(CLAVE_ABIERTO) === '1');
+  // Al cargar la página empieza cerrado: abierto tapaba los botones de arriba de cada pantalla (decidido por la dueña,
+  // 2026-12-26). Ya no se recuerda entre recargas.
+  const [abierto, setAbierto] = useState(false);
   const [para, elegirDestino] = useState('');
   const [mapa, verMapa] = useState<SeleccionMapa | null>(null);
   const [pestana, setPestana] = useState<PestanaChat>('registro');
   const [personaje, setPersonaje] = useState<string | null>(null);
   const [foco, setFoco] = useState(0);
-  useEffect(() => guardar(CLAVE_ABIERTO, abierto ? '1' : '0'), [abierto]);
   const api = useMemo<ApiChat>(() => ({
     abierto, pestana, personaje, mapa, verMapa, para, elegirDestino,
     abrir: (p, pj) => { setAbierto(true); if (p) setPestana(p); if (pj) setPersonaje(pj); },
@@ -48,6 +48,7 @@ export function PanelChat() {
   const { estado, actor, rol, vaciarRegistro, sync } = useCofre();
   const { registroLocal } = useTiradas();
   const chat = useChat();
+  const pestanaBorde = useRef<HTMLButtonElement>(null);
   const avisar = useAvisar();
   const claveVisto = `${CLAVE_VISTO}:${sync.activa?.id ?? 'local'}`;
   const [visto, setVisto] = useState(() => Number(leer(claveVisto) ?? 0));
@@ -98,7 +99,7 @@ export function PanelChat() {
   return (
     <>
       <button
-        type="button" className={`chat-pestana ${chat.abierto ? 'on' : ''}`} onClick={chat.alternar}
+        ref={pestanaBorde} type="button" className={`chat-pestana ${chat.abierto ? 'on' : ''}`} onClick={chat.alternar}
         aria-expanded={chat.abierto} aria-label={chat.abierto ? 'Ocultar el registro de partida' : 'Abrir el registro de partida'} title="Registro de partida"
       >
         <Icono d={chat.abierto ? UI.flecha : DADOS.d20} size={16} />
@@ -106,7 +107,15 @@ export function PanelChat() {
         {nuevas > 0 && <b className="chat-nuevas">{nuevas > 99 ? '99+' : nuevas}</b>}
       </button>
       {chat.abierto && (
-        <aside className="panel chat" aria-label="Registro de partida">
+        <aside
+          className="panel chat" aria-label="Registro de partida"
+          // Escape lo cierra si el foco está dentro (también escribiendo), salvo con un menú suyo abierto, que se cierra antes
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || e.currentTarget.querySelector('[role="menu"]')) return;
+            chat.cerrar();
+            pestanaBorde.current?.focus();
+          }}
+        >
           <Esquinas />
           <header className="chat-cab">
             <div className="chat-pestanas" role="tablist">
