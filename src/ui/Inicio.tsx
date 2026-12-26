@@ -321,7 +321,7 @@ function Previa({ c, abriendo, onEntrar, onBorrar, onOlvidar }: { c: ResumenCamp
               <li key={pj.id}>
                 <Mini p={pj} grande />
                 <span className="camp-pj-txt">
-                  <b>{pj.nombre}</b>
+                  <b title={pj.nombre}>{pj.nombre}</b>
                   <small>{pj.raza} · {pj.clases.map((x) => `${x.clase} ${x.nivel}`).join(' / ')}</small>
                 </span>
                 <span className="camp-pj-nivel" title="Nivel">{nivelTotal(pj as Personaje)}</span>

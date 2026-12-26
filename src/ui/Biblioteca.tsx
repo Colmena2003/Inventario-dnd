@@ -493,7 +493,7 @@ function FilaFicha({ f, top, dm, elegida, quienes, carpetas, marcar, abrir, edit
           <EditorTexto inicial={f.nombre} guardar={(v) => (v.trim() && v.trim() !== f.nombre ? cambiar({ nombre: v }) : setEditando(null))} cancelar={() => setEditando(null)} />
         ) : (
           <button type="button" className="bib-nombre-celda" onClick={() => abrir(f)} onDoubleClick={dm ? (e) => { e.preventDefault(); setEditando('nombre'); } : undefined}
-            title={dm ? 'Clic: abrir la ficha · doble clic: cambiar el nombre' : 'Abrir la ficha'}>
+            title={`${f.nombre}\n${dm ? 'Clic: abrir la ficha · doble clic: cambiar el nombre' : 'Clic: abrir la ficha'}`}>
             {(f.ocultaPara || (dm && f.soloDm)) && <span className="bib-secreta" title={f.soloDm ? 'Secreta: la party no la ve' : 'Oculta'}><Icono d={UI.ojo} size={13} /></span>}
             <span>{f.nombre}</span>
             {f.requiereSintonizacion && <span className="bib-sint" title="Requiere sintonización">S</span>}
