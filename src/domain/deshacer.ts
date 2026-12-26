@@ -21,7 +21,7 @@ import { DESHACIBLES_COFRES } from './tiposCofres';
 import { DESHACIBLES_INVESTIGACION } from './tiposInvestigacion';
 import { motivoDocumento } from './diario';
 import { maxSintonizados } from './pasivasNivel';
-import { aDosManos, esPar, sintonizadosDe } from './reglas';
+import { esPar, ocupaLaOtraMano, sintonizadosDe } from './reglas';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
 import type { Documento, Estado, Objeto } from './tipos';
@@ -191,7 +191,8 @@ function motivoSinSitio(e: Estado, cambios: CambioDeshacer[]): string | null {
     if (en && c.antes!.equipadoEn) {
       const enSitio = (i: number) => r.objetos.find((x) => x.id !== o.id && x.propietario.tipo === 'personaje' && x.propietario.id === de && x.equipadoEn?.ranura === en.ranura && x.equipadoEn.indice === i);
       const principal = en.indice === 1 ? enSitio(0) : undefined;
-      const otro = enSitio(en.indice) ?? (esPar(en.ranura) && en.indice === 0 && aDosManos(o) ? enSitio(1) : principal && esPar(en.ranura) && aDosManos(principal) ? principal : undefined);
+      const segunda = esPar(en.ranura) && en.indice === 0 ? enSitio(1) : undefined;
+      const otro = enSitio(en.indice) ?? (segunda && ocupaLaOtraMano(o, segunda) ? segunda : principal && esPar(en.ranura) && ocupaLaOtraMano(principal, o) ? principal : undefined);
       if (otro) return `Ahora lleva ${otro.nombre} en ese sitio: quítaselo antes de deshacer`;
     }
     const n = sintonizadosDe(r, de).length;

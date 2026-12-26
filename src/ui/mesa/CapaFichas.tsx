@@ -34,7 +34,7 @@ import type { Ficha } from '../../domain/fichas';
 import { esperarTirada } from '../../dados/espera';
 import { IconoAccion } from '../IconoAccion';
 import { enCombate } from '../../domain/accionesComunes';
-import { actoresParaCombate } from '../../domain/combateMesa';
+import { actoresParaCombate, salenDelCombate } from '../../domain/combateMesa';
 import { QUIEN_DM } from '../../domain/dados';
 import { economiaDe } from '../../domain/economia';
 import {
@@ -382,10 +382,13 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   /** Quita las fichas del mapa; dice si se han quitado. */
   const quitar = useCallback((ids: string[]) => {
     if (!ids.length) return false;
+    // D-2: la criatura que se queda sin ficha sale también del combate; se dice, y Ctrl+Z lo devuelve todo
+    const salen = salenDelCombate(estado, ids).map((id) => actorDe(estado, id)?.nombre).filter(Boolean);
     const error = hacerMesa({ tipo: 'quitar-fichas', fichaIds: ids });
     if (!error) setSel(new Set());
+    if (!error && salen.length) avisar(`Fuera del combate: ${salen.join(', ')} (Ctrl+Z para deshacerlo)`);
     return !error;
-  }, [hacerMesa]);
+  }, [estado, hacerMesa, avisar]);
   /** Copias de las criaturas elegidas, donde se suelten (o cada una a su derecha). */
   const duplicar = useCallback((lista: { v: FichaVista; x: number; y: number }[]) => {
     const copias = lista.filter(({ v }) => !v.esPersonaje).map(({ v, x, y }) => ({ fichaId: v.ficha.id, copiaId: nuevoId('ficha'), ...meter(x, y, v) }));

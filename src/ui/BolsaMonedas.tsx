@@ -13,7 +13,7 @@ import {
 import { sitioDeActor } from '../domain/cosasMapa';
 import { escenaDe } from '../domain/escenas';
 import { fmtKg, monedasPesan, primerNombre, totalEnPo } from '../domain/reglas';
-import { motivoSinPermiso } from '../domain/roles';
+import { motivoCrearDeLaNada, motivoSinPermiso } from '../domain/roles';
 import type { Monedas } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -153,8 +153,10 @@ function VistaMonedas({ bolsa, puede, onVista, onArrastrar }: {
   const comun = bolsa === 'tesoro';
   const esDm = rol?.tipo === 'dm';
   const nombre = comun ? 'la bolsa común' : `la bolsa de ${primerNombre(estado.personajes.find((p) => p.id === (bolsa as { personajeId: string }).personajeId)?.nombre ?? '')}`;
-  // Añadir o quitar a mano: quien puede sacar de ella (el Máster en cualquiera; el jugador en la suya; la común, todos)
+  // Quitar a mano (gastar): quien puede sacar de ella (el Máster en cualquiera; el jugador en la suya; la común, todos).
+  // Añadir monedas que no salen de ningún sitio, solo el Máster (D1, roles.ts)
   const ajusta = puede;
+  const anade = puede && !motivoCrearDeLaNada(rol);
   const ajustar = (k: ClaveMoneda, n: number) => {
     const r = monedas([{ bolsa, delta: solo(k, n) }], `${n > 0 ? 'Añadió' : 'Quitó'} ${Math.abs(n)} ${k.toUpperCase()} ${n > 0 ? 'a' : 'de'} ${nombre}`);
     if (!r.ok) avisar(r.motivo, true);
@@ -169,7 +171,7 @@ function VistaMonedas({ bolsa, puede, onVista, onArrastrar }: {
             <span className="bmo-c">{fmtNum(m[k])}</span>
             {ajusta && <>
               <button type="button" className="mini" aria-label={`Quitar ${NOMBRE_MONEDA[k].toLowerCase()} (Mayús: 10)`} title="Quitar (Mayús: 10)" disabled={!m[k]} onClick={(e) => ajustar(k, -Math.min(m[k], e.shiftKey ? 10 : 1))}><Icono d={UI.menos} /></button>
-              <button type="button" className="mini" aria-label={`Añadir ${NOMBRE_MONEDA[k].toLowerCase()} (Mayús: 10)`} title="Añadir (Mayús: 10)" onClick={(e) => ajustar(k, e.shiftKey ? 10 : 1)}><Icono d={UI.mas} /></button>
+              {anade && <button type="button" className="mini" aria-label={`Añadir ${NOMBRE_MONEDA[k].toLowerCase()} (Mayús: 10)`} title="Añadir (Mayús: 10)" onClick={(e) => ajustar(k, e.shiftKey ? 10 : 1)}><Icono d={UI.mas} /></button>}
             </>}
           </div>
         ))}

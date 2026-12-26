@@ -368,7 +368,7 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   const vendido0 = (id: string) => x.vende.filter((z) => z.objetoId === id).reduce((s, z) => s + z.cantidad, 0);
   for (const v of x.vende) {
     const o = e.objetos.find((y) => y.id === v.objetoId);
-    if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) throw new ErrorAccion('Un objeto que vendes ya no es tuyo');
+    if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) throw new ErrorAccion(`${pj.nombre.split(' ')[0]} ya no lleva ${o?.nombre ?? 'un objeto que ofrecía'}: hay que quitarlo de la oferta`);
     if (o.cantidad < vendido0(o.id)) throw new ErrorAccion(`Ya no tienes tantos: ${o.nombre}`);
     if (atrapado(o)) throw new ErrorAccion(motivoMaldito(o));
     if (o.contenedor && e.objetos.some((y) => y.dentroDe === o.id)) throw new ErrorAccion(`Vacía ${o.nombre} antes de venderla`);

@@ -32,7 +32,7 @@ import { aplicarCaida, type PlanCaida } from './caida';
 import { esMapa } from './diario';
 import { anadirInstancias, camposNombreOculto, editarInstancia, prepararInstancias } from './encuentro';
 import {
-  aMedia, ficha, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, giroNormal, motivoPosicion,
+  aMedia, ficha, fichaALaVista, FICHAS_DE_GOLPE, FICHAS_POR_ESCENA, fichasDe, fichasDeEscena, motivoAltura, motivoMover, motivoTam, giroNormal, motivoPosicion,
   nombreFicha, type CambiosFichas, type Ficha, type MovimientoFicha, type NuevaFicha,
 } from './fichas';
 import { conTrazo, hayNiebla, motivoNiebla, motivoTrazo, nieblaEntera, type TrazoNiebla } from './niebla';
@@ -41,7 +41,8 @@ import type { Rol } from './roles';
 import { DESHACIBLES_MESA, TIPOS_MESA, type NombreAccionMesa } from './tiposMesa';
 import type { EntradaRegistro, Estado, Instancia, Objeto } from './tipos';
 import { accionComun, hacerAccionComun, type ExtraComun, type IdComun } from './accionesComunes';
-import { reordenarConRegla, SIN_ENCUENTRO } from './iniciativa';
+import { quitarDeIniciativa, reordenarConRegla, SIN_ENCUENTRO } from './iniciativa';
+import { salenDelCombate } from './combateMesa';
 import { anunciarAtaqueCriatura, aplicarAtaqueCriatura, encenderPasiva, reponerCriatura, resolverAtaqueCriatura, type PlanAtaqueCriatura } from './ataqueCriatura';
 import { usarResistenciaLegendaria } from './resistenciaLegendaria';
 import { ajustarEnRegistro, type AjusteEnRegistro } from './ajustesTirada';
@@ -319,6 +320,31 @@ const ponerFichas = (e: Estado, fichas: Ficha[]): Estado => {
   return fichas.length ? { ...sin, fichas } : sin;
 };
 
+/**
+ * D-2: las criaturas quitadas del mapa salen del combate con la misma pieza que retirarlas desde la cinta
+ * (`quitarDeIniciativa`: si era su turno, pasa al siguiente) y dejan de esperar a tirar. Queda dicho en el registro: lo que
+ * todos veían, para todos; lo escondido, solo para el Máster. Ctrl+Z lo devuelve todo con la ficha (es una sola acción).
+ * `antes`: el estado con las fichas aún puestas, para saber qué se veía.
+ */
+function sacarAlQuitar(antes: Estado, e: Estado, ids: string[], a: { fecha: number; id?: string; quien?: { actor: string } }): Estado {
+  let r = quitarDeIniciativa(e, ids, a.fecha);
+  const enc = r.encuentro;
+  if (enc?.esperando) {
+    const esperando = enc.esperando.filter((id) => !ids.includes(id));
+    const { esperando: _fuera, ...resto } = enc;
+    r = { ...r, encuentro: esperando.length ? { ...resto, esperando } : resto };
+  }
+  const seVeia = (id: string) => fichasDe(antes).some((f) => f.actorId === id && fichaALaVista(antes, f));
+  const nombres = (xs: string[]) => xs.map((id) => actorDe(antes, id)?.nombre ?? 'Una criatura').join(', ');
+  const autor = a.quien?.actor || 'DM';
+  const base = a.id ?? String(a.fecha);
+  const vistas = ids.filter(seVeia), escondidas = ids.filter((id) => !seVeia(id));
+  const nota = (xs: string[]) => `saca del combate a ${nombres(xs)} al quitar ${xs.length === 1 ? 'su ficha' : 'sus fichas'} del mapa`;
+  if (vistas.length) r = anotar(r, { id: `${base}:fuera-combate`, fecha: a.fecha, autor, quien: 'dm', tipo: 'mensaje', emote: true, texto: nota(vistas) });
+  if (escondidas.length) r = anotar(r, { id: `${base}:fuera-combate-dm`, fecha: a.fecha, autor, quien: 'dm', tipo: 'mensaje', emote: true, para: 'dm', texto: nota(escondidas) });
+  return r;
+}
+
 function comprobarPosicion(x: number, y: number) {
   const m = motivoPosicion(x, y);
   if (m) throw new ErrorAccion(m);
@@ -380,7 +406,7 @@ function vaciarMapa(e: Estado, escenaId: string, seVeia: boolean): Estado {
 }
 
 /** Aplica la acción del tablero al estado. Lanza ErrorAccion si ya no vale. */
-export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }): Estado {
+export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number; id?: string; quien?: { actor: string } }): Estado {
   const lista = escenasDe(e);
   // Los encuentros preparados van detrás, en la misma lista: cambiar las escenas no los toca, ni al revés
   const poner = (soloEscenas: Escena[], encuentros: Escena[] = preparadosDe(e)): Estado => {
@@ -592,7 +618,10 @@ export function reducirMesa(e: Estado, a: CuerpoAccionMesa & { fecha: number }):
       comprobarCuantas(a.fichaIds.length);
       for (const id of a.fichaIds) fichaQueExiste(e, id);
       const fuera = new Set(a.fichaIds);
-      return ponerFichas(e, fichasDe(e).filter((f) => !fuera.has(f.id)));
+      const sinFichas = ponerFichas(e, fichasDe(e).filter((f) => !fuera.has(f.id)));
+      // D-2: la criatura que se queda sin ficha en ningún mapa sale también del combate (si era su turno, pasa al siguiente)
+      const salen = salenDelCombate(e, a.fichaIds);
+      return salen.length ? sacarAlQuitar(e, sinFichas, salen, a) : sinFichas;
     }
     case 'duplicar-fichas': {
       comprobarCuantas(a.copias.length);

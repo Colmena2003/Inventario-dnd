@@ -649,7 +649,7 @@ export class LienzoTablero {
     }
     const rt = RenderTexture.create({ width: Math.max(1, Math.ceil((v.ancho + 2 * m) * k)), height: Math.max(1, Math.ceil((v.alto + 2 * m) * k)), antialias: true });
     this.app.renderer.render({ container: dentro, target: rt, clear: true });
-    dentro.destroy({ children: true });
+    dentro.destroy({ children: true, context: true }); // sin context, cada Graphics hijo deja su geometría en la GPU (fuga al repintar)
     const final = opaca ? this.difuminar(rt, 3) : rt;
     this.texturaNiebla = final;
     const s = new Sprite(final);
@@ -722,7 +722,7 @@ export class LienzoTablero {
       dibujar(dentro);
       const rt = RenderTexture.create({ width: ancho, height: alto, antialias: true });
       this.app.renderer.render({ container: dentro, target: rt, clear: true });
-      dentro.destroy({ children: true });
+      dentro.destroy({ children: true, context: true }); // sin context, cada Graphics hijo deja su geometría en la GPU (fuga al repintar)
       const fuerza = o.difuminar ?? (d.opaca ? 3 : 0);
       const final = fuerza ? this.difuminar(rt, fuerza) : rt;
       const s = new Sprite(final);

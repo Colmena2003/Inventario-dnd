@@ -212,8 +212,9 @@ export class SalaTablas implements SalaAbierta {
         try {
           nuevo = aplicarAccion(this.base, a);
         } catch (err) {
-          // Ya no vale: otro jugador cambió lo que tocaba, o quien la hizo ya no tiene permiso
-          this.quitarPrimera(err instanceof ErrorAccion && err.permiso ? err.message : true);
+          // Ya no vale: otro jugador cambió lo que tocaba, o quien la hizo ya no tiene permiso. Se dice el motivo de la
+          // regla («No quedan tantos: Potion of Healing»), que explica más que el aviso genérico (auditoría 2026-12-26)
+          this.quitarPrimera(err instanceof ErrorAccion ? (err.permiso ? err.message : `Alguien se te ha adelantado: ${err.message}`) : true);
           continue;
         }
         const cambios = diferencias(this.filas, repartir(nuevo), { borrarHistoriales: a.tipo === 'vaciar-registro' });
@@ -225,8 +226,19 @@ export class SalaTablas implements SalaAbierta {
             await esperar(3000);
             continue;
           }
-          // El servidor no la deja (permiso, datos que no valen): se quita y se dice por qué
-          this.quitarPrimera(motivoAccionRechazada(error));
+          // El servidor no la deja (permiso, datos que no valen): se quita y se dice por qué. Pero el servidor mira el
+          // permiso con la fila ya cambiada por quien se adelantó (dos «Me lo quedo» o dos iniciativas a la vez): se baja
+          // lo nuevo; si la acción ya no vale, se dice el motivo de la regla en vez de un «pídeselo» que no viene a
+          // cuento, y si sigue valiendo y había cambios, se repite encima (el reductor y el servidor la vuelven a mirar)
+          const motivoServidor = motivoAccionRechazada(error);
+          const antes = this.version;
+          if (await this.descargar()) {
+            try { aplicarAccion(this.base, a); } catch (err) {
+              if (err instanceof ErrorAccion) { this.quitarPrimera(err.permiso ? err.message : `Alguien se te ha adelantado: ${err.message}`); continue; }
+            }
+            if (error.code === '42501' && this.version > antes) continue;
+          }
+          this.quitarPrimera(motivoServidor);
           continue;
         }
         const r = data as { ok: boolean; ya?: boolean; conflicto?: boolean; version: number; filas?: { t: NombreTabla; id: string; v: number }[] };

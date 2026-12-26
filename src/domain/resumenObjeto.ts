@@ -166,7 +166,7 @@ export function resumenObjeto(o0: Partial<Objeto>, atq?: AtaqueArma | null, opci
     else if (!atq && o.modoAtaque === 'desventaja') contras.push('Ataca siempre con desventaja');
     if (atq?.bono.vent?.length) pros.push(`Ventaja al atacar: ${atq.bono.vent.join(', ')}`);
     else if (!atq && o.modoAtaque === 'ventaja') pros.push('Ataca siempre con ventaja');
-    if (atq && !atq.valido) contras.push('Mano secundaria: solo vale con dos armas ligeras');
+    if (atq && !atq.valido) contras.push(atq.bloqueo ?? 'Mano secundaria: solo vale con dos armas ligeras');
     for (const n of atq?.notas ?? []) notas.push(n);
   }
 

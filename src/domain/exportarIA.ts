@@ -177,7 +177,7 @@ function lineaAtaque(a: AtaqueArma, cd?: number): string {
     a.bono.desv?.length && `desventaja: ${a.bono.desv.join(', ')}`,
     ...efectosDe({ efectosAtaque: a.efectos }, cd),
     ...a.notas,
-    !a.valido && 'en la mano secundaria no vale: hacen falta dos armas ligeras',
+    !a.valido && (a.bloqueo ?? 'en la mano secundaria no vale: hacen falta dos armas ligeras'),
   ]);
 }
 

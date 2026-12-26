@@ -220,7 +220,10 @@ function Ventana({ enMesa, irAPestana, onPersonaje, onCerrar, onLeer }: Props & 
             ))}
           </ul>
         ) : (
-          <p className="br-nada">{texto.trim() ? 'No hay nada con ese nombre.' : 'Escribe para tirar, buscar o ir a cualquier sitio.'}</p>
+          <p className="br-nada">{texto.trim()
+            // Sin personaje propio (el DM, un espectador) no salen las tiradas: «sigilo» no daba nada y no se sabía por qué
+            ? (pj && !mirando ? 'No hay nada con ese nombre.' : 'No hay nada con ese nombre. Las tiradas de habilidad y salvación salen cuando juegas con un personaje.')
+            : 'Escribe para tirar, buscar o ir a cualquier sitio.'}</p>
         )}
         <p className="br-pie"><kbd>↑</kbd> <kbd>↓</kbd> elegir · <kbd>Intro</kbd> usar{!mirando && <> · <kbd>Mayús</kbd> con ventaja · <kbd>Alt</kbd> con desventaja</>}</p>
       </section>

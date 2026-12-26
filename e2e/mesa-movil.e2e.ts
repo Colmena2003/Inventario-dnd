@@ -100,7 +100,8 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
     expect(await fila.boundingBox()).toEqual(antes);
     await seVeEntera(page.locator('.dados-tirar .btn'));
     await page.reload();
-    await page.getByRole('button', { name: 'Ocultar el registro', exact: true }).click(); // se recuerda abierto y tapa la ficha
+    // Al recargar, el registro empieza cerrado (decidido por la dueña, 2026-12-26): ya no tapa la ficha
+    await expect(page.getByRole('complementary', { name: 'Registro de partida' })).toBeHidden();
 
     // La ficha: se lee (una letra de 16 px no baja de 7) y su botón de volver está a mano
     await page.locator('[data-ficha="ficha-1"]').dblclick();

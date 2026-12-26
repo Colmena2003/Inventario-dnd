@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
-import { DESHACIBLES } from './deshacer';
-import { actoresParaCombate, centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, salvacionesAlAcabar, tiempoRestante, turnosHasta } from './combateMesa';
+import { DESHACIBLES, huella } from './deshacer';
+import { actoresParaCombate, centroDeActor, criaturasConGuarida, cruzaGuarida, esperandoDe, huecoGuarida, pendientesPara, salenDelCombate, salvacionesAlAcabar, sinEnemigos, tiempoRestante, turnosHasta } from './combateMesa';
 import { prepararInstancias } from './encuentro';
 import { migrar } from './objetos';
 import type { Criatura, Estado, PuestoIniciativa } from './tipos';
@@ -151,5 +151,70 @@ describe('antes de pasar el turno', () => {
     expect(salvacionesAlAcabar(con(pj2.id))).toEqual([]);
     const tirada = hacer(con(pj1.id), { tipo: 'salvar-condicion', actorId: pj1.id, clave: 'paralizado', exito: false, turno: 1 });
     expect(salvacionesAlAcabar(tirada)).toEqual([]);
+  });
+});
+
+describe('quitar del mapa saca del combate (D-2)', () => {
+  /** Combate en marcha: pj1 12, lobo i:0 10, pj2 8, lobo escondido i:1 5. */
+  function enCombate(turno: string): Estado {
+    const e = preparada();
+    return { ...e, encuentro: { activo: true, ronda: 1, turno, turnoDesde: 5, orden: [puesto(pj1.id, 12), puesto('i:0', 10, 'criatura'), puesto(pj2.id, 8), puesto('i:1', 5, 'criatura')] } };
+  }
+
+  it('la criatura quitada sale de la cinta; si era su turno, pasa al siguiente como al retirarla', () => {
+    const e = enCombate('i:0');
+    const r = hacer(e, { tipo: 'quitar-fichas', fichaIds: ['l1'] });
+    expect(r.encuentro!.orden.map((p) => p.id)).toEqual([pj1.id, pj2.id, 'i:1']);
+    expect(r.encuentro!.turno).toBe(pj2.id);
+    // Lo mismo que retirarla desde la cinta y quitarle la ficha
+    const aMano = hacer(hacer(e, { tipo: 'quitar-de-iniciativa', ids: ['i:0'] }), { tipo: 'quitar-fichas', fichaIds: ['l1'] });
+    expect(r.encuentro).toEqual(aMano.encuentro);
+    // La criatura sigue existiendo (su vida, por si vuelve): solo sale del combate
+    expect(r.instancias!.some((i) => i.id === 'i:0')).toBe(true);
+  });
+
+  it('deja rastro en el registro: lo visible para todos, lo escondido solo para el Máster', () => {
+    const r = hacer(enCombate(pj1.id), { tipo: 'quitar-fichas', fichaIds: ['l1', 'l2'] });
+    const notas = (r.registro ?? []).filter((x) => x.id.includes('fuera-combate'));
+    expect(notas).toHaveLength(2);
+    const [publica, privada] = [notas.find((x) => !('para' in x && x.para)), notas.find((x) => 'para' in x && x.para === 'dm')];
+    expect(publica && 'texto' in publica && publica.texto).toMatch(/saca del combate a Lobo/);
+    expect(privada).toBeDefined();
+    expect(r.encuentro!.turno).toBe(pj1.id);
+  });
+
+  it('sin enemigos en el mapa ni en la cinta, sale «No quedan enemigos en pie»', () => {
+    let e = enCombate(pj1.id);
+    e = hacer(e, { tipo: 'cambiar-pv', personajeId: 'i:1', delta: -50 });
+    expect(sinEnemigos(e)).toBe(false);
+    e = hacer(e, { tipo: 'quitar-fichas', fichaIds: ['l1'] });
+    expect(sinEnemigos(e)).toBe(true);
+  });
+
+  it('también deja de esperar a tirar la iniciativa', () => {
+    const e = hacer(preparada(), { tipo: 'al-combate', actorIds: ['i:0', pj1.id] });
+    const r = hacer(e, { tipo: 'quitar-fichas', fichaIds: ['l1'] });
+    expect(r.encuentro!.esperando).toEqual([pj1.id]);
+  });
+
+  it('Ctrl+Z devuelve la ficha y su puesto en la cinta a la vez', () => {
+    const e = enCombate('i:0');
+    const r = hacer(e, { tipo: 'quitar-fichas', fichaIds: ['l1'] });
+    const vuelta = hacer(r, { tipo: 'deshacer', cambios: huella(e, r), entrada: { id: 'nota', fecha: 1, autor: 'DM', tipo: 'mensaje', emote: true, texto: 'deshace' } });
+    expect(vuelta.encuentro).toEqual(e.encuentro);
+    expect(vuelta.fichas!.map((f) => f.id).sort()).toEqual(e.fichas!.map((f) => f.id).sort());
+  });
+
+  it('los personajes y las criaturas con ficha en otro mapa siguen en el combate', () => {
+    const e = enCombate(pj1.id);
+    expect(salenDelCombate(e, ['f1', 'f2'])).toEqual([]);
+    const r = hacer(e, { tipo: 'quitar-fichas', fichaIds: ['f1'] });
+    expect(r.encuentro).toEqual(e.encuentro);
+    const otra = hacer(hacer(e, { tipo: 'crear-escena', escenaId: 'esc2', nombre: 'Pasillo', visible: true }),
+      { tipo: 'poner-fichas', escenaId: 'esc2', fichas: [{ fichaId: 'l1b', actorId: 'i:0', x: 1, y: 1 }] });
+    expect(salenDelCombate(otra, ['l1'])).toEqual([]);
+    expect(salenDelCombate(otra, ['l1', 'l1b'])).toEqual(['i:0']);
+    // Sin combate, nada
+    expect(salenDelCombate(preparada(), ['l1'])).toEqual([]);
   });
 });

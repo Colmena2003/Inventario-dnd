@@ -3,7 +3,7 @@
 // cada navegador (lo ya visto se queda velado, no negro, hasta que el Máster lo borra).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CambiosEscena, Escena } from '../../domain/escenas';
+import { encenderVision, type CambiosEscena, type Escena } from '../../domain/escenas';
 import { leerReloj, segundosDe } from '../../domain/reloj';
 import { daElSol } from '../../domain/sol';
 import { AMBIENTES, nivelAmbiente, type Ambiente, type Campo } from '../../domain/vision';
@@ -90,12 +90,29 @@ export function PanelVision({ escena, onPintarSombra }: { escena: Escena; onPint
   const segundos = segundosDe(estado);
   const ahora = nivelAmbiente('reloj', segundos);
   const textoAhora = ahora === 'brillante' ? 'de día' : ahora === 'tenue' ? 'amanece o anochece: penumbra' : 'de noche, a oscuras';
+  // D-1: apagada, el interruptor abre la elección de la luz; la visión se enciende al elegirla, ya con esa luz
+  const [eligiendo, setEligiendo] = useState(false);
+  useEffect(() => { if (v) setEligiendo(false); }, [v]);
   return (
     <div className="mv-panel" role="group" aria-label="Visión y luz">
       <span className="mesa-eyebrow">Visión y luz</span>
-      <button type="button" role="switch" aria-checked={!!v} className="mv-fila mv-interruptor" onClick={() => cambiar({ vision: v ? null : {} })}>
+      <button type="button" role="switch" aria-checked={!!v} aria-expanded={v ? undefined : eligiendo} className="mv-fila mv-interruptor"
+        onClick={() => (v ? cambiar({ vision: null }) : setEligiendo(!eligiendo))}>
         <span>Cada jugador ve lo que ven sus fichas</span><i className={`mv-llave ${v ? 'on' : ''}`} aria-hidden="true" />
       </button>
+      {!v && eligiendo && (
+        <>
+          <p className="mv-ayuda">¿Con qué luz? Se enciende al elegirla.</p>
+          <div className="mv-ambientes" role="group" aria-label="Encender con esta luz">
+            {AMBIENTES.map((a) => (
+              <button key={a.id} type="button" className="mv-ambiente" onClick={() => cambiar(encenderVision(a.id))}>
+                <b>{a.texto}</b><small>{a.ayuda}</small>
+              </button>
+            ))}
+          </div>
+          <p className="mv-ahora">«Según la hora», ahora: <b>{leerReloj(segundos).texto}</b> → {textoAhora}</p>
+        </>
+      )}
       {v && (
         <>
           <div className="mv-ambientes" role="radiogroup" aria-label="Luz de la escena">

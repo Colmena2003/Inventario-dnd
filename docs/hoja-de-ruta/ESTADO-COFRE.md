@@ -48,6 +48,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-26 · Auditoría jugable con el Máster y cinco jugadoras (rama `cofre/auditoria-jugable`).** Tres sesiones de una
+  campaña de prueba con seis navegadores a la vez contra el Supabase local (arnés y guiones en `e2e/auditoria/`; matrices de
+  cobertura y registros de fallos en `docs/auditoria/2026-12-26/`). Arreglado: volver desde otro navegador pide el personaje en
+  vez de quedarse en «ya lo lleva otro» (`Dialogos.tsx`, e2e `otro-navegador`); iniciativas a la vez que se perdían y avisos
+  de quien se adelanta (`sincroTablas.ts`, tras un rechazo se baja lo nuevo y se repite o se explica); dar apilables a quien ya
+  tiene (`reglas.ts` `moverObjeto` con `intocable`); contador de cantidad; peticiones y trueques colgados; editor de criatura
+  que perdía lo escrito; botones de espectador; foco de los menús. Sin SQL. Propuesto sin aplicar (necesita SQL y permiso):
+  `aplicar_accion` que conteste «choque» antes que «permiso», y que una acción de monedas no deje escribir otros campos de la
+  ficha ajena. Dudas de diseño para la dueña en el registro.
+
 - **2026-12-26 · Rasgos de clase, dotes y especies (rama `cofre/rasgos-dotes`).** Siete fallos de la revisión de reglas:
   lo «una vez por turno» gastado en el turno de otro (Ataque furtivo en una reacción, Colossus Slayer, Forma lunar) ya acaba al
   final de ese turno: `conTurno` (`duracionTurno.ts`) ata `ESTE_TURNO` al turno en curso. Ataque temerario por edición

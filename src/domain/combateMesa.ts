@@ -36,6 +36,28 @@ export function actoresParaCombate(e: Estado, fichaIds: readonly string[]): { nu
   return { nuevos, yaEstan };
 }
 
+// ── Quitar del mapa ──────────────────────────────────────────────
+
+/**
+ * Quitar del mapa saca del combate (D-2, decidido por la dueña el 2026-12-26): las criaturas (también los PNJ del
+ * Máster, que en el mapa son criaturas) del orden o a la espera de tirar que, quitadas esas fichas, ya no tienen ficha en
+ * ningún mapa. Una criatura con ficha en otra escena sigue en él. Los personajes no: el grupo cambia de escena y su ficha
+ * se va con él; quitarle la ficha no quiere decir que deje de pelear. Sin repetir, en el orden de las fichas.
+ */
+export function salenDelCombate(e: Estado, fichaIds: readonly string[]): string[] {
+  const enc = e.encuentro;
+  if (!enc) return [];
+  const enCombate = new Set([...enc.orden.map((p) => p.id), ...(enc.esperando ?? [])]);
+  const fuera = new Set(fichaIds);
+  const quedan = new Set(fichasDe(e).filter((f) => !fuera.has(f.id)).map((f) => f.actorId));
+  const r: string[] = [];
+  for (const f of fichasDe(e)) {
+    if (!fuera.has(f.id) || r.includes(f.actorId) || quedan.has(f.actorId)) continue;
+    if (enCombate.has(f.actorId) && instancia(e, f.actorId)) r.push(f.actorId);
+  }
+  return r;
+}
+
 /**
  * Los que están en el combate a la espera de tirar la iniciativa: sin los que ya la tienen ni los que no existen; las
  * criaturas escondidas, solo para el Máster.
