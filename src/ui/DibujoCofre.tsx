@@ -1,7 +1,7 @@
 // El dibujo de un cofre de botín (domain/cofres.ts): una silueta por tier, que es lo que dice cuánto promete (decisión
 // D3), y el tinte libre del Máster en la madera, la piedra o el metal. El numeral romano grabado en la placa lo repite
 // para quien no distingue bien las formas. Abierto, la tapa se levanta y por dentro sale la luz de la mejor rareza.
-// Dibujos provisionales en SVG: la hoja propia (D6, como los iconos de conjuros) los sustituirá sin tocar nada más.
+// Para pintar un cofre de la partida, ImagenCofre.tsx: el Máster puede haberle puesto su propia imagen.
 import type { CSSProperties } from 'react';
 import { tierDe, type TierCofre } from '../domain/cofres';
 
@@ -69,7 +69,7 @@ function Tapa({ tier, c }: { tier: TierCofre; c: string }) {
 }
 
 /** El cuerpo, por tier: de la bisagra (y = 50) al suelo (y = 92). */
-function Cuerpo({ tier, c, romano }: { tier: TierCofre; c: string; romano: string }) {
+function Cuerpo({ tier, c, romano }: { tier: TierCofre; c: string; romano?: string }) {
   const oscuro = tono(c, -0.35);
   const sombra = tono(c, -0.12);
   const placa = tier === 4 ? ORO : tier === 3 ? PLATA : tier === 5 ? '#2a2433' : tier === 2 ? '#4a4540' : tono(c, -0.5);
@@ -108,13 +108,13 @@ function Cuerpo({ tier, c, romano }: { tier: TierCofre; c: string; romano: strin
           : <rect x="54" y="50" width="12" height="12" rx="2" fill={tier === 4 ? ORO : tier === 5 ? '#4a4550' : '#77716a'} />}
       {tier !== 1 && <path d="M60 54 v4" stroke="#1a1612" strokeWidth="1.8" strokeLinecap="round" />}
       {/* La placa con el numeral grabado */}
-      <rect x="49" y="77" width="22" height="10" rx="1.5" fill={placa} opacity=".95" />
-      <text x="60" y="85" textAnchor="middle" fontSize="8" fontFamily="Cinzel, serif" fill={tinta}>{romano}</text>
+      {romano && <rect x="49" y="77" width="22" height="10" rx="1.5" fill={placa} opacity=".95" />}
+      {romano && <text x="60" y="85" textAnchor="middle" fontSize="8" fontFamily="Cinzel, serif" fill={tinta}>{romano}</text>}
     </g>
   );
 }
 
-export function DibujoCofre({ tier, color, abierto, luz, size = 96, className = '', titulo }: {
+export function DibujoCofre({ tier, color, abierto, luz, size = 96, className = '', titulo, sinNumeral }: {
   tier: TierCofre;
   color?: string;
   abierto?: boolean;
@@ -124,6 +124,8 @@ export function DibujoCofre({ tier, color, abierto, luz, size = 96, className = 
   className?: string;
   /** Texto para lectores de pantalla; sin él, el dibujo es decorativo. */
   titulo?: string;
+  /** Una categoría del Máster usa el dibujo, pero no es de ese tier. */
+  sinNumeral?: boolean;
 }) {
   const t = tierDe(tier);
   const c = color ?? t.color;
@@ -136,7 +138,7 @@ export function DibujoCofre({ tier, color, abierto, luz, size = 96, className = 
         <path d="M14 50 L20 40 H100 L106 50 Z" fill="#120d08" />
         <ellipse cx="60" cy="47" rx="36" ry="5" fill="var(--luz)" className="dc-brillo" />
       </g>
-      <Cuerpo tier={t.n} c={c} romano={t.romano} />
+      <Cuerpo tier={t.n} c={c} romano={sinNumeral ? undefined : t.romano} />
       <g className="dc-tapa">
         <Tapa tier={t.n} c={c} />
       </g>

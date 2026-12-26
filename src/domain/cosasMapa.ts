@@ -15,7 +15,7 @@
 
 import { enCombate } from './accionesComunes';
 import { datosFicha } from './biblioteca';
-import { formulaValida, valorFormula, type Cofre } from './cofres';
+import { cofresDe, formulaValida, valorFormula, type Cofre } from './cofres';
 import { escena } from './escenas';
 import { casillasDe, fichaDeActor, PIES_CASILLA } from './fichas';
 import { distanciaEntre } from './movimiento';
@@ -77,7 +77,7 @@ export function cosasDeEscena(e: Estado, escenaId: string | undefined, quien: { 
     || (!!x.visible && asomaDeLaNiebla(x.niebla, s.x, s.y, una) && (!campo || !ev || fichaVista(campo, ev, s, una)));
   const aqui = <T extends { mapa?: SitioMapa }>(l: T[] | undefined) => (l ?? []).filter((c) => c.mapa?.escenaId === x.id && seVe(c.mapa));
   return {
-    cofres: aqui(e.cofres).filter((c) => !c.plantilla && (quien.esDm || c.visible || c.abierto)),
+    cofres: aqui(cofresDe(e)).filter((c) => !c.plantilla && (quien.esDm || c.visible || c.abierto)),
     tiendas: aqui(e.tiendas).filter((t) => !t.de && !t.enCriatura && (quien.esDm || t.abierta)),
     montones: montonesDe(e, x.id).filter((m) => seVe(m.sitio) && (quien.esDm || !m.escondido))
       // El Máster mirando como un jugador tiene lo escondido en su estado: tampoco se pinta

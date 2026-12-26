@@ -1,25 +1,25 @@
 // Un cofre a la vista sin abrir y lo que se puede hacer con él: abrirlo, con la llave o forzándolo. La usan el aviso de los
 // cofres (CofresEnJuego.tsx) y el cofre puesto en el mapa (mesa/CosasMesa.tsx).
-import { estadoCofre, nombrePrueba, tierDe, tieneLaLlave, type Cofre } from '../domain/cofres';
+import { estadoCofre, nombrePrueba, textoCategoria, tieneLaLlave, vistaCofre, type Cofre } from '../domain/cofres';
 import { useCofre } from '../store/cofre';
 import { useAbrirCofre } from './abrirCofre';
-import { DibujoCofre } from './DibujoCofre';
+import { ImagenCofre } from './ImagenCofre';
 
 export function TarjetaCofre({ c, onHecho }: { c: Cofre; /** Ya se ha pedido abrirlo o forzarlo. */ onHecho?: () => void }) {
   const { estado } = useCofre();
   const { esDm, pjId, abrir, forzar, forzando } = useAbrirCofre();
   const puede = esDm || !!pjId;
   const est = estadoCofre(c);
-  const t = tierDe(c.tier);
+  const v = vistaCofre(c);
   const conLlave = !esDm && puede && !!c.llave && tieneLaLlave(estado, c, pjId);
   const ult = c.intentos?.at(-1);
   const abre = (metodo?: 'llave') => { abrir(c, metodo); onHecho?.(); };
   return (
     <div className="co-avisa">
-      <DibujoCofre tier={c.tier} color={c.color} size={72} className={est === 'abriendo' ? 'tiembla' : ''} titulo={`${t.nombre}, tier ${t.romano}`} />
+      <ImagenCofre v={v} size={72} className={est === 'abriendo' ? 'tiembla' : ''} titulo={textoCategoria(v)} />
       <div className="co-avisa-txt">
         <b>{c.nombre}</b>
-        <span>{t.nombre} · {t.romano}</span>
+        {textoCategoria(v) !== c.nombre && <span>{textoCategoria(v)}</span>}
         {c.cerrado && est !== 'abriendo' ? (
           <>
             <span className="co-avisa-llave">Cerrado con llave{esDm || conLlave || c.prueba ? '' : ': pídeselo al Máster'}</span>

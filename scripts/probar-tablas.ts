@@ -648,6 +648,18 @@ async function main() {
     comprobar('ni lo que hay dentro, ni la nota del Máster', !jug.ultimoJson.includes('NOTA-DEL-COFRE') && !JSON.stringify(jug.estado.cofres).includes(fichaC.id));
     await dm.leer(codigo);
     comprobar('el DM sí lo recibe todo', dm.estado.cofres?.find((c) => c.id === 'co-a')?.lineas?.length === 2 && dm.ultimoJson.includes('NOTA-DEL-COFRE'));
+    // Las categorías del Máster van en la misma tabla, sin SQL propio: de ellas solo sale lo que copia cada cofre
+    const pesosT = { común: 100, 'poco común': 0, raro: 0, 'muy raro': 0, legendario: 0, artefacto: 0 };
+    const tipoC = await dm.hacer(codigo, { tipo: 'guardar-tipo-cofre', tipoId: 'tc-1', datos: { nombre: 'Baúl de Mérida', tier: 1, pesos: pesosT, imagenUrl: 'https://x/baul.webp', lineas: [{ id: 'LINEA-DE-CATEGORIA', tipo: 'fija', fichaId: fichaC.id, cantidad: 1 }] } });
+    const conTipo = await dm.hacer(codigo, { tipo: 'guardar-cofre', cofreId: 'co-t', datos: { nombre: 'De categoría', tier: 1, tipoId: 'tc-1', visible: true } });
+    await jug.leer(codigo);
+    await dm.leer(codigo);
+    const suyoT = jug.estado.cofres?.find((c) => c.id === 'co-t');
+    comprobar('el jugador ve el nombre y la imagen de la categoría de un cofre, pero no la categoría', tipoC.ok && conTipo.ok && suyoT?.aspecto?.nombre === 'Baúl de Mérida' && suyoT.aspecto.imagenUrl === 'https://x/baul.webp'
+      && !jug.estado.cofres?.some((c) => c.id === 'tc-1') && !jug.ultimoJson.includes('LINEA-DE-CATEGORIA'), JSON.stringify({ tipoC, conTipo, suyoT }));
+    comprobar('y al DM le llega entera', dm.estado.cofres?.find((c) => c.id === 'tc-1')?.clase === 'tipo' && dm.ultimoJson.includes('LINEA-DE-CATEGORIA'));
+    const tocaT = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'guardar-tipo-cofre' }, p_cambios: [{ t: 'cofres', id: 'tc-1', v: 1, set: { nombre: 'x' } }] });
+    comprobar('ni la cambia', tocaT.error?.code === '42501', err(tocaT));
     const vc = (id: string) => jug.filas.get(clave('cofres', id))?.v ?? 1;
     const coRpc = (tipo: string, cambio: Record<string, unknown>) => jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo }, p_cambios: [{ t: 'cofres', ...cambio }] });
     const abreSolo = await coRpc('pedir-cofre', { id: 'co-a', v: vc('co-a'), set: { abierto: { fecha: 1 } } });

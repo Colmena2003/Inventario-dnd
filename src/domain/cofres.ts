@@ -68,10 +68,42 @@ export const TINTES: { nombre: string; color: string }[] = [
   { nombre: 'Hueso', color: '#d8ccb0' },
 ];
 
+/** El id con el que se guardan los retoques de una categoría de serie (tier I a V). */
+export const idTipoTier = (n: TierCofre) => `tier-${n}`;
+
+/**
+ * Una categoría de cofre del Máster: una suya, o los retoques de una de serie (`idTipoTier`). Va en la misma lista y la misma
+ * tabla que los cofres, como los mapas y las marcas del Atlas; nunca está a la vista, así que el servidor no se la manda a
+ * los jugadores: lo que ven de ella (nombre e imagen) se copia en cada cofre (`aspecto`).
+ */
+export interface TipoCofre {
+  clase: 'tipo';
+  id: string;
+  nombre: string;
+  /** El dibujo que lleva si no tiene imagen (o si no llega). */
+  tier: TierCofre;
+  color?: string;
+  imagenUrl?: string;
+  /** La imagen una vez abierto; sin ella, la misma. */
+  imagenAbiertaUrl?: string;
+  /** Porcentaje de cada rareza en sus líneas al azar. */
+  pesos: Record<Rareza, number>;
+  /** Lo que llevan siempre sus cofres, además de lo de cada uno. */
+  lineas?: LineaCofre[];
+  /** No va en el mapa: aquí para recorrer la lista con los cofres. */
+  mapa?: undefined;
+  creada: number;
+  actualizada: number;
+}
+
+/** Lo que se ve de la categoría de un cofre, copiado en él (la party no recibe las categorías). */
+export interface AspectoCofre { nombre: string; color?: string; imagenUrl?: string; imagenAbiertaUrl?: string }
+
 /** De dónde salen los objetos al azar; sin nada, de toda la biblioteca. */
 export interface FuenteAzar { carpeta?: string; etiqueta?: string; categoria?: Categoria }
 
-export type LineaCofre =
+/** `prob`: en cuántos cofres de cada cien sale la línea (sin ella, siempre). */
+export type LineaCofre = { prob?: number } & (
   | { id: string; tipo: 'fija'; fichaId: string; cantidad: number }
   /** `cuantos`: «2», «1d3», «1d4+1». `pesos`: los suyos (si no, los del tier). `repetir`: puede salir dos veces lo mismo. */
   | { id: string; tipo: 'azar'; fuente: FuenteAzar; cuantos: string; pesos?: Record<Rareza, number>; repetir?: boolean;
@@ -80,7 +112,7 @@ export type LineaCofre =
       /** Que no salga nada que la party ya tenga. */
       nuevo?: boolean }
   /** `formula`: «35», «4d6», «4d6 × 10». */
-  | { id: string; tipo: 'monedas'; moneda: ClaveMoneda; formula: string };
+  | { id: string; tipo: 'monedas'; moneda: ClaveMoneda; formula: string });
 
 /** Lo que ha salido en una línea al prepararlo. `fijada`: «Relanzar todo» no la toca. */
 export interface SacadoLinea {
@@ -103,9 +135,18 @@ export type QuePrueba = Habilidad | 'herramientas';
 export interface IntentoCofre { fecha: number; actor: string; personajeId?: string; total: number; exito: boolean }
 
 export interface Cofre {
+  clase?: undefined;
   id: string;
   nombre: string;
+  /** Su categoría de serie; si es de una del Máster (`tipoId`), el dibujo que esta lleva. */
   tier: TierCofre;
+  /** La categoría del Máster de la que es (TipoCofre). */
+  tipoId?: string;
+  /** Lo que se ve de su categoría, si es del Máster o está retocada (lo pone el reductor). */
+  aspecto?: AspectoCofre;
+  /** Una imagen solo para este cofre, y la de cuando está abierto. */
+  imagenUrl?: string;
+  imagenAbiertaUrl?: string;
   /** Tinte (TINTES); sin él, el del tier. */
   color?: string;
   /** A la vista de la party (si no, solo lo ve el Máster). */
@@ -137,15 +178,90 @@ export interface Cofre {
   /** Alguien de la party ha pedido abrirlo; lo resuelve la app del Máster. */
   pide?: { fecha: number; actor: string; personajeId?: string; metodo?: 'llave' | 'forzar'; total?: number };
   /** `tier`: el que resultó ser, si subió. `metodo`: si se abrió con la llave o forzándolo. */
-  abierto?: { fecha: number; actor: string; personajeId?: string; salio: SalidaCofre; tier?: TierCofre; metodo?: 'llave' | 'forzar' };
+  abierto?: { fecha: number; actor: string; personajeId?: string; salio: SalidaCofre; tier?: TierCofre; aspecto?: AspectoCofre; metodo?: 'llave' | 'forzar' };
   creada: number;
   actualizada: number;
 }
 
 export const COFRES_MAX = 200;
 export const LINEAS_MAX = 30;
+export const TIPOS_MAX = 60;
+/** Las que puede llevar siempre una categoría. */
+export const LINEAS_TIPO_MAX = 15;
 export const POR_LINEA_MAX = 20;
 export const NOMBRE_MAX = 80;
+
+export type ElementoCofre = Cofre | TipoCofre;
+
+export const esTipoCofre = (x: ElementoCofre): x is TipoCofre => x.clase === 'tipo';
+export const cofresDe = (e: Pick<Estado, 'cofres'>): Cofre[] => (e.cofres ?? []).filter((x): x is Cofre => !esTipoCofre(x));
+export const tiposCofreDe = (e: Pick<Estado, 'cofres'>): TipoCofre[] => (e.cofres ?? []).filter(esTipoCofre);
+
+// ── Las categorías ─────────────────────────────────────────────────
+
+/** Una categoría lista para usar: la de serie, la de serie con los retoques del Máster o una suya. */
+export interface CategoriaCofre extends AspectoCofre {
+  id: string;
+  tier: TierCofre;
+  /** Solo las de serie. */
+  romano?: string;
+  color: string;
+  pesos: Record<Rareza, number>;
+  lineas: LineaCofre[];
+  /** De serie, pero con algo cambiado por el Máster. */
+  retocada?: boolean;
+}
+
+type DeCategoria = Pick<Cofre, 'tier' | 'tipoId'>;
+export const idCategoria = (c: DeCategoria) => c.tipoId ?? idTipoTier(c.tier);
+
+const deTipo = (x: TipoCofre): CategoriaCofre => ({
+  id: x.id, nombre: x.nombre, tier: x.tier, color: x.color ?? tierDe(x.tier).color, pesos: x.pesos, lineas: x.lineas ?? [],
+  ...(x.imagenUrl ? { imagenUrl: x.imagenUrl } : {}), ...(x.imagenAbiertaUrl ? { imagenAbiertaUrl: x.imagenAbiertaUrl } : {}),
+});
+
+export function categoriaDe(c: DeCategoria, tipos: TipoCofre[] = []): CategoriaCofre {
+  const propia = c.tipoId ? tipos.find((x) => x.id === c.tipoId) : undefined;
+  if (propia) return deTipo(propia);
+  const t = tierDe(c.tier);
+  const retocada = tipos.find((x) => x.id === idTipoTier(t.n));
+  return retocada
+    ? { ...deTipo(retocada), romano: t.romano, retocada: true }
+    : { id: idTipoTier(t.n), nombre: t.nombre, tier: t.n, romano: t.romano, color: t.color, pesos: t.pesos, lineas: [] };
+}
+
+/** Todas: las cinco de serie y, detrás, las del Máster. */
+export const categoriasCofre = (tipos: TipoCofre[]): CategoriaCofre[] => [
+  ...TIERS.map((t) => categoriaDe({ tier: t.n }, tipos)),
+  ...tipos.filter((x) => !esDeSerie(x.id)).map(deTipo),
+];
+export const esDeSerie = (id: string) => TIERS.some((t) => idTipoTier(t.n) === id);
+
+/** Lo que copia un cofre de su categoría para que lo vea la party (nada si es de serie sin tocar). */
+export function aspectoDe(c: DeCategoria, tipos: TipoCofre[]): AspectoCofre | undefined {
+  const x = tipos.find((y) => y.id === idCategoria(c));
+  return x && {
+    nombre: x.nombre, ...(x.color ? { color: x.color } : {}), ...(x.imagenUrl ? { imagenUrl: x.imagenUrl } : {}), ...(x.imagenAbiertaUrl ? { imagenAbiertaUrl: x.imagenAbiertaUrl } : {}),
+  };
+}
+
+/** Cómo se ve un cofre. `antes`: como era antes de abrirse, si resultó ser de una categoría mejor. */
+export function vistaCofre(c: Pick<Cofre, 'tier' | 'tipoId' | 'aspecto' | 'color' | 'imagenUrl' | 'imagenAbiertaUrl' | 'abierto'>, { antes = false } = {}) {
+  const subio = !antes && !!c.abierto?.tier;
+  const t = tierDe(subio ? c.abierto!.tier : c.tier);
+  const a = subio ? c.abierto!.aspecto : c.aspecto;
+  // Las dos imágenes van juntas: la cerrada de este cofre no se abre con la de su categoría
+  const de = c.imagenUrl ? c : a;
+  return {
+    tier: t.n, nombre: a?.nombre ?? t.nombre, ...(c.tipoId ? {} : { romano: t.romano }), color: c.color ?? a?.color ?? t.color,
+    imagen: de?.imagenUrl, imagenAbierta: de?.imagenAbiertaUrl,
+  };
+}
+/** «Cofre de plata · III», «Baúl del pirata». */
+export const textoCategoria = (v: { nombre: string; romano?: string }) => (v.romano ? `${v.nombre} · ${v.romano}` : v.nombre);
+
+/** Todo lo que lleva un cofre: lo de siempre de su categoría y lo suyo. */
+export const lineasDe = (c: DeCategoria & Pick<Cofre, 'lineas'>, tipos: TipoCofre[] = []): LineaCofre[] => [...categoriaDe(c, tipos).lineas, ...(c.lineas ?? [])];
 
 // ── El azar ────────────────────────────────────────────────────────
 
@@ -181,15 +297,22 @@ export function textoFuente(f: FuenteAzar): string {
   return partes.length ? partes.join(' · ') : 'Toda la biblioteca';
 }
 
-export const pesosDe = (l: Extract<LineaCofre, { tipo: 'azar' }>, tier: TierCofre) => l.pesos ?? tierDe(tier).pesos;
+/** Los pesos con los que se tira: los de la línea o los de la categoría (un tier de serie, o los suyos). */
+type PesosBase = TierCofre | Record<Rareza, number>;
+export const pesosDe = (l: Extract<LineaCofre, { tipo: 'azar' }>, base: PesosBase) => l.pesos ?? (typeof base === 'number' ? tierDe(base).pesos : base);
+/** Los de un cofre: los de su categoría o, si esta vez sube, los de la siguiente. */
+export const pesosBase = (c: Pick<Cofre, 'tier' | 'tipoId' | 'sube'>, tipos: TipoCofre[] = []) => categoriaDe({ ...c, tier: tierEfectivo(c) }, tipos).pesos;
 
 /**
- * Elige con pesos: cada ficha pesa lo que su rareza. Si nada pesa (una carpeta de comunes en un arca rúnica), todas
+ * Elige con pesos: el de cada rareza se reparte entre sus fichas, así «legendario 5 %» es un 5 % haya una o cincuenta (lo
+ * que pesa una rareza de la que no hay nada se reparte entre las demás). Si nada pesa (una carpeta de comunes en un arca rúnica), todas
  * pesan lo mismo: una línea con fuente nunca sale vacía por los pesos.
  */
 function elegir(fichas: FichaObjeto[], pesos: Record<Rareza, number>, rng: () => number): FichaObjeto | undefined {
   if (!fichas.length) return undefined;
-  const ps = fichas.map((f) => Math.max(0, pesos[f.rareza] ?? 0));
+  const cuantas = new Map<Rareza, number>();
+  for (const f of fichas) cuantas.set(f.rareza, (cuantas.get(f.rareza) ?? 0) + 1);
+  const ps = fichas.map((f) => Math.max(0, pesos[f.rareza] ?? 0) / cuantas.get(f.rareza)!);
   const total = ps.reduce((s, x) => s + x, 0);
   const lista = total > 0 ? ps : fichas.map(() => 1);
   let r = rng() * (total > 0 ? total : fichas.length);
@@ -197,8 +320,9 @@ function elegir(fichas: FichaObjeto[], pesos: Record<Rareza, number>, rng: () =>
   return fichas[fichas.length - 1];
 }
 
-/** Lo que hace falta saber de la partida para sortear: lo que ya tiene la party (las líneas «nuevo» no lo repiten). */
-export interface ContextoSorteo { tiene?: ReadonlySet<string> }
+/** Lo que hace falta saber de la partida para sortear: lo que ya tiene la party (las líneas «nuevo» no lo repiten) y las categorías del Máster. */
+export interface ContextoSorteo { tiene?: ReadonlySet<string>; tipos?: TipoCofre[] }
+export const contextoSorteo = (e: Pick<Estado, 'objetos' | 'cofres'>): ContextoSorteo => ({ tiene: fichasDeLaParty(e), tipos: tiposCofreDe(e) });
 
 /** Las fichas de las que la party ya tiene algo (en sus personajes o en el alijo). */
 export function fichasDeLaParty(e: Pick<Estado, 'objetos'>): Set<string> {
@@ -208,7 +332,8 @@ export function fichasDeLaParty(e: Pick<Estado, 'objetos'>): Set<string> {
 const nivelRareza = (r: Rareza) => RAREZAS.indexOf(r);
 
 /** Tira una línea. */
-export function sortearLinea(l: LineaCofre, biblioteca: FichaObjeto[], tier: TierCofre, rng: () => number = Math.random, ctx: ContextoSorteo = {}): SacadoLinea {
+export function sortearLinea(l: LineaCofre, biblioteca: FichaObjeto[], base: PesosBase, rng: () => number = Math.random, ctx: ContextoSorteo = {}): SacadoLinea {
+  if (l.prob !== undefined && l.prob < 100 && rng() * 100 >= l.prob) return { lineaId: l.id, objetos: [] };
   switch (l.tipo) {
     case 'fija':
       return { lineaId: l.id, objetos: biblioteca.some((f) => f.id === l.fichaId) ? [{ fichaId: l.fichaId, cantidad: Math.max(1, Math.floor(l.cantidad)) }] : [] };
@@ -219,7 +344,7 @@ export function sortearLinea(l: LineaCofre, biblioteca: FichaObjeto[], tier: Tie
       if (l.garantia && n < 1) n = 1;
       const fuente = fichasDeFuente(biblioteca, l.fuente).filter((f) => !l.nuevo || !ctx.tiene?.has(f.id));
       let quedan = fuente;
-      const pesos = pesosDe(l, tier);
+      const pesos = pesosDe(l, base);
       const salen = new Map<string, number>();
       for (let i = 0; i < n; i++) {
         const f = elegir(quedan, pesos, rng);
@@ -247,23 +372,47 @@ export function sortearLinea(l: LineaCofre, biblioteca: FichaObjeto[], tier: Tie
 }
 
 /** Tira todas las líneas; las fijadas de `previo` se quedan como estaban (y las que ya no existen se van). */
-export function sortearCofre(c: Pick<Cofre, 'lineas' | 'tier'>, biblioteca: FichaObjeto[], rng: () => number = Math.random, previo: SacadoLinea[] = [], ctx: ContextoSorteo = {}): SacadoLinea[] {
-  return (c.lineas ?? []).map((l) => {
+export function sortearCofre(c: Pick<Cofre, 'lineas' | 'tier' | 'tipoId' | 'sube'>, biblioteca: FichaObjeto[], rng: () => number = Math.random, previo: SacadoLinea[] = [], ctx: ContextoSorteo = {}): SacadoLinea[] {
+  const base = pesosBase(c, ctx.tipos);
+  return lineasDe(c, ctx.tipos).map((l) => {
     const antes = previo.find((x) => x.lineaId === l.id);
-    return antes?.fijada ? antes : sortearLinea(l, biblioteca, c.tier, rng, ctx);
+    return antes?.fijada ? antes : sortearLinea(l, biblioteca, base, rng, ctx);
   });
 }
 
-/** El tier con el que se tira: uno más si esta vez sube (y no pasa del V). */
-export const tierEfectivo = (c: Pick<Cofre, 'tier' | 'sube'>): TierCofre => (c.sube && c.tier < 5 ? (c.tier + 1) as TierCofre : c.tier);
+/** Lo sorteado al día: se tiran las líneas que faltan y la `cambiada`; las demás se quedan como estaban, y las que ya no están se van. */
+export function alDia(c: Pick<Cofre, 'lineas' | 'tier' | 'tipoId' | 'sube'>, biblioteca: FichaObjeto[], previo: SacadoLinea[], ctx: ContextoSorteo = {}, cambiada?: string, rng: () => number = Math.random): SacadoLinea[] {
+  const base = pesosBase(c, ctx.tipos);
+  return lineasDe(c, ctx.tipos).map((l) => {
+    const antes = previo.find((s) => s.lineaId === l.id);
+    return antes && l.id !== cambiada ? antes : sortearLinea(l, biblioteca, base, rng, ctx);
+  });
+}
+
+/**
+ * Al cambiar lo que lleva siempre una categoría, lo que les toca a sus cofres sin abrir: solo las líneas nuevas o distintas
+ * (lo demás, ya visto por el Máster, no se vuelve a tirar). Por id de cofre.
+ */
+export function sorteosDeTipo(e: Pick<Estado, 'objetos' | 'cofres' | 'biblioteca'>, tipoId: string, nuevo: Pick<TipoCofre, 'tier' | 'pesos' | 'nombre' | 'lineas'>, rng: () => number = Math.random): Record<string, SacadoLinea[]> {
+  const ctx = contextoSorteo(e);
+  const antes = ctx.tipos!.find((x) => x.id === tipoId)?.lineas ?? [];
+  const cambian = (nuevo.lineas ?? []).filter((l) => JSON.stringify(antes.find((x) => x.id === l.id)) !== JSON.stringify(l));
+  if (!cambian.length) return {};
+  const tipos = [...ctx.tipos!.filter((x) => x.id !== tipoId), { ...nuevo, clase: 'tipo' as const, id: tipoId, creada: 0, actualizada: 0 }];
+  return Object.fromEntries(cofresDe(e).filter((c) => idCategoria(c) === tipoId && !c.plantilla && !c.abierto && !c.sorpresa)
+    .map((c) => [c.id, cambian.map((l) => sortearLinea(l, e.biblioteca ?? [], pesosBase(c, tipos), rng, { ...ctx, tipos }))]));
+}
+
+/** El tier con el que se tira: uno más si esta vez sube (y no pasa del V). Los de una categoría del Máster no suben. */
+export const tierEfectivo = (c: Pick<Cofre, 'tier' | 'sube' | 'tipoId'>): TierCofre => (c.sube && !c.tipoId && c.tier < 5 ? (c.tier + 1) as TierCofre : c.tier);
 
 /** Si esta vez sube de tier (mejora sorpresa). */
-export const tirarMejora = (c: Pick<Cofre, 'tier' | 'mejora'>, rng: () => number = Math.random) => c.tier < 5 && (c.mejora ?? 0) > 0 && rng() * 100 < (c.mejora ?? 0);
+export const tirarMejora = (c: Pick<Cofre, 'tier' | 'mejora' | 'tipoId'>, rng: () => number = Math.random) => !c.tipoId && c.tier < 5 && (c.mejora ?? 0) > 0 && rng() * 100 < (c.mejora ?? 0);
 
 /** Prepara el cofre entero: si sube y lo que sale (con los pesos del tier que le toca). */
-export function prepararCofre(c: Pick<Cofre, 'lineas' | 'tier' | 'mejora'>, biblioteca: FichaObjeto[], rng: () => number = Math.random, previo: SacadoLinea[] = [], ctx: ContextoSorteo = {}): { preparado: SacadoLinea[]; sube: boolean } {
+export function prepararCofre(c: Pick<Cofre, 'lineas' | 'tier' | 'mejora' | 'tipoId'>, biblioteca: FichaObjeto[], rng: () => number = Math.random, previo: SacadoLinea[] = [], ctx: ContextoSorteo = {}): { preparado: SacadoLinea[]; sube: boolean } {
   const sube = tirarMejora(c, rng);
-  return { sube, preparado: sortearCofre({ lineas: c.lineas, tier: tierEfectivo({ tier: c.tier, sube }) }, biblioteca, rng, previo, ctx) };
+  return { sube, preparado: sortearCofre({ ...c, sube }, biblioteca, rng, previo, ctx) };
 }
 
 /** Un azar fijo y repetible (mulberry32), para que las estadísticas no bailen en cada pintado. */
@@ -282,7 +431,7 @@ export function azarFijo(semilla: number): () => number {
  * Qué se puede esperar del cofre (§5.2, riesgo R6): el valor medio en po y la probabilidad de que salga al menos un
  * objeto raro o mejor. Se calcula tirándolo muchas veces (cuenta las garantías, los «sin repetir» y la mejora).
  */
-export function estadisticasCofre(c: Pick<Cofre, 'lineas' | 'tier' | 'mejora'>, biblioteca: FichaObjeto[], ctx: ContextoSorteo = {}, veces = 400): { valorMedio: number; probRaro: number; probSube: number } {
+export function estadisticasCofre(c: Pick<Cofre, 'lineas' | 'tier' | 'mejora' | 'tipoId'>, biblioteca: FichaObjeto[], ctx: ContextoSorteo = {}, veces = 400): { valorMedio: number; probRaro: number; probSube: number } {
   const rng = azarFijo(12345);
   let valor = 0; let raros = 0; let suben = 0;
   for (let i = 0; i < veces; i++) {

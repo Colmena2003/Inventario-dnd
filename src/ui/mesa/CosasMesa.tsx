@@ -4,7 +4,7 @@
 // esconde o los quita. Se ponen desde «Botín y tiendas» (CajonBotin.tsx).
 
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
-import { textoSalida, tierVisto, type Cofre } from '../../domain/cofres';
+import { textoSalida, vistaCofre, type Cofre } from '../../domain/cofres';
 import { CLAVES } from '../../domain/monedas';
 import { cosasDeEscena, enSuelo, motivoAlcance, type Monton, type SitioMapa } from '../../domain/cosasMapa';
 import type { Escena } from '../../domain/escenas';
@@ -18,7 +18,7 @@ import { abrirTiendaMesa } from '../../store/tiendaMesa';
 import { useAbrirCofre } from '../abrirCofre';
 import { useAvisar } from '../avisos';
 import { useDetalle } from '../detalleCtx';
-import { DibujoCofre } from '../DibujoCofre';
+import { ImagenCofre } from '../ImagenCofre';
 import { UI } from '../iconos';
 import { ICONO_BOLSA } from '../BolsaMonedas';
 import { fmtNum, Icono, ImagenObjeto, Moneda } from '../piezas';
@@ -80,7 +80,7 @@ export function CosasMesa({ escena, g, esDm, campo, quieto, control, enCriatura 
         <Cosa key={c.id} {...comun} callada={cofreAb?.id === c.id} sitio={c.mapa!} clase={`cofre ${c.abierto ? 'vacio' : ''} ${c.visible || c.abierto ? '' : 'escondida'}`}
           titulo={`${c.nombre}${c.abierto ? ' (abierto)' : c.cerrado ? ' (cerrado con llave)' : ''}${esDm && !c.visible && !c.abierto ? ' · la party no lo ve' : ''}`}
           onClic={() => tocarCofre(c)} onMenu={esDm ? () => setAbierta({ que: 'cofre', id: c.id }) : undefined} onColocar={esDm ? colocar('cofre', c.id) : undefined}>
-          <DibujoCofre tier={tierVisto(c)} color={c.color} abierto={!!c.abierto} size={g.px * 0.94} className={c.pide && !c.abierto ? 'tiembla' : ''} />
+          <ImagenCofre v={vistaCofre(c)} abierto={!!c.abierto} size={g.px * 0.94} className={c.pide && !c.abierto ? 'tiembla' : ''} />
           {c.cerrado && !c.abierto && <i className="cm-llave" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.5v10h-13V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z" /></svg></i>}
         </Cosa>
       ))}
