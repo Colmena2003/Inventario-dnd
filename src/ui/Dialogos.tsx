@@ -328,6 +328,17 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
     setPidiendo(null);
     avisarPermiso(motivo ?? `Se lo has pedido a ${quien}. En cuanto acepte, pasas a llevarlo; mientras tanto puedes mirar como espectador.`);
   };
+  /**
+   * Quien aún no es miembro (entra desde otro navegador) no recibe del servidor quién lleva cada personaje: todos le
+   * salen libres. Se pide primero; si de verdad no tiene dueño, el servidor lo dice y se coge directamente.
+   */
+  const pedirOCoger = async (r: Rol & { tipo: 'jugador' }, quien: string) => {
+    setPidiendo(r.personajeId);
+    const motivo = await sync.pedirPersonaje(r.personajeId, nombre);
+    setPidiendo(null);
+    if (motivo && /no tiene dueño/i.test(motivo)) { elegir(r); return; }
+    avisarPermiso(motivo ?? `Ese personaje ya lo lleva otra persona: se lo has pedido${quien ? ` a ${quien}` : ''}. En cuanto lo acepte (o el DM), pasas a llevarlo; mientras tanto puedes mirar como espectador.`);
+  };
   const retirar = async (solicitudId: string) => {
     const motivo = await sync.responderSolicitud(solicitudId, false);
     if (motivo) avisarPermiso(motivo);
@@ -365,9 +376,12 @@ export function QuienEres({ onCerrar, cerrable }: { onCerrar: () => void; cerrab
             const comoDm = !!cuentas?.esDm && (est === 'ajeno' || est === 'pedido');
             const mia = miSolicitud(prop, p.id);
             // Ajeno o pedido (sin ser DM): la carta pide o enseña que ya está pedido; lo demás se elige
-            const accion = comoDm || est === 'libre' || est === 'mio'
-              ? () => elegir(r)
-              : est === 'ajeno' ? () => void pedir(p.id, quien) : undefined;
+            // Sin ser miembro todavía, «libre» puede no serlo (ver pedirOCoger)
+            const sinDatos = !!cuentas && !cuentas.rol && est === 'libre';
+            const accion = sinDatos ? () => void pedirOCoger(r, quien)
+              : comoDm || est === 'libre' || est === 'mio'
+                ? () => elegir(r)
+                : est === 'ajeno' ? () => void pedir(p.id, quien) : undefined;
             const etiqueta = !cuentas ? null
               : est === 'mio' ? 'Tuyo'
                 : est === 'libre' ? 'Libre'
