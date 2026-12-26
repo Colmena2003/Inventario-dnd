@@ -82,8 +82,8 @@ export function espaciosMax(p: Personaje, ed?: Edicion): number[] {
   if (p.espaciosMax?.some((n) => n > 0)) return p.espaciosMax.map((n) => Math.max(0, Math.floor(n || 0)));
   // Un único lanzador de un tercio usa su tabla propia; si comparte magia con otras clases, suman sus niveles entre tres
   const lanza = p.clases.filter((c) => { const t = tipoLanzador(p, c); return t && t !== 'pacto' && t !== 'propia'; });
-  if (lanza.length === 1 && tipoLanzador(p, lanza[0]) === 'tercio') return conPropios(p, TABLA_TERCIO[Math.min(20, lanza[0].nivel) - 1] ?? []);
-  const nivel = Math.min(20, nivelLanzador(p, edDe(p, ed)));
+  if (lanza.length === 1 && tipoLanzador(p, lanza[0]) === 'tercio') return conPropios(p, TABLA_TERCIO[Math.min(20, Math.floor(lanza[0].nivel)) - 1] ?? []);
+  const nivel = Math.min(20, Math.floor(nivelLanzador(p, edDe(p, ed))));
   return conPropios(p, nivel > 0 ? TABLA[nivel - 1] : []);
 }
 
@@ -212,7 +212,7 @@ export function preparadosMax(p: Pick<Personaje, 'clases'> & Partial<Pick<Person
   const modDe = typeof modificador === 'number' ? () => modificador : modificador;
   let total: number | null = null;
   for (const c of p.clases) {
-    const nivel = Math.max(1, Math.min(20, c.nivel));
+    const nivel = Math.max(1, Math.min(20, Math.floor(c.nivel)));
     if (c.casera) {
       const x = claseCaseraDe(p, c), m = x?.magia;
       if (m && m.modo !== 'conocidos' && m.conjuros) total = (total ?? 0) + preparadosCaseros(x, nivel, modDe(c));

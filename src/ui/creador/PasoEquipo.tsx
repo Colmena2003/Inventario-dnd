@@ -209,7 +209,7 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
         <h3>Tu bolsa</h3>
         <dl>
           <div><dt>Oro del equipo</dt><dd><Precio pc={res.oroPc} /></dd></div>
-          <div className="extra"><dt>Oro extra</dt><dd><Numero valor={b.po} min={0} vacio="0" onCambio={(po) => cambiar({ po, equipoListo: false })} /><Moneda k="po" tam={20} /></dd></div>
+          <div className="extra"><dt>Oro extra</dt><dd><Numero valor={b.po} min={0} paso={0.01} vacio="0" onCambio={(po) => cambiar({ po, equipoListo: false })} /><Moneda k="po" tam={20} /></dd></div>
           <div><dt>Gastado en la tienda</dt><dd><Precio pc={gasto} /></dd></div>
           <div className={`total ${saldo < 0 ? 'mal' : ''}`}><dt>Te queda</dt><dd><Precio pc={saldo} /></dd></div>
         </dl>

@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-26 · Repaso general, ronda 84.** Unos 2.500 clics al azar en el Cofre (DM y jugador, ocho personajes): un fallo. Escribir un
+  nivel con decimales (1,5) en un lanzador rompía la ficha en pantalla: `espaciosMax` buscaba una fila que no existe. Ahora
+  `Numero` (`ui/camposEditor.tsx`) se queda con el entero si no lleva `paso`, y `espaciosMax` y `preparadosMax` redondean abajo.
+  Después, 0, −3, 1,5, 999999 y vacío en unos 340 campos (ficha, creador, objetos, criaturas, tiendas): sin fallos. Sin mirar: los
+  editores de homebrew y el taller de criaturas del Máster. Sin SQL.
+
 - **2026-12-26 · Repaso general, ronda 83.** Imágenes subidas desde Safari: su `toBlob`/`toDataURL` no sabe hacer WebP y daba un PNG
   sin comprimir. Ahora `formatoGuardado` (`domain/imagenes.ts`) elige JPEG, o PNG si la imagen tiene huecos transparentes
   (`ui/interaccion.tsx`). Retroceso quita la selección de la Biblioteca (la tecla «Supr» del Mac). Tres frases con el singular mal.
