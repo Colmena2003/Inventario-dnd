@@ -5,7 +5,7 @@ import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } fr
 import { DESHACIBLES, nombreDeshacer } from './deshacer';
 import { fichasConActor, fichasDeEscena, fichasVivas } from './fichas';
 import { migrar } from './objetos';
-import { alCentroDeCasilla, estirarPieza, LADO_PIEZA_MAX, LADO_PIEZA_MIN, piezasDeEscena, tamInicial, type NuevaPieza } from './piezas';
+import { ordenAlExtremo, alCentroDeCasilla, estirarPieza, LADO_PIEZA_MAX, LADO_PIEZA_MIN, piezasDeEscena, tamInicial, type NuevaPieza } from './piezas';
 import { juntar, repartir } from './tablas';
 import type { Estado } from './tipos';
 
@@ -85,6 +85,32 @@ describe('los objetos del mapa', () => {
   it('se deshacen, y el botón los nombra', () => {
     for (const t of ['poner-pieza', 'editar-pieza', 'quitar-pieza'] as const) expect(DESHACIBLES.has(t)).toBe(true);
     expect(nombreDeshacer(nido, { tipo: 'quitar-pieza', piezaId: 'huevo' })).toBe('Quitar del mapa Huevo de dragón');
+  });
+});
+
+describe('cuál tapa a cuál', () => {
+  const con = (...ids: string[]) => ids.reduce((e, piezaId) => hacer(e, { tipo: 'poner-pieza', escenaId: 'nido', pieza: { ...huevo, piezaId } }), nido);
+  const orden = (e: Estado) => piezasDeEscena(e, 'nido').map((p) => p.id);
+  const llevar = (e: Estado, id: string, a: 'frente' | 'fondo') => {
+    const o = ordenAlExtremo(e, piezasDeEscena(e, 'nido').find((p) => p.id === id)!, a);
+    return o === null ? null : hacer(e, { tipo: 'editar-pieza', piezaId: id, cambios: { orden: o } });
+  };
+  it('el último que se pone, encima; al frente o al fondo, y el siguiente sigue saliendo encima', () => {
+    const tres = con('b', 'c');
+    expect(orden(tres)).toEqual(['huevo', 'b', 'c']);
+    const alFrente = llevar(tres, 'huevo', 'frente')!;
+    expect(orden(alFrente)).toEqual(['b', 'c', 'huevo']);
+    expect(llevar(alFrente, 'huevo', 'frente')).toBeNull();
+    expect(orden(llevar(alFrente, 'c', 'fondo')!)).toEqual(['c', 'b', 'huevo']);
+    expect(orden(hacer(alFrente, { tipo: 'poner-pieza', escenaId: 'nido', pieza: { ...huevo, piezaId: 'd' } }))).toEqual(['b', 'c', 'huevo', 'd']);
+    // Vuelve igual de las tablas, y no se pierde al cambiar otra cosa
+    expect(orden(juntar(repartir(alFrente)))).toEqual(['b', 'c', 'huevo']);
+    expect(orden(hacer(alFrente, { tipo: 'editar-pieza', piezaId: 'huevo', cambios: { x: 9 } }))).toEqual(['b', 'c', 'huevo']);
+  });
+  it('los que tapan las fichas van por su lado, y un orden imposible no vale', () => {
+    const e = hacer(con('b'), { tipo: 'editar-pieza', piezaId: 'huevo', cambios: { encima: true } });
+    expect(llevar(e, 'huevo', 'frente')).toBeNull();
+    expect(() => hacer(e, { tipo: 'editar-pieza', piezaId: 'b', cambios: { orden: 1.5 } })).toThrow('orden');
   });
 });
 

@@ -3,10 +3,10 @@
 // van aquí, en HTML, por encima de las fichas y recortados por la niebla y la visión. El hueco que se agarra es siempre
 // HTML, debajo de las fichas, y solo lo tiene el Máster. También, soltar una imagen de fuera y elegir qué es.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type MouseEvent, type MutableRefObject, type PointerEvent as PE, type ReactNode } from 'react';
 import { CuotaLlena, motivoArchivo } from '../../domain/imagenes';
 import { PIES_CASILLA, giroNormal } from '../../domain/fichas';
-import { aCentesima, alCentroDeCasilla, datosPieza, estirarPieza, formaDe, NOMBRE_PIEZA_MAX, piezasDeEscena, tamInicial, type CambiosPieza, type FormaPieza, type Pieza } from '../../domain/piezas';
+import { aCentesima, alCentroDeCasilla, datosPieza, estirarPieza, formaDe, NOMBRE_PIEZA_MAX, ordenAlExtremo, piezasDeEscena, tamInicial, type CambiosPieza, type FormaPieza, type Pieza } from '../../domain/piezas';
 import { momentosVistos, saleEn, type MomentoVisto } from '../../domain/momentos';
 import { escena as escenaPorId } from '../../domain/escenas';
 import { nombreDeArchivo, nuevoRecurso, tipoSugerido } from '../../domain/recursos';
@@ -33,11 +33,38 @@ const ALFA_ESCONDIDA = 0.45;
 const ALFA_ENCIMA_MASTER = 0.65;
 const FLECHAS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+/** Lo que se espera tras la última flecha para guardar. */
+const EMPUJE_MS = 350;
+const mismoSuelo = (a: readonly PiezaLienzo[], b: readonly PiezaLienzo[]) => a.length === b.length && a.every((p, i) => {
+  const q = b[i];
+  return p.id === q.id && p.url === q.url && p.x === q.x && p.y === q.y && p.ancho === q.ancho && p.alto === q.alto && p.giro === q.giro && p.alfa === q.alfa;
+});
+
 const pies = (casillas: number) => String(Math.round(casillas * PIES_CASILLA * 10) / 10).replace('.', ',');
 
 const GIRAR = 'M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z';
 
 interface Agarre { id: string; asa: Asa | null; puntero: number; desde: Punto; f: FormaPieza; copiar: boolean; /** Cómo va quedando (null: aún es un clic). */ ahora: FormaPieza | null }
+
+/** Cómo va quedando el que se arrastra, se estira, se gira o se empuja. `copiar`: es una copia, el original no se mueve. */
+interface EnMano { id: string; f: FormaPieza; asa: Asa | null; copiar?: boolean }
+/**
+ * Va fuera del estado de React: cambia con cada movimiento del ratón, y en el estado rehacía la Mesa entera. Solo se
+ * enteran las piezas de aquí abajo.
+ */
+function crearMano() {
+  let valor: EnMano | null = null;
+  const oyentes = new Set<() => void>();
+  return {
+    ver: () => valor,
+    poner: (v: EnMano | null) => { if (v === valor) return; valor = v; oyentes.forEach((f) => f()); },
+    suscribir: (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; },
+  };
+}
+type Mano = ReturnType<typeof crearMano>;
+const useEnMano = (m: Mano, id: string | undefined) => useSyncExternalStore(m.suscribir, () => { const v = m.ver(); return v && v.id === id ? v : null; });
+type Caja = (f: FormaPieza) => CSSProperties;
+const formaViva = (p: Pieza, v: EnMano | null) => (v && !v.copiar ? v.f : formaDe(p));
 
 export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano, quieto, velos, hayFichas, onElegir }: {
   /** El Máster como Máster: mirando como jugador, no. */
@@ -52,46 +79,89 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
   const avisar = useAvisar();
   const area = useAreaViva();
   const px = vista.pxCasilla, ox = vista.rejilla?.dx ?? 0, oy = vista.rejilla?.dy ?? 0;
-  const todas = useMemo(() => piezasDeEscena({ fichas: estado.fichas } as typeof estado, escenaId), [estado.fichas, escenaId]);
-  const momentos = useMemo(() => momentosVistos(estado, escenaPorId(estado, escenaId)), [estado, escenaId]);
+  const todas = useMemo(() => piezasDeEscena({ fichas: estado.fichas }, escenaId), [estado.fichas, escenaId]);
+  const abierta = escenaPorId(estado, escenaId);
+  const momentos = useMemo(() => momentosVistos({ escenas: estado.escenas }, abierta), [estado.escenas, abierta]);
   /** El momento que se mira: el que se prepara o el que está puesto. */
   const momentoId = preparando ?? momentos.find((m) => m.puesto)?.id;
   const piezas = useMemo(() => todas.filter((p) => saleEn(p, momentoId) && (esDm || !p.oculta)), [todas, esDm, momentoId]);
-  const suelo = useMemo<PiezaLienzo[]>(() => piezas.filter((p) => !p.pieza.encima)
-    .map((p) => ({ id: p.id, url: p.pieza.url, ...formaDe(p), alfa: p.oculta ? ALFA_ESCONDIDA : 1 })), [piezas]);
+  // Mover una ficha cambia la lista entera: si los objetos siguen igual, el lienzo no se entera
+  const sueloAntes = useRef<PiezaLienzo[]>([]);
+  const suelo = useMemo<PiezaLienzo[]>(() => {
+    const ahora = piezas.filter((p) => !p.pieza.encima).map((p) => ({ id: p.id, url: p.pieza.url, ...formaDe(p), alfa: p.oculta ? ALFA_ESCONDIDA : 1 }));
+    return mismoSuelo(sueloAntes.current, ahora) ? sueloAntes.current : ahora;
+  }, [piezas]);
 
   const [sel, setSel] = useState<string | null>(null);
   const [menu, setMenu] = useState<Punto | null>(null);
-  /** Cómo va quedando la que se arrastra, se estira o se gira. */
-  const [viva, setViva] = useState<{ id: string; f: FormaPieza; asa: Asa | null } | null>(null);
+  const [enMano] = useState(crearMano);
   const agarre = useRef<Agarre | null>(null);
+  // Si otro objeto cambia mientras se arrastra este, el lienzo los recoloca todos: el de la mano, otra vez a donde iba
+  useEffect(() => {
+    sueloAntes.current = suelo;
+    const a = agarre.current;
+    if (a?.ahora && !a.copiar) control.current?.formaPieza(a.id, a.ahora);
+  }, [suelo, control]);
   const elegida = esDm ? piezas.find((p) => p.id === sel) : undefined;
   const soltarla = useCallback(() => { setSel(null); setMenu(null); }, []);
-  useEffect(() => { soltarla(); agarre.current = null; setViva(null); }, [escenaId, momentoId, soltarla]);
+  useEffect(() => { soltarla(); agarre.current = null; enMano.poner(null); }, [escenaId, momentoId, soltarla, enMano]);
   useEffect(() => { if (hayFichas) soltarla(); }, [hayFichas, soltarla]);
 
   const elegir = useCallback((id: string) => { setSel(id); onElegir(); }, [onElegir]);
   const editar = useCallback((id: string, cambios: CambiosPieza) => hacerMesa({ tipo: 'editar-pieza', piezaId: id, cambios }), [hacerMesa]);
   const quitar = useCallback((id: string) => { if (!hacerMesa({ tipo: 'quitar-pieza', piezaId: id })) soltarla(); }, [hacerMesa, soltarla]);
+  /** El centro no sale del lienzo: un objeto perdido fuera no se podría volver a coger. */
+  const dentro = useCallback(<F extends { x: number; y: number; ancho: number; alto: number }>(f: F): F => {
+    const eje = (v: number, lado: number, origen: number, largo: number) => aCentesima(Math.min((largo - origen) / px, Math.max(-origen / px, v + lado / 2)) - lado / 2);
+    return { ...f, x: eje(f.x, f.ancho, ox, vista.ancho), y: eje(f.y, f.alto, oy, vista.alto) };
+  }, [px, ox, oy, vista.ancho, vista.alto]);
   const poner = useCallback((x: ImagenSuelta, c: Punto) => {
     if (!escenaId) return;
     const t = tamInicial(x.ancho, x.alto), piezaId = `pieza-${crypto.randomUUID()}`;
-    const m = hacerMesa({ tipo: 'poner-pieza', escenaId, pieza: { piezaId, url: x.url, nombre: x.nombre, x: c.x - t.ancho / 2, y: c.y - t.alto / 2, ...t, ...(x.oculta ? { oculta: true } : {}), ...(preparando ? { momentos: [preparando] } : {}) } });
+    const sitio = dentro({ x: c.x - t.ancho / 2, y: c.y - t.alto / 2, ...t });
+    const m = hacerMesa({ tipo: 'poner-pieza', escenaId, pieza: { piezaId, url: x.url, nombre: x.nombre, ...sitio, ...(x.oculta ? { oculta: true } : {}), ...(preparando ? { momentos: [preparando] } : {}) } });
     if (!m) elegir(piezaId);
-  }, [escenaId, hacerMesa, elegir, preparando]);
+  }, [escenaId, hacerMesa, elegir, preparando, dentro]);
   const duplicar = useCallback((p: Pieza, donde?: Punto) => {
     const piezaId = `pieza-${crypto.randomUUID()}`;
-    const m = hacerMesa({ tipo: 'poner-pieza', escenaId: p.escenaId, pieza: { ...datosPieza(p), bloqueada: false, piezaId, ...(donde ?? { x: p.x + 0.5, y: p.y + 0.5 }) } });
+    const { x, y } = dentro({ ...formaDe(p), ...(donde ?? { x: p.x + 0.5, y: p.y + 0.5 }) });
+    const m = hacerMesa({ tipo: 'poner-pieza', escenaId: p.escenaId, pieza: { ...datosPieza(p), bloqueada: false, piezaId, x, y } });
     if (!m) elegir(piezaId);
-  }, [hacerMesa, elegir]);
+  }, [hacerMesa, elegir, dentro]);
+  const llevarA = (p: Pieza, extremo: 'frente' | 'fondo') => { const orden = ordenAlExtremo(estado, p, extremo); if (orden !== null) editar(p.id, { orden }); };
 
   const aCasilla = useCallback((p: Punto) => ({ x: (p.x - ox) / px, y: (p.y - oy) / px }), [ox, oy, px]);
   const raton = (e: { clientX: number; clientY: number }) => (control.current ? aCasilla(control.current.aMundo(e.clientX, e.clientY)) : null);
-  /** El centro no sale del lienzo: un objeto perdido fuera no se podría volver a coger. */
-  const dentro = (f: FormaPieza): FormaPieza => {
-    const eje = (v: number, lado: number, origen: number, largo: number) => aCentesima(Math.min((largo - origen) / px, Math.max(-origen / px, v + lado / 2)) - lado / 2);
-    return { ...f, x: eje(f.x, f.ancho, ox, vista.ancho), y: eje(f.y, f.alto, oy, vista.alto) };
+
+  // ---- Las flechas ----
+  // Mantenidas mandan treinta pasos por segundo: se ve al momento y se guarda una vez al parar (y se deshace de una vez)
+  const empuje = useRef<{ id: string; f: FormaPieza; t: number } | null>(null);
+  /** Lo último guardado con las flechas, hasta que llega a `piezas`: agarrarla justo después sale de ahí. */
+  const asentada = useRef<{ id: string; f: FormaPieza } | null>(null);
+  useEffect(() => { asentada.current = null; }, [piezas]);
+  const asentarEmpuje = useCallback(() => {
+    const m = empuje.current;
+    if (!m) return;
+    window.clearTimeout(m.t);
+    empuje.current = null;
+    enMano.poner(null);
+    asentada.current = editar(m.id, { x: m.f.x, y: m.f.y }) ? null : { id: m.id, f: m.f };
+  }, [editar, enMano]);
+  const empujar = (p: Pieza, dx: number, dy: number) => {
+    const a = empuje.current?.id === p.id ? empuje.current.f : formaDe(p);
+    if (empuje.current) window.clearTimeout(empuje.current.t);
+    const f = dentro({ ...a, x: a.x + dx, y: a.y + dy });
+    empuje.current = { id: p.id, f, t: window.setTimeout(asentarEmpuje, EMPUJE_MS) };
+    enMano.poner({ id: p.id, f, asa: null });
+    control.current?.formaPieza(p.id, f);
   };
+  // Cualquier otra tecla o clic (Ctrl + Z, elegir otro, quitarlo) va después de lo que ya se ha movido
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (!FLECHAS[e.key] && e.key !== 'Shift') asentarEmpuje(); };
+    window.addEventListener('keydown', tecla, true);
+    window.addEventListener('pointerdown', asentarEmpuje, true);
+    return () => { asentarEmpuje(); window.removeEventListener('keydown', tecla, true); window.removeEventListener('pointerdown', asentarEmpuje, true); };
+  }, [asentarEmpuje]);
 
   const agarrar = (p: Pieza, asa: Asa | null) => (e: PE<HTMLElement>) => {
     if (control.current?.arrastrar(e.nativeEvent, mano)) return;
@@ -102,7 +172,7 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
     setMenu(null);
     elegir(p.id);
     e.currentTarget.setPointerCapture(e.pointerId);
-    agarre.current = { id: p.id, asa, puntero: e.pointerId, desde: m, f: formaDe(p), copiar: !asa && e.altKey, ahora: null };
+    agarre.current = { id: p.id, asa, puntero: e.pointerId, desde: m, f: asentada.current?.id === p.id ? asentada.current.f : formaDe(p), copiar: !asa && e.altKey, ahora: null };
   };
   const mover = (e: PE<HTMLElement>) => {
     const a = agarre.current, m = a && e.pointerId === a.puntero && raton(e);
@@ -121,7 +191,7 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
       if (e.shiftKey) f = { ...f, ...alCentroDeCasilla(f) };
     }
     a.ahora = f;
-    setViva({ id: a.id, f, asa: a.asa });
+    enMano.poner({ id: a.id, f, asa: a.asa, ...(a.copiar ? { copiar: true } : {}) });
     // Los del suelo los mueve el lienzo; la copia (Alt) deja el original donde está
     if (!a.copiar) control.current?.formaPieza(a.id, f);
   };
@@ -129,7 +199,7 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
   const acabar = (guardar: boolean) => {
     const a = agarre.current, p = a && piezas.find((x) => x.id === a.id);
     agarre.current = null;
-    setViva(null);
+    enMano.poner(null);
     if (!a || !p) return;
     const f = a.ahora;
     if (guardar && f) {
@@ -144,8 +214,8 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
   });
 
   // Los atajos de la elegida, los mismos que los de una ficha. Con un cajón o una ventana encima, las teclas son suyas
-  const vivo = useRef({ elegida, editar, quitar, soltarla, acabar, dentro });
-  vivo.current = { elegida, editar, quitar, soltarla, acabar, dentro };
+  const vivo = useRef({ elegida, editar, quitar, soltarla, acabar, empujar });
+  vivo.current = { elegida, editar, quitar, soltarla, acabar, empujar };
   const hay = !!elegida;
   useEffect(() => {
     if (!hay) return;
@@ -158,8 +228,8 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
       if (dir) {
         e.preventDefault();
         if (p.bloqueada) return;
-        const paso = e.shiftKey ? 1 : 0.1, f = o.dentro({ ...formaDe(p), x: p.x + dir[0] * paso, y: p.y + dir[1] * paso });
-        o.editar(p.id, { x: f.x, y: f.y });
+        const paso = e.shiftKey ? 1 : 0.1;
+        o.empujar(p, dir[0] * paso, dir[1] * paso);
       } else if (e.key === 'Delete') { e.preventDefault(); o.quitar(p.id); }
       else if (e.key.toLowerCase() === 'h') { e.preventDefault(); o.editar(p.id, { oculta: !p.oculta }); }
     };
@@ -205,44 +275,24 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
   };
 
   // ---- Pintar ----
-  const caja = (f: FormaPieza) => ({ left: ox + f.x * px, top: oy + f.y * px, width: f.ancho * px, height: f.alto * px, ...(f.giro ? { rotate: `${f.giro}deg` } : {}) });
-  const forma = (p: Pieza) => (viva?.id === p.id && !agarre.current?.copiar ? viva.f : formaDe(p));
+  const caja: Caja = (f) => ({ left: ox + f.x * px, top: oy + f.y * px, width: f.ancho * px, height: f.alto * px, ...(f.giro ? { rotate: `${f.giro}deg` } : {}) });
   const callado = quieto || !!area;
-  const debajo: ReactNode = esDm && piezas.map((p) => (
-    // Las bloqueadas dejan pasar el ratón: un puente o un tejado grandes no estorban para elegir fichas ni para la caja
-    <div key={p.id} className={`pz ${sel === p.id ? 'sel' : ''} ${callado || p.bloqueada ? 'quieta' : ''}`} style={caja(forma(p))} data-pieza={p.id}
-      title={viva || sel === p.id ? undefined : `${p.pieza.nombre}${p.oculta ? ' · la party no lo ve' : ''}`}
-      {...propsAgarre(p, null)}
-      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); const m = raton(e); elegir(p.id); if (m) setMenu(m); }} />
+  const tapan = piezas.filter((p) => p.pieza.encima);
+  // En el orden en que se ven: las que tapan, encima de las del suelo también para el ratón
+  const debajo: ReactNode = esDm && [...piezas.filter((p) => !p.pieza.encima), ...tapan].map((p) => (
+    <HuecoPieza key={p.id} p={p} enMano={enMano} caja={caja} sel={sel === p.id} callado={callado} agarre={propsAgarre(p, null)}
+      onMenu={(e) => { const m = raton(e); elegir(p.id); if (m) setMenu(m); }} />
   ));
-  const tapan = piezas.filter((p) => p.pieza.encima).map((p) => (
-    <img key={p.id} className="pz-encima" src={p.pieza.url} alt="" draggable={false} data-pieza={p.id}
-      style={{ ...caja(forma(p)), opacity: p.oculta ? ALFA_ESCONDIDA : esDm ? ALFA_ENCIMA_MASTER : 1 }} />
-  ));
-  const copia = viva && agarre.current?.copiar ? piezas.find((p) => p.id === viva.id) : undefined;
   const encima: ReactNode = (
     <>
-      {tapan.length > 0 && <div className="pz-tapan">{velos.reduceRight<ReactNode>((dentroV, v) => (
+      {tapan.length > 0 && <div className="pz-tapan" style={{ width: vista.ancho, height: vista.alto }}>{velos.reduceRight<ReactNode>((dentroV, v) => (
         <div className="mf-velo" style={v.estilo}><div className="mf-velo-dentro" style={{ left: v.margen, top: v.margen }}>{dentroV}</div></div>
-      ), tapan)}</div>}
-      {copia && viva && <img className="pz-encima" src={copia.pieza.url} alt="" style={{ ...caja(viva.f), opacity: 0.7 }} />}
-      {elegida && !callado && !menu && !agarre.current?.copiar && (() => {
-        const f = forma(elegida);
-        return (
-          <div className="mf-asas pz" style={caja(f)} aria-hidden="true">
-            {!elegida.bloqueada && ASAS.map((asa) => <i key={asa} className={`mf-asa ${asa}`} title="Estirar (Mayús: sin guardar la proporción)" {...propsAgarre(elegida, asa)} />)}
-            {!elegida.bloqueada && (
-              <i className="mf-asa-giro" title="Girar (Mayús: de 45 en 45; doble clic: derecho)" {...propsAgarre(elegida, 'giro')}
-                onDoubleClick={(e) => { e.stopPropagation(); if (elegida.giro) editar(elegida.id, { giro: 0 }); }}>
-                <svg viewBox="0 0 24 24" className="mf-ic" aria-hidden="true"><path d={GIRAR} /></svg>
-              </i>
-            )}
-            {viva?.asa && <b className="mf-asa-medida">{viva.asa === 'giro' ? `${viva.f.giro}°` : `${pies(viva.f.ancho)} × ${pies(viva.f.alto)} pies`}</b>}
-          </div>
-        );
-      })()}
+      ), tapan.map((p) => <PiezaEncima key={p.id} p={p} enMano={enMano} caja={caja} alfa={p.oculta ? ALFA_ESCONDIDA : esDm ? ALFA_ENCIMA_MASTER : 1} />))}</div>}
+      {elegida && <CopiaPieza p={elegida} enMano={enMano} caja={caja} />}
+      {elegida && !callado && !menu && <AsasPieza p={elegida} enMano={enMano} caja={caja} agarre={(asa) => propsAgarre(elegida, asa)} onDerecha={() => editar(elegida.id, { giro: 0 })} />}
       {elegida && menu && (
-        <MenuPieza p={elegida} momentos={momentos} pos={{ left: ox + menu.x * px, top: oy + menu.y * px }} onCerrar={() => setMenu(null)}
+        <MenuPieza p={elegida} onFrente={ordenAlExtremo(estado, elegida, 'frente') === null ? undefined : () => llevarA(elegida, 'frente')}
+          onFondo={ordenAlExtremo(estado, elegida, 'fondo') === null ? undefined : () => llevarA(elegida, 'fondo')} momentos={momentos} pos={{ left: ox + menu.x * px, top: oy + menu.y * px }} onCerrar={() => setMenu(null)}
           onEditar={(c) => editar(elegida.id, c)} onDuplicar={() => duplicar(elegida)} onQuitar={() => quitar(elegida.id)} />
       )}
     </>
@@ -250,8 +300,52 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
   return { suelo, debajo, encima, soltar, ponerEnCentro, ir, piezas: todas, momentoId, editar, quitar };
 }
 
-function MenuPieza({ p, momentos, pos, onCerrar, onEditar, onDuplicar, onQuitar }: {
-  p: Pieza; momentos: readonly MomentoVisto[]; pos: { left: number; top: number }; onCerrar: () => void; onEditar: (c: CambiosPieza) => void; onDuplicar: () => void; onQuitar: () => void;
+type PropsAgarre = Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel', (e: PE<HTMLElement>) => void>;
+
+/** Lo que se agarra de un objeto (solo el Máster). Las bloqueadas dejan pasar el ratón: un puente o un tejado grandes no estorban. */
+function HuecoPieza({ p, enMano, caja, sel, callado, agarre, onMenu }: {
+  p: Pieza; enMano: Mano; caja: Caja; sel: boolean; callado: boolean; agarre: PropsAgarre; onMenu: (e: MouseEvent) => void;
+}) {
+  const v = useEnMano(enMano, p.id);
+  return (
+    <div className={`pz ${sel ? 'sel' : ''} ${callado || p.bloqueada ? 'quieta' : ''}`} style={caja(formaViva(p, v))} data-pieza={p.id}
+      title={v || sel ? undefined : `${p.pieza.nombre}${p.oculta ? ' · la party no lo ve' : ''}`}
+      {...agarre} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onMenu(e); }} />
+  );
+}
+
+/** Uno que tapa las fichas: en HTML, por encima de ellas. */
+function PiezaEncima({ p, enMano, caja, alfa }: { p: Pieza; enMano: Mano; caja: Caja; alfa: number }) {
+  const v = useEnMano(enMano, p.id);
+  return <img className="pz-encima" src={p.pieza.url} alt="" draggable={false} data-pieza={p.id} style={{ ...caja(formaViva(p, v)), opacity: alfa }} />;
+}
+
+/** La copia que se lleva con Alt, hasta que se suelta. */
+function CopiaPieza({ p, enMano, caja }: { p: Pieza; enMano: Mano; caja: Caja }) {
+  const v = useEnMano(enMano, p.id);
+  return v?.copiar ? <img className="pz-encima" src={p.pieza.url} alt="" style={{ ...caja(v.f), opacity: 0.7 }} /> : null;
+}
+
+/** El marco del elegido, con sus asas y lo que va midiendo. */
+function AsasPieza({ p, enMano, caja, agarre, onDerecha }: { p: Pieza; enMano: Mano; caja: Caja; agarre: (asa: Asa) => PropsAgarre; onDerecha: () => void }) {
+  const v = useEnMano(enMano, p.id);
+  if (v?.copiar) return null;
+  return (
+    <div className="mf-asas pz" style={caja(formaViva(p, v))} aria-hidden="true">
+      {!p.bloqueada && ASAS.map((asa) => <i key={asa} className={`mf-asa ${asa}`} title="Estirar (Mayús: sin guardar la proporción)" {...agarre(asa)} />)}
+      {!p.bloqueada && (
+        <i className="mf-asa-giro" title="Girar (Mayús: de 45 en 45; doble clic: derecho)" {...agarre('giro')}
+          onDoubleClick={(e) => { e.stopPropagation(); if (p.giro) onDerecha(); }}>
+          <svg viewBox="0 0 24 24" className="mf-ic" aria-hidden="true"><path d={GIRAR} /></svg>
+        </i>
+      )}
+      {v?.asa && <b className="mf-asa-medida">{v.asa === 'giro' ? `${v.f.giro}°` : `${pies(v.f.ancho)} × ${pies(v.f.alto)} pies`}</b>}
+    </div>
+  );
+}
+
+function MenuPieza({ p, onFrente, onFondo, momentos, pos, onCerrar, onEditar, onDuplicar, onQuitar }: {
+  p: Pieza; /** Encima o debajo de los demás objetos; sin él, ya lo está. */ onFrente?: () => void; onFondo?: () => void; momentos: readonly MomentoVisto[]; pos: { left: number; top: number }; onCerrar: () => void; onEditar: (c: CambiosPieza) => void; onDuplicar: () => void; onQuitar: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [nombre, setNombre] = useState(p.pieza.nombre);
@@ -275,6 +369,8 @@ function MenuPieza({ p, momentos, pos, onCerrar, onEditar, onDuplicar, onQuitar 
         onKeyDown={(e) => { if (e.key === 'Enter') cerrar.current(); }} />
       <button type="button" role="menuitem" className="mf-pri" onClick={hacer(() => onEditar({ oculta: !p.oculta }))}>{p.oculta ? 'Enseñar a los jugadores' : 'Esconder a los jugadores'}<small>H</small></button>
       <button type="button" role="menuitem" onClick={hacer(() => onEditar({ encima: !p.pieza.encima }))}>{p.pieza.encima ? 'Ponerlo debajo de las fichas' : 'Ponerlo encima de las fichas'}<small>{p.pieza.encima ? 'en el suelo' : 'un tejado'}</small></button>
+      {onFrente && <button type="button" role="menuitem" onClick={hacer(onFrente)}>Traer al frente<small>de los objetos</small></button>}
+      {onFondo && <button type="button" role="menuitem" onClick={hacer(onFondo)}>Enviar al fondo<small>de los objetos</small></button>}
       <button type="button" role="menuitem" onClick={hacer(() => onEditar({ bloqueada: !p.bloqueada }))}>{p.bloqueada ? 'Desbloquear' : 'Bloquear'}<small>{p.bloqueada ? '' : 'se suelta en Objetos'}</small></button>
       {!!p.giro && !p.bloqueada && <button type="button" role="menuitem" onClick={hacer(() => onEditar({ giro: 0 }))}>Quitar el giro</button>}
       <button type="button" role="menuitem" onClick={hacer(onDuplicar)}>Duplicar<small>Alt + arrastrar</small></button>
