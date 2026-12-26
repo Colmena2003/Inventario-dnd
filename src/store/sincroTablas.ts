@@ -225,6 +225,14 @@ export class SalaTablas implements SalaAbierta {
             await esperar(3000);
             continue;
           }
+          // El servidor mira el permiso de cada fila contra lo que tiene él: si otro acaba de cambiarla (dos jugadoras
+          // tiran la iniciativa a la vez), la juzga con datos que este navegador aún no ha visto y dice «no» antes de
+          // decir «choque». Se baja lo nuevo y, si había algo, se repite la acción encima (el reductor y el servidor la
+          // vuelven a mirar entera); solo si sigue igual se quita
+          if (error.code === '42501') {
+            const antes = this.version;
+            if (await this.descargar() && this.version > antes) continue;
+          }
           // El servidor no la deja (permiso, datos que no valen): se quita y se dice por qué
           this.quitarPrimera(motivoAccionRechazada(error));
           continue;
