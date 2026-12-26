@@ -407,7 +407,7 @@
 .cua-resultado b { color: #f6e2a8; }
 .cua-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 6px; }
 .cua-acciones .btn, .cua-ref-actual .btn { white-space: nowrap; }
-/* Soltar un mapa sobre el tablero */
+/* Soltar una imagen sobre el tablero */
 .mesa-tv-mapa.soltando::before { content: ""; position: absolute; inset: 16px; z-index: 5; pointer-events: none; border: 2px dashed #8f774e; background: rgb(224 186 98 / .06); }
 .mesa-tv-soltar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; margin: 0; padding: 12px 26px; pointer-events: none;
   font: italic 20px var(--f-texto); color: var(--t-eedcb0); background: rgb(12 10 8 / .88); border: 1px solid var(--t-5e4c2c); }
@@ -662,6 +662,55 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 /* Con el movimiento parado en combate, «Elige a quién…» baja debajo de esa cinta (se ponían una encima de la otra) */
 .mesa-tv:has(.mesa-tv-ini):has(.mesa-tv-pausa) .mesa-tv-apunta { top: 186px; }
 .mesa-tv:has(.mesa-tv-ini):has(.mesa-tv-cinta):has(.mesa-tv-pausa) .mesa-tv-apunta { top: 232px; }
+
+/* Los objetos del mapa (PiezasMesa.tsx): el hueco que agarra el Máster, los que tapan las fichas y su cajón */
+.pz:not(.mf-asas, .mf-flotante) { position: absolute; box-sizing: border-box; pointer-events: auto; touch-action: none; user-select: none; cursor: grab; }
+.pz:not(.mf-asas, .mf-flotante):hover { outline: calc(1.5px * var(--iz)) dashed rgb(240 211 138 / .8); }
+.pz:not(.mf-asas, .mf-flotante):active { cursor: grabbing; }
+.pz.quieta, .mf-apuntando .pz { pointer-events: none; }
+.pz-tapan { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; }
+.pz-encima { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+.pz-nombre { height: 32px; margin: 2px 4px 6px; padding: 0 8px; box-sizing: border-box; font: 600 15px var(--f-titulo); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
+.pz-pregunta { scale: calc(1 / var(--z, 1)); z-index: 7; }
+.pz-pregunta h4 { max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.pz-opciones { display: flex; gap: 8px; }
+.pz-opciones .btn { flex: 1; height: auto; min-height: 56px; padding: 8px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.pz-opciones .btn small { font: 400 12px var(--f-datos); opacity: .85; }
+.pz-lista { max-height: 45%; }
+.pz-lista li { gap: 4px; cursor: default; }
+.pz-lista li.escondida .cm-img { opacity: .5; }
+.pz-ir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; text-align: left; background: none; border: 0; cursor: pointer; }
+.pz-bot { flex: none; width: 28px; height: 28px; padding: 5px; display: grid; place-items: center; color: #8f846f; background: none; border: 1px solid transparent; cursor: pointer; }
+.pz-bot[aria-pressed="true"] { color: #e2c27a; }
+.pz-bot:hover, .pz-bot:focus-visible { color: #f6e2a8; border-color: #8f774e; }
+.pz-bot svg { width: 100%; height: 100%; }
+
+/* Los momentos de la escena (MomentosMesa.tsx): miniaturas que cambian el mapa con un clic. Con un cajón abierto, a su lado */
+.mo-tira { position: absolute; left: calc(var(--riel) + 14px); top: 12px; z-index: 6; max-width: min(30%, 560px); display: flex; align-items: stretch; gap: 6px; padding: 6px;
+  background: rgb(12 10 8 / .88); border: 1px solid var(--t-5e4c2c); }
+/* En combate, debajo de la cinta de iniciativa, que puede llegar hasta aquí */
+.mesa-tv:has(.mesa-tv-ini) .mo-tira { top: 126px; }
+.mesa-tv:has(.mesa-tv-cajon) .mo-tira { left: calc(var(--riel) + 354px); }
+.mesa-tv:has(.mesa-tv-cajon.cuadricula) .mo-tira { left: calc(var(--riel) + 394px); }
+.mesa-tv:has(.mesa-tv-cajon.cuadricula.junto) .mo-tira { display: none; }
+.mo-tira ol { display: flex; gap: 6px; margin: 0; padding: 2px; list-style: none; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #5c4a2d transparent; }
+.mo-uno { position: relative; flex: none; }
+.mo-ir { position: relative; display: block; width: 104px; height: 64px; padding: 0; cursor: pointer; background: #1b1611 center / cover; border: 1px solid #0b0907; box-shadow: 0 0 0 1px #4a3c26; }
+.mo-ir span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; font: 600 12px var(--f-datos); color: #eedcb0; text-align: left; background: rgb(11 9 7 / .82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mo-ir:hover, .mo-ir:focus-visible { box-shadow: 0 0 0 1px #c8a85e; outline: none; }
+.mo-uno.puesto .mo-ir { box-shadow: 0 0 0 2px #e0ba62, 0 0 12px rgb(224 186 98 / .4); }
+.mo-uno.prep .mo-ir { box-shadow: 0 0 0 2px #7fb0e8; }
+.mo-mas { position: absolute; right: 2px; top: 2px; width: 24px; height: 20px; padding: 0; font: 700 15px/16px var(--f-datos); color: #eedcb0; background: rgb(11 9 7 / .82); border: 1px solid #4a3c26; cursor: pointer; }
+.mo-mas:hover, .mo-mas:focus-visible { color: #fff1c8; border-color: #c8a85e; }
+.mo-nuevo { flex: none; align-self: center; width: 32px; height: 64px; display: grid; place-items: center; color: #c9b88f; background: #0f0c09; border: 1px solid #4a3c26; cursor: pointer; }
+.mo-nuevo:hover, .mo-nuevo:focus-visible { color: #f6e2a8; border-color: #c8a85e; }
+.mo-ojo { color: #e8b36a !important; }
+.mesa-tv.compacta .mo-tira { max-width: calc(100% - var(--riel) - 90px); }
+.mesa-tv.compacta:has(.mo-tira) .mesa-tv-cinta { top: 100px; }
+.mf-menu.pz [role="group"] { display: flex; flex-direction: column; }
+.mf-menu.pz [role="group"] button > span { display: flex; align-items: center; gap: 8px; }
+.mf-menu.pz .mesa-tv-check { flex: none; }
+.pz-sale { margin: 4px 12px 2px; font: 600 11px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: #a7987c; }
 
 /* La pestaña «Criaturas» y el bloque de una criatura del mapa */
 .mesa-tv-cajon.cri { top: 12px; bottom: calc(var(--barra) + 52px); width: 320px; padding: 0; display: flex; flex-direction: column; }

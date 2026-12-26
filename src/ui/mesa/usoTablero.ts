@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { conCambios, escena as escenaPorId, escenaDe, escenaDelEspectador, mapaDe, type CambiosCuadricula } from '../../domain/escenas';
+import { momento } from '../../domain/momentos';
 import { COLOR_MASTER, colorValido, type Efimero } from '../../domain/presencia';
 import { useCofre } from '../../store/cofre';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
@@ -43,7 +44,11 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
   useEffect(() => { setPropia(leerPropia(campanaId)); }, [campanaId]);
   // Un espectador va solo adonde estén más personajes
   const delGrupo = rol?.tipo === 'espectador' ? escenaDelEspectador(estado) : escenaDe(estado, pjId);
-  const escena = (esDm ? escenaPorId(estado, propia) : undefined) ?? delGrupo;
+  // O un momento de una escena (momentos.ts), para prepararlo sin que nadie lo vea. En cuanto se enseña, es la escena
+  const fila = esDm ? momento(estado, propia) : undefined;
+  const suEscena = escenaPorId(estado, fila?.momentoDe);
+  const preparando = fila && suEscena && suEscena.momento !== fila.id ? { momento: fila, escena: suEscena } : null;
+  const escena = preparando?.momento ?? suEscena ?? (esDm ? escenaPorId(estado, propia) : undefined) ?? delGrupo;
   const mapa = mapaDe(estado, escena);
   // La cuadrícula que el Máster está ajustando (M-1c): se ve al momento y se guarda al dejar de tocarla
   const [borrador, setBorrador] = useState<CambiosCuadricula | null>(null);
@@ -145,6 +150,6 @@ export function useTablero(esDm: boolean, control: MutableRefObject<ControlTable
 
   const ver = useCallback((id: string | null) => { setPropia(id); guardarPropia(campanaId, id); }, [campanaId]);
   return {
-    vista, escena: conBorrador, mapa, delGrupo, ver, letrero, cambiarCuadricula, probarCuadricula: setPrueba, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
+    vista, escena: conBorrador, preparando, mapa, delGrupo, ver, letrero, cambiarCuadricula, probarCuadricula: setPrueba, oyentes, comoJugador, alternarComoJugador, seguidme, alternarSeguidme,
   };
 }

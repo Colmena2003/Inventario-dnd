@@ -39,6 +39,11 @@ export interface Ficha {
   tam?: { ancho: number; alto: number };
   /** Grados que el Máster la ha girado (asa de arriba a la derecha, como en Roll20). Gira la imagen, no la vida ni la CA. */
   giro?: number;
+  /**
+   * Es un objeto del mapa (piezas.ts), no un personaje ni una criatura: una imagen que solo mueve el Máster. `encima`:
+   * tapa a las fichas. `tam` es siempre suyo y va, como su sitio, en centésimas de casilla.
+   */
+  pieza?: { url: string; nombre: string; encima?: true; /** Solo sale en estos momentos de la escena (momentos.ts); sin lista, en todos. */ momentos?: string[] };
   creada: number;
   actualizada: number;
 }
@@ -116,7 +121,8 @@ export const FICHAS_POR_ESCENA = 200;
 
 export const fichasDe = (e: Estado): Ficha[] => e.fichas ?? [];
 export const ficha = (e: Estado, id: string): Ficha | undefined => fichasDe(e).find((f) => f.id === id);
-export const fichasDeEscena = (e: Estado, escenaId: string | undefined): Ficha[] => (escenaId ? fichasDe(e).filter((f) => f.escenaId === escenaId) : []);
+/** Las fichas de personajes y criaturas de una escena. Los objetos del mapa no son fichas para las reglas: `piezasDeEscena`. */
+export const fichasDeEscena = (e: Estado, escenaId: string | undefined): Ficha[] => (escenaId ? fichasDe(e).filter((f) => f.escenaId === escenaId && !f.pieza) : []);
 
 /** La ficha de ese actor en esa escena, si la tiene. */
 export const fichaDeActor = (e: Estado, escenaId: string, actorId: string) => fichasDe(e).find((f) => f.escenaId === escenaId && f.actorId === actorId);
@@ -198,8 +204,9 @@ export function casillasDe(e: Estado, f: Pick<Ficha, 'actorId'> & { tam?: Ficha[
  */
 export function fichaALaVista(e: Estado, f: Ficha): boolean {
   if (f.oculta) return false;
-  if (!escena(e, f.escenaId)?.visible) return false;
-  const i = (e.instancias ?? []).find((x) => x.id === f.actorId);
+  const x = escena(e, f.escenaId);
+  if (!x?.visible || (f.pieza?.momentos && !f.pieza.momentos.includes(x.momento ?? ''))) return false;
+  const i = (e.instancias ?? []).find((y) => y.id === f.actorId);
   return !i?.oculta;
 }
 

@@ -18,6 +18,10 @@ paths:
   `useMenuLigado` si ya tienen su estado) y, si es un desplegable, se cierran con `useCerrarFuera` (Escape y clic fuera). Nada de un oyente propio.
 - **El turno como en un videojuego:** barra → apuntar (alcance, área, quién queda dentro, probabilidad) → confirmar → resultado
   en el mapa y en el registro. Lo que no se puede usar sale apagado y dice por qué.
+- **Una ficha con `pieza` es un objeto del mapa**, no un actor (`domain/piezas.ts`): las reglas usan `fichasDeEscena`, que no las da. Quien recorra
+  `estado.fichas` a mano tiene que contar con ellas.
+- **Una fila de `estado.escenas` puede no ser una escena:** encuentros preparados (`encuentro`) y momentos guardados (`momentoDe`,
+  `domain/momentos.ts`). Usa `escenasDe` y `escena`; lo que también se toca al preparar un momento (muros, luces, figuras), `escenaOMomentoDe`.
 - La cinta de iniciativa solo sale en combate. Acción, adicional, reacción y movimiento se gastan solos (`economia.ts`).
 - **Una criatura del Máster usa lo mismo que un personaje:** misma barra (`RejillaBarra`), mismo lanzamiento
   (`lanzadorCriatura.ts`), mismas ventanas. Si algo solo funciona para uno de los dos, está a medias.

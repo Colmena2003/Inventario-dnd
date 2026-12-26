@@ -4,6 +4,7 @@
 
 import { casillasDe, fichaALaVista, fichaDeActor, fichasConActor, type Ficha } from './fichas';
 import { escena as escenaPorId, type Escena } from './escenas';
+import { escenaOMomentoDe } from './momentos';
 import { dentroDePoligono, tramoBloqueado, type Caja, type Punto } from './muros';
 import { piesEntre } from './pasivasClase';
 import { campoDeVision, conLuzMovida, fichaVista, sentidosDe, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
@@ -39,7 +40,8 @@ function queVe(e: Estado, f: Ficha): FichaQueVe {
  * las de todos los personajes. `luzEnMano`: la luz que arrastra el Máster, donde va ahora. Las luces son las de la escena y las que llevan las fichas que quien mira puede ver.
  */
 export function campoMesa(e: Estado, escenaId: string | undefined, quien: QuienVe, caja: Caja, luzEnMano?: { id: string; p: Punto } | null): Campo | null {
-  const x = escenaPorId(e, escenaId);
+  // También en el momento que prepara el Máster: sus luces se ven mientras las pone
+  const x = escenaOMomentoDe(e, escenaId);
   const guardada = visionDe(x);
   const ev = guardada && luzEnMano ? { ...guardada, luces: conLuzMovida(guardada.luces ?? [], luzEnMano.id, luzEnMano.p) } : guardada;
   if (!x || !ev) return null;

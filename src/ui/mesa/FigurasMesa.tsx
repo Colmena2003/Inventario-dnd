@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { COLORES_FIGURA, FIGURA_INICIAL, NOMBRE_FORMA, opacidadLimpia, type FiguraMesa } from '../../domain/figuras';
-import { escenasDe } from '../../domain/escenas';
+import { escenaOMomentoDe } from '../../domain/momentos';
 import { PINCEL_MAX, PINCEL_MIN, type TrazoNiebla } from '../../domain/niebla';
 import { nuevoId } from '../../domain/reglas';
 import { useCofre } from '../../store/cofre';
@@ -110,7 +110,7 @@ function Colores({ valor, onCambio, nombre }: { valor: string; onCambio: (c: str
 export function PaletaFiguras({ escenaId }: { escenaId: string }) {
   const { estado, hacerMesa } = useCofre();
   const o = useOpcionesFigura();
-  const figuras = escenasDe(estado).find((x) => x.id === escenaId)?.figuras ?? [];
+  const figuras = escenaOMomentoDe(estado, escenaId)?.figuras ?? [];
   const editar = (f: FiguraMesa, cambios: { color?: string; opacidad?: number; borde?: boolean }) =>
     hacerMesa({ tipo: 'figura-editar', escenaId, figuraId: f.id, cambios });
   const borrarTodas = async () => {

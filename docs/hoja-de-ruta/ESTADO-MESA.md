@@ -56,6 +56,27 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-26 · Momentos de una escena** (rama `claude/project-thread-8beffg`, sin SQL). Segunda parte de «mapas que cambian»: el mismo sitio
+  en varios estados, que el Máster cambia con un clic. Cada momento lleva imagen, cuadrícula, muros, luces, terreno, sombra, sol, figuras y
+  visión; las fichas, la niebla, lo explorado y las puertas abiertas son de la escena. `domain/momentos.ts`: el que está puesto vive en la
+  escena, y los demás en filas ocultas de `e_escenas` con `momentoDe` (como los encuentros preparados). Acciones `crear-`, `editar-`,
+  `cambiar-` y `borrar-momento`, solo del Máster y con deshacer. El mapa de un momento sin enseñar no le llega a la party
+  (`mapasSinEstrenar`, en `tablas.ts`), y un objeto puede salir solo en algunos (`pieza.momentos`). En pantalla, `MomentosMesa.tsx`: tira de
+  miniaturas arriba a la izquierda, «Preparar» sin que se vea y la ventana de crear o cambiar. Se crean desde el menú de la escena o
+  soltando la imagen («Otro momento»). Otra resolución con la misma forma se escala sola y la cámara no se mueve (`encajeDe`, en
+  `tablero/vista.ts`); el lienzo funde las dos imágenes. Pruebas: `momentos.test.ts` y `e2e/mesa-momentos.e2e.ts` (Máster y jugadora).
+  Límites: mientras se prepara no se ven las fichas; un muro nuevo no aparta a quien tenga encima; sin probar en una tableta de verdad.
+- **2026-12-26 · Objetos del mapa** (rama `claude/project-thread-8beffg`, sin SQL; encargo de la dueña). Primera parte de «mapas que
+  cambian»; eligió «objetos y momentos» en vez de capas clásicas. El Máster suelta una imagen sobre el mapa y elige si es un objeto o una
+  escena nueva. El objeto se arrastra libre (Mayús lo centra en su casilla), se estira y se gira con las asas (Mayús: sin proporción, de 45
+  en 45), y con clic derecho se esconde, se bloquea, se renombra, se duplica, se quita o pasa a tapar las fichas (un tejado).
+  Reglas en `domain/piezas.ts`: es una fila de `e_fichas` con `pieza` y un actor que no existe (`pieza:<id>`), así que el servidor ya no deja
+  moverlo a un jugador ni le manda el escondido, y las reglas no lo ven (`fichasDeEscena` lo aparta). Acciones `poner-pieza`, `editar-pieza` y
+  `quitar-pieza`, que se deshacen; duplicar una escena copia sus objetos. Los del suelo los pinta el lienzo (`ponerPiezas`, bajo la
+  cuadrícula, la luz y la niebla); los que tapan, `PiezasMesa.tsx`, con los velos de las fichas. Cajón «Objetos del mapa» (`CajonObjetos.tsx`).
+  La imagen se guarda en Recursos como «Otro», que solo ve el Máster. Bloqueado, el ratón lo atraviesa: se suelta desde el cajón.
+  Pruebas: `piezas.test.ts` y `e2e/mesa-objetos.e2e.ts` (Máster y jugadora). Queda: probarlo en una tableta de verdad; con visión en la
+  oscuridad (en gris), los objetos salen en color. La segunda parte, los momentos, justo encima.
 - **2026-12-26 · Categorías de cofre del Máster** (rama `claude/project-thread-q39vdn`, sin SQL; encargo de la dueña). Los cinco cofres de serie siguen como
   predeterminados; el Máster crea los suyos o retoca aquellos: nombre, imagen (cerrado y abierto), porcentaje de cada rareza y lo que llevan
   siempre. Lo que se añade a una categoría llega a sus cofres sin abrir (`sorteosDeTipo`: solo se tiran las líneas nuevas o cambiadas). Un cofre suelto
