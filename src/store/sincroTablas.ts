@@ -212,8 +212,9 @@ export class SalaTablas implements SalaAbierta {
         try {
           nuevo = aplicarAccion(this.base, a);
         } catch (err) {
-          // Ya no vale: otro jugador cambió lo que tocaba, o quien la hizo ya no tiene permiso
-          this.quitarPrimera(err instanceof ErrorAccion && err.permiso ? err.message : true);
+          // Ya no vale: otro jugador cambió lo que tocaba, o quien la hizo ya no tiene permiso. Se dice el motivo de la
+          // regla («No quedan tantos: Potion of Healing»), que explica más que el aviso genérico (auditoría 2026-12-26)
+          this.quitarPrimera(err instanceof ErrorAccion ? (err.permiso ? err.message : `Alguien se te ha adelantado: ${err.message}`) : true);
           continue;
         }
         const cambios = diferencias(this.filas, repartir(nuevo), { borrarHistoriales: a.tipo === 'vaciar-registro' });
