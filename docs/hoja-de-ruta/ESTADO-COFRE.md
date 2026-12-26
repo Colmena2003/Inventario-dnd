@@ -48,6 +48,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-26 · Repaso general, ronda 85.** Clics al azar en homebrew, taller de criaturas, Mesa fuera del combate, creador y secciones
+  (unos 2.000): un arreglo, en homebrew «Le falta» repetía la misma línea con dos rasgos sin nombre (`homebrew/Taller.tsx`). Máster y
+  jugador tocando a la vez contra el Supabase local (cuatro parejas, unos 1.000 pasos): nada pendiente de guardar y las pantallas
+  del Cofre iguales antes y después de recargar. Sin SQL.
+
 - **2026-12-26 · Repaso general, ronda 84.** Unos 2.500 clics al azar en el Cofre (DM y jugador, ocho personajes): un fallo. Escribir un
   nivel con decimales (1,5) en un lanzador rompía la ficha en pantalla: `espaciosMax` buscaba una fila que no existe. Ahora
   `Numero` (`ui/camposEditor.tsx`) se queda con el entero si no lleva `paso`, y `espaciosMax` y `preparadosMax` redondean abajo.
