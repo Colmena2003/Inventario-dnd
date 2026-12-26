@@ -5,7 +5,7 @@
 // Cartas con lo esencial, ficha completa al pulsar y un formulario donde solo el nombre es obligatorio: lo que no se sabe
 // sale como «sin descubrir».
 
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useRef, useState, type ReactNode } from 'react';
 import {
   ACTITUDES, conocido, copiaEnParty, criaturaVacia, datosParaParty, deLibro, fichaDeBotin, habilidadOculta, libroDe,
   PARTES_CRIATURA, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio, type Libro, type ParteCriatura,
@@ -34,9 +34,10 @@ import { EditorHabilidadesCriatura, TiradasCriatura } from './HabilidadCriatura'
 import { CampoLista } from './CampoLista';
 import { TallerCriatura } from './criatura/TallerCriatura';
 import { Imagen, ImagenRetrato, RetratoFicha } from './Imagen';
+import { ventanaDiferida } from './pantallaDiferida';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
-const Creador = lazy(() => import('./creador/Creador').then((m) => ({ default: m.Creador })));
+const Creador = ventanaDiferida('el creador', () => import('./creador/Creador').then((m) => m.Creador));
 
 type Datos = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 type Orden = 'recientes' | 'nombre' | 'desafio' | 'encuentros';

@@ -72,7 +72,7 @@ const Despensa = pantallaDiferida('la despensa', () => cargarDespensa().then((m)
 /** Las ventanas que se abren a media partida: ya bajadas, un corte de conexión no las deja sin abrir. */
 const VENTANAS: (() => Promise<unknown>)[] = [
   () => import('./ui/DetalleObjeto'), () => import('./ui/EditorObjeto'), () => import('./ui/LanzarConjuro'), () => import('./ui/UsarRasgo'),
-  () => import('./ui/Descanso'), () => import('./ui/EditorPersonaje'), () => import('./ui/Tiendas'), () => import('./ui/Conocidos'),
+  () => import('./ui/Descanso'), () => import('./ui/EditorPersonaje'), () => import('./ui/Tiendas'), () => import('./ui/Conocidos'), () => import('./ui/Chat'),
 ];
 
 /** Con la app ya pintada y el navegador libre, se traen en segundo plano: al pulsar una pestaña, abre al momento. */

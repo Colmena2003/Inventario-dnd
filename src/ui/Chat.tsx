@@ -4,10 +4,10 @@
 // la misma tarjeta. La pestaña Registro lo tiene todo, la de Chat solo la conversación y la de Rasgos, los rasgos de
 // cada personaje a mano. Se escribe en la misma barra: lo que empieza por dados se tira y lo demás es un mensaje.
 
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { recetaDe } from '../domain/rasgosAuto';
 
-const DialogoRasgo = lazy(() => import('./UsarRasgo').then((m) => ({ default: m.DialogoRasgo })));
+const DialogoRasgo = ventanaDiferida('el rasgo', () => import('./UsarRasgo').then((m) => m.DialogoRasgo));
 import { createPortal } from 'react-dom';
 import {
   carasDe, CASEROS, crearTirada, critico, criticoDe, descartados, ESTILO_DM, estiloDe, formula, formulaCritica, formulaDe, parsearFormula, partesDe, QUIEN_DM, textoRango, total,
@@ -64,6 +64,7 @@ import { AtajosTirada } from './mesa/AtajosTirada';
 import { instancia } from '../domain/actor';
 import { puedeResistir, resistenciaLegendaria } from '../domain/resistenciaLegendaria';
 import { Imagen } from './Imagen';
+import { ventanaDiferida } from './pantallaDiferida';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
 function colorDe(e: Estado, quien?: string) {

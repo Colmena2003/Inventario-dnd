@@ -6,7 +6,7 @@
 import { lanzamientosPagados } from '../domain/conjurosPagados';
 import { mantieneForma } from '../domain/polimorfar';
 import { textoEnPies } from '../domain/distancias';
-import { lazy, Suspense, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
+import { Suspense, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { lanzaCon, modDeClase } from '../domain/carDeClase';
 import { esConjuro, espaciosDe, formulaLanzada, nivelDeLanzar, nivelDeConjuro, opcionesDe, preparadosMax } from '../domain/conjuros';
@@ -35,11 +35,12 @@ import { ALTO, useLienzo } from './lienzo';
 import { useMenuContextual, type OpcionMenu } from './Menu';
 import { Icono } from './piezas';
 import { IconoRasgo } from './glifos';
+import { ventanaDiferida } from './pantallaDiferida';
 
 // El selector de conjuros del creador, filtrado con el personaje de ahora: va en el paquete del creador y se carga al abrirlo
 // Se carga al lanzar (A5.2, peso de la web)
-const DialogoLanzar = lazy(() => import('./LanzarConjuro').then((m) => ({ default: m.DialogoLanzar })));
-const ElegirConjurosFicha = lazy(() => import('./creador/ElegirConjurosFicha').then((m) => ({ default: m.ElegirConjurosFicha })));
+const DialogoLanzar = ventanaDiferida('el lanzamiento', () => import('./LanzarConjuro').then((m) => m.DialogoLanzar));
+const ElegirConjurosFicha = ventanaDiferida('la lista de conjuros', () => import('./creador/ElegirConjurosFicha').then((m) => m.ElegirConjurosFicha));
 
 /** Quién da un conjuro siempre preparado, para su borde de color y su ventana. */
 export function textoFuente(h: HabilidadPj): string | null {

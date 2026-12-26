@@ -1,10 +1,11 @@
 // El detalle de un objeto o de una ficha de la biblioteca, desde cualquier pantalla: el contexto va con la app; la
 // ventana (DetalleObjeto.tsx) se carga al abrirla (A5.2, peso de la web).
 
-import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { FichaObjeto, Objeto } from '../domain/tipos';
+import { ventanaDiferida } from './pantallaDiferida';
 
-const Detalle = lazy(() => import('./DetalleObjeto').then((m) => ({ default: m.Detalle })));
+const Detalle = ventanaDiferida('el detalle del objeto', () => import('./DetalleObjeto').then((m) => m.Detalle));
 
 type Abierto = { objetoId: string } | { fichaId: string };
 type Api = { verObjeto: (o: Objeto) => void; verFicha: (f: FichaObjeto) => void };

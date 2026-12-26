@@ -68,3 +68,20 @@ test('la ficha de un objeto y su editor se abren sin conexión', async ({ page, 
   await page.getByRole('button', { name: 'Añadir objeto al alijo' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+test('el creador abierto por primera vez sin conexión avisa, se puede cerrar y se abre al volver', async ({ page, context }) => {
+  await abrir(page);
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  const boton = page.getByRole('button', { name: 'Añadir personaje' });
+  const aviso = page.getByRole('alertdialog', { name: 'No se pudo abrir el creador' });
+  await boton.click();
+  await expect(aviso).toBeVisible();
+  await aviso.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(aviso).toBeHidden();
+  await expect(boton).toBeVisible();
+  await boton.click();
+  await expect(aviso).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole('button', { name: /^Paso a paso/ })).toBeVisible();
+});
