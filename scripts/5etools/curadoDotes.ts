@@ -27,7 +27,7 @@ export const DOTES_CURADAS: Record<string, CuradaDote> = {
     usosMax: 1, recarga: 'Descanso corto', modificadores: [nota('Un dado de superioridad d6, aparte de los que tenga de otra fuente')], parcial: true,
   },
   'Durable@2024': { modificadores: [vent('salvaciones de muerte', ['salv:muerte']), nota('Como acción adicional, gasta un dado de golpe para curarse')], parcial: true },
-  'War Caster': { modificadores: [vent('salvaciones de CON para mantener la concentración'), nota('Lanza con las manos ocupadas; como reacción, lanza un conjuro en vez de un ataque de oportunidad')], parcial: true },
+  'War Caster': { modificadores: [vent('salvaciones de CON para mantener la concentración', ['salv:concentracion']), nota('Lanza con las manos ocupadas; como reacción, lanza un conjuro en vez de un ataque de oportunidad')], parcial: true },
   Archery: { modificadores: [{ objetivo: 'ataque:dist', valor: 2 }] },
   'Blind Fighting': { modificadores: [{ objetivo: 'sentido:ciega', valor: 10, fijar: true }] },
   Defense: { modificadores: [nota('+1 a la CA mientras lleve armadura (la hoja lo suma sola)')] },
