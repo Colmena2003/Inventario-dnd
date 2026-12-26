@@ -24,6 +24,7 @@ import { UI } from '../iconos';
 import { Esquinas, Icono, Ranura } from '../piezas';
 import { useTooltip } from '../Tooltip';
 import { PestanasTienda, Precio } from './Escaparate';
+import { TiradasTienda } from './TiradasTienda';
 import { preguntar } from '../preguntar';
 import { Imagen } from '../Imagen';
 import { resumenTrato } from '../../domain/resumenTrato';
@@ -275,6 +276,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
                 </label>
               )}
               <p className="tq-estado">{x.trueque?.aceptaJug ? `✓ ${primero(pj?.nombre)} acepta` : `… ${primero(pj?.nombre)} aún no acepta`}</p>
+              {!esDm && <TiradasTienda t={t} />}
             </section>
 
             <section className="tq-col" aria-label="Inventario del jugador">

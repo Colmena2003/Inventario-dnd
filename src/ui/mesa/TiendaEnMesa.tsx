@@ -6,6 +6,7 @@ import { abrirTiendaMesa, cerrarTiendaMesa, useTiendaMesa } from '../../store/ti
 import { useCofre } from '../../store/cofre';
 import { CrearTienda } from '../tiendas/CrearTienda';
 import { PuertaTrastienda } from '../tiendas/PuertaTrastienda';
+import { AvisoTiradas } from '../tiendas/AvisoTiradas';
 import { AvisoTrueque } from '../tiendas/Trueque';
 import { VentanaTienda } from '../tiendas/VentanaTienda';
 import { TratoEnDirecto } from '../TratoEnDirecto';
@@ -23,6 +24,7 @@ export function TiendaEnMesa() {
     <>
       <TratoEnDirecto />
       <PuertaTrastienda />
+      <AvisoTiradas />
       <AvisoTrueque onIr={(id) => abrirTiendaMesa(id, true)} />
       {t && editar && <CrearTienda t={t} onCerrar={() => setEditar(false)} />}
       {/* Escaparate y trueque en la misma ventana: cambiar de cara no la reinicia (tiendas/VentanaTienda.tsx) */}

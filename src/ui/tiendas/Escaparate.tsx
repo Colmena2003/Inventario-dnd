@@ -25,6 +25,8 @@ import { Imagen } from '../Imagen';
 import { resumenTrato } from '../../domain/resumenTrato';
 import { mostrarResumen } from './ResumenTrueque';
 import { EtiquetaRareza } from './RarezaTienda';
+import { TiradasTienda } from './TiradasTienda';
+import { CrearObjetoTienda } from './CrearObjetoTienda';
 
 /** Un precio en monedas de oro, plata y cobre, con su icono y la cifra en Alegreya. */
 export function Precio({ pc, tam = 14, className = '' }: { pc: number; tam?: number; className?: string }) {
@@ -110,6 +112,8 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   // ── La cesta (domain/cestaTienda.ts) ──
   const [cesta, setCesta] = useState<LineaCesta[]>([]);
   const [pagaCon, setPagaCon] = useState<Trato['pagaCon']>('personaje');
+  /** El Máster crea un objeto nuevo con el editor completo y lo pone a la venta aquí mismo. */
+  const [creando, setCreando] = useState(false);
   const lineas = lineasVivas(cesta, t.articulos, tras?.articulos);
   const enCesta = (a: Articulo, deTras: boolean) => cesta.find((l) => l.id === a.id && l.tras === deTras)?.n ?? 0;
   const maxDe = maxDeArticulo;
@@ -257,6 +261,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
             </div>
 
             <section className="esc-genero" aria-label={tituloLista}>
+              {!esDm && <TiradasTienda t={t} />}
               {!enTras && !!t.servicios?.length && <ServiciosTienda t={t} pct={pa(undefined)} pagaCon={pagaCon} />}
               {enTras && <p className="esc-nota esc-nota-tras">{tras?.abierta ? 'La trastienda está abierta para la party.' : 'Cerrada: solo la ves tú.'}</p>}
               {lista.length === 0 ? (enTras || !t.servicios?.length) && (
@@ -308,6 +313,8 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
                     {!!t.rebajas?.length && <li><span>Rebajas</span><b className="bien">{t.rebajas.length}</b></li>}
                     {pct !== 0 && <li><span>Precios en {t.ciudad}</span><b className={pct < 0 ? 'bien' : 'mal'}>{pct > 0 ? '+' : ''}{pct} %</b></li>}
                   </ul>
+                  <button type="button" className="btn sec esc-crear-obj" onClick={() => setCreando(true)}><Icono d={UI.mas} size={14} />Objeto nuevo</button>
+                  {creando && <CrearObjetoTienda tienda={t} onCerrar={() => setCreando(false)} />}
                   <FondoMaster t={t} />
                   {!t.abierta && <p className="esc-aviso">Cerrada: los jugadores no la ven hasta que la abras.</p>}
                   <p className="esc-nota">Los jugadores meten lo que quieren en su cesta y lo compran al precio marcado. Los tratos y el regateo, en el trueque.</p>
