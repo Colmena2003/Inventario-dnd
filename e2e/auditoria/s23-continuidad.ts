@@ -14,6 +14,8 @@ const ok = (cond: boolean, que: string) => { console.log(cond ? '  ✔' : '  ✘
 const registro = (p: Page) => p.getByRole('complementary', { name: 'Registro de partida' });
 async function abrirRegistro(p: Page) {
   const b = p.getByRole('button', { name: 'Abrir el registro de partida' });
+  // Empieza cerrado al cargar: se espera al botón o al registro ya abierto
+  await b.or(registro(p)).first().waitFor({ timeout: 20_000 });
   if (await b.isVisible().catch(() => false)) await b.click();
   await registro(p).waitFor({ timeout: 15_000 });
 }
@@ -58,9 +60,9 @@ async function main() {
   // Mensajes de la sesión anterior
   await abrirRegistro(dm.page);
   if (sesion === '3') {
-    for (const t of ['Sesión 2: el Máster saluda', 'Sesión 2: Ariel responde']) ok(await veTexto(dm.page, t), `sigue en el registro: «${t}»`);
+    for (const t of ['Sesión 2: el Máster saluda', 'Sesión 2: Ariel responde']) ok((await esperarMs(dm.page, () => veTexto(dm.page, t), 10_000)) >= 0, `sigue en el registro: «${t}»`);
     await abrirRegistro(jugs[3].page);
-    ok(await veTexto(jugs[3].page, 'Sesión 2: el Máster saluda'), 'Ariel sigue viendo el mensaje del Máster de la sesión 2');
+    ok((await esperarMs(jugs[3].page, () => veTexto(jugs[3].page, 'Sesión 2: el Máster saluda'), 10_000)) >= 0, 'Ariel sigue viendo el mensaje del Máster de la sesión 2');
     ok(await veTexto(dm.page, 'Escrito sin red por Cenicienta'), 'el mensaje que Cenicienta escribió sin red llegó y se guardó');
   }
 

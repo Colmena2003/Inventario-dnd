@@ -102,12 +102,15 @@ Causa: `contenedor.destroy({ children: true })` en `src/tablero/Lienzo.ts` no li
 ## Pendiente y propuestas
 
 - **Servidor (necesita SQL y permiso):** `aplicar_accion` mira el permiso antes que el choque de versiones (causa de
-  F-1; el navegador ya lo resuelve repitiendo); y con acciones como «monedas» un jugador puede escribir cualquier campo de
-  la ficha de otro personaje (registro-economía).
+  F-1; el navegador ya lo resuelve repitiendo). La escritura de campos ajenos con «monedas» se deja sin proteger (decisión).
 - **Rendimiento:** los 0,4–0,7 s que se bloquea un navegador al abrir un mapa con visión, muros y luces; y el ~0,2 MB por
   cambio de mapa que aún crece en el navegador del Máster.
 - **Ficha del espectador:** sigue viendo Daño, Curar, descansos y añadir condiciones (avisa al pulsar). Propuesto.
-- Dudas de diseño para la dueña: en cada registro (economía D1–D3, tablero D-1–D-4, visual 1–6).
+- Dudas de diseño: **resueltas por la dueña el mismo día** (ver `DECISIONES.md`, «Tras la auditoría jugable»). Hechas:
+  quitar del mapa saca del combate (D-2), luz antes de encender la visión (D-1), antorcha con arma a dos manos (D-4),
+  «Recuperar» y «+» de monedas solo del Máster (D1), raciones = comida de 4 (D3), registro cerrado al cargar y con Escape.
+  Se quedan como están: mover fuera del turno (D-3), saciedad de otras (D2), «Homebrew», y no se protege en el servidor
+  la escritura de campos ajenos con «monedas». Sin decidir: arcos y ballestas con una antorcha en la mano (hoy disparan).
 - **Bloqueado:** sonido real de la música (sin salida a YouTube; se comprobó el estado de cada pantalla); segundo
   navegador de otra familia (Firefox del sistema no sirve a Playwright: el contraste se hizo con Google Chrome); visión
   en la oscuridad (las cinco personajes eran humanas).
