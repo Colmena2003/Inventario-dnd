@@ -15,7 +15,7 @@ const hacer = (e: Estado, c: CuerpoAccion, q: Quien = dm) => aplicarAccion(e, ac
 
 /** Diez flechas iguales para cada uno (sin posición en la rejilla, como las que salen del creador). */
 const flechas = (id: string, dueno: string): Objeto => ({
-  id, nombre: 'Arrows', tipo: 'municion', categoria: 'Munición', rareza: 'común', icono: 'arrow', pesoKg: 0.025, valorPo: 0.05,
+  id, nombre: 'Arrows', tipo: 'municion', categoria: 'Armas', rareza: 'común', icono: 'bow', pesoKg: 0.025, valorPo: 0.05,
   cantidad: 10, propietario: { tipo: 'personaje', id: dueno }, equipadoEn: null,
 } as Objeto);
 // Pasado ya una vez por el reductor (que pone al día la biblioteca de los objetos de la semilla)

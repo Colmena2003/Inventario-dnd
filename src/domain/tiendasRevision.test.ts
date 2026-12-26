@@ -7,8 +7,7 @@ import { migrar } from './objetos';
 import { validarMovimiento } from './reglas';
 import type { Estado } from './tipos';
 import { cerrarTrato } from './accionesTiendas';
-import { sueltoDeOferta, valorTrueque } from './tiendas';
-import type { Tienda, Trato } from './tiposTiendas';
+import { sueltoDeOferta, valorTrueque, type Tienda, type Trato } from './tiendas';
 
 let reloj = 1000;
 const e0: Estado = (() => { const e = migrar(estadoInicial()); return registrarEnBiblioteca(e, 's2', 0); })();
