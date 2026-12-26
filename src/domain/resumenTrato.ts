@@ -44,8 +44,9 @@ export interface ResumenTrato {
 const TERMINADOS = new Set(['cerrado', 'rechazado', 'cancelado']);
 /** Un trato que ya terminó (no se puede responder más). */
 export const tratoTerminado = (x: Pick<Trato, 'estado'>) => TERMINADOS.has(x.estado);
-/** Los tratos que llevan resumen: no las llamadas a la trastienda ni las filas de ayuda de los compañeros. */
-export const conResumen = (x: Trato) => !x.puerta && !x.ayuda;
+/** Los tratos que llevan resumen: no las llamadas a la trastienda, ni las filas de ayuda de los compañeros, ni las tiradas
+ *  de habilidad de una tienda (tienen su propia ventana, VentanaTirada). */
+export const conResumen = (x: Trato) => !x.puerta && !x.ayuda && !x.tiradaTienda;
 
 /** Clasifica el motivo que devuelve la acción al no poder cerrar (domain/accionesTiendas.ts, cerrarTrato). */
 export function causaDeMotivo(motivo: string): CausaFallo {

@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { migrar } from './objetos';
-import { causaDeMotivo, resumenTrato, tratosTerminados } from './resumenTrato';
+import { causaDeMotivo, conResumen, resumenTrato, tratosTerminados } from './resumenTrato';
 import type { DatosFicha, Estado } from './tipos';
+import type { Trato } from './tiendas';
 import { valorPc } from './monedas';
 
 let reloj = 1000;
@@ -33,6 +34,16 @@ function trueque(c: Omit<Extract<CuerpoAccion, { tipo: 'cambiar-trueque' }>, 'ti
 }
 
 describe('Resumen del final de un trato', () => {
+  it('una tirada de habilidad en la tienda no saca el resumen de trato (tiene su propia ventana)', () => {
+    const e = forja();
+    const tirada = { id: 'tdh1', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [], vende: [], justoPc: 0, ofertaPc: 0, creada: 1, actualizada: 1,
+      tiradaTienda: { tiradaId: 'reg' } } as unknown as Trato;
+    const antes = { ...e, tratos: [{ ...tirada, estado: 'propuesto' }] } as Estado;
+    const ahora = { ...e, tratos: [{ ...tirada, estado: 'cerrado' }] } as Estado;
+    expect(conResumen(ahora.tratos![0])).toBe(false);
+    expect(tratosTerminados(antes, ahora, 0)).toEqual([]);
+  });
+
   it('trueque equilibrado: un objeto por una espada que vale lo mismo, y lo dice', () => {
     const e1 = forja();
     const o = suyos(e1).find((x) => (x.valorPo ?? 0) > 0)!;

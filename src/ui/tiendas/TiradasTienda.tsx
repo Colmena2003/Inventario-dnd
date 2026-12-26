@@ -3,7 +3,6 @@
 // ventana del resultado: el dado (animación corta que se salta con un clic; quieta con «reducir movimiento»), la cuenta,
 // y el veredicto con lo que puso el Máster, o «esperando al Máster» si su app aún no la ha resuelto.
 import { useEffect, useMemo, useState } from 'react';
-import { primerNombre } from '../../domain/reglas';
 import type { Tienda, Trato } from '../../domain/tiendas';
 import {
   dadoQueCuenta, descuentoTiradas, intentosQuedan, motivoTirar, nombreHabilidad, prepararTiradaTienda, textoDescuento, tiradasPara, type TiradaHecha, type TiradaTienda,
@@ -94,7 +93,7 @@ export function TiradasTienda({ t }: { t: Tienda }) {
 }
 
 /** El veredicto de una tirada ya resuelta (o la espera). */
-function Veredicto({ th, vendedor }: { th: TiradaHecha; vendedor: string }) {
+function Veredicto({ th, tienda }: { th: TiradaHecha; tienda: string }) {
   const r = th.resultado;
   if (!r) return <div className="tdh-espera" role="status"><i><span /></i>Esperando al Máster… Se completa sola en cuanto su app la vea.</div>;
   if (r.rechazo) return <div className="tdh-veredicto rechazo" role="status"><h3>No cuenta</h3><p>{r.rechazo}</p></div>;
@@ -105,7 +104,7 @@ function Veredicto({ th, vendedor }: { th: TiradaHecha; vendedor: string }) {
       <h3>{r.exito ? 'Éxito' : 'Fallo'}</h3>
       <small>{objetivo}</small>
       {r.texto && <blockquote>{r.texto}</blockquote>}
-      <span className="tdh-cambio">{efecto ? `${efecto} en ${vendedor === 'esta tienda' ? vendedor : `la tienda de ${vendedor}`}` : 'El precio no cambia'}</span>
+      <span className="tdh-cambio">{efecto ? `${efecto} en ${tienda}` : 'El precio no cambia'}</span>
     </div>
   );
 }
@@ -131,7 +130,7 @@ export function VentanaTirada({ tratoId, onCerrar }: { tratoId: string; onCerrar
     return () => { window.clearInterval(giro); window.clearTimeout(fin); };
   }, [rodando, th]);
   const t = (estado.tiendas ?? []).find((y) => y.id === x?.tiendaId);
-  const vendedor = t?.vendedor?.nombre ? primerNombre(t.vendedor.nombre) : 'esta tienda';
+  const tienda = t?.nombre ?? 'esta tienda';
   const principales = th ? th.dados.filter((d) => d.tipo === (th.criterio === 'pct' ? 'd100' : 'd20')) : [];
 
   return (
@@ -165,7 +164,7 @@ export function VentanaTirada({ tratoId, onCerrar }: { tratoId: string; onCerrar
                     ? <>d100: <b>{dadoQueCuenta(th)}</b></>
                     : <>{dadoQueCuenta(th)}{th.dados.filter((d) => d.tipo !== 'd20').map((d, i) => <span key={i}> {signo(d.valor)}</span>)} {signo(th.modificador)} = <b>{th.total}</b></>}
                 </p>
-                <Veredicto th={th} vendedor={vendedor} />
+                <Veredicto th={th} tienda={tienda} />
               </>
             )}
           </>
