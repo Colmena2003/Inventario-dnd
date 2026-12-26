@@ -46,7 +46,8 @@ export class BarreraErrores extends Component<Props, Estado> {
           : 'La partida está a salvo. Prueba otra vez; si vuelve a pasar, dile al Máster qué tocaste.'}</p>
         <code>{fallo.message}</code>
         <div className="barrera-botones">
-          <button type="button" className="btn pri peq" onClick={() => this.setState({ fallo: null })}>Volver a intentarlo</button>
+          {/* Un trozo que no se bajó no se vuelve a pedir (React guarda el fallo): ahí solo vale recargar */}
+          {!esFalloDeCarga(fallo) && <button type="button" className="btn pri peq" onClick={() => this.setState({ fallo: null })}>Volver a intentarlo</button>}
           {(!this.props.compacta || esFalloDeCarga(fallo)) && <button type="button" className="btn sec peq" onClick={() => window.location.reload()}>Recargar la página</button>}
         </div>
       </div>

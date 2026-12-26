@@ -42,3 +42,29 @@ test('sin el compendio, el creador lo dice y «Reintentar» lo abre', async ({ p
   await ventana.getByRole('button', { name: 'Reintentar' }).click();
   await expect(ventana.getByRole('list', { name: 'Progreso de la creación' })).toBeVisible({ timeout: 15_000 });
 });
+
+test('una pantalla abierta por primera vez sin conexión se abre sola al volver', async ({ page, context }) => {
+  // Sin la descarga por adelantado, como quien pierde la conexión nada más entrar (y sin la recarga por versión nueva)
+  let hayRed = false;
+  await page.addInitScript(() => sessionStorage.setItem('cofre:recarga-por-version', String(Date.now())));
+  await page.route(/assets\/Conocidos-.*\.js/, (r) => (hayRed ? r.continue() : r.abort()));
+  await abrir(page);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Secciones del cofre' }).click();
+  await page.locator('.cajon-item', { hasText: 'Personajes conocidos' }).click();
+  await expect(page.getByRole('heading', { name: 'No se pudo abrir los personajes conocidos' })).toBeVisible();
+  hayRed = true;
+  await context.setOffline(false);
+  await expect(page.getByRole('button', { name: 'Apuntar a alguien' })).toBeVisible();
+});
+
+test('la ficha de un objeto y su editor se abren sin conexión', async ({ page, context }) => {
+  await abrir(page);
+  await expect(page.getByRole('button', { name: 'Añadir objeto al alijo' })).toBeVisible();
+  // La descarga por adelantado, con el navegador libre
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some((x) => /EditorObjeto-/.test(x.name)))).toBe(true);
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Añadir objeto al alijo' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});

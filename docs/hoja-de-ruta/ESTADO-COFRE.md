@@ -48,6 +48,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-26 · Repaso general, ronda 86.** Cortes de conexión con Máster y jugador a la vez (Supabase local, tres parejas): lo cambiado
+  no se pierde ni se duplica. Fallo encontrado: una pantalla abierta por primera vez sin conexión se quedaba en «No se pudo abrir»
+  hasta recargar (`React.lazy` guarda el fallo). Ahora se abre sola al volver (`ui/pantallaDiferida.tsx`). Las ventanas más usadas
+  (detalle y editor de objeto, lanzar, usar rasgo, descanso, ficha, tiendas, conocidos) se bajan por adelantado: 61 kB más, en
+  segundo plano. `BarreraErrores` ya no ofrece «Volver a intentarlo» cuando solo vale recargar. Queda: las ventanas que no se bajan
+  por adelantado (creador, subir de nivel, homebrew) siguen pidiendo recargar si se abren por primera vez sin conexión. Sin SQL.
+
 - **2026-12-26 · Repaso general, ronda 85.** Clics al azar en homebrew, taller de criaturas, Mesa fuera del combate, creador y secciones
   (unos 2.000): un arreglo, en homebrew «Le falta» repetía la misma línea con dos rasgos sin nombre (`homebrew/Taller.tsx`). Máster y
   jugador tocando a la vez contra el Supabase local (cuatro parejas, unos 1.000 pasos): nada pendiente de guardar y las pantallas
