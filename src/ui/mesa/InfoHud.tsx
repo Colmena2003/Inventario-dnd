@@ -411,7 +411,8 @@ export function fichaArma(a: AtaqueArma, o?: Objeto, icono?: ReactNode): FichaIn
     ...(a.bono.desv?.length ? [`Desventaja al atacar: ${a.bono.desv.join(', ')}`] : []),
     ...(a.bono.vent?.length ? [`Ventaja al atacar: ${a.bono.vent.join(', ')}`] : []),
     ...a.notas,
-    ...(!a.valido ? ['Mano secundaria: solo con dos armas ligeras'] : []),
+    // Lo que impide atacar con ella (`bloqueo`) sale como aviso: apuntarMesa.tsx, fichaContra
+    ...(!a.valido && !a.bloqueo ? ['Mano secundaria: solo con dos armas ligeras'] : []),
     ...(o?.habilidades?.length ? [`Habilidades: ${o.habilidades.map((h) => h.nombre).join(', ')}`] : []),
   ];
   return {

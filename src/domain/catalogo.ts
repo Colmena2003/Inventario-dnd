@@ -51,7 +51,7 @@ export const PROPIEDADES: Record<PropiedadArma, { nombre: string; regla: string 
   ligera: { nombre: 'Ligera', regla: 'Con dos armas ligeras, la de la mano secundaria ataca como acción adicional (sin sumar el modificador al daño).' },
   sutil: { nombre: 'Sutil', regla: 'Ataque y daño con la mejor de FUE y DES.' },
   pesada: { nombre: 'Pesada', regla: 'Las criaturas Pequeñas tienen desventaja al atacar con ella.' },
-  dosManos: { nombre: 'A dos manos', regla: 'Ocupa las dos manos: al equiparla se libera la mano secundaria.' },
+  dosManos: { nombre: 'A dos manos', regla: 'Pide las dos manos al atacar: al equiparla se libera la mano secundaria. Una luz se puede llevar en la otra mano, pero mientras tanto no se ataca con ella.' },
   versatil: { nombre: 'Versátil', regla: 'Con la mano secundaria libre se usa el dado versátil.' },
   alcance: { nombre: 'Alcance', regla: 'Alcance de 10 pies en lugar de 5 pies.' },
   arrojadiza: { nombre: 'Arrojadiza', regla: 'Se puede lanzar; usa el mismo modificador que en cuerpo a cuerpo.' },

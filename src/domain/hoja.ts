@@ -30,7 +30,7 @@ import { conAjusteD20, conVentaja } from './efectos';
 import { conDragon } from './circulosDruida';
 import { clasesDeRegla,
   conArmaduraPesada, FURIA,
-  bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
+  aDosManos as esADosManos, bonoCompetencia, cargaMaxDe, conSigno, equipadoEn, esLuzDeMano, estadoSaciedad, modificador, SACIEDAD_MAX, nivelTotal, pesoPersonajeKg, tramoCarga,
   type EstadoSaciedad, type TramoCarga,
 } from './reglas';
 import type {
@@ -86,8 +86,10 @@ export interface AtaqueArma {
   /** Lo mismo con número (alcances.ts, A2.7), para el tablero: cuerpo a cuerpo, y normal y largo si se lanza o dispara. */
   alcancePies?: AlcanceArma;
   notas: string[];
-  /** false si es la mano secundaria sin dos armas ligeras. */
+  /** false si es la mano secundaria sin dos armas ligeras, o si no se puede atacar con ella (`bloqueo`). */
   valido: boolean;
+  /** Por qué no se puede atacar con ella ahora (sale apagada en la barra y lo dice): una luz en la otra mano y el arma, a dos manos. */
+  bloqueo?: string;
 }
 
 export interface Hoja {
@@ -712,11 +714,18 @@ function ataquesDe(e: Estado, h: BaseAtaque): AtaqueArma[] {
   for (const ranura of ['cuerpoACuerpo', 'distancia'] as const) {
     const principal = equipadoEn(e, h.p.id, ranura, 0);
     const secundaria = equipadoEn(e, h.p.id, ranura, 1);
+    // D-4 (la dueña, 2026-12-26): con una luz en la otra mano se lleva el arma a dos manos, pero no se ataca con ella.
+    // [5e] La propiedad Two-Handed pide las dos manos al atacar, no para llevarla (el texto de la propiedad no está en el
+    // compendio local, que solo guarda la etiqueta; sí lo dicen Great Weapon Fighting, «holding with two hands», y la Lance)
+    const bloqueo = ranura === 'cuerpoACuerpo' && esADosManos(principal) && secundaria && esLuzDeMano(secundaria.nombre)
+      ? `${secundaria.nombre} en la otra mano: ${principal!.nombre} pide las dos manos para atacar. Suelta la luz para atacar con ella`
+      : undefined;
+    const conBloqueo = (a: AtaqueArma): AtaqueArma => (bloqueo ? { ...a, valido: false, bloqueo } : a);
     for (const [indice, o] of [[0, principal], [1, secundaria]] as const) {
       if (!o?.dado) continue;
-      r.push(ataqueCon(h, o, ranura, indice, indice === 0 ? secundaria : principal));
+      r.push(indice === 0 ? conBloqueo(ataqueCon(h, o, ranura, indice, secundaria)) : ataqueCon(h, o, ranura, indice, principal));
       const extremo = ranura === 'cuerpoACuerpo' && indice === 0 ? otroExtremo(h, o, secundaria) : null;
-      if (extremo) r.push(ataqueCon(h, extremo, ranura, indice));
+      if (extremo) r.push(conBloqueo(ataqueCon(h, extremo, ranura, indice)));
     }
   }
   return r;

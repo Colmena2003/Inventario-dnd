@@ -10,6 +10,7 @@ import type {
   Categoria, Equipado, Estado, Monedas, Movimiento, Objeto, Personaje, Propietario, Rareza, TipoRanura,
 } from './tipos';
 import { igualDatos } from './igual';
+import { norm } from './texto';
 
 export const RAREZAS: Rareza[] = ['común', 'poco común', 'raro', 'muy raro', 'legendario', 'artefacto'];
 export const CATEGORIAS: Categoria[] = ['Armas', 'Armaduras', 'Pociones', 'Pergaminos', 'Materiales', 'Comida', 'Llaves/misión', 'Varios'];
@@ -255,6 +256,17 @@ export function ranuraDe(o: Pick<Objeto, 'ranuraEquipo' | 'nombre' | 'tipo'>): T
 
 /** [5e] Las armas a dos manos solo van en la mano principal y dejan libre la secundaria. */
 export const aDosManos = (o: Objeto | undefined) => !!o?.propiedades?.includes('dosManos');
+
+/** Las luces que se llevan en la mano, por su nombre (en inglés, el del compendio, o en español): luzMano.ts. */
+const LUZ_DE_MANO = /\b(torch|antorcha|lamp|lampara|lantern|linterna|candle|vela)\b/;
+export const esLuzDeMano = (nombre: string) => LUZ_DE_MANO.test(norm(nombre));
+
+/**
+ * El arma a dos manos `principal` echa lo que haya en la otra mano, salvo una luz (D-4, decidido por la dueña el
+ * 2026-12-26): [5e] «Two-Handed» pide las dos manos al atacar, no para llevarla. Con la antorcha en la otra mano la lleva,
+ * pero no ataca con ella hasta soltar la luz (hoja.ts, `bloqueo`).
+ */
+export const ocupaLaOtraMano = (principal: Objeto | undefined, otra: Objeto | undefined) => aDosManos(principal) && !(otra && esLuzDeMano(otra.nombre));
 export const esPar = (r: TipoRanura) => r === 'cuerpoACuerpo' || r === 'distancia';
 
 export const equipadoEn = (e: Estado, personajeId: string, ranura: TipoRanura, indice: number) =>
@@ -411,12 +423,13 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
     // Tampoco se le puede quitar el sitio poniendo otro encima (ni soltando la otra mano con un arma a dos manos)
     const ocupante = equipadoEn(e, destino.propietario.id, ranura, indice);
     if (ocupante && ocupante.id !== o.id && atrapado(ocupante)) return { ok: false, motivo: motivoMaldito(ocupante) };
-    const secundaria = esPar(ranura) && indice === 0 && aDosManos(o) ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    const otraMano = esPar(ranura) && indice === 0 ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    const secundaria = ocupaLaOtraMano(o, otraMano) ? otraMano : undefined;
     if (secundaria && secundaria.id !== o.id && atrapado(secundaria)) return { ok: false, motivo: motivoMaldito(secundaria) };
     if (esPar(ranura) && indice === 1) {
       if (aDosManos(o)) return { ok: false, motivo: `${o.nombre} es a dos manos: va en la mano principal` };
       const principal = equipadoEn(e, destino.propietario.id, ranura, 0);
-      if (principal && principal.id !== o.id && aDosManos(principal)) {
+      if (principal && principal.id !== o.id && ocupaLaOtraMano(principal, o)) {
         return { ok: false, motivo: `${principal.nombre} ocupa las dos manos` };
       }
     }
@@ -554,9 +567,10 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
     if (ocupante && ocupante.id !== o.id) {
       objetos = objetos.map((x) => (x.id === ocupante.id ? { ...x, equipadoEn: null, posicion: undefined } : x));
     }
-    // Un arma a dos manos libera la mano secundaria
+    // Un arma a dos manos libera la mano secundaria (salvo una luz: D-4)
     const { ranura, indice } = destino.equipar;
-    const secundaria = esPar(ranura) && indice === 0 && aDosManos(o) ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    const otraMano = esPar(ranura) && indice === 0 ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    const secundaria = ocupaLaOtraMano(o, otraMano) ? otraMano : undefined;
     if (secundaria && secundaria.id !== o.id) {
       objetos = objetos.map((x) => (x.id === secundaria.id ? { ...x, equipadoEn: null, posicion: undefined } : x));
     }

@@ -118,6 +118,12 @@ describe('deshacer cuando otro ha seguido jugando', () => {
     expect(motivoCambiado({ ...b, objetos: b.objetos.map((o) => (o.id === 'escudo' ? { ...o, equipadoEn: mano(1) } : o)) }, h)).toMatch(/^Ahora lleva escudo/);
   });
 
+  it('pero sí con una luz en la otra mano (D-4)', () => {
+    const mano = (indice: number) => ({ ranura: 'cuerpoACuerpo' as const, indice }), a = con(yelmo('mandoble', { propiedades: ['dosManos'], equipadoEn: mano(0) }), yelmo('Torch'));
+    const b = { ...a, objetos: a.objetos.map((o) => (o.id === 'mandoble' ? { ...o, equipadoEn: null } : o)) }, h = huella(a, b);
+    expect(motivoCambiado({ ...b, objetos: b.objetos.map((o) => (o.id === 'Torch' ? { ...o, equipadoEn: mano(1) } : o)) }, h)).toBeNull();
+  });
+
   it('ni pasa del máximo de sintonías', () => {
     const s = { requiereSintonizacion: true, sintonizado: true }, a = con(yelmo('a', s), yelmo('b', s), yelmo('c', s), yelmo('d', { ...s, sintonizado: false }));
     const poner = (e: Estado, id: string, sintonizado: boolean) => ({ ...e, objetos: e.objetos.map((o) => (o.id === id ? { ...o, sintonizado } : o)) });
