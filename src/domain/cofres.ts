@@ -303,21 +303,48 @@ export const pesosDe = (l: Extract<LineaCofre, { tipo: 'azar' }>, base: PesosBas
 /** Los de un cofre: los de su categoría o, si esta vez sube, los de la siguiente. */
 export const pesosBase = (c: Pick<Cofre, 'tier' | 'tipoId' | 'sube'>, tipos: TipoCofre[] = []) => categoriaDe({ ...c, tier: tierEfectivo(c) }, tipos).pesos;
 
+// Las fichas de cada fuente por rarezas y cada ficha por su id, guardadas mientras la biblioteca sea la misma: calcular lo
+// que se puede esperar de un cofre lo tira cientos de veces.
+type PorRareza = ReadonlyMap<Rareza, readonly FichaObjeto[]>;
+interface Indice { porId: ReadonlyMap<string, FichaObjeto>; fuentes: Map<string, { tiene?: ReadonlySet<string>; rarezas: PorRareza }> }
+const indices = new WeakMap<FichaObjeto[], Indice>();
+function indiceDe(bib: FichaObjeto[]): Indice {
+  let i = indices.get(bib);
+  if (!i) indices.set(bib, i = { porId: new Map(bib.map((f) => [f.id, f])), fuentes: new Map() });
+  return i;
+}
+function agrupar(fichas: FichaObjeto[]): PorRareza {
+  const r = new Map<Rareza, FichaObjeto[]>();
+  for (const f of fichas) { const l = r.get(f.rareza); if (l) l.push(f); else r.set(f.rareza, [f]); }
+  return r;
+}
+/** De dónde sale una línea al azar, por rarezas (sin lo que ya tiene la party, si la línea lo pide). */
+function fuenteDe(l: Extract<LineaCofre, { tipo: 'azar' }>, bib: FichaObjeto[], tiene?: ReadonlySet<string>): PorRareza {
+  const { fuentes } = indiceDe(bib);
+  const sinLoSuyo = l.nuevo ? tiene : undefined;
+  const k = JSON.stringify([l.fuente.carpeta, l.fuente.etiqueta, l.fuente.categoria, !!sinLoSuyo]);
+  const ya = fuentes.get(k);
+  if (ya && ya.tiene === sinLoSuyo) return ya.rarezas;
+  const rarezas = agrupar(fichasDeFuente(bib, l.fuente).filter((f) => !sinLoSuyo?.has(f.id)));
+  fuentes.set(k, { tiene: sinLoSuyo, rarezas });
+  return rarezas;
+}
+
 /**
- * Elige con pesos: el de cada rareza se reparte entre sus fichas, así «legendario 5 %» es un 5 % haya una o cincuenta (lo
- * que pesa una rareza de la que no hay nada se reparte entre las demás). Si nada pesa (una carpeta de comunes en un arca rúnica), todas
- * pesan lo mismo: una línea con fuente nunca sale vacía por los pesos.
+ * Elige con pesos: primero la rareza y luego una de sus fichas, así «legendario 5 %» es un 5 % haya una o cincuenta (lo que
+ * pesa una rareza de la que no hay nada se reparte entre las demás). Si nada pesa (una carpeta de comunes en un arca rúnica),
+ * todas las fichas pesan lo mismo: una línea con fuente nunca sale vacía por los pesos.
  */
-function elegir(fichas: FichaObjeto[], pesos: Record<Rareza, number>, rng: () => number): FichaObjeto | undefined {
-  if (!fichas.length) return undefined;
-  const cuantas = new Map<Rareza, number>();
-  for (const f of fichas) cuantas.set(f.rareza, (cuantas.get(f.rareza) ?? 0) + 1);
-  const ps = fichas.map((f) => Math.max(0, pesos[f.rareza] ?? 0) / cuantas.get(f.rareza)!);
-  const total = ps.reduce((s, x) => s + x, 0);
-  const lista = total > 0 ? ps : fichas.map(() => 1);
-  let r = rng() * (total > 0 ? total : fichas.length);
-  for (let i = 0; i < fichas.length; i++) { r -= lista[i]; if (r < 0) return fichas[i]; }
-  return fichas[fichas.length - 1];
+function elegir(fuente: PorRareza, pesos: Record<Rareza, number>, rng: () => number): FichaObjeto | undefined {
+  const hay = RAREZAS.map((r) => ({ fichas: fuente.get(r) ?? [], peso: Math.max(0, pesos[r] ?? 0) })).filter((x) => x.fichas.length);
+  if (!hay.length) return undefined;
+  if (!hay.some((x) => x.peso > 0)) for (const x of hay) x.peso = x.fichas.length;
+  const deLasQue = hay.filter((x) => x.peso > 0);
+  let r = rng() * deLasQue.reduce((s, x) => s + x.peso, 0);
+  let x = deLasQue[deLasQue.length - 1];
+  for (const y of deLasQue) { if (r < y.peso) { x = y; break; } r -= y.peso; }
+  // Lo que sobra de la tirada, dentro de su rareza, dice cuál
+  return x.fichas[Math.max(0, Math.min(x.fichas.length - 1, Math.floor((r / x.peso) * x.fichas.length)))];
 }
 
 /** Lo que hace falta saber de la partida para sortear: lo que ya tiene la party (las líneas «nuevo» no lo repiten) y las categorías del Máster. */
@@ -336,28 +363,30 @@ export function sortearLinea(l: LineaCofre, biblioteca: FichaObjeto[], base: Pes
   if (l.prob !== undefined && l.prob < 100 && rng() * 100 >= l.prob) return { lineaId: l.id, objetos: [] };
   switch (l.tipo) {
     case 'fija':
-      return { lineaId: l.id, objetos: biblioteca.some((f) => f.id === l.fichaId) ? [{ fichaId: l.fichaId, cantidad: Math.max(1, Math.floor(l.cantidad)) }] : [] };
+      return { lineaId: l.id, objetos: indiceDe(biblioteca).porId.has(l.fichaId) ? [{ fichaId: l.fichaId, cantidad: Math.max(1, Math.floor(l.cantidad)) }] : [] };
     case 'monedas':
       return { lineaId: l.id, objetos: [], monedas: { [l.moneda]: valorFormula(l.formula, rng) } };
     case 'azar': {
       let n = Math.min(POR_LINEA_MAX, valorFormula(l.cuantos, rng));
       if (l.garantia && n < 1) n = 1;
-      const fuente = fichasDeFuente(biblioteca, l.fuente).filter((f) => !l.nuevo || !ctx.tiene?.has(f.id));
-      let quedan = fuente;
+      const { porId } = indiceDe(biblioteca);
+      const fuente = fuenteDe(l, biblioteca, ctx.tiene);
+      const quedan = new Map(fuente);
       const pesos = pesosDe(l, base);
       const salen = new Map<string, number>();
       for (let i = 0; i < n; i++) {
         const f = elegir(quedan, pesos, rng);
         if (!f) break;
         salen.set(f.id, (salen.get(f.id) ?? 0) + 1);
-        if (!l.repetir) quedan = quedan.filter((x) => x.id !== f.id);
+        if (!l.repetir) quedan.set(f.rareza, quedan.get(f.rareza)!.filter((x) => x !== f));
       }
       // La garantía: si no ha salido nada de esa rareza o mejor, lo menos raro que salió se cambia por algo que sí
       if (l.garantia) {
         const min = nivelRareza(l.garantia);
-        const rareza = (id: string) => nivelRareza(biblioteca.find((f) => f.id === id)?.rareza ?? 'común');
+        const rareza = (id: string) => nivelRareza(porId.get(id)?.rareza ?? 'común');
         if (![...salen.keys()].some((id) => rareza(id) >= min)) {
-          const buenas = fuente.filter((f) => nivelRareza(f.rareza) >= min && (l.repetir || !salen.has(f.id)));
+          // Lo que ya ha salido es menos raro: no hay que quitarlo
+          const buenas = new Map([...fuente].filter(([r]) => nivelRareza(r) >= min));
           const g = elegir(buenas, pesos, rng);
           if (g) {
             const peor = [...salen.keys()].sort((a, b) => rareza(a) - rareza(b))[0];
@@ -380,23 +409,30 @@ export function sortearCofre(c: Pick<Cofre, 'lineas' | 'tier' | 'tipoId' | 'sube
   });
 }
 
-/** Lo sorteado al día: se tiran las líneas que faltan y la `cambiada`; las demás se quedan como estaban, y las que ya no están se van. */
+/** Una línea que trae algo siempre y se quedó en nada porque entonces no había de dónde sacarlo (la biblioteca, vacía). */
+export const seQuedoSinNada = (l: LineaCofre, s: SacadoLinea) => l.tipo === 'azar' && l.prob === undefined && !s.fijada && !s.objetos.length && (!!l.garantia || rangoFormula(l.cuantos)[0] >= 1);
+
+/**
+ * Lo sorteado al día: se tiran las líneas que faltan, las que se quedaron sin nada por no haber de dónde y la `cambiada`; las
+ * demás se quedan como estaban, y las que ya no están se van.
+ */
 export function alDia(c: Pick<Cofre, 'lineas' | 'tier' | 'tipoId' | 'sube'>, biblioteca: FichaObjeto[], previo: SacadoLinea[], ctx: ContextoSorteo = {}, cambiada?: string, rng: () => number = Math.random): SacadoLinea[] {
   const base = pesosBase(c, ctx.tipos);
   return lineasDe(c, ctx.tipos).map((l) => {
     const antes = previo.find((s) => s.lineaId === l.id);
-    return antes && l.id !== cambiada ? antes : sortearLinea(l, biblioteca, base, rng, ctx);
+    return antes && l.id !== cambiada && !seQuedoSinNada(l, antes) ? antes : sortearLinea(l, biblioteca, base, rng, ctx);
   });
 }
 
 /**
  * Al cambiar lo que lleva siempre una categoría, lo que les toca a sus cofres sin abrir: solo las líneas nuevas o distintas
- * (lo demás, ya visto por el Máster, no se vuelve a tirar). Por id de cofre.
+ * (lo demás, ya visto por el Máster, no se vuelve a tirar) y, si han llegado fichas a la biblioteca (`tambien`), la línea que
+ * antes no tenía de dónde salir. Por id de cofre.
  */
-export function sorteosDeTipo(e: Pick<Estado, 'objetos' | 'cofres' | 'biblioteca'>, tipoId: string, nuevo: Pick<TipoCofre, 'tier' | 'pesos' | 'nombre' | 'lineas'>, rng: () => number = Math.random): Record<string, SacadoLinea[]> {
+export function sorteosDeTipo(e: Pick<Estado, 'objetos' | 'cofres' | 'biblioteca'>, tipoId: string, nuevo: Pick<TipoCofre, 'tier' | 'pesos' | 'nombre' | 'lineas'>, rng: () => number = Math.random, tambien?: string): Record<string, SacadoLinea[]> {
   const ctx = contextoSorteo(e);
   const antes = ctx.tipos!.find((x) => x.id === tipoId)?.lineas ?? [];
-  const cambian = (nuevo.lineas ?? []).filter((l) => JSON.stringify(antes.find((x) => x.id === l.id)) !== JSON.stringify(l));
+  const cambian = (nuevo.lineas ?? []).filter((l) => l.id === tambien || JSON.stringify(antes.find((x) => x.id === l.id)) !== JSON.stringify(l));
   if (!cambian.length) return {};
   const tipos = [...ctx.tipos!.filter((x) => x.id !== tipoId), { ...nuevo, clase: 'tipo' as const, id: tipoId, creada: 0, actualizada: 0 }];
   return Object.fromEntries(cofresDe(e).filter((c) => idCategoria(c) === tipoId && !c.plantilla && !c.abierto && !c.sorpresa)
@@ -433,12 +469,13 @@ export function azarFijo(semilla: number): () => number {
  */
 export function estadisticasCofre(c: Pick<Cofre, 'lineas' | 'tier' | 'mejora' | 'tipoId'>, biblioteca: FichaObjeto[], ctx: ContextoSorteo = {}, veces = 400): { valorMedio: number; probRaro: number; probSube: number } {
   const rng = azarFijo(12345);
+  const { porId } = indiceDe(biblioteca);
   let valor = 0; let raros = 0; let suben = 0;
   for (let i = 0; i < veces; i++) {
     const { preparado, sube } = prepararCofre(c, biblioteca, rng, [], ctx);
     valor += valorPoSacado(preparado, biblioteca);
     if (sube) suben++;
-    if (juntar(preparado).objetos.some((o) => nivelRareza(biblioteca.find((f) => f.id === o.fichaId)?.rareza ?? 'común') >= nivelRareza('raro'))) raros++;
+    if (preparado.some((s) => s.objetos.some((o) => nivelRareza(porId.get(o.fichaId)?.rareza ?? 'común') >= nivelRareza('raro')))) raros++;
   }
   return { valorMedio: Math.round(valor / veces), probRaro: raros / veces, probSube: suben / veces };
 }
@@ -459,7 +496,8 @@ export function juntar(sacado: SacadoLinea[]): { objetos: { fichaId: string; can
 /** Lo que vale lo sorteado, en po (para ver de un vistazo si se ha ido de la mano: riesgo R6). */
 export function valorPoSacado(sacado: SacadoLinea[], biblioteca: FichaObjeto[]): number {
   const j = juntar(sacado);
-  const objetos = j.objetos.reduce((s, o) => s + (biblioteca.find((f) => f.id === o.fichaId)?.valorPo ?? 0) * o.cantidad, 0);
+  const { porId } = indiceDe(biblioteca);
+  const objetos = j.objetos.reduce((s, o) => s + (porId.get(o.fichaId)?.valorPo ?? 0) * o.cantidad, 0);
   return Math.round((objetos + CLAVES.reduce((s, k) => s + j.monedas[k] * VALOR_PC[k], 0) / 100) * 100) / 100;
 }
 

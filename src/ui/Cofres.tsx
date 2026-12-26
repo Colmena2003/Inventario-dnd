@@ -10,7 +10,7 @@ import { Fragment, useMemo, useState } from 'react';
 import type { DatosCofre } from '../domain/accionesCofres';
 import { datosFichaNueva } from '../domain/bibliotecaMaster';
 import {
-  alDia, categoriaDe, categoriasCofre, CD_POR_DEFECTO, cofresDe, contextoSorteo, estadisticasCofre, estadoCofre, idCategoria, juntar, lineasDe, prepararCofre, PRUEBAS_COFRE,
+  alDia, categoriaDe, categoriasCofre, CD_POR_DEFECTO, cofresDe, contextoSorteo, estadisticasCofre, estadoCofre, fichasDeFuente, idCategoria, juntar, lineasDe, prepararCofre, PRUEBAS_COFRE, seQuedoSinNada,
   textoCategoria, textoFuente, textoMonedas, tierEfectivo, TINTES, valorPoSacado, vistaCofre,
   type CategoriaCofre, type Cofre, type ContextoSorteo, type LineaCofre, type QuePrueba,
 } from '../domain/cofres';
@@ -18,8 +18,9 @@ import { CLAVES } from '../domain/monedas';
 import { COLOR_RAREZA, fmtNum, RAREZAS } from '../domain/reglas';
 import type { FichaObjeto } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { alAbrir, useCrearCofre } from './abrirCofre';
 import { CategoriasCofre, datosTipoNuevo, nuevoIdTipo, vistaCategoria } from './CategoriasCofre';
-import { AnadirLinea, BuscarFicha, Campo, CARPETA_NUEVOS, ImagenesCofre, LineaEditor, nuevoIdLinea } from './cofresLineas';
+import { AnadirLinea, BuscarFicha, Campo, CARPETA_NUEVOS, entre, ImagenesCofre, LineaEditor } from './cofresLineas';
 import { Dinero } from './Dinero';
 import { GemaRareza } from './GemaRareza';
 import { UI } from './iconos';
@@ -30,6 +31,7 @@ import '../styles/cofres.css';
 
 const ESTADO_TEXTO = { plantilla: 'Plantilla', oculto: 'Escondido', cerrado: 'Con llave', listo: 'A la vista', abriendo: 'Abriéndose', abierto: 'Abierto' } as const;
 
+const cuantasLineas = (n: number) => (n === 1 ? '1 línea' : `${n} líneas`);
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 /** Lo que se guarda de un cofre (sin lo que pone la apertura). */
@@ -47,11 +49,12 @@ function textoLinea(l: LineaCofre, bib: FichaObjeto[]): string {
 
 export function Cofres({ busqueda }: { busqueda: string }) {
   const { estado, hacerCofres } = useCofre();
+  const crear = useCrearCofre();
   const cofres = cofresDe(estado);
   const [vista, setVista] = useState<'cofres' | 'categorias'>('cofres');
   const [catSel, setCatSel] = useState<string | null>(null);
   const bib = estado.biblioteca ?? [];
-  const ctx = useMemo<ContextoSorteo>(() => contextoSorteo(estado), [estado]);
+  const ctx = useMemo<ContextoSorteo>(() => contextoSorteo({ objetos: estado.objetos, cofres: estado.cofres }), [estado.objetos, estado.cofres]);
   const [sel, setSel] = useState<string | null>(null);
   const q = busqueda.trim().toLowerCase();
   const lista = q ? cofres.filter((c) => c.nombre.toLowerCase().includes(q)) : cofres;
@@ -70,15 +73,8 @@ export function Cofres({ busqueda }: { busqueda: string }) {
   const nuevaCategoria = () => { const tipoId = nuevoIdTipo(); if (!hacerCofres({ tipo: 'guardar-tipo-cofre', tipoId, datos: datosTipoNuevo() })) verCategoria(tipoId); };
 
   const nuevo = (cat: CategoriaCofre = categoriaDe({ tier: 2 }, ctx.tipos)) => {
-    const id = `co${crypto.randomUUID().slice(0, 10)}`;
-    const de = { tier: cat.tier, ...(cat.romano ? {} : { tipoId: cat.id }) };
-    // Si su categoría ya trae lo suyo, no hace falta proponer nada más
-    const lineas: LineaCofre[] = cat.lineas.length ? [] : [
-      { id: nuevoIdLinea(), tipo: 'azar', fuente: {}, cuantos: '1d3' },
-      { id: nuevoIdLinea(), tipo: 'monedas', moneda: 'po', formula: '3d6' },
-    ];
-    const motivo = hacerCofres({ tipo: 'guardar-cofre', cofreId: id, datos: { nombre: cat.nombre, ...de, lineas, ...prepararCofre({ ...de, lineas }, bib, Math.random, [], ctx) } });
-    if (!motivo) { setSel(id); setVista('cofres'); }
+    const id = crear(cat);
+    if (id) { setSel(id); setVista('cofres'); }
   };
 
   return (
@@ -124,7 +120,7 @@ export function Cofres({ busqueda }: { busqueda: string }) {
                     <ImagenCofre v={vistaCofre(c)} abierto={!!c.abierto} size={64} />
                     <span className="co-item-txt">
                       <b>{c.nombre}</b>
-                      <span>{vistaCofre(c).nombre} · {lineasDe(c, ctx.tipos).length} líneas</span>
+                      <span>{vistaCofre(c).nombre !== c.nombre && `${vistaCofre(c).nombre} · `}{cuantasLineas(lineasDe(c, ctx.tipos).length)}</span>
                     </span>
                     <span className={`co-sello ${est}`}>{ESTADO_TEXTO[est]}</span>
                   </button>
@@ -143,7 +139,7 @@ export function Cofres({ busqueda }: { busqueda: string }) {
 function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar, onCategoria, onNuevaCategoria }: {
   c: Cofre; bib: FichaObjeto[]; ctx: ContextoSorteo; onBorrado: () => void; onDuplicado: (id: string) => void; onUsar: (p: Cofre) => void; onCategoria: (id: string) => void; onNuevaCategoria: () => void;
 }) {
-  const { hacerCofres } = useCofre();
+  const { estado, hacerCofres } = useCofre();
   const plantilla = !!c.plantilla;
   const cat = categoriaDe(c, ctx.tipos);
   /** Con los porcentajes con los que se tira: los de la siguiente, si esta vez sube. */
@@ -158,7 +154,7 @@ function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar, onCategoria, onNu
     hacerCofres({ tipo: 'guardar-cofre', cofreId: c.id, datos: { ...datosDe(c), ...cambios }, ...(reiniciar ? { reiniciar } : {}) });
   /** Cambia las líneas y vuelve a tirar solo la que cambia (y las nuevas). */
   const conLineas = (nuevas: LineaCofre[], cambiada?: string, con = bib) => guardar({ lineas: nuevas, preparado: alDia({ ...c, lineas: nuevas }, con, preparado, ctx, cambiada) });
-  const cambiarLinea = (l: LineaCofre) => conLineas(lineas.map((x) => (x.id === l.id ? l : x)), l.id);
+  const cambiarLinea = (l: LineaCofre, con?: FichaObjeto[]) => conLineas(lineas.map((x) => (x.id === l.id ? l : x)), l.id, con);
   const quitarLinea = (id: string) => conLineas(lineas.filter((x) => x.id !== id));
   const relanzar = (id?: string) => guardar(id
     ? { preparado: alDia(c, bib, preparado, ctx, id) }
@@ -183,7 +179,7 @@ function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar, onCategoria, onNu
     const { preparado: _p, sube: _s, visible: _v, ...d } = datosDe(c);
     if (!hacerCofres({ tipo: 'guardar-cofre', cofreId: id, datos: { ...d, plantilla: true } })) onDuplicado(id);
   };
-  const abrirYa = () => hacerCofres({ tipo: 'abrir-cofre', cofreId: c.id, ...(c.sorpresa || !preparado.length ? prepararCofre(c, bib, Math.random, [], ctx) : {}) });
+  const abrirYa = () => hacerCofres({ tipo: 'abrir-cofre', cofreId: c.id, ...alAbrir(estado, c) });
   const rellenar = () => guardar(prepararCofre(c, bib, Math.random, [], ctx), true);
   const stats = useMemo(() => (todas.length ? estadisticasCofre(c, bib, ctx, 300) : null), [c, bib, ctx, todas.length]);
 
@@ -296,11 +292,8 @@ function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar, onCategoria, onNu
             {c.tier < 5 && !c.tipoId && (
               <label className="co-mejora" title="Al abrirlo puede resultar ser un cofre mejor (con sus pesos)">
                 Mejora sorpresa
-                <input type="number" min={0} max={100} value={c.mejora ?? 0} aria-label="Probabilidad de subir de tier, en %"
-                  onChange={(e) => {
-                    const mejora = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
-                    guardar({ mejora, ...(plantilla || c.sorpresa ? {} : prepararCofre({ ...c, mejora }, bib, Math.random, preparado, ctx)) });
-                  }} />
+                <Campo className="co-num" valor={String(c.mejora ?? 0)} etiqueta="Probabilidad de subir de tier, en %" valida={entre(0, 100)}
+                  onGuardar={(v) => guardar({ mejora: +v, ...(plantilla || c.sorpresa ? {} : prepararCofre({ ...c, mejora: +v }, bib, Math.random, preparado, ctx)) })} />
                 %
               </label>
             )}
@@ -330,7 +323,7 @@ function Editor({ c, bib, ctx, onBorrado, onDuplicado, onUsar, onCategoria, onNu
                           return <span key={o.fichaId} className="co-sale">{f && <GemaRareza rareza={f.rareza} size={13} />}{o.cantidad > 1 ? `${o.cantidad} × ` : ''}{f?.nombre ?? 'Ficha quitada'}</span>;
                         })}
                         {s?.monedas && CLAVES.filter((k) => (s.monedas![k] ?? 0) > 0).map((k) => <span key={k} className="co-sale"><Dinero k={k} cantidad={s.monedas![k]!} /></span>)}
-                        {(!s || (!s.objetos.length && !CLAVES.some((k) => (s.monedas?.[k] ?? 0) > 0))) && <span className="co-sale vacio">nada</span>}
+                        {(!s || (!s.objetos.length && !CLAVES.some((k) => (s.monedas?.[k] ?? 0) > 0))) && <span className="co-sale vacio">{s && l.tipo === 'azar' && seQuedoSinNada(l, s) && fichasDeFuente(bib, l.fuente).length ? 'se tira al abrirlo: ya hay de dónde' : 'nada'}</span>}
                       </span>
                       {(l.tipo !== 'fija' || l.prob) && (
                         <span className="co-prep-acc">
@@ -384,8 +377,7 @@ function Cerradura({ c, bib, guardar }: { c: Cofre; bib: FichaObjeto[]; guardar:
         </select>
         {c.prueba && (
           <label className="co-cd">CD
-            <input type="number" min={1} max={40} value={c.cd ?? CD_POR_DEFECTO} aria-label="CD para forzarlo"
-              onChange={(e) => { const cd = Math.round(Number(e.target.value)); if (cd >= 1 && cd <= 40) guardar({ cd }); }} />
+            <Campo className="co-num" valor={String(c.cd ?? CD_POR_DEFECTO)} etiqueta="CD para forzarlo" valida={entre(1, 40)} onGuardar={(v) => guardar({ cd: +v })} />
             <small>solo la ves tú</small>
           </label>
         )}

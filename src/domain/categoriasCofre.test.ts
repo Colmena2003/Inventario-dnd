@@ -162,3 +162,31 @@ describe('Traer del compendio', () => {
     expect(surtidoDeCompendio(comp, base.biblioteca!, 'Pociones', '2014').map((d) => d.nombre)).toEqual(['Vieja']);
   });
 });
+
+describe('Una línea que se quedó sin nada', () => {
+  // Solo estas: la campaña de ejemplo ya trae otras pociones
+  const bib = base.biblioteca!.filter((f) => ['poc', 'esp'].includes(f.id));
+  it('si la biblioteca no tenía de dónde sacarlo, al llegar fichas la línea se tira en sus cofres', () => {
+    const vacio = { ...base, objetos: [], biblioteca: bib.filter((f) => f.id === 'esp') };
+    const e = crearCofre(crearTipo(vacio));
+    expect(cofresDe(e)[0].preparado).toEqual([{ lineaId: 'siempre', objetos: [] }]);
+    const con = { ...e, biblioteca: bib };
+    expect(sorteosDeTipo(con, 'tc1', pirata, azarFijo(1))).toEqual({});
+    expect(sorteosDeTipo(con, 'tc1', pirata, azarFijo(1), 'siempre').c1).toEqual([{ lineaId: 'siempre', objetos: [{ fichaId: 'poc', cantidad: 1 }] }]);
+  });
+
+  it('y aunque nadie lo vuelva a tirar, al abrirlo está: «siempre» es siempre', () => {
+    const c = { tier: 1 as const, lineas: [pocion, { ...pocion, id: 'suerte', prob: 30 }, { ...pocion, id: 'quiza', cuantos: '1d2-1' }] };
+    const previo = c.lineas.map((l) => ({ lineaId: l.id, objetos: [] }));
+    const r = alDia(c, bib, previo, {}, undefined, azarFijo(3));
+    expect(r[0].objetos).toEqual([{ fichaId: 'poc', cantidad: 1 }]);
+    // Las que podían no traer nada se quedan como salieron
+    expect(r.slice(1).every((s) => !s.objetos.length)).toBe(true);
+  });
+
+  it('lo que ya tiene la party se mira cada vez, aunque la biblioteca sea la misma', () => {
+    const l: LineaCofre = { ...pocion, nuevo: true };
+    expect(sortearLinea(l, bib, 1, azarFijo(1), { tiene: new Set() }).objetos).toHaveLength(1);
+    expect(sortearLinea(l, bib, 1, azarFijo(1), { tiene: new Set(['poc']) }).objetos).toHaveLength(0);
+  });
+});

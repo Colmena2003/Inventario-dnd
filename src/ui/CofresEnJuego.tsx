@@ -55,7 +55,7 @@ function conFatiga(v: Velocidad): { v: Velocidad; cansado: boolean } {
 export function CofresEnJuego() {
   const { estado, rol, hacerCofres } = useCofre();
   const esDm = rol?.tipo === 'dm';
-  const cofres = useMemo(() => cofresDe(estado), [estado]);
+  const cofres = useMemo(() => cofresDe({ cofres: estado.cofres }), [estado.cofres]);
   const principal = useVentanaPrincipal();
 
   // ── La app del Máster abre lo que pide la party (una vez por petición) ──
@@ -221,7 +221,7 @@ function AperturaCofre({ c, fallo, onCerrar }: { c: Cofre; fallo?: IntentoCofre;
         </header>
 
         <div className={`ap-escena ${enCartas ? 'arriba' : ''} ${yaSubio && fase === 'tapa' ? 'sube' : ''}`}>
-          <div className="ap-haz" style={{ background: `radial-gradient(ellipse at 50% 70%, ${luz ?? '#ffd98a'}66, transparent 65%)` }} aria-hidden="true" />
+          <div className="ap-haz" style={{ background: `radial-gradient(ellipse closest-side, ${luz ?? '#ffd98a'}66, transparent)` }} aria-hidden="true" />
           <ImagenCofre v={v} luz={luz} abierto={fase === 'tapa' || enCartas} size={enCartas ? 150 : 300}
             className={(fase === 'espera' && !fallo) || fase === 'brillo' ? 'tiembla' : ''} titulo={textoCategoria(v)} />
         </div>
