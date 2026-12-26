@@ -65,7 +65,7 @@ export function Estadisticas({ onInvitar }: { onInvitar?: () => void }) {
   }
   const verDesglose = (id: string) => { setElegido(id); setVista('desglose'); };
   return (
-    <main className="estadisticas">
+    <main className={`estadisticas ${hojas.length > 6 ? 'multitud' : ''}`}>
       <nav className="est-vistas" aria-label="Vistas de estadísticas">
         {VISTAS.map((v) => (
           <button key={v.id} type="button" className={`est-vista ${vista === v.id ? 'on' : ''}`} aria-pressed={vista === v.id} title={v.ayuda} onClick={() => setVista(v.id)}>
@@ -75,8 +75,8 @@ export function Estadisticas({ onInvitar }: { onInvitar?: () => void }) {
         {vista === 'desglose' && (
           <div className="est-quien" role="group" aria-label="Personaje">
             {hojas.map((x) => (
-              <button key={x.p.id} type="button" className={`chip ${x.p.id === h.p.id ? 'on' : ''}`} style={{ borderColor: x.p.id === h.p.id ? x.p.color : undefined }} aria-pressed={x.p.id === h.p.id} onClick={() => setElegido(x.p.id)}>
-                <span className="punto" style={{ background: x.p.color }} />{x.p.nombre}
+              <button key={x.p.id} type="button" className={`chip ${x.p.id === h.p.id ? 'on' : ''}`} style={{ borderColor: x.p.id === h.p.id ? x.p.color : undefined }} aria-pressed={x.p.id === h.p.id} title={x.p.nombre} onClick={() => setElegido(x.p.id)}>
+                <span className="punto" style={{ background: x.p.color }} />{primerNombre(x.p.nombre)}
               </button>
             ))}
             <ColorPersonaje key={h.p.id} p={h.p} />
@@ -350,7 +350,7 @@ function TablaBonos({ hojas, filas }: { hojas: Hoja[]; filas: { k: string; t: Re
   return (
     <table className="est-tabla">
       <thead>
-        <tr><th />{hojas.map((h) => <th key={h.p.id} style={{ color: h.p.color }}>{primerNombre(h.p.nombre)}</th>)}</tr>
+        <tr><th />{hojas.map((h) => <th key={h.p.id} style={{ color: h.p.color }} title={h.p.nombre}>{primerNombre(h.p.nombre)}</th>)}</tr>
       </thead>
       <tbody>
         {filas.map((f) => {
@@ -450,7 +450,7 @@ function EquipoRiqueza({ hojas }: { hojas: Hoja[] }) {
             const total = rarezas.reduce((s, x) => s + x.n, 0);
             return (
               <div key={d.id} className="eq-fila">
-                <span className="eq-quien"><span className="punto" style={{ background: d.color }} />{d.nombre}</span>
+                <span className="eq-quien" title={d.nombre}><span className="punto" style={{ background: d.color }} /><span>{d.nombre}</span></span>
                 <span className="cmp-pista grande"><span style={{ width: `${(v / maxValor) * 100}%`, background: d.color }} /></span>
                 <b className="eq-valor"><Dinero k="po" cantidad={Math.round(v)} /></b>
                 <span className="eq-rarezas" title={rarezas.map((x) => `${x.n} ${x.r}`).join(' · ')}>

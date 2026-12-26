@@ -81,7 +81,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
                 {g.docs.map((d) => (
                   <li key={d.id}>
                     <button type="button" className={`di-item ${actual?.id === d.id && !editando ? 'on' : ''}`} onClick={() => void dejar(() => { setVer(d.id); setEditando(null); })}>
-                      <span>{d.titulo}</span>
+                      <span title={d.titulo}>{d.titulo}</span>
                       {d.autor && <small className="di-autor">{autor(d)}</small>}
                       {(esDm || (pj && d.autor === pj)) && <small className={`di-comp ${Array.isArray(d.compartido) ? 'algunos' : d.compartido}`}>{textoCompartido(d, estado.personajes, false, !!d.autor)}</small>}
                     </button>

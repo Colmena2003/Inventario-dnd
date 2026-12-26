@@ -164,7 +164,7 @@ function ListaPnj({ campana, busqueda }: { campana: CampanaActiva; busqueda: str
             <li key={x.id}>
               <button type="button" className="cr-carta pnj-carta" onClick={() => setVer(x.id)}>
                 <span className="cr-arte"><ImagenRetrato de={x} siFalla={<Icono d={UI.persona} />} /></span>
-                <span className="cr-nombre">{x.nombre}</span>
+                <span className="cr-nombre" title={x.nombre}>{x.nombre}</span>
                 <span className="cr-sub">{subtituloDe(x) || 'Sin ficha de juego'}</span>
                 {(x.region || x.faccion) && <span className="cr-sub rpnj-donde">{[x.region, x.faccion].filter(Boolean).join(' · ')}</span>}
               </button>

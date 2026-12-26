@@ -186,7 +186,7 @@ function Carta({ c, onAbrir }: { c: Criatura; onAbrir: () => void }) {
         <span className="cr-actitud"><Icono d={ICONO_ACTITUD[c.actitud]} size={13} />{textoActitud(c.actitud)}</span>
         {c.desafio && <span className="cr-vd">VD {c.desafio}</span>}
       </span>
-      <span className="cr-nombre">{c.nombre}</span>
+      <span className="cr-nombre" title={c.nombre}>{c.nombre}</span>
       <span className="cr-sub">{subtitulo(c)}</span>
       <span className="cr-mini">
         <span><Icono d={UI.escudoCa} size={14} />CA <b>{c.ca ?? '?'}</b></span>
