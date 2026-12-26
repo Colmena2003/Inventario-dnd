@@ -50,7 +50,7 @@ export interface InvocacionCompendio {
     /** Su tirada es este número más la competencia («+3 plus PB»). */
     ataquePb?: number;
     /** Las partes del daño (del ataque o de su salvación) que suman el nivel, la competencia o el modificador. */
-    ajustes?: { en: 'danos' | 'salvacion'; i: number; nivel?: boolean; pb?: boolean; mod?: boolean }[];
+    ajustes?: { en: 'danos' | 'salvacion'; i: number; nivel?: boolean; pb?: boolean; mod?: boolean; /** Un dado más por nivel por encima del más bajo (Animate Objects 2024). */ dados?: boolean }[];
     /** Su salvación usa la CD del lanzador. */
     salvacion?: boolean;
     /** La CD para escapar de su agarre es la del lanzador. */
@@ -315,7 +315,7 @@ export function fichaInvocada(e: EntradaCriatura, l: DatosLanzamiento): FichaCom
     for (const y of x.ajustes ?? []) {
       const lista = y.en === 'danos' ? a.danos : a.salvacion?.danos;
       const p = lista?.[y.i];
-      if (p) lista![y.i] = { ...p, bono: (p.bono ?? 0) + (y.nivel ? nivel : 0) + (y.pb ? pb : 0) + (y.mod ? mod : 0) };
+      if (p) lista![y.i] = { ...p, bono: (p.bono ?? 0) + (y.nivel ? nivel : 0) + (y.pb ? pb : 0) + (y.mod ? mod : 0), ...(y.dados ? { cantidad: p.cantidad + Math.max(0, nivel - inv.nivelBase) } : {}) };
     }
     if (a.salvacion) {
       if (x.salvacion) a.salvacion = { ...a.salvacion, cd: l.cd };

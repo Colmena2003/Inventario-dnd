@@ -54,7 +54,10 @@ describe('acciones de un conjuro en marcha', () => {
       for (const h of l) {
         // Los que van con un golpe ya dado (Castigo del destierro) no cuestan nada
         if (h.coste && !costeHabilidad(e, 'mago', h.id)) mal.push(`${h.nombre}: sin coste`);
-        const r = lanzar(e, h);
+        // Mover la marca solo vale si el marcado ha caído: a otro
+        const r = h.conjuro?.repite?.mueveMarca
+          ? lanzar({ ...e, instancias: e.instancias!.map((i) => (i.id === 'orco' ? { ...i, pvActual: 0 } : i)) }, h, { criaturas: ['otro'] })
+          : lanzar(e, h);
         // Ni gasta otro espacio ni rompe la concentración que lo mantiene
         if (JSON.stringify(r.e.personajes[0].espaciosUsados) !== JSON.stringify(e.personajes[0].espaciosUsados)) mal.push(`${h.nombre}: gasta espacio`);
         if (h.usosMax !== 1 && !activas(r.e).length) mal.push(`${h.nombre}: se acaba`);

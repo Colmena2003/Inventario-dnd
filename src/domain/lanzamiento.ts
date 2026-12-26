@@ -59,7 +59,7 @@ import { alcanceDe } from './alcances';
 import { objetivosDeRasgo } from './mejorasDeRasgo';
 import { salvacionRepetida } from './condicionesConjuro';
 import { accionesDe, montarAcciones } from './accionesActivas';
-import { botonesInvocada, invocadaDe, traeCriaturas } from './invocaciones';
+import { botonesInvocada, controlInstantaneo, invocadaDe, traeCriaturas } from './invocaciones';
 import { nivelEfectivo, subeNivel } from './nivelEfectivo';
 import { acabarConjuroEn, conjurosSobre, maldicionesDe, noGastaSiFalla, pruebaDeConjuro } from './disipar';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon, type GolpeArea, type Rayo, type ReglaConjuro } from './efectosConjuro';
@@ -969,6 +969,21 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       anotarCambio(id, `Bajo ${h.nombre}`);
     }
   }
+  // [5e] Mover la marca (Hunter's Mark, Hex): la de quien ha caído pasa al nuevo, igual que estaba (la característica de Hex),
+  // y se sigue yendo con la concentración
+  if (activa?.mueveMarca && origen?.lanzamientoId) {
+    const viejas = [...e.personajes, ...(e.instancias ?? [])].flatMap((a) => (a.id === p.id ? [] : (a.efectos ?? []).filter((x) => x.lanzamientoId === origen.lanzamientoId).map((ef) => ({ a, ef }))));
+    const nuevo = [...elegidos, ...otros].find((id) => id !== p.id);
+    if (viejas.some(({ a }) => a.pvActual > 0)) return { ok: false, motivo: `${origen.nombre}: solo pasa a otro cuando quien la lleva cae a 0 PV` };
+    // Si la ficha del caído ya no está, la marca se rehace con lo que lleva quien se concentra
+    const { acciones: _a, ...conc } = origen;
+    const molde = viejas[0]?.ef ?? { ...conc, modificadores: [{ objetivo: 'nota' as const, texto: `Marcado con ${origen.nombre}` }] };
+    if (nuevo) {
+      plan.efectos.push({ personajeId: nuevo, efecto: { ...molde, id: `ef-${lanzamientoId}-${nuevo}` } });
+      plan.disipa = [...(plan.disipa ?? []), ...viejas.map(({ a, ef }) => ({ personajeId: a.id, efectoId: ef.id }))];
+      anotarCambio(nuevo, `Lleva ${origen.nombre}`);
+    }
+  }
   if (regla?.aparte) {
     const consecuencia = consecuenciaDe(regla.aparte.deja, { ...z, nombre: regla.aparte.nombre, lanzamientoId: `${lanzamientoId}-aparte` }, `ef-${lanzamientoId}-${p.id}-aparte`);
     (plan.consecuencias ??= []).push({ actorId: p.id, consecuencia });
@@ -1168,7 +1183,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     if (!suyo) {
       suyo = {
         personajeId: p.id,
-        efecto: { id: `ef-${lanzamientoId}-${p.id}`, nombre: h.nombre, modificadores: [], duracion: c.duracion ?? { tipo: 'indefinida' }, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono },
+        efecto: { id: `ef-${lanzamientoId}-${p.id}`, nombre: h.nombre, modificadores: [], duracion: c.duracion ?? controlInstantaneo(h.nombre) ?? { tipo: 'indefinida' }, lanzadorId: p.id, lanzamientoId, origen: primerNombre(p.nombre), ...icono },
       };
       plan.efectos.push(suyo);
     }

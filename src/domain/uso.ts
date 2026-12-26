@@ -531,11 +531,31 @@ export function concentracionDe(e: Estado, lanzadorId: string): string | null {
 /** [5e] Solo se mantiene una concentración: lanzar otra (o perderla) acaba con sus efectos en todos los objetivos. */
 export const terminarConcentracion = (e: Estado, lanzadorId: string): Estado => quitarEfectosSi(e, seConcentra(lanzadorId));
 
+/**
+ * Acaba los efectos que duran turnos («hasta el inicio/final de su próximo turno»): al terminar el combate, o al
+ * pasar una ronda o más fuera de él, ese turno ya no llega. Con ellos se van las condiciones de su lanzamiento.
+ */
+export function acabarEfectosDeTurno(e: Estado): { estado: Estado; terminados: string[]; de: string[] } {
+  const terminados: string[] = [];
+  const de: string[] = [];
+  const nombre = (p: { id: string }) => {
+    const pj = e.personajes.find((x) => x.id === p.id);
+    return pj ? primerNombre(pj.nombre) : (e.instancias ?? []).find((x) => x.id === p.id)?.nombre ?? '';
+  };
+  for (const p of [...e.personajes, ...(e.instancias ?? [])]) {
+    for (const ef of p.efectos ?? []) if (ef.duracion.tipo === 'turno') { terminados.push(`${ef.nombre} (${nombre(p)})`); de.push(p.id); }
+  }
+  return { estado: terminados.length ? quitarEfectosSi(e, (_p, ef) => ef.duracion.tipo === 'turno') : e, terminados, de };
+}
+
 /** Pasa el tiempo para esos personajes: bajan las duraciones y se quitan las que acaban. Devuelve cuáles. */
 export function pasarTiempo(e: Estado, ids: string[], segundos: number): { estado: Estado; terminados: string[]; de: string[] } {
-  const terminados: string[] = [];
+  // [5e] Fuera de combate, una ronda (6 s) o más acaba también lo de «hasta su próximo turno»: ese turno ya ha pasado
+  const previo = segundos >= RONDA && !e.encuentro?.activo ? acabarEfectosDeTurno(e) : { estado: e, terminados: [], de: [] };
+  e = previo.estado;
+  const terminados: string[] = [...previo.terminados];
   /** De quién es cada aviso de `terminados` (para no anunciar lo de una criatura oculta). */
-  const de: string[] = [];
+  const de: string[] = [...previo.de];
   const personajes = e.personajes.map((p) => {
     if (!ids.includes(p.id) || !p.efectos?.length) return p;
     const efectos = p.efectos.flatMap((ef) => {

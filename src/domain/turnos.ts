@@ -223,7 +223,9 @@ export function prepararSalvacionCondicion(
     const motivo = `Salvación de ${ABREV_CAR[s.car]} · ${ef.nombre} (CD ${s.cd})`;
     // «…to avoid or end the charmed condition»: las condiciones que puso el mismo lanzamiento
     const suyas = ef.lanzamientoId ? a.condiciones.filter((c) => a.detalleCondiciones[claveCondicion(c)]?.lanzamientoId === ef.lanzamientoId) : [];
-    const t = tirarSalvacion(e, actorId, s.car, s.cd, motivo, generar, undefined, ventajaContraCondicion(e, actorId, suyas, [s.dano?.tipo]))!.tirada;
+    // [5e] Tasha's Hideous Laughter: «advantage on the saving throw if it's triggered by damage»
+    const ventaja = ventajaContraCondicion(e, actorId, suyas, [s.dano?.tipo]) ?? (ef.debeSalvar && s.ventajaAlDano ? 'por recibir daño' : undefined);
+    const t = tirarSalvacion(e, actorId, s.car, s.cd, motivo, generar, undefined, ventaja)!.tirada;
     const exito = total(t) >= s.cd;
     const f = !exito && s.dano ? parsearFormula(s.dano.formula) : null;
     const p = e.personajes.find((x) => x.id === actorId);
