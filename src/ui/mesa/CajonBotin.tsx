@@ -1,15 +1,16 @@
 // El cajón «Botín y tiendas» de la tira (solo el Máster): los cofres preparados, las tiendas y los objetos de la
 // biblioteca, para arrastrarlos al mapa (o ponerlos en el centro de la vista con su botón, en tableta). Lo que hacen
 // una vez puestos está en CosasMesa.tsx.
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { normalizar } from '../../domain/actor';
-import { cofresDe, vistaCofre } from '../../domain/cofres';
+import { categoriasCofre, cofresDe, tiposCofreDe, vistaCofre } from '../../domain/cofres';
 import type { SitioMapa } from '../../domain/cosasMapa';
 import { herramientasDe } from '../../domain/herramientas';
 import { CERO, monedasActivas, vacia } from '../../domain/monedas';
 import { CLASE_RAREZA } from '../../domain/reglas';
 import { tiendasDeLista, vendedorDe } from '../../domain/tiendas';
 import { useCofre } from '../../store/cofre';
+import { useCrearCofre } from '../abrirCofre';
 import { ImagenCofre } from '../ImagenCofre';
 import { ImagenObjeto, Moneda } from '../piezas';
 import { Token } from '../Token';
@@ -23,7 +24,10 @@ const OBJETOS_MAX = 60;
 export function CajonBotin({ escenaId, onPoner }: { escenaId: string | undefined; onPoner: (d: SoltarFicha) => void }) {
   const { estado, hacerMesa } = useCofre();
   const h = herramientasDe(estado);
+  const crear = useCrearCofre();
   const pestanas: Que[] = [...(h.cofres ? ['cofres' as const] : []), ...(h.tiendas ? ['tiendas' as const] : []), 'objetos'];
+  const poner = useRef(onPoner);
+  poner.current = onPoner;
   const [que, setQue] = useState<Que>(pestanas[0]);
   const [buscar, setBuscar] = useState('');
   const [cantidad, setCantidad] = useState(1);
@@ -40,7 +44,7 @@ export function CajonBotin({ escenaId, onPoner }: { escenaId: string | undefined
     <button type="button" className="btn sec peq" aria-label={`Quitar ${nombre} del mapa`}
       onClick={() => hacerMesa({ tipo: 'poner-cosa', cosa: 'cofre' in d ? 'cofre' : 'tienda', cosaId: 'cofre' in d ? d.cofre : 'tienda' in d ? d.tienda : '', sitio: null })}>Quitar</button>
   ) : <button type="button" className="btn sec peq" onClick={() => onPoner(d)} aria-label={`Poner ${nombre} en el centro del mapa`}>Al mapa</button>);
-  const vacio = que === 'cofres' ? (cofresDe(estado).length ? 'Ninguno se llama así.' : 'No hay cofres: prepáralos en Cofres de botín.')
+  const vacio = que === 'cofres' ? (cofresDe(estado).length ? 'Ninguno se llama así.' : 'No hay cofres: saca uno de una categoría o prepáralos en Cofres de botín.')
     : que === 'tiendas' ? (estado.tiendas?.length ? 'Ninguna se llama así.' : 'No hay tiendas: móntalas en Tiendas, en el cofre.')
     : (estado.biblioteca?.length ? 'Ninguno se llama así.' : 'La biblioteca está vacía.');
   const hay = { cofres, tiendas, objetos }[que].length;
@@ -72,13 +76,25 @@ export function CajonBotin({ escenaId, onPoner }: { escenaId: string | undefined
           <button type="button" className="btn sec peq" disabled={vacia(dinero)} title={vacia(dinero) ? 'Escribe antes cuántas monedas' : undefined} onClick={() => onPoner({ monedas: dinero, ...(escondido ? { escondido: true } : {}) })}>Al mapa</button>
         </div>
       )}
+      {escenaId && que === 'cofres' && (
+        <select className="cb-nuevo" value="" aria-label="Poner un cofre nuevo en el mapa" title="Sale ya sorteado y la party no lo ve hasta que lo enseñes"
+          onChange={(e) => {
+            const cat = categoriasCofre(tiposCofreDe(estado)).find((c) => c.id === e.target.value);
+            const id = cat && crear(cat);
+            // Al siguiente fotograma, con el cofre ya creado
+            if (id) requestAnimationFrame(() => poner.current({ cofre: id }));
+          }}>
+          <option value="">Poner uno nuevo…</option>
+          {categoriasCofre(tiposCofreDe(estado)).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+      )}
       <ul className="mesa-cri-lista">
         {escenaId && que === 'cofres' && cofres.map((c) => {
           const v = vistaCofre(c);
           return (
             <li key={c.id} {...propsArrastrar({ cofre: c.id })} title={`Arrastra ${c.nombre} al mapa`}>
               <ImagenCofre v={v} abierto={!!c.abierto} size={42} />
-              <span className="tx"><b>{c.nombre}</b><span>{v.nombre} · {c.abierto ? 'abierto' : c.visible ? 'a la vista' : 'la party no lo ve'}</span>{donde(c.mapa)}</span>
+              <span className="tx"><b>{c.nombre}</b><span>{v.nombre !== c.nombre && `${v.nombre} · `}{c.abierto ? 'abierto' : c.visible ? 'a la vista' : 'la party no lo ve'}</span>{donde(c.mapa)}</span>
               {boton({ cofre: c.id }, c.nombre, c.mapa)}
             </li>
           );

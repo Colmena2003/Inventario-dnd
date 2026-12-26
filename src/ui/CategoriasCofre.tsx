@@ -58,16 +58,18 @@ function EditorCategoria({ c, usos, onSel, onCrearCofre }: { c: CategoriaCofre; 
   const datos: DatosTipoCofre = {
     nombre: c.nombre, tier: c.tier, color: guardada?.color, imagenUrl: c.imagenUrl, imagenAbiertaUrl: c.imagenAbiertaUrl, pesos: c.pesos, lineas: c.lineas,
   };
-  const guardar = (cambios: Partial<DatosTipoCofre>, con: FichaObjeto[] = bib) => {
+  /** `surtida`: la línea para la que acaban de llegar fichas a la biblioteca. */
+  const guardar = (cambios: Partial<DatosTipoCofre>, con: FichaObjeto[] = bib, surtida?: string) => {
     const d = { ...datos, ...cambios };
-    hacerCofres({ tipo: 'guardar-tipo-cofre', tipoId: c.id, datos: d, sorteos: sorteosDeTipo({ ...estado, biblioteca: con }, c.id, d) });
+    hacerCofres({ tipo: 'guardar-tipo-cofre', tipoId: c.id, datos: d, sorteos: sorteosDeTipo({ ...estado, biblioteca: con }, c.id, d, Math.random, surtida) });
   };
-  const conLineas = (lineas: LineaCofre[], con?: FichaObjeto[]) => guardar({ lineas }, con);
+  const conLineas = (lineas: LineaCofre[], con?: FichaObjeto[], surtida?: string) => guardar({ lineas }, con, surtida);
   const duplicar = () => {
     const id = nuevoIdTipo();
     if (!hacerCofres({ tipo: 'guardar-tipo-cofre', tipoId: id, datos: { ...datos, nombre: `${c.nombre} (copia)`, lineas: c.lineas.map((l) => ({ ...l, id: nuevoIdLinea() })) } })) onSel(id);
   };
-  const stats = useMemo(() => (c.lineas.length ? estadisticasCofre({ tier: c.tier, ...(deSerie ? {} : { tipoId: c.id }) }, estado.biblioteca ?? [], contextoSorteo(estado), 300) : null), [estado, c.id, c.tier, c.lineas.length, deSerie]);
+  const stats = useMemo(() => (c.lineas.length ? estadisticasCofre({ tier: c.tier, ...(deSerie ? {} : { tipoId: c.id }) }, estado.biblioteca ?? [], contextoSorteo({ objetos: estado.objetos, cofres: estado.cofres }), 300) : null),
+    [estado.biblioteca, estado.objetos, estado.cofres, c.id, c.tier, c.lineas.length, deSerie]);
   const color = c.color;
   return (
     <section className="panel co-editor" aria-label={`Categoría ${c.nombre}`}>
@@ -122,7 +124,7 @@ function EditorCategoria({ c, usos, onSel, onCrearCofre }: { c: CategoriaCofre; 
           <ul className="co-lineas">
             {c.lineas.map((l) => (
               <li key={l.id} className={`co-linea co-t-${l.tipo}`}>
-                <LineaEditor l={l} bib={bib} cat={c} onCambiar={(n) => conLineas(c.lineas.map((x) => (x.id === n.id ? n : x)))} />
+                <LineaEditor l={l} bib={bib} cat={c} onCambiar={(n, con) => conLineas(c.lineas.map((x) => (x.id === n.id ? n : x)), con, con && n.id)} />
                 <button type="button" className="ibtn" aria-label="Quitar esta línea" title="Quitar" onClick={() => conLineas(c.lineas.filter((x) => x.id !== l.id))}><Icono d={UI.cruz} size={14} /></button>
               </li>
             ))}

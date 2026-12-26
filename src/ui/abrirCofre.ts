@@ -1,8 +1,8 @@
-// Abrir un cofre de botín desde donde esté: el aviso (CofresEnJuego.tsx) o el mapa (mesa/CosasMesa.tsx). El Máster lo abre
+// Crear un cofre de una categoría y abrir uno de botín desde donde esté: el aviso (CofresEnJuego.tsx) o el mapa (mesa/CosasMesa.tsx). El Máster lo abre
 // para todos; un jugador lo pide con su personaje (con la llave, o forzándolo con su tirada) y lo resuelve la app del
 // Máster, la única que sabe qué hay dentro.
 import { useState } from 'react';
-import { alDia, contextoSorteo, prepararCofre, type Cofre } from '../domain/cofres';
+import { alDia, contextoSorteo, prepararCofre, type CategoriaCofre, type Cofre, type LineaCofre } from '../domain/cofres';
 import { total as totalTirada } from '../domain/dados';
 import { prepararForzar } from '../domain/pedidas';
 import type { Estado } from '../domain/tipos';
@@ -13,6 +13,23 @@ export const alAbrir = (e: Estado, c: Cofre) => {
   const bib = e.biblioteca ?? [], ctx = contextoSorteo(e);
   return c.sorpresa || !c.preparado?.length ? prepararCofre(c, bib, Math.random, [], ctx) : { preparado: alDia(c, bib, c.preparado, ctx) };
 };
+
+/** Un cofre nuevo de una categoría, ya sorteado y escondido. Devuelve su id, o null si no se ha podido. */
+export function useCrearCofre() {
+  const { estado, hacerCofres } = useCofre();
+  return (cat: CategoriaCofre): string | null => {
+    const nuevoId = (p: string) => `${p}${crypto.randomUUID().slice(0, 10)}`;
+    const cofreId = nuevoId('co');
+    const de = { tier: cat.tier, ...(cat.romano ? {} : { tipoId: cat.id }) };
+    // Si su categoría ya trae lo suyo, no hace falta proponer nada más
+    const lineas: LineaCofre[] = cat.lineas.length ? [] : [
+      { id: nuevoId('l'), tipo: 'azar', fuente: {}, cuantos: '1d3' },
+      { id: nuevoId('l'), tipo: 'monedas', moneda: 'po', formula: '3d6' },
+    ];
+    const datos = { nombre: cat.nombre, ...de, lineas, ...prepararCofre({ ...de, lineas }, estado.biblioteca ?? [], Math.random, [], contextoSorteo(estado)) };
+    return hacerCofres({ tipo: 'guardar-cofre', cofreId, datos }) ? null : cofreId;
+  };
+}
 
 export function useAbrirCofre() {
   const { estado, rol, hacerCofres, tirarYAnotar } = useCofre();
