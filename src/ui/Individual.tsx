@@ -42,7 +42,7 @@ import { ChipCondicion } from './PopCondicion';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { motivoRehacer } from '../domain/reglasMesa';
-import { motivoSinPermiso } from '../domain/roles';
+import { motivoSinPermiso, soloMirar } from '../domain/roles';
 import { iconoBg3Archivo } from './iconosBg3';
 import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas';
 import { TiroAtaque, TiroDano } from './TirarArma';
@@ -264,7 +264,8 @@ function EtiquetaDano({ texto, clave, origen, clase }: { texto: string; clave: s
  * la party al pasar el ratón) y las escritas a mano. El lápiz abre la lista para ponerlas o quitarlas.
  */
 function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
-  const { cambiarCondiciones } = useCofre();
+  const { rol, cambiarCondiciones } = useCofre();
+  const mira = soloMirar(rol);
   const [editando, setEditando] = useState(false);
   const c = h.condiciones;
   const nivel = nivelAgotamiento(p);
@@ -282,9 +283,9 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
         </h3>
         <div>
           <i />
-          <button type="button" className="fx-anadir" aria-pressed={editando} title="Poner o quitar condiciones" onClick={() => setEditando((x) => !x)}>
+          {!mira && <button type="button" className="fx-anadir" aria-pressed={editando} title="Poner o quitar condiciones" onClick={() => setEditando((x) => !x)}>
             <IconoLinea d={editando ? LINEA.check : LINEA.mas} />{editando ? 'Listo' : 'Añadir'}
-          </button>
+          </button>}
         </div>
       </div>
       <div className="fx-chips">
@@ -298,14 +299,14 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
           </AyudaAgotamiento>
         )}
         {IDS_CONDICION.filter((id) => tieneDnd.has(id)).map((id) => (
-          <ChipCondicion key={id} id={id} edicion={h.edicion} inmune={!c.activas.includes(id)} onQuitar={() => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })} />
+          <ChipCondicion key={id} id={id} edicion={h.edicion} inmune={!c.activas.includes(id)} onQuitar={mira ? undefined : () => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })} />
         ))}
         {otras.map((x) => {
           const mala = CONDICION_MALA.test(x);
           return (
             <span key={x} className={`fx-chip ${mala ? 'fx-cond' : 'fx-efecto'}`}>
               <IconoLinea d={mala ? LINEA.alerta : LINEA.estrella} className="fx-chip-ic" />{x}
-              <button type="button" className="fx-chip-btn" aria-label={`Quitar ${x}`} onClick={() => cambiarCondiciones(p.id, { condiciones: p.condiciones.filter((c2) => c2 !== x) })}><IconoLinea d={LINEA.cruz} size={12} /></button>
+              {!mira && <button type="button" className="fx-chip-btn" aria-label={`Quitar ${x}`} onClick={() => cambiarCondiciones(p.id, { condiciones: p.condiciones.filter((c2) => c2 !== x) })}><IconoLinea d={LINEA.cruz} size={12} /></button>}
             </span>
           );
         })}
@@ -341,7 +342,8 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
  * estabilizar). Se reinician al curarse (automatizacion.ts).
  */
 function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
-  const { tirarSalvacionMuerte, marcarSalvacionesMuerte } = useCofre();
+  const { rol, tirarSalvacionMuerte, marcarSalvacionesMuerte } = useCofre();
+  const mira = soloMirar(rol);
   const [tirando, setTirando] = useState(false);
   const situacion = estadoMuerte(p);
   const tirar = async () => {
@@ -357,7 +359,7 @@ function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
         <span>{texto}</span>
         {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => (
           <button
-            key={i} type="button" className={i < n ? 'on' : ''} aria-label={`${texto}: marcar ${i + 1}`} aria-pressed={i < n} title="Marcar a mano"
+            key={i} type="button" disabled={mira} className={i < n ? 'on' : ''} aria-label={`${texto}: marcar ${i + 1}`} aria-pressed={i < n} title="Marcar a mano"
             onClick={() => marcarSalvacionesMuerte(p.id, { [campo]: n === i + 1 ? i : i + 1 })}
           />
         ))}
@@ -370,7 +372,7 @@ function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
         {fila('Éxitos', 'exitos')}
         {fila('Fallos', 'fallos')}
       </div>
-      {situacion === 'cayendo' && <button type="button" className="fx-muerte-tirar" disabled={tirando} title="Un d20 contra CD 10: con un 20 natural se levanta con 1 PV y un 1 natural son dos fallos" onClick={tirar}>Tirar salvación</button>}
+      {situacion === 'cayendo' && !mira && <button type="button" className="fx-muerte-tirar" disabled={tirando} title="Un d20 contra CD 10: con un 20 natural se levanta con 1 PV y un 1 natural son dos fallos" onClick={tirar}>Tirar salvación</button>}
       {situacion === 'estable' && <b role="status">Estable</b>}
       {situacion === 'muerto' && <b role="status">Sin vida</b>}
     </div>
@@ -379,7 +381,8 @@ function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
 
 /** PV con barra y daño o curación rápidos: se escribe la cantidad y se pulsa Daño o Curar (Intro = daño). */
 function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
-  const { estado, cambiarPv, fijarPvTemporales } = useCofre();
+  const { estado, rol, cambiarPv, fijarPvTemporales } = useCofre();
+  const mira = soloMirar(rol);
   const descanso = useDescanso();
   const [cantidad, setCantidad] = useState('');
   const max = h.pvMax.total;
@@ -413,12 +416,12 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
         {temp > 0 && <span className="fx-pv-temp" title={`${temp} PV temporales: el daño los gasta primero`}><IconoLinea d={LINEA.escudo} size={20} />+{temp}</span>}
       </div>
       <div className="fx-pv-barra">
-        <button type="button" className="fx-pv-rapido menos" aria-label="Quitar 1 PV" title="Restar 1 PV" onClick={() => aplicar(-1, 1)}><IconoLinea d={LINEA.menos} /></button>
+        {!mira && <button type="button" className="fx-pv-rapido menos" aria-label="Quitar 1 PV" title="Restar 1 PV" onClick={() => aplicar(-1, 1)}><IconoLinea d={LINEA.menos} /></button>}
         <BarraVida actual={h.pvActual} max={max} temp={temp} alto={14} etiqueta={`PV de ${p.nombre}`} />
-        <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PV" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>
+        {!mira && <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PV" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>}
       </div>
       {p.pvActual === 0 && automatico(estado, 'ceroPv') && <SalvacionesMuerte p={p} avisar={avisar} />}
-      <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
+      {!mira && <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
         <div className="fx-cantidad">
           <button type="button" aria-label="Bajar la cantidad" onClick={() => pasoCantidad(-1)}><IconoLinea d={LINEA.menos} size={16} /></button>
           <input type="number" min={0} inputMode="numeric" placeholder="0" aria-label="Cantidad de daño o curación" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
@@ -429,15 +432,15 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
           <button type="button" className="cura" disabled={!n} onClick={() => aplicar(1)}>Curar</button>
           <button type="button" className="temp" disabled={!n} title="Poner PV temporales (no se suman: se quedan los nuevos)" onClick={ponerTemp}>Temp.</button>
         </div>
-      </form>
-      <div className="fx-descansos">
+      </form>}
+      {!mira && <div className="fx-descansos">
         <button type="button" onClick={() => descanso({ tipo: 'corto', ids: [p.id] })} title="Una hora: gasta dados de golpe para curarte">
           <IconoLinea d={LINEA.tienda} />Descanso Corto
         </button>
         <button type="button" onClick={() => descanso({ tipo: 'largo', ids: [p.id] })} title="Ocho horas: PV, dados de golpe, espacios y usos">
           <IconoLinea d={LINEA.chispas} />Descanso Largo
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -18,7 +18,7 @@ export function TarjetaCofre({ c, onHecho }: { c: Cofre; /** Ya se ha pedido abr
     <div className="co-avisa">
       <ImagenCofre v={v} size={72} className={est === 'abriendo' ? 'tiembla' : ''} titulo={textoCategoria(v)} />
       <div className="co-avisa-txt">
-        <b>{c.nombre}</b>
+        <b title={c.nombre}>{c.nombre}</b>
         {textoCategoria(v) !== c.nombre && <span>{textoCategoria(v)}</span>}
         {c.cerrado && est !== 'abriendo' ? (
           <>

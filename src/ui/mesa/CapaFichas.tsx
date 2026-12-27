@@ -370,7 +370,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   }, [editar, editarInstancia, estaEscondida, instanciaOculta]);
   /** M-4: mete en el combate a los actores de esas fichas (a la espera de su iniciativa) y avisa de los que ya estaban. */
   const alCombate = useCallback((ids: string[]) => {
-    const { nuevos, yaEstan } = actoresParaCombate(estado, ids);
+    const { nuevos, yaEstan, caidas } = actoresParaCombate(estado, ids);
     const nombrePorActor = new Map<string, string>();
     for (const fichaId of ids) {
       const vista = porId.get(fichaId);
@@ -384,6 +384,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (ids.length > 1) setSel(new Set());
     }
     if (yaEstan.length) avisar(`${nombres(yaEstan)} ya ${yaEstan.length === 1 ? 'estaba' : 'estaban'} en el combate`);
+    else if (caidas.length && !nuevos.length) avisar(`${nombres(caidas)}: a 0 PV no ${caidas.length === 1 ? 'entra' : 'entran'} en el combate`, true);
     else if (nuevos.length) avisar(`Al combate: ${nombres(nuevos)}. Tirad la iniciativa en la cinta de arriba.`);
   }, [estado, porId, hacerMesa, avisar]);
   /** Quita las fichas del mapa; dice si se han quitado. */
