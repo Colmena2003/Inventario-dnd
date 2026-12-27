@@ -263,7 +263,7 @@ export function alcanceCuerpo(e: Estado, actorId: string): number {
   const p = e.personajes.find((x) => x.id === actorId);
   if (p) {
     const h = hoja(e, p);
-    return Math.max(5, ...[...h.ataques, h.desarmado].map((a) => a.alcancePies?.cuerpo ?? 0));
+    return Math.max(5, ...[...h.ataques, h.desarmado].map((a) => (a.bloqueo ? 0 : a.alcancePies?.cuerpo ?? 0)));
   }
   const i = instancia(e, actorId);
   const c = i && plantillaDe(e, i);
