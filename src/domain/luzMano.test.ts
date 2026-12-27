@@ -7,7 +7,9 @@ import { huecoAlEquipar } from './compararEquipo';
 import { economiaDe } from './economia';
 import { hoja } from './hoja';
 import { lucesEnMano, lucesEnMochila } from './luzMano';
+import { alcanceCuerpo } from './movimiento';
 import { migrar } from './objetos';
+import { armasOportunidad } from './oportunidad';
 import { moverObjeto, ranuraDe, validarMovimiento } from './reglas';
 import type { Estado, Objeto, PuestoIniciativa } from './tipos';
 import { lucesDeActor } from './vision';
@@ -129,6 +131,19 @@ describe('Luz en la mano con un arma a dos manos (D-4)', () => {
       expect(sinLuz.bloqueo).toBeUndefined();
     });
   }
+
+  it('ni como ataque de oportunidad, ni cuenta su alcance: queda el golpe desarmado', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const e = conAntorchas([delCompendio('g', 'Glaive', ed, { equipadoEn: mano(0) }), delCompendio('l', 'Torch', ed, { equipadoEn: mano(1) })], ed);
+      const con = (x: Estado) => armasOportunidad(x, x.personajes.find((p) => p.id === pj1.id)!).map((a) => a.objeto.nombre);
+      expect(con(e)).not.toContain('Glaive');
+      expect(con(e).length).toBeGreaterThan(0);
+      expect(alcanceCuerpo(e, pj1.id)).toBe(5);
+      const suelta = { ...e, objetos: e.objetos.filter((o) => o.id !== 'l') };
+      expect(con(suelta)).toContain('Glaive');
+      expect(alcanceCuerpo(suelta, pj1.id)).toBe(10);
+    }
+  });
 
   it('lo mismo con la lámpara y las linternas; equipar el arma a dos manos con la luz puesta no la tira', () => {
     for (const nombre of ['Lamp', 'Hooded Lantern', 'Bullseye Lantern']) {
