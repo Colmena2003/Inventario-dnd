@@ -20,20 +20,23 @@ import type { Estado, PuestoIniciativa } from './tipos';
 
 /**
  * De las fichas elegidas, los actores que pueden entrar en el combate (`nuevos`) y los que ya estaban (`yaEstan`), en
- * el orden en que se eligieron y sin repetir (un actor puede tener ficha en dos escenas).
+ * el orden en que se eligieron y sin repetir (un actor puede tener ficha en dos escenas). Las criaturas a 0 PV no entran
+ * (`caidas`); un personaje caído, sí: tira sus salvaciones de muerte en su turno.
  */
-export function actoresParaCombate(e: Estado, fichaIds: readonly string[]): { nuevos: string[]; yaEstan: string[] } {
+export function actoresParaCombate(e: Estado, fichaIds: readonly string[]): { nuevos: string[]; yaEstan: string[]; caidas: string[] } {
   const enOrden = new Set((e.encuentro?.orden ?? []).map((p) => p.id));
   const vistos = new Set<string>();
   const nuevos: string[] = [];
   const yaEstan: string[] = [];
+  const caidas: string[] = [];
   for (const id of fichaIds) {
     const f = fichasDe(e).find((x) => x.id === id);
-    if (!f || vistos.has(f.actorId) || !actorDe(e, f.actorId)) continue;
+    const a = f && !vistos.has(f.actorId) ? actorDe(e, f.actorId) : undefined;
+    if (!f || !a) continue;
     vistos.add(f.actorId);
-    (enOrden.has(f.actorId) ? yaEstan : nuevos).push(f.actorId);
+    (enOrden.has(f.actorId) ? yaEstan : a.tipo !== 'personaje' && a.pvActual <= 0 ? caidas : nuevos).push(f.actorId);
   }
-  return { nuevos, yaEstan };
+  return { nuevos, yaEstan, caidas };
 }
 
 // ── Quitar del mapa ──────────────────────────────────────────────

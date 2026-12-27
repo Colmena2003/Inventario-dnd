@@ -56,6 +56,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-27 · Ronda 90 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). El aviso de «cofre a la vista» en el móvil tapaba la tira
+  de herramientas y su botón de plegar quedaba fuera de la pantalla; en tableta partía sus botones. Ahora cabe (`cofres.css`), y con un cajón abierto
+  espera, como con una ventana. «Al combate» ya no mete a las criaturas a 0 PV de un combate anterior (`actoresParaCombate`, `caidas`). El espectador
+  deja de ver en la ficha y en la Despensa los botones que no puede usar (vida, descansos, condiciones, efectos, comer).
 - **2026-12-27 · Ronda 89 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). Con una luz en la otra mano (D-4), el arma a dos manos se
   seguía ofreciendo en el ataque de oportunidad y en el Riposte: al pulsarla se iba la tarjeta sin atacar. `armasOportunidad` y `alcanceCuerpo` ya miran
   `bloqueo`: queda el golpe desarmado, a 5 pies. Repasados los PR 259 a 263 (suite, e2e entera y clics al azar), sin más fallos.

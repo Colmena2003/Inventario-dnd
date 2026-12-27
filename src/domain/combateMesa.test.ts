@@ -38,7 +38,16 @@ describe('combate en el tablero (M-4)', () => {
   it('añadir al combate: de fichas a actores, sin repetir y separando los que ya están', () => {
     const e = preparada();
     const conOrden = { ...e, encuentro: { activo: false, ronda: 0, turno: null, orden: [puesto(pj1.id, 12)] } };
-    expect(actoresParaCombate(conOrden, ['f1', 'l1', 'l1', 'nada', 'f2'])).toEqual({ nuevos: ['i:0', pj2.id], yaEstan: [pj1.id] });
+    expect(actoresParaCombate(conOrden, ['f1', 'l1', 'l1', 'nada', 'f2'])).toEqual({ nuevos: ['i:0', pj2.id], yaEstan: [pj1.id], caidas: [] });
+  });
+
+  it('las criaturas a 0 PV de un combate anterior no entran en el nuevo; un personaje caído, sí', () => {
+    const e = preparada();
+    const caidos: Estado = {
+      ...e, personajes: e.personajes.map((p) => (p.id === pj1.id ? { ...p, pvActual: 0 } : p)),
+      instancias: e.instancias!.map((i) => (i.id === 'i:0' ? { ...i, pvActual: 0 } : i)),
+    };
+    expect(actoresParaCombate(caidos, ['f1', 'l1', 'f2'])).toEqual({ nuevos: [pj1.id, pj2.id], yaEstan: [], caidas: ['i:0'] });
   });
 
   it('la cámara va al centro de la ficha, salvo que quien mira no pueda verla', () => {

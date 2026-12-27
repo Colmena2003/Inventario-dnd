@@ -64,10 +64,10 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
         <Esquinas />
         <header>
           <h2>Hambre de la party</h2>
-          <p>Arrastra comida sobre un personaje o pulsa Comer para usar <b>{sel ? sel.nombre : 'la comida elegida'}</b>{sel ? ` (+${sel.saciedad})` : ''}.</p>
+          {!mira && <p>Arrastra comida sobre un personaje o pulsa Comer para usar <b>{sel ? sel.nombre : 'la comida elegida'}</b>{sel ? ` (+${sel.saciedad})` : ''}.</p>}
         </header>
         <ul className="hambre-lista">
-          {estado.personajes.map((p) => <FilaHambre key={p.id} p={p} onComer={() => hacerComer(p)} puedeComer={!!sel} onAjustar={(d) => cambiarSaciedad([p.id], d)} />)}
+          {estado.personajes.map((p) => <FilaHambre key={p.id} p={p} onComer={() => hacerComer(p)} puedeComer={!!sel} onAjustar={(d) => cambiarSaciedad([p.id], d)} mira={mira} />)}
         </ul>
 
         {!mira && <div className="tiempo">
@@ -144,13 +144,13 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
             </section>
           ))}
         </div>
-        <footer className="despensa-pie">Clic para elegir qué se come · arrastra sobre un personaje para que se la coma · a un retrato para dársela · clic derecho para más opciones</footer>
+        {!mira && <footer className="despensa-pie">Clic para elegir qué se come · arrastra sobre un personaje para que se la coma · a un retrato para dársela · clic derecho para más opciones</footer>}
       </section>
     </main>
   );
 }
 
-function FilaHambre({ p, onComer, puedeComer, onAjustar }: { p: Personaje; onComer: () => void; puedeComer: boolean; onAjustar: (d: number) => void }) {
+function FilaHambre({ p, onComer, puedeComer, onAjustar, mira }: { p: Personaje; onComer: () => void; puedeComer: boolean; onAjustar: (d: number) => void; /** Un espectador: sin botones. */ mira: boolean }) {
   const s = estadoSaciedad(p.saciedad);
   const { arrastre } = useArrastre();
   const apuntada = arrastre?.objetivo?.clave === `comer:${p.id}`;
@@ -168,13 +168,13 @@ function FilaHambre({ p, onComer, puedeComer, onAjustar }: { p: Personaje; onCom
         </div>
         <span className="fh-efecto">{s.efectos.length ? `${s.efectos.join(' · ')} · sin descanso largo` : 'Sin efectos'}</span>
       </div>
-      <div className="fh-ajuste">
+      {!mira && <div className="fh-ajuste">
         <button type="button" className="ibtn" aria-label={`Subir la saciedad de ${p.nombre}`} onClick={() => onAjustar(1)}><Icono d={UI.mas} /></button>
         <button type="button" className="ibtn" aria-label={`Bajar la saciedad de ${p.nombre}`} onClick={() => onAjustar(-1)}><Icono d={UI.menos} /></button>
-      </div>
-      <button type="button" className="btn pri comer" disabled={!puedeComer || p.saciedad >= SACIEDAD_MAX} onClick={onComer}>
+      </div>}
+      {!mira && <button type="button" className="btn pri comer" disabled={!puedeComer || p.saciedad >= SACIEDAD_MAX} onClick={onComer}>
         <Icono d={UI.cuenco} size={18} />Comer
-      </button>
+      </button>}
     </li>
   );
 }

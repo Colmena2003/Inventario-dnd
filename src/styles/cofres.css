@@ -129,7 +129,9 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 :is(body:has(.esc), body:has(.velo), body:has(.mesa-ficha)) :is(.co-avisos, .co-aviso-chip) { visibility: hidden; }
 /* En el taller del Máster ya están en la lista, con su «Abrir para todos»: el aviso taparía el nombre del cofre */
 body:has(main.cofres) :is(.co-avisos, .co-aviso-chip) { display: none; }
-.co-avisos { position: absolute; z-index: 60; top: 108px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; padding: 10px 40px 10px 12px;
+/* Un cajón de la Mesa abierto (criaturas, escenas, botín…): el aviso quedaría encima de sus botones */
+body:has(.mesa-tv-cajon) :is(.co-avisos, .co-aviso-chip) { visibility: hidden; }
+.co-avisos { position: absolute; z-index: 60; top: 108px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 140px); box-sizing: border-box; display: flex; gap: 10px; padding: 10px 40px 10px 12px;
   background: linear-gradient(180deg, #1a1510f2, #0d0b09f2); border: 1px solid var(--t-5e4c2c); border-radius: 6px; box-shadow: 0 12px 34px #000c, inset 0 0 0 2px var(--t-0b0907);
   animation: co-llega .35s ease-out; font-family: var(--f-datos); color: var(--texto); }
 .co-avisos-plegar { position: absolute; top: 6px; right: 6px; }
@@ -137,13 +139,18 @@ body:has(main.cofres) :is(.co-avisos, .co-aviso-chip) { display: none; }
 .co-avisa { display: flex; align-items: center; gap: 10px; padding-right: 8px; }
 .co-avisa + .co-avisa { padding-left: 12px; border-left: 1px solid var(--t-2b241b); }
 .co-avisa-txt { display: flex; flex-direction: column; gap: 3px; min-width: 150px; }
-.co-avisa-txt b { font: 600 17px var(--f-titulo); color: var(--t-eedcb0); }
+.co-avisa-txt b { font: 600 17px var(--f-titulo); color: var(--t-eedcb0); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 300px; }
 .co-avisa-txt > span { font-size: 14px; color: var(--t-8f846f); }
 .co-avisa-txt .co-avisa-llave { color: #e0b878; font-style: italic; }
-.co-abrir { align-self: flex-start; margin-top: 2px; }
+.co-abrir { align-self: flex-start; margin-top: 2px; white-space: nowrap; }
 .co-avisos-mas { align-self: center; font-size: 14px; color: var(--t-8f846f); }
 .co-aviso-chip { position: absolute; z-index: 60; top: 108px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
   background: var(--t-0d0b09); border: 1px solid var(--t-5e4c2c); border-radius: var(--corte); corner-shape: bevel; color: var(--oro-claro); cursor: pointer; font: 600 15px var(--f-datos); }
+/* En el móvil, a la derecha de la tira de herramientas y uno debajo de otro: ni la tapa ni se sale */
+body:has(.mesa-tv.estrecha) .co-avisos { left: 64px; right: 8px; width: auto; max-width: none; transform: none; animation: none; flex-direction: column; }
+body:has(.mesa-tv.estrecha) .co-avisa + .co-avisa { padding: 10px 0 0; border: 0; border-top: 1px solid var(--t-2b241b); }
+body:has(.mesa-tv.estrecha) .co-avisa-txt { min-width: 0; }
+body:has(.mesa-tv.estrecha) .co-avisa .co-abrir { height: auto; min-height: 36px; padding-inline: 12px; white-space: normal; }
 @keyframes co-llega { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* ── Categorías, probabilidad de cada línea e imágenes propias ── */

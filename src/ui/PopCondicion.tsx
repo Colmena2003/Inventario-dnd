@@ -11,7 +11,7 @@ import { ALTO, useLienzo } from './lienzo';
 
 const ANCHO = 340;
 
-export function ChipCondicion({ id, edicion, inmune, onQuitar }: { id: IdCondicion; edicion: Edicion; inmune: boolean; onQuitar: () => void }) {
+export function ChipCondicion({ id, edicion, inmune, onQuitar }: { id: IdCondicion; edicion: Edicion; inmune: boolean; /** Sin él (un espectador), solo se mira. */ onQuitar?: () => void }) {
   const { escala, ancho } = useLienzo();
   const [pos, setPos] = useState<{ left: number; top: number; arriba: boolean } | null>(null);
   const ancla = useRef<HTMLSpanElement>(null);
@@ -45,7 +45,7 @@ export function ChipCondicion({ id, edicion, inmune, onQuitar }: { id: IdCondici
       <button type="button" className="fx-cond-abrir" aria-expanded={!!pos} aria-haspopup="dialog" title={`${nombre}: pulsa para ver qué hace`} onClick={abrir}>
         <IconoCondicion id={id} tam={26} className="fx-chip-ic" /><span className="fx-cond-n">{nombre}{inmune ? ' (inmune)' : ''}</span>
       </button>
-      <button type="button" className="fx-chip-btn" aria-label={`Quitar ${nombre}`} onClick={onQuitar}><IconoLinea d={LINEA.cruz} size={12} /></button>
+      {onQuitar && <button type="button" className="fx-chip-btn" aria-label={`Quitar ${nombre}`} onClick={onQuitar}><IconoLinea d={LINEA.cruz} size={12} /></button>}
       {pos && lienzo && createPortal(
         <div ref={pop} className={`panel cond-pop ${pos.arriba ? 'arriba' : ''}`} role="dialog" aria-label={nombre} style={{ left: pos.left, top: pos.top, width: ANCHO }}>
           <div className="cond-pop-cab">

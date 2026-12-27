@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { describirEfecto } from '../domain/describir';
 import type { Duracion, EfectoTemporal, Personaje, PlantillaEfecto } from '../domain/tipos';
 import { EFECTOS_COMUNES, HORA, MINUTO, RONDA, textoDuracion } from '../domain/uso';
+import { soloMirar } from '../domain/roles';
 import { useCofre } from '../store/cofre';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
@@ -21,7 +22,8 @@ const resumen = (ef: PlantillaEfecto) =>
     .filter(Boolean).join('\n');
 
 export function BloqueEfectos({ p, avisar }: { p: Personaje; avisar: (texto: string, error?: boolean) => void }) {
-  const { quitarEfecto, pasarTiempo } = useCofre();
+  const { rol, quitarEfecto, pasarTiempo } = useCofre();
+  const mira = soloMirar(rol);
   // null: cerrado · 'nuevo': añadir · un efecto: editarlo
   const [dialogo, setDialogo] = useState<'nuevo' | EfectoTemporal | null>(null);
   const efectos = p.efectos ?? [];
@@ -38,13 +40,13 @@ export function BloqueEfectos({ p, avisar }: { p: Personaje; avisar: (texto: str
         <h3>Efectos activos</h3>
         <div>
           <i />
-          <button type="button" className="fx-anadir" onClick={() => setDialogo('nuevo')}><IconoLinea d={LINEA.mas} />Añadir</button>
+          {!mira && <button type="button" className="fx-anadir" onClick={() => setDialogo('nuevo')}><IconoLinea d={LINEA.mas} />Añadir</button>}
         </div>
       </div>
-      <div className="fx-tiempo" role="group" aria-label="Pasar el tiempo de juego" title="Baja la duración de los efectos de toda la party. El hambre baja con «Pasa el tiempo» de la despensa.">
+      {!mira && <div className="fx-tiempo" role="group" aria-label="Pasar el tiempo de juego" title="Baja la duración de los efectos de toda la party. El hambre baja con «Pasa el tiempo» de la despensa.">
         <span>Pasa:</span>
         <div>{PASOS.map(([t, s]) => <button key={t} type="button" onClick={() => pasar(t, s)}>{t}</button>)}</div>
-      </div>
+      </div>}
       <div className="fx-chips">
         {efectos.length === 0 && <span className="vacio">Ninguno</span>}
         {efectos.map((ef) => {
@@ -55,12 +57,12 @@ export function BloqueEfectos({ p, avisar }: { p: Personaje; avisar: (texto: str
               {ef.concentracion && <span className="fx-conc" aria-label="Concentración">◆</span>}
               <span className="fx-efecto-n">{ef.nombre}</span>
               <span className="fx-efecto-t">{textoDuracion(ef.duracion)}</span>
-              <button type="button" className="fx-chip-btn" aria-label={`Editar ${ef.nombre}`} title="Editar efecto" onClick={() => setDialogo(ef)}>
+              {!mira && <><button type="button" className="fx-chip-btn" aria-label={`Editar ${ef.nombre}`} title="Editar efecto" onClick={() => setDialogo(ef)}>
                 <IconoLinea d={LINEA.lapiz} size={11} />
               </button>
               <button type="button" className="fx-chip-btn" aria-label={`Quitar ${ef.nombre}`} title="Quitar efecto" onClick={() => { quitarEfecto(p.id, ef.id); avisar(`${ef.nombre}: quitado`); }}>
                 <IconoLinea d={LINEA.cruz} size={12} />
-              </button>
+              </button></>}
             </span>
           );
         })}
