@@ -49,8 +49,10 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
   { id: 'cofres', label: 'Cofres', titulo: 'Cofres de botín', d: JUEGO.cofre, soloDm: true, herramienta: 'cofres' },
 ];
 
-export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: {
+export function Mesa({ onCofre, onParty, onQuien, onVerFicha, encima }: {
   onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void;
+  /** Lo que flota sobre el tablero, con sus fichas informativas: las hojas de los personajes. */
+  encima?: ReactNode;
 }) {
   const { estado, rol } = useCofre();
   // Ctrl+Z y Ctrl+Y en toda la Mesa, que en el tablero no tiene botones
@@ -100,7 +102,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha }: {
   // con «Volver al tablero» o Escape, y el mapa sigue donde estaba (la dueña, 2026-12-25).
   const tablero = (
     <BarreraErrores donde="la Mesa">
-      <EsqueletoMesa esDm={esDm} preparar={preparar} consulta={consulta} sistema={sistema} onCofre={onCofre} onVerFicha={onVerFicha} pantallas={esDm ? pantallas : undefined} />
+      <EsqueletoMesa esDm={esDm} preparar={preparar} consulta={consulta} sistema={sistema} onCofre={onCofre} onVerFicha={onVerFicha} encima={encima} pantallas={esDm ? pantallas : undefined} />
     </BarreraErrores>
   );
   const volver = () => elegir('tablero');

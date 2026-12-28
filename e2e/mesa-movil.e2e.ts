@@ -103,8 +103,14 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
     // Al recargar, el registro empieza cerrado (decidido por la dueña, 2026-12-26): ya no tapa la ficha
     await expect(page.getByRole('complementary', { name: 'Registro de partida' })).toBeHidden();
 
-    // La ficha: se lee (una letra de 16 px no baja de 7) y su botón de volver está a mano
+    // La hoja del personaje, casi a pantalla completa y con sus botones a mano
     await page.locator('[data-ficha="ficha-1"]').dblclick();
+    const hoja = page.locator('.hm-ventana');
+    await seVeEntera(hoja);
+    for (const b of await hoja.locator('.hm-cab button, .hm-pestanas button').all()) await seVeEntera(b);
+
+    // La ficha completa: se lee (una letra de 16 px no baja de 7) y su botón de volver está a mano
+    await hoja.getByRole('button', { name: 'Ficha completa' }).click();
     await expect(page.locator('.mesa-ficha')).toBeVisible();
     const escala = await page.locator('.mesa-ficha-hoja').evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth);
     expect(escala * 16, 'la letra de la ficha').toBeGreaterThan(7);
