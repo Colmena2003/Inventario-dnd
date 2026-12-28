@@ -228,7 +228,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const competencia = aplicar(ajeno && forma ? valor(competenciaBestia(forma.ficha), bestia) : valor(bonoCompetencia(nivel), `Nivel ${nivel}`), mods, ['competencia']);
   const prof = competencia.total;
 
-  // Carga (regla variante, herramienta «carga»): Cargado −10 pies; Sobrecargado −20 pies y desventaja en lo físico.
+  // Carga (regla variante, herramienta «carga», que necesita «peso»): Cargado −10 pies; Sobrecargado −20 pies y desventaja en lo físico.
   // Apagada, el peso no tiene tramos (el máximo de FUE × 15 lb sigue valiendo: reglas.ts, `validarMovimiento`)
   const cargaMax = cargaMaxDe(e, p);
   const carga = pesoPersonajeKg(e, p);

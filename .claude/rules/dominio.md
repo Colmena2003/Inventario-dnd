@@ -15,6 +15,8 @@ paths:
   para las pruebas) y `aplicar*` lo aplica sin azar. Las tiradas salen solo de `dados.ts` (`unMotorDeDados.test.ts`).
 - **Ficha.** Los números salen de `hoja()`; nada los calcula aparte. Para leer a un personaje o a una criatura por igual,
   `actorDe`. Para la ficha de una criatura, siempre `plantillaDe` (`plantilla.ts`): tiene en cuenta las transformaciones.
+- **Peso.** Es una herramienta que se puede apagar (`peso`). El tope sale de `limiteCargaDe`, no de `cargaMaxDe`, y todo peso que se pinte va detrás de
+  `usa(estado, 'peso')`.
 - **Rasgos.** Se reconocen por nombre o por `compendioId`, también en fichas de hace meses. Una automatización nueva vale para
   esas sin que nadie toque nada, y respeta lo que se haya editado a mano. Los usos los pone `ajustarUsosPorNivel`. Dónde va la
   regla de cada uno: skill `automatizar-reglas`, §3.

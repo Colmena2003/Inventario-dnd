@@ -7,6 +7,7 @@ import { estadoPersonaje, miSolicitud, quienLleva } from '../domain/propiedad';
 import type { Rol } from '../domain/roles';
 import type { Objeto } from '../domain/tipos';
 import { usable } from '../domain/uso';
+import { usa } from '../domain/herramientas';
 import { avisarPermiso, useCofre } from '../store/cofre';
 import { avisarUso } from './avisos';
 import { useEditorPersonaje } from './editorPersonajeCtx';
@@ -146,7 +147,8 @@ export function DividirPila({ objeto, destino, onCancelar, onMover }: {
           </div>
         </div>
 
-        {pj && (
+        {pj && !usa(estado, 'peso') && !v.ok && <p className="aviso error" role="alert">{v.motivo}</p>}
+        {pj && usa(estado, 'peso') && (
           <div className="dp-carga">
             <div>
               <span style={{ color: 'var(--texto-2)' }}>Carga de {primerNombre(pj.nombre)} tras mover</span>

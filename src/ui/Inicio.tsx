@@ -391,7 +391,7 @@ function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
           <SelectorHerramientas valor={herramientas} onCambio={setHerramientas} />
         ) : <>
           <p className="camp-ayuda">Lo que depende del gusto del Máster. Si no tocas nada, se juega con lo de por defecto; se cambia cuando quieras en Ajustes › Reglas de la partida.</p>
-          <ElegirReglasMesa valor={reglasMesa} onCambio={setReglasMesa} conTablero={herramientas.tablero !== false} />
+          <ElegirReglasMesa valor={reglasMesa} onCambio={setReglasMesa} conTablero={herramientas.tablero !== false} conPeso={herramientas.peso !== false} />
         </>}
         {error && <span className="ed-error" role="alert">{error}</span>}
         <div className="acciones">

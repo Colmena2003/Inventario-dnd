@@ -149,13 +149,16 @@ function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string })
   );
 }
 
-export function ElegirReglasMesa({ valor, onCambio, conTablero = true }: {
+export function ElegirReglasMesa({ valor, onCambio, conTablero = true, conPeso = true }: {
   valor: ReglasMesa; onCambio: (r: ReglasMesa) => void;
   /** Sin el tablero, las del mapa no pintan nada: solo crítico y descansos. */
   conTablero?: boolean;
+  /** Sin «Peso y carga», que las monedas pesen no cambia nada. */
+  conPeso?: boolean;
 }) {
   const reglas = (Object.keys(OPCIONES_REGLAS_MESA) as (keyof ReglasMesa)[])
-    .filter((k) => conTablero || (k !== 'diagonales' && k !== 'plantillas'));
+    .filter((k) => conTablero || (k !== 'diagonales' && k !== 'plantillas'))
+    .filter((k) => conPeso || k !== 'monedasPesan');
   return (
     <div className="rm">
       {reglas.map((k) => {

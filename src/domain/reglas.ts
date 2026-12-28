@@ -1,6 +1,7 @@
 // Reglas de negocio (HANDOFF §6). Funciones puras: reciben el estado y devuelven uno nuevo.
 
 import { claseEnRegla } from './catalogo';
+import { usa } from './herramientas';
 import { maxSintonizados } from './pasivasNivel';
 import { motivoRequisitoSintonia } from './requisitoSintonia';
 import { caracteristica, modsPersonaje } from './efectos';
@@ -57,6 +58,9 @@ export function cargaMaxDe(e: Estado, p: Personaje) {
   return Math.max(0, cargaMaxKg(caracteristica(p, mods, 'fue').total) * (cuentaComoMayor(p) ? 2 : 1) * (osoFuerte(p) ? 2 : 1) + extra);
 }
 
+/** Lo que puede llevar ahora: su carga máxima o, sin la herramienta «Peso y carga», lo que quiera. */
+export const limiteCargaDe = (e: Estado, p: Personaje) => (usa(e, 'peso') ? cargaMaxDe(e, p) : Infinity);
+
 /** [5e] 50 monedas por libra (≈ 0,45 kg). Solo cuentan para la carga con la regla de mesa «Las monedas pesan». */
 export const pesoMonedasKg = (m: Monedas) => ((m.ppt + m.po + m.pe + m.pp + m.pc) / 50) * 0.45;
 
@@ -101,8 +105,8 @@ export function pesoCargaKg(e: Estado, lista: Objeto[]) {
 export const pesoPersonajeKg = (e: Estado, p: Personaje) =>
   pesoCargaKg(e, objetosDe(e, { tipo: 'personaje', id: p.id })) + (monedasPesan(e) ? pesoMonedasKg(p.monedas) : 0);
 
-/** La regla de mesa «Las monedas pesan» (apagada por defecto). */
-export const monedasPesan = (e: Pick<Estado, 'party'>) => e.party.reglas?.mesa?.monedasPesan === 'si';
+/** La regla de mesa «Las monedas pesan» (apagada por defecto); sin «Peso y carga» no cuenta. */
+export const monedasPesan = (e: Pick<Estado, 'party'>) => usa(e, 'peso') && e.party.reglas?.mesa?.monedasPesan === 'si';
 
 export const pesoAlijoKg = (e: Estado) => pesoCargaKg(e, objetosDe(e, { tipo: 'alijo' }));
 
@@ -445,7 +449,7 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
     const pid = destino.propietario.id;
     const p = e.personajes.find((x) => x.id === pid);
     if (!p) return { ok: false, motivo: 'El personaje ya no existe' };
-    const max = cargaMaxDe(e, p);
+    const max = limiteCargaDe(e, p);
     const actual = pesoPersonajeKg(e, p);
     // Dentro de lo suyo solo cambia algo al meter o sacar de una bolsa mágica
     const dentro = destino.equipar ? undefined : destino.dentroDe;
@@ -639,6 +643,9 @@ export type OrdenInventario = 'rareza' | 'categoria' | 'valor' | 'peso' | 'nombr
 export const ORDENES: { id: OrdenInventario; texto: string }[] = [
   { id: 'rareza', texto: 'Rareza' }, { id: 'categoria', texto: 'Tipo' }, { id: 'valor', texto: 'Valor' }, { id: 'peso', texto: 'Peso' }, { id: 'nombre', texto: 'Nombre' },
 ];
+
+/** Los órdenes que se ofrecen en esta campaña: por peso, solo si se usa. */
+export const ordenesDe = (e: Pick<Estado, 'party'>) => (usa(e, 'peso') ? ORDENES : ORDENES.filter((o) => o.id !== 'peso'));
 
 
 /**

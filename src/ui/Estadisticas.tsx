@@ -542,7 +542,7 @@ function Detalle({ h }: { h: Hoja }) {
         <div className="est-fila"><span>Investigación pasiva</span><Num v={h.pasivas.investigacion} /></div>
         <div className="est-fila"><span>Perspicacia pasiva</span><Num v={h.pasivas.perspicacia} /></div>
         <div className="est-fila"><span>Competencia</span><Num v={h.competencia} signo /></div>
-        <div className="est-fila"><span>Carga máxima</span><b>{h.cargaMax} kg</b></div>
+        {usa(estado, 'peso') && <div className="est-fila"><span>Carga máxima</span><b>{h.cargaMax} kg</b></div>}
         <CompEquipo h={h} />
       </div>
 

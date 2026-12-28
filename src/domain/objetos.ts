@@ -8,7 +8,7 @@ import { separarAgotamiento } from './condiciones';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
 import { limpiarHabilidadesObjeto, validarHabilidadesObjeto } from './habilidadesObjeto';
 import { recordsDesdeRegistro } from './records';
-import { anotarMovimiento, apilables, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, esBrazal, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
+import { anotarMovimiento, apilables, atrapado, limiteCargaDe, motivoMaldito, contenidoDe, esBrazal, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
 import { piesDe, textoEnPies } from './distancias';
 import { racionesComoComida } from './raciones';
 import type { Estado, HabilidadPj, Modificador, Objeto, Personaje, TipoObjeto } from './tipos';
@@ -65,7 +65,7 @@ export function validarObjeto(e: Estado, o: Objeto): string | null {
     if (!p) return 'El personaje ya no existe';
     const despues = { ...e, objetos: conObjeto(e, { ...o, id: o.id || '(nuevo)' }) };
     const peso = pesoPersonajeKg(despues, p);
-    const max = cargaMaxDe(e, p);
+    const max = limiteCargaDe(e, p);
     // Solo se frena si sube: quien ya va sobrecargado puede seguir editando lo suyo
     if (peso > max + 1e-9 && peso > pesoPersonajeKg(e, p) + 1e-9) return `Sobrepeso: ${primerNombre(p.nombre)} llevaría ${fmtKg(peso)} kg de un máximo de ${max} kg`;
   }

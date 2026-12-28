@@ -205,6 +205,8 @@
 .alijo-pie-datos dd { margin: 0; color: var(--texto); white-space: nowrap; }
 .alijo-pie-datos .carga { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--t-2c2419); }
 .alijo-pie-datos .carga dt { font: 14px var(--f-titulo); letter-spacing: .06em; color: var(--t-c9b88f); }
+/* Sin peso no hay barra debajo: los datos se paran antes del dado de la esquina */
+.alijo footer.sin-peso { padding: 10px 78px 26px 8px; }
 .reparto { display: flex; height: 8px; gap: 2px; margin: 18px 78px 26px 0; }
 @container (max-width: 200px) { .alijo-pie-datos > div, .alijo-pie-datos .carga dt { font-size: 12.5px; } }
 

@@ -17,7 +17,7 @@ import { usa } from '../domain/herramientas';
 import { monedasActivas } from '../domain/monedas';
 import { hoja, type Hoja } from '../domain/hoja';
 import {
-  capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
+  capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, nivelTotal, objetosDe, ordenesDe, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
 } from '../domain/reglas';
 import { maxSintonizados } from '../domain/pasivasNivel';
 import type { Caracteristica, Personaje } from '../domain/tipos';
@@ -579,7 +579,7 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
       <Esquinas />
       <header>
         <h2>Inventario <span>· {cuantos(inventario.length, 'objeto', 'objetos')}{enBolsas ? ` · ${enBolsas} en bolsas` : ''}</span></h2>
-        <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
+        <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ordenesDe(estado).map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
           <Icono d={UI.ordenar} />Ordenar
         </BotonMenu>
         {rol?.tipo !== 'espectador' && (
@@ -595,22 +595,24 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
       {apunta && v && !v.ok && <div className="aviso error inv-aviso" role="alert">{v.motivo}</div>}
 
       <footer>
-        <div className="carga-tramos" title={`${fmtKg(peso)} / ${max} kg`}>
-          <Icono d={UI.peso} />
-          <div>
-            <div className="tramos">
-              <div style={{ background: 'rgb(from var(--t-c9a65a) r g b / .14)', borderColor: 'var(--t-4d3e25)' }} />
-              <div style={{ background: 'rgba(224,136,58,.12)', borderColor: '#5a3a1f' }} />
-              <div style={{ background: 'rgba(224,83,77,.12)', borderColor: '#5a2321' }} />
-              <div className="relleno" style={{ width: `${Math.min(100, (peso / max) * 100)}%`, background: `linear-gradient(90deg, ${tramo.color}aa, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}80` }} />
+        {usa(estado, 'peso') && (
+          <div className="carga-tramos" title={`${fmtKg(peso)} / ${max} kg`}>
+            <Icono d={UI.peso} />
+            <div>
+              <div className="tramos">
+                <div style={{ background: 'rgb(from var(--t-c9a65a) r g b / .14)', borderColor: 'var(--t-4d3e25)' }} />
+                <div style={{ background: 'rgba(224,136,58,.12)', borderColor: '#5a3a1f' }} />
+                <div style={{ background: 'rgba(224,83,77,.12)', borderColor: '#5a2321' }} />
+                <div className="relleno" style={{ width: `${Math.min(100, (peso / max) * 100)}%`, background: `linear-gradient(90deg, ${tramo.color}aa, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}80` }} />
+              </div>
+              <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
+                <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
+                <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
+              </div>
             </div>
-            <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
-              <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
-              <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
-            </div>
+            <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
           </div>
-          <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
-        </div>
+        )}
         {/* La bolsa de monedas: siempre la lleva, no se puede soltar ni vender; al pulsarla se abre */}
         <BotonBolsaMonedas bolsa={{ personajeId: p.id }} className="monedas-p">
           <span className="monedas-p-txt">

@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-28 · Peso y carga, opcional por campaña** (rama `cofre/peso-opcional`, sin SQL ni versión nueva del modelo). Encargo de la dueña. Herramienta
+  `peso` (`domain/herramientas.ts`), encendida por defecto, también en las campañas de antes. Apagada: `limiteCargaDe` (`reglas.ts`) no pone tope al mover,
+  crear objetos, recibir monedas ni en el equipo inicial; `monedasPesan` es falso; y la variante `carga` no cuenta, porque la necesita (`requiere`; lo elegido
+  se guarda). No se pinta ningún peso: grupal, individual, bolsas, tarjeta y editor de objetos, Despensa, Estadísticas, Biblioteca, Compendio, creador y
+  «Ordenar por peso». Los pesos siguen guardados. El tablero lo nota solo, porque la velocidad sale de `hoja()`. Prueba: `pesoOpcional.test.ts`, en 2014 y 2024.
+  La carga máxima es FUE × 15 lb en las dos ediciones; los tramos de la variante se siguen aplicando a las dos, como antes.
 - **2026-12-28 · Ronda 91 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). Pendientes menores de `docs/auditoria/2026-12-26`: lo comprado en
   una tienda y lo recuperado de la biblioteca se junta con la pila igual que ya se llevaba (`juntarConSuPila`, `objetos.ts`); el valor en la Biblioteca lleva
   su moneda (`ValorPo`); lo explorado de antes de «Borrar lo explorado» se quita de `localStorage` (`olvidarVueltas`, `VisionMesa.tsx`); el nombre
