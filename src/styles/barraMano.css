@@ -323,3 +323,7 @@ button.bm-ic.comun { color: inherit; }
 @keyframes bm-listo { from { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #f6e2a8, 0 0 0 5px #3a2f1d, 0 0 10px rgba(240, 211, 138, .4); } to { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #fff3cf, 0 0 0 5px #3a2f1d, 0 0 38px 8px rgba(240, 211, 138, .85); } }
 @media (prefers-reduced-motion: reduce) { .bm-pasar.listo { animation: none; } }
 .bm-ic img.bm-forma { border-radius: 50%; }
+/* El retrato de un personaje abre su hoja: un botón transparente encima del token */
+.bm-abrir { position: absolute; left: 0; right: 0; bottom: 0; top: -30px; z-index: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.bm-abrir:hover { box-shadow: 0 0 18px rgb(from var(--t-e2c27a) r g b / .45); }
+.mesa-tv.compacta .bm-abrir { top: 0; }

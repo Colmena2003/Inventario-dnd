@@ -64,6 +64,8 @@ export interface FichaInfo {
   descripcion?: string;
   /** Lo que hace, en líneas cortas (los modificadores de un efecto, los extras de un arma). */
   lineas?: string[];
+  /** De dónde sale un número: cada parte a la izquierda y lo que pone, a la derecha. */
+  cuentas?: [string, string][];
   props?: PropInfo[];
   costes?: CosteInfo[];
   /** Lo que gana a más nivel (el «Upcast» de BG3), debajo de la ficha. */
@@ -267,6 +269,7 @@ export function PanelInfo({ f }: { f: FichaInfo }) {
             ))}
           </ul>
         )}
+        {f.cuentas && f.cuentas.length > 0 && <dl className="ih-cuentas">{f.cuentas.map(([de, n], i) => <div key={i}><dt>{de}</dt><dd>{n}</dd></div>)}</dl>}
         {f.lineas && f.lineas.length > 0 && <ul className="ih-lineas">{f.lineas.map((l, i) => <li key={i}><TextoDanos texto={l} /></li>)}</ul>}
         {f.props && f.props.length > 0 && (
           <div className="ih-props">

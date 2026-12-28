@@ -14,6 +14,8 @@ la barra, lanzar sin ventana, efectos de los rasgos de nivel 1 a 20, razas, dote
 o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo. Ese mismo día se rehízo la pantalla de subir de nivel;
 el 23 entró en ella el menú de conjuros del creador, con olvidar uno para aprender otro.
 
+El 2026-12-28 llegó la hoja de personaje al tablero: una ventana con lo calculado, el inventario y todas las tiradas a un clic, sin salir del mapa.
+
 **Lo más flojo ahora.** Lo que pasa entre sesiones no tiene sitio.
 
 ## Ahora: rematar las reglas

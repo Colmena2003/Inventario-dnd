@@ -60,6 +60,8 @@ export interface Tirada {
   modificador: number;
   /** Solo la ve quien la tira (el DM tras la pantalla). */
   privada?: boolean;
+  /** La ha tirado el Máster por ese personaje: consta en la tarjeta. */
+  por?: 'dm';
   /** Para qué es: «Espada larga · ataque», «Poción de curación». */
   motivo?: string;
   modo?: Modo;

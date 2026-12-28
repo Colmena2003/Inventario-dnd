@@ -7,6 +7,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-28, `mesa/hoja-en-tablero`)**: la hoja del tablero usa piezas del Cofre. `Individual.tsx` exporta `Equipo`, `Inventario` y `BarraCarga` (sacada
+  de `Inventario`) y `ponerPestanaFicha`: quien cambie su CSS en `individual.css`, que mire también la hoja (`hojaMesa.css` los recoloca). Sin SQL.
 - **Aviso (2026-12-18, `mesa/repaso-magicos`)**: los conjuros de los objetos se lanzan enteros. Toca `conjuros.ts` (`opcionesDe`, `lanzarConjuro`),
   `habilidadesObjeto.ts`, `hoja.ts` (golpe desarmado), `tipos.ts`, `catalogo.ts`, `FichaConjuros.tsx`, `Individual.tsx`, `LanzarConjuro.tsx` y `Habilidades.tsx`. Sin SQL.
   Segunda parte: poderes de objetos en la ficha y el registro (`FichaRasgos.tsx`, `ListaRasgos.tsx`, `RasgoPiezas.tsx`), conjuro a elegir (`ElegirBase.tsx`,
@@ -56,6 +58,18 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-28 · La hoja de personaje, en una ventana sobre el tablero** (rama `mesa/hoja-en-tablero`, sin SQL ni versión nueva del modelo; encargo de la dueña con
+  capturas de Roll20 y BG3; diseño aprobado: `diseno/HojaPersonaje.dc.html`).
+  - Se abre con un clic en el Grupo o en el retrato de la barra de mano, con doble clic en el token o con Ctrl + K. Cada jugador la suya, el Máster todas, el espectador
+    ninguna (`motivoAbrirHoja`). Antes, desde la Mesa, un jugador podía abrir la ficha de otro; en el Cofre sigue pudiendo.
+  - Varias a la vez, se arrastran y se estiran por los ocho lados, y con doble clic en la cabecera se reducen a un bloque (`ventanasHoja.ts`, `store/hojasMesa.ts`,
+    `HojasMesa.tsx`, `arrastrarVentana.ts`). Sitio, tamaño, pestaña y orden de las habilidades, por navegador. En compacto, casi a pantalla completa.
+  - Pestañas (`HojaPersonaje.tsx`): Hoja, con de dónde sale cada número (`cuentas` en `InfoHud`); Inventario, el del Cofre con buscador; Tiradas. Los conjuros, los rasgos
+    y los recursos abren la ficha completa de siempre (`FichaEnMesa`) por su pestaña.
+  - Tiradas (`tiradasHoja.ts`, también para Ctrl + K): con la acción `anotar-tirada` de siempre, ventaja o desventaja elegidas junto a las de la hoja; las pedidas se
+    contestan desde ahí, y la iniciativa entra en el orden si el combate la espera. Si la tira el Máster por un personaje, consta (`Tirada.por`).
+  - Regla de mesa nueva `tiradasMaster`: a la vista (por defecto) u ocultas. No afecta a las pedidas ni a la iniciativa.
+  - Pruebas: `tiradasHoja.test.ts`, `ventanasHoja.test.ts` y `e2e/mesa-hoja.e2e.ts`. Falta: probarla con dos navegadores reales y en una tableta de verdad.
 - **2026-12-27 · Ronda 90 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). El aviso de «cofre a la vista» en el móvil tapaba la tira
   de herramientas y su botón de plegar quedaba fuera de la pantalla; en tableta partía sus botones. Ahora cabe (`cofres.css`), y con un cajón abierto
   espera, como con una ventana. «Al combate» ya no mete a las criaturas a 0 PV de un combate anterior (`actoresParaCombate`, `caidas`). El espectador

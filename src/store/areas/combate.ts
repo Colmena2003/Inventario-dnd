@@ -553,8 +553,10 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const responderTirada = async (entradaId: string, personajeId: string, conLaVista = true) => {
       const x = (estado.registro ?? []).find((y) => y.id === entradaId);
       if (x?.tipo !== 'pedida') return 'Esa petición ya no está';
-      const tirada = prepararRespuesta(estado, x, personajeId, undefined, conLaVista);
-      if (!tirada) return 'Ese personaje ya no está';
+      const suya = prepararRespuesta(estado, x, personajeId, undefined, conLaVista);
+      if (!suya) return 'Ese personaje ya no está';
+      // La que tira el Máster por un jugador lo dice (las ocultas, siempre son suyas)
+      const tirada = b.rol?.tipo === 'dm' && !x.oculta ? { ...suya, por: 'dm' as const } : suya;
       const cuerpo = { tipo: 'responder-tirada' as const, entradaId, personajeId, tirada };
       const m = motivoAccion(estado, { ...cuerpo, quien: b.nueva(cuerpo).quien });
       if (m) { avisarPermiso(m); return m; }

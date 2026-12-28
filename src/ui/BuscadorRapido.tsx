@@ -5,18 +5,15 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as KE, type MouseEvent as ME, type ReactNode } from 'react';
 import { cargarCompendio } from '../data/compendio';
-import { tiradaDeValor } from '../domain/ataques';
 import { buscar, type Buscable } from '../domain/buscador';
-import { CARACTERISTICAS, HABILIDADES } from '../domain/catalogo';
 import { CATEGORIAS_COMPENDIO, type EntradaCompendio } from '../domain/compendio';
 import { CASEROS, crearTirada, estiloDe, parsearFormula, QUIEN_DM } from '../domain/dados';
 import { edicionDe } from '../domain/ediciones';
 import { escenasDe } from '../domain/escenas';
 import { herramientasDe } from '../domain/herramientas';
-import { hoja, type Valor } from '../domain/hoja';
 import { conSigno, nombreDe, primerNombre } from '../domain/reglas';
 import { soloMirar } from '../domain/roles';
-import { conSol, percepcionAlSol } from '../domain/sol';
+import { prepararTiradaDeHoja, tiradasDeHoja } from '../domain/tiradasHoja';
 import { useCofre } from '../store/cofre';
 import { elegirModoSiguiente } from '../store/modoSiguiente';
 import { BloqueConjuro } from './BloqueConjuro';
@@ -104,15 +101,12 @@ function Ventana({ enMesa, irAPestana, onPersonaje, onCerrar, onLeer }: Props & 
   const fijos = useMemo<Hallazgo[]>(() => {
     const res: Hallazgo[] = [];
     if (pj && !mirando) {
-      const h = hoja(estado, pj);
-      const tirada = (id: string, nombre: string, v: Valor, claves: string, sinCritico: boolean): Hallazgo => ({
-        id, grupo: 'Tirar', texto: nombre, detalle: conSigno(v.total), claves, d20: true, icono: <Icono d={DADOS.d20} size={20} />,
-        hacer: () => void tirarYAnotar(crearTirada({ quien: pj.id, nombre: primerNombre(pj.nombre), estilo: estiloDe(pj), ...tiradaDeValor(v, nombre), ...(sinCritico ? { sinCritico: true } : {}) })),
-      });
-      for (const [k, n] of HABILIDADES) res.push(tirada(`hab-${k}`, n, k === 'percepcion' ? conSol(h.habilidades[k], percepcionAlSol(estado, pj.id)) : h.habilidades[k], 'habilidad tirar', true));
-      for (const [k, , n] of CARACTERISTICAS) {
-        res.push(tirada(`salv-${k}`, `Salvación de ${n}`, h.salvaciones[k], 'tirar ts', false));
-        res.push(tirada(`car-${k}`, `Prueba de ${n}`, h.pruebas[k], 'tirar caracteristica', true));
+      const CLAVES = { iniciativa: 'tirar', habilidad: 'habilidad tirar', salvacion: 'tirar ts', prueba: 'tirar caracteristica' };
+      for (const f of tiradasDeHoja(estado, pj)) {
+        res.push({
+          id: `tirar-${f.clave}`, grupo: 'Tirar', texto: f.motivo, detalle: conSigno(f.valor.total), claves: CLAVES[f.grupo], d20: true, icono: <Icono d={DADOS.d20} size={20} />,
+          hacer: () => void tirarYAnotar(prepararTiradaDeHoja(estado, pj, f, 'normal', rol)),
+        });
       }
     }
     const mando = enMesa ? mandoMesa() : null;
@@ -140,7 +134,7 @@ function Ventana({ enMesa, irAPestana, onPersonaje, onCerrar, onLeer }: Props & 
       }
     }
     return res;
-  }, [estado, pj, mirando, esDm, enMesa, sel, tirarYAnotar, detalle, irAPestana, onPersonaje]);
+  }, [estado, rol, pj, mirando, esDm, enMesa, sel, tirarYAnotar, detalle, irAPestana, onPersonaje]);
 
   const edicion = edicionDe(estado);
   const delCompendio = useMemo<Hallazgo[]>(() => {

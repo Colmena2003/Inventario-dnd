@@ -88,7 +88,7 @@ export function PanelChat() {
   useEffect(() => {
     if (!pedidaNueva || pedidaNueva.id === pedidaVista.current) return;
     pedidaVista.current = pedidaNueva.id;
-    avisar(`El DM te pide: ${textoQue(pedidaNueva.que)}. Tírala desde el registro.`);
+    avisar(`El DM te pide: ${textoQue(pedidaNueva.que)}. Tírala desde el registro o desde tu hoja.`);
   }, [pedidaNueva, avisar]);
 
   const menu: OpcionMenu[] = [

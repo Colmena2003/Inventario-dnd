@@ -32,6 +32,8 @@ paths:
   de los catálogos que junta `misReacciones.ts`.
 - **Herramientas del mapa:** el clic derecho hace primero lo suyo (una esquina, un ajuste) y, sin nada a medias, la suelta (`derechoHerramienta`,
   `CapaFichas.tsx`); la flecha y Esc, también. Una nueva cumple lo mismo.
+- **La hoja de un personaje es la única ventana flotante del tablero** (`HojasMesa.tsx`): sale cuando se pide y se reduce a un bloque. Lo que un personaje tira
+  con su hoja sale de `domain/tiradasHoja.ts`, también en el buscador; no se calcula en la pantalla.
 - Lo que tiene que pasar solo y un jugador no puede hacer en el servidor lo hace el navegador del Máster (`vigiaMesa.ts`).
 - Cada cosa se prueba como DM, como el jugador que la hace y como otro que mira.
 - **Un jugador no ve lo que no debe:** ni CA, ni PV exactos, ni salvaciones, ni vulnerabilidades del enemigo, salvo que la regla de

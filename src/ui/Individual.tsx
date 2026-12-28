@@ -79,13 +79,18 @@ const ESTRELLA = UI.estrella;
 /** [5e] Condiciones que perjudican; el resto se muestran como efectos favorables. */
 const CONDICION_MALA = /agotamiento|envenenad|asustad|cegad|aturdid|paralizad|derribad|apresad|incapacitad|petrificad|ensordecid|hechizad|inconsciente|restringid|maldit/i;
 
-type PestanaFicha = 'datos' | 'conjuros' | 'rasgos';
+export type PestanaFicha = 'datos' | 'conjuros' | 'rasgos';
 const PESTANAS_FICHA: { id: PestanaFicha; texto: string; d: string }[] = [
   { id: 'datos', texto: 'Datos', d: LINEA.corazon },
   { id: 'conjuros', texto: 'Conjuros', d: LINEA.chispas },
   { id: 'rasgos', texto: 'Rasgos', d: LINEA.estrella },
 ];
 const CLAVE_PESTANA = 'cofre:ficha-pestana';
+
+/** La próxima ficha que se abra sale por esta pestaña (los accesos de la hoja del tablero). */
+export function ponerPestanaFicha(t: PestanaFicha) {
+  try { localStorage.setItem(CLAVE_PESTANA, t); } catch { /* sale por la de siempre */ }
+}
 
 function leerPestana(): PestanaFicha {
   try {
@@ -449,7 +454,7 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
 
 const claseVel = (h: Hoja) => (h.velocidad.caminar.total < h.velocidad.caminar.base ? 'baja' : h.velocidad.caminar.total > h.velocidad.caminar.base ? 'sube' : '');
 
-function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
+export function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
   const { estado, rol, cambiarImagen, prepararImagen } = useCofre();
   const sintonia = useSintonia();
   const doble = useDobleClic();
@@ -555,7 +560,30 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
 
 // ── Inventario ─────────────────────────────────────────────────────
 
-function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
+/** Lo que lleva encima y en qué tramo está. Solo con la herramienta «Peso y carga». */
+export function BarraCarga({ h }: { h: Hoja }) {
+  const peso = h.carga, max = h.cargaMax, tramo = h.tramo;
+  return (
+    <div className="carga-tramos" title={`${fmtKg(peso)} / ${max} kg`}>
+      <Icono d={UI.peso} />
+      <div>
+        <div className="tramos">
+          <div style={{ background: 'rgb(from var(--t-c9a65a) r g b / .14)', borderColor: 'var(--t-4d3e25)' }} />
+          <div style={{ background: 'rgba(224,136,58,.12)', borderColor: '#5a3a1f' }} />
+          <div style={{ background: 'rgba(224,83,77,.12)', borderColor: '#5a2321' }} />
+          <div className="relleno" style={{ width: `${Math.min(100, (peso / max) * 100)}%`, background: `linear-gradient(90deg, ${tramo.color}aa, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}80` }} />
+        </div>
+        <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
+          <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
+          <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
+        </div>
+      </div>
+      <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
+    </div>
+  );
+}
+
+export function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
   const { estado, validar, rol } = useCofre();
   const editor = useEditor();
   const { ordenar } = useCofre();
@@ -566,8 +594,6 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
   // Lo de dentro de las bolsas va en la ventana de cada bolsa
   const inventario = inventarioDe(estado, { tipo: 'personaje', id: p.id });
   const enBolsas = objetosDe(estado, { tipo: 'personaje', id: p.id }).filter((o) => o.dentroDe).length;
-
-  const peso = h.carga, max = h.cargaMax, tramo = h.tramo;
 
   const esOrigen = arrastre?.objeto.propietario.tipo === 'personaje' && arrastre.objeto.propietario.id === p.id;
   // Apunta al inventario (no a una ranura de equipo) desde fuera: si no cabe, se dice por qué
@@ -595,24 +621,7 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
       {apunta && v && !v.ok && <div className="aviso error inv-aviso" role="alert">{v.motivo}</div>}
 
       <footer>
-        {usa(estado, 'peso') && (
-          <div className="carga-tramos" title={`${fmtKg(peso)} / ${max} kg`}>
-            <Icono d={UI.peso} />
-            <div>
-              <div className="tramos">
-                <div style={{ background: 'rgb(from var(--t-c9a65a) r g b / .14)', borderColor: 'var(--t-4d3e25)' }} />
-                <div style={{ background: 'rgba(224,136,58,.12)', borderColor: '#5a3a1f' }} />
-                <div style={{ background: 'rgba(224,83,77,.12)', borderColor: '#5a2321' }} />
-                <div className="relleno" style={{ width: `${Math.min(100, (peso / max) * 100)}%`, background: `linear-gradient(90deg, ${tramo.color}aa, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}80` }} />
-              </div>
-              <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
-                <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
-                <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
-              </div>
-            </div>
-            <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
-          </div>
-        )}
+        {usa(estado, 'peso') && <BarraCarga h={h} />}
         {/* La bolsa de monedas: siempre la lleva, no se puede soltar ni vender; al pulsarla se abre */}
         <BotonBolsaMonedas bolsa={{ personajeId: p.id }} className="monedas-p">
           <span className="monedas-p-txt">

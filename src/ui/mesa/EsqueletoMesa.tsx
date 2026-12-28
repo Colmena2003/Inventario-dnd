@@ -77,6 +77,8 @@ interface Props {
   onCofre: () => void;
   /** Abre la ficha individual de un personaje (en el cofre). */
   onVerFicha: (id: string) => void;
+  /** Las hojas de personaje abiertas (HojasMesa.tsx), dentro del proveedor de las fichas informativas. */
+  encima?: ReactNode;
   /** Para el Máster: abrir una pantalla completa de preparación (si la campaña la usa). Sale al final de su cajón. */
   pantallas?: Partial<Record<PantallaCajon, () => void>>;
 }
@@ -95,7 +97,7 @@ function PieCajon({ enlaces }: { enlaces: [string, (() => void) | undefined][] }
   );
 }
 
-export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVerFicha, pantallas = {} }: Props) {
+export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVerFicha, encima, pantallas = {} }: Props) {
   const [paneles, setPaneles] = useState<Paneles>(() => leerPaneles(leer()));
   useEffect(() => guardar(paneles), [paneles]);
   // Los cajones, como todo lo que se abre desde la tira, se llevan en una sola cuenta (menuMesa.ts): abrir uno cierra los demás
@@ -512,11 +514,12 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
       )}
       <BarreraErrores donde="la barra de mano" compacta>
         <BarraMano esDm={esDm} abierta={paneles.barra} compacto={compacto} onAlternar={() => setPaneles((p) => alternarPanel(p, 'barra'))}
-          disposicion={disposicion} onDisposicion={setDisposicion} />
+          disposicion={disposicion} onDisposicion={setDisposicion} onVerFicha={onVerFicha} />
       </BarreraErrores>
       <BarreraErrores donde="la ventana de reacciones" compacta><VentanaRespuesta esDm={esDm} /></BarreraErrores>
       <BotonViaje en="mesa" onIr={onCofre} />
       <TokenAmpliado esDm={esDm} />
+      {encima}
     </section>
     </AreaMesaProvider>
     </InfoHudProvider>
