@@ -2,7 +2,7 @@
 // guarda sola al crear o editar un objeto y sirve para recuperarlo (volver a dárselo a alguien) y para
 // apuntar el botín del bestiario.
 
-import { crearObjeto, validarObjeto } from './objetos';
+import { crearObjeto, juntarConSuPila, validarObjeto } from './objetos';
 import { nombreDe, nuevoId } from './reglas';
 import { bolsasDe, conSitio, escenasALaVista, reservaFicha } from './visibilidad';
 import { CAMPOS_FICHA, type DatosFicha, type Estado, type FichaObjeto, type Objeto, type Propietario } from './tipos';
@@ -115,7 +115,8 @@ export function recuperarFicha(e: Estado, fichaId: string, propietario: Propieta
   const motivo = validarObjeto(e, datos);
   if (motivo) return { ok: false, motivo };
   const r = crearObjeto(e, datos, actor);
-  return { ok: true, estado: registrarEnBiblioteca(r, r.objetos[r.objetos.length - 1].id) };
+  const { id } = r.objetos[r.objetos.length - 1];
+  return { ok: true, estado: juntarConSuPila(registrarEnBiblioteca(r, id), id) };
 }
 
 /** Quita una ficha. No se puede mientras alguien tenga ese objeto. */

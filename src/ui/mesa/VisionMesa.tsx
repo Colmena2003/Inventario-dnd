@@ -26,6 +26,17 @@ function guardar(clave: string, s: ReadonlySet<string>) {
   try { localStorage.setItem(clave, [...s].join(';')); } catch { /* lleno o sin localStorage: solo esta sesión */ }
 }
 
+/** Lo explorado en vueltas anteriores ya no vale para nada (el Máster lo borró): fuera, o se acumularía para siempre. */
+function olvidarVueltas(escena: string, reinicio: number, quien: string) {
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(escena)) continue;
+      const [vuelta, ...resto] = k.slice(escena.length).split(':');
+      if (Number(vuelta) < reinicio && resto.join(':') === quien) localStorage.removeItem(k);
+    }
+  } catch { /* sin localStorage */ }
+}
+
 /** Lo que tarda en guardarse en la campaña lo explorado nuevo desde que la ficha se para (no a cada paso). */
 const GUARDAR_TRAS_MS = 4000;
 
@@ -42,6 +53,8 @@ export function useExploradas(escena: Escena | undefined, campo: Campo | null, c
   const [vistas, setVistas] = useState<{ clave: string | null; s: Set<string> }>(() => ({ clave, s: clave ? leer(clave) : new Set() }));
   // Otra escena (u otra vuelta): se lee lo suyo
   useEffect(() => { setVistas({ clave, s: clave && activo ? leer(clave) : new Set() }); }, [clave, activo]);
+  const suya = `${CLAVE}${campana}:${escena?.id}:`;
+  useEffect(() => { if (clave && reinicio) olvidarVueltas(suya, reinicio, quien); }, [clave, suya, reinicio, quien]);
   const ev = useMemo(() => visionDe(escena), [escena]);
   useEffect(() => {
     if (!activo || !clave || !campo || !ev || vistas.clave !== clave) return;

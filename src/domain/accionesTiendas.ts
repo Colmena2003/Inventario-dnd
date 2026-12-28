@@ -9,7 +9,7 @@ import { ErrorAccion } from './acciones';
 import { datosFicha, registrarEnBiblioteca } from './biblioteca';
 import { hoja } from './hoja';
 import { aplicarMonedas, monedasActivas } from './monedas';
-import { cambiarCantidad, crearObjeto, eliminarObjeto, validarObjeto } from './objetos';
+import { cambiarCantidad, crearObjeto, eliminarObjeto, juntarConSuPila, validarObjeto } from './objetos';
 import { cambiarPv, estaMuerto, sinCuracion } from './personajes';
 import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
@@ -394,7 +394,7 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
     const motivo = validarObjeto(r, datos);
     if (motivo) throw new ErrorAccion(motivo);
     const id = `${x.id}-o${i}`;
-    r = registrarEnBiblioteca(crearObjeto(r, datos, actor, id), id, fecha);
+    r = juntarConSuPila(registrarEnBiblioteca(crearObjeto(r, datos, actor, id), id, fecha), id);
   });
   // Las existencias: baja lo comprado y lo vendido sube a los estantes
   const aEstantes = x.vende.map((v) => ({ o: e.objetos.find((y) => y.id === v.objetoId)!, n: v.cantidad }));
