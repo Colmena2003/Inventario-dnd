@@ -28,6 +28,7 @@ import { conSigno, nivelTotal, primerNombre } from '../domain/reglas';
 import { conCaracteristica, faltaConjuros, rasgosDeConjuros } from '../domain/conjurosOtorgados';
 import { motivoSinPermiso } from '../domain/roles';
 import type { Caracteristica, Modificador, Personaje } from '../domain/tipos';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { BarraRapida, PanelFiltros, type GrupoFiltro } from './CompendioFiltros';
@@ -141,7 +142,7 @@ function danoOCa(o: EntradaObjeto['objeto']): ReactNode {
 const Rareza = ({ r }: { r: EntradaObjeto['objeto']['rareza'] }) => <span className={`comp-rareza ${CLASE_RAREZA[r]}`}>{cap(r)}</span>;
 
 /** Las celdas de una fila, en el orden de COLUMNAS. */
-function celdas(x: EntradaCompendio): ReactNode[] {
+function celdas(x: EntradaCompendio, conPeso: boolean): ReactNode[] {
   switch (x.categoria) {
     case 'conjuro': {
       const tipo = tipoAccion(x.coste);
@@ -166,7 +167,7 @@ function celdas(x: EntradaCompendio): ReactNode[] {
       x.grupo, <Rareza key="r" r={x.objeto.rareza} />, x.objeto.requiereSintonizacion ? <span key="s" className="comp-conc" title="Necesita sintonización">S</span> : nada,
       x.objeto.valorPo ? <ValorPo key="v" po={x.objeto.valorPo} /> : nada,
     ];
-    case 'objeto': return [x.clase === 'pocion' ? <span key="r" className={`comp-rareza ${CLASE_RAREZA[x.objeto.rareza]}`}>{cap(x.objeto.rareza)}</span> : x.grupo, danoOCa(x.objeto), x.objeto.pesoKg ? fmtKg(x.objeto.pesoKg) : nada, x.objeto.valorPo ? <ValorPo key="v" po={x.objeto.valorPo} /> : nada];
+    case 'objeto': return [x.clase === 'pocion' ? <span key="r" className={`comp-rareza ${CLASE_RAREZA[x.objeto.rareza]}`}>{cap(x.objeto.rareza)}</span> : x.grupo, danoOCa(x.objeto), ...(conPeso ? [x.objeto.pesoKg ? fmtKg(x.objeto.pesoKg) : nada] : []), x.objeto.valorPo ? <ValorPo key="v" po={x.objeto.valorPo} /> : nada];
   }
 }
 
@@ -319,7 +320,8 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
     );
   }
 
-  const columnas = COLUMNAS[categoria];
+  const conPeso = usa(estado, 'peso');
+  const columnas = COLUMNAS[categoria].filter((c) => conPeso || c.id !== 'peso');
   const rejilla = { '--comp-cols': columnas.map((c) => c.ancho).join(' ') } as CSSProperties;
   const titulo = CATEGORIAS_COMPENDIO.find((c) => c.id === categoria)!.texto;
   const esConjuro = categoria === 'conjuro';
@@ -392,7 +394,7 @@ export function Compendio({ personajeActivo }: { personajeActivo: string | null 
               {cuantosFiltros > 0 && <button type="button" className="chip" onClick={() => setFiltros({})}>Quitar los filtros</button>}
             </div>
           ) : (
-            <FilasCompendio key={`${categoria}|${texto}|${soloFijadas}|${JSON.stringify([filtros, orden])}`} filas={visibles} elegida={elegida?.id} fijados={fijados} onFijar={fijar}
+            <FilasCompendio key={`${categoria}|${texto}|${soloFijadas}|${JSON.stringify([filtros, orden])}`} filas={visibles} conPeso={conPeso} elegida={elegida?.id} fijados={fijados} onFijar={fijar}
               onElegir={(x) => { setElegida(x); setBaseInicial(hechas.get(x.id)); }} />
           )}
         </div>
@@ -426,8 +428,8 @@ const ALTO_FILA = 57;
  * Las filas de la lista, por tandas: con los 1767 objetos mágicos de golpe, abrir el apartado o escribir en el buscador
  * se quedaba parado. Las que faltan ocupan su hueco, para que la barra de desplazamiento mida lo que toca.
  */
-function FilasCompendio({ filas, elegida, fijados, onElegir, onFijar }: {
-  filas: EntradaCompendio[]; elegida: string | undefined; fijados: string[]; onElegir: (x: EntradaCompendio) => void; onFijar: (id: string) => void;
+function FilasCompendio({ filas, conPeso, elegida, fijados, onElegir, onFijar }: {
+  filas: EntradaCompendio[]; conPeso: boolean; elegida: string | undefined; fijados: string[]; onElegir: (x: EntradaCompendio) => void; onFijar: (id: string) => void;
 }) {
   const [cuantas, setCuantas] = useState(FILAS_TANDA);
   const resto = useRef<HTMLDivElement>(null);
@@ -449,7 +451,7 @@ function FilasCompendio({ filas, elegida, fijados, onElegir, onFijar }: {
               <span className="comp-ic"><Dibujo x={x} /></span>
               <b className="comp-nombre">{x.nombre}</b>
               <span><EtiquetaEdicion edicion={x.version} /></span>
-              {celdas(x).map((c, i) => <span key={i} className="comp-celda">{c}</span>)}
+              {celdas(x, conPeso).map((c, i) => <span key={i} className="comp-celda">{c}</span>)}
             </button>
             <BotonFijar x={x} fijada={fijados.includes(x.id)} onFijar={onFijar} />
           </li>
@@ -656,6 +658,7 @@ function Poderes({ x }: { x: EntradaObjeto }) {
 
 /** Los datos de un arma, una armadura o una pieza de equipo, con las reglas de sus propiedades y su maestría. */
 function DatosObjeto({ x }: { x: EntradaObjeto }) {
+  const conPeso = usa(useCofre().estado, 'peso');
   const o = x.objeto;
   const pocion = pocionDe({ nombre: x.nombre, edicion: x.version, tiradaUso: o.tiradaUso });
   return (
@@ -682,7 +685,7 @@ function DatosObjeto({ x }: { x: EntradaObjeto }) {
         {o.tiradaUso && <div><dt>Al beberla</dt><dd>{o.tiradaUso.formula} {o.tiradaUso.efecto === 'curacion' ? 'PV' : ''}</dd></div>}
         {lineasConsumible({ nombre: x.nombre, edicion: x.version, habilidades: o.habilidades }).map((l) => <div key={l}><dt>Al usarlo</dt><dd>{l}</dd></div>)}
         {pocion && <div><dt>Al usarla</dt><dd>{[...(pocion.efecto ? [`${pocion.efecto.nombre} (${pocion.horas ? `${pocion.horas} horas` : textoDuracion(pocion.efecto.duracion)})`] : []), ...lineasPocion(pocion)].join(' · ')}</dd></div>}
-        <div><dt>Peso</dt><dd>{fmtKg(o.pesoKg)}</dd></div>
+        {conPeso && <div><dt>Peso</dt><dd>{fmtKg(o.pesoKg)}</dd></div>}
         <div title={x.categoria === 'magico' ? 'Orientativo, según su rareza' : undefined}><dt>Valor</dt><dd>{x.categoria === 'magico' && !o.valorPo ? 'Sin precio' : <ValorPo po={o.valorPo} />}</dd></div>
       </dl>
       {(o.propiedades?.length || o.otrasPropiedades?.length) ? (

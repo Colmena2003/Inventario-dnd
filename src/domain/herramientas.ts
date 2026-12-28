@@ -5,7 +5,7 @@
 
 import type { Estado } from './tipos';
 
-export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'hambre' | 'carga' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres' | 'musica';
+export type IdHerramienta = 'estadisticas' | 'creador' | 'compendio' | 'lanzamientos' | 'automatizacion' | 'biblioteca' | 'bestiario' | 'hambre' | 'carga' | 'registro' | 'dados' | 'crafteo' | 'diario' | 'recursos' | 'pnj' | 'tablero' | 'atlas' | 'tiendas' | 'investigacion' | 'cofres' | 'musica' | 'peso';
 
 export type GrupoHerramienta = 'personajes' | 'mundo' | 'mesa';
 
@@ -21,6 +21,8 @@ export interface DefHerramienta {
   grupo: GrupoHerramienta;
   /** Si una campaña no ha dicho nada, ¿la usa? */
   porDefecto: boolean;
+  /** La que necesita encendida para hacer algo: con esa apagada, esta tampoco cuenta (pero se guarda lo elegido). */
+  requiere?: IdHerramienta;
   /** Aún no está hecha: se enseña, pero no se puede encender. */
   pronto?: boolean;
 }
@@ -69,7 +71,7 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     sinElla: 'Nadie pasa hambre: se quitan la despensa, las barras de saciedad y sus efectos. Los descansos pasan a la barra de retratos.',
   },
   {
-    id: 'carga', grupo: 'personajes', porDefecto: true, nombre: 'Carga variante',
+    id: 'carga', grupo: 'personajes', porDefecto: true, requiere: 'peso', nombre: 'Carga variante',
     lema: 'Regla variante del Manual: cuanto más peso, más lento',
     incluye: ['Cargado (más de ⅓ de su máximo): −10 pies', 'Sobrecargado (más de ⅔): −20 pies y desventaja en FUE, DES y CON'],
     sinElla: 'Solo cuenta la carga máxima (FUE × 15 lb): se ve el peso y no se puede pasar del máximo, pero no hay tramos ni penalizaciones.',
@@ -159,6 +161,12 @@ export const HERRAMIENTAS: DefHerramienta[] = [
     incluye: ['Varios tableros: trama principal, facciones, misterios…', 'Imágenes, notas, pistas y fichas de la campaña sujetas con sellos de lacre', 'Cordeles con color, a trazos para las sospechas y con su etiqueta', 'Toda la party a la vez, cada cosa firmada por quien la puso'],
     sinElla: 'Desaparece la pestaña del tablero; los pergaminos y los cordeles se guardan para cuando vuelva.',
   },
+  {
+    id: 'peso', grupo: 'personajes', porDefecto: true, nombre: 'Peso y carga',
+    lema: 'Cuánto pesa lo que lleva cada uno y cuánto puede cargar',
+    incluye: ['Carga máxima según la Fuerza (FUE × 15 lb)', 'El peso de cada objeto, de las bolsas y del alijo', 'La barra de carga de cada personaje'],
+    sinElla: 'Nadie lleva peso: sin límite, sin barra y sin ir más lento. Los pesos se guardan para cuando vuelva.',
+  },
 ];
 
 export const defHerramienta = (id: IdHerramienta) => HERRAMIENTAS.find((h) => h.id === id)!;
@@ -176,6 +184,7 @@ export function herramientasDe(e: Pick<Estado, 'party'>): SeleccionHerramientas 
 /** Si la campaña usa una herramienta (sin montar la selección entera: se llama en cada ficha). */
 export function usa(e: Pick<Estado, 'party'>, id: IdHerramienta): boolean {
   const h = defHerramienta(id);
+  if (h.requiere && !usa(e, h.requiere)) return false;
   return !h.pronto && (e.party.reglas?.herramientas?.[id] ?? h.porDefecto);
 }
 

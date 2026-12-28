@@ -8,6 +8,7 @@ import {
 } from '../domain/reglas';
 import type { Objeto, Personaje } from '../domain/tipos';
 import { HORA } from '../domain/uso';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
 import { useEditor } from './editorCtx';
@@ -133,7 +134,7 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
                         <b className={`r-${o.rareza === 'común' ? 'c' : 'u'}`}>{o.nombre}</b>
                         <span>
                           <b className={come ? 'mas' : 'cero'}>{come ? `+${o.saciedad} saciedad` : 'No se come sola'}</b>
-                          {' · '}{fmtKg(o.pesoKg)} kg
+                          {usa(estado, 'peso') && ` · ${fmtKg(o.pesoKg)} kg`}
                         </span>
                         <span className="de" title={o.efectos || undefined}>{nombreDe(estado, o.propietario)}{o.efectos ? ` · ${o.efectos}` : ''}</span>
                       </span>

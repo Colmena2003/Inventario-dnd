@@ -228,7 +228,7 @@ function ReglasDeMesa({ esDm }: { esDm: boolean }) {
   return (
     <div className={`reglas-mesa ${esDm ? '' : 'solo-ver'}`}>
       <span className="k cfg-apartado">Reglas de la partida</span>
-      <ElegirReglasMesa valor={valor} conTablero={usa(estado, 'tablero')}
+      <ElegirReglasMesa valor={valor} conTablero={usa(estado, 'tablero')} conPeso={usa(estado, 'peso')}
         onCambio={(r) => {
           if (!esDm) return;
           const cambio = Object.fromEntries(Object.entries(r).filter(([k, v]) => valor[k as keyof typeof valor] !== v));

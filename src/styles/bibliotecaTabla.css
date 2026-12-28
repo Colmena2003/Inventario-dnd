@@ -52,6 +52,9 @@
 /* La tabla: columnas fijas para que cabecera y filas cuadren */
 .bib-tabla{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;--cols:52px minmax(260px,2.4fr) 150px 150px 110px 100px minmax(120px,1fr)}
 .bib-tabla.con-sel{--cols:40px 52px minmax(240px,2.2fr) 158px 150px minmax(140px,1.2fr) 110px 100px minmax(110px,.9fr) minmax(140px,1.1fr)}
+/* Sin la herramienta «Peso y carga»: la misma tabla sin su columna */
+.bib-tabla.sin-peso{--cols:52px minmax(260px,2.4fr) 150px 150px 110px minmax(120px,1fr)}
+.bib-tabla.con-sel.sin-peso{--cols:40px 52px minmax(240px,2.2fr) 158px 150px minmax(140px,1.2fr) 110px minmax(110px,.9fr) minmax(140px,1.1fr)}
 .bib-fila{display:grid;grid-template-columns:var(--cols);align-items:center;height:44px;padding:0 12px;column-gap:10px;border-bottom:1px solid var(--t-2c2419);font:16px var(--f-datos);color:var(--t-e3d9c4)}
 .bib-filas .bib-fila{position:absolute;left:0;right:0}
 .bib-fila>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

@@ -97,6 +97,7 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
   const peso = pesoEnKg(cat, [...res.objetos, ...b.equipo.map((x) => ({ id: x.compendioId, cantidad: x.cantidad }))]);
   // Lo que podrá cargar y, con la carga variante, si irá más lento
   const max = useMemo(() => cargaMaxDe(estado, vistaPrevia(estado, b, cat)), [estado, b, cat]);
+  const conPeso = usa(estado, 'peso');
   const tramo = usa(estado, 'carga') ? tramoCarga(peso, max) : null;
   const alt = equipoDe(claseDelEquipo(cat, b.claseId))?.oroAlternativo;
   // El monje de 2014 tira 5d4, sin multiplicar
@@ -215,8 +216,8 @@ export function PasoEquipo({ b, cat, cambiar, ir, mostrarDados = true }: PropsPa
         </dl>
         <button type="button" className="btn pri" onClick={() => setTienda(true)}>Abrir la tienda</button>
         <div className="cw-lo-que-lleva">
-          <h5>Llevas {textoPeso(peso)} de {textoPeso(max)}</h5>
-          {peso > max ? <p className="cw-aviso">Es más de lo que puede cargar: lo que no quepa se quedará en el alijo de la party.</p>
+          <h5>{conPeso ? <>Llevas {textoPeso(peso)} de {textoPeso(max)}</> : 'Lo que llevas'}</h5>
+          {conPeso && peso > max ? <p className="cw-aviso">Es más de lo que puede cargar: lo que no quepa se quedará en el alijo de la party.</p>
             : tramo && tramo.id !== 'normal' && <p className="cw-aviso">{tramo.texto}. Puedes dejar cosas en el alijo cuando esté creado.</p>}
           <ul>
             {res.objetos.map((x) => { const o = cat.objetos.find((y) => y.id === x.id); return o && <li key={x.id}>{x.cantidad > 1 ? `${x.cantidad} × ` : ''}{o.nombre}</li>; })}

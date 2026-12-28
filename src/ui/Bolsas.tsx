@@ -5,8 +5,9 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import { cumpleFiltros, SIN_FILTROS } from '../domain/filtros';
-import { CLASE_RAREZA, contenidoDe, fmtKg, nombreDe, ORDENES, pesoContenidoCargaKg, pesoContenidoKg, primerNombre } from '../domain/reglas';
+import { CLASE_RAREZA, contenidoDe, fmtKg, nombreDe, ordenesDe, pesoContenidoCargaKg, pesoContenidoKg, primerNombre } from '../domain/reglas';
 import type { Objeto } from '../domain/tipos';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
 import { useAvisar } from './avisos';
@@ -106,7 +107,7 @@ function VentanaBolsa({ bolsa: b, x, y, z, busqueda, onMover }: {
   const opciones: OpcionMenu[] = ve ? [
     { texto: 'Añadir objeto nuevo aquí', icono: UI.mas, onClick: () => editor.nuevo({ propietario: b.propietario, dentroDe: b.id }) },
     { titulo: 'Ordenar por' },
-    ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(b.propietario, o.id, b.id) })),
+    ...ordenesDe(estado).map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(b.propietario, o.id, b.id) })),
     'separador',
     { texto: 'Vaciar al inventario', icono: UI.flecha, desactivada: !dentro.length, onClick: () => { const m = vaciarBolsa(b.id); avisar(m ?? `${b.nombre} vaciada`, !!m); } },
     b.privadaPara
@@ -158,10 +159,10 @@ function VentanaBolsa({ bolsa: b, x, y, z, busqueda, onMover }: {
           />
           {!dentro.length && <p className="bv-vacia">Vacía. Arrastra objetos aquí o usa Ctrl+clic en ellos.</p>}
           <footer className="bv-pie">
-            <span title="Lo que pesa lo de dentro">
+            {usa(estado, 'peso') && <span title="Lo que pesa lo de dentro">
               <Icono d={UI.peso} size={14} />
               {fmtKg(real)} kg{c.magica ? <> · cuenta <b>{fmtKg(cuenta)}</b> kg</> : null}
-            </span>
+            </span>}
             <span><Dinero k="po" cantidad={valor} /></span>
             {c.magica && <span className="bv-magica">Bolsa mágica</span>}
           </footer>

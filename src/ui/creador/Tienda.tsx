@@ -7,6 +7,8 @@ import { useMemo, useState } from 'react';
 import { useEscape } from '../Dialogos';
 import type { EntradaObjeto } from '../../domain/compendio';
 import type { Borrador } from '../../domain/creador';
+import { usa } from '../../domain/herramientas';
+import { useCofre } from '../../store/cofre';
 import { gastoEnPc, pesoEnKg, pesoEntradaKg, precioPc, saldoEnPc } from '../../domain/equipoInicial';
 import type { Catalogo } from '../../domain/progresion';
 import { Precio } from '../Dinero';
@@ -31,6 +33,7 @@ function Cantidad({ nombre, n, masOff, onMenos, onMas }: { nombre: string; n: nu
 type Orden = 'nombre' | 'precio-asc' | 'precio-desc';
 
 export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador; cat: Catalogo; cambiar: (c: Partial<Borrador>) => void; oroEquipoPc: number; onCerrar: () => void }) {
+  const conPeso = usa(useCofre().estado, 'peso');
   const [grupo, setGrupo] = useState('Todo');
   const [texto, setTexto] = useState('');
   const [orden, setOrden] = useState<Orden>('nombre');
@@ -109,7 +112,7 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
           </div>
           {objeto && (
             <aside className="cw-tienda-detalle" aria-live="polite">
-              <header>{objeto.iconoUrl && <img src={objeto.iconoUrl} alt="" />}<div><h4>{objeto.nombre}</h4><p className="cw-ficha-sub">{objeto.grupo} · <Precio pc={precioPc(objeto)} />{pesoEntradaKg(objeto) ? ` · ${textoPeso(pesoEntradaKg(objeto))}` : ''}</p></div></header>
+              <header>{objeto.iconoUrl && <img src={objeto.iconoUrl} alt="" />}<div><h4>{objeto.nombre}</h4><p className="cw-ficha-sub">{objeto.grupo} · <Precio pc={precioPc(objeto)} />{conPeso && pesoEntradaKg(objeto) ? ` · ${textoPeso(pesoEntradaKg(objeto))}` : ''}</p></div></header>
               {objeto.descripcion ? partirRasgos(objeto.descripcion).map((r, i) => <Rasgo key={i} titulo={r.titulo} texto={r.texto} />) : <p className="cr-texto-sub">Sin descripción en el compendio.</p>}
               {!!objeto.contenido?.length && <p className="cr-texto-sub">Incluye: {objeto.contenido.map((c) => `${c.cantidad > 1 ? `${c.cantidad} × ` : ''}${c.objeto.nombre}`).join(', ')}.</p>}
             </aside>
@@ -133,7 +136,7 @@ export function Tienda({ b, cat, cambiar, oroEquipoPc, onCerrar }: { b: Borrador
           )}
           <dl className="cw-carrito-total">
             <div><dt>Total</dt><dd><Precio pc={gasto} /></dd></div>
-            <div><dt>Peso comprado</dt><dd>{textoPeso(pesoEnKg(cat, b.equipo.map((x) => ({ id: x.compendioId, cantidad: x.cantidad }))))}</dd></div>
+            {conPeso && <div><dt>Peso comprado</dt><dd>{textoPeso(pesoEnKg(cat, b.equipo.map((x) => ({ id: x.compendioId, cantidad: x.cantidad }))))}</dd></div>}
             <div className={saldo < 0 ? 'mal' : ''}><dt>Te queda</dt><dd><Precio pc={saldo} /></dd></div>
           </dl>
           {!!carrito.length && <button type="button" className="cw-vaciar" onClick={() => cambiar({ equipo: [], equipoListo: false })}>Vaciar la selección</button>}

@@ -10,6 +10,7 @@ import { nombreReservado, puedeVerContenido } from '../domain/contenedores';
 import { contenidoDe, fmtKg, pesoContenidoCargaKg, pesoContenidoKg } from '../domain/reglas';
 import type { Objeto } from '../domain/tipos';
 import { usable } from '../domain/uso';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
 import { useLienzo } from './lienzo';
@@ -149,7 +150,7 @@ function ContenidoBolsa({ bolsa, ve }: { bolsa: Objeto; ve: boolean }) {
     <div className="tt-bolsa">
       <div className="tt-fila">
         <span>{dentro.length ? `${dentro.length}${c.capacidad ? ` / ${c.capacidad}` : ''} dentro` : 'Vacía'}</span>
-        <span>{fmtKg(real)} kg{c.magica ? ` · cuenta ${fmtKg(pesoContenidoCargaKg(estado, bolsa))} kg (mágica)` : ''}</span>
+        {usa(estado, 'peso') && <span>{fmtKg(real)} kg{c.magica ? ` · cuenta ${fmtKg(pesoContenidoCargaKg(estado, bolsa))} kg (mágica)` : ''}</span>}
       </div>
       {dentro.length > 0 && (
         <div className="tt-bolsa-rejilla">
