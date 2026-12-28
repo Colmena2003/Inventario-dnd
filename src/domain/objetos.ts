@@ -8,7 +8,7 @@ import { separarAgotamiento } from './condiciones';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
 import { limpiarHabilidadesObjeto, validarHabilidadesObjeto } from './habilidadesObjeto';
 import { recordsDesdeRegistro } from './records';
-import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, esBrazal, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
+import { anotarMovimiento, apilables, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, esBrazal, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
 import { piesDe, textoEnPies } from './distancias';
 import { racionesComoComida } from './raciones';
 import type { Estado, HabilidadPj, Modificador, Objeto, Personaje, TipoObjeto } from './tipos';
@@ -166,6 +166,17 @@ export function limpiar(o: Objeto): Objeto {
 export function crearObjeto(e: Estado, datos: Objeto, actor: string, id = nuevoId('o')): Estado {
   const o = limpiar({ ...datos, id, equipadoEn: null, sintonizado: false, creadoPor: actor });
   return repararContenedores({ ...e, objetos: [...e.objetos, o] });
+}
+
+/**
+ * Lo que acaba de llegar (comprado, recuperado de la biblioteca) se junta con la pila igual que ya tuviera su dueño, como al
+ * moverlo o al «Ordenar». Sin pila igual, el mismo estado.
+ */
+export function juntarConSuPila(e: Estado, id: string): Estado {
+  const o = e.objetos.find((x) => x.id === id);
+  const pila = o && e.objetos.find((x) => mismoPropietario(x.propietario, o.propietario) && apilables(x, o));
+  if (!o || !pila) return e;
+  return { ...e, objetos: e.objetos.filter((x) => x.id !== id).map((x) => (x.id === pila.id ? { ...x, cantidad: x.cantidad + o.cantidad } : x)) };
 }
 
 /**

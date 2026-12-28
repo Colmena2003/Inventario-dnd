@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-28 · Ronda 91 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). Pendientes menores de `docs/auditoria/2026-12-26`: lo comprado en
+  una tienda y lo recuperado de la biblioteca se junta con la pila igual que ya se llevaba (`juntarConSuPila`, `objetos.ts`); el valor en la Biblioteca lleva
+  su moneda (`ValorPo`); lo explorado de antes de «Borrar lo explorado» se quita de `localStorage` (`olvidarVueltas`, `VisionMesa.tsx`); el nombre
+  accesible de una criatura escondida, para el Máster, es el de verdad. Las tiendas en pantalla no se han tocado: están en el PR 258.
 - **2026-12-26 · Auditoría jugable con el Máster y cinco jugadoras (rama `cofre/auditoria-jugable`).** Tres sesiones de una
   campaña de prueba con seis navegadores a la vez contra el Supabase local (arnés y guiones en `e2e/auditoria/`; matrices de
   cobertura y registros de fallos en `docs/auditoria/2026-12-26/`). Arreglado: volver desde otro navegador pide el personaje en

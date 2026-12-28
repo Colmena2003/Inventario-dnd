@@ -15,13 +15,14 @@ import {
 import { puedeVerOculto } from '../domain/contenedores';
 import { cumpleEdicion, edicionDe, type FiltroEdicion } from '../domain/ediciones';
 import { cumpleFiltros } from '../domain/filtros';
-import { CATEGORIAS, CLASE_RAREZA, fmtKg, fmtNum, nombreDe, nuevoId, primerNombre, RAREZAS } from '../domain/reglas';
+import { CATEGORIAS, CLASE_RAREZA, fmtKg, nombreDe, nuevoId, primerNombre, RAREZAS } from '../domain/reglas';
 import type { Categoria, DatosFicha, FichaObjeto, Objeto, Rareza } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useDetalle } from './detalleCtx';
 import { EtiquetaEdicion, SelectorEdicion } from './Edicion';
 import { useFiltros } from './filtrosCtx';
 import { GemaRareza } from './GemaRareza';
+import { ValorPo } from './Dinero';
 import { claseDe, UI } from './iconos';
 import { Esquinas, Icono, ImagenObjeto } from './piezas';
 import '../styles/bibliotecaTabla.css';
@@ -533,7 +534,7 @@ function FilaFicha({ f, top, dm, elegida, quienes, carpetas, marcar, abrir, edit
         {dm && editando === 'valor' ? (
           <EditorTexto inicial={String(f.valorPo)} numero guardar={(v) => { const n = Number(v.replace(',', '.')); if (Number.isFinite(n) && n >= 0) cambiar({ valorPo: n }); else setEditando(null); }} cancelar={() => setEditando(null)} />
         ) : (
-          <button type="button" className="bib-celda-texto num" disabled={!dm} onClick={() => setEditando('valor')}>{fmtNum(f.valorPo)} <small>po</small></button>
+          <button type="button" className="bib-celda-texto num" disabled={!dm} title={dm ? 'Clic para cambiarlo, en piezas de oro' : undefined} onClick={() => setEditando('valor')}><ValorPo po={f.valorPo} tam={14} /></button>
         )}
       </span>
       <span className="c-num" role="cell">

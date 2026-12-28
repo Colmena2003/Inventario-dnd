@@ -80,6 +80,15 @@ describe('Tiendas y trueque (C-7)', () => {
     expect(esAccionTiendas({ tipo: 'proponer-trato' })).toBe(true);
   });
 
+  it('lo comprado se junta con la pila igual que ya llevaba', () => {
+    const compra = (e: Estado, id: string, cantidad: number) => hacer(hacer(e, { tipo: 'proponer-trato', tratoId: id, tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a1', cantidad }], vende: [], ofertaPc: 250 }, ald), { tipo: 'responder-trato', tratoId: id, respuesta: 'aceptar' });
+    const suyos = (e: Estado) => e.objetos.filter((o) => o.nombre === ficha.nombre && o.propietario.tipo === 'personaje' && o.propietario.id === aldric.id);
+    const uno = compra(tiendaBase(), 'c1', 1), dos = compra(uno, 'c2', 2);
+    const total = (e: Estado) => suyos(e).reduce((s, o) => s + o.cantidad, 0);
+    expect(total(dos)).toBe(total(uno) + 2);
+    expect(suyos(dos)).toHaveLength(suyos(uno).length);
+  });
+
   it('con el tesoro común, y si no llega el dinero o no quedan existencias, no se cierra nada', () => {
     let e = tiendaBase();
     e = hacer(e, { tipo: 'proponer-trato', tratoId: 'tr2', tiendaId: 't1', personajeId: aldric.id, pagaCon: 'tesoro', compra: [{ articuloId: 'a1', cantidad: 1 }], vende: [], ofertaPc: 250 }, ald);

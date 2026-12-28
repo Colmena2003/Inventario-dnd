@@ -1390,7 +1390,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, tienda
   return (
     <div className={clases} data-ficha={f.id} data-actor={f.actorId}
       style={{ ...pos, width: ancho, height: alto, ...(area ? { '--ac': area.color } : {}), ...(diana ? { '--dc': colorDiana } : {}) } as CSSProperties}
-      aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}${diana ? ', tu objetivo' : ''}`}
+      aria-label={`${v.nombreReal ?? v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}${diana ? ', tu objetivo' : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
       {!fantasma && !v.token && <i className="mf-luz" aria-hidden="true" />}

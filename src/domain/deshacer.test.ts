@@ -57,6 +57,14 @@ describe('deshacer y rehacer lo propio (A5.5)', () => {
     expect(lo(vuelto).objetos).toEqual(lo(e0).objetos);
   });
 
+  it('recuperar de la biblioteca lo que ya lleva suma a su pila, y deshacerlo la deja como estaba', () => {
+    const o = e0.objetos.find((x) => x.propietario.tipo === 'personaje' && !x.equipadoEn && !x.dentroDe && !x.contenedor && !x.sintonizado && x.fichaId && !x.ocultoPara && x.pesoKg < 1)!;
+    const e1 = hacer(e0, { tipo: 'recuperar-ficha', fichaId: o.fichaId!, propietario: o.propietario, cantidad: 2 });
+    expect(e1.objetos).toHaveLength(e0.objetos.length);
+    expect(obj(e1, o.id)?.cantidad).toBe(o.cantidad + 2);
+    expect(obj(deshacer(e1, huella(e0, e1)), o.id)?.cantidad).toBe(o.cantidad);
+  });
+
   it('si alguien lo ha cambiado después, no se deshace (no se pisa lo de otro)', () => {
     const o = objetoDe(e0, pj1.id);
     const e1 = hacer(e0, { tipo: 'cantidad', objetoId: o.id, cantidad: 5 }, jugador);
