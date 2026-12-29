@@ -59,6 +59,10 @@ describe('cuándo se calla un atajo de la Mesa', () => {
     expect(callarAtajo(tecla('a', { ctrlKey: true }), { conCtrl: true }, nada)).toBe(false);
     expect(callarAtajo(tecla('Enter', { defaultPrevented: true }), {}, nada)).toBe(true);
   });
+  it('con el foco en la hoja de un personaje, Intro no pasa el turno; con el foco en el mapa, sí', () => {
+    expect(callarAtajo(tecla('Enter', { target: el('SECTION', ['.hm-ventana']) }), {}, nada)).toBe(true);
+    expect(callarAtajo(tecla('Enter', { target: el('BODY') }), {}, nada)).toBe(false);
+  });
 });
 
 describe('Espacio es del mapa', () => {
@@ -87,6 +91,8 @@ describe('un botón pulsado con el ratón suelta el foco', () => {
     const enPop = el('BUTTON', ['.mf-flotante']);
     expect(soltarFocoTrasClic({ detail: 1, target: enVentana }, enVentana)).toBeNull();
     expect(soltarFocoTrasClic({ detail: 1, target: enPop }, enPop)).toBeNull();
+    const enHoja = el('BUTTON', ['.hm-ventana']);
+    expect(soltarFocoTrasClic({ detail: 1, target: enHoja }, enHoja)).toBeNull();
   });
   it('si el clic ha llevado el foco a otro sitio (un menú que se abre), no se toca', () => {
     expect(soltarFocoTrasClic({ detail: 1, target: el('BUTTON') }, el('INPUT'))).toBeNull();

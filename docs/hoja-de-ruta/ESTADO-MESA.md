@@ -58,6 +58,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-29 · Ronda 92 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). Repaso de la hoja del tablero y de «Peso y carga» (PR 267 y 268).
+  La hoja sale la primera vez entre la línea de iniciativa y la barra (`marcoInicial`, `ventanasHoja.ts`); tras pulsar un botón con el ratón, el foco se
+  queda en la hoja (`soltarBoton`, `HojasMesa.tsx`; `enHoja`, `teclasMesa.ts`): Escape la cierra e Intro no pasa el turno. En tableta, el dado no tapa las
+  monedas (`.hm-inv`). El Grupo ya no dice «abrir su hoja» en las ajenas. «Peso y carga» apagada, mirada en las doce pantallas del Cofre: sin restos.
 - **2026-12-28 · La hoja de personaje, en una ventana sobre el tablero** (rama `mesa/hoja-en-tablero`, sin SQL ni versión nueva del modelo; encargo de la dueña con
   capturas de Roll20 y BG3; diseño aprobado: `diseno/HojaPersonaje.dc.html`).
   - Se abre con un clic en el Grupo o en el retrato de la barra de mano, con doble clic en el token o con Ctrl + K. Cada jugador la suya, el Máster todas, el espectador
