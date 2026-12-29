@@ -2,7 +2,7 @@
 // estiran desde cualquier borde y se reducen con doble clic a un bloque pequeño con el nombre, por el que se ve el mapa. Se puede tener más de una.
 // En tableta y móvil salen casi a pantalla completa. Lo de dentro, en HojaPersonaje.tsx.
 
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent as RPE } from 'react';
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent as RPE } from 'react';
 import { actorDe } from '../../domain/actor';
 import { pendientesDe } from '../../domain/pedidas';
 import { primerNombre } from '../../domain/reglas';
@@ -16,6 +16,7 @@ import { cambiarHojas, useHojas } from '../../store/hojasMesa';
 import { arrastrarCon } from '../arrastrarVentana';
 import { BarreraErrores } from '../BarreraErrores';
 import { VentanasBolsas } from '../Bolsas';
+import { hayDialogoAbierto } from '../Dialogos';
 import { UI } from '../iconos';
 import { useLienzo } from '../lienzo';
 import { Esquinas, Icono } from '../piezas';
@@ -73,12 +74,18 @@ function Ventana({ p, v, z, onFichaCompleta }: { p: Personaje; v: VentanaHoja; z
     cambiarHojas((s) => alFrente(s, p.id));
     arrastrarCon(e, escala, (dx, dy) => cambiar({ marco: estirar(m, borde, dx, dy, lienzo) }));
   };
-  // Escape cierra la hoja en la que se está, no lo que haya en el mapa
+  // Escape cierra la hoja en la que se está, no lo que haya en el mapa; antes, la bolsa de monedas o la ventana abiertas encima
   const tecla = (e: KeyboardEvent) => {
+    if (hayDialogoAbierto() || document.querySelector('.bmo-ventana')) return;
     if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).matches('input, select, textarea')) return;
     e.preventDefault();
     e.stopPropagation();
     cerrar();
+  };
+  // Un botón pulsado con el ratón le pasa el foco a la hoja: Escape la cierra, e Intro no repite la tirada ni pasa el turno
+  const soltarBoton = (e: MouseEvent<HTMLElement>) => {
+    const b = (e.target as Element).closest('button');
+    if (e.detail > 0 && b && b === document.activeElement && e.currentTarget.contains(b)) e.currentTarget.focus({ preventScroll: true });
   };
   const flechas = (e: KeyboardEvent<HTMLElement>) => {
     const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -94,7 +101,7 @@ function Ventana({ p, v, z, onFichaCompleta }: { p: Personaje; v: VentanaHoja; z
   return (
     <section className={`hm-ventana ${compacto ? 'compacta' : ''} ${v.minimizada ? 'plegada' : ''}`} role="dialog" aria-label={`Hoja de ${p.nombre}`} aria-hidden={v.minimizada || undefined} data-personaje={p.id}
       style={{ zIndex: z, ...(compacto ? {} : { left: m.x, top: m.y, width: m.w, height: m.h }) } as CSSProperties}
-      onPointerDownCapture={() => cambiarHojas((s) => alFrente(s, p.id))} onKeyDown={tecla}>
+      onPointerDownCapture={() => cambiarHojas((s) => alFrente(s, p.id))} onKeyDown={tecla} onClick={soltarBoton} tabIndex={-1}>
       <Esquinas />
       <header className="hm-cab" onPointerDown={mover} onDoubleClick={(e) => { if (!(e.target as Element).closest('button')) cambiar({ minimizada: true }); }}>
         {a && <Token nombre={p.nombre} token={a.tokenUrl} color={p.color} tam={58} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales} modoVida="oculta" bando="party" />}

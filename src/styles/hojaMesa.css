@@ -10,6 +10,7 @@
   border: 1px solid var(--t-8a7040); background: radial-gradient(ellipse at 50% 0, var(--t-2c2419), transparent 60%), linear-gradient(180deg, var(--t-1d1710), var(--t-0d0b09));
   box-shadow: inset 0 0 0 3px #0b0907, inset 0 0 0 4px var(--t-3e321f), 0 24px 60px rgba(0, 0, 0, .75);
 }
+.hm-ventana:focus { outline: 0; }
 .hm-ventana.plegada { visibility: hidden; pointer-events: none; }
 .hm-ventana.compacta { inset: 6px; }
 .hm-cab { flex: none; display: flex; align-items: center; gap: 16px; padding: 14px 18px 12px; cursor: grab; touch-action: none; user-select: none; background: linear-gradient(180deg, rgb(from var(--t-c9a65a) r g b / .14), transparent); }
@@ -133,7 +134,8 @@ button.hm-dato, .hm-ini, .hm-car, .hm-celda, .hm-hab { cursor: pointer; }
 .hm-leyenda span { display: flex; align-items: center; gap: 8px; }
 
 /* Pestaña Inventario: el equipo y la rejilla de la ficha, colocados en la ventana */
-.hm-inv { height: 100%; display: grid; grid-template-columns: minmax(330px, 1fr) minmax(300px, 1fr); gap: 20px; }
+/* Los 660 px del equipo cuentan en su alto: si no, se comían el margen de abajo y el dado tapaba las monedas */
+.hm-inv { height: max(100%, 660px); display: grid; grid-template-columns: minmax(330px, 1fr) minmax(300px, 1fr); gap: 20px; }
 .hm-inv .equipo { --centro: 50%; --marco-izq: 0px; --marco-dcha: 0px; position: relative; left: auto; top: auto; width: auto; height: auto; min-height: 660px; }
 .hm-inv .equipo-aura { background: radial-gradient(ellipse 55% 50% at 50% 42%, color-mix(in srgb, var(--tinte) 25%, transparent), transparent 70%); }
 .hm-inv .equipo-fig { left: 74px; top: 96px; width: calc(100% - 148px); height: calc(100% - 250px); }

@@ -54,4 +54,9 @@ test('la hoja se abre desde el mapa y desde la barra, se minimiza y tira', async
   const tarjeta = page.getByRole('complementary', { name: 'Registro de partida' }).locator('article').filter({ hasText: 'Salvación de Carisma' });
   await expect(tarjeta).toContainText(/ventaja/i);
   await expect(tarjeta).toContainText('Tirada por el Máster');
+
+  // Tras pulsar un botón de la hoja, Escape la cierra
+  await hoja.getByRole('radio', { name: 'Normal' }).click();
+  await page.keyboard.press('Escape');
+  await expect(hoja).toHaveCount(0);
 });

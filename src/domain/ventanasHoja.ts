@@ -23,7 +23,9 @@ export const SIN_HOJAS: HojasAbiertas = { orden: [], ventanas: {}, pestana: 'hoj
 
 export const HOJA_MIN = { w: 420, h: 480 } as const;
 export const HOJA_MAX = { w: 1100, h: 960 } as const;
-const HOJA_INICIAL = { w: 760, h: 850 } as const;
+const HOJA_INICIAL = { w: 760, h: 780 } as const;
+/** Lo que ocupa arriba la línea de iniciativa y abajo la barra de mano, con sus recursos. */
+const ARRIBA = 152, ABAJO = 176;
 /** Lo que siempre queda a la vista de la cabecera, para poder cogerla. */
 const ASOMA = 140;
 const CABECERA = 64;
@@ -56,10 +58,10 @@ export function estirar(m: Marco, borde: Borde, dx: number, dy: number, l: Lienz
   return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
 }
 
-/** Dónde sale una hoja que nunca se ha movido: sin tapar el panel del Grupo, y cada una un poco más allá que la anterior. */
+/** Dónde sale una hoja que nunca se ha movido: sin tapar la línea de iniciativa, la barra ni el panel del Grupo, y cada una un poco más allá que la anterior. */
 function marcoInicial(cuantas: number, l: Lienzo): Marco {
   const paso = (cuantas % 5) * 44;
-  return encajar({ ...HOJA_INICIAL, x: 500 + paso, y: 48 + paso }, l);
+  return encajar({ w: HOJA_INICIAL.w, h: Math.min(HOJA_INICIAL.h, l.alto - ARRIBA - ABAJO), x: 500 + paso, y: ARRIBA + paso }, l);
 }
 
 /** Abre (o trae delante y despliega) la hoja de ese personaje, donde estaba la última vez. */

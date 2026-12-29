@@ -17,7 +17,7 @@ import { useAvisar } from '../avisos';
 import { useAreaViva } from './AreaMesa';
 import { MIME_FICHA, type Velo } from './CapaFichas';
 import { useDentroDelMapa } from './dentroDelMapa';
-import { escribiendo, tapado } from './teclasMesa';
+import { enHoja, escribiendo, tapado } from './teclasMesa';
 import type { ControlTablero } from './TableroLienzo';
 
 /** Una imagen lista para ponerla en el mapa: la de un recurso, con su tamaño en píxeles. */
@@ -221,7 +221,7 @@ export function usePiezasMesa({ esDm, escenaId, preparando, vista, control, mano
     if (!hay) return;
     const tecla = (e: KeyboardEvent) => {
       const { elegida: p, ...o } = vivo.current;
-      if (!p || e.defaultPrevented || escribiendo(e.target)) return;
+      if (!p || e.defaultPrevented || escribiendo(e.target) || enHoja(e.target)) return;
       if (e.key === 'Escape') { e.preventDefault(); if (agarre.current) o.acabar(false); else o.soltarla(); return; }
       const dir = FLECHAS[e.key];
       if (tapado() || e.ctrlKey || e.metaKey || e.altKey || (e.repeat && !dir)) return;

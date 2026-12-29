@@ -77,7 +77,7 @@ import { VistaEmpuje } from './VistaEmpuje';
 import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
-import { callarAtajo, escribiendo, tapado } from './teclasMesa';
+import { callarAtajo, enHoja, escribiendo, tapado } from './teclasMesa';
 
 const SIN_ZONAS: ZonaDificil[] = [];
 
@@ -634,7 +634,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   // ---- Atajos ----
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || escribiendo(e.target)) return;
+      if (e.defaultPrevented || escribiendo(e.target) || enHoja(e.target)) return;
       if (e.key === 'Escape') {
         if (elegidas.length) { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); }
         return;

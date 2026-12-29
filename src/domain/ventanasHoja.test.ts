@@ -14,6 +14,13 @@ describe('ventanas de las hojas de personaje', () => {
     expect(alFrente(s, 'b').orden).toEqual(['a', 'b']);
   });
 
+  it('la primera vez sale entre la línea de iniciativa y la barra de mano, y en un lienzo bajo no pasa del mínimo', () => {
+    const m = abrirHoja(SIN_HOJAS, 'a', L).ventanas.a.marco;
+    expect(m.y).toBeGreaterThanOrEqual(150);
+    expect(m.y + m.h).toBeLessThanOrEqual(905);
+    expect(abrirHoja(SIN_HOJAS, 'a', { ancho: 1200, alto: 700 }).ventanas.a.marco.h).toBe(HOJA_MIN.h);
+  });
+
   it('al estirar por un lado, el contrario no se mueve, ni al llegar al mínimo o al máximo', () => {
     const o = estirar(M, 'o', 5000, 0, L);
     expect(o.w).toBe(HOJA_MIN.w);
