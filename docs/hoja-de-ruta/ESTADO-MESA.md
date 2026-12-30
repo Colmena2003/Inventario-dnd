@@ -58,6 +58,14 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-30 · La hoja del tablero, pulida** (rama `mesa/pulir-hoja`, sin SQL; encargo de la dueña: «pule este ultimo trabajo sobre la ficha mini de personaje»).
+  - Bloque reducido: nombre entero (recortado a 230 px), cuenta también la iniciativa que espera el combate (`porTirarDe`, `HojasMesa.tsx`) y, con el teclado, el foco
+    lo sigue. La fila sale de `.hm-capa` y va por debajo de los cajones: en tableta tapaba el panel del Grupo. Hoja y bloque asoman con una animación de 0,16 s.
+  - Varias hojas nuevas: cada una acaba por encima de la barra (`marcoInicial`). El equipo mide 580 px de mínimo y el inventario entra sin desplazar en el tamaño de salida.
+  - Pestaña Hoja: lo que le afecta, con su nombre (`conNombre` en `FilaInsignias`); «Competencia» cabe en la ventana estrecha; en tableta el dado no tapa «Ficha completa».
+  - Tiradas: las causas que hacen lo mismo, en una línea (`avisosComunes`, `tiradasHoja.ts`). Inventario: lo que lleva y lo que puede llevar (`BarraCarga`, también en el Cofre).
+  - Una condición escrita a mano sale neutra y no en rojo (`insigniasDe`): la app no sabe si es buena o mala.
+  - Falta: tableta de verdad, Safari y Firefox.
 - **2026-12-30 · Ronda 93 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). En la barra de mano, los PV temporales van encima de la cifra: a su
   lado los tapaba el medallón de la clase (`.bm-quien .token-cifra small`, `barraMano.css`). El nombre recortado de la hoja se lee entero al pasar el ratón.
   Hoja del tablero mirada con nombre largo, tres clases, sin clase, a 0 PV y con trece condiciones, a 1920, 844 y 390 px: aguanta.

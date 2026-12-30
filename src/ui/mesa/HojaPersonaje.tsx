@@ -14,7 +14,7 @@ import { pendientesDe, textoQue, type Pedida } from '../../domain/pedidas';
 import { conSigno, fmtKg } from '../../domain/reglas';
 import { percepcionAlSol } from '../../domain/sol';
 import {
-  ordenarHabilidades, ORDENES_HABILIDADES, prepararTiradaDeHoja, tiradasDeHoja, type EleccionModo, type FilaTirada, type OrdenHabilidades,
+  avisosComunes, ordenarHabilidades, ORDENES_HABILIDADES, prepararTiradaDeHoja, tiradasDeHoja, type EleccionModo, type FilaTirada, type OrdenHabilidades,
 } from '../../domain/tiradasHoja';
 import type { Personaje } from '../../domain/tipos';
 import type { PestanaHoja } from '../../domain/ventanasHoja';
@@ -134,7 +134,7 @@ function PestanaDatos({ p, h, onFichaCompleta }: { p: Personaje; h: Hoja; onFich
       {a && insigniasDe(estado, a).length > 0 && (
         <>
           <Titulo>Lo que le afecta</Titulo>
-          <FilaInsignias actor={a} tam={32} lado="arriba" />
+          <FilaInsignias actor={a} tam={32} lado="arriba" conNombre />
         </>
       )}
       {usa(estado, 'peso') && <><Titulo extra={<span className="hm-kg"><b>{fmtKg(h.carga)}</b> / {fmtKg(h.cargaMax)} kg</span>}>Carga</Titulo><BarraCarga h={h} /></>}
@@ -175,12 +175,6 @@ const leerOrden = (): OrdenHabilidades => {
 const MODOS: { id: EleccionModo; texto: string }[] = [{ id: 'desventaja', texto: 'Desventaja' }, { id: 'normal', texto: 'Normal' }, { id: 'ventaja', texto: 'Ventaja' }];
 const COMPETENCIA = ['Sin competencia', 'Competente', 'Pericia'] as const;
 
-/** Lo que da ventaja o desventaja a todas las de un grupo (Agotamiento, la armadura…): se avisa una vez arriba. */
-function comunes(filas: FilaTirada[], cual: 'vent' | 'desv'): string[] {
-  const [una, ...resto] = filas;
-  return [...new Set(una?.valor[cual] ?? [])].filter((x) => resto.every((f) => f.valor[cual]?.includes(x)));
-}
-
 function PestanaTiradas({ p, h }: { p: Personaje; h: Hoja }) {
   const { estado } = useCofre();
   const info = useInfoHud();
@@ -211,12 +205,7 @@ function PestanaTiradas({ p, h }: { p: Personaje; h: Hoja }) {
     setOrden(o);
     try { localStorage.setItem(CLAVE_ORDEN, o); } catch { /* solo esta vez */ }
   };
-  const avisos = ([['desv', 'desventaja'], ['vent', 'ventaja']] as const).flatMap(([k, t]) => {
-    const enPruebas = comunes(pruebas, k), enSalv = comunes(salvaciones, k);
-    return [...new Set([...enPruebas, ...enSalv])].map((x) => ({
-      k, texto: `${x}: ${enPruebas.includes(x) ? (enSalv.includes(x) ? 'las pruebas y las salvaciones' : 'las pruebas') : 'las salvaciones'} ya van con ${t}.`,
-    }));
-  });
+  const avisos = useMemo(() => avisosComunes(filas), [filas]);
 
   return (
     <>
@@ -231,7 +220,7 @@ function PestanaTiradas({ p, h }: { p: Personaje; h: Hoja }) {
       <div className="hm-modo" role="radiogroup" aria-label="Cómo va la próxima tirada">
         {MODOS.map((m) => <button key={m.id} type="button" role="radio" aria-checked={modo === m.id} className={`${m.id} ${modo === m.id ? 'on' : ''}`} onClick={() => setModo(m.id)}>{m.texto}</button>)}
       </div>
-      {avisos.map((x) => <p key={x.texto} className={`hm-nota ${x.k === 'vent' ? 'buena' : ''}`}>{x.texto}</p>)}
+      {avisos.map((x) => <p key={x.texto} className={`hm-nota ${x.tipo === 'vent' ? 'buena' : ''}`}>{x.texto}</p>)}
       {alSol && <ConLaVista si={conLaVista} onCambio={setConLaVista} />}
       <div className="hm-seis">
         <button type="button" className="hm-ini" aria-label={`Iniciativa ${conSigno(ini.valor.total)}`} onClick={lanzar(ini)} {...ficha(ini)}>

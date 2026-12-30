@@ -133,7 +133,7 @@ export function insigniasDe(e: Estado, a: Pick<Actor, 'id' | 'condiciones' | 'ag
 
   for (const c of a.condiciones) {
     const id = condicionDe(c);
-    r.push({ clave: `c:${c}`, tipo: 'condicion', nombre: c, tono: 'malo', lineas: id ? reglaDe(id, ed).texto : [] });
+    r.push({ clave: `c:${c}`, tipo: 'condicion', nombre: c, /* Lo escrito a mano no se sabe si es bueno o malo */ tono: id ? 'malo' : 'neutro', lineas: id ? reglaDe(id, ed).texto : [] });
   }
   if (a.agotamiento > 0) {
     r.push({ clave: 'agot', tipo: 'agotamiento', nombre: `Agotamiento ${a.agotamiento}`, tono: 'malo', lineas: textoAgotamiento(a.agotamiento, ed) });

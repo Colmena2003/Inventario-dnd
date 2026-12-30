@@ -37,15 +37,27 @@ test('la hoja se abre desde el mapa y desde la barra, se minimiza y tira', async
   await hoja.getByRole('tab', { name: 'Tiradas' }).click();
   await expect(hoja.locator('.hm-hab')).toHaveCount(18);
 
-  const antes = await hoja.boundingBox();
+  // Quieta: la animación de salida la mueve un momento
+  const sitio = async () => {
+    await hoja.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
+    return hoja.boundingBox();
+  };
+  const antes = await sitio();
   await hoja.locator('.hm-cab').dblclick({ position: { x: 300, y: 20 } });
   const bloque = page.locator('.hm-bloque');
   await expect(bloque).toBeVisible();
   await expect(page.locator('.hm-ventana')).toBeHidden();
   await bloque.dblclick();
   await expect(hoja).toBeVisible();
-  expect(await hoja.boundingBox()).toEqual(antes);
+  expect(await sitio()).toEqual(antes);
   await expect(hoja.getByRole('tab', { name: 'Tiradas' })).toHaveAttribute('aria-selected', 'true');
+
+  // Con el teclado, el foco sigue a la hoja: Intro la reduce y otra vez la abre
+  await hoja.getByRole('button', { name: /^Minimizar/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(bloque).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(hoja).toBeFocused();
 
   await hoja.getByRole('radio', { name: 'Ventaja', exact: true }).click();
   await hoja.getByRole('button', { name: /^Salvación de Carisma/ }).click();

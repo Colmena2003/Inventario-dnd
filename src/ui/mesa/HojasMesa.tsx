@@ -4,10 +4,10 @@
 
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent as RPE } from 'react';
 import { actorDe } from '../../domain/actor';
+import { esperandoDe } from '../../domain/combateMesa';
 import { pendientesDe } from '../../domain/pedidas';
-import { primerNombre } from '../../domain/reglas';
 import { motivoAbrirHoja } from '../../domain/tiradasHoja';
-import type { Personaje } from '../../domain/tipos';
+import type { Estado, Personaje } from '../../domain/tipos';
 import {
   alFrente, BORDES, cambiarHoja, cerrarHoja, encajar, estirar, filtrarHojas, PESTANAS_HOJA, type Borde, type VentanaHoja,
 } from '../../domain/ventanasHoja';
@@ -25,6 +25,12 @@ import { CuerpoHoja } from './HojaPersonaje';
 import '../../styles/hojaMesa.css';
 
 const clases = (p: Personaje) => p.clases.map((c) => `${c.clase} ${c.nivel}`).join(' · ');
+
+/** Lo que le queda por tirar: lo que ha pedido el Máster y la iniciativa, si el combate la espera. */
+const porTirarDe = (e: Estado, id: string) => pendientesDe(e, id).length + (esperandoDe(e, false).includes(id) ? 1 : 0);
+
+/** Con el teclado, el foco sigue a la hoja al reducirla y al volver a abrirla. */
+const enfocar = (selector: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }));
 
 export function HojasMesa({ onFichaCompleta, tapadas }: { onFichaCompleta: (id: string) => void; /** Con la ficha completa encima, se esconden (y siguen donde estaban). */ tapadas: boolean }) {
   const { estado, rol } = useCofre();
@@ -45,9 +51,10 @@ export function HojasMesa({ onFichaCompleta, tapadas }: { onFichaCompleta: (id: 
         {[...lista].sort((a, b) => a.p.id.localeCompare(b.p.id)).map(({ p, v }) => (
           <Ventana key={p.id} p={p} v={v} z={s.orden.indexOf(p.id) + 1} onFichaCompleta={onFichaCompleta} />
         ))}
-        {enFila.length > 0 && <div className="hm-fila">{enFila.map(({ p }) => <Bloque key={p.id} p={p} />)}</div>}
         {bloques.filter((x) => x.v.bloque).map(({ p, v }) => <Bloque key={p.id} p={p} en={v.bloque} />)}
       </div>
+      {/* Fuera de la capa: el panel del Grupo y el Registro, abiertos, van por encima de la fila */}
+      {enFila.length > 0 && <div className="hm-fila">{enFila.map(({ p }) => <Bloque key={p.id} p={p} />)}</div>}
       {/* Las bolsas que se abren desde el inventario, encima de las hojas */}
       {lista.some((x) => !x.v.minimizada && x.v.pestana === 'inventario') && <div className="hm-bolsas"><VentanasBolsas busqueda="" /></div>}
     </>
@@ -59,7 +66,7 @@ function Ventana({ p, v, z, onFichaCompleta }: { p: Personaje; v: VentanaHoja; z
   const lienzo = useLienzo();
   const { compacto, escala } = lienzo;
   const a = actorDe(estado, p.id);
-  const pedidas = pendientesDe(estado, p.id).length;
+  const porTirar = porTirarDe(estado, p.id);
   const m = encajar(v.marco, lienzo);
   const cambiar = (c: Partial<VentanaHoja>) => cambiarHojas((s) => cambiarHoja(s, p.id, c));
   const cerrar = () => cambiarHojas((s) => cerrarHoja(s, p.id));
@@ -109,7 +116,7 @@ function Ventana({ p, v, z, onFichaCompleta }: { p: Personaje; v: VentanaHoja; z
           <h2 title={p.nombre}>{p.nombre}</h2>
           <span>{[clases(p), p.raza].filter(Boolean).join(' · ')}</span>
         </div>
-        <button type="button" className="ibtn" aria-label={`Minimizar la hoja de ${p.nombre}`} title="Minimizar · Doble clic en la barra" onClick={() => cambiar({ minimizada: true })}><Icono d={UI.menos} size={15} /></button>
+        <button type="button" className="ibtn" aria-label={`Minimizar la hoja de ${p.nombre}`} title="Minimizar · Doble clic en la barra" onClick={(e) => { cambiar({ minimizada: true }); if (e.detail === 0) enfocar(`.hm-bloque[data-personaje="${p.id}"]`); }}><Icono d={UI.menos} size={15} /></button>
         <button type="button" className="ibtn" aria-label={`Cerrar la hoja de ${p.nombre}`} title="Cerrar" onClick={cerrar}><span aria-hidden="true">✕</span></button>
       </header>
       <div className="hm-pestanas" role="tablist" aria-label="Apartados de la hoja" onKeyDown={flechas}>
@@ -117,7 +124,7 @@ function Ventana({ p, v, z, onFichaCompleta }: { p: Personaje; v: VentanaHoja; z
           <button key={t.id} id={`hm-${p.id}-${t.id}`} data-pestana={t.id} type="button" role="tab" aria-selected={v.pestana === t.id} aria-controls={`hm-${p.id}-panel`}
             tabIndex={v.pestana === t.id ? 0 : -1} className={v.pestana === t.id ? 'on' : ''} onClick={() => cambiar({ pestana: t.id })}>
             {t.texto}
-            {t.id === 'tiradas' && pedidas > 0 && <i className="hm-aviso" aria-label={`${pedidas} por tirar`}>{pedidas}</i>}
+            {t.id === 'tiradas' && porTirar > 0 && <i className="hm-aviso" aria-label={`${porTirar} por tirar`}>{porTirar}</i>}
           </button>
         ))}
       </div>
@@ -138,8 +145,11 @@ function Bloque({ p, en }: { p: Personaje; en?: { x: number; y: number } }) {
   const ref = useRef<HTMLButtonElement>(null);
   const tactil = useRef(false);
   const a = actorDe(estado, p.id);
-  const pedidas = pendientesDe(estado, p.id).length;
-  const abrir = () => cambiarHojas((s) => alFrente(cambiarHoja(s, p.id, { minimizada: false }), p.id));
+  const porTirar = porTirarDe(estado, p.id);
+  const abrir = () => {
+    cambiarHojas((s) => alFrente(cambiarHoja(s, p.id, { minimizada: false }), p.id));
+    enfocar(`.hm-ventana[data-personaje="${p.id}"]`);
+  };
   const mover = (e: RPE) => {
     tactil.current = e.pointerType === 'touch';
     const r = ref.current?.getBoundingClientRect(), b = document.querySelector('.lienzo')?.getBoundingClientRect();
@@ -152,11 +162,11 @@ function Bloque({ p, en }: { p: Personaje; en?: { x: number; y: number } }) {
   };
   return (
     <button ref={ref} type="button" className={`hm-bloque ${en ? 'suelto' : ''}`} style={en ? { left: Math.min(en.x, ancho - 80), top: Math.min(en.y, alto - 40) } : undefined}
-      aria-label={`Abrir la hoja de ${p.nombre}${pedidas ? ` · ${pedidas} por tirar` : ''}`} title={`${p.nombre} · Doble clic: abrir su hoja`}
+      data-personaje={p.id} aria-label={`Abrir la hoja de ${p.nombre}${porTirar ? ` · ${porTirar} por tirar` : ''}`} title={`${p.nombre} · Doble clic: abrir su hoja`}
       onPointerDown={mover} onDoubleClick={abrir} onClick={(e) => { if (e.detail === 0 || tactil.current) abrir(); }}>
       <Token nombre={p.nombre} token={a?.tokenUrl} color={p.color} tam={26} pv={a?.pvActual ?? 1} max={a?.pvMax ?? 1} modoVida="oculta" bando="party" />
-      <span>{primerNombre(p.nombre)}</span>
-      {pedidas > 0 && <i className="hm-aviso">{pedidas}</i>}
+      <span className="hm-bloque-nombre">{p.nombre}</span>
+      {porTirar > 0 && <i className="hm-aviso">{porTirar}</i>}
     </button>
   );
 }
