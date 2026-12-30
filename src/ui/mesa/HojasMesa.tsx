@@ -106,7 +106,7 @@ function Ventana({ p, v, z, onFichaCompleta }: { p: Personaje; v: VentanaHoja; z
       <header className="hm-cab" onPointerDown={mover} onDoubleClick={(e) => { if (!(e.target as Element).closest('button')) cambiar({ minimizada: true }); }}>
         {a && <Token nombre={p.nombre} token={a.tokenUrl} color={p.color} tam={58} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales} modoVida="oculta" bando="party" />}
         <div className="hm-nombre">
-          <h2>{p.nombre}</h2>
+          <h2 title={p.nombre}>{p.nombre}</h2>
           <span>{[clases(p), p.raza].filter(Boolean).join(' · ')}</span>
         </div>
         <button type="button" className="ibtn" aria-label={`Minimizar la hoja de ${p.nombre}`} title="Minimizar · Doble clic en la barra" onClick={() => cambiar({ minimizada: true })}><Icono d={UI.menos} size={15} /></button>

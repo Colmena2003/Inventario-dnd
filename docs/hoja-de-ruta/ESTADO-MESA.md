@@ -58,6 +58,9 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-30 · Ronda 93 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). En la barra de mano, los PV temporales van encima de la cifra: a su
+  lado los tapaba el medallón de la clase (`.bm-quien .token-cifra small`, `barraMano.css`). El nombre recortado de la hoja se lee entero al pasar el ratón.
+  Hoja del tablero mirada con nombre largo, tres clases, sin clase, a 0 PV y con trece condiciones, a 1920, 844 y 390 px: aguanta.
 - **2026-12-29 · Ronda 92 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). Repaso de la hoja del tablero y de «Peso y carga» (PR 267 y 268).
   La hoja sale la primera vez entre la línea de iniciativa y la barra (`marcoInicial`, `ventanasHoja.ts`); tras pulsar un botón con el ratón, el foco se
   queda en la hoja (`soltarBoton`, `HojasMesa.tsx`; `enHoja`, `teclasMesa.ts`): Escape la cierra e Intro no pasa el turno. En tableta, el dado no tapa las

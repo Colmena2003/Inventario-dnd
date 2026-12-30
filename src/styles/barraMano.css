@@ -315,6 +315,8 @@ button.bm-ic.comun { color: inherit; }
 .bm-clase img { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 1px 1px #000); }
 .bm-clase svg { filter: drop-shadow(0 1px 1px #000); }
 .bm-clase:hover, .bm-clase:focus-visible { box-shadow: 0 0 0 1.5px #f0d38a, 0 0 0 3px #0b0907, 0 0 10px rgb(240 211 138 / .5); }
+/* Los PV temporales, encima de la cifra: a su lado los tapaba el medallón */
+.bm-quien .token-cifra small { position: absolute; left: 50%; bottom: 100%; margin: 0; transform: translateX(-50%); line-height: 1; }
 .mesa-tv.compacta .bm-clase { right: auto; left: 59px; bottom: -2px; width: 26px; height: 26px; }
 .mesa-tv.compacta .bm-clase img { width: 22px; height: 22px; }
 .mesa-tv.compacta .bm-clase svg { width: 16px; height: 16px; }
