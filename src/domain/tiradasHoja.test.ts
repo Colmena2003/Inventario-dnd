@@ -4,7 +4,7 @@ import { total } from './dados';
 import type { Edicion } from './ediciones';
 import { hoja } from './hoja';
 import { migrar } from './objetos';
-import { conEleccion, motivoAbrirHoja, ordenarHabilidades, prepararTiradaDeHoja, tiradasDeHoja, type ClaveTirada, type EleccionModo } from './tiradasHoja';
+import { avisosComunes, conEleccion, motivoAbrirHoja, ordenarHabilidades, prepararTiradaDeHoja, tiradasDeHoja, type ClaveTirada, type EleccionModo } from './tiradasHoja';
 import type { Rol } from './roles';
 import type { Estado, Personaje } from './tipos';
 
@@ -53,6 +53,16 @@ describe.each(['2014', '2024'] as Edicion[])('tiradas de la hoja en el tablero, 
     const v = tirar(e, p, 'salvacion:sab', 'ventaja', [4, 17]), d = tirar(e, p, 'salvacion:sab', 'desventaja', [4, 17]);
     expect([v.modo, total(v)]).toEqual(['ventaja', 17 + limpia.total]);
     expect([d.modo, total(d)]).toEqual(['desventaja', 4 + limpia.total]);
+  });
+
+  it('lo que afecta a todas las pruebas se avisa una vez, con sus causas juntas', () => {
+    // «Poisoned: disadvantage on attack rolls and ability checks», igual en 2014 y 2024; las salvaciones, no
+    const [en, pn] = conEdicion(edicion, { condiciones: ['Envenenado', 'Asustado'] });
+    const l = avisosComunes(tiradasDeHoja(en, pn));
+    expect(l).toHaveLength(1);
+    expect(l[0].tipo).toBe('desv');
+    expect(l[0].texto).toMatch(/^(Envenenado, Asustado|Asustado, Envenenado): las pruebas ya van con desventaja\.$/);
+    expect(avisosComunes(tiradasDeHoja(e, p))).toEqual([]);
   });
 
   it('ventaja y desventaja a la vez se anulan, por muchas que haya de un lado', () => {

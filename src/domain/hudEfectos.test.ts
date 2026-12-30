@@ -54,6 +54,12 @@ describe('efectos sobre los tokens', () => {
     expect(lista[1].lineas.join(' ')).toMatch(/armadura/);
   });
 
+  it('una condición de las reglas es mala; una escrita a mano, neutra: la app no sabe qué hace', () => {
+    const { e, clara } = mesa();
+    const l = insigniasDe(e, { ...actorDe(e, clara.id)!, condiciones: ['Envenenado', 'Bendecido · 8 turnos'] });
+    expect(l.filter((i) => i.tipo === 'condicion').map((i) => i.tono)).toEqual(['malo', 'neutro']);
+  });
+
   it('sobre un aliado: él lleva el conjuro; quien lo lanza, la concentración (y qué mantiene sobre quién)', () => {
     const { e, clara, bran } = mesa();
     const x = lanzar(e, clara.id, rasgo('Shield of Faith'), { objetivos: [bran.id] });

@@ -18,6 +18,9 @@ describe('ventanas de las hojas de personaje', () => {
     const m = abrirHoja(SIN_HOJAS, 'a', L).ventanas.a.marco;
     expect(m.y).toBeGreaterThanOrEqual(150);
     expect(m.y + m.h).toBeLessThanOrEqual(905);
+    // Con varias a la vez, ninguna de las primeras llega a la barra de abajo
+    const varias = ['a', 'b', 'c', 'd', 'e'].reduce((s, id) => abrirHoja(s, id, L), SIN_HOJAS);
+    for (const v of Object.values(varias.ventanas)) expect(v.marco.y + v.marco.h).toBeLessThanOrEqual(L.alto - 176);
     expect(abrirHoja(SIN_HOJAS, 'a', { ancho: 1200, alto: 700 }).ventanas.a.marco.h).toBe(HOJA_MIN.h);
   });
 

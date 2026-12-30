@@ -29,6 +29,7 @@
 
 /* En compacto, el dado de la esquina no tapa lo último */
 .hm-ventana.compacta .hm-cuerpo { padding-bottom: 84px; }
+@container (min-width: 521px) { .hm-ventana.compacta .hm-accesos { margin-right: 72px; } }
 
 /* Los bordes de los que se tira; solo se ve la marca de la esquina de abajo a la derecha */
 .hm-borde { position: absolute; z-index: 3; touch-action: none; }
@@ -44,8 +45,7 @@
 .hm-borde.se::after { content: ""; position: absolute; right: 13px; bottom: 13px; width: 14px; height: 14px; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: repeating-linear-gradient(135deg, transparent 0 3px, var(--t-a88a4c) 3px 4px); }
 
 /* Reducida: un bloque por el que se ve el mapa */
-.hm-fila { position: absolute; left: 130px; right: 130px; bottom: calc(var(--barra-mesa, 0px) + 28px); display: flex; flex-wrap: wrap-reverse; gap: 8px; }
-.lienzo .hm-fila { pointer-events: none; }
+.hm-fila { position: absolute; z-index: 9; pointer-events: none; left: 130px; right: 130px; bottom: calc(var(--barra-mesa, 0px) + 28px); display: flex; flex-wrap: wrap-reverse; gap: 8px; }
 .hm-fila > * { pointer-events: auto; }
 .mesa-tv.compacta .hm-fila { left: 112px; right: 12px; bottom: calc(var(--barra-mesa, 0px) + 100px); }
 .hm-bloque {
@@ -53,8 +53,16 @@
   border: 1px solid rgb(from var(--t-c9a65a) r g b / .55); border-radius: var(--corte); corner-shape: bevel; background: rgba(18, 14, 10, .55);
   font: 600 16px var(--f-titulo); color: var(--t-f1dfb0); text-shadow: 0 1px 3px #000;
 }
+.hm-bloque-nombre { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-bloque.suelto { position: absolute; }
 .hm-bloque:hover, .hm-bloque:focus-visible { border-color: var(--oro); background: var(--t-1d1710); }
+
+/* Al abrirla y al reducirla, un momento: la hoja asoma y el bloque se posa */
+.hm-ventana:not(.plegada) { animation: hm-abrir .16s ease-out; }
+.hm-bloque { animation: hm-posar .16s ease-out; }
+@keyframes hm-abrir { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@keyframes hm-posar { from { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .hm-ventana:not(.plegada), .hm-bloque { animation: none; } }
 
 /* Pestaña Hoja */
 .hm-titulo { display: flex; align-items: center; gap: 12px; margin: 18px 0 10px; }
@@ -73,6 +81,13 @@ button.hm-dato, .hm-ini, .hm-car, .hm-celda, .hm-hab { cursor: pointer; }
 .hm-dato small { font: 500 14px var(--f-titulo); color: var(--t-c9b88f); }
 .hm-dato b { font: 700 27px/1 var(--f-datos); color: var(--t-f2e6c8); }
 .hm-dato em { margin-left: 5px; font: italic 14px var(--f-datos); color: var(--texto-2); }
+.hm-cuerpo > .carga-tramos .estado-carga small { display: none; }
+.hm-cuerpo .ins-fila.con-nombre .ins.concentracion::after { display: none; }
+.hm-cuerpo .ins-fila.con-nombre { gap: 6px; }
+.hm-cuerpo .ins-fila.con-nombre .ins { width: auto; max-width: 100%; box-sizing: border-box; padding: 0 12px 0 4px; gap: 7px; border-radius: var(--corte); corner-shape: bevel; font: 16px var(--f-texto); color: var(--texto); }
+.hm-cuerpo .ins-fila.con-nombre .ins:is(:hover, :focus-visible) { transform: none; }
+.hm-cuerpo .ins-fila.con-nombre .ins > :is(img, .glifo) { flex: none; width: 24px; height: 24px; }
+.hm-cuerpo .ins-fila.con-nombre .ins > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-cars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .hm-car { position: relative; height: 106px; padding: 0 0 12px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; background: linear-gradient(180deg, var(--t-8a7040), var(--t-4d3e25)); clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%); font-family: var(--f-datos); color: var(--texto); }
 .hm-car::before { content: ""; position: absolute; inset: 1.5px; background: linear-gradient(180deg, var(--t-2c2419), var(--t-0e0b09)); clip-path: inherit; }
@@ -134,9 +149,9 @@ button.hm-dato, .hm-ini, .hm-car, .hm-celda, .hm-hab { cursor: pointer; }
 .hm-leyenda span { display: flex; align-items: center; gap: 8px; }
 
 /* Pestaña Inventario: el equipo y la rejilla de la ficha, colocados en la ventana */
-/* Los 660 px del equipo cuentan en su alto: si no, se comían el margen de abajo y el dado tapaba las monedas */
-.hm-inv { height: max(100%, 660px); display: grid; grid-template-columns: minmax(330px, 1fr) minmax(300px, 1fr); gap: 20px; }
-.hm-inv .equipo { --centro: 50%; --marco-izq: 0px; --marco-dcha: 0px; position: relative; left: auto; top: auto; width: auto; height: auto; min-height: 660px; }
+/* Los 580 px del equipo cuentan en su alto: si no, se comían el margen de abajo y el dado tapaba las monedas */
+.hm-inv { height: max(100%, 580px); display: grid; grid-template-columns: minmax(330px, 1fr) minmax(300px, 1fr); gap: 20px; }
+.hm-inv .equipo { --centro: 50%; --marco-izq: 0px; --marco-dcha: 0px; position: relative; left: auto; top: auto; width: auto; height: auto; min-height: 580px; }
 .hm-inv .equipo-aura { background: radial-gradient(ellipse 55% 50% at 50% 42%, color-mix(in srgb, var(--tinte) 25%, transparent), transparent 70%); }
 .hm-inv .equipo-fig { left: 74px; top: 96px; width: calc(100% - 148px); height: calc(100% - 250px); }
 .hm-inv .equipo .fondo-pj { width: 100%; }
@@ -158,6 +173,7 @@ button.hm-dato, .hm-ini, .hm-car, .hm-celda, .hm-hab { cursor: pointer; }
 
 @container (max-width: 660px) {
   .hm-inv { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .hm-inv .equipo { min-height: 660px; }
   .hm-mochila .rejilla.ind { max-height: 420px; }
 }
 @container (max-width: 520px) {
@@ -166,6 +182,7 @@ button.hm-dato, .hm-ini, .hm-car, .hm-celda, .hm-hab { cursor: pointer; }
   .hm-ini { width: auto; height: 42px; flex-direction: row; gap: 10px; }
   .hm-hab { gap: 7px; padding: 0 8px; }
   .hm-cuatro, .hm-cars { gap: 6px; }
+  .hm-cuatro { grid-template-columns: .8fr 1fr 1fr 1.25fr; }
   .hm-dato small { font-size: 12.5px; }
   .hm-accesos { grid-template-columns: 1fr 1fr; }
   .hm-accesos .oro { grid-column: 1 / -1; }

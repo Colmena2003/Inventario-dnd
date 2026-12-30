@@ -60,8 +60,8 @@ export function estirar(m: Marco, borde: Borde, dx: number, dy: number, l: Lienz
 
 /** Dónde sale una hoja que nunca se ha movido: sin tapar la línea de iniciativa, la barra ni el panel del Grupo, y cada una un poco más allá que la anterior. */
 function marcoInicial(cuantas: number, l: Lienzo): Marco {
-  const paso = (cuantas % 5) * 44;
-  return encajar({ w: HOJA_INICIAL.w, h: Math.min(HOJA_INICIAL.h, l.alto - ARRIBA - ABAJO), x: 500 + paso, y: ARRIBA + paso }, l);
+  const paso = (cuantas % 5) * 44, y = ARRIBA + paso;
+  return encajar({ w: HOJA_INICIAL.w, h: Math.min(HOJA_INICIAL.h, l.alto - ABAJO - y), x: 500 + paso, y }, l);
 }
 
 /** Abre (o trae delante y despliega) la hoja de ese personaje, donde estaba la última vez. */

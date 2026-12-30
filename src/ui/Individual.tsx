@@ -578,7 +578,7 @@ export function BarraCarga({ h }: { h: Hoja }) {
           <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
         </div>
       </div>
-      <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
+      <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}<small>{fmtKg(peso)} / {fmtKg(max)} kg</small></span>
     </div>
   );
 }

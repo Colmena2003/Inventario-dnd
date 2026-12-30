@@ -68,6 +68,29 @@ export function conEleccion(v: Valor, modo: EleccionModo): Valor {
   return v;
 }
 
+export interface AvisoComun { tipo: 'vent' | 'desv'; texto: string }
+
+/**
+ * Lo que da ventaja o desventaja a todas las pruebas o a todas las salvaciones (Agotamiento, una condición, la armadura…):
+ * se avisa una vez arriba, con las causas que hacen lo mismo en la misma frase.
+ */
+export function avisosComunes(filas: FilaTirada[]): AvisoComun[] {
+  const comunes = (g: FilaTirada['grupo'], k: 'vent' | 'desv') => {
+    const [una, ...resto] = filas.filter((f) => f.grupo === g);
+    return [...new Set(una?.valor[k] ?? [])].filter((x) => resto.every((f) => f.valor[k]?.includes(x)));
+  };
+  return (['desv', 'vent'] as const).flatMap((tipo) => {
+    const pruebas = comunes('prueba', tipo), salvaciones = comunes('salvacion', tipo);
+    const con = tipo === 'desv' ? 'desventaja' : 'ventaja';
+    return ([
+      ['las pruebas y las salvaciones', pruebas.filter((x) => salvaciones.includes(x))],
+      ['las pruebas', pruebas.filter((x) => !salvaciones.includes(x))],
+      ['las salvaciones', salvaciones.filter((x) => !pruebas.includes(x))],
+    ] as const).filter(([, causas]) => causas.length)
+      .map(([que, causas]) => ({ tipo, texto: `${causas.join(', ')}: ${que} ya van con ${con}.` }));
+  });
+}
+
 /** La tirada lista para lanzar. `rol`: quien pulsa; si es el Máster, consta en la tarjeta y sigue su regla de mesa. */
 export function prepararTiradaDeHoja(e: Estado, p: Personaje, fila: FilaTirada, modo: EleccionModo = 'normal', rol?: Rol | null, generar: (caras: number) => number = azar): Tirada {
   const porMaster = rol?.tipo === 'dm';
