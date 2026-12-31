@@ -38,6 +38,7 @@ import { suerteMediano } from './pasivasClase';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
+import { protegidoDeConjuro } from './inmuneConjuro';
 import { efectosDeConjuro, temporalesAlLanzar, pasivasCuracion, pasivasDano, type ContextoLanzamiento } from './mecanicasRasgo';
 import { EFECTO_EMPUJE_CONJURO, EMPUJE_AL_FALLAR, escenaDeAmbos } from './empuje';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
@@ -1362,10 +1363,18 @@ export function prepararDanoConjuro(e: Estado, quien: { quien: string; nombre: s
   let curas: PlanDano['curas'];
   const notas: string[] = pot.nota ? [pot.nota] : [];
   const golpes: GolpeObjetivo[] = [];
+  const nombreConjuro = d.partes[0]?.motivo?.split(' · ')[0] ?? '';
   for (const { personajeId, supera, cuidado, solo } of d.atrapados ?? []) {
     // Prismatic Spray: a cada uno, solo su rayo
     const suyas = solo ? tiradas.filter(({ parte }) => solo.includes(d.partes.indexOf(parte))) : tiradas;
     if (solo && !suyas.length) continue;
+    // Shield o el Brooch of Shielding contra Magic Missile: «you take no damage» (inmuneConjuro.ts)
+    const protege = protegidoDeConjuro(e, personajeId, nombreConjuro);
+    if (protege) {
+      const a = actorDe(e, personajeId);
+      if (a) { golpes.push({ personajeId, nombre: primerNombre(a.nombre), n: 0, pvAntes: a.pvActual, pvDespues: a.pvActual, pvMax: a.pvMax }); notas.push(`${primerNombre(a.nombre)}: sin daño (${protege})`); }
+      continue;
+    }
     const q = e.personajes.find((x) => x.id === personajeId);
     if (!q) {
       // Una criatura: con sus resistencias de bestiario

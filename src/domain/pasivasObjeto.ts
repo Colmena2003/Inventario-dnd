@@ -78,7 +78,8 @@ const TABLA: Record<string, Entrada> = {
   'talisman of ultimate evil': { 2014: { mods: [nota('Clérigo o paladín malvado: +2 a tus ataques de conjuro')] } },
   'boots of striding and springing': { 2014: { mods: [{ objetivo: 'vel:caminar', valor: 30, fijar: true }] } },
   'calimemnon crystal': { 2024: { mods: [{ objetivo: 'vel:volar', valor: 30, fijar: true }] } },
-  'brooch of shielding': { mods: [nota('Magic Missile no te hace daño')] },
+  // «resistance to force damage, and you have immunity to damage from the magic missile spell» (2014 y 2024; Magic Missile: inmuneConjuro.ts)
+  'brooch of shielding': { mods: [...resiste('fuerza'), nota('Magic Missile no te hace daño')] },
   'crown of horns': { 2024: { mods: [{ objetivo: 'inmunidad', texto: 'necrótico' }] } },
   'book of exalted deeds': { 2024: { mods: [...noPuede('hechizado', 'asustado'), ...resiste('psíquico')] } },
   'book of vile darkness': { 2024: { mods: noPuede('agotamiento') } },
