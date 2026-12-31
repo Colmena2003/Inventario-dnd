@@ -8,6 +8,7 @@ import {
 } from '../domain/reglas';
 import type { Objeto, Personaje } from '../domain/tipos';
 import { HORA } from '../domain/uso';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
 import { useEditor } from './editorCtx';
@@ -26,7 +27,9 @@ const GRUPOS: { id: string; titulo: string; subtipos: string[] }[] = [
 const FILTROS = [{ id: 'todo', t: 'Todo' }, { id: 'racion', t: 'Raciones' }, { id: 'plato', t: 'Platos' }, { id: 'bebida', t: 'Bebidas' }, { id: 'ingrediente', t: 'Ingredientes' }];
 
 export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?: boolean) => void; busqueda: string }) {
-  const { estado, actor, comer, cambiarSaciedad, pasarTiempo } = useCofre();
+  const { estado, actor, rol, comer, cambiarSaciedad, pasarTiempo } = useCofre();
+  // Un espectador no ve los botones que se le iban a negar: «Pasa el tiempo» avisaba de un cambio que no se hacía
+  const mira = rol?.tipo === 'espectador';
   const descanso = useDescanso();
   const editor = useEditor();
   // Lo de las bolsas privadas ajenas no se ve
@@ -62,13 +65,13 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
         <Esquinas />
         <header>
           <h2>Hambre de la party</h2>
-          <p>Arrastra comida sobre un personaje o pulsa Comer para usar <b>{sel ? sel.nombre : 'la comida elegida'}</b>{sel ? ` (+${sel.saciedad})` : ''}.</p>
+          {!mira && <p>Arrastra comida sobre un personaje o pulsa Comer para usar <b>{sel ? sel.nombre : 'la comida elegida'}</b>{sel ? ` (+${sel.saciedad})` : ''}.</p>}
         </header>
         <ul className="hambre-lista">
-          {estado.personajes.map((p) => <FilaHambre key={p.id} p={p} onComer={() => hacerComer(p)} puedeComer={!!sel} onAjustar={(d) => cambiarSaciedad([p.id], d)} />)}
+          {estado.personajes.map((p) => <FilaHambre key={p.id} p={p} onComer={() => hacerComer(p)} puedeComer={!!sel} onAjustar={(d) => cambiarSaciedad([p.id], d)} mira={mira} />)}
         </ul>
 
-        <div className="tiempo">
+        {!mira && <div className="tiempo">
           <span className="k">Paso del tiempo · a toda la party</span>
           <div>
             <button
@@ -84,7 +87,7 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
             <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'corto' })}>Descanso corto · −1</button>
             <button type="button" className="btn sec" onClick={() => descanso({ tipo: 'largo' })} title={`Hace falta empezar con ${SACIEDAD_DESCANSO_LARGO} o más`}>Descanso largo · −{SACIEDAD_DESCANSO_LARGO}</button>
           </div>
-        </div>
+        </div>}
 
         <div className="reglas-hambre">
           <span className="k">Hambre de mazmorra</span>
@@ -105,9 +108,11 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
             {FILTROS.map((f) => (
               <button key={f.id} type="button" className={`chip ${filtro === f.id ? 'on' : ''}`} aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.t}</button>
             ))}
-            <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ tipo: 'comida', propietario: { tipo: 'alijo' } })}>
-              <Icono d={UI.mas} />Añadir comida
-            </button>
+            {!mira && (
+              <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ tipo: 'comida', propietario: { tipo: 'alijo' } })}>
+                <Icono d={UI.mas} />Añadir comida
+              </button>
+            )}
           </div>
         </header>
         <div className="despensa-cuerpo">
@@ -129,7 +134,7 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
                         <b className={`r-${o.rareza === 'común' ? 'c' : 'u'}`}>{o.nombre}</b>
                         <span>
                           <b className={come ? 'mas' : 'cero'}>{come ? `+${o.saciedad} saciedad` : 'No se come sola'}</b>
-                          {' · '}{fmtKg(o.pesoKg)} kg
+                          {usa(estado, 'peso') && ` · ${fmtKg(o.pesoKg)} kg`}
                         </span>
                         <span className="de" title={o.efectos || undefined}>{nombreDe(estado, o.propietario)}{o.efectos ? ` · ${o.efectos}` : ''}</span>
                       </span>
@@ -140,13 +145,13 @@ export function Despensa({ avisar, busqueda }: { avisar: (texto: string, error?:
             </section>
           ))}
         </div>
-        <footer className="despensa-pie">Clic para elegir qué se come · arrastra sobre un personaje para que se la coma · a un retrato para dársela · clic derecho para más opciones</footer>
+        {!mira && <footer className="despensa-pie">Clic para elegir qué se come · arrastra sobre un personaje para que se la coma · a un retrato para dársela · clic derecho para más opciones</footer>}
       </section>
     </main>
   );
 }
 
-function FilaHambre({ p, onComer, puedeComer, onAjustar }: { p: Personaje; onComer: () => void; puedeComer: boolean; onAjustar: (d: number) => void }) {
+function FilaHambre({ p, onComer, puedeComer, onAjustar, mira }: { p: Personaje; onComer: () => void; puedeComer: boolean; onAjustar: (d: number) => void; /** Un espectador: sin botones. */ mira: boolean }) {
   const s = estadoSaciedad(p.saciedad);
   const { arrastre } = useArrastre();
   const apuntada = arrastre?.objetivo?.clave === `comer:${p.id}`;
@@ -164,13 +169,13 @@ function FilaHambre({ p, onComer, puedeComer, onAjustar }: { p: Personaje; onCom
         </div>
         <span className="fh-efecto">{s.efectos.length ? `${s.efectos.join(' · ')} · sin descanso largo` : 'Sin efectos'}</span>
       </div>
-      <div className="fh-ajuste">
+      {!mira && <div className="fh-ajuste">
         <button type="button" className="ibtn" aria-label={`Subir la saciedad de ${p.nombre}`} onClick={() => onAjustar(1)}><Icono d={UI.mas} /></button>
         <button type="button" className="ibtn" aria-label={`Bajar la saciedad de ${p.nombre}`} onClick={() => onAjustar(-1)}><Icono d={UI.menos} /></button>
-      </div>
-      <button type="button" className="btn pri comer" disabled={!puedeComer || p.saciedad >= SACIEDAD_MAX} onClick={onComer}>
+      </div>}
+      {!mira && <button type="button" className="btn pri comer" disabled={!puedeComer || p.saciedad >= SACIEDAD_MAX} onClick={onComer}>
         <Icono d={UI.cuenco} size={18} />Comer
-      </button>
+      </button>}
     </li>
   );
 }

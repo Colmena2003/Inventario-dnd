@@ -5,8 +5,9 @@ import { hoja, type AtaqueArma } from '../domain/hoja';
 import {
   cargaMaxDe, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, objetosDe, pesoAlijoKg, pesoPersonajeKg, primerNombre, totalEnPo,
 } from '../domain/reglas';
-import { nombreDe, ORDENES } from '../domain/reglas';
+import { nombreDe, ordenesDe } from '../domain/reglas';
 import type { Personaje, TipoRanura } from '../domain/tipos';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
 import { BotonBolsaMonedas } from './BolsaMonedas';
@@ -131,6 +132,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
   // Lo de dentro de las bolsas va en la ventana de cada bolsa
   const inventario = inventarioDe(estado, { tipo: 'personaje', id: p.id });
   const h = hoja(estado, p);
+  const conPeso = usa(estado, 'peso');
   const peso = h.carga, max = h.cargaMax, tramo = h.tramo;
   const eq = (r: TipoRanura, i = 0) => equipadoEn(estado, p.id, r, i);
   const armaCaC = eq('cuerpoACuerpo', 0), armaDist = eq('distancia', 0);
@@ -161,7 +163,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
     { texto: 'Habilidades', icono: UI.estrella, onClick: () => chat.abrir('habilidades', p.id) },
     ...(paraIA.puede({ personajeId: p.id }) ? [{ texto: 'Exportar en texto (IA)', icono: UI.biblioteca, onClick: () => paraIA.abrir({ personajeId: p.id }) }] : []),
     { titulo: 'Ordenar inventario por' },
-    ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) })),
+    ...ordenesDe(estado).map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) })),
   ];
 
   return (
@@ -174,7 +176,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
           <div className={`insignia ${v.ok ? 'ok' : 'mal'}`}>
             <Icono d={v.ok ? UI.check : UI.cruz} />
             {v.ok
-              ? `${sobre ? `Soltar en ${primerNombre(p.nombre)}` : 'Puede recibirlo'} · ${fmt1(v.pesoNuevo ?? peso)} / ${max} kg`
+              ? `${sobre ? `Soltar en ${primerNombre(p.nombre)}` : 'Puede recibirlo'}${conPeso ? ` · ${fmt1(v.pesoNuevo ?? peso)} / ${max} kg` : ''}`
               : v.motivo}
           </div>
         </>
@@ -246,21 +248,23 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
 
       <footer className="pie-col">
         <VidaColumna p={p} actual={h.pvActual} max={h.pvMax.total} />
-        <div className="pie-carga" title={`${fmtKg(peso)} / ${max} kg`}>
-          <Icono d={UI.peso} />
-          <div>
-            <div className="barra-carga" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Number(peso.toFixed(1))} aria-label="Carga">
-              <div style={{ height: 8, width: `${Math.min(100, (peso / max) * 100).toFixed(1)}%`, background: `linear-gradient(90deg, ${tramo.color}99, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}66` }} />
-              <span className="tic" style={{ left: '33.3%' }} />
-              <span className="tic" style={{ left: '66.6%' }} />
+        {conPeso && (
+          <div className="pie-carga" title={`${fmtKg(peso)} / ${max} kg`}>
+            <Icono d={UI.peso} />
+            <div>
+              <div className="barra-carga" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Number(peso.toFixed(1))} aria-label="Carga">
+                <div style={{ height: 8, width: `${Math.min(100, (peso / max) * 100).toFixed(1)}%`, background: `linear-gradient(90deg, ${tramo.color}99, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}66` }} />
+                <span className="tic" style={{ left: '33.3%' }} />
+                <span className="tic" style={{ left: '66.6%' }} />
+              </div>
+              <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
+                <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
+                <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
+              </div>
             </div>
-            <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
-              <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
-              <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
-            </div>
+            <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
           </div>
-          <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
-        </div>
+        )}
       </footer>
     </article>
   );
@@ -277,6 +281,7 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
   const todos = inventarioDe(estado, { tipo: 'alijo' });
   const total = objetosDe(estado, { tipo: 'alijo' }).length;
 
+  const conPeso = usa(estado, 'peso');
   const pesos = estado.personajes.map((p) => ({ p, peso: pesoPersonajeKg(estado, p) }));
   const pesoGrupo = pesos.reduce((s, x) => s + x.peso, 0);
   const maxGrupo = estado.personajes.reduce((s, p) => s + cargaMaxDe(estado, p), 0);
@@ -290,7 +295,7 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
       {desdeOtro && (
         <>
           <div className={`marco-drop ok ${sobre ? 'fuerte' : ''}`} />
-          <div className="insignia ok"><Icono d={UI.check} />{sobre ? 'Soltar en el alijo' : 'Al alijo · no cuenta para la carga'}</div>
+          <div className="insignia ok"><Icono d={UI.check} />{sobre ? 'Soltar en el alijo' : conPeso ? 'Al alijo · no cuenta para la carga' : 'Al alijo'}</div>
         </>
       )}
       <header>
@@ -316,19 +321,19 @@ function Alijo({ busqueda, ancho, porFila }: { busqueda: string; ancho: number; 
       />
       {/* Un dato por fila: qué es a la izquierda y cuánto a la derecha. El dado no va aquí: va en la esquina de la
           pantalla, como en las demás pestañas, y la barra del reparto le deja su hueco (app.css). */}
-      <footer>
+      <footer className={conPeso ? undefined : 'sin-peso'}>
         <dl className="alijo-pie-datos">
           <div><dt>En el alijo</dt><dd><b>{total}</b> {total === 1 ? 'objeto' : 'objetos'}</dd></div>
           {total > todos.length && <div><dt>Dentro de bolsas</dt><dd><b>{total - todos.length}</b> {total - todos.length === 1 ? 'objeto' : 'objetos'}</dd></div>}
-          <div><dt>Peso del alijo</dt><dd><b>{fmtKg(pesoAlijoKg(estado))}</b> kg</dd></div>
-          <div className="carga"><dt>Carga grupal</dt><dd><b>{fmtKg(pesoGrupo)}</b> / {maxGrupo} kg</dd></div>
+          {conPeso && <div><dt>Peso del alijo</dt><dd><b>{fmtKg(pesoAlijoKg(estado))}</b> kg</dd></div>}
+          {conPeso && <div className="carga"><dt>Carga grupal</dt><dd><b>{fmtKg(pesoGrupo)}</b> / {maxGrupo} kg</dd></div>}
         </dl>
-        <div className="reparto" aria-label="Carga de cada personaje">
+        {conPeso && <div className="reparto" aria-label="Carga de cada personaje">
           {pesos.map(({ p, peso }) => (
             <div key={p.id} title={`${p.nombre}: ${fmtKg(peso)} kg`} style={{ width: `${(peso / maxGrupo) * 100}%`, background: p.color }} />
           ))}
           <div style={{ flex: 1, background: 'var(--t-1a1611)', border: '1px solid var(--t-3a2f1d)' }} />
-        </div>
+        </div>}
       </footer>
     </aside>
   );

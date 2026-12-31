@@ -35,3 +35,14 @@ se toma cómo se juega y se ve, nunca sus reglas, ni como reglas de mesa opciona
 
 **Una sola fuente de instrucciones (2026-12-22).** `AGENTS.md` sustituye al README como lista de reglas, al traspaso y a las dos hojas
 de ruta por ordenador, que pasan a `docs/archivo/`.
+
+**Tras la auditoría jugable (2026-12-26).** Decidido por la dueña con ejemplos de partida (`docs/auditoria/2026-12-26/`):
+- Quitar una criatura del mapa en combate la saca también de la cinta de iniciativa.
+- Moverse y atacar fuera del propio turno sigue libre y sin aviso (para corregir y para lo preparado).
+- Al encender la visión de una escena, el Máster elige antes la luz ambiente: no se explora nada con «Luz del día» de paso.
+- Una luz de mano (antorcha) se puede llevar con un arma a dos manos; mientras se lleva, esa arma no ataca.
+- Crear objetos o monedas de la nada («Recuperar» de la Biblioteca, el «+» de las bolsas) es solo del Máster. Cambiar la
+  saciedad de otra en la Despensa sigue libre. Las raciones son comida y dan 4 puntos de saciedad (la comida de un día).
+- El registro de partida empieza cerrado al cargar y Escape lo cierra. «Homebrew» se queda así.
+- No se protege en el servidor que un jugador tramposo escriba otros campos de una ficha ajena con acciones como
+  «monedas»: «somos amigos».

@@ -3,9 +3,10 @@
 // con su aviso.
 
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import type { DibujoVision, LienzoTablero, MarcaAlinear, OyentesLienzo } from '../../tablero/Lienzo';
+import type { DibujoVision, LienzoTablero, MarcaAlinear, OyentesLienzo, PiezaLienzo } from '../../tablero/Lienzo';
 import type { Niebla } from '../../domain/niebla';
 import type { FiguraMesa } from '../../domain/figuras';
+import type { FormaPieza } from '../../domain/piezas';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
 
@@ -31,6 +32,8 @@ export interface ControlTablero {
   arrastrar: (e: PointerEvent, mano?: boolean) => boolean;
   /** Volver a pedir la imagen del mapa que no cargó. */
   reintentarMapa: () => void;
+  /** Un objeto del suelo mientras se arrastra, se estira o se gira, sin guardarlo todavía (PiezasMesa.tsx). */
+  formaPieza: (id: string, f: FormaPieza) => void;
 }
 
 interface Props {
@@ -57,11 +60,15 @@ interface Props {
   vision?: DibujoVision | null;
   /** Las figuras de color de la escena (B7, figuras.ts). */
   figuras?: readonly FiguraMesa[];
+  /** Los objetos del mapa que van en el suelo (domain/piezas.ts); los de encima de las fichas van en `capa`. */
+  piezas?: readonly PiezaLienzo[];
 }
+
+const SIN_PIEZAS: readonly PiezaLienzo[] = [];
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
 
-export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, onSinMapa, capa, niebla, nieblaOpaca = false, vision = null, figuras }: Props) {
+export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, onSinMapa, capa, niebla, nieblaOpaca = false, vision = null, figuras, piezas = SIN_PIEZAS }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const capaRef = useRef<HTMLDivElement>(null);
   const [lienzo, setLienzo] = useState<LienzoTablero | null>(null);
@@ -107,6 +114,7 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
   useEffect(() => { lienzo?.ponerNiebla(niebla, nieblaOpaca); }, [lienzo, niebla, nieblaOpaca]);
   useEffect(() => { lienzo?.ponerVision(vision); }, [lienzo, vision]);
   useEffect(() => { lienzo?.ponerFiguras(figuras); }, [lienzo, figuras]);
+  useEffect(() => { lienzo?.ponerPiezas(piezas); }, [lienzo, piezas]);
   useEffect(() => { lienzo?.ponerOpciones({ resolucion: resolucion(escala) }); }, [lienzo, escala]);
   useEffect(() => { lienzo?.ponerOyentes(oyentes ?? {}); }, [lienzo, oyentes]);
 
@@ -126,6 +134,7 @@ export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, cont
         return r ? lienzo.aMundoCliente(r.left + r.width / 2, r.top + r.height / 2) : { x: 0, y: 0 };
       },
       arrastrar: (e, mano) => lienzo.arrastrarDesde(e, mano),
+      formaPieza: (id, f) => lienzo.formaPieza(id, f),
       reintentarMapa: () => void lienzo.reintentarMapa().then(() => sinMapa.current?.(lienzo.mapaFallido)),
     } : null;
     return () => { control.current = null; };

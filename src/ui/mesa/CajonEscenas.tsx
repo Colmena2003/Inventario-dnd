@@ -6,6 +6,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { escenaDe, escenaDelGrupo, escenasDe, leerPlegadas, mapaDe, nombreCopia, porCarpetas, type Escena } from '../../domain/escenas';
+import { momentosDe } from '../../domain/momentos';
 import { esRecurso, textoMedidas } from '../../domain/recursos';
 import type { Documento } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -27,9 +28,11 @@ interface Props {
   ajustando: string | null;
   /** El engranaje de una escena: la abre y abre su «Cuadrícula de la escena». */
   onAjustes: (id: string) => void;
+  /** «Añadir un momento» (momentos.ts): la abre y pregunta cuál. */
+  onMomento: (id: string) => void;
 }
 
-export function CajonEscenas({ viendo, onVer, ajustando, onAjustes }: Props) {
+export function CajonEscenas({ viendo, onVer, ajustando, onAjustes, onMomento }: Props) {
   const { estado, hacerMesa, sync } = useCofre();
   const escenas = escenasDe(estado);
   const [dialogo, setDialogo] = useState<{ escena?: Escena; carpeta?: string } | null>(null);
@@ -123,6 +126,7 @@ export function CajonEscenas({ viendo, onVer, ajustando, onAjustes }: Props) {
                 ajustando={ajustando === x.id} onAjustes={() => onAjustes(x.id)}
                 onVer={() => onVer(x.id)} onMenu={() => setMenu((m) => (m === x.id ? null : x.id))} onCerrarMenu={() => setMenu(null)}
                 onEditar={() => { setMenu(null); setDialogo({ escena: x }); }} onBorrar={() => { setMenu(null); setBorrar(x); }}
+                onMomento={() => { setMenu(null); onMomento(x.id); }}
                 onArrastrar={() => setArrastrada(x.id)} onSoltar={soltarEn({ carpeta: g.carpeta, antesDe: x.id })} />
             ))}
             </>}
@@ -154,14 +158,15 @@ export function CajonEscenas({ viendo, onVer, ajustando, onAjustes }: Props) {
 interface PropsFila {
   x: Escena; grupo: boolean; abierta: boolean; menu: boolean; ajustando: boolean; onAjustes: () => void;
   onVer: () => void; onMenu: () => void; onCerrarMenu: () => void; onEditar: () => void; onBorrar: () => void;
-  onArrastrar: () => void; onSoltar: (e: DragEvent) => void;
+  onArrastrar: () => void; onSoltar: (e: DragEvent) => void; onMomento: () => void;
 }
 
-function FilaEscena({ x, grupo, abierta, menu, ajustando, onAjustes, onVer, onMenu, onCerrarMenu, onEditar, onBorrar, onArrastrar, onSoltar }: PropsFila) {
+function FilaEscena({ x, grupo, abierta, menu, ajustando, onAjustes, onVer, onMenu, onCerrarMenu, onEditar, onBorrar, onArrastrar, onSoltar, onMomento }: PropsFila) {
   const { estado, hacerMesa } = useCofre();
   const mapa = mapaDe(estado, x);
   const aqui = estado.personajes.filter((p) => escenaDe(estado, p.id)?.id === x.id);
   const medidas = mapa?.recurso ? textoMedidas(mapa.recurso) : null;
+  const momentos = momentosDe(estado, x.id).length;
   // El menú va en una capa encima de todo (la lista se desplaza y lo recortaría), junto al botón ⋯
   const { escala } = useLienzo();
   const boton = useRef<HTMLButtonElement>(null);
@@ -186,6 +191,7 @@ function FilaEscena({ x, grupo, abierta, menu, ajustando, onAjustes, onVer, onMe
             {x.principal && <span className="esc-sello principal" title="Adonde vuelven los jugadores que no están en otra escena. No se puede borrar.">Principal</span>}
             {grupo ? <span className="esc-sello grupo">Aquí está el grupo</span>
               : x.visible ? <>{x.principal ? '' : 'A la vista'}{medidas ? `${x.principal ? '' : ' · '}${medidas}` : ''}</> : <span className="esc-sello prep">Preparada</span>}
+            {momentos > 0 && <span className="esc-sello prep">{momentos} momentos</span>}
           </span>
           {aqui.length > 0 && (
             <span className="esc-caras" aria-label={`Aquí: ${aqui.map((p) => p.nombre).join(', ')}`}>
@@ -199,14 +205,14 @@ function FilaEscena({ x, grupo, abierta, menu, ajustando, onAjustes, onVer, onMe
         <Icono d={UI.engranaje} size={14} />
       </button>
       <button ref={boton} type="button" className="esc-mas" aria-label={`Opciones de ${x.nombre}`} aria-expanded={menu} onClick={abrirMenu}>⋯</button>
-      {menu && <MenuEscena x={x} grupo={grupo} pos={pos} onCerrar={onCerrarMenu} onEditar={onEditar} onBorrar={onBorrar}
+      {menu && <MenuEscena x={x} grupo={grupo} pos={pos} onMomento={onMomento} onCerrar={onCerrarMenu} onEditar={onEditar} onBorrar={onBorrar}
         onDuplicar={() => { onCerrarMenu(); hacerMesa({ tipo: 'duplicar-escena', escenaId: x.id, copiaId: crypto.randomUUID() }); }} />}
     </div>
   );
 }
 
-function MenuEscena({ x, grupo, pos, onCerrar, onEditar, onBorrar, onDuplicar }: {
-  x: Escena; grupo: boolean; pos: CSSProperties; onCerrar: () => void; onEditar: () => void; onBorrar: () => void; onDuplicar: () => void;
+function MenuEscena({ x, grupo, pos, onMomento, onCerrar, onEditar, onBorrar, onDuplicar }: {
+  x: Escena; grupo: boolean; pos: CSSProperties; onMomento: () => void; onCerrar: () => void; onEditar: () => void; onBorrar: () => void; onDuplicar: () => void;
 }) {
   const { estado, hacerMesa } = useCofre();
   const [llevar, setLlevar] = useState(false);
@@ -276,6 +282,7 @@ function MenuEscena({ x, grupo, pos, onCerrar, onEditar, onBorrar, onDuplicar }:
       )}
       <hr />
       <button type="button" role="menuitem" onClick={onEditar}>{x.principal ? 'Cambiar nombre o mapa…' : 'Cambiar nombre, carpeta o mapa…'}</button>
+      <button type="button" role="menuitem" title="El mismo sitio, cambiado: el puente entero y el puente caído" onClick={onMomento}>Añadir un momento…</button>
       <button type="button" role="menuitem" onClick={onDuplicar}>Duplicar</button>
       {!x.principal && (
         <button type="button" role="menuitem" onClick={hacer(() => hacerMesa({ tipo: 'editar-escena', escenaId: x.id, cambios: { visible: !x.visible } }))}>

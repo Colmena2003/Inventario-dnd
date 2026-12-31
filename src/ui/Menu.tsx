@@ -17,7 +17,13 @@ export function useCerrarFuera(ref: RefObject<HTMLElement>, abierto: boolean, on
   useEffect(() => {
     if (!abierto) return;
     const fuera = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node) && !excepto?.current?.contains(e.target as Node)) onCerrar(); };
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && onCerrar();
+    // Con Escape desde dentro, el foco vuelve al botón que lo abrió (si no, se quedaba en la nada)
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const dentro = !!ref.current?.contains(document.activeElement);
+      onCerrar();
+      if (dentro) excepto?.current?.focus();
+    };
     // Se espera un ciclo para que el mismo clic que lo abre no lo cierre
     const t = setTimeout(() => window.addEventListener('pointerdown', fuera));
     window.addEventListener('keydown', tecla);
@@ -25,9 +31,10 @@ export function useCerrarFuera(ref: RefObject<HTMLElement>, abierto: boolean, on
   }, [ref, abierto, onCerrar, excepto]);
 }
 
-function ListaMenu({ opciones, onCerrar, className = '', style }: { opciones: OpcionMenu[]; onCerrar: () => void; className?: string; style?: CSSProperties }) {
+/** `boton`: el que abre el menú; pulsarlo no cuenta como «fuera» y recibe el foco al cerrar con Escape. */
+function ListaMenu({ opciones, onCerrar, className = '', style, boton }: { opciones: OpcionMenu[]; onCerrar: () => void; className?: string; style?: CSSProperties; boton?: RefObject<HTMLElement> }) {
   const ref = useRef<HTMLDivElement>(null);
-  useCerrarFuera(ref, true, onCerrar);
+  useCerrarFuera(ref, true, onCerrar, boton);
   useEffect(() => { ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus(); }, []);
   // El flotante se coloca con una estimación de su alto y un ancho mínimo; con textos largos se salía por un borde. Ya
   // pintado, se mide y se corre lo justo para que quepa en la ventana (en px del lienzo, que está escalado)
@@ -64,12 +71,13 @@ export function BotonMenu({ etiqueta, opciones, children, className, lado = 'izq
 }) {
   const [abierto, setAbierto] = useState(false);
   const cerrar = useCallback(() => setAbierto(false), []);
+  const boton = useRef<HTMLButtonElement>(null);
   return (
     <span className="menu-ancla">
-      <button type="button" className={className} aria-label={etiqueta} title={etiqueta} aria-haspopup="menu" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
+      <button ref={boton} type="button" className={className} aria-label={etiqueta} title={etiqueta} aria-haspopup="menu" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
         {children}
       </button>
-      {abierto && <ListaMenu opciones={opciones} onCerrar={cerrar} className={lado === 'dcha' ? 'a-dcha' : ''} />}
+      {abierto && <ListaMenu opciones={opciones} onCerrar={cerrar} className={lado === 'dcha' ? 'a-dcha' : ''} boton={boton} />}
     </span>
   );
 }

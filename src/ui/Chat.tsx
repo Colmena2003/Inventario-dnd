@@ -590,7 +590,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   return (
     <article className={`tj tir ${crit ?? ''} ${l.local ? 'local' : ''}`}>
       <Cabecera
-        l={l} p={p} titulo={<>{titulo}{tipoVisto && <small>{tipoVisto}</small>}</>}
+        l={l} p={p} titulo={<>{titulo}{tipoVisto && <small>{tipoVisto}</small>}{t.por === 'dm' && <em className="tj-por">Tirada por el Máster</em>}</>}
         icono={l.icono ? <span className="tj-tir-ic"><img src={l.icono} alt="" /></span> : objeto ? <span className="tj-tir-ic obj" title={objeto.nombre}><ImagenObjeto o={objeto} /></span> : undefined}
         extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
       />

@@ -23,7 +23,7 @@ import { leerCompetencias } from './competenciasEquipo';
 import { herramientasDeClase, herramientasDeTrasfondo, herramientasElegidas, herramientasFijas, type HerramientasAElegir } from './herramientasOrigen';
 import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
 import { tashaAplica, type BonosTasha } from './tasha';
-import { cargaMaxDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS, ranuraDe } from './reglas';
+import { limiteCargaDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS, ranuraDe } from './reglas';
 import { claseDelCompendio } from './subclases';
 import { faltaEnTiradas, puntuacionesDeTiradas, type Asignacion, type Tirada4d6 } from './tiradasCaracteristicas';
 import { listaCon } from './texto';
@@ -745,7 +745,7 @@ export function crearPersonajeGuiado(e: Estado, b: Borrador, cat: Catalogo, op: 
     for (let i = 0; i < x.cantidad; i++) {
       // Lo que pasa de su carga máxima se queda en el alijo: el equipo inicial no puede impedir crear a alguien con poca Fuerza
       const actual = r.personajes.find((y) => y.id === op.id)!;
-      const cabe = pesoPersonajeKg(r, actual) + pesoEntradaKg(objeto) <= cargaMaxDe(r, actual) + 1e-9;
+      const cabe = pesoPersonajeKg(r, actual) + pesoEntradaKg(objeto) <= limiteCargaDe(r, actual) + 1e-9;
       r = anadirEntrada(r, op.id, objeto, { id: op.ids(), actor: op.actor, ...(cabe ? {} : { propietario: { tipo: 'alijo' } }) });
     }
   }

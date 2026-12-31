@@ -31,24 +31,32 @@ export function tapado(doc: Buscador = document, cajones = true): boolean {
   return !!doc.querySelector(cajones ? ENCIMA : VENTANA);
 }
 
+/** La hoja de un personaje sobre el tablero (HojasMesa.tsx): deja el mapa a la vista, pero con el foco dentro las teclas son suyas. */
+export const HOJA = '.hm-ventana';
+/** ¿La pulsación sale de una hoja? Supr, Intro o las flechas ahí no tocan las fichas elegidas ni el turno. */
+export function enHoja(t: EventTarget | null): boolean {
+  const c = t as ConClosest | null;
+  return !!c && typeof c.closest === 'function' && !!c.closest(HOJA);
+}
+
 /**
  * ¿Un atajo de la Mesa tiene que callarse? Sí si otro ya la ha usado, si va con Ctrl/Alt/Cmd (salvo `conCtrl`), si se
- * escribe, si la tecla está mantenida (salvo `repetir`, para las flechas) o si hay una ventana o un cajón encima (con
+ * escribe, si el foco está en una hoja, si la tecla está mantenida (salvo `repetir`, para las flechas) o si hay una ventana o un cajón encima (con
  * `cajones: false`, solo una ventana).
  */
 export function callarAtajo(e: Pulsacion, op: { repetir?: boolean; cajones?: boolean; conCtrl?: boolean } = {}, doc: Buscador = document): boolean {
   if (e.defaultPrevented) return true;
   if (!op.conCtrl && (e.ctrlKey || e.metaKey || e.altKey)) return true;
   if (e.repeat && !op.repetir) return true;
-  if (escribiendo(e.target)) return true;
+  if (escribiendo(e.target) || enHoja(e.target)) return true;
   return tapado(doc, op.cajones ?? true);
 }
 
 /**
- * Donde el foco se queda tras un clic: las ventanas (guardan su foco) y las ventanitas sobre el mapa que escuchan sus
+ * Donde el foco se queda tras un clic: las ventanas y las hojas (guardan su foco) y las ventanitas sobre el mapa que escuchan sus
  * propias teclas (cuántas criaturas poner, la altura…: tras pulsar «+» se sigue tecleando la cifra).
  */
-export const GUARDA_FOCO = '[aria-modal="true"], .mf-flotante';
+export const GUARDA_FOCO = `[aria-modal="true"], .mf-flotante, ${HOJA}`;
 
 /** ¿Hay que soltar el foco del botón tras este clic? Solo con el ratón (`detail > 0`) y fuera de lo que guarda su foco. */
 export function soltarFocoTrasClic(e: { detail: number; target: EventTarget | null }, activo: unknown): Element | null {

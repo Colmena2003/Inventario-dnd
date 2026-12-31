@@ -17,6 +17,7 @@ const TITULOS: Record<keyof ReglasMesa, { titulo: string; pregunta: string }> = 
   empateIniciativa: { titulo: 'Empates de iniciativa', pregunta: 'Si dos sacan el mismo número, ¿quién va antes? (El reglamento lo deja al Máster)' },
   iniciativaJugadores: { titulo: 'Iniciativa de los jugadores', pregunta: '¿Hasta cuándo puede un jugador corregir o repetir su iniciativa?' },
   rehacerNiveles: { titulo: 'Rehacer niveles', pregunta: '¿Quién puede bajar de nivel a un personaje o cambiar lo que eligió?' },
+  tiradasMaster: { titulo: 'Tiradas del Máster por un personaje', pregunta: '¿Quién ve lo que tira el Máster desde la hoja de un personaje?' },
   monedasPesan: { titulo: 'Las monedas pesan', pregunta: '¿Cuentan las monedas de la bolsa para la carga?' },
 };
 
@@ -84,6 +85,17 @@ function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string })
     );
   }
   if (regla === 'vidaMonstruos') return <EjemploVida opcion={opcion} />;
+  if (regla === 'tiradasMaster') {
+    // La misma tirada, vista por el Máster y por un jugador
+    return (
+      <svg className="rm-anim" viewBox="0 0 150 100" aria-hidden="true">
+        <text className="rm-cuenta" x="40" y="34" textAnchor="middle">Máster</text>
+        <text className="rm-dado rm-c1" x="40" y="68" textAnchor="middle">17</text>
+        <text className="rm-cuenta" x="110" y="34" textAnchor="middle">Jugadores</text>
+        <text className="rm-dado rm-c1" x="110" y="68" textAnchor="middle">{opcion === 'visibles' ? '17' : '—'}</text>
+      </svg>
+    );
+  }
   if (regla === 'monedasPesan') return <EjemploPeso opcion={opcion} />;
   if (regla === 'defensasMonstruos') {
     const iconos = [iconoDefensa('resistencia', 'fuego'), iconoDefensa('inmunidad', 'veneno')];
@@ -149,13 +161,16 @@ function Ejemplo({ regla, opcion }: { regla: keyof ReglasMesa; opcion: string })
   );
 }
 
-export function ElegirReglasMesa({ valor, onCambio, conTablero = true }: {
+export function ElegirReglasMesa({ valor, onCambio, conTablero = true, conPeso = true }: {
   valor: ReglasMesa; onCambio: (r: ReglasMesa) => void;
   /** Sin el tablero, las del mapa no pintan nada: solo crítico y descansos. */
   conTablero?: boolean;
+  /** Sin «Peso y carga», que las monedas pesen no cambia nada. */
+  conPeso?: boolean;
 }) {
   const reglas = (Object.keys(OPCIONES_REGLAS_MESA) as (keyof ReglasMesa)[])
-    .filter((k) => conTablero || (k !== 'diagonales' && k !== 'plantillas'));
+    .filter((k) => conTablero || (k !== 'diagonales' && k !== 'plantillas' && k !== 'tiradasMaster'))
+    .filter((k) => conPeso || k !== 'monedasPesan');
   return (
     <div className="rm">
       {reglas.map((k) => {

@@ -1,19 +1,18 @@
 // La luz en la mano desde el token del tablero (encargo de la dueña, 2026-12-20): la antorcha, la lámpara, las
 // linternas y la vela se llevan en la mano libre (la segunda de «cuerpo a cuerpo»), y una vez puestas se encienden y se
 // apagan sin quitarlas. Lo que alumbra lo calcula vision.ts (`lucesDeActor`): equipada y sin `apagada`.
-//   · [5e] La antorcha va en una mano: con un arma a dos manos no cabe (reglas.ts, validarMovimiento); lo que hubiera en
-//     la segunda mano (un escudo, otra arma) vuelve a la mochila.
+//   · [5e] La antorcha va en una mano; lo que hubiera en la segunda mano (un escudo, otra arma) vuelve a la mochila. Con un
+//     arma a dos manos también cabe (D-4, la dueña, 2026-12-26): la lleva, pero no ataca con ella hasta soltar la luz
+//     (reglas.ts, `ocupaLaOtraMano`; hoja.ts, `bloqueo`).
 //   · [5e] Encenderla con el yesquero: una acción en 2014 y una acción adicional en 2024 (la edición del personaje).
 //     Apagarla no cuesta nada.
 
 import { edicionPj, type Edicion } from './ediciones';
-import { moverObjeto, objetosDe, primerNombre } from './reglas';
-import { norm } from './texto';
+import { esLuzDeMano, moverObjeto, objetosDe, primerNombre } from './reglas';
 import type { Estado, Objeto } from './tipos';
 
-/** Las luces que se llevan en la mano, por su nombre (en inglés, el del compendio, o en español). */
-const LUZ_DE_MANO = /\b(torch|antorcha|lamp|lampara|lantern|linterna|candle|vela)\b/;
-export const esLuzDeMano = (nombre: string) => LUZ_DE_MANO.test(norm(nombre));
+/** Las luces que se llevan en la mano: la regla está en reglas.ts (la usa también validarMovimiento). */
+export { esLuzDeMano };
 
 /** La segunda mano: donde va la luz. */
 export const MANO_LUZ = { ranura: 'cuerpoACuerpo', indice: 1 } as const;

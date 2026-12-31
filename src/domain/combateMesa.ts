@@ -20,20 +20,45 @@ import type { Estado, PuestoIniciativa } from './tipos';
 
 /**
  * De las fichas elegidas, los actores que pueden entrar en el combate (`nuevos`) y los que ya estaban (`yaEstan`), en
- * el orden en que se eligieron y sin repetir (un actor puede tener ficha en dos escenas).
+ * el orden en que se eligieron y sin repetir (un actor puede tener ficha en dos escenas). Las criaturas a 0 PV no entran
+ * (`caidas`); un personaje caído, sí: tira sus salvaciones de muerte en su turno.
  */
-export function actoresParaCombate(e: Estado, fichaIds: readonly string[]): { nuevos: string[]; yaEstan: string[] } {
+export function actoresParaCombate(e: Estado, fichaIds: readonly string[]): { nuevos: string[]; yaEstan: string[]; caidas: string[] } {
   const enOrden = new Set((e.encuentro?.orden ?? []).map((p) => p.id));
   const vistos = new Set<string>();
   const nuevos: string[] = [];
   const yaEstan: string[] = [];
+  const caidas: string[] = [];
   for (const id of fichaIds) {
     const f = fichasDe(e).find((x) => x.id === id);
-    if (!f || vistos.has(f.actorId) || !actorDe(e, f.actorId)) continue;
+    const a = f && !vistos.has(f.actorId) ? actorDe(e, f.actorId) : undefined;
+    if (!f || !a) continue;
     vistos.add(f.actorId);
-    (enOrden.has(f.actorId) ? yaEstan : nuevos).push(f.actorId);
+    (enOrden.has(f.actorId) ? yaEstan : a.tipo !== 'personaje' && a.pvActual <= 0 ? caidas : nuevos).push(f.actorId);
   }
-  return { nuevos, yaEstan };
+  return { nuevos, yaEstan, caidas };
+}
+
+// ── Quitar del mapa ──────────────────────────────────────────────
+
+/**
+ * Quitar del mapa saca del combate (D-2, decidido por la dueña el 2026-12-26): las criaturas (también los PNJ del
+ * Máster, que en el mapa son criaturas) del orden o a la espera de tirar que, quitadas esas fichas, ya no tienen ficha en
+ * ningún mapa. Una criatura con ficha en otra escena sigue en él. Los personajes no: el grupo cambia de escena y su ficha
+ * se va con él; quitarle la ficha no quiere decir que deje de pelear. Sin repetir, en el orden de las fichas.
+ */
+export function salenDelCombate(e: Estado, fichaIds: readonly string[]): string[] {
+  const enc = e.encuentro;
+  if (!enc) return [];
+  const enCombate = new Set([...enc.orden.map((p) => p.id), ...(enc.esperando ?? [])]);
+  const fuera = new Set(fichaIds);
+  const quedan = new Set(fichasDe(e).filter((f) => !fuera.has(f.id)).map((f) => f.actorId));
+  const r: string[] = [];
+  for (const f of fichasDe(e)) {
+    if (!fuera.has(f.id) || r.includes(f.actorId) || quedan.has(f.actorId)) continue;
+    if (enCombate.has(f.actorId) && instancia(e, f.actorId)) r.push(f.actorId);
+  }
+  return r;
 }
 
 /**

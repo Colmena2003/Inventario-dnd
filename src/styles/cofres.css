@@ -15,6 +15,12 @@
 @keyframes dc-tiembla { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.6deg) translateY(-1px); } 75% { transform: rotate(1.6deg); } }
 @keyframes dc-late { from { opacity: .55; } to { opacity: 1; } }
 
+/* La imagen del Máster en vez del dibujo: sin la de abierto, la luz del botín sobre la misma */
+.imagen-cofre { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.imagen-cofre > img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px #0008); transition: filter .5s ease; }
+.imagen-cofre.abierto > img { filter: brightness(1.12) drop-shadow(0 0 12px var(--luz)); }
+.imagen-cofre.tiembla > img { filter: drop-shadow(0 0 10px var(--luz)); }
+
 /* ── El taller del Máster ──────────────────────────────────── */
 .cofres .co-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; }
 .cof-lista { min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
@@ -24,6 +30,7 @@
 .co-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .co-item-txt b { font: 600 17px var(--f-titulo); color: var(--t-eedcb0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .co-item-txt span { font: 14px var(--f-datos); color: var(--t-8f846f); }
+.co-item-txt > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .co-sello { flex: none; padding: 1px 8px; border: 1px solid var(--t-5e4c2c); border-radius: 3px; font: 600 12px var(--f-datos); color: var(--t-9d917b); background: var(--t-0d0b09); white-space: nowrap; }
 .co-sello.listo { border-color: #4f7a4a; color: #a9d39e; }
 .co-sello.cerrado { border-color: #7a5f3a; color: #e0b878; }
@@ -120,7 +127,11 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 /* ── El aviso (las dos webs) ───────────────────────────────── */
 /* Con una tienda, una ventana o la hoja de un personaje abierta, el aviso taparía justo lo que se está mirando: espera a que se cierre */
 :is(body:has(.esc), body:has(.velo), body:has(.mesa-ficha)) :is(.co-avisos, .co-aviso-chip) { visibility: hidden; }
-.co-avisos { position: absolute; z-index: 60; top: 108px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; padding: 10px 40px 10px 12px;
+/* En el taller del Máster ya están en la lista, con su «Abrir para todos»: el aviso taparía el nombre del cofre */
+body:has(main.cofres) :is(.co-avisos, .co-aviso-chip) { display: none; }
+/* Un cajón de la Mesa abierto (criaturas, escenas, botín…): el aviso quedaría encima de sus botones */
+body:has(.mesa-tv-cajon) :is(.co-avisos, .co-aviso-chip) { visibility: hidden; }
+.co-avisos { position: absolute; z-index: 60; top: 108px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 140px); box-sizing: border-box; display: flex; gap: 10px; padding: 10px 40px 10px 12px;
   background: linear-gradient(180deg, #1a1510f2, #0d0b09f2); border: 1px solid var(--t-5e4c2c); border-radius: 6px; box-shadow: 0 12px 34px #000c, inset 0 0 0 2px var(--t-0b0907);
   animation: co-llega .35s ease-out; font-family: var(--f-datos); color: var(--texto); }
 .co-avisos-plegar { position: absolute; top: 6px; right: 6px; }
@@ -128,14 +139,47 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .co-avisa { display: flex; align-items: center; gap: 10px; padding-right: 8px; }
 .co-avisa + .co-avisa { padding-left: 12px; border-left: 1px solid var(--t-2b241b); }
 .co-avisa-txt { display: flex; flex-direction: column; gap: 3px; min-width: 150px; }
-.co-avisa-txt b { font: 600 17px var(--f-titulo); color: var(--t-eedcb0); }
+.co-avisa-txt b { font: 600 17px var(--f-titulo); color: var(--t-eedcb0); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 300px; }
 .co-avisa-txt > span { font-size: 14px; color: var(--t-8f846f); }
 .co-avisa-txt .co-avisa-llave { color: #e0b878; font-style: italic; }
-.co-abrir { align-self: flex-start; margin-top: 2px; }
+.co-abrir { align-self: flex-start; margin-top: 2px; white-space: nowrap; }
 .co-avisos-mas { align-self: center; font-size: 14px; color: var(--t-8f846f); }
 .co-aviso-chip { position: absolute; z-index: 60; top: 108px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
   background: var(--t-0d0b09); border: 1px solid var(--t-5e4c2c); border-radius: var(--corte); corner-shape: bevel; color: var(--oro-claro); cursor: pointer; font: 600 15px var(--f-datos); }
+/* En el móvil, a la derecha de la tira de herramientas y uno debajo de otro: ni la tapa ni se sale */
+body:has(.mesa-tv.estrecha) .co-avisos { left: 64px; right: 8px; width: auto; max-width: none; transform: none; animation: none; flex-direction: column; }
+body:has(.mesa-tv.estrecha) .co-avisa + .co-avisa { padding: 10px 0 0; border: 0; border-top: 1px solid var(--t-2b241b); }
+body:has(.mesa-tv.estrecha) .co-avisa-txt { min-width: 0; }
+body:has(.mesa-tv.estrecha) .co-avisa .co-abrir { height: auto; min-height: 36px; padding-inline: 12px; white-space: normal; }
 @keyframes co-llega { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ── Categorías, probabilidad de cada línea e imágenes propias ── */
+.co-vistas { display: flex; gap: 4px; }
+.co-vistas button { height: 40px; padding: 0 20px; border: 1px solid var(--t-2b241b); border-radius: var(--corte); corner-shape: bevel; background: var(--t-0d0b09); color: var(--t-9d917b); font: 600 15px var(--f-titulo); cursor: pointer; }
+.co-vistas button.on { border-color: var(--oro-claro); color: var(--oro-claro); }
+.co-grupo { display: contents; }
+.co-item-txt .cof-barra { width: 100%; height: 8px; }
+.co-tier { max-width: 92px; }
+.co-tier > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-tier-nueva { justify-content: flex-end; min-width: 62px; border-style: dashed; color: var(--t-a88a4c); }
+.co-tier-nueva svg { margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.co-cab:has(> .co-imagenes) { align-items: flex-start; }
+.co-cab > .co-imagenes { flex: none; width: 240px; display: grid; grid-template-columns: repeat(2, 104px); gap: 6px 16px; }
+.co-imagenes > div { display: flex; flex-direction: column; gap: 4px; }
+.co-imagenes .co-ayuda { grid-column: 1 / -1; font-size: 13px; }
+.co-l-todo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 14px; }
+.co-l-todo > :first-child { flex: 1 1 420px; min-width: 0; }
+.co-l-prob { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; color: var(--t-8f846f); }
+.co-num { width: 56px; height: 30px; padding: 0 6px; text-align: center; font-size: 15px; }
+.co-suma { flex-basis: 100%; font: italic 14px var(--f-datos); color: #e0b878; }
+.co-seccion > .co-pesos { padding-left: 0; }
+.co-seccion > .cof-barra { width: 100%; height: 14px; }
+.co-tipos-obj { display: flex; flex-wrap: wrap; gap: 6px; }
+.co-tipo-obj { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border: 1px solid var(--t-2b241b); border-radius: var(--corte); corner-shape: bevel; background: var(--t-0d0b09); color: var(--texto); font: 15px var(--f-datos); cursor: pointer; }
+.co-tipo-obj:hover { border-color: var(--oro-claro); }
+.co-tipo-obj small { color: var(--t-8f846f); }
+.co-de-cat { margin: 0; padding: 8px 12px; border-left: 2px solid var(--t-a88a4c); background: var(--t-0d0b09); font: 15px var(--f-datos); color: var(--texto-2); }
+.co-de-cat .enlace { margin-left: 10px; }
 
 /* ── La apertura ───────────────────────────────────────────── */
 .ap-velo { z-index: 400; background: radial-gradient(ellipse at 50% 45%, #0b0907ec, #000000f8 75%); }
@@ -147,7 +191,7 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .ap-escena { position: relative; display: flex; align-items: center; justify-content: center; height: 300px; margin-top: 40px; transition: height .5s ease, margin .5s ease; }
 .ap-escena.arriba { height: 150px; margin-top: 0; }
 .ap-escena .dibujo-cofre { position: relative; }
-.ap-haz { position: absolute; inset: -140px -260px -40px; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+.ap-haz { position: absolute; inset: -140px -260px; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
 .fase-brillo .ap-haz { opacity: .7; }
 .fase-tapa .ap-haz, .fase-cartas .ap-haz, .fase-resumen .ap-haz { opacity: 1; }
 .ap-espera { margin: 0; font: italic 20px var(--f-datos); color: var(--texto-2); }
@@ -207,7 +251,7 @@ textarea.co-campo { height: auto; padding: 8px 10px; resize: vertical; width: 10
 .co-stats { font-size: 15px; color: var(--texto-2); }
 .co-stats b { font-family: var(--f-texto); color: var(--oro-claro); }
 .co-preajustes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.co-preajustes .btn { padding: 2px 10px; font-size: 13px; }
+.co-preajustes .btn { height: 30px; padding: 2px 10px; font-size: 13px; }
 .co-avisa-intento { font-size: 13px; color: var(--t-8f846f); }
 
 /* La apertura: el tier que sube, el fallo al forzar, el reparto y el sonido */

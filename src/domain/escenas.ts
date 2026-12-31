@@ -61,6 +61,12 @@ export interface Escena {
   sombra?: ZonaDificil[];
   /** No es una escena: es un encuentro preparado del Máster, que comparte su tabla (encuentrosPreparados.ts). */
   encuentro?: import('./encuentrosPreparados').DatosEncuentro;
+  /** El momento que está puesto (momentos.ts), si la escena tiene varios. */
+  momento?: string;
+  /** No es una escena: es un momento de esa otra, guardado mientras no está puesto (momentos.ts). */
+  momentoDe?: string;
+  /** Un momento que la party ya ha visto: su mapa deja de ser secreto. */
+  estrenado?: true;
   creada: number;
   actualizada: number;
 }
@@ -168,13 +174,15 @@ export const NOMBRE_ESCENA_MAX = 80;
 export const CARPETA_MAX = 40;
 
 const SIN_ESCENAS: Escena[] = [];
+/** Las filas que comparten tabla con las escenas y no lo son. */
+const aparte = (x: Escena) => !!x.encuentro || !!x.momentoDe;
 const SOLO_ESCENAS = new WeakMap<Escena[], Escena[]>();
-/** Las escenas, sin los encuentros preparados que van en su misma lista. La misma lista mientras no cambie. */
+/** Las escenas, sin los encuentros preparados ni los momentos guardados, que van en su misma lista. La misma lista mientras no cambie. */
 export function escenasDe(e: Estado): Escena[] {
   const todas = e.escenas ?? SIN_ESCENAS;
-  if (!todas.some((x) => x.encuentro)) return todas;
+  if (!todas.some(aparte)) return todas;
   let r = SOLO_ESCENAS.get(todas);
-  if (!r) SOLO_ESCENAS.set(todas, r = todas.filter((x) => !x.encuentro));
+  if (!r) SOLO_ESCENAS.set(todas, r = todas.filter((x) => !aparte(x)));
   return r;
 }
 export const escena = (e: Estado, id: string | null | undefined): Escena | undefined => (id ? escenasDe(e).find((x) => x.id === id) : undefined);
@@ -281,6 +289,13 @@ export function conCambios(x: Escena, c: CambiosEscena, ahora: number): Escena {
     actualizada: ahora,
   };
 }
+
+/**
+ * Encender la visión de una escena ya con su luz (D-1, decidido por la dueña el 2026-12-26): el Máster elige antes la luz
+ * y todo va en una sola acción. Encenderla primero a pleno día y bajar la luz después dejaba a las jugadoras, en ese
+ * segundo, explorando el mapa entero.
+ */
+export const encenderVision = (ambiente: Ambiente): CambiosEscena => ({ vision: { ambiente } });
 
 /** Sin campos vacíos: la luz «de día» es la de siempre y no se guarda. Encendida sin nada más, `{}`. */
 function limpiarVision(v: CambiosVision): AjustesVision {

@@ -3,10 +3,12 @@
 
 import { dadosGolpeDe } from '../domain/descanso';
 import type { Personaje } from '../domain/tipos';
+import { soloMirar } from '../domain/roles';
 import { useCofre } from '../store/cofre';
 
 export function DadosGolpe({ p, avisar }: { p: Personaje; avisar: (texto: string, error?: boolean) => void }) {
-  const { gastarDadoGolpe } = useCofre();
+  const { rol, gastarDadoGolpe } = useCofre();
+  const mira = soloMirar(rol);
   const grupos = dadosGolpeDe(p);
   if (!grupos.length) return null;
   return (
@@ -22,7 +24,7 @@ export function DadosGolpe({ p, avisar }: { p: Personaje; avisar: (texto: string
                 const lleno = i < quedan;
                 return (
                   <button
-                    key={i} type="button" className={`fx-rombo ${lleno ? 'lleno' : ''}`}
+                    key={i} type="button" disabled={mira} className={`fx-rombo ${lleno ? 'lleno' : ''}`}
                     aria-label={lleno ? `Gastar un d${g.caras}` : `Recuperar un d${g.caras}`}
                     title={lleno ? 'Gastar dado de golpe' : 'Recuperar dado'}
                     onClick={() => { const m = gastarDadoGolpe(p.id, g.caras, lleno ? 1 : -1); if (m) avisar(m, true); }}

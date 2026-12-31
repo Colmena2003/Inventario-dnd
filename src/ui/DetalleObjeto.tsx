@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { objetosDeFicha } from '../domain/biblioteca';
 import { nombreReservado, puedeVerOculto } from '../domain/contenedores';
 import { CLASE_RAREZA, nombreDe, pesoContenidoCargaKg, personajeDelJugador, primerNombre } from '../domain/reglas';
+import { motivoCrearDeLaNada } from '../domain/roles';
 import { usable } from '../domain/uso';
 import type { FichaObjeto, HabilidadObjeto, Objeto, Propietario } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -170,7 +171,9 @@ function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
 }
 
 function Recuperar({ ficha, onAviso, onHecho }: { ficha: FichaObjeto; onAviso: (t: string, e?: boolean) => void; onHecho: () => void }) {
-  const { estado, recuperarFicha, olvidarFicha } = useCofre();
+  const { estado, rol, recuperarFicha, olvidarFicha } = useCofre();
+  // D1: sacar de la biblioteca otra copia gratis solo lo ofrece al Máster; la jugadora ve quién lo tiene y puede quitarla
+  const crea = !motivoCrearDeLaNada(rol);
   const [para, setPara] = useState<Propietario>({ tipo: 'alijo' });
   const [n, setN] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -199,7 +202,7 @@ function Recuperar({ ficha, onAviso, onHecho }: { ficha: FichaObjeto; onAviso: (
           ? <>Ahora lo tiene: {tienen.map((o, i) => <span key={o.id}>{i > 0 && ', '}<b>{nombreDe(estado, o.propietario)}</b>{o.cantidad > 1 ? ` ×${o.cantidad}` : ''}</span>)}</>
           : <>Nadie lo tiene ahora{ficha.ultimoDueno ? <> · lo tuvo por última vez <b>{ficha.ultimoDueno}</b></> : null}</>}
       </p>
-      <div className="vo-rec-fila">
+      {crea && <div className="vo-rec-fila">
         <span className="k">Recuperar para</span>
         <div className="chips">
           {opciones.map((o) => (
@@ -208,18 +211,18 @@ function Recuperar({ ficha, onAviso, onHecho }: { ficha: FichaObjeto; onAviso: (
             </button>
           ))}
         </div>
-      </div>
+      </div>}
       <div className="vo-rec-fila">
-        <span className="k">Cantidad</span>
+        {crea && <><span className="k">Cantidad</span>
         <div className="vo-cant">
           <button type="button" className="mini" aria-label="Uno menos" disabled={n <= 1} onClick={() => setN((x) => x - 1)}><Icono d={UI.menos} /></button>
           <output aria-live="polite">{n}</output>
           <button type="button" className="mini" aria-label="Uno más" disabled={n >= 99} onClick={() => setN((x) => x + 1)}><Icono d={UI.mas} /></button>
-        </div>
+        </div></>}
         {error && <span className="ed-error" role="alert">{error}</span>}
         <span style={{ flex: 1 }} />
         {!tienen.length && <button type="button" className="btn peligro-sec" onClick={olvidar}>Quitar de la biblioteca</button>}
-        <button type="button" className="btn pri" onClick={recuperar}>Recuperar</button>
+        {crea && <button type="button" className="btn pri" onClick={recuperar}>Recuperar</button>}
       </div>
     </footer>
   );

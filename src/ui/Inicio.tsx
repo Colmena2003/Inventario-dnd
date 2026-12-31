@@ -321,7 +321,7 @@ function Previa({ c, abriendo, onEntrar, onBorrar, onOlvidar }: { c: ResumenCamp
               <li key={pj.id}>
                 <Mini p={pj} grande />
                 <span className="camp-pj-txt">
-                  <b>{pj.nombre}</b>
+                  <b title={pj.nombre}>{pj.nombre}</b>
                   <small>{pj.raza} · {pj.clases.map((x) => `${x.clase} ${x.nivel}`).join(' / ')}</small>
                 </span>
                 <span className="camp-pj-nivel" title="Nivel">{nivelTotal(pj as Personaje)}</span>
@@ -391,7 +391,7 @@ function DialogoNuevaCampana({ onCerrar }: { onCerrar: () => void }) {
           <SelectorHerramientas valor={herramientas} onCambio={setHerramientas} />
         ) : <>
           <p className="camp-ayuda">Lo que depende del gusto del Máster. Si no tocas nada, se juega con lo de por defecto; se cambia cuando quieras en Ajustes › Reglas de la partida.</p>
-          <ElegirReglasMesa valor={reglasMesa} onCambio={setReglasMesa} conTablero={herramientas.tablero !== false} />
+          <ElegirReglasMesa valor={reglasMesa} onCambio={setReglasMesa} conTablero={herramientas.tablero !== false} conPeso={herramientas.peso !== false} />
         </>}
         {error && <span className="ed-error" role="alert">{error}</span>}
         <div className="acciones">

@@ -315,6 +315,8 @@ button.bm-ic.comun { color: inherit; }
 .bm-clase img { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 1px 1px #000); }
 .bm-clase svg { filter: drop-shadow(0 1px 1px #000); }
 .bm-clase:hover, .bm-clase:focus-visible { box-shadow: 0 0 0 1.5px #f0d38a, 0 0 0 3px #0b0907, 0 0 10px rgb(240 211 138 / .5); }
+/* Los PV temporales, encima de la cifra: a su lado los tapaba el medallón */
+.bm-quien .token-cifra small { position: absolute; left: 50%; bottom: 100%; margin: 0; transform: translateX(-50%); line-height: 1; }
 .mesa-tv.compacta .bm-clase { right: auto; left: 59px; bottom: -2px; width: 26px; height: 26px; }
 .mesa-tv.compacta .bm-clase img { width: 22px; height: 22px; }
 .mesa-tv.compacta .bm-clase svg { width: 16px; height: 16px; }
@@ -323,3 +325,7 @@ button.bm-ic.comun { color: inherit; }
 @keyframes bm-listo { from { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #f6e2a8, 0 0 0 5px #3a2f1d, 0 0 10px rgba(240, 211, 138, .4); } to { box-shadow: 0 0 0 2px #0b0907, 0 0 0 4px #fff3cf, 0 0 0 5px #3a2f1d, 0 0 38px 8px rgba(240, 211, 138, .85); } }
 @media (prefers-reduced-motion: reduce) { .bm-pasar.listo { animation: none; } }
 .bm-ic img.bm-forma { border-radius: 50%; }
+/* El retrato de un personaje abre su hoja: un botón transparente encima del token */
+.bm-abrir { position: absolute; left: 0; right: 0; bottom: 0; top: -30px; z-index: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.bm-abrir:hover { box-shadow: 0 0 18px rgb(from var(--t-e2c27a) r g b / .45); }
+.mesa-tv.compacta .bm-abrir { top: 0; }

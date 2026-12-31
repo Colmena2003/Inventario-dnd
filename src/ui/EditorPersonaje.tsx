@@ -16,6 +16,7 @@ import { hoja } from '../domain/hoja';
 import { cambiarConstitucion, personajeVacio, pvActualAlGuardar, pvFijos } from '../domain/personajes';
 import { capital, conSigno, modificador, nivelTotal, nuevoId } from '../domain/reglas';
 import type { Caracteristica, Habilidad, Personaje, Tamano } from '../domain/tipos';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { RetratoPj } from './creador/RetratoPj';
 import { useEscape } from './Dialogos';
@@ -461,7 +462,7 @@ function Resumen({ p }: { p: Personaje }) {
     ['Competencia', conSigno(h.competencia.total)],
     ['Percepción pasiva', String(h.pasivas.percepcion.total)],
     ['CD de conjuros', h.conjuros ? String(h.conjuros.cd.total) : '—'],
-    ['Carga máxima', `${h.cargaMax} kg`],
+    ...(usa(estado, 'peso') ? [['Carga máxima', `${h.cargaMax} kg`] as [string, string]] : []),
   ];
   return (
     <aside className="ed-previa" aria-label="Hoja resultante">

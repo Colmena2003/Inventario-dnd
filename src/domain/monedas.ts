@@ -1,6 +1,6 @@
 // Monedas (HANDOFF §6): valores [5e], reparto de botín, cambio y movimientos de monedas.
 
-import { cargaMaxDe, fmtKg, HISTORIAL_MAX, nuevoId, pesoPersonajeKg } from './reglas';
+import { limiteCargaDe, fmtKg, HISTORIAL_MAX, nuevoId, pesoPersonajeKg } from './reglas';
 import type { Estado, Monedas } from './tipos';
 
 export type ClaveMoneda = keyof Monedas;
@@ -26,6 +26,12 @@ export const escalar = (a: Monedas, k: number): Monedas =>
 export const valorPc = (m: Monedas) => CLAVES.reduce((s, k) => s + m[k] * VALOR_PC[k], 0);
 export const cuantas = (m: Monedas) => CLAVES.reduce((s, k) => s + m[k], 0);
 export const vacia = (m: Monedas) => cuantas(m) === 0;
+
+/**
+ * Los cambios dejan en la party más valor del que había: salen monedas de la nada (el «+» de una bolsa). Pasar, gastar,
+ * juntar, repartir o cambiar a la par no suman; un cambio que pierde lo suelto, tampoco.
+ */
+export const creaMonedas = (cambios: readonly { delta: Monedas }[]) => valorPc(cambios.reduce((s, c) => sumar(s, c.delta), CERO)) > 0;
 
 /** Monedas que existen en la campaña (las decide el DM en Ajustes); si no ha dicho nada, las cinco. */
 export function monedasActivas(e: Pick<Estado, 'party'>): ClaveMoneda[] {
@@ -146,7 +152,7 @@ export function aplicarMonedas(e: Estado, cambios: Cambio[], actor: string, desc
     if (CLAVES.some((k) => p.monedas[k] < 0)) return { ok: false, motivo: `${p.nombre} no tiene tantas monedas` };
     const antes = e.personajes.find((x) => x.id === p.id)!;
     const peso = pesoPersonajeKg(siguiente, p);
-    const max = cargaMaxDe(siguiente, p);
+    const max = limiteCargaDe(siguiente, p);
     if (peso > max && peso > pesoPersonajeKg(e, antes)) {
       return { ok: false, motivo: `Sobrepeso: ${p.nombre} llegaría a ${fmtKg(peso)} kg y su máximo es ${max} kg` };
     }

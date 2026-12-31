@@ -8,8 +8,9 @@ import { separarAgotamiento } from './condiciones';
 import { ponerAlDiaHabilidad, rasgosAHabilidades } from './habilidades';
 import { limpiarHabilidadesObjeto, validarHabilidadesObjeto } from './habilidadesObjeto';
 import { recordsDesdeRegistro } from './records';
-import { anotarMovimiento, atrapado, cargaMaxDe, motivoMaldito, contenidoDe, esBrazal, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
+import { anotarMovimiento, apilables, atrapado, limiteCargaDe, motivoMaldito, contenidoDe, esBrazal, fmtKg, mismoPropietario, motivoNoCabe, nuevoId, pesoPersonajeKg, primerNombre, SACIEDAD_MAX, saciedadDesde100 } from './reglas';
 import { piesDe, textoEnPies } from './distancias';
+import { racionesComoComida } from './raciones';
 import type { Estado, HabilidadPj, Modificador, Objeto, Personaje, TipoObjeto } from './tipos';
 
 /** Deduce el tipo de formulario de un objeto antiguo que no lo tiene guardado. */
@@ -64,7 +65,7 @@ export function validarObjeto(e: Estado, o: Objeto): string | null {
     if (!p) return 'El personaje ya no existe';
     const despues = { ...e, objetos: conObjeto(e, { ...o, id: o.id || '(nuevo)' }) };
     const peso = pesoPersonajeKg(despues, p);
-    const max = cargaMaxDe(e, p);
+    const max = limiteCargaDe(e, p);
     // Solo se frena si sube: quien ya va sobrecargado puede seguir editando lo suyo
     if (peso > max + 1e-9 && peso > pesoPersonajeKg(e, p) + 1e-9) return `Sobrepeso: ${primerNombre(p.nombre)} llevaría ${fmtKg(peso)} kg de un máximo de ${max} kg`;
   }
@@ -168,6 +169,17 @@ export function crearObjeto(e: Estado, datos: Objeto, actor: string, id = nuevoI
 }
 
 /**
+ * Lo que acaba de llegar (comprado, recuperado de la biblioteca) se junta con la pila igual que ya tuviera su dueño, como al
+ * moverlo o al «Ordenar». Sin pila igual, el mismo estado.
+ */
+export function juntarConSuPila(e: Estado, id: string): Estado {
+  const o = e.objetos.find((x) => x.id === id);
+  const pila = o && e.objetos.find((x) => mismoPropietario(x.propietario, o.propietario) && apilables(x, o));
+  if (!o || !pila) return e;
+  return { ...e, objetos: e.objetos.filter((x) => x.id !== id).map((x) => (x.id === pila.id ? { ...x, cantidad: x.cantidad + o.cantidad } : x)) };
+}
+
+/**
  * Guarda los cambios. Si cambia de dueño se desequipa, pierde la sintonización y queda en el historial;
  * si cambia la ranura en la que se equipa, vuelve al inventario.
  */
@@ -252,7 +264,7 @@ export const VERSION_MODELO = 10;
 export function migrar(guardado: Estado): Estado {
   const original = normalizar(guardado);
   const version = original.version ?? 2;
-  if (version >= VERSION_MODELO) return brazalesAparte(original);
+  if (version >= VERSION_MODELO) return racionesComoComida(brazalesAparte(original));
   let e = original;
   if (version < 3) e = saciedadDe0a7(e);
   if (version < 5) e = velocidadEnPies(e);
@@ -265,7 +277,7 @@ export function migrar(guardado: Estado): Estado {
   // La 10 pasa a pies todas las distancias: sentidos, alcances de conjuros y distancias de armas
   if (version < 10) e = distanciasEnPies(e);
   // La 6 añade bolsas (contenedor, dentroDe, privadaPara, ocultoPara): todo es opcional y lo anterior vale tal cual
-  return brazalesAparte(repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) }));
+  return racionesComoComida(brazalesAparte(repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) })));
 }
 
 /**

@@ -5,7 +5,7 @@ import type { DatosCofre } from './accionesCofres';
 import { registrarEnBiblioteca } from './biblioteca';
 import { datosFichaNueva } from './bibliotecaMaster';
 import {
-  estadisticasCofre, estadoCofre, fichasDeFuente, fichasDeLaParty, formulaValida, juntar, mejorRareza, ordenApertura, PESOS_NIVEL, prepararCofre, rangoFormula,
+  cofresDe, estadisticasCofre, estadoCofre, fichasDeFuente, fichasDeLaParty, formulaValida, juntar, mejorRareza, ordenApertura, PESOS_NIVEL, prepararCofre, rangoFormula,
   resolverPeticion, sortearCofre, sortearLinea, textoSalida, tieneLaLlave, tierEfectivo, tierVisto, tirarMejora, valorFormula, valorPoSacado, type LineaCofre,
 } from './cofres';
 import { DESHACIBLES, huella, restaurar } from './deshacer';
@@ -109,29 +109,29 @@ describe('Cofres: preparar, pedir y abrir', () => {
   it('valida lo que se guarda', () => {
     expect(() => hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ lineas: [{ id: 'm', tipo: 'monedas', moneda: 'po', formula: 'mucho' }] }) })).toThrow(/no se entiende/);
     const sinNombre = hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ nombre: '  ', tier: 5 }) });
-    expect(sinNombre.cofres![0].nombre).toBe('Arca rúnica');
+    expect(cofresDe(sinNombre)[0].nombre).toBe('Arca rúnica');
   });
 
   it('el jugador no ve lo de dentro ni los cofres escondidos', () => {
     let e = hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ visible: true, notaDm: 'secreto', preparado: sortearCofre({ tier: 3, lineas: LINEAS }, bib, serie(0.5)) }) });
     e = hacer(e, { tipo: 'guardar-cofre', cofreId: 'c2', datos: datos({ nombre: 'Escondido' }) });
     const v = vistaPara(e, { esDm: false, personajes: [aldric.id] });
-    expect(v.cofres!.map((c) => c.id)).toEqual(['c1']);
-    expect(v.cofres![0]).not.toHaveProperty('lineas');
-    expect(v.cofres![0]).not.toHaveProperty('preparado');
-    expect(v.cofres![0]).not.toHaveProperty('notaDm');
-    expect(estadoCofre(v.cofres![0])).toBe('listo');
+    expect(cofresDe(v).map((c) => c.id)).toEqual(['c1']);
+    expect(cofresDe(v)[0]).not.toHaveProperty('lineas');
+    expect(cofresDe(v)[0]).not.toHaveProperty('preparado');
+    expect(cofresDe(v)[0]).not.toHaveProperty('notaDm');
+    expect(estadoCofre(cofresDe(v)[0])).toBe('listo');
   });
 
   it('pedir y abrir: los objetos al alijo, las monedas al tesoro, la Crónica, y no se abre dos veces', () => {
     const preparado = sortearCofre({ tier: 3, lineas: LINEAS }, bib, serie(0.5));
     let e = hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ visible: true, preparado }) });
     e = hacer(e, { tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id }, ald);
-    expect(estadoCofre(e.cofres![0])).toBe('abriendo');
+    expect(estadoCofre(cofresDe(e)[0])).toBe('abriendo');
     const oro = e.party.tesoro.po;
     const antes = e;
     e = hacer(e, { tipo: 'abrir-cofre', cofreId: 'c1' });
-    const c = e.cofres![0];
+    const c = cofresDe(e)[0];
     expect(c.pide).toBeUndefined();
     expect(c.abierto!.actor).toBe('Aldric');
     expect(c.abierto!.personajeId).toBe(aldric.id);
@@ -147,24 +147,24 @@ describe('Cofres: preparar, pedir y abrir', () => {
     expect(e.registro![0].autor).toBe('Aldric');
     // Lo que salió ya es público: el jugador lo ve (para su apertura) y las fichas que eran secretas ya no lo son
     const v = vistaPara(e, { esDm: false, personajes: [aldric.id] });
-    expect(v.cofres![0].abierto!.salio.objetos.length).toBeGreaterThan(0);
+    expect(cofresDe(v)[0].abierto!.salio.objetos.length).toBeGreaterThan(0);
     for (const o of c.abierto!.salio.objetos) expect(v.biblioteca!.some((f) => f.id === o.fichaId)).toBe(true);
     expect(() => hacer(e, { tipo: 'abrir-cofre', cofreId: 'c1' })).toThrow(/ya está abierto/);
     // Se deshace: el botín vuelve al cofre
     expect(DESHACIBLES.has('abrir-cofre')).toBe(true);
     const r = restaurar(e, huella(antes, e));
-    expect(r.cofres![0].abierto).toBeUndefined();
+    expect(cofresDe(r)[0].abierto).toBeUndefined();
     expect(r.objetos).toHaveLength(antes.objetos.length);
   });
 
   it('el cofre sorpresa se sortea al abrirlo y reiniciar lo vuelve a llenar', () => {
     let e = hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ visible: true, sorpresa: true }) });
-    const ahora = sortearCofre(e.cofres![0], e.biblioteca!, serie(0.2));
+    const ahora = sortearCofre(cofresDe(e)[0], e.biblioteca!, serie(0.2));
     e = hacer(e, { tipo: 'abrir-cofre', cofreId: 'c1', preparado: ahora });
-    expect(e.cofres![0].abierto!.salio.objetos.length).toBeGreaterThan(0);
+    expect(cofresDe(e)[0].abierto!.salio.objetos.length).toBeGreaterThan(0);
     e = hacer(e, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ visible: true, sorpresa: true }), reiniciar: true });
-    expect(e.cofres![0].abierto).toBeUndefined();
-    expect(estadoCofre(e.cofres![0])).toBe('listo');
+    expect(cofresDe(e)[0].abierto).toBeUndefined();
+    expect(estadoCofre(cofresDe(e)[0])).toBe('listo');
   });
 });
 
@@ -207,33 +207,33 @@ describe('Cofres: fase 3', () => {
     expect(motivoAccion(e, accion({ tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id }, ald))).toMatch(/llave/);
     expect(motivoAccion(e, accion({ tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id, metodo: 'forzar', total: 12 }, ald))).toBeNull();
     const v = vistaPara(e, { esDm: false, personajes: [aldric.id] });
-    expect(v.cofres![0]).not.toHaveProperty('cd');
-    expect(v.cofres![0].prueba).toBe('herramientas');
+    expect(cofresDe(v)[0]).not.toHaveProperty('cd');
+    expect(cofresDe(v)[0].prueba).toBe('herramientas');
     // Forzar con 12 contra CD 18: no se abre y queda el intento
     let f = hacer(e, { tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id, metodo: 'forzar', total: 12 }, ald);
-    expect(resolverPeticion(f, f.cofres![0])).toEqual({ abre: false, motivo: 'la cerradura resiste' });
+    expect(resolverPeticion(f, cofresDe(f)[0])).toEqual({ abre: false, motivo: 'la cerradura resiste' });
     f = hacer(f, { tipo: 'rechazar-cofre', cofreId: 'c1', motivo: 'la cerradura resiste' });
-    expect(f.cofres![0].pide).toBeUndefined();
-    expect(f.cofres![0].intentos).toEqual([expect.objectContaining({ total: 12, exito: false, actor: 'Aldric' })]);
+    expect(cofresDe(f)[0].pide).toBeUndefined();
+    expect(cofresDe(f)[0].intentos).toEqual([expect.objectContaining({ total: 12, exito: false, actor: 'Aldric' })]);
     expect((f.registro![0] as { texto?: string }).texto).toMatch(/intenta forzar .*\(12\): la cerradura resiste/);
     // Con 19 sí
     f = hacer(f, { tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id, metodo: 'forzar', total: 19 }, ald);
-    expect(resolverPeticion(f, f.cofres![0])).toEqual({ abre: true });
-    f = hacer(f, { tipo: 'abrir-cofre', cofreId: 'c1', preparado: sortearCofre(f.cofres![0], f.biblioteca!, serie(0.5)) });
-    expect(f.cofres![0].abierto!.metodo).toBe('forzar');
+    expect(resolverPeticion(f, cofresDe(f)[0])).toEqual({ abre: true });
+    f = hacer(f, { tipo: 'abrir-cofre', cofreId: 'c1', preparado: sortearCofre(cofresDe(f)[0], f.biblioteca!, serie(0.5)) });
+    expect(cofresDe(f)[0].abierto!.metodo).toBe('forzar');
     expect((f.registro![0] as { texto?: string }).texto).toMatch(/forzando la cerradura \(19\)/);
     // La llave: sin ella no; con ella en la mochila de Aldric, sí
     let k = hacer(e, { tipo: 'pedir-cofre', cofreId: 'c1', personajeId: aldric.id, metodo: 'llave' }, ald);
-    expect(tieneLaLlave(k, k.cofres![0], aldric.id)).toBe(false);
-    expect(resolverPeticion(k, k.cofres![0])).toEqual({ abre: false, motivo: 'la party no lleva la llave' });
+    expect(tieneLaLlave(k, cofresDe(k)[0], aldric.id)).toBe(false);
+    expect(resolverPeticion(k, cofresDe(k)[0])).toEqual({ abre: false, motivo: 'la party no lleva la llave' });
     const conLlave = { ...k, objetos: [...k.objetos, { ...k.objetos[0], id: 'mi-llave', fichaId: 'llave', propietario: { tipo: 'personaje' as const, id: aldric.id } }] };
-    expect(tieneLaLlave(conLlave, k.cofres![0], aldric.id)).toBe(true);
-    expect(resolverPeticion(conLlave, k.cofres![0])).toEqual({ abre: true });
+    expect(tieneLaLlave(conLlave, cofresDe(k)[0], aldric.id)).toBe(true);
+    expect(resolverPeticion(conLlave, cofresDe(k)[0])).toEqual({ abre: true });
   });
 
   it('plantillas: no se enseñan, no guardan lo sorteado y no se abren', () => {
     const e = hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'p1', datos: datos({ plantilla: true, visible: true, preparado: sortearCofre({ tier: 3, lineas: LINEAS }, bib) }) });
-    const p = e.cofres![0];
+    const p = cofresDe(e)[0];
     expect(p.visible).toBeUndefined();
     expect(p.preparado).toBeUndefined();
     expect(estadoCofre(p)).toBe('plantilla');
@@ -244,8 +244,8 @@ describe('Cofres: fase 3', () => {
   it('abrir un cofre que sube: queda el tier nuevo y la Crónica lo cuenta', () => {
     let e = hacer(conFichas, { tipo: 'guardar-cofre', cofreId: 'c1', datos: datos({ tier: 2, mejora: 50, visible: true }) });
     e = hacer(e, { tipo: 'abrir-cofre', cofreId: 'c1', preparado: [], sube: true });
-    expect(e.cofres![0].abierto!.tier).toBe(3);
-    expect(tierVisto(e.cofres![0])).toBe(3);
+    expect(cofresDe(e)[0].abierto!.tier).toBe(3);
+    expect(tierVisto(cofresDe(e)[0])).toBe(3);
     expect((e.registro![0] as { texto?: string }).texto).toMatch(/era un cofre de plata/);
   });
 });

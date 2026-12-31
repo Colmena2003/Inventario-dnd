@@ -30,7 +30,14 @@ export function Contador({ objetoId, etiqueta = true }: { objetoId: string; etiq
       <input
         type="number" min={1} max={CANTIDAD_MAX} inputMode="numeric" aria-label={`Cantidad de ${o.nombre}`} value={texto}
         onChange={(e) => setTexto(e.target.value)}
-        onBlur={() => { const n = Number(texto); if (Number.isFinite(n) && n !== o.cantidad) fijar(n); else setTexto(String(o.cantidad)); }}
+        onBlur={() => {
+          // Un campo vacío (se borró para escribir otro número) o un 0 no dejan la pila en 1: vuelve a lo que había
+          // (auditoría 2026-12-26: vaciar el campo y salir convertía 20 flechas en 1)
+          const t = texto.trim(), n = Math.floor(Number(t));
+          if (t !== '' && Number.isFinite(n) && n >= 1) { if (n !== o.cantidad) fijar(n); else setTexto(String(o.cantidad)); return; }
+          if (t !== '') avisar('La cantidad mínima es 1: para quitarlo del todo, «Eliminar objeto»', true);
+          setTexto(String(o.cantidad));
+        }}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); e.stopPropagation(); }}
       />
       <button type="button" className="ibtn" aria-label="Una más" onClick={(e) => paso(e, 1)}><Icono d={UI.mas} /></button>

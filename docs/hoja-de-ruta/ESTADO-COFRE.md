@@ -48,6 +48,25 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-28 · Peso y carga, opcional por campaña** (rama `cofre/peso-opcional`, sin SQL ni versión nueva del modelo). Encargo de la dueña. Herramienta
+  `peso` (`domain/herramientas.ts`), encendida por defecto, también en las campañas de antes. Apagada: `limiteCargaDe` (`reglas.ts`) no pone tope al mover,
+  crear objetos, recibir monedas ni en el equipo inicial; `monedasPesan` es falso; y la variante `carga` no cuenta, porque la necesita (`requiere`; lo elegido
+  se guarda). No se pinta ningún peso: grupal, individual, bolsas, tarjeta y editor de objetos, Despensa, Estadísticas, Biblioteca, Compendio, creador y
+  «Ordenar por peso». Los pesos siguen guardados. El tablero lo nota solo, porque la velocidad sale de `hoja()`. Prueba: `pesoOpcional.test.ts`, en 2014 y 2024.
+  La carga máxima es FUE × 15 lb en las dos ediciones; los tramos de la variante se siguen aplicando a las dos, como antes.
+- **2026-12-28 · Ronda 91 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). Pendientes menores de `docs/auditoria/2026-12-26`: lo comprado en
+  una tienda y lo recuperado de la biblioteca se junta con la pila igual que ya se llevaba (`juntarConSuPila`, `objetos.ts`); el valor en la Biblioteca lleva
+  su moneda (`ValorPo`); lo explorado de antes de «Borrar lo explorado» se quita de `localStorage` (`olvidarVueltas`, `VisionMesa.tsx`); el nombre
+  accesible de una criatura escondida, para el Máster, es el de verdad. Las tiendas en pantalla no se han tocado: están en el PR 258.
+- **2026-12-26 · Auditoría jugable con el Máster y cinco jugadoras (rama `cofre/auditoria-jugable`).** Tres sesiones de una
+  campaña de prueba con seis navegadores a la vez contra el Supabase local (arnés y guiones en `e2e/auditoria/`; matrices de
+  cobertura y registros de fallos en `docs/auditoria/2026-12-26/`). Arreglado: volver desde otro navegador pide el personaje en
+  vez de quedarse en «ya lo lleva otro» (`Dialogos.tsx`, e2e `otro-navegador`); iniciativas a la vez que se perdían y avisos
+  de quien se adelanta (`sincroTablas.ts`, tras un rechazo se baja lo nuevo y se repite o se explica); dar apilables a quien ya
+  tiene (`reglas.ts` `moverObjeto` con `intocable`); contador de cantidad; peticiones y trueques colgados; editor de criatura
+  que perdía lo escrito; botones de espectador; foco de los menús. Sin SQL. Propuesto sin aplicar (necesita SQL y permiso):
+  `aplicar_accion` que conteste «choque» antes que «permiso», y que una acción de monedas no deje escribir otros campos de la
+  ficha ajena. Dudas de diseño para la dueña en el registro.
 - **2026-12-26 · Mejora integral de la Tienda (rama `cofre/tienda-mejoras`).** Ocho mejoras pedidas por la dueña, sin SQL.
   Ventana única para escaparate y trueque (`tiendas/VentanaTienda.tsx`: las dos caras montadas, conserva búsqueda, cesta y
   desplazamiento). Rareza con nombre y color (`RarezaTienda.tsx`, reutiliza `GemaRareza`). Resumen animado al acabar un trato,

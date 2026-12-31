@@ -118,9 +118,11 @@ interface Props {
   onAlternar: () => void;
   disposicion: DisposicionBarra;
   onDisposicion: (f: (d: DisposicionBarra) => DisposicionBarra) => void;
+  /** Pulsar el retrato de un personaje abre su hoja. */
+  onVerFicha: (id: string) => void;
 }
 
-export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, onDisposicion }: Props) {
+export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, onDisposicion, onVerFicha }: Props) {
   const { estado, pasarTurno, terminarTurno, rol } = useCofre();
   const avisar = useAvisar();
   const { a, pj, propio, teToca, turno, enc, id } = useQuienBarra(esDm);
@@ -182,6 +184,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
               <div className="bm-quien" aria-label={`${a.nombre}${teToca ? ' · ¡te toca!' : esDm && !!turno && turno === id ? ' · le toca' : ''}`}>
                 <Token nombre={a.nombre} token={a.tokenUrl} actorId={a.id} color={pj?.color} tam={compacto ? 66 : 104} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                   modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: !!pj })} ca={a.ca} bando={afiliacionDe(estado, a.id)} turno={teToca || (esDm && !!turno && turno === id)} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />
+                {pj && <button type="button" className="bm-abrir" aria-label={`Abrir la hoja de ${pj.nombre}`} title={`Abrir la hoja de ${pj.nombre}`} onClick={() => onVerFicha(pj.id)} />}
                 {pj && <MedallonClase p={pj} />}
                 {a.velocidad.caminar !== undefined && !enCombate(estado, a.id) && <span className="bm-vel" aria-label="Velocidad"><b>{a.velocidad.caminar}</b> pies</span>}
               </div>
@@ -278,7 +281,7 @@ function Armas({ p, a: actor }: { p: Personaje; a?: Actor }) {
         const icono = (tam: number) => (<Imagen src={o?.imagenUrl} alt="" siFalla={bg3 ? <img src={bg3} alt="" draggable={false} />
           : o ? <IconoObjeto icono={o.icono} size={tam} /> : <Icono d={natural(a) ? (a.ranura === 'distancia' ? UI.rayo : UI.garra) : UI.mano} size={tam - 2} />} />);
         return (
-          <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) ? 'agotado' : ''}`} alAtacar={(modo) => apunta.atacar(a, modo)}
+          <TiroAtaque key={i} p={p} a={a} className={`bm-casilla bm-ic arma ${sinPagar(costes) || a.bloqueo ? 'agotado' : ''}`} alAtacar={(modo) => apunta.atacar(a, modo)}
             onDerecho={o ? (e) => verArma(a, e.currentTarget) : undefined}
             eventos={info(() => conObjetivo(a, fichaArma(a, o, <span className="ih-icono-arma">{icono(72)}</span>)), 'arriba')}>
             {icono(28)}

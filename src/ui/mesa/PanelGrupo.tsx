@@ -2,7 +2,7 @@
 // derecho. Cerrada, solo asoma la pestaña; abierta, un resumen de combate de la party: cada miembro con su token (el
 // mismo componente que en el mapa, con la vida y la CA dentro), su nombre, lo que le afecta en insignias con su icono
 // (la concentración, los efectos de sus conjuros, sus condiciones: Insignias.tsx, lo mismo que sobre su token) y, si
-// está caído, sus salvaciones de muerte. Al pasar por una insignia, su ficha; pulsar el token abre la ficha del personaje.
+// está caído, sus salvaciones de muerte. Al pasar por una insignia, su ficha; pulsar el token abre la hoja del personaje (HojasMesa.tsx).
 // No es una ficha: solo lo que importa en combate.
 
 import { useEffect, useState } from 'react';
@@ -12,6 +12,7 @@ import { estadoMuerte, SALVACIONES_MUERTE } from '../../domain/automatizacion';
 import { escena } from '../../domain/escenas';
 import { insigniasDe } from '../../domain/insignias';
 import { reglasMesaDe } from '../../domain/reglasMesa';
+import { motivoAbrirHoja } from '../../domain/tiradasHoja';
 import type { Personaje } from '../../domain/tipos';
 import { modoVida } from '../../domain/vidaToken';
 import { muerteDeActor } from '../../domain/fichasVista';
@@ -36,7 +37,7 @@ export function useGrupoAbierto() {
 export function PanelGrupo({ esDm, onVerFicha, onCentrar, arrastrable, abierto, onAlternar }: {
   esDm: boolean; onVerFicha: (id: string) => void; onCentrar: (id: string) => void; arrastrable?: boolean; abierto: boolean; onAlternar: () => void;
 }) {
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
   const { compacto } = useLienzo();
   const paraIA = useExportarIA();
   if (estado.personajes.length === 0) return null;
@@ -71,7 +72,7 @@ export function PanelGrupo({ esDm, onVerFicha, onCentrar, arrastrable, abierto, 
               return (
                 <li key={p.id} data-actor={p.id} {...propsSenalar(p.id)} className={`gm ${turno === p.id ? 'turno' : ''} ${a.caido ? 'caido' : ''}`}>
                   <button type="button" className="gm-token" onClick={() => onVerFicha(p.id)}
-                    title={`${p.nombre} · abrir su ficha${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
+                    title={`${p.nombre}${motivoAbrirHoja(estado, rol, p.id) ? '' : ' · abrir su hoja'}${arrastrable ? '; arrástralo al mapa para ponerlo' : ''}`}
                     {...(arrastrable ? propsArrastrar({ personaje: p.id }) : {})}>
                     <Token nombre={p.nombre} token={a.tokenUrl} actorId={p.id} color={p.color} tam={compacto ? 56 : 66} pv={a.pvActual} max={a.pvMax} temp={a.pvTemporales}
                       modoVida={modoVida(reglasMesaDe(estado).vidaMonstruos, { esDm, esPersonaje: true })} ca={a.ca} bando="party" turno={turno === p.id} caido={a.caido} muerte={muerteDeActor(estado, a.id)} />

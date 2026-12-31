@@ -15,13 +15,15 @@ import {
 import { puedeVerOculto } from '../domain/contenedores';
 import { cumpleEdicion, edicionDe, type FiltroEdicion } from '../domain/ediciones';
 import { cumpleFiltros } from '../domain/filtros';
-import { CATEGORIAS, CLASE_RAREZA, fmtKg, fmtNum, nombreDe, nuevoId, primerNombre, RAREZAS } from '../domain/reglas';
+import { CATEGORIAS, CLASE_RAREZA, fmtKg, nombreDe, nuevoId, primerNombre, RAREZAS } from '../domain/reglas';
 import type { Categoria, DatosFicha, FichaObjeto, Objeto, Rareza } from '../domain/tipos';
+import { usa } from '../domain/herramientas';
 import { useCofre } from '../store/cofre';
 import { useDetalle } from './detalleCtx';
 import { EtiquetaEdicion, SelectorEdicion } from './Edicion';
 import { useFiltros } from './filtrosCtx';
 import { GemaRareza } from './GemaRareza';
+import { ValorPo } from './Dinero';
 import { claseDe, UI } from './iconos';
 import { Esquinas, Icono, ImagenObjeto } from './piezas';
 import '../styles/bibliotecaTabla.css';
@@ -412,12 +414,13 @@ function Tabla(p: {
   }, []);
   const desde = Math.max(0, Math.floor(arriba / FILA) - DE_MAS);
   const hasta = Math.min(p.fichas.length, Math.ceil((arriba + alto) / FILA) + DE_MAS);
-  const columnas = COLUMNAS.filter((c) => !c.soloDm || p.dm);
+  const conPeso = usa(useCofre().estado, 'peso');
+  const columnas = COLUMNAS.filter((c) => (!c.soloDm || p.dm) && (conPeso || c.campo !== 'peso'));
   const todas = p.fichas.length > 0 && p.fichas.every((f) => p.sel.has(f.id));
   const alguna = p.fichas.some((f) => p.sel.has(f.id));
 
   return (
-    <div className={`panel bib-tabla ${p.dm ? 'con-sel' : ''}`} role="table" aria-label="Objetos de la biblioteca" aria-rowcount={p.fichas.length}>
+    <div className={`panel bib-tabla ${p.dm ? 'con-sel' : ''} ${conPeso ? '' : 'sin-peso'}`} role="table" aria-label="Objetos de la biblioteca" aria-rowcount={p.fichas.length}>
       <div className="bib-fila bib-cabecera" role="row">
         {p.dm && (
           <span className="c-sel" role="columnheader">
@@ -462,7 +465,7 @@ function Tabla(p: {
         <div className="bib-filas" ref={caja} onScroll={(e) => setArriba(e.currentTarget.scrollTop)}>
           <div style={{ height: p.fichas.length * FILA, position: 'relative' }}>
             {p.fichas.slice(desde, hasta).map((f, i) => (
-              <FilaFicha key={f.id} f={f} top={(desde + i) * FILA} dm={p.dm} elegida={p.sel.has(f.id)} quienes={p.tienen.get(f.id) ?? []}
+              <FilaFicha key={f.id} f={f} conPeso={conPeso} top={(desde + i) * FILA} dm={p.dm} elegida={p.sel.has(f.id)} quienes={p.tienen.get(f.id) ?? []}
                 carpetas={p.carpetas} marcar={p.marcar} abrir={p.abrir} editar={p.editar} arrastrar={p.arrastrar} />
             ))}
           </div>
@@ -472,8 +475,8 @@ function Tabla(p: {
   );
 }
 
-function FilaFicha({ f, top, dm, elegida, quienes, carpetas, marcar, abrir, editar, arrastrar }: {
-  f: FichaObjeto; top: number; dm: boolean; elegida: boolean; quienes: string[]; carpetas: string[];
+function FilaFicha({ f, conPeso, top, dm, elegida, quienes, carpetas, marcar, abrir, editar, arrastrar }: {
+  f: FichaObjeto; conPeso: boolean; top: number; dm: boolean; elegida: boolean; quienes: string[]; carpetas: string[];
   marcar: (id: string, si: boolean, shift: boolean) => void; abrir: (f: FichaObjeto) => void; editar: (id: string, c: CambiosFichas) => void;
   arrastrar: (id: string) => (e: DragEvent) => void;
 }) {
@@ -493,7 +496,7 @@ function FilaFicha({ f, top, dm, elegida, quienes, carpetas, marcar, abrir, edit
           <EditorTexto inicial={f.nombre} guardar={(v) => (v.trim() && v.trim() !== f.nombre ? cambiar({ nombre: v }) : setEditando(null))} cancelar={() => setEditando(null)} />
         ) : (
           <button type="button" className="bib-nombre-celda" onClick={() => abrir(f)} onDoubleClick={dm ? (e) => { e.preventDefault(); setEditando('nombre'); } : undefined}
-            title={dm ? 'Clic: abrir la ficha · doble clic: cambiar el nombre' : 'Abrir la ficha'}>
+            title={`${f.nombre}\n${dm ? 'Clic: abrir la ficha · doble clic: cambiar el nombre' : 'Clic: abrir la ficha'}`}>
             {(f.ocultaPara || (dm && f.soloDm)) && <span className="bib-secreta" title={f.soloDm ? 'Secreta: la party no la ve' : 'Oculta'}><Icono d={UI.ojo} size={13} /></span>}
             <span>{f.nombre}</span>
             {f.requiereSintonizacion && <span className="bib-sint" title="Requiere sintonización">S</span>}
@@ -533,16 +536,16 @@ function FilaFicha({ f, top, dm, elegida, quienes, carpetas, marcar, abrir, edit
         {dm && editando === 'valor' ? (
           <EditorTexto inicial={String(f.valorPo)} numero guardar={(v) => { const n = Number(v.replace(',', '.')); if (Number.isFinite(n) && n >= 0) cambiar({ valorPo: n }); else setEditando(null); }} cancelar={() => setEditando(null)} />
         ) : (
-          <button type="button" className="bib-celda-texto num" disabled={!dm} onClick={() => setEditando('valor')}>{fmtNum(f.valorPo)} <small>po</small></button>
+          <button type="button" className="bib-celda-texto num" disabled={!dm} title={dm ? 'Clic para cambiarlo, en piezas de oro' : undefined} onClick={() => setEditando('valor')}><ValorPo po={f.valorPo} tam={14} /></button>
         )}
       </span>
-      <span className="c-num" role="cell">
+      {conPeso && <span className="c-num" role="cell">
         {dm && editando === 'peso' ? (
           <EditorTexto inicial={String(f.pesoKg)} numero guardar={(v) => { const n = Number(v.replace(',', '.')); if (Number.isFinite(n) && n >= 0) cambiar({ pesoKg: n }); else setEditando(null); }} cancelar={() => setEditando(null)} />
         ) : (
           <button type="button" className="bib-celda-texto num" disabled={!dm} onClick={() => setEditando('peso')}>{fmtKg(f.pesoKg)}</button>
         )}
-      </span>
+      </span>}
       <span className={`c-quien ${quienes.length ? 'en-party' : ''}`} role="cell" title={quienes.length ? quienes.join(', ') : f.ultimoDueno ? `Lo tuvo ${f.ultimoDueno}` : 'Nadie'}>
         {quienes.length ? quienes.join(', ') : <i>nadie</i>}
       </span>

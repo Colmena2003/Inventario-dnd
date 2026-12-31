@@ -149,7 +149,7 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
             <li key={id} className={veCd && sup !== null ? (sup ? 'supera' : 'falla') : ''}>
               <span>{nombre(id)}</span>
               {resp ? (
-                <b>{resp.total}{veCd && sup !== null && <i>{sup ? ' supera' : ' falla'}</i>}</b>
+                <b>{resp.tirada.por === 'dm' && <small className="ped-por">por el Máster</small>}{resp.total}{veCd && sup !== null && <i>{sup ? ' supera' : ' falla'}</i>}</b>
               ) : puede(id) ? (
                 <>
                   {dePercepcion && percepcionAlSol(estado, id) && (

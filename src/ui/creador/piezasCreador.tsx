@@ -21,6 +21,7 @@ import { competentesEn, expertoSiYa, HERRAMIENTAS_LADRON, motivoExperto, opcionD
 import { describirMecanica } from '../../domain/mecanicasRasgo';
 import type { Caracteristica, Habilidad, MecanicaRasgo, Personaje } from '../../domain/tipos';
 import { nivelTotal } from '../../domain/reglas';
+import { usa } from '../../domain/herramientas';
 import { useCofre } from '../../store/cofre';
 import { ValorPo } from '../Dinero';
 import { VentanaOpciones } from '../CompendioClases';
@@ -213,13 +214,14 @@ export const textoPeso = (kg: number) => `${(Math.round(kg * 10) / 10).toLocaleS
 
 /** La carta de un objeto del compendio: icono, nombre, estadísticas, peso y valor. */
 export function CartaObjeto({ o, n = 1, grande, onPulsar, on, sinValor }: { o: EntradaObjeto; n?: number; grande?: boolean; onPulsar?: () => void; on?: boolean; sinValor?: boolean }) {
+  const conPeso = usa(useCofre().estado, 'peso');
   const cuerpo = (
     <>
       <Imagen src={o.iconoUrl} alt="" siFalla={<span className="cw-carta-ic" aria-hidden>{o.nombre.charAt(0)}</span>} />
       <span className="cw-carta-txt">
         <b>{n > 1 ? `${n} × ` : ''}{o.nombre}</b>
         {lineaObjeto(o) && <small title={lineaObjeto(o)}>{lineaObjeto(o)}</small>}
-        <span className="cw-etiquetas"><i>{o.grupo}</i>{pesoEntradaKg(o) ? <i>{textoPeso(pesoEntradaKg(o))}</i> : null}{o.objeto.valorPo && !sinValor ? <i><ValorPo po={o.objeto.valorPo} /></i> : null}</span>
+        <span className="cw-etiquetas"><i>{o.grupo}</i>{conPeso && pesoEntradaKg(o) ? <i>{textoPeso(pesoEntradaKg(o))}</i> : null}{o.objeto.valorPo && !sinValor ? <i><ValorPo po={o.objeto.valorPo} /></i> : null}</span>
       </span>
       {on && <span className="cw-carta-sello" aria-hidden>✓</span>}
     </>

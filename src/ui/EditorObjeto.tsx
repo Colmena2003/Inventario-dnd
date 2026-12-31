@@ -322,7 +322,7 @@ function Identidad({ o, cambiar, soloFicha }: Sec & { soloFicha?: boolean }) {
         />
       </div>
       {!soloFicha && <Campo label="Cantidad"><Numero valor={o.cantidad} min={1} onCambio={(n) => cambiar({ cantidad: Math.max(1, Math.floor(n ?? 1)) })} /></Campo>}
-      <Campo label="Peso por unidad (kg)"><Numero valor={o.pesoKg} min={0} paso={0.05} onCambio={(n) => cambiar({ pesoKg: n ?? 0 })} /></Campo>
+      {usa(estado, 'peso') && <Campo label="Peso por unidad (kg)"><Numero valor={o.pesoKg} min={0} paso={0.05} onCambio={(n) => cambiar({ pesoKg: n ?? 0 })} /></Campo>}
       <Campo label="Valor por unidad (piezas de oro)"><Numero valor={o.valorPo} min={0} paso={0.01} onCambio={(n) => cambiar({ valorPo: n ?? 0 })} /></Campo>
       {!soloFicha && <div className="campo" style={{ gridColumn: 'span 5' }}>
         <span className="k">Lo tiene</span>
@@ -815,9 +815,10 @@ function SeccionContenedor({ o, cambiar, soloFicha }: Sec & { soloFicha?: boolea
   }
   const para = reservarPara(estado, actor, o);
   const ajena = !!o.privadaPara && !puedeVerContenido(estado, actor, o);
+  const conPeso = usa(estado, 'peso');
   const fijar = (x: Partial<NonNullable<Objeto['contenedor']>>) => cambiar({ contenedor: { ...c, ...x } });
   return (
-    <Seccion titulo="Contenedor" nota="Ocupa una sola casilla; al pulsarla se abre con su propia rejilla para meter y sacar cosas. Lo de dentro suma a la carga de quien la lleva.">
+    <Seccion titulo="Contenedor" nota={`Ocupa una sola casilla; al pulsarla se abre con su propia rejilla para meter y sacar cosas.${conPeso ? ' Lo de dentro suma a la carga de quien la lleva.' : ''}`}>
       <label className="check" style={{ gridColumn: 'span 8' }}>
         <input
           type="checkbox" checked={!!c}
@@ -842,9 +843,9 @@ function SeccionContenedor({ o, cambiar, soloFicha }: Sec & { soloFicha?: boolea
           </Campo>
           <label className="check" style={{ gridColumn: 'span 5' }}>
             <input type="checkbox" checked={!!c.magica} onChange={(e) => fijar({ magica: e.target.checked || undefined })} />
-            Bolsa mágica: lo de dentro no pesa (bolsa de contención)
+            Bolsa mágica{conPeso ? ': lo de dentro no pesa' : ''} (bolsa de contención)
           </label>
-          {c.magica && (
+          {conPeso && c.magica && (
             <Campo label="Peso fijo del contenido (kg)" ancho={3} ayuda="Pese lo que pese lo de dentro">
               <Numero valor={c.pesoFijoKg} min={0} paso={0.5} vacio="0 · no pesa" onCambio={(x) => fijar({ pesoFijoKg: x || undefined })} />
             </Campo>
@@ -945,7 +946,7 @@ function simular(e: Estado, o: Objeto, pj: Personaje): Estado {
 
 type Cambio = { nombre: string; antes: string; despues: string; mejor: boolean };
 
-function cambios(a: Hoja, b: Hoja): Cambio[] {
+function cambios(a: Hoja, b: Hoja, conPeso: boolean): Cambio[] {
   const r: Cambio[] = [];
   const num = (nombre: string, x: Valor | undefined, y: Valor | undefined, signo = false, u = '') => {
     if (!x || !y || x.total === y.total) return;
@@ -966,7 +967,7 @@ function cambios(a: Hoja, b: Hoja): Cambio[] {
   num('Competencia', a.competencia, b.competencia, true);
   for (const [k, abrev] of CARACTERISTICAS) num(`Salvación ${abrev}`, a.salvaciones[k], b.salvaciones[k], true);
   for (const [k, n] of HABILIDADES) num(n, a.habilidades[k], b.habilidades[k], true);
-  if (a.cargaMax !== b.cargaMax) r.push({ nombre: 'Carga máxima', antes: `${a.cargaMax} kg`, despues: `${b.cargaMax} kg`, mejor: b.cargaMax > a.cargaMax });
+  if (conPeso && a.cargaMax !== b.cargaMax) r.push({ nombre: 'Carga máxima', antes: `${a.cargaMax} kg`, despues: `${b.cargaMax} kg`, mejor: b.cargaMax > a.cargaMax });
   for (const atq of b.ataques) {
     const prev = a.ataques.find((x) => x.ranura === atq.ranura && x.indice === atq.indice);
     const t = (x: typeof atq | undefined) => (x ? `${conSigno(x.bono.total)} · ${x.dano}` : '—');
@@ -997,7 +998,7 @@ function VistaPrevia({ o }: { o: Objeto }) {
   const lista = useMemo(() => {
     if (!pj) return [];
     const sinElObjeto: Estado = { ...estado, objetos: estado.objetos.filter((x) => x.id !== o.id) };
-    return cambios(hoja(sinElObjeto, pj), hoja(simular(estado, o, pj), pj));
+    return cambios(hoja(sinElObjeto, pj), hoja(simular(estado, o, pj), pj), usa(estado, 'peso'));
   }, [estado, o, pj]);
   const subtitulo = [claseDe(o), capital(o.rareza)];
   const nombre = o.nombre.trim() || 'Sin nombre';

@@ -58,7 +58,8 @@ export function armasOportunidad(e: Estado, p: Personaje): AtaqueArma[] {
   const h = hoja(e, { ...p, pasivas: { ...p.pasivas, 'arma-pesada': false } });
   const vistas = new Set<string>();
   const cuerpo = [...h.ataques, ...h.naturales].filter((a) => {
-    if (a.alcancePies && a.alcancePies.cuerpo === undefined) return false;
+    // Con una luz en la otra mano, el arma a dos manos no ataca (hoja.ts, `bloqueo`): queda el golpe desarmado
+    if (a.bloqueo || (a.alcancePies && a.alcancePies.cuerpo === undefined)) return false;
     if (vistas.has(a.objeto.id)) return false;
     vistas.add(a.objeto.id);
     return true;

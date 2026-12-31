@@ -21,7 +21,7 @@ import { DESHACIBLES_COFRES } from './tiposCofres';
 import { DESHACIBLES_INVESTIGACION } from './tiposInvestigacion';
 import { motivoDocumento } from './diario';
 import { maxSintonizados } from './pasivasNivel';
-import { aDosManos, esPar, sintonizadosDe } from './reglas';
+import { esPar, ocupaLaOtraMano, sintonizadosDe } from './reglas';
 import { motivoSinPermiso, type Rol } from './roles';
 import { repartir, type Fila, type NombreTabla } from './tablas';
 import type { Documento, Estado, Objeto } from './tipos';
@@ -191,7 +191,8 @@ function motivoSinSitio(e: Estado, cambios: CambioDeshacer[]): string | null {
     if (en && c.antes!.equipadoEn) {
       const enSitio = (i: number) => r.objetos.find((x) => x.id !== o.id && x.propietario.tipo === 'personaje' && x.propietario.id === de && x.equipadoEn?.ranura === en.ranura && x.equipadoEn.indice === i);
       const principal = en.indice === 1 ? enSitio(0) : undefined;
-      const otro = enSitio(en.indice) ?? (esPar(en.ranura) && en.indice === 0 && aDosManos(o) ? enSitio(1) : principal && esPar(en.ranura) && aDosManos(principal) ? principal : undefined);
+      const segunda = esPar(en.ranura) && en.indice === 0 ? enSitio(1) : undefined;
+      const otro = enSitio(en.indice) ?? (segunda && ocupaLaOtraMano(o, segunda) ? segunda : principal && esPar(en.ranura) && ocupaLaOtraMano(principal, o) ? principal : undefined);
       if (otro) return `Ahora lleva ${otro.nombre} en ese sitio: quítaselo antes de deshacer`;
     }
     const n = sintonizadosDe(r, de).length;
@@ -369,10 +370,12 @@ export function restaurar(e: Estado, cambios: CambioDeshacer[]): Estado {
 const VERBOS: Partial<Record<TipoAccion, string>> = {
   'guardar-tienda': 'Cambios en la tienda', 'borrar-tienda': 'Quitar la tienda',
   'bib-crear': 'Crear en la biblioteca', 'bib-editar': 'Cambios en la biblioteca', 'bib-olvidar': 'Quitar de la biblioteca',
-  'guardar-cofre': 'Preparar el cofre', 'borrar-cofre': 'Quitar el cofre', 'abrir-cofre': 'Abrir el cofre', 'rechazar-cofre': 'Dejar el cofre cerrado',
+  'guardar-cofre': 'Preparar el cofre', 'borrar-cofre': 'Quitar el cofre', 'abrir-cofre': 'Abrir el cofre', 'rechazar-cofre': 'Dejar el cofre cerrado', 'guardar-tipo-cofre': 'Cambiar la categoría de cofre', 'borrar-tipo-cofre': 'Quitar la categoría de cofre',
   'crear-conocido': 'Apuntar a', 'editar-conocido': 'Cambios en', 'borrar-conocido': 'Quitar del registro a',
   'quien-ve-conocido': 'Quién ve a', 'nota-conocido': 'Una nota sobre', 'borrar-nota-conocido': 'Borrar una nota sobre',
   'guardar-preparado': 'Cambios en el encuentro', 'borrar-preparado': 'Borrar el encuentro',
+  'poner-pieza': 'Poner en el mapa', 'editar-pieza': 'Cambios en', 'quitar-pieza': 'Quitar del mapa',
+  'crear-momento': 'Crear el momento', 'editar-momento': 'Cambios en el momento', 'cambiar-momento': 'Cambiar el mapa a', 'borrar-momento': 'Borrar el momento',
   'poner-cosa': 'Colocar en el mapa', 'dejar-en-suelo': 'Dejar en el suelo', 'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
   'vaciar-bolsa': 'Vaciar', 'bolsa-privada': 'Privacidad de', 'ocultar-ficha': 'Ocultar o mostrar', cantidad: 'Cantidad de',
   ordenar: 'Ordenar el inventario', 'usar-objeto': 'Usar', comer: 'Comer', saciedad: 'Cambiar el hambre', 'recuperar-ficha': 'Recuperar',
@@ -408,6 +411,8 @@ export function nombreDeshacer(e: Estado, a: { tipo: TipoAccion; [campo: string]
     ?? texto(x.nombre) ?? texto(plan.nombre) ?? texto((x.documento as Documento | undefined)?.titulo)
     ?? texto((x.datos as { nombre?: string } | undefined)?.nombre) ?? texto((x.nuevo as { nombre?: string } | undefined)?.nombre)
     ?? (typeof x.conocidoId === 'string' ? (e.conocidos ?? []).find((c) => c.id === x.conocidoId)?.nombre : undefined)
+    ?? texto((x.pieza as { nombre?: string } | undefined)?.nombre) ?? (typeof x.piezaId === 'string' ? e.fichas?.find((f) => f.id === x.piezaId)?.pieza?.nombre : undefined)
+    ?? (typeof x.momentoId === 'string' ? e.escenas?.find((m) => m.id === x.momentoId)?.nombre : undefined)
     ?? de(x.personajeId) ?? de(x.actorId) ?? de(x.instanciaId) ?? de(plan.personajeId) ?? de(plan.lanzadorId);
   return cual ? `${verbo} ${cual}` : verbo;
 }

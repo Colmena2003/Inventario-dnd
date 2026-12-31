@@ -34,7 +34,7 @@ import type { Ficha } from '../../domain/fichas';
 import { esperarTirada } from '../../dados/espera';
 import { IconoAccion } from '../IconoAccion';
 import { enCombate } from '../../domain/accionesComunes';
-import { actoresParaCombate } from '../../domain/combateMesa';
+import { actoresParaCombate, salenDelCombate } from '../../domain/combateMesa';
 import { QUIEN_DM } from '../../domain/dados';
 import { economiaDe } from '../../domain/economia';
 import {
@@ -58,6 +58,7 @@ import { EscudoCa, Token } from '../Token';
 import type { ControlTablero } from './TableroLienzo';
 import { useDibujoNiebla } from './NieblaMesa';
 import { CosasMesa } from './CosasMesa';
+import type { ImagenSuelta } from './PiezasMesa';
 import { useDentroDelMapa } from './dentroDelMapa';
 import { PanelLuz, PuertasMesa, useDibujoMuros } from './MurosMesa';
 import { useExploradas } from './VisionMesa';
@@ -65,6 +66,7 @@ import { campoMesa, mascaraVision, mismoCampo, pasoContraMuro } from '../../doma
 import type { Campo } from '../../domain/vision';
 import { useDibujoFiguras } from './FigurasMesa';
 import { escena as escenaPorId } from '../../domain/escenas';
+import { escenaOMomentoDe } from '../../domain/momentos';
 import { asomaDeLaNiebla, hayNiebla, mascaraVisible, tapadoEn } from '../../domain/niebla';
 import { DefensasBg3 } from '../danoBg3';
 import { condicionDe, DEF_CONDICIONES, type IdCondicion } from '../../domain/condiciones';
@@ -75,7 +77,7 @@ import { VistaEmpuje } from './VistaEmpuje';
 import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
-import { callarAtajo, escribiendo, tapado } from './teclasMesa';
+import { callarAtajo, enHoja, escribiendo, tapado } from './teclasMesa';
 
 const SIN_ZONAS: ZonaDificil[] = [];
 
@@ -86,7 +88,12 @@ export type HerramientaMapa = 'mano' | 'regla' | 'dificil' | 'sombra' | 'niebla'
 export const MIME_FICHA = 'application/x-mesa-ficha';
 /** `objeto`: una ficha de la biblioteca, que cae al suelo (cosasMapa.ts). */
 export type SoltarFicha = { personaje: string } | { criatura: string } | { cofre: string } | { tienda: string }
-  | { objeto: string; cantidad: number; escondido?: boolean } | { monedas: Monedas; escondido?: boolean };
+  | { objeto: string; cantidad: number; escondido?: boolean } | { monedas: Monedas; escondido?: boolean }
+  /** Una imagen de Recursos, que se pone como objeto del mapa (PiezasMesa.tsx). */
+  | { imagen: ImagenSuelta };
+
+/** Un recorte de lo que deja ver la niebla o la visión, para lo que va en HTML encima del lienzo. */
+export interface Velo { margen: number; estilo: CSSProperties }
 
 /** Lo que ocupa el token dentro de su hueco (el resto, aire entre fichas vecinas). */
 const LLENO = 0.92;
@@ -159,7 +166,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const rdx = vista.rejilla?.dx ?? 0, rdy = vista.rejilla?.dy ?? 0;
   const limVision = useMemo(() => limitesLienzo({ ancho: vista.ancho, alto: vista.alto, pxCasilla: vista.pxCasilla, dx: rdx, dy: rdy }),
     [vista.ancho, vista.alto, vista.pxCasilla, rdx, rdy]);
-  const escenaAbierta = escenaPorId(estado, escenaId);
+  const escenaAbierta = escenaOMomentoDe(estado, escenaId);
   // La luz que arrastra el Máster (MurosMesa.tsx): alumbra ya donde va, antes de soltarla
   const [luzEnMano, setLuzEnMano] = useState<{ id: string; p: Punto } | null>(null);
   const campoNuevo = useMemo(() => campoMesa(estado, escenaId, { esDm, personajes }, limVision, luzEnMano), [estado, escenaId, esDm, personajes, limVision, luzEnMano]);
@@ -230,7 +237,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
    * enseñan lo que queda a la vista: van dentro de un velo por cada cosa que tapa, con la forma de lo que deja ver. Solo
    * para quien la ve opaca, y nunca su propio personaje.
    */
-  const velos = useMemo(() => {
+  const velos = useMemo<Velo[]>(() => {
     if (esDm) return [];
     const margen = px * 2;
     const ancho = vista.ancho + 2 * margen, alto = vista.alto + 2 * margen;
@@ -363,7 +370,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   }, [editar, editarInstancia, estaEscondida, instanciaOculta]);
   /** M-4: mete en el combate a los actores de esas fichas (a la espera de su iniciativa) y avisa de los que ya estaban. */
   const alCombate = useCallback((ids: string[]) => {
-    const { nuevos, yaEstan } = actoresParaCombate(estado, ids);
+    const { nuevos, yaEstan, caidas } = actoresParaCombate(estado, ids);
     const nombrePorActor = new Map<string, string>();
     for (const fichaId of ids) {
       const vista = porId.get(fichaId);
@@ -377,15 +384,19 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
       if (ids.length > 1) setSel(new Set());
     }
     if (yaEstan.length) avisar(`${nombres(yaEstan)} ya ${yaEstan.length === 1 ? 'estaba' : 'estaban'} en el combate`);
+    else if (caidas.length && !nuevos.length) avisar(`${nombres(caidas)}: a 0 PV no ${caidas.length === 1 ? 'entra' : 'entran'} en el combate`, true);
     else if (nuevos.length) avisar(`Al combate: ${nombres(nuevos)}. Tirad la iniciativa en la cinta de arriba.`);
   }, [estado, porId, hacerMesa, avisar]);
   /** Quita las fichas del mapa; dice si se han quitado. */
   const quitar = useCallback((ids: string[]) => {
     if (!ids.length) return false;
+    // D-2: la criatura que se queda sin ficha sale también del combate; se dice, y Ctrl+Z lo devuelve todo
+    const salen = salenDelCombate(estado, ids).map((id) => actorDe(estado, id)?.nombre).filter(Boolean);
     const error = hacerMesa({ tipo: 'quitar-fichas', fichaIds: ids });
     if (!error) setSel(new Set());
+    if (!error && salen.length) avisar(`Fuera del combate: ${salen.join(', ')} (Ctrl+Z para deshacerlo)`);
     return !error;
-  }, [hacerMesa]);
+  }, [estado, hacerMesa, avisar]);
   /** Copias de las criaturas elegidas, donde se suelten (o cada una a su derecha). */
   const duplicar = useCallback((lista: { v: FichaVista; x: number; y: number }[]) => {
     const copias = lista.filter(({ v }) => !v.esPersonaje).map(({ v, x, y }) => ({ fichaId: v.ficha.id, copiaId: nuevoId('ficha'), ...meter(x, y, v) }));
@@ -623,7 +634,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   // ---- Atajos ----
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || escribiendo(e.target)) return;
+      if (e.defaultPrevented || escribiendo(e.target) || enHoja(e.target)) return;
       if (e.key === 'Escape') {
         if (elegidas.length) { setSel(new Set()); setMenu(null); setAltura(null); e.preventDefault(); }
         return;
@@ -832,7 +843,7 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
 
   // ---- Soltar en el mapa ----
   const soltarEn = useCallback((d: SoltarFicha, mundo: Punto) => {
-    if (!esDm || !escenaId) return;
+    if (!esDm || !escenaId || 'imagen' in d) return;
     const c = aCasilla(mundo);
     if ('criatura' in d) {
       tecleado.current = '';
@@ -1332,7 +1343,8 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     </>
   );
 
-  return { capa, caja, soltar, soltarEn, sacarEncuentro, vistas, elegidas, herramienta, setHerramienta, campo, exploradas };
+  const soltarElegidas = useCallback(() => { setSel(new Set()); setMenu(null); setAltura(null); }, []);
+  return { capa, caja, velos, soltarElegidas, soltar, soltarEn, sacarEncuentro, vistas, elegidas, herramienta, setHerramienta, campo, exploradas };
 }
 
 /** Una ficha en el mapa. */
@@ -1378,7 +1390,7 @@ function FichaMapa({ v, pos, px, esDm, sel, turno, arrastrando, fantasma, tienda
   return (
     <div className={clases} data-ficha={f.id} data-actor={f.actorId}
       style={{ ...pos, width: ancho, height: alto, ...(area ? { '--ac': area.color } : {}), ...(diana ? { '--dc': colorDiana } : {}) } as CSSProperties}
-      aria-label={`${v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}${diana ? ', tu objetivo' : ''}`}
+      aria-label={`${v.nombreReal ?? v.nombre}${v.escondida ? ' (escondida)' : ''}${f.bloqueada && esDm ? ' (bloqueada)' : ''}${f.altura ? `, a ${f.altura} pies de altura` : ''}${diana ? ', tu objetivo' : ''}`}
       {...eventos}>
       {f.altura ? <i className="mf-sombra" aria-hidden="true" /> : null}
       {!fantasma && !v.token && <i className="mf-luz" aria-hidden="true" />}

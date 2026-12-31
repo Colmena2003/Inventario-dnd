@@ -9,7 +9,7 @@ import { ErrorAccion } from './acciones';
 import { datosFicha, registrarEnBiblioteca } from './biblioteca';
 import { hoja } from './hoja';
 import { aplicarMonedas, monedasActivas } from './monedas';
-import { cambiarCantidad, crearObjeto, eliminarObjeto, validarObjeto } from './objetos';
+import { cambiarCantidad, crearObjeto, eliminarObjeto, juntarConSuPila, validarObjeto } from './objetos';
 import { cambiarPv, estaMuerto, sinCuracion } from './personajes';
 import { atrapado, motivoMaldito } from './reglas';
 import { anotar } from './registro';
@@ -391,7 +391,7 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
   const vendido0 = (id: string) => x.vende.filter((z) => z.objetoId === id).reduce((s, z) => s + z.cantidad, 0);
   for (const v of x.vende) {
     const o = e.objetos.find((y) => y.id === v.objetoId);
-    if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) throw new ErrorAccion('Un objeto que vendes ya no es tuyo');
+    if (!o || o.propietario.tipo !== 'personaje' || o.propietario.id !== x.personajeId) throw new ErrorAccion(`${pj.nombre.split(' ')[0]} ya no lleva ${o?.nombre ?? 'un objeto que ofrecía'}: hay que quitarlo de la oferta`);
     if (o.cantidad < vendido0(o.id)) throw new ErrorAccion(`Ya no tienes tantos: ${o.nombre}`);
     if (atrapado(o)) throw new ErrorAccion(motivoMaldito(o));
     if (o.contenedor && e.objetos.some((y) => y.dentroDe === o.id)) throw new ErrorAccion(`Vacía ${o.nombre} antes de venderla`);
@@ -417,7 +417,7 @@ export function cerrarTrato(e: Estado, x: Trato, precioPc: number, fecha: number
     const motivo = validarObjeto(r, datos);
     if (motivo) throw new ErrorAccion(motivo);
     const id = `${x.id}-o${i}`;
-    r = registrarEnBiblioteca(crearObjeto(r, datos, actor, id), id, fecha);
+    r = juntarConSuPila(registrarEnBiblioteca(crearObjeto(r, datos, actor, id), id, fecha), id);
   });
   // Las existencias: baja lo comprado y lo vendido sube a los estantes
   const aEstantes = x.vende.map((v) => ({ o: e.objetos.find((y) => y.id === v.objetoId)!, n: v.cantidad }));

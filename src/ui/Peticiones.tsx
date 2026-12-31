@@ -2,7 +2,7 @@
 // el objeto (y al DM) le sale una tarjeta para aceptarlo o no; quien lo pidió ve en qué queda.
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Peticion } from '../domain/peticiones';
+import { motivoPeticionCaducada, type Peticion } from '../domain/peticiones';
 import { solicitudesParaMi, type SolicitudPersonaje } from '../domain/propiedad';
 import { CLASE_RAREZA, primerNombre } from '../domain/reglas';
 import { useCofre } from '../store/cofre';
@@ -56,7 +56,7 @@ export function AvisosPeticiones() {
       vistas.current.add(p.id);
       const dueno = nombre(p.dueno);
       if (p.estado === 'aceptada') avisar(`${dueno} te ha dado ${p.objetoNombre}${p.cantidad > 1 ? ` ×${p.cantidad}` : ''}`);
-      else if (p.estado === 'rechazada') avisar(`${dueno} no te da ${p.objetoNombre}`, true);
+      else if (p.estado === 'rechazada') avisar(p.motivo ? `No te llega: ${p.motivo}` : `${dueno} no te da ${p.objetoNombre}`, true);
     }
   });
   // Una petición nueva vuelve a desplegar la bandeja
@@ -74,8 +74,10 @@ export function AvisosPeticiones() {
   };
 
   const responder = (p: Peticion, aceptar: boolean) => {
+    const caducada = aceptar ? motivoPeticionCaducada(estado, p) : null;
     const m = resolverPeticion(p.id, aceptar);
     if (m) avisar(m, true);
+    else if (caducada) avisar(`${caducada}: la petición se cierra`, true);
     else avisar(aceptar ? `${p.objetoNombre} → ${nombre(p.solicitante)}` : `Has rechazado dar ${p.objetoNombre} a ${nombre(p.solicitante)}`);
   };
 
@@ -114,16 +116,23 @@ export function AvisosPeticiones() {
           ))}
           {recibidas.map((p) => {
             const quien = estado.personajes.find((x) => x.id === p.solicitante);
+            // Si su dueño ya lo dio o lo vendió, no hay nada que dar: solo se cierra
+            const caducada = motivoPeticionCaducada(estado, p);
             return (
               <li key={p.id} className="pet recibida" style={{ '--c': quien?.color ?? '#c9a65a' } as CSSProperties}>
                 <span className={`slot has ${CLASE_RAREZA[p.rareza]}`}><IconoObjeto icono={p.icono} /></span>
                 <p>
                   <b className="pet-quien">{p.autor}</b> quiere coger <b className={CLASE_RAREZA[p.rareza]} style={{ color: 'var(--rc)' }}>{p.objetoNombre}</b>
                   {p.cantidad > 1 && ` ×${p.cantidad}`} del inventario de <b>{nombre(p.dueno)}</b>
+                  {caducada && <> · <i>ya no lo tiene</i></>}
                 </p>
                 <div className="pet-botones">
-                  <button type="button" className="btn pri" onClick={() => responder(p, true)}>Dárselo</button>
-                  <button type="button" className="btn sec" onClick={() => responder(p, false)}>No</button>
+                  {caducada
+                    ? <button type="button" className="btn sec" onClick={() => responder(p, true)}>Cerrar</button>
+                    : <>
+                      <button type="button" className="btn pri" onClick={() => responder(p, true)}>Dárselo</button>
+                      <button type="button" className="btn sec" onClick={() => responder(p, false)}>No</button>
+                    </>}
                 </div>
               </li>
             );
@@ -131,8 +140,10 @@ export function AvisosPeticiones() {
           {pendientes.map((p) => (
             <li key={p.id} className="pet enviada">
               <span className={`slot has ${CLASE_RAREZA[p.rareza]}`}><IconoObjeto icono={p.icono} /></span>
-              <p>Has pedido <b>{p.objetoNombre}</b>{p.cantidad > 1 && ` ×${p.cantidad}`} a <b>{nombre(p.dueno)}</b>. Esperando respuesta…</p>
-              <button type="button" className="btn sec" onClick={() => cancelarPeticion(p.id)}>Cancelar</button>
+              {motivoPeticionCaducada(estado, p)
+                ? <p>Has pedido <b>{p.objetoNombre}</b> a <b>{nombre(p.dueno)}</b>, pero ya no lo tiene.</p>
+                : <p>Has pedido <b>{p.objetoNombre}</b>{p.cantidad > 1 && ` ×${p.cantidad}`} a <b>{nombre(p.dueno)}</b>. Esperando respuesta…</p>}
+              <button type="button" className="btn sec" onClick={() => cancelarPeticion(p.id)}>{motivoPeticionCaducada(estado, p) ? 'Quitar' : 'Cancelar'}</button>
             </li>
           ))}
         </ul>

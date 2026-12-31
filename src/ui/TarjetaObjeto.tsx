@@ -317,7 +317,7 @@ export function PieObjeto({ datos, objeto, pesoKg }: { datos: Partial<Objeto>; o
         {objeto && (objeto.propietario.tipo === 'personaje' ? <>Lo tiene <b>{nombreDe(estado, objeto.propietario)}</b></> : <b>{nombreDe(estado, objeto.propietario)}</b>)}
         {bolsa && <> · en <b>{bolsa.nombre}</b></>}
       </span>
-      <span className="to-peso"><Icono d={UI.peso} size={14} />{fmtKg(pesoKg ?? (datos.pesoKg ?? 0) * cantidad)} kg</span>
+      {usa(estado, 'peso') && <span className="to-peso"><Icono d={UI.peso} size={14} />{fmtKg(pesoKg ?? (datos.pesoKg ?? 0) * cantidad)} kg</span>}
       <span className="to-valor"><Dinero k="po" cantidad={(datos.valorPo ?? 0) * cantidad} /></span>
     </footer>
   );

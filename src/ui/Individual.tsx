@@ -17,7 +17,7 @@ import { usa } from '../domain/herramientas';
 import { monedasActivas } from '../domain/monedas';
 import { hoja, type Hoja } from '../domain/hoja';
 import {
-  capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, nivelTotal, objetosDe, ORDENES, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
+  capital, CLASE_RAREZA, conSigno, equipadoEn, fmtKg, inventarioDe, nivelTotal, objetosDe, ordenesDe, primerNombre, pxNivelActual, pxSiguienteNivel, sintonizadosDe,
 } from '../domain/reglas';
 import { maxSintonizados } from '../domain/pasivasNivel';
 import type { Caracteristica, Personaje } from '../domain/tipos';
@@ -42,7 +42,7 @@ import { ChipCondicion } from './PopCondicion';
 import { baseDe } from './arrastre';
 import { DCHA, IZQ, RanuraEquipo, RejillaObjetos, Silueta, SILUETA_ARMA, useInteraccion } from './interaccion';
 import { motivoRehacer } from '../domain/reglasMesa';
-import { motivoSinPermiso } from '../domain/roles';
+import { motivoSinPermiso, soloMirar } from '../domain/roles';
 import { iconoBg3Archivo } from './iconosBg3';
 import { Esquinas, fmtNum, Icono, ImagenObjeto, Moneda, MONEDAS } from './piezas';
 import { TiroAtaque, TiroDano } from './TirarArma';
@@ -79,13 +79,18 @@ const ESTRELLA = UI.estrella;
 /** [5e] Condiciones que perjudican; el resto se muestran como efectos favorables. */
 const CONDICION_MALA = /agotamiento|envenenad|asustad|cegad|aturdid|paralizad|derribad|apresad|incapacitad|petrificad|ensordecid|hechizad|inconsciente|restringid|maldit/i;
 
-type PestanaFicha = 'datos' | 'conjuros' | 'rasgos';
+export type PestanaFicha = 'datos' | 'conjuros' | 'rasgos';
 const PESTANAS_FICHA: { id: PestanaFicha; texto: string; d: string }[] = [
   { id: 'datos', texto: 'Datos', d: LINEA.corazon },
   { id: 'conjuros', texto: 'Conjuros', d: LINEA.chispas },
   { id: 'rasgos', texto: 'Rasgos', d: LINEA.estrella },
 ];
 const CLAVE_PESTANA = 'cofre:ficha-pestana';
+
+/** La próxima ficha que se abra sale por esta pestaña (los accesos de la hoja del tablero). */
+export function ponerPestanaFicha(t: PestanaFicha) {
+  try { localStorage.setItem(CLAVE_PESTANA, t); } catch { /* sale por la de siempre */ }
+}
 
 function leerPestana(): PestanaFicha {
   try {
@@ -264,7 +269,8 @@ function EtiquetaDano({ texto, clave, origen, clase }: { texto: string; clave: s
  * la party al pasar el ratón) y las escritas a mano. El lápiz abre la lista para ponerlas o quitarlas.
  */
 function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
-  const { cambiarCondiciones } = useCofre();
+  const { rol, cambiarCondiciones } = useCofre();
+  const mira = soloMirar(rol);
   const [editando, setEditando] = useState(false);
   const c = h.condiciones;
   const nivel = nivelAgotamiento(p);
@@ -282,9 +288,9 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
         </h3>
         <div>
           <i />
-          <button type="button" className="fx-anadir" aria-pressed={editando} title="Poner o quitar condiciones" onClick={() => setEditando((x) => !x)}>
+          {!mira && <button type="button" className="fx-anadir" aria-pressed={editando} title="Poner o quitar condiciones" onClick={() => setEditando((x) => !x)}>
             <IconoLinea d={editando ? LINEA.check : LINEA.mas} />{editando ? 'Listo' : 'Añadir'}
-          </button>
+          </button>}
         </div>
       </div>
       <div className="fx-chips">
@@ -298,14 +304,14 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
           </AyudaAgotamiento>
         )}
         {IDS_CONDICION.filter((id) => tieneDnd.has(id)).map((id) => (
-          <ChipCondicion key={id} id={id} edicion={h.edicion} inmune={!c.activas.includes(id)} onQuitar={() => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })} />
+          <ChipCondicion key={id} id={id} edicion={h.edicion} inmune={!c.activas.includes(id)} onQuitar={mira ? undefined : () => cambiarCondiciones(p.id, { condiciones: alternarCondicion(p, id) })} />
         ))}
         {otras.map((x) => {
           const mala = CONDICION_MALA.test(x);
           return (
             <span key={x} className={`fx-chip ${mala ? 'fx-cond' : 'fx-efecto'}`}>
               <IconoLinea d={mala ? LINEA.alerta : LINEA.estrella} className="fx-chip-ic" />{x}
-              <button type="button" className="fx-chip-btn" aria-label={`Quitar ${x}`} onClick={() => cambiarCondiciones(p.id, { condiciones: p.condiciones.filter((c2) => c2 !== x) })}><IconoLinea d={LINEA.cruz} size={12} /></button>
+              {!mira && <button type="button" className="fx-chip-btn" aria-label={`Quitar ${x}`} onClick={() => cambiarCondiciones(p.id, { condiciones: p.condiciones.filter((c2) => c2 !== x) })}><IconoLinea d={LINEA.cruz} size={12} /></button>}
             </span>
           );
         })}
@@ -341,7 +347,8 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
  * estabilizar). Se reinician al curarse (automatizacion.ts).
  */
 function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
-  const { tirarSalvacionMuerte, marcarSalvacionesMuerte } = useCofre();
+  const { rol, tirarSalvacionMuerte, marcarSalvacionesMuerte } = useCofre();
+  const mira = soloMirar(rol);
   const [tirando, setTirando] = useState(false);
   const situacion = estadoMuerte(p);
   const tirar = async () => {
@@ -357,7 +364,7 @@ function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
         <span>{texto}</span>
         {Array.from({ length: SALVACIONES_MUERTE }, (_, i) => (
           <button
-            key={i} type="button" className={i < n ? 'on' : ''} aria-label={`${texto}: marcar ${i + 1}`} aria-pressed={i < n} title="Marcar a mano"
+            key={i} type="button" disabled={mira} className={i < n ? 'on' : ''} aria-label={`${texto}: marcar ${i + 1}`} aria-pressed={i < n} title="Marcar a mano"
             onClick={() => marcarSalvacionesMuerte(p.id, { [campo]: n === i + 1 ? i : i + 1 })}
           />
         ))}
@@ -370,7 +377,7 @@ function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
         {fila('Éxitos', 'exitos')}
         {fila('Fallos', 'fallos')}
       </div>
-      {situacion === 'cayendo' && <button type="button" className="fx-muerte-tirar" disabled={tirando} title="Un d20 contra CD 10: con un 20 natural se levanta con 1 PV y un 1 natural son dos fallos" onClick={tirar}>Tirar salvación</button>}
+      {situacion === 'cayendo' && !mira && <button type="button" className="fx-muerte-tirar" disabled={tirando} title="Un d20 contra CD 10: con un 20 natural se levanta con 1 PV y un 1 natural son dos fallos" onClick={tirar}>Tirar salvación</button>}
       {situacion === 'estable' && <b role="status">Estable</b>}
       {situacion === 'muerto' && <b role="status">Sin vida</b>}
     </div>
@@ -379,7 +386,8 @@ function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
 
 /** PV con barra y daño o curación rápidos: se escribe la cantidad y se pulsa Daño o Curar (Intro = daño). */
 function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar }) {
-  const { estado, cambiarPv, fijarPvTemporales } = useCofre();
+  const { estado, rol, cambiarPv, fijarPvTemporales } = useCofre();
+  const mira = soloMirar(rol);
   const descanso = useDescanso();
   const [cantidad, setCantidad] = useState('');
   const max = h.pvMax.total;
@@ -413,12 +421,12 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
         {temp > 0 && <span className="fx-pv-temp" title={`${temp} PV temporales: el daño los gasta primero`}><IconoLinea d={LINEA.escudo} size={20} />+{temp}</span>}
       </div>
       <div className="fx-pv-barra">
-        <button type="button" className="fx-pv-rapido menos" aria-label="Quitar 1 PV" title="Restar 1 PV" onClick={() => aplicar(-1, 1)}><IconoLinea d={LINEA.menos} /></button>
+        {!mira && <button type="button" className="fx-pv-rapido menos" aria-label="Quitar 1 PV" title="Restar 1 PV" onClick={() => aplicar(-1, 1)}><IconoLinea d={LINEA.menos} /></button>}
         <BarraVida actual={h.pvActual} max={max} temp={temp} alto={14} etiqueta={`PV de ${p.nombre}`} />
-        <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PV" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>
+        {!mira && <button type="button" className="fx-pv-rapido mas" aria-label="Sumar 1 PV" title="Sumar 1 PV" onClick={() => aplicar(1, 1)}><IconoLinea d={LINEA.mas} /></button>}
       </div>
       {p.pvActual === 0 && automatico(estado, 'ceroPv') && <SalvacionesMuerte p={p} avisar={avisar} />}
-      <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
+      {!mira && <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
         <div className="fx-cantidad">
           <button type="button" aria-label="Bajar la cantidad" onClick={() => pasoCantidad(-1)}><IconoLinea d={LINEA.menos} size={16} /></button>
           <input type="number" min={0} inputMode="numeric" placeholder="0" aria-label="Cantidad de daño o curación" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
@@ -429,15 +437,15 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
           <button type="button" className="cura" disabled={!n} onClick={() => aplicar(1)}>Curar</button>
           <button type="button" className="temp" disabled={!n} title="Poner PV temporales (no se suman: se quedan los nuevos)" onClick={ponerTemp}>Temp.</button>
         </div>
-      </form>
-      <div className="fx-descansos">
+      </form>}
+      {!mira && <div className="fx-descansos">
         <button type="button" onClick={() => descanso({ tipo: 'corto', ids: [p.id] })} title="Una hora: gasta dados de golpe para curarte">
           <IconoLinea d={LINEA.tienda} />Descanso Corto
         </button>
         <button type="button" onClick={() => descanso({ tipo: 'largo', ids: [p.id] })} title="Ocho horas: PV, dados de golpe, espacios y usos">
           <IconoLinea d={LINEA.chispas} />Descanso Largo
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -446,7 +454,7 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
 
 const claseVel = (h: Hoja) => (h.velocidad.caminar.total < h.velocidad.caminar.base ? 'baja' : h.velocidad.caminar.total > h.velocidad.caminar.base ? 'sube' : '');
 
-function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
+export function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
   const { estado, rol, cambiarImagen, prepararImagen } = useCofre();
   const sintonia = useSintonia();
   const doble = useDobleClic();
@@ -552,7 +560,30 @@ function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string })
 
 // ── Inventario ─────────────────────────────────────────────────────
 
-function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
+/** Lo que lleva encima y en qué tramo está. Solo con la herramienta «Peso y carga». */
+export function BarraCarga({ h }: { h: Hoja }) {
+  const peso = h.carga, max = h.cargaMax, tramo = h.tramo;
+  return (
+    <div className="carga-tramos" title={`${fmtKg(peso)} / ${max} kg`}>
+      <Icono d={UI.peso} />
+      <div>
+        <div className="tramos">
+          <div style={{ background: 'rgb(from var(--t-c9a65a) r g b / .14)', borderColor: 'var(--t-4d3e25)' }} />
+          <div style={{ background: 'rgba(224,136,58,.12)', borderColor: '#5a3a1f' }} />
+          <div style={{ background: 'rgba(224,83,77,.12)', borderColor: '#5a2321' }} />
+          <div className="relleno" style={{ width: `${Math.min(100, (peso / max) * 100)}%`, background: `linear-gradient(90deg, ${tramo.color}aa, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}80` }} />
+        </div>
+        <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
+          <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
+          <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
+        </div>
+      </div>
+      <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}<small>{fmtKg(peso)} / {fmtKg(max)} kg</small></span>
+    </div>
+  );
+}
+
+export function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
   const { estado, validar, rol } = useCofre();
   const editor = useEditor();
   const { ordenar } = useCofre();
@@ -564,8 +595,6 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
   const inventario = inventarioDe(estado, { tipo: 'personaje', id: p.id });
   const enBolsas = objetosDe(estado, { tipo: 'personaje', id: p.id }).filter((o) => o.dentroDe).length;
 
-  const peso = h.carga, max = h.cargaMax, tramo = h.tramo;
-
   const esOrigen = arrastre?.objeto.propietario.tipo === 'personaje' && arrastre.objeto.propietario.id === p.id;
   // Apunta al inventario (no a una ranura de equipo) desde fuera: si no cabe, se dice por qué
   const apunta = !!arrastre?.objetivo && baseDe(arrastre.objetivo.clave) === `pj:${p.id}` && !esOrigen;
@@ -576,7 +605,7 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
       <Esquinas />
       <header>
         <h2>Inventario <span>· {cuantos(inventario.length, 'objeto', 'objetos')}{enBolsas ? ` · ${enBolsas} en bolsas` : ''}</span></h2>
-        <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ORDENES.map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
+        <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ordenesDe(estado).map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
           <Icono d={UI.ordenar} />Ordenar
         </BotonMenu>
         {rol?.tipo !== 'espectador' && (
@@ -592,22 +621,7 @@ function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: strin
       {apunta && v && !v.ok && <div className="aviso error inv-aviso" role="alert">{v.motivo}</div>}
 
       <footer>
-        <div className="carga-tramos" title={`${fmtKg(peso)} / ${max} kg`}>
-          <Icono d={UI.peso} />
-          <div>
-            <div className="tramos">
-              <div style={{ background: 'rgb(from var(--t-c9a65a) r g b / .14)', borderColor: 'var(--t-4d3e25)' }} />
-              <div style={{ background: 'rgba(224,136,58,.12)', borderColor: '#5a3a1f' }} />
-              <div style={{ background: 'rgba(224,83,77,.12)', borderColor: '#5a2321' }} />
-              <div className="relleno" style={{ width: `${Math.min(100, (peso / max) * 100)}%`, background: `linear-gradient(90deg, ${tramo.color}aa, ${tramo.color})`, boxShadow: `0 0 8px ${tramo.color}80` }} />
-            </div>
-            <div className="umbrales-carga" aria-label="Pesos en los que cambia la carga">
-              <span style={{ left: '33.3%' }}>{fmtKg(max / 3)}</span>
-              <span style={{ left: '66.6%' }}>{fmtKg((max * 2) / 3)}</span>
-            </div>
-          </div>
-          <span className="estado-carga" style={{ color: tramo.color }}>{tramo.nombre}</span>
-        </div>
+        {usa(estado, 'peso') && <BarraCarga h={h} />}
         {/* La bolsa de monedas: siempre la lleva, no se puede soltar ni vender; al pulsarla se abre */}
         <BotonBolsaMonedas bolsa={{ personajeId: p.id }} className="monedas-p">
           <span className="monedas-p-txt">

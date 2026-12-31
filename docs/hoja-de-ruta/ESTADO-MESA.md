@@ -7,6 +7,8 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Pide al Cofre
 (Lo que la Mesa necesita que cambie el PC 2.)
+- **Aviso (2026-12-28, `mesa/hoja-en-tablero`)**: la hoja del tablero usa piezas del Cofre. `Individual.tsx` exporta `Equipo`, `Inventario` y `BarraCarga` (sacada
+  de `Inventario`) y `ponerPestanaFicha`: quien cambie su CSS en `individual.css`, que mire también la hoja (`hojaMesa.css` los recoloca). Sin SQL.
 - **Aviso (2026-12-18, `mesa/repaso-magicos`)**: los conjuros de los objetos se lanzan enteros. Toca `conjuros.ts` (`opcionesDe`, `lanzarConjuro`),
   `habilidadesObjeto.ts`, `hoja.ts` (golpe desarmado), `tipos.ts`, `catalogo.ts`, `FichaConjuros.tsx`, `Individual.tsx`, `LanzarConjuro.tsx` y `Habilidades.tsx`. Sin SQL.
   Segunda parte: poderes de objetos en la ficha y el registro (`FichaRasgos.tsx`, `ListaRasgos.tsx`, `RasgoPiezas.tsx`), conjuro a elegir (`ElegirBase.tsx`,
@@ -56,6 +58,84 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2026-12-30 · La hoja del tablero, pulida** (rama `mesa/pulir-hoja`, sin SQL; encargo de la dueña: «pule este ultimo trabajo sobre la ficha mini de personaje»).
+  - Bloque reducido: nombre entero (recortado a 230 px), cuenta también la iniciativa que espera el combate (`porTirarDe`, `HojasMesa.tsx`) y, con el teclado, el foco
+    lo sigue. La fila sale de `.hm-capa` y va por debajo de los cajones: en tableta tapaba el panel del Grupo. Hoja y bloque asoman con una animación de 0,16 s.
+  - Varias hojas nuevas: cada una acaba por encima de la barra (`marcoInicial`). El equipo mide 580 px de mínimo y el inventario entra sin desplazar en el tamaño de salida.
+  - Pestaña Hoja: lo que le afecta, con su nombre (`conNombre` en `FilaInsignias`); «Competencia» cabe en la ventana estrecha; en tableta el dado no tapa «Ficha completa».
+  - Tiradas: las causas que hacen lo mismo, en una línea (`avisosComunes`, `tiradasHoja.ts`). Inventario: lo que lleva y lo que puede llevar (`BarraCarga`, también en el Cofre).
+  - Una condición escrita a mano sale neutra y no en rojo (`insigniasDe`): la app no sabe si es buena o mala.
+  - Falta: tableta de verdad, Safari y Firefox.
+- **2026-12-30 · Ronda 93 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). En la barra de mano, los PV temporales van encima de la cifra: a su
+  lado los tapaba el medallón de la clase (`.bm-quien .token-cifra small`, `barraMano.css`). El nombre recortado de la hoja se lee entero al pasar el ratón.
+  Hoja del tablero mirada con nombre largo, tres clases, sin clase, a 0 PV y con trece condiciones, a 1920, 844 y 390 px: aguanta.
+- **2026-12-29 · Ronda 92 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). Repaso de la hoja del tablero y de «Peso y carga» (PR 267 y 268).
+  La hoja sale la primera vez entre la línea de iniciativa y la barra (`marcoInicial`, `ventanasHoja.ts`); tras pulsar un botón con el ratón, el foco se
+  queda en la hoja (`soltarBoton`, `HojasMesa.tsx`; `enHoja`, `teclasMesa.ts`): Escape la cierra e Intro no pasa el turno. En tableta, el dado no tapa las
+  monedas (`.hm-inv`). El Grupo ya no dice «abrir su hoja» en las ajenas. «Peso y carga» apagada, mirada en las doce pantallas del Cofre: sin restos.
+- **2026-12-28 · La hoja de personaje, en una ventana sobre el tablero** (rama `mesa/hoja-en-tablero`, sin SQL ni versión nueva del modelo; encargo de la dueña con
+  capturas de Roll20 y BG3; diseño aprobado: `diseno/HojaPersonaje.dc.html`).
+  - Se abre con un clic en el Grupo o en el retrato de la barra de mano, con doble clic en el token o con Ctrl + K. Cada jugador la suya, el Máster todas, el espectador
+    ninguna (`motivoAbrirHoja`). Antes, desde la Mesa, un jugador podía abrir la ficha de otro; en el Cofre sigue pudiendo.
+  - Varias a la vez, se arrastran y se estiran por los ocho lados, y con doble clic en la cabecera se reducen a un bloque (`ventanasHoja.ts`, `store/hojasMesa.ts`,
+    `HojasMesa.tsx`, `arrastrarVentana.ts`). Sitio, tamaño, pestaña y orden de las habilidades, por navegador. En compacto, casi a pantalla completa.
+  - Pestañas (`HojaPersonaje.tsx`): Hoja, con de dónde sale cada número (`cuentas` en `InfoHud`); Inventario, el del Cofre con buscador; Tiradas. Los conjuros, los rasgos
+    y los recursos abren la ficha completa de siempre (`FichaEnMesa`) por su pestaña.
+  - Tiradas (`tiradasHoja.ts`, también para Ctrl + K): con la acción `anotar-tirada` de siempre, ventaja o desventaja elegidas junto a las de la hoja; las pedidas se
+    contestan desde ahí, y la iniciativa entra en el orden si el combate la espera. Si la tira el Máster por un personaje, consta (`Tirada.por`).
+  - Regla de mesa nueva `tiradasMaster`: a la vista (por defecto) u ocultas. No afecta a las pedidas ni a la iniciativa.
+  - Pruebas: `tiradasHoja.test.ts`, `ventanasHoja.test.ts` y `e2e/mesa-hoja.e2e.ts`. Falta: probarla con dos navegadores reales y en una tableta de verdad.
+- **2026-12-27 · Ronda 90 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). El aviso de «cofre a la vista» en el móvil tapaba la tira
+  de herramientas y su botón de plegar quedaba fuera de la pantalla; en tableta partía sus botones. Ahora cabe (`cofres.css`), y con un cajón abierto
+  espera, como con una ventana. «Al combate» ya no mete a las criaturas a 0 PV de un combate anterior (`actoresParaCombate`, `caidas`). El espectador
+  deja de ver en la ficha y en la Despensa los botones que no puede usar (vida, descansos, condiciones, efectos, comer).
+- **2026-12-27 · Ronda 89 del repaso general** (rama `claude/project-thread-q8ut4l`, sin SQL). Con una luz en la otra mano (D-4), el arma a dos manos se
+  seguía ofreciendo en el ataque de oportunidad y en el Riposte: al pulsarla se iba la tarjeta sin atacar. `armasOportunidad` y `alcanceCuerpo` ya miran
+  `bloqueo`: queda el golpe desarmado, a 5 pies. Repasados los PR 259 a 263 (suite, e2e entera y clics al azar), sin más fallos.
+- **2026-12-26 · Repaso de los cofres personalizables** (rama `claude/project-thread-q39vdn`, sin SQL; encargo de la dueña: «pule lo que acabas de hacer»).
+  - Fallo: «siempre una poción» salía vacío si la biblioteca no tenía pociones, y traerlas después no llegaba a los cofres ya hechos. Ahora el tipo que falta
+    se trae solo (`useSurtir`, `cofresLineas.tsx`), llega a los cofres (`sorteosDeTipo`, `tambien`) y, si aun así una línea fija se quedó sin nada, se tira al abrir (`seQuedoSinNada` en `alDia`).
+  - Fallo: tras «Traer del compendio», cambiar el tipo de esa línea dejaba el aviso y quitaba el botón. Y «Abrir para todos» del taller no usaba `alAbrir`, como el mapa y el aviso.
+  - Rendimiento: `cofres.ts` guarda la biblioteca indexada por fuente y rareza (`indiceDe`, `fuenteDe`); 300 tiradas con 2.000 fichas, de 316 a 25 ms. El cálculo ya no se repite con cada cambio de la partida.
+  - Pantalla: cofre nuevo de una categoría desde el cajón del mapa (`useCrearCofre`), «Sale el» en la misma fila, y el aviso de cofres a la vista ya no tapa el taller.
+  - Visto con una campaña guardada de antes (cofre a la vista, abierto, con llave y plantilla). El compendio sigue sin materiales, comida ni llaves.
+- **2026-12-26 · Repaso de los momentos y los objetos del mapa** (rama `claude/project-thread-8beffg`, sin SQL; encargo de la dueña). Fallos: cambiarle la
+  imagen a un momento ya enseñado se la dejaba ver a la party en Recursos (`sinEstrenar`); la cuadrícula a medio ajustar se guardaba en el otro
+  momento si se cambiaba enseguida (`asentar`, en `usoTablero.ts`); cancelar «Otro momento» mientras subía la imagen lo creaba igual; el que sale de
+  copia no traía los objetos que solo salían en el de ahora (`fichasConCopia`); lo que asomaba por el borde del lienzo no lo tapaba la niebla.
+  Nuevo: «Traer al frente» y «Enviar al fondo» (`pieza.orden`). Fluidez: lo que se arrastra va fuera del estado de React (`crearMano`, en
+  `PiezasMesa.tsx`), mover una ficha ya no recoloca los objetos, y las flechas mantenidas se guardan y se deshacen de una vez.
+- **2026-12-26 · Momentos de una escena** (rama `claude/project-thread-8beffg`, sin SQL). Segunda parte de «mapas que cambian»: el mismo sitio
+  en varios estados, que el Máster cambia con un clic. Cada momento lleva imagen, cuadrícula, muros, luces, terreno, sombra, sol, figuras y
+  visión; las fichas, la niebla, lo explorado y las puertas abiertas son de la escena. `domain/momentos.ts`: el que está puesto vive en la
+  escena, y los demás en filas ocultas de `e_escenas` con `momentoDe` (como los encuentros preparados). Acciones `crear-`, `editar-`,
+  `cambiar-` y `borrar-momento`, solo del Máster y con deshacer. El mapa de un momento sin enseñar no le llega a la party
+  (`mapasSinEstrenar`, en `tablas.ts`), y un objeto puede salir solo en algunos (`pieza.momentos`). En pantalla, `MomentosMesa.tsx`: tira de
+  miniaturas arriba a la izquierda, «Preparar» sin que se vea y la ventana de crear o cambiar. Se crean desde el menú de la escena o
+  soltando la imagen («Otro momento»). Otra resolución con la misma forma se escala sola y la cámara no se mueve (`encajeDe`, en
+  `tablero/vista.ts`); el lienzo funde las dos imágenes. Pruebas: `momentos.test.ts` y `e2e/mesa-momentos.e2e.ts` (Máster y jugadora).
+  Límites: mientras se prepara no se ven las fichas; un muro nuevo no aparta a quien tenga encima; sin probar en una tableta de verdad.
+- **2026-12-26 · Objetos del mapa** (rama `claude/project-thread-8beffg`, sin SQL; encargo de la dueña). Primera parte de «mapas que
+  cambian»; eligió «objetos y momentos» en vez de capas clásicas. El Máster suelta una imagen sobre el mapa y elige si es un objeto o una
+  escena nueva. El objeto se arrastra libre (Mayús lo centra en su casilla), se estira y se gira con las asas (Mayús: sin proporción, de 45
+  en 45), y con clic derecho se esconde, se bloquea, se renombra, se duplica, se quita o pasa a tapar las fichas (un tejado).
+  Reglas en `domain/piezas.ts`: es una fila de `e_fichas` con `pieza` y un actor que no existe (`pieza:<id>`), así que el servidor ya no deja
+  moverlo a un jugador ni le manda el escondido, y las reglas no lo ven (`fichasDeEscena` lo aparta). Acciones `poner-pieza`, `editar-pieza` y
+  `quitar-pieza`, que se deshacen; duplicar una escena copia sus objetos. Los del suelo los pinta el lienzo (`ponerPiezas`, bajo la
+  cuadrícula, la luz y la niebla); los que tapan, `PiezasMesa.tsx`, con los velos de las fichas. Cajón «Objetos del mapa» (`CajonObjetos.tsx`).
+  La imagen se guarda en Recursos como «Otro», que solo ve el Máster. Bloqueado, el ratón lo atraviesa: se suelta desde el cajón.
+  Pruebas: `piezas.test.ts` y `e2e/mesa-objetos.e2e.ts` (Máster y jugadora). Queda: probarlo en una tableta de verdad; con visión en la
+  oscuridad (en gris), los objetos salen en color. La segunda parte, los momentos, justo encima.
+- **2026-12-26 · Categorías de cofre del Máster** (rama `claude/project-thread-q39vdn`, sin SQL; encargo de la dueña). Los cinco cofres de serie siguen como
+  predeterminados; el Máster crea los suyos o retoca aquellos: nombre, imagen (cerrado y abierto), porcentaje de cada rareza y lo que llevan
+  siempre. Lo que se añade a una categoría llega a sus cofres sin abrir (`sorteosDeTipo`: solo se tiran las líneas nuevas o cambiadas). Un cofre suelto
+  también puede tener su imagen, y cada línea su probabilidad (`prob`).
+  - Dominio: `cofres.ts` (`TipoCofre`, `categoriaDe`, `vistaCofre`, `alDia`), `accionesCofres.ts` (`guardar-tipo-cofre`, `borrar-tipo-cofre`),
+    `surtidoCompendio.ts`. Pantalla: `CategoriasCofre.tsx`, `cofresLineas.tsx` (piezas comunes), `ImagenCofre.tsx`. Pruebas en `categoriasCofre.test.ts` y `probar:tablas`.
+  - Las categorías van en `Estado.cofres` y en `e_cofres` con `clase: 'tipo'`, siempre solo para el Máster: léelas con `cofresDe` y `tiposCofreDe`, nunca
+    `estado.cofres` a pelo. A la party le llega `aspecto` (nombre e imagen), que el reductor copia en cada cofre.
+  - El sorteo reparte el porcentaje de cada rareza entre sus objetos: antes pesaba cada objeto, y con muchos legendarios salían de más.
+  - Falta: los objetos al azar salen de la biblioteca, no directamente del compendio (hay un botón que trae hasta 40 de un tipo). Una categoría propia no tiene «mejora sorpresa».
 - **2026-12-25 · Niebla y oscuridad «naturales» y conjuros que no delatan** (rama `cofre/niebla-natural`, sin SQL; encargo de la dueña).
   Antes, una ficha se veía o no según el **centro** de cada casilla: con media ficha en la niebla desaparecía entera, un punto de niebla
   en el centro la escondía, y con la visión una ficha medio a oscuras salía entera y brillante. Ahora `algunPuntoDeFicha` (`niebla.ts`)

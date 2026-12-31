@@ -4,7 +4,7 @@
 
 import type { CSSProperties } from 'react';
 import {
-  cuantasActivas, cuantasDisponibles, GRUPOS, HERRAMIENTAS, plantillaDe, PLANTILLAS, seleccionDePlantilla,
+  cuantasActivas, cuantasDisponibles, defHerramienta, GRUPOS, HERRAMIENTAS, plantillaDe, PLANTILLAS, seleccionDePlantilla,
   type DefHerramienta, type IdHerramienta, type SeleccionHerramientas,
 } from '../domain/herramientas';
 import { ICONOS, UI } from './iconos';
@@ -35,6 +35,7 @@ export const ASPECTO: Record<IdHerramienta, { d: string; color: string }> = {
   dados: { d: DADOS.d20, color: '#6ad37a' },
   registro: { d: UI.menu, color: '#4fbfd2' },
   musica: { d: UI.musica, color: '#d6a35c' },
+  peso: { d: ICONOS.bag, color: '#d3b27c' },
 };
 
 /** El icono de una herramienta. */
@@ -85,7 +86,7 @@ export function SelectorHerramientas({ valor, onCambio, soloLectura }: {
           <div className="herr-cartas">
             {g.id === 'personajes' && <CartaInventario />}
             {HERRAMIENTAS.filter((h) => h.grupo === g.id).map((h) => (
-              <CartaHerramienta key={h.id} h={h} on={valor[h.id]} soloLectura={soloLectura} onAlternar={() => onCambio({ ...valor, [h.id]: !valor[h.id] })} />
+              <CartaHerramienta key={h.id} h={h} on={valor[h.id]} falta={h.requiere && !valor[h.requiere] ? defHerramienta(h.requiere).nombre : undefined} soloLectura={soloLectura} onAlternar={() => onCambio({ ...valor, [h.id]: !valor[h.id] })} />
             ))}
           </div>
         </section>
@@ -107,13 +108,14 @@ function CartaInventario() {
       <span className="herr-estado"><Icono d={UI.check} size={12} />Siempre</span>
       <b className="herr-nombre">Inventario de la party</b>
       <span className="herr-lema">El corazón del cofre: grupal e individual</span>
-      <ul><li>Mochilas, bolsas y equipo</li><li>Arrastrar objetos entre personajes</li><li>Peso y carga</li></ul>
+      <ul><li>Mochilas, bolsas y equipo</li><li>Arrastrar objetos entre personajes</li></ul>
     </div>
   );
 }
 
-function CartaHerramienta({ h, on, soloLectura, onAlternar }: { h: DefHerramienta; on: boolean; soloLectura?: boolean; onAlternar: () => void }) {
+function CartaHerramienta({ h, on: elegida, falta, soloLectura, onAlternar }: { h: DefHerramienta; on: boolean; /** La que necesita y está apagada. */ falta?: string; soloLectura?: boolean; onAlternar: () => void }) {
   const a = ASPECTO[h.id];
+  const on = elegida && !falta;
   const estilo = { '--hc': a.color } as CSSProperties;
   if (h.pronto) {
     return (
@@ -128,14 +130,16 @@ function CartaHerramienta({ h, on, soloLectura, onAlternar }: { h: DefHerramient
   }
   return (
     <button
-      type="button" role="switch" aria-checked={on} disabled={soloLectura} className={`herr-carta ${on ? 'on' : 'off'}`} style={estilo}
+      type="button" role="switch" aria-checked={on} disabled={soloLectura || !!falta} className={`herr-carta ${on ? 'on' : 'off'}`} style={estilo}
       onClick={onAlternar} aria-label={`${h.nombre}: ${h.lema}`}
     >
       <span className="herr-medallon"><IconoHerr id={h.id} size={26} /></span>
       <span className="herr-interruptor" aria-hidden="true"><i /></span>
       <b className="herr-nombre">{h.nombre}</b>
       <span className="herr-lema">{h.lema}</span>
-      {on ? (
+      {falta ? (
+        <span className="herr-sin">Necesita «{falta}» encendida.</span>
+      ) : on ? (
         <ul>{h.incluye.map((x) => <li key={x}>{x}</li>)}</ul>
       ) : (
         <span className="herr-sin">{h.sinElla}</span>

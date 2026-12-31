@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { arrancarSupabaseLocal, type SupabaseLocal } from '../../scripts/supabase-local/servidor';
 import { estadoInicial } from '../data/semilla';
 import { accion, type CuerpoAccion, type Quien } from '../domain/acciones';
+import { puestoFijo } from '../domain/iniciativa';
 import type { Estado } from '../domain/tipos';
 
 const RED = !!process.env.PROBAR_RED;
@@ -139,5 +140,44 @@ describe(`SalaTablas contra ${RED ? 'Supabase' : 'el Supabase de este PC'}, dos 
     canalB.cerrar(codigo);
     expect(await esperarQue(() => presA.n === 1)).toBe(true);
     canalA.cerrar(codigo);
+  }, 60_000);
+  // Auditoría jugable 2026-12-26: dos jugadoras pulsan «Tirar iniciativa» a la vez. El servidor veía el permiso de la
+  // segunda contra el encuentro ya cambiado por la primera («Solo el DM lleva la iniciativa…», 42501) antes de decir que
+  // era un choque de versiones, y su tirada se perdía. Ahora se baja lo nuevo y se repite encima.
+  it('dos jugadoras tiran la iniciativa a la vez y entran las dos', async () => {
+    const base = estadoInicial();
+    const [, pj2, pj3] = base.personajes;
+    const A = await navegador();
+    usuarios.push((await A.sincro.usuarioActual())!);
+    const salaA = await A.tablas.crearSala(base, (e, c, d) => { A.visto = { e, c, d }; }, A.sesion.migrarGuardado);
+    const codigo = salaA.codigo;
+    const B = await navegador();
+    usuarios.push((await B.sincro.usuarioActual())!);
+    expect(await B.sincro.elegirRolServidor(codigo, { tipo: 'jugador', personajeId: pj2.id })).toEqual({ esDm: false });
+    const salaB = (await B.tablas.abrirSala(codigo, (e, c, d) => { B.visto = { e, c, d }; }, B.sesion.migrarGuardado))!;
+    const C = await navegador();
+    usuarios.push((await C.sincro.usuarioActual())!);
+    expect(await C.sincro.elegirRolServidor(codigo, { tipo: 'jugador', personajeId: pj3.id })).toEqual({ esDm: false });
+    const salaC = (await C.tablas.abrirSala(codigo, (e, c, d) => { C.visto = { e, c, d }; }, C.sesion.migrarGuardado))!;
+    borrar = async () => { salaA.cerrar(); salaB.cerrar(); salaC.cerrar(); await A.sincro.borrarParty(codigo); };
+
+    salaA.aplicar(accion({ tipo: 'al-combate', actorIds: [pj2.id, pj3.id] }, { rol: { tipo: 'dm' }, actor: 'DM' }));
+    await esperarQue(() => !salaA.porEnviar);
+    salaB.refrescar();
+    salaC.refrescar();
+    expect(await esperarQue(() => !!B.visto.e?.encuentro && !!C.visto.e?.encuentro)).toBe(true);
+
+    const tirar = (s: typeof salaB, e: Estado, id: string, n: number) => s.aplicar(accion(
+      { tipo: 'iniciativa', puestos: [puestoFijo(e, id, n, undefined, 'jugador')!], siFalta: true },
+      { rol: { tipo: 'jugador', personajeId: id }, actor: id },
+    ));
+    tirar(salaB, B.visto.e!, pj2.id, 15);
+    tirar(salaC, C.visto.e!, pj3.id, 12);
+    await esperarQue(() => !salaB.porEnviar && !salaC.porEnviar);
+    expect(B.visto.d).toBeUndefined();
+    expect(C.visto.d).toBeUndefined();
+    salaA.refrescar();
+    const dos = (e?: Estado) => [pj2.id, pj3.id].every((id) => e?.encuentro?.orden.some((p) => p.id === id));
+    expect(await esperarQue(() => dos(A.visto.e))).toBe(true);
   }, 60_000);
 });

@@ -45,10 +45,15 @@ export interface ReglasMesa {
   rehacerNiveles?: ReglaRehacerNiveles;
   /** Las monedas cuentan para la carga (50 monedas = 1 libra). Apagada por defecto (la dueña, 2026-12-11). */
   monedasPesan?: ReglaMonedasPesan;
+  /** Quién ve lo que tira el Máster desde la hoja de un personaje (tiradasHoja.ts). */
+  tiradasMaster?: ReglaTiradasMaster;
 }
 
 /** Quién puede bajar de nivel a un personaje o cambiar lo que eligió al subir: solo el Máster o también quien lo lleva. */
 export type ReglaRehacerNiveles = 'master' | 'jugador';
+
+/** Las tiradas que hace el Máster por un personaje, desde su hoja: a la vista de la mesa o solo para él. */
+export type ReglaTiradasMaster = 'visibles' | 'ocultas';
 
 /** Si las monedas pesan (50 = 1 libra, 0,45 kg) o no. */
 export type ReglaMonedasPesan = 'no' | 'si';
@@ -56,7 +61,7 @@ export type ReglaMonedasPesan = 'no' | 'si';
 /** Qué saben los jugadores de las defensas de los monstruos (fichaCriatura.ts): las vulnerabilidades, nunca. */
 export type ReglaDefensasMonstruos = 'visibles' | 'ocultas';
 
-export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles', rehacerNiveles: 'master', empateIniciativa: 'des', iniciativaJugadores: 'antes', monedasPesan: 'no' };
+export const REGLAS_MESA_DEFECTO: Required<ReglasMesa> = { diagonales: '5', plantillas: 'centro', critico: 'doblar', descansos: 'normal', vidaMonstruos: 'barra', defensasMonstruos: 'visibles', rehacerNiveles: 'master', empateIniciativa: 'des', iniciativaJugadores: 'antes', monedasPesan: 'no', tiradasMaster: 'visibles' };
 
 /** Las reglas que aún no aplica la app (las del Cofre: «pide al Cofre» en docs/hoja-de-ruta/ESTADO-MESA.md). */
 export const REGLAS_SIN_APLICAR: ReadonlySet<keyof ReglasMesa> = new Set<keyof ReglasMesa>([]);
@@ -102,6 +107,10 @@ export const OPCIONES_REGLAS_MESA = {
     { id: 'antes', nombre: 'Hasta que empieza el combate', texto: 'Cada jugador tira y puede corregir o repetir su iniciativa hasta empezar. Luego, solo el Máster.' },
     { id: 'siempre', nombre: 'También en combate', texto: 'Cada jugador puede corregir su iniciativa en cualquier momento. El cambio cuenta desde la ronda siguiente.' },
     { id: 'nunca', nombre: 'Solo la primera tirada', texto: 'Cada jugador tira una vez; cualquier corrección la hace el Máster.' },
+  ],
+  tiradasMaster: [
+    { id: 'visibles', nombre: 'A la vista', texto: 'Salen en el registro de todos, con «Tirada por el Máster».' },
+    { id: 'ocultas', nombre: 'Solo el Máster', texto: 'Lo que tira por un personaje desde su hoja solo lo ve él.' },
   ],
   monedasPesan: [
     { id: 'no', nombre: 'No pesan', texto: 'Las monedas de la bolsa no cuentan para la carga.' },

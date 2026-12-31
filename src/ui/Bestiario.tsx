@@ -22,6 +22,7 @@ import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useDetalle } from './detalleCtx';
 import { useEscape } from './Dialogos';
+import { useCerrarSinPerder } from './preguntar';
 import { CampoEdicion, SelectorEdicion } from './Edicion';
 import { Campo, Numero, Seccion } from './camposEditor';
 import { UI } from './iconos';
@@ -64,6 +65,8 @@ export function Bestiario({ busqueda, libro, abrir }: { busqueda: string; libro:
   const { estado, rol, guardarCriatura, publicarImagen } = useCofre();
   const avisar = useAvisar();
   const [asistente, setAsistente] = useState(false);
+  // Un espectador no ve los botones que se le iban a negar (como en Marco.tsx)
+  const mira = rol?.tipo === 'espectador';
   // Enemigo hecho con el creador de personajes (domain/pnj.ts): la misma ficha que un PNJ, pero como criatura
   const enemigo: DestinoCreador = {
     titulo: 'Nuevo enemigo', accion: 'Añadir a mi bestiario',
@@ -134,12 +137,12 @@ export function Bestiario({ busqueda, libro, abrir }: { busqueda: string; libro:
               <Icono d={UI.persona} />Con el asistente
             </button>
           )}
-          <button type="button" className="btn pri cr-nueva" onClick={() => setEditar({})}><Icono d={UI.mas} />{txt.nueva}</button>
+          {!mira && <button type="button" className="btn pri cr-nueva" onClick={() => setEditar({})}><Icono d={UI.mas} />{txt.nueva}</button>}
         </div>
       </header>
 
       {todas.length === 0 ? (
-        <PantallaVacia icono={UI.calavera} titulo="Aún no hay criaturas" accion={{ texto: libro === 'dm' ? 'Crear la primera' : 'Apuntar la primera', hacer: () => setEditar({}) }}>{txt.vacio}</PantallaVacia>
+        <PantallaVacia icono={UI.calavera} titulo="Aún no hay criaturas" accion={!mira && { texto: libro === 'dm' ? 'Crear la primera' : 'Apuntar la primera', hacer: () => setEditar({}) }}>{txt.vacio}</PantallaVacia>
       ) : visibles.length === 0 ? (
         <div className="bib-vacia">
           <h2>Ninguna coincide</h2>
@@ -218,6 +221,7 @@ function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: L
   const { estado, rol, registrarEncuentro, guardarCriatura, prepararImagen } = useCofre();
   const [exportar, setExportar] = useState(false);
   const esDm = rol?.tipo === 'dm';
+  const mira = rol?.tipo === 'espectador';
   const detalle = useDetalle();
   const avisar = useAvisar();
   const fichero = useRef<HTMLInputElement>(null);
@@ -252,16 +256,16 @@ function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: L
               <span>Sube una imagen de la criatura</span>
             </button>
           } />
-          <div className="vo-imagen-acc">
+          {!mira && <div className="vo-imagen-acc">
             <button type="button" className="pbtn" onClick={() => fichero.current?.click()}><Icono d={UI.camara} />{c.imagenUrl ? 'Cambiar imagen' : 'Subir imagen'}</button>
             {c.imagenUrl && <button type="button" className="pbtn" onClick={() => guardarCriatura({ ...c, imagenUrl: undefined }, c.id)}><Icono d={UI.papelera} />Quitar</button>}
             <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { void imagen(e.target.files?.[0]); e.target.value = ''; }} />
-          </div>
+          </div>}
           <div className="cr-encuentros">
             <div><b>{c.encuentros ?? 0}</b>encuentros</div>
             <div><b>{c.derrotadas ?? 0}</b>abatidas</div>
-            <button type="button" className="pbtn" title="Os la habéis vuelto a encontrar" onClick={() => { registrarEncuentro(c.id, false); avisar(`${c.nombre}: un encuentro más`); }}><Icono d={UI.mas} />Encuentro</button>
-            <button type="button" className="pbtn" title="Encuentro en el que la habéis abatido" onClick={() => { registrarEncuentro(c.id, true); avisar(`${c.nombre}: abatida`); }}><Icono d={UI.calavera} />Abatida</button>
+            {!mira && <button type="button" className="pbtn" title="Os la habéis vuelto a encontrar" onClick={() => { registrarEncuentro(c.id, false); avisar(`${c.nombre}: un encuentro más`); }}><Icono d={UI.mas} />Encuentro</button>}
+            {!mira && <button type="button" className="pbtn" title="Encuentro en el que la habéis abatido" onClick={() => { registrarEncuentro(c.id, true); avisar(`${c.nombre}: abatida`); }}><Icono d={UI.calavera} />Abatida</button>}
           </div>
         </div>
 
@@ -367,7 +371,7 @@ function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: L
                 <Icono d={UI.flecha} size={16} style={{ transform: 'rotate(-90deg)' }} />{copiaEnParty(estado.bestiario, c.id) ? 'Actualizar en la party' : 'Pasar a la party'}
               </button>
             )}
-            {(esDm || (c.acceso ?? 'observador') === 'observador') && <button type="button" className="btn pri" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>}
+            {!mira && (esDm || (c.acceso ?? 'observador') === 'observador') && <button type="button" className="btn pri" onClick={onEditar}><Icono d={UI.lapiz} size={16} /> Editar</button>}
           </footer>
         </div>
       </section>
@@ -434,7 +438,9 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const fichero = useRef<HTMLInputElement>(null);
-  useEscape(onCerrar);
+  // Escape, la cruz y el velo no pierden lo escrito sin preguntar (.claude/rules/interfaz.md); Cancelar sí descarta
+  const cerrar = useCerrarSinPerder(c, onCerrar);
+  useEscape(cerrar);
   const cambiar = (x: Partial<Datos>) => { setError(null); setC((v) => ({ ...v, ...x })); };
   const texto = (k: keyof Datos, label: string, ancho: number, placeholder = 'Sin descubrir') => (
     <Campo label={label} ancho={ancho}><input value={(c[k] as string | undefined) ?? ''} placeholder={placeholder} onChange={(e) => cambiar({ [k]: e.target.value } as Partial<Datos>)} /></Campo>
@@ -455,13 +461,13 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
 
   return (
     <Capa>
-      <div className="velo" onClick={onCerrar} />
+      <div className="velo" onClick={cerrar} />
       <section role="dialog" aria-modal="true" aria-labelledby="crf-t" className="panel editor editor-criatura">
         <Esquinas />
         <header className="ed-cab">
           <h2 id="crf-t">{inicial ? `Editar ${inicial.nombre}` : 'Nueva criatura'}</h2>
           <span className="ed-paso">Solo el nombre es obligatorio · lo que dejéis vacío saldrá como «sin descubrir»</span>
-          <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
+          <button type="button" className="ibtn" aria-label="Cerrar" onClick={cerrar}><Icono d={UI.cruz} /></button>
         </header>
         <div className="ed-cuerpo">
           <form className="ed-form" onSubmit={(e) => { e.preventDefault(); guardar(); }}>

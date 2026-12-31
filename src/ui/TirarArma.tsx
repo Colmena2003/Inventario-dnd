@@ -139,6 +139,8 @@ export function useTirarArma() {
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
     atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda' | 'noLetal'> = {}, paga?: 'reaccion' | OtroAtaque) => {
+      // Con una luz en la otra mano, el arma a dos manos no ataca (hoja.ts, `bloqueo`)
+      if (a.bloqueo) { avisar(a.bloqueo, true); return Promise.resolve(null); }
       const t = tirada(p, tiradaAtaque(a, modo));
       const k = clave(p, a);
       criticos.delete(k);

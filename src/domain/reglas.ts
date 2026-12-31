@@ -1,6 +1,7 @@
 // Reglas de negocio (HANDOFF §6). Funciones puras: reciben el estado y devuelven uno nuevo.
 
 import { claseEnRegla } from './catalogo';
+import { usa } from './herramientas';
 import { maxSintonizados } from './pasivasNivel';
 import { motivoRequisitoSintonia } from './requisitoSintonia';
 import { caracteristica, modsPersonaje } from './efectos';
@@ -10,6 +11,7 @@ import type {
   Categoria, Equipado, Estado, Monedas, Movimiento, Objeto, Personaje, Propietario, Rareza, TipoRanura,
 } from './tipos';
 import { igualDatos } from './igual';
+import { norm } from './texto';
 
 export const RAREZAS: Rareza[] = ['común', 'poco común', 'raro', 'muy raro', 'legendario', 'artefacto'];
 export const CATEGORIAS: Categoria[] = ['Armas', 'Armaduras', 'Pociones', 'Pergaminos', 'Materiales', 'Comida', 'Llaves/misión', 'Varios'];
@@ -56,6 +58,9 @@ export function cargaMaxDe(e: Estado, p: Personaje) {
   return Math.max(0, cargaMaxKg(caracteristica(p, mods, 'fue').total) * (cuentaComoMayor(p) ? 2 : 1) * (osoFuerte(p) ? 2 : 1) + extra);
 }
 
+/** Lo que puede llevar ahora: su carga máxima o, sin la herramienta «Peso y carga», lo que quiera. */
+export const limiteCargaDe = (e: Estado, p: Personaje) => (usa(e, 'peso') ? cargaMaxDe(e, p) : Infinity);
+
 /** [5e] 50 monedas por libra (≈ 0,45 kg). Solo cuentan para la carga con la regla de mesa «Las monedas pesan». */
 export const pesoMonedasKg = (m: Monedas) => ((m.ppt + m.po + m.pe + m.pp + m.pc) / 50) * 0.45;
 
@@ -100,8 +105,8 @@ export function pesoCargaKg(e: Estado, lista: Objeto[]) {
 export const pesoPersonajeKg = (e: Estado, p: Personaje) =>
   pesoCargaKg(e, objetosDe(e, { tipo: 'personaje', id: p.id })) + (monedasPesan(e) ? pesoMonedasKg(p.monedas) : 0);
 
-/** La regla de mesa «Las monedas pesan» (apagada por defecto). */
-export const monedasPesan = (e: Pick<Estado, 'party'>) => e.party.reglas?.mesa?.monedasPesan === 'si';
+/** La regla de mesa «Las monedas pesan» (apagada por defecto); sin «Peso y carga» no cuenta. */
+export const monedasPesan = (e: Pick<Estado, 'party'>) => usa(e, 'peso') && e.party.reglas?.mesa?.monedasPesan === 'si';
 
 export const pesoAlijoKg = (e: Estado) => pesoCargaKg(e, objetosDe(e, { tipo: 'alijo' }));
 
@@ -255,6 +260,17 @@ export function ranuraDe(o: Pick<Objeto, 'ranuraEquipo' | 'nombre' | 'tipo'>): T
 
 /** [5e] Las armas a dos manos solo van en la mano principal y dejan libre la secundaria. */
 export const aDosManos = (o: Objeto | undefined) => !!o?.propiedades?.includes('dosManos');
+
+/** Las luces que se llevan en la mano, por su nombre (en inglés, el del compendio, o en español): luzMano.ts. */
+const LUZ_DE_MANO = /\b(torch|antorcha|lamp|lampara|lantern|linterna|candle|vela)\b/;
+export const esLuzDeMano = (nombre: string) => LUZ_DE_MANO.test(norm(nombre));
+
+/**
+ * El arma a dos manos `principal` echa lo que haya en la otra mano, salvo una luz (D-4, decidido por la dueña el
+ * 2026-12-26): [5e] «Two-Handed» pide las dos manos al atacar, no para llevarla. Con la antorcha en la otra mano la lleva,
+ * pero no ataca con ella hasta soltar la luz (hoja.ts, `bloqueo`).
+ */
+export const ocupaLaOtraMano = (principal: Objeto | undefined, otra: Objeto | undefined) => aDosManos(principal) && !(otra && esLuzDeMano(otra.nombre));
 export const esPar = (r: TipoRanura) => r === 'cuerpoACuerpo' || r === 'distancia';
 
 export const equipadoEn = (e: Estado, personajeId: string, ranura: TipoRanura, indice: number) =>
@@ -411,12 +427,13 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
     // Tampoco se le puede quitar el sitio poniendo otro encima (ni soltando la otra mano con un arma a dos manos)
     const ocupante = equipadoEn(e, destino.propietario.id, ranura, indice);
     if (ocupante && ocupante.id !== o.id && atrapado(ocupante)) return { ok: false, motivo: motivoMaldito(ocupante) };
-    const secundaria = esPar(ranura) && indice === 0 && aDosManos(o) ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    const otraMano = esPar(ranura) && indice === 0 ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    const secundaria = ocupaLaOtraMano(o, otraMano) ? otraMano : undefined;
     if (secundaria && secundaria.id !== o.id && atrapado(secundaria)) return { ok: false, motivo: motivoMaldito(secundaria) };
     if (esPar(ranura) && indice === 1) {
       if (aDosManos(o)) return { ok: false, motivo: `${o.nombre} es a dos manos: va en la mano principal` };
       const principal = equipadoEn(e, destino.propietario.id, ranura, 0);
-      if (principal && principal.id !== o.id && aDosManos(principal)) {
+      if (principal && principal.id !== o.id && ocupaLaOtraMano(principal, o)) {
         return { ok: false, motivo: `${principal.nombre} ocupa las dos manos` };
       }
     }
@@ -432,7 +449,7 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
     const pid = destino.propietario.id;
     const p = e.personajes.find((x) => x.id === pid);
     if (!p) return { ok: false, motivo: 'El personaje ya no existe' };
-    const max = cargaMaxDe(e, p);
+    const max = limiteCargaDe(e, p);
     const actual = pesoPersonajeKg(e, p);
     // Dentro de lo suyo solo cambia algo al meter o sacar de una bolsa mágica
     const dentro = destino.equipar ? undefined : destino.dentroDe;
@@ -530,8 +547,12 @@ function fijarPosiciones(objetos: Objeto[], p: Propietario, dentroDe?: string): 
  * va a esa celda: se junta con lo que haya si es igual, se intercambia si lo mueve su dueño entero, y si
  * no, busca hueco. Si se equipa en una ranura ocupada, lo que había vuelve al inventario del mismo
  * personaje. Cambiar de dueño quita la sintonización.
+ *
+ * `intocable`: lo que quien mueve no puede cambiar (lo de otro personaje, para un jugador). Lo que da no se junta con
+ * esas pilas ni recoloca su rejilla: llega como pila aparte al primer hueco, porque el servidor no deja a un jugador
+ * cambiar las filas de otro (auditoría 2026-12-26: dar flechas a quien ya tenía fallaba con «pídeselo»).
  */
-export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, actor: string, cantidad?: number): Estado {
+export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, actor: string, cantidad?: number, intocable?: (o: Objeto) => boolean): Estado {
   const v = validarMovimiento(e, objetoId, destino0, cantidad);
   if (!v.ok) throw new Error(v.motivo);
   const destino = resolverDestino(e, destino0);
@@ -540,7 +561,8 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
   const cambiaDueno = !mismoPropietario(o.propietario, destino.propietario);
   const dentro = destino.equipar ? undefined : destino.dentroDe;
   const cambiaSitio = (o.dentroDe ?? undefined) !== dentro;
-  const pos = destino.equipar ? undefined : destino.posicion;
+  const ajenaLaRejilla = !!intocable && e.objetos.some((x) => x.id !== o.id && enRejilla(x, destino.propietario, dentro) && intocable(x));
+  const pos = destino.equipar || ajenaLaRejilla ? undefined : destino.posicion;
   let objetos = e.objetos.slice();
 
   // Quita lo que ocupaba la ranura de destino
@@ -549,9 +571,10 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
     if (ocupante && ocupante.id !== o.id) {
       objetos = objetos.map((x) => (x.id === ocupante.id ? { ...x, equipadoEn: null, posicion: undefined } : x));
     }
-    // Un arma a dos manos libera la mano secundaria
+    // Un arma a dos manos libera la mano secundaria (salvo una luz: D-4)
     const { ranura, indice } = destino.equipar;
-    const secundaria = esPar(ranura) && indice === 0 && aDosManos(o) ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    const otraMano = esPar(ranura) && indice === 0 ? equipadoEn(e, destino.propietario.id, ranura, 1) : undefined;
+    const secundaria = ocupaLaOtraMano(o, otraMano) ? otraMano : undefined;
     if (secundaria && secundaria.id !== o.id) {
       objetos = objetos.map((x) => (x.id === secundaria.id ? { ...x, equipadoEn: null, posicion: undefined } : x));
     }
@@ -590,9 +613,9 @@ export function moverObjeto(e: Estado, objetoId: string, destino0: Destino, acto
   if (!movido.equipadoEn) {
     pila = pos !== undefined
       ? (ocupante && apilables(ocupante, movido) ? ocupante : undefined)
-      : objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
+      : objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido) && !intocable?.(x));
     // En una bolsa llena solo cabe si se junta con una pila igual (motivoNoCabe): aunque se suelte en otra casilla
-    if (!pila && dentro && bolsaLlena(objetos, dentro, movido.id)) pila = objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido));
+    if (!pila && dentro && bolsaLlena(objetos, dentro, movido.id)) pila = objetos.find((x) => enRejilla(x, destino.propietario, dentro) && apilables(x, movido) && !intocable?.(x));
   }
   if (pila) {
     objetos = objetos.map((x) => (x.id === pila!.id ? { ...x, cantidad: x.cantidad + n } : x));
@@ -620,6 +643,9 @@ export type OrdenInventario = 'rareza' | 'categoria' | 'valor' | 'peso' | 'nombr
 export const ORDENES: { id: OrdenInventario; texto: string }[] = [
   { id: 'rareza', texto: 'Rareza' }, { id: 'categoria', texto: 'Tipo' }, { id: 'valor', texto: 'Valor' }, { id: 'peso', texto: 'Peso' }, { id: 'nombre', texto: 'Nombre' },
 ];
+
+/** Los órdenes que se ofrecen en esta campaña: por peso, solo si se usa. */
+export const ordenesDe = (e: Pick<Estado, 'party'>) => (usa(e, 'peso') ? ORDENES : ORDENES.filter((o) => o.id !== 'peso'));
 
 
 /**

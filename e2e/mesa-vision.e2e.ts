@@ -78,7 +78,10 @@ test('muros, puertas, visión y luz: lo que ve y por dónde pasa la jugadora', a
 
   await test.step('el Máster enciende la visión: la jugadora deja de ver al lobo (el Máster no)', async () => {
     await dm.getByRole('button', { name: 'Vista del mapa' }).click();
+    // D-1: el interruptor pide antes la luz; la visión se enciende al elegirla
     await dm.getByRole('switch', { name: /Cada jugador ve lo que ven sus fichas/ }).click();
+    await expect(loboJug).toBeVisible();
+    await dm.getByRole('group', { name: 'Encender con esta luz' }).getByRole('button', { name: /^Luz del día/ }).click();
     await expect(loboJug).toHaveCount(0);
     await expect(blancaJug).toBeVisible();
     await expect(loboDm).toBeVisible();

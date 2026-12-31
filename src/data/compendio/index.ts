@@ -2,6 +2,7 @@
 // así que se cargan aparte, solo al abrir el compendio o el selector de iconos.
 
 import type { EntradaCompendio, IconosSecundarios } from '../../domain/compendio';
+import { entradaComoComida } from '../../domain/raciones';
 
 let cache: Promise<EntradaCompendio[]> | null = null;
 
@@ -15,7 +16,7 @@ export function cargarCompendio(): Promise<EntradaCompendio[]> {
     .then((partes) => {
       // Se crea aquí, no al abrir la web: el primer Intl cuesta unos 50 ms
       const orden = new Intl.Collator('es');
-      return partes.flatMap((p) => p.default as unknown as EntradaCompendio[]).sort((a, b) => orden.compare(a.nombre, b.nombre));
+      return partes.flatMap((p) => (p.default as unknown as EntradaCompendio[]).map(entradaComoComida)).sort((a, b) => orden.compare(a.nombre, b.nombre));
     })
     .catch((err) => { cache = null; throw err; });
   return cache;

@@ -4,10 +4,10 @@
 // acción que llega a todos y se deshace con Ctrl+Z. Los medallones de las puertas los ven todos (PuertasMesa).
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as PE, type ReactNode } from 'react';
-import type { Escena } from '../../domain/escenas';
+import { encenderVision, type Escena } from '../../domain/escenas';
 import { abierta, bloqueado, centroMuro, imantar, muroCerca, TIPOS_MURO, type Muro, type Punto, type TipoMuro } from '../../domain/muros';
 import { nuevoId } from '../../domain/reglas';
-import { conLuzHecha, LUCES_HECHAS, luzHecha, RADIO_LUZ_MAX, type Campo, type LuzEscena } from '../../domain/vision';
+import { AMBIENTES, conLuzHecha, LUCES_HECHAS, luzHecha, RADIO_LUZ_MAX, type Campo, type LuzEscena } from '../../domain/vision';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
 import type { Rejilla } from './Trazos';
@@ -394,9 +394,16 @@ export function PaletaMuros({ escena }: { escena: Escena }) {
         <button type="button" className="mn-o" onClick={quitarTodos}>Quitar todos los muros</button>
       )}
       {!escena.vision && (
-        <button type="button" className="mn-o mm-encender" onClick={() => hacerMesa({ tipo: 'editar-escena', escenaId: escena.id, cambios: { vision: {} } })}>
-          <span>Encender «Visión y luz»<small>Ahora los muros paran el paso, pero no tapan la vista ni se ven las luces</small></span>
-        </button>
+        // D-1: se enciende ya con la luz elegida, en un clic: nada de explorar el mapa a pleno día mientras se baja la luz
+        <div className="mm-lista mm-encender" role="group" aria-label="Encender «Visión y luz» con esta luz">
+          <p className="mm-encender-txt">Encender «Visión y luz» con…<small>Ahora los muros paran el paso, pero no tapan la vista ni se ven las luces</small></p>
+          {AMBIENTES.map((a) => (
+            <button key={a.id} type="button" className="mn-o" title={a.ayuda}
+              onClick={() => hacerMesa({ tipo: 'editar-escena', escenaId: escena.id, cambios: encenderVision(a.id) })}>
+              <span>{a.texto}</span>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

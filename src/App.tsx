@@ -4,7 +4,10 @@ import { cargarIconos } from './ui/iconosJuego';
 import { herramientasDe } from './domain/herramientas';
 import type { Destino } from './domain/reglas';
 import type { Objeto } from './domain/tipos';
+import { motivoAbrirHoja } from './domain/tiradasHoja';
+import { abrirHoja } from './domain/ventanasHoja';
 import { useCofre } from './store/cofre';
+import { cambiarHojas, hojasDeCampana } from './store/hojasMesa';
 import { ArrastreProvider, type Objetivo } from './ui/arrastre';
 import { CtxAvisar } from './ui/avisos';
 import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
@@ -23,8 +26,9 @@ import { DialogoParty } from './ui/Party';
 import { EditorProvider } from './ui/EditorObjetoProvider';
 import { FiltrosProvider } from './ui/filtrosCtx';
 import { AvisoActual, Grupal, PieGrupal, type Aviso } from './ui/Grupal';
-import { Individual } from './ui/Individual';
+import { Individual, ponerPestanaFicha, type PestanaFicha } from './ui/Individual';
 import { FichaEnMesa } from './ui/mesa/FichaEnMesa';
+import { HojasMesa } from './ui/mesa/HojasMesa';
 import { MenuProvider } from './ui/Menu';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
@@ -133,6 +137,9 @@ export default function App() {
   // La ficha de un personaje abierta encima del tablero (ui/mesa/FichaEnMesa.tsx)
   const [fichaMesa, setFichaMesa] = useState<string | null>(null);
   const cerrarFichaMesa = useCallback(() => setFichaMesa(null), []);
+  // En el tablero, los personajes se abren en su hoja flotante (ui/mesa/HojasMesa.tsx); de ella se va a la ficha entera
+  useEffect(() => hojasDeCampana(campana ?? null), [campana]);
+  const verFichaMesa = useCallback((id: string, pestana: PestanaFicha = 'datos') => { ponerPestanaFicha(pestana); setFichaMesa(id); }, []);
   const verPersonaje = useCallback((id: string) => {
     setActivo(id);
     setPestana('individual');
@@ -244,6 +251,12 @@ export default function App() {
   // La Mesa y la lista de campañas saben ponerse en modo compacto en una pantalla pequeña (A5.3, tableta); el cofre, no
   const medidas = useMedidasLienzo(enMesa || !sync.activa);
   const { escala, ancho, alto, compacto } = medidas;
+  const verHoja = (id: string) => {
+    const m = motivoAbrirHoja(estado, rol, id);
+    if (m) { avisar(m, true); return; }
+    setFichaMesa(null);
+    cambiarHojas((s) => abrirHoja(s, id, { ancho, alto }));
+  };
   useEffect(() => { if (campana && web === 'mesa' && !herramientas.tablero) irAWeb('cofre'); }, [campana, web, herramientas.tablero, irAWeb]);
 
   const titulo = PESTANAS.find((t) => t.id === pestana)?.label ?? '';
@@ -290,7 +303,8 @@ export default function App() {
             {enMesa ? (
             <Suspense fallback={<section className="pronto"><p>Abriendo…</p></section>}>
               <>
-                <Mesa onCofre={() => { setFichaMesa(null); irA('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={setFichaMesa} />
+                <Mesa onCofre={() => { setFichaMesa(null); irA('cofre'); }} onParty={() => setParty(true)} onQuien={() => setQuien(true)} onVerFicha={verHoja}
+                  encima={<HojasMesa onFichaCompleta={verFichaMesa} tapadas={!!fichaMesa} />} />
                 {/* La tienda del vendedor que se pulsa en el mapa, y sus avisos */}
                 {herramientas.tiendas && <TiendaEnMesa />}
                 {/* La ficha que se abre desde el tablero sale encima, sin irse al cofre */}
@@ -387,7 +401,7 @@ export default function App() {
             {herramientas.registro && <PanelChat />}
             {/* Atajos de teclado (tecla ?): necesitan el registro, por eso van dentro de su proveedor */}
             <Atajos irAPestana={irAPestana} numeros={!enMesa} />
-            <BuscadorRapido enMesa={enMesa} irAPestana={irAPestana} onPersonaje={enMesa ? setFichaMesa : verPersonaje} />
+            <BuscadorRapido enMesa={enMesa} irAPestana={irAPestana} onPersonaje={enMesa ? verHoja : verPersonaje} />
             {/* Dentro del editor de personajes: quien llega sin personaje puede crear el suyo desde aquí */}
             {quien && <QuienEres onCerrar={() => setQuien(false)} cerrable={!!rol} />}
             </DetalleProvider>

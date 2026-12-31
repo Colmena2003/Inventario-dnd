@@ -9,7 +9,7 @@ import { campoMesa, casillasVistas, cruzaMuro, juntarExploradas, mascaraVision, 
 import { contraObjetivo } from './apuntar';
 import { aLaVistaDe } from './esconderse';
 import { fichasVivas } from './fichas';
-import { escena } from './escenas';
+import { encenderVision, escena } from './escenas';
 
 const caja = { x0: 0, y0: 0, x1: 20, y1: 20 };
 /** Un muro vertical en x = 5, de y = 0 a y = 10, con una puerta debajo (de y = 10 a 12). */
@@ -115,6 +115,35 @@ describe('visión en la mesa: fichas, ojos y muros', () => {
     const s = juntarExploradas(new Set(['2,2']), vistas)!;
     expect(s.size).toBe(vistas.length);
     expect(juntarExploradas(s, vistas)).toBeNull();
+  });
+});
+
+describe('encender la visión ya con su luz (D-1)', () => {
+  const e0: Estado = migrar(estadoInicial());
+  const [pj1] = e0.personajes;
+  const dm: Quien = { rol: { tipo: 'dm' }, actor: 'DM' };
+  const hacer = (e: Estado, c: CuerpoAccion) => aplicarAccion(e, accion(c, dm, 1000));
+  let base = hacer(e0, { tipo: 'crear-escena', escenaId: 'a', nombre: 'Cueva', visible: true });
+  base = hacer(base, { tipo: 'activar-escena', escenaId: 'a' });
+  base = hacer(base, { tipo: 'poner-fichas', escenaId: 'a', fichas: [{ fichaId: 'f1', actorId: pj1.id, x: 2, y: 2 }] });
+  const quien = { esDm: false, personajes: [pj1.id] };
+  const exploradas = (e: Estado) => casillasVistas(campoMesa(e, 'a', quien, caja)!, visionDe(escena(e, 'a'))!, caja).length;
+
+  it('una sola acción: la escena pasa de sin visión a visión a oscuras, sin pasar por la luz del día', () => {
+    const r = hacer(base, { tipo: 'editar-escena', escenaId: 'a', cambios: encenderVision('oscuridad') });
+    expect(escena(base, 'a')!.vision).toBeUndefined();
+    expect(escena(r, 'a')!.vision).toEqual({ ambiente: 'oscuridad' });
+    expect(visionDe(escena(r, 'a'))!.ambiente).toBe('oscuridad');
+    // La luz del día, la de siempre, no se guarda: encendida sin más
+    expect(escena(hacer(base, { tipo: 'editar-escena', escenaId: 'a', cambios: encenderVision('dia') }), 'a')!.vision).toEqual({});
+    expect(escena(hacer(base, { tipo: 'editar-escena', escenaId: 'a', cambios: encenderVision('reloj') }), 'a')!.vision).toEqual({ ambiente: 'reloj' });
+  });
+
+  it('lo explorado al encenderla a oscuras es mucho menos que a pleno día: no se llena el mapa', () => {
+    const oscura = exploradas(hacer(base, { tipo: 'editar-escena', escenaId: 'a', cambios: encenderVision('oscuridad') }));
+    const dia = exploradas(hacer(base, { tipo: 'editar-escena', escenaId: 'a', cambios: encenderVision('dia') }));
+    expect(dia).toBeGreaterThan(300);
+    expect(oscura).toBeLessThan(dia / 4);
   });
 });
 

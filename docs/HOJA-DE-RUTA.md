@@ -14,6 +14,8 @@ la barra, lanzar sin ventana, efectos de los rasgos de nivel 1 a 20, razas, dote
 o rehacer niveles. Los que solo tienen botón o se quedan en nota están contados abajo. Ese mismo día se rehízo la pantalla de subir de nivel;
 el 23 entró en ella el menú de conjuros del creador, con olvidar uno para aprender otro.
 
+El 2026-12-28 llegó la hoja de personaje al tablero: una ventana con lo calculado, el inventario y todas las tiradas a un clic, sin salir del mapa.
+
 **Lo más flojo ahora.** Lo que pasa entre sesiones no tiene sitio.
 
 ## Ahora: rematar las reglas
@@ -45,11 +47,11 @@ Sin orden cerrado; se pregunta al llegar. Antes de empezar una, mira en el códi
 
 | Zona | Qué falta |
 |---|---|
-| Tablero | Dibujo, texto y notas enlazadas al Diario · medir en una tableta de verdad · ~~música de la mesa, también por escena y al empezar el combate~~ (2026-12-24, en `ESTADO-MESA.md`) |
+| Tablero | ~~Objetos del mapa: imágenes que se mueven, se estiran y se esconden~~ (2026-12-26, en `ESTADO-MESA.md`) · ~~momentos de una escena: versiones del mapa que se cambian con un clic~~ (2026-12-26, en `ESTADO-MESA.md`) · Dibujo, texto y notas enlazadas al Diario · medir en una tableta de verdad · ~~música de la mesa, también por escena y al empezar el combate~~ (2026-12-24, en `ESTADO-MESA.md`) |
 | Máster | ~~Encuentros preparados~~ (2026-12-24, en `ESTADO-MESA.md`) · ~~el grupo en texto para que una IA diseñe encuentros~~ (2026-12-24, en `ESTADO-COFRE.md`) · generador de tesoro por desafío |
 | Entre sesiones | Sesiones con resumen sacado del registro · misiones · PX o hitos · tiempo libre y **crafteo** (la herramienta está con `pronto: true`; hoja en `diseno/Crafteo.dc.html`) |
 | Atlas | Fases 2 a 5 de `hoja-de-ruta/ATLAS.md` |
-| Botín | Colecciones guardadas, cola de la sesión y lo demás de la fase 3 de `hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md` §10 |
+| Botín | ~~Categorías de cofre del Máster, con su imagen, sus porcentajes y lo que llevan siempre~~ (2026-12-26, en `ESTADO-MESA.md`) · Colecciones guardadas, cola de la sesión y lo demás de la fase 3 de `hoja-de-ruta/BIBLIOTECA-Y-BOTIN.md` §10 |
 | Homebrew | ~~Clases, subclases y rasgos del jugador, con botones~~ (2026-12-24, en `ESTADO-COFRE.md`) · razas y trasfondos propios |
 | Dos pantallas | ~~El tablero en una ventana y el cofre en otra~~ (2026-12-25, en `ESTADO-MESA.md`) |
 | Jugar desde el móvil | Cofre compacto (cambia la decisión 6 de `DECISIONES.md`: se pregunta) · web instalable |

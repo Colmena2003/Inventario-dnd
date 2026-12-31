@@ -4,20 +4,17 @@
 //   · las casillas: tamaño, desplazamiento y «Alinear con el mapa» con varias referencias (domain/alineacion.ts);
 //   · el lienzo: ancho y alto en casillas enteras (las casillas no se deforman), o lo que mida el mapa;
 //   · el aspecto: grosor, opacidad, color de la cuadrícula y color de fondo del tablero, cualquiera en RGB.
-// Lo que se toca se ve al momento y se guarda medio segundo después (usoTablero.ts). Y soltar un mapa sobre el tablero
-// para crear una escena con él (§2c).
+// Lo que se toca se ve al momento y se guarda medio segundo después (usoTablero.ts). Soltar un mapa sobre el tablero
+// para crear una escena con él (§2c) está en PiezasMesa.tsx, con lo demás que se suelta.
 
-import { useEffect, useState, type DragEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { calibrar, zonaDe, motivoReferencia, normalizar, ZONAS, type Calibracion, type Referencia, type Zona } from '../../domain/alineacion';
 import {
   CASILLAS_MAX, CASILLAS_MIN, COLORES_CUADRICULA, colorHex, cuadriculaDe, FONDO_DEFECTO, hexARgb, normalizarHex, PX_CASILLA_MAX, PX_CASILLA_MIN, rgbAHex,
   tableroDe, type CambiosCuadricula, type ColorCuadricula, type Escena,
 } from '../../domain/escenas';
-import { CuotaLlena, motivoArchivo } from '../../domain/imagenes';
-import { PIES_CASILLA, nuevoRecurso } from '../../domain/recursos';
+import { PIES_CASILLA } from '../../domain/recursos';
 import type { Documento } from '../../domain/tipos';
-import { useCofre } from '../../store/cofre';
-import { useAvisar } from '../avisos';
 
 const NOMBRES_COLOR: Record<ColorCuadricula, string> = { negro: 'Negro', laton: 'Latón', blanco: 'Blanco', rojo: 'Rojo' };
 /** Los colores de siempre, como atajos del selector. */
@@ -266,56 +263,4 @@ export function PanelAlinear({ al, mapa, onAnadir, onQuitar, onIr, onUsar, onCan
       </div>
     </section>
   );
-}
-
-
-function medir(f: File): Promise<{ ancho: number; alto: number }> {
-  return new Promise((ok, mal) => {
-    const url = URL.createObjectURL(f);
-    const img = new Image();
-    img.onload = () => { ok({ ancho: img.naturalWidth, alto: img.naturalHeight }); URL.revokeObjectURL(url); };
-    img.onerror = () => { mal(new Error('No es una imagen')); URL.revokeObjectURL(url); };
-    img.src = url;
-  });
-}
-
-/**
- * Soltar un mapa sobre el tablero (solo el Máster): se guarda en Recursos como mapa (WebP y miniatura, como en
- * Recursos) y se devuelve su id para abrir «Escena nueva» con él.
- */
-export function useSoltarMapa(esDm: boolean, alGuardar: (mapaId: string) => void) {
-  const { prepararRecurso, guardarDocumento } = useCofre();
-  const avisar = useAvisar();
-  const [encima, setEncima] = useState(false);
-  const [guardando, setGuardando] = useState(false);
-  const conImagen = (e: DragEvent) => [...e.dataTransfer.items].some((i) => i.kind === 'file' && i.type.startsWith('image/'));
-  if (!esDm) return { encima: false, guardando: false, props: {} };
-  return {
-    encima, guardando,
-    props: {
-      onDragOver: (e: DragEvent) => { if (conImagen(e)) { e.preventDefault(); setEncima(true); } },
-      onDragLeave: (e: DragEvent) => { if (e.currentTarget === e.target) setEncima(false); },
-      onDrop: async (e: DragEvent) => {
-        const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/'));
-        setEncima(false);
-        if (!f) return;
-        e.preventDefault();
-        const motivo = motivoArchivo(f.size, f.type);
-        if (motivo) { avisar(`«${f.name}»: ${motivo}`); return; }
-        setGuardando(true);
-        try {
-          const orig = await medir(f);
-          const r = await prepararRecurso(f, true);
-          const doc = nuevoRecurso(crypto.randomUUID(), f.name, r.url, orig, { ancho: r.ancho, alto: r.alto },
-            { ...(r.miniatura ? { miniatura: r.miniatura } : {}), bytes: r.bytes });
-          doc.recurso.tipo = 'mapa';
-          if (!guardarDocumento(doc)) alGuardar(doc.id);
-        } catch (err) {
-          if (!(err instanceof CuotaLlena)) avisar(`No se pudo leer «${f.name}»`);
-        } finally {
-          setGuardando(false);
-        }
-      },
-    },
-  };
 }
