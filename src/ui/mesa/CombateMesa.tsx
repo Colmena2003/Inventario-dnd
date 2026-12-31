@@ -665,7 +665,8 @@ function TarjetaPendiente({ p, ocupado, onTirar }: { p: Pendiente; ocupado: bool
     return (
       <div className="mesa-tv-pend">
         <b>{ABREV_CAR[p.car]} · {p.condicion} (CD {p.cd})</b>
-        <span>{nombre} · {p.cuando === 'lanzador' ? 'si la falla, desaparece en otro plano' : `si la supera, se acaba${p.siFalla ? `; si la falla, ${p.siFalla}` : ''}`}</span>
+        {/* [5e] «At the end of each of its turns, the target repeats the save» (Hold Person y compañía): se dice cuándo toca */}
+        <span>{nombre} · {p.cuando === 'lanzador' ? 'si la falla, desaparece en otro plano' : `${p.cuando === 'fin' ? 'al acabar su turno: ' : ''}si la supera, se acaba${p.siFalla ? `; si la falla, ${p.siFalla}` : ''}`}</span>
         <button type="button" className="btn pri peq" disabled={ocupado} onClick={() => onTirar(true)}>🎲 Tirar</button>
       </div>
     );
