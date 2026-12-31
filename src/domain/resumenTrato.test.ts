@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, motivoAccion, type CuerpoAccion, type Quien } from './acciones';
 import { migrar } from './objetos';
-import { causaDeMotivo, conResumen, resumenTrato, tratosTerminados } from './resumenTrato';
+import { causaDeMotivo, conResumen, resumenesConfirmados, resumenTrato, tratosTerminados } from './resumenTrato';
 import type { DatosFicha, Estado } from './tipos';
 import type { Trato } from './tiendas';
 import { valorPc } from './monedas';
@@ -146,5 +146,19 @@ describe('Resumen del final de un trato', () => {
     expect(JSON.stringify(ahora)).toBe(copia);
     const pj = (e: Estado) => e.personajes.find((p) => p.id === aldric.id)!;
     expect(valorPc(pj(antes).monedas) - valorPc(pj(ahora).monedas)).toBe(1500);
+  });
+
+  it('una compra que el servidor rechaza no se enseña como hecha (dos jugadoras a la vez por la última poción)', () => {
+    const antes = forja();
+    const compra = (e: Estado, tratoId: string) => hacer(e, { tipo: 'responder-trato', tratoId, respuesta: 'comprar', comprar: { tiendaId: 't1', personajeId: aldric.id, pagaCon: 'personaje', compra: [{ articuloId: 'a2', cantidad: 1 }] } }, ald);
+    // En el navegador, la compra se aplica al momento y sale su resumen…
+    const optimista = compra(antes, 'c1');
+    const espera = tratosTerminados(antes, optimista, 0);
+    expect(espera).toHaveLength(1);
+    expect(resumenesConfirmados(espera, optimista)).toHaveLength(1);
+    // …pero si el servidor la rechaza, se deshace y el trato no existe: no hay «Compra hecha»
+    expect(resumenesConfirmados(espera, antes)).toEqual([]);
+    // Lo fallido (que la propia ventana manda) se enseña siempre
+    expect(resumenesConfirmados([{ ...espera[0], fin: 'fallido' }], antes)).toHaveLength(1);
   });
 });

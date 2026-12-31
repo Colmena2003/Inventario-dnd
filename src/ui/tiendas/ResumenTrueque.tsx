@@ -7,7 +7,7 @@
 // enseña los suyos, esté donde esté; al Máster, los de la tienda que tenga abierta. Nunca al cargar ni los viejos.
 // Los fallos al aceptar o comprar los manda la propia ventana con `mostrarResumen`.
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { tratosTerminados, type PiezaResumen, type ResumenTrato } from '../../domain/resumenTrato';
+import { resumenesConfirmados, tratosTerminados, type PiezaResumen, type ResumenTrato } from '../../domain/resumenTrato';
 import { vendedorDe } from '../../domain/tiendas';
 import type { Estado } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -48,19 +48,26 @@ export function useTiendaEnPantalla(ids: (string | undefined)[]) {
 
 /** Mira los tratos y pone en la cola los que acaban de terminar; pinta el primero de la cola. */
 export function VigiaResumenes() {
-  const { estado, rol } = useCofre();
+  const { estado, rol, sync } = useCofre();
   const esDm = rol?.tipo === 'dm';
   const pjId = rol?.tipo === 'jugador' ? rol.personajeId : undefined;
   const antes = useRef<Estado>(estado);
+  // Lo que acaba de terminar mientras este navegador aún tiene cambios sin guardar espera a que el servidor conteste:
+  // si lo rechaza (otra jugadora se llevó lo último a la vez), se deshace y no se enseña como hecho.
+  const espera = useRef<ResumenTrato[]>([]);
   // Lo que nace ya cerrado (las compras) cuenta si es de después de montarse (con un margen por los relojes)
   const desde = useRef(Date.now() - 5000);
   useEffect(() => {
     const previo = antes.current;
     antes.current = estado;
-    if (previo === estado || !rol) return;
+    if (!rol) return;
     const vale = esDm ? (x: { tiendaId: string }) => enPantalla.has(x.tiendaId) : (x: { personajeId: string }) => x.personajeId === pjId;
-    for (const r of tratosTerminados(previo, estado, desde.current, vale)) mostrarResumen(r);
-  }, [estado, rol, esDm, pjId]);
+    espera.current.push(...tratosTerminados(previo, estado, desde.current, vale));
+    if (sync.porEnviar > 0 && sync.conexion !== 'local') return;
+    const listos = resumenesConfirmados(espera.current, estado);
+    espera.current = [];
+    for (const r of listos) mostrarResumen(r);
+  }, [estado, rol, esDm, pjId, sync.porEnviar, sync.conexion]);
   const primero = useCola()[0];
   return primero ? <AnimacionResumen key={primero.n} r={primero.r} onFin={quitarPrimero} /> : null;
 }

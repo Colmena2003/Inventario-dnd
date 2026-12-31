@@ -151,3 +151,13 @@ export function tratosTerminados(antes: Estado, ahora: Estado, desde: number, va
   }
   return [...fuera, ...[...compras.values()].map(unirResumenes)];
 }
+
+/**
+ * Los resúmenes que siguen siendo verdad cuando el servidor ya ha contestado: el trato sigue terminado en el estado
+ * guardado. Una compra que el servidor rechaza (otra jugadora se llevó lo último a la vez) desaparece al deshacerse en
+ * este navegador, y su «Compra hecha» no se enseña (auditoría 2026-12-31, C1).
+ */
+export function resumenesConfirmados(espera: ResumenTrato[], ahora: Estado): ResumenTrato[] {
+  const tratos = new Map((ahora.tratos ?? []).map((x) => [x.id, x]));
+  return espera.filter((r) => r.fin === 'fallido' || (tratos.has(r.tratoId) && tratoTerminado(tratos.get(r.tratoId)!)));
+}
