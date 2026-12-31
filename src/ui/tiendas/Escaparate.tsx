@@ -5,7 +5,7 @@
 // que queda en la bolsa, y «Comprar» lo compra al precio marcado sin esperar al Máster (accionesTiendas: responder-trato
 // «comprar»). Para regatear o vender, la pestaña «Trueque» de la cabecera. El Máster ve lo mismo, con sus botones.
 import { ESPECTADOR } from '../../domain/acciones';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { norm } from '../../domain/texto';
 import {
   categoriaTienda, CATEGORIAS_TIENDA, cdDeLlamada, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, rebajasDe, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
@@ -111,7 +111,16 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   }, [base, busca, orden]);
 
   // ── La cesta (domain/cestaTienda.ts) ──
-  const [cesta, setCesta] = useState<LineaCesta[]>([]);
+  // Se guarda en este navegador: recargar o cerrar la pestaña con la cesta llena ya no la vacía (auditoría 2026-12-31).
+  // Lo que ya no está o se ha agotado lo quita lineasVivas.
+  const claveCesta = pjId ? `cofre:cesta:${t.id}:${pjId}` : null;
+  const [cesta, setCesta] = useState<LineaCesta[]>(() => {
+    try { const x = claveCesta ? JSON.parse(localStorage.getItem(claveCesta) ?? '[]') : []; return Array.isArray(x) ? x.filter((l) => typeof l?.id === 'string' && typeof l?.n === 'number') : []; } catch { return []; }
+  });
+  useEffect(() => {
+    if (!claveCesta) return;
+    try { if (cesta.length) localStorage.setItem(claveCesta, JSON.stringify(cesta)); else localStorage.removeItem(claveCesta); } catch { /* sin almacenamiento */ }
+  }, [claveCesta, cesta]);
   const [pagaCon, setPagaCon] = useState<Trato['pagaCon']>('personaje');
   /** El Máster crea un objeto nuevo con el editor completo y lo pone a la venta aquí mismo. */
   const [creando, setCreando] = useState(false);
