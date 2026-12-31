@@ -8,7 +8,7 @@ import { CrearTienda } from '../tiendas/CrearTienda';
 import { PuertaTrastienda } from '../tiendas/PuertaTrastienda';
 import { AvisoTiradas } from '../tiendas/AvisoTiradas';
 import { AvisoTrueque } from '../tiendas/Trueque';
-import { VentanaTienda } from '../tiendas/VentanaTienda';
+import { useTiendaQueSeCierra, VentanaTienda } from '../tiendas/VentanaTienda';
 import { TratoEnDirecto } from '../TratoEnDirecto';
 import '../../styles/tiendas.css';
 
@@ -18,7 +18,7 @@ export function TiendaEnMesa() {
   const [editar, setEditar] = useState(false);
   // Si el Máster la cierra mientras se mira, al jugador le deja de llegar y la ventana se va
   const t = ver ? tiendasDeLista(estado.tiendas ?? []).find((x) => x.id === ver.id) : undefined;
-  useEffect(() => { if (ver && !t) cerrarTiendaMesa(); }, [ver, t]);
+  useTiendaQueSeCierra(ver?.id, t, cerrarTiendaMesa);
   useEffect(() => cerrarTiendaMesa, []);
   return (
     <>

@@ -43,10 +43,18 @@ export function TooltipProvider({ lienzo, escala, children }: { lienzo: RefObjec
   const [pos, setPos] = useState<Pos | null>(null);
   const { arrastre } = useArrastre();
   const espera = useRef<number | undefined>(undefined);
+  /** La ranura que la abrió: si desaparece bajo el ratón (se cierra la tienda, se mueve el objeto), la tarjeta se va. */
+  const origen = useRef<Element | null>(null);
+  useEffect(() => {
+    if (!pos) return;
+    const t = window.setInterval(() => { if (origen.current && !origen.current.isConnected) setPos(null); }, 300);
+    return () => window.clearInterval(t);
+  }, [pos]);
 
   const mostrar = useCallback((objeto: Objeto, el: Element, x?: Extra) => {
     const base = lienzo.current?.getBoundingClientRect();
     if (!base) return;
+    origen.current = el;
     window.clearTimeout(espera.current);
     const r = el.getBoundingClientRect();
     setPos({ objeto, x: (r.left - base.left) / escala, y: (r.top - base.top) / escala, w: r.width / escala, ...x });

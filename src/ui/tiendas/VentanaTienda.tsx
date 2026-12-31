@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { trastiendaDe, type Tienda } from '../../domain/tiendas';
 import { useCofre } from '../../store/cofre';
+import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
 import { useImagen } from '../Imagen';
@@ -15,6 +16,21 @@ import { useTiendaEnPantalla } from './ResumenTrueque';
 import { Trueque } from './Trueque';
 
 export type CaraTienda = 'escaparate' | 'trueque';
+
+/** Si el Máster cierra la tienda mientras una jugadora está dentro, su ventana se va y se le dice por qué (antes se
+ *  cerraba sin más y parecía un fallo; auditoría 2026-12-31). `id`: la tienda que se mira; `t`: la que sigue a la vista. */
+export function useTiendaQueSeCierra(id: string | null | undefined, t: Tienda | undefined, cerrar: () => void) {
+  const { rol } = useCofre();
+  const avisar = useAvisar();
+  const nombre = useRef<string | undefined>(undefined);
+  if (t) nombre.current = t.nombre;
+  useEffect(() => {
+    if (!id || t) return;
+    if (rol?.tipo !== 'dm' && nombre.current) avisar(`El Máster ha cerrado ${nombre.current}`);
+    nombre.current = undefined;
+    cerrar();
+  }, [id, t]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 export function VentanaTienda({ t, en, onEn, onEditar, onCerrar }: { t: Tienda; en: CaraTienda; onEn: (c: CaraTienda) => void; onEditar: () => void; onCerrar: () => void }) {
   const { estado } = useCofre();

@@ -12,7 +12,7 @@ import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { CrearTienda } from './tiendas/CrearTienda';
 import { MiniEscena } from './tiendas/Escena';
 import { HistorialTiendas } from './tiendas/Historial';
-import { VentanaTienda } from './tiendas/VentanaTienda';
+import { useTiendaQueSeCierra, VentanaTienda } from './tiendas/VentanaTienda';
 import { TarjetaTrato } from './TratoEnDirecto';
 import '../styles/tiendas.css';
 import { Imagen } from './Imagen';
@@ -29,6 +29,7 @@ export function Tiendas({ abrir }: { abrir?: string }) {
   useEffect(() => { if (abrir) { setVer(abrir); setTrueque(true); } }, [abrir]);
   const enTrueque = esDm ? (estado.tratos ?? []).filter((t) => t.trueque && t.estado === 'propuesto') : [];
   const abierta = tiendas.find((t) => t.id === ver);
+  useTiendaQueSeCierra(ver, abierta, () => { setTrueque(false); setVer(null); });
   const pendientes = (estado.tratos ?? []).filter((t) => esperaA(t) === (esDm ? 'dm' : 'jugador'));
   // Por ciudad, en orden alfabético; las que no tienen ciudad, al final
   const porCiudad = [...tiendas.reduce((m, t) => m.set(t.ciudad?.trim() ?? '', [...(m.get(t.ciudad?.trim() ?? '') ?? []), t]), new Map<string, Tienda[]>())]
