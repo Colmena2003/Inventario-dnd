@@ -114,7 +114,9 @@ export function PasoConjuros({ b, cat, cambiar, ir }: PropsPaso) {
   const siempre = plan.siempre;
   const lanza = lanzaDe(h, p.clases[plan.indice]);
   const automaticos = (p.habilidades ?? []).filter((x) => x.conjuro && !planes.some((pl) => pl.ids.includes(x.compendioId ?? '')) && !siempre.some((c) => c.id === x.compendioId || c.nombre === x.nombre));
-  const bloqueoDe = (x: EntradaConjuro) => (otros.has(x.id) ? 'Ya la tienes por otra de tus clases' : plan.siempre.some((c) => c.id === x.id) ? 'Ya lo tienes siempre preparado por tu clase' : motivoNoAnadir(plan, x));
+  // Los que ya da el origen o una dote (Magic Initiate, la especie…): el mismo conjuro no se aprende dos veces
+  const yaEnFicha = new Set(automaticos.map((x) => x.compendioId));
+  const bloqueoDe = (x: EntradaConjuro) => (otros.has(x.id) ? 'Ya la tienes por otra de tus clases' : yaEnFicha.has(x.id) ? 'Ya lo tienes por tu origen o una dote' : plan.siempre.some((c) => c.id === x.id) ? 'Ya lo tienes siempre preparado por tu clase' : motivoNoAnadir(plan, x));
 
   return (
     <div className="cw-conj2">
