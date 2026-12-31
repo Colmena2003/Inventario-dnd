@@ -4,6 +4,7 @@
 // Un clic mete el objeto en la cesta (a la derecha, con el vendedor); allí se cambian las cantidades, se ve el total y lo
 // que queda en la bolsa, y «Comprar» lo compra al precio marcado sin esperar al Máster (accionesTiendas: responder-trato
 // «comprar»). Para regatear o vender, la pestaña «Trueque» de la cabecera. El Máster ve lo mismo, con sus botones.
+import { ESPECTADOR } from '../../domain/acciones';
 import { useMemo, useState } from 'react';
 import { norm } from '../../domain/texto';
 import {
@@ -127,7 +128,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   const anadir = (a: Articulo) => {
     if (a.quedan === 0) return;
     if (esDm) { avisar('Así lo ven los jugadores: ellos lo meten en la cesta y lo compran'); return; }
-    if (!pj) { avisar('Elige tu personaje para comprar'); return; }
+    if (!pj) { avisar(rol?.tipo === 'espectador' ? ESPECTADOR : 'Elige tu personaje para comprar'); return; }
     const ya = enCesta(a, enTras);
     if (ya >= maxDe(a)) { avisar(`No quedan más ${a.datos.nombre}`); return; }
     poner(a, enTras, ya + 1);
@@ -322,7 +323,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
               ) : !pj ? (
                 <>
                   <header><h3>Cesta</h3></header>
-                  <p className="esc-nota">Elige tu personaje para comprar.</p>
+                  <p className="esc-nota">{rol?.tipo === 'espectador' ? `${ESPECTADOR}.` : 'Elige tu personaje para comprar.'}</p>
                 </>
               ) : (
                 <>

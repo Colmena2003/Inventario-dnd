@@ -3,6 +3,7 @@
 // monedas; encima de cada oferta se suma lo que vale. Clic en las existencias pide un objeto (va a la oferta del Máster)
 // y clic en el inventario lo ofrece; clic en una oferta lo quita. El trato se cierra cuando aceptan los dos y, si cambia
 // una oferta, se anulan las aceptaciones (accionesTiendas.ts: abrir-trueque, cambiar-trueque, responder-trato).
+import { ESPECTADOR } from '../../domain/acciones';
 import { leerReloj, segundosDe } from '../../domain/reloj';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { estiloDe, tirar, type Tirada } from '../../domain/dados';
@@ -217,7 +218,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
         ) : !x ? (
           <div className="tq-vacio">
             {terminado ? <p>{terminado.estado === 'cerrado' ? '¡Trato cerrado! Todo ha cambiado de manos.' : 'El trueque se ha cancelado.'}</p>
-              : <p>{esDm ? 'Nadie está haciendo un trueque en esta tienda.' : 'Preparando el trueque…'}</p>}
+              : <p>{esDm ? 'Nadie está haciendo un trueque en esta tienda.' : pjId ? 'Preparando el trueque…' : `${ESPECTADOR}: el trueque es de quien lleva un personaje.`}</p>}
             {!esDm && pjId && (terminado || otros.length > 0) && <button type="button" className="btn pri" onClick={() => { setUltimo(null); empezar(); }}>Otro trueque</button>}
           </div>
         ) : (
