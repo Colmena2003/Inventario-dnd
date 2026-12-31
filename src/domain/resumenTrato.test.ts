@@ -161,4 +161,14 @@ describe('Resumen del final de un trato', () => {
     // Lo fallido (que la propia ventana manda) se enseña siempre
     expect(resumenesConfirmados([{ ...espera[0], fin: 'fallido' }], antes)).toHaveLength(1);
   });
+
+  it('un trueque que se deja vacío (se sale de la tienda) se cancela sin animación', () => {
+    const antes = hacer(forja(), { tipo: 'abrir-trueque', tratoId: 'tq0', tiendaId: 't1', personajeId: aldric.id }, ald);
+    const ahora = hacer(antes, { tipo: 'responder-trato', tratoId: 'tq0', respuesta: 'cancelar' }, ald);
+    expect(ahora.tratos!.find((x) => x.id === 'tq0')!.estado).toBe('cancelado');
+    expect(tratosTerminados(antes, ahora, 0)).toEqual([]);
+    // Con algo puesto, sí se cuenta
+    const conAlgo = hacer(antes, { tipo: 'cambiar-trueque', tratoId: 'tq0', compra: [{ articuloId: 'a1', cantidad: 1 }] }, ald);
+    expect(tratosTerminados(conAlgo, hacer(conAlgo, { tipo: 'responder-trato', tratoId: 'tq0', respuesta: 'cancelar' }, ald), 0)).toHaveLength(1);
+  });
 });

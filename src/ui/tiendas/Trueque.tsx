@@ -128,6 +128,21 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
     if (otros.length) setAyudado(otros[0]);
     else empezar();
   });
+  // Al salir de la tienda (se cierra la ventana o la cierra el Máster) sin haber puesto nada, el trueque vacío se
+  // cancela: no se queda abierto en «Trueques en marcha» del Máster ni lleva a las compañeras a «Ayudar a…» a alguien
+  // que ya se ha ido (auditoría 2026-12-31).
+  const alSalir = useRef<Trato | undefined>(undefined);
+  alSalir.current = !esDm && x && x.personajeId === pjId && x.estado === 'propuesto' && truequeVacio(x) ? x : undefined;
+  const montado = useRef(false);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+      const v = alSalir.current;
+      // Con un respiro: el doble montaje de React en desarrollo no es salir
+      if (v) window.setTimeout(() => { if (!montado.current) hacerTiendas({ tipo: 'responder-trato', tratoId: v.id, respuesta: 'cancelar' }); }, 0);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const irAMiTrueque = () => { setAyudado(null); if (!abiertos.length) { setUltimo(null); empezar(); } };
 
   const cambiar = (c: Omit<Extract<Parameters<typeof hacerTiendas>[0], { tipo: 'cambiar-trueque' }>, 'tipo' | 'tratoId'>) => { if (x) hacerTiendas({ tipo: 'cambiar-trueque', tratoId: x.id, ...c }); };
