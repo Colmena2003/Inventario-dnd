@@ -30,7 +30,7 @@ import { edicionDe, type Edicion } from './ediciones';
 import { marcar, sumar, valor, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { modificador, primerNombre } from './reglas';
-import type { DetalleIniciativa, Encuentro, Estado, PuestoIniciativa } from './tipos';
+import type { DetalleIniciativa, Encuentro, Estado, Instancia, PuestoIniciativa } from './tipos';
 import { alCambiarTurno } from './turnos';
 import { pendientesPorTurno } from './porTurno';
 
@@ -149,7 +149,7 @@ export function prepararIniciativa(
     const i = p ? undefined : instancia(e, id);
     const t = crearTirada({
       quien: p ? p.id : QUIEN_DM, nombre: p ? primerNombre(p.nombre) : i!.nombre, estilo: p ? estiloDe(p) : ESTILO_DM,
-      seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${claveGrupo ? `${plantillaDe(e, i!)?.nombre ?? i!.nombre} (todas)` : i!.nombre}`,
+      seleccion: prep.seleccion, modificador: prep.modificador, motivo: p ? prep.motivo : `${prep.motivo} · ${claveGrupo ? grupoDe(e, i!) : i!.nombre}`,
       ...(prep.modo ? { modo: prep.modo } : {}), sinCritico: true, ...(i?.oculta ? { privada: true } : {}),
     }, o.generar ?? azar);
     // Lo circunstancial va como ajuste: se ve con su motivo y el Máster lo puede quitar luego
@@ -165,6 +165,12 @@ export function prepararIniciativa(
   }
   return { tiradas, puestos };
 }
+
+/**
+ * Cómo se nombra en la tirada el grupo que tira junto: «Goblin (todas)». Si la criatura tiene el nombre escondido
+ * («Criatura desconocida N», encuentro.ts), la tirada la leen todos: no se dice qué es (auditoría de combate 2026-12-31).
+ */
+const grupoDe = (e: Estado, i: Instancia) => (i.desconocida ? 'todas las iguales' : `${plantillaDe(e, i)?.nombre ?? i.nombre} (todas)`);
 
 /** Un puesto puesto a mano (el jugador tiró con sus dados de verdad, o el DM lo corrige). */
 export function puestoFijo(e: Estado, id: string, iniciativa: number, sorprendido?: boolean, por: 'dm' | 'jugador' = 'dm'): PuestoIniciativa | null {
