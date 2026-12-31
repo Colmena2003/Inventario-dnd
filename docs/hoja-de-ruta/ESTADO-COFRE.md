@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2026-12-31 · Auditoría jugable, segunda vuelta (rama `cofre/auditoria-2`).** Combate en la Mesa, ficha y creador, y el
+  Cofre fuera del combate, con varios navegadores contra el Supabase local (`docs/auditoria/2026-12-31/`). 18 arreglos: escudo
+  en la mano del arma en el kit de clériga/paladín 2024 (`progresion.ts`), pericia de pícaro en multiclase, conjuros repetidos
+  y daño en las cartas del creador, Erudito de evocación; tamaño de las criaturas desconocidas para los jugadores
+  (`tamanoVisto`, campo opcional en `Instancia`), Shield contra Magic Missile (`inmuneConjuro.ts`) y broche, nombre oculto en la
+  iniciativa, texto de salvación al final del turno; «Compra hecha» falsa, cesta y Diario que se perdían al recargar, tienda
+  cerrada con gente dentro, trueques vacíos, «Al mapa» en casilla libre, textos. Sin SQL.
+
 - **2026-12-28 · Peso y carga, opcional por campaña** (rama `cofre/peso-opcional`, sin SQL ni versión nueva del modelo). Encargo de la dueña. Herramienta
   `peso` (`domain/herramientas.ts`), encendida por defecto, también en las campañas de antes. Apagada: `limiteCargaDe` (`reglas.ts`) no pone tope al mover,
   crear objetos, recibir monedas ni en el equipo inicial; `monedasPesan` es falso; y la variante `carga` no cuenta, porque la necesita (`requiere`; lo elegido
