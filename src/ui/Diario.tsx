@@ -20,9 +20,19 @@ import { CampoLista } from './CampoLista';
 
 const nuevoDoc = (): Documento => ({ id: crypto.randomUUID(), titulo: '', texto: '', compartido: 'nadie', creado: 0, actualizado: 0 });
 
-/** Lo que se está escribiendo sin guardar: si se va a otra pantalla y se vuelve, sigue ahí. `quien`, la campaña y quién escribe. */
+/** Lo que se está escribiendo sin guardar: si se va a otra pantalla y se vuelve, sigue ahí. `quien`, la campaña y quién escribe.
+ *  También se guarda en este navegador: al recargar o cerrar la pestaña sin querer, la nota a medias vuelve (auditoría
+ *  2026-12-31; antes se perdía todo lo escrito). */
 interface AMedias { quien: string; inicial: Documento; d: Documento; esTabla: boolean; filas: string; dado: string }
-let aMedias: AMedias | null = null;
+const CLAVE_A_MEDIAS = 'cofre:diario-a-medias';
+function leerAMedias(): AMedias | null {
+  try { const s = localStorage.getItem(CLAVE_A_MEDIAS); const x = s ? JSON.parse(s) as AMedias : null; return x?.quien && x.inicial?.id && x.d ? x : null; } catch { return null; }
+}
+let aMedias: AMedias | null = leerAMedias();
+function ponerAMedias(x: AMedias | null) {
+  aMedias = x;
+  try { if (x) localStorage.setItem(CLAVE_A_MEDIAS, JSON.stringify(x)); else localStorage.removeItem(CLAVE_A_MEDIAS); } catch { /* sin almacenamiento o lleno: queda en memoria */ }
+}
 
 /** `abrir`: la página que se abre al entrar (desde el tablero de investigación). */
 export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }) {
@@ -35,7 +45,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
   /** Abrir otra página con una a medio escribir: se pregunta antes de perderla. */
   const dejar = async (seguir: () => void) => {
     if (editando && aMedias && !(await preguntar({ titulo: '¿Dejarlo sin guardar?', texto: `Lo que has cambiado en «${aMedias.d.titulo.trim() || 'Sin título'}» se pierde.`, confirmar: 'Dejarlo sin guardar', cancelar: 'Seguir escribiendo' }))) return;
-    aMedias = null;
+    ponerAMedias(null);
     seguir();
   };
   const q = busqueda.trim().toLocaleLowerCase('es');
@@ -97,7 +107,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
         <article className="panel di-doc">
           <Esquinas />
           {editando ? (
-            <Editor key={editando.id} inicial={editando} quien={quien} pj={pj} onCerrar={(id) => { aMedias = null; setEditando(null); if (id) setVer(id); }} />
+            <Editor key={editando.id} inicial={editando} quien={quien} pj={pj} onCerrar={(id) => { ponerAMedias(null); setEditando(null); if (id) setVer(id); }} />
           ) : actual ? (
             <>
               <header className="di-doc-cab">
@@ -106,7 +116,7 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
                   <h2>{actual.titulo}</h2>
                   {actual.autor && <small className="di-firma">Nota de {autor(actual)}</small>}
                 </div>
-                {puedeEditarDocumento(actual, rol) && <button type="button" className="pbtn" onClick={() => { aMedias = null; setEditando(actual); }}><Icono d={UI.lapiz} />Editar</button>}
+                {puedeEditarDocumento(actual, rol) && <button type="button" className="pbtn" onClick={() => { ponerAMedias(null); setEditando(actual); }}><Icono d={UI.lapiz} />Editar</button>}
               </header>
               {(esDm || (pj && actual.autor === pj)) && <p className="di-para">Lo ven: {textoCompartido(actual, estado.personajes, true, !!actual.autor)}</p>}
               {actual.imagenUrl && <img className="di-imagen" src={actual.imagenUrl} alt="" />}
@@ -185,7 +195,7 @@ function Editor({ inicial, quien, pj, onCerrar }: { inicial: Documento; quien: s
   const [dado, setDado] = useState(antes?.dado ?? inicial.tabla?.dado ?? '');
   useEffect(() => {
     const igual = JSON.stringify([d, esTabla, filas, dado]) === JSON.stringify([inicial, !!inicial.tabla, deInicio, inicial.tabla?.dado ?? '']);
-    aMedias = igual ? null : { quien, inicial, d, esTabla, filas, dado };
+    ponerAMedias(igual ? null : { quien, inicial, d, esTabla, filas, dado });
   }, [quien, inicial, deInicio, d, esTabla, filas, dado]);
   const [errTabla, setErrTabla] = useState<string | null>(null);
   const existe = (estado.documentos ?? []).some((x) => x.id === inicial.id);
