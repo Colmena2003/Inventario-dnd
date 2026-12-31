@@ -143,7 +143,9 @@ describe('Cofres: preparar, pedir y abrir', () => {
       expect(creado.fichaId).toBe(o.fichaId);
     }
     expect(e.party.tesoro.po).toBe(oro + j.monedas.po);
-    expect((e.registro![0] as { texto?: string }).texto).toMatch(/^abre Arcón de la cripta: .*→ al alijo de la party$/);
+    // Los objetos van al alijo y las monedas a la bolsa común, y así lo dice la Crónica
+    const destino = j.objetos.length && j.monedas.po ? '→ al alijo de la party \\(las monedas, a la bolsa común\\)' : j.objetos.length ? '→ al alijo de la party' : '→ a la bolsa común';
+    expect((e.registro![0] as { texto?: string }).texto).toMatch(new RegExp(`^abre Arcón de la cripta: .*${destino}$`));
     expect(e.registro![0].autor).toBe('Aldric');
     // Lo que salió ya es público: el jugador lo ve (para su apertura) y las fichas que eran secretas ya no lo son
     const v = vistaPara(e, { esDm: false, personajes: [aldric.id] });

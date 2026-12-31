@@ -233,7 +233,10 @@ function abrir(e: Estado, c: Cofre, sacado: SacadoLinea[], sube: boolean, a: { i
   const rol = a.quien.rol;
   const como = metodo === 'llave' ? ' con la llave' : metodo === 'forzar' ? ` forzando la cerradura (${c.pide?.total})` : '';
   const era = tier !== c.tier ? ` (¡era un ${categoriaDe({ tier }, tipos).nombre.toLocaleLowerCase('es')}!)` : '';
-  const texto = `abre ${c.nombre}${como}${era}: ${textoSalida(salio)}${salio.objetos.length || !vacia(salio.monedas) ? ' → al alijo de la party' : ''}`;
+  // Lo que sale: los objetos van al alijo y las monedas a la bolsa común (antes decía «al alijo» también de las monedas)
+  const conObjetos = salio.objetos.length > 0, conMonedas = !vacia(salio.monedas);
+  const destino = conObjetos && conMonedas ? ' → al alijo de la party (las monedas, a la bolsa común)' : conObjetos ? ' → al alijo de la party' : conMonedas ? ' → a la bolsa común' : '';
+  const texto = `abre ${c.nombre}${como}${era}: ${textoSalida(salio)}${destino}`;
   return anotar(r, {
     id: `${a.id}:cofre`, fecha: a.fecha, autor: quien,
     ...(c.pide?.personajeId ? { quien: c.pide.personajeId } : rol?.tipo === 'dm' ? { quien: 'dm' } : {}),
