@@ -462,7 +462,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
       {cajon === 'botin' && esDm && (
         <div id="mesa-cajon-botin" className="mesa-tv-cajon cri" role="dialog" aria-label="Botín y tiendas">
           <BarreraErrores donde="el botín y las tiendas" compacta>
-            <CajonBotin escenaId={tablero.escena?.id} onPoner={(d) => { if (control.current) fichas.soltarEn(d, control.current.centro()); }} />
+            <CajonBotin escenaId={tablero.escena?.id} onPoner={(d) => { if (control.current) fichas.soltarEn(d, control.current.centro(), true); }} />
           </BarreraErrores>
           <PieCajon enlaces={[['Cofres de botín', pantallas.cofres]]} />
         </div>

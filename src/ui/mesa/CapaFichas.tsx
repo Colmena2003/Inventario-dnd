@@ -10,7 +10,7 @@
 
 import { afiliacionDe } from '../../domain/hudMesa';
 import { actorDe } from '../../domain/actor';
-import { botinDeInstancia, objetoDeFicha, objetoMonedas, sitioDeActor, tiendasEnCriaturas } from '../../domain/cosasMapa';
+import { botinDeInstancia, cosasDeEscena, objetoDeFicha, objetoMonedas, sitioDeActor, tiendasEnCriaturas } from '../../domain/cosasMapa';
 import { herramientasDe } from '../../domain/herramientas';
 import { tiendasDeLista, type Tienda } from '../../domain/tiendas';
 import { abrirTiendaMesa } from '../../store/tiendaMesa';
@@ -23,7 +23,7 @@ import {
 } from 'react';
 import { camposNombreOculto, editarInstancia as conCambiosInstancia, prepararInstancias } from '../../domain/encuentro';
 import { criaturasDelMapa, idBaseDe, preparadosDe, sacarPreparado, type EscenaEncuentro } from '../../domain/encuentrosPreparados';
-import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas, type MovimientoFicha } from '../../domain/fichas';
+import { casillasDe, colocarCerca, dentroDelLienzo, fichaDeActor, fichasVivas, FICHAS_DE_GOLPE, limitesLienzo, motivoMover, PIES_CASILLA, aMedia, giroNormal, TAM_MAX, type CambiosFichas, type MovimientoFicha } from '../../domain/fichas';
 import { fichasEnCaja, fichasParaVer, type FichaVista } from '../../domain/fichasVista';
 import { GolpesPv, RotulosSalvacion } from './GolpesPv';
 import { opcionesCaida, prepararCaida, type IdCaida, type OpcionCaida } from '../../domain/caida';
@@ -842,7 +842,9 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
   const criaturaEn = useCallback((x: number, y: number) => vistas.find((v) => !v.esPersonaje && x + 0.5 >= v.ficha.x && x + 0.5 <= v.ficha.x + v.ancho && y + 0.5 >= v.ficha.y && y + 0.5 <= v.ficha.y + v.alto)?.ficha.actorId, [vistas]);
 
   // ---- Soltar en el mapa ----
-  const soltarEn = useCallback((d: SoltarFicha, mundo: Punto) => {
+  /** `libre`: viene del botón «Al mapa» (no de soltarlo en una casilla): va a la casilla libre más cercana al centro, para no
+   *  tapar una ficha ni otro cofre (auditoría 2026-12-31). */
+  const soltarEn = useCallback((d: SoltarFicha, mundo: Punto, libre?: boolean) => {
     if (!esDm || !escenaId || 'imagen' in d) return;
     const c = aCasilla(mundo);
     if ('criatura' in d) {
@@ -852,7 +854,16 @@ export function useFichasTablero({ esDm, escenaId, vista, control, onVerFicha, o
     }
     if ('cofre' in d || 'tienda' in d || 'objeto' in d || 'monedas' in d) {
       const una = { ancho: 1, alto: 1 };
-      const sitio = { escenaId, ...meter(Math.floor(c.x), Math.floor(c.y), una) };
+      let casilla = { x: Math.floor(c.x), y: Math.floor(c.y) };
+      if (libre) {
+        const cosas = cosasDeEscena(estado, escenaId, { esDm: true }, null);
+        const ocupadas = [
+          ...fichasVivas(estado, escenaId).map((f) => ({ x: f.x, y: f.y, ...casillasDe(estado, f) })),
+          ...[...cosas.cofres.map((x) => x.mapa!), ...cosas.tiendas.map((x) => x.mapa!), ...cosas.montones.map((m) => m.sitio)].filter(Boolean).map((s) => ({ x: s.x, y: s.y, ...una })),
+        ];
+        casilla = colocarCerca(ocupadas, casilla.x, casilla.y, una);
+      }
+      const sitio = { escenaId, ...meter(casilla.x, casilla.y, una) };
       // Un vendedor soltado sobre una criatura: la lleva ella
       const cri = 'tienda' in d ? criaturaEn(sitio.x, sitio.y) : undefined;
       if ('tienda' in d && cri) {
